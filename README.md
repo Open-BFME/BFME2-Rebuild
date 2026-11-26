@@ -2,7 +2,7 @@
 
 How much of the original game (version 1.06) has been rebuilt as source code that compiles back to the same machine code. Measured automatically after every change; nobody edits this page.
 
-Measured **4 December 2026**. The code figures describe commit [`c66772bc31ea`](https://github.com/Open-BFME/BFME2-Rebuild/commit/c66772bc31ea39b87267b7dbcfd5b86554a785b0) (4 December 2026, 21:12 UTC); the build checks run every day.
+Measured **4 December 2026**. The code figures describe commit [`e897cba172dd`](https://github.com/Open-BFME/BFME2-Rebuild/commit/e897cba172ddbb97ef624a67d7a73887875c38a9) (26 November 2026, 16:27 UTC); the build checks run every day.
 
 ![Progress](progress.svg)
 
@@ -10,22 +10,22 @@ Measured **4 December 2026**. The code figures describe commit [`c66772bc31ea`](
 
 ![The four figures](detail.svg)
 
-**Byte match**: `███████░░░░░░░░░░░░░` 35.1% (2,225,521 of 6,333,843 bytes)  
+**Byte match**: `██████░░░░░░░░░░░░░░` 27.8% (1,759,484 of 6,333,909 bytes)  
 How much of the original game's code, by size, our source code compiles back to byte for byte.
 
-**Linking**: `█████████████░░░░░░░` 64.9% (7,544 of 11,625 names)  
+**Linking**: `███████░░░░░░░░░░░░░` 34.3% (1,600 of 4,668 names)  
 How many of the names the game needs to be assembled into one program our source already provides.
-Measured by the daily build of commit [`c66772bc31ea`](https://github.com/Open-BFME/BFME2-Rebuild/commit/c66772bc31ea39b87267b7dbcfd5b86554a785b0) (4 December 2026), which can be newer or older than the commit the other figures describe.
+Measured by the daily build of commit [`9612414ada12`](https://github.com/Open-BFME/BFME2-Rebuild/commit/9612414ada122223c66ff3ab19d7ab8726af6419) (3 December 2026), which can be newer or older than the commit the other figures describe.
 
-**Code proven**: `████░░░░░░░░░░░░░░░░` 20.0% (1,264,426 of 6,333,843 bytes)  
+**Code proven**: `████░░░░░░░░░░░░░░░░` 19.6% (1,240,540 of 6,333,909 bytes)  
 How much of the code, by size, is byte-matched and also confirmed at every place it refers to other code or data, so the match cannot be a coincidence.
 
-**Finished functions**: `█████░░░░░░░░░░░░░░░` 27.1% (11,280 of 41,568 functions)  
+**Finished functions**: `█████░░░░░░░░░░░░░░░` 26.7% (11,113 of 41,570 functions)  
 Functions that are proven, sit in a properly named source file, and belong to a class declared in a final header. Counted in functions, not bytes: small functions are often finished first, so this figure can be ahead of the byte figures.
 
 ## Does the rebuilt game run?
 
-Nightly build of commit [`c66772bc31ea`](https://github.com/Open-BFME/BFME2-Rebuild/commit/c66772bc31ea39b87267b7dbcfd5b86554a785b0) (4 December 2026): Compiles; the game run is not live yet (3,230 of 3,241 source files compile, 396 of them match the original completely).
+Nightly build of commit [`e1c2e24774a1`](https://github.com/Open-BFME/BFME2-Rebuild/commit/e1c2e24774a1a8859fabca08019e73aa5cd65532) (4 December 2026): The nightly build failed (1,100 of 1,102 source files compile, 260 of them match the original completely).
 
 - Starts: not run yet
 - Reaches the main menu: not run yet
@@ -39,26 +39,26 @@ Byte match, by size, in each part of the source tree, largest part first.
 
 | Part | Byte match | Bar |
 | --- | ---: | --- |
-| Game engine: GameLogic | 31.8% (483,326 of 1,520,666 bytes) | `██████░░░░░░░░░░░░░░` |
-| Game libraries | 59.6% (652,379 of 1,094,874 bytes) | `████████████░░░░░░░░` |
-| Game engine: GameClient | 25.9% (220,090 of 850,669 bytes) | `█████░░░░░░░░░░░░░░░` |
-| Platform layer: W3DDevice | 18.7% (99,423 of 531,698 bytes) | `████░░░░░░░░░░░░░░░░` |
-| Game engine: Common | 42.2% (130,321 of 308,675 bytes) | `████████░░░░░░░░░░░░` |
-| Game engine: GameNetwork | 59.7% (129,849 of 217,464 bytes) | `████████████░░░░░░░░` |
-| GameSpy SDK (online library) | 99.9% (105,280 of 105,372 bytes) | `████████████████████` |
-| Platform layer: MilesAudioDevice | 1.1% (728 of 64,798 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
+| Game engine: GameLogic | 26.1% (397,498 of 1,520,680 bytes) | `█████░░░░░░░░░░░░░░░` |
+| Game libraries | 52.6% (575,156 of 1,092,443 bytes) | `███████████░░░░░░░░░` |
+| Game engine: GameClient | 20.6% (175,512 of 850,669 bytes) | `████░░░░░░░░░░░░░░░░` |
+| Platform layer: W3DDevice | 8.9% (47,409 of 531,698 bytes) | `██░░░░░░░░░░░░░░░░░░` |
+| Game engine: Common | 35.5% (109,493 of 308,675 bytes) | `███████░░░░░░░░░░░░░` |
+| Game engine: GameNetwork | 51.6% (112,198 of 217,464 bytes) | `██████████░░░░░░░░░░` |
+| GameSpy SDK (online library) | 98.4% (105,280 of 106,969 bytes) | `████████████████████` |
+| Platform layer: MilesAudioDevice | 0.7% (463 of 64,798 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
 | Lua 4.0.1 (scripting library) | 96.9% (61,576 of 63,532 bytes) | `███████████████████░` |
-| FESL (EA online library) | 0.3% (123 of 42,125 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
-| STLport 4.6 (C++ library) | 87.3% (28,316 of 32,452 bytes) | `█████████████████░░░` |
-| nbench (benchmark library) | 1.5% (406 of 26,290 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
+| FESL (EA online library) | 0.0% (0 of 42,125 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
+| STLport 4.6 (C++ library) | 86.2% (27,981 of 32,452 bytes) | `█████████████████░░░` |
+| nbench (benchmark library) | 0.0% (0 of 26,290 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
 | zlib 1.1.4 (compression library) | 100.0% (23,719 of 23,719 bytes) | `████████████████████` |
-| ppmalloc 1.26.11 (memory allocator) | 0.1% (21 of 14,445 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
+| ppmalloc 1.26.11 (memory allocator) | 0.0% (0 of 14,445 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
 | LZHL 1.0 (compression library) | 99.7% (7,125 of 7,150 bytes) | `████████████████████` |
-| Platform layer: Win32Device | 69.1% (1,895 of 2,742 bytes) | `██████████████░░░░░░` |
-| Not yet placed in a named file | 21.2% (280,944 of 1,322,615 bytes) | `████░░░░░░░░░░░░░░░░` |
+| Platform layer: Win32Device | 57.0% (1,564 of 2,742 bytes) | `███████████░░░░░░░░░` |
+| Not yet placed in a named file | 8.7% (114,510 of 1,323,501 bytes) | `██░░░░░░░░░░░░░░░░░░` |
 | Not yet assigned to any file | 0.0% (0 of 104,557 bytes) | `░░░░░░░░░░░░░░░░░░░░` |
 
-Provisional class declarations still in use (files under `include/Draft/` that some source file includes): 47. Each should become a final header.
+Provisional class declarations still in use (files under `include/Draft/` that some source file includes): 11. Each should become a final header.
 
 ## Over time
 
