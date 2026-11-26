@@ -2,7 +2,7 @@
 
 How much of the original game (version 1.06) has been rebuilt as source code that compiles back to the same machine code. Measured automatically after every change; nobody edits this page.
 
-Measured **3 December 2026**. The code figures describe commit [`e897cba172dd`](https://github.com/Open-BFME/BFME2-Rebuild/commit/e897cba172ddbb97ef624a67d7a73887875c38a9) (26 November 2026, 16:27 UTC); the build checks run every day.
+Measured **4 December 2026**. The code figures describe commit [`e897cba172dd`](https://github.com/Open-BFME/BFME2-Rebuild/commit/e897cba172ddbb97ef624a67d7a73887875c38a9) (26 November 2026, 16:27 UTC); the build checks run every day.
 
 ![Progress](progress.svg)
 
@@ -25,7 +25,7 @@ Functions that are proven, sit in a properly named source file, and belong to a 
 
 ## Does the rebuilt game run?
 
-Nightly build of commit [`9612414ada12`](https://github.com/Open-BFME/BFME2-Rebuild/commit/9612414ada122223c66ff3ab19d7ab8726af6419) (3 December 2026): The nightly build failed (1,200 of 1,200 source files compile, 234 of them match the original completely).
+Nightly build of commit [`e1c2e24774a1`](https://github.com/Open-BFME/BFME2-Rebuild/commit/e1c2e24774a1a8859fabca08019e73aa5cd65532) (4 December 2026): The nightly build failed (1,100 of 1,102 source files compile, 260 of them match the original completely).
 
 - Starts: not run yet
 - Reaches the main menu: not run yet
