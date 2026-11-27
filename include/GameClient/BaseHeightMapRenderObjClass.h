@@ -20,6 +20,8 @@ class WorldHeightMap;
 class W3DShroud;
 class W3DTaint;
 class W3DBibBuffer;
+class W3DPropBuffer;
+class AsciiString;
 class RefRenderObjListIterator;
 class Vector3;
 enum Scorches;
@@ -72,6 +74,7 @@ public:
 	void removeTerrainBibDrawable(DrawableID id);
 	void removeAllTerrainBibs();
 	void removeTerrainBibHighlighting();
+	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 
 	WorldHeightMap *getMap() const { return m_map; }
 	Real getTransparentWaterDepth() const { return m_transparentWaterDepth; }
@@ -91,7 +94,8 @@ public:
 	UnsignedByte m_unk0x37E0[4];
 	Real m_transparentWaterDepth;
 	Real m_minWaterOpacity;
-	UnsignedByte m_unk0x37EC[0x70];
+	UnsignedByte m_unk0x37EC[0x6C];
+	W3DPropBuffer *m_propBuffer;
 	W3DBibBuffer *m_bibBuffer;
 	UnsignedByte m_unk0x3860[0x18];
 	W3DShroud *m_shroud;
@@ -106,6 +110,7 @@ typedef char BaseHeightMapMaxHeightOffset[(offsetof(BaseHeightMapRenderObjClass,
 typedef char BaseHeightMapWaterDepthOffset[(offsetof(BaseHeightMapRenderObjClass, m_transparentWaterDepth) == 0x37E4) ? 1 : -1];
 typedef char BaseHeightMapWaterOpacityOffset[(offsetof(BaseHeightMapRenderObjClass, m_minWaterOpacity) == 0x37E8) ? 1 : -1];
 typedef char BaseHeightMapBibBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_bibBuffer) == 0x385C) ? 1 : -1];
+typedef char BaseHeightMapPropBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_propBuffer) == 0x3858) ? 1 : -1];
 typedef char BaseHeightMapShroudOffset[(offsetof(BaseHeightMapRenderObjClass, m_shroud) == 0x3878) ? 1 : -1];
 typedef char BaseHeightMapNeedFullUpdateOffset[(offsetof(BaseHeightMapRenderObjClass, m_needFullUpdate) == 0x3880) ? 1 : -1];
 
