@@ -17,6 +17,7 @@ public:
 	static Real __fastcall Inv_Sqrt_000423D3(Real value);			// 0x000423D3
 	static Real Random_Float(void);					// 0x00711B90
 	static Real Random_Float(Real min, Real max);			// 0x0006598A (inline in Zero Hour)
+	static long Float_To_Long(float value);
 	static Real Sin(Real val);		// inline x87 (WWMath/wwmath.h); out-of-line copy 0x000659C5
 	static Real Cos(Real val);		// inline x87 (WWMath/wwmath.h)
 	static Real Acos(Real val);		// inline (WWMath/wwmath.h)
