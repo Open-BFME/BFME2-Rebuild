@@ -291,6 +291,13 @@ Object *ObjectIterator::next() throw()
     return (m_data->m_cursor++)->m_obj;
 }
 
+ObjectIterator::~ObjectIterator()
+{
+    --m_data->m_referenceCount;
+    if (m_data->m_referenceCount == 0 && m_data != 0)
+        delete m_data;
+}
+
 // FUNCTION: BFME2 0x000456AC size=21 name=?isKindOf@ThingTemplate@@QBE_NW4KindOfType@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000456C1 size=8 name=?rva000456C1@Rva000456C1Owner@@QAE_NH@Z evidence=?:placeholder tier=A
