@@ -12,6 +12,7 @@
 #include "GameLogic/PathfindCell.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "Common/Xfer.h"
+#include "Common/Coord2D.h"
 void FreePooledNode(void *node);	// 0x00265488: returns a path node to its pool
 
 // FUNCTION: BFME2 0x003638BA size=67 name=?rva003638BA@Rva003638BA@@QAE_NXZ evidence=?:placeholder tier=A
@@ -66,6 +67,54 @@ Path::Path() : m_unk0x00(0), m_path(NULL), m_pathTail(NULL), m_isOptimized(false
 // FUNCTION: BFME2 0x00363DF9 size=199 name=?PeekPastClimbPortal@Path@@QAEPAVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x00363EC0 size=228 name=?computeFlightDistToGoal@Path@@QAEMPBVCoord3D@@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Real Path::computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal)
+{
+	if (m_path == NULL)
+	{
+		goal.x = 0.0f;
+		goal.y = 0.0f;
+		goal.z = 0.0f;
+		return 0.0f;
+	}
+
+	const PathNode *curNode = m_path;
+	const PathNode *nextNode = curNode->m_next;
+	goal = *curNode->getPosition();
+	Real distance = 0.0f;
+	Bool useNext = true;
+
+	while (nextNode != NULL)
+	{
+		if (useNext)
+		{
+			goal = *nextNode->getPosition();
+		}
+
+		Coord3D startPos = *curNode->getPosition();
+		Coord3D endPos = *nextNode->getPosition();
+
+		Coord2D posToGoalVector;
+		posToGoalVector.x = endPos.x - pos->x;
+		posToGoalVector.y = endPos.y - pos->y;
+
+		Coord2D pathVector;
+		pathVector.x = endPos.x - startPos.x;
+		pathVector.y = endPos.y - startPos.y;
+		pathVector.normalize();
+
+		Real dotProduct = posToGoalVector.x * pathVector.x + posToGoalVector.y * pathVector.y;
+		if (dotProduct >= 0.0f)
+		{
+			distance += dotProduct;
+			useNext = false;
+		}
+
+		curNode = nextNode;
+		nextNode = curNode->m_next;
+	}
+
+	return distance;
+}
 
 // FUNCTION: BFME2 0x00363FA4 size=522 name=?optimizeGroundPath@Path@@QAEXH@Z evidence=N:ledger tier=A
 
