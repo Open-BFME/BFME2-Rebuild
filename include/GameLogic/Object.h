@@ -522,6 +522,7 @@ public:
 	// 0x0028ADD5: true when the object has no ammunition left.
 	Bool isOutOfAmmo() const;
 	void defect(Team *newTeam, UnsignedInt detectionTime);	// 0x00298C76 (CaveContain 0x00466848 changeTeamOnAllConnectedCaves)
+	void defect(Object *object, Bool wasSelected);
 	Int getTransportSlotCount();	// 0x0028FBBE (ControlBar::populateInvDataCallback 0x0053B98C)
 	// 0x0028C1CC: true while the current weapon is not ready and, when it is, while
 	// the firing tracker's last frame (+0x240 -> +0x44) is recent.
