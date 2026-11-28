@@ -383,6 +383,73 @@ bool ActionManager::canPlayerGarrison(const Player *player, const Object *target
 // FUNCTION: BFME2 0x0041C5F6 size=217 name=?getEnterMessage@ActionManager@@QAE?AW4Type@GameMessage@@PBVObject@@PBVDrawableList@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0041C6CF size=205 name=?getCanAttackObject@ActionManager@@QAE?AW4CanAttackResult@@PBVObject@@0W4CommandSourceType@@W4AbleToAttackType@@@Z evidence=N:ledger
+CanAttackResult ActionManager::getCanAttackObject(const Object *obj, const Object *objectToAttack,
+	CommandSourceType commandSource, AbleToAttackType attackType)
+{
+	if (!obj || !objectToAttack || obj->isEffectivelyDead() || objectToAttack->isEffectivelyDead() || obj == objectToAttack)
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	if (!obj->isAbleToAttack())
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	CanAttackResult result = obj->getAbleToAttackSpecificObject(attackType, objectToAttack, commandSource);
+	if (result != ATTACKRESULT_NOT_POSSIBLE)
+	{
+		if (commandSource == CMD_FROM_PLAYER)
+		{
+			Bool anyValidWeapon = FALSE;
+			for (Int i = 0; i < WEAPONSLOT_COUNT; ++i)
+			{
+				if (obj->getWeaponInWeaponSlotCommandSourceMask(static_cast<WeaponSlotType>(i)))
+				{
+					anyValidWeapon = TRUE;
+					break;
+				}
+			}
+			if (!anyValidWeapon)
+				return ATTACKRESULT_NOT_POSSIBLE;
+		}
+
+		if (result == ATTACKRESULT_INVALID_SHOT && obj->isKindOf(KINDOF_DOZER))
+		{
+			const Weapon *weapon = obj->getCurrentWeapon();
+			if (weapon && weapon->getDamageType() == DAMAGE_DISARM)
+				return ATTACKRESULT_NOT_POSSIBLE;
+		}
+		return result;
+	}
+
+	if (obj->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS))
+	{
+		SpawnBehaviorInterface *spawnInterface = obj->getSpawnBehaviorInterface();
+		if (spawnInterface)
+		{
+			Object *slave = spawnInterface->getClosestSlave(objectToAttack->getPosition());
+			if (slave)
+			{
+				result = slave->getAbleToAttackSpecificObject(attackType, objectToAttack, commandSource);
+				if (result != ATTACKRESULT_NOT_POSSIBLE)
+					return result;
+			}
+		}
+		else if (result == ATTACKRESULT_NOT_POSSIBLE)
+		{
+			ContainModuleInterface *contain = obj->getContain();
+			if (contain)
+			{
+				Object *rider = contain->getClosestRider(objectToAttack->getPosition());
+				if (rider)
+				{
+					result = rider->getAbleToAttackSpecificObject(attackType, objectToAttack, commandSource);
+					if (result != ATTACKRESULT_NOT_POSSIBLE)
+						return result;
+				}
+			}
+		}
+	}
+
+	return ATTACKRESULT_NOT_POSSIBLE;
+}
 
 // FUNCTION: BFME2 0x0041C79C size=464 name=?rva0041C79C@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@PAVCapturePowerView@@@Z evidence=?:placeholder
 
