@@ -38,6 +38,8 @@ public:
   virtual void vfunc_0x6C(); // slot=0x6C target=0x000419DC mangled=?get@Rva000419DCDwordField@@QBEHXZ
   virtual void vfunc_0x70(); // slot=0x70 target=0x00041B85 mangled=?rva00041B85@Rva00041B85@@QAEXEPAE@Z
   virtual unsigned char getMouseEvent(MouseIO *, bool); // slot=0x74 target=0x00041B10 mangled=?getMouseEvent@Win32Mouse@@MAEEPAUMouseIO@@_N@Z
+private:
+  void freePolygonAssets(void);
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

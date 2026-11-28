@@ -5,6 +5,13 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:Z
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "GameClient/Mouse.h"
+#include "Draft/W3DMouse.h"
+
+class Image;
+
+static const Image *cursorImages[Mouse::NUM_MOUSE_CURSORS];	// image per cursor for the polygon redraw mode
 // FUNCTION: BFME2 0x00098D8A size=20 name=??0MouseThreadClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x00098D9E size=56 name=??1MouseThreadClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
@@ -14,6 +21,13 @@
 // FUNCTION: BFME2 0x00098E69 size=218 name=??0W3DMouse@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00098F43 size=15 name=?freePolygonAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void W3DMouse::freePolygonAssets(void)
+{
+	for (Int i = 0; i < Mouse::NUM_MOUSE_CURSORS; i++)
+	{
+		cursorImages[i] = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00098F52 size=111 name=?releaseD3DCursorTextures@W3DMouse@@AAE_NW4MouseCursor@@@Z evidence=N:ledger tier=B hypothesis:K
 
