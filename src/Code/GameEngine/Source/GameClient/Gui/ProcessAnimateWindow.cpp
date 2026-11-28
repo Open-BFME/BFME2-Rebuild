@@ -767,4 +767,39 @@ void ProcessAnimateWindowSlideFromRightFast::initAnimateWindow(AnimateWindow *an
 }
 
 // FUNCTION: BFME2 0x005C64BE size=219 name=?updateAnimateWindow@ProcessAnimateWindowSlideFromRight@@UAE_NPAVAnimateWindow@@@Z evidence=N:ledger
+bool ProcessAnimateWindowSlideFromRight::updateAnimateWindow(AnimateWindow *animWin)
+{
+	if (!animWin)
+		return true;
+	if (animWin->isFinished())
+		return true;
+	if (timeGetTime() < animWin->getStartTime())
+		return false;
+
+	GameWindow *win = animWin->getGameWindow();
+	if (!win)
+		return true;
+
+	ICoord2D curPos = animWin->getCurPos();
+	ICoord2D endPos = animWin->getEndPos();
+	Coord2D vel = animWin->getVel();
+	curPos.x += (Int)vel.x;
+
+	if (curPos.x < endPos.x)
+	{
+		animWin->setFinished(true);
+		return true;
+	}
+
+	win->winSetPosition(curPos.x, curPos.y);
+	animWin->setCurPos(curPos);
+
+	if (curPos.x - endPos.x <= m_slowDownThreshold)
+		vel.x *= m_slowDownRatio;
+	if (vel.x >= -1.0f)
+		vel.x = -1.0f;
+	animWin->setVel(vel);
+	return false;
+}
+
 
