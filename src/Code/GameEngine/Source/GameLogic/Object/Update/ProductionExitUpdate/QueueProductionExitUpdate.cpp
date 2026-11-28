@@ -11,6 +11,7 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
+#include "WWMath/Vector3.h"
 
 // Retail 0x004A0403: the rally point an object override asks for, or null.
 Object *bfmeQueryRallyOverride(Object *object, const Coord3D *position);
@@ -138,6 +139,44 @@ ExitDoorType QueueProductionExitUpdate::reserveDoorForExit(const ThingTemplate *
 }
 
 // FUNCTION: BFME2 0x004A027A size=393 name=?getNaturalRallyPoint@QueueProductionExitUpdate@@UBE_NAAVCoord3D@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Bool QueueProductionExitUpdate::getNaturalRallyPoint(Coord3D &rallyPoint, Bool offset) const
+{
+	const ModuleData *modData = getModuleData();
+	const QueueProductionExitUpdateModuleData *data = static_cast<const QueueProductionExitUpdateModuleData *>(modData);
+	Coord3D p = data->m_naturalRallyPoint;
+	if (offset)
+	{
+		Coord3D dir = p;
+		Real len2 = dir.z * dir.z + dir.y * dir.y + dir.x * dir.x;
+		if (len2 != 0.0f)
+		{
+			Real invLen = WWMath::Inv_Sqrt(len2);
+			dir.x *= invLen;
+			dir.y *= invLen;
+			dir.z *= invLen;
+		}
+		p.x += dir.x * 20.0f;
+		p.y += dir.y * 20.0f;
+		p.z += dir.z * 20.0f;
+	}
+
+	const Matrix3D *transform = getObject()->getTransformMatrix();
+	Coord3D result;
+	Real t = transform->Row[0][2] * p.z;
+	t += transform->Row[0][1] * p.y;
+	t += transform->Row[0][0] * p.x;
+	result.x = t + transform->Row[0][3];
+	t = transform->Row[1][0] * p.x;
+	t += transform->Row[1][2] * p.z;
+	t += transform->Row[1][1] * p.y;
+	result.y = t + transform->Row[1][3];
+	t = transform->Row[2][1] * p.y;
+	t += transform->Row[2][0] * p.x;
+	t += transform->Row[2][2] * p.z;
+	result.z = t + transform->Row[2][3];
+	rallyPoint = result;
+	return true;
+}
 
 // FUNCTION: BFME2 0x004A0403 size=280 name=?bfmeQueryRallyOverride@@YAPAVObject@@PAV1@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
