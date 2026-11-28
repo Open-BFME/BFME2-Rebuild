@@ -136,6 +136,38 @@ void HTreeClass::Control_Bone(int boneindex, const Matrix3D &relative_tm, bool w
 }
 
 // FUNCTION: BFME2 0x001620D0 size=442 name=?Get_Bone_Control@HTreeClass@@QBEXHAAVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
+void HTreeClass::Get_Bone_Control(int boneindex, Matrix3D &out) const
+{
+	_STL::vector<HTreeCapture>::const_iterator capture = CaptureList.begin();
+	while (capture != CaptureList.end() && capture->BoneIndex < boneindex) {
+		capture++;
+	}
+	if (capture != CaptureList.end() && capture->BoneIndex == boneindex) {
+		const Quaternion &q = capture->Transform.Rotation;
+		float xx = 2.0f * q.X * q.X;
+		float yy = 2.0f * q.Y * q.Y;
+		float zz = 2.0f * q.Z * q.Z;
+		float xy = 2.0f * q.X * q.Y;
+		float xz = 2.0f * q.X * q.Z;
+		float yz = 2.0f * q.Y * q.Z;
+		float wx = 2.0f * q.W * q.X;
+		float wy = 2.0f * q.W * q.Y;
+		float wz = 2.0f * q.W * q.Z;
+
+		out[0][0] = 1.0f - yy - zz;
+		out[0][1] = xy - wz;
+		out[0][2] = wy + xz;
+		out[1][0] = wz + xy;
+		out[1][1] = 1.0f - zz - xx;
+		out[1][2] = yz - wx;
+		out[2][0] = xz - wy;
+		out[2][1] = yz + wx;
+		out[2][2] = 1.0f - yy - xx;
+		out.Set_Translation(capture->Transform.Translation);
+	} else {
+		out.Make_Identity();
+	}
+}
 
 // FUNCTION: BFME2 0x00162290 size=18 name=?rva00162290@HTreeClass@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 int HTreeClass::Get_First_Captured_Bone(void) const
