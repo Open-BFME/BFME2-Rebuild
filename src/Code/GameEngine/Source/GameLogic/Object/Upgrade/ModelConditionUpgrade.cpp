@@ -77,18 +77,46 @@ void ModelConditionUpgrade::upgradeRemovalImplementation()
 }
 
 // FUNCTION: BFME2 0x004B65E4 size=173 name=?rva004B65E4@Rva004B65E4@@SAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:Z
+void parseModelConditionFlagsInRange(INI *ini, void *, void *store, const void *)
+{
+	ModelConditionFlags *flags = static_cast<ModelConditionFlags *>(store);
+	BitFlags<591> *parsedFlags = static_cast<BitFlags<591> *>(store);
+	BitFlags<591> endpoints(*parsedFlags);
+	parsedFlags->parse(ini, NULL);
 
-// The parse functions the table names: the 591-name flag-set wrapper (0x000B9468, the map's address-named free
-// function) and the range parser 0x004B65E4 (a static of the map's address-named class; its body is not written).
+	for (Int i = 0; i < 19; ++i)
+		endpoints.m_bits[i] = ~endpoints.m_bits[i];
+	for (Int i = 0; i < 19; ++i)
+		endpoints.m_bits[i] &= parsedFlags->m_bits[i];
+
+	if (endpoints.count() != 2)
+		throw INIException(1, "you must specifly only two bit flags for a range.");
+
+	Bool foundFirstFlag = false;
+	Bool foundSecondFlag = false;
+	for (Int bit = 0; bit < 591 && !foundSecondFlag; ++bit)
+	{
+		if (endpoints.test(bit))
+		{
+			if (foundFirstFlag)
+				foundSecondFlag = true;
+			else
+				foundFirstFlag = true;
+		}
+		if (foundFirstFlag)
+			flags->set(bit, 1);
+	}
+}
+
+// The table uses the 591-name flag-set parser for single conditions and a range parser for two endpoints.
 void Rva000B9468Parse(INI *ini, void *instance, void *store, const void *userData);
-void rva004B65E4(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C58730), read back entry by entry.
 static const FieldParse s_modelConditionUpgradeModuleDataFieldParse[] =
 {
 	{ "AddConditionFlags", Rva000B9468Parse, 0, offsetof(ModelConditionUpgradeModuleData, m_addConditionFlags) },
 	{ "RemoveConditionFlags", Rva000B9468Parse, 0, offsetof(ModelConditionUpgradeModuleData, m_removeConditionFlags) },
-	{ "RemoveConditionFlagsInRange", rva004B65E4, 0, offsetof(ModelConditionUpgradeModuleData, m_removeConditionFlags) },
+	{ "RemoveConditionFlagsInRange", parseModelConditionFlagsInRange, 0, offsetof(ModelConditionUpgradeModuleData, m_removeConditionFlags) },
 	{ "AddTempConditionFlag", INI::iniParseAnim, 0, offsetof(ModelConditionUpgradeModuleData, m_addTempConditionFlag) },
 	{ "TempConditionTime", INI::parseReal, 0, offsetof(ModelConditionUpgradeModuleData, m_tempConditionTime) },
 	{ 0, 0, 0, 0 }
