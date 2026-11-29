@@ -17,7 +17,7 @@ reports a blocked failure if G1 cannot inspect an eligible source blob.
 | --- | --- |
 | G1 Paths | Modify existing C/C++ units and eligible headers within the intake limits, add headers only outside Draft and delete headers only under Draft, and restore out-of-scope paths or exact function moves to their original locations. Use LF or CRLF line endings. |
 | G2 Generated annotations | Keep generated row and upstream marker lines verbatim and in order, restore any marker moved away from its existing function body, and preserve compiler directives. |
-| G3 Forbidden constructs | Use ordinary C/C++ and the declared symbols, with no inline assembly, naked functions, emitted bytes, symbol aliases, or pragmas outside the approved forms, including compiler controls formed by token pasting. |
+| G3 Forbidden constructs | Use ordinary C/C++ and the declared symbols, with no inline assembly, naked functions, emitted bytes, symbol aliases, or pragmas outside the approved forms, including compiler controls formed by token pasting. Outside the vendored libraries (their `shims/` included) it also refuses runtime, SDK and STLport workarounds: import declarations and `__imp_` names, also inside macro bodies; declarations and bodies of the functions in `runtime_function_names` and `platform_function_names` that carry C linkage, a calling convention or an import; defines of library settings and, in source files, of `_STLP_*` and runtime names; a header included twice on one branch path (every copy is reported, so an added copy fails wherever it goes); and `__declspec(nothrow)`. |
 | G4 Stand-in types | Keep each count of explicit stand-ins at or below the base total over the changed files, and declare the evidenced types so callers and members can use them directly. |
 | G5 Comments | Keep new comments focused on evidence and intent, and move attribution, dates, private paths, work branches, and attempt measurements to the pull request description. |
 | G6 One item | Keep substantive source edits within the configured file cap apart from narrow Draft promotion include and type-use edits, and split unrelated work or update every literal includer of the removed Draft. |
@@ -121,3 +121,23 @@ landing and can reproduce the informational baseline from a pinned tip.
     python3 -B replay.py replay /path/to/development.git TIP result.json --count 500
     python3 -B replay.py inventory /path/to/development.git TIP inventory.json
 
+
+## Ledger runtime names
+
+`ledger_runtime_names.py` checks the ledger rather than a change. Retail
+imports the C runtime from `msvcr71.dll`, so a name the program imports
+cannot also name a body linked into `game.dat`. The check refuses a row of
+`config/map.json` whose name or accepted alias is a `msvcr71.dll` import or
+another export of the same import entry (`strcpy` and `_mbscpy`, `_strdup`
+and `_mbsdup`, `_stricmp` and `_strcmpi`, `abs` and `labs`, `getc` and
+`fgetc`, `putc` and `fputc`), also as a C symbol (`_free` for `free`). The
+exceptions are the linker's one import thunk per entry, bodies from a
+`msvcrt.lib` object, and the reviewed entries in its `ALLOWED` table. The
+import names come from `baseline/game.dat` and
+`ci/managed-nt2/engine/gen/import_aliases.py`.
+
+    python3 -B ledger_runtime_names.py ../.. --json runtime-names.json
+
+Exit 0 means no refused row, 1 lists the refused rows, and 2 means an input
+could not be read. `test_ledger_runtime_names.py` also runs it on the
+committed ledger.
