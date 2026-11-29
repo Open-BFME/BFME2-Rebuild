@@ -11,3 +11,10 @@
 // FUNCTION: BFME2 0x002C8EB4 size=7 name=?get@Rva002C8EB4ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002C8EBB size=7 name=?get@Rva002C8EBBByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002C8EC2 size=13 name=?set@Rva002C8EC2DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+#include "GameLogic/Module/ProductionUpdate.h"
+
+UnsignedByte ProductionUpdate::pslot25() const
+{
+	return m_unk0x11C;
+}
