@@ -168,6 +168,7 @@ public:
 	float Get_X_Translation() const { return Row[0][3]; }
 	float Get_Y_Translation() const { return Row[1][3]; }
 	float Get_Z_Translation() const { return Row[2][3]; }
+	void Adjust_Translation(const Vector3 &t); // 0x000B23E2
 	// Zero Hour's WWINLINE translation setters (Thing::setPosition 0x0030AA80 stores +0x14/+0x24/+0x34 in place).
 	WWINLINE void Set_X_Translation(float x) { Row[0][3] = x; }
 	WWINLINE void Set_Y_Translation(float y) { Row[1][3] = y; }
