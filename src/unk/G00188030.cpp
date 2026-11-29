@@ -1,8 +1,15 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00188030 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "WW3D2/MeshModelClass.h"
+
 // FUNCTION: BFME2 0x00188030 size=15 name=?Set_Pass_Count@MeshModelClass@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00188040 size=33 name=?Set_Shader@MeshModelClass@@QAEXHVShaderClass@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void MeshModelClass::Set_Shader(int pidx, ShaderClass shader, int pass)
+{
+	CurMatDesc->Set_Shader(pidx, shader, pass);
+}
+
 // FUNCTION: BFME2 0x00188070 size=13 name=?set@Rva00188070ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00188080 size=7 name=?get@Rva00188080ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001880E0 size=67 name=?Compute_Ram_Size@MeshModelClass@@QAEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
