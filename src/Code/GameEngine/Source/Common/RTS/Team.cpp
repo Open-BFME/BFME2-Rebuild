@@ -114,6 +114,46 @@ Int TeamTemplateInfo::countMinimumUnits() const
 }
 
 // FUNCTION: BFME2 0x0039D5C1 size=323 name=?xfer@TeamTemplateInfo@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void TeamTemplateInfo::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 3);
+	*xfer == version;
+
+	*xfer == m_productionPriority;
+	*xfer == m_unk0x198;
+	*xfer == m_unk0x1A4;
+	*xfer == m_unk0x1A8;
+	*xfer == m_unk0x1AC;
+	*xfer == m_unk0x1B0;
+
+	UnsignedInt value = m_unk0x19C;
+	*xfer == value;
+	if (xfer->IsLoading())
+		m_unk0x19C = value;
+
+	value = m_unk0x1A0;
+	*xfer == value;
+	if (xfer->IsLoading())
+		m_unk0x1A0 = value;
+
+	if (m_unk0x1AC != -1)
+	{
+		*xfer == m_numUnitsInfo;
+		for (UnsignedInt i = 0; i < m_numUnitsInfo; ++i)
+			m_unitsInfo[i].xfer(xfer);
+	}
+
+	if (version.m_minimum >= 3)
+	{
+		m_unk0x1B4.xfer(xfer);
+		m_unk0x1D0.xfer(xfer);
+	}
+	else if (version.m_minimum >= 2)
+	{
+		m_unk0x1B4.xferCRCBytes(xfer);
+		m_unk0x1D0.xferCRCBytes(xfer);
+	}
+}
 
 // FUNCTION: BFME2 0x0039D704 size=41 name=?bfmeGoCFF@BfmeThingCFF@@QAEXPAVBfmeOwnerCFF@@@Z evidence=N:ledger tier=A
 
