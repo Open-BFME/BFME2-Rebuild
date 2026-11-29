@@ -176,6 +176,7 @@ public:
     void Set_Translation(const Vector3 &v) { Row[0][3]=v.X;Row[1][3]=v.Y;Row[2][3]=v.Z; }
 	// Post-multiplying translations and rotations (Zero Hour's matrix3d.h).
 	void Translate(const Vector3 &t);
+	void Translate_Z(float z);
 	void mul(const Matrix3D &a, const Matrix3D &b);
 	void Rotate_X(float theta);
 	void Rotate_X(float s, float c);

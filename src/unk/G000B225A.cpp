@@ -1,4 +1,6 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
+#include "WWMath/Matrix3D.h"
+
 // object=G000B225A name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x000B225A size=4 name=?get@AIAttackMeleeEngageState@@QBEEXZ evidence=S:strong (vtable-slot) tier=B hypothesis:mm1-gap-unit
@@ -31,6 +33,13 @@
 // FUNCTION: BFME2 0x000B23E2 size=51 name=?Adjust_Translation@Matrix3D@@QAEXABVVector3@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2415 size=65 name=?Translate_X@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2456 size=66 name=?Translate_Z@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void Matrix3D::Translate_Z(float z)
+{
+	Row[0][3] += Row[0][2] * z;
+	Row[1][3] += Row[1][2] * z;
+	Row[2][3] += Row[2][2] * z;
+}
+
 // FUNCTION: BFME2 0x000B2498 size=204 name=?Rotate_X@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2564 size=252 name=?Pre_Rotate_Z@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2660 size=29 name=?submul@@YAMABVVector4@@MMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
