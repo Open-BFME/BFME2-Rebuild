@@ -26,6 +26,7 @@
 #define BFME2_TERRAINLOGIC_H
 
 #include <stddef.h>
+#include <map>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/Snapshot.h"
@@ -167,7 +168,7 @@ public:
 	unsigned char m_unk0x64[0x4];				// +0x64 a _List_base
 	unsigned char m_unk0x68[0x500];				// +0x68 (an array the ctor fills from +0x6C)
 	Int m_unk0x568;								// +0x568
-	unsigned char m_unk0x56C[0xC];				// +0x56C _STL::map<unsigned char, int>
+	_STL::map<UnsignedInt, Waypoint *> m_waypointsByID;	// +0x56C waypoint lookup cache
 	unsigned char m_unk0x578[0xC];				// +0x578 a vector
 	void *m_unk0x584;							// +0x584 (new 0x00283081(Real, Int))
 	unsigned char m_unk0x588[0x1388];			// +0x588 (an array the ctor fills from here)
@@ -178,6 +179,7 @@ public:
 // SIZE 0x191C
 typedef char TerrainLogicSize[(sizeof(TerrainLogic) == 0x191C) ? 1 : -1];
 typedef char TerrainLogicWaterOffset[(offsetof(TerrainLogic, m_waterAreas) == 0x50) ? 1 : -1];
+typedef char TerrainLogicWaypointIdMapOffset[(offsetof(TerrainLogic, m_waypointsByID) == 0x56C) ? 1 : -1];
 
 extern TerrainLogic *TheTerrainLogic;
 

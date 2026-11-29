@@ -613,6 +613,19 @@ void TerrainLogic::loadPostProcess()
 // FUNCTION: BFME2 0x00283262 size=221 name=?rva00283262@TerrainLogic@@QAEXPBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0028333F size=92 name=?getWaypointByID@TerrainLogic@@UAEPAVWaypoint@@I@Z evidence=N:ledger tier=A
+Waypoint *TerrainLogic::getWaypointByID(UnsignedInt id)
+{
+	_STL::map<UnsignedInt, Waypoint *>::iterator found = m_waypointsByID.find(id);
+	if (found != m_waypointsByID.end())
+		return found->second;
+
+	Waypoint *waypoint = TheWaypointListHead;
+	while (waypoint && waypoint->m_id != id)
+		waypoint = waypoint->m_next;
+
+	m_waypointsByID[id] = waypoint;
+	return waypoint;
+}
 
 // FUNCTION: BFME2 0x002833A3 size=34 name=?vslot3@TerrainLogicListenerA@@UAEXPAX0@Z evidence=N:ledger tier=A
 
