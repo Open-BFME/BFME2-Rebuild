@@ -18,15 +18,81 @@
 #include "GameLogic/Object.h"
 #include "GameClient/TerrainRoadType.h"
 #include "GameLogic/AI.h"
+#include "Common/Coord2D.h"
+#include "Common/Region2D.h"
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
 extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint list (TerrainLogic::getFirstWaypoint, slot 33, returns it)
+Bool LineInRegion(const Coord2D *p1, const Coord2D *p2, const Region2D *clipRegion);
 // FUNCTION: BFME2 0x0027C79C size=447 name=?isCellOnEnd@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027C95B size=548 name=?isCellOnSide@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027CB7F size=484 name=?isCellEntryPoint@Bridge@@QAE_NPBURegion2D@@PAM@Z evidence=N:ledger tier=A
+Bool Bridge::isCellEntryPoint(const Region2D *cell, Real *entryZ)
+{
+	Coord3D endVector;
+	endVector.x = m_bridgeInfo.fromRight.x - m_bridgeInfo.fromLeft.x;
+	endVector.y = m_bridgeInfo.fromRight.y - m_bridgeInfo.fromLeft.y;
+	endVector.z = m_bridgeInfo.fromRight.z - m_bridgeInfo.fromLeft.z;
+	endVector.normalize();
+	endVector.x *= 10;
+	endVector.y *= 10;
+
+	Coord3D bridgeVector;
+	bridgeVector.x = m_bridgeInfo.to.x - m_bridgeInfo.from.x;
+	bridgeVector.y = m_bridgeInfo.to.y - m_bridgeInfo.from.y;
+	bridgeVector.z = m_bridgeInfo.to.z - m_bridgeInfo.from.z;
+	bridgeVector.normalize();
+	bridgeVector.x *= 10 / 2;
+	bridgeVector.y *= 10 / 2;
+
+	Coord3D fromLeft = m_bridgeInfo.fromLeft;
+	fromLeft.x -= bridgeVector.x;
+	fromLeft.y -= bridgeVector.y;
+	fromLeft.x += endVector.x;
+	fromLeft.y += endVector.y;
+
+	Coord3D fromRight = m_bridgeInfo.fromRight;
+	fromRight.x -= bridgeVector.x;
+	fromRight.y -= bridgeVector.y;
+	fromRight.x -= endVector.x;
+	fromRight.y -= endVector.y;
+
+	Coord3D toLeft = m_bridgeInfo.toLeft;
+	toLeft.x += bridgeVector.x;
+	toLeft.y += bridgeVector.y;
+	toLeft.x += endVector.x;
+	toLeft.y += endVector.y;
+
+	Coord3D toRight = m_bridgeInfo.toRight;
+	toRight.x += bridgeVector.x;
+	toRight.y += bridgeVector.y;
+	toRight.x -= endVector.x;
+	toRight.y -= endVector.y;
+
+	Coord2D line1, line2;
+	line1.x = fromLeft.x;
+	line1.y = fromLeft.y;
+	line2.x = fromRight.x;
+	line2.y = fromRight.y;
+	if (LineInRegion(&line1, &line2, cell)) {
+		*entryZ = fromLeft.z;
+		return true;
+	}
+
+	line1.x = toLeft.x;
+	line1.y = toLeft.y;
+	line2.x = toRight.x;
+	line2.y = toRight.y;
+	if (LineInRegion(&line1, &line2, cell)) {
+		*entryZ = toLeft.z;
+		return true;
+	}
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x0027CD63 size=285 name=?update@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
 
