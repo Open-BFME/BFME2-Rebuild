@@ -14,9 +14,11 @@
 #include "Common/Xfer.h"
 #include "GameLogic/Module/ProductionQueueHordeContain.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Module/ProductionUpdate.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C490D4), read back
 // entry by entry from the image.
@@ -65,6 +67,28 @@ ProductionQueueHordeContain::ProductionQueueHordeContain(Thing *thing, const Mod
 }
 
 // FUNCTION: BFME2 0x004813B3 size=134 name=?CreateTemplate@ProductionQueueHordeContain@@QAEXW4ObjectID@@PAVObject@@@Z evidence=N:ledger tier=A
+void ProductionQueueHordeContain::CreateTemplate(ObjectID container, Object *rider)
+{
+	ProductionUpdateInterface *production = getObject()->getProductionUpdateInterface(false);
+	if (production == 0)
+		return;
+
+	ProductionID productionID = production->requestUniqueUnitID();
+	const ModuleData *moduleData = getModuleData();
+	const ProductionQueueHordeContainModuleData *data =
+		static_cast<const ProductionQueueHordeContainModuleData *>(moduleData);
+	const _STL::vector<ProductionQueueDestinationEntry> &destinations = data->m_destinationTemplate;
+	for (_STL::vector<ProductionQueueDestinationEntry>::const_iterator it = destinations.begin();
+		 it != destinations.end(); ++it) {
+		if (!it->m_filter.accepts(rider, 0))
+			continue;
+
+		const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(it->m_templateName);
+		production->queueCreateUnit(thingTemplate, -1, productionID, -1, false,
+			AsciiString::TheEmptyString, AsciiString::TheEmptyString);
+		production->rva0049CC15(productionID, container);
+	}
+}
 
 // FUNCTION: BFME2 0x00481439 size=67 name=?rva00479ADA@ProductionQueueHordeContain@@UAEXPAVObject@@@Z evidence=?:placeholder tier=A
 void ProductionQueueHordeContain::garrisonSlot30(Object *object)
