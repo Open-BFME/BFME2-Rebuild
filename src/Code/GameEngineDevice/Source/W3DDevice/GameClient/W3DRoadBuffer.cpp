@@ -72,6 +72,15 @@ void RoadSegment::SetIndexBuffer(UnsignedShort *ib, Int numIndex)
 }
 
 // FUNCTION: BFME2 0x000D45A3 size=51 name=?GetVertices@RoadSegment@@QAEHPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K
+int RoadSegment::GetVertices(VertexFormatXYZDUV1 *destination_vb, int numToCopy)
+{
+	if (m_vb == NULL || numToCopy < 1)
+		return 0;
+	if (numToCopy > m_numVertex)
+		return 0;
+	memcpy(destination_vb, m_vb, numToCopy * sizeof(VertexFormatXYZDUV1));
+	return numToCopy;
+}
 
 // FUNCTION: BFME2 0x000D45D6 size=61 name=?GetIndices@RoadSegment@@QAEHPAGHH@Z evidence=N:ledger tier=B hypothesis:K
 int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int offset)
