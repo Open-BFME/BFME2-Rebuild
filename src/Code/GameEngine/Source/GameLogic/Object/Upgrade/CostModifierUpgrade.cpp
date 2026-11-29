@@ -136,6 +136,9 @@ CostModifierUpgradeModuleData::CostModifierUpgradeModuleData() :
 }
 
 // FUNCTION: BFME2 0x004B5C80 size=105 name=??1CostModifierUpgradeModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
+CostModifierUpgradeModuleData::~CostModifierUpgradeModuleData()
+{
+}
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C582D8), read back entry by entry.
 static const FieldParse s_costModifierUpgradeModuleDataFieldParse[] =

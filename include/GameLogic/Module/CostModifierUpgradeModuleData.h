@@ -28,6 +28,7 @@ class CostModifierUpgradeModuleData : public UpgradeModuleData
 {
 public:
 	CostModifierUpgradeModuleData();
+	virtual ~CostModifierUpgradeModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
