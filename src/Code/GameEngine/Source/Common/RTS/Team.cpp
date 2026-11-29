@@ -801,6 +801,23 @@ Coord3D *Team::rva0039E9A1(Coord3D *out) const
 }
 
 // FUNCTION: BFME2 0x0039E9E0 size=47 name=?disband@Team@@QAEXXZ evidence=N:ledger tier=A
+void Team::disband()
+{
+	// An owned team hands its members to the owner's default team; an unowned
+	// one releases each member from any team.
+	Player *owner = m_proto->getControllingPlayer();
+	if (owner)
+	{
+		Team *defaultTeam = owner->getDefaultTeam();
+		if (defaultTeam != this)
+			transferUnitsTo(defaultTeam);
+	}
+	else
+	{
+		while (m_dlinkhead_TeamMemberList)
+			m_dlinkhead_TeamMemberList->setTeam(NULL);
+	}
+}
 
 // FUNCTION: BFME2 0x0039EA21 size=45 name=?rva0039EA21@Rva0039EA21@@QAEXPAURva0039EA21Node@@@Z evidence=?:placeholder tier=A
 
