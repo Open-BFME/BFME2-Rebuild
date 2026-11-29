@@ -1114,6 +1114,65 @@ void TeamPrototype::rva003A0CD1()
 // FUNCTION: BFME2 0x003A0E08 size=102 name=?rva003A0E08@TeamPrototype@@QAEXABVRva0039D769@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003A0E6E size=244 name=?evaluateProductionCondition@TeamPrototype@@QAE_NXZ evidence=N:ledger tier=A
+Bool TeamPrototype::evaluateProductionCondition()
+{
+	if (m_productionConditionAlwaysFalse)
+		return false;
+
+	if (m_productionConditionScript)
+	{
+		if (TheGameLogic->getFrame() < m_productionConditionScript->getFrameToEvaluate())
+			return false;
+
+		Int delaySeconds = m_productionConditionScript->getDelayEvalSeconds();
+		if (delaySeconds > 0)
+			m_productionConditionScript->setFrameToEvaluate(
+				TheGameLogic->getFrame() + delaySeconds * LOGICFRAMES_PER_SECOND);
+
+		return TheScriptEngine->evaluateConditions(m_productionConditionScript, NULL, getControllingPlayer());
+	}
+
+	if (m_teamTemplate.m_productionCondition.isEmpty())
+	{
+		m_productionConditionAlwaysFalse = true;
+		return false;
+	}
+
+	const Script *script = TheScriptEngine->findScriptByName(m_teamTemplate.m_productionCondition);
+	if (!script)
+	{
+		m_productionConditionAlwaysFalse = true;
+		return false;
+	}
+
+	switch (getControllingPlayer()->getPlayerDifficulty())
+	{
+		case DIFFICULTY_EASY:
+			if (!script->isEasy())
+			{
+				m_productionConditionAlwaysFalse = true;
+				return false;
+			}
+			break;
+		case DIFFICULTY_NORMAL:
+			if (!script->isNormal())
+			{
+				m_productionConditionAlwaysFalse = true;
+				return false;
+			}
+			break;
+		case DIFFICULTY_HARD:
+			if (!script->isHard())
+			{
+				m_productionConditionAlwaysFalse = true;
+				return false;
+			}
+			break;
+	}
+
+	m_productionConditionScript = script->duplicate();
+	return TheScriptEngine->evaluateConditions(m_productionConditionScript, NULL, getControllingPlayer());
+}
 
 // FUNCTION: BFME2 0x003A0F62 size=112 name=?getTeamAsAIGroup@Team@@QAEXPAVAIGroup@@@Z evidence=N:ledger tier=A
 void Team::getTeamAsAIGroup(AIGroup *pAIGroup)
