@@ -54,6 +54,8 @@ public:
 		*this = that;
 	}
 
+	const char *Get_Name() const { return m_factory ? m_factory->GetName() : 0; }
+
 	IDirect3DBaseTexture9 *Peek_D3D_Base_Texture() const;		// 0x0013270C
 	bool Has_Factory() const { return m_factory != 0; }		// MeshMatDescClass::Is_Empty 0x0015A6C0 tests the handle word
 

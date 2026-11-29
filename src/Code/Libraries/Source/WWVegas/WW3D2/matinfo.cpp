@@ -10,6 +10,7 @@
 #include "WW3D2/VertexMaterialClass.h"
 #include "WW3D2/MaterialCollectorClass.h"
 #include "WW3D2/MaterialRemapperClass.h"
+#include <string.h>
 
 // FUNCTION: BFME2 0x0016EC00 size=199 name=?Remap_Texture@MaterialRemapperClass@@QAE?AVBfmeHandleCX@@ABV2@@Z evidence=N:ledger tier=B hypothesis:Z
 TextureAsset MaterialRemapperClass::Remap_Texture(const TextureAsset &src)
@@ -137,6 +138,15 @@ int MaterialCollectorClass::Find_Vertex_Material(VertexMaterialClass *wanted)
 // FUNCTION: BFME2 0x0016FBF0 size=23 name=?Add_Texture@MaterialInfoClass@@QAEPAXPAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0016FC10 size=91 name=?Get_Texture_Index@MaterialInfoClass@@QAEHPBD@Z evidence=N:ledger tier=B hypothesis:K
+int MaterialInfoClass::Get_Texture_Index(const char *name)
+{
+	for (int index = 0; index < Textures.Count(); index++) {
+		const TextureAsset &texture = Textures[index];
+		if (texture.Has_Factory() && stricmp(name, texture.Get_Name()) == 0)
+			return index;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x0016FC70 size=96 name=?Add_Texture@MaterialCollectorClass@@QAEXABVBfmeHandleCX@@@Z evidence=N:ledger tier=B hypothesis:K
 void MaterialCollectorClass::Add_Texture(const TextureAsset &tex)
