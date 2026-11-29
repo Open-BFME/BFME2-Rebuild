@@ -7,7 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 
 #include "Common/MapObject.h"
-#include "GameLogic/Module/BridgeBehavior.h"
+#include "GameClient/TerrainRoadType.h"
 #include "WW3D2/RenderObjClass.h"
 
 // FUNCTION: BFME2 0x0030D3D4 size=52 name=?setBridgeRenderObject@MapObject@@QAEXW4BridgeTowerType@@PAVRenderObjClass@@@Z evidence=N:ledger tier=B hypothesis:K
