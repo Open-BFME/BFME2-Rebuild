@@ -809,7 +809,7 @@ void Team::disband()
 	if (owner)
 	{
 		Team *defaultTeam = owner->getDefaultTeam();
-		if (defaultTeam != this)
+		if (this != defaultTeam)
 			transferUnitsTo(defaultTeam);
 	}
 	else
