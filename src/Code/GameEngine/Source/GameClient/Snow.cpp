@@ -7,8 +7,45 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
 #include <new>
+#include "Common/INI.h"
 #include "GameClient/SnowManager.h"
 #include "GameClient/WeatherSetting.h"
+
+const FieldParse WeatherSetting::m_weatherSettingFieldParseTable[] =
+{
+	{ "SnowTexture", INI::parseAsciiString, 0, offsetof(WeatherSetting, m_snowTexture) },
+	{ "SnowFrequencyScaleX", INI::parseReal, 0, offsetof(WeatherSetting, m_snowFrequencyScaleX) },
+	{ "SnowFrequencyScaleY", INI::parseReal, 0, offsetof(WeatherSetting, m_snowFrequencyScaleY) },
+	{ "SnowAmplitude", INI::parseReal, 0, offsetof(WeatherSetting, m_snowAmplitude) },
+	{ "SnowPointSize", INI::parseReal, 0, offsetof(WeatherSetting, m_snowPointSize) },
+	{ "SnowMaxPointSize", INI::parseReal, 0, offsetof(WeatherSetting, m_snowMaxPointSize) },
+	{ "SnowMinPointSize", INI::parseReal, 0, offsetof(WeatherSetting, m_snowMinPointSize) },
+	{ "SnowQuadSize", INI::parseReal, 0, offsetof(WeatherSetting, m_snowQuadSize) },
+	{ "SnowBoxHeight", INI::parseReal, 0, offsetof(WeatherSetting, m_snowBoxHeight) },
+	{ "SnowSpacing", INI::parseReal, 0, offsetof(WeatherSetting, m_snowSpacing) },
+	{ "SnowSpeed", INI::parseReal, 0, offsetof(WeatherSetting, m_snowSpeed) },
+	{ "SnowPointSprites", INI::parseBool, 0, offsetof(WeatherSetting, m_snowPointSprites) },
+	{ "SnowEnabled", INI::parseBool, 0, offsetof(WeatherSetting, m_snowEnabled) },
+	{ "IsSnowing", INI::parseBool, 0, offsetof(WeatherSetting, m_isSnowing) },
+	{ "NumberTiles", INI::parseInt, 0, offsetof(WeatherSetting, m_numberTiles) },
+	{ "SnowXYSpeed", INI::parseCoord2D, 0, offsetof(WeatherSetting, m_snowXYSpeed) },
+	{ "LightningEnabled", INI::parseBool, 0, offsetof(WeatherSetting, m_lightningEnabled) },
+	{ "LightningFactor", INI::parseGameClientRandomVariable, 0, offsetof(WeatherSetting, m_lightningFactor) },
+	{ "LightningDuration", INI::parseInt, 0, offsetof(WeatherSetting, m_lightningDuration) },
+	{ "LightningChance", INI::parseReal, 0, offsetof(WeatherSetting, m_lightningChance) },
+	{ "SpellEnabled", INI::parseBool, 0, offsetof(WeatherSetting, m_spellEnabled) },
+	{ "SpellDuration", INI::parseInt, 0, offsetof(WeatherSetting, m_spellDuration) },
+	{ "RampControl", INI::parseCoord2D, 0, offsetof(WeatherSetting, m_rampControl) },
+	{ "RampSpacing", INI::parseCoord2D, 0, offsetof(WeatherSetting, m_rampSpacing) },
+	{ "RampSpeed", INI::parseCoord2D, 0, offsetof(WeatherSetting, m_rampSpeed) },
+	{ "HardwareFogColor", INI::parseRGBColor, 0, offsetof(WeatherSetting, m_hardwareFogColor) },
+	{ "HardwareFogEnable", INI::parseBool, 0, offsetof(WeatherSetting, m_hardwareFogEnable) },
+	{ "HardwareFogStart", INI::parseReal, 0, offsetof(WeatherSetting, m_hardwareFogStart) },
+	{ "HardwareFogEnd", INI::parseReal, 0, offsetof(WeatherSetting, m_hardwareFogEnd) },
+	{ "CloudTextureSize", INI::parseCoord2D, 0, offsetof(WeatherSetting, m_cloudTextureSize) },
+	{ "CloudOffsetPerSecond", INI::parseCoord2D, 0, offsetof(WeatherSetting, m_cloudOffsetPerSecond) },
+	{ 0, 0, 0, 0 }
+};
 // FUNCTION: BFME2 0x00201064 size=33 name=?init@SnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 void SnowManager::init()
 {
@@ -20,6 +57,10 @@ void SnowManager::init()
 // FUNCTION: BFME2 0x00201085 size=16 name=?rva00201085@WeatherSetting@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00201095 size=6 name=?getFieldParse@WeatherSetting@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+const FieldParse *WeatherSetting::getEditableFieldParse()
+{
+	return m_weatherSettingFieldParseTable;
+}
 
 // FUNCTION: BFME2 0x0020109B size=153 name=??0SnowManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 SnowManager::SnowManager()
