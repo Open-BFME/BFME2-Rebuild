@@ -2,6 +2,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // psdk
 #include <string.h>
+#include <intrin.h>
 #include <windows.h>
 #include "WWLib/cpudetect.h"
 #include "WWLib/systimer.h"
@@ -576,6 +577,15 @@ void CPUDetectClass::Init_Rise_Processor_Type()
 }
 
 // FUNCTION: BFME2 0x006117D0 size=64 name=?Init_CPUID_Instruction@CPUDetectClass@@CAXXZ evidence=N:ledger tier=L hypothesis:name:L
+void CPUDetectClass::Init_CPUID_Instruction()
+{
+	const unsigned original_eflags = __readeflags();
+	__writeeflags(original_eflags ^ 0x00200000);
+	const unsigned changed_eflags = __readeflags();
+	__writeeflags(original_eflags);
+
+	HasCPUIDInstruction = ((changed_eflags ^ original_eflags) & 0x00200000) != 0;
+}
 
 // FUNCTION: BFME2 0x00611810 size=161 name=?Init_Memory@CPUDetectClass@@CAXXZ evidence=N:ledger tier=L hypothesis:name:L
 void CPUDetectClass::Init_Memory()
