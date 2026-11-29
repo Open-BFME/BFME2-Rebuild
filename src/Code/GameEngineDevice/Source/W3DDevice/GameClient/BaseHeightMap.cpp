@@ -277,10 +277,13 @@ void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) co
 		x = m_map->getXExtent();
 		y = m_map->getYExtent();
 	}
-	MinMaxAABoxClass minMaxBox;
-	minMaxBox.MinCorner = Vector3(0, 0, m_minHeight);
-	minMaxBox.MaxCorner = Vector3(x * MAP_XY_FACTOR, y * MAP_XY_FACTOR, m_maxHeight);
-	box.Init(minMaxBox);
+	// Zero Hour builds a MinMaxAABoxClass and calls box.Init(). Retail inlines that
+	// Init here, so it is written out: a call would make this unit emit its own copy
+	// of the header inline after this body, out of retail order.
+	Vector3 minCorner(0, 0, m_minHeight);
+	Vector3 maxCorner(x * MAP_XY_FACTOR, y * MAP_XY_FACTOR, m_maxHeight);
+	box.Center = (maxCorner + minCorner) * 0.5f;
+	box.Extent = (maxCorner - minCorner) * 0.5f;
 }
 
 // FUNCTION: BFME2 0x00069C5F size=135 name=?rva00069C5F@BaseHeightMapRenderObjClass@@QAEXVVector3@@M@Z evidence=?:placeholder tier=A
