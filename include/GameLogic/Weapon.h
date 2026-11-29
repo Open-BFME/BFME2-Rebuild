@@ -268,6 +268,7 @@ public:
 	Bool isClearFiringLineOfSightTerrain(const Object *source, const Object *victim) const;
 	Coord3D bfmeGetLOSVictimPos(const Object *source, const Object *victim, Int arg) const;	// 0x002CB65B
 	Bool isClearGoalFiringLineOfSightTerrain(const Object *source, const Coord3D &goal, const Coord3D &pos) const;	// 0x002C9655
+	Bool isClearGoalFiringLineOfSightTerrain(const Object *source, const Coord3D *goalPos, const Object *victim);	// 0x002CB9BD
 	void setClipPercentFull(Real percent, Bool arg);									// 0x002CE280
 	void setLeechRangeActive(Bool active);											// 0x002D95FE
 	void setMaxShotCount(Int count);													// 0x00661D50
