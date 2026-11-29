@@ -811,12 +811,11 @@ void Team::disband()
 		Team *defaultTeam = owner->getDefaultTeam();
 		if (this != defaultTeam)
 			transferUnitsTo(defaultTeam);
+		return;
 	}
-	else
-	{
-		while (m_dlinkhead_TeamMemberList)
-			m_dlinkhead_TeamMemberList->setTeam(NULL);
-	}
+
+	while (m_dlinkhead_TeamMemberList)
+		m_dlinkhead_TeamMemberList->setTeam(NULL);
 }
 
 // FUNCTION: BFME2 0x0039EA21 size=45 name=?rva0039EA21@Rva0039EA21@@QAEXPAURva0039EA21Node@@@Z evidence=?:placeholder tier=A
