@@ -19,8 +19,6 @@ public:
     void initialize();
     void setPosition(const Coord3D &pos) { m_position = pos; }
     void setAngle(Real angle) { m_angle = angle; }
-    void setColor(Int color);
-    void setOpacity(Int opacity);
     void setSize(Real width, Real height);
 
     Bool m_enabled;
@@ -58,6 +56,8 @@ public:
 
     Shadow();
     virtual ~Shadow();
+    void setOpacity(Int value);	// 0x003308F6
+    void setColor(Int value);	// 0x00330995
 
     Real m_width, m_height;
     Real m_scale;
