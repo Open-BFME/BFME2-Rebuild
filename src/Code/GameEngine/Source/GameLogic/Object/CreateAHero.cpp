@@ -69,6 +69,15 @@ Int CreateAHeroManager::GetRequiredButtonCount()
 }
 
 // FUNCTION: BFME2 0x0021933E size=50 name=?GetRequiredButton@CreateAHeroManager@@QAEPBVCommandButton@@I@Z evidence=N:ledger tier=B hypothesis:K
+const CommandButton *CreateAHeroManager::GetRequiredButton(UnsignedInt index)
+{
+	if (index >= GetRequiredButtonCount())
+		return 0;
+	const CommandSet *set = TheControlBar->findCommandSet(m_commandSetName);
+	if (set == 0)
+		return 0;
+	return set->getCommandButton(index);
+}
 
 // FUNCTION: BFME2 0x00219370 size=13 name=?set@Rva00219370DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
