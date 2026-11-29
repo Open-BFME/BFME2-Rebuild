@@ -78,6 +78,7 @@ extern unsigned number_of_DX8_calls;		// ?number_of_DX8_calls@@3IA, 0x00DEDA98
 extern bool _DX8SingleThreaded;
 void DX8_Assert();
 void Log_DX8_ErrorCode(unsigned res);		// 0x0011F450 (Zero Hour's DX8_ErrorCode macro tests the HRESULT and calls it)
+void bfmeStepTDB();						// 0x0011DC20 (re-applies the vertex declaration: device slot 89, +0x164)
 
 struct RenderStateStruct
 {
