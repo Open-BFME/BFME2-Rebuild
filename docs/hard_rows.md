@@ -21,6 +21,7 @@ landing that supports each entry.
 | `ScriptConditions::evaluateDistanceBetweenObjects` `0x003E4C8D` | The reference uses immediate indices for constant parameters and one result after the switch. The accessor already emits the expected comparisons in another caller. Compare coordinate copy and result lifetime before changing the accessor. | 2026-11-17 |
 | `EAStringC` concatenation `0x006D4F70`, `0x006D5160` | A source trial emits the expected bodies with both the copy constructor and `Reserve` visible. Each single-helper trial left a mismatch. The byte trial leaves original helper membership and data reference proof open. | 2026-11-18 |
 | Named command-button search actions `0x003BD905`, `0x003BDC65` | Compare the option-bit branch, register allocation and filter lifetime with the related landed wrappers. Confirm the action's own registration name before adopting a spelling. | 2026-11-18 |
+| `Team::disband` `0x0039E9E0` | Owned teams transfer members to the owner's default team (`this` compared first); otherwise members are detached with `setTeam(NULL)`. Boat reached 70.2%: the reference returns straight from the owned branch and places the member loop after it, while both if/else and early-return source emit an extra block before the loop. Try a `for(;;)` or `do`/`while` loop, or a local member-list head. Attempt in Open-BFME/BFME2-Rebuild#1014. | 2026-11-29 |
 
 ### Stealth detector update
 
