@@ -16,6 +16,7 @@
 
 struct IDirect3DTexture9;
 struct IDirect3DSurface9;
+class Vector2;
 // Zero Hour's filter list (view.h): the four entries match the four-dword filter table the constructor clears.
 enum FilterTypes
 {
@@ -55,6 +56,7 @@ public:
 	static void startRenderToTexture(void);
 	static IDirect3DTexture9 *endRenderToTexture(void);
 	static IDirect3DTexture9 *getRenderTexture(void);
+	static void drawViewport(Int color, Bool a, const Vector2 *b);
 	static bool isRenderingToTexture(void) { return m_renderingToTexture; }		// out-of-line copy 0x000A60EA
 	static bool canRenderToTexture(void) { return m_oldRenderSurface && m_newRenderSurface; }	// out-of-line copy 0x000F630C
 

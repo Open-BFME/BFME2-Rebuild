@@ -4,8 +4,12 @@
 #include <stddef.h>
 #include "Common/AsciiString.h"
 #include "Common/FileSystem.h"
+#include "Common/GlobalData.h"
 #include "GameClient/W3DShaderManager.h"
+#include "GameClient/Water.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WWMath/Vector2.h"
 
 // The statics in retail address order (0x00DE1F1C..0x00DE1F80; see the header).
 static int W3DShadersPassCount[W3DShaderManager::ST_MAX] = { 0 };					// 0x00DE1F1C
@@ -54,6 +58,40 @@ void W3DShaderManager::resetShader(ShaderTypes shader)
 // FUNCTION: BFME2 0x00075A23 size=437 name=?Rva00075A23Draw@@YAXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00075BD8 size=378 name=?startRenderToTexture@W3DShaderManager@@SAXXZ evidence=N:ledger tier=A
+void W3DShaderManager::startRenderToTexture(void)
+{
+	if (m_renderingToTexture || m_newRenderSurface == NULL || m_oldDepthSurface == NULL)
+		return;
+
+	IDirect3DDevice9 *device = DXWrapper::_Get_D3D_Device8();
+	if (device != NULL && device->TestCooperativeLevel() != S_OK)
+		return;
+
+	DXWrapper::Set_Render_Target(m_newRenderSurface, true);
+	m_renderingToTexture = true;
+
+	if (TheGlobalData->m_showSoftWaterEdge &&
+		(m_currentFilter == FT_VIEW_MOTION_BLUR_FILTER || m_currentFilter == FT_VIEW_CROSSFADE)) {
+		DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALPHA);
+
+		ShaderClass shader = ShaderClass::_PresetOpaqueSolidShader;
+		shader.Set_Depth_Compare(ShaderClass::PASS_ALWAYS);
+		shader.Set_Depth_Mask(ShaderClass::DEPTH_WRITE_DISABLE);
+		DXWrapper::Set_Shader(shader);
+
+		VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+		DXWrapper::Set_Material(material);
+		REF_PTR_RELEASE(material);
+
+		Vector2 viewportScale(1.0f, 1.0f);
+		Int alpha = (Int)(TheWaterTransparency->m_minWaterOpacity * 255.0f);
+		drawViewport(0x00ffffff | (alpha << 24), false, &viewportScale);
+		DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE,
+			D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE);
+	} else if (m_currentFilter == FT_MAX) {
+		DXWrapper::Clear(true, false, false, Vector3(0.0f, 0.0f, 0.0f), TheWaterTransparency->m_minWaterOpacity);
+	}
+}
 
 // FUNCTION: BFME2 0x00075D52 size=228 name=?endRenderToTexture@W3DShaderManager@@SAPAUIDirect3DTexture9@@XZ evidence=N:ledger tier=A
 
