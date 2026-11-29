@@ -82,6 +82,26 @@ Real BaseHeightMapRenderObjClass::getMaxCellHeight(Real x, Real y) const
 }
 
 // FUNCTION: BFME2 0x000671B2 size=115 name=?isCliffCell@BaseHeightMapRenderObjClass@@QAE_NMM@Z evidence=N:ledger tier=A
+Bool BaseHeightMapRenderObjClass::isCliffCell(Real x, Real y)
+{
+	if (m_map == NULL) {
+		return false;
+	}
+
+	Int borderSize = m_map->getBorderSize();
+	Int iX = borderSize - (Int)(x * -0.1f);
+	Int iY = borderSize - (Int)(y * -0.1f);
+	if (iX < 0) iX = 0;
+	if (iY < 0) iY = 0;
+	if (iX >= (m_map->getXExtent() - 1)) {
+		iX = m_map->getXExtent() - 2;
+	}
+	if (iY >= (m_map->getYExtent() - 1)) {
+		iY = m_map->getYExtent() - 2;
+	}
+
+	return m_map->getFlipState(iX, iY);
+}
 
 // FUNCTION: BFME2 0x00067225 size=115 name=?rva00067225@BaseHeightMapRenderObjClass@@QAEEMM@Z evidence=?:placeholder tier=A
 
