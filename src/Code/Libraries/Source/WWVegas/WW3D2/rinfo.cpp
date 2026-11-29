@@ -88,10 +88,7 @@ RenderInfoClass::RenderInfoClass(CameraClass &cam) :
 	Texture_Projector(NULL),
 	AdditionalMaterialPassCount(0),
 	RejectedMaterialPasses(0),
-	OverrideFlagLevel(0),
-	RenderingMethodsFirst(NULL),
-	RenderingMethodsLast(NULL),
-	RenderingMethodsEnd(NULL)
+	OverrideFlagLevel(0)
 {
 	// Need to have one entry in the override flags stack, initialize it to default values.
 	OverrideFlag[OverrideFlagLevel] = RINFO_OVERRIDE_DEFAULT;
