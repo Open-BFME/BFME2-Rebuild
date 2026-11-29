@@ -170,6 +170,14 @@ void Render2DSentenceClass::Set_Location(const Vector2 &location)
 // FUNCTION: BFME2 0x00154F10 size=86 name=?Reset_Sentence_Data@Render2DSentenceClass@@AAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00154F70 size=86 name=?Release_Pending_Surfaces@Render2DSentenceClass@@AAEXXZ evidence=N:ledger tier=A
+void Render2DSentenceClass::Release_Pending_Surfaces()
+{
+	for (int i = 0; i < m_pendingSurfaces.Count(); ++i)
+		m_pendingSurfaces[i].Surface = SurfaceClass();
+
+	if (m_pendingSurfaces.Count() > 0)
+		m_pendingSurfaces.Delete_All();
+}
 
 // FUNCTION: BFME2 0x00154FD0 size=496 name=?rva00154FD0@Rva00154FD0@@QAEXXZ evidence=?:placeholder tier=A
 

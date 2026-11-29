@@ -53,6 +53,8 @@ public:
 	Vector2 Build_Sentence_Not_Centered(const unsigned short *text, int *hotKey, int *lineEnd, bool measureOnly);
 
 private:
+	void Release_Pending_Surfaces();
+
 	struct SentenceDataStruct
 	{
 		SurfaceClass Surface;
