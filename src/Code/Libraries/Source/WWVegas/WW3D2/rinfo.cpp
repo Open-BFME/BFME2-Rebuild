@@ -73,6 +73,32 @@ RenderInfoClass::RINFO_OVERRIDE_FLAGS &RenderInfoClass::Current_Override_Flags(v
 // FUNCTION: BFME2 0x00142DF0 size=44 name=?Pop_Rendering_Method@RenderInfoClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00142EE0 size=256 name=??0RenderInfoClass@@QAE@AAVCameraClass@@@Z evidence=N:ledger tier=B hypothesis:K
+RenderInfoClass::RenderInfoClass(CameraClass &cam) :
+	Camera(cam),
+	fog_scale(0.0f),
+	fog_start(0.0f),
+	fog_end(0.0f),
+	unknown_10(0.0f),
+	unknown_14(0.0f),
+	unknown_18(0.0f),
+	alphaOverride(1.0f),
+	materialPassAlphaOverride(1.0f),
+	materialPassEmissiveOverride(1.0f),
+	light_environment(NULL),
+	Texture_Projector(NULL),
+	AdditionalMaterialPassCount(0),
+	RejectedMaterialPasses(0),
+	OverrideFlagLevel(0),
+	RenderingMethodsFirst(NULL),
+	RenderingMethodsLast(NULL),
+	RenderingMethodsEnd(NULL)
+{
+	// Need to have one entry in the override flags stack, initialize it to default values.
+	OverrideFlag[OverrideFlagLevel] = RINFO_OVERRIDE_DEFAULT;
+	for (int i = 0; i < MAX_ADDITIONAL_MATERIAL_PASSES; i++) {
+		AdditionalMaterialPassArray[i] = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00142FE0 size=141 name=??1RenderInfoClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
