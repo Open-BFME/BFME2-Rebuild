@@ -53,7 +53,9 @@ public:
     int m_staticLevel;				// +0x1768 set by rva00202739, which applies the level through rva002022E9 first
     int m_dynamicLevel;				// +0x176C set by rva0020276C, which loads the dynamic record into +0x178C
     int m_audioLevel;				// +0x1770 set by rva00202790 (0 or 1), which tells the audio system
-    unsigned char m_unk0x1774[0x1788-0x1774];
+    unsigned char m_unk0x1774[4];
+    int m_palantirDetailLevel;
+    unsigned char m_unk0x177C[0xC];
     int m_unk0x1788;				// +0x1788 GetLODIndex reads it as a one-based level
     int m_currentMinFPS;			// +0x178C zeroed by rva00202633
     int m_currentParticleSkipMask;	// +0x1790 the level record ParticleSkipMask
@@ -73,6 +75,7 @@ public:
     int m_reallyLowMHz;
 };
 typedef char GameLOD_presets_offset[(offsetof(GameLODManager,m_lodPresets)==0x228)?1:-1];
+typedef char GameLOD_palantir_offset[(offsetof(GameLODManager,m_palantirDetailLevel)==0x1778)?1:-1];
 typedef char GameLOD_counts_offset[(offsetof(GameLODManager,m_numLevelPresets)==0x17ac)?1:-1];
 typedef char GameLOD_cpu_offset[(offsetof(GameLODManager,m_cpuFreq)==0x17d8)?1:-1];
 typedef char GameLOD_threshold_offset[(offsetof(GameLODManager,m_reallyLowMHz)==0x17f0)?1:-1];

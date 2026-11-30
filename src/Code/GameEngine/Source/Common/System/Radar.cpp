@@ -308,7 +308,7 @@ void Radar::rva002D7BD3()
 void RadarEventRefSlot::clearRef()
 {
     if (m_target) {
-        m_target->releaseTarget();
+        m_target->release();
         m_target = 0;
     }
 }
@@ -323,7 +323,7 @@ RadarEvent::RadarEvent()
 RadarEvent::~RadarEvent()
 {
     if (m_ref.m_target)
-        m_ref.m_target->releaseTarget();
+        m_ref.m_target->release();
 }
 
 // FUNCTION: BFME2 0x002D7CED size=98 name=??1Radar@@UAE@XZ evidence=N:ledger tier=A
