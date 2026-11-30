@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Drawable.h: the client drawable. SIZE 0x470.
 // Target facts (code RVAs, tables VAs):
 //  - Size 0x470: W3DGameClient::friend_createDrawable allocates 0x470 before
@@ -430,6 +431,8 @@ public:
 	// third kind (0x00270234 walks all three in one counted loop, so they are one
 	// array; findClientUpdateModule 0x0027449C walks +0x150, 0x002744C7 +0x154).
 	Module **m_modules[3];				// +0x14C
+	// Zero Hour's getModuleList: 0 the draw modules, 1 the client update modules, 2 the client behavior modules.
+	Module **getModuleList(Int index) const { Module **m = m_modules[index]; return m; }
 	DrawModule **drawModuleList() const { return (DrawModule **)m_modules[0]; }
 	unsigned char m_unk0x158[0xC];		// +0x158 a vector (_Vector_base ctor)
 	Int m_unk0x164;						// +0x164
