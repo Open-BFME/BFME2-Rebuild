@@ -66,7 +66,8 @@ struct _ListboxData
 	Int m_selectPos;		// +0x34 (SetListLength 0x00326E21)
 	Int *m_selections;		// +0x38 (GadgetListBoxAddMultiSelect 0x00325199 allocates it)
 	short m_clientHeight;	// +0x3C (IsFull)
-	unsigned char m_gap0x3E[0x6];
+	unsigned char m_gap0x3E[0x2];
+	Int m_doubleClickTime;	// +0x40 (gogoGadgetListBox clears it with the other scroll state)
 	short m_scrollTop;		// +0x44 (IsFull, the first-visible-entry search)
 	unsigned char m_gap0x46[0x2];
 	Int m_gap0x48;		// +0x48 (bfmeGoBHF 0x00324968 returns it)

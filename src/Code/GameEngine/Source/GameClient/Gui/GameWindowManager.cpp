@@ -7,11 +7,15 @@
 #include "GameClient/ModalWindow.h"
 #include "GameClient/GameWindowTransitionsHandler.h"
 #include "GameClient/DisplayString.h"
+#include "GameClient/DisplayStringManager.h"
 #include "GameClient/WindowMessageBoxData.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/GadgetPushButton.h"
+#include "GameClient/GadgetCheckBox.h"
+#include "GameClient/GadgetRadioButton.h"
+#include "GameClient/GadgetListBox.h"
 #include "GameClient/WindowLayout.h"
 #include "GameClient/GameWindowCreationData.h"
 #include "Common/GlobalLanguage.h"
@@ -802,6 +806,54 @@ void GameWindowManager::winSetLoneWindow(GameWindow *window)
 // FUNCTION: BFME2 0x002C130F size=134 name=?gogoGadgetTabControl@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUTabControlDataView@@PAVGameFont@@_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x002C1395 size=240 name=?gogoGadgetListBox@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_ListboxData@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetListBox(GameWindowCreationData *createData, _ListboxData *listboxDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	GameWindow *listbox;
+	_ListboxData *listboxData;
+	bool title = false;
+
+	// Style 0x20 is the scrolling list box.
+	if (!(createData->instance->m_style & 0x20))
+		return NULL;
+
+	listboxData = new _ListboxData;
+	memcpy(listboxData, listboxDataTemplate, sizeof(_ListboxData));
+
+	listbox = winCreate(createData);
+	if (listbox == NULL)
+		return NULL;
+
+	listbox->winSetUserData(listboxData);
+	listbox->winSetOwner(createData->parent);
+
+	// A list title takes a line of the display height.
+	if (createData->instance->getTextLength())
+		title = true;
+
+	// Setting the length allocates the entries, so it starts from zero.
+	int length = listboxData->m_listLength;
+	listboxData->m_listLength = 0;
+	GadgetListBoxSetListLength(listbox, length);
+
+	listboxData->m_clientHeight = createData->height;
+	if (title)
+		listboxData->m_clientHeight -= winFontHeight(createData->instance->getFont());
+
+	listboxData->m_scrollTop = 0;
+	listboxData->m_selectPos = -1;
+	listboxData->m_doubleClickTime = 0;
+	listboxData->m_insertPos = 0;
+	listboxData->m_numEntries = 0;
+	listboxData->m_totalHeight = 0;
+
+	if (listboxData->m_scrollBarRequested)
+		GadgetListboxCreateScrollbar(listbox);
+	GadgetListBoxUpdateColumnWidths(listbox);
+
+	assignDefaultGadgetLook(listbox, defaultFont, defaultVisual);
+
+	return listbox;
+}
 
 // FUNCTION: BFME2 0x002C1485 size=344 name=?gogoGadgetSlider@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUSliderDataView@@PAVGameFont@@_N@Z evidence=N:ledger
 
@@ -917,12 +969,64 @@ GameWindow *GameWindowManager::gogoMessageBox(int x, int y, int width, int heigh
 }
 
 // FUNCTION: BFME2 0x002C1906 size=195 name=?gogoGadgetPushButton@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetPushButton(GameWindowCreationData *createData, GameFont *defaultFont, bool defaultVisual)
+{
+	// Style bit 1 is the push button.
+	if (!(createData->instance->m_style & 1))
+		return NULL;
+
+	GameWindow *button = TheWindowManager->winCreate(createData);
+	if (button == NULL)
+		return NULL;
+
+	button->winSetOwner(createData->parent);
+	button->winSetUserData(NULL);
+	assignDefaultGadgetLook(button, defaultFont, defaultVisual);
+
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetButtonSetText(button, text);
+
+	return button;
+}
 
 // FUNCTION: BFME2 0x002C19CE size=186 name=?gogoGadgetCheckBox@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAVGameFont@@_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x002C1A88 size=224 name=?gogoGadgetRadioButton@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAURadioButtonDataView@@PAVGameFont@@_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x002C1B68 size=268 name=?gogoGadgetStaticText@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUStaticTextDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetStaticText(GameWindowCreationData *createData, TextData *textData, GameFont *defaultFont, bool defaultVisual)
+{
+	GameWindow *textWin;
+
+	// Static text is never a tab stop (style 0x1000); style 0x80 is static text.
+	createData->instance->m_style &= ~0x1000;
+	if (createData->instance->m_style & 0x80)
+		textWin = winCreate(createData);
+	else
+		return NULL;
+
+	if (textWin != NULL)
+	{
+		textWin->winSetOwner(createData->parent);
+
+		TextData *data = new TextData;
+		memcpy(data, textData, sizeof(TextData));
+
+		// Status 0x40000 centres the wrapped text.
+		data->m_text = TheDisplayStringManager->newDisplayString();
+		data->m_text->setWordWrapCentered((createData->instance->m_status & 0x40000) != 0);
+		textWin->winSetUserData(data);
+
+		assignDefaultGadgetLook(textWin, defaultFont, defaultVisual);
+
+		UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+		if (text.getLength())
+			GadgetStaticTextSetText(textWin, text);
+	}
+
+	return textWin;
+}
 
 // FUNCTION: BFME2 0x002C1C74 size=633 name=?gogoGadgetTextEntry@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_EntryData@@PAVGameFont@@_N@Z evidence=N:ledger
 
