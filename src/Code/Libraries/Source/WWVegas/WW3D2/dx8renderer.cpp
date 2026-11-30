@@ -25,6 +25,7 @@
 #include "WW3D2/DX8RigidFVFCategoryContainer.h"
 #include "WW3D2/DX8SkinFVFCategoryContainer.h"
 #include "WW3D2/Vertex_Split_Table.h"
+#include "WW3D2/Textures_Material_And_Shader_Booking_Struct.h"
 #include "WW3D2/DX8MeshRendererClass.h"
 #include "WW3D2/WW3D.h"
 #include "WW3D2/dxwrapper.h"
@@ -75,6 +76,12 @@ MatPassTaskClass::~MatPassTaskClass(void)
 }
 
 // FUNCTION: BFME2 0x00143910 size=84 name=?Equal_Material@@YA_NPBVVertexMaterialClass@@0@Z evidence=N:ledger tier=B hypothesis:Z
+static inline bool Equal_Material(const VertexMaterialClass *first, const VertexMaterialClass *second)
+{
+	unsigned long first_crc = first ? first->Get_CRC() : 0;
+	unsigned long second_crc = second ? second->Get_CRC() : 0;
+	return first_crc == second_crc;
+}
 
 // FUNCTION: BFME2 0x00143970 size=155 name=?Rva00143970Find@@YAPAVRva00143970Node@@PAV1@PAX@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -126,6 +133,26 @@ unsigned short *Vertex_Split_Table::Get_Polygon_Array(unsigned int pass)
 }
 
 // FUNCTION: BFME2 0x00143AD0 size=292 name=?Add_Textures_Material_And_Shader@Textures_Material_And_Shader_Booking_Struct@@QAE_NPAVBfmeHandleCX@@PAVVertexMaterialClass@@VShaderClass@@@Z evidence=N:ledger tier=A
+bool Textures_Material_And_Shader_Booking_Struct::Add_Textures_Material_And_Shader(
+	TextureAsset *textures, VertexMaterialClass *material, ShaderClass shader)
+{
+	for (unsigned int i = 0; i < AddedTypeCount; ++i) {
+		bool same_textures = true;
+		for (unsigned int stage = 0; stage < MeshMatDescClass::MAX_TEX_STAGES; ++stage) {
+			same_textures = same_textures && textures[stage] == AddedTextures[stage][i];
+		}
+		if (same_textures && Equal_Material(material, AddedMaterials[i]) && shader == AddedShaders[i]) {
+			return false;
+		}
+	}
+	for (unsigned int stage = 0; stage < MeshMatDescClass::MAX_TEX_STAGES; ++stage) {
+		AddedTextures[stage][AddedTypeCount] = textures[stage];
+	}
+	AddedMaterials[AddedTypeCount] = material;
+	AddedShaders[AddedTypeCount] = shader;
+	++AddedTypeCount;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00143C20 size=54 name=?Check_If_Mesh_Fits@DX8SkinFVFCategoryContainer@@UAE_NPAVMeshModelClass@@@Z evidence=N:ledger tier=A
 bool DX8SkinFVFCategoryContainer::Check_If_Mesh_Fits(MeshModelClass *mmc)
