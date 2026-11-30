@@ -64,7 +64,7 @@ public:
 	// DIRTY_BOUNDS: Compute_Bounds 0x0016A9F0 clears bit 0 after recomputing.
 	// DIRTY_PLANES: read_triangles 0x0016B020 clears bit 1 once it has stored
 	// every polygon's plane.
-	enum { SORT_LEVEL_NONE = 0, SORT = 0x00000010, TWO_SIDED = 0x00000100, SKIN = 0x00000400, DIRTY_BOUNDS = 0x01, DIRTY_PLANES = 0x02, DIRTY_VNORMALS = 0x04, ALIGNED = 0x00000200, ORIENTED = 0x00000800, CAST_SHADOW = 0x00001000, PRELIT_MASK = 0xE000, ALLOW_NPATCHES = 0x00010000 };
+	enum { SORT_LEVEL_NONE = 0, SORT = 0x00000010, TWO_SIDED = 0x00000100, SKIN = 0x00000400, DIRTY_BOUNDS = 0x01, DIRTY_PLANES = 0x02, DIRTY_VNORMALS = 0x04, ALIGNED = 0x00000200, ORIENTED = 0x00000800, CAST_SHADOW = 0x00001000, PRELIT_VERTEX = 0x00002000, PRELIT_LIGHTMAP_MULTI_PASS = 0x00004000, PRELIT_LIGHTMAP_MULTI_TEXTURE = 0x00008000, PRELIT_MASK = 0xE000, ALLOW_NPATCHES = 0x00010000 };
 	int Get_Flag(int flag) const { return Flags & flag; }
 	void Set_Flag(int flag, bool onoff) { if (onoff) Flags |= flag; else Flags &= ~flag; }
 	// The sort level is a signed byte (MeshClass::Get_Sort_Level 0x0014A070 movsx).

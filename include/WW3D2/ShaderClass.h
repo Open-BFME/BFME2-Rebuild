@@ -150,6 +150,8 @@ public:
 
 private:
 	friend class W3dUtilityClass;
+	friend class MeshMatDescClass;
+	friend class MeshModelClass;
 	void Set_Field(unsigned long mask, unsigned int shift, unsigned int value)
 	{
 		ShaderBits &= ~mask;

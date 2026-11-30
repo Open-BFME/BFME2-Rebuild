@@ -39,6 +39,7 @@
 
 struct IDirect3DBaseTexture9;
 class File;
+class ChunkLoadClass;
 
 class TextureAsset : public TextureBaseClass
 {
@@ -125,8 +126,11 @@ public:
 	void SetFactoryField34(int value);						// 0x00132C8D (the factory's +0x34, copied to the Impl's +0x4C; role name)
 	void SetQualityLevel(int level);						// 0x00132C9D
 	void SetQualityEnabled(bool enabled);						// 0x00132FE9 (forwards 1 or 0 to SetQualityLevel; role name)
+	StringClass Get_Texture_Name(void) const;
 	static void Register(const char *name);						// 0x00132BD2
 };
+
+TextureAsset Load_Texture(ChunkLoadClass &cload);
 
 typedef char TextureAssetImplSize[(sizeof(TextureAsset::Impl) == 0x58) ? 1 : -1];
 typedef char TextureAssetFactorySize[(sizeof(TextureAsset::Factory) == 0x3C) ? 1 : -1];
