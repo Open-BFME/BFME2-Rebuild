@@ -723,6 +723,20 @@ void W3DView::setWidth(Int width)
 }
 
 // FUNCTION: BFME2 0x00087C55 size=162 name=?setOrigin@W3DView@@UAEXHH@Z evidence=N:ledger tier=A
+void W3DView::setOrigin(Int x, Int y)
+{
+	m_originX = x;
+	m_originY = y;
+
+	Vector2 vMin, vMax;
+	m_3DCamera->Get_Viewport(vMin, vMax);
+	vMin.X = (Real)x / TheDisplay->getWidth();
+	vMin.Y = (Real)y / TheDisplay->getHeight();
+	m_3DCamera->Set_Viewport(vMin, vMax);
+
+	setWidth(m_width);
+	setHeight(m_height);
+}
 // FUNCTION: BFME2 0x00087CF7 size=75 name=?rva00087CF7@Rva00085947@@QAE_NPBURva00087CF7Vec3@@M@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00087D42 size=94 name=?rva00087D42@Rva00085947@@QAEPAVVector3@@XZ evidence=?:placeholder tier=A
@@ -1196,7 +1210,7 @@ void View::slot128()
 	m_unk0x98 = 0.0f;
 }
 
-// FUNCTION: BFME2 0x0008BC37 size=7 name=?_bfme_ro_get_98@RenderObjClass@@UBEMXZ evidence=N:ledger tier=B hypothesis:cohesion
+// FUNCTION: BFME2 0x0008BC37 size=7 name=?slot129@View@@UAEMXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 
 // FUNCTION: BFME2 0x0008BC3E size=31 name=?rva0008BC3E@Rva0008BC2B@@QAEXMM@Z evidence=?:placeholder tier=B hypothesis:cohesion
