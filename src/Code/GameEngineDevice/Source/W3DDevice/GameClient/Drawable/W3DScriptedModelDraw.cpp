@@ -21,6 +21,7 @@ void rva000C48DB(void*,void*,void*,void*);
 #include "Common/BitFlagsIO.h"
 #include "WW3D2/MaterialInfoClass.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include "WWMath/Matrix3D.h"
 #include "GameLogic/Object.h"
 #include "Lib/trig.h"
 #include <math.h>
@@ -263,6 +264,10 @@ Real Object::GetRelativeAngle(const Coord3D *pos) const
 // FUNCTION: BFME2 0x000B4682 size=129 name=?bfmeAssign@Gen_0075EF90@@QAEAAV1@ABV1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B4703 size=547 name=?preMul@Matrix3D@@QAEXABV1@@Z evidence=N:ledger tier=A
+void Matrix3D::preMul(const Matrix3D &that)
+{
+	mul(that, *this);
+}
 
 // FUNCTION: BFME2 0x000B4926 size=21 name=?rva000B4926@Rva000B4926@@QBEABVAsciiString@@XZ evidence=?:placeholder tier=A
 
