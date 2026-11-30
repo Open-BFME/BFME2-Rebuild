@@ -21,7 +21,7 @@ class Matrix3D;
 class Matrix4x4
 {
 public:
-	__forceinline Matrix4x4() {}
+	Matrix4x4() {}
 	// Row-by-row copy, expanded in place by its callers
 	// (CameraClass::Set_Reflected_Projection_Matrix 0x00133DA0).
 	__forceinline Matrix4x4 &operator=(const Matrix4x4 &m)

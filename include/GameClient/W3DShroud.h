@@ -9,6 +9,7 @@
 
 #include "Common/GameType.h"
 #include "WW3D2/MaterialPassClass.h"
+#include "WW3D2/TextureAsset.h"
 
 // Retail 0x0006E29F installs table 0x007C6244 and clears the bool at +0x38.
 class W3DShroudMaterialPassClass : public MaterialPassClass
@@ -27,12 +28,21 @@ class W3DShroud
 {
 public:
 	UnsignedByte getShroudLevel(Int x, Int y);
+	TextureAsset getShroudTexture(void) const;
 
-protected:
-	Int m_numCellsX;							// +0x00
-	Int m_numCellsY;							// +0x04
-	Byte m_unk08[0x10];							// +0x08
-	UnsignedShort *m_finalFogData;				// +0x18
+	Int m_numCellsX;
+	Int m_numCellsY;
+	Int m_numMaxVisibleCellsX;
+	Int m_numMaxVisibleCellsY;
+	Real m_cellWidth;
+	Real m_cellHeight;
+	UnsignedShort *m_finalFogData;
+	TextureAsset m_pDstTexture;
+	Int m_srcTextureWidth;
+	Int m_srcTextureHeight;
+	Int m_unk28;
+	Real m_drawOriginX;
+	Real m_drawOriginY;
 };
 
 #endif
