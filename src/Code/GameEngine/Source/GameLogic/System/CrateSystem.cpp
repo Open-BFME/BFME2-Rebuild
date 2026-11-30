@@ -101,5 +101,23 @@ CrateTemplate *CrateSystem::newCrateTemplateOverride(CrateTemplate *crateToOverr
 }
 
 // FUNCTION: BFME2 0x0035CF2C size=190 name=?newCrateTemplate@CrateSystem@@QAEPAVCrateTemplate@@VAsciiString@@@Z evidence=N:ledger
+CrateTemplate *CrateSystem::newCrateTemplate(AsciiString name)
+{
+	if (name.isEmpty())
+		return NULL;
+
+	CrateTemplate *crateTemplate = new CrateTemplate;
+	CrateTemplate *defaultTemplate = friend_findCrateTemplate(AsciiString("DefaultCrate"));
+	if (defaultTemplate)
+	{
+		g_00E01EA8 = 1;
+		*crateTemplate = *defaultTemplate;
+		g_00E01EA8 = 0;
+	}
+
+	crateTemplate->setName(name);
+	m_crateTemplateVector.push_back(crateTemplate);
+	return crateTemplate;
+}
 
 // FUNCTION: BFME2 0x0035CFEA size=173 name=?parseCrateTemplateDefinition@CrateSystem@@SAXPAVINI@@@Z evidence=N:ledger
