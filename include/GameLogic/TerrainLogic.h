@@ -38,6 +38,7 @@ struct DataChunkInfo;
 class Bridge;
 class BridgeInfo;
 class Dict;
+class GeometryInfo;
 class PolygonTrigger;
 class Vector3;
 class Waypoint;
@@ -147,6 +148,8 @@ public:
 	Bool isBridgeRepaired(const Object *bridge);	// 0x0027D40B
 	Bool isBridgeBroken(const Object *bridge);	// 0x0027D447
 	void setActiveBoundary(Int boundary);	// 0x0028069E (ScriptActions::doBorderSwitch 0x003BC3A8)
+	void rva0028449F(const Coord3D *pos, const GeometryInfo &geometry, Real angle);
+	void flattenTerrain(Object *obj);
 	// ScriptConditions::evaluateBridgeBroken/Repaired (0x003E3D95, 0x003E3DC6)
 	// test the byte at +0x44 before asking about a bridge.
 	Bool anyBridgesDamageStatesChanged() const { return m_bridgeDamageStatesChanged; }
