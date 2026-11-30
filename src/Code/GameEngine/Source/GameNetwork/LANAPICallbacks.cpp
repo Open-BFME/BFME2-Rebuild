@@ -23,7 +23,7 @@
 #include "Common/PlayerTemplate.h"
 #include "GameClient/LivingWorld.h"
 #include "GameLogic/LivingWorldLogic.h"
-#include "Draft/LivingWorldManager.h"
+#include "GameLogic/LivingWorldManager.h"
 extern GameTextInterface *TheGameText;
 extern bool LANbuttonPushed;	// VA 0x00E03364
 void Rva00381900(Int);
