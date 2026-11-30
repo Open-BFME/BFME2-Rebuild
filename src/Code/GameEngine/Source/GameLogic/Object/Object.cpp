@@ -54,6 +54,7 @@
 #include "GameLogic/AICommandParms.h"
 #include "GameClient/Drawable.h"
 #include "GameLogic/Module/BehaviorModule.h"
+#include "GameLogic/Module/UpgradeModule.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/WallUpgradeUpdate.h"
 #include "GameLogic/CanAttackResult.h"
@@ -2226,6 +2227,19 @@ bool Object::hasUpgrade(const UpgradeTemplate *upgradeT) const
 }
 
 // FUNCTION: BFME2 0x00290D42 size=121 name=?removeUpgrade@Object@@QAEXPBVUpgradeTemplate@@@Z evidence=N:ledger tier=A
+void Object::removeUpgrade(const UpgradeTemplate *upgradeT)
+{
+	Int upgradeIndex = upgradeT->getMaskIndex();
+	m_upgrades.m_bits[upgradeIndex >> 5] &= ~(1u << (upgradeIndex & 0x1F));
+	BitFlags<128> upgradeMask(BitFlags<128>::kInit, upgradeIndex);
+
+	for (BehaviorModule **module = m_behaviors; *module; ++module)
+	{
+		UpgradeModuleInterface *upgrade = (*module)->getUpgrade();
+		if (upgrade)
+			upgrade->resetUpgrade(upgradeMask);
+	}
+}
 
 // FUNCTION: BFME2 0x00290DBB size=103 name=?rva00290DBB@Object@@QAEXPAVPlayer@@0@Z evidence=?:placeholder tier=A
 
