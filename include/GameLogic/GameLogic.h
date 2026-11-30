@@ -37,6 +37,7 @@ class Drawable;
 class CommandButton;
 class Xfer;
 class GameMessage;
+class MemoryReadFile;
 class InvisibilityManager;
 class LoadScreen;
 class WindowLayout;
@@ -118,6 +119,7 @@ public:
 	void deselectObject(Object *obj, UnsignedInt playerMask, Bool affectClient);	// 0x0023C9F8
 	void processCommandList();		// 0x0023CAA3
 	UnsignedInt getCRC(Int mode);		// 0x0023CB2C
+	void ProcessCRC(UnsignedInt crc, Int playerIndex, UnsignedInt frame, GameMessage *msg, Bool forced, MemoryReadFile *stream);
 	UnsignedByte isGamePaused();		// 0x0023CD97, returns m_gamePaused
 	Bool isInMultiplayerGame();		// 0x00042235
 	void lastHeardFrom(Int playerId);	// 0x0023CF1C

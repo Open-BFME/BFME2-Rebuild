@@ -14,15 +14,85 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <time.h>
 #include "Common/SubsystemInterface.h"
 #include "Common/UnicodeString.h"
 #include "Common/AsciiString.h"
 #include "Common/GameMessageArgument.h"
+#include "Common/SystemTime.h"
+#include "Common/StlList.h"
 #include "GameNetwork/SkirmishGameInfo.h"
 
 class GameMessage;
-class Rva0037D076;
 class Rva0037B7C7;
+
+struct BFME2WideStringRef
+{
+	const UnicodeString *m_ptr;
+	int copyPayloadTo(unsigned short *dst) const;
+};
+
+class AsciiStringPlusString
+{
+public:
+	int length() const;
+	BFME2WideStringRef m_first;
+	BFME2WideStringRef m_second;
+};
+
+class BFME2WideConcatPair : public AsciiStringPlusString
+{
+public:
+	int copyPayloads(unsigned short *dst) const;
+};
+
+class BFME2WideConcatTriple : public BFME2WideConcatPair
+{
+public:
+	operator UnicodeString();
+	int totalLength() const;
+	int copyPayloads(unsigned short *dst) const;
+	BFME2WideStringRef m_third;
+};
+
+class CRCInfo
+{
+public:
+	CRCInfo();
+	void addCRC(UnsignedInt val);
+	UnsignedInt readCRC();
+
+	Bool m_sawCRCMismatch;
+	Bool m_skippedOne;
+	unsigned char m_pad02[2];
+	_STL::list<UnsignedInt> m_data;
+	Int m_localPlayer;
+};
+
+class ReplayHeader
+{
+public:
+	time_t startTime;
+	time_t endTime;
+	UnsignedInt frameDuration;
+	Int desyncGame;
+	Int desyncFrame;
+	Bool quitEarly;
+	Bool playerDiscon[MAX_SLOTS];
+	AsciiString gameOptions;
+	Int localPlayerIndex;
+	UnicodeString filename;
+	Bool forPlayback;
+	UnicodeString replayName;
+	SYSTEMTIME timeStamp;
+	UnicodeString versionString;
+	UnicodeString versionTimeString;
+	UnsignedInt iniCRC;
+	Bool savedGlobalFlag;
+	Int savedGlobalValue;
+	UnicodeString buildNumber;
+};
+typedef char ReplayHeaderSize[(sizeof(ReplayHeader) == 0x5C) ? 1 : -1];
 
 // The values update 0x0037DC36 and initControls 0x0037BD81 test (names are Zero Hour's).
 enum RecorderModeType { RECORDERMODETYPE_RECORD = 0, RECORDERMODETYPE_PLAYBACK = 1, RECORDERMODETYPE_NONE = 2 };
@@ -45,11 +115,14 @@ public:
 	void logGameEnd();							// 0x0037AE4E
 	void rva0037AEE2();							// 0x0037AEE2
 	void logPlayerDisconnect(UnicodeString playerName, int slot);	// 0x0037B287
+	Bool testVersionPlayback(UnicodeString fileName);
 	bool playbackFile(UnicodeString fileName);	// 0x0037D1E6
+	Bool readReplayHeader(ReplayHeader &header);
 	bool copyCurrentRecordingToFile(UnicodeString *source, UnicodeString *destination);	// 0x0037D6E8
 	void writeArgument(int type, GameMessageArgumentType argument);	// 0x0037AF05
 	void readArgument(int type, GameMessage *message);	// 0x0037AF88
 	UnicodeString readUnicodeString();			// 0x0037BCA8: reads the next 0-terminated wide string from the replay file (forwards m_file to the file-level readUnicodeString 0x0037B648)
+	void handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool fromPlayback, UnsignedInt frame);
 	static UnicodeString getReplayDir();		// 0x0037B9D4 (Zero Hour's name; map class-less Rva0037B9D4Get): the user data path plus "Replays\\"
 	static UnicodeString getReplayExtention();	// 0x0037BA48 (Zero Hour's name; map class-less Rva0037BA48Get): ".BfME2Replay"
 
@@ -66,7 +139,7 @@ protected:
 	void startRecording(int, int, int, int);	// 0x0037C57E
 
 public:
-	Rva0037D076 *m_playbackInfo;				// +0x0C (playbackFile 0x0037D1E6 stores it; the CRC dispatcher 0x0037D0A7 reads it)
+	CRCInfo *m_crcInfo;				// +0x0C (playbackFile 0x0037D1E6 stores it; the CRC dispatcher 0x0037D0A7 reads it)
 	FILE *m_file;								// +0x10
 	UnicodeString m_fileName;					// +0x14
 	int m_currentFilePosition;					// +0x18

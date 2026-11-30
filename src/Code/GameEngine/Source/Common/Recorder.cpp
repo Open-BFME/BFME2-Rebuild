@@ -7,6 +7,9 @@
 // Edges: left=rests-on:veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 #include "Common/Recorder.h"
+#include "Common/FileSystem.h"
+#include "Common/RandomValue.h"
+#include "Common/Version.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/MessageStream.h"
 #include "GameClient/GameText.h"
@@ -44,6 +47,9 @@ extern int NET_CRC_INTERVAL;
 #include "GameNetwork/Network.h"
 #include "GameLogic/GameLogic.h"
 // The time the recorded game started (retail VA 0x00E0228C), written by logGameStart.
+extern Int REPLAY_CRC_INTERVAL;
+static Int recorderSavedGlobalValue;
+static Bool recorderSavedGlobalFlag;
 static time_t startTime;
 
 // FUNCTION: BFME2 0x0037ADB6 size=152 name=?logCRCMismatch@RecorderClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
@@ -86,6 +92,11 @@ void RecorderClass::logGameEnd()
 }
 
 // FUNCTION: BFME2 0x0037AEE2 size=35 name=?rva0037AEE2@RecorderClass@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void RecorderClass::rva0037AEE2()
+{
+	TheWritableGlobalData->m_unk0x1100 = recorderSavedGlobalFlag;
+	TheWritableGlobalData->m_unk0x1104 = recorderSavedGlobalValue;
+}
 
 // FUNCTION: BFME2 0x0037AF05 size=131 name=?writeArgument@RecorderClass@@QAEXHTGameMessageArgumentType@@@Z evidence=N:ledger tier=B hypothesis:Z
 void RecorderClass::writeArgument(int type, GameMessageArgumentType arg)
@@ -460,6 +471,12 @@ UnicodeString GetLastReplayDisplayName()
 }
 
 // FUNCTION: BFME2 0x0037BAC2 size=27 name=?totalLength@BFME2WideConcatTriple@@QBEHXZ evidence=N:ledger tier=A
+int BFME2WideConcatTriple::totalLength() const
+{
+	int third = m_third.m_ptr->getLength();
+	int pair = length();
+	return third + pair;
+}
 
 // FUNCTION: BFME2 0x0037BB4D size=6 name=?name@Rva0037BB4DNamed@@QBEPBDXZ evidence=?:placeholder tier=A
 const char *GameInfo::GetSnapshotName() const
@@ -499,6 +516,10 @@ RecorderClass *createRecorder()
 }
 
 // FUNCTION: BFME2 0x0037BD2B size=29 name=?rva0037BD2B@FileSystem@@QAE_NABVUnicodeString@@@Z evidence=?:placeholder tier=A
+bool FileSystem::rva0037BD2B(const UnicodeString &path)
+{
+	return rva006006A9(path.str());
+}
 
 // FUNCTION: BFME2 0x0037BD64 size=29 name=?rva0037BD64@FXList@@QAEHXZ evidence=?:placeholder tier=A
 
@@ -513,6 +534,12 @@ void RecorderClass::initControls()
 }
 
 // FUNCTION: BFME2 0x0037BDF0 size=37 name=?copyPayloads@BFME2WideConcatTriple@@QBEHPAG@Z evidence=N:ledger tier=A
+int BFME2WideConcatTriple::copyPayloads(unsigned short *dst) const
+{
+	int first = BFME2WideConcatPair::copyPayloads(dst);
+	int second = m_third.copyPayloadTo(dst + first);
+	return first + second;
+}
 
 // FUNCTION: BFME2 0x0037BE15 size=1853 name=?dumpCommandHistory@RecorderClass@@IAEXPAVCommandDumpFile0037BE15@@I@Z evidence=N:ledger tier=A
 
@@ -523,12 +550,93 @@ void RecorderClass::initControls()
 // FUNCTION: BFME2 0x0037D097 size=16 name=?addFXNugget@FXList@@QAEXPAVFXNugget@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0037D0A7 size=72 name=?rva0037D0A7@Rva0037BBED@@QAEXIH_NI@Z evidence=?:placeholder tier=A
+void RecorderClass::handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool fromPlayback, UnsignedInt frame)
+{
+	if (fromPlayback)
+		m_crcInfo->addCRC(newCRC);
+	m_crcInfo->readCRC();
+	if (frame > 0)
+	{
+		if (!TheGameLogic->m_unk0x71)
+			TheGameLogic->ProcessCRC(newCRC, playerIndex, frame, NULL, FALSE, NULL);
+	}
+}
 
 // FUNCTION: BFME2 0x0037D0EF size=247 name=?rva0037D0EF@Rva0037BBED@@QAE_NVUnicodeString@@@Z evidence=?:placeholder tier=A
+Bool RecorderClass::testVersionPlayback(UnicodeString fileName)
+{
+	ReplayHeader header;
+	header.forPlayback = TRUE;
+	header.filename = fileName;
+	Bool success = readReplayHeader(header);
+	if (!success)
+		return FALSE;
+
+	Bool versionStringDiff = header.versionString != TheVersion->getFullUnicodeVersion();
+	Bool versionTimeStringDiff = header.versionTimeString != TheVersion->getUnicodeBuildTime();
+	Bool exeDifferent = versionStringDiff || versionTimeStringDiff;
+	Bool iniDifferent = header.iniCRC != TheWritableGlobalData->m_iniCRC;
+	if (exeDifferent || iniDifferent)
+		return TRUE;
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x0037D1E6 size=483 name=?playbackFile@RecorderClass@@QAE_NVUnicodeString@@@Z evidence=N:ledger tier=A
+bool RecorderClass::playbackFile(UnicodeString fileName)
+{
+	if (!m_doingAnalysis)
+		TheGameLogic->clearGameData(false, false);
+
+	m_mode = RECORDERMODETYPE_PLAYBACK;
+	ReplayHeader header;
+	header.forPlayback = TRUE;
+	header.filename = fileName;
+	if (!readReplayHeader(header))
+		return false;
+
+	Bool savedFlag = TheWritableGlobalData->m_unk0x1100;
+	recorderSavedGlobalValue = TheWritableGlobalData->m_unk0x1104;
+	TheWritableGlobalData->m_unk0x1100 = header.savedGlobalFlag;
+	TheWritableGlobalData->m_unk0x1104 = header.savedGlobalValue;
+	recorderSavedGlobalFlag = savedFlag;
+	TheWritableGlobalData->m_pendingFile = m_gameInfo.getMap();
+
+	m_crcInfo = new CRCInfo;
+	m_crcInfo->m_localPlayer = header.localPlayerIndex;
+	REPLAY_CRC_INTERVAL = m_gameInfo.m_crcInterval;
+
+	Int difficulty = 0;
+	fread(&difficulty, sizeof(Int), 1, m_file);
+	fread(&m_originalGameMode, sizeof(m_originalGameMode), 1, m_file);
+	Int rankPoints = 0;
+	fread(&rankPoints, sizeof(Int), 1, m_file);
+	Int maxFPS = 0;
+	fread(&maxFPS, sizeof(Int), 1, m_file);
+
+	readNextFrame();
+	if (!m_doingAnalysis)
+	{
+		TheGameInfo = &m_gameInfo;
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+		msg->appendIntegerArgument(3);
+		msg->appendIntegerArgument(difficulty);
+		msg->appendIntegerArgument(rankPoints);
+		if (maxFPS != 0)
+			msg->appendIntegerArgument(maxFPS);
+		InitRandom(m_gameInfo.getSeed());
+	}
+
+	m_currentReplayFilename = fileName;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0037D3C9 size=98 name=??BBFME2WideConcatTriple@@QAE?AVUnicodeString@@XZ evidence=N:ledger tier=A
+BFME2WideConcatTriple::operator UnicodeString()
+{
+	UnicodeString tmp;
+	copyPayloads(tmp.getBufferForRead(totalLength()));
+	return tmp;
+}
 
 // FUNCTION: BFME2 0x0037D42B size=307 name=?updateRecord@RecorderClass@@IAEXXZ evidence=N:ledger tier=A
 void RecorderClass::updateRecord()

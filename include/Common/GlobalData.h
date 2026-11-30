@@ -469,7 +469,10 @@ public:
 	Real m_handicapBuildSpeed100;                          // +0x10F0 HandicapBuildSpeed100; percent
 	AsciiString *m_scriptDebugFilterBegin;	// +0x10F4 (begin of the list of message prefixes the script debug window ignores)
 	AsciiString *m_scriptDebugFilterEnd;	// +0x10F8
-	unsigned char m_unk0x10FC[0xC];	// +0x10FC
+	unsigned char m_unk0x10FC[4];	// +0x10FC
+	Bool m_unk0x1100;		// +0x1100
+	unsigned char m_pad0x1101[3];	// +0x1101
+	Int m_unk0x1104;		// +0x1104
 	Int m_blockedByWallLeeway;                             // +0x1108 BlockedByWallLeeway
 	Real m_secondsBeforeBaseCheckActive;                   // +0x110C SecondsBeforeBaseCheckActive
 	Bool m_unk0x1110;                                      // +0x1110 cleared by the command-line parser 0x003B9CDF
