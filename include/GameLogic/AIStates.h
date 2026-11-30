@@ -186,6 +186,7 @@ class AIFaceState : public AIIdleState
 {
 public:
 	AIFaceState(StateMachine *machine, Int faceType);	// 0x00342FCD (calls AIIdleState's; states 36, 37, 59 pass 1, 0, 2)
+	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();
 

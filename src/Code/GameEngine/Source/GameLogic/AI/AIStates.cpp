@@ -3344,6 +3344,24 @@ void AIAttackState::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0034BA9E size=543 name=?onEnter@AIMeleeReAcquireState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034BCBD size=94 name=?onEnter@Rva00342FCD@@UAE?AW4StateReturnType@@XZ evidence=?:placeholder tier=A
+StateReturnType AIFaceState::onEnter()
+{
+	Object *source = m_machine->getOwner();
+	AIUpdateInterface *ai = source->getAI();
+	Locomotor *curLoco = ai->m_curLocomotor;
+	m_canTurnInPlace = curLoco ? curLoco->getMinSpeed(source) == 0.0f : false;
+
+	Object *target = m_machine->getGoalObject();
+	if (m_unk0x28 != 0 && target == NULL)
+	{
+		return STATE_FAILURE;
+	}
+	if (m_unk0x28 == 2)
+	{
+		return AIIdleState::onEnter();
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x0034BD1B size=221 name=?onEnter@AIRampageState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
