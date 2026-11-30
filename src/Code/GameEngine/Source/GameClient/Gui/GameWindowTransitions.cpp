@@ -21,10 +21,50 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/INI.h"
 void setFPMode();	// 0x00040EA9: resets the floating point control word
+// Each transition style's INI parser, registered by load().
+INIFieldParseFunction<INIFieldParseProc>::Type
+	parseImageFadeTransition,
+	parseImageCrossFadeTransition,
+	parseScreenFadeTransition,
+	parseTypeTextTransition,
+	parseTextOnFrameTransition,
+	parseCountUpTransition,
+	parseWinFadeTransition,
+	parseFullFadeTransition,
+	parseFlashTransition,
+	parseButtonFlashTransition,
+	parseWinScaleUpTransition,
+	parseMainMenuScaleUpTransition,
+	parseMainMenuMediumScaleUpTransition,
+	parseMainMenuSmallScaleDownTransition,
+	parseControlBarArrowTransition,
+	parseScoreScaleUpTransition,
+	parseReverseSoundTransition,
+	parseSoundFadeTransition,
+	parseFreezePostLoadSoundsTransition;
+void regainAudioFocus();	// restores the per-channel focus volumes once the transitions are unlocked
 
 // The window transitions handler singleton (retail VA 0x00DFDC14).
 GameWindowTransitionsHandler *TheTransitionHandler = NULL;
+
+const FieldParse GameWindowTransitionsHandler::m_gameWindowTransitionsFieldParseTable[] =
+{
+	{ "Window",   GameWindowTransitionsHandler::parseWindow, NULL, 0 },
+	{ "FireOnce", INI::parseBool, NULL, offsetof(TransitionGroup, m_fireOnce) },
+	{ NULL, NULL, NULL, 0 }
+};
+
+const FieldParse *GameWindowTransitionsHandler::getFieldParse() const
+{
+	return m_gameWindowTransitionsFieldParseTable;
+}
+
+bool GameWindowTransitionsHandler::isIdle() const
+{
+	return !m_currentGroup && !m_pendingGroup;
+}
 
 void TransitionWindow::update(int frame)
 {
@@ -145,8 +185,30 @@ void GameWindowTransitionsHandler::lock()
 
 
 // FUNCTION: BFME2 0x001DBBC8 size=67 name=?unlock@Rva001DBAA4@@QAEXXZ evidence=?:placeholder tier=A
+void GameWindowTransitionsHandler::unlock()
+{
+	ScopedWin32Lock guard((LPCRITICAL_SECTION)m_criticalSectionStorage);
+	m_lockCount--;
+	if (m_lockCount <= 0)
+		regainAudioFocus();
+}
+
 
 // FUNCTION: BFME2 0x001DBC2D size=52 name=?setTemplateName@BuildListInfo@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
+void TransitionGroup::setName(AsciiString name)
+{
+	m_name = name;
+}
+
+
+TransitionWindow::TransitionWindow()
+{
+	m_frameDelay = 0;
+	m_currentFrameDelay = 0;
+	m_winID = NAMEKEY_INVALID;
+	m_win = NULL;
+	m_transition = NULL;
+}
 
 // FUNCTION: BFME2 0x001DBD24 size=57 name=?rva001DBD24@Rva00489360@@QAE_NXZ evidence=?:placeholder tier=A
 bool TransitionWindow::init()
@@ -491,6 +553,44 @@ void GameWindowTransitionsHandler::setGroup(AsciiString groupName, bool immediat
 
 
 // FUNCTION: BFME2 0x001DC345 size=231 name=?reverse@GameWindowTransitionsHandler@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
+void GameWindowTransitionsHandler::reverse(AsciiString groupName)
+{
+	ScopedWin32Lock guard((LPCRITICAL_SECTION)m_criticalSectionStorage);
+	m_coord1.x = 0;
+	m_coord1.y = 0;
+	m_coord2.x = TheDisplay->getWidth();
+	m_coord2.y = TheDisplay->getHeight();
+
+	TransitionGroup *g = findGroup(groupName);
+	if (!g)
+		return;
+	if (m_currentGroup == g)
+	{
+		m_currentGroup->reverse();
+		return;
+	}
+	if (m_pendingGroup == g)
+	{
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+		return;
+	}
+	if (m_currentGroup)
+	{
+		m_currentGroup->skip();
+		m_currentGroup->retire();
+	}
+	if (m_pendingGroup)
+	{
+		m_pendingGroup->skip();
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+	}
+	m_currentGroup = g;
+	m_currentGroup->init();
+	m_currentGroup->skip();
+	m_currentGroup->reverse();
+}
 
 
 // FUNCTION: BFME2 0x001DC42C size=166 name=?remove@GameWindowTransitionsHandler@@QAEXVAsciiString@@_N@Z evidence=N:ledger tier=A
@@ -521,6 +621,20 @@ void GameWindowTransitionsHandler::remove(AsciiString groupName, bool skipPendin
 
 
 // FUNCTION: BFME2 0x001DC4D2 size=170 name=?getNewGroup@GameWindowTransitionsHandler@@QAEPAVTransitionGroup@@VAsciiString@@@Z evidence=N:ledger tier=A
+TransitionGroup *GameWindowTransitionsHandler::getNewGroup(AsciiString name)
+{
+	if (name.isEmpty())
+		return NULL;
+
+	if (findGroup(name))
+		return NULL;
+
+	TransitionGroup *g = new TransitionGroup;
+	g->setName(name);
+	m_transitionGroupList.push_back(g);
+	return g;
+}
+
 
 // FUNCTION: BFME2 0x001DC5EC size=74 name=?rva001DC5EC@GameWindowTransitionsHandler@@QAEXXZ evidence=?:placeholder tier=A
 void GameWindowTransitionsHandler::finishTransitions()
@@ -536,14 +650,123 @@ void GameWindowTransitionsHandler::finishTransitions()
 
 
 // FUNCTION: BFME2 0x001DC66F size=112 name=?parseWindowTransitions@INI@@SAXPAV1@@Z evidence=N:ledger tier=A
+void INI::parseWindowTransitions(INI *ini)
+{
+	AsciiString name;
+	name.set(ini->getNextToken());
+
+	if (TheTransitionHandler)
+	{
+		TransitionGroup *g = TheTransitionHandler->getNewGroup(name);
+		ini->initFromINI(g, GameWindowTransitionsHandler::m_gameWindowTransitionsFieldParseTable);
+	}
+}
+
 
 // FUNCTION: BFME2 0x001DC6E4 size=225 name=??1GameWindowTransitionsHandler@@UAE@XZ evidence=N:ledger tier=A
+GameWindowTransitionsHandler::~GameWindowTransitionsHandler()
+{
+	if (m_currentGroup)
+	{
+		m_currentGroup->retire();
+		m_currentGroup = NULL;
+	}
+	if (m_pendingGroup)
+	{
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+	}
+	if (m_drawGroup)
+	{
+		m_drawGroup->retire();
+		m_drawGroup = NULL;
+	}
+	if (m_secondaryDrawGroup)
+	{
+		m_secondaryDrawGroup->retire();
+		m_secondaryDrawGroup = NULL;
+	}
+	if (m_lockInitialized)
+	{
+		DeleteCriticalSection((LPCRITICAL_SECTION)m_criticalSectionStorage);
+		m_lockInitialized = false;
+	}
+
+	_STL::list<TransitionGroup *>::iterator it = m_transitionGroupList.begin();
+	while (it != m_transitionGroupList.end())
+	{
+		TransitionGroup *g = *it;
+		delete g;
+		it = m_transitionGroupList.erase(it);
+	}
+}
+
 
 // FUNCTION: BFME2 0x001DC7E1 size=780 name=?load@GameWindowTransitionsHandler@@QAEXXZ evidence=N:ledger tier=A
+void GameWindowTransitionsHandler::load()
+{
+	INI ini;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("IMAGEFADE")] = parseImageFadeTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("IMAGECROSSFADE")] = parseImageCrossFadeTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("SCREENFADE")] = parseScreenFadeTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("TYPETEXT")] = parseTypeTextTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("TEXTONFRAME")] = parseTextOnFrameTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("COUNTUP")] = parseCountUpTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("WINFADE")] = parseWinFadeTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("FULLFADE")] = parseFullFadeTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("FLASH")] = parseFlashTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("BUTTONFLASH")] = parseButtonFlashTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("WINSCALEUP")] = parseWinScaleUpTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("MAINMENUSCALEUP")] = parseMainMenuScaleUpTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("MAINMENUMEDIUMSCALEUP")] = parseMainMenuMediumScaleUpTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("MAINMENUSMALLSCALEDOWN")] = parseMainMenuSmallScaleDownTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("CONTROLBARARROW")] = parseControlBarArrowTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("SCORESCALEUP")] = parseScoreScaleUpTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("REVERSESOUND")] = parseReverseSoundTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("SOUNDFADE")] = parseSoundFadeTransition;
+	m_transitionMap[TheNameKeyGenerator->nameToKey("FREEZE_POST_LOAD_SOUNDS")] = parseFreezePostLoadSoundsTransition;
+	ini.loadFile(AsciiString("Data\\INI\\WindowTransitions.ini"), INI_LOAD_OVERWRITE, NULL);
+}
+
 
 // FUNCTION: BFME2 0x001DCAED size=66 name=?Rva001DCAED_ParseTransition@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
+void INI::Rva001DCAED_ParseTransition(INI *ini, void *instance, void *store, const void *userData)
+{
+	NameKeyType style = TheNameKeyGenerator->nameToKey(ini->getNextToken());
+	TheTransitionHandler->m_transitionMap[style](ini, instance, store, userData);
+}
+
 
 // FUNCTION: BFME2 0x001DCB2F size=53 name=?parseWindow@GameWindowTransitionsHandler@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:K
+void GameWindowTransitionsHandler::parseWindow(INI *ini, void *instance, void *store, const void *userData)
+{
+	static const FieldParse myFieldParse[] =
+	{
+		{ "WinName",    INI::parseAsciiString, NULL, offsetof(TransitionWindow, m_winName) },
+		{ "Transition", INI::Rva001DCAED_ParseTransition, NULL, 0 },
+		{ "FrameDelay", INI::parseInt, NULL, offsetof(TransitionWindow, m_frameDelay) },
+		{ NULL, NULL, NULL, 0 }
+	};
+	TransitionWindow *transWin = new TransitionWindow;
+	ini->initFromINI(transWin, myFieldParse);
+	static_cast<TransitionGroup *>(instance)->addWindow(transWin);
+}
+
 
 // FUNCTION: BFME2 0x001DCBC3 size=124 name=??0GameWindowTransitionsHandler@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
+GameWindowTransitionsHandler::GameWindowTransitionsHandler()
+{
+	m_currentGroup = NULL;
+	m_pendingGroup = NULL;
+	m_drawGroup = NULL;
+	m_secondaryDrawGroup = NULL;
+	m_unknown64 = 33;
+	m_groupsHeld = false;
+	m_waiting = false;
+	m_lockInitialized = false;
+	m_unknown51 = false;
+	m_lockCount = 0;
+	m_transitionGroupList.clear();
+}
+
 
