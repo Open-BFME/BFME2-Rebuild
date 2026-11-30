@@ -38,6 +38,21 @@ class AABTreeClass;
 class RayCollisionTestClass;
 class OBBoxIntersectionTestClass;
 
+// The reference-counted buffer at MeshGeometryClass +0x5C: ShareBufferClass's layout and allocation with 16-byte elements,
+// but its own class (own vftable; the destructor frees the allocation without a ShareBufferClass step).
+class MeshGeometryOpaqueBuffer16 : public RefCountClass
+{
+public:
+	MeshGeometryOpaqueBuffer16(int count, const char *msg, int alignment);
+	virtual ~MeshGeometryOpaqueBuffer16(void);
+
+protected:
+	char *RawBuffer;		// +0x08 the allocation
+	char *Array;			// +0x0C RawBuffer rounded up to Alignment
+	int Count;			// +0x10 element count (16 bytes each)
+	int Alignment;			// +0x14
+};
+
 class MeshGeometryClass : public RefCountClass, public MultiListObjectClass
 {
 public:
@@ -72,7 +87,7 @@ public:
 	void Set_Sort_Level(int level) { SortLevel = level; }
 
 	// Inline in retail: Vertex_Split_Table's accessors 0x00144330 / 0x00143AC0 read the buffers' arrays directly.
-	const Vector3 *Get_Vertex_Array(void) const { return Vertex->Get_Array(); }
+	const Vector3 *Get_Vertex_Array(void) const { return Vertex[0]->Get_Array(); }
 	const TriIndex *Get_Polygon_Array(void) const { return Poly->Get_Array(); }
 
 	void Get_Bounding_Box(AABoxClass *set_box);						// 0x001692F0
@@ -127,6 +142,8 @@ protected:
 	bool read_vertex_binormals(ChunkLoadClass &cload);					// 0x0016AFD0 (chunk 0x61)
 	bool read_chunks(ChunkLoadClass &cload);					// 0x0016D340
 
+	enum { VERTEX_SET_COUNT = 2 };
+
 	struct BoneLinkPair
 	{
 		unsigned short First;
@@ -141,10 +158,10 @@ protected:
 	int PolyCount;					// +0x24
 	int VertexCount;				// +0x28
 	ShareBufferClass<TriIndex> *Poly;		// +0x2C vertex index triples (Compute_Plane)
-	ShareBufferClass<Vector3> *Vertex;		// +0x30 vertex positions (Compute_Plane)
-	ShareBufferClass<Vector3> *SecondaryVertex;		// +0x34 optional second set of vertex positions
-	ShareBufferClass<Vector3> *VertexNorm;		// +0x38 normals read by get_vert_normals(false) 0x0016AAE0
-	ShareBufferClass<Vector3> *VertexNormWork;	// +0x3C normals get_vert_normals(true) allocates and zeroes (tag "MeshGeometryClass::VertexNorm")
+	// Two position/normal sets: Reset_Geometry and operator= walk them as arrays. [0] is the primary set (Compute_Plane);
+	// read_vertices(second_set) and get_vert_normals(true) create [1] on first use.
+	ShareBufferClass<Vector3> *Vertex[VERTEX_SET_COUNT];		// +0x30
+	ShareBufferClass<Vector3> *VertexNorm[VERTEX_SET_COUNT];	// +0x38
 	ShareBufferClass<Vector3> *VertexTangents;		// +0x40 vertex tangents
 	ShareBufferClass<Vector3> *VertexBinormals;		// +0x44 vertex binormals
 	ShareBufferClass<Vector4> *PlaneEq;		// +0x48 polygon planes (get_planes 0x0016AC00, 16-byte elements)
@@ -152,7 +169,7 @@ protected:
 	ShareBufferClass<unsigned short> *VertexBoneLink;	// +0x50 (get_bone_links 0x0016A0C0)
 	ShareBufferClass<unsigned short> *BoneLinkSpans;	// +0x54 (first bone link and vertex count for each consecutive run)
 	ShareBufferClass<unsigned char> *PolySurfaceType;	// +0x58
-	RefCountClass *Buffer5C;			// +0x5C
+	MeshGeometryOpaqueBuffer16 *Buffer5C;		// +0x5C
 	Vector3 BoundBoxMin;				// +0x60
 	Vector3 BoundBoxMax;				// +0x6C
 	Vector3 BoundSphereCenter;			// +0x78
