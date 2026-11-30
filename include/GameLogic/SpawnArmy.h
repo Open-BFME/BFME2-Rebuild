@@ -21,6 +21,7 @@ public:
     const Image *GetButtonImage(Int size);
     const Image *GetPortraitImage(Int size);
     UnicodeString GetButtonHelp(Int size);
+    Int rva004E1755();
     virtual const char *GetSnapshotName() const;
 
 protected:

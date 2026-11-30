@@ -16,6 +16,10 @@ public:
 	LivingWorldRegionConnection(const LivingWorldRegionConnection &other);	// 0x003F247D
 	virtual ~LivingWorldRegionConnection();	// Deleting 0x003F2A70
 
+	const AsciiString &getRegionName() const { return m_regionName; }
+	int getDestinationRegionID() const { return m_destinationRegionID; }
+	void setDestinationRegionID(int regionID) { m_destinationRegionID = regionID; }
+
 protected:
 	virtual void loadPostProcess() {}	// slot 1, 0x000B3FD0
 	virtual const char *GetSnapshotName() const;	// slot 2, 0x003F24D0
