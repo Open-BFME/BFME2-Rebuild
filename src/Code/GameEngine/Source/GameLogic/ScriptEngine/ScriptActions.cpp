@@ -3942,6 +3942,16 @@ void ScriptActions::doTeamRemoveOverrideRelationToPlayer(const AsciiString& team
 // FUNCTION: BFME2 0x003C4B80 size=23 name=?Rva003C4B80PopHeap@@YAXPAPAURva003BD485Keyed@@0H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C4B97 size=112 name=?transferContainedObjects@@YAXPAUContainTransfer@@@Z evidence=N:ledger tier=A
+static void transferContainedObjects(ContainTransfer *transfer)
+{
+	HordeConstObjectList members;
+	transfer->m_horde->rva0046D1F7(members);
+	for (HordeConstObjectList::const_iterator it = members.begin(); it != members.end(); ++it)
+	{
+		transfer->m_horde->slot42(*it);
+		transfer->m_contain->addToContain(const_cast<Object *>(*it));
+	}
+}
 
 // FUNCTION: BFME2 0x003C4C07 size=341 name=?changeObjectPanelFlagForSingleObject@ScriptActions@@IAEXPAVObject@@ABVAsciiString@@_N@Z evidence=N:ledger tier=A
 void ScriptActions::changeObjectPanelFlagForSingleObject(Object *obj, const AsciiString &flagToChange, Bool newVal)
@@ -4053,6 +4063,23 @@ void ScriptActions::doResetCamera(const AsciiString &waypointName, Real sec, Rea
 // FUNCTION: BFME2 0x003C50A2 size=658 name=?createUnitOnTeamAt@ScriptActions@@IAEXABVAsciiString@@000@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003C5334 size=91 name=?putUnitInContain@ScriptActions@@IAEXPAVObject@@PAVContainModuleInterface@@_N@Z evidence=N:ledger tier=A
+void ScriptActions::putUnitInContain(Object *unit, ContainModuleInterface *contain, Bool flag)
+{
+	if (!contain->isValidContainerFor(unit, TRUE, flag))
+		return;
+	contain->addToContain(unit);
+	if (unit->getTemplate()->isKindOf0x115())
+	{
+		HordeContainInterface *horde = unit->getContain()->getHordeContainInterface();
+		if (horde != NULL)
+		{
+			ContainTransfer transfer;
+			transfer.m_contain = contain;
+			transfer.m_horde = horde;
+			transferContainedObjects(&transfer);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C5405 size=152 name=?Rva003C5405Do@ScriptActions@@QAEXVAsciiString@@ABV2@@Z evidence=?:placeholder tier=A
 void ScriptActions::doDisplayCounter(AsciiString counterName, const AsciiString &counterText)
