@@ -20,6 +20,7 @@
 #include "GameLogic/Object.h"
 #include "GameClient/TerrainRoadType.h"
 #include "GameLogic/AI.h"
+#include "GameClient/W3DTerrainVisual.h"
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
@@ -31,6 +32,72 @@ extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint li
 // FUNCTION: BFME2 0x0027CB7F size=484 name=?isCellEntryPoint@Bridge@@QAE_NPBURegion2D@@PAM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027CD63 size=285 name=?update@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
+void TerrainLogic::update()
+{
+	// bridge damage states have not changed this frame now
+	m_bridgeDamageStatesChanged = false;
+
+	// update any water tables that we need to
+	if (m_numWaterToUpdate)
+	{
+		const WaterHandle *water;
+		Real changePerFrame,
+			damageAmount,
+			targetHeight,
+			currentHeight;
+		Bool finalTransition,
+			doDamageThisFrame = (TheGameLogic->getFrame() % BfmeLogicFramesPerSecond) == 0;
+
+		for (Int i = m_numWaterToUpdate - 1; i >= 0; --i)
+		{
+			// get the water info
+			water = m_waterToUpdate[i].waterTable;
+			changePerFrame = m_waterToUpdate[i].changePerFrame;
+			targetHeight = m_waterToUpdate[i].targetHeight;
+			damageAmount = m_waterToUpdate[i].damageAmount;
+			currentHeight = m_waterToUpdate[i].currentHeight;
+
+			// if this change gets us to the target height, finish there and drop the entry
+			finalTransition = FALSE;
+			if (changePerFrame > 0)
+			{
+				if (currentHeight + changePerFrame >= targetHeight)
+					finalTransition = TRUE;
+			}
+			else
+			{
+				if (currentHeight + changePerFrame <= targetHeight)
+					finalTransition = TRUE;
+			}
+
+			if (finalTransition == TRUE)
+			{
+				// the final change always does damage
+				setWaterHeight(water, targetHeight, damageAmount, TRUE);
+
+				// remove the entry; walking backwards, everything after it moves up one
+				for (Int j = i; j < m_numWaterToUpdate; j++)
+					m_waterToUpdate[i] = m_waterToUpdate[j];
+				m_numWaterToUpdate -= 1;
+			}
+			else
+			{
+				// damage only once a second, it is expensive
+				if (doDamageThisFrame == FALSE)
+					damageAmount = 0.0f;
+
+				// keep the height here too, some water stores integer heights
+				currentHeight += changePerFrame;
+				m_waterToUpdate[i].currentHeight = currentHeight;
+
+				// update actual water
+				setWaterHeight(water, currentHeight, damageAmount, FALSE);
+			}
+		}
+	}
+
+	TheTerrainVisual->rva00091E38();
+}
 
 // FUNCTION: BFME2 0x0027CE80 size=26 name=?rva0027CE80@Rva0027CE80@@QAEXXZ evidence=?:placeholder tier=A
 

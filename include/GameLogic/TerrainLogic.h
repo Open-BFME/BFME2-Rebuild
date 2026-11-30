@@ -165,8 +165,18 @@ public:
 	AreaSet<StandingWaveArea> *m_unk0x5C;		// +0x5C the fourth set (same ctor; the wave set by elimination)
 	Bool m_unk0x60;								// +0x60
 	unsigned char m_unk0x64[0x4];				// +0x64 a _List_base
-	unsigned char m_unk0x68[0x500];				// +0x68 (an array the ctor fills from +0x6C)
-	Int m_unk0x568;								// +0x568
+	// Zero Hour's dynamic water list: update walks it backwards, raising or lowering each table toward its
+	// target height and dropping an entry once it arrives.
+	enum { MAX_DYNAMIC_WATER = 64 };
+	struct DynamicWaterEntry
+	{
+		const WaterHandle *waterTable;	///< the water table to dynamically adjust
+		Real changePerFrame;			///< how much to change the water height each frame
+		Real targetHeight;				///< the target height
+		Real damageAmount;				///< max damage that objects take when the water reaches them
+		Real currentHeight;				///< the height kept here, since some tables store integer heights
+	} m_waterToUpdate[MAX_DYNAMIC_WATER];		// +0x68
+	Int m_numWaterToUpdate;						// +0x568
 	unsigned char m_unk0x56C[0xC];				// +0x56C _STL::map<unsigned char, int>
 	unsigned char m_unk0x578[0xC];				// +0x578 a vector
 	void *m_unk0x584;							// +0x584 (new 0x00283081(Real, Int))
