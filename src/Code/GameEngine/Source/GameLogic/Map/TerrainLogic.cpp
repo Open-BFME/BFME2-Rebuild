@@ -18,6 +18,10 @@
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/BridgeTowerBehavior.h"
 #include "GameClient/TerrainRoadType.h"
 #include "GameLogic/AI.h"
 
@@ -214,6 +218,48 @@ Real TerrainLogic::getWaterDepth(Real x, Real y)
 // FUNCTION: BFME2 0x0027EAFC size=704 name=?Point_In_Triangle_2D@@YA_NABVVector3@@000HHAAE@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027EDBC size=241 name=?createTower@Bridge@@QAEPAVObject@@PAVCoord3D@@W4BridgeTowerType@@PBVThingTemplate@@PAV2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Object *Bridge::createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge)
+{
+    if (!towerTemplate || !bridge)
+        return NULL;
+
+    Object *tower = TheThingFactory->newObject(towerTemplate, bridge->getTeam());
+    Real angle;
+    switch (towerType)
+    {
+        case BRIDGE_TOWER_FROM_LEFT:
+        case BRIDGE_TOWER_FROM_RIGHT:
+            angle = bridge->getOrientation() + PI;
+            break;
+        case BRIDGE_TOWER_TO_LEFT:
+        case BRIDGE_TOWER_TO_RIGHT:
+            angle = bridge->getOrientation();
+            break;
+        default:
+            return NULL;
+    }
+
+    tower->setPosition(worldPos);
+    tower->setOrientation(angle);
+
+    BridgeBehaviorInterface *bridgeInterface = BridgeBehavior::getBridgeBehaviorInterfaceFromObject(bridge);
+    if (bridgeInterface)
+        bridgeInterface->setTower(towerType, tower);
+
+    BridgeTowerBehaviorInterface *towerInterface = BridgeTowerBehavior::getBridgeTowerBehaviorInterfaceFromObject(tower);
+    if (towerInterface)
+    {
+        towerInterface->setBridge(bridge);
+        towerInterface->setTowerType(towerType);
+    }
+
+    BodyModuleInterface *bridgeBody = bridge->getBodyModule();
+    if (bridgeBody->isIndestructible())
+        tower->getBodyModule()->setIndestructible(TRUE);
+
+    return tower;
+}
+
 
 // FUNCTION: BFME2 0x0027EEAD size=348 name=?isPointOnBridge@Bridge@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Bridge::isPointOnBridge(const Coord3D *pLoc)

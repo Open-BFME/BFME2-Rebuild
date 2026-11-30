@@ -17,6 +17,7 @@
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 #include "Common/AsciiString.h"
+#include "GameLogic/Module/BridgeBehavior.h"
 
 enum PathfindLayerEnum;
 
@@ -47,6 +48,8 @@ typedef char BridgeInfo_off_damageStateChanged[(offsetof(BridgeInfo, damageState
 typedef char BridgeInfo_size[(sizeof(BridgeInfo) == 0xA8) ? 1 : -1];
 
 class Drawable;
+class Object;
+class ThingTemplate;
 class PolygonTrigger;
 class Vector3;
 class Bridge
@@ -62,6 +65,7 @@ public:
 	const BridgeInfo *peekBridgeInfo() const { return &m_bridgeInfo; }
 	PathfindLayerEnum getLayer() const { return m_layer; }
 	AsciiString getBridgeTemplateName() const;	// 0x000AF1DD (27 B: the template name at +0x08; the map spells it Anim2DTemplate::getName)
+	Object *createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge);
 	void setBridgeObjectID(ObjectID id) { m_bridgeInfo.bridgeObjectID = id; }
 	void setTowerObjectID(ObjectID id, Int which) { m_bridgeInfo.towerObjectID[which] = id; }
 
