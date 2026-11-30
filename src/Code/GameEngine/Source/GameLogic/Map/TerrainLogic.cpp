@@ -14,6 +14,7 @@
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/Matrix3D.h"
+#include "Lib/trig.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
@@ -22,10 +23,6 @@
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
-// The game's float trig wrappers.
-Real Sin(Real x);
-Real Cos(Real x);
-
 extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint list (TerrainLogic::getFirstWaypoint, slot 33, returns it)
 // FUNCTION: BFME2 0x0027C79C size=447 name=?isCellOnEnd@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
