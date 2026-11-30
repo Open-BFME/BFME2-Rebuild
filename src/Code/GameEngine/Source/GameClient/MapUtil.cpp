@@ -8,6 +8,7 @@
 #include "GameClient/MapUtil.h"
 #include "GameClient/GameText.h"
 #include "GameClient/MapCache.h"
+#include "Common/INI.h"
 #include "Common/GlobalData.h"
 MapCache *TheMapCache;	// VA 0x00DFF12C
 #include "Common/FileSystem.h"
@@ -50,6 +51,23 @@ bool FileSystem::createDirectory(const AsciiString &path)
 }
 
 // FUNCTION: BFME2 0x003006E1 size=199 name=?loadStandardMaps@MapCache@@QAEXXZ evidence=N:ledger
+void MapCache::loadStandardMaps()
+{
+	INI ini;
+	AsciiString fname;
+	fname.format("%s\\%s", getMapDir().str(), "MapCache.ini");
+#if defined(_DEBUG) || defined(_INTERNAL)
+	File *fp = TheFileSystem->openFile(fname.str(), File::READ);
+	if (fp != NULL)
+	{
+		fp->close();
+		fp = NULL;
+#endif
+		ini.load(fname, INI_LOAD_OVERWRITE, NULL);
+#if defined(_DEBUG) || defined(_INTERNAL)
+	}
+#endif
+}
 
 // FUNCTION: BFME2 0x003007A8 size=211 name=?copyFromBigToDir@@YAXABVAsciiString@@0@Z evidence=N:ledger
 
