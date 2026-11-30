@@ -93,6 +93,9 @@ protected:
 	void maintainCurrentPositionWings(Object *obj);			// 0x001E7CDF
 
 private:
+	void setTemporaryMaxSpeed(Real speed, Int frames);
+	void capCurrentSpeed(Real speed);
+	void setMatrixOrientation(Real angle);
 	void setFlag(LocoFlag f, Bool set);						// 0x001E3459
 	void setUsePreciseZPos(Bool u);							// 0x002638E4: setFlag(PRECISE_Z_POS, u), out of line (no caller in retail)
 	void rva002638CC(Bool b);								// 0x002638CC (the map's name): setFlag(6, b), out of line (no caller in retail)
