@@ -8,12 +8,14 @@
 #define BFME2_LIVINGWORLDREGION_H
 
 #include "Common/AsciiString.h"
+#include "Common/Coord2D.h"
 #include "Common/Snapshot.h"
 #include "Common/Vector.h"
 
 class Xfer;
 class Image;
 class UnicodeString;
+class UpgradeTemplate;
 
 // One plot record as the region holds it: only the int at +0x20 is read so far.
 // The class is LivingWorldBuildPlot in the constructor; its layout is not recovered.
@@ -50,12 +52,44 @@ public:
 	UnicodeString GetFortressDisplayDescription();
 
 	int rva003F1053();					// Plots whose +0x20 is zero
+	bool hasCenterPoint() const;
+	bool hasUiPopupPoint() const;
+	Coord2D rva0020E47C() const;
+	Coord2D rva0020E493() const;
+	UnicodeString rva0020E89C();
+	void rva003EFDF5(bool active);
+	RegionPlotRecord *rva003F083A(int id);
+	LivingWorldRegion *rva003F08D7(int id);
 	void rva003F0F48(PlacementRange *list, void *request);	// (body not written)
+	void rva003F1044(Int turn, Int phase);
+	void rva003F15A1(ObjectID id);
 	void rva003F1AB9(Int a, Int b, Int c, Int d, Int e, Int f);	// 0x003F1AB9: the six reinforcement values SetRegionReinforcements forwards
+	void rva003F1CA2(RegionPlotRecord *plot, bool flag);
+	void rva003F209C();
+	void rva003F20B0();
+	void rva003F20E5(Int turn, Int phase);
+	void SetupRegionOwnership();
+	void rva003F3708(int id);
 	void rva003F0FA3(void *request);			// Picks the list by the request's name
 
 private:
-	unsigned char m_unk0x04[0x120 - 0x04];			// +0x04 base listener and definition, not recovered
+	unsigned char m_unk0x04[0x38 - 0x04];
+	AsciiString m_displayName;
+	unsigned char m_unk0x3C[0x80 - 0x3C];
+	Coord2D m_centerPoint;
+	unsigned char m_unk0x88;
+	bool m_hasCenterPoint;
+	unsigned char m_unk0x8A[0xAB - 0x8A];
+	bool m_hasUiPopupPoint;
+	unsigned char m_unk0xAC[0xB0 - 0xAC];
+	Coord2D m_uiPopupPoint;
+	unsigned char m_unk0xB8[0xBC - 0xB8];
+public:
+	_STL::vector<UpgradeTemplate *> m_tempUpgrades;
+	_STL::vector<UpgradeTemplate *> m_permanentUpgrades;
+	_STL::vector<UpgradeTemplate *> m_removeUpgrades;
+private:
+	unsigned char m_unk0xE0[0x120 - 0xE0];
 	AsciiString m_fortressPortrait;				// +0x120: the image name GetFortressPortrait looks up
 	AsciiString m_fortressDisplayName;			// +0x124: the text key of the fortress name
 	AsciiString m_fortressDisplayDescription;		// +0x128: the text key of the fortress description
@@ -71,5 +105,7 @@ private:
 	PlacementRange m_placementsB;				// +0x18C
 	unsigned char m_unk0x198[0x1B4 - 0x198];		// +0x198 not recovered
 };
+
+typedef char LivingWorldRegionSizeCheck[(sizeof(LivingWorldRegion) == 0x1B4) ? 1 : -1];
 
 #endif
