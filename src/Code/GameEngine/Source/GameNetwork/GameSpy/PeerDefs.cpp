@@ -826,6 +826,11 @@ AsciiString GameSpyInfo::getLocalBaseName()
 
 
 // FUNCTION: BFME2 0x003862CA size=17 name=?bfmeGoEBD@BfmeThingEBD@@QAEXXZ evidence=N:ledger tier=A
+void GameSpyInfo::clearGroupRoomList()
+{
+	m_groupRooms.clear();
+	m_gotGroupRoomList = false;
+}
 
 // FUNCTION: BFME2 0x003862DB size=18 name=?setCurrentGroupRoom@GameSpyInfo@@UAEXH@Z evidence=N:ledger tier=A
 void GameSpyInfo::setCurrentGroupRoom(Int groupID)
