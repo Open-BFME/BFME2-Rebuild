@@ -155,6 +155,30 @@ void InGameUI::setRadiusCursorNone()
 }
 
 // FUNCTION: BFME2 0x0029A661 size=203 name=?handleRadiusCursor@InGameUI@@IAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void InGameUI::handleRadiusCursor()
+{
+	if (m_curRadiusCursor.isEmpty())
+		return;
+
+	const MouseIO *mouseIO = TheMouse->getMouseStatus();
+	Coord3D pos;
+	Bool radarOn = TheRadar->isRadarForced()
+		|| (!TheRadar->isRadarHidden() && ThePlayerList->getLocalPlayer()
+			&& ThePlayerList->getLocalPlayer()->hasRadar());
+
+	if (!radarOn || TheRadar->screenPixelToWorld(&mouseIO->pos, &pos) == FALSE)
+		TheTacticalView->screenToTerrain(&mouseIO->pos, &pos, FALSE);
+
+	if (TheShroudManager != NULL && ThePlayerList != NULL)
+	{
+		Player *player = ThePlayerList->getLocalPlayer();
+		if (player != NULL && TheShroudManager->getShroudStatusForPlayer(player->getPlayerIndex(), &pos) != 0)
+			TheTacticalView->screenToTerrain(&mouseIO->pos, &pos, TRUE);
+	}
+
+	m_curRadiusCursor.setPosition(pos);
+	m_curRadiusCursor.update();
+}
 
 // FUNCTION: BFME2 0x0029A72C size=59 name=?updateOrderDisplayMode@InGameUI@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::updateOrderDisplayMode(){
