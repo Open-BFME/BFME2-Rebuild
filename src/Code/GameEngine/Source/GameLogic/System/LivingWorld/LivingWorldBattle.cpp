@@ -60,8 +60,7 @@ int LivingWorldBattle::GetTeamNumberForSide(int side)
 int LivingWorldBattle::rva003F459A()
 {
 	int total = 0;
-	int sideCount = m_sides.size();
-	for (unsigned int i = 0; i < sideCount; ++i)
+	for (unsigned int i = 0; i < m_sides.size(); ++i)
 		total += m_sides[i].m_players.size();
 	return total;
 }
@@ -105,6 +104,14 @@ int *LivingWorldBattle::rva003F46F2(int side, int player)
 // FUNCTION: BFME2 0x003F470E size=68 name=?rva003F470E@LivingWorldBattle@@QAEXHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F4752 size=70 name=?rva003F4752@LivingWorldBattle@@QAEHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+int LivingWorldBattle::getSideForPlayer(const LivingWorldPlayer *player)
+{
+	for (unsigned int i = 0; i < m_sides.size(); ++i) {
+		if (m_sides[i].m_teamNumber == player->m_team)
+			return i;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x003F4798 size=78 name=?rva003F4798@LivingWorldBattle@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:K
 int LivingWorldBattle::findPlayerOnSide(int side, int playerID)
@@ -228,6 +235,10 @@ int LivingWorldBattle::findPlayerOnSide(int side, const LivingWorldPlayer *playe
 // FUNCTION: BFME2 0x003F6A3A size=81 name=??0LivingWorldBattle@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F6A8B size=6 name=?name@Rva003F6A8BNamed@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *LivingWorldBattle::GetSnapshotName() const
+{
+	return "LivingWorldBattle";
+}
 
 // FUNCTION: BFME2 0x003F6A91 size=136 name=??1LivingWorldBattle@@UAE@XZ evidence=N:ledger tier=A
 
