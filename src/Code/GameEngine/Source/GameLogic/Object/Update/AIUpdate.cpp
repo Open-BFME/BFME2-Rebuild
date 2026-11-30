@@ -444,6 +444,10 @@ void AIUpdateInterface::vslot153()
 // FUNCTION: BFME2 0x002628E0 size=25 name=?rva002628E0@Rva002628E0@@QAEXPBURva002628E0Arg@@H@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x002628F9 size=14 name=?setHeightAboveGround@View@@UAEXM@Z evidence=N:ledger tier=B hypothesis:name:invented
+void AIUpdateInterface::setDesiredSpeed(Real speed)
+{
+	m_desiredSpeed = speed;
+}
 
 // FUNCTION: BFME2 0x00262912 size=44 name=?queueWaypoint@AIUpdateInterface@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 Bool AIUpdateInterface::queueWaypoint(const Coord3D *pos)
@@ -805,6 +809,10 @@ int AIUpdateInterface::getCurrentStateID() const
 }
 
 // FUNCTION: BFME2 0x00262FEB size=13 name=?Set_Burst_Size@ParticleEmitterDefClass@@UAEXI@Z evidence=N:ledger tier=B hypothesis:name:invented
+void AIUpdateInterface::ignoreObstacleID(ObjectID id)
+{
+	m_ignoreObstacleID = id;
+}
 
 // FUNCTION: BFME2 0x00262FF8 size=7 name=?get@Rva262FF8PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
@@ -1122,7 +1130,7 @@ void AIUpdateInterface::requestAttackPath(ObjectID victimID, const Coord3D *vict
 	if (g_bfmeCritterDesyncLog)
 	{
 		if (theLogicRandomLogFile)
-			fprintf(theLogicRandomLogFile, "CritterDesync: requestAttackPath1-- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
+			theLogicRandomLogFile->addLine("CritterDesync: requestAttackPath1-- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
 				m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z, victimPos->x, victimPos->y, victimPos->z);
 	}
 	m_requestedDestination = *victimPos;
@@ -1154,7 +1162,7 @@ void AIUpdateInterface::requestApproachPath(Coord3D *destination)
 	if (g_bfmeCritterDesyncLog)
 	{
 		if (theLogicRandomLogFile)
-			fprintf(theLogicRandomLogFile, "CritterDesync: requestApproachPath1 -- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
+			theLogicRandomLogFile->addLine("CritterDesync: requestApproachPath1 -- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
 				m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z, destination->x, destination->y, destination->z);
 	}
 	m_requestedDestination = *destination;
@@ -1200,9 +1208,9 @@ void AIUpdateInterface::requestSafePath(ObjectID repulsor)
 		{
 			if (theLogicRandomLogFile)
 			{
-				fprintf(theLogicRandomLogFile, "CritterDesync: requestSafePath 'I don't believe this line accomplishes anything' ");
+				theLogicRandomLogFile->addLine("CritterDesync: requestSafePath 'I don't believe this line accomplishes anything' ");
 				if (theLogicRandomLogFile)
-					fprintf(theLogicRandomLogFile, "-- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
+					theLogicRandomLogFile->addLine("-- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
 						m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z, m_object->m_cachedPos.x, m_object->m_cachedPos.y, m_object->m_cachedPos.z);
 			}
 		}
@@ -1797,6 +1805,79 @@ UnsignedInt AIUpdateInterface::getMoodMatrixValue() const
 }
 
 // FUNCTION: BFME2 0x00264FF8 size=331 name=?getMoodMatrixActionAdjustment@AIUpdateInterface@@QBEIW4MoodMatrixAction@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+UnsignedInt AIUpdateInterface::getMoodMatrixActionAdjustment(MoodMatrixAction action) const
+{
+	// Angry mob members are never subject to moods.
+	if (getObject()->getTemplate()->isKindOf(KINDOF_INFANTRY) && getObject()->getTemplate()->isKindOf(KINDOF_IGNORED_IN_GUI))
+		return 1;
+
+	UnsignedInt moodMatrix = getMoodMatrixValue();
+	UnsignedInt returnVal = 0;
+
+	if (moodMatrix & 1)
+	{
+		// Player-controlled units can always do actions.
+		returnVal = 1;
+		return returnVal;
+	}
+
+	returnVal = 1;
+	switch ((int)action)
+	{
+		case 0:
+		{
+			switch (moodMatrix & 0x1F00)
+			{
+				case 0x100: returnVal = 0x11; break;
+				case 0x200: returnVal = 0x21; break;
+				case 0x400: returnVal = 1; break;
+				case 0x800: returnVal = 0x41; break;
+				case 0x1000: returnVal = 0x81; break;
+			}
+			break;
+		}
+		case 1:
+		{
+			switch (moodMatrix & 0x1F00)
+			{
+				case 0x100: returnVal = 0x12; break;
+				case 0x200: returnVal = 0x21; break;
+				case 0x400: returnVal = 1; break;
+				case 0x800: returnVal = 0x44; break;
+				case 0x1000: returnVal = 0x84; break;
+			}
+			break;
+		}
+		case 2:
+		{
+			switch (moodMatrix & 0x1F00)
+			{
+				case 0x100: returnVal = 0x12; break;
+				case 0x200: returnVal = 1; break;
+				case 0x400: returnVal = 1; break;
+				case 0x800: returnVal = 1; break;
+				case 0x1000: returnVal = 1; break;
+				case 0x2000: returnVal = 0x12; break;
+			}
+			break;
+		}
+		case 3:
+		{
+			switch (moodMatrix & 0x1F00)
+			{
+				case 0x100: returnVal = 0x12; break;
+				case 0x200: returnVal = 1; break;
+				case 0x400: returnVal = 1; break;
+				case 0x800: returnVal = 0x41; break;
+				case 0x1000: returnVal = 0x81; break;
+				case 0x2000: returnVal = 0x12; break;
+			}
+			break;
+		}
+	}
+
+	return returnVal;
+}
 
 // Edges: left=rests-on:veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
@@ -2210,7 +2291,7 @@ void AIUpdateInterface::requestPath(Coord3D *destination, Bool isFinalGoal)
 		return;
 
 	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
-		fprintf(theLogicRandomLogFile, "CritterDesync: requestPath1-- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
+		theLogicRandomLogFile->addLine("CritterDesync: requestPath1-- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
 			m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z,
 			destination->x, destination->y, destination->z);
 
@@ -2408,7 +2489,7 @@ void AIUpdateInterface::ignoreObstacle(const Object *obj)
 		if (obj)
 		{
 			if (theLogicRandomLogFile)
-				fprintf(theLogicRandomLogFile, "  CritterDesync - Critter %s(%d) set to ignore %s(%d)",
+				theLogicRandomLogFile->addLine("  CritterDesync - Critter %s(%d) set to ignore %s(%d)",
 					getObject()->getTemplate()->getName().str(), getObject()->getID(),
 					obj->getTemplate()->getName().str(), obj->getID());
 		}
@@ -2418,14 +2499,14 @@ void AIUpdateInterface::ignoreObstacle(const Object *obj)
 			if (old)
 			{
 				if (theLogicRandomLogFile)
-					fprintf(theLogicRandomLogFile, "  CritterDesync - Critter %s(%d) set to ignore NOTHING. Was previously ignoring %s(%d)",
+					theLogicRandomLogFile->addLine("  CritterDesync - Critter %s(%d) set to ignore NOTHING. Was previously ignoring %s(%d)",
 						getObject()->getTemplate()->getName().str(), getObject()->getID(),
 						old->getTemplate()->getName().str(), old->getID());
 			}
 			else
 			{
 				if (theLogicRandomLogFile)
-					fprintf(theLogicRandomLogFile, "  CritterDesync - Critter %s(%d) set to ignore NOTHING. Was previously ignoring NOTHING",
+					theLogicRandomLogFile->addLine("  CritterDesync - Critter %s(%d) set to ignore NOTHING. Was previously ignoring NOTHING",
 						getObject()->getTemplate()->getName().str(), getObject()->getID());
 			}
 		}
