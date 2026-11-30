@@ -110,6 +110,9 @@ public:
 protected:
 	virtual void Update_Cached_Bounding_Volumes() const;			// slot 127: 0x001AF4D0 (protected in retail: ?M mangling)
 
+	// The emitter's getters read the buffer's state directly in retail; it has no calls into this class.
+	friend class ParticleEmitterClass;
+
 	enum TailDiffuseTypeEnum {
 		BLACK,
 		WHITE,

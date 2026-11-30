@@ -23,10 +23,22 @@ int ParticleEmitterClass::Get_Frame_Mode() const
 }
 
 // FUNCTION: BFME2 0x001A0C60 size=76 name=?Get_Acceleration@ParticleEmitterClass@@QBE?AVVector3@@XZ evidence=N:ledger tier=B hypothesis:Z
+Vector3 ParticleEmitterClass::Get_Acceleration() const
+{
+	return Buffer->Accel * 1000000.0F;
+}
 
 // FUNCTION: BFME2 0x001A0CB0 size=37 name=?Get_Lifetime@ParticleEmitterClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
+float ParticleEmitterClass::Get_Lifetime() const
+{
+	return (float(Buffer->MaxAge)) / 1000.0F;
+}
 
 // FUNCTION: BFME2 0x001A0CE0 size=37 name=?Get_Future_Start_Time@ParticleEmitterClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
+float ParticleEmitterClass::Get_Future_Start_Time() const
+{
+	return (float(Buffer->FutureStartTime)) / 1000.0f;
+}
 
 // FUNCTION: BFME2 0x001A0D10 size=33 name=?Get_Texture@ParticleEmitterClass@@QBE?AVBFME2ParticleTextureHandle@@XZ evidence=N:ledger tier=B hypothesis:Z
 
