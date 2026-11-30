@@ -293,6 +293,58 @@ class Fixture(unittest.TestCase):
         self.assert_gate("G4", "pass", self.compare(old, {SEED: current}))
         self.assert_gate("G4", "fail", self.compare(old, {SEED: current.replace(") const", ")")}))
 
+    def test_g4_ini_field_parser_class_pointers_and_backrefs(self):
+        # Issue #618: class/struct pointers, references, and MSVC parameter/name back-references.
+        member_name = "?IniParseEmotionType@EmotionNuggetTemplate@@SAXPAVINI@@PAX1PBX@Z"
+        free_name = "?parsePitchShift@@YAXPAVINI@@PAX1PBX@Z"
+        self_name = "?parseSelf@INI@@SAXPAV1@PAX1PBX@Z"
+        ref_name = "?dispatch@Router@@QAEXABVAsciiString@@PAXPAUFieldParse@@1@Z"
+        rows = [
+            {"rva": "0x004DC702", "role": "owned", "name": member_name, "accepted_names": []},
+            {"rva": "0x0002F5F4", "role": "owned", "name": free_name, "accepted_names": []},
+            {"rva": "0x0002DE3C", "role": "owned", "name": self_name, "accepted_names": []},
+            {"rva": "0x00012345", "role": "owned", "name": ref_name, "accepted_names": []},
+        ]
+        m = json.dumps({"rows": rows})
+        old_cpp = (
+            f"// FUNCTION: BFME2 0x004DC702 size=4 name={member_name}\n"
+            f"// FUNCTION: BFME2 0x0002F5F4 size=4 name={free_name}\n"
+            f"// FUNCTION: BFME2 0x0002DE3C size=4 name={self_name}\n"
+            f"// FUNCTION: BFME2 0x00012345 size=4 name={ref_name}\n"
+        )
+        new_cpp = (
+            f"// FUNCTION: BFME2 0x004DC702 size=4 name={member_name}\n"
+            "void EmotionNuggetTemplate::IniParseEmotionType(INI *ini, void *instance, void *store, const void *userData) { (void)ini; (void)instance; (void)store; (void)userData; }\n"
+            f"// FUNCTION: BFME2 0x0002F5F4 size=4 name={free_name}\n"
+            "void parsePitchShift(INI *ini, void *instance, void *store, const void *userData) { (void)ini; (void)instance; (void)store; (void)userData; }\n"
+            f"// FUNCTION: BFME2 0x0002DE3C size=4 name={self_name}\n"
+            "void INI::parseSelf(INI *ini, void *instance, void *store, const void *userData) { (void)ini; (void)instance; (void)store; (void)userData; }\n"
+            f"// FUNCTION: BFME2 0x00012345 size=4 name={ref_name}\n"
+            "void Router::dispatch(const AsciiString &key, void *a, struct FieldParse *fp, void *b) { (void)key; (void)a; (void)fp; (void)b; }\n"
+        )
+        self.assert_gate("G4", "pass", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: new_cpp}))
+        # Adding a void * local inside the body must still fail G4.
+        with_local = new_cpp.replace("(void)ini;", "void *extra = instance; (void)extra; (void)ini;", 1)
+        self.assert_gate("G4", "fail", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: with_local}))
+        # Wrong class name or wrong constness must still fail G4.
+        wrong_class = new_cpp.replace("INI *ini", "Other *ini", 1)
+        self.assert_gate("G4", "fail", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: wrong_class}))
+        wrong_const = new_cpp.replace("const void *userData", "void *userData", 1)
+        self.assert_gate("G4", "fail", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: wrong_const}))
+        # Header declaration for static INI field parser and self-referential method.
+        hdr = "include/EmotionNugget.h"
+        hdr_code = (
+            "class EmotionNuggetTemplate {\npublic:\n"
+            "  static void IniParseEmotionType(INI *ini, void *instance, void *store, const void *userData);\n"
+            "};\n"
+            "class INI {\npublic:\n"
+            "  static void parseSelf(INI *ini, void *instance, void *store, const void *userData);\n"
+            "};\n"
+        )
+        self.assert_gate("G4", "pass", self.compare({hdr: "", "config/map.json": m}, {hdr: hdr_code}))
+        self.assert_gate("G4", "fail", self.compare({hdr: "", "config/map.json": m},
+                                                    {hdr: hdr_code.replace("INI *ini", "Other *ini", 1)}))
+
     def test_g4_header_declarations_bind_to_real_qualified_x86_slots(self):
         path = "include/Job.h"
         names = ("?move@Job@@QAEXPAX@Z", "?get@Inner@Job@@QBEPBXXZ",
@@ -394,6 +446,86 @@ class Fixture(unittest.TestCase):
                                      '__pragma(optimize("", off))\n'})
         hits = self.assert_gate('G3', 'fail', result)
         self.assertEqual(6, len(hits))
+
+    def test_g3_runtime_and_library_workarounds(self):
+        result = self.compare({SEED: ''},
+                              {SEED: '#define _CRTIMP\n'
+                                     '#undef _CRTIMP\n'
+                                     '#define _STLP_USE_MALLOC 1\n'
+                                     '#define _STLP_BFME_COPY_TRIVIAL_EXTERN\n'
+                                     '#define _strdup __bfme_strdup\n'
+                                     '#define IMPORT _declspec(dllimport)\n'
+                                     '#define SLOT __imp__atoi\n'
+                                     '#include <string.h>\n'
+                                     '#include "A.h"\n'
+                                     'namespace ArmorCRT { extern "C" __declspec(dllimport) int __cdecl\n'
+                                     '    _strcmpi(const char *, const char *); }\n'
+                                     'extern "C" unsigned char *_mbscpy(unsigned char *, const unsigned char *);\n'
+                                     'extern "C" int (__cdecl *__imp__atoi)(const char *);\n'
+                                     'int __cdecl atoi(const char *);\n'
+                                     'extern "C" DWORD __stdcall GetTickCount();\n'
+                                     'WINBASEAPI DWORD WINAPI TlsGetValue(DWORD);\n'
+                                     'extern "C" { double floor(double); }\n'
+                                     'void f() { extern int __cdecl atof(const char *); }\n'
+                                     '__declspec(nothrow) void g();\n'
+                                     'extern "C" void __cdecl free(void *p) { }\n'
+                                     '#define _INC_STDLIB\n'})
+        labels = sorted(f['message'] for f in self.assert_gate('G3', 'fail', result))
+        self.assertEqual(['Added hand-written import declaration.'] * 3
+                         + ['Added import table reference.'] * 2
+                         + ['Added library configuration macro.'] * 5
+                         + ['Added local body with a runtime name.']
+                         + ['Added nothrow declaration.']
+                         + ['Added runtime function declaration.'] * 7
+                         + ['Added runtime function macro.'], labels)
+
+    def test_g3_repeated_include_is_refused_wherever_the_copy_goes(self):
+        old = '#include "A.h"\nint x;\n'
+        for new in ('#include <a.h>\n' + old, old + '#include "A.h"\n',
+                    '#ifdef X\n#include "A.h"\n#endif\n' + old):
+            with self.subTest(new=new):
+                result = self.compare({SEED: old}, {SEED: new})
+                self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
+
+    def test_g3_runtime_calls_members_and_ordinary_code_pass(self):
+        result = self.compare({SEED: ''},
+                              {SEED: '#ifndef BFME_VERSION_H\n#define BFME_VERSION_H\n#endif\n'
+                                     '#define BFME_MAX_PLAYERS 8\n'
+                                     '#include <string.h>\n#include <assert.h>\n#include <assert.h>\n'
+                                     '#ifdef A\n#include "a.h"\n#else\n#include "a.h"\n#endif\n'
+                                     '#if 0\n#include "b.h"\n#include "b.h"\n#endif\n'
+                                     'namespace Audio { int log(int channel); }\n'
+                                     'struct Pool { void free(void *p); static int abs(int); };\n'
+                                     'void Pool::free(void *p) { strcpy((char *)p, "x"); }\n'
+                                     'template class Table<int>;\n'
+                                     'int f(const char *s) {\n'
+                                     '    int n = abs(atoi(s));\n'
+                                     '    if (n) strcat((char *)s, "y");\n'
+                                     '    return atoi(s) * strlen(s);\n'
+                                     '}\n'})
+        self.assert_gate('G3', 'pass', result)
+
+    def test_g3_header_may_hold_the_library_wide_stlport_setting(self):
+        result = self.compare({'include/PreRTS.h': ''},
+                              {'include/PreRTS.h': '#define _STLP_USE_NEWALLOC 1\n'
+                                                   '#define malloc(s) DebugAlloc(s)\n'})
+        self.assert_gate('G3', 'pass', result)
+
+    def test_g3_existing_workaround_may_stay_but_not_be_copied(self):
+        old = '#define _CRTIMP\nint x;\n'
+        result = self.compare({SEED: old}, {SEED: old + 'int y;\n'})
+        self.assert_gate('G3', 'pass', result)
+        result = self.compare({SEED: old}, {SEED: old + '#define _CRTIMP\n'})
+        self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
+
+    def test_g3_vendored_library_keeps_its_configuration_but_shims_do_not(self):
+        path = 'src/stlport-4.6/STLport-4.6/src/unit.cpp'
+        result = self.compare({path: 'int x;\n'},
+                              {path: '#define _STLP_NO_FORCE_INSTANTIATE\nint x;\n'})
+        self.assert_gate('G3', 'pass', result)
+        shim = 'include/upstream/gamespy-sdk/shims/windows.h'
+        result = self.compare({shim: ''}, {shim: '#define _CRTIMP\n'})
+        self.assert_gate('G3', 'fail', result)
 
     def test_g3_allowlist_is_exact_and_does_not_allow_a_second_copy(self):
         old = '__asm nop\n'
