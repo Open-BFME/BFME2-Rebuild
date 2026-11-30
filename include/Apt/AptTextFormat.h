@@ -7,10 +7,20 @@
 // the source means "unset" and leaves the destination alone, for indent, left and right) are read from the bytes; the member names are this header's.
 #include "Apt/AptObject.h"
 #include "Apt/EAStringC.h"
+#include "Apt/DogmaAllocator.h"
 
 struct AptTextFormatData
 {
     AptTextFormatData(const AptTextFormatData &other); // 0x006ECE30
+    // 0x006EB4B0: the state from TextFormat's constructor arguments (font, size, color, bold, italic, underline, url, target, align, leftMargin,
+    // rightMargin, indent, leading). An undefined font or align leaves the field alone; bold/italic/underline set a flag bit and its "given" bit.
+    AptTextFormatData(AptValue *font, float size, int color, int bold, int italic, int underline, int url, int target, AptValue *align,
+                      int leftMargin, int rightMargin, int indent, int leading);
+    // A text field's own format state comes from the Apt block pool (0x006EF570: `mov ecx,[0x00E176E8]; push 0x20; call 0x006DB160`).
+    static void *operator new(unsigned int size) { return g_pDogmaPoolManager->allocBlock(size); }
+    static void operator delete(void *block, unsigned int size) { g_pDogmaPoolManager->freeBlock(block, size); }
+    // 0x006EB650: the same field-by-field assignment as Assign, out of line (TextField.setTextFormat 0x006EF570 calls it).
+    void Update(const AptTextFormatData &other);
     // The field-by-field assignment (inline in the TextFormat constructor).
     void Assign(const AptTextFormatData &other)
     {
@@ -47,6 +57,8 @@ class AptTextFormat : public AptObject, public AptTextFormatData
 {
 public:
     AptTextFormat(const AptTextFormatData &data);
+    using AptObject::operator new;
+    using AptObject::operator delete;
     virtual AptValue *objectMemberLookup(AptValue *const self, const EAStringC *const name) const;
     virtual bool objectMemberSet(AptValue *const self, const EAStringC *const name, AptValue *const value);
 
