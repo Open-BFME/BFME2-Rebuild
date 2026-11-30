@@ -32,12 +32,16 @@ public:
 	~Path();																	// Frees every node through FreePooledNode
 	void prependNode(const Coord3D *pos, PathfindLayerEnum layer, Int id);
 	void appendNode(const Coord3D *pos, PathfindLayerEnum layer, Int id);
+	Bool hasPortals();
+	void updateLastPosition(const Coord3D *pos);
 	Bool DoAdvanceAlongPath(const Coord3D *pos, Bool flag);
 	void skipNonPortalNodes();												// 0x00363A78 (provisional name): +0x10 moves along +8 links until the next node has a portal id
 	Int GetNextPortalID();
 	void SetLastNodePortal(Int id);
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);
+	Int calcTurnSteps(Real angle, Real radius);
+	void appendNodeCopy(const PathNode *node);
 	void DoXfer(Xfer *xfer);
 	PathNode *getLastNode() const { return m_pathTail; }					// inline (Zero Hour's): AIMoveAwayPanicState::update 0x00347B3D reads +0x08
 

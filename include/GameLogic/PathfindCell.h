@@ -64,6 +64,9 @@ public:
 	Bool setFlag23(Bool set);								// 0x0052E0CE (provisional name): false when bit 23 already equals `set`
 	PathfindCell();											// 0x0052DFF2
 	void rva0052DED3();										// 0x0052DED3, resets the cell then ReleaseInfo
+	void setZone(Short zone);
+	Bool setLayer(Int layer);
+	Bool setConnectLayer(Int layer);
 	void SetOpen(Bool open);
 	void ReleaseInfo();										// 0x0052DE5B
 	void DoXfer(Xfer *xfer);								// 0x0052D84C
