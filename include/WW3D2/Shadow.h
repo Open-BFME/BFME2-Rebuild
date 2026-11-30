@@ -19,7 +19,6 @@ public:
     void initialize();
     void setPosition(const Coord3D &pos) { m_position = pos; }
     void setAngle(Real angle) { m_angle = angle; }
-    void setSize(Real width, Real height);
 
     Bool m_enabled;
     Bool m_invisible;
@@ -59,6 +58,7 @@ public:
 
     void setColor(Int color);
     void setOpacity(Int opacity);
+    void setSize(Real width, Real height);
 
     void reinitialize();
     void rva00330A37(UnsignedInt, UnsignedInt, Int, UnsignedInt, Int, UnsignedInt, UnsignedInt, Int);

@@ -1,6 +1,7 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G000B225A name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "WW3D2/Shadow.h"
 // FUNCTION: BFME2 0x000B225A size=4 name=?get@AIAttackMeleeEngageState@@QBEEXZ evidence=S:strong (vtable-slot) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B225E size=7 name=?get@Rva000B225EDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2265 size=7 name=?get@Rva000B2265DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -14,6 +15,12 @@
 // FUNCTION: BFME2 0x000B22A9 size=10 name=?rva000B22A9@Rva000B22A9@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B22B3 size=24 name=?rva000B22B3@Shadow@@QBEHXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B22CB size=25 name=?setSize@Shadow@@QAEXMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void Shadow::setSize(Real width, Real height)
+{
+	m_width = width;
+	m_height = height;
+}
+
 // FUNCTION: BFME2 0x000B22E4 size=15 name=?rva000B22E4@Rva000B22E4NullForwarder@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B22F3 size=21 name=?rva000B22F3@Rva000B22F3@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2308 size=33 name=?rva000B2308@Rva000B1984@@QAEPAV1@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
