@@ -5,19 +5,81 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "WW3D2/Render2DClass.h"
+#include "WW3D2/ShaderClass.h"
+
+static int s_depthCompare = ShaderClass::PASS_ALWAYS;
+static int s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+static int s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+static int s_stencilMode = 0;
+static int s_alphaTest = 0;
+static int s_depthWrite = 0;
+
 // FUNCTION: BFME2 0x00118810 size=129 name=?Rva00118810@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+
 // FUNCTION: BFME2 0x001188A0 size=22 name=?Rva001188A0@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+
 // FUNCTION: BFME2 0x001188C0 size=202 name=?Set_Coordinate_Range@Render2DClass@@QAEXABVRectClass@@@Z evidence=N:ledger tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x00118990 size=48 name=?Rva00118990@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Reset_Mask_State()
+{
+	s_stencilMode = 0;
+	s_alphaTest = 0;
+	s_depthWrite = 0;
+	s_depthCompare = ShaderClass::PASS_ALWAYS;
+	s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+	s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+}
 
 // FUNCTION: BFME2 0x001189C0 size=45 name=?rva001189C0@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Set_Mask_Depth_Write_State()
+{
+	s_stencilMode = 0;
+	s_alphaTest = 0;
+	s_depthWrite = 1;
+	s_depthCompare = ShaderClass::PASS_ALWAYS;
+	s_srcBlend = ShaderClass::SRCBLEND_ZERO;
+	s_dstBlend = ShaderClass::DSTBLEND_ONE;
+}
 
 // FUNCTION: BFME2 0x001189F0 size=48 name=?Rva001189F0@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Set_Mask_Depth_Test_State()
+{
+	s_stencilMode = 0;
+	s_alphaTest = 0;
+	s_depthWrite = 0;
+	s_depthCompare = ShaderClass::PASS_LEQUAL;
+	s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+	s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+}
 
 // FUNCTION: BFME2 0x00118A20 size=48 name=?Rva00118A20@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Set_Mask_Stencil_Write_State()
+{
+	s_stencilMode = 2;
+	s_alphaTest = 0;
+	s_depthWrite = 0;
+	s_depthCompare = ShaderClass::PASS_ALWAYS;
+	s_srcBlend = ShaderClass::SRCBLEND_ZERO;
+	s_dstBlend = ShaderClass::DSTBLEND_ONE;
+}
 
 // FUNCTION: BFME2 0x00118A50 size=53 name=?Rva00118A50@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Set_Mask_Stencil_Test_State()
+{
+	s_stencilMode = 1;
+	s_alphaTest = 0;
+	s_depthWrite = 0;
+	s_depthCompare = ShaderClass::PASS_ALWAYS;
+	s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+	s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+}
 
 // FUNCTION: BFME2 0x00118A90 size=36 name=?Rva00118A90@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
 
@@ -29,23 +91,72 @@
 
 // FUNCTION: BFME2 0x00118C20 size=116 name=?Rva00118C20@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
 
+Render2DRawArray::~Render2DRawArray()
+{
+	free(Data);
+}
+
 // FUNCTION: BFME2 0x00118CB0 size=8 name=?disable@Rva00118CB0DwordSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DRawArray::Reset_Active()
+{
+	ActiveCount = 0;
+}
 
 // FUNCTION: BFME2 0x00118CC0 size=121 name=?rva00118CC0@Render2DRawArray@@QAEPAXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00118D40 size=31 name=??ARender2DRawArray@@QAEAAUBfmeRenderVertex@@I@Z evidence=N:ledger tier=B hypothesis:K
+Render2DClass::Vertex &Render2DClass::VertexArray::operator[](unsigned int index)
+{
+	if (index >= ActiveCount)
+		return Data[0];
+	return Data[index];
+}
 
 // FUNCTION: BFME2 0x00118D60 size=20 name=??0Render2DRawArray@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+Render2DRawArray::Render2DRawArray() :
+	Data(0),
+	Size(0),
+	ActiveCount(0),
+	GrowthStep(16)
+{
+}
 
 // FUNCTION: BFME2 0x00118D80 size=90 name=?Add@Render2DRawArray@@QAEPAURender2DCharElement@@H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00118DE0 size=22 name=?at@Rva009339F0Box@@QAEPAFH@Z evidence=?:placeholder tier=B hypothesis:K
+Render2DCharElement *Render2DRawArray::At(unsigned int index)
+{
+	if (index >= ActiveCount)
+		return Data;
+	return Data + index;
+}
 
 // FUNCTION: BFME2 0x00118E50 size=209 name=??4BfmeRender2DBatch@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
+Render2DClass::Batch &Render2DClass::Batch::operator=(const Batch &other)
+{
+	Texture = other.Texture;
+	for (int i = 0; i < SHADER_COUNT; ++i)
+		FirstVertex[i] = other.FirstVertex[i];
+	for (int j = 0; j < SHADER_COUNT; ++j)
+		FirstIndex[j] = other.FirstIndex[j];
+	for (int k = 0; k < SHADER_COUNT; ++k)
+		LastVertex[k] = other.LastVertex[k];
+	for (int l = 0; l < SHADER_COUNT; ++l)
+		IndexCount[l] = other.IndexCount[l];
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00118F50 size=2821 name=?Render@Rva00118F50@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00119A80 size=78 name=??0BfmeRender2DBatch@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
+Render2DClass::Batch::Batch(const Batch &other) :
+	Texture(other.Texture)
+{
+	memcpy(FirstVertex, other.FirstVertex, sizeof(FirstVertex));
+	memcpy(FirstIndex, other.FirstIndex, sizeof(FirstIndex));
+	memcpy(LastVertex, other.LastVertex, sizeof(LastVertex));
+	memcpy(IndexCount, other.IndexCount, sizeof(IndexCount));
+}
 
 // FUNCTION: BFME2 0x00119D00 size=101 name=??1Render2DClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
@@ -58,4 +169,10 @@
 // FUNCTION: BFME2 0x0011C0F0 size=202 name=??0Render2DClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0011C1C0 size=318 name=?Add_Outline@Render2DClass@@QAEXABVRectClass@@MK@Z evidence=N:ledger tier=B hypothesis:Z
-
+void Render2DClass::Add_Outline(const RectClass &rect, float width, unsigned long color)
+{
+	Add_Line(Vector2(rect.Left + 1, rect.Bottom), Vector2(rect.Left + 1, rect.Top + 1), width, color);
+	Add_Line(Vector2(rect.Left, rect.Top + 1), Vector2(rect.Right - 1, rect.Top + 1), width, color);
+	Add_Line(Vector2(rect.Right, rect.Top), Vector2(rect.Right, rect.Bottom - 1), width, color);
+	Add_Line(Vector2(rect.Right, rect.Bottom), Vector2(rect.Left + 1, rect.Bottom), width, color);
+}
