@@ -4,7 +4,31 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z
+#include <new>
+#include "GameLogic/Path.h"
+#include "GameLogic/PathNode.h"
+#include "GameLogic/PathfindLayer.h"
+
 // FUNCTION: BFME2 0x00265596 size=77 name=?prependNode@Path@@QAEXPBVCoord3D@@W4PathfindLayerEnum@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x002655E3 size=132 name=?appendNode@Path@@QAEXPBVCoord3D@@W4PathfindLayerEnum@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+void Path::appendNode(const Coord3D *pos, PathfindLayerEnum layer, Int id)
+{
+	if (m_isOptimized && m_pathTail &&
+		pos->x == m_pathTail->m_pos.x && pos->y == m_pathTail->m_pos.y)
+		return;
 
+	PathNode *node = new PathNode(pos, layer);
+	node->m_id = id;
+	node->m_prev = m_pathTail;
+	if (m_pathTail)
+	{
+		m_pathTail->m_nextOpti = node;
+		m_pathTail->m_next = node;
+	}
+	else
+	{
+		m_path = node;
+	}
+	m_pathTail = node;
+}
