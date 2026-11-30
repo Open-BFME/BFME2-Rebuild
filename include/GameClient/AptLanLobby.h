@@ -26,6 +26,11 @@
 #include "Common/UnicodeString.h"
 
 class LANGameInfo;
+class Rva003FF1C2
+{
+public:
+	Bool rva003FF1C2() const;
+};
 // The window manager object keeps the Apt screen switch state at +0x31C (the map names no layout for it).
 struct AptWindowManagerFields
 {
@@ -65,11 +70,13 @@ public:
 	virtual bool MpOwnerSelectHandicap(GameSlot *, int);	// slot 5, 0x00444AC3
 	virtual bool MpOwnerSelectHero(GameSlot *);		// slot 6, 0x004456B8
 	virtual bool MpOwnerSelectMap(const AsciiString &);	// slot 7, 0x00444F9C
+	virtual bool MpOwnerSelectStrategicScenario(int);	// slot 8, 0x0044440C
 	virtual bool MpOwnerSelectPlayer(GameSlot *, SlotState, const UnicodeString &);	// slot 9, 0x00444B90
 	virtual bool MpOwnerSelectPlayerTemplate(GameSlot *, int);	// slot 10, 0x004455B2
 	virtual bool MpOwnerSelectStartPosition(GameSlot *, int);	// slot 11, 0x00444CA4
 	virtual bool MpOwnerSelectTeam(GameSlot *, int);	// slot 12, 0x004449FD
 	virtual void MpOwnerGetLocalPlayerName(UnicodeString &);	// slot 14, 0x00444D7B
+	virtual void MpOwnerPrintMessage(const UnicodeString &, int);	// slot 17, 0x004448E5
 
 	void OnStartGameBttn(const char *);
 	void OnJoinGameBttn(const char *);
@@ -83,6 +90,11 @@ public:
 	int GetValidSelectedGameInfo();					// The selected game when TheLAN accepts it, else 0
 	void rva004443E7(void);
 	void OnGameCreate();								// (LANAPI::OnGameCreate calls it on the open lobby screen when the game was created; the map holds the row on the placeholder class Rva004469D1Receiver; Open-BFME-1's AptLanLobby has the same name)
+	void OnGameJoin();
+	bool InitTheLan();
+	void rva0044469C();
+	void rva00444DC3(bool starting);
+	void rva004457BC();
 	void refreshSetupBusy(bool enable);				// 0x0044446D (the map spells it rva0044446D@Rva004469D1Receiver): enable asks the setup panel to start for a guest, else marks it busy
 	void InitGadgets(const char *, void *, GameWindow *);	// Binds the custom games list and the player name entry
 	void enterState1();								// 0x00444357: back to the first state (the lobby's idle step)
@@ -110,10 +122,12 @@ public:
 	bool m_flag6C0;									// +0x6C0
 	unsigned char m_pad6C1[3];
 private:
+	bool rva004467AC();
 	static AptLanLobby *s_instance;					// VA 0x00E03354: the open lobby screen (ledger name ?s_instance@AptLanLobby@@0PAV1@A)
 	friend class LANAPI;
 	friend void Rva00444525Init(void);				// 0x00444525: opens LanLobby.apt unless a lobby is already open
 	friend void Rva00444040Enable(void);			// 0x00444040: enables the window manager while a lobby is open
+	friend void Rva00445BAALanLobbyTooltip(GameWindow *, WinInstanceData *, unsigned int);
 };
 typedef char AptLanLobbySizeCheck[sizeof(AptLanLobby)==0x6C4 ? 1 : -1];
 

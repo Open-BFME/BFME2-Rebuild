@@ -26,6 +26,8 @@
 #include "Common/UnicodeString.h"
 #include "GameNetwork/BfmeNetAddress.h"
 
+class GameWindow;
+class WinInstanceData;
 class LANGameInfo;
 class LANPlayer;
 class LivingWorldBattle;
@@ -319,6 +321,7 @@ public:
 
 protected:
 	friend class AptLanLobby;	// AptLanLobby::MPOwnerValidatGameInfo 0x00444208 and GetValidSelectedGameInfo 0x00444165 call ValidateGameInfo
+	friend void Rva00445BAALanLobbyTooltip(GameWindow *, WinInstanceData *, unsigned int);
 	void handleRequestLobbyLeave(LANMessage *message, const BfmeNetAddress *address);	// 0x005815AB
 	void handleRequestLocations(LANMessage *message, const BfmeNetAddress *address);	// 0x00581795
 	void handleGameAnnounce(LANMessage *message, const BfmeNetAddress *address);		// 0x00581984
