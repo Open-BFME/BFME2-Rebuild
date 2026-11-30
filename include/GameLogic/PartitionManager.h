@@ -23,6 +23,7 @@
 #include "Common/Snapshot.h"
 class PartitionFilter;
 class PartitionManagerImpl;
+class ShroudManagerImpl;
 class Xfer;
 class Object;
 class Coord3D;
@@ -128,7 +129,12 @@ public:
  // 0x007397D0 (map: ?rva007397D0@Rva007397D0@@QAEXXZ): PlayerList::refreshObservedPlayerView 0x002A7E42 calls it on the shroud manager (when set) before it refreshes the control bar.
  void rva007397D0();
 
- PartitionManagerImpl *m_impl;			// 0x10
+ // The two singleton facades use the same slot for their respective implementations.
+ union
+ {
+  PartitionManagerImpl *m_impl;
+  ShroudManagerImpl *m_shroudImpl;
+ };
 };
 // SIZE 0x14
 extern PartitionManager *ThePartitionManager;

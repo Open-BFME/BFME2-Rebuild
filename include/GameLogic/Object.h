@@ -29,6 +29,7 @@
 #include "Common/GameType.h"
 #include "Common/Thing.h"
 #include "Common/Snapshot.h"
+#include "shroudmanager/PartitionData.h"
 #include "shroudmanager/ShroudObjectClient.h"
 #include "partitionmanager/PartitionClient.h"
 #include "collisionmanager/CollisionClient.h"
@@ -76,17 +77,6 @@ class FiringTracker;
 class Coord2D;
 class ProductionUpdateInterface;
 class Module;
-// The shroud manager's per-object data (WorldBuilder's ShroudManager::Data;
-// the map spells it PartitionData). Only the call Object makes is declared.
-enum ObjectShroudStatus;
-enum CellShroudStatus;
-class PartitionData
-{
-public:
-	void makeDirty();						// 0x0073A0F0
-	void friend_updateCellsTouched();		// 0x0073B250 (Object::updateShroudNow 0x0028C11A)
-	ObjectShroudStatus getShroudedStatus(Int playerIndex);	// 0x0073A6D0
-};
 class ObjectSMCHelper;
 class FoundationAIUpdateInterface;
 class BloodthirstyUpdateInterface;
