@@ -10,6 +10,8 @@
 class Vector3i16
 {
 public:
+	Vector3i16() {}
+
 	unsigned short I;	// +0x0
 	unsigned short J;	// +0x2
 	unsigned short K;	// +0x4
