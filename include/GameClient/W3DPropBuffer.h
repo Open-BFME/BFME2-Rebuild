@@ -43,7 +43,9 @@ public:
 	virtual ~W3DPropBuffer();
 
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
+	Bool updatePropPosition(Int id, const Coord3D &location, Real angle, Real scale);
 	void removeProp(Int id);
+	void rva000EE04A(const Coord3D *pos, Real radius);
 	void notifyShroudChanged();
 	void drawProps(RenderInfoClass &rinfo);
 	void removePropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
