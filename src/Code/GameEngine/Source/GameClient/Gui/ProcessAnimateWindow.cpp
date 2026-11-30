@@ -323,6 +323,37 @@ bool ProcessAnimateWindowSlideFromBottom::reverseAnimateWindow(AnimateWindow *an
 }
 
 // FUNCTION: BFME2 0x005C59AC size=140 name=?initReverseAnimateWindow@ProcessAnimateWindowSlideFromBottomTimed@@UAEXPAVAnimateWindow@@I@Z evidence=N:ledger
+void ProcessAnimateWindowSlideFromBottomTimed::initReverseAnimateWindow(AnimateWindow *animWin, unsigned int maxDelay)
+{
+	ICoord2D restPos = {0, 0};
+	ICoord2D startPos = {0, 0};
+	ICoord2D curPos = {0, 0};
+	ICoord2D endPos = {0, 0};
+	Coord2D vel(0.0f, 0.0f);
+
+	if (!animWin)
+	{
+		return;
+	}
+
+	GameWindow *win = animWin->getGameWindow();
+	if (!win)
+	{
+		return;
+	}
+	restPos = animWin->m_restPos;
+	startPos.x = restPos.x;
+	curPos.y = startPos.y = restPos.y;
+
+	Int travelDistance = TheDisplay->getWidth();
+	endPos.x = curPos.x = restPos.x;
+	endPos.y = restPos.y + travelDistance;
+
+	win->winSetPosition(startPos.x, startPos.y);
+
+	UnsignedInt now = timeGetTime();
+	animWin->setAnimData(startPos, endPos, curPos, restPos, vel, now, now + m_maxDuration);
+}
 
 // FUNCTION: BFME2 0x005C5A38 size=191 name=?initAnimateWindow@ProcessAnimateWindowSlideFromBottomTimed@@UAEXPAVAnimateWindow@@@Z evidence=N:ledger
 void ProcessAnimateWindowSlideFromBottomTimed::initAnimateWindow(AnimateWindow *animWin)
@@ -472,6 +503,58 @@ void ProcessAnimateWindowSpiral::initAnimateWindow( AnimateWindow *animWin )
 }
 
 // FUNCTION: BFME2 0x005C5D33 size=333 name=?updateAnimateWindow@ProcessAnimateWindowSpiral@@UAE_NPAVAnimateWindow@@@Z evidence=N:ledger
+Bool ProcessAnimateWindowSpiral::updateAnimateWindow( AnimateWindow *animWin )
+{
+
+	if(!animWin)
+	{
+		return TRUE;
+	}
+
+	// if the window has finished animating into position, return
+	if(animWin->isFinished())
+		return TRUE;
+
+	// if the window hasn't started animating...return that we're not finished
+	if(timeGetTime() < animWin->getStartTime())
+		return FALSE;
+
+	// it's set that the window is passed in as it's current position being it's rest position
+	// so save off the rest position
+	GameWindow *win = animWin->getGameWindow();
+	if(!win)
+	{
+		return TRUE;
+	}
+
+	ICoord2D curPos = animWin->getCurPos();
+	ICoord2D endPos = animWin->getEndPos();
+	Coord2D vel = animWin->getVel();
+
+	curPos.x = (vel.y * cos(vel.x)) + endPos.x;
+	curPos.y = (vel.y * sin(vel.x)) + endPos.y;
+
+	vel.x = vel.x + m_deltaTheta;
+	vel.y -=5;
+
+	ICoord2D size;
+	win->winGetSize(&size.x, &size.y);
+	Int halfHeight = size.y/2;
+	Int halfWidth = size.x/2;
+	const Int &maxRadius = halfWidth < halfHeight ? halfWidth : halfHeight;
+
+	if(vel.y < maxRadius)
+	{
+		ICoord2D restPos = animWin->m_restPos;
+		animWin->setFinished( TRUE );
+		win->winSetPosition(restPos.x, restPos.y);
+		return TRUE;
+	}
+	win->winSetPosition(curPos.x, curPos.y);
+	animWin->setCurPos(curPos);
+	animWin->setVel(vel);
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x005C5E80 size=261 name=?reverseAnimateWindow@ProcessAnimateWindowSpiral@@UAE_NPAVAnimateWindow@@@Z evidence=N:ledger
 Bool ProcessAnimateWindowSpiral::reverseAnimateWindow( AnimateWindow *animWin )
