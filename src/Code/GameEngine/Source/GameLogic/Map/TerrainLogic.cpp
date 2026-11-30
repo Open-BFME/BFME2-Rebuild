@@ -218,10 +218,10 @@ Real TerrainLogic::getWaterDepth(Real x, Real y)
 // FUNCTION: BFME2 0x0027EEAD size=348 name=?isPointOnBridge@Bridge@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Bridge::isPointOnBridge(const Coord3D *pLoc)
 {
-	if (pLoc->x < m_boundsLoX) return false;
-	if (pLoc->x > m_boundsHiX) return false;
-	if (pLoc->y < m_boundsLoY) return false;
-	if (pLoc->y > m_boundsHiY) return false;
+	if (pLoc->x < m_bounds.lo.x) return false;
+	if (pLoc->x > m_bounds.hi.x) return false;
+	if (pLoc->y < m_bounds.lo.y) return false;
+	if (pLoc->y > m_bounds.hi.y) return false;
 
 	if (m_polygonTrigger)
 	{
