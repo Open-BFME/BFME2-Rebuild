@@ -40,6 +40,7 @@ public:
 	PathfindLayer();												// 0x003666C6
 	PathfindCell *getCell(Int x, Int y);							// 0x00366626
 	void releaseCells();											// 0x003667D4 (provisional name)
+	void allocateCells(const IRegion2D *extent);
 	void reset();													// 0x00366DEC
 	Bool isInUse();											// 0x0036666B (provisional name)
 	void setZone(Int zone);											// 0x0036667B (provisional name)
@@ -74,5 +75,7 @@ public:
 
 typedef char PathfindLayer_off_m_areas[(offsetof(PathfindLayer, m_areas) == 0x38) ? 1 : -1];
 typedef char PathfindLayerSize[(sizeof(PathfindLayer) == 0x40) ? 1 : -1];
+
+Int isGroundOrBridgeLayer(Int layer);
 
 #endif

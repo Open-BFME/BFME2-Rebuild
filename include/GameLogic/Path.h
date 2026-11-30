@@ -57,6 +57,7 @@ public:
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);
 	void SpliceAndPrepend(Path *other);
+	void appendNodeCopy(const PathNode *node);
 	void DoXfer(Xfer *xfer);
 	PathNode *getLastNode() const { return m_pathTail; }					// inline (Zero Hour's): AIMoveAwayPanicState::update 0x00347B3D reads +0x08
 
