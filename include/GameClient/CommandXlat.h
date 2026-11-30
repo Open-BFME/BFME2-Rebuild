@@ -12,6 +12,7 @@
 Bool pickAndPlayUnitVoiceResponse(const DrawableList *list, GameMessage::Type msgType, PickAndPlayInfo *info);
 
 class CommandButton;
+enum CommandEvaluateType;
 // Target constructor4296C2 clears these members, in this initializer order.
 // The translator inherits the two real GameMessageTranslator slots.
 class CommandTranslator : public GameMessageTranslator
@@ -27,9 +28,11 @@ public:
     int createEnterMessage(Drawable *draw, int commandType);
     int createEvacuateMessage(Drawable *draw, int commandType);
     int createDockMessage(Drawable *draw, int commandType);
+    void selectMatchingOnDoubleClick(GameMessage *message);
     // Retail 0x00429E11 (non-virtual): the context-command evaluation GameClient forwards to.
     GameMessage::Type evaluateContextCommand(Drawable *draw, const Coord3D *pos, CommandEvaluateType cmdType);
 private:
+    int evaluateForceAttack(Drawable *draw, const Coord3D *pos, ::CommandEvaluateType type);
     int issueGuardCommand(const CommandButton *command, int commandType, Drawable *target, const Coord3D *pos);	// 0x00428EEB (role name)
     int createAttackMessage(Drawable *draw, Drawable *other, int commandType);	// 0x004293EE
     int issueFireWeaponCommand(const CommandButton *command, int commandType, Drawable *target, const Coord3D *pos);	// 0x00429471
