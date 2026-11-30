@@ -116,6 +116,79 @@ comparison completed. Individual rows can still be missing or partial.
 Run only source you trust with your own local checker. Keep `--diff`
 output, compiled objects and raw logs local.
 
+## Fast local pre-check (`tools/local_check/`)
+
+`tools/local_check/` repeats the hosted pull-request check on your machine
+before you spend a Boat run. Every binary digest is verified byte for byte
+against [docs/compiler-image.md](../docs/compiler-image.md) and kept in a
+per-user cache outside this Git checkout.
+
+1. **Automatic one-command setup (recommended, ~10–20 s once per machine):**
+
+   ```sh
+   python3 tools/local_check/setup_toolchain.py
+   ```
+
+   This performs shallow sparse checkouts of the pinned Visual C++ 7.1 toolchain
+   (`inputs/toolchains/vs2003`) from `Open-BFME/Open-BFME-1` and the support tree
+   from `Open-BFME/Open-BFME-2` into `~/.cache/bfme2-rebuild/toolchain`
+   (or `%LOCALAPPDATA%\bfme2-rebuild\toolchain` on Windows), compiles the LLVM
+   demangler on Linux when `llvm-config-18` is available, verifies every SHA-256
+   against `docs/compiler-image.md`, and saves
+   `~/.config/bfme2-rebuild/toolchain.json` (or
+   `%LOCALAPPDATA%\bfme2-rebuild\toolchain.json`). `precheck.py` also runs this
+   automatically on first use unless `--no-auto-setup` is passed.
+
+   *Using your own local Visual Studio .NET 2003 copy instead:* run
+   `verify_toolchain.py` directly (`--strict` fails on any header difference):
+
+   ```sh
+   python3 tools/local_check/verify_toolchain.py \
+     --vc71-root "/path/to/Microsoft Visual Studio .NET 2003" \
+     --runner-root /path/to/open-bfme-2 --demangler "$HOME/.cache/bfme2-judge/demangle"
+   ```
+
+2. **Pre-check a committed branch.** This runs `tools/gates/gate.py` first and
+   stops on any source-rule failure. It then finds the changed and affected
+   units with `ci/managed-check/intake.py`, including its refusals such as
+   `new_tu`, `deletion`, `no-includers` and `wide-cap`. The judge runs on the
+   merge base and on `HEAD`, and `ci/managed-check/compare.py` reduces the two
+   results. Both sides' COFF objects stay in a temporary directory during the
+   comparison, so renumbered `$L<n>` labels compare by content, as on Boat. Each function prints as `PASS`, `MISMATCH` or `COMPILE ERROR`.
+   Exit status `0` means no regression, `1` means a gate failure, refusal or
+   regression, and `2` means a setup problem.
+
+   ```sh
+   git fetch origin && git branch -f main origin/main   # the judge reads the ledger on local main
+   python3 tools/local_check/precheck.py --base origin/main
+   ```
+
+| Host | Backend | What runs |
+| --- | --- | --- |
+| Linux with Wine | `host` (default when `wine` is on `PATH`) | `judge.py` with the setup above |
+| Windows | `wsl` (default when WSL is installed) | the same judge inside WSL, with Wine installed there |
+| Linux, macOS, Windows | `docker` | [Dockerfile](local_check/Dockerfile): Ubuntu 24.04, Wine `9.0~repack-4build3`, Python 3 and the demangler, no network |
+| Windows | `native` (`--compile-only`) | `cl.exe` directly, no Wine; compile errors only |
+| Linux | `wine` (`--compile-only`) | `wine cl.exe`; compile errors only |
+
+The Docker image holds no Microsoft file. `precheck.py --backend docker` builds
+it from `tools/` on first use and mounts the checkout, its Git directory, the
+verified VC7.1 root and the support checkout read-only. The temporary object
+directory is the only writable bind mount. Judge state stays in
+the `bfme2-judge-state` volume.
+
+`--compile-only` builds each `cl.exe` command from the rule functions in
+`tools/judge/bin/judge.py`: base flags, `// cl:` allowlist, default STLport
+4.6 and SDK markers. It finds compile errors in seconds but cannot prove a
+`MATCH`. Units that use `// stlport46` need `--overlay-root`. The judge
+itself stays POSIX-only because it relies on `fcntl` locks, `/proc/meminfo`
+and forked workers, so a Windows judge runs in WSL or Docker.
+
+A local pass is a forecast, not a status. The hosted check still decides
+admission and landing.
+
+Run the offline tests with `python -m unittest discover -s tools/local_check -v`.
+
 ## Copy comparison
 
 At **2026-11-18T23:41:22Z**, the installed checker `513841a485f384d051de6cf28d2087d001104c71de9b2576be5710891ec5553e` and this copy
