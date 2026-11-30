@@ -1101,6 +1101,8 @@ class AICombineState : public AIInternalMoveToState
 {
 public:
 	AICombineState(StateMachine *machine);					// 0x00342ED7
+	virtual StateReturnType onEnter();
+	StateReturnType internalUpdate();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342EF4
