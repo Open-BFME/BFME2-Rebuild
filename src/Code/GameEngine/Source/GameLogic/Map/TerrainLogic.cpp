@@ -13,10 +13,13 @@
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/Matrix3D.h"
+#include "Lib/trig.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameClient/TerrainRoadType.h"
+#include "GameLogic/AI.h"
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
@@ -50,6 +53,29 @@ Real TerrainLogic::getLayerHeight(Real x, Real y, PathfindLayerEnum layer, Coord
 }
 
 // FUNCTION: BFME2 0x0027CEDE size=337 name=?alignToTerrain@@YAXMABVCoord3D@@0AAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void alignToTerrain(Real angle, const Coord3D &pos, const Coord3D &normal, Matrix3D &mtx)
+{
+	Coord3D x, y, z;
+
+	z = normal;
+
+	x.x = Cos(angle);
+	x.y = Sin(angle);
+	x.z = 0.0f;
+	if (z.z != 0.0f)
+	{
+		// tilt the heading vector into the plane of the normal
+		x.z = -(x.x * z.x + x.y * z.y) / z.z;
+		x.normalize();
+	}
+
+	Coord3D::crossProduct(&z, &x, &y);
+	y.normalize();
+
+	mtx.Set(x.x, y.x, z.x, pos.x,
+		x.y, y.y, z.y, pos.y,
+		x.z, y.z, z.z, pos.z);
+}
 
 // FUNCTION: BFME2 0x0027D08D size=11 name=?ensureByte18@Rva0027D02F@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -436,6 +462,28 @@ Waypoint *TerrainLogic::getClosestWaypointOnPath(const Coord3D *pos, const Ascii
 }
 
 // FUNCTION: BFME2 0x002813EA size=261 name=?getWaypointByPath@TerrainLogic@@UAEPAVWaypoint@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+Waypoint *TerrainLogic::getWaypointByPath(const AsciiString &label)
+{
+	if (label.isEmpty())
+		return NULL;
+
+	for (Waypoint *way = TheWaypointListHead; way; way = way->m_next)
+	{
+		Bool match = false;
+		if (label.compareNoCase(way->getPathLabel1()) == 0 ||
+			label.compareNoCase(way->getPathLabel2()) == 0 ||
+			label.compareNoCase(way->getPathLabel3()) == 0)
+			match = true;
+		if (match)
+		{
+			// the path's first waypoint is the one nothing links to
+			while (way->m_owner)
+				way = way->m_owner;
+			return way;
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002814EF size=543 name=?rva002814EF@TerrainLogic@@QAE_NPBVCoord3D@@0PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -450,6 +498,11 @@ Waypoint *TerrainLogic::getClosestWaypointOnPath(const Coord3D *pos, const Ascii
 // FUNCTION: BFME2 0x00281AED size=266 name=?isValidUnitType@Waypoint@@QAE_NPAVObject@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00281BF7 size=28 name=?getDrawable@Bridge@@QAEPAVDrawable@@XZ evidence=N:ledger tier=A
+Drawable *Bridge::getDrawable()
+{
+	Object *bridgeObject = TheGameLogic->findObjectByID(m_bridgeInfo.bridgeObjectID);
+	return bridgeObject ? bridgeObject->getDrawable() : NULL;
+}
 
 // FUNCTION: BFME2 0x00281C13 size=308 name=?updateDamageState@Bridge@@QAEXXZ evidence=N:ledger tier=A
 
@@ -499,6 +552,39 @@ void TerrainLogic::updateBridgeDamageStates()
 // FUNCTION: BFME2 0x00281ECA size=181 name=?pickBridge@TerrainLogic@@UAE_NABVVector3@@0PAV2@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00281F7F size=162 name=?deleteBridge@TerrainLogic@@UAEXPAVBridge@@@Z evidence=N:ledger tier=A
+void TerrainLogic::deleteBridge(Bridge *bridge)
+{
+	if (bridge == NULL)
+		return;
+
+	if (m_bridgeListHead == bridge)
+	{
+		m_bridgeListHead = bridge->getNext();
+	}
+	else
+	{
+		for (Bridge *otherBridge = getFirstBridge(); otherBridge; otherBridge = otherBridge->getNext())
+		{
+			// the bridge that points at the deleted one takes over its next pointer
+			if (otherBridge->getNext() == bridge)
+			{
+				otherBridge->setNext(bridge->getNext());
+				break;
+			}
+		}
+	}
+
+	BridgeInfo bridgeInfo;
+	bridgeInfo = *bridge->peekBridgeInfo();
+	TheAI->pathfinder()->SetBridgeStateRepaired(bridge->getLayer(), false);
+
+	GameLogic *logic = TheGameLogic;
+	Object *bridgeObj = logic->findObjectByID(bridgeInfo.bridgeObjectID);
+	if (bridgeObj)
+		logic->destroyObject(bridgeObj);
+
+	::delete bridge;
+}
 
 // FUNCTION: BFME2 0x002820A0 size=61 name=?loadPostProcess@TerrainLogic@@MAEXXZ evidence=N:ledger tier=A
 void TerrainLogic::loadPostProcess()
