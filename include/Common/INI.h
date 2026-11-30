@@ -10,11 +10,20 @@
 
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
 #include "Common/Vector.h"
 #include "Common/Science.h"
 #include "Common/INIFileTable.h"
 
 enum INILoadType { INI_LOAD_INVALID = 0, INI_LOAD_OVERWRITE = 1, INI_LOAD_CREATE_OVERRIDES = 2, INI_LOAD_RELOAD = 5 /* parser 0x001DAF81 compares the load type with 5 on an existing button; role-inferred name */ };
+// The store of a translated-label field (INI::Rva0033B938_ParseTranslatedLabel): the game-text label, then its
+// translation (ThingTemplate's DisplayName, Description, ReviveText, ... pairs).
+struct TranslatedLabel
+{
+	AsciiString m_label;
+	UnicodeString m_text;
+};
+
 class INI;
 class File;
 class Xfer;
@@ -44,6 +53,8 @@ public:
     static void parseMouseDefinition(INI *);        // 0x001EE050: initFromINI(TheMouse, TheMouseFieldParseTable)
     static void parseMouseCursorDefinition(INI *);  // 0x001EF2CB: names one CursorInfo of TheMouse and parses its table
     static void Rva001FDD33_ParseResourceModifierValues(INI *ini, void *instance, void *store, const void *userData); // 0x001FDD33: appends every integer on the line to the vector at store
+    static void Rva0033A49B_ParseDecal(INI *ini, void *instance, void *store, const void *userData); // 0x0033A49B: a decal's Texture, Width and Height (ThingTemplate.cpp)
+    static void Rva0033B938_ParseTranslatedLabel(INI *ini, void *instance, void *store, const void *userData); // 0x0033B938: a game-text label and its translation (ThingTemplate.cpp)
     static void parseInGameUIDefinition(INI *); // 0x0029A627: initFromINI(TheInGameUI, TheInGameUI->getInGameUIFieldParse())
     static void parseAnim2DDefinition(INI *); // 0x002D7554
     static void parseDynamicGameLODLevel(INI *, void *, void *, const void *); // 0x002025AC: a LOD name token to its level index
