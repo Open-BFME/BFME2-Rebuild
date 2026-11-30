@@ -547,7 +547,7 @@ public:
 	unsigned char m_unk0x1238[0x8];
 	AsciiString m_unk0x1240;					// +0x1240 returned by 0x002360DE
 	UnicodeString m_unk0x1244;				// +0x1244 returned by 0x002360FC
-	unsigned char m_unk0x1248[0x4];
+	AsciiString m_picturePath;
 	AsciiString m_userDataLeafName;				// +0x124C UserDataLeafName
 	GlobalData *m_next;					// +0x1250 the override chain reset 0x00235736 walks
 };
