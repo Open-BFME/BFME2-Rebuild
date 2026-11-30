@@ -92,6 +92,7 @@ protected:
 typedef char Matrix4Size[(sizeof(Matrix4x4) == 0x40) ? 1 : -1];
 
 Vector4 operator*(const Matrix4x4 &a, const Vector3 &v);			// 0x000A638D
+int operator!=(const Matrix4x4 &a, const Matrix4x4 &b);
 
 // The same product expanded in place (w = 1): CameraClass::Project and Project_Camera_Space_Point
 // 0x00135390 / 0x001355E0 expand it, while W3DSmudge.cpp owns the out-of-line copy of the operator above.
