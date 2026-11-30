@@ -1,4 +1,6 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
+#include "WWMath/Vector3.h"
+
 // object=G0026FC5C name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0026FC5C size=7 name=?get@Rva0026FC5CByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -34,3 +36,29 @@
 // FUNCTION: BFME2 0x0026FDCA size=10 name=?get@Rva0026FDCAFloatChase32Field@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0026FDD4 size=156 name=?Quick_Length@Vector3@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0026FE70 size=174 name=?Quick_Distance@Vector3@@SAMABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Real Vector3::Quick_Distance(const Vector3 &p1, const Vector3 &p2)
+{
+	const Vector3 difference = p1 - p2;
+	Real max = WWMath::Fabs(difference.X);
+	Real mid = WWMath::Fabs(difference.Y);
+	Real min = WWMath::Fabs(difference.Z);
+	Real temp;
+
+	if (max < mid) {
+		temp = max;
+		max = mid;
+		mid = temp;
+	}
+	if (max < min) {
+		temp = max;
+		max = min;
+		min = temp;
+	}
+	if (mid < min) {
+		temp = mid;
+		mid = min;
+		min = mid;
+	}
+
+	return max + (11.0f / 32.0f) * mid + 0.25f * min;
+}

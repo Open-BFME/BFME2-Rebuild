@@ -101,6 +101,8 @@ public:
 	// Zero Hour's vector3.h inline (below the operators): W3DRoadBuffer::findCrossTypeJoinVector 0x000DAE48 expands it. Retail's one
 	// out-of-line copy, 0x000CFF7F in W3DStreakDraw's unit, has no caller in .text (an unreferenced COMDAT).
 	static WWINLINE Real Distance(const Vector3 &a, const Vector3 &b);
+	// 0x0026FE70: approximate distance using the fast component-weighted length.
+	static Real Quick_Distance(const Vector3 &a, const Vector3 &b);
 	// Normalize through the stack-argument inverse square root (0x000423D3).
 	__forceinline void Normalize_000423D3()
 	{
