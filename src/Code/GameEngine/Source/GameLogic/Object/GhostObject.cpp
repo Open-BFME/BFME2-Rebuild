@@ -12,10 +12,22 @@
 #include "GameLogic/GhostObject.h"
 #include "GameLogic/GhostObjectManager.h"
 // FUNCTION: BFME2 0x00305927 size=4 name=?ShroudGetGeometryInfo@GhostObject@@UBEPBVGeometryInfo@@XZ evidence=N:ledger tier=B hypothesis:name:Z
+const GeometryInfo *GhostObject::ShroudGetGeometryInfo() const
+{
+	return &m_parentGeometry;
+}
 
 // FUNCTION: BFME2 0x0030592B size=4 name=?ShroudGetPosition@GhostObject@@UBEPBVCoord3D@@XZ evidence=N:ledger tier=B hypothesis:K
+const Coord3D *GhostObject::ShroudGetPosition() const
+{
+	return &m_parentPosition;
+}
 
 // FUNCTION: BFME2 0x0030592F size=4 name=?ShroudGetOrientation@GhostObject@@UBEMXZ evidence=N:ledger tier=B hypothesis:K
+Real GhostObject::ShroudGetOrientation() const
+{
+	return m_parentAngle;
+}
 
 // FUNCTION: BFME2 0x00305933 size=20 name=??0GhostObjectManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 GhostObjectManager::GhostObjectManager()
