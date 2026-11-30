@@ -19,6 +19,7 @@ static TransportStatus *s_transportStatuses;
 #include "Common/GameEngine.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/Drawable.h"
+#include "GameClient/View.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -29,6 +30,7 @@ static TransportStatus *s_transportStatuses;
 #include "Common/Upgrade.h"
 #include "Common/PlayerList.h"
 #include "Common/Team.h"
+#include "Common/TeamFactory.h"
 #include "Common/ScoreKeeper.h"
 #include "GameLogic/ObjectTypes.h"
 #include "Common/GameAudio.h"
@@ -45,6 +47,7 @@ static TransportStatus *s_transportStatuses;
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Waypoint.h"
 #include "GameLogic/Module/StancesBehavior.h"
+#include "GameLogic/Module/CastleBehavior.h"
 extern KindOfMaskType KINDOFMASK_NONE;	// 0x00DFEFA4
 static Bool s_warnedUnitNotFoundRankLevel = 0;	// 0x00E02E34 (the map spells it g_00E02E34): file static of ScriptConditions.cpp, data_by_file tier C
 #include "GameClient/Eva.h"
@@ -800,14 +803,40 @@ Bool ScriptConditions::rva003E4D93(Parameter *pUnitParm, Parameter *pComparisonP
 // FUNCTION: BFME2 0x003E4E6A size=59 name=?Rva003E4E6AGet@@YG_NPAVParameter@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003E4EA5 size=48 name=?Rva003E4EA5Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4EA5Get(Parameter *pWaypointParm)
+{
+	Waypoint *waypoint = TheTerrainLogic->getWaypointByName(pWaypointParm->getString());
+	if (waypoint)
+		return TheTacticalView->slot27(waypoint->getID());
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E4ED5 size=48 name=?Rva003E4ED5Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4ED5Get(Parameter *pValueParm)
+{
+	Real value = pValueParm->m_real;
+	return TheTacticalView->slot143() > value;
+}
 
 // FUNCTION: BFME2 0x003E4F05 size=54 name=?Rva003E4F05Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4F05Get(Parameter *pDegreesParm)
+{
+	Real degrees = pDegreesParm->m_real;
+	return TheTacticalView->slot144() > degrees * 0.017453292f;
+}
 
 // FUNCTION: BFME2 0x003E4F3B size=48 name=?Rva003E4F3BGet@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4F3BGet(Parameter *pValueParm)
+{
+	Real value = pValueParm->m_real;
+	return TheTacticalView->slot145() > value;
+}
 
 // FUNCTION: BFME2 0x003E4F6B size=14 name=?Rva003E4F6BGet@@YG_NXZ evidence=?:placeholder
+Bool __stdcall Rva003E4F6BGet()
+{
+	return TheTacticalView->slot146();
+}
 
 // FUNCTION: BFME2 0x003E4F79 size=158 name=?evaluatePlayerCompareLightPoints@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
 Bool ScriptConditions::evaluatePlayerCompareLightPoints(Parameter *pPlayerParm, Parameter *pComparisonParm, Parameter *pValueParm)
@@ -909,6 +938,20 @@ Bool ScriptConditions::evaluateNamedUnitExperienceLevelCompare(Parameter *pUnitP
 }
 
 // FUNCTION: BFME2 0x003E51D9 size=142 name=?rva003E51D9@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E51D9(Parameter *pTypeParm, Parameter *pBaseParm)
+{
+	Object *base = TheScriptEngine->getUnitNamed(pBaseParm);
+	if (!base)
+		return false;
+	UpdateModule *module = base->findUpdateModule(CastleBehavior::rva0003955DA());
+	CastleBehavior *castle = static_cast<CastleBehavior *>(module);
+	if (!castle)
+		return false;
+	ObjectTypesTemp types;
+	Script_objectTypesFromParam(pTypeParm, types.m_types);
+	Bool found = castle->rva003977F6(types.m_types) != 0;
+	return found;
+}
 
 // FUNCTION: BFME2 0x003E5267 size=132 name=?rva003E5267@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
 Bool ScriptConditions::evaluateNamedUnitStance(Parameter *pUnitParm, Parameter *pStanceParm)
@@ -963,8 +1006,23 @@ Bool ScriptConditions::evaluatePlayerRankLevelComparison(Parameter *pPlayerParm,
 }
 
 // FUNCTION: BFME2 0x003E537D size=52 name=?Rva003E537DCheck@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E537DCheck(Parameter *pUnitParm)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (obj)
+	{
+		ContainModuleInterface *contain = obj->getContain();
+		if (contain && contain->getCount(false) > 0)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E53B1 size=23 name=?bfmeGo939D@@YGHD@Z evidence=N:ledger
+Int __stdcall bfmeGo939D(char mode)
+{
+	return TheGameLogic->rva0023C6FD() == mode;
+}
 
 // FUNCTION: BFME2 0x003E53C8 size=114 name=?evaluateNumPlayersInGame@ScriptConditions@@IAE_NPAUCondA003E53C8@@PAUCondB003E53C8@@@Z evidence=N:ledger
 Bool ScriptConditions::evaluateNumPlayersInGame(Parameter *pComparisonParm, Parameter *pValueParm)
@@ -1388,6 +1446,44 @@ Bool ScriptConditions::evaluateTeamOwnedByPlayer(Parameter *pTeamParm, Parameter
 }
 
 // FUNCTION: BFME2 0x003E6BC5 size=325 name=?rva003E6BC5@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E6BC5(Condition *pCondition, Parameter *pTypeParm)
+{
+	if (TheGameEngine->isMultiplayerSession())
+		return false;
+	Bool anyChanges = false;
+	if (pCondition->getCustomData() == 0)
+		anyChanges = true;
+	if (TheInGameUI->getFrameSelectionChanged() != pCondition->getCustomFrame())
+		anyChanges = true;
+	if (!anyChanges)
+	{
+		if (pCondition->getCustomData() == -1)
+			return false;
+		if (pCondition->getCustomData() == 1)
+			return true;
+	}
+	Bool isSelected = false;
+	const _STL::list<Drawable *> *selected = TheInGameUI->getAllSelectedDrawables();
+	for (_STL::list<Drawable *>::const_iterator it = selected->begin(); it != selected->end(); ++it)
+	{
+		Object *obj = (*it)->getObject();
+		if (!obj)
+			continue;
+		ObjectTypesTemp types;
+		Script_objectTypesFromParam(pTypeParm, types.m_types);
+		const ThingTemplate *tmpl = obj->getTemplate();
+		if (tmpl && types.m_types->isInSet(tmpl->getName()))
+		{
+			isSelected = true;
+			break;
+		}
+	}
+	pCondition->setCustomData(-1);
+	if (isSelected)
+		pCondition->setCustomData(1);
+	pCondition->setCustomFrame(TheInGameUI->getFrameSelectionChanged());
+	return isSelected;
+}
 
 // FUNCTION: BFME2 0x003E6D0A size=86 name=?evaluateNamedEnteredArea@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateNamedEnteredArea(Parameter *pUnitParm, Parameter *pTriggerParm)
@@ -1889,8 +1985,38 @@ Bool ScriptConditions::evaluateTeamCachedFloatCompare(Parameter *teamParm, Param
 }
 
 // FUNCTION: BFME2 0x003E7F3A size=155 name=?rva003E7F3A@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E7F3A(Parameter *pUnitParm, Parameter *pLevelParm)
+{
+	if (!pUnitParm || !pLevelParm)
+		return false;
+	Object *obj = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (!obj)
+		return false;
+	AsciiString levelName = pLevelParm->getString();
+	if (levelName.isEmpty())
+		return false;
+	const ExperienceTracker *tracker = obj->getExperienceTracker();
+	if (!tracker)
+		return false;
+	return _strcmpi(tracker->m_currentLevelName.str(), levelName.str()) == 0;
+}
 
 // FUNCTION: BFME2 0x003E7FD5 size=104 name=?Rva003E7FD5Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E7FD5Get(Parameter *pTriggerParm)
+{
+	PolygonTrigger *trigger = TheScriptEngine->getQualifiedTriggerAreaByName(pTriggerParm->getString());
+	if (trigger)
+	{
+		Coord3D pos;
+		TheTacticalView->getPosition(&pos);
+		ICoord3D iPos;
+		iPos.x = (Int)pos.x;
+		iPos.y = (Int)pos.y;
+		iPos.z = (Int)pos.z;
+		return trigger->pointInTrigger(iPos);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E803D size=157 name=?evaluateTeamIsLedByUnit@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateTeamIsLedByUnit(Parameter *pTeamParm, Parameter *pUnitParm)
@@ -1912,6 +2038,33 @@ Bool ScriptConditions::evaluateTeamIsLedByUnit(Parameter *pTeamParm, Parameter *
 }
 
 // FUNCTION: BFME2 0x003E80DA size=270 name=?evaluateHasCommandPointsToBuildTeam@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
+Bool ScriptConditions::evaluateHasCommandPointsToBuildTeam(Parameter *pPlayerParm, Parameter *pTeamParm)
+{
+	AsciiString teamName = pTeamParm->getString();
+	AsciiString scopedName = TheScriptEngine->resolveName(teamName);
+	TeamPrototype *proto = TheTeamFactory->findTeamPrototype(scopedName, teamName);
+	if (!proto)
+		return false;
+	Int mask = TheScriptEngine->rva00357B82(pPlayerParm);
+	if (!mask)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(mask);
+	if (!player)
+		return false;
+	Int available = player->m_command.rva002A7548(1);
+	Int needed = 0;
+	const TeamTemplateInfo *info = proto->getTemplateInfo();
+	for (Int i = 0; i < info->m_numUnitsInfo; ++i)
+	{
+		const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(info->m_unitsInfo[i].m_unitThingName);
+		if (thingTemplate)
+		{
+			Int numUnits = (Int)((Real)(info->m_unitsInfo[i].m_minUnits + info->m_unitsInfo[i].m_maxUnits) * 0.5f);
+			needed += thingTemplate->m_commandPoints * numUnits;
+		}
+	}
+	return needed <= available;
+}
 
 // FUNCTION: BFME2 0x003E81E8 size=250 name=?evaluateHasCommandPointsToBuildUnit@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 
@@ -2087,6 +2240,64 @@ Bool ScriptConditions::evaluateAnyUnitsUsingBloodthirsty(Parameter *pPlayerParm)
 // FUNCTION: BFME2 0x003E8C24 size=221 name=?rva003E8C24@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003E8D01 size=290 name=?rva003E8D01@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E8D01(Parameter *pTeamParm, Parameter *pComparisonParm, Parameter *pPercentParm)
+{
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (team)
+	{
+		Int maxHealth = 0;
+		Int curHealth = 0;
+		Int percent;
+		DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList();
+		if (!iter.done())
+		{
+			for (; !iter.done(); iter.advance())
+			{
+				Object *obj = iter.cur();
+				if (obj->getTemplate()->isKindOf(KINDOF_INERT))
+					continue;
+				if (obj->getTemplate()->isKindOf(KINDOF_IGNORED_IN_GUI))
+					continue;
+				if (obj->getTemplate()->isKindOf(KINDOF_HORDE))
+				{
+					HordeContainInterface *horde = obj->rva0028C197();
+					if (horde)
+					{
+						maxHealth += horde->rva004697CD();
+						curHealth += horde->rva0046D3FC(NULL);
+					}
+				}
+				else if (!obj->testStatus(OBJECT_STATUS_HORDE_MEMBER))
+				{
+					++maxHealth;
+					++curHealth;
+				}
+			}
+			if (maxHealth)
+				percent = curHealth * 100 / maxHealth;
+			else
+				percent = 0;
+		}
+		else
+		{
+			percent = 0;
+		}
+		Bool comparison;
+		switch (pComparisonParm->getInt())
+		{
+		case 0: comparison = percent < pPercentParm->getInt(); break;
+		case 1: comparison = percent <= pPercentParm->getInt(); break;
+		case 2: comparison = percent == pPercentParm->getInt(); break;
+		case 3: comparison = percent >= pPercentParm->getInt(); break;
+		case 4: comparison = percent > pPercentParm->getInt(); break;
+		case 5: comparison = percent != pPercentParm->getInt(); break;
+		default: return false;
+		}
+		if (comparison)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E8E23 size=459 name=?rva003E8E23@ScriptConditions@@IAE_NPAVParameter@@000@Z evidence=?:placeholder
 

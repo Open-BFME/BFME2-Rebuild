@@ -170,6 +170,10 @@ protected:	// the map spells slots 15 and 16 protected (MAE)
 	Bool evaluateNamedReachedWaypointsEnd(Parameter *parm1, Parameter *parm2);
 	Bool evaluateTeamReachedWaypointsEnd(Parameter *parm1, Parameter *parm2);
 	Bool evaluateNamedSelected(Condition *pCondition, Parameter *parm1);
+	Bool rva003E6BC5(Condition *pCondition, Parameter *pTypeParm);
+	Bool rva003E8D01(Parameter *pTeamParm, Parameter *pComparisonParm, Parameter *pPercentParm);
+	Bool rva003E51D9(Parameter *pTypeParm, Parameter *pBaseParm);
+	Bool rva003E7F3A(Parameter *pUnitParm, Parameter *pLevelParm);
 	Bool evaluatePlayerUnitCondition(Condition *pCondition, Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4);
 	Bool evaluateHasDelayedCarryoverUnitOfType(const AsciiString &name, Parameter *parm1);
 
