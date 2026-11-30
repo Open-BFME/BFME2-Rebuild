@@ -15,6 +15,7 @@
 #include "Common/Overridable.h"
 #include "Common/Science.h"
 #include "Common/Vector.h"
+#include "GameLogic/ObjectFilter.h"
 
 enum SpecialPowerType;
 struct FieldParse;
@@ -67,10 +68,10 @@ public:
 	Bool m_publicTimer;												// 0x58 PublicTimer
 	Bool m_sharedSyncedTimer;										// 0x59 SharedSyncedTimer
 	AsciiString m_palantirMovie;									// 0x5C PalantirMovie
-	UnsignedInt m_objectFilter;										// 0x60 ObjectFilter
+	ObjectFilter m_objectFilter;									// 0x60 ObjectFilter
 	UnsignedByte m_preventActivationConditions[0x10];				// 0x64 PreventActivationConditions
 	Real m_maxCastRange;											// 0x74 MaxCastRange
-	UnsignedInt m_forbiddenObjectFilter;							// 0x78 ForbiddenObjectFilter
+	ObjectFilter m_forbiddenObjectFilter;							// 0x78 ForbiddenObjectFilter
 	Real m_forbiddenObjectRange;									// 0x7C ForbiddenObjectRange
 };
 // SIZE 0x80

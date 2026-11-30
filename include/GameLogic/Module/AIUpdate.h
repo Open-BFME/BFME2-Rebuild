@@ -273,6 +273,7 @@ public:
 	void destroyPath();	// 0x00262a8a N:ledger
 	void friend_setPath(Path *);	// 0x00262af9 N:ledger
 	Bool isPathAvailable(const Coord3D *) const;	// 0x00262b53 N:ledger
+	Bool rva00262BEC();	// locomotor goal type 1 or 4 with a path
 	Bool isAircraftThatAdjustsDestination() const;	// 0x00262cbe N:ledger
 	void BeginTemporaryStateMachine();	// 0x002632ee N:ledger
 	void BeginDefectedStateMachine();	// 0x0026336d N:ledger
