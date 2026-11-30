@@ -59,11 +59,17 @@
 #include "Common/GameAudio.h"
 #include "Common/MiscAudio.h"
 #include "Common/AudioEventRTS.h"
+#include "Common/PlayerList.h"
+#include "Common/Player.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/RGBColor.h"
+#include "GameNetwork/NetSaveGameCommandMsg.h"
 
 extern UnsignedInt g_007ED97C;
 extern UnsignedInt g_00E043F4;		// VA 0x00E043F4 (the map's name; written by hasPacketRouterFrameStall)
 Bool Rva00581318Get(NetCommandMsg *msg);	// 0x00581318 (the map has no better name)
 void Rva004CF145();		// 0x004CF145 (plays the "player left" sound; the map has no better name)
+void Rva00381C82AddChatText(Int window, const UnicodeString &text, Int color);	// 0x00381C82 (adds a line to a chat window; the map has no better name)
 void Rva00512C88Shutdown();		// 0x00512C88 (called by the destructor after the connections and frame data are gone; the map has no better name)
 // The local slot, or a slot whose connection has not quit (0x004CF083, folded; the map calls it
 // BFMEConnectionManager::isPlayerConnected). Defined first so that the callers below keep `this` in ecx.
@@ -387,6 +393,16 @@ void ConnectionManager::sendKeepAliveCommand()
 }
 
 // FUNCTION: BFME2 0x004CF8D5 size=49 name=?bfmeShutdownFY@BfmeOwnerFY@@QAEXXZ evidence=N:ledger
+void ConnectionManager::rva004CF8D5()
+{
+	for (Int i = 0; i < 8; ++i)
+	{
+		if (m_connections[i] != 0)
+			m_connections[i]->doSend(false);
+	}
+	if (m_transport != 0)
+		m_transport->doSend();
+}
 
 // FUNCTION: BFME2 0x004CF906 size=7 name=?getLocalPlayerID@ConnectionManager@@QAEIXZ evidence=N:ledger
 UnsignedInt ConnectionManager::getLocalPlayerID()
@@ -752,6 +768,10 @@ void ConnectionManager::sendFrameDataToPlayer(UnsignedInt seat, UnsignedInt fram
 // FUNCTION: BFME2 0x004D0572 size=45 name=?rva004D0572@Rva004D0572@@QAEXPAX@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004D05D7 size=52 name=?rva004D05D7@Rva004D05D7@@QAEXVUnicodeString@@@Z evidence=?:placeholder
+void Rva004D67D0::setFilename(UnicodeString filename)
+{
+	m_filename = filename;
+}
 
 // FUNCTION: BFME2 0x004D0669 size=428 name=?reset@ConnectionManager@@UAEXXZ evidence=N:ledger
 void ConnectionManager::reset()
@@ -1062,6 +1082,18 @@ void ConnectionManager::quitGame()
 
 
 // FUNCTION: BFME2 0x004D0E93 size=148 name=?rva004D0E93@Rva004D0E93@@QAEXHHABVUnicodeString@@@Z evidence=?:placeholder
+void ConnectionManager::rva004D0E93(Int action, Int reason, const UnicodeString &filename)
+{
+	Rva004D67D0 *msg = new Rva004D67D0();
+	msg->setAction(action);
+	msg->setReason(reason);
+	msg->setFilename(filename);
+	msg->setPlayerID(m_localSlot);
+	if (DoesCommandRequireACommandID(msg->getNetCommandType()))
+		msg->setID(GenerateNextCommandID());
+	sendLocalCommand(msg, 0xff);
+	msg->detach();
+}
 
 // FUNCTION: BFME2 0x004D0F27 size=18 name=?rva004D0F27@Rva004D0F27@@QAEAAV1@H@Z evidence=?:placeholder
 
@@ -1081,6 +1113,30 @@ void ConnectionManager::processDisconnectChat(NetDisconnectChatCommandMsg *msg)
 }
 
 // FUNCTION: BFME2 0x004D10F1 size=449 name=?processChat@ConnectionManager@@AAEXPAVNetChatCommandMsg@@@Z evidence=N:ledger
+void ConnectionManager::processChat(NetChatCommandMsg *msg)
+{
+	UnicodeString unitext;
+	unitext.format(L"[%ls] %ls", getPlayerName(msg->getPlayerID()).str(), msg->getText().str());
+	if (msg->getPlayerID() >= 8)
+		return;
+	AsciiString playerName = TheGameInfo->getSlot(msg->getPlayerID())->m_unk0x34;
+	Player *player = ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(playerName));
+	if (player == 0)
+	{
+		Rva004CF145();
+		TheInGameUI->message(UnicodeString(L"%ls"), unitext.str());
+		return;
+	}
+	Bool canSeeChat = !TheGameInfo->getConstSlot(msg->getPlayerID())->m_isMuted;
+	if (((1 << m_localSlot) & msg->getPlayerMask()) && canSeeChat)
+	{
+		Rva004CF145();
+		RGBColor rgb;
+		rgb.setFromInt(player->getPlayerColor());
+		TheInGameUI->messageColor(&rgb, UnicodeString(L"%ls"), unitext.str());
+		Rva00381C82AddChatText(1, unitext, player->getPlayerColor());
+	}
+}
 
 // FUNCTION: BFME2 0x004D12B2 size=312 name=?sendGameSpyStatsAuthKey@BFMEConnectionManager@@QAEXPAX@Z evidence=N:ledger
 
