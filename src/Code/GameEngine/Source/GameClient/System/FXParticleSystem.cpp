@@ -430,6 +430,12 @@ const SphereClass &RoadSegment::getBounds()
 
 // FUNCTION: BFME2 0x001F90DA size=43 name=?findTemplate@ParticleSystemManager@@QBEPAVParticleSystemTemplate@@ABVAsciiString@@@Z evidence=N:ledger tier=A
 
+ParticleSystemTemplate *ParticleSystemManager::findTemplate(const AsciiString &name) const
+{
+	TemplateMap::const_iterator it = m_templateMap.find(name);
+	return it == m_templateMap.end() ? NULL : it->second;
+}
+
 // FUNCTION: BFME2 0x001F9105 size=568 name=?rva001F9105@Rva001F9105Snapshot@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F9343 size=12 name=?rva001F9343@ParticleSystemManager@@QBEPAVParticleSystemTemplate@@ABVAsciiString@@H@Z evidence=?:placeholder tier=A
