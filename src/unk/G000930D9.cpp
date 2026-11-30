@@ -1,4 +1,5 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
+#include <string.h>
 #include "WWMath/Vector3.h"
 // object=G000930D9 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -6,7 +7,8 @@
 // FUNCTION: BFME2 0x000930E0 size=106 name=?Float_To_Int_Floor@WWMath@@SAHABM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Int WWMath::Float_To_Int_Floor(const Real &value)
 {
-	int bits = *reinterpret_cast<const int *>(&value);
+	int bits;
+	memcpy(&bits, &value, sizeof(bits));
 	int sign = bits >> 31;
 	bits &= 0x7fffffff;
 	int exponent = (bits >> 23) - 127;
