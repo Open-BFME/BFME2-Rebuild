@@ -4,12 +4,13 @@
 // 0x007CA090 it overrides slots 0-4, 11 (doDrawModule 0x000CC80E), 16 (setHidden 0x000CC781),
 // 35 (setFullyObscuredByShroud 0x000CDF0A) and 63 (onRenderObjRecreated 0x000CC7A1). The map spells
 // two of these bodies W3DTankTruckDraw (Zero Hour's class); in retail they are only in this table.
-// Data members are not recovered yet.
 #pragma once
 #ifndef BFME2_W3DTRUCKDRAW_H
 #define BFME2_W3DTRUCKDRAW_H
 
 #include "GameClient/W3DScriptedModelDraw.h"
+#include "Common/AudioEventRTS.h"
+#include "GameClient/ParticleSys.h"
 
 class W3DTruckDraw : public W3DScriptedModelDraw
 {
@@ -27,6 +28,49 @@ protected:
 	virtual void loadPostProcess();											// 1: 0x000CDE47
 	virtual const char *GetSnapshotName() const;							// 2: 0x000CB5BD
 	virtual void xfer(Xfer *xfer);											// 3: 0x000CB14E
+
+	void enableEmitters(Bool enable);
+	void updateBones();
+
+private:
+	Bool m_effectsInitialized;
+	Bool m_wasAirborne;
+	Bool m_isPowersliding;
+	ParticleSystemHandle m_dustEffect;
+	ParticleSystemHandle m_dirtEffect;
+	ParticleSystemHandle m_powerslideEffect;
+
+	Real m_frontWheelRotation;
+	Real m_rearWheelRotation;
+	Real m_midFrontWheelRotation;
+	Real m_midRearWheelRotation;
+
+	Int m_leftFrontTireBone;
+	Int m_rightFrontTireBone;
+	Int m_leftRearTireBone;
+	Int m_rightRearTireBone;
+	Int m_midLeftFrontTireBone;
+	Int m_midRightFrontTireBone;
+	Int m_midLeftRearTireBone;
+	Int m_midRightRearTireBone;
+	Int m_midLeftMidTireBone;
+	Int m_midRightMidTireBone;
+	Int m_leftFrontTireBone2;
+	Int m_rightFrontTireBone2;
+	Int m_leftRearTireBone2;
+	Int m_rightRearTireBone2;
+	Int m_midLeftMidTireBone2;
+	Int m_midRightMidTireBone2;
+	Int m_cabBone;
+	Real m_curCabRotation;
+	Int m_trailerBone;
+	Real m_curTrailerRotation;
+	Int m_prevNumBones;
+	AudioEventRTS m_powerslideSound;
+	AudioEventRTS m_landingSound;
+	RenderObjClass *m_prevRenderObj;
 };
+
+typedef char W3DTruckDraw_size[(sizeof(W3DTruckDraw) == 0x488) ? 1 : -1];
 
 #endif

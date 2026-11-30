@@ -146,6 +146,13 @@ protected:
 	virtual void adjustTransformMtx(Matrix3D &mtx) const {}				// 65: the shared `ret 4`; W3DSailModelDraw's override 0x000D08C3 transforms the matrix (Zero Hour's name)
 	virtual Int slot66();													// 66: 0x000C124C returns 100000
 	virtual Int slot67(Int count);											// 67: 0x000B3E96, a client random value in [0, count - 1]
+
+private:
+	// The model state follows the two declared bases. It includes the
+	// one-slot interface and ends where the derived draw modules start.
+	UnsignedByte m_unrecoveredModelState[0x2D8];
 };
+
+typedef char W3DScriptedModelDraw_size[(sizeof(W3DScriptedModelDraw) == 0x2E8) ? 1 : -1];
 
 #endif

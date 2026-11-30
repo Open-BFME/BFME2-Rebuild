@@ -48,6 +48,7 @@ public:
 	{
 		PRECISE_Z_POS = 3,						// setUsePreciseZPos 0x002638E4 (Zero Hour's order: the flag before NO_SLOW_DOWN_AS_APPROACHING_DEST)
 		NO_SLOW_DOWN_AS_APPROACHING_DEST = 4,	// maintainCurrentPositionWings 0x001E7CDF sets it (Zero Hour's order)
+		MOVING_BACKWARDS = 7,
 		CLOSE_ENOUGH_DIST_3D = 10	// the ctor sets it from the template's CloseEnoughDist3D
 	};
 	enum AirborneState {};
@@ -82,6 +83,7 @@ public:
 	Bool isShockStunned(Object *obj);							// 0x001E4194: the object is shock-wave stunned (PhysicsBehavior +0x5C, set by 0x003906BF)
 	Real getCurrentMaxSpeed(Object *obj);					// 0x001E48CF: +0x5C until frame +0x60, else getMaxSpeed
 	Int isAboveQuarterSpeed(Object *obj);					// 0x001E543F: +0x40 > getMaxSpeed * 0.25 (returns a 32-bit 1/0)
+	Bool isMovingBackwards() const;
 	void updateCurrentSpeed(Real targetSpeed, Object *obj);	// 0x001E53D8: +0x40 steps toward the target by getMaxAcceleration, then 0..getMaxSpeed
 
 protected:

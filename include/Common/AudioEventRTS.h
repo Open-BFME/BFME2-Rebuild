@@ -54,6 +54,7 @@ public:
     AsciiString getAttackFilename() const;
     static const AsciiString *generateFilenamePrefix(int);
     void rva002D9ADC();
+    void xfer(Xfer *xfer);
     void internalXfer(Xfer *,const void *);
     const AudioEventInfo *getAudioEventInfo() const { return m_eventInfo.get(); }
     int getNextPlayPortion() const { return m_portionToPlayNext; }
