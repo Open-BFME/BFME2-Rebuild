@@ -1040,6 +1040,50 @@ GridWSEnvMapperClass::GridWSEnvMapperClass(const INIClass &ini, const char *sect
 }
 
 // FUNCTION: BFME2 0x00186F10 size=1166 name=?Calculate_Texture_Matrix@GridWSEnvMapperClass@@UAEXAAVMatrix4x4@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void GridWSEnvMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
+{
+	// multiply by inverse of view transform
+	Matrix4x4 mat;
+	DXWrapper::Get_Transform_Inline(D3DTS_VIEW, mat);
+	Matrix4x4 mv(	mat[0].X, mat[1].X, mat[2].X, 0.0f,
+					mat[0].Y, mat[1].Y, mat[2].Y, 0.0f,
+					mat[0].Z, mat[1].Z, mat[2].Z, 0.0f,
+					0.0f, 0.0f, 0.0f, 1.0f);
+
+	update_temporal_state();
+
+	float u_offset, v_offset;
+	calculate_uv_offset(&u_offset, &v_offset);
+
+	float del = 0.5f * OOGridWidth;
+	// Set up the offset matrix
+	Matrix4x4 md;
+
+	switch (Axis) {
+		case AXISTYPE_X:
+			md.Init(0.0f, del, 0.0f, u_offset + del,
+					0.0f, 0.0f, del, v_offset + del,
+					0.0f, 0.0f, 1.0f, 0.0f,
+					0.0f, 0.0f, 0.0f, 1.0f);
+			break;
+		case AXISTYPE_Y:
+			md.Init(del, 0.0f, 0.0f, u_offset + del,
+					0.0f, 0.0f, del, v_offset + del,
+					0.0f, 0.0f, 1.0f, 0.0f,
+					0.0f, 0.0f, 0.0f, 1.0f);
+			break;
+		case AXISTYPE_Z:
+		default:
+			md.Init(del, 0.0f, 0.0f, u_offset + del,
+					0.0f, del, 0.0f, v_offset + del,
+					0.0f, 0.0f, 1.0f, 0.0f,
+					0.0f, 0.0f, 0.0f, 1.0f);
+			break;
+	}
+	// multiply by inverse of view transform, then change the world space
+	// reflection vector to a UV coordinate, then offset by the grid coordinate
+	tex_matrix = md * mv;
+}
 
 // FUNCTION: BFME2 0x001873A0 size=88 name=??0GridWSClassicEnvironmentMapperClass@@QAE@MIIIW4AxisType@GridWSEnvMapperClass@@I@Z evidence=N:ledger tier=B hypothesis:cohesion
 GridWSClassicEnvironmentMapperClass::GridWSClassicEnvironmentMapperClass(float fps, unsigned int gridwidth_log2, unsigned int last_frame, unsigned int offset, AxisType axis, unsigned int stage) :

@@ -63,6 +63,12 @@ public:
 		Row[3].Set(m41, m42, m43, m44);
 	}
 	// Zero Hour's four-row constructor (Transpose builds its result through it).
+	// Zero Hour's sixteen-float constructor (it forwards to Init).
+	__forceinline Matrix4x4(float m11, float m12, float m13, float m14, float m21, float m22, float m23, float m24,
+		float m31, float m32, float m33, float m34, float m41, float m42, float m43, float m44)
+	{
+		Init(m11, m12, m13, m14, m21, m22, m23, m24, m31, m32, m33, m34, m41, m42, m43, m44);
+	}
 	__forceinline Matrix4x4(const Vector4 &r0, const Vector4 &r1, const Vector4 &r2, const Vector4 &r3)
 	{
 		Row[0] = r0; Row[1] = r1; Row[2] = r2; Row[3] = r3;
@@ -92,6 +98,19 @@ protected:
 typedef char Matrix4Size[(sizeof(Matrix4x4) == 0x40) ? 1 : -1];
 
 Vector4 operator*(const Matrix4x4 &a, const Vector3 &v);			// 0x000A638D
+
+// Zero Hour's matrix product. GridWSEnvMapperClass::Calculate_Texture_Matrix 0x00186F10
+// expands it in place (no call).
+__forceinline Matrix4x4 operator*(const Matrix4x4 &a, const Matrix4x4 &b)
+{
+	#define ROWCOL(i, j) a[i][0]*b[0][j] + a[i][1]*b[1][j] + a[i][2]*b[2][j] + a[i][3]*b[3][j]
+	return Matrix4x4(
+		Vector4(ROWCOL(0,0), ROWCOL(0,1), ROWCOL(0,2), ROWCOL(0,3)),
+		Vector4(ROWCOL(1,0), ROWCOL(1,1), ROWCOL(1,2), ROWCOL(1,3)),
+		Vector4(ROWCOL(2,0), ROWCOL(2,1), ROWCOL(2,2), ROWCOL(2,3)),
+		Vector4(ROWCOL(3,0), ROWCOL(3,1), ROWCOL(3,2), ROWCOL(3,3)));
+	#undef ROWCOL
+}
 
 // The same product expanded in place (w = 1): CameraClass::Project and Project_Camera_Space_Point
 // 0x00135390 / 0x001355E0 expand it, while W3DSmudge.cpp owns the out-of-line copy of the operator above.
