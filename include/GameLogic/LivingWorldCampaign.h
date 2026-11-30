@@ -4,15 +4,13 @@
 #include "Common/GameType.h"
 #include "Common/Snapshot.h"
 #include "Common/Vector.h"
+#include "GameLogic/LivingWorldScenario.h"
 
 class LWPlayerDef;
 class Rva003F9258Data;
-class Rva004FD1BC;
 class Rva0056616B;
 class INI;
 
-// 0x0052D0B4 allocates 0x50 bytes and 0x0052CF0F installs the
-// four-slot Snapshot table. INI field names come from table 0x008688A8.
 class LivingWorldCampaign : public Snapshot
 {
 public:
@@ -26,17 +24,19 @@ public:
     virtual const char *GetSnapshotName() const;
 
 protected:
-    virtual void loadPostProcess() {} // slot 1, native 0x000B3FD0
+    virtual void loadPostProcess() {}
     virtual void xfer(Xfer *xfer);
 
 private:
     AsciiString m_name;
-    Int m_unk0x08; // saved as a signed integer by 0x0052BAFE
-    _STL::vector<Rva0056616B> m_acts; // 0x00566D83 constructs the Act record, stride 0xB8
-    Int m_initialActIndex; // 0x0052C0C8 selects the first enabled act
-    Rva004FD1BC *m_scenario; // Scenario parser 0x004FD94E and setter 0x004FC8B3
-    Rva003F9258Data *m_tutorial; // Tutorial parser 0x003F9258 and setter 0x003F7BE9
-    _STL::vector<LWPlayerDef> m_players; // AddPlayer at 0x0052D394 uses stride 0x28
+    Int m_unk0x08;
+    _STL::vector<Rva0056616B> m_acts;
+    Int m_initialActIndex;
+public:
+    LivingWorldScenario::Scenario *m_scenario;
+private:
+    Rva003F9258Data *m_tutorial;
+    _STL::vector<LWPlayerDef> m_players;
     AsciiString m_localPlayer;
     AsciiString m_scriptHolder;
     Int m_secondsPerReinforcement;
