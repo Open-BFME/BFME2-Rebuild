@@ -29,6 +29,7 @@ static void getPlayerInfo(PeerThreadClass *peerThread, PEER peer, const char *ni
 // Zero Hour defines it in PeerThread.cpp).
 class GameSpyPeerMessageQueueInterface;
 GameSpyPeerMessageQueueInterface *TheGameSpyPeerMessageQueue = 0;
+static Int matchbotProfileID = 0;
 const char *PeerThreadClass::s_keys[PeerThreadClass::NumKeys] = {
 	"b_locale", "b_wins", "b_losses", "b_points", "b_side", "b_pre", "b_BSide", "b_rank1v1", "b_rank2v2"
 };
@@ -154,7 +155,7 @@ Bool GameSpyPeerMessageQueue::isConnecting()
 // FUNCTION: BFME2 0x00388A04 size=15 name=?createRoomCallback@@YAXPAXHW4PEERJoinResult@@W4RoomType@@0@Z evidence=N:ledger tier=B hypothesis:cohesion
 void createRoomCallback(PEER peer, int success, PEERJoinResult result, RoomType roomType, void *param)
 {
-	Int *s = (Int *)param;
+	Int *s = static_cast<Int *>(param);
 	if (s)
 		*s = result;
 }
@@ -203,7 +204,7 @@ void QRKeyListCallback(PEER peer, qr2_key_type type, void *keyBuffer, void *para
 // FUNCTION: BFME2 0x00388B0C size=25 name=?AuthenticateCDKeyCallback@@YAXPAXHPBD0@Z evidence=N:ledger tier=B hypothesis:cohesion
 void AuthenticateCDKeyCallback(PEER peer, int result, const char *message, void *param)
 {
-	SerialAuthResult *auth = (SerialAuthResult *)param;
+	SerialAuthResult *auth = static_cast<SerialAuthResult *>(param);
 	if (auth)
 		*auth = (result >= 1) ? SERIAL_OK : SERIAL_AUTHFAILED;
 }
@@ -239,7 +240,7 @@ void checkQR2Queries(PEER peer, SOCKET sock)
 // FUNCTION: BFME2 0x00388BC7 size=29 name=?qmProfileIDCallback@@YAXPAXHPBDH0@Z evidence=N:ledger tier=B hypothesis:cohesion
 void qmProfileIDCallback(PEER peer, int success, const char *nick, int profileID, void *param)
 {
-	Int *i = (Int *)param;
+	Int *i = static_cast<Int *>(param);
 	if (!i || !success || !nick)
 		return;
 
@@ -276,6 +277,17 @@ void getPlayerProfileIDCallback(PEER peer, int success, const char *nick, int pr
 // FUNCTION: BFME2 0x00389081 size=29 name=?rva00389081@Rva00389081@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0038909E size=55 name=?endThread@GameSpyPeerMessageQueue@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void GameSpyPeerMessageQueue::endThread()
+{
+	if (m_thread)
+	{
+		m_threadLock.clear();
+		m_thread->Stop();
+		::delete m_thread;
+	}
+	m_thread = NULL;
+}
+
 
 // FUNCTION: BFME2 0x00389129 size=41 name=?rva00389129@Rva00388EAE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -339,7 +351,7 @@ void QRAddErrorCallback(PEER peer, qr2_error_t error, char *errorString, void *p
 // FUNCTION: BFME2 0x0038A288 size=156 name=?Rva0038A288List@@YAXPAXHHPAU_SBServer@@PBDHHHH0@Z evidence=?:placeholder tier=A
 void countGroupRoomsCallback(PEER peer, int success, int groupID, SBServer server, const char *name, int numWaiting, int maxWaiting, int numGames, int numPlaying, void *param)
 {
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread || !success)
 		return;
 	if (groupID == 0)
@@ -361,7 +373,7 @@ void countGroupRoomsCallback(PEER peer, int success, int groupID, SBServer serve
 // FUNCTION: BFME2 0x0038A324 size=227 name=?disconnectedCallback@@YAXPAXPBD0@Z evidence=N:ledger tier=A
 void disconnectedCallback(PEER peer, const char *reason, void *param)
 {
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (peerThread)
 		peerThread->markAsDisconnected();
 	PeerResponse resp;
@@ -418,20 +430,125 @@ void PeerThreadClass::clearPlayerStats(RoomType roomType)
 
 
 // FUNCTION: BFME2 0x0038A6DF size=149 name=?removeServerFromMap@PeerThreadClass@@QAEHPAU_SBServer@@@Z evidence=N:ledger tier=A
+Int PeerThreadClass::removeServerFromMap(_SBServer *server)
+{
+	_STL::deque<UnsignedInt> keys;
+	for (_STL::map<Int, _SBServer *>::iterator it = m_stagingServers.begin(); it != m_stagingServers.end(); ++it)
+	{
+		if (it->second == server)
+			keys.push_back(*(const UnsignedInt *)&it->first);	// retail pushes the key in place into its 4-byte deque instance
+	}
+	Int val = 0;
+	while (!keys.empty())
+	{
+		val = keys.front();
+		m_stagingServers.erase(val);
+		keys.pop_front();
+	}
+	return val;
+}
+
 
 // FUNCTION: BFME2 0x0038A774 size=439 name=?findServer@PeerThreadClass@@QAEHPAU_SBServer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0038AAEB size=662 name=??0PeerThreadClass@@QAE@PAVMutexClass@@@Z evidence=N:ledger tier=A
+PeerThreadClass::PeerThreadClass(MutexClass *queueMutex) : ThreadClass()
+{
+	m_queueMutex = queueMutex;
+	m_hasPassword = FALSE;
+	m_unk0x15C = FALSE;
+	m_roomJoined = FALSE;
+	memset(m_unk0x130, 0, sizeof(m_unk0x130));
+	m_unk0x144 = 0;
+	m_unk0x140 = 0;
+	memset(m_unk0x148, 0, sizeof(m_unk0x148));
+	m_unk0x158 = 0;
+	m_ladderPort = 0;
+	m_unk0x290 = 0;
+	m_unk0x244 = 0;
+	m_unk0x23C = 1;
+	m_unk0x240 = 8;
+	m_qmGroupRoom = 0;
+	m_sawMatchbot = FALSE;
+	m_sawEndOfEnumPlayers = FALSE;
+	m_unk0x8C = FALSE;
+	m_qmStatus = QM_IDLE;
+	m_isConnected = false;
+	m_isConnecting = false;
+	m_unk0x90 = 0;
+	m_profileID = 0;
+	m_groupRoomID = 0;
+	m_nextStagingServer = 1;
+	m_stagingServers.clear();
+	m_pingStr = "";
+	m_mapName = "";
+	m_ladderIP = "";
+	m_isHosting = false;
+	m_unk0xC0 = 0;
+	m_unk0xC4 = "openstaging";
+	for (Int i = 0; i < 8; ++i)
+	{
+		m_playerNames[i] = "";
+		m_playerColors[i] = 0;
+		m_playerHandicaps[i] = 0;
+		m_playerFactions[i] = 0;
+		m_playerLosses[i] = 0;
+		m_playerProfileID[i] = 0;
+		m_playerWins[i] = 0;
+	}
+	m_unk0x49C = FALSE;
+	m_unk0x4A0 = 0;
+	m_unk0x4A4 = 0;
+	m_unk0x4A8 = FALSE;
+	memset(m_unk0x248, 0, sizeof(m_unk0x248));
+	m_unk0x270 = 0;
+	m_unk0x94 = FALSE;
+}
+
 
 // FUNCTION: BFME2 0x0038ADE2 size=327 name=??1PeerThreadClass@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0038AF29 size=658 name=?pushStatsToRoom@PeerThreadClass@@QAEXPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0038B1C0 size=136 name=?startThread@GameSpyPeerMessageQueue@@UAEXXZ evidence=N:ledger tier=A
+void GameSpyPeerMessageQueue::startThread()
+{
+	if (!m_thread)
+	{
+		m_threadLock.reset(new MutexClass::LockClass(m_threadMutex, -1));
+		m_thread = new PeerThreadClass(&m_threadMutex);
+		m_thread->Execute();
+	}
+}
+
 
 // FUNCTION: BFME2 0x0038B4D7 size=260 name=?doCDKeyAuthentication@@YA?AW4SerialAuthResult@@PAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0038B5DB size=230 name=?quickmatchEnumPlayersCallback@@YAXPAXHW4RoomType@@HPBDH0@Z evidence=N:ledger tier=A
+void quickmatchEnumPlayersCallback(PEER peer, int success, RoomType roomType, int index, const char *nick, int flags, void *param)
+{
+	PeerThreadClass *t = static_cast<PeerThreadClass *>(param);
+	if (!t || !success || nick == NULL || nick[0] == '\0')
+	{
+		t->sawEndOfEnumPlayers();
+		return;
+	}
+
+	Int id = 0;
+	peerGetPlayerProfileID(peer, nick, (peerGetPlayerProfileIDCallback)qmProfileIDCallback, &id, PEERTrue);
+	if (id == matchbotProfileID)
+	{
+		t->sawMatchbot(nick);
+	}
+
+	PeerResponse resp;
+	resp.peerResponseType = PeerResponse::PEERRESPONSE_PLAYERJOIN;
+	resp.nick = nick;
+	resp.player.roomType = roomType;
+	resp.player.IP = 0;
+	TheGameSpyPeerMessageQueue->addResponse(resp);
+}
+
 
 // FUNCTION: BFME2 0x0038B6C1 size=502 name=?handleQMMatch@PeerThreadClass@@QAEXPAXHHQAPAD11111@Z evidence=N:ledger tier=A
 
@@ -444,7 +561,7 @@ void stagingRoomPlayerEnum(PEER peer, int success, RoomType roomType, int index,
 	Int id = 0;
 	peerGetPlayerProfileID(peer, nick, (peerGetPlayerProfileIDCallback)getPlayerProfileIDCallback, &id, PEERTrue);
 
-	PeerResponse *resp = (PeerResponse *)param;
+	PeerResponse *resp = static_cast<PeerResponse *>(param);
 	if (flags & PEER_FLAG_OP)
 	{
 		resp->joinStagingRoom.isHostPresent = TRUE;
@@ -526,6 +643,15 @@ void PeerThreadClass::nickErrorCallback(PEER peer, Int type, const char *nick)
 }
 
 // FUNCTION: BFME2 0x0038BD70 size=126 name=?rva0038BD70@Rva0038BDEEReceiver@@QAEXPAX@Z evidence=?:placeholder tier=A
+void PeerThreadClass::startReportingGame(PEER peer)
+{
+	AsciiString gameID;
+	gameID.format("%d", m_unk0x90);
+	m_unk0xC4 = "closedplaying";
+	peerStartGame(peer, gameID.str(), PEER_REPORT_INFO);
+	m_unk0x49C = true;
+}
+
 
 // FUNCTION: BFME2 0x0038BDEE size=41 name=?invoke@Rva0038BDEEReceiver@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -599,7 +725,7 @@ void playerJoinedCallback(PEER peer, RoomType roomType, const char *nick, void *
 	if (!nick)
 		return;
 
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread)
 		return;
 
@@ -625,7 +751,7 @@ void playerLeftCallback(PEER peer, RoomType roomType, const char *nick, const ch
 	resp.player.roomType = roomType;
 	resp.player.profileID = 0;
 
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread)
 		return;
 
@@ -661,7 +787,7 @@ void playerChangedNickCallback(PEER peer, RoomType roomType, const char *oldNick
 	resp.oldNick = oldNick;
 	resp.player.roomType = roomType;
 
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread)
 		return;
 
@@ -683,7 +809,7 @@ void playerInfoCallback(PEER peer, RoomType roomType, const char *nick, unsigned
 	resp.nick = nick;
 	resp.player.roomType = roomType;
 
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread)
 		return;
 
@@ -705,7 +831,7 @@ void playerFlagsChangedCallback(PEER peer, RoomType roomType, const char *nick, 
 	resp.nick = nick;
 	resp.player.roomType = roomType;
 
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread)
 		return;
 
@@ -770,7 +896,7 @@ void GameSpyPeerMessageQueue::addResponse(const PeerResponse &resp)
 // FUNCTION: BFME2 0x0038DE7B size=43 name=?QRTeamKeyCallback@@YAXPAXHH00@Z evidence=N:ledger tier=A
 void QRTeamKeyCallback(PEER peer, int key, int index, void *buffer, void *param)
 {
-	PeerThreadClass *t = (PeerThreadClass *)param;
+	PeerThreadClass *t = static_cast<PeerThreadClass *>(param);
 	if (!t)
 		return;
 	if (!t->m_isHosting)
@@ -783,7 +909,7 @@ void QRTeamKeyCallback(PEER peer, int key, int index, void *buffer, void *param)
 // FUNCTION: BFME2 0x0038DEA6 size=40 name=?QRCountCallback@@YAHPAXW4qr2_key_type@@0@Z evidence=N:ledger tier=A
 int QRCountCallback(PEER peer, qr2_key_type type, void *param)
 {
-	PeerThreadClass *t = (PeerThreadClass *)param;
+	PeerThreadClass *t = static_cast<PeerThreadClass *>(param);
 	if (t)
 	{
 		if (!t->m_isHosting)
@@ -832,7 +958,7 @@ void PeerThreadClass::trackStatsForPlayer(RoomType roomType, const char *nick, c
 // FUNCTION: BFME2 0x0038E202 size=302 name=?roomKeyChangedCallback@@YAXPAXW4RoomType@@PBD220@Z evidence=N:ledger tier=A
 void roomKeyChangedCallback(PEER peer, RoomType roomType, const char *nick, const char *key, const char *val, void *param)
 {
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread || !nick || !key || !val)
 	{
 		(void)strcmp(nick, "(END)");
@@ -861,7 +987,7 @@ void roomKeyChangedCallback(PEER peer, RoomType roomType, const char *nick, cons
 // FUNCTION: BFME2 0x0038E330 size=304 name=?getRoomKeysCallback@@YAXPAXHW4RoomType@@PBDHPAPAD30@Z evidence=N:ledger tier=A
 void getRoomKeysCallback(PEER peer, int success, RoomType roomType, const char *nick, int num, char **keys, char **values, void *param)
 {
-	PeerThreadClass *peerThread = (PeerThreadClass *)param;
+	PeerThreadClass *peerThread = static_cast<PeerThreadClass *>(param);
 	if (!peerThread || !nick || !num || !success || !keys || !values)
 	{
 		return;
