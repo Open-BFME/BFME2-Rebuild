@@ -70,6 +70,7 @@ public:
 	bool isFinished() { return m_isFinished; }
 	void setNeedsToFinish(bool needsToFinish);							// 0x00203574 (stores +0x40; its row sits in ScriptEngine.cpp's extent)
 	void setFinished(bool finished) { m_isFinished = finished; }
+	void setAnimType(AnimTypes animType);
 
 	unsigned int m_delay;												// +0x04
 	ICoord2D m_startPos;												// +0x08
