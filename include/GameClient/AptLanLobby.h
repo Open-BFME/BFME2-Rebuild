@@ -94,6 +94,7 @@ public:
 	void rva00444EC8();								// LANAPI::OnHostLeave calls it on the open lobby
 	void rva00445E3E(LANGameInfo *games);			// LANAPI::OnGameList hands the lobby the game list
 	void rva00444462();								// 0x00444462 (LANAPI::OnGameOptionsPacked calls it on the open lobby)
+	void refreshSlotList();							// Empty in retail (folds to the shared bare ret); LANAPI::OnAccept calls it for each slot it passes
 
 	AptMpGameSetup m_setup;							// +0x288
 	GameSorter m_sorter;							// +0x668
@@ -114,6 +115,8 @@ private:
 	friend class LANAPI;
 	friend void Rva00444525Init(void);				// 0x00444525: opens LanLobby.apt unless a lobby is already open
 	friend void Rva00444040Enable(void);			// 0x00444040: enables the window manager while a lobby is open
+	friend void Rva00248D84Enable(void);			// enables the setup panel of the open lobby, else the shell's
+	friend void Rva00248E98Enable(void);			// refreshes the open lobby when the current game is set up
 };
 typedef char AptLanLobbySizeCheck[sizeof(AptLanLobby)==0x6C4 ? 1 : -1];
 

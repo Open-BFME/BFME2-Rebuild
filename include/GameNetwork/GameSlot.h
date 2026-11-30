@@ -110,6 +110,7 @@ public:
 	Bool hasMap() const { return m_hasMap; }						// +9, the map-availability flag
 	void saveOffOriginalInfo();										// 0x003FF0D4
 	UnsignedByte encodeHero() const;								// 0x003FF16F (packs the hero kind and its two ids into one byte)
+	Bool decodeHero(UnsignedByte code);								// 0x003FF8B0 (unpacks encodeHero's byte into the hero kind and its ids; true when it was valid)
 	UnicodeString getApparentPlayerTemplateDisplayName() const;	// 0x003FFBB4 (the template name the lobby shows: Random or Observer where the slot hides it)
 	Int getApparentPlayerTemplate() const;							// 0x003FF813
 	Int getApparentColor() const;									// 0x003FF838
