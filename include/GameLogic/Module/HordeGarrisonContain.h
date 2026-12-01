@@ -125,9 +125,10 @@ public:
 	virtual void garrisonSlot30(Object *obj);									// 30: 0x00479ADA (ProductionQueueHordeContain overrides it)
 	virtual void garrisonSlot31(Object *obj);									// 31: 0x00479B0A
 
-protected:
-	// Retail slot (+0x20 slot 38) -> 0x00479E62 (protected virtual): the validity test TunnelContain calls first.
+	// Retail slot (+0x20 slot 38) -> 0x00479E62: the validity test TunnelContain calls first.
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
+
+protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 	void transformGarrisonOffset(const Coord3D *offset, Coord3D *worldPosition) const;
