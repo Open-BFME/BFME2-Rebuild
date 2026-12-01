@@ -98,6 +98,36 @@ class Rva00381CED
 {
 public:
 	void rva00381CED(void *);											// 0x00381CED
+private:
+	char m_header[0x60];
+	int m_rules[10];
+};
+// The game's 16-byte block copy (0x00381D02 copies a block into the object at +0xCC).
+class Rva00381D02
+{
+public:
+	void rva00381D02(void *);											// 0x00381D02
+private:
+	char m_header[0xCC];
+	int m_block[4];
+};
+// The game's 16-byte block getter (0x00381D1A reports the block size and returns the block at +0xCC).
+class Rva00381D1A
+{
+public:
+	void *rva00381D1A(int *);											// 0x00381D1A
+private:
+	char m_header[0xCC];
+	int m_block[4];
+};
+// A dword getter (0x00381D2D reads +0xC0).
+class Rva00381D2DDwordField
+{
+public:
+	int get() const;													// 0x00381D2D
+private:
+	char m_header[0xC0];
+	int m_value;
 };
 // A slot's hero-index setter (0x003FF0E7 stores its argument at slot +0x5C; the map spells its owner Rva003FF0E7DwordSlot).
 class Rva003FF0E7DwordSlot
