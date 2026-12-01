@@ -117,6 +117,17 @@ void setIsResourceTextureEnabled(ID3DXEffect *effect, D3DXHANDLE parameter)
 // FUNCTION: BFME2 0x000E2DFD size=186 name=?ResolveBindings@SourceNamespace_Map@TerrainFXShaderParameterSourceNamespace@@UAEXPBD0PAVFXShaderParameterBinder@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000E2EB7 size=109 name=?setMapSize@@YAXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
+void setMapSize(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	const float cellSize = 10.0f;
+	D3DXVECTOR4 size(0.0f, 0.0f, 0.0f, 0.0f);
+	if (TheTerrainRenderObject && TheTerrainRenderObject->getMap())
+	{
+		size.x = TheTerrainRenderObject->getMap()->getXExtent() * cellSize;
+		size.y = TheTerrainRenderObject->getMap()->getYExtent() * cellSize;
+	}
+	effect->SetVector(parameter, &size);
+}
 
 // FUNCTION: BFME2 0x000E2F24 size=58 name=?setMapCellSize@@YAXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 void setMapCellSize(ID3DXEffect *effect, D3DXHANDLE parameter)
