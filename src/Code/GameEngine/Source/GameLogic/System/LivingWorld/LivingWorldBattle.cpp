@@ -163,6 +163,10 @@ int LivingWorldBattle::rva003F48FE(int side, int player, int index)
 }
 
 // FUNCTION: BFME2 0x003F4921 size=35 name=?rva003F4921@LivingWorldBattle@@QAEHHHH@Z evidence=?:placeholder tier=B hypothesis:K
+ArmySummary *LivingWorldBattle::getArmySummary(int side, int player, int index)
+{
+	return &m_sides[side].m_players[player].m_armySummaries[index];
+}
 
 // FUNCTION: BFME2 0x003F4944 size=70 name=?rva003F4944@LivingWorldBattle@@QAEXPAVRva003F498ACallback@@@Z evidence=?:placeholder tier=B hypothesis:K
 
