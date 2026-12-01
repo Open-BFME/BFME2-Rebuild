@@ -107,6 +107,24 @@ public:
 	const BlockInfo *ReportNext(void *context, int blockTypeFlags);				// 0x00032F60
 	void ReportEnd(void *context);												// 0x00033E90
 	static unsigned int GetLargeBinIndexFromChunkSize(unsigned int chunkSize);		// 0x00030F10
+	int get() const;															// 0x00030CB0 fast bin chunks exist flag
+
+protected:
+	static unsigned int GetMMapChunkSizeFromDataSize(unsigned int dataSize);	// 0x00030A50
+	static unsigned int GetFastBinIndexFromChunkSize(unsigned int chunkSize);	// 0x00030A60
+	static unsigned int GetPrevChunkIsInUse(const Chunk *chunk);				// 0x00030A70
+	static unsigned int GetChunkIsMMapped(const Chunk *chunk);					// 0x00030A80
+	static unsigned int GetChunkIsInternal(const Chunk *chunk);					// 0x00030A90
+	static void SetChunkIsInternal(Chunk *chunk);								// 0x00030AA0
+	static unsigned int GetChunkIsFastBin(const Chunk *chunk);					// 0x00030AB0
+	static unsigned int GetChunkSize(const Chunk *chunk);						// 0x00030AC0
+	static void LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev);				// 0x00030BA0
+	static void UnlinkChunk(const Chunk *chunk);								// 0x00030BC0
+	static bool SizeIsWithinSmallBinRange(unsigned int chunkSize);				// 0x00030C00
+	static int GetSmallBinIndexFromChunkSize(unsigned int chunkSize);			// 0x00030C10
+	static int GetBinBitmapWordFromBinIndex(int binIndex);						// 0x00030C30
+
+public:
 
 	void *Malloc(unsigned int size, int flags);									// 0x00035080
 	void *Realloc(void *p, unsigned int size, int flags);						// 0x00035190
@@ -168,8 +186,10 @@ public:
 // SIZE 0x510 (MemoryPool::_Init allocates this much for each allocator)
 typedef char GeneralAllocatorSize[(sizeof(GeneralAllocator) == 0x510) ? 1 : -1];
 
+
 }
 }
+
 
 namespace MemoryPool
 {
