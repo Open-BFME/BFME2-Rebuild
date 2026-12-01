@@ -5,7 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:padding
+#include "Common/Xfer.h"
 #include "GameLogic/SpawnArmy.h"
+
+void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID);
+Xfer *xferAsciiStringVector(Xfer *xfer, _STL::vector<AsciiString> *strings);
 
 // FUNCTION: BFME2 0x004E12C4 size=19 name=?parseSpawnArmy@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x004E12D7 size=24 name=?Rva004E12D7Parse@@YAXPAX0@Z evidence=?:placeholder tier=A
@@ -131,6 +135,30 @@ const char *SpawnArmy::GetSnapshotName() const
 // FUNCTION: BFME2 0x004E38B9 size=33 name=?rva004E38B9@Rva000C0513@@QAEXI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E3991 size=221 name=?xfer@SpawnArmy@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void SpawnArmy::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 3);
+	*xfer == version;
+	XferLivingWorldSpawnArmyID(xfer, &m_spawnArmyID);
+	*xfer == m_icon;
+	*xfer == m_banner;
+	*xfer == m_position;
+	*xfer == m_playerArmy;
+	*xfer == m_palantirMovie;
+	*xfer == m_iconSize;
+	xferAsciiStringVector(xfer, &m_spawnForTemplates);
+	*xfer == m_isCity;
+	*xfer == m_heroTemplateName;
+	*xfer == m_moveSpeed;
+	*xfer == m_spawnAtActStart;
+	if (version.m_minimum >= 2)
+		*xfer == m_scriptingName;
+	if (version.m_minimum >= 3)
+	{
+		*xfer == m_initialRegion;
+		*xfer == m_tooltipStringTag;
+	}
+}
 
 // FUNCTION: BFME2 0x004E3A6E size=266 name=?rva004E3A6E@Rva004E3CD0@@QAEXXZ evidence=?:placeholder tier=A
 

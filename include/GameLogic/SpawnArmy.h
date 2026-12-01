@@ -22,10 +22,10 @@ public:
     const Image *GetPortraitImage(Int size);
     UnicodeString GetButtonHelp(Int size);
     virtual const char *GetSnapshotName() const;
+    virtual void xfer(Xfer *xfer);
 
 protected:
     virtual void loadPostProcess() {} // slot 1, native 0x000B3FD0
-    virtual void xfer(Xfer *xfer);
 
 private:
     AsciiString m_icon;
