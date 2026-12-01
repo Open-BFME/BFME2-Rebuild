@@ -5,9 +5,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/GameWindowTransitionStyles.h"
+static float clampChannel(float value)
+{
+	if (!(255.0f > value))
+		value = 255.0f;
+	if (!(value > 0.0f))
+		value = 0.0f;
+	return value;
+}
+
 // FUNCTION: BFME2 0x0035FF85 size=234 name=?init@Rva0035FF76@@UAEXPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void ScreenFadeTransition::init(GameWindow *)
+{
+	m_isForward = false;
+	update(m_startFrame);
+	m_percent = 1.0f / (m_endFrame - 1);
+	m_isFinished = false;
+	m_isForward = true;
+	float red = clampChannel(m_red * 255.0f);
+	m_redByte = (unsigned char)red;
+	float green = clampChannel(m_green * 255.0f);
+	m_greenByte = (unsigned char)green;
+	float blue = clampChannel(m_blue * 255.0f);
+	m_blueByte = (unsigned char)blue;
+}
 
 // FUNCTION: BFME2 0x003600D6 size=87 name=?Rva003600D6Parse@@YAXPAVINI@@PAVRva003600D6Holder@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0036012D size=152 name=?draw@Rva0035FF76@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-

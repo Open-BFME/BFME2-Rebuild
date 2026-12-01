@@ -155,6 +155,26 @@ protected:
     int m_drawState; //20
 };
 typedef char FlashTransitionSize[sizeof(FlashTransition)==0x24?1:-1];
+// ScreenFade: fills the transition handler's screen rectangle with a colour whose alpha ramps with the frame; the
+// colour channels are stored both as floats (30..38) and as the packed bytes (3C..3E) init derives from them.
+class ScreenFadeTransition : public Transition {
+public:
+    ScreenFadeTransition();
+    virtual ~ScreenFadeTransition();
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void reverse();
+    virtual void draw();
+    virtual void skip();
+protected:
+    int m_startFrame,m_endFrame; //10,14
+    ICoord2D m_pos,m_size; //18,20
+    float m_percent; //28
+    int m_drawState; //2C
+    float m_red,m_green,m_blue; //30,34,38
+    unsigned char m_redByte,m_greenByte,m_blueByte; //3C,3D,3E
+};
+typedef char ScreenFadeTransitionSize[sizeof(ScreenFadeTransition)==0x40?1:-1];
 typedef char ControlBarArrowTransitionSize[sizeof(ControlBarArrowTransition)==0x38?1:-1];
 typedef char MainMenuSmallScaleDownTransitionSize[sizeof(MainMenuSmallScaleDownTransition)==0x40?1:-1];
 typedef char MainMenuMediumScaleUpTransitionSize[sizeof(MainMenuMediumScaleUpTransition)==0x48?1:-1];
