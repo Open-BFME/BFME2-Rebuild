@@ -153,3 +153,15 @@ bool EAStringC::IsEqualTo(const EAStringC *other) const
 }
 
 // FUNCTION: BFME2 0x006D30D0 size=83 name=??9EAStringC@@QBE_NPBV0@@Z evidence=X:map request tier=B hypothesis:mm1-gap-unit
+bool EAStringC::operator!=(const EAStringC *other) const
+{
+    bool equal;
+    unsigned int size = data->m_uSize;
+    if (size != other->data->m_uSize)
+        equal = false;
+    else if (data == other->data)
+        equal = true;
+    else
+        equal = memcmp(data + 1, other->data + 1, size) == 0;
+    return !equal;
+}
