@@ -1,12 +1,20 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00309DF6 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "GameClient/GlowEffect.h"
+
+extern GlowEffect TheGlowEffect;
+
 // FUNCTION: BFME2 0x00309DF6 size=40 name=?initialize@Rva00309DF6Fields@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E1E size=6 name=?Rva00309E1EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E24 size=6 name=?Rva00309E24Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E2A size=6 name=?getFireEffectFieldParseTable@@YAHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E30 size=27 name=?bfmeReset@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E4B size=6 name=?GetGlowEffect@@YAPAUGlowEffect@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GlowEffect *GetGlowEffect()
+{
+	return &TheGlowEffect;
+}
 // FUNCTION: BFME2 0x00309E51 size=20 name=?bfmeCopyTable@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E65 size=6 name=?Rva00309E65Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E6B size=20 name=?bfmeCopySecond@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
