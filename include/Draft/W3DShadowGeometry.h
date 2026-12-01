@@ -2,6 +2,28 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+
+struct TriIndex {
+  unsigned short I;
+  unsigned short J;
+  unsigned short K;
+};
+
+struct ShadowMeshModel {
+  char m_reserved[0xC];
+  const TriIndex* m_polygons;
+};
+
+class W3DShadowGeometryMesh {
+protected:
+  void GetPolygonIndex(long polyId, short* indexList) const;
+
+private:
+  const ShadowMeshModel* m_model;
+  char m_reserved[0x1C];
+  unsigned short* m_parentVerts;
+};
+
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class W3DShadowGeometry {
 public:
