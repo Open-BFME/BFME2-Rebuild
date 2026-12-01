@@ -144,6 +144,10 @@ void TeamPrototype::rva0039D754(Int delta)
 }
 
 // FUNCTION: BFME2 0x0039D761 size=8 name=?clear@Rva0039D761DwordClearer@@QAEXXZ evidence=?:placeholder tier=A
+void TeamPrototype::clear()
+{
+	m_teamTemplate.m_numUnitsInfo = 0;
+}
 
 // FUNCTION: BFME2 0x0039D7A6 size=27 name=?set@Rva0039D7A6Setter@@QAEXPBURva0039D7A6Src@@@Z evidence=?:placeholder tier=A
 void TeamPrototype::setRecruitPosition(const Coord3D *position)
