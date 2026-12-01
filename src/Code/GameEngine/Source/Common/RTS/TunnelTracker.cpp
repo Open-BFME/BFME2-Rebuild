@@ -14,6 +14,7 @@
 #include "GameClient/Drawable.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
+#include <algorithm>
 
 // The list transfer xfer calls (map: Rva0036ABAFXfer).
 Xfer *Rva0036ABAFXfer(Xfer *xfer, std::list<ObjectID> *list);
@@ -94,6 +95,10 @@ Bool TunnelTracker::isValidContainerFor(Object *obj, Bool checkCapacity)
 // FUNCTION: BFME2 0x004F54BF size=75 name=?removeFromContain@TunnelTracker@@QAEXW4ObjectID@@H@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x004F550A size=53 name=?isInContainer@TunnelTracker@@QAE_NW4ObjectID@@@Z evidence=N:ledger
+Bool TunnelTracker::isInContainer(Object *obj)
+{
+	return std::find(m_containList.begin(), m_containList.end(), obj) != m_containList.end();
+}
 
 // FUNCTION: BFME2 0x004F553F size=77 name=?iterateContained@TunnelTracker@@QAEXP6AXPAVObject@@PAX@Z1_N@Z evidence=N:ledger
 void TunnelTracker::iterateContained(ContainIterateFunc func, void *userData, Bool reverse)
