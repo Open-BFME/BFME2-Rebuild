@@ -5,9 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+
+#include "GameLogic/LivingWorldAIArmyMover.h"
+
 // FUNCTION: BFME2 0x0059BD58 size=45 name=?rva0059BD58@Rva0059BD58@@QAEXPAURva0059BD58Node@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0059BD85 size=52 name=?rva0059BD85@LivingWorldAIArmyMover@@QAE_NPAURange0059BD85@@HPAX@Z evidence=?:placeholder tier=B hypothesis:K
+Bool LivingWorldAIArmyMover::isArmyOrdered(_STL::vector<BfmePod20> *orders, Int player, Int army)
+{
+	for (UnsignedInt i = 0; i < orders->size(); ++i)
+	{
+		if ((*orders)[i].army == army)
+			return TRUE;
+	}
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x0059BDB9 size=41 name=?rva0059BDB9@Rva0059BD58@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
