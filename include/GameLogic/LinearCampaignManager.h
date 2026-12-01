@@ -23,7 +23,13 @@
 #include "Common/SubsystemInterface.h"
 
 class Xfer;
-class LinearCampaign;
+class LinearCampaign
+{
+public:
+	void reset();													// 0x001EB3D1
+	void restartCurrentCampaignMission();							// 0x001ECE98
+	bool isComplete();												// 0x001EB435
+};
 
 class LinearCampaignManager : public Snapshot, public SubsystemInterface
 {
@@ -32,6 +38,7 @@ public:
 	virtual ~LinearCampaignManager();								// 0x001ED41B; deleting 0x001ED52D
 
 	void rva001ECEF6();												// (AptCampaignMenu::OnBttnLastMission 0x0052119F calls it with the current campaign)
+	bool isCampaignInactive();												// forwards to the current campaign, true when there is none
 
 	virtual void init() {}											// SubsystemInterface slot 1: the shared empty body
 	virtual void reset();											// SubsystemInterface slot 9, 0x001EB722

@@ -135,10 +135,21 @@ bool FreelistPool::releaseChunks()
 // FUNCTION: BFME2 0x001EB6FE size=36 name=?rva001EB6FE@LinearCampaign@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001EB722 size=13 name=?rva001EB722@Rva001EB722NullForwarder@@QAEXXZ evidence=?:placeholder tier=A
+void LinearCampaignManager::reset()
+{
+	if (m_currentCampaign)
+		m_currentCampaign->reset();
+}
 
 // FUNCTION: BFME2 0x001EB72F size=13 name=?rva001EB72F@Rva001EB72F@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001EB73C size=15 name=?rva001EB73C@Rva001EB73C@@QAE_NXZ evidence=?:placeholder tier=A
+bool LinearCampaignManager::isCampaignInactive()
+{
+	if (m_currentCampaign)
+		return m_currentCampaign->isComplete();
+	return true;
+}
 
 // FUNCTION: BFME2 0x001EB74B size=17 name=?rva001EB74B@Rva001EB74B@@QAE_NPAURva001EB6A5Out@@@Z evidence=?:placeholder tier=A
 
@@ -191,6 +202,11 @@ bool FreelistPool::releaseChunks()
 // FUNCTION: BFME2 0x001ECE98 size=94 name=?restartCurrentCampaignMission@LinearCampaign@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001ECEF6 size=13 name=?rva001ECEF6@Rva0023D607Holder@@QAEXXZ evidence=?:placeholder tier=A
+void LinearCampaignManager::rva001ECEF6()
+{
+	if (m_currentCampaign)
+		m_currentCampaign->restartCurrentCampaignMission();
+}
 
 // FUNCTION: BFME2 0x001ECF03 size=99 name=?rva001ECF03@Rva0023D607Holder@@QAEXHH@Z evidence=?:placeholder tier=A
 
