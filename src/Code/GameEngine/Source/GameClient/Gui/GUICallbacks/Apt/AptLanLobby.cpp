@@ -15,6 +15,7 @@
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/AptOptions.h"
 #include "GameNetwork/LANAPI.h"
+#include "GameNetwork/LANGameInfo.h"
 #include "GameClient/Shell.h"
 #include "GameClient/LanguageFilter.h"
 #include "GameClient/GameText.h"
@@ -125,6 +126,19 @@ void AptLanLobby::enableSetupUI()
 // FUNCTION: BFME2 0x00444240 size=57 name=?rva00444240@BfmeAptScreenLanLobby@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00444279 size=98 name=?saveRulesRva00444279@AptLanLobby@@QAEXXZ evidence=N:ledger tier=A
+void AptLanLobby::saveRules()
+{
+	if (TheLAN == 0)
+		return;
+	BfmeNetAddress address;
+	TheLAN->RequestGameOptionsPacked(true, &address);
+	LANGameInfo *game = TheLAN->GetMyGame();
+	if (game && game->LANGameInfo::amIHost())
+	{
+		m_preferences.rva0044DDFB(game->m_gameRules);
+		m_preferences.write();
+	}
+}
 
 // FUNCTION: BFME2 0x004442DB size=34 name=?rva004442DB@AptLanLobby@@UAEXXZ evidence=?:placeholder tier=A
 void AptLanLobby::rva004442DB()
@@ -216,6 +230,16 @@ void AptLanLobby::rva004443E7(void)
 }
 
 // FUNCTION: BFME2 0x0044440C size=86 name=?setScenarioRva0044440C@AptLanLobby@@QAE_NH@Z evidence=N:ledger tier=A
+bool AptLanLobby::MpOwnerSelectStrategicScenario(int scenario)
+{
+	if (TheLAN->GetMyGame() == 0)
+		return false;
+	m_preferences.setStrategicScenario(scenario);
+	m_preferences.write();
+	BfmeNetAddress address;
+	TheLAN->RequestGameOptionsPacked(true, &address);
+	return true;
+}
 
 // FUNCTION: BFME2 0x0044446D size=60 name=?rva0044446D@Rva004469D1Receiver@@QAEX_N@Z evidence=?:placeholder tier=A
 void AptLanLobby::refreshSetupBusy(bool enable)

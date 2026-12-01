@@ -60,11 +60,13 @@ public:
 	virtual void slot18(bool, int);					// owner slot 18, 0x004441C5: moves to state 12 and asks the LAN to start the game or accept
 	virtual unsigned char MPOwnerValidatGameInfo(int);	// slot 14, 0x00444208
 	// The MpGameSetupOwner overrides (table VA 0x00C3E098; the bodies never touch `this`).
+	virtual void saveRules();						// slot 2, 0x00444279
 	virtual bool MpOwnerOnReadyChecked(bool);			// slot 3, 0x00444240
 	virtual bool MpOwnerSelectColor(GameSlot *, int);	// slot 4, 0x004454A1
 	virtual bool MpOwnerSelectHandicap(GameSlot *, int);	// slot 5, 0x00444AC3
 	virtual bool MpOwnerSelectHero(GameSlot *);		// slot 6, 0x004456B8
 	virtual bool MpOwnerSelectMap(const AsciiString &);	// slot 7, 0x00444F9C
+	virtual bool MpOwnerSelectStrategicScenario(int);	// slot 8, 0x0044440C
 	virtual bool MpOwnerSelectPlayer(GameSlot *, SlotState, const UnicodeString &);	// slot 9, 0x00444B90
 	virtual bool MpOwnerSelectPlayerTemplate(GameSlot *, int);	// slot 10, 0x004455B2
 	virtual bool MpOwnerSelectStartPosition(GameSlot *, int);	// slot 11, 0x00444CA4

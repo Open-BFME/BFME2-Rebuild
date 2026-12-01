@@ -44,6 +44,7 @@ public:
 	void setMode(int mode) { m_mode = mode; }
 	int getStrategicScenario();													// 0x0044D5A5: the saved strategic scenario, -1 when none
 	void setStrategicScenario(int scenario);									// 0x0044D5EE
+	void rva0044DDFB(int *rules);												// 0x0044DDFB: stores a game's ten rule values
 
 private:
 	const AsciiString &makeKey(const char *key) const;							// 0x0044D512 (the map spells it private)
