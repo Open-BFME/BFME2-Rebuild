@@ -6,3 +6,6 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x0013C7F0 size=66 name=?Convert_Color@W3dUtilityClass@@SAXABUW3dRGBStruct@@PAVVector3@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "WW3D2/W3dUtilityClass.h"
+
+void (*ConvertColorEntry)(const W3dRGBStruct &, Vector3 *) = W3dUtilityClass::Convert_Color;
