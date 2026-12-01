@@ -28,6 +28,7 @@ public:
 	Int getNumSides() const { return m_numSides; }
 	void emptySides();
 	void emptyTeams();
+	void discardOverriddenScriptsAndTeams();
 	void duplicateScripts(const SidesList &other);
 	void writeScripts(DataChunkOutput &chunkWriter);	// 0x0032996E
 	SidesInfo *findSideInfo(AsciiString name, Int *index = 0);
