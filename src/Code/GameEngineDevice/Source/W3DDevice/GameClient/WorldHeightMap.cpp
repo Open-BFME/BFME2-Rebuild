@@ -7,6 +7,14 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
 #include "GameClient/WorldHeightMap.h"
+#include "Common/InputStream.h"
+#include "WWLib/targa.h"
+
+namespace
+{
+const Int TILE_PIXEL_EXTENT = 64;
+const Int MAX_TILE_ROWS = 16;
+}
 // FUNCTION: BFME2 0x000ABD00 size=25 name=?rva000ABD00@Rva000ABD00@@QAEHI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD19 size=54 name=?rva000ABD19@Rva000ABD19@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -20,6 +28,36 @@
 // FUNCTION: BFME2 0x000ABD9A size=112 name=?ParseWorldDictDataChunk@WorldHeightMap@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABE0A size=150 name=?countTiles@WorldHeightMap@@SAHPAVInputStream@@PA_N@Z evidence=N:ledger tier=B hypothesis:K
+Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
+{
+	TGAHeader hdr;
+	if (halfTile)
+		*halfTile = false;
+	Int len = stream->read(&hdr, sizeof(hdr));
+	if (len != sizeof(hdr))
+		return 0;
+	Int tileWidth = hdr.width / TILE_PIXEL_EXTENT;
+	Int tileHeight = hdr.height / TILE_PIXEL_EXTENT;
+	if (hdr.colorMapType != 0)
+		return 0;
+	if (hdr.imageType != 2 && hdr.imageType != 10)
+		return 0;
+	if ((UnsignedByte)hdr.pixelDepth < 24)
+		return 0;
+	if ((UnsignedByte)hdr.pixelDepth > 32)
+		return 0;
+	if (tileWidth > MAX_TILE_ROWS || tileHeight > MAX_TILE_ROWS)
+		return 0;
+	for (Int rows = MAX_TILE_ROWS; rows > 0; --rows) {
+		if (tileWidth >= rows && tileHeight >= rows)
+			return rows * rows;
+	}
+	if (halfTile && hdr.height == TILE_PIXEL_EXTENT / 2 && hdr.width == TILE_PIXEL_EXTENT / 2) {
+		*halfTile = true;
+		return 1;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x000ABEA0 size=1014 name=?readTiles@WorldHeightMap@@SA_NPAVInputStream@@0PAPAVTileData@@H@Z evidence=N:ledger tier=B hypothesis:K
 

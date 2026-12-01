@@ -12,6 +12,7 @@
 
 struct DataChunkInfo;
 class DataChunkInput;
+class InputStream;
 
 class WorldHeightMap : public RefCountClass
 {
@@ -23,6 +24,7 @@ public:
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	static Int countTiles(InputStream *stream, Bool *halfTile = NULL);
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
