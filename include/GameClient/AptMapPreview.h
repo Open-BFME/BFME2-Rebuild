@@ -37,6 +37,7 @@ public:
 	const PlayerPosition *GetStartPositionInfoForSlot(int slot);								// 0x0057C71F: the start-position record of a slot (its team at +4), or null
 	void UpdateMapTitle(MapMetaData *map);									// 0x0057C8D1: shows the map's display name in the title field (a blank for no map)
 	void bfmeSetMapDescription(MapMetaData *map);						// 0x0057C892: refills the description list with the map's first line
+	void UpdateMapStartSpots(MapMetaData *map);							// lays the start-position buttons over the map picture
 	void rva0057E058();													// 0x0057E058
 	void setMode(int mode);												// 0x0057C7BA (the map spells its owner Rva0057E3DB): stores the mode and retitles the lobby map label
 	int getViewerSlot();												// 0x0057CB06 (the map spells its owner Rva0057CB06): the local slot, or for an observing host the first AI slot
@@ -48,7 +49,7 @@ public:
 	unsigned char m_x0C[0x0C];											// +0x0C: a container
 	GameInfoTarget *m_target;											// +0x18
 	int m_mode;															// +0x1C
-	int m_x20;															// +0x20
+	GameWindow *m_currentMapWindow;										// the "CurrentMap" gadget the start spots are laid over
 	int m_x24;															// +0x24
 	int m_x28;															// +0x28
 	GameWindow *m_descriptionList;										// +0x2C

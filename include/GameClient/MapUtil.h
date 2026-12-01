@@ -9,9 +9,14 @@
 
 class GameInfo;
 class GameWindow;
+class MapMetaData;
+class Coord3D;
 
 void positionStartSpots(AsciiString mapName, GameWindow **buttonMapStartPositions, GameWindow *mapWindow, GameWindow *extra);
 void positionStartSpots(GameInfo *myGame, GameWindow **buttonMapStartPositions, GameWindow *mapWindow, GameWindow *extra);
+
+void positionAdditionalImages(MapMetaData *map, GameWindow *mapWindow, Bool force);
+void positionStartSpotControls(GameWindow *startSpot, GameWindow *mapWindow, Coord3D *position, MapMetaData *map, GameWindow *buttonMapStartPositions[]);
 
 Bool Rva00300E42Check(GameInfo *game);										// map-transfer eligibility check
 
