@@ -45,8 +45,13 @@ public:
 	void OnTopPanelLoaded(const char *path);
 	void OnBottomPanelLoaded(const char *path);
 	void OnPanelLoaded(int panel, const char *path);
+	void SetCommandPoints(int panel, int current, int maximum);
+	void SetRegionName(int panel, const UnicodeString &name);
+	void SetArmyName(int panel, const UnicodeString &name);
 
 private:
+	void SetSlotString(int panel, const char *field, const UnicodeString &text);
+
 	struct PanelSlot
 	{
 		PanelSlot();
