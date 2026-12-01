@@ -4,6 +4,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+#include "VP6/vp6.h"
+
 // FUNCTION: BFME2 0x001B5530 size=166 name=_VP6_DeleteTmpBuffers evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x001B55E0 size=179 name=_VP6_AllocateTmpBuffers evidence=N:ledger tier=B hypothesis:K
 
@@ -32,6 +34,10 @@
 // FUNCTION: BFME2 0x001B62E0 size=67 name=_VP6_StopDecoder evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B6330 size=11 name=_GetThisFrameReconPtr evidence=N:ledger tier=B hypothesis:K
+extern "C" unsigned char *__cdecl GetThisFrameReconPtr(PB_INSTANCE *pbi)
+{
+    return pbi->thisFrameRecon;
+}
 
 // FUNCTION: BFME2 0x001B6340 size=17 name=_GetThisFrameReconUPtr evidence=N:ledger tier=B hypothesis:K
 
@@ -68,10 +74,22 @@
 // FUNCTION: BFME2 0x001B68D0 size=36 name=_DeletePostProcInstance evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B6900 size=12 name=_SetPPInterlacedMode evidence=N:ledger tier=B hypothesis:K
+extern "C" void __cdecl SetPPInterlacedMode(PP_INSTANCE *ppi, int mode)
+{
+    ppi->interlacedMode = mode;
+}
 
 // FUNCTION: BFME2 0x001B6910 size=15 name=_SetDeInterlaceMode evidence=N:ledger tier=B hypothesis:K
+extern "C" void __cdecl SetDeInterlaceMode(PP_INSTANCE *ppi, int mode)
+{
+    ppi->deInterlaceMode = mode;
+}
 
 // FUNCTION: BFME2 0x001B6920 size=15 name=_SetAddNoiseMode evidence=N:ledger tier=B hypothesis:K
+extern "C" void __cdecl SetAddNoiseMode(PP_INSTANCE *ppi, int mode)
+{
+    ppi->addNoiseMode = mode;
+}
 
 // FUNCTION: BFME2 0x001B6930 size=58 name=_UpdateFragQIndex evidence=N:ledger tier=B hypothesis:K
 
