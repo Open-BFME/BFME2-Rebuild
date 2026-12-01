@@ -46,6 +46,52 @@ int BFME2Encoding0MotionChannel::Get_Channel_Memory_Usage()
 }
 
 // FUNCTION: BFME2 0x001B2EFC size=215 name=?FindIndex@BFME2Encoding0MotionChannel@@QAEHIPAPAH@Z evidence=N:ledger tier=B hypothesis:cohesion
+int BFME2Encoding0MotionChannel::FindIndex(unsigned int time, int **cursor)
+{
+	int index;
+
+	if (cursor != 0 && (unsigned int)**cursor < (unsigned int)Count) {
+		index = **cursor;
+		while (index != 0 && (TimeCodes[index] & ~0x8000) > time)
+			index--;
+		while (index < Count - 1 && (TimeCodes[index + 1] & ~0x8000) <= time)
+			index++;
+		**cursor = index;
+		(*cursor)++;
+		return index;
+	}
+
+	if (time <= (TimeCodes[0] & ~0x8000)) {
+		index = 0;
+	} else if (time >= (TimeCodes[Count - 1] & ~0x8000)) {
+		index = Count - 1;
+	} else {
+		int left = 0;
+		int right = Count - 2;
+		for (;;) {
+			int middle = (left + right) / 2;
+			if (time < (TimeCodes[middle] & ~0x8000)) {
+				right = middle;
+				continue;
+			}
+			if (time < (TimeCodes[middle + 1] & ~0x8000)) {
+				index = middle;
+				break;
+			}
+			if (left ^ middle) {
+				left = middle;
+				continue;
+			}
+			left++;
+		}
+	}
+
+	if (cursor != 0) {
+		**cursor = index;
+		(*cursor)++;
+	}
+	return index;
+}
 
 // FUNCTION: BFME2 0x001B2FEF size=362 name=?UnknownSlot3@BFME2Encoding0MotionChannel@@UAEXMPAMPAPAE@Z evidence=N:ledger tier=B hypothesis:cohesion
 
