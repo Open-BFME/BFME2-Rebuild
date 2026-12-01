@@ -5,11 +5,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "GameLogic/OldPolygonTriggerDataChunkParser.h"
+
 // FUNCTION: BFME2 0x00328A8A size=272 name=?Rva00328A8AParse@@YAXAAVDataChunkInput@@HPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00328CC5 size=7 name=?rva00328CC5@Rva00328CC5Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void OldPolygonTriggerLinkedOwner::forwardToSecondary()
+{
+	m_secondary->firstSlot();
+}
 
 // FUNCTION: BFME2 0x00328CCC size=8 name=?rva00328CCC@Rva00328CCCForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void OldPolygonTriggerLinkedOwner::forwardToPrimary()
+{
+	m_primary->secondSlot();
+}
 
 // FUNCTION: BFME2 0x00328DE4 size=178 name=?Rva00328DE4Add@@YAXPAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -26,14 +37,29 @@
 // FUNCTION: BFME2 0x00329339 size=378 name=?rva00329339@@YAXPAURva003294B3Obj@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003294B3 size=35 name=?rva003294B3@@YAXPAURva003294B3Obj@@HH@Z evidence=?:placeholder tier=B hypothesis:K
+void addOldPolygonArea(OldPolygonTriggerRecord *record, PolygonAreaList *waterAreas, PolygonAreaList *rivers)
+{
+	if (record->m_isRiver)
+		addOldRiverArea(record, rivers);
+	else
+		addOldWaterArea(record, waterAreas);
+}
 
 // FUNCTION: BFME2 0x003294D6 size=222 name=?parsePolygonTriggersChunkImpl@Impl@OldPolygonTriggerDataChunkParserBase@@QAE_NAAVDataChunkInput@@PBUDataChunkInfo@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003295B4 size=159 name=?parseWaterAreasChunkImpl@Impl@OldPolygonTriggerDataChunkParserBase@@QAE_NAAVDataChunkInput@@PBUDataChunkInfo@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00329653 size=8 name=?rva00329653@Rva00329653Forwarder@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+bool OldPolygonTriggerDataChunkParserBase::parsePolygonTriggersChunk(DataChunkInput &file, const DataChunkInfo *info)
+{
+	return m_impl->parsePolygonTriggersChunkImpl(file, info);
+}
 
 // FUNCTION: BFME2 0x0032965B size=8 name=?rva0032965B@Rva0032965BForwarder@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+bool OldPolygonTriggerDataChunkParserBase::parseWaterAreasChunk(DataChunkInput &file, const DataChunkInfo *info)
+{
+	return m_impl->parseWaterAreasChunkImpl(file, info);
+}
 
 // FUNCTION: BFME2 0x00329663 size=336 name=?parse@Rva00329663@@UAE_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=?:placeholder tier=B hypothesis:K
 
