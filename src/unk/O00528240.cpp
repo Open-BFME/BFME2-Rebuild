@@ -5,9 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/AptInGameSideCommandBar.h"
+
 // FUNCTION: BFME2 0x00528240 size=16 name=?OnFadeInComplete@Impl@AptInGameSideCommandBar@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptInGameSideCommandBar::Impl::OnFadeInComplete(const char*)
+{
+    if (m_state == 2)
+        m_state = 3;
+}
 
 // FUNCTION: BFME2 0x00528250 size=20 name=?OnFadeOutComplete@Impl@AptInGameSideCommandBar@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptInGameSideCommandBar::Impl::OnFadeOutComplete(const char*)
+{
+    if (m_state == 4)
+    {
+        m_fadeValue = 0;
+        m_state = 1;
+    }
+}
 
 // FUNCTION: BFME2 0x00528264 size=15 name=?rva00528264@Rva00528264@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -36,6 +51,10 @@
 // FUNCTION: BFME2 0x00528582 size=101 name=?HideButtons@Impl@AptInGameSideCommandBar@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005285E7 size=8 name=?OnUnloaded@Impl@AptInGameSideCommandBar@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptInGameSideCommandBar::Impl::OnUnloaded(const char*)
+{
+    reset();
+}
 
 // FUNCTION: BFME2 0x005285EF size=329 name=?UpdateButtonVisiblity@Impl@AptInGameSideCommandBar@@QAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -46,4 +65,8 @@
 // FUNCTION: BFME2 0x005287EA size=206 name=?Update@Impl@AptInGameSideCommandBar@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005288BD size=7 name=?Update@AptInGameSideCommandBar@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void AptInGameSideCommandBar::Update()
+{
+    m_impl->Update();
+}
 
