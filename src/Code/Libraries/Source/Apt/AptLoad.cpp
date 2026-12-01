@@ -208,6 +208,14 @@ AptWordRange AptWordRange::plus(int n) const
 }
 
 // FUNCTION: BFME2 0x006D0190 size=52 name=?find@Rva008951B0Owner@@QAE?AVRva008951B0Handle@@PAX@Z evidence=?:placeholder tier=A
+AptChainCursor AptChainList::find(AptSharedBlock *pBlock)
+{
+    for (AptChainNode *pNode = mpHead; pNode; pNode = pNode->mpNext) {
+        if (static_cast<AptChainEntry *>(pNode->mpValue)->mpBlock == pBlock)
+            return AptChainCursor(pNode);
+    }
+    return AptChainCursor(0);
+}
 
 // FUNCTION: BFME2 0x006D01D0 size=100 name=?remove@Rva006D01D0Tracker@@QAEXPAX@Z evidence=?:placeholder tier=A
 void AptChainList::remove(void *pValue)

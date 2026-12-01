@@ -369,6 +369,13 @@ struct AptChainCursor
     AptChainCursor(const AptChainCursor &other) : mpNode(other.mpNode) {}
     AptChainNode *mpNode;
 };
+// The value the list's find compares against: a block pointer in its third word.
+struct AptChainEntry
+{
+    int reserved0;
+    int reserved4;
+    AptSharedBlock *mpBlock;
+};
 struct AptChainList
 {
     AptChainNode *mpHead;
@@ -377,6 +384,7 @@ struct AptChainList
     void eraseAfter(const AptChainCursor &at);     // 0x006CFFB0
     void erase(const AptChainCursor &at);          // 0x006CFFE0
     void remove(void *pValue);                     // 0x006D01D0
+    AptChainCursor find(AptSharedBlock *pBlock);               // 0x006D0190: the node whose value's third word equals the key, or a null cursor
 };
 
 // The range/iterator pair the playback list hands out (class names from the map; the three words are the cursor, the first and
