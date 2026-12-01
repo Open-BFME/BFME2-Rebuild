@@ -29,7 +29,19 @@ RTS3DScene *W3DDisplay::m_3DScene = 0;
 
 // FUNCTION: BFME2 0x00042FE4 size=20 name=?test@Rva00042FE4@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004300D size=23 name=?Rva0004300DGet@@YA_JXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+__int64 getPerformanceCounter()
+{
+	LARGE_INTEGER counter;
+	QueryPerformanceCounter(&counter);
+	return counter.QuadPart;
+}
 // FUNCTION: BFME2 0x00043024 size=23 name=?Rva00043024Get@@YA_JXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+__int64 getPerformanceFrequency()
+{
+	LARGE_INTEGER frequency;
+	QueryPerformanceFrequency(&frequency);
+	return frequency.QuadPart;
+}
 // FUNCTION: BFME2 0x00043073 size=85 name=?rva00043073@Rva00043073@@QAEXMMM_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000430C8 size=98 name=?clipCursorToClient@@YAXXZ evidence=N:ledger tier=B hypothesis:cohesion
