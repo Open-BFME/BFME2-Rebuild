@@ -22,6 +22,7 @@ public:
 	// the destructor 0x0022C516 (deleting 0x0022C4FA) is implicit: retail emits no vtable store in it
 
 	const char *name() const;					// 0x0022C4D9
+	virtual void xfer(Xfer *xfer);				// slot 3, 0x003FFA3C
 
 	GameSlot m_skirmishSlots[MAX_SLOTS];		// +0xDC
 };
