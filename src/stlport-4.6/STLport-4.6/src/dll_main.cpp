@@ -5,9 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:L, hypothesis:padding
+#include <string.h>
+
 // FUNCTION: BFME2 0x000237B0 size=12 name=?deallocate@__new_alloc@_STL@@SAXPAXI@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000237C0 size=48 name=?fill@_STL@@YAXPAD0ABD@Z evidence=N:ledger tier=B hypothesis:K
+namespace _STL
+{
+
+void fill(char *__first, char *__last, const char &__val)
+{
+	unsigned char __tmp = __val;
+	memset(__first, __tmp, __last - __first);
+}
+
+}
 
 // FUNCTION: BFME2 0x000237F0 size=26 name=?_S_minimum@_Rb_tree_node_base@_STL@@SAPAU12@PAU12@@Z evidence=N:ledger tier=B hypothesis:K
 
