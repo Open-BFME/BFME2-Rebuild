@@ -18,6 +18,10 @@ public:
     AptFrameStack(AptValue *parentScope, int hashSize);
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
+    // 0x006FBBA0 / 0x006FBBE0 (the map files them under placeholder classes; both walk the scope chain, tolerating a null start): the first scope whose
+    // hash holds the name gets the new value (false when none does) / yields its current value (null when none does).
+    bool SetExisting(const EAStringC *name, AptValue *value);
+    AptValue *FindInChain(const EAStringC *name);
 protected:
     virtual ~AptFrameStack();
     AptValue *mpParentScope; // 0x1C
