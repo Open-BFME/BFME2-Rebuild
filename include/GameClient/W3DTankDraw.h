@@ -26,6 +26,7 @@ protected:
 	virtual const char *GetSnapshotName() const;							// 2: 0x000CEA33
 	virtual void xfer(Xfer *xfer);											// 3: 0x000CE03C
 	void updateTreadObjects();
+	void stopMoveDebris();
 	void tossEmitters();
 	void createEmitters();
 };
