@@ -23,6 +23,7 @@ class CastleMemberBehavior : public BehaviorModule, public DamageModuleInterface
 {
 public:
 	CastleMemberBehavior(Thing *thing, const ModuleData *moduleData);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual DamageModuleInterface *getDamage() { return this; }
 	virtual void mapLoadPostProcess(const Dict *properties);
 	virtual void onDamage(DamageInfo *damageInfo);
