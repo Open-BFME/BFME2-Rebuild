@@ -23,6 +23,7 @@ public:
 	explicit FXShaderParameterBinder(ID3DXEffect *effect);
 	~FXShaderParameterBinder();
 
+	ID3DXEffect *GetEffect() const { return Effect; }
 	void Init(ID3DXEffect *effect);
 	void ResolveBindings(const char *name, const char *parameter);
 	void PushDynamicSetStack(int set);
