@@ -2,7 +2,9 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/AsciiString.h"
 class Team;
+class AptLevel;
 namespace StrategicHUD {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class ChecklistUIImpl {
@@ -17,8 +19,13 @@ public:
 
   void OnClosed(const char *); // 0x0057A3D7, non-virtual: state 3 goes to 0
   void OnOpen(const char *);   // 0x0057A3E4, non-virtual: state 1 goes to 2
+  void Close();                // 0x0057A8F9, non-virtual
+  void Open();                 // 0x0057A92D, non-virtual
+  void OnExpandButtonClicked(const char *); // 0x0057AC0C, non-virtual
 
-  unsigned char m_unk0x04[0x10]; // +0x04..+0x14: not typed (the vtable is at +0; bases and members not yet shown)
+  unsigned char m_unk0x04[8];    // +0x04..+0x0C: not typed (the vtable is at +0; bases and members not yet shown)
+  AptLevel *m_apt;                 // +0x0C; first argument after the window manager in every AptCall
+  AsciiString m_path;            // +0x10; Apt path prefix
   int m_state14;                 // +0x14; OnClosed (0x0057A3D7) and OnOpen (0x0057A3E4) read and write it
 };
 #pragma pack(pop)
