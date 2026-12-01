@@ -7,6 +7,7 @@
 #include "WWLib/registry.h"
 #include "WWLib/bound.h"
 #include <math.h>
+#include <d3dx9tex.h>
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/dxwrapper.h"
 #include "WW3D2/DX8WrapperRenderState.h"
@@ -1616,6 +1617,30 @@ void DXWrapper::bfmeRva00120700(unsigned start_vertex, unsigned polygon_count)
 }
 
 // FUNCTION: BFME2 0x00120720 size=137 name=?Rva00120720CreateTexture@@YAPAXHHHHHH@Z evidence=?:placeholder tier=A
+// Zero Hour's DX8Wrapper::_Create_DX8_Texture: render targets may be unavailable (no texture then); a managed
+// texture can't be dynamic, so that usage is dropped.
+IDirect3DTexture9 *_Create_DX8_Texture(unsigned width, unsigned height, D3DFORMAT format, unsigned mip_level_count, D3DPOOL pool, unsigned usage)
+{
+	IDirect3DTexture9 *texture = NULL;
+	HRESULT ret;
+
+	if (usage == D3DUSAGE_RENDERTARGET) {
+		ret = D3DXCreateTexture(DXWrapper::_Get_D3D_Device8(), width, height, mip_level_count, D3DUSAGE_RENDERTARGET, format, pool, &texture);
+		if (FAILED(ret)) {
+			return NULL;
+		}
+	} else {
+		if (pool == D3DPOOL_MANAGED && usage == D3DUSAGE_DYNAMIC) {
+			usage = 0;
+		}
+		ret = D3DXCreateTexture(DXWrapper::_Get_D3D_Device8(), width, height, mip_level_count, usage, format, pool, &texture);
+	}
+
+	if (ret != D3D_OK) {
+		Log_DX8_ErrorCode(ret);
+	}
+	return texture;
+}
 
 // FUNCTION: BFME2 0x001207B0 size=152 name=?Rva001207B0Init@@YAXPAX@Z evidence=?:placeholder tier=A
 

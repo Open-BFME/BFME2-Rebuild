@@ -490,6 +490,48 @@ Object *DozerAIUpdate::construct(const ThingTemplate *what, const Coord3D *pos, 
 }
 
 // FUNCTION: BFME2 0x00489039 size=421 name=?findGoodBuildOrRepairPosition@DozerAIUpdate@@IAE_NPBVObject@@0AAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool DozerAIUpdate::findGoodBuildOrRepairPosition(const Object *me, const Object *target, Coord3D &positionOut)
+{
+	// The place we go to build or repair is the closest spot from us to them.
+	Coord3D ourPosition = *me->getPosition();
+	Coord3D theirPosition = *target->getPosition();
+
+	Coord3D bestPosition = theirPosition;		// the best answer, as it includes findPositionAround
+	Coord3D workingPosition = theirPosition;	// what to say if findPositionAround fails
+
+	Vector3 offset(ourPosition.x - theirPosition.x,
+				   ourPosition.y - theirPosition.y,
+				   ourPosition.z - theirPosition.z);
+	offset.Normalize();
+	// Bias the search towards our side.
+	offset = offset * (target->getGeometryInfo()->getMajorRadius() / 2);
+
+	workingPosition.x += offset.X;
+	workingPosition.y += offset.Y;
+	workingPosition.z += offset.Z;
+
+	// Only accept a spot close in height to the wanted one, so we don't pick the bottom of a cliff
+	// when the spot we want is at the top.
+	const Real MAX_Z_DELTA = 10.0f;
+
+	FindPositionOptions fpOptions;
+	fpOptions.minRadius = 0.0f;
+	fpOptions.maxRadius = 100.0f;
+	fpOptions.sourceToPathToDest = me;
+	if (!me->isUsingAirborneLocomotor())
+		fpOptions.maxZDelta = MAX_Z_DELTA;
+	if (me->isUsingAirborneLocomotor())
+		fpOptions.ignoreObject = target;	// flyers can approach right over the target
+
+	// Prefer one of the target's labeled contact points; otherwise search around it.
+	Bool spotFound = findNearestLabeledContactPointOnTarget(const_cast<Object *>(target), &bestPosition, &workingPosition, true);
+	if (!spotFound)
+		spotFound = ThePartitionManager->findPositionAround(&workingPosition, &fpOptions, &bestPosition);
+
+	positionOut = spotFound ? bestPosition : workingPosition;
+
+	return spotFound;
+}
 
 // FUNCTION: BFME2 0x004891DE size=120 name=?rva004891DE@Rva004891DE@@QAEXPAURva004891DEArg@@H@Z evidence=?:placeholder tier=A
 

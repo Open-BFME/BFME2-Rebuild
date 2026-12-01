@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <string.h>
+
 // The main window handle, set by the window setup (retail VA 0x00DDE024).
 void *ApplicationHWnd = 0;
 
@@ -20,6 +23,56 @@ void *ApplicationHWnd = 0;
 // FUNCTION: BFME2 0x00001C2E size=68 name=?trimArgument@@YAPADPAD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00001C72 size=126 name=?nextParam@@YAPADPAD0@Z evidence=N:ledger tier=B hypothesis:K
+// Returns the next token of the command line, honouring quoted runs.
+char *nextParam(char *newSource, char *seps)
+{
+	static char *source = NULL;
+	if (newSource)
+	{
+		source = newSource;
+	}
+	if (!source)
+	{
+		return NULL;
+	}
+
+	char *first = source;
+	if (first)
+	{
+		char *firstSep = strpbrk(first, seps);
+		char firstChar[2] = {0, 0};
+		if (firstSep == first)
+		{
+			firstChar[0] = *first;
+			while (*first == firstChar[0])
+				first++;
+		}
+
+		char *end;
+		if (firstChar[0])
+			end = strpbrk(first, firstChar);
+		else
+			end = strpbrk(first, seps);
+
+		if (end)
+		{
+			source = end + 1;
+			*end = 0;
+
+			if (!*source)
+				source = NULL;
+		}
+		else
+		{
+			source = NULL;
+		}
+
+		if (first && !*first)
+			first = NULL;
+	}
+
+	return first;
+}
 
 // FUNCTION: BFME2 0x00001CF0 size=47 name=?Rva0005D6D0DisableImmTextFrameService@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 

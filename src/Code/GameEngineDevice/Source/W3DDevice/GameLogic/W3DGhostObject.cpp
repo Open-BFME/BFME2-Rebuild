@@ -41,6 +41,21 @@ void W3DGhostObject::removeParentObject()
 }
 
 // FUNCTION: BFME2 0x00063467 size=89 name=?restoreParentObject@W3DGhostObject@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::restoreParentObject()
+{
+	Drawable *draw = m_parentObject->getDrawable();
+	if (!draw)
+		return;
+
+	draw->setFullyObscuredByShroud(false);
+
+	for (DrawModule **dm = draw->getDrawModules(); *dm; ++dm)
+	{
+		RenderObjClass *robj = (*dm)->getRenderObject();
+		if (robj && robj->Peek_Scene() == 0)
+			W3DDisplay::m_3DScene->Add_Render_Object(robj);
+	}
+}
 
 // FUNCTION: BFME2 0x000634C0 size=33 name=?removeFromScene@W3DGhostObject@@IAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGhostObject::removeFromScene(Int playerIndex)

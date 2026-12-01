@@ -13,6 +13,8 @@
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/Matrix3D.h"
+#include "Lib/trig.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
@@ -51,6 +53,29 @@ Real TerrainLogic::getLayerHeight(Real x, Real y, PathfindLayerEnum layer, Coord
 }
 
 // FUNCTION: BFME2 0x0027CEDE size=337 name=?alignToTerrain@@YAXMABVCoord3D@@0AAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void alignToTerrain(Real angle, const Coord3D &pos, const Coord3D &normal, Matrix3D &mtx)
+{
+	Coord3D x, y, z;
+
+	z = normal;
+
+	x.x = Cos(angle);
+	x.y = Sin(angle);
+	x.z = 0.0f;
+	if (z.z != 0.0f)
+	{
+		// tilt the heading vector into the plane of the normal
+		x.z = -(x.x * z.x + x.y * z.y) / z.z;
+		x.normalize();
+	}
+
+	Coord3D::crossProduct(&z, &x, &y);
+	y.normalize();
+
+	mtx.Set(x.x, y.x, z.x, pos.x,
+		x.y, y.y, z.y, pos.y,
+		x.z, y.z, z.z, pos.z);
+}
 
 // FUNCTION: BFME2 0x0027D08D size=11 name=?ensureByte18@Rva0027D02F@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -511,6 +536,17 @@ Bool TerrainLogic::isPurposeOfPath(Waypoint *pWay, const AsciiString &label)
 }
 
 // FUNCTION: BFME2 0x00281E47 size=94 name=?getTriggerAreaByName@TerrainLogic@@UAEPAVPolygonTrigger@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+PolygonTrigger *TerrainLogic::getTriggerAreaByName(const AsciiString &name)
+{
+	for (PolygonTrigger *trigger = g_Va00DBD0F4->m_first; trigger; trigger = trigger->m_nextLayerArea)
+	{
+		AsciiString triggerName = trigger->m_triggerName;
+		if (name == triggerName)
+			return trigger;
+	}
+
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00281EA5 size=37 name=?updateBridgeDamageStates@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
 void TerrainLogic::updateBridgeDamageStates()

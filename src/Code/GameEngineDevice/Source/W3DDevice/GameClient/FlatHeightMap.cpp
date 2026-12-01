@@ -117,8 +117,19 @@ void setIsResourceTextureEnabled(ID3DXEffect *effect, D3DXHANDLE parameter)
 // FUNCTION: BFME2 0x000E2EB7 size=109 name=?setMapSize@@YAXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000E2F24 size=58 name=?setMapCellSize@@YAXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
+void setMapCellSize(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	const float cellSize = 10.0f;
+	const D3DXVECTOR4 size(cellSize, cellSize, 0.0f, 0.0f);
+	effect->SetVector(parameter, &size);
+}
 
 // FUNCTION: BFME2 0x000E2F5E size=25 name=?setMapHeightScale@@YAXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
+void setMapHeightScale(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	const float mapHeightScale = 0.0390625f;
+	effect->SetFloat(parameter, mapHeightScale);
+}
 
 // FUNCTION: BFME2 0x000E2F77 size=70 name=?setMapBorderWidth@@YAXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 
