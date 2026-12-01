@@ -8,9 +8,18 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:Z
 #include "Common/GameType.h"
 #include "GameLogic/Object.h"
+#include "GameClient/Image.h"
 #include "GameClient/W3DRadar.h"
 // FUNCTION: BFME2 0x0004D729 size=43 name=?rva0004D729@Rva0004D729@@QAEPAV1@PAXPAPAXPAHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D75B size=19 name=?clear@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
+void BfmeResetTextureRef::clear()
+{
+	if (m_factory)
+	{
+		m_factory->ReleaseRef();
+		m_factory = 0;
+	}
+}
 // FUNCTION: BFME2 0x0004D76E size=149 name=?Rva0004D76EBlend@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D803 size=50 name=?findFormat@@YA?AW4WW3DFormat@@QBW41@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -19,6 +28,38 @@
 // FUNCTION: BFME2 0x0004D855 size=136 name=?initializeTextureFormats@W3DRadar@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0004D8DD size=217 name=?deleteResources@W3DRadar@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRadar::deleteResources()
+{
+	// delete terrain resources used
+	m_terrainTexture.clear();
+	if (m_terrainImage)
+		::delete m_terrainImage;
+	m_terrainImage = NULL;
+
+	// delete overlay resources used
+	m_overlayTexture.clear();
+	if (m_overlayImage)
+		::delete m_overlayImage;
+	m_overlayImage = NULL;
+
+	// delete shroud resources used
+	m_shroudTexture.clear();
+	if (m_shroudImage)
+		::delete m_shroudImage;
+	m_shroudImage = NULL;
+
+	m_clearedTexture.clear();
+	if (m_clearedImage)
+		::delete m_clearedImage;
+	m_clearedImage = NULL;
+
+	m_alternateTerrainTexture.clear();
+	for (Int i = 0; i < 11; i++)
+	{
+		::delete m_extraImages[i];
+		m_extraImages[i] = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x0004D9B6 size=381 name=?reconstructViewBox@W3DRadar@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -108,6 +149,10 @@ void W3DRadar::interpolateColorForHeight(RGBColor *color, Real height, Real hiZ,
 // FUNCTION: BFME2 0x0004E3A6 size=12 name=?rva0004E3A6@Rva0004E3A6@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0004E3B2 size=63 name=?clearShroud@W3DRadar@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DRadar::clearShroud()
+{
+	m_clearedTexture.Get_Surface_Level().clear(false);
+}
 
 // FUNCTION: BFME2 0x0004E3F1 size=159 name=?rva0004E3F1@W3DRadar@@IAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -166,6 +211,14 @@ const char *Radar::GetSnapshotName() const
 // FUNCTION: BFME2 0x0004FAFF size=1510 name=?buildTerrainTexture@W3DRadar@@IAEXPAVTerrainLogic@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000500E5 size=27 name=?refreshTerrain@W3DRadar@@UAEXPAVTerrainLogic@@@Z evidence=N:ledger tier=B hypothesis:name:Z
+void W3DRadar::refreshTerrain(TerrainLogic *terrain)
+{
+	// extend base class
+	Radar::refreshTerrain(terrain);
+
+	// rebuild the entire terrain texture
+	buildTerrainTexture(terrain);
+}
 
 // FUNCTION: BFME2 0x00050125 size=1049 name=?rva00050125@W3DRadar@@QAEXPBVRadarObject@@PBVCursorTextureSlot@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
