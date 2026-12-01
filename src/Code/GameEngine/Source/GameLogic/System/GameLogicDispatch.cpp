@@ -5,6 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
+#include "Common/ThingTemplate.h"
+#include "GameLogic/AIGroup.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/GlobalRallyPointData.h"
+#include "GameLogic/Object.h"
+
+bool Rva0037711ADoSetRallyPoint(Object *obj, const Coord3D *pos, bool playFeedback, Object *target);
+
 // FUNCTION: BFME2 0x00376E92 size=466 name=?clearGameData@GameLogic@@QAEX_N0@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00377064 size=168 name=?rva00377064@Rva00377064@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:Z
@@ -14,10 +22,29 @@
 // FUNCTION: BFME2 0x0037711A size=866 name=?Rva0037711ADoSetRallyPoint@@YA_NPAVObject@@PBVCoord3D@@_N0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0037747C size=47 name=?Rva0037747CSetGlobalRallyPoint@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0037747CSetGlobalRallyPoint(Object *obj, void *userData)
+{
+	GlobalRallyPointData *data = static_cast<GlobalRallyPointData *>(userData);
+	if (obj->getTemplate()->isKindOf(KINDOF_AUTO_RALLYPOINT))
+	{
+		if (Rva0037711ADoSetRallyPoint(obj, &data->position, false, 0))
+			++data->count;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003774AB size=332 name=?Rva003774ABSetGlobalRallyPoint@@YAXPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003775F7 size=28 name=?getSingleObjectFromSelection@@YIPAVObject@@PBVAIGroup@@@Z evidence=N:ledger tier=B hypothesis:K
+Object *__fastcall getSingleObjectFromSelection(const AIGroup *currentlySelectedGroup)
+{
+	if (currentlySelectedGroup)
+	{
+		const _STL::vector<ObjectID> &selectedObjects = const_cast<AIGroup *>(currentlySelectedGroup)->getAllIDs();
+		return TheGameLogic->findObjectByID(*selectedObjects.begin());
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00377613 size=13776 name=?logicMessageDispatcher@GameLogic@@QAEXPAVGameMessage@@PAX@Z evidence=N:ledger tier=A
 
