@@ -5,9 +5,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/GameMemory.h"
+#include "GameClient/PostEffectManager.h"
+
 // FUNCTION: BFME2 0x00101F31 size=43 name=?rva00101F31@Rva001021F7@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
+AsciiString PostEffectManager::getCurrentEffectName()
+{
+	if (m_current)
+		return m_current->getName();
+	return AsciiString::TheEmptyString;
+}
 
 // FUNCTION: BFME2 0x00102026 size=97 name=?rva00102026@Rva00102026@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void PostEffectManager::releaseCurrentEffect()
+{
+	AsciiString name = m_current->getName();
+	if (name.compare(TheLookupTablePostEffectName) == 0)
+		::delete m_current;
+	m_current = NULL;
+}
 
 // FUNCTION: BFME2 0x00102087 size=51 name=?rva00102087@Rva00102087@@QAEPAUEvaMessageInfo@@PAU2@0@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -16,7 +32,6 @@
 // FUNCTION: BFME2 0x00102215 size=38 name=?Rva00102215Get@@YAPAVRva001021F7@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0010223B size=36 name=?rva0010223B@Rva0010223B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
-
 
 // FUNCTION: BFME2 0x00102284 size=64 name=?rva00102284@Rva0010225F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 
