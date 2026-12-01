@@ -5,15 +5,48 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+
+#include "GameClient/W3DFireManager.h"
+
 // FUNCTION: BFME2 0x00098565 size=14 name=?rva00098565@Rva00098667Product@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DFireManager::reset()
+{
+	FireManager::reset();
+	m_nextScorchFrame = 0;
+}
 
 // FUNCTION: BFME2 0x00098573 size=95 name=?rva00098573@Rva00098573@@QAEPAMPAMHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000985D2 size=18 name=?unlinkAndClear@Rva000985D2HandlePrefix@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0009862E size=29 name=?rva0009862E@Rva0009862E@@QAE?AURva00SlotFloat3@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+RGBColor FireManager::getCellColor(Int cellX, Int cellY)
+{
+	return RGBColor(1.0f, 1.0f, 1.0f);
+}
 
 // FUNCTION: BFME2 0x00098690 size=87 name=?destroyParticleSystems@Rva00098690@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DFireManager::destroyParticleSystems()
+{
+	if (m_smallSystem)
+	{
+		m_smallSystem->destroy();
+		if (m_smallSystem.m_system)
+		{
+			m_smallSystem.unlink();
+			m_smallSystem.m_system = NULL;
+		}
+	}
+	if (m_largeSystem)
+	{
+		m_largeSystem->destroy();
+		if (m_largeSystem.m_system)
+		{
+			m_largeSystem.unlink();
+			m_largeSystem.m_system = NULL;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0009873C size=344 name=?createParticleSystems@Rva00098690@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
