@@ -2,4 +2,19 @@
 // object=G0050B16F name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0050B16F size=141 name=?rva0050B16F@DOTNugget@@QAE_NPAXPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
+#include "Common/INI.h"
+#include "GameLogic/WeaponEffects/OpenGateNugget.h"
+
 // FUNCTION: BFME2 0x0050B23B size=77 name=?parseFromINI@OpenGateNugget@@SAXPAVINI@@PAX1PBX@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-gap-unit
+void OpenGateNugget::parseFromINI(INI *ini, void *instance, void *store, const void *userData)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "Radius", INI::parseReal, NULL, offsetof(OpenGateNugget, m_radius) },
+		{ 0, 0, 0, 0 }
+	};
+	MultiIniFieldParse p;
+	p.add(WeaponEffectNugget::getFieldParse());
+	p.add(dataFieldParse);
+	ini->initFromINIMulti(instance, p);
+}
