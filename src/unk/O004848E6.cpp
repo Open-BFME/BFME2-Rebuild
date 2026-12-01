@@ -8,7 +8,10 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/PassiveAreaEffectBehaviorModuleData.h"
+#include "Common/Xfer.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
+// The list<ObjectID> transfer xfer calls (map: Rva0036ABAFXfer).
+Xfer *Rva0036ABAFXfer(Xfer *xfer, std::list<ObjectID> *list);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C4A388), read back
 // entry by entry from the image.
@@ -59,6 +62,13 @@ NameKeyType PassiveAreaEffectBehavior::getModuleNameKey() const
 // FUNCTION: BFME2 0x00484B6B size=209 name=?update@PassiveAreaEffectBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00484C58 size=51 name=?xfer@PassiveAreaEffectBehavior@@MAEXPAVXfer@@@Z evidence=N:ledger
+void PassiveAreaEffectBehavior::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	UpdateModule::xfer(xfer);
+	*xfer == m_unk0x20;
+	Rva0036ABAFXfer(xfer, &m_unk0x24);
+}
 
 // FUNCTION: BFME2 0x00484C8B size=361 name=?rva00484C8B@PassiveAreaEffectBehavior@@UAEXXZ evidence=?:placeholder
 
