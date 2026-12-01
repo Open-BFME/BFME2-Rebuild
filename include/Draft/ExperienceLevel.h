@@ -35,6 +35,11 @@ public:
 	ExperienceLevel(const ExperienceLevel &that);						// 0x00289CEB
 	virtual ~ExperienceLevel();											// 0x002894A2
 	Bool operator<(const ExperienceLevel &that) const;					// 0x00288621
+	ExperienceLevel *friend_getFinalOverride()
+	{
+		Overridable *final = Overridable::friend_getFinalOverride();
+		return static_cast<ExperienceLevel *>(final);
+	}
 
 	UnsignedByte m_unk0x10[0x8];										// 0x10 not placed by the table
 	Int m_requiredExperience;											// 0x18

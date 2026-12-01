@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/ExperienceLevelStore.h"
+
 // FUNCTION: BFME2 0x00288621 size=46 name=??MExperienceLevel@@QBE_NABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0028864F size=46 name=?rva0028864F@Overridable@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0028867D size=37 name=?Rva0028867DCheck@@YA_NPBX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
@@ -17,10 +19,31 @@
 // FUNCTION: BFME2 0x00288739 size=23 name=?Rva00288739Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x0028878C size=16 name=?rva0028878C@Rva00285A16@@QAE_NPBVExperienceLevel@@ABV2@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x0028879C size=28 name=?GetLevelRank@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
+Int ExperienceLevelStore::GetLevelRank(ExperienceLevelHandle handle) const
+{
+	ExperienceLevel *level = &*handle.m_level;
+	if (level->friend_getNextOverride())
+		level = level->friend_getFinalOverride();
+	return level->m_rank;
+}
 
 // FUNCTION: BFME2 0x002887B8 size=25 name=?GetRequiredExperience@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
+Int ExperienceLevelStore::GetRequiredExperience(ExperienceLevelHandle handle) const
+{
+	ExperienceLevel *level = &*handle.m_level;
+	if (level->friend_getNextOverride())
+		level = level->friend_getFinalOverride();
+	return level->m_requiredExperience;
+}
 
 // FUNCTION: BFME2 0x002887D1 size=25 name=?GetExperienceAwardForLevel@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
+Int ExperienceLevelStore::GetExperienceAwardForLevel(ExperienceLevelHandle handle) const
+{
+	ExperienceLevel *level = &*handle.m_level;
+	if (level->friend_getNextOverride())
+		level = level->friend_getFinalOverride();
+	return level->m_experienceAward;
+}
 
 // FUNCTION: BFME2 0x0028881C size=45 name=?rva0028881C@Rva0028881C@@QAEXPAX@Z evidence=?:placeholder tier=A
 
