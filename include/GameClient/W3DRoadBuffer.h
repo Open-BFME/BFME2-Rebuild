@@ -128,6 +128,7 @@ class W3DRoadBuffer
 	friend class BaseHeightMapRenderObjClass;
 
 public:
+	void setMap(WorldHeightMap *pMap);						// Counts the map's reference and keeps it.
 	void loadRoads();										// Loads the roads from the map objects list.
 	void updateLighting();									// Updates the diffuse lighting in the buffers.
 
