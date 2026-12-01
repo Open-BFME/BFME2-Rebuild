@@ -21,7 +21,6 @@ class CivilianSpawnUpdateModuleData : public ModuleData
 {
 public:
 	CivilianSpawnUpdateModuleData();
-	virtual ~CivilianSpawnUpdateModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
