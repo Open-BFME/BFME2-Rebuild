@@ -611,18 +611,6 @@ void RandomTextureMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
 
 
 // FUNCTION: BFME2 0x00183B00 size=1028 name=??D@YA?AVMatrix4x4@@ABV0@0@Z evidence=N:ledger tier=L hypothesis:name:L
-Matrix4x4 operator*(const Matrix4x4 &a, const Matrix4x4 &b)
-{
-	#define ROWCOL(i, j) a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] + a[i][3] * b[3][j]
-
-	return Matrix4x4(
-		Vector4(ROWCOL(0, 0), ROWCOL(0, 1), ROWCOL(0, 2), ROWCOL(0, 3)),
-		Vector4(ROWCOL(1, 0), ROWCOL(1, 1), ROWCOL(1, 2), ROWCOL(1, 3)),
-		Vector4(ROWCOL(2, 0), ROWCOL(2, 1), ROWCOL(2, 2), ROWCOL(2, 3)),
-		Vector4(ROWCOL(3, 0), ROWCOL(3, 1), ROWCOL(3, 2), ROWCOL(3, 3)));
-
-	#undef ROWCOL
-}
 
 // FUNCTION: BFME2 0x00183F10 size=60 name=?Clone@ScaleTextureMapperClass@@UBEPAVTextureMapperClass@@XZ evidence=N:ledger tier=L hypothesis:name:L
 TextureMapperClass *ScaleTextureMapperClass::Clone(void) const
