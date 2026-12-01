@@ -35,11 +35,13 @@ class AssetList;
 class Object;
 class Coord3D;
 struct ProjectileNuggetFireInfo;
+struct FieldParse;
 
 class WeaponEffectNugget
 {
 public:
 	WeaponEffectNugget();								// 0x0050775B
+	static const FieldParse *getFieldParse();
 	virtual ~WeaponEffectNugget();						// 0x00507823
 	virtual Bool canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim);	// 1, 0x005075D6
 	virtual Bool slot02(const ProjectileNuggetFireInfo *info, Int arg);				// 2, 0x0050774A
