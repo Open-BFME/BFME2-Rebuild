@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/LargeGroupAudioGridCell.h"
+
 // FUNCTION: BFME2 0x005C815B size=27 name=?method_005C815B@HostClass005C815B@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C8176 size=98 name=?rva005C8176@Rva005C8176@@QAEPAXUFloatPair@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -20,12 +22,58 @@
 // FUNCTION: BFME2 0x005C83C0 size=13 name=?get@Rva005C83C0DivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C879E size=61 name=?initOverlappingCells@LargeGroupAudioGridCell@@QAEXPAPAV1@@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::initOverlappingCells(LargeGroupAudioGridCell **cells)
+{
+	m_missingNeighbors = 0;
+	for (Int i = 0; i < NUM_OVERLAPPING_CELLS; ++i)
+	{
+		if (cells[i] == NULL)
+		{
+			++m_missingNeighbors;
+		}
+		m_overlappingCells[i] = cells[i];
+	}
+}
 
 // FUNCTION: BFME2 0x005C87DB size=29 name=?subtractFromWeight@LargeGroupAudioGridCell@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::subtractFromWeight(UnsignedShort weight)
+{
+	if (m_weight < weight)
+	{
+		m_weight = 0;
+	}
+	else
+	{
+		m_weight -= weight;
+	}
+}
 
 // FUNCTION: BFME2 0x005C87F8 size=85 name=?setOverlappedLocking@LargeGroupAudioGridCell@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::setOverlappedLocking(Bool lock)
+{
+	Char delta = lock ? 1 : -1;
+	for (Int i = 0; i < NUM_OVERLAPPING_CELLS; ++i)
+	{
+		if (m_overlappingCells[i] != NULL)
+		{
+			m_overlappingCells[i]->m_lockCount += delta;
+		}
+	}
+	m_lockCount += delta;
+}
 
 // FUNCTION: BFME2 0x005C884D size=41 name=?addToWeight@LargeGroupAudioGridCell@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::addToWeight(UnsignedShort weight)
+{
+	if (m_weight + weight < m_weight)
+	{
+		m_weight = 0xFFFF;
+	}
+	else
+	{
+		m_weight += weight;
+	}
+}
 
 // FUNCTION: BFME2 0x005C8876 size=546 name=?getPreferredAudioPosition@LargeGroupAudioGridCell@@QAE?AURva005C8876Position@@PAURva005C8876Grid@@@Z evidence=N:ledger tier=B hypothesis:K
 
