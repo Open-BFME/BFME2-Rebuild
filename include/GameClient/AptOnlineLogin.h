@@ -5,7 +5,15 @@
 #include "Common/GameSpyLoginPreferences.h"
 #include "GameClient/AptOnlineScreen.h"
 
-class AptOnline;
+#include "GameClient/AptOnline.h"
+
+class AptOnline::Login : public AptOnlineScreen
+{
+public:
+	void OfficialSite(const char *);
+	void GameSpy(const char *);
+	void ServiceTerms(const char *);
+};
 
 class AptOnlineLogin : public AptOnlineScreen
 {
