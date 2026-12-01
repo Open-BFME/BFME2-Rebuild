@@ -1,3 +1,5 @@
+#include "GameClient/W3DScriptedModelDraw.h"
+#include "GameLogic/Module/W3DModelDrawModuleData.h"
 #include "GameClient/W3DTornadoDraw.h"
 #include "GameClient/W3DProjectileStreamDraw.h"
 #include "GameClient/W3DLightDraw.h"
@@ -41,6 +43,13 @@ Module *W3DDefaultDraw::friend_newModuleInstance(Thing *thing, const ModuleData 
 }
 // FUNCTION: BFME2 0x0006489B size=59 name=?friend_newModuleInstance@W3DScriptedModelDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000648D6 size=84 name=?friend_newModuleData@W3DScriptedModelDraw@@SAPAVModuleData@@PAVINI@@@Z evidence=X:map request tier=B hypothesis:mm1-neighbour-callers
+ModuleData *W3DScriptedModelDraw::friend_newModuleData(INI *ini)
+{
+	W3DModelDrawModuleData *data = new W3DModelDrawModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, W3DModelDrawModuleData::buildFieldParse);
+	return data;
+}
 // FUNCTION: BFME2 0x0006492A size=56 name=?friend_newModuleInstance@W3DLaserDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 Module *W3DLaserDraw::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
