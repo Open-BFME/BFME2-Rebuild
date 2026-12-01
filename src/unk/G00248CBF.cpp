@@ -9,6 +9,10 @@ Bool BfmeNetAddress::Rva00248CBF(const BfmeNetAddress *other) const
 	return m_ip == other->m_ip && m_port == other->m_port;
 }
 // FUNCTION: BFME2 0x00248CDD size=30 name=?rva00248CDD@Rva00248CDD@@QBE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Bool BfmeNetAddress::Rva00248CDD(const BfmeNetAddress *other) const
+{
+	return m_ip != other->m_ip || m_port != other->m_port;
+}
 // FUNCTION: BFME2 0x00248CFB size=13 name=?set@Rva00248CFBByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00248D08 size=5 name=?markAsOverride@Overridable@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00248D0D size=7 name=?get@Rva00248D0DByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
