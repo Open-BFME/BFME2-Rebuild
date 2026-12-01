@@ -1,7 +1,12 @@
 // cl: /O1
+#include <string.h>
+#include <stdlib.h>
 #include "GameClient/AptSpellStore.h"
-extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned int);
-extern "C" __declspec(dllimport) int __cdecl atoi(const char *);
+#include "GameClient/InGameUI.h"
+#include "GameLogic/GameLogic.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "Common/PlayerTemplate.h"
 void Rva0043C96FEnable();
 struct GlobalA03314;
 extern GlobalA03314 *g_Va00A03314;
@@ -68,10 +73,35 @@ void AptSpellStore::OnRollOutBttnSpell(const char *name)
 }
 
 // FUNCTION: BFME2 0x0043C8A3 size=65 name=?InputEnabled@AptSpellStore@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void AptSpellStore::InputEnabled(int index, char *buffer, bool query)
+{
+	if (index == 0 && !query)
+	{
+		const char *text;
+		if (TheGameLogic->getGameMode() != 6)
+			text = TheInGameUI->m_engineInputEnabled ? "1" : "0";
+		else
+			text = "1";
+		strcpy(buffer, text);
+	}
+}
 
 // FUNCTION: BFME2 0x0043C8E4 size=79 name=?rva0043C8E4@AptSpellStore@@QAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0043C933 size=54 name=?Rva0043C933Get@@YAHXZ evidence=?:placeholder tier=A
+int Rva0043C933Get()
+{
+	if (TheGameLogic->rva0023C6FD())
+		return 2;
+	Player *player = ThePlayerList->getLocalPlayer();
+	if (player != 0)
+	{
+		const PlayerTemplate *playerTemplate = player->getPlayerTemplate();
+		if (playerTemplate != 0 && playerTemplate->m_evil)
+			return 1;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0043C969 size=6 name=?Rva0043C969Get@@YAHXZ evidence=?:placeholder tier=A
 int Rva0043C969Get(void)
