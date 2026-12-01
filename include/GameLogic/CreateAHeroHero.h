@@ -18,6 +18,7 @@
 
 class CommandButton;
 class Object;
+class Xfer;
 class UnicodeString;
 
 // A running CRC of hero state: the CRC value at +0 and a set flag at +4, as
@@ -55,6 +56,11 @@ public:
 	Bool rva00406F27(Int value);													// 0x00406F27: sets the green colour word
 	Bool rva00406F3C(Int value);													// 0x00406F3C: sets the blue colour word
 	Bool SetDefaultColors();														// 0x00407020: the colours from the manager
+	Int rva00406E53();													// 0x00406E53: the manager's stat count for this class and subclass
+	Int rva00406E65(UnsignedInt stat);								// 0x00406E65: the name key of one stat
+	Int rva00406E7D();													// 0x00406E7D: the manager's award count
+	Int rva00406E8F(UnsignedInt award);							// 0x00406E8F: the name key of one award
+	void rva00406EBF(Xfer *xfer);								// 0x00406EBF: transfers with the flag raised
 	Bool rva00406E47(Int value);													// 0x00406E47: stores the hero's object id
 	char rva004079D5(Int key, Int *out);											// 0x004079D5: finds a bling group; stores its node
 	Int GetBlingCount(Int blingKey) const;											// 0x004079F4: ids in the bling group

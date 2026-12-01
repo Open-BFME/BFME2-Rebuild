@@ -49,16 +49,38 @@ bool CreateAHeroHero::rva00406E47(int value)
 }
 
 // FUNCTION: BFME2 0x00406E53 size=18 name=?rva00406E53@Rva00406E53@@QAEHXZ evidence=?:placeholder
+int CreateAHeroHero::rva00406E53()
+{
+	return TheCreateAHeroManager->GetStatCount(m_heroClass, m_heroSubclass);
+}
 
 // FUNCTION: BFME2 0x00406E65 size=24 name=?rva00406E65@Rva00406E65@@QAEHI@Z evidence=?:placeholder
+int CreateAHeroHero::rva00406E65(UnsignedInt stat)
+{
+	return TheCreateAHeroManager->GetStatNameKey(m_heroClass, m_heroSubclass, stat);
+}
 
 // FUNCTION: BFME2 0x00406E7D size=18 name=?rva00406E7D@Rva00406E7D@@QAEHXZ evidence=?:placeholder
+int CreateAHeroHero::rva00406E7D()
+{
+	return TheCreateAHeroManager->GetAwardCount(m_heroClass, m_heroSubclass);
+}
 
 // FUNCTION: BFME2 0x00406E8F size=24 name=?rva00406E8F@Rva00406E8F@@QAEHI@Z evidence=?:placeholder
+int CreateAHeroHero::rva00406E8F(UnsignedInt award)
+{
+	return TheCreateAHeroManager->GetAwardNameKey(m_heroClass, m_heroSubclass, award);
+}
 
 // FUNCTION: BFME2 0x00406EA7 size=24 name=?HasEarnedAward@CreateAHeroHero@@QBE_NPBVCreateAHeroAward@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00406EBF size=24 name=?rva00406EBF@Rva00406EBF@@QAEXPAVXfer@@@Z evidence=?:placeholder
+void CreateAHeroHero::rva00406EBF(Xfer *xfer)
+{
+	m_flag70 = true;
+	this->xfer(xfer);
+	m_flag70 = false;
+}
 
 // FUNCTION: BFME2 0x00406ED7 size=38 name=?GetButtonForLevel@CreateAHeroHero@@QAEPBVCommandButton@@H@Z evidence=N:ledger
 const CommandButton *CreateAHeroHero::GetButtonForLevel(Int idx)
