@@ -189,6 +189,7 @@ class W3DView : public View, public SubsystemInterface
 public:
 	W3DView();
 	virtual ~W3DView();						// slot 0: deleting destructor 0x0008DE5E, destructor 0x0008BD5E
+	void setZoomToDefault();				// 0x0008D477: Zero Hour's name
 
 	// ---- View's slots that W3DView overrides, in slot order (names and signatures as View.h declares them) ----
 	virtual void init();	// slot 4, 0x0008C224
