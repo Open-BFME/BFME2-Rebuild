@@ -14,6 +14,10 @@
 // FUNCTION: BFME2 0x00004E0F size=55 name=?isInRegionNoZ@Region3D@@QBE_NPBVCoord3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004E46 size=77 name=?isInRegionWithZ@Region3D@@QBE_NPBVCoord3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004E93 size=6 name=?width@IRegion3D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Int IRegion3D::width() const
+{
+	return hi.x - lo.x;
+}
 // FUNCTION: BFME2 0x00004E99 size=7 name=?height@IRegion3D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Int IRegion3D::height() const
 {
