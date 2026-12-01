@@ -5,7 +5,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "Common/ThingTemplate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/SkirmishAI/AIUpgrade.h"
+#include "GameLogic/SkirmishAI/AIUpgradeHeuristicFactoryUnlock.h"
+#include "GameLogic/SkirmishAI/ArmyDefinition.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+
 // FUNCTION: BFME2 0x005DA67F size=116 name=?rva005DA67F@AIUpgradeHeuristicFactoryUnlock@@UAEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers
+// The upgrade is worth taking when the owner's army wants any unit it unlocks in the current phase.
+int AIUpgradeHeuristicFactoryUnlock::rva005DA67F(int)
+{
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(
+		TheGameLogic->findObjectByID(m_upgrade->getBuilderID())->getControllingPlayer());
+	for (_STL::vector<const ThingTemplate *>::iterator it = m_unlockedTemplates.begin(); it != m_unlockedTemplates.end(); ++it)
+	{
+		const ThingTemplate *thing = *it;
+		StringBase<char> *entry = static_cast<Rva0041F449 *>(brain->m_armyDefinition)->rva0041F449(thing->getName());
+		ArmyMemberDefinition *member = static_cast<ArmyMemberDefinition *>(entry);
+		if (member && *member->getPercentageOfArmy(brain->m_phase) > 0.0f)
+			return 1;
+	}
+	return 0;
+}
+
 // FUNCTION: BFME2 0x005DA6F3 size=230 name=??0AIUpgradeHeuristicFactoryUnlock@@QAE@PAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x005DA7F5 size=60 name=??1AIUpgradeHeuristicFactoryUnlock@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
