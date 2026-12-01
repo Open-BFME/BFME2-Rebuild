@@ -16,6 +16,12 @@
 // FUNCTION: BFME2 0x00421876 size=9 name=?get@Rva00421876SarAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004219F4 size=34 name=?Rva004219F4DistSquared@@YAMPBM0@Z evidence=?:placeholder tier=B hypothesis:cohesion
+float Rva004219F4DistSquared(const float *a, const float *b)
+{
+	float dx = b[14] - a[0];
+	float dy = b[15] - a[1];
+	return dx * dx + dy * dy;
+}
 
 // FUNCTION: BFME2 0x00421A16 size=53 name=?rva00421A16@Rva00421A16@@QAE_NPBM0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
