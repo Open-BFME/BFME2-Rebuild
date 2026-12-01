@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
+#include "GameClient/W3DTerrainTracks.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
 // FUNCTION: BFME2 0x00083CB2 size=37 name=?rva00083CB2@Rva00083CB2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00083CD7 size=18 name=?rva00083CD7@Rva00083CD7Owner@@QAEXPAVRva00083CB2@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -14,6 +17,11 @@
 // FUNCTION: BFME2 0x00083D54 size=264 name=?ReAcquireResources@TerrainTracksRenderObjClassSystem@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x00083E5C size=43 name=?rva00083E5C@Rva00083E5C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void TerrainTracksRenderObjClassSystem::ReleaseResources()
+{
+	if (m_indexBuffer) { m_indexBuffer->Release_Ref(); m_indexBuffer = NULL; }
+	if (m_vertexBuffer) { m_vertexBuffer->Release_Ref(); m_vertexBuffer = NULL; }
+}
 
 // FUNCTION: BFME2 0x00083E87 size=136 name=?rva00083E87@Rva00083CE9Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
