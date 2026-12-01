@@ -22,6 +22,29 @@
 // FUNCTION: BFME2 0x0057A382 size=39 name=?rva0057A382@Rva0057A382@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0057A3B2 size=33 name=?GetPhaseIndicatorIndex@StrategicHUD@@YAHH@Z evidence=N:ledger tier=A
+namespace StrategicHUD {
+
+// Each row maps a phase to its indicator index.
+static const int s_phaseIndicators[6][2] = {
+	{ 0, 0 },
+	{ 1, 1 },
+	{ 2, 2 },
+	{ 3, 3 },
+	{ 4, 4 },
+	{ 5, 4 },
+};
+
+int GetPhaseIndicatorIndex(int phase)
+{
+	for (unsigned int i = 0; i < 6; ++i)
+	{
+		if (phase == s_phaseIndicators[i][0])
+			return s_phaseIndicators[i][1];
+	}
+	return -1;
+}
+
+}
 
 // FUNCTION: BFME2 0x0057A3D3 size=4 name=?get@Rva0057A3D3ByteField@@QBEEXZ evidence=?:placeholder tier=A
 
