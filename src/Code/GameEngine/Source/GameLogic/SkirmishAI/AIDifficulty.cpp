@@ -4,7 +4,37 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameLogic/SkirmishAI/AIDifficulty.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "GameLogic/SkirmishAI/SkirmishAI.h"
+#include "Common/Player.h"
+#include "Common/RandomValue.h"
+
 // FUNCTION: BFME2 0x0058AEBC size=139 name=?allowEconomyUpgrade@AIDifficulty@@QAE_NPAVRva002A9BF2@@@Z evidence=N:ledger tier=A
+Bool AIDifficulty::allowEconomyUpgrade(Player *player)
+{
+	Int difficulty = player->getPlayerDifficulty();
+	AIDifficultyEntry entry = TheSkirmishAIManager->m_difficultyTable[difficulty];
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(player);
+	if (brain->m_teamsBuilt + brain->m_teamsQueued < entry.m_economyUpgradeTeamLimit)
+	{
+		if ((Real)entry.m_economyUpgradeNumerator / (Real)entry.m_economyUpgradeDenominator < 1.0f)
+		return GetGameLogicRandomValue(0, entry.m_economyUpgradeDenominator - 1, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AIDifficulty.cpp", 0x2D) < entry.m_economyUpgradeNumerator;
+		return true;
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x0058AFB3 size=139 name=?allowOffensiveTactic@AIDifficulty@@QAE_NPAVRva002A9BF2@@@Z evidence=N:ledger tier=A
+Bool AIDifficulty::allowOffensiveTactic(Player *player)
+{
+	Int difficulty = player->getPlayerDifficulty();
+	if (difficulty == 0 && TheSkirmishAIManager->rva002A8AB1(player)->m_phase == 0)
+		return false;
+	AIDifficultyEntry entry = TheSkirmishAIManager->m_difficultyTable[difficulty];
+	if ((Real)entry.m_offensiveTacticNumerator / (Real)entry.m_offensiveTacticDenominator < 1.0f)
+		return GetGameLogicRandomValue(0, entry.m_offensiveTacticDenominator - 1, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AIDifficulty.cpp", 0x5B) < entry.m_offensiveTacticNumerator;
+	return true;
+}
 

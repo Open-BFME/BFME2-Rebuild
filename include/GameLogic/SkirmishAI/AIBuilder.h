@@ -31,7 +31,10 @@ public:
 	void rva004EC07D(TeamPrototype *team);	// forwards to the team builder at +0x90
 	void rva004EC2D4(ObjectID objectID);	// dozer completion
 
-	unsigned char m_unk0x00[0x15C];
+	unsigned char m_unk0x00[0xCC];
+	UnsignedInt m_teamsBuilt;	// +0xCC inside the team builder
+	UnsignedInt m_teamsQueued;	// +0xD0 inside the team builder
+	unsigned char m_unk0xD4[0x88];
 };
 typedef char AIBuilderSize[(sizeof(AIBuilder) == 0x15C) ? 1 : -1];
 
