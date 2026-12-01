@@ -581,6 +581,11 @@ TeamsInfoRec &TeamsInfoRec::operator=(const TeamsInfoRec &that)
 }
 
 // FUNCTION: BFME2 0x0032DDDE size=38 name=?clear@SidesList@@QAEXXZ evidence=N:ledger tier=A
+void SidesList::clear()
+{
+	emptySides();
+	emptyTeams();
+}
 
 // FUNCTION: BFME2 0x0032DE04 size=527 name=?addPlayerByTemplate@SidesList@@QAEHABVAsciiString@@@Z evidence=N:ledger tier=A
 
