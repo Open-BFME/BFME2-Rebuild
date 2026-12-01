@@ -5,6 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <ctype.h>
+#include <stdlib.h>
+#include "GameClient/ArmyUnitIconMovieClip.h"
+
 // FUNCTION: BFME2 0x005FD034 size=19 name=?rva005FD034@Rva005FD034@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FD047 size=4 name=?get@Rva005FD047ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
@@ -14,8 +18,26 @@
 // FUNCTION: BFME2 0x005FD05E size=11 name=?Get_Shader_Array@GapFillerClass@@QBEPAVShaderClass@@H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FD069 size=59 name=?OnUpgradeIconRollOver@ArmyUnitIconMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyUnitIconMovieClip::OnUpgradeIconRollOver(const char *path)
+{
+	if (path != NULL && isdigit(*path))
+	{
+		int index = atoi(path);
+		if (index >= 0 && index < UPGRADE_ICON_COUNT && m_upgradeIcons[index] != NULL)
+			m_hoveredUpgrade = index;
+	}
+}
 
 // FUNCTION: BFME2 0x005FD0A4 size=58 name=?OnUpgradeIconRollOut@ArmyUnitIconMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyUnitIconMovieClip::OnUpgradeIconRollOut(const char *path)
+{
+	if (path != NULL && isdigit(*path))
+	{
+		int index = atoi(path);
+		if (index >= 0 && index < UPGRADE_ICON_COUNT && m_hoveredUpgrade == index)
+			m_hoveredUpgrade = -1;
+	}
+}
 
 // FUNCTION: BFME2 0x005FD0FA size=157 name=?SetUpgradeIconImage@ArmyUnitIconMovieClip@StrategicHUD@@QAEXHPBVImage@@@Z evidence=N:ledger tier=A
 
