@@ -12,6 +12,7 @@
 #define BFME2_POOLEDSTRING_H
 
 class AsciiString;
+class Debug;
 
 // The one-byte trait object compareRange takes (the narrow workers never read it).
 struct CharCompare
@@ -46,9 +47,19 @@ public:
 		char m_text[1];				// +8
 	};
 
+	PooledString();												// 0x0060B7C4
+	PooledString(const char *str);								// 0x0060B7CD
 	PooledString(const AsciiString &that);						// 0x0060BE03
 
+	PooledString &operator=(const char *str);					// 0x0060B80E
 	PooledString &operator=(const AsciiString &that);			// 0x0060BE7F
+
+	int getLength() const;										// 0x0060B7E2
+	bool isEmpty() const;										// 0x0060B7EF
+	bool isNotEmpty() const;									// 0x0060B7FB
+	void clear();												// 0x0060B807
+	unsigned int getIdNoCase() const;							// 0x0060B820
+	bool isEqualNoCase(const PooledString &that) const;			// 0x0060B82B
 
 	int compare(const char *str, int len) const;				// 0x0060BCAB
 	int compare(const char *str) const;							// 0x0060BD47
@@ -59,10 +70,13 @@ public:
 	int compareNoCase(const PooledString &that) const;			// 0x0060BDB3
 	int compareNoCase(const AsciiString &that) const;			// 0x0060BE55
 
+	static StringEntry m_null;
 	StringEntry *m_entry;										// +0
 private:
 	void setString(const char *text);
 };
 // SIZE 0x4
+
+Debug &operator<<(Debug &dbg, const PooledString &str);		// 0x0060B84F
 
 #endif
