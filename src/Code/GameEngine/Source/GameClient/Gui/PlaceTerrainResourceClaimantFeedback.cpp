@@ -5,12 +5,55 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/Color.h"
+#include "GameClient/DisplayString.h"
+#include "GameClient/DisplayStringManager.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/FontLibrary.h"
+#include "GameClient/Mouse.h"
+#include "GameClient/PlaceTerrainResourceClaimantFeedback.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "GameClient/View.h"
+#include "GameLogic/Module/TerrainResourceBehaviorModuleData.h"
+
+inline const int &lesserOf(const int &a, const int &b)
+{
+	return b < a ? b : a;
+}
+
+inline const int &greaterOf(const int &a, const int &b)
+{
+	return a < b ? b : a;
+}
+
+inline void setStringCoord(ICoord2D &coord, int x, int y)
+{
+	coord.x = x;
+	coord.y = y;
+}
+
 // FUNCTION: BFME2 0x004E624D size=38 name=?rva004E624D@Rva004E624D@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004E6273 size=34 name=?rva004E6273@Rva004E6273@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E6295 size=119 name=?rva004E6295@Impl@PlaceTerrainResourceClaimantFeedback@@QAEMXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E6328 size=179 name=?updateStringPos@Impl@PlaceTerrainResourceClaimantFeedback@@QAEXPAUICoord2D@@@Z evidence=N:ledger tier=B hypothesis:K
+void PlaceTerrainResourceClaimantFeedback::Impl::updateStringPos(ICoord2D *pos)
+{
+	if (pos)
+		m_stringPos = *pos;
+	else
+		m_stringPos = TheMouse->m_currMouse.pos;
+
+	int width;
+	int height;
+	m_percentageString->getSize(&width, &height);
+	m_stringPos.x += width / -2;
+	m_stringPos.y += -20 - height;
+
+	m_stringPos.x = greaterOf(lesserOf(m_stringPos.x, TheTacticalView->getWidth() - width), 0);
+	m_stringPos.y = greaterOf(lesserOf(m_stringPos.y, TheTacticalView->getHeight() - height), 0);
+}
 
 // FUNCTION: BFME2 0x004E63DB size=7 name=?rva004E63DB@Rva004E63DB@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -19,8 +62,46 @@
 // FUNCTION: BFME2 0x004E6455 size=378 name=?update@Impl@PlaceTerrainResourceClaimantFeedback@@QAEXPAUICoord2D@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004E65CF size=191 name=?createPotentialClaimDecal@Impl@PlaceTerrainResourceClaimantFeedback@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void PlaceTerrainResourceClaimantFeedback::Impl::createPotentialClaimDecal()
+{
+	Shadow::ShadowTypeInfo info;
+	info.m_texture = m_params->m_decalTexture;
+	info.m_allowUpdates = false;
+	info.m_allowWorldAlign = true;
+	info.m_type = 0x2000;
+	info.m_sizeX = info.m_sizeY = m_data->m_radius * 2.0f;
+	m_claimDecal = TheProjectedShadowManager->addDecal(&info);
+	if (m_claimDecal)
+	{
+		m_claimDecal->setAngle(0.0f);
+		m_claimDecal->setColor(0xffff8000);
+		m_claimDecal->setPosition(*m_drawable->getPosition());
+		m_claimDecal->m_largeRadius = true;
+		m_claimDecal->setOpacity(0x80);
+	}
+}
 
 // FUNCTION: BFME2 0x004E6693 size=7 name=?rva004E6693@PlaceTerrainResourceClaimantFeedback@@QAEXPAUICoord2D@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E669A size=171 name=??0Impl@PlaceTerrainResourceClaimantFeedback@@QAE@PAV1@PAUFeedbackParams@@PAVDrawable@@PBVTerrainResourceBehaviorModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
+PlaceTerrainResourceClaimantFeedback::Impl::Impl(PlaceTerrainResourceClaimantFeedback *owner,
+	FeedbackParams *params, Drawable *drawable, const TerrainResourceBehaviorModuleData *data) :
+	m_percentageString(0)
+{
+	m_owner = owner;
+	m_params = params;
+	m_drawable = drawable;
+	m_data = data;
+	setStringCoord(m_stringPos, -1, -1);
+	m_claimDecal = 0;
+	m_percentageString = TheDisplayStringManager->newDisplayString();
+	GameFont *font = TheFontLibrary->getFont(&m_params->m_font.name, m_params->m_font.size, m_params->m_font.bold);
+	if (font)
+		m_percentageString->setFont(font);
+
+	unsigned char red, green, blue, alpha;
+	GameGetColorComponents(m_params->m_textColor, &red, &green, &blue, &alpha);
+	m_percentageString->setColors(m_params->m_textColor, GameMakeColor(0, 0, 0, alpha));
+	createPotentialClaimDecal();
+}
 
