@@ -27,6 +27,32 @@ extern "C" __declspec(dllimport) char * __stdcall lstrcpyn(char *, const char *,
 // The limit a level without one reports (Get_Max_Screen_Size 0x0019B6A0; the constructor uses 0x007BB8E0).
 #define NO_MAX_SCREEN_SIZE FLT_MAX
 
+// BFME 2 keeps each pivot as a quaternion and a translation; HLodClass expands them into a matrix.
+static WWINLINE Matrix3D &Build_Pivot_Matrix(const PivotTransform &pivot, Matrix3D &matrix)
+{
+	const float xx = pivot.Rotation.X * pivot.Rotation.X * 2.0f;
+	const float xy = pivot.Rotation.X * pivot.Rotation.Y * 2.0f;
+	const float xz = pivot.Rotation.Z * pivot.Rotation.X * 2.0f;
+	const float wx = pivot.Rotation.W * pivot.Rotation.X * 2.0f;
+	const float yy = pivot.Rotation.Y * pivot.Rotation.Y * 2.0f;
+	const float yz = pivot.Rotation.Z * pivot.Rotation.Y * 2.0f;
+	const float wy = pivot.Rotation.W * pivot.Rotation.Y * 2.0f;
+	const float zz = pivot.Rotation.Z * pivot.Rotation.Z * 2.0f;
+	const float wz = pivot.Rotation.W * pivot.Rotation.Z * 2.0f;
+
+	matrix[0][0] = 1.0f - yy - zz;
+	matrix[0][1] = xy - wz;
+	matrix[0][2] = xz + wy;
+	matrix[1][0] = xy + wz;
+	matrix[1][1] = 1.0f - zz - xx;
+	matrix[1][2] = yz - wx;
+	matrix[2][0] = xz - wy;
+	matrix[2][1] = yz + wx;
+	matrix[2][2] = 1.0f - yy - xx;
+	matrix.Set_Translation(pivot.Translation);
+	return matrix;
+}
+
 // FUNCTION: BFME2 0x0019B0F0 size=37 name=??0ProxyRecordClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 ProxyRecordClass::ProxyRecordClass(void) :
 	BoneIndex(0)
@@ -1243,6 +1269,29 @@ int HLodClass::Add_Sub_Object_To_Bone(RenderObjClass * subobj,int boneindex,cons
 }
 
 // FUNCTION: BFME2 0x0019F2B0 size=511 name=?Add_Lod_Model@HLodClass@@UAEXHPAVRenderObjClass@@H@Z evidence=N:ledger tier=A
+void HLodClass::Add_Lod_Model(int lod, RenderObjClass * robj, int boneindex)
+{
+	// (gth) survive the case where the skeleton for this object no longer has
+	// the bone that we're trying to use.  This happens when a skeleton is re-exported
+	// but the models that depend on it aren't re-exported...
+	if (boneindex >= HTree->Num_Pivots()) {
+		boneindex = 0;
+	}
+
+	ModelNodeClass newnode;
+	newnode.Model = robj;
+	newnode.Model->Add_Ref();
+	newnode.BoneIndex = boneindex;
+	newnode.Model->Set_Container(this);
+	Matrix3D transform;
+	newnode.Model->Set_Transform(Build_Pivot_Matrix(HTree->Peek_Pivot(boneindex).Current, transform));
+	newnode.Offset.X = newnode.Offset.Y = newnode.Offset.Z = 0.0f;
+
+	if (Is_In_Scene() && lod == CurLod) {
+		newnode.Model->Notify_Added(Scene);
+	}
+	Lod[lod].Add(newnode);
+}
 
 // FUNCTION: BFME2 0x0019F5B0 size=112 name=?Free@HLodDefClass@@AAEXXZ evidence=N:ledger tier=A
 void HLodDefClass::Free(void)

@@ -11,8 +11,22 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:padding
 // FUNCTION: BFME2 0x004DC625 size=42 name=?Rva004DC625_ParseThreatBelow@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
+void ParseThreatBelow(INI *ini, Int *instance, Int *store, const Int *userData)
+{
+	UnsignedInt value;
+	INI::parseUnsignedInt(ini, 0, &value, 0);
+	store[0] = 1;
+	store[1] = -static_cast<Int>(value);
+}
 
 // FUNCTION: BFME2 0x004DC64F size=37 name=?Rva004DC64F_ParseThreatAbove@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
+void ParseThreatAbove(INI *ini, Int *instance, Int *store, const Int *userData)
+{
+	UnsignedInt value;
+	INI::parseUnsignedInt(ini, 0, &value, 0);
+	store[0] = -1;
+	store[1] = value;
+}
 
 // FUNCTION: BFME2 0x004DC674 size=34 name=?Rva004DC674Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 

@@ -3,9 +3,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameLogic/Module/StancesBehavior.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
 
 // FUNCTION: BFME2 0x0045F21C size=25 name=?rva0045F21C@StancesBehavior@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0045F235 size=91 name=?rva0045F235@StancesBehavior@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void StancesBehavior::rva0045F235()
+{
+	if (m_unk0x30 == 5)
+		changeStance(3);
+
+	Int stance = m_unk0x30;
+	if (stance == 3 || stance == 1 || stance == 4)
+	{
+		Object *obj = getObject();
+		if (obj != NULL && !obj->testStatus(OBJECT_STATUS_HIDDEN))
+		{
+			AIUpdateInterface *ai = obj->getAI();
+			if (ai != NULL)
+				ai->startGuardingHere(stance == 3 || stance == 4);
+		}
+	}
+}
 // FUNCTION: BFME2 0x0045F290 size=49 name=?update@StancesBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 UpdateSleepTime StancesBehavior::update()
 {

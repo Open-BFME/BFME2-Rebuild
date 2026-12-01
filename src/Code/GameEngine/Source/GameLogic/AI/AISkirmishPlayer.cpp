@@ -24,6 +24,12 @@
 #include "Common/PlayerList.h"
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/TeamInQueue.h"
+#include "Common/Team.h"
+#include "Common/TeamFactory.h"
+#include "Common/GlobalData.h"
+#include "GameLogic/ScriptEngine.h"
 
 // FUNCTION: BFME2 0x004EF3A3 size=116 name=??0AISkirmishPlayer@@QAE@PAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:Z
 AISkirmishPlayer::AISkirmishPlayer(Player *p) : AIPlayer(p),
@@ -183,6 +189,44 @@ Bool AISkirmishPlayer::startTraining(WorkOrder *order, Bool busyOK, AsciiString 
 // FUNCTION: BFME2 0x004EF6A0 size=154 name=?checkBridges@AISkirmishPlayer@@UAE_NPAVObject@@PAVWaypoint@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004EF73A size=323 name=?isAGoodIdeaToBuildTeam@AISkirmishPlayer@@MAE_NPAVTeamPrototype@@@Z evidence=N:ledger tier=A
+Bool AISkirmishPlayer::isAGoodIdeaToBuildTeam(TeamPrototype *proto)
+{
+	if (!proto->evaluateProductionCondition())
+		return false;
+
+	if (proto->countTeamInstances() >= proto->getTemplateInfo()->m_maxInstances)
+	{
+		if (TheWritableGlobalData->m_debugAI)
+		{
+			AsciiString str;
+			str.format("Team %s not chosen - %d already exist.", proto->getName().str(), proto->countTeamInstances());
+			TheScriptEngine->AppendDebugMessage(str, false);
+		}
+		return false;
+	}
+
+	for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamBuildQueue(); !iter.done(); iter.advance())
+	{
+		TeamInQueue *team = iter.cur();
+		if (team->m_team->getPrototype() == proto)
+			return false;
+	}
+
+	Bool needMoney;
+	if (rva004F13D8(proto) || isPossibleToBuildTeam(proto, true, needMoney))
+		return true;
+
+	if (TheWritableGlobalData->m_debugAI)
+	{
+		AsciiString str;
+		if (needMoney)
+			str.format("Team %s not chosen - Not enough money.", proto->getName().str());
+		else
+			str.format("Team %s not chosen - Factory/tech missing or busy.", proto->getName().str());
+		TheScriptEngine->AppendDebugMessage(str, false);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004EF87D size=668 name=?adjustBuildList@AISkirmishPlayer@@IAEXPAVBuildListInfo@@@Z evidence=N:ledger tier=A
 
