@@ -17,6 +17,7 @@ class Xfer;
 class Anim2D : public Snapshot
 {
 	friend class Anim2DCollection;
+	friend class W3DRadar;
 public:
 	Anim2D(Anim2DTemplate *tmpl, Anim2DCollection *collection);
 
