@@ -5,9 +5,28 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <string.h>
+
+#include "Common/VersionBlock.h"
+
 // FUNCTION: BFME2 0x00427C2C size=33 name=?lessEntries@VersionBlockKeyCompare@@QBE_NPBUVersionBlockEntry@@0@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+bool VersionBlockKeyCompare::lessEntries(const VersionBlockEntry *a, const VersionBlockEntry *b) const
+{
+	const char *right = b->key;
+	const char *left = a->key;
+	return strcmp(left, right) < 0;
+}
 // FUNCTION: BFME2 0x00427C4D size=30 name=?lessEntryKey@VersionBlockKeyCompare@@QBE_NPBUVersionBlockEntry@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+bool VersionBlockKeyCompare::lessEntryKey(const VersionBlockEntry *entry, const char *key) const
+{
+	const char *entryKey = entry->key;
+	return strcmp(entryKey, key) < 0;
+}
 // FUNCTION: BFME2 0x00427C6B size=29 name=?lessKeyEntry@VersionBlockKeyCompare@@QBE_NPBDPBUVersionBlockEntry@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+bool VersionBlockKeyCompare::lessKeyEntry(const char *key, const VersionBlockEntry *entry) const
+{
+	return strcmp(key, entry->key) < 0;
+}
 // FUNCTION: BFME2 0x00427D00 size=14 name=?Rva00427D00@@YAXAAURva00427C19Cursor@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00427D0E size=83 name=?lowerBound@VersionBlockParser@@SAPBXPBX0PBQBD0H@Z evidence=N:ledger tier=B hypothesis:K
