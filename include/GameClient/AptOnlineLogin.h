@@ -3,9 +3,17 @@
 #pragma once
 
 #include "Common/GameSpyLoginPreferences.h"
+#include "GameClient/AptOnline.h"
 #include "GameClient/AptOnlineScreen.h"
 
-class AptOnline;
+// The Apt callbacks the login panel's movie invokes; they open the web pages the panel links to.
+class AptOnline::Login
+{
+public:
+	void OfficialSite(const char *);
+	void GameSpy(const char *);
+	void ServiceTerms(const char *);
+};
 
 class AptOnlineLogin : public AptOnlineScreen
 {
