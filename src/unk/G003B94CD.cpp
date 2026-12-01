@@ -2,6 +2,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <stdlib.h>
 #include "Common/GlobalData.h"
+#include "Common/Version.h"
 // Command-line option handlers. Each takes the argument vector and its length and returns how many arguments it
 // consumed: 1 for a flag, 2 for an option that carries a value. They set members of the writable GlobalData
 // (TheWritableGlobalData, absent before the data is built, hence the null test) or the BFME2 debug globals. A
@@ -124,6 +125,15 @@ int parseNoWin(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B9647 size=50 name=?parseFullVersion@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int parseFullVersion(char *args[], int num)
+{
+	if (TheVersion && num > 1)
+	{
+		TheVersion->m_showFullVersion = atoi(args[1]) != 0;
+		return 2;
+	}
+	return 1;
+}
 // FUNCTION: BFME2 0x003B9679 size=34 name=?Rva003B9679Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva003B9679Parse(char *args[], int num)
 {
