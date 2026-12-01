@@ -5,8 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
+#include "Common/GameType.h"
+
+// Set whenever the glow settings are reset or parsed from INI; the glow filters
+// check it to know when to rebuild what they derive from those settings.
+Bool TheGlowEffectDirty = FALSE;
+
 // FUNCTION: BFME2 0x000FA927 size=8 name=?clearDirty@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void clearDirty()
+{
+	TheGlowEffectDirty = FALSE;
+}
+
 // FUNCTION: BFME2 0x000FA92F size=6 name=?isDirty@@YA_NXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+Bool isDirty()
+{
+	return TheGlowEffectDirty;
+}
+
 // FUNCTION: BFME2 0x000FA935 size=400 name=?init@ScreenHilightFilter@@UAEHXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000FAAC5 size=370 name=?preRender@ScreenHilightFilter@@UAE_NAA_NAAW4CustomScenePassModes@@@Z evidence=N:ledger tier=A
