@@ -43,6 +43,7 @@ public:
 	void Make_Vertex_Materials_Unique(void);
 	int Get_Texture_Index(const char *name);					// 0x0016FC10
 	void Reset(void) { Free(); }
+	int Compute_Ram_Size(void);							// 0x0016EEE0
 
 protected:
 	DynamicVectorClass<VertexMaterialClass *> VertexMaterials;	// +0x08
