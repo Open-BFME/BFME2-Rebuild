@@ -120,14 +120,43 @@ void StrategicHUD::ArmyUnitSwapperMovieClip::Impl::OnBottomPanelLoaded(const cha
 // FUNCTION: BFME2 0x005FD8C1 size=8 name=?rva005FD8C1@Rva005FD8C1@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FD8E5 size=113 name=?SetCommandPoints@Impl@ArmyUnitSwapperMovieClip@StrategicHUD@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyUnitSwapperMovieClip::Impl::SetCommandPoints(int panel, int current, int maximum)
+{
+	PanelSlot &slot = m_slots[panel];
+	if (current != slot.m_unk0x10 || maximum != slot.m_unk0x14)
+	{
+		SetSlotString(panel, "CP", FormatCPString(current, maximum));
+		slot.m_unk0x10 = current;
+		slot.m_unk0x14 = maximum;
+	}
+}
 
 // FUNCTION: BFME2 0x005FD956 size=8 name=?setCommandPoints@Rva005FD956@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FD95E size=26 name=?clear@Rva005FD95E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FD978 size=67 name=?SetRegionName@Impl@ArmyUnitSwapperMovieClip@StrategicHUD@@QAEXHABVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyUnitSwapperMovieClip::Impl::SetRegionName(int panel, const UnicodeString &name)
+{
+	PanelSlot &slot = m_slots[panel];
+	if (name != slot.m_regionName)
+	{
+		SetSlotString(panel, "RegionName", name);
+		slot.m_regionName = name;
+	}
+}
 
 // FUNCTION: BFME2 0x005FD9BB size=68 name=?SetArmyName@Impl@ArmyUnitSwapperMovieClip@StrategicHUD@@QAEXHABVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyUnitSwapperMovieClip::Impl::SetArmyName(int panel, const UnicodeString &name)
+{
+	PanelSlot &slot = m_slots[panel];
+	if (name != slot.m_armyName)
+	{
+		SetSlotString(panel, "ArmyName", name);
+		// Retail stores the new army name into the region name field.
+		slot.m_regionName = name;
+	}
+}
 
 // FUNCTION: BFME2 0x005FDA0D size=8 name=?rva005FDA0D@Rva005FD956@@QAEXHABVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
