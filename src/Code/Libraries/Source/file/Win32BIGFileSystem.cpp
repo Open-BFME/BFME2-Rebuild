@@ -5,10 +5,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <string.h>
+#include "Common/BigFileEntry.h"
+
 // FUNCTION: BFME2 0x006038EF size=35 name=?Rva009CC290Swap@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+UnsignedInt BigEndianToHost(UnsignedInt value)
+{
+	return (value << 24) + ((value & 0xff00) << 8) + ((value >> 8) & 0xff00) + (value >> 24);
+}
+
 // FUNCTION: BFME2 0x00603912 size=9 name=?rva00603912@Rva00603912@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+UnsignedInt BigFileEntry::getOffset() const
+{
+	return BigEndianToHost(m_offset);
+}
+
 // FUNCTION: BFME2 0x0060391B size=10 name=?rva0060391B@Rva00603912@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+UnsignedInt BigFileEntry::getSize() const
+{
+	return BigEndianToHost(m_size);
+}
+
 // FUNCTION: BFME2 0x00603925 size=19 name=?rva00603925@Rva00603925@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+char *BigFileEntry::getNextRecord()
+{
+	return m_name + strlen(m_name) + 1;
+}
 
 // FUNCTION: BFME2 0x00603938 size=6 name=?name@Rva00603938Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
 
