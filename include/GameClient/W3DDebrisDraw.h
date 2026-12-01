@@ -31,6 +31,7 @@ class Shadow;
 class Xfer;
 class Matrix3D;
 class Coord3D;
+class INI;
 enum ShadowType;	// values not recovered
 
 // The debris draw interface (W3DDebrisDraw's +0x0C base). Pure table 0x00C6FFFC.
@@ -47,6 +48,7 @@ class W3DDebrisDraw : public DrawModule, public DebrisDrawInterface
 public:
 	W3DDebrisDraw(Thing *thing, const ModuleData *moduleData);				// 0x000B1C41
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void doDrawModule(const Matrix3D *transformMtx);
