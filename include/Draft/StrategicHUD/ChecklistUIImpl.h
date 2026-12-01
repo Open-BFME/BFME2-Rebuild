@@ -2,7 +2,9 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/AsciiString.h"
 class Team;
+class AptOwner;
 namespace StrategicHUD {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class ChecklistUIImpl {
@@ -15,10 +17,16 @@ public:
   virtual void DoShowTimeRemaining(int); // slot=0x14 target=0x0057A861 mangled=?DoShowTimeRemaining@ChecklistUIImpl@StrategicHUD@@QAEXH@Z
   virtual void DoHideTimeRemaining(void); // slot=0x18 target=0x0057A8BD mangled=?DoHideTimeRemaining@ChecklistUIImpl@StrategicHUD@@QAEXXZ
 
+  void Close(void);  // 0x0057A8F9
+  void Open(void);   // 0x0057A92D
+  void OnExpandButtonClicked(const char *); // 0x0057AC0C
+
   void OnClosed(const char *); // 0x0057A3D7, non-virtual: state 3 goes to 0
   void OnOpen(const char *);   // 0x0057A3E4, non-virtual: state 1 goes to 2
 
-  unsigned char m_unk0x04[0x10]; // +0x04..+0x14: not typed (the vtable is at +0; bases and members not yet shown)
+  unsigned char m_unk0x04[0x08]; // +0x04..+0x0C: not typed
+  AptOwner *m_aptOwner;              // +0x0C: Apt level the window-manager calls are sent to
+  AsciiString m_aptPath;         // +0x10: Apt path prefix
   int m_state14;                 // +0x14; OnClosed (0x0057A3D7) and OnOpen (0x0057A3E4) read and write it
 };
 #pragma pack(pop)
