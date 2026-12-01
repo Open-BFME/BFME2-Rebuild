@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "Common/Xfer.h"
+#include "GameLogic/PathfinderPosGoalManager.h"
 // FUNCTION: BFME2 0x004DD619 size=30 name=?Rva004DD619Footprint@@YAPAVXfer@@PAV1@PAH@Z evidence=?:placeholder tier=A
 Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 {
@@ -42,10 +43,31 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DDA9A size=724 name=?ProcessConvexPoly@Pathfinder@@QAEHPAH0HHPAVRva004DD9E3@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004DDD6E size=18 name=?rva004DDD6E@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::rva004DDD6E()
+{
+	if (m_slot1C.m_key != -0xA2C2A)
+	{
+		RemoveObjPtr(&m_slot1C);
+	}
+}
 
 // FUNCTION: BFME2 0x004DDD80 size=18 name=?rva004DDD80@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::rva004DDD80()
+{
+	if (m_slot34.m_key != -0xA2C2A)
+	{
+		RemoveObjPtr(&m_slot34);
+	}
+}
 
 // FUNCTION: BFME2 0x004DDD92 size=18 name=?rva004DDD92@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::rva004DDD92()
+{
+	if (m_slot04.m_key != -0xA2C2A)
+	{
+		RemoveObjPtr(&m_slot04);
+	}
+}
 
 // FUNCTION: BFME2 0x004DDDA4 size=406 name=?IterateCellsInRectangle@Pathfinder@@QAEHPBUICoord2DBase@@0MHPAVRva004DD9E3@@@Z evidence=N:ledger tier=B hypothesis:K
 

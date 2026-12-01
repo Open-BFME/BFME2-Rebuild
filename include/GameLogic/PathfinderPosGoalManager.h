@@ -12,6 +12,14 @@
 
 class Coord3D;
 
+struct Rva004DD843Slot
+{
+	Int m_key;
+	Int m_unk0x04[2];
+	Int m_layer;
+	Int m_unk0x10[2];
+};
+
 class PathfinderPosGoalManager
 {
 public:
@@ -21,14 +29,18 @@ public:
 	Bool rva004DD84D(Coord3D *pos);						// (Object::GetPathfinderPos)
 	void rva004DDD6E();
 	void rva004DDD80();
+	void rva004DDD92();
+	void RemoveObjPtr(Rva004DD843Slot *slot);
 	void SetGoal(Int a, Real angle, Int b);
 	void rva004DE24B(Int a);
 	Bool rva004DE2ED();
 	void rva004DE4E2(Int a);
 	void rva004DE511(Int a, Int b);
 
-	unsigned char m_unk0x00[0x28];
-	Int m_goalLayer;									// +0x28 (Object::GetGoalLayer 0x0028AD6C)
+	unsigned char m_unk0x00[4];
+	Rva004DD843Slot m_slot04;
+	Rva004DD843Slot m_slot1C;							// m_layer is +0x28 (Object::GetGoalLayer 0x0028AD6C)
+	Rva004DD843Slot m_slot34;
 };
 
 #endif

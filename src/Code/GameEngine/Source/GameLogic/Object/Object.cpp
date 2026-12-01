@@ -201,7 +201,7 @@ Int Object::GetGoalLayer() const
 {
 	if (!m_pathfinderPosGoalManager)
 		return 1;
-	return m_pathfinderPosGoalManager->m_goalLayer;
+	return m_pathfinderPosGoalManager->m_slot1C.m_layer;
 }
 
 // FUNCTION: BFME2 0x0028AD7C size=16 name=?rva0028AD7C@Object@@QAEXXZ evidence=?:placeholder tier=A
