@@ -2335,6 +2335,44 @@ const char *AIAttackMoveToState::GetSnapshotName() const
 
 
 // FUNCTION: BFME2 0x00345D00 size=545 name=?computeGoal@AIFollowWaypointPathState@@QAEX_N@Z evidence=N:ledger tier=A
+void AIFollowWaypointPathState::computeGoal(Bool)
+{
+	if (m_currentWaypoint == NULL)
+		return;
+
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	Coord3D dest = *m_currentWaypoint->getLocation();
+
+	m_goalLayer = LAYER_GROUND;
+	ai->setPathExtraDistance(calcExtraPathDistance());
+
+	if (m_currentWaypoint->m_numLinks > 0) {
+		m_adjustDestinations = false;
+	} else {
+		m_adjustDestinations = true;
+		if (obj->isKindOf(KINDOF_PROJECTILE)) {
+			Locomotor *locomotor = ai->getCurLocomotor();
+			if (locomotor)
+				locomotor->setUsePreciseZPos(true);
+		}
+	}
+
+	m_goalPosition = dest;
+	m_goalPosition.x += m_groupOffset.x;
+	m_goalPosition.y += m_groupOffset.y;
+	m_goalPosition.z = TheTerrainLogic->getGroundHeight(m_goalPosition.x, m_goalPosition.y);
+
+	Region3D extent;
+	TheTerrainLogic->getMaximumPathfindExtent(&extent);
+	if (!extent.isInRegionNoZ(&m_goalPosition)) {
+		m_adjustDestinations = false;
+		Locomotor *locomotor = ai->getCurLocomotor();
+		if (locomotor)
+			locomotor->m_flags |= 0x2;
+		m_appendGoalPosition = true;
+	}
+}
 
 // FUNCTION: BFME2 0x00345F70 size=6 name=?name@Rva00345F70Named@@QBEPBDXZ evidence=?:placeholder tier=A
 const char *AIAttackFollowWaypointPathState::GetSnapshotName() const
