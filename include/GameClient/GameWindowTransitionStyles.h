@@ -180,3 +180,22 @@ protected:
     DisplayString *m_dStr; //34
 };
 typedef char TextTypeTransitionSize[sizeof(TextTypeTransition)==0x38?1:-1];
+class Image;
+// ImageFade parser allocates34 and its init/draw prove FullFade's layout plus the image at30.
+class ImageFadeTransition : public Transition {
+public:
+    ImageFadeTransition();
+    virtual ~ImageFadeTransition();
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void reverse();
+    virtual void draw();
+    virtual void skip();
+protected:
+    int m_startFrame,m_endFrame; //10,14
+    ICoord2D m_pos,m_size; //18,20
+    float m_percent; //28
+    int m_drawState; //2C
+    Image *m_image; //30
+};
+typedef char ImageFadeTransitionSize[sizeof(ImageFadeTransition)==0x34?1:-1];
