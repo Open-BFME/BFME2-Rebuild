@@ -5,6 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:profile; proof_first=false
 // Hypothesis rules: hypothesis:K
+int ColorDistanceSquared(const unsigned char *from, const unsigned char *to)
+{
+  int dr = to[0] - from[0];
+  int dg = to[1] - from[1];
+  int db = to[2] - from[2];
+  int da = to[3] - from[3];
+  return da * da + db * db + dg * dg + dr * dr;
+}
 // FUNCTION: BFME2 0x00740EA1 size=77 name=?Rva00740EA1DistanceSquared@@YAHPBE0@Z evidence=?:placeholder tier=B hypothesis:K
 int Rva00740EA1DistanceSquared(const unsigned char *a, const unsigned char *b)
 {
