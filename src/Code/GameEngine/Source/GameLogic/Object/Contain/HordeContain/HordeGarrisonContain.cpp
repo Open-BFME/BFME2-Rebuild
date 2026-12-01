@@ -13,6 +13,7 @@
 #include "GameLogic/Object.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "GameClient/Drawable.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C46388), read back
 // entry by entry from the image.
@@ -50,6 +51,15 @@ void HordeGarrisonContain::garrisonSlot31(Object *object)
 }
 
 // FUNCTION: BFME2 0x00479B3A size=69 name=?rva00479B3A@HordeGarrisonContain@@QAEXPAVObject@@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-encloses-unk-file
+void HordeGarrisonContain::releaseHordeMember(Object *object)
+{
+	GarrisonContain::onRemoving(object);
+	Drawable *drawable = object->getDrawable();
+	if (drawable && drawable->isDrawableEffectivelyHidden() == true)
+		drawable->setDrawableHidden(false);
+	if (!object->m_isRegisteredInWorld)
+		object->rva0028DCC4();
+}
 // FUNCTION: BFME2 0x00479B7F size=34 name=?rva00479B7F@HordeGarrisonContain@@UAEXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 void HordeGarrisonContain::garrisonSlot29(Object *object)
 {
@@ -82,6 +92,10 @@ Object *HordeGarrisonContain::getClosestRider(const Coord3D *position)
 
 
 // FUNCTION: BFME2 0x00479BF3 size=25 name=?rva00465011@HordeGarrisonContain@@UAEXPAVObject@@@Z evidence=?:placeholder
+void HordeGarrisonContain::orderAllPassengersToExit(CommandSourceType cmdSource)
+{
+	m_exitState.orderAllToExit(this, getObject(), cmdSource);
+}
 
 // FUNCTION: BFME2 0x00479C0C size=30 name=?rva00479C0C@HordeGarrisonContain@@UAEXPAVObject@@PAXPAUDamageInfoInput00462516@@@Z evidence=?:placeholder
 
@@ -107,8 +121,20 @@ void HordeGarrisonContain::transformGarrisonOffset(const Coord3D *offset, Coord3
 
 
 // FUNCTION: BFME2 0x00479CD9 size=29 name=?getNaturalRallyPoint@Rva00479CD9@@UAE_NPAURva00479CD9Pos@@H@Z evidence=?:placeholder
+Bool HordeGarrisonContain::getNaturalRallyPoint(Coord3D &rallyPoint, Bool offset) const
+{
+	rallyPoint = *containSlot88();
+	return true;
+}
 
 // FUNCTION: BFME2 0x00479CF6 size=50 name=?rva00479CF6@Rva00479CF6@@QAEXH@Z evidence=?:placeholder
+void HordeGarrisonContain::onDie(const DamageInfo *damageInfo)
+{
+	if ((UnsignedByte)shouldKillPassengersOnContainerDeath())
+		m_exitState.releaseOccupantsOnDeath(this);
+	else
+		orderAllPassengersToExit(CMD_FROM_AI);
+}
 
 // FUNCTION: BFME2 0x00479D28 size=64 name=?xfer@HordeGarrisonContain@@MAEXPAVXfer@@@Z evidence=N:ledger
 void HordeGarrisonContain::xfer(Xfer *xfer)
@@ -143,6 +169,31 @@ void HordeGarrisonContain::addToContain(Object *object)
 
 
 // FUNCTION: BFME2 0x00479DCD size=149 name=?rva00479DCD@Rva00479DCD@@QAEXPAVObject@@H@Z evidence=?:placeholder
+void HordeGarrisonContain::removeFromContain(Object *object, Bool exposeStealthUnits)
+{
+	if (object == 0)
+		return;
+
+	HordeContainInterface *horde = m_exitState.getContainedHorde(object);
+	if (horde != 0)
+	{
+		removeGarrisonOccupant(object);
+		horde->rva0046F8B2();
+	}
+	else if (object->testStatus(OBJECT_STATUS_HORDE_MEMBER) == true)
+	{
+		releaseHordeMember(object);
+	}
+	else
+	{
+		removeGarrisonOccupant(object);
+		Drawable *drawable = object->getDrawable();
+		if (drawable && drawable->isDrawableEffectivelyHidden() == true)
+			drawable->setDrawableHidden(false);
+	}
+	const HordeGarrisonContainModuleData *data = getHordeGarrisonContainModuleData();
+	m_exitState.m_busyUntilFrame = data->m_exitDelay + TheGameLogic->getFrame();
+}
 
 // FUNCTION: BFME2 0x00479E62 size=199 name=?isValidContainerFor@HordeGarrisonContain@@UAE_NPAVObject@@_N1@Z evidence=N:ledger
 
@@ -150,7 +201,7 @@ void HordeGarrisonContain::addToContain(Object *object)
 const Coord3D *HordeGarrisonContain::containSlot86()
 {
 	static Coord3D worldPosition;
-	const HordeGarrisonContainModuleData *data = static_cast<const HordeGarrisonContainModuleData *>(getModuleData());
+	const HordeGarrisonContainModuleData *data = getHordeGarrisonContainModuleData();
 	transformGarrisonOffset(&data->m_entryPosition, &worldPosition);
 	return &worldPosition;
 }
@@ -160,7 +211,7 @@ const Coord3D *HordeGarrisonContain::containSlot86()
 const Coord3D *HordeGarrisonContain::containSlot87()
 {
 	static Coord3D worldPosition;
-	const HordeGarrisonContainModuleData *data = static_cast<const HordeGarrisonContainModuleData *>(getModuleData());
+	const HordeGarrisonContainModuleData *data = getHordeGarrisonContainModuleData();
 	transformGarrisonOffset(&data->m_entryOffset, &worldPosition);
 	return &worldPosition;
 }
@@ -170,7 +221,7 @@ const Coord3D *HordeGarrisonContain::containSlot87()
 const Coord3D *HordeGarrisonContain::containSlot88() const
 {
 	static Coord3D worldPosition;
-	const HordeGarrisonContainModuleData *data = static_cast<const HordeGarrisonContainModuleData *>(getModuleData());
+	const HordeGarrisonContainModuleData *data = getHordeGarrisonContainModuleData();
 	transformGarrisonOffset(&data->m_exitOffset, &worldPosition);
 	return &worldPosition;
 }
