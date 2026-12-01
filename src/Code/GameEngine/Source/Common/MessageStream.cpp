@@ -478,9 +478,123 @@ void MessageStream::propagateMessages(void)
 }
 
 // FUNCTION: BFME2 0x00311097 size=379 name=??0GameMessage@@QAE@ABV0@@Z evidence=N:ledger
+GameMessage::GameMessage(const GameMessage &source)
+{
+	m_playerIndex = source.m_playerIndex;
+	m_type = source.m_type;
+	m_argList = 0;
+	m_argTail = 0;
+	m_argCount = 0;
+	m_list = 0;
+	m_next = 0;
+	m_prev = 0;
+
+	for (int index = 0; index < source.getArgumentCount(); ++index)
+	{
+		switch (const_cast<GameMessage &>(source).getArgumentDataType(index))
+		{
+			case ARGUMENTDATATYPE_INTEGER:
+				appendIntegerArgument(source.getArgument(index)->integer);
+				break;
+			case ARGUMENTDATATYPE_REAL:
+				appendRealArgument(source.getArgument(index)->real);
+				break;
+			case ARGUMENTDATATYPE_BOOLEAN:
+				appendBooleanArgument(source.getArgument(index)->boolean);
+				break;
+			case ARGUMENTDATATYPE_OBJECTID:
+				appendObjectIDArgument(source.getArgument(index)->objectID);
+				break;
+			case ARGUMENTDATATYPE_DRAWABLEID:
+				appendDrawableIDArgument(source.getArgument(index)->drawableID);
+				break;
+			case ARGUMENTDATATYPE_TEAMID:
+				appendTeamIDArgument(source.getArgument(index)->teamID);
+				break;
+			case ARGUMENTDATATYPE_LOCATION:
+			{
+				Coord3D location = source.getArgument(index)->location;
+				appendLocationArgument(location);
+				break;
+			}
+			case ARGUMENTDATATYPE_PIXEL:
+			{
+				ICoord2D pixel = source.getArgument(index)->pixel;
+				appendPixelArgument(pixel);
+				break;
+			}
+			case ARGUMENTDATATYPE_PIXELREGION:
+				appendPixelRegionArgument(source.getArgument(index)->pixelRegion);
+				break;
+			case ARGUMENTDATATYPE_TIMESTAMP:
+				appendTimestampArgument(source.getArgument(index)->timestamp);
+				break;
+			case ARGUMENTDATATYPE_WIDECHAR:
+				appendWideCharArgument(source.getArgument(index)->wChar);
+				break;
+		}
+	}
+}
 
 
 // FUNCTION: BFME2 0x0031123E size=371 name=?rva0031123E@GameMessage@@QAEXABV1@@Z evidence=?:placeholder
+void GameMessage::copyFrom(const GameMessage &source)
+{
+	m_playerIndex = source.m_playerIndex;
+	m_type = source.m_type;
+	m_argList = 0;
+	m_argTail = 0;
+	m_argCount = 0;
+	m_list = 0;
+	m_next = 0;
+	m_prev = 0;
+
+	for (int index = 0; index < source.getArgumentCount(); ++index)
+	{
+		switch (const_cast<GameMessage &>(source).getArgumentDataType(index))
+		{
+			case ARGUMENTDATATYPE_INTEGER:
+				appendIntegerArgument(source.getArgument(index)->integer);
+				break;
+			case ARGUMENTDATATYPE_REAL:
+				appendRealArgument(source.getArgument(index)->real);
+				break;
+			case ARGUMENTDATATYPE_BOOLEAN:
+				appendBooleanArgument(source.getArgument(index)->boolean);
+				break;
+			case ARGUMENTDATATYPE_OBJECTID:
+				appendObjectIDArgument(source.getArgument(index)->objectID);
+				break;
+			case ARGUMENTDATATYPE_DRAWABLEID:
+				appendDrawableIDArgument(source.getArgument(index)->drawableID);
+				break;
+			case ARGUMENTDATATYPE_TEAMID:
+				appendTeamIDArgument(source.getArgument(index)->teamID);
+				break;
+			case ARGUMENTDATATYPE_LOCATION:
+			{
+				Coord3D location = source.getArgument(index)->location;
+				appendLocationArgument(location);
+				break;
+			}
+			case ARGUMENTDATATYPE_PIXEL:
+			{
+				ICoord2D pixel = source.getArgument(index)->pixel;
+				appendPixelArgument(pixel);
+				break;
+			}
+			case ARGUMENTDATATYPE_PIXELREGION:
+				appendPixelRegionArgument(source.getArgument(index)->pixelRegion);
+				break;
+			case ARGUMENTDATATYPE_TIMESTAMP:
+				appendTimestampArgument(source.getArgument(index)->timestamp);
+				break;
+			case ARGUMENTDATATYPE_WIDECHAR:
+				appendWideCharArgument(source.getArgument(index)->wChar);
+				break;
+		}
+	}
+}
 
 
 // FUNCTION: BFME2 0x003113DD size=28 name=?getCommandAsAsciiString@GameMessage@@QAE?AVAsciiString@@XZ evidence=N:ledger
