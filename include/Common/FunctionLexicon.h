@@ -60,6 +60,7 @@ public:
 protected:
     void *keyToFunc(NameKeyType, TableEntry *);
     void *findFunction(NameKeyType, TableIndex);
+    void loadTable(TableEntry *, TableIndex);
     TableEntry *m_tables[MAX_FUNCTION_TABLES];
 };
 typedef char FunctionLexiconMeasuredFootprint[(sizeof(FunctionLexicon)==0x3C)?1:-1];

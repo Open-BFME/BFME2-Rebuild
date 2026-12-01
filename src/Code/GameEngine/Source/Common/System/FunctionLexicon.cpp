@@ -1,5 +1,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/FunctionLexicon.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/AsciiString.h"
 
 // The singleton (retail VA 0x00DFF024).
 FunctionLexicon *TheFunctionLexicon = NULL;
@@ -132,5 +134,18 @@ WindowLayoutInitFunc FunctionLexicon::winLayoutInitFunc(NameKeyType key, TableIn
 
 
 // FUNCTION: BFME2 0x002D23ED size=106 name=?rva002D23ED@Rva002D22CA@@QAEXPAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void FunctionLexicon::loadTable(TableEntry *table, TableIndex tableIndex)
+{
+	if (table)
+	{
+		TableEntry *entry = table;
+		while (entry->name)
+		{
+			entry->key = TheNameKeyGenerator->nameToKey(AsciiString(entry->name));
+			entry++;
+		}
+		m_tables[tableIndex] = table;
+	}
+}
 
 // FUNCTION: BFME2 0x002D2457 size=135 name=?rva002D2457@Rva002D22CA@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
