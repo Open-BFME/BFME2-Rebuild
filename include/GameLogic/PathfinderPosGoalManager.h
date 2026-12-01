@@ -27,7 +27,8 @@ public:
 	void rva004DE4E2(Int a);
 	void rva004DE511(Int a, Int b);
 
-	unsigned char m_unk0x00[0x28];
+	unsigned char m_unk0x00[0x24];
+	Int m_angleStep;									// +0x24 (footprint angle in 30-degree steps)
 	Int m_goalLayer;									// +0x28 (Object::GetGoalLayer 0x0028AD6C)
 };
 
