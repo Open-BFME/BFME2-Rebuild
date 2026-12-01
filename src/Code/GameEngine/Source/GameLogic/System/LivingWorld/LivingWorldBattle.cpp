@@ -137,6 +137,20 @@ int LivingWorldBattle::getNumHumanPlayersOnSide(int side)
 }
 
 // FUNCTION: BFME2 0x003F4831 size=59 name=?rva003F4831@LivingWorldBattle@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+int LivingWorldBattle::rva003F4831()
+{
+	int total = 0;
+	int i = 0;
+	int sideCount = m_sides.size();
+	if (sideCount > 0) {
+		do {
+			sideCount = m_sides.size();
+			total += getNumHumanPlayersOnSide(i);
+			++i;
+		} while (i < sideCount);
+	}
+	return total;
+}
 
 // FUNCTION: BFME2 0x003F486C size=131 name=?rva003F486C@LivingWorldBattle@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 
