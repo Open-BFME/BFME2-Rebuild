@@ -59,6 +59,10 @@ Bool PointInsideArea2D(const Coord3D *point, const Coord3D *polygon, Int count);
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/TerrainLogic.h"
 #include "Common/Geometry.h"
+#include "GameLogic/PartitionFilterSkirmishAI.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/SkirmishAI/SkirmishAI.h"
+#include "GameLogic/SkirmishAI/TacticalAI.h"
 // FUNCTION: BFME2 0x00260E01 size=12 name=?allow@PartitionFilterIsFlying@@UAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:Z
 bool PartitionFilterIsFlying::allow(Object *other)
 {
@@ -359,6 +363,15 @@ bool Rva00261513Filter::allow(Object *object)
 }
 
 // FUNCTION: BFME2 0x00261535 size=55 name=?allow@PartitionFilterSkirmishAI@@UAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:Z
+bool PartitionFilterSkirmishAI::allow(Object *other)
+{
+	// state 33 is the attack-move state AIUpdateInterface::rva0026D3FB also tests for
+	Object *obj = m_obj;
+	if (obj->getAI() == NULL || obj->getAI()->rva00260DED() != 33)
+		return false;
+	TacticalAI *tactical = m_skirmishAI->m_tacticalAI;
+	return tactical->checkEnemyForAttackMove(obj, other);
+}
 
 // FUNCTION: BFME2 0x0026156C size=18 name=?allow@Rva0026156C@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
