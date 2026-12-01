@@ -5,12 +5,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameLogic/SkirmishAI/AIUnitBuilder.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+
 // FUNCTION: BFME2 0x00598007 size=15 name=?getAI@AIUnitBuilder@@QAEPAURva002A8AB1Record@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+Rva002A8AB1Record *AIUnitBuilder::getAI()
+{
+	return TheSkirmishAIManager->rva002A8AB1(m_player);
+}
+
 // FUNCTION: BFME2 0x00598016 size=15 name=?rva00598016@AIUnitBuilder@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00598025 size=9 name=?get@Rva00598025CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0059802E size=28 name=?rva0059802E@AIUnitBuilder@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool AIUnitBuilder::rva0059802E()
+{
+	return TheSkirmishAIManager->rva002A8AB1(m_player)->m_phase == 0;
+}
+
 
 // FUNCTION: BFME2 0x00598052 size=161 name=?Rva00598052@AIUnitBuilder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
