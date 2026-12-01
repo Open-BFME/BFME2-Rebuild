@@ -64,6 +64,10 @@ WinDrawData enabledDropDownButtonDrawData[ 9 ] = { 0 };
 
 // The stack of windows being built while a layout script is parsed, and the defaults a window block starts from.
 #define WIN_STACK_DEPTH 10
+// The opaque per-field user data handed to each window script field parser.
+typedef void *WindowScriptData;
+extern const char *WindowStatusNames[];
+extern const char *WindowStyleNames[];
 static GameWindow **stackPtr;
 static GameWindow *windowStack[WIN_STACK_DEPTH];
 static Int defEnabledColor;
@@ -228,7 +232,7 @@ Bool parseColor(Int *color, char *buffer)
 	return TRUE;
 }
 // FUNCTION: BFME2 0x00314F99 size=67 name=?parseImageOffset@@YA_NPADPAVWinInstanceData@@0PAX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
-Bool parseImageOffset(char *token, WinInstanceData *instData, char *buffer, void *data)
+Bool parseImageOffset(char *token, WinInstanceData *instData, char *buffer, WindowScriptData data)
 {
 	char *c;
 
@@ -241,7 +245,21 @@ Bool parseImageOffset(char *token, WinInstanceData *instData, char *buffer, void
 	return TRUE;
 }
 // FUNCTION: BFME2 0x00314FDC size=31 name=?parseStatus@@YA_NPADPAVWinInstanceData@@0PAX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+Bool parseStatus(char *token, WinInstanceData *instData, char *buffer, WindowScriptData data)
+{
+	instData->m_status = 0;
+	parseBitString(buffer, &instData->m_status, WindowStatusNames);
+
+	return TRUE;
+}
 // FUNCTION: BFME2 0x00314FFB size=31 name=?parseStyle@@YA_NPADPAVWinInstanceData@@0PAX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+Bool parseStyle(char *token, WinInstanceData *instData, char *buffer, WindowScriptData data)
+{
+	instData->m_style = 0;
+	parseBitString(buffer, &instData->m_style, WindowStyleNames);
+
+	return TRUE;
+}
 // FUNCTION: BFME2 0x0031501A size=300 name=?parseListboxData@@YA_NPADPAVWinInstanceData@@0PAX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 Bool parseListboxData(char *token, WinInstanceData *instData, char *buffer, void *data)
 {
