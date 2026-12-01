@@ -17,6 +17,13 @@ class INI;
 class MultiIniFieldParse;
 class UpgradeTemplate;
 
+// Callback state of the object-filter count over the object list.
+struct ObjectFilterCount
+{
+	const ObjectFilter *filter;
+	Int count;
+};
+
 class TerrainResourceBehaviorModuleData : public ModuleData
 {
 public:
