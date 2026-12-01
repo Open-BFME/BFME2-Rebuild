@@ -15,7 +15,7 @@ public:
 	virtual void archiveSlot1() = 0;														// slot 1 (+4)
 	virtual File *openFileWide(const unsigned short *path, int access, int unknown) = 0;	// slot 2 (+8): FileSystem 0x00600676 forwards its wide-path open here
 	virtual File *openFile(const char *filename, int access, int unknown) = 0;				// slot 3 (+0xC)
-	virtual void archiveSlot4() = 0;														// slot 4 (+0x10)
+	virtual bool doesWideCharFileExist(const unsigned short *path) = 0;					// slot 4 (+0x10): BFME2FileSystemFacade forwards here
 	virtual bool doesFileExist(const char *filename) const = 0;							// slot 5 (+0x14)
 	virtual void archiveSlot6() = 0;														// slot 6 (+0x18)
 	virtual void archiveSlot7() = 0;														// slot 7 (+0x1C)
@@ -27,5 +27,12 @@ public:
 };
 
 extern ArchiveFileSystem *TheArchiveFileSystem;	// 0x00A06E5C
+
+// The ledger's name for the wide-path existence test; it ignores its object.
+class BFME2FileSystemFacade
+{
+public:
+	bool doesWideFileExist(const unsigned short *path);
+};
 
 #endif

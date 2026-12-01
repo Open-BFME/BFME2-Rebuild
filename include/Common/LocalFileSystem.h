@@ -17,6 +17,10 @@ public:
 	virtual File *openFile(const char *filename, int access, int unknown) = 0;				// slot 2 (+8)
 	virtual bool doesFileExist(const char *filename) const = 0;							// slot 3 (+0xC)
 	virtual bool getFileInfo(const char *filename, FileInfo *info) const = 0;				// slot 4 (+0x10): 0x00600E3A's local call
+	virtual void localSlot5() = 0;															// slot 5 (+0x14)
+	virtual void localSlot6() = 0;															// slot 6 (+0x18)
+	virtual void localSlot7() = 0;															// slot 7 (+0x1C)
+	virtual bool loadBigFilesFromDirectory(const char *directory, const char *fileMask, bool overwrite) = 0;	// slot 8 (+0x20): Zero Hour's loadBigFilesFromDirectory
 };
 
 extern LocalFileSystem *TheLocalFileSystem;	// 0x00A06E54

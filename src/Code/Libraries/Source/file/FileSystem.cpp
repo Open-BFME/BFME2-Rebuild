@@ -7,8 +7,6 @@
 // Hypothesis rules: hypothesis:K
 #include <stdio.h>
 #include <string.h>
-// evidence: retail 0x00600E3A (getFileInfo) calls memset through the CRT thunk at 0x006291AE with the constant size 0x10; an inline expansion is 3 bytes shorter and no plainer source form keeps the call
-#pragma function(memset)
 #include "Common/FileSystem.h"
 #include "Common/File.h"
 #include "Common/FileInfo.h"
@@ -61,6 +59,10 @@ File *FileSystem::rva00600676(const unsigned short *path, int access, int unknow
 }
 
 // FUNCTION: BFME2 0x0060068A size=11 name=?doesWideFileExist@BFME2FileSystemFacade@@QAE_NPBG@Z evidence=N:ledger tier=B hypothesis:K
+bool BFME2FileSystemFacade::doesWideFileExist(const unsigned short *path)
+{
+	return TheArchiveFileSystem->doesWideCharFileExist(path);
+}
 
 // FUNCTION: BFME2 0x00600695 size=20 name=?Rva00600695Get@@YG_NPBD@Z evidence=?:placeholder tier=B hypothesis:K
 bool __stdcall Rva00600695Get(const char *path)
@@ -82,6 +84,12 @@ bool FileSystem::rva006006A9(const unsigned short *path)
 // FUNCTION: BFME2 0x006006D9 size=158 name=?rva006006D9@Rva0060061A@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00600777 size=46 name=?Rva00600777Set@@YAXPAD@Z evidence=?:placeholder tier=A
+void setLanguageDirectory(char *directory)
+{
+	strcpy(TheLangDir, directory);
+	BFME2PreferLocalFiles = true;
+	TheLocalFileSystem->loadBigFilesFromDirectory(TheLangDir, "*.BIG", true);
+}
 
 // FUNCTION: BFME2 0x006007A5 size=45 name=?rva006007A5@Rva006007A5@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -202,7 +210,8 @@ bool FileSystem::getFileInfo(const char *filename, FileInfo *fileInfo) const
 		if (!TheFilePathGate->allow(filename))
 			return false;
 	}
-	memset((void *)fileInfo, 0, 0x10);
+	// Calling through the function's address keeps the CRT call the target makes; a plain call expands in place.
+	(&memset)(fileInfo, 0, sizeof(FileInfo));
 	if (!BFME2PreferLocalFiles)
 		goto tryLocal;
 	if (TheArchiveFileSystem == 0)
