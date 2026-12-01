@@ -18,3 +18,33 @@
 // FUNCTION: BFME2 0x00656F30 size=7 name=?get@Rva00656F30DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00656F40 size=7 name=?get@Rva00656F40DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00656F50 size=17 name=?dispatch@Rva007E9FA0Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+#include "fesl/FeslHub.h"
+#include "fesl/FeslSession.h"
+
+AriesUdp *createAriesUdp();
+
+FeslChannel *FeslSession::getChannel() const
+{
+	return m_channel;
+}
+
+void FeslHub::createTransport()
+{
+	m_transport = createAriesUdp();
+}
+
+FeslSession *FeslHub::getSession() const
+{
+	return m_session;
+}
+
+FeslService *FeslHub::getSecondaryService() const
+{
+	return m_secondaryService;
+}
+
+FeslService *FeslHub::getTertiaryService() const
+{
+	return m_tertiaryService;
+}
