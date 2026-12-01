@@ -5,7 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/LivingWorldObjectFilter.h"
+
 // FUNCTION: BFME2 0x005CBB0A size=64 name=?rva005CBB0A@Rva005CBB0A@@QAEPAXPAXPBH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void *Rva005CBB0A::rva005CBB0A(void *point, const int *filter)
+{
+	Rva005CBACC search(filter);
+	return rva002BFDE6(point, &search);
+}
 
 // FUNCTION: BFME2 0x005CBB4A size=331 name=?rva005CBB4A@Rva005CBB4A@@QAEXPAXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
