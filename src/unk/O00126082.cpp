@@ -6,5 +6,37 @@
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x00126082 size=250 name=?Clamp_Color@DXWrapper@@SAXAAVVector4@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+
+// dxsdk
+#include <string.h>
+
+#include "WWLib/cpudetect.h"
+#include "WW3D2/dxwrapper.h"
+
+void DXWrapper::Clamp_Color(Vector4 &color)
+{
+	if ((CPUDetectClass::FeatureBits & (1 << 15)) == 0)
+	{
+		for (int i = 0; i < 4; ++i)
+		{
+			float component = color[i] < 0.0f ? 0.0f : color[i];
+			color[i] = component > 1.0f ? 1.0f : component;
+		}
+		return;
+	}
+
+	for (int i = 0; i < 4; ++i)
+	{
+		unsigned value;
+		memcpy(&value, &color[i], sizeof(value));
+		if ((value & 0x80000000u) != 0)
+			value = 0;
+		else if (value >= 0x3f800000u)
+			value = 0x3f800000u;
+		memcpy(&color[i], &value, sizeof(value));
+	}
+}
+
 // FUNCTION: BFME2 0x0012617C size=399 name=?Convert_Color_Clamp@DXWrapper@@SAIVVector4@@@Z evidence=N:ledger tier=B hypothesis:Z
 
