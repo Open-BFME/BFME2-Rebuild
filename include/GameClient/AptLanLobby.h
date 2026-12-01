@@ -82,6 +82,8 @@ public:
 	void CancelMenu(void);
 	int GetValidSelectedGameInfo();					// The selected game when TheLAN accepts it, else 0
 	void rva004443E7(void);
+	void OnGameJoin();								// 0x00446A1C
+	bool rva004467AC();								// 0x004467AC
 	void OnGameCreate();								// (LANAPI::OnGameCreate calls it on the open lobby screen when the game was created; the map holds the row on the placeholder class Rva004469D1Receiver; Open-BFME-1's AptLanLobby has the same name)
 	void refreshSetupBusy(bool enable);				// 0x0044446D (the map spells it rva0044446D@Rva004469D1Receiver): enable asks the setup panel to start for a guest, else marks it busy
 	void InitGadgets(const char *, void *, GameWindow *);	// Binds the custom games list and the player name entry

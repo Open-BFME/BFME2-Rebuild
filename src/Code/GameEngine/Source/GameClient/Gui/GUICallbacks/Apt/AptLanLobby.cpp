@@ -490,5 +490,31 @@ void AptLanLobby::rva00446772()
 // FUNCTION: BFME2 0x004467AC size=549 name=?rva004467AC@AptLanLobby@@AAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x004469D1 size=75 name=?OnGameCreate@AptLanLobby@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void AptLanLobby::OnGameCreate()
+{
+	if (m_state == 3)
+	{
+		if (rva004467AC())
+		{
+			g_bfmeAptWindowManager->invoke(m_callbackOwner, "DoCreateGame", 0, 0, 0, 0, 0, 0);
+			m_state = 4;
+		}
+		else
+			m_state = 1;
+	}
+}
 
 // FUNCTION: BFME2 0x00446A1C size=75 name=?OnGameJoin@AptLanLobby@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void AptLanLobby::OnGameJoin()
+{
+	if (m_state == 8)
+	{
+		if (rva004467AC())
+		{
+			g_bfmeAptWindowManager->invoke(m_callbackOwner, "DoJoinGame", 0, 0, 0, 0, 0, 0);
+			m_state = 9;
+		}
+		else
+			m_state = 1;
+	}
+}
