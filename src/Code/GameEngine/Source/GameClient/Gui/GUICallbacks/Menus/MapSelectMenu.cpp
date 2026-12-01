@@ -7,11 +7,20 @@
 // Hypothesis rules: hypothesis:K
 #include "GameClient/Shell.h"
 #include "GameClient/WindowLayout.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/ScriptEngine.h"
+#include "Common/MessageStream.h"
+#include "Common/RandomValue.h"
 
 // Retail globals (data ledger): ?mapSelectIsShuttingDown@@3_NA and ?mapSelectStartGame@@3_NA, in that order in .bss.
 bool mapSelectIsShuttingDown;
 bool mapSelectStartGame;
+bool mapSelectLaunchInteractive = true;
+int mapSelectDifficulty = 1;
+int mapSelectHeadlessMode;
 void doGameStart();
+void StartHeadless();
+void InitRandom(UnsignedInt seed);
 
 // FUNCTION: BFME2 0x0050CE92 size=25 name=?shutdownCompleteMapSelectMenu@@YAXPAVWindowLayout@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
 void shutdownCompleteMapSelectMenu(WindowLayout *layout)
@@ -20,11 +29,46 @@ void shutdownCompleteMapSelectMenu(WindowLayout *layout)
 	TheShell->shutdownComplete(layout);
 }
 // FUNCTION: BFME2 0x0050CEAB size=51 name=?MapSelectMenuShutdown@@YAXPAVWindowLayout@@PAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void MapSelectMenuShutdown(WindowLayout *layout, void *userData)
+{
+	if (!mapSelectStartGame)
+		mapSelectIsShuttingDown = true;
+	bool popImmediate = *static_cast<bool *>(userData);
+	if (popImmediate)
+	{
+		shutdownCompleteMapSelectMenu(layout);
+		return;
+	}
+	if (!mapSelectStartGame)
+		TheShell->reverseAnimatewindow();
+}
 // FUNCTION: BFME2 0x0050CEDE size=94 name=?setupGameStartMapSelectMenu@@YAXVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050CF3C size=349 name=?Rva0050CF3CStartHeadless@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050D099 size=157 name=?doGameStart@@YAXXZ evidence=N:ledger tier=B hypothesis:K
+void doGameStart()
+{
+	mapSelectStartGame = false;
+	TheGameLogic->clearGameData(false, false);
+	TheScriptEngine->set(mapSelectDifficulty);
+	if (!mapSelectLaunchInteractive && mapSelectHeadlessMode != 0)
+	{
+		StartHeadless();
+	}
+	else
+	{
+		InitRandom(0);
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+		msg->appendIntegerArgument(0);
+		msg->appendIntegerArgument(mapSelectDifficulty);
+		msg->appendIntegerArgument(0);
+	}
+	TheShell->setClearBackground(true);
+	TheShell->pop();
+	TheShell->rva0035BF4C(true);
+	mapSelectIsShuttingDown = true;
+}
 
 // FUNCTION: BFME2 0x0050D136 size=64 name=?MapSelectMenuUpdate@@YAXPAVWindowLayout@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
