@@ -266,6 +266,26 @@ bool PlaneClass::Compute_Intersection(const Vector3 &p0, const Vector3 &p1, floa
 // FUNCTION: BFME2 0x000693AE size=245 name=?drawScorches@BaseHeightMapRenderObjClass@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00069AF5 size=215 name=?Get_Obj_Space_Bounding_Sphere@BaseHeightMapRenderObjClass@@UBEXAAVSphereClass@@@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const
+{
+	Int x = 0;
+	Int y = 0;
+	if (m_map) {
+		x = m_map->getXExtent();
+		y = m_map->getYExtent();
+	}
+
+	Vector3 center((float)x * 0.5f * MAP_XY_FACTOR, (float)y * 0.5f * MAP_XY_FACTOR,
+		m_minHeight + (m_maxHeight - m_minHeight) * 0.5f);
+	float radius = center.Length();
+
+	if (m_map) {
+		center.X += m_map->getDrawOrgX() * MAP_XY_FACTOR;
+		center.Y += m_map->getDrawOrgY() * MAP_XY_FACTOR;
+	}
+
+	sphere.Init(center, radius);
+}
 
 // FUNCTION: BFME2 0x00069BCC size=147 name=?Get_Obj_Space_Bounding_Box@BaseHeightMapRenderObjClass@@UBEXAAVAABoxClass@@@Z evidence=N:ledger tier=A
 
