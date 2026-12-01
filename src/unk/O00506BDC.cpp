@@ -8,6 +8,18 @@
 // FUNCTION: BFME2 0x00506B74 size=34 name=?rva00506B74@AIBaseBuilder@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00506B96 size=23 name=?rva00506B96@AIBaseBuilder@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00506BAD size=47 name=?distanceSquared@@YAMPBURva00506BADCoord@@0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class
+#include "Common/Rva00506BADCoord.h"
+
+float distanceSquared(const Rva00506BADCoord* a, const Rva00506BADCoord* b)
+{
+	float dx = a->x - b->x;
+	float dy = a->y - b->y;
+	float dz = a->z - b->z;
+	float sum = dz * dz;
+	sum += dx * dx;
+	sum += dy * dy;
+	return sum;
+}
 // FUNCTION: BFME2 0x00506BDC size=27 name=?v1@AIBaseBuilder@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00506BF7 size=66 name=?rva00506BF7@AIBaseBuilder@@QAEPAVRva005AD9C0Hit@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
