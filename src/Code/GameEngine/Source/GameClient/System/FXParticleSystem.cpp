@@ -11,6 +11,9 @@
 // FUNCTION: BFME2 0x001F384A size=8 name=?disable@Rva001F384AByteZeroSetter@@QAEXXZ evidence=?:placeholder tier=A
 #include "GameClient/ParticleSys.h"
 #include "GameClient/FXParticleSystem.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
+#include "Common/Xfer.h"
 
 // The particle system manager singleton (retail VA 0x00DFDD04).
 ParticleSystemManager *TheParticleSystemManager = NULL;
@@ -69,8 +72,42 @@ template const CategoryModuleClass<8> *CategoryModuleClass<8>::getFirst();
 // FUNCTION: BFME2 0x001F3D21 size=13 name=?set@Rva001F3D21DwordSlot@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F3D2E size=674 name=?parse@ParticleSystemTemplate@FXParticleSystem@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void FXParticleSystem::ParticleSystemTemplate::parse(INI *ini, void *instance, void *store, const void *userData)
+{
+	FieldParse parseTable[] =
+	{
+		{ "Priority", INI::parseIndexList, ParticlePriorityNames, offsetof(ParticleSystemTemplate, m_priority) },
+		{ "IsOneShot", INI::parseBool, NULL, offsetof(ParticleSystemTemplate, m_isOneShot) },
+		{ "Shader", INI::parseIndexList, ParticleShaderTypeNames, offsetof(ParticleSystemTemplate, m_shaderType) },
+		{ "Type", INI::parseIndexList, ParticleTypeNames, offsetof(ParticleSystemTemplate, m_particleType) },
+		{ "ParticleName", INI::parseAsciiString, NULL, offsetof(ParticleSystemTemplate, m_particleTypeName) },
+		{ "SlaveSystem", INI::parseAsciiString, NULL, offsetof(ParticleSystemTemplate, m_slaveSystemName) },
+		{ "SlavePosOffset", INI::parseCoord3D, NULL, offsetof(ParticleSystemTemplate, m_slavePosOffset) },
+		{ "PerParticleAttachedSystem", INI::parseAsciiString, NULL, offsetof(ParticleSystemTemplate, m_attachedSystemName) },
+		{ "Lifetime", INI::parseGameClientRandomVariable, NULL, offsetof(ParticleSystemTemplate, m_lifetime) },
+		{ "SystemLifetime", INI::parseUnsignedInt, NULL, offsetof(ParticleSystemTemplate, m_systemLifetime) },
+		{ "SortLevel", INI::parseUnsignedInt, NULL, offsetof(ParticleSystemTemplate, m_sortLevel) },
+		{ "Size", INI::parseGameClientRandomVariable, NULL, offsetof(ParticleSystemTemplate, m_startSize) },
+		{ "StartSizeRate", INI::parseGameClientRandomVariable, NULL, offsetof(ParticleSystemTemplate, m_startSizeRate) },
+		{ "BurstDelay", INI::parseGameClientRandomVariable, NULL, offsetof(ParticleSystemTemplate, m_burstDelay) },
+		{ "BurstCount", INI::parseGameClientRandomVariable, NULL, offsetof(ParticleSystemTemplate, m_burstCount) },
+		{ "InitialDelay", INI::parseGameClientRandomVariable, NULL, offsetof(ParticleSystemTemplate, m_initialDelay) },
+		{ "IsGroundAligned", INI::parseBool, NULL, offsetof(ParticleSystemTemplate, m_isGroundAligned) },
+		{ "IsEmitAboveGroundOnly", INI::parseBool, NULL, offsetof(ParticleSystemTemplate, m_isEmitAboveGroundOnly) },
+		{ "IsParticleUpTowardsEmitter", INI::parseBool, NULL, offsetof(ParticleSystemTemplate, m_isParticleUpTowardsEmitter) },
+		{ "UseMaximumHeight", INI::parseBool, NULL, offsetof(ParticleSystemTemplate, m_useMaximumHeight) },
+		{ "ShroudEmitter", INI::parseBool, NULL, offsetof(ParticleSystemTemplate, m_shroudEmitter) },
+		{ NULL, NULL, NULL, 0 }
+	};
+	ini->initFromINI(instance, parseTable);
+}
 
 // FUNCTION: BFME2 0x001F3FD0 size=26 name=?setSlaveSystemName@ParticleSystemTemplate@FXParticleSystem@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void FXParticleSystem::ParticleSystemTemplate::setSlaveSystemName(const AsciiString &name)
+{
+	m_slaveSystemName = name;
+	m_slaveTemplate = NULL;
+}
 
 // FUNCTION: BFME2 0x001F3FEA size=24 name=?init@Rva001F3FEA@@UAEXXZ evidence=?:placeholder tier=A
 
@@ -157,6 +194,41 @@ template const CategoryModuleClass<8> *CategoryModuleClass<8>::getFirst();
 // FUNCTION: BFME2 0x001F4E82 size=216 name=??0ParticleSystemInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001F4F5A size=354 name=?DoXfer@ParticleSystemInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=A
+void FXParticleSystem::ParticleSystemInfo::DoXfer(Xfer &xfer)
+{
+	if (xfer.IsLightCRC()) {
+		return;
+	}
+	Xfer::Version version(1, 3);
+	xfer == version;
+	xfer == m_isOneShot;
+	XferParticleShaderType(&xfer, &m_shaderType);
+	XferParticleType(&xfer, &m_particleType);
+	xfer == m_particleTypeName;
+	xferRandomVariable(xfer, m_lifetime);
+	xfer == m_systemLifetime;
+	xfer == m_sortLevel;
+	xferRandomVariable(xfer, m_startSize);
+	xferRandomVariable(xfer, m_startSizeRate);
+	xferRandomVariable(xfer, m_burstDelay);
+	xferRandomVariable(xfer, m_burstCount);
+	xferRandomVariable(xfer, m_initialDelay);
+	xfer == m_slaveSystemName;
+	xfer == m_slavePosOffset;
+	xfer == m_attachedSystemName;
+	XferParticlePriorityType(&xfer, &m_priority);
+	xfer == m_isGroundAligned;
+	xfer == m_isEmitAboveGroundOnly;
+	xfer == m_isParticleUpTowardsEmitter;
+	xfer == m_useMaximumHeight;
+	if (version.m_minimum >= 2) {
+		xfer == m_unk0x40;
+		xfer.XferRawBytes(&m_unk0x98, 4);
+	}
+	if (version.m_minimum >= 3) {
+		xfer == m_shroudEmitter;
+	}
+}
 
 // FUNCTION: BFME2 0x001F50BC size=81 name=?rva001F50BC@@YA?AVBfmeParticleSystemHandle@@PBVParticleSystemTemplate@@W4ParticleSystemID@@_N@Z evidence=?:placeholder tier=A
 
@@ -537,6 +609,14 @@ template const CategoryModuleClass<8> *CategoryModuleClass<8>::getFirst();
 // FUNCTION: BFME2 0x001FCE6B size=102 name=??0ParticleSystemTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001FCED1 size=64 name=??4ParticleSystemTemplate@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::ParticleSystemTemplate &FXParticleSystem::ParticleSystemTemplate::operator=(const ParticleSystemTemplate &that)
+{
+	ParticleSystemInfo::operator=(that);
+	m_name = that.m_name;
+	m_slaveTemplate = NULL;
+	m_tail = that.m_tail;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x001FCF11 size=261 name=?rva001FCF11@ParticleSystemManager@@QAEXABVAsciiString@@PAVParticleSystemTemplate@FXParticleSystem@@@Z evidence=?:placeholder tier=B hypothesis:K
 
