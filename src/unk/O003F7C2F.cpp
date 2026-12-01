@@ -4,31 +4,89 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/TutorialEventHandler.h"
+
 // FUNCTION: BFME2 0x003F7C2F size=18 name=?rva003F7C2F@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+Int TutorialEventHandlerProxy::onEvent1(Int a)
+{
+	return m_handler ? m_handler->onEvent1(a) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7C41 size=18 name=?rva003F7C41@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent2(Int a)
+{
+	return m_handler ? m_handler->onEvent2(a) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7C53 size=18 name=?rva003F7C53@Rva003F7C53Proxy@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent3(Int a, Int b)
+{
+	return m_handler ? m_handler->onEvent3(a, b) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7C65 size=18 name=?rva003F7C65@Rva003F7C53Proxy@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent4(Int a, Int b)
+{
+	return m_handler ? m_handler->onEvent4(a, b) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7C77 size=18 name=?rva003F7C77@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent5(Int a)
+{
+	return m_handler ? m_handler->onEvent5(a) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7C89 size=18 name=?rva003F7C89@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent6(Int a)
+{
+	return m_handler ? m_handler->onEvent6(a) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7C9B size=18 name=?rva003F7C9B@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent7(Int a)
+{
+	return m_handler ? m_handler->onEvent7(a) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7CAD size=18 name=?rva003F7CAD@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent8(Int a)
+{
+	return m_handler ? m_handler->onEvent8(a) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7CBF size=18 name=?rva003F7CBF@Rva003F7C53Proxy@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent9(Int a, Int b)
+{
+	return m_handler ? m_handler->onEvent9(a, b) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7CD1 size=18 name=?rva003F7CD1@Rva003F7C53Proxy@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent10(Int a, Int b)
+{
+	return m_handler ? m_handler->onEvent10(a, b) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7CE3 size=18 name=?rva003F7CE3@Rva003F7C53Proxy@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent11(Int a, Int b)
+{
+	return m_handler ? m_handler->onEvent11(a, b) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7CF5 size=18 name=?rva003F7CF5@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent12(Int a)
+{
+	return m_handler ? m_handler->onEvent12(a) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7D07 size=16 name=?rva003F7D07@Rva003F7C53Proxy@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent13()
+{
+	return m_handler ? m_handler->onEvent13() : 0;
+}
 
 // FUNCTION: BFME2 0x003F7D17 size=18 name=?rva003F7D17@Rva003F7C53Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int TutorialEventHandlerProxy::onEvent14(Int a)
+{
+	return m_handler ? m_handler->onEvent14(a) : 0;
+}
 
