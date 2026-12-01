@@ -8,6 +8,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z, hypothesis:padding
+#include <string.h>
 #include "WW3D2/hanim.h"
 #include "WW3D2/htree.h"
 #include "WWMath/Vector3.h"
@@ -15,6 +16,14 @@
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define WWMATH_EPSILON 0.0001f
 #define NULL 0
+
+static inline float Fabs_Weight(float val)
+{
+	int value;
+	memcpy(&value, &val, sizeof(value));
+	value &= 0x7FFFFFFF;
+	return *(float *)&value;
+}
 
 DEFINE_AUTO_POOL(HAnimComboDataClass, 256);
 
@@ -176,13 +185,15 @@ float HAnimComboClass::Get_Frame(int index)
 // FUNCTION: BFME2 0x001966D0 size=24 name=?Set_Weight@HAnimComboClass@@QAEXHM@Z evidence=N:ledger tier=B hypothesis:K
 void HAnimComboClass::Set_Weight(int index, float weight)
 {
-	HAnimComboData[index]->Weight = weight;
+	HAnimComboDataClass *data = HAnimComboData[index];
+	data->Weight = weight;
 }
 
 // FUNCTION: BFME2 0x001966F0 size=16 name=?Get_Weight@HAnimComboClass@@QAEMH@Z evidence=N:ledger tier=B hypothesis:K
 float HAnimComboClass::Get_Weight(int index)
 {
-	return HAnimComboData[index]->Weight;
+	HAnimComboDataClass *data = HAnimComboData[index];
+	return data->Weight;
 }
 
 // FUNCTION: BFME2 0x00196700 size=52 name=?Set_Pivot_Weight_Map@HAnimComboClass@@QAEXHPAVPivotMapClass@@@Z evidence=N:ledger tier=B hypothesis:K
@@ -207,7 +218,7 @@ PivotMapClass *HAnimComboClass::Peek_Pivot_Weight_Map(int index)
 void NamedPivotMapClass::Add(const char *Name, float Weight)
 {
 	WeightInfoStruct info;
-	info.Name = (char *)Name;
+	info.Name = const_cast<char *>(Name);
 	info.Weight = Weight;
 	WeightInfo.Add(info);
 	info.Name = 0;
@@ -225,6 +236,72 @@ HAnimComboClass::HAnimComboClass(int num_animations)
 
 
 // FUNCTION: BFME2 0x00196CA0 size=1173 name=?Normalize_Weights@HAnimComboClass@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
+bool HAnimComboClass::Normalize_Weights(void)
+{
+	int anim_count = Get_Num_Anims();
+	if (!anim_count) return true;
+
+	int anim_idx = 0;
+	bool all_pivot_maps = true;
+	bool none_pivot_maps = true;
+	int num_anim_pivots = 100000;
+	for (anim_idx = 0; anim_idx < anim_count; anim_idx++) {
+		num_anim_pivots = MIN(num_anim_pivots, Peek_Motion(anim_idx)->Get_Num_Pivots());
+		bool has_pivot_map = Peek_Pivot_Weight_Map(anim_idx) != NULL;
+		all_pivot_maps &= has_pivot_map;
+		none_pivot_maps &= !has_pivot_map;
+	}
+	if (num_anim_pivots == 100000) {
+		num_anim_pivots = 0;
+	}
+
+	if (none_pivot_maps) {
+		float weight_total = 0.0f;
+		for (anim_idx = 0; anim_idx < anim_count; anim_idx++) {
+			if (Peek_Motion(anim_idx) != NULL) {
+				float weight = Get_Weight(anim_idx);
+				weight_total += weight;
+			}
+		}
+
+		if (weight_total != 0.0 && Fabs_Weight(weight_total - 1.0) > WWMATH_EPSILON) {
+			float oo_total = 1.0f / weight_total;
+			for (anim_idx = 0; anim_idx < anim_count; anim_idx++) {
+				if (Peek_Motion(anim_idx) != NULL) {
+					Set_Weight(anim_idx, Get_Weight(anim_idx) * oo_total);
+				}
+			}
+		}
+	} else {
+		if (all_pivot_maps) {
+			for (int piv_idx = 1; piv_idx < num_anim_pivots; piv_idx++) {
+				float weight_total = 0.0f;
+				for (anim_idx = 0; anim_idx < anim_count; anim_idx++) {
+					if (Peek_Motion(anim_idx) != NULL) {
+						float weight = Get_Weight(anim_idx) * (*Peek_Pivot_Weight_Map(anim_idx))[piv_idx];
+						weight_total += weight;
+					}
+				}
+
+				if (weight_total != 0.0 && Fabs_Weight(weight_total - 1.0) > WWMATH_EPSILON) {
+					float oo_total = 1.0f / weight_total;
+					for (anim_idx = 0; anim_idx < anim_count; anim_idx++) {
+						if (Peek_Motion(anim_idx) != NULL) {
+							PivotMapClass *pivot_map = Get_Pivot_Weight_Map(anim_idx);
+							float new_weight = (*pivot_map)[piv_idx] * oo_total;
+							(*pivot_map)[piv_idx] = new_weight;
+							pivot_map->Release_Ref();
+						}
+					}
+				}
+			}
+		} else {
+			return false;
+		}
+	}
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x00197140 size=67 name=?Append_Anim_Combo_Data@HAnimComboClass@@QAEXPAVHAnimComboDataClass@@@Z evidence=N:ledger tier=B hypothesis:K
 void HAnimComboClass::Append_Anim_Combo_Data(HAnimComboDataClass *data)
