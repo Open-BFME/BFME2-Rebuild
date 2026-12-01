@@ -276,6 +276,18 @@ void AI::reset()
 }
 
 // FUNCTION: BFME2 0x002FEBB7 size=148 name=??1AI@@UAE@XZ evidence=N:ledger
+AI::~AI()
+{
+	if (m_pathfinder)
+		::delete m_pathfinder;
+	m_pathfinder = 0;
+	while (m_aiData)
+	{
+		TAiData *cur = m_aiData;
+		m_aiData = m_aiData->m_next;
+		::delete cur;
+	}
+}
 
 // FUNCTION: BFME2 0x002FEC4B size=76 name=?createGroup@AI@@QAEPAVAIGroup@@XZ evidence=N:ledger
 AIGroup *AI::createGroup()
