@@ -19,6 +19,7 @@ public:
 	void rva00516EA7();								// Marks the shell active and shows the Apt background
 	void closeChatMessage();						// 0x00516EE9 (the map holds it on the class Rva00517048): tells the movie to close the chat message
 	int rva00516FE5(int message, unsigned int data1, unsigned int data2);	// The base's window message handler, then every child's
+	void rva005174E4();								// Deactivates the shell, drops the current sub-screen and deletes every child
 };
 
 #endif
