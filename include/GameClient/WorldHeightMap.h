@@ -23,6 +23,7 @@ public:
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	Bool getCliffState(Int xIndex, Int yIndex) const;
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
