@@ -594,6 +594,7 @@ public:
 	void replaceModelConditionFlagsForHorde(const int *flags, Bool forceDrawableUpdate);
 	Bool rva0028C264(Int *out, Int value);					// 0x0028C264
 	Object *rva002931F5(Bool checkProducer);					// 0x002931F5
+	void rva0029130C(Int value);
 	Real rva002615E3(const Coord3D *pos);				// 0x002615E3 (map: placeholder owner Rva000CBA20): squared distance in x and y from the position (+0x38) to pos
 	CanAttackResult getAbleToUseWeaponAgainstTarget(AbleToAttackType t, const Object *victim, const Coord3D *pos, CommandSourceType cmdSource) const;	// 0x0028AF2B
 	UnsignedByte rva0028F326(UnsignedInt arg, Real range);	// 0x0028F326 (map: placeholder owner Rva0028F326Owner; ecx is the object); StealthUpdate setWakeupIfInRange 0x00373DBE calls it
