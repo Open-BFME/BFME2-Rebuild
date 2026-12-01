@@ -20,6 +20,9 @@ public:
     virtual ~ScoredKillTracker();
 
     bool rva0055A892(const Object *object);
+    void setLifetime(UnsignedInt trackingDuration);
+    void setFilter(const ObjectFilter &filter);
+    void setFlags(UnsignedInt playerMask);
     void friend_addTrackedKill(const Coord3D *position);
     void friend_update();
     void rva0055A91A(); // unhooks from the score keeper and clears the frame list
