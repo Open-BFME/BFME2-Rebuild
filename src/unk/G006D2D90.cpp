@@ -109,6 +109,11 @@ EAStringC::EAStringC(const EAStringC &other)
 }
 
 // FUNCTION: BFME2 0x006D3010 size=10 name=??1EAStringC@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+EAStringC::~EAStringC()
+{
+    FreeData(data);
+}
+
 // FUNCTION: BFME2 0x006D3020 size=14 name=?GetAt@EAStringC@@QBEHH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int EAStringC::GetAt(int index) const
 {
@@ -117,5 +122,23 @@ int EAStringC::GetAt(int index) const
 }
 
 // FUNCTION: BFME2 0x006D3030 size=85 name=??4EAStringC@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+EAStringC &EAStringC::operator=(const EAStringC &other)
+{
+    const EAStringC *source = &other;
+    if (source->data != &g_eaEmptyStringData)
+    {
+        if (!(source->data->m_uRefCount <= 0xFFFE))
+        {
+            g_bfmeAptAssertAtE17734("m_pData->m_uRefCount <= 0xfffe", ".\\string\\EAString.inl", 0xE1);
+            if (g_bfmeAptBreakOnAssertAtDDC01C)
+                APT_ASSERT_BREAK();
+        }
+    }
+    source->data->m_uRefCount++;
+    FreeData(data);
+    data = source->data;
+    return *this;
+}
+
 // FUNCTION: BFME2 0x006D3090 size=56 name=?IsEqualTo@EAStringC@@QBE_NPBV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006D30D0 size=83 name=??9EAStringC@@QBE_NPBV0@@Z evidence=X:map request tier=B hypothesis:mm1-gap-unit
