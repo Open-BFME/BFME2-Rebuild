@@ -14,8 +14,25 @@ void View::setOrigin(Int x, Int y)
 }
 
 // FUNCTION: BFME2 0x000851B7 size=22 name=?rva000851B7@Rva000851B7@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void View::slot97(ObjectID id)
+{
+	m_cameraLockObjectID = id;
+	m_cameraLockMode = 0;
+	m_cameraLockDistance = 0.0f;
+}
 
 // FUNCTION: BFME2 0x000851CD size=21 name=?rva000851CD@Rva000851B7@@QAEXHM@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void View::slot99(Int mode, Real value)
+{
+	m_cameraLockMode = mode;
+	m_cameraLockDistance = value;
+}
 
 // FUNCTION: BFME2 0x000851E2 size=17 name=?rva000851E2@Rva000851B7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void View::slot104()
+{
+	m_cameraLockObjectID = INVALID_ID;
+	m_cameraLockDrawableID = INVALID_DRAWABLE_ID;
+	m_unk0x68 = 0.0f;
+}
 
