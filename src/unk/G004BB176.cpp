@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/CallHelpOnDamageModuleData.h"
+#include "GameLogic/Module/CallHelpOnDamage.h"
 
 static const FieldParse s_emptyFieldParse[] =
 {
@@ -30,3 +31,8 @@ void CallHelpOnDamageModuleData::buildFieldParse(MultiIniFieldParse &parse)
 	parse.add(s_callHelpOnDamageModuleDataFieldParse, 0);
 }
 // FUNCTION: BFME2 0x004BB43C size=46 name=??0CallHelpOnDamage@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+CallHelpOnDamage::CallHelpOnDamage(Thing *thing, const ModuleData *moduleData)
+	: DamageModule(thing, moduleData)
+{
+	m_unk0x14 = 0;
+}
