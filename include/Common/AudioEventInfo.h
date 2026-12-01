@@ -31,6 +31,8 @@ public:
     // Native xfer4331C6 calls these base setters directly (folded bodies).
     void setControl(int); //1D96FF
     void clearControl(int); //1D9709
+    void setType(unsigned int);
+    void clearType(unsigned int);
     void setVolume(float); //fold: stores10
     void setMinVolume(float); //fold: stores1C
     void setMinRange(float); //1D972B
