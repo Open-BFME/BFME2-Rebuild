@@ -5,13 +5,42 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/CommandButtonMovieClip.h"
+#include "GameClient/AptPlayer.h"
+
 // FUNCTION: BFME2 0x005E0CC7 size=36 name=?rva005E0CC7@Rva005E0CC7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E0CEB size=60 name=?OnClicked@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::OnClicked(const char *)
+{
+	int mode = g_bfmeAptWindowManager->getUnk0x318();
+	if (mode == 0)
+	{
+		if (m_toggled)
+			m_owner->notifyClickedPressed();
+		else
+			m_owner->notifyClickedReleased();
+	}
+	else if (mode == 2)
+	{
+		if (m_toggled)
+			m_owner->notifyAltClickedPressed();
+		else
+			m_owner->notifyAltClickedReleased();
+	}
+}
 
 // FUNCTION: BFME2 0x005E0D27 size=10 name=?OnRollOver@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::OnRollOver(const char *)
+{
+	m_owner->notifyRollOver();
+}
 
 // FUNCTION: BFME2 0x005E0D31 size=10 name=?OnRollOut@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::OnRollOut(const char *)
+{
+	m_owner->notifyRollOut();
+}
 
 // FUNCTION: BFME2 0x005E0D3B size=47 name=?OnTimer@Impl@CommandButtonMovieClip@StrategicHUD@@QBE?AURva005E0D3BValue@@XZ evidence=N:ledger tier=B hypothesis:K
 
