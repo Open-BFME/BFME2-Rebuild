@@ -5,6 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:padding
+
+#include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x00285672 size=42 name=?rva00285672@Rva00285672@@QBE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0028569C size=7 name=?get@Rva0028569CDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002856A3 size=13 name=?set@Rva002856A3DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -108,6 +112,10 @@
 // FUNCTION: BFME2 0x00286EC8 size=185 name=??0FireLogicSystem@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00286F81 size=6 name=?GetSnapshotName@FireLogicSystem@@UBEPBDXZ evidence=N:ledger tier=A
+const char *FireLogicSystem::GetSnapshotName() const
+{
+	return "FireLogicSystem";
+}
 
 // FUNCTION: BFME2 0x00286F8F size=129 name=??1FireLogicSystem@@UAE@XZ evidence=N:ledger tier=A
 
@@ -126,8 +134,18 @@
 // FUNCTION: BFME2 0x00287B2A size=35 name=?rva00287B2A@Rva00286214@@QAE?AURva00287B2AResult@@PBVRva00285672@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00287C21 size=24 name=?RegisterObject@FireLogicSystem@@QAEXPAURva00287C21Other@@@Z evidence=N:ledger tier=A
+void FireLogicSystem::RegisterObject(Object *obj)
+{
+	if (obj->m_49c < 0)
+		rva00287552(obj, 1);
+}
 
 // FUNCTION: BFME2 0x00287C39 size=24 name=?UnregisterObject@FireLogicSystem@@QAEXPAURva00287C21Other@@@Z evidence=N:ledger tier=A
+void FireLogicSystem::UnregisterObject(Object *obj)
+{
+	if (obj->m_49c >= 0)
+		rva00287552(obj, 0);
+}
 
 // FUNCTION: BFME2 0x00287C51 size=805 name=?xfer@FireLogicSystem@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
