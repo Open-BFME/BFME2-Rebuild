@@ -5,19 +5,68 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/MessageStream.h"
+#include "GameClient/InGamePlanningModeInterface.h"
+
 // FUNCTION: BFME2 0x00527D7E size=10 name=?OnOpened@Rva00527FA7@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00527FA7::OnOpened(const char *args)
+{
+	m_state = MOVIE_OPEN;
+}
 
 // FUNCTION: BFME2 0x00527D88 size=7 name=?OnClosed@Rva00527FA7@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00527FA7::OnClosed(const char *args)
+{
+	m_state = MOVIE_CLOSED;
+}
 
 // FUNCTION: BFME2 0x00527D8F size=78 name=?OnCancel@Rva00527FA7@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00527FA7::OnCancel(const char *args)
+{
+	Player *player = ThePlayerList->getLocalPlayer();
+	if (player && player->m_planningModeState == 2)
+	{
+		TheMessageStream->appendMessage(GameMessage::MSG_ACTIONQUEUE_CLEAR_ALL);
+		GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_CHANGE_ORDERMODE);
+		message->appendIntegerArgument(0);
+		message->appendIntegerArgument(2);
+	}
+}
 
 // FUNCTION: BFME2 0x00527DDD size=40 name=?OnDeleteAction@Rva00527FA7@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00527FA7::OnDeleteAction(const char *args)
+{
+	Player *player = ThePlayerList->getLocalPlayer();
+	if (player && player->m_planningModeState == 2)
+		TheMessageStream->appendMessage(GameMessage::MSG_ACTIONQUEUE_CLEAR_LAST);
+}
 
 // FUNCTION: BFME2 0x00527E05 size=78 name=?OnExecute@Rva00527FA7@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00527FA7::OnExecute(const char *args)
+{
+	Player *player = ThePlayerList->getLocalPlayer();
+	if (player && player->m_planningModeState == 2)
+	{
+		TheMessageStream->appendMessage(GameMessage::MSG_ACTIONQUEUE_EXECUTE_PLANNED);
+		GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_CHANGE_ORDERMODE);
+		message->appendIntegerArgument(0);
+		message->appendIntegerArgument(2);
+	}
+}
 
 // FUNCTION: BFME2 0x00527EAB size=186 name=?Update@Impl@InGamePlanningModeInterface@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00527F65 size=7 name=?update@Rva00527F65PlanningUpdateForward@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva00527F65PlanningUpdateForward::update()
+{
+	m_impl->Update();
+}
 
 // FUNCTION: BFME2 0x00527F88 size=26 name=?clear@Rva00527F88@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva00527F88::clear()
+{
+	Rva00527E53 *impl = m_impl;
+	m_impl = 0;
+	delete impl;
+}
 
