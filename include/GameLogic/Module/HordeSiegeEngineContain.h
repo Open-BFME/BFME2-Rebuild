@@ -75,6 +75,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	const char *name() const;						// (non-virtual, the literal)
+	virtual Bool containSlot58(Int object);	// slot 58
 	virtual void removeAllContained(Bool exposeStealthUnits);	// 0x0047CD98: ContainModuleInterface slot 42
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// 0x0047CEBB: slot 68
 	virtual ~HordeSiegeEngineContain();
