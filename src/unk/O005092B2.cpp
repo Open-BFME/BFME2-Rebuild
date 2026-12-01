@@ -14,6 +14,12 @@ void DamageFieldNugget::friend_postProcessLoad()
 }
 
 // FUNCTION: BFME2 0x005092D4 size=51 name=?rva005092D4@Rva005092D4@@QAE_NPBXPAVObject@@@Z evidence=?:placeholder
+Bool DamageFieldNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (!WeaponEffectNugget::canAffectObject(info, victim) || !m_fieldWeaponTemplate)
+		return FALSE;
+	return m_fieldWeaponTemplate->rva002CAA59(victim, info);
+}
 
 // FUNCTION: BFME2 0x00509307 size=96 name=?bfmeFireAAE@BfmeAimAAE@@QAEXPAVWeapon@@PAVBfmeHolderNS@@@Z evidence=N:ledger
 
