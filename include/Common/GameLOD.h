@@ -69,7 +69,8 @@ public:
     Int m_idealDetailLevel;			// +0x17C4, AptOptions warns above this level at 0x00518FEA.
     unsigned char m_unk0x17c8[0x10];
     int m_cpuFreq; // 0x002026A0 compares +0x17D8 with +0x17F0.
-    unsigned char m_unk0x17dc[0x14];
+    unsigned char m_unk0x17dc[0x10];
+    int m_unk0x17ec;				// +0x17EC written by the ReallyLowMHz parser
     int m_reallyLowMHz;
 };
 typedef char GameLOD_presets_offset[(offsetof(GameLODManager,m_lodPresets)==0x228)?1:-1];
