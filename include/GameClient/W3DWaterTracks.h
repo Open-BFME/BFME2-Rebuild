@@ -84,6 +84,10 @@ public:
 	WaterTracksRenderSystem(void);					// 0x000FE90D
 	~WaterTracksRenderSystem(void);
 	WaterTracksObj *bindTrack(waveType type);		// Track object to be controlled by owner
+	void unbindTrack(WaterTracksObj *mod);			// return the track to the free pool
+	void reset(void);								// release every active track
+	void update(void);								// advance the active tracks, releasing the unbound ones
+	WaterTracksObj *findTrack(Vector2 &start, Vector2 &end, waveType type);
 	void shutdown(void);
 
 protected:
