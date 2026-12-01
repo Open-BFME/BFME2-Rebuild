@@ -60,6 +60,7 @@ public:
 		~WriteLockClass();													// 0x00139530
 
 		void *Get_Vertex_Array(void) { return Vertices; }
+		struct VertexFormatXYZDUV1 *Get_Vertex_Array_XYZDUV1(void) { return static_cast<struct VertexFormatXYZDUV1 *>(Vertices); }
 	};
 
 	class AppendLockClass
