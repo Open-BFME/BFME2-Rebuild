@@ -5,7 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "assetmanager/AssetFactoryBase.h"
+#include "WW3D2/htree.h"
+#include "WW3D2/HTreeAssetFactory.h"
+
+// The asset manager's registry front end (assetmanager.cpp).
+bool Render_Obj_Exists(const char *name);
+void Add_Prototype(AssetFactoryBase *factory);
+
 // FUNCTION: BFME2 0x0017FAFB size=20 name=?rva0017FAFB@Rva0017FAFB@@QBEIXZ evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned int HTreeAssetFactory::GetMemorySize(void)
+{
+	if (m_tree)
+		return sizeof(HTreeClass) + m_tree->Num_Pivots() * sizeof(PivotClass);
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0017FB0F size=50 name=??4HTreePrototypeOwner@@QAEAAV0@ABVHierarchyPrototypeRef@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -24,6 +38,11 @@ int Rva0017FB8EGet()
 // FUNCTION: BFME2 0x0017FC7C size=179 name=?Get_HTree@@YAPAVHTreeClass@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0017FD2F size=92 name=?Rva0017FD2F_RegisterPrototype@@YAXPBDHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void HTreeAssetFactory::Register(const char *name, int offset, int size)
+{
+	if (name && !Render_Obj_Exists(name))
+		Add_Prototype(new HTreeAssetFactory(name, offset, size));
+}
 
 // FUNCTION: BFME2 0x0017FDA7 size=254 name=?Rva0017FDA7_LoadTree@Rva0017FB41_Prototype@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
