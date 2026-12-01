@@ -23,11 +23,13 @@ public:
 
 	void reset();
 	void updateLayout();
+	void rva005C65F1();	// retail also installs this body in the onLayoutComplete slot
 	void secondarySetCount(Int count);
 
 	Bool m_unk0x04;
 	Int m_buttonCount;
-	UnsignedByte m_unk0x0C[0x10];
+	ICoord2D m_centerPos;
+	UnsignedByte m_unk0x14[0x08];
 	Int m_unk0x1C;
 	Int m_unk0x20;
 	Int m_unk0x24;

@@ -5,9 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <stdlib.h>
+#include "GameClient/RadialMenuLayoutController.h"
+
 // FUNCTION: BFME2 0x005C6599 size=88 name=?rva005C6599@Rva005C6599@@QAEXMM@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C65F1 size=75 name=?rva005C65F1@Rva005C65F1@@QAEXXZ evidence=?:placeholder tier=A
+void RadialMenuLayoutController::rva005C65F1()
+{
+	ICoord2D center = getCenterScreenPos();
+	if (abs(m_centerPos.x - center.x) + abs(m_centerPos.y - center.y) > 2)
+	{
+		m_centerPos = center;
+		m_unk0x04 = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005C674A size=758 name=?rva005C674A@Rva005C6D4D@@QAEXXZ evidence=?:placeholder tier=A
 
