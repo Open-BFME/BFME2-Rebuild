@@ -45,6 +45,8 @@ struct NewParticleStruct
 
 class ParticleBufferClass : public RenderObjClass
 {
+	friend class ParticleEmitterClass;
+
 public:
 	ParticleBufferClass(const ParticleBufferClass &src);
 	virtual ~ParticleBufferClass();									// slot 1: 0x001AD190 (deleting), body 0x001A80D0
