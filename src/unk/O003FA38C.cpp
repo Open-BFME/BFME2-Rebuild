@@ -5,11 +5,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/LivingWorldIconRegistry.h"
+
 // FUNCTION: BFME2 0x003FA38C size=35 name=??0Upgrades@CashHackSpecialPowerModuleData@@QAE@HABH@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x003FA3AF size=36 name=??0Upgrades@CashHackSpecialPowerModuleData@@QAE@ABU01@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003FA430 size=52 name=?rva003FA430@Rva003FA430@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
+bool LivingWorldIconRegistry::contains(const Rva0052B278 *icon)
+{
+	for (unsigned int i = 0; i < m_entries.size(); ++i)
+	{
+		if (m_entries[i].m_icon == icon)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003FA464 size=119 name=?BeginTurn@Rva003FA62B@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
