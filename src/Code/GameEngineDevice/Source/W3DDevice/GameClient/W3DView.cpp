@@ -23,12 +23,14 @@
 #include "Common/Region3D.h"
 #include "WWMath/wwmath.h"
 #include "WWMath/FloatToLong.h"
+#include "GameClient/CameraShakeSystem.h"
 
 Int TheW3DFrameLengthInMsec = 0;	// .bss 0x00DE204C in this object (W3DDisplay::draw and setFrameRate also use it): the length of a logic frame in milliseconds
 #define PI     3.14159265359f	// Zero Hour BaseType.h: a literal, so retail reads the shared __real constant
 static const Real DRAWABLE_OVERSCAN = 75.0f;	// 3D world coords of how much to overscan in the 3D screen region
 bool Rva00075725Check(int, int);	// 0x00075725 (W3DShaderManager.cpp: the map's spelling): whether the filter and the filter mode go together
 void W3DLogicalScreenToPixelScreen(Real logX, Real logY, Int *screenX, Int *screenY, Int screenWidth, Int screenHeight);	// 0x00101E1E (W3DConvert)
+extern CameraShakeSystemClass *CameraShakerSystem;	// Zero Hour's CameraShakerSystem; BFME 2 allocates it in the W3DDisplay constructor
 void PixelScreenToW3DLogicalScreen(Int screenX, Int screenY, Real *logX, Real *logY, Int screenWidth, Int screenHeight);	// 0x00101E6D (W3DConvert)
 
 // FUNCTION: BFME2 0x00085553 size=44 name=?Rva00085553Get@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -612,6 +614,11 @@ void W3DView::cameraEnableRealZoomMode()
 }
 
 // FUNCTION: BFME2 0x000875F2 size=80 name=?Add_Camera_Shake@W3DView@@UAEXABVCoord3D@@MMM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void W3DView::Add_Camera_Shake(const Coord3D &position, Real radius, Real duration, Real power)
+{
+	Vector3 vpos(position.x, position.y, position.z);
+	CameraShakerSystem->Add_Camera_Shake(vpos, radius, duration, power);
+}
 
 // FUNCTION: BFME2 0x00087642 size=456 name=?rva00087642@W3DView@@UAEXXZ evidence=?:placeholder tier=A
 
@@ -1175,7 +1182,11 @@ void View::slot109(Real value)
 }
 
 // FUNCTION: BFME2 0x0008BBA1 size=23 name=?setValues@Offset140IntegerPairSetterThunk@@QAEXHH@Z evidence=N:ledger tier=B hypothesis:cohesion
-
+void View::slot120(Int a, Int b)
+{
+	m_unk0x8C.x = a;
+	m_unk0x8C.y = b;
+}
 
 // FUNCTION: BFME2 0x0008BBB8 size=15 name=?rva0008BBB8@Rva0008BBB8@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void View::slot121()
@@ -1191,7 +1202,11 @@ Bool View::slot122()
 }
 
 // FUNCTION: BFME2 0x0008BBE0 size=22 name=?copyTo@Offset140IntegerTripleCopyThunk@@QAEPAHPAH@Z evidence=N:ledger tier=B hypothesis:cohesion
-
+ICoord3D *View::slot123(ICoord3D *out)
+{
+	*out = m_unk0x8C;
+	return out;
+}
 
 // FUNCTION: BFME2 0x0008BBF6 size=53 name=?rva0008BBF6@Rva0008BC2B@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void View::slot127(Real value)
@@ -1211,7 +1226,10 @@ void View::slot128()
 }
 
 // FUNCTION: BFME2 0x0008BC37 size=7 name=?slot129@View@@UAEMXZ evidence=N:ledger tier=B hypothesis:cohesion
-
+Real View::slot129()
+{
+	return m_unk0x98;
+}
 
 // FUNCTION: BFME2 0x0008BC3E size=31 name=?rva0008BC3E@Rva0008BC2B@@QAEXMM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void View::slot132(Real a, Real b)
@@ -1480,3 +1498,7 @@ void W3DView::cameraDisableRealZoomMode()
 
 
 // FUNCTION: BFME2 0x0008E10E size=4 name=?get@Rva0008E10EFloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+Real View::getZoom()
+{
+	return m_zoom;
+}
