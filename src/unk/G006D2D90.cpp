@@ -6,6 +6,7 @@
 #include "Apt/Assert.h"
 #include "Apt/EAStringC.h"
 #include "Apt/DogmaAllocator.h"
+#include <string.h>
 // FUNCTION: BFME2 0x006D2D90 size=89 name=?initValueSizes@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006D2DF0 size=7 name=?GetInternalMaxSize@EAStringC@@QBEIXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 unsigned int EAStringC::GetInternalMaxSize() const
@@ -141,4 +142,14 @@ EAStringC &EAStringC::operator=(const EAStringC &other)
 }
 
 // FUNCTION: BFME2 0x006D3090 size=56 name=?IsEqualTo@EAStringC@@QBE_NPBV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+bool EAStringC::IsEqualTo(const EAStringC *other) const
+{
+    unsigned int size = data->m_uSize;
+    if (size != other->data->m_uSize)
+        return false;
+    if (data == other->data)
+        return true;
+    return memcmp(data + 1, other->data + 1, size) == 0;
+}
+
 // FUNCTION: BFME2 0x006D30D0 size=83 name=??9EAStringC@@QBE_NPBV0@@Z evidence=X:map request tier=B hypothesis:mm1-gap-unit
