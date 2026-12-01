@@ -5,17 +5,58 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "Common/MessageStream.h"
+#include "GameClient/BattlePromptLocalPlayerPage.h"
+
 // FUNCTION: BFME2 0x005FA8CD size=20 name=?activateHover@Rva005FA8CDHoverPrefix@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005FA8E1 size=20 name=?clearHover@Rva005FA8CDHoverPrefix@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005FA8F5 size=39 name=?findEntry@Rva005FA8F5@@QAEPAURva005FA8F5Entry@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
+BattlePromptArmyEntry *BattlePromptLocalPlayerPage::findEntry(Int armyID)
+{
+	Int i;
+	for (i = 0; i < m_entryCount; ++i)
+	{
+		if (m_entries[i].m_armyID == armyID)
+			break;
+	}
+	return &m_entries[i];
+}
 
 // FUNCTION: BFME2 0x005FA91C size=96 name=?OnSwapButtonLeftClicked@Rva005FA91C@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void BattlePromptLocalPlayerPage::OnSwapButtonLeftClicked(Int index)
+{
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_LW_SWAP_ARMIES_IN_BATTLE);
+	msg->appendIntegerArgument(m_owner->m_battle->m_battleID);
+	msg->appendIntegerArgument(m_owner->m_regionID);
+	msg->appendIntegerArgument(m_owner->m_playerIndex);
+	msg->appendIntegerArgument(m_entries[index].m_armyID);
+	msg->appendIntegerArgument(m_entries[index + 1].m_armyID);
+}
 
 // FUNCTION: BFME2 0x005FA97C size=16 name=?rva005FA97C@Rva005FA97C@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void BattlePromptLocalPlayerPage::clearHoveredArmy(Int index)
+{
+	if (index == m_hoveredArmy)
+		m_hoveredArmy = -1;
+}
 
 // FUNCTION: BFME2 0x005FA98C size=84 name=?swapEntries@@YIXPAVRva005FA98C@@HHHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void __fastcall swapEntries(BattlePromptLocalPlayerPage *page, Int, Int, Int regionID, Int playerIndex, Int firstArmyID, Int secondArmyID)
+{
+	if (firstArmyID == secondArmyID)
+		return;
+	BattlePromptOwner *owner = page->m_owner;
+	if (regionID != owner->m_regionID || playerIndex != owner->m_playerIndex)
+		return;
+	BattlePromptArmyEntry *first = page->findEntry(firstArmyID);
+	BattlePromptArmyEntry *second = page->findEntry(secondArmyID);
+	owner->m_clip.forward(first->m_slot, second->m_slot);
+	Int slot = first->m_slot;
+	first->m_slot = second->m_slot;
+	second->m_slot = slot;
+}
 
 // FUNCTION: BFME2 0x005FA9E0 size=28 name=?rva005FA9E0@Rva005FB1AD@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
