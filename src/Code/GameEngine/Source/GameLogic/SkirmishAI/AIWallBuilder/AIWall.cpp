@@ -5,6 +5,13 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+#include "Common/AsciiString.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+
+extern AsciiString g_Va00E04490;
+
 // FUNCTION: BFME2 0x004EA046 size=222 name=?needMoreFarms@AIEconomyBuilder@@QAE_NPAH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EA124 size=37 name=?Rva004EA124Find@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
@@ -18,6 +25,17 @@
 // FUNCTION: BFME2 0x004EA264 size=41 name=?rva004EA264@Rva004EA149@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EA2C5 size=55 name=?Rva004EA2C5Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
+// Counts the live objects built from the template named by the shared string.
+Int Rva004EA2C5Get()
+{
+	Int count = 0;
+	for (Object *obj = TheGameLogic->getFirstObject(); obj != NULL; obj = obj->getNextObject())
+	{
+		if (obj->getTemplate()->getName().compare(g_Va00E04490) == 0)
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x004EA33A size=106 name=?rva004EA33A@Rva004EA3B8@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
