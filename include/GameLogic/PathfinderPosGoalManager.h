@@ -9,8 +9,11 @@
 #define BFME2_PATHFINDERPOSGOALMANAGER_H
 
 #include "Common/GameType.h"
+#include "Common/ICoord2D.h"
 
 class Coord3D;
+class Object;
+class Xfer;
 
 class PathfinderPosGoalManager
 {
@@ -26,8 +29,15 @@ public:
 	Bool rva004DE2ED();
 	void rva004DE4E2(Int a);
 	void rva004DE511(Int a, Int b);
+	void xfer(Xfer *xfer);
 
-	unsigned char m_unk0x00[0x28];
+	Object *m_object;									// +0x00
+	ICoord2D m_cell;									// +0x04
+	Int m_footprintAngle;								// +0x0C
+	Int m_layer;										// +0x10
+	unsigned char m_unk0x14[0x8];
+	ICoord2D m_goalCell;								// +0x1C
+	Int m_goalFootprintAngle;							// +0x24
 	Int m_goalLayer;									// +0x28 (Object::GetGoalLayer 0x0028AD6C)
 };
 

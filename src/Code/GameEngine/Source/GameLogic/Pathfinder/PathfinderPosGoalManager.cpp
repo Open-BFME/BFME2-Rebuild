@@ -6,6 +6,10 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "Common/Xfer.h"
+#include "GameLogic/PathfinderPosGoalManager.h"
+
+Real normalizeAngle(Real angle);
+Xfer *XferPathfindLayerEnum(Xfer *xfer, Int *layer);
 // FUNCTION: BFME2 0x004DD619 size=30 name=?Rva004DD619Footprint@@YAPAVXfer@@PAV1@PAH@Z evidence=?:placeholder tier=A
 Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 {
@@ -16,16 +20,43 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DD637 size=33 name=?rva004DD637@PathfinderPosGoalManager@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004DD658 size=90 name=?rva004DD658@PathfinderPosGoalManager@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	xfer = XferPathfindLayerEnum(XferPathfinderFootprintAngle(&(*xfer == m_cell), &m_footprintAngle), &m_layer);
+	XferPathfindLayerEnum(XferPathfinderFootprintAngle(&(*xfer == m_goalCell), &m_goalFootprintAngle), &m_goalLayer);
+}
 
 // FUNCTION: BFME2 0x004DD6CF size=83 name=?Rva004DD6CFGet@@YAHM@Z evidence=?:placeholder tier=A
+Int FootprintAngleFromAngle(Real angle)
+{
+	angle = normalizeAngle(angle);
+	if (angle < 0.0f)
+		angle += 6.2831855f;
+	Real fraction = angle * 0.15915494f;
+	Real step = fraction * 12.0f;
+	if (step > 11.0f)
+		return 0;
+	return (Int)(step + 0.5f);
+}
 
 // FUNCTION: BFME2 0x004DD722 size=25 name=?Rva004DD722Get@@YAMH@Z evidence=?:placeholder tier=A
+Real AngleFromFootprintAngle(Int footprintAngle)
+{
+	if (footprintAngle == 0)
+		return 0.0f;
+	return footprintAngle * 0.52359879f;
+}
 
 // FUNCTION: BFME2 0x004DD73B size=137 name=?rva004DD73B@Rva004DD73B@@QAEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004DD80A size=57 name=?rva004DD80A@PathfinderPosGoalManager@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x004DD843 size=10 name=?rva004DD843@PathfinderPosGoalManager@@QAEMXZ evidence=?:placeholder tier=A
+Real PathfinderPosGoalManager::rva004DD843()
+{
+	return AngleFromFootprintAngle(m_goalFootprintAngle);
+}
 
 // FUNCTION: BFME2 0x004DD84D size=57 name=?rva004DD84D@PathfinderPosGoalManager@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
