@@ -19,8 +19,6 @@ public:
     void initialize();
     void setPosition(const Coord3D &pos) { m_position = pos; }
     void setAngle(Real angle) { m_angle = angle; }
-    void setColor(Int color);
-    void setOpacity(Int opacity);
     void setSize(Real width, Real height);
 
     Bool m_enabled;
@@ -28,9 +26,9 @@ public:
     Coord3D m_position;
     Coord3D m_direction;
     Real m_angle;
-    Int m_color;
+    UnsignedInt m_color;
     Int m_diffuse;
-    Int m_opacity;
+    UnsignedInt m_opacity;
     Bool m_unknown30;
     Int m_type;
     UnsignedInt m_fadeWords[8];
@@ -58,6 +56,9 @@ public:
 
     Shadow();
     virtual ~Shadow();
+
+    void setColor(Int color);
+    void setOpacity(Int opacity);
 
     Real m_width, m_height;
     Real m_scale;
