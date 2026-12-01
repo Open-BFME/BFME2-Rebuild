@@ -7,6 +7,8 @@
 #ifndef BFME2_APTGUIFX_H
 #define BFME2_APTGUIFX_H
 
+#include "Apt/AptRef.h"
+
 class AsciiString;
 
 class AptGuiFX
@@ -16,6 +18,24 @@ public:
 	static void MoveToolTip(float x, float y);
 	static void ShowToolTip(void *, AsciiString *, int, int, int);
 	static void Init();
+};
+
+// The Apt callback objects this unit registers: a reference-counted target whose one extra virtual forwards the
+// Apt arguments to a plain function.
+class AptIntCallback : public AptRefTarget
+{
+public:
+	virtual void call(int value);
+
+	void (*m_function)(int);	// +0x08
+};
+
+class BfmeThingDD : public AptRefTarget
+{
+public:
+	virtual void bfmeGoDD(int a, int b, int c, int d);
+
+	void (*m_function)(int, int, int, int);	// +0x08
 };
 
 #endif

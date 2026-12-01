@@ -18,6 +18,11 @@ extern void *TheRva00222A8BOwner;
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 // FUNCTION: BFME2 0x003806D4 size=49 name=?rva003806D4@Rva003806D4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void CreateAptMessageBox(void)
+{
+	// The constructor installs the box as this unit's message box.
+	new AptMessageBox;
+}
 
 // FUNCTION: BFME2 0x00380705 size=25 name=?Rva00380705Free@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 void Rva00380705Free(void)
@@ -81,8 +86,16 @@ void AptGuiFX::OnInitialized(const char *)
 // FUNCTION: BFME2 0x003808F0 size=365 name=?ShowToolTip@AptGuiFX@@SAXPAXPAVAsciiString@@HHH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00380A75 size=11 name=?rva00380A75@Rva00380A75@@QAEXH@Z evidence=?:placeholder tier=A
+void AptIntCallback::call(int value)
+{
+	m_function(value);
+}
 
 // FUNCTION: BFME2 0x00380A98 size=25 name=?bfmeGoDD@BfmeThingDD@@QAEXHHHH@Z evidence=N:ledger tier=A
+void BfmeThingDD::bfmeGoDD(int a, int b, int c, int d)
+{
+	m_function(a, b, c, d);
+}
 
 // FUNCTION: BFME2 0x00380B0C size=274 name=?Init@AptGuiFX@@SAXXZ evidence=N:ledger tier=A
 
