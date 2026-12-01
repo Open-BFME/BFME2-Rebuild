@@ -14,13 +14,16 @@
 class Xfer;
 class Image;
 class UnicodeString;
+class LivingWorldBuilding;
 
-// One plot record as the region holds it: only the int at +0x20 is read so far.
+// One plot record as the region holds it: only the building at +0x20 and the byte at +0x34 are read so far.
 // The class is LivingWorldBuildPlot in the constructor; its layout is not recovered.
 struct RegionPlotRecord
 {
 	unsigned char m_unk0x00[0x20];
-	int m_unk0x20;
+	LivingWorldBuilding *m_building;			// +0x20
+	unsigned char m_unk0x24[0x34 - 0x24];
+	bool m_unk0x34;
 };
 
 // A 12-byte placement list (begin, end, end of storage). Its element is not recovered.
@@ -49,6 +52,7 @@ public:
 	UnicodeString GetFortressDisplayName();
 	UnicodeString GetFortressDisplayDescription();
 
+	LivingWorldBuilding *GetBuildingByIndex(Int index) const;	// The index-th plot that is built and not flagged
 	int rva003F1053();					// Plots whose +0x20 is zero
 	void rva003F0F48(PlacementRange *list, void *request);	// (body not written)
 	void rva003F1AB9(Int a, Int b, Int c, Int d, Int e, Int f);	// 0x003F1AB9: the six reinforcement values SetRegionReinforcements forwards
