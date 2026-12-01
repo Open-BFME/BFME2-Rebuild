@@ -38,6 +38,38 @@
 // FUNCTION: BFME2 0x0023C902 size=34 name=?rva0023C902@Rva0023C902@@QAEHXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0023C924 size=212 name=?selectObject@GameLogic@@QAEXPAVObject@@_NI1@Z evidence=N:ledger tier=B hypothesis:name:invented
+void GameLogic::selectObject(Object *obj, Bool createNewSelection, UnsignedInt playerMask, Bool affectClient)
+{
+	if (obj == NULL)
+		return;
+
+	if (!obj->isMassSelectable() && !createNewSelection)
+		return;
+
+	while (playerMask != 0)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask((Int &)playerMask);
+		if (player == NULL)
+			return;
+
+		AIGroup *group = TheAI->createGroup();
+		group->add(obj);
+
+		if (createNewSelection)
+			player->setCurrentlySelectedAIGroup(group);
+		else
+			player->addAIGroupToCurrentSelection(group);
+
+		TheAI->destroyGroup(group);
+
+		if (affectClient)
+		{
+			Drawable *draw = obj->getDrawable();
+			if (draw != NULL)
+				TheInGameUI->selectDrawable(draw);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0023C9F8 size=171 name=?deselectObject@GameLogic@@QAEXPAVObject@@I_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 void GameLogic::deselectObject(Object *obj, UnsignedInt playerMask, Bool affectClient)
