@@ -75,6 +75,10 @@ bool LivingWorldArmy::isOwnedBy(int playerID)
 }
 
 // FUNCTION: BFME2 0x00318D14 size=10 name=?set@Rva00318D14ByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
+void LivingWorldArmy::setFlag0x58(unsigned char value)
+{
+	m_flag0x58 = value;
+}
 
 // FUNCTION: BFME2 0x00318D1E size=24 name=?XferLivingWorldArmyID@@YAXPAVXfer@@PAH@Z evidence=N:ledger tier=A
 void XferLivingWorldArmyID(Xfer *xfer, int *id)
@@ -115,8 +119,29 @@ void XferArmyIconSize(Xfer *xfer, int *size)
 // FUNCTION: BFME2 0x00318F42 size=34 name=?rva00318F42@Rva00318F42@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00318F64 size=39 name=?rva00318F64@Rva00318F64@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldArmy::rva00318F64()
+{
+	m_trackedPosX = m_posX;
+	m_trackedPosY = m_posY;
+	int regionID = getRegionID();
+	if (m_trackedRegionID == regionID)
+	{
+		++m_trackedRegionTurns;
+	}
+	else
+	{
+		m_trackedRegionTurns = 0;
+		m_trackedRegionID = regionID;
+	}
+}
 
 // FUNCTION: BFME2 0x00318F8B size=22 name=?rva00318F8B@Rva00318C79Owner@@QAEHXZ evidence=?:placeholder tier=A
+int LivingWorldArmy::rva00318F8B()
+{
+	if (m_trackedRegionID == getRegionID())
+		return m_trackedRegionTurns;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00318FA1 size=29 name=?rva00318FA1@Rva00318FA1MainOwner@@QAEHXZ evidence=?:placeholder tier=A
 

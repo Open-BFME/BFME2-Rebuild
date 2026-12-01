@@ -28,15 +28,24 @@ public:
 	bool isOwnedBy(const LivingWorldPlayer *player);				// 0x00318CEB
 	bool isOwnedBy(Int playerID);						// 0x00318D05
 	void rva00318C05(bool flag);
+	void setFlag0x58(unsigned char value);
+	void rva00318F64();
+	Int rva00318F8B();
 
 	unsigned char m_unk0x08[0x20 - 0x08];					// +0x08 begins with the 0x330757 listener member
 	Int m_id;								// +0x20, LivingWorldLogic::findCityArmy 0x002B3187
-	unsigned char m_unk0x24[0x44 - 0x24];
+	unsigned char m_unk0x24[0x2C - 0x24];
+	Int m_trackedRegionID;							// +0x2C
+	Int m_trackedRegionTurns;						// +0x30
+	Real m_trackedPosX;							// +0x34
+	Real m_trackedPosY;							// +0x38
+	unsigned char m_unk0x3C[0x44 - 0x3C];
 	Real m_posX;								// +0x44, getRegion 0x00318C32
 	Real m_posY;								// +0x48
 	unsigned char m_unk0x4C[0x54 - 0x4C];
 	Int m_ownerPlayerID;							// +0x54, isOwnedBy 0x00318CEB and setter 0x0031911F
-	unsigned char m_unk0x58[0x60 - 0x58];
+	unsigned char m_flag0x58;						// +0x58
+	unsigned char m_unk0x59[0x60 - 0x59];
 	AudioHandle m_soundHandle;						// +0x60, removed by stopSound 0x00318BEB
 	unsigned char m_unk0x64[0x78 - 0x64];
 	Int m_unk0x78;								// +0x78, passed to 0x0023D007 by removeArmy
