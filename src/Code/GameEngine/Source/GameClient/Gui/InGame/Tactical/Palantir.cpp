@@ -2,8 +2,12 @@
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
 #include "Common/PlayerList.h"
+#include "Common/Player.h"
+#include "Common/PlayerTemplate.h"
 #include "GameClient/AptPalantir.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/AptPlayerTribute.h"
+#include "GameLogic/GameLogic.h"
 #include "GameClient/AptMessenger.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
@@ -39,6 +43,21 @@
 // FUNCTION: BFME2 0x002D2EBC size=51 name=?Rva002D2EBCProgress@@YAHPBUPalantirPlayerView@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D2EEF size=67 name=?Rva002D2EEFPlayerFromMask@@YAPAVPlayer@@AAH@Z evidence=?:placeholder tier=A
+Player *getPlayablePlayerFromMask(Int &mask)
+{
+	// Consumes the mask until an active player of a playable side turns up.
+	while (mask != 0)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+		if (player != NULL && player->isPlayerActive())
+		{
+			const PlayerTemplate *playerTemplate = player->getPlayerTemplate();
+			if (playerTemplate != NULL && playerTemplate->m_playableSide)
+				return player;
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002D2F32 size=109 name=?TogglePlanningMode@Impl@Palantir@@QAEXXZ evidence=N:ledger tier=A
 
@@ -81,6 +100,17 @@ void AptPalantir::OnBttnOptions(const char *)
 }
 
 // FUNCTION: BFME2 0x002D30CF size=41 name=?OnBttnObjectives@AptPalantir@@QAEXPBD@Z evidence=N:ledger tier=A
+void Rva004E41AB();
+
+void AptPalantir::OnBttnObjectives(const char *)
+{
+	// Multiplayer games open the tribute screen; otherwise the objectives menu opens.
+	if (TheGameLogic->rva0023C6FD())
+		AptPlayerTribute::OpenScreen();
+	else
+		Rva004E41AB();
+	m_unk0xE5 = false;
+}
 
 // FUNCTION: BFME2 0x002D30F8 size=16 name=?OnBttnObserveNextPlayer@AptPalantir@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptPalantir::OnBttnObserveNextPlayer(const char *)
