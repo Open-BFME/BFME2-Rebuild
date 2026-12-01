@@ -136,6 +136,18 @@ void HTreeClass::Control_Bone(int boneindex, const Matrix3D &relative_tm, bool w
 }
 
 // FUNCTION: BFME2 0x001620D0 size=442 name=?Get_Bone_Control@HTreeClass@@QBEXHAAVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
+void HTreeClass::Get_Bone_Control(int boneindex, Matrix3D &out) const
+{
+	_STL::vector<HTreeCapture>::const_iterator capture = CaptureList.begin();
+	while (capture != CaptureList.end() && capture->BoneIndex < boneindex) {
+		capture++;
+	}
+	if (capture == CaptureList.end() || capture->BoneIndex != boneindex) {
+		out.Make_Identity();
+		return;
+	}
+	capture->Transform.Get_Matrix3D(out);
+}
 
 // FUNCTION: BFME2 0x00162290 size=18 name=?rva00162290@HTreeClass@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 int HTreeClass::Get_First_Captured_Bone(void) const

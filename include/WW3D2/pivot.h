@@ -49,6 +49,32 @@ struct PivotTransform
 	// (0, 0, 0, 1) and a zero translation into each of a root pivot's two transforms.
 	void Make_Identity(void) { Rotation.Make_Identity(); Translation.Set(0.0f, 0.0f, 0.0f); }
 
+	// The transform as a matrix: the rotation part from the quaternion, the translation copied. Retail expands it in place
+	// (HTreeClass::Get_Bone_Control); as a member it reproduces retail's operand order where a static helper does not.
+	WWINLINE void Get_Matrix3D(Matrix3D &matrix) const
+	{
+		const float xx = Rotation.X * Rotation.X * 2.0f;
+		const float xy = Rotation.X * Rotation.Y * 2.0f;
+		const float xz = Rotation.Z * Rotation.X * 2.0f;
+		const float wx = Rotation.W * Rotation.X * 2.0f;
+		const float yy = Rotation.Y * Rotation.Y * 2.0f;
+		const float yz = Rotation.Z * Rotation.Y * 2.0f;
+		const float wy = Rotation.W * Rotation.Y * 2.0f;
+		const float zz = Rotation.Z * Rotation.Z * 2.0f;
+		const float wz = Rotation.W * Rotation.Z * 2.0f;
+
+		matrix[0][0] = 1.0f - yy - zz;
+		matrix[0][1] = xy - wz;
+		matrix[0][2] = xz + wy;
+		matrix[1][0] = xy + wz;
+		matrix[1][1] = 1.0f - zz - xx;
+		matrix[1][2] = yz - wx;
+		matrix[2][0] = xz - wy;
+		matrix[2][1] = yz + wx;
+		matrix[2][2] = 1.0f - yy - xx;
+		matrix.Set_Translation(Translation);
+	}
+
 	Quaternion Rotation;			// +0x00
 	Vector3 Translation;			// +0x10
 };
