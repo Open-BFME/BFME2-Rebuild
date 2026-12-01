@@ -5,12 +5,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameLogic/SkirmishAI/AIUnitBuilder.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+
 // FUNCTION: BFME2 0x00598007 size=15 name=?getAI@AIUnitBuilder@@QAEPAURva002A8AB1Record@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+SkirmishAI *AIUnitBuilder::getAI()
+{
+	return TheSkirmishAIManager->rva002A8AB1(m_player);
+}
+
 // FUNCTION: BFME2 0x00598016 size=15 name=?rva00598016@AIUnitBuilder@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+Rva002A8F24Record *AIUnitBuilder::rva00598016()
+{
+	return TheSkirmishAIManager->rva002A8F24(m_player);
+}
 
 // FUNCTION: BFME2 0x00598025 size=9 name=?get@Rva00598025CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
+Bool AIUnitBuilder::hasNoHeroQueued() const
+{
+	return !m_heroQueued;
+}
 
 // FUNCTION: BFME2 0x0059802E size=28 name=?rva0059802E@AIUnitBuilder@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+Bool AIUnitBuilder::isInFirstPhase()
+{
+	return TheSkirmishAIManager->rva002A8AB1(m_player)->m_phase == 0;
+}
 
 // FUNCTION: BFME2 0x00598052 size=161 name=?Rva00598052@AIUnitBuilder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -47,6 +67,17 @@
 // FUNCTION: BFME2 0x00598CBC size=65 name=?rva00598CBC@Rva00598CBC@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00598D7A size=40 name=?Rva00598D7A@AIUnitBuilder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void AIUnitBuilder::rva002C6779()
+{
+	if (m_armyPercentagesDirty)
+	{
+		rebuildArmyPercentages();
+		m_armyPercentagesDirty = false;
+	}
+	manageConstructingList();
+	build();
+	Rva00598052();
+}
 
 // FUNCTION: BFME2 0x00598DA2 size=196 name=?rva00598DA2@Rva00598DA2@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K
 
