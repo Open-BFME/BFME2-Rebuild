@@ -4,7 +4,33 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/TemporarilyDefectUpdate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/Player.h"
+#include "Common/ThingTemplate.h"
+
 // FUNCTION: BFME2 0x004CC829 size=89 name=?rva004CC829@TemporarilyDefectUpdate@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Bool TemporarilyDefectUpdate::rva004CC829()
+{
+	if (m_unk0x28)
+	{
+		GameLogic *logic = TheGameLogic;
+		Object *obj = logic->findObjectByID(m_unk0x28);
+		if (obj)
+		{
+			if (obj->getTemplate()->isKindOf(KINDOF_SPELL_BOOK))
+			{
+				if (!obj->getControllingPlayer()->isPlayerDead())
+					return false;
+			}
+			else if (!obj->isEffectivelyDead() && logic->getFrame() < m_unk0x20)
+				return false;
+		}
+	}
+	m_unk0x28 = INVALID_ID;
+	return true;
+}
 
 // FUNCTION: BFME2 0x004CC882 size=235 name=?update@TemporarilyDefectUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
 
