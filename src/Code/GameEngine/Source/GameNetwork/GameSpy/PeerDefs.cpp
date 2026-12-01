@@ -17,6 +17,7 @@ namespace Msvcr71
 }
 #include <stdlib.h>
 #include "Common/UserPreferences.h"
+#include "Common/IgnorePreferences.h"
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
 #include "GameNetwork/GameSpy/PeerThread.h"
 #include "GameNetwork/GameSpy/GameSpyConfig.h"
@@ -686,6 +687,14 @@ void GameSpyInfo::reset()
 
 
 // FUNCTION: BFME2 0x00385E2A size=118 name=?addToSavedIgnoreList@GameSpyInfo@@UAEXHVAsciiString@@@Z evidence=N:ledger tier=A
+void GameSpyInfo::addToSavedIgnoreList(Int profileID, AsciiString nick)
+{
+	m_savedIgnoreMap[profileID] = nick;
+
+	IgnorePreferences preferences;
+	preferences.setNumberedEntry(nick, profileID, true);
+	preferences.write();
+}
 
 // FUNCTION: BFME2 0x00385FE1 size=270 name=??0GameSpyInfo@@QAE@XZ evidence=N:ledger tier=A
 GameSpyInfo::GameSpyInfo()
