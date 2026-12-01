@@ -4,7 +4,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/ElvenWoodSpecialPower.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x004C4C4B size=78 name=?doSpecialPower@ElvenWoodSpecialPower@@UAEXI@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
+void ElvenWoodSpecialPower::doSpecialPower(unsigned int commandOptions)
+{
+	Object *object = getObject();
+	if (!object->isDisabled())
+	{
+		Coord3D position = *object->getPosition();
+		doSpecialPowerAtLocation(&position, commandOptions);
+	}
+}
 // FUNCTION: BFME2 0x004C4C99 size=137 name=?rva004C4C99@FreezingRainSpecialPower@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x004C4D22 size=79 name=?doSpecialPowerAtLocation@FreezingRainSpecialPower@@UAEXPBVCoord3D@@I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K

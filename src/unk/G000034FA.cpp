@@ -126,6 +126,10 @@ Bool Region2D::isInside(const Coord2D &point) const
 	return point.x > lo.x && point.x < hi.x && point.y > lo.y && point.y < hi.y;
 }
 // FUNCTION: BFME2 0x00004C65 size=72 name=?IsExactlyEqualTo@Region2D@@QBE_NABU1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Bool Region2D::IsExactlyEqualTo(const Region2D &that) const
+{
+	return that.lo.x == lo.x && that.lo.y == lo.y && that.hi.x == hi.x && that.hi.y == hi.y;
+}
 // FUNCTION: BFME2 0x00004CAD size=28 name=??8ICoord2D@@QBE_NABUICoord2DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004CC9 size=28 name=??9ICoord2D@@QBE_NABUICoord2DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004CE5 size=19 name=??YICoord2D@@QAEAAU0@ABUICoord2DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

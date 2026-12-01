@@ -34,5 +34,18 @@ void NotifyTargetsOfImminentProbableCrushingUpdateModuleData::buildFieldParse(Mu
 }
 
 // FUNCTION: BFME2 0x004CEE1A size=31 name=?update@NotifyTargetsOfImminentProbableCrushingUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
+UpdateSleepTime NotifyTargetsOfImminentProbableCrushingUpdate::update()
+{
+	UpdateSleepTime delay;
+	m_scan.update(getObject(), &static_cast<const NotifyTargetsOfImminentProbableCrushingUpdateModuleData *>(m_moduleData)->m_parameters, &delay);
+	return delay;
+}
 
 // FUNCTION: BFME2 0x004CEE39 size=53 name=?xfer@NotifyTargetsOfImminentProbableCrushingUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
+void NotifyTargetsOfImminentProbableCrushingUpdate::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	UpdateModule::xfer(xfer);
+	m_scan.xfer(xfer);
+}
