@@ -113,8 +113,10 @@ private:
 	static AptLanLobby *s_instance;					// VA 0x00E03354: the open lobby screen (ledger name ?s_instance@AptLanLobby@@0PAV1@A)
 	friend class LANAPI;
 	friend void Rva00444525Init(void);				// 0x00444525: opens LanLobby.apt unless a lobby is already open
+	friend void Rva00446A77Enable(void);			// 0x00446A77: enables the setup panel while a lobby is open
 	friend void Rva00444040Enable(void);			// 0x00444040: enables the window manager while a lobby is open
 };
+extern unsigned char g_acceptControlsEnabled;	// VA 0x00E0335C: whether the lobby setup panel accepts enabling
 typedef char AptLanLobbySizeCheck[sizeof(AptLanLobby)==0x6C4 ? 1 : -1];
 
 #endif

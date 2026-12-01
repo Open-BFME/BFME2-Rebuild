@@ -6,8 +6,25 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x00446A67 size=10 name=?Rva00446A67Set@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+#include "GameClient/AptLanLobby.h"
+void Rva00446A67Set(unsigned char value)
+{
+	g_acceptControlsEnabled = value;
+}
+
 // FUNCTION: BFME2 0x00446A71 size=6 name=?Rva00446A71Get@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+unsigned char Rva00446A71Get(void)
+{
+	return g_acceptControlsEnabled;
+}
+
 // FUNCTION: BFME2 0x00446A77 size=30 name=?Rva00446A77Enable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void Rva00446A77Enable(void)
+{
+	if (g_acceptControlsEnabled && AptLanLobby::s_instance)
+		AptLanLobby::s_instance->m_setup.enable();
+}
+
 // FUNCTION: BFME2 0x00446A95 size=387 name=?EnableAcceptControls@@YAX_NPAVGameInfo@@QAPAVGameWindow@@2222PAV2@2H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00446C18 size=322 name=?PopulateTeamComboBox@@YAXHQAPAVGameWindow@@PAVGameInfo@@_N@Z evidence=N:ledger tier=B hypothesis:K
