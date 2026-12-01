@@ -17,6 +17,27 @@ public:
     virtual void draw() {}
     virtual void skip();                   // 0x0035D512
 };
+// SoundFade: parser allocates 40 bytes; start/end frames at 10/14, channel mask 18,
+// keep-volume flag 1C, volume 20, retired flag 24.
+class SoundFadeTransition : public Transition {
+public:
+    SoundFadeTransition();
+    virtual ~SoundFadeTransition();
+    virtual void init(GameWindow *win);
+    virtual void update(int frame);
+    virtual void reverse();
+    virtual void draw();
+    virtual void unknownTransitionSlot5();
+    virtual void skip();
+protected:
+    int m_startFrame;
+    int m_endFrame;
+    int m_channelMask;
+    bool m_keepVolume;
+    float m_volume;
+    bool m_retired;
+};
+typedef char SoundFadeTransitionSizeCheck[sizeof(SoundFadeTransition)==0x28 ? 1 : -1];
 class ScoreScaleUpTransition : public Transition {
 public:
     ScoreScaleUpTransition();

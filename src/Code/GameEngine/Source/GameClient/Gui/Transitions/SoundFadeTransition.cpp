@@ -9,8 +9,37 @@
 // FUNCTION: BFME2 0x0035D0DC size=87 name=?parseSoundFadeTransition@@YAXPAVINI@@PAUGen_00489270@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0035D133 size=23 name=?reset@Rva0035D133@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void SoundFadeTransition::init(GameWindow *win)
+{
+	m_isForward = true;
+	m_isFinished = false;
+	m_retired = false;
+	update(m_startFrame);
+}
 
 // FUNCTION: BFME2 0x0035D14A size=115 name=?update@Rva0035D0D1@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void SoundFadeTransition::update(int frame)
+{
+	if (frame < m_startFrame || frame > m_endFrame)
+		return;
+
+	if (m_isForward && (frame == m_endFrame || m_startFrame == m_endFrame))
+	{
+		m_volume = 0.0f;
+		m_isFinished = true;
+	}
+	else if (!m_isForward && (frame == m_startFrame || m_startFrame == m_endFrame))
+	{
+		m_isFinished = true;
+		m_volume = 1.0f;
+	}
+	else
+	{
+		float elapsed = frame - m_startFrame;
+		float length = m_endFrame - m_startFrame;
+		m_volume = 1.0 - elapsed / length;
+	}
+}
 
 // FUNCTION: BFME2 0x0035D1BD size=9 name=?rva0035D1BD@Rva0035D1BD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void ScoreScaleUpTransition::reverse()
@@ -20,6 +49,15 @@ void ScoreScaleUpTransition::reverse()
 }
 
 // FUNCTION: BFME2 0x0035D1C6 size=33 name=?Rva0035D1C6@Rva0035D0D1@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void SoundFadeTransition::unknownTransitionSlot5()
+{
+	if (!m_keepVolume)
+	{
+		m_volume = 1.0f;
+		draw();
+	}
+	m_retired = true;
+}
 
 // FUNCTION: BFME2 0x0035D1E7 size=9 name=?rva0035D1E7@Rva0035D1E7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void MainMenuMediumScaleUpTransition::skip()
