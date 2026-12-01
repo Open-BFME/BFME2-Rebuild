@@ -5,3 +5,8 @@
 // FUNCTION: BFME2 0x001541D0 size=16 name=?Set@Vector2i@@QAEXHH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00154230 size=109 name=_rva0093D050 evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001542A0 size=38 name=?isThaiCharacter@@YAHG@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int isThaiCharacter(unsigned short character)
+{
+	return (character >= 0x0E01 && character <= 0x0E3A)
+		|| (character >= 0x0E3F && character <= 0x0E5B);
+}
