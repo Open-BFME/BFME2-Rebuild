@@ -16,6 +16,7 @@
 
 struct IDirect3DTexture9;
 struct IDirect3DSurface9;
+class Coord2D;
 // Zero Hour's filter list (view.h): the four entries match the four-dword filter table the constructor clears.
 enum FilterTypes
 {
@@ -66,6 +67,56 @@ protected:
 	static IDirect3DTexture9 *m_renderTexture;			// 0x00DE1F68
 	static IDirect3DSurface9 *m_newRenderSurface;		// 0x00DE1F6C
 	static IDirect3DSurface9 *m_oldDepthSurface;		// 0x00DE1F70
+};
+
+// Zero Hour's CommandXlat.h filter modes and W3DCustomScene.h scene passes.
+enum FilterModes
+{
+	FM_NULL_MODE = 0
+};
+
+enum CustomScenePassModes
+{
+	SCENE_PASS_DEFAULT,
+	SCENE_PASS_ALPHA_MASK
+};
+
+// Zero Hour's screen filter interface; BFME 2 adds a trailing Coord2D pointer to postRender.
+// ScreenCrossFadeFilter's vftable 0x000F6490 (seven slots): init 0x000F6499, shutdown 0x000F6476, preRender 0x000F63FB,
+// postRender 0x000F6544, setup (shared 0x005CB9FA), set 0x000F685E, reset 0x000F6425.
+class W3DFilterInterface
+{
+public:
+	virtual int init(void) = 0;
+	virtual int shutdown(void);
+	virtual bool preRender(bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual bool postRender(FilterModes mode, Coord2D &scrollDelta, bool &doExtraRender, Coord2D *extra);
+	virtual bool setup(FilterModes mode);
+protected:
+	virtual int set(FilterModes mode) = 0;
+	virtual void reset(void) = 0;
+};
+
+// Fades between two rendered views of the scene. Statics: m_curFadeValue 0x00DEBFF4, m_fadeDirection 0x00DEBFF8,
+// m_fadeFrames 0x00DEBFFC, m_curFadeFrame 0x00DEC000, m_skipRender 0x00DEC004, m_fadePatternTexture 0x00DEC008.
+class ScreenCrossFadeFilter : public W3DFilterInterface
+{
+public:
+	virtual int init(void);
+	virtual int shutdown(void);
+	virtual bool preRender(bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual bool postRender(FilterModes mode, Coord2D &scrollDelta, bool &doExtraRender, Coord2D *extra);
+protected:
+	virtual int set(FilterModes mode);
+	virtual void reset(void);
+	bool updateFadeLevel(void);
+
+	static float m_curFadeValue;
+	static int m_fadeFrames;
+	static int m_fadeDirection;
+	static int m_curFadeFrame;
+	static bool m_skipRender;
+	static TextureClass m_fadePatternTexture;
 };
 
 #endif
