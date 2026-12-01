@@ -163,7 +163,22 @@ FireWeaponUpdateModuleData::~FireWeaponUpdateModuleData()
 
 // The nugget block proc: news a nugget, fills it through the rowed
 // 0x0048B97A single-entry parse list and appends it to the module data's list.
-void Rva0048B97A_InitObject(INI *ini, void *obj, Int unusedA, Int unusedB);
+void Rva0048B97A_InitObject(INI *ini, FireWeaponUpdateModuleData::FireWeaponNugget *obj, Int unusedA, Int unusedB);
+
+void Rva0048B97A_InitObject(INI *ini, FireWeaponUpdateModuleData::FireWeaponNugget *obj, Int unusedA, Int unusedB)
+{
+	static const FieldParse nuggetFieldParse[] =
+	{
+		{ "WeaponName", INI::parseAsciiString, NULL, offsetof(FireWeaponUpdateModuleData::FireWeaponNugget, m_weaponName) },
+		{ "FireDelay", INI::parseDurationUnsignedInt, NULL, offsetof(FireWeaponUpdateModuleData::FireWeaponNugget, m_fireDelay) },
+		{ "OneShot", INI::parseBool, NULL, offsetof(FireWeaponUpdateModuleData::FireWeaponNugget, m_oneShot) },
+		{ "Offset", INI::parseCoord3D, NULL, offsetof(FireWeaponUpdateModuleData::FireWeaponNugget, m_offset) },
+		{ 0, 0, 0, 0 }
+	};
+	MultiIniFieldParse parse;
+	parse.add(nuggetFieldParse, 0);
+	ini->initFromINIMulti(obj, parse);
+}
 
 void Rva0048BCBBParse(INI *ini, void *instance, void *store, const void *userData)
 {
