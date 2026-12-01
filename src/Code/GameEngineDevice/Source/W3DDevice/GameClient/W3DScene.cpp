@@ -12,6 +12,7 @@
 #include "GameLogic/Object.h"
 #include "WW3D2/RenderObjClass.h"
 #include "GameClient/W3DScene.h"
+#include "GameClient/W3DDynamicLight.h"
 #include "WWMath/wwmath.h"
 #include "WW3D2/dxwrapper.h"
 #include "Common/GlobalData.h"
@@ -125,6 +126,29 @@ void SphereClass::Re_Center(const Vector3 &center)
 // FUNCTION: BFME2 0x0006F470 size=806 name=??0RTS3DScene@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0006F94A size=140 name=?getADynamicLight@RTS3DScene@@QAEPAVW3DDynamicLight@@XZ evidence=N:ledger tier=A
+W3DDynamicLight *RTS3DScene::getADynamicLight()
+{
+    RefMultiListIterator<RenderObjClass> lightIterator(&m_dynamicLightList);
+    while (!lightIterator.Is_Done())
+    {
+        RenderObjClass *renderObj = lightIterator.Peek_Obj();
+        W3DDynamicLight *light = static_cast<W3DDynamicLight *>(renderObj);
+        if (!light->isEnabled())
+        {
+            light->setEnabled(true);
+            return light;
+        }
+
+        lightIterator.Next();
+    }
+
+    W3DDynamicLight *light = new W3DDynamicLight();
+    m_dynamicLightList.Add(light);
+    UpdateList.Add(light);
+    light->Release_Ref();
+    light->setEnabled(true);
+    return light;
+}
 
 // FUNCTION: BFME2 0x0006FA70 size=41 name=?rva0006FA70@Rva0006F318@@QAEXXZ evidence=?:placeholder tier=A
 
