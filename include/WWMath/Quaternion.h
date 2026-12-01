@@ -34,6 +34,7 @@ public:
 	void Set(float a, float b, float c, float d) { X = a; Y = b; Z = c; W = d; }
 
 	void Normalize(void);								// 0x00717460
+	void Scale(float scale);								// 0x00717390
 	// Zero Hour's Rotate_Vector / Post_Multiply (retail expands both in HTreeClass::Base_Update 0x001628A0 and Capture_Update 0x001622B0).
 	void Rotate_Vector(const Vector3 &v, Vector3 *result) const
 	{
