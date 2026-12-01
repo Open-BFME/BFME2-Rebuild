@@ -8,6 +8,7 @@
 #include "WW3D2/dxwrapper.h"
 
 // The statics in retail address order (0x00DE1F1C..0x00DE1F80; see the header).
+int W3DShaderManager::m_currentShaderPass;
 static int W3DShadersPassCount[W3DShaderManager::ST_MAX] = { 0 };					// 0x00DE1F1C
 static W3DShaderInterface *W3DShaders[W3DShaderManager::ST_MAX];
 static int W3DShaderCurrentPass;
@@ -58,6 +59,16 @@ int W3DShaderManager::getShaderPasses(ShaderTypes shader)
 
 
 // FUNCTION: BFME2 0x00075655 size=64 name=?setShader@Rva00075655@@SAHHH@Z evidence=?:placeholder tier=B hypothesis:K
+int W3DShaderManager::setShader(ShaderTypes shader, int pass)
+{
+	if (shader == m_currentShader && pass == m_currentShaderPass)
+		return 1;
+	m_currentShader = shader;
+	m_currentShaderPass = pass;
+	if (W3DShaders[shader])
+		return W3DShaders[shader]->set(pass);
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00075695 size=42 name=?Rva00075695Notify@@YAXH@Z evidence=?:placeholder tier=B hypothesis:K
 

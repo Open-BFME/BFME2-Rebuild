@@ -51,6 +51,7 @@ public:
 	W3DShaderManager(void);
 	static void shutdown(void);
 	static int getShaderPasses(ShaderTypes shader);
+	static int setShader(ShaderTypes shader, int pass);
 	static void resetShader(ShaderTypes shader);		// 0x00075695
 	static void startRenderToTexture(void);
 	static IDirect3DTexture9 *endRenderToTexture(void);
@@ -59,6 +60,7 @@ public:
 	static bool canRenderToTexture(void) { return m_oldRenderSurface && m_newRenderSurface; }	// out-of-line copy 0x000F630C
 
 protected:
+	static int m_currentShaderPass;
 	static ShaderTypes m_currentShader;					// 0x00DE1F54
 	static FilterTypes m_currentFilter;					// 0x00DE1F5C
 	static bool m_renderingToTexture;					// 0x00DE1F60
