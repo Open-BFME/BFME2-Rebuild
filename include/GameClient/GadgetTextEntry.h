@@ -37,6 +37,13 @@ struct GadgetTextEntryData
 	short m_conCharPos;		// +0x1E
 };
 
+// A window whose input and system virtuals forward to the text entry gadget's procedures.
+class TextEntryWindow : public GameWindow {
+public:
+	virtual WindowMsgHandledType input(unsigned int msg, unsigned int data1, unsigned int data2);
+	virtual WindowMsgHandledType system(unsigned int msg, unsigned int data1, unsigned int data2);
+};
+
 void GadgetTextEntrySetText(GameWindow *, UnicodeString);	// 0x002C17EB
 class BfmeKeyLC;
 void GadgetTextEntrySetMaxChars(BfmeKeyLC *, unsigned short);	// 0x00433D07 (the map's spelling)
