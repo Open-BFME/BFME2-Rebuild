@@ -5,11 +5,40 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/AptPlayer.h"
+#include "GameClient/InGameCommandButtonMovieClip.h"
+
 // FUNCTION: BFME2 0x005C78C9 size=7 name=?OnInitialized@Impl@InGameCommandButtonMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::OnInitialized(const char *)
+{
+	m_initialized = true;
+}
 
 // FUNCTION: BFME2 0x005C78D0 size=61 name=?OnPress@Impl@InGameCommandButtonMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::OnPress(const char *)
+{
+	int button = g_bfmeAptWindowManager->getUnk0x318();
+	if (button == 0)
+	{
+		if (m_state == STATE_ALTERNATE_CLICK)
+			m_listener->onLeftClickAlternate();
+		else
+			m_listener->onLeftClick();
+	}
+	else if (button == 2)
+	{
+		if (m_state == STATE_ALTERNATE_CLICK)
+			m_listener->onRightClickAlternate();
+		else
+			m_listener->onRightClick();
+	}
+}
 
 // FUNCTION: BFME2 0x005C790D size=10 name=?OnOverButton@Impl@InGameCommandButtonMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::OnOverButton(const char *)
+{
+	m_listener->onMouseOver();
+}
 
 // FUNCTION: BFME2 0x005C7917 size=7 name=?get@Rva005C7917ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
 
