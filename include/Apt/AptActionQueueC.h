@@ -45,6 +45,8 @@ public:
     // 0x006E3DB0 / 0x006E3DD0: the head action (validated through 0x006E3230) and the action after a given one (wrapping at the end of the buffer).
     AptQueuedAction *getCurrent();
     AptQueuedAction *next(AptQueuedAction *pAction);
+    // 0x006E32A0: the action before a given one (wrapping to the last slot of the buffer), validated through 0x006E3230.
+    AptQueuedAction *prev(AptQueuedAction *pAction);
     // Marks the values the queued actions hold for the collector (type 1: the context; type 2: the first two values).
     void rva006E39A0();
     void rva006E3740(AptValue *pContext, AptValue *pValue1, AptValue *pValue2, int nArgument0, int nArgument1);

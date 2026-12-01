@@ -94,6 +94,7 @@ public:
     AptCIH *rva006FA420(int x, int y); // 0x006FA420 (the map name): the topmost button instance whose hit area contains the point, or null
     void rva006FA100(AptCIH *cih, int mode); // 0x006FA100 (the map name): broadcasts a button state change (the event mask) to the button's actions and listeners
     bool rva006E3710(AptCIH *cih); // 0x006E3710 (the map files it under the placeholder class Rva006E3710; retail calls it on the global pool): true when the button is not selectable
+    int getMaxIntervalTimers() const; // 0x006E32D0 (the map files it under the placeholder class Rva006E32D0DwordField): reads +0xA8
     void rva006E47C0(); // 0x006E47C0 (placeholder class Rva006E34D0 in the map): called by Apt.cpp 0x006CD330
     // 0x006E0F00 / 0x006E0F10 / 0x006E0F20 / 0x006E0F30 (the map files them under the placeholder class Rva006E0F00Owner): forward to the
     // action queue held at +0xA0 (mpActionQueue): append an action, put one in front, append / put in front a three-value action.
