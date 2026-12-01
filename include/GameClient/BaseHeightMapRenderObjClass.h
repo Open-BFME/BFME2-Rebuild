@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
+#include "Common/AsciiString.h"
 #include "Common/IRegion2D.h"
 #include "Common/Snapshot.h"
 #include "WW3D2/RenderObjClass.h"
@@ -62,6 +63,8 @@ public:
 	Bool rva00067298(Real x, Real y);
 	UnsignedByte rva0006730B(Real x, Real y);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
+	void removeAllTerrainBibs();
+	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 
 	WorldHeightMap *getMap() const { return m_map; }
 	Real getTransparentWaterDepth() const { return m_transparentWaterDepth; }

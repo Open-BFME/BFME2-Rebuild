@@ -6,11 +6,13 @@
 
 #include <stddef.h>
 #include <vector>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "Common/ICoord2D.h"
 #include "WWLib/RefCountClass.h"
 
 struct DataChunkInfo;
+struct RGBColor;
 class DataChunkInput;
 
 class WorldHeightMap : public RefCountClass
@@ -23,6 +25,8 @@ public:
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
+	AsciiString getTerrainNameAt(Real x, Real y);
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
