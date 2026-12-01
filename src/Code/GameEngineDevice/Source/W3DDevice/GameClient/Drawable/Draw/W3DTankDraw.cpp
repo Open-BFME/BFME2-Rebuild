@@ -12,6 +12,12 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/W3DTankDrawModuleData.h"
+#include "WW3D2/MaterialInfoClass.h"
+#include "WW3D2/mapper.h"
+#include "WW3D2/RenderObjClass.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include <math.h>
+#include <string.h>
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00BCCAD0), read back
 // entry by entry from the image.
@@ -33,6 +39,25 @@ void W3DTankDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x000CDFC8 size=116 name=?updateTreadPositions@W3DTankDraw@@IAEXM@Z evidence=N:ledger tier=B hypothesis:K
+// Update the uv coordinates on each tread object to simulate movement.
+void W3DTankDraw::updateTreadPositions(Real uvDelta)
+{
+	Real offset_u;
+	TreadObjectInfo *pTread = m_treads;
+
+	for (Int i = 0; i < m_treadCount; i++)
+	{
+		if (pTread->m_type == TREAD_LEFT)	// this tread needs to scroll forwards
+			offset_u = pTread->m_materialSettings.customUVOffset.X + uvDelta;
+		else if (pTread->m_type == TREAD_RIGHT)	// this tread needs to scroll backwards
+			offset_u = pTread->m_materialSettings.customUVOffset.X - uvDelta;
+
+		// ensure coordinates of offset are in [0, 1] range:
+		offset_u = offset_u - floorf(offset_u);
+		pTread->m_materialSettings.customUVOffset.Set(offset_u, 0);
+		pTread++;
+	}
+}
 
 // FUNCTION: BFME2 0x000CE03C size=44 name=?xfer@W3DTankDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTankDraw::xfer(Xfer *xfer)
@@ -55,6 +80,74 @@ void W3DTankDraw::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x000CE147 size=35 name=?setFullyObscuredByShroud@W3DTankDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000CE16A size=628 name=?updateTreadObjects@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+// Grab pointers to the sub-meshes for each tread.
+void W3DTankDraw::updateTreadObjects()
+{
+	RenderObjClass *robj = getRenderObject();
+
+	// clear all previous tread pointers
+	for (Int i = 0; i < m_treadCount; i++)
+	{
+		if (m_treads[i].m_robj)
+		{
+			m_treads[i].m_robj->Release_Ref();
+			m_treads[i].m_robj = 0;
+		}
+	}
+	m_treadCount = 0;
+
+	// Make sure this object has defined a speed for tread scrolling.
+	if (getW3DTankDrawModuleData() && getW3DTankDrawModuleData()->m_treadAnimationRate && robj)
+	{
+		for (Int i = 0; i < robj->Get_Num_Sub_Objects() && m_treadCount < MAX_TREADS_PER_TANK; i++)
+		{
+			RenderObjClass *subObj = robj->Get_Sub_Object(i);
+			const char *meshName;
+			// Check if a mesh subobject (class id 0) has a name starting with "TREADS".
+			if (subObj && subObj->Class_ID() == 0 && subObj->Get_Name()
+				&& ((meshName = strchr(subObj->Get_Name(), '.')) != 0 && *(meshName++))
+				&& _strnicmp(meshName, "TREADS", 6) == 0)
+			{	// check if sub-object has the correct material to do texture scrolling.
+				MaterialInfoClass *mat = subObj->Get_Material_Info();
+				if (mat)
+				{
+					for (Int j = 0; j < mat->Vertex_Material_Count(); j++)
+					{
+						VertexMaterialClass *vmaterial = mat->Peek_Vertex_Material(j);
+						TextureMapperClass *baseMapper = vmaterial->Peek_Mapper();
+						LinearOffsetTextureMapperClass *mapper = static_cast<LinearOffsetTextureMapperClass *>(baseMapper);
+						if (mapper && mapper->Mapper_ID() == TextureMapperClass::MAPPER_ID_LINEAR_OFFSET)
+						{
+							mapper->Set_UV_Offset_Delta(Vector2(0, 0));	// disable automatic scrolling
+							subObj->Add_Ref();	// increase reference since we're storing the pointer
+							m_treads[m_treadCount].m_robj = subObj;
+							m_treads[m_treadCount].m_type = TREAD_MIDDLE;	// default type
+							subObj->Set_User_Data(&m_treads[m_treadCount].m_materialSettings);	// tell W3D about custom material settings
+							m_treads[m_treadCount].m_materialSettings.customUVOffset = Vector2(0, 0);
+							switch (meshName[6])	// check next character after 'TREADS'
+							{
+							case 'L':
+							case 'l':
+								m_treads[m_treadCount].m_type = TREAD_LEFT;
+								break;
+							case 'R':
+							case 'r':
+								m_treads[m_treadCount].m_type = TREAD_RIGHT;
+								break;
+							}
+							m_treadCount++;
+						}
+					}
+					mat->Release_Ref();
+				}
+			}
+			if (subObj)
+				subObj->Release_Ref();
+		}
+	}
+
+	m_prevRenderObj = robj;
+}
 
 // The slot-63 override: retail's 0x000CE3DE is a five-byte jump to updateTreadObjects.
 void W3DTankDraw::onRenderObjRecreated()
@@ -80,6 +173,29 @@ W3DTankDrawModuleData::~W3DTankDrawModuleData()
 }
 
 // FUNCTION: BFME2 0x000CE7B4 size=131 name=?tossEmitters@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::tossEmitters()
+{
+	if (m_treadDebrisLeft)
+	{
+		m_treadDebrisLeft->attachToObject(0);
+		m_treadDebrisLeft->destroy();
+		if (m_treadDebrisLeft)
+		{
+			m_treadDebrisLeft.unlink();
+			m_treadDebrisLeft.m_system = 0;
+		}
+	}
+	if (m_treadDebrisRight)
+	{
+		m_treadDebrisRight->attachToObject(0);
+		m_treadDebrisRight->destroy();
+		if (m_treadDebrisRight)
+		{
+			m_treadDebrisRight.unlink();
+			m_treadDebrisRight.m_system = 0;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000CE837 size=297 name=?createEmitters@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

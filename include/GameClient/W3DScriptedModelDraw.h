@@ -12,7 +12,8 @@
 //    from DrawModule's table 0x007C9690. Slots 62-67 are this class's own virtuals.
 //  - The +0x10 base is a one-slot interface (slot 0 0x000BFB76 takes a const ModelConditionFlags &);
 //    slots 9 and 10 (0x000CF155) hand it out. Its class name is not recovered, so it is not
-//    declared yet, and neither are the data members.
+//    declared yet, and neither are the data members; the class is padded to the size at which
+//    W3DTankDraw's members begin.
 #pragma once
 #ifndef BFME2_W3DSCRIPTEDMODELDRAW_H
 #define BFME2_W3DSCRIPTEDMODELDRAW_H
@@ -146,6 +147,11 @@ protected:
 	virtual void adjustTransformMtx(Matrix3D &mtx) const {}				// 65: the shared `ret 4`; W3DSailModelDraw's override 0x000D08C3 transforms the matrix (Zero Hour's name)
 	virtual Int slot66();													// 66: 0x000C124C returns 100000
 	virtual Int slot67(Int count);											// 67: 0x000B3E96, a client random value in [0, count - 1]
+
+private:
+	UnsignedByte m_unk0x10[0x2D8];										// members not recovered; W3DTankDraw's start at +0x2E8
 };
+// SIZE 0x2E8
+typedef char W3DScriptedModelDraw_size[(sizeof(W3DScriptedModelDraw) == 0x2E8) ? 1 : -1];
 
 #endif
