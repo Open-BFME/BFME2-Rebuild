@@ -20,6 +20,7 @@ public:
 	// The plane through three points (Zero Hour's plane.h: the constructor forwards to the three-point Set).
 	// Bridge::getBridgeHeight 0x0027FD2A calls Set 0x0007BFC2 for it.
 	PlaneClass(const Vector3 &point1, const Vector3 &point2, const Vector3 &point3) { Set(point1, point2, point3); }
+	bool In_Front(const Vector3 &point) const;
 	inline void Set(const Vector3 &normal, const Vector3 &point)
 	{
 		N = normal;
