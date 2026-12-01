@@ -16,6 +16,7 @@ void Rva00434EFA(void);
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
 extern "C" unsigned char *__cdecl _mbscat(unsigned char *, const unsigned char *);
 void Rva00437E9C(int);
+int Rva002D4531Invoke(AptPlayer *, int, const char *, const int &);
 extern "C" __declspec(dllimport) int __stdcall DeleteFileW(const wchar_t *);
 class BfmeObjENK;
 void bfmeGoENK(BfmeObjENK *, char);
@@ -313,6 +314,17 @@ void AptSaveLoad::Load(const char *)
 // FUNCTION: BFME2 0x004349EF size=46 name=?Rva004349EFGet@@YAXPAI0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00434A2F size=127 name=?rva00434A2F@AptSaveLoad@@QAEXXZ evidence=?:placeholder tier=A
+void AptSaveLoad::rva00434A2F()
+{
+	UnicodeString name = GadgetTextEntryGetText(m_listC);
+	name.trim();
+	int enable;
+	if (name.isEmpty())
+		enable = 0;
+	else
+		enable = 1;
+	Rva002D4531Invoke(g_bfmeAptWindowManager, AptPlayer::GetLevelIndex(this), "SaveButtonEnable", enable);
+}
 
 // FUNCTION: BFME2 0x00434AAE size=220 name=?SetDefaultFileName@AptSaveLoad@@QAEXXZ evidence=N:ledger tier=A
 
