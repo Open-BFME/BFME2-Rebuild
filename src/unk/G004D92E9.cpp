@@ -5,5 +5,9 @@
 // FUNCTION: BFME2 0x004D92F0 size=7 name=?get@Rva004D92F0LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004D92F7 size=7 name=?get@Rva004D92F7FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004D933B size=39 name=?Rva004D933BIs@@YA_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool Rva004D933BIs(int id)
+{
+	return id == 2022 || id == 2023 || id == 2028 || id == 2024;
+}
 // FUNCTION: BFME2 0x004D9362 size=5 name=?enable@Rva004D9362OneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004D9367 size=78 name=?Rva004D9367Less@@YAEPBURva004D9367Key@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
