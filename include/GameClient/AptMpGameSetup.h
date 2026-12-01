@@ -84,6 +84,8 @@ public:
 class Rva0057F2DE
 {
 public:
+	unsigned char m_x00[0xA0];											// +0x00
+	GameWindow *m_comboBox;												// +0xA0
 	UnicodeString rva0057F3A9();										// 0x0057F3A9
 	bool rva0057FC75(unsigned int, unsigned int, unsigned int);			// 0x0057FC75: the clans panel's window message handler
 };
