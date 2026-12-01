@@ -5,11 +5,50 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/GameWindowTransitionStyles.h"
+#include "GameClient/Display.h"
+#include "GameClient/W3DDisplay.h"
+#include "GameClient/Image.h"
+#include "Common/Color.h"
 // FUNCTION: BFME2 0x003603E7 size=99 name=?init@Rva00360474@@UAEXPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void ImageFadeTransition::init(GameWindow *)
+{
+	m_isForward = false;
+	update(m_startFrame);
+	m_isFinished = false;
+	m_isForward = true;
+	m_percent = 1.0f / (m_endFrame - 1);
+	if (!m_image)
+	{
+		m_isFinished = true;
+		return;
+	}
+	m_pos.y = 0;
+	m_pos.x = 0;
+	m_size.x = TheDisplay->getWidth();
+	m_size.y = TheDisplay->getHeight();
+}
 
 // FUNCTION: BFME2 0x0036044A size=42 name=?update@Rva0035FF76@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void ImageFadeTransition::update(int frame)
+{
+	m_drawState = -1;
+	if (frame < m_startFrame || frame > m_endFrame)
+		return;
+	if (frame == m_startFrame || frame == m_endFrame)
+		m_isFinished = true;
+	m_drawState = frame;
+}
 
 // FUNCTION: BFME2 0x003604C6 size=87 name=?s5parse0059DE10@@YAXPAVINI@@PAUGen_00489270@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0036051D size=127 name=?draw@Rva00360474@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-
+void ImageFadeTransition::draw()
+{
+	if (m_drawState < 0)
+		return;
+	Int alpha = (Int)(m_drawState * m_percent * 255.0f);
+	if (alpha > 255)
+		alpha = 255;
+	static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(m_image, (float)m_pos.x, (float)m_pos.y, (float)(m_pos.x + m_size.x), (float)(m_pos.y + m_size.y), GameMakeColor(255, 255, 255, (UnsignedByte)alpha), 2);
+}
