@@ -14,6 +14,10 @@
 // FUNCTION: BFME2 0x001B4CD8 size=23 name=?rva001B4CD8@Rva001B4CD8@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B4D16 size=77 name=??1SubsystemLegend@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+SubsystemLegend::~SubsystemLegend()
+{
+	m_entries.clear();
+}
 
 // FUNCTION: BFME2 0x001B4D7F size=136 name=?parseLoadSubsystem@SubsystemLegend@@QAEXPAVINI@@@Z evidence=N:ledger tier=A
 
