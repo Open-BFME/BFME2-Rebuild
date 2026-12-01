@@ -41,7 +41,7 @@ struct TerrainCellClaim
 };
 
 // One cell of the grid. SIZE 0x10.
-class Rva0035A18D
+class TerrainCell
 {
 public:
 	std::vector<TerrainCellClaim> m_claims;	// +0x0
@@ -81,7 +81,7 @@ private:
 	Int m_width;							// +0x34 cells across
 	Int m_height;							// +0x38 cells down
 	Real m_cellSize;						// +0x3C
-	Rva0035A18D *m_cells;					// +0x40 m_width * m_height cells, row by row
+	TerrainCell *m_cells;					// +0x40 m_width * m_height cells, row by row
 };
 
 // Visits one cell of a rectangle the manager walks. Each visitor's vtable has
