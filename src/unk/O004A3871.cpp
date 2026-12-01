@@ -28,6 +28,13 @@ NameKeyType InvisibilityUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x004A3904 size=7 name=?get@Rva004A3904AddDwordField@@QBEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004A390B size=49 name=?Rva004A390B@InvisibilityUpdate@@MAEXXZ evidence=?:placeholder
+void InvisibilityUpdate::onObjectCreated()
+{
+	if (m_unk0x24)
+		setWakeFrame(getObject(), update());
+	else
+		setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+}
 
 // FUNCTION: BFME2 0x004A393C size=69 name=?rva0004A393C@InvisibilityUpdate@@SA?AW4NameKeyType@@XZ evidence=?:placeholder
 

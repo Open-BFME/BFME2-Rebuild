@@ -55,6 +55,7 @@ public:
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+	virtual void onObjectCreated();
 	virtual ~InvisibilityUpdate();
 
 public:
