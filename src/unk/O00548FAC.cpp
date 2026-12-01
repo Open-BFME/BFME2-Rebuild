@@ -5,6 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/AI.h"
+#include "GameLogic/Object.h"
+#include "Common/ThingTemplate.h"
+#include "Common/Coord2D.h"
+#include "GameLogic/FormationSquad.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Object/Locomotor.h"
+#include "GameLogic/Object/LocomotorTemplate.h"
+
 // FUNCTION: BFME2 0x00548FC0 size=20 name=?bfmePush@Gen_0015A260@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00548FD4 size=45 name=?AddUnit@FormationSquad@@QAEXPAUMid005490D2@@@Z evidence=N:ledger tier=B hypothesis:K
@@ -14,14 +23,50 @@
 // FUNCTION: BFME2 0x00549033 size=123 name=?RotateFormationOffset@@YAXPBVCoord3D@@0PAVCoord2D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005490AE size=36 name=?rva005490AE@Rva005490D2@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int FormationRow::getMaxDepth() const
+{
+	Int depth = 0;
+	for (Int i = 0; i < m_count; ++i)
+	{
+		Int unitDepth = m_units[i]->getTemplate()->m_formationDepth;
+		if (unitDepth > depth)
+			depth = unitDepth;
+	}
+	return depth;
+}
 
 // FUNCTION: BFME2 0x005490D2 size=31 name=?rva005490D2@Rva005490D2@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int FormationRow::getTotalWidth() const
+{
+	Int width = 0;
+	for (Int i = 0; i < m_count; ++i)
+		width += m_units[i]->getTemplate()->m_formationWidth;
+	return width;
+}
 
 // FUNCTION: BFME2 0x005490F1 size=243 name=?rva005490F1@Rva005490D2@@QAEXPBVCoord2D@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005491E4 size=83 name=??0FormationSquad@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FormationSquad::FormationSquad() :
+	m_rowCount(0),
+	m_squadWidth(TheAI->getAiData()->m_formationColumns * 2)
+{
+	m_unitCount = 0;
+	m_maxWidth = 0;
+	m_built = false;
+	for (Int i = 0; i < MAX_FORMATION_UNITS; ++i)
+		m_units[i] = 0;
+}
 
 // FUNCTION: BFME2 0x00549237 size=27 name=?SetSquadWidth@FormationSquad@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void FormationSquad::SetSquadWidth(Int width)
+{
+	if (width < 2)
+		width = 2;
+	else if (width > MAX_FORMATION_ROW_UNITS)
+		width = MAX_FORMATION_ROW_UNITS;
+	m_squadWidth = width;
+}
 
 // FUNCTION: BFME2 0x00549252 size=243 name=?rva00549252@Rva00549252@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
