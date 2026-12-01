@@ -19,6 +19,7 @@
 
 #include "WW3D2/DX8DeviceLock.h"
 
+#include "WW3D2/LightEnvironmentClass.h"
 #include "WW3D2/LightClass.h"
 
 #include "WW3D2/RenderDeviceDescClass.h"
@@ -2200,6 +2201,82 @@ void DXWrapper::Flip_To_Primary(void)
 }
 
 // FUNCTION: BFME2 0x00122EA0 size=719 name=?Set_Light_Environment@DXWrapper@@SAXPAVLightEnvironmentClass@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Light_Environment(LightEnvironmentClass *light_env)
+{
+	if (Light_Environment == light_env && light_env && light_env->Get_Byte00())
+		return;
+
+	Light_Environment = light_env;
+	if (!light_env || SkipFixedFunctionState)
+		return;
+
+	int light_count = light_env->LightCount;
+	unsigned color = Convert_Color(light_env->OutputAmbient, 0.0f);
+	if (RenderStates[D3DRS_AMBIENT] != color)
+	{
+		Set_DX8_Render_State(D3DRS_AMBIENT, color);
+		render_state_changed |= MATERIAL_CHANGED;
+	}
+
+	int light_index = 0;
+	for (; light_index < light_count; ++light_index)
+	{
+		D3DLIGHT8 light;
+		memset(&light, 0, sizeof(light));
+		light.Type = D3DLIGHT_DIRECTIONAL;
+
+		const Vector3 &diffuse = light_env->InputLights[light_index].Diffuse;
+		light.Diffuse.r = diffuse.X;
+		light.Diffuse.g = diffuse.Y;
+		light.Diffuse.b = diffuse.Z;
+
+		const Vector3 &direction = light_env->InputLights[light_index].Direction;
+		light.Direction.x = -direction.X;
+		light.Direction.y = -direction.Y;
+		light.Direction.z = -direction.Z;
+
+		if (light_index == 0)
+		{
+			light.Specular.r = 1.0f;
+			light.Specular.g = 1.0f;
+			light.Specular.b = 1.0f;
+		}
+
+		if (light_env->InputLights[light_index].IsPointLight)
+		{
+			light.Type = D3DLIGHT_POINT;
+			const Vector3 &point_diffuse = light_env->InputLights[light_index].PointDiffuse;
+			light.Diffuse.r = point_diffuse.X;
+			light.Diffuse.g = point_diffuse.Y;
+			light.Diffuse.b = point_diffuse.Z;
+
+			const Vector3 &point_ambient = light_env->InputLights[light_index].PointAmbient;
+			light.Ambient.r = point_ambient.X;
+			light.Ambient.g = point_ambient.Y;
+			light.Ambient.b = point_ambient.Z;
+
+			const Vector3 &point_center = light_env->InputLights[light_index].Center;
+			light.Position.x = point_center.X;
+			light.Position.y = point_center.Y;
+			light.Position.z = point_center.Z;
+			float outer_radius = light_env->InputLights[light_index].OuterRadius;
+			float inner_radius = light_env->InputLights[light_index].InnerRadius;
+			light.Range = outer_radius;
+
+			light.Attenuation0 = 1.0f;
+			if (fabs(inner_radius - outer_radius) < 1e-5)
+				light.Attenuation1 = 0.0f;
+			else
+				light.Attenuation1 = 0.1 / inner_radius;
+			light.Attenuation2 = 8.0f / (outer_radius * outer_radius);
+		}
+
+		Set_Light(light_index, &light);
+	}
+
+	for (; light_index < 4; ++light_index)
+		Set_Light(light_index, NULL);
+}
 
 // FUNCTION: BFME2 0x00123170 size=4600 name=?Apply_Default_State@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 

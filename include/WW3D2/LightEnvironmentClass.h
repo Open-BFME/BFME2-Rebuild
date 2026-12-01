@@ -31,6 +31,8 @@ class Matrix3D;
 
 class LightEnvironmentClass
 {
+friend class DXWrapper;
+
 public:
 	enum { MAX_LIGHTS = 4 };
 
