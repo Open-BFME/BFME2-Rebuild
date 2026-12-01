@@ -5,7 +5,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/WeaponEffectNugget.h"
+#include "Common/Upgrade.h"
+
 // FUNCTION: BFME2 0x00507877 size=163 name=?friend_postProcessLoad@WeaponEffectNugget@@UAEXXZ evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-neighbour-pointers-mixed
+void WeaponEffectNugget::friend_postProcessLoad()
+{
+	_STL::vector<AsciiString>::const_iterator it;
+	for (it = m_requiredUpgradeNames.begin(); it != m_requiredUpgradeNames.end(); ++it)
+	{
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(*it);
+		if (upgrade)
+		{
+			UnsignedInt index = upgrade->getMaskIndex();
+			m_requiredUpgrades.m_bits[index >> 5] |= 1 << (index & 31);
+		}
+	}
+	for (it = m_forbiddenUpgradeNames.begin(); it != m_forbiddenUpgradeNames.end(); ++it)
+	{
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(*it);
+		if (upgrade)
+		{
+			UnsignedInt index = upgrade->getMaskIndex();
+			m_forbiddenUpgrades.m_bits[index >> 5] |= 1 << (index & 31);
+		}
+	}
+	m_requiredUpgradeNames.clear();
+	m_forbiddenUpgradeNames.clear();
+}
 // FUNCTION: BFME2 0x0050791A size=7 name=?get@Rva0050791AByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507921 size=8 name=?get@Rva00507921MovzxByteField@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507929 size=7 name=?get@Rva00507929ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
