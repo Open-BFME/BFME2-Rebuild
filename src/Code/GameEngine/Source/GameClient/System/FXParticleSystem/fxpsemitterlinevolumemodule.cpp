@@ -4,7 +4,33 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameClient/FXParticleSystem/FXPSEmitterLineVolumeModule.h"
+#include "Common/RandomValue.h"
+#include "Common/Xfer.h"
+
 // FUNCTION: BFME2 0x0055CD38 size=56 name=?rva0055CD38@Rva0055CD38@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void FXPSEmitterLineVolumeModule::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	*xfer == m_isHollow;
+	*xfer == m_start;
+	*xfer == m_end;
+}
+
 // FUNCTION: BFME2 0x0055CD70 size=124 name=?rva0055CD70@Rva0055CD70@@QAEXMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0055CDEC size=166 name=?getPosition@FXPSEmitterLineVolumeModule@@QAE?AUCoord3D0055CDEC@@IIII@Z evidence=N:ledger tier=A
-
+Coord3D0055CDEC FXPSEmitterLineVolumeModule::getPosition(UnsignedInt, UnsignedInt, UnsignedInt, UnsignedInt)
+{
+	Coord3DBase start = m_start;
+	Coord3DBase end = m_end;
+	Coord3DBase delta;
+	delta.x = end.x - start.x;
+	delta.y = end.y - start.y;
+	delta.z = end.z - start.z;
+	Real t = GetGameClientRandomValueReal(0.0f, 1.0f, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameClient\\System\\FXParticleSystem\\fxpsemitterlinevolumemodule.cpp", 114);
+	Coord3DBase pos;
+	pos.x = start.x + t * delta.x;
+	pos.y = start.y + t * delta.y;
+	pos.z = start.z + t * delta.z;
+	return Coord3D0055CDEC(pos.x, pos.y, pos.z);
+}
