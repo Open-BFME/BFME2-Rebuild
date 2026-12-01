@@ -5,23 +5,53 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
+#include "GameLogic/FormationHelpers.h"
+#include "GameLogic/ObjectFilter.h"
+
 // FUNCTION: BFME2 0x004216A2 size=49 name=?rva004216A2@@YAXPAMPBM1@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004216FE size=26 name=?rva004216FE@Rva004216FE@@QAEHPBURva004216EC@@M@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00421718 size=8 name=?Rva00421718@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00421720 size=8 name=?Rva00421720@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00421744 size=5 name=?disable@Rva00421744ByteSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationSlotState::disable()
+{
+	m_enabled = false;
+}
 
 // FUNCTION: BFME2 0x00421749 size=27 name=?rva00421749@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00421876 size=9 name=?get@Rva00421876SarAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int FormationEntryVector::capacity() const
+{
+	return m_capacityEnd - m_begin;
+}
 
 // FUNCTION: BFME2 0x004219F4 size=34 name=?Rva004219F4DistSquared@@YAMPBM0@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Real formationDistanceSquared(const Real *center, const FormationMember *member)
+{
+	Real dx = member->m_x - center[0];
+	Real dy = member->m_y - center[1];
+	return dx * dx + dy * dy;
+}
 
 // FUNCTION: BFME2 0x00421A16 size=53 name=?rva00421A16@Rva00421A16@@QAE_NPBM0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00421A4B size=12 name=?readSlotBits@Rva00421A4B@@QBEII@Z evidence=?:placeholder tier=B hypothesis:cohesion
+UnsignedInt FormationBitTable::readSlotBits(UnsignedInt slot) const
+{
+	return m_bits[slot];
+}
 
 // FUNCTION: BFME2 0x00421A57 size=45 name=?rva00421A57@Rva00421A57@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+bool FormationFilterSet::acceptsAny(Object *obj)
+{
+	for (ObjectFilter **it = m_filtersBegin; it != m_filtersEnd; ++it)
+	{
+		if ((*it)->accepts(obj, NULL))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00421BF7 size=45 name=?rva00421BF7@Rva00421BF7@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -34,6 +64,10 @@
 // FUNCTION: BFME2 0x00421EAE size=12 name=?advance@Rva00421EAEStep@@QAEAAU1@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00421ECA size=22 name=?rva00421ECA@Rva00421ECA@@QAEPAURva00421ECACell@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+FormationGridCell *FormationGrid::getCell(Int row, Int column)
+{
+	return &m_rows[row].m_cells[column];
+}
 
 // FUNCTION: BFME2 0x00421EEA size=41 name=?rva00421EEA@Rva00421BF7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
