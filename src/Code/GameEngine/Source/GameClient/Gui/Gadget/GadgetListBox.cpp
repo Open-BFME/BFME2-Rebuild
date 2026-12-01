@@ -114,7 +114,7 @@ static Int getListboxEntryBasedOnCoord(GameWindow *listbox, Int x, Int y, Int &r
 	Int winx, winy, i;
 	Int pos;
 	WinInstanceData *instData = listbox->winGetInstanceData();
-	GadgetListBoxData *list = (GadgetListBoxData *)listbox->winGetUserData();
+	GadgetListBoxData *list = getListboxData(listbox);
 
 	listbox->winGetScreenPosition(&winx, &winy);
 
@@ -546,7 +546,7 @@ Int GedgetListBoxGetDefaultHeight(GameWindow *listbox)
 // FUNCTION: BFME2 0x003249D2 size=275 name=?Rva003249D2@@YAXPAVGameWindow@@_N@Z evidence=?:placeholder tier=A
 void Rva003249D2(GameWindow *window, bool updateSlider)
 {
-	GadgetListBoxData *list = (GadgetListBoxData *)window->winGetUserData();
+	GadgetListBoxData *list = getListboxData(window);
 	if (list->m_slider != 0)
 	{
 		_SliderData *sData = (_SliderData *)list->m_slider->winGetUserData();
@@ -585,7 +585,7 @@ void Rva003249D2(GameWindow *window, bool updateSlider)
 // FUNCTION: BFME2 0x00324AE5 size=84 name=?Rva00324AE5Update@@YAXPAVGameWindow@@H_N@Z evidence=?:placeholder tier=A
 void Rva00324AE5Update(GameWindow *window, int adjustment, bool scrollToEntry)
 {
-	GadgetListBoxData *list = (GadgetListBoxData *)window->winGetUserData();
+	GadgetListBoxData *list = getListboxData(window);
 	if (scrollToEntry)
 	{
 		int entry = list->getTopVisibleEntry() + adjustment;
@@ -601,7 +601,7 @@ void Rva00324AE5Update(GameWindow *window, int adjustment, bool scrollToEntry)
 // FUNCTION: BFME2 0x00324B39 size=86 name=?Rva00324B39Add@@YAXPAVGameWindow@@F_N@Z evidence=?:placeholder tier=A
 void Rva00324B39Add(GameWindow *window, short delta, bool flag)
 {
-	GadgetListBoxData *list = (GadgetListBoxData *)window->winGetUserData();
+	GadgetListBoxData *list = getListboxData(window);
 	list->m_scrollTop += delta;
 	if (list->m_scrollTop > list->m_totalHeight - list->m_clientHeight + 1)
 		list->m_scrollTop = (short)(list->m_totalHeight - list->m_clientHeight + 1);
@@ -617,7 +617,7 @@ static void Rva00324B8FScrollTo(GameWindow *window, Int index, Int mode)
 {
 	if (index < 0)
 		return;
-	GadgetListBoxData *list = (GadgetListBoxData *)window->winGetUserData();
+	GadgetListBoxData *list = getListboxData(window);
 	if (index >= list->m_numEntries)
 		return;
 	GadgetListBoxEntry *rows = list->m_entries;
@@ -651,7 +651,7 @@ void computeTotalHeight(GameWindow *window)
 {
 	Int i, height = 0;
 	Int tempHeight;
-	GadgetListBoxData *list = (GadgetListBoxData *)window->winGetUserData();
+	GadgetListBoxData *list = getListboxData(window);
 	WinInstanceData *instData = window->winGetInstanceData();
 
 	for (i = 0; i < list->m_numEntries; i++)

@@ -41,6 +41,25 @@ struct GadgetComboBoxData
 	GameWindow *m_listBox;		// +0x2C (GetListBox reads it)
 };
 
+// The image combo box user data (GameWindow::winGetUserData): only the drop-down list
+// box at +0x8 is recovered so far.
+struct ImageComboBoxData
+{
+	UnsignedByte m_gap0x0[0x8];
+	GameWindow *m_listBox;	// +0x8
+};
+
+// A handle on an image combo box window; the map names its column-width getter's class
+// after the function.
+class Rva00323700
+{
+public:
+	int rva00323700(unsigned int column);
+
+private:
+	GameWindow *m_comboBox;
+};
+
 class BfmeKeyLC;
 void * bfmeGo925A(BfmeKeyLC *);	// 0x002C0315 (the map's spelling): the combo box's list box child, data +0x2C
 void GadgetComboDisableEntry(BfmeKeyLC *, int, unsigned char);	// 0x00322714
