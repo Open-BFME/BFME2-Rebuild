@@ -96,6 +96,11 @@ void Coord2D::normalize()
 // FUNCTION: BFME2 0x00003FA8 size=25 name=?SetMinVect@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003FC1 size=25 name=?SetMaxVect@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003FDA size=20 name=?SetZero@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::SetZero()
+{
+	x = y = z = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003FEE size=46 name=??G@YA?AVCoord3D@@V0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Coord3D operator-(Coord3D v)
 {

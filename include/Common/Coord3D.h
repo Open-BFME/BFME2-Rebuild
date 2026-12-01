@@ -47,6 +47,7 @@ public:
 	void sub(const Coord3DBase *a) { x -= a->x; y -= a->y; z -= a->z; }
 
 	void zero() { x = 0.0f; y = 0.0f; z = 0.0f; }
+	Coord3D &SetZero();
 	void scale(float s) { x *= s; y *= s; z *= s; }
 	bool operator==(const Coord3D &that) const
 	{
