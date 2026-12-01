@@ -17,6 +17,16 @@ void parseObjectStatusOfContained(INI *ini, void *instance, void *store, const v
 
 // FUNCTION: BFME2 0x0047B9AD size=72 name=?parseInitialCrew@SiegeEngineContainModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:cohesion
 
+void SiegeEngineContainModuleData::parseInitialCrew(INI *ini, void *instance, void *store, const void *userData)
+{
+	const char *typeName = ini->getNextToken();
+	const char *countToken = ini->getNextTokenOrNull();
+	Int count = countToken ? ini->scanInt(countToken) : 1;
+	SiegeEngineContainModuleData *data = static_cast<SiegeEngineContainModuleData *>(instance);
+	data->m_initialCrewType.set(typeName);
+	data->m_initialCrewCount = count;
+}
+
 // Field parse table for SiegeEngineContainModuleData (decoded from retail image).
 static const FieldParse s_siegeEngineContainModuleDataFieldParse[] =
 {

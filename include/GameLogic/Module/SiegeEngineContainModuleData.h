@@ -9,6 +9,7 @@
 #define BFME2_SIEGE_ENGINE_CONTAIN_MODULE_DATA_H
 
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/BitFlags.h"
 #include "Common/GameType.h"
 #include "GameLogic/Module/TransportContainModuleData.h"
@@ -32,7 +33,8 @@ public:
 
 	ObjectFilter m_crewFilter;                             // +0x18C CrewFilter
 	Int m_crewMax;                                         // +0x190 CrewMax
-	UnsignedByte m_unk0x194[0x8];
+	AsciiString m_initialCrewType;                         // +0x194 InitialCrew, first token
+	Int m_initialCrewCount;                                // +0x198 InitialCrew, optional count (default 1)
 	Real m_speedPercentPerCrew;                            // +0x19C SpeedPercentPerCrew; percent
 	Bool m_crewAllowedToFire;                              // +0x1A0 CrewAllowedToFire
 	UnsignedByte m_unk0x1A1[0x3];
