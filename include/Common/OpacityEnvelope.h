@@ -24,4 +24,11 @@ struct OpacityEnvelope
 };
 typedef char OpacityEnvelope_size[(sizeof(OpacityEnvelope) == 0x28) ? 1 : -1];
 
+// Steps an envelope by one logic frame, writing the current opacity; the class name is still a ledger placeholder.
+class Rva001048C0 : public OpacityEnvelope
+{
+public:
+	bool update(const float *unused, float *opacity);
+};
+
 #endif
