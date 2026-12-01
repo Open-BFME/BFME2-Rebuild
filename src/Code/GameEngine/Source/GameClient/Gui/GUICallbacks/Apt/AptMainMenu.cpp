@@ -20,6 +20,18 @@ extern "C" __declspec(dllimport) int __stdcall DeleteFileW(const wchar_t *);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 // FUNCTION: BFME2 0x0051483C size=60 name=?rva0051483C@Rva0051483C@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool EnsureShellMapBackground()
+{
+	if (TheGameLogic && TheShell && TheGameLogic->m_gameMode != 4)
+	{
+		if (TheShell->showShellMap(true, false))
+		{
+			g_bfmeAptWindowManager->showBackground(1);
+			return false;
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00514878 size=37 name=?rva00514878@AptMainMenu@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void AptMainMenu::rva00514878()
