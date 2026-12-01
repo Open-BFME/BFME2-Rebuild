@@ -77,6 +77,12 @@ void LuaScriptEngine::InitializeInternalEvents()
 
 // FUNCTION: BFME2 0x00332C7A size=117 name=?ProcessInternalEvent@LuaScriptEngine@@QAEXPAVXmlNameSlotList@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00332CFB size=46 name=?GetFrame@@YAHPAUlua_State@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+int GetFrame(lua_State *state)
+{
+	lua_pushnumber(state, TheGameLogic->getFrame());
+	return 1;
+}
+
 // FUNCTION: BFME2 0x00332D29 size=76 name=?CurDrawableGetCurrentTargetHeight@@YAHPAUlua_State@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00332D75 size=103 name=?GetClientRandomNumberReal@@YAHPAUlua_State@@@Z evidence=N:ledger
 int GetClientRandomNumberReal(lua_State *state)
