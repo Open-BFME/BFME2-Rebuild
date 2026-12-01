@@ -782,6 +782,16 @@ Object *Team::rva0039E8EB()
 // FUNCTION: BFME2 0x0039E8FF size=105 name=?rva0039E8FF@Team@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0039E968 size=57 name=?rva0039E968@Team@@QAEPAVObject@@H@Z evidence=?:placeholder tier=A
+Object *Team::rva0039E968(Int specialPower)
+{
+	// The first member that has the special power.
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		if (iter.cur()->hasSpecialPower((SpecialPowerType)specialPower) == TRUE)
+			return iter.cur();
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0039E9A1 size=63 name=?rva0039E9A1@Team@@QBEPAVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Coord3D *Team::rva0039E9A1(Coord3D *out) const
