@@ -1,13 +1,36 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O006656E0 name-evidence=F
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+
+#include "fesl/debug.h"
+#include "fesl/transactor.h"
+
 // FUNCTION: BFME2 0x006656E0 size=37 name=?onConnectionMade@FeslConnectionHandler@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path
+void FeslConnectionHandler::onConnectionMade()
+{
+    Rva007EB810Get()->print("conn made\n");
+    m_listener->setState(3, 0);
+}
+
 // FUNCTION: BFME2 0x00665710 size=37 name=?onConnectionBroken@FeslConnectionHandler@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path
+void FeslConnectionHandler::onConnectionBroken()
+{
+    Rva007EB810Get()->print("conn broken\n");
+    m_listener->setState(0, 0);
+}
+
 // FUNCTION: BFME2 0x00665740 size=48 name=?apply@Rva007F91A0Host@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665770 size=477 name=?Rva007F91D0@@YAXPAURva00800E50Header@@PBD@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665950 size=21 name=?reportBadMessage@Rva007F93B0Logger@@QAEXPAURva00800E50Header@@@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665980 size=170 name=?Rva007F93E0@@YAPAXPAX00@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665A30 size=8 name=?increment@Rva00665A30@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+int Rva00665A30::increment()
+{
+    int count = m_count + 1;
+    m_count = count;
+    return count;
+}
+
 // FUNCTION: BFME2 0x00665A40 size=34 name=?rva007F94A0@Rva007F94A0Owner@@QAEPAURva007F94A0Record@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665A70 size=84 name=?bfmeAllocSlotVPE@BfmeMgrVPE@@QAEPAUBfmeSlotVPE@@XZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665AD0 size=71 name=?lookup@Rva007FA2C0@@QAEPAURva007F96C0Rec@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
