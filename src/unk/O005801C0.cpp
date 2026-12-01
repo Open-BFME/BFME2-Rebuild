@@ -5,16 +5,55 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/GameSorter.h"
+
 // FUNCTION: BFME2 0x00580182 size=62 name=?rva00580182@GameSorter@@QAEXH@Z evidence=X:proven (caller-this) tier=B hypothesis:mm1-neighbour-callers
+void GameSorter::rva00580182(int column)
+{
+	const int flag = 0x10000;
+	int old = m_column;
+	if ((column | flag) == (old | flag))
+		m_column = old ^ flag;
+	else
+	{
+		m_previousColumn = old;
+		m_column = column;
+	}
+	m_changed = true;
+	m_x15 = 0;
+	if (column == 0x10)
+		++m_x18;
+}
+
 // FUNCTION: BFME2 0x005801C0 size=10 name=?OnSortName@GameSorter@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void GameSorter::OnSortName(const char *)
+{
+	rva00580182(1);
+}
 
 // FUNCTION: BFME2 0x005801CA size=10 name=?OnSortMap@GameSorter@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void GameSorter::OnSortMap(const char *)
+{
+	rva00580182(2);
+}
 
 // FUNCTION: BFME2 0x005801D4 size=10 name=?OnSortPlayers@GameSorter@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void GameSorter::OnSortPlayers(const char *)
+{
+	rva00580182(4);
+}
 
 // FUNCTION: BFME2 0x005801DE size=10 name=?OnSortPing@GameSorter@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void GameSorter::OnSortPing(const char *)
+{
+	rva00580182(8);
+}
 
 // FUNCTION: BFME2 0x005801E8 size=10 name=?OnSortStatus@GameSorter@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void GameSorter::OnSortStatus(const char *)
+{
+	rva00580182(16);
+}
 
 // FUNCTION: BFME2 0x005801F6 size=109 name=?rva005801F6@Rva005801F6@@QAEXPAVRva005801F6Probe@@0@Z evidence=?:placeholder tier=B hypothesis:K
 
