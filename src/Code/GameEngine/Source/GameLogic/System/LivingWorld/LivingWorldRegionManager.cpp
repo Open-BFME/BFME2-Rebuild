@@ -189,6 +189,12 @@ void LivingWorldRegionManager::EnumerateCompletedBattles(PendingBattleVisitor *v
 // FUNCTION: BFME2 0x0020EAF6 size=17 name=?rva0020EAF6@Rva0020EAF6View@@QAEPAVRva0020E89C@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020EB07 size=58 name=?BeginTurn@LivingWorldRegionManager@@UAEXHH@Z evidence=N:ledger tier=A
+void LivingWorldRegionManager::BeginTurn(Int turn, Int phase)
+{
+	_STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+	for (unsigned int i = 0; i < regions.size(); ++i)
+		regions[i]->BeginTurn(turn, phase);
+}
 
 
 // FUNCTION: BFME2 0x0020EB41 size=13 name=?rva0020EB41@Rva0020EB41@@QAEXXZ evidence=?:placeholder tier=A

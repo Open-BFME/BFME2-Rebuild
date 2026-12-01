@@ -49,6 +49,7 @@ public:
 	UnicodeString GetFortressDisplayName();
 	UnicodeString GetFortressDisplayDescription();
 
+	void BeginTurn(Int turn, Int phase);			// 0x003F1044: called by LivingWorldRegionManager::BeginTurn for each region
 	int rva003F1053();					// Plots whose +0x20 is zero
 	void rva003F0F48(PlacementRange *list, void *request);	// (body not written)
 	void rva003F1AB9(Int a, Int b, Int c, Int d, Int e, Int f);	// 0x003F1AB9: the six reinforcement values SetRegionReinforcements forwards
