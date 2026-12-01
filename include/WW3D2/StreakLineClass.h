@@ -58,6 +58,9 @@ public:
 	int Is_Sorting_Disabled();
 	int Are_End_Caps_Enabled();
 
+	void Reset_Line();
+	ShaderClass Get_Shader();
+	float Get_Opacity();
 	void Set_Texture(TextureClass *texture);
 	void Set_Shader(ShaderClass shader);
 	void Set_Width(float width);
