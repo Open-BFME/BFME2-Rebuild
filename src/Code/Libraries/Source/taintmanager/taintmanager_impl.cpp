@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "GameLogic/TaintManagerImpl.h"
+
 // FUNCTION: BFME2 0x006C07F0 size=8 name=?rva006C07F0@BfmeTaintManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0800 size=8 name=?rva006C0800@Rva006C0800@@QAEXW4PointModeEnum@PointGroupClass@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -38,10 +40,21 @@
 // FUNCTION: BFME2 0x006C0AB0 size=170 name=?bfmeApplyCircleWorld@BfmeTaintManager@@QAEXPBUBfmePointFC@@MH_NH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0BC0 size=15 name=?rva006C0BC0@BfmeCellFC@@QBEHPAH@Z evidence=?:placeholder tier=B hypothesis:K
+int BfmeCellFC::getValue(int *outValue) const
+{
+	*outValue = m_valueB;
+	return m_valueA;
+}
 
 // FUNCTION: BFME2 0x006C0BD0 size=135 name=?bfmeCellAtWorld@TaintManagerImpl@@QBEPAVBfmeCellFC@@MM@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0C60 size=53 name=?rva006C0C60@TaintManagerImpl@@QAEPAVBfmeCellFC@@HH@Z evidence=?:placeholder tier=B hypothesis:K
+BfmeCellFC *TaintManagerImpl::cellAt(int x, int y)
+{
+	if (x >= 0 && x < m_width && y >= 0 && y < m_height)
+		return &m_cells[y * m_width + x];
+	return 0;
+}
 
 // FUNCTION: BFME2 0x006C0CA0 size=125 name=?bfmeGetCellRange@TaintManagerImpl@@QAEXPAPAVBfmeCellFC@@0HHH@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -50,12 +63,40 @@
 // FUNCTION: BFME2 0x006C0DA0 size=76 name=?rva006C0DA0@TaintManagerImpl@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0DF0 size=69 name=?rva006C0DF0@TaintManagerImpl@@QAEHHHPAH@Z evidence=?:placeholder tier=B hypothesis:K
+int TaintManagerImpl::getCellValue(int x, int y, int *outValue)
+{
+	BfmeCellFC *cell = cellAt(x, y);
+	if (cell)
+		return cell->getValue(outValue);
+	return 0;
+}
 
 // FUNCTION: BFME2 0x006C0E40 size=40 name=?rva006C0E40@TaintManagerImpl@@QAEHPBUBfmePointFC@@PAH@Z evidence=?:placeholder tier=B hypothesis:K
+int TaintManagerImpl::getCellValueAtPoint(const BfmePointFC *point, int *outValue)
+{
+	BfmeCellFC *cell = cellAtWorld(point->x, point->y);
+	if (cell)
+		return cell->getValue(outValue);
+	return 0;
+}
 
 // FUNCTION: BFME2 0x006C0E70 size=63 name=?rva006C0E70@TaintManagerImpl@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:K
+int TaintManagerImpl::getCellLevel(int x, int y)
+{
+	BfmeCellFC *cell = cellAt(x, y);
+	if (cell)
+		return cell->m_level;
+	return 0x80;
+}
 
 // FUNCTION: BFME2 0x006C0EB0 size=34 name=?rva006C0EB0@TaintManagerImpl@@QBEHPBUBfmePointFC@@@Z evidence=?:placeholder tier=B hypothesis:K
+int TaintManagerImpl::getCellLevelAtPoint(const BfmePointFC *point) const
+{
+	BfmeCellFC *cell = cellAtWorld(point->x, point->y);
+	if (cell)
+		return cell->m_level;
+	return 0x80;
+}
 
 // FUNCTION: BFME2 0x006C0EE0 size=103 name=??RBfmeRangeUpdaterFC@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:K
 
