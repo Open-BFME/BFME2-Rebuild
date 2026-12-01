@@ -219,12 +219,28 @@ Int PathfindZoneManager::GetPortal(Int cellX, Int cellY, Int index)
 // FUNCTION: BFME2 0x00531ED3 size=35 name=?rva00531ED3@Rva00531ED3@@QAEGG@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531EF6 size=6 name=?Rva00531EF6@@YAHG@Z evidence=?:placeholder tier=B hypothesis:Z
+Int ZoneIdToInt(unsigned short zoneID)
+{
+	return zoneID;
+}
 
 // FUNCTION: BFME2 0x00531EFC size=15 name=?Rva00531EFC@@YA_NGG@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneIdLess(unsigned short left, unsigned short right)
+{
+	return left < right;
+}
 
 // FUNCTION: BFME2 0x00531F0B size=12 name=?Rva00531F0B@@YA_NHHEE@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneByteRangeValid(Int unusedX, Int unusedY, UnsignedByte low, UnsignedByte high)
+{
+	return high >= low;
+}
 
 // FUNCTION: BFME2 0x00531F17 size=14 name=?Rva00531F17@@YA_NGG@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneIdLessEqual(unsigned short left, unsigned short right)
+{
+	return left <= right;
+}
 
 // FUNCTION: BFME2 0x00531F25 size=23 name=?rva_192000_swap_unsigned_short@@YAXPAG0@Z evidence=N:ledger tier=B hypothesis:Z
 void rva_192000_swap_unsigned_short(unsigned short *left, unsigned short *right)
