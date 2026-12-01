@@ -22,6 +22,7 @@ public:
 	void rva00318EC0();							// Updates owner colour
 	void rva0031911F(Int ownerPlayerID);					// Stores the owner, then updates colour
 	bool rva00318F42();
+	Int rva00318FBE();							// 0x00318FBE
 	void stopSound();							// 0x00318BEB
 	LivingWorldRegion *getRegion();						// 0x00318C32
 	Int getRegionID();							// 0x00318C79

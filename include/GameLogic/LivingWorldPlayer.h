@@ -22,6 +22,7 @@ class LivingWorldPlayer
 {
 public:
 	void AddUpgrade(UpgradeTemplate *upgrade, bool persistentOnly);
+	int rva002E0C68();	// 0x002E0C68: sums rva00318FBE over every army
 	int rva002E0C2B();	// 0x002E0C2B: the player's money-scaling level in percent (Player::ScaleMoney 0x002A9E36)
 	void RemoveUpgrade(UpgradeTemplate *upgrade);
 	bool rva002E12F3(int id);				// 0x002E12F3: true when a revival record carries the id

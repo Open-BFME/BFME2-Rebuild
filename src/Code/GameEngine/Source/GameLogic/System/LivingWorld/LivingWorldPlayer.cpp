@@ -80,6 +80,13 @@ bool LivingWorldPlayer::rva002E0B30()
 // FUNCTION: BFME2 0x002E0C2B size=61 name=?rva002E0C2B@Rva002E0C2B@@QAEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0C68 size=68 name=?rva002E0C68@Rva002E0C68@@QAEHXZ evidence=?:placeholder
+int LivingWorldPlayer::rva002E0C68()
+{
+	int total = 0;
+	for (unsigned int i = 0; i < m_armies.size(); ++i)
+		total += m_armies[i]->rva00318FBE();
+	return total;
+}
 
 // FUNCTION: BFME2 0x002E0CAC size=40 name=?rva002E0CAC@Rva002E0CD4@@QBEHXZ evidence=?:placeholder
 
