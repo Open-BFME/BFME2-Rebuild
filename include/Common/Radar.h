@@ -78,19 +78,29 @@ public:
 	virtual void deleteMarker();							// slot 1: what DeleteReference calls when the count reaches zero
 	void AddReference();									// 0x002D76B7
 	void DeleteReference();									// 0x002D76BB: drops the count (+8), deleting the marker at zero
-	void releaseTarget();									// 0x002D335B (what the event slot and RadarEvent's destructor call)
 
 	int m_unk04;											// +0x04
 	int m_refCount;											// +0x08
 };
 
-// The pointer an event keeps to the marker it points at. clearRef 0x002D7CC6 releases
-// a non-null target (0x002D335B) and nulls the slot.
+// Radar events own a reference whose count sits immediately after its vtable.
+class RadarEventRef
+{
+public:
+	virtual void slot0();
+	virtual void deleteReference();
+	void release();
+
+private:
+	int m_refCount;
+};
+
+// clearRef releases a non-null event reference and clears the slot.
 struct RadarEventRefSlot
 {
 	void clearRef();										// 0x002D7CC6
 
-	RadarMarker *m_target;									// +0x00
+	RadarEventRef *m_target;									// +0x00
 };
 
 // One queued radar ping. SIZE 0x50. The constructor 0x002D7CD9 clears the slot at

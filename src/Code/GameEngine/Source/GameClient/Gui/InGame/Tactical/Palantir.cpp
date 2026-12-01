@@ -1,7 +1,15 @@
 // cl: /O1
+#include <string.h>
+#include "Common/GameLOD.h"
+#include "Common/Radar.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/InGameHeroSelectInterface.h"
+#include "GameClient/RadarWindowOverrideSource.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
 #include "Common/PlayerList.h"
+#include "Common/Player.h"
+#include "Common/PlayerTemplate.h"
 #include "GameClient/AptPalantir.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/AptMessenger.h"
@@ -39,10 +47,29 @@
 // FUNCTION: BFME2 0x002D2EBC size=51 name=?Rva002D2EBCProgress@@YAHPBUPalantirPlayerView@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D2EEF size=67 name=?Rva002D2EEFPlayerFromMask@@YAPAVPlayer@@AAH@Z evidence=?:placeholder tier=A
+Player *findNextActivePlayablePlayer(int &playerMask)
+{
+	while (playerMask != 0)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(playerMask);
+		if (player && player->isPlayerActive())
+		{
+			const PlayerTemplate *playerTemplate = player->getPlayerTemplate();
+			if (playerTemplate && playerTemplate->m_playableSide)
+				return player;
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002D2F32 size=109 name=?TogglePlanningMode@Impl@Palantir@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002D2F9F size=53 name=?PalantirMinLOD@AptPalantir@@QAEXHPAD_N@Z evidence=N:ledger tier=A
+void AptPalantir::PalantirMinLOD(int query, char *result, bool skip)
+{
+	if (query == 0 && !skip)
+		strcpy(result, TheGameLODManager->m_palantirDetailLevel <= STATIC_GAME_LOD_LOW ? "1" : "0");
+}
 
 // FUNCTION: BFME2 0x002D2FD4 size=15 name=?OnInitialized@AptPalantir@@QAEXPBD@Z evidence=N:ledger tier=A
 
@@ -50,7 +77,7 @@
 void AptPalantir::OnClosed(const char *)
 {
 	g_bfmeAptWindowManager->HideLevel(m_level);
-	m_pendingFlags = (m_pendingFlags & 0xFD) | 4;
+	m_pendingFlags.value = (m_pendingFlags.value & 0xFD) | 4;
 }
 
 // FUNCTION: BFME2 0x002D3002 size=197 name=?OnBttnSpellStore@AptPalantir@@QAEXPBD@Z evidence=N:ledger tier=A
@@ -111,6 +138,11 @@ void AptPalantir::OnBttnMessenger(const char *name)
 // FUNCTION: BFME2 0x002D32F4 size=83 name=?RenderGlobe@AptPalantir@@QAEXPBUPalantirPoint@@0PAX1@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002D335B size=11 name=?release@RadarEventRef@@QAEXXZ evidence=N:ledger tier=A
+void RadarEventRef::release()
+{
+	if (--m_refCount == 0)
+		deleteReference();
+}
 
 // FUNCTION: BFME2 0x002D3366 size=25 name=?rva002D3366@Rva002D3366@@QAEXMM@Z evidence=?:placeholder tier=A
 
@@ -144,14 +176,34 @@ Xfer *XferBool20(Xfer *xfer, Bool *values)
 // FUNCTION: BFME2 0x002D34FE size=46 name=?rva002D34FE@Rva002D34FE@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D352C size=42 name=?FlashButton@Rva002D352C@@QAEXHH@Z evidence=?:placeholder tier=A
+void AptPalantir::flashButton(int button, int seconds)
+{
+	int &remaining = m_buttonFlashes[button].remainingFrames;
+	const int requested = BfmeClientFramesPerSecond * seconds;
+	const int *longer = requested < remaining ? &remaining : &requested;
+	remaining = *longer;
+}
 
 // FUNCTION: BFME2 0x002D35C7 size=8 name=?rva002D35C7@Rva002D35C7Forwarder@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D35CF size=7 name=?getOverrideWindow@RadarWindowOverrideSource@@QBEPAVGameWindow@@XZ evidence=N:ledger tier=A
+GameWindow *RadarWindowOverrideSource::getOverrideWindow() const
+{
+	return m_palantir->m_overrideWindow;
+}
 
 // FUNCTION: BFME2 0x002D35D6 size=16 name=?hasOverrideWindow@RadarWindowOverrideSource@@QBE_NXZ evidence=N:ledger tier=A
+bool RadarWindowOverrideSource::hasOverrideWindow() const
+{
+	return (m_palantir->m_pendingFlags.bits.levelShown ||
+		m_palantir->m_pendingFlags.bits.closing || m_palantir->m_pendingFlags.bits.closed) ? 0 : 1;
+}
 
 // FUNCTION: BFME2 0x002D35E6 size=12 name=?rva002D35E6@RadarWindowOverrideSource@@QBE_NXZ evidence=?:placeholder tier=A
+bool RadarWindowOverrideSource::isClosed() const
+{
+	return m_palantir->m_pendingFlags.bits.closed;
+}
 
 // FUNCTION: BFME2 0x002D35F2 size=23 name=?rva002D35F2@RadarWindowOverrideSource@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -168,6 +220,12 @@ Xfer *XferBool20(Xfer *xfer, Bool *values)
 // FUNCTION: BFME2 0x002D36AE size=21 name=?rva002D36AE@Rva002D36AEHost@@QAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D36C3 size=21 name=?rva002D36C3@Rva002D36C3@@QAEXPAX@Z evidence=?:placeholder tier=A
+void RadarWindowOverrideSource::flashSelectBuilderButton(Int frames)
+{
+	InGameHeroSelectInterface *heroSelect = m_palantir->m_heroSelect;
+	if (heroSelect)
+		heroSelect->flashSelectBuilderButton(frames);
+}
 
 // FUNCTION: BFME2 0x002D36D8 size=29 name=?rva002D36D8@Rva002D36D8@@QAEHXZ evidence=?:placeholder tier=A
 
@@ -190,12 +248,28 @@ Xfer *XferBool20(Xfer *xfer, Bool *values)
 // FUNCTION: BFME2 0x002D37BD size=96 name=?SetPlanningModeEnabled@Palantir@@QAEXE@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002D381D size=17 name=?rva002D381D@Rva002D381D@@QAEXH@Z evidence=?:placeholder tier=A
+void RadarWindowOverrideSource::flashSpellStoreButton(Int seconds)
+{
+	m_palantir->flashButton(AptPalantir::SpellStoreButton, seconds);
+}
 
 // FUNCTION: BFME2 0x002D382E size=17 name=?rva002D382E@Rva002D382E@@QAEXH@Z evidence=?:placeholder tier=A
+void RadarWindowOverrideSource::flashObjectivesButton(Int seconds)
+{
+	m_palantir->flashButton(AptPalantir::ObjectivesButton, seconds);
+}
 
 // FUNCTION: BFME2 0x002D383F size=17 name=?rva002D383F@Rva002D383F@@QAEXH@Z evidence=?:placeholder tier=A
+void RadarWindowOverrideSource::flashPlanningModeButton(Int seconds)
+{
+	m_palantir->flashButton(AptPalantir::PlanningModeButton, seconds);
+}
 
 // FUNCTION: BFME2 0x002D3850 size=17 name=?GetRadarViewBoxCorner@Rva002D3850@@QAEPAMH@Z evidence=?:placeholder tier=A
+Real *RadarWindowOverrideSource::getRadarViewBoxCorner(Int corner)
+{
+	return &m_palantir->m_radarViewBox[corner].x;
+}
 
 // FUNCTION: BFME2 0x002D3861 size=8 name=?rva002D3861@Rva002D3861@@QAEXXZ evidence=?:placeholder tier=A
 
