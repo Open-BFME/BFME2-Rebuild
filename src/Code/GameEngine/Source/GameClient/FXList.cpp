@@ -725,6 +725,10 @@ void ViewShakeFXNugget::buildFieldParse(MultiIniFieldParse &p)
 
 // FUNCTION: BFME2 0x001E084A size=46 name=??0AttachedModelFXNugget@@QAE@XZ evidence=N:ledger tier=A
 
+AttachedModelFXNugget::AttachedModelFXNugget() : m_randomlyRotate(false), m_expireTimer(BfmeLogicFramesPerSecond << 3)
+{
+}
+
 // FUNCTION: BFME2 0x001E0878 size=97 name=?doFXObj@AttachedModelFXNugget@@UBEXPBVObject@@0@Z evidence=N:ledger tier=A
 void AttachedModelFXNugget::doFXObj(const Object *primary, const Object *secondary) const
 {
