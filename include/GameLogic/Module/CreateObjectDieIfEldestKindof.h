@@ -54,6 +54,7 @@ public:
 	StatusBitsEldestFrame m_eldest;	// +0x14
 protected:
 	virtual const char *GetSnapshotName() const;	// slot 2 of the class table, 0x0048599C
+	virtual void xfer(Xfer *xfer);
 };
 // SIZE 0x18
 

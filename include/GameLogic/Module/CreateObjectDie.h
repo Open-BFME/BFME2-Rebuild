@@ -21,6 +21,7 @@ public:
 
 protected:
 	virtual ~CreateObjectDie();
+	virtual void xfer(Xfer *xfer);
 };
 // SIZE 0x14
 
