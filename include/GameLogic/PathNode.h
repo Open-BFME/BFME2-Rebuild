@@ -14,14 +14,15 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
+#include "WWLib/mempool.h"
 
 enum PathfindLayerEnum;
 
-class PathNode
+class PathNode : public AutoPoolClass<PathNode, 128>
 {
 public:
   const Coord3D *getPosition() const { return &m_pos; } // inline (Zero Hour's): the move-away states copy +0x0C
-	PathNode(const Coord3D *pos, PathfindLayerEnum layer);	// 0x0026212A
+	PathNode(const Coord3D *pos, PathfindLayerEnum layer) throw();	// Never throws, so pooled new needs no unwind state
 	PathNode *prependToList(PathNode *list);				// 0x00262161
 
 	PathNode *m_nextOpti;						// +0x00
