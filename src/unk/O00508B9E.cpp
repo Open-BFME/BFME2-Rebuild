@@ -5,8 +5,40 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include <stddef.h>
+#include "Common/INI.h"
+#define DEFINE_DAMAGEFX_NAMES
+#include "GameLogic/Damage.h"
+#include "GameLogic/WeaponEffects/AttributeModifierNugget.h"
+
 // FUNCTION: BFME2 0x00508925 size=21 name=?rva00508925@Rva00508925@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+Bool AttributeModifierNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (!WeaponEffectNugget::canAffectObject(info, victim))
+		return false;
+	return true;
+}
+
 // FUNCTION: BFME2 0x0050893A size=77 name=?parseFromINI@AttributeModifierNugget@@SAXPAVINI@@PAX1PBX@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-contiguity-pointers-mixed
+void AttributeModifierNugget::parseFromINI(INI *ini, void *instance, void *store, const void *userData)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "AttributeModifier", INI::parseAsciiString, NULL, offsetof(AttributeModifierNugget, m_attributeModifier) },
+		{ "DamageFXType", INI::parseIndexList, TheDamageFXTypeNames, offsetof(AttributeModifierNugget, m_damageFXType) },
+		{ "Radius", INI::parseReal, NULL, offsetof(AttributeModifierNugget, m_radius) },
+		{ "DamageArc", INI::parseAngleReal, NULL, offsetof(AttributeModifierNugget, m_damageArc) },
+		{ "AntiCategories", BitFlags<15>::parseFromINI, NULL, offsetof(AttributeModifierNugget, m_antiCategories) },
+		{ "AntiFX", INI::parseFXList, NULL, offsetof(AttributeModifierNugget, m_antiFX) },
+		{ NULL, NULL, NULL, 0 }
+	};
+
+	MultiIniFieldParse p;
+	p.add(WeaponEffectNugget::getFieldParse());
+	p.add(dataFieldParse);
+	ini->initFromINIMulti(instance, p);
+}
+
 // FUNCTION: BFME2 0x00508987 size=535 name=?rva00508987@AttributeModifierNugget@@QAEXPAURva00508987Weapon@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x00508B9E size=71 name=?rva00508B9E@Made002CC64B@@UAEXPAURva00508987Weapon@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
