@@ -4,8 +4,8 @@
 // +0x1D, isAngled +0x1E, isJoin +0x1F: updateCounts 0x000D5149); RoadSegment is 0xBC bytes (pt1 +0, pt2 +0x20, curve
 // radius +0x40, type +0x44, scale +0x48, width in texture +0x4C, unique id +0x50, visible +0x54, vertex count +0x58, vertex
 // pointer +0x5C, index count +0x60, index pointer +0x64, info +0x68 (0x44 bytes), bounds sphere +0xAC; stride 0xBC in
-// visibilityChanged 0x000D477C); RoadType is 0x24 bytes (BFME 2 inserts a dword before the unique id: unique id +0x18,
-// stacking order +0x20; adjustStacking 0x000D4941). W3DRoadBuffer: road types +0, roads +4, road count +8, initialized +0xC,
+// visibilityChanged 0x000D477C); RoadType is 0x24 bytes (two texture handles, then the vertex and index buffers; unique id +0x18,
+// stacking order +0x20). W3DRoadBuffer: road types +0, roads +4, road count +8, initialized +0xC,
 // map +0x10, lights iterator +0x14, then the sizes the constructor 0x000DC568 stores (segments +0x34 = 500, vertices +0x38 =
 // 1000, indices +0x3C = 2000, types +0x40 = 8) and the update flag +0x4C. freeRoadBuffers clears the +0x18 texture asset.
 #pragma once
@@ -24,8 +24,9 @@ class RefRenderObjListIterator;
 class CameraClass;
 class TextureClass;
 class VertexBufferClass;
-class DX8IndexBufferClass;
+class IndexBufferClass;
 struct VertexFormatXYZDUV1;
+struct VertexFormatXYZNDUV1;
 
 enum { bottomLeft = 0, bottomRight = 1, topLeft = 2, topRight = 3, NUM_CORNERS = 4 };
 #define MAX_LINKS 6
@@ -84,7 +85,7 @@ public:
 	bool m_visible;				// +0x54
 protected:
 	int m_numVertex;			// +0x58
-	VertexFormatXYZDUV1 *m_vb;	// +0x5C
+	VertexFormatXYZNDUV1 *m_vb;	// +0x5C, the 0x24-byte layout with the diffuse word at +0x18
 	int m_numIndex;				// +0x60
 	unsigned short *m_ib;		// +0x64
 	TRoadSegInfo m_info;		// +0x68
@@ -94,6 +95,7 @@ public:
 	~RoadSegment();
 	void SetVertexBuffer(VertexFormatXYZDUV1 *vb, int numVertex);
 	void SetIndexBuffer(unsigned short *ib, int numIndex);
+	int GetVertices(VertexFormatXYZDUV1 *destination_vb, int numToCopy);
 	int GetIndices(unsigned short *destination_ib, int numToCopy, int offset);
 	void GetRoadSegInfo(TRoadSegInfo *pInfo);
 	void updateSegLighting();
@@ -104,16 +106,18 @@ typedef char RoadSegmentSize[(sizeof(RoadSegment) == 0xBC) ? 1 : -1];
 class RoadType
 {
 public:
-	TextureClass *m_roadTexture;		// +0x00 roads texture
-	VertexBufferClass *m_vertexRoad;	// +0x04 road vertex buffer.
-	DX8IndexBufferClass *m_indexRoad;	// +0x08 indices defining the triangles for the road drawing.
-	int m_numRoadVertices;				// +0x0C number of vertices used in m_vertexRoad.
-	int m_numRoadIndices;				// +0x10 number of indices used in m_indexRoad.
-	int m_unk0x14;						// +0x14 BFME 2's insertion before the unique id (role not recovered)
+	TextureAsset m_roadTexture;			// +0x00 roads texture
+	TextureAsset m_secondTexture;		// +0x04 BFME 2's second texture handle (role not recovered)
+	VertexBufferClass *m_vertexRoad;	// +0x08 road vertex buffer.
+	IndexBufferClass *m_indexRoad;		// +0x0C indices defining the triangles for the road drawing.
+	int m_numRoadVertices;				// +0x10 number of vertices used in m_vertexRoad.
+	int m_numRoadIndices;				// +0x14 number of indices used in m_indexRoad.
 	int m_uniqueID;						// +0x18 ID of the road type in INI.
 	bool m_isAutoLoaded;				// +0x1C
 	int m_stackingOrder;				// +0x20 order in the drawing. 0 drawn first, then 1 and so on.
 
+	RoadType();
+	~RoadType();
 	int getStacking() { return m_stackingOrder; }
 	void setStacking(int order) { m_stackingOrder = order; }
 	int getUniqueID() { return m_uniqueID; }
@@ -128,6 +132,9 @@ class W3DRoadBuffer
 	friend class BaseHeightMapRenderObjClass;
 
 public:
+	W3DRoadBuffer();
+	~W3DRoadBuffer();
+	void setMap(WorldHeightMap *pMap);
 	void loadRoads();										// Loads the roads from the map objects list.
 	void updateLighting();									// Updates the diffuse lighting in the buffers.
 
@@ -139,7 +146,8 @@ protected:
 	WorldHeightMap *m_map;			// +0x10 pointer to the height map data.
 	RefRenderObjListIterator *m_lightsIterator;	// +0x14 lighting iterator.
 	TextureAsset m_roadTexture;		// +0x18, freeRoadBuffers clears the asset handle at 0x000D778C.
-	unsigned char m_unk0x1C[0x18];	// +0x1C..+0x33, roles not recovered.
+	unsigned char m_unk0x1C[0x14];	// +0x1C..+0x2F, roles not recovered.
+	int m_unk0x30;					// +0x30 cleared by the constructor
 	int m_maxRoadSegments;			// +0x34 size of m_roads.
 	int m_maxRoadVertex;			// +0x38 size of m_vertexRoad.
 	int m_maxRoadIndex;				// +0x3C size of m_indexRoad.
@@ -149,6 +157,8 @@ protected:
 	bool m_updateBuffers;			// +0x4C if true, update the vertex buffers.
 	bool m_unk0x4D;					// +0x4D set to true by the constructor
 
+	void allocateRoadBuffers(void);
+	void freeRoadBuffers(void);
 	void addMapObjects(void);
 	void adjustStacking(int topUniqueID, int bottomUniqueID);
 	void insertCrossTypeJoins(void);

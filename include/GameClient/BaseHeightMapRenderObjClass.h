@@ -55,6 +55,7 @@ public:
 	virtual Real getMaxCellHeight(Real x, Real y) const;
 	virtual Int vslot147() = 0;
 
+	Int getStaticDiffuse(Int x, Int y, Bool flag);
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
 	Bool isCliffCell(Real x, Real y);
 	UnsignedByte rva0006B187(Real x, Real y);

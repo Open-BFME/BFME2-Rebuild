@@ -1,6 +1,11 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WW3D2/DX8DeviceLock.h"
+#include "WW3D2/VertexFormats.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/WorldHeightMap.h"
 #include "GameClient/W3DRoadBuffer.h"
 #include <string.h>
 #include <new>
@@ -10,6 +15,7 @@
 
 static const Real PI = 3.14159265359f;
 static const Real TEE_WIDTH_ADJUSTMENT = 1.03f;
+static const Real MAP_XY_FACTOR = 10.0f;
 
 static Bool warnSegments = true;
 #define CHECK_SEGMENTS {if (m_numRoads >= m_maxRoadSegments) { warnSegments = false; return;}}
@@ -72,6 +78,15 @@ void RoadSegment::SetIndexBuffer(UnsignedShort *ib, Int numIndex)
 }
 
 // FUNCTION: BFME2 0x000D45A3 size=51 name=?GetVertices@RoadSegment@@QAEHPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K
+int RoadSegment::GetVertices(VertexFormatXYZDUV1 *destination_vb, int numToCopy)
+{
+	if (m_vb == NULL || numToCopy < 1)
+		return 0;
+	if (numToCopy > m_numVertex)
+		return 0;
+	memcpy(destination_vb, m_vb, numToCopy * sizeof(VertexFormatXYZNDUV1));
+	return numToCopy;
+}
 
 // FUNCTION: BFME2 0x000D45D6 size=61 name=?GetIndices@RoadSegment@@QAEHPAGHH@Z evidence=N:ledger tier=B hypothesis:K
 int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int offset)
@@ -88,6 +103,19 @@ int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int o
 }
 
 // FUNCTION: BFME2 0x000D4613 size=187 name=?updateSegLighting@RoadSegment@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void RoadSegment::updateSegLighting()
+{
+	if (TheTerrainRenderObject == NULL || TheTerrainRenderObject->getMap() == NULL)
+		return;
+	Int i;
+	for (i = 0; i < m_numVertex; i++) {
+		Int x = m_vb[i].x / MAP_XY_FACTOR + 0.5;
+		x += TheTerrainRenderObject->getMap()->getBorderSize();
+		Int y = m_vb[i].y / MAP_XY_FACTOR + 0.5;
+		y += TheTerrainRenderObject->getMap()->getBorderSize();
+		m_vb[i].diffuse = (255 << 24) | TheTerrainRenderObject->getStaticDiffuse(x, y, true);
+	}
+}
 
 // FUNCTION: BFME2 0x000D46CE size=21 name=?Cross_Product_Z@Vector3@@SAMABV1@0@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -162,6 +190,14 @@ void W3DRoadBuffer::adjustStacking(int topUniqueID, int bottomUniqueID)
 }
 
 // FUNCTION: BFME2 0x000D4A24 size=39 name=?setMap@W3DRoadBuffer@@QAEXPAVWorldHeightMap@@@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::setMap(WorldHeightMap *pMap)
+{
+	if (pMap)
+		pMap->Add_Ref();
+	if (m_map)
+		m_map->Release_Ref();
+	m_map = pMap;
+}
 
 // FUNCTION: BFME2 0x000D4A4B size=49 name=?updateLighting@W3DRoadBuffer@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DRoadBuffer::updateLighting()
@@ -177,8 +213,29 @@ void W3DRoadBuffer::updateLighting()
 // FUNCTION: BFME2 0x000D4A7C size=5 name=?enable@Rva000D4A7COneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000D4F2F size=32 name=??0RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::RoadType() :
+	m_vertexRoad(NULL),
+	m_indexRoad(NULL),
+	m_numRoadVertices(0),
+	m_numRoadIndices(0),
+	m_uniqueID(-1),
+	m_isAutoLoaded(false),
+	m_stackingOrder(0)
+{
+}
 
 // FUNCTION: BFME2 0x000D4F4F size=108 name=??1RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::~RoadType()
+{
+	if (m_vertexRoad) {
+		m_vertexRoad->Release_Ref();
+		m_vertexRoad = NULL;
+	}
+	if (m_indexRoad) {
+		m_indexRoad->Release_Ref();
+		m_indexRoad = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000D4FBB size=275 name=?loadRoadsInVertexAndIndexBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -1349,8 +1406,32 @@ void W3DRoadBuffer::miter(Int ndx1, Int ndx2)
 // FUNCTION: BFME2 0x000DB8DA size=3139 name=?insertCurveSegmentAt@W3DRoadBuffer@@IAEXHH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000DC51D size=75 name=??1W3DRoadBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DRoadBuffer::~W3DRoadBuffer()
+{
+	freeRoadBuffers();
+	if (m_map) {
+		m_map->Release_Ref();
+		m_map = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000DC568 size=99 name=??0W3DRoadBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DRoadBuffer::W3DRoadBuffer() :
+	m_roads(NULL),
+	m_numRoads(0),
+	m_initialized(false),
+	m_map(NULL),
+	m_lightsIterator(NULL),
+	m_unk0x30(0),
+	m_maxRoadSegments(500),
+	m_maxRoadVertex(1000),
+	m_maxRoadIndex(2000),
+	m_maxRoadTypes(8),
+	m_updateBuffers(true),
+	m_unk0x4D(true)
+{
+	allocateRoadBuffers();
+}
 
 // FUNCTION: BFME2 0x000DC5CB size=593 name=?loadAlphaJoin@W3DRoadBuffer@@IAEXPAVRoadSegment@@VVector2@@1M@Z evidence=N:ledger tier=B hypothesis:K
 
