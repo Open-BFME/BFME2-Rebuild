@@ -5,13 +5,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "GameClient/Rva005C3A37Elem.h"
+
 // FUNCTION: BFME2 0x005C3998 size=6 name=?rva005C3998@Rva005C3998@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int Rva005C3998::rva005C3998() const
+{
+	return *m_value;
+}
 
 // FUNCTION: BFME2 0x005C399E size=5 name=?enable@Rva005C399EOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005C399EOneSetter::enable()
+{
+	m_enabled = true;
+}
 
 // FUNCTION: BFME2 0x005C39A3 size=7 name=?get@Rva00005C39A3PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int Rva00005C39A3PtrChaseField::get() const
+{
+	return m_elem->m_count;
+}
 
 // FUNCTION: BFME2 0x005C39AA size=8 name=?rva005C39AA@Rva005C39AA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005C39AA::rva005C39AA()
+{
+	m_elem->m_dirty = true;
+}
 
 // FUNCTION: BFME2 0x005C39C4 size=26 name=?rva005C39C4@Rva005C39C4@@QAE?AUTreeHintRef00217D4C@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -30,12 +49,26 @@
 // FUNCTION: BFME2 0x005C3E31 size=72 name=?rva005C3E31@Rva005C3F02@@QAEXUTreeHintRef00217D4C@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C3E79 size=8 name=?hide@Rva005C3E79@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005C3E79::hide()
+{
+	m_elem->rva005C3ACD();
+}
 
 // FUNCTION: BFME2 0x005C3E81 size=8 name=?rva005C3E81@Rva005C3F02@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C3EA5 size=59 name=?Show@Rva005C3EA5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C3EE0 size=8 name=?show@Rva005C3EE0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005C3EE0::show()
+{
+	m_elem->Show();
+}
 
 // FUNCTION: BFME2 0x005C3EE8 size=26 name=?clear@Rva005C3EE8@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005C3EE8::clear()
+{
+	Rva005C3A37Elem *elem = m_elem;
+	m_elem = 0;
+	delete elem;
+}
 
