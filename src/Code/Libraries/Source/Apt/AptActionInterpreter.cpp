@@ -113,12 +113,45 @@ static inline AptSpriteInstBase *spriteInstBaseOf(AptCIH *cih)
 // FUNCTION: BFME2 0x006FBB70 size=22 name=?rva006FBB70@Rva006FBB70@@QAE_NABVEAStringC@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x006FBBA0 size=64 name=?rva006FBBA0@AptActionInterpreter@@QAE_NPBVEAStringC@@PAVAptValue@@@Z evidence=P:provisional (wb-file)
+bool AptFrameStack::SetInChain(const EAStringC *name, AptValue *value)
+{
+    for (AptFrameStack *scope = this; scope != 0; scope = static_cast<AptFrameStack *>(scope->mpParentScope)) {
+        if (scope->mNativeHash.Lookup(name)) {
+            scope->mNativeHash.Set(name, value);
+            return true;
+        }
+    }
+    return false;
+}
 
 // FUNCTION: BFME2 0x006FBBE0 size=43 name=?find@Rva006FBBE0@@QAEPAVBfmeN1034@@H@Z evidence=?:placeholder
+AptValue *AptFrameStack::FindInChain(const EAStringC *name)
+{
+    for (AptFrameStack *scope = this; scope != 0; scope = static_cast<AptFrameStack *>(scope->mpParentScope)) {
+        AptValue *value = scope->mNativeHash.Lookup(name);
+        if (value)
+            return value;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x006FBC10 size=25 name=?rva006FBC10@AptActionInterpreter@@UAEXXZ evidence=P:provisional (wb-file)
+void AptFrameStack::DestroyGCPointers()
+{
+    if (mpParentScope)
+        mpParentScope->Release();
+    AptValueWithHash::DestroyGCPointers();
+}
 
 // FUNCTION: BFME2 0x006FBC30 size=45 name=?rva006FBC30@AptActionInterpreter@@UAEXXZ evidence=P:provisional (wb-file)
+void AptFrameStack::RegisterReferences() const
+{
+    if (mpParentScope && !mpParentScope->getGCMark()) {
+        mpParentScope->setGCMark(true);
+        mpParentScope->RegisterReferences();
+    }
+    AptValueWithHash::RegisterReferences();
+}
 
 // FUNCTION: BFME2 0x006FBCF0 size=9 name=?bit@Rva006FBCF0ByteBit@@QBEIXZ evidence=?:placeholder
 
@@ -139,8 +172,29 @@ static inline AptSpriteInstBase *spriteInstBaseOf(AptCIH *cih)
 // FUNCTION: BFME2 0x006FBE10 size=65 name=?hasName@Rva006FBE10Scope@@QAE_NPBVEAStringC@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x006FBE60 size=29 name=?rva006FBE60@AptScriptFunctionBase@@QAE_NPBVEAStringC@@PAVAptValue@@@Z evidence=X:map request (link (from standalone link 0cf3e833))
+bool AptScriptFunctionBase::rva006FBE60(const EAStringC *name, AptValue *value)
+{
+    AptFrameStack *scope = spFrameStack ? spFrameStack : mpCreatorScope;
+    if (scope == 0)
+        return false;
+    return scope->SetInChain(name, value);
+}
 
 // FUNCTION: BFME2 0x006FBE80 size=66 name=?rva006FBE80@AptScriptFunctionBase@@QAEPAVAptValue@@PBVEAStringC@@@Z evidence=X:map request (link (from standalone link 0cf3e833))
+AptValue *AptScriptFunctionBase::rva006FBE80(const EAStringC *name)
+{
+    if (!spFrameStack) {
+        if (mpCreatorScope)
+            return mpCreatorScope->FindInChain(name);
+        return 0;
+    }
+    for (AptFrameStack *scope = spFrameStack; scope != 0; scope = static_cast<AptFrameStack *>(scope->mpParentScope)) {
+        AptValue *value = scope->mNativeHash.Lookup(name);
+        if (value)
+            return value;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x006FBED0 size=150 name=?CreateFrameStack@AptScriptFunctionBase@@QAEXXZ evidence=X:map request (link (from standalone link 0cf3e833))
 
