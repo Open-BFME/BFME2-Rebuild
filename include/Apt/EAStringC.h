@@ -66,6 +66,7 @@ public:
     bool operator<=(const char *other) const;
     bool operator>(const char *other) const;
     bool operator>=(const char *other) const;
+    bool nameDiffers(const char *text); // whether the text differs from a C string (the negation of operator==)
     void Reserve(int size);
     int Find(const char *text, int start = 0);
     int Find(char character, int start = 0);
