@@ -5,7 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameNetwork/GameInfo.h"
+#include "GameNetwork/GameSlot.h"
 // FUNCTION: BFME2 0x005BF28E size=57 name=?Rva005BF28EIsAlly@@YA_NPBVGameInfo@@PBVGameSlot@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+bool Rva005BF28EIsAlly(const GameInfo *game, const GameSlot *slot)
+{
+	const GameSlot *local = game->getConstSlot(game->getLocalSlotNum());
+	if (local == 0)
+		return true;
+	if (slot == local)
+		return true;
+	if (slot->m_teamNumber < 0)
+		return false;
+	return slot->m_teamNumber == local->m_teamNumber;
+}
+
 // FUNCTION: BFME2 0x005BF2C7 size=501 name=?Rva005BF2C7Update@@YAXPAVUserPreferences@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005BF4BC size=2169 name=?Rva005BF4BCProcess@@YAXPAVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
