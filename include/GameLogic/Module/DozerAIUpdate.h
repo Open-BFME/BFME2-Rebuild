@@ -181,6 +181,7 @@ public:
 	virtual Object *getPhantomStructure();										// 0x00489DD1
 	virtual Object *getPhantomStructure2();										// 0x00489DD1 (folded with the above)
 	virtual Int vslot30();														// 0x00488C90
+	virtual void aiDoCommand(const AICommandParms *parms);
 
 	void makePhantomStructureInert();
 	void makePhantomStructureNotInert();
