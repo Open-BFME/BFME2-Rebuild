@@ -6,7 +6,30 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x00548B08 size=26 name=?messageBoxOK@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
+static bool s_messageBoxActive;
+static void (*s_okFunc)();
+static void (*s_cancelFunc)();
+static bool s_reOpenPlayerInfo;
+
+void messageBoxOK()
+{
+    s_messageBoxActive = false;
+    if (s_okFunc)
+    {
+        s_okFunc();
+        s_okFunc = 0;
+    }
+}
 // FUNCTION: BFME2 0x00548B22 size=26 name=?messageBoxCancel@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
+void messageBoxCancel()
+{
+    s_messageBoxActive = false;
+    if (s_cancelFunc)
+    {
+        s_cancelFunc();
+        s_cancelFunc = 0;
+    }
+}
 // FUNCTION: BFME2 0x00548B3C size=52 name=?rva00627A50Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+shared-data
 // FUNCTION: BFME2 0x00548B70 size=39 name=?rva00627AA0Call@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -21,6 +44,10 @@
 // FUNCTION: BFME2 0x00548C30 size=33 name=?GameSpyUpdateOverlays@@YAXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00548C51 size=8 name=?ReOpenPlayerInfo@@YAXXZ evidence=N:ledger tier=B hypothesis:K
+void ReOpenPlayerInfo()
+{
+    s_reOpenPlayerInfo = true;
+}
 
 // FUNCTION: BFME2 0x00548C59 size=126 name=?GSMessageBoxOk@@YAXVUnicodeString@@0P6AXXZ@Z evidence=N:ledger tier=B hypothesis:K
 
