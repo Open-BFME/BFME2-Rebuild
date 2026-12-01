@@ -30,6 +30,7 @@ class Vector3;
 class Vector4;
 struct IDirect3DVertexBuffer9;
 struct VertexFormatXYZNDUV2;
+struct VertexFormatXYZDUV1;
 class DX8VertexBufferClass;
 class SortingVertexBufferClass;
 
@@ -60,6 +61,7 @@ public:
 		~WriteLockClass();													// 0x00139530
 
 		void *Get_Vertex_Array(void) { return Vertices; }
+		VertexFormatXYZDUV1 *Get_Formatted_XYZDUV1_Array(void) { return static_cast<VertexFormatXYZDUV1 *>(Vertices); }
 	};
 
 	class AppendLockClass
