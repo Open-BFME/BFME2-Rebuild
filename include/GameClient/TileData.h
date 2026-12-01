@@ -17,6 +17,18 @@
 #include "Common/GameType.h"
 #include "WWLib/RefCountClass.h"
 
+struct TBlendTileInfo
+{
+	Int blendNdx;
+	UnsignedByte horiz;
+	UnsignedByte vert;
+	UnsignedByte rightDiagonal;
+	UnsignedByte leftDiagonal;
+	UnsignedByte inverted;
+	UnsignedByte longDiagonal;
+	Int customBlendEdgeClass;
+};
+
 class TileData : public RefCountClass
 {
 protected:
@@ -38,6 +50,7 @@ public:
 	void setGapCounted(RefCountClass *object);	// 0x0011178B
 	void updateMips();
 	void setFromRgba(const UnsignedByte *src, Int srcPitch);	// 0x00111A05: fills every level from 64 x 64 BGRA pixels, srcPitch bytes a row
+	UnsignedByte *getRGBDataForWidth(Int width);
 	bool hasRGBDataForWidth(int width);			// (Zero Hour's name; the width of one of the seven mip levels, 64 down to 1)
 };
 // SIZE 0x2AB8

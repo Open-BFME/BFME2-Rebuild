@@ -8,6 +8,7 @@
 #include <vector>
 #include "Common/GameType.h"
 #include "Common/ICoord2D.h"
+#include "GameClient/TileData.h"
 #include "WWLib/RefCountClass.h"
 
 struct DataChunkInfo;
@@ -38,6 +39,10 @@ public:
 	UnsignedShort *m_data;
 	std::vector<UnsignedByte> m_cellFlipState;
 	Int m_flipStateWidth;
+
+	static TileData *m_alphaTiles[12];
+
+	UnsignedByte *getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend);
 };
 
 typedef char WorldHeightMapWidthOffset[(offsetof(WorldHeightMap, m_width) == 0x08) ? 1 : -1];

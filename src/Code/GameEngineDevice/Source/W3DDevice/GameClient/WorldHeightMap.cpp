@@ -36,6 +36,36 @@
 // FUNCTION: BFME2 0x000AC63F size=103 name=?Rva000AC63FBlendPixels@@YAXPAE00H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000AC6A6 size=83 name=?getRGBAlphaDataForWidth@WorldHeightMap@@QAEPAEHPAUTBlendTileInfo@@@Z evidence=N:ledger tier=A
+enum
+{
+	ALPHA_TILE_HORIZ = 0,
+	ALPHA_TILE_VERT = 1,
+	ALPHA_TILE_LDIAG = 2,
+	ALPHA_TILE_RDIAG = 3,
+	ALPHA_TILE_LLDIAG = 4,
+	ALPHA_TILE_LRDIAG = 5,
+	ALPHA_TILE_INVERTED = 6
+};
+
+UnsignedByte *WorldHeightMap::getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend)
+{
+	Int alphaTileNdx = 0;
+	if (pBlend->horiz) {
+		alphaTileNdx = ALPHA_TILE_HORIZ;
+	} else if (pBlend->vert) {
+		alphaTileNdx = ALPHA_TILE_VERT;
+	} else if (pBlend->rightDiagonal) {
+		alphaTileNdx = ALPHA_TILE_RDIAG;
+		if (pBlend->longDiagonal) alphaTileNdx = ALPHA_TILE_LRDIAG;
+	} else if (pBlend->leftDiagonal) {
+		alphaTileNdx = ALPHA_TILE_LDIAG;
+		if (pBlend->longDiagonal) alphaTileNdx = ALPHA_TILE_LLDIAG;
+	}
+	if (pBlend->inverted) {
+		alphaTileNdx += ALPHA_TILE_INVERTED;
+	}
+	return m_alphaTiles[alphaTileNdx]->getRGBDataForWidth(width);
+}
 
 // FUNCTION: BFME2 0x000AC6F9 size=405 name=?Rva000AC6F9SetupAlphaTiles@@YAXXZ evidence=?:placeholder tier=A
 
