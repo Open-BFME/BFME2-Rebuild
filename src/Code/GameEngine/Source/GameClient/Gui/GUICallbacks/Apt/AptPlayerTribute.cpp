@@ -25,6 +25,16 @@ extern GlobalA046B4 *g_Va00A046B4;
 // FUNCTION: BFME2 0x0050E889 size=54 name=?InitSlider@Rva0050F0AB@@QAEXPBDPAXPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050E8BF size=23 name=?countDigits@@YAHI@Z evidence=N:ledger tier=B hypothesis:K
+int countDigits(unsigned int value)
+{
+	int digits = 0;
+	while (value != 0)
+	{
+		++digits;
+		value /= 10;
+	}
+	return digits;
+}
 
 // FUNCTION: BFME2 0x0050E8D6 size=124 name=?rva0050E8D6@Rva0050E8D6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
