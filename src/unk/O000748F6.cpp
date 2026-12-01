@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/DebugDrawPrimitive.h"
+
 // FUNCTION: BFME2 0x0007490F size=178 name=?drawBox@Rva0007517F@@UAEXPADHHHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000749C1 size=145 name=?rva000749C1@Rva0007517F@@UAEXPAD0HHHHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -12,6 +14,11 @@
 // FUNCTION: BFME2 0x00074A52 size=173 name=?rva00074A52@Rva0007517F@@UAEXHHPBD@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00074AFF size=60 name=?Rva00074AFFGet@@YGPAVRva000748F6@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Rva000748F6 *__stdcall Rva00074AFFGet(int)
+{
+  static Rva000748F6 s_primitive;
+  return &s_primitive;
+}
 
 // FUNCTION: BFME2 0x00074B3B size=141 name=?Rva00074B3BGet@@YGPAVRva000748F6@@PBVVector3@@0HEH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
