@@ -1034,6 +1034,32 @@ void HLodClass::Get_Snap_Point(int index, Vector3 *set)
 }
 
 // FUNCTION: BFME2 0x0019D640 size=1283 name=?Update_Sub_Object_Transforms@HLodClass@@MAEXXZ evidence=N:ledger tier=A
+void HLodClass::Update_Sub_Object_Transforms(void)
+{
+	Animatable3DObjClass::Update_Sub_Object_Transforms();
+
+	for (int lod = 0; lod < LodCount; lod++) {
+		for (int model = 0; model < Lod[lod].Count(); model++) {
+			RenderObjClass *render_obj = Lod[lod][model].Model;
+			int bone = Lod[lod][model].BoneIndex;
+
+			render_obj->Set_Transform(HTree->Get_Transform(bone));
+			render_obj->Set_Animation_Hidden(!HTree->Get_Visibility(bone));
+			render_obj->Update_Sub_Object_Transforms();
+		}
+	}
+
+	for (int model = 0; model < AdditionalModels.Count(); model++) {
+		RenderObjClass *render_obj = AdditionalModels[model].Model;
+		int bone = AdditionalModels[model].BoneIndex;
+
+		render_obj->Set_Transform(HTree->Get_Transform(bone));
+		render_obj->Set_Animation_Hidden(!HTree->Get_Visibility(bone));
+		render_obj->Update_Sub_Object_Transforms();
+	}
+
+	Set_Sub_Object_Transforms_Dirty(false);
+}
 
 // FUNCTION: BFME2 0x0019DB50 size=2501 name=?Update_Obj_Space_Bounding_Volumes@HLodClass@@MAEXXZ evidence=N:ledger tier=A
 
