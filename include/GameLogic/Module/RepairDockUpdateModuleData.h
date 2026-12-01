@@ -11,6 +11,8 @@
 class RepairDockUpdateModuleData : public DockUpdateModuleData
 {
 public:
+	RepairDockUpdateModuleData();
+	static ModuleData *friend_newModuleData(INI *ini);
 	static void buildFieldParse(MultiIniFieldParse &parse);
 
 	Real m_timeForFullHeal;						// 0x10
