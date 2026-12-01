@@ -7,41 +7,117 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x000309D0 size=12 name=?GetIsMinAligned@GeneralAllocator@Allocator@EA@@KA_NPAX@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x000309E0 size=17 name=?PPM_IsAligned@Allocator@EA@@YA_NPBXI@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030A00 size=18 name=?AlignUp@@YAIII@Z evidence=N:ledger tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030A20 size=8 name=?GetChunkPtrFromDataPtr@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBX@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030A30 size=22 name=?GetChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030A50 size=15 name=?GetMMapChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetMMapChunkSizeFromDataSize(unsigned int dataSize)
+{
+	return (dataSize + 0x101E) & ~0xFFFu;
+}
 // FUNCTION: BFME2 0x00030A60 size=11 name=?GetFastBinIndexFromChunkSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetFastBinIndexFromChunkSize(unsigned int chunkSize)
+{
+	return (chunkSize >> 3) - 2;
+}
 // FUNCTION: BFME2 0x00030A70 size=11 name=?GetPrevChunkIsInUse@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetPrevChunkIsInUse(const Chunk *chunk)
+{
+	return chunk->mnSize & 1;
+}
 // FUNCTION: BFME2 0x00030A80 size=11 name=?GetChunkIsMMapped@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetChunkIsMMapped(const Chunk *chunk)
+{
+	return chunk->mnSize & 2;
+}
 // FUNCTION: BFME2 0x00030A90 size=11 name=?GetChunkIsInternal@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetChunkIsInternal(const Chunk *chunk)
+{
+	return chunk->mnSize & 4;
+}
 // FUNCTION: BFME2 0x00030AA0 size=9 name=?SetChunkIsInternal@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::SetChunkIsInternal(Chunk *chunk)
+{
+	chunk->mnSize |= 4;
+}
 // FUNCTION: BFME2 0x00030AB0 size=13 name=?GetChunkIsFastBin@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetChunkIsFastBin(const Chunk *chunk)
+{
+	return chunk->mnSize & 0x80000000;
+}
 // FUNCTION: BFME2 0x00030AC0 size=13 name=?GetChunkSize@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetChunkSize(const Chunk *chunk)
+{
+	return chunk->mnSize & 0x7FFFFFF8;
+}
 // FUNCTION: BFME2 0x00030AD0 size=15 name=?GetNextChunk@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBU4123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030AE0 size=7 name=?GetPrevChunk@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBU4123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030AF0 size=11 name=?GetChunkAtOffset@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBU4123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030B00 size=21 name=?GetChunkIsInUse@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030B20 size=21 name=?SetChunkIsInUse@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030B40 size=16 name=?GetChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030B50 size=14 name=?SetChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030B60 size=14 name=?ClearChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030B70 size=23 name=?SetChunkSizePreserveFlags@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@I@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030B90 size=12 name=?SetNextChunkPrevSize@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@I@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030BA0 size=25 name=?LinkChunk@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@00@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev)
+{
+	chunk->mpNextChunk = next;
+	chunk->mpPrevChunk = prev;
+	next->mpPrevChunk = chunk;
+	prev->mpNextChunk = chunk;
+}
 // FUNCTION: BFME2 0x00030BC0 size=23 name=?UnlinkChunk@GeneralAllocator@Allocator@EA@@KAXPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::UnlinkChunk(const Chunk *chunk)
+{
+	chunk->mpNextChunk->mpPrevChunk = chunk->mpPrevChunk;
+	chunk->mpPrevChunk->mpNextChunk = chunk->mpNextChunk;
+}
 // FUNCTION: BFME2 0x00030BE0 size=8 name=?_FILE_I_begin@_STL@@YAPADPBU_iobuf@@@Z evidence=N:ledger tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030BF0 size=11 name=?GetBin@GeneralAllocator@Allocator@EA@@IBEPAUSkipListChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030C00 size=13 name=?SizeIsWithinSmallBinRange@GeneralAllocator@Allocator@EA@@KA_NI@Z evidence=X:map request tier=B hypothesis:legacy-membership
+bool EA::Allocator::GeneralAllocator::SizeIsWithinSmallBinRange(unsigned int chunkSize)
+{
+	return chunkSize < 512;
+}
 // FUNCTION: BFME2 0x00030C10 size=8 name=?GetSmallBinIndexFromChunkSize@GeneralAllocator@Allocator@EA@@KAHI@Z evidence=X:map request tier=B hypothesis:legacy-membership
+int EA::Allocator::GeneralAllocator::GetSmallBinIndexFromChunkSize(unsigned int chunkSize)
+{
+	return chunkSize >> 3;
+}
 // FUNCTION: BFME2 0x00030C20 size=12 name=?GetFenceChunk@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBUCoreBlock@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030C30 size=8 name=?GetBinBitmapWordFromBinIndex@GeneralAllocator@Allocator@EA@@KAHH@Z evidence=X:map request tier=B hypothesis:legacy-membership
+int EA::Allocator::GeneralAllocator::GetBinBitmapWordFromBinIndex(int binIndex)
+{
+	return binIndex >> 5;
+}
 // FUNCTION: BFME2 0x00030C50 size=33 name=?MarkBinBitmapBit@GeneralAllocator@Allocator@EA@@IAEXH@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030C80 size=35 name=?GetBinBitmapBit@GeneralAllocator@Allocator@EA@@IBEHH@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030CB0 size=7 name=?get@GeneralAllocator@Allocator@EA@@QBEHXZ evidence=S:strong (caller-this) tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030CC0 size=29 name=?SetFastBinChunksExist@GeneralAllocator@Allocator@EA@@IAEX_N@Z evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030CE0 size=18 name=?GetCoreIsContiguous@GeneralAllocator@Allocator@EA@@IBE_NXZ evidence=X:map request tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030D10 size=62 name=?rva00030D10@Rva00030D10@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00030D50 size=8 name=?rva00030D50@@YIH_N@Z evidence=?:placeholder tier=B hypothesis:K

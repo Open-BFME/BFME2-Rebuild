@@ -108,6 +108,31 @@ public:
 	void ReportEnd(void *context);												// 0x00033E90
 	static unsigned int GetLargeBinIndexFromChunkSize(unsigned int chunkSize);		// 0x00030F10
 
+protected:
+	static unsigned int GetChunkSizeFromDataSize(unsigned int dataSize);
+	static unsigned int GetMMapChunkSizeFromDataSize(unsigned int dataSize);
+	static unsigned int GetFastBinIndexFromChunkSize(unsigned int chunkSize);
+	static unsigned int GetPrevChunkIsInUse(const Chunk *chunk);
+	static unsigned int GetChunkIsMMapped(const Chunk *chunk);
+	static unsigned int GetChunkIsInternal(const Chunk *chunk);
+	static void SetChunkIsInternal(Chunk *chunk);
+	static unsigned int GetChunkIsFastBin(const Chunk *chunk);
+	static unsigned int GetChunkSize(const Chunk *chunk);
+	static unsigned int GetChunkIsInUse(const Chunk *chunk);
+	static void SetChunkIsInUse(Chunk *chunk);
+	static void SetChunkSizePreserveFlags(Chunk *chunk, unsigned int size);
+	static void LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev);
+	static void UnlinkChunk(const Chunk *chunk);
+	static bool SizeIsWithinSmallBinRange(unsigned int chunkSize);
+	static int GetSmallBinIndexFromChunkSize(unsigned int chunkSize);
+	static int GetBinBitmapWordFromBinIndex(int binIndex);
+	void MarkBinBitmapBit(int binIndex);
+	int GetBinBitmapBit(int binIndex) const;
+	void SetFastBinChunksExist(bool exist);
+	bool GetCoreIsContiguous() const;
+
+public:
+
 	void *Malloc(unsigned int size, int flags);									// 0x00035080
 	void *Realloc(void *p, unsigned int size, int flags);						// 0x00035190
 	void *Calloc(unsigned int count, unsigned int size, int flags);				// 0x00035210; _Allocate passes (size, 1, 0)
