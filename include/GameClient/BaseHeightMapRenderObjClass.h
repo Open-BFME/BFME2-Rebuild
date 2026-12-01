@@ -14,12 +14,36 @@
 #include "Common/Snapshot.h"
 #include "WW3D2/RenderObjClass.h"
 #include "WW3D2/DX8CleanupHook.h"
+#include "WWMath/Vector3.h"
 
+class AsciiString;
 class W3DTerrainLogic;
 class WorldHeightMap;
 class W3DShroud;
 class W3DTaint;
+class W3DPropBuffer;
+class W3DBibBuffer;
+class W3DRoadBuffer;
+class W3DBridgeBuffer;
 class RefRenderObjListIterator;
+class FrustumClass;
+
+// One scorch mark on the terrain; the render object keeps a fixed ring of them.
+class TScorch : public Snapshot
+{
+public:
+	Vector3 location;		// +0x04
+	Real radius;			// +0x10
+	Int scorchType;			// +0x14
+	Bool m_removed;			// +0x18 (updateScorches skips marks with this set)
+
+protected:
+	virtual void loadPostProcess() {}
+	virtual const char *GetSnapshotName() const { return "TScorch"; }
+	virtual void xfer(Xfer *xfer);
+};
+
+enum Scorches;
 
 class BaseHeightMapRenderObjClass : public RenderObjClass, public DX8_CleanupHook, public Snapshot
 {
@@ -57,11 +81,16 @@ public:
 
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
 	Bool isCliffCell(Real x, Real y);
+	Bool evaluateAsVisibleCliff(Int xIndex, Int yIndex, Real valuesGreaterThanRad);
+	Bool getMaximumVisibleBox(const FrustumClass &frustum, AABoxClass *box, Bool ignoreMaxHeight);
 	UnsignedByte rva0006B187(Real x, Real y);
 	UnsignedByte rva00067225(Real x, Real y);
 	Bool rva00067298(Real x, Real y);
 	UnsignedByte rva0006730B(Real x, Real y);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
+	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
+	void removeAllTerrainBibs(void);
+	void addScorch(Vector3 location, Real radius, Scorches type);
 
 	WorldHeightMap *getMap() const { return m_map; }
 	Real getTransparentWaterDepth() const { return m_transparentWaterDepth; }
@@ -73,19 +102,41 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_unk0xCC[0x36F4];
+	enum { MAX_SCORCH_MARKS = 500 };
+
+	UnsignedByte m_unk0xCC[0x14];
+	TScorch m_scorches[MAX_SCORCH_MARKS];
+	Int m_numScorches;
+	Int m_scorchesInBuffer;
+	Int m_nextScorchSlot;		// ring slot reused once all MAX_SCORCH_MARKS are in use
+	UnsignedByte m_unk0x379C[0x24];
 	WorldHeightMap *m_map;
-	UnsignedByte m_unk0x37C4[0x20];
+	UnsignedByte m_unk0x37C4[0x14];
+	Real m_minHeight;
+	Real m_maxHeight;
+	UnsignedByte m_unk0x37E0[0x4];
 	Real m_transparentWaterDepth;
 	Real m_minWaterOpacity;
-	UnsignedByte m_unk0x37EC[0x8C];
+	UnsignedByte m_unk0x37EC[0x6C];
+	W3DPropBuffer *m_propBuffer;
+	W3DBibBuffer *m_bibBuffer;
+	UnsignedByte m_unk0x3860[0xC];
+	W3DRoadBuffer *m_roadBuffer;
+	W3DBridgeBuffer *m_bridgeBuffer;
+	UnsignedByte m_unk0x3874[0x4];
 	W3DShroud *m_shroud;
 	W3DTaint *m_taint;
 	Bool m_needFullUpdate;
 };
 
 typedef char BaseHeightMapSize[(sizeof(BaseHeightMapRenderObjClass) == 0x3884) ? 1 : -1];
+typedef char TScorchSize[(sizeof(TScorch) == 0x1C) ? 1 : -1];
+typedef char BaseHeightMapScorchesOffset[(offsetof(BaseHeightMapRenderObjClass, m_scorches) == 0xE0) ? 1 : -1];
+typedef char BaseHeightMapNumScorchesOffset[(offsetof(BaseHeightMapRenderObjClass, m_numScorches) == 0x3790) ? 1 : -1];
 typedef char BaseHeightMapMapOffset[(offsetof(BaseHeightMapRenderObjClass, m_map) == 0x37C0) ? 1 : -1];
+typedef char BaseHeightMapMinHeightOffset[(offsetof(BaseHeightMapRenderObjClass, m_minHeight) == 0x37D8) ? 1 : -1];
+typedef char BaseHeightMapPropBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_propBuffer) == 0x3858) ? 1 : -1];
+typedef char BaseHeightMapRoadBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_roadBuffer) == 0x386C) ? 1 : -1];
 typedef char BaseHeightMapWaterDepthOffset[(offsetof(BaseHeightMapRenderObjClass, m_transparentWaterDepth) == 0x37E4) ? 1 : -1];
 typedef char BaseHeightMapWaterOpacityOffset[(offsetof(BaseHeightMapRenderObjClass, m_minWaterOpacity) == 0x37E8) ? 1 : -1];
 typedef char BaseHeightMapShroudOffset[(offsetof(BaseHeightMapRenderObjClass, m_shroud) == 0x3878) ? 1 : -1];
