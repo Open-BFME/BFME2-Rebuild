@@ -23,6 +23,8 @@ public:
     bool activateTactic(AITarget *target, Player *player);
 
 private:
+    void updateTactics();
+
     Player *m_player;
     _STL::vector<AITactic *> m_offensivePrototypes; // 0x00505E5D
     _STL::vector<AITactic *> m_offensiveTactics;

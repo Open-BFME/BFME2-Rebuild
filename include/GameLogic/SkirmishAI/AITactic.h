@@ -64,6 +64,9 @@ public:
 	void rva004ED342(void *point);		// 0x004ED342 (the map name)
 	void rva004ED372(const Coord3D *point);	// 0x004ED372 (the map name): rva004ED342's twin, teamForceMove for every team
 	void NotifyTeamCancelled(Team *team);	// 0x004EDD4D
+	void NotifyTeamCreated(Team *team);	// 0x004ED6D2
+	void preUpdate();						// 0x004EDF03
+	void startOrUpdate();					// 0x004ECE1C: starts the tactic once the delay has elapsed, then updates it
 	virtual void vslot08();							// slot 8, row 0x004EDDAA
 
 	_STL::vector<TeamPrototype *> m_prototypes;	// +0x04
