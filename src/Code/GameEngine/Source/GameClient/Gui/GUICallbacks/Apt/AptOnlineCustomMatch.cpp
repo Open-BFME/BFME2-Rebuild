@@ -237,6 +237,14 @@ void AptOnlineCustomMatch::MpOwnerPrintMessage(const UnicodeString &message, int
 }
 
 // FUNCTION: BFME2 0x0059F108 size=34 name=?rva0059F108@Rva0059F108@@QAE_NPAX@Z evidence=?:placeholder tier=A
+bool __stdcall ValidateStagingRoom(GameSpyStagingRoom *room)
+{
+	if (!room)
+		return true;
+	if (!TheGameSpyInfo)
+		return false;
+	return TheGameSpyInfo->validateStagingRoom(room);
+}
 
 // FUNCTION: BFME2 0x0059F12A size=142 name=?Rva0059F12A@@YA?AVUnicodeString@@H@Z evidence=?:placeholder tier=A
 UnicodeString Rva0059F12A(int rank)
