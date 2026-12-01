@@ -21,4 +21,11 @@ bool GadgetCheckBoxIsChecked(GameWindow *);	// 0x00327B33
 WindowMsgHandledType GadgetCheckBoxSystem(GameWindow *, unsigned int, unsigned int, unsigned int);	// 0x00327B46
 void GadgetCheckBoxSetText(GameWindow *, UnicodeString);	// 0x00327BD4
 
+// Check box window: its input and system handlers forward to the gadget functions above.
+class Rva000A4783Window : public GameWindow {
+public:
+	virtual WindowMsgHandledType input(unsigned int msg, unsigned int data1, unsigned int data2);
+	virtual WindowMsgHandledType system(unsigned int msg, unsigned int data1, unsigned int data2);
+};
+
 #endif
