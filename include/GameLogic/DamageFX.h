@@ -44,12 +44,21 @@ public:
 		const FXList *m_majorDamageFXList;				// 0x4
 		const FXList *m_minorDamageFXList;				// 0x8
 		UnsignedInt m_damageFXThrottleTime;				// 0xC
+
+		void clear();
 	};
 
 	DFX m_dfx[DAMAGEFX_TYPE_COUNT][DAMAGEFX_LEVEL_COUNT];	// 0x000
 };
 typedef char DamageFX_DFX_size[(sizeof(DamageFX::DFX) == 0x10) ? 1 : -1];
 typedef char DamageFX_size[(sizeof(DamageFX) == 0x780) ? 1 : -1];
+
+// The ledger files the whole-table clear of a DamageFX under a placeholder class.
+class Rva003605AF : public DamageFX
+{
+public:
+	void rva003605AF();
+};
 
 
 #endif
