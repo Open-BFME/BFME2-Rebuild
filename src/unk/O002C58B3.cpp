@@ -5,8 +5,29 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/AITarget.h"
+
 // FUNCTION: BFME2 0x002C5843 size=23 name=?rva002C5843@AITarget@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+void AITarget::rva002C5843(bool flag)
+{
+	if (m_flag18 != flag)
+	{
+		m_flag18 = flag;
+		if (flag)
+			m_flag19 = true;
+	}
+}
 // FUNCTION: BFME2 0x002C585A size=45 name=?setNumberOfRunningAI@AITarget@@QAEXH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-contiguity-class
+void AITarget::setNumberOfRunningAI(int count)
+{
+	if (m_state != 2)
+	{
+		if (m_30 != 0)
+			m_20 /= m_30;
+		m_20 *= count;
+	}
+	m_30 = count;
+}
 // FUNCTION: BFME2 0x002C5887 size=20 name=?rva002C5887@Rva002C580F@@QAEXVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-contiguity-class
 // FUNCTION: BFME2 0x002C58B3 size=92 name=?rva002C58B3@Rva002C589B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

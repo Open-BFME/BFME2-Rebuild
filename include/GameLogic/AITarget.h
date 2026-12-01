@@ -16,6 +16,9 @@
 class AITarget
 {
 public:
+	void rva002C5843(bool flag);
+	void setNumberOfRunningAI(int count);
+
 	void *m_owner;					// +0x00
 	unsigned int m_state;			// +0x04
 	unsigned int m_frame;			// +0x08
