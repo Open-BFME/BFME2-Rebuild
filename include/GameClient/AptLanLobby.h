@@ -114,6 +114,8 @@ private:
 	friend class LANAPI;
 	friend void Rva00444525Init(void);				// 0x00444525: opens LanLobby.apt unless a lobby is already open
 	friend void Rva00444040Enable(void);			// 0x00444040: enables the window manager while a lobby is open
+	friend void Rva00248D84Enable(void);			// 0x00248D84: enables the setup panel of the open lobby, else the fallback
+	friend void Rva00248E98Enable(void);			// 0x00248E98: refreshes the open lobby once a game exists and the helper answers
 };
 typedef char AptLanLobbySizeCheck[sizeof(AptLanLobby)==0x6C4 ? 1 : -1];
 
