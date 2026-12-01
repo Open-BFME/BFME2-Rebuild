@@ -212,6 +212,7 @@ public:
  Rva002390CB getSoundPromotedElite();	// 0x004BE16B, index 0x32
  Rva002390CB getSoundPromotedHero();	// 0x004BE184, index 0x33
  void rva00270644(Real a, Real b);	// 0x00270644: +0xD8/+0xDC, stamped with the client frame at +0x380
+ void set(Real value);
  void rva00271A80(Real t);			// 0x00271A80: +0xF4 = t; +0xF0 the +0xE8 range at t when +0xE4 is set
  void rva002752F8();				// 0x002752F8: rva00270644(0, -0.03), rva00272BE7, then +0x445 -> +0x446
  void rva00272BE7();				// 0x00272BE7: draw-module slot 28, then the third list's slot 18

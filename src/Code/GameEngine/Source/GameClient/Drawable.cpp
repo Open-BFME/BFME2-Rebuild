@@ -137,6 +137,10 @@ void Drawable::rva00270644(Real a, Real b)
 }
 
 // FUNCTION: BFME2 0x00270678 size=17 name=?set@Rva00270678FloatField@@QAEXM@Z evidence=?:placeholder tier=A
+void Drawable::set(Real value)
+{
+	m_unk0xE0 = value;
+}
 
 // FUNCTION: BFME2 0x00270689 size=31 name=?Rva00270689@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=A
 // An object-iteration callback: flags the caller's Bool and the drawable's +0x445.
