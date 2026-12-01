@@ -58,6 +58,7 @@ public:
     WindowLayoutFactory winLayoutClassFunc(NameKeyType key)
         { return (WindowLayoutFactory)findFunction(key,TABLE_WIN_LAYOUT_CLASS); }
 protected:
+    void loadTable(TableEntry *, TableIndex);
     void *keyToFunc(NameKeyType, TableEntry *);
     void *findFunction(NameKeyType, TableIndex);
     TableEntry *m_tables[MAX_FUNCTION_TABLES];
