@@ -5,19 +5,39 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "GameClient/StrategicConflictResultsHelpers.h"
+
 // FUNCTION: BFME2 0x005EB77D size=80 name=?ExternFunc@Impl@StrategicConflictResults@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005EB7CD size=17 name=?packPair@Rva005EB7CD@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva005EB7CD::packPair(int side, int index)
+{
+	return side * PAIR_SCALE + index;
+}
 
 // FUNCTION: BFME2 0x005EB7DE size=15 name=?rva005EB7DE@Rva005EB7CD@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva005EB7CD::rva005EB7DE(int key)
+{
+	return key / PAIR_SCALE;
+}
 
 // FUNCTION: BFME2 0x005EB7ED size=17 name=?rva005EB7ED@Rva005EB7CD@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva005EB7CD::rva005EB7ED(int key)
+{
+	return key % PAIR_SCALE;
+}
 
 // FUNCTION: BFME2 0x005EB7FE size=39 name=?rva005EB7FE@Rva005EB7FE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005EB825 size=85 name=?rva005EB825@Rva005EB825@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005EB87A size=21 name=?rva005EB87A@Rva005EB87A@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool Rva005EB87A::rva005EB87A()
+{
+	int state = m_state->m_state;
+	return state != 0 && state != 4;
+}
 
 // FUNCTION: BFME2 0x005EB88F size=59 name=?rva005EB88F@Rva005EB88F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
