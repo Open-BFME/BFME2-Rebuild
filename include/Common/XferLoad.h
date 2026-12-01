@@ -21,6 +21,8 @@ class Snapshot;
 class XferLoad : public Xfer
 {
 public:
+	Bool Open(File *file, Int *version);								// reads the save header: tag, format ('1STR' has no version word, '2STR' does) and the string-table flag
+	void Clear();													// detaches the file
 	virtual Int BeginBlock(const char *name);									// slot 5, 0x0060C629
 	virtual void EndBlock();													// slot 6, 0x0060C469
 	virtual void SkipBlock(const char *name);									// slot 7, 0x0060C6F6
