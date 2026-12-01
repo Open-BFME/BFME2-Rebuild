@@ -13,6 +13,7 @@
 #include "Common/Coord3D.h"
 #include "Common/INI.h"
 #include <math.h>
+#include <string.h>
 
 class BfmeObjEB;
 void bfmeApplyEB(BfmeObjEB *geometry);
@@ -203,6 +204,14 @@ Real GeometryInfo::getMaxHeightBelowPosition() const
 
 // FUNCTION: BFME2 0x006BE160 size=47 name=?usePluralShadowName@BfmeThingTemplateShadowSelector@@QBE_NXZ evidence=N:ledger tier=A
 
+Bool GeometryInfo::usePluralShadowName() const
+{
+	if (m_shapes.size() != 1)
+		return false;
+
+	return m_shapes[0].m_type == GEOMETRY_BOX;
+}
+
 // FUNCTION: BFME2 0x006BE190 size=132 name=?Rva0087E900@@YAPAURva0087E900Coord@@PAU1@PBU1@PBURva0087E900Shape@@M@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x006BE220 size=50 name=?rva006BE220@Rva0087E900Shape@@QAEXPBURva0087E900Coord@@MPAU2@@Z evidence=?:placeholder tier=A
@@ -343,7 +352,49 @@ void GeometryInfo::expandFootprint(Real radius)
 
 // FUNCTION: BFME2 0x006BF3C0 size=143 name=?setFlag@BfmeObjF9@@QAEXABVBfmeStrF9@@D@Z evidence=N:ledger tier=A
 
+// The shape name test the flag setters expand in place: the text compare over the shorter length, then the lengths.
+static inline Int compareShapeName(const AsciiString &shapeName, const AsciiString &name)
+{
+	Int nameLen = name.getLength();
+	const char *nameText = name.str();
+	Int shapeLen = shapeName.getLength();
+	const char *shapeText = shapeName.str();
+	Int result = memcmp(shapeText, nameText, shapeLen < nameLen ? shapeLen : nameLen);
+	if (result != 0)
+		return result;
+	return shapeLen - nameLen;
+}
+
+void GeometryInfo::setFlag(const AsciiString &name, char flag)
+{
+	for (_STL::vector<GeometryShape>::iterator shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		if (compareShapeName(shape->m_name, name) == 0)
+			shape->m_flag = (Bool &)flag;
+	}
+	calcBoundingStuff();
+}
+
 // FUNCTION: BFME2 0x006BF450 size=311 name=?rva0087FA50@BfmeObjF9@@QAEXABVBfmeStrF9@@D@Z evidence=?:placeholder tier=A
+
+void GeometryInfo::setShapesActiveExcept(const AsciiString &name, Bool active)
+{
+	Bool anyActive = active;
+	_STL::vector<GeometryShape>::iterator shape;
+	for (shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		anyActive |= (compareShapeName(shape->m_name, name) == 0 && shape->m_flag);
+	}
+
+	if (!anyActive)
+		return;
+
+	for (shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		if (compareShapeName(shape->m_name, name) != 0)
+			shape->m_flag = active;
+	}
+}
 
 // FUNCTION: BFME2 0x006BF590 size=77 name=?erase@BfmeVec60@@QAEPAUBfmeElem60@@PAU2@0@Z evidence=N:ledger tier=A
 
