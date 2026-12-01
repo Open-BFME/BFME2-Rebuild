@@ -218,6 +218,7 @@
 #include "GameLogic/Module/SpecialEnemySenseUpdateModuleData.h"
 #include "GameLogic/Module/RefundDieModuleData.h"
 #include "GameLogic/Module/DieMuxData.h"
+#include "GameLogic/Module/DestroyDieModuleData.h"
 #include "GameLogic/Module/CreateCrateDieModuleData.h"
 #include "GameLogic/Module/UpgradeDieModuleData.h"
 #include "GameLogic/Module/PillageModuleData.h"
@@ -2073,6 +2074,10 @@ UpgradeMuxData::UpgradeMuxData() :
 // FUNCTION: BFME2 0x002534C2 size=60 name=?ModuleFactoryDataAt002534C2@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002534FE size=18 name=?buildFieldParse@DestroyDieModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00253510 size=50 name=??0DestroyDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+DestroyDieModuleData::DestroyDieModuleData() :
+	m_dieMuxData()
+{
+}
 // FUNCTION: BFME2 0x00253542 size=51 name=?buildFieldParse@SpawnBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00253575 size=48 name=?ModuleFactoryDataAt00253575@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002535A5 size=31 name=?setAll@Rva002535A5Mask@@SAXPAX@Z evidence=?:placeholder tier=A
