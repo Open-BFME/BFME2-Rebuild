@@ -5,7 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/FormationSquad.h"
+
 // FUNCTION: BFME2 0x00548FC0 size=20 name=?bfmePush@Gen_0015A260@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void Gen_0015A260::bfmePush(int value)
+{
+	if (m_count < 6) {
+		m_items[m_count++] = value;
+	}
+}
 
 // FUNCTION: BFME2 0x00548FD4 size=45 name=?AddUnit@FormationSquad@@QAEXPAUMid005490D2@@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -22,6 +30,15 @@
 // FUNCTION: BFME2 0x005491E4 size=83 name=??0FormationSquad@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00549237 size=27 name=?SetSquadWidth@FormationSquad@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void FormationSquad::SetSquadWidth(int width)
+{
+	if (width < 2) {
+		width = 2;
+	} else if (width > 6) {
+		width = 6;
+	}
+	m_width = width;
+}
 
 // FUNCTION: BFME2 0x00549252 size=243 name=?rva00549252@Rva00549252@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
