@@ -20,6 +20,10 @@ Int IRegion3D::height() const
 	return hi.y - lo.y;
 }
 // FUNCTION: BFME2 0x00004EA0 size=7 name=?depth@IRegion3D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Int IRegion3D::depth() const
+{
+	return hi.z - lo.z;
+}
 // FUNCTION: BFME2 0x00004EA7 size=56 name=?getAsInt@RGBColor@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Int RGBColor::getAsInt() const
 {
