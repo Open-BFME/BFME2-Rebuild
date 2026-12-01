@@ -12,6 +12,10 @@
 // FUNCTION: BFME2 0x00171660 size=6 name=?Rva00171660Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00171670 size=6 name=?Rva00171670GetByte@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00171680 size=11 name=?Set_Single_Material@MeshModelClass@@QAEXPAVVertexMaterialClass@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void MeshModelClass::Set_Single_Material(VertexMaterialClass *vmat, int pass)
+{
+	CurMatDesc->Set_Single_Material(vmat, pass);
+}
 // FUNCTION: BFME2 0x00171690 size=11 name=?Set_Material@MeshModelClass@@QAEXHPAVVertexMaterialClass@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001716E0 size=58 name=?rva001716E0UnregisterMeshModel@MeshModelClass@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void MeshModelClass::Unregister_For_Rendering(void)
