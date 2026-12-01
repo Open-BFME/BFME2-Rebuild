@@ -81,6 +81,8 @@ public:
 	virtual void Evaluate(float frame, Quaternion *value, unsigned char **cursor);
 	virtual int Get_Channel_Memory_Usage();
 
+	int FindIndex(unsigned int frame, int **cursor);
+
 private:
 	unsigned short *TimeCodes;
 	float *Samples;
