@@ -4,7 +4,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/MissionStats.h"
+#include "Common/Xfer.h"
+
 // FUNCTION: BFME2 0x004F59AC size=6 name=?GetSnapshotName@Rva004F599E@@MBEPBDXZ evidence=?:placeholder tier=B hypothesis:name:invented
+const char *MissionStats::GetSnapshotName() const
+{
+	return "MissionStats";
+}
 
 // FUNCTION: BFME2 0x004F59B2 size=91 name=?xfer@Rva004F599E@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-
+void MissionStats::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+	xfer->Version1();
+	*xfer == m_unitsLost;
+	for (Int i = 0; i < MISSION_STATS_PLAYER_COUNT; ++i)
+	{
+		*xfer == m_unitsKilled[i];
+		*xfer == m_buildingsKilled[i];
+	}
+	*xfer == m_buildingsLost;
+}
