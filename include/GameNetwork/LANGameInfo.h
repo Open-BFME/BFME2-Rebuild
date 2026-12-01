@@ -52,6 +52,7 @@ public:
 	Bool amIHost() const;									// 0x004477C7
 	Int getSlotNum(UnicodeString userName);					// 0x004483BC
 	void setSlot(Int slotNum, LANGameSlot slotInfo);		// 0x00448352
+	UnsignedInt getPlayerLastHeard(Int who);				// the last-heard time of a human slot, else zero
 	void setSlotLastHeard(Int slotNum, UnsignedInt time);	// 0x00248D35 (stamps a slot's last-heard time; the map has no better name)
 	virtual const char *GetSnapshotName() const;			// slot 2, 0x00448276 (the class name; the map holds it as name@Rva00448276Named)
 	virtual const Image *rva00401015(Int kind);			// slot 6, 0x00447BE0 (the lobby status image of a column: the lock for a game in progress, the base class's otherwise)
