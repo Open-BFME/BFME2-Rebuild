@@ -215,6 +215,33 @@ void LANAPI::handleJoinDeny(LANMessage *message, const BfmeNetAddress *address)
 }
 
 // FUNCTION: BFME2 0x00581EA7 size=217 name=?handleHasMap@LANAPI@@IAEXPAULANMessage@@PBUBfmeNetAddress@@@Z evidence=N:ledger tier=B hypothesis:K
+void LANAPI::handleHasMap(LANMessage *message, const BfmeNetAddress *address)
+{
+	if (m_inLobby || m_currentGame == 0)
+		return;
+
+	AsciiString portableMapName = TheGameState->realMapPathToPortableMapPath(m_currentGame->getMap());
+	const char *mapName = portableMapName.str();
+	UnsignedInt mapCRC = 0;
+	for (Int index = 0; index < portableMapName.getLength(); ++index)
+	{
+		Int byte = mapName[index];
+		if (byte < 0)
+			byte += 256;
+		mapCRC = (mapCRC << 1) + byte + (mapCRC >> 31);
+	}
+	if (mapCRC != message->MapStatus.mapCRC)
+		return;
+
+	for (Int player = 0; player < MAX_SLOTS; ++player)
+	{
+		if (m_currentGame->getAddress(player)->Rva00248CBF(address))
+		{
+			OnHasMap(address, message->MapStatus.hasMap);
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00581F80 size=440 name=?handleChat@LANAPI@@IAEXPAULANMessage@@PBUBfmeNetAddress@@@Z evidence=N:ledger tier=B hypothesis:K
 void LANAPI::handleChat(LANMessage *message, const BfmeNetAddress *address)
