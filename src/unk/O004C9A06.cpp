@@ -8,6 +8,13 @@
 #include "GameLogic/Module/EvaAnnounceClientCreate.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/Eva.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/EvaAnnounceClientCreateModuleData.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x004C9A06 size=6 name=?Rva004C9A06Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *EvaAnnounceClientCreate::GetSnapshotName() const
 {
@@ -22,8 +29,77 @@ NameKeyType EvaAnnounceClientCreate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C9A51 size=49 name=?rva004C9A51@EvaAnnounceClientCreate@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void EvaAnnounceClientCreate::vslot01()
+{
+	if (m_unk0x14)
+		return;
+
+	const EvaAnnounceClientCreateModuleData *data = static_cast<const EvaAnnounceClientCreateModuleData *>(m_moduleData);
+	m_unk0x14 = TRUE;
+
+	// The announcement waits at least two frames and never fires before frame seven.
+	UnsignedInt delay = 2;
+	UnsignedInt dataDelay = data->m_delayBeforeAnnouncementMS;
+	if (dataDelay > delay)
+		delay = dataDelay;
+
+	m_unk0x10 = TheGameLogic->getFrame() + delay;
+	if (m_unk0x10 < 7)
+		m_unk0x10 = 7;
+}
 
 // FUNCTION: BFME2 0x004C9A82 size=194 name=?clientUpdate@EvaAnnounceClientCreate@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void EvaAnnounceClientCreate::clientUpdate()
+{
+	if (m_unk0x10 == 0 || m_unk0x10 > TheGameLogic->getFrame())
+		return;
+
+	Drawable *draw = getDrawable();
+	const EvaAnnounceClientCreateModuleData *data = static_cast<const EvaAnnounceClientCreateModuleData *>(m_moduleData);
+	m_unk0x10 = 0;
+
+	if (data->m_onlyIfVisible && (draw->m_unk0x43D[3] || draw->isDrawableEffectivelyHidden()))
+		return;
+
+	Object *obj = draw->getObject();
+	if (obj == NULL)
+		return;
+
+	if (data->m_countAsFirstSightedAnnoucement)
+		draw->m_status |= 0x80;
+
+	EvaEventID event;
+	Player *player = obj->getControllingPlayer();
+	Player *localPlayer = ThePlayerList->getLocalPlayer();
+	if (player == localPlayer)
+	{
+		event = data->m_announcementEventOwner;
+	}
+	else
+	{
+		switch (localPlayer->getRelationship(obj))
+		{
+		case ENEMIES:
+		case NEUTRAL:
+			event = data->m_announcementEventEnemy;
+			break;
+		case ALLIES:
+			event = data->m_announcementEventAlly;
+			break;
+		default:
+			event = EVA_INVALID;
+			break;
+		}
+	}
+
+	if (event == EVA_INVALID)
+		return;
+
+	const Coord3D *eventPos = NULL;
+	if (data->m_useObjectsPosition)
+		eventPos = draw->getPosition();
+	TheEva->reportEvaEvent(event, eventPos, draw->getPosition());
+}
 
 // FUNCTION: BFME2 0x004C9B44 size=75 name=?xfer@EvaAnnounceClientCreate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void EvaAnnounceClientCreate::xfer(Xfer *xfer)

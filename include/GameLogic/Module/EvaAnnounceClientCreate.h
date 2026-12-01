@@ -13,7 +13,6 @@
 //   +0x0 slot 13 -> 0x000CA841 ?vslot13@UpgradeSoundSelectorClientBehavior@@UAEPAXXZ
 //   +0xC slot 1 -> 0x004C9A51 ?rva004C9A51@EvaAnnounceClientCreate@@UAEXXZ
 //   +0xC slot 11 -> 0x000D43D0 ?ControlBarInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z
-// Not established: interface tables at +0xC (their vptrs sit in the gaps there).
 // Not established: transfers xfer makes that this view cannot place: ?xfer@ObjectModule@@QAEXPAVXfer@@@Z ?.
 #pragma once
 #ifndef BFME2_EVA_ANNOUNCE_CLIENT_CREATE_H
@@ -30,18 +29,28 @@ class Xfer;
 // Rva00362EC7 ends at 0xC; this class's members follow it.
 typedef char EvaAnnounceClientCreate_base_size[(sizeof(Rva00362EC7) == 0xC) ? 1 : -1];
 
-class EvaAnnounceClientCreate : public Rva00362EC7
+// The two-slot interface base whose table sits at +0xC; both base bodies are
+// empty. Neither its name nor its method names are recovered.
+class ClientCreateInterface
+{
+public:
+	virtual void vslot00() {}
+	virtual void vslot01() {}
+};
+
+class EvaAnnounceClientCreate : public Rva00362EC7, public ClientCreateInterface
 {
 public:
 	EvaAnnounceClientCreate(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void clientUpdate();
+	virtual void vslot01();
 
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0xC[0x4];
 	UnsignedInt m_unk0x10;                         // +0x10; xfer UnsignedInt
 	Bool m_unk0x14;                                // +0x14; xfer Bool
 };
