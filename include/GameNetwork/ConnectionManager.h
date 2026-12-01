@@ -145,7 +145,7 @@ public:
 	void loadProgressComplete();
 	void quitGame();										// 0x004D0E8B (Zero Hour's name: asks to leave with reason 0; the map holds it as rva004D0E8B)
 	void requestLeave(Int reason);
-	void rva004CF8D5();										// 0x004CF8D5 (the map holds it as BfmeOwnerFY::bfmeShutdownFY)
+	void flushConnections();										// 0x004CF8D5 (the map holds it as BfmeOwnerFY::bfmeShutdownFY)
 	void updateLoadProgress(Int progress);
 	void sendLocalGameMessage(GameMessage *msg);
 	void processAck(NetCommandMsg *msg);					// 0x004D094C (the map calls it BFMEConnectionManager::processAck)

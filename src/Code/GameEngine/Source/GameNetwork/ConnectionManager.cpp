@@ -387,6 +387,16 @@ void ConnectionManager::sendKeepAliveCommand()
 }
 
 // FUNCTION: BFME2 0x004CF8D5 size=49 name=?bfmeShutdownFY@BfmeOwnerFY@@QAEXXZ evidence=N:ledger
+void ConnectionManager::flushConnections()
+{
+	for (Int seat = 0; seat < 8; seat++)
+	{
+		if (m_connections[seat] != 0)
+			m_connections[seat]->doSend(false);
+	}
+	if (m_transport != 0)
+		m_transport->doSend();
+}
 
 // FUNCTION: BFME2 0x004CF906 size=7 name=?getLocalPlayerID@ConnectionManager@@QAEIXZ evidence=N:ledger
 UnsignedInt ConnectionManager::getLocalPlayerID()
@@ -657,7 +667,7 @@ void ConnectionManager::requestLeave(Int reason)
 	netMsg->setTimestamp(TheGameLogic->m_unk0x38);
 	netMsg->setExecutionFrame((UnsignedInt)-1);
 	sendLocalCommandDirect(netMsg, 0xFF);
-	rva004CF8D5();
+	flushConnections();
 	netMsg->detach();
 	if (m_unk0x12130 == 0)
 		m_unk0x12130 = timeGetTime();
