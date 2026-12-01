@@ -86,6 +86,8 @@ public:
 
 	bool Is_Valid() const { return m_factory != 0; }
 	ID3DXEffect *Peek_Effect();
+	void Release_Device_Resources();
+	void Recreate_Device_Resources();
 	static void Register(const char *name);						// 0x001516C1
 
 private:
