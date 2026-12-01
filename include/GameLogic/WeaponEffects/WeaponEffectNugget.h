@@ -31,6 +31,7 @@
 #include "Common/Vector.h"
 
 class WeaponTemplate;
+struct FieldParse;
 class AssetList;
 class Object;
 class Coord3D;
@@ -54,6 +55,8 @@ public:
 	virtual Int slot11() const;														// 11
 	virtual Bool slot12() const;														// 12
 	virtual Bool slot13() const;														// 13
+
+	static const FieldParse *getCommonFieldParse();		// 0x00507552, returns the field table
 
 	UnsignedByte m_unk0x04[0x80];						// 0x004 a 0x80-byte set (ctor 0x001EAE6F)
 	UnsignedByte m_unk0x84[0x80];						// 0x084 a 0x80-byte set (ctor 0x001EAE6F)
