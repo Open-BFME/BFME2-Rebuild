@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
+
+#include "GameClient/StrategicHUD.h"
+
+using namespace StrategicHUD;
+
 // FUNCTION: BFME2 0x0042C1BC size=35 name=?reset@Rva0042C1BC@@QAEXPAVRva0057417E@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042C1F9 size=65 name=?rva0042C1F9@Rva0042C1F9@@QAEPAV1@UHolder0042C1F9@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -48,6 +53,11 @@
 // FUNCTION: BFME2 0x0042D474 size=12 name=?get@Rva0042D474MovLeaNegSbbField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D4A3 size=16 name=?OnClosed@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnClosed(const char *)
+{
+	if (m_state == STATE_FADING_OUT)
+		m_state = STATE_CLOSED;
+}
 
 // FUNCTION: BFME2 0x0042D577 size=84 name=?rva0042D577@Impl@HUD@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -58,32 +68,69 @@
 // FUNCTION: BFME2 0x0042D632 size=74 name=?FadeOut@HUD@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D67C size=27 name=?rva0042D67C@Rva0042D67C@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int HUD::IsVisible() const
+{
+	int state = m_impl->m_state;
+	return state == Impl::STATE_SHOWN || state == Impl::STATE_FADING_IN || state == Impl::STATE_FADING_OUT;
+}
 
 // FUNCTION: BFME2 0x0042D697 size=6 name=?get@Rva0042D697PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+ChecklistUIImpl *HUD::GetChecklist() const
+{
+	return m_impl->m_checklist;
+}
 
 // FUNCTION: BFME2 0x0042D69D size=17 name=?get@Rva0042D69DPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6AE size=6 name=?get@Rva0042D6AEPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+EndTurnButtonImpl *HUD::GetEndTurnButton() const
+{
+	return m_impl->m_endTurnButton;
+}
 
 // FUNCTION: BFME2 0x0042D6B4 size=6 name=?get@Rva0042D6B4PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+InGameHelpBoxMovieClip *HUD::GetHelpBox() const
+{
+	return m_impl->m_helpBox;
+}
 
 // FUNCTION: BFME2 0x0042D6BA size=6 name=?get@Rva0042D6BAPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+AptLoadMovieFrame *HUD::GetLoadDialogFrame() const
+{
+	return m_impl->m_loadDialogFrame;
+}
 
 // FUNCTION: BFME2 0x0042D6C0 size=6 name=?get@Rva0042D6C0PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Rva0057C04F *HUD::GetNewTurnIndicator() const
+{
+	return m_impl->m_newTurnIndicator;
+}
 
 // FUNCTION: BFME2 0x0042D6C6 size=16 name=?get@Rva0042D6C6PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6D6 size=16 name=?get@Rva0042D6D6PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6E6 size=6 name=?get@Rva0042D6E6PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Rva00577DE1OwningCell *HUD::GetRadialMenuStage() const
+{
+	return m_impl->m_radialMenuStage;
+}
 
 // FUNCTION: BFME2 0x0042D6EC size=17 name=?rva0042D6EC@HUD@StrategicHUD@@QAEPAVPalantir@2@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6FD size=6 name=?get@Rva0042D6FDPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+SelectionDetailsUIImpl *HUD::GetSelectionDetails() const
+{
+	return m_impl->m_selectionDetails;
+}
 
 // FUNCTION: BFME2 0x0042D703 size=17 name=?get@Rva0042D703PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D714 size=6 name=?get@Rva0042D714PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+StatsDisplayImpl *HUD::GetStatsDisplay() const
+{
+	return m_impl->m_statsDisplay;
+}
 
 // FUNCTION: BFME2 0x0042D71A size=15 name=?get@Rva0042D71A@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
