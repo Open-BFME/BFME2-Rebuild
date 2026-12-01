@@ -161,6 +161,7 @@ public:
 	void beginStartBusy();												// 0x0043DBA3: the host's start countdown reached zero: marks the panel busy and tells the owner
 	bool isStartBusy();													// 0x0043DBCA
 	void enable();														// 0x0043DB47 (the map's provisional name): sets the two enable bytes at +0x2B9 and +0x2BA
+	void enableRefresh();
 	void updateRulesPanelEnable();										// 0x0043DBE0: enables the rules panel's entry 8 unless the game's mode (rules +0x1C) is 1 or 2
 	bool HandleTeamSelection(int);										// 0x0043DFE0: a slot's team combo changed
 	bool HandleHandicapSelection(int);									// 0x0043E0C5: a slot's handicap combo changed

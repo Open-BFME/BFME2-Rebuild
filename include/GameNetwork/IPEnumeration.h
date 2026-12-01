@@ -35,6 +35,7 @@ public:
 class IPEnumeration
 {
 public:
+	IPEnumeration();
 	~IPEnumeration();
 
 	EnumeratedIP *getAddresses();
