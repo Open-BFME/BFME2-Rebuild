@@ -1,6 +1,6 @@
 // LargeGroupAudioUpdate: the LargeGroupAudioUpdate update module. SIZE 0x94: UpdateModule (0x20), a byte
-// gap holding interface table pointers, the Coord2D at +0x28, two BitFlags that xfer (0x004AB9EA) saves at +0x30 and
-// +0x7C (the 0x5C bytes between stay a gap because the flag types are not placed), the Bools at +0x8C and +0x8D and the
+// gap holding interface table pointers, the Coord2D at +0x28, the BitFlags<591> at +0x30 and the BitFlags<101> at +0x7C
+// that xfer (0x004AB9EA) saves through their own xfer methods, the Bools at +0x8C and +0x8D and the
 // Int at +0x90. The constructor (0x004AB811) runs UpdateModule's constructor and installs the tables.
 #pragma once
 #ifndef BFME2_LARGE_GROUP_AUDIO_UPDATE_H
@@ -10,6 +10,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "Common/Coord2D.h"
+#include "Common/BitFlags.h"
 
 class Thing;
 class ModuleData;
@@ -38,7 +39,8 @@ protected:
 public:
 	UnsignedByte m_gap0x20[0x8];
 	Coord2D m_unk0x28;                             // +0x28; xfer Coord2D
-	UnsignedByte m_gap0x30[0x5C];
+	BitFlags<591> m_unk0x30;                       // +0x30; xfer BitFlags<591>
+	ObjectStatusMaskType m_unk0x7C;                // +0x7C; xfer BitFlags<101>
 	Bool m_unk0x8C;                                // +0x8C; xfer Bool
 	Bool m_unk0x8D;                                // +0x8D; xfer Bool
 	Int m_unk0x90;                                 // +0x90; xfer Int
@@ -48,6 +50,8 @@ protected:
 // SIZE 0x94
 typedef char LargeGroupAudioUpdate_size[(sizeof(LargeGroupAudioUpdate) == 0x94) ? 1 : -1];
 typedef char LargeGroupAudioUpdate_off_m_unk0x28[(offsetof(LargeGroupAudioUpdate, m_unk0x28) == 0x28) ? 1 : -1];
+typedef char LargeGroupAudioUpdate_off_m_unk0x30[(offsetof(LargeGroupAudioUpdate, m_unk0x30) == 0x30) ? 1 : -1];
+typedef char LargeGroupAudioUpdate_off_m_unk0x7C[(offsetof(LargeGroupAudioUpdate, m_unk0x7C) == 0x7C) ? 1 : -1];
 typedef char LargeGroupAudioUpdate_off_m_unk0x8C[(offsetof(LargeGroupAudioUpdate, m_unk0x8C) == 0x8C) ? 1 : -1];
 typedef char LargeGroupAudioUpdate_off_m_unk0x8D[(offsetof(LargeGroupAudioUpdate, m_unk0x8D) == 0x8D) ? 1 : -1];
 typedef char LargeGroupAudioUpdate_off_m_unk0x90[(offsetof(LargeGroupAudioUpdate, m_unk0x90) == 0x90) ? 1 : -1];

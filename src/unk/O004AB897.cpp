@@ -6,6 +6,7 @@
 #include "GameLogic/Module/LargeGroupAudioUpdate.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/INI.h"
+#include "Common/Xfer.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/LargeGroupAudioUpdateModuleData.h"
 static const FieldParse s_largeGroupAudioUpdateModuleDataFieldParse[] =
@@ -38,6 +39,22 @@ NameKeyType LargeGroupAudioUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x004AB9A2 size=51 name=?rva004AB9A2@LargeGroupAudioUpdate@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004AB9EA size=135 name=?xfer@LargeGroupAudioUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
+void LargeGroupAudioUpdate::xfer(Xfer *xfer)
+{
+	UpdateModule::xfer(xfer);
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version ver(1, 2);
+	*xfer == ver;
+	*xfer == m_unk0x28;
+	m_unk0x30.xfer(xfer);
+	m_unk0x7C.xfer(xfer);
+	*xfer == m_unk0x8C;
+	if (ver.m_minimum >= 2)
+		*xfer == m_unk0x90;
+	*xfer == m_unk0x8D;
+}
 
 // FUNCTION: BFME2 0x004ABA81 size=18 name=?rva004ABA81@LargeGroupAudioUpdate@@UBE?AURva004ABA81Pair@@XZ evidence=?:placeholder
 
