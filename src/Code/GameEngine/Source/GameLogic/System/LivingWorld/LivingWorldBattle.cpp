@@ -60,8 +60,7 @@ int LivingWorldBattle::GetTeamNumberForSide(int side)
 int LivingWorldBattle::rva003F459A()
 {
 	int total = 0;
-	int sideCount = m_sides.size();
-	for (unsigned int i = 0; i < sideCount; ++i)
+	for (unsigned int i = 0; i < m_sides.size(); ++i)
 		total += m_sides[i].m_players.size();
 	return total;
 }
@@ -105,6 +104,14 @@ int *LivingWorldBattle::rva003F46F2(int side, int player)
 // FUNCTION: BFME2 0x003F470E size=68 name=?rva003F470E@LivingWorldBattle@@QAEXHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F4752 size=70 name=?rva003F4752@LivingWorldBattle@@QAEHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+int LivingWorldBattle::getSideForPlayer(const LivingWorldPlayer *player)
+{
+	for (unsigned int i = 0; i < m_sides.size(); ++i) {
+		if (m_sides[i].m_teamNumber == player->m_team)
+			return i;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x003F4798 size=78 name=?rva003F4798@LivingWorldBattle@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:K
 int LivingWorldBattle::findPlayerOnSide(int side, int playerID)
