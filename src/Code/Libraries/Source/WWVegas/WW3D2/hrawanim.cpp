@@ -8,6 +8,10 @@
 #include "WWMath/Quaternion.h"
 #include "Common/NameKeyGenerator.h"
 #include <string.h>
+
+void Fast_Slerp(Quaternion &result, const Quaternion &a, const Quaternion &b, float t);
+Matrix3D &Build_Matrix3D(const Quaternion &quaternion, Matrix3D &matrix);
+
 // Tier B; object=O0018D2A0 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
@@ -256,6 +260,66 @@ bool HRawAnimClass::Get_Orientation(Quaternion &quaternion, int pivot, float fra
 
 
 // FUNCTION: BFME2 0x0018DF20 size=1613 name=?Get_Transform@HRawAnimClass@@UBEXAAVMatrix3D@@HM@Z evidence=N:ledger
+void HRawAnimClass::Get_Transform(Matrix3D &transform, int pivot, float frame) const
+{
+	const NodeMotionStruct &motion = NodeMotion[pivot];
+	const int frame0 = Float_To_Long(frame - 0.499999f);
+	int frame1 = frame0 + 1;
+	const float ratio = frame - static_cast<float>(frame0);
+
+	if (frame1 >= NumFrames)
+		frame1 = 0;
+
+	float values[4];
+	Quaternion rotation0;
+	rotation0.Make_Identity();
+	if (motion.Q != NULL) {
+		motion.Q->Get_Vector(frame0, values);
+		rotation0.Set(values[0], values[1], values[2], values[3]);
+	}
+
+	if (ratio == 0.0f) {
+		Build_Matrix3D(rotation0, transform);
+		if (motion.X != NULL)
+			motion.X->Get_Vector(frame0, &transform[0][3]);
+		if (motion.Y != NULL)
+			motion.Y->Get_Vector(frame0, &transform[1][3]);
+		if (motion.Z != NULL)
+			motion.Z->Get_Vector(frame0, &transform[2][3]);
+		return;
+	}
+
+	Quaternion rotation1;
+	rotation1.Make_Identity();
+	if (motion.Q != NULL) {
+		motion.Q->Get_Vector(frame1, values);
+		rotation1.Set(values[0], values[1], values[2], values[3]);
+	}
+
+	Quaternion rotation;
+	Fast_Slerp(rotation, rotation0, rotation1, ratio);
+	Build_Matrix3D(rotation, transform);
+
+	Vector3 translation0(0.0f, 0.0f, 0.0f);
+	if (motion.X != NULL)
+		motion.X->Get_Vector(frame0, &translation0[0]);
+	if (motion.Y != NULL)
+		motion.Y->Get_Vector(frame0, &translation0[1]);
+	if (motion.Z != NULL)
+		motion.Z->Get_Vector(frame0, &translation0[2]);
+
+	Vector3 translation1(0.0f, 0.0f, 0.0f);
+	if (motion.X != NULL)
+		motion.X->Get_Vector(frame1, &translation1[0]);
+	if (motion.Y != NULL)
+		motion.Y->Get_Vector(frame1, &translation1[1]);
+	if (motion.Z != NULL)
+		motion.Z->Get_Vector(frame1, &translation1[2]);
+
+	Vector3 translation;
+	Vector3::Lerp(translation0, translation1, ratio, &translation);
+	transform.Set_Translation(translation);
+}
 
 // FUNCTION: BFME2 0x0018E570 size=98 name=?Get_Visibility@HRawAnimClass@@UAE_NHM@Z evidence=N:ledger
 bool HRawAnimClass::Get_Visibility(int pivot, float frame)
