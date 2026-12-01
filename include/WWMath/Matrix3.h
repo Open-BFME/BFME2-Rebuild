@@ -37,6 +37,9 @@ public:
 
 	Matrix3 &operator=(const Matrix3D &m);
 
+	void Rotate_Y(float theta);									// 0x003F9565
+	void Rotate_Y(float s, float c);							// 0x003F93CA
+
 	Matrix3 Transpose(void) const;								// 0x00713ED0
 	void Rotate_AABox_Extent(const Vector3 &extent, Vector3 *set_extent);			// 0x00149310 (pushes an axis-aligned box's extent through the absolute-value matrix)
 	void Set(const Matrix3D &m);								// 0x007168F0 (the rotation part of a transform: OBBoxRenderObjClass::update_cached_box 0x001758C0)
