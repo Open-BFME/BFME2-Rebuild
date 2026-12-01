@@ -26,6 +26,28 @@ float LightEnvironmentClass::Get_Lighting_LOD_Cutoff(void)
 }
 
 // FUNCTION: BFME2 0x0013F7E0 size=230 name=?Add_Fill_Light@LightEnvironmentClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void LightEnvironmentClass::Add_Fill_Light(void)
+{
+	if (FillLight.Diffuse[0] < 0.05f && FillLight.Diffuse[1] < 0.05f && FillLight.Diffuse[2] < 0.05f)
+	{
+		OutputAmbient += FillLight.Ambient;
+		return;
+	}
+
+	int slot;
+	if (LightCount == MAX_LIGHTS)
+	{
+		slot = MAX_LIGHTS - 1;
+	}
+	else
+	{
+		slot = LightCount;
+		++LightCount;
+	}
+
+	OutputAmbient += FillLight.Ambient;
+	InputLights[slot] = FillLight;
+}
 
 // FUNCTION: BFME2 0x0013F8D0 size=629 name=?rva0013F8D0@Rva0013F8D0@@QBE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
