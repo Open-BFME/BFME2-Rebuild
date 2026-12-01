@@ -25,6 +25,7 @@
 #include "Common/KindOf.h"
 #include "Common/AsciiString.h"
 #include "Common/Xfer.h"
+#include "GameLogic/Module/SlavedUpdateInterface.h"
 #include "WWMath/wwmath.h"
 #include <string.h>
 #include "GameClient/DrawableLocoInfo.h"
@@ -267,6 +268,16 @@ void Drawable::preloadAssets()
 }
 
 // FUNCTION: BFME2 0x002710AE size=57 name=?rva002710AE@Rva002710AE@@QAEXPAVBuildListInfo@@PAVArg2@@@Z evidence=?:placeholder tier=A
+void Drawable::inheritSlaverFlags(const Object *slaver, SlavedUpdateInterface *slave)
+{
+	if (!slave->vslot05())
+		return;
+	Drawable *slaverDrawable = slaver->getDrawable();
+	if (!slaverDrawable)
+		return;
+	m_unk0x43D[8] = slaverDrawable->m_unk0x43D[8];
+	m_unk0x43D[9] = slaverDrawable->m_unk0x43D[9];
+}
 
 // FUNCTION: BFME2 0x002710EC size=28 name=?rva002710EC@Rva002710EC@@QAEXXZ evidence=?:placeholder tier=A
 void Drawable::reactToGeometryChange()
