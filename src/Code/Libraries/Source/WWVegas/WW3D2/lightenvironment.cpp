@@ -55,3 +55,8 @@ const Vector3 &LightEnvironmentClass::getPointCenter(int index) const
 	return InputLights[index].Center;
 }
 
+float LightEnvironmentClass::InputLightStruct::Contribution(void)
+{
+	return Diffuse.Length2();
+}
+
