@@ -5,7 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
+#include "debug/Debug.h"
+#include "GameNetwork/LANGameInfo.h"
+
 // FUNCTION: BFME2 0x004482FB size=87 name=??1LANGameInfo@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00448352 size=106 name=?setSlot@LANGameInfo@@QAEXHVLANGameSlot@@@Z evidence=N:ledger tier=B hypothesis:Z
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+void LANGameInfo::setSlot(Int slotNum, LANGameSlot slotInfo)
+{
+	DEBUG_ASSERTCRASH(slotNum >= 0 && slotNum < MAX_SLOTS, ("LANGameInfo::setSlot - Invalid slot number"));
+	if (slotNum < 0 || slotNum >= MAX_SLOTS)
+		return;
+
+	m_LANSlot[slotNum] = slotInfo;
+	if (slotNum == 0)
+	{
+		m_LANSlot[slotNum].m_isAccepted = true;
+		m_LANSlot[slotNum].setMapAvailability(true);
+	}
+}
 
