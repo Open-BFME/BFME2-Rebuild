@@ -10,6 +10,7 @@
 
 #include "GameClient/AptCallbackHost.h"
 #include "Common/UnicodeString.h"
+#include "Common/AsciiString.h"
 
 class GameInfo;
 
@@ -26,6 +27,8 @@ class AptFileTransferPopup : public FileTransfer
 public:
 	void ProcessProgress(int playerIndex, int completionPercent, UnicodeString statusText);	// Shows the player's status text and bar
 	void rva00583202(int totalSeconds);								// Shows the remaining time as minutes and seconds
+	void rva005830AE(int percent);									// Updates the overall transfer progress
+	void rva005832D0(const AsciiString &filename);					// Shows the name of the file being sent
 
 	int m_displaySlot[8];											// +0x5C
 };
