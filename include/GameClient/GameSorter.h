@@ -12,6 +12,14 @@
 
 class GameModePreferences;
 
+// A three-way comparison of two flags used by the games list sort: equal flags compare equal, otherwise the set flag sorts
+// after the clear one. Its owning class is unproven, so the row's address-derived spelling is kept.
+class Rva00580154
+{
+public:
+	int rva00580154(bool a, bool b) const;
+};
+
 class GameSorter
 {
 public:
