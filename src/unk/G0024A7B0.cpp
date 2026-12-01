@@ -14,6 +14,7 @@
 #include "GameLogic/Module/BuildingBehavior.h"
 #include "GameLogic/Module/CastleMemberBehaviorModuleData.h"
 #include "GameLogic/Module/CastleBehaviorModuleData.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/FoundationAIUpdate.h"
 #include "GameLogic/Module/GettingBuiltBehaviorModuleData.h"
 #include "GameLogic/Module/AutoHealBehavior.h"
@@ -639,4 +640,8 @@ ModuleData *RiderChangeContainModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x0024BDB7 size=59 name=?friend_newModuleInstance@AIUpdateInterface@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *AIUpdateInterface::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new AIUpdateInterface(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024BDF2 size=81 name=?friend_newModuleData@TransportAIUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
