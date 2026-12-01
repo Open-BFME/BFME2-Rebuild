@@ -14,6 +14,7 @@
 #include "GameLogic/ObjectIterator.h"
 #include "GameClient/DisplayString.h"
 #include "Common/BitFlagsIO.h"
+#include "WW3D2/render2d.h"
 
 extern void *ApplicationHWnd;	// retail VA 0x00DDE024
 
@@ -55,8 +56,20 @@ void clipCursorToClient()
 // FUNCTION: BFME2 0x00043240 size=256 name=?setDisplayMode@W3DDisplay@@UAE_NIII_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00043340 size=108 name=?setWidth@W3DDisplay@@UAEXI@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DDisplay::setWidth(unsigned int width)
+{
+	Display::setWidth(width);
+
+	m_2DRender->Set_Coordinate_Range(RectClass(0, 0, getWidth(), getHeight()));
+}
 
 // FUNCTION: BFME2 0x000433AC size=108 name=?setHeight@W3DDisplay@@UAEXI@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DDisplay::setHeight(unsigned int height)
+{
+	Display::setHeight(height);
+
+	m_2DRender->Set_Coordinate_Range(RectClass(0, 0, getWidth(), getHeight()));
+}
 
 // FUNCTION: BFME2 0x00043418 size=249 name=?reset@W3DDisplay@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
