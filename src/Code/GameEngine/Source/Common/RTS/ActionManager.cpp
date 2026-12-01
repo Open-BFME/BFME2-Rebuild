@@ -1,5 +1,6 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/ActionManager.h"
+#include "GameLogic/CanAttackResult.h"
 #include "GameLogic/Object.h"
 #include "Common/Player.h"
 #include "Common/ThingTemplate.h"
@@ -50,6 +51,15 @@ ActionManager::~ActionManager() {}
 // FUNCTION: BFME2 0x0041B8D2 size=70 name=?Rva0041B8D2Check@ActionManager@@QAEEPAVRva0041B8D2Obj@@0H@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0041B918 size=50 name=?bfmeContainedAttackVisitor@@YAXPAVObject@@PAX@Z evidence=N:ledger
+void bfmeContainedAttackVisitor(Object *passenger, void *userData)
+{
+	if (passenger->isProducedByHorde())
+		return;
+
+	ContainedAttackQuery *query = static_cast<ContainedAttackQuery *>(userData);
+	if (query->manager->getCanAttackObject(passenger, query->victim, query->commandSource, query->attackType) == ATTACKRESULT_POSSIBLE)
+		query->result = ATTACKRESULT_POSSIBLE;
+}
 
 // FUNCTION: BFME2 0x0041B9B0 size=108 name=?canConvertObjectToCarBomb@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@@Z evidence=N:ledger
 Bool ActionManager::canConvertObjectToCarBomb(const Object *obj, const Object *objectToConvert, CommandSourceType commandSource)

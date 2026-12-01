@@ -16,6 +16,19 @@ enum CanEnterType;
 enum CommandSourceType;
 enum WeaponSlotType;
 
+class ActionManager;
+
+// The block bfmeContainedAttackVisitor fills while iterating a container's passengers: the best attack result seen so far
+// and the question being asked.
+struct ContainedAttackQuery
+{
+	CanAttackResult result;
+	ActionManager *manager;
+	const Object *victim;
+	CommandSourceType commandSource;
+	AbleToAttackType attackType;
+};
+
 class ActionManager : public SubsystemInterface
 {
 public:
