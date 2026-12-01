@@ -1706,7 +1706,7 @@ Parameter *Parameter::ReadParameter(DataChunkInput &file)
 // FUNCTION: BFME2 0x003B65BF size=58 name=?ParseActionDataChunk@ScriptAction@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool ScriptAction::ParseActionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
-	Script *pScript = (Script *)userData;
+	Script *pScript = static_cast<Script *>(userData);
 	ScriptAction *pAction = ParseAction(file, info, userData);
 	ScriptAction *pLast = pScript->m_actions[0];
 	while (pLast && pLast->m_nextAction)
@@ -1721,7 +1721,7 @@ Bool ScriptAction::ParseActionDataChunk(DataChunkInput &file, DataChunkInfo *inf
 // FUNCTION: BFME2 0x003B65F9 size=58 name=?ParseActionFalseDataChunk@ScriptAction@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool ScriptAction::ParseActionFalseDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
-	Script *pScript = (Script *)userData;
+	Script *pScript = static_cast<Script *>(userData);
 	ScriptAction *pAction = ParseAction(file, info, userData);
 	ScriptAction *pLast = pScript->m_actions[1];
 	while (pLast && pLast->m_nextAction)
@@ -1812,6 +1812,24 @@ void ScriptList::commit()
 }
 
 // FUNCTION: BFME2 0x003B6975 size=166 name=?WriteGroupDataChunk@@YAXAAVDataChunkOutput@@PAVScriptList@@PAVScriptGroup@@@Z evidence=N:ledger tier=A
+void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroup *links)
+{
+	for (ScriptGroupLink *link = (ScriptGroupLink *)links; link; link = link->m_next)
+	{
+		if (list->skipGroup(link))
+			continue;
+		ScriptGroup *group = list->captureGroup(link);
+		chunkWriter.openDataChunk("ScriptGroup", 3);
+		chunkWriter.writeAsciiString(list->m_groups.m_entries[link->m_index].m_name);
+		chunkWriter.writeByte(group->m_isActive);
+		chunkWriter.writeByte(group->m_isSubroutine);
+		if (group->m_firstGroup)
+			WriteGroupDataChunk(chunkWriter, list, (ScriptGroup *)group->m_firstGroup);
+		if (group->m_firstScript)
+			WriteScriptDataChunk(chunkWriter, list, (Script *)group->m_firstScript);
+		chunkWriter.closeDataChunk();
+	}
+}
 
 // FUNCTION: BFME2 0x003B6A1B size=31 name=?rva003B6A1B@@YA_NPAVScriptList@@ABVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -1898,7 +1916,7 @@ OrCondition *OrCondition::duplicate() const
 Bool Condition::ParseConditionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
 	Condition *pCondition = ::new Condition;
-	OrCondition *pOr = (OrCondition *)userData;
+	OrCondition *pOr = static_cast<OrCondition *>(userData);
 	pCondition->m_conditionType = file.readInt();
 	const ConditionTemplate *ct = TheScriptEngine->getConditionTemplate(pCondition->m_conditionType);
 	Bool match = false;
@@ -2019,6 +2037,33 @@ template <class T> void ScriptTable<T>::popVersion(Int index)
 }
 
 // FUNCTION: BFME2 0x003B70CA size=116 name=?cleanup@NestedAt0C@@QAEXXZ evidence=N:ledger tier=A
+template <class T> void ScriptTable<T>::settle()
+{
+	Int i = m_liveHead;
+	while (i != -1)
+	{
+		Int next = m_entries[i].m_next;
+		Entry &entry = m_entries[i];
+		if (entry.m_flagged)
+		{
+			popVersion(i);
+		}
+		else
+		{
+			Version *newest = static_cast<Version *>(entry.m_versions);
+			while (newest->m_older)
+			{
+				ScriptTableVersion *rest = newest->m_older->m_older;
+				Version *old = static_cast<Version *>(newest->m_older);
+				delete old;
+				newest->m_older = rest;
+			}
+			entry.m_depth = 1;
+		}
+		i = next;
+	}
+}
+
 // FUNCTION: BFME2 0x003B713E size=41 name=?destroyRva003B713ERange@@YAXPAURva003B713ERange@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003B71B4 size=52 name=?rva003B71B4@Rva003B573E@@QAEXH@Z evidence=?:placeholder tier=A
@@ -2113,7 +2158,7 @@ Script *Script::duplicate() const
 // FUNCTION: BFME2 0x003B7587 size=151 name=?ParseOrConditionDataChunk@OrCondition@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool OrCondition::ParseOrConditionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
-	Script *pScript = (Script *)userData;
+	Script *pScript = static_cast<Script *>(userData);
 	OrCondition *pOr = ::new OrCondition;
 	OrCondition *pFirst = pScript->m_condition;
 	while (pFirst && pFirst->m_nextOrCondition)
@@ -2254,6 +2299,12 @@ void ScriptList::takeGroups(ScriptList *source, ScriptGroupLink **sourceHead, Sc
 // FUNCTION: BFME2 0x003B8699 size=145 name=?read@Rva003B37C8@@QAE_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003B88DA size=107 name=??0ScriptList@@QAE@ABV0@@Z evidence=N:ledger tier=A
+ScriptList::ScriptList(const ScriptList &that) :
+	ScriptListBase(that),
+	m_groups(that.m_groups),
+	m_scripts(that.m_scripts)
+{
+}
 
 // FUNCTION: BFME2 0x003B8945 size=55 name=?duplicate@ScriptList@@QBEPAV1@XZ evidence=N:ledger tier=B hypothesis:K
 ScriptList *ScriptList::duplicate() const
