@@ -438,6 +438,7 @@ protected:
 	friend class TextureAsset::Impl;
 	friend class DX8IndexBufferClass;
 	friend class DX8VertexBufferClass;
+	friend class W3DShaderManager;
 };
 
 // SetTexture is slot 65 (+0x104).
