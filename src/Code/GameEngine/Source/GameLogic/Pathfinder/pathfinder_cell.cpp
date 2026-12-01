@@ -60,6 +60,20 @@ void PathfindCell::DoXfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x0052DA1C size=71 name=?SetType_Dirty@PathfindCell@@QAE_NH@Z evidence=N:ledger tier=A
+Bool PathfindCell::SetType_Dirty(Int type)
+{
+	if (m_info && m_info->m_obstacleID != INVALID_ID)
+	{
+		if (m_type == CELL_OBSTACLE)
+			return false;
+		m_type = CELL_OBSTACLE;
+		return true;
+	}
+	if (m_type == type)
+		return false;
+	m_type = type;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0052DA63 size=50 name=?SetPortal@Rva0052DA63@@QAEXPAX@Z evidence=?:placeholder tier=A
 
