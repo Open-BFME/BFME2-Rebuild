@@ -11,6 +11,11 @@ class UnicodeString;
 class ChatWindowsInGame {
 public:
   void rva005B000C(); // 0x005B000C: the list's send button
+  bool rva005AFC92(); // 0x005AFC92
+  bool rva005AFCB4(bool); // 0x005AFCB4
+  void rva005AFCFF(); // 0x005AFCFF
+  bool rva005AFD2E(); // 0x005AFD2E
+  bool rva005B00C8(int, unsigned int, unsigned int); // 0x005B00C8
   void rva005AFC21(class GameWindow *window); // 0x005AFC21: binds the chat window (the map holds it on the placeholder class Rva005AFC21Class)
   void rva005AFC4C(class GameWindow *window); // 0x005AFC4C: binds the player list (the map holds it on the placeholder class Rva005AFC4CClass)
   void rva005AFD43(class GameWindow *entry, const class UnicodeString &text); // 0x005AFD43: shows the text in the list's entry window

@@ -61,7 +61,8 @@ public:
 	void rva0057FD6E();													// 0x0057FD6E
 	void rva0057FD94();													// 0x0057FD94: the chat tab was selected
 	bool rva0057FD7B(unsigned int, unsigned int, unsigned int);		// 0x0057FD7B: the chat's window message handler
-	void rva0057FDB0(bool);												// 0x0057FDB0
+	void rva0057FDB0(bool);
+	bool rva0057FDA1();												// 0x0057FDB0
 	void rva0057FDBF(int index, char *out, bool skip);					// 0x0057FDBF: Apt query
 
 	unsigned char m_x00[0x64];											// +0x00
