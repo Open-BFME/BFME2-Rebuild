@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include <math.h>
+#include "Common/Coord3D.h"
+
 // FUNCTION: BFME2 0x00094C58 size=24 name=?rva00094C58@Rva009519B@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00094C70 size=57 name=?rva00094C70@Rva009519B@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
@@ -24,6 +27,10 @@
 // FUNCTION: BFME2 0x00094DD3 size=18 name=?rva00094DD3@Rva00094DD3@@QAEXPAURva00094DD3Val@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00094DE5 size=71 name=?length@Rva00094DE5Vector@@SAMPBV1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+float VectorLength(const Coord3DBase *v)
+{
+	return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+}
 
 // FUNCTION: BFME2 0x00094E2C size=147 name=?rva00094E2C@@YGMMMM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

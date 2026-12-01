@@ -254,6 +254,25 @@ int CommandButton::getStance(int index)
 // FUNCTION: BFME2 0x0035B6C8 size=50 name=?rva0035B6C8ToggleStatus@@YGXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 
 // FUNCTION: BFME2 0x0035B6FA size=86 name=?rva0035B6FA@CommandButton@@QAEXW4ObjectID@@_N@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void CommandButton::rva0035B6FA(ObjectID id, bool state)
+{
+	if (m_options & 0x800000)
+	{
+		switch (m_command)
+		{
+		case 35:
+			fieldFC = getNextToggleSlot(id);
+			break;
+		case 48:
+			rva0035B5C2(TheGameLogic->findObjectByID(id), state);
+			break;
+		}
+	}
+	else if (m_options & 0x3000000)
+	{
+		rva0035B5C2(TheGameLogic->findObjectByID(id), state);
+	}
+}
 
 // FUNCTION: BFME2 0x0035B750 size=45 name=?rva0035B750@CommandButton@@QAEXPBVModuleData@@@Z evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-held-object-same-path
 void CommandButton::setButtonImage(const Image *image)

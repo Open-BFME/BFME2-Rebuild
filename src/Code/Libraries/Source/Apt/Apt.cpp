@@ -1124,6 +1124,11 @@ bool aptReleaseSharedBlock(AptSharedBlock *pBlock)
 // FUNCTION: BFME2 0x006CE3D0 size=388 name=?Rva006CE3D0Resize@@YAPAVRva004A9DF3Element@@PAV1@HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x006CE570 size=97 name=??1Gen_uw_00893e70@@QAE@XZ evidence=N:ledger tier=A
+AptEntryVector::~AptEntryVector()
+{
+    if (mpData != mInline)
+        resizeArray(mpData, 0, 0);
+}
 
 // FUNCTION: BFME2 0x006CE5E0 size=23 name=?begin@Rva006CE660Vec@@QAE?AURva006CDD50Iterator@@XZ evidence=?:placeholder tier=A
 AptEntryIterator AptEntryVector::begin()
