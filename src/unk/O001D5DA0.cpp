@@ -4,7 +4,76 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+extern "C" {
+
 // FUNCTION: BFME2 0x001D5DA0 size=1006 name=_dequant_slow evidence=N:ledger tier=B hypothesis:name:invented
+void dequant_slow(short *dequant_coeffs, short *quantized_list, int *DCT_block)
+{
+	DCT_block[0] = quantized_list[0] * dequant_coeffs[0];
+	DCT_block[1] = quantized_list[1] * dequant_coeffs[1];
+	DCT_block[8] = quantized_list[2] * dequant_coeffs[2];
+	DCT_block[16] = quantized_list[3] * dequant_coeffs[3];
+	DCT_block[9] = quantized_list[4] * dequant_coeffs[4];
+	DCT_block[2] = quantized_list[5] * dequant_coeffs[5];
+	DCT_block[3] = quantized_list[6] * dequant_coeffs[6];
+	DCT_block[10] = quantized_list[7] * dequant_coeffs[7];
+	DCT_block[17] = quantized_list[8] * dequant_coeffs[8];
+	DCT_block[24] = quantized_list[9] * dequant_coeffs[9];
+	DCT_block[32] = quantized_list[10] * dequant_coeffs[10];
+	DCT_block[25] = quantized_list[11] * dequant_coeffs[11];
+	DCT_block[18] = quantized_list[12] * dequant_coeffs[12];
+	DCT_block[11] = quantized_list[13] * dequant_coeffs[13];
+	DCT_block[4] = quantized_list[14] * dequant_coeffs[14];
+	DCT_block[5] = quantized_list[15] * dequant_coeffs[15];
+	DCT_block[12] = quantized_list[16] * dequant_coeffs[16];
+	DCT_block[19] = quantized_list[17] * dequant_coeffs[17];
+	DCT_block[26] = quantized_list[18] * dequant_coeffs[18];
+	DCT_block[33] = quantized_list[19] * dequant_coeffs[19];
+	DCT_block[40] = quantized_list[20] * dequant_coeffs[20];
+	DCT_block[48] = quantized_list[21] * dequant_coeffs[21];
+	DCT_block[41] = quantized_list[22] * dequant_coeffs[22];
+	DCT_block[34] = quantized_list[23] * dequant_coeffs[23];
+	DCT_block[27] = quantized_list[24] * dequant_coeffs[24];
+	DCT_block[20] = quantized_list[25] * dequant_coeffs[25];
+	DCT_block[13] = quantized_list[26] * dequant_coeffs[26];
+	DCT_block[6] = quantized_list[27] * dequant_coeffs[27];
+	DCT_block[7] = quantized_list[28] * dequant_coeffs[28];
+	DCT_block[14] = quantized_list[29] * dequant_coeffs[29];
+	DCT_block[21] = quantized_list[30] * dequant_coeffs[30];
+	DCT_block[28] = quantized_list[31] * dequant_coeffs[31];
+	DCT_block[35] = quantized_list[32] * dequant_coeffs[32];
+	DCT_block[42] = quantized_list[33] * dequant_coeffs[33];
+	DCT_block[49] = quantized_list[34] * dequant_coeffs[34];
+	DCT_block[56] = quantized_list[35] * dequant_coeffs[35];
+	DCT_block[57] = quantized_list[36] * dequant_coeffs[36];
+	DCT_block[50] = quantized_list[37] * dequant_coeffs[37];
+	DCT_block[43] = quantized_list[38] * dequant_coeffs[38];
+	DCT_block[36] = quantized_list[39] * dequant_coeffs[39];
+	DCT_block[29] = quantized_list[40] * dequant_coeffs[40];
+	DCT_block[22] = quantized_list[41] * dequant_coeffs[41];
+	DCT_block[15] = quantized_list[42] * dequant_coeffs[42];
+	DCT_block[23] = quantized_list[43] * dequant_coeffs[43];
+	DCT_block[30] = quantized_list[44] * dequant_coeffs[44];
+	DCT_block[37] = quantized_list[45] * dequant_coeffs[45];
+	DCT_block[44] = quantized_list[46] * dequant_coeffs[46];
+	DCT_block[51] = quantized_list[47] * dequant_coeffs[47];
+	DCT_block[58] = quantized_list[48] * dequant_coeffs[48];
+	DCT_block[59] = quantized_list[49] * dequant_coeffs[49];
+	DCT_block[52] = quantized_list[50] * dequant_coeffs[50];
+	DCT_block[45] = quantized_list[51] * dequant_coeffs[51];
+	DCT_block[38] = quantized_list[52] * dequant_coeffs[52];
+	DCT_block[31] = quantized_list[53] * dequant_coeffs[53];
+	DCT_block[39] = quantized_list[54] * dequant_coeffs[54];
+	DCT_block[46] = quantized_list[55] * dequant_coeffs[55];
+	DCT_block[53] = quantized_list[56] * dequant_coeffs[56];
+	DCT_block[60] = quantized_list[57] * dequant_coeffs[57];
+	DCT_block[61] = quantized_list[58] * dequant_coeffs[58];
+	DCT_block[54] = quantized_list[59] * dequant_coeffs[59];
+	DCT_block[47] = quantized_list[60] * dequant_coeffs[60];
+	DCT_block[55] = quantized_list[61] * dequant_coeffs[61];
+	DCT_block[62] = quantized_list[62] * dequant_coeffs[62];
+	DCT_block[63] = quantized_list[63] * dequant_coeffs[63];
+}
 
 // FUNCTION: BFME2 0x001D6190 size=1032 name=_IDctSlow evidence=N:ledger tier=B hypothesis:K
-
+} // extern "C"
