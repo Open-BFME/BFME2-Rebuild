@@ -7,6 +7,11 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/PlayerHealSpecialPower.h"
+#include "GameLogic/Module/PlayerHealSpecialPowerModuleData.h"
+#include "GameLogic/FXList.h"
+#include "GameLogic/ObjectCreationList.h"
+
+struct AssetLoadMode;
 // FUNCTION: BFME2 0x004C7E7E size=42 name=??0PlayerHealSpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 PlayerHealSpecialPower::PlayerHealSpecialPower(Thing *thing, const ModuleData *moduleData)
 	: SpecialPowerModule(thing, moduleData)
@@ -24,6 +29,13 @@ PlayerHealSpecialPower::~PlayerHealSpecialPower()
 }
 
 // FUNCTION: BFME2 0x004C7EC7 size=52 name=?Rva004C7EC7Update@@YAXPAX00@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void GetPlayerHealAssetList(const PlayerHealSpecialPowerModuleData *data, AssetList &assets, AssetLoadMode *context)
+{
+	if (data->m_healFX)
+		data->m_healFX->rva001E11F8(assets, (Int)context);
+	if (data->m_healOCL)
+		data->m_healOCL->rva001F0410(assets, context);
+}
 
 // FUNCTION: BFME2 0x004C7EFB size=69 name=?getModuleNameKey@PlayerHealSpecialPower@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 NameKeyType PlayerHealSpecialPower::getModuleNameKey() const
