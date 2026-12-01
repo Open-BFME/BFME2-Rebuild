@@ -4,13 +4,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "GameLogic/LivingWorldAIBuilder.h"
+
 // FUNCTION: BFME2 0x0059CEE4 size=75 name=?rva0059CEE4@LivingWorldAIBuilder@@QAEMHPAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x0059CF34 size=118 name=?rva0059CF34@LivingWorldAIBuilder@@QAEMHHPAVRva0059CFAACallee@@ABQAURva0059CFAARegion@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0059CFAA size=223 name=?rva0059CFAA@LivingWorldAIBuilder@@QAEMHHPAVRva0059CFAACallee@@ABQAURva0059CFAARegion@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0059D089 size=288 name=?rva0059D089@LivingWorldAIBuilder@@QAEMHPAURva0059D089Template@@PAVRva0059CFAACallee@@ABQAURva0059CFAARegion@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
+
 // FUNCTION: BFME2 0x0059D1A9 size=26 name=?rva0059D1A9@LivingWorldAIBuilder@@QAEMHHPAVRva0059CFAACallee@@ABQAURva0059CFAARegion@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+Real LivingWorldAIBuilder::rva0059D1A9(Int playerIndex, Int count, Rva0059CFAACallee *callee, Rva0059CFAARegion *const &region)
+{
+	return rva0059CF34(playerIndex, count + 1, callee, region);
+}
 
 // FUNCTION: BFME2 0x0059D1C3 size=26 name=?rva0059D1C3@LivingWorldAIBuilder@@QAEMHHPAVRva0059CFAACallee@@ABQAURva0059CFAARegion@@@Z evidence=?:placeholder tier=B hypothesis:K
+Real LivingWorldAIBuilder::rva0059D1C3(Int playerIndex, Int count, Rva0059CFAACallee *callee, Rva0059CFAARegion *const &region)
+{
+	return rva0059CFAA(playerIndex, count + 1, callee, region);
+}
 
 // FUNCTION: BFME2 0x0059D1DD size=198 name=?rva0059D1DD@LivingWorldAIBuilder@@QAEMHPAURva0059D089Template@@PAVRva0059CFAACallee@@ABQAURva0059CFAARegion@@@Z evidence=?:placeholder tier=B hypothesis:K
 
