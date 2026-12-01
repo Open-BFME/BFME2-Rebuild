@@ -54,6 +54,12 @@ struct PivotTransform
 };
 // SIZE 0x1C
 
+// A pivot transform captured from a bone's matrix.
+struct BoneTransform : public PivotTransform
+{
+	void Set(const Matrix3D &m);
+};
+
 struct PivotClass
 {
 	PivotClass();				// 0x00197830
