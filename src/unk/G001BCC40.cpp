@@ -10,3 +10,23 @@
 // FUNCTION: BFME2 0x001BCEE0 size=81 name=_VP6_StartDecode evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001BCF40 size=40 name=_VP6_bitread evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001BCF80 size=60 name=_InitHeaderBuffer evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "VP6/VP6Coder.h"
+
+extern "C" void VP6_StartEncode(BoolEncoder *encoder, unsigned char *buffer)
+{
+    encoder->lowValue = 0;
+    encoder->range = 255;
+    encoder->count = 0;
+    encoder->bitCount = -24;
+    encoder->buffer = buffer;
+    encoder->position = 0;
+}
+
+extern "C" void InitHeaderBuffer(HeaderBuffer *header, const unsigned char *data)
+{
+    header->data = data;
+    header->word = (((((data[0] << 8) + data[1]) << 8) + data[2]) << 8) + data[3];
+    header->bitsLeft = 32;
+    header->position = 4;
+}
