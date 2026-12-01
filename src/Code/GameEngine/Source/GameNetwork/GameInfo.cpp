@@ -61,6 +61,10 @@ void GameSlot::saveOffOriginalInfo()
 }
 
 // FUNCTION: BFME2 0x003FF0E7 size=10 name=?set@Rva003FF0E7DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void GameSlot::set(Int value)
+{
+	m_unk0x5C = value;
+}
 
 // FUNCTION: BFME2 0x003FF0F1 size=10 name=?isHuman@GameSlot@@QBE_NXZ evidence=N:ledger tier=B hypothesis:K
 Bool GameSlot::isHuman() const

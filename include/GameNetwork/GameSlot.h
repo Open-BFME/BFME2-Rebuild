@@ -109,6 +109,7 @@ public:
 	void setState(SlotState state, UnicodeString name, const GameSlotConnectInfo *info);	// 0x003FFC28
 	Bool hasMap() const { return m_hasMap; }						// +9, the map-availability flag
 	void saveOffOriginalInfo();										// 0x003FF0D4
+	void set(Int value);
 	UnsignedByte encodeHero() const;								// 0x003FF16F (packs the hero kind and its two ids into one byte)
 	UnicodeString getApparentPlayerTemplateDisplayName() const;	// 0x003FFBB4 (the template name the lobby shows: Random or Observer where the slot hides it)
 	Int getApparentPlayerTemplate() const;							// 0x003FF813
