@@ -4,9 +4,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/RegionAwardDispute.h"
+#include "GameLogic/LivingWorldPlayer.h"
+
 // FUNCTION: BFME2 0x004FBE7A size=49 name=?rva004FBE7A@RegionAwardDispute@@QAEHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Int RegionAwardDispute::countHumanPlayers()
+{
+	Int count = 0;
+	for (UnsignedInt i = 0; i < m_players.size(); ++i)
+	{
+		if (m_players[i]->m_kind == 0)
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x004FBEAB size=43 name=?contains@Rva004FBEAB@@QAE_NPAVCreateAHeroData@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004FBED6 size=184 name=?GetResolvableBy@RegionAwardDispute@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
-

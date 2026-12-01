@@ -38,6 +38,7 @@ private:
 	unsigned char m_unk0x00[0x14];				// +0x00 not yet recovered
 	int m_id;						// +0x14 (the player id)
 	friend class LivingWorldLogic;
+	friend class RegionAwardDispute;
 	friend class LivingWorldArmy;
 	friend class LivingWorldBattle;
 	friend class LivingWorldRegion;
