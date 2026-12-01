@@ -14,6 +14,7 @@
 #include "Common/AsciiString.h"
 
 class INI;
+class ObjectCreationList;
 
 class WeaponOCLNugget : public WeaponEffectNugget
 {
@@ -32,11 +33,12 @@ public:
 	// reads the base table and this class's table together.
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
-	UnsignedByte m_unk0x128[0x4];					// 0x128
+	const ObjectCreationList *m_weaponOCL;			// 0x128 friend_postProcessLoad: TheObjectCreationListStore->findObjectCreationList(WeaponOCLName)
 	AsciiString m_weaponOCLName;					// 0x12C WeaponOCLName
 };
 // SIZE 0x130
 typedef char WeaponOCLNugget_size[(sizeof(WeaponOCLNugget) == 0x130) ? 1 : -1];
+typedef char WeaponOCLNugget_off_m_weaponOCL[(offsetof(WeaponOCLNugget, m_weaponOCL) == 0x128) ? 1 : -1];
 typedef char WeaponOCLNugget_off_m_weaponOCLName[(offsetof(WeaponOCLNugget, m_weaponOCLName) == 0x12C) ? 1 : -1];
 
 #endif

@@ -4,11 +4,19 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/WeaponOCLNugget.h"
+#include "GameLogic/ObjectCreationList.h"
+#include "GameLogic/ObjectCreationListStore.h"
 // FUNCTION: BFME2 0x0050959C size=18 name=?rva0050959C@Rva0050959C@@QAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x005095AE size=77 name=?q4Notify002CC7DE@@YAXPAXPAVMade002CC7DE@@HH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005095FB size=48 name=?rva005095FB@Made002CC7DE@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void WeaponOCLNugget::friend_postProcessLoad()
+{
+	WeaponEffectNugget::friend_postProcessLoad();
+	m_weaponOCL = TheObjectCreationListStore->findObjectCreationList(m_weaponOCLName.str());
+}
 
 // FUNCTION: BFME2 0x0050962B size=47 name=?rva0050962B@Rva0050962B@@QAEXPBURva0050962BArg@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
