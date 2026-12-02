@@ -1,32 +1,40 @@
 """Compare a protected base and validated source-only candidate on the sealed Boat image."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import functools
 import hashlib
+import io
+import multiprocessing
 from time import monotonic
 import os
 from collections import Counter
 from itertools import permutations
 from pathlib import Path
+import posixpath
 import re
 import struct
 import sys
+import tarfile
 import tempfile
 from types import SimpleNamespace
 
 from common import PIN, digest, encoded, read, validate_binding, write
 from intake import reconstruct
-from gitrepo import Git
+from gitrepo import Git, safe_path
 from pool_compare import TrustedPaths, projection
 from pool_protocol import decode
 import measure as canary_measure
 from measure import audit, pin, setup_home
 from edited_functions import edited
 from diff_scope import diff_lines
-from finished_index import Owners, RealHeaders
+from finished_index import (GLOBAL as _FI_GLOBAL, MAX_SOURCE_ARCHIVE as _FI_MAX_ARCHIVE,
+                            MEMBER as _FI_MEMBER, Owners, REAL_HEADERS as _FI_REAL_HEADERS,
+                            RealHeaders, is_named_tu as _fi_is_named_tu)
 from gateway import projection as public_projection
-from progress_delta import drafts_in_use, progress
+from progress_delta import ADDRESS as _PD_ADDRESS, DRAFT as _PD_DRAFT, INCLUDE as _PD_INCLUDE, drafts_in_use, progress
 from reporting import GATES, SYMBOL, from_landing
 from emitted_data import record_pairs
+from provider_state import witnesses
 
 
 def native_commands(git, judge, revision, paths, tools):
@@ -62,7 +70,180 @@ def protected_judge(work, roots, baseline):
     judge.build.compiler_environment = compiler_environment
     if judge.checker_hash() != PIN["checker"]:
         raise ValueError("The protected native engine identity differs from the approved engine.")
+    _install_config_and_ledger_memos(judge)
     return judge
+
+
+def _install_config_and_ledger_memos(judge):
+    """Deduplicate identical immutable config JSON parses and verified ledger loads within one process."""
+    orig_config_read = getattr(judge, "_config_read", None)
+    config_lock = getattr(judge, "_CONFIG_LOCK", None)
+    if callable(orig_config_read):
+        by_digest = {}
+
+        def cached_config_read(path):
+            payload = Path(path).read_bytes()
+            sig = hashlib.sha256(payload).digest()
+            if config_lock is not None:
+                with config_lock:
+                    doc = by_digest.get(sig)
+                    if doc is None:
+                        if len(by_digest) >= 16:
+                            by_digest.pop(next(iter(by_digest)))
+                        doc = judge.json.loads(payload)
+                        by_digest[sig] = doc
+                    return doc, sig
+            doc = by_digest.get(sig)
+            if doc is None:
+                if len(by_digest) >= 16:
+                    by_digest.pop(next(iter(by_digest)))
+                doc = judge.json.loads(payload)
+                by_digest[sig] = doc
+            return doc, sig
+
+        judge._config_read = cached_config_read
+
+    orig_ledger = getattr(judge, "ledger", None)
+    if callable(orig_ledger):
+        state = {"key": None, "digests": None, "ledger": None}
+
+        def cached_ledger(job):
+            job_path = Path(job)
+            bare = str(getattr(judge, "BARE", ""))
+            names = ("map.json", "header_manifest.json", "symbols.json")
+            try:
+                main_ref = Git(Path(bare)).rev("refs/heads/main") if bare else ""
+                digests = tuple(hashlib.sha256((job_path / "config" / name).read_bytes()).digest() for name in names)
+            except Exception:
+                main_ref, digests = None, None
+            key = (bare, main_ref)
+            if (digests is not None and main_ref is not None and state["ledger"] is not None
+                    and state["key"] == key and state["digests"] == digests):
+                return state["ledger"]
+            loaded = orig_ledger(job_path)
+            if digests is not None and main_ref is not None:
+                state["key"] = key
+                state["digests"] = digests
+                state["ledger"] = loaded
+            return loaded
+
+        judge.ledger = cached_ledger
+
+
+_FORK_JUDGE_CTX = None
+
+
+def _fork_judge_one(tu):
+    judge, job, ledger = _FORK_JUDGE_CTX
+    return tu, judge.judge_tu(job, tu, ledger)
+
+
+def judge_tus_parallel(judge, job, tus, ledger):
+    """Evaluate `judge.judge_tu` across Linux fork COW workers when multiple TUs are present."""
+    if len(tus) <= 1 or os.name != "posix":
+        return {tu: judge.judge_tu(job, tu, ledger) for tu in tus}
+    raw = os.environ.get("BFME_JUDGE_WORKERS", "").strip()
+    if raw.isdigit():
+        workers = max(1, min(int(raw), len(tus), 4))
+    else:
+        workers = max(1, min(os.cpu_count() or 1, len(tus), 4))
+    if workers <= 1:
+        return {tu: judge.judge_tu(job, tu, ledger) for tu in tus}
+    # Pre-warm immutable per-process caches before fork so children share them copy-on-write.
+    retail_fn = getattr(judge, "retail_pe", None)
+    if callable(retail_fn):
+        retail_fn()
+    extent_fn = getattr(judge, "extent_evidence", None)
+    if callable(extent_fn):
+        try:
+            extent_fn(tus[0])
+        except (KeyError, TypeError, ValueError):
+            pass
+    draft_fn = getattr(judge, "draft_index", None)
+    manifest = Path(job) / "config/header_manifest.json"
+    if callable(draft_fn) and manifest.is_file():
+        try:
+            draft_fn(Path(job), manifest)
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
+    global _FORK_JUDGE_CTX
+    _FORK_JUDGE_CTX = (judge, job, ledger)
+    try:
+        ctx = multiprocessing.get_context("fork")
+        with ctx.Pool(processes=workers) as pool:
+            pairs = pool.map(_fork_judge_one, list(tus))
+        return dict(pairs)
+    finally:
+        _FORK_JUDGE_CTX = None
+
+
+_ORIG_JUDGE_COMPILED = canary_measure.judge_compiled
+
+
+def judge_compiled_fast(git, judge, side, plan, tools, job, sources, hashes, rows, results, *,
+                        timing=None, compile_seconds=0.0):
+    """Drop-in parallel-judge wrapper around `measure.judge_compiled` for multi-TU batches."""
+    if (canary_measure.judge_compiled is not _ORIG_JUDGE_COMPILED
+            or len(plan["request_paths"]) <= 1 or os.name != "posix"):
+        return canary_measure.judge_compiled(
+            git, judge, side, plan, tools, job, sources, hashes, rows, results,
+            timing=timing, compile_seconds=compile_seconds,
+        )
+    base = plan["historical_base"]
+    sha = plan["historical_" + side]
+    if timing is not None:
+        timing["compile"] = compile_seconds
+    receipts = {}
+    paths = TrustedPaths(tools, hashes)
+    (job / "obj").mkdir(parents=True, exist_ok=True)
+    for file in canary_measure.CONFIG:
+        canary_measure.data_entry(git, base, "config/" + file, job)
+    for want, value in zip(rows, results, strict=True):
+        tu = want["tu"]
+        if any(want[key] != value[key] for key in ("tu", "source", "contract")):
+            raise ValueError("A compiler result changed its input identity.")
+        canary_measure.data_entry(git, base, "expected/" + tu[4:] + ".json", job)
+        needed = {tu}
+        obj = job / "obj" / (tu.replace("/", "_") + ".obj")
+        if value["status"] == "compiled":
+            object_data = decode(value["artifact"], canary_measure.MAX_OBJECT)
+            if canary_measure.check_object(object_data) != value["sha256"]:
+                raise ValueError("The COFF does not match its compiler receipt.")
+            found = [paths.dependency(row) for row in value["includes"]]
+            if len(set(found)) != len(found):
+                raise ValueError("The compiler receipt repeated a dependency.")
+            needed.update(path for kind, path in found if kind == "source")
+            headers = {(job if kind == "source" else Path(tools[kind])) / file for kind, file in found}
+            for filename in needed:
+                target = job / filename
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(decode(sources[filename], 1024**2))
+            obj.write_bytes(object_data)
+            obj.with_suffix(".obj.includes.json").write_text(canary_measure.json.dumps(sorted(map(str, headers))))
+            obj.with_suffix(".obj.compile.json").write_text(canary_measure.json.dumps(
+                {"source_sha256": value["source"], "object_sha256": value["sha256"],
+                 "headers": {str(path): canary_measure.file_hash(path) for path in sorted(headers)},
+                 "compiler_contract": value["contract"]}))
+            receipts[tu] = obj, ""
+        elif value["status"] == "error" and isinstance(value["diagnostics"], str) and 0 < len(value["diagnostics"]) <= 2048:
+            canary_measure.data_entry(git, sha, tu, job, max_size=1024**2)
+            receipts[tu] = None, value["diagnostics"]
+        else:
+            raise ValueError("The compiler returned an unsupported outcome.")
+
+    def precompiled(work, name):
+        obj, error = receipts[name]
+        raw = (work / name).read_text(encoding="utf-8-sig", errors="replace")
+        return obj, error, judge.effective_source(name, raw)
+
+    judge.compile_tu = precompiled
+    started = monotonic()
+    try:
+        ledger = judge.ledger(job)
+        return judge_tus_parallel(judge, job, plan["request_paths"], ledger)
+    finally:
+        if timing is not None:
+            timing["compare"] = monotonic() - started
 
 
 LOCAL_LABEL = re.compile(r"\$L\d+\Z")
@@ -522,13 +703,119 @@ def difference(judge, obj, row, allow_listing):
         return None
 
 
+def _owners_for(git, judge, base):
+    """Build Owners from verified in-memory `judge.MAP` when it matches `base`, else load from git."""
+    doc = getattr(judge, "MAP", None)
+    bare = getattr(judge, "BARE", None)
+    if (isinstance(doc, dict) and isinstance(doc.get("objects"), list) and isinstance(doc.get("rows"), list)
+            and bare is not None and str(bare) == str(git.path)):
+        try:
+            if git.rev("refs/heads/main") == base:
+                owners = Owners.__new__(Owners)
+                obj_index = {}
+                for obj in doc["objects"]:
+                    identity = obj["object_id"]
+                    if identity in obj_index:
+                        raise ValueError("The trusted owner map repeats an object identity.")
+                    obj_index[identity] = obj.get("tu")
+                owners.functions = {}
+                owners.metadata = {}
+                for row in doc["rows"]:
+                    address = row.get("rva")
+                    if not isinstance(address, str) or not _PD_ADDRESS.fullmatch(address):
+                        continue
+                    rva = int(address, 16)
+                    owners.metadata[rva] = {"name": row.get("name"), "size": row.get("size")}
+                    if row.get("role") != "owned":
+                        continue
+                    if rva in owners.functions:
+                        raise ValueError("The trusted owner map repeats an owned function address.")
+                    owners.functions[rva] = (obj_index.get(row.get("object")), row.get("name") or "", row.get("size"))
+                return owners
+        except Exception:
+            pass
+    return Owners(git, base)
+
+
+class _LazyRealHeaders:
+    """Exact drop-in equivalent of `RealHeaders` that parses headers lazily on closure demand."""
+    def __init__(self, git, tree, definitions, shared_memo=None):
+        raw = git.run("archive", "--format=tar", tree, "--", "src", "include").stdout
+        if len(raw) > _FI_MAX_ARCHIVE:
+            raise ValueError("The exact source tree exceeds the progress census limit.")
+        self._definitions = definitions
+        self._memo = {} if shared_memo is None else shared_memo
+        self.includes = {}
+        self._raw_headers = {}
+        self._classes = {}
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
+            for entry in archive:
+                name = entry.name
+                if not entry.isfile() or not safe_path(name):
+                    continue
+                with archive.extractfile(entry) as stream:
+                    content = stream.read()
+                self.includes[name] = tuple(
+                    m[1].decode("utf-8", "surrogateescape")
+                    for line in content.splitlines()
+                    if b"#" in line and (m := _PD_INCLUDE.match(line))
+                )
+                if name.startswith("include/") and not name.startswith(_PD_DRAFT) and name.lower().endswith(_FI_REAL_HEADERS):
+                    self._raw_headers[name] = content
+
+    def _classes_for(self, header):
+        found = self._classes.get(header)
+        if found is not None:
+            return found
+        raw = self._raw_headers.get(header)
+        if raw is None:
+            return ()
+        sig = hashlib.sha256(raw).digest()
+        parsed = self._memo.get(sig)
+        if parsed is None:
+            parsed = self._definitions(raw.decode("utf-8", "replace"))
+            self._memo[sig] = parsed
+        self._classes[header] = parsed
+        return parsed
+
+    def resolve(self, origin, label):
+        token = label.replace("\\", "/")
+        for path in (token, "include/" + token, posixpath.join(posixpath.dirname(origin), token)):
+            candidate = posixpath.normpath(path)
+            if candidate in self.includes and candidate.startswith("include/"):
+                return candidate
+        return None
+
+    @functools.lru_cache(maxsize=4096)
+    def closure(self, owner):
+        stack = [owner]
+        seen = set()
+        while stack:
+            path = stack.pop()
+            for label in self.includes.get(path, ()):
+                child = self.resolve(path, label)
+                if child and child not in seen:
+                    seen.add(child)
+                    stack.append(child)
+        return seen
+
+    def ready(self, owner, name):
+        if not _fi_is_named_tu(owner) or owner not in self.includes:
+            return False
+        if _FI_GLOBAL.match(name):
+            return True
+        member = _FI_MEMBER.match(name)
+        return bool(member) and sum(member[1] in self._classes_for(header)
+                                    for header in self.closure(owner)) == 1
+
+
 def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None):
     from header_definitions import global_class_defs
 
     base = plan["base"]
     indexed_old, indexed_new = index(old), index(new)
     counts, rules, hints = reduction(indexed_old, indexed_new)
-    owners = Owners(git, base)
+    owners = _owners_for(git, judge, base)
     adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
     scope = edited(git, adapter, base, tip, owners)
     state = {"new": indexed_new, "gains": counts["gained"], "jt": plan["request_paths"],
@@ -542,8 +829,9 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
         return difference(judge, obj, row, own) if obj else None
 
     report = from_landing(state, prior, changed, first_difference, owners, edited=scope)
-    old_headers = RealHeaders(git, base, global_class_defs)
-    new_headers = RealHeaders(git, tip, global_class_defs)
+    header_memo = {}
+    old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo)
+    new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo)
 
     def finished(address, after):
         tree = new_headers if after else old_headers
@@ -609,24 +897,66 @@ def _with_asm_allowance(git, base):
         canary_measure.CONFIG = previous
 
 
+_ORIG_MEASURE = canary_measure.measure
+
+
+def _measure_fast(git, judge, side, plan, tools, job, *, timing=None):
+    if (canary_measure.measure is not _ORIG_MEASURE
+            or len(plan["request_paths"]) <= 1 or os.name != "posix"):
+        if timing is None:
+            return canary_measure.measure(git, judge, side, plan, tools, job)
+        return canary_measure.measure(git, judge, side, plan, tools, job, timing=timing)
+    started = monotonic()
+    try:
+        sources, hashes, rows, results, compile_s = canary_measure.compile_batch_rpc(git, side, plan)
+    except Exception:
+        if timing is not None:
+            timing["compile"] = monotonic() - started
+        raise
+    return judge_compiled_fast(
+        git, judge, side, plan, tools, job, sources, hashes, rows, results,
+        timing=timing, compile_seconds=compile_s,
+    )
+
+
 def measure_batch(git, judge, side, plan, tools, job, *, timing=None):
     """Preserve the optional assembly allowances from the protected base."""
     with _with_asm_allowance(git, plan["historical_base"]):
         cache_dir = os.environ.get("BFME_BASE_CACHE") if side == "base" else None
         if cache_dir:
             import base_cache
-            return base_cache.measure_base_with_cache(
+            results = base_cache.measure_base_with_cache(
                 git, judge, plan, tools, job, cache_dir,
-                measure_fn=canary_measure.measure, timing=timing,
+                measure_fn=_measure_fast, timing=timing,
             )
-        if timing is None:
-            return canary_measure.measure(git, judge, side, plan, tools, job)
-        return canary_measure.measure(git, judge, side, plan, tools, job, timing=timing)
+        else:
+            results = _measure_fast(git, judge, side, plan, tools, job, timing=timing)
+        resolve_extras(judge, plan, results, git=git)
+        return results
 
 
-def measure_pair(git, judge, plan, tools, base_job, head_job, *,
+def measure_pair(git, judge, plan, tools, base_job, head_job, **options):
+    old, new = _measure_pair(git, judge, plan, tools, base_job, head_job, **options)
+    for results in (old, new):
+        resolve_extras(judge, plan, results, git=git)
+    return old, new
+
+
+def resolve_extras(judge, plan, results, *, git=None):
+    if any(extra.get("select_any_candidate") for result in results.values()
+           for extra in result.get("rejected_extras", ())):
+        if (plan.get("select_any") and getattr(judge, "MAP", None) is None
+                and git is not None and plan.get("historical_base")):
+            judge.MAP = judge.json.loads(
+                git.run("cat-file", "blob", f"{plan['historical_base']}:config/map.json").stdout
+            )
+        providers = witnesses(plan["select_any"], judge) if plan.get("select_any") else ()
+        judge.resolve_batch_extras(results, providers)
+
+
+def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
                  cache_dir=None, base_timing=None, head_timing=None):
-    """Compile uncached base and head sides concurrently across host vCPUs, then judge sequentially."""
+    """Compile uncached base and head sides concurrently across host vCPUs, then judge across vCPUs."""
     if cache_dir is None:
         cache_dir = os.environ.get("BFME_BASE_CACHE")
     with _with_asm_allowance(git, plan["historical_base"]):
@@ -655,7 +985,7 @@ def measure_pair(git, judge, plan, tools, base_job, head_job, *,
                 git, judge, plan, tools, base_job, cache_root, base_sources, base_hashes,
                 hit_payloads, missed_rows, {}, timing=base_timing,
             )
-            new = canary_measure.measure(git, judge, "head", head_plan, tools, head_job, timing=head_timing)
+            new = _measure_fast(git, judge, "head", head_plan, tools, head_job, timing=head_timing)
             return old, new
 
         if workers <= 1:
@@ -664,7 +994,7 @@ def measure_pair(git, judge, plan, tools, base_job, head_job, *,
                 base_cache_mod, cache_root, base_sources, base_hashes, hit_payloads, missed_rows = base_cache_state
                 miss_timing = {} if base_timing is not None else None
                 try:
-                    miss_results = canary_measure.measure(git, judge, "base", base_plan, tools, base_job, timing=miss_timing)
+                    miss_results = _measure_fast(git, judge, "base", base_plan, tools, base_job, timing=miss_timing)
                 finally:
                     if base_timing is not None and miss_timing:
                         base_timing.update(miss_timing)
@@ -675,8 +1005,8 @@ def measure_pair(git, judge, plan, tools, base_job, head_job, *,
                     compare_s=(miss_timing or {}).get("compare", 0.0),
                 )
             else:
-                old = canary_measure.measure(git, judge, "base", base_plan, tools, base_job, timing=base_timing)
-            new = canary_measure.measure(git, judge, "head", head_plan, tools, head_job, timing=head_timing)
+                old = _measure_fast(git, judge, "base", base_plan, tools, base_job, timing=base_timing)
+            new = _measure_fast(git, judge, "head", head_plan, tools, head_job, timing=head_timing)
             return old, new
 
         b_sources, b_hashes, b_rows, b_packed = canary_measure.prepare_compile_side(git, "base", base_plan)
@@ -719,7 +1049,7 @@ def measure_pair(git, judge, plan, tools, base_job, head_job, *,
         if base_cache_state is not None:
             base_cache_mod, cache_root, base_sources, base_hashes, hit_payloads, missed_rows = base_cache_state
             miss_timing = {} if base_timing is not None else None
-            miss_results = canary_measure.judge_compiled(
+            miss_results = judge_compiled_fast(
                 git, judge, "base", base_plan, tools, base_job, b_sources, b_hashes, b_rows, b_results,
                 timing=miss_timing, compile_seconds=wall_compile,
             )
@@ -730,11 +1060,11 @@ def measure_pair(git, judge, plan, tools, base_job, head_job, *,
                 compare_s=(miss_timing or {}).get("compare", 0.0),
             )
         else:
-            old = canary_measure.judge_compiled(
+            old = judge_compiled_fast(
                 git, judge, "base", base_plan, tools, base_job, b_sources, b_hashes, b_rows, b_results,
                 timing=base_timing, compile_seconds=wall_compile,
             )
-        new = canary_measure.judge_compiled(
+        new = judge_compiled_fast(
             git, judge, "head", head_plan, tools, head_job, h_sources, h_hashes, h_rows, h_results,
             timing=head_timing, compile_seconds=0.0,
         )
@@ -776,7 +1106,7 @@ def main(admission, out):
         attach_blockers(judge, work / "head", new, baseline=old, include_symbols=True)
         objects = [(path, *(work / side / "obj" / (path.replace("/", "_") + ".obj")
                             for side in ("base", "head"))) for path in plan["request_paths"]]
-        record_pairs(judge, work / "base", objects, new)
+        record_pairs(judge, work / "head", objects, new)
         report, counts, functions = make_report(git, judge, plan, tip, old, new,
             lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"))
         if advisory_root := os.environ.get("BFME_INLINE_EXPORT"):

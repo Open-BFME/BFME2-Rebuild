@@ -6,3 +6,17 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x005D7860 size=101 name=?Rva005D7860Check@@YG_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
+#include "Common/Player.h"
+#include "GameLogic/Object.h"
+
+bool __stdcall Rva005D7860Check(Object *object)
+{
+	Player *player = object->getControllingPlayer();
+	Int balance = player->m_money.countMoney();
+	Command *command = player->getCommandPoints();
+	Real inUse = command->getCommandPointsInUse(1);
+	Real cap = command->rva002A7461();
+	if (balance > 1000 && 1.0f - inUse / cap > 0.25f)
+		return true;
+	return false;
+}
