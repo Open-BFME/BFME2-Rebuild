@@ -26,6 +26,7 @@
 #include "Common/Xfer.h"
 #include "debug/Debug.h"
 #include "Common/GlobalData.h"
+#include "Common/Player.h"
 #include "GameLogic/LivingWorldLogic.h"
 
 extern LivingWorldLogic *TheLivingWorldLogic;
@@ -46,6 +47,19 @@ GameLogic *TheGameLogic = NULL;
 // FUNCTION: BFME2 0x0023D6F0 size=10 name=?get@Rva0023D6F0SarAvgField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0023D6FA size=70 name=?rva0023D6FA@@YAHPAVObject@@@Z evidence=?:placeholder tier=A
+// Selects a player's command center for that player and stops the walk at the first one; any other
+// object continues it. The new-game setup passes it to Player::iterateObjects for each player, as
+// Zero Hour's startNewGame passes findAndSelectCommandCenter.
+Int rva0023D6FA(Object *obj)
+{
+	if (obj && obj->isKindOf(KINDOF_COMMANDCENTER))
+	{
+		UnsignedInt playerMask = obj->getControllingPlayer()->getPlayerMask();
+		TheGameLogic->selectObject(obj, true, playerMask, obj->isLocallyControlled());
+		return 0;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0023D740 size=46 name=?processProgress@GameLogic@@QAEXHH@Z evidence=N:ledger tier=A
 void GameLogic::processProgress(Int slot, Int percent)
