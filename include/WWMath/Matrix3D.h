@@ -177,6 +177,8 @@ public:
 	// Post-multiplying translations and rotations (Zero Hour's matrix3d.h).
 	void Translate(const Vector3 &t);
 	void mul(const Matrix3D &a, const Matrix3D &b);
+	// does "this = that * this"
+	void preMul(const Matrix3D &that);
 	void Rotate_X(float theta);
 	void Rotate_X(float s, float c);
 	void Rotate_Y(float theta);

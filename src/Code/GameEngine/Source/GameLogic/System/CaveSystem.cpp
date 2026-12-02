@@ -5,6 +5,19 @@
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
 
+// Retail releases the tracker vector's buffer through the game's own deallocator,
+// an out-of-line function the compiler cannot see through, so ~CaveSystem frees inline.
+void __cdecl Rva00030830GameFree(TunnelTracker **);
+
+namespace _STL
+{
+template <> _Vector_base<TunnelTracker *, allocator<TunnelTracker *> >::~_Vector_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+}
+
 // The singleton (retail VA 0x00E031F4).
 CaveSystem *TheCaveSystem = NULL;
 // Tier B; object=O004275B6 evidence=Z flags=align=A

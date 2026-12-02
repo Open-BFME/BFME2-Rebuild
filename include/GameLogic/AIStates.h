@@ -620,6 +620,7 @@ class AIEnterAndAttackState : public AIInternalMoveToState
 public:
 	AIEnterAndAttackState(StateMachine *machine);		// 0x00342EFA
 	virtual StateReturnType onEnter();
+	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();
 
 protected:
@@ -991,6 +992,7 @@ public:
 	Bool m_unk0x64;											// +0x64
 
 protected:
+	virtual Bool computePath();								// slot 17
 	virtual const char *GetSnapshotName() const;			// 0x00340D6A
 	virtual void xfer(Xfer *xfer);							// 0x00340D70: version 3; Int +0x4C, Bool +0x54/+0x55/+0x56, (v2) Int +0x50, the command source +0x58, the sub-machine +0x5C, Real +0x60, Bool +0x64, (v3) Bool +0x57
 };

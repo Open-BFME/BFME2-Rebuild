@@ -24,6 +24,10 @@ public:
     virtual void BeginTurn(Int turn, Int phase);
     void createIcon();
     void createGhostObject();
+    UnsignedByte get() const;
+    void rva004E0845();
+    Int getID() const { return m_unk0x18; }
+    const LivingWorldBuildingTemplate *getBuildingTemplate() const { return m_buildingTemplate; }
     virtual const char *GetSnapshotName() const;
 
 protected:

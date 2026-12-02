@@ -10,8 +10,31 @@
 #include "Common/ICoord2D.h"
 #include "WWLib/RefCountClass.h"
 
+// World units per height-map cell along X and Y (Zero Hour keeps it in MapObject.h).
+#define MAP_XY_FACTOR (10.0f)
+
 struct DataChunkInfo;
 class DataChunkInput;
+
+struct TargaHeader
+{
+	UnsignedByte idLength;
+	UnsignedByte colorMapType;
+	UnsignedByte imageType;
+	UnsignedByte colorMapSpecification[5];
+	UnsignedShort xOrigin;
+	UnsignedShort yOrigin;
+	UnsignedShort width;
+	UnsignedShort height;
+	UnsignedByte pixelDepth;
+	UnsignedByte descriptor;
+};
+
+class InputStream
+{
+public:
+	virtual Int read(UnsignedByte *buffer, Int numBytes) = 0;
+};
 
 class WorldHeightMap : public RefCountClass
 {
@@ -19,6 +42,7 @@ public:
 	WorldHeightMap();
 	virtual ~WorldHeightMap();
 	virtual bool parseBlendTileData(DataChunkInput &file, DataChunkInfo *info);
+	static Int countTiles(InputStream *stream, Bool *halfTile = 0);
 
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);

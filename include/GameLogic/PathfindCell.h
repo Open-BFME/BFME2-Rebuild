@@ -17,18 +17,35 @@
 #define BFME2_PATHFINDCELL_H
 
 #include <stddef.h>
+#include "Common/ICoord2D.h"
 #include "Common/GameType.h"
 
+class Object;
 class Xfer;
+struct ICoord2D;
 
 // The per-search block a cell borrows (Zero Hour's PathfindCellInfo). Only the
 // obstacle ID is placed so far: IsObstaclePresent 0x002E6C23 and the zone-change
 // walk callback 0x002E7261 read +0x28, which is Zero Hour's m_obstacleID offset.
+struct PathfindCellObjectLink;
+class Waypoint;
+
 class PathfindCellInfo
 {
 public:
-	UnsignedByte m_unk0x00[0x28];					// +0x00 (Zero Hour: open-list links, path parent, cell, costs, position, goal and position unit IDs)
+	ICoord2D m_pos;									// +0x00 the cell's coordinates (DoXfer transfers them first)
+	PathfindCellInfo *m_pathParent;					// +0x08 (Zero Hour's m_pathParent; SetParentCell stores the parent cell's info)
+	Waypoint *m_waypoint;							// +0x0C the waypoint link the search reached the cell by
+	UnsignedShort m_totalCost;						// +0x10 (Zero Hour's m_totalCost)
+	UnsignedShort m_costSoFar;						// +0x12 (Zero Hour's m_costSoFar)
+	PathfindCellObjectLink *m_objectLists[5];		// +0x14 five object lists (Zero Hour keeps goal and position unit IDs here)
 	ObjectID m_obstacleID;							// +0x28
+	// The flag word after the obstacle ID: SetOpen sets and clears bit 3; PutOnClosedList tests and
+	// sets bit 4 and RemoveFromClosedList clears it. Zero Hour has the same pair one bit higher.
+	UnsignedInt m_unkBits0 : 3;						// +0x2C bits 0..2
+	UnsignedInt m_open : 1;							// +0x2C bit 3
+	UnsignedInt m_closed : 1;						// +0x2C bit 4
+	UnsignedInt m_unkBits5 : 27;					// +0x2C bits 5..31
 };
 
 class PathfindCell
@@ -46,32 +63,69 @@ public:
 		CELL_OBSTACLE = 0x04,
 		CELL_BRIDGE_IMPASSABLE = 0x05,
 		CELL_IMPASSABLE = 0x06,
-		CELL_WATER_7 = 0x07			// BFME 2 only: IsWaterCell 0x002E9897 counts it with CELL_WATER (no name yet)
+		CELL_WATER_7 = 0x07,			// BFME 2 only: IsWaterCell 0x002E9897 counts it with CELL_WATER (no name yet)
+		CELL_WALL_EDGE = 0x08
 	};
 
 	~PathfindCell();
 
 	UnsignedInt getType() const { return m_type; }
 	UnsignedInt getLayer() const { return m_layer; }
+	Bool getPinched() const { return m_pinched; }
+	Bool getFlag22() const { return m_flag22; }
+	Bool getFlag23() const { return m_flag23; }
+	ObjectID getObstacleID() const { return m_info ? m_info->m_obstacleID : INVALID_ID; }
 	Bool IsObstaclePresent(ObjectID objID) const;			// 0x002E6C23 (Zero Hour's isObstaclePresent)
+	Bool SetType_Dirty(Int type);
+	Bool setLayer(Int layer);
+	Bool setConnectLayer(Int layer);
+	Bool addObstacle(const Object *obj, Bool impassable, ICoord2D *cellPos);
+	Bool removeObstacle(const Object *obj);
 	void setPinched(Bool pinched);							// 0x0052E0FC
+	Bool rva0052E001(Bool set);
+	Bool setFlag18(Bool set);
+	Bool rva0052E0A1(Int grade);
+	void setFlag21(Bool set);
+	Bool setFlag22(Bool set);
 	Bool setFlag23(Bool set);								// 0x0052E0CE (provisional name): false when bit 23 already equals `set`
 	PathfindCell();											// 0x0052DFF2
 	void rva0052DED3();										// 0x0052DED3, resets the cell then ReleaseInfo
+	void SetOpen(Bool open);
 	void ReleaseInfo();										// 0x0052DE5B
 	void DoXfer(Xfer *xfer);								// 0x0052D84C
+	void SetParentCell(PathfindCell *parent);				// the parent's info becomes the info's path parent
 
 	PathfindCellInfo *m_info;						// +0x00
 	UnsignedInt m_unk0x04;							// +0x04
 	UnsignedShort m_unk0x08;						// +0x08
 	UnsignedShort m_unk0x0A;						// +0x0A
-	UnsignedInt m_type : 4;							// +0x0C bits 0..3
-	UnsignedInt m_layer : 6;						// +0x0C bits 4..9, the cell's PathfindLayerEnum: 0x0052DED3 resets it to 1 (ground), 0x002E8251 compares (word & 0x3F0) with 0x10, 0x002E7ED6 and 0x002ED01E read (word >> 4) & 0x3F
-	UnsignedInt m_unkBits10 : 6;					// +0x0C bits 10..15 (0x0052DED3 clears them with the layer in one dword op)
-	UnsignedInt m_pinched : 1;						// +0x0C bit 16
-	UnsignedInt m_unkBits17 : 6;					// +0x0C bits 17..22
-	UnsignedInt m_flag23 : 1;						// +0x0C bit 23 (setFlag23 0x0052E0CE)
-	UnsignedInt m_unkBits24 : 8;					// +0x0C bits 24..31
+	union
+	{
+		struct
+		{
+			UnsignedInt m_type : 4;							// +0x0C bits 0..3
+			UnsignedInt m_layer : 6;						// +0x0C bits 4..9, the cell's PathfindLayerEnum: 0x0052DED3 resets it to 1 (ground), 0x002E8251 compares (word & 0x3F0) with 0x10, 0x002E7ED6 and 0x002ED01E read (word >> 4) & 0x3F
+			UnsignedInt m_unkBits10 : 6;					// +0x0C bits 10..15 (0x0052DED3 clears them with the layer in one dword op)
+			UnsignedInt m_pinched : 1;						// +0x0C bit 16
+			UnsignedInt m_unkBits17 : 6;					// +0x0C bits 17..22
+			UnsignedInt m_flag23 : 1;						// +0x0C bit 23 (setFlag23 0x0052E0CE)
+			UnsignedInt m_unkBits24 : 8;					// +0x0C bits 24..31
+		};
+		struct
+		{
+			UnsignedInt m_typeBits : 4;
+			UnsignedInt m_layerBits : 6;
+			UnsignedInt m_connectLayer : 6;
+			UnsignedInt m_pinchedBit : 1;
+			UnsignedInt m_flag17 : 1;
+			UnsignedInt m_flag18 : 1;
+			UnsignedInt m_slopeGrade : 2;
+			UnsignedInt m_flag21 : 1;
+			UnsignedInt m_flag22 : 1;
+			UnsignedInt m_flag23Bit : 1;
+			UnsignedInt m_highBits : 8;
+		};
+	};
 };
 
 typedef char PathfindCellSize[(sizeof(PathfindCell) == 0x10) ? 1 : -1];

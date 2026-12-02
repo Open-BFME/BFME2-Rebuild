@@ -112,6 +112,8 @@ public:
 	virtual void init();			// slot 1, 0x00205AFD
 	virtual void reset();			// slot 9, 0x00209ABE
 	virtual void update();			// slot 10, 0x0020D065
+	void initActionTemplates();		// fills the action template table (Zero Hour fills it inside init)
+	void initConditionTemplates();
 
 	enum FadeType { FADE_NONE = 0, FADE_SUBTRACT = 1, FADE_ADD = 2, FADE_SATURATE = 3, FADE_MULTIPLY = 4 };	// setFade 0x00203777
 
@@ -180,6 +182,7 @@ public:
 	void appendSequentialScript(const SequentialScript *scriptToSequence);	// 0x00207557 (queues a copy behind the script already running on the same object or team)
 	void removeSequentialScriptsOf(Script *script);	// 0x00205140 (when the script's record is flagged, drops every sequential script that was started from it)
 	void notifyOfTeamDestruction(Team *teamDestroyed);	// 0x002051B7 (Zero Hour's name: drops the team's sequential scripts and forgets it as the calling/condition team)
+	const AttackPriorityInfo *getDefaultAttackInfo() const;	// slot 0 of m_attackInfo
 	const AttackPriorityInfo *getAttackInfo(const AsciiString &setName);	// 0x00205DDD (AIUpdateInterface::m_attackInfo takes its result)
 	AttackPriorityInfo *findAttackInfo(const AsciiString &setName, Bool create);	// 0x00205D5D
 	void setPriorityDefault(ScriptAction *action);	// 0x002061D7

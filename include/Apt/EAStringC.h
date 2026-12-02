@@ -55,6 +55,7 @@ public:
     bool EqualsText(const char *text) const;
     bool EqualsTextNoCase(const char *text) const;
     bool operator==(const char *text) const; // 0x006D3230: byte-wise equality with a C string
+    bool operator!=(const EAStringC *other) const; // whether two strings hold different text
     int Compare(const char *text) const;
     int Compare(const EAStringC &other) const;
     int rva006D3670(const char *text) const;
@@ -66,6 +67,7 @@ public:
     bool operator<=(const char *other) const;
     bool operator>(const char *other) const;
     bool operator>=(const char *other) const;
+    bool nameDiffers(const char *text); // whether the text differs from a C string (the negation of operator==)
     void Reserve(int size);
     int Find(const char *text, int start = 0);
     int Find(char character, int start = 0);
