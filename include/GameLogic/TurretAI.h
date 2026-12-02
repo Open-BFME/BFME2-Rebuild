@@ -198,6 +198,7 @@ public:
 	Real getGroundUnitPitch() const;	// 0x004D7C7A
 	Real getMinIdleScanAngle() const;	// 0x004D7C88
 	Real getMaxIdleScanAngle() const;	// 0x004D7C8F
+	UnsignedInt getMinIdleScanInterval() const;
 	UnsignedInt getMaxIdleScanInterval() const;	// 0x004D7C9D
 	UnsignedInt getRecenterTime() const;	// 0x004D7CA4
 	Real getMaxDeflectionCW() const;	// 0x004D7CAB
