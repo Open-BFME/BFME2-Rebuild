@@ -46,6 +46,14 @@ struct HordeTemplateScan
 // 0x004698EE: the iterateContained visitor that fills a HordeTemplateScan.
 void hordeTemplateScanVisitor(Object *unit, void *userData);
 
+// The block interface slot 48 hands iterateContained with the visitor rva00468AEC: the experience to grant and
+// the template id of the units that receive it.
+struct HordeExperienceGrant
+{
+	Real m_amount;
+	UnsignedShort m_templateID;
+};
+
 // One banner carrier entry (the vector at +0x270): +0 the carrier's template, +4 the index getBannerCarrierIndexToUse
 // (0x0046A521) hands back. xfer (Version1, the template, the index) reads them from saves older than version 3.
 struct HordeBannerCarrier
@@ -96,6 +104,7 @@ public:
 	void checkSpecialUnitDeath(Object *unit);
 	Object *rva0046D946(Object *unit);	// non-virtual: the rider or member nearest the unit (2D)
 	void rva00468E79(Object *unit, const ThingTemplate *carrierTemplate, Bool flag);	// non-virtual: hands the template to the unit's BannerCarrierUpdate
+	void rva00473197(Object *carrier, const Object *source, Bool sameLevel, Bool flag);	// non-virtual: takes a new banner carrier into the horde
 	void rva00473125(Object *unit, ObjectID *unitID, Int slotIndex);	// non-virtual: records the unit in a formation slot, contains it and applies the horde's formation state to it
 	void rva0046A024();	// non-virtual: after five calls with no rider in conditions 0x1BB, 0x67 or 0x69, clears the wall-scaling state (slot 143 with 0)
 	HordeContainComboHorde *findComboHorde(AsciiString target);	// non-virtual: the module data's ComboHorde line for the target
