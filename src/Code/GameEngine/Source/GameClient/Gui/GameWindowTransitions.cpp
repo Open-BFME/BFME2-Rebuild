@@ -491,6 +491,46 @@ void GameWindowTransitionsHandler::setGroup(AsciiString groupName, bool immediat
 
 
 // FUNCTION: BFME2 0x001DC345 size=231 name=?reverse@GameWindowTransitionsHandler@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
+void GameWindowTransitionsHandler::reverse(AsciiString groupName)
+{
+	ScopedWin32Lock guard((LPCRITICAL_SECTION)m_criticalSectionStorage);
+	m_coord1.x = 0;
+	m_coord1.y = 0;
+	m_coord2.x = TheDisplay->getWidth();
+	m_coord2.y = TheDisplay->getHeight();
+
+	TransitionGroup *g = findGroup(groupName);
+	if (g == NULL)
+		return;
+
+	if (m_currentGroup == g)
+	{
+		m_currentGroup->reverse();
+		return;
+	}
+	if (m_pendingGroup == g)
+	{
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+		return;
+	}
+
+	if (m_currentGroup)
+	{
+		m_currentGroup->skip();
+		m_currentGroup->retire();
+	}
+	if (m_pendingGroup)
+	{
+		m_pendingGroup->skip();
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+	}
+	m_currentGroup = g;
+	m_currentGroup->init();
+	m_currentGroup->skip();
+	m_currentGroup->reverse();
+}
 
 
 // FUNCTION: BFME2 0x001DC42C size=166 name=?remove@GameWindowTransitionsHandler@@QAEXVAsciiString@@_N@Z evidence=N:ledger tier=A
@@ -521,6 +561,19 @@ void GameWindowTransitionsHandler::remove(AsciiString groupName, bool skipPendin
 
 
 // FUNCTION: BFME2 0x001DC4D2 size=170 name=?getNewGroup@GameWindowTransitionsHandler@@QAEPAVTransitionGroup@@VAsciiString@@@Z evidence=N:ledger tier=A
+TransitionGroup *GameWindowTransitionsHandler::getNewGroup(AsciiString groupName)
+{
+	if (groupName.isEmpty())
+		return NULL;
+
+	if (findGroup(groupName))
+		return NULL;
+
+	TransitionGroup *g = new TransitionGroup;
+	g->setName(groupName);
+	m_transitionGroupList.push_back(g);
+	return g;
+}
 
 // FUNCTION: BFME2 0x001DC5EC size=74 name=?rva001DC5EC@GameWindowTransitionsHandler@@QAEXXZ evidence=?:placeholder tier=A
 void GameWindowTransitionsHandler::finishTransitions()
