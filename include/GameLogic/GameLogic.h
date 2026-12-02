@@ -157,6 +157,7 @@ public:
 	void rva0023CD9E(Bool paused, Int mode, Bool affectInput);	// 0x0023CD9E
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
+	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
 
 	UnsignedInt getFrame() const { return m_frame; }
 	Bool getCommandButtonOverride(const AsciiString &commandSetName, Int slot, const CommandButton **button);	// looks up (slot, command set name) in the override tree at +0x24 and hands back its CommandButton
