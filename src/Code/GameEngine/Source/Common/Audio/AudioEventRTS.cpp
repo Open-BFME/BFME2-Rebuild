@@ -110,6 +110,10 @@ int AudioEventRTS::rva002D95F1() const
 }
 
 // FUNCTION: BFME2 0x002D95FE size=10 name=?rva002D95FE@AudioEventRTS@@QAEX_N@Z evidence=N:ledger
+void AudioEventRTS::rva002D95FE(bool value)
+{
+	m_unk49 = value;
+}
 
 // FUNCTION: BFME2 0x002D9608 size=26 name=?rva002D9608@Rva002D9608@@QAE_NXZ evidence=?:placeholder
 bool AudioEventRTS::rva002D9608()

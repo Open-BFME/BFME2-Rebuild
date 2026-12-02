@@ -39,6 +39,7 @@ public:
     int rva002D95C8() const;
     void rva002D95D5(int id);
     int rva002D95F1() const;
+    void rva002D95FE(bool value);
     void clampDelay(float minimum, float maximum); // 0x002D9BDC: m_delay limited to the range
     const AsciiString *getEventName() const; // 0x002D9AC3: the event info's audio name, or the empty string
     bool rva002D9608();
