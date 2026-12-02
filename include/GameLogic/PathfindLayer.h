@@ -29,16 +29,23 @@
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
 
+class Bridge;
 class PathfindCell;
 class PolygonTrigger;
 class Xfer;
+enum PathfindLayerEnum;
 
 class PathfindLayer
 {
 public:
 	PathfindLayer();												// 0x003666C6
+	Bool init(Bridge *bridge, PathfindLayerEnum layer);
+	Bool init(PolygonTrigger *area, PathfindLayerEnum layer);
 	PathfindCell *getCell(Int x, Int y);							// 0x00366626
+	Bool isUsed();
+	void setZone(Int zone);
 	void releaseCells();											// 0x003667D4 (provisional name)
+	void allocateCells(const IRegion2D *extent);
 	void reset();													// 0x00366DEC
 	void xfer(Xfer *xfer);											// 0x003666FD
 	void AddArea(void *area);										// 0x003665BB (the map types the trigger as void *)
@@ -55,12 +62,14 @@ public:
 	Int m_unk0x28;								// +0x28
 	Int m_unk0x2C;								// +0x2C, -1
 	Bool m_unk0x30;								// +0x30
-	Int m_unk0x34;								// +0x34
+	Bridge *m_unk0x34;
 	PolygonTrigger *m_areas;					// +0x38
 	Int m_unk0x3C;								// +0x3C, -1
 };
 
 typedef char PathfindLayer_off_m_areas[(offsetof(PathfindLayer, m_areas) == 0x38) ? 1 : -1];
 typedef char PathfindLayerSize[(sizeof(PathfindLayer) == 0x40) ? 1 : -1];
+
+Int isGroundOrBridgeLayer(Int layer);
 
 #endif

@@ -14,15 +14,20 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
+#include "WWLib/mempool.h"
 
+class Coord2D;
 enum PathfindLayerEnum;
 
 class PathNode
 {
 public:
   const Coord3D *getPosition() const { return &m_pos; } // inline (Zero Hour's): the move-away states copy +0x0C
-	PathNode(const Coord3D *pos, PathfindLayerEnum layer);	// 0x0026212A
+	PathNode(const Coord3D *pos, PathfindLayerEnum layer) throw();
 	PathNode *prependToList(PathNode *list);				// 0x00262161
+	PathNode *getNextOptimized(Coord2D *dir, Real *length);
+
+	static ObjectPoolClass<PathNode, 128> s_allocator;
 
 	PathNode *m_nextOpti;						// +0x00
 	PathNode *m_prev;							// +0x04
