@@ -13,7 +13,6 @@
 #include "GameLogic/Module/TransportContain.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "Common/Coord3D.h"
-#include "Common/ModelConditionFlags.h"
 #include "GameLogic/Module/HordeMeleeBase.h"
 #include "GameLogic/Module/HordeContainModuleData.h"
 
@@ -47,14 +46,6 @@ struct HordeTemplateScan
 // 0x004698EE: the iterateContained visitor that fills a HordeTemplateScan.
 void hordeTemplateScanVisitor(Object *unit, void *userData);
 
-// The block interface slot 48 hands iterateContained with the visitor rva00468AEC: the experience to grant and
-// the template id of the units that receive it.
-struct HordeExperienceGrant
-{
-	Real m_amount;
-	UnsignedShort m_templateID;
-};
-
 // One banner carrier entry (the vector at +0x270): +0 the carrier's template, +4 the index getBannerCarrierIndexToUse
 // (0x0046A521) hands back. xfer (Version1, the template, the index) reads them from saves older than version 3.
 struct HordeBannerCarrier
@@ -74,19 +65,6 @@ struct HordeFormationSlot
 	Int m_unk0x18;						// +0x18
 };
 typedef char HordeFormationSlot_size[(sizeof(HordeFormationSlot) == 0x1C) ? 1 : -1];
-
-// The quarrel instigateQuarrel (interface slot 106) starts and interface slot 107 ends (+0x1AC; the constructor
-// zeroes both ids): the two quarrelling members, the conditions set on them and the conditions set on the
-// rest of the horde.
-class HordeQuarrel
-{
-public:
-	ObjectID m_instigatorID;					// +0x00 (horde +0x1AC) a random member
-	ObjectID m_targetID;						// +0x04 (+0x1B0) the member closest to the horde's centre
-	ModelConditionFlags m_quarrelerConditions;	// +0x08 (+0x1B4)
-	ModelConditionFlags m_onlookerConditions;	// +0x54 (+0x200)
-};
-typedef char HordeQuarrel_size[(sizeof(HordeQuarrel) == 0xA0) ? 1 : -1];
 
 class HordeMeleeSwarm;
 
@@ -114,11 +92,10 @@ public:
 	void rva0046E740(Int);	// 0x0046E740 (not written yet)
 	Bool isPositionBehindUnit(Object *unit, const Coord3D *position);	// 0x00469012 (the map's class is HorseHordeContain)
 	Bool rva00468CB6(AIUpdateInterface *ai, Object *obj);	// non-virtual, `this` unused: the AI is allowed (slot 111) and its state machine's goal is obj or shares obj's owning object
-	UpdateModule *findBannerCarrierUpdate(Object *unit);	// non-virtual, `this` unused: the unit's BannerCarrierUpdate
+	UpdateModule *findBannerCarrierUpdate(Object *unit);	// non-virtual, `this` unused: the unit's BannerCarrierUpdate (not written yet)
 	void checkSpecialUnitDeath(Object *unit);
 	Object *rva0046D946(Object *unit);	// non-virtual: the rider or member nearest the unit (2D)
 	void rva00468E79(Object *unit, const ThingTemplate *carrierTemplate, Bool flag);	// non-virtual: hands the template to the unit's BannerCarrierUpdate
-	void rva00473197(Object *carrier, const Object *source, Bool sameLevel, Bool flag);	// non-virtual: takes a new banner carrier into the horde
 	void rva00473125(Object *unit, ObjectID *unitID, Int slotIndex);	// non-virtual: records the unit in a formation slot, contains it and applies the horde's formation state to it
 	void rva0046A024();	// non-virtual: after five calls with no rider in conditions 0x1BB, 0x67 or 0x69, clears the wall-scaling state (slot 143 with 0)
 	HordeContainComboHorde *findComboHorde(AsciiString target);	// non-virtual: the module data's ComboHorde line for the target
@@ -325,13 +302,9 @@ public:
 	_STL::map<Int, Int> m_slotIndexByMemberID;						// +0x17C; xfer: a count, then (ObjectID, Int) pairs; maps a member's id to its index in m_formationSlots (operator[] 0x0028932C, find 0x00388F63)
 	_STL::vector<HordeFormationSlot> m_formationSlots;		// +0x188; 0x1C-byte entries, indexed through m_slotIndexByMemberID (the divide by 0x1C in 0x00470B21 is its size())
 	_STL::list<Int> m_unk0x194;							// +0x194; xfer: a count, then Ints (push_back 0x0005548F); 0x0046AF12 picks one at random
-	Bool m_unk0x198;                               // +0x198; zero in the constructor; assignSpotToUnit builds the slots (primary slot 33) while it is clear
-	UnsignedByte m_gap0x199[3];
+	UnsignedByte m_gap0x198[4];
 	UnsignedInt m_unk0x19C;                        // +0x19C; xfer UnsignedInt
-	UnsignedByte m_gap0x1A0[0xC];
-	HordeQuarrel m_quarrel;                        // +0x1AC; xfer: the two ids, then the two condition sets
-	_STL::map<ObjectID, Int> m_unk0x24C;           // +0x24C; its clear and destructor are map<ObjectID, int>'s; interface slot 107 clears it
-	UnsignedByte m_gap0x258[0xC];
+	UnsignedByte m_gap0x1A0[0xC4];
 	ObjectID m_unk0x264;                           // +0x264; zero in the constructor; HordeContainInterface slot 97 (0x00468F68) counts it and +0x26C, 0x0046936B clears whichever equals a dying unit's id
 	Int m_unk0x268;                                // +0x268; xfer Int
 	ObjectID m_unk0x26C;								// +0x26C; HordeContainInterface slot 70 (0x0046D372) looks this object up
@@ -386,8 +359,6 @@ typedef char HordeContain_off_m_unk0x280[(offsetof(HordeContain, m_unk0x280) == 
 typedef char HordeContain_off_m_unk0x284[(offsetof(HordeContain, m_unk0x284) == 0x284) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x288[(offsetof(HordeContain, m_unk0x288) == 0x288) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x2C8[(offsetof(HordeContain, m_unk0x2C8) == 0x2C8) ? 1 : -1];
-typedef char HordeContain_off_m_quarrel[(offsetof(HordeContain, m_quarrel) == 0x1AC) ? 1 : -1];
-typedef char HordeContain_off_m_unk0x24C[(offsetof(HordeContain, m_unk0x24C) == 0x24C) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x2F4[(offsetof(HordeContain, m_unk0x2F4) == 0x2F4) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x298[(offsetof(HordeContain, m_unk0x298) == 0x298) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x264[(offsetof(HordeContain, m_unk0x264) == 0x264) ? 1 : -1];

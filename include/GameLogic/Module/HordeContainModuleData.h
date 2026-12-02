@@ -5,37 +5,10 @@
 #include <list>
 #include <set>
 #include <vector>
-#include "Common/Coord2D.h"
 #include "Common/Rva002390CB.h"
 #include "GameLogic/Module/TransportContainModuleData.h"
 
 class HordeContainSplitEntry;
-
-// One Position of a RankInfo line (16 bytes): the member's offset in the formation, then the rank and the
-// position index of the member it follows ("Leader <rank> <index>"; -1 without a Leader token).
-struct HordeContainRankPosition
-{
-  Coord2D m_pos;      // +0x0
-  Int m_leaderRank;   // +0x8
-  Int m_leaderIndex;  // +0xC
-};
-
-// One RankInfo line (parseRankInfo news 0x38 bytes; the ledger names its constructor HordeContainRankInfo).
-// findRankInfo finds the entry whose rank matches, pickRandomRankTemplate hands its unit type to
-// ThingFactory::findTemplate, the weapon conditions go to the member in primary slot 32.
-class HordeContainRankInfo
-{
-public:
-  HordeContainRankInfo();
-
-  Int m_rank;                                           // +0x00 RankNumber
-  AsciiString m_unitType;                               // +0x04 UnitType
-  _STL::vector<HordeContainRankPosition> m_positions;   // +0x08 Position (one per token)
-  WeaponSetFlags m_grantedWeaponCondition;              // +0x14 GrantedWeaponCondition
-  WeaponSetFlags m_revokedWeaponCondition;              // +0x24 RevokedWeaponCondition
-  Bool m_hasWeaponConditions;                           // +0x34 set by either condition token
-};
-typedef char HordeContainRankInfo_size[(sizeof(HordeContainRankInfo) == 0x38) ? 1 : -1];
 
 // One ComboHorde line ("Target:<name> Result:<name> [InitiateVoice:<sound>]"; parseHordeContainComboHorde
 // news 0x10 bytes).
@@ -48,6 +21,14 @@ public:
 };
 typedef char HordeContainComboHorde_size[(sizeof(HordeContainComboHorde) == 0x10) ? 1 : -1];
 
+// One RankInfo line of the module data (the parse is 0x0047414D). Only the two leading members are recovered: +0 is the rank
+// number 0x00469294 compares, +4 the unit type name 0x0046AF12 passes to ThingFactory::findTemplate; the parse allocates more.
+struct HordeRankInfo
+{
+  Int m_rank;           // +0x0
+  AsciiString m_unitType; // +0x4
+};
+
 class HordeContainModuleData : public TransportContainModuleData
 {
 public:
@@ -57,9 +38,9 @@ public:
   virtual const HordeContainModuleData *getHordeModuleData() const { return this; }
   static void buildFieldParse(MultiIniFieldParse &parse);
   static ModuleData *friend_newModuleData(INI *ini);
-  HordeContainRankInfo *findRankInfo(Int rank) const;
+  HordeRankInfo *rva00469294(Int rank) const;
 
-  _STL::vector<HordeContainRankInfo *> RankInfos; // offset=0x18C: the RankInfo lines; findRankInfo finds the entry whose rank matches
+  _STL::vector<HordeRankInfo *> RankInfos; // offset=0x18C: the RankInfo lines; 0x00469294 finds the entry whose rank matches, 0x0046AF12 hands its unit type to ThingFactory::findTemplate
   _STL::vector<HordeContainComboHorde *> ComboHordes; // +0x198 ComboHorde
   _STL::vector<HordeContainSplitEntry *> SplitHordes; // offset=0x1A4: the SplitHordes lines (HordeContain interface slot 127, 0x004698BC, tests it for empty); ends at 0x1B0
   AsciiString AlternateFormation; // Name of the alternate formation passed to ThingFactory::findTemplate.
