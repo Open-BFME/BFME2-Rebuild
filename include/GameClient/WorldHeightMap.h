@@ -37,6 +37,8 @@ public:
 	virtual Int read(UnsignedByte *buffer, Int numBytes) = 0;
 };
 
+struct RGBColor;
+
 class WorldHeightMap : public RefCountClass
 {
 public:
@@ -48,6 +50,7 @@ public:
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
