@@ -17,6 +17,7 @@
 #define BFME2_PATHFINDCELL_H
 
 #include <stddef.h>
+#include "Common/ICoord2D.h"
 #include "Common/GameType.h"
 
 class Xfer;
@@ -24,10 +25,18 @@ class Xfer;
 // The per-search block a cell borrows (Zero Hour's PathfindCellInfo). Only the
 // obstacle ID is placed so far: IsObstaclePresent 0x002E6C23 and the zone-change
 // walk callback 0x002E7261 read +0x28, which is Zero Hour's m_obstacleID offset.
+struct PathfindCellObjectLink;
+class Waypoint;
+
 class PathfindCellInfo
 {
 public:
-	UnsignedByte m_unk0x00[0x28];					// +0x00 (Zero Hour: open-list links, path parent, cell, costs, position, goal and position unit IDs)
+	ICoord2D m_pos;									// +0x00 the cell's coordinates (DoXfer transfers them first)
+	PathfindCellInfo *m_pathParent;					// +0x08 (Zero Hour's m_pathParent; SetParentCell stores the parent cell's info)
+	Waypoint *m_waypoint;							// +0x0C the waypoint link the search reached the cell by
+	UnsignedShort m_totalCost;						// +0x10 (Zero Hour's m_totalCost)
+	UnsignedShort m_costSoFar;						// +0x12 (Zero Hour's m_costSoFar)
+	PathfindCellObjectLink *m_objectLists[5];		// +0x14 five object lists (Zero Hour keeps goal and position unit IDs here)
 	ObjectID m_obstacleID;							// +0x28
 	// The flag word after the obstacle ID: SetOpen sets and clears bit 3; PutOnClosedList tests and
 	// sets bit 4 and RemoveFromClosedList clears it. Zero Hour has the same pair one bit higher.
@@ -67,6 +76,7 @@ public:
 	void SetOpen(Bool open);
 	void ReleaseInfo();										// 0x0052DE5B
 	void DoXfer(Xfer *xfer);								// 0x0052D84C
+	void SetParentCell(PathfindCell *parent);				// the parent's info becomes the info's path parent
 
 	PathfindCellInfo *m_info;						// +0x00
 	UnsignedInt m_unk0x04;							// +0x04
