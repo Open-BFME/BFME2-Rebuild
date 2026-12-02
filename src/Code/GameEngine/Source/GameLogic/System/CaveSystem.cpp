@@ -5,6 +5,19 @@
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
 
+// Retail releases the tracker vector's buffer through the game's own deallocator,
+// an out-of-line function the compiler cannot see through, so ~CaveSystem frees inline.
+void __cdecl Rva00030830GameFree(TunnelTracker **);
+
+namespace _STL
+{
+template <> _Vector_base<TunnelTracker *, allocator<TunnelTracker *> >::~_Vector_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+}
+
 // The singleton (retail VA 0x00E031F4).
 CaveSystem *TheCaveSystem = NULL;
 // Tier B; object=O004275B6 evidence=Z flags=align=A
@@ -104,3 +117,33 @@ void CaveSystem::registerNewCave(Int theIndex)
 }
 
 // FUNCTION: BFME2 0x00427738 size=216 name=?DoXfer@CaveSystem@@UAEXPAVXfer@@@Z evidence=N:ledger
+void CaveSystem::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+
+	UnsignedShort count = m_tunnelTrackerVector.size();
+	*xfer == count;
+
+	TunnelTracker *tracker;
+	if (xfer->IsStoring())
+	{
+		for (std::vector<TunnelTracker *>::iterator it = m_tunnelTrackerVector.begin(); it != m_tunnelTrackerVector.end(); ++it)
+		{
+			tracker = *it;
+			*xfer == *tracker;
+		}
+	}
+	else
+	{
+		// Loading rebuilds the list, so it has to start empty.
+		if (!m_tunnelTrackerVector.empty())
+			throw XferException(5, 0);
+
+		for (UnsignedShort i = 0; i < count; ++i)
+		{
+			tracker = new TunnelTracker;
+			*xfer == *tracker;
+			m_tunnelTrackerVector.push_back(tracker);
+		}
+	}
+}

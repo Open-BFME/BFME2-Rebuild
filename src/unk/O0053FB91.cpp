@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "WWMath/Matrix3D.h"
+#include "WWMath/Quaternion.h"
+
 // FUNCTION: BFME2 0x0053FB91 size=109 name=?rva0053FB91@Rva0053FB91@@QAE_NPAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053FBFE size=131 name=?rva0053FBFE@Rva0053FBFE@@QAEXPAVDataChunkOutput@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -22,6 +25,24 @@
 // FUNCTION: BFME2 0x0053FCEA size=14 name=?advanceCursor@@YAXAAURva0053FCEACursor@@H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053FCF8 size=238 name=?Build_Matrix3D@@YAAAVMatrix3D@@ABVQuaternion@@AAV1@@Z evidence=N:ledger tier=B hypothesis:K
+Matrix3D &Build_Matrix3D(const Quaternion &q, Matrix3D &out)
+{
+	out[0][0] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
+	out[0][1] = (float)(2.0 * (q[0] * q[1] - q[2] * q[3]));
+	out[0][2] = (float)(2.0 * (q[2] * q[0] + q[1] * q[3]));
+
+	out[1][0] = (float)(2.0 * (q[0] * q[1] + q[2] * q[3]));
+	out[1][1] = (float)(1.0 - 2.0f * (q[2] * q[2] + q[0] * q[0]));
+	out[1][2] = (float)(2.0 * (q[1] * q[2] - q[0] * q[3]));
+
+	out[2][0] = (float)(2.0 * (q[2] * q[0] - q[1] * q[3]));
+	out[2][1] = (float)(2.0 * (q[1] * q[2] + q[0] * q[3]));
+	out[2][2] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[0] * q[0]));
+
+	out[0][3] = out[1][3] = out[2][3] = 0.0f;
+
+	return out;
+}
 
 // FUNCTION: BFME2 0x0053FE64 size=185 name=?Rva0053FE64Get@@YA?AVRva0053FDE6@@MPAV1@H0H0H0H@Z evidence=?:placeholder tier=B hypothesis:K
 
