@@ -187,7 +187,7 @@ Int PlayerList::rva002A7C0B(Bool flag)
 			continue;
 		if (!player->rva002AA245())
 			continue;
-		if (((const Rva002AA22AByteField *)player)->get())
+		if (player->getIsPlayerDeadByte())
 			continue;
 		if (player->isPlayerObserver())
 			continue;

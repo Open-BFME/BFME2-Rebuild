@@ -42,6 +42,7 @@
 #include "Common/GameMessageTranslator.h"
 #include "GameClient/CommandXlat.h"
 
+class BuffManager;
 class Drawable;
 class FrustumClass;
 class FontLibrary;
@@ -122,6 +123,7 @@ public:
 	virtual void *rva0004C8DD() = 0;							// slot 50, 0x0004C8DD
 	virtual void setFrameRate(Real msecsPerFrame) = 0;			// slot 51, 0x0004C6C6
 
+	void rva00239A10(BuffManager *buffManager);				// 0x00239A10 (map: a placeholder on Rva00239A10): unregisters a BuffManager
 	DrawableTOCEntry *findTOCEntryByName(AsciiString name);		// 0x00239C5E
 	void addIconLayer(int layer, Drawable *drawable);	// 0x00239FCC
 	DrawableTOCEntry *findTOCEntryById(unsigned short id);		// 0x002399EB

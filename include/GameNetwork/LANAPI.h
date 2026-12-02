@@ -319,6 +319,7 @@ public:
 
 protected:
 	friend class AptLanLobby;	// AptLanLobby::MPOwnerValidatGameInfo 0x00444208 and GetValidSelectedGameInfo 0x00444165 call ValidateGameInfo
+	void handleGameStart(LANMessage *message, const BfmeNetAddress *address, Bool wotr);	// 0x00582EB0
 	void handleRequestLobbyLeave(LANMessage *message, const BfmeNetAddress *address);	// 0x005815AB
 	void handleRequestLocations(LANMessage *message, const BfmeNetAddress *address);	// 0x00581795
 	void handleGameAnnounce(LANMessage *message, const BfmeNetAddress *address);		// 0x00581984

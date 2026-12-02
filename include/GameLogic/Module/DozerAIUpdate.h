@@ -143,6 +143,7 @@ public:
 	virtual DozerAIInterface *getDozerAIInterface() { return this; }
 
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void aiDoCommand(const AICommandParms *parms);						// AICommandInterface slot 0
 	virtual UpdateSleepTime update();
 	virtual void onDelete();													// (shared with DozerAIInterface slot 0)
 	virtual Object *construct(const ThingTemplate *what, const Coord3D *pos, Real angle,

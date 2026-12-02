@@ -132,6 +132,15 @@ void PSPlayerStats::reset()
 // FUNCTION: BFME2 0x0055405A size=120 name=??1PSThreadClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0055436A size=79 name=??0PSThreadClass@@QAE@PAX@Z evidence=N:ledger tier=B hypothesis:cohesion
+PSThreadClass::PSThreadClass(MutexClass *queueMutex)
+	: ThreadClass(0)
+{
+	m_queueMutex = queueMutex;
+	m_doneTryingToLogin = false;
+	m_sawLocalData = false;
+	m_loginOK = false;
+	m_opCount = 0;
+}
 
 // FUNCTION: BFME2 0x005543D5 size=142 name=?rva005543D5@Rva005543D5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

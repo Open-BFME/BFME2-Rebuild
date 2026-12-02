@@ -66,6 +66,7 @@ public:
 	TileData();									// 0x00111850
 	virtual ~TileData();
 
+	UnsignedShort *getDataPtr() { return m_tileData; }
 	RefCountClass *getGapCountedRef();			// 0x00111772: the counted pointer, with a reference added
 	RefCountClass *getGapCounted() const;		// 0x00111784
 	void setGapCounted(RefCountClass *object);	// 0x0011178B
