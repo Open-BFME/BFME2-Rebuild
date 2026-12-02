@@ -57,7 +57,7 @@ Real Vector3::Quick_Distance(const Vector3 &p1, const Vector3 &p2)
 	if (mid < min) {
 		temp = mid;
 		mid = min;
-		min = mid;
+		min = temp;
 	}
 
 	return max + (11.0f / 32.0f) * mid + 0.25f * min;
