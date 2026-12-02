@@ -61,11 +61,9 @@ public:
 	virtual void slot46(Int armyID);
 
 	void registerOwnedObject(Object *object);
-	void teleportStragglersFromWallToGround(Bool filter);
 	Int apply(Int (__cdecl *check)(Object *, Int), Int argument);
 	void rva00398E4A(DamageInfo *damageInfo);
 	static NameKeyType rva0003955DA();
-	static Module *rva000395708(Object *object);	// The object's CastleMemberBehavior
 
 	void playEvaEventsForCastlePacking();
 	Bool checkForAutoPack();
@@ -79,15 +77,13 @@ public:
 	void rva0039792B();						// Adds the owned and packed objects to the pathfinder map
 	void rva00395EB8(Object *object);			// Releases a crew member: no producer, not held, selectable again
 	void rva00395F0B(Object *object);			// Holds a crew member: the castle as producer, held, unselectable
-	Bool rva003962E7(Int playerIndex, Int);	// Has a player other than playerIndex damaged the castle
 	void rva00397B03(ObjectStatusTypes status, Bool set);	// Sets or clears a status on the keep and the structures
 
-	// Unpacking: the state is 4 once the castle stands. The template's or the side's castle price is
-	// withdrawn and remembered at +0x4C.
+	// Unpacking: the state is 4 once the castle stands. The template's price is withdrawn and remembered
+	// at +0x4C.
 	Bool isUnpacked() const;
 	Bool canPlayerUnpackTemplate(Player *player, const ThingTemplate *tmpl);
 	Int chargeUnpackCost(const ThingTemplate *tmpl);
-	void chargeDefaultUnpackCost();
 	Real getUnpackReadyPercent() const;		// How far the unpack delay has run while packed
 	Real getMaxCastleRadius() const;		// MaxCastleRadius, or 0 without module data
 	NameKeyType getCastleTemplateKey();		// The module data's castle template key for the controlling player
@@ -111,8 +107,6 @@ public:
 	// and on the closest (mode 0) or farthest (mode 1) free one.
 	static Object *buildOnFoundation(ObjectID keepID, ObjectID foundationID, const ThingTemplate *tmpl, Bool force);
 	Object *buildOnClosestFoundation(const ThingTemplate *tmpl, const Coord3D *pos, Int mode);
-	// Builds and registers every structure of the side's castle build list (SidesList).
-	void buildStructuresFromBuildList(Bool instant);
 	// Whether the ID is the keep's, an object inside the castle (+0x8C), a structure's or a crew member's.
 	Bool isPartOfCastle(ObjectID id);
 
@@ -134,7 +128,7 @@ public:
 	_STL::set<ObjectID> m_8C;					// 0x8C the owned-object set
 	AsciiString m_98;							// 0x98
 	Int m_9C;									// 0x9C
-	_STL::map<Int, UnsignedInt> m_A0;			// 0xA0 the frame of each player's last damage, by player index
+	_STL::map<Int, Object *> m_A0;				// 0xA0 the packed-object map
 };
 // SIZE 0xB0
 

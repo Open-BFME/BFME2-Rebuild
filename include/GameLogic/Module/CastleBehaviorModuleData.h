@@ -21,10 +21,6 @@ class INI;
 class MultiIniFieldParse;
 class FXList;
 class Player;
-class Coord3D;
-class ThingTemplate;
-class Object;
-enum LegalBuildCode;
 
 // One FactionDecal entry: the faction's name, the decal it gets and its value.
 struct CastleFactionDecal
@@ -54,10 +50,6 @@ public:
 	// The name key of the castle template this side unpacks (CastleToUnpackForFaction), or of "kq" when the
 	// side has no entry or there is no player.
 	NameKeyType getCastleTemplateKey(Player *player) const;
-	// TheBuildAssistant's isLocationLegalToBuild with option 0x100 added and no player. CastleBehavior's
-	// buildCastleStructure calls it with ecx = its module data, and the callee pops five arguments.
-	LegalBuildCode isLocationLegalToBuild(const Coord3D *pos, const ThingTemplate *tmpl, Real angle,
-		UnsignedInt options, Object *builder) const;
 
 	Real m_repairHealthPercentPerSecond;					// +0x08 RepairHealthPercentPerSecond
 	Int m_buildVariation;									// +0x0C BuildVariation

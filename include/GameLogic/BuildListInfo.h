@@ -24,7 +24,6 @@ class BuildListInfo : public Snapshot
 {
 	friend class SidesInfo;		// SidesInfo::init 0x0032CDAA deletes its list
 	friend class Player;		// Player::setBuildList 0x002A99D2 deletes the old list
-	friend class CastleBehavior;	// CastleBehavior::buildStructuresFromBuildList keeps one on its stack
 public:
 	BuildListInfo();									// 0x0032A0CE
 	// The copy constructor (0x00329DE6) and assignment (0x003299AD) are the implicit
