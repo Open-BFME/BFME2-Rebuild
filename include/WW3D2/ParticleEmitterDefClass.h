@@ -59,6 +59,8 @@ public:
 	float Get_Fade_Time() const { return m_Info.FadeTime; }
 	float Get_Gravity() const { return m_Info.Gravity; }
 	float Get_Elasticity() const { return m_Info.Elasticity; }
+	Vector3Randomizer *Get_Creation_Volume() const;
+	Vector3Randomizer *Get_Velocity_Random() const;
 	Vector3 Get_Velocity() const { return Vector3(m_Info.Velocity.X, m_Info.Velocity.Y, m_Info.Velocity.Z); }
 	Vector3 Get_Acceleration() const { return Vector3(m_Info.Acceleration.X, m_Info.Acceleration.Y, m_Info.Acceleration.Z); }
 	unsigned int Get_Burst_Size() const { return m_InfoV2.BurstSize; }

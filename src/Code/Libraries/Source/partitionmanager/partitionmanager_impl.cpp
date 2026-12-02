@@ -33,6 +33,17 @@
 // FUNCTION: BFME2 0x00626AF0 size=669 name=?_GetObjectsInRange@PartitionManagerImpl@@QAEXPAURva009F39F0Result@@PAURva009F4130NodeList@@IHHHHHHHPAXMPBURva009F4130Range@@P6AM22M@ZPAVBfmeThingEQ@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00626DB0 size=45 name=?rangeDistSq@@YAHHHH@Z evidence=N:ledger tier=B hypothesis:K
+int rangeDistSq(int lo, int len, int x)
+{
+	if (x < lo)
+		return (lo - x - 1) * (lo - x - 1);
+	if (x >= lo + len)
+	{
+		int d = x - lo - len;
+		return d * d;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00626FB0 size=100 name=?bfmeIndexER@BfmeHostER@@QAEIM@Z evidence=N:ledger tier=B hypothesis:K
 

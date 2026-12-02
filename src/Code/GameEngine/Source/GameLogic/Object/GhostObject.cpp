@@ -11,6 +11,9 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/GhostObject.h"
 #include "GameLogic/GhostObjectManager.h"
+#include "Common/ThingTemplate.h"
+
+extern GhostObjectManager *TheGhostObjectManager;
 // FUNCTION: BFME2 0x00305927 size=4 name=?ShroudGetGeometryInfo@GhostObject@@UBEPBVGeometryInfo@@XZ evidence=N:ledger tier=B hypothesis:name:Z
 const GeometryInfo *GhostObject::ShroudGetGeometryInfo() const
 {
@@ -54,6 +57,18 @@ void GhostObjectManager::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x0030596C size=137 name=?Rva0030596CIntersects@@YA_NPAXUPlaceCoord@@M@Z evidence=?:placeholder tier=B hypothesis:K
+Bool isGhostObjectInTheWay(const ThingTemplate *thing, Coord3D pos, Real angle)
+{
+	for (GhostObject *ghost = TheGhostObjectManager->getFirstGhostObject(); ghost != NULL; ghost = ghost->getNextGhostObject())
+	{
+		const GeometryInfo *geometry = ghost->ShroudGetGeometryInfo();
+		const Coord3D *ghostPos = ghost->ShroudGetPosition();
+		Real ghostAngle = ghost->ShroudGetOrientation();
+		if (geometry->CollidesWith(*ghostPos, ghostAngle, thing->m_geometryInfo, pos, angle))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003059F5 size=154 name=?xfer@GhostObject@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
 void GhostObject::xfer(Xfer *xfer)

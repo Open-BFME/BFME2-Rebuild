@@ -5,6 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
+#include "GameClient/GameText.h"
+
+namespace StrategicHUD
+{
+UnicodeString FormatRankString(Int rank);
+}
+
 // FUNCTION: BFME2 0x005F5FD9 size=24 name=?rva005F5FD9@Rva005F5FD9@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F5FF1 size=14 name=?rva005F5FF1@Rva005F5FF1@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -50,6 +59,17 @@
 // FUNCTION: BFME2 0x005F6306 size=8 name=?hideLeaderRankProgress@Rva005F6306@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005F632A size=194 name=?FormatRankString@StrategicHUD@@YA?AVUnicodeString@@H@Z evidence=N:ledger tier=A
+UnicodeString StrategicHUD::FormatRankString(Int rank)
+{
+	UnicodeString result;
+	if (rank >= 0)
+	{
+		static AsciiString rankLabel("APT:RankLabel");
+		UnicodeString fmt = TheGameText->fetch(rankLabel, 0);
+		result.format(fmt.str(), rank);
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x005F63EC size=77 name=?rva005F63EC@Impl@HeroArmyDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=?:placeholder tier=A
 

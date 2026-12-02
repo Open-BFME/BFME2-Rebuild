@@ -100,8 +100,22 @@ void MissileUpdate::projectileFireAtObjectOrPosition(Object *victim, const Coord
 }
 
 // FUNCTION: BFME2 0x004A7767 size=48 name=?rva004A7767@MissileUpdate@@QAEXXZ evidence=?:placeholder
+void MissileUpdate::rva004A7767()
+{
+	if (m_frame <= TheGameLogic->getFrame() - 3)
+	{
+		if (m_40)
+			TheGameLogic->destroyObject(getObject());
+		Rva004A7530Set(5);
+	}
+}
 
 // FUNCTION: BFME2 0x004A7797 size=33 name=?rva004A7797@MissileUpdate@@QAEXXZ evidence=?:placeholder
+void MissileUpdate::rva004A7797()
+{
+	if (TheGameLogic->getFrame() - m_frame >= getMissileUpdateModuleData()->m_ignitionDelay)
+		Rva004A7530Set(2);
+}
 
 // FUNCTION: BFME2 0x004A77B8 size=149 name=??0MissileUpdateModuleData@@QAE@XZ evidence=N:ledger
 MissileUpdateModuleData::MissileUpdateModuleData()
@@ -191,24 +205,43 @@ void MissileUpdate::Rva004A75A3Init()
 	Rva004A7530Set(7);
 }
 
-void MissileUpdate::rva004A7767()
-{
-	if (m_frame <= TheGameLogic->getFrame() - 3)
-	{
-		if (m_40)
-			TheGameLogic->destroyObject(getObject());
-		Rva004A7530Set(5);
-	}
-}
-
-void MissileUpdate::rva004A7797()
-{
-	if (TheGameLogic->getFrame() - m_frame >= getMissileUpdateModuleData()->m_ignitionDelay)
-		Rva004A7530Set(2);
-}
-
 // FUNCTION: BFME2 0x004A7A86 size=112 name=?rva004A7A86@MissileUpdate@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void MissileUpdate::rva004A7A86(int)
+{
+	if (TheGameLogic->getFrame() >= m_98)
+	{
+		if (getMissileUpdateModuleData()->m_detonateOnNoFuel)
+		{
+			rva004A7580();
+			return;
+		}
+		Rva004A7512Clear();
+	}
+	if (remaining <= 0.0f)
+	{
+		Rva004A7530Set(4);
+		m_CC = true;
+	}
+	if (m_CC && !TheGameLogic->findObjectByID(m_94))
+		Rva004A75A3Init();
+}
+
 
 // FUNCTION: BFME2 0x004A7AF6 size=82 name=?rva004A7AF6@MissileUpdate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void MissileUpdate::rva004A7AF6()
+{
+	if (TheGameLogic->getFrame() >= m_98)
+	{
+		if (getMissileUpdateModuleData()->m_detonateOnNoFuel)
+			rva004A7580();
+		else
+			Rva004A75A3Init();
+		return;
+	}
+	rva004A7580();
+	if (m_CC && !TheGameLogic->findObjectByID(m_94))
+		Rva004A75A3Init();
+}
+
 
 // FUNCTION: BFME2 0x004A7B48 size=466 name=?update@MissileUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path

@@ -61,8 +61,16 @@ const char *AIHarvestApproachSiteState::GetSnapshotName() const
 // FUNCTION: BFME2 0x00544FC6 size=239 name=?update@AIHarvestPrepareSiteState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x005450B5 size=30 name=?rva005450B5@Rva005450B5@@QAEXH@Z evidence=?:placeholder
+void AIHarvestPrepareSiteState::onExit(StateExitType status)
+{
+	getMachineOwner()->clearModelConditionState((UnsignedInt)256);
+}
 
 // FUNCTION: BFME2 0x005450D3 size=288 name=?update@AIHarvestWorkSiteState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x005451F3 size=30 name=?onExit@Rva005450B5@@QAEXH@Z evidence=?:placeholder
+void AIHarvestWorkSiteState::onExit(StateExitType status)
+{
+	getMachineOwner()->clearModelConditionState((UnsignedInt)257);
+}
 

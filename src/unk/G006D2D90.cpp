@@ -6,6 +6,7 @@
 #include "Apt/Assert.h"
 #include "Apt/EAStringC.h"
 #include "Apt/DogmaAllocator.h"
+#include <string.h>
 // FUNCTION: BFME2 0x006D2D90 size=89 name=?initValueSizes@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006D2DF0 size=7 name=?GetInternalMaxSize@EAStringC@@QBEIXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 unsigned int EAStringC::GetInternalMaxSize() const
@@ -109,6 +110,11 @@ EAStringC::EAStringC(const EAStringC &other)
 }
 
 // FUNCTION: BFME2 0x006D3010 size=10 name=??1EAStringC@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+EAStringC::~EAStringC()
+{
+    FreeData(data);
+}
+
 // FUNCTION: BFME2 0x006D3020 size=14 name=?GetAt@EAStringC@@QBEHH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int EAStringC::GetAt(int index) const
 {
@@ -117,5 +123,45 @@ int EAStringC::GetAt(int index) const
 }
 
 // FUNCTION: BFME2 0x006D3030 size=85 name=??4EAStringC@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+EAStringC &EAStringC::operator=(const EAStringC &other)
+{
+    const EAStringC *source = &other;
+    if (source->data != &g_eaEmptyStringData)
+    {
+        if (!(source->data->m_uRefCount <= 0xFFFE))
+        {
+            g_bfmeAptAssertAtE17734("m_pData->m_uRefCount <= 0xfffe", ".\\string\\EAString.inl", 0xE1);
+            if (g_bfmeAptBreakOnAssertAtDDC01C)
+                APT_ASSERT_BREAK();
+        }
+    }
+    source->data->m_uRefCount++;
+    FreeData(data);
+    data = source->data;
+    return *this;
+}
+
 // FUNCTION: BFME2 0x006D3090 size=56 name=?IsEqualTo@EAStringC@@QBE_NPBV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+bool EAStringC::IsEqualTo(const EAStringC *other) const
+{
+    unsigned int size = data->m_uSize;
+    if (size != other->data->m_uSize)
+        return false;
+    if (data == other->data)
+        return true;
+    return memcmp(data + 1, other->data + 1, size) == 0;
+}
+
 // FUNCTION: BFME2 0x006D30D0 size=83 name=??9EAStringC@@QBE_NPBV0@@Z evidence=X:map request tier=B hypothesis:mm1-gap-unit
+bool EAStringC::operator!=(const EAStringC *other) const
+{
+    bool equal;
+    unsigned int size = data->m_uSize;
+    if (size != other->data->m_uSize)
+        equal = false;
+    else if (data == other->data)
+        equal = true;
+    else
+        equal = memcmp(data + 1, other->data + 1, size) == 0;
+    return !equal;
+}

@@ -21,6 +21,17 @@
 #include "GameLogic/Module/FoundationAIUpdate.h"
 void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x004608E0 size=108 name=?rva004608E0@DynamicPortalBehaviour@@SAPAVModule@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+Module *DynamicPortalBehaviour::rva004608E0(Object *obj)
+{
+	static NameKeyType key = TheNameKeyGenerator->nameToKey("DynamicPortalBehaviour");
+	for (BehaviorModule **module = obj->getBehaviorModules(); *module != NULL; ++module)
+	{
+		if ((*module)->getModuleNameKey() == key)
+			return *module;
+	}
+	return NULL;
+}
+
 // FUNCTION: BFME2 0x0046094C size=112 name=?rva0046094C@DynamicPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x004609BC size=201 name=?xfer@DynamicPortalBehaviour@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void DynamicPortalBehaviour::xfer(Xfer *xfer)

@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 #include <list>
 #include "GameLogic/Module/ToggleHiddenSpecialAbilityUpdate.h"
@@ -14,6 +14,12 @@
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameLogic/Module/InvisibilityUpdate.h"
 // FUNCTION: BFME2 0x004AE16E size=56 name=??0ToggleHiddenSpecialAbilityUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+ToggleHiddenSpecialAbilityUpdate::ToggleHiddenSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+{
+	m_activationFrame = 0;
+}
+
 // FUNCTION: BFME2 0x004AE1A6 size=6 name=?Rva004AE1A6Get@@YAHXZ evidence=?:placeholder
 const char *ToggleHiddenSpecialAbilityUpdate::GetSnapshotName() const
 {
@@ -88,4 +94,3 @@ void ToggleHiddenSpecialAbilityUpdate::turnOff()
 }
 
 // FUNCTION: BFME2 0x004AE394 size=279 name=?turnOn@ToggleHiddenSpecialAbilityUpdate@@UAEXXZ evidence=N:ledger
-

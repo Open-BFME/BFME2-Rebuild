@@ -1,15 +1,21 @@
 #pragma once
 
+#include <stddef.h>
+#include <map>
+#include <vector>
 #include "Common/GameType.h"
 #include "Common/Snapshot.h"
 #include "Common/SubsystemInterface.h"
 #include "GameLogic/SkirmishAI/SkirmishAI.h"
 
+class AIGameTeam;
+class AIStatCollector;
 class GateOpenBehaviorList;
 class Object;
 class Player;
 class Team;
 class TeamPrototype;
+struct Rva002A8B59Data;
 
 // The map still spells this class Rva002A8AB1Record.
 class SkirmishAI;
@@ -40,11 +46,16 @@ public:
     virtual void init() {}
     virtual void reset();
     virtual void update();
+    virtual void xfer(Xfer *xfer);
 
     void UnRegister(Object *object);
     void rva002A9365(Object *object);
     Rva002A8F24Record *rva002A8F24(Player *player);
     Rva002A8AB1Record *rva002A8AB1(Player *player);
+    SkirmishAI *rva002A8AE4(Player *player);
+    AIGameTeam *rva002A8B24(Player *player);
+    Rva002A8B59Data *rva002A8B59(Player *player);
+    void *rva002A8B73(void *player, int index);
 
     unsigned char m_unk0x010[0x840];
     float m_aiRevivalCostDiscountLimit;
@@ -52,17 +63,24 @@ public:
     unsigned char m_unk0x858[0x8];
     // Player::setPlayerType also creates AI for non-computer skirmish players when set.
     bool m_forceSkirmishPlayerAI;
-    unsigned char m_unk0x861[0xDF];
+    unsigned char m_unk0x861[0xA7];
+    _STL::map<Int, AIStatCollector *> m_statCollectors;
+    _STL::vector<AIGameTeam *> m_gameTeams;
+    unsigned char m_unk0x920[0x20];
     // Created by the manager and used by GateOpenAndCloseBehavior.
     GateOpenBehaviorList *m_gateList;
 
 protected:
     virtual void loadPostProcess() {}
     virtual const char *GetSnapshotName() const;
-    virtual void xfer(Xfer *xfer);
 };
+
+typedef SkirmishAIManager Rva002A8F24;
 
 // GameEngine allocates this exact size before calling the constructor.
 typedef char SkirmishAIManagerSizeCheck[sizeof(SkirmishAIManager) == 0x944 ? 1 : -1];
+typedef char SkirmishAIManagerStatCollectorsOffset[offsetof(SkirmishAIManager, m_statCollectors) == 0x908 ? 1 : -1];
+typedef char SkirmishAIManagerGameTeamsOffset[offsetof(SkirmishAIManager, m_gameTeams) == 0x914 ? 1 : -1];
+typedef char SkirmishAIManagerGateListOffset[offsetof(SkirmishAIManager, m_gateList) == 0x940 ? 1 : -1];
 
 extern SkirmishAIManager *TheSkirmishAIManager;

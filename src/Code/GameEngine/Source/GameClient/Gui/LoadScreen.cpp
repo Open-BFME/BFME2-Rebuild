@@ -8,26 +8,93 @@
 #include "GameClient/GadgetStaticText.h"
 #include "Common/GameState.h"
 #include "Common/UnicodeString.h"
+#include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
+#include "GameClient/Mouse.h"
+#include "GameClient/Display.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/AptPlayer.h"
+void setFPMode();
+#include "Common/GameAudio.h"
+#include "GameLogic/GameLogic.h"
 void GadgetProgressBarSetProgress(GameWindow *, int);
 
 // FUNCTION: BFME2 0x00355D16 size=56 name=?slot1@Rva00355CD8@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers
 // FUNCTION: BFME2 0x00355DD4 size=9 name=?rva00355DD4@Rva00355DD4@@QAEXXZ evidence=?:placeholder
+void ShellGameLoadScreen::reset()
+{
+	m_loadScreen = 0;
+	m_progressBar = 0;
+}
 
 // FUNCTION: BFME2 0x00355DDD size=23 name=?rva00355DDD@Rva003560ED@@UAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00355DF4 size=44 name=?rva00355DF4@Rva003560ED@@UAEXH@Z evidence=?:placeholder
+void StillImageLoadScreen::update(int percent)
+{
+	TheGameEngine->serviceWindowsOS();
+	if (TheWritableGlobalData->m_unk0x11C8)
+		TheDisplay->rva0025CF2A(0);
+}
 
 // FUNCTION: BFME2 0x00355E20 size=44 name=?rva00355E20@Rva003560ED@@UAEXHH@Z evidence=?:placeholder
+void StillImageLoadScreen::processProgress(int player, int percent)
+{
+	TheGameEngine->serviceWindowsOS();
+	if (TheWritableGlobalData->m_unk0x11C8)
+		TheDisplay->rva0025CF2A(0);
+}
 
 // FUNCTION: BFME2 0x00355E4C size=57 name=?rva00355E4C@Rva0035615D@@UAE_NXZ evidence=?:placeholder
+bool StillImageLoadScreen::isReadyToFinish()
+{
+	bool ready = true;
+	if (TheAudio)
+	{
+		TheAudio->update();
+		if (m_voiceHandle != 1)
+			ready = !TheAudio->isCurrentlyPlaying(m_voiceHandle);
+	}
+	return ready;
+}
 
 // FUNCTION: BFME2 0x00355E85 size=92 name=?rva00355E85@Rva0035615D@@UAEXXZ evidence=?:placeholder
+void StillImageLoadScreen::reset()
+{
+	if (m_voiceHandle != 1)
+	{
+		TheAudio->removeAudioEvent(m_voiceHandle);
+		m_voiceHandle = 1;
+	}
+	if (m_musicHandle != 1)
+	{
+		TheAudio->removeAudioEvent(m_musicHandle);
+		m_musicHandle = 1;
+	}
+	TheGameLogic->m_unk0x78 = false;
+	TheDisplay->stopMovie();
+	TheDisplay->rva0025D2F6();
+	m_loadScreen = 0;
+}
 
 // FUNCTION: BFME2 0x00355EE1 size=27 name=?rva00355EE1@Rva003563A7@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00355F75 size=48 name=?bfmeReset@Gen_00490F00@@QAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00355FF9 size=109 name=?update@LoadScreen@@UAEXH@Z evidence=N:ledger
+void LoadScreen::update(int percent)
+{
+	if (m_ready)
+	{
+		TheMouse->rva001EEA6D(UnicodeString::TheEmptyString, -1, 0, 1.0f);
+		TheGameEngine->serviceWindowsOS();
+		TheWindowManager->update();
+		g_bfmeAptWindowManager->update();
+		TheDisplay->update();
+		TheDisplay->draw();
+	}
+	setFPMode();
+}
 
 // FUNCTION: BFME2 0x00356082 size=32 name=?update@ShellGameLoadScreen@@UAEXH@Z evidence=N:ledger
 void ShellGameLoadScreen::update(int percent)
