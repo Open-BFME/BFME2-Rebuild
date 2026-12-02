@@ -46,6 +46,7 @@ public:
 	Real rva0030B706() const;						// the value at +0x1C
 	Real getRadius() const;
 	Rva0030B72CPoint rva0030B72C() const;			// the midpoint of the bounds
+	void rva0030B1A7(Real factor);					// scales the vertices, the bounds, the radius values
 	void rva0030B76F(AreaPolygonBase *that);		// swaps the two polygons' contents
 
 	_STL::vector<BfmeE8> m_points;		// +0x00 the vertices

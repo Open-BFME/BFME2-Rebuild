@@ -12,7 +12,14 @@
 
 #include "GameLogic/Module/TransportContain.h"
 
-class HordeTransportContain : public TransportContain
+// An empty second base whose constructor is out of line (the folded empty body);
+// HordeTransportContain calls it after TransportContain, before installing its own tables.
+struct HordeTransportBase
+{
+	HordeTransportBase();
+};
+
+class HordeTransportContain : public TransportContain, public HordeTransportBase
 {
 public:
 	HordeTransportContain(Thing *thing, const ModuleData *moduleData);
@@ -27,7 +34,6 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_unk0x11C[4];											// 0x11C not established
 	Int m_unk0x120;														// 0x120 = -1000, xferInt
 	Bool m_unk0x124;													// 0x124 xferBool
 };

@@ -506,6 +506,8 @@ public:
 	Bool isVisibleToPlayer(void *player, Int flag);	// 0x00294471 (EmotionTrackerUpdate::TauntPointFilter::Allow 0x004B0FEB)
 	Bool rva0028F44C(const Object *source) const;	// 0x0028F44C (Armor::adjustDamage 0x001D90A1: the source flanks this object)
 	Real getLocomotorSpeed() const;	// 0x0028AC7D (StealthUpdate::rva00373F59 0x00373F59)
+	signed char getCrushableLevel() const;	// 0x0028CE7B (ToppleUpdate::onCollide compares it with the other object's crusher level)
+	char getCrusherLevel();	// 0x00294815 (ToppleUpdate::onCollide)
 	void replaceModelConditionFlags(const Int *flags, Bool forceDrawableUpdate);	// 0x0028CFF5 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	void forceRefreshSubObjectUpgradeStatus() const;	// 0x0028B3D7 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	// (ActiveBody::setCorrectDamageState 0x004BE8BD, loadPostProcess 0x004BF40F):
