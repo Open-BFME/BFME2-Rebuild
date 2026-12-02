@@ -58,6 +58,7 @@ public:
 	int compareNoCase(const char *str) const;					// 0x0060BD8E
 	int compareNoCase(const PooledString &that) const;			// 0x0060BDB3
 	int compareNoCase(const AsciiString &that) const;			// 0x0060BE55
+	bool isEqualNoCase(const PooledString &that) const;
 
 	StringEntry *m_entry;										// +0
 private:
