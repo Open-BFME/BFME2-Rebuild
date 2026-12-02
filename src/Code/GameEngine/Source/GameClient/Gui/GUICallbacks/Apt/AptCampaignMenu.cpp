@@ -54,7 +54,7 @@ void AptCampaignMenu::OnBttnLastMission(const char *)
 {
 	if (TheLinearCampaignManager != 0)
 	{
-		TheLinearCampaignManager->rva001ECEF6();
+		TheLinearCampaignManager->restartCurrentCampaignMission();
 		Rva005210ECEnable(false);
 	}
 }

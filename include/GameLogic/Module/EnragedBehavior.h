@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/Module/EnragedBehaviorModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -29,8 +30,15 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();		// UpdateModuleInterface slot 0 (pure in UpdateModule)
+	void startEnraged();
+	void stopEnraged();
+	const EnragedBehaviorModuleData *getEnragedBehaviorModuleData() const
+	{
+		return static_cast<const EnragedBehaviorModuleData *>(m_moduleData);
+	}
 
 protected:
+	void applyEnragedState(Bool enraged);
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
