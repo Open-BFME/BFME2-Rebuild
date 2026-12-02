@@ -28,6 +28,10 @@ Matrix3 &Matrix3::operator=(const Matrix3D &m)
 }
 
 // FUNCTION: BFME2 0x007168F0 size=83 name=?Set@Matrix3@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void Matrix3::Set(const Matrix3D &m)
+{
+	Assign_Rotation(m);
+}
 // FUNCTION: BFME2 0x00716950 size=205 name=?Set@Matrix3@@QAEXABVQuaternion@@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x00716A20 size=393 name=?Multiply@Matrix3@@SAXABVMatrix3D@@ABV1@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 void Matrix3::Multiply(const Matrix3D & a, const Matrix3 & b, Matrix3 * res)
