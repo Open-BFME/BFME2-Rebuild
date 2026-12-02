@@ -123,6 +123,13 @@ void W3DScriptedModelDraw::setShadowsEnabled(Bool enable)
 // FUNCTION: BFME2 0x000B314B size=32 name=?setTerrainDecalSize@W3DModelDraw@@UAEXMM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B316B size=34 name=?setTerrainDecalOpacity@W3DModelDraw@@UAEXM@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setTerrainDecalOpacity(Real opacity)
+{
+	if (m_terrainDecal != NULL) {
+		m_terrainDecal->setOpacity(static_cast<Int>(255.0f * opacity));
+	}
+}
+
 
 // FUNCTION: BFME2 0x000B3198 size=33 name=?rva000B3198@Rva000B32EF@@QAEXABVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

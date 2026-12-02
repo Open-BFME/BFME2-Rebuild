@@ -165,7 +165,8 @@ public:
 	RenderObjClass *m_renderObject;			// 0x50, the model's render object
 	UnsignedByte m_unk0x54[0x58 - 0x54];
 	Shadow *m_shadow;						// 0x58
-	UnsignedByte m_unk0x5C[0x81 - 0x5C];
+	Shadow *m_terrainDecal;					// 0x5C
+	UnsignedByte m_unk0x60[0x81 - 0x60];
 	Bool m_pauseAnimation;					// 0x81
 	UnsignedByte m_unk0x82[0x84 - 0x82];
 	Int m_animationMode;					// 0x84, the mode setPauseAnimation restores
