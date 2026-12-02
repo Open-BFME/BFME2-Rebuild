@@ -22,6 +22,15 @@
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
 
+// A block's pair of zone values.
+struct ZoneBlockZones
+{
+	Bool differ() const { return m_zone != m_previousZone; }
+
+	Int m_zone;
+	Int m_previousZone;
+};
+
 // One 16x16-cell zone block (0x44 bytes: IsPassable steps y by 0x44; the map's
 // placeholder class Rva00531132). +0 counts the portal IDs held from +4 (at most 12:
 // setPortal 0x00531132 stops adding at 12). Method names are provisional.
@@ -37,7 +46,9 @@ public:
 	Int m_portals[MAX_PORTALS];					// +0x04
 	UnsignedByte m_passable;					// +0x34, IsPassable's answer (an unsigned char: IsPassable and setPassable pass it through)
 	Bool m_dirty;								// +0x35, set by MarkDirty
-	UnsignedByte m_unk0x36[0x0E];				// +0x36
+	UnsignedByte m_unk0x36[0x02];				// +0x36
+	ZoneBlockZones m_zones;						// +0x38
+	UnsignedByte m_unk0x40[0x04];				// +0x40
 };
 
 typedef char ZoneBlockSize[(sizeof(ZoneBlock) == 0x44) ? 1 : -1];
@@ -107,6 +118,7 @@ public:
 	void setPortal(Int cellX, Int cellY, Bool add, Int portalID);	// 0x0053155E (provisional name): the block's setPortal
 	Bool hasPortals(Int cellX, Int cellY);					// 0x005315C8 (provisional name): the block holds a portal
 	Int GetPortal(Int cellX, Int cellY, Int index);			// 0x0053161A
+	Bool hasZoneChanged(Int cellX, Int cellY);				// 0x00532069 (provisional name): the block's two zone values differ
 
 	UnsignedByte m_unk0x00[0x0C];				// +0x00, the zone id pool, not recovered
 	CellType m_cells[MAX_ZONES];				// +0x0C, one packed cell per zone

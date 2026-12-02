@@ -2,12 +2,27 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WWMath/Matrix3.h"
 #include "WWMath/Matrix3D.h"
+#include "WWMath/Quaternion.h"
 
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O007167E0 name-evidence=L
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x007167E0 size=56 name=?Make_Identity@Matrix3@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void Matrix3::Make_Identity(void)
+{
+	Row[0].Set(1.0f,0.0f,0.0f);
+	Row[1].Set(0.0f,1.0f,0.0f);
+	Row[2].Set(0.0f,0.0f,1.0f);
+}
+
 // FUNCTION: BFME2 0x00716820 size=103 name=??0Matrix3@@QAE@MMMMMMMMM@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+Matrix3::Matrix3(float m11, float m12, float m13, float m21, float m22, float m23, float m31, float m32, float m33)
+{
+	Row[0].Set(m11,m12,m13);
+	Row[1].Set(m21,m22,m23);
+	Row[2].Set(m31,m32,m33);
+}
+
 inline void Matrix3::Assign_Rotation(const Matrix3D & m)
 {
 	Row[0].Set(m[0][0],m[0][1],m[0][2]);
@@ -33,6 +48,21 @@ void Matrix3::Set(const Matrix3D &m)
 	Assign_Rotation(m);
 }
 // FUNCTION: BFME2 0x00716950 size=205 name=?Set@Matrix3@@QAEXABVQuaternion@@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void Matrix3::Set(const Quaternion &q)
+{
+	Row[0][0] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
+	Row[0][1] = (float)(2.0 * (q[0] * q[1] - q[2] * q[3]));
+	Row[0][2] = (float)(2.0 * (q[2] * q[0] + q[1] * q[3]));
+
+	Row[1][0] = (float)(2.0 * (q[0] * q[1] + q[2] * q[3]));
+	Row[1][1] = (float)(1.0 - 2.0f * (q[2] * q[2] + q[0] * q[0]));
+	Row[1][2] = (float)(2.0 * (q[1] * q[2] - q[0] * q[3]));
+
+	Row[2][0] = (float)(2.0 * (q[2] * q[0] - q[1] * q[3]));
+	Row[2][1] = (float)(2.0 * (q[1] * q[2] + q[0] * q[3]));
+	Row[2][2] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[0] * q[0]));
+}
+
 // FUNCTION: BFME2 0x00716A20 size=393 name=?Multiply@Matrix3@@SAXABVMatrix3D@@ABV1@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 void Matrix3::Multiply(const Matrix3D & a, const Matrix3 & b, Matrix3 * res)
 {
