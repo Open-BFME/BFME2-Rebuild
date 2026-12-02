@@ -16,8 +16,10 @@
 #include "Common/GameType.h"
 #include "Common/BitFlags11.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/Module/BannerCarrierUpdateModuleData.h"
 
 class Thing;
+class ThingTemplate;
 class ModuleData;
 class Xfer;
 
@@ -32,6 +34,11 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~BannerCarrierUpdate();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00497524)
+	// Zero Hour's module-data accessor; HordeContain::checkSpecialUnitDeath reads DiedRespawnTime through it.
+	const BannerCarrierUpdateModuleData *getBannerCarrierUpdateModuleData() const { return (const BannerCarrierUpdateModuleData *)getModuleData(); }
+	// The map's placeholder name: makes the carrier look like the given template's banner carrier (its condition set
+	// from the module data's list by the template's name) and updates its shroud; HordeContain calls it for a new carrier.
+	void rva00496E05(const ThingTemplate *carrierTemplate, Bool flag);
 
 protected:
 	virtual const char *GetSnapshotName() const;

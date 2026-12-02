@@ -23,6 +23,19 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
+#include "Common/Player.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "debug/Debug.h"
+#include "GameClient/GameText.h"
+#include "Common/ModuleFactory.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ActiveBodyModuleData.h"
+#include "GameLogic/Module/ExperienceLevelCreateModuleData.h"
+
+// The crash-report flag (0x000387C0) and the callsite recorder (0x00038790): the map's own identities.
+bool bfmeRva000387C0();
+void _bfme_debugRecordCallsite(int kind);
 
 // The buildable-status names (.data 0x00DBEB20), read by ThingTemplate's "Buildable" field parse
 // (.data 0x00DBEEF8) and by Parameter::getUiText. Zero Hour's name and entries, defined once here.
@@ -46,11 +59,22 @@ Bool UpgradeMaskType::satisfies(const UpgradeMaskType *required, const UpgradeMa
 
 // FUNCTION: BFME2 0x0033A495 size=6 name=?Rva0033A495Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0033A49B size=102 name=?Rva0033A49B_ParseDecal@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void INI::Rva0033A49B_ParseDecal(INI *ini, void *, void *store, const void *)
+{
+	FieldParse myFieldParse[] =
+	{
+		{ "Texture", INI::parseAsciiString, NULL, 0 },
+		{ "Width", INI::parseReal, NULL, 4 },
+		{ "Height", INI::parseReal, NULL, 8 },
+		{ NULL, NULL, NULL, 0 }
+	};
+	ini->initFromINI(store, myFieldParse);
+}
 // FUNCTION: BFME2 0x0033A507 size=6 name=?Rva0033A507Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0033A50D size=84 name=?parseAddModule@ThingTemplate@@KAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:Z
 void ThingTemplate::parseAddModule(INI *ini, void *instance, void *, const void *)
 {
-	ThingTemplate *tmpl = (ThingTemplate *)instance;
+	ThingTemplate *tmpl = static_cast<ThingTemplate *>(instance);
 	ModuleParseMode oldMode = (ModuleParseMode)tmpl->m_moduleParsingMode;
 	if (MODULEPARSE_NORMAL != oldMode)
 		throw INIException(3, "Expected oldMode to be MODULEPARSE_NORMAL");
@@ -62,7 +86,7 @@ void ThingTemplate::parseAddModule(INI *ini, void *instance, void *, const void 
 // FUNCTION: BFME2 0x0033A561 size=84 name=?parseInheritableModule@ThingTemplate@@KAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:Z
 void ThingTemplate::parseInheritableModule(INI *ini, void *instance, void *, const void *)
 {
-	ThingTemplate *tmpl = (ThingTemplate *)instance;
+	ThingTemplate *tmpl = static_cast<ThingTemplate *>(instance);
 	ModuleParseMode oldMode = (ModuleParseMode)tmpl->m_moduleParsingMode;
 	if (MODULEPARSE_NORMAL != oldMode)
 		throw INIException(3, "Expected oldMode to be MODULEPARSE_NORMAL");
@@ -106,6 +130,37 @@ const ThingTemplate *ThingTemplate::getFinalOverride() const
 }
 
 // FUNCTION: BFME2 0x0033A69A size=229 name=?rva0033A69A@ThingTemplate@@QBEHPBVPlayer@@HH@Z evidence=?:placeholder tier=A
+// Zero Hour's cost with BFME 2's producer, cost override and hard-AI discount. The producer
+// argument is the producing object (the ledger spells it Int); a cost of -1 means BuildCost.
+Int ThingTemplate::calcCostToBuild(const Player *player, Int producer, Int cost) const
+{
+	Int buildCost = (cost == -1) ? getFinalOverride()->m_buildCost : cost;
+	if (!player)
+		return buildCost;
+
+	Real producerModifier = 1.0f;
+	if (producer)
+	{
+		ProductionUpdateInterface *pu = ((Object *)producer)->getProductionUpdateInterface();
+		if (pu)
+			producerModifier = pu->pslot26(this);
+	}
+
+	Player *p = const_cast<Player *>(player);
+	// changePercent format is "-.2 equals 20% cheaper"
+	Real factionModifier = 1.0f + p->rva002AD5ED(getName());
+	factionModifier *= p->getProductionCostChangeBasedOnTemplate(this, false);
+	Real total = buildCost;
+	total = total * player->m_handicap.getHandicap(Handicap::BUILDCOST, this) * factionModifier * producerModifier;
+
+	if (player->getPlayerDifficulty() == 3 && TheSkirmishAIManager->rva002A8AB1(p))
+	{
+		Real limit = 1.0f;
+		Real discount = (limit > TheSkirmishAIManager->m_aiRevivalCostDiscountLimit) ? TheSkirmishAIManager->m_aiRevivalCostDiscountLimit : limit;
+		return (Int)((limit - discount) * total);
+	}
+	return (Int)total;
+}
 
 // FUNCTION: BFME2 0x0033A77F size=35 name=?rva0033A77F@Rva0033A77F@@QAEXHHHHH@Z evidence=?:placeholder tier=A
 
@@ -196,16 +251,53 @@ AIUpdateModuleData *ThingTemplate::friend_getAIModuleInfo()
 	for (Int j = 0; j < numModInfos; ++j)
 	{
 		if (m_behaviorModuleInfo.getNthData(j) && m_behaviorModuleInfo.getNthData(j)->isAiModuleData())
-			return (AIUpdateModuleData *)m_behaviorModuleInfo.getNthData(j);
+		{
+			const ModuleData *data = m_behaviorModuleInfo.getNthData(j);
+			const AIUpdateModuleData *aiData = static_cast<const AIUpdateModuleData *>(data);
+			return const_cast<AIUpdateModuleData *>(aiData);
+		}
 	}
 	return NULL;
 }
 
 // FUNCTION: BFME2 0x0033B3D7 size=80 name=?rva0033B3D7@ThingTemplate@@QBEPBVModuleData@@XZ evidence=?:placeholder tier=A
+const ModuleData *ThingTemplate::rva0033B3D7() const
+{
+	Int numModInfos = m_behaviorModuleInfo.getCount();
+	for (Int j = 0; j < numModInfos; ++j)
+	{
+		if (m_behaviorModuleInfo.getNthData(j) && m_behaviorModuleInfo.getNthData(j)->slot05())
+			return m_behaviorModuleInfo.getNthData(j);
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0033B427 size=82 name=?rva0033B427@ThingTemplate@@QBEPBVModuleData@@H@Z evidence=?:placeholder tier=A
+const ModuleData *ThingTemplate::rva0033B427(Int) const
+{
+	Int numModInfos = m_behaviorModuleInfo.getCount();
+	for (Int j = 0; j < numModInfos; ++j)
+	{
+		if (m_behaviorModuleInfo.getNthData(j) && m_behaviorModuleInfo.getNthData(j)->slot06())
+			return m_behaviorModuleInfo.getNthData(j);
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0033B479 size=84 name=?rva0033B479@ThingTemplate@@QBEHXZ evidence=?:placeholder tier=A
+Int ThingTemplate::rva0033B479() const
+{
+	Int numModInfos = m_behaviorModuleInfo.getCount();
+	for (Int j = 0; j < numModInfos; ++j)
+	{
+		if (m_behaviorModuleInfo.getNthData(j) && m_behaviorModuleInfo.getNthData(j)->slot09())
+		{
+			const ModuleData *data = m_behaviorModuleInfo.getNthData(j);
+			return static_cast<const ExperienceLevelCreateModuleData *>(data)->m_levelToGrant;
+		}
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0033B4CD size=108 name=?validate@ThingTemplate@@QAEXXZ evidence=N:ledger tier=A
 void ThingTemplate::validate()
@@ -250,6 +342,12 @@ const Image *ThingTemplate::getButtonImage()
 }
 
 // FUNCTION: BFME2 0x0033B5B8 size=124 name=?Rva0033B5B8Build@@YAXPAVModuleInfo@@W4ModuleType@@HH@Z evidence=?:placeholder tier=A
+// Each module of the list hands its assets to the module factory under its own name.
+void Rva0033B5B8Build(ModuleInfo *info, ModuleType type, Int assets, Int context)
+{
+	for (Int i = 0; i < info->getCount(); ++i)
+		TheModuleFactory->GetAssetList(info->getNthName(i), (Int)info->getNthData(i), type, context, assets);
+}
 
 // FUNCTION: BFME2 0x0033B634 size=67 name=?getButtonImage@@YAPBVImage@@PAVThingTemplate@@PAVObject@@@Z evidence=N:ledger tier=A
 // A create-a-hero object shows its own button image; everything else its template's.
@@ -267,14 +365,62 @@ const Image *getButtonImage(ThingTemplate *thingTemplate, Object *object)
 }
 
 // FUNCTION: BFME2 0x0033B677 size=197 name=?rva0033B677@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
+// Flammability's FuelFactor: a multiple of the template's body MaxHealth (the template comes in
+// as the entry's userData), stored as the Fuel amount.
+void rva0033B677(INI *ini, void *, void *store, const void *userData)
+{
+	const ThingTemplate *tmpl = static_cast<const ThingTemplate *>(userData);
+	const ModuleInfo &behaviors = tmpl->m_behaviorModuleInfo;
+	Int i;
+	for (i = 0; i < behaviors.getCount(); ++i)
+	{
+		if (behaviors.getNthData(i)->slot07())
+			break;
+	}
+	if (i == behaviors.getCount())
+		throw INIException(3, "Can't use FuelFactor without defining Body first");
+
+	const ModuleData *data = behaviors.getNthData(i);
+	const ActiveBodyModuleData *body = static_cast<const ActiveBodyModuleData *>(data);
+	UnsignedInt fuel = (UnsignedInt)(ini->scanReal(ini->getNextToken()) * body->m_maxHealth);
+	if (fuel > 0xFFFF)
+		throw INIException(3, "value out of range, expected 0..%d instead of %d", 0xFFFF, fuel);
+	*static_cast<UnsignedInt *>(store) = fuel;
+}
 
 // FUNCTION: BFME2 0x0033B84E size=234 name=?rva0033B84E@Rva0033AFBB@@QAEXPAVINI@@PAVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0033B938 size=153 name=?Rva0033B938_ParseTranslatedLabel@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
+void INI::Rva0033B938_ParseTranslatedLabel(INI *ini, void *, void *store, const void *)
+{
+	TranslatedLabel *label = static_cast<TranslatedLabel *>(store);
+	label->m_label.set(ini->getNextToken());
+	label->m_text = TheGameText->fetch(label->m_label);
+	if (label->m_text.isEmpty())
+		throw INIException(3, "Label '%s' not found in game text", label->m_label.str());
+}
 
 // FUNCTION: BFME2 0x0033B9D1 size=117 name=?rva0033B9D1@Rva0033B9D1@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0033BA46 size=190 name=?rva0033BA46@ThingTemplate@@QAEPBVImage@@XZ evidence=?:placeholder tier=A
+// Resolved on first use like getButtonImage; retail reports the lookup to the crash log whether
+// or not the image was found.
+const Image *ThingTemplate::getSelectedPortraitImage()
+{
+	if (!m_selectPortrait.isEmpty() && TheMappedImageCollection)
+	{
+		m_selectedPortraitImage = TheMappedImageCollection->findImageByName(m_selectPortrait);
+		if (bfmeRva000387C0())
+		{
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << m_name.str() << " is looking for Portrait " << m_selectPortrait.str()
+				<< " but can't find it. Skipping...").CrashDone(2);
+		}
+		m_selectPortrait.clear();
+	}
+	return m_selectedPortraitImage;
+}
 
 // FUNCTION: BFME2 0x0033BB04 size=335 name=?isEquivalentTo@ThingTemplate@@QBE_NPBV1@@Z evidence=N:ledger tier=A
 // Zero Hour's (build variations both ways); BFME 2 first checks the EquivalentTo names both ways (old body's order).
@@ -405,6 +551,22 @@ Bool ModuleInfo::clearModuleDataWithTag(const AsciiString &tagToClear, AsciiStri
 }
 
 // FUNCTION: BFME2 0x0033C84A size=56 name=?rva0033C84A@ModuleInfo@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool ModuleInfo::rva0033C84A(Int interfaceMask)
+{
+	Bool removedAny = false;
+	_STL::vector<Nugget>::iterator nugget = m_info.begin();
+	while (nugget != m_info.end())
+	{
+		if ((nugget->interfaceMask & interfaceMask) != 0 && nugget->copiedFromDefault && !nugget->inheritable)
+		{
+			nugget = m_info.erase(nugget);
+			removedAny = true;
+			continue;
+		}
+		++nugget;
+	}
+	return removedAny;
+}
 
 // FUNCTION: BFME2 0x0033C882 size=51 name=?clearAiModuleInfo@ModuleInfo@@QAE_NXZ evidence=N:ledger tier=A
 Bool ModuleInfo::clearAiModuleInfo()
@@ -425,16 +587,84 @@ Bool ModuleInfo::clearAiModuleInfo()
 }
 
 // FUNCTION: BFME2 0x0033C8B5 size=51 name=?rva0033C8B5@ModuleInfo@@QAE_NXZ evidence=?:placeholder tier=A
+Bool ModuleInfo::rva0033C8B5()
+{
+	Bool removedAny = false;
+	_STL::vector<Nugget>::iterator nugget = m_info.begin();
+	while (nugget != m_info.end())
+	{
+		if (nugget->second->slot07())
+		{
+			nugget = m_info.erase(nugget);
+			removedAny = true;
+			continue;
+		}
+		++nugget;
+	}
+	return removedAny;
+}
 
 // FUNCTION: BFME2 0x0033C8E8 size=113 name=?removeModuleInfo@Rva0033C8E8@@QAE_NABVAsciiString@@AAV2@@Z evidence=?:placeholder tier=A
+Bool ThingTemplate::removeModuleInfo(const AsciiString &moduleToRemove, AsciiString &clearedModuleNameOut)
+{
+	Bool removed = false;
+	if (m_behaviorModuleInfo.clearModuleDataWithTag(moduleToRemove, clearedModuleNameOut))
+		removed = true;
+	if (m_drawModuleInfo.clearModuleDataWithTag(moduleToRemove, clearedModuleNameOut))
+		removed = true;
+	if (m_clientUpdateModuleInfo.clearModuleDataWithTag(moduleToRemove, clearedModuleNameOut))
+		removed = true;
+	if (m_clientBehaviorModuleInfo.clearModuleDataWithTag(moduleToRemove, clearedModuleNameOut))
+		removed = true;
+	return removed;
+}
 
 // FUNCTION: BFME2 0x0033C965 size=284 name=?rva0033C965@Rva0033C965@@QAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0033CCF2 size=16 name=?rva0033CCF2@Rva0033CCF2@@QAEXPBVModuleData@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0033CD41 size=215 name=?parseRemoveModule@ThingTemplate@@KAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void ThingTemplate::parseRemoveModule(INI *ini, void *instance, void *, const void *)
+{
+	ThingTemplate *self = static_cast<ThingTemplate *>(instance);
+	ModuleParseMode oldMode = (ModuleParseMode)self->m_moduleParsingMode;
+	if (MODULEPARSE_NORMAL != oldMode)
+		throw INIException(3, "Expected oldMode to be MODULEPARSE_NORMAL");
+	self->m_moduleParsingMode = MODULEPARSE_ADD_REMOVE_REPLACE;
+
+	const char *modToRemove = ini->getNextToken();
+	AsciiString removedModuleName;
+	Bool removed = self->removeModuleInfo(modToRemove, removedModuleName);
+	if (!removed)
+		throw INIException(3, "RemoveModule %s was not found for %s.", modToRemove, self->getName().str());
+
+	self->m_moduleParsingMode = oldMode;
+}
 
 // FUNCTION: BFME2 0x0033CE18 size=279 name=?parseReplaceModule@ThingTemplate@@KAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void ThingTemplate::parseReplaceModule(INI *ini, void *instance, void *, const void *)
+{
+	ThingTemplate *self = static_cast<ThingTemplate *>(instance);
+	ModuleParseMode oldMode = (ModuleParseMode)self->m_moduleParsingMode;
+	if (MODULEPARSE_NORMAL != oldMode)
+		throw INIException(3, "Expected oldMode to be MODULEPARSE_NORMAL");
+	self->m_moduleParsingMode = MODULEPARSE_ADD_REMOVE_REPLACE;
+
+	const char *modToRemove = ini->getNextToken();
+	AsciiString removedModuleName;
+	Bool removed = self->removeModuleInfo(modToRemove, removedModuleName);
+	if (!removed)
+		throw INIException(3, "ReplaceModule %s was not found for %s, cannot continue.", modToRemove, self->getName().str());
+
+	// the replacement block is read with the old module's name and tag in hand
+	self->m_moduleBeingReplacedName = removedModuleName;
+	self->m_moduleBeingReplacedTag.set(modToRemove);
+	ini->initFromINI(self, s_objectFieldParseTable);
+	self->m_moduleBeingReplacedName.clear();
+	self->m_moduleBeingReplacedTag.clear();
+
+	self->m_moduleParsingMode = oldMode;
+}
 
 // FUNCTION: BFME2 0x0033CF34 size=146 name=?GetAssetList@ThingTemplate@@QAEXHH@Z evidence=N:ledger tier=A
 
@@ -473,7 +703,7 @@ Bool ModuleInfo::clearAiModuleInfo()
 // FUNCTION: BFME2 0x0033EA47 size=118 name=?parsePrerequisiteUnit@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void parsePrerequisiteUnit(INI *ini, void *instance, void * /*store*/, const void * /*userData*/)
 {
-	std::vector<ProductionPrerequisite> *v = (std::vector<ProductionPrerequisite> *)instance;
+	std::vector<ProductionPrerequisite> *v = static_cast<std::vector<ProductionPrerequisite> *>(instance);
 
 	ProductionPrerequisite prereq;
 	Bool orUnitWithPrevious = FALSE;
@@ -489,7 +719,7 @@ void parsePrerequisiteUnit(INI *ini, void *instance, void * /*store*/, const voi
 // FUNCTION: BFME2 0x0033EABD size=93 name=?parsePrerequisiteScience@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void parsePrerequisiteScience(INI *ini, void *instance, void * /*store*/, const void * /*userData*/)
 {
-	std::vector<ProductionPrerequisite> *v = (std::vector<ProductionPrerequisite> *)instance;
+	std::vector<ProductionPrerequisite> *v = static_cast<std::vector<ProductionPrerequisite> *>(instance);
 
 	ProductionPrerequisite prereq;
 	prereq.addSciencePrereq(INI::scanScience(ini->getNextToken()));
@@ -503,7 +733,7 @@ const UpgradeTemplate *bfmeFindUpgradeByName(const char *name);
 
 void parsePrerequisiteUpgrade(INI *ini, void *instance, void * /*store*/, const void * /*userData*/)
 {
-	std::vector<ProductionPrerequisite> *v = (std::vector<ProductionPrerequisite> *)instance;
+	std::vector<ProductionPrerequisite> *v = static_cast<std::vector<ProductionPrerequisite> *>(instance);
 
 	ProductionPrerequisite prereq;
 	prereq.addUpgradePrereq(bfmeFindUpgradeByName(ini->getNextToken()));
@@ -518,7 +748,7 @@ void parsePrerequisiteUpgrade(INI *ini, void *instance, void * /*store*/, const 
 // FUNCTION: BFME2 0x0033EBB5 size=54 name=?parsePrerequisites@ThingTemplate@@KAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void ThingTemplate::parsePrerequisites(INI *ini, void *instance, void *store, const void *userData)
 {
-	ThingTemplate *self = (ThingTemplate *)instance;
+	ThingTemplate *self = static_cast<ThingTemplate *>(instance);
 
 	static const FieldParse myFieldParse[] =
 	{

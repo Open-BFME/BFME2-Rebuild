@@ -27,6 +27,7 @@
 #include <float.h>
 #include "Common/GameAudio.h"
 #include "Common/RandomValue.h"
+#include "Common/Region3D.h"
 #include "GameLogic/AIStates.h"
 #include "GameLogic/AIDock.h"
 #include "GameLogic/Object.h"
@@ -36,6 +37,8 @@
 #include "GameLogic/WeaponSet.h"
 #include "GameLogic/Weapon.h"
 #include "GameLogic/WeaponTemplate.h"
+#include "GameLogic/AttackPriorityInfo.h"
+#include "Common/Player.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/DockingDesyncLog.h"
 #include "GameLogic/Module/ExitInterface.h"
@@ -45,6 +48,8 @@ extern bool BfmeAIExitDoorFlag;		// 0x00A03624: set around ExitInterface::exitOb
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "GameLogic/PathNode.h"
+#include "Common/ActionManager.h"
+#include "Common/GlobalData.h"
 // cl: /O1
 NameKeyType Rva0045EE2CGet();	// 0x0045EE2C: the StancesBehavior module name key
 Real normalizeAngle(Real angle);	// 0x00238954 (GameCommon.cpp)
@@ -2326,6 +2331,32 @@ Bool AIFollowPathState::computePath()
 
 
 // FUNCTION: BFME2 0x00345BCF size=220 name=?computePath@AIFollowPathAsTeamState@@MAE_NXZ evidence=N:ledger tier=A
+Bool AIFollowPathAsTeamState::computePath()
+{
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: ComputePath33");
+	}
+	Object *owner = getMachineOwner();
+	Coord3D pos;
+	pos.x = owner->getPosition()->x;
+	pos.y = owner->getPosition()->y;
+	AIUpdateInterface *ai = owner->getAI();
+	Region3D extent;
+	TheTerrainLogic->activeBoundaryExtent(&extent);
+	if (ai && !extent.isInRegionNoZ(&pos) && extent.isInRegionNoZ(&m_goalPosition))
+		return ai->computeQuickPath(&m_goalPosition);
+
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: ComputePath34");
+	}
+	return AIInternalMoveToState::computePath();
+}
 
 // FUNCTION: BFME2 0x00345CFA size=6 name=?name@Rva00345CFANamed@@QBEPBDXZ evidence=?:placeholder tier=A
 const char *AIAttackMoveToState::GetSnapshotName() const
@@ -2465,6 +2496,116 @@ StateReturnType AITunnelNetworkGuardState::update()
 }
 
 // FUNCTION: BFME2 0x003464D1 size=828 name=?update@AIHuntState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIHuntState::update()
+{
+	if (getMachine()->getGoalObjectID() != INVALID_ID
+		&& m_huntMachine->getGoalObjectID() != getMachine()->getGoalObjectID())
+	{
+		Object *goal = getMachine()->getGoalObject();
+		if (goal == NULL)
+		{
+			getMachine()->setGoalObject(NULL);
+		}
+		else
+		{
+			m_huntMachine->setGoalObject(goal);
+			if (m_huntMachine->getCurrentStateID() == 0)
+				m_huntMachine->setState(10);
+			m_nextEnemyScanTime = BfmeLogicFramesPerSecond * 3 + TheGameLogic->getFrame();
+		}
+	}
+
+	UnsignedInt now = TheGameLogic->getFrame();
+	Object *owner = getMachineOwner();
+	Bool keepTarget = owner->testStatus(OBJECT_STATUS_IS_MELEE_ATTACKING);
+	Object *huntGoal = m_huntMachine->getGoalObject();
+	if (owner->getTemplate()->isKindOf0x115())
+	{
+		ContainModuleInterface *contain = owner->getContain();
+		if (contain)
+		{
+			HordeContainInterface *horde = contain->getHordeContainInterface();
+			if (horde && huntGoal && !huntGoal->getTemplate()->isKindOf(KINDOF_STRUCTURE) && horde->hordeSlot88(huntGoal))
+				keepTarget = true;
+		}
+	}
+
+	if (!keepTarget && now >= m_nextEnemyScanTime)
+	{
+		if (owner->isOutOfAmmo() && !owner->getTemplate()->isKindOf(KINDOF_PROJECTILE))
+			return STATE_FAILURE;
+
+		AIUpdateInterface *ai = owner->getAI();
+		Object *crate = ai->checkForCrateToPickup();
+		if (crate)
+		{
+			m_huntMachine->setGoalObject(crate);
+			m_huntMachine->setState(39);
+			return STATE_CONTINUE;
+		}
+
+		Bool scan = true;
+		if (ai->vslot090() && !m_huntMachine->getCurrentStateUnk0x1C() && !m_huntMachine->isInIdleState())
+			scan = false;
+
+		m_nextEnemyScanTime = BfmeLogicFramesPerSecond * 3 + now;
+
+		if (scan)
+		{
+			Object *teamVictim = NULL;
+			const AttackPriorityInfo *info = ai->m_attackInfo;
+			if (owner->getTeam()->getPrototype()->getTemplateInfo()->m_attackCommonTarget)
+				teamVictim = owner->getTeam()->getTeamTargetObject();
+			Object *victim = NULL;
+			if (teamVictim && info == NULL)
+			{
+				victim = teamVictim;
+			}
+			else
+			{
+				victim = TheAI->findClosestEnemy(owner, 9999.9f, AI::CAN_ATTACK | AI::ATTACK_BUILDINGS | 0x40, info, NULL, 0);
+				if (victim == NULL && owner->getControllingPlayer() && owner->getControllingPlayer()->m_unitsShouldHunt)
+					victim = TheAI->findClosestEnemy(owner, 9999.9f, AI::CAN_ATTACK | AI::ATTACK_BUILDINGS | 0x40, NULL, NULL, 0);
+				if (owner->getTeam()->getPrototype()->getTemplateInfo()->m_attackCommonTarget)
+				{
+					if (teamVictim && info)
+					{
+						if (victim == NULL)
+							victim = teamVictim;
+						Real teamVictimPriority = info->getPriority(owner, teamVictim, true);
+						Real victimPriority = info->getPriority(owner, victim, true);
+						if (teamVictimPriority >= victimPriority)
+							victim = teamVictim;
+					}
+					owner->getTeam()->setTeamTargetObject(victim);
+				}
+			}
+
+			Object *oldGoal = m_huntMachine->getGoalObject();
+			Bool newVictim = victim != oldGoal;
+			if (newVictim)
+			{
+				m_huntMachine->setGoalObject(victim);
+				if (oldGoal == NULL)
+					ai->playAttackVoiceResponse(victim);
+			}
+			if (newVictim || (m_huntMachine->isInIdleState() && victim))
+				m_huntMachine->setState(10);
+			if (owner->getControllingPlayer() && !owner->getControllingPlayer()->m_unitsShouldHunt)
+			{
+				if (m_huntMachine->getCurrentStateID() == 0 && victim == NULL)
+					return STATE_SUCCESS;
+			}
+		}
+	}
+
+	getMachine()->lock("AIHuntState::update");
+	StateReturnType ret = m_huntMachine->updateStateMachine();
+	if (ret > 0)
+		ret = STATE_CONTINUE;
+	getMachine()->unlock();
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0034680D size=232 name=?update@AIAttackAreaState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
@@ -3851,10 +3992,101 @@ StateReturnType AIPanicState::onEnter()
 // FUNCTION: BFME2 0x0034F758 size=1055 name=?update@AIAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034FB77 size=309 name=?onEnter@AIEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIEnterState::onEnter()
+{
+	m_entryToClear = INVALID_ID;
+	m_unk0x50 = TheWritableGlobalData->m_waitToForceMemberToEnterDelay + TheGameLogic->getFrame();
+
+	Object *obj = getMachineOwner();
+	Object *goal = getMachineGoalObject();
+	if (goal)
+	{
+		if (!TheActionManager->canEnterObject(obj, goal, obj->getAI()->vslot143(), (CanEnterType)0, false, 0))
+			return STATE_FAILURE;
+
+		ContainModuleInterface *contain = goal->getContain();
+		if (contain)
+		{
+			m_goalPosition = *contain->containSlot86();
+			if (goal->getTemplate()->isKindOf(KINDOF_SHIP))
+				TheAI->pathfinder()->AdjustDestination(obj, obj->getAI()->m_locomotorSet, &m_goalPosition, NULL);
+			contain->onObjectWantsToEnterOrExit(obj, WANTS_TO_ENTER);
+			m_entryToClear = goal->getID();
+		}
+		else
+		{
+			m_goalPosition = *goal->getPosition();
+		}
+	}
+	else
+	{
+		return STATE_FAILURE;
+	}
+
+	AIUpdateInterface *ai = obj->getAI();
+	ai->ignoreObstacle(getMachineGoalObject());
+	Locomotor *locomotor = ai->m_curLocomotor;
+	if (locomotor)
+		locomotor->m_flags |= 2;
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: setAdjustDestination(FALSE) 57");
+	}
+	m_adjustDestinations = false;
+	return AIInternalMoveToState::onEnter();
+}
 
 // FUNCTION: BFME2 0x0034FCAC size=97 name=?onEnter@AICombineState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034FD0D size=259 name=?onEnter@AIEnterAndAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIEnterAndAttackState::onEnter()
+{
+	m_unk0x4C = INVALID_ID;
+	Object *obj = getMachineOwner();
+	Object *goal = getMachine()->getGoalObject();
+	AIUpdateInterface *ai = obj->getAI();
+	Object *victim = ai->getCurrentVictim();
+	if (victim)
+		m_unk0x50 = victim->getID();
+	else
+		m_unk0x50 = INVALID_ID;
+	if (goal)
+	{
+		if (!TheActionManager->canEnterObject(obj, goal, obj->getAI()->vslot143(), (CanEnterType)0, false, 0))
+			return STATE_FAILURE;
+
+		ContainModuleInterface *contain = goal->getContain();
+		if (contain)
+		{
+			m_goalPosition = *contain->containSlot86();
+			contain->onObjectWantsToEnterOrExit(obj, WANTS_TO_ENTER);
+			m_unk0x4C = goal->getID();
+		}
+		else
+		{
+			m_goalPosition = *goal->getPosition();
+		}
+	}
+	else
+	{
+		return STATE_FAILURE;
+	}
+
+	ai->ignoreObstacle(getMachine()->getGoalObject());
+	Locomotor *locomotor = ai->m_curLocomotor;
+	if (locomotor)
+		locomotor->m_flags |= 2;
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: setAdjustDestination(FALSE) 59");
+	}
+	m_adjustDestinations = false;
+	return AIInternalMoveToState::onEnter();
+}
 
 // FUNCTION: BFME2 0x0034FE10 size=94 name=?update@AIRampageState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIRampageState::update()
@@ -4049,6 +4281,35 @@ void AIEnterState::onExit(StateExitType status)
 }
 
 // FUNCTION: BFME2 0x00351109 size=129 name=?onExit@Rva00351109@@UAEXW4StateExitType@@@Z evidence=?:placeholder tier=A
+void AIEnterAndAttackState::onExit(StateExitType status)
+{
+	Object *victim = TheGameLogic->findObjectByID(m_unk0x50);
+	if (victim != NULL)
+		m_machine->setGoalObject(victim);
+
+	Object *owner = m_machine->getOwner();
+	AIInternalMoveToState::onExit(status);
+
+	AIUpdateInterface *ai = owner->getAI();
+	if (ai != NULL)
+	{
+		ai->ignoreObstacle(NULL);
+		Locomotor *locomotor = ai->m_curLocomotor;
+		if (locomotor != NULL)
+			locomotor->m_flags &= ~2u;
+	}
+
+	if (m_unk0x4C != 0)
+	{
+		Object *object = TheGameLogic->findObjectByID(m_unk0x4C);
+		if (object != NULL)
+		{
+			ContainModuleInterface *contain = object->getContain();
+			if (contain != NULL)
+				contain->onObjectWantsToEnterOrExit(owner, WANTS_NEITHER);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0035118A size=63 name=?onExit@AIExitState@@UAEXW4StateExitType@@@Z evidence=N:ledger tier=A
 void AIExitState::onExit(StateExitType status)

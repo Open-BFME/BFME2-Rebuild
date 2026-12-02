@@ -156,6 +156,7 @@ protected:
 	friend class IndexBufferClass::WriteLockClass;
 	friend class IndexBufferClass::AppendLockClass;
 	friend class DynamicIBAccessClass::WriteLockClass;
+	friend class SortingRendererClass;
 };
 
 #endif

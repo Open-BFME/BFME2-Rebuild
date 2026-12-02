@@ -150,6 +150,7 @@ public:
 	const PlayerTemplate *getNthPlayerTemplate(Int index) const;	// 0x001FD3C6
 
 	const _STL::set<Int> &getPlayableIndices() const { return m_playableIndices; }
+	Int getNumPlayerTemplates() const { return m_templates.size(); }	// (inline twin of getPlayerTemplateCount: LANAPI::OnGameOptions bounds a template index with it in place)
 	static void parsePlayerTemplateDefinition(INI *ini);			// 0x001FEFEC
 
 private:

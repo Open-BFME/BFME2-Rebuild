@@ -17,6 +17,7 @@ class Xfer;
 class Anim2D : public Snapshot
 {
 	friend class Anim2DCollection;
+	friend class W3DRadar;
 public:
 	Anim2D(Anim2DTemplate *tmpl, Anim2DCollection *collection);
 
@@ -25,6 +26,7 @@ public:
 	void reset();
 	void setStatus(UnsignedByte bits);
 	void clearStatus(UnsignedByte bits);
+	void setAlpha(Real alpha);
 	UnsignedInt getCurrentFrameWidth() const;
 	UnsignedInt getCurrentFrameHeight() const;
 	void draw(Int x, Int y);				// 0x002D6EF1 draws at the image's natural size

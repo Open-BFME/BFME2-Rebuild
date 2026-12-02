@@ -114,6 +114,7 @@ public:
 	virtual void Notify_Added(SceneClass *scene);						// 26: 0x0019CA80
 	virtual void Notify_Removed(SceneClass *scene);						// 27: 0x0019CB00
 	virtual int Get_Num_Sub_Objects(void) const;						// 28: 0x0019CB90
+	int Get_Additional_Model_Count(void) const;
 	virtual int _bfme_ro_v28(void) const;							// 29: 0x0019CBA0 (models over all levels)
 	virtual RenderObjClass *Get_Sub_Object(int index) const;				// 30: 0x0019CBC0
 	virtual int Remove_Sub_Object(RenderObjClass *subobj);					// 31: 0x0019F040

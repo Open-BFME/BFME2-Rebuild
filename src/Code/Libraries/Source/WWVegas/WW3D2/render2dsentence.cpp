@@ -108,6 +108,14 @@ FontCharsClassGdiState::~FontCharsClassGdiState()
 // FUNCTION: BFME2 0x00154630 size=488 name=?Create_GDI_Font@FontCharsClass@@AAEXPBD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00154820 size=26 name=?bfmeGoDWE@BfmeThingDWE@@QAEXXZ evidence=N:ledger tier=A
+void FontCharsClass::bfmeGoDWE()
+{
+	if (GDIFont)
+	{
+		DeleteObject(static_cast<HGDIOBJ>(GDIFont));
+		GDIFont = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00154840 size=74 name=?Is_Font@FontCharsClass@@QAE_NPBDM_NH@Z evidence=N:ledger tier=A
 bool FontCharsClass::Is_Font(const char *name, float point_size, bool is_bold, int grid)
@@ -385,6 +393,20 @@ void FontCharsClass::Blit_Char_Thai(unsigned short ch, unsigned short *dest_ptr,
 // FUNCTION: BFME2 0x00158990 size=515 name=?Rva00158990@Render2DSentenceClass@@AAEXPAVFontCharsClass@@PBG1_N@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00158BA0 size=192 name=?Get_Text_Extents@Render2DSentenceClass@@QAE?AVVector2@@PBG@Z evidence=N:ledger tier=B hypothesis:K
+Vector2 Render2DSentenceClass::Get_Text_Extents(const unsigned short *text)
+{
+	Vector2 extent(0, m_font->Get_Char_Height());
+
+	while (*text) {
+		unsigned short ch = *text++;
+
+		if (ch != '\n') {
+			extent.X += m_font->Get_Char_Spacing(ch);
+		}
+	}
+
+	return extent;
+}
 
 // FUNCTION: BFME2 0x00158C60 size=551 name=?Allocate_New_Surface@Render2DSentenceClass@@AAEXPBG_N@Z evidence=N:ledger tier=B hypothesis:K
 

@@ -570,6 +570,43 @@ void NAT::notifyConnectionFromTargetDone()
 
 
 // FUNCTION: BFME2 0x005A7683 size=422 name=?notifyConnectionToTargetFailed@NAT@@QAEXXZ evidence=N:ledger tier=A
+void NAT::notifyConnectionToTargetFailed()
+{
+	GameSlot *local = m_slotList[m_localSlot];
+	GameSlot *target = m_slotList[m_targetSlot];
+	if (!local)
+	{
+		m_connectionState = 5;
+		m_previousConnectionState = 5;
+		return;
+	}
+	if (!target)
+	{
+		m_connectionState = 5;
+		m_previousConnectionState = 5;
+		return;
+	}
+
+	PeerRequest request;
+	AsciiString options;
+	options.format("CONNFAILED%d %d %X", m_localSlot, m_targetSlot, m_cookie);
+	request.peerRequestType = PeerRequest::PEERREQUEST_UTMPLAYER;
+	request.UTM.isStagingRoom = true;
+	request.id = "NAT";
+	AsciiString names;
+	AsciiString hostName;
+	hostName.translate(m_slotList[m_hostSlot]->m_name);
+	if (!names.isEmpty())
+		names.concat(',');
+	names.concat(hostName);
+	hostName.translate(m_slotList[m_targetSlot]->m_name);
+	if (!names.isEmpty())
+		names.concat(',');
+	names.concat(hostName);
+	request.nick = names.str();
+	request.options = options.str();
+	TheGameSpyPeerMessageQueue->addRequest(request);
+}
 
 // FUNCTION: BFME2 0x005A7829 size=331 name=?notifyHostMyNATCreated@NAT@@QAEXH@Z evidence=N:ledger tier=A
 void NAT::notifyHostMyNATCreated(Int hostSlot)
