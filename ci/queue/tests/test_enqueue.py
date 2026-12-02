@@ -1131,25 +1131,21 @@ class GitHubApiTests(unittest.TestCase):
 
 class ChangesRequestedTests(unittest.TestCase):
     def test_excludes_changes_requested_prs_from_enqueue_and_starvation(self):
+        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
+        very_old = "2026-11-23T09:00:00Z"
+        in_queue = make_pr(600, in_queue=True)
         old_wide = make_pr(
             601,
             files=("include/Common/Foo.h", "src/a.cpp"),
             statuses={
-                "BFME II / source rules": ("SUCCESS", "2026-12-02T00:00:00Z"),
-                "BFME II / Boat": ("SUCCESS", "2026-12-02T00:00:00Z"),
-                "BFME II / Header rules": ("SUCCESS", "2026-12-02T00:00:00Z"),
+                "BFME II / source rules": ("SUCCESS", "", very_old),
+                "BFME II / Boat": ("SUCCESS", "", very_old),
+                "BFME II / Header rules": ("SUCCESS", "", very_old),
             },
+            reviews=({"state": "CHANGES_REQUESTED", "author": {"databaseId": 1760627}},),
         )
-        old_wide["latestOpinionatedReviews"] = {"nodes": [{"state": "CHANGES_REQUESTED", "author": {"databaseId": 1760627}}]}
-        narrow = make_pr(
-            602,
-            files=("src/b.cpp",),
-            statuses={
-                "BFME II / source rules": ("SUCCESS", "2026-12-02T05:00:00Z"),
-                "BFME II / Boat": ("SUCCESS", "2026-12-02T05:00:00Z"),
-            },
-        )
-        api = FakeApi([[old_wide, narrow]], merge_queue_total_override=1)
+        narrow = make_pr(602, files=("src/b.cpp",), statuses=ok)
+        api = FakeApi([[in_queue, old_wide, narrow]])
         result = run(api)
         self.assertEqual(result["enqueued"], [602])
         self.assertNotIn(601, result["enqueued"])
