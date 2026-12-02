@@ -45,7 +45,7 @@ public:
 	virtual void setClipRegion(IRegion2D *);
 	virtual bool isClippingEnabled();
 	virtual void enableClipping(bool);
-	virtual void slot45();
+	virtual void setTimeOfDay(TimeOfDay tod);
 	virtual void slot46();
 	virtual void slot48(float);
 	virtual void slot49(int, float, float, float);

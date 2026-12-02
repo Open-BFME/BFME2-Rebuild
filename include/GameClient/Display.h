@@ -1,6 +1,7 @@
 #pragma once
 #include "Common/SubsystemInterface.h"
 #include "Common/AsciiString.h"
+#include "Common/GameType.h"
 #include "Common/UnicodeString.h"
 #include <stdio.h>
 class View;
@@ -65,7 +66,7 @@ public:
     virtual void setClipRegion(IRegion2D *) = 0;
     virtual bool isClippingEnabled() = 0;
     virtual void enableClipping(bool) = 0;
-    virtual void slot45() = 0;
+    virtual void setTimeOfDay(TimeOfDay tod) = 0;
     virtual void slot46() = 0;
     virtual void createLightPulse(const Coord3D *, const RGBColor *, float, float, unsigned int, unsigned int) = 0;
     virtual void slot48(float) = 0;
