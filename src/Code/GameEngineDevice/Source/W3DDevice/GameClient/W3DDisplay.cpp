@@ -15,6 +15,7 @@
 #include "GameLogic/ObjectIterator.h"
 #include "GameClient/DisplayString.h"
 #include "Common/BitFlagsIO.h"
+#include "WW3D2/Render2DClass.h"
 
 extern void *ApplicationHWnd;	// retail VA 0x00DDE024
 
