@@ -102,6 +102,7 @@ public:
 	Int getUnk0x4B8Bit8() const;								// 0x003685B4, flag bit 8 of +0x4B8 (role name)
 	Bool testUnk0x4B8Bit(Int bit) const { return (static_cast<UnsignedInt>(m_unk0x4B8) >> bit) & 1; }	// inline flag test (AIAttackSwoopThenIdleStateMachine::isInAttackState shifts in place)
 	void setUnk0x4B8Bit(Int bit, Bool value);					// Sets or clears one flag bit of +0x4B8 (role name)
+	void setUnk0x4B8Bit3(Bool value);							// 0x0036C897 (role name)
 	void setUnk0x4B8Bit5(Bool value);							// 0x0036940A (role name)
 	void setUnk0x4B8Bit6(Bool value);							// 0x003685C1 (role name)
 	void setUnk0x4B8Bit7(Bool value);							// 0x00368654 (role name)

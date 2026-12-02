@@ -420,6 +420,16 @@ void rva_192000_swap_unsigned_short(unsigned short *left, unsigned short *right)
 // FUNCTION: BFME2 0x00532041 size=40 name=?rva00532041@Rva002E99F9Sub460@@QAEGHHHPAPAURva00532041Record@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00532069 size=88 name=?rva00532069@PathfindZoneManager@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindZoneManager::hasZoneChanged(Int cellX, Int cellY)
+{
+	if (cellX < 0 || cellY < 0)
+		return false;
+	Int blockX = cellX / ZONE_BLOCK_SIZE;
+	Int blockY = cellY / ZONE_BLOCK_SIZE;
+	if (blockX >= m_zoneBlockExtent.x || blockY >= m_zoneBlockExtent.y)
+		return false;
+	return m_zoneBlocks[blockX][blockY].m_zones.differ();
+}
 
 // FUNCTION: BFME2 0x005320C1 size=67 name=?rva005320C1@Rva00531E74@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 

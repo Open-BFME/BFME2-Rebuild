@@ -11,6 +11,7 @@
 #include "WWMath/Vector3.h"
 
 class Matrix3D;
+class Quaternion;
 class OBBoxIntersectionTestClass;
 
 class Matrix3
@@ -35,7 +36,12 @@ public:
 		Row[2] = r2;
 	}
 
+	Matrix3(float m11, float m12, float m13, float m21, float m22, float m23, float m31, float m32, float m33);
+
 	Matrix3 &operator=(const Matrix3D &m);
+
+	void Make_Identity(void);
+	void Set(const Quaternion &q);
 
 	Matrix3 Transpose(void) const;								// 0x00713ED0
 	void Rotate_AABox_Extent(const Vector3 &extent, Vector3 *set_extent);			// 0x00149310 (pushes an axis-aligned box's extent through the absolute-value matrix)

@@ -27,12 +27,33 @@ class W3DShroud
 {
 public:
 	UnsignedByte getShroudLevel(Int x, Int y);
+	void fillShroudData(UnsignedByte level);
 
 protected:
 	Int m_numCellsX;							// +0x00
 	Int m_numCellsY;							// +0x04
 	Byte m_unk08[0x10];							// +0x08
 	UnsignedShort *m_finalFogData;				// +0x18
+	Byte m_unk1C[0x1C];							// +0x1C
+	UnsignedByte *m_currentFogData;				// +0x38
+};
+
+// BFME 2's taint overlay: the shroud's layout with 32-bit texels (retail 0x00073816..0x000743C2).
+class W3DTaint
+{
+public:
+	void setBorderTaintLevel(UnsignedByte level);
+	void fillTaintData(UnsignedByte level);
+
+protected:
+	Int m_numCellsX;							// +0x00
+	Int m_numCellsY;							// +0x04
+	Byte m_unk08[0x10];							// +0x08
+	UnsignedInt *m_finalTaintData;				// +0x18
+	Byte m_unk1C[0x19];							// +0x1C
+	Bool m_clearDstTexture;						// +0x35
+	UnsignedByte m_borderTaintLevel;			// +0x36
+	UnsignedByte *m_currentTaintData;			// +0x38
 };
 
 #endif
