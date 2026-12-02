@@ -55,9 +55,8 @@ Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 			return tiles * tiles;
 	}
 
-	Bool isHalfTile = header.height == 32 && header.width == 32;
-	if (halfTile && isHalfTile)
-		*halfTile = isHalfTile;
+	if (halfTile && header.height == 32 && header.width == 32)
+		*halfTile = header.height == 32;
 	return 0;
 }
 
