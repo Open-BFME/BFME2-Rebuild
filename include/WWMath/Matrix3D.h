@@ -80,6 +80,7 @@ public:
 	void Transform_Center_Extent_AABox(const Vector3 &center, const Vector3 &extent, Vector3 *set_center, Vector3 *set_extent) const;	// 0x00712CA0
 	int Is_Orthogonal() const;											// 0x00712D90
 	static bool Solve_Linear_System(Matrix3D &system);					// 0x00712F30
+	static void Inverse_Transform_Vector(const Matrix3D &tm, const Vector3 &in, Vector3 *out);
 	void Set(const Quaternion &rot, const Vector3 &pos);				// 0x00713260
 	void Set(const Vector3 &axis, float s, float c);
 	void Set(const Vector3 &axis, float angle);

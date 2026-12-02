@@ -24,6 +24,9 @@ private:
 	// then a Bool introduced in version 4.
 	struct UnitState
 	{
+		UnitState();	// 0x004E04FD
+		~UnitState();	// 0x005EB05E
+		void xfer(Xfer *xfer);	// 0x004E0513
 		Int m_unk0x00;
 		Int m_unk0x04;
 		Int m_unk0x08;

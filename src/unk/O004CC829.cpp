@@ -4,7 +4,72 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/KindOf.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "Common/ThingTemplate.h"
+#include "GameClient/InGameUI.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/TemporarilyDefectUpdate.h"
+#include "Common/MessageStream.h"
+
 // FUNCTION: BFME2 0x004CC829 size=89 name=?rva004CC829@TemporarilyDefectUpdate@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Bool TemporarilyDefectUpdate::rva004CC829()
+{
+	if (m_unk0x28)
+	{
+		GameLogic *logic = TheGameLogic;
+		Object *object = logic->findObjectByID(m_unk0x28);
+		if (object)
+		{
+			if (object->getTemplate()->isKindOf0x11B())
+			{
+				Player *player = object->getControllingPlayer();
+				if (!player->getIsPlayerDeadByte())
+					return false;
+			}
+			else if (!object->isEffectivelyDead() && logic->m_frame < m_unk0x20)
+				return false;
+		}
+	}
+	m_unk0x28 = INVALID_ID;
+	return true;
+}
 
 // FUNCTION: BFME2 0x004CC882 size=235 name=?update@TemporarilyDefectUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
 
+UpdateSleepTime TemporarilyDefectUpdate::update()
+{
+	Object *object = getObject();
+	Drawable *drawable = object->getDrawable();
+	if (m_unk0x2C)
+	{
+		m_unk0x24 = 0;
+		m_unk0x20 = 0;
+		m_unk0x2C = false;
+		if (drawable && object && object->getControllingPlayer() == ThePlayerList->getLocalPlayer())
+		{
+			GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_REMOVE_FROM_SELECTED_GROUP);
+			message->appendObjectIDArgument(object->getID());
+			TheInGameUI->deselectDrawable(drawable);
+		}
+	}
+	else if (rva004CC829())
+	{
+		m_unk0x24 = 0;
+		m_unk0x20 = 0;
+		m_unk0x2C = false;
+		if (drawable && object && object->getControllingPlayer() == ThePlayerList->getLocalPlayer())
+		{
+			GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_REMOVE_FROM_SELECTED_GROUP);
+			message->appendObjectIDArgument(object->getID());
+			TheInGameUI->deselectDrawable(drawable);
+		}
+		if (object->m_containedBy == 0)
+			object->rva0029A12B();
+	}
+	else
+		return UPDATE_SLEEP(10);
+	return UPDATE_SLEEP_FOREVER;
+}

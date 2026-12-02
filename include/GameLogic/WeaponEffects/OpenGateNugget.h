@@ -29,6 +29,9 @@ public:
 	// reads the base table and this class's table together.
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
+	// Opens the gate behind an affected object (its own gate module or its gate proxy).
+	void openGate(const ProjectileNuggetFireInfo *info, Object *victim);
+
 	Real m_radius;					// 0x128 Radius
 };
 // SIZE 0x12C

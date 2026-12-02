@@ -170,6 +170,7 @@ public:
 	AsciiString getBaseSide() const;	// 0x0004F833
 	AcademyStats * getAcademyStats();	// 0x000B6464
 	bool isPlayerDead() const;	// 0x0028A7D8
+	UnsignedByte getIsPlayerDeadByte() const { return ((const Rva002AA22AByteField *)this)->get(); }	// out-of-line call to 0x002AA22A
 	void setPlanningModeState(Int state);	// 0x002AA257 (caller 0x00377613; row_attributions: Player)
 	Bool isPlayerActive();	// 0x002AA231 Zero Hour's body: !m_observer && !m_isPlayerDead (Zero Hour's name, map ?isPlayerActive@Player@@QAE_NXZ; RebuildHoleExposeDie::onDie 0x004867FE)
 	void accumulateRTSBattleStatsIntoLivingWorldScoreKeeper();	// 0x002A9994

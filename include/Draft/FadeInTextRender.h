@@ -10,8 +10,18 @@ public:
   virtual void vfunc_0x08(); // slot=0x8 target=0x00596908 mangled=?rva00596908@FadeInTextRender@@UAEXPAVText004721F0@@PBUICoord2D@@I@Z
   virtual int vslot125(void) const; // slot=0xC target=0x002A98A7 mangled=?vslot125@AIUpdateInterface@@UBEHXZ
   virtual void * winGetUserData(void); // slot=0x10 target=0x005C4ACD mangled=?winGetUserData@GameWindow@@QAEPAXXZ
+  void bfmeExtend(int left, int top, int right, int bottom);
+private:
+  char m_pad[0x4];
+public:
+  int m_left;
+  int m_top;
+  int m_right;
+  int m_bottom;
 };
 #pragma pack(pop)
+typedef char FadeInTextRender_off_m_left[(offsetof(FadeInTextRender, m_left) == 0x8) ? 1 : -1];
+typedef char FadeInTextRender_off_m_bottom[(offsetof(FadeInTextRender, m_bottom) == 0x14) ? 1 : -1];
 // DRAFT STILL NEEDS:
 // - binary allocation size unknown
 // - slot 0x8 target 0x00596908: no real translatable mangled signature

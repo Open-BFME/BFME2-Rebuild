@@ -111,6 +111,7 @@ public:
 	// 0x0028A8B5 (no map row yet; role name): clamps *value to the template's [MinVisionBonusPercent +0x4C4,
 	// MaxVisionBonusPercent +0x4C0] (Object::getVisionRange 0x0028DDE0 calls it out of line).
 	void clampVisionBonusPercent(Real *value) const;
+	Bool isKindOf0x11B() const { return ((UnsignedByte)(m_kindof.m_bits[3] >> 24) & 0x08) != 0; }
 	Bool isKindOf0x115() const { return (((const unsigned char *)m_kindof.m_bits)[0x0D] & 0x20) != 0; }
 	// KindOf test, inline in retail: with a constant kind /O1 expands it to one byte test
 	// (Thing::setPosition 0x0030AA80: byte +0x108 & 0x10; Object::didEnterOrExit

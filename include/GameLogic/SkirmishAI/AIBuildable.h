@@ -25,6 +25,7 @@
 #define BFME2_AIBUILDABLE_H
 
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 
@@ -55,7 +56,7 @@ public:
 protected:
 	Real m_unk0x04;					// +0x04 slot 5 copies it to +0x18
 	Int m_unk0x08;					// +0x08
-	Int m_unk0x0C;					// +0x0C
+	AsciiString m_templateName;			// +0x0C the destructor releases it
 	Int m_unk0x10;					// +0x10 slot 7 sets it
 	UnsignedByte m_unk0x14[4];			// +0x14 STLport container (ctor 0x004EC36C); addNeed inserts here
 	Real m_unk0x18;					// +0x18

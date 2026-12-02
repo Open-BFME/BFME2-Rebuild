@@ -15,7 +15,40 @@
 #include "GameLogic/ObjectCreationList.h"
 #include "GameLogic/BfmeTaintManager.h"
 #include "Common/RandomValue.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "Common/CreateMask.h"
+#include "Common/KindOf.h"
+#include "WWMath/Matrix3D.h"
+#include <string.h>
 // FUNCTION: BFME2 0x004C397F size=288 name=?addObject@ElvenWoodSpecialPower@@QAEPAVObject@@PBVCoord3D@@PBVAsciiString@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-neighbour-callers
+Object *ElvenWoodSpecialPower::addObject(const Coord3D *position, const AsciiString *name)
+{
+	const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(*name);
+	if (thingTemplate == 0)
+		return 0;
+	if (thingTemplate->isKindOf(KINDOF_OPTIMIZED_PROP) || thingTemplate->isKindOf(KINDOF_TREE) || thingTemplate->isKindOf(KINDOF_SHRUB))
+	{
+		Matrix3D matrix(true);
+		Real scale = thingTemplate->m_scale;
+		if (thingTemplate->isKindOf(KINDOF_TREE))
+			TheTerrainLogic->addTree(thingTemplate, position, &matrix, scale);
+		else if (thingTemplate->isKindOf(KINDOF_SHRUB))
+			TheTerrainLogic->rva00280176(thingTemplate, position, &matrix, scale);
+		else
+			TheTerrainLogic->rva0027D3D9(thingTemplate, position, &matrix, scale);
+		return 0;
+	}
+	CreateMask mask;
+	memset(&mask, 0, sizeof(mask));
+	Object *obj = TheThingFactory->newObject(thingTemplate, 0, &mask, (ObjectID)0);
+	if (obj == 0)
+		return 0;
+	obj->setTeam(m_object->getTeam());
+	obj->setPosition(position);
+	return obj;
+}
+
 // FUNCTION: BFME2 0x004C3A9F size=45 name=?Rva004C3A9FConstruct@@YAXPAXPBX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004C3B17 size=287 name=?rva004C3B17@ElvenWoodSpecialPower@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 void ElvenWoodSpecialPower::rva004C3B17(const Coord3D *loc)

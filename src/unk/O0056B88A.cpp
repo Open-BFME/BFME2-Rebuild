@@ -4,21 +4,79 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/LivingWorldArmyIconSubObject.h"
+
 // FUNCTION: BFME2 0x0056B88A size=21 name=?rva0056B88A@LivingWorldArmyIconSubObject@@QAEHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+int LivingWorldArmyIconSubObject::rva0056B88A()
+{
+	LivingWorldArmy *army = m_source->m_army;
+	if (army)
+		return army->m_ownerPlayerID;
+	return -1;
+}
 
 // FUNCTION: BFME2 0x0056B89F size=56 name=?rva0056B89F@LivingWorldArmyIconSubObject@@QAEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned char LivingWorldArmyIconSubObject::rva0056B89F()
+{
+	if (m_state == -1)
+		return false;
+	if (!(m_template->m_stateMask & (1 << m_state)))
+		return false;
+	if (m_template->m_unk0x5E && !m_unk0xC0)
+		return false;
+	return rva005C4B26();
+}
 
 // FUNCTION: BFME2 0x0056B8D7 size=29 name=?rva0056B8D7@LivingWorldArmyIconSubObject@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool LivingWorldArmyIconSubObject::rva0056B8D7()
+{
+	if (m_source)
+		return !m_source->unknownSlot10();
+	return true;
+}
 
 // FUNCTION: BFME2 0x0056B8F4 size=53 name=?rva0056B8F4@Rva0056B8F4@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldArmyIconSubObject::rva0056B8F4(unsigned int state)
+{
+	unsigned char wasVisible = isVisible();
+	m_state = state;
+	unsigned char visible = isVisible();
+	if (visible != wasVisible)
+		setVisible(visible);
+}
 
 // FUNCTION: BFME2 0x0056B929 size=53 name=?rva0056B929@Rva0056B929@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldArmyIconSubObject::rva0056B929(unsigned char flag)
+{
+	unsigned char wasVisible = isVisible();
+	m_unk0xC0 = flag;
+	unsigned char visible = isVisible();
+	if (visible != wasVisible)
+		setVisible(visible);
+}
 
 // FUNCTION: BFME2 0x0056B95E size=18 name=?rva0056B95E@Rva0056B95E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldArmyIconSubObject::rva0056B95E()
+{
+	setVisible(isVisible());
+}
 
 // FUNCTION: BFME2 0x0056B970 size=20 name=?rva0056B970@Rva0056B970@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056B970::rva0056B970(unsigned int value)
+{
+	if (m_template->m_unk0x5D)
+		unknownSlot7(value);
+}
 
 // FUNCTION: BFME2 0x0056B984 size=15 name=?rva0056B984@LivingWorldArmyIconSubObject@@QAEXPAVVisitor0056B984@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldArmyIconSubObject::rva0056B984(Visitor0056B984 *visitor)
+{
+	visitor->visitSlot5(this);
+}
 
 // FUNCTION: BFME2 0x0056B993 size=15 name=?rva0056B993@LivingWorldArmyIconSubObject@@QAEXPAVVisitor0056B984@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldArmyIconSubObject::rva0056B993(Visitor0056B984 *visitor)
+{
+	visitor->visitSlot4(this);
+}
 

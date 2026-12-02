@@ -83,6 +83,7 @@ public:
 	AsciiString rva0059F322() const;						// 0x0059F322: the string at +0xFFC (the map holds it as get@Rva0059F322AsciiField)
 	GameSpyGameSlot *getGameSpySlot(Int slotNum);			// 0x004FDA3D: a five-byte `jmp` to GameInfo::getSlot
 	virtual void reset();									// slot 10, 0x004FDC73: a five-byte `jmp` to GameInfo::reset
+	void launchGame();										// 0x004FED35
 	virtual void startGame(Int gameID);						// slot 11, 0x004FF09F (overrides GameInfo::startGame)
 	virtual void rva004FDA42();
 
