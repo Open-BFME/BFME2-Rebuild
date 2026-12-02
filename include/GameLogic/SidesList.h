@@ -34,6 +34,9 @@ public:
 	SidesInfo *findSkirmishSideInfo(AsciiString name, Int *index = 0);
 	Bool validateAllyEnemyList(const AsciiString &teamName, AsciiString &allies);
 	void clear();
+	// The index'th build list entry recorded under a castle template's name key, false past the last
+	// (CastleBehavior's buildStructuresFromBuildList walks it).
+	Bool rva0032BD25(Int key, Int index, BuildListInfo *info);
 
 private:
 	virtual void loadPostProcess() {}			// Snapshot slot 1: bare ret at 0x000B3FD0.

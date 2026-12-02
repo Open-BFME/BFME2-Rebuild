@@ -14,10 +14,12 @@
 #include "GameLogic/Module/BehaviorModule.h"
 #include "Common/GameAudio.h"
 #include "GameLogic/Module/DamageModule.h"
+#include "GameLogic/Module/CastleMemberBehaviorModuleData.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
+class ModelConditionFlags;
 
 class CastleMemberBehavior : public BehaviorModule, public DamageModuleInterface
 {
@@ -33,11 +35,17 @@ public:
 
 	virtual NameKeyType getModuleNameKey() const;
 	const char *name() const;
+	// True when the member's keep is gone or dead or shows one of four model conditions.
+	Bool checkValid();
+	// Starts the BeingBuiltSound when BASE_BUILD is set and stops it when BASE_BUILD is cleared.
+	void onModelConditionsChanged(const ModelConditionFlags &clearFlags, const ModelConditionFlags &setFlags);
+	const CastleMemberBehaviorModuleData *getCastleMemberBehaviorModuleData() const { return static_cast<const CastleMemberBehaviorModuleData *>(getModuleData()); }
 
 protected:
 	virtual void xfer(Xfer *xfer);
 	virtual ~CastleMemberBehavior();
 
+public:
 	ObjectID m_14;					// 0x14
 	ObjectID m_castleID;			// Identifies the castle whose damage record this member updates.
 	UnsignedInt m_1C;				// 0x1C
