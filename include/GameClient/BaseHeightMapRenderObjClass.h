@@ -25,6 +25,7 @@ class W3DTaint;
 class W3DBibBuffer;
 class RefRenderObjListIterator;
 class Vector3;
+class GeometryInfo;
 enum Scorches;
 
 class BaseHeightMapRenderObjClass : public RenderObjClass, public DX8_CleanupHook, public Snapshot
@@ -32,6 +33,8 @@ class BaseHeightMapRenderObjClass : public RenderObjClass, public DX8_CleanupHoo
 public:
 	BaseHeightMapRenderObjClass();
 	virtual ~BaseHeightMapRenderObjClass();
+
+	void removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
 
 	virtual void Notify_Added(SceneClass *scene);
 	virtual bool Cast_Ray(RayCollisionTestClass &raytest);

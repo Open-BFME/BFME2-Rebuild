@@ -6,6 +6,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:Z
+#include "GameClient/W3DTerrainVisual.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "GameClient/WorldHeightMap.h"
 // FUNCTION: BFME2 0x00091A5A size=38 name=?setHeight@WorldHeightMap@@QAEXHHG@Z evidence=N:ledger tier=B hypothesis:K
 // Zero Hour's setRawHeight, with the 16-bit height samples BFME 2 stores.
@@ -27,6 +29,11 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091D32 size=11 name=?rva00091D32@Rva00091D32Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091D3D size=36 name=?getTerrainColorAt@W3DTerrainVisual@@UAEXMMPAURGBColor@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTerrainVisual::getTerrainColorAt(float x, float y, RGBColor *pColor)
+{
+	if (m_logicHeightMap)
+		m_logicHeightMap->getTerrainColorAt(x, y, pColor);
+}
 
 // FUNCTION: BFME2 0x00091D61 size=81 name=?rva00091D61@Rva00091D61@@QAEXPAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -45,6 +52,11 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091E38 size=13 name=?rva00091E38@Rva00091E38NullForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091E45 size=31 name=?removeTreesAndPropsForConstruction@W3DTerrainVisual@@UAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, float angle)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeTreesAndPropsForConstruction(pos, geom, angle);
+}
 
 // FUNCTION: BFME2 0x00091E64 size=31 name=?rva00091E64@W3DTerrainVisual@@UAEXPBVCoord3D@@PBVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
