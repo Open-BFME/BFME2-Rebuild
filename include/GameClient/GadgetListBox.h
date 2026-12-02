@@ -9,9 +9,9 @@
 #define BFME2_GADGETLISTBOX_H
 
 #include "GameClient/GameWindow.h"
+#include "Common/UnicodeString.h"
 
 class AsciiString;
-class UnicodeString;
 class GameFont;
 class Image;
 
@@ -134,6 +134,13 @@ WindowMsgHandledType GadgetListBoxInput(GameWindow *, unsigned int, unsigned int
 WindowMsgHandledType GadgetListBoxSystem(GameWindow *, unsigned int, unsigned int, unsigned int);	// 0x00325FBF
 int GadgetListBoxAddEntryText(GameWindow *, UnicodeString, int, int, int, bool);	// 0x00326BEC
 void GadgetListBoxSetListLength(GameWindow *, int);	// 0x00326E21
+// The record the get-text message (0x401A) fills in by address: the cell's string and its color.
+struct TextAndColor
+{
+	UnicodeString string;	// +0x0
+	int color;				// +0x4
+};
+
 UnicodeString GadgetListBoxGetTextAndColor(GameWindow *, int *, int, int);	// 0x00326FBC
 UnicodeString GadgetListBoxGetText(GameWindow *, int, int);	// 0x00327074
 
