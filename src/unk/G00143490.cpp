@@ -10,3 +10,10 @@
 // FUNCTION: BFME2 0x00143550 size=11 name=?Peek_Material@MeshModelClass@@QBEPAVVertexMaterialClass@@HH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00143560 size=48 name=?bfmeGet@MeshModelClass@@QBE?AVBfmeHandleCX@@HHH@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00143590 size=7 name=?get@Rva00143590DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+#include "WW3D2/MeshModelClass.h"
+
+int (MeshModelClass::*const GetPassCountMember)(void) const = &MeshModelClass::Get_Pass_Count;
+bool (MeshModelClass::*const HasMaterialArrayMember)(int) const = &MeshModelClass::Has_Material_Array;
+bool (MeshModelClass::*const HasShaderArrayMember)(int) const = &MeshModelClass::Has_Shader_Array;
+VertexMaterialClass *(MeshModelClass::*const PeekMaterialMember)(int, int) const = &MeshModelClass::Peek_Material;

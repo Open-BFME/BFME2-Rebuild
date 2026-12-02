@@ -29,6 +29,9 @@
 #include "GameLogic/Module/CastleMemberBehaviorModuleData.h"
 #include "GameLogic/Module/CastleBehaviorModuleData.h"
 #include "Common/BitFlags.h"
+#include "GameLogic/ScriptEngine.h"
+#include "Common/DisabledTypes.h"
+#include "Common/AudioEventRTS.h"
 
 extern KindOfMaskType KINDOFMASK_NONE;
 extern const StaticNameKey TheKey_objectBaseName;
@@ -57,8 +60,36 @@ NameKeyType CastleBehavior::rva0003955DA()
 }
 
 // FUNCTION: BFME2 0x0039561F size=93 name=?rva0039561F@CastleSystem@@QAEHPAVThingTemplate@@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+Int CastleBehavior::chargeUnpackCost(const ThingTemplate *tmpl)
+{
+	Object *object = getObject();
+	if (!object)
+		return 0;
+	Player *player = object->getControllingPlayer();
+	if (!player)
+		return 0;
+	UnsignedInt cost = tmpl->calcCostToBuild(player, 0, -1);
+	player->getMoney()->withdraw(cost, player->getScoreKeeper(), true);
+	m_4C = cost;
+	return cost;
+}
 // FUNCTION: BFME2 0x0039567C size=10 name=?get@Rva0039567CCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Bool CastleBehavior::isUnpacked() const
+{
+	return m_castleState == 4;
+}
 // FUNCTION: BFME2 0x00395686 size=61 name=?rva00395686@CastleSystem@@QAE_NPAVPlayer@@PAVThingTemplate@@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+Bool CastleBehavior::canPlayerUnpackTemplate(Player *player, const ThingTemplate *tmpl)
+{
+	Player *owner = getObject()->getControllingPlayer();
+	if (!player)
+		return false;
+	if (!tmpl)
+		return false;
+	if (owner != player)
+		return false;
+	return player->getMoney()->countMoney() >= tmpl->calcCostToBuild(player, 0, -1);
+}
 // FUNCTION: BFME2 0x003956C3 size=37 name=?GetArmyIDFromClosestObject@CastleBehavior@@QAEPAXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 void *CastleBehavior::GetArmyIDFromClosestObject()
 {
@@ -128,8 +159,22 @@ NameKeyType CastleMemberBehavior::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00395A60 size=34 name=?rva00395A60@Rva00395A60@@QAEMXZ evidence=?:placeholder
+Real CastleBehavior::getMaxCastleRadius() const
+{
+	Real radius = 0.0f;
+	const CastleBehaviorModuleData *data = getCastleBehaviorModuleData();
+	if (data)
+		radius = data->m_2C;
+	return radius;
+}
 
 // FUNCTION: BFME2 0x00395A82 size=29 name=?rva00395A82@Rva00395A82@@QAEMXZ evidence=?:placeholder
+Real CastleBehavior::getUnpackReadyPercent() const
+{
+	if (m_castleState == 0)
+		return 1.0f - m_40 / getCastleBehaviorModuleData()->m_unpackDelayTime;
+	return 0.0f;
+}
 
 // FUNCTION: BFME2 0x00395A9F size=51 name=?Rva00395A9FKill@@YAHPAVObject@@H@Z evidence=?:placeholder
 
@@ -157,8 +202,36 @@ CastleMemberBehaviorModuleData::~CastleMemberBehaviorModuleData()
 }
 
 // FUNCTION: BFME2 0x00395BCB size=181 name=?rva00395BCB@Rva00395BCB@@QAEXPBX0@Z evidence=?:placeholder
+void CastleMemberBehavior::onModelConditionsChanged(const ModelConditionFlags &clearFlags, const ModelConditionFlags &setFlags)
+{
+	const ModelConditionFlagType baseBuild = static_cast<ModelConditionFlagType>(219);	// BASE_BUILD in the name table
+	if (setFlags.testShifted(baseBuild))
+	{
+		const CastleMemberBehaviorModuleData *data = getCastleMemberBehaviorModuleData();
+		const OpaqueRefElement4 &sound = data->m_beingBuiltSound;
+		if (sound.referent && !TheAudio->isCurrentlyPlaying(m_audioHandle))
+		{
+			AudioEventRTS event(sound, getObject()->getID());
+			m_audioHandle = TheAudio->addAudioEvent(&event);
+		}
+	}
+	else if (clearFlags.testShifted(baseBuild) && (UnsignedInt)m_audioHandle >= 5)
+	{
+		TheAudio->removeAudioEvent(m_audioHandle);
+		m_audioHandle = 1;
+	}
+}
 
 // FUNCTION: BFME2 0x00395C80 size=107 name=?rva00395C80@@YAHPAVObject@@@Z evidence=?:placeholder
+Int __cdecl rva00395C80(Object *object, Int)
+{
+	static NameKeyType key = TheNameKeyGenerator->nameToKey("CastleMemberBehavior");
+	BehaviorModule *module = object->findUpdateModule(key);
+	CastleMemberBehavior *member = static_cast<CastleMemberBehavior *>(module);
+	if (member && member->m_rubbleReached && member->getCastleMemberBehaviorModuleData()->m_countsForEvaCastleBreached)
+		return 0;
+	return 1;
+}
 
 // FUNCTION: BFME2 0x00395CEB size=45 name=?rva00395CEB@Rva00395CEB@@QAEXPAX@Z evidence=?:placeholder
 
@@ -169,12 +242,43 @@ CastleMemberBehaviorModuleData::~CastleMemberBehaviorModuleData()
 // FUNCTION: BFME2 0x00395DAC size=109 name=?rva00395DAC@CastleBehavior@@UAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00395E19 size=58 name=?rva00395E19@Rva00395E19@@QAEXPAVAsciiString@@H@Z evidence=?:placeholder
+void CastleBehavior::makeTriggerName(AsciiString *name, Int index)
+{
+	Object *object = getObject();
+	if (object)
+		name->format("Dynamic_%s_of_id_%d_at_index_%d", object->getTemplate()->getName().str(), object->getID(), index);
+}
 
 // FUNCTION: BFME2 0x00395E53 size=34 name=?rva00395E53@Rva00395E53@@QAEPAXI@Z evidence=?:placeholder
+PolygonTrigger *CastleBehavior::getPackTrigger(UnsignedInt index)
+{
+	if (index >= m_packTriggers.size())
+		return NULL;
+	return m_packTriggers[index];
+}
 
 // FUNCTION: BFME2 0x00395EB8 size=83 name=?rva00395EB8@CastleBehavior@@QAEXPAVObject@@@Z evidence=?:placeholder
+void CastleBehavior::rva00395EB8(Object *object)
+{
+	const ModelConditionFlagType preparing = static_cast<ModelConditionFlagType>(95);	// PREPARING in the name table
+	object->setProducer(NULL);
+	object->clearDisabled(DISABLED_HELD);
+	object->clearModelConditionState(preparing);
+	object->setStatus(OBJECT_STATUS_UNSELECTABLE, false);
+	object->setStatus(OBJECT_STATUS_DO_NOT_PICK_ME, false);
+	object->setStatus(OBJECT_STATUS_NO_ATTACK, false);
+}
 
 // FUNCTION: BFME2 0x00395F0B size=76 name=?rva00395F0B@Rva00395F0B@@QAEXPAVObject@@@Z evidence=?:placeholder
+void CastleBehavior::rva00395F0B(Object *object)
+{
+	const ModelConditionFlagType preparing = static_cast<ModelConditionFlagType>(95);	// PREPARING in the name table
+	object->setProducer(getObject());
+	object->setDisabled(DISABLED_HELD);
+	object->setModelConditionState(preparing);
+	object->setStatus(OBJECT_STATUS_UNSELECTABLE, true);
+	object->setStatus(OBJECT_STATUS_DO_NOT_PICK_ME, true);
+}
 
 // FUNCTION: BFME2 0x00395F57 size=176 name=?canUnpack@Rva00395F57@@QAE_N_N@Z evidence=?:placeholder
 
@@ -193,6 +297,28 @@ CastleMemberBehaviorModuleData::~CastleMemberBehaviorModuleData()
 // FUNCTION: BFME2 0x00396311 size=1041 name=?buildCastleStructure@CastleBehavior@@QAEPAVObject@@PAVBuildListInfo@@_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00396722 size=131 name=?rva00396722@Rva00396722@@QAE_NPAX@Z evidence=?:placeholder
+Bool CastleBehavior::isPartOfCastle(ObjectID id)
+{
+	if (id == m_38)
+		return true;
+	for (_STL::set<ObjectID>::const_iterator it = m_8C.begin(); it != m_8C.end(); ++it)
+	{
+		if (id == *it)
+			return true;
+	}
+	UnsignedInt i;
+	for (i = 0; i < m_5C.size(); ++i)
+	{
+		if (id == m_5C[i])
+			return true;
+	}
+	for (i = 0; i < m_68.size(); ++i)
+	{
+		if (id == m_68[i])
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003967A5 size=297 name=?rva003967A5@@YAXPAVRva003967A5Owner@@HH@Z evidence=?:placeholder
 
@@ -201,14 +327,44 @@ CastleMemberBehaviorModuleData::~CastleMemberBehaviorModuleData()
 // FUNCTION: BFME2 0x00396A17 size=69 name=?onCapture@CastleBehavior@@UAEXPAVPlayer@@0@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00396A5C size=177 name=?rva00396A5C@Rva00396A5C@@QAEHPAVPlayer@@@Z evidence=?:placeholder
+NameKeyType CastleBehaviorModuleData::getCastleTemplateKey(Player *player) const
+{
+	if (player)
+	{
+		AsciiString side = player->getSide();
+		NameKeyType sideKey = TheNameKeyGenerator->nameToKey(side);
+		_STL::map<NameKeyType, CastleUnpackForFaction>::const_iterator it = m_castleToUnpackForFaction.find(sideKey);
+		if (it != m_castleToUnpackForFaction.end())
+		{
+			AsciiString templateName = it->second.m_templateName;
+			return TheNameKeyGenerator->nameToKey(templateName);
+		}
+	}
+	return TheNameKeyGenerator->nameToKey("kq");
+}
 
 // FUNCTION: BFME2 0x00396B0D size=24 name=?rva00396B0D@Rva00396B0D@@QAEHXZ evidence=?:placeholder
+NameKeyType CastleBehavior::getCastleTemplateKey()
+{
+	return getCastleBehaviorModuleData()->getCastleTemplateKey(getObject()->getControllingPlayer());
+}
 
 // FUNCTION: BFME2 0x00396B25 size=160 name=?rva00396B25@Rva00396B25@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00396C43 size=519 name=?onTriggerEntered@Rva00396E4A@@QAEXPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00396E4A size=72 name=?rva00396E4A@Rva00396E4A@@QAEXPAVObject@@@Z evidence=?:placeholder
+void CastleBehavior::onTriggerExited(Object *object)
+{
+	if (!object)
+		return;
+	_STL::set<ObjectID>::iterator it = m_8C.find(object->getID());
+	if (it != m_8C.end())
+	{
+		object->setStatus(OBJECT_STATUS_INSIDE_CASTLE, false);
+		m_8C.erase(it);
+	}
+}
 
 // FUNCTION: BFME2 0x00396E92 size=154 name=?getCampDiameter@CastleBehavior@@QAEMPBVPlayer@@@Z evidence=N:ledger
 Real CastleBehavior::getCampDiameter(const Player *player)
@@ -216,7 +372,7 @@ Real CastleBehavior::getCampDiameter(const Player *player)
 	if (!player)
 		return 0.0f;
 
-	const CastleBehaviorModuleData *data = (const CastleBehaviorModuleData *)getModuleData();
+	const CastleBehaviorModuleData *data = getCastleBehaviorModuleData();
 	int count = data->m_factionDecal.size();
 	for (int i = 0; i < count; ++i)
 	{
@@ -230,22 +386,119 @@ Real CastleBehavior::getCampDiameter(const Player *player)
 // FUNCTION: BFME2 0x00396F2C size=443 name=?playEvaEventsForCastlePacking@CastleBehavior@@QAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x003970E7 size=164 name=?rva003970E7@Rva0039718B@@QAEHPAVPlayer@@@Z evidence=?:placeholder
+Int CastleBehavior::getUnpackCost(Player *player)
+{
+	if (!player)
+		return 0;
+	AsciiString side = player->getSide();
+	if (side.isEmpty())
+		return 0;
+	NameKeyType sideKey = TheNameKeyGenerator->nameToKey(side);
+	const CastleBehaviorModuleData *data = getCastleBehaviorModuleData();
+	_STL::map<NameKeyType, CastleUnpackForFaction>::const_iterator it = data->m_castleToUnpackForFaction.find(sideKey);
+	if (it != data->m_castleToUnpackForFaction.end())
+	{
+		Int maxCount = it->second.m_count2;
+		if (maxCount > 0 && player->m_command.rva002A7548(0) < maxCount)
+			return 99999999;
+		return it->second.m_count1;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0039718B size=52 name=?rva0039718B@Rva0039718B@@QAE_NPAVPlayer@@@Z evidence=?:placeholder
+Bool CastleBehavior::canPlayerAffordUnpack(Player *player)
+{
+	Player *owner = getObject()->getControllingPlayer();
+	if (!player)
+		return false;
+	if (owner != player)
+		return false;
+	return player->getMoney()->countMoney() >= getUnpackCost(player);
+}
 
 // FUNCTION: BFME2 0x003971BF size=121 name=?rva003971BF@Rva003971BF@@QAE_NPAUArg3971BF@@@Z evidence=?:placeholder
+Bool CastleBehavior::hasFreeFoundation(const ThingTemplate *tmpl)
+{
+	if (m_castleState != 4)
+		return false;
+	const _STL::vector<ObjectID> *ids = &m_50;
+	if (tmpl && tmpl->isKindOf(KINDOF_FS_BASE_DEFENSE) && m_74.size() > 0)
+		ids = &m_74;
+	for (const ObjectID *it = ids->begin(); it != ids->end(); ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(*it);
+		if (!object)
+			continue;
+		if (object->getTemplate()->isKindOf(KINDOF_WALL_UPGRADE))
+			continue;
+		FoundationAIUpdateInterface *foundation = object->rva0028BCF4();
+		if (!foundation)
+			continue;
+		if (!foundation->hasBuilder())
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00397238 size=66 name=?rva00397238@Rva00397238@@QAEHXZ evidence=?:placeholder
+Int CastleBehavior::countBuiltFoundations()
+{
+	Int count = 0;
+	for (const ObjectID *it = m_50.begin(); it != m_50.end(); ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(*it);
+		if (!object)
+			continue;
+		FoundationAIUpdateInterface *foundation = object->rva0028BCF4();
+		if (!foundation)
+			continue;
+		if (foundation->hasBuilder())
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x0039727A size=66 name=?rva0039727A@Rva0039727A@@QAEHXZ evidence=?:placeholder
+Int CastleBehavior::countBuiltDefenseFoundations()
+{
+	Int count = 0;
+	for (const ObjectID *it = m_74.begin(); it != m_74.end(); ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(*it);
+		if (!object)
+			continue;
+		FoundationAIUpdateInterface *foundation = object->rva0028BCF4();
+		if (!foundation)
+			continue;
+		if (foundation->hasBuilder())
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x003972BC size=23 name=?rva003972BC@Rva003972BC@@QAEHXZ evidence=?:placeholder
+Int CastleBehavior::countAllBuiltFoundations()
+{
+	Int count = countBuiltFoundations();
+	return count + countBuiltDefenseFoundations();
+}
 
 // FUNCTION: BFME2 0x003972D3 size=132 name=?rva003972D3@Rva003972D3@@QAEXPAURva003972D3Range@@PBVUpgradeTemplate@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00397357 size=148 name=?rva00397357@Rva003972D3@@QAEXPBVUpgradeTemplate@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003973EB size=62 name=?rva003973EB@Rva003973EB@@QAE_NPAVPlayer@@H@Z evidence=?:placeholder
+Bool CastleBehavior::hasCastleForPlayerSide(Player *player, Int)
+{
+	const CastleBehaviorModuleData *data = getCastleBehaviorModuleData();
+	if (data->m_castleToUnpackForFaction.size() <= 0)
+		return false;
+	NameKeyType sideKey = TheNameKeyGenerator->nameToKey(player->getSide());
+	if (data->m_castleToUnpackForFaction.find(sideKey) != data->m_castleToUnpackForFaction.end())
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x00397429 size=165 name=?rva00397429@CastleBehavior@@QAEPAVObject@@ABVAsciiString@@@Z evidence=?:placeholder
 
@@ -292,6 +545,18 @@ Int CastleBehavior::apply(Int (__cdecl *check)(Object *, Int), Int argument)
 // FUNCTION: BFME2 0x00397756 size=59 name=?rva00397756@Rva00397756@@QAEXPAUIdRange@@H@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00397791 size=101 name=?rva00397791@Rva00397791@@QAEXH@Z evidence=?:placeholder
+void CastleBehavior::slot46(Int armyID)
+{
+	m_9C = armyID;
+	GameLogic *logic = TheGameLogic;
+	Object *keep = logic->findObjectByID(m_38);
+	if (keep)
+		logic->rva0023D0C2(keep, armyID);
+	setArmyIDOnObjects(&m_50, armyID);
+	setArmyIDOnObjects(&m_74, armyID);
+	setArmyIDOnObjects(&m_5C, armyID);
+	setArmyIDOnObjects(&m_68, armyID);
+}
 
 // FUNCTION: BFME2 0x003977F6 size=309 name=?rva003977F6@CastleBehavior@@QAE_NPAVObjectTypes@@@Z evidence=?:placeholder
 Bool CastleBehavior::rva003977F6(ObjectTypes *types)
@@ -352,15 +617,50 @@ void CastleBehavior::rva0039792B()
 // FUNCTION: BFME2 0x003979FB size=264 name=?rva003979FB@Rva003979FB@@QAEXPBH0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00397B03 size=134 name=?rva00397B03@CastleBehavior@@QAEXW4ObjectStatusTypes@@_N@Z evidence=?:placeholder
+void CastleBehavior::rva00397B03(ObjectStatusTypes status, Bool set)
+{
+	Object *keep = TheGameLogic->findObjectByID(m_38);
+	if (keep)
+	{
+		if (set)
+			keep->setStatus(status, true);
+		else
+			keep->setStatus(status, false);
+	}
+	for (UnsignedInt i = 0; i < m_5C.size(); ++i)
+	{
+		Object *object = TheGameLogic->findObjectByID(m_5C[i]);
+		if (object)
+		{
+			if (set)
+				object->setStatus(status, true);
+			else
+				object->setStatus(status, false);
+		}
+	}
+	TheScriptEngine->notifyOfObjectCreationOrDestruction();
+}
 
 // FUNCTION: BFME2 0x00397B89 size=80 name=?checkValid@BfmeItemE63@@QAE_NXZ evidence=N:ledger
+Bool CastleMemberBehavior::checkValid()
+{
+	Object *castle = TheGameLogic->findObjectByID(m_14);
+	if (!castle || castle->isEffectivelyDead())
+		return true;
+	const ModelConditionFlags &conditions = castle->getModelConditionFlags();
+	if (conditions.testShifted((ModelConditionFlagType)219) || conditions.testShifted((ModelConditionFlagType)218) ||
+		conditions.testShifted((ModelConditionFlagType)69))
+		return true;
+	UnsignedByte bit = (conditions.m_bits[1] >> 30) & 1;
+	return bit;
+}
 
 // FUNCTION: BFME2 0x00397BD9 size=187 name=?onStateChanged@Rva00397BD9@@UAEXHHH@Z evidence=?:placeholder
 void CastleMemberBehavior::onBodyDamageStateChange(const DamageInfo *, BodyDamageType, BodyDamageType newState)
 {
 	if (newState == BODY_RUBBLE)
 	{
-		const CastleMemberBehaviorModuleData *data = static_cast<const CastleMemberBehaviorModuleData *>(getModuleData());
+		const CastleMemberBehaviorModuleData *data = getCastleMemberBehaviorModuleData();
 		if (data->m_countsForEvaCastleBreached && ThePlayerList->getLocalPlayer() == getObject()->getControllingPlayer())
 		{
 			ScopedGameFPModeRelease releaseFPMode;
@@ -403,6 +703,52 @@ void CastleMemberBehavior::onBodyDamageStateChange(const DamageInfo *, BodyDamag
 // FUNCTION: BFME2 0x003980BF size=156 name=?rva003980BF@Rva003980BF@@QAEPAXPAXHH@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0039815B size=232 name=?rva0039815B@CastleBehavior@@QAEPAVObject@@PAVThingTemplate@@PBUCoord3D@@H@Z evidence=?:placeholder
+Object *CastleBehavior::buildOnClosestFoundation(const ThingTemplate *tmpl, const Coord3D *pos, Int mode)
+{
+	if (!tmpl)
+		return NULL;
+	Real bestDistance;
+	switch (mode)
+	{
+		case 0: bestDistance = 9999999.0f; break;
+		case 1: bestDistance = 0.0f; break;
+		default: return NULL;
+	}
+	ObjectID bestID = INVALID_ID;
+	const _STL::vector<ObjectID> *ids = &m_50;
+	if (tmpl->isKindOf(KINDOF_FS_BASE_DEFENSE))
+		ids = &m_74;
+	for (const ObjectID *it = ids->begin(); it != ids->end(); ++it)
+	{
+		Object *foundation = TheGameLogic->findObjectByID(*it);
+		if (!foundation)
+			continue;
+		if (foundation->getTemplate()->isKindOf(KINDOF_WALL_UPGRADE))
+			continue;
+		FoundationAIUpdateInterface *builder = foundation->rva0028BCF4();
+		if (!builder || builder->hasBuilder())
+			continue;
+		Real distance = foundation->rva002615E3(pos);
+		switch (mode)
+		{
+			case 0:
+				if (distance <= bestDistance)
+				{
+					bestID = foundation->getID();
+					bestDistance = distance;
+				}
+				break;
+			case 1:
+				if (distance >= bestDistance)
+				{
+					bestID = foundation->getID();
+					bestDistance = distance;
+				}
+				break;
+		}
+	}
+	return buildOnFoundation(m_38, bestID, tmpl, false);
+}
 
 // FUNCTION: BFME2 0x00398257 size=41 name=?rva00398257@Rva00397C94@@QAEXXZ evidence=?:placeholder
 
@@ -412,7 +758,7 @@ void CastleMemberBehavior::onBodyDamageStateChange(const DamageInfo *, BodyDamag
 CastleBehavior::CastleBehavior(Thing *thing, const ModuleData *moduleData)
 	: FoundationAIUpdate(thing, moduleData)
 	, m_castleState(0)
-	, m_38(0)
+	, m_38(INVALID_ID)
 	, m_3C(false)
 	, m_3D(true)
 	, m_40(0.0f)
@@ -427,7 +773,7 @@ CastleBehavior::CastleBehavior(Thing *thing, const ModuleData *moduleData)
 	m_8C.clear();
 	clearPackedList();
 
-	if (!((const CastleBehaviorModuleData *)getModuleData())->m_preBuiltPlyr.isEmpty())
+	if (!getCastleBehaviorModuleData()->m_preBuiltPlyr.isEmpty())
 		m_3C = true;
 
 	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);

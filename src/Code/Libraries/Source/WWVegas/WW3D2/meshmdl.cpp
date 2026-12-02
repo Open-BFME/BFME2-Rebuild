@@ -230,11 +230,11 @@ static WWINLINE void Replace_Buffer(ShareBufferClass<T> *&buffer, ShareBufferCla
 // FUNCTION: BFME2 0x00172070 size=505 name=?Make_Geometry_Unique@MeshModelClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void MeshModelClass::Make_Geometry_Unique()
 {
-	Replace_Buffer(Vertex, new ShareBufferClass<Vector3>(*Vertex));
-	Replace_Buffer(VertexNorm, new ShareBufferClass<Vector3>(*VertexNorm));
-	if (SecondaryVertex && VertexNormWork) {
-		Replace_Buffer(SecondaryVertex, new ShareBufferClass<Vector3>(*SecondaryVertex));
-		Replace_Buffer(VertexNormWork, new ShareBufferClass<Vector3>(*VertexNormWork));
+	Replace_Buffer(Vertex[0], new ShareBufferClass<Vector3>(*Vertex[0]));
+	Replace_Buffer(VertexNorm[0], new ShareBufferClass<Vector3>(*VertexNorm[0]));
+	if (Vertex[1] && VertexNorm[1]) {
+		Replace_Buffer(Vertex[1], new ShareBufferClass<Vector3>(*Vertex[1]));
+		Replace_Buffer(VertexNorm[1], new ShareBufferClass<Vector3>(*VertexNorm[1]));
 	}
 	Replace_Buffer(PlaneEq, new ShareBufferClass<Vector4>(*PlaneEq));
 }

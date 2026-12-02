@@ -26,6 +26,30 @@ AITactic *AIFlankAttackTactic::create()
 // FUNCTION: BFME2 0x005AA2D9 size=488 name=?rva005AA2D9@Rva0015334F@@QAEXPAURva005AA55DRecord@@PBVCoord3D@@1@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x005AA4C1 size=156 name=?DoXfer@AIFlankAttackTacticImp@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void AIFlankAttackTacticImp::DoXfer(Xfer *xfer)
+{
+	*xfer == m_nextWaypoint;
+	UnsignedInt count = m_waypoints.size();
+	*xfer == count;
+	if (xfer->IsStoring())
+	{
+		_STL::vector<Coord3D>::iterator end = m_waypoints.end();
+		for (_STL::vector<Coord3D>::iterator it = m_waypoints.begin(); it != end; ++it)
+			*xfer == *it;
+	}
+	else if (xfer->IsLoading())
+	{
+		for (UnsignedInt i = 0; i < count; ++i)
+		{
+			Coord3D point;
+			point.x = 0.0f;
+			point.y = 0.0f;
+			point.z = 0.0f;
+			*xfer == point;
+			m_waypoints.push_back(point);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005AA55D size=81 name=??1AIFlankAttackTactic@@UAE@XZ evidence=N:ledger tier=A
 

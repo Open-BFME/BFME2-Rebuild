@@ -9,6 +9,26 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
 // FUNCTION: BFME2 0x005C9CDE size=202 name=?obfuscate@@YA?AVAsciiString@@V1@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+AsciiString obfuscate(AsciiString in)
+{
+	char *buf = new char[in.getLength() + 1];
+	strcpy(buf, in.str());
+	static const char *xorKey = "1337Munkee";
+	char *c = buf;
+	const char *c2 = xorKey;
+	while (*c)
+	{
+		if (!*c2)
+			c2 = xorKey;
+		if (*c != *c2)
+			*c = *c++ ^ *c2++;
+		else
+			c++, c2++;
+	}
+	AsciiString out = buf;
+	delete buf;
+	return out;
+}
 // FUNCTION: BFME2 0x005C9FC4 size=185 name=?rva005C9FC4@GameSpyLoginPreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x005CA2B3 size=651 name=?write@GameSpyLoginPreferences@@UAE_NXZ evidence=N:ledger tier=B hypothesis:cohesion

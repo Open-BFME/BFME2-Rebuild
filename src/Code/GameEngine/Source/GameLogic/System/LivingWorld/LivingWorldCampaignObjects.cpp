@@ -103,6 +103,9 @@ const char *SpawnArmy::GetSnapshotName() const
 // FUNCTION: BFME2 0x004E30D5 size=175 name=??0SpawnArmy@@QAE@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004E3184 size=201 name=??1SpawnArmy@@UAE@XZ evidence=N:ledger tier=A
+SpawnArmy::~SpawnArmy()
+{
+}
 
 // FUNCTION: BFME2 0x004E324D size=135 name=?Rva004E324DParse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
