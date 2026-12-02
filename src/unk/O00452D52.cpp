@@ -10,6 +10,11 @@
 #include "GameLogic/Module/WallHubBehavior.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
+#include "GameLogic/Module/WallHubBehaviorModuleData.h"
+#define DEFINE_COMMAND_OPTION_NAMES
+#include "GameClient/ControlBar.h"
 // FUNCTION: BFME2 0x00452D72 size=6 name=?name@Rva00452D72Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *WallHubBehavior::GetSnapshotName() const
 {
@@ -39,7 +44,27 @@ NameKeyType WallHubBehavior::getModuleNameKey() const
 
 // FUNCTION: BFME2 0x00452DE8 size=7 name=?get@Rva00452DE8PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
+static const FieldParse s_wallHubBehaviorModuleDataFieldParse[] =
+{
+	{ "SegmentTemplateName", INI::parseAsciiStringVectorAppend, 0, offsetof(WallHubBehaviorModuleData, m_segmentTemplateName) },
+	{ "DefaultSegmentTemplateName", INI::parseAsciiString, 0, offsetof(WallHubBehaviorModuleData, m_defaultSegmentTemplateName) },
+	{ "HubCapTemplateName", INI::parseAsciiString, 0, offsetof(WallHubBehaviorModuleData, m_hubCapTemplateName) },
+	{ "CliffCapTemplateName", INI::parseAsciiString, 0, offsetof(WallHubBehaviorModuleData, m_cliffCapTemplateName) },
+	{ "ShoreCapTemplateName", INI::parseAsciiString, 0, offsetof(WallHubBehaviorModuleData, m_shoreCapTemplateName) },
+	{ "BorderCapTemplateName", INI::parseAsciiString, 0, offsetof(WallHubBehaviorModuleData, m_borderCapTemplateName) },
+	{ "ElevatedSegmentTemplateName", INI::parseAsciiString, 0, offsetof(WallHubBehaviorModuleData, m_elevatedSegmentTemplateName) },
+	{ "StaggeredBuildFactor", INI::parseInt, 0, offsetof(WallHubBehaviorModuleData, m_staggeredBuildFactor) },
+	{ "BuilderRadius", INI::parseReal, 0, offsetof(WallHubBehaviorModuleData, m_builderRadius) },
+	{ "MaxBuildoutDistance", INI::parseReal, 0, offsetof(WallHubBehaviorModuleData, m_maxBuildoutDistance) },
+	{ "Options", INI::parseBitString32, TheCommandOptionNames, offsetof(WallHubBehaviorModuleData, m_options) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x00452DEF size=17 name=?buildFieldParse@WallHubBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void WallHubBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_wallHubBehaviorModuleDataFieldParse, 0);
+}
 
 // FUNCTION: BFME2 0x00452E00 size=39 name=?getValue@Rva00452E00@@UAEHPAM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

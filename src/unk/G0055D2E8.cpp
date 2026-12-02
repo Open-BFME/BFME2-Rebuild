@@ -5,3 +5,7 @@
 // FUNCTION: BFME2 0x0055D2E8 size=223 name=?writeINI@BoxEmissionVolumeModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055D3C7 size=18 name=?parse@SphereEmissionVolumeModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055D3D9 size=28 name=?t4IsZero005F4180@@YAHPBM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int IsFloatZero(const float *value)
+{
+	return *value == 0.0f;
+}

@@ -16,6 +16,7 @@
 #include "Common/AsciiString.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
+#include "WWMath/Matrix3D.h"
 
 class Xfer;
 class Drawable;
@@ -31,6 +32,9 @@ public:
 	void setPosition(const Coord3D *pos);
 	void attachToDrawable(const Drawable *drawable); // 0x001F3C20
 	void attachToObject(const Object *object); // 0x001F3C43
+	void rotateLocalTransformX(Real x);
+	void rotateLocalTransformY(Real y);
+	void rotateLocalTransformZ(Real z);
 	void stop(); // 0x001F3852
 	void destroy(); // 0x001F462C (ledger name; ActiveBody::deleteAllParticleSystems 0x004BE3EF calls it)
 
@@ -39,8 +43,12 @@ public:
 	ParticleSystemHandle *m_lastHandle;					// 0xA0
 	UnsignedByte m_unk0xA4[4];
 	ParticleSystemID m_systemID;						// 0xA8
+	UnsignedByte m_unk0xAC[0x10];
+	Matrix3D m_localTransform;							// 0xBC
+	UnsignedByte m_unk0xEC[0xB4];
+	Bool m_isLocalIdentity;								// 0x1A0
 };
-// SIZE 0xAC
+// SIZE at least 0x1A1
 
 ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
 

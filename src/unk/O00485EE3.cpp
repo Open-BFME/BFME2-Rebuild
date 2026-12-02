@@ -34,6 +34,10 @@ const char *DamageFilteredCreateObjectDie::name() const
 }
 
 // FUNCTION: BFME2 0x00485EF6 size=7 name=?onHealing@DamageFilteredCreateObjectDie@@UAEXPAX@Z evidence=N:ledger
+void DamageFilteredCreateObjectDie::onHealing(DamageInfo *damageInfo)
+{
+	m_unk0x18 = 0;
+}
 
 // FUNCTION: BFME2 0x00485EFD size=69 name=?getModuleNameKey@DamageFilteredCreateObjectDie@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType DamageFilteredCreateObjectDie::getModuleNameKey() const

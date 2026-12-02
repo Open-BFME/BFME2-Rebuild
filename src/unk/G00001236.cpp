@@ -1,9 +1,16 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00001236 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "Draft/FXParticleSystem/ParticleSystemInfo.h"
+
 // FUNCTION: BFME2 0x00001236 size=10 name=??0EventModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00001240 size=15 name=??4EventModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00001272 size=6 name=?GetSnapshotName@ParticleSystemInfo@FXParticleSystem@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+const char *FXParticleSystem::ParticleSystemInfo::GetSnapshotName()
+{
+	return "FXParticleSystemInfo";
+}
+
 // FUNCTION: BFME2 0x00001278 size=25 name=?setUV@ParticleSystemTemplate@FXParticleSystem@@QAEXPBURegion2D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00001291 size=18 name=?SetStatus@Graphics@Gdiplus@@IBE?AW4Status@2@W432@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000012A3 size=15 name=??1Image@Gdiplus@@UAE@XZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit

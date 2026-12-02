@@ -5,3 +5,9 @@
 // FUNCTION: BFME2 0x004FF334 size=9 name=??0Rva004FF334@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004FF33D size=38 name=?vfunc_0x00@Rva004FF334@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004FF3A8 size=14 name=?rva004FF3A8@Rva004FF3A8@@QBE?AURva004FF3A8Handle@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+// No retail code or data refers to this function. What the constant means to its caller is not evidenced, so the row keeps its ledger name.
+int Rva004FF2EEGet()
+{
+	return 0xE04544;
+}

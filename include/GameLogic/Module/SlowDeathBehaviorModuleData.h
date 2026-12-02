@@ -7,7 +7,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "GameLogic/Module/DieMuxData.h"
-#include "Common/AudioEventRef.h"
+#include "Common/OpaqueRefElement4.h"
 #include "Common/ModelConditionFlags.h"
 #include "Common/BitFlags.h"
 
@@ -45,7 +45,7 @@ public:
 	std::vector<const FXList *> m_fx[4];                   // +0x58 FX (parseFX 0x0045E533)
 	std::vector<const ObjectCreationList *> m_ocl[4];      // +0x88 OCL (parseOCL 0x0045E5A4)
 	std::vector<const WeaponTemplate *> m_weapons[4];      // +0xB8 Weapon (parseWeapon 0x0045E618)
-	std::vector<AudioEventInfoRef> m_sounds[4];            // +0xE8 Sound (parse 0x0045E8A9): the element has a destructor (0x0085D137), so the array is torn down through the vector destructor iterator
+	std::vector<OpaqueRefElement4> m_sounds[4];            // +0xE8 Sound (parse 0x0045E8A9): the element has a destructor (0x0085D137), so the array is torn down through the vector destructor iterator; doPhaseStuff hands the picked element to AudioEventRTS
 	Real m_flingForce;                                     // +0x118 FlingForce
 	Real m_flingForceVariance;                             // +0x11C FlingForceVariance
 	Real m_flingPitch;                                     // +0x120 FlingPitch; angle

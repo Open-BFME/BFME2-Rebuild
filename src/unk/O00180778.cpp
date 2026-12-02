@@ -7,6 +7,12 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 // FUNCTION: BFME2 0x00180734 size=68 name=??1Gen_dtor_00972460@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
 // FUNCTION: BFME2 0x00180778 size=6 name=?Rva00180778Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+// No retail code or data refers to this function. It returns four characters (below), probably a W3D asset type name; its owner is not known, so it keeps its
+// ledger name.
+int Rva00180778Get()
+{
+	return 0x00424F58;	// the characters spell "BOX"
+}
 
 // FUNCTION: BFME2 0x0018077E size=4 name=?rva0018077E@Rva0018077E@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
