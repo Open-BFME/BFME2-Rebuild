@@ -19,6 +19,7 @@
 #include "Common/AsciiString.h"
 
 enum PathfindLayerEnum;
+struct Region2D;
 
 class BridgeInfo
 {
@@ -62,6 +63,7 @@ public:
 	const BridgeInfo *peekBridgeInfo() const { return &m_bridgeInfo; }
 	PathfindLayerEnum getLayer() const { return m_layer; }
 	AsciiString getBridgeTemplateName() const;	// 0x000AF1DD (27 B: the template name at +0x08; the map spells it Anim2DTemplate::getName)
+	Bool isCellEntryPoint(const Region2D *cell, Real *entryZ);
 	void setBridgeObjectID(ObjectID id) { m_bridgeInfo.bridgeObjectID = id; }
 	void setTowerObjectID(ObjectID id, Int which) { m_bridgeInfo.towerObjectID[which] = id; }
 
