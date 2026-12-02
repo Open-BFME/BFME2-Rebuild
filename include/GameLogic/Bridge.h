@@ -55,6 +55,7 @@ class Bridge
 public:
 	virtual ~Bridge();							// slot 0, 0x00280C05 (deleting)
 	Bool isPointOnBridge(const Coord3D *pos);
+	Real getBridgeHeight(const Coord3D *pos, Coord3D *normal);	// 0x0027FD2A
 	Drawable *getDrawable();
 	void updateDamageState();
 

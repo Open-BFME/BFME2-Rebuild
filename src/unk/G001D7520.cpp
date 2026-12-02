@@ -5,6 +5,13 @@
 // FUNCTION: BFME2 0x001D7560 size=75 name=_MmxReconInter evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001D75B0 size=110 name=_MmxReconInterHalfPixel2 evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001D7620 size=3 name=_ClearMmx evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include <mmintrin.h>
+
+void __cdecl ClearMmx()
+{
+    _mm_empty();
+}
+
 // FUNCTION: BFME2 0x001D7630 size=110 name=_CopyBlockMMX evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001D76A0 size=51 name=_Copy12x12_MMX evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001D76E0 size=84 name=_AverageBlock_MMX evidence=N:ledger tier=B hypothesis:mm1-gap-unit

@@ -20,6 +20,10 @@ UpgradeCenter *TheUpgradeCenter = 0;
 // Set by UpgradeCenter::attemptReload, reported once by attemptRefresh (retail .bss 0x009FEB64, after the center pointer).
 bool g_upgradesReloaded = false;
 // FUNCTION: BFME2 0x0026EDC4 size=24 name=?Rva0026EDC4Xfer@@YAXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void Rva0026EDC4Xfer(Xfer *xfer, void *value)
+{
+    xfer->XferEnum("UpgradeStatusType", value, 4);
+}
 // FUNCTION: BFME2 0x0026EDDC size=29 name=??0Upgrade@@QAE@PBVUpgradeTemplate@@@Z evidence=N:ledger
 Upgrade::Upgrade(const UpgradeTemplate *upgradeTemplate)
 {

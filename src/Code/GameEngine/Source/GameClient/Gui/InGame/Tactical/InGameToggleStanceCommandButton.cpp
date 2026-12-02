@@ -3,9 +3,24 @@
 // object=O0056773E name-evidence=W name-tier=W
 // Membership is selected per row. Tier A: structure + F/W name. Tier L: structure + library (upstream) name. Tier B: explicit hypotheses.
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "Common/MessageStream.h"
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 // FUNCTION: BFME2 0x00567700 size=32 name=?GetAssociatedMessageType@@YAHH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+int GetAssociatedMessageType(int stance)
+{
+	static const int table[3][2] = {
+		{ 1, GameMessage::MSG_META_STANCE_BATTLE },
+		{ 2, GameMessage::MSG_META_STANCE_AGGRESSIVE },
+		{ 3, GameMessage::MSG_META_STANCE_HOLDGROUND },
+	};
+	for (unsigned i = 0; i < 3; ++i)
+	{
+		if (table[i][0] == stance)
+			return table[i][1];
+	}
+	return 0;
+}
 // FUNCTION: BFME2 0x00567720 size=30 name=?bfmeEquals@Gen_004b2190@@QBEHPBV1@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x00567764 size=30 name=?rva00567764@Rva00567764@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 

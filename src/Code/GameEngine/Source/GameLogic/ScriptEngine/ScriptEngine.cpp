@@ -173,6 +173,11 @@ Bool ScriptEngine::isMultiplayerGame()
 	return TheGameLogic->rva001DCD1C();
 }
 // FUNCTION: BFME2 0x00203693 size=22 name=?rva00203693@Rva00203693Host@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int ScriptEngine::getGameModeMask()
+{
+	return isMultiplayerGame() ? 2 : 1;
+}
+
 
 // FUNCTION: BFME2 0x002036A9 size=11 name=?apply@Rva002036A9DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void ScriptEngine::startQuickEndGameTimer()

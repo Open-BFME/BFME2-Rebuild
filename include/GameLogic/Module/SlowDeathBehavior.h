@@ -73,6 +73,17 @@
 #include "GameLogic/Module/DieModuleInterface.h"
 #include "GameLogic/Module/SlowDeathBehaviorInterface.h"
 
+// Zero Hour's phases: each indexes the module's FX, OCL, Weapon and Sound lists.
+enum SlowDeathPhaseType
+{
+	SDPHASE_INITIAL = 0,
+	SDPHASE_MIDPOINT,
+	SDPHASE_FINAL,
+	SDPHASE_HIT_GROUND,
+
+	SD_PHASE_COUNT
+};
+
 // The phase names of the FX, OCL, Weapon and Sound entries (retail VA 0x00DC9598, in
 // SlowDeathBehavior's object). Zero Hour's name and guard.
 #ifdef DEFINE_SLOWDEATHPHASE_NAMES
@@ -108,6 +119,7 @@ public:
 	virtual DisabledMaskType getDisabledTypesToProcess() const;	// override: update slot 1 at +0x10 (retail 0x004DF396, returns DISABLEDMASK_ALL)
 
 protected:
+	void doPhaseStuff(SlowDeathPhaseType sdphase);
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
