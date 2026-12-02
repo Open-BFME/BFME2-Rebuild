@@ -234,6 +234,8 @@ public:
 	static void Set_Fog(bool enable, const Vector3 &color, float start, float end);
 	static bool Get_Fog_Enable() { return FogEnable; }
 	static D3DCOLOR Get_Fog_Color() { return FogColor; }
+	static float Get_Fog_Start() { return FogStart; }
+	static float Get_Fog_End() { return FogEnd; }
 
 	// The two Convert_Color(Vector3/Vector4) forms are header inlines below (the Vector3 one holds Zero Hour's asm block; out-of-line copies 0x0006E1C0 and 0x00139290); Clamp_Color is out of line.
 	static Vector4 Convert_Color(unsigned color);											// 0x000EDF46

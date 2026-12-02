@@ -14,7 +14,10 @@
 #ifndef BFME2_RENDERINFOCLASS_H
 #define BFME2_RENDERINFOCLASS_H
 
+#include <vector>
 #include "WWLib/RefCountClass.h"
+#include "WWLib/RefCountPtr.h"
+#include "WW3D2/RenderingMethod.h"
 
 class CameraClass;
 class MaterialPassClass;
@@ -65,10 +68,7 @@ protected:
 	unsigned RejectedMaterialPasses;							// +0xB4
 	RINFO_OVERRIDE_FLAGS OverrideFlag[MAX_OVERRIDE_FLAG_LEVEL];	// +0xB8
 	unsigned OverrideFlagLevel;									// +0x138
-	// +0x13C: begin, end, capacity of a vector of reference-counted rendering methods (an STLport vector in retail).
-	RefCountClass **RenderingMethodsFirst;						// +0x13C
-	RefCountClass **RenderingMethodsLast;						// +0x140
-	RefCountClass **RenderingMethodsEnd;						// +0x144
+	_STL::vector<RefCountPtr<FXShader::RenderingMethod> > RenderingMethods;	// +0x13C
 };
 
 typedef char RenderInfoClassSize[(sizeof(RenderInfoClass) == 0x148) ? 1 : -1];
