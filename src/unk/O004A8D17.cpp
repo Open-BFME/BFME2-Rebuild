@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/DelayedLuaEventUpdate.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x004A8D4A size=73 name=??1DelayedLuaEventUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004A8D93 size=6 name=?GetSnapshotName@DelayedLuaEventUpdate@@MBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
@@ -25,6 +26,20 @@ NameKeyType DelayedLuaEventUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x004A8DDE size=44 name=?rva004A8DDE@DelayedLuaEventList@@QAEAAV1@ABV1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004A8E0A size=113 name=?xfer@DelayedLuaEventUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void DelayedLuaEventUpdate::xfer(Xfer *xfer)
+{
+	UpdateModule::xfer(xfer);
+	if (!xfer->IsLightCRC())
+	{
+		Xfer::Version version(1, 1);
+		*xfer == version;
+		*xfer == m_unk0x70;
+		*xfer == m_unk0x74;
+		*xfer == m_unk0x75;
+		xfer->XferRawBytes(&m_unk0x20, 4);
+		m_unk0x24.xfer(xfer);
+	}
+}
 
 // FUNCTION: BFME2 0x004A8E7B size=116 name=??0DelayedLuaEventUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 

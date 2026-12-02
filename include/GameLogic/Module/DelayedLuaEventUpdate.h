@@ -6,7 +6,6 @@
 // Overrides of the base tables besides the trio (slot -> target, map name):
 //   +0x0 slot 1 -> 0x00497805 ?loadPostProcess@BoneFXDamage@@MAEXXZ
 //   +0x10 slot 0 -> 0x004A8F52 ?update@DelayedLuaEventUpdate@@UAE?AW4UpdateSleepTime@@XZ
-// Not established: transfers xfer makes that this view cannot place: slot10 ?, XferRawBytes +0x20, slotC ?.
 #pragma once
 #ifndef BFME2_DELAYED_LUA_EVENT_UPDATE_H
 #define BFME2_DELAYED_LUA_EVENT_UPDATE_H
@@ -14,6 +13,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/LuaScriptEngine.h"
 
 class Thing;
 class ModuleData;
@@ -36,7 +36,8 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x50];
+	Int m_unk0x20;                                 // +0x20; xfer raw 4 bytes
+	DelayedLuaEventList m_unk0x24;                 // +0x24; xfer through its own xfer (slot 3)
 	Real m_unk0x70;                                // +0x70; xfer Real
 	Bool m_unk0x74;                                // +0x74; xfer Bool
 	Bool m_unk0x75;                                // +0x75; xfer Bool
@@ -45,6 +46,8 @@ protected:
 };
 // SIZE 0x78
 typedef char DelayedLuaEventUpdate_size[(sizeof(DelayedLuaEventUpdate) == 0x78) ? 1 : -1];
+typedef char DelayedLuaEventUpdate_off_m_unk0x20[(offsetof(DelayedLuaEventUpdate, m_unk0x20) == 0x20) ? 1 : -1];
+typedef char DelayedLuaEventUpdate_off_m_unk0x24[(offsetof(DelayedLuaEventUpdate, m_unk0x24) == 0x24) ? 1 : -1];
 typedef char DelayedLuaEventUpdate_off_m_unk0x70[(offsetof(DelayedLuaEventUpdate, m_unk0x70) == 0x70) ? 1 : -1];
 typedef char DelayedLuaEventUpdate_off_m_unk0x74[(offsetof(DelayedLuaEventUpdate, m_unk0x74) == 0x74) ? 1 : -1];
 typedef char DelayedLuaEventUpdate_off_m_unk0x75[(offsetof(DelayedLuaEventUpdate, m_unk0x75) == 0x75) ? 1 : -1];
