@@ -55,6 +55,15 @@ Object *Weapon::forceFireWeapon(const Object *source, const Object *target)
 // FUNCTION: BFME2 0x002CE849 size=97 name=?Rva002CE849Parse@@YAXPAVINI@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x002CE8AA size=90 name=?handleProjectileDetonation@WeaponStore@@QAEXPBVWeaponTemplate@@PBVCoord3D@@PBVObject@@1H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
+void WeaponStore::handleProjectileDetonation(const WeaponTemplate *tmpl, const Coord3D *pos, const Object *source, const Coord3D *dir, Int arg)
+{
+	Weapon *weapon = TheWeaponStore->allocateNewWeapon(tmpl, PRIMARY_WEAPON);
+	if (source != NULL)
+		weapon->setOwnerID(source->getID());
+	weapon->loadAmmoNow(source);
+	weapon->fireProjectileDetonationWeapon(source, pos, dir, arg);
+	::delete weapon;
+}
 
 // FUNCTION: BFME2 0x002CE904 size=96 name=?createAndFireTempWeapon@WeaponStore@@QAEXPBVWeaponTemplate@@PBVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 void WeaponStore::createAndFireTempWeapon(const WeaponTemplate *tmpl, const Object *source, const Coord3D *pos)
