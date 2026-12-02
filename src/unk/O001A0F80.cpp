@@ -17,4 +17,9 @@ Vector3Randomizer *ParticleEmitterDefClass::Get_Creation_Volume() const
 	return m_pCreationVolume->Clone();
 }
 // FUNCTION: BFME2 0x001A1050 size=11 name=?Get_Velocity_Random@ParticleEmitterDefClass@@QBEPAVVector3Randomizer@@XZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+Vector3Randomizer *ParticleEmitterDefClass::Get_Velocity_Random() const
+{
+	return m_pVelocityRandomizer->Clone();
+}
+
 // FUNCTION: BFME2 0x001A1060 size=7 name=?Get_Line_Properties@ParticleEmitterDefClass@@QBEPBUW3dEmitterLinePropertiesStruct@@XZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
