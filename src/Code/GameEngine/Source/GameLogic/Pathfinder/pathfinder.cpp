@@ -7,6 +7,9 @@
 #include "GameLogic/Bridge.h"
 #include "GameLogic/PathfindCell.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Object/LocomotorTemplate.h"
+#include "GameLogic/Object/Locomotor.h"
+#include "Common/INI.h"
 #include "Common/Coord3D.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
@@ -286,6 +289,28 @@ Int ZoneChangeStruct::cellCallback(PathfindCell *, PathfindCell *to, Int toX, In
 }
 
 // FUNCTION: BFME2 0x002E7296 size=158 name=?IsValidMovementTerrain@Pathfinder@@QAE_NW4PathfindLayerEnum@@PBVLocomotor@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::IsValidMovementTerrain(PathfindLayerEnum layer, const Locomotor *locomotor, const Coord3D *pos)
+{
+	Int x = Float_To_Long(floor(pos->x * 0.1f));
+	Int y = Float_To_Long(floor(pos->y * 0.1f));
+	PathfindCell *toCell = getCell(layer, x, y);
+	if (toCell == NULL)
+		return false;
+
+	// Only terrain counts: obstacle cells pass.
+	if (toCell->getType() == PathfindCell::CELL_OBSTACLE)
+		return true;
+	if (toCell->getType() == PathfindCell::CELL_BRIDGE_IMPASSABLE)
+		return true;
+	if (toCell->getLayer() != LAYER_GROUND && toCell->getType() == PathfindCell::CELL_CLEAR)
+		return true;
+
+	// check validity of destination cell
+	UnsignedInt cellSurfaces = validLocomotorSurfacesForCellType(toCell->getType());
+	if ((locomotor->m_template->m_surfaces & cellSurfaces) == 0)
+		return false;
+	return true;
+}
 
 // FUNCTION: BFME2 0x002E734E size=58 name=?rva002E734E@Rva002E7334@@QAEHPAURva002E734ECell@@0HH@Z evidence=?:placeholder tier=A
 
@@ -308,8 +333,22 @@ void Pathfinder::SetDebugPathPosition(const Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002E74C6 size=124 name=?ChooseBestLocomotorForPosition@Pathfinder@@QAEXW4PathfindLayerEnum@@PAVRva001E48E8@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Locomotor *Pathfinder::ChooseBestLocomotorForPosition(PathfindLayerEnum layer, LocomotorSet *locomotorSet, const Coord3D *pos)
+{
+	Int x = Float_To_Long(floor(pos->x * 0.1f));
+	Int y = Float_To_Long(floor(pos->y * 0.1f));
+	PathfindCell *cell = getCell(layer, x, y);
+	return locomotorSet->findLocomotor(validLocomotorSurfacesForCellType(cell ? cell->getType() : PathfindCell::CELL_CLEAR));
+}
 
 // FUNCTION: BFME2 0x002E7542 size=39 name=?rva002E7542@Rva002E7542@@QAEPAXHPBVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+MADStruct *MADStruct::init(Object *obj, const Coord3D *dest, ObjectID ignoreID)
+{
+	m_obj = obj;
+	m_ignoreID = ignoreID;
+	m_dest.set(dest);
+	return this;
+}
 
 // FUNCTION: BFME2 0x002E7569 size=20 name=?IS_IMPASSABLE@@YA_NW4CellType@PathfindCell@@@Z evidence=N:ledger tier=A
 
@@ -419,6 +458,11 @@ Real Rva002E7BB8Get()
 // FUNCTION: BFME2 0x002E7CCB size=93 name=??6@YAAAVDebug@@AAV0@ABVPath@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002E7D28 size=23 name=?parsePathfinderDefinition@@YAXPAVBfmeSub939E@@@Z evidence=N:ledger tier=A
+void parsePathfinderDefinition(INI *ini)
+{
+	Int scratch;
+	ini->initFromINI(&scratch, PathfinderFieldParse);
+}
 
 // FUNCTION: BFME2 0x002E7D3F size=46 name=?rva002E7D3F@Rva002E7D6DInfo@@QAEPAU1@PAVRva002E6DC4@@PAVCoord3D@@HABURva002E7D3FQuery@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 FlingStruct::FlingStruct(Pathfinder *pathfinder, Coord3D *dest, Int layer, const PathfindMoveCheck &check, Bool checkMovement) :
@@ -445,6 +489,16 @@ FlingStruct::FlingStruct(Pathfinder *pathfinder, Coord3D *dest, Int layer, const
 // FUNCTION: BFME2 0x002E7FC7 size=19 name=?Rva002E7FC7@@YAHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E7FED size=88 name=?Rva002E7FEDGet@@YAPAVRva002E7FED@@PAV1@PAH@Z evidence=?:placeholder tier=A
+Xfer *xferWallLayerHeights(Xfer *xfer, Real *heights)
+{
+	UnsignedInt count = MAX_WALL_LAYERS;
+	*xfer == count;
+	if (count != MAX_WALL_LAYERS)
+		throw XferException(0, NULL);
+	for (Int i = 0; i < MAX_WALL_LAYERS; ++i)
+		*xfer == heights[i];
+	return xfer;
+}
 
 // FUNCTION: BFME2 0x002E8045 size=256 name=?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7261Info@@@Z evidence=N:ledger tier=A
 

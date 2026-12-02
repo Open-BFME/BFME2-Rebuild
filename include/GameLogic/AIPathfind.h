@@ -22,6 +22,7 @@ class Weapon;
 class Pathfinder;
 class Bridge;
 class Xfer;
+class INI;
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
@@ -31,6 +32,7 @@ class Xfer;
 #include "GameLogic/PathfindLayer.h"
 #include "GameLogic/PathfindZoneManager.h"
 #include "GameLogic/PathfindCell.h"
+#include "Common/INI/FieldParse.h"
 
 // Layers: getCell 0x002E6D62 indexes m_layers only for 1 < layer <= 15 and
 // otherwise reads the ground grid.
@@ -159,6 +161,22 @@ struct PathfindMoveCheck
 };
 typedef char PathfindMoveCheckSize[(sizeof(PathfindMoveCheck) == 0x10) ? 1 : -1];
 
+// The surfaces a locomotor needs to enter a cell of each type (a table the movement tests index by cell
+// type). The accessor is inline: its callers expand the indexed load, and retail
+// keeps an uncalled out-of-line copy in the pathfinder unit.
+extern UnsignedInt s_cellTypeSurfaces[];
+inline UnsignedInt validLocomotorSurfacesForCellType(UnsignedInt type) { return s_cellTypeSurfaces[type]; }
+
+// The Pathfinder block's INI definition: hands a scratch word and the definition's field table
+// to INI::initFromINI.
+extern const FieldParse PathfinderFieldParse[];
+void parsePathfinderDefinition(INI *ini);
+
+// The wall layers ClassifyWall hands out (layer 17 + index): the pathfinder keeps one height per wall layer,
+// and the save helper below transfers the count and refuses another.
+enum { MAX_WALL_LAYERS = 64 };
+Xfer *xferWallLayerHeights(Xfer *xfer, Real *heights);
+
 // AdjustFlingDestination's walk block (the wrapper 0x002EB4A0, the walk
 // 0x002E85AD with the test inline; retail keeps the out-of-line test 0x002E7D6D
 // and constructor 0x002E7D3F as well, so both are ordinary out-of-line members): stops on an impassable cell, a cell the
@@ -211,9 +229,15 @@ struct GroundPathPositionStruct			// cellCallback 0x002E7B29; AdjustGroundPathPo
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
 };
+// MoveAlliesAwayFromDestination's walk block (Zero Hour's MADStruct, without its pathfinder pointer and with
+// the destination).
 struct MADStruct				// cellCallback 0x002F3F7D; MoveAlliesAwayFromDestination 0x002F714B
 {
+	MADStruct *init(Object *obj, const Coord3D *dest, ObjectID ignoreID);	// fills the block and returns it for the walk
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Object *m_obj;					// +0x00 (Zero Hour's MADStruct::obj)
+	ObjectID m_ignoreID;				// +0x04 (Zero Hour's MADStruct::ignoreID: the object's AI ignored obstacle)
+	Coord3D m_dest;					// +0x08
 };
 struct GroundCellsStruct			// cellCallback 0x002F4491; FindGroundPath 0x002F95F6
 {
@@ -268,6 +292,7 @@ public:
 	void SetBridgeStateRepaired(Int, Bool);	// 0x002e7205 N:ledger
 	Bool IsValidMovementTerrain(PathfindLayerEnum, const Locomotor *, const Coord3D *);	// 0x002e7296 N:ledger
 	void SetDebugPathPosition(const Coord3D *);	// 0x002e74b5 N:ledger
+	Locomotor *ChooseBestLocomotorForPosition(PathfindLayerEnum layer, LocomotorSet *locomotorSet, const Coord3D *pos);	// (Zero Hour's chooseBestLocomotorForPosition) the set's first locomotor that can enter the cell's type
 	Bool IsPointOnRamp(const Coord3D *);	// 0x002e757d N:ledger
 	void clip(Coord3D *, Coord3D *);	// 0x002e75a3 N:ledger
 	void AdjustMeleeOffset(Object *, Object *, Coord3D *);	// 0x002e8c6e N:ledger
