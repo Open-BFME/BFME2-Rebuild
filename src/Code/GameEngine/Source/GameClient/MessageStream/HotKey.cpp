@@ -80,6 +80,11 @@ AsciiString HotKeyManager::searchHotKey(const AsciiString &label)
 // FUNCTION: BFME2 0x003591F4 size=36 name=?rva003591F4@Rva00E01E28Owner@@QAEXURva003591F4Arg@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003592E6 size=20 name=?rva003592E6@Rva003592E6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void HotKeyManager::init()
+{
+	m_hotKeys.clear();
+	m_secondaryHotKeys.clear();
+}
 
 // FUNCTION: BFME2 0x00359302 size=214 name=?addHotKey@HotKeyManager@@QAE?AURva00359302Result@@ABUTreeHintRef00217D4C@@ABVAsciiString@@_N@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -210,4 +215,9 @@ GameMessageDisposition HotKeyTranslator::translateGameMessage(const GameMessage 
 }
 
 // FUNCTION: BFME2 0x003597A8 size=27 name=?addMessageAction@HotKeyManager@@QAEXABUTreeHintRef00217D4C@@H@Z evidence=N:ledger tier=B hypothesis:K
+void HotKeyManager::addMessageAction(const AptRef<HotKeyAction> &action, int messageType)
+{
+	m_messageActions[messageType] = action;
+}
+
 

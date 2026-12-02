@@ -217,6 +217,11 @@ Bool Player::rva002A9CB8()
 // FUNCTION: BFME2 0x002A9CCA size=20 name=?rva002A9CCA@Rva002A9BF2@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A9CDE size=18 name=?guardSupplyCenter@Rva002A9CDE@@QAEXHH@Z evidence=?:placeholder tier=A
+void Player::guardSupplyCenter(Team *team, Int minSupplies)
+{
+	if (m_ai)
+		m_ai->guardSupplyCenter(team, minSupplies);
+}
 
 // FUNCTION: BFME2 0x002A9CF0 size=18 name=?preTeamDestroy@Rva002A9CF0@@QAEXH@Z evidence=?:placeholder tier=A
 void Player::preTeamDestroy(const Team *team)
