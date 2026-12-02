@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include <vector>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "Common/ICoord2D.h"
 #include "GameClient/TileData.h"
@@ -48,6 +49,7 @@ public:
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	AsciiString getTerrainNameAt(Real x, Real y);
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }

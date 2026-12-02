@@ -17,3 +17,4 @@ private:
     TerrainType *m_head; // 0x0C
 };
 typedef char check_TerrainTypeCollection_size[sizeof(TerrainTypeCollection) == 0x10 ? 1 : -1];
+extern TerrainTypeCollection *TheTerrainTypes;

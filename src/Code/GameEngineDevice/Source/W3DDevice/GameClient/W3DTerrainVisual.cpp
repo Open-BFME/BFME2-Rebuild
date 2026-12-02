@@ -6,7 +6,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:Z
+#include "GameClient/W3DTerrainVisual.h"
 #include "GameClient/WorldHeightMap.h"
+#include "Common/TerrainTypeCollection.h"
 // FUNCTION: BFME2 0x00091A5A size=38 name=?setHeight@WorldHeightMap@@QAEXHHG@Z evidence=N:ledger tier=B hypothesis:K
 // Zero Hour's setRawHeight, with the 16-bit height samples BFME 2 stores.
 void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
@@ -79,6 +81,16 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x0009203A size=233 name=??1W3DTerrainVisual@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00092512 size=104 name=?getTerrainTile@W3DTerrainVisual@@UAEPAVTerrainType@@MM@Z evidence=N:ledger tier=B hypothesis:cohesion
+TerrainType *W3DTerrainVisual::getTerrainTile(float x, float y)
+{
+	TerrainType *tile = NULL;
+	if (m_logicHeightMap)
+	{
+		AsciiString tileName = m_logicHeightMap->getTerrainNameAt(x, y);
+		tile = TheTerrainTypes->findTerrain(tileName);
+	}
+	return tile;
+}
 
 // FUNCTION: BFME2 0x0009257A size=306 name=?addProp@W3DTerrainVisual@@UAEXPBVThingTemplate@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
