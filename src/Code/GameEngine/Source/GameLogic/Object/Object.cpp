@@ -39,6 +39,7 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/AIGroup.h"
 #include "Common/Player.h"
+#include "GameLogic/Module/SpawnBehaviorInterface.h"
 #include "GameLogic/WeaponTemplate.h"
 #include "GameClient/ControlBar.h"
 #include "GameLogic/LuaScriptEngine.h"
@@ -1796,6 +1797,58 @@ void Object::enterGroup(AIGroup *group)
 }
 
 // FUNCTION: BFME2 0x0028E5E0 size=405 name=?ShroudGetValueRangeAndMask@Object@@UBEMHPAI0@Z evidence=N:ledger tier=A
+Real Object::ShroudGetValueRangeAndMask(Int valueIndex, UnsignedInt *count, UnsignedInt *mask) const
+{
+	if (!m_isRegisteredInWorld)
+		return -1.0f;
+
+	if (getControllingPlayer() == NULL || (m_privateStatus & 1) || getShroudClearingRange() <= 0.0f || testStatus((ObjectStatusTypes)38))
+	{
+		*count = 0;
+		return -1.0f;
+	}
+
+	switch (valueIndex)
+	{
+	case 2:
+		if (getTemplate()->isKindOf(KINDOF_STRUCTURE))
+		{
+			*count = getTemplate()->m_campnessValue;
+			if (*count > 0)
+			{
+				*mask = ThePlayerList->getPlayersWithRelationship(getControllingPlayer()->getPlayerIndex(), 3, false);
+				return getTemplate()->m_campnessValueRadius;
+			}
+			return -1.0f;
+		}
+		break;
+
+	case 1:
+		if (testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+			break;
+		{
+			*count = getTemplate()->m_threatValue;
+			*mask = 1 << getControllingPlayer()->getPlayerIndex();
+			Real range = getTemplate()->m_threatRadius;
+			if (range == -1.0f && !getTemplate()->isKindOf(KINDOF_STRUCTURE))
+			{
+				*count = m_body->getHealth();
+				range = getTemplate()->m_visionRange;
+			}
+			return range;
+		}
+
+	case 0:
+		if (testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+			break;
+		*count = getTemplate()->m_buildCost;
+		*mask = 1 << getControllingPlayer()->getPlayerIndex();
+		return getVisionRange();
+	}
+
+	*count = 0;
+	return -1.0f;
+}
 
 // FUNCTION: BFME2 0x0028E775 size=131 name=?ShroudHideIfFogged@Object@@UBE_NH@Z evidence=N:ledger tier=A
 
@@ -2301,6 +2354,89 @@ Bool Object::setWeaponLock(WeaponSlotType weaponSlot, WeaponLockType lockType)
 }
 
 // FUNCTION: BFME2 0x00290B73 size=440 name=?isAbleToAttack@Object@@QBE_NXZ evidence=N:ledger tier=A
+Bool Object::isAbleToAttack() const
+{
+	if (testStatus(OBJECT_STATUS_NO_ATTACK))
+		return false;
+	if (testModelConditionState((ModelConditionFlagType)0x81))
+		return false;
+
+	const Object *containedBy = m_containedBy;
+	if (containedBy && containedBy->getTemplate()->isKindOf(KINDOF_HORDE))
+		containedBy = containedBy->m_containedBy;
+	if (containedBy)
+	{
+		ContainModuleInterface *contain = containedBy->m_contain;
+		if (contain && !testStatus(OBJECT_STATUS_CONTESTING_BUILDING))
+		{
+			if (!contain->getObjectStatusOfContained(this).test(1))
+				return false;
+			if (m_ai)
+			{
+				Object *victim = m_ai->getCurrentVictim();
+				if (victim && contain->containSlot48(this, victim))
+					return false;
+			}
+		}
+	}
+
+	if (testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		return false;
+	if (testStatus(OBJECT_STATUS_SOLD))
+		return false;
+
+	const ThingTemplate *tmpl = getTemplate();
+	if (tmpl->isKindOf(KINDOF_PORTABLE_STRUCTURE) || tmpl->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS))
+	{
+		if (isDisabledByType(DISABLED_EMP))
+			return false;
+	}
+
+	AIUpdateInterface *ai = m_ai;
+	Bool anyEnabled = false;
+	Bool anyWeapon = false;
+	if (ai && !tmpl->isKindOf(KINDOF_CAN_ATTACK))
+	{
+		for (Int i = 0; i < WeaponSet::WEAPONSLOT_COUNT; ++i)
+		{
+			if (m_weaponSet.getWeaponInSlot((WeaponSlotType)i) == NULL)
+				continue;
+			anyWeapon = true;
+			Real dummy;
+			WhichTurretType turret = ai->getWhichTurretForWeaponSlot((WeaponSlotType)i, &dummy, NULL);
+			if (turret == TURRET_INVALID)
+			{
+				anyEnabled = true;
+				break;
+			}
+			if (ai->isTurretEnabled(turret))
+			{
+				anyEnabled = true;
+				break;
+			}
+		}
+		if (anyWeapon && !anyEnabled)
+			return false;
+	}
+
+	if (getTemplate()->isKindOf(KINDOF_CAN_ATTACK))
+		return true;
+	if (testStatus(OBJECT_STATUS_CAN_ATTACK))
+		return true;
+
+	ContainModuleInterface *contain = m_contain;
+	if (contain && contain->isPassengerAllowedToFire() && contain->getCount(false) > 0)
+		return true;
+
+	if (m_ai && m_weaponSet.hasAnyWeapon())
+		return true;
+
+	SpawnBehaviorInterface *spawn = getSpawnBehaviorInterface();
+	if (spawn && spawn->canAnySlavesAttack())
+		return true;
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x00290D2B size=23 name=?hasUpgrade@Object@@QBE_NPBVUpgradeTemplate@@@Z evidence=N:ledger tier=A
 bool Object::hasUpgrade(const UpgradeTemplate *upgradeT) const
