@@ -377,8 +377,26 @@ void AIGroup::rva0036D6B4()
 // FUNCTION: BFME2 0x0036D7A6 size=95 name=?removeInvalidObjectsFromGroup@AIGroup@@QAE_NPAURva0036D7A6Outer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0036D805 size=50 name=?rva0036D805@AIGroup@@QAEXH@Z evidence=?:placeholder tier=A
+void AIGroup::rva0036D805(Int arg)
+{
+	for (_STL::list<Object *>::iterator it = m_memberList.begin(); it != m_memberList.end(); ++it)
+	{
+		ContainModuleInterface *contain = (*it)->getContain();
+		if (contain)
+			contain->containSlot34(arg);
+	}
+}
 
 // FUNCTION: BFME2 0x0036D837 size=50 name=?rva0036D837@AIGroup@@QAEXH@Z evidence=?:placeholder tier=A
+void AIGroup::rva0036D837(Int arg)
+{
+	for (_STL::list<Object *>::iterator it = m_memberList.begin(); it != m_memberList.end(); ++it)
+	{
+		ContainModuleInterface *contain = (*it)->getContain();
+		if (contain)
+			contain->containSlot35((CommandSourceType)arg);
+	}
+}
 
 // FUNCTION: BFME2 0x0036D869 size=409 name=?groupDoSpecialPower@AIGroup@@QAE_NIIH@Z evidence=N:ledger tier=A
 
