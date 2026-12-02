@@ -4,5 +4,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "GameClient/Anim2D.h"
+
 // FUNCTION: BFME2 0x003ACA08 size=14 name=?setAlpha@Anim2D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:name:invented
+void Anim2D::setAlpha(Real alpha)
+{
+	m_opacity = alpha;
+}
 

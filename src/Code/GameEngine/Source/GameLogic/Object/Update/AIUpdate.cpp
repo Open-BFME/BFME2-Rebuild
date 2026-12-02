@@ -73,6 +73,7 @@
 #include "GameClient/PickAndPlayInfo.h"
 #include "GameClient/CommandXlat.h"
 #include "GameLogic/TurretAI.h"
+#include "Common/INIException.h"
 
 // AIStateMachine state IDs the command handlers set (the numbers retail passes to setState).
 enum
@@ -141,14 +142,15 @@ void AIUpdateInterface::setIgnoreCollisionTime(Int frames)
 // FUNCTION: BFME2 0x00262387 size=36 name=?set@Rva00149E60@@QAEAAV1@HHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x002623C1 size=117 name=?parseTurret@AIUpdateModuleData@@CAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:Z
+// Zero Hour's parseTurret: at most one turret block per AI update.
 void AIUpdateModuleData::parseTurret(INI *ini, void *instance, void *store, const void *userData)
 {
-	TurretAIData **tdptr = static_cast<TurretAIData **>(store);
-	if (*tdptr)
+	const TurretAIData **turret = static_cast<const TurretAIData **>(store);
+	if (*turret)
 		throw INIException(3, "Only one turret to a customer, for now");
-	TurretAIData *td = new TurretAIData;
-	ini->initFromINIMultiProc(td, TurretAIData::buildFieldParse);
-	*tdptr = td;
+	TurretAIData *data = new TurretAIData;
+	ini->initFromINIMultiProc(data, TurretAIData::buildFieldParse);
+	*turret = data;
 }
 
 // stlport46
@@ -2296,16 +2298,19 @@ void AIUpdateInterface::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x0026872B size=471 name=?findNearestLabeledContactPointOnTarget@AIUpdateInterface@@QAE_NPAVObject@@PAVCoord3D@@PBU3@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Tries each of the module data's special contact point names on the target until one yields a position.
 Bool AIUpdateInterface::findNearestLabeledContactPointOnTarget(Object *target, Coord3D *result, const Coord3D *workingPos, Bool skipCollideTest)
 {
 	if (g_bfmeDockingTraceActive)
 	{
-		Object *me = getObject();
+		Object *obj = getObject();
 		if (theLogicRandomLogFile)
+		{
 			theLogicRandomLogFile->addLine("      AIUpdateInterface::findNearestLabeledContactPointOnTarget BEGIN: Object %s(%d), target %s(%d), workingPos %g,%g,%g, skipCollideTest=%s",
-				me->getTemplate()->getName().str(), me->getID(),
-				target ? target->getTemplate()->getName().str() : "NULL", target ? target->getID() : INVALID_ID,
+				obj->getTemplate()->getName().str(), obj->getID(),
+				target ? target->getTemplate()->getName().str() : "NULL", target ? target->getID() : 0,
 				workingPos->x, workingPos->y, workingPos->z, skipCollideTest ? "TRUE" : "FALSE");
+		}
 	}
 
 	const AIUpdateModuleData *data = getAIUpdateModuleData();
@@ -2323,11 +2328,11 @@ Bool AIUpdateInterface::findNearestLabeledContactPointOnTarget(Object *target, C
 		if (g_bfmeDockingTraceActive && theLogicRandomLogFile)
 			theLogicRandomLogFile->addLine("        handling contactPointName %s failed", it->str());
 	}
-
 	if (g_bfmeDockingTraceActive && theLogicRandomLogFile)
 		theLogicRandomLogFile->addLine("        end of contactPoints. return FALSE");
 	return false;
 }
+
 
 // FUNCTION: BFME2 0x00268902 size=29 name=?Rva00268902@PoolMember@@QAEXXZ evidence=?:placeholder tier=A
 

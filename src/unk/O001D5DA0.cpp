@@ -5,6 +5,72 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x001D5DA0 size=1006 name=_dequant_slow evidence=N:ledger tier=B hypothesis:name:invented
+extern "C" void dequant_slow(const short* coef, const short* quant, int* out)
+{
+    out[0] = coef[0] * quant[0];
+    out[1] = coef[1] * quant[1];
+    out[8] = coef[2] * quant[2];
+    out[16] = coef[3] * quant[3];
+    out[9] = coef[4] * quant[4];
+    out[2] = coef[5] * quant[5];
+    out[3] = coef[6] * quant[6];
+    out[10] = coef[7] * quant[7];
+    out[17] = coef[8] * quant[8];
+    out[24] = coef[9] * quant[9];
+    out[32] = coef[10] * quant[10];
+    out[25] = coef[11] * quant[11];
+    out[18] = coef[12] * quant[12];
+    out[11] = coef[13] * quant[13];
+    out[4] = coef[14] * quant[14];
+    out[5] = coef[15] * quant[15];
+    out[12] = coef[16] * quant[16];
+    out[19] = coef[17] * quant[17];
+    out[26] = coef[18] * quant[18];
+    out[33] = coef[19] * quant[19];
+    out[40] = coef[20] * quant[20];
+    out[48] = coef[21] * quant[21];
+    out[41] = coef[22] * quant[22];
+    out[34] = coef[23] * quant[23];
+    out[27] = coef[24] * quant[24];
+    out[20] = coef[25] * quant[25];
+    out[13] = coef[26] * quant[26];
+    out[6] = coef[27] * quant[27];
+    out[7] = coef[28] * quant[28];
+    out[14] = coef[29] * quant[29];
+    out[21] = coef[30] * quant[30];
+    out[28] = coef[31] * quant[31];
+    out[35] = coef[32] * quant[32];
+    out[42] = coef[33] * quant[33];
+    out[49] = coef[34] * quant[34];
+    out[56] = coef[35] * quant[35];
+    out[57] = coef[36] * quant[36];
+    out[50] = coef[37] * quant[37];
+    out[43] = coef[38] * quant[38];
+    out[36] = coef[39] * quant[39];
+    out[29] = coef[40] * quant[40];
+    out[22] = coef[41] * quant[41];
+    out[15] = coef[42] * quant[42];
+    out[23] = coef[43] * quant[43];
+    out[30] = coef[44] * quant[44];
+    out[37] = coef[45] * quant[45];
+    out[44] = coef[46] * quant[46];
+    out[51] = coef[47] * quant[47];
+    out[58] = coef[48] * quant[48];
+    out[59] = coef[49] * quant[49];
+    out[52] = coef[50] * quant[50];
+    out[45] = coef[51] * quant[51];
+    out[38] = coef[52] * quant[52];
+    out[31] = coef[53] * quant[53];
+    out[39] = coef[54] * quant[54];
+    out[46] = coef[55] * quant[55];
+    out[53] = coef[56] * quant[56];
+    out[60] = coef[57] * quant[57];
+    out[61] = coef[58] * quant[58];
+    out[54] = coef[59] * quant[59];
+    out[47] = coef[60] * quant[60];
+    out[55] = coef[61] * quant[61];
+    out[62] = coef[62] * quant[62];
+    out[63] = coef[63] * quant[63];
+}
 
 // FUNCTION: BFME2 0x001D6190 size=1032 name=_IDctSlow evidence=N:ledger tier=B hypothesis:K
-

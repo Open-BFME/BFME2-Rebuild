@@ -25,6 +25,7 @@ public:
 	void reset();
 	void setStatus(UnsignedByte bits);
 	void clearStatus(UnsignedByte bits);
+	void setAlpha(Real alpha);
 	UnsignedInt getCurrentFrameWidth() const;
 	UnsignedInt getCurrentFrameHeight() const;
 	void draw(Int x, Int y);				// 0x002D6EF1 draws at the image's natural size
