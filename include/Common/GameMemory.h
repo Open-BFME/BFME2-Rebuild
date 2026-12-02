@@ -164,6 +164,19 @@ public:
 	unsigned char mnFillNew;							// +0x50A 0xCD
 	unsigned char mnFillGuard;							// +0x50B 0xAB
 	unsigned char mnFillUnusedCore;						// +0x50C 0xFE
+
+protected:
+	static unsigned int GetMMapChunkSizeFromDataSize(unsigned int dataSize);
+	static unsigned int GetPrevChunkIsInUse(const Chunk *chunk);
+	static unsigned int GetChunkIsMMapped(const Chunk *chunk);
+	static unsigned int GetChunkIsInternal(const Chunk *chunk);
+	static void SetChunkIsInternal(Chunk *chunk);
+	static unsigned int GetChunkIsFastBin(const Chunk *chunk);
+	static unsigned int GetChunkSize(const Chunk *chunk);
+	static void LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev);
+	static void UnlinkChunk(const Chunk *chunk);
+	static bool SizeIsWithinSmallBinRange(unsigned int size);
+	static int GetBinBitmapWordFromBinIndex(int binIndex);
 };
 // SIZE 0x510 (MemoryPool::_Init allocates this much for each allocator)
 typedef char GeneralAllocatorSize[(sizeof(GeneralAllocator) == 0x510) ? 1 : -1];
