@@ -53,11 +53,6 @@ void InGameHelpBoxMovieClip::Move(int position)
 // FUNCTION: BFME2 0x005279DD size=270 name=?Update@InGameHelpBoxMovieClip@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00527AEB size=24 name=?rva00527AEB@Rva00527AEB@@QAEXABUTreeHintRef00217D4C@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-void InGameHelpBoxMovieClip::DoShow(const AptRef<AptCommandMap> &content)
-{
-	Hide();
-	m_content = content;
-}
 
 // FUNCTION: BFME2 0x00527B03 size=126 name=?rva00527B03@Rva00527827@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 
