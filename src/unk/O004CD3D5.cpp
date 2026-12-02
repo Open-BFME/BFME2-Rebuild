@@ -32,6 +32,10 @@ NameKeyType TeleportToCasterSpecialPower::getModuleNameKey() const
 
 
 // FUNCTION: BFME2 0x004CD8FB size=29 name=??0StoreObjectsSpecialPowerModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+StoreObjectsSpecialPowerModuleData::StoreObjectsSpecialPowerModuleData()
+	: m_radius(0.0f)
+{
+}
 
 static const FieldParse s_storeObjectsSpecialPowerModuleDataFieldParse[] =
 {

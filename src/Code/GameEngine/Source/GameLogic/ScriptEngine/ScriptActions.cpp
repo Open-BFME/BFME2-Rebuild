@@ -2087,6 +2087,28 @@ void ScriptActions::doNamedUseCommandButtonOnNearestEnemyBuildingClass(Parameter
 // FUNCTION: BFME2 0x003BE11C size=337 name=?rva003BE11C@@YAXPAVObject@@PBVThingTemplate@@PBVCommandButton@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003BE26D size=110 name=?doUnitReceiveUpgrade@ScriptActions@@IAEXPAVParameter@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+void ScriptActions::doUnitReceiveUpgrade(Parameter *unitParameter, const AsciiString &upgradeName)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(unitParameter);
+	if (!obj)
+		return;
+
+	const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(upgradeName);
+	if (!upgrade)
+		return;
+
+	if (obj->getTemplate()->isKindOf0x115())
+	{
+		HordeContainInterface *horde = obj->rva0028C197();
+		if (!horde)
+			return;
+		if (!horde->hordeSlot45(upgrade))
+			horde->rva0046E7E3(upgrade, false);
+	}
+	else
+		obj->giveUpgrade(upgrade);
+}
+
 // FUNCTION: BFME2 0x003BE2DB size=176 name=?doUnpackBase@ScriptActions@@IAEXPAVParameter@@PBVAsciiString@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003BE38B size=207 name=?doBuildBaseBuilding@ScriptActions@@IAEXABVAsciiString@@PAVParameter@@0@Z evidence=N:ledger tier=A

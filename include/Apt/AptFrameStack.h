@@ -18,6 +18,9 @@ public:
     AptFrameStack(AptValue *parentScope, int hashSize);
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
+    bool SetInChain(const EAStringC *name, AptValue *value); // 0x006FBBA0: stores into the nearest scope that already holds the name
+    AptValue *FindInChain(const EAStringC *name);            // 0x006FBBE0: the value of the nearest scope that holds the name
+    friend class AptScriptFunctionBase;
 protected:
     virtual ~AptFrameStack();
     AptValue *mpParentScope; // 0x1C

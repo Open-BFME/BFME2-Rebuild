@@ -24,6 +24,7 @@
 #include "Common/LANPreferences.h"
 #include "GameClient/GameSorter.h"
 #include "Common/UnicodeString.h"
+#include "GameClient/AptWindowLink.h"
 
 class LANGameInfo;
 // The window manager object keeps the Apt screen switch state at +0x31C (the map names no layout for it).
@@ -31,18 +32,6 @@ struct AptWindowManagerFields
 {
 	unsigned char m_pad[0x31C];
 	int m_x31C;
-};
-
-// A link from the lobby to a window it watches (table VA 0x0083DFA8: slot 1 0x0031455E links a target, slot 2 0x00314581 unlinks it).
-class AptWindowLink
-{
-public:
-	virtual void slot0();								// 0x00444067
-	virtual void Link(GameWindow *target);				// slot 1, 0x0031455E
-	virtual void Unlink();								// slot 2, 0x00314581
-
-	int m_x04;											// +0x04
-	GameWindow *m_target;								// +0x08: the linked window
 };
 
 class AptLanLobby : public _bfme_AptGameWindow, public MpGameSetupOwner

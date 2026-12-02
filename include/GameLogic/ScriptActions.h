@@ -142,6 +142,7 @@ public:
   void doNamedGuardNamed(Parameter *, Parameter *);	// 0x003C89D1
 protected:
   void doTeamSetObjectStatus(Parameter *, ObjectStatusTypes, Bool);	// 0x003C38EF
+  void doUnitReceiveUpgrade(Parameter *, const AsciiString &);	// 0x003BE26D
 public:
   void doTeamExitAllBuildings(const AsciiString &);	// 0x003C8E2B
 protected:
