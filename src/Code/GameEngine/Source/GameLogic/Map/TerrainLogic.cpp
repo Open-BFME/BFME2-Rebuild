@@ -13,11 +13,14 @@
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/Matrix3D.h"
+#include "Lib/trig.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameClient/TerrainRoadType.h"
 #include "GameLogic/AI.h"
+#include "GameClient/W3DTerrainVisual.h"
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
@@ -29,6 +32,72 @@ extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint li
 // FUNCTION: BFME2 0x0027CB7F size=484 name=?isCellEntryPoint@Bridge@@QAE_NPBURegion2D@@PAM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027CD63 size=285 name=?update@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
+void TerrainLogic::update()
+{
+	// bridge damage states have not changed this frame now
+	m_bridgeDamageStatesChanged = false;
+
+	// update any water tables that we need to
+	if (m_numWaterToUpdate)
+	{
+		const WaterHandle *water;
+		Real changePerFrame,
+			damageAmount,
+			targetHeight,
+			currentHeight;
+		Bool finalTransition,
+			doDamageThisFrame = (TheGameLogic->getFrame() % BfmeLogicFramesPerSecond) == 0;
+
+		for (Int i = m_numWaterToUpdate - 1; i >= 0; --i)
+		{
+			// get the water info
+			water = m_waterToUpdate[i].waterTable;
+			changePerFrame = m_waterToUpdate[i].changePerFrame;
+			targetHeight = m_waterToUpdate[i].targetHeight;
+			damageAmount = m_waterToUpdate[i].damageAmount;
+			currentHeight = m_waterToUpdate[i].currentHeight;
+
+			// if this change gets us to the target height, finish there and drop the entry
+			finalTransition = FALSE;
+			if (changePerFrame > 0)
+			{
+				if (currentHeight + changePerFrame >= targetHeight)
+					finalTransition = TRUE;
+			}
+			else
+			{
+				if (currentHeight + changePerFrame <= targetHeight)
+					finalTransition = TRUE;
+			}
+
+			if (finalTransition == TRUE)
+			{
+				// the final change always does damage
+				setWaterHeight(water, targetHeight, damageAmount, TRUE);
+
+				// remove the entry; walking backwards, everything after it moves up one
+				for (Int j = i; j < m_numWaterToUpdate; j++)
+					m_waterToUpdate[i] = m_waterToUpdate[j];
+				m_numWaterToUpdate -= 1;
+			}
+			else
+			{
+				// damage only once a second, it is expensive
+				if (doDamageThisFrame == FALSE)
+					damageAmount = 0.0f;
+
+				// keep the height here too, some water stores integer heights
+				currentHeight += changePerFrame;
+				m_waterToUpdate[i].currentHeight = currentHeight;
+
+				// update actual water
+				setWaterHeight(water, currentHeight, damageAmount, FALSE);
+			}
+		}
+	}
+
+	TheTerrainVisual->rva00091E38();
+}
 
 // FUNCTION: BFME2 0x0027CE80 size=26 name=?rva0027CE80@Rva0027CE80@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -51,6 +120,29 @@ Real TerrainLogic::getLayerHeight(Real x, Real y, PathfindLayerEnum layer, Coord
 }
 
 // FUNCTION: BFME2 0x0027CEDE size=337 name=?alignToTerrain@@YAXMABVCoord3D@@0AAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void alignToTerrain(Real angle, const Coord3D &pos, const Coord3D &normal, Matrix3D &mtx)
+{
+	Coord3D x, y, z;
+
+	z = normal;
+
+	x.x = Cos(angle);
+	x.y = Sin(angle);
+	x.z = 0.0f;
+	if (z.z != 0.0f)
+	{
+		// tilt the heading vector into the plane of the normal
+		x.z = -(x.x * z.x + x.y * z.y) / z.z;
+		x.normalize();
+	}
+
+	Coord3D::crossProduct(&z, &x, &y);
+	y.normalize();
+
+	mtx.Set(x.x, y.x, z.x, pos.x,
+		x.y, y.y, z.y, pos.y,
+		x.z, y.z, z.z, pos.z);
+}
 
 // FUNCTION: BFME2 0x0027D08D size=11 name=?ensureByte18@Rva0027D02F@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -193,10 +285,10 @@ Real TerrainLogic::getWaterDepth(Real x, Real y)
 // FUNCTION: BFME2 0x0027EEAD size=348 name=?isPointOnBridge@Bridge@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Bridge::isPointOnBridge(const Coord3D *pLoc)
 {
-	if (pLoc->x < m_boundsLoX) return false;
-	if (pLoc->x > m_boundsHiX) return false;
-	if (pLoc->y < m_boundsLoY) return false;
-	if (pLoc->y > m_boundsHiY) return false;
+	if (pLoc->x < m_bounds.lo.x) return false;
+	if (pLoc->x > m_bounds.hi.x) return false;
+	if (pLoc->y < m_bounds.lo.y) return false;
+	if (pLoc->y > m_bounds.hi.y) return false;
 
 	if (m_polygonTrigger)
 	{
@@ -511,6 +603,17 @@ Bool TerrainLogic::isPurposeOfPath(Waypoint *pWay, const AsciiString &label)
 }
 
 // FUNCTION: BFME2 0x00281E47 size=94 name=?getTriggerAreaByName@TerrainLogic@@UAEPAVPolygonTrigger@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+PolygonTrigger *TerrainLogic::getTriggerAreaByName(const AsciiString &name)
+{
+	for (PolygonTrigger *trigger = g_Va00DBD0F4->m_first; trigger; trigger = trigger->m_nextLayerArea)
+	{
+		AsciiString triggerName = trigger->m_triggerName;
+		if (name == triggerName)
+			return trigger;
+	}
+
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00281EA5 size=37 name=?updateBridgeDamageStates@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
 void TerrainLogic::updateBridgeDamageStates()

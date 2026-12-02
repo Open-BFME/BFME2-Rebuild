@@ -43,6 +43,7 @@ public:
 	{
 		Row[0] = m[0]; Row[1] = m[1]; Row[2] = m[2]; Row[3] = Vector4(0.0, 0.0, 0.0, 1.0);
 	}
+	void Init(const Vector4 &r0, const Vector4 &r1, const Vector4 &r2, const Vector4 &r3);
 	// evidence: retail DXWrapper::Set_World_Identity 0x0010737E / Set_View_Identity 0x001100E8 and the Scale/Grid
 	// Calculate_Texture_Matrix rows expand it as twelve stores in place; 0x00076735 is the out-of-line copy.
 	__forceinline void Make_Identity()
@@ -92,6 +93,7 @@ protected:
 typedef char Matrix4Size[(sizeof(Matrix4x4) == 0x40) ? 1 : -1];
 
 Vector4 operator*(const Matrix4x4 &a, const Vector3 &v);			// 0x000A638D
+int operator!=(const Matrix4x4 &a, const Matrix4x4 &b);
 
 // The same product expanded in place (w = 1): CameraClass::Project and Project_Camera_Space_Point
 // 0x00135390 / 0x001355E0 expand it, while W3DSmudge.cpp owns the out-of-line copy of the operator above.

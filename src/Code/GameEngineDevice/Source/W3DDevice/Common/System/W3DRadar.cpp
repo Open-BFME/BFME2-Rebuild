@@ -6,19 +6,77 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:Z
+#include "Common/Color.h"
 #include "Common/GameType.h"
 #include "GameLogic/Object.h"
 #include "GameClient/W3DRadar.h"
+#include "GameClient/Anim2D.h"
+#include "GameClient/Image.h"
 // FUNCTION: BFME2 0x0004D729 size=43 name=?rva0004D729@Rva0004D729@@QAEPAV1@PAXPAPAXPAHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D75B size=19 name=?clear@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0004D76E size=149 name=?Rva0004D76EBlend@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+Int modulateRadarColor(Int color, Int tint)
+{
+	UnsignedByte red, green, blue, alpha;
+	UnsignedByte tintRed, tintGreen, tintBlue, tintAlpha;
+	GameGetColorComponents(color, &red, &green, &blue, &alpha);
+	GameGetColorComponents(tint, &tintRed, &tintGreen, &tintBlue, &tintAlpha);
+	return GameMakeColor(red * tintRed / 255, green * tintGreen / 255, blue * tintBlue / 255, alpha * tintAlpha / 255);
+}
 // FUNCTION: BFME2 0x0004D803 size=50 name=?findFormat@@YA?AW4WW3DFormat@@QBW41@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0004D835 size=32 name=?Rva0004D835PingName@@YAPBDH@Z evidence=?:placeholder tier=B hypothesis:K
+const char *getRadarPingName(Int event)
+{
+	static const RadarPingName names[] =
+	{
+		{ RadarPingName::BEACON, "PingBeacon" },
+		{ RadarPingName::ATTACK, "PingAttack" },
+		{ RadarPingName::GENERIC, "PingGeneric" },
+		{ RadarPingName::INFORMATION, "PingInformation" },
+		{ RadarPingName::UPGRADE, "PingUpgrade" }
+	};
+
+	for (UnsignedInt i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+	{
+		if (names[i].event == event)
+			return names[i].name;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0004D855 size=136 name=?initializeTextureFormats@W3DRadar@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0004D8DD size=217 name=?deleteResources@W3DRadar@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRadar::deleteResources()
+{
+	m_terrainTexture.Clear();
+	if (m_terrainImage)
+		::delete m_terrainImage;
+	m_terrainImage = NULL;
+
+	m_overlayTexture.Clear();
+	if (m_overlayImage)
+		::delete m_overlayImage;
+	m_overlayImage = NULL;
+
+	m_shroudTexture.Clear();
+	if (m_shroudImage)
+		::delete m_shroudImage;
+	m_shroudImage = NULL;
+
+	m_borderShroudTexture.Clear();
+	if (m_borderShroudImage)
+		::delete m_borderShroudImage;
+	m_borderShroudImage = NULL;
+
+	m_mapPictureTexture.Clear();
+	for (Int i = 0; i < 11; ++i)
+	{
+		::delete m_radarIcons[i];
+		m_radarIcons[i] = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x0004D9B6 size=381 name=?reconstructViewBox@W3DRadar@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -35,12 +93,45 @@ void W3DRadar::radarToPixel(const ICoord2D *radar, ICoord2D *pixel, Int radarUpp
 }
 
 // FUNCTION: BFME2 0x0004DB76 size=95 name=?rva0004DB76@Radar@@QAEXPBVCoord2D@@PAV2@HHHH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DRadar::radarToPixel(const Coord2D *radar, Coord2D *pixel, Int radarUpperLeftX, Int radarUpperLeftY, Int radarWidth, Int radarHeight)
+{
+	if (radar == NULL || pixel == NULL)
+		return;
+
+	pixel->x = radar->x * radarWidth / 128.0f + radarUpperLeftX;
+	pixel->y = (127.0f - radar->y) * radarHeight / 128.0f + radarUpperLeftY;
+}
 
 // FUNCTION: BFME2 0x0004DBD5 size=490 name=?drawViewBox@W3DRadar@@QAEXHHHHH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0004DDBF size=179 name=?rva0004DDBF@W3DRadar@@QAEXHHHHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0004DE72 size=253 name=?Rva0004DE72Blend@@YAHPAHHE@Z evidence=?:placeholder tier=B hypothesis:K
+Int blendRadarColor(Int *destination, Int color, UnsignedByte opacity)
+{
+	UnsignedByte red, green, blue, alpha;
+	UnsignedByte sourceRed, sourceGreen, sourceBlue, sourceAlpha;
+	GameGetColorComponents(*destination, &red, &green, &blue, &alpha);
+	GameGetColorComponents(color, &sourceRed, &sourceGreen, &sourceBlue, &sourceAlpha);
+
+	sourceAlpha = sourceAlpha * UnsignedInt(opacity) / 255;
+	Int result;
+	if (alpha && sourceAlpha != 255)
+	{
+		const UnsignedInt weight = alpha + sourceAlpha;
+		red = (red * alpha + sourceRed * sourceAlpha) / weight;
+		green = (green * alpha + sourceGreen * sourceAlpha) / weight;
+		blue = (blue * alpha + sourceBlue * sourceAlpha) / weight;
+		alpha = 255 - (255 - alpha) * (255 - sourceAlpha) / 255u;
+		result = GameMakeColor(red, green, blue, alpha);
+	}
+	else
+	{
+		result = GameMakeColor(sourceRed, sourceGreen, sourceBlue, sourceAlpha);
+	}
+	*destination = result;
+	return result;
+}
 
 // FUNCTION: BFME2 0x0004DF6F size=569 name=?rva0004DF6F@@YAXPBVObject@@PAXHHMM@Z evidence=?:placeholder tier=B hypothesis:K
 

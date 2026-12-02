@@ -1283,6 +1283,55 @@ GRAPH_CHANGES += (WIDE_DEADLINE_GRAPH,) + tuple(
 )
 GRAPH_PATHS |= set(WIDE_DEADLINE_GRAPH)
 
+FAST_COMPILER_V2_GRAPH = {
+    'ci/managed-check/base_cache.py': ('2798fab46515ace3e84df8ceb5fadd2b9b8ac12166c3bf9edfbe125cd5f6b360', '90b214ac842308796657c99537449d7b1a8c08220c052db6992b2330683771a7'),
+    'ci/managed-check/common.py': ('7f06a79cf2e215dfb1b680c262c91f949ef9605fd89b0f0dd378d1fe7a3c3189', '916936aecd8249f599a40dc3ae70cafca9f6da5218fc31d323eeca9089011fbd'),
+    'ci/managed-check/compare.py': ('9161ea0a99eb48ef2ecd899136c2915136f323aa5ed67838216610d104232599', 'cdad0e8ae3c9a560d50ed58b0835441b876b35ac371812ad3fe9c6899d90cbfd'),
+    'ci/managed-check/bundle.sha256': ('d0b16ff08f0c5b1f939e09c238b50a449896199acfcbcc4ed501ef4eb55244f4', '179ec16d3cf3d7862d470e7851f6fe70c6dd87ab82150184e05f7b9c0d8e618f'),
+}
+GRAPH_CHANGES += (FAST_COMPILER_V2_GRAPH,) + tuple(
+    advance_graph(previous, FAST_COMPILER_V2_GRAPH)
+    for previous in GRAPH_CHANGES
+    if BUNDLE in previous and previous[BUNDLE][1] == FAST_COMPILER_V2_GRAPH[BUNDLE][0]
+    and all(previous[path][1] == FAST_COMPILER_V2_GRAPH[path][0]
+            for path in previous.keys() & FAST_COMPILER_V2_GRAPH.keys())
+)
+GRAPH_PATHS |= set(FAST_COMPILER_V2_GRAPH)
+
+WAVE2_SPEED_GRAPH = {
+    'ci/header-witness/inline_ancestry.py': ('e97c4b16ac30a3bb05cccdf4e2e5d6ae97146a1fab20be6e1431bb988e29b00b', '5b56a5d02af857c2d9c4067a19027f1cb61d87020c869a08a80f55b8cac9bfdd'),
+    'ci/header-witness/bundle.sha256': ('1b9db91931d7a2de32e6f6280a41fae2fcdb4dde47488446adf07603dedc7443', '579c30880ee582825aeed06d79890f20cc921a544d2a6113de8b664fbad289ec'),
+    'ci/managed-check/base_cache.py': ('90b214ac842308796657c99537449d7b1a8c08220c052db6992b2330683771a7', '2f10c92e74203185b092f7e413579efdfed78a2825d1076acfef1ab506b309ad'),
+    'ci/managed-check/compare.py': ('cdad0e8ae3c9a560d50ed58b0835441b876b35ac371812ad3fe9c6899d90cbfd', '638b87c898851f3e310b4363d816b7dd3e541ac478fcf0773ee9fa266aec0b83'),
+    'ci/managed-check/merge_queue_plan.py': ('1ca6a8ccca7319d0c12bfe2f67ec70b8f3f43227a59f3bdaf1728b319cecbde3', 'be7352049555e4e2db3de772d830584bd7398f230ecb7726866c64d13661a52d'),
+    'ci/managed-check/bundle.sha256': ('179ec16d3cf3d7862d470e7851f6fe70c6dd87ab82150184e05f7b9c0d8e618f', 'afd19af8c67a03b05313b717488eba5c60ba1bbbed516779eff23b2e7258c33c'),
+}
+GRAPH_CHANGES += (WAVE2_SPEED_GRAPH,) + tuple(
+    advance_graph(previous, WAVE2_SPEED_GRAPH)
+    for previous in GRAPH_CHANGES
+    if BUNDLE in previous and previous[BUNDLE][1] == WAVE2_SPEED_GRAPH[BUNDLE][0]
+    and all(previous[path][1] == WAVE2_SPEED_GRAPH[path][0]
+            for path in previous.keys() & WAVE2_SPEED_GRAPH.keys())
+)
+GRAPH_PATHS |= set(WAVE2_SPEED_GRAPH)
+
+GATES_C_LINKAGE_GRAPH = {
+    'tools/gates/README.md': ('96b1d3d3bbad05f12f115b79f23e935c84b16dfcd15d43994877fdc7b832df50', '700d97e6adebdf8ef45ac3e148fbad41c578985bf05bc5d779bc9c1ed54fa04f'),
+    'tools/gates/ledger_runtime_names.py': ('a6072aa277b6ab65eca533eb0b93d07a107f6a1cf84a831abdc75b04fefa3445', '2b62ab30dd862af75e09b48d5a056b07dbb5215da8b78edca48c8d7795d31833'),
+    'tools/gates/rules.py': ('3914923d49f6beb8bd7bc778fce5ba6a61be63930d561260c106a06d4b1f4ec0', '2f62bb2eb0479432a5490d49cfcba149c09c391c7030db1941f94bd745374a79'),
+    'tools/gates/test_gate.py': ('7fef78228c245a95d7785bc10bb7e827a3da61c6c6b4dad7291b9c76107ed31a', '4dee63a278c77f9892e83ed16489ba945a4f7f56787d7bba399122f12615643c'),
+    'tools/gates/test_ledger_runtime_names.py': ('ad9ad1dcfd805a4fb481ece2d2088cbb6a7c9de00c697d191a655e54b0094894', 'e25b0f990474fb061832c5725f400eb7d3f0aeb067b151a26f5db36290df695f'),
+    'tools/gates/test_public_delivery.py': ('76e40a3712f05db67580d5673a702c146e6bfe73c6a09f269fac2e4557d3d5a3', '54eb0212486ec1a148e156a953cc5ad3320c2123920e504c2e5c8a5b76ce85d1'),
+}
+GRAPH_CHANGES += (GATES_C_LINKAGE_GRAPH,) + tuple(
+    advance_graph(previous, GATES_C_LINKAGE_GRAPH)
+    for previous in GRAPH_CHANGES
+    if (previous.keys() & GATES_C_LINKAGE_GRAPH.keys())
+    and all(previous[path][1] == GATES_C_LINKAGE_GRAPH[path][0]
+            for path in previous.keys() & GATES_C_LINKAGE_GRAPH.keys())
+)
+GRAPH_PATHS |= set(GATES_C_LINKAGE_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2

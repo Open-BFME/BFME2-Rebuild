@@ -5,13 +5,37 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/AsciiString.h"
+#include "Common/GlobalData.h"
+#include "Common/MessageStream.h"
+#include "Common/NameKeyGenerator.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/GadgetRadioButton.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/KeyDefs.h"
+#include "GameClient/Keyboard.h"
 #include "GameClient/Shell.h"
 #include "GameClient/WindowLayout.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/ScriptEngine.h"
 
 // Retail globals (data ledger): ?mapSelectIsShuttingDown@@3_NA and ?mapSelectStartGame@@3_NA, in that order in .bss.
 bool mapSelectIsShuttingDown;
 bool mapSelectStartGame;
+int mapSelectHeadlessCount;
+static bool showSoloMaps = true;
+static int s_AIDiff = 1;
+static bool buttonPushed;
+
+// Window messages this menu handles.
+enum
+{
+	GWM_CHAR = 21,
+	GBM_SELECTED = 0x4008
+};
 void doGameStart();
+void Rva0050CF3CStartHeadless();
+void InitRandom(UnsignedInt seed);
 
 // FUNCTION: BFME2 0x0050CE92 size=25 name=?shutdownCompleteMapSelectMenu@@YAXPAVWindowLayout@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
 void shutdownCompleteMapSelectMenu(WindowLayout *layout)
@@ -20,11 +44,52 @@ void shutdownCompleteMapSelectMenu(WindowLayout *layout)
 	TheShell->shutdownComplete(layout);
 }
 // FUNCTION: BFME2 0x0050CEAB size=51 name=?MapSelectMenuShutdown@@YAXPAVWindowLayout@@PAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void MapSelectMenuShutdown(WindowLayout *layout, void *userData)
+{
+	if (!mapSelectStartGame)
+		mapSelectIsShuttingDown = true;
+
+	// if we are shutting down for an immediate pop, skip the animations
+	bool popImmediate = *static_cast<bool *>(userData);
+	if (popImmediate)
+	{
+		shutdownCompleteMapSelectMenu(layout);
+		return;
+	}
+
+	if (!mapSelectStartGame)
+		TheShell->reverseAnimatewindow();
+}
 // FUNCTION: BFME2 0x0050CEDE size=94 name=?setupGameStartMapSelectMenu@@YAXVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050CF3C size=349 name=?Rva0050CF3CStartHeadless@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050D099 size=157 name=?doGameStart@@YAXXZ evidence=N:ledger tier=B hypothesis:K
+void doGameStart()
+{
+	mapSelectStartGame = false;
+	TheGameLogic->clearGameData(false, false);
+	TheScriptEngine->set(s_AIDiff);
+
+	if (!showSoloMaps && mapSelectHeadlessCount != 0)
+	{
+		Rva0050CF3CStartHeadless();
+	}
+	else
+	{
+		InitRandom(0);
+		// send a message to the logic for a new game
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+		msg->appendIntegerArgument(0);
+		msg->appendIntegerArgument(s_AIDiff);
+		msg->appendIntegerArgument(0);
+	}
+
+	TheShell->setClearBackground(true);
+	TheShell->pop();
+	TheShell->rva0035BF4C(true);
+	mapSelectIsShuttingDown = true;
+}
 
 // FUNCTION: BFME2 0x0050D136 size=64 name=?MapSelectMenuUpdate@@YAXPAVWindowLayout@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -46,10 +111,82 @@ void MapSelectMenuUpdate(WindowLayout *layout, void *userData)
 }
 
 // FUNCTION: BFME2 0x0050D176 size=377 name=?SetDifficultyRadioButtonMapSelectMenu@@YAXXZ evidence=N:ledger tier=B hypothesis:K
+void SetDifficultyRadioButtonMapSelectMenu()
+{
+	AsciiString parentName("MapSelectMenu.wnd:MapSelectMenuParent");
+	NameKeyType parentID = TheNameKeyGenerator->nameToKey(parentName);
+	GameWindow *parent = TheWindowManager->winGetWindowFromId(NULL, parentID);
+
+	if (!TheScriptEngine)
+	{
+		s_AIDiff = 0;
+	}
+	else
+	{
+		switch (TheScriptEngine->m_globalDifficulty)
+		{
+			case 0:
+			{
+				NameKeyType radioButtonEasyAIID = TheNameKeyGenerator->nameToKey(AsciiString("MapSelectMenu.wnd:RadioButtonEasyAI"));
+				GameWindow *radioButtonEasyAI = TheWindowManager->winGetWindowFromId(parent, radioButtonEasyAIID);
+				GadgetRadioSetSelection(radioButtonEasyAI, false);
+				s_AIDiff = 0;
+				break;
+			}
+			case 1:
+			{
+				NameKeyType radioButtonMediumAIID = TheNameKeyGenerator->nameToKey(AsciiString("MapSelectMenu.wnd:RadioButtonMediumAI"));
+				GameWindow *radioButtonMediumAI = TheWindowManager->winGetWindowFromId(parent, radioButtonMediumAIID);
+				GadgetRadioSetSelection(radioButtonMediumAI, false);
+				s_AIDiff = 1;
+				break;
+			}
+			case 2:
+			{
+				NameKeyType radioButtonHardAIID = TheNameKeyGenerator->nameToKey(AsciiString("MapSelectMenu.wnd:RadioButtonHardAI"));
+				GameWindow *radioButtonHardAI = TheWindowManager->winGetWindowFromId(parent, radioButtonHardAIID);
+				GadgetRadioSetSelection(radioButtonHardAI, false);
+				s_AIDiff = 2;
+				break;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0050D2EF size=752 name=?MapSelectMenuInit@@YAXPAVWindowLayout@@PAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0050D5DF size=147 name=?MapSelectMenuInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=A
+WindowMsgHandledType MapSelectMenuInput(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	switch (msg)
+	{
+		case GWM_CHAR:
+		{
+			unsigned char key = mData1;
+			unsigned char state = mData2;
+			if (buttonPushed)
+				break;
+
+			switch (key)
+			{
+				case KEY_ESC:
+				{
+					// send a simulated selected event to the parent window of the back button
+					if (state & KEY_STATE_UP)
+					{
+						AsciiString buttonName("MapSelectMenu.wnd:ButtonBack");
+						NameKeyType buttonID = TheNameKeyGenerator->nameToKey(buttonName);
+						GameWindow *button = TheWindowManager->winGetWindowFromId(window, buttonID);
+						TheWindowManager->winSendSystemMsg(window, GBM_SELECTED, (unsigned int)button, buttonID);
+					}
+					// don't let key fall through anywhere else
+					return MSG_HANDLED;
+				}
+			}
+		}
+	}
+	return MSG_IGNORED;
+}
 
 // FUNCTION: BFME2 0x0050D672 size=1336 name=?MapSelectMenuSystem@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=A
 

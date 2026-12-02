@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /DNDEBUG /MD /D_CRTIMP=
+// cl: /O2 /G6 /DNDEBUG
 // cl-arch: x87
 #include "Apt/DogmaAllocator.h"
 #include <string.h>
@@ -1492,19 +1492,7 @@ void EAStringC::rva006D62C0(const char *pStrFormat, ...)
     rva006D53F0(pStrFormat, args);
 }
 
-// Content equality with another string (retail 0x006D3090: sizes, then the same representation, then the bytes) and its case-insensitive
-// sibling (0x006D3560, through the C runtime's _strcmpi). The rows are not in this file yet; the call sites in retail tell the two apart.
-bool EAStringC::IsEqualTo(const EAStringC *other) const
-{
-    StringDataC *mine = data;
-    StringDataC *theirs = other->data;
-    if (mine->m_uSize != theirs->m_uSize)
-        return false;
-    if (mine == theirs)
-        return true;
-    return memcmp(reinterpret_cast<const char *>(mine) + sizeof(StringDataC), reinterpret_cast<const char *>(theirs) + sizeof(StringDataC), mine->m_uSize) == 0;
-}
-
+// Case-insensitive content equality with another string: sizes, then the same representation, then the C runtime's _strcmpi.
 bool EAStringC::Equals(const EAStringC *other) const
 {
     StringDataC *mine = data;

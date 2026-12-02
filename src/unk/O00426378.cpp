@@ -4,9 +4,35 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include <algorithm>
+#include "GameLogic/EmotionSystem.h"
+#include "Common/UnicodeString.h"
+#include "GameClient/InGameUI.h"
+
+// Set once attemptReload has reloaded the emotion INI files; attemptRefresh reports it once.
+static Bool s_emotionsReloaded = FALSE;
+
 // FUNCTION: BFME2 0x00426378 size=22 name=?rva00426378@Rva00426378@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Bool EmotionSystem::attemptRefresh()
+{
+	if (s_emotionsReloaded)
+	{
+		s_emotionsReloaded = FALSE;
+		return TRUE;
+	}
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x0042638E size=60 name=?rva0042638E@Rva0042638E@@QAE_NPBUSearchArg0042638E@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004263CA size=56 name=?rva004263CA@Rva004263CA@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool EmotionSystem::attemptReload(Bool *needsRestart)
+{
+	if (loadIniFilesFromLegend())
+	{
+		s_emotionsReloaded = TRUE;
+		TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: Emotions reloaded"));
+	}
+	return s_emotionsReloaded;
+}
 
