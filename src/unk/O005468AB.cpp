@@ -5,13 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/NameKeyGenerator.h"
+#include "Draft/SynchronizeGroupOrder.h"
+
+static StaticNameKey s_synchronizeGroupOrderKey("SynchronizeGroupOrder");
+
 // FUNCTION: BFME2 0x005468AB size=16 name=?rva005468AB@SynchronizeGroupOrder@@UAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005468BB size=38 name=?getClassName@SynchronizeGroupOrder@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
+const char *SynchronizeGroupOrder::getClassName()
+{
+	return TheNameKeyGenerator->keyToName(s_synchronizeGroupOrderKey.key()).str();
+}
 
 // FUNCTION: BFME2 0x005468E1 size=59 name=??1SynchronizeGroupOrder@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0054691C size=10 name=?getClassKey@SynchronizeGroupOrder@@UAE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+NameKeyType SynchronizeGroupOrder::getClassKey()
+{
+	return s_synchronizeGroupOrderKey.key();
+}
 
 // FUNCTION: BFME2 0x00546926 size=64 name=??0SynchronizeGroupOrder@@QAE@PAVRva0036E346@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

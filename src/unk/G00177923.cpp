@@ -13,3 +13,52 @@
 // FUNCTION: BFME2 0x00177F0D size=39 name=?copyPairsStrided@@YAXPAXHPBURva0090FE10Pair@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00177F34 size=78 name=_Rva00177F34 evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00177F82 size=3781 name=?Render@Rva00177860@@QAEXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+#include "WW3D2/IndexBufferClass.h"
+
+enum {
+	MAX_QUADS = 512,
+	QUAD_INDEX_COUNT = MAX_QUADS * 6
+};
+
+static IndexBufferClass *QuadIndexBuffer;
+static IndexBufferClass *SortingQuadIndexBuffer;
+
+void Init_Quad_Index_Buffers()
+{
+	if (!QuadIndexBuffer) {
+		QuadIndexBuffer = new DX8IndexBufferClass(QUAD_INDEX_COUNT);
+		SortingQuadIndexBuffer = new SortingIndexBufferClass(QUAD_INDEX_COUNT);
+
+		{
+			IndexBufferClass::WriteLockClass lock(QuadIndexBuffer, 0);
+			unsigned short *indices = lock.Get_Index_Array();
+			int vertex = 1;
+			for (int i = 0; i < MAX_QUADS; ++i) {
+				indices[0] = vertex - 1;
+				indices[1] = vertex;
+				indices[2] = vertex + 1;
+				indices[3] = vertex;
+				indices[4] = vertex + 2;
+				indices[5] = vertex + 1;
+				indices += 6;
+				vertex += 4;
+			}
+		}
+		{
+			IndexBufferClass::WriteLockClass lock(SortingQuadIndexBuffer, 0);
+			unsigned short *indices = lock.Get_Index_Array();
+			int vertex = 1;
+			for (int i = 0; i < MAX_QUADS; ++i) {
+				indices[0] = vertex - 1;
+				indices[1] = vertex;
+				indices[2] = vertex + 1;
+				indices[3] = vertex;
+				indices[4] = vertex + 2;
+				indices[5] = vertex + 1;
+				indices += 6;
+				vertex += 4;
+			}
+		}
+	}
+}

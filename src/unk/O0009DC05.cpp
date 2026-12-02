@@ -14,6 +14,15 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x0009DC05 size=29 name=?draw@GameWindow@@UAEHPAX@Z evidence=N:ledger tier=B hypothesis:Z
+int GameWindow::draw(WinInstanceData *instData)
+{
+	if (m_drawFunc)
+	{
+		m_drawFunc(this, instData);
+		return 1;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0009DC22 size=16 name=?winGetEnabledImage@GameWindow@@QAEPBVImage@@H@Z evidence=N:ledger tier=B hypothesis:Z
 const Image *GameWindow::winGetEnabledImage(int index)

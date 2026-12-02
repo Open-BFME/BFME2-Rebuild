@@ -83,3 +83,10 @@ void FXShaderParameterBinder::PopDynamicSetStack()
 // FUNCTION: BFME2 0x00153F08 size=336 name=?Init@FXShaderParameterBinder@@QAEXPAUID3DXEffect@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00154058 size=73 name=??0FXShaderParameterBinder@@QAE@PAX@Z evidence=N:ledger tier=B hypothesis:K
+FXShaderParameterBinder::FXShaderParameterBinder(ID3DXEffect *effect)
+	: Effect(0)
+{
+	CurrentContext = 0;
+	if (effect)
+		Init(effect);
+}

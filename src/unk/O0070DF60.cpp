@@ -4,7 +4,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented, hypothesis:padding
+#include "Apt/AptPrototype.h"
+
 // FUNCTION: BFME2 0x0070DF60 size=30 name=?Rva0070DF60@Rva006DE2B0@@UAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0070DF80 size=45 name=?rva0070DF80@Rva006DE2B0@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-
+void AptPrototype::RegisterReferences() const
+{
+    AptValueWithHash::RegisterReferences();
+    if (mpConstructor && !mpConstructor->getGCMark()) {
+        mpConstructor->setGCMark(true);
+        mpConstructor->RegisterReferences();
+    }
+}

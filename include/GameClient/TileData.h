@@ -17,6 +17,18 @@
 #include "Common/GameType.h"
 #include "WWLib/RefCountClass.h"
 
+struct TBlendTileInfo
+{
+	Int blendNdx;
+	UnsignedByte horiz;
+	UnsignedByte vert;
+	UnsignedByte rightDiagonal;
+	UnsignedByte leftDiagonal;
+	UnsignedByte inverted;
+	UnsignedByte longDiagonal;
+	Int customBlendEdgeClass;
+};
+
 class TileData : public RefCountClass
 {
 protected:

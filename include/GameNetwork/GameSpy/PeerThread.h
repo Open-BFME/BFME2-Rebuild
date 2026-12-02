@@ -29,6 +29,7 @@
 #include "Common/AsciiString.h"
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
+#include "GameNetwork/GameSpy/BuddyThread.h"
 
 
 class PeerRequest
@@ -476,8 +477,8 @@ public:
 	_STL::queue<PeerResponse> m_responses;								// +0x3C (the response queue; addResponse 0x0038D7BD, getResponse 0x0038DFCA)
 	PeerThreadClass *m_thread;											// +0x64
 	UnsignedInt m_serialAuth;											// +0x68
-	MutexClass m_unk0x6C;												// +0x6C (the destructor 0x0038DF4C runs ~MutexClass on it)
-	UnsignedInt m_unk0x74;												// +0x74 (an object with the destructor 0x0049990D; endThread 0x0038909E calls that on it; type not recovered)
+	MutexClass m_threadMutex;											// +0x6C (the destructor 0x0038DF4C runs ~MutexClass on it)
+	OwnedLockPtr<MutexClass::LockClass> m_threadLock;					// +0x74 (endThread 0x0038909E clears it before stopping the thread)
 };
 typedef char GameSpyPeerMessageQueueSize[(sizeof(GameSpyPeerMessageQueue) == 0x78) ? 1 : -1];
 typedef char GameSpyPeerMessageQueueThreadOffset[(offsetof(GameSpyPeerMessageQueue, m_thread) == 0x64) ? 1 : -1];

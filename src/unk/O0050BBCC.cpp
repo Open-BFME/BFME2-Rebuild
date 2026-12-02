@@ -5,7 +5,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/LuaEventNugget.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x0050BBCC size=31 name=?doCall@BfmeThingCEE@@QAEXPAXPAD@Z evidence=N:ledger tier=B hypothesis:cohesion
+void LuaEventNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (victim == NULL || info == NULL)
+		return;
+	doEffectPosition(info, victim->getPosition());
+}
 
 // FUNCTION: BFME2 0x0050BBEB size=58 name=?q4Notify002CCC90@@YAXPAXPAVMade002CCC90@@HH@Z evidence=N:ledger tier=B hypothesis:cohesion
 

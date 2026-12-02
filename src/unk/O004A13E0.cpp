@@ -27,6 +27,14 @@ void MonsterDockUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 	parse.add(s_monsterDockFields, 0);
 }
 // FUNCTION: BFME2 0x004A139A size=70 name=??0MonsterDockUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+MonsterDockUpdate::MonsterDockUpdate(Thing *thing, const ModuleData *moduleData) :
+	DockUpdate(thing, moduleData)
+{
+	m_unk0x8C = 0;
+	m_unk0x88 = true;
+	m_unk0x89 = false;
+}
+
 // FUNCTION: BFME2 0x004A13E0 size=6 name=?Rva004A13E0Get@@YAHXZ evidence=?:placeholder
 const char *MonsterDockUpdate::GetSnapshotName() const
 {

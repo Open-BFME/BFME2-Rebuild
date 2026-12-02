@@ -28,6 +28,14 @@
 // FUNCTION: BFME2 0x000B239F size=24 name=?set@Rva0075AF60PairAssign@@QAEXABUPairRva0075AF60PairAssign@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B23B7 size=7 name=?get@Rva000B23B7DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B23BE size=26 name=?clamp779@@YAHHHH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int clamp779(int value, int minimum, int maximum)
+{
+	if (value < minimum)
+		return minimum;
+	if (value > maximum)
+		return maximum;
+	return value;
+}
 // FUNCTION: BFME2 0x000B23E2 size=51 name=?Adjust_Translation@Matrix3D@@QAEXABVVector3@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2415 size=65 name=?Translate_X@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2456 size=66 name=?Translate_Z@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

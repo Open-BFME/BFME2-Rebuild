@@ -30,6 +30,17 @@ AptAnimationPoolData *g_pAptAnimationPoolData = 0;
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
 // FUNCTION: BFME2 0x006E3230 size=102 name=?rva006E3230@AptActionQueueC@@QAEXPAUAptQueuedAction@@@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-neighbour-callers+class
+void AptActionQueueC::rva006E3230(AptQueuedAction *slot)
+{
+    if (!(slot >= &mpBuffer[0])) {
+        g_bfmeAptAssertAtE17734("pCur >= &m_aActionPool[0]", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\_Apt.h", 0x4e0);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+    }
+    if (!(slot < &mpBuffer[mnCapacity])) {
+        g_bfmeAptAssertAtE17734("pCur < &m_aActionPool[ m_iActionPoolSize ]", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\_Apt.h", 0x4e1);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+    }
+}
 // FUNCTION: BFME2 0x006E32A0 size=36 name=?rva006E32A0@AptActionQueueC@@QAEPAURva006E3230Action@@PAU2@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x006E32D0 size=7 name=?get@Rva006E32D0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
 // FUNCTION: BFME2 0x006E32E0 size=303 name=?findNamedSlot@Rva006E32E0Owner@@QAEHPBD@Z evidence=?:placeholder tier=A

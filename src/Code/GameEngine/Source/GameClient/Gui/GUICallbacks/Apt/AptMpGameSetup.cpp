@@ -57,8 +57,20 @@ void AptMpGameSetup::enable()
 	m_flag2BA = true;
 }
 // FUNCTION: BFME2 0x0043DB56 size=8 name=?enable@Rva0043DB56ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMpGameSetup::markStartSpotsDirty()
+{
+	m_flag2BE = true;
+}
 // FUNCTION: BFME2 0x0043DB5E size=8 name=?enable@Rva0043DB5EByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMpGameSetup::markClansDirty()
+{
+	m_flag2BB = true;
+}
 // FUNCTION: BFME2 0x0043DB66 size=8 name=?enable@Rva0043DB66ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMpGameSetup::markRulesDirty()
+{
+	m_flag2B8 = true;
+}
 // FUNCTION: BFME2 0x0043DB6E size=53 name=?rva0043DB6E@AptMpGameSetup@@QAEXXZ evidence=?:placeholder tier=A
 void AptMpGameSetup::rva0043DB6E()
 {

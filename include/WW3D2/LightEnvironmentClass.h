@@ -97,6 +97,9 @@ protected:
 
 	static int _LightingLODCutoff;			// 0x009F3408
 	static int _LightingLODCutoff2;			// 0x009F340C
+
+	// DXWrapper::Set_Light_Environment reads the count, the ambient and the input lights in place.
+	friend class DXWrapper;
 };
 
 typedef char InputLightStructSize[(sizeof(LightEnvironmentClass::InputLightStruct) == 0x54) ? 1 : -1];

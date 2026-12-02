@@ -130,9 +130,42 @@ Real Thing::getHeightAboveTerrainOrWater() const
 	return m_surfaceClearanceCache;
 }
 
+// Writes the transformed point straight into a Coord3D, which Matrix3D's Vector3 transforms cannot.
+static __forceinline void transformCoord(const Matrix3D &tm, const Vector3 &in, Coord3D *out)
+{
+	out->x = (tm[0][0] * in.X + tm[0][1] * in.Y + tm[0][2] * in.Z + tm[0][3]);
+	out->y = (tm[1][0] * in.X + tm[1][1] * in.Y + tm[1][2] * in.Z + tm[1][3]);
+	out->z = (tm[2][0] * in.X + tm[2][1] * in.Y + tm[2][2] * in.Z + tm[2][3]);
+}
+
 // FUNCTION: BFME2 0x0030A528 size=746 name=?convertBonePosToWorldPos@Thing@@QBEXPBVCoord3D@@PBVMatrix3D@@PAU2@PAV3@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Thing::convertBonePosToWorldPos(const Coord3D *bonePos, const Matrix3D *boneTransform,
+	Coord3D *worldPos, Matrix3D *worldTransform) const
+{
+	if (worldTransform)
+	{
+		worldTransform->mul(m_transform, *boneTransform);
+	}
+	if (worldPos)
+	{
+		Vector3 vectorIn(bonePos->x, bonePos->y, bonePos->z);
+		Coord3D result;
+		transformCoord(m_transform, vectorIn, &result);
+		*worldPos = result;
+	}
+}
 
 // FUNCTION: BFME2 0x0030A812 size=191 name=?transformPoint@Thing@@QAEXPBVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Thing::transformPoint(const Coord3D *in, Coord3D *out)
+{
+	if (in == NULL || out == NULL)
+		return;
+
+	Vector3 vectorIn(in->x, in->y, in->z);
+	Coord3D result;
+	transformCoord(m_transform, vectorIn, &result);
+	*out = result;
+}
 
 // FUNCTION: BFME2 0x0030A8EE size=62 name=?getUnitDirectionVector3D@Thing@@QBEXAAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 void Thing::getUnitDirectionVector3D(Coord3D &dir) const

@@ -36,6 +36,11 @@
 // FUNCTION: BFME2 0x004E59AE size=34 name=?Rva004E59AEFunc@@YAXPAP8Rva004E59AE@@AEXXZPAPAU1@1P81@AEXXZ@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004E59D0 size=11 name=?rva004E59D0@@YAPAIPAII@Z evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned int *rva004E59D0(unsigned int *dest, unsigned int value)
+{
+  *dest = value;
+  return dest;
+}
 
 // FUNCTION: BFME2 0x004E59DB size=25 name=?rva004E59DB@Rva004E5B0A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
