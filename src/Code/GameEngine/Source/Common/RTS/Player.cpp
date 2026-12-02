@@ -125,8 +125,22 @@ void Player::setColorsFromDict(const Dict *d)
 }
 
 // FUNCTION: BFME2 0x002A9B35 size=35 name=?addCommandPoints@Player@@QAEXPAURva002A7588In@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Player::addCommandPoints(Object *obj)
+{
+	if (obj->getTemplate()->m_commandPointBonus > 0)
+		m_command.rva002A7500(obj);
+	else
+		m_command.rva002A75B8(obj);
+}
 
 // FUNCTION: BFME2 0x002A9B58 size=35 name=?removeCommandPoints@Player@@QAEXPAURva002A7588In@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Player::removeCommandPoints(Object *obj)
+{
+	if (obj->getTemplate()->m_commandPointBonus > 0)
+		m_command.rva002A7513(obj);
+	else
+		m_command.rva002A75C9(obj);
+}
 
 // FUNCTION: BFME2 0x002A9B7B size=23 name=?isSkirmishAIPlayer@Player@@QAE_NXZ evidence=N:ledger tier=B hypothesis:Z
 Bool Player::isSkirmishAIPlayer()
