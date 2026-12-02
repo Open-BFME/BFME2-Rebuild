@@ -63,6 +63,8 @@ public:
     static void parseTerrainRoadDefinition(INI *);
     static void parseTerrainBridgeDefinition(INI *);
     static void parseControlBarSchemeDefinition(INI *);
+    static void Rva001DCAED_ParseTransition(INI *ini, void *instance, void *store, const void *userData); // 0x001DCAED: runs the INI parser registered for the Transition field's style name
+    static void parseWindowTransitions(INI *); // 0x001DC66F: names one TransitionGroup of TheTransitionHandler and parses its table
     static void parseMiscAudio(INI *);
     static void parseVideoDefinition(INI *); // 0x0075A4DC
     static void parseTerrainDefinition(INI *); // 0x00200A65

@@ -12,6 +12,14 @@ class INI;
 
 typedef void (*INIFieldParseProc)(INI *, void *, void *, const void *);
 
+// The function type behind a parse procedure pointer: declares parsers defined in other units without respelling their arguments.
+template <class Proc> struct INIFieldParseFunction;
+template <class Result, class A1, class A2, class A3, class A4>
+struct INIFieldParseFunction<Result (*)(A1, A2, A3, A4)>
+{
+	typedef Result Type(A1, A2, A3, A4);
+};
+
 struct FieldParse
 {
 	const char *token;
