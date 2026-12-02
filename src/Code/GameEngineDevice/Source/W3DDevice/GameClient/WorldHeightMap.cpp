@@ -22,20 +22,32 @@
 // FUNCTION: BFME2 0x000ABE0A size=150 name=?countTiles@WorldHeightMap@@SAHPAVInputStream@@PA_N@Z evidence=N:ledger tier=B hypothesis:K
 Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 {
-	UnsignedByte header[18];
+	struct TargaHeader
+	{
+		UnsignedByte idLength;
+		UnsignedByte colorMapType;
+		UnsignedByte imageType;
+		UnsignedByte colorMapSpecification[5];
+		UnsignedShort xOrigin;
+		UnsignedShort yOrigin;
+		UnsignedShort width;
+		UnsignedShort height;
+		UnsignedByte pixelDepth;
+		UnsignedByte descriptor;
+	} header;
 	if (halfTile)
 		*halfTile = false;
-	if (stream->read(header, sizeof(header)) != sizeof(header))
+	if (stream->read(&header.idLength, sizeof(header)) != sizeof(header))
 		return 0;
 
-	Int imageWidth = static_cast<short>(header[12] | (header[13] << 8));
-	Int imageHeight = static_cast<short>(header[14] | (header[15] << 8));
+	Int imageWidth = static_cast<short>(header.width);
+	Int imageHeight = static_cast<short>(header.height);
 	Int tileWidth = imageWidth / 64;
 	Int tileHeight = imageHeight / 64;
 
-	if (header[1] != 0 || (header[2] != 2 && header[2] != 10))
+	if (header.colorMapType != 0 || (header.imageType != 2 && header.imageType != 10))
 		return 0;
-	if (header[16] < 24 || header[16] > 32)
+	if (header.pixelDepth < 24 || header.pixelDepth > 32)
 		return 0;
 	if (tileWidth > 16 || tileHeight > 16)
 		return 0;
