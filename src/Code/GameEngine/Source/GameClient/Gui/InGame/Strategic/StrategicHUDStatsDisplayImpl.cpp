@@ -110,25 +110,8 @@ void StrategicHUD::StatsDisplayImpl::SetRowText(int row, const UnicodeString &te
 // FUNCTION: BFME2 0x00579C00 size=82 name=?OnStatRollOut@StatsDisplayImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00579CD4 size=105 name=?rva00579CD4@StatsDisplayImpl@StrategicHUD@@UAEXHH@Z evidence=?:placeholder tier=A
-void StrategicHUD::StatsDisplayImpl::SetCommandPoints(int current, int maximum)
-{
-	_STL::pair<int, int> points(current, maximum);
-	if (!(points == m_commandPoints))
-	{
-		SetRowText(0, FormatCommandPointsText(current, maximum));
-		m_commandPoints = points;
-	}
-}
 
 // FUNCTION: BFME2 0x00579D3D size=89 name=?rva00579D3D@StatsDisplayImpl@StrategicHUD@@UAEXHH@Z evidence=?:placeholder tier=A
-void StrategicHUD::StatsDisplayImpl::SetBonus(int index, int bonus)
-{
-	if (bonus != m_bonuses[index])
-	{
-		SetRowText(index + 1, FormatBonusText(bonus));
-		m_bonuses[index] = bonus;
-	}
-}
 
 // FUNCTION: BFME2 0x00579D96 size=98 name=?rva00579D96@StatsDisplayImpl@StrategicHUD@@UAEXM@Z evidence=?:placeholder tier=A
 void StrategicHUD::StatsDisplayImpl::SetResourceMultiplier(float multiplier)
