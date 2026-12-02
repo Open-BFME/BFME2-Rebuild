@@ -6,11 +6,24 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
 #include "GameClient/W3DSnowManager.h"
-#include <string.h>
 // FUNCTION: BFME2 0x00093162 size=113 name=??0W3DSnowManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 W3DSnowManager::W3DSnowManager()
 {
-	memset(m_unk0x74, 0, sizeof(m_unk0x74));
+	m_unk0x74[0] = 0;
+	m_unk0x74[1] = 0;
+	m_unk0x74[2] = 0;
+	m_unk0x74[3] = 0;
+	m_unk0x74[4] = 0;
+	m_unk0x74[5] = 0;
+	m_unk0x74[6] = 0;
+	m_unkFloatValues[0] = 0.0f;
+	m_unkFloatValues[1] = 0.0f;
+	m_unkFloatValues[2] = 0.0f;
+	m_unkFloatValues[3] = 0.0f;
+	m_unkIntegerValue = 0;
+	m_unkAdditionalFloat = 0.0f;
+	m_unkAdditionalValues[0] = 0;
+	m_unkAdditionalValues[1] = 0;
 }
 
 // FUNCTION: BFME2 0x000931D3 size=90 name=?ReleaseResources@W3DSnowManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z

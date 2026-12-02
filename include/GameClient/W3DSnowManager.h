@@ -20,7 +20,11 @@ public:
 
 	Bool ReAcquireResources();												// 0x0009390F
 
-	unsigned char m_unk0x74[0x3C];											// +0x74..0xB0
+	Int m_unk0x74[7];
+	Real m_unkFloatValues[4];
+	Int m_unkIntegerValue;
+	Real m_unkAdditionalFloat;
+	Int m_unkAdditionalValues[2];
 };
 typedef char W3DSnowManagerSize[(sizeof(W3DSnowManager) == 0xB0) ? 1 : -1];
 
