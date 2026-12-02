@@ -22,6 +22,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/StatusBitsUpgrade.h"
+#include "GameLogic/Module/CreateObjectDieIfEldestKindof.h"
 
 class Thing;
 class ModuleData;
@@ -42,9 +43,10 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x1C[0x4];
+	StatusBitsEldestFrame m_unk0x1C;                // +0x1C; xfer StatusBitsEldestFrame
 };
 // SIZE 0x20
 typedef char StatusBitsUpgradeIfEldestKindof_size[(sizeof(StatusBitsUpgradeIfEldestKindof) == 0x20) ? 1 : -1];
+typedef char StatusBitsUpgradeIfEldestKindof_off_m_unk0x1C[(offsetof(StatusBitsUpgradeIfEldestKindof, m_unk0x1C) == 0x1C) ? 1 : -1];
 
 #endif
