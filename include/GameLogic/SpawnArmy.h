@@ -17,6 +17,7 @@ public:
     explicit SpawnArmy(Int spawnArmyID);
     SpawnArmy(const SpawnArmy &other);
     virtual ~SpawnArmy();
+    Bool isCity() const { return m_isCity; }
 
     const Image *GetButtonImage(Int size);
     const Image *GetPortraitImage(Int size);
