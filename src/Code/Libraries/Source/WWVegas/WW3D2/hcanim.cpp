@@ -12,9 +12,22 @@
 #include "WWLib/chunkio.h"
 #include "WWMath/Matrix3D.h"
 #include "WWMath/Quaternion.h"
+#include "WWMath/Vector3.h"
 #include <new>
 #include <string.h>
 #include "Common/NameKeyGenerator.h"
+
+enum
+{
+	ANIM_CHANNEL_X = 0,
+	ANIM_CHANNEL_Y = 1,
+	ANIM_CHANNEL_Z = 2,
+	ANIM_CHANNEL_Q = 6,
+	ANIM_CHANNEL_FADE = 15
+};
+
+static const unsigned long W3D_TIMECODED_BINARY_MOVEMENT_FLAG = 0x80000000UL;
+static const unsigned long ANIM_CACHE_INVALID_FRAME = 0x0FFFFFFFUL;
 
 // FUNCTION: BFME2 0x0018F0E0 size=159 name=??0HCompressedAnimClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 HCompressedAnimClass::HCompressedAnimClass(void) :
@@ -62,6 +75,29 @@ bool HCompressedAnimClass::read_channel(ChunkLoadClass &cload, AdaptiveDeltaMoti
 	return result;
 
 }	// read_channel
+
+void HCompressedAnimClass::add_channel(TimeCodedMotionChannelClass *newchan)
+{
+	int idx = newchan->PivotIdx;
+
+	switch (newchan->Type) {
+	case ANIM_CHANNEL_X:
+		NodeMotion[idx].tc.X = newchan;
+		break;
+	case ANIM_CHANNEL_Y:
+		NodeMotion[idx].tc.Y = newchan;
+		break;
+	case ANIM_CHANNEL_Z:
+		NodeMotion[idx].tc.Z = newchan;
+		break;
+	case ANIM_CHANNEL_Q:
+		NodeMotion[idx].tc.Q = newchan;
+		break;
+	case ANIM_CHANNEL_FADE:
+		NodeMotion[idx].tc.Fade = newchan;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x0018F350 size=101 name=?read_bit_channel@HCompressedAnimClass@@AAE_NAAVChunkLoadClass@@PAPAVTimeCodedBitChannelClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 bool HCompressedAnimClass::read_bit_channel(ChunkLoadClass &cload, TimeCodedBitChannelClass **newchan)
@@ -360,10 +396,419 @@ void HCompressedAnimClass::Free(void)
 // FUNCTION: BFME2 0x0018FE90 size=1280 name=?Load_W3D@HCompressedAnimClass@@QAEHAAVChunkLoadClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001903C0 size=588 name=?_bfme_hanim_fade@HCompressedAnimClass@@UAEMHM@Z evidence=N:ledger tier=B hypothesis:cohesion
+float HCompressedAnimClass::Get_VisibilityF(int pivot, float frame)
+{
+	float vis = 1.0f;
+	if (Channels != NULL) {
+		BFME2MotionChannel *channel = Channels[pivot].Motion[4];
+		if (channel != NULL) {
+			channel->Evaluate(frame, &vis, NULL);
+		}
+		return vis;
+	}
+
+	NodeCompressedMotionStruct *motion = &NodeMotion[pivot];
+	switch (Flavor) {
+	case NodeCompressedMotionStruct::ANIM_FLAVOR_TIMECODED:
+		if (motion->tc.Fade != NULL) {
+			TimeCodedMotionChannelClass *tc = motion->tc.Fade;
+			unsigned long timecode = (unsigned long)frame;
+			unsigned long cache = ANIM_CACHE_INVALID_FRAME;
+			unsigned long idx;
+			if (cache + tc->PacketSize * 2 <= (unsigned long)tc->LastTimeCodeIdx) {
+				unsigned long *packet = &tc->Data[cache];
+				if (timecode >= (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+					if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						idx = cache;
+						goto HaveFadeIdx;
+					}
+					if (timecode < (packet[tc->PacketSize * 2] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache += tc->PacketSize;
+						idx = cache;
+						goto HaveFadeIdx;
+					}
+				}
+			}
+			if (timecode >= (tc->Data[tc->LastTimeCodeIdx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+				cache = tc->LastTimeCodeIdx;
+				idx = tc->LastTimeCodeIdx;
+			} else {
+				int leftIdx = 0;
+				int rightIdx = tc->NumTimeCodes - 2;
+				for (;;) {
+					int midIdx = (leftIdx + rightIdx) / 2;
+					unsigned long *packet = &tc->Data[midIdx * tc->PacketSize];
+					if (timecode < (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						rightIdx = midIdx;
+					} else if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache = (unsigned long)(packet - tc->Data);
+						idx = cache;
+						break;
+					} else if (midIdx ^ leftIdx) {
+						leftIdx = midIdx;
+					} else {
+						leftIdx++;
+					}
+				}
+			}
+		HaveFadeIdx:
+			do {
+				if (idx == (unsigned long)((tc->NumTimeCodes - 1) * tc->PacketSize)) {
+					vis = (float &)tc->Data[idx + 1];
+					break;
+				}
+				unsigned long nextIdx = idx + tc->PacketSize;
+				unsigned long nextTime = tc->Data[nextIdx];
+				if (nextTime & W3D_TIMECODED_BINARY_MOVEMENT_FLAG) {
+					vis = (float &)tc->Data[idx + 1];
+					break;
+				}
+				float t0 = (float)(tc->Data[idx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float v0 = (float &)tc->Data[idx + 1];
+				float t1 = (float)(nextTime & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float ratio = (frame - t0) / (t1 - t0);
+				vis = v0 + ((float &)tc->Data[nextIdx + 1] - v0) * ratio;
+			} while (0);
+		}
+		break;
+	case NodeCompressedMotionStruct::ANIM_FLAVOR_ADAPTIVE_DELTA:
+		if (motion->ad.Fade != NULL) {
+			AdaptiveDeltaCacheStruct<1> cache;
+			cache.Frame = ANIM_CACHE_INVALID_FRAME;
+			motion->ad.Fade->Get_Vector(frame, &vis, cache);
+		}
+		break;
+	}
+	return vis;
+}
 
 // FUNCTION: BFME2 0x00190610 size=1605 name=?Get_Translation@HCompressedAnimClass@@UBEXAAVVector3@@HM@Z evidence=N:ledger tier=B hypothesis:cohesion
+void HCompressedAnimClass::Get_Translation(Vector3 &trans, int pivot, float frame) const
+{
+	if (Channels != NULL) {
+		BFME2MotionChannel *channel = Channels[pivot].Motion[0];
+		if (channel != NULL) {
+			channel->Evaluate(frame, &trans.X, NULL);
+		} else {
+			trans.X = 0.0f;
+		}
+		channel = Channels[pivot].Motion[1];
+		if (channel != NULL) {
+			channel->Evaluate(frame, &trans.Y, NULL);
+		} else {
+			trans.Y = 0.0f;
+		}
+		channel = Channels[pivot].Motion[2];
+		if (channel != NULL) {
+			channel->Evaluate(frame, &trans.Z, NULL);
+		} else {
+			trans.Z = 0.0f;
+		}
+		return;
+	}
+
+	NodeCompressedMotionStruct *motion = &NodeMotion[pivot];
+	trans.X = 0.0f;
+	trans.Y = 0.0f;
+	trans.Z = 0.0f;
+
+	switch (Flavor) {
+	case NodeCompressedMotionStruct::ANIM_FLAVOR_TIMECODED:
+		if (motion->tc.X != NULL) {
+			TimeCodedMotionChannelClass *tc = motion->tc.X;
+			unsigned long timecode = (unsigned long)frame;
+			unsigned long cache = ANIM_CACHE_INVALID_FRAME;
+			unsigned long idx;
+			if (cache + tc->PacketSize * 2 <= (unsigned long)tc->LastTimeCodeIdx) {
+				unsigned long *packet = &tc->Data[cache];
+				if (timecode >= (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+					if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						idx = cache;
+						goto HaveXIdx;
+					}
+					if (timecode < (packet[tc->PacketSize * 2] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache += tc->PacketSize;
+						idx = cache;
+						goto HaveXIdx;
+					}
+				}
+			}
+			if (timecode >= (tc->Data[tc->LastTimeCodeIdx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+				cache = tc->LastTimeCodeIdx;
+				idx = tc->LastTimeCodeIdx;
+			} else {
+				int leftIdx = 0;
+				int rightIdx = tc->NumTimeCodes - 2;
+				for (;;) {
+					int midIdx = (leftIdx + rightIdx) / 2;
+					unsigned long *packet = &tc->Data[midIdx * tc->PacketSize];
+					if (timecode < (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						rightIdx = midIdx;
+					} else if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache = (unsigned long)(packet - tc->Data);
+						idx = cache;
+						break;
+					} else if (midIdx ^ leftIdx) {
+						leftIdx = midIdx;
+					} else {
+						leftIdx++;
+					}
+				}
+			}
+		HaveXIdx:
+			do {
+				if (idx == (unsigned long)((tc->NumTimeCodes - 1) * tc->PacketSize)) {
+					trans.X = (float &)tc->Data[idx + 1];
+					break;
+				}
+				unsigned long nextIdx = idx + tc->PacketSize;
+				unsigned long nextTime = tc->Data[nextIdx];
+				if (nextTime & W3D_TIMECODED_BINARY_MOVEMENT_FLAG) {
+					trans.X = (float &)tc->Data[idx + 1];
+					break;
+				}
+				float t0 = (float)(tc->Data[idx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float v0 = (float &)tc->Data[idx + 1];
+				float t1 = (float)(nextTime & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float ratio = (frame - t0) / (t1 - t0);
+				trans.X = v0 + ((float &)tc->Data[nextIdx + 1] - v0) * ratio;
+			} while (0);
+		}
+		if (motion->tc.Y != NULL) {
+			TimeCodedMotionChannelClass *tc = motion->tc.Y;
+			unsigned long timecode = (unsigned long)frame;
+			unsigned long cache = ANIM_CACHE_INVALID_FRAME;
+			unsigned long idx;
+			if (cache + tc->PacketSize * 2 <= (unsigned long)tc->LastTimeCodeIdx) {
+				unsigned long *packet = &tc->Data[cache];
+				if (timecode >= (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+					if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						idx = cache;
+						goto HaveYIdx;
+					}
+					if (timecode < (packet[tc->PacketSize * 2] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache += tc->PacketSize;
+						idx = cache;
+						goto HaveYIdx;
+					}
+				}
+			}
+			if (timecode >= (tc->Data[tc->LastTimeCodeIdx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+				cache = tc->LastTimeCodeIdx;
+				idx = tc->LastTimeCodeIdx;
+			} else {
+				int leftIdx = 0;
+				int rightIdx = tc->NumTimeCodes - 2;
+				for (;;) {
+					int midIdx = (leftIdx + rightIdx) / 2;
+					unsigned long *packet = &tc->Data[midIdx * tc->PacketSize];
+					if (timecode < (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						rightIdx = midIdx;
+					} else if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache = (unsigned long)(packet - tc->Data);
+						idx = cache;
+						break;
+					} else if (midIdx ^ leftIdx) {
+						leftIdx = midIdx;
+					} else {
+						leftIdx++;
+					}
+				}
+			}
+		HaveYIdx:
+			do {
+				if (idx == (unsigned long)((tc->NumTimeCodes - 1) * tc->PacketSize)) {
+					trans.Y = (float &)tc->Data[idx + 1];
+					break;
+				}
+				unsigned long nextIdx = idx + tc->PacketSize;
+				unsigned long nextTime = tc->Data[nextIdx];
+				if (nextTime & W3D_TIMECODED_BINARY_MOVEMENT_FLAG) {
+					trans.Y = (float &)tc->Data[idx + 1];
+					break;
+				}
+				float t0 = (float)(tc->Data[idx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float v0 = (float &)tc->Data[idx + 1];
+				float t1 = (float)(nextTime & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float ratio = (frame - t0) / (t1 - t0);
+				trans.Y = v0 + ((float &)tc->Data[nextIdx + 1] - v0) * ratio;
+			} while (0);
+		}
+		if (motion->tc.Z != NULL) {
+			TimeCodedMotionChannelClass *tc = motion->tc.Z;
+			unsigned long timecode = (unsigned long)frame;
+			unsigned long cache = ANIM_CACHE_INVALID_FRAME;
+			unsigned long idx;
+			if (cache + tc->PacketSize * 2 <= (unsigned long)tc->LastTimeCodeIdx) {
+				unsigned long *packet = &tc->Data[cache];
+				if (timecode >= (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+					if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						idx = cache;
+						goto HaveZIdx;
+					}
+					if (timecode < (packet[tc->PacketSize * 2] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache += tc->PacketSize;
+						idx = cache;
+						goto HaveZIdx;
+					}
+				}
+			}
+			if (timecode >= (tc->Data[tc->LastTimeCodeIdx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+				cache = tc->LastTimeCodeIdx;
+				idx = tc->LastTimeCodeIdx;
+			} else {
+				int leftIdx = 0;
+				int rightIdx = tc->NumTimeCodes - 2;
+				for (;;) {
+					int midIdx = (leftIdx + rightIdx) / 2;
+					unsigned long *packet = &tc->Data[midIdx * tc->PacketSize];
+					if (timecode < (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						rightIdx = midIdx;
+					} else if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache = (unsigned long)(packet - tc->Data);
+						idx = cache;
+						break;
+					} else if (midIdx ^ leftIdx) {
+						leftIdx = midIdx;
+					} else {
+						leftIdx++;
+					}
+				}
+			}
+		HaveZIdx:
+			do {
+				if (idx == (unsigned long)((tc->NumTimeCodes - 1) * tc->PacketSize)) {
+					trans.Z = (float &)tc->Data[idx + 1];
+					break;
+				}
+				unsigned long nextIdx = idx + tc->PacketSize;
+				unsigned long nextTime = tc->Data[nextIdx];
+				if (nextTime & W3D_TIMECODED_BINARY_MOVEMENT_FLAG) {
+					trans.Z = (float &)tc->Data[idx + 1];
+					break;
+				}
+				float t0 = (float)(tc->Data[idx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float v0 = (float &)tc->Data[idx + 1];
+				float t1 = (float)(nextTime & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float ratio = (frame - t0) / (t1 - t0);
+				trans.Z = v0 + ((float &)tc->Data[nextIdx + 1] - v0) * ratio;
+			} while (0);
+		}
+		break;
+	case NodeCompressedMotionStruct::ANIM_FLAVOR_ADAPTIVE_DELTA:
+		if (motion->ad.X != NULL) {
+			AdaptiveDeltaCacheStruct<1> cache;
+			cache.Frame = ANIM_CACHE_INVALID_FRAME;
+			motion->ad.X->Get_Vector(frame, &trans.X, cache);
+		}
+		if (motion->ad.Y != NULL) {
+			AdaptiveDeltaCacheStruct<1> cache;
+			cache.Frame = ANIM_CACHE_INVALID_FRAME;
+			motion->ad.Y->Get_Vector(frame, &trans.Y, cache);
+		}
+		if (motion->ad.Z != NULL) {
+			AdaptiveDeltaCacheStruct<1> cache;
+			cache.Frame = ANIM_CACHE_INVALID_FRAME;
+			motion->ad.Z->Get_Vector(frame, &trans.Z, cache);
+		}
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x00190C60 size=677 name=?Get_Orientation@HCompressedAnimClass@@UBE_NAAVQuaternion@@HM@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool HCompressedAnimClass::Get_Orientation(Quaternion &q, int pivot, float frame) const
+{
+	if (Channels != NULL) {
+		BFME2MotionChannel *channel = Channels[pivot].Motion[3];
+		if (channel != NULL) {
+			channel->Evaluate(frame, &q, NULL);
+			return true;
+		}
+		return false;
+	}
+
+	switch (Flavor) {
+	case NodeCompressedMotionStruct::ANIM_FLAVOR_ADAPTIVE_DELTA:
+		if (NodeMotion[pivot].ad.Q != NULL) {
+			float cacheStorage[sizeof(AdaptiveDeltaCacheStruct<4>) / sizeof(float)];
+			AdaptiveDeltaCacheStruct<4> &cache = (AdaptiveDeltaCacheStruct<4> &)cacheStorage;
+			cache.Frame = ANIM_CACHE_INVALID_FRAME;
+			const int wholeFrame = static_cast<int>(frame);
+			NodeMotion[pivot].ad.Q->getframe(wholeFrame, cache);
+			BFME2_Nlerp(q, cache.Samples[0], cache.Samples[1], frame - wholeFrame);
+		} else {
+			return false;
+		}
+		break;
+	case NodeCompressedMotionStruct::ANIM_FLAVOR_TIMECODED:
+		if (NodeMotion[pivot].tc.Q != NULL) {
+			TimeCodedMotionChannelClass *tc = NodeMotion[pivot].tc.Q;
+			unsigned long *data = tc->Data;
+			unsigned long timecode = (unsigned long)frame;
+			unsigned long cache = ANIM_CACHE_INVALID_FRAME;
+			unsigned long idx;
+			if (cache + tc->PacketSize * 2 <= (unsigned long)tc->LastTimeCodeIdx) {
+				unsigned long *packet = &tc->Data[cache];
+				if (timecode >= (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+					if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						idx = cache;
+						goto HaveQIdx;
+					}
+					if (timecode < (packet[tc->PacketSize * 2] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache += tc->PacketSize;
+						idx = cache;
+						goto HaveQIdx;
+					}
+				}
+			}
+			if (timecode >= (tc->Data[tc->LastTimeCodeIdx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+				cache = tc->LastTimeCodeIdx;
+				idx = tc->LastTimeCodeIdx;
+			} else {
+				int leftIdx = 0;
+				int rightIdx = tc->NumTimeCodes - 2;
+				for (;;) {
+					int midIdx = (leftIdx + rightIdx) / 2;
+					unsigned long *packet = &tc->Data[midIdx * tc->PacketSize];
+					if (timecode < (packet[0] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						rightIdx = midIdx;
+					} else if (timecode < (packet[tc->PacketSize] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG)) {
+						cache = (unsigned long)(packet - tc->Data);
+						idx = cache;
+						break;
+					} else if (midIdx ^ leftIdx) {
+						leftIdx = midIdx;
+					} else {
+						leftIdx++;
+					}
+				}
+			}
+		HaveQIdx:
+			do {
+				if (idx == (unsigned long)tc->LastTimeCodeIdx) {
+					const Quaternion &src = (const Quaternion &)data[idx + 1];
+					q.Set(src.X, src.Y, src.Z, src.W);
+					break;
+				}
+				unsigned long nextIdx = idx + tc->PacketSize;
+				unsigned long nextTime = data[nextIdx];
+				if (nextTime & W3D_TIMECODED_BINARY_MOVEMENT_FLAG) {
+					const Quaternion &src = (const Quaternion &)data[idx + 1];
+					q.Set(src.X, src.Y, src.Z, src.W);
+					break;
+				}
+				float t0 = (float)(data[idx] & ~W3D_TIMECODED_BINARY_MOVEMENT_FLAG);
+				float num = frame - t0;
+				float denom = (float)nextTime - t0;
+				BFME2_Nlerp(q, (const Quaternion &)data[idx + 1], (const Quaternion &)data[nextIdx + 1], num / denom);
+			} while (0);
+		} else {
+			return false;
+		}
+		break;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00190F10 size=86 name=??1HCompressedAnimClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 HCompressedAnimClass::~HCompressedAnimClass(void)

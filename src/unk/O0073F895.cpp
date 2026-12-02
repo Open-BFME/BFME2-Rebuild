@@ -5,8 +5,53 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "WW3D2/W3DGlowOutlineMaterialPassClass.h"
+#include "Common/RGBColor.h"
+
 // FUNCTION: BFME2 0x0073F85D size=56 name=??0W3DGlowOutlineMaterialPassClass@@QAE@HM@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x0073F895 size=213 name=?UpdateFadeState@W3DGlowOutlineMaterialPassClass@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
+
+int W3DGlowOutlineMaterialPassClass::UpdateFadeState()
+{
+	const float one = 1.0f;
+	const float zero = 0.0f;
+	const float step = 1.0f / 60.0f;
+	switch (m_fadeState)
+	{
+	case 3:
+		m_fadeFactor = zero;
+		break;
+	case 2:
+		m_fadeFactor -= step;
+		if (!(m_fadeFactor <= zero))
+			break;
+		m_fadeFactor = zero;
+		m_fadeState = 3;
+		break;
+	case 0:
+		m_fadeFactor += step;
+		if (!(m_fadeFactor >= one))
+			break;
+		m_fadeState = 1;
+	case 1:
+		m_fadeFactor = one;
+		break;
+	}
+
+	if (one > m_fadeFactor)
+	{
+		if (m_fadeFactor > zero)
+		{
+			RGBColor color(m_color);
+			color.red *= m_fadeFactor;
+			color.green *= m_fadeFactor;
+			color.blue *= m_fadeFactor;
+			return color.getAsInt() | 0xFF000000;
+		}
+		return 0;
+	}
+	return m_color;
+}
 
 // FUNCTION: BFME2 0x0073F96A size=103 name=??1W3DGlowOutlineMaterialPassClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 

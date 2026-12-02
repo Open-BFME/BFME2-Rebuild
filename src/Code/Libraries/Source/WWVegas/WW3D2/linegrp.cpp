@@ -68,6 +68,50 @@ TextureAsset LineGroupClass::Get_Texture() const
 	return Texture;
 }
 
+template <class T>
+static inline void Assign_Line_Buffer(ShareBufferClass<T> *&buffer, ShareBufferClass<T> *replacement)
+{
+	if (replacement) {
+		replacement->Add_Ref();
+	}
+	if (buffer) {
+		buffer->Release_Ref();
+	}
+	buffer = replacement;
+}
+
+void LineGroupClass::Set_Arrays(
+	ShareBufferClass<Vector3> *startlocs,
+	ShareBufferClass<Vector3> *endlocs,
+	ShareBufferClass<Vector4> *diffuse,
+	ShareBufferClass<Vector4> *taildiffuse,
+	ShareBufferClass<unsigned int> *alt,
+	ShareBufferClass<float> *sizes,
+	ShareBufferClass<float> *ucoords,
+	int active_line_count)
+{
+	Assign_Line_Buffer(StartLineLoc, startlocs);
+	Assign_Line_Buffer(EndLineLoc, endlocs);
+	Assign_Line_Buffer(LineDiffuse, diffuse);
+	Assign_Line_Buffer(TailDiffuse, taildiffuse);
+	Assign_Line_Buffer(ALT, alt);
+	Assign_Line_Buffer(LineSize, sizes);
+	if (ucoords) {
+		ucoords->Add_Ref();
+	}
+	if (LineUCoord) {
+		LineUCoord->Release_Ref();
+	}
+	const bool has_active_line_table = ALT != NULL;
+	LineUCoord = ucoords;
+
+	if (has_active_line_table) {
+		LineCount = active_line_count;
+	} else {
+		LineCount = (active_line_count >= 0) ? active_line_count : StartLineLoc->Get_Count();
+	}
+}
+
 // FUNCTION: BFME2 0x001B35F0 size=14 name=?Set_Line_Size@LineGroupClass@@QAEXM@Z evidence=N:ledger tier=B hypothesis:K
 void LineGroupClass::Set_Line_Size(float size)
 {

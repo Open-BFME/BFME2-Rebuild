@@ -31,6 +31,9 @@ protected:
 	virtual void loadPostProcess() { DrawModule::loadPostProcess(); }	// 1: the module bases' fold 0x0058B03E
 	virtual const char *GetSnapshotName() const;							// 2: 0x000D0B63
 	virtual void xfer(Xfer *xfer);											// 3: 0x000D0BC3
+
+public:
+	Real m_unk0x0C;															// +0x0C xfer Real (version 2)
 };
 
 #endif
