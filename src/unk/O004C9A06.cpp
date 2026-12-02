@@ -6,8 +6,15 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/EvaAnnounceClientCreate.h"
+#include "GameLogic/Module/EvaAnnounceClientCreateModuleData.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
 #include "Common/Xfer.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/Eva.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x004C9A06 size=6 name=?Rva004C9A06Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *EvaAnnounceClientCreate::GetSnapshotName() const
 {
@@ -24,6 +31,56 @@ NameKeyType EvaAnnounceClientCreate::getModuleNameKey() const
 // FUNCTION: BFME2 0x004C9A51 size=49 name=?rva004C9A51@EvaAnnounceClientCreate@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004C9A82 size=194 name=?clientUpdate@EvaAnnounceClientCreate@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void EvaAnnounceClientCreate::clientUpdate()
+{
+	if (m_unk0x10 != 0 && m_unk0x10 <= TheGameLogic->getFrame())
+	{
+		Drawable *draw = getDrawable();
+		const EvaAnnounceClientCreateModuleData *data = static_cast<const EvaAnnounceClientCreateModuleData *>(m_moduleData);
+		m_unk0x10 = 0;
+		if (data->m_onlyIfVisible)
+		{
+			if (draw->m_unk0x43D[3] || draw->isDrawableEffectivelyHidden())
+				return;
+		}
+		Object *obj = draw->getObject();
+		if (obj != NULL)
+		{
+			if (data->m_countAsFirstSightedAnnoucement)
+				draw->m_status |= 0x80;
+			EvaEventID eventID;
+			Player *owner = obj->getControllingPlayer();
+			Player *localPlayer = ThePlayerList->getLocalPlayer();
+			if (owner == localPlayer)
+			{
+				eventID = data->m_announcementEventOwner;
+			}
+			else
+			{
+				switch (localPlayer->getRelationship(obj))
+				{
+				case ENEMIES:
+				case NEUTRAL:
+					eventID = data->m_announcementEventEnemy;
+					break;
+				case ALLIES:
+					eventID = data->m_announcementEventAlly;
+					break;
+				default:
+					eventID = EVA_INVALID;
+					break;
+				}
+			}
+			if (eventID != EVA_INVALID)
+			{
+				const Coord3D *pos = NULL;
+				if (data->m_useObjectsPosition)
+					pos = draw->getPosition();
+				TheEva->reportEvaEvent(eventID, pos, draw->getPosition());
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004C9B44 size=75 name=?xfer@EvaAnnounceClientCreate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void EvaAnnounceClientCreate::xfer(Xfer *xfer)
