@@ -9,7 +9,12 @@
 #include "GameClient/MapCache.h"
 #include "Common/GlobalData.h"
 #include "GameLogic/FPModeScope.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/LinearCampaignManager.h"
+#include "GameLogic/LivingWorldLogic.h"
 #include "GameNetwork/GameSlot.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
 
 // The end-of-file token (.data 0x009BD038, a pointer to "SG_EOF" in game.dat): the block list's end marker
 // (used at lines below as the save token and the load loop's stop token).
@@ -199,6 +204,37 @@ void GameState::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x002DBDB4 size=174 name=?rva002DBDB4@Rva002DBDB4@@QAEXPAVRva002DBD05@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002DBE62 size=123 name=?determineCurrentGameSaveFileMode@GameState@@QAEHXZ evidence=N:ledger tier=A
+Int GameState::determineCurrentGameSaveFileMode()
+{
+	GameLogic *gameLogic = TheGameLogic;
+	if (!gameLogic || !TheLivingWorldLogic)
+		return 2;
+
+	if (TheLivingWorldLogic->isSelectionLocked())
+	{
+		if (gameLogic->m_unk0x114 == 0)
+			return 4;
+		return 6;
+	}
+
+	if (TheLinearCampaignManager->m_currentCampaign != 0)
+	{
+		if (gameLogic->getGameMode() == 9)
+			return 1;
+		return 0;
+	}
+
+	if (gameLogic->m_unk0x114 == 0)
+		return 3;
+
+	if (gameLogic->isWarOfTheRingGame())
+		return 5;
+
+	if (gameLogic->getGameMode() == 6)
+		return 0;
+
+	return 2;
+}
 
 // FUNCTION: BFME2 0x002DBF50 size=22 name=?length@AsciiStringPlusText@@QBEHXZ evidence=N:ledger tier=A
 

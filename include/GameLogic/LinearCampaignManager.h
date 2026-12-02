@@ -42,8 +42,10 @@ protected:
 	virtual const char *GetSnapshotName() const;					// Snapshot slot 2, 0x001EAE69
 	virtual void xfer(Xfer *xfer);									// Snapshot slot 3, 0x001EBB73 (the map's DoXfer)
 
-private:
+public:
 	LinearCampaign *m_currentCampaign;								// +0x10 (not proven: the owning-pointer class)
+
+private:
 	unsigned char m_campaigns[0xC];									// +0x14 an STLport vector of the map's Rva001ED0DE (0x00211E58 constructs it)
 };
 // SIZE 0x20
