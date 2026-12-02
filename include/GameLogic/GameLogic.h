@@ -148,6 +148,7 @@ public:
 	void formatPlayerStartWaypointName(AsciiString *out);	// 0x0024822B
 	void bfmePopulateGameReport(GameInfo *info, Int *slotNum);	// 0x00247378
 	void DoExitMap(Bool selfDestruct);	// 0x0023D0E3
+	void sendEndSessionMsg();
 	void TransitionFromLivingWorldTacticalBattle();	// 0x0023D0CD
 	void CreateWOTRMPPlayers();		// 0x0023E99A
 	void friend_awakenUpdateModule(Object *obj, UpdateModule *module, UnsignedInt whenToWakeUp);	// 0x0024297F

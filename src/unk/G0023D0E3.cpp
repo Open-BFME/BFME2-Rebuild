@@ -1,6 +1,9 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0023D0E3 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "GameLogic/GameLogic.h"
+#include "GameNetwork/Network.h"
+#include "Common/MessageStream.h"
 // FUNCTION: BFME2 0x0023D0E3 size=154 name=?DoExitMap@GameLogic@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D17D size=40 name=?rva0023D17D@GameLogic@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D1A5 size=62 name=?setPlayerLeaveStatus@GameLogic@@QAEXHABVAsciiString@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -9,6 +12,14 @@
 // FUNCTION: BFME2 0x0023D24C size=35 name=?rva0023D24C@Rva0023D229@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D26F size=48 name=?rva0023D26F@GameLogic@@QAEX_N@Z evidence=S:strong (caller-this+position) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D29F size=57 name=?sendEndSessionMsg@GameLogic@@QAEXXZ evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-gap-unit
+void GameLogic::sendEndSessionMsg()
+{
+	if (TheNetwork == NULL || TheNetwork->isPacketRouter()) {
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_LW_DONE_SESSION);
+		msg->appendIntegerArgument(m_unk0x38);
+		m_unk0x3C = TRUE;
+	}
+}
 // FUNCTION: BFME2 0x0023D2D8 size=5 name=?clear@GameLogic@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D2DD size=50 name=?rva0023D2DD@GameLogic@@QAEXXZ evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D30F size=30 name=?rva0023D30F@GameLogic@@QAEXHHPAVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
