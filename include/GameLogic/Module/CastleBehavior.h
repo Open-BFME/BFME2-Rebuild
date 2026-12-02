@@ -36,6 +36,7 @@ class CastleBehavior : public FoundationAIUpdate, public CreateModuleInterface
 {
 public:
 	CastleBehavior(Thing *thing, const ModuleData *moduleData);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 
 	// CreateModuleInterface at +0x30 (table 0x0081A680).
 	virtual void onCreate();

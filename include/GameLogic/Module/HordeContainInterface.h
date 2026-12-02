@@ -55,9 +55,12 @@ enum CommandSourceType;
 #include <list>
 typedef _STL::list<Object *> HordeObjectList;
 typedef _STL::list<const Object *> HordeConstObjectList;
+#include <vector>
+typedef _STL::vector<Int> HordeIntList;
 #else
 struct HordeObjectList;
 struct HordeConstObjectList;
+struct HordeIntList;
 #endif
 
 class HordeContainInterface
@@ -190,7 +193,7 @@ public:
 	virtual void rva0046DE2D(const FXList *) = 0;	// 123 0x0046DE2D
 	virtual void hordeSlot124() = 0;	// 124 0x0046DA6B
 	virtual Bool rva0046992C() = 0;	// 125 0x0046992C
-	virtual void hordeSlot126() = 0;	// 126 0x00475F61
+	virtual void hordeSlot126(HordeIntList &out) = 0;	// 126 0x00475F61
 	virtual Bool rva004698BC() = 0;	// 127 0x004698BC
 	virtual const void *rva004698D6() = 0;	// 128 0x004698D6
 	virtual const void *rva004698E2() = 0;	// 129 0x004698E2

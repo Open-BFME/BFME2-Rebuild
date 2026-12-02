@@ -56,4 +56,9 @@ Bool operator!=(const UpgradeMaskType &a, const UpgradeMaskType &b);
 Bool operator==(const UpgradeMaskType &left, const UpgradeMaskType &right);
 typedef char UpgradeMaskType_size[(sizeof(UpgradeMaskType) == 0x80) ? 1 : -1];
 
+class INI;
+
+// INI parser for an UpgradeMaskType field: clears the mask, then sets the bit of every named upgrade.
+void Rva0026F28BParse(INI *ini, void *instance, void *store, const void *userData);
+
 #endif

@@ -38,7 +38,23 @@ public:
     int rva00202B6C(AsciiString name);	// The index of a static level name in the six-entry table at VA 0x00DB95F4, else -1
     int getAudioLODIndex(const AsciiString &name); // OptionPreferences::getAudioLOD 0x002E4767 passes the AudioLOD value
     int getStaticGameLODIndex(AsciiString name); // By value (the caller's copy is released at its end)
-    unsigned char m_unk0x0[0x1C8];
+    // The six static-level records at +0x0, 0x4C bytes each, parsed by the static field table.
+    struct StaticInfo
+    {
+        int m_modelLOD; int m_effectsLOD; int m_maxParticleCount;
+        Bool m_useShadowVolumes; Bool m_useShadowDecals; Bool m_useShadowMapping;
+        int m_shadowLOD;
+        Bool m_useTerrainNormalMap; Bool m_useDistanceDependantTerrainTextures;
+        int m_waterLOD;
+        Bool m_showSoftWaterEdge;
+        int m_maxTankTrackEdges; int m_maxTankTrackOpaqueEdges; int m_maxTankTrackFadeDelay;
+        int m_textureReductionFactor;
+        Bool m_showProps;
+        int m_animationDetail; int m_shaderLOD;
+        Bool m_shaderMaterialReplacement; Bool m_useHeatEffects;
+        int m_decalLOD; int m_minParticlePriority; int m_minParticleSkipPriority;
+    };
+    StaticInfo m_staticInfo[6];
     // The five dynamic-level records at +0x1C8, 0x10 bytes each: the table at VA 0x00BE3478 parses MinimumFPS (+0x0),
     // ParticleSkipMask (+0x4), DebrisSkipMask (+0x8) and SlowDeathScale (+0xC) into them.
     struct DynamicInfo { int m_minFPS; int m_particleSkipMask; int m_debrisSkipMask; float m_slowDeathScale; };
