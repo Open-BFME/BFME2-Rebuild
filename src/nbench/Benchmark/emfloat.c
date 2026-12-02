@@ -53,6 +53,10 @@ void ErrorExit(void)
 // FUNCTION: BFME2 0x006B8C40 size=11 name=?Rva008793B0@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8C50 size=15 name=?rva008793c0@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8C60 size=25 name=?bfmeScale@@YANI@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+double bfmeScale(unsigned int ticks)
+{
+	return (double)ticks * 0.001;
+}
 // FUNCTION: BFME2 0x006B8C80 size=204 name=?AllocateMemory@@YAPAXKPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8D50 size=58 name=?FreeMemory@@YAXPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8D90 size=23 name=?SetInternalFPFZero@@YAXPAUInternalFPF@@E@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
