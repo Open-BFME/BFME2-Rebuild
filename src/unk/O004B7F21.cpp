@@ -50,6 +50,10 @@ void RemoveUpgradeUpgradeModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004B7FF1 size=67 name=??0RemoveUpgradeUpgradeModuleData@@QAE@XZ evidence=N:ledger
+RemoveUpgradeUpgradeModuleData::RemoveUpgradeUpgradeModuleData() throw()
+	: m_suppressEvaEventForRemoval(false), m_removeFromAllPlayerObjects(false)
+{
+}
 
 // FUNCTION: BFME2 0x004B8050 size=69 name=??1RemoveUpgradeUpgradeModuleData@@UAE@XZ evidence=N:ledger
 

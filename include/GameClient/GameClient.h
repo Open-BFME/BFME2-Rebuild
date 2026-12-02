@@ -129,6 +129,7 @@ public:
 	DrawableTOCEntry *findTOCEntryById(unsigned short id);		// 0x002399EB
 	void addTOCEntry(AsciiString name, unsigned short id);			// 0x0023AB78
 	void restorePriorDisplayMode();								// 0x00238FC0 (role name: copies the saved display-mode fields at +0xD8/+0xDC/+0xE0 back over +0xCC/+0xD0/+0xD4)
+	void acceptDisplayMode();									// Clears the pending display-mode flag and stores the current resolution in the options
 
 protected:
 	virtual void loadPostProcess();								// Snapshot slot 1, 0x00239A9D

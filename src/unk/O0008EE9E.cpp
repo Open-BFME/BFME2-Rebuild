@@ -5,9 +5,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/W3DDisplay.h"
 // FUNCTION: BFME2 0x0008EE9E size=82 name=?drawLine@W3DDisplay@@QAEXMMMMMHH@Z evidence=N:ledger tier=B hypothesis:K
+void W3DDisplay::drawLine(float startX, float startY, float endX, float endY, float width, int color, int mode)
+{
+	slot53();
+	slot54(startX, startY, endX, endY, width, color, mode);
+	slot64();
+}
 
 // FUNCTION: BFME2 0x0008EEF0 size=79 name=?rva0008EEF0@W3DDisplay@@QAEXMMMMMH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DDisplay::rva0008EEF0(float x, float y, float width, float height, float lineWidth, int color)
+{
+	slot53();
+	drawOpenRect(x, y, width, height, lineWidth, color);
+	slot64();
+}
 
 // FUNCTION: BFME2 0x0008EF81 size=20 name=?rva0008EF81@Rva0008EF81@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

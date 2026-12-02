@@ -68,6 +68,8 @@ public:
 	void unloadAllLevels();
 	bool isActive();
 	int getUnk0x318() const { return m_unk0x318; }	// the strategic panels ignore clicks while it is not zero
+	GameWindow *getFocusWindow() const { return m_focusWindow; }
+	void setFocusWindow(GameWindow *window) { m_focusWindow = window; }
 
 private:
 	struct ExternHandlerRegistration

@@ -34,6 +34,10 @@ AsciiString obfuscate(AsciiString in)
 // FUNCTION: BFME2 0x005CA2B3 size=651 name=?write@GameSpyLoginPreferences@@UAE_NXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005CA53E size=80 name=?rva005CA53E@GameSpyLoginPreferences@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void GameSpyLoginPreferences::setLastEmail(const AsciiString &email)
+{
+	(*this)[AsciiString("lastEmail")] = email;
+}
 
 // FUNCTION: BFME2 0x005CA58E size=384 name=?rva005CA58E@GameSpyLoginPreferences@@QAE?AVAsciiString@@V2@AAV2@11@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -51,6 +55,12 @@ GameSpyLoginPreferences::~GameSpyLoginPreferences()
 }
 
 // FUNCTION: BFME2 0x005CABF9 size=80 name=?rva005CABF9@GameSpyLoginPreferences@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void GameSpyLoginPreferences::deleteEmail(AsciiString email)
+{
+	m_nicknamesByEmail.erase(email);
+	m_passwordsByEmail.erase(email);
+	m_unk0x20.erase(email);
+}
 
 // FUNCTION: BFME2 0x005CACDE size=245 name=?rva005CACDE@GameSpyLoginPreferences@@QAEXVAsciiString@@000@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

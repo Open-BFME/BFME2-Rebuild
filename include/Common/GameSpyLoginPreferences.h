@@ -14,6 +14,8 @@ public:
 	virtual bool load(AsciiString filename);
 
 	AsciiString getPasswordForEmail(AsciiString email);
+	void setLastEmail(const AsciiString &email);
+	void deleteEmail(AsciiString email);
 	void deleteNick(const AsciiString &email, const AsciiString &nickname);
 	void deleteClan(const AsciiString &email, const AsciiString &clan);
 
