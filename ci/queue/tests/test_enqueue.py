@@ -1129,5 +1129,31 @@ class GitHubApiTests(unittest.TestCase):
         self.assertEqual((api.ratelimit_remaining, api.ratelimit_limit), (640, 1000))
 
 
+class ChangesRequestedTests(unittest.TestCase):
+    def test_excludes_changes_requested_prs_from_enqueue_and_starvation(self):
+        old_wide = make_pr(
+            601,
+            files=("include/Common/Foo.h", "src/a.cpp"),
+            statuses={
+                "BFME II / source rules": ("SUCCESS", "2026-12-02T00:00:00Z"),
+                "BFME II / Boat": ("SUCCESS", "2026-12-02T00:00:00Z"),
+                "BFME II / Header rules": ("SUCCESS", "2026-12-02T00:00:00Z"),
+            },
+        )
+        old_wide["latestOpinionatedReviews"] = {"nodes": [{"state": "CHANGES_REQUESTED", "author": {"databaseId": 1760627}}]}
+        narrow = make_pr(
+            602,
+            files=("src/b.cpp",),
+            statuses={
+                "BFME II / source rules": ("SUCCESS", "2026-12-02T05:00:00Z"),
+                "BFME II / Boat": ("SUCCESS", "2026-12-02T05:00:00Z"),
+            },
+        )
+        api = FakeApi([[old_wide, narrow]], merge_queue_total_override=1)
+        result = run(api)
+        self.assertEqual(result["enqueued"], [602])
+        self.assertNotIn(601, result["enqueued"])
+
+
 if __name__ == "__main__":
     unittest.main()
