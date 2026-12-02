@@ -279,6 +279,18 @@ GhostObject *W3DGhostObjectManager::addGhostObject(Object *object)
 // FUNCTION: BFME2 0x00063C33 size=21 name=?detach@Rva006BD6C0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00063C48 size=42 name=?reset@W3DGhostObjectManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObjectManager::reset()
+{
+	// A ghost whose object is gone leaves the list when its shroud data lets go of it; the others are removed here.
+	while (m_usedModules)
+	{
+		W3DGhostObject *mod = m_usedModules;
+		if (!mod->m_parentObject && mod->m_partitionData)
+			mod->m_partitionData->bfmeGoCDE();
+		else
+			removeGhostObject(mod);
+	}
+}
 
 // FUNCTION: BFME2 0x00063CE9 size=655 name=?xfer@W3DRenderObjectSnapshot@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
