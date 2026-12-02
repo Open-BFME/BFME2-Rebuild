@@ -1,5 +1,7 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 #include "GameLogic/GameLogic.h"
+#include "WWMath/Vector3.h"
+#include <string.h>
 // object=G000421F2 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x000421F2 size=4 name=?get@Rva000421F2ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -34,4 +36,23 @@ Bool GameLogic::isInMultiplayerGame()
 // FUNCTION: BFME2 0x00042321 size=7 name=?get@Rva00042321DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042328 size=7 name=?get@Rva00042328DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004233A size=82 name=?Inv_Sqrt@WWMath@@SIMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Real __fastcall WWMath::Inv_Sqrt(Real value)
+{
+	unsigned int value_bits;
+	memcpy(&value_bits, &value, sizeof(value_bits));
+	unsigned int estimate_bits = (0xbe6eb508u - value_bits) >> 1;
+	Real estimate;
+	memcpy(&estimate, &estimate_bits, sizeof(estimate));
+	unsigned int half_bits = value_bits - 0x00800000u;
+	Real half_value;
+	memcpy(&half_value, &half_bits, sizeof(half_value));
+
+	const Real estimate_squared = estimate * estimate;
+	const Real first_error = 1.5f - estimate_squared * half_value;
+	const Real first_estimate = estimate * first_error;
+	const Real second_error = 1.5f - (estimate_squared * half_value) * first_error * first_error;
+	const Real second_estimate = first_estimate * second_error;
+	const Real third_error = 1.5f - ((estimate_squared * half_value) * first_error * first_error) * second_error * second_error;
+	return second_estimate * third_error;
+}
 // FUNCTION: BFME2 0x0004238C size=20 name=?Length2@Vector2@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
