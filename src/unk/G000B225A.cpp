@@ -35,9 +35,11 @@
 // FUNCTION: BFME2 0x000B2456 size=66 name=?Translate_Z@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void Matrix3D::Translate_Z(float z)
 {
-	Row[0][3] += Row[0][2] * z;
-	Row[1][3] += Row[1][2] * z;
-	Row[2][3] += Row[2][2] * z;
+	volatile const float *input = &z;
+	const float translation = *input;
+	Row[0][3] += Row[0][2] * translation;
+	Row[1][3] += Row[1][2] * translation;
+	Row[2][3] += Row[2][2] * translation;
 }
 
 // FUNCTION: BFME2 0x000B2498 size=204 name=?Rotate_X@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
