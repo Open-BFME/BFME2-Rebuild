@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
+#include <upstream/stlport-4.6/locale_impl.h>
+
 // FUNCTION: BFME2 0x000071B0 size=6 name=?classic@locale@_STL@@SAABV12@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00007450 size=6 name=?Rva00007450Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // No retail code or data refers to this function. What the constant -2 means to its caller is not evidenced, so the row keeps its ledger name.
@@ -18,6 +20,9 @@ int Rva00007450Get()
 // FUNCTION: BFME2 0x00008D60 size=21 name=??1_Locale_impl@_STL@@UAE@XZ evidence=L:vendored=stlport-4.5.3 tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0000B6E0 size=33 name=??0_Locale_impl@_STL@@QAE@PBD@Z evidence=N:ledger tier=B hypothesis:name:invented
+_STL::_Locale_impl::_Locale_impl(const char *s) : name(s)
+{
+}
 
 // FUNCTION: BFME2 0x0000B730 size=908 name=?make_classic_locale@_Locale_impl@_STL@@SAPAV12@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
