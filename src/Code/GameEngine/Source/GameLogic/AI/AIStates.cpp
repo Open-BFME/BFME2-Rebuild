@@ -27,6 +27,7 @@
 #include <float.h>
 #include "Common/GameAudio.h"
 #include "Common/RandomValue.h"
+#include "Common/Region3D.h"
 #include "GameLogic/AIStates.h"
 #include "GameLogic/AIDock.h"
 #include "GameLogic/Object.h"
@@ -45,9 +46,6 @@ extern bool BfmeAIExitDoorFlag;		// 0x00A03624: set around ExitInterface::exitOb
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "GameLogic/PathNode.h"
-#include "Common/ActionManager.h"
-#include "Common/GlobalData.h"
-#include "Common/Region3D.h"
 // cl: /O1
 NameKeyType Rva0045EE2CGet();	// 0x0045EE2C: the StancesBehavior module name key
 Real normalizeAngle(Real angle);	// 0x00238954 (GameCommon.cpp)
@@ -3880,101 +3878,10 @@ StateReturnType AIPanicState::onEnter()
 // FUNCTION: BFME2 0x0034F758 size=1055 name=?update@AIAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034FB77 size=309 name=?onEnter@AIEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
-StateReturnType AIEnterState::onEnter()
-{
-	m_entryToClear = INVALID_ID;
-	m_unk0x50 = TheWritableGlobalData->m_waitToForceMemberToEnterDelay + TheGameLogic->getFrame();
-
-	Object *obj = getMachineOwner();
-	Object *goal = getMachineGoalObject();
-	if (goal)
-	{
-		if (!TheActionManager->canEnterObject(obj, goal, obj->getAI()->vslot143(), (CanEnterType)0, false, 0))
-			return STATE_FAILURE;
-
-		ContainModuleInterface *contain = goal->getContain();
-		if (contain)
-		{
-			m_goalPosition = *contain->containSlot86();
-			if (goal->getTemplate()->isKindOf(KINDOF_SHIP))
-				TheAI->pathfinder()->AdjustDestination(obj, obj->getAI()->m_locomotorSet, &m_goalPosition, NULL);
-			contain->onObjectWantsToEnterOrExit(obj, WANTS_TO_ENTER);
-			m_entryToClear = goal->getID();
-		}
-		else
-		{
-			m_goalPosition = *goal->getPosition();
-		}
-	}
-	else
-	{
-		return STATE_FAILURE;
-	}
-
-	AIUpdateInterface *ai = obj->getAI();
-	ai->ignoreObstacle(getMachineGoalObject());
-	Locomotor *locomotor = ai->m_curLocomotor;
-	if (locomotor)
-		locomotor->m_flags |= 2;
-	if (g_bfmeCritterDesyncLog)
-	{
-		Rva002CEC0A *log = theLogicRandomLogFile;
-		if (log)
-			log->addLine("CritterDesync: setAdjustDestination(FALSE) 57");
-	}
-	m_adjustDestinations = false;
-	return AIInternalMoveToState::onEnter();
-}
 
 // FUNCTION: BFME2 0x0034FCAC size=97 name=?onEnter@AICombineState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034FD0D size=259 name=?onEnter@AIEnterAndAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
-StateReturnType AIEnterAndAttackState::onEnter()
-{
-	m_unk0x4C = INVALID_ID;
-	Object *obj = getMachineOwner();
-	Object *goal = getMachine()->getGoalObject();
-	AIUpdateInterface *ai = obj->getAI();
-	Object *victim = ai->getCurrentVictim();
-	if (victim)
-		m_unk0x50 = victim->getID();
-	else
-		m_unk0x50 = INVALID_ID;
-	if (goal)
-	{
-		if (!TheActionManager->canEnterObject(obj, goal, obj->getAI()->vslot143(), (CanEnterType)0, false, 0))
-			return STATE_FAILURE;
-
-		ContainModuleInterface *contain = goal->getContain();
-		if (contain)
-		{
-			m_goalPosition = *contain->containSlot86();
-			contain->onObjectWantsToEnterOrExit(obj, WANTS_TO_ENTER);
-			m_unk0x4C = goal->getID();
-		}
-		else
-		{
-			m_goalPosition = *goal->getPosition();
-		}
-	}
-	else
-	{
-		return STATE_FAILURE;
-	}
-
-	ai->ignoreObstacle(getMachine()->getGoalObject());
-	Locomotor *locomotor = ai->m_curLocomotor;
-	if (locomotor)
-		locomotor->m_flags |= 2;
-	if (g_bfmeCritterDesyncLog)
-	{
-		Rva002CEC0A *log = theLogicRandomLogFile;
-		if (log)
-			log->addLine("CritterDesync: setAdjustDestination(FALSE) 59");
-	}
-	m_adjustDestinations = false;
-	return AIInternalMoveToState::onEnter();
-}
 
 // FUNCTION: BFME2 0x0034FE10 size=94 name=?update@AIRampageState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIRampageState::update()
