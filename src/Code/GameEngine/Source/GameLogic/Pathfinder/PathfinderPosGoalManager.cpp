@@ -20,6 +20,12 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DD6CF size=83 name=?Rva004DD6CFGet@@YAHM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004DD722 size=25 name=?Rva004DD722Get@@YAMH@Z evidence=?:placeholder tier=A
+Real GetFootprintAngle(Int direction)
+{
+	if (direction == 0)
+		return 0.0f;
+	return direction * 0.5235988f;
+}
 
 // FUNCTION: BFME2 0x004DD73B size=137 name=?rva004DD73B@Rva004DD73B@@QAEPAXXZ evidence=?:placeholder tier=A
 
