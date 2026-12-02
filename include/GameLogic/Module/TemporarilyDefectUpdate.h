@@ -31,6 +31,7 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
+	Bool rva004CC829();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004CC882)
 
 protected:
@@ -40,7 +41,8 @@ public:
 	UnsignedInt m_unk0x20;                         // +0x20; xfer UnsignedInt
 	UnsignedInt m_unk0x24;                         // +0x24; xfer UnsignedInt
 	ObjectID m_unk0x28;                            // +0x28; xfer ObjectID
-	UnsignedByte m_gap0x2C[0x4];
+	Bool m_unk0x2C;                                // +0x2C; not transferred by xfer
+	UnsignedByte m_gap0x2D[0x3];
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };
