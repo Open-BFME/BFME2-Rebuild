@@ -454,6 +454,24 @@ void PeerThreadClass::clearPlayerStats(RoomType roomType)
 
 
 // FUNCTION: BFME2 0x0038A6DF size=149 name=?removeServerFromMap@PeerThreadClass@@QAEHPAU_SBServer@@@Z evidence=N:ledger tier=A
+Int PeerThreadClass::removeServerFromMap(_SBServer *server)
+{
+	_STL::deque<Int> ids;
+	for (_STL::map<Int, _SBServer *>::iterator it = m_stagingServers.begin(); it != m_stagingServers.end(); ++it)
+	{
+		if (it->second == server)
+			ids.push_back(it->first);
+	}
+
+	Int val = 0;
+	while (!ids.empty())
+	{
+		val = ids.front();
+		m_stagingServers.erase(val);
+		ids.pop_front();
+	}
+	return val;
+}
 
 // FUNCTION: BFME2 0x0038A774 size=439 name=?findServer@PeerThreadClass@@QAEHPAU_SBServer@@@Z evidence=N:ledger tier=A
 
@@ -602,6 +620,28 @@ void playerUTMCallback(PEER peer, const char *nick, const char *command, const c
 
 
 // FUNCTION: BFME2 0x0038C5C5 size=231 name=?globalKeyChangedCallback@@YAXPAXPBD110@Z evidence=N:ledger tier=A
+void globalKeyChangedCallback(void *peer, const char *nick, const char *key, const char *val, void *param)
+{
+	if (!nick)
+		return;
+
+	PeerThreadClass *t = static_cast<PeerThreadClass *>(param);
+	if (!t)
+		return;
+
+	PeerResponse resp;
+	resp.peerResponseType = PeerResponse::PEERRESPONSE_PLAYERINFO;
+	resp.nick = nick;
+	Int groupRoomID = t->m_groupRoomID;
+	resp.player.roomType = groupRoomID ? GroupRoom : StagingRoom;
+
+	getPlayerInfo(t, peer, nick, resp.player.profileID, resp.player.IP,
+		resp.locale, resp.player.wins, resp.player.losses,
+		resp.player.rankPoints, resp.player.side, resp.player.preorder,
+		(RoomType)resp.player.roomType, resp.player.flags, resp.player.rank1v1, resp.player.rank2v2, resp.player.bSide);
+	TheGameSpyPeerMessageQueue->addResponse(resp);
+}
+
 
 
 // The stat lookups every player callback runs (a COMDAT copy at 0x0038C48B).
@@ -758,6 +798,14 @@ void playerFlagsChangedCallback(PEER peer, RoomType roomType, const char *nick, 
 // FUNCTION: BFME2 0x0038D494 size=22 name=?bfmeDispatch_0064C6A0@@YAXPAX00PAVGen_0064C6A0Target@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0038D4AA size=26 name=?bfmeGoBPB0064C6C0@@YAXPAX00HHPAVBfmeSubBPB0064C6C0@@@Z evidence=N:ledger tier=A
+void nickErrorCallbackWrapper(PEER peer, int type, const char *nick, int numSuggestedNicks, const char **suggestedNicks, PeerThreadClass *peerThread)
+{
+	if (peerThread != NULL)
+	{
+		peerThread->nickErrorCallback(peer, type, nick);
+	}
+}
+
 
 // FUNCTION: BFME2 0x0038D4C4 size=98 name=?getRequest@GameSpyPeerMessageQueue@@UAE_NAAVPeerRequest@@@Z evidence=N:ledger tier=A
 Bool GameSpyPeerMessageQueue::getRequest(PeerRequest &req)

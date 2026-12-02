@@ -138,6 +138,16 @@ Locomotor *Object::getCurrentLocomotor() const
 // FUNCTION: BFME2 0x0028AC7D size=35 name=?rva0028AC7D@Object@@QBEMXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028ACA0 size=42 name=?rva0028ACA0@Object@@QBEPAV1@XZ evidence=?:placeholder tier=A
+Object *Object::getCurrentVictim() const
+{
+	Object *victim = NULL;
+	if (getAI() != NULL)
+	{
+		if (getAI()->rva00262D8F())
+			victim = getAI()->getCurrentVictim();
+	}
+	return victim;
+}
 
 // FUNCTION: BFME2 0x0028ACCA size=18 name=?rva0028ACCA@Object@@QAEXH@Z evidence=?:placeholder tier=A
 void Object::rva0028ACCA(Int a)
@@ -3237,6 +3247,10 @@ const char *Object::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x00299C99 size=7 name=?slot@Object@@UBEPAXXZ evidence=N:ledger tier=A
+const GeometryInfo *Object::ShroudGetGeometryInfo() const
+{
+	return getGeometryInfo();
+}
 
 // FUNCTION: BFME2 0x00299CA0 size=8 name=?rva00299CA0@Rva00299CA0@@QAEXH@Z evidence=?:placeholder tier=A
 

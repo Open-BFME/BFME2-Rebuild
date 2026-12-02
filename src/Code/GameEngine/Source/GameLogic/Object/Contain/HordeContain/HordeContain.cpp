@@ -1855,6 +1855,10 @@ void HordeContain::hordeSlot72(Int value)
 }
 
 // FUNCTION: BFME2 0x0046F822 size=8 name=?enable@Rva0046F822ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=A
+void HordeContain::hordeSlot73()
+{
+	m_unk0x2A4 = true;
+}
 
 // FUNCTION: BFME2 0x0046F82A size=7 name=?get@Rva0046F82AByteField@@QBEEXZ evidence=?:placeholder tier=A
 UnsignedByte HordeContain::hordeSlot75()
@@ -1863,6 +1867,10 @@ UnsignedByte HordeContain::hordeSlot75()
 }
 
 // FUNCTION: BFME2 0x0046F831 size=13 name=?set@Rva0046F831DwordSlot@@QAEXH@Z evidence=?:placeholder tier=A
+void HordeContain::hordeSlot102(Int value)
+{
+	m_unk0x2A8 = value;
+}
 
 // FUNCTION: BFME2 0x0046F83E size=7 name=?get@Rva0046F83ELeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
 
@@ -1873,8 +1881,16 @@ UnsignedByte HordeContain::hordeSlot149()
 }
 
 // FUNCTION: BFME2 0x0046F84C size=13 name=?set@Rva0046F84CByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
+void HordeContain::hordeSlot104(Bool value)
+{
+	m_unk0x2AC = value;
+}
 
 // FUNCTION: BFME2 0x0046F859 size=7 name=?get@Rva0046F859ByteField@@QBEEXZ evidence=?:placeholder tier=A
+Bool HordeContain::hordeSlot105()
+{
+	return m_unk0x2AC;
+}
 
 // FUNCTION: BFME2 0x0046F860 size=69 name=?getModuleNameKey@HordeContain@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType HordeContain::getModuleNameKey() const
