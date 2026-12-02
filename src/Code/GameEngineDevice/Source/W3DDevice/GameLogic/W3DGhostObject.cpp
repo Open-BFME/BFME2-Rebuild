@@ -233,6 +233,28 @@ void W3DGhostObject::freeAllSnapShots()
 }
 
 // FUNCTION: BFME2 0x00063A1D size=90 name=?freeSnapShot@W3DGhostObject@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::freeSnapShot(Int playerIndex)
+{
+	// Snapshots exist only for the local player.
+	if (playerIndex != TheGhostObjectManager->getLocalPlayerIndex())
+		return;
+
+	if (m_parentSnapshots[playerIndex])
+	{
+		removeFromScene(playerIndex);
+		if (m_parentObject)
+			restoreParentObject();
+
+		W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
+		while (snap)
+		{
+			W3DRenderObjectSnapshot *nextSnap = snap->m_next;
+			::delete snap;
+			snap = nextSnap;
+		}
+		m_parentSnapshots[playerIndex] = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00063A77 size=167 name=?removeGhostObject@W3DGhostObjectManager@@QAEXPAVGhostObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGhostObjectManager::removeGhostObject(GhostObject *ghost)
