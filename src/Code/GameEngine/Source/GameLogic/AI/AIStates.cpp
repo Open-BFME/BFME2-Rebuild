@@ -36,6 +36,8 @@
 #include "GameLogic/WeaponSet.h"
 #include "GameLogic/Weapon.h"
 #include "GameLogic/WeaponTemplate.h"
+#include "GameLogic/AttackPriorityInfo.h"
+#include "Common/Player.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/DockingDesyncLog.h"
 #include "GameLogic/Module/ExitInterface.h"
@@ -45,8 +47,6 @@ extern bool BfmeAIExitDoorFlag;		// 0x00A03624: set around ExitInterface::exitOb
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "GameLogic/PathNode.h"
-#include "GameLogic/AttackPriorityInfo.h"
-#include "Common/Player.h"
 // cl: /O1
 NameKeyType Rva0045EE2CGet();	// 0x0045EE2C: the StancesBehavior module name key
 Real normalizeAngle(Real angle);	// 0x00238954 (GameCommon.cpp)
