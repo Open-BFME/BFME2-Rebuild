@@ -801,6 +801,23 @@ Coord3D *Team::rva0039E9A1(Coord3D *out) const
 }
 
 // FUNCTION: BFME2 0x0039E9E0 size=47 name=?disband@Team@@QAEXXZ evidence=N:ledger tier=A
+void Team::disband()
+{
+	Player *player = m_proto->m_owningPlayer;
+	if (player) {
+		Team *defaultTeam = player->m_defaultTeam;
+		if (this != defaultTeam)
+			transferUnitsTo(defaultTeam);
+	} else {
+		Object *member;
+		do {
+			member = m_dlinkhead_TeamMemberList;
+			if (member == 0)
+				break;
+			member->setTeam(0);
+		} while (member != 0);
+	}
+}
 
 // FUNCTION: BFME2 0x0039EA21 size=45 name=?rva0039EA21@Rva0039EA21@@QAEXPAURva0039EA21Node@@@Z evidence=?:placeholder tier=A
 
@@ -1218,6 +1235,38 @@ bool Team::rva003A10DF(int playerIndex) const
 // FUNCTION: BFME2 0x003A1D1A size=587 name=?killTeam@Team@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003A1F65 size=269 name=?enableGenericScript@Team@@QAE_NABVAsciiString@@0_N@Z evidence=N:ledger tier=A
+bool Team::enableGenericScript(const AsciiString &scriptName, const AsciiString &groupName, bool enable)
+{
+	if (m_proto == 0)
+		return false;
+	if (m_proto->getGenericScript(0, 0) == 0)
+		return false;
+
+	bool found = false;
+	AsciiString fullName(groupName);
+	fullName.concat('/');
+	fullName.concat(scriptName);
+	for (int i = 0; i < MAX_GENERIC_SCRIPTS; ++i)
+	{
+		const AsciiString &name = m_proto->m_teamTemplate.m_teamGenericScripts[i];
+		AsciiString group;
+		Script *script = m_proto->getGenericScript(i, &group);
+		bool match = false;
+		if (script && groupName == group)
+		{
+			if (name == scriptName)
+				match = true;
+			if (name == fullName)
+				match = true;
+		}
+		if (match)
+		{
+			m_unk0x70[i] = enable;
+			found = true;
+		}
+	}
+	return found;
+}
 
 // FUNCTION: BFME2 0x003A2072 size=711 name=?xfer@Team@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
