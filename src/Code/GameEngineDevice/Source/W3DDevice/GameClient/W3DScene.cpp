@@ -32,6 +32,33 @@ extern int LODTextureReduction;
 // FUNCTION: BFME2 0x0006E716 size=1061 name=?updateFixedLightEnvironments@RTS3DScene@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0006EB3B size=50 name=?Rva0006EB3BReverse@@YAHH@Z evidence=?:placeholder tier=B hypothesis:K
+// Convert a player index to a color index. Color indices are assigned in
+// left-right binary flipped fashion so as not to occupy lower bits unless
+// necessary: the lower stencil bits are free for stencil shadow rendering.
+#define NUMBER_PLAYER_COLOR_BITS 4	// need 4 bits to encode 8 players because indices start at 1 (not 0).
+Int playerIndexToColorIndex(Int playerIndex)
+{
+	Int tmp = playerIndex;
+	Int result = 0;
+	Int flippedPosition;
+
+	// Player index is stored in 4 bits
+	for (Int i = 0; i < NUMBER_PLAYER_COLOR_BITS; i++)
+	{
+		flippedPosition = NUMBER_PLAYER_COLOR_BITS - 1 - i;	// correct position of bit after it's flipped left/right
+
+		if (flippedPosition > i)
+		{	// shifting left
+			result |= (tmp & (1 << i)) << (flippedPosition - i);
+		}
+		else
+		{	// shifting right
+			result |= (tmp & (1 << i)) >> (i - flippedPosition);
+		}
+	}
+	return result;
+}
+
 
 // FUNCTION: BFME2 0x0006EB6D size=444 name=?renderStenciledPlayerColor@@YAXII_NI@Z evidence=N:ledger tier=B hypothesis:K
 
