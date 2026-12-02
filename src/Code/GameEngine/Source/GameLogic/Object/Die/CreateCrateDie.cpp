@@ -169,7 +169,63 @@ Object *CreateCrateDie::createCrate(const CrateTemplate *currentCrateData)
 }
 
 
+// Zero Hour compares Player::getPlayerType() here; the shared header has no such accessor.
+static inline Bool isComputerPlayer(const Player *player)
+{
+	return player->m_playerType == PLAYER_COMPUTER;
+}
+
 // FUNCTION: BFME2 0x004857B3 size=321 name=?onDie@CreateCrateDie@@UAEXPBVDamageInfo@@@Z evidence=N:ledger tier=A
+void CreateCrateDie::onDie(const DamageInfo *damageInfo)
+{
+	if (!isDieApplicable(damageInfo))
+		return;
+
+	const CrateTemplate *currentCrateData = NULL;
+	Object *killer = TheGameLogic->findObjectByID(damageInfo->in.m_sourceID);
+	Object *me = getObject();
+
+	if (killer && killer->getRelationship(me) == ALLIES)
+		return; // No crate for killing an ally.
+
+	for (std::list<AsciiString>::const_iterator iter = getCreateCrateDieModuleData()->m_crateNameList.begin();
+			iter != getCreateCrateDieModuleData()->m_crateNameList.end();
+			iter++)
+	{
+		currentCrateData = TheCrateSystem->friend_findCrateTemplate(*iter);
+		if (currentCrateData)
+		{
+			if (!testCreationChance(currentCrateData))
+				continue;
+
+			if (currentCrateData->m_killedByTypeKindof.any() && !testKillerType(currentCrateData, killer))
+				continue;
+
+			if (currentCrateData->m_killerScience != SCIENCE_INVALID && !testKillerScience(currentCrateData, killer))
+				continue;
+
+			Object *crate = createCrate(currentCrateData);
+			if (crate)
+			{
+				// Design needs to set ownership of crates sometimes
+				if (currentCrateData->m_isOwnedByMaker)
+					crate->setTeam(me->getControllingPlayer()->getDefaultTeam());
+
+				if (killer)
+				{
+					// If the killer is a computer controlled player, notify that the crate exists.
+					if (killer->getControllingPlayer() &&
+							isComputerPlayer(killer->getControllingPlayer()))
+					{
+						AIUpdateInterface *ai = killer->getAIUpdateInterface();
+						if (ai)
+							ai->m_crateCreated = crate->getID();
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004858F4 size=73 name=?parseCrateData@CreateCrateDieModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void CreateCrateDieModuleData::parseCrateData(INI *ini, void *instance, void * /*store*/, const void * /*userData*/)

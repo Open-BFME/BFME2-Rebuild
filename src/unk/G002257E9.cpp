@@ -2,7 +2,17 @@
 // object=G002257E9 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x002257E9 size=9 name=?Rva002257E9OrValues@@YAIII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+unsigned int Rva002257E9OrValues(unsigned int a, unsigned int b)
+{
+	return a | b;
+}
+
 // FUNCTION: BFME2 0x002257F2 size=9 name=?Rva002257F2AndValues@@YAIII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+unsigned int Rva002257F2AndValues(unsigned int a, unsigned int b)
+{
+	return a & b;
+}
+
 // FUNCTION: BFME2 0x002257FB size=188 name=?Rva000B5EC0FilterText@@YAPAVRva000B5EC0TextOutput@@PAV1@PBI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002258B7 size=285 name=?bfmeAppendAudioAffect@@YAPAVBfmeTextOutput@@PAV1@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002259E8 size=7 name=?get@Rva002259E8ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -13,3 +23,8 @@
 // FUNCTION: BFME2 0x00225A4C size=4 name=?get@Rva00225A4CByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00225A81 size=18 name=?rva00225A81@Rva00225A81@@QAEXABURva002226A2Pair@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00225A93 size=5 name=?Rva00225A93Get@@YAHHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva00225A93Get(int a, int b, int c, int d, int e)
+{
+	return e;
+}
+

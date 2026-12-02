@@ -46,6 +46,12 @@ NameKeyType SiegeEngineContain::getModuleNameKey() const
 // FUNCTION: BFME2 0x0047C173 size=170 name=?loadPostProcess@SiegeEngineContain@@MAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0047C21E size=184 name=??0SiegeEngineContain@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+SiegeEngineContain::SiegeEngineContain(Thing *thing, const ModuleData *moduleData)
+	: TransportContain(thing, moduleData)
+{
+	m_unitCount = 0;
+	m_mineState = false;
+}
 
 // FUNCTION: BFME2 0x0047C2F2 size=48 name=?redeployOccupants@SiegeEngineContain@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 

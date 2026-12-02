@@ -2,6 +2,7 @@
 // stlport46
 // bfmealloc_alloconly
 #include "Common/GameModePreferences.h"
+AsciiString AsciiStringToQuotedPrintable(AsciiString original);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0044D330 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -101,6 +102,10 @@ void GameModePreferences::rva0044DD1E(int value)
 	(*this)[makeKey("PlayerTemplate")] = text;
 }
 // FUNCTION: BFME2 0x0044DD83 size=120 name=?rva0044DD83@GameModePreferences@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameModePreferences::rva0044DD83(AsciiString value)
+{
+	(*this)[makeKey("Map")] = AsciiStringToQuotedPrintable(value);
+}
 // FUNCTION: BFME2 0x0044DDFB size=95 name=?rva0044DDFB@GameModePreferences@@QAEXPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044DE5A size=103 name=?rva0044DE5A@GameModePreferences@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044DEC1 size=103 name=?rva0044DEC1@GameModePreferences@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

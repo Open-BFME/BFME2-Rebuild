@@ -86,6 +86,7 @@ protected:
 	friend class DX8VertexBufferClass;
 	friend class SortingVertexBufferClass;
 	friend class DynamicVBAccessClass;
+	friend void bfmeStepTDB(void);
 };
 
 typedef char VertexBufferClassSize[(sizeof(VertexBufferClass) == 0x1C) ? 1 : -1];

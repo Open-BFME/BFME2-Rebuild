@@ -45,6 +45,12 @@ void ThreatFinderUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x003ECCA2 size=46 name=??0ThreatFinderUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+ThreatFinderUpdate::ThreatFinderUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	m_heap = NULL;
+}
+
 // FUNCTION: BFME2 0x003ECCD0 size=6 name=?GetSnapshotName@ThreatFinderUpdate@@MBEPBDXZ evidence=N:ledger
 const char *ThreatFinderUpdate::GetSnapshotName() const
 {
@@ -74,6 +80,10 @@ void Rva003ECDB7Object::registerName()
 
 
 // FUNCTION: BFME2 0x003ECF64 size=88 name=??1ThreatFinderUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+ThreatFinderUpdate::~ThreatFinderUpdate()
+{
+	delete m_heap;
+}
 
 // FUNCTION: BFME2 0x003ECFBC size=236 name=?calculateThreatLevel@ThreatFinder@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 

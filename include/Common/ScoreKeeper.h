@@ -91,6 +91,9 @@ public:
 private:
 	int bfmeSumBuildingsDestroyed20(int const *);	// 0x0039B72B
 	int bfmeSumUnitsDestroyed20(int const *);	// 0x0039B756
+	Int countObjectsOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear, const ScoreCountMap *counts);	// 0x0039BEC3
+	Int countEquivalentTemplates(const ThingTemplate *thingTemplate, const ScoreCountMap *counts);	// 0x0039BFC5
+	Int countObjectives(Int *total);	// 0x0039B95F
 public:
 	int getTotalBuildingsDestroyed();	// 0x0039B73F
 	int rva0039B749();	// 0x0039B749
@@ -100,6 +103,15 @@ public:
 	// evaluatePlayerHasKilledKindOfUnits 0x003E5C04 passes a one-bit mustBeSet and an empty
 	// mustBeClear on Player +0x3BC and compares the count with its parameter).
 	int rva0039BF67(KindOfMaskType mustBeSet, KindOfMaskType mustBeClear);
+	Int countObjectsBuiltOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF0B the +0x1F0 map
+	Int countFirstTallyOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF22 the +0x1C8 map
+	Int countObjectsLostOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF39 the +0x2EC map
+	Int countSecondLostTallyOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF50 the +0x1D4 map
+	void addScoredAmount(const ThingTemplate *thingTemplate, Int amount);	// 0x0039BAD2
+	Int calculateScore();	// 0x0039BB0A
+	Int getVictoryType();	// 0x0039BC85
+	void setVictoryText(UnicodeString text);	// 0x0039BD28
+	StringRecord getVictoryRecord();	// 0x0039BD7D
 	void unhookAllScoredKillTrackers();	// 0x0039C09C
 	void reset(int);	// 0x0039C5FD
 	void addObjectBuilt(Object *, int);	// 0x0039CBCE

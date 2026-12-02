@@ -19,6 +19,12 @@
 // FUNCTION: BFME2 0x005E6A00 size=17 name=?rva005E6A00@Rva005E6A00@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005E6A11 size=18 name=?Rva000DFB80@@YAPAVR1DwordPair@@PAV1@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int *makeDwordPair(int *pair, int first, int second)
+{
+	pair[0] = first;
+	pair[1] = second;
+	return pair;
+}
 
 // FUNCTION: BFME2 0x005E6A23 size=122 name=?Rva005E6A23@StrategicInGameUI@@YA?AUTreeHintRef00217D4C@@PBURva005E4300Entry@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 

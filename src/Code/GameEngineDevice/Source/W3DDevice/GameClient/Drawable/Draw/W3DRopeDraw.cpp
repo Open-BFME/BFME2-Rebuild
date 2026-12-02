@@ -107,6 +107,10 @@ void CameraSettings::slot8(Real value)
 }
 
 // FUNCTION: BFME2 0x00101CDA size=14 name=?setRopeCurLen@W3DRopeDraw@@UAEXM@Z evidence=N:ledger tier=B hypothesis:name:Z
+void CameraSettings::slot9(Real value)
+{
+	m_yawAngle = value;
+}
 
 // FUNCTION: BFME2 0x00101CE8 size=14 name=?set@Rva00101CE8FloatField@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void CameraSettings::slot10(Real value)

@@ -618,6 +618,39 @@ class Wave2SpeedTests(unittest.TestCase):
         self.assertEqual(len(parsed), 1)
         self.assertIn("class Foo", parsed[0])
 
+    def test_header_probe_plan_accepts_array_parameters(self):
+        import header_probe_plan
+        import header_class_source
+
+        before = (
+            "class BaseHeightMapRenderObjClass {\n"
+            "public:\n"
+            "    void existing();\n"
+            "};\n"
+        )
+        after = (
+            "class BaseHeightMapRenderObjClass {\n"
+            "public:\n"
+            "    void existing();\n"
+            "    void addTerrainBib(Vector3 corners[4], ObjectID id, Bool highlight);\n"
+            "    void Copy_3x3_Matrix(float matrix[3][3]);\n"
+            "    void fillSamples(int values[]);\n"
+            "};\n"
+        )
+        plan = header_probe_plan.plan_existing_header(
+            "include/GameClient/BaseHeightMapRenderObjClass.h", before, after, header_class_source
+        )
+        self.assertEqual(plan["status"], "planned")
+        added = [p["qualified"] for p in plan["after"]]
+        self.assertEqual(added, [
+            "BaseHeightMapRenderObjClass::addTerrainBib",
+            "BaseHeightMapRenderObjClass::Copy_3x3_Matrix",
+            "BaseHeightMapRenderObjClass::fillSamples",
+        ])
+        self.assertIn("Vector3 corners[4]", plan["after"][0]["definition"])
+        self.assertIn("float matrix[3][3]", plan["after"][1]["definition"])
+        self.assertIn("int values[]", plan["after"][2]["definition"])
+
 
 if __name__ == "__main__":
     unittest.main()
