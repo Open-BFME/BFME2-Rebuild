@@ -21,7 +21,6 @@ class LivingWorldPlayer;
 class LivingWorldRegion;
 class LivingWorldRegionManager;
 class RegionAwardDispute;
-class SpawnArmy;
 
 // A region victory held back until the turn resolves: who won it, which region and the award flags.
 struct DelayedRegionVictory
@@ -60,7 +59,6 @@ public:
 	void collectTeams(_STL::set<int> *teams);
 	unsigned int getNumActiveTeams();
 	unsigned int getNumTeams();
-	void spawnCity(SpawnArmy *city);			// a city spawn army becomes a city army without player control
 	void ValidatePlayers();
 	bool isSelectionLocked() const;
 	Int getRankLevelLimit();			// the initial maximum ring level while selection is locked or outside the campaign rules, else the game logic's limit
@@ -90,7 +88,6 @@ public:
 	void setLocalPlayer(LivingWorldPlayer *player);
 	void cycleLocalPlayer();
 	bool rva002B5A5F(LivingWorldArmy *army);
-	Int allocateArmyID() { return ++m_nextArmyID; }
 	void refreshLocalArmies();
 	void destroyArmy(LivingWorldArmy *army);
 	void processArmyDestroyList();
@@ -105,9 +102,7 @@ public:
 	void endArmyTurns();
 	void AutoMarkUnitsForUpgrades();
 	Bool hasNoPlayers();
-	void queueArmyForDestruction(LivingWorldArmy *army);
 	void destroyArmyByID(Int id);
-	Bool isArmyRetreating(LivingWorldArmy *army);
 	Bool isAnyArmyInTransit();
 	Bool isMessageModal();				// the message on screen holds the turn
 	AptRef<LivingWorldMessage> peekMessage();		// the first queued message, null when none waits
@@ -151,7 +146,6 @@ public:
 	void clearArmies();
 	void deleteRegionAwardDisputes();
 	void deleteDelayedEvents();
-	void activateQueuedDelayedEvents();		// the queued delayed events replace the running ones, which are deleted
 
 	// Save games.
 	void xferCampaignState(Xfer *xfer);			// the turn state, players, armies, delayed victories and disputes (version 7)
@@ -214,7 +208,6 @@ public:
 	Bool m_allyWarningSent;								// +0x177
 	unsigned char m_unk0x178[0x17C - 0x178];					// +0x178 the auto-resolve session cell, not recovered here
 private:
-	void AddDelayedRegionVictory(LivingWorldRegion *region, LivingWorldPlayer *player, unsigned int flags);
 	void CheckTurnPhaseTransitions();
 };
 

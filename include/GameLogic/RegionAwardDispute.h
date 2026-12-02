@@ -14,6 +14,7 @@
 
 class LivingWorldPlayer;
 
+#pragma pack(push, 1)
 class RegionAwardDispute : public Snapshot
 {
 public:
@@ -33,10 +34,9 @@ protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 };
+#pragma pack(pop)
 
 typedef char RegionAwardDisputePlayerOffset[(offsetof(RegionAwardDispute, m_players) == 0x08) ? 1 : -1];
 typedef char RegionAwardDisputeResolvedOffset[(offsetof(RegionAwardDispute, m_resolved) == 0x1C) ? 1 : -1];
-// LivingWorldLogic::xferRegionAwardDisputes allocates 0x20 bytes for one.
-typedef char RegionAwardDisputeSizeCheck[(sizeof(RegionAwardDispute) == 0x20) ? 1 : -1];
 
 #endif

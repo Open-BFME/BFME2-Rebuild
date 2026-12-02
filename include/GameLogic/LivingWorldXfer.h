@@ -8,7 +8,6 @@
 
 class Xfer;
 
-void XferLivingWorldPlayerID(Xfer *xfer, Int *id);			// "LivingWorldPlayerID"
 void XferLivingWorldRegionID(Xfer *xfer, Int *id);			// "LivingWorldRegionID"
 void XferGameDifficulty(Xfer *xfer, Int *difficulty);			// "GameDifficulty"
 
