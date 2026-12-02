@@ -45,6 +45,7 @@ public:
 	int rva003F459A();	// (the total number of player records over all sides)
 	int rva003F45DF();	// (the index of the first side with player records, 0 when none)
 	int *rva003F46F2(int side, int player);	// (the player's combat-stat record)
+	ArmySummary *getArmySummary(int side, int player, int index);	// 0x003F4921: the player record's army summary at the index
 	int rva003F48FE(int side, int player, int index);	// (army pointer from the native indexed list, held by the current int map key)
 
 	// The serialized type name is at 0x00837040. The constructor clears it.

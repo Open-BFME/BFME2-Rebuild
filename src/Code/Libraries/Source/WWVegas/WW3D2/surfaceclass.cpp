@@ -12,6 +12,38 @@ void Log_DX8_ErrorCode(unsigned result);
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z, hypothesis:padding
+static unsigned PixelSize(const SurfaceClass::SurfaceDescription &sd)
+{
+	unsigned size = 0;
+	switch (sd.Format) {
+	case D3DFMT_A8R8G8B8:
+	case D3DFMT_X8R8G8B8:
+		size = 4;
+		break;
+	case D3DFMT_R8G8B8:
+		size = 3;
+		break;
+	case D3DFMT_R5G6B5:
+	case D3DFMT_X1R5G5B5:
+	case D3DFMT_A1R5G5B5:
+	case D3DFMT_A4R4G4B4:
+	case D3DFMT_A8R3G3B2:
+	case D3DFMT_X4R4G4B4:
+	case D3DFMT_A8P8:
+	case D3DFMT_A8L8:
+		size = 2;
+		break;
+	case D3DFMT_R3G3B2:
+	case D3DFMT_A8:
+	case D3DFMT_P8:
+	case D3DFMT_L8:
+	case D3DFMT_A4L4:
+		size = 1;
+		break;
+	}
+	return size;
+}
+
 // FUNCTION: BFME2 0x00116620 size=94 name=?Get_Description@SurfaceClass@@QAEXAAUSurfaceDescription@1@@Z evidence=N:ledger tier=B hypothesis:name:Z
 void SurfaceClass::Get_Description(SurfaceDescription &description)
 {
@@ -37,10 +69,72 @@ void SurfaceClass::Get_Description(SurfaceDescription &description)
 // FUNCTION: BFME2 0x00116780 size=396 name=?clear@W3DRadarResetSurface@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00116910 size=119 name=?GetSurfaceMemoryUsage@SurfaceClass@@QBEIXZ evidence=N:ledger tier=B hypothesis:Z
+unsigned SurfaceClass::GetSurfaceMemoryUsage() const
+{
+	if (!m_surface)
+		return 0;
+
+	SurfaceDescription sd;
+	const_cast<SurfaceClass *>(this)->Get_Description(sd);
+
+	unsigned size = PixelSize(sd);
+	if (size)
+		return sd.Width * sd.Height * size;
+
+	if (sd.Format == D3DFMT_DXT1 || sd.Format == D3DFMT_DXT2 || sd.Format == D3DFMT_DXT3 || sd.Format == D3DFMT_DXT4
+		|| sd.Format == D3DFMT_DXT5) {
+		unsigned bytes = sd.Width * sd.Height;
+		if (sd.Format == D3DFMT_DXT1)
+			bytes >>= 1;
+		return bytes;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00116990 size=662 name=?TintSurface@SurfaceClass@@QAEXMMM@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00116C30 size=210 name=?DrawPixel@SurfaceClass@@QAEXIII@Z evidence=N:ledger tier=B hypothesis:Z
+void SurfaceClass::DrawPixel(unsigned x, unsigned y, unsigned color)
+{
+	if (!m_surface)
+		return;
+
+	SurfaceDescription sd;
+	Get_Description(sd);
+	unsigned size = PixelSize(sd);
+
+	D3DLOCKED_RECT lock_rect;
+	memset(&lock_rect, 0, sizeof(lock_rect));
+	RECT rect;
+	memset(&rect, 0, sizeof(rect));
+	rect.bottom = y + 1;
+	rect.top = y;
+	rect.left = x;
+	rect.right = x + 1;
+
+	HRESULT result = m_surface->LockRect(&lock_rect, &rect, 0);
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+
+	unsigned char *cptr = static_cast<unsigned char *>(lock_rect.pBits);
+	unsigned short *sptr = static_cast<unsigned short *>(lock_rect.pBits);
+	unsigned *lptr = static_cast<unsigned *>(lock_rect.pBits);
+	switch (size) {
+	case 1:
+		*cptr = (unsigned char)(color & 0xFF);
+		break;
+	case 2:
+		*sptr = (unsigned short)(color & 0xFFFF);
+		break;
+	case 4:
+		*lptr = color;
+		break;
+	}
+
+	result = m_surface->UnlockRect();
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+}
 
 // FUNCTION: BFME2 0x00116D10 size=162 name=?rva00116D10@SurfaceClass@@QAEXIIE@Z evidence=?:placeholder tier=B hypothesis:Z
 

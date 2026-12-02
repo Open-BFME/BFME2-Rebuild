@@ -43,8 +43,14 @@ struct UpgradeMaskType
 	// 0x004B3FDC (map: ?notContains@Rva00406F9C@@QAEHPBX@Z): the negation of rva00406F9C on the same mask (ObjectCreationUpgrade.cpp's rows)
 	Int hasNoBitsInCommon(const UpgradeMaskType *other) const;
 
+	// 0x0028C557 (map: STLport's bitset<1024>::_M_do_or): ORs every word of `other` into this mask
+	void orMask(const UpgradeMaskType &other);
+
 	UnsignedInt m_bits[0x20];					// +0x0
 };
+
+// 0x0045F4C2 (map ?Rva0045F4C2NotEqual@@YA_NPBX0@Z, evidence=?:placeholder): true when the two masks differ in any word
+Bool operator!=(const UpgradeMaskType &a, const UpgradeMaskType &b);
 // SIZE 0x80
 typedef char UpgradeMaskType_size[(sizeof(UpgradeMaskType) == 0x80) ? 1 : -1];
 

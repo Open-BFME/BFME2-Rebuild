@@ -5,9 +5,41 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/GameAudio.h"
+#include "GameClient/LivingWorldBuildPlotIconActions.h"
+#include "GameLogic/LivingWorldRegion.h"
 // FUNCTION: BFME2 0x0059DF60 size=155 name=?rva0059DF60@Rva0059E242@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0059E242::rva0059DF60()
+{
+	if (getTemplate()->m_onSelectedSound.referent != 0)
+	{
+		Coord3D position = m_position;
+		AudioEventRTS sound(getTemplate()->m_onSelectedSound, &position, 1);
+		if (m_plot != 0)
+			sound.m_unk70 = m_plot->getRegion()->m_ownerPlayerID;
+		TheAudio->addAudioEvent(&sound);
+	}
+	Rva005391A9::rva005391A9();
+}
 
 // FUNCTION: BFME2 0x0059DFFB size=148 name=?rva0059DFFB@Rva0059E242@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0059E242::rva0059DFFB()
+{
+	if (getTemplate()->m_onBuildingDestroyedSound.referent != 0)
+	{
+		Coord3D position = m_position;
+		AudioEventRTS sound(getTemplate()->m_onBuildingDestroyedSound, &position, 1);
+		if (m_plot != 0)
+			sound.m_unk70 = m_plot->getRegion()->m_ownerPlayerID;
+		TheAudio->addAudioEvent(&sound);
+	}
+}
 
 // FUNCTION: BFME2 0x0059E098 size=41 name=?rva0059E098@Rva0059E098Class@@QAE?AURvaF6Ret@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
+RvaF6Ret Rva0059E098Class::rva0059E098()
+{
+	if (m_plot != 0)
+		return StrategicInGameUI::CreateHelpFor(m_plot);
+	return RvaF6Ret();
+}
 
