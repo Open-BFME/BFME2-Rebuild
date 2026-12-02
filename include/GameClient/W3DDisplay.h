@@ -33,6 +33,12 @@ public:
 	void updateAverageFPS();																		// 0x000437A1
 	void drawAnimStats();																			// 0x00043BF9
 	void drawSkirmishAIStats();																		// 0x0004A1B8
+	void rva00043FB9();		// the dynamic level from the frame rate (the highest one while it is off), then the automatic terrain level
+
+protected:
+	void calculateTerrainLOD();																		// 0x00043DC3
+
+public:
 
 	// The remaining slots of the table VA 0x007C3C80 (101 slots; none is __purecall): every pure virtual of Display is overridden by a W3DDisplay body in this unit.
 	virtual void slot27();
