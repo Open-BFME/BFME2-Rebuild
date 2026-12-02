@@ -29,6 +29,7 @@
 #include "Common/AsciiString.h"
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
+#include "GameNetwork/GameSpy/BuddyThread.h"
 
 
 class PeerRequest
@@ -307,9 +308,10 @@ enum SerialAuthResult
 
 struct _SBServer;
 
-// The rooms a GameSpy peer is in: the SDK's RoomType (peer.h declares the same anonymous enum under this typedef name; a file that
+// The SDK's peer handle and the rooms a GameSpy peer is in: the SDK's RoomType (peer.h declares the same anonymous enum under this typedef name; a file that
 // includes peer.h first has it already).
 #ifndef _PEER_H_
+typedef void *PEER;
 typedef enum
 {
 	TitleRoom,
@@ -340,12 +342,13 @@ public:
 	Int getPlayerColor(Int index);										// 0x00388914
 	Int getPlayerHandicap(Int index);									// 0x0038892F
 
-	void nickErrorCallback(void *peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
-	void stopHostingAlready(void *peer);								// 0x0038D526
+	void nickErrorCallback(PEER peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
+	void stopHostingAlready(PEER peer);								// 0x0038D526
+	void startReportingGame(PEER peer);								// 0x0038BD70 (starts the staging game, state "closedplaying")
 	_SBServer *findServerByID(Int id);									// 0x003896BD
 	Int addServerToMap(_SBServer *server);								// 0x00389F4A
 	Int removeServerFromMap(_SBServer *server);							// 0x0038A6DF
-	void getStatsFromRoom(void *peer, RoomType roomType);				// 0x0038E492
+	void getStatsFromRoom(PEER peer, RoomType roomType);				// 0x0038E492
 	Int lookupStatForPlayer(RoomType roomType, const char *nick, const char *key);	// 0x0038A63C
 	void clearPlayerStats(RoomType roomType);							// 0x0038A6BF
 	void trackStatsForPlayer(RoomType roomType, const char *nick, const char *key, const char *value);	// 0x0038E0C4
@@ -354,6 +357,7 @@ public:
 	void roomJoined(Bool joined);										// 0x00388951 (Zero Hour's name for the setter of the byte at +0x484)
 	void setQMGroupRoom(Int groupID);									// 0x0038895E (+0x488)
 	void sawEndOfEnumPlayers();											// 0x0038896B (sets the byte at +0x48C)
+	void sawMatchbot(_STL::string bot) { m_sawMatchbot = true; m_matchbotName = bot; }	// 0x0038AD81
 	QMStatus getQMStatus();												// 0x00388973 (+0x294)
 	_STL::string getQMBotName() { return m_matchbotName; }
 	void markAsDisconnected() { m_isConnecting = m_isConnected = false; }
@@ -382,7 +386,11 @@ public:
 	Int m_unk0xC0;														// +0xC0
 	_STL::string m_unk0xC4;												// +0xC4
 	_STL::string m_playerNames[8];										// +0xD0
-	UnsignedInt m_unk0x130[11];											// +0x130..+0x15B (the CRCs, version and counters; not typed yet)
+	UnsignedInt m_unk0x130[4];											// +0x130 (the constructor zeroes these 16 bytes)
+	UnsignedInt m_unk0x140;												// +0x140
+	UnsignedInt m_unk0x144;												// +0x144
+	UnsignedInt m_unk0x148[4];											// +0x148 (the constructor zeroes these 16 bytes)
+	UnsignedInt m_unk0x158;												// +0x158
 	Bool m_unk0x15C;													// +0x15C
 	unsigned char m_pad0x15D[3];										// +0x15D
 	_STL::string m_pingStr;												// +0x160
@@ -395,13 +403,17 @@ public:
 	Int m_playerColors[8];												// +0x1DC (getPlayerColor 0x00388914)
 	Int m_playerHandicaps[8];											// +0x1FC (getPlayerHandicap 0x0038892F, the ledger's name)
 	Int m_playerFactions[8];											// +0x21C (getPlayerFaction 0x003888F9, the ledger's name)
-	Int m_unk0x23C[14];													// +0x23C..+0x273 (numPlayers, maxPlayers, numObservers and counters; not typed yet)
+	Int m_unk0x23C;														// +0x23C (the constructor sets 1)
+	Int m_unk0x240;														// +0x240 (the constructor sets 8)
+	Int m_unk0x244;														// +0x244
+	Int m_unk0x248[10];													// +0x248 (the constructor zeroes these 0x28 bytes)
+	Int m_unk0x270;														// +0x270
 	Int m_nextStagingServer;											// +0x274 (addServerToMap 0x00389F4A post-increments it)
 	_STL::map<Int, _SBServer *> m_stagingServers;						// +0x278
 	_STL::wstring m_localStagingServerName;								// +0x284
 	Int m_unk0x290;														// +0x290
 	QMStatus m_qmStatus;												// +0x294
-	unsigned char m_qmInfo[0x1EC];										// +0x298 (a PeerRequest; the constructor calls 0x001EF661 on it)
+	PeerRequest m_qmInfo;												// +0x298
 	Bool m_roomJoined;													// +0x484
 	unsigned char m_pad0x485[3];										// +0x485
 	Int m_qmGroupRoom;													// +0x488
@@ -467,8 +479,8 @@ public:
 	_STL::queue<PeerResponse> m_responses;								// +0x3C (the response queue; addResponse 0x0038D7BD, getResponse 0x0038DFCA)
 	PeerThreadClass *m_thread;											// +0x64
 	UnsignedInt m_serialAuth;											// +0x68
-	MutexClass m_unk0x6C;												// +0x6C (the destructor 0x0038DF4C runs ~MutexClass on it)
-	UnsignedInt m_unk0x74;												// +0x74 (an object with the destructor 0x0049990D; endThread 0x0038909E calls that on it; type not recovered)
+	MutexClass m_threadMutex;											// +0x6C (startThread 0x0038B1C0 locks it and hands it to the thread)
+	OwnedLockPtr<MutexClass::LockClass> m_threadLock;					// +0x74 (the lock startThread takes; endThread 0x0038909E releases it)
 };
 typedef char GameSpyPeerMessageQueueSize[(sizeof(GameSpyPeerMessageQueue) == 0x78) ? 1 : -1];
 typedef char GameSpyPeerMessageQueueThreadOffset[(offsetof(GameSpyPeerMessageQueue, m_thread) == 0x64) ? 1 : -1];
