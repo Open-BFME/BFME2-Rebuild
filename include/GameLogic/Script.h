@@ -106,7 +106,7 @@ public:
 	void setConditionTeamName(AsciiString teamName);	// 0x002041FC (Zero Hour's setter)
 	void setPhaseMaskWord(const Int *word);		// 0x003B2534 (the map's placeholder rva003B2534: stores the word at +0x24)
 
-	friend void WriteScriptDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, Script *links);	// 0x003B5994
+	friend void WriteScriptDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptLink *links);
 	friend class TeamPrototype;			// ~TeamPrototype 0x003A33CD deletes the production condition script and the generic scripts
 	friend class ScriptAction;			// ParseActionDataChunk 0x003B65BF / ParseActionFalseDataChunk 0x003B65F9 link into m_actions
 	friend class OrCondition;			// ParseOrConditionDataChunk 0x003B7587 links into m_condition

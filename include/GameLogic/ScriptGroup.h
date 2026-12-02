@@ -34,7 +34,7 @@ public:
 	virtual ~ScriptGroup() {}			// slot 0, deleting 0x003B4A20
 
 	friend class ScriptEngine;			// enableScript 0x00204FBB / disableScript 0x0020507F set the active flag
-	friend void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroup *links);	// 0x003B6975
+	friend void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroupLink *links);
 
 protected:
 	virtual void loadPostProcess() {}		// slot 1 (empty)

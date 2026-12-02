@@ -28,10 +28,9 @@ class Script;
 class ScriptGroup;
 class ScriptList;
 
-// The chunk writers walk a link chain and read the list's tables.  The map still spells their chain argument (Script * / ScriptGroup *); the argument really is the first link (ScriptLink * / ScriptGroupLink *), cast at the entry
-// and at the callers while the map still records those parameter types.
-void WriteScriptDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, Script *links);	// 0x003B5994
-void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroup *links);	// 0x003B6975
+// The chunk writers walk a link chain and read the list's tables.
+void WriteScriptDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptLink *links);
+void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroupLink *links);
 
 class ScriptList : public Snapshot, public ScriptListBase
 {
@@ -63,8 +62,8 @@ public:
 	void cleanup();							// 0x003B7362: prunes the skipped links, then settles both tables
 
 	friend class ScriptEngine;		// walkNamed 0x0020A775 reads the script table's entry names
-	friend void WriteScriptDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, Script *links);	// 0x003B5994
-	friend void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroup *links);	// 0x003B6975
+	friend void WriteScriptDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptLink *links);
+	friend void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroupLink *links);
 
 	ScriptGroup *findGroup(const AsciiString &name);			// 0x003B68E8 (the map spells it rva003B68E8 returning void *)
 	Script *findScript(const AsciiString &name);			// 0x003B6911

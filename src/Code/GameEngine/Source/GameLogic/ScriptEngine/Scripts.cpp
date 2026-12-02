@@ -840,7 +840,8 @@ ScriptGroup::ScriptGroup() :
 // FUNCTION: BFME2 0x003B40FA size=6 name=?GetSnapshotName@ScriptGroup@@MBEPBDXZ evidence=N:ledger tier=A
 const char *ScriptGroup::GetSnapshotName() const
 {
-	return "ScriptGroup";
+	static const char snapshotName[] = "ScriptGroup";
+	return snapshotName;
 }
 
 // FUNCTION: BFME2 0x003B410E size=57 name=??0ScriptGroup@@QAE@PBV0@@Z evidence=N:ledger tier=A
@@ -1812,6 +1813,24 @@ void ScriptList::commit()
 }
 
 // FUNCTION: BFME2 0x003B6975 size=166 name=?WriteGroupDataChunk@@YAXAAVDataChunkOutput@@PAVScriptList@@PAVScriptGroup@@@Z evidence=N:ledger tier=A
+void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, ScriptGroupLink *links)
+{
+	for (ScriptGroupLink *link = links; link; link = link->m_next)
+	{
+		if (list->skipGroup(link))
+			continue;
+		ScriptGroup *group = list->captureGroup(link);
+		chunkWriter.openDataChunk("ScriptGroup", 3);
+		chunkWriter.writeAsciiString(list->m_groups.m_entries[link->m_index].m_name);
+		chunkWriter.writeByte(group->m_isActive);
+		chunkWriter.writeByte(group->m_isSubroutine);
+		if (group->m_firstGroup)
+			WriteGroupDataChunk(chunkWriter, list, group->m_firstGroup);
+		if (group->m_firstScript)
+			WriteScriptDataChunk(chunkWriter, list, group->m_firstScript);
+		chunkWriter.closeDataChunk();
+	}
+}
 
 // FUNCTION: BFME2 0x003B6A1B size=31 name=?rva003B6A1B@@YA_NPAVScriptList@@ABVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -2059,9 +2078,9 @@ void ScriptList::deleteScriptRef(void *head, ScriptLink *link)
 void ScriptList::WriteScriptListDataChunk(DataChunkOutput &chunkWriter)
 {
 	if (m_firstScript)
-		WriteScriptDataChunk(chunkWriter, this, (Script *)m_firstScript);
+		WriteScriptDataChunk(chunkWriter, this, m_firstScript);
 	if (m_firstGroup)
-		WriteGroupDataChunk(chunkWriter, this, (ScriptGroup *)m_firstGroup);
+		WriteGroupDataChunk(chunkWriter, this, m_firstGroup);
 }
 
 // FUNCTION: BFME2 0x003B73F6 size=82 name=?WriteScriptsDataChunk@ScriptList@@SAXAAVDataChunkOutput@@QAPAV1@H@Z evidence=N:ledger tier=A
