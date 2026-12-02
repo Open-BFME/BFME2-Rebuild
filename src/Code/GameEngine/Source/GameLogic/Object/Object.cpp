@@ -70,6 +70,8 @@
 #include "GameLogic/Module/CollideModule.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/BitFlagsIO.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "GameLogic/SkirmishAI/AIStatCollector.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include <math.h>
@@ -2768,6 +2770,19 @@ Object *Object::rva002931F5(Bool checkProducer)
 // FUNCTION: BFME2 0x00293330 size=63 name=?rva00293330@Rva00293330@@QAEPAXI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029336F size=94 name=?setCommandSetStringOverride@Object@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void Object::setCommandSetStringOverride(const AsciiString &name)
+{
+	m_upgradeCommandSetOverride = name;
+
+	// A skirmish AI's statistics collector learns about the object's new command set.
+	Player *player = getControllingPlayer();
+	if (player && player->isSkirmishAIPlayer() && m_upgradeCommandSetOverride != AsciiString::TheEmptyString)
+	{
+		Rva002A8F24Record *record = TheSkirmishAIManager->rva002A8F24(player);
+		if (record)
+			static_cast<AIStatCollector *>(record)->Register(this, 2);
+	}
+}
 
 // FUNCTION: BFME2 0x002933CD size=59 name=?rva002933CD@Object@@QAEHXZ evidence=?:placeholder tier=A
 Int Object::rva002933CD()
