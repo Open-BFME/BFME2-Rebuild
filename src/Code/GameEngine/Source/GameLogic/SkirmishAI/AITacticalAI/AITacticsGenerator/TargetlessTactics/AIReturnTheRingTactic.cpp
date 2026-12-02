@@ -1,5 +1,7 @@
 // cl: /O1
 #include "Common/Xfer.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 extern AsciiString AIReturnTheRingTactic_IsRunning;
 #include "GameLogic/SkirmishAI/AIReturnTheRingTactic.h"
@@ -52,6 +54,18 @@ AITactic *AIReturnTheRingTactic::create()
 // FUNCTION: BFME2 0x005AB5B7 size=179 name=?findClosestFortress@AIReturnTheRingTactic@@QAEPAVObject@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AB66A size=59 name=?garrisonFortress@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
+Bool AIReturnTheRingTactic::garrisonFortress()
+{
+	Object *fortress = TheGameLogic->findObjectByID(m_fortressID);
+	if (fortress == NULL || fortress->isEffectivelyDead())
+		fortress = findClosestFortress();
+	if (fortress != NULL)
+	{
+		teamGarrisonObject(0, fortress);
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005AB6A5 size=55 name=?canRun@AIReturnTheRingTactic@@UAE_NPAX@Z evidence=N:ledger tier=A
 Bool AIReturnTheRingTactic::canRun(void *request)
