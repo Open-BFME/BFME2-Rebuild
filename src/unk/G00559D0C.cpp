@@ -37,7 +37,31 @@ void Rva00559F11Parse(const char *str, Int *out)
 	}
 }
 // FUNCTION: BFME2 0x00559F48 size=27 name=?Rva00559F48Get@@YAPBQBURuleCombo@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+struct RuleCombo;
+extern const RuleCombo *const g_comboRulesFirst[];
+extern const RuleCombo *const g_comboRulesSecond[];
+const RuleCombo *const *Rva00559F48Get(Int mode)
+{
+	switch (mode)
+	{
+		case 0: return g_comboRulesFirst;
+		case 1: return g_comboRulesSecond;
+		default: return 0;
+	}
+}
 // FUNCTION: BFME2 0x00559F63 size=27 name=?Rva00559F63Get@@YAPBQBURuleCheck@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+struct RuleCheck;
+extern const RuleCheck *const g_checkRulesFirst[];
+extern const RuleCheck *const g_checkRulesSecond[];
+const RuleCheck *const *Rva00559F63Get(Int mode)
+{
+	switch (mode)
+	{
+		case 0: return g_checkRulesFirst;
+		case 1: return g_checkRulesSecond;
+		default: return 0;
+	}
+}
 // FUNCTION: BFME2 0x00559F7E size=23 name=?Rva00559F7EGet@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 Int Rva00559F7EGet(Int mode)
 {

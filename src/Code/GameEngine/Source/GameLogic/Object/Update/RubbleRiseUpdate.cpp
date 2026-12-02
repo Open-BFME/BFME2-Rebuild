@@ -34,9 +34,6 @@ int Rva004CE52EGet();
 float GetGameClientRandomValueReal(float,float,char*,int);
 int GetGameLogicRandomValue(int,int,char*,int);
 float GetGameLogicRandomValueReal(float,float,char*,int);
-#define GameClientRandomValueReal(lo,hi) GetGameClientRandomValueReal((lo),(hi),__FILE__,__LINE__)
-#define GameLogicRandomValue(lo,hi) GetGameLogicRandomValue((lo),(hi),__FILE__,__LINE__)
-#define GameLogicRandomValueReal(lo,hi) GetGameLogicRandomValueReal((lo),(hi),__FILE__,__LINE__)
 #define TheGlobalData ((const GlobalData *)TheWritableGlobalData)
 static const char *TheRubbleRisePhaseNames[]={"INITIAL","DELAY","BURST","FINAL",0};
 bool inList(int,int,const int *);
@@ -59,8 +56,7 @@ static void rva004A4C3F(Int range, Int count, Int idxList[])
 		Int idx;
 		do
 		{
-#line 272 "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp"
-			idx = GameLogicRandomValue(0, range-1);
+			idx = GetGameLogicRandomValue(0, range-1, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 272);
 		}
 		while (inList(idx, i, idxList));
 		idxList[i] = idx;
@@ -192,8 +188,10 @@ UpdateSleepTime RubbleRiseUpdate::update()
 		m_riseState = RISESTATE_RISING;
 
 		Vector3 shudder;
-#line 157
-		shudder.Set(GameClientRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder), GameClientRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder), 0);
+		shudder.Set(
+			GetGameClientRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 157),
+			GetGameClientRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 157),
+			0);
 
 		const Matrix3D *instMatrix = obj->getDrawable()->getInstanceMatrix();
 		Matrix3D newInstMatrix;
@@ -205,8 +203,7 @@ UpdateSleepTime RubbleRiseUpdate::update()
 		doPhaseStuff(RRPHASE_BURST, pos);
 
 		UnsignedInt now = TheGameLogic->getFrame();
-#line 171
-		m_nextBurstFrame = now + GameLogicRandomValue(rubbleRiseUpdateModuleData->m_minBurstDelay, rubbleRiseUpdateModuleData->m_maxBurstDelay);
+		m_nextBurstFrame = now + GetGameLogicRandomValue(rubbleRiseUpdateModuleData->m_minBurstDelay, rubbleRiseUpdateModuleData->m_maxBurstDelay, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 171);
 		m_riseVelocity = -TheGlobalData->m_gravity * (1.0 - rubbleRiseUpdateModuleData->m_rubbleRiseDamping) * 20.0;
 		m_rubbleHeight = TheTerrainLogic->getLayerHeight(obj->getPosition()->x, obj->getPosition()->y, (PathfindLayerEnum)obj->rva0028B511(), 0, true);
 		m_currentHeight = 0;
@@ -217,8 +214,10 @@ UpdateSleepTime RubbleRiseUpdate::update()
 	{
 		UnsignedInt now = TheGameLogic->getFrame();
 
-#line 196
-		Vector3 shudder(GameLogicRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder), GameLogicRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder), (m_currentHeight += m_riseVelocity));
+		Vector3 shudder(
+			GetGameLogicRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 196),
+			GetGameLogicRandomValueReal(-(rubbleRiseUpdateModuleData->m_maxShudder), rubbleRiseUpdateModuleData->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 196),
+			(m_currentHeight += m_riseVelocity));
 
 		Coord3D newPos;
 		const Coord3D *rise = &m_risePosition;
@@ -229,8 +228,7 @@ UpdateSleepTime RubbleRiseUpdate::update()
 
 		if (now >= m_nextBurstFrame)
 		{
-#line 205
-			if (GameLogicRandomValue(1, rubbleRiseUpdateModuleData->m_bigBurstFrequency) == 1)
+			if (GetGameLogicRandomValue(1, rubbleRiseUpdateModuleData->m_bigBurstFrequency, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 205) == 1)
 			{
 				doPhaseStuff(RRPHASE_BURST, obj->getPosition());
 			}
@@ -238,8 +236,7 @@ UpdateSleepTime RubbleRiseUpdate::update()
 			{
 				doPhaseStuff(RRPHASE_DELAY, obj->getPosition());
 			}
-#line 214
-			m_nextBurstFrame += GameLogicRandomValue(rubbleRiseUpdateModuleData->m_minBurstDelay, rubbleRiseUpdateModuleData->m_maxBurstDelay);
+			m_nextBurstFrame += GetGameLogicRandomValue(rubbleRiseUpdateModuleData->m_minBurstDelay, rubbleRiseUpdateModuleData->m_maxBurstDelay, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RubbleRiseUpdate.cpp", 214);
 		}
 
 		if (m_currentHeight >= m_rubbleHeight - m_risePosition.z)

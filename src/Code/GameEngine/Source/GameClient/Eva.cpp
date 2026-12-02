@@ -1,4 +1,4 @@
-// cl: /O1 -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB
 // stlport46
 #include "GameClient/Eva.h"
 #include "Common/INI.h"
@@ -209,6 +209,13 @@ void EvaEventStatus::rva001DD7C1(EvaEvent *info, const Coord3D *position)
 // FUNCTION: BFME2 0x001DE3E3 size=31 name=?rva001DE3E3@Rva001DE3E3@@QAEPAV1@PAV1@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x001DE78E size=39 name=?rva001DE78E@Eva@@QAEHPBVAsciiString@@@Z evidence=?:placeholder
+int Eva::rva001DE78E(const AsciiString *name)
+{
+    EvaNameMap::iterator entry = m_eventNameMap.find(*name);
+    if (entry == m_eventNameMap.end())
+        return -1;
+    return entry->second;
+}
 
 // FUNCTION: BFME2 0x001DE8E9 size=29 name=?Rva001DE8E9Fill@@YAXPAVRva001DE727@@0ABV1@@Z evidence=?:placeholder
 

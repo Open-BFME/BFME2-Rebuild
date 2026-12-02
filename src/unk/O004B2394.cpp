@@ -9,6 +9,7 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/EntEnragedUpdateModuleData.h"
+#include "GameLogic/GameLogic.h"
 // FUNCTION: BFME2 0x004B237B size=25 name=??1EntEnragedUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004B2394 size=6 name=?name@Rva004B2394Named@@QBEPBDXZ evidence=?:placeholder
 const char *EntEnragedUpdate::GetSnapshotName() const
@@ -45,6 +46,17 @@ NameKeyType EntEnragedUpdate::getModuleNameKey() const
 
 
 // FUNCTION: BFME2 0x004B249D size=104 name=??0EntEnragedUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+EntEnragedUpdateModuleData::EntEnragedUpdateModuleData()
+{
+	m_scanDelayTime = BfmeLogicFramesPerSecond;
+	m_enragedTime = 0;
+	m_timeUntilCanRageAgain = 0;
+	m_scanDistance = 300.0f;
+	m_enragedTransitionTime = 0;
+	m_enragedTransitionFX = 0;
+	m_enragedOnBuffFX = 0;
+	m_enragedOffBuffFX = 0;
+}
 
 static const FieldParse s_entEnragedUpdateModuleDataFieldParse[] =
 {

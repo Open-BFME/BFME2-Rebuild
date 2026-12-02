@@ -5,9 +5,23 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x00503D26 size=40 name=?Rva00503D26Evaluate@@YAMMMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+float Rva00503D26Evaluate(float p0, float p1, float p2, float t)
+{
+	float u = 1.0f - t;
+	return (p0 * u + p1 * t * 2.0f) * u + p2 * t * t;
+}
 // FUNCTION: BFME2 0x00503D4E size=64 name=?Rva00503D4ECubic@@YAMMMMMM@Z evidence=?:placeholder tier=B hypothesis:name:invented
+float Rva00503D4ECubic(float p0, float p1, float p2, float p3, float t)
+{
+	float u = 1.0f - t;
+	return ((p0 * u + p1 * t * 3.0f) * u + p2 * t * t * 3.0f) * u + p3 * t * t * t;
+}
 
 // FUNCTION: BFME2 0x00503D8E size=93 name=?Rva00503D8EEvaluate@@YAMMMMMM@Z evidence=?:placeholder tier=B hypothesis:K
+float Rva00503D8EEvaluate(float p0, float p1, float p2, float p3, float t)
+{
+	return (((((p1 * 3.0f - p0 - p2 * 3.0f + p3) * t + (p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3)) * t) + (p2 - p0)) * t + p1 * 2.0f) * 0.5f;
+}
 
 // FUNCTION: BFME2 0x00503DEB size=44 name=?rva00503DEB@Rva00503DEB@@QAEMXZ evidence=?:placeholder tier=B hypothesis:K
 

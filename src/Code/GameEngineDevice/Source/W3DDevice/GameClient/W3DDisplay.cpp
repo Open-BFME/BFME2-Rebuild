@@ -234,6 +234,11 @@ void NetworkDebugDisplay(DebugDisplayInterface *, void *, FILE *fp)
 // FUNCTION: BFME2 0x00044E77 size=322 name=?drawImage@W3DDisplay@@UAEXPAVImage@@MMMMH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00044FB9 size=28 name=?rva00044FB9@Rva00044FB9@@QAEXPBURva00SlotQuad@@@Z evidence=?:placeholder tier=A
+void W3DDisplay::setClipRegion(IRegion2D *region)
+{
+	m_clipRegion = *region;
+	m_isClippedEnabled = true;
+}
 
 // FUNCTION: BFME2 0x00044FD5 size=29 name=?rva00044FD5@W3DDisplay@@QAEX_N@Z evidence=?:placeholder tier=A
 
@@ -410,8 +415,16 @@ bool Display::testMinSpecRequirements(bool *videoPassed, bool *cpuPassed, bool *
 // FUNCTION: BFME2 0x00049F73 size=13 name=?set@Rva00049F73DwordSlot@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00049F80 size=7 name=?get@Rva00049F80ByteField@@QBEEXZ evidence=?:placeholder tier=A
+bool W3DDisplay::isClippingEnabled()
+{
+	return m_isClippedEnabled;
+}
 
 // FUNCTION: BFME2 0x00049F87 size=13 name=?set@Rva00049F87ByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
+void W3DDisplay::enableClipping(bool enable)
+{
+	m_isClippedEnabled = enable;
+}
 
 // FUNCTION: BFME2 0x00049F94 size=55 name=?rva00049F94@Display@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
 

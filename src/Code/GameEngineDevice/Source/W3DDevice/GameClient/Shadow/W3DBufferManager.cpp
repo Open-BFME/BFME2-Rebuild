@@ -10,6 +10,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
+static const unsigned FVFTypeIndexList[W3DBufferManager::MAX_FVF] =
+{
+	0x002, 0x042, 0x102, 0x142, 0x202, 0x242,
+	0x012, 0x052, 0x112, 0x152, 0x212, 0x252,
+	0x004, 0x044, 0x104, 0x144, 0x204, 0x244
+};
+
+#define DEFAULT_VERTEX_BUFFER_SIZE 16384
+
 // FUNCTION: BFME2 0x00115DE8 size=12 name=?Rva00115DE8Get@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00115DF4 size=215 name=??0W3DBufferManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 W3DBufferManager::W3DBufferManager(void)
@@ -198,6 +207,68 @@ void W3DBufferManager::releaseSlot(W3DVertexBufferSlot *vbSlot)
 }
 
 // FUNCTION: BFME2 0x0011615B size=319 name=?allocateSlotStorage@W3DBufferManager@@IAEPAUW3DVertexBufferSlot@1@W4VBM_FVF_TYPES@1@H@Z evidence=N:ledger tier=B hypothesis:K
+W3DBufferManager::W3DVertexBufferSlot *W3DBufferManager::allocateSlotStorage(VBM_FVF_TYPES fvfType, int size)
+{
+	W3DVertexBuffer *pVB;
+	W3DVertexBufferSlot *vbSlot;
+
+	pVB = m_W3DVertexBuffers[fvfType];
+	while (pVB)
+	{
+		if ((pVB->m_size - pVB->m_startFreeIndex) >= size)
+		{	// found enough free space in this vertex buffer
+			if (m_numEmptySlotsAllocated < MAX_NUMBER_SLOTS)
+			{	// we're allowing more slots to be allocated.
+				vbSlot = &m_W3DVertexBufferEmptySlots[m_numEmptySlotsAllocated];
+				vbSlot->m_size = size;
+				vbSlot->m_start = pVB->m_startFreeIndex;
+				vbSlot->m_VB = pVB;
+				// Link to VB list of slots
+				vbSlot->m_nextSameVB = pVB->m_usedSlots;
+				vbSlot->m_prevSameVB = NULL;	// this will be the new head
+				if (pVB->m_usedSlots)
+					pVB->m_usedSlots->m_prevSameVB = vbSlot;
+				vbSlot->m_prevSameSize = vbSlot->m_nextSameSize = NULL;
+				pVB->m_usedSlots = vbSlot;
+				pVB->m_startFreeIndex += size;
+				m_numEmptySlotsAllocated++;
+				return vbSlot;
+			}
+		}
+		pVB = pVB->m_nextVB;
+	}
+
+	pVB = m_W3DVertexBuffers[fvfType];	// save old list head
+
+	// Didn't find any vertex buffers with room, create a new one
+	if (m_numEmptyVertexBuffersAllocated < MAX_VERTEX_BUFFERS_CREATED)
+	{
+		m_W3DVertexBuffers[fvfType] = &m_W3DEmptyVertexBuffers[m_numEmptyVertexBuffersAllocated];
+		m_W3DVertexBuffers[fvfType]->m_nextVB = pVB;	// link to list
+		m_numEmptyVertexBuffersAllocated++;
+
+		pVB = m_W3DVertexBuffers[fvfType];	// get new list head
+
+		int vbSize = __max(DEFAULT_VERTEX_BUFFER_SIZE, size);
+
+		pVB->m_DX8VertexBuffer = new DX8VertexBufferClass(FVFTypeIndexList[fvfType], vbSize, DX8VertexBufferClass::USAGE_DEFAULT);
+		pVB->m_renderTaskList = NULL;
+		pVB->m_format = fvfType;
+		pVB->m_startFreeIndex = size;
+		pVB->m_size = vbSize;
+		vbSlot = &m_W3DVertexBufferEmptySlots[m_numEmptySlotsAllocated];
+		m_numEmptySlotsAllocated++;
+		pVB->m_usedSlots = vbSlot;
+		vbSlot->m_size = size;
+		vbSlot->m_start = 0;
+		vbSlot->m_VB = pVB;
+		vbSlot->m_prevSameVB = vbSlot->m_nextSameVB = NULL;
+		vbSlot->m_prevSameSize = vbSlot->m_nextSameSize = NULL;
+		return vbSlot;
+	}
+
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0011629A size=36 name=?releaseSlot@W3DBufferManager@@QAEXPAUW3DIndexBufferSlot@1@@Z evidence=N:ledger tier=B hypothesis:K
 void W3DBufferManager::releaseSlot(W3DIndexBufferSlot *ibSlot)

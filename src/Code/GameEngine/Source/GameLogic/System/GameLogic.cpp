@@ -26,6 +26,7 @@
 #include "Common/Xfer.h"
 #include "debug/Debug.h"
 #include "Common/GlobalData.h"
+#include "Common/Player.h"
 #include "GameLogic/LivingWorldLogic.h"
 
 extern LivingWorldLogic *TheLivingWorldLogic;
@@ -46,6 +47,19 @@ GameLogic *TheGameLogic = NULL;
 // FUNCTION: BFME2 0x0023D6F0 size=10 name=?get@Rva0023D6F0SarAvgField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0023D6FA size=70 name=?rva0023D6FA@@YAHPAVObject@@@Z evidence=?:placeholder tier=A
+// Selects a player's command center for that player and stops the walk at the first one; any other
+// object continues it. The new-game setup passes it to Player::iterateObjects for each player, as
+// Zero Hour's startNewGame passes findAndSelectCommandCenter.
+Int rva0023D6FA(Object *obj)
+{
+	if (obj && obj->isKindOf(KINDOF_COMMANDCENTER))
+	{
+		UnsignedInt playerMask = obj->getControllingPlayer()->getPlayerMask();
+		TheGameLogic->selectObject(obj, true, playerMask, obj->isLocallyControlled());
+		return 0;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0023D740 size=46 name=?processProgress@GameLogic@@QAEXHH@Z evidence=N:ledger tier=A
 void GameLogic::processProgress(Int slot, Int percent)
@@ -271,6 +285,37 @@ ObjectTOCEntry *GameLogic::findTOCEntryByName(AsciiString name)
 // FUNCTION: BFME2 0x00240D8C size=73 name=?rva00240D8C@Rva002419ABOwner@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00240E18 size=164 name=?rva00240E18@Rva00240E18@@QAEX_N@Z evidence=?:placeholder tier=A
+void GameLogic::setDefaults(Bool loadingSaveGame)
+{
+	m_frame = 0;
+	m_objList = NULL;
+	m_unk0x30 = 64.0f;	// Zero Hour's DEFAULT_WORLD_WIDTH and DEFAULT_WORLD_HEIGHT
+	m_unk0x34 = 64.0f;
+
+	for (Int phase = 0; phase < 4; ++phase)
+	{
+		for (_STL::vector<UpdateModule *>::iterator it = m_normalUpdates[phase].begin(); it != m_normalUpdates[phase].end(); ++it)
+		{
+			UpdateModule *u = *it;
+			u->m_unk0x1C = -1;
+			u->m_indexInLogic = -1;
+		}
+		m_normalUpdates[phase].clear();
+	}
+
+	for (_STL::vector<UpdateModule *>::iterator it = m_sleepyUpdates.begin(); it != m_sleepyUpdates.end(); ++it)
+	{
+		UpdateModule *u = *it;
+		u->m_unk0x1C = -1;
+		u->m_indexInLogic = -1;
+	}
+	m_sleepyUpdates.clear();
+	m_curUpdateModule = NULL;
+
+	// a save game brings its own next object id
+	if (!loadingSaveGame)
+		m_unk0x10C = 1;
+}
 
 // FUNCTION: BFME2 0x00240EBC size=51 name=?rva00240EBC@GameLogic@@QAEXXZ evidence=?:placeholder tier=A
 void GameLogic::rva00240EBC()

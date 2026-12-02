@@ -40,7 +40,7 @@
 #include "GameLogic/PartitionFilterPlayer.h"
 #include "GameLogic/PartitionFilterScriptNamedObject.h"
 #include "GameLogic/ObjectTypes.h"
-extern "C" Int DRAWABLE_FRAMES_PER_FLASH;	// 0x00E02D9C (the map spells it _DRAWABLE_FRAMES_PER_FLASH)
+extern const Int DRAWABLE_FRAMES_PER_FLASH;	// this unit's copy of Drawable.h's constant (Zero Hour: LOGICFRAMES_PER_SECOND / 2)
 Int Rva002AA497Compare(const Object *a, const Object *b);	// 0x002AA497 (the map's free-function spelling: orders two objects for the home-base pick)
 #include "GameLogic/AttackPriorityInfo.h"
 #include "GameClient/CommandButton.h"
@@ -84,6 +84,7 @@ float normalizeAngle(float a);	// 0x00238954 (GameCommon.cpp)
 #include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/FlammableUpdate.h"
 extern KindOfMaskType KINDOFMASK_NONE;	// 0x00DFEFA4
 extern const char *TheObjectFlagsNames[];	// 0x009C10FC: Enabled, Powered, Indestructible, Unsellable, Selectable, AI Recruitable, Player Targetable (defined by this file in retail)
 #include "GameClient/GameText.h"
@@ -144,6 +145,15 @@ void ScriptActions::setSuppressNewWindows(bool suppress)
 // FUNCTION: BFME2 0x003BA8DD size=22 name=?set@Rva003BA8DDHolder@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003BA8F3 size=69 name=?Rva003BA8F3Get@@YAEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool isLocalGameOver(void)
+{
+	if (ThePlayerList->rva002A7DD0() || TheScriptEngine->getEnableVTune())
+		return true;
+	GameLogic *logic = TheGameLogic;
+	if (logic->isInMultiplayerGame() && logic && logic->m_unk0x2A4 == 0)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x003BA938 size=11 name=?rva003BA938@@YGXABVAsciiString@@_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -974,8 +984,16 @@ void ScriptActions::doLetterBoxMode(Bool immediate)
 }
 
 // FUNCTION: BFME2 0x003BBE32 size=9 name=?Rva003BBE32HideControlBar@@YAXXZ evidence=?:placeholder tier=A
+void hideControlBarImmediately(void)
+{
+	HideControlBar(true);
+}
 
 // FUNCTION: BFME2 0x003BBE3B size=9 name=?Rva003BBE3BShowControlBar@@YAXXZ evidence=?:placeholder tier=A
+void showControlBarGradually(void)
+{
+	ShowControlBar(false);
+}
 
 // FUNCTION: BFME2 0x003BBE44 size=77 name=?doBlackWhiteMode@ScriptActions@@QAEX_NH@Z evidence=N:ledger tier=A
 void ScriptActions::doBlackWhiteMode(Bool startBWMode, Int frames)
@@ -1190,6 +1208,18 @@ void ScriptActions::doUnitStopSequentialScript(Parameter *unit)
 }
 
 // FUNCTION: BFME2 0x003BC27B size=105 name=?helper@Rva002EFB20@@YAXPAX_N@Z evidence=?:placeholder tier=A
+void setObjectBurning(Object *obj, Bool ignite)
+{
+	static NameKeyType flammableKey = TheNameKeyGenerator->nameToKey("FlammableUpdate");
+	UpdateModule *module = obj->findUpdateModule(flammableKey);
+	FlammableUpdate *flammable = static_cast<FlammableUpdate *>(module);
+	if (!flammable)
+		return;
+	if (ignite)
+		flammable->tryToIgnite();
+	else
+		flammable->rva0048C8F9();
+}
 
 // FUNCTION: BFME2 0x003BC2E4 size=34 name=?Rva003BC2E4Do@ScriptActions@@QAEXPAVParameter@@_N@Z evidence=?:placeholder tier=A
 
@@ -1861,6 +1891,13 @@ void ScriptActions::doFlashPlanningModeButton(Int seconds)
 }
 
 // FUNCTION: BFME2 0x003BD46E size=23 name=?Rva003BD46ESum@@YAHPAX@Z evidence=?:placeholder tier=A
+Int sumCounts(const std::vector<Int> &counts)
+{
+	Int total = 0;
+	for (std::vector<Int>::const_iterator it = counts.begin(); it != counts.end(); ++it)
+		total += *it;
+	return total;
+}
 
 // FUNCTION: BFME2 0x003BD485 size=62 name=?Rva003BD485Median@@YAPAPAURva003BD485Keyed@@PAPAU1@00@Z evidence=?:placeholder tier=A
 
@@ -2725,6 +2762,19 @@ void ScriptActions::doMergeTeamIntoTeam(const AsciiString &teamSrcName, const As
 // FUNCTION: BFME2 0x003C0425 size=269 name=?Rva003C0425Do@ScriptActions@@QAEXABVAsciiString@@_N1H0H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C0532 size=88 name=?doResetMusicScripting@ScriptActions@@IAEX_N@Z evidence=N:ledger tier=A
+void ScriptActions::doResetMusicScripting(Bool reset)
+{
+	Int transition;
+	if (reset)
+		transition = 0;
+	else
+		transition = 1;
+	TheAudio->clearMusicSystem(0, 0, transition);
+	char flagName[] = "/___MusicScript_Init";
+	ScriptFlag *flag = TheScriptEngine->findFlag(flagName);
+	if (flag)
+		flag->m_value = true;
+}
 
 // FUNCTION: BFME2 0x003C058A size=84 name=?doTeamEnableStealth@ScriptActions@@IAEXABVAsciiString@@_N@Z evidence=N:ledger tier=A
 void ScriptActions::doTeamEnableStealth(const AsciiString &teamName, Bool enable)
@@ -3929,6 +3979,16 @@ void ScriptActions::doTeamRemoveOverrideRelationToPlayer(const AsciiString& team
 // FUNCTION: BFME2 0x003C4B80 size=23 name=?Rva003C4B80PopHeap@@YAXPAPAURva003BD485Keyed@@0H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C4B97 size=112 name=?transferContainedObjects@@YAXPAUContainTransfer@@@Z evidence=N:ledger tier=A
+static void transferContainedObjects(ContainTransfer *transfer)
+{
+	HordeConstObjectList members;
+	transfer->m_horde->rva0046D1F7(members);
+	for (HordeConstObjectList::const_iterator it = members.begin(); it != members.end(); ++it)
+	{
+		transfer->m_horde->slot42(*it);
+		transfer->m_contain->addToContain(const_cast<Object *>(*it));
+	}
+}
 
 // FUNCTION: BFME2 0x003C4C07 size=341 name=?changeObjectPanelFlagForSingleObject@ScriptActions@@IAEXPAVObject@@ABVAsciiString@@_N@Z evidence=N:ledger tier=A
 void ScriptActions::changeObjectPanelFlagForSingleObject(Object *obj, const AsciiString &flagToChange, Bool newVal)
@@ -4040,6 +4100,23 @@ void ScriptActions::doResetCamera(const AsciiString &waypointName, Real sec, Rea
 // FUNCTION: BFME2 0x003C50A2 size=658 name=?createUnitOnTeamAt@ScriptActions@@IAEXABVAsciiString@@000@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003C5334 size=91 name=?putUnitInContain@ScriptActions@@IAEXPAVObject@@PAVContainModuleInterface@@_N@Z evidence=N:ledger tier=A
+void ScriptActions::putUnitInContain(Object *unit, ContainModuleInterface *contain, Bool flag)
+{
+	if (!contain->isValidContainerFor(unit, TRUE, flag))
+		return;
+	contain->addToContain(unit);
+	if (unit->getTemplate()->isKindOf0x115())
+	{
+		HordeContainInterface *horde = unit->getContain()->getHordeContainInterface();
+		if (horde != NULL)
+		{
+			ContainTransfer transfer;
+			transfer.m_contain = contain;
+			transfer.m_horde = horde;
+			transferContainedObjects(&transfer);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C5405 size=152 name=?Rva003C5405Do@ScriptActions@@QAEXVAsciiString@@ABV2@@Z evidence=?:placeholder tier=A
 void ScriptActions::doDisplayCounter(AsciiString counterName, const AsciiString &counterText)

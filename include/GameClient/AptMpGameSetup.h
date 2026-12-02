@@ -121,6 +121,7 @@ public:
 	void rva0043EDB4();													// 0x0043EDB4
 	void UpdateClans();													// 0x004428C9
 	bool OnUpdate();													// 0x00443EA8: runs the pending refreshes
+	bool rva0043DCFA(int);												// 0x0043DCFA (LANAPI::OnGameOptions asks it whether a start position may be taken)
 	bool rva0043E1CC(int);												// 0x0043E1CC
 	void InitAvailableColors();											// 0x004419FA
 	void rva0043FFD7();													// 0x0043FFD7: the panel reset (virtual slot 1)

@@ -14,10 +14,13 @@
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "Common/Coord3D.h"
 #include "GameLogic/Module/HordeMeleeBase.h"
+#include "GameLogic/Module/HordeContainModuleData.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
+class AIUpdateInterface;
+class UpdateModule;
 
 // TransportContain ends at 0x11C; this class's members follow it.
 typedef char HordeContain_base_size[(sizeof(TransportContain) == 0x11C) ? 1 : -1];
@@ -43,10 +46,20 @@ struct HordeTemplateScan
 // 0x004698EE: the iterateContained visitor that fills a HordeTemplateScan.
 void hordeTemplateScanVisitor(Object *unit, void *userData);
 
+// The block interface slot 48 hands iterateContained with the visitor rva00468AEC: the experience to grant and
+// the template id of the units that receive it.
+struct HordeExperienceGrant
+{
+	Real m_amount;
+	UnsignedShort m_templateID;
+};
+
 // One banner carrier entry (the vector at +0x270): +0 the carrier's template, +4 the index getBannerCarrierIndexToUse
-// (0x0046A521) hands back. Only these two members are recovered.
+// (0x0046A521) hands back. xfer (Version1, the template, the index) reads them from saves older than version 3.
 struct HordeBannerCarrier
 {
+	void xfer(Xfer *xfer);
+
 	const ThingTemplate *m_template;	// +0x0
 	Int m_index;						// +0x4
 };
@@ -72,17 +85,31 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~HordeContain();
+	const HordeContainModuleData *getHordeContainModuleData() const { return (const HordeContainModuleData *)getModuleData(); }
 	virtual DisabledMaskType getDisabledTypesToProcess() const
 	{
 		return DisabledMaskType(DisabledMaskType::kInit, DISABLED_HELD);
 	}
 
 	void rva0046D738();	// 0x0046D738 (non-virtual)
+	void rva00469F3A(Object *unit);	// non-virtual; adjusts the unit's model condition flags (not written yet)
+	void rva0046AA85();	// non-virtual; hands every rider to rva00469F3A
 	UnsignedByte usingMeleeAttack();	// 0x004695DA
 	Coord3D rva00472620(Object *unit, Real *angle);	// 0x00472620 (non-virtual; getUnitsIntendedPosition's fallback; the map spells it QAEPAVCoord3D@@PAU2@PAVObject@@H@Z)
 	void notifyContainerOfUnit(Object *unit);	// 0x00469B73 (the map spells the argument void *)
 	void rva0046E740(Int);	// 0x0046E740 (not written yet)
 	Bool isPositionBehindUnit(Object *unit, const Coord3D *position);	// 0x00469012 (the map's class is HorseHordeContain)
+	Bool rva00468CB6(AIUpdateInterface *ai, Object *obj);	// non-virtual, `this` unused: the AI is allowed (slot 111) and its state machine's goal is obj or shares obj's owning object
+	UpdateModule *findBannerCarrierUpdate(Object *unit);	// non-virtual, `this` unused: the unit's BannerCarrierUpdate (not written yet)
+	void checkSpecialUnitDeath(Object *unit);
+	Object *rva0046D946(Object *unit);	// non-virtual: the rider or member nearest the unit (2D)
+	void rva00468E79(Object *unit, const ThingTemplate *carrierTemplate, Bool flag);	// non-virtual: hands the template to the unit's BannerCarrierUpdate
+	void rva00473197(Object *carrier, const Object *source, Bool sameLevel, Bool flag);	// non-virtual: takes a new banner carrier into the horde
+	void rva00473125(Object *unit, ObjectID *unitID, Int slotIndex);	// non-virtual: records the unit in a formation slot, contains it and applies the horde's formation state to it
+	void rva0046A024();	// non-virtual: after five calls with no rider in conditions 0x1BB, 0x67 or 0x69, clears the wall-scaling state (slot 143 with 0)
+	HordeContainComboHorde *findComboHorde(AsciiString target);	// non-virtual: the module data's ComboHorde line for the target
+	Bool rva004693AD(Object *unit);	// non-virtual: the unit is one of the two special members (+0x264, +0x26C) or a KINDOF_MACHINE
+	Bool isGoalSpotFree(Object *unit);	// non-virtual: no other unit but the horde's own riders (or the +0x115 KindOf) overlaps the unit's pathfinding goal
 	void refreshWhenObjectHasAI();	// 0x0046E7C2 (calls 0x0046E740 with 0)
 	// HordeContain's own primary slots 31..38 (retail table 0x00C45050, after TransportContain's 31 slots)
 	virtual Bool dissolveComboHordeIfNeeded();	// 31 0x0046AD8B (the ledger spells it QAE)
@@ -96,6 +123,10 @@ public:
 	Int getBannerCarrierIndexToUse(const Object *unit, const ThingTemplate **carrier);	// 0x0046A521
 	const ThingTemplate *pickRandomRankTemplate();	// 0x0046AF12 (the map spells the return void *)
 	Bool rankUnitTypeMatches(Object *unit, const AsciiString &unitType);	// 0x004723F2
+	Bool rva00468F0F(Object *unit, Object *other);	// non-virtual: the other object is within the unit's locomotor close-enough distance
+	Int rva0046ACF6(Int id);	// non-virtual: the member's formation slot index, 0 when absent
+	void setMemberSlotIndex(Int memberID, Int slotIndex);	// non-virtual; the map spells it BfmeThingDSU::bfmeGoDSU with void * arguments
+	void rva0046A893(Object *unit);	// non-virtual; swaps the unit's alternate-formation armor and model conditions to the horde's state
 	void rva00469886(Object *unit);	// 0x00469886 (non-virtual; HordeContainInterface slot 12 forwards to it)
 	virtual void onDelete();	// override: onDelete slot 8 at +0x0 (0x0046E697)
 	virtual void createPayload();	// override: createPayload slot 28 at +0x0 (0x0046E8EE)
@@ -106,6 +137,7 @@ public:
 	virtual Bool isPassengerAllowedToFire() const;	// override: ContainModuleInterface slot 45 at +0x20 (0x00469602)
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim);	// override: ContainModuleInterface slot 78 at +0x20 (0x00468D47)
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// override: iterateContained slot 68 at +0x20 (0x0046DD67)
+	virtual void onCollide(Object *other, const Coord3D *loc, const Coord3D *normal);	// override: CollideModuleInterface slot 0 at +0x24
 
 	// HordeContainInterface at +0x11C (constructor 0x0046F543 stores its pure table 0x00C448B8, then
 	// HordeContain's 0x00C44C58): HordeContain fills all 76 slots.
@@ -316,7 +348,7 @@ public:
 	UnsignedByte m_gap0x2E9[3];
 	Real m_unk0x2EC;									// +0x2EC; raised by rva00468B24 and capped
 	Int m_unk0x2F0;										// +0x2F0; set by rva00468BDC
-	UnsignedByte m_gap0x2F4[4];
+	Int m_unk0x2F4;                                // +0x2F4; xfer Int (version 13); rva0046A024 counts calls in it
 	Coord3D m_unk0x2F8;									// +0x2F8; written by rva00468C60, taken by rva00468C7B
 	Bool m_unk0x304;									// +0x304; set when m_unk0x2F8 holds a position
 	UnsignedByte m_gap0x305[3];
@@ -336,6 +368,7 @@ typedef char HordeContain_off_m_unk0x280[(offsetof(HordeContain, m_unk0x280) == 
 typedef char HordeContain_off_m_unk0x284[(offsetof(HordeContain, m_unk0x284) == 0x284) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x288[(offsetof(HordeContain, m_unk0x288) == 0x288) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x2C8[(offsetof(HordeContain, m_unk0x2C8) == 0x2C8) ? 1 : -1];
+typedef char HordeContain_off_m_unk0x2F4[(offsetof(HordeContain, m_unk0x2F4) == 0x2F4) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x298[(offsetof(HordeContain, m_unk0x298) == 0x298) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x264[(offsetof(HordeContain, m_unk0x264) == 0x264) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x2E8[(offsetof(HordeContain, m_unk0x2E8) == 0x2E8) ? 1 : -1];

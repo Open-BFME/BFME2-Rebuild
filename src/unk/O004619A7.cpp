@@ -5,10 +5,15 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/FakePathfindPortalBehaviour.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/Waypoint.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/FakePathfindPortalBehaviourModuleData.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
+
+void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x0046183B size=112 name=?rva0046183B@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004618AB size=41 name=?regWaypointsWithPathfinder@FakePathfindPortalBehaviour@@AAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004618D4 size=54 name=?rva004618D4@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
@@ -47,6 +52,37 @@ NameKeyType FakePathfindPortalBehaviour::getModuleNameKey() const
 // FUNCTION: BFME2 0x00461A46 size=213 name=?rva00461A46@FakePathfindPortalBehaviour@@QAEPAVWaypoint@@PBUCoord3D@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00461B1B size=232 name=?xfer@FakePathfindPortalBehaviour@@MAEXPAVXfer@@@Z evidence=N:ledger
+void FakePathfindPortalBehaviour::xfer(Xfer *xfer)
+{
+	UpdateModule::xfer(xfer);
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 2);
+	*xfer == version;
+
+	for (Int i = 0; i < 2; ++i)
+	{
+		if (xfer->IsLoading())
+		{
+			Int id;
+			XferWaypointID(xfer, &id);
+			m_waypoints[i] = (id == 0x7FFFFFFF) ? NULL : TheTerrainLogic->getWaypointByID(id);
+		}
+		else
+		{
+			Int id = (m_waypoints[i] != NULL) ? m_waypoints[i]->getID() : 0x7FFFFFFF;
+			XferWaypointID(xfer, &id);
+		}
+	}
+
+	*xfer == m_unk0x30;
+	*xfer == m_unk0x31;
+	*xfer == m_unk0x32;
+
+	if (m_unk0x32 && xfer->IsLoading())
+		regWaypointsWithPathfinder();
+}
 
 
 // FUNCTION: BFME2 0x00461C1F size=406 name=?rva00461C1F@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file

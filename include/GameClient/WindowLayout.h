@@ -12,7 +12,7 @@ typedef void (*WindowLayoutFunc)(WindowLayout *,void *);
 class WindowLayout {
 public:
     WindowLayout();
-    virtual void runInit(void *data);
+    void runInit(void *data);
     virtual ~WindowLayout();
     virtual void runUpdate(void *data);
     virtual void runShutdown(void *data);

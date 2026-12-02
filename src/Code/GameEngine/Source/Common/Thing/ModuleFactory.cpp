@@ -18,11 +18,13 @@
 #include "GameLogic/Module/SubObjectsUpgradeModuleData.h"
 #include "GameLogic/Module/StructureToppleUpdateModuleData.h"
 #include "Common/INI.h"
+#include "Common/KindOf.h"
 #include "Common/ModuleFactory.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/Module.h"
 #include "Common/GlobalData.h"
 #include "GameClient/FXListStore.h"
+extern KindOfMaskType KINDOFMASK_NONE;
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *,const unsigned char *);
 #include "GameLogic/Module/AutoHealBehaviorModuleData.h"
 #include "GameLogic/Module/SpawnedModelConditionCreateModuleData.h"
@@ -408,6 +410,11 @@ ModuleData *SubObjectsUpgradeModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x0025792A size=84 name=?friend_newModuleData@RandomSoundSelectorClientBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0025797E size=107 name=??0TunnelContainModuleData@@QAE@XZ evidence=N:ledger
+TunnelContainModuleData::TunnelContainModuleData()
+{
+	m_timeForFullHeal = 1.0f;
+	m_passengerFilter.initFromStorages(KindOfMaskType(KindOfMaskType::kInit, KINDOF_INFANTRY), KindOfMaskType(KINDOFMASK_NONE));
+}
 
 // FUNCTION: BFME2 0x00257A0A size=84 name=?friend_newModuleData@TunnelContainModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger
 ModuleData *TunnelContainModuleData::friend_newModuleData(INI *ini)

@@ -17,8 +17,21 @@
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/DynamicPortalBehaviourModuleData.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/FoundationAIUpdate.h"
 void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x004608E0 size=108 name=?rva004608E0@DynamicPortalBehaviour@@SAPAVModule@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+Module *DynamicPortalBehaviour::rva004608E0(Object *obj)
+{
+	static NameKeyType key = TheNameKeyGenerator->nameToKey("DynamicPortalBehaviour");
+	for (BehaviorModule **module = obj->getBehaviorModules(); *module != NULL; ++module)
+	{
+		if ((*module)->getModuleNameKey() == key)
+			return *module;
+	}
+	return NULL;
+}
+
 // FUNCTION: BFME2 0x0046094C size=112 name=?rva0046094C@DynamicPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x004609BC size=201 name=?xfer@DynamicPortalBehaviour@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void DynamicPortalBehaviour::xfer(Xfer *xfer)
@@ -115,6 +128,19 @@ DynamicPortalBehaviour::~DynamicPortalBehaviour()
 // FUNCTION: BFME2 0x00460C73 size=10 name=?get@Rva00460C73FloatChase32Field@@QBEMXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00460C7D size=61 name=?upgradeRemovalImplementation@DynamicPortalBehaviour@@MAEXXZ evidence=N:ledger tier=A
+void DynamicPortalBehaviour::upgradeRemovalImplementation()
+{
+	setUpgradeExecuted(false);
+	rva0046094C();
+	rva004CE4A8();
+	Object *obj = getObject();
+	if (obj->getAI() != NULL)
+	{
+		FoundationAIUpdateInterface *foundation = obj->rva0028BCF4();
+		if (foundation != NULL)
+			foundation->vslot02(INVALID_ID);
+	}
+}
 
 // FUNCTION: BFME2 0x00460CBA size=288 name=?rva00460CBA@DynamicPortalBehaviour@@QAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
