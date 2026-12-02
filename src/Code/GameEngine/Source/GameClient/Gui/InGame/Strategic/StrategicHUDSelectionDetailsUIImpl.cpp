@@ -74,33 +74,10 @@ void StrategicHUD::SelectionDetailsUIImpl::OnToggleButtonClicked(const char *pat
 }
 
 // FUNCTION: BFME2 0x0057BC45 size=30 name=?forEach@Rva0057BC45List@@QAEXP8Rva0057BC45Listener@@AEXPAX@Z0@Z evidence=?:placeholder tier=B hypothesis:K
-void StrategicHUD::SelectionDetailsUIListenerList::forEach(void (SelectionDetailsUIListener::*notify)(SelectionDetailsUI *), SelectionDetailsUI *ui)
-{
-	SelectionDetailsUINotifyCall call;
-	call.notify = notify;
-	call.ui = ui;
-	apply(call);
-}
 
 // FUNCTION: BFME2 0x0057BC9E size=27 name=?OnClosed@SelectionDetailsUIImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
-void StrategicHUD::SelectionDetailsUIImpl::OnClosed(const char *path)
-{
-	if (m_state == STATE_CLOSING)
-	{
-		m_state = STATE_CLOSED;
-		m_listeners.forEach(&SelectionDetailsUIListener::OnSelectionDetailsClosed, this);
-	}
-}
 
 // FUNCTION: BFME2 0x0057BCB9 size=30 name=?OnOpened@SelectionDetailsUIImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
-void StrategicHUD::SelectionDetailsUIImpl::OnOpened(const char *path)
-{
-	if (m_state == STATE_OPENING)
-	{
-		m_state = STATE_OPEN;
-		m_listeners.forEach(&SelectionDetailsUIListener::OnSelectionDetailsOpened, this);
-	}
-}
 
 // FUNCTION: BFME2 0x0057BD01 size=120 name=??1SelectionDetailsUIImpl@StrategicHUD@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
