@@ -47,6 +47,8 @@ public:
 	// Checks whether the factory's command set offers this template.
 	bool offersBuildCommand(const ThingTemplate *builder, const ThingTemplate *whatToBuild);
 	bool isRemovableForConstruction(Object *);
+	void clearRemovableForConstruction(const ThingTemplate *, const Coord3D *, float);
+	bool moveObjectsForConstruction(const ThingTemplate *, const Coord3D *, float, Player *);
 	void xferTheSellList(Xfer *xfer);	// 0x003924FE: the list of objects being sold
 
 private:

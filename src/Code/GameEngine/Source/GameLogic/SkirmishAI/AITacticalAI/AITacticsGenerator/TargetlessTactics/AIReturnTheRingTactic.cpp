@@ -1,5 +1,7 @@
 // cl: /O1
 #include "Common/Xfer.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 extern AsciiString AIReturnTheRingTactic_IsRunning;
 #include "GameLogic/SkirmishAI/AIReturnTheRingTactic.h"
@@ -10,6 +12,9 @@ extern AsciiString AIReturnTheRingTactic_IsRunning;
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 // FUNCTION: BFME2 0x005AB309 size=11 name=??1AIReturnTheRingTactic@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+AIReturnTheRingTactic::~AIReturnTheRingTactic()
+{
+}
 
 // FUNCTION: BFME2 0x005AB314 size=36 name=?cleanUp@AIReturnTheRingTactic@@UAEXXZ evidence=N:ledger tier=A
 void AIReturnTheRingTactic::cleanUp()
@@ -35,6 +40,15 @@ void AIReturnTheRingTactic::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x005AB3BE size=97 name=??0AIReturnTheRingTactic@@QAE@XZ evidence=N:ledger tier=A
+AIReturnTheRingTactic::AIReturnTheRingTactic()
+	: Rva005DCC24(AsciiString("ReturnTheRing"))
+{
+	m_unk0x58 = 0;
+	m_ringBearerID = INVALID_ID;
+	m_fortressID = INVALID_ID;
+	m_garrisonAttempted = false;
+	m_flag65 = false;
+}
 
 // FUNCTION: BFME2 0x005AB41F size=60 name=?create@AIReturnTheRingTactic@@UAEPAVAITactic@@XZ evidence=N:ledger tier=A
 AITactic *AIReturnTheRingTactic::create()
@@ -52,6 +66,18 @@ AITactic *AIReturnTheRingTactic::create()
 // FUNCTION: BFME2 0x005AB5B7 size=179 name=?findClosestFortress@AIReturnTheRingTactic@@QAEPAVObject@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AB66A size=59 name=?garrisonFortress@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
+Bool AIReturnTheRingTactic::garrisonFortress()
+{
+	Object *fortress = TheGameLogic->findObjectByID(m_fortressID);
+	if (fortress == NULL || fortress->isEffectivelyDead())
+		fortress = findClosestFortress();
+	if (fortress != NULL)
+	{
+		teamGarrisonObject(0, fortress);
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005AB6A5 size=55 name=?canRun@AIReturnTheRingTactic@@UAE_NPAX@Z evidence=N:ledger tier=A
 Bool AIReturnTheRingTactic::canRun(void *request)

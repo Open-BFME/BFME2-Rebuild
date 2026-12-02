@@ -7,6 +7,8 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/FreeLifeBody.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
+#include "GameLogic/Module/FreeLifeBodyModuleData.h"
 // FUNCTION: BFME2 0x004C187F size=6 name=?name@Rva004C187FNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *FreeLifeBody::GetSnapshotName() const
 {
@@ -21,10 +23,30 @@ NameKeyType FreeLifeBody::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C18CA size=86 name=??0FreeLifeBody@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+FreeLifeBody::FreeLifeBody(Thing *thing, const ModuleData *moduleData)
+	: RespawnBody(thing, moduleData)
+{
+	const FreeLifeBodyModuleData *data = static_cast<const FreeLifeBodyModuleData *>(m_moduleData);
+	m_unk0x10C = 0xFFFFFFFF;
+	m_unk0x108 = false;
+	m_unk0x110 = data->m_freeLifeTime;
+	m_unk0x100 = data->m_freeLifeInvincible;
+	m_unk0x104 = data->m_freeLifeHealthPercent;
+}
 
 // FUNCTION: BFME2 0x004C193C size=56 name=?attemptDamage@Rva004C193COwner@@QAEXPAVDamageInfo@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004C1974 size=104 name=?xfer@Rva004C1866@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void FreeLifeBody::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	*xfer == m_unk0x100;
+	*xfer == m_unk0x104;
+	*xfer == m_unk0x108;
+	*xfer == m_unk0x10C;
+	*xfer == m_unk0x110;
+	RespawnBody::xfer(xfer);
+}
 
 // FUNCTION: BFME2 0x004C19DC size=351 name=?apply@Rva004C19DCOwner@@QAEXMPAVDamageInfo@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -52,6 +52,8 @@ public:
 	LivingWorldArmy *findPlayerArmy(int id);
 	LivingWorldArmy *findCityArmy(int id);
 	LivingWorldArmy *findArmy(int id);
+	LivingWorldArmy *rva002B4948(LivingWorldPlayer *owner, LivingWorldRegion *region, LivingWorldArmy *exclude);
+	void scheduleNullable(LivingWorldRegion *region, LivingWorldPlayer *player);
 	bool hasUnresolvedDisputeFor(const LivingWorldPlayer *player);
 	int getNumHumanPlayers(bool includeEliminated);
 	void setLocalPlayer(LivingWorldPlayer *player);

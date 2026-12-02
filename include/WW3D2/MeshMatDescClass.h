@@ -64,6 +64,7 @@ public:
 
 	bool Is_Empty(void);								// 0x0015A6C0
 	void Init_Alternate(MeshMatDescClass &default_materials, MeshMatDescClass &alternate_materials);	// 0x0015A1B0
+	void Post_Load_Process(bool lighting_enabled, MeshModelClass *parent);
 	void Disable_Backface_Culling(void);						// 0x00188670
 	void Reset(int polycount, int vertcount, int passcount);
 	void Store_Pass0_State(bool store);
@@ -72,7 +73,9 @@ public:
 	int Get_Pass_Count(void) const { return PassCount; }
 	void Set_Pass_Count(int passes) { PassCount = passes; }
 	int Get_Vertex_Count(void) const { return VertexCount; }
+	void Set_Vertex_Count(int count) { VertexCount = count; }
 	int Get_Polygon_Count(void) const { return PolyCount; }
+	void Set_Polygon_Count(int count) { PolyCount = count; }
 
 	void Make_UV_Array_Unique(int pass, int stage);					// 0x0015D510
 	unsigned int *Get_Color_Array(int array, bool create = true);			// 0x000D1FBD
@@ -92,6 +95,7 @@ public:
 	ShaderClass Get_Shader(int pidx, int pass = 0) const;				// 0x0015B6C0
 	ShaderClass Get_Single_Shader(int pass = 0) const { return Shader[pass]; }
 	bool Has_Shader_Array(int pass = 0) const { return ShaderArray[pass] != 0; }
+	bool Has_Texture_Array(int pass, int stage) const;
 	// BFME's per-pass object (+0xB8) or its per-polygon array (+0x108).
 	bool Has_Pass_Buffer(int pass = 0) const { return Field_B8[pass] != 0 || Field_108[pass] != 0; }
 	// Zero Hour mesh model loader helpers (meshmdlio.cpp): a pass already holding data of this kind sends the next chunk to the alternate description.

@@ -54,6 +54,7 @@ class RadarObject : public Snapshot
 public:
 	RadarObject() : m_object(0), m_next(0), m_color(-1) {}
 	virtual ~RadarObject() {}
+	Bool isTemporarilyHidden() const;						// Zero Hour name
 
 protected:
 	virtual void loadPostProcess() {}
@@ -173,12 +174,14 @@ public:
 	void newMap();											// 0x002D7B6B
 	void createEvent(const Coord3D *world, RadarEventType type, Real secondsToLive);	// 0x002D88A4: looks the colours up by type in the table in Radar.cpp
 	bool tryEvent(RadarEventType type, const Coord3D *world);	// 0x002D8AF7: no event of this type within 600 units for the last ten seconds, then creates one (4 s)
+	void tryInfiltrationEvent(const Object *obj);
 	void rva002D7BB7(const void *box);						// 0x002D7BB7: copies a 16-byte box into +0x144C and marks it valid
 	void rva002D7BD3();										// 0x002D7BD3: resets the 16-byte rectangle to the empty box and clears its valid flag
 	bool isPriorityVisible(RadarPriorityType priority) const;	// 0x002D7ACB
 
 protected:
 	void deleteListResources();								// 0x002D75E5
+	Bool deleteFromList(Object *obj, RadarObject **list);
 	void clearAllEvents();									// 0x002D7D57
 	void internalCreateEvent(const Coord3D *world, RadarEventType type, Real secondsToLive, const RGBAColorInt *color1, const RGBAColorInt *color2);	// 0x002D8395
 

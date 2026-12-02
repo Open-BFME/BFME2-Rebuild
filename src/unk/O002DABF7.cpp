@@ -6,3 +6,11 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x002DABF7 size=7 name=?Get_Additional_Model_Count@HLodClass@@QBEHXZ evidence=N:ledger tier=B hypothesis:name:invented
 
+// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "WW3D2/HLodClass.h"
+
+int HLodClass::Get_Additional_Model_Count(void) const
+{
+	return AdditionalModels.Count();
+}
+

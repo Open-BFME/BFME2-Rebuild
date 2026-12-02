@@ -36,11 +36,11 @@ class EventParameter : public Snapshot
 public:
 	EventParameter();											// 0x000B694C
 	// The destructor 0x000B6971 is the implicit one: retail's does not store this class's table on entry.
+	virtual void xfer(Xfer *xfer);								// slot 3: 0x003318F7 (the list's own xfer calls it)
 
 protected:
 	virtual void loadPostProcess() {}							// slot 1: the shared `ret` 0x000B3FD0
 	virtual const char *GetSnapshotName() const;				// slot 2: 0x000B696B
-	virtual void xfer(Xfer *xfer);								// slot 3: 0x003318F7
 
 	Real m_unk0x04;												// 0x04
 	Bool m_unk0x08;												// 0x08
@@ -107,6 +107,7 @@ public:
 	virtual const char *GetSnapshotName() const;				// slot 15, 0x00337AA2
 	virtual void DoXfer(Xfer *xfer);							// slot 16, 0x00306A9B
 
+	void InitializeInternalEvents();
 	void UnRegisterObject(Object *obj);							// 0x00333F37 (Object::setTeam 0x00298AE4 unregisters, then registers again)
 	void *findEvent(NameKeyType key);							// 0x00333918
 	void DispatchEvent(Int *event, Object *object, void *list);	// 0x00334634 (the ledger spells it ?DispatchEvent@LuaScriptEngine@@QAEXPAHPAVObject@@PAX@Z)
