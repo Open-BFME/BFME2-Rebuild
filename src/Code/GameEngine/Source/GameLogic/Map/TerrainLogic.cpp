@@ -13,6 +13,7 @@
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/PlaneClass.h"
 #include "WWMath/Matrix3D.h"
 #include "Lib/trig.h"
 #include "GameLogic/AIPathfind.h"
@@ -368,6 +369,77 @@ AsciiString Waypoint::getPathLabel3() const
 // FUNCTION: BFME2 0x0027FBFE size=300 name=?pickBridge@Bridge@@QAE_NABVVector3@@0PAV2@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027FD2A size=713 name=?getBridgeHeight@Bridge@@QAEMPBVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Real Bridge::getBridgeHeight(const Coord3D *pos, Coord3D *normal)
+{
+	const Real rayHeight = 1000.0f;
+	Vector3 bottom(pos->x, pos->y, 0.0f);
+	Vector3 top(pos->x, pos->y, rayHeight);
+	PlaneClass plane;
+
+	if (m_polygonTrigger == 0)
+	{
+		const Vector3 fromLeft(m_bridgeInfo.fromLeft.x, m_bridgeInfo.fromLeft.y, m_bridgeInfo.fromLeft.z);
+		const Vector3 fromRight(m_bridgeInfo.fromRight.x, m_bridgeInfo.fromRight.y, m_bridgeInfo.fromRight.z);
+		const Vector3 toLeft(m_bridgeInfo.toLeft.x, m_bridgeInfo.toLeft.y, m_bridgeInfo.toLeft.z);
+		plane.Set(fromLeft, fromRight, toLeft);
+	}
+	else
+	{
+		const Real fromWidthX = m_bridgeInfo.fromRight.x - m_bridgeInfo.fromLeft.x;
+		const Real fromWidthY = m_bridgeInfo.fromRight.y - m_bridgeInfo.fromLeft.y;
+		const Real toWidthX = m_bridgeInfo.toRight.x - m_bridgeInfo.toLeft.x;
+		const Real toWidthY = m_bridgeInfo.toRight.y - m_bridgeInfo.toLeft.y;
+		const Real bridgeX = m_bridgeInfo.to.x - m_bridgeInfo.from.x;
+		const Real bridgeY = m_bridgeInfo.to.y - m_bridgeInfo.from.y;
+
+		Vector3 fromNormal(-fromWidthY, fromWidthX, 0.0f);
+		if (fromNormal.X * bridgeX + fromNormal.Y * bridgeY > 0.0f)
+		{
+			fromNormal.X = -fromNormal.X;
+			fromNormal.Y = -fromNormal.Y;
+		}
+		fromNormal.Normalize();
+
+		Vector3 toNormal(-toWidthY, toWidthX, 0.0f);
+		if (toNormal.X * bridgeX + toNormal.Y * bridgeY > 0.0f)
+		{
+			toNormal.X = -toNormal.X;
+			toNormal.Y = -toNormal.Y;
+		}
+		toNormal.Normalize();
+
+		const Real fromDistance = (pos->x - m_bridgeInfo.from.x) * fromNormal.X
+			+ (pos->y - m_bridgeInfo.from.y) * fromNormal.Y;
+		const Real toDistance = (pos->x - m_bridgeInfo.to.x) * toNormal.X
+			+ (pos->y - m_bridgeInfo.to.y) * toNormal.Y;
+		const Real scale = 0.25f / (fromDistance + toDistance);
+		const Real fromWeight = toDistance * scale;
+		const Real toWeight = fromDistance * scale;
+		const Real fromBlend = 0.25f - fromWeight;
+		const Real toHeight = m_bridgeInfo.to.z
+			+ (m_bridgeInfo.from.z - m_bridgeInfo.to.z) * fromWeight;
+		const Real fromHeight = m_bridgeInfo.from.z
+			+ (m_bridgeInfo.to.z - m_bridgeInfo.from.z) * fromBlend;
+
+		if (normal)
+		{
+			normal->x = 0.0f;
+			normal->y = 0.0f;
+			normal->z = 0.25f;
+		}
+		return toHeight * fromBlend + fromHeight * (0.25f - toWeight);
+	}
+
+	Real t;
+	plane.Compute_Intersection(bottom, top, &t);
+	if (normal)
+	{
+		normal->x = plane.N.X;
+		normal->y = plane.N.Y;
+		normal->z = plane.N.Z;
+	}
+	return t * rayHeight;
+}
 
 // FUNCTION: BFME2 0x0027FFF3 size=60 name=?parseWaypointData@TerrainLogic@@IAE_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool TerrainLogic::parseWaypointData(DataChunkInput &file, DataChunkInfo *info, void *userData)
