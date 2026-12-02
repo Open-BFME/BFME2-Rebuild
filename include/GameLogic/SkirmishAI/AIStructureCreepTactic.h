@@ -25,7 +25,12 @@ public:
 	Rva00573B23 *m_buildRequest; // xfer load constructs this request via 0x00573A9B
 	UnsignedInt m_unk0x64;
 	UnsignedInt m_unk0x68;						// +0x68: create (0x005AB9AF) copies the creator's dword here after the constructor
-	unsigned char m_unk0x6C[0x14];					// +0x6C..+0x80: not shown
+	Int m_unk0x6C;
+	Int m_unk0x70;
+	Int m_unk0x74;
+	Bool m_unk0x78;
+	Bool m_unk0x79;
+	Int m_unk0x7C;
 };
 // SIZE 0x80
 typedef char AIStructureCreepTactic_size[(sizeof(AIStructureCreepTactic) == 0x80) ? 1 : -1];
