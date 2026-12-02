@@ -148,6 +148,23 @@ struct Rva002A996F
 	Real m_closestDistSq;
 };
 
+// One production cost discount granted by an upgrade: the upgrade's name, how many times it is held,
+// and the discount (a fraction of the cost) for the units it names, or for every unit when the name list is
+// empty. Player::getProductionCostChangeBasedOnUpgradeDiscount adds up every entry's answer for a unit.
+struct Rva002ACF02
+{
+	Real rva002ACF02(const AsciiString &templateName);	// the discount for templateName, or zero when the entry does not name it
+
+	AsciiString m_upgradeName;
+	Int m_count;
+	unsigned char m_unk0x08[12];
+	_STL::vector<AsciiString> m_templateNames;
+	Real m_discount;
+};
+typedef char ProductionCostDiscountSize[(sizeof(Rva002ACF02) == 36) ? 1 : -1];
+typedef char ProductionCostDiscountNamesOffset[(offsetof(Rva002ACF02, m_templateNames) == 20) ? 1 : -1];
+typedef char ProductionCostDiscountOffset[(offsetof(Rva002ACF02, m_discount) == 32) ? 1 : -1];
+
 class Player : public Snapshot, public ScienceQueryInterface, public SciencePurchasePointTracker
 {
 public:
@@ -444,7 +461,7 @@ public:
 	Int m_visionSpiedBy[20];	// +0x358 Generals' reference count per player (setUnitsVisionSpied 0x002ABA3D walks 20 counters)
 	UnsignedInt m_visionSpiedMask;	// +0x3A8 rebuilt from the counters by setUnitsVisionSpied; read by 0x002AA21C
 	Int m_livingWorldPlayerID;		// +0x3AC -1 in the ctor; ScaleMoney 0x002A9E36 passes it to TheLivingWorldLogic->findPlayer, PlayerList 0x002A7A6F looks players up by it
-	unsigned char m_unk0x3B0[0xC];		// +0x3B0 a vector
+	_STL::vector<Rva002ACF02> m_productionCostDiscounts;	// +0x3B0
 	ScoreKeeper m_scoreKeeper;		// +0x3BC
 	unsigned char m_unk0x6F4[0x4];		// +0x6F4 a list
 	// SpellRechargeModifierUpgrade's player state: upgradeImplementation 0x004B5F9F counts up

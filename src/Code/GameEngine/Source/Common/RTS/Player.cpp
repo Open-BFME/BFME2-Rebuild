@@ -1450,6 +1450,19 @@ void Player::forbidToBuild(const ThingTemplate *tmpl)
 }
 
 // FUNCTION: BFME2 0x002ACF02 size=79 name=?rva002ACF02@Rva002ACF02@@QAEMABVAsciiString@@@Z evidence=?:placeholder tier=A
+Real Rva002ACF02::rva002ACF02(const AsciiString &templateName)
+{
+	if (templateName.compare(AsciiString::TheEmptyString) == 0)
+		return m_discount;
+	if (m_templateNames.empty())
+		return m_discount;
+	for (_STL::vector<AsciiString>::const_iterator it = m_templateNames.begin(); it != m_templateNames.end(); ++it)
+	{
+		if ((*it).compare(templateName) == 0)
+			return m_discount;
+	}
+	return 0.0f;
+}
 
 // FUNCTION: BFME2 0x002ACF9C size=37 name=?Rva002ACF9CInsert@@YGPAPAXPAPAXPAX0@Z evidence=?:placeholder tier=A
 
@@ -1828,6 +1841,13 @@ void Player::changeBattlePlan(BattlePlanStatus plan, Int delta, BattlePlanBonuse
 // FUNCTION: BFME2 0x002ADC03 size=127 name=?rva002ADC03@Player@@QAEXPAVRva004B5A65Owner@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002ADC82 size=69 name=?getProductionCostChangeBasedOnUpgradeDiscount@Player@@QBEMVAsciiString@@@Z evidence=N:ledger tier=A
+Real Player::getProductionCostChangeBasedOnUpgradeDiscount(AsciiString templateName) const
+{
+	Real discount = 0.0f;
+	for (_STL::vector<Rva002ACF02>::const_iterator it = m_productionCostDiscounts.begin(); it != m_productionCostDiscounts.end(); ++it)
+		discount += const_cast<Rva002ACF02 &>(*it).rva002ACF02(templateName);
+	return discount;
+}
 
 // FUNCTION: BFME2 0x002ADCE1 size=80 name=?rva002ADCE1@Rva000427195@@QAEXABUVideoPair@@@Z evidence=?:placeholder tier=A
 
