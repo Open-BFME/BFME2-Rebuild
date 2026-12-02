@@ -108,6 +108,14 @@ FontCharsClassGdiState::~FontCharsClassGdiState()
 // FUNCTION: BFME2 0x00154630 size=488 name=?Create_GDI_Font@FontCharsClass@@AAEXPBD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00154820 size=26 name=?bfmeGoDWE@BfmeThingDWE@@QAEXXZ evidence=N:ledger tier=A
+void FontCharsClass::bfmeGoDWE()
+{
+	if (GDIFont)
+	{
+		DeleteObject(static_cast<HGDIOBJ>(GDIFont));
+		GDIFont = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00154840 size=74 name=?Is_Font@FontCharsClass@@QAE_NPBDM_NH@Z evidence=N:ledger tier=A
 bool FontCharsClass::Is_Font(const char *name, float point_size, bool is_bold, int grid)
