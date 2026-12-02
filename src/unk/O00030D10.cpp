@@ -13,6 +13,10 @@
 // FUNCTION: BFME2 0x00030A30 size=22 name=?GetChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A50 size=15 name=?GetMMapChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A60 size=11 name=?GetFastBinIndexFromChunkSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int getFastBinIndexFromChunkSize(unsigned int chunkSize)
+{
+	return (chunkSize >> 3) - 2;
+}
 // FUNCTION: BFME2 0x00030A70 size=11 name=?GetPrevChunkIsInUse@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A80 size=11 name=?GetChunkIsMMapped@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A90 size=11 name=?GetChunkIsInternal@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
@@ -35,6 +39,10 @@
 // FUNCTION: BFME2 0x00030BF0 size=11 name=?GetBin@GeneralAllocator@Allocator@EA@@IBEPAUSkipListChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030C00 size=13 name=?SizeIsWithinSmallBinRange@GeneralAllocator@Allocator@EA@@KA_NI@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030C10 size=8 name=?GetSmallBinIndexFromChunkSize@GeneralAllocator@Allocator@EA@@KAHI@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int getSmallBinIndexFromChunkSize(unsigned int chunkSize)
+{
+	return chunkSize >> 3;
+}
 // FUNCTION: BFME2 0x00030C20 size=12 name=?GetFenceChunk@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBUCoreBlock@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030C30 size=8 name=?GetBinBitmapWordFromBinIndex@GeneralAllocator@Allocator@EA@@KAHH@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030C50 size=33 name=?MarkBinBitmapBit@GeneralAllocator@Allocator@EA@@IAEXH@Z evidence=X:map request tier=B hypothesis:legacy-membership
@@ -125,6 +133,12 @@ unsigned int EA::Allocator::GeneralAllocator::GetLargeBinIndexFromChunkSize(unsi
 // FUNCTION: BFME2 0x00031750 size=21 name=?rva00031750@Rva00030C50Heap@@QAEHPAXI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00031770 size=24 name=?GetBinIndexFromChunkSize@@YAII@Z evidence=N:ledger tier=B hypothesis:K
+unsigned int GetBinIndexFromChunkSize(unsigned int chunkSize)
+{
+	if (chunkSize < 512)
+		return chunkSize >> 3;
+	return EA::Allocator::GeneralAllocator::GetLargeBinIndexFromChunkSize(chunkSize);
+}
 
 // FUNCTION: BFME2 0x000317E0 size=12 name=?Rva000317E0Delete@@YAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
