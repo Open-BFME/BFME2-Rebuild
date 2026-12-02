@@ -58,7 +58,6 @@ public:
 	// Snapshot slot 1 at 0x003956E8 also removes the owner from the pathfinder when the castle state at +0x34 is nonzero.
 	virtual void loadPostProcess();
 	virtual UpdateSleepTime update();
-	virtual void vslot02(ObjectID objectID);	// FoundationAIUpdateInterface slot 2
 	virtual void slot46(Int);
 
 	void registerOwnedObject(Object *object);
