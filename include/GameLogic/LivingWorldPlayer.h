@@ -16,6 +16,7 @@ struct RevivalUnitRecord
 };
 
 class LivingWorldArmy;
+class LivingWorldRegion;
 class ThingTemplate;
 class UpgradeTemplate;
 class LivingWorldPlayer
@@ -33,6 +34,9 @@ public:
 	LivingWorldArmy *findArmy(int id);			// 0x002E0A9F: the m_armies entry whose +0x20 id matches (LivingWorldLogic::findPlayerArmy 0x002B488E asks each player)
 	void removeArmy(LivingWorldArmy *army);		// 0x002E10BD: erase it from m_armies, then GameLogic::rva0023D007(army +0x78)
 	void rva002E10BD(LivingWorldArmy *army);		// 0x002E10BD (LivingWorldLogic::destroyArmy 0x002B5B55 passes the army being destroyed)
+	void deleteArmies();					// removes each army's summary from the game logic, deletes the armies
+	void MarkUnitsForUpgrades(LivingWorldRegion *region);	// LivingWorldLogic::AutoMarkUnitsForUpgrades passes each owned region
+	Bool hasArmyInTransit();				// one of the player's armies is still moving
 
 private:
 	unsigned char m_unk0x00[0x14];				// +0x00 not yet recovered
