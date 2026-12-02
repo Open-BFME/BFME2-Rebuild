@@ -38,7 +38,7 @@ public:
 	CastleBehavior(Thing *thing, const ModuleData *moduleData);
 
 	// BehaviorModuleInterface slot 3: the CreateModuleInterface base of this behavior (null-checked).
-	virtual CreateModuleInterface *getCreate() { return this; }
+	virtual CreateModuleInterface *getCreate();
 
 	// CreateModuleInterface at +0x30 (table 0x0081A680).
 	virtual void onCreate();
