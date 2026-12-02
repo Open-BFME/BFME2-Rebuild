@@ -4,6 +4,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/AttributeModifierPoolUpdate.h"
+#include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
 // FUNCTION: BFME2 0x004030EF size=58 name=?rva004030EF@Rva0022B46BSubsystem@@QAEHPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403129 size=7 name=?get@Rva00403129@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
@@ -14,6 +15,10 @@
 // FUNCTION: BFME2 0x00403170 size=89 name=?rva00403170@AttributeModifierPoolUpdate@@QAE_NIPBXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004031C9 size=20 name=?rva004031C9@AttributeModifierPoolUpdate@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004031DD size=22 name=?isCategoryDisabled@AttributeModifierPoolUpdate@@QAEEH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+UnsignedByte AttributeModifierPoolUpdate::isCategoryDisabled(Int category)
+{
+	return TheGameLogic->getFrame() < m_categoryDisabledUntilFrame[category];
+}
 // FUNCTION: BFME2 0x004031F3 size=64 name=?rva004031F3@Rva004031F3@@QAEXPAUObj@@PAUInfo@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403233 size=71 name=?Rva00403233Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0040327B size=88 name=?rva0040327B@Rva0040327B@@QAEPAXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
