@@ -1,6 +1,8 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G000B225A name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "WWMath/Matrix3D.h"
+
 // FUNCTION: BFME2 0x000B225A size=4 name=?get@AIAttackMeleeEngageState@@QBEEXZ evidence=S:strong (vtable-slot) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B225E size=7 name=?get@Rva000B225EDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2265 size=7 name=?get@Rva000B2265DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -33,6 +35,34 @@
 // FUNCTION: BFME2 0x000B2456 size=66 name=?Translate_Z@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2498 size=204 name=?Rotate_X@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2564 size=252 name=?Pre_Rotate_Z@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void Matrix3D::Pre_Rotate_Z(float theta)
+{
+	float cosine = cosf(theta);
+	float sine = sinf(theta);
+	float first;
+	float second;
+
+	first = Row[0][0];
+	second = Row[1][0];
+	Row[0][0] = cosine * first - sine * second;
+	Row[1][0] = sine * first + cosine * second;
+
+	first = Row[0][1];
+	second = Row[1][1];
+	Row[0][1] = cosine * first - sine * second;
+	Row[1][1] = sine * first + cosine * second;
+
+	first = Row[0][2];
+	second = Row[1][2];
+	Row[0][2] = cosine * first - sine * second;
+	Row[1][2] = sine * first + cosine * second;
+
+	first = Row[0][3];
+	second = Row[1][3];
+	Row[0][3] = cosine * first - sine * second;
+	Row[1][3] = sine * first + cosine * second;
+}
+
 // FUNCTION: BFME2 0x000B2660 size=29 name=?submul@@YAMABVVector4@@MMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B267D size=552 name=?mul@Matrix3D@@QAEXABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B28A5 size=26 name=?set@Rva001BDA20@@QAEXABVRva0036CA00Str@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
