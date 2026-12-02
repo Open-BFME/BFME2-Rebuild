@@ -42,6 +42,27 @@ struct TSkillSet
     ScienceType m_skills[MAX_AI_UPGRADES];
 };
 
+// Zero Hour's AISideInfo: one side's block of the AIData INI (SideInfo), chained from
+// TAiData::m_sideInfo. Zero Hour's member order fits every offset AIPlayer::doUpgradesAndSkills
+// reads (the side name, the five skill sets, the link); the gatherer counts and the base defense
+// structure are not read by any written function yet.
+class AISideInfo
+{
+public:
+	virtual ~AISideInfo();				// slot 0: TAiData's destructor deletes the chain through it
+	AsciiString m_side;					// +0x04
+	Int m_easy;							// +0x08
+	Int m_normal;						// +0x0C
+	Int m_hard;							// +0x10
+	TSkillSet m_skillSet1;				// +0x14
+	TSkillSet m_skillSet2;				// +0x68
+	TSkillSet m_skillSet3;				// +0xBC
+	TSkillSet m_skillSet4;				// +0x110
+	TSkillSet m_skillSet5;				// +0x164
+	AsciiString m_baseDefenseStructure1;	// +0x1B8
+	AISideInfo *m_next;					// +0x1BC
+};
+
 class TAiData : public Snapshot
 {
 public:
@@ -123,7 +144,8 @@ public:
 	Real m_lowLodTreeScale;                                // +0xE8 LowLodTreeScale
 	Bool m_disableTrees;                                   // +0xEC DisableTrees
 	Real m_artilleryMaxFriendlyFire;                       // +0xF0 ArtilleryMaxFriendlyFire; percent
-	unsigned char m_unk0xF4[8];
+	AISideInfo *m_sideInfo;								// +0xF4 head of the SideInfo chain (addSideInfo pushes onto it)
+	unsigned char m_unk0xF8[4];
 	AIAttackPrioritySet *m_attackPrioritySets;			// +0xFC head of the attack-priority sets of the AttackPriority INI block (ScriptEngine::getAttackInfo 0x00205DDD walks it)
 	TAiData *m_next;                                      // +0x100, the override chain AI::reset 0x002FEB3A unwinds
 	Int m_buildPhase1PerSecondPriorityModifier;            // +0x104 BuildPhase1_PerSecondPriorityModifier
