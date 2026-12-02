@@ -165,8 +165,21 @@ PathfindCell *PathfindLayer::getCell(Int x, Int y)
 }
 
 // FUNCTION: BFME2 0x0036666B size=16 name=?rva0036666B@Rva0036666B@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindLayer::isInUse()
+{
+	return m_unk0x34 != 0 || m_areas != NULL;
+}
 
 // FUNCTION: BFME2 0x0036667B size=75 name=?rva0036667B@Rva0036667B@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:Z
+void PathfindLayer::setZone(Int zone)
+{
+	m_unk0x2C = zone;
+	for (Int x = 0; x < m_width; ++x)
+	{
+		for (Int y = 0; y < m_height; ++y)
+			m_layerCells[x][y].m_unk0x08 = (UnsignedShort)zone;
+	}
+}
 
 // FUNCTION: BFME2 0x003666C6 size=55 name=??0PathfindLayer@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 PathfindLayer::PathfindLayer()

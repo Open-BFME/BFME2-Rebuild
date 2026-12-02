@@ -47,6 +47,13 @@ public:
 	virtual void *getOwnerId();
 };
 
+// The clans panel's reset (retail 0x0057F34D).
+class Rva0057F34D : public AptMpClans
+{
+public:
+	void rva0057F34D();
+};
+
 typedef char AptMpClansSizeCheck[sizeof(AptMpClans) == 0xB4 ? 1 : -1];
 typedef char AptMpSetupClansSizeCheck[sizeof(AptMpSetupClans) == 0xB4 ? 1 : -1];
 typedef char AptMpClansTargetOffset[offsetof(AptMpClans, m_target) == 0x9C ? 1 : -1];

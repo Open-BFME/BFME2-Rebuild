@@ -81,7 +81,7 @@ public:
 };
 
 // The clans sub-panel at +0x190 (the map spells its owner Rva0057F2DE): the text of its +0xA0 combo box, trimmed (HandleClanChange 0x004409D2).
-class Rva0057F2DE
+class Rva0057F2DE : public AptMpClans
 {
 public:
 	UnicodeString rva0057F3A9();										// 0x0057F3A9
