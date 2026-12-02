@@ -224,6 +224,13 @@ struct ExamineCellsStruct			// cellCallback 0x002F5925; the neighbour examinatio
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
 };
 
+// AdjustToNearestGroundCell's spiral test: the cell at (x, y) exists and lies on the ground layer.
+struct NearestGroundCellTest
+{
+	Bool test(Int x, Int y);
+	Pathfinder *m_pathfinder;
+};
+
 // Pathfinder. SIZE 0x1D200: AI's ctor 0x002FEA85 allocates 0x1D200 before
 // calling Pathfinder's ctor 0x002F6E22.
 //  - bases: PathfindServicesInterface (+0, table 0x00C05408) and Snapshot
@@ -356,6 +363,22 @@ public:
 	// Coord3D form calls it with centerInCell true and passes the result on).
 	static ICoord2D *worldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
 	Bool validMovementPosition(const PathfindMoveCheck *check, PathfindCell *cell);	// 0x002E6DC4 (Zero Hour's role; the map files it under a placeholder class, but every caller passes the Pathfinder in ecx)
+	ICoord2D worldToCellClamped(Bool centerInCell, const Coord3D *pos);	// the cell under pos, clamped to m_extent
+	ICoord2D worldToCellInExtent(Bool centerInCell, const Coord3D *pos);	// the cell under pos; x is -1 when it lies outside m_extent
+	PathfindCell *getClampedCell(PathfindLayerEnum layer, const Coord3D *pos);	// the cell under pos, clamped to m_extent
+	Int getOverlapUnits(Object *obj, Int *units);	// _GetOverlapUnits at the object's own position
+	Int getAdjacentUnits(Object *obj, Int *units);	// _GetAdjacentUnits at the object's own position
+
+	// An object's footprint in cells: Zero Hour's getRadiusAndCenter, split in BFME 2 into the diameter
+	// and helpers that derive the radius, the centre flag and the footprint cell from it (cdecl statics).
+	static Int getObjectPathDiameter(const Object *obj);	// 1 to 2*max+1 cells (max 4 for monsters, hordes and ships, else 2); the template's PathfindDiameter overrides the geometry
+	static Bool isOddPathDiameter(const Object *obj);		// the footprint has a centre cell
+	static void getRadiusAndCenter(const Object *obj, Int &iRadius, Bool &center);	// (Zero Hour name) half the diameter and whether it is odd
+	static void getRadiusLowAndHigh(const Object *obj, Int &radiusLow, Int &radiusHigh);	// the diameter split into its lower and upper halves
+	static ICoord2D *worldToCellForObject(ICoord2D *cell, const Object *obj, const Coord3D *pos);	// worldToCell centred for the object's footprint
+	ICoord2D worldToCellInExtentForObject(const Object *obj, const Coord3D *pos);
+	static Coord3D cellToWorldForObject(const Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer);
+	static Coord3D cellToWorldForObject(const Object *obj, const ICoord2D &cell, PathfindLayerEnum layer);
 
 	// Line walks (Zero Hour names; see the callback structs above). The
 	// Coord3D form converts both ends with worldToCell (0x002F0C78 and its
@@ -366,6 +389,12 @@ public:
 	Int iterateCellsAlongLine(const Coord3D *startWorld, const Coord3D *endWorld, PathfindLayerEnum layer, Callback *callback);
 	template <class Callback>
 	Int iterateCellsAlongLine(const ICoord2D *start, const ICoord2D *end, PathfindLayerEnum layer, Callback *callback);
+
+	// Spiral search (retail logs it as "IterateCircular1"): tests the centre, then square rings around it
+	// until maxCells cells were visited, keeping the passing cell nearest the centre; the test object's
+	// test(x, y) decides. Each instantiation calls its test out of line.
+	template <class Func>
+	Bool iterateCircular1(const ICoord2D *center, Int maxCells, ICoord2D *found, Func *func);
 
 protected:
 	virtual void loadPostProcess() {}			// Snapshot slot 1 (folded 0x000B3FD0)
