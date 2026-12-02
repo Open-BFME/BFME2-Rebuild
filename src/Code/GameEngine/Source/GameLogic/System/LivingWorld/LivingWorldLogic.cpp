@@ -20,6 +20,9 @@
 #include "Common/GlobalData.h"
 #include "Common/Xfer.h"
 #include "GameClient/GameClient.h"
+#include "GameLogic/DelayedEventModule.h"
+#include "GameLogic/LivingWorldMessage.h"
+#include "GameLogic/LivingWorldMovieBeacon.h"
 #include "GameLogic/LivingWorldRegion.h"
 #include "GameLogic/LivingWorldXfer.h"
 #include "GameLogic/SpawnArmy.h"
@@ -395,8 +398,18 @@ void LivingWorldLogic::startAlertTimer()
 // FUNCTION: BFME2 0x002B35F7 size=42 name=?rva002B35F7@Rva002BA8F1Logic@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B3621 size=23 name=?rva002B3621@Rva002B4C09@@QAE_NXZ evidence=?:placeholder tier=A
+Bool LivingWorldLogic::isMessageModal()
+{
+	return m_currentMessage.get() && m_currentMessage.get()->m_modal;
+}
 
 // FUNCTION: BFME2 0x002B3638 size=49 name=?rva002B3638@Rva002B5BBA@@QAE?AUTreeHintRef00217D4C@@XZ evidence=?:placeholder tier=A
+AptRef<LivingWorldMessage> LivingWorldLogic::peekMessage()
+{
+	if (!m_messages.empty())
+		return m_messages.front();
+	return AptRef<LivingWorldMessage>();
+}
 
 // FUNCTION: BFME2 0x002B3669 size=19 name=?rva002B3669@Rva002BA8F1Logic@@QAE_NXZ evidence=?:placeholder tier=A
 
@@ -415,6 +428,15 @@ Bool LivingWorldLogic::hasNoPlayers()
 }
 
 // FUNCTION: BFME2 0x002B3769 size=75 name=?rva002B3769@Rva002B3769@@QBEPAURva002B3769Entry@@H@Z evidence=?:placeholder tier=A
+LivingWorldMovieBeacon *LivingWorldLogic::findMovieBeacon(Int id) const
+{
+	for (unsigned int i = 0; i < m_movieBeacons.size(); ++i)
+	{
+		if (m_movieBeacons[i]->m_id == id)
+			return m_movieBeacons[i];
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002B37B4 size=75 name=?rva002B37B4@Rva002B37B4@@QAEXPAURva002B37B4P1@@PAURva002B37B4P2@@@Z evidence=?:placeholder tier=A
 
@@ -427,6 +449,15 @@ Bool LivingWorldLogic::hasNoPlayers()
 // FUNCTION: BFME2 0x002B388D size=22 name=?scheduleNullable@Refresh0023FA80Primary@@QAEXPAVRefresh0023FA80AI@@PAVRefresh0023FA80Object@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002B38A3 size=47 name=?rva002B38A3@Rva002B38A3@@QAEPAXH@Z evidence=?:placeholder tier=A
+DelayedEventModule *LivingWorldLogic::findDelayedEvent(Int type)
+{
+	for (_STL::vector<DelayedEventModule *>::iterator it = m_delayedEvents.begin(); it != m_delayedEvents.end(); ++it)
+	{
+		if ((*it)->getType() == type)
+			return *it;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002B38D2 size=37 name=?ValidatePlayers@LivingWorldLogic@@QAEXXZ evidence=N:ledger tier=A
 void LivingWorldLogic::ValidatePlayers()
@@ -627,6 +658,12 @@ Bool LivingWorldLogic::isArmyRetreating(LivingWorldArmy *army)
 }
 
 // FUNCTION: BFME2 0x002B4C09 size=44 name=?rva002B4C09@Rva002B4C09@@QAE_NXZ evidence=?:placeholder tier=A
+Bool LivingWorldLogic::isMovementPhaseIdle()
+{
+	if ((m_turnPhase == 1 || m_turnPhase == 5) && !isMessageModal() && m_messages.empty())
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x002B4C35 size=184 name=?EnforceArmyRegionOwnership@LivingWorldLogic@@QAEXXZ evidence=N:ledger tier=A
 
@@ -657,6 +694,11 @@ int LivingWorldLogic::rva002B4DE2()
 }
 
 // FUNCTION: BFME2 0x002B4E6D size=22 name=?rva002B4E6D@Rva002B4CED@@QAEXPAURva002B4E6DArg@@@Z evidence=?:placeholder tier=A
+void LivingWorldLogic::playMovieBeacon(LivingWorldMovieBeacon *beacon)
+{
+	m_campaignAdvancePending = beacon->m_playNextActAfterMovie;
+	removeMovieBeacon(beacon);
+}
 
 // FUNCTION: BFME2 0x002B4E83 size=233 name=?rva002B4E83@Rva002B4E83@@QAEXPAVRva002E0687@@@Z evidence=?:placeholder tier=A
 
@@ -665,6 +707,15 @@ int LivingWorldLogic::rva002B4DE2()
 // FUNCTION: BFME2 0x002B5023 size=80 name=?rva002B5023@Rva002B5023Owner@@QAEXPAVGlo012F1028Entry@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B5073 size=74 name=?rva002B5073@Rva002B5073@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool LivingWorldLogic::hasDelayedEventOfType(Int typeMask)
+{
+	for (UnsignedInt i = 0; i < m_delayedEvents.size(); ++i)
+	{
+		if (typeMask & m_delayedEvents[i]->getType())
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002B50BD size=129 name=?rva002B50BD@@YAHM_N@Z evidence=?:placeholder tier=A
 
@@ -909,6 +960,15 @@ void LivingWorldLogic::destroyArmyByID(Int id)
 // FUNCTION: BFME2 0x002B6875 size=53 name=?rva002B6875@Rva002B4C09@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B68AA size=86 name=?rva002B68AA@Rva002B68AA@@QAEPAUFindElem002B68AA@@ABVAsciiString@@@Z evidence=?:placeholder tier=A
+LivingWorldMovieBeacon *LivingWorldLogic::findMovieBeacon(const AsciiString &eventName)
+{
+	for (unsigned int i = 0; i < m_movieBeacons.size(); ++i)
+	{
+		if (m_movieBeacons[i]->m_eventName.compare(eventName) == 0)
+			return m_movieBeacons[i];
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002B6900 size=63 name=?rva002B6900@Rva002B6900@@QAEXXZ evidence=?:placeholder tier=A
 void LivingWorldLogic::deleteRegionAwardDisputes()
@@ -1053,8 +1113,25 @@ void LivingWorldLogic::endArmyTurns()
 }
 
 // FUNCTION: BFME2 0x002B7C74 size=143 name=?rva002B7C74@Rva002B7C74@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldLogic::deleteDelayedEvents()
+{
+	unsigned int i;
+	for (i = 0; i < m_delayedEvents.size(); ++i)
+		::delete m_delayedEvents[i];
+	for (i = 0; i < m_queuedDelayedEvents.size(); ++i)
+		::delete m_queuedDelayedEvents[i];
+	m_delayedEvents.clear();
+	m_queuedDelayedEvents.clear();
+}
 
 // FUNCTION: BFME2 0x002B7D03 size=77 name=?rva002B7D03@Glo012F1028Type@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldLogic::activateQueuedDelayedEvents()
+{
+	m_delayedEvents.swap(m_queuedDelayedEvents);
+	for (DelayedEventModule **it = m_queuedDelayedEvents.begin(); it != m_queuedDelayedEvents.end(); ++it)
+		::delete *it;
+	m_queuedDelayedEvents.clear();
+}
 
 // FUNCTION: BFME2 0x002B7D50 size=65 name=?j_00008c0b@Glo012F1028Type@@QAEXXZ evidence=N:ledger tier=A
 

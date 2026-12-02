@@ -110,6 +110,8 @@ public:
 	Bool isArmyRetreating(LivingWorldArmy *army);
 	Bool isAnyArmyInTransit();
 	Bool isMessageModal();				// the message on screen holds the turn
+	AptRef<LivingWorldMessage> peekMessage();		// the first queued message, null when none waits
+	Bool isMovementPhaseIdle();			// a movement phase with no message showing or queued
 	Bool allRetreatsResolved();			// every retreating army has its move under way
 	Bool localRetreatsResolved();			// the same for the local player's retreating armies
 	Bool IsLocalPlayerAllowedToEndPhase();
@@ -130,11 +132,15 @@ public:
 	Bool canOrderArmy(LivingWorldArmy *army);
 	void haltArmy(LivingWorldArmy *army, Int flags);	// an army we may order stops where it is
 	Bool hasUnresolvedDisputes() const;
+	DelayedEventModule *findDelayedEvent(Int type);
+	Bool hasDelayedEventOfType(Int typeMask);		// a running delayed event's type bit is in the mask
 
 	// Campaign movie beacons: playing one removes it.
+	LivingWorldMovieBeacon *findMovieBeacon(Int id) const;
 	LivingWorldMovieBeacon *findMovieBeacon(const AsciiString &eventName);
 	void removeMovieBeacon(LivingWorldMovieBeacon *beacon);
 	void removeMovieBeacon(const AsciiString &eventName);
+	void playMovieBeacon(LivingWorldMovieBeacon *beacon);
 
 	// Fresh ids for the objects the campaign creates; each counter is saved with the logic.
 	Int allocateBuildingID();
@@ -144,6 +150,8 @@ public:
 	void deleteCityArmies();
 	void clearArmies();
 	void deleteRegionAwardDisputes();
+	void deleteDelayedEvents();
+	void activateQueuedDelayedEvents();		// the queued delayed events replace the running ones, which are deleted
 
 	// Save games.
 	void xferCampaignState(Xfer *xfer);			// the turn state, players, armies, delayed victories and disputes (version 7)
