@@ -62,35 +62,29 @@ Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 // FUNCTION: BFME2 0x000AC40D size=185 name=?setDrawOrg@WorldHeightMap@@QAE_NHH@Z evidence=N:ledger tier=B hypothesis:K
 Bool WorldHeightMap::setDrawOrg(Int xOrg, Int yOrg)
 {
-	Int newX = xOrg;
-	Int newY = yOrg;
-	Int newWidth = m_drawWidthX;
-	Int newHeight = m_drawHeightY;
-	const GlobalData *globalData = TheWritableGlobalData;
-
-	if (globalData && globalData->m_stretchTerrain) {
+	Int newX, newY;
+	Int newWidth, newHeight;
+	newX = xOrg;
+	newY = yOrg;
+	newWidth = m_drawWidthX;
+	newHeight = m_drawHeightY;
+	if (TheWritableGlobalData && TheWritableGlobalData->m_stretchTerrain) {
 		newWidth = STRETCH_DRAW_WIDTH;
 		newHeight = STRETCH_DRAW_HEIGHT;
 	}
-	if (globalData && globalData->m_drawEntireTerrain) {
+	if (TheWritableGlobalData && TheWritableGlobalData->m_drawEntireTerrain) {
 		newWidth = m_width;
 		newHeight = m_height;
 	}
-	if (newWidth > m_width)
-		newWidth = m_width;
-	if (newHeight > m_height)
-		newHeight = m_height;
-	if (newX > m_width - newWidth)
-		newX = m_width - newWidth;
-	if (newX < 0)
-		newX = 0;
-	if (newY > m_height - newHeight)
-		newY = m_height - newHeight;
-	if (newY < 0)
-		newY = 0;
-
-	if (m_drawOriginX != newX || m_drawOriginY != newY ||
-		m_drawWidthX != newWidth || m_drawHeightY != newHeight) {
+	if (newWidth > m_width) newWidth = m_width;
+	if (newHeight > m_height) newHeight = m_height;
+	if (newX > m_width - newWidth) newX = m_width - newWidth;
+	if (newX < 0) newX = 0;
+	if (newY > m_height - newHeight) newY = m_height - newHeight;
+	if (newY < 0) newY = 0;
+	Bool anythingDifferent = (m_drawOriginX != newX) || (m_drawOriginY != newY) ||
+		(m_drawWidthX != newWidth) || (m_drawHeightY != newHeight);
+	if (anythingDifferent) {
 		m_drawOriginX = newX;
 		m_drawOriginY = newY;
 		m_drawWidthX = newWidth;
