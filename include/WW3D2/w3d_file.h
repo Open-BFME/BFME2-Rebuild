@@ -187,6 +187,27 @@ enum
 
 #define W3D_HTREE_VERSION_3_0 0x30000
 
+// An uncompressed hierarchical animation: the header record (HRawAnimClass::Load_W3D reads 0x2C bytes) and then one
+// chunk per motion or visibility channel.
+enum
+{
+	W3D_CHUNK_ANIMATION_HEADER = 0x201,
+	W3D_CHUNK_ANIMATION_CHANNEL = 0x202,
+	W3D_CHUNK_BIT_CHANNEL = 0x203
+};
+
+#define W3D_HANIM_VERSION_3_0 0x30000
+
+struct W3dAnimHeaderStruct
+{
+	unsigned long Version;		// +0x00
+	char Name[16];			// +0x04
+	char HierarchyName[16];		// +0x14
+	unsigned long NumFrames;	// +0x24
+	unsigned long FrameRate;	// +0x28
+};
+typedef char W3dAnimHeaderStructSize[(sizeof(W3dAnimHeaderStruct) == 0x2C) ? 1 : -1];
+
 struct W3dQuaternionStruct
 {
 	float Q[4];		// +0x0

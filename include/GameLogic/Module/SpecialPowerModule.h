@@ -118,6 +118,7 @@ public:
 class SpecialPowerModule : public BehaviorModule, public SpecialPowerModuleInterface
 {
 public:
+	void synchronizeTimer(SpecialPowerModule *source);	// ToggleMountedSpecialAbilityUpdate copies a rider's timer
 	SpecialPowerModule(Thing *thing, const ModuleData *moduleData);		// 0x00493C5A
 
 	// BehaviorModuleInterface slot 8 returns the special-power interface at +0x10.

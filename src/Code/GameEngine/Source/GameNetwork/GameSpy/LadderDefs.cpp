@@ -5,7 +5,43 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
+
+#include "GameNetwork/GameSpy/LadderDefs.h"
+
 // FUNCTION: BFME2 0x0054D74B size=151 name=?findLadder@LadderList@@QAEPBVLadderInfo@@ABVAsciiString@@G@Z evidence=N:ledger tier=B hypothesis:name:Z
+const LadderInfo *LadderList::findLadder(const AsciiString &addr, UnsignedShort port)
+{
+	LadderInfoList::const_iterator cit;
+
+	for (cit = m_specialLadders.begin(); cit != m_specialLadders.end(); ++cit)
+	{
+		const LadderInfo *li = *cit;
+		if (li->address == addr && li->port == port)
+		{
+			return li;
+		}
+	}
+
+	for (cit = m_standardLadders.begin(); cit != m_standardLadders.end(); ++cit)
+	{
+		const LadderInfo *li = *cit;
+		if (li->address == addr && li->port == port)
+		{
+			return li;
+		}
+	}
+
+	for (cit = m_localLadders.begin(); cit != m_localLadders.end(); ++cit)
+	{
+		const LadderInfo *li = *cit;
+		if (li->address == addr && li->port == port)
+		{
+			return li;
+		}
+	}
+
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0054DA41 size=2234 name=?parseLadder@@YAPAVLadderInfo@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:Z
 

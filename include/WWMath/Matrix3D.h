@@ -81,6 +81,8 @@ public:
 	int Is_Orthogonal() const;											// 0x00712D90
 	static bool Solve_Linear_System(Matrix3D &system);					// 0x00712F30
 	void Set(const Quaternion &rot, const Vector3 &pos);				// 0x00713260
+	void Set(const Vector3 &axis, float s, float c);
+	void Set(const Vector3 &axis, float angle);
 	void Get_Inverse(Matrix3D &set_inverse) const;						// 0x00713290
 	static void Multiply(const Matrix3D &a, const Matrix3D &b, Matrix3D *res);	// 0x00713540
 	void Re_Orthogonalize();											// 0x00713810
@@ -186,6 +188,8 @@ public:
 	void Rotate_Y(float s, float c);
 	void Rotate_Z(float theta);
 	void Rotate_Z(float s, float c);
+	// Uniform scale of the three axes (Zero Hour's matrix3d.h); the translation is untouched.
+	void Scale(float scale);
 	// Pre-multiplying the rotation part (Zero Hour's matrix3d.h): retail expands all of them in place.
 	void In_Place_Pre_Rotate_X(float theta);	// the map's out-of-line copy: 0x000E9E27
 	void In_Place_Pre_Rotate_Y(float theta);	// the map's out-of-line copy: 0x000E9EF3
@@ -301,6 +305,19 @@ WWINLINE void Matrix3D::Rotate_Y(float theta)
 	tmp1 = Row[2][0]; tmp2 = Row[2][2];
 	Row[2][0] = (float)(c*tmp1 - s*tmp2);
 	Row[2][2] = (float)(s*tmp1 + c*tmp2);
+}
+
+WWINLINE void Matrix3D::Scale(float scale)
+{
+	Row[0][0] *= scale;
+	Row[1][0] *= scale;
+	Row[2][0] *= scale;
+	Row[0][1] *= scale;
+	Row[1][1] *= scale;
+	Row[2][1] *= scale;
+	Row[0][2] *= scale;
+	Row[1][2] *= scale;
+	Row[2][2] *= scale;
 }
 
 WWINLINE void Matrix3D::Rotate_Z(float theta)

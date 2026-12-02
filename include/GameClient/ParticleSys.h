@@ -94,6 +94,7 @@ public:
 	ParticleSystemHandle findParticleSystemByID(ParticleSystemID id);
 	int rva001F5AA4(ParticleSystemTemplate *, const Object *, int);
 	void destroyParticleSystemByID(ParticleSystemID id);
+	void destroyAttachedSystems(Object *obj);
 
 protected:
 	virtual void loadPostProcess();
