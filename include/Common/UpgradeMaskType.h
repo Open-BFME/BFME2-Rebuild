@@ -52,6 +52,8 @@ struct UpgradeMaskType
 // 0x0045F4C2 (map ?Rva0045F4C2NotEqual@@YA_NPBX0@Z, evidence=?:placeholder): true when the two masks differ in any word
 Bool operator!=(const UpgradeMaskType &a, const UpgradeMaskType &b);
 // SIZE 0x80
+// True when both masks hold the same bits (a memcmp of the whole mask).
+Bool operator==(const UpgradeMaskType &left, const UpgradeMaskType &right);
 typedef char UpgradeMaskType_size[(sizeof(UpgradeMaskType) == 0x80) ? 1 : -1];
 
 #endif
