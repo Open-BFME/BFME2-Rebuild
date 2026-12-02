@@ -36,6 +36,23 @@ void Path::skipNonPortalNodes()
 }
 
 // FUNCTION: BFME2 0x00363AA8 size=47 name=?GetNextPortalID@Path@@QAEHXZ evidence=N:ledger tier=A
+Int Path::GetNextPortalID()
+{
+	if (!m_path)
+		return 0x7FFFFFFF;
+	PathNode *node = m_unk0x10;
+	if (!node)
+		return 0x7FFFFFFF;
+
+	// The first node from the current one on that carries a portal id; 0x7FFFFFFF marks none.
+	const Int noPortal = 0x7FFFFFFF;
+	for (; node; node = node->m_next)
+	{
+		if (node->m_id != noPortal)
+			break;
+	}
+	return node ? node->m_id : noPortal;
+}
 // FUNCTION: BFME2 0x00363AD7 size=77 name=?rva00363AD7@Rva003638BA@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00363B24 size=17 name=?SetLastNodePortal@Path@@QAEXH@Z evidence=N:ledger tier=A
