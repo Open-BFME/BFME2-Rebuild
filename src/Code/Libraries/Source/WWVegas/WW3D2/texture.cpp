@@ -195,6 +195,14 @@ const char *TextureAsset::Factory::GetName(void)
 
 
 // FUNCTION: BFME2 0x00131C63 size=66 name=?PreLoad@Factory@TextureAsset@@QAEXXZ evidence=N:ledger tier=A
+void TextureAsset::Factory::PreLoad(void)
+{
+	m_impl = new Impl;
+	m_impl->m_unk44 = m_unk30;
+	m_impl->m_unk4C = m_unk34;
+	m_impl->QualityLevel = m_qualityLevel;
+	m_impl->PreLoad(m_name.Peek_Buffer());
+}
 
 // FUNCTION: BFME2 0x00131CA5 size=46 name=?PreLoad@MissingFactory@TextureAsset@@QAEXXZ evidence=N:ledger tier=A
 void TextureAsset::MissingFactory::PreLoad(void)

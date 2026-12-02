@@ -4,9 +4,23 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/INI.h"
+#include "Common/AsciiString.h"
 // FUNCTION: BFME2 0x005EFF68 size=31 name=?Rva005EFF68@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void Rva005EFF68(INI *ini, void *instance, void *store, const void *userData)
+{
+	AsciiString *names = static_cast<AsciiString *>(instance) + 2;
+	AsciiString *name = names + *static_cast<const int *>(userData);
+	INI::parseAsciiString(ini, name, name, 0);
+}
 
 // FUNCTION: BFME2 0x005EFF87 size=31 name=?Rva005EFF87@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005EFF87(INI *ini, void *instance, void *store, const void *userData)
+{
+	AsciiString *names = static_cast<AsciiString *>(instance) + 7;
+	AsciiString *name = names + *static_cast<const int *>(userData);
+	INI::parseAsciiString(ini, name, name, 0);
+}
 
 // FUNCTION: BFME2 0x005EFFA6 size=134 name=?rva005EFFA6@MappedImageCache@@UAEXPAVINI@@@Z evidence=?:placeholder tier=B hypothesis:K
 
