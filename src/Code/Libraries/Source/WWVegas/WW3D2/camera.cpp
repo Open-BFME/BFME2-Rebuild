@@ -149,7 +149,7 @@ void CameraClass::Convert_Old(Vector3 &point)
 // FUNCTION: BFME2 0x00133E80 size=89 name=?Compute_Projected_Sphere_Radius@CameraClass@@QAEMMM@Z evidence=N:ledger tier=B hypothesis:Z
 float CameraClass::Compute_Projected_Sphere_Radius(float dist, float radius)
 {
-	Vector4 result = ProjectionTransform * Vector4(radius, 0.0f, dist, 1.0f);
+	Vector4 result = Transform_Vector4(ProjectionTransform, Vector4(radius, 0.0f, dist, 1.0f));
 	return result.X / result.W;
 }
 

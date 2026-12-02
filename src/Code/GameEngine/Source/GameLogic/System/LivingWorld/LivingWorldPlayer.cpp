@@ -15,6 +15,7 @@
 #include "GameLogic/LivingWorldRegion.h"
 #include "GameLogic/LivingWorldArmy.h"
 #include "GameLogic/GameLogic.h"
+#include "Common/MultiplayerSettings.h"
 #include <algorithm>
 
 // The campaign logic singleton (its symbol is ?TheLivingWorldLogic@@3PAVLivingWorldLogic@@A).
@@ -96,6 +97,22 @@ bool LivingWorldPlayer::rva002E0B30()
 // FUNCTION: BFME2 0x002E0F81 size=16 name=?rva002E0F81@Rva002E0C68@@QAEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0F91 size=112 name=?SetColorIndex@LivingWorldPlayer@@QAEXH@Z evidence=N:ledger
+void LivingWorldPlayer::SetColorIndex(int index)
+{
+	if (m_colorIndex == index)
+		return;
+	if (TheMultiplayerSettings != 0 && index >= 0 && index < TheMultiplayerSettings->getNumColors())
+	{
+		m_colorIndex = index;
+		MultiplayerColorDefinition *color = TheMultiplayerSettings->getColor(index);
+		if (color != 0)
+		{
+			m_mapColor = color->m_livingWorldColor;
+			m_color = color->m_rgbColor;
+			m_bannerColor = color->m_livingWorldBannerColor;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002E1001 size=69 name=?GetNumRegionsOwned@LivingWorldPlayer@@QAEHXZ evidence=N:ledger
 int LivingWorldPlayer::GetNumRegionsOwned()

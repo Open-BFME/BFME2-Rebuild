@@ -16,6 +16,7 @@ public:
 
 	void rva005DD1D0(const char *text);
 	void rva005DD0EB(int tab);
+	void rva005DD48C();
 	void ColorExtern(int index, char *text, bool query);
 
 private:
