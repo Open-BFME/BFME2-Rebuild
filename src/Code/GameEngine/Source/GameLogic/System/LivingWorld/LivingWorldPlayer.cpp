@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include <vector>
 #include "Common/Upgrade.h"
+#include "Common/MultiplayerSettings.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
 #include "GameLogic/LivingWorldPlayer.h"
@@ -96,6 +97,19 @@ bool LivingWorldPlayer::rva002E0B30()
 // FUNCTION: BFME2 0x002E0F81 size=16 name=?rva002E0F81@Rva002E0C68@@QAEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0F91 size=112 name=?SetColorIndex@LivingWorldPlayer@@QAEXH@Z evidence=N:ledger
+void LivingWorldPlayer::SetColorIndex(int index)
+{
+	if (m_colorIndex == index || TheMultiplayerSettings == NULL || index < 0 || index >= TheMultiplayerSettings->getNumColors())
+		return;
+	m_colorIndex = index;
+	MultiplayerColorDefinition *def = TheMultiplayerSettings->getColor(index);
+	if (def != NULL)
+	{
+		m_livingWorldColor = def->m_livingWorldColor;
+		m_rgbColor = def->m_rgbColor;
+		m_livingWorldBannerColor = def->m_livingWorldBannerColor;
+	}
+}
 
 // FUNCTION: BFME2 0x002E1001 size=69 name=?GetNumRegionsOwned@LivingWorldPlayer@@QAEHXZ evidence=N:ledger
 int LivingWorldPlayer::GetNumRegionsOwned()

@@ -3,6 +3,7 @@
 #define BFME2_LIVINGWORLDPLAYER_H
 
 #include "Common/AsciiString.h"
+#include "Common/RGBColor.h"
 #include "Common/UpgradeMaskType.h"
 #include "Common/Vector.h"
 
@@ -24,6 +25,7 @@ public:
 	void AddUpgrade(UpgradeTemplate *upgrade, bool persistentOnly);
 	int rva002E0C2B();	// 0x002E0C2B: the player's money-scaling level in percent (Player::ScaleMoney 0x002A9E36)
 	void RemoveUpgrade(UpgradeTemplate *upgrade);
+	void SetColorIndex(int index);
 	bool rva002E12F3(int id);				// 0x002E12F3: true when a revival record carries the id
 	int GetNumRegionsOwned();				// 0x002E1001: regions whose owner id is this player's id
 	int rva002E199E(const ThingTemplate *unitTemplate);
@@ -47,7 +49,11 @@ private:
 	int m_team;						// +0x34: the key LivingWorldLogic collects into a set (0x002B693F, 0x002B69A6)
 	unsigned char m_unk0x38[0x44 - 0x38];		// +0x38 not yet recovered
 	int m_kind;						// +0x44: 0 for a human player (LivingWorldLogic::getNumHumanPlayers 0x002B5256 counts those)
-	unsigned char m_unk0x48[0x1A8 - 0x48];		// +0x48 not yet recovered
+	unsigned char m_unk0x48[0x180 - 0x48];		// +0x48 not yet recovered
+	int m_colorIndex;				// +0x180: the MultiplayerSettings colour index
+	RGBColor m_livingWorldColor;			// +0x184: copied from the colour definition
+	RGBColor m_rgbColor;				// +0x190
+	RGBColor m_livingWorldBannerColor;		// +0x19C
 	_STL::vector<RevivalUnitRecord> m_revivalUnits;		// +0x1A8
 	unsigned char m_unk0x1B4[0x1B8 - 0x1B4];		// +0x1B4 not yet recovered
 	_STL::vector<LivingWorldArmy *> m_armies;		// +0x1B8 (findArmy 0x002E0A9F, rva002E0B30 0x002E0B30, removeArmy 0x002E10BD)
