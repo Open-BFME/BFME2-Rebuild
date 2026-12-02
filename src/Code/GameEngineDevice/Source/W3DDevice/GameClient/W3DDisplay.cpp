@@ -17,6 +17,9 @@
 #include "Common/BitFlagsIO.h"
 #include "WW3D2/WW3D.h"
 #include "WW3D2/DX8DeviceLock.h"
+#include "Common/GlobalData.h"
+#include "Common/GameLOD.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
 
 extern void *ApplicationHWnd;	// retail VA 0x00DDE024
 
@@ -235,6 +238,16 @@ void NetworkDebugDisplay(DebugDisplayInterface *, void *, FILE *fp)
 // FUNCTION: BFME2 0x00043F99 size=32 name=?Rva006E9160Init@@YGXPAUGen_006e9160_Triple@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00043FB9 size=95 name=?rva00043FB9@W3DDisplay@@QAEXXZ evidence=?:placeholder tier=A
+void W3DDisplay::rva00043FB9()
+{
+	if (TheWritableGlobalData->m_unk0x54 && TheGameLogic->m_showDynamicLOD)
+		TheGameLODManager->rva0020276C(TheGameLODManager->rva00202613(m_averageFPS));
+	else
+		TheGameLODManager->rva0020276C(DYNAMIC_GAME_LOD_VERY_HIGH);	// dynamic LOD off: force the highest level
+
+	if (TheWritableGlobalData->m_terrainLOD == TERRAIN_LOD_AUTOMATIC && TheTerrainRenderObject)
+		calculateTerrainLOD();
+}
 
 // FUNCTION: BFME2 0x00044018 size=479 name=?rva00044018@Rva00044018@@QAEXI@Z evidence=?:placeholder tier=A
 

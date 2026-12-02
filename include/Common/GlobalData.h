@@ -36,6 +36,23 @@
 
 class WeaponBonusSet;
 
+// The TerrainLOD values (Zero Hour's TerrainVisual.h names): the parse entry's name table (VA 0x00DBA470) lists
+// NONE, MIN, STRETCH_NO_CLOUDS, HALF_CLOUDS, NO_CLOUDS, STRETCH_CLOUDS, NO_WATER, MAX, AUTOMATIC and DISABLE.
+enum TerrainLOD
+{
+	TERRAIN_LOD_INVALID,
+	TERRAIN_LOD_MIN,
+	TERRAIN_LOD_STRETCH_NO_CLOUDS,
+	TERRAIN_LOD_HALF_CLOUDS,
+	TERRAIN_LOD_NO_CLOUDS,
+	TERRAIN_LOD_STRETCH_CLOUDS,
+	TERRAIN_LOD_NO_WATER,
+	TERRAIN_LOD_MAX,
+	TERRAIN_LOD_AUTOMATIC,
+	TERRAIN_LOD_DISABLE,
+	TERRAIN_LOD_NUM_TYPES
+};
+
 class GlobalData : public SubsystemInterface
 {
 public:
@@ -95,7 +112,8 @@ public:
 	Bool m_useHalfHeightMap;                               // +0x4D UseHalfHeightMap
 	Bool m_drawEntireTerrain;                              // +0x4E DrawEntireTerrain
 	Int m_terrainLOD;                                      // +0x50 TerrainLOD; index into a name table
-	unsigned char m_unk0x54[0x4];
+	Bool m_unk0x54;                                        // +0x54 W3DDisplay picks the dynamic level from the frame rate only while it is set
+	unsigned char m_unk0x55[0x3];
 	Int m_terrainLODTargetTimeMS;                          // +0x58 TerrainLODTargetTimeMS
 	Bool m_alternateMouseSetup;                            // +0x5C default for the AlternateMouseSetup preference (OptionPreferences 0x002E4D4E)
 	Bool m_rightMouseAlwaysScrolls;                        // +0x5D RightMouseAlwaysScrolls
