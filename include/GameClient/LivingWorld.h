@@ -7,6 +7,7 @@
 
 struct ICoord2D;
 class LivingWorldListener;
+class RenderObjClass;
 class Vector2;
 class Vector3;
 
@@ -62,6 +63,7 @@ public:
 	virtual Int unknownSlot42() const = 0;	// leaf 0x003F3FD2
 
 	void rva002BED10();	// LivingWorldLogic::reset calls it
+	Bool Cast(RenderObjClass *robj, const Vector3 &origin, const Vector3 &direction, Vector3 *hitPos, Int flags, Bool exact);
 
 protected:
 	virtual void loadPostProcess() {}	// Snapshot slot 1, 0x000B3FD0
