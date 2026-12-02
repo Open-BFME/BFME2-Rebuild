@@ -312,6 +312,17 @@ void getPlayerProfileIDCallback(PEER peer, int success, const char *nick, int pr
 // FUNCTION: BFME2 0x00389081 size=29 name=?rva00389081@Rva00389081@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0038909E size=55 name=?endThread@GameSpyPeerMessageQueue@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void GameSpyPeerMessageQueue::endThread()
+{
+	if (m_thread)
+	{
+		m_threadLock.clear();
+		m_thread->Stop();
+		::delete m_thread;
+	}
+	m_thread = 0;
+}
+
 
 // FUNCTION: BFME2 0x00389129 size=41 name=?rva00389129@Rva00388EAE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -482,6 +493,16 @@ Int PeerThreadClass::removeServerFromMap(_SBServer *server)
 // FUNCTION: BFME2 0x0038AF29 size=658 name=?pushStatsToRoom@PeerThreadClass@@QAEXPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0038B1C0 size=136 name=?startThread@GameSpyPeerMessageQueue@@UAEXXZ evidence=N:ledger tier=A
+void GameSpyPeerMessageQueue::startThread()
+{
+	if (!m_thread)
+	{
+		m_threadLock.reset(new MutexClass::LockClass(m_threadMutex, -1));
+		m_thread = new PeerThreadClass(&m_threadMutex);
+		m_thread->Execute();
+	}
+}
+
 
 // FUNCTION: BFME2 0x0038B4D7 size=260 name=?doCDKeyAuthentication@@YA?AW4SerialAuthResult@@PAX@Z evidence=N:ledger tier=A
 
