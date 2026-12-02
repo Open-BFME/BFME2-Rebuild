@@ -1165,6 +1165,7 @@ void CastleBehavior::buildStructuresFromBuildList(Bool instant)
 
 // FUNCTION: BFME2 0x0039A565 size=198 name=?Rva0039A565_ParseNameNameReal@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder
 
+
 // FUNCTION: BFME2 0x0039A62B size=427 name=?initiatePack@CastleBehavior@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 
 // FUNCTION: BFME2 0x0039A7D6 size=568 name=?rva0039A7D6@CastleBehavior@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
