@@ -18,16 +18,8 @@ void StrategicHUD::SelectionDetailsUIImpl::SetPinned(bool pinned)
 }
 
 // FUNCTION: BFME2 0x0057B94D size=10 name=?get@Rva0057B94DCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
-bool StrategicHUD::SelectionDetailsUIImpl::IsOpen() const
-{
-	return m_state == STATE_OPEN;
-}
 
 // FUNCTION: BFME2 0x0057B957 size=9 name=?get@Rva0057B957CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
-bool StrategicHUD::SelectionDetailsUIImpl::IsClosed() const
-{
-	return m_state == STATE_CLOSED;
-}
 
 // FUNCTION: BFME2 0x0057B97C size=23 name=?rva0057B97C@Rva0057B97C@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
