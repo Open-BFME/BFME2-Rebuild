@@ -112,6 +112,7 @@ public:
 	void destroyObject(Object *obj);	// 0x00242C09
 	void destroyAllObjectsImmediate();	// 0x00243B52
 	void rva00240EBC();	// 0x00240EBC (s05: calls Object::rva00295F05(true) on each +0x164 entry, then clears it)
+	Bool rva00200084();	// 0x00200084 (map: placeholder host): queried by RankInfo::getFactionValue 0x00200157; not written yet
 	Bool rva002034E9() const;	// 0x002034E9 (map: placeholder host): false only when +0x114 == 3 and 0x0023C6A4 says no; Player::usesRankLevelLimitOverride 0x002A9F53 tail-calls it
 	void sendObjectDestroyed(Object *obj);	// 0x0023CD67
 	void bindObjectAndDrawable(Object *obj, Drawable *draw);	// 0x0023CD4A

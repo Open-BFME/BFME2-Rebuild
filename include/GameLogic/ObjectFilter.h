@@ -13,6 +13,7 @@ class Object;
 #include "Common/BitFlags.h"
 class Player;
 class ThingTemplate;
+class Xfer;
 
 class ObjectFilter
 {
@@ -33,6 +34,8 @@ public:
 	// 0x00360CED: the filter has been set (Weapon::computeStatus 0x002CC422 and
 	// getRemainingAmmo 0x002CC578 test the template's ProjectileFilterInContainer).
 	Bool isValid() const;
+	// Saves or loads the filter (Command::xfer calls it for each stored bonus).
+	void DoXfer(Xfer *xfer);
 
 private:
 	friend void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);

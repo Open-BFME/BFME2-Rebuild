@@ -34,6 +34,8 @@ class Xfer;
 // One bonus entry (12 bytes; its constructor is 0x002A7400).
 struct CommandPointsBonus
 {
+	CommandPointsBonus();
+
 	Int m_points;				// +0x00
 	ObjectID m_source;			// +0x04
 	ObjectFilter m_filter;		// +0x08

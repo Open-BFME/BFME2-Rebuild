@@ -30,7 +30,13 @@ struct RadarPingName
 
 class W3DRadar : public Radar
 {
+public:
+	virtual void refreshTerrain(TerrainLogic *terrain);	// slot 4: refreshes the base, then rebuilds the terrain texture
+
 protected:
+	void buildTerrainTexture(TerrainLogic *terrain);	// 0x0004FAFF
+
+
 	// The pixel on screen of a radar cell: the radar window's upper left plus the cell scaled to its size (the grid is 128 x 128).
 	void radarToPixel(const ICoord2D *radar, ICoord2D *pixel, Int radarUpperLeftX, Int radarUpperLeftY, Int radarWidth, Int radarHeight);
 	void radarToPixel(const Coord2D *radar, Coord2D *pixel, Int radarUpperLeftX, Int radarUpperLeftY, Int radarWidth, Int radarHeight);

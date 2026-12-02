@@ -8,13 +8,14 @@
 #define BFME2_APTGUIFX_H
 
 class AsciiString;
+class UnicodeString;
 
 class AptGuiFX
 {
 public:
 	static void OnInitialized(const char *);							// Marks the effects initialised
 	static void MoveToolTip(float x, float y);
-	static void ShowToolTip(void *, AsciiString *, int, int, int);
+	static void ShowToolTip(UnicodeString *, AsciiString *, int, bool, int);
 	static void Init();
 };
 

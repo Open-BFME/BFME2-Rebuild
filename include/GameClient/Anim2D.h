@@ -31,6 +31,9 @@ public:
 	UnsignedInt getCurrentFrameHeight() const;
 	void draw(Int x, Int y);				// 0x002D6EF1 draws at the image's natural size
 	void draw(Int x, Int y, Int width, Int height);	// 0x002D709A
+	void drawShaded(Real x, Real y, UnsignedByte shade);	// 0x002D6F80 draws at the frame size with one byte in every colour channel
+	void drawQueued(Int x, Int y);	// 0x002D6FFF through the display's drawImage slot
+	void drawQueued(Int x, Int y, Int width, Int height);	// 0x002D7127
 
 protected:
 	virtual ~Anim2D();

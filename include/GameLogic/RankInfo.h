@@ -11,11 +11,13 @@
 #include "Common/GameType.h"
 #include "Common/UnicodeString.h"
 #include "Common/Overridable.h"
+#include "Common/AsciiString.h"
 
 class RankInfo : public Overridable
 {
 public:
 	RankInfo();
+	Int getFactionValue(const AsciiString &faction);	// 0x00200157: the per-faction word (+0x1C Men, +0x20 Elves, +0x24 Dwarves, +0x28 Isengard, +0x2C Mordor, +0x30 Wild) when set, else +0x14; +0x18 first while the game logic query holds
 	// ~RankInfo 0x00200236 is the implicit destructor: retail's body does not reset the vtable pointer.
 
 	UnicodeString m_unk0x10;										// +0x10

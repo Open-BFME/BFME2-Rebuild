@@ -62,6 +62,7 @@ public:
     static void parseLODPreset(INI *); // 0x00202E23
     static void parseStaticGameLODDefinition(INI *); // 0x00202F05
     static void parseAudioLODDefinition(INI *); // 0x00202F8A
+    static void parseMapCacheDefinition(INI *);
     static void parseLanguageDefinition(INI *); // 0x001EA3F4: initFromINI(TheGlobalLanguageData, GlobalLanguage::m_languageParseTable)
     static void parseMiscEvaData(INI *);
     static void parseWaterSettingDefinition(INI *);

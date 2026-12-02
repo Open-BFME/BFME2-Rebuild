@@ -9,6 +9,7 @@
 #define BFME2_HORDE_SIEGE_ENGINE_CONTAIN_MODULE_DATA_H
 
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/BitFlags.h"
 #include "Common/GameType.h"
 #include "GameLogic/Module/HordeTransportContainModuleData.h"
@@ -30,7 +31,8 @@ public:
 
 	ObjectFilter m_crewFilter;                             // +0x18C CrewFilter
 	Int m_crewMax;                                         // +0x190 CrewMax
-	UnsignedByte m_unk0x194[0x8];
+	AsciiString m_initialCrewTemplateName;                 // +0x194 name of the crew template created with the engine
+	Int m_initialCrewCount;                                // +0x198 how many of them
 	Real m_speedPercentPerCrew;                            // +0x19C SpeedPercentPerCrew; percent
 	Bool m_crewAllowedToFire;                              // +0x1A0 CrewAllowedToFire
 	UnsignedByte m_unk0x1A1[0x3];

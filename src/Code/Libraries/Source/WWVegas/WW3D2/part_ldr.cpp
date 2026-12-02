@@ -1068,7 +1068,7 @@ bool ParticleEmitterDefClass::Save_Extra_Info(ChunkSaveClass &chunk_save)
 		W3dEmitterExtraInfoStruct data;
 
 		memset(&data, 0, sizeof(data));
-		data.FutureStartTime = Get_Future_Start_Time();
+		data.FutureStartTime = m_ExtraInfo.FutureStartTime;
 		bool success = (chunk_save.Write (&data, sizeof (data)) == sizeof (data));
 		ret_val = success ? true : false;
 

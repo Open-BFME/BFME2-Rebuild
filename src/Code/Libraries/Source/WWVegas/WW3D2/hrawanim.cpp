@@ -2,12 +2,15 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <new>
 #include "WW3D2/hrawanim.h"
+#include "WW3D2/htree.h"
+#include "WW3D2/w3d_file.h"
 #include "WWLib/chunkio.h"
 #include "WWMath/FloatToLong.h"
 #include "WWMath/Matrix3D.h"
 #include "WWMath/Quaternion.h"
 #include "Common/NameKeyGenerator.h"
 #include <string.h>
+#include <ctype.h>
 // Tier B; object=O0018D2A0 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
@@ -349,6 +352,99 @@ void HRawAnimClass::Free(void)
 }
 
 // FUNCTION: BFME2 0x0018E8D0 size=750 name=?Load_W3D@HRawAnimClass@@QAEHAAVChunkLoadClass@@@Z evidence=N:ledger
+int HRawAnimClass::Load_W3D(ChunkLoadClass &cload)
+{
+	bool pre30 = false;
+
+	Free();
+
+	if (!cload.Open_Chunk()) return LOAD_ERROR;
+
+	if (cload.Cur_Chunk_ID() != W3D_CHUNK_ANIMATION_HEADER) {
+		return LOAD_ERROR;
+	}
+
+	W3dAnimHeaderStruct aheader;
+	if (cload.Read(&aheader, sizeof(W3dAnimHeaderStruct)) != sizeof(W3dAnimHeaderStruct)) {
+		return LOAD_ERROR;
+	}
+
+	cload.Close_Chunk();
+
+	// Pre-3.0 files have no root pivot, so every bone index moves up by one.
+	if (aheader.Version < W3D_HANIM_VERSION_3_0) {
+		pre30 = true;
+	}
+
+	strcpy(Name, aheader.HierarchyName);
+	strcat(Name, ".");
+	strcat(Name, aheader.Name);
+	for (char *c = Name; *c != 0; c++) {
+		*c = toupper(*c);
+	}
+	NameKey = TheNameKeyGenerator->nameToKey(Name);
+
+	strncpy(HTreeName, aheader.HierarchyName, sizeof(HTreeName));
+
+	HTreeClass *base_pose = Get_HTree(HTreeName);
+	if (base_pose == NULL) {
+		goto Error;
+	}
+	NumNodes = base_pose->Num_Pivots();
+
+	NumFrames = aheader.NumFrames;
+	FrameRate = aheader.FrameRate;
+
+	NodeMotion = new NodeMotionStruct[NumNodes];
+	if (NodeMotion == NULL) {
+		goto Error;
+	}
+
+	MotionChannelClass *newchan;
+	BitChannelClass *newbitchan;
+
+	while (cload.Open_Chunk()) {
+
+		switch (cload.Cur_Chunk_ID()) {
+
+			case W3D_CHUNK_ANIMATION_CHANNEL:
+				if (!read_channel(cload, &newchan, pre30)) {
+					goto Error;
+				}
+
+				// A channel for a node outside the range is thrown away.
+				if (newchan->Get_Pivot() < NumNodes) {
+					add_channel(newchan);
+				} else {
+					delete newchan;
+				}
+				break;
+
+			case W3D_CHUNK_BIT_CHANNEL:
+				if (!read_bit_channel(cload, &newbitchan, pre30)) {
+					goto Error;
+				}
+
+				if (newbitchan->Get_Pivot() < NumNodes) {
+					add_bit_channel(newbitchan);
+				} else {
+					delete newbitchan;
+				}
+				break;
+
+			default:
+				break;
+		}
+		cload.Close_Chunk();
+	}
+
+	return OK;
+
+Error:
+
+	Free();
+	return LOAD_ERROR;
+}
 
 // FUNCTION: BFME2 0x0018EBC0 size=126 name=??1HRawAnimClass@@UAE@XZ evidence=N:ledger
 HRawAnimClass::~HRawAnimClass(void)

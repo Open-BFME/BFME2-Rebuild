@@ -1,0 +1,45 @@
+// XmlNameSlotList.h: the small in-place XML lexer the Lua script engine uses
+// to walk script event files, and the element record it fills with
+// tag/name slots.
+#pragma once
+#ifndef BFME2_XMLNAMESLOTLIST_H
+#define BFME2_XMLNAMESLOTLIST_H
+
+// Cursor state over a NUL-terminated text buffer.
+class BfmeLexEAN
+{
+public:
+	int bfmeFailEAN(int result);
+
+protected:
+	char *m_cursor;
+	char *m_start;
+	char *m_lineStart;
+	int m_line;
+};
+
+class XmlNameSlotList : public BfmeLexEAN
+{
+public:
+	// One attribute slot: a tag and its value text.
+	struct Slot
+	{
+		char tag[33];
+		char name[64];
+	};
+
+	const char *tagAt(int index);
+	const char *nameAt(int index);
+
+private:
+	bool m_closing;
+	int m_pairFirst;
+	int m_pairSecond;
+	int m_depth;
+	char *m_patchPos;
+	char m_patchChar;
+	int m_slotCount;
+	Slot m_slots[1];
+};
+
+#endif // BFME2_XMLNAMESLOTLIST_H
