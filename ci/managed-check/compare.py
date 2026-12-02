@@ -34,6 +34,7 @@ from gateway import projection as public_projection
 from progress_delta import ADDRESS as _PD_ADDRESS, DRAFT as _PD_DRAFT, INCLUDE as _PD_INCLUDE, drafts_in_use, progress
 from reporting import GATES, SYMBOL, from_landing
 from emitted_data import record_pairs
+from provider_state import witnesses
 
 
 def native_commands(git, judge, revision, paths, tools):
@@ -924,14 +925,36 @@ def measure_batch(git, judge, side, plan, tools, job, *, timing=None):
         cache_dir = os.environ.get("BFME_BASE_CACHE") if side == "base" else None
         if cache_dir:
             import base_cache
-            return base_cache.measure_base_with_cache(
+            results = base_cache.measure_base_with_cache(
                 git, judge, plan, tools, job, cache_dir,
                 measure_fn=_measure_fast, timing=timing,
             )
-        return _measure_fast(git, judge, side, plan, tools, job, timing=timing)
+        else:
+            results = _measure_fast(git, judge, side, plan, tools, job, timing=timing)
+        resolve_extras(judge, plan, results, git=git)
+        return results
 
 
-def measure_pair(git, judge, plan, tools, base_job, head_job, *,
+def measure_pair(git, judge, plan, tools, base_job, head_job, **options):
+    old, new = _measure_pair(git, judge, plan, tools, base_job, head_job, **options)
+    for results in (old, new):
+        resolve_extras(judge, plan, results, git=git)
+    return old, new
+
+
+def resolve_extras(judge, plan, results, *, git=None):
+    if any(extra.get("select_any_candidate") for result in results.values()
+           for extra in result.get("rejected_extras", ())):
+        if (plan.get("select_any") and getattr(judge, "MAP", None) is None
+                and git is not None and plan.get("historical_base")):
+            judge.MAP = judge.json.loads(
+                git.run("cat-file", "blob", f"{plan['historical_base']}:config/map.json").stdout
+            )
+        providers = witnesses(plan["select_any"], judge) if plan.get("select_any") else ()
+        judge.resolve_batch_extras(results, providers)
+
+
+def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
                  cache_dir=None, base_timing=None, head_timing=None):
     """Compile uncached base and head sides concurrently across host vCPUs, then judge across vCPUs."""
     if cache_dir is None:

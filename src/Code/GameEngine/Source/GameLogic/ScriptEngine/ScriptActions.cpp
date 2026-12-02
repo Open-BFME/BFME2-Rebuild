@@ -40,7 +40,7 @@
 #include "GameLogic/PartitionFilterPlayer.h"
 #include "GameLogic/PartitionFilterScriptNamedObject.h"
 #include "GameLogic/ObjectTypes.h"
-extern "C" Int DRAWABLE_FRAMES_PER_FLASH;	// 0x00E02D9C (the map spells it _DRAWABLE_FRAMES_PER_FLASH)
+extern const Int DRAWABLE_FRAMES_PER_FLASH;	// this unit's copy of Drawable.h's constant (Zero Hour: LOGICFRAMES_PER_SECOND / 2)
 Int Rva002AA497Compare(const Object *a, const Object *b);	// 0x002AA497 (the map's free-function spelling: orders two objects for the home-base pick)
 #include "GameLogic/AttackPriorityInfo.h"
 #include "GameClient/CommandButton.h"
@@ -2725,6 +2725,19 @@ void ScriptActions::doMergeTeamIntoTeam(const AsciiString &teamSrcName, const As
 // FUNCTION: BFME2 0x003C0425 size=269 name=?Rva003C0425Do@ScriptActions@@QAEXABVAsciiString@@_N1H0H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C0532 size=88 name=?doResetMusicScripting@ScriptActions@@IAEX_N@Z evidence=N:ledger tier=A
+void ScriptActions::doResetMusicScripting(Bool reset)
+{
+	Int transition;
+	if (reset)
+		transition = 0;
+	else
+		transition = 1;
+	TheAudio->clearMusicSystem(0, 0, transition);
+	char flagName[] = "/___MusicScript_Init";
+	ScriptFlag *flag = TheScriptEngine->findFlag(flagName);
+	if (flag)
+		flag->m_value = true;
+}
 
 // FUNCTION: BFME2 0x003C058A size=84 name=?doTeamEnableStealth@ScriptActions@@IAEXABVAsciiString@@_N@Z evidence=N:ledger tier=A
 void ScriptActions::doTeamEnableStealth(const AsciiString &teamName, Bool enable)

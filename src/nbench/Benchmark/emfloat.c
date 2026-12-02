@@ -1,12 +1,43 @@
 // cl: /O2 /GS
 // cl-arch: x87
+
+#include <stdlib.h>
+
+static long randw[2];
+static int mem_array_count;
+
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O006B89A0 name-evidence=L
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x006B8950 size=72 name=?randnum@@YAJJ@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+
 // FUNCTION: BFME2 0x006B89A0 size=59 name=?bfmeRandom@@YAHH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+int bfmeRandom(int limit)
+{
+	long temp = (randw[0] * 254754 + randw[1] * 529562) % 999563;
+	randw[1] = randw[0];
+	randw[0] = temp;
+	return randw[0] % limit;
+}
+
 // FUNCTION: BFME2 0x006B89E0 size=65 name=?abs_randwc@@YAKK@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+unsigned long abs_randwc(unsigned long limit)
+{
+	long temp = (randw[0] * 254754 + randw[1] * 529562) % 999563;
+	long value;
+	randw[1] = randw[0];
+	randw[0] = temp;
+	value = randw[0] % (long)limit;
+	if (value < 0)
+		value = -value;
+	return value;
+}
+
 // FUNCTION: BFME2 0x006B8A40 size=11 name=?InitMemArray@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+void InitMemArray(void)
+{
+	mem_array_count = 0;
+}
 // FUNCTION: BFME2 0x006B8A50 size=45 name=?Rva008791B0Add@@YAHPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8A80 size=96 name=?Rva008791E0Remove@@YAHPAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8AE0 size=44 name=?probeFile@@YAXPBDPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
@@ -15,6 +46,10 @@
 // FUNCTION: BFME2 0x006B8B60 size=90 name=?readfile@@YAXPAUFILE@@KKPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8BC0 size=90 name=?writefile@@YAXPAUFILE@@KKPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8C20 size=8 name=?ErrorExit@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+void ErrorExit(void)
+{
+	exit(1);
+}
 // FUNCTION: BFME2 0x006B8C40 size=11 name=?Rva008793B0@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8C50 size=15 name=?rva008793c0@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8C60 size=25 name=?bfmeScale@@YANI@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path

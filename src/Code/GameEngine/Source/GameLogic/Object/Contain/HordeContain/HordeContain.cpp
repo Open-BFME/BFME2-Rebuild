@@ -10,6 +10,7 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/HordeContainModuleData.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/ThingFactory.h"
@@ -603,6 +604,23 @@ void HordeContain::rva0046A712(const Coord3D *)
 }
 
 // FUNCTION: BFME2 0x0046A78F size=260 name=?rva0046A78F@HordeContain@@UAEXPBVMatrix3D@@@Z evidence=?:placeholder tier=A
+void HordeContain::rva0046A78F(const Matrix3D *matrix)
+{
+	performReform();
+	ContainmentListView riders = getContainList();
+	Matrix3D transform = *matrix;
+	for (ContainmentList::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+	{
+		Object *member = *it;
+		Real angle;
+		Coord3D position;
+		position = getUnitsIntendedPosition(member, &angle);
+		transform.Row[0].W = position.x;
+		transform.Row[1].W = position.y;
+		transform.Row[2].W = position.z;
+		member->rva0028D412(&transform);
+	}
+}
 
 // FUNCTION: BFME2 0x0046A893 size=130 name=?rva0046A893@HordeContain@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 
@@ -667,6 +685,34 @@ void HordeContain::rva0046AF85()
 // FUNCTION: BFME2 0x0046B05B size=2037 name=?rva0046B05B@HordeContain@@QAEXPAVObject@@PAVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0046B850 size=213 name=?rva0046B850@HordeContain@@UAEMXZ evidence=?:placeholder tier=A
+Real HordeContain::rva0046B850()
+{
+	Real total = 0.0f;
+	Real count = 0.0f;
+	ContainmentListView riders = getContainList();
+	const ContainmentList &members = riders.objects();
+	for (ContainmentList::const_iterator it = members.begin(); it != members.end(); ++it)
+	{
+		Object *member = *it;
+		if (member)
+		{
+			total += member->getBodyModule()->getHealthRatio();
+			count += 1.0f;
+		}
+	}
+	for (_STL::set<Int>::const_iterator it = m_memberIDs.begin(); it != m_memberIDs.end(); ++it)
+	{
+		Object *member = TheGameLogic->findObjectByID((ObjectID)*it);
+		if (member)
+		{
+			total += member->getBodyModule()->getHealthRatio();
+			count += 1.0f;
+		}
+	}
+	if (count > 0.0f)
+		total /= count;
+	return total;
+}
 
 // FUNCTION: BFME2 0x0046B925 size=57 name=?slot42@HordeContain@@UAEXPBVObject@@@Z evidence=N:ledger tier=A
 // Records the member's ID with the horde before taking it out of the contain.
@@ -864,6 +910,37 @@ Bool HordeContain::rva0046C6E7()
 }
 
 // FUNCTION: BFME2 0x0046C71E size=134 name=?rva0046C71E@HordeContain@@UAE_NXZ evidence=?:placeholder tier=A
+Bool HordeContain::rva0046C71E()
+{
+	Bool found = false;
+	ContainmentListView riders = getContainList();
+	const ContainmentList &members = riders.objects();
+	ContainmentList::const_iterator it = members.begin();
+	ContainmentList::const_iterator last = members.end();
+	for (; it != last; ++it)
+	{
+		Object *member = *it;
+		if (member)
+		{
+			found = true;
+			if (member->testStatus(OBJECT_STATUS_IS_LEAVING_FACTORY))
+				return true;
+		}
+	}
+	// Retail uses the first recorded member as the stopping point.
+	_STL::set<Int>::const_iterator first = m_memberIDs.begin();
+	for (_STL::set<Int>::const_iterator it = m_memberIDs.begin(); it != first; ++it)
+	{
+		Object *member = TheGameLogic->findObjectByID((ObjectID)*it);
+		if (member)
+		{
+			found = true;
+			if (member->testStatus(OBJECT_STATUS_IS_LEAVING_FACTORY))
+				return true;
+		}
+	}
+	return !found;
+}
 
 // FUNCTION: BFME2 0x0046C7A4 size=904 name=?rva0046C7A4@HordeContain@@UAEPAVObject@@_NPBVCoord3D@@MPAV2@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1265,6 +1342,10 @@ const char *HordeContain::GetSnapshotName() const
 // FUNCTION: BFME2 0x0046F7B9 size=16 name=?rva0046F7B9@HordeContain@@UAEPAVRva00469626HordeIface@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0046F7C9 size=14 name=?rva0046F7C9@HordeContain@@UAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void HordeContain::regatherUnit(Object *unit)
+{
+	gatherUnitBack(unit);
+}
 
 // FUNCTION: BFME2 0x0046F7D7 size=13 name=?set@Rva0046F7D7DwordSlot@@QAEXH@Z evidence=?:placeholder tier=A
 void HordeContain::hordeSlot93(Int value)

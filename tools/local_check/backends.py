@@ -38,6 +38,7 @@ STATE_VOLUME = "bfme2-judge-state"
 
 # The judge definitions the compile-only check executes, unchanged, from judge.py.
 RULE_NAMES = ("BASE", "ALLOWED", "STL_DEFAULT_LINES", "STL_DEFAULT_EXEMPT",
+              "STATIC_CRT_LIBRARIES", "STATIC_CRT_LINE",
               "compiler_base", "effective_source", "compile_settings")
 # The judge's COFF parser definitions ObjectReader executes, unchanged, from runner-tools/build.py.
 PARSER_NAMES = ("u16", "u32", "coff_name", "read_object_symbols", "defined_coff_indices",

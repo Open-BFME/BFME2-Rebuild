@@ -4,5 +4,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "WW3D2/PointGroupClass.h"
+
 // FUNCTION: BFME2 0x00665650 size=10 name=?Set_Shader@PointGroupClass@@QAEXVShaderClass@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+void PointGroupClass::Set_Shader(ShaderClass shader)
+{
+	Shader = shader;
+}
 

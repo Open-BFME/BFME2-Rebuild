@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/GameWindow.h"
+#include "GameClient/WinInstanceData.h"
+
 // FUNCTION: BFME2 0x000A47DE size=72 name=?rva000A47DE@Rva000A4826@@QAEXMMMMH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000A4826 size=79 name=?rva000A4826@Rva000A4826@@QAEXMMMMMH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -22,6 +25,19 @@
 // FUNCTION: BFME2 0x000A4981 size=24 name=?input@Rva000A6097Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000A4999 size=92 name=?getButtonTextColors@@YAXPAVGameWindow@@PAVWinInstanceData@@PAH2@Z evidence=N:ledger tier=B hypothesis:K
+void getButtonTextColors(GameWindow *window, WinInstanceData *instData, int *textColor, int *dropColor)
+{
+    if (!(window->winGetStatus() & 8)) {
+        *textColor = window->winGetDisabledTextColor();
+        *dropColor = window->winGetDisabledTextBorderColor();
+    } else if (instData->m_state & 2) {
+        *textColor = window->winGetHiliteTextColor();
+        *dropColor = window->winGetHiliteTextBorderColor();
+    } else {
+        *textColor = window->winGetEnabledTextColor();
+        *dropColor = window->winGetEnabledTextBorderColor();
+    }
+}
 
 // FUNCTION: BFME2 0x000A49F5 size=248 name=?drawButtonText@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:K
 

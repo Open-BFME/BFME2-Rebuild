@@ -5,11 +5,42 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/GameWindow.h"
+
+typedef bool (*WindowLessFunc)(GameWindow *, GameWindow *);
+
+void popWindowHeap(GameWindow **first, GameWindow **last, WindowLessFunc comp);
+void makeWindowHeap(GameWindow **first, GameWindow **last, WindowLessFunc comp);
+void adjustWindowHeap(GameWindow **first, GameWindow **last, GameWindow **result, GameWindow *value, WindowLessFunc comp, int *);
+
 // FUNCTION: BFME2 0x002C5556 size=58 name=?Rva002C5556SortHeap@@YAXPAPAX0P6A_NPAX1@Z@Z evidence=?:placeholder tier=B hypothesis:K
+// Heap-sorts [first, last) once the range is already a heap.
+void sortWindowHeap(GameWindow **first, GameWindow **last, WindowLessFunc comp)
+{
+	while (last - first > 1) {
+		popWindowHeap(first, last, comp);
+		--last;
+	}
+}
 
 // FUNCTION: BFME2 0x002C562F size=89 name=?Rva002C562FPartialSort@@YAXPAPAX00HP6A_NPAX1@Z@Z evidence=?:placeholder tier=B hypothesis:K
+// Sorts the smallest middle - first elements of [first, last) into [first, middle).
+void partialSortWindows(GameWindow **first, GameWindow **middle, GameWindow **last, int, WindowLessFunc comp)
+{
+	makeWindowHeap(first, middle, comp);
+	for (GameWindow **i = middle; i < last; ++i) {
+		if (comp(*i, *first)) {
+			adjustWindowHeap(first, middle, i, *i, comp, 0);
+		}
+	}
+	sortWindowHeap(first, middle, comp);
+}
 
 // FUNCTION: BFME2 0x002C5688 size=27 name=?Rva002C5688PartialSortWrap@@YAXPAPAX00P6A_NPAX1@Z@Z evidence=?:placeholder tier=B hypothesis:K
+void partialSortWindows(GameWindow **first, GameWindow **middle, GameWindow **last, WindowLessFunc comp)
+{
+	partialSortWindows(first, middle, last, 0, comp);
+}
 
 // FUNCTION: BFME2 0x002C5761 size=162 name=?rva002C5761@GameWindowManager@@QAEXPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:K
 
