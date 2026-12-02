@@ -387,6 +387,17 @@ void ConnectionManager::sendKeepAliveCommand()
 }
 
 // FUNCTION: BFME2 0x004CF8D5 size=49 name=?bfmeShutdownFY@BfmeOwnerFY@@QAEXXZ evidence=N:ledger
+void ConnectionManager::rva004CF8D5()
+{
+	for (Int i = 0; i < 8; ++i)
+	{
+		if (m_connections[i] != 0)
+			m_connections[i]->doSend(false);
+	}
+
+	if (m_transport != 0)
+		m_transport->doSend();
+}
 
 // FUNCTION: BFME2 0x004CF906 size=7 name=?getLocalPlayerID@ConnectionManager@@QAEIXZ evidence=N:ledger
 UnsignedInt ConnectionManager::getLocalPlayerID()

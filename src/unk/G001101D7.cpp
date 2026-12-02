@@ -10,3 +10,12 @@
 // FUNCTION: BFME2 0x00111312 size=7 name=?rva00111312@BfmeHub982@@QAIPAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00111319 size=969 name=?bfmeBegin982C@BfmeHub982@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001116E7 size=67 name=?rva001116E7@@YAGPBE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+unsigned short PackRGB555(const unsigned char* rgb)
+{
+    int scale = 256;
+    int r = ((rgb[2] + 1) * 31) / scale;
+    int g = ((rgb[1] + 1) * 31) / scale;
+    int b = ((rgb[0] + 1) * 31) / scale;
+    return (unsigned short)((((r << 5) | g) << 5) | b);
+}

@@ -8,7 +8,8 @@ struct IRegion2D
 {
     ICoord2D lo; // 0x0
     ICoord2D hi; // 0x8
-
+    bool operator==(const IRegion2D &that) const;
+    bool operator!=(const IRegion2D &that) const;
     int width() const { return hi.x - lo.x; }
 };
 typedef char IRegion2DSize[(sizeof(IRegion2D) == 0x10) ? 1 : -1];

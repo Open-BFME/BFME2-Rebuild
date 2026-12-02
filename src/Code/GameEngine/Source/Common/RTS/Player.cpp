@@ -9,6 +9,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/UpgradeMaskType.h"
 #include "Common/Player.h"
+#include "GameLogic/Module/BattlePlanUpdate.h"
 #include "Common/SpecialPowerTemplate.h"
 #include "Common/Xfer.h"
 #include <algorithm>
@@ -1658,6 +1659,77 @@ void Player::removeUpgrade(const UpgradeTemplate *upgradeTemplate, Int x)
 }
 
 // FUNCTION: BFME2 0x002ADB4F size=180 name=?changeBattlePlan@Player@@QAEXW4BattlePlanStatus@@HPAVRva002AA14DBonuses@@@Z evidence=N:ledger tier=A
+void Player::changeBattlePlan(BattlePlanStatus plan, Int delta, BattlePlanBonuses *bonus)
+{
+	Bool addBonus = false;
+	Bool removeBonus = false;
+	switch (plan)
+	{
+		case PLANSTATUS_BOMBARDMENT:
+		{
+			m_bombardBattlePlans += delta;
+			if (m_bombardBattlePlans == 1 && delta == 1)
+			{
+				addBonus = true;
+			}
+			else if (m_bombardBattlePlans == 0 && delta == -1)
+			{
+				removeBonus = true;
+			}
+			break;
+		}
+		case PLANSTATUS_HOLDTHELINE:
+		{
+			m_holdTheLineBattlePlans += delta;
+			if (m_holdTheLineBattlePlans == 1 && delta == 1)
+			{
+				addBonus = true;
+			}
+			else if (m_holdTheLineBattlePlans == 0 && delta == -1)
+			{
+				removeBonus = true;
+			}
+			break;
+		}
+		case PLANSTATUS_SEARCHANDDESTROY:
+		{
+			m_searchAndDestroyBattlePlans += delta;
+			if (m_searchAndDestroyBattlePlans == 1 && delta == 1)
+			{
+				addBonus = true;
+			}
+			else if (m_searchAndDestroyBattlePlans == 0 && delta == -1)
+			{
+				removeBonus = true;
+			}
+			break;
+		}
+	}
+	if (addBonus)
+	{
+		applyBattlePlanBonusesForPlayerObjects(bonus);
+	}
+	else if (removeBonus)
+	{
+		// First, invert the bonuses.
+		bonus->m_armorDamageFactor = 1.0f / __max(bonus->m_armorDamageFactor, 0.01f);
+		bonus->m_sightRangeFactor = 1.0f / __max(bonus->m_sightRangeFactor, 0.01f);
+		if (bonus->m_bombardmentActive > 0)
+		{
+			bonus->m_bombardmentActive = -1;
+		}
+		if (bonus->m_holdLineActive > 0)
+		{
+			bonus->m_holdLineActive = -1;
+		}
+		if (bonus->m_searchActive > 0)
+		{
+			bonus->m_searchActive = -1;
+		}
+
+		applyBattlePlanBonusesForPlayerObjects(bonus);
+	}
+}
 
 // FUNCTION: BFME2 0x002ADC03 size=127 name=?rva002ADC03@Player@@QAEXPAVRva004B5A65Owner@@H@Z evidence=?:placeholder tier=A
 

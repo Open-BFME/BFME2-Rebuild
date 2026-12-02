@@ -7,8 +7,14 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
 #include <new>
+#include <stdlib.h>
 #include "GameClient/SnowManager.h"
 #include "GameClient/WeatherSetting.h"
+static __forceinline const WeatherSetting *currentWeather()
+{
+	return static_cast<const WeatherSetting *>(TheWeatherSetting);
+}
+
 // FUNCTION: BFME2 0x00201064 size=33 name=?init@SnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 void SnowManager::init()
 {
@@ -69,6 +75,44 @@ void SnowManager::reset()
 // FUNCTION: BFME2 0x00201153 size=18 name=?rva00201153@WeatherSetting@@UAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00201165 size=685 name=?updateIniSettings@SnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void SnowManager::updateIniSettings()
+{
+	Real *dst = m_startingHeights;
+	Int boxHeight = (Int)currentWeather()->m_snowBoxHeight;
+	for (Int y = 0; y < 64; y++)
+	{
+		for (Int x = 0; x < 64; x++)
+		{
+			*dst = (Real)(rand() % boxHeight);
+			dst++;
+		}
+	}
+
+	m_unk0x14 = currentWeather()->m_snowSpeed;
+	m_unk0x18[1] = currentWeather()->m_snowFrequencyScaleX;
+	m_unk0x18[2] = currentWeather()->m_snowFrequencyScaleY;
+	m_unk0x18[3] = currentWeather()->m_snowAmplitude;
+	m_unk0x18[4] = currentWeather()->m_snowPointSize;
+	m_unk0x18[7] = currentWeather()->m_snowQuadSize;
+	m_unk0x18[8] = currentWeather()->m_snowBoxHeight;
+	m_unk0x18[9] = currentWeather()->m_snowSpacing;
+	m_unk0x18[5] = currentWeather()->m_snowMaxPointSize;
+	m_unk0x18[6] = currentWeather()->m_snowMinPointSize;
+	m_unk0x44 = currentWeather()->m_numberTiles;
+	const WeatherSetting *weather = currentWeather();
+	m_unk0x48 = weather->m_snowXYSpeed.x;
+	m_unk0x4C = weather->m_snowXYSpeed.y;
+	m_unk0x18[0] = m_unk0x18[8] / m_unk0x14;
+	m_unk0x41 = currentWeather()->m_isSnowing;
+	m_unk0x54 = currentWeather()->m_lightningDuration;
+	m_unk0x58 = currentWeather()->m_spellDuration;
+	m_unk0x5C[0] = currentWeather()->m_rampControl.x;
+	m_unk0x5C[1] = currentWeather()->m_rampControl.y;
+	m_unk0x5C[2] = currentWeather()->m_rampSpacing.x;
+	m_unk0x5C[3] = currentWeather()->m_rampSpacing.y;
+	m_unk0x5C[4] = currentWeather()->m_rampSpeed.x;
+	m_unk0x5C[5] = currentWeather()->m_rampSpeed.y;
+}
 
 // FUNCTION: BFME2 0x00201618 size=503 name=??0WeatherSetting@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 

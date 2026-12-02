@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6
 // cl-arch: x87
 #include "Apt/AptValueNameEntry.h"
 #include "Apt/AptValueVector.h"
@@ -65,7 +65,7 @@ int g_nAptSetting = 0;                   // 0x00E17724
 AptXmlImpl *gpAptXmlImpl = 0;           // 0x00E17720
 AptNativeHash *g_pAptRootHash = 0;       // 0x00E180E4: the global object's hash
 AptRenderingContext *g_pAptRenderingContext = 0; // 0x00E180C0: the context Apt renders with
-extern "C" double Rva006CD070Atof(const char *text);
+double Rva006CD070Atof(const char *text);
 
 // Shutdown helpers rva006CC4E0 calls, in the order it calls them (their classes are not recovered).
 void rva008A4630ReleaseGlobals();
@@ -666,7 +666,7 @@ void Rva006CD060SetWord(int value)
     g_nAptOptionWord = value;
 }
 
-// FUNCTION: BFME2 0x006CD070 size=14 name=_Rva006CD070Atof evidence=?:placeholder tier=A
+// FUNCTION: BFME2 0x006CD070 size=14 name=?Rva006CD070Atof@@YANPBD@Z evidence=?:placeholder tier=A
 double Rva006CD070Atof(const char *text)
 {
     return atof(text);
@@ -1124,6 +1124,11 @@ bool aptReleaseSharedBlock(AptSharedBlock *pBlock)
 // FUNCTION: BFME2 0x006CE3D0 size=388 name=?Rva006CE3D0Resize@@YAPAVRva004A9DF3Element@@PAV1@HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x006CE570 size=97 name=??1Gen_uw_00893e70@@QAE@XZ evidence=N:ledger tier=A
+AptEntryVector::~AptEntryVector()
+{
+    if (mpData != mInline)
+        resizeArray(mpData, 0, 0);
+}
 
 // FUNCTION: BFME2 0x006CE5E0 size=23 name=?begin@Rva006CE660Vec@@QAE?AURva006CDD50Iterator@@XZ evidence=?:placeholder tier=A
 AptEntryIterator AptEntryVector::begin()

@@ -41,6 +41,21 @@ void W3DGhostObject::removeParentObject()
 }
 
 // FUNCTION: BFME2 0x00063467 size=89 name=?restoreParentObject@W3DGhostObject@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::restoreParentObject()
+{
+	Drawable *draw = m_parentObject->getDrawable();
+	if (!draw)
+		return;
+
+	draw->setFullyObscuredByShroud(false);
+
+	for (DrawModule **dm = draw->getDrawModules(); *dm; ++dm)
+	{
+		RenderObjClass *robj = (*dm)->getRenderObject();
+		if (robj && robj->Peek_Scene() == 0)
+			W3DDisplay::m_3DScene->Add_Render_Object(robj);
+	}
+}
 
 // FUNCTION: BFME2 0x000634C0 size=33 name=?removeFromScene@W3DGhostObject@@IAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGhostObject::removeFromScene(Int playerIndex)
@@ -123,6 +138,10 @@ void W3DGhostObjectManager::setLocalPlayerIndex(Int index)
 // FUNCTION: BFME2 0x00063693 size=11 name=?ShroudSetData@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006369E size=10 name=?ShroudSetData@GhostObject@@UAEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void GhostObject::ShroudSetData(PartitionData *data)
+{
+	m_partitionData = data;
+}
 
 // FUNCTION: BFME2 0x000636A8 size=11 name=?ShroudGetData@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -233,6 +252,29 @@ void W3DGhostObjectManager::removeGhostObject(GhostObject *ghost)
 }
 
 // FUNCTION: BFME2 0x00063B1E size=148 name=?addGhostObject@W3DGhostObjectManager@@UAEPAVGhostObject@@PAVObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+GhostObject *W3DGhostObjectManager::addGhostObject(Object *object)
+{
+	if (m_lockGhostObjects || m_saveLockGhostObjects)
+		return 0;
+
+	W3DGhostObject *mod = m_freeModules;
+	if (mod)
+		m_freeModules = mod->m_nextSystem;
+	else
+		mod = new W3DGhostObject;
+
+	mod->m_prevSystem = 0;
+	mod->m_nextSystem = m_usedModules;
+	if (m_usedModules)
+		m_usedModules->m_prevSystem = mod;
+	m_usedModules = mod;
+
+	mod->m_parentObject = object;
+	mod->m_drawableInfo.m_drawable = 0;
+	mod->m_drawableInfo.m_ghostObject = mod;
+
+	return mod;
+}
 
 // FUNCTION: BFME2 0x00063C33 size=21 name=?detach@Rva006BD6C0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

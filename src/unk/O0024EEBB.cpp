@@ -2058,6 +2058,16 @@ const char *UpdateModule::GetSnapshotName() const
 }
 // FUNCTION: BFME2 0x002533FC size=48 name=?ModuleFactoryDataAt002533FC@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025342C size=73 name=??0UpgradeMuxData@@QAE@XZ evidence=X:map request (link / hybrid) tier=A
+UpgradeMuxData::UpgradeMuxData() :
+	m_customAnimAndDuration(-1, 0, 0)
+{
+	m_customAnimAndDuration.m_animType = -1;
+	m_requiresAllTriggers = false;
+	m_requiresAllConflictingTriggers = false;
+	m_customAnimAndDuration.m_frames = 0;
+	m_customAnimAndDuration.m_extra = 0;
+	m_permanent = false;
+}
 // FUNCTION: BFME2 0x00253475 size=18 name=?rva00253475@@YAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002534B1 size=17 name=?buildFieldParse@Rva0025349C@@SAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002534C2 size=60 name=?ModuleFactoryDataAt002534C2@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
@@ -2069,7 +2079,30 @@ const char *UpdateModule::GetSnapshotName() const
 // FUNCTION: BFME2 0x002535C4 size=90 name=?friend_newModuleData@HorseHordeContain@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025363A size=72 name=?parseInitialRoster@GarrisonContainModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00253682 size=95 name=??0FireWeaponWhenDamagedBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=A
+// The table retail passes to MultiIniFieldParse::add, read back entry by entry
+// from the image.
+static const FieldParse s_fireWeaponWhenDamagedBehaviorModuleDataFieldParse[] =
+{
+	{ "StartsActive", INI::parseBool, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_startsActive) },
+	{ "ReactionWeaponPristine", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponPristine) },
+	{ "ReactionWeaponDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponDamaged) },
+	{ "ReactionWeaponReallyDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponReallyDamaged) },
+	{ "ReactionWeaponRubble", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponRubble) },
+	{ "ContinuousWeaponPristine", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponPristine) },
+	{ "ContinuousWeaponDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponDamaged) },
+	{ "ContinuousWeaponReallyDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponReallyDamaged) },
+	{ "ContinuousWeaponRubble", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponRubble) },
+	{ "DamageTypes", INI::parseDamageTypeFlags, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_damageTypes) },
+	{ "DamageAmount", INI::parseReal, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_damageAmount) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x002536E1 size=34 name=?buildFieldParse@FireWeaponWhenDamagedBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void FireWeaponWhenDamagedBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_fireWeaponWhenDamagedBehaviorModuleDataFieldParse, 0);
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_upgradeMuxData));
+}
 // FUNCTION: BFME2 0x00253703 size=52 name=?friend_newModuleData@FireWeaponWhenDamagedBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *FireWeaponWhenDamagedBehaviorModuleData::friend_newModuleData(INI *ini)
 {
