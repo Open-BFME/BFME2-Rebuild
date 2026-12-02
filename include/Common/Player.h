@@ -30,7 +30,9 @@
 #define BFME2_PLAYER_H
 
 #include <stddef.h>
+#include <float.h>
 #include "Common/GameType.h"
+#include "Common/Coord3D.h"
 #include "Common/FreelistPool.h"
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
@@ -133,6 +135,17 @@ struct SpecialPowerReadyTimerType
 {
 	UnsignedInt m_templateID;
 	UnsignedInt m_readyFrame;
+};
+
+// The search record findClosestObjectToPosWithValidLivingWorldArmyID hands to its callback: the point,
+// the closest object found so far that carries an army key, and that object's squared distance.
+struct Rva002A996F
+{
+	Rva002A996F() : m_closest(NULL) { m_pos.zero(); m_closestDistSq = FLT_MAX; }
+
+	Coord3D m_pos;
+	Object *m_closest;
+	Real m_closestDistSq;
 };
 
 class Player : public Snapshot, public ScienceQueryInterface, public SciencePurchasePointTracker

@@ -622,6 +622,20 @@ const char *Energy::GetSnapshotName() const
 // FUNCTION: BFME2 0x002AA3D4 size=70 name=?Rva002AA3D4Closest@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002AA41A size=64 name=?Rva002AA41A@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=A
+int Rva002AA41A(Object *obj, void *userData)
+{
+	Rva002A996F *search = static_cast<Rva002A996F *>(userData);
+	if (search)
+	{
+		Real distSq = obj->rva002615E3(&search->m_pos);
+		if (distSq < search->m_closestDistSq && obj->m_armySummaryKey != 0)
+		{
+			search->m_closest = obj;
+			search->m_closestDistSq = distSq;
+		}
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002AA45A size=61 name=?doFindRva002AC629@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=A
 
@@ -851,6 +865,13 @@ Int Player::countObjects(KindOfMaskType setMask, KindOfMaskType clearMask)
 }
 
 // FUNCTION: BFME2 0x002AB22A size=54 name=?findClosestObjectToPosWithValidLivingWorldArmyID@Player@@QBEPAVObject@@PBX@Z evidence=N:ledger tier=A
+Object *Player::findClosestObjectToPosWithValidLivingWorldArmyID(const void *pos) const
+{
+	Rva002A996F search;
+	search.m_pos = *static_cast<const Coord3D *>(pos);
+	iterateObjects(Rva002AA41A, &search);
+	return search.m_closest;
+}
 
 // FUNCTION: BFME2 0x002AB260 size=53 name=?rva002AB260@Player@@QBE_N_N@Z evidence=?:placeholder tier=A
 Bool Player::rva002AB260(Bool option) const
