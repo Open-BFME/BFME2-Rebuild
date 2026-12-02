@@ -8,10 +8,12 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DBibBuffer.h"
 #include "WWMath/PlaneClass.h"
+#include "WWMath/Matrix4.h"
 #include "WWMath/CastResultStruct.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "GameClient/WorldHeightMap.h"
 #include "WW3D2/SceneClass.h"
+#include "Common/DataChunk.h"
 #include <stdlib.h>
 // FUNCTION: BFME2 0x000664BE size=49 name=?Rva006C5BE0@@YANNH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000664EF size=5 name=?enable@Rva000664EFOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -211,6 +213,16 @@ void BaseHeightMapRenderObjClass::Notify_Added(SceneClass *scene)
 }
 
 // FUNCTION: BFME2 0x00068494 size=114 name=?writeEnvironmentData@BaseHeightMapRenderObjClass@@QAEXPAVDataChunkOutput@@@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::writeEnvironmentData(DataChunkOutput *chunk)
+{
+	chunk->openDataChunk("EnvironmentData", 3);
+	chunk->writeReal(m_transparentWaterDepth);
+	chunk->writeReal(m_minWaterOpacity);
+	chunk->writeByte(m_unk0x3834 != 0);
+	chunk->writeAsciiString(m_unk0x382C);
+	chunk->writeAsciiString(m_unk0x3820);
+	chunk->closeDataChunk();
+}
 
 // FUNCTION: BFME2 0x00068506 size=212 name=?xfer@BaseHeightMapRenderObjClass@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
@@ -248,6 +260,13 @@ void CastResultStruct::Reset(void)
 // FUNCTION: BFME2 0x00068FEF size=108 name=?Init@Matrix4x4@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0006905B size=110 name=?Init@Matrix4x4@@QAEXABVVector4@@000@Z evidence=N:ledger tier=A
+void Matrix4x4::Init(const Vector4 &r0, const Vector4 &r1, const Vector4 &r2, const Vector4 &r3)
+{
+	Row[0] = r0;
+	Row[1] = r1;
+	Row[2] = r2;
+	Row[3] = r3;
+}
 
 // FUNCTION: BFME2 0x00069130 size=22 name=?bfmeGoTKD@@YAXNH@Z evidence=N:ledger tier=A
 
@@ -366,8 +385,24 @@ void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) co
 // FUNCTION: BFME2 0x0006BF62 size=1857 name=?Cast_Ray@BaseHeightMapRenderObjClass@@UAE_NAAVRayCollisionTestClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006C6A3 size=63 name=?showAsVisibleCliff@BaseHeightMapRenderObjClass@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool BaseHeightMapRenderObjClass::showAsVisibleCliff(Int xIndex, Int yIndex) const
+{
+	Int xSize = m_map->getXExtent();
+	if (xIndex < 0 || yIndex < 0 || yIndex >= m_map->getYExtent() || xIndex >= xSize) {
+		return false;
+	}
+	return m_showAsVisibleCliff[xIndex + yIndex * xSize];
+}
 
 // FUNCTION: BFME2 0x0006C6E2 size=63 name=?showAsVisibleImpassable@BaseHeightMapRenderObjClass@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool BaseHeightMapRenderObjClass::showAsVisibleImpassable(Int xIndex, Int yIndex) const
+{
+	Int xSize = m_map->getXExtent();
+	if (xIndex < 0 || yIndex < 0 || yIndex >= m_map->getYExtent() || xIndex >= xSize) {
+		return false;
+	}
+	return m_showAsVisibleImpassable[xIndex + yIndex * xSize];
+}
 
 // FUNCTION: BFME2 0x0006C995 size=58 name=?rva0006C995@Rva0006C995@@QAEPAV1@PAURva001408C0Target@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

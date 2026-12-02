@@ -77,6 +77,7 @@ public:
 	void Blit_Char(unsigned short c, unsigned short *dest, int dest_stride, int x, int y);
 	void Blit_Char_Thai(unsigned short c, unsigned short *dest, int dest_stride, int x, int y);
 	const FontCharsClassCharDataStruct *loadCharacterData(unsigned short c);
+	void bfmeGoDWE();										// deletes the GDI font and clears the handle (the ledger's name)
 
 	FontCharsClass *AlternateUnicodeFont;					// +0x08 (public: W3DFontLibrary::loadFontData stores it)
 

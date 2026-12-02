@@ -46,6 +46,63 @@ int BFME2Encoding0MotionChannel::Get_Channel_Memory_Usage()
 }
 
 // FUNCTION: BFME2 0x001B2EFC size=215 name=?FindIndex@BFME2Encoding0MotionChannel@@QAEHIPAPAH@Z evidence=N:ledger tier=B hypothesis:cohesion
+int BFME2Encoding0MotionChannel::FindIndex(unsigned int frame, int **cursor)
+{
+	int idx;
+	if (cursor != 0 && (unsigned int)**cursor < (unsigned int)Count)
+	{
+		idx = **cursor;
+		while (idx != 0 && (TimeCodes[idx] & ~0x8000) > frame)
+			idx--;
+		while (idx < Count - 1 && (TimeCodes[idx + 1] & ~0x8000) <= frame)
+			idx++;
+		**cursor = idx;
+		(*cursor)++;
+		return idx;
+	}
+
+	if (frame <= (unsigned int)(TimeCodes[0] & ~0x8000))
+	{
+		idx = 0;
+	}
+	else if (frame >= (unsigned int)(TimeCodes[Count - 1] & ~0x8000))
+	{
+		idx = Count - 1;
+	}
+	else
+	{
+		int lo = 0;
+		int hi = Count - 2;
+		for (;;)
+		{
+			int mid = (lo + hi) / 2;
+			if (frame < (unsigned int)(TimeCodes[mid] & ~0x8000))
+			{
+				hi = mid;
+			}
+			else if (frame < (unsigned int)(TimeCodes[mid + 1] & ~0x8000))
+			{
+				idx = mid;
+				break;
+			}
+			else if (mid ^ lo)
+			{
+				lo = mid;
+			}
+			else
+			{
+				lo++;
+			}
+		}
+	}
+
+	if (cursor != 0)
+	{
+		**cursor = idx;
+		(*cursor)++;
+	}
+	return idx;
+}
 
 // FUNCTION: BFME2 0x001B2FEF size=362 name=?UnknownSlot3@BFME2Encoding0MotionChannel@@UAEXMPAMPAPAE@Z evidence=N:ledger tier=B hypothesis:cohesion
 

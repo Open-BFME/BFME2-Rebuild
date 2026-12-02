@@ -14,6 +14,7 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/GiantBirdAIUpdateModuleData.h"
 #include "Common/INI.h"
+#include "GameLogic/Object/Locomotor.h"
 
 // The locomotor set names the two locomotor-type fields scan, through the terminating null.
 static const char *TheLocomotorSetNames[] =
@@ -41,6 +42,13 @@ static const char *TheLocomotorSetNames[] =
 void XferCommandSourceType(Xfer *xfer, Int *value);	// 0x00305C02 (map: ?XferCommandSourceType@@YAXPAVXfer@@PAH@Z)
 // The list<Int> transfer xfer calls (map: Rva0036ABAFXfer).
 Xfer *Rva0036ABAFXfer(Xfer *xfer, _STL::list<Int> *list);
+
+// The giant bird states reach their owner's GiantBirdAIUpdate through the plain AI pointer.
+static GiantBirdAIUpdate *asGiantBirdAI(AIUpdateInterface *ai)
+{
+	return static_cast<GiantBirdAIUpdate *>(ai);
+}
+
 // FUNCTION: BFME2 0x00367564 size=6 name=?Rva00367564Get@@YAHXZ evidence=?:placeholder
 const char *GiantBirdNormalFlightState::GetSnapshotName() const
 {
@@ -324,6 +332,18 @@ Bool GiantBirdAIUpdate::isIdle() const
 // FUNCTION: BFME2 0x003681F2 size=127 name=?rva003681F2@Rva00368C7A@@QAEXPBUCoord3D@@PBE0_N@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00368271 size=113 name=?rva00368271@Rva00368C7A@@QAEEXZ evidence=?:placeholder
+Bool GiantBirdAIUpdate::isFlyingTooHigh()
+{
+	Locomotor *locomotor = m_curLocomotor;
+	Object *obj = getObject();
+	if (obj == NULL || locomotor == NULL)
+		return false;
+	Real limit = locomotor->m_preferredHeight * 2.0f;
+	Real height = obj->getHeightAboveTerrain();
+	Bool tooHigh = height > limit;
+	tooHigh |= obj->getPosition()->z > limit && height > locomotor->m_preferredHeight * 0.3f;
+	return tooHigh;
+}
 
 // FUNCTION: BFME2 0x003682F1 size=83 name=?rva003682F1@Rva00368344@@QAEXPBVWaypoint@@_N0@Z evidence=?:placeholder
 
@@ -386,6 +406,24 @@ void GiantBirdAIUpdate::setUnk0x4B8Bit7(Bool value)
 // FUNCTION: BFME2 0x003687DD size=305 name=?followToNextPointNow@GiantBirdFollowWaypointPathState@@QAE_NXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0036890E size=126 name=?isInAttackState@AIAttackSwoopThenIdleStateMachine@@UBE_NXZ evidence=N:ledger
+Bool AIAttackSwoopThenIdleStateMachine::isInAttackState() const
+{
+	StateID id = getCurrentStateID();
+	if (id != 0)
+	{
+		if (id != 0x3F5)
+			return false;
+		AIUpdateInterface *ai = getOwner()->getAI();
+		if (!ai || !ai->vslot090())
+			return false;
+		GiantBirdAIUpdate *bird = asGiantBirdAI(ai->vslot098());
+		if (!bird)
+			return false;
+		if ((bird->testUnk0x4B8Bit(6) || !bird->testUnk0x4B8Bit(4)) && bird->m_unk0x534 == 0.0f)
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00368A0D size=6 name=?Rva00368A0DGet@@YAHXZ evidence=?:placeholder
 const char *GiantBirdGuardInnerState::GetSnapshotName() const
@@ -410,6 +448,19 @@ const char *GiantBirdGuardInnerState::GetSnapshotName() const
 // FUNCTION: BFME2 0x0036914D size=202 name=?update@GiantBirdNormalFlightState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00369217 size=134 name=?onExit@GiantBirdNormalFlightState@@UAEXW4StateExitType@@@Z evidence=N:ledger
+void GiantBirdNormalFlightState::onExit(StateExitType status)
+{
+	State::onExit(status);
+	Object *obj = getMachineOwner();
+	obj->clearModelConditionState((ModelConditionFlagType)103);
+	obj->clearModelConditionState((ModelConditionFlagType)72);
+	const Coord3D *pos = obj->getPosition();
+	obj->rva0028ACEE((Int)pos, 1);
+	obj->setStatus(OBJECT_STATUS_IS_LEAVING_FACTORY, false);
+	obj->setStatus(OBJECT_STATUS_MOVING_TO_DISMOUNT, false);
+	if (obj->getCurrentLocomotor() != NULL)
+		obj->getCurrentLocomotor()->m_unk0x2C = -1.0f;
+}
 
 // FUNCTION: BFME2 0x0036929D size=80 name=?xfer@AIGiantBirdSwoopState@@MAEXPAVXfer@@@Z evidence=N:ledger
 void AIGiantBirdSwoopState::xfer(Xfer *xfer)
@@ -467,7 +518,7 @@ void AIGiantBirdFollowThruState::onExit(StateExitType status)
 	obj->clearModelConditionState((ModelConditionFlagType)72);
 	obj->clearModelConditionState((ModelConditionFlagType)155);
 	obj->rva0028ACEE((Int)obj->getPosition(), 1);
-	GiantBirdAIUpdate *ai = (GiantBirdAIUpdate *)obj->getAI();
+	GiantBirdAIUpdate *ai = asGiantBirdAI(obj->getAI());
 	if (ai != NULL)
 	{
 		ai->m_unk0x558 = false;
@@ -478,6 +529,19 @@ void AIGiantBirdFollowThruState::onExit(StateExitType status)
 // FUNCTION: BFME2 0x003694B2 size=222 name=?update@GiantBirdFollowWaypointPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00369590 size=126 name=?onExit@GiantBirdFollowWaypointPathState@@UAEXW4StateExitType@@@Z evidence=N:ledger
+void GiantBirdFollowWaypointPathState::onExit(StateExitType status)
+{
+	State::onExit(status);
+	Object *obj = getMachineOwner();
+	GiantBirdAIUpdate *ai = asGiantBirdAI(obj->getAI());
+	if (ai != NULL)
+		ai->m_unk0x4B8 &= ~0x80;
+	obj->clearModelConditionState((ModelConditionFlagType)61);
+	obj->clearModelConditionState((ModelConditionFlagType)103);
+	obj->clearModelConditionState((ModelConditionFlagType)72);
+	const Coord3D *pos = obj->getPosition();
+	obj->rva0028ACEE((Int)pos, 1);
+}
 
 // FUNCTION: BFME2 0x0036960E size=63 name=?onEnter@GiantBirdAttackMoveToState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 StateReturnType GiantBirdAttackMoveToState::onEnter()
@@ -498,6 +562,49 @@ void GiantBirdAttackMoveToState::onExit(StateExitType status)
 }
 
 // FUNCTION: BFME2 0x00369669 size=338 name=?update@GiantBirdAttackMoveToState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
+StateReturnType GiantBirdAttackMoveToState::update()
+{
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	Bool attackDone = false;
+	Bool resumeFlight = attackDone;
+	if (!m_attackMoveMachine->isInIdleState())
+	{
+		ai->setLocomotorGoalNone();
+		obj->clearModelConditionState((ModelConditionFlagType)61);
+		obj->clearModelConditionState((ModelConditionFlagType)156);
+		m_attackMoveMachine->updateStateMachine();
+		if (m_attackMoveMachine == NULL || !m_attackMoveMachine->isInIdleState())
+			return STATE_CONTINUE;
+		attackDone = true;
+		resumeFlight = attackDone;
+		ai->m_lastCommandSource = m_commandSource;
+	}
+	if (m_attackMoveMachine->isInIdleState())
+	{
+		Object *crate = ai->checkForCrateToPickup();
+		if (crate != NULL)
+		{
+			m_attackMoveMachine->setGoalObject(crate);
+			m_attackMoveMachine->setState(0x27);
+			return STATE_CONTINUE;
+		}
+		ai->setBusyUntilFrame(TheGameLogic->getFrame());
+		Object *target = ai->getNextMoodTarget(!attackDone, false);
+		if (target != NULL)
+		{
+			ai->friend_endingMove();
+			m_attackMoveMachine->setGoalObject(target);
+			m_attackMoveMachine->setState(10);
+			ai->m_lastCommandSource = CMD_FROM_AI;
+			ai->m_unk0x3C7 = true;
+			return STATE_CONTINUE;
+		}
+	}
+	if (resumeFlight)
+		GiantBirdNormalFlightState::onEnter();
+	return GiantBirdNormalFlightState::update();
+}
 
 // FUNCTION: BFME2 0x003697BB size=57 name=?rva003697BB@Rva00367E26@@UAEPAVAIGuardMachine@@XZ evidence=?:placeholder
 StateMachine *GiantBirdAIStateMachine::makeGuardMachine()

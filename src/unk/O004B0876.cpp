@@ -7,6 +7,7 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/AIGateUpdateModuleData.h"
 #include "GameLogic/Module/AIGateUpdate.h"
+#include "GameLogic/Object.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 
@@ -75,6 +76,34 @@ void AIGateUpdate::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x004B09E7 size=61 name=?triggerCallback@AIGateUpdate@@SAXPAVObject@@PAV1@_N@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AIGateUpdate::triggerCallback(Object *obj, AIGateUpdate *self, Bool entering)
+{
+	Relationship rel = obj->getRelationship(self->getObject());
+	if (entering)
+	{
+		switch (rel)
+		{
+		case ALLIES:
+			++self->m_unk0x28;
+			break;
+		case ENEMIES:
+			++self->m_unk0x2C;
+			break;
+		}
+	}
+	else
+	{
+		switch (rel)
+		{
+		case ALLIES:
+			--self->m_unk0x28;
+			break;
+		case ENEMIES:
+			--self->m_unk0x2C;
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004B0A24 size=134 name=?rva004B0A24@AIGateUpdate@@QAE?AVVector2@@MM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 

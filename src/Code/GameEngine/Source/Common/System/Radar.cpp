@@ -9,23 +9,37 @@
 #include "Common/Radar.h"
 #include "Common/Color.h"
 #include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "Common/ThingTemplate.h"
+#include "Common/GameAudio.h"
+#include "Common/MiscAudio.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/Rva00373EC6.h"
+#include "GameLogic/Module/StealthUpdate.h"
+#include "GameClient/Drawable.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/Display.h"
+#include "GameClient/InGameUI.h"
+#include "GameClient/ControlBar.h"
 #include "GameClient/RadarWindowOverrideSource.h"
 #include "GameClient/GameWindowManager.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
+#include "WWMath/Vector3.h"
 
 // The singleton (retail VA 0x00DFF070).
 Radar *TheRadar = NULL;
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 extern GameWindowManager *TheWindowManager;
 void XferRadarEventType(Xfer *xfer, int *value);	// 0x00305D3A
+void Rva002D2ACAGet(int color, Real *red, Real *green, Real *blue, Real *alpha);
+void RGB_To_HSV(Vector3 &hsv, const Vector3 &rgb);
+void HSV_To_RGB(Vector3 &rgb, const Vector3 &hsv);
 extern NameKeyGenerator *TheNameKeyGenerator;
 
 // Event colours by kind (retail data at VA 0x00DBCD08: twelve 0x24-byte entries {kind, colour 1, colour 2},
@@ -76,6 +90,15 @@ const char *RadarObject::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x002D7682 size=36 name=?Rva002D7682Check@@YIEPAX@Z evidence=?:placeholder tier=A
+Bool RadarObject::isTemporarilyHidden() const
+{
+	Drawable *draw = m_object->getDrawable();
+	if (!draw)
+		return true;
+	if (draw->m_unk0x164 == STEALTH_LOOK_INVISIBLE || draw->isDrawableEffectivelyHidden())
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x002D76B7 size=4 name=?AddReference@RadarMarker@@QAEXXZ evidence=N:ledger tier=A
 void RadarMarker::AddReference()
@@ -91,8 +114,34 @@ void RadarMarker::DeleteReference()
 }
 
 // FUNCTION: BFME2 0x002D76C6 size=78 name=?Rva002D76C6Remove@@YG_NPAURva002D76C6Owner@@PAPAURva002D76C6Node@@@Z evidence=?:placeholder tier=A
+Bool Radar::deleteFromList(Object *obj, RadarObject **list)
+{
+	RadarObject *prevObject = NULL;
+	for (RadarObject *radarObject = *list; radarObject; radarObject = radarObject->m_next) {
+		if (radarObject->m_object == obj) {
+			if (prevObject == NULL)
+				*list = radarObject->m_next;
+			else
+				prevObject->m_next = radarObject->m_next;
+			obj->m_radarData = NULL;
+			::delete radarObject;
+			return true;
+		}
+		prevObject = radarObject;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002D7714 size=48 name=?removeObject@Radar@@QAEXPAURva002D76C6Owner@@@Z evidence=N:ledger tier=A
+void Radar::removeObject(Object *obj)
+{
+	if (obj->m_radarData == NULL)
+		return;
+	if (deleteFromList(obj, &m_objectList) == true)
+		return;
+	if (deleteFromList(obj, &m_localObjectList) == true)
+		return;
+}
 
 // FUNCTION: BFME2 0x002D7744 size=133 name=?radarToWorld@Radar@@QAE_NPBUICoord2D@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 bool Radar::radarToWorld(const ICoord2D *radar, Coord3D *world)
@@ -303,6 +352,24 @@ void Radar::rva002D7BD3()
 }
 
 // FUNCTION: BFME2 0x002D7BFD size=201 name=?rva002D7BFD@@YAHH@Z evidence=?:placeholder tier=A
+int rva002D7BFD(int color)
+{
+	Real r, g, b, a;
+	Rva002D2ACAGet(color, &r, &g, &b, &a);
+	Vector3 hsv;
+	{
+		Vector3 rgb(r, g, b);
+		RGB_To_HSV(hsv, rgb);
+	}
+	hsv.Y *= 1.6f;
+	if (hsv.Y > 1.0f)
+		hsv.Y = 1.0f;
+	{
+		Vector3 rgb;
+		HSV_To_RGB(rgb, hsv);
+		return GameMakeColor((UnsignedByte)(rgb.X * 255.0f), (UnsignedByte)(rgb.Y * 255.0f), (UnsignedByte)(rgb.Z * 255.0f), (UnsignedByte)(a * 255.0f));
+	}
+}
 
 // FUNCTION: BFME2 0x002D7CC6 size=19 name=?clearRef@RadarEventRefSlot@@QAEXXZ evidence=N:ledger tier=A
 void RadarEventRefSlot::clearRef()
@@ -427,8 +494,108 @@ void Radar::rva002D7E68(void *terrainArg)
 }
 
 // FUNCTION: BFME2 0x002D7FAE size=62 name=?rva002D7FAE@Rva002D7FAEOwner@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void Radar::rva002D7FAE(Object *obj)
+{
+	if (!obj)
+		return;
+	Player *player = obj->getControllingPlayer();
+	if (!player)
+		return;
+	for (RadarObject *node = m_localObjectList; node; node = node->m_next) {
+		if (node->m_object == obj) {
+			node->m_color = rva002D7BFD(player->getPlayerColor());
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002D7FEC size=512 name=?addObject@Radar@@QAEXPAVObject@@@Z evidence=N:ledger tier=A
+void Radar::addObject(Object *obj)
+{
+	if (!obj)
+		return;
+
+	RadarPriorityType newPriority = obj->getRadarPriority();
+	if (isPriorityVisible(newPriority) == false)
+		return;
+
+	if (obj->isKindOf(KINDOF_STRUCTURE)) {
+		if (!obj->isKindOf(KINDOF_COMMANDCENTER)
+			&& !obj->isKindOf(KINDOF_GARRISON)
+			&& !obj->isKindOf(KINDOF_LINKED_TO_FLAG)) {
+			if (obj->isNeutralControlled())
+				return;
+			Player *localPlayer = ThePlayerList->bfmePickRV();
+			if (!localPlayer || localPlayer->getRelationship(static_cast<const Object *>(obj)->getTeam()) == NEUTRAL)
+				return;
+		}
+	} else if (obj->isKindOf(KINDOF_WALK_ON_TOP_OF_WALL) || obj->isKindOf(KINDOF_DEFENSIVE_WALL)) {
+		return;
+	}
+
+	RadarObject *newObj = new RadarObject;
+	newObj->m_object = obj;
+
+	const Player *player = obj->getControllingPlayer();
+	Bool useIndicatorColor = true;
+
+	Rva00373EC6 *update = obj->rva0028F4BC();
+	if (update && update->m_disguiseTemplate != NULL) {
+		Player *clientPlayer = ThePlayerList->bfmePickRV();
+		if (clientPlayer && player->getRelationship(clientPlayer->getDefaultTeam()) != ALLIES && clientPlayer->isPlayerActive()) {
+			player = ThePlayerList->getNthPlayer(update->m_disguisedPlayerIndex);
+			if (player)
+				useIndicatorColor = false;
+		}
+	}
+
+	ContainModuleInterface *contain = obj->m_contain;
+	if (contain) {
+		player = contain->getApparentControllingPlayer(ThePlayerList->bfmePickRV());
+		if (player)
+			useIndicatorColor = false;
+	}
+
+	if (useIndicatorColor || player == NULL)
+		newObj->m_color = rva002D7BFD(obj->getIndicatorColor());
+	else
+		newObj->m_color = rva002D7BFD(player->getPlayerColor());
+
+	obj->m_radarData = newObj;
+
+	RadarObject **list;
+	if (obj->isLocallyControlled())
+		list = &m_objectList;
+	else
+		list = &m_localObjectList;
+
+	if (*list == NULL) {
+		*list = newObj;
+	} else {
+		RadarPriorityType prevPriority, currPriority;
+		RadarObject *currObject, *prevObject, *nextObject;
+		prevObject = NULL;
+		prevPriority = RADAR_PRIORITY_INVALID;
+		for (currObject = *list; currObject; currObject = nextObject) {
+			nextObject = currObject->m_next;
+			currPriority = currObject->m_object->getRadarPriority();
+			if ((prevObject == NULL || prevPriority < newPriority) && (currPriority >= newPriority)) {
+				if (prevObject) {
+					newObj->m_next = prevObject->m_next;
+					prevObject->m_next = newObj;
+				} else {
+					newObj->m_next = currObject;
+					*list = newObj;
+				}
+				break;
+			} else if (nextObject == NULL) {
+				currObject->m_next = newObj;
+			}
+			prevObject = currObject;
+			prevPriority = currPriority;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002D81EC size=248 name=?localPixelToRadar@Radar@@QAE_NPBUICoord2D@@PAU2@@Z evidence=N:ledger tier=A
 bool Radar::localPixelToRadar(const ICoord2D *pixel, ICoord2D *radar)
@@ -667,6 +834,23 @@ void Radar::createPlayerEvent(const Player *player, const Coord3D *world, RadarE
 }
 
 // FUNCTION: BFME2 0x002D8A1B size=220 name=?tryInfiltrationEvent@Radar@@QAEXPBVObject@@@Z evidence=N:ledger tier=A
+void Radar::tryInfiltrationEvent(const Object *obj)
+{
+	if (obj->getControllingPlayer() != ThePlayerList->bfmePickRV())
+		return;
+
+	createEvent(obj->getPosition(), (RadarEventType)4, 4.0f);
+
+	Player *player = ThePlayerList->bfmePickRV();
+	if (!player)
+		return;
+
+	TheInGameUI->multiplayerMessage(AsciiString("RADAR:Infiltration"));
+
+	AudioEventRTS infiltrationWarningSound(TheAudio->getMiscAudio()->m_radarInfiltrationSound, 0);
+	infiltrationWarningSound.setPlayerIndex(player->getPlayerIndex());
+	TheAudio->addAudioEvent(&infiltrationWarningSound);
+}
 
 // FUNCTION: BFME2 0x002D8AF7 size=166 name=?tryEvent@Radar@@QAE_NW4RadarEventType@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 bool Radar::tryEvent(RadarEventType type, const Coord3D *world)

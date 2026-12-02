@@ -23,6 +23,7 @@ public:
 	static Real Sqrt(Real val);		// inline x87 (WWMath/wwmath.h); out-of-line copy 0x000659D4
 	static Real Max(Real a, Real b);								// 0x00154A60 (comdat copy in render2dsentence)
 	static Real Min(Real a, Real b);								// 0x00154A80
+	static Real Lerp(Real a, Real b, Real factor);
 	// Zero Hour's text. Plain inline: mapper.cpp's Calculate_Texture_Matrix rows (0x001822E0) expand it, while dxwrapper.cpp's unit
 	// emits the out-of-line copy 0x0011F680 that LightEnvironmentClass::Pre_Render_Update 0x00140A20 calls.
 	static Real Clamp(Real val, Real min, Real max)
@@ -82,6 +83,7 @@ public:
 		set_result->Y = a.Y - b.Y;
 		set_result->Z = a.Z - b.Z;
 	}
+	static void Lerp(const Vector3 &a, const Vector3 &b, Real alpha, Vector3 *set_result);
 	__forceinline Real Length2() const { return X * X + Y * Y + Z * Z; }
 	__forceinline Real Length() const { return WWMath::Sqrt(Length2()); }
 	__forceinline Vector3 &operator*=(Real k) { X *= k; Y *= k; Z *= k; return *this; }

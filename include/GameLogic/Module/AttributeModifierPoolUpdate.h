@@ -36,13 +36,15 @@ public:
 	Bool addModifierToPool(const AsciiString &name, Int strength);		// (Object::addAttributeModifierToPool 0x0028EA91)
 	void rva00403744(const AsciiString &name);						// (map placeholder; Object::removeAttributeModifierFromPool 0x0028EB42 calls it)
 	void rva00403415(Int *flags, Int frame);							// (map ?rva00403415@AttributeModifierPoolUpdate@@QAEXPAHH@Z; SpecialPowerModule::ApplyPowerToObject 0x00493EA7 passes the anti-category mask and the frame)
+	UnsignedByte isCategoryDisabled(Int category);
 
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x4C];
+	UnsignedByte m_gap0x20[0x10];
+	UnsignedInt m_categoryDisabledUntilFrame[15];
 	Int m_unk0x6C;                                 // +0x6C; xfer Int
 	UnsignedByte m_gap0x70[0x38];
 protected:

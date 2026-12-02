@@ -51,10 +51,10 @@ AsciiString DescribeObject(const Object *obj);
 extern "C" {
 #include "lua.h"
 #include "luadebug.h"
+}
 
 // The Lua script engine singleton (retail VA 0x00E01DBC).
 LuaScriptEngine *TheLuaScriptEngine = 0;
-}
 extern "C" void bfmeGo1039E(lua_State *L, int b);
 // The table size hint RegisterObject stores is the object's ID.
 extern "C" ObjectID lua_tablesizehint(lua_State *L, int index);

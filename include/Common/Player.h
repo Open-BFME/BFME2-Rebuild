@@ -277,6 +277,7 @@ public:
 	Object * rva002AC629();	// 0x002AC629
 	void rva002AC673();	// 0x002AC673
 	void changeBattlePlan(BattlePlanStatus plan, Int delta, BattlePlanBonuses *bonuses);	// 0x002ADB4F (map: ?changeBattlePlan@Player@@QAEXW4BattlePlanStatus@@HPAVRva002AA14DBonuses@@@Z; BattlePlanUpdate 0x00497AE8 calls it)
+	void applyBattlePlanBonusesForPlayerObjects(const BattlePlanBonuses *bonuses);
 	void applyBattlePlanBonusesForObject(Object *) const;	// 0x002AC917
 	void removeBattlePlanBonusesForObject(Object *) const;	// 0x002AC92B
 	void processCreateTeamGameMessage(int, GameMessage const *);	// 0x002ACA86
@@ -296,6 +297,8 @@ public:
 	void rva002AD1FD();	// 0x002AD1FD
 	void rva002AD25B(AsciiString const &);	// 0x002AD25B
 	void becomingTeamMember(Object *, bool);	// 0x002AD4EC
+	// Zero Hour's getProductionCostChangePercent: the per-name cost change (+0x288 map), 0 when absent.
+	float rva002AD5ED(AsciiString const &);	// 0x002AD5ED
 	int rva002AD629(AsciiString const &);	// 0x002AD629
 	bool attemptToPurchaseScience(ScienceType);	// 0x002AD826
 	bool grantScience(ScienceType);	// 0x002AD85E

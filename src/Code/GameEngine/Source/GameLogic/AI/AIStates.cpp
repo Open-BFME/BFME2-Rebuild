@@ -27,6 +27,7 @@
 #include <float.h>
 #include "Common/GameAudio.h"
 #include "Common/RandomValue.h"
+#include "Common/Region3D.h"
 #include "GameLogic/AIStates.h"
 #include "GameLogic/AIDock.h"
 #include "GameLogic/Object.h"
@@ -36,6 +37,8 @@
 #include "GameLogic/WeaponSet.h"
 #include "GameLogic/Weapon.h"
 #include "GameLogic/WeaponTemplate.h"
+#include "GameLogic/AttackPriorityInfo.h"
+#include "Common/Player.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/DockingDesyncLog.h"
 #include "GameLogic/Module/ExitInterface.h"
@@ -2328,6 +2331,32 @@ Bool AIFollowPathState::computePath()
 
 
 // FUNCTION: BFME2 0x00345BCF size=220 name=?computePath@AIFollowPathAsTeamState@@MAE_NXZ evidence=N:ledger tier=A
+Bool AIFollowPathAsTeamState::computePath()
+{
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: ComputePath33");
+	}
+	Object *owner = getMachineOwner();
+	Coord3D pos;
+	pos.x = owner->getPosition()->x;
+	pos.y = owner->getPosition()->y;
+	AIUpdateInterface *ai = owner->getAI();
+	Region3D extent;
+	TheTerrainLogic->activeBoundaryExtent(&extent);
+	if (ai && !extent.isInRegionNoZ(&pos) && extent.isInRegionNoZ(&m_goalPosition))
+		return ai->computeQuickPath(&m_goalPosition);
+
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: ComputePath34");
+	}
+	return AIInternalMoveToState::computePath();
+}
 
 // FUNCTION: BFME2 0x00345CFA size=6 name=?name@Rva00345CFANamed@@QBEPBDXZ evidence=?:placeholder tier=A
 const char *AIAttackMoveToState::GetSnapshotName() const
@@ -2467,6 +2496,116 @@ StateReturnType AITunnelNetworkGuardState::update()
 }
 
 // FUNCTION: BFME2 0x003464D1 size=828 name=?update@AIHuntState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIHuntState::update()
+{
+	if (getMachine()->getGoalObjectID() != INVALID_ID
+		&& m_huntMachine->getGoalObjectID() != getMachine()->getGoalObjectID())
+	{
+		Object *goal = getMachine()->getGoalObject();
+		if (goal == NULL)
+		{
+			getMachine()->setGoalObject(NULL);
+		}
+		else
+		{
+			m_huntMachine->setGoalObject(goal);
+			if (m_huntMachine->getCurrentStateID() == 0)
+				m_huntMachine->setState(10);
+			m_nextEnemyScanTime = BfmeLogicFramesPerSecond * 3 + TheGameLogic->getFrame();
+		}
+	}
+
+	UnsignedInt now = TheGameLogic->getFrame();
+	Object *owner = getMachineOwner();
+	Bool keepTarget = owner->testStatus(OBJECT_STATUS_IS_MELEE_ATTACKING);
+	Object *huntGoal = m_huntMachine->getGoalObject();
+	if (owner->getTemplate()->isKindOf0x115())
+	{
+		ContainModuleInterface *contain = owner->getContain();
+		if (contain)
+		{
+			HordeContainInterface *horde = contain->getHordeContainInterface();
+			if (horde && huntGoal && !huntGoal->getTemplate()->isKindOf(KINDOF_STRUCTURE) && horde->hordeSlot88(huntGoal))
+				keepTarget = true;
+		}
+	}
+
+	if (!keepTarget && now >= m_nextEnemyScanTime)
+	{
+		if (owner->isOutOfAmmo() && !owner->getTemplate()->isKindOf(KINDOF_PROJECTILE))
+			return STATE_FAILURE;
+
+		AIUpdateInterface *ai = owner->getAI();
+		Object *crate = ai->checkForCrateToPickup();
+		if (crate)
+		{
+			m_huntMachine->setGoalObject(crate);
+			m_huntMachine->setState(39);
+			return STATE_CONTINUE;
+		}
+
+		Bool scan = true;
+		if (ai->vslot090() && !m_huntMachine->getCurrentStateUnk0x1C() && !m_huntMachine->isInIdleState())
+			scan = false;
+
+		m_nextEnemyScanTime = BfmeLogicFramesPerSecond * 3 + now;
+
+		if (scan)
+		{
+			Object *teamVictim = NULL;
+			const AttackPriorityInfo *info = ai->m_attackInfo;
+			if (owner->getTeam()->getPrototype()->getTemplateInfo()->m_attackCommonTarget)
+				teamVictim = owner->getTeam()->getTeamTargetObject();
+			Object *victim = NULL;
+			if (teamVictim && info == NULL)
+			{
+				victim = teamVictim;
+			}
+			else
+			{
+				victim = TheAI->findClosestEnemy(owner, 9999.9f, AI::CAN_ATTACK | AI::ATTACK_BUILDINGS | 0x40, info, NULL, 0);
+				if (victim == NULL && owner->getControllingPlayer() && owner->getControllingPlayer()->m_unitsShouldHunt)
+					victim = TheAI->findClosestEnemy(owner, 9999.9f, AI::CAN_ATTACK | AI::ATTACK_BUILDINGS | 0x40, NULL, NULL, 0);
+				if (owner->getTeam()->getPrototype()->getTemplateInfo()->m_attackCommonTarget)
+				{
+					if (teamVictim && info)
+					{
+						if (victim == NULL)
+							victim = teamVictim;
+						Real teamVictimPriority = info->getPriority(owner, teamVictim, true);
+						Real victimPriority = info->getPriority(owner, victim, true);
+						if (teamVictimPriority >= victimPriority)
+							victim = teamVictim;
+					}
+					owner->getTeam()->setTeamTargetObject(victim);
+				}
+			}
+
+			Object *oldGoal = m_huntMachine->getGoalObject();
+			Bool newVictim = victim != oldGoal;
+			if (newVictim)
+			{
+				m_huntMachine->setGoalObject(victim);
+				if (oldGoal == NULL)
+					ai->playAttackVoiceResponse(victim);
+			}
+			if (newVictim || (m_huntMachine->isInIdleState() && victim))
+				m_huntMachine->setState(10);
+			if (owner->getControllingPlayer() && !owner->getControllingPlayer()->m_unitsShouldHunt)
+			{
+				if (m_huntMachine->getCurrentStateID() == 0 && victim == NULL)
+					return STATE_SUCCESS;
+			}
+		}
+	}
+
+	getMachine()->lock("AIHuntState::update");
+	StateReturnType ret = m_huntMachine->updateStateMachine();
+	if (ret > 0)
+		ret = STATE_CONTINUE;
+	getMachine()->unlock();
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0034680D size=232 name=?update@AIAttackAreaState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
