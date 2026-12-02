@@ -7,6 +7,12 @@
 // object=O007167E0 name-evidence=L
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x007167E0 size=56 name=?Make_Identity@Matrix3@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void Matrix3::Make_Identity(void)
+{
+	Row[0].Set(1.0f, 0.0f, 0.0f);
+	Row[1].Set(0.0f, 1.0f, 0.0f);
+	Row[2].Set(0.0f, 0.0f, 1.0f);
+}
 // FUNCTION: BFME2 0x00716820 size=103 name=??0Matrix3@@QAE@MMMMMMMMM@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 inline void Matrix3::Assign_Rotation(const Matrix3D & m)
 {
