@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include <stddef.h>
+#include <float.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/HitReactionBehaviorModuleData.h"
 #include "GameLogic/Module/HitReactionBehavior.h"
@@ -58,6 +59,15 @@ NameKeyType HitReactionBehavior::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004591EA size=45 name=??0HitReactionBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+HitReactionBehaviorModuleData::HitReactionBehaviorModuleData()
+	: m_fastHitsResetReaction(false), m_hitsParalyze(false)
+{
+	for (Int i = 0; i < 3; ++i)
+	{
+		(&m_hitReactionLifeTimer1)[i] = 0;
+		(&m_hitReactionThreshold1)[i] = FLT_MAX;
+	}
+}
 
 // FUNCTION: BFME2 0x00459217 size=17 name=?buildFieldParse@HitReactionBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:K
 void HitReactionBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
@@ -66,6 +76,12 @@ void HitReactionBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x00459228 size=93 name=??0HitReactionBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
-
+HitReactionBehavior::HitReactionBehavior(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	m_unk0x20 = 0;
+	m_unk0x24 = 0.0f;
+	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+}
 
 // FUNCTION: BFME2 0x004592A1 size=681 name=?update@HitReactionBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class

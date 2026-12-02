@@ -32,7 +32,27 @@ DisabledMaskType SlowDeathBehavior::getDisabledTypesToProcess() const
 }
 
 // FUNCTION: BFME2 0x0045D1BD size=67 name=?parseOCL@InstantDeathBehaviorModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+void InstantDeathBehaviorModuleData::parseOCL(INI *ini, void *instance, void *store, const void *userData)
+{
+	InstantDeathBehaviorModuleData *data = static_cast<InstantDeathBehaviorModuleData *>(instance);
+	for (const char *name = ini->getNextToken(); name != NULL; name = ini->getNextTokenOrNull())
+	{
+		const ObjectCreationList *ocl = TheObjectCreationListStore->findObjectCreationList(name);
+		data->m_ocls.push_back(const_cast<ObjectCreationList *>(ocl));
+	}
+}
+
 // FUNCTION: BFME2 0x0045D200 size=113 name=?parseWeapon@InstantDeathBehaviorModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+void InstantDeathBehaviorModuleData::parseWeapon(INI *ini, void *instance, void *store, const void *userData)
+{
+	InstantDeathBehaviorModuleData *data = static_cast<InstantDeathBehaviorModuleData *>(instance);
+	for (const char *name = ini->getNextToken(); name != NULL; name = ini->getNextTokenOrNull())
+	{
+		const WeaponTemplate *weapon = TheWeaponStore->findWeaponTemplate(AsciiString(name));
+		data->m_weapons.push_back(weapon);
+	}
+}
+
 // FUNCTION: BFME2 0x0045D28D size=105 name=??1InstantDeathBehaviorModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0045D2F6 size=105 name=?Rva0045D2F6Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 void iniParseFXListVec(INI *ini, void *instance, void *store, const void *userData);
