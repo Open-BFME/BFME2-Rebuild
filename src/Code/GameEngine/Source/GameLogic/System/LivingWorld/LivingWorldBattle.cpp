@@ -15,6 +15,11 @@
 // FUNCTION: BFME2 0x003F41A4 size=26 name=?rva003F41A4@Rva005E957C@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F427D size=64 name=?SwapArmies@BattlePlayer@LivingWorldBattle@@QAEXHH@Z evidence=N:ledger tier=B hypothesis:K
+void LivingWorldBattle::BattlePlayer::SwapArmies(int first, int second)
+{
+	_STL::swap(m_armies[first], m_armies[second]);
+	_STL::swap(m_armySummaries[first], m_armySummaries[second]);
+}
 
 // FUNCTION: BFME2 0x003F42BD size=58 name=?rva003F42BD@Rva003F42BD@@QAEXPAVRva003F42BDCallback@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -60,8 +65,7 @@ int LivingWorldBattle::GetTeamNumberForSide(int side)
 int LivingWorldBattle::rva003F459A()
 {
 	int total = 0;
-	int sideCount = m_sides.size();
-	for (unsigned int i = 0; i < sideCount; ++i)
+	for (unsigned int i = 0; i < m_sides.size(); ++i)
 		total += m_sides[i].m_players.size();
 	return total;
 }
@@ -105,6 +109,14 @@ int *LivingWorldBattle::rva003F46F2(int side, int player)
 // FUNCTION: BFME2 0x003F470E size=68 name=?rva003F470E@LivingWorldBattle@@QAEXHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F4752 size=70 name=?rva003F4752@LivingWorldBattle@@QAEHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+int LivingWorldBattle::getSideForPlayer(const LivingWorldPlayer *player)
+{
+	for (unsigned int i = 0; i < m_sides.size(); ++i) {
+		if (m_sides[i].m_teamNumber == player->m_team)
+			return i;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x003F4798 size=78 name=?rva003F4798@LivingWorldBattle@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:K
 int LivingWorldBattle::findPlayerOnSide(int side, int playerID)
@@ -130,6 +142,20 @@ int LivingWorldBattle::getNumHumanPlayersOnSide(int side)
 }
 
 // FUNCTION: BFME2 0x003F4831 size=59 name=?rva003F4831@LivingWorldBattle@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+int LivingWorldBattle::rva003F4831()
+{
+	int total = 0;
+	int i = 0;
+	int sideCount = m_sides.size();
+	if (sideCount > 0) {
+		do {
+			sideCount = m_sides.size();
+			total += getNumHumanPlayersOnSide(i);
+			++i;
+		} while (i < sideCount);
+	}
+	return total;
+}
 
 // FUNCTION: BFME2 0x003F486C size=131 name=?rva003F486C@LivingWorldBattle@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 

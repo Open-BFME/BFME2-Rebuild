@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameLogic/TerrainResourceManager.h"
+
 // FUNCTION: BFME2 0x00359835 size=30 name=?rva00359835@Rva00359835@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x003598A5 size=38 name=?rva003598A5@TerrainResourceManager@@QAEXHHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -33,6 +35,10 @@
 // FUNCTION: BFME2 0x00359E04 size=15 name=?rva00359E04@Rva00359E04Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00359E8D size=6 name=?name@Rva00359E8DNamed@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *TerrainResourceManager::GetSnapshotName() const
+{
+	return "TerrainResourceManager";
+}
 
 // FUNCTION: BFME2 0x00359E93 size=370 name=?rva00359E93@Rva0035A238@@QAEXPAURva0035A238Argument@@M_N1@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -57,10 +63,20 @@
 // FUNCTION: BFME2 0x0035A97E size=22 name=?slot00@Rva00359853@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0035A994 size=45 name=?slot00@Rva0035986C@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0035986C::slot00(Int x, Int y)
+{
+	++m_visited;
+	if (m_manager->isCellClaimable(x, y, m_objectID, 0, m_force, m_playerIndex))
+		++m_claimable;
+}
 
 // FUNCTION: BFME2 0x0035AA43 size=316 name=?tryToClaimCell@TerrainResourceManager@@QAEXHHHW4ObjectID@@_NPAH2@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0035AB7F size=37 name=?slot00@Rva003598D3@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva003598D3::slot00(Int x, Int y)
+{
+	m_manager->tryToClaimCell(x, y, m_objectID, m_claimant, m_force, &m_claimed, &m_failed);
+}
 
 // FUNCTION: BFME2 0x0035ABC0 size=32 name=?rva0035ABC0@Rva0035ABC0@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -4049,6 +4049,35 @@ void AIEnterState::onExit(StateExitType status)
 }
 
 // FUNCTION: BFME2 0x00351109 size=129 name=?onExit@Rva00351109@@UAEXW4StateExitType@@@Z evidence=?:placeholder tier=A
+void AIEnterAndAttackState::onExit(StateExitType status)
+{
+	Object *victim = TheGameLogic->findObjectByID(m_unk0x50);
+	if (victim != NULL)
+		m_machine->setGoalObject(victim);
+
+	Object *owner = m_machine->getOwner();
+	AIInternalMoveToState::onExit(status);
+
+	AIUpdateInterface *ai = owner->getAI();
+	if (ai != NULL)
+	{
+		ai->ignoreObstacle(NULL);
+		Locomotor *locomotor = ai->m_curLocomotor;
+		if (locomotor != NULL)
+			locomotor->m_flags &= ~2u;
+	}
+
+	if (m_unk0x4C != 0)
+	{
+		Object *object = TheGameLogic->findObjectByID(m_unk0x4C);
+		if (object != NULL)
+		{
+			ContainModuleInterface *contain = object->getContain();
+			if (contain != NULL)
+				contain->onObjectWantsToEnterOrExit(owner, WANTS_NEITHER);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0035118A size=63 name=?onExit@AIExitState@@UAEXW4StateExitType@@@Z evidence=N:ledger tier=A
 void AIExitState::onExit(StateExitType status)
