@@ -242,6 +242,12 @@ LivingWorldRegion *LivingWorldLogic::getBattleRegion()
 // FUNCTION: BFME2 0x002B2B5B size=11 name=?rva002B2B5B@Rva002B2B5B@@QAEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B2B66 size=18 name=?rva002B2B66@Rva002B2B66@@QAEHXZ evidence=?:placeholder tier=A
+int LivingWorldLogic::rva002B2B66()
+{
+	if (m_localPlayer)
+		return m_localPlayer->m_id;
+	return -1;
+}
 
 // FUNCTION: BFME2 0x002B2B78 size=28 name=?rva002B2B78@Rva002B2B78@@QAEHPAV1@@Z evidence=?:placeholder tier=A
 
