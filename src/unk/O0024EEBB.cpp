@@ -2,6 +2,7 @@
 // stlport46
 // bfmealloc_alloconly
 #include "Common/INI.h"
+#include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/PorcupineFormationBodyModuleData.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameLogic/Module/SupplyTruckAIUpdate.h"
@@ -378,6 +379,14 @@ Module *TransportAIUpdate::friend_newModuleInstance(Thing *thing, const ModuleDa
 	return new TransportAIUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024F1CD size=37 name=??0WanderAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+WanderAIUpdateModuleData::WanderAIUpdateModuleData()
+{
+	m_wildBeast = false;
+	m_conditionForEntry = -1;
+	m_selectable = true;
+	m_wanderDistance = 30;
+}
+
 static const FieldParse s_wanderAIUpdateModuleDataFieldParse[] =
 {
 	{ "WildBeast", INI::parseBool, 0, 0x64 },
@@ -2072,7 +2081,16 @@ UpgradeMuxData::UpgradeMuxData() :
 // FUNCTION: BFME2 0x002534B1 size=17 name=?buildFieldParse@Rva0025349C@@SAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002534C2 size=60 name=?ModuleFactoryDataAt002534C2@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002534FE size=18 name=?buildFieldParse@DestroyDieModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void DestroyDieModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(DieMuxData::getFieldParse(), 0x8);
+}
+
 // FUNCTION: BFME2 0x00253510 size=50 name=??0DestroyDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+DestroyDieModuleData::DestroyDieModuleData()
+{
+}
+
 // FUNCTION: BFME2 0x00253542 size=51 name=?buildFieldParse@SpawnBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00253575 size=48 name=?ModuleFactoryDataAt00253575@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002535A5 size=31 name=?setAll@Rva002535A5Mask@@SAXPAX@Z evidence=?:placeholder tier=A
@@ -2113,7 +2131,33 @@ ModuleData *FireWeaponWhenDamagedBehaviorModuleData::friend_newModuleData(INI *i
 }
 
 // FUNCTION: BFME2 0x00253737 size=111 name=??0FireWeaponWhenDeadBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=A
+FireWeaponWhenDeadBehaviorModuleData::FireWeaponWhenDeadBehaviorModuleData()
+{
+	m_startsActive = false;
+	m_activeDuringConstruction = false;
+	m_delayTime = 0;
+	m_deathWeapon = 0;
+	m_weaponOffset.zero();
+}
+
+static const FieldParse s_fireWeaponWhenDeadBehaviorModuleDataFieldParse[] =
+{
+	{ "StartsActive", INI::parseBool, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_startsActive) },
+	{ "ActiveDuringConstruction", INI::parseBool, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_activeDuringConstruction) },
+	{ "DelayTime", INI::parseDurationUnsignedInt, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_delayTime) },
+	{ "DeathWeapon", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_deathWeapon) },
+	{ "WeaponOffset", INI::parseCoord3D, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_weaponOffset) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x002537A6 size=54 name=?buildFieldParse@FireWeaponWhenDeadBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void FireWeaponWhenDeadBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_fireWeaponWhenDeadBehaviorModuleDataFieldParse, 0);
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(FireWeaponWhenDeadBehaviorModuleData, m_upgradeMuxData));
+	parse.add(DieMuxData::getFieldParse(), offsetof(FireWeaponWhenDeadBehaviorModuleData, m_dieMuxData));
+}
+
 // FUNCTION: BFME2 0x002537DC size=84 name=?friend_newModuleData@FireWeaponWhenDeadBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *FireWeaponWhenDeadBehaviorModuleData::friend_newModuleData(INI *ini)
 {
@@ -2123,7 +2167,33 @@ ModuleData *FireWeaponWhenDeadBehaviorModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00253830 size=57 name=??0PillageModuleData@@QAE@XZ evidence=N:ledger tier=A
+PillageModuleData::PillageModuleData() :
+	m_pillageAmount(0),
+	m_numDamageEventsPerPillage(0)
+{
+}
+
+// The empty table retail adds ahead of the module's own.
+static const FieldParse s_pillageBaseFieldParse[] =
+{
+	{ 0, 0, 0, 0 }
+};
+
+static const FieldParse s_pillageModuleDataFieldParse[] =
+{
+	{ "PillageAmount", INI::parseUnsignedInt, 0, offsetof(PillageModuleData, m_pillageAmount) },
+	{ "NumDamageEventsPerPillage", INI::parseUnsignedInt, 0, offsetof(PillageModuleData, m_numDamageEventsPerPillage) },
+	{ "PillageFilter", iniParseObjectFilter, 0, offsetof(PillageModuleData, m_pillageFilter) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x00253869 size=33 name=?buildFieldParse@PillageModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void PillageModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_pillageBaseFieldParse, 0);
+	parse.add(s_pillageModuleDataFieldParse, 0);
+}
+
 // FUNCTION: BFME2 0x0025388A size=81 name=?friend_newModuleData@PillageModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *PillageModuleData::friend_newModuleData(INI *ini)
 {
@@ -2133,6 +2203,12 @@ ModuleData *PillageModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x002538DB size=67 name=??0RefundDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+RefundDieModuleData::RefundDieModuleData()
+{
+	m_refundPercent = 0.0f;
+	m_upgradeRequired = 0;
+}
+
 static const FieldParse s_refundDieModuleDataFieldParse[] =
 {
 	{ "UpgradeRequired", INI::parseUpgradeTemplate, 0, 0x38 },
@@ -2170,6 +2246,12 @@ void CreateCrateDieModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x002539B3 size=82 name=??0CrushDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+CrushDieModuleData::CrushDieModuleData()
+{
+	for (Int i = 0; i < 4; ++i)
+		m_crushSoundPercent[i] = 100;
+}
+
 static const FieldParse s_crushDieModuleDataFieldParse[] =
 {
 	{ "TotalCrushSound", INI::parseAudioEventRTS, 0, 0x38 },
@@ -2197,6 +2279,12 @@ ModuleData *CrushDieModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00253A78 size=26 name=??0FXListDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+FXListDieModuleData::FXListDieModuleData()
+{
+	m_deathFX = 0;
+	m_orientToObject = true;
+}
+
 static const FieldParse s_fXListDieModuleDataFieldParse[] =
 {
 	{ "DeathFX", INI::parseFXList, 0, 0x38 },
@@ -2241,6 +2329,12 @@ void UpgradeDieModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x00253B78 size=29 name=??0KeepObjectDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+KeepObjectDieModuleData::KeepObjectDieModuleData()
+{
+	m_collapsingTime = 25;
+	m_stayOnRadar = false;
+}
+
 static const FieldParse s_keepObjectDieModuleDataFieldParse[] =
 {
 	{ "CollapsingTime", INI::parseDurationUnsignedInt, 0, 0x38 },
@@ -2264,6 +2358,14 @@ ModuleData *KeepObjectDieModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00253C08 size=27 name=??0AssistedTargetingUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+AssistedTargetingUpdateModuleData::AssistedTargetingUpdateModuleData()
+{
+	m_assistingClipSize = 1;
+	m_assistingWeaponSlot = 0;
+	m_laserFromAssisted = 0;
+	m_laserToTarget = 0;
+}
+
 // FUNCTION: BFME2 0x00253C23 size=68 name=?friend_newModuleData@AssistedTargetingUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 static const FieldParse s_boneFXUpdateModuleDataFieldParse[] =
 {
@@ -2418,6 +2520,12 @@ HordeNotifyTargetsOfImminentProbableCrushingUpdate::HordeNotifyTargetsOfImminent
 {
 }
 // FUNCTION: BFME2 0x00253DB2 size=69 name=?getModuleNameKey@HordeNotifyTargetsOfImminentProbableCrushingUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+NameKeyType HordeNotifyTargetsOfImminentProbableCrushingUpdate::getModuleNameKey() const
+{
+	static NameKeyType TheHordeNotifyTargetsOfImminentProbableCrushingUpdateNameKey = TheNameKeyGenerator->nameToKey("HordeNotifyTargetsOfImminentProbableCrushingUpdate");
+	return TheHordeNotifyTargetsOfImminentProbableCrushingUpdateNameKey;
+}
+
 // FUNCTION: BFME2 0x00253DF7 size=6 name=?name@Rva00253DF7Named@@QBEPBDXZ evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x00253E64 size=42 name=??0NotifyTargetsOfImminentProbableCrushingUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 NotifyTargetsOfImminentProbableCrushingUpdate::NotifyTargetsOfImminentProbableCrushingUpdate(Thing *thing, const ModuleData *moduleData)
@@ -2425,6 +2533,12 @@ NotifyTargetsOfImminentProbableCrushingUpdate::NotifyTargetsOfImminentProbableCr
 {
 }
 // FUNCTION: BFME2 0x00253E8E size=69 name=?getModuleNameKey@NotifyTargetsOfImminentProbableCrushingUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+NameKeyType NotifyTargetsOfImminentProbableCrushingUpdate::getModuleNameKey() const
+{
+	static NameKeyType TheNotifyTargetsOfImminentProbableCrushingUpdateNameKey = TheNameKeyGenerator->nameToKey("NotifyTargetsOfImminentProbableCrushingUpdate");
+	return TheNotifyTargetsOfImminentProbableCrushingUpdateNameKey;
+}
+
 // FUNCTION: BFME2 0x00253ED3 size=6 name=?name@Rva00253ED3Named@@QBEPBDXZ evidence=?:placeholder tier=A
 static const FieldParse s_gateOpenAndCloseBehaviorModuleDataFieldParse[] =
 {
@@ -2461,6 +2575,12 @@ ModuleData *GateOpenAndCloseBehaviorModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x00253F70 size=65 name=?friend_newModuleInstance@GateProxyBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00253FB1 size=87 name=?friend_newModuleData@GateProxyBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025404A size=65 name=??0SpecialEnemySenseUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+SpecialEnemySenseUpdateModuleData::SpecialEnemySenseUpdateModuleData()
+{
+	m_scanRange = 0.0f;
+	m_scanInterval = 1;
+}
+
 static const FieldParse s_specialEnemySenseUpdateModuleDataFieldParse[] =
 {
 	{ "SpecialEnemyFilter", iniParseObjectFilter, 0, 0x8 },
@@ -2484,6 +2604,17 @@ ModuleData *SpecialEnemySenseUpdateModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x002540ED size=84 name=??0AutoDepositUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+AutoDepositUpdateModuleData::AutoDepositUpdateModuleData() :
+	m_depositTiming(0),
+	m_depositAmount(0),
+	m_initialCaptureBonus(0),
+	m_upgrade(0),
+	m_upgradeBonusPercent(1.0f)
+{
+	m_giveNoXP = false;
+	m_onlyWhenGarrisoned = false;
+}
+
 static const FieldParse s_autoDepositUpdateModuleDataFieldParse[] =
 {
 	{ "DepositTiming", INI::parseDurationUnsignedInt, 0, 0x8 },
@@ -2513,6 +2644,19 @@ ModuleData *AutoDepositUpdateModuleData::friend_newModuleData(INI *ini)
 }
 // FUNCTION: BFME2 0x002541A3 size=87 name=?friend_newModuleData@HordeAIUpdate@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002541FA size=68 name=??0QueueProductionExitUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+QueueProductionExitUpdateModuleData::QueueProductionExitUpdateModuleData()
+{
+	m_unitCreatePoint.zero();
+	m_naturalRallyPoint.zero();
+	m_exitDelay = 0;
+	m_allowAirborneCreation = false;
+	m_initialBurst = 0;
+	m_placementViewAngle = 0.0f;
+	m_noExitPath = false;
+	m_canRallyToSlaughter = false;
+	m_useReturnToFormation = true;
+}
+
 static const FieldParse s_queueProductionExitUpdateModuleDataFieldParse[] =
 {
 	{ "UnitCreatePoint", INI::parseCoord3D, 0, 0x8 },
@@ -2631,8 +2775,29 @@ void FadeAndDieOrnamentUpdateModuleData::buildFieldParse(MultiIniFieldParse &par
 }
 
 // FUNCTION: BFME2 0x0025439D size=42 name=??0DefaultProductionExitUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+DefaultProductionExitUpdateModuleData::DefaultProductionExitUpdateModuleData()
+{
+	m_unitCreatePoint.zero();
+	m_naturalRallyPoint.zero();
+}
+
 // FUNCTION: BFME2 0x002543C7 size=81 name=?friend_newModuleData@DefaultProductionExitUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254434 size=101 name=??0WorkerAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+WorkerAIUpdateModuleData::WorkerAIUpdateModuleData()
+{
+	m_maxBoxes = 0;
+	m_repairHealthPercentPerSecond = 0.0f;
+	m_boredTime = 0.0f;
+	m_boredRange = 0.0f;
+	m_supplyCenterActionDelay = 0;
+	m_supplyWarehouseActionDelay = 0;
+	m_supplyWarehouseScanDistance = 100.0f;
+	m_harvestTrees = false;
+	m_harvestActivationRange = 50.0f;
+	m_harvestPreparationTime = 1;
+	m_harvestActionTime = 1;
+}
+
 // FUNCTION: BFME2 0x002544F1 size=84 name=?friend_newModuleData@WorkerAIUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *WorkerAIUpdateModuleData::friend_newModuleData(INI *ini)
 {
@@ -2658,6 +2823,12 @@ void rva00254545(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x00254628 size=34 name=?buildFieldParse@ModuleFactory@@SAXAAVMultiIniFieldParse@@@Z evidence=P:provisional (wb-file) tier=A
 // FUNCTION: BFME2 0x0025464A size=52 name=?ModuleFactoryDataAt0025464A@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025467E size=32 name=??0LevelUpUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+LevelUpUpgradeModuleData::LevelUpUpgradeModuleData() throw()
+{
+	m_levelsToGain = 0;
+	m_levelCap = 0;
+}
+
 // FUNCTION: BFME2 0x0025469E size=52 name=?friend_newModuleData@LevelUpUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *LevelUpUpgradeModuleData::friend_newModuleData(INI *ini)
 {
@@ -2672,6 +2843,10 @@ ModuleData *LevelUpUpgradeModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x0025470D size=52 name=?ModuleFactoryDataAt0025470D@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254741 size=52 name=?friend_newModuleData@RadarUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254775 size=40 name=??0StatusBitsUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+StatusBitsUpgradeModuleData::StatusBitsUpgradeModuleData() throw()
+{
+}
+
 // FUNCTION: BFME2 0x0025479D size=52 name=?friend_newModuleData@StatusBitsUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *StatusBitsUpgradeModuleData::friend_newModuleData(INI *ini)
 {
@@ -2684,6 +2859,11 @@ ModuleData *StatusBitsUpgradeModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x0025480B size=58 name=?ModuleFactoryDataAt0025480B@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254857 size=58 name=?ModuleFactoryDataAt00254857@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254891 size=65 name=??0CommandPointsUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+CommandPointsUpgradeModuleData::CommandPointsUpgradeModuleData() :
+	m_commandPoints(0)
+{
+}
+
 // FUNCTION: BFME2 0x002548D2 size=84 name=?friend_newModuleData@CommandPointsUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *CommandPointsUpgradeModuleData::friend_newModuleData(INI *ini)
 {
@@ -2693,6 +2873,11 @@ ModuleData *CommandPointsUpgradeModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00254926 size=16 name=??0OathbreakersFadeAwayBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=A
+OathbreakersFadeAwayBehaviorModuleData::OathbreakersFadeAwayBehaviorModuleData()
+{
+	m_fadeOutTime = 1;
+}
+
 // FUNCTION: BFME2 0x00254936 size=55 name=?friend_newModuleData@OathbreakersFadeAwayBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025496D size=56 name=?friend_newModuleInstance@SpawnedModelConditionCreate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002549C1 size=33 name=?buildFieldParse@TransitionDamageFXModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A

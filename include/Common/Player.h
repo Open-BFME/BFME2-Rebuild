@@ -188,6 +188,13 @@ public:
 	Player *getCurrentEnemy();	// 0x002A9BBD (AIPlayer slot 12, getAiEnemy)
 	void preTeamDestroy(const Team *team);	// 0x002A9CF0 (AIPlayer::aiPreTeamDestroy 0x004F0819)
 	void buildUpgrade(const AsciiString &upgrade);	// 0x002A9DEC (AIPlayer::buildUpgrade 0x004F2C14)
+	void setTeamDelaySeconds(Int seconds);	// 0x002A9CCA (stores the AIPlayer's +0x1C)
+	void selectSkillset(Int skillset);	// 0x002A9DB8 (AIPlayer slot 15)
+	void buildSpecificTeam(TeamPrototype *team);	// 0x002A9DCF (AIPlayer slot 9, priority build)
+	void recruitSpecificTeam(TeamPrototype *team, Real recruitRadius, const Coord3D *pos);	// 0x002A9DFE (AIPlayer slot 10)
+	void removeLightPoints(Int points);	// 0x002A9EFB (clamped at zero)
+	void clearLightPoints();	// 0x002A9F0F
+	Int getBattlePlanCount(Int plan) const;	// 0x002AA123 (1 bombard, 2 hold the line, 3 search and destroy)
 	Bool getListInScoreScreen();	// 0x002A9DA5 (+0x33C)
 	void setListInScoreScreen(Bool listInScoreScreen);	// 0x002A9D98 (+0x33C; Zero Hour's name)
 	void addNewSharedSpecialPowerTimer(const SpecialPowerTemplate *power, UnsignedInt frame);

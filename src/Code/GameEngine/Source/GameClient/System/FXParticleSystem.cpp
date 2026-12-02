@@ -50,10 +50,25 @@ template const CategoryModuleClass<8> *CategoryModuleClass<8>::getFirst();
 // FUNCTION: BFME2 0x001F38C1 size=109 name=?set@Rva001F38C1Slot@@QAEXABURva001F38C1Arg@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F392E size=247 name=?rotateLocalTransformX@ParticleSystem@@QAEXM@Z evidence=N:ledger tier=A
+void ParticleSystem::rotateLocalTransformX(Real x)
+{
+	m_localTransform.Rotate_X(x);
+	m_isLocalIdentity = false;
+}
 
 // FUNCTION: BFME2 0x001F3A25 size=247 name=?rotateLocalTransformY@ParticleSystem@@QAEXM@Z evidence=N:ledger tier=A
+void ParticleSystem::rotateLocalTransformY(Real y)
+{
+	m_localTransform.Rotate_Y(y);
+	m_isLocalIdentity = false;
+}
 
 // FUNCTION: BFME2 0x001F3B1C size=247 name=?rotateLocalTransformZ@ParticleSystem@@QAEXM@Z evidence=N:ledger tier=A
+void ParticleSystem::rotateLocalTransformZ(Real z)
+{
+	m_localTransform.Rotate_Z(z);
+	m_isLocalIdentity = false;
+}
 
 // FUNCTION: BFME2 0x001F3C13 size=13 name=?set@Rva001F3C13ByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
 

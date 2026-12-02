@@ -15,6 +15,9 @@
 #include "GameClient/Drawable.h"
 #include "WWMath/Matrix3D.h"
 // FUNCTION: BFME2 0x004A3B35 size=90 name=??1SpawnPointProductionExitUpdate@@MAE@XZ evidence=N:ledger
+SpawnPointProductionExitUpdate::~SpawnPointProductionExitUpdate()
+{
+}
 
 // FUNCTION: BFME2 0x004A3B8F size=6 name=?name@SpawnPointProductionExitUpdate@@QBEPBDXZ evidence=N:ledger
 const char *SpawnPointProductionExitUpdate::name() const
@@ -42,6 +45,19 @@ NameKeyType SpawnPointProductionExitUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004A3C1B size=179 name=??0SpawnPointProductionExitUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+SpawnPointProductionExitUpdate::SpawnPointProductionExitUpdate(Thing *thing, const ModuleData *moduleData) :
+	UpdateModule(thing, moduleData),
+	m_bonePositionsReady(false),
+	m_occupantCount(0)
+{
+	for (Int i = 0; i < 10; ++i)
+	{
+		m_doorPositions[i].zero();
+		m_doorAngles[i] = 0.0f;
+		m_occupants[i] = INVALID_ID;
+	}
+	setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+}
 
 // FUNCTION: BFME2 0x004A3CEA size=340 name=?initializeBonePositions@SpawnPointProductionExitUpdate@@AAEXXZ evidence=N:ledger
 // Reads the object's pristine bones named by the module data and stores each one's world position and

@@ -9,6 +9,7 @@
 #include "GameNetwork/NetDisconnectChatCommandMsg.h"
 #include "GameNetwork/NetChatCommandMsg.h"
 #include "GameClient/InGameUI.h"
+#include "Common/NameKeyGenerator.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameClient/DisconnectMenu.h"
 #include "GameNetwork/NetGameCommandMsg.h"
@@ -1092,6 +1093,32 @@ void ConnectionManager::processDisconnectChat(NetDisconnectChatCommandMsg *msg)
 }
 
 // FUNCTION: BFME2 0x004D10F1 size=449 name=?processChat@ConnectionManager@@AAEXPAVNetChatCommandMsg@@@Z evidence=N:ledger
+void Rva00381C82AddChatText(Int window, const UnicodeString &text, Int color);
+
+void ConnectionManager::processChat(NetChatCommandMsg *msg)
+{
+	UnicodeString unitext;
+	unitext.format(L"[%ls] %ls", getPlayerName(msg->getPlayerID()).str(), msg->getText().str());
+	if (msg->getPlayerID() >= 8)
+		return;
+	AsciiString playerName(TheGameInfo->getSlot(msg->getPlayerID())->m_unk0x34);
+	const Player *player = ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(playerName));
+	if (!player)
+	{
+		Rva004CF145();
+		TheInGameUI->message(UnicodeString(L"%ls"), unitext.str());
+		return;
+	}
+	Bool canSeeChat = !TheGameInfo->getConstSlot(msg->getPlayerID())->m_isMuted;
+	if (((1 << m_localSlot) & msg->getPlayerMask()) && canSeeChat)
+	{
+		Rva004CF145();
+		RGBColor rgb;
+		rgb.setFromInt(player->m_color);
+		TheInGameUI->messageColor(&rgb, UnicodeString(L"%ls"), unitext.str());
+		Rva00381C82AddChatText(1, unitext, player->m_color);
+	}
+}
 
 // FUNCTION: BFME2 0x004D12B2 size=312 name=?sendGameSpyStatsAuthKey@BFMEConnectionManager@@QAEXPAX@Z evidence=N:ledger
 

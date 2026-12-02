@@ -481,6 +481,16 @@ const char *AttackPositionStateMachine::name() const
 }
 
 // FUNCTION: BFME2 0x0033FBB7 size=77 name=??1AttackPositionHordeStateMachine@@UAE@XZ evidence=N:ledger tier=A
+AttackPositionHordeStateMachine::~AttackPositionHordeStateMachine()
+{
+	Object *obj = getOwner();
+	if (obj != NULL)
+	{
+		HordeContainInterface *horde = obj->rva0028C197();
+		if (horde != NULL)
+			horde->rva0046E2BC();
+	}
+}
 
 // FUNCTION: BFME2 0x0033FC04 size=6 name=?name@AttackPositionHordeStateMachine@@QBEPBDXZ evidence=N:ledger tier=A
 const char *AttackPositionHordeStateMachine::name() const

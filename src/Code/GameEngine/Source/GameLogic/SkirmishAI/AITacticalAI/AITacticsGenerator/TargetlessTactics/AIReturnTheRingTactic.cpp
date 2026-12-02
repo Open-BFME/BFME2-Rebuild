@@ -12,6 +12,9 @@ extern AsciiString AIReturnTheRingTactic_IsRunning;
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 // FUNCTION: BFME2 0x005AB309 size=11 name=??1AIReturnTheRingTactic@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+AIReturnTheRingTactic::~AIReturnTheRingTactic()
+{
+}
 
 // FUNCTION: BFME2 0x005AB314 size=36 name=?cleanUp@AIReturnTheRingTactic@@UAEXXZ evidence=N:ledger tier=A
 void AIReturnTheRingTactic::cleanUp()
@@ -37,6 +40,15 @@ void AIReturnTheRingTactic::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x005AB3BE size=97 name=??0AIReturnTheRingTactic@@QAE@XZ evidence=N:ledger tier=A
+AIReturnTheRingTactic::AIReturnTheRingTactic()
+	: Rva005DCC24(AsciiString("ReturnTheRing"))
+{
+	m_unk0x58 = 0;
+	m_ringBearerID = INVALID_ID;
+	m_fortressID = INVALID_ID;
+	m_garrisonAttempted = false;
+	m_flag65 = false;
+}
 
 // FUNCTION: BFME2 0x005AB41F size=60 name=?create@AIReturnTheRingTactic@@UAEPAVAITactic@@XZ evidence=N:ledger tier=A
 AITactic *AIReturnTheRingTactic::create()

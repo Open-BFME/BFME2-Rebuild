@@ -45,6 +45,19 @@ ObjectFilter::~ObjectFilter()
 // FUNCTION: BFME2 0x00360C64 size=15 name=?rva00360C64@Rva00360C64@@QAEPAURva00360C64Record@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00360CB0 size=61 name=?Rva00360CB0Release@@YAXPAH@Z evidence=?:placeholder tier=B hypothesis:K
+void releaseObjectFilterRecord(Int *indexHolder)
+{
+    Int index = *indexHolder;
+    if (index != INVALID_FILTER_RECORD)
+    {
+        UnsignedInt count = TheObjectFilterRecords.size();
+        if (static_cast<UnsignedInt>(index) <= count)
+        {
+            --TheObjectFilterRecords[index].m_useCount;
+            *indexHolder = INVALID_FILTER_RECORD;
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x00360CED size=57 name=?isValid@ObjectFilter@@QBE_NXZ evidence=N:ledger tier=B hypothesis:K
 Bool ObjectFilter::isValid() const

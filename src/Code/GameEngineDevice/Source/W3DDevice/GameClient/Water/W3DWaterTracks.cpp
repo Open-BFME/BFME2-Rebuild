@@ -131,6 +131,10 @@ void WaterTracksObj::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const
 }
 
 // FUNCTION: BFME2 0x000FE369 size=16 name=?Get_Obj_Space_Bounding_Box@WaterTracksObj@@UBEXAAURegion3D@@@Z evidence=N:ledger tier=B hypothesis:K
+void WaterTracksObj::Get_Obj_Space_Bounding_Box(AABoxClass &aabox) const
+{
+	aabox = m_boundingBox;
+}
 
 // FUNCTION: BFME2 0x000FE379 size=1411 name=?init@WaterTracksObj@@QAEXMMAAVVector2@@0PADHPAX@Z evidence=N:ledger tier=A
 
