@@ -1616,6 +1616,11 @@ const Coord3D *Drawable::getPosition() const
 // FUNCTION: BFME2 0x0027675F size=166 name=?rva0027675F@Drawable@@QAE?AVRva002390CB@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00276805 size=42 name=?rva00276805@Drawable@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool Drawable::hasSoundAtIndex(Int index)
+{
+	Rva002390CB sound = rva0027675F(index);
+	return sound.m_unk0x04 != 0;
+}
 
 // FUNCTION: BFME2 0x0027682F size=25 name=?rva0027682F@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
 Rva002390CB Drawable::getSoundMoveLoopDamaged()

@@ -14,6 +14,7 @@
 #include "WW3D2/WW3D.h"
 #include "WW3D2/RenderInfoClass.h"
 #include "WWMath/SphereClass.h"
+#include "WWLib/simplevec.h"
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define WWMATH_EPSILON 0.0001f
@@ -1050,6 +1051,110 @@ RenderObjClass *ParticleBufferClass::Clone() const
 }
 
 // FUNCTION: BFME2 0x001AE4D0 size=1883 name=?Render_Line@ParticleBufferClass@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
+void ParticleBufferClass::Render_Line(RenderInfoClass & rinfo)
+{
+
+	LineRenderer->Set_Freeze_Random(Is_Freeze_Random());
+
+	// Look up the array to use
+	int pingpong = 0;
+	if (PingPongPosition) {
+		pingpong = WW3D::Get_Frame_Count() & 0x1;
+	}
+
+	// Unroll the circular buffer while skipping LOD'd particles
+	static SimpleDynVecClass<Vector3> tmp_points;
+	static SimpleDynVecClass<Vector4> tmp_diffuse;
+	static SimpleDynVecClass<unsigned char> tmp_id;
+
+	Vector3 * positions = Position[pingpong]->Get_Array();
+	Vector4 * diffuse = 0;
+	Vector4 default_diffuse(0, 0, 0, 0);
+	unsigned char *ids = GroupID->Get_Array();
+	Combine_Color_And_Alpha();
+	if (Diffuse) {		
+		diffuse = Diffuse->Get_Array();
+	} else {
+		default_diffuse.Set(ColorKeyFrameValues[0].X, ColorKeyFrameValues[0].Y, ColorKeyFrameValues[0].Z,
+								  AlphaKeyFrameValues[0]);
+	}
+
+	unsigned int sub1_end;		// End of subrange 1.
+	unsigned int sub2_start;	// Start of subrange 2.
+	unsigned int i;				// Loop index.
+
+	if ((Start < End) || ((Start == End) && NonNewNum ==0)) {
+		sub1_end = End;
+		sub2_start = End;
+	} else {
+		sub1_end = MaxNum;
+		sub2_start = 0;
+	}
+
+	tmp_points.Delete_All(false);
+	tmp_diffuse.Delete_All(false);
+	tmp_id.Delete_All(false);
+
+	Vector4 *last_color = &default_diffuse;
+	unsigned char last_id = 0;
+
+	for (i = Start; i < sub1_end; i++) {
+		if (PermutationArray[i & 0xF] >= DecimationThreshold) {
+			tmp_points.Add(positions[i]);
+			last_color = diffuse ? &diffuse[i] : &default_diffuse;
+			tmp_diffuse.Add(*last_color);
+			last_id = ids[i];
+			tmp_id.Add(last_id);
+		}
+	}
+	
+	for (i = sub2_start; i < End; i++) {
+		if (PermutationArray[i & 0xF] >= DecimationThreshold) {
+			tmp_points.Add(positions[i]);
+			last_color = diffuse ? &diffuse[i] : &default_diffuse;
+			tmp_diffuse.Add(*last_color);
+			last_id = ids[i];
+			tmp_id.Add(last_id);
+		}
+	}
+
+	// add in the emitter's position too for the source	
+	if (Emitter && !Emitter->Is_Stopped() && (last_id == CurrentGroupID)) {
+		tmp_points.Add(Emitter->Get_Position());
+		// it has the color of the last point
+		tmp_diffuse.Add(*last_color);
+		tmp_id.Add(last_id);
+	}	
+
+	// If we got any points, render them
+	if (tmp_points.Count() > 0) {
+		SphereClass bounding_sphere;
+		Get_Obj_Space_Bounding_Sphere(bounding_sphere);
+
+		// Draw line segments only if they are in the same group
+		int count = tmp_points.Count();
+		int start = 0;
+		int end = 0;		
+
+		while (end < count) {
+			// detect contiguous runs of IDs
+			while ( (end < count) && (tmp_id[start] == tmp_id[end])) {
+				end++;
+			}
+
+			// render from start, excluding end
+			if (end - start > 1) {
+				LineRenderer->Render(rinfo,
+											Transform,
+											end - start,
+											&(tmp_points[start]),
+											bounding_sphere,
+											&(tmp_diffuse[start]));
+			}
+			start = end;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001AEC30 size=101 name=?Update_Kinematic_Particle_State@ParticleBufferClass@@IAEXXZ evidence=N:ledger tier=A
 void ParticleBufferClass::Update_Kinematic_Particle_State()

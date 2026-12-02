@@ -8,6 +8,14 @@
 // FUNCTION: BFME2 0x000237B0 size=12 name=?deallocate@__new_alloc@_STL@@SAXPAXI@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000237C0 size=48 name=?fill@_STL@@YAXPAD0ABD@Z evidence=N:ledger tier=B hypothesis:K
+#include <string.h>
+
+namespace _STL {
+void fill(char* first, char* last, const char& value)
+{
+	memset(first, (unsigned char)value, last - first);
+}
+}
 
 // FUNCTION: BFME2 0x000237F0 size=26 name=?_S_minimum@_Rb_tree_node_base@_STL@@SAPAU12@PAU12@@Z evidence=N:ledger tier=B hypothesis:K
 

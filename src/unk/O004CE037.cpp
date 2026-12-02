@@ -20,6 +20,11 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x004CE006 size=49 name=??0UnleashSpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+UnleashSpecialPower::UnleashSpecialPower(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+{
+}
+
 // FUNCTION: BFME2 0x004CE037 size=6 name=?Rva004CE037Get@@YAHXZ evidence=?:placeholder
 const char *UnleashSpecialPower::GetSnapshotName() const
 {

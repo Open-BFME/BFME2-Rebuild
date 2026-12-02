@@ -62,6 +62,8 @@ public:
 	void groupSetPositionInFormation(const Coord3D *pos, const Coord3D *facing, Int mode);	// 0x0036D6F4
 	void rva00370554(Object *target, CommandSourceType cmdSource);	// 0x00370554 (the map's name): the first member's AI gets 0x0036EC1D on the target
 	Bool rva0036E071() const;				// 0x0036E071 (the map's name): false when a live member's AI answers slot 113 (rva00262DA3) true
+	void rva0036D805(Int arg);	// 0x0036D805 (the map's name): every member's contain slot 34
+	void rva0036D837(Int arg);	// 0x0036D837 (the map's name): every member's contain slot 35
 	void rva0036D6B4();						// 0x0036D6B4 (map: placeholder class Rva0036ListOwner; groupSetPositionInFormation 0x0036D6F4 calls it on the group): each member's 0x0028AD32, then its horde contain's slot 52
 	Bool rva0036E357();						// 0x0036E357 (the map's name): walks the members' AIs; groupFollowWaypointPathInFormation and 0x003724B8 call it before forming up
 	void createFormation(Int cmdSource, Int mode);	// 0x005494A0 (map ?createFormation@AIGroup@@QAEXHH@Z, 1997 B)

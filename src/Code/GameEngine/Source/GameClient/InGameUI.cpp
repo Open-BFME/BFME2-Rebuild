@@ -1064,6 +1064,48 @@ int InGameUI::selectMatchingAcrossMap()
 }
 
 // FUNCTION: BFME2 0x0029D0E5 size=283 name=?updateFloatingText@InGameUI@@IAEXXZ evidence=N:ledger tier=A
+void InGameUI::updateFloatingText()
+{
+	FloatingTextData *ftd;
+	unsigned int currFrame = TheGameClient->getFrame();
+	unsigned char r, g, b, a;
+	int amount;
+	static unsigned int lastFrameUpdate = currFrame;
+
+	// only update when the client frame has advanced
+	if (lastFrameUpdate == currFrame)
+		return;
+
+	lastFrameUpdate = currFrame;
+
+	for (_STL::list<FloatingTextData *>::iterator it = m_floatingTextList.begin(); it != m_floatingTextList.end();)
+	{
+		ftd = *it;
+
+		// move it up
+		++ftd->m_frameCount;
+
+		// fade the text once it has timed out
+		if (currFrame > ftd->m_frameTimeOut)
+		{
+			GameGetColorComponents(ftd->m_color, &r, &g, &b, &a);
+			amount = (int)((currFrame - ftd->m_frameTimeOut) * (m_floatingTextMoveVanishRate / TheGameEngine->m_maxFPS));
+			if (a - amount < 0)
+				a = 0;
+			else
+				a -= amount;
+			ftd->m_color = GameMakeColor(r, g, b, a);
+			// fully transparent: remove it
+			if (a <= 0)
+			{
+				it = m_floatingTextList.erase(it);
+				::delete ftd;
+				continue;
+			}
+		}
+		++it;
+	}
+}
 
 // FUNCTION: BFME2 0x0029D200 size=266 name=?drawFloatingText@InGameUI@@IAEXXZ evidence=N:ledger tier=A
 void InGameUI::drawFloatingText()

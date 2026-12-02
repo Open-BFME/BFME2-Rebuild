@@ -11,6 +11,12 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x004C6905 size=56 name=??0WoundArrowUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+WoundArrowUpdate::WoundArrowUpdate(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+{
+	m_unk0x88 = false;
+}
+
 // FUNCTION: BFME2 0x004C693D size=6 name=?Rva004C693DGet@@YAHXZ evidence=?:placeholder
 const char *WoundArrowUpdate::GetSnapshotName() const
 {

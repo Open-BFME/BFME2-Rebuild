@@ -69,6 +69,10 @@ bool HordeMeleeAmoeba::getUnitAttackPosition(int index, Coord3D *pos)
 // FUNCTION: BFME2 0x005879C8 size=457 name=?rva005879C8@HordeMeleeAmoeba@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00587D9C size=49 name=??0HordeMeleeAmoeba@@QAE@PAX0@Z evidence=N:ledger tier=A
+HordeMeleeAmoeba::HordeMeleeAmoeba(HordeContain *horde, HordeMeleeAmoebaConfig *config)
+	: HordeMeleeBase(horde), m_units(), m_unk0x14(true), m_config(config)
+{
+}
 
 // FUNCTION: BFME2 0x00587F11 size=60 name=?slot1@Rva005876D5@@UAEPAVRva005D6FCC@@PAX@Z evidence=?:placeholder tier=A
 

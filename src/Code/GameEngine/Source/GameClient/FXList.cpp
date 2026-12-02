@@ -590,7 +590,6 @@ void LightPulseFXNugget::doFXObj(const Object *primary, const Object *secondary)
 }
 
 // FUNCTION: BFME2 0x001E0429 size=147 name=??0DynamicDecalFXNugget@@QAE@XZ evidence=N:ledger tier=A
-
 // FUNCTION: BFME2 0x001E04BC size=34 name=?doFXObj@DynamicDecalFXNugget@@UBEXPBVObject@@0@Z evidence=N:ledger tier=A
 void DynamicDecalFXNugget::doFXObj(const Object *primary, const Object *secondary) const
 {
@@ -724,6 +723,12 @@ void ViewShakeFXNugget::buildFieldParse(MultiIniFieldParse &p)
 }
 
 // FUNCTION: BFME2 0x001E084A size=46 name=??0AttachedModelFXNugget@@QAE@XZ evidence=N:ledger tier=A
+AttachedModelFXNugget::AttachedModelFXNugget() :
+	m_randomlyRotate(false),
+	m_expireTimer(BfmeLogicFramesPerSecond * 8)
+{
+}
+
 
 // FUNCTION: BFME2 0x001E0878 size=97 name=?doFXObj@AttachedModelFXNugget@@UBEXPBVObject@@0@Z evidence=N:ledger tier=A
 void AttachedModelFXNugget::doFXObj(const Object *primary, const Object *secondary) const
@@ -734,6 +739,15 @@ void AttachedModelFXNugget::doFXObj(const Object *primary, const Object *seconda
 }
 
 // FUNCTION: BFME2 0x001E08D9 size=60 name=??0TerrainScorchFXNugget@@QAE@XZ evidence=N:ledger tier=A
+TerrainScorchFXNugget::TerrainScorchFXNugget() :
+	m_scorchType(-1),
+	m_radius(0.0f)
+{
+	m_type = 7;
+	ICoord2D range = { 0, 3 };
+	m_randomRange = range;
+}
+
 
 // FUNCTION: BFME2 0x001E0915 size=80 name=?doFXPos@TerrainScorchFXNugget@@UBEXPBVCoord3D@@PBVMatrix3D@@M0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 void TerrainScorchFXNugget::doFXPos(const Coord3D *primary, const Matrix3D *primaryMtx, Real primarySpeed,

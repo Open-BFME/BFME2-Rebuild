@@ -16,6 +16,10 @@ int BFME2Utf8ToWide(const char *src, int srcLen, unsigned short *dst, int dstLen
 	return MultiByteToWideChar(CP_UTF8, 0, src, srcLen, (LPWSTR)dst, dstLen);
 }
 // FUNCTION: BFME2 0x0002FB90 size=10 name=?ACos@@YAMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+float ACos(float x)
+{
+	return acosf(x);
+}
 // FUNCTION: BFME2 0x0002FBA0 size=9 name=?Tan@@YAMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 float Tan(float x)
 {

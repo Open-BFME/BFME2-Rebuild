@@ -24,6 +24,11 @@ extern int g_Va00E046BC;
 // FUNCTION: BFME2 0x005AE659 size=18 name=?rva005AE659@Rva005AE659@@QBEHPBQAPAURva005AE659Node@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005AE66B size=36 name=??1AptMessengerOnline@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+AptMessengerOnline::~AptMessengerOnline()
+{
+	if (g_aptMessenger == this)
+		g_aptMessenger = 0;
+}
 
 // FUNCTION: BFME2 0x005AE68F size=96 name=?CreateChatWindow@AptMessengerOnline@@UAEPAXH@Z evidence=N:ledger tier=A
 

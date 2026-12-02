@@ -8,6 +8,7 @@
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/ContainmentList.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/FXList.h"
@@ -152,6 +153,17 @@ void AutoHealBehavior::pulseHealObject(Object *target, Bool doFX)
 }
 
 // FUNCTION: BFME2 0x00452795 size=80 name=?Rva00452795CollectContained@@YAXPAVObject@@PAX@Z evidence=?:placeholder
+// Contain iterator: recurses into nested containers and collects each contained object below full health.
+void collectDamagedContained(Object *obj, ContainmentList *damaged)
+{
+	if (obj->getTemplate()->isKindOf0x115())
+	{
+		obj->getContain()->iterateContained((ContainIterateFunc)collectDamagedContained, damaged, 1);
+		return;
+	}
+	if (obj->getBodyModule()->getHealthRatio() < 1.0f)
+		damaged->push_back(obj);
+}
 
 // FUNCTION: BFME2 0x004527E5 size=38 name=?checkForAutoHeal@@YAHPAVObject@@PAX@Z evidence=N:ledger
 

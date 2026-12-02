@@ -49,6 +49,10 @@ const char *EAStringC::c_str() const
 // FUNCTION: BFME2 0x006200A0 size=6 name=?rva006200A0@Rva006200A0@@QBEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00620170 size=6 name=?Rva00620170Get@@YAHXZ evidence=?:placeholder tier=A
+int Rva00620170Get()
+{
+	return 32;
+}
 
 // FUNCTION: BFME2 0x00620260 size=6 name=?rva00620260@Rva00620260@@QBEPAXXZ evidence=?:placeholder tier=A
 

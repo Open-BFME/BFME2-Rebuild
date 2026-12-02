@@ -66,6 +66,8 @@ public:
 	CameraMarker *replaceCameraMarker(CameraMarker *marker);	// 0x0025F342 (swaps in the marker with the same name, returns the old one or 0)
 	void removeCameraMarker(const CameraMarker *marker);		// 0x0025F3AE (unlinks and deletes the marker with the same name)
 
+	void resetState();							// 0x0025EF23: restores the camera members to their defaults (the shared tail of init and reset)
+
 	virtual ~View();							// slot 0, deleting dtor 0x0025EFF1
 protected:
 	virtual void loadPostProcess() {}			// slot 1, the shared empty body 0x000B3FD0

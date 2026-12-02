@@ -52,6 +52,7 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // The control bar singleton (retail VA 0x00E01CFC).
 ControlBar *TheControlBar = NULL;
 void Rva0043C96FEnable();	// 0x0043C96F (SpellStore.cpp)
+bool Rva0043C99AGet();	// 0x0043C99A (SpellStore.cpp)
 void finishShowPurchaseScience();	// SpellStore.cpp
 // FUNCTION: BFME2 0x0031A9EC size=6 name=?getCommandSetFieldParseTable@@YAPBUFieldParse@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 const FieldParse *getCommandSetFieldParseTable()
@@ -215,6 +216,13 @@ void ControlBar::showPurchaseScience()
 }
 
 // FUNCTION: BFME2 0x0031AD94 size=26 name=?rva0031AD94@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
+void ControlBar::rva0031AD94()
+{
+	if (!Rva0043C99AGet())
+		showPurchaseScience();
+	else
+		Rva0043C96FEnable();
+}
 
 // FUNCTION: BFME2 0x0031ADAE size=83 name=?rva0031ADAE@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 void ControlBar::rva0031ADAE()

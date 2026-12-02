@@ -1,5 +1,6 @@
 // cl: /O1
 #include "GameNetwork/NetFileAnnounceCommandMsg.h"
+#include "GameLogic/GameLogic.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G001DCCDE name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -12,5 +13,9 @@ UnsignedByte NetFileAnnounceCommandMsg::getPlayerMask()
 }
 // FUNCTION: BFME2 0x001DCD05 size=23 name=?rva001DCD05@Rva001DCD05@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001DCD1C size=32 name=?rva001DCD1C@GameLogic@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Bool GameLogic::rva001DCD1C()
+{
+	return m_gameMode == 8 || (m_gameMode == 9 && m_unk0x114 != 3);
+}
 // FUNCTION: BFME2 0x001DCD3C size=80 name=?rva001DCD3C@Rva001DCD3C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001DCD8C size=35 name=?rva001DCD8C@EvaEventStatus@@QAEXXZ evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-gap-unit

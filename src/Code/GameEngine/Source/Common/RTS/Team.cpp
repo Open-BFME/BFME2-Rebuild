@@ -1343,6 +1343,24 @@ const char *TeamTemplateInfo::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x003A2897 size=86 name=?rva003A2897@Rva003A2897@@QAE_NW4NameKeyType@@@Z evidence=?:placeholder tier=A
+Bool Team::removeOverrideTeamRelationship(NameKeyType teamID)
+{
+	if (!m_teamRelations->m_map.empty())
+	{
+		if (teamID == NAMEKEY_INVALID)
+		{
+			m_teamRelations->m_map.clear();
+			return true;
+		}
+		TeamRelationHash::iterator found = m_teamRelations->m_map.find((UnsignedInt &)teamID);
+		if (found != m_teamRelations->m_map.end())
+		{
+			m_teamRelations->m_map.erase(found);
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003A28ED size=86 name=?rva003A28ED@Rva003A28ED@@QAE_NW4NameKeyType@@@Z evidence=?:placeholder tier=A
 Bool Team::removeOverridePlayerRelationship(Int playerIndex)

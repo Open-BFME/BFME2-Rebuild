@@ -84,6 +84,15 @@ bool VictoryConditions::isLocalAlliedDefeat(void)
 // FUNCTION: BFME2 0x00420110 size=111 name=?rva00420110@VictoryConditions@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0042017F size=79 name=??0VictoryConditions@@QAE@XZ evidence=N:ledger tier=A
+VictoryConditions::VictoryConditions()
+	: m_endGameShowing(false)
+	, m_endGameShowTime(0)
+	, m_cachedPlayerCount(0)
+	, m_forceSinglePlayerDefeat(false)
+	, m_unk0x91(false)
+{
+	reset();
+}
 
 // FUNCTION: BFME2 0x004201CE size=7 name=?get@Rva004201CEByteField@@QBEEXZ evidence=?:placeholder tier=A
 
