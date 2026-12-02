@@ -61,6 +61,7 @@ public:
 	void rva0043448C();
 	void Load(const char *);
 	void ConfirmationOk(const char *);
+	void rva00434A2F();
 	void rva00434B8A();
 	void rva00435224();
 

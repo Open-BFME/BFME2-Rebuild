@@ -51,12 +51,23 @@ const char *W3DTruckDraw::GetSnapshotName() const
 // FUNCTION: BFME2 0x000CB8CB size=3766 name=?updateBones@W3DTruckDraw@@IAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000CC781 size=32 name=?setHidden@W3DTruckDraw@@UAEX_N@Z evidence=N:ledger tier=A
+void W3DTruckDraw::setHidden(Bool hidden)
+{
+	W3DScriptedModelDraw::setHidden(hidden);
+	if (hidden)
+		enableEmitters(false);
+}
 
 // FUNCTION: BFME2 0x000CC7A1 size=109 name=?onRenderObjRecreated@W3DTruckDraw@@UAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000CC80E size=5689 name=?doDrawModule@W3DTruckDraw@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000CDE47 size=16 name=?loadPostProcess@W3DTankTruckDraw@@MAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::loadPostProcess()
+{
+	W3DScriptedModelDraw::loadPostProcess();
+	createEmitters();
+}
 
 // FUNCTION: BFME2 0x000CDF0A size=42 name=?setFullyObscuredByShroud@W3DTankTruckDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 

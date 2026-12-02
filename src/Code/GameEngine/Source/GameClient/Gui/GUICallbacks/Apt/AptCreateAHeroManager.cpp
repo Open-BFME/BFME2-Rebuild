@@ -18,6 +18,18 @@ extern "C" int (__cdecl *__imp__atoi)(const char *);
 #include <stdlib.h>
 #include "GameClient/AptPlayer.h"
 #include "GameClient/Shell.h"
+// Retail releases the hero list copy's buffer through the game's own
+// deallocator, an out-of-line function, so the vector teardown frees inline.
+void __cdecl GameAllocatorFree(CreateAHeroData **);
+
+namespace _STL
+{
+template <> _Vector_base<CreateAHeroData *, allocator<CreateAHeroData *> >::~_Vector_base()
+{
+	if (_M_start)
+		GameAllocatorFree(_M_start);
+}
+}
 void Rva005B23D7(const CommandButton *, const AsciiString &, const AsciiString &);
 void Rva00513866(void);
 void Rva004E6816Fire(AptPlayer *, void *, const char *, bool *);

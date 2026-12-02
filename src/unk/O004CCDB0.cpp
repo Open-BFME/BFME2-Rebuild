@@ -8,6 +8,11 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x004CCD7F size=49 name=??0CurseSpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+CurseSpecialPower::CurseSpecialPower(Thing *thing, const ModuleData *moduleData) :
+	SpecialAbilityUpdate(thing, moduleData)
+{
+}
+
 // FUNCTION: BFME2 0x004CCDB0 size=6 name=?Rva004CCDB0Get@@YAHXZ evidence=?:placeholder
 const char *CurseSpecialPower::GetSnapshotName() const
 {

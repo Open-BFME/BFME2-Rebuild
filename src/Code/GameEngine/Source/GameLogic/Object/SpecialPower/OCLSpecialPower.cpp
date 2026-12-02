@@ -13,8 +13,14 @@
 #include "GameLogic/Module/OCLSpecialPowerModuleData.h"
 #include "GameLogic/ObjectCreationList.h"
 
-int Rva004C30BC(ObjectCreationList *ocl, void *a, void *b);
 // FUNCTION: BFME2 0x004C30BC size=28 name=?Rva004C30BC@@YAHPAVObjectCreationList@@PAX1@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int canCreateOCLAt(const ObjectCreationList *ocl, Object *object, const Coord3D *location)
+{
+	if (ocl)
+		return ocl->rva001F0434(object, location);
+	return 0;
+}
+
 // FUNCTION: BFME2 0x004C30D8 size=42 name=??0OCLSpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
 OCLSpecialPower::OCLSpecialPower(Thing *thing, const ModuleData *moduleData) :
 	SpecialPowerModule(thing, moduleData)
@@ -82,7 +88,7 @@ bool OCLSpecialPower::rva0049466D(const Coord3D *location)
 	if (m_object->m_disabledMask.any())
 		return false;
 	const ObjectCreationList *ocl = findOCL();
-	return (ocl == 0 || location == 0 || m_object == 0 || (char)Rva004C30BC((ObjectCreationList *)ocl, m_object, (void *)location))
+	return (ocl == 0 || location == 0 || m_object == 0 || (char)canCreateOCLAt(ocl, m_object, location))
 		&& SpecialPowerModule::rva0049466D(location);
 }
 

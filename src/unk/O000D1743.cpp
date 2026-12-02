@@ -51,6 +51,10 @@ void W3DTornadoDraw::reactToTransformChange(const Matrix3D *, const Coord3D *, R
 }
 
 // FUNCTION: BFME2 0x000D181D size=67 name=??0W3DTornadoDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+W3DTornadoDraw::W3DTornadoDraw(Thing *thing, const ModuleData *moduleData)
+	: DrawModule(thing, moduleData)
+{
+}
 
 // FUNCTION: BFME2 0x000D1860 size=6 name=?name@W3DTornadoDraw@@QBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *W3DTornadoDraw::GetSnapshotName() const

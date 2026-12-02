@@ -1,9 +1,17 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00380200 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "Common/SciencePurchasePointTracker.h"
+
 // FUNCTION: BFME2 0x00380200 size=13 name=?rva00380200@SciencePurchasePointTracker@@QAEPAVAsciiString@@XZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0038020D size=110 name=?rva0038020D@SciencePurchasePointTracker@@QAEXXZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0038027B size=16 name=?rva0038027B@SciencePurchasePointTracker@@QAEXH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
+void SciencePurchasePointTracker::addSciencePurchasePoints(Int delta)
+{
+	m_sciencePurchasePoints += delta;
+	if (m_sciencePurchasePoints < 0)
+		m_sciencePurchasePoints = 0;
+}
 // FUNCTION: BFME2 0x0038028B size=84 name=?rva0038028B@SciencePurchasePointTracker@@QAEXXZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003802DF size=157 name=?getRankLevelLimit@SciencePurchasePointTracker@@QAEHXZ evidence=X:map request tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0038037C size=221 name=?rva0038037C@SciencePurchasePointTracker@@UAE_NH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit

@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include <stdarg.h>
+#include <stdio.h>
 #include "Common/CRCDebug.h"
 
 // The logic random log (.bss 0x00DFEFF0, before RayEffect.cpp's TheRayEffects 0x00DFEFF4): GameEngine::init
@@ -17,6 +19,18 @@ Rva002CEC0A *theLogicRandomLogFile = 0;
 // FUNCTION: BFME2 0x002CEC34 size=14 name=?rva002CEC34@Rva002CEC0A@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002CEC42 size=108 name=?addLine@Rva002CEC0A@@QAAXPBDZZ evidence=?:placeholder tier=A
+void Rva002CEC0A::addLine(const char *format, ...)
+{
+	if (format != 0)
+	{
+		char buffer[1000];
+		va_list args;
+		va_start(args, format);
+		_vsnprintf(buffer, sizeof(buffer), format, args);
+		AsciiString line(buffer);
+		m_lines.push_back(line);
+	}
+}
 
 
 // FUNCTION: BFME2 0x002CECAE size=120 name=?AppendInLogicUpdateOnly@@YAXPAURva002CECAETarget@@PBDZZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data

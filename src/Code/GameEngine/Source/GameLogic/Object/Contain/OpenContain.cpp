@@ -755,6 +755,16 @@ void OpenContain::redeployOccupants()
 // FUNCTION: BFME2 0x00464574 size=280 name=?Rva00464574Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00464692 size=227 name=??1OpenContain@@UAE@XZ evidence=N:ledger tier=A
+OpenContain::~OpenContain()
+{
+	for (ContainedItemsList::iterator it = m_containList.begin(); it != m_containList.end(); )
+	{
+		Object *obj = *it;
+		++it;
+		obj->m_containedBy = NULL;
+		TheGameLogic->destroyObject(obj);
+	}
+}
 
 // FUNCTION: BFME2 0x00464775 size=69 name=?getModuleNameKey@OpenContain@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType OpenContain::getModuleNameKey() const

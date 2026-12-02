@@ -33,6 +33,12 @@ void TunnelTracker::adjustTunnelCount(Bool add)
 }
 
 // FUNCTION: BFME2 0x004F53A3 size=32 name=?Rva004F53A3Destroy@@YAXPAVObject@@@Z evidence=?:placeholder
+// Contained objects say goodbye to the tunnel they entered before they are destroyed.
+void destroyContainedObject(Object *obj)
+{
+	obj->onRemovedFrom(obj->getContainedBy());
+	TheGameLogic->destroyObject(obj);
+}
 
 // FUNCTION: BFME2 0x004F53C3 size=115 name=?healObject@TunnelTracker@@SAXPAVObject@@PAX@Z evidence=N:ledger
 void TunnelTracker::healObject(Object *obj, void *frames)
@@ -92,8 +98,21 @@ Bool TunnelTracker::isValidContainerFor(Object *obj, Bool checkCapacity)
 }
 
 // FUNCTION: BFME2 0x004F54BF size=75 name=?removeFromContain@TunnelTracker@@QAEXW4ObjectID@@H@Z evidence=N:ledger
+void TunnelTracker::removeFromContain(Object *obj, Bool exposeStealthUnits)
+{
+	std::list<Object *>::iterator it = std::find(m_containList.begin(), m_containList.end(), obj);
+	if (it != m_containList.end())
+	{
+		m_containList.erase(it);
+		--m_containListSize;
+	}
+}
 
 // FUNCTION: BFME2 0x004F550A size=53 name=?isInContainer@TunnelTracker@@QAE_NW4ObjectID@@@Z evidence=N:ledger
+Bool TunnelTracker::isInContainer(Object *obj)
+{
+	return std::find(m_containList.begin(), m_containList.end(), obj) != m_containList.end();
+}
 
 // FUNCTION: BFME2 0x004F553F size=77 name=?iterateContained@TunnelTracker@@QAEXP6AXPAVObject@@PAX@Z1_N@Z evidence=N:ledger
 void TunnelTracker::iterateContained(ContainIterateFunc func, void *userData, Bool reverse)

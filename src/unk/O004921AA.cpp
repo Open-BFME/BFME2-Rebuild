@@ -44,6 +44,13 @@ void HeroModeSpecialAbilityUpdate::vslot18()
 }
 
 // FUNCTION: BFME2 0x0049227B size=90 name=??0HeroModeSpecialAbilityUpdateModuleData@@QAE@XZ evidence=N:ledger
+HeroModeSpecialAbilityUpdateModuleData::HeroModeSpecialAbilityUpdateModuleData()
+{
+	m_heroAttributeModifier = AsciiString::TheEmptyString;
+	m_heroEffectDuration = 0;
+	m_useUSERModelcondition = false;
+	m_stopUnitBeforeActivating = false;
+}
 
 // FUNCTION: BFME2 0x004922F1 size=56 name=??1HeroModeSpecialAbilityUpdateModuleData@@UAE@XZ evidence=N:ledger
 

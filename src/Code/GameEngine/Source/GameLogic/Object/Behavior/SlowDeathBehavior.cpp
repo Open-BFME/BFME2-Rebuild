@@ -23,8 +23,20 @@
 #include "Common/ModelConditionFlags.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/InstantDeathBehaviorModuleData.h"
+#include "Common/RandomValue.h"
+#include "Common/GameAudio.h"
+#include "Common/AudioEventRTS.h"
+#include "GameLogic/FXList.h"
+#include "GameLogic/ObjectCreationList.h"
 
 extern DisabledMaskType DISABLEDMASK_ALL;
+
+// This module's data, as every SlowDeathBehavior is built with it.
+static inline const SlowDeathBehaviorModuleData *slowDeathData(const ModuleData *moduleData)
+{
+	return static_cast<const SlowDeathBehaviorModuleData *>(moduleData);
+}
+
 // Retail slot 0x004DF396 of the update interface: a dying object keeps its slow death going whatever disables it.
 DisabledMaskType SlowDeathBehavior::getDisabledTypesToProcess() const
 {
@@ -32,11 +44,44 @@ DisabledMaskType SlowDeathBehavior::getDisabledTypesToProcess() const
 }
 
 // FUNCTION: BFME2 0x0045D1BD size=67 name=?parseOCL@InstantDeathBehaviorModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+void InstantDeathBehaviorModuleData::parseOCL(INI *ini, void *instance, void *store, const void *userData)
+{
+	InstantDeathBehaviorModuleData *data = static_cast<InstantDeathBehaviorModuleData *>(instance);
+	for (const char *name = ini->getNextToken(); name != NULL; name = ini->getNextTokenOrNull())
+	{
+		const ObjectCreationList *ocl = TheObjectCreationListStore->findObjectCreationList(name);
+		data->m_ocls.push_back(const_cast<ObjectCreationList *>(ocl));
+	}
+}
+
 // FUNCTION: BFME2 0x0045D200 size=113 name=?parseWeapon@InstantDeathBehaviorModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+void InstantDeathBehaviorModuleData::parseWeapon(INI *ini, void *instance, void *store, const void *userData)
+{
+	InstantDeathBehaviorModuleData *data = static_cast<InstantDeathBehaviorModuleData *>(instance);
+	for (const char *name = ini->getNextToken(); name != NULL; name = ini->getNextTokenOrNull())
+	{
+		const WeaponTemplate *weapon = TheWeaponStore->findWeaponTemplate(AsciiString(name));
+		data->m_weapons.push_back(weapon);
+	}
+}
+
 // FUNCTION: BFME2 0x0045D28D size=105 name=??1InstantDeathBehaviorModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+// The token parser the audio-event field entry hands the token to (map name, cdecl).
+void Rva00339184(const char *token, void *store);
+
 // FUNCTION: BFME2 0x0045D2F6 size=105 name=?Rva0045D2F6Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void Rva0045D2F6Parse(INI *ini, void *instance, void *store, const void *userData)
+{
+	InstantDeathBehaviorModuleData *data = static_cast<InstantDeathBehaviorModuleData *>(instance);
+	for (const char *name = ini->getNextToken(); name != NULL; name = ini->getNextTokenOrNull())
+	{
+		OpaqueRefElement4 sound;
+		Rva00339184(name, &sound);
+		data->m_sounds.push_back(sound);
+	}
+}
+
 void iniParseFXListVec(INI *ini, void *instance, void *store, const void *userData);
-void Rva0045D2F6Parse(INI *ini, void *instance, void *store, const void *userData);
 static const FieldParse s_instantDeathBehaviorModuleDataFieldParse[] =
 {
 	{ "FX", iniParseFXListVec, 0, 0x38 },
@@ -90,7 +135,7 @@ NameKeyType SlowDeathBehavior::getModuleNameKey() const
 // FUNCTION: BFME2 0x0045D49E size=22 name=?isDieApplicable@SlowDeathBehavior@@UBE_NPBVDamageInfo@@@Z evidence=N:ledger
 Bool SlowDeathBehavior::isDieApplicable(const DamageInfo *damageInfo) const
 {
-	return ((const SlowDeathBehaviorModuleData *)getModuleData())->m_dieMuxData.isDieApplicable(getObject(), damageInfo);
+	return slowDeathData(getModuleData())->m_dieMuxData.isDieApplicable(getObject(), damageInfo);
 }
 
 // FUNCTION: BFME2 0x0045D4B4 size=266 name=??0SlowDeathBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
@@ -108,7 +153,7 @@ SlowDeathBehavior::SlowDeathBehavior(Thing *thing, const ModuleData *moduleData)
 	m_unk0x38 = 1.0f;
 	m_unk0x44 = 99999;
 
-	const SlowDeathBehaviorModuleData *data = static_cast<const SlowDeathBehaviorModuleData *>(getModuleData());
+	const SlowDeathBehaviorModuleData *data = slowDeathData(getModuleData());
 	if (data->m_probabilityModifier < 1)
 		throw INIException(3, "ProbabilityModifer must be >= 1.\n");
 
@@ -137,7 +182,7 @@ Int SlowDeathBehavior::getProbabilityModifier(const DamageInfo *damageInfo) cons
 {
 	Int overkill = (Int)(damageInfo->out.m_actualDamageDealt - damageInfo->out.m_actualDamageClipped);
 	Real overkillFraction = (Real)overkill / getObject()->getBodyModule()->getMaxHealth();
-	const SlowDeathBehaviorModuleData *data = static_cast<const SlowDeathBehaviorModuleData *>(getModuleData());
+	const SlowDeathBehaviorModuleData *data = slowDeathData(getModuleData());
 	Int atLeast = 1;
 	Int modifier = (Int)(overkillFraction * data->m_modifierBonusPerOverkillPercent) + data->m_probabilityModifier;
 	return largerOf(atLeast, modifier);
@@ -158,6 +203,54 @@ ModelConditionFlags ModelConditionFlags::complement() const
 }
 
 // FUNCTION: BFME2 0x0045D97A size=401 name=?doPhaseStuff@SlowDeathBehavior@@IAEXW4SlowDeathPhaseType@@@Z evidence=N:ledger
+void SlowDeathBehavior::doPhaseStuff(SlowDeathPhaseType sdphase)
+{
+	const SlowDeathBehaviorModuleData *data = slowDeathData(getModuleData());
+	if (!data->m_hasLists)
+		return;
+
+	// The same retail source path is passed to each of the four random draws below.
+	char *const file = "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Behavior\\SlowDeathBehavior.cpp";
+
+	Int fxCount = data->m_fx[sdphase].size();
+	if (fxCount > 0)
+	{
+		Int pick = GetGameClientRandomValue(0, fxCount - 1, file, 531);
+		const FXList *fx = data->m_fx[sdphase][pick];
+		FXList::doFXObj(fx, getObject(), 0);
+	}
+
+	Int oclCount = data->m_ocl[sdphase].size();
+	if (oclCount > 0)
+	{
+		Int pick = GetGameLogicRandomValue(0, oclCount - 1, file, 541);
+		ObjectCreationList *ocl = const_cast<ObjectCreationList *>(data->m_ocl[sdphase][pick]);
+		Object *source = getObject();
+		if (ocl)
+			ocl->create(source, NULL, NULL);
+	}
+
+	Int weaponCount = data->m_weapons[sdphase].size();
+	if (weaponCount > 0)
+	{
+		Int pick = GetGameLogicRandomValue(0, weaponCount - 1, file, 551);
+		const WeaponTemplate *weaponTemplate = data->m_weapons[sdphase][pick];
+		if (weaponTemplate)
+			TheWeaponStore->createAndFireTempWeapon(weaponTemplate, getObject(), getObject()->getPosition());
+	}
+
+	Int soundCount = data->m_sounds[sdphase].size();
+	if (soundCount > 0)
+	{
+		Int pick = GetGameClientRandomValue(0, soundCount - 1, file, 564);
+		OpaqueRefElement4 sound(data->m_sounds[sdphase][pick]);
+		if (sound.referent && TheAudio)
+		{
+			AudioEventRTS event(sound, getObject()->getID());
+			TheAudio->addAudioEvent(&event);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0045DB0B size=858 name=?update@SlowDeathBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 
@@ -253,6 +346,19 @@ void SlowDeathBehaviorModuleData::parseWeapon(INI *ini, void *instance, void *st
 // FUNCTION: BFME2 0x0045E6B8 size=469 name=?onDie@SlowDeathBehavior@@UAEXPBVDamageInfo@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0045E8A9 size=150 name=?rva0045E8A9@SlowDeathBehaviorModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=?:placeholder
+void SlowDeathBehaviorModuleData::rva0045E8A9(INI *ini, void *instance, void *store, const void *userData)
+{
+	SlowDeathBehaviorModuleData *data = static_cast<SlowDeathBehaviorModuleData *>(instance);
+	Int phase = ini->scanIndexList(ini->getNextToken(), TheSlowDeathPhaseNames);
+	for (const char *name = ini->getNextToken(); name != NULL; name = ini->getNextTokenOrNull())
+	{
+		OpaqueRefElement4 sound;
+		Rva00339184(name, &sound);
+		data->m_sounds[phase].push_back(sound);
+		if (sound.referent != NULL)
+			data->m_hasLists |= 8;
+	}
+}
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00842290), read back entry by entry from the image.
 static const FieldParse s_slowDeathBehaviorModuleDataFieldParse[] =

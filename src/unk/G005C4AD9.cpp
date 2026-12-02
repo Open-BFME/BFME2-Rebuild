@@ -14,7 +14,15 @@ int GameWindow::winGetWindowId()
 // FUNCTION: BFME2 0x005C4AED size=4 name=?get@GameWindow@@QBEHXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005C4B01 size=4 name=?get@Rva005C4B01FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005C4B05 size=11 name=?Rva005C4B05OrBits@@YAXPAII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void setFlagBits(unsigned int *flags, unsigned int bits)
+{
+	*flags |= bits;
+}
 // FUNCTION: BFME2 0x005C4B10 size=11 name=?Rva005C4B10AndInto@@YAXPAII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void maskFlagBits(unsigned int *flags, unsigned int mask)
+{
+	*flags &= mask;
+}
 // FUNCTION: BFME2 0x005C4B26 size=48 name=?rva005C4B26@Rva005C41C9@@QAEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005C4B56 size=64 name=?rva005C4B56@Rva005C4B56@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005C4B96 size=50 name=?rva005C4B96@Rva005C4B56@@UAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
