@@ -25,6 +25,10 @@ bool Weapon::fireWeapon(const Object *source, const Coord3D *pos, int *projectil
 }
 
 // FUNCTION: BFME2 0x002CE708 size=35 name=?bfmeFireYC@Weapon@@QAE_NPBVObject@@PBVCoord3D@@0H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+Bool Weapon::bfmeFireYC(const Object *source, const Coord3D *pos, const Object *victim, Int extraBonusFlags)
+{
+	return privateFireWeapon(source, pos, victim, victim->m_id, 0, 1, 0, extraBonusFlags, 0);
+}
 
 // FUNCTION: BFME2 0x002CE72B size=32 name=?fireProjectileDetonationWeapon@Weapon@@QAE_NPBVObject@@PBVCoord3D@@1H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 bool Weapon::fireProjectileDetonationWeapon(const Object *object, const Coord3D *sourcePos, const Coord3D *targetPos, int extraBonusFlags)

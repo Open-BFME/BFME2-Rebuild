@@ -235,6 +235,7 @@ public:
 	// mangled names).
 	Object *forceFireWeapon(const Object *source, const Object *victim);				// 0x002CE7A4
 	Bool fireWeapon(const Object *source, const Coord3D *pos, Int *projectileID);		// 0x002CE6E8
+	Bool bfmeFireYC(const Object *source, const Coord3D *pos, const Object *victim, Int extraBonusFlags);
 	Bool fireProjectileDetonationWeapon(const Object *source, const Coord3D *pos, const Coord3D *dir, Int arg);	// 0x002CE72B
 	Bool privateFireWeapon(const Object *source, const Coord3D *pos, const Object *victim, Int arg, const Coord3D *pos2,
 		Bool a, Bool b, UnsignedInt c, Int *projectileID);								// 0x002CE30A
