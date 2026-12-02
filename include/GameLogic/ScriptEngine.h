@@ -112,6 +112,8 @@ public:
 	virtual void init();			// slot 1, 0x00205AFD
 	virtual void reset();			// slot 9, 0x00209ABE
 	virtual void update();			// slot 10, 0x0020D065
+	void initActionTemplates();		// fills the action template table (Zero Hour fills it inside init)
+	void initConditionTemplates();
 
 	enum FadeType { FADE_NONE = 0, FADE_SUBTRACT = 1, FADE_ADD = 2, FADE_SATURATE = 3, FADE_MULTIPLY = 4 };	// setFade 0x00203777
 
