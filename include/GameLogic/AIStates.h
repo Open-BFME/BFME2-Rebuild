@@ -1070,7 +1070,7 @@ protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033FC3C
 	virtual void xfer(Xfer *xfer);
 
-	UnsignedInt m_unk0x20;									// +0x20
+	StateMachine *m_wallMachine;							// +0x20, a MoveOntoWallStateMachine
 };
 // SIZE 0x24
 
@@ -1089,7 +1089,7 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 	StateMachine *m_harvestMachine;							// +0x20
-	UnsignedInt m_unk0x24;									// +0x24
+	Bool m_usingPrecisionMovement;							// +0x24, xfer saves it as a Bool
 };
 // SIZE 0x28
 
@@ -1098,6 +1098,9 @@ class AICombineState : public AIInternalMoveToState
 {
 public:
 	AICombineState(StateMachine *machine);					// 0x00342ED7
+	virtual StateReturnType onEnter();
+	virtual StateReturnType update();
+	StateReturnType internalUpdate();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342EF4
@@ -1441,6 +1444,10 @@ class AIAttackMeleeEngageState : public AIInternalMoveToState
 public:
 	AIAttackMeleeEngageState(StateMachine *machine, Int unk);	// 0x00342B1A (CRC-32 0x26AB28F6)
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
+
+private:
+	StateReturnType updateInternal();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00340C27

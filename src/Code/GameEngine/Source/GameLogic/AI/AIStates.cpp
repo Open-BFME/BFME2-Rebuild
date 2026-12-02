@@ -57,6 +57,8 @@ Real normalizeAngle(Real angle);	// 0x00238954 (GameCommon.cpp)
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes
 #include "GameLogic/AIStateMachines.h"
+#include "GameLogic/AIHarvest.h"
+#include "Common/ActionManager.h"
 // FUNCTION: BFME2 0x0033F2D7 size=5 name=?disable@Rva0033F2D7ByteSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0033F2DC size=10 name=?rva0033F2DC@Rva0033F14C@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x0033F2E6 size=17 name=?rva0033F2E6@Rva0033F14C@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-contiguity-pointers-mixed
@@ -478,6 +480,15 @@ const char *AttackPositionStateMachine::name() const
 }
 
 // FUNCTION: BFME2 0x0033FBB7 size=77 name=??1AttackPositionHordeStateMachine@@UAE@XZ evidence=N:ledger tier=A
+AttackPositionHordeStateMachine::~AttackPositionHordeStateMachine()
+{
+	if (m_owner != NULL)
+	{
+		HordeContainInterface *horde = m_owner->rva0028C197();
+		if (horde != NULL)
+			horde->rva0046E2BC();
+	}
+}
 
 // FUNCTION: BFME2 0x0033FC04 size=6 name=?name@AttackPositionHordeStateMachine@@QBEPBDXZ evidence=N:ledger tier=A
 const char *AttackPositionHordeStateMachine::name() const
@@ -500,8 +511,24 @@ const char *AIMoveOntoWallState::GetSnapshotName() const
 
 
 // FUNCTION: BFME2 0x0033FC9D size=43 name=?update@Rva0033FC42@@QAEHXZ evidence=?:placeholder tier=A
+StateReturnType AIMoveOntoWallState::update()
+{
+	if (m_wallMachine == NULL)
+		return STATE_CONTINUE;
+	getMachine()->lock("AIMoveOntoWallState::update");
+	StateReturnType status = m_wallMachine->updateStateMachine();
+	if (status > STATE_CONTINUE)
+		status = STATE_CONTINUE;
+	getMachine()->unlock();
+	return status;
+}
 
 // FUNCTION: BFME2 0x0033FCC8 size=20 name=?rva0033FCC8@Rva0033FCC8@@QAEXXZ evidence=?:placeholder tier=A
+void AIStateMachine::rva0033FCC8()
+{
+	m_unk0x58 = m_goalObjectID;
+	m_unk0x5C = m_goalPosition;
+}
 
 // FUNCTION: BFME2 0x0033FCE1 size=150 name=?setTemporaryState@AIStateMachine@@QAE?AW4StateReturnType@@IH@Z evidence=N:ledger tier=A
 StateReturnType AIStateMachine::setTemporaryState(StateID newStateID, Int frameLimit)
@@ -1143,6 +1170,27 @@ const Waypoint *AIFollowWaypointPathState::getNextWaypoint()
 // FUNCTION: BFME2 0x00340FBF size=14 name=?rva00340FBF@Rva00340FBF@@QBE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00340FCD size=110 name=?calcExtraPathDistance@AIFollowWaypointPathState@@QAEMXZ evidence=N:ledger tier=A
+Real AIFollowWaypointPathState::calcExtraPathDistance()
+{
+	Real extra = 1.0f;
+	const Waypoint *curWay = m_currentWaypoint;
+	Int limit = 5;
+	while (curWay && limit > 0)
+	{
+		limit--;
+		Int linkCount = curWay->m_numLinks;
+		if (linkCount == 0)
+			return extra;
+		Int which = 0;
+		const Waypoint *nextWay = curWay->getLink(which);
+		Coord2D delta;
+		delta.x = nextWay->m_location.x - curWay->m_location.x;
+		delta.y = nextWay->m_location.y - curWay->m_location.y;
+		extra += delta.length();
+		curWay = nextWay;
+	}
+	return extra;
+}
 
 // FUNCTION: BFME2 0x0034103B size=217 name=?xfer@Rva0034103B@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 void AIFollowWaypointPathState::xfer(Xfer *xfer)
@@ -1432,8 +1480,27 @@ AIHarvestState::~AIHarvestState()
 }
 
 // FUNCTION: BFME2 0x003417F1 size=160 name=?xfer@AIHarvestState@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void AIHarvestState::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+	xfer->Version1();
+	Bool hasMachine = m_harvestMachine != NULL;
+	*xfer == hasMachine;
+	if (hasMachine && m_harvestMachine == NULL)
+		m_harvestMachine = new AIHarvestMachine(getMachineOwner());
+	if (hasMachine)
+		*xfer == *m_harvestMachine;
+	*xfer == m_usingPrecisionMovement;
+}
 
 // FUNCTION: BFME2 0x00341891 size=89 name=?onEnter@AIHarvestState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIHarvestState::onEnter()
+{
+	m_harvestMachine = new AIHarvestMachine(getMachineOwner());
+	m_harvestMachine->setGoalPosition(getMachine()->getGoalPosition());
+	return m_harvestMachine->initDefaultState();
+}
 
 // FUNCTION: BFME2 0x003418EA size=70 name=?onExit@AIHarvestState@@UAEXH@Z evidence=N:ledger tier=A
 void AIHarvestState::onExit(StateExitType status)
@@ -1878,6 +1945,7 @@ const char *AIFaceDirectionState::GetSnapshotName() const
 
 
 // FUNCTION: BFME2 0x00342572 size=46 name=?onEnter@Rva00342572@@QAEHXZ evidence=?:placeholder tier=A
+
 // FUNCTION: BFME2 0x003425A0 size=31 name=?onExit@Rva003425A0@@QAEXH@Z evidence=?:placeholder tier=A
 void AIFaceDirectionState::onExit(StateExitType status)
 {
@@ -2176,8 +2244,26 @@ Bool isObjectOrProducerContained(Object *object)
 // FUNCTION: BFME2 0x0034373F size=23 name=?rva0034373F@@YAHPAVState@@PAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00343CD6 size=141 name=?xfer@AIMoveOntoWallState@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void AIMoveOntoWallState::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	Bool hasMachine = m_wallMachine != NULL;
+	*xfer == hasMachine;
+	if (hasMachine && m_wallMachine == NULL)
+		m_wallMachine = new MoveOntoWallStateMachine(getMachineOwner(), 0xD30E2FB3);
+	if (hasMachine)
+		*xfer == *m_wallMachine;
+}
 
 // FUNCTION: BFME2 0x00343D63 size=117 name=?onEnter@AIMoveOntoWallState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIMoveOntoWallState::onEnter()
+{
+	m_wallMachine = new MoveOntoWallStateMachine(getMachineOwner(), 0xCD5F1CAA);
+	m_wallMachine->setGoalObject(getMachineGoalObject());
+	m_wallMachine->setGoalPosition(getMachine()->getGoalPosition());
+	m_wallMachine->initDefaultState();
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x00343DD8 size=269 name=?rva00343DD8@@YA_NPAX0@Z evidence=?:placeholder tier=A
 
@@ -2197,6 +2283,30 @@ Int inWeaponRangeObject(void *thisState, void *userData)
 // FUNCTION: BFME2 0x00343FB0 size=173 name=?rva00343FB0@@YA_NPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0034405D size=219 name=?doInitIdleState@AIIdleState@@AAEXXZ evidence=N:ledger tier=A
+void AIIdleState::doInitIdleState()
+{
+	if (!m_shouldLookForTargets)
+		return;
+	m_shouldLookForTargets = false;
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	Bool containerIdle = true;
+	if (obj->testStatus((ObjectStatusTypes)0x26))
+	{
+		containerIdle = false;
+		Object *container = obj->getContainedBy();
+		if (container != NULL && container->getAI() != NULL)
+			containerIdle = container->getAI()->isIdle();
+	}
+	if (ai->isIdle() && ai->isDoingGroundMovement() && containerIdle)
+	{
+		Coord3D goalPos = *obj->getPosition();
+		if (goalPos.x || goalPos.y || goalPos.z)
+			obj->rva0028ACEE((Int)&goalPos, obj->rva0028B511());
+	}
+	ai->setLocomotorGoalNone();
+	ai->setCurrentVictim(NULL);
+}
 
 // FUNCTION: BFME2 0x00344138 size=191 name=?getAdjustsDestination@AIInternalMoveToState@@IBE_NXZ evidence=N:ledger tier=A
 Bool AIInternalMoveToState::getAdjustsDestination() const
@@ -2398,6 +2508,35 @@ void AIAttackState::loadPostProcess()
 // FUNCTION: BFME2 0x003460DB size=81 name=?rva003460DB@@YA_NPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0034612C size=232 name=?internalUpdate@AICombineState@@QAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AICombineState::internalUpdate()
+{
+	Object *owner = getMachineOwner();
+	Object *goal = getMachineGoalObject();
+	if (owner->isEffectivelyDead() || goal == NULL || goal->isEffectivelyDead())
+		return STATE_FAILURE;
+	if (!TheActionManager->Rva0041B94AGet(owner, goal, owner->getAI()->vslot143()))
+		return STATE_FAILURE;
+	m_goalPosition = *goal->getPosition();
+	if (owner->rva00263763(goal) < 2500.0f && fabs(goal->getPosition()->z - owner->getPosition()->z) < 10.0f)
+	{
+		Object *other = goal;
+		HordeContainInterface *horde = NULL;
+		if (owner->getContain() != NULL)
+			horde = owner->getContain()->getHordeContainInterface();
+		if (horde == NULL && goal->getContain() != NULL)
+		{
+			horde = goal->getContain()->getHordeContainInterface();
+			other = owner;
+		}
+		if (horde != NULL)
+		{
+			Object *leader = horde->rva0046D27A();
+			if (leader != NULL)
+				horde->rva00473212(other, leader, false);
+		}
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x00346214 size=154 name=?onEnter@AIHordeEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIHordeEnterState::onEnter()
@@ -2910,6 +3049,13 @@ void AIAttackMeleeSquishState::onExit(StateExitType status)
 // FUNCTION: BFME2 0x003497E6 size=1308 name=?updateInternal@AIAttackMeleeEngageState@@AAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00349D02 size=36 name=?update@Rva00349D02@@QAEHXZ evidence=?:placeholder tier=A
+StateReturnType AIAttackMeleeEngageState::update()
+{
+	Object *obj = getMachineOwner();
+	StateReturnType status = updateInternal();
+	obj->setStatus((ObjectStatusTypes)0x1C, status == STATE_SUCCESS);
+	return status;
+}
 
 // FUNCTION: BFME2 0x00349D26 size=103 name=?onExit@AIAttackMeleeEngageState@@UAEXW4StateExitType@@@Z evidence=N:ledger tier=A
 void AIAttackMeleeEngageState::onExit(StateExitType status)
@@ -3340,6 +3486,13 @@ void AIAttackState::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0034BA20 size=63 name=?createMachine@Rva0034BA20Owner@@QAEPAVRva0034B952@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0034BA64 size=22 name=?bfmeGo932E@BfmeThing932E@@QAEXXZ evidence=N:ledger tier=A
+StateReturnType AICombineState::update()
+{
+	StateReturnType status = internalUpdate();
+	if (status != STATE_CONTINUE)
+		return status;
+	return AIInternalMoveToState::update();
+}
 
 // FUNCTION: BFME2 0x0034BA7A size=36 name=?rva0034BA7A@Rva0034BA7A@@QAEHXZ evidence=?:placeholder tier=A
 
@@ -3630,6 +3783,16 @@ StateReturnType AIPickUpCrateState::update()
 // FUNCTION: BFME2 0x0034E084 size=643 name=?update@AIFollowPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034E307 size=158 name=??0AIFollowPathAsTeamState@@QAE@PAVStateMachine@@_NI@Z evidence=N:ledger tier=A
+AIFollowPathAsTeamState::AIFollowPathAsTeamState(StateMachine *machine, Bool unk, UnsignedInt name)
+	: AIInternalMoveToState(machine, name), m_unk0x4C(0), m_unk0x50(5), m_unk0x54(true), m_unk0x55(false),
+	  m_unk0x56(false), m_unk0x57(false), m_commandSource(0), m_subMachine(NULL), m_unk0x60(0.0f), m_unk0x64(false)
+{
+	if (unk)
+	{
+		m_subMachine = new AIAttackMoveStateMachine(getMachineOwner(), 0xC586154E);
+		m_subMachine->initDefaultState();
+	}
+}
 
 // FUNCTION: BFME2 0x0034E3A5 size=528 name=?onEnter@AIFollowPathAsTeamState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
@@ -3661,6 +3824,17 @@ StateReturnType AIMoveAndEvacuateState::onEnter()
 
 
 // FUNCTION: BFME2 0x0034EBE8 size=147 name=??0AIAttackMoveToState@@QAE@PAVStateMachine@@@Z evidence=N:ledger tier=A
+AIAttackMoveToState::AIAttackMoveToState(StateMachine *machine)
+	: AIMoveToState(machine), m_unk0x50(0)
+{
+	m_unk0x4C = false;
+	m_unk0x58 = 0;
+	m_unk0x5C = 5;
+	m_attackMoveMachine = new AIAttackMoveStateMachine(getMachineOwner(), 0xC586154E);
+	m_attackMoveMachine->initDefaultState();
+	m_unk0x60.zero();
+	m_unk0x6C = INVALID_ID;
+}
 
 // FUNCTION: BFME2 0x0034EC7B size=96 name=?onEnter@AIAttackMoveToState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIAttackMoveToState::onEnter()
@@ -3722,6 +3896,12 @@ StateReturnType AIFollowWaypointPathStateAndEvacuate::onEnter()
 // FUNCTION: BFME2 0x0034F01B size=312 name=?onEnter@AIFollowWaypointPathExactState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034F153 size=113 name=??0AIAttackFollowWaypointPathState@@QAE@PAVStateMachine@@_N@Z evidence=N:ledger tier=A
+AIAttackFollowWaypointPathState::AIAttackFollowWaypointPathState(StateMachine *machine, Bool asGroup)
+	: AIFollowWaypointPathState(machine, asGroup, false)
+{
+	m_attackFollowMachine = new AIAttackMoveStateMachine(getMachineOwner(), 0x1B42B558);
+	m_attackFollowMachine->initDefaultState();
+}
 
 // FUNCTION: BFME2 0x0034F1C4 size=29 name=?onEnter@AIAttackFollowWaypointPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIAttackFollowWaypointPathState::onEnter()
@@ -3900,6 +4080,23 @@ StateReturnType AIEnterState::onEnter()
 }
 
 // FUNCTION: BFME2 0x0034FCAC size=97 name=?onEnter@AICombineState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AICombineState::onEnter()
+{
+	StateReturnType status = internalUpdate();
+	if (status != STATE_CONTINUE)
+		return status;
+	HordeContainInterface *horde = getMachineOwner()->rva0028C197();
+	if (horde != NULL && horde->rva0046F8CD())
+		horde->rva004696E5();
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: setAdjustDestination(FALSE) 58");
+	}
+	m_adjustDestinations = false;
+	return AIInternalMoveToState::onEnter();
+}
 
 // FUNCTION: BFME2 0x0034FD0D size=259 name=?onEnter@AIEnterAndAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIEnterAndAttackState::onEnter()
@@ -3998,6 +4195,7 @@ StateReturnType AIMoveToPositionAndDieState::onEnter()
 // FUNCTION: BFME2 0x00350020 size=198 name=?onEnter@AIMoveToPositionAndEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003500E6 size=103 name=?onEnter@AIMoveToAndEvacuateState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+
 // FUNCTION: BFME2 0x0035014D size=23 name=?onEnter@AIFollowPathAndEvacuateState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIFollowPathAndEvacuateState::onEnter()
 {
