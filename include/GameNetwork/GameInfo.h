@@ -138,13 +138,13 @@ public:
 	AsciiString m_mapName;						// +0x40
 	UnsignedInt m_mapCRC;						// +0x44
 	UnsignedInt m_mapSize;						// +0x48
-	UnsignedInt m_mapMask;						// +0x4C
+	Int m_mapMask;								// +0x4C
 	Int m_seed;									// +0x50
 	Int m_unk0x54;								// +0x54 (-1 after reset)
 	Int m_unk0x58;								// +0x58 (-1 after reset)
 	Int m_unk0x5C;								// +0x5C (-1 after reset; selects the image in slot 6)
 	Int m_gameRules[10];						// +0x60 filled by MpGameRules::GetDefaults(-1, ...)
-	Int m_unk0x88;								// +0x88
+	UnsignedInt m_unk0x88;						// +0x88
 	Bool m_unk0x8C;								// +0x8C
 	unsigned char m_pad0x8D[3];					// +0x8D
 	Version m_version;							// +0x90 (ctor 0x00238852; Common/Version.h)

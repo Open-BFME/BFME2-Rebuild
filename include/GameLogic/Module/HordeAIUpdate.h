@@ -70,6 +70,7 @@ class HordeWorkerAIUpdate : public HordeAIUpdate
 {
 public:
 	HordeWorkerAIUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~HordeWorkerAIUpdate();
 
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void aiDoCommand(const AICommandParms *parms);

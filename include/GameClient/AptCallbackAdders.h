@@ -62,6 +62,7 @@ class AptCallbackAdders
 {
 public:
 	~AptCallbackAdders();
+	void rva00524306(const StringBase<char> &name);
 	void rva00524725(const AsciiString &name, const Image *image);
 	void rva00524767(const AsciiString &name, const AsciiString &asset);
 
