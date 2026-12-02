@@ -97,7 +97,7 @@ struct SaveGameEntry
 
 	UnicodeString filename;
 	SaveGameInfo info;
-	Int unk0xDEC;
+	SaveGameEntry *next;											// 0xDEC the next entry of GameState's available-games list
 	Int unk0xDF0;
 };
 typedef char SaveGameEntrySize[(sizeof(SaveGameEntry) == 0xDF4) ? 1 : -1];
@@ -136,6 +136,7 @@ public:
 	UnicodeString getFilePathInSaveDirectory(const UnicodeString &leaf) const;	// 0x002DC74A (map: Rva002DC74A)
 	Bool doesSaveGameExist(UnicodeString fileName);							// 0x002DCCFB (map: Rva002DCCFB): the save file exists in the save directory
 	Bool isInSaveDirectory(const UnicodeString &path) const;				// 0x002DC7C1 (map: Rva002DC7C1)
+	Int determineCurrentGameSaveFileMode();									// the save mode of the game being played
 	const UnsignedShort *getSaveFileExtension(Int mode);					// 0x002DBC97 (map: rva002DBC97Get@GameState): the file name suffix of a save mode
 
 	void xferSaveData(Xfer *xfer, SnapshotType which);				// 0x002DCE24
@@ -168,7 +169,7 @@ private:
 	SaveGameInfo m_saveGameInfo;									// 0x24 the save-file info record
 	_STL::list<Snapshot *> m_postProcessList;						// 0xE0C snapshots to post-process (addPostProcessSnapshot)
 	_STL::list<PostProcessEntry> m_postProcessPairs;				// 0xE10 the same snapshots with their flag
-	Int m_unk0xE14;													// 0xE14
+	SaveGameEntry *m_availableGames;								// 0xE14 the available-games list (freed by rva002DE311)
 	Bool m_unk0xE18;												// 0xE18
 };
 // SIZE 0xE1C
