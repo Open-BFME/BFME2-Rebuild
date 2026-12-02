@@ -503,7 +503,28 @@ Coord3D cellToWorld(Bool centerInCell, const ICoord2D &cell, PathfindLayerEnum l
 
 // FUNCTION: BFME2 0x002E93A7 size=104 name=?cellCallback@Rva002E93A7Info@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
 
+// The cell predicates take the world position as an Int (their retail
+// signatures); this is the one place it becomes a Coord3D again.
+static inline const Coord3D *positionArg(Int pos)
+{
+	return (const Coord3D *)pos;
+}
+
 // FUNCTION: BFME2 0x002E940F size=51 name=?IsPointOnWall@Pathfinder@@QAE_NH_N@Z evidence=N:ledger tier=A
+// The ground cell at the position lies on a wall layer; with clearOnly the
+// cell must also be clear.
+Bool Pathfinder::IsPointOnWall(Int pos, Bool clearOnly)
+{
+	PathfindCell *cell = getCell(LAYER_GROUND, positionArg(pos));
+	if (cell)
+	{
+		// Wall layers sit above the last bridge layer and its successor.
+		Int layer = cell->getLayer();
+		if (layer > LAYER_LAST + 1 && (!clearOnly || cell->getType() == PathfindCell::CELL_CLEAR))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E9442 size=1071 name=?rva002E9442@Pathfinder@@QAE_NABVVector3@@0PAV2@@Z evidence=?:placeholder tier=A
 
@@ -523,7 +544,7 @@ int Pathfinder::GetGroundLayer(const Coord3D *pos)
 // The cell at the position (the map types the arguments as Int); BFME 2's second water type counts too.
 Bool Pathfinder::IsWaterCell(Int pos, Int layer)
 {
-	PathfindCell *cell = getCell((PathfindLayerEnum)layer, (const Coord3D *)pos);
+	PathfindCell *cell = getCell((PathfindLayerEnum)layer, positionArg(pos));
 	if (cell)
 	{
 		UnsignedInt type = cell->getType();
@@ -535,18 +556,41 @@ Bool Pathfinder::IsWaterCell(Int pos, Int layer)
 // FUNCTION: BFME2 0x002E98C6 size=36 name=?IsCliffCell@Pathfinder@@QAE_NHH@Z evidence=N:ledger tier=A
 Bool Pathfinder::IsCliffCell(Int pos, Int layer)
 {
-	PathfindCell *cell = getCell((PathfindLayerEnum)layer, (const Coord3D *)pos);
+	PathfindCell *cell = getCell((PathfindLayerEnum)layer, positionArg(pos));
 	return cell ? cell->getType() == PathfindCell::CELL_CLIFF : false;
 }
 
 // FUNCTION: BFME2 0x002E98EA size=47 name=?isBlockedGateObstacleCell@Pathfinder@@QAEHHH@Z evidence=N:ledger tier=A
+// An obstacle cell whose lowest unnamed flag (bit 17) is set.
+Int Pathfinder::isBlockedGateObstacleCell(Int pos, Int layer)
+{
+	PathfindCell *cell = getCell((PathfindLayerEnum)layer, positionArg(pos));
+	if (cell && cell->getType() == PathfindCell::CELL_OBSTACLE)
+	{
+		Bool flagged = cell->m_unkBits17 & 1;
+		if (flagged)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E9919 size=47 name=?IsNonPinchedCliffCell@Pathfinder@@QAEHHH@Z evidence=N:ledger tier=A
+Int Pathfinder::IsNonPinchedCliffCell(Int pos, Int layer)
+{
+	PathfindCell *cell = getCell((PathfindLayerEnum)layer, positionArg(pos));
+	if (cell && cell->getType() == PathfindCell::CELL_CLIFF)
+	{
+		Bool pinched = cell->m_pinched;
+		if (!pinched)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E9948 size=38 name=?IsImpassableCell@Pathfinder@@QAE_NHH@Z evidence=N:ledger tier=A
 Bool Pathfinder::IsImpassableCell(Int pos, Int layer)
 {
-	PathfindCell *cell = getCell((PathfindLayerEnum)layer, (const Coord3D *)pos);
+	PathfindCell *cell = getCell((PathfindLayerEnum)layer, positionArg(pos));
 	return cell ? cell->getType() == PathfindCell::CELL_BRIDGE_IMPASSABLE : true;
 }
 
@@ -570,7 +614,7 @@ Bool Pathfinder::IsBuildRestrictedCell(const Coord3D *pos, Bool allowWater, Bool
 // the cell's bit 18.
 void Pathfinder::GetCellType(Int pos, void *found, void *bit18, void *type, Int layer)
 {
-	PathfindCell *cell = getCell((PathfindLayerEnum)layer, (const Coord3D *)pos);
+	PathfindCell *cell = getCell((PathfindLayerEnum)layer, positionArg(pos));
 	if (!cell)
 	{
 		*(Bool *)found = false;
@@ -774,6 +818,17 @@ Bool Pathfinder::IsGroundLineOnly(const Coord3D *start, const Coord3D *end)
 // FUNCTION: BFME2 0x002EE7EE size=381 name=?getClosestPointOnLand@Pathfinder@@QAE_NPBVCoord3D@@PAVObject@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002EE96B size=53 name=?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Int Pathfinder::moveToFirstGroundCellOffWall(Coord3D *position, const Coord3D *towards)
+{
+	GroundCellCenterStruct info;
+	Int found = iterateCellsAlongLine(position, towards, LAYER_GROUND, &info);
+	if (found)
+	{
+		position->x = info.m_pos.x;
+		position->y = info.m_pos.y;
+	}
+	return found;
+}
 
 // FUNCTION: BFME2 0x002EE9B7 size=41 name=?rva002EE9B7@Rva002EE9B7@@QAEXXZ evidence=?:placeholder tier=A
 

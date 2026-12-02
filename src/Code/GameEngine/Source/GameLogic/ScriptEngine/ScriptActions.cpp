@@ -84,6 +84,7 @@ float normalizeAngle(float a);	// 0x00238954 (GameCommon.cpp)
 #include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/FlammableUpdate.h"
 extern KindOfMaskType KINDOFMASK_NONE;	// 0x00DFEFA4
 extern const char *TheObjectFlagsNames[];	// 0x009C10FC: Enabled, Powered, Indestructible, Unsellable, Selectable, AI Recruitable, Player Targetable (defined by this file in retail)
 #include "GameClient/GameText.h"
@@ -144,6 +145,15 @@ void ScriptActions::setSuppressNewWindows(bool suppress)
 // FUNCTION: BFME2 0x003BA8DD size=22 name=?set@Rva003BA8DDHolder@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003BA8F3 size=69 name=?Rva003BA8F3Get@@YAEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool isLocalGameOver(void)
+{
+	if (ThePlayerList->rva002A7DD0() || TheScriptEngine->getEnableVTune())
+		return true;
+	GameLogic *logic = TheGameLogic;
+	if (logic->isInMultiplayerGame() && logic && logic->m_unk0x2A4 == 0)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x003BA938 size=11 name=?rva003BA938@@YGXABVAsciiString@@_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -974,8 +984,16 @@ void ScriptActions::doLetterBoxMode(Bool immediate)
 }
 
 // FUNCTION: BFME2 0x003BBE32 size=9 name=?Rva003BBE32HideControlBar@@YAXXZ evidence=?:placeholder tier=A
+void hideControlBarImmediately(void)
+{
+	HideControlBar(true);
+}
 
 // FUNCTION: BFME2 0x003BBE3B size=9 name=?Rva003BBE3BShowControlBar@@YAXXZ evidence=?:placeholder tier=A
+void showControlBarGradually(void)
+{
+	ShowControlBar(false);
+}
 
 // FUNCTION: BFME2 0x003BBE44 size=77 name=?doBlackWhiteMode@ScriptActions@@QAEX_NH@Z evidence=N:ledger tier=A
 void ScriptActions::doBlackWhiteMode(Bool startBWMode, Int frames)
@@ -1190,6 +1208,18 @@ void ScriptActions::doUnitStopSequentialScript(Parameter *unit)
 }
 
 // FUNCTION: BFME2 0x003BC27B size=105 name=?helper@Rva002EFB20@@YAXPAX_N@Z evidence=?:placeholder tier=A
+void setObjectBurning(Object *obj, Bool ignite)
+{
+	static NameKeyType flammableKey = TheNameKeyGenerator->nameToKey("FlammableUpdate");
+	UpdateModule *module = obj->findUpdateModule(flammableKey);
+	FlammableUpdate *flammable = static_cast<FlammableUpdate *>(module);
+	if (!flammable)
+		return;
+	if (ignite)
+		flammable->tryToIgnite();
+	else
+		flammable->rva0048C8F9();
+}
 
 // FUNCTION: BFME2 0x003BC2E4 size=34 name=?Rva003BC2E4Do@ScriptActions@@QAEXPAVParameter@@_N@Z evidence=?:placeholder tier=A
 
@@ -1861,6 +1891,13 @@ void ScriptActions::doFlashPlanningModeButton(Int seconds)
 }
 
 // FUNCTION: BFME2 0x003BD46E size=23 name=?Rva003BD46ESum@@YAHPAX@Z evidence=?:placeholder tier=A
+Int sumCounts(const std::vector<Int> &counts)
+{
+	Int total = 0;
+	for (std::vector<Int>::const_iterator it = counts.begin(); it != counts.end(); ++it)
+		total += *it;
+	return total;
+}
 
 // FUNCTION: BFME2 0x003BD485 size=62 name=?Rva003BD485Median@@YAPAPAURva003BD485Keyed@@PAPAU1@00@Z evidence=?:placeholder tier=A
 
