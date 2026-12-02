@@ -89,6 +89,18 @@ void W3DBridge::init(Vector3 fromLoc, Vector3 toLoc, AsciiString bridgeTemplateN
 // FUNCTION: BFME2 0x000DE4EB size=67 name=??1W3DBridgeBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000DE52E size=110 name=??0W3DBridgeBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DBridgeBuffer::W3DBridgeBuffer(void)
+{
+	m_initialized = false;
+	m_vertexBridge = NULL;
+	m_indexBridge = NULL;
+	m_curNumBridgeVertices = 0;
+	m_curNumBridgeIndices = 0;
+	m_numBridges = 0;
+	clearAllBridges();
+	allocateBridgeBuffers();
+	m_initialized = true;
+}
 
 // FUNCTION: BFME2 0x000DE59C size=27 name=?rva000DE59C@Rva000DE59C@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
 
