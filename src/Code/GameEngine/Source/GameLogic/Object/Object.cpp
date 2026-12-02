@@ -80,6 +80,7 @@
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/Module/DieModule.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
+#include "GameLogic/Module/UnpauseSpecialPowerUpgrade.h"
 
 // setDisabled 0x00291C9B disables until this frame.
 enum { FOREVER = 0x3FFFFFFF };
@@ -2508,6 +2509,18 @@ AsciiString Object::ShroudGetName()
 // FUNCTION: BFME2 0x00291298 size=68 name=?rva00291298@Object@@QAEXVAsciiString@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002912DC size=48 name=?GetCreateAHeroSpecialPower@Object@@QAEPBVSpecialPowerTemplate@@I@Z evidence=N:ledger tier=A
+const SpecialPowerTemplate *Object::GetCreateAHeroSpecialPower(UnsignedInt index)
+{
+	const SpecialPowerTemplate *specialPower = NULL;
+	if (index < m_createAHeroSpecialPowerUpgradeKeys.size())
+	{
+		NameKeyType key = m_createAHeroSpecialPowerUpgradeKeys[index];
+		// The recorded tags belong to UnpauseSpecialPowerUpgrade modules (AddCreateAHeroSpecialPowerUpgrade records them).
+		BehaviorModule *module = rva0028F2C4(key);
+		specialPower = static_cast<UnpauseSpecialPowerUpgrade *>(module)->getSpecialPowerTemplate();
+	}
+	return specialPower;
+}
 
 // FUNCTION: BFME2 0x0029130C size=114 name=?rva0029130C@Object@@QAEXH@Z evidence=?:placeholder tier=A
 

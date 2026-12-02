@@ -484,6 +484,7 @@ public:
 	Bool isImmuneToShockwave(Bool checkShip) const;			// 0x0028DB0F: ShockwaveResistance >= 100 (ships excepted when asked)
 	Bool clearDisabledCounted(DisabledType type);			// 0x00292ED0: counted clearDisabled
 	void attemptDamage(DamageInfo *damageInfo);
+	const SpecialPowerTemplate *GetCreateAHeroSpecialPower(UnsignedInt index);	// the special power of the recorded create-a-hero upgrade module, NULL past the end
 	HordeContainInterface *rva0029439D();
 	Bool rva002943B2(const Player *player);					// 0x002943B2
 	void teleportTo(const Coord3D *pos, Bool flag);			// 0x0029660C
@@ -749,7 +750,7 @@ public:
 	int m_498;										// 0x498
 	int m_49c;										// 0x49C
 	int m_4a0;										// 0x4A0
-	void *m_4a4[3];								// 0x4A4 _STL::vector<int>
+	_STL::vector<NameKeyType> m_createAHeroSpecialPowerUpgradeKeys;	// 0x4A4 the module tags of the object's create-a-hero special power upgrades
 	Bool m_isPhantomStructureInert;	// 0x4B0 DozerAIUpdate sets this when making a phantom structure inert and clears it when reactivating it.
 	_STL::vector<StealthUpdate *> m_stealthUpdates;	// 0x4B4 rva0028F4BC 0x0028F4BC walks [+0x4B4, +0x4B8) and calls StealthUpdate::hasRequiredUpgrades 0x00373EC6 on each non-null element
 	unsigned int m_4c0;								// 0x4C0
