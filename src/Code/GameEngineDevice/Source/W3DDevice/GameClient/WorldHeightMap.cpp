@@ -22,19 +22,7 @@
 // FUNCTION: BFME2 0x000ABE0A size=150 name=?countTiles@WorldHeightMap@@SAHPAVInputStream@@PA_N@Z evidence=N:ledger tier=B hypothesis:K
 Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 {
-	struct TargaHeader
-	{
-		UnsignedByte idLength;
-		UnsignedByte colorMapType;
-		UnsignedByte imageType;
-		UnsignedByte colorMapSpecification[5];
-		UnsignedShort xOrigin;
-		UnsignedShort yOrigin;
-		UnsignedShort width;
-		UnsignedShort height;
-		UnsignedByte pixelDepth;
-		UnsignedByte descriptor;
-	} header;
+	TargaHeader header;
 	if (halfTile)
 		*halfTile = false;
 	if (stream->read(&header.idLength, sizeof(header)) != sizeof(header))

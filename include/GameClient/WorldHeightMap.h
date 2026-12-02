@@ -16,6 +16,20 @@
 struct DataChunkInfo;
 class DataChunkInput;
 
+struct TargaHeader
+{
+	UnsignedByte idLength;
+	UnsignedByte colorMapType;
+	UnsignedByte imageType;
+	UnsignedByte colorMapSpecification[5];
+	UnsignedShort xOrigin;
+	UnsignedShort yOrigin;
+	UnsignedShort width;
+	UnsignedShort height;
+	UnsignedByte pixelDepth;
+	UnsignedByte descriptor;
+};
+
 class InputStream
 {
 public:
