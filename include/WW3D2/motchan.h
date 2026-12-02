@@ -121,6 +121,7 @@ private:
 
 class TimeCodedMotionChannelClass
 {
+	friend class HCompressedAnimClass;
 public:
 	TimeCodedMotionChannelClass();
 	~TimeCodedMotionChannelClass() { Free(); }
@@ -192,6 +193,7 @@ typedef char AdaptiveDeltaQuaternionCacheSize[(sizeof(AdaptiveDeltaCacheStruct<4
 // per vector component (VectorLen, +8) and the packed delta byte count (+0x10) to the object's own size.
 class AdaptiveDeltaMotionChannelClass
 {
+	friend class HCompressedAnimClass;
 public:
 	AdaptiveDeltaMotionChannelClass();
 	~AdaptiveDeltaMotionChannelClass() { Free(); }

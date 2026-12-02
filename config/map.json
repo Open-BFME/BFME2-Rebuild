@@ -129362,7 +129362,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot00@GhostObject@@$4PPPPPPPM@GI@BEPBXXZ",
+      "name": "?ShroudGetGeometryInfo@GhostObject@@$4PPPPPPPM@GI@BEPBVGeometryInfo@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -129375,6 +129375,7 @@
       "parent": null,
       "object": "O00063415",
       "accepted_names": [
+        "?ShroudGetGeometryInfo@GhostObject@@$4PPPPPPPM@GI@BEPBVGeometryInfo@@XZ",
         "?vslot00@GhostObject@@$4PPPPPPPM@GI@BEPBXXZ"
       ],
       "seed_tier": "B",
@@ -129387,7 +129388,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot04@GhostObject@@$4PPPPPPPM@GI@BEPBXXZ",
+      "name": "?ShroudGetPosition@GhostObject@@$4PPPPPPPM@GI@BEPBVCoord3D@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -129400,6 +129401,7 @@
       "parent": null,
       "object": "O00063415",
       "accepted_names": [
+        "?ShroudGetPosition@GhostObject@@$4PPPPPPPM@GI@BEPBVCoord3D@@XZ",
         "?vslot04@GhostObject@@$4PPPPPPPM@GI@BEPBXXZ"
       ],
       "seed_tier": "B",
@@ -129412,7 +129414,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot08@GhostObject@@$4PPPPPPPM@GI@BEMXZ",
+      "name": "?ShroudGetOrientation@GhostObject@@$4PPPPPPPM@GI@BEMXZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -129425,6 +129427,7 @@
       "parent": null,
       "object": "O00063415",
       "accepted_names": [
+        "?ShroudGetOrientation@GhostObject@@$4PPPPPPPM@GI@BEMXZ",
         "?vslot08@GhostObject@@$4PPPPPPPM@GI@BEMXZ"
       ],
       "seed_tier": "B",
@@ -129437,7 +129440,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot0C@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z",
+      "name": "?ShroudSetData@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -129450,6 +129453,7 @@
       "parent": null,
       "object": "O00063415",
       "accepted_names": [
+        "?ShroudSetData@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z",
         "?vslot0C@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z"
       ],
       "seed_tier": "B",
@@ -129462,7 +129466,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot0C@GhostObject@@UAEXPAVPartitionData@@@Z",
+      "name": "?ShroudSetData@GhostObject@@UAEXPAVPartitionData@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -129475,6 +129479,7 @@
       "parent": null,
       "object": "O00063415",
       "accepted_names": [
+        "?ShroudSetData@GhostObject@@UAEXPAVPartitionData@@@Z",
         "?vslot0C@GhostObject@@UAEXPAVPartitionData@@@Z"
       ],
       "seed_tier": "B",
@@ -129487,7 +129492,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot10@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ",
+      "name": "?ShroudGetData@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -129500,6 +129505,7 @@
       "parent": null,
       "object": "O00063415",
       "accepted_names": [
+        "?ShroudGetData@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ",
         "?vslot10@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ"
       ],
       "seed_tier": "B",
@@ -136369,7 +136375,7 @@
       "role": "icf_fold",
       "parent_rva": "",
       "fold_group": "F00068E15",
-      "name": "?allocate@?$allocator@PAULivingWorldArmy@@@_STL@@QAEPAPAULivingWorldArmy@@IPBX@Z",
+      "name": "?allocate@?$allocator@PAVLivingWorldArmy@@@_STL@@QAEPAPAVLivingWorldArmy@@IPBX@Z",
       "name_evidence": "L:vendored=stlport-4.5.3",
       "confidence": "medium",
       "evidence": "N:fold ledger-fold-proof",
@@ -136382,7 +136388,7 @@
       "parent": null,
       "object": "O0006653B",
       "accepted_names": [
-        "?allocate@?$allocator@PAULivingWorldArmy@@@_STL@@QAEPAPAULivingWorldArmy@@IPBX@Z"
+        "?allocate@?$allocator@PAVLivingWorldArmy@@@_STL@@QAEPAPAVLivingWorldArmy@@IPBX@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -146023,7 +146029,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_DX8_Texture@DXWrapper@@SAXIPAUIDirect3DBaseTexture8@@@Z",
+      "name": "?Set_DX8_Texture@DXWrapper@@SAXIPAUIDirect3DBaseTexture9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -146036,7 +146042,7 @@
       "parent": null,
       "object": "O00075343",
       "accepted_names": [
-        "?Set_DX8_Texture@DXWrapper@@SAXIPAUIDirect3DBaseTexture8@@@Z"
+        "?Set_DX8_Texture@DXWrapper@@SAXIPAUIDirect3DBaseTexture9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -146324,7 +146330,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?endRenderToTexture@W3DShaderManager@@SAPAUIDirect3DTexture8@@XZ",
+      "name": "?endRenderToTexture@W3DShaderManager@@SAPAUIDirect3DTexture9@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -146337,7 +146343,7 @@
       "parent": null,
       "object": "O00075480",
       "accepted_names": [
-        "?endRenderToTexture@W3DShaderManager@@SAPAUIDirect3DTexture8@@XZ"
+        "?endRenderToTexture@W3DShaderManager@@SAPAUIDirect3DTexture9@@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -146349,7 +146355,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?getRenderTexture@W3DShaderManager@@SAPAUIDirect3DTexture8@@XZ",
+      "name": "?getRenderTexture@W3DShaderManager@@SAPAUIDirect3DTexture9@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -146362,7 +146368,7 @@
       "parent": null,
       "object": "O00075480",
       "accepted_names": [
-        "?getRenderTexture@W3DShaderManager@@SAPAUIDirect3DTexture8@@XZ"
+        "?getRenderTexture@W3DShaderManager@@SAPAUIDirect3DTexture9@@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -146675,7 +146681,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?performGlow@W3DShaderManager@@SAXMPBUGlowSampleVector@@HPAUIDirect3DTexture8@@PAUIDirect3DSurface8@@12@Z",
+      "name": "?performGlow@W3DShaderManager@@SAXMPBUGlowSampleVector@@HPAUIDirect3DTexture9@@PAUIDirect3DSurface9@@12@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -146688,7 +146694,7 @@
       "parent": null,
       "object": "O00075480",
       "accepted_names": [
-        "?performGlow@W3DShaderManager@@SAXMPBUGlowSampleVector@@HPAUIDirect3DTexture8@@PAUIDirect3DSurface8@@12@Z"
+        "?performGlow@W3DShaderManager@@SAXMPBUGlowSampleVector@@HPAUIDirect3DTexture9@@PAUIDirect3DSurface9@@12@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -154558,7 +154564,7 @@
       "role": "icf_fold",
       "parent_rva": "",
       "fold_group": "F0007E48F",
-      "name": "??$fill_n@PAPAULivingWorldArmy@@IPAU1@@_STL@@YAPAPAULivingWorldArmy@@PAPAU1@IABQAU1@@Z",
+      "name": "??$fill_n@PAPAVLivingWorldArmy@@IPAV1@@_STL@@YAPAPAVLivingWorldArmy@@PAPAV1@IABQAV1@@Z",
       "name_evidence": "L:vendored=stlport-4.5.3",
       "confidence": "medium",
       "evidence": "N:fold ledger-fold-proof",
@@ -154571,7 +154577,7 @@
       "parent": null,
       "object": "unknown",
       "accepted_names": [
-        "??$fill_n@PAPAULivingWorldArmy@@IPAU1@@_STL@@YAPAPAULivingWorldArmy@@PAPAU1@IABQAU1@@Z",
+        "??$fill_n@PAPAVLivingWorldArmy@@IPAV1@@_STL@@YAPAPAVLivingWorldArmy@@PAPAV1@IABQAV1@@Z",
         "??$fill_n@PAPAVWeaponTemplate@@IPAV1@@_STL@@YAPAPAVWeaponTemplate@@PAPAV1@IABQAV1@@Z"
       ],
       "seed_tier": "B",
@@ -154846,21 +154852,21 @@
       "rva": "0x0007E6A6",
       "size": 52,
       "section": ".text",
-      "role": "owned",
+      "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
       "name": "?Set_Viewport@CameraClass@@QAEXABVVector2@@0@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-Vector2|WaterRenderObjClass::Setting",
-      "object_id": "O0007E6A6",
+      "object_id": "unknown",
       "object_evidence": "X:closure",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "L1:structure+F/W/L",
       "weakest_link": "X/F/W/L",
       "parent": null,
-      "object": "O0007E6A6",
+      "object": "unknown",
       "accepted_names": [
         "?Set_Viewport@CameraClass@@QAEXABVVector2@@0@Z"
       ],
@@ -165438,7 +165444,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?slot129@View@@UBEMXZ",
+      "name": "?slot129@View@@UAEMXZ",
       "name_evidence": "X:map request",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-Offset140IntegerTripleCopyThunk|W3DView",
@@ -165451,6 +165457,7 @@
       "parent": null,
       "object": "O00085553",
       "accepted_names": [
+        "?slot129@View@@UAEMXZ",
         "?slot129@View@@UBEMXZ",
         "?_bfme_ro_get_98@RenderObjClass@@UBEMXZ"
       ],
@@ -198148,7 +198155,8 @@
         "?Unload@Factory@FXShaderAsset@@UAEXXZ",
         "?slot44@BehaviorModule@@UAEXXZ",
         "?Release_Device_Resources@Impl@TextureAsset@@UAEXXZ",
-        "?onCreate@DynamicPortalBehaviour@@UAEXXZ"
+        "?onCreate@DynamicPortalBehaviour@@UAEXXZ",
+        "?loadPostProcess@BuffInstance@@MAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -250994,7 +251002,7 @@
       "accepted_names": [
         "??0W3DRadarResetSurface@@QAE@PAUBfmeItemDC@@@Z",
         "??0BfmeThingDC@@QAE@PAUBfmeItemDC@@@Z",
-        "??0SurfaceClass@@QAE@PAVIDirect3DSurface9@@@Z"
+        "??0SurfaceClass@@QAE@PAUIDirect3DSurface9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -258133,7 +258141,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_DX8_Light@DXWrapper@@SAXHPAU_D3DLIGHT8@@@Z",
+      "name": "?Set_DX8_Light@DXWrapper@@SAXHPAU_D3DLIGHT9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -258146,7 +258154,7 @@
       "parent": null,
       "object": "O0011C470",
       "accepted_names": [
-        "?Set_DX8_Light@DXWrapper@@SAXHPAU_D3DLIGHT8@@@Z"
+        "?Set_DX8_Light@DXWrapper@@SAXHPAU_D3DLIGHT9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -260096,7 +260104,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_Viewport@DXWrapper@@SAXPBU_D3DVIEWPORT8@@@Z",
+      "name": "?Set_Viewport@DXWrapper@@SAXPBU_D3DVIEWPORT9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -260109,7 +260117,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?Set_Viewport@DXWrapper@@SAXPBU_D3DVIEWPORT8@@@Z"
+        "?Set_Viewport@DXWrapper@@SAXPBU_D3DVIEWPORT9@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -260480,7 +260488,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?_Create_DX8_Surface@DXWrapper@@SAPAVIDirect3DSurface9@@IIW4WW3DFormat@@W4_D3DPOOL@@@Z",
+      "name": "?_Create_DX8_Surface@DXWrapper@@SAPAUIDirect3DSurface9@@IIW4WW3DFormat@@W4_D3DPOOL@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -260493,7 +260501,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?_Create_DX8_Surface@DXWrapper@@SAPAVIDirect3DSurface9@@IIW4WW3DFormat@@W4_D3DPOOL@@@Z"
+        "?_Create_DX8_Surface@DXWrapper@@SAPAUIDirect3DSurface9@@IIW4WW3DFormat@@W4_D3DPOOL@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -260576,7 +260584,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_Light@DXWrapper@@SAXIPBU_D3DLIGHT8@@@Z",
+      "name": "?Set_Light@DXWrapper@@SAXIPBU_D3DLIGHT9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -260589,7 +260597,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?Set_Light@DXWrapper@@SAXIPBU_D3DLIGHT8@@@Z"
+        "?Set_Light@DXWrapper@@SAXIPBU_D3DLIGHT9@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -260672,7 +260680,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?_Get_DX8_Front_Buffer@DXWrapper@@SAPAVIDirect3DSurface9@@XZ",
+      "name": "?_Get_DX8_Front_Buffer@DXWrapper@@SAPAUIDirect3DSurface9@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -260685,7 +260693,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?_Get_DX8_Front_Buffer@DXWrapper@@SAPAVIDirect3DSurface9@@XZ"
+        "?_Get_DX8_Front_Buffer@DXWrapper@@SAPAUIDirect3DSurface9@@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -260793,7 +260801,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface8@@_N@Z",
+      "name": "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface9@@_N@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -260806,7 +260814,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface8@@_N@Z"
+        "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface9@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -260818,7 +260826,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface8@@0@Z",
+      "name": "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface9@@0@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -260831,7 +260839,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface8@@0@Z"
+        "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface9@@0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -260866,7 +260874,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Create_Additional_Swap_Chain@DXWrapper@@SAPAUIDirect3DSwapChain8@@PAX@Z",
+      "name": "?Create_Additional_Swap_Chain@DXWrapper@@SAPAUIDirect3DSwapChain9@@PAX@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -260879,7 +260887,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?Create_Additional_Swap_Chain@DXWrapper@@SAPAUIDirect3DSwapChain8@@PAX@Z"
+        "?Create_Additional_Swap_Chain@DXWrapper@@SAPAUIDirect3DSwapChain9@@PAX@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -264944,7 +264952,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain8@@@Z",
+      "name": "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -264957,7 +264965,7 @@
       "parent": null,
       "object": "O0011CC60",
       "accepted_names": [
-        "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain8@@@Z"
+        "?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain9@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -272305,7 +272313,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Init_Caps@DX8Caps@@AAEXPAUIDirect3DDevice8@@@Z",
+      "name": "?Init_Caps@DX8Caps@@AAEXPAUIDirect3DDevice9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -272318,7 +272326,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Init_Caps@DX8Caps@@AAEXPAUIDirect3DDevice8@@@Z"
+        "?Init_Caps@DX8Caps@@AAEXPAUIDirect3DDevice9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -272401,7 +272409,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Check_Texture_Format_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS8@@@Z",
+      "name": "?Check_Texture_Format_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -272414,7 +272422,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Check_Texture_Format_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS8@@@Z"
+        "?Check_Texture_Format_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -272449,7 +272457,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Check_Render_To_Texture_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS8@@@Z",
+      "name": "?Check_Render_To_Texture_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -272462,7 +272470,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Check_Render_To_Texture_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS8@@@Z"
+        "?Check_Render_To_Texture_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -272497,7 +272505,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Check_Maximum_Texture_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z",
+      "name": "?Check_Maximum_Texture_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -272510,7 +272518,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Check_Maximum_Texture_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z"
+        "?Check_Maximum_Texture_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -272687,7 +272695,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Check_Depth_Stencil_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS8@@@Z",
+      "name": "?Check_Depth_Stencil_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class;X:unreached-bytes=14",
@@ -272700,7 +272708,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Check_Depth_Stencil_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS8@@@Z"
+        "?Check_Depth_Stencil_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -272781,7 +272789,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Check_Bumpmap_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z",
+      "name": "?Check_Bumpmap_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -272794,7 +272802,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Check_Bumpmap_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z"
+        "?Check_Bumpmap_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -272829,7 +272837,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Check_Texture_Compression_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z",
+      "name": "?Check_Texture_Compression_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -272842,7 +272850,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Check_Texture_Compression_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z"
+        "?Check_Texture_Compression_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -272877,7 +272885,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Check_Shader_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z",
+      "name": "?Check_Shader_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -272890,7 +272898,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Check_Shader_Support@DX8Caps@@AAEXABU_D3DCAPS8@@@Z"
+        "?Check_Shader_Support@DX8Caps@@AAEXABU_D3DCAPS9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -273088,7 +273096,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Vendor_Specific_Hacks@DX8Caps@@AAEXABU_D3DADAPTER_IDENTIFIER8@@@Z",
+      "name": "?Vendor_Specific_Hacks@DX8Caps@@AAEXABU_D3DADAPTER_IDENTIFIER9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -273101,7 +273109,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Vendor_Specific_Hacks@DX8Caps@@AAEXABU_D3DADAPTER_IDENTIFIER8@@@Z"
+        "?Vendor_Specific_Hacks@DX8Caps@@AAEXABU_D3DADAPTER_IDENTIFIER9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -273136,7 +273144,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Compute_Caps@DX8Caps@@QAEXW4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z",
+      "name": "?Compute_Caps@DX8Caps@@QAEXW4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -273149,7 +273157,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "?Compute_Caps@DX8Caps@@QAEXW4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z"
+        "?Compute_Caps@DX8Caps@@QAEXW4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -273184,7 +273192,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??0DX8Caps@@QAE@PAUIDirect3D8@@PAUIDirect3DDevice8@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z",
+      "name": "??0DX8Caps@@QAE@PAUIDirect3D9@@PAUIDirect3DDevice9@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;N:special-member(may be implicit);O:placed-with-own-class",
@@ -273197,7 +273205,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "??0DX8Caps@@QAE@PAUIDirect3D8@@PAUIDirect3DDevice8@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z"
+        "??0DX8Caps@@QAE@PAUIDirect3D9@@PAUIDirect3DDevice9@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -273232,7 +273240,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??0DX8Caps@@QAE@PAUIDirect3D8@@ABU_D3DCAPS8@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z",
+      "name": "??0DX8Caps@@QAE@PAUIDirect3D9@@ABU_D3DCAPS9@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;N:special-member(may be implicit);O:placed-with-own-class",
@@ -273245,7 +273253,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "??0DX8Caps@@QAE@PAUIDirect3D8@@ABU_D3DCAPS8@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z"
+        "??0DX8Caps@@QAE@PAUIDirect3D9@@ABU_D3DCAPS9@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -277087,7 +277095,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Peek_D3D_Base_Texture@TextureBaseClass@@QBEPAUIDirect3DBaseTexture8@@XZ",
+      "name": "?Peek_D3D_Base_Texture@TextureBaseClass@@QBEPAUIDirect3DBaseTexture9@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-TextureRecolorView|BfmeThingIJ",
@@ -277100,7 +277108,7 @@
       "parent": null,
       "object": "O001310CF",
       "accepted_names": [
-        "?Peek_D3D_Base_Texture@TextureBaseClass@@QBEPAUIDirect3DBaseTexture8@@XZ"
+        "?Peek_D3D_Base_Texture@TextureBaseClass@@QBEPAUIDirect3DBaseTexture9@@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -289544,7 +289552,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Set_DX8_Material@DXWrapper@@SAXPBU_D3DMATERIAL8@@@Z",
+      "name": "?Set_DX8_Material@DXWrapper@@SAXPBU_D3DMATERIAL9@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-BufferStraw|VertexMaterialClass",
@@ -289557,7 +289565,7 @@
       "parent": null,
       "object": "O0013C930",
       "accepted_names": [
-        "?Set_DX8_Material@DXWrapper@@SAXPBU_D3DMATERIAL8@@@Z"
+        "?Set_DX8_Material@DXWrapper@@SAXPBU_D3DMATERIAL9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -386539,7 +386547,7 @@
       "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??4SplitChoiceStruct@AABTreeNodeClass@@QAEAAU01@ABU01@@Z",
+      "name": "??4SplitChoiceStruct@AABTreeBuilderClass@@QAEAAU01@ABU01@@Z",
       "name_evidence": "N:ledger",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal;N:special-member(may be implicit);O:placed-among-AABTreeBuilderClass;N+O:special member placed in another class's object (implicit/inline)",
@@ -386552,7 +386560,7 @@
       "parent": null,
       "object": "O00198B20",
       "accepted_names": [
-        "??4SplitChoiceStruct@AABTreeNodeClass@@QAEAAU01@ABU01@@Z"
+        "??4SplitChoiceStruct@AABTreeBuilderClass@@QAEAAU01@ABU01@@Z"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -486595,7 +486603,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?ValidateArmyRegionEntry@LivingWorldRegionManager@@QAEHPAULivingWorldArmy@@PAVRva00318C32Ret@@1HH@Z",
+      "name": "?ValidateArmyRegionEntry@LivingWorldRegionManager@@QAEHPAVLivingWorldArmy@@PAVRva00318C32Ret@@1HH@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -486608,7 +486616,7 @@
       "parent": null,
       "object": "O0020E374",
       "accepted_names": [
-        "?ValidateArmyRegionEntry@LivingWorldRegionManager@@QAEHPAULivingWorldArmy@@PAVRva00318C32Ret@@1HH@Z"
+        "?ValidateArmyRegionEntry@LivingWorldRegionManager@@QAEHPAVLivingWorldArmy@@PAVRva00318C32Ret@@1HH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -513853,7 +513861,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?bfmeSetText@BfmeAptWindowManager@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z",
+      "name": "?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-AptPlayer|BfmeDfe6e4",
@@ -513866,6 +513874,7 @@
       "parent": null,
       "object": "O0022244D",
       "accepted_names": [
+        "?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z",
         "?bfmeSetText@BfmeAptWindowManager@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z"
       ],
       "seed_tier": "A",
@@ -591128,7 +591137,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?LoadPostProcess@Drawable@@UAEXXZ",
+      "name": "?loadPostProcess@Drawable@@UAEXXZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -591141,6 +591150,7 @@
       "parent": null,
       "object": "O00270098",
       "accepted_names": [
+        "?loadPostProcess@Drawable@@UAEXXZ",
         "?LoadPostProcess@Drawable@@UAEXXZ"
       ],
       "seed_tier": "A",
@@ -596516,7 +596526,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?DoXfer@Drawable@@UAEXPAVXfer@@@Z",
+      "name": "?xfer@Drawable@@UAEXPAVXfer@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -596529,6 +596539,7 @@
       "parent": null,
       "object": "O00270098",
       "accepted_names": [
+        "?xfer@Drawable@@UAEXPAVXfer@@@Z",
         "?DoXfer@Drawable@@UAEXPAVXfer@@@Z"
       ],
       "seed_tier": "A",
@@ -648771,7 +648782,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva002B27B5@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@PAVRva00318C32Ret@@@Z",
+      "name": "?rva002B27B5@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@PAVRva00318C32Ret@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -648784,7 +648795,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?rva002B27B5@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@PAVRva00318C32Ret@@@Z"
+        "?rva002B27B5@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@PAVRva00318C32Ret@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -648822,7 +648833,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva002B2834@LivingWorldLogic@@QAEXPAULivingWorldArmy@@H@Z",
+      "name": "?rva002B2834@LivingWorldLogic@@QAEXPAVLivingWorldArmy@@H@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -648835,7 +648846,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?rva002B2834@LivingWorldLogic@@QAEXPAULivingWorldArmy@@H@Z"
+        "?rva002B2834@LivingWorldLogic@@QAEXPAVLivingWorldArmy@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -648872,7 +648883,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?armyMoveRequest@LivingWorldLogic@@QAEXPAULivingWorldArmy@@PAVRva00318C32Ret@@PBVCoord2D@@H@Z",
+      "name": "?armyMoveRequest@LivingWorldLogic@@QAEXPAVLivingWorldArmy@@PAVRva00318C32Ret@@PBVCoord2D@@H@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -648885,7 +648896,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?armyMoveRequest@LivingWorldLogic@@QAEXPAULivingWorldArmy@@PAVRva00318C32Ret@@PBVCoord2D@@H@Z"
+        "?armyMoveRequest@LivingWorldLogic@@QAEXPAVLivingWorldArmy@@PAVRva00318C32Ret@@PBVCoord2D@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -649460,7 +649471,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva002B2C12@LivingWorldLogic@@QAEHPAULivingWorldArmy@@0@Z",
+      "name": "?rva002B2C12@LivingWorldLogic@@QAEHPAVLivingWorldArmy@@0@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -649473,7 +649484,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?rva002B2C12@LivingWorldLogic@@QAEHPAULivingWorldArmy@@0@Z"
+        "?rva002B2C12@LivingWorldLogic@@QAEHPAVLivingWorldArmy@@0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651702,7 +651713,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?MoveArmyMember@@YAXPAULivingWorldArmy@@H0@Z",
+      "name": "?MoveArmyMember@@YAXPAVLivingWorldArmy@@H0@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -651715,7 +651726,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?MoveArmyMember@@YAXPAULivingWorldArmy@@H0@Z"
+        "?MoveArmyMember@@YAXPAVLivingWorldArmy@@H0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651727,7 +651738,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva002B3E50@@YAXPAURva002B3E50Range@@PAULivingWorldArmy@@1@Z",
+      "name": "?rva002B3E50@@YAXPAURva002B3E50Range@@PAVLivingWorldArmy@@1@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -651740,7 +651751,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?rva002B3E50@@YAXPAURva002B3E50Range@@PAULivingWorldArmy@@1@Z"
+        "?rva002B3E50@@YAXPAURva002B3E50Range@@PAVLivingWorldArmy@@1@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651777,7 +651788,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CanDisbandArmyMember@@YA_NPAULivingWorldArmy@@H@Z",
+      "name": "?CanDisbandArmyMember@@YA_NPAVLivingWorldArmy@@H@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -651790,7 +651801,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?CanDisbandArmyMember@@YA_NPAULivingWorldArmy@@H@Z"
+        "?CanDisbandArmyMember@@YA_NPAVLivingWorldArmy@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651827,7 +651838,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?DisbandArmyMember@@YAXPAULivingWorldArmy@@H@Z",
+      "name": "?DisbandArmyMember@@YAXPAVLivingWorldArmy@@H@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -651840,7 +651851,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?DisbandArmyMember@@YAXPAULivingWorldArmy@@H@Z"
+        "?DisbandArmyMember@@YAXPAVLivingWorldArmy@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651877,7 +651888,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?MarkTroopForUpgrades@LivingWorldLogic@@QAEXHPAULivingWorldArmy@@PBVRva004E0632@@@Z",
+      "name": "?MarkTroopForUpgrades@LivingWorldLogic@@QAEXHPAVLivingWorldArmy@@PBVRva004E0632@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -651890,7 +651901,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?MarkTroopForUpgrades@LivingWorldLogic@@QAEXHPAULivingWorldArmy@@PBVRva004E0632@@@Z"
+        "?MarkTroopForUpgrades@LivingWorldLogic@@QAEXHPAVLivingWorldArmy@@PBVRva004E0632@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651902,7 +651913,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CancelTroopUpgrades@LivingWorldLogic@@QAEXHPAULivingWorldArmy@@@Z",
+      "name": "?CancelTroopUpgrades@LivingWorldLogic@@QAEXHPAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -651915,7 +651926,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?CancelTroopUpgrades@LivingWorldLogic@@QAEXHPAULivingWorldArmy@@@Z"
+        "?CancelTroopUpgrades@LivingWorldLogic@@QAEXHPAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651927,7 +651938,7 @@
       "role": "icf_fold",
       "parent_rva": "",
       "fold_group": "F002B4076",
-      "name": "?rva002B4076@LivingWorldLogic@@QAEXPAULivingWorldArmy@@H0@Z",
+      "name": "?rva002B4076@LivingWorldLogic@@QAEXPAVLivingWorldArmy@@H0@Z",
       "name_evidence": "X:proven (caller-this+position)",
       "confidence": "medium",
       "evidence": "N:fold ledger-fold-proof",
@@ -651940,8 +651951,8 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?rva002B4076@LivingWorldLogic@@QAEXPAULivingWorldArmy@@H0@Z",
-        "?rva002B4076@Rva002B4076@@QAEXPAULivingWorldArmy@@H0@Z"
+        "?rva002B4076@LivingWorldLogic@@QAEXPAVLivingWorldArmy@@H0@Z",
+        "?rva002B4076@Rva002B4076@@QAEXPAVLivingWorldArmy@@H0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -651978,7 +651989,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?validateArmySummaryEntryID@@YA_NHPAULivingWorldArmy@@@Z",
+      "name": "?validateArmySummaryEntryID@@YA_NHPAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -651991,7 +652002,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?validateArmySummaryEntryID@@YA_NHPAULivingWorldArmy@@@Z"
+        "?validateArmySummaryEntryID@@YA_NHPAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -652028,7 +652039,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?getArmySummaryEntryIDFromMessage@@YA_NPAHPBVGameMessage@@HPAULivingWorldArmy@@@Z",
+      "name": "?getArmySummaryEntryIDFromMessage@@YA_NPAHPBVGameMessage@@HPAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -652041,7 +652052,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?getArmySummaryEntryIDFromMessage@@YA_NPAHPBVGameMessage@@HPAULivingWorldArmy@@@Z"
+        "?getArmySummaryEntryIDFromMessage@@YA_NPAHPBVGameMessage@@HPAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -653544,7 +653555,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?getArmyFromMessage@@YA_NPAPAULivingWorldArmy@@PBVGameMessage@@H@Z",
+      "name": "?getArmyFromMessage@@YA_NPAPAVLivingWorldArmy@@PBVGameMessage@@H@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -653557,7 +653568,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?getArmyFromMessage@@YA_NPAPAULivingWorldArmy@@PBVGameMessage@@H@Z"
+        "?getArmyFromMessage@@YA_NPAPAVLivingWorldArmy@@PBVGameMessage@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -655257,7 +655268,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?spawnArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z",
+      "name": "?spawnArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -655270,7 +655281,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?spawnArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z"
+        "?spawnArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -655460,7 +655471,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z",
+      "name": "?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -655473,7 +655484,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z"
+        "?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -655562,7 +655573,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CanMoveArmyMember_internal@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@PAVArmySummaryEntry@@0_N@Z",
+      "name": "?CanMoveArmyMember_internal@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@PAVArmySummaryEntry@@0_N@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -655575,7 +655586,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?CanMoveArmyMember_internal@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@PAVArmySummaryEntry@@0_N@Z"
+        "?CanMoveArmyMember_internal@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@PAVArmySummaryEntry@@0_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -655587,7 +655598,7 @@
       "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z",
+      "name": "?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z",
       "name_evidence": "N:ledger",
       "confidence": "high",
       "evidence": "N:template-instantiation",
@@ -655600,7 +655611,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z"
+        "?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -655715,7 +655726,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAULivingWorldArmy@@PAVRva003F287F@@@Z",
+      "name": "?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAVLivingWorldArmy@@PAVRva003F287F@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -655728,7 +655739,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAULivingWorldArmy@@PAVRva003F287F@@@Z"
+        "?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAVLivingWorldArmy@@PAVRva003F287F@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -656542,7 +656553,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva002B783C@LivingWorldLogic@@QAEHPAULivingWorldArmy@@PAVRva003F287F@@1PAVCoord2D@@@Z",
+      "name": "?rva002B783C@LivingWorldLogic@@QAEHPAVLivingWorldArmy@@PAVRva003F287F@@1PAVCoord2D@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -656555,7 +656566,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?rva002B783C@LivingWorldLogic@@QAEHPAULivingWorldArmy@@PAVRva003F287F@@1PAVCoord2D@@@Z"
+        "?rva002B783C@LivingWorldLogic@@QAEHPAVLivingWorldArmy@@PAVRva003F287F@@1PAVCoord2D@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -656847,7 +656858,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CancelArmyMemberMove@@YAXPAULivingWorldArmy@@H@Z",
+      "name": "?CancelArmyMemberMove@@YAXPAVLivingWorldArmy@@H@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -656860,7 +656871,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?CancelArmyMemberMove@@YAXPAULivingWorldArmy@@H@Z"
+        "?CancelArmyMemberMove@@YAXPAVLivingWorldArmy@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -658036,7 +658047,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CanMoveArmyMember@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@HH@Z",
+      "name": "?CanMoveArmyMember@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@HH@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -658049,7 +658060,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?CanMoveArmyMember@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@HH@Z"
+        "?CanMoveArmyMember@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@HH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -658888,7 +658899,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?visit@Rva002B29D8@@UAE_NPAULivingWorldArmy@@@Z",
+      "name": "?visit@Rva002B29D8@@UAE_NPAVLivingWorldArmy@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -658901,7 +658912,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?visit@Rva002B29D8@@UAE_NPAULivingWorldArmy@@@Z"
+        "?visit@Rva002B29D8@@UAE_NPAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -659038,7 +659049,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?ExtractArmyDataFromSwapArmyMembersMessage@@YA_NPBVGameMessage@@PAHPAPAULivingWorldArmy@@PAUArmyMemberIDVector@@@Z",
+      "name": "?ExtractArmyDataFromSwapArmyMembersMessage@@YA_NPBVGameMessage@@PAHPAPAVLivingWorldArmy@@PAUArmyMemberIDVector@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -659051,7 +659062,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "?ExtractArmyDataFromSwapArmyMembersMessage@@YA_NPBVGameMessage@@PAHPAPAULivingWorldArmy@@PAUArmyMemberIDVector@@@Z"
+        "?ExtractArmyDataFromSwapArmyMembersMessage@@YA_NPBVGameMessage@@PAHPAPAVLivingWorldArmy@@PAUArmyMemberIDVector@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -661578,7 +661589,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?getLegalSurfaces@Locomotor@@QBEHXZ",
+      "name": "?rva002BEDBE@@YAHXZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-BfmeStateDF|LivingWorld",
@@ -661591,7 +661602,7 @@
       "parent": null,
       "object": "O002BE7BB",
       "accepted_names": [
-        "?getLegalSurfaces@Locomotor@@QBEHXZ"
+        "?rva002BEDBE@@YAHXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -690121,14 +690132,14 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?setLeechRangeActive@Weapon@@QAEX_N@Z",
+      "name": "?rva002D95FE@AudioEventRTS@@QAEX_N@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-AudioEventRTS",
       "object_id": "retained:O002D954D",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?setLeechRangeActive@Weapon@@QAEX_N@Z"
+        "?rva002D95FE@AudioEventRTS@@QAEX_N@Z"
       ],
       "parent": null,
       "object": "retained:O002D954D",
@@ -695062,7 +695073,7 @@
       "role": "icf_fold",
       "parent_rva": "",
       "fold_group": "F002DFCF6",
-      "name": "?_M_insert_overflow@?$vector@PAULivingWorldArmy@@V?$allocator@PAULivingWorldArmy@@@_STL@@@_STL@@IAEXPAPAULivingWorldArmy@@ABQAU3@ABU__true_type@2@I_N@Z",
+      "name": "?_M_insert_overflow@?$vector@PAVLivingWorldArmy@@V?$allocator@PAVLivingWorldArmy@@@_STL@@@_STL@@IAEXPAPAVLivingWorldArmy@@ABQAV3@ABU__true_type@2@I_N@Z",
       "name_evidence": "L:vendored=stlport-4.5.3",
       "confidence": "medium",
       "evidence": "N:fold ledger-fold-proof",
@@ -695075,7 +695086,7 @@
       "parent": null,
       "object": "O002DFA7A",
       "accepted_names": [
-        "?_M_insert_overflow@?$vector@PAULivingWorldArmy@@V?$allocator@PAULivingWorldArmy@@@_STL@@@_STL@@IAEXPAPAULivingWorldArmy@@ABQAU3@ABU__true_type@2@I_N@Z",
+        "?_M_insert_overflow@?$vector@PAVLivingWorldArmy@@V?$allocator@PAVLivingWorldArmy@@@_STL@@@_STL@@IAEXPAPAVLivingWorldArmy@@ABQAV3@ABU__true_type@2@I_N@Z",
         "?_M_insert_overflow@?$vector@PAVWeaponTemplate@@V?$allocator@PAVWeaponTemplate@@@_STL@@@_STL@@IAEXPAPAVWeaponTemplate@@ABQAV3@ABU__true_type@2@I_N@Z"
       ],
       "seed_tier": "B",
@@ -698278,14 +698289,14 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?AddArmy@LivingWorldPlayer@@QAEXPAULivingWorldArmy@@@Z",
+      "name": "?AddArmy@LivingWorldPlayer@@QAEXPAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
       "object_id": "retained:O002E07C6",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?AddArmy@LivingWorldPlayer@@QAEXPAULivingWorldArmy@@@Z"
+        "?AddArmy@LivingWorldPlayer@@QAEXPAVLivingWorldArmy@@@Z"
       ],
       "parent": null,
       "object": "retained:O002E07C6",
@@ -719438,7 +719449,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot00@GhostObject@@UBEPBXXZ",
+      "name": "?ShroudGetGeometryInfo@GhostObject@@UBEPBVGeometryInfo@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719451,6 +719462,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudGetGeometryInfo@GhostObject@@UBEPBVGeometryInfo@@XZ",
         "?vslot00@GhostObject@@UBEPBXXZ"
       ],
       "seed_tier": "B",
@@ -719463,7 +719475,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot04@GhostObject@@UBEPBXXZ",
+      "name": "?ShroudGetPosition@GhostObject@@UBEPBVCoord3D@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719476,6 +719488,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudGetPosition@GhostObject@@UBEPBVCoord3D@@XZ",
         "?vslot04@GhostObject@@UBEPBXXZ"
       ],
       "seed_tier": "B",
@@ -719488,7 +719501,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot08@GhostObject@@UBEMXZ",
+      "name": "?ShroudGetOrientation@GhostObject@@UBEMXZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719501,6 +719514,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudGetOrientation@GhostObject@@UBEMXZ",
         "?vslot08@GhostObject@@UBEMXZ"
       ],
       "seed_tier": "B",
@@ -719689,7 +719703,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot00@GhostObject@@$4PPPPPPPM@A@BEPBXXZ",
+      "name": "?ShroudGetGeometryInfo@GhostObject@@$4PPPPPPPM@A@BEPBVGeometryInfo@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719702,6 +719716,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudGetGeometryInfo@GhostObject@@$4PPPPPPPM@A@BEPBVGeometryInfo@@XZ",
         "?vslot00@GhostObject@@$4PPPPPPPM@A@BEPBXXZ"
       ],
       "seed_tier": "B",
@@ -719714,7 +719729,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot04@GhostObject@@$4PPPPPPPM@A@BEPBXXZ",
+      "name": "?ShroudGetPosition@GhostObject@@$4PPPPPPPM@A@BEPBVCoord3D@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719727,6 +719742,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudGetPosition@GhostObject@@$4PPPPPPPM@A@BEPBVCoord3D@@XZ",
         "?vslot04@GhostObject@@$4PPPPPPPM@A@BEPBXXZ"
       ],
       "seed_tier": "B",
@@ -719739,7 +719755,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot08@GhostObject@@$4PPPPPPPM@A@BEMXZ",
+      "name": "?ShroudGetOrientation@GhostObject@@$4PPPPPPPM@A@BEMXZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719752,6 +719768,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudGetOrientation@GhostObject@@$4PPPPPPPM@A@BEMXZ",
         "?vslot08@GhostObject@@$4PPPPPPPM@A@BEMXZ"
       ],
       "seed_tier": "B",
@@ -719764,7 +719781,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot0C@GhostObject@@$4PPPPPPPM@A@AEXPAVPartitionData@@@Z",
+      "name": "?ShroudSetData@GhostObject@@$4PPPPPPPM@A@AEXPAVPartitionData@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719777,6 +719794,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudSetData@GhostObject@@$4PPPPPPPM@A@AEXPAVPartitionData@@@Z",
         "?vslot0C@GhostObject@@$4PPPPPPPM@A@AEXPAVPartitionData@@@Z"
       ],
       "seed_tier": "B",
@@ -719789,7 +719807,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot10@GhostObject@@$4PPPPPPPM@A@BEPAVPartitionData@@XZ",
+      "name": "?ShroudGetData@GhostObject@@$4PPPPPPPM@A@BEPAVPartitionData@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -719802,6 +719820,7 @@
       "parent": null,
       "object": "O003058F9",
       "accepted_names": [
+        "?ShroudGetData@GhostObject@@$4PPPPPPPM@A@BEPAVPartitionData@@XZ",
         "?vslot10@GhostObject@@$4PPPPPPPM@A@BEPAVPartitionData@@XZ"
       ],
       "seed_tier": "B",
@@ -732840,7 +732859,8 @@
       "object": "O0030F463",
       "accepted_names": [
         "??0GameMessage@@QAE@PAX@Z",
-        "??0Rva0030F47A@@QAE@PAX@Z"
+        "??0Rva0030F47A@@QAE@PAX@Z",
+        "??0GameMessage@@QAE@W4Type@0@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -743967,7 +743987,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?getCommandSetFieldParseTable@@YAHXZ",
+      "name": "?getCommandSetFieldParseTable@@YAPBUFieldParse@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
@@ -743980,7 +744000,7 @@
       "parent": null,
       "object": "O0031AA4B",
       "accepted_names": [
-        "?getCommandSetFieldParseTable@@YAHXZ"
+        "?getCommandSetFieldParseTable@@YAPBUFieldParse@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-neighbour-shared-data",
@@ -745333,7 +745353,8 @@
       "object": "O0031AA4B",
       "accepted_names": [
         "?erase@?$vector@PAXV?$allocator@PAX@_STL@@@_STL@@QAEPAPAXPAPAX0@Z",
-        "?erase@?$vector@HV?$allocator@H@_STL@@@_STL@@QAEPAHPAH0@Z"
+        "?erase@?$vector@HV?$allocator@H@_STL@@@_STL@@QAEPAHPAH0@Z",
+        "?erase@?$vector@PAVUpgradeTemplate@@V?$allocator@PAVUpgradeTemplate@@@_STL@@@_STL@@QAEPAPAVUpgradeTemplate@@PAPAV3@0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -813144,13 +813165,14 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?xfer@AIGiantBirdAttack@@MAEXPAVXfer@@@Z",
+      "name": "?xfer@AIGiantBirdAttackState@@MAEXPAVXfer@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-AIGiantBirdSwoopState|AIGiantBirdAttackState",
       "object_id": "retained:O00367564",
       "object_evidence": "X:closure",
       "accepted_names": [
+        "?xfer@AIGiantBirdAttackState@@MAEXPAVXfer@@@Z",
         "?xfer@AIGiantBirdAttack@@MAEXPAVXfer@@@Z"
       ],
       "parent": null,
@@ -924877,7 +924899,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?RemoveArmy@LivingWorldBattle@@QAEXPAULivingWorldArmy@@@Z",
+      "name": "?RemoveArmy@LivingWorldBattle@@QAEXPAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -924890,7 +924912,7 @@
       "parent": null,
       "object": "O003F40EF",
       "accepted_names": [
-        "?RemoveArmy@LivingWorldBattle@@QAEXPAULivingWorldArmy@@@Z"
+        "?RemoveArmy@LivingWorldBattle@@QAEXPAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -925227,7 +925249,7 @@
       "role": "thunk",
       "parent_rva": "0x003F5647",
       "fold_group": "",
-      "name": "?rva003F59FE@LivingWorldBattle@@QAEXPAULivingWorldArmy@@@Z",
+      "name": "?rva003F59FE@LivingWorldBattle@@QAEXPAVLivingWorldArmy@@@Z",
       "name_evidence": "X:proven (vtable+position)",
       "confidence": "high",
       "evidence": "X:this-adjustor add ecx,imm8",
@@ -925240,8 +925262,8 @@
       "parent": "0x003F5647",
       "object": "O003F40EF",
       "accepted_names": [
-        "?rva003F59FE@LivingWorldBattle@@QAEXPAULivingWorldArmy@@@Z",
-        "?rva003F59FE@Rva003F59FE@@QAEXPAULivingWorldArmy@@@Z"
+        "?rva003F59FE@LivingWorldBattle@@QAEXPAVLivingWorldArmy@@@Z",
+        "?rva003F59FE@Rva003F59FE@@QAEXPAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1003737,7 +1003759,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?vslot10@GhostObject@@UBEPAVPartitionData@@XZ",
+      "name": "?ShroudGetData@GhostObject@@UBEPAVPartitionData@@XZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-AptLanLobby",
@@ -1003750,6 +1003772,7 @@
       "parent": null,
       "object": "O00444016",
       "accepted_names": [
+        "?ShroudGetData@GhostObject@@UBEPAVPartitionData@@XZ",
         "?vslot10@GhostObject@@UBEPAVPartitionData@@XZ"
       ],
       "seed_tier": "A",
@@ -1016856,17 +1016879,19 @@
       "rva": "0x004583AF",
       "size": 14,
       "section": ".text",
-      "role": "owned",
+      "role": "icf_fold",
       "parent_rva": "",
-      "fold_group": "",
-      "name": "?setPitch@View@@QAEXM@Z",
+      "fold_group": "F004583AF",
+      "name": "?setVerticalSpeed@BridgeScaffoldBehavior@@UAEXM@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-BridgeScaffoldBehavior",
       "object_id": "retained:O00458279",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?setPitch@View@@QAEXM@Z"
+        "?setVerticalSpeed@BridgeScaffoldBehavior@@UAEXM@Z",
+        "?setPitch@View@@QAEXM@Z",
+        "?slot67@View@@UAEXM@Z"
       ],
       "parent": null,
       "object": "retained:O00458279",
@@ -1045727,7 +1045752,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?LoadPostProcess@SiegeEngineContain@@UAEXXZ",
+      "name": "?loadPostProcess@SiegeEngineContain@@MAEXXZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1045740,6 +1045765,7 @@
       "parent": null,
       "object": "O0047BEF8",
       "accepted_names": [
+        "?loadPostProcess@SiegeEngineContain@@MAEXXZ",
         "?LoadPostProcess@SiegeEngineContain@@UAEXXZ"
       ],
       "seed_tier": "B",
@@ -1046531,7 +1046557,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?LoadPostProcess@HordeSiegeEngineContain@@UAEXXZ",
+      "name": "?loadPostProcess@HordeSiegeEngineContain@@MAEXXZ",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1046544,6 +1046570,7 @@
       "parent": null,
       "object": "O0047CF67",
       "accepted_names": [
+        "?loadPostProcess@HordeSiegeEngineContain@@MAEXXZ",
         "?LoadPostProcess@HordeSiegeEngineContain@@UAEXXZ"
       ],
       "seed_tier": "A",
@@ -1158067,7 +1158094,7 @@
       "role": "icf_fold",
       "parent_rva": "",
       "fold_group": "F004DFCB0",
-      "name": "?push_back@?$vector@PAULivingWorldArmy@@V?$allocator@PAULivingWorldArmy@@@_STL@@@_STL@@QAEXABQAULivingWorldArmy@@@Z",
+      "name": "?push_back@?$vector@PAVLivingWorldArmy@@V?$allocator@PAVLivingWorldArmy@@@_STL@@@_STL@@QAEXABQAVLivingWorldArmy@@@Z",
       "name_evidence": "L:vendored=stlport-4.5.3",
       "confidence": "medium",
       "evidence": "N:fold ledger-fold-proof",
@@ -1158080,7 +1158107,7 @@
       "parent": null,
       "object": "O004DF983",
       "accepted_names": [
-        "?push_back@?$vector@PAULivingWorldArmy@@V?$allocator@PAULivingWorldArmy@@@_STL@@@_STL@@QAEXABQAULivingWorldArmy@@@Z",
+        "?push_back@?$vector@PAVLivingWorldArmy@@V?$allocator@PAVLivingWorldArmy@@@_STL@@@_STL@@QAEXABQAVLivingWorldArmy@@@Z",
         "?push_back@?$vector@PAVLocomotor@@V?$allocator@PAVLocomotor@@@_STL@@@_STL@@QAEXABQAVLocomotor@@@Z",
         "?push_back@?$vector@PAVTunnelTracker@@V?$allocator@PAVTunnelTracker@@@_STL@@@_STL@@QAEXABQAVTunnelTracker@@@Z",
         "?push_back@?$vector@PAVWeaponTemplate@@V?$allocator@PAVWeaponTemplate@@@_STL@@@_STL@@QAEXABQAVWeaponTemplate@@@Z",
@@ -1233749,7 +1233776,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?SetParentCell@PathfindCell@@QAEXPAH@Z",
+      "name": "?SetParentCell@PathfindCell@@QAEXPAV1@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1233762,7 +1233789,7 @@
       "parent": null,
       "object": "O0052D84C",
       "accepted_names": [
-        "?SetParentCell@PathfindCell@@QAEXPAH@Z"
+        "?SetParentCell@PathfindCell@@QAEXPAV1@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1276173,7 +1276200,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?failBuild@AIBuildable@@QAEHH@Z",
+      "name": "?failBuild@AIBuildable@@QAEXH@Z",
       "name_evidence": "X:proven (wb-assert|wb-file)",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -1276186,8 +1276213,8 @@
       "parent": null,
       "object": "O0055AE75",
       "accepted_names": [
-        "?failBuild@AIBuildable@@QAEHH@Z",
-        "?failBuild@Rva0055ADD8@@QAEHH@Z"
+        "?failBuild@AIBuildable@@QAEXH@Z",
+        "?failBuild@Rva0055ADD8@@QAEXH@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-contiguity-class",
@@ -1292107,7 +1292134,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?slot4@LivingWorldTutorialTask@@UAE_NPAULivingWorldArmy@@PAVRva00318C32Ret@@@Z",
+      "name": "?slot4@LivingWorldTutorialTask@@UAE_NPAVLivingWorldArmy@@PAVRva00318C32Ret@@@Z",
       "name_evidence": "P:provisional (wb-file)",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -1292120,8 +1292147,8 @@
       "parent": null,
       "object": "O0056A9C6",
       "accepted_names": [
-        "?slot4@LivingWorldTutorialTask@@UAE_NPAULivingWorldArmy@@PAVRva00318C32Ret@@@Z",
-        "?slot4@Rva0056ACFF@@UAE_NPAULivingWorldArmy@@PAVRva00318C32Ret@@@Z"
+        "?slot4@LivingWorldTutorialTask@@UAE_NPAVLivingWorldArmy@@PAVRva00318C32Ret@@@Z",
+        "?slot4@Rva0056ACFF@@UAE_NPAVLivingWorldArmy@@PAVRva00318C32Ret@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1406989,7 +1407016,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Rva005E39E6@@YAHPAULivingWorldArmy@@H@Z",
+      "name": "?Rva005E39E6@@YAHPAVLivingWorldArmy@@H@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -1407002,7 +1407029,7 @@
       "parent": null,
       "object": "O005E39F3",
       "accepted_names": [
-        "?Rva005E39E6@@YAHPAULivingWorldArmy@@H@Z"
+        "?Rva005E39E6@@YAHPAVLivingWorldArmy@@H@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-contiguity-callers",
@@ -1432810,7 +1432837,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CanCancelMove@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAULivingWorldArmy@@@Z",
+      "name": "?CanCancelMove@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1432823,7 +1432850,7 @@
       "parent": null,
       "object": "O005F5694",
       "accepted_names": [
-        "?CanCancelMove@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAULivingWorldArmy@@@Z"
+        "?CanCancelMove@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1432835,7 +1432862,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CancelMove@StrategicInGameUI@@YAXPAURva005F56B0Selection@@PAULivingWorldArmy@@@Z",
+      "name": "?CancelMove@StrategicInGameUI@@YAXPAURva005F56B0Selection@@PAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1432848,7 +1432875,7 @@
       "parent": null,
       "object": "O005F5694",
       "accepted_names": [
-        "?CancelMove@StrategicInGameUI@@YAXPAURva005F56B0Selection@@PAULivingWorldArmy@@@Z"
+        "?CancelMove@StrategicInGameUI@@YAXPAURva005F56B0Selection@@PAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1433036,7 +1433063,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CanUpgradeAny@StrategicInGameUI@@YA_NPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z",
+      "name": "?CanUpgradeAny@StrategicInGameUI@@YA_NPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1433049,7 +1433076,7 @@
       "parent": null,
       "object": "O005F594C",
       "accepted_names": [
-        "?CanUpgradeAny@StrategicInGameUI@@YA_NPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z"
+        "?CanUpgradeAny@StrategicInGameUI@@YA_NPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1433061,7 +1433088,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?CanCancelAnyUpgrades@StrategicInGameUI@@YA_NPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z",
+      "name": "?CanCancelAnyUpgrades@StrategicInGameUI@@YA_NPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1433074,7 +1433101,7 @@
       "parent": null,
       "object": "O005F594C",
       "accepted_names": [
-        "?CanCancelAnyUpgrades@StrategicInGameUI@@YA_NPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z"
+        "?CanCancelAnyUpgrades@StrategicInGameUI@@YA_NPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1433086,7 +1433113,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Rva005F5A32@@YAHPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z",
+      "name": "?Rva005F5A32@@YAHPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -1433099,7 +1433126,7 @@
       "parent": null,
       "object": "O005F594C",
       "accepted_names": [
-        "?Rva005F5A32@@YAHPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z"
+        "?Rva005F5A32@@YAHPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1433111,7 +1433138,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?SendUpgradeMessages@StrategicInGameUI@@YAXPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z",
+      "name": "?SendUpgradeMessages@StrategicInGameUI@@YAXPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1433124,7 +1433151,7 @@
       "parent": null,
       "object": "O005F594C",
       "accepted_names": [
-        "?SendUpgradeMessages@StrategicInGameUI@@YAXPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z"
+        "?SendUpgradeMessages@StrategicInGameUI@@YAXPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1433336,7 +1433363,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?ShouldEnableButton@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAULivingWorldArmy@@@Z",
+      "name": "?ShouldEnableButton@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAVLivingWorldArmy@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1433349,7 +1433376,7 @@
       "parent": null,
       "object": "O005F5D25",
       "accepted_names": [
-        "?ShouldEnableButton@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAULivingWorldArmy@@@Z"
+        "?ShouldEnableButton@StrategicInGameUI@@YA_NPAURva005F56B0Selection@@PAVLivingWorldArmy@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1433361,7 +1433388,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?DisbandArmyMembers@StrategicInGameUI@@YAXPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z",
+      "name": "?DisbandArmyMembers@StrategicInGameUI@@YAXPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1433374,7 +1433401,7 @@
       "parent": null,
       "object": "O005F5D25",
       "accepted_names": [
-        "?DisbandArmyMembers@StrategicInGameUI@@YAXPAULivingWorldArmy@@PAURva005F56B0Selection@@@Z"
+        "?DisbandArmyMembers@StrategicInGameUI@@YAXPAVLivingWorldArmy@@PAURva005F56B0Selection@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1649736,19 +1649763,20 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Rva006B2150@@YAIXZ",
+      "name": "_piGetNextID",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "gap-unit",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "G006B2150",
+      "object": "O006B24B0",
       "accepted_names": [
+        "_piGetNextID",
         "?Rva006B2150@@YAIXZ"
       ],
       "seed_tier": "B",
@@ -1649789,14 +1649817,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "gap-unit",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "G006B2150",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piBytesToPing"
       ],
@@ -1649838,14 +1649866,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "gap-unit",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "G006B2150",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piPingToBytes"
       ],
@@ -1649887,14 +1649915,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "gap-unit",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "G006B2150",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piSendPing"
       ],
@@ -1649936,14 +1649964,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "O006B22E0",
+      "object_id": "O006B24B0",
       "object_evidence": "X:map request",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "L1:structure+F/W/L",
       "weakest_link": "X/F/W/L",
       "parent": null,
-      "object": "O006B22E0",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piSocketInit"
       ],
@@ -1649984,14 +1650012,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "gap-unit",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "G006B23A0",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piQueueCallback"
       ],
@@ -1650033,14 +1650061,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "O006B2420",
+      "object_id": "O006B24B0",
       "object_evidence": "X:map request",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "L1:structure+F/W/L",
       "weakest_link": "X/F/W/L",
       "parent": null,
-      "object": "O006B2420",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piCallCallbacks"
       ],
@@ -1650177,14 +1650205,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "neighbour-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piFindActivePingCompareFn"
       ],
@@ -1650226,14 +1650254,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "contiguity-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piFindActivePing"
       ],
@@ -1650275,14 +1650303,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "contiguity-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piCalculatePing"
       ],
@@ -1650324,14 +1650352,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "contiguity-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piProcessTrip1"
       ],
@@ -1650373,14 +1650401,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "contiguity-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piProcessTrip2"
       ],
@@ -1650422,14 +1650450,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "contiguity-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piProcessTrip3"
       ],
@@ -1650471,16 +1650499,17 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "contiguity-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
-        "_pingerProcessPing"
+        "_pingerProcessPing",
+        "_piProcessPing"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-contiguity-callers",
@@ -1650520,14 +1650549,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "unknown",
+      "object_id": "O006B24B0",
       "object_evidence": "neighbour-callers",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "",
       "weakest_link": "",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piProcessIncoming"
       ],
@@ -1650569,14 +1650598,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "O006B2A80",
+      "object_id": "O006B24B0",
       "object_evidence": "X:map request",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "L1:structure+F/W/L",
       "weakest_link": "X/F/W/L",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_piCheckTimeouts"
       ],
@@ -1650594,14 +1650623,14 @@
       "name_evidence": "",
       "confidence": "high",
       "evidence": "X:int3 fill between rows",
-      "object_id": "O006B2A80",
+      "object_id": "O006B24B0",
       "object_evidence": "O:padding-between-same-object",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "padding-between-same-object",
       "weakest_link": "padding",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:padding"
@@ -1650617,14 +1650646,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "O006B2A80",
+      "object_id": "O006B24B0",
       "object_evidence": "X:map request",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "L1:structure+F/W/L",
       "weakest_link": "X/F/W/L",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_pingerThink"
       ],
@@ -1650642,14 +1650671,14 @@
       "name_evidence": "",
       "confidence": "high",
       "evidence": "X:int3 fill between rows",
-      "object_id": "O006B2A80",
+      "object_id": "O006B24B0",
       "object_evidence": "O:padding-between-same-object",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "padding-between-same-object",
       "weakest_link": "padding",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:padding"
@@ -1650665,14 +1650694,14 @@
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
-      "object_id": "O006B2A80",
+      "object_id": "O006B24B0",
       "object_evidence": "X:map request",
       "parent_rvas": "",
       "parent_evidence": "",
       "depends_on": "L1:structure+F/W/L",
       "weakest_link": "X/F/W/L",
       "parent": null,
-      "object": "O006B2A80",
+      "object": "O006B24B0",
       "accepted_names": [
         "_pingerPing"
       ],
@@ -1910921,7 +1910950,7 @@
       "role": "ehhandler",
       "parent_rva": "",
       "fold_group": "H0076564A",
-      "name": "__ehhandler$??0DX8Caps@@QAE@PAUIDirect3D8@@PAUIDirect3DDevice8@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z",
+      "name": "__ehhandler$??0DX8Caps@@QAE@PAUIDirect3D9@@PAUIDirect3DDevice9@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "high",
       "evidence": "X:eh-stub FuncInfo=0x00909948;X:parent-by-prologue;X:EH stub shared by 2 functions (ICF-folded handler and FuncInfo)",
@@ -1910934,7 +1910963,7 @@
       "parent": null,
       "object": "O0012A640",
       "accepted_names": [
-        "__ehhandler$??0DX8Caps@@QAE@PAUIDirect3D8@@PAUIDirect3DDevice8@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER8@@@Z"
+        "__ehhandler$??0DX8Caps@@QAE@PAUIDirect3D9@@PAUIDirect3DDevice9@@W4WW3DFormat@@ABU_D3DADAPTER_IDENTIFIER9@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -2072517,7 +2072546,7 @@
       "role": "ehhandler",
       "parent_rva": "0x002B65B7",
       "fold_group": "",
-      "name": "__ehhandler$?spawnArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z",
+      "name": "__ehhandler$?spawnArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z",
       "name_evidence": "X:parent-name",
       "confidence": "high",
       "evidence": "X:eh-stub FuncInfo=0x0091D934;X:parent-by-prologue",
@@ -2072530,7 +2072559,7 @@
       "parent": "0x002B65B7",
       "object": "O002B2275",
       "accepted_names": [
-        "__ehhandler$?spawnArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z"
+        "__ehhandler$?spawnArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAVSpawnArmy@@PAURva002B6A04Player@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -2072567,7 +2072596,7 @@
       "role": "ehhandler",
       "parent_rva": "0x002B6A04",
       "fold_group": "",
-      "name": "__ehhandler$?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z",
+      "name": "__ehhandler$?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z",
       "name_evidence": "X:parent-name",
       "confidence": "high",
       "evidence": "X:eh-stub FuncInfo=0x0091D97C;X:parent-by-prologue",
@@ -2072580,7 +2072609,7 @@
       "parent": "0x002B6A04",
       "object": "O002B2275",
       "accepted_names": [
-        "__ehhandler$?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAULivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z"
+        "__ehhandler$?CreateEmptyGarrisonArmy@LivingWorldLogic@@QAEPAVLivingWorldArmy@@PAURva002B6A04Player@@PAVLivingWorldRegion@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -2072617,7 +2072646,7 @@
       "role": "ehhandler",
       "parent_rva": "0x002B6BCF",
       "fold_group": "",
-      "name": "__ehhandler$?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z",
+      "name": "__ehhandler$?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z",
       "name_evidence": "X:parent-name",
       "confidence": "high",
       "evidence": "X:eh-stub FuncInfo=0x0091D9A0;X:parent-by-prologue",
@@ -2072630,7 +2072659,7 @@
       "parent": "0x002B6BCF",
       "object": "O002B2275",
       "accepted_names": [
-        "__ehhandler$?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAULivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z"
+        "__ehhandler$?CanMoveArmyMembers_internal@LivingWorldLogic@@QAE_NPAVLivingWorldArmy@@ABV?$vector@HV?$allocator@H@_STL@@@_STL@@0PAH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -2072967,7 +2072996,7 @@
       "role": "ehhandler",
       "parent_rva": "",
       "fold_group": "H00776257",
-      "name": "__ehhandler$?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAULivingWorldArmy@@PAVRva003F287F@@@Z",
+      "name": "__ehhandler$?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAVLivingWorldArmy@@PAVRva003F287F@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "high",
       "evidence": "X:eh-stub FuncInfo=0x0091D9C4;X:parent-by-prologue;X:EH stub shared by 3 functions (ICF-folded handler and FuncInfo)",
@@ -2072980,7 +2073009,7 @@
       "parent": null,
       "object": "O002B2275",
       "accepted_names": [
-        "__ehhandler$?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAULivingWorldArmy@@PAVRva003F287F@@@Z"
+        "__ehhandler$?GetArmoryToUpgradeTroop@LivingWorldLogic@@QAEPBVRva004E0632@@PAVArmySummaryEntry@@PAVLivingWorldArmy@@PAVRva003F287F@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -2697483,41 +2697512,6 @@
       "owned_bytes": 19
     },
     {
-      "object_id": "O0007E6A6",
-      "link_index": "212",
-      "path": "invented/O0007E6A6",
-      "path_evidence": "invented",
-      "library": "",
-      "flag_profile": "align=U",
-      "text_ranges": "0x0007E6A6-0x0007E6DA",
-      "textx_ranges": "",
-      "xcu_slots": "",
-      "rdata_ranges": "",
-      "data_ranges": "",
-      "bss_ranges": "",
-      "confidence": "low",
-      "contradictions": "",
-      "left_edge": "unknown-rows",
-      "right_edge": "unknown-rows",
-      "alt_names": "Code/Libraries/Source/WWVegas/WW3D2/camera.cpp",
-      "text_rows": "1",
-      "vetoes": "veto id:Z Z:code/gameengine/source/gamelogic/map/polygontrigger.cpp|code/libraries/source/wwvegas/ww3d2/camera.cpp | veto id:Z F:code/gameenginedevice/source/w3ddevice/gameclient/w3dfire.cpp|code/gameenginedevice/source/w3ddevice/gameclient/w3dvie",
-      "depends_on": "L1:1",
-      "weakest_link": "X/F/W/L",
-      "core_level": "X/F/W/L",
-      "seed_tier": "hard",
-      "hard_text_share": "1.0",
-      "tu": "src/unk/O0007E6A6.cpp",
-      "tier": "B",
-      "name_tier": "invented",
-      "seedable": true,
-      "proof_first": false,
-      "extent_is_hypothesis": true,
-      "refusals": [],
-      "owned_functions": 1,
-      "owned_bytes": 52
-    },
-    {
       "object_id": "O0007E829",
       "link_index": "213",
       "path": "Code/GameEngineDevice/Source/W3DDevice/GameClient/Water/W3DWater.cpp",
@@ -2756584,83 +2756578,13 @@
       "owned_bytes": 4423
     },
     {
-      "object_id": "O006B22E0",
-      "link_index": "2851",
-      "path": "invented/O006B22E0",
-      "path_evidence": "invented",
-      "library": "",
-      "flag_profile": "align=A",
-      "text_ranges": "0x006B22E0-0x006B239A",
-      "textx_ranges": "",
-      "xcu_slots": "",
-      "rdata_ranges": "",
-      "data_ranges": "",
-      "bss_ranges": "",
-      "confidence": "low",
-      "contradictions": "",
-      "left_edge": "unknown-rows",
-      "right_edge": "unknown-rows",
-      "alt_names": "Code/Libraries/Source/GameSpy/GameSpy/pinger/pingerMain.c",
-      "text_rows": "1",
-      "vetoes": "veto id:L W:code/libraries/source/gamespy/gamespy/peer/peerplayers.c|code/libraries/source/gamespy/gamespy/peer/peerrooms.c|code/l | veto id:L FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c | veto id:W FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c",
-      "depends_on": "L1:1",
-      "weakest_link": "X/F/W/L",
-      "core_level": "X/F/W/L",
-      "seed_tier": "hard",
-      "hard_text_share": "1.0",
-      "tu": "src/unk/O006B22E0.cpp",
-      "tier": "B",
-      "name_tier": "invented",
-      "seedable": true,
-      "proof_first": false,
-      "extent_is_hypothesis": true,
-      "refusals": [],
-      "owned_functions": 1,
-      "owned_bytes": 186
-    },
-    {
-      "object_id": "O006B2420",
-      "link_index": "2852",
-      "path": "invented/O006B2420",
-      "path_evidence": "invented",
-      "library": "",
-      "flag_profile": "",
-      "text_ranges": "0x006B2420-0x006B24AF",
-      "textx_ranges": "",
-      "xcu_slots": "",
-      "rdata_ranges": "",
-      "data_ranges": "",
-      "bss_ranges": "",
-      "confidence": "low",
-      "contradictions": "",
-      "left_edge": "unknown-rows",
-      "right_edge": "rests-on:veto",
-      "alt_names": "gamespy-sdk/GameSpy/peer/peerPing.c",
-      "text_rows": "1",
-      "vetoes": "veto id:L FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c | veto id:L FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c",
-      "depends_on": "L1:1",
-      "weakest_link": "X/F/W/L",
-      "core_level": "X/F/W/L",
-      "seed_tier": "hard",
-      "hard_text_share": "1.0",
-      "tu": "src/unk/O006B2420.cpp",
-      "tier": "B",
-      "name_tier": "invented",
-      "seedable": true,
-      "proof_first": false,
-      "extent_is_hypothesis": true,
-      "refusals": [],
-      "owned_functions": 1,
-      "owned_bytes": 143
-    },
-    {
       "object_id": "O006B24B0",
       "link_index": "2853",
       "path": "Code/Libraries/Source/GameSpy/GameSpy/pinger/pingerMain.c",
       "path_evidence": "W",
       "library": "GameSpy",
       "flag_profile": "align=A",
-      "text_ranges": "0x006B24B0-0x006B2626",
+      "text_ranges": "0x006B2150-0x006B2CC5",
       "textx_ranges": "",
       "xcu_slots": "",
       "rdata_ranges": "",
@@ -2756671,7 +2756595,7 @@
       "left_edge": "rests-on:veto",
       "right_edge": "unknown-rows",
       "alt_names": "",
-      "text_rows": "2",
+      "text_rows": "20",
       "vetoes": "veto id:L FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c | veto id:L FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c | veto id:W FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c",
       "depends_on": "L1:2",
       "weakest_link": "X/F/W/L",
@@ -2756685,44 +2756609,8 @@
       "proof_first": false,
       "extent_is_hypothesis": true,
       "refusals": [],
-      "owned_functions": 2,
-      "owned_bytes": 368
-    },
-    {
-      "object_id": "O006B2A80",
-      "link_index": "2854",
-      "path": "gamespy-sdk/GameSpy/peer/peerPing.c",
-      "path_evidence": "L",
-      "library": "",
-      "flag_profile": "align=A",
-      "text_ranges": "0x006B2A80-0x006B2CC5",
-      "textx_ranges": "",
-      "xcu_slots": "",
-      "rdata_ranges": "",
-      "data_ranges": "",
-      "bss_ranges": "",
-      "confidence": "low",
-      "contradictions": "",
-      "left_edge": "unknown-rows",
-      "right_edge": "rests-on:name",
-      "alt_names": "",
-      "text_rows": "3",
-      "vetoes": "veto id:L FWL:code/libraries/source/gamespy/gamespy/pinger/pingermain.c|gamespy-sdk/gamespy/peer/peerping.c",
-      "depends_on": "L1:3",
-      "weakest_link": "X/F/W/L",
-      "core_level": "X/F/W/L",
-      "seed_tier": "hard",
-      "hard_text_share": "1.0",
-      "tu": "src/gamespy-sdk/GameSpy/peer/peerPing.c",
-      "tier": "L",
-      "name_tier": "library",
-      "seedable": true,
-      "proof_first": false,
-      "extent_is_hypothesis": true,
-      "refusals": [],
-      "owned_functions": 11,
-      "owned_bytes": 1597,
-      "queue_excluded": "third-party upstream library: the pristine library import (LIBRARY_HANDOFF.md) owns this path; not a fill-queue target"
+      "owned_functions": 20,
+      "owned_bytes": 2799
     },
     {
       "object_id": "O006B2CD0",
@@ -2845176,78 +2845064,6 @@
       "refusals": [],
       "owned_functions": 3,
       "owned_bytes": 596,
-      "added_by": "placements"
-    },
-    {
-      "object_id": "G006B2150",
-      "link_index": "",
-      "path": "invented/G006B2150",
-      "path_evidence": "invented",
-      "library": "",
-      "flag_profile": "align=A",
-      "text_ranges": "0x006B2150-0x006B22DC",
-      "textx_ranges": "",
-      "xcu_slots": "",
-      "rdata_ranges": "",
-      "data_ranges": "",
-      "bss_ranges": "",
-      "confidence": "low",
-      "contradictions": "",
-      "left_edge": "unknown-rows",
-      "right_edge": "unknown-rows",
-      "alt_names": "",
-      "text_rows": "4",
-      "vetoes": "",
-      "depends_on": "",
-      "weakest_link": "",
-      "core_level": "",
-      "seed_tier": "hypothesis:mm1",
-      "hard_text_share": "",
-      "tu": "src/unk/G006B2150.cpp",
-      "tier": "B",
-      "name_tier": "invented",
-      "seedable": true,
-      "proof_first": false,
-      "extent_is_hypothesis": true,
-      "refusals": [],
-      "owned_functions": 4,
-      "owned_bytes": 378,
-      "added_by": "placements"
-    },
-    {
-      "object_id": "G006B23A0",
-      "link_index": "",
-      "path": "invented/G006B23A0",
-      "path_evidence": "invented",
-      "library": "",
-      "flag_profile": "align=A",
-      "text_ranges": "0x006B23A0-0x006B241F",
-      "textx_ranges": "",
-      "xcu_slots": "",
-      "rdata_ranges": "",
-      "data_ranges": "",
-      "bss_ranges": "",
-      "confidence": "low",
-      "contradictions": "",
-      "left_edge": "unknown-rows",
-      "right_edge": "unknown-rows",
-      "alt_names": "",
-      "text_rows": "1",
-      "vetoes": "",
-      "depends_on": "",
-      "weakest_link": "",
-      "core_level": "",
-      "seed_tier": "hypothesis:mm1",
-      "hard_text_share": "",
-      "tu": "src/unk/G006B23A0.cpp",
-      "tier": "B",
-      "name_tier": "invented",
-      "seedable": true,
-      "proof_first": false,
-      "extent_is_hypothesis": true,
-      "refusals": [],
-      "owned_functions": 1,
-      "owned_bytes": 127,
       "added_by": "placements"
     },
     {

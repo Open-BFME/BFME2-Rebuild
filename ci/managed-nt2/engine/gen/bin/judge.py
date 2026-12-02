@@ -34,7 +34,7 @@ IMPORTED_FULL=checker_digest(CODE_ROOT)
 from result_cache import GitInputs,ResultCache,namespace,digest_file,forget_namespaces,remembered_namespace
 from binary_model import COFF,PE
 from relocation_proof import Resolver
-from emission_policy import folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections
+from emission_policy import folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections,select_any_key,extra_blocker,resolve_batch_extras
 from identity_index import map_index,symbol_index,function_span
 import compiler_support
 from upstream_proof import pristine_c
@@ -586,12 +586,43 @@ def pilot_judge_tu(job, tu, led):
         pair_by_position(rva, s)
     order = sorted(exact_of.items(), key=lambda kv: (map_index(MAP)['rows'][kv[0]]['role']!='owned',len(kv[1])))
     def same_eh_root(rva, syms):
-        meta=map_index(MAP)['rows'][rva]
-        if meta['role'] in ('unwind','funclet','ehhandler') and meta.get('parent'):
-            prva=int(meta['parent'],16);ps=pair.get(prva,(None,None,None))[2]
-            if ps:
-                model=coff(obj);root=model.root(model.symbols[model.index(ps)]['section'])
-                return [n for n in syms if model.root(model.symbols[model.index(n)]['section'])==root]
+        meta = map_index(MAP)['rows'][rva]
+        if meta['role'] not in ('unwind', 'funclet', 'ehhandler'):
+            return syms
+        parents = set()
+        if meta.get('parent'):
+            parents.add(int(meta['parent'], 16))
+        for tok in str(meta.get('parent_rvas') or '').split(';'):
+            tok = tok.strip()
+            if tok:
+                parents.add(int(tok, 16))
+        if not parents:
+            return syms
+        model = coff(obj)
+        def root_of(sym_name):
+            try:
+                sec = model.symbols[model.index(sym_name)]['section']
+            except Exception:
+                return None
+            return model.root(sec) if sec > 0 else None
+        paired_roots = {root_of(pair[p][2]) for p in parents if p in pair} - {None}
+        if paired_roots:
+            return [n for n in syms if root_of(n) in paired_roots]
+        # None of this EH row's parents is paired: drop candidates whose COMDAT root
+        # already belongs to a different paired function so unwritten single- or
+        # multi-parent EH rows never steal another function's identical funclet/handler.
+        rows_ = map_index(MAP)['rows']
+        foreign_roots = set()
+        for qrva, (_st, _pct, qs) in pair.items():
+            if qrva in parents:
+                continue
+            if rows_.get(qrva, {}).get('role') in ('unwind', 'funclet', 'ehhandler'):
+                continue
+            qroot = root_of(qs)
+            if qroot is not None and bool(model.sections[qroot - 1]['characteristics'] & 0x1000):
+                foreign_roots.add(qroot)
+        if foreign_roots:
+            return [n for n in syms if root_of(n) not in foreign_roots]
         return syms
     # 1) Identity before order: a compiled symbol carrying a row's own map name belongs to that row.
     for rva, syms in order:
@@ -668,7 +699,7 @@ def pilot_judge_tu(job, tu, led):
                         continue
             if n not in used and n not in generated:
                 ranked.append((-reference_agreement(obj, bodies[n], rva, info[rva][0]), position, rva, n))
-    for _score, _position, rva, n in sorted(ranked, key=lambda x: (x[0], x[1])):
+    for _score, _position, rva, n in sorted(ranked, key=lambda x: (rows_index[x[2]]['role'] in ('unwind', 'funclet', 'ehhandler'), x[0], x[1])):
         if rva in pair or n in used or n not in same_eh_root(rva, [n]):
             continue
         used.add(n); pair[rva] = ("MATCH", 100.0, n)
@@ -835,8 +866,13 @@ def judge_tu(job,tu,led):
         span=function_span(MAP,rva);row['code_size']=span['code_size'];row['comparison_size']=span['size'];row['jump_tables']=[r['rva'] for r in span['inline_tables']]
         if row['status']=='MATCH' and checker:
             parent=int(m['parent'],16) if m.get('parent') else None
-            check=checker.verify(coff(obj).index(row['symbol']),rva,parent)
+            index=checker.obj.index(row['symbol'])
+            check=checker.verify(index,rva,parent)
             row['relocation_check']=check
+            if check['status']=='MATCH':
+                key=select_any_key(checker,index,rva)
+                if key and key['object']==key['owner']:
+                    res.setdefault('select_any_providers',[]).append(key)
             candidate=folded_identity(row['symbol'],m['accepted_names']) if m['role'] in ('comdat','icf_fold') else None
             if candidate:row['folded_identity_candidate']={**candidate,'rva':'0x%08X'%rva}
             if check['status']=='MATCH':
@@ -871,7 +907,7 @@ def judge_tu(job,tu,led):
         paired_symbols={r['symbol'] for r in owned_out+expected if r.get('symbol')}
         extras=sorted(set(code_symbols(obj))-paired_symbols)
         accepted_extras,rejected_extras=classify_extras(checker,paired_symbols,extras)
-        if rejected_extras:blockers.append('unexpected compiled code symbols: '+', '.join(x['symbol']+' ('+x['why']+')' for x in rejected_extras))
+        if rejected_extras:blockers.append(extra_blocker(rejected_extras))
     else:
         extras=[];accepted_extras=[];rejected_extras=[];blockers.append('no compiled object for order verification')
     manifest=job/'config/header_manifest.json'
@@ -1131,6 +1167,7 @@ def main(argv):
     lookup_s=time.perf_counter()-lookup_start
     if cache_only:
         if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
+        resolve_batch_extras(found)
         print(json.dumps({'summary':{'rev':rev,'sha':view.sha,'tus':len(tus),'cache_hits':len(found),'wall_s':round(time.perf_counter()-start,4)},'results':[found[t] for t in tus if t in found],'cache_misses':misses}));return 0
     remote_rc=remote_judge(argv,misses,cache_only,keep_job,diff)
     if remote_rc is not None:return remote_rc
@@ -1152,6 +1189,7 @@ def main(argv):
             if keep_job:
                 for tu in tus:
                     if found[tu].get('cache_hit'):cache.materialize(found[tu],job,tu)
+        resolve_batch_extras(found)
         results=[found[tu] for tu in tus]
         if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
         if diff:show_diff(job,results,diff,led);return 0

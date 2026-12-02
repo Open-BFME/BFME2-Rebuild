@@ -10,6 +10,13 @@
 #include "Common/INI.h"
 #include "Common/Xfer.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/RandomValue.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/Weapon.h"
+#include "GameClient/View.h"
+#include "WWMath/Vector3.h"
+#include "WWMath/Matrix3D.h"
+#include "Lib/trig.h"
 #include <stddef.h>
 
 RainOfFireUpdateModuleData::RainOfFireUpdateModuleData()
@@ -112,9 +119,74 @@ RainOfFireUpdate::~RainOfFireUpdate()
 	rva004AC18D(0.0f);
 }
 
+UpdateSleepTime RainOfFireUpdate::update()
+{
+	Object *obj = getObject();
+	const RainOfFireUpdateModuleData *data = getRainOfFireUpdateModuleData();
+	if (data == NULL)
+		return UPDATE_SLEEP_FOREVER;
 
+	UnsignedInt elapsed = TheGameLogic->getFrame() - m_startFrame;
+	if (elapsed <= data->m_darknessFadeTime)
+	{
+		Real fraction;
+		if (data->m_darknessFadeTime != 0)
+			fraction = (Real)elapsed / (Real)data->m_darknessFadeTime;
+		else
+			fraction = 1.0f;
+		rva004AC18D(fraction);
+	}
 
+	if (elapsed < data->m_startRainTime)
+		return UPDATE_SLEEP_NONE;
 
+	if (m_ramp < 1.0f)
+	{
+		m_ramp += 1.0f / data->m_rampup;
+		if (m_ramp > 1.0f)
+			m_ramp = 1.0f;
+	}
 
+	m_pending += GetGameLogicRandomValueReal(data->m_dpsMin, data->m_dpsMax, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RainOfFireUpdate.cpp", 125) * m_scale * m_ramp / BfmeLogicFramesPerSecond;
 
+	Weapon *weapon = obj->getWeaponInWeaponSlot(PRIMARY_WEAPON);
+	if (weapon)
+	{
+		Coord3D center;
+		TheTacticalView->getPosition(&center);
+		center.z = data->m_height;
+		while (m_pending >= 1.0f)
+		{
+			Coord3D pos = center;
+			if (data->m_jitter > 0.0f)
+			{
+				Real angle = GetGameLogicRandomValueReal(0.0f, 6.2831855f, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RainOfFireUpdate.cpp", 142);
+				Real radius = GetGameLogicRandomValueReal(0.0f, data->m_jitter, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\RainOfFireUpdate.cpp", 143);
+				pos.x += Cos(angle) * radius;
+				pos.y += Sin(angle) * radius;
+			}
 
+			Coord3D target;
+			target.z = pos.z;
+			target.x = data->m_offset.x + pos.x;
+			target.y = data->m_offset.y + pos.y;
+			PathfindLayerEnum layer = TheTerrainLogic->getHighestLayerForDestination(&target, false);
+			target.z = TheTerrainLogic->getLayerHeight(target.x, target.y, layer, NULL, true);
+
+			Vector3 direction(target.x - pos.x, target.y - pos.y, target.z - pos.z);
+			direction.Normalize();
+			Matrix3D transform;
+			transform.buildTransformMatrix(Vector3(pos.x, pos.y, pos.z), direction);
+			obj->setTransformMatrix(&transform);
+			weapon->loadAmmoNow(obj);
+			weapon->fireWeapon(obj, &target, NULL);
+			m_pending -= 1.0f;
+		}
+	}
+	else
+	{
+		m_pending = 0.0f;
+	}
+	rva004AC18D(m_darkness);
+	return UPDATE_SLEEP_NONE;
+}

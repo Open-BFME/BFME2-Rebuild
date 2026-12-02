@@ -10,6 +10,12 @@
 // FUNCTION: BFME2 0x00327630 size=396 name=?GadgetRadioButtonInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003277BC size=23 name=?GadgetRadioSetGroup@@YAXPAVGameWindow@@HH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003277D3 size=38 name=?GadgetRadioSetSelection@@YAXPAVGameWindow@@_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void GadgetRadioSetSelection(GameWindow *window, bool sendMsg)
+{
+	if (window == NULL)
+		return;
+	TheWindowManager->winSendSystemMsg(window, 0x400A, (unsigned int)&sendMsg, 0);
+}
 // FUNCTION: BFME2 0x003277F9 size=248 name=?GadgetRadioButtonSystem@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003278F1 size=71 name=?GadgetRadioSetText@@YAXPAVGameWindow@@VUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00327938 size=438 name=?GadgetCheckBoxInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

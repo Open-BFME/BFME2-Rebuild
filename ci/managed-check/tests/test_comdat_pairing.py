@@ -1,12 +1,16 @@
+import copy
 import hashlib
 import importlib.util
 import json
 import os
+import re
+import subprocess
 import struct
 import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -231,6 +235,8 @@ def load_judge_module(tmp_root, variant):
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         mod.record_replay = lambda *_args, **_kwargs: None
+        # The temporary HOME holding the reference helpers is restored after import.
+        mod.checker_hash = lambda: mod.IMPORTED_CHECKER
         return mod
     finally:
         os.environ.clear()
@@ -244,7 +250,7 @@ def load_judge_module(tmp_root, variant):
         sys.modules.update(saved_mods)
 
 
-def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, source_text):
+def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, source_text, objects=None, eh_parents=None):
     """Stage a minimal job directory and run judge.judge_tu against prebuilt COFF + PE bytes."""
     job = tmpdir / f"job_{hashlib.sha256(obj_bytes + source_text.encode()).hexdigest()[:10]}"
     (job / "obj").mkdir(parents=True, exist_ok=True)
@@ -258,7 +264,7 @@ def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, s
 
     map_doc = {
         "snapshot": "test-snapshot-1",
-        "objects": [{"object_id": object_id, "tu": tu}],
+        "objects": objects or [{"object_id": object_id, "tu": tu}],
         "rows": rows,
     }
     sym_doc = {
@@ -266,6 +272,8 @@ def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, s
         "retail_sha256": pe_sha,
         "data_items": [],
     }
+    if eh_parents is not None:
+        sym_doc["eh_parents"] = eh_parents
     (job / "config").mkdir(parents=True, exist_ok=True)
     (job / "config" / "map.json").write_text(json.dumps(map_doc), encoding="utf-8")
     (job / "config" / "symbols.json").write_text(json.dumps(sym_doc), encoding="utf-8")
@@ -299,7 +307,7 @@ def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, s
     return judge.judge_tu(job, tu, led), obj_path
 
 
-def make_row(rva, size, role, name, obj_id, *, accepted=None, fold_group="", parent=None):
+def make_row(rva, size, role, name, obj_id, *, accepted=None, fold_group="", parent=None, parent_rvas=""):
     return {
         "rva": f"0x{rva:08X}",
         "size": size,
@@ -311,6 +319,7 @@ def make_row(rva, size, role, name, obj_id, *, accepted=None, fold_group="", par
         "object_id": obj_id,
         "fold_group": fold_group,
         "parent": f"0x{parent:08X}" if parent is not None else None,
+        "parent_rvas": parent_rvas,
     }
 
 
@@ -337,6 +346,209 @@ class ComdatPairingTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls._tmp.cleanup()
+
+    def test_state_records_emitted_provider_only_on_match(self):
+        from state_evidence import native_record, validate_native
+        outcome = {"object_verified": True, "gates": [], "rows": [],
+                   "expected": [{"rva": "0x1000", "status": "MATCH"}],
+                   "select_any_providers": [{"rva": 0x1000}]}
+        saved = native_record(outcome)
+        self.assertEqual(saved["rows"], [])
+        self.assertEqual(saved["select_any_matches"], [0x1000])
+        validate_native(saved, {"status": "compiled"})
+        outcome["expected"][0]["status"] = "PARTIAL"
+        self.assertNotIn("select_any_matches", native_record(outcome))
+
+    def test_exact_state_provider_in_single_unit_pr(self):
+        from provider_state import for_plan
+        from state_evidence import header, native_record
+        owner, loser = "src/a.cpp", "src/b.cpp"
+        rows = [make_row(0x1000, 1, "owned", "_shared", "first"),
+                make_row(0x1010, 1, "owned", "_other", "second")]
+        pe = make_pe_layout(0x1000, [(0x1000, b"\xc3"), (0x1010, b"\xc3")])
+        objects = [dict(tu=owner, object_id="first", link_index="1"),
+                   dict(tu=loser, object_id="second", link_index="2")]
+        base, tree = "a" * 40, "b" * 40
+        git = Mock()
+        git.value.return_value = tree
+        for variant, judge in self.judges.items():
+            def measure(tu, specs):
+                i = int(tu == loser)
+                return run_judge_case(judge, self.tmp, tu=tu, object_id=objects[i]["object_id"],
+                                      rows=rows, pe_bytes=pe, obj_bytes=build_coff_obj(specs),
+                                      objects=objects, source_text=f"// FUNCTION: BFME2 {rows[i]['rva']}\n")[0]
+            keeper = measure(owner, [dict(symbol="_shared", data=b"\xc3", selection=2)])
+            extra = measure(loser, [dict(symbol="_other", data=b"\xc3", selection=1),
+                                    dict(symbol="_shared", data=b"\x90\xc3", selection=2)])
+            native = native_record(keeper)
+            identity = header(base, tree)
+            artifact = self.tmp / "base-state.json"
+            entry = {"native": native, "compiler": {"tu": owner, "status": "compiled",
+                                                     "dependencies": [["include/a.h", "digest"]]}}
+            def verdict(affected=(loser,), changed=(loser,), batch=None, **binding):
+                artifact.write_text(json.dumps(identity | binding | {"evidence": {owner: entry}}))
+                with patch.dict(os.environ, BFME_PROVIDER_STATE=str(artifact)):
+                    plan = for_plan(git, base, affected, changed)
+                    git.value.assert_called_with("rev-parse", base + "^{tree}")
+                result = copy.deepcopy(extra)
+                measured = {loser: result, **(batch or {})}
+                with patch.object(compare, "_measure_pair", return_value=({}, measured)):
+                    compare.measure_pair(None, judge, plan, None, None, None)
+                self.assertEqual(result["rows"], extra["rows"])
+                return result
+
+            with self.subTest(variant=variant):
+                accepted = verdict()
+                self.assertTrue(accepted["object_verified"])
+                self.assertIs(accepted["accepted_extras"][-1]["credited"], False)
+                self.assertFalse(verdict(sha="0" * 40)["object_verified"])
+                self.assertFalse(verdict(affected=(owner, loser))["object_verified"])
+                self.assertFalse(verdict(batch={owner: {"object_verified": False}})["object_verified"])
+                self.assertFalse(verdict(changed=("include/a.h",))["object_verified"])
+                self.assertFalse(verdict(changed=("Include/A.H",))["object_verified"])
+                # Even when base_cache serves 100% judged hits so judge.MAP is None,
+                # resolve_extras loads config/map.json from the pinned historical_base.
+                saved_map = judge.MAP
+                try:
+                    judge.MAP = None
+                    map_git = Mock()
+                    map_git.run.return_value = types.SimpleNamespace(
+                        stdout=json.dumps(saved_map).encode("utf-8")
+                    )
+                    artifact.write_text(json.dumps(identity | {"evidence": {owner: entry}}))
+                    with patch.dict(os.environ, BFME_PROVIDER_STATE=str(artifact)):
+                        plan = for_plan(git, base, (loser,), (loser,))
+                    cached_res = copy.deepcopy(extra)
+                    compare.resolve_extras(judge, plan | {"historical_base": base}, {loser: cached_res}, git=map_git)
+                    self.assertTrue(cached_res["object_verified"])
+                    map_git.run.assert_called_once_with("cat-file", "blob", f"{base}:config/map.json")
+                finally:
+                    judge.MAP = saved_map
+                native["object_verified"] = False
+                self.assertFalse(verdict()["object_verified"])
+                native["object_verified"] = True
+                native["rows"][0]["status"] = "PARTIAL"
+                self.assertFalse(verdict()["object_verified"])
+                native["rows"][0]["status"] = "MATCH"
+                del native["select_any_matches"]
+                self.assertFalse(verdict()["object_verified"])
+
+    def test_verified_select_any_provider(self):
+        owner, loser = "first", "second"
+        a, b = "src/a.cpp", "src/b.cpp"
+        key = "_shared"
+        rows = [make_row(0x1000, 1, "owned", key, owner),
+                make_row(0x1010, 1, "owned", "_other", loser)]
+        pe = make_pe_layout(0x1000, [(0x1000, b"\xc3"), (0x1010, b"\xc3")])
+        for variant, judge in self.judges.items():
+            def run(objects, i, specs):
+                path, oid, addr = [(a, owner, 0x1000), (b, loser, 0x1010)][i]
+                return run_judge_case(judge, self.tmp, tu=path, object_id=oid, rows=rows,
+                                      pe_bytes=pe, obj_bytes=build_coff_obj(specs), objects=objects,
+                                      source_text=f"// FUNCTION: BFME2 0x{addr:08X}\n")[0]
+
+            for selection, storage, order, data, present, expected in (
+                    (2, 2, "1", b"\xc3", True, True),
+                    (2, 2, "2", b"\xc3", True, False),
+                    (2, 2, "3", b"\xc3", True, False),
+                    (2, 2, "", b"\xc3", True, False),
+                    (2, 2, "1", b"\xcc", True, False),
+                    (2, 2, "1", b"\xc3", False, False),
+                    (2, 3, "1", b"\xc3", True, False),
+                    *((sel, 2, "1", b"\xc3", True, False) for sel in (1, 3, 4, 6))):
+                with self.subTest(variant=variant, selection=selection, storage=storage,
+                                  order=order, data=data, present=present):
+                    objects = [dict(tu=a, object_id=owner, link_index=order),
+                               dict(tu=b, object_id=loser, link_index="2")]
+                    provider = run(objects, 0, [dict(symbol=key, data=data, selection=2)])
+                    emitted = run(objects, 1, [dict(symbol="_other", data=b"\xc3", selection=1),
+                                               dict(symbol=key, data=b"\x90\xc3", selection=selection,
+                                                    storage=storage)])
+                    self.assertEqual(emitted["unexpected_symbols"], [key])
+                    results = {b: emitted}
+                    if present:
+                        results[a] = provider
+                    rows_before = copy.deepcopy(emitted["rows"])
+                    judge.resolve_batch_extras(results)
+                    self.assertEqual(emitted["rows"], rows_before)
+                    self.assertEqual(emitted["unexpected_symbols"], [] if expected else [key])
+                    self.assertEqual(emitted["function_match"], 1)
+                    self.assertEqual(emitted["object_verified"], expected)
+                    if expected:
+                        self.assertEqual(emitted["accepted_extras"][0]["provider_tu"], a)
+                        self.assertFalse(emitted["accepted_extras"][0]["credited"])
+
+    def test_wrong_provider_relocation_cannot_certify_extra(self):
+        a, b = "src/keeper.cpp", "src/extra.cpp"
+        objects = [dict(tu=a, object_id="keeper", link_index="1"),
+                   dict(tu=b, object_id="extra", link_index="2")]
+        rows = [make_row(0x1000, 6, "owned", "_shared", "keeper"),
+                make_row(0x1010, 1, "owned", "_other", "extra"),
+                make_row(0x1020, 1, "owned", "_right", "unknown"),
+                make_row(0x1030, 1, "owned", "_wrong", "unknown")]
+        call = b"\xe8" + struct.pack("<i", 0x1020 - 0x1005) + b"\xc3"
+        pe = make_pe_layout(0x1000, [(0x1000, call), (0x1010, b"\xc3"),
+                                     (0x1020, b"\xc3"), (0x1030, b"\xc3")])
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                a_obj = build_coff_obj([dict(symbol="_shared", data=b"\xe8\0\0\0\0\xc3", selection=2,
+                                             relocs=[(1, 20, "_wrong")])], externs=["_wrong"])
+                b_obj = build_coff_obj([dict(symbol="_other", data=b"\xc3", selection=1),
+                                        dict(symbol="_shared", data=b"\x90\xc3", selection=2)])
+                results = {}
+                for tu, oid, code, addr in [(a, "keeper", a_obj, 0x1000), (b, "extra", b_obj, 0x1010)]:
+                    results[tu], _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
+                                                    pe_bytes=pe, obj_bytes=code, objects=objects,
+                                                    source_text=f"// FUNCTION: BFME2 0x{addr:08X}\n")
+                self.assertEqual(results[a]["rows"][0]["status"], "WRONG_REFERENCE")
+                judge.resolve_batch_extras(results)
+                self.assertEqual(results[b]["unexpected_symbols"], ["_shared"])
+
+    @unittest.skipUnless(os.environ.get("VC71_CL") and os.environ.get("VC71_LINK"),
+                         "set VC71_CL and VC71_LINK to the VC 7.1 executable paths")
+    def test_vc71_link_select_any_order(self):
+        cl, link = os.environ["VC71_CL"], os.environ["VC71_LINK"]
+        judge = self.judges["nt2"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def tool(exe, *args):
+                return subprocess.run([exe, *args], cwd=root, capture_output=True,
+                                      text=True, check=True).stdout
+            for tag, constant in (("a", 7), ("b", 13)):
+                (root / (tag + ".cpp")).write_text(
+                    'extern "C" {\n'
+                    f'int data_{tag} = {constant};\n'
+                    f'inline int shared() {{ return data_{tag} + {constant}; }}\n'
+                    f'int call_{tag}() {{ return shared(); }}\n}}\n')
+                tool(cl, "/nologo", "/c", "/O1", "/Ob0", "/Gy", "/Zl", tag + ".cpp")
+            for first, second in (("a", "b"), ("b", "a")):
+                banner = tool(link, "/dll", "/noentry", "/nodefaultlib", "/incremental:no",
+                     "/opt:noref", "/opt:noicf", "/map:out.map", "/out:out.dll",
+                     first + ".obj", second + ".obj")
+                self.assertRegex(banner, r"Version 7\.10\.")
+                symbols = {n: (int(va, 16), obj) for n, va, obj in re.findall(
+                    r"^\s*\w+:\w+\s+(\S+)\s+([0-9a-fA-F]+)\s+(?:f\s+)?(?:i\s+)?(\w+\.obj)\s*$",
+                    (root / "out.map").read_text(), re.M)}
+                address, kept = symbols["_shared"]
+                self.assertEqual(kept, first + ".obj")
+                pe = judge.PE(root / "out.dll")
+                obj = judge.coff(root / kept)
+                sec = obj.symbols[obj.index("_shared")]["section"]
+                self.assertEqual(obj.comdat[sec], 2)
+                body, relocs = obj.body("_shared")
+                self.assertEqual(len(relocs), 1)
+                off, kind, target = relocs[0]
+                self.assertEqual((kind, target), (6, "_data_" + first))
+                expected = bytearray(body)
+                struct.pack_into("<I", expected, off, symbols[target][0] + struct.unpack_from("<I", body, off)[0])
+                self.assertEqual(pe.read(address - pe.base, len(body)), expected)
+                for tag in (first, second):
+                    code, refs = judge.coff(root / (tag + ".obj")).body("_call_" + tag)
+                    [(off, kind, target)] = refs
+                    self.assertEqual((kind, target), (20, "_shared"))
+                    caller = symbols["_call_" + tag][0]
+                    displacement, = struct.unpack("<i", pe.read(caller - pe.base + off, 4))
+                    self.assertEqual(caller + off + 4 + displacement, address)
 
     def _issue_42_fixture(self):
         tu = "src/Code/GameEngineDevice/Source/W3DDevice/GameLogic/W3DGhostObject.cpp"
@@ -727,6 +939,131 @@ class ComdatPairingTests(unittest.TestCase):
                 self.assertEqual(exp_by_rva[fx["rva_geom_assign"]]["status"], "PARTIAL")
                 _, rules, _ = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
                 self.assertIn("emitted-row", rules)
+
+    def _issue_625_fixture(self):
+        tu = "src/Test/Issue625.cpp"
+        oid = "O0057F41A"
+        rva_dtor = 0x1000
+        rva_unwritten_a = 0x1100
+        rva_unwritten_b = 0x1200
+        rva_target = 0x1300
+        rva_shared_unwind = 0x2000   # lower position: multi-parent shared unwind (unwritten parents)
+        rva_single_unwind = 0x2010   # lower position: single-parent unwind (unwritten parent)
+        rva_target_unwind = 0x2020   # target's own byte-identical unwind funclet
+
+        # Shared 8-byte unwind funclet: `lea ecx, [ebp-0x10]; jmp rel32` -> rva_dtor
+        def make_unwind(at_rva):
+            rel = (rva_dtor - (at_rva + 8)) & 0xFFFFFFFF
+            return b"\x8D\x4D\xF0\xE9" + struct.pack("<I", rel)
+
+        dtor_bytes = b"\xC3"
+        unwritten_a_bytes = b"\x55\x8B\xEC\x33\xC0\x5D\xC3"
+        unwritten_b_bytes = b"\x55\x8B\xEC\x33\xC0\x40\x5D\xC3"
+        target_bytes = b"\x55\x8B\xEC\x51\x59\x5D\xC3"
+        unwind_shared_retail = make_unwind(rva_shared_unwind)
+        unwind_single_retail = make_unwind(rva_single_unwind)
+        unwind_target_retail = make_unwind(rva_target_unwind)
+        unwind_obj = b"\x8D\x4D\xF0\xE9\x00\x00\x00\x00"
+
+        pe = make_pe_layout(0x1000, [
+            (rva_dtor, dtor_bytes),
+            (rva_unwritten_a, unwritten_a_bytes),
+            (rva_unwritten_b, unwritten_b_bytes),
+            (rva_target, target_bytes),
+            (rva_shared_unwind, unwind_shared_retail),
+            (rva_single_unwind, unwind_single_retail),
+            (rva_target_unwind, unwind_target_retail),
+        ])
+        rows = [
+            make_row(rva_dtor, len(dtor_bytes), "owned", "??1AsciiString@@QAE@XZ", "OOTHER"),
+            make_row(rva_unwritten_a, len(unwritten_a_bytes), "owned", "?UnwrittenA@AptMpClans@@QAEXXZ", oid),
+            make_row(rva_unwritten_b, len(unwritten_b_bytes), "owned", "?UnwrittenB@AptMpClans@@QAEXXZ", oid),
+            make_row(rva_target, len(target_bytes), "owned", "?Delete@AptMpClans@@QAEXXZ", oid),
+            make_row(rva_shared_unwind, 8, "unwind", "$L1458", oid,
+                     parent=None, parent_rvas=f"0x{rva_unwritten_a:08X};0x{rva_unwritten_b:08X}"),
+            make_row(rva_single_unwind, 8, "unwind", "$L1459", oid,
+                     parent=rva_unwritten_a, parent_rvas=f"0x{rva_unwritten_a:08X}"),
+            make_row(rva_target_unwind, 8, "unwind", "$L1460", oid,
+                     parent=rva_target, parent_rvas=f"0x{rva_target:08X}"),
+        ]
+        source = (
+            f"// FUNCTION: BFME2 0x{rva_unwritten_a:08X} size={len(unwritten_a_bytes)} name=?UnwrittenA@AptMpClans@@QAEXXZ\n"
+            f"// FUNCTION: BFME2 0x{rva_unwritten_b:08X} size={len(unwritten_b_bytes)} name=?UnwrittenB@AptMpClans@@QAEXXZ\n"
+            f"// FUNCTION: BFME2 0x{rva_target:08X} size={len(target_bytes)} name=?Delete@AptMpClans@@QAEXXZ\n"
+        )
+        return {
+            "tu": tu, "oid": oid, "pe": pe, "rows": rows, "source": source,
+            "rva_unwritten_a": rva_unwritten_a, "rva_target": rva_target,
+            "rva_shared_unwind": rva_shared_unwind,
+            "rva_single_unwind": rva_single_unwind,
+            "rva_target_unwind": rva_target_unwind,
+            "unwritten_a_bytes": unwritten_a_bytes,
+            "target_bytes": target_bytes,
+            "unwind_obj": unwind_obj,
+        }
+
+    def test_issue_625_unwritten_eh_rows_do_not_steal_paired_function_funclet(self):
+        fx = self._issue_625_fixture()
+        base_obj = build_coff_obj([])
+        head_obj = build_coff_obj(
+            [
+                # Section 1: paired parent Delete (COMDAT NODUPLICATES)
+                {"symbol": "?Delete@AptMpClans@@QAEXXZ", "data": fx["target_bytes"], "selection": 1},
+                # Section 2: Delete's associative unwind funclet (matches all 3 unwind rows by bytes!)
+                {"name": ".text$x", "symbol": "$L9999", "data": fx["unwind_obj"],
+                 "selection": 5, "assoc_section": 1, "storage": 3,
+                 "relocs": [(4, 20, "??1AsciiString@@QAE@XZ")]},
+            ],
+            externs=["??1AsciiString@@QAE@XZ"],
+        )
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
+                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=base_obj, source_text=fx["source"])
+                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
+                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=head_obj, source_text=fx["source"])
+                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
+                self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["status"], "MISSING")
+                self.assertEqual(exp_by_rva[fx["rva_single_unwind"]]["status"], "MISSING")
+                self.assertEqual(exp_by_rva[fx["rva_target_unwind"]]["status"], "MATCH")
+                self.assertEqual(exp_by_rva[fx["rva_target_unwind"]]["symbol"], "$L9999")
+                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
+                self.assertEqual(rules, set(), f"Unexpected refusing rules: {rules}, hints={hints}")
+
+    def test_issue_625_multi_parent_shared_unwind_pairs_to_paired_parent_root(self):
+        fx = self._issue_625_fixture()
+        base_obj = build_coff_obj([])
+        head_obj = build_coff_obj(
+            [
+                # Section 1: paired Delete
+                {"symbol": "?Delete@AptMpClans@@QAEXXZ", "data": fx["target_bytes"], "selection": 1},
+                # Section 2: Delete's own associative unwind
+                {"name": ".text$x", "symbol": "$L9001", "data": fx["unwind_obj"],
+                 "selection": 5, "assoc_section": 1, "storage": 3,
+                 "relocs": [(4, 20, "??1AsciiString@@QAE@XZ")]},
+                # Section 3: paired UnwrittenA (one of the two parents of rva_shared_unwind)
+                {"symbol": "?UnwrittenA@AptMpClans@@QAEXXZ", "data": fx["unwritten_a_bytes"], "selection": 1},
+                # Section 4: UnwrittenA's associative unwind
+                {"name": ".text$x", "symbol": "$L9002", "data": fx["unwind_obj"],
+                 "selection": 5, "assoc_section": 3, "storage": 3,
+                 "relocs": [(4, 20, "??1AsciiString@@QAE@XZ")]},
+            ],
+            externs=["??1AsciiString@@QAE@XZ"],
+        )
+        eh_parents = {
+            f"0x{fx['rva_shared_unwind']:08X}": [{"parent": f"0x{fx['rva_unwritten_a']:08X}"}],
+        }
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
+                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=head_obj,
+                                             source_text=fx["source"], eh_parents=eh_parents)
+                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
+                # Delete's funclet pairs ONLY to Delete's row, while UnwrittenA's funclet pairs to UnwrittenA's rows
+                self.assertEqual(exp_by_rva[fx["rva_target_unwind"]]["status"], "MATCH")
+                self.assertEqual(exp_by_rva[fx["rva_target_unwind"]]["symbol"], "$L9001")
+                self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["status"], "MATCH")
+                self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["symbol"], "$L9002")
 
 
 if __name__ == "__main__":
