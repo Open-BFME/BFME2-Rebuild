@@ -40,10 +40,8 @@ Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 	if (stream->read(&header.idLength, sizeof(header)) != sizeof(header))
 		return 0;
 
-	Int imageWidth = static_cast<short>(header.width);
-	Int imageHeight = static_cast<short>(header.height);
-	Int tileWidth = imageWidth / 64;
-	Int tileHeight = imageHeight / 64;
+	Int tileWidth = static_cast<short>(header.width) / 64;
+	Int tileHeight = static_cast<short>(header.height) / 64;
 
 	if (header.colorMapType != 0 || (header.imageType != 2 && header.imageType != 10))
 		return 0;
@@ -57,7 +55,7 @@ Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 			return tiles * tiles;
 	}
 
-	if (halfTile && imageWidth == 32 && imageHeight == 32)
+	if (halfTile && header.width == 32 && header.height == 32)
 		*halfTile = true;
 	return 0;
 }
