@@ -2244,6 +2244,12 @@ Bool Object::isMobile() const
 // FUNCTION: BFME2 0x0029080C size=274 name=?friend_bindToDrawable@Object@@QAEXPAVDrawable@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0029091E size=69 name=?rva0029091E@Object@@QBE_NI@Z evidence=?:placeholder tier=A
+Bool Object::hasWeaponTemplateSetFor(WeaponSetType flag) const
+{
+	WeaponSetFlags flags;
+	flags.set(flag);
+	return m_template->findWeaponTemplateSet(flags) ? true : false;
+}
 
 // FUNCTION: BFME2 0x00290963 size=173 name=?setWeaponSetFlag@Object@@QAEXW4WeaponSetType@@@Z evidence=N:ledger tier=A
 extern const ModelConditionFlagType TheWeaponSetTypeToModelConditionTypeMap[];

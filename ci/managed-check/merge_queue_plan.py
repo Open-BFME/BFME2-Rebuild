@@ -216,6 +216,8 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 if git.run("cat-file", "-e", f"{rev}:{name}", check=False).returncode != 0:
                     return _refuse(out_dir, env, base_sha, head_sha, head_tree, label, total_tus=len(affected_tus))
 
+        from provider_state import for_plan
+        providers = for_plan(git, base_sha, affected_tus, changed_paths)
         cur_policy = policy()
         raw_shard_size = (env.get("BFME_MQ_SHARD_SIZE") or "").strip()
         if raw_shard_size.isdigit() and 1 <= int(raw_shard_size) <= SHARD_SIZE:
@@ -248,6 +250,7 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 "policy": cur_policy,
                 "changed_paths": changed_paths,
                 "request_paths": shard_tus,
+                **providers,
                 "changes": changes_payload,
             }
             plan_path = shard_dir / "plan.json"

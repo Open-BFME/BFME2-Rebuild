@@ -4,6 +4,7 @@
 // Tier B; object=O004C30D8 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
+// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/NameKeyGenerator.h"
 #include "Common/INI.h"
 #include "GameLogic/Module/OCLSpecialPower.h"
@@ -98,5 +99,12 @@ void OCLSpecialPowerModuleData::parseUpgradeName(INI *ini, void *instance, void 
 	((_STL::vector<AsciiString> *)store)->push_back(name);
 }
 
+extern const FieldParse s_oclSpecialPowerModuleDataFieldParse[];
+
 // FUNCTION: BFME2 0x004C3898 size=27 name=?buildFieldParse@OCLSpecialPowerModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger
+void OCLSpecialPowerModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	SpecialPowerModuleData::buildFieldParse(parse);
+	parse.add(s_oclSpecialPowerModuleDataFieldParse, 0);
+}
 

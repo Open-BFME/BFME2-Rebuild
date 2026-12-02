@@ -21,6 +21,8 @@ void rva000C48DB(void*,void*,void*,void*);
 #include "Common/BitFlagsIO.h"
 #include "WW3D2/MaterialInfoClass.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/HLodClass.h"
+#include "WW3D2/Shadow.h"
 #include "GameLogic/Object.h"
 #include "Lib/trig.h"
 #include <math.h>
@@ -95,8 +97,21 @@ void Rva000B2BFFClamp(Real *angle, Real target)
 // FUNCTION: BFME2 0x000B2DE3 size=40 name=?Rva000B2DE3_ParseShadowBool@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B2E14 size=21 name=?releaseShadows@W3DModelDraw@@UAEXXZ evidence=N:ledger tier=A
+void W3DScriptedModelDraw::releaseShadows()
+{
+	if (m_shadow != NULL)
+		m_shadow->release();
+	m_shadow = NULL;
+}
+
 
 // FUNCTION: BFME2 0x000B2E29 size=35 name=?setShadowsEnabled@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setShadowsEnabled(Bool enable)
+{
+	if (m_shadow != NULL)
+		m_shadow->m_enabled = (enable && !m_unk0x4B) ? true : false;
+	m_shadowEnabled = enable;
+}
 
 // FUNCTION: BFME2 0x000B2E4C size=105 name=?Rva000B2E4CComplete@@YA_NPAVRenderAnimationObj@@PAUAnimSlot@@_N@Z evidence=?:placeholder tier=A
 
@@ -147,6 +162,34 @@ void Rva000B2BFFClamp(Real *angle, Real target)
 // FUNCTION: BFME2 0x000B373D size=60 name=?setDuration@Rva000B373D@@QAEXI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B377E size=114 name=?setPauseAnimation@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setPauseAnimation(Bool pauseAnim)
+{
+	if (m_pauseAnimation == pauseAnim)
+		return;
+
+	m_pauseAnimation = pauseAnim;
+
+	if (m_renderObject != NULL && m_renderObject->Class_ID() == RenderObjClass::CLASSID_HLOD)
+	{
+		float framenum, dummy;
+		int mode, numFrames;
+
+		HLodClass *hlod = static_cast<HLodClass *>(m_renderObject);
+		HAnimClass *anim = hlod->Peek_Animation_And_Info(framenum, numFrames, mode, dummy);
+		if (anim != NULL)
+		{
+			if (m_pauseAnimation)
+			{
+				m_animationMode = mode;
+				hlod->Set_Animation(anim, framenum, RenderObjClass::ANIM_MODE_MANUAL);
+			}
+			else
+			{
+				hlod->Set_Animation(anim, framenum, m_animationMode);
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000B37F0 size=28 name=?isVisible@W3DModelDraw@@UBE_NXZ evidence=N:ledger tier=A
 
