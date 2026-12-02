@@ -1,5 +1,7 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 #include "GameLogic/GameLogic.h"
+#include "WWMath/FloatToLong.h"
+#include "WWMath/Vector3.h"
 // object=G000421F2 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x000421F2 size=4 name=?get@Rva000421F2ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -26,6 +28,11 @@ Bool GameLogic::isInMultiplayerGame()
 // FUNCTION: BFME2 0x000422BB size=18 name=?Rva000422BBCeil@@YANM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000422CD size=25 name=?atan2@@YAMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000422E6 size=13 name=?Float_To_Long@WWMath@@SAJM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+long WWMath::Float_To_Long(float value)
+{
+	return ::Float_To_Long(value);
+}
+
 // FUNCTION: BFME2 0x000422F3 size=6 name=?rva000422F3@Rva000422F3@@SA_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000422F9 size=10 name=?rva000422F9@Rva000422F3@@SAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042303 size=10 name=?rva00042303@Rva000422F3@@SAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
