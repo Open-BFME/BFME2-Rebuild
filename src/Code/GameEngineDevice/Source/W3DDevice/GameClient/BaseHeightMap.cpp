@@ -6,9 +6,13 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "GameClient/W3DBibBuffer.h"
 #include "WWMath/PlaneClass.h"
+#include "WWMath/CastResultStruct.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/WorldHeightMap.h"
 #include "WW3D2/SceneClass.h"
+#include <stdlib.h>
 // FUNCTION: BFME2 0x000664BE size=49 name=?Rva006C5BE0@@YANNH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000664EF size=5 name=?enable@Rva000664EFOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x000664F4 size=21 name=?rva000664F4@BaseHeightMap@@QAEXPBUGapQuad@@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-callers
@@ -46,6 +50,37 @@
 // FUNCTION: BFME2 0x00066E69 size=591 name=?EstimateMaxHeightAlongLine@BaseHeightMapRenderObjClass@@QBEMABVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x000670B8 size=250 name=?getMaxCellHeight@BaseHeightMapRenderObjClass@@UBEMMM@Z evidence=N:ledger tier=A
+Real BaseHeightMapRenderObjClass::getMaxCellHeight(Real x, Real y) const
+{
+	if (m_map == NULL) {
+		return 0.0f;
+	}
+
+	Int offset = 1;
+	Int iX = m_map->getBorderSize() - (Int)(x * -0.1f);
+	Int iY = m_map->getBorderSize() - (Int)(y * -0.1f);
+	if (iX < 0) iX = 0;
+	if (iY < 0) iY = 0;
+	if (iX >= (m_map->getXExtent() - 1)) {
+		iX = m_map->getXExtent() - 2;
+	}
+	if (iY >= (m_map->getYExtent() - 1)) {
+		iY = m_map->getYExtent() - 2;
+	}
+
+	UnsignedShort *data = m_map->getDataPtr();
+	Real p0 = data[iX + iY * m_map->getXExtent()] * 0.0390625f;
+	Real p1 = data[(iX + offset) + iY * m_map->getXExtent()] * 0.0390625f;
+	Real p2 = data[(iX + offset) + (iY + offset) * m_map->getXExtent()] * 0.0390625f;
+	Real p3 = data[iX + (iY + offset) * m_map->getXExtent()] * 0.0390625f;
+
+	Real height = p0;
+	height = __max(height, p1);
+	height = __max(height, p2);
+	height = __max(height, p3);
+
+	return height;
+}
 
 // FUNCTION: BFME2 0x000671B2 size=115 name=?isCliffCell@BaseHeightMapRenderObjClass@@QAE_NMM@Z evidence=N:ledger tier=A
 
@@ -128,16 +163,40 @@
 // FUNCTION: BFME2 0x000683DC size=35 name=?rva000683DC@Rva000683DC@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000683FF size=11 name=?rva000683FF@Rva000683FF@@QAEXQAVVector3@@W4ObjectID@@_N@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::addTerrainBib(Vector3 corners[4], ObjectID id, Bool highlight)
+{
+	m_bibBuffer->addBib(corners, id, highlight);
+}
 
 // FUNCTION: BFME2 0x0006840A size=11 name=?rva0006840A@Rva0006840A@@QAEXQAVVector3@@W4DrawableID@@_N@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::addTerrainBibDrawable(Vector3 corners[4], DrawableID id, Bool highlight)
+{
+	m_bibBuffer->addBibDrawable(corners, id, highlight);
+}
 
 // FUNCTION: BFME2 0x00068415 size=11 name=?rva00068415@Rva00068415@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeTerrainBibHighlighting()
+{
+	m_bibBuffer->removeHighlighting();
+}
 
 // FUNCTION: BFME2 0x00068420 size=11 name=?removeAllTerrainBibs@BaseHeightMapRenderObjClass@@QAEXXZ evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::removeAllTerrainBibs()
+{
+	m_bibBuffer->clearAllBibs();
+}
 
 // FUNCTION: BFME2 0x0006842B size=11 name=?rva0006842B@Rva0006842B@@QAEXW4ObjectID@@@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeTerrainBib(ObjectID id)
+{
+	m_bibBuffer->removeBib(id);
+}
 
 // FUNCTION: BFME2 0x00068436 size=11 name=?rva00068436@Rva00068436@@QAEXH@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeTerrainBibDrawable(DrawableID id)
+{
+	m_bibBuffer->removeBibDrawable(id);
+}
 
 // FUNCTION: BFME2 0x00068441 size=41 name=?vslot137@BaseHeightMapRenderObjClass@@UAEXH@Z evidence=N:ledger tier=A
 
@@ -172,6 +231,15 @@ void BaseHeightMapRenderObjClass::Notify_Added(SceneClass *scene)
 // FUNCTION: BFME2 0x00068DC6 size=16 name=?get@Rva00068DC6CurrentObject@@QBEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00068E3D size=57 name=?Reset@CastResultStruct@@QAEXXZ evidence=N:ledger tier=A
+void CastResultStruct::Reset(void)
+{
+	StartBad = false;
+	Fraction = 1.0f;
+	Normal.Set(0.0f, 0.0f, 0.0f);
+	SurfaceType = 0;
+	ComputeContactPoint = false;
+	ContactPoint.Set(0.0f, 0.0f, 0.0f);
+}
 
 // FUNCTION: BFME2 0x00068E76 size=242 name=?Init@AABoxClass@@QAEXPAVVector3@@H@Z evidence=N:ledger tier=A
 
@@ -225,6 +293,23 @@ bool PlaneClass::Compute_Intersection(const Vector3 &p0, const Vector3 &p1, floa
 // FUNCTION: BFME2 0x00069AF5 size=215 name=?Get_Obj_Space_Bounding_Sphere@BaseHeightMapRenderObjClass@@UBEXAAVSphereClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00069BCC size=147 name=?Get_Obj_Space_Bounding_Box@BaseHeightMapRenderObjClass@@UBEXAAVAABoxClass@@@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
+{
+	Int x = 0;
+	Int y = 0;
+	if (m_map)
+	{
+		x = m_map->getXExtent();
+		y = m_map->getYExtent();
+	}
+	// Zero Hour builds a MinMaxAABoxClass and calls box.Init(). Retail inlines that
+	// Init here, so it is written out: a call would make this unit emit its own copy
+	// of the header inline after this body, out of retail order.
+	Vector3 minCorner(0, 0, m_minHeight);
+	Vector3 maxCorner(x * MAP_XY_FACTOR, y * MAP_XY_FACTOR, m_maxHeight);
+	box.Center = (maxCorner + minCorner) * 0.5f;
+	box.Extent = (maxCorner - minCorner) * 0.5f;
+}
 
 // FUNCTION: BFME2 0x00069C5F size=135 name=?rva00069C5F@BaseHeightMapRenderObjClass@@QAEXVVector3@@M@Z evidence=?:placeholder tier=A
 

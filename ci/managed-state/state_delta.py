@@ -26,8 +26,11 @@ OVERCAP_EXIT_MIGRATION = ("ec1ec3a1489c459a4513cfef8937101998a740667c0662d15e4df
 AUTO_SEED_MIGRATION = ("cf1c93deac7c4d2665d753f9847ad0a6380fca1e3dab49188f9168403902e10a", "348fd37762dd358d3af7f9070d42843be2f2bc6b0d38f42537b7b3e00e3eee95")
 # Main is measured on the pull request compiler runner (vars.BFME_PR_RUNNER), so both use one image pin.
 STATE_RUNNER_MIGRATION = ("348fd37762dd358d3af7f9070d42843be2f2bc6b0d38f42537b7b3e00e3eee95", "63b75ea948a6d5ff29a3dedeab12551f4ef7793f50b43ede48480f5f04b4b256")
+# Configurable max-parallel and in-run seed catch-up refresh.
+SEED_LIFECYCLE_MIGRATION = ("63b75ea948a6d5ff29a3dedeab12551f4ef7793f50b43ede48480f5f04b4b256", "2edede02a18485377a6092c309231a880013906d22238f49a6ad276a70ab8bc7")
+SEED_YAML_FIX_MIGRATION = ("2edede02a18485377a6092c309231a880013906d22238f49a6ad276a70ab8bc7", "f271e82623b1fca7d91d073b3015638c2026e5d9ad8302460bdc26d82f753a33")
 STATE_FLOW_MIGRATIONS = {RESUME_MIGRATION, HYDRATION_MIGRATION, OVERCAP_EXIT_MIGRATION, AUTO_SEED_MIGRATION,
-                         STATE_RUNNER_MIGRATION}
+                         STATE_RUNNER_MIGRATION, SEED_LIFECYCLE_MIGRATION, SEED_YAML_FIX_MIGRATION}
 # The one-shot PR orchestration change leaves every comparison input intact.
 COMPACT_GRAPH = {
     "ci/managed-check/landing_read.py": (
@@ -1269,6 +1272,49 @@ GRAPH_CHANGES += (GATES_VOID_ABI_CLASS_PTRS_GRAPH,) + tuple(
 )
 GRAPH_PATHS |= set(GATES_VOID_ABI_CLASS_PTRS_GRAPH)
 
+WIDE_DEADLINE_GRAPH = {
+    'ci/managed-check/recovery_broker.py': ('22a4cce5519019c86534849930a0f5704a5b7ee9f0b00d4eb06ede8f8869b51d', 'fa7163ccf7587a923d0497c8b4c231bc70bf95fdcf2a179c6eb49e6a4e94612f'),
+    'ci/managed-check/bundle.sha256': ('66f6483d3c51dae6b9719530ce44a519d7270580837f6cf4d504ecebbbc3bd90', 'd0b16ff08f0c5b1f939e09c238b50a449896199acfcbcc4ed501ef4eb55244f4'),
+}
+GRAPH_CHANGES += (WIDE_DEADLINE_GRAPH,) + tuple(
+    advance_graph(previous, WIDE_DEADLINE_GRAPH)
+    for previous in GRAPH_CHANGES
+    if BUNDLE in previous and previous[BUNDLE][1] == WIDE_DEADLINE_GRAPH[BUNDLE][0]
+)
+GRAPH_PATHS |= set(WIDE_DEADLINE_GRAPH)
+
+FAST_COMPILER_V2_GRAPH = {
+    'ci/managed-check/base_cache.py': ('2798fab46515ace3e84df8ceb5fadd2b9b8ac12166c3bf9edfbe125cd5f6b360', '90b214ac842308796657c99537449d7b1a8c08220c052db6992b2330683771a7'),
+    'ci/managed-check/common.py': ('7f06a79cf2e215dfb1b680c262c91f949ef9605fd89b0f0dd378d1fe7a3c3189', '916936aecd8249f599a40dc3ae70cafca9f6da5218fc31d323eeca9089011fbd'),
+    'ci/managed-check/compare.py': ('9161ea0a99eb48ef2ecd899136c2915136f323aa5ed67838216610d104232599', 'cdad0e8ae3c9a560d50ed58b0835441b876b35ac371812ad3fe9c6899d90cbfd'),
+    'ci/managed-check/bundle.sha256': ('d0b16ff08f0c5b1f939e09c238b50a449896199acfcbcc4ed501ef4eb55244f4', '179ec16d3cf3d7862d470e7851f6fe70c6dd87ab82150184e05f7b9c0d8e618f'),
+}
+GRAPH_CHANGES += (FAST_COMPILER_V2_GRAPH,) + tuple(
+    advance_graph(previous, FAST_COMPILER_V2_GRAPH)
+    for previous in GRAPH_CHANGES
+    if BUNDLE in previous and previous[BUNDLE][1] == FAST_COMPILER_V2_GRAPH[BUNDLE][0]
+    and all(previous[path][1] == FAST_COMPILER_V2_GRAPH[path][0]
+            for path in previous.keys() & FAST_COMPILER_V2_GRAPH.keys())
+)
+GRAPH_PATHS |= set(FAST_COMPILER_V2_GRAPH)
+
+WAVE2_SPEED_GRAPH = {
+    'ci/header-witness/inline_ancestry.py': ('e97c4b16ac30a3bb05cccdf4e2e5d6ae97146a1fab20be6e1431bb988e29b00b', '5b56a5d02af857c2d9c4067a19027f1cb61d87020c869a08a80f55b8cac9bfdd'),
+    'ci/header-witness/bundle.sha256': ('1b9db91931d7a2de32e6f6280a41fae2fcdb4dde47488446adf07603dedc7443', '579c30880ee582825aeed06d79890f20cc921a544d2a6113de8b664fbad289ec'),
+    'ci/managed-check/base_cache.py': ('90b214ac842308796657c99537449d7b1a8c08220c052db6992b2330683771a7', '2f10c92e74203185b092f7e413579efdfed78a2825d1076acfef1ab506b309ad'),
+    'ci/managed-check/compare.py': ('cdad0e8ae3c9a560d50ed58b0835441b876b35ac371812ad3fe9c6899d90cbfd', '638b87c898851f3e310b4363d816b7dd3e541ac478fcf0773ee9fa266aec0b83'),
+    'ci/managed-check/merge_queue_plan.py': ('1ca6a8ccca7319d0c12bfe2f67ec70b8f3f43227a59f3bdaf1728b319cecbde3', 'be7352049555e4e2db3de772d830584bd7398f230ecb7726866c64d13661a52d'),
+    'ci/managed-check/bundle.sha256': ('179ec16d3cf3d7862d470e7851f6fe70c6dd87ab82150184e05f7b9c0d8e618f', 'afd19af8c67a03b05313b717488eba5c60ba1bbbed516779eff23b2e7258c33c'),
+}
+GRAPH_CHANGES += (WAVE2_SPEED_GRAPH,) + tuple(
+    advance_graph(previous, WAVE2_SPEED_GRAPH)
+    for previous in GRAPH_CHANGES
+    if BUNDLE in previous and previous[BUNDLE][1] == WAVE2_SPEED_GRAPH[BUNDLE][0]
+    and all(previous[path][1] == WAVE2_SPEED_GRAPH[path][0]
+            for path in previous.keys() & WAVE2_SPEED_GRAPH.keys())
+)
+GRAPH_PATHS |= set(WAVE2_SPEED_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2
@@ -1329,8 +1375,8 @@ def publication_path(root, parent, main, file):
             or ("/" not in file and file.endswith(".md")))
 
 
-def source_changes(root, parent, main):
-    """Return the dirty source paths, or None if the transition needs a full rebuild."""
+def _direct_transition(root, parent, main):
+    """Return (changed, old_tus, new_tus, bundle_pair) for one direct diff, or None."""
     data = git(root, "diff-tree", "-r", "--raw", "-z", "--no-commit-id", "--no-renames",
                "--no-ext-diff", parent, main, "--")
     if len(data) > MAX_DIFF_BYTES:
@@ -1360,7 +1406,68 @@ def source_changes(root, parent, main):
                 or info[:2] != [b":100644", b"100644"] or info[4] != b"M"):
             return None
         changed.add(file.casefold())
-    return changed
+    old_only = move["old_tus"] if move else frozenset()
+    new_only = move["new_tus"] if move else frozenset()
+    transition = graph_change(root, parent, main)
+    bundle_pair = transition.get(BUNDLE) if transition else None
+    return changed, old_only, new_only, bundle_pair
+
+
+def compose_transition(root, parent, main):
+    """Return (changed, old_tus, new_tus, bundle_pair), composing consecutive first-parent steps if needed."""
+    direct = _direct_transition(root, parent, main)
+    if direct is not None:
+        return direct
+    try:
+        chain = git(root, "rev-list", "--first-parent", "--reverse", "--max-count",
+                    str(ANCESTOR_LIMIT + 1), f"{parent}..{main}").decode("ascii").splitlines()
+    except (OSError, ValueError, CalledProcessError):
+        return None
+    if len(chain) < 2 or len(chain) > ANCESTOR_LIMIT:
+        return None
+    try:
+        first_parent = git(root, "rev-parse", chain[0] + "^1").decode("ascii").strip()
+    except (OSError, ValueError, CalledProcessError):
+        return None
+    if first_parent != parent:
+        return None
+    changed = set()
+    old_tus = set()
+    new_tus = set()
+    bundle_pair = None
+    prev = parent
+    for cur in chain:
+        step = _direct_transition(root, prev, cur)
+        if step is None:
+            return None
+        step_changed, step_old, step_new, step_bundle = step
+        changed |= step_changed
+        for tu in step_old:
+            if tu in new_tus:
+                new_tus.remove(tu)
+            else:
+                old_tus.add(tu)
+        for tu in step_new:
+            if tu in old_tus:
+                old_tus.remove(tu)
+                changed.add(tu.casefold())
+            else:
+                new_tus.add(tu)
+        if step_bundle is not None:
+            if bundle_pair is None:
+                bundle_pair = step_bundle
+            elif bundle_pair[1] == step_bundle[0]:
+                bundle_pair = (bundle_pair[0], step_bundle[1])
+            else:
+                return None
+        prev = cur
+    return changed, frozenset(old_tus), frozenset(new_tus), bundle_pair
+
+
+def source_changes(root, parent, main):
+    """Return the dirty source paths, or None if the transition needs a full rebuild."""
+    res = compose_transition(root, parent, main)
+    return res[0] if res is not None else None
 
 
 def unaffected(evidence, changed):
@@ -1384,13 +1491,12 @@ def inherited(root, main, snapshot, *, warn=print):
         parent = old.get("sha", "")
         if not isinstance(parent, str) or not OID.fullmatch(parent) or parent not in predecessors(root, main):
             return {}
-        if (changed := source_changes(root, parent, main)) is None:
+        composed = compose_transition(root, parent, main)
+        if composed is None:
             return {}
+        changed, old_only, new_only, bundle_pair = composed
         tree = git(root, "rev-parse", parent + "^{tree}").decode().strip()
         units = authoritative_units(root, main)
-        move = tu_move_change(root, parent, main)
-        old_only = move["old_tus"] if move else frozenset()
-        new_only = move["new_tus"] if move else frozenset()
         old_set, unit_set = set(old["evidence"]), set(units)
         if (not (old_only <= old_set) or not (new_only <= unit_set)
                 or (old_only & unit_set) or (new_only & old_set)
@@ -1403,8 +1509,6 @@ def inherited(root, main, snapshot, *, warn=print):
         if not all(safe_tu(item["tu"]) for item in requests):
             return {}
         identity = header(parent, tree)
-        transition = graph_change(root, parent, main)
-        bundle_pair = transition.get(BUNDLE) if transition else None
         if bundle_pair and identity["policy"] == bundle_pair[1]:
             identity["policy"] = bundle_pair[0]
         return unaffected(cached_pairs(old, identity, requests), changed)
