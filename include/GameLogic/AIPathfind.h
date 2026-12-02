@@ -106,6 +106,8 @@ typedef char PathfindRequestRingSize[(sizeof(PathfindRequestRing) == 0x808) ? 1 
 // Wall layers: 17..64 (0x002E6E8A; IsPointOnWall 0x002E940F treats any layer
 // above 16 as a wall and GetWallHeight 0x002EF68C calls this).
 Bool isWallLayer(Int layer);
+Bool Rva001E3679(Int layer);
+ICoord2D *Rva002E7875WorldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
 
 // A cell's world position (0x002E79A8): the cell's centre (or near corner when
 // centerInCell is false) at the terrain or layer height.
@@ -335,6 +337,13 @@ public:
 	void TightenPath(Object *, const LocomotorSet &, Coord3D *, const Coord3D *);	// 0x002fc95e N:ledger
 	Path * FindPath(Object *, const LocomotorSet &, const Coord3D *, const Coord3D *, Bool *);	// 0x002fd344 N:ledger
 	static void classifyMapCell(Int, Int, PathfindCell *);	// 0x0052e11a N:ledger
+	void setTriggerAreaFlag18(PolygonTrigger *area, Bool set);
+	void classifyFence(Object *fenceObject, Bool insertFence);
+	Bool classifyWallMapCell(Int x, Int y, PathfindCell *cell, PolygonTrigger *polygon, Int layer, Bool insert);
+	void rva0052E914(Int i, Int j, PathfindCell *cell, Bridge *bridge, Bool update, PathfindCell *otherCell, Real otherHeight);
+	void updateBridge(Bridge *bridge, Bool update);
+	void updateLayersAndBridges();
+	PathfindLayerEnum getLayerForPosition(Object *obj, Coord3D pos);
 	void ClassifyWall(Object *, Bool);	// 0x0052f63f N:ledger
 
 protected:
@@ -386,7 +395,11 @@ public:
 	Bridge *m_bridgeList;					// +0x5C (provisional; IsPointOnRamp walks it)
 	PathfindLayer m_layers[LAYER_LAST + 1];			// +0x60
 	PathfindZoneManager m_zoneManager;			// +0x460
-	UnsignedByte m_unk0x1BEA4[0x1BFBC - (0x460 + sizeof(PathfindZoneManager))];	// zone manager tail and gap
+	UnsignedByte m_unk0x1BEA4[0x10];
+	Bool m_bridgesDirty;
+	Bool m_wallsDirty;
+	UnsignedByte m_unk0x1BEB6[6];
+	Real m_wallLayerHeights[64];
 	AsciiString m_unk0x1BFBC[64];				// +0x1BFBC
 	Int m_unk0x1C0BC[64];					// +0x1C0BC cleared by the ctor
 	UnsignedInt m_unk0x1C1BC;				// +0x1C1BC

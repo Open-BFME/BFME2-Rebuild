@@ -10,6 +10,15 @@ struct Coord3D;
 struct RGBColor;
 class ScriptAction;
 class Xfer;
+class ContainModuleInterface;
+class HordeContainInterface;
+
+// The destination container and the source horde interface of a scripted transfer.
+struct ContainTransfer
+{
+	ContainModuleInterface *m_contain;
+	HordeContainInterface *m_horde;
+};
 // The base of ScriptActions: its own table is 0x0081FD98 (slot 0 the out-of-line destructor 0x003BA6B4,
 // slots 1/9/10 and 14..17 pure), over SubsystemInterface. ScriptActions' ctor 0x003BD56C stores its own table
 // 0x00C1FE48 after SubsystemInterface() and its destructor 0x003BD582 restores this base's table 0x00C1FD98.
@@ -137,6 +146,8 @@ public:
   void doTeamExitAllBuildings(const AsciiString &);	// 0x003C8E2B
 protected:
   void doTeamAvailableForRecruitment(const AsciiString &, Bool);
+protected:
+  void doResetMusicScripting(Bool);
 protected:
   void doTeamSetRecruitableFlags(const AsciiString &, Int);	// 0x003C0F09
 public:

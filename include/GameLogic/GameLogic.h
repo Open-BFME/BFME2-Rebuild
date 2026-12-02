@@ -37,6 +37,7 @@ class Drawable;
 class CommandButton;
 class Xfer;
 class GameMessage;
+class MemoryReadFile;
 class InvisibilityManager;
 class LoadScreen;
 class WindowLayout;
@@ -118,6 +119,7 @@ public:
 	void deselectObject(Object *obj, UnsignedInt playerMask, Bool affectClient);	// 0x0023C9F8
 	void processCommandList();		// 0x0023CAA3
 	UnsignedInt getCRC(Int mode);		// 0x0023CB2C
+	void ProcessCRC(UnsignedInt crc, Int playerIndex, UnsignedInt frame, GameMessage *msg, Bool forced, MemoryReadFile *stream);
 	UnsignedByte isGamePaused();		// 0x0023CD97, returns m_gamePaused
 	Bool isInMultiplayerGame();		// 0x00042235
 	void lastHeardFrom(Int playerId);	// 0x0023CF1C
@@ -157,6 +159,7 @@ public:
 	void rva0023CD9E(Bool paused, Int mode, Bool affectInput);	// 0x0023CD9E
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
+	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
 
 	UnsignedInt getFrame() const { return m_frame; }
 	Bool getCommandButtonOverride(const AsciiString &commandSetName, Int slot, const CommandButton **button);	// looks up (slot, command set name) in the override tree at +0x24 and hands back its CommandButton

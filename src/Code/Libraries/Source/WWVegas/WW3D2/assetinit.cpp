@@ -9,6 +9,11 @@
 #include <windows.h>
 #include <string.h>
 #include <wchar.h>
+#include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
+
+extern AsciiString AssetBuilderModDirectory;
+
 bool AssetInitRunTextureBuilder = true;
 bool AssetInitRunModelBuilder = true;
 bool AssetInitRunShaderBuilder = true;
@@ -108,9 +113,25 @@ void rva0012CA41()
 // FUNCTION: BFME2 0x0012CA49 size=122 name=?Rva0012CA49Run@@YAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0012CAC3 size=82 name=?Rva0012CAC3Run@@YA_NXZ evidence=?:placeholder tier=A
-
+bool Rva0012CAC3Run()
+{
+	bool succeeded = ExecuteTextureAssetBuilder(0);
+	if (AssetBuilderModDirectory.isNotEmpty())
+	{
+		succeeded |= ExecuteTextureAssetBuilder(UnicodeString(AssetBuilderModDirectory).str());
+	}
+	return succeeded;
+}
 // FUNCTION: BFME2 0x0012CB15 size=82 name=?Rva0012CB15Run@@YA_NXZ evidence=?:placeholder tier=A
-
+bool Rva0012CB15Run()
+{
+	bool succeeded = ExecuteAssetCacheBuilder(0);
+	if (AssetBuilderModDirectory.isNotEmpty())
+	{
+		succeeded |= ExecuteAssetCacheBuilder(UnicodeString(AssetBuilderModDirectory).str());
+	}
+	return succeeded;
+}
 // FUNCTION: BFME2 0x0012CB67 size=1081 name=?Rva0012CB67@@YA_NPAU_iobuf@@_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0012CFA0 size=757 name=?InitializeAssetManager@@YA_NVAsciiString@@0_N@Z evidence=N:ledger tier=A

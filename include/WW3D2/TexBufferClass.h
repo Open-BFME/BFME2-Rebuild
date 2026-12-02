@@ -24,6 +24,9 @@ public:
 	TexBufferClass(int count, const char *msg);		// 0x0015D080
 	TexBufferClass(const TexBufferClass &that);		// 0x0015D0C0
 	virtual ~TexBufferClass(void);
+
+	void Set_Element(int index, const TextureAsset &tex);
+	TextureAsset Get_Element(int index);
 };
 
 #endif

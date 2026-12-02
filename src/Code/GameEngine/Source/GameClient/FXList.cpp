@@ -550,6 +550,13 @@ void RayEffectFXNugget::doFXPos(const Coord3D *primary, const Matrix3D *primaryM
 }
 
 // FUNCTION: BFME2 0x001E0301 size=32 name=?rva001E0301@Rva001E0301@@UAEXHH@Z evidence=?:placeholder tier=A
+// The ray's thing template brings its assets.
+void RayEffectFXNugget::GetAssetList(AssetList &assets, Int context) const
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_name);
+	if (tmpl != NULL)
+		const_cast<ThingTemplate *>(tmpl)->GetAssetList((Int)&assets, context);
+}
 
 // FUNCTION: BFME2 0x001E0321 size=82 name=??0LightPulseFXNugget@@QAE@XZ evidence=N:ledger tier=A
 LightPulseFXNugget::LightPulseFXNugget() :

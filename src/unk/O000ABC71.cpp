@@ -5,4 +5,22 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x000ABC71 size=86 name=?getRGBDataForWidth@TileData@@QAEPAEH@Z evidence=N:ledger tier=B hypothesis:name:invented
+#include "GameClient/TileData.h"
+
+UnsignedByte *TileData::getRGBDataForWidth(Int width)
+{
+	if (width == 32)
+		return m_tileDataMip32Bytes;
+	if (width == 16)
+		return m_tileDataMip16Bytes;
+	if (width == 8)
+		return m_tileDataMip8Bytes;
+	if (width == 4)
+		return m_tileDataMip4Bytes;
+	if (width == 2)
+		return m_tileDataMip2Bytes;
+	if (width == 1)
+		return m_tileDataMip1Bytes;
+	return m_tileDataBytes;
+}
 

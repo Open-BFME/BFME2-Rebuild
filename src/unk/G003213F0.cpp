@@ -7,10 +7,40 @@
 #include "GameClient/DisplayString.h"
 #include "GameClient/DisplayStringManager.h"
 #include "Common/UnicodeString.h"
+#include "GameClient/KeyDefs.h"
+#include "GameClient/Keyboard.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G003213F0 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x003213F0 size=77 name=?GadgetStaticTextInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+WindowMsgHandledType GadgetStaticTextInput(GameWindow *window, UnsignedInt msg, UnsignedInt mData1, UnsignedInt mData2)
+{
+	switch (msg)
+	{
+		case 0x15:
+			switch (mData1)
+			{
+				case KEY_DOWN:
+				case KEY_RIGHT:
+				case KEY_TAB:
+					// A static text should never be a tab stop, but guard against it.
+					if (mData2 & KEY_STATE_DOWN)
+						window->winNextTab();
+					break;
+				case KEY_UP:
+				case KEY_LEFT:
+					if (mData2 & KEY_STATE_DOWN)
+						window->winPrevTab();
+					break;
+				default:
+					return MSG_IGNORED;
+			}
+			break;
+		default:
+			return MSG_IGNORED;
+	}
+	return MSG_HANDLED;
+}
 // FUNCTION: BFME2 0x0032143D size=87 name=?GadgetStaticTextSetFont@@YAXPAVGameWindow@@PAVGameFont@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void GadgetStaticTextSetFont(GameWindow *window, GameFont *font)
 {

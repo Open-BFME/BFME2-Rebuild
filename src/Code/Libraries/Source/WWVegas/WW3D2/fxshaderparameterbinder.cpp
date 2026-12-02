@@ -6,9 +6,36 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <string.h>
 #include "WW3D2/FXShaderParameterBinder.h"
+#include "WW3D2/FXShaderParameterSourceNamespace.h"
+
+static std::vector<FXShaderParameterBinder::NamespaceEntry> *s_shaderNamespaces = NULL;
 
 // FUNCTION: BFME2 0x0015306D size=124 name=?ResolveBindings@FXShaderParameterBinder@@QAEXPBD0@Z evidence=N:ledger tier=B hypothesis:K
+void FXShaderParameterBinder::ResolveBindings(const char *name, const char *parameter)
+{
+	const char *dot = strchr(name, '.');
+	if (!dot)
+		return;
+
+	unsigned int prefixLen = dot - name;
+	if (prefixLen >= 64)
+		return;
+
+	char prefix[64];
+	strncpy(prefix, name, prefixLen);
+	prefix[prefixLen] = '\0';
+
+	for (std::vector<NamespaceEntry>::iterator it = s_shaderNamespaces->begin(); it != s_shaderNamespaces->end(); ++it)
+	{
+		if (_strcmpi(it->Name, prefix) == 0)
+		{
+			it->Source->ResolveBindings(dot + 1, parameter, this);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001530E9 size=224 name=?Rva001530E9Parse@@YAXPBDRAX@Z evidence=?:placeholder tier=B hypothesis:K
 

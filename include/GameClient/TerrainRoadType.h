@@ -4,7 +4,7 @@
 #include "Common/AudioEventRef.h"
 class INI;
 struct FieldParse;
-enum BridgeTowerType;
+enum BridgeTowerType { BRIDGE_TOWER_FROM_LEFT = 0, BRIDGE_MAX_TOWERS = 4 };
 // Target newRoad2DB57F/newBridge2DB64E allocate14C; ctor2DB1CA and dtor2DB311
 // establish no base and the sole destructor slot in table803E24. Field tables
 // 8039E8/803A28 supply the named offsets; ZH TerrainRoads.h supplies names.
