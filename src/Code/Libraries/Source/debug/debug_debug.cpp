@@ -759,6 +759,15 @@ void Debug::SetWindowed(bool windowed)
 // FUNCTION: BFME2 0x000398A0 size=80 name=__heap_abort evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000398F0 size=42 name=?bfmeFormatToBuffer88A640@@YAXPBDZZ evidence=N:ledger tier=A
+void bfmeFormatToBuffer88A640(const char *format, ...)
+{
+	char buffer[512];
+	va_list args;
+
+	va_start(args, format);
+	_vsnprintf(buffer, sizeof(buffer) - 1, format, args);
+	va_end(args);
+}
 
 // FUNCTION: BFME2 0x00039A60 size=194 name=?UpdateFrameStatus@Rva0088A7E0Debug@@QAEXAAURva0088A7E0FrameHashEntry@@@Z evidence=?:placeholder tier=A
 
