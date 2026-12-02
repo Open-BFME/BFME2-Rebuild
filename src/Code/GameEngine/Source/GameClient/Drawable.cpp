@@ -315,6 +315,20 @@ const GeometryInfo *Drawable::getGeometryInfo(Int index) const
 }
 
 // FUNCTION: BFME2 0x00271058 size=61 name=?setID@Drawable@@QAEXPAX@Z evidence=N:ledger tier=A
+void Drawable::setID(DrawableID id)
+{
+	if (m_id == id)
+		return;
+
+	// The lookup table is keyed by ID, so the old entry goes before the new one is added.
+	if (m_id != INVALID_DRAWABLE_ID)
+		TheGameClient->removeDrawableFromLookupTable(this);
+
+	m_id = id;
+
+	if (m_id != INVALID_DRAWABLE_ID)
+		TheGameClient->addDrawableToLookupTable(this);
+}
 
 // FUNCTION: BFME2 0x00271095 size=25 name=?rva00271095@Drawable@@UAEXXZ evidence=?:placeholder tier=A
 void Drawable::preloadAssets()
