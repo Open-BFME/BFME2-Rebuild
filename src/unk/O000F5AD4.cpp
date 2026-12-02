@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented
+#include "GameClient/W3DShaderManager.h"
+
 // FUNCTION: BFME2 0x000F5AD4 size=111 name=?rva000F5AD4@ShroudTextureShader@@EAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000F5B43 size=19 name=?Rva000F5B43Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:Z
@@ -16,6 +18,7 @@
 // FUNCTION: BFME2 0x000F5D3B size=1489 name=?set@ShroudTextureShader@@EAEHH@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000F630C size=20 name=?canRenderToTexture@W3DShaderManager@@SA_NXZ evidence=N:ledger tier=B hypothesis:Z
+bool (*canRenderToTextureCopy)(void) = W3DShaderManager::canRenderToTexture;
 
 // FUNCTION: BFME2 0x000F6329 size=12 name=?rva000F6329@Rva000F6329@@QAE_NPA_NH@Z evidence=?:placeholder tier=B hypothesis:Z
 

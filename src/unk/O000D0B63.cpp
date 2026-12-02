@@ -50,6 +50,10 @@ NameKeyType W3DBoatWakeModelDraw::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x000D0CD8 size=31 name=??0W3DBoatWakeModelDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DBoatWakeModelDrawModuleData::W3DBoatWakeModelDrawModuleData()
+	: m_modelName(), m_offset(0.0f, 0.0f, 0.0f)
+{
+}
 
 // FUNCTION: BFME2 0x000D0CF7 size=17 name=?buildFieldParse@W3DBoatWakeModelDrawModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DBoatWakeModelDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)

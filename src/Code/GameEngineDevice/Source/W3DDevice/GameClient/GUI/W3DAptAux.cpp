@@ -16,7 +16,19 @@
 // FUNCTION: BFME2 0x000A923E size=31 name=?Rva000A923EReleaseString@@YAXPAVRva000A923EString@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A925D size=69 name=?rva000A925D@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A92A2 size=7 name=?Rva000A92A2Get@@YAMXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+// The width of the reference resolution Apt movies are authored for.
+Real getAptAuthoringWidth()
+{
+	return 1024.0f;
+}
+
 // FUNCTION: BFME2 0x000A92A9 size=7 name=?Rva000A92A9Get@@YAMXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+// The height of the reference resolution Apt movies are authored for.
+Real getAptAuthoringHeight()
+{
+	return 768.0f;
+}
+
 // FUNCTION: BFME2 0x000A92B0 size=585 name=?Rva000A92B0SetMatrix@@YAXPBUAptRenderTransform@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A94F9 size=66 name=?rva000A94F9@@YAXAAVCoord2D@@0ABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A9570 size=569 name=?bfmeTouch982C@BfmeT982@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file

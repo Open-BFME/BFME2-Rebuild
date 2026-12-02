@@ -215,8 +215,18 @@ Bool Player::rva002A9CB8()
 }
 
 // FUNCTION: BFME2 0x002A9CCA size=20 name=?rva002A9CCA@Rva002A9BF2@@QAEXH@Z evidence=?:placeholder tier=A
+void Player::setTeamDelaySeconds(Int seconds)
+{
+	if (m_ai)
+		m_ai->m_teamSeconds = seconds;
+}
 
 // FUNCTION: BFME2 0x002A9CDE size=18 name=?guardSupplyCenter@Rva002A9CDE@@QAEXHH@Z evidence=?:placeholder tier=A
+void Player::guardSupplyCenter(Team *team, Int minSupplies)
+{
+	if (m_ai)
+		m_ai->guardSupplyCenter(team, minSupplies);
+}
 
 // FUNCTION: BFME2 0x002A9CF0 size=18 name=?preTeamDestroy@Rva002A9CF0@@QAEXH@Z evidence=?:placeholder tier=A
 void Player::preTeamDestroy(const Team *team)
@@ -254,8 +264,18 @@ Int Player::getSupplyBoxValue()
 }
 
 // FUNCTION: BFME2 0x002A9DB8 size=23 name=?rva002A9DB8@Rva002A9DB8@@QAEPAXH@Z evidence=?:placeholder tier=A
+void Player::selectSkillset(Int skillset)
+{
+	if (m_ai)
+		m_ai->selectSkillset(skillset);
+}
 
 // FUNCTION: BFME2 0x002A9DCF size=29 name=?rva002A9DCF@Rva002A9DCF@@QAEXPAX@Z evidence=?:placeholder tier=A
+void Player::buildSpecificTeam(TeamPrototype *team)
+{
+	if (m_ai)
+		m_ai->buildSpecificAITeam(team, true);
+}
 
 // FUNCTION: BFME2 0x002A9DEC size=18 name=?rva002A9DEC@Rva002A9DEC@@QAEXH@Z evidence=?:placeholder tier=A
 void Player::buildUpgrade(const AsciiString &upgrade)
@@ -265,6 +285,11 @@ void Player::buildUpgrade(const AsciiString &upgrade)
 }
 
 // FUNCTION: BFME2 0x002A9DFE size=39 name=?recruitSpecificTeam@Rva002A9DFE@@QAEXPAXM0@Z evidence=?:placeholder tier=A
+void Player::recruitSpecificTeam(TeamPrototype *team, Real recruitRadius, const Coord3D *pos)
+{
+	if (m_ai)
+		m_ai->recruitSpecificAITeam(team, recruitRadius, pos);
+}
 
 // FUNCTION: BFME2 0x002A9E25 size=17 name=?rva002A9E25@Player@@QAEXM@Z evidence=?:placeholder tier=A
 void Player::rva002A9E25(Real v)
@@ -310,8 +335,18 @@ Int Player::getLightPoints() const
 // FUNCTION: BFME2 0x002A9ED9 size=34 name=?rva002A9ED9@Player@@QAE_NPBVSpecialPowerTemplate@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A9EFB size=20 name=?rva002A9EFB@Rva002A9EFB@@QAEXH@Z evidence=?:placeholder tier=A
+void Player::removeLightPoints(Int points)
+{
+	m_lightPoints -= points;
+	if (m_lightPoints < 0)
+		m_lightPoints = 0;
+}
 
 // FUNCTION: BFME2 0x002A9F0F size=8 name=?clear@Rva002A9F0FDwordClearer@@QAEXXZ evidence=?:placeholder tier=A
+void Player::clearLightPoints()
+{
+	m_lightPoints = 0;
+}
 
 // FUNCTION: BFME2 0x002A9F35 size=30 name=?rva002A9F35@Rva002A9F17@@QAEXPBX@Z evidence=?:placeholder tier=A
 
@@ -424,6 +459,19 @@ bool Player::doesObjectQualifyForBattlePlan(Object *obj) const
 }
 
 // FUNCTION: BFME2 0x002AA123 size=42 name=?rva002AA123@Rva002AA123@@QAEHH@Z evidence=?:placeholder tier=A
+Int Player::getBattlePlanCount(Int plan) const
+{
+	switch (plan)
+	{
+	case 1:
+		return m_bombardBattlePlans;
+	case 2:
+		return m_holdTheLineBattlePlans;
+	case 3:
+		return m_searchAndDestroyBattlePlans;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002AA164 size=18 name=?getCurrentSelectionAsAIGroup@Player@@QAEXPAVAIGroup@@@Z evidence=N:ledger tier=A
 void Player::getCurrentSelectionAsAIGroup(AIGroup *group)

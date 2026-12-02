@@ -16,7 +16,17 @@ extern Eva *TheEva;
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x001DCDAF size=143 name=?rva001DCDAF@EvaEventStatus@@QAE_NPBUEvaEvent@@PBUCoord3D@@1@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x001DCE3E size=14 name=?rva001DCE3E@EvaEventStatus@@QAEXXZ evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-held-object-same-path
+void EvaEventStatus::clearAboutToPlay()
+{
+    m_aboutToPlayTime = -1.0f;
+}
+
 // FUNCTION: BFME2 0x001DCE4C size=31 name=?rva001DCE4C@EvaEventStatus@@QAEMPBUArg001DCDAF@@@Z evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-held-object-same-path
+float EvaEventStatus::getAboutToPlayTimeRemaining(const EvaEvent *info) const
+{
+    return (float)info->m_expirationTime - m_aboutToPlayTime;
+}
+
 // FUNCTION: BFME2 0x001DCE6B size=279 name=?getPlayPositionForEvent@EvaEventStatus@@QBE?AUEvaCoord@@PBUArg001DCDAF@@PAVPlayer@@PAUEvaWorldMapPlayer@@@Z evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x001DCF82 size=71 name=?rva001DCF82@Rva001DCF82@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x001DCFC9 size=28 name=?rva001DCFC9@Eva@@QAEXPAVINI@@PAX@Z evidence=?:placeholder

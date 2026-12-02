@@ -48,6 +48,10 @@ void GlobalWeatherSystem::parseWeatherData(INI *ini)
 // FUNCTION: BFME2 0x00318588 size=133 name=??0GlobalWeatherSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 
 // FUNCTION: BFME2 0x0031860D size=6 name=?name@Rva0031860DNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+const char *GlobalWeatherSystem::GetSnapshotName() const
+{
+	return "GlobalWeatherSystem";
+}
 
 // FUNCTION: BFME2 0x00318637 size=110 name=??1GlobalWeatherSystem@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 
