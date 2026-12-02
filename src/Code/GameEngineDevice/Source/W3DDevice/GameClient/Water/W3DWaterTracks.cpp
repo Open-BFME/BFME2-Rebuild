@@ -70,6 +70,26 @@ WaterTracksObj *WaterTracksRenderSystem::bindTrack(waveType type)
 }
 
 // FUNCTION: BFME2 0x000FE001 size=100 name=?releaseTrack@WaterTracksRenderSystem@@QAEXPAUFeNode@@@Z evidence=N:ledger tier=B hypothesis:Z
+void WaterTracksRenderSystem::unbindTrack(WaterTracksObj *mod)
+{
+	if (mod == NULL)
+		return;
+
+	// remove module from used list
+	if (mod->m_nextSystem)
+		mod->m_nextSystem->m_prevSystem = mod->m_prevSystem;
+	if (mod->m_prevSystem)
+		mod->m_prevSystem->m_nextSystem = mod->m_nextSystem;
+	else
+		m_usedModules = mod->m_nextSystem;
+
+	// add module to free list
+	mod->m_prevSystem = NULL;
+	mod->m_nextSystem = m_freeModules;
+	if (m_freeModules)
+		m_freeModules->m_prevSystem = mod;
+	m_freeModules = mod;
+}
 
 // FUNCTION: BFME2 0x000FE065 size=291 name=?ReAcquireResources@WaterTracksRenderSystem@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 
@@ -77,7 +97,28 @@ WaterTracksObj *WaterTracksRenderSystem::bindTrack(waveType type)
 
 // FUNCTION: BFME2 0x000FE1AC size=91 name=?rva000FE1AC@WaterTracksRenderSystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
+static inline bool equalVector2(const Vector2 &a, const Vector2 &b)
+{
+	bool a0b0(a[0] == b[0]);
+	bool a1b1(a[1] == b[1]);
+	return (a0b0 & a1b1);
+}
+
 // FUNCTION: BFME2 0x000FE207 size=137 name=?findTrack@WaterTracksRenderSystem@@QAEPAUFeNode@@PBM0H@Z evidence=N:ledger tier=B hypothesis:K
+WaterTracksObj *WaterTracksRenderSystem::findTrack(Vector2 &start, Vector2 &end, waveType type)
+{
+	WaterTracksObj *mod = m_usedModules;
+
+	while (mod)
+	{
+		if (equalVector2(mod->m_initEndPos, end) &&
+			equalVector2(mod->m_initStartPos, start) &&
+			mod->m_type == type)
+			return mod;
+		mod = mod->m_nextSystem;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x000FE290 size=19 name=?bfmeResetSH@BfmeThingSH@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
