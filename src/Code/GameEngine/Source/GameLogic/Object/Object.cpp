@@ -2613,6 +2613,12 @@ void Object::setDisabled(DisabledType type)
 // FUNCTION: BFME2 0x00291EB1 size=1016 name=?setTriggerAreaFlagsForChangeInPosition@Object@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002922A9 size=48 name=?goDownOnCorpse@Object@@QAEXPAV1@@Z evidence=N:ledger tier=A
+void Object::goDownOnCorpse(Object *corpse)
+{
+	SpecialPowerModuleInterface *power = findSpecialPowerModuleInterface((SpecialPowerType)0x8B);
+	if (power)
+		doSpecialPowerAtLocation(power->getSpecialPowerTemplate(), corpse->getPosition(), 2, false);
+}
 
 // FUNCTION: BFME2 0x002922D9 size=87 name=?rva002922D9@Object@@QAE_NPBVCommandButton@@@Z evidence=?:placeholder tier=A
 Bool Object::hasCommandButton(const CommandButton *button)

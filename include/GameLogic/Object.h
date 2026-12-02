@@ -185,6 +185,7 @@ public:
 	Bool hasSpecialPower(SpecialPowerType type) const;	// 0x0028D8EB (Zero Hour's name): the bit test 0x001E4426 on m_specialPowerBits (+0x3A4); ScriptConditions 0x003E73E7, 0x003E9062 call it
 	SpecialPowerCompletionDie *findSpecialPowerCompletionDie() const;	// 0x0028BE2B
     SpecialPowerModuleInterface *findSpecialPowerModuleInterface(SpecialPowerType) const;
+    void goDownOnCorpse(Object *corpse);	// uses the object's special power 0x8B at the corpse's position
     Real GetRelativeAngle(const Coord3D *) const;
     void rva0028D412(const Matrix3D *);
     Real rva002C97E8(const Coord3D *, const Coord3D *) const;
