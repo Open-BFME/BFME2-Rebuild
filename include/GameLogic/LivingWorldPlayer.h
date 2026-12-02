@@ -5,6 +5,7 @@
 #include "Common/AsciiString.h"
 #include "Common/UpgradeMaskType.h"
 #include "Common/Vector.h"
+#include "GameLogic/LivingWorldScoreKeeper.h"
 
 // One revival-unit record: 0xD8 bytes, the id at +0xAC. Its name is not recovered.
 struct RevivalUnitRecord
@@ -54,7 +55,12 @@ private:
 	unsigned char m_unk0x1C4[0x1D8 - 0x1C4];		// +0x1C4 not yet recovered
 	// The constructor clears all 0x80 bytes, and AddUpgrade indexes by UpgradeTemplate::getMaskIndex.
 	UpgradeMaskType m_upgradeMask;
-	unsigned char m_unk0x258[0x3C4 - 0x258];
+	unsigned char m_unk0x258[0x2C8 - 0x258];
+public:
+	// Player::accumulateRTSBattleStatsIntoLivingWorldScoreKeeper folds the battle's score into it.
+	LivingWorldScoreKeeper m_scoreKeeper;		// +0x2C8
+private:
+	unsigned char m_unk0x2CC[0x3C4 - 0x2CC];
 	// getNumHumanPlayers includes eliminated players only when requested.
 	bool m_isEliminated;
 };
