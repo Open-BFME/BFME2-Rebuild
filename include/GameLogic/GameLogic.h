@@ -21,6 +21,7 @@
 #ifndef BFME2_GAMELOGIC_H
 #define BFME2_GAMELOGIC_H
 
+#include <set>
 #include "Common/GameType.h"
 #include "Common/Snapshot.h"
 #include "Common/STLTypedefs.h"
@@ -66,7 +67,11 @@ typedef _STL::list<Object *, FreelistAllocator<Object *> > ObjectPointerList;
 class DOTManager
 {
 public:
+	virtual void DoXfer(Xfer *xfer);	// slot 3, 0x0043B920
 	UnsignedInt rva0043B72D(Int objectID);	// 0x0043B72D
+
+private:
+	_STL::set<Int> m_objects;	// +0x04
 };
 
 // One object table-of-contents record: a template name and the short ID a save file uses

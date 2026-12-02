@@ -33,9 +33,11 @@ struct Rva0030B7C2Point	// the point argument of the containment test (two float
 
 void Rva0030B31ASwap(Region2D *first, Region2D *second);	// swaps two rectangles
 
-class AreaPolygonBase
+struct AreaPolygonBase
 {
 public:
+	AreaPolygonBase(const AreaPolygonBase &that);	// copies the vertices and the bounds values
+	AreaPolygonBase &operator=(const AreaPolygonBase &that);
 	void setPoint(Int index, const BfmeE8 &point);	// replaces a vertex, or appends one at the end
 	void insertPoint(Int index, const BfmeE8 &point);	// inserts a vertex before the index
 	void parse(DataChunkInput &input, Int version);	// reads the vertex count and the vertices

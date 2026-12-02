@@ -33,6 +33,7 @@ public:
 	}
 
 	void Init(const MinMaxAABoxClass &minmaxbox);
+	void Init_Min_Max(const Vector3 &min, const Vector3 &max);	// 0x0007E561
 	void Init_Random(float min_center, float max_center, float min_extent, float max_extent);	// 0x00719730
 	static void Transform(const Matrix3D &tm, const AABoxClass &in, AABoxClass *out);		// 0x007197B0
 	// Zero Hour aabox.h: MeshClass::Update_Cached_Bounding_Volumes 0x0014B650 copies the centre and

@@ -90,4 +90,10 @@ protected:
 
 typedef char AssetFactoryBaseSize[(sizeof(AssetFactoryBase) == 0x14) ? 1 : -1];
 
+// The asset manager's registry front end (assetmanager.cpp): whether an asset
+// of this name is known and adding a new factory. The map spells them as free
+// functions; their real names are not recovered.
+bool Render_Obj_Exists(const char *name);
+void Add_Prototype(void *factory);
+
 #endif

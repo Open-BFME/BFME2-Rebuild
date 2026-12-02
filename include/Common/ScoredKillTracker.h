@@ -1,11 +1,11 @@
 #pragma once
 
+#include "Common/Coord3D.h"
 #include "Common/GameType.h"
 #include "Common/Snapshot.h"
 #include "Common/StlList.h"
 #include "GameLogic/ObjectFilter.h"
 
-class Coord3D;
 class Object;
 class ScoreKeeper;
 
@@ -38,6 +38,7 @@ private:
     Int m_playerIndex; // 0x0055A962 uses it to reattach after loading
     _STL::list<Int> m_killFrames; // 0x0055AA06 appends the current frame and 0x0055AA37 pops expired frames
     Int m_killCount;
+    Coord3D m_lastKillPosition;
 };
 
-typedef char ScoredKillTrackerSize[(sizeof(ScoredKillTracker) == 0x20) ? 1 : -1];
+typedef char ScoredKillTrackerSize[(sizeof(ScoredKillTracker) == 0x2C) ? 1 : -1];
