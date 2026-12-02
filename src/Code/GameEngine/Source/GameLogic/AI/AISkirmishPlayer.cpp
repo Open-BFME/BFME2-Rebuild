@@ -10,20 +10,24 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/TerrainLogic.h"
 #include "Common/Player.h"
+#include "Common/PlayerList.h"
 #include "Common/Region2D.h"
 #include "Common/Coord2D.h"
 #include "Common/SpecialPowerTemplate.h"
 #include "Common/RandomValue.h"
+#include "Common/GlobalData.h"
+#include "Common/Team.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
+#include "GameLogic/ScriptEngine.h"
 #include "GameLogic/Waypoint.h"
 
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:name:invented
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "GameLogic/AISkirmishPlayer.h"
-#include "Common/Player.h"
-#include "Common/PlayerList.h"
-#include "Common/Xfer.h"
-#include "GameLogic/GameLogic.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/TeamInQueue.h"
+#include "Common/TeamFactory.h"
 
 // FUNCTION: BFME2 0x004EF3A3 size=116 name=??0AISkirmishPlayer@@QAE@PAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:Z
 AISkirmishPlayer::AISkirmishPlayer(Player *p) : AIPlayer(p),
@@ -88,6 +92,14 @@ void AISkirmishPlayer::queueDozer()
 Object *AISkirmishPlayer::findDozer(const Coord3D *pos)
 {
 	return AIPlayer::findDozer(pos);
+}
+
+void AISkirmishPlayer::processTeamBuilding()
+{
+	// select a new team
+	if (selectTeamToBuild()) {
+		queueUnits();
+	}
 }
 
 // FUNCTION: BFME2 0x004EF417 size=6 name=?Rva004EF417Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
@@ -183,10 +195,116 @@ Bool AISkirmishPlayer::startTraining(WorkOrder *order, Bool busyOK, AsciiString 
 // FUNCTION: BFME2 0x004EF6A0 size=154 name=?checkBridges@AISkirmishPlayer@@UAE_NPAVObject@@PAVWaypoint@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004EF73A size=323 name=?isAGoodIdeaToBuildTeam@AISkirmishPlayer@@MAE_NPAVTeamPrototype@@@Z evidence=N:ledger tier=A
+Bool AISkirmishPlayer::isAGoodIdeaToBuildTeam(TeamPrototype *proto)
+{
+	if (!proto->evaluateProductionCondition())
+		return false;
+
+	if (proto->countTeamInstances() >= proto->getTemplateInfo()->m_maxInstances)
+	{
+		if (TheWritableGlobalData->m_debugAI)
+		{
+			AsciiString str;
+			str.format("Team %s not chosen - %d already exist.", proto->getName().str(), proto->countTeamInstances());
+			TheScriptEngine->AppendDebugMessage(str, false);
+		}
+		return false;
+	}
+
+	for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamBuildQueue(); !iter.done(); iter.advance())
+	{
+		TeamInQueue *team = iter.cur();
+		if (team->m_team->getPrototype() == proto)
+			return false;
+	}
+
+	Bool needMoney;
+	if (rva004F13D8(proto) || isPossibleToBuildTeam(proto, true, needMoney))
+		return true;
+
+	if (TheWritableGlobalData->m_debugAI)
+	{
+		AsciiString str;
+		if (needMoney)
+			str.format("Team %s not chosen - Not enough money.", proto->getName().str());
+		else
+			str.format("Team %s not chosen - Factory/tech missing or busy.", proto->getName().str());
+		TheScriptEngine->AppendDebugMessage(str, false);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004EF87D size=668 name=?adjustBuildList@AISkirmishPlayer@@IAEXPAVBuildListInfo@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004EFB3D size=622 name=?acquireEnemy@AISkirmishPlayer@@IAEXXZ evidence=N:ledger tier=A
+void AISkirmishPlayer::acquireEnemy()
+{
+	const Real hugeDist = 1000000.0f;
+	Player *bestEnemy = NULL;
+	Real bestDistanceSqr = hugeDist * hugeDist;
+
+	if (m_currentEnemy) {
+		Bool inBadShape = !m_currentEnemy->rva002AB312() || !m_currentEnemy->rva002AB3FA();
+		if (!inBadShape) return;
+	}
+
+	// look for the closest enemy.
+	Int i;
+	for (i = 0; i < ThePlayerList->getPlayerCount(); i++) {
+		Player *curPlayer = ThePlayerList->getNthPlayer(i);
+		if (m_player->getRelationship(curPlayer->getDefaultTeam()) == ENEMIES) {
+			if (curPlayer->hasAnyObjects(false) == false) continue; // not much of an enemy.
+			if (curPlayer->m_playerName.compare("PlyrCreeps") == 0) continue;
+			// ok, we got an enemy;
+			// If a player is out of units, or out of build facilities, we can lower his priority.
+			Bool inBadShape = !curPlayer->rva002AB312() || !curPlayer->rva002AB3FA();
+
+			Coord3D enemyPos = m_baseCenter;
+			Region2D bounds;
+			getPlayerStructureBounds(&bounds, i);
+			enemyPos.x = bounds.lo.x + bounds.width() / 2;
+			enemyPos.y = bounds.lo.y + bounds.height() / 2;
+			Real dx = enemyPos.x - m_baseCenter.x;
+			Real dy = enemyPos.y - m_baseCenter.y;
+			Real curDistSqr = dx * dx + dy * dy;
+
+			// Fudge for in bad shape. If an enemy is crippled, concentrate on the other ones.
+			if (inBadShape) {
+				curDistSqr = hugeDist * hugeDist * 0.5f;
+			}
+			// See if other ai's are attacking this target.
+			// We don't want the ai's to gang up on one enemy.
+			Int k;
+			for (k = 0; k < ThePlayerList->getPlayerCount(); k++) {
+				if (k == i) continue; // don't count self.
+				Player *somePlayer = ThePlayerList->getNthPlayer(k);
+				if (somePlayer->isSkirmishAIPlayer() && (somePlayer->getCurrentEnemy() == curPlayer)) {
+					// Some ai is already targeting this guy. Add a distance penalty.
+					curDistSqr += (500 * 500);
+				}
+				if (somePlayer->isSkirmishAIPlayer() && (somePlayer->getCurrentEnemy() == m_player)) {
+					// he is attacking me. So I will (gently) prefer to attack him.
+					curDistSqr -= (25 * 25);
+					if (curDistSqr < 0) curDistSqr = 0;
+				}
+			}
+
+			// Ai enemy - will take if we don't get a better offer.
+			if (curDistSqr < bestDistanceSqr) {
+				bestEnemy = curPlayer;
+				bestDistanceSqr = curDistSqr;
+			}
+		}
+	}
+	if (bestEnemy != NULL && (bestEnemy != m_currentEnemy)) {
+		m_currentEnemy = bestEnemy;
+		AsciiString msg = TheNameKeyGenerator->keyToName(m_player->getPlayerNameKey());
+		msg.concat(" acquiring target enemy player: ");
+		msg.concat(TheNameKeyGenerator->keyToName(m_currentEnemy->getPlayerNameKey()));
+		TheScriptEngine->AppendDebugMessage(msg, false);
+	}
+}
+
 
 // FUNCTION: BFME2 0x004EFDAB size=49 name=?getAiEnemy@AISkirmishPlayer@@UAEPAVPlayer@@XZ evidence=N:ledger tier=A
 Player *AISkirmishPlayer::getAiEnemy()

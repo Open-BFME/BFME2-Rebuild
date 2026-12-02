@@ -12,7 +12,11 @@
 #include "GameClient/LanguageFilter.h"
 Int rva0066b3e0(Int, Int);
 #include "GameClient/DisconnectMenu.h"
+#include "GameClient/AptWindowLayout.h"
+#include "GameClient/InGameUI.h"
 
+// The disconnect screen layout (retail VA 0x00E048CC).
+AptWindowLayout *TheDisconnectLayout = 0;
 // The disconnect menu singleton (retail VA 0x00E048D0).
 DisconnectMenu *TheDisconnectMenu = 0;
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
@@ -24,7 +28,24 @@ extern int g_00DD1488;
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 // FUNCTION: BFME2 0x00512C88 size=69 name=?Rva00512C88Shutdown@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void Rva00512C88Shutdown(void)
+{
+	if (TheDisconnectLayout != 0)
+	{
+		TheDisconnectLayout->runShutdown(0);
+		::delete TheDisconnectLayout;
+		TheDisconnectLayout = 0;
+		TheInGameUI->setQuitMenuVisible(false);
+	}
+}
+
 // FUNCTION: BFME2 0x00512CCD size=18 name=?Rva00512CCDShutdown@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void Rva00512CCDShutdown(void)
+{
+	if (TheDisconnectLayout != 0)
+		TheDisconnectLayout->runUpdate(0);
+}
+
 // FUNCTION: BFME2 0x00512CDF size=10 name=?OnInitialized@AptDisconnectScreen@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 void AptDisconnectScreen::OnInitialized(const char *)
 {
