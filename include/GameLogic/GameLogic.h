@@ -158,6 +158,8 @@ public:
 	Bool rva00085124();			// 0x00085124, mode 4-or-7 predicate
 	Bool rva001DCD1C();			// 0x001DCD1C
 	void rva0023CD9E(Bool paused, Int mode, Bool affectInput);	// 0x0023CD9E
+	Int rva0023CAD9();			// 0x0023CAD9, post-increments +0x10C
+	bool rva0023CEE5();			// 0x0023CEE5
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
 	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
