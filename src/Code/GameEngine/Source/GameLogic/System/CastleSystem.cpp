@@ -449,10 +449,6 @@ NameKeyType CastleBehavior::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x0039857D size=225 name=??1CastleBehavior@@UAE@XZ evidence=N:ledger
-CastleBehavior::~CastleBehavior()
-{
-	clearPackedList();
-}
 
 // FUNCTION: BFME2 0x0039865E size=145 name=?rva0039865E@CastleBehavior@@QAEXPAVPolygonTrigger@@@Z evidence=?:placeholder
 

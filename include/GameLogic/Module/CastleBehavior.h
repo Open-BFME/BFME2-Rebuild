@@ -36,8 +36,8 @@ class CastleBehavior : public FoundationAIUpdate, public CreateModuleInterface
 {
 public:
 	CastleBehavior(Thing *thing, const ModuleData *moduleData);
-	virtual ~CastleBehavior();
 
+	// BehaviorModuleInterface slot 3: the CreateModuleInterface base of this behavior (null-checked).
 	virtual CreateModuleInterface *getCreate() { return this; }
 
 	// CreateModuleInterface at +0x30 (table 0x0081A680).
