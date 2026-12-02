@@ -4,7 +4,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/Module/TooltipUpgrade.h"
+#include "GameLogic/Object.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/ControlBar.h"
 // FUNCTION: BFME2 0x004B7A9D size=62 name=?upgradeImplementation@TooltipUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x004B7ADB size=69 name=?upgradeRemovalImplementation@TooltipUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void TooltipUpgrade::upgradeRemovalImplementation()
+{
+	if (isAlreadyUpgraded())
+	{
+		Drawable *draw = getObject()->getDrawable();
+		if (draw)
+		{
+			draw->m_unk0x348.clear();
+			draw->m_unk0x34C.clear();
+			TheControlBar->markUIDirty();
+		}
+		setUpgradeExecuted(false);
+	}
+}
 
