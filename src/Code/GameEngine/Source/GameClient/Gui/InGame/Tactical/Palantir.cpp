@@ -3,6 +3,7 @@
 #include "Common/XferException.h"
 #include "Common/PlayerList.h"
 #include "GameClient/AptPalantir.h"
+#include "GameClient/RadarWindowOverrideSource.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/AptMessenger.h"
 #include "GameClient/GameWindow.h"
@@ -148,6 +149,10 @@ Xfer *XferBool20(Xfer *xfer, Bool *values)
 // FUNCTION: BFME2 0x002D35C7 size=8 name=?rva002D35C7@Rva002D35C7Forwarder@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D35CF size=7 name=?getOverrideWindow@RadarWindowOverrideSource@@QBEPAVGameWindow@@XZ evidence=N:ledger tier=A
+GameWindow *RadarWindowOverrideSource::getOverrideWindow() const
+{
+	return m_palantir->m_inputWindow;
+}
 
 // FUNCTION: BFME2 0x002D35D6 size=16 name=?hasOverrideWindow@RadarWindowOverrideSource@@QBE_NXZ evidence=N:ledger tier=A
 

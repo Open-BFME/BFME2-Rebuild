@@ -15,6 +15,42 @@
 #include <math.h>
 #include <string.h>
 
+// Coordinate helpers for the shape queries.
+static inline void setCoord(Coord3D &c, Real x, Real y, Real z)
+{
+	c.x = x;
+	c.y = y;
+	c.z = z;
+}
+
+static inline void addCoord(Coord3D &c, const Coord3D &other)
+{
+	c.x += other.x;
+	c.y += other.y;
+	c.z += other.z;
+}
+
+// Float sine and cosine over the double intrinsics, in the shape of math.h's float overloads.
+inline float __cdecl geometrySinf(float x)
+{
+	return ((float)sin((double)x));
+}
+
+inline float __cdecl geometryCosf(float x)
+{
+	return ((float)cos((double)x));
+}
+
+inline float __cdecl geometrySin(float x)
+{
+	return (geometrySinf(x));
+}
+
+inline float __cdecl geometryCos(float x)
+{
+	return (geometryCosf(x));
+}
+
 class BfmeObjEB;
 void bfmeApplyEB(BfmeObjEB *geometry);
 
@@ -213,6 +249,22 @@ Bool GeometryInfo::usePluralShadowName() const
 }
 
 // FUNCTION: BFME2 0x006BE190 size=132 name=?Rva0087E900@@YAPAURva0087E900Coord@@PAU1@PBU1@PBURva0087E900Shape@@M@Z evidence=?:placeholder tier=A
+
+// Where a shape's middle lies for an owner at pos turned by angle: the shape's offset turned
+// about the owner, added to pos.
+Coord3D calcShapePosition(const Coord3D *pos, const GeometryShape *shape, Real angle)
+{
+	Real s = geometrySin(angle);
+	Real c = geometryCos(angle);
+	Coord3D offset;
+	setCoord(offset, shape->m_offsetX, shape->m_offsetY, shape->m_offsetZ);
+	Real x = offset.x;
+	offset.x = x * c - offset.y * s;
+	offset.y = offset.y * c + x * s;
+	Coord3D result(*pos);
+	addCoord(result, offset);
+	return result;
+}
 
 // FUNCTION: BFME2 0x006BE220 size=50 name=?rva006BE220@Rva0087E900Shape@@QAEXPBURva0087E900Coord@@MPAU2@@Z evidence=?:placeholder tier=A
 

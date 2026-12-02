@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "GameClient/W3DBibBuffer.h"
 #include "WWMath/PlaneClass.h"
 #include "WWMath/CastResultStruct.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
@@ -162,16 +163,40 @@ Real BaseHeightMapRenderObjClass::getMaxCellHeight(Real x, Real y) const
 // FUNCTION: BFME2 0x000683DC size=35 name=?rva000683DC@Rva000683DC@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000683FF size=11 name=?rva000683FF@Rva000683FF@@QAEXQAVVector3@@W4ObjectID@@_N@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::addTerrainBib(Vector3 corners[4], ObjectID id, Bool highlight)
+{
+	m_bibBuffer->addBib(corners, id, highlight);
+}
 
 // FUNCTION: BFME2 0x0006840A size=11 name=?rva0006840A@Rva0006840A@@QAEXQAVVector3@@W4DrawableID@@_N@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::addTerrainBibDrawable(Vector3 corners[4], DrawableID id, Bool highlight)
+{
+	m_bibBuffer->addBibDrawable(corners, id, highlight);
+}
 
 // FUNCTION: BFME2 0x00068415 size=11 name=?rva00068415@Rva00068415@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeTerrainBibHighlighting()
+{
+	m_bibBuffer->removeHighlighting();
+}
 
 // FUNCTION: BFME2 0x00068420 size=11 name=?removeAllTerrainBibs@BaseHeightMapRenderObjClass@@QAEXXZ evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::removeAllTerrainBibs()
+{
+	m_bibBuffer->clearAllBibs();
+}
 
 // FUNCTION: BFME2 0x0006842B size=11 name=?rva0006842B@Rva0006842B@@QAEXW4ObjectID@@@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeTerrainBib(ObjectID id)
+{
+	m_bibBuffer->removeBib(id);
+}
 
 // FUNCTION: BFME2 0x00068436 size=11 name=?rva00068436@Rva00068436@@QAEXH@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeTerrainBibDrawable(DrawableID id)
+{
+	m_bibBuffer->removeBibDrawable(id);
+}
 
 // FUNCTION: BFME2 0x00068441 size=41 name=?vslot137@BaseHeightMapRenderObjClass@@UAEXH@Z evidence=N:ledger tier=A
 
@@ -268,6 +293,23 @@ bool PlaneClass::Compute_Intersection(const Vector3 &p0, const Vector3 &p1, floa
 // FUNCTION: BFME2 0x00069AF5 size=215 name=?Get_Obj_Space_Bounding_Sphere@BaseHeightMapRenderObjClass@@UBEXAAVSphereClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00069BCC size=147 name=?Get_Obj_Space_Bounding_Box@BaseHeightMapRenderObjClass@@UBEXAAVAABoxClass@@@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
+{
+	Int x = 0;
+	Int y = 0;
+	if (m_map)
+	{
+		x = m_map->getXExtent();
+		y = m_map->getYExtent();
+	}
+	// Zero Hour builds a MinMaxAABoxClass and calls box.Init(). Retail inlines that
+	// Init here, so it is written out: a call would make this unit emit its own copy
+	// of the header inline after this body, out of retail order.
+	Vector3 minCorner(0, 0, m_minHeight);
+	Vector3 maxCorner(x * MAP_XY_FACTOR, y * MAP_XY_FACTOR, m_maxHeight);
+	box.Center = (maxCorner + minCorner) * 0.5f;
+	box.Extent = (maxCorner - minCorner) * 0.5f;
+}
 
 // FUNCTION: BFME2 0x00069C5F size=135 name=?rva00069C5F@BaseHeightMapRenderObjClass@@QAEXVVector3@@M@Z evidence=?:placeholder tier=A
 

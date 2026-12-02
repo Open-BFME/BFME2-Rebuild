@@ -97,6 +97,7 @@ public:
 	int GetIndices(unsigned short *destination_ib, int numToCopy, int offset);
 	void GetRoadSegInfo(TRoadSegInfo *pInfo);
 	void updateSegLighting();
+	const SphereClass &getBounds();
 };
 // SIZE 0xBC
 typedef char RoadSegmentSize[(sizeof(RoadSegment) == 0xBC) ? 1 : -1];
@@ -130,6 +131,7 @@ class W3DRoadBuffer
 public:
 	void loadRoads();										// Loads the roads from the map objects list.
 	void updateLighting();									// Updates the diffuse lighting in the buffers.
+	void setMap(WorldHeightMap *pMap);					// Sets the height map.
 
 protected:
 	RoadType *m_roadTypes;			// +0x00
