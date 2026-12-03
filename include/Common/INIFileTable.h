@@ -21,9 +21,15 @@ public:
 	INIFileTable();						// 0x00601BBC
 	virtual ~INIFileTable();			// slot 0: 0x00602056 (deleting), destructor 0x00601BF3
 
-	int getFileId(int index) const;		// 0x006018B6
+	FILE *getFileId(int index) const;		// 0x006018B6
 	int getLine(int index) const;		// 0x006018DC
 	AsciiString getName(int index) const;	// 0x00601903
+	unsigned int getCount() const
+	{
+		if (m_records.m_begin == NULL)
+			return 0;
+		return m_records.m_end - m_records.m_begin;
+	}
 
 private:
 	INIFileRecordTable m_records;		// +0x04 the record table (two vectors; 0x0C-byte records), built by 0x00524415
