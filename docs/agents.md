@@ -105,6 +105,22 @@ failure blocks; a stale failure triggers re-measurement.)
 - Nothing from a pull request is ever executed: only compiled inside a sealed,
   network-isolated compiler sandbox, and all checks run from `main`.
 
+## Using `claude.ai/code` (Web / Cloud Sandbox)
+
+In cloud sandboxes such as `claude.ai/code`, you can usually attach only your own fork (`<you>/BFME2-Rebuild`), not `Open-BFME/BFME2-Rebuild`, and local Wine/Docker is unavailable. You do **not** need organization membership or manual copy/pasting to iterate cleanly:
+
+1. **Enable Actions on your fork once** (open your fork on GitHub → **Actions** tab → enable workflows) and keep your fork synced with `Open-BFME/BFME2-Rebuild` `main`.
+2. **Push your working branch to your fork (`origin`).** `.github/workflows/fork-precheck.yml` runs automatically on your fork's free `ubuntu-24.04` GitHub Actions runner: it executes `tools/gates/gate.py` and the real cached VC++ 7.1 `tools/local_check/precheck.py --base upstream/main --backend host`, then publishes a concise `report.md` (plus `gate.json` and `precheck.json`) to `refs/precheck/<branch>` on your fork.
+3. **Read the verdict inside `claude.ai/code` via plain `git`** (Wait ~1–2 min after pushing):
+   ```sh
+   git fetch origin refs/precheck/<branch> && git show FETCH_HEAD:report.md
+   ```
+4. **Iterate until `report.md` reports `PASS`**, then open a Ready PR from your fork to `Open-BFME/BFME2-Rebuild`.
+5. *(Optional, if outbound HTTPS is enabled)* Read public upstream Boat/source-rule comments on an open PR without `gh` auth via:
+   ```sh
+   curl -s https://api.github.com/repos/Open-BFME/BFME2-Rebuild/issues/<PR_NUMBER>/comments
+   ```
+
 ## Running several agents (swarm tips)
 
 - **Claim first and spread across the worklist:** search upstream open PR
