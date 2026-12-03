@@ -239,6 +239,7 @@ public:
 	static void Set_Fog(bool enable, const Vector3 &color, float start, float end);
 	static bool Get_Fog_Enable() { return FogEnable; }
 	static D3DCOLOR Get_Fog_Color() { return FogColor; }
+	static void Set_Fog_Color(D3DCOLOR color) { FogColor = color; }
 	static float Get_Fog_Start() { return FogStart; }
 	static float Get_Fog_End() { return FogEnd; }
 

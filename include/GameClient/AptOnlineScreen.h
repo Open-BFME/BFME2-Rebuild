@@ -15,6 +15,7 @@ class GameWindow;
 class AptOnlineScreen : public AptCallbackHost
 {
 public:
+	virtual ~AptOnlineScreen() {}
 	virtual void slot1() {}										// 0x000B3FD0 (shared stub)
 	virtual void InitGadgets() = 0;									// slot 2
 	virtual void Update() = 0;										// slot 3

@@ -12,6 +12,18 @@ class CommandButton;
 
 class AIUpgrade : public AIBuildable
 {
+public:
+	AIUpgrade();
+	virtual ~AIUpgrade();
+
+	virtual void vslot5() {}
+	virtual Coord3D getLocation() const;
+	virtual Bool vslot14() const { return false; }
+	virtual Bool vslot15(Player *player);
+
+	Bool isWaitingToBuild();	// wanted, and the producer is missing or not already researching it
+	void requestIfWaiting();
+
 protected:
 	Int m_unk0x2C;
 	const CommandButton *m_commandButton;
