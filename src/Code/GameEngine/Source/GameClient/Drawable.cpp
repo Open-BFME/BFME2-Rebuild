@@ -1710,6 +1710,14 @@ Rva002390CB Drawable::getSoundAmbientRubble()
 // FUNCTION: BFME2 0x00276B32 size=99 name=?rva00276B32@Rva00276B32Host@@QAE_NHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00276B95 size=20 name=?rva00276B95@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::friend_clearSelected()
+{
+	if (m_selected)
+	{
+		m_selected = FALSE;
+		onUnselected();
+	}
+}
 
 // FUNCTION: BFME2 0x00276BA9 size=338 name=?rva00276BA9@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
 
