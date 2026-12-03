@@ -27,6 +27,14 @@ public:
 	virtual void notifyMoveUp();
 	virtual void notifySwap();
 
+	const UnicodeString &GetRegionName(int panel) const;
+	const UnicodeString &GetArmyName(int panel) const;
+	int GetCommandPoints(int panel) const;
+	int GetMaxCommandPoints(int panel) const;
+	bool IsSwapButtonEnabled() const;
+	void SetRegionName(int panel, const UnicodeString &name);
+	void SetArmyName(int panel, const UnicodeString &name);
+
 private:
 	Impl *m_impl;
 };
@@ -51,8 +59,10 @@ public:
 	void SetCommandPoints(int panel, int current, int maximum);
 	void SetRegionName(int panel, const UnicodeString &name);
 	void SetArmyName(int panel, const UnicodeString &name);
+	void SetMoveDownButtonEnabled(bool enabled);
+	void SetMoveUpButtonEnabled(bool enabled);
+	void SetSwapButtonEnabled(bool enabled);
 
-private:
 	struct PanelSlot
 	{
 		PanelSlot();
@@ -65,9 +75,11 @@ private:
 		AptRef<ArmyUnitSwapperPanel> m_panel;
 		UnicodeString m_regionName;
 		UnicodeString m_armyName;
-		int m_unk0x10;
-		int m_unk0x14;
+		int m_commandPoints;
+		int m_maxCommandPoints;
 	};
+
+private:
 
 	ArmyUnitSwapperMovieClip *m_owner; // +0x00
 	int m_level;                      // +0x04
@@ -75,9 +87,11 @@ private:
 	AptCommandMapAdder m_commands;    // +0x0C
 	int m_state;                      // +0x18, open and close callback state
 	PanelSlot m_slots[2];              // +0x1C, 0x18-byte stride at 0x5FD80A
-	bool m_unk0x4C;
-	bool m_unk0x4D;
-	bool m_unk0x4E;
+	bool m_moveDownEnabled;           // +0x4C
+	bool m_moveUpEnabled;             // +0x4D
+	bool m_swapEnabled;               // +0x4E
+
+	friend class ArmyUnitSwapperMovieClip;
 };
 
 typedef char ArmyUnitSwapperMovieClip_size[(sizeof(ArmyUnitSwapperMovieClip) == 8) ? 1 : -1];
