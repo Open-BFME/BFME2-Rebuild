@@ -2,28 +2,7 @@
 
 #include "Apt/AptRef.h"
 #include "Common/AsciiString.h"
-
-class AptCommandMap;
-
-// The HUD's help box, as the panels that fill it see it. Callers use the
-// non-virtual members, which forward to the four slots; its own table is
-// four pure-call slots, which the movie clip's destructor restores.
-class InGameHelpBox
-{
-public:
-	void Show(const AptRef<AptCommandMap> &content);
-	void RequestHide();
-	bool IsShown() const;
-	AptCommandMap *GetContent() const;
-
-protected:
-	~InGameHelpBox() {}
-
-	virtual void DoShow(const AptRef<AptCommandMap> &content) = 0;
-	virtual void DoRequestHide() = 0;
-	virtual bool DoIsShown() const = 0;
-	virtual AptCommandMap *DoGetContent() const = 0;
-};
+#include "GameClient/InGameHelpBox.h"
 
 // The HUD allocates this as a 32-byte object when the help box movie loads,
 // passing the movie level and the box's clip name, and hands it to the
@@ -39,10 +18,10 @@ public:
 	void Update();
 
 protected:
-	virtual void DoShow(const AptRef<AptCommandMap> &content);
+	virtual void DoShow(const AptRef<InGameSimpleHelp> &help);
 	virtual void DoRequestHide();
 	virtual bool DoIsShown() const;
-	virtual AptCommandMap *DoGetContent() const;
+	virtual InGameSimpleHelp *DoGetContent() const;
 
 private:
 	enum State
@@ -60,7 +39,7 @@ private:
 	int m_position;                    // +0x10, the last position passed to Move
 	int m_hideDelay;                   // +0x14, frames left before a requested hide
 	int m_frameCount;                  // +0x18, starts at -1
-	AptRef<AptCommandMap> m_content;   // +0x1C
+	AptRef<InGameSimpleHelp> m_content; // +0x1C
 };
 
 typedef char InGameHelpBoxMovieClip_size[(sizeof(InGameHelpBoxMovieClip) == 0x20) ? 1 : -1];
