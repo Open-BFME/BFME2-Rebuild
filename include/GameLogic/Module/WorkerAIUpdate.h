@@ -78,7 +78,9 @@ public:
 	virtual void aiDoCommand(const AICommandParms *parms);						// (AICommandInterface slot 0, at +0x20)
 
 	// SupplyTruckAIInterface (+0x3E8; bodies take the interface as this)
+	virtual Int getMaxBoxes() const;										// SupplyTruckAIInterface slot 1
 	virtual Bool loseOneBox();
+	virtual Bool gainOneBox(Int remainingStock);								// SupplyTruckAIInterface slot 3
 	virtual Bool isForcedIntoWantingState() const;
 	virtual Bool getHarvestTrees() const;										// 0x004A973B
 	virtual Real getHarvestActivationRange() const;								// 0x004A9748
