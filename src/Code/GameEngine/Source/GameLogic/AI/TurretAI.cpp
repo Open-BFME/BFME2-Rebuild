@@ -106,6 +106,10 @@ Real TurretAI::getMaxIdleScanAngle() const
 }
 
 // FUNCTION: BFME2 0x004D7C96 size=7 name=?Get_Name@AggregatePrototypeClass@@UBEPBDXZ evidence=N:ledger tier=A
+UnsignedInt TurretAI::getMinIdleScanInterval() const
+{
+	return m_data->m_minIdleScanInterval;
+}
 
 // FUNCTION: BFME2 0x004D7C9D size=7 name=?get@Rva000004D7C9DPtrChaseField@@QBEHXZ evidence=?:placeholder tier=A
 UnsignedInt TurretAI::getMaxIdleScanInterval() const

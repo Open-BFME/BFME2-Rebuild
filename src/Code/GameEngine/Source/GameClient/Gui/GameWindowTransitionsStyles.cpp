@@ -2,7 +2,6 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/GameWindowTransitionStyles.h"
 #include "GameClient/GameWindowTransitions.h"
-#include "GameClient/GameWindowTransitionStyles.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/GameWindowManager.h"
@@ -645,6 +644,19 @@ FullFadeTransition::FullFadeTransition() : m_startFrame(0), m_endFrame(30)
 // FUNCTION: BFME2 0x0035F312 size=87 name=?s5parse0059D600@@YAXPAVINI@@PAUGen_00489270@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0035F369 size=197 name=?draw@FullFadeTransition@@UAEXXZ evidence=N:ledger
+void FullFadeTransition::draw()
+{
+	Int alpha;
+	if (m_drawState > (m_endFrame / 2))
+		alpha = (Int)(m_percent * 255 * (m_endFrame - m_drawState));
+	else
+		alpha = (Int)(m_percent * 255 * m_drawState);
+	if (alpha > 255)
+		alpha = 255;
+	static_cast<W3DDisplay *>(TheDisplay)->W3DDisplay::drawFillRect((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, GameMakeColor(0, 0, 0, alpha));
+	static_cast<W3DDisplay *>(TheDisplay)->W3DDisplay::drawOpenRect((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, 1.0f, GameMakeColor(255, 190, 0, alpha));
+}
+
 
 // FUNCTION: BFME2 0x0035F43D size=97 name=?update@FadeTransition@@UAEXH@Z evidence=N:ledger
 void FadeTransition::update(int frame)

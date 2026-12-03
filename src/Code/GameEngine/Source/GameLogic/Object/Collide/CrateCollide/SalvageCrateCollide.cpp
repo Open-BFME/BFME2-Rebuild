@@ -7,7 +7,6 @@
 #include "GameLogic/Module/SalvageCrateCollide.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Object.h"
-#include "GameLogic/Module/SalvageCrateCollide.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/RandomValue.h"
 #include "GameLogic/Module/SalvageCrateCollideModuleData.h"

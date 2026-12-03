@@ -18,12 +18,16 @@
 #include "WWMath/AABoxClass.h"
 #include "WWMath/SphereClass.h"
 
+class HashTableClass;
+
 class W3DShadowTexture : public RefCountClass, public HashableClass
 {
 public:
 	W3DShadowTexture();
+	virtual ~W3DShadowTexture();
 	virtual const char *Get_Key() { return m_namebuf; }						// 0x005C4AD5 (folded)
 
+	void Set_Name(const char *name);
 	void setLightPosHistory(Vector3 &pos);
 	Vector3 &getLightPosHistory() { return m_lastLightPosition; }
 	SphereClass &getBoundingSphere();
@@ -37,6 +41,21 @@ public:
 	SphereClass m_areaEffectSphere;											// +0x7C
 	Vector3 m_shadowUV[2];													// +0x8C
 };
+// Zero Hour's texture manager: the loaded shadow textures by name and the names that failed to load.
+class W3DShadowTextureManager
+{
+public:
+	W3DShadowTextureManager();
+	~W3DShadowTextureManager();
+
+	void invalidateCachedLightPositions();
+
+private:
+	HashTableClass *m_texturePtrTable;
+	HashTableClass *m_missingTextureTable;
+};
+
+typedef char W3DShadowTextureManagerSize[(sizeof(W3DShadowTextureManager) == 0x8) ? 1 : -1];
 typedef char W3DShadowTextureSize[(sizeof(W3DShadowTexture) == 0xA4) ? 1 : -1];
 
 #endif

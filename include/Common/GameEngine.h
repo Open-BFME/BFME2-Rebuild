@@ -72,7 +72,13 @@ public:
 	Real m_clientFrameRatio;									// +0x3C, used by Drawable's interpolation.
 
 private:
-	UnsignedByte m_unk0x40[0x20];
+	UnsignedByte m_unk0x40[0x18];
+
+public:
+	Real m_instantNetFPS;									// +0x58, read by StatsCollector::writeStatInfo.
+
+private:
+	UnsignedByte m_unk0x5C[4];
 
 	void updateClientFrameCounter();						// 0x00225D68
 	void updateClientFrameRatio();							// 0x00225D78

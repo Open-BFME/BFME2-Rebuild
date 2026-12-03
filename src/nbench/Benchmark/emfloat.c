@@ -1,10 +1,15 @@
+// platformsdk
 // cl: /O2 /GS
 // cl-arch: x87
 
+#include <windows.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 static long randw[2];
 static int mem_array_count;
+
+int RemoveMemArray(unsigned char *adj_addr, unsigned char **true_addr);
 
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O006B89A0 name-evidence=L
@@ -43,6 +48,11 @@ void InitMemArray(void)
 // FUNCTION: BFME2 0x006B8AE0 size=44 name=?probeFile@@YAXPBDPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8B10 size=37 name=?Rva00879270FileProbeStatus@@YAPAXPBDPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8B40 size=25 name=?Rva008792A0CloseFile@@YAXPAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
+void CloseFile(FILE *fhandle, int *errorcode)
+{
+	fclose(fhandle);
+	*errorcode = 0;
+}
 // FUNCTION: BFME2 0x006B8B60 size=90 name=?readfile@@YAXPAUFILE@@KKPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8BC0 size=90 name=?writefile@@YAXPAUFILE@@KKPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8C20 size=8 name=?ErrorExit@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
@@ -51,10 +61,32 @@ void ErrorExit(void)
 	exit(1);
 }
 // FUNCTION: BFME2 0x006B8C40 size=11 name=?Rva008793B0@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
+unsigned long StopStopwatch(unsigned long startticks)
+{
+	return GetTickCount() - startticks;
+}
 // FUNCTION: BFME2 0x006B8C50 size=15 name=?rva008793c0@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
+unsigned long TicksToSecs(unsigned long tickamount)
+{
+	return tickamount / 1000;
+}
 // FUNCTION: BFME2 0x006B8C60 size=25 name=?bfmeScale@@YANI@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+double bfmeScale(unsigned int ticks)
+{
+	return (double)ticks * 0.001;
+}
 // FUNCTION: BFME2 0x006B8C80 size=204 name=?AllocateMemory@@YAPAXKPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8D50 size=58 name=?FreeMemory@@YAXPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+void FreeMemory(unsigned char *mempointer, int *errorcode)
+{
+	if (RemoveMemArray(mempointer, &mempointer))
+	{
+		*errorcode = 3;
+		return;
+	}
+	free(mempointer);
+	*errorcode = 0;
+}
 // FUNCTION: BFME2 0x006B8D90 size=23 name=?SetInternalFPFZero@@YAXPAUInternalFPF@@E@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8DB0 size=23 name=?SetInternalFPFInfinity@@YAXPAUInternalFPF@@E@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8DD0 size=31 name=?SetInternalFPFNaN@@YAXPAUInternalFPF@@@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path

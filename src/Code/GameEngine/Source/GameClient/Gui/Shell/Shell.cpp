@@ -12,12 +12,9 @@ extern IMEManager*TheIMEManager;
 class GameSpyInfo;
 extern GameSpyInfo *TheGameSpyInfo;
 void Rva00548C1ACleanup();
-#include "GameClient/Shell.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WindowLayout.h"
-#include "GameClient/AnimateWindowManager.h"
 #include "GameClient/GameWindowTransitionsHandler.h"
-#include "GameClient/IMEManager.h"
 #include "GameClient/Display.h"
 #include "Common/GlobalData.h"
 

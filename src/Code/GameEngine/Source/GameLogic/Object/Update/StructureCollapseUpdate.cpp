@@ -20,7 +20,6 @@
 #include "Common/KindOf.h"
 #include "GameLogic/Module/BoneFXUpdate.h"
 #include "GameLogic/Object.h"
-#include "GameLogic/Module/DieMuxData.h"
 #include "GameLogic/Module/StructureCollapseUpdate.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/Drawable.h"

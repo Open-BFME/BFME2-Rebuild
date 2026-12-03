@@ -10,6 +10,7 @@
 #include "Common/Overridable.h"
 #include "Common/AsciiString.h"
 #include "Common/ModelConditionFlags.h"
+#include "Common/UpgradeMaskType.h"
 #include "Common/Vector.h"
 #include <stddef.h>
 
@@ -149,7 +150,7 @@ public:
     AsciiString m_createAHeroUIPrerequisiteButtonName;        // +0x240
     int m_createAHeroUIMinimumLevel;                          // +0x244
     AsciiString m_createAHeroUIIconImageName;                 // +0x248
-    unsigned char m_createAHeroUIAllowableUpgrades[128];      // +0x24C
+    UpgradeMaskType m_createAHeroUIAllowableUpgrades;         // the constructor runs UpgradeMaskType's constructor here
 };
 
 typedef char CommandButtonOptionOffset[(offsetof(CommandButton,m_options)==0x1C)?1:-1];

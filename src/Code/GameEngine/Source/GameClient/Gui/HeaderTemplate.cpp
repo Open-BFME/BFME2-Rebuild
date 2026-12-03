@@ -17,11 +17,9 @@
 // Tier B; object=O00201A33 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
-#include "GameClient/HeaderTemplate.h"
 #include "GameClient/GameFont.h"
 #include "GameClient/FontLibrary.h"
 #include "Common/GlobalLanguage.h"
-#include "Common/INI.h"
 
 // The header template manager singleton (retail VA 0x00DFE124).
 HeaderTemplateManager *TheHeaderTemplateManager = NULL;

@@ -1,12 +1,12 @@
 // cl: /O2 /G6 /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
+// platformsdk
 #include <memory>
+#include <windows.h>
 #include "Common/GameMemory.h"
-extern "C" __declspec(dllimport) void * __stdcall TlsGetValue(unsigned long index);
-extern "C" __declspec(dllimport) void * __stdcall GetModuleHandleA(const char *name);
-typedef int (__stdcall *FARPROC)();
-extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(void *module, const char *name);
+void Rva002253C2Init();
+static void IgnoreAssertionFailure(const char *, void *) {}
 using namespace MemoryPool;
 
 // The front end's data, in retail address order: .data VA 0x00DB35A0 and 0x00DB35A4, then .bss VA 0x00E0E3E0..0x00E0E414.
@@ -23,9 +23,9 @@ void (__cdecl *__gameMemVerifyIntegrityPtr)() = 0;
 unsigned int (__cdecl *__gameMemGetBlockHeapPtr)(void *) = 0;
 unsigned int (__cdecl *__gameMemGetBlockSizePtr)(void *, unsigned int) = 0;
 bool (__cdecl *__gameMemIsValidBlockPtr)(void *, unsigned int) = 0;
-extern "C" void (__cdecl *__gameMemFreePtr)(void *, MemoryPool::AllocType) = 0;
+void (__cdecl *__gameMemFreePtr)(void *, MemoryPool::AllocType) = 0;
 void *(__cdecl *__gameMemReallocatePtr)(void *, unsigned int, MemoryPool::AllocType, unsigned int) = 0;
-extern "C" void *(__cdecl *__gameMemAllocatePtr)(unsigned int, MemoryPool::AllocType, unsigned int) = 0;
+void *(__cdecl *__gameMemAllocatePtr)(unsigned int, MemoryPool::AllocType, unsigned int) = 0;
 void (__cdecl *__gameMemDumpFragmentationPtr)(FILE *, bool, const char *) = 0;
 void (__cdecl *__gameMemExitPtr)() = 0;
 void (__cdecl *__gameMemInitPtr)() = 0;
@@ -39,6 +39,41 @@ HeapTable g_heaps = { 0 };
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x00030000 size=406 name=?_Init@MemoryPool@@YAXXZ evidence=N:ledger
+void MemoryPool::_Init()
+{
+	if (g_heaps.refCount != 0)
+	{
+		++g_heaps.refCount;
+		return;
+	}
+
+	if (strstr(GetCommandLineA(), "-startPaused") != 0)
+		MessageBoxA(0, "Waiting...", "Paused", 0);
+
+	g_heaps.initialized = true;
+	Rva002253C2Init();
+	g_heaps.initialized = false;
+	++g_heaps.refCount;
+
+	g_heaps.heap = HeapCreate(5, 0x10000, 0);
+
+	EA::Allocator::GeneralAllocator *allocator = new (HeapAlloc(g_heaps.heap, 0, sizeof(EA::Allocator::GeneralAllocator)))
+		EA::Allocator::GeneralAllocator(0, g_defaultHeapSize, true, false, 0, 0);
+	g_heaps.heaps[0] = allocator;
+	allocator->SetAssertionFailureFunction(IgnoreAssertionFailure, 0);
+	g_heaps.defaultHeap = g_heaps.heaps[0];
+
+	for (int i = 0; i < g_heaps.lastHeap; ++i)
+	{
+		EA::Allocator::GeneralAllocator *entryAllocator = new (HeapAlloc(g_heaps.heap, 0, sizeof(EA::Allocator::GeneralAllocator)))
+			EA::Allocator::GeneralAllocator(0, g_heaps.entries[i].size, true, false, 0, 0);
+		g_heaps.heaps[i + 1] = entryAllocator;
+		g_heaps.entries[i].allocator = entryAllocator;
+		entryAllocator->SetAssertionFailureFunction(IgnoreAssertionFailure, 0);
+	}
+
+	g_heapTlsIndex = TlsAlloc();
+}
 
 // FUNCTION: BFME2 0x000301A0 size=164 name=?_Exit@MemoryPool@@YAXXZ evidence=N:ledger
 void MemoryPool::_Exit()
@@ -266,7 +301,7 @@ void MemoryPool::_VerifyIntegrity()
 // FUNCTION: BFME2 0x00030730 size=190 name=?InitFunctionPointers@MemoryPool@@YAXXZ evidence=N:ledger
 void MemoryPool::InitFunctionPointers()
 {
-	void *module = GetModuleHandleA(0);
+	HMODULE module = GetModuleHandleA(0);
 	__gameMemInitPtr = (void (__cdecl *)())GetProcAddress(module, "?_Init@MemoryPool@@YAXXZ");
 	__gameMemExitPtr = (void (__cdecl *)())GetProcAddress(module, "?_Exit@MemoryPool@@YAXXZ");
 	__gameMemDumpFragmentationPtr = (void (__cdecl *)(FILE *, bool, const char *))GetProcAddress(module, "?_DumpFragmentation@MemoryPool@@YAXPAU_iobuf@@_NPBD@Z");

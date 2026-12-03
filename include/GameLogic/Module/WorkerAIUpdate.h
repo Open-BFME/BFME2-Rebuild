@@ -50,6 +50,7 @@ class WorkerAIUpdate : public AIUpdateInterface, public DozerAIInterface, public
 {
 public:
 	WorkerAIUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~WorkerAIUpdate();
 
 	// The primary table 0x00854190 returns the dozer, supply and worker interfaces
 	// at +0x3E4, +0x3E8 and +0x3EC (slots 92-95 and 99-100).
@@ -77,7 +78,9 @@ public:
 	virtual void aiDoCommand(const AICommandParms *parms);						// (AICommandInterface slot 0, at +0x20)
 
 	// SupplyTruckAIInterface (+0x3E8; bodies take the interface as this)
+	virtual Int getMaxBoxes() const;										// SupplyTruckAIInterface slot 1
 	virtual Bool loseOneBox();
+	virtual Bool gainOneBox(Int remainingStock);								// SupplyTruckAIInterface slot 3
 	virtual Bool isForcedIntoWantingState() const;
 	virtual Bool getHarvestTrees() const;										// 0x004A973B
 	virtual Real getHarvestActivationRange() const;								// 0x004A9748

@@ -27,12 +27,10 @@
 #include "Common/XferException.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/PhysicsBehavior.h"
-#include <string.h>
 #include "Common/ModelConditionFlags.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
-#include "GameLogic/TerrainLogic.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -253,6 +251,13 @@ Real Locomotor::getMaxLift(Object *obj, Int damageState)
 // FUNCTION: BFME2 0x001E3FAD size=80 name=?Rva001E3FADGet@@YAMPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E3FFD size=24 name=?Rva001E3FFDGet@@YAPAXPAURva001E3FFDOuter@@@Z evidence=?:placeholder tier=A
+Path *getObjectPath(Object *obj)
+{
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai)
+		return ai->getPath();
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001E4015 size=94 name=?rva001E4015@Rva001E46E1@@QAE_NPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -277,10 +282,25 @@ Real Locomotor::calcMinTurnRadius(Object *obj, Real *timeToTravelThatDist)
 // FUNCTION: BFME2 0x001E4132 size=21 name=?rva001E4132@Rva001E4132@@QAEMMMMM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E4147 size=24 name=?rva001E4147@Rva001E4147@@QAEXPAURva001E4147Twelve@@@Z evidence=?:placeholder tier=A
+void Locomotor::rva001E4147(Object *obj)
+{
+	if (obj)
+		m_unk0x14 = *obj->getPosition();
+}
 
 // FUNCTION: BFME2 0x001E415F size=29 name=?rva001E415F@Rva001E415F@@QAEXMH@Z evidence=?:placeholder tier=A
+void Locomotor::setTemporaryMaxSpeed(Real speed, Int frames)
+{
+	m_unk0x5C = speed;
+	m_unk0x60 = TheGameLogic->getFrame() + frames;
+}
 
 // FUNCTION: BFME2 0x001E417C size=24 name=?rva001E417C@Rva001E417C@@QAEXM@Z evidence=?:placeholder tier=A
+void Locomotor::capCurrentSpeed(Real speed)
+{
+	if (m_currentSpeed > speed)
+		m_currentSpeed = speed;
+}
 
 // FUNCTION: BFME2 0x001E4194 size=24 name=?rva001E4194@Locomotor@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=A
 // Whether the object is stunned by a shock wave (its physics module's +0x5C, set by
@@ -296,6 +316,22 @@ Bool Locomotor::isShockStunned(Object *obj)
 // FUNCTION: BFME2 0x001E41D3 size=39 name=?rva001E41D3@Rva001E41D3@@QAE?AURva001E41D3Result@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E41FA size=241 name=?rva001E41FA@Locomotor@@QAEXM@Z evidence=?:placeholder tier=A
+void Locomotor::setMatrixOrientation(Real angle)
+{
+	Coord3D position, forward, side, up, heading;
+	position.x = m_unk0x68.Get_X_Translation();
+	position.y = m_unk0x68.Get_Y_Translation();
+	position.z = m_unk0x68.Get_Z_Translation();
+	up.set(0.0f, 0.0f, 1.0f);
+	heading.x = Cos(angle);
+	heading.y = Sin(angle);
+	heading.z = 0.0f;
+	Coord3D::crossProduct(&up, &heading, &side);
+	Coord3D::crossProduct(&side, &up, &forward);
+	m_unk0x68.Set(forward.x, side.x, up.x, position.x,
+		forward.y, side.y, up.y, position.y,
+		forward.z, side.z, up.z, position.z);
+}
 
 // FUNCTION: BFME2 0x001E42EB size=7 name=?get@Rva001E42EBDwordField@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -327,10 +363,18 @@ Real Object::Get3DCenterDistanceSquared(const Coord3D *point) const
 // FUNCTION: BFME2 0x001E438B size=54 name=?rva001E438B@Rva001E438B@@QAEXPAMPBM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E43C1 size=14 name=?rva001E43C1@Rva001E43C1@@QAEX_N@Z evidence=?:placeholder tier=A
+void Locomotor::setNoSlowDownAsApproachingDest(Bool set)
+{
+	setFlag(NO_SLOW_DOWN_AS_APPROACHING_DEST, set);
+}
 
 // FUNCTION: BFME2 0x001E43CF size=87 name=?rva001E43CF@Rva001E43CF@@QAEXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E4426 size=31 name=?Rva001E4426Test@@YA_NPAIH@Z evidence=?:placeholder tier=A
+Bool testDisabledBit(const BitFlags<11> *mask, Int bit)
+{
+	return mask->test(bit);
+}
 
 // FUNCTION: BFME2 0x001E4461 size=44 name=?getObstacleID@Pathfinder@@QAEPAXHH@Z evidence=N:ledger tier=A
 
@@ -484,6 +528,10 @@ Rva001E4912 *Rva001E4912::rva001E4912(Int unused, UnsignedInt first, UnsignedInt
 // FUNCTION: BFME2 0x001E49E5 size=105 name=?clearAndSetModelConditionState@Object@@QAEXII@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001E4A4E size=21 name=?rva001E4A4E@Rva001E4A4E@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool Object::rva001E4A4E(Int type)
+{
+	return testDisabledBit(&m_disabledMask, type);
+}
 
 // FUNCTION: BFME2 0x001E4A63 size=30 name=?getTemplateName@Locomotor@@QBE?AVAsciiString@@XZ evidence=N:ledger tier=A
 AsciiString Locomotor::getTemplateName() const
@@ -741,6 +789,14 @@ void LocomotorStore::reset()
 }
 
 // FUNCTION: BFME2 0x001E685F size=120 name=?rva001E685F@Rva001E685F@@QAEXPAVObject@@PBVCoord3D@@PAM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Copy the object's transform into the locomotor's matrix, then turn it toward the position at the
+// maximum turn rate.
+void Locomotor::rotateTowardsPosition(Object *obj, const Coord3D *pos, Real *out)
+{
+	m_unk0x68 = *obj->getTransformMatrix();
+	Real turnRate = getMaxTurnRate(obj);
+	turnTowardsPosition(obj, pos, turnRate, out);
+}
 
 // FUNCTION: BFME2 0x001E68D7 size=692 name=?rva001E68D7@Locomotor@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

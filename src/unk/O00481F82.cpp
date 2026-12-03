@@ -14,7 +14,6 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/TerrainResourceBehaviorModuleData.h"
-#include "GameLogic/Module/TerrainResourceBehavior.h"
 #include "Common/NameKeyGenerator.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 

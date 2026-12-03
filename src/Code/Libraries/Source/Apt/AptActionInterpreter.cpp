@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6
 // stlport46
 #include <math.h>
 #include <string.h>
@@ -18,43 +18,30 @@ void Rva006CC110Log(int level, const char *format, ...); // 0x006CC110 (the map 
 #include "Apt/AptDisplayListState.h"
 #include "Apt/AptScriptFunction1.h"
 #include "Apt/AptScriptFunction2.h"
-#include "Apt/EAStringC.h"
 #include "Apt/AptScriptFunctionBase.h"
 #include "Apt/AptNativeFunction.h"
-#include <math.h>
-#include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
-#include "Apt/AptActionInterpreter.h"
 #include "Apt/AptInteger.h"
 #include "Apt/_AptBasePtrStack.h"
 #include "Apt/AptInitParmsT.h"
 #include "Apt/AptLookup.h"
 #include "Apt/AptArray.h"
 extern int g_nAptRecordFrame;	// 0x00E176F0 (Apt.cpp)
-#include "Apt/AptInteger.h"
 #include "Apt/AptBoolean.h"
 #include "Apt/AptFloat.h"
-#include "Apt/AptString.h"
 #include "Apt/AptStringObject.h"
 #include "Apt/AptObject.h"
 #include "Apt/AptNativeHash.h"
 #include "Apt/StringPool.h"
 #include "Apt/AptCIH.h"
-#include <math.h>
-#include <string.h>
-#include "Apt/AptActionInterpreter.h"
 #include "Apt/AptValueVector.h"
-#include "Apt/_AptBasePtrStack.h"
-#include "Apt/AptInitParmsT.h"
-#include "Apt/AptLookup.h"
 extern AptValueVector *g_releaseVectorAtE17710;
 extern AptValue *gpUndefinedValue;
 extern AptValue *gpGlobalGlobalObject;
 extern AptValue *g_00E180B0; // VA 0x00E180B0 (the map's name): stored by _constructBuiltInObjects 0x006DE8E0; setVariable 0x006FED00 compares the target with it
 AptValue *gpUndefinedValue = 0;
 AptValue *gpGlobalGlobalObject = 0;
-#include "Apt/AptActionInterpreter.h"
 #include "Apt/Assert.h"
 #include "Apt/DogmaAllocator.h"
 // The assert expansion in this file's own bodies (the file name is retail's build path).
@@ -64,8 +51,6 @@ AptValue *gpGlobalGlobalObject = 0;
 extern void *(__cdecl *g_pfnMemAlloc)(unsigned int size);        // VA 0x00E17728 (assert text gAptFuncs.pfnMemAlloc)
 extern void (__cdecl *g_pfnMemFreeSize)(void *block, unsigned int size); // VA 0x00E17730 (gAptFuncs.pfnMemFreeSize)
 extern void (__cdecl *g_pfnAptLog)(const char *format, ...); // VA 0x00E1773C (the host's log callback)
-#include "Apt/AptAnimationPoolData.h"
-#include "Apt/AptDisplayListState.h"
 void aptConvertWith(AptValue *context, AptValue *with, AptValue *target, AptValue **result); // 0x007065E0 (the map files it as rva007065e0)
 static inline AptValue *convertWith(AptValue *context, AptValue *with, AptValue *target)
 {
@@ -113,12 +98,45 @@ static inline AptSpriteInstBase *spriteInstBaseOf(AptCIH *cih)
 // FUNCTION: BFME2 0x006FBB70 size=22 name=?rva006FBB70@Rva006FBB70@@QAE_NABVEAStringC@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x006FBBA0 size=64 name=?rva006FBBA0@AptActionInterpreter@@QAE_NPBVEAStringC@@PAVAptValue@@@Z evidence=P:provisional (wb-file)
+bool AptFrameStack::SetInChain(const EAStringC *name, AptValue *value)
+{
+    for (AptFrameStack *scope = this; scope != 0; scope = static_cast<AptFrameStack *>(scope->mpParentScope)) {
+        if (scope->mNativeHash.Lookup(name)) {
+            scope->mNativeHash.Set(name, value);
+            return true;
+        }
+    }
+    return false;
+}
 
 // FUNCTION: BFME2 0x006FBBE0 size=43 name=?find@Rva006FBBE0@@QAEPAVBfmeN1034@@H@Z evidence=?:placeholder
+AptValue *AptFrameStack::FindInChain(const EAStringC *name)
+{
+    for (AptFrameStack *scope = this; scope != 0; scope = static_cast<AptFrameStack *>(scope->mpParentScope)) {
+        AptValue *value = scope->mNativeHash.Lookup(name);
+        if (value)
+            return value;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x006FBC10 size=25 name=?rva006FBC10@AptActionInterpreter@@UAEXXZ evidence=P:provisional (wb-file)
+void AptFrameStack::DestroyGCPointers()
+{
+    if (mpParentScope)
+        mpParentScope->Release();
+    AptValueWithHash::DestroyGCPointers();
+}
 
 // FUNCTION: BFME2 0x006FBC30 size=45 name=?rva006FBC30@AptActionInterpreter@@UAEXXZ evidence=P:provisional (wb-file)
+void AptFrameStack::RegisterReferences() const
+{
+    if (mpParentScope && !mpParentScope->getGCMark()) {
+        mpParentScope->setGCMark(true);
+        mpParentScope->RegisterReferences();
+    }
+    AptValueWithHash::RegisterReferences();
+}
 
 // FUNCTION: BFME2 0x006FBCF0 size=9 name=?bit@Rva006FBCF0ByteBit@@QBEIXZ evidence=?:placeholder
 
@@ -139,8 +157,29 @@ static inline AptSpriteInstBase *spriteInstBaseOf(AptCIH *cih)
 // FUNCTION: BFME2 0x006FBE10 size=65 name=?hasName@Rva006FBE10Scope@@QAE_NPBVEAStringC@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x006FBE60 size=29 name=?rva006FBE60@AptScriptFunctionBase@@QAE_NPBVEAStringC@@PAVAptValue@@@Z evidence=X:map request (link (from standalone link 0cf3e833))
+bool AptScriptFunctionBase::rva006FBE60(const EAStringC *name, AptValue *value)
+{
+    AptFrameStack *scope = spFrameStack ? spFrameStack : mpCreatorScope;
+    if (scope == 0)
+        return false;
+    return scope->SetInChain(name, value);
+}
 
 // FUNCTION: BFME2 0x006FBE80 size=66 name=?rva006FBE80@AptScriptFunctionBase@@QAEPAVAptValue@@PBVEAStringC@@@Z evidence=X:map request (link (from standalone link 0cf3e833))
+AptValue *AptScriptFunctionBase::rva006FBE80(const EAStringC *name)
+{
+    if (!spFrameStack) {
+        if (mpCreatorScope)
+            return mpCreatorScope->FindInChain(name);
+        return 0;
+    }
+    for (AptFrameStack *scope = spFrameStack; scope != 0; scope = static_cast<AptFrameStack *>(scope->mpParentScope)) {
+        AptValue *value = scope->mNativeHash.Lookup(name);
+        if (value)
+            return value;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x006FBED0 size=150 name=?CreateFrameStack@AptScriptFunctionBase@@QAEXXZ evidence=X:map request (link (from standalone link 0cf3e833))
 
@@ -225,11 +264,11 @@ bool rva006fc370(AptValue *value)
     return true;
 }
 
-// FUNCTION: BFME2 0x006FC670 size=2400 name=_BfmeAux006FC670 evidence=N:ledger
+// FUNCTION: BFME2 0x006FC670 size=2400 name=?BfmeAux006FC670@@YAXPBEHPAXPAH@Z evidence=N:ledger
 
-// FUNCTION: BFME2 0x006FD040 size=26 name=_Rva006FD040 evidence=?:placeholder
-extern "C" void BfmeAux006FC670(const unsigned char *stream, int base, void *constants, int *index); // 0x006FC670
-extern "C" void Rva006FD040(void *first, void *last, void *index)
+// FUNCTION: BFME2 0x006FD040 size=26 name=?Rva006FD040@@YAXPAX00@Z evidence=?:placeholder
+void BfmeAux006FC670(const unsigned char *stream, int base, void *constants, int *index); // 0x006FC670
+void Rva006FD040(void *first, void *last, void *index)
 {
     BfmeAux006FC670((const unsigned char *)first, (int)last, 0, (int *)index);
 }
@@ -3566,4 +3605,12 @@ void AptActionInterpreter::_FunctionAptActionDictCallMethodSetVar(AptActionInter
 // FUNCTION: BFME2 0x007092F0 size=491 name=?rva007092F0@AptActionInterpreter@@AAEXPAVAptCIH@@PAVAptValue@@11H1@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x007094E0 size=267 name=?_FunctionAptActionCloneSprite@AptActionInterpreter@@CAXQAU1@QAULocalContextT@1@@Z evidence=N:ledger
-
+void AptActionInterpreter::_FunctionAptActionCloneSprite(AptActionInterpreter *const interp, LocalContextT *const context)
+{
+    AptValue *depthValue = interp->stack.At(0);
+    AptValue *target = interp->stack.At(1);
+    AptValue *source = interp->stack.At(2);
+    int depth = depthValue->toInteger();
+    interp->rva007092F0(context->pCurrentContext, context->pCurWith, source, target, depth, 0);
+    interp->stack.Pop(3);
+}

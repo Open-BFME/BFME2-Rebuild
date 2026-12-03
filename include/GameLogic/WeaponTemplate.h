@@ -118,6 +118,7 @@ public:
 
 	Bool isCapableOfFollowingWaypoints() const { return m_capableOfFollowingWaypoints; }
 	Bool isShowsAmmoPips() const { return m_showsAmmoPips; }
+	Real getAttackRange() const;	// out of line fold of the +0x14 getter; PorcupineFormationBodyModule calls it
 	Real getContinueAttackRange() const { return m_continueAttackRange; }	// +0x148, read inline
 	Bool isContactWeapon() const;	// 0x0047A699 (out of line; the fold of the `xor al,al; ret` getters): AIUpdateInterface::privateAttackPosition 0x0026DB1A calls it on the current weapon's template
 

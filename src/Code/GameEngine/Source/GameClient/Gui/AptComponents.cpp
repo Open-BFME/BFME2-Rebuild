@@ -5,6 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+
+#include "GameClient/AptComponents.h"
+#include "GameClient/GameWindow.h"
+
 // FUNCTION: BFME2 0x004102C8 size=225 name=?Rva004102C8Update@@YAXPAURva004102C8Arg@@PAM1@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0041058B size=29 name=?bfmeGoBPD@BfmeThingBPD@@QAEPAV1@PAUBfmeSrcBPD@@@Z evidence=N:ledger tier=A
@@ -48,10 +52,39 @@
 // FUNCTION: BFME2 0x0041149A size=85 name=?_bfme_closeAptScreen@@YAXABVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004114EF size=52 name=?rva004114EF@Rva004114EF@@SAXXZ evidence=?:placeholder tier=A
+void Rva004114EF::rva004114EF()
+{
+	for (Rva000411084 it = TheAptComponentTable.begin(); it.m_cur; it.next())
+	{
+		GameWindow *window = it.m_cur->m_window;
+		if (window)
+			window->invokeCallback();
+	}
+}
 
 // FUNCTION: BFME2 0x00411523 size=44 name=?rva00411523@Rva00411523@@SAXXZ evidence=?:placeholder tier=A
+void Rva00411523::rva00411523()
+{
+	for (Rva000411084 it = TheAptComponentTable.begin(); it.m_cur; it.next())
+		it.m_cur->m_visible = false;
+}
 
 // FUNCTION: BFME2 0x0041154F size=90 name=?Rva0041154FHide@@YAXXZ evidence=?:placeholder tier=A
+void Rva0041154FHide()
+{
+	for (Rva000411084 it = TheAptComponentTable.begin(); it.m_cur; it.next())
+	{
+		ComponentHashNode *node = it.m_cur;
+		if (node->m_visible)
+			continue;
+		GameWindow *window = node->m_window;
+		if (window && !window->winIsHidden())
+		{
+			window->winHide(true);
+			window->winSetStatus(0x10000000);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004115A9 size=575 name=?Rva004115A9Create@@YAPAURva004102C8Arg@@PBVCoord2D@@0PBD1PBVAsciiString@@@Z evidence=?:placeholder tier=A
 

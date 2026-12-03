@@ -51,6 +51,17 @@ protected:
 	unsigned char *Data;
 };
 
+// The per-channel block an evaluation cursor walks: the cached frame, then
+// the decoder state that doubles as the earlier of the two bracketing samples.
+union BFME2MotionChannelCache
+{
+	unsigned char *Bytes;
+	unsigned int *Words;
+	float *Floats;
+	Vector3 *Vectors;
+	Quaternion *Quaternions;
+};
+
 class BFME2Encoding1MotionChannel : public BFME2StreamMotionChannel
 {
 public:
@@ -58,6 +69,10 @@ public:
 	virtual void Evaluate(float frame, Vector3 *value, unsigned char **cursor);
 	virtual void Evaluate(float frame, Quaternion *value, unsigned char **cursor);
 	virtual int Get_Channel_Memory_Usage();
+
+	void decompress(unsigned int *value, unsigned int start, unsigned int frame, float *out0, float *out1);
+	void decompress(unsigned int *value, unsigned int start, unsigned int frame, Vector3 *out0, Vector3 *out1);
+	void decompress(unsigned int *value, unsigned int start, unsigned int frame, Quaternion *out0, Quaternion *out1);
 };
 
 class BFME2Encoding2MotionChannel : public BFME2StreamMotionChannel
@@ -67,6 +82,10 @@ public:
 	virtual void Evaluate(float frame, Vector3 *value, unsigned char **cursor);
 	virtual void Evaluate(float frame, Quaternion *value, unsigned char **cursor);
 	virtual int Get_Channel_Memory_Usage();
+
+	void decompress(unsigned int *value, unsigned int start, unsigned int frame, float *out0, float *out1);
+	void decompress(unsigned int *value, unsigned int start, unsigned int frame, Vector3 *out0, Vector3 *out1);
+	void decompress(unsigned int *value, unsigned int start, unsigned int frame, Quaternion *out0, Quaternion *out1);
 };
 
 class BFME2Encoding0MotionChannel : public BFME2MotionChannel
@@ -80,6 +99,8 @@ public:
 	virtual void Evaluate(float frame, Vector3 *value, unsigned char **cursor);
 	virtual void Evaluate(float frame, Quaternion *value, unsigned char **cursor);
 	virtual int Get_Channel_Memory_Usage();
+	int FindIndex(unsigned int frame, int **cursor);
+	unsigned int Find_Time_Code_Index(unsigned int frame);
 
 private:
 	unsigned short *TimeCodes;

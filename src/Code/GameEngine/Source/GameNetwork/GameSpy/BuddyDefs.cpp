@@ -3,12 +3,19 @@
 #include "GameNetwork/GameSpy/BuddyDefs.h"
 #include <windows.h>
 #include <mmsystem.h>
+#include "GameClient/AptMessenger.h"
 #include "GameClient/AptOnlineShell.h"
 #include "GameClient/GameText.h"
+#include "GameLogic/GameLogic.h"
+#include "GameNetwork/GameSpy/BuddyThread.h"
+#include "GameNetwork/GameSpy/GameSpyInfo.h"
 
 enum { NOTIFICATION_EXPIRES = 3000 };
 
 extern AptOnlineShell *TheAptOnlineShell;
+extern int GameSpyColor[29];
+
+void Rva00381C82AddChatText(Int window, const UnicodeString &text, Int color);
 
 static Bool lastNotificationWasStatus = FALSE;
 static Int numOnlineInNotification = 0;
@@ -79,11 +86,43 @@ void Rva004161F1Notify(AsciiString nick, UnicodeString message)
 
 // FUNCTION: BFME2 0x004162B7 size=298 name=?Rva004162B7Notify@@YAXVAsciiString@@VUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
+void Rva004162B7Notify(AsciiString nick, UnicodeString message);
+
 // FUNCTION: BFME2 0x004163E1 size=153 name=?Rva004163E1Notify@@YAXVAsciiString@@VUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004163E1Notify(AsciiString nick, UnicodeString message)
+{
+	if (TheGameLogic->getGameMode() != GAME_INTERNET)
+	{
+		Rva004161F1Notify(nick, message);
+	}
+	else
+	{
+		Rva004162B7Notify(nick, message);
+	}
+}
 
 // FUNCTION: BFME2 0x0041647A size=138 name=?Rva0041647ASend@@YAXPBURva004160BEInfo@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00416589 size=338 name=?Rva00416589@@YAXUBfmeStringRecord00415F34@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00416589(BfmeStringRecord00415F34 msg)
+{
+	UnicodeString line;
+	line.format(L"[%hs] %s", msg.m_unk0x08.str(), msg.m_unk0x14.str());
+	Rva00381C82AddChatText(0, line, GameSpyColor[8]);
+	if (g_aptMessenger == NULL)
+	{
+		UnicodeString snippet = msg.m_unk0x14;
+		while (snippet.getLength() > 11)
+		{
+			snippet.removeLastChar();
+		}
+		UnicodeString notice;
+		notice.format(TheGameText->fetchPtr("Buddy:MessageNotification"), msg.m_unk0x08.str(), snippet.str());
+		lastNotificationWasStatus = FALSE;
+		numOnlineInNotification = 0;
+		Rva004163E1Notify(AsciiString::TheEmptyString, notice);
+	}
+}
 
 // FUNCTION: BFME2 0x004166DB size=467 name=?Rva004166DB@@YA_NABVUnicodeString@@PAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -93,5 +132,24 @@ void Rva004161F1Notify(AsciiString nick, UnicodeString message)
 
 
 // FUNCTION: BFME2 0x004177D5 size=236 name=?Rva004177D5@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void Rva004177D5(Int profileID)
+{
+	BuddyRequest req;
+	req.buddyRequestType = BuddyRequest::BUDDYREQUEST_OKADD;
+	req.arg.profile.id = profileID;
+	TheGameSpyBuddyMessageQueue->addRequest(req);
+
+	BuddyInfoMap *m = TheGameSpyInfo->getBuddyRequestMap();
+	m->erase(profileID);
+
+	BuddyRequest addReq;
+	addReq.buddyRequestType = BuddyRequest::BUDDYREQUEST_ADDBUDDY;
+	addReq.arg.addbuddy.id = profileID;
+	UnicodeString buddyAddstr;
+	buddyAddstr = TheGameText->fetch("GUI:BuddyAddReq");
+	wcsncpy(addReq.arg.addbuddy.text, buddyAddstr.str(), MAX_BUDDY_CHAT_LEN);
+	addReq.arg.addbuddy.text[MAX_BUDDY_CHAT_LEN - 1] = 0;
+	TheGameSpyBuddyMessageQueue->addRequest(addReq);
+}
 
 // FUNCTION: BFME2 0x004178C1 size=421 name=?Rva004178C1@@YAXHABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data

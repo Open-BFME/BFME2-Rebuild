@@ -11,6 +11,8 @@
 
 #include "WWMath/Vector3.h"
 
+class SphereClass;
+
 class PlaneClass
 {
 public:
@@ -34,6 +36,9 @@ public:
 	// Ray test against the segment p0..p1 (Zero Hour's plane.h inline). Retail keeps one out-of-line copy,
 	// 0x00069168 in BaseHeightMap's unit, and Bridge::getBridgeHeight 0x0027FD2A calls it.
 	bool Compute_Intersection(const Vector3 &p0, const Vector3 &p1, float *set_t) const;	// 0x00069168
+	bool In_Front(const SphereClass &sphere) const;
+
+	bool In_Front(const Vector3 &point) const;	// 0x00100291
 
 	Vector3 N;		// +0x00
 	Real D;			// +0x0C

@@ -58,10 +58,41 @@ private:
 	_STL::vector<AsciiString> m_names;
 };
 
+// Entry compared by movie level, then by name.
+struct Rva00523DB7
+{
+	int m_movieLevel;
+	AsciiString m_name;
+};
+
+int Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right);
+
+// Name registry cleared through AptPlayer; the class identity is unconfirmed.
+class Rva0052416D
+{
+public:
+	void rva00524222(const AsciiString &name);
+
+private:
+	_STL::vector<AsciiString> m_names;
+};
+
+// Over-button registry teardown; the class identity is unconfirmed.
+class Rva00524021
+{
+public:
+	void rva00523F8C();
+
+private:
+	_STL::vector<AsciiString> m_names;
+	_STL::vector<_STL::pair<int, AsciiString> > m_levelHandlers;
+};
+
 class AptCallbackAdders
 {
 public:
 	~AptCallbackAdders();
+	void rva00524306(const StringBase<char> &name);
 	void rva00524725(const AsciiString &name, const Image *image);
 	void rva00524767(const AsciiString &name, const AsciiString &asset);
 

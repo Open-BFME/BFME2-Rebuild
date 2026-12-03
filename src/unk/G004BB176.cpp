@@ -5,6 +5,10 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/CallHelpOnDamageModuleData.h"
+#include "GameLogic/Module/CallHelpOnDamage.h"
+
+extern Int BfmeLogicFramesPerSecond;
+extern KindOfMaskType KINDOFMASK_NONE;
 
 static const FieldParse s_emptyFieldParse[] =
 {
@@ -23,6 +27,15 @@ static const FieldParse s_callHelpOnDamageModuleDataFieldParse[] =
 
 // FUNCTION: BFME2 0x004BB176 size=539 name=?onDamage@HordeTransportContainDamage@@UAEXPAVDamageInfo@@@Z evidence=X:map request (no_map_row, vtable split, 1 refs) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004BB3A7 size=116 name=??0CallHelpOnDamageModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+CallHelpOnDamageModuleData::CallHelpOnDamageModuleData() :
+	m_damageTypes(~0U),
+	m_callRadius(100.0f),
+	m_callDelay(BfmeLogicFramesPerSecond * 4),
+	m_moveToAttacker(false)
+{
+	m_validObjects.applyFilter(KindOfMaskType(KINDOFMASK_NONE));
+}
+
 // FUNCTION: BFME2 0x004BB41B size=33 name=?buildFieldParse@CallHelpOnDamageModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void CallHelpOnDamageModuleData::buildFieldParse(MultiIniFieldParse &parse)
 {
@@ -30,3 +43,7 @@ void CallHelpOnDamageModuleData::buildFieldParse(MultiIniFieldParse &parse)
 	parse.add(s_callHelpOnDamageModuleDataFieldParse, 0);
 }
 // FUNCTION: BFME2 0x004BB43C size=46 name=??0CallHelpOnDamage@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+CallHelpOnDamage::CallHelpOnDamage(Thing *thing, const ModuleData *moduleData) : DamageModule(thing, moduleData)
+{
+	m_unk0x14 = 0;
+}

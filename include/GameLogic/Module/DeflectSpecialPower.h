@@ -22,6 +22,9 @@ public:
 	DeflectSpecialPower(Thing *thing, const ModuleData *moduleData);	// 0x004C545D
 	virtual ~DeflectSpecialPower();
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void initiateIntentToDoSpecialPower(const SpecialPowerTemplate *specialPowerTemplate,
+		const Object *targetObj, const Coord3D *targetPos, unsigned int commandOptions,
+		const Waypoint *way);											// SpecialPowerUpdateInterface slot 0, 0x004C5551
 	virtual CollideModuleInterface *getCollide();						// BehaviorModuleInterface slot 1, 0x004C54B1: this as its CollideModule base
 
 protected:

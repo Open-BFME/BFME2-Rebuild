@@ -5,6 +5,7 @@
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class GameSubTitle {
 public:
+  static int getXFromAlignment(int alignment, int textWidth, int textHeight, float left, float right);
   virtual ~GameSubTitle(); // slot=0x0 target=0x0025FF73 mangled=??_GGameSubTitle@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x002600DC mangled=?rva002600DC@GameSubTitle@@UAEXHPAXMMMM@Z
   virtual void vfunc_0x08(); // slot=0x8 target=0x0025FCBA mangled=?rva0025FCBA@GameSubTitle@@QAEXPAVGameFont@@@Z

@@ -23,6 +23,7 @@ enum waveType;	// forward reference (the enumerators live with the water rendere
 class VertexBufferClass;
 class DX8IndexBufferClass;
 class VertexMaterialClass;
+class RenderInfoClass;
 
 // Custom render object that draws a small breaking wave or splash animation. These objects are managed only by the
 // WaterTracksRenderSystem.
@@ -84,6 +85,10 @@ public:
 	WaterTracksRenderSystem(void);					// 0x000FE90D
 	~WaterTracksRenderSystem(void);
 	WaterTracksObj *bindTrack(waveType type);		// Track object to be controlled by owner
+	void flush(RenderInfoClass &rinfo);				// Draw all active tracks
+	void unbindTrack(WaterTracksObj *mod);
+	WaterTracksObj *findTrack(Vector2 &start, Vector2 &end, waveType type);
+	void ReAcquireResources(void);					// Reacquire all resources after device reset
 	void shutdown(void);
 
 protected:

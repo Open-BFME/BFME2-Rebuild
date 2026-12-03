@@ -26,7 +26,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
-#include "GameClient/Image.h"
 #include "Common/INI.h"
 #include "Common/Region2D.h"
 

@@ -12,6 +12,7 @@
 #include "GameLogic/Object.h"
 #include "WW3D2/RenderObjClass.h"
 #include "GameClient/W3DScene.h"
+#include "GameClient/W3DDynamicLight.h"
 #include "WWMath/wwmath.h"
 #include "WW3D2/dxwrapper.h"
 #include "Common/GlobalData.h"
@@ -32,6 +33,33 @@ extern int LODTextureReduction;
 // FUNCTION: BFME2 0x0006E716 size=1061 name=?updateFixedLightEnvironments@RTS3DScene@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0006EB3B size=50 name=?Rva0006EB3BReverse@@YAHH@Z evidence=?:placeholder tier=B hypothesis:K
+// Convert a player index to a color index. Color indices are assigned in
+// left-right binary flipped fashion so as not to occupy lower bits unless
+// necessary: the lower stencil bits are free for stencil shadow rendering.
+#define NUMBER_PLAYER_COLOR_BITS 4	// need 4 bits to encode 8 players because indices start at 1 (not 0).
+Int playerIndexToColorIndex(Int playerIndex)
+{
+	Int tmp = playerIndex;
+	Int result = 0;
+	Int flippedPosition;
+
+	// Player index is stored in 4 bits
+	for (Int i = 0; i < NUMBER_PLAYER_COLOR_BITS; i++)
+	{
+		flippedPosition = NUMBER_PLAYER_COLOR_BITS - 1 - i;	// correct position of bit after it's flipped left/right
+
+		if (flippedPosition > i)
+		{	// shifting left
+			result |= (tmp & (1 << i)) << (flippedPosition - i);
+		}
+		else
+		{	// shifting right
+			result |= (tmp & (1 << i)) >> (i - flippedPosition);
+		}
+	}
+	return result;
+}
+
 
 // FUNCTION: BFME2 0x0006EB6D size=444 name=?renderStenciledPlayerColor@@YAXII_NI@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -63,6 +91,12 @@ void SceneClass::Get_Fog_Range(float *start, float *end)
 
 
 // FUNCTION: BFME2 0x0006EE27 size=31 name=?doRender@RTS2DScene@@QAEXPAVCameraClass@@@Z evidence=N:ledger tier=B hypothesis:K
+void RTS2DScene::doRender(CameraClass *camera)
+{
+	m_camera = camera;
+	draw();
+	m_camera = NULL;
+}
 
 // FUNCTION: BFME2 0x0006EE46 size=23 name=?rva0006EE46@Rva0006EE46@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -125,6 +159,22 @@ void SphereClass::Re_Center(const Vector3 &center)
 // FUNCTION: BFME2 0x0006F470 size=806 name=??0RTS3DScene@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0006F94A size=140 name=?getADynamicLight@RTS3DScene@@QAEPAVW3DDynamicLight@@XZ evidence=N:ledger tier=A
+W3DDynamicLight *RTS3DScene::getADynamicLight()
+{
+	RefMultiListIterator<W3DDynamicLight> it(&m_dynamicLightList);
+	for (it.First(); !it.Is_Done(); it.Next()) {
+		W3DDynamicLight *light = it.Peek_Obj();
+		if (!light->isEnabled()) {
+			light->setEnabled(true);
+			return light;
+		}
+	}
+	W3DDynamicLight *light = new W3DDynamicLight();
+	SimpleSceneClass::Add_Render_Object(light);
+	light->Release_Ref();
+	light->setEnabled(true);
+	return light;
+}
 
 // FUNCTION: BFME2 0x0006FA70 size=41 name=?rva0006FA70@Rva0006F318@@QAEXXZ evidence=?:placeholder tier=A
 

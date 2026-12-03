@@ -71,7 +71,44 @@ bool CanSelectDrawable(const Drawable *draw, bool dragSelecting)
 }
 
 // FUNCTION: BFME2 0x0042FB8F size=285 name=?rva0042FB8F@Rva0042FB8F@@QAE_NPAVDrawable@@PAVGameMessage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+bool SelectionTranslator::killThemKillThemAll(Drawable *draw, GameMessage *killThemAllMsg)
+{
+	if (draw)
+	{
+		Object *obj = draw->getObject();
+		if (obj)
+		{
+			if (TheInGameUI->getMaxSelectCount() > 0 && TheInGameUI->getSelectCount() >= TheInGameUI->getMaxSelectCount())
+			{
+				if (!m_displayedMaxWarning)
+				{
+					m_displayedMaxWarning = true;
+					UnicodeString msg;
+					msg.format(TheGameText->fetch("GUI:MaxSelectionSize").str(), TheInGameUI->getMaxSelectCount());
+					TheInGameUI->multiplayerMessage(msg);
+				}
+				return false;
+			}
+
+			if (killThemAllMsg)
+			{
+				killThemAllMsg->appendObjectIDArgument(draw->getObject()->getID());
+			}
+
+			return true;
+		}
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x0042FCD1 size=21 name=?killThemKillThemAllWrapper@@YA_NPAVDrawable@@PAX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+bool killThemKillThemAllWrapper(Drawable *draw, void *userData)
+{
+	SFWRec *info = static_cast<SFWRec *>(userData);
+	info->translator->killThemKillThemAll(draw, info->createTeamMsg);
+	return true;
+}
+
 // FUNCTION: BFME2 0x0042FD9E size=129 name=??0SelectionTranslator@@QAE@XZ evidence=N:ledger
 SelectionTranslator::SelectionTranslator()
 {
@@ -94,7 +131,34 @@ SelectionTranslator::SelectionTranslator()
 }
 
 // FUNCTION: BFME2 0x0042FE7F size=321 name=?selectFriends@SelectionTranslator@@QAE_NPAVDrawable@@PAVGameMessage@@_N@Z evidence=N:ledger
+bool SelectionTranslator::selectFriends(Drawable *draw, GameMessage *createTeamMsg, bool dragSelecting)
+{
+	if (CanSelectDrawable(draw, dragSelecting))
+	{
+		if (TheInGameUI->getMaxSelectCount() > 0 && TheInGameUI->getSelectCount() >= TheInGameUI->getMaxSelectCount())
+		{
+			if (!m_displayedMaxWarning)
+			{
+				m_displayedMaxWarning = true;
+				UnicodeString msg;
+				msg.format(TheGameText->fetch("GUI:MaxSelectionSize").str(), TheInGameUI->getMaxSelectCount());
+				TheInGameUI->multiplayerMessage(msg);
+			}
+			return false;
+		}
 
+		m_selectCountMap[draw->getTemplate()]++;
+
+		if (draw->getObject() && createTeamMsg)
+			createTeamMsg->appendObjectIDArgument(draw->getObject()->getID());
+
+		TheInGameUI->selectDrawable(draw);
+
+		return true;
+	}
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x00430000 size=29 name=?selectFriendsWrapper@@YA_NPAVDrawable@@PAX@Z evidence=N:ledger
 

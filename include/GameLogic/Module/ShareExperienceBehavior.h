@@ -56,10 +56,19 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Module/DieModuleInterface.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/ShareExperienceBehaviorModuleData.h"
 
 class Thing;
+class Coord3D;
+class ShareExperienceBehaviorModuleData;
 class ModuleData;
 class Xfer;
+
+// The retail symbol spells the shared-with Object as this struct.
+struct Pos0047FFFE : public Object
+{
+};
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char ShareExperienceBehavior_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -70,7 +79,10 @@ public:
 	ShareExperienceBehavior(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
+	Real GetDropOffValue(Coord3D *origin, Pos0047FFFE *target);
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x0047FF6B)
+
+	const ShareExperienceBehaviorModuleData *getShareExperienceBehaviorModuleData() const { return static_cast<const ShareExperienceBehaviorModuleData *>(m_moduleData); }
 
 protected:
 	virtual void xfer(Xfer *xfer);

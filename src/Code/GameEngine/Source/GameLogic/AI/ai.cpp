@@ -6,7 +6,6 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
 // stlport46
-#include <list>
 #include <algorithm>
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/AISideBuildList.h"
@@ -16,11 +15,9 @@
 #include "Common/INI.h"
 extern const FieldParse s_aiDataFieldParseTable[];
 #include "Common/PlayerList.h"
-#include "GameLogic/AIPathfind.h"
 #include "Common/ScienceStore.h"
 extern ScienceStore *TheScienceStore;
 #include "Common/Xfer.h"
-#include "GameLogic/AI.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/PartitionManager.h"
@@ -32,6 +29,10 @@ extern ScienceStore *TheScienceStore;
 #include "GameLogic/PartitionFilterSameMapStatus.h"
 #include "GameLogic/Rva00261058.h"
 #include "GameLogic/Rva002614DFFilter.h"
+#include "Draft/PartitionFilterWithinAttackRange.h"
+#include "Draft/PartitionFilterLiveMapEnemies.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "Common/Player.h"
 
 // The AI singleton (retail VA 0x00DFF0F8).
 AI *TheAI = NULL;
@@ -40,6 +41,11 @@ AI *TheAI = NULL;
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x002FD73B size=23 name=?addSideInfo@TAiData@@QAEXPAVRva002FE620@@@Z evidence=N:ledger
+void TAiData::addSideInfo(AISideInfo *infoToAdd)
+{
+	infoToAdd->m_next = m_sideInfo;
+	m_sideInfo = infoToAdd;
+}
 
 // FUNCTION: BFME2 0x002FD752 size=20 name=?addNamedList@TAiData@@QAEXPAVRva002FED8D@@@Z evidence=N:ledger
 
@@ -89,6 +95,10 @@ void AI::update()
 }
 
 // FUNCTION: BFME2 0x002FDB44 size=25 name=?addSideInfo@AI@@QAEXPAVRva002FE620@@@Z evidence=N:ledger
+void AI::addSideInfo(AISideInfo *infoToAdd)
+{
+	m_aiData->addSideInfo(infoToAdd);
+}
 
 // FUNCTION: BFME2 0x002FDB5D size=10 name=?allocDrawableID@GameClient@@IAE?AW4DrawableID@@XZ evidence=N:ledger
 
@@ -215,12 +225,23 @@ void AI::parseSkillSet(INI *ini, void *, void *store, const void *)
 }
 
 // FUNCTION: BFME2 0x002FE108 size=53 name=?getPlayerMask@Rva002FE13DFilter@@UAEHXZ evidence=?:placeholder
+int PartitionFilterLiveMapEnemies::getPlayerMask()
+{
+	Player *player = m_obj->getControllingPlayer();
+	if (player && !m_obj->testConditionBit(206))
+		return ThePlayerList->getPlayersWithRelationship(player->getPlayerIndex(), ::ALLOW_ENEMIES, false);
+	return -1;
+}
 
 // FUNCTION: BFME2 0x002FE13D size=86 name=?allow@Rva002FE13DFilter@@UAE_NPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002FE193 size=478 name=?rva002FE193@AI@@SA_NPAVObject@@0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002FE371 size=17 name=?allow@Rva002FE371Filter@@UAE_NPAVObject@@@Z evidence=?:placeholder
+bool PartitionFilterWithinAttackRange::allow(Object *objOther)
+{
+	return AI::isTargetInWeaponRange(const_cast<Object *>(m_obj), objOther);
+}
 
 // FUNCTION: BFME2 0x002FE712 size=89 name=?destroyGroup@AI@@QAEXPAVAIGroup@@@Z evidence=N:ledger
 void AI::destroyGroup(AIGroup *group)
@@ -235,6 +256,38 @@ void AI::destroyGroup(AIGroup *group)
 // FUNCTION: BFME2 0x002FE76B size=46 name=?find@Rva002FE76BListPrefix@@QAEPAVRva001DB09DDwordField@@H@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002FE799 size=228 name=?xfer@AI@@UAEXPAVXfer@@@Z evidence=N:ledger
+void AI::xfer(Xfer *xfer)
+{
+	if (xfer->IsCRC())
+	{
+		Snapshot *pathfinder = m_pathfinder;
+		*xfer == *pathfinder;
+
+		AsciiString marker;
+		for (TAiData *data = m_aiData; data; data = data->m_next)
+		{
+			marker = "MARKER:TAiData";
+			*xfer == marker;
+			*xfer == *data;
+		}
+
+		for (_STL::list<AIGroup *>::iterator i = m_groupList.begin(); i != m_groupList.end(); ++i)
+		{
+			if (*i)
+			{
+				marker = "MARKER:AIGroup";
+				*xfer == marker;
+				*xfer == **i;
+			}
+		}
+	}
+	else
+	{
+		xfer->Version1();
+		*xfer == m_nextGroupID;
+		xfer->XferRawBytes(&m_nextFormationID, sizeof(m_nextFormationID));
+	}
+}
 
 // FUNCTION: BFME2 0x002FE87D size=45 name=?Rva002FE87DConstruct@@YAXPAXPBX@Z evidence=?:placeholder
 
@@ -276,6 +329,19 @@ void AI::reset()
 }
 
 // FUNCTION: BFME2 0x002FEBB7 size=148 name=??1AI@@UAE@XZ evidence=N:ledger
+AI::~AI()
+{
+	if (m_pathfinder)
+		::delete m_pathfinder;
+	m_pathfinder = NULL;
+
+	while (m_aiData)
+	{
+		TAiData *cur = m_aiData;
+		m_aiData = m_aiData->m_next;
+		::delete cur;
+	}
+}
 
 // FUNCTION: BFME2 0x002FEC4B size=76 name=?createGroup@AI@@QAEPAVAIGroup@@XZ evidence=N:ledger
 AIGroup *AI::createGroup()
@@ -311,7 +377,6 @@ void AI::parseAiDataDefinition(INI *ini)
 // FUNCTION: BFME2 0x002FFFA3 size=39 name=?findClosestEnemy@AI@@QAEPAVObject@@PBV2@MIPBVAttackPriorityInfo@@PAVPartitionFilter@@H@Z evidence=N:ledger
 
 
-#include "GameLogic/AI.h"
 
 void AI::init()
 {

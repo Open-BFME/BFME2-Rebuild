@@ -11,15 +11,14 @@
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/Script.h"
 #include "GameLogic/AIGroup.h"
-#include "GameLogic/Object.h"
 #include "GameLogic/LuaScriptEngine.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "Common/DisabledTypes.h"
 #include "GameLogic/Object/LocomotorSet.h"
+#include "GameLogic/Object/LocomotorStore.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include "GameLogic/AICommandParms.h"
 #include "GameLogic/Waypoint.h"
-#include "Common/ThingTemplate.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
@@ -33,16 +32,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:padding
-#include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
 
-#include "GameLogic/Module/AIUpdate.h"
-#include "GameLogic/GameLogic.h"
-#include "Common/NameKeyGenerator.h"
 #include "Common/StateMachine.h"
-#include "GameLogic/AIStateMachine.h"
-#include "GameLogic/Object.h"
 #include "GameLogic/Module/BehaviorModule.h"
 #include "GameLogic/Module/CollideModule.h"
 
@@ -96,9 +89,6 @@ Xfer *XferGuardTargetTypes2(Xfer *xfer, Int *values);	// 0x00263569
 
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include <vector>
-#include "GameLogic/GameLogic.h"
-#include "GameLogic/Module/AIUpdate.h"
 extern GameLogic *TheGameLogic;
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
@@ -155,50 +145,19 @@ void AIUpdateModuleData::parseTurret(INI *ini, void *instance, void *store, cons
 
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "GameLogic/Module/AIUpdate.h"
-#include "Common/Xfer.h"
-#include "Common/XferException.h"
 void XferGuardTargetType(Xfer *xfer, int *value);	// 0x00305E5A (xferhelp: the GuardTargetType enum)
-#include "GameLogic/TurretAI.h"
-#include "Common/Player.h"
-#include <float.h>
-#include "GameLogic/Path.h"
-#include "GameLogic/Object/Locomotor.h"
-#include "GameLogic/Object/LocomotorTemplate.h"
 #include "GameLogic/Module/ObjectModule.h"
-#include "GameLogic/Object.h"
-#include "Common/Coord3D.h"
-#include "GameLogic/AI.h"
-#include "GameLogic/AIPathfind.h"
-#include "Common/ThingTemplate.h"
-#include "GameLogic/Weapon.h"
-#include "GameLogic/WeaponTemplate.h"
-#include "GameLogic/Module/ContainModule.h"
-#include "GameLogic/GameLogic.h"
 #include "Common/Region3D.h"
 #include "Common/GlobalData.h"
-#include "GameLogic/TerrainLogic.h"
-#include "GameLogic/Map/PolygonTrigger.h"
 #include <algorithm>
-#include "Common/ActionManager.h"
-#include "Common/Team.h"
-#include "GameLogic/DockingDesyncLog.h"
 extern AI *TheAI;
 // stlport46
-#include "Common/Coord3D.h"
-#include "GameLogic/Module/AIUpdate.h"
 #include <list>
 #include <map>
-#include "Common/NameKeyGenerator.h"
 #include "GameLogic/Damage.h"
-#include "GameLogic/Module/ObjectModule.h"
 #include "GameLogic/Module/ProneUpdate.h"
-#include "GameLogic/Object.h"
 extern NameKeyGenerator *TheNameKeyGenerator;
-#include "Common/StateMachine.h"
-#include "GameLogic/AIStateMachine.h"
 #include "Common/INI/FieldParse.h"
-#include "GameLogic/Module/AIUpdate.h"
 extern const FieldParse s_transportAiFieldTable[];
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
@@ -1255,6 +1214,22 @@ void AIUpdateInterface::micropathToPosition(const Coord3D *destination)
 // FUNCTION: BFME2 0x00264237 size=61 name=?Rva00264237Check@@YAHPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00264274 size=234 name=?isQuickPathAvailable@AIUpdateInterface@@QBE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+Bool AIUpdateInterface::isQuickPathAvailable(const Coord3D *destination) const
+{
+	if (!destination)
+		return false;
+	Object *obj = m_object;
+	const Coord3D *from = &obj->m_cachedPos;
+	if (obj->m_contain && obj->getTemplate()->isKindOf(KINDOF_SHIP) && obj->getTemplate()->isKindOf(KINDOF_GARRISON))
+	{
+		static NameKeyType transportKey = TheNameKeyGenerator->nameToKey("TransportShipLocomotorForUnitInteraction");
+		LocomotorSet transportSet;
+		transportSet.addLocomotor(TheLocomotorStore->findLocomotorTemplate(transportKey), false);
+		Pathfinder *pf = TheAI->m_pathfinder;
+		return pf->QuickDoesPathExist(obj, from, destination, &transportSet);
+	}
+	return TheAI->m_pathfinder->QuickDoesPathExist(obj, from, destination, 0);
+}
 
 // FUNCTION: BFME2 0x0026435E size=506 name=?getLocomotorDistanceToGoal@AIUpdateInterface@@QAEMXZ evidence=N:ledger tier=B hypothesis:name:invented
 
@@ -1893,6 +1868,13 @@ UnsignedInt AIUpdateInterface::getMoodMatrixActionAdjustment(MoodMatrixAction ac
 // Edges: left=rests-on:veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x00265143 size=48 name=?rva00265143@AIUpdateInterface@@QAEHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+// The number of queued goal-path points in two particular machine states, else zero.
+Int AIUpdateInterface::rva00265143()
+{
+	if (getCurrentStateID() == 6 || getCurrentStateID() == 0x43)
+		return m_stateMachine->m_goalPath.size();
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00265667 size=26 name=?rva00265667@AIUpdateInterface@@QAEXPBVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 void AIUpdateInterface::rva00265667(const Coord3D *pos, Int cmdSource)

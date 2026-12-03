@@ -9,6 +9,8 @@
 #define BFME2_TRANSPORT_CONTAIN_MODULE_DATA_H
 
 #include <stddef.h>
+#include <list>
+#include <utility>
 #include "Common/GameType.h"
 #include "GameLogic/Module/OpenContainModuleData.h"
 #include "Common/AsciiString.h"
@@ -30,7 +32,8 @@ public:
 	Int m_slots;                                           // +0x98 Slots
 	Real m_exitPitchRate;                                  // +0x9C ExitPitchRate; angular velocity
 	AsciiString m_exitBone;                                // +0xA0 ExitBone
-	UnsignedByte m_unk0xA4[0x98];
+	std::list<std::pair<AsciiString, Int> > m_initialPayload;	// +0xA4 InitialPayload: name and count, appended by the field parser
+	UnsignedByte m_unk0xA8[0x94];
 	Bool m_forceOrientationContainer;	// INI ForceOrientationContainer
 	UnsignedByte m_unk0x13D;
 	Bool m_scatterNearbyOnExit;                            // +0x13E ScatterNearbyOnExit

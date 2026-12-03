@@ -15,3 +15,10 @@
 // FUNCTION: BFME2 0x0066ECE0 size=21 name=?clear@Rva00802BB0Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x0066ED00 size=25 name=?at@T2OwnerC@@QAEPAUT2ElemC@@H@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x0066ED20 size=38 name=?find@T2OwnerC@@QAEPAUT2ElemC@@H@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
+
+#include "Apt/AptScriptFunctionByteCodeBlock.h"
+
+const char *AptScriptFunctionByteCodeBlock::GetName() const
+{
+    return mpName;
+}

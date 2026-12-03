@@ -10,6 +10,15 @@ struct Coord3D;
 struct RGBColor;
 class ScriptAction;
 class Xfer;
+class ContainModuleInterface;
+class HordeContainInterface;
+
+// The destination container and the source horde interface of a scripted transfer.
+struct ContainTransfer
+{
+	ContainModuleInterface *m_contain;
+	HordeContainInterface *m_horde;
+};
 // The base of ScriptActions: its own table is 0x0081FD98 (slot 0 the out-of-line destructor 0x003BA6B4,
 // slots 1/9/10 and 14..17 pure), over SubsystemInterface. ScriptActions' ctor 0x003BD56C stores its own table
 // 0x00C1FE48 after SubsystemInterface() and its destructor 0x003BD582 restores this base's table 0x00C1FD98.
@@ -109,6 +118,8 @@ public:
   void doSetOcclusionMode(Bool);	// 0x003BCA68
   void doSetDynamicLODMode(Bool);	// 0x003BCA8E
   void doEnableScoring(Bool);	// 0x003BB700
+  void doSetClientViewLimitFlag0(Bool);	// 0x003BCFD4
+  void doSetClientViewLimitFlag1(Bool);	// 0x003BD01F
 public:
   void doEnableAudioEvent(const AsciiString &);	// 0x003BC4D1
   void doDisableAudioEvent(const AsciiString &);	// 0x003BC4E8
@@ -133,6 +144,7 @@ public:
   void doNamedGuardNamed(Parameter *, Parameter *);	// 0x003C89D1
 protected:
   void doTeamSetObjectStatus(Parameter *, ObjectStatusTypes, Bool);	// 0x003C38EF
+  void doUnitReceiveUpgrade(Parameter *, const AsciiString &);	// 0x003BE26D
 public:
   void doTeamExitAllBuildings(const AsciiString &);	// 0x003C8E2B
 protected:
@@ -280,6 +292,7 @@ protected:
   void doPlayerSetSpecialPowerCountdown(const AsciiString &player, const AsciiString &specialPower, Int seconds);
 public:
   void doFireSpecialPowerAtWaypoint(const AsciiString &player, const AsciiString &specialPower, const AsciiString &waypoint);
+  void doSkirmishFireSpecialPowerAtMostCost(const AsciiString &player, const AsciiString &specialPower);
 public:
   Bool FireSpecialPowerAtPosition(const AsciiString &player, const SpecialPowerTemplate *power, const Coord3D *position);
 public:
@@ -456,4 +469,18 @@ protected:
   void doMoveTeamTowardsNearest(const AsciiString &teamName, const AsciiString &objectType, AsciiString triggerName);
 public:
   void doDestroyAllContained(Parameter *unitParameter, Int damageType);
+protected:
+  void doTeamFollowSkirmishApproachPath(const AsciiString &teamName, const AsciiString &waypointPathLabel, bool asTeam);
+  void doTeamUseCommandButtonOnNearestEnemy(const AsciiString &teamName, const AsciiString &commandAbility);
+  void doTeamUseCommandButtonOnNearestGarrisonedBuilding(const AsciiString &teamName, const AsciiString &commandAbility);
+  void doTeamUseCommandButtonOnNearestKindof(const AsciiString &teamName, const AsciiString &commandAbility, int kindOfBit);
+  void doTeamUseCommandButtonOnNearestBuilding(const AsciiString &teamName, const AsciiString &commandAbility);
+  void doTeamUseCommandButtonOnNearestBuildingClass(const AsciiString &teamName, const AsciiString &commandAbility, int kindOfBit);
+  void createUnitOnTeamAt(const AsciiString &unitName, const AsciiString &objType, const AsciiString &teamName, const AsciiString &waypoint);
+  void doCreateObject(const AsciiString &objectName, const AsciiString &thingName, const AsciiString &teamName, Coord3D *pos, float angle);
+  void doTeamGarrisonNearestBuilding(const AsciiString &teamName);
+  void doUnitGarrisonNearestBuilding(Parameter *unit);
+  void doTeamPartialUseCommandButton(float percentage, const AsciiString &teamName, const AsciiString &commandAbility);
+public:
+  void doSkirmishCommandButtonOnMostValuable(const AsciiString &teamName, const AsciiString &ability, float range, bool allTeamMembers);
 };

@@ -14,6 +14,11 @@ public:
   void rva005AFC21(class GameWindow *window); // 0x005AFC21: binds the chat window (the map holds it on the placeholder class Rva005AFC21Class)
   void rva005AFC4C(class GameWindow *window); // 0x005AFC4C: binds the player list (the map holds it on the placeholder class Rva005AFC4CClass)
   void rva005AFD43(class GameWindow *entry, const class UnicodeString &text); // 0x005AFD43: shows the text in the list's entry window
+  bool rva005AFC92(); // 0x005AFC92: the list's handler for the selected tab
+  bool rva005AFCB4(bool); // 0x005AFCB4
+  void rva005AFCFF(); // 0x005AFCFF
+  bool rva005AFD2E(); // 0x005AFD2E
+  bool rva005B00C8(int, unsigned int, unsigned int); // 0x005B00C8: the list's window message handler
   int rva005AFEF7(void *ids, void *names); // 0x005AFEF7: collects the selected players (a vector of ids and a vector of names)
 };
 class AptMessenger : public _bfme_AptGameWindow
@@ -40,10 +45,12 @@ public:
 	static void IsOpen(int, char *, bool);
 	void rva005AE886();
 	void rva005AE990();
+	int rva00511990(int message, unsigned int data1, unsigned int data2);
 	void OnBttn_0(const char *);
 	void OnInitialized(const char *);
 	void GameWindowSize(const Coord2D *position, const Coord2D *size, void *, void *);
 	void OnButtonSend(const char *);
+	void InitGadgets(const char *name, void *, GameWindow *window);
 	void GetSelectedPlayers(int listIndex, int ids, int names);
 
 	enum State

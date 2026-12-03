@@ -68,6 +68,10 @@ void SpawnBehavior::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x0045F393 size=8 name=?upgradeImplementation@Rva004523E9@@QAEXXZ evidence=?:placeholder
+void SpawnBehavior::upgradeImplementation()
+{
+	setUpgradeExecuted(true);
+}
 
 // FUNCTION: BFME2 0x0045F39B size=93 name=?findClosestOrphan@@YAHPAVObject@@PAX@Z evidence=N:ledger
 int findClosestOrphan(Object *candidate, void *userData)

@@ -5,27 +5,78 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "WW3D2/TexturePacker.h"
+
 // FUNCTION: BFME2 0x00170A31 size=12 name=?previousPayload@Rva00170A31Iterator@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+void *Rva00170A31Iterator::previousPayload() const
+{
+	_STL::_Rb_tree_node_base *previous = _STL::_Rb_global<bool>::_M_decrement(m_node);
+	return &static_cast<Rva00170AA9Node *>(previous)->m_value;
+}
 
 // FUNCTION: BFME2 0x00170A3D size=27 name=?Rva00170A3DGet@@YA?AVRva00151DAB@@ABIABVAssetReference@@@Z evidence=?:placeholder tier=B hypothesis:K
+Rva00151DAB Rva00170A3DGet(const unsigned int &key, const AssetReference &asset)
+{
+	return Rva00151DAB(key, asset);
+}
 
 // FUNCTION: BFME2 0x00170A58 size=27 name=?Rva00170A58Get@@YA?AVRva00170999@@ABVAssetReference@@ABURva00170999Data@@@Z evidence=?:placeholder tier=B hypothesis:K
+Rva00170999 Rva00170A58Get(const AssetReference &asset, const Rva00170999Data &data)
+{
+	return Rva00170999(asset, data);
+}
 
 // FUNCTION: BFME2 0x00170A73 size=9 name=_Rva00170A73Destroy evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00170AA9 size=59 name=?rva00170AA9@Rva00170AA9@@QAEXPAURva00170AA9Node@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00170AA9::rva00170AA9(Rva00170AA9Node *position)
+{
+	_STL::_Rb_tree_node_base *removed = _STL::_Rb_global<bool>::_Rebalance_for_erase(position,
+		m_header->_M_parent, m_header->_M_left, m_header->_M_right);
+	Rva00170AA9Node *node = static_cast<Rva00170AA9Node *>(removed);
+	node->m_value.m_asset.RefCountPtr<TextureClass>::~RefCountPtr();
+	if (node != 0)
+		freeBlock(node);
+	--m_count;
+}
 
 // FUNCTION: BFME2 0x00170AE4 size=53 name=?rva00170AE4@Rva00170AE4@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00170AE4::rva00170AE4(void *root)
+{
+	Rva00170AA9Node *node = static_cast<Rva00170AA9Node *>(root);
+	while (node != 0) {
+		rva00170AE4(node->_M_right);
+		Rva00170AA9Node *left = static_cast<Rva00170AA9Node *>(node->_M_left);
+		node->m_value.m_asset.RefCountPtr<TextureClass>::~RefCountPtr();
+		freeBlock(node);
+		node = left;
+	}
+}
 
 // FUNCTION: BFME2 0x00170B4E size=34 name=?Rva00170B4EBuynode@@YGPAXABVRva00170999@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00170B70 size=34 name=?rva00170B70@Rva00170B19@@QAEPAXABVRva00151DAB@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00170B92 size=10 name=?sync@Rva00170B92@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva00170B92::sync()
+{
+	m_next = m_entries.m_header->_M_left;
+}
 
 // FUNCTION: BFME2 0x00170B9C size=17 name=?erase@Rva00170B9C@@QAEXURva00170D0FIterator@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00170BAD size=41 name=?rva00170BAD@Rva00170AE4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva00170AE4::rva00170BAD()
+{
+	if (m_count != 0) {
+		rva00170AE4(m_header->_M_parent);
+		m_header->_M_left = m_header;
+		m_header->_M_parent = 0;
+		m_header->_M_right = m_header;
+		m_count = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00170BFF size=136 name=?rva00170BFF@Rva00170BFF@@QAEXPAPAXPAURva00170BFFNode@@1ABVRva00170999@@1@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -36,12 +87,22 @@
 // FUNCTION: BFME2 0x00170DB7 size=134 name=?rva00170DB7@Rva00170BFF@@QAE?AURva00170DB7Out@@ABVRva00170999@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00170EBC size=26 name=?rva00170EBC@Rva00170EBC@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00170EBC::rva00170EBC(bool flag)
+{
+	m_entries.rva00170BAD();
+	m_dirty = true;
+	m_flag = flag;
+}
 
 // FUNCTION: BFME2 0x00170EFE size=294 name=?rva00170EFE@Rva00170BFF@@QAE?AURva00170EFEIter@@U2@ABVRva00170999@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00171067 size=164 name=?rva00171067@TexturePacker@@QAEXABVBFME2ParticleTextureHandle@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0017110B size=29 name=?rva0017110B@Rva00170BFF@@QAE?AURva00170EFEIter@@U2@ABVRva00170999@@@Z evidence=?:placeholder tier=B hypothesis:K
+Rva00170EFEIter Rva00170BFF::rva0017110B(Rva00170EFEIter position, const Rva00170999 &value)
+{
+	return rva00170EFE(position, value);
+}
 
 // FUNCTION: BFME2 0x00171128 size=126 name=?rva00171128@Rva00170BFF@@QAEPAURva00170999Data@@ABVAssetReference@@@Z evidence=?:placeholder tier=B hypothesis:K
 

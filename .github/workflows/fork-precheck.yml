@@ -1,0 +1,167 @@
+name: Fork VC++ 7.1 pre-check (claude.ai/code)
+
+# Runs ONLY on contributor forks so cloud sandboxes like claude.ai/code (which
+# can only attach the contributor's fork and lack local Wine/Docker) get full
+# G1-G8 source-rule + Visual C++ 7.1 byte-match feedback automatically.
+#
+# After pushing a branch to your fork, fetch the verdict purely via git:
+#   git fetch origin refs/precheck/<branch> && git show FETCH_HEAD:report.md
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - 'ci-feedback/**'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bfme2-fork-precheck-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  precheck:
+    name: Gate + VC++ 7.1 pre-check on fork
+    if: github.repository != 'Open-BFME/BFME2-Rebuild'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Check out fork branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fetch upstream main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/Open-BFME/BFME2-Rebuild.git 2>/dev/null || \
+            git remote set-url upstream https://github.com/Open-BFME/BFME2-Rebuild.git
+          git fetch --quiet upstream main
+
+      - name: Cache verified VC++ 7.1 toolchain
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.cache/bfme2-rebuild
+            ~/.config/bfme2-rebuild
+            ~/.cache/bfme2-judge
+          key: bfme2-vc71-toolchain-v1-${{ hashFiles('docs/compiler-image.md', 'tools/local_check/setup_toolchain.py') }}
+          restore-keys: |
+            bfme2-vc71-toolchain-v1-
+
+      - name: Install Wine (32-bit) for cl.exe 13.10.3077
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends wine wine32:i386
+
+      - name: Verify or fetch VC++ 7.1 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/local_check/setup_toolchain.py
+
+      - name: Run gate.py + VC++ 7.1 precheck.py
+        id: check
+        shell: bash
+        run: |
+          set +e
+          mkdir -p /tmp/fork-precheck
+          python3 tools/gates/gate.py . upstream/main HEAD --json /tmp/fork-precheck/gate.json > /tmp/fork-precheck/gate.txt 2>&1
+          GATE_RC=$?
+          python3 tools/local_check/precheck.py \
+            --base upstream/main \
+            --head HEAD \
+            --backend host \
+            --json /tmp/fork-precheck/precheck.json > /tmp/fork-precheck/precheck.txt 2>&1
+          PRECHECK_RC=$?
+          echo "gate_rc=$GATE_RC" >> "$GITHUB_OUTPUT"
+          echo "precheck_rc=$PRECHECK_RC" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Build concise report.md
+        shell: bash
+        env:
+          GATE_RC: ${{ steps.check.outputs.gate_rc }}
+          PRECHECK_RC: ${{ steps.check.outputs.precheck_rc }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+
+          sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          base = subprocess.check_output(["git", "merge-base", "upstream/main", "HEAD"], text=True).strip()
+          branch = os.environ.get("GITHUB_REF_NAME", "HEAD")
+          gate_rc = int(os.environ.get("GATE_RC", "1"))
+          precheck_rc = int(os.environ.get("PRECHECK_RC", "1"))
+          status = "PASS" if (gate_rc == 0 and precheck_rc == 0) else "FAIL"
+
+          out_dir = pathlib.Path("/tmp/fork-precheck")
+          gate_txt = (out_dir / "gate.txt").read_text(encoding="utf-8", errors="replace").strip() if (out_dir / "gate.txt").exists() else ""
+          pre_txt = (out_dir / "precheck.txt").read_text(encoding="utf-8", errors="replace").strip() if (out_dir / "precheck.txt").exists() else ""
+
+          lines = [
+              f"# Fork Pre-check Report: `{status}`",
+              "",
+              f"- **Branch:** `{branch}`",
+              f"- **Head SHA:** `{sha}`",
+              f"- **Merge base (`upstream/main`):** `{base[:12]}`",
+              f"- **gate.py exit:** `{gate_rc}` | **precheck.py exit:** `{precheck_rc}`",
+              "",
+              "## Source rules (`tools/gates/gate.py`)",
+              "```text",
+              (gate_txt or "(no output)")[-4000:],
+              "```",
+              "",
+              "## VC++ 7.1 byte-match (`tools/local_check/precheck.py --backend host`)",
+              "```text",
+              (pre_txt or "(no output)")[-8000:],
+              "```",
+              "",
+          ]
+          report = "\n".join(lines)
+          (out_dir / "report.md").write_text(report, encoding="utf-8")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as fh:
+                  fh.write(report + "\n")
+          PY
+
+      - name: Publish report to refs/precheck/<branch> on this fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          SAFE_REF="refs/precheck/${GITHUB_REF_NAME}"
+          TMP_REPO=$(mktemp -d)
+          git -C "$TMP_REPO" init -q
+          git -C "$TMP_REPO" config user.name "github-actions[bot]"
+          git -C "$TMP_REPO" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/fork-precheck/report.md "$TMP_REPO/report.md"
+          if [ -f /tmp/fork-precheck/gate.json ]; then
+            cp /tmp/fork-precheck/gate.json "$TMP_REPO/gate.json"
+          fi
+          if [ -f /tmp/fork-precheck/precheck.json ]; then
+            cp /tmp/fork-precheck/precheck.json "$TMP_REPO/precheck.json"
+          fi
+          git -C "$TMP_REPO" add -A
+          git -C "$TMP_REPO" commit -q -m "precheck: ${GITHUB_REF_NAME} @ ${GITHUB_SHA:0:12}"
+          AUTH_URL=$(git remote get-url origin)
+          git -C "$TMP_REPO" push --force "$AUTH_URL" "HEAD:${SAFE_REF}"
+
+      - name: Reflect pre-check verdict in workflow status
+        shell: bash
+        env:
+          GATE_RC: ${{ steps.check.outputs.gate_rc }}
+          PRECHECK_RC: ${{ steps.check.outputs.precheck_rc }}
+        run: |
+          if [ "$GATE_RC" -ne 0 ] || [ "$PRECHECK_RC" -ne 0 ]; then
+            echo "::error::Fork pre-check failed (gate_rc=$GATE_RC, precheck_rc=$PRECHECK_RC). Fetch refs/precheck/${GITHUB_REF_NAME} for details."
+            exit 1
+          fi

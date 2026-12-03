@@ -10,7 +10,7 @@
 #include "GameClient/W3DDynamicLight.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
-#include "Draft/W3DLightDrawModuleData.h"
+#include "GameClient/W3DLightDrawModuleData.h"
 // FUNCTION: BFME2 0x000CF91D size=287 name=??0W3DLightDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x000CFA3C size=6 name=?name@W3DLightDraw@@QBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *W3DLightDraw::GetSnapshotName() const
@@ -54,8 +54,23 @@ NameKeyType W3DLightDraw::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x000CFB3E size=107 name=??0W3DLightDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DLightDrawModuleData::W3DLightDrawModuleData()
+{
+	Ambient.red = Ambient.green = Ambient.blue = 0.0f;
+	Diffuse.red = Diffuse.green = Diffuse.blue = 0.0f;
+	Specular.red = Specular.green = Specular.blue = 0.0f;
+	Radius = 20.0f;
+	Intensity = 1.0f;
+	FlickerAmplitude = 0.0f;
+	FlickerFrequency = 0.0f;
+	PulseAmplitude = 0.0f;
+	PulseFrequency = 0.0f;
+}
 
 // FUNCTION: BFME2 0x000CFBA9 size=54 name=??1W3DLightDrawModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DLightDrawModuleData::~W3DLightDrawModuleData()
+{
+}
 
 static const FieldParse s_w3DLightDrawModuleDataFieldParse[] =
 {

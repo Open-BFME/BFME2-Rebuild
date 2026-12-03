@@ -12,7 +12,6 @@ void Rva003B9E0FInit();	// 0x003B9E0F: the mod cinematics defaults (the row belo
 extern bool ShaderOverbrightEnabled;	// 0x00DB5F84
 extern int NET_CRC_INTERVAL;	// 0x00DBC800
 
-#include <stdlib.h>
 
 extern int TheDebugCRCFromFrame;	// 0x00DC1164
 extern int TheDebugCRCUntilFrame;	// 0x00DC1168

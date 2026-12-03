@@ -9,11 +9,8 @@ AsciiString getDefaultMap(bool);
 bool isValidMap(AsciiString,bool);
 // stlport46
 #include <list>
-#include <map>
 #include <stdlib.h>
 #include <string.h>
-#include "Common/AsciiString.h"
-#include "Common/SkirmishPreferences.h"
 #include "Common/UnicodeString.h"
 AsciiString UnicodeStringToQuotedPrintable(UnicodeString original);
 UnicodeString QuotedPrintableToUnicodeString(AsciiString original);
@@ -36,7 +33,6 @@ bool SkirmishPreferences::Rva0043B9E8()
 
 // FUNCTION: BFME2 0x0043B9F5 size=160 name=?Rva0043B9F5@SkirmishPreferences@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
 
-#include "Common/SkirmishPreferences.h"
 AsciiString UnicodeStringToQuotedPrintable(UnicodeString user);
 // FUNCTION: BFME2 0x0043BA95 size=115 name=?formatProfileKey@SkirmishPreferences@@QAE?AVAsciiString@@PBV2@PBD@Z evidence=N:ledger
 
@@ -70,6 +66,17 @@ UnicodeString SkirmishPreferences::Rva0043BB88()
 }
 
 // FUNCTION: BFME2 0x0043BBB6 size=84 name=?Rva0043BBB6@SkirmishPreferences@@QAEHVUnicodeString@@@Z evidence=?:placeholder
+
+int SkirmishPreferences::Rva0043BBB6(UnicodeString user)
+{
+	int index = 0;
+	for (_STL::list<UnicodeString>::iterator it = m_userNames.begin(); it != m_userNames.end(); ++it, ++index)
+	{
+		if (user == *it)
+			return index;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x0043BC0A size=300 name=?getGameInfo@SkirmishPreferences@@QAE_NXZ evidence=N:ledger
 

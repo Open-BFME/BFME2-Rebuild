@@ -11,6 +11,7 @@
 #define BFME2_DAMAGECONTAINEDNUGGET_H
 
 #include "GameLogic/WeaponEffects/WeaponEffectNugget.h"
+#include "Common/BitFlags.h"
 
 class INI;
 
@@ -29,7 +30,10 @@ public:
 	// reads the base table and this class's table together.
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
-	UnsignedByte m_unk0x128[0x40];					// 0x128
+	Int m_maxContained;								// 0x128 ctor 0: how many contained objects the effect may touch
+	KindOfMaskType m_kindOfRequired;				// 0x12C testSetAndClear set mask
+	KindOfMaskType m_kindOfForbidden;				// 0x148 testSetAndClear clear mask
+	Int m_unk0x164;									// 0x164 ctor 1
 };
 // SIZE 0x168
 typedef char DamageContainedNugget_size[(sizeof(DamageContainedNugget) == 0x168) ? 1 : -1];

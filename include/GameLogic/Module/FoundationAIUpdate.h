@@ -44,6 +44,7 @@ struct OpaqueRefElement4;
 
 class FoundationAIUpdate : public UpdateModule, public FoundationAIUpdateInterface
 {
+	friend class CastleBehavior;	// CastleBehavior::registerOwnedObject hands the keep to rva0045527A
 public:
 	FoundationAIUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);

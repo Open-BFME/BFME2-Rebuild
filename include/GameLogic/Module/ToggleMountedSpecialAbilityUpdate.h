@@ -35,10 +35,15 @@ public:
 	ToggleMountedSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void initiateIntentToDoSpecialPower(const SpecialPowerTemplate *, const Object *,
+		const Coord3D *, unsigned int, const Waypoint *);
 	virtual const char *GetSnapshotName() const;
 	virtual void triggerAbilityEffect();	// override: triggerAbilityEffect slot 17 at +0x0 (0x004ADF0B)
 	virtual void finishAbility();	// slot 19, 0x004ADC88
+	virtual bool handlePackingProcessing();
 	void removeAndDestroyObject();	// 0x004AD9E0 (map: placeholder rva004AD9E0): the unit leaves its group and the pathfind map, its drawable is hidden, and it is destroyed
+	void synchronizeSpecialPowerTimers(const Object *other);	// copies the listed powers' timers to the other object
+	void createMountedTemplate();
 
 protected:
 	virtual void onExit(bool, bool);	// 0x004ADBF2

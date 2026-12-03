@@ -7,7 +7,11 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/DelayedLuaEventUpdate.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x004A8D4A size=73 name=??1DelayedLuaEventUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+DelayedLuaEventUpdate::~DelayedLuaEventUpdate()
+{
+}
 
 // FUNCTION: BFME2 0x004A8D93 size=6 name=?GetSnapshotName@DelayedLuaEventUpdate@@MBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *DelayedLuaEventUpdate::GetSnapshotName() const
@@ -23,10 +27,49 @@ NameKeyType DelayedLuaEventUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004A8DDE size=44 name=?rva004A8DDE@DelayedLuaEventList@@QAEAAV1@ABV1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+DelayedLuaEventList &DelayedLuaEventList::operator=(const DelayedLuaEventList &other)
+{
+	for (int i = 0; i < 3; ++i)
+		m_events[i] = other.m_events[i];
+	return *this;
+}
 
 // FUNCTION: BFME2 0x004A8E0A size=113 name=?xfer@DelayedLuaEventUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void DelayedLuaEventUpdate::xfer(Xfer *xfer)
+{
+	UpdateModule::xfer(xfer);
+	if (!xfer->IsLightCRC())
+	{
+		Xfer::Version version(1, 1);
+		*xfer == version;
+		*xfer == m_unk0x70;
+		*xfer == m_unk0x74;
+		*xfer == m_unk0x75;
+		xfer->XferRawBytes(&m_unk0x20, 4);
+		DelayedLuaEventList *events = &m_events;
+		events->xfer(xfer);
+	}
+}
 
 // FUNCTION: BFME2 0x004A8E7B size=116 name=??0DelayedLuaEventUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+DelayedLuaEventUpdate::DelayedLuaEventUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+	m_unk0x20 = 0;
+	m_unk0x70 = 0.0f;
+	m_unk0x74 = false;
+	m_unk0x75 = false;
+}
 
 // FUNCTION: BFME2 0x004A8F0B size=71 name=?rva004A8F0B@DelayedLuaEventUpdate@@QAEXIABVDelayedLuaEventList@@W4UpdateSleepTime@@M_N2@Z evidence=?:placeholder tier=B hypothesis:K
+void DelayedLuaEventUpdate::setEvents(UnsignedInt frame, const DelayedLuaEventList &events, UpdateSleepTime sleepTime, Real delay, Bool flag74, Bool flag75)
+{
+	m_unk0x20 = frame;
+	m_events = events;
+	m_unk0x74 = flag74;
+	m_unk0x75 = flag75;
+	m_unk0x70 = delay;
+	setWakeFrame(getObject(), (UnsignedInt)sleepTime > 0 ? sleepTime : (UpdateSleepTime)1);
+}
 

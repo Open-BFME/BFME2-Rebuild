@@ -16,6 +16,7 @@
 #define BFME2_TEXTUREBASECLASS_H
 
 #include "assetmanager/AssetFactoryBase.h"
+#include "WWLib/wwstring.h"
 
 struct IDirect3DBaseTexture9;
 
@@ -55,6 +56,7 @@ public:
 	}
 
 	IDirect3DBaseTexture9 *Peek_D3D_Base_Texture() const;		// 0x0013270C
+	bool Has_Alpha() const;
 	bool Has_Factory() const { return m_factory != 0; }		// MeshMatDescClass::Is_Empty 0x0015A6C0 tests the handle word
 
 	// The neighbouring getters over the loaded data (the factory's Impl; 0x00132731..0x0013282C): each loads the texture when it
@@ -65,6 +67,8 @@ public:
 	int Get_Impl_Unk34() const;		// 0x001327D8
 	int Get_Impl_Unk38() const;		// 0x00132802
 	int Get_Impl_Unk3C() const;		// 0x0013282C
+
+	StringClass Get_Texture_Name() const;		// 0x00129D30
 
 	// Two handles are equal when they share a factory: MaterialInfoClass's
 	// texture vector (vftable 0x007D4688) reuses the pointer vectors' operator==

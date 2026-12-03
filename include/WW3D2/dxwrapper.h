@@ -31,6 +31,7 @@
 #include "WW3D2/DX8CleanupHook.h"
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/TextureAsset.h"
+#include "WW3D2/VertexMaterialClass.h"
 #include "WW3D2/ww3dformat.h"
 
 // Registry value names of the saved render device (Zero Hour's dx8wrapper.h; retail's literals at 0x00BCFD78..0x00BCFDE8).
@@ -180,11 +181,15 @@ public:
 	static void Set_DX8_Render_State(unsigned long state, unsigned value);					// 0x0006615F
 	static void Set_DX8_Texture_Stage_State(unsigned stage, unsigned long state, unsigned value);	// 0x000661DD
 	static void Set_DX8_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);		// 0x00075412
+	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
 	static void Set_Light_Environment(LightEnvironmentClass *light_env);					// 0x00122EA0
 
+	static void Set_Texture(unsigned int stage, const TextureBaseClass &texture);			// 0x0011F4B0 (the handle form: out of line)
 	static void Set_Shader(const ShaderClass &shader);										// 0x000662E5
+	static void Set_Shader_Inline(const ShaderClass &shader);								// Set_Shader expanded in place (BoxRenderObjClass::render_box 0x00174F40)
 	static void Get_Shader(ShaderClass &shader);											// 0x0010852B
 	static void Set_Material(const VertexMaterialClass *material);							// 0x000662B1
+	static void Set_Material_Inline(const VertexMaterialClass *material);					// Set_Material expanded in place (BoxRenderObjClass::render_box 0x00174F40)
 	static void Set_Light(unsigned index, const D3DLIGHT9 *light);							// 0x0011DD20
 	static void Set_Light(unsigned index, const LightClass &light);							// 0x0011DD80
 
@@ -234,6 +239,9 @@ public:
 	static void Set_Fog(bool enable, const Vector3 &color, float start, float end);
 	static bool Get_Fog_Enable() { return FogEnable; }
 	static D3DCOLOR Get_Fog_Color() { return FogColor; }
+	static void Set_Fog_Color(D3DCOLOR color) { FogColor = color; }
+	static float Get_Fog_Start() { return FogStart; }
+	static float Get_Fog_End() { return FogEnd; }
 
 	// The two Convert_Color(Vector3/Vector4) forms are header inlines below (the Vector3 one holds Zero Hour's asm block; out-of-line copies 0x0006E1C0 and 0x00139290); Clamp_Color is out of line.
 	static Vector4 Convert_Color(unsigned color);											// 0x000EDF46
@@ -430,14 +438,17 @@ protected:
 
 	friend void DX8_Assert();
 	friend void bfmeSetProjectionDepthBias(float bias);
+	friend void bfmeStepTDB(void);
 	friend class WW3D;
+	friend class Render2DClass;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
-	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
 
 	friend class TextureFilterClass;
 	friend class TextureAsset::Impl;
+	friend class ScreenCrossFadeFilter;		// reset clears texture stage 0 through Set_Texture in place
 	friend class DX8IndexBufferClass;
 	friend class DX8VertexBufferClass;
+	friend class SortingRendererClass;
 };
 
 // SetTexture is slot 65 (+0x104).
@@ -489,6 +500,27 @@ WWINLINE void DXWrapper::Set_Transform(D3DTRANSFORMSTATETYPE transform, const Ma
 		number_of_DX8_calls++;
 		break;
 	}
+}
+
+// evidence: retail 0x00174F40 (BoxRenderObjClass::render_box) expands both setters in place; 0x000662B1 and 0x000662E5 are the
+// out-of-line copies every other caller uses. Set_Shader's snapshot line builds (and drops) a description string even with
+// snapshots compiled out.
+__forceinline void DXWrapper::Set_Material_Inline(const VertexMaterialClass *material)
+{
+	if (material) const_cast<VertexMaterialClass *>(material)->Add_Ref();
+	if (render_state.material) render_state.material->Release_Ref();
+	render_state.material = const_cast<VertexMaterialClass *>(material);
+	render_state_changed |= MATERIAL_CHANGED;
+}
+
+__forceinline void DXWrapper::Set_Shader_Inline(const ShaderClass &shader)
+{
+	if (!ShaderClass::ShaderDirty && shader.Get_Bits() == render_state.shader.Get_Bits()) {
+		return;
+	}
+	render_state.shader = shader;
+	render_state_changed |= SHADER_CHANGED;
+	StringClass description(0, false);
 }
 
 // evidence: retail 0x00186380 (ScreenMapperClass::Calculate_Texture_Matrix) carries Get_Transform's body expanded in

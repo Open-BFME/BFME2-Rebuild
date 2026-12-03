@@ -4,11 +4,16 @@
 
 #include "Common/AsciiString.h"
 #include "Common/Coord3D.h"
+#include "Common/BitFlags.h"
+#include "GameLogic/ObjectFilter.h"
 
 #pragma pack(push, 1)
 class Waypoint
 {
 public:
+	Waypoint();
+	Waypoint(UnsignedInt id, AsciiString name, const Coord3D *loc, AsciiString label1, AsciiString label2,
+		AsciiString label3, Bool biDirectional, Int pathType, AsciiString unk0x64);
 	virtual ~Waypoint();
 
 	unsigned int getID() const { return m_id; }
@@ -31,7 +36,7 @@ public:
 	Waypoint *m_links[8];
 	// addLink records the waypoint that linked to this one.
 	Waypoint *m_owner;
-	Int m_unk0x44;
+	Waypoint *m_unk0x44;	// W3DView::draw draws a line to it in its own colour
 	Bool m_unk0x48;
 	unsigned char m_pad0x49[3];
 	Int m_numLinks;
@@ -45,10 +50,10 @@ public:
 	AsciiString m_unk0x64;
 	Bool m_unk0x68;
 	unsigned char m_pad0x69[3];
-	unsigned char m_unk0x6C[0x1C];
+	KindOfMaskType m_unk0x6C;
 	Bool m_unk0x88;
 	unsigned char m_pad0x89[3];
-	unsigned char m_unk0x8C[0x1C];
+	KindOfMaskType m_unk0x8C;
 	Bool m_unk0xA8;
 	Bool m_unk0xA9;
 	unsigned char m_pad0xAA[2];
@@ -57,11 +62,11 @@ public:
 	Int m_unk0xB4;
 	Bool m_unk0xB8;
 	unsigned char m_pad0xB9[3];
-	unsigned char m_unk0xBC[4];
+	ObjectFilter m_unk0xBC;
 };
 #pragma pack(pop)
 
 typedef char WaypointOffsets[(offsetof(Waypoint, m_numLinks) == 0x4C &&
 	offsetof(Waypoint, m_pathLabel3) == 0x58 && offsetof(Waypoint, m_pathType) == 0x60 &&
-	offsetof(Waypoint, m_unk0xAC) == 0xAC && offsetof(Waypoint, m_unk0xBC) == 0xBC)
+	offsetof(Waypoint, m_unk0xAC) == 0xAC && offsetof(Waypoint, m_unk0xBC) == 0xBC && sizeof(Waypoint) == 0xC0)
 	? 1 : -1];

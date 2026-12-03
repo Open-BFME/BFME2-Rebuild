@@ -33,6 +33,7 @@ public:
 	}
 
 	void Init(const MinMaxAABoxClass &minmaxbox);
+	void Init_Min_Max(const Vector3 &min, const Vector3 &max);	// 0x0007E561
 	void Init_Random(float min_center, float max_center, float min_extent, float max_extent);	// 0x00719730
 	static void Transform(const Matrix3D &tm, const AABoxClass &in, AABoxClass *out);		// 0x007197B0
 	// Zero Hour aabox.h: MeshClass::Update_Cached_Bounding_Volumes 0x0014B650 copies the centre and
@@ -53,11 +54,7 @@ class MinMaxAABoxClass
 {
 public:
 	MinMaxAABoxClass(void) {}
-	void Init(const AABoxClass &box)
-	{
-		MinCorner = box.Center - box.Extent;
-		MaxCorner = box.Center + box.Extent;
-	}
+	void Init(const AABoxClass &box);		// 0x0059AFC0
 	void Add_Box(const AABoxClass &box)
 	{
 		if (box.Extent == Vector3(0.0f, 0.0f, 0.0f)) return;
@@ -66,6 +63,7 @@ public:
 		MaxCorner.Update_Max(box.Center + box.Extent);
 	}
 	void Init_Empty(void);		// 0x007197D0
+	void Add_Point(const Vector3 &point);
 
 	Vector3 MinCorner;		// +0x00
 	Vector3 MaxCorner;		// +0x0C

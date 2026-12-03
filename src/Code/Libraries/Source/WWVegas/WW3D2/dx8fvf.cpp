@@ -46,7 +46,7 @@ void FVFInfoClass::Initialize(unsigned fvf, unsigned vertex_size, bool additiona
 	AdditionalBasis = additional_basis;
 	ExtensionCount = extension_count;
 	if (FVF) {
-		FVFSize = D3DXGetFVFVertexSize(FVF);
+		FVFSize = Get_FVF_Vertex_Size(FVF);
 		if (additional_basis)
 			FVFSize += 6 * sizeof(float);
 		if (extension_count > 0) {

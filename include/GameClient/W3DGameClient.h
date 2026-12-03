@@ -14,8 +14,8 @@ class W3DGameClient : public GameClient
 {
 public:
 	virtual void *rva0004C45D();								// slot 37: new W3DDisplay
-	virtual void *createInGameUI();								// slot 38
-	virtual void *rva0004C4C7();								// slot 39
+	virtual InGameUI *createInGameUI();							// slot 38: new W3DInGameUI
+	virtual GameWindowManager *createWindowManager();			// slot 39: new W3DGameWindowManager
 	virtual W3DDisplayStringManager *rva0004C553();				// slot 41: new W3DDisplayStringManager
 	virtual Keyboard *rva0004C6D4();							// slot 44: new DirectInputKeyboard
 protected:
@@ -28,7 +28,10 @@ public:
 	virtual void createRayEffectByTemplate(const Coord3D *start, const Coord3D *end, const ThingTemplate *tmpl);	// slot 21, 0x0004C7F0
 	virtual void addScorch(const Coord3D *pos, Real radius, Scorches type);	// slot 22, 0x0004C7A8
 	virtual Drawable *friend_createDrawable(const ThingTemplate *thing, DrawableStatus statusBits, Int value);	// slot 28, 0x0004C75F
+	virtual void setTimeOfDay(TimeOfDay tod);	// slot 30, 0x0004C884
 	virtual void setTeamColor(Int red, Int green, Int blue);	// slot 32, 0x0004C8BC
+	virtual void init();									// slot 1
+	virtual Mouse *createMouse();							// slot 45: new W3DMouse
 };
 
 typedef char W3DGameClientSize[(sizeof(W3DGameClient) == 0x140) ? 1 : -1];

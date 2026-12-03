@@ -7,3 +7,24 @@
 // FUNCTION: BFME2 0x005D9F97 size=313 name=?shouldActivate@AISpecialPowerElendil@@UAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005DA109 size=568 name=?shouldActivate@AISpecialPowerCaptureBuilding@@UAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005DA37A size=334 name=?shouldActivate@AISpecialPowerSelfBuff@@UAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "GameLogic/Module/AISpecialPowerUpdate.h"
+
+bool Rva005D9D81::rva005D9D81(const Rva005D9D81Pos *a, const Rva005D9D81Pos *b)
+{
+	Coord3D delta;
+	delta.x = b->getPosition()->x;
+	delta.y = b->getPosition()->y;
+	delta.x -= a->getPosition()->x;
+	delta.y -= a->getPosition()->y;
+	if (delta.x * delta.x + delta.y * delta.y > 10000.0f)
+		return true;
+	return false;
+}
+
+void Rva005D9E02::rva005D9E02()
+{
+	m_flagsC |= 0x04000000;
+	m_flagsF |= 0x40000800;
+	m_flagsA |= 0x00000400;
+}

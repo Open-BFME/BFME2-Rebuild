@@ -44,10 +44,18 @@ Int TaintManagerImpl::rva006C08C0(Real distance) const
 }
 
 // FUNCTION: BFME2 0x006C08F0 size=143 name=??0BfmeTaintManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+BfmeTaintManager::BfmeTaintManager()
+{
+	m_impl = new TaintManagerImpl;
+}
 
 // FUNCTION: BFME2 0x006C0990 size=6 name=?name@Rva006C0990Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C09A0 size=115 name=??1BfmeTaintManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+BfmeTaintManager::~BfmeTaintManager()
+{
+	delete m_impl;
+}
 
 // FUNCTION: BFME2 0x006C0A20 size=46 name=?bfmeDescribe@Gen_006C0A20@@QAEXPAVBfmeFlagTarget@@@Z evidence=N:ledger tier=B hypothesis:K
 

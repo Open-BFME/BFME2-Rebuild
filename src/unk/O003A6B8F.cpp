@@ -5,6 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/FXParticleSystem/LightningEmissionInfo.h"
+
+FXParticleSystem::LightningEmissionInfo &FXParticleSystem::LightningEmissionInfo::operator=(const LightningEmissionInfo &other)
+{
+  m_flag = other.m_flag;
+  m_v0 = other.m_v0;
+  m_v1 = other.m_v1;
+  m_v2 = other.m_v2;
+  m_v3 = other.m_v3;
+  m_v4 = other.m_v4;
+  m_v5 = other.m_v5;
+  m_v6 = other.m_v6;
+  m_v7 = other.m_v7;
+  m_v8 = other.m_v8;
+  m_v9 = other.m_v9;
+  m_v10 = other.m_v10;
+  return *this;
+}
 // FUNCTION: BFME2 0x003A6AF5 size=154 name=??0LightningEmissionInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x003A6B8F size=124 name=??4LightningEmissionInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
 

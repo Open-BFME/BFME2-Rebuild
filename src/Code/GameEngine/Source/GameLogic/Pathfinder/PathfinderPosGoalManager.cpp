@@ -6,6 +6,11 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "Common/Xfer.h"
+#include "GameLogic/PathfinderPosGoalManager.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
 // FUNCTION: BFME2 0x004DD619 size=30 name=?Rva004DD619Footprint@@YAPAVXfer@@PAV1@PAH@Z evidence=?:placeholder tier=A
 Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 {
@@ -20,6 +25,12 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DD6CF size=83 name=?Rva004DD6CFGet@@YAHM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004DD722 size=25 name=?Rva004DD722Get@@YAMH@Z evidence=?:placeholder tier=A
+Real GetFootprintAngle(Int direction)
+{
+	if (direction == 0)
+		return 0.0f;
+	return direction * 0.5235988f;
+}
 
 // FUNCTION: BFME2 0x004DD73B size=137 name=?rva004DD73B@Rva004DD73B@@QAEPAXXZ evidence=?:placeholder tier=A
 
@@ -42,10 +53,31 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DDA9A size=724 name=?ProcessConvexPoly@Pathfinder@@QAEHPAH0HHPAVRva004DD9E3@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004DDD6E size=18 name=?rva004DDD6E@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::rva004DDD6E()
+{
+	if (m_slot1C.m_key != -0xA2C2A)
+	{
+		RemoveObjPtr(&m_slot1C);
+	}
+}
 
 // FUNCTION: BFME2 0x004DDD80 size=18 name=?rva004DDD80@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::rva004DDD80()
+{
+	if (m_slot34.m_key != -0xA2C2A)
+	{
+		RemoveObjPtr(&m_slot34);
+	}
+}
 
 // FUNCTION: BFME2 0x004DDD92 size=18 name=?rva004DDD92@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::rva004DDD92()
+{
+	if (m_slot04.m_key != -0xA2C2A)
+	{
+		RemoveObjPtr(&m_slot04);
+	}
+}
 
 // FUNCTION: BFME2 0x004DDDA4 size=406 name=?IterateCellsInRectangle@Pathfinder@@QAEHPBUICoord2DBase@@0MHPAVRva004DD9E3@@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -59,6 +91,21 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DE2ED size=401 name=?rva004DE2ED@PathfinderPosGoalManager@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x004DE47E size=100 name=?LoadPostProcess@PathfinderPosGoalManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+// Re-registers the used slots after a load: the first joins list 4 for a horde and 3 otherwise, the
+// second list 0 while the AI moves on the ground and 2 otherwise.
+void PathfinderPosGoalManager::LoadPostProcess()
+{
+	if (m_slot04.m_key != -0xA2C2A)
+	{
+		m_slot04.m_state = m_object->isKindOf(KINDOF_HORDE) ? 4 : 3;
+		AddObjPtr(&m_slot04);
+	}
+	if (m_slot1C.m_key != -0xA2C2A)
+	{
+		m_slot1C.m_state = m_object->getAI()->isDoingGroundMovement() ? 0 : 2;
+		AddObjPtr(&m_slot1C);
+	}
+}
 
 // FUNCTION: BFME2 0x004DE4E2 size=47 name=?rva004DE4E2@PathfinderPosGoalManager@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 

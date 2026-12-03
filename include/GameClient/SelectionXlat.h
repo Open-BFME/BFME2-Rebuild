@@ -30,6 +30,8 @@ public:
 	virtual ~SelectionTranslator();														// 0x0042FE1F (deleting), 0x0042FCE6
 
 	bool selectFriends(Drawable *draw, GameMessage *createTeamMsg, bool dragSelecting);
+	bool killThemKillThemAll(Drawable *draw, GameMessage *killThemAllMsg);
+	void setDragSelecting();									// clears +0x04, +0x05 and +0x06: no button held, no drag (InGameUI::setQuitMenuVisible calls it)
 
 	bool m_leftMouseButtonIsDown;								// +0x04
 	bool m_dragSelecting;										// +0x05

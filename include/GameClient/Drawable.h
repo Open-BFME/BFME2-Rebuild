@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Drawable.h: the client drawable. SIZE 0x470.
 // Target facts (code RVAs, tables VAs):
 //  - Size 0x470: W3DGameClient::friend_createDrawable allocates 0x470 before
@@ -58,6 +59,7 @@ class Locomotor;
 class Xfer;
 class Rva002390CB;
 class Coord3D;
+class View;
 
 // The drawable's status icons; values and spellings follow retail's name table
 // TheDrawableIconNames (VA 0x00DBB660, 14 names and a NULL).
@@ -212,6 +214,7 @@ public:
  Rva002390CB getSoundPromotedElite();	// 0x004BE16B, index 0x32
  Rva002390CB getSoundPromotedHero();	// 0x004BE184, index 0x33
  void rva00270644(Real a, Real b);	// 0x00270644: +0xD8/+0xDC, stamped with the client frame at +0x380
+ void set(Real value);
  void rva00271A80(Real t);			// 0x00271A80: +0xF4 = t; +0xF0 the +0xE8 range at t when +0xE4 is set
  void rva002752F8();				// 0x002752F8: rva00270644(0, -0.03), rva00272BE7, then +0x445 -> +0x446
  void rva00272BE7();				// 0x00272BE7: draw-module slot 28, then the third list's slot 18
@@ -219,6 +222,8 @@ public:
  void rva00275DCE(Int,Real,Real,Real);
  DrawableAudioEvent rva00274CD8(const AsciiString &);
  Bool isDrawableEffectivelyHidden() const; // 0x00270260
+ void drawIconUI();
+ void draw(View *view);
  ClientUpdateModule *findClientUpdateModule(NameKeyType key); // 0x0027449C (the client update module with that name key, or NULL)
  void rva002791E7(const ModelConditionFlags &flags, UnsignedInt a, UnsignedInt b);	// 0x002791E7 (Object::rva0028AE6D hands it the object's conditions, 0, 0)
  void updateDrawable(); // 0x0027566B (StealthUpdate::changeVisualDisguise 0x00374BC8)
@@ -242,6 +247,7 @@ public:
  DrawModule **getDrawModules() const;							// 0x002B224B, +0x14C
  DrawableID getID() const;										// 0x0055A88B, +0x100
  Object *getObject() const { return m_object; }					// +0xFC
+ Real getInstanceScale() const;							// 0x000788D3, out of line, reads +0x200
 	void onSelected();	// records the object id in the game client, then runs the contain and horde-contain selection reactions
 	// 0x00270FEE: the bound object's current geometry (Object +0x104), else the template's (+0xA0).
 	const GeometryInfo *getGeometryInfo() const;
@@ -284,6 +290,7 @@ public:
 	// 0x00271BCC: ends the buff effect of a type (the same doFXObj, when the lifetime is not positive).
 	void rva00271BCC(Int buffType, Int unused);
 	void rva0027930F(int);	// 0x0027930F; GameClient::setTimeOfDay passes the time of day here for each drawable
+	void drawIconLayer(Int layer);	// 0x002796D9 (map: a placeholder on Rva002796D9Host); GameClient::drawIconLayer calls it for each drawable on the layer
 	void setID(DrawableID id);							// 0x00271058 (the map spells the argument void *)
 	void prependToList(Drawable **pListHead);			// 0x002714E6 (map: Rva002714E6), beside removeFromList
 	void removeFromList(Drawable **pListHead);			// 0x0027150A
@@ -322,7 +329,9 @@ public:
 	void rva00272D03(UnsignedInt frames);				// 0x00272D03: shown, fade mode 4
 	void rva00272D3D(UnsignedInt frames);				// 0x00272D3D: hidden, fade mode 3
 	void rva00272D77(UnsignedInt frames, UnsignedInt holdFrames);	// 0x00272D77: hidden, fade mode 5
+	void rva002793AF(const AsciiString &name);			// 0x002793AF: +0x348 = name
 	Bool rva00274CB2(AsciiString *out);					// 0x00274CB2: copies +0x34C when set
+	__forceinline void clearTooltipStrings() { m_unk0x348.clear(); m_unk0x34C.clear(); }	// TooltipUpgrade::upgradeRemovalImplementation releases both strings inline
 
 	// The draw-module forwarders (DrawModule.h names the slots they reach).
 	Int isSelectable() const;							// 0x00271745 (map: rva00271745): 1 when the object is selectable
@@ -430,6 +439,8 @@ public:
 	// third kind (0x00270234 walks all three in one counted loop, so they are one
 	// array; findClientUpdateModule 0x0027449C walks +0x150, 0x002744C7 +0x154).
 	Module **m_modules[3];				// +0x14C
+	// Zero Hour's getModuleList: 0 the draw modules, 1 the client update modules, 2 the client behavior modules.
+	Module **getModuleList(Int index) const { Module **m = m_modules[index]; return m; }
 	DrawModule **drawModuleList() const { return (DrawModule **)m_modules[0]; }
 	unsigned char m_unk0x158[0xC];		// +0x158 a vector (_Vector_base ctor)
 	Int m_unk0x164;						// +0x164

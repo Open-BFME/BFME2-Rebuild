@@ -29,6 +29,7 @@
 #include "Common/AsciiString.h"
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
+#include "GameNetwork/GameSpy/BuddyThread.h"
 
 
 class PeerRequest
@@ -44,6 +45,7 @@ public:
 		PEERREQUEST_UNKNOWN6 = 6,
 		PEERREQUEST_LEAVESTAGINGROOM = 12,
 		PEERREQUEST_UTMPLAYER = 13,
+		PEERREQUEST_MESSAGEROOM = 21,
 		PEERREQUEST_STOPQUICKMATCH = 18		// playerLeftCallback 0x0038C788 stores 0x12 when the matchbot leaves
 	};
 
@@ -358,6 +360,15 @@ public:
 	_STL::string getQMBotName() { return m_matchbotName; }
 	void markAsDisconnected() { m_isConnecting = m_isConnected = false; }
 	Int getQMGroupRoom();												// 0x0038897A (+0x488)
+	Int getUnk0x270();													// 0x0038894A (m_unk0x23C[13])
+	void setUnk0x8C(Bool value);										// 0x00388988
+	Bool getUnk0x49C();													// 0x00388995
+	void setUnk0x49C(Bool value);										// 0x0038899C
+	Int getUnk0x4A4();													// 0x003889A9
+	void setUnk0x4A4(Int value);										// 0x003889B0
+	void setUnk0x4A0(Int value);										// 0x003889BD
+	UnsignedInt getUnk0x4A8();											// 0x003889CA
+	void setUnk0x4A8(Bool value);										// 0x003889D2
 
 	Bool m_isConnecting;												// +0x50 (GameSpyPeerMessageQueue::isConnecting 0x003889F6 reads it)
 	Bool m_isConnected;													// +0x51
@@ -467,8 +478,8 @@ public:
 	_STL::queue<PeerResponse> m_responses;								// +0x3C (the response queue; addResponse 0x0038D7BD, getResponse 0x0038DFCA)
 	PeerThreadClass *m_thread;											// +0x64
 	UnsignedInt m_serialAuth;											// +0x68
-	MutexClass m_unk0x6C;												// +0x6C (the destructor 0x0038DF4C runs ~MutexClass on it)
-	UnsignedInt m_unk0x74;												// +0x74 (an object with the destructor 0x0049990D; endThread 0x0038909E calls that on it; type not recovered)
+	MutexClass m_threadMutex;											// +0x6C (the destructor 0x0038DF4C runs ~MutexClass on it)
+	OwnedLockPtr<MutexClass::LockClass> m_threadLock;					// +0x74 (endThread 0x0038909E clears it before stopping the thread)
 };
 typedef char GameSpyPeerMessageQueueSize[(sizeof(GameSpyPeerMessageQueue) == 0x78) ? 1 : -1];
 typedef char GameSpyPeerMessageQueueThreadOffset[(offsetof(GameSpyPeerMessageQueue, m_thread) == 0x64) ? 1 : -1];

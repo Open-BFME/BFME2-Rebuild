@@ -12,6 +12,21 @@
 // FUNCTION: BFME2 0x005AB843 size=218 name=?xfer@AIStructureCreepTactic@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005AB91D size=118 name=??0AIStructureCreepTactic@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+AIStructureCreepTactic::AIStructureCreepTactic()
+	: Rva005DCC24(AsciiString("StructureCreep"))
+{
+	m_unk0x68 = -1;
+	m_unk0x6C = -1;
+	m_unk0x70 = -1;
+	m_unk0x74 = -1;
+	m_unk0x7C = -1;
+	m_unk0x58 = INVALID_ID;
+	m_unk0x5C = 0;
+	m_buildRequest = 0;
+	m_unk0x64 = 0;
+	m_unk0x78 = false;
+	m_unk0x79 = false;
+}
 
 // FUNCTION: BFME2 0x005AB9AF size=63 name=?create@AIStructureCreepTactic@@UAEPAVAITactic@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 AITactic *AIStructureCreepTactic::create()

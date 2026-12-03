@@ -25,6 +25,9 @@ protected:
 	virtual Bool setModelState(const ModelConditionInfo *newState, Bool arg2, void *arg3);	// 64: 0x0007A847
 	virtual Int slot66();													// 66: 0x000791DD
 	virtual Int slot67(Int count);											// 67: 0x000791E5
+
+	UnsignedByte m_unk0x2E8[4];
+	Int m_unk0x2EC;														// +0x2EC; xfer Int (skipped by a light CRC)
 };
 
 #endif

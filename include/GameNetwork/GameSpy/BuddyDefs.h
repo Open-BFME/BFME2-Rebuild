@@ -44,6 +44,8 @@ struct Rva004160BEInfo
 
 	// 0x004160BE: formats "%d %d %d PW:%s #HOST:%s" from +0x04, +0x08, +0x14, +0x10, +0x0C.
 	AsciiString rva004160BE() const;
+	void reset();										// 0x00516F3F: the ints back to -1, both strings emptied
+	Rva004160BEInfo &operator=(const Rva004160BEInfo &other);	// 0x00516F63
 };
 // SIZE 0x18
 typedef char Rva004160BEInfo_size[(sizeof(Rva004160BEInfo) == 0x18) ? 1 : -1];

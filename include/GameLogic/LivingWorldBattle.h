@@ -41,10 +41,13 @@ public:
 	int findPlayerOnSide(int side, int playerID);	// 0x003F4798: the index of the side's record for the player id, -1 when none
 	int getNumHumanPlayersOnSide(int side);	// 0x003F47E6: records whose player is of kind 0
 	int findPlayerOnSide(int side, const LivingWorldPlayer *player);	// 0x003F4FAA: by the player's id
+	bool rva003F486C(int playerID);	// (true when some side has a record for the player id)
+	bool rva003F48EF(const LivingWorldPlayer *player);	// (by the player's id)
 	bool rva003F4538();	// (true once two different sides have player records)
 	int rva003F459A();	// (the total number of player records over all sides)
 	int rva003F45DF();	// (the index of the first side with player records, 0 when none)
 	int *rva003F46F2(int side, int player);	// (the player's combat-stat record)
+	ArmySummary *getArmySummary(int side, int player, int index);	// 0x003F4921: the player record's army summary at the index
 	int rva003F48FE(int side, int player, int index);	// (army pointer from the native indexed list, held by the current int map key)
 
 	// The serialized type name is at 0x00837040. The constructor clears it.

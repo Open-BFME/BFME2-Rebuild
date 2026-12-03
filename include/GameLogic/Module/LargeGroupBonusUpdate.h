@@ -26,6 +26,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/Module/LargeGroupBonusUpdateModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -34,13 +35,27 @@ class Xfer;
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char LargeGroupBonusUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
 
-class LargeGroupBonusUpdate : public UpdateModule
+// The horde queries other modules make of this one; retail's base table holds three
+// pure slots in this order.
+class HordeUpdateInterface
+{
+public:
+	virtual Bool isInHorde() const = 0;
+	virtual Bool hasFlag() const = 0;
+	virtual Bool isTrueHordeMember() const = 0;
+};
+
+class LargeGroupBonusUpdate : public UpdateModule, public HordeUpdateInterface
 {
 public:
 	LargeGroupBonusUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	const LargeGroupBonusUpdateModuleData *getLargeGroupBonusUpdateModuleData() const { return (const LargeGroupBonusUpdateModuleData *)m_moduleData; }
 	virtual const char *GetSnapshotName() const;
+	virtual Bool isInHorde() const;
+	virtual Bool hasFlag() const;
+	virtual Bool isTrueHordeMember() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00490225)
 	void notify(Int notice);					// (the body needs the unnamed ICF fold at 0x005508E2; not written)
 	void rva004901B5();							// notify(0)
@@ -49,7 +64,6 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x4];
 	UnsignedInt m_unk0x24;                         // +0x24; xfer UnsignedInt
 	Bool m_unk0x28;                                // +0x28; xfer Bool
 	Bool m_unk0x29;                                // +0x29; xfer Bool

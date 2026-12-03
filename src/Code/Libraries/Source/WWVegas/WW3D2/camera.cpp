@@ -149,7 +149,7 @@ void CameraClass::Convert_Old(Vector3 &point)
 // FUNCTION: BFME2 0x00133E80 size=89 name=?Compute_Projected_Sphere_Radius@CameraClass@@QAEMMM@Z evidence=N:ledger tier=B hypothesis:Z
 float CameraClass::Compute_Projected_Sphere_Radius(float dist, float radius)
 {
-	Vector4 result = ProjectionTransform * Vector4(radius, 0.0f, dist, 1.0f);
+	Vector4 result = Transform_Vector4(ProjectionTransform, Vector4(radius, 0.0f, dist, 1.0f));
 	return result.X / result.W;
 }
 
@@ -273,6 +273,25 @@ CameraClass::CameraClass(void) :
 }
 
 // FUNCTION: BFME2 0x00134C50 size=945 name=??0CameraClass@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
+CameraClass::CameraClass(const CameraClass &src) :
+	RenderObjClass(src),
+	Projection(src.Projection),
+	Viewport(src.Viewport),
+	ViewPlane(src.ViewPlane),
+	AspectRatio(src.AspectRatio),
+	ZNear(src.ZNear),
+	ZFar(src.ZFar),
+	ZBufferMin(src.ZBufferMin),
+	ZBufferMax(src.ZBufferMax),
+	FrustumValid(src.FrustumValid),
+	Frustum(src.Frustum)
+{
+	NearClipBBox = src.NearClipBBox;
+	ProjectionTransform = src.ProjectionTransform;
+	ReflectedProjectionTransform = src.ReflectedProjectionTransform;
+	CameraInvTransform = src.CameraInvTransform;
+	FrustumValid = false;
+}
 
 // FUNCTION: BFME2 0x00135010 size=798 name=??4CameraClass@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:Z
 CameraClass &CameraClass::operator=(const CameraClass &that)

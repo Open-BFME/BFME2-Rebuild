@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 #include <list>
 #include "GameLogic/Module/AODHordeContain.h"
@@ -66,6 +66,23 @@ void AODHordeContain::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0047B35E size=125 name=?dup_0047b35e@@YAXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0047B3DB size=317 name=??0AODHordeContain@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+AODHordeContain::AODHordeContain(Thing *thing, const ModuleData *moduleData) :
+	HordeContain(thing, moduleData),
+	m_unk0x318(INVALID_ID),
+	m_unk0x31C(0),
+	m_unk0x320(0.0f, 0.0f, 0.0f),
+	m_unk0x32C(0.0f),
+	m_unk0x330(0.0f),
+	m_unk0x334(0.0f),
+	m_pathPointCount(0),
+	m_unk0x8DC(0)
+{
+	for (Int i = 0; i < AOD_HORDE_PATH_POINTS; ++i)
+	{
+		m_pathPoints[i].m_position.zero();
+		m_pathPoints[i].m_angle = 0.0f;
+	}
+}
 
 // FUNCTION: BFME2 0x0047B518 size=6 name=?Rva0047B518Get@@YAHXZ evidence=?:placeholder tier=A
 const char *AODHordeContain::GetSnapshotName() const

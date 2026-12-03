@@ -17,6 +17,7 @@
 #include "GameLogic/Module/UpgradeModule.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "Common/AsciiString.h"
+#include <vector>
 
 class INI;
 class MultiIniFieldParse;
@@ -28,8 +29,8 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_showGeometry[0xC];                      // +0x118 ShowGeometry; unresolved: INI::parseAsciiStringVectorAppend
-	UnsignedByte m_hideGeometry[0xC];                      // +0x124 HideGeometry; unresolved: INI::parseAsciiStringVectorAppend
+	_STL::vector<AsciiString> m_showGeometry;              // +0x118 ShowGeometry
+	_STL::vector<AsciiString> m_hideGeometry;              // +0x124 HideGeometry
 	AsciiString m_wallBoundsMesh;                          // +0x130 WallBoundsMesh
 	AsciiString m_rampMesh1;                               // +0x134 RampMesh1
 	AsciiString m_rampMesh2;                               // +0x138 RampMesh2

@@ -37,6 +37,11 @@ Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](do
    ```
    This runs `tools/gates/gate.py` first, then compiles and judges the affected TUs with the real VC++ 7.1 compiler (`host` Wine on Linux, `wsl` on Windows, or `--backend docker` on any OS; see [tools/README.md](tools/README.md)). **Do NOT push a PR while your target function reports `PARTIAL` / `MISMATCH` or `COMPILE ERROR`** — iterate locally (use `judge.py --diff HEAD <tu>` to inspect byte diffs) until `precheck.py` exits `0` with `PASS (gained)` / `MATCH`. Keep all scratch files/objects outside Git; never paste raw disassembly dumps.
    - *Restricted sandboxes without Wine, WSL, or Docker:* run `python3 tools/gates/gate.py . <upstream-main-ref> HEAD --json /tmp/gate-<slug>.json` (plus `precheck.py --compile-only` on Windows if available), keep at most **1–2 open PRs** at a time, and fix or close failures before opening more.
+   - *`claude.ai/code` (web/cloud sandboxes attached only to your fork):* enable GitHub Actions once on your fork (Actions tab → Enable workflows). Every push to a non-`main` branch on your fork automatically runs `.github/workflows/fork-precheck.yml` (`gate.py` + cached Wine/VC++ 7.1 `precheck.py --backend host` on free Ubuntu runners) and writes the full verdict to `refs/precheck/<branch>` on your fork. Read it autonomously inside `claude.ai/code` with plain git — no org membership or manual copy/pasting needed:
+     ```sh
+     git fetch origin refs/precheck/<branch> && git show FETCH_HEAD:report.md
+     ```
+     Iterate until `report.md` shows `PASS`, then open a Ready PR to `Open-BFME/BFME2-Rebuild`. (If outbound read-only HTTPS is allowed, you can also inspect upstream PR comments with `curl -s https://api.github.com/repos/Open-BFME/BFME2-Rebuild/issues/<PR>/comments`.)
 6. **Push to your fork & open a Ready PR:** enable `Allow edits by maintainers`; put concise target/evidence and your local `precheck.py` / `gate.py` summary in the PR body (auto-admission ignores Drafts and same-repo branches; hosted Boat remains the sole authoritative proof).
 7. **Iterate cleanly (max 3 Boat rounds):** wait on `Held: daily limit` / `checking the source rules` / `runners unavailable` (auto-retried); once `source rules` and `Boat` pass, the PR is automatically queued into GitHub's Merge Queue and merged in a batch. Never leave failing PRs piling up: if still refused after 3 Boat rounds, log findings in `docs/hard_rows.md` or an issue and close the PR.
 
@@ -44,7 +49,7 @@ Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](do
 
 - **G1 Paths:** existing `src/` (never `src/Code/Tools/`) & eligible `include/` only; no new `.cpp`; UTF-8 regular files.
 - **G2 Annotations:** never edit `// FUNCTION:` / `// DATA:` / `// cl*` / `// stlport*` / `// psdk`; only `// dxsdk` or `// platformsdk` additions allowed at top of existing non-vendored `.c`/`.cpp` (LF, no duplicates/trailing space).
-- **G3 Forbidden:** no `__asm`, `__emit`, `#pragma optimize`, or banned casts/pragmas; no runtime, SDK or STLport workarounds (hand `dllimport`, `__imp_`, runtime or Windows declarations, `_CRTIMP`/`_STLP_*` defines, repeated includes). See [docs/anti-patterns.md](docs/anti-patterns.md).
+- **G3 Forbidden:** no `__asm`, `__emit`, `#pragma optimize`, or banned casts/pragmas; no runtime, SDK or STLport workarounds (hand `dllimport`, `__imp_`, runtime or Windows declarations, `_CRTIMP`/`_STLP_*` defines, repeated includes, `extern "C"` on game C++ code). See [docs/anti-patterns.md](docs/anti-patterns.md).
 - **G4 Types:** no `void *` or raw integer stand-ins where real engine types exist.
 - **G5 Comments:** no hex addresses (`0x...`), dates, or author/model tags in new source comments (evidence belongs in commits/PRs).
 - **G6 Scope:** one logical item per PR (`<= 3` substantive source files, except Draft promotions).

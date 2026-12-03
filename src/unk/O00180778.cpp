@@ -5,14 +5,41 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "WW3D2/BoxAssetFactory.h"
+#include "WW3D2/AABoxRenderObjClass.h"
+#include "WW3D2/OBBoxRenderObjClass.h"
+
 // FUNCTION: BFME2 0x00180734 size=68 name=??1Gen_dtor_00972460@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
 // FUNCTION: BFME2 0x00180778 size=6 name=?Rva00180778Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned int BoxAssetFactory::GetTypeId(void)
+{
+	return 'BOX';
+}
 
 // FUNCTION: BFME2 0x0018077E size=4 name=?rva0018077E@Rva0018077E@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned int BoxAssetFactory::GetMemorySize(void)
+{
+	return sizeof(W3dBoxStruct);
+}
 
 // FUNCTION: BFME2 0x00180782 size=18 name=?Rva00180782@Gen_dtor_00972460@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void BoxAssetFactory::Unload(void)
+{
+	delete m_box;
+	m_box = NULL;
+}
 
 // FUNCTION: BFME2 0x00180794 size=129 name=?Create@Gen_dtor_00972460@@UAEPAVRenderObjClass@@XZ evidence=N:ledger tier=B hypothesis:name:invented
+RenderObjClass *BoxAssetFactory::Create(void)
+{
+	if (!IsLoaded())
+		LoadNow();
+	if (m_box == NULL)
+		return NULL;
+	if (m_box->Attributes & W3D_BOX_ATTRIBUTE_ORIENTED)
+		return new OBBoxRenderObjClass(*m_box);
+	return new AABoxRenderObjClass(*m_box);
+}
 
 // FUNCTION: BFME2 0x00180815 size=50 name=?rva00180815@BfmeResetTextureRef@@QAEAAU1@ABUBfmeResetAnyRef@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

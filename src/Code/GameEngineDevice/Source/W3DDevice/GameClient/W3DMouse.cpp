@@ -5,11 +5,33 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:Z
+#include "GameClient/Mouse.h"
+#include "WWLib/mutex.h"
+#include "GameClient/MouseThreadClass.h"
+
+static MutexClass mutex;
+static bool isThread;
+
+static MouseThreadClass thread;
+
 // FUNCTION: BFME2 0x00098D8A size=20 name=??0MouseThreadClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x00098D9E size=56 name=??1MouseThreadClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00098DF2 size=119 name=?Thread_Function@MouseThreadClass@@UAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void MouseThreadClass::Thread_Function()
+{
+	for (;;)
+	{
+		MutexClass::LockClass lock(mutex, 1);
+		if (!lock.Failed())
+			break;
+		isThread = true;
+		if (TheMouse)
+			TheMouse->draw();
+		isThread = false;
+	}
+}
 
 // FUNCTION: BFME2 0x00098E69 size=218 name=??0W3DMouse@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 

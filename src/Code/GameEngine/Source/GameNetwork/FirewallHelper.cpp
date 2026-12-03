@@ -15,7 +15,6 @@
 #include "Common/OptionPreferences.h"
 #include "Common/GlobalData.h"
 #include "GameNetwork/GameSpy/GameSpyConfig.h"
-#include <stdlib.h>
 #include "GameNetwork/udp.h"
 #include "WWLib/systimer.h"
 // psdk

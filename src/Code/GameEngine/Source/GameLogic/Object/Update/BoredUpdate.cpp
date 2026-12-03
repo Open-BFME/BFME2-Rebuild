@@ -12,6 +12,12 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/RandomValue.h"
 #include "Common/BitFlags.h"
+#include "Common/ActionManager.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterRelationship.h"
+#include "GameLogic/Rva002614DFFilter.h"
+#include "GameLogic/Rva002614ECFilter.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C4F618), read back
@@ -71,10 +77,58 @@ static const char s_boredUpdateFile[] = "C:\\projects\\bfme2patch103\\bfme2\\Cod
 BoredUpdate::BoredUpdate(Thing *thing, const ModuleData *moduleData) :
 	UpdateModule(thing, moduleData)
 {
-	const BoredUpdateModuleData *data = (const BoredUpdateModuleData *)getModuleData();
+	const BoredUpdateModuleData *data = getBoredUpdateModuleData();
 	m_unk0x20 = 0;
 	m_unk0x20 += GetGameLogicRandomValue(0, data->m_scanDelayTime, const_cast<char *>(s_boredUpdateFile), 70);
 }
 
 
+Bool BoredUpdate::tickScanDelay()
+{
+	if (m_unk0x20 == 0)
+	{
+		m_unk0x20 = getBoredUpdateModuleData()->m_scanDelayTime;
+		return true;
+	}
+	m_unk0x20--;
+	return false;
+}
+
 // FUNCTION: BFME2 0x0049680F size=396 name=?update@BoredUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+UpdateSleepTime BoredUpdate::update()
+{
+	const BoredUpdateModuleData *data = getBoredUpdateModuleData();
+	if (data->m_specialPowerTemplate)
+	{
+		Object *object = getObject();
+		if (!object->isEffectivelyDead())
+		{
+			bool allowed;
+			if (!data->m_canScanWhileAttackingOrMoving
+				&& (object->testModelConditionState((ModelConditionFlagType)0x25) || object->testModelConditionState((ModelConditionFlagType)0x3D)))
+				allowed = false;
+			else
+				allowed = true;
+			if (tickScanDelay() && allowed)
+			{
+				if (data->m_boredFilter.isValid())
+				{
+					Object *found = ThePartitionManager->getClosestObject(object->getPosition(), data->m_scanDistance, 0,
+						Rva002614ECFilter(&data->m_boredFilter, object->getControllingPlayer(), true).link(
+							&PartitionFilterRelationship(object, 4, false))->link(
+							&Rva002614DFFilter(object)));
+					if (found)
+					{
+						if (TheActionManager->canDoSpecialPowerAtObject(getObject(), found, CMD_FROM_AI, data->m_specialPowerTemplate, 2, true))
+							object->doSpecialPowerAtObject(data->m_specialPowerTemplate, found, 2, false);
+					}
+				}
+				else if (TheActionManager->canDoSpecialPower(getObject(), data->m_specialPowerTemplate, CMD_FROM_AI, 2, true))
+				{
+					object->doSpecialPower(data->m_specialPowerTemplate, 2, false);
+				}
+			}
+		}
+	}
+	return UPDATE_SLEEP_NONE;
+}

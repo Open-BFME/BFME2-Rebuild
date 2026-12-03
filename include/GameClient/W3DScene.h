@@ -30,6 +30,8 @@ public:
 	virtual void draw();
 
 	void doRender(CameraClass *camera);
+	Int getCustomPassMode() const { return m_customPassMode; }		// Zero Hour's
+	void setCustomPassMode(Int mode) { m_customPassMode = mode; }	// Zero Hour's
 	void Flush(RenderInfoClass &rinfo);
 	W3DDynamicLight *getADynamicLight();
 
@@ -38,7 +40,7 @@ protected:
 	void updateFixedLightEnvironments(RenderInfoClass &rinfo);
 	void flushOccludedObjectsIntoStencil(RenderInfoClass &rinfo);
 
-	RefMultiListClass<RenderObjClass> m_dynamicLightList;			// +0x114
+	RefMultiListClass<W3DDynamicLight> m_dynamicLightList;			// +0x114
 	Bool m_drawTerrainOnly;						// +0x12C
 	LightClass *m_globalLight[LightEnvironmentClass::MAX_LIGHTS];	// +0x130
 	LightClass *m_scratchLight;					// +0x140
@@ -66,3 +68,25 @@ protected:
 };
 
 typedef char RTS3DSceneSize[(sizeof(RTS3DScene) == 0x818) ? 1 : -1];
+
+// The overlay scene (Zero Hour's class). doRender stores the camera at +0x118 and calls draw through the
+// SubsystemInterface at +0x108.
+class RTS2DScene : public SimpleSceneClass, public SubsystemInterface
+{
+public:
+	RTS2DScene();
+	virtual ~RTS2DScene();
+
+	virtual void Customized_Render(RenderInfoClass &rinfo);
+
+	virtual void init() {}
+	virtual void reset() {}
+	virtual void update() {}
+	virtual void draw();
+
+	void doRender(CameraClass *camera);
+
+protected:
+	UnsignedInt m_unk0x114;						// +0x114
+	CameraClass *m_camera;						// +0x118
+};

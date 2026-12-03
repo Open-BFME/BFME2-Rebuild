@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <list>
@@ -21,6 +21,8 @@
 #include "GameLogic/Module/BridgeBehavior.h"
 #include "GameLogic/Module/BridgeTowerBehavior.h"
 #include "Common/Player.h"
+#include "Common/ResourceGatheringManager.h"
+#include "Common/AudioEventRTS.h"
 #include "Common/KindOf.h"
 #include "GameLogic/PartitionManager.h"
 #include "WWMath/Vector3.h"
@@ -261,6 +263,16 @@ void WorkerAIUpdate::finishBuildingSound()
 }
 
 // FUNCTION: BFME2 0x004A9A12 size=244 name=??1WorkerAIUpdate@@MAE@XZ evidence=N:ledger tier=A
+WorkerAIUpdate::~WorkerAIUpdate()
+{
+	finishBuildingSound();
+	::delete m_dozerMachine;
+	m_dozerMachine = 0;
+	::delete m_supplyMachine;
+	m_supplyMachine = 0;
+	::delete m_workerMachine;
+	m_workerMachine = 0;
+}
 
 // FUNCTION: BFME2 0x004A9B06 size=69 name=?getModuleNameKey@WorkerAIUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType WorkerAIUpdate::getModuleNameKey() const
@@ -286,6 +298,10 @@ Bool WorkerAIUpdate::getUnknownFlag() const
 }
 
 // FUNCTION: BFME2 0x004A9B85 size=10 name=?get@Rva004A9B85PtrChaseField@@QBEHXZ evidence=?:placeholder tier=A
+Int WorkerAIUpdate::getMaxBoxes() const
+{
+	return getWorkerAIUpdateModuleData()->m_maxBoxes;
+}
 
 // FUNCTION: BFME2 0x004A9B8F size=13 name=?set@Rva004A9B8FByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
 void WorkerAIUpdate::setForceBusyState(Bool settingVal)
@@ -338,6 +354,45 @@ void WorkerAIUpdate::privateRepair(Object *obj, CommandSourceType source)
 
 
 // FUNCTION: BFME2 0x004A9C3F size=314 name=?gainOneBox@WorkerAIUpdate@@UAE_NH@Z evidence=N:ledger tier=A
+Bool WorkerAIUpdate::gainOneBox(Int remainingStock)
+{
+	if (getWorkerAIUpdateModuleData() && m_carriedSupplyBoxes >= getWorkerAIUpdateModuleData()->m_maxBoxes)
+		return false;
+
+	++m_carriedSupplyBoxes;
+
+	// Taking the last box announces that this supply source is now empty.
+	if (remainingStock == 0)
+	{
+		Object *worker = m_object;
+		ResourceGatheringManager *manager = worker->getControllingPlayer()->m_resourceGatheringManager;
+		Object *bestWarehouse = manager->findBestSupplyWarehouse(worker);
+
+		Bool playDepleted = false;
+		if (bestWarehouse)
+		{
+			// Only when the best remaining warehouse is considerably far from this one.
+			Real dx = m_object->getPosition()->x - bestWarehouse->getPosition()->x;
+			Real dy = m_object->getPosition()->y - bestWarehouse->getPosition()->y;
+			Real dz = m_object->getPosition()->z - bestWarehouse->getPosition()->z;
+			Coord3D delta(dx, dy, dz);
+			if (delta.length() > getWarehouseScanDistance() / 4)
+				playDepleted = true;
+		}
+		else
+			playDepleted = true;
+
+		if (playDepleted && getWorkerAIUpdateModuleData()->m_suppliesDepletedVoice.referent != 0)
+		{
+			AudioEventRTS soundToPlay(getWorkerAIUpdateModuleData()->m_suppliesDepletedVoice, 0);
+			soundToPlay.setObjectID(m_object->getID());
+			TheAudio->addAudioEvent(&soundToPlay);
+		}
+	}
+
+	m_object->rva00290758(getWorkerAIUpdateModuleData()->m_maxBoxes, m_carriedSupplyBoxes);
+	return true;
+}
 
 // FUNCTION: BFME2 0x004A9E3E size=123 name=?rva004A9E3E@Rva004A9E3E@@QAEXPBUAudioEventRTS@@H@Z evidence=?:placeholder tier=A
 

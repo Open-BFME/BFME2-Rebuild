@@ -5,13 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/StrategicHUD/CommandButtonMovieClip.h"
+
 // FUNCTION: BFME2 0x005E0CC7 size=36 name=?rva005E0CC7@Rva005E0CC7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E0CEB size=60 name=?OnClicked@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E0D27 size=10 name=?OnRollOver@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::OnRollOver(const char *) {
+  m_owner->vfunc_0x14();
+}
 
 // FUNCTION: BFME2 0x005E0D31 size=10 name=?OnRollOut@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::OnRollOut(const char *) {
+  m_owner->vfunc_0x18();
+}
 
 // FUNCTION: BFME2 0x005E0D3B size=47 name=?OnTimer@Impl@CommandButtonMovieClip@StrategicHUD@@QBE?AURva005E0D3BValue@@XZ evidence=N:ledger tier=B hypothesis:K
 
@@ -64,4 +72,5 @@
 // FUNCTION: BFME2 0x005E1246 size=26 name=?rva005E1246@Rva005E1246@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E1260 size=59 name=?rva005E1260@Rva005E1260@@QAEAAV1@PBUInit005E1260@@@Z evidence=?:placeholder tier=B hypothesis:K
+
 

@@ -18,6 +18,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "Common/StlList.h"
 
 class Thing;
 class ModuleData;
@@ -41,7 +42,7 @@ protected:
 
 public:
 	UnsignedInt m_unk0x20;                         // +0x20; xfer UnsignedInt
-	UnsignedByte m_gap0x24[0x4];
+	_STL::list<ObjectID> m_unk0x24;                // xfer list transfer, ctor/dtor are the typed list ones
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };

@@ -13,12 +13,38 @@
 // FUNCTION: BFME2 0x002E36B7 size=30 name=?rva002E36B7@PolygonTrigger@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x002E36D5 size=26 name=?Rva002E36D5Find@@YAPAXH@Z evidence=?:placeholder tier=B hypothesis:Z
+PolygonTrigger *PolygonTrigger::getPolygonTriggerByID(Int triggerID)
+{
+	for (PolygonTrigger *trigger = g_Va00DBD0F4->m_first; trigger; trigger = trigger->m_nextLayerArea)
+	{
+		if (trigger->m_triggerID == triggerID)
+			return trigger;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002E36EF size=37 name=?addPolygonTrigger@PolygonTrigger@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:Z
+void PolygonTrigger::addPolygonTrigger(PolygonTrigger *trigger)
+{
+	for (PolygonTrigger *existing = g_Va00DBD0F4->m_first; existing; existing = existing->m_nextLayerArea)
+	{
+		if (existing == trigger)
+			return;
+	}
+	trigger->m_nextLayerArea = g_Va00DBD0F4->m_first;
+	g_Va00DBD0F4->m_first = trigger;
+}
 
 // FUNCTION: BFME2 0x002E3714 size=40 name=?Rva002E3714Unlink@@YAXPAURva002E36D5Node@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x002E373C size=42 name=?Rva002E373CClear@@YAXXZ evidence=?:placeholder tier=A
+void PolygonTrigger::deleteTriggers()
+{
+	PolygonTrigger *list = g_Va00DBD0F4->m_first;
+	g_Va00DBD0F4->m_first = NULL;
+	s_currentID = 1;
+	::delete list;
+}
 
 // FUNCTION: BFME2 0x002E3766 size=17 name=?set@Rva002E3766Holder@@QAEXHH@Z evidence=?:placeholder tier=A
 void PolygonTrigger::set(Int callback, Int userData)

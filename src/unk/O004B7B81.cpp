@@ -10,10 +10,6 @@
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/Module/DieMuxData.h"
-#include "GameLogic/Module/UpgradeMuxData.h"
-#include "GameLogic/Module/DieMuxData.h"
-#include "GameLogic/Module/AudioLoopUpgrade.h"
-#include "Common/NameKeyGenerator.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C58D98), read back
 // entry by entry from the image.
@@ -34,6 +30,15 @@ const char *AudioLoopUpgrade::name() const
 }
 
 // FUNCTION: BFME2 0x004B7B87 size=35 name=?update@AudioLoopUpgrade@@QAEHXZ evidence=N:ledger
+UpdateSleepTime AudioLoopUpgrade::update()
+{
+	if (TheAudio != NULL)
+	{
+		TheAudio->removeAudioEvent(m_soundHandle);
+		m_soundHandle = 1;
+	}
+	return UPDATE_SLEEP_FOREVER;
+}
 
 // FUNCTION: BFME2 0x004B7BAA size=17 name=?loadPostProcess@AudioLoopUpgrade@@MAEXXZ evidence=N:ledger
 
@@ -45,8 +50,16 @@ NameKeyType AudioLoopUpgrade::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004B7C00 size=76 name=??0AudioLoopUpgradeModuleData@@QAE@XZ evidence=N:ledger
+AudioLoopUpgradeModuleData::AudioLoopUpgradeModuleData() :
+	m_killAfterMS(0),
+	m_killOnDeath(true)
+{
+}
 
 // FUNCTION: BFME2 0x004B7C4C size=58 name=??1AudioLoopUpgradeModuleData@@UAE@XZ evidence=N:ledger
+AudioLoopUpgradeModuleData::~AudioLoopUpgradeModuleData()
+{
+}
 
 // FUNCTION: BFME2 0x004B7C86 size=54 name=?buildFieldParse@AudioLoopUpgradeModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger
 void AudioLoopUpgradeModuleData::buildFieldParse(MultiIniFieldParse &parse)

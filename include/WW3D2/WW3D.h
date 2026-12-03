@@ -30,6 +30,7 @@ public:
 		NPATCHES_GAP_FILLING_FORCE
 	};
 
+	static bool Render(RenderObjClass &obj, RenderInfoClass &rinfo);
 	static bool Set_Render_Device(int dev = -1, int resx = -1, int resy = -1, int bits = -1, int windowed = -1, bool resize_window = false, bool reset_device = false, bool restore_assets = true);	// 0x00116F10
 	static bool Set_Next_Render_Device(void);					// 0x00116F50
 	static bool Set_Any_Render_Device(void);					// 0x00116F00
@@ -92,6 +93,7 @@ public:
 	static bool Are_Static_Sort_Lists_Enabled(void) { return AreStaticSortListsEnabled; }
 	static void Enable_Munge_Sort_On_Load(bool onoff) { MungeSortOnLoad = onoff; }
 	static bool Is_Munge_Sort_On_Load_Enabled(void) { return MungeSortOnLoad; }
+	static bool Is_Currently_Rendering_Shadow_Map(void) { return IsCurrentlyRenderingShadowMap; }
 
 private:
 	static unsigned int SyncTime;							// 0x009EC3CC

@@ -2,11 +2,13 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <stdlib.h>
 #include "Common/GlobalData.h"
+#include "Common/Version.h"
 // Command-line option handlers. Each takes the argument vector and its length and returns how many arguments it
 // consumed: 1 for a flag, 2 for an option that carries a value. They set members of the writable GlobalData
-// (TheWritableGlobalData, absent before the data is built, hence the null test) or the BFME2 debug globals. A
-// member the header knows only by its offset is reached through its m_unk array, and a handler whose ledger name
-// is still a placeholder (Rva...) keeps that spelling because the option it parses is not named in the original.
+// (TheWritableGlobalData, absent before the data is built, hence the null test), of TheVersion, or the BFME2 debug
+// globals. A member the header knows only by its offset is reached through its m_unk array, and a handler whose
+// ledger name is still a placeholder (Rva...) keeps that spelling because the option it parses is not named in the
+// original.
 extern bool BFME2WatchdogEnabled;
 extern bool BFME2ScriptDebugLiteMode;
 extern bool BFME2UseDebugWindowLite;
@@ -23,6 +25,13 @@ int parseWatchdog(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B94D6 size=27 name=?parseRif@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int parseRif(char *args[], int num)
+{
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_unk0x11C9[0] = true;
+	BFME2CommandFlags |= 0x100000;
+	return 1;
+}
 // FUNCTION: BFME2 0x003B94F1 size=11 name=?parseNoWatchdog@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int parseNoWatchdog(char *args[], int num)
 {
@@ -58,6 +67,12 @@ int parsePlanningMode(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B9549 size=20 name=?Rva003B9549Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva003B9549Parse(char *args[], int num)
+{
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_unk0x11CB = true;
+	return 1;
+}
 // FUNCTION: BFME2 0x003B955D size=17 name=?parseWin@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int parseWin(char *args[], int num)
 {
@@ -124,6 +139,15 @@ int parseNoWin(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B9647 size=50 name=?parseFullVersion@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int parseFullVersion(char *args[], int num)
+{
+	if (TheVersion && num > 1)
+	{
+		TheVersion->m_showFullVersion = atoi(args[1]) != 0;
+		return 2;
+	}
+	return 1;
+}
 // FUNCTION: BFME2 0x003B9679 size=34 name=?Rva003B9679Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva003B9679Parse(char *args[], int num)
 {
@@ -159,15 +183,21 @@ int parseYRes(char *args[], int num)
 int Rva003B96F5Parse(char *args[], int num)
 {
 	if (TheWritableGlobalData)
-		TheWritableGlobalData->m_unk0xE9D[8] = false;
+		TheWritableGlobalData->m_unk0xEA5 = false;
 	return 1;
 }
 // FUNCTION: BFME2 0x003B9709 size=46 name=?Rva003B9709Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva003B9709Parse(char *args[], int num)
+{
+	if (TheWritableGlobalData && num > 1)
+		TheWritableGlobalData->m_unk0xEA0 = atoi(args[1]);
+	return 2;
+}
 // FUNCTION: BFME2 0x003B9737 size=20 name=?Rva003B9737Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva003B9737Parse(char *args[], int num)
 {
 	if (TheWritableGlobalData)
-		TheWritableGlobalData->m_unk0xE9D[7] = false;
+		TheWritableGlobalData->m_unk0xEA4 = false;
 	return 1;
 }
 // FUNCTION: BFME2 0x003B974B size=32 name=?Rva003B974BParse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -299,6 +329,12 @@ int parseIncrAGPBuf(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B98F3 size=46 name=?parseNetMinPlayers@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int parseNetMinPlayers(char *args[], int num)
+{
+	if (TheWritableGlobalData && num > 1)
+		TheWritableGlobalData->m_unk0xA44 = atoi(args[1]);
+	return 2;
+}
 // FUNCTION: BFME2 0x003B9921 size=20 name=?Rva003B9921Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva003B9921Parse(char *args[], int num)
 {

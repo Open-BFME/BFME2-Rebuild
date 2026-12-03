@@ -8,6 +8,10 @@
 #include "GameLogic/Module/FreeLifeBody.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Damage.h"
+#include "Common/Player.h"
 // FUNCTION: BFME2 0x004C187F size=6 name=?name@Rva004C187FNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *FreeLifeBody::GetSnapshotName() const
 {
@@ -22,8 +26,25 @@ NameKeyType FreeLifeBody::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C18CA size=86 name=??0FreeLifeBody@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+FreeLifeBody::FreeLifeBody(Thing *thing, const ModuleData *moduleData)
+	: RespawnBody(thing, moduleData)
+{
+	const FreeLifeBodyModuleData *data = static_cast<const FreeLifeBodyModuleData *>(m_moduleData);
+	m_unk0x10C = 0xFFFFFFFF;
+	m_unk0x108 = false;
+	m_unk0x110 = data->m_freeLifeTime;
+	m_unk0x100 = data->m_freeLifeInvincible;
+	m_unk0x104 = data->m_freeLifeHealthPercent;
+}
 
 // FUNCTION: BFME2 0x004C193C size=56 name=?attemptDamage@Rva004C193COwner@@QAEXPAVDamageInfo@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void FreeLifeBody::attemptDamage(DamageInfo *damageInfo)
+{
+	const FreeLifeBodyModuleData *data = getFreeLifeBodyModuleData();
+	if (m_unk0x100 && getObject()->testConditionBit(data->m_freeLifeAnimAndDuration.m_animType))
+		return;
+	ActiveBody::attemptDamage(damageInfo);
+}
 
 // FUNCTION: BFME2 0x004C1974 size=104 name=?xfer@Rva004C1866@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void FreeLifeBody::xfer(Xfer *xfer)
@@ -38,4 +59,36 @@ void FreeLifeBody::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004C19DC size=351 name=?apply@Rva004C19DCOwner@@QAEXMPAVDamageInfo@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-
+void FreeLifeBody::internalChangeHealth(Real amount, DamageInfo *damageInfo)
+{
+	const FreeLifeBodyModuleData *data = getFreeLifeBodyModuleData();
+	Object *object = getObject();
+	Player *player = object->getControllingPlayer();
+	if (amount <= -getHealth() && m_unk0x104 > 0.0f)
+	{
+		Bool allowed = true;
+		if (data->m_freeLifePrerequisiteUpgrade)
+		{
+			Bool playerHasUpgrade = player && player->rva002AB87D(data->m_freeLifePrerequisiteUpgrade);
+			Bool objectHasUpgrade = object->hasUpgrade(data->m_freeLifePrerequisiteUpgrade);
+			allowed = playerHasUpgrade || objectHasUpgrade;
+		}
+		UnsignedInt now = TheGameLogic->getFrame();
+		if (allowed && (!m_unk0x108 || (Real)now - (Real)m_unk0x10C > (Real)m_unk0x110))
+		{
+			m_unk0x108 = true;
+			m_unk0x10C = TheGameLogic->getFrame();
+			if (data->m_freeLifeAnimAndDuration.m_animType != -1)
+				object->setSpecialModelConditionState((ModelConditionFlagType)data->m_freeLifeAnimAndDuration.m_animType, data->m_freeLifeAnimAndDuration.m_frames);
+			setInitialHealth(m_unk0x104 * 100.0f, false);
+			if (damageInfo)
+			{
+				Object *source = TheGameLogic->findObjectByID(damageInfo->in.m_sourceID);
+				if (source)
+					source->report(object, 3);
+			}
+			return;
+		}
+	}
+	RespawnBody::internalChangeHealth(amount, damageInfo);
+}

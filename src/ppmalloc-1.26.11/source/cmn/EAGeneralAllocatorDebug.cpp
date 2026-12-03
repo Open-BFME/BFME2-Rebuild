@@ -1,8 +1,24 @@
+// platformsdk
+#include <windows.h>
+
 // cl: /O2
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O006C1790 name-evidence=pp1/pp4: PPMalloc 1.26.11
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x006C1790 size=21 name=?GetPPMallocDebugTime@Allocator@EA@@YAIXZ evidence=X:map request tier=B hypothesis:K
+namespace EA
+{
+namespace Allocator
+{
+
+unsigned int GetPPMallocDebugTime()
+{
+    return GetTickCount() / 1000;
+}
+
+}
+}
+
 // FUNCTION: BFME2 0x006C17B0 size=144 name=?Clear@HashTable@GeneralAllocatorDebug@Allocator@EA@@QAEX_N0@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1840 size=14 name=?Nuke@HashTable@GeneralAllocatorDebug@Allocator@EA@@QAEXXZ evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1850 size=70 name=?Find@HashTable@GeneralAllocatorDebug@Allocator@EA@@QBE_NPBXPAPAPAD@Z evidence=X:map request tier=B hypothesis:K

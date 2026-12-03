@@ -7,15 +7,49 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x005F8E0D size=21 name=?InternalOnOpen@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x005F8E22 size=21 name=?InternalOnClosed@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+#include "StrategicHUD/BattlePromptMovieClip.h"
+
 // FUNCTION: BFME2 0x005F8E7D size=23 name=?OnOpen@Impl@BattlePromptMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::OnOpen(const char *)
+{
+  if (m_state == 0) {
+    m_state = 1;
+    m_listener->OnOpened();
+  }
+}
 
 // FUNCTION: BFME2 0x005F8E94 size=22 name=?OnClosed@Impl@BattlePromptMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::OnClosed(const char *)
+{
+  if (m_state == 2) {
+    m_state = 3;
+    m_listener->OnClosed();
+  }
+}
 
 // FUNCTION: BFME2 0x005F8EAA size=16 name=?OnAutoResolveButtonClicked@Impl@BattlePromptMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::OnAutoResolveButtonClicked(const char *)
+{
+  if (m_state == 1) {
+    m_listener->OnAutoResolve();
+  }
+}
 
 // FUNCTION: BFME2 0x005F8EBA size=16 name=?OnRealTimeButtonClicked@Impl@BattlePromptMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::OnRealTimeButtonClicked(const char *)
+{
+  if (m_state == 1) {
+    m_listener->OnRealTime();
+  }
+}
 
 // FUNCTION: BFME2 0x005F8ECA size=16 name=?OnRetreatButtonClicked@Impl@BattlePromptMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::OnRetreatButtonClicked(const char *)
+{
+  if (m_state == 1) {
+    m_listener->OnRetreat();
+  }
+}
 
 // FUNCTION: BFME2 0x005F8EDA size=38 name=?Rva005F8EDAAptCall@@YAHPAVRva00222A8BTarget@@PAXPBD22PAPAX@Z evidence=?:placeholder tier=B hypothesis:K
 

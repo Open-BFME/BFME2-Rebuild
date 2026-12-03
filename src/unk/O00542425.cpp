@@ -4,12 +4,42 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/XmlNameSlotList.h"
+
+#include <string.h>
+
 // FUNCTION: BFME2 0x005423F0 size=53 name=?rva005423F0@XmlNameSlotList@@QAEPADPAD@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00542425 size=36 name=?skipIdentifier@@YAPADPAD@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00542449 size=16 name=?findChar@@YAPADPADD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00542459 size=107 name=?bfmeFailEAN@BfmeLexEAN@@QAEHH@Z evidence=N:ledger tier=B hypothesis:K
+int BfmeLexEAN::bfmeFailEAN(int result)
+{
+    char message[260];
+    int length = 0;
+    message[0] = '\0';
+    if (m_lineStart != 0)
+    {
+        for (const char *p = m_lineStart; *p != '\0' && *p != '\n'; ++p)
+        {
+            ++length;
+        }
+        if (length != 0)
+        {
+            if (length >= 260)
+            {
+                length = 259;
+            }
+            strncpy(message, m_lineStart, length);
+        }
+    }
+    m_cursor = 0;
+    m_line = 0;
+    m_lineStart = 0;
+    m_start = 0;
+    return result;
+}
 
 // FUNCTION: BFME2 0x005424C4 size=535 name=?scanElement@XmlNameSlotList@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -29,5 +59,21 @@
 
 
 // FUNCTION: BFME2 0x00542909 size=27 name=?tagAt@XmlNameSlotList@@QAEPBDH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+const char *XmlNameSlotList::tagAt(int index)
+{
+    if (index >= 0 && index < m_slotCount)
+    {
+        return m_slots[index].tag;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x00542924 size=27 name=?nameAt@XmlNameSlotList@@QAEPBDH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+const char *XmlNameSlotList::nameAt(int index)
+{
+    if (index >= 0 && index < m_slotCount)
+    {
+        return m_slots[index].name;
+    }
+    return 0;
+}

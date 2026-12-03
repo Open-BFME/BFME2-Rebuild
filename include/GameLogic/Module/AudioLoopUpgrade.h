@@ -66,6 +66,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "Common/GameAudio.h"
 
 class Thing;
 class ModuleData;
@@ -88,7 +89,8 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x10];
+	UnsignedByte m_gap0x20[0xC];
+	AudioHandle m_soundHandle;		// +0x2C; the looping sound update removes
 };
 // SIZE 0x30
 typedef char AudioLoopUpgrade_size[(sizeof(AudioLoopUpgrade) == 0x30) ? 1 : -1];

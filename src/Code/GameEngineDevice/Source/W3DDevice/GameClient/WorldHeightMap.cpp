@@ -20,6 +20,36 @@
 // FUNCTION: BFME2 0x000ABD9A size=112 name=?ParseWorldDictDataChunk@WorldHeightMap@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABE0A size=150 name=?countTiles@WorldHeightMap@@SAHPAVInputStream@@PA_N@Z evidence=N:ledger tier=B hypothesis:K
+Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
+{
+	TargaHeader header;
+	if (halfTile)
+		*halfTile = false;
+	if (stream->read(&header.idLength, sizeof(header)) != sizeof(header))
+		return 0;
+
+	Int tileWidth = static_cast<short>(header.width) / 64;
+	Int tileHeight = static_cast<short>(header.height) / 64;
+
+	if (header.colorMapType != 0 || (header.imageType != 2 && header.imageType != 10))
+		return 0;
+	if (header.pixelDepth < 24 || header.pixelDepth > 32)
+		return 0;
+	if (tileWidth > 16 || tileHeight > 16)
+		return 0;
+
+	for (Int tiles = 16; tiles > 0; --tiles) {
+		if (tileWidth >= tiles && tileHeight >= tiles)
+			return tiles * tiles;
+	}
+
+	if (halfTile && header.height == 32 && header.width == 32)
+	{
+		*halfTile = true;
+		return 1;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x000ABEA0 size=1014 name=?readTiles@WorldHeightMap@@SA_NPAVInputStream@@0PAPAVTileData@@H@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -36,6 +66,36 @@
 // FUNCTION: BFME2 0x000AC63F size=103 name=?Rva000AC63FBlendPixels@@YAXPAE00H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000AC6A6 size=83 name=?getRGBAlphaDataForWidth@WorldHeightMap@@QAEPAEHPAUTBlendTileInfo@@@Z evidence=N:ledger tier=A
+enum
+{
+	ALPHA_TILE_HORIZ = 0,
+	ALPHA_TILE_VERT = 1,
+	ALPHA_TILE_LDIAG = 2,
+	ALPHA_TILE_RDIAG = 3,
+	ALPHA_TILE_LLDIAG = 4,
+	ALPHA_TILE_LRDIAG = 5,
+	ALPHA_TILE_INVERTED = 6
+};
+
+UnsignedByte *WorldHeightMap::getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend)
+{
+	Int alphaTileNdx = 0;
+	if (pBlend->horiz) {
+		alphaTileNdx = ALPHA_TILE_HORIZ;
+	} else if (pBlend->vert) {
+		alphaTileNdx = ALPHA_TILE_VERT;
+	} else if (pBlend->rightDiagonal) {
+		alphaTileNdx = ALPHA_TILE_RDIAG;
+		if (pBlend->longDiagonal) alphaTileNdx = ALPHA_TILE_LRDIAG;
+	} else if (pBlend->leftDiagonal) {
+		alphaTileNdx = ALPHA_TILE_LDIAG;
+		if (pBlend->longDiagonal) alphaTileNdx = ALPHA_TILE_LLDIAG;
+	}
+	if (pBlend->inverted) {
+		alphaTileNdx += ALPHA_TILE_INVERTED;
+	}
+	return m_alphaTiles[alphaTileNdx]->getRGBDataForWidth(width);
+}
 
 // FUNCTION: BFME2 0x000AC6F9 size=405 name=?Rva000AC6F9SetupAlphaTiles@@YAXXZ evidence=?:placeholder tier=A
 
@@ -104,6 +164,19 @@ Bool WorldHeightMap::getFlipState(Int xIndex, Int yIndex) const
 // FUNCTION: BFME2 0x000ADF90 size=430 name=?rva000ADF90@Rva000ADA1AMask@@QAEXPBUMaskCirclePoint@@ME@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AE13E size=79 name=?bfmeBitA@Gen_0074BA50@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:K
+Bool Gen_0074BA50::bfmeBitA(Int xIndex, Int yIndex) const
+{
+	if (xIndex < 0 || yIndex < 0)
+		return false;
+	if (yIndex >= m_height)
+		return false;
+	if (xIndex >= m_width)
+		return false;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellFlipState.size())
+		return false;
+	return m_cellFlipState[index] & (1 << (xIndex & 7));
+}
 
 // FUNCTION: BFME2 0x000AE18D size=79 name=?rva000AE18D@BfmeGridWM@@QAEEHH@Z evidence=?:placeholder tier=B hypothesis:K
 

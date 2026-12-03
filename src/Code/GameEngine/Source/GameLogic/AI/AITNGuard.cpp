@@ -14,7 +14,6 @@
 #include "GameLogic/PartitionFilterPossibleToAttack.h"
 #include "GameLogic/PartitionFilterRelationship.h"
 #include "GameLogic/PartitionFilterSameMapStatus.h"
-#include "GameLogic/AI.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/RandomValue.h"
 #include "Common/Player.h"

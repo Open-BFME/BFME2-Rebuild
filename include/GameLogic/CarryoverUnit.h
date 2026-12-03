@@ -14,6 +14,8 @@ public:
 	CarryoverUnit();	// 0x0037DF2C
 	virtual ~CarryoverUnit();	// 0x0037DEE4
 
+	friend Bool operator==(const CarryoverUnit &left, const CarryoverUnit &right);
+
 protected:
 	virtual void loadPostProcess() {}	// empty 0x000B3FD0
 	virtual const char *GetSnapshotName() const;	// 0x0037DC84
@@ -24,12 +26,17 @@ private:
 	// then a Bool introduced in version 4.
 	struct UnitState
 	{
+		UnitState();	// 0x004E04FD
+		~UnitState();	// 0x005EB05E
+		void xfer(Xfer *xfer);	// 0x004E0513
 		Int m_unk0x00;
 		Int m_unk0x04;
 		Int m_unk0x08;
 		UnicodeString m_unk0x0C;
 		AsciiString m_unk0x10;
 		Bool m_unk0x14;
+
+		Bool operator==(const UnitState &other) const;
 	};
 
 	AsciiString m_unitTemplateName;	// +0x04, compared in 0x0037E10C and passed to the template lookup path at 0x0037DF8D

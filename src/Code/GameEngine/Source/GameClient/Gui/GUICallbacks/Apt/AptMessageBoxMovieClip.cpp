@@ -11,7 +11,7 @@ void AptMessageBoxMovieClip::Impl::OnButtonOk(const char *)
 {
 	m_state = 5;
 	m_result = 0;
-	if (m_buttonSlot.m_target != 0)
+	if (m_buttonSlot.get() != 0)
 		m_buttonSlot.invoke(0);
 }
 
@@ -20,7 +20,7 @@ void AptMessageBoxMovieClip::Impl::OnButtonCancel(const char *)
 {
 	m_result = 0;
 	m_state = 5;
-	if (m_buttonSlot.m_target != 0)
+	if (m_buttonSlot.get() != 0)
 		m_buttonSlot.invoke(1);
 }
 
@@ -29,7 +29,7 @@ void AptMessageBoxMovieClip::Impl::OnButtonYes(const char *)
 {
 	m_result = 0;
 	m_state = 5;
-	if (m_buttonSlot.m_target != 0)
+	if (m_buttonSlot.get() != 0)
 		m_buttonSlot.invoke(2);
 }
 
@@ -38,28 +38,28 @@ void AptMessageBoxMovieClip::Impl::OnButtonNo(const char *)
 {
 	m_result = 0;
 	m_state = 5;
-	if (m_buttonSlot.m_target != 0)
+	if (m_buttonSlot.get() != 0)
 		m_buttonSlot.invoke(3);
 }
 
 // FUNCTION: BFME2 0x0054C90B size=18 name=?OnShowing@Impl@AptMessageBoxMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 void AptMessageBoxMovieClip::Impl::OnShowing(const char *)
 {
-	if (m_phaseSlot.m_target != 0)
+	if (m_phaseSlot.get() != 0)
 		m_phaseSlot.invoke(0);
 }
 
 // FUNCTION: BFME2 0x0054C91D size=18 name=?OnShown@Impl@AptMessageBoxMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 void AptMessageBoxMovieClip::Impl::OnShown(const char *)
 {
-	if (m_phaseSlot.m_target != 0)
+	if (m_phaseSlot.get() != 0)
 		m_phaseSlot.invoke(1);
 }
 
 // FUNCTION: BFME2 0x0054C92F size=18 name=?OnHiding@Impl@AptMessageBoxMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 void AptMessageBoxMovieClip::Impl::OnHiding(const char *)
 {
-	if (m_phaseSlot.m_target != 0)
+	if (m_phaseSlot.get() != 0)
 		m_phaseSlot.invoke(2);
 }
 

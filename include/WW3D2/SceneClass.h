@@ -76,6 +76,14 @@ public:
 		FILL
 	};
 
+	// Zero Hour's: the extra wireframe pass over the scene.
+	enum ExtraPassPolyRenderType
+	{
+		EXTRA_PASS_DISABLE = 0,
+		EXTRA_PASS_LINE,
+		EXTRA_PASS_CLEAR_LINE
+	};
+
 	SceneClass(void);											// 0x00140C60
 	virtual ~SceneClass(void);
 
@@ -96,6 +104,8 @@ public:
 
 	virtual void Register(RenderObjClass *obj, RegType for_what) = 0;				// 14
 	virtual void Unregister(RenderObjClass *obj, RegType for_what) = 0;			// 15
+
+	void Set_Extra_Pass_Polygon_Mode(ExtraPassPolyRenderType mode) { ExtraPassPolyRenderMode = mode; }
 
 	virtual float Compute_Point_Visibility(RenderInfoClass &rinfo, const Vector3 &point);	// 16: 0x00140CC0
 

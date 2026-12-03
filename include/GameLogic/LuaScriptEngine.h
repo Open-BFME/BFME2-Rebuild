@@ -35,6 +35,7 @@ class EventParameter : public Snapshot
 {
 public:
 	EventParameter();											// 0x000B694C
+	EventParameter &operator=(const EventParameter &other);		// 0x004A8D17
 	// The destructor 0x000B6971 is the implicit one: retail's does not store this class's table on entry.
 	virtual void xfer(Xfer *xfer);								// slot 3: 0x003318F7 (the list's own xfer calls it)
 
@@ -42,6 +43,7 @@ protected:
 	virtual void loadPostProcess() {}							// slot 1: the shared `ret` 0x000B3FD0
 	virtual const char *GetSnapshotName() const;				// slot 2: 0x000B696B
 
+public:
 	Real m_unk0x04;												// 0x04
 	Bool m_unk0x08;												// 0x08
 	ObjectID m_unk0x0C;											// 0x0C
@@ -59,6 +61,7 @@ class DelayedLuaEventList : public Snapshot
 {
 public:
 	DelayedLuaEventList();										// 0x000B6D8B
+	DelayedLuaEventList &operator=(const DelayedLuaEventList &other);	// 0x004A8DDE
 	// The destructor 0x000B6DD2 is the implicit one, as EventParameter's.
 	virtual void xfer(Xfer *xfer);								// slot 3: 0x003316D2
 
@@ -66,6 +69,7 @@ protected:
 	virtual void loadPostProcess() {}							// slot 1: the shared `ret` 0x000B3FD0
 	virtual const char *GetSnapshotName() const;				// slot 2: 0x000B6DCC
 
+public:
 	EventParameter m_events[3];									// 0x04
 };
 // SIZE 0x4C
@@ -109,7 +113,7 @@ public:
 
 	void InitializeInternalEvents();
 	void UnRegisterObject(Object *obj);							// 0x00333F37 (Object::setTeam 0x00298AE4 unregisters, then registers again)
-	void *findEvent(NameKeyType key);							// 0x00333918
+	Int *findEvent(NameKeyType key);							// 0x00333918: the event record DispatchEvent takes
 	void DispatchEvent(Int *event, Object *object, void *list);	// 0x00334634 (the ledger spells it ?DispatchEvent@LuaScriptEngine@@QAEXPAHPAVObject@@PAX@Z)
 	void DispatchEvent(Int eventIndex, Object *object, void *list);	// 0x003360D2: DispatchEvent(&m_events[eventIndex], ...)
 	void ExecuteChunk(char *buffer, int size, const AsciiString &chunk);		// 0x003340C1

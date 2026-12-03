@@ -209,6 +209,10 @@ unsigned long ChunkLoadClass::Read(void *buf, unsigned long nbytes)
 }
 
 // FUNCTION: BFME2 0x00615230 size=15 name=?rva00615230@ChunkLoadClass@@QAEKPAX@Z evidence=?:placeholder
+unsigned long ChunkLoadClass::rva00615230(void *buf)
+{
+	return Read(buf, 4);
+}
 
 // FUNCTION: BFME2 0x00615240 size=34 name=?Add_Size@ChunkHeader@@QAEXK@Z evidence=N:ledger
 
