@@ -577,6 +577,8 @@ public:
 	void setNextPosition(const Coord3D *pos) { m_hasNextPosition=true; m_nextPosition=*pos; }
 	// Rowed methods with unrecovered names.
 	void rva00293105();										// 0x00293105
+	Bool rva0023D39F() const;								// 0x0023D39F
+	Bool rva0023D3A7() const;								// 0x0023D3A7
 	void rva0023D3AF(void *arg);								// 0x0023D3AF
 	void rva00346C53(ObjectStatusTypes bit, Bool set);			// 0x00346C53
 	void rva00294C1A(Object *victim, Bool flag, Real amount);	// 0x00294C1A
@@ -634,8 +636,8 @@ public:
 	const _STL::vector<GeometryInfo> *m_additionalGeometry;	// 0x108 indexed by getAdditionalGeometryInfo 0x00290EAB (0x5C elements)
 	ModelConditionFlags m_modelConditions;			// 0x10C, 0x4C bytes
 	Matrix3D m_158;									// 0x158
-	int m_188;										// 0x188
-	unsigned char m_18c[0x0C];						// 0x18C
+	int m_188;       										// 0x188
+	Vector3 m_18c;							// 0x18C
 	Coord3D m_nextPosition; // 0x198, PhysicsBehavior next path position
 	Bool m_1a4;										// 0x1A4
 	Bool m_1a5;										// 0x1A5

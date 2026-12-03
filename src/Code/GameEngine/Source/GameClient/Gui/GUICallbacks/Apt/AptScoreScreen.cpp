@@ -12,8 +12,10 @@
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameClient/GadgetListBox.h"
 #include "Common/UnicodeString.h"
+#include "Common/GameMemory.h"
 extern int g_00DD16C4;
 extern LivingWorldLogic *TheLivingWorldLogic;
+extern AptScoreScreen *g_00E04914;
 // FUNCTION: BFME2 0x0051BF2D size=26 name=?rva0051BF2D@Rva0051BF2D@@QAEXXZ evidence=?:placeholder tier=A
 void AptScoreScreen::rva0051BF2D()
 {
@@ -137,6 +139,26 @@ void AptScoreScreen::heroVetUpgrade(int index, char *result, bool skip)
 }
 
 // FUNCTION: BFME2 0x0051CBC6 size=188 name=??1AptScoreScreen@@UAE@XZ evidence=N:ledger tier=A
+extern Shell *TheShell;
+
+namespace _STL
+{
+template <> _Bvector_base<allocator<bool> >::~_Bvector_base()
+{
+	if (_M_start._M_p)
+		freeBlock(_M_start._M_p);
+}
+}
+
+void _bfme_closeAptScreen(const AsciiString &name);
+
+AptScoreScreen::~AptScoreScreen()
+{
+	_bfme_closeAptScreen(AsciiString("AptScoreScreen::~AptScoreScreen"));
+	if (m_mode == 0 && TheShell != 0)
+		TheShell->rva0035BF4C(false);
+	g_00E04914 = 0;
+}
 
 // FUNCTION: BFME2 0x0051CC8D size=249 name=?Rva0051CC8DFormat@@YG?AVAsciiString@@V1@@Z evidence=?:placeholder tier=A
 
@@ -157,8 +179,6 @@ int Rva0051D772Get(void)
 // FUNCTION: BFME2 0x0051DE3D size=1061 name=?CollectGameData@AptScoreScreen@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0051E262 size=85 name=?OpenScreen@AptScoreScreen@@SA_NHH@Z evidence=N:ledger tier=A
-extern AptScoreScreen *g_00E04914;
-
 bool AptScoreScreen::OpenScreen(int mode, AptScoreObjectives *objectives)
 {
 	if (g_00E04914 == 0)
