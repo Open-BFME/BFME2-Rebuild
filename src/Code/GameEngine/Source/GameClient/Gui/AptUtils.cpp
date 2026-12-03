@@ -74,6 +74,17 @@ void OnClickThroughRelease(const char *)
 }
 
 // FUNCTION: BFME2 0x004127E9 size=92 name=?Rva0046ED80@@YAXPBD@Z evidence=?:placeholder tier=A
+void Rva0046ED80(const char *mode)
+{
+	if (mode == 0)
+		return;
+	if (_strcmpi(mode, "fadein") == 0)
+		g_bfmeAptWindowManager->showBackground(1);
+	else if (_strcmpi(mode, "fadeout") == 0)
+		g_bfmeAptWindowManager->hideBackground(false);
+	else if (_strcmpi(mode, "off") == 0)
+		g_bfmeAptWindowManager->hideBackground(true);
+}
 
 // FUNCTION: BFME2 0x00412845 size=68 name=?SkipLevelN@AptUtils@@YAPBDPBD@Z evidence=N:ledger tier=A
 

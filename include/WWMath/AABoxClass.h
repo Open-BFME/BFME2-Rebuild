@@ -54,11 +54,7 @@ class MinMaxAABoxClass
 {
 public:
 	MinMaxAABoxClass(void) {}
-	void Init(const AABoxClass &box)
-	{
-		MinCorner = box.Center - box.Extent;
-		MaxCorner = box.Center + box.Extent;
-	}
+	void Init(const AABoxClass &box);		// 0x0059AFC0
 	void Add_Box(const AABoxClass &box)
 	{
 		if (box.Extent == Vector3(0.0f, 0.0f, 0.0f)) return;

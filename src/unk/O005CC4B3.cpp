@@ -5,23 +5,61 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/StrategicRegionDetailsPages.h"
+
 // FUNCTION: BFME2 0x005CC4DA size=11 name=?rva005CC4DA@Rva005CC4DA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005CC4DA::rva005CC4DA()
+{
+	m_holder->m_page->slot2();
+}
 
 // FUNCTION: BFME2 0x005CC4E5 size=11 name=?rva005CC4E5@Rva005CC4E5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005CC4E5::rva005CC4E5()
+{
+	m_holder->m_page->slot5();
+}
 
 // FUNCTION: BFME2 0x005CC4F0 size=11 name=?rva005CC4F0@Rva005CC4F0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005CC4F0::rva005CC4F0()
+{
+	m_holder->m_page->slot6();
+}
 
 // FUNCTION: BFME2 0x005CC522 size=11 name=?rva005CC522@Rva005CC522@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005CC522::rva005CC522()
+{
+	m_holder->m_page->slot1();
+}
 
 // FUNCTION: BFME2 0x005CC52D size=11 name=?rva005CC52D@Rva005CC52D@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005CC52D::rva005CC52D()
+{
+	m_holder->m_page->slot4();
+}
 
 // FUNCTION: BFME2 0x005CC538 size=11 name=?rva005CC538@Rva005CC538@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005CC538::rva005CC538()
+{
+	m_holder->m_page->slot3();
+}
 
 // FUNCTION: BFME2 0x005CC5D3 size=12 name=?rva005CC5D3@Rva005CC5D3@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005CC5D3::rva005CC5D3(unsigned int value)
+{
+	*m_target = value;
+}
 
 // FUNCTION: BFME2 0x005CC5DF size=6 name=?name@Rva005CC5DFNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *Rva005CC5DFNamed::name() const
+{
+	return "StrategicDetailsRegion.swf";
+}
 
 // FUNCTION: BFME2 0x005CC7DC size=8 name=?rva005CC7DC@Rva005CC7DCOwner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005CC7DCOwner::rva005CC7DC()
+{
+	m_movieClip->rva005E3266();
+}
 
 // FUNCTION: BFME2 0x005CC81F size=237 name=?CreatePage@Impl@RegionDetailsPanel@StrategicInGameUI@@QAE?AUPageRef@@HPAX0@Z evidence=N:ledger tier=B hypothesis:cohesion
 
