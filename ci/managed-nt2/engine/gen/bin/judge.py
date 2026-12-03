@@ -707,7 +707,15 @@ def pilot_judge_tu(job, tu, led):
                         continue
             if n not in used and n not in generated:
                 ranked.append((-reference_agreement(obj, bodies[n], rva, info[rva][0]), position, rva, n))
-    for _score, _position, rva, n in sorted(ranked, key=lambda x: (rows_index[x[2]]['role'] in ('unwind', 'funclet', 'ehhandler'), x[0], x[1])):
+    # Ties between byte-identical $L funclets of one function are broken by their place in the object, the order the
+    # linker keeps in retail and the FuncInfo unwind map follows. VC7.1 lists $L symbols highest number first, so the
+    # symbol-table order of `syms` pairs them backwards.
+    def layout(n_):
+        if not n_.startswith('$L'):
+            return (0, 0)
+        s_ = model_.symbols[model_.index(n_)]
+        return (s_['section'], s_['value'])
+    for _score, _position, rva, n in sorted(ranked, key=lambda x: (rows_index[x[2]]['role'] in ('unwind', 'funclet', 'ehhandler'), x[0], x[1], layout(x[3]))):
         if rva in pair or n in used or n not in same_eh_root(rva, [n]):
             continue
         used.add(n); pair[rva] = ("MATCH", 100.0, n)

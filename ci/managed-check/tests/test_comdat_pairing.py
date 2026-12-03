@@ -67,6 +67,7 @@ def build_coff_obj(sections_spec, externs=()):
     sections_spec: list of dicts:
         - name: COFF section name (default '.text')
         - symbol: defined code symbol name
+        - symbols: optional list of (name, value) in place of `symbol`, emitted in this order
         - data: bytes
         - selection: COMDAT selection (0=non-COMDAT, 1=NODUPLICATES, 2=ANY, 5=ASSOCIATIVE)
         - assoc_section: 1-based section index when selection == 5
@@ -111,17 +112,17 @@ def build_coff_obj(sections_spec, externs=()):
             struct.pack_into("<h", aux, 12, assoc_sec)
             aux[14] = selection
             sym_records.append(bytes(aux))
-        sym_name = spec["symbol"]
-        sym_index[sym_name] = len(sym_records)
-        sym_records.append(struct.pack(
-            "<8sIhHBB",
-            encode_name(sym_name),
-            0,
-            idx,
-            0x20,                   # function type
-            spec.get("storage", 2), # EXTERNAL (2) or STATIC (3)
-            0,
-        ))
+        for sym_name, value in spec.get("symbols", [(spec.get("symbol"), 0)]):
+            sym_index[sym_name] = len(sym_records)
+            sym_records.append(struct.pack(
+                "<8sIhHBB",
+                encode_name(sym_name),
+                value,
+                idx,
+                0x20,                   # function type
+                spec.get("storage", 2), # EXTERNAL (2) or STATIC (3)
+                0,
+            ))
 
     for ext in externs:
         if ext not in sym_index:
@@ -1064,6 +1065,52 @@ class ComdatPairingTests(unittest.TestCase):
                 self.assertEqual(exp_by_rva[fx["rva_target_unwind"]]["symbol"], "$L9001")
                 self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["status"], "MATCH")
                 self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["symbol"], "$L9002")
+
+    def test_issue_1531_identical_funclets_pair_in_layout_order(self):
+        # VC7.1 lists a function's $L labels highest number first, the reverse of their place in .text$x. Retail keeps
+        # the compiled layout, so byte-identical funclets must pair with the unwind rows in layout order.
+        tu = "src/Test/Issue1531.cpp"
+        oid = "O00001531"
+        rva_dtor = 0x1000
+        rva_parent = 0x1300
+        rva_first = 0x2000
+        rva_second = 0x2008
+
+        def make_unwind(at_rva):
+            return b"\x8D\x4D\xF0\xE9" + struct.pack("<I", (rva_dtor - (at_rva + 8)) & 0xFFFFFFFF)
+
+        parent_bytes = b"\x55\x8B\xEC\x51\x59\x5D\xC3"
+        pe = make_pe_layout(0x1000, [
+            (rva_dtor, b"\xC3"),
+            (rva_parent, parent_bytes),
+            (rva_first, make_unwind(rva_first)),
+            (rva_second, make_unwind(rva_second)),
+        ])
+        rows = [
+            make_row(rva_dtor, 1, "owned", "??1AsciiString@@QAE@XZ", "OOTHER"),
+            make_row(rva_parent, len(parent_bytes), "owned", "?Parent@Issue1531@@QAEXXZ", oid),
+            make_row(rva_first, 8, "unwind", "$L30397", oid, parent=rva_parent, parent_rvas=f"0x{rva_parent:08X}"),
+            make_row(rva_second, 8, "unwind", "$L30398", oid, parent=rva_parent, parent_rvas=f"0x{rva_parent:08X}"),
+        ]
+        source = f"// FUNCTION: BFME2 0x{rva_parent:08X} size={len(parent_bytes)} name=?Parent@Issue1531@@QAEXXZ\n"
+        unwind_obj = b"\x8D\x4D\xF0\xE9\x00\x00\x00\x00"
+        obj = build_coff_obj(
+            [
+                {"symbol": "?Parent@Issue1531@@QAEXXZ", "data": parent_bytes, "selection": 1},
+                # One .text$x section: $L101 at offset 0, $L102 at offset 8, listed highest number first.
+                {"name": ".text$x", "symbols": [("$L102", 8), ("$L101", 0)], "data": unwind_obj * 2,
+                 "selection": 5, "assoc_section": 1, "storage": 3,
+                 "relocs": [(4, 20, "??1AsciiString@@QAE@XZ"), (12, 20, "??1AsciiString@@QAE@XZ")]},
+            ],
+            externs=["??1AsciiString@@QAE@XZ"],
+        )
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                        obj_bytes=obj, source_text=source)
+                exp_by_rva = {int(r["rva"], 16): r for r in res["expected"]}
+                self.assertEqual(exp_by_rva[rva_first]["symbol"], "$L101")
+                self.assertEqual(exp_by_rva[rva_second]["symbol"], "$L102")
 
 
 if __name__ == "__main__":
