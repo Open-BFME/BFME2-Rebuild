@@ -80,7 +80,25 @@ void Matrix3::Multiply(const Matrix3D & a, const Matrix3 & b, Matrix3 * res)
 	(*res)[2][2] = ROWCOL(2,2);
 #undef ROWCOL
 }
+
 // FUNCTION: BFME2 0x00716BB0 size=393 name=?Multiply@Matrix3@@SAXABV1@ABVMatrix3D@@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void Matrix3::Multiply(const Matrix3 & a, const Matrix3D & b, Matrix3 * res)
+{
+#define ROWCOL(i,j) a[i][0]*b[0][j] + a[i][1]*b[1][j] + a[i][2]*b[2][j]
+	(*res)[0][0] = ROWCOL(0,0);
+	(*res)[0][1] = ROWCOL(0,1);
+	(*res)[0][2] = ROWCOL(0,2);
+
+	(*res)[1][0] = ROWCOL(1,0);
+	(*res)[1][1] = ROWCOL(1,1);
+	(*res)[1][2] = ROWCOL(1,2);
+
+	(*res)[2][0] = ROWCOL(2,0);
+	(*res)[2][1] = ROWCOL(2,1);
+	(*res)[2][2] = ROWCOL(2,2);
+#undef ROWCOL
+}
+
 // FUNCTION: BFME2 0x00716D40 size=490 name=?Multiply@Matrix3@@SAXABV1@0PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x00716F30 size=480 name=?Is_Orthogonal@Matrix3@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x00717110 size=633 name=?Re_Orthogonalize@Matrix3@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere

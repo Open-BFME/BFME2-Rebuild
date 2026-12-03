@@ -6,6 +6,7 @@
 #include "WW3D2/HLodClass.h"
 #include "GameClient/W3DDisplay.h"
 #include "GameClient/W3DScene.h"
+#include "GameClient/W3DDynamicLight.h"
 #include "GameLogic/Object.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/DrawModule.h"
@@ -209,10 +210,70 @@ W3DRenderObjectSnapshot::~W3DRenderObjectSnapshot()
 }
 
 // FUNCTION: BFME2 0x00063912 size=162 name=??0W3DGhostObject@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DGhostObject::W3DGhostObject()
+{
+	for (Int i = 0; i < MAX_PLAYER_COUNT; i++)
+		m_parentSnapshots[i] = 0;
+
+	m_drawableInfo.m_drawable = 0;
+	m_drawableInfo.m_flags = 0;
+	m_drawableInfo.m_ghostObject = 0;
+	m_drawableInfo.m_shroudStatusObjectID = INVALID_ID;
+
+	m_nextSystem = 0;
+	m_prevSystem = 0;
+}
 
 // FUNCTION: BFME2 0x000639D0 size=77 name=?freeAllSnapShots@W3DGhostObject@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::freeAllSnapShots()
+{
+	// Snapshots are only kept for the local player.
+	Int playerIndex = TheGhostObjectManager->getLocalPlayerIndex();
+
+	if (m_parentSnapshots[playerIndex])
+	{
+		removeFromScene(playerIndex);
+
+		if (m_parentObject)
+			restoreParentObject();
+
+		W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
+		W3DRenderObjectSnapshot *nextSnap;
+		while (snap)
+		{
+			nextSnap = snap->m_next;
+			::delete snap;
+			snap = nextSnap;
+		}
+		m_parentSnapshots[playerIndex] = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00063A1D size=90 name=?freeSnapShot@W3DGhostObject@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::freeSnapShot(Int playerIndex)
+{
+	// Snapshots are only kept for the local player.
+	if (playerIndex != TheGhostObjectManager->getLocalPlayerIndex())
+		return;
+
+	if (m_parentSnapshots[playerIndex])
+	{
+		removeFromScene(playerIndex);
+
+		if (m_parentObject)
+			restoreParentObject();
+
+		W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
+		W3DRenderObjectSnapshot *nextSnap;
+		while (snap)
+		{
+			nextSnap = snap->m_next;
+			::delete snap;
+			snap = nextSnap;
+		}
+		m_parentSnapshots[playerIndex] = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00063A77 size=167 name=?removeGhostObject@W3DGhostObjectManager@@QAEXPAVGhostObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGhostObjectManager::removeGhostObject(GhostObject *ghost)

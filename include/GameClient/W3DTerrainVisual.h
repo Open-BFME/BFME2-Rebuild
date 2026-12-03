@@ -2,13 +2,17 @@
 // W3DTerrainVisual.h: the W3D terrain visual (TheTerrainVisual), promoted from its Draft.
 // Target facts: the virtual order is the table the constructor stores at offset 0; each slot is
 // confirmed by its retail target. Slots whose real name is unknown are named after their retail target,
-// and their parameters stay undeclared until a caller or body shows them. The base classes, the
-// data members and the object size are not established yet.
+// and their parameters stay undeclared until a caller or body shows them. The base classes and the
+// object size are not established yet; the methods read the terrain render object at offset 20 and the
+// logic height map at offset 28.
 #pragma once
 #ifndef BFME2_W3DTERRAINVISUAL_H
 #define BFME2_W3DTERRAINVISUAL_H
 
+#include "Common/GameType.h"
+
 class AsciiString;
+class BaseHeightMapRenderObjClass;
 template <class AREA> class AreaSet;
 class ChunkInputStream;
 class Coord3D;
@@ -23,6 +27,7 @@ class TerrainType;
 class ThingTemplate;
 class Vector3;
 class WaterWaveArea;
+class WorldHeightMap;
 class Xfer;
 
 class W3DTerrainVisual
@@ -64,6 +69,12 @@ public:
 	virtual void rva00091DB2();	// slot 33
 	virtual void setRawMapHeight(const ICoord2D *, int);	// slot 34: writes a border-adjusted logic height, then notifies the render object
 	virtual void rva000926AC(const AsciiString &, bool, const AsciiString &);	// slot 35
+
+protected:
+	UnsignedByte m_unk0x04[0x10];
+	BaseHeightMapRenderObjClass *m_terrainRenderObject;	// offset 20
+	UnsignedByte m_unk0x18[4];
+	WorldHeightMap *m_logicHeightMap;	// offset 28
 };
 
 // The terrain visual singleton (TerrainLogic::update calls slot 17 once a frame, after the water list).
