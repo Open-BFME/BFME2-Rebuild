@@ -14,10 +14,12 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
+#include "GameLogic/Module/CurseSpecialPowerModuleData.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
+class Object;
 
 // SpecialAbilityUpdate ends at 0x88; this class's members follow it.
 typedef char CurseSpecialPower_base_size[(sizeof(SpecialAbilityUpdate) == 0x88) ? 1 : -1];
@@ -29,6 +31,8 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~CurseSpecialPower();
+	const CurseSpecialPowerModuleData *getCurseSpecialPowerModuleData() const { return static_cast<const CurseSpecialPowerModuleData *>(m_moduleData); }
+	void curseTarget(Object *target);
 	virtual void triggerAbilityEffect();	// override: triggerAbilityEffect slot 17 at +0x0 (0x004CCEEE)
 
 protected:

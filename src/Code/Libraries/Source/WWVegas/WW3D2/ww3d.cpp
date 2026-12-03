@@ -24,6 +24,8 @@
 #include "WW3D2/RenderInfoClass.h"
 #include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/statistics.h"
+#include "WW3D2/CameraClass.h"
+#include "WW3D2/FXShaderRenderer.h"
 
 // The render window handle (the data ledger's g_WW3D_Hwnd, 0x009EC408).
 void *g_WW3D_Hwnd = 0;	// .bss 0x009EC408, this unit (data_rows C: only WW3D code reads it)
@@ -371,6 +373,33 @@ void DXWrapper::Set_Ambient(const Vector3 &color)
 // FUNCTION: BFME2 0x001182A0 size=399 name=?Rva001182A0@@YA_NPAXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00118430 size=156 name=?Render@WW3D@@SA_NAAVRenderObjClass@@AAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:Z
+bool WW3D::Render(RenderObjClass &obj, RenderInfoClass &rinfo)
+{
+	if (!IsInitted) {
+		return true;
+	}
+
+	rinfo.Camera.On_Frame_Update();
+	rinfo.Camera.Apply();
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_FILLMODE, D3DFILL_SOLID);
+
+	if (rinfo.light_environment) {
+		DXWrapper::Set_Light_Environment(rinfo.light_environment);
+	}
+
+	TheDX8MeshRenderer->Set_Camera(&rinfo.Camera);
+	obj.Render(rinfo);
+
+	TheDX8MeshRenderer->Flush();
+	TheFXShaderRenderer->Flush();
+	Render_And_Clear_Static_Sort_Lists(rinfo);
+	SortingRendererClass::Flush();
+	TheDX8MeshRenderer->Clear_Pending_Delete_Lists();
+
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x001184D0 size=95 name=?Normalize_Coordinates@WW3D@@SAXHHAAM0@Z evidence=N:ledger tier=B hypothesis:Z
 void WW3D::Normalize_Coordinates(int x, int y, float &fx, float &fy)

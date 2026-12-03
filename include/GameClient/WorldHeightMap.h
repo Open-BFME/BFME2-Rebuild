@@ -48,6 +48,7 @@ public:
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	Bool getCliffState(Int xIndex, Int yIndex) const;
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
@@ -67,6 +68,19 @@ public:
 	static TileData *m_alphaTiles[12];
 
 	UnsignedByte *getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend);
+};
+
+class Gen_0074BA50
+{
+public:
+	Bool bfmeBitA(Int xIndex, Int yIndex) const;
+
+	char m_pad[0x08];
+	Int m_width;
+	Int m_height;
+	char m_pad2[0x34 - 0x10];
+	Int m_flipStateWidth;
+	std::vector<UnsignedByte> m_cellFlipState;
 };
 
 typedef char WorldHeightMapWidthOffset[(offsetof(WorldHeightMap, m_width) == 0x08) ? 1 : -1];

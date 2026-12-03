@@ -5,7 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "assetmanager/AssetFactoryBase.h"
+
 // FUNCTION: BFME2 0x002DB8A3 size=23 name=?invoke@Rva0044F320VirtualChain@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void AssetFactoryBase::LoadAll(void)
+{
+	PreLoad();
+	Load();
+	PostLoad();
+}
 
 // FUNCTION: BFME2 0x002DB8BF size=127 name=?PreLoad@MapPreviewTextureAssetFactory@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

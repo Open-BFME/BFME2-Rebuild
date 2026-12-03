@@ -732,6 +732,10 @@ const char *GiantBirdAIUpdate::name() const
 
 
 // FUNCTION: BFME2 0x0036C897 size=14 name=?rva0036C897@Rva0036748E@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void GiantBirdAIUpdate::setUnk0x4B8Bit3(Bool value)
+{
+	setUnk0x4B8Bit(3, value);
+}
 
 // FUNCTION: BFME2 0x0036C8A5 size=406 name=?rva0036C8A5@AIGiantBirdFollowThruState@@QAE?AUFollowPosition@@PA_N_N@Z evidence=S:strong (vtable-slot) tier=B hypothesis:mm1-held-object-same-path
 

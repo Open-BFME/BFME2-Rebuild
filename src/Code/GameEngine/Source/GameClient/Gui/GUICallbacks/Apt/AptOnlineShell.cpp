@@ -52,10 +52,34 @@ void AptOnlineShell::joinPreferredRoom()
 }
 
 // FUNCTION: BFME2 0x00516F3F size=36 name=?rva00516F3F@Rva00516F3F@@QAEXXZ evidence=?:placeholder tier=A
+void Rva004160BEInfo::reset()
+{
+	m_unk0x00 = -1;
+	m_unk0x04 = -1;
+	m_unk0x08 = -1;
+	m_unk0x10.clear();
+	m_unk0x0C.clear();
+	m_unk0x14 = -1;
+}
 
 // FUNCTION: BFME2 0x00516F63 size=61 name=?rva00516F63@Rva00516F3F@@QAEPAU1@ABU1@@Z evidence=?:placeholder tier=A
+Rva004160BEInfo &Rva004160BEInfo::operator=(const Rva004160BEInfo &other)
+{
+	m_unk0x00 = other.m_unk0x00;
+	m_unk0x08 = other.m_unk0x08;
+	m_unk0x04 = other.m_unk0x04;
+	m_unk0x10 = other.m_unk0x10;
+	m_unk0x0C = other.m_unk0x0C;
+	m_unk0x14 = other.m_unk0x14;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00516FA0 size=9 name=?rva00516FA0@Rva00516FA0@@QAEXXZ evidence=?:placeholder tier=A
+void AptOnline::PendingInvite::clear()
+{
+	m_messageBox = 0;
+	m_info.reset();
+}
 
 // FUNCTION: BFME2 0x00516FA9 size=60 name=?rva00516FA9@@YAXXZ evidence=?:placeholder tier=A
 
@@ -121,6 +145,19 @@ void AptOnline::ExternFunc(int query, char *value, bool set)
 // FUNCTION: BFME2 0x005173CB size=45 name=?rva005173CB@Rva005173CB@@QAEPAU1@ABURva0051732A@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005174E4 size=99 name=?rva005174E4@Rva005174E4@@QAEXXZ evidence=?:placeholder tier=A
+void AptOnlineShell::rva005174E4()
+{
+	m_active = false;
+	if (m_current != 0)
+	{
+		m_current->InitGadgets();
+		m_current = 0;
+	}
+	for (_STL::vector<AptOnlineScreen *>::iterator it = m_children.begin(); it != m_children.end(); ++it)
+		::delete *it;
+	m_children.clear();
+	m_reloadPending = true;
+}
 
 // FUNCTION: BFME2 0x00517547 size=59 name=?rva00517547@Rva00517547@@QAEPAU1@URva0051732A@@@Z evidence=?:placeholder tier=A
 

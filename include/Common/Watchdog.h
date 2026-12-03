@@ -8,6 +8,14 @@
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
 
+class LockHolder
+{
+public:
+	~LockHolder() { clear(); }
+	void clear();
+	MutexClass::LockClass *m_lock;
+};
+
 class Watchdog : public ThreadClass
 {
 public:
@@ -34,7 +42,7 @@ public:
 	Int m_pauseCount;
 	UnsignedInt m_criticalSection[6];
 	MutexClass m_mutex;
-	Int m_unk0x90;
+	LockHolder m_lock;
 };
 
 Watchdog *createWatchdog(Int intervalSec, Int warnSec, Int hangSec);

@@ -48,6 +48,13 @@ void W3DSnowManager::ReleaseResources()
 // FUNCTION: BFME2 0x00093ACB size=116 name=?updateIniSettings@W3DSnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00093B3F size=28 name=?reset@W3DSnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DSnowManager::reset()
+{
+	SnowManager::reset();
+	rva00093457();
+	m_unk0xA8 = 0;
+	m_unk0x50 = false;
+}
 
 // FUNCTION: BFME2 0x00093B5B size=360 name=?rva00093B5B@W3DSnowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

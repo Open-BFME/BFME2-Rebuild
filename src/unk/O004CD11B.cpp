@@ -10,6 +10,12 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 // FUNCTION: BFME2 0x004CD0DC size=63 name=??0GiveOrRestoreUpgradeSpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+GiveOrRestoreUpgradeSpecialPower::GiveOrRestoreUpgradeSpecialPower(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+	, m_unk0x88(false)
+{
+}
+
 // FUNCTION: BFME2 0x004CD11B size=6 name=?Rva004CD11BGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *GiveOrRestoreUpgradeSpecialPower::GetSnapshotName() const
 {
@@ -24,6 +30,9 @@ NameKeyType GiveOrRestoreUpgradeSpecialPower::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004CD166 size=83 name=??1GiveOrRestoreUpgradeSpecialPower@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+GiveOrRestoreUpgradeSpecialPower::~GiveOrRestoreUpgradeSpecialPower()
+{
+}
 
 // FUNCTION: BFME2 0x004CD1B9 size=275 name=?triggerAbilityEffect@GiveOrRestoreUpgradeSpecialPower@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

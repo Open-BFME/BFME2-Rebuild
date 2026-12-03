@@ -17,23 +17,34 @@
 
 class File;
 class Snapshot;
+class GameState;
 
 class XferLoad : public Xfer
 {
 public:
+	typedef void (*SnapshotLoadedCallback)(Snapshot &snapshot, void *userData, Int position);
+	typedef void (*SkipBadBlockCallback)(Snapshot &snapshot, void *userData, Int blockPos);
+
+	XferLoad(SnapshotLoadedCallback loadedCallback, GameState *userData, SkipBadBlockCallback skipCallback);	// 0x0060C5FA
+	virtual ~XferLoad();														// out of line; its body folds with ~Xfer (0x000053E7), the deleting one with ??_GXfer (0x0060C8B1)
+	bool Open(File *file, Int *version);
+	void Detach();
+
+	virtual Bool IsLoading() const;												// slot 1, the shared `return true` body 0x0050B5C6
 	virtual Int BeginBlock(const char *name);									// slot 5, 0x0060C629
 	virtual void EndBlock();													// slot 6, 0x0060C469
 	virtual void SkipBlock(const char *name);									// slot 7, 0x0060C6F6
 	virtual void SkipBadBlock(Snapshot &snapshot, UnsignedInt size);			// slot 8, 0x0060C4EA
 	virtual Xfer &operator==(Snapshot &snapshot);								// slot 12, 0x0060C549
+	virtual Xfer &operator==(const char *const &value);						// slot 11, a folded body (0x001FD28E)
 	void rva0060C59D();												// 0x0060C59D (map name): skips the length-prefixed block name (length byte, 0xFF means four bytes); BeginBlock, SkipBlock and XferData call it
 
 protected:
 	virtual void XferData(UnsignedInt type, void *data, UnsignedInt size);		// slot 38, 0x0060C7AD
 
 private:
-	void (*m_snapshotLoadedCallback)(Snapshot &snapshot, void *userData, Int position);	// +0x04 (constructor's first argument): called after each snapshot with +0x0C and the file position (0x0060C549)
-	void (*m_skipBadBlockCallback)(Snapshot &snapshot, void *userData, Int blockPos);	// +0x08
+	SnapshotLoadedCallback m_snapshotLoadedCallback;	// +0x04 (constructor's first argument): called after each snapshot with +0x0C and the file position (0x0060C549)
+	SkipBadBlockCallback m_skipBadBlockCallback;	// +0x08
 	void *m_userData;															// +0x0C
 	Bool m_stringTableMode;														// +0x10
 	File *m_file;																// +0x14

@@ -44,6 +44,11 @@ AI *TheAI = NULL;
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x002FD73B size=23 name=?addSideInfo@TAiData@@QAEXPAVRva002FE620@@@Z evidence=N:ledger
+void TAiData::addSideInfo(AISideInfo *infoToAdd)
+{
+	infoToAdd->m_next = m_sideInfo;
+	m_sideInfo = infoToAdd;
+}
 
 // FUNCTION: BFME2 0x002FD752 size=20 name=?addNamedList@TAiData@@QAEXPAVRva002FED8D@@@Z evidence=N:ledger
 
@@ -93,6 +98,10 @@ void AI::update()
 }
 
 // FUNCTION: BFME2 0x002FDB44 size=25 name=?addSideInfo@AI@@QAEXPAVRva002FE620@@@Z evidence=N:ledger
+void AI::addSideInfo(AISideInfo *infoToAdd)
+{
+	m_aiData->addSideInfo(infoToAdd);
+}
 
 // FUNCTION: BFME2 0x002FDB5D size=10 name=?allocDrawableID@GameClient@@IAE?AW4DrawableID@@XZ evidence=N:ledger
 

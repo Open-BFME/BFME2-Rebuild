@@ -61,6 +61,14 @@ void MapSelectMenuShutdown(WindowLayout *layout, void *userData)
 		TheShell->reverseAnimatewindow();
 }
 // FUNCTION: BFME2 0x0050CEDE size=94 name=?setupGameStartMapSelectMenu@@YAXVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+void setupGameStartMapSelectMenu(AsciiString mapName)
+{
+	mapSelectStartGame = true;
+	TheWritableGlobalData->m_pendingFile = mapName;
+	TheShell->reverseAnimatewindow();
+	if (g_bfmeAptWindowManager)
+		g_bfmeAptWindowManager->hideBackground(false);
+}
 
 // FUNCTION: BFME2 0x0050CF3C size=349 name=?Rva0050CF3CStartHeadless@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 

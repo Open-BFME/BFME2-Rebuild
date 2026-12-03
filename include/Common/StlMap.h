@@ -50,6 +50,18 @@ public:
 
 }
 
+
 #endif
+
+// Out-of-line erase/clear of a map's tree (the header word and node count).
+class Rva004FF408
+{
+public:
+	void rva004FF408(_STL::_Rb_tree_node_base *node);
+	void rva004FF4C8();
+
+	_STL::_Rb_tree_node_base *header;
+	unsigned int nodeCount;
+};
 
 #endif

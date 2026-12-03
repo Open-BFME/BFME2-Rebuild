@@ -4,6 +4,12 @@
 #include <stddef.h>
 class Xfer;
 namespace StrategicHUD {
+struct PageNameEntry
+{
+  int page;
+  const char *name;
+};
+extern const PageNameEntry s_pageNames[3];
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class RegionDetailsMovieClip {
 public:

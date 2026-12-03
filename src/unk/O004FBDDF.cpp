@@ -5,6 +5,12 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "Common/Xfer.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/RegionAwardDispute.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
+void XferLivingWorldRegionID(Xfer *xfer, int *regionID);
+void XferRegionAwardDisputeFlags(Xfer *xfer, UnsignedInt *flags);
 // FUNCTION: BFME2 0x004FBDDF size=24 name=?XferRegionAwardDisputeDisputeType@@YAXPAVXfer@@PAX@Z evidence=N:ledger tier=B hypothesis:name:invented
 void XferRegionAwardDisputeDisputeType(Xfer *xfer, void *value)
 {
@@ -12,4 +18,21 @@ void XferRegionAwardDisputeDisputeType(Xfer *xfer, void *value)
 }
 
 // FUNCTION: BFME2 0x004FBDF7 size=131 name=?xfer@RegionAwardDispute@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
-
+void RegionAwardDispute::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	XferLivingWorldRegionID(xfer, &m_regionID);
+	if (version.m_minimum < 2)
+	{
+		Int disputeType = 1;
+		XferRegionAwardDisputeDisputeType(xfer, &disputeType);
+		m_disputeFlags = (disputeType != 1) ? 0x22 : 0x20;
+	}
+	else
+	{
+		XferRegionAwardDisputeFlags(xfer, &m_disputeFlags);
+	}
+	*xfer == m_resolved;
+	TheLivingWorldLogic->xferPlayerList(xfer, &m_players);
+}

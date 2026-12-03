@@ -5,5 +5,52 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
-// FUNCTION: BFME2 0x005D9A45 size=334 name=?rva005D9A45@Rva005D9A1E@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=A
 
+#include "Common/RandomValue.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/AISpecialPowerSelfAoEHealHeros.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionManager.h"
+
+// Fires when the source, or any living allied hero around it, has dropped to
+// roughly half health. The threshold is jittered by a tenth either way.
+// FUNCTION: BFME2 0x005D9A45 size=334 name=?rva005D9A45@Rva005D9A1E@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=A
+bool AISpecialPowerSelfAoEHealHeros::shouldActivate(Object *source)
+{
+	bool activate = false;
+
+	Real threshold = GetGameLogicRandomValueReal(-0.1f, 0.1f,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AISpecialPowers\\AISpecialPowerInstances\\AISpecialPowerSelfAoEHealHeros.cpp",
+		0x24) + 0.5f;
+
+	BodyModuleInterface *body = source->getBodyModule();
+	if (body->getHealth() / body->getMaxHealth() < threshold)
+	{
+		activate = true;
+	}
+	else
+	{
+		ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(source->getPosition(), getRadius(),
+			FROM_CENTER_3D, &PartitionFilterAlive().And(
+				PartitionFilterPlayerAffiliation(source->getControllingPlayer(), ALLOW_ALLIES, true)), 1);
+
+		for (Object *other = iter.next(); other; other = iter.next())
+		{
+			if (source != other && other->isKindOf(KINDOF_HERO))
+			{
+				BodyModuleInterface *otherBody = other->getBodyModule();
+				Real ratio = otherBody->getHealth() / otherBody->getMaxHealth();
+				if (ratio < threshold)
+				{
+					activate = true;
+					break;
+				}
+			}
+		}
+	}
+
+	return activate;
+}

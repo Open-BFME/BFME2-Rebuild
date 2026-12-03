@@ -16,6 +16,10 @@
 // FUNCTION: BFME2 0x005AA1EA size=84 name=?update@AIFlankAttackTactic@@UAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AA23E size=105 name=??0AIFlankAttackTactic@@QAE@XZ evidence=N:ledger tier=A
+AIFlankAttackTactic::AIFlankAttackTactic() : AITacticOffensive("FlankAttack")
+{
+	m_impl = new AIFlankAttackTacticImp;
+}
 
 // FUNCTION: BFME2 0x005AA2A7 size=50 name=?create@AIFlankAttackTactic@@UAEPAVAITactic@@XZ evidence=N:ledger tier=A
 AITactic *AIFlankAttackTactic::create()

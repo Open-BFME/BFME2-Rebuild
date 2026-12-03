@@ -5,7 +5,38 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/HealContain.h"
+#include "GameLogic/Damage.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/ThingTemplate.h"
+
 // FUNCTION: BFME2 0x00466C04 size=144 name=?rva00466C04@Rva00466C04@@QAE_NPAVObject@@I@Z evidence=?:placeholder tier=B hypothesis:K
+Bool HealContain::doHeal(Object *obj, UnsignedInt framesForFullHeal)
+{
+	Bool doneHealing = FALSE;
+
+	DamageInfo healInfo;
+	healInfo.in.m_damageType = DAMAGE_HEALING;
+	healInfo.in.m_deathType = DEATH_NONE;
+	healInfo.in.m_sourceID = getObject()->getID();
+
+	BodyModuleInterface *body = obj->getBodyModule();
+
+	if (TheGameLogic->getFrame() - obj->m_containedByFrame >= framesForFullHeal)
+	{
+		healInfo.in.m_amount = body->getMaxHealth();
+		body->attemptHealing(&healInfo);
+		doneHealing = TRUE;
+	}
+	else
+	{
+		healInfo.in.m_amount = body->getMaxHealth() / (Real)framesForFullHeal;
+		body->attemptHealing(&healInfo);
+	}
+
+	return doneHealing;
+}
 
 // FUNCTION: BFME2 0x00466C94 size=163 name=?update@Rva00466C94@@UAE?AW4UpdateSleepTime@@XZ evidence=?:placeholder tier=B hypothesis:name:invented
-

@@ -9,10 +9,15 @@
 
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialPowerUpdateModule.h"
+#include "GameLogic/Module/WeaponModeSpecialPowerUpdateModuleData.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
+class Object;
+class Coord3D;
+class Waypoint;
+class SpecialPowerTemplate;
 
 class WeaponModeSpecialPowerUpdate : public SpecialPowerUpdateModule
 {
@@ -20,9 +25,13 @@ public:
 	WeaponModeSpecialPowerUpdate(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual bool isActive() const { return m_active; }
+	virtual void initiateIntentToDoSpecialPower(const SpecialPowerTemplate *specialPowerTemplate,
+		const Object *targetObj, const Coord3D *targetPos, unsigned int commandOptions,
+		const Waypoint *way);										// 0x00494C81
 	virtual UpdateSleepTime update();								// 0x00494AF3
 
 protected:
+	const WeaponModeSpecialPowerUpdateModuleData *getWeaponModeData() const { return static_cast<const WeaponModeSpecialPowerUpdateModuleData *>(getModuleData()); }
 	virtual void xfer(Xfer *xfer);												// 0x00494BBA
 
 	Bool m_active;		// +0x38: the constructor 0x00494B38 clears it, xfer 0x00494BBA transfers it

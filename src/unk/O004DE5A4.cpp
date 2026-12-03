@@ -4,11 +4,38 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/KeyedVectorNode.h"
+
 // FUNCTION: BFME2 0x004DE5A4 size=44 name=??0Gen_001DB2C0@@QAE@H@Z evidence=N:ledger tier=B hypothesis:name:invented
+KeyedVectorNode::KeyedVectorNode(int key)
+	: m_key(key)
+{
+	m_values.clear();
+	m_next = 0;
+}
 
 // FUNCTION: BFME2 0x004DE5D0 size=36 name=??1Gen_001DB2C0@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
+
 // FUNCTION: BFME2 0x004DE610 size=71 name=?eraseByKey@Rva001DB370List@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
+int KeyedVectorNodeList::eraseByKey(int key)
+{
+	KeyedVectorNode *previous = 0;
+	m_cursor = m_head;
+	for (KeyedVectorNode *node = m_head; node != 0; node = node->m_next)
+	{
+		if (node->m_key == key)
+		{
+			if (previous != 0)
+				previous->m_next = node->m_next;
+			else
+				m_head = node->m_next;
+			delete node;
+			return 1;
+		}
+		previous = node;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004DE683 size=125 name=?rva004DE683@Rva001DB3E0List@@AAEXHPAX@Z evidence=?:placeholder tier=B hypothesis:K
-

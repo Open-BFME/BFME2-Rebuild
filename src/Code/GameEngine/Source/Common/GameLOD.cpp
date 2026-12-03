@@ -67,6 +67,39 @@ const char *VideoNames[] =
 	NULL
 };
 
+static const char *ParticlePriorityNames[] =
+{
+	"NONE", "ULTRA_HIGH_ONLY", "HIGH_OR_ABOVE", "MEDIUM_OR_ABOVE", "LOW_OR_ABOVE", "VERY_LOW_OR_ABOVE", "ALWAYS_RENDER", NULL
+};
+
+// The static-level record table (VA 0x00BE3308), ahead of the dynamic table.
+static const FieldParse s_staticGameLODFieldParse[] =
+{
+	{ "ModelLOD", INI::parseIndexList, ModelLODNames, offsetof(GameLODManager::StaticInfo, m_modelLOD) },
+	{ "EffectsLOD", INI::parseIndexList, EffectsLODNames, offsetof(GameLODManager::StaticInfo, m_effectsLOD) },
+	{ "MaxParticleCount", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxParticleCount) },
+	{ "UseShadowVolumes", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useShadowVolumes) },
+	{ "UseShadowDecals", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useShadowDecals) },
+	{ "UseShadowMapping", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useShadowMapping) },
+	{ "ShadowLOD", INI::parseIndexList, ShadowLODNames, offsetof(GameLODManager::StaticInfo, m_shadowLOD) },
+	{ "UseTerrainNormalMap", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useTerrainNormalMap) },
+	{ "UseDistanceDependantTerrainTextures", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useDistanceDependantTerrainTextures) },
+	{ "WaterLOD", INI::parseIndexList, WaterLODNames, offsetof(GameLODManager::StaticInfo, m_waterLOD) },
+	{ "ShowSoftWaterEdge", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_showSoftWaterEdge) },
+	{ "MaxTankTrackEdges", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxTankTrackEdges) },
+	{ "MaxTankTrackOpaqueEdges", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxTankTrackOpaqueEdges) },
+	{ "MaxTankTrackFadeDelay", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxTankTrackFadeDelay) },
+	{ "ShowProps", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_showProps) },
+	{ "TextureReductionFactor", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_textureReductionFactor) },
+	{ "AnimationDetail", INI::parseIndexList, AnimationLODNames, offsetof(GameLODManager::StaticInfo, m_animationDetail) },
+	{ "ShaderLOD", INI::parseIndexList, ShaderLODNames, offsetof(GameLODManager::StaticInfo, m_shaderLOD) },
+	{ "ShaderMaterialReplacement", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_shaderMaterialReplacement) },
+	{ "UseHeatEffects", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useHeatEffects) },
+	{ "DecalLOD", INI::parseIndexList, DecalLODNames, offsetof(GameLODManager::StaticInfo, m_decalLOD) },
+	{ "MinParticlePriority", INI::parseIndexList, ParticlePriorityNames, offsetof(GameLODManager::StaticInfo, m_minParticlePriority) },
+	{ "MinParticleSkipPriority", INI::parseIndexList, ParticlePriorityNames, offsetof(GameLODManager::StaticInfo, m_minParticleSkipPriority) }
+};
+
 // The dynamic-level and audio-level record tables, in retail order (VA 0x00BE3478, 0x00BE34B8). Like Zero Hour's tables they have no
 // terminating entry: the dynamic table runs on into the audio table, and the audio table into the zeroed data after it.
 static const FieldParse s_dynamicGameLODFieldParse[] =
@@ -147,7 +180,7 @@ void GameLODManager::rva00202633(int level)
 const char *GameLODManager::getAudioLODLevelName(int i) { if (i >= 0 && i < 2) return AudioLODNames[i]; if (i == -1) return "Unknown"; return "?"; }
 
 // FUNCTION: BFME2 0x002026A0 size=20 name=?findAudioLODLevel@GameLODManager@@QBEHXZ evidence=N:ledger
-int GameLODManager::findAudioLODLevel() const { return m_cpuFreq >= m_reallyLowMHz; }
+int GameLODManager::findAudioLODLevel() const { return m_cpuFreq >= m_audioLowMHz; }
 
 // FUNCTION: BFME2 0x002026B4 size=19 name=?Rva002026B4Audio@@YAXXZ evidence=?:placeholder
 void notifyAudioLODChanged()
@@ -229,6 +262,17 @@ int GameLODManager::rva00202B6C(AsciiString name)
 }
 
 // FUNCTION: BFME2 0x00202BB2 size=126 name=?Rva00202BB2Parse@@YAXPAVINI@@@Z evidence=?:placeholder
+void Rva00202BB2Parse(INI *ini)
+{
+	AsciiString name;
+	name.set(ini->getNextToken(0));
+	if (TheGameLODManager)
+	{
+		int index = TheGameLODManager->rva00202B6C(name);
+		if (index != -1)
+			ini->initFromINI(&TheGameLODManager->m_staticInfo[index], s_staticGameLODFieldParse);
+	}
+}
 
 // FUNCTION: BFME2 0x00202C30 size=70 name=?getStaticGameLODIndex@GameLODManager@@QAEHVAsciiString@@@Z evidence=N:ledger
 int GameLODManager::getStaticGameLODIndex(AsciiString name)

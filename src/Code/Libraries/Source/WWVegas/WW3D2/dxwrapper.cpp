@@ -10,6 +10,7 @@
 #include <d3dx9tex.h>
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/DX8WrapperRenderState.h"
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/IndexBufferClass.h"
@@ -1658,6 +1659,15 @@ bool DXWrapper::Find_Z_Mode(D3DFORMAT colorbuffer, D3DFORMAT backbuffer, D3DFORM
 // FUNCTION: BFME2 0x001203C0 size=452 name=?Draw@DXWrapper@@CAXIIIII_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001205B0 size=111 name=?Draw_Triangles@DXWrapper@@SAXIIIII@Z evidence=N:ledger tier=A
+void DXWrapper::Draw_Triangles(unsigned buffer_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
+{
+	// Sorting buffers are queued for the back-to-front pass instead of drawn now.
+	if (buffer_type == BUFFER_TYPE_SORTING || buffer_type == BUFFER_TYPE_DYNAMIC_SORTING) {
+		SortingRendererClass::Insert_Triangles(Vector3(0.0f, 0.0f, 0.0f), start_index, polygon_count, min_vertex_index, vertex_count);
+	} else {
+		Draw(D3DPT_TRIANGLELIST, start_index, polygon_count, min_vertex_index, vertex_count, true);
+	}
+}
 
 // FUNCTION: BFME2 0x00120620 size=33 name=?Draw_Triangles@DXWrapper@@SAXIIII@Z evidence=N:ledger tier=A
 void DXWrapper::Draw_Triangles(unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)

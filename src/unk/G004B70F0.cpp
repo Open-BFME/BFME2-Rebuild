@@ -4,6 +4,7 @@
 #include "GameLogic/Module/ReplaceSelfUpgrade.h"
 #include "Common/PlayerList.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Module/ReplaceSelfUpgradeModuleData.h"
 #include "GameClient/ControlBar.h"
 // FUNCTION: BFME2 0x004B70F0 size=32 name=?onBuildComplete@ReplaceSelfUpgrade@@UAEXXZ evidence=X:map request (no_map_row, vtable split, 1 refs) tier=B hypothesis:mm1-gap-unit
 void ReplaceSelfUpgrade::onBuildComplete()
@@ -15,3 +16,7 @@ void ReplaceSelfUpgrade::onBuildComplete()
 
 // FUNCTION: BFME2 0x004B74CB size=1088 name=?upgradeImplementation@ReplaceSelfUpgrade@@UAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004B790B size=83 name=??0ReplaceSelfUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ReplaceSelfUpgradeModuleData::ReplaceSelfUpgradeModuleData()
+{
+	m_replaceWith.clear();
+}

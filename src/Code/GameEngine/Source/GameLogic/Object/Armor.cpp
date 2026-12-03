@@ -184,5 +184,69 @@ Real Armor::adjustDamage(const DamageInfoInput *info, const Object *obj, Bool ig
 }
 
 // FUNCTION: BFME2 0x001D93CE size=182 name=?vslot05@Rva001D9670Store@@UAE_NXZ evidence=?:placeholder tier=A
+Bool ArmorStore::attemptRefresh()
+{
+	if (g_armorReloaded)
+	{
+		Int i = 0;
+		g_armorReloaded = false;
+		for (; i < m_reloadedTemplates.size(); ++i)
+		{
+			NameKeyType key = TheNameKeyGenerator->nameToKey(m_reloadedTemplates[i]->m_name);
+			_STL::hash_map<NameKeyType, ArmorTemplate *, rts::hash<NameKeyType>, _STL::equal_to<NameKeyType> >::const_iterator it =
+				m_armorTemplates.find(key);
+			if (it != m_armorTemplates.end())
+			{
+				m_unk0x20.push_back(it->second);
+				m_armorTemplates.erase(key);
+			}
+			m_armorTemplates[key] = m_reloadedTemplates[i];
+		}
+		m_reloadedTemplates.clear();
+		return i > 0;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x001D9484 size=397 name=?parseArmorDefinition@ArmorStore@@SAXPAVINI@@@Z evidence=N:ledger tier=A
+void ArmorStore::parseArmorDefinition(INI *ini)
+{
+	static const FieldParse myFieldParse[] =
+	{
+		{ "DamageScalar", ArmorTemplate::parseDamageScalar, NULL, 0 },
+		{ "FlankedPenalty", INI::parseReal, NULL, 0 },
+		{ "Armor", ArmorTemplate::parseArmorCoefficients, NULL, 0 },
+		{ NULL, NULL, NULL, 0 }
+	};
+
+	const char *name = ini->getNextToken();
+	NameKeyType key = TheNameKeyGenerator->nameToKey(name);
+	ArmorTemplate *armor;
+	_STL::hash_map<NameKeyType, ArmorTemplate *, rts::hash<NameKeyType>, _STL::equal_to<NameKeyType> >::const_iterator it =
+		TheArmorStore->m_armorTemplates.find(key);
+	if (it != TheArmorStore->m_armorTemplates.end())
+	{
+		ArmorTemplate *existing = it->second;
+		if (ini->getLoadType() == INI_LOAD_RELOAD)
+		{
+			// A reload parses into a replacement that attemptRefresh swaps in later.
+			existing->m_unk0x74 = 1;
+			armor = new ArmorTemplate(AsciiString(name));
+			armor->m_unk0x74 = 0;
+			TheArmorStore->m_reloadedTemplates.push_back(armor);
+		}
+		else
+		{
+			// A duplicate outside a reload is parsed into a scratch template and discarded.
+			ArmorTemplate scratch((AsciiString(name)));
+			ini->initFromINI(&scratch, myFieldParse);
+			return;
+		}
+	}
+	else
+	{
+		armor = new ArmorTemplate(AsciiString(name));
+		TheArmorStore->m_armorTemplates[key] = armor;
+	}
+	ini->initFromINI(armor, myFieldParse);
+}

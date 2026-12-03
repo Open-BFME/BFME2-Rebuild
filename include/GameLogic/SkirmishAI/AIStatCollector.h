@@ -8,10 +8,13 @@
 #include "Common/Xfer.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 
+class Object;
+
 class AIStatCollector : public Rva002A8F24Record
 {
 public:
 	void DoXfer(Xfer *xfer, Xfer::Version *version);
+	void Register(Object *object, Int flags);	// hands the object to each entry of the list at +0x2C whose mask matches the flags
 
 	unsigned char m_unk0x10[0x28];
 };

@@ -7,6 +7,7 @@
 #include "Common/Vector.h"
 #include "GameLogic/LivingWorldTurnObserver.h"
 
+class AsciiString;
 class LivingWorldLogic;
 class LivingWorldRegion;
 class LivingWorldBattle;
@@ -52,6 +53,8 @@ public:
 	LivingWorldRegion *rva0020EAF6(int index); // (LivingWorldLogic::getBattleRegion 0x002B2B2D passes the battle region index)
 	void UpdateBattleMarkers();
 	void SetRegionReinforcements(Int regionIndex, Int a, Int b, Int c, Int d, Int e, Int f); // 0x0020EEC8
+	void CheckForBattles();
+	LivingWorldRegion *rva002104B6(const AsciiString *name); // The region with this name, or none
 	LivingWorldRegion *rva0020FAEA(float *pos, LivingWorldRegion *hint); // (LivingWorldArmy::getRegion 0x00318C32: the region at a position, given the last one)
 	LivingWorldRegion *rva0020EEF4(int id); // (LivingWorldLogic::getRegionByID 0x002B2579 forwards a non-zero id)
 	Bool GetRegionCenterPoint(LivingWorldRegion *region, Coord2D *out);

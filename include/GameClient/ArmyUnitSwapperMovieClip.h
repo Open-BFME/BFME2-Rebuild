@@ -8,6 +8,8 @@ namespace StrategicHUD
 class ArmyUnitSwapperPanelFactory;
 class ArmyUnitSwapperPanel;
 
+UnicodeString FormatCPString(int current, int maximum);
+
 // 0x5FDE24 installs the six-slot owner table at RVA 0x87A2E8
 // and allocates a separate 0x50-byte Impl.
 class ArmyUnitSwapperMovieClip
@@ -45,6 +47,10 @@ public:
 	void OnTopPanelLoaded(const char *path);
 	void OnBottomPanelLoaded(const char *path);
 	void OnPanelLoaded(int panel, const char *path);
+	void SetSlotString(int panel, const char *field, const UnicodeString &value);
+	void SetCommandPoints(int panel, int current, int maximum);
+	void SetRegionName(int panel, const UnicodeString &name);
+	void SetArmyName(int panel, const UnicodeString &name);
 
 private:
 	struct PanelSlot

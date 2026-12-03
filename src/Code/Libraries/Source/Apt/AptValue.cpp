@@ -1107,6 +1107,14 @@ bool AptPrototype::objectMemberSet(AptValue *const self, const EAStringC *const 
 }
 
 // FUNCTION: BFME2 0x006DE400 size=114 name=?rva006DE400@Rva006DE400Native@@QAE_NPAXPAVEAStringC@@PAVAptValue@@@Z evidence=?:placeholder tier=A
+extern void (__cdecl *g_pfnSetExtern)(const char *name, const char *value);
+bool __stdcall externObjectMemberSet(AptValue *self, const EAStringC *name, AptValue *value)
+{
+    EAStringC text;
+    value->toString(text);
+    g_pfnSetExtern(name->c_str(), text.c_str());
+    return true;
+}
 
 // FUNCTION: BFME2 0x006DE870 size=111 name=?rva006DE870@AptValue@@QBEXPAD@Z evidence=?:placeholder tier=A
 void AptValue::rva006DE870(char *buffer) const

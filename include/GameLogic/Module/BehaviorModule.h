@@ -34,6 +34,7 @@ class CollideModuleInterface;
 class ContainModuleInterface;
 class CreateModuleInterface;
 class DamageModuleInterface;
+class DelayedUpgradeUpdateInterface;
 class Dict;
 class DieModuleInterface;
 class SpecialPowerModuleInterface;
@@ -84,7 +85,7 @@ public:
 	virtual AIUpdateInterface *getAIUpdateInterface() = 0;				// 19
 	// 20: Object::getObjectExitInterface 0x0028B445 asks +0x50 of each behavior.
 	virtual ExitInterface *getUpdateExitInterface() = 0;
-	virtual void *slot21() = 0;
+	virtual DelayedUpgradeUpdateInterface *slot21() = 0;		// 21: DelayedUpgrade::upgradeImplementation asks +0x54 of each behavior
 	virtual DockUpdateInterface *getDockUpdateInterface() = 0;			// 22: Object::getDockUpdateInterface 0x0028BCB4 asks +0x58 of each behavior
 	virtual SlowDeathBehaviorInterface *getSlowDeathBehaviorInterface() = 0;		// 23: SlowDeathBehavior and its subclasses override it (0x003730FC)
 	virtual ClearanceTestGeometryInterface *slot24() = 0;
@@ -149,7 +150,7 @@ public:
 	virtual ProjectileUpdateInterface *getProjectileUpdateInterface() { return 0; }
 	virtual AIUpdateInterface *getAIUpdateInterface() { return 0; }
 	virtual ExitInterface *getUpdateExitInterface() { return 0; }
-	virtual void *slot21() { return 0; }
+	virtual DelayedUpgradeUpdateInterface *slot21() { return 0; }
 	virtual DockUpdateInterface *getDockUpdateInterface() { return 0; }
 	virtual SlowDeathBehaviorInterface *getSlowDeathBehaviorInterface() { return 0; }
 	virtual ClearanceTestGeometryInterface *slot24() { return 0; }

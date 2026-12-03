@@ -5,11 +5,70 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/INI.h"
+#include "GameLogic/LivingWorldAutoResolveWeapon.h"
+
+extern const char *TheAutoResolveUnitTypeNames[];
+
 // FUNCTION: BFME2 0x004194D6 size=52 name=?rva004194D6@Rva004194D6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void LivingWorldAutoResolveWeaponTemplate::evaluateCanAttack()
+{
+	if (m_canAttack != AUTO_RESOLVE_ATTACK_UNKNOWN)
+		return;
+	if (m_missPercentChance < 100)
+	{
+		for (Int i = 0; i < AUTO_RESOLVE_UNIT_TYPE_COUNT; ++i)
+		{
+			if (m_damagePerRound[i] > 0.0f)
+			{
+				m_canAttack = AUTO_RESOLVE_ATTACK_YES;
+				return;
+			}
+		}
+	}
+	m_canAttack = AUTO_RESOLVE_ATTACK_NO;
+}
+
 // FUNCTION: BFME2 0x0041950A size=19 name=?rva0041950A@Rva004194D6@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+Bool LivingWorldAutoResolveWeaponTemplate::canAttack()
+{
+	if (m_canAttack == AUTO_RESOLVE_ATTACK_UNKNOWN)
+		evaluateCanAttack();
+	return m_canAttack == AUTO_RESOLVE_ATTACK_NO ? false : true;
+}
+
 // FUNCTION: BFME2 0x0041951D size=68 name=?parseDamagePerRoundIntoTable@LivingWorldAutoResolveWeaponTemplate@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void LivingWorldAutoResolveWeaponTemplate::parseDamagePerRoundIntoTable(INI *ini, void *instance, void *store, const void *userData)
+{
+	Real damage = ini->scanReal(ini->getNextSubToken("Damage"));
+	const char *against = ini->getNextSubToken("Against");
+	Int unitType = ini->scanIndexList(against, TheAutoResolveUnitTypeNames);
+	static_cast<Real *>(store)[unitType] = damage;
+}
 
 // FUNCTION: BFME2 0x00419561 size=139 name=?rva00419561@Rva004194D6@@QAEMHMMH@Z evidence=?:placeholder tier=B hypothesis:K
+Real LivingWorldAutoResolveWeaponTemplate::getDamage(Int level, Real health, Real maxHealth, Int unitType)
+{
+	if (unitType < 0 || (UnsignedInt)unitType >= AUTO_RESOLVE_UNIT_TYPE_COUNT)
+		return 0.0f;
+	if (m_canAttack == AUTO_RESOLVE_ATTACK_UNKNOWN)
+		evaluateCanAttack();
+	if (m_canAttack == AUTO_RESOLVE_ATTACK_NO)
+		return 0.0f;
+
+	Real damage = m_damagePerRound[unitType];
+	if (m_reduceAttackWhenHurt)
+		damage = damage * (health / maxHealth);
+
+	std::map<Int, Real>::const_iterator it = m_levelBonus.lower_bound(level);
+	if (it == m_levelBonus.end() || it->first > level)
+	{
+		if (it == m_levelBonus.begin())
+			return damage;
+		--it;
+	}
+	return (it->second + 1.0) * damage;
+}
 
 // FUNCTION: BFME2 0x004195EC size=119 name=?Rva004195ECParse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
 

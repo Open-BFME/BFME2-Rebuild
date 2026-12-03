@@ -77,8 +77,10 @@ public:
 	const char *Get_User_Text(void) const;
 	int Is_Skin(void) const;							// 0x0014A0B0 (role name: the model carries the skin flag)
 	int Get_W3D_Flags(void);							// 0x00149960 (the model's attribute word)
+	int get(void) const;							// bytes used by the mesh and its model (ledger name)
 	void Replace_VertexMaterial(VertexMaterialClass *vmat, VertexMaterialClass *new_vmat);	// 0x00149C00
 	MeshModelClass *Get_Model(void);
+	int Compute_Ram_Size(void) const;						// 0x00149F20 (this object plus its model)
 	MeshModelClass *Peek_Model(void) { return Model; }
 	void Make_Unique(bool force = false);
 	void Get_Deformed_Vertices(Vector3 *dst_vert, Vector3 *dst_norm);		// 0x001499D0

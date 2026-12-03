@@ -23,7 +23,37 @@
 #include "Common/SubsystemInterface.h"
 
 class Xfer;
-class LinearCampaign;
+class LinearCampaignMissionList;
+
+// The campaign the manager owns and transfers through its xfer.
+class LinearCampaign : public Snapshot
+{
+public:
+	void reset();
+	void onMissionComplete();
+	void onMissionCompleteIfStarted();
+	void startMission(Bool advance, Bool fromStart);
+	void onCurrentMissionWon();
+	void addCarryoverStuffToMap();
+	void restartCurrentCampaignMission();
+	Bool isCampaignFinished();
+
+protected:
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName() const;
+	virtual void xfer(Xfer *xfer);
+
+private:
+	LinearCampaignMissionList *m_missions;
+	Int m_unknown08;
+	Int m_currentMission;
+	char m_unknown10[0xB0];
+	Bool m_unknownC0;
+	Bool m_unknownC1;
+	Bool m_started;
+	Bool m_missionCounted;
+};
+// SIZE 0xC4
 
 class LinearCampaignManager : public Snapshot, public SubsystemInterface
 {
@@ -31,7 +61,12 @@ public:
 	LinearCampaignManager();										// 0x001ED3C0
 	virtual ~LinearCampaignManager();								// 0x001ED41B; deleting 0x001ED52D
 
-	void rva001ECEF6();												// (AptCampaignMenu::OnBttnLastMission 0x0052119F calls it with the current campaign)
+	void onMissionComplete();
+	Bool isCampaignFinished();
+	void onMissionCompleteIfStarted();
+	void onCurrentMissionWon();
+	void addCarryoverStuffToMap();
+	void restartCurrentCampaignMission();							// (AptCampaignMenu::OnBttnLastMission 0x0052119F calls it)
 
 	virtual void init() {}											// SubsystemInterface slot 1: the shared empty body
 	virtual void reset();											// SubsystemInterface slot 9, 0x001EB722

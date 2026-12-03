@@ -249,7 +249,7 @@ public:
 	AsciiString m_autoAflameParticlePrefix;                // +0xA38 AutoAflameParticlePrefix
 	AsciiString m_autoAflameParticleSystem;                // +0xA3C AutoAflameParticleSystem
 	Int m_autoAflameParticleMax;                           // +0xA40 AutoAflameParticleMax
-	unsigned char m_unk0xA44[4];
+	Int m_unk0xA44;                                        // +0xA44 set from the next argument by a command-line option handler
 	UnsignedInt m_defaultIP;                               // +0xA48 set from OptionPreferences::getLANIPAddress by applyOptionPreferences 0x0023576A (Zero Hour's name)
 	Int m_firewallBehavior;                                // +0xA4C FirewallBehavior
 	Bool m_firewallSendDelay;                              // +0xA50 default for the SendDelay preference (OptionPreferences 0x002E47B0)
@@ -440,7 +440,11 @@ public:
 	Int m_powerLimit;                                      // +0xE94 PowerLimit
 	Real m_resourceMultiplierLimit;                        // +0xE98 ResourceMultiplierLimit
 	Bool m_debugEmotionRanges;                             // +0xE9C draw the emotion/cheer-range circles (ActiveBody 0x004BF9ED, EmotionTrackerUpdate::update 0x004B1633)
-	unsigned char m_unk0xE9D[0x13];
+	unsigned char m_unk0xE9D[0x3];
+	Int m_unk0xEA0;                                        // +0xEA0 set from the next argument by a command-line option handler
+	Bool m_unk0xEA4;                                       // +0xEA4 cleared by a command-line option handler
+	Bool m_unk0xEA5;                                       // +0xEA5 cleared by a command-line option handler
+	unsigned char m_unk0xEA6[0xA];
 	ObjectFilter m_treeFadeObjectFilter;                   // +0xEB0 TreeFadeObjectFilter; iniParseObjectFilter 0x00361CA5; a 4-byte handle value, GlobalData() constructs it through 0x003623E5
 	ObjectFilter m_camouflageDetectorObjectFilter;         // +0xEB4 CamouflageDetectorObjectFilter; iniParseObjectFilter 0x00361CA5
 	ObjectFilter m_veterancyPipDrawObjectFilter;           // +0xEB8 VeterancyPipDrawObjectFilter; iniParseObjectFilter 0x00361CA5
@@ -520,6 +524,7 @@ public:
 	Bool m_unk0x11C8;                                      // +0x11C8 set by the command-line parser 0x003B9D5F
 	unsigned char m_unk0x11C9[1];
 	Bool m_planningModeEnabled;                            // +0x11CA PlanningModeEnabled
+	Bool m_unk0x11CB;                                      // +0x11CB set by a command-line option handler
 	UnsignedInt m_reinvisibityDelay;                       // +0x11CC ReinvisibityDelay; duration, frames
 	Real m_invisibilityOpacityMin;                         // +0x11D0 InvisibilityOpacityMin
 	Real m_invisibilityOpacityMax;                         // +0x11D4 InvisibilityOpacityMax

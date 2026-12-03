@@ -24,6 +24,7 @@
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Damage.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
+struct AssetLoadMode;
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C4A928), read back
 // entry by entry from the image.
@@ -51,6 +52,11 @@ const char *CreateObjectDie::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0048595C size=25 name=?Rva0048595C@@YAXPAVObject@@PAX1@Z evidence=?:placeholder
+void GetCreateObjectDieAssetList(const CreateObjectDieModuleData *data, AssetList &assets, AssetLoadMode *mode)
+{
+	if (data->m_creationList)
+		data->m_creationList->rva001F0410(assets, mode);
+}
 
 // FUNCTION: BFME2 0x00485975 size=14 name=?cacheGameLogicFrame@StatusBitsEldestFrame@@QAEPAU1@XZ evidence=N:ledger
 StatusBitsEldestFrame *StatusBitsEldestFrame::cacheGameLogicFrame()
@@ -121,6 +127,15 @@ void StatusBitsEldestFrame::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x00485BD4 size=69 name=?xfer@Rva00485BD4@@MAEXPAVXfer@@@Z evidence=?:placeholder
+void CreateObjectDieIfEldestKindof::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	CreateObjectDie::xfer(xfer);
+	*xfer == m_eldest.m_unk0x0;
+	if (version.m_minimum >= 2)
+		m_eldest.xfer(xfer);
+}
 
 // FUNCTION: BFME2 0x00485C19 size=109 name=?rva00485C19@StatusBitsEldestFrame@@QAE_NPAVObject@@PBURva00485C19Data@@PBW4NameKeyType@@@Z evidence=?:placeholder
 Bool StatusBitsEldestFrame::rva00485C19(Object *object, const Rva00485C19Data *filter, const NameKeyType *key)

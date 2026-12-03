@@ -5,31 +5,79 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameLogic/LivingWorldTutorialTask.h"
+
 // FUNCTION: BFME2 0x0056A9A3 size=18 name=?ac26Slot1@Rva0056AE4A@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0056A9B5 size=17 name=?rva0056A9B5@Rva0056A9B5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void Rva0056A9B5::rva0056A9B5()
+{
+	if (m_firstDone && m_secondDone) {
+		m_complete = true;
+	}
+}
 // FUNCTION: BFME2 0x0056A9C6 size=9 name=?rva0056A9C6@Rva0056A9B5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056A9B5::rva0056A9C6()
+{
+	m_firstDone = true;
+	rva0056A9B5();
+}
 
 // FUNCTION: BFME2 0x0056A9DE size=15 name=?rva0056A9DE@Rva0056A9DE@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056A9DE::rva0056A9DE(Int unused)
+{
+	m_secondDone = true;
+	static_cast<Rva0056A9B5 *>(this)->rva0056A9B5();
+}
 
 // FUNCTION: BFME2 0x0056A9ED size=7 name=?rva0056A9ED@Rva0056A9EDScalarStore@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056A9EDScalarStore::rva0056A9ED(Int unused)
+{
+	m_done = false;
+}
 
 // FUNCTION: BFME2 0x0056A9F4 size=28 name=?rva0056A9F4@Rva0056A9F4@@QAEXHPBURva0056A9F4Arg@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056A9F4::rva0056A9F4(Int player, const Rva0056A9F4Arg *arg)
+{
+	if (m_player == player && m_id == arg->m_id) {
+		m_done = true;
+	}
+}
 
 // FUNCTION: BFME2 0x0056AA10 size=18 name=?rva0056AA10@Rva0056AA10@@QAEHPAURva0056AA10Word@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int Rva0056AA10::rva0056AA10(Rva0056AA10Word *word)
+{
+	return word->m_value == m_value;
+}
 
 // FUNCTION: BFME2 0x0056AA22 size=16 name=?rva0056AA22@Rva0056AA22@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056AA22::rva0056AA22(Int player, Int unused)
+{
+	if (m_player == player) {
+		m_done = true;
+	}
+}
 
 // FUNCTION: BFME2 0x0056AA32 size=34 name=?rva0056AA32@Rva0056AA32@@QAEHPBVRva004E0625@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056AA54 size=82 name=?rva0056AA54@@YG_NPAX0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056AAA6 size=25 name=?rva0056AAA6@Rva0056AAA6@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056AAA6::rva0056AAA6(Int first, Int second)
+{
+	if (m_second == second && m_first == first) {
+		m_done = true;
+	}
+}
 
 // FUNCTION: BFME2 0x0056AABF size=53 name=?rva0056AABF@Rva0056AABF@@QAEXPAVRva00318FA1MainOwner@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056AAF4 size=21 name=?rva0056AAF4@Rva0056AAF4@@QAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0056AB09 size=28 name=?matchesPair@Rva0056AB09@@QBEHHH@Z evidence=?:placeholder tier=A
+Int Rva0056AB09::matchesPair(Int first, Int second) const
+{
+	return m_first == first && m_second == second;
+}
 
 // FUNCTION: BFME2 0x0056AB25 size=16 name=?rva0056AB25@Rva0056AB25Interface@@QAEHH@Z evidence=?:placeholder tier=A
 
@@ -50,8 +98,16 @@
 // FUNCTION: BFME2 0x0056ACF1 size=6 name=?slot14@Rva0056ACDF@@UAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056AD79 size=7 name=?get@Rva0056AD79ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+UnsignedByte Rva0056AD79ByteChaseField::get() const
+{
+	return m_target->m_value;
+}
 
 // FUNCTION: BFME2 0x0056B119 size=5 name=?disable@Rva0056B119ZeroSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0056B119ZeroSetter::disable()
+{
+	m_enabled = false;
+}
 
 // FUNCTION: BFME2 0x0056B1F2 size=38 name=?rva0056B1F2@Rva0056B1F2@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

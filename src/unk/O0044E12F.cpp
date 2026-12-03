@@ -92,8 +92,16 @@ void BloodthirstyUpdate::addSacrifice(Object *victim)
 }
 
 // FUNCTION: BFME2 0x0044E2AC size=75 name=??0BloodthirstyUpdateModuleData@@QAE@XZ evidence=N:ledger
+BloodthirstyUpdateModuleData::BloodthirstyUpdateModuleData()
+{
+	m_experienceModifier = 1.0f;
+}
 
 // FUNCTION: BFME2 0x0044E2F7 size=30 name=?rva0044E2F7@BloodthirstyUpdate@@UBE?AVRva002390CB@@XZ evidence=?:placeholder
+Rva002390CB BloodthirstyUpdate::rva0044E2F7() const
+{
+	return getBloodthirstyUpdateModuleData()->m_initiateVoice;
+}
 
 // FUNCTION: BFME2 0x0044E331 size=67 name=??1BloodthirstyUpdateModuleData@@UAE@XZ evidence=N:ledger
 

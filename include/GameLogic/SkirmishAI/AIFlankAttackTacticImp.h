@@ -11,6 +11,9 @@ class Xfer;
 class AIFlankAttackTacticImp
 {
 public:
+    // Retail's new-expression for this class registers no cleanup, so the constructor cannot throw.
+    AIFlankAttackTacticImp() throw();
+
     void DoXfer(Xfer *xfer);
 
     // 0x005AA0CA consumes and increments this index as it fetches the next path point.

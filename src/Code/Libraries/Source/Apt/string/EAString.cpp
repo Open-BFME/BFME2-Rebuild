@@ -111,6 +111,11 @@ unsigned short hashLower(const char *text)
 }
 
 // FUNCTION: BFME2 0x006D3840 size=9 name=?clear@EAStringC@@QAEXXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-contiguity-callers
+void EAStringC::clear()
+{
+    data->m_uHash = 0;
+}
+
 // FUNCTION: BFME2 0x006D3850 size=12 name=?Rva006D3850@@YA_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 bool Rva006D3850(int codePoint)
 {

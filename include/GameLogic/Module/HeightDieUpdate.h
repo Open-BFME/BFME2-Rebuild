@@ -9,6 +9,7 @@
 #define BFME2_HEIGHTDIEUPDATE_H
 
 #include "Common/Coord3D.h"
+#include "GameLogic/Module/HeightDieUpdateModuleData.h"
 #include "GameLogic/Module/UpdateModule.h"
 
 class Xfer;
@@ -26,6 +27,8 @@ public:
 protected:
 	virtual const char *GetSnapshotName(void) const;
 	virtual void xfer(Xfer *xfer);
+
+	const HeightDieUpdateModuleData *getHeightDieUpdateModuleData() const { return static_cast<const HeightDieUpdateModuleData *>(m_moduleData); }
 
 public:
 	Bool m_triggeredHeightDeath;			// +0x20

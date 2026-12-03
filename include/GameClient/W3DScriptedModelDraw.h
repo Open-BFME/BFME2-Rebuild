@@ -29,6 +29,7 @@ class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
 {
 public:
 	W3DScriptedModelDraw(Thing *thing, const ModuleData *moduleData);		// 0x000C0DD8
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	// DrawModule (primary table 0x007CA090)
 	virtual NameKeyType getModuleNameKey() const;							// 4
@@ -158,7 +159,8 @@ public:
 	// setPauseAnimation offsets are interface-relative in its body (the interface
 	// subobject sits at +0x0C), which is why they read 0x44/0x75/0x78 there.
 	UnsignedByte m_unk0x10[4];
-	UnsignedByte m_unk0x14[0x4A - 0x14];
+	UnsignedByte m_unk0x14[0x49 - 0x14];
+	Bool m_fullyObscuredByShroud;			// 0x49, the last value setFullyObscuredByShroud stored
 	Bool m_shadowEnabled;					// 0x4A, the last value setShadowsEnabled stored
 	Bool m_unk0x4B;							// 0x4B, blocks the shadow while set
 	UnsignedByte m_unk0x4C[0x50 - 0x4C];
@@ -175,6 +177,7 @@ public:
 
 typedef char W3DScriptedModelDraw_size[(sizeof(W3DScriptedModelDraw) == 0x2E8) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_renderObject[(offsetof(W3DScriptedModelDraw, m_renderObject) == 0x50) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_fullyObscuredByShroud[(offsetof(W3DScriptedModelDraw, m_fullyObscuredByShroud) == 0x49) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_shadowEnabled[(offsetof(W3DScriptedModelDraw, m_shadowEnabled) == 0x4A) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_shadow[(offsetof(W3DScriptedModelDraw, m_shadow) == 0x58) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_pauseAnimation[(offsetof(W3DScriptedModelDraw, m_pauseAnimation) == 0x81) ? 1 : -1];

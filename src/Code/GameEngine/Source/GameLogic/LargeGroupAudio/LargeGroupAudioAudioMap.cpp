@@ -3,7 +3,22 @@
 // Tier A; object=O003EE576 evidence=W flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
+#include "GameLogic/LargeGroupAudioAudioMap.h"
+
+extern Real g_secondsPerLogicFrame;
+
 // FUNCTION: BFME2 0x003EE0CF size=239 name=??0LargeGroupAudioAudioMap@@QAE@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+LargeGroupAudioAudioMap::LargeGroupAudioAudioMap(AsciiString name) : m_name(name)
+{
+	m_startThreshold = 0xFFFF;
+	m_stopThreshold = 0xFFFF;
+	m_unk0xE8 = m_unk0xEC = -1.0f;
+	m_unk0xF0 = m_unk0xF4 = -1.0f;
+	m_size = 10000.0f;
+	m_maximumAudioSpeed = g_secondsPerLogicFrame * 20.0f;
+	m_handOffModeDuration = 10;
+	m_ignoreStealthedUnits = true;
+}
 // FUNCTION: BFME2 0x003EE1BE size=126 name=??1LargeGroupAudioAudioMap@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x003EE23C size=422 name=?rva003EE23C@LargeGroupAudioAudioMap@@QAE_NPAVXfer@@PAUVersionPair@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x003EE3FE size=376 name=?rva003EE3FE@LargeGroupAudioAudioMap@@QAEXABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path

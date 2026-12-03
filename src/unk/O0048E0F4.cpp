@@ -2,7 +2,6 @@
 // stlport46
 #include "Common/INI.h"
 #include "GameLogic/Module/FloodUpdateModuleData.h"
-void parseFloodMember(INI *ini, void *instance, void *store, const void *userData);
 #include "GameLogic/Module/FloodUpdate.h"
 #include <string.h>
 #include "Common/NameKeyGenerator.h"
@@ -14,9 +13,39 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // FUNCTION: BFME2 0x0048DBEE size=19 name=?Rva0048DBEE@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0048DC51 size=809 name=?rva0048DC51@FloodUpdate@@QAEXPBUFloodMember@@PAVRva0048E16C@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0048DF7A size=55 name=??0FloodUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+FloodUpdateModuleData::FloodUpdateModuleData()
+{
+}
 // FUNCTION: BFME2 0x0048DFB1 size=113 name=??1FloodUpdateModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+FloodUpdateModuleData::~FloodUpdateModuleData()
+{
+	for (_STL::list<FloodMember *>::iterator it = m_members.begin(); it != m_members.end(); ++it)
+		delete *it;
+	m_members.clear();
+}
 // FUNCTION: BFME2 0x0048E022 size=125 name=?parseFloodMember@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+static const FieldParse s_floodMemberFieldParse[] =
+{
+	{ "MemberTemplateName", INI::parseAsciiString, 0, 0x0 },
+	{ "ControlPointOffsetOne", INI::parseCoord3D, 0, 0x4 },
+	{ "ControlPointOffsetTwo", INI::parseCoord3D, 0, 0x10 },
+	{ "ControlPointOffsetThree", INI::parseCoord3D, 0, 0x1C },
+	{ "ControlPointOffsetFour", INI::parseCoord3D, 0, 0x28 },
+	{ "MemberSpeed", INI::parseReal, 0, 0x34 },
+	{ 0, 0, 0, 0 }
+};
+
+void parseFloodMember(INI *ini, void *instance, void *store, const void *userData)
+{
+	FloodMember *member = new FloodMember;
+	ini->initFromINI(member, s_floodMemberFieldParse);
+	static_cast<FloodUpdateModuleData *>(instance)->m_members.push_back(member);
+}
 // FUNCTION: BFME2 0x0048E09F size=85 name=??0FloodUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+FloodUpdate::FloodUpdate(Thing *thing, const ModuleData *moduleData) : UpdateModule(thing, moduleData)
+{
+	m_membersCreated = false;
+}
 // FUNCTION: BFME2 0x0048E0F4 size=6 name=?GetSnapshotName@FloodUpdate@@MBEPBDXZ evidence=N:ledger
 const char *FloodUpdate::GetSnapshotName() const
 {

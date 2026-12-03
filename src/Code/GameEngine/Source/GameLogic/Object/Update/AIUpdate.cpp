@@ -16,6 +16,7 @@
 #include "GameLogic/Object/Locomotor.h"
 #include "Common/DisabledTypes.h"
 #include "GameLogic/Object/LocomotorSet.h"
+#include "GameLogic/Object/LocomotorStore.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include "GameLogic/AICommandParms.h"
 #include "GameLogic/Waypoint.h"
@@ -1255,6 +1256,22 @@ void AIUpdateInterface::micropathToPosition(const Coord3D *destination)
 // FUNCTION: BFME2 0x00264237 size=61 name=?Rva00264237Check@@YAHPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00264274 size=234 name=?isQuickPathAvailable@AIUpdateInterface@@QBE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+Bool AIUpdateInterface::isQuickPathAvailable(const Coord3D *destination) const
+{
+	if (!destination)
+		return false;
+	Object *obj = m_object;
+	const Coord3D *from = &obj->m_cachedPos;
+	if (obj->m_contain && obj->getTemplate()->isKindOf(KINDOF_SHIP) && obj->getTemplate()->isKindOf(KINDOF_GARRISON))
+	{
+		static NameKeyType transportKey = TheNameKeyGenerator->nameToKey("TransportShipLocomotorForUnitInteraction");
+		LocomotorSet transportSet;
+		transportSet.addLocomotor(TheLocomotorStore->findLocomotorTemplate(transportKey), false);
+		Pathfinder *pf = TheAI->m_pathfinder;
+		return pf->QuickDoesPathExist(obj, from, destination, &transportSet);
+	}
+	return TheAI->m_pathfinder->QuickDoesPathExist(obj, from, destination, 0);
+}
 
 // FUNCTION: BFME2 0x0026435E size=506 name=?getLocomotorDistanceToGoal@AIUpdateInterface@@QAEMXZ evidence=N:ledger tier=B hypothesis:name:invented
 

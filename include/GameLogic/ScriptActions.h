@@ -118,6 +118,8 @@ public:
   void doSetOcclusionMode(Bool);	// 0x003BCA68
   void doSetDynamicLODMode(Bool);	// 0x003BCA8E
   void doEnableScoring(Bool);	// 0x003BB700
+  void doSetClientViewLimitFlag0(Bool);	// 0x003BCFD4
+  void doSetClientViewLimitFlag1(Bool);	// 0x003BD01F
 public:
   void doEnableAudioEvent(const AsciiString &);	// 0x003BC4D1
   void doDisableAudioEvent(const AsciiString &);	// 0x003BC4E8
@@ -290,6 +292,7 @@ protected:
   void doPlayerSetSpecialPowerCountdown(const AsciiString &player, const AsciiString &specialPower, Int seconds);
 public:
   void doFireSpecialPowerAtWaypoint(const AsciiString &player, const AsciiString &specialPower, const AsciiString &waypoint);
+  void doSkirmishFireSpecialPowerAtMostCost(const AsciiString &player, const AsciiString &specialPower);
 public:
   Bool FireSpecialPowerAtPosition(const AsciiString &player, const SpecialPowerTemplate *power, const Coord3D *position);
 public:

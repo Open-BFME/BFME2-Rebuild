@@ -26,6 +26,29 @@ void Rva006CC110Log(int level, const char *format, ...); // 0x006CC110 (the map 
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x006F39A0 size=1463 name=?bfmeSkipVH@@YAHPBEH@Z evidence=N:ledger tier=B hypothesis:K
+int bfmeSkipVH(const unsigned char *str, int len)
+{
+    unsigned char asso_values[256] = {
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58,  0, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58,  0, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 30, 58, 15, 30, 58, 58, 58, 58, 58, 58, 58,
+        58, 58,  5,  0, 25, 58, 58, 58, 58,  0, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58,
+        58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58
+    };
+    return len + asso_values[str[len - 1]] + asso_values[str[0]];
+}
+
 // FUNCTION: BFME2 0x006F3F60 size=273 name=?Rva008B60B0@@YAPBUR4Word@@PBDI@Z evidence=?:placeholder tier=B hypothesis:K
 // FUNCTION: BFME2 0x006F4080 size=65 name=?isLeapYear@@YG_NH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 bool __stdcall isLeapYear(int year)

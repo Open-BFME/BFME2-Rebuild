@@ -70,6 +70,17 @@ typedef _STL::list<TeamPrototype *> ProtoList;
 const char *ScienceAvailabilityNames[] = { "Available", "Disabled", "Hidden", NULL };
 
 // FUNCTION: BFME2 0x002A9994 size=62 name=?accumulateRTSBattleStatsIntoLivingWorldScoreKeeper@Player@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void Player::accumulateRTSBattleStatsIntoLivingWorldScoreKeeper()
+{
+	// Only once per battle: the flag stays set after the first hand-off.
+	if (m_unk0x33F)
+		return;
+
+	LivingWorldPlayer *lwPlayer = TheLivingWorldLogic->findPlayer(m_livingWorldPlayerID, 0);
+	if (lwPlayer)
+		lwPlayer->m_scoreKeeper.rva004EE950(&m_scoreKeeper);
+	m_unk0x33F = true;
+}
 
 // FUNCTION: BFME2 0x002A99D2 size=40 name=?rva002A99D2@Rva002A99D2@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:Z
 void Player::setBuildList(BuildListInfo *buildList)
@@ -125,8 +136,22 @@ void Player::setColorsFromDict(const Dict *d)
 }
 
 // FUNCTION: BFME2 0x002A9B35 size=35 name=?addCommandPoints@Player@@QAEXPAURva002A7588In@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Player::addCommandPoints(Object *obj)
+{
+	if (obj->getTemplate()->m_commandPointBonus > 0)
+		m_command.addObjectBonusPoints(obj);
+	else
+		m_command.addObjectPointsInUse(obj);
+}
 
 // FUNCTION: BFME2 0x002A9B58 size=35 name=?removeCommandPoints@Player@@QAEXPAURva002A7588In@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Player::removeCommandPoints(Object *obj)
+{
+	if (obj->getTemplate()->m_commandPointBonus > 0)
+		m_command.removeObjectBonusPoints(obj);
+	else
+		m_command.removeObjectPointsInUse(obj);
+}
 
 // FUNCTION: BFME2 0x002A9B7B size=23 name=?isSkirmishAIPlayer@Player@@QAE_NXZ evidence=N:ledger tier=B hypothesis:Z
 Bool Player::isSkirmishAIPlayer()

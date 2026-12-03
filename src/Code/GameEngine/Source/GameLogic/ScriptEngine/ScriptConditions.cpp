@@ -21,6 +21,13 @@ static TransportStatus *s_transportStatuses;
 #include "GameClient/Drawable.h"
 #include "GameClient/View.h"
 #include "GameLogic/AIPathfind.h"
+#include "GameLogic/PartitionFilterPossibleToAttack.h"
+#include "GameLogic/PartitionFilterPlayer.h"
+#include "GameLogic/PartitionFilterAcceptByKindOf.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionFilterOnMap.h"
+#include "GameLogic/ObjectIterator.h"
+#include "GameLogic/Module/SupplyWarehouseDockUpdate.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/ObjectTypesTemp.h"
@@ -1201,6 +1208,24 @@ Bool ScriptConditions::evaluatePlayerHasKilledKindOfUnits(Parameter *pPlayerParm
 }
 
 // FUNCTION: BFME2 0x003E5CB1 size=228 name=?rva003E5CB1@ScriptConditions@@QAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E5CB1(Parameter *pUnitParm, Parameter *pPlayerParm)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (!obj)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(TheScriptEngine->rva00357475(pPlayerParm->getString(), NULL));
+	if (player)
+		return false;
+	Object *closest;
+	{
+		PartitionFilterPlayer filterPlayer(player, true);
+		closest = ThePartitionManager->getClosestObject(obj->getPosition(), 1000000.0f, 0,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_BASE_SITE), KINDOFMASK_NONE).And(filterPlayer));
+	}
+	if (!closest)
+		return false;
+	return TheAI->pathfinder()->QuickDoesPathExist(obj, obj->getPosition(), closest->getPosition(), 0);
+}
 
 // FUNCTION: BFME2 0x003E5D95 size=56 name=?rva003E5D95@ScriptConditions@@IAEEPAVParameter@@PAUCond003E5D95@@@Z evidence=?:placeholder
 
@@ -1254,6 +1279,41 @@ Bool ScriptConditions::evaluateNamedInsideArea(Parameter *pUnitParm, Parameter *
 }
 
 // FUNCTION: BFME2 0x003E5F73 size=191 name=?evaluatePlayerHasNumberObjectsWithModelCondition@ScriptConditions@@IAE_NPAVParameter@@PAUCondA003E5F73@@PAUCondB003E5F73@@PAUCondC003E5F73@@@Z evidence=N:ledger
+Bool ScriptConditions::evaluatePlayerHasNumberObjectsWithModelCondition(Parameter *pPlayerParm, Parameter *pModelConditionParm, Parameter *pComparisonParm, Parameter *pCountParm)
+{
+	Int mask = TheScriptEngine->rva00357B82(pPlayerParm);
+	Int value = pCountParm->getInt();
+	Int count = 0;
+	Int flag = BitFlags<591>::getSingleBitFromName(pModelConditionParm->getString().str());
+	while (mask)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+		if (player)
+		{
+			count += player->rva002ABD1D(flag, value);
+			// Once the count passes the value, further players cannot change the answer.
+			if (count > value)
+				break;
+		}
+	}
+
+	switch (pComparisonParm->getInt())
+	{
+		case Parameter::LESS_THAN:
+			return count < value;
+		case Parameter::LESS_EQUAL:
+			return count <= value;
+		case Parameter::EQUAL:
+			return count == value;
+		case Parameter::GREATER_EQUAL:
+			return count >= value;
+		case Parameter::GREATER:
+			return count > value;
+		case Parameter::NOT_EQUAL:
+			return count != value;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E6032 size=109 name=?Rva003E6032@@YAHPAVObject@@PAURva003E6032Context@@@Z evidence=?:placeholder
 
@@ -2099,6 +2159,29 @@ Bool ScriptConditions::evaluatePlayerHasKilledTypeUnits(Parameter *pPlayerParm, 
 }
 
 // FUNCTION: BFME2 0x003E83AF size=278 name=?rva003E83AF@ScriptConditions@@QAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E83AF(Parameter *pTeamParm, Parameter *pPlayerParm)
+{
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (!team)
+		return false;
+	Object *obj = team->rva0039E8EB();
+	if (!obj)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(TheScriptEngine->rva00357475(pPlayerParm->getString(), NULL));
+	if (player)
+		return false;
+	Coord3D center;
+	team->rva0039E5B9(&center);
+	Object *closest;
+	{
+		PartitionFilterPlayer filterPlayer(player, true);
+		closest = ThePartitionManager->getClosestObject(&center, 1000000.0f, 0,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_BASE_SITE), KINDOFMASK_NONE).And(filterPlayer));
+	}
+	if (!closest)
+		return false;
+	return TheAI->pathfinder()->QuickDoesPathExist(obj, obj->getPosition(), closest->getPosition(), 0);
+}
 
 // FUNCTION: BFME2 0x003E84C5 size=112 name=?evaluateTeamCanPathToWaypoint@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateTeamCanPathToWaypoint(Parameter *pTeamParm, Parameter *pWaypointParm)
@@ -2604,12 +2687,134 @@ Bool ScriptConditions::evaluateNamedDestroyedByType(Parameter *pUnitParm, Parame
 }
 
 // FUNCTION: BFME2 0x003EA12A size=254 name=?rva003EA12A@ScriptConditions@@IAE_NPAVParameter@@@Z evidence=?:placeholder
+Bool ScriptConditions::rva003EA12A(Parameter *pUnitParm)
+{
+	Object *unit = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (unit)
+	{
+		AIUpdateInterface *ai = unit->getAIUpdateInterface();
+		if (ai && ai->isIdle())
+		{
+			BodyModuleInterface *body = unit->getBodyModule();
+			if (body)
+			{
+				UnsignedInt now = TheGameLogic->getFrame();
+				UnsignedInt lastDamage = body->getLastDamageTimestamp();
+				if (BfmeLogicFramesPerSecond * 5 + lastDamage >= now)
+				{
+					const DamageInfo *info = body->getLastDamageInfo();
+					if (info)
+					{
+						Object *attacker = TheGameLogic->findObjectByID(info->in.m_sourceID);
+						if (attacker && !attacker->isEffectivelyDead())
+						{
+							PartitionFilterPossibleToAttack filter(unit, 2, 0);
+							if (!filter.allows(attacker))
+								return true;
+							if (!ai->isQuickPathAvailable(attacker->getPosition()))
+								return !AI::isTargetInWeaponRange(unit, attacker);
+						}
+					}
+				}
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003EA228 size=387 name=?rva003EA228@ScriptConditions@@IAE_NPAVParameter@@_N@Z evidence=?:placeholder
+Bool ScriptConditions::rva003EA228(Parameter *pTeamParm, Bool failingMemberWins)
+{
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (team)
+	{
+		Bool matched = false;
+		Bool reachedFilter = false;
+		for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+		{
+			Object *member = iter.cur();
+			if (!failingMemberWins && matched)
+				return false;
+			AIUpdateInterface *ai = member->getAIUpdateInterface();
+			if (!ai)
+				continue;
+			if (!ai->isIdle())
+			{
+				if (failingMemberWins)
+					continue;
+				return false;
+			}
+			BodyModuleInterface *body = member->getBodyModule();
+			if (!body)
+				continue;
+			UnsignedInt now = TheGameLogic->getFrame();
+			UnsignedInt lastDamage = body->getLastDamageTimestamp();
+			if (BfmeLogicFramesPerSecond * 5 + lastDamage < now)
+				continue;
+			const DamageInfo *info = body->getLastDamageInfo();
+			if (!info)
+				continue;
+			Object *attacker = TheGameLogic->findObjectByID(info->in.m_sourceID);
+			if (!attacker)
+				continue;
+			if (attacker->isEffectivelyDead())
+				continue;
+			reachedFilter = true;
+			PartitionFilterPossibleToAttack filter(member, 2, 0);
+			if (filter.allows(attacker) && (AI::isTargetInWeaponRange(member, attacker) || ai->isQuickPathAvailable(attacker->getPosition())))
+				matched = true;
+			else if (failingMemberWins)
+				return true;
+		}
+		if (failingMemberWins)
+			return false;
+		if (reachedFilter)
+			return matched ? false : true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003EA3AB size=443 name=?evaluateTypeSighted@ScriptConditions@@QAE_NABVAsciiString@@PAVParameter@@1@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003EA566 size=510 name=?evaluateSkirmishSuppliesWithinDistancePerimeter@ScriptConditions@@QAE_NPAVParameter@@000@Z evidence=N:ledger
+Bool ScriptConditions::evaluateSkirmishSuppliesWithinDistancePerimeter(Parameter *pSkirmishPlayerParm, Parameter *pDistanceParm, Parameter *pTriggerParm, Parameter *pValueParm)
+{
+	Int mask = TheScriptEngine->rva00357B82(pSkirmishPlayerParm);
+	while (mask)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+		if (!player)
+			continue;
+		PolygonTrigger *trigger = TheScriptEngine->getQualifiedTriggerAreaByName(pTriggerParm->getString());
+		if (!trigger)
+			continue;
+		Coord3D center;
+		trigger->getCenterPoint(&center);
+		Real distance = pDistanceParm->m_real;
+		Real radius = trigger->m_polygon.getRadius() + distance;
+		Real value = pValueParm->m_real;
+		Real maxSupplies = 0.0f;
+		ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(&center, radius, 0,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_STRUCTURE), KINDOFMASK_NONE).And(
+				PartitionFilterPlayerAffiliation(player, ALLOW_NEUTRAL, true).And(PartitionFilterOnMap())), 0);
+		Object *obj;
+		while ((obj = iter.next()) != NULL)
+		{
+			static const NameKeyType key_warehouseUpdate = TheNameKeyGenerator->nameToKey("SupplyWarehouseDockUpdate");
+			UpdateModule *module = obj->findUpdateModule(key_warehouseUpdate);
+			SupplyWarehouseDockUpdate *warehouse = static_cast<SupplyWarehouseDockUpdate *>(module);
+			if (!warehouse)
+				continue;
+			UnsignedInt boxes = warehouse->m_boxesStored;
+			Real supplies = (Real)(boxes * player->getSupplyBoxValue());
+			if (supplies > maxSupplies)
+				maxSupplies = supplies;
+		}
+		if (maxSupplies > value)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003EA764 size=280 name=?evaluateIsNumOfUnitsBelongingToPlayerNearEvaEventLastPlayedLocationComparisonInt@ScriptConditions@@QAE_NPAVParameter@@MPBVAsciiString@@HH@Z evidence=N:ledger
 

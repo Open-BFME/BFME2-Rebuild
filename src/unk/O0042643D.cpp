@@ -5,12 +5,31 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/EmotionSystem.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x00426402 size=59 name=??0EmotionSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+EmotionSystem::EmotionSystem()
+{
+}
 // FUNCTION: BFME2 0x004264F4 size=98 name=?findNugget@EmotionSystem@@QAEPAVEmotionNugget@@ABVBfmeEmotionName@@@Z evidence=N:ledger tier=B hypothesis:K
 
 
 // FUNCTION: BFME2 0x00426572 size=14 name=?rva00426572@EmotionSystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void EmotionSystem::init()
+{
+	m_scaryObjectIDs.clear();
+}
 
 // FUNCTION: BFME2 0x00426580 size=89 name=?AddEmotionNuggetTemplate@EmotionSystem@@QAEXPAVMultiplayerColorDefinition@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x004265D9 size=57 name=?RegisterScaryObject@EmotionSystem@@QAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void EmotionSystem::RegisterScaryObject(Object *object)
+{
+	for (ObjectID *it = m_scaryObjectIDs.begin(); it != m_scaryObjectIDs.end(); ++it)
+	{
+		if (*it == object->getID())
+			return;
+	}
+	m_scaryObjectIDs.push_back(object->getID());
+}

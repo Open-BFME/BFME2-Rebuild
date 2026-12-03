@@ -394,12 +394,28 @@ Bool PathfindZoneManager::InEquivSet(UnsignedInt equivalent, UnsignedInt first, 
 // FUNCTION: BFME2 0x00531ED3 size=35 name=?rva00531ED3@Rva00531ED3@@QAEGG@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531EF6 size=6 name=?Rva00531EF6@@YAHG@Z evidence=?:placeholder tier=B hypothesis:Z
+Int ZoneIdToInt(unsigned short zoneID)
+{
+	return zoneID;
+}
 
 // FUNCTION: BFME2 0x00531EFC size=15 name=?Rva00531EFC@@YA_NGG@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneIdLess(unsigned short left, unsigned short right)
+{
+	return left < right;
+}
 
 // FUNCTION: BFME2 0x00531F0B size=12 name=?Rva00531F0B@@YA_NHHEE@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneByteRangeValid(Int unusedX, Int unusedY, UnsignedByte low, UnsignedByte high)
+{
+	return high >= low;
+}
 
 // FUNCTION: BFME2 0x00531F17 size=14 name=?Rva00531F17@@YA_NGG@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneIdLessEqual(unsigned short left, unsigned short right)
+{
+	return left <= right;
+}
 
 // FUNCTION: BFME2 0x00531F25 size=23 name=?rva_192000_swap_unsigned_short@@YAXPAG0@Z evidence=N:ledger tier=B hypothesis:Z
 void rva_192000_swap_unsigned_short(unsigned short *left, unsigned short *right)
@@ -420,6 +436,16 @@ void rva_192000_swap_unsigned_short(unsigned short *left, unsigned short *right)
 // FUNCTION: BFME2 0x00532041 size=40 name=?rva00532041@Rva002E99F9Sub460@@QAEGHHHPAPAURva00532041Record@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00532069 size=88 name=?rva00532069@PathfindZoneManager@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindZoneManager::hasZoneChanged(Int cellX, Int cellY)
+{
+	if (cellX < 0 || cellY < 0)
+		return false;
+	Int blockX = cellX / ZONE_BLOCK_SIZE;
+	Int blockY = cellY / ZONE_BLOCK_SIZE;
+	if (blockX >= m_zoneBlockExtent.x || blockY >= m_zoneBlockExtent.y)
+		return false;
+	return m_zoneBlocks[blockX][blockY].m_zones.differ();
+}
 
 // FUNCTION: BFME2 0x005320C1 size=67 name=?rva005320C1@Rva00531E74@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 

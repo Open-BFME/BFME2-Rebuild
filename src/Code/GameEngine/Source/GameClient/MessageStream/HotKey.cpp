@@ -142,7 +142,7 @@ bool HotKeyManager::executeHotKey(const AsciiString &keyIn, bool shift)
 
 	if (executed)
 	{
-		if (action->afterExecute(shift))
+		if (action->doInvoke(shift))
 			rva00358A53();
 		return true;
 	}
@@ -163,7 +163,7 @@ GameMessageDisposition HotKeyManager::translate(const GameMessage *msg)
 		{
 			if (it->second.get()->tryExecuteAlternate(false))
 			{
-				if (it->second.get()->afterExecute(false))
+				if (it->second.get()->doInvoke(false))
 					rva00358A53();
 			}
 			else

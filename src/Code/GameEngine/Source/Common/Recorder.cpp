@@ -39,6 +39,7 @@ RecorderClass *TheRecorder = NULL;
 #include "GameLogic/GameLogic.h"
 extern GameLogic *TheGameLogic;
 extern int NET_CRC_INTERVAL;
+UnsignedInt GetGameLogicRandomSeed();
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 #include "Common/Recorder.h"
@@ -285,6 +286,27 @@ void RecorderClass::logPlayerDisconnect(UnicodeString player, int slot)
 }
 
 // FUNCTION: BFME2 0x0037B326 size=171 name=?init@Rva0037BBED@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void RecorderClass::init()
+{
+	m_file = NULL;
+	m_originalGameMode = 9;
+	m_mode = RECORDERMODETYPE_NONE;
+	m_fileName.clear();
+	m_currentFilePosition = 0;
+	m_gameInfo.clearSlotList();
+	m_gameInfo.reset();
+	if (TheWritableGlobalData->m_pendingFile.isEmpty())
+		m_gameInfo.setMap(TheWritableGlobalData->m_mapName);
+	else
+		m_gameInfo.setMap(TheWritableGlobalData->m_pendingFile);
+	m_gameInfo.setSeed(GetGameLogicRandomSeed());
+	m_unk0xE64 = -1;
+	int crcInterval = NET_CRC_INTERVAL;
+	m_unk0xE68 = 0;
+	m_unk0xE6C = -1;
+	m_unk0xE60 = crcInterval;
+	m_doingAnalysis = false;
+}
 
 // FUNCTION: BFME2 0x0037B3D1 size=38 name=?reset@Rva0037B3D1@@QAEXXZ evidence=?:placeholder tier=A
 void RecorderClass::reset()

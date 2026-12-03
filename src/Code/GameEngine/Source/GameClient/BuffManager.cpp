@@ -342,3 +342,8 @@ const char *BuffManager::GetSnapshotName() const
 
 
 // FUNCTION: BFME2 0x00362E1C size=87 name=??1BuffManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+BuffManager::~BuffManager()
+{
+	TheGameClient->rva00239A10(this);
+	m_drawable = 0;
+}

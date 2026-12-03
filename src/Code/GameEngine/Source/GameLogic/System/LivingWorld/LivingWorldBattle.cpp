@@ -173,6 +173,10 @@ int LivingWorldBattle::rva003F48FE(int side, int player, int index)
 }
 
 // FUNCTION: BFME2 0x003F4921 size=35 name=?rva003F4921@LivingWorldBattle@@QAEHHHH@Z evidence=?:placeholder tier=B hypothesis:K
+ArmySummary *LivingWorldBattle::getArmySummary(int side, int player, int index)
+{
+	return &m_sides[side].m_players[player].m_armySummaries[index];
+}
 
 // FUNCTION: BFME2 0x003F4944 size=70 name=?rva003F4944@LivingWorldBattle@@QAEXPAVRva003F498ACallback@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -259,6 +263,10 @@ int LivingWorldBattle::findPlayerOnSide(int side, const LivingWorldPlayer *playe
 // FUNCTION: BFME2 0x003F6A3A size=81 name=??0LivingWorldBattle@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F6A8B size=6 name=?name@Rva003F6A8BNamed@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *LivingWorldBattle::GetSnapshotName() const
+{
+	return "LivingWorldBattle";
+}
 
 // FUNCTION: BFME2 0x003F6A91 size=136 name=??1LivingWorldBattle@@UAE@XZ evidence=N:ledger tier=A
 

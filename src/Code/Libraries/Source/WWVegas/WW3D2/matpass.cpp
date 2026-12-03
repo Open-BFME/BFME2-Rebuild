@@ -36,10 +36,28 @@ void MaterialPassClass::Set_Shader(ShaderClass shader)
 
 
 // FUNCTION: BFME2 0x0013EF10 size=41 name=?setRenderObj@MapObject@@QAEXPAVRenderObjClass@@@Z evidence=N:ledger tier=B hypothesis:Z
+void MaterialPassClass::Set_Material(VertexMaterialClass *mat)
+{
+	if (mat)
+		mat->Add_Ref();
+	if (Material)
+		Material->Release_Ref();
+	Material = mat;
+}
 
 // FUNCTION: BFME2 0x0013EF40 size=35 name=?Get_Texture@Rva0013EF40Category@@QAE?AUBFME2TextureRef@@H@Z evidence=?:placeholder tier=B hypothesis:K
+TextureAsset MaterialPassClass::Get_Texture(int stage) const
+{
+	return Texture[stage];
+}
 
 // FUNCTION: BFME2 0x0013EF70 size=15 name=?rva0013EF70@MaterialPassClass@@QBEPAVRefCountClass@@XZ evidence=?:placeholder tier=B hypothesis:K
+VertexMaterialClass *MaterialPassClass::Get_Material(void) const
+{
+	if (Material)
+		Material->Add_Ref();
+	return Material;
+}
 
 // FUNCTION: BFME2 0x0013EFA0 size=261 name=?Install_Materials@MaterialPassClass@@UBEXXZ evidence=N:ledger tier=B hypothesis:K
 

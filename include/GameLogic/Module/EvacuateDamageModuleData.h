@@ -22,7 +22,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_unk0x8[0x4];
+	AsciiString m_unk0x8;
 	Int m_damageTypeToTrack;                               // +0xC DamageTypeToTrack; index into a name list (enum)
 	Real m_damageToPanicThreshold;                         // +0x10 DamageToPanicThreshold; percent
 	UnsignedInt m_trackingTimeSpan;                        // +0x14 TrackingTimeSpan; duration, frames

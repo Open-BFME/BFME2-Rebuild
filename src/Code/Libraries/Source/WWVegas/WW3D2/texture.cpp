@@ -17,12 +17,6 @@
 #include "WW3D2/ww3dformat.h"
 
 File *GetGameFile(const char *name);
-
-// The asset manager's registry front end (assetmanager.cpp): whether an asset
-// of this name is known (0x0061F0D0) and adding a new factory (0x0061EF90).
-// The map spells them as free functions; their real names are not recovered.
-bool Render_Obj_Exists(const char *name);
-void Add_Prototype(void *factory);
 TextureAsset::Impl::Impl(void) throw() :
 	m_unk04(false),
 	D3DTexture(0),

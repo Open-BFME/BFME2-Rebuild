@@ -37,6 +37,7 @@ public:
     bool rva006D36F0(const EAStringC *other) const;
     unsigned short GetHashValue() const;  // 0x006D2F40: the 16-bit hash (the map files it as rva006D2F40)
     unsigned short UpdateHashValue() const; // 0x006D3D10: computes and caches the 16-bit hash at +6 of the representation
+    void clear(); // drops the cached hash, so the next GetHashValue computes it again
     unsigned int GetLength() const;   // 0x006D3750: the size word at +2 of the representation
     const char *c_str() const;        // 0x00620090: the text at +8 of the representation (the map files it as rva00620090)
     bool HasCapacityAbove(unsigned int limit) const; // 0x006D3860: limit < the representation's max size (word at +4)

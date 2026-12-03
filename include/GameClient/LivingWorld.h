@@ -7,6 +7,7 @@
 
 struct ICoord2D;
 class LivingWorldListener;
+class LivingWorldRegion;
 class Vector2;
 class Vector3;
 
@@ -61,6 +62,7 @@ public:
 	virtual void unknownSlot41(Bool value) = 0;	// leaf 0x0009AD78
 	virtual Int unknownSlot42() const = 0;	// leaf 0x003F3FD2
 
+	void rva002BF652(LivingWorldRegion *region);	// Centres the view on the region
 	void rva002BED10();	// LivingWorldLogic::reset calls it
 
 protected:

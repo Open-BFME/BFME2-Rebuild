@@ -7,6 +7,13 @@
 
 class GameWindow;
 
+struct BfmeStringRecord005DDD40
+{
+	UnicodeString m_text;
+	Int m_value;
+	BfmeStringRecord005DDD40(const BfmeStringRecord005DDD40 &other);
+};
+
 namespace GameStats
 {
 	struct Cell

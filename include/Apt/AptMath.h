@@ -9,11 +9,13 @@
 // ClipTransform_t is 0x60 bytes: MakeUnit 0x006DFEA0 writes an identity 4x4 matrix
 // (+0x00..+0x3F, ones at +0x00/+0x14/+0x28/+0x3C), a vector of ones at +0x40 and a
 // vector of zeros at +0x50. Field names are this header's.
+#include "Apt/AptRenderingContext.h"
+
 struct AptMath
 {
     struct ClipTransform_t
     {
-        float matrix[16]; // 0x00
+        AptMatrix4 matrix; // 0x00
         float scale[4];   // 0x40
         float offset[4];  // 0x50
     };
