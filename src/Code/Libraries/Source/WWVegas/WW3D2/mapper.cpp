@@ -1265,7 +1265,122 @@ TextureMapperClass *BumpEnvTextureMapperClass::Clone(void) const
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // FUNCTION: BFME2 0x00187660 size=44 name=?Clone@GridWSEnvironmentMapperClass@@UBEPAVTextureMapperClass@@XZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x00187690 size=433 name=?Convert_To_FXShader@ScaleTextureMapperClass@@UAE_NPAVFXShaderParameterList@@@Z evidence=X:map request tier=B hypothesis:mm1-fragment-path-elsewhere
+bool ScaleTextureMapperClass::Convert_To_FXShader(FXShaderParameterList *parameters)
+{
+	if (Mapper_ID() != MAPPER_ID_SCALE) {
+		return false;
+	}
+	if ((int)Stage > 1) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Scale texture mapper supported in stage 0 or 1 only").CrashDone(2);
+		}
+		return false;
+	}
+
+	{
+		AsciiString name;
+		name.format("TexCoordMapper_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 6);
+		parameter.IntValue = 1;
+		parameters->Append(parameter);
+	}
+	{
+		AsciiString name;
+		name.format("TexCoordTransform_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 5);
+		parameter.Value.X = Scale.X;
+		parameter.Value.Y = Scale.Y;
+		parameter.Value.Z = 0.0f;
+		parameter.Value.W = 0.0f;
+		parameters->Append(parameter);
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00187850 size=634 name=?Convert_To_FXShader@LinearOffsetTextureMapperClass@@UAE_NPAVFXShaderParameterList@@@Z evidence=X:map request tier=B hypothesis:mm1-fragment-path-elsewhere
+bool LinearOffsetTextureMapperClass::Convert_To_FXShader(FXShaderParameterList *parameters)
+{
+	if (Mapper_ID() != MAPPER_ID_LINEAR_OFFSET) {
+		return false;
+	}
+	if ((int)Stage > 1) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: LinearOffset texture mapper supported in stage 0 or 1 only").CrashDone(2);
+		}
+		return false;
+	}
+	if (fabs(StartingUVOffset.X) > 0.001 || fabs(StartingUVOffset.Y) > 0.001) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Can't convert LinearOffset texture mapper due to non-zero UOffset or VOffset value").CrashDone(2);
+		}
+		return false;
+	}
+	if (ClampFix) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Can't convert LinearOffset texture mapper due to usage of ClampFix option").CrashDone(2);
+		}
+		return false;
+	}
+
+	{
+		AsciiString name;
+		name.format("TexCoordMapper_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 6);
+		parameter.IntValue = 1;
+		parameters->Append(parameter);
+	}
+	{
+		AsciiString name;
+		name.format("TexCoordTransform_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 5);
+		parameter.Value.X = Scale.X;
+		parameter.Value.Y = Scale.Y;
+		parameter.Value.Z = UVOffsetDeltaPerMS.X * 1000.0f;
+		parameter.Value.W = UVOffsetDeltaPerMS.Y * 1000.0f;
+		parameters->Append(parameter);
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00187AD0 size=475 name=?Convert_To_FXShader@GridTextureMapperClass@@UAE_NPAVFXShaderParameterList@@@Z evidence=X:map request tier=B hypothesis:mm1-fragment-path-elsewhere
+bool GridTextureMapperClass::Convert_To_FXShader(FXShaderParameterList *parameters)
+{
+	if (Mapper_ID() != MAPPER_ID_GRID) {
+		return false;
+	}
+	if ((int)Stage > 0) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Grid texture mapper supported in stage 0 only").CrashDone(2);
+		}
+		return false;
+	}
+
+	{
+		AsciiString name;
+		name.format("TexCoordMapper_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 6);
+		parameter.IntValue = 2;
+		parameters->Append(parameter);
+	}
+	{
+		AsciiString name;
+		name.format("TextureAnimation_FPS_NumPerRow_LastFrame_FrameOffset_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 5);
+		parameter.Value.X = FPS;
+		parameter.Value.Y = (float)(1 << GridWidthLog2);
+		parameter.Value.Z = (float)LastFrame;
+		parameter.Value.W = (float)Offset;
+		parameters->Append(parameter);
+	}
+	return true;
+}

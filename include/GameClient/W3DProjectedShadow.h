@@ -21,6 +21,13 @@ public:
 	void init();
 	void update();
 	void updateTexture(Vector3 &lightPos);
+	void releaseReferences();
+	void setRenderObject(RenderObjClass *robj);
+	void setTexture(Int index, W3DShadowTexture *texture);
+	void setIsDirectional(Bool directional);
+	void setAllowUpdates(Bool allow);
+	Bool getIsDirectional() const;
+	Bool getAllowUpdates() const;
 
 	W3DShadowTexture *m_shadowTexture[2];
 	RenderObjClass *m_robj;
@@ -42,7 +49,10 @@ public:
 	W3DDualDecalShadow();
 	virtual ~W3DDualDecalShadow();
 
-	UnsignedInt m_unk0x68;
+	void reset();
+	void releaseTexture();
+
+	W3DShadowTexture *m_shadowTexture;
 	Real m_decalOffsetX;
 	Real m_decalOffsetY;
 };
@@ -54,11 +64,29 @@ public:
 	virtual ~W3DDualProjectedShadow();
 	virtual void release();
 
+	void releaseTextures();
+	void setTexture(Int index, W3DShadowTexture *texture);
+	W3DShadowTexture *getTexture(Int index);
+	void setDecalOffset(Int index, Real offsetX, Real offsetY);
+	void getSize(Int index, Real *sizeX, Real *sizeY) const { W3DDualDecalShadow *shadow = m_shadows[index]; *sizeX = shadow->m_width; *sizeY = shadow->m_height; }
+	Real getAngle(Int index) const { return m_shadows[index]->m_angle; }
+	Real getAngle() const { return m_angle; }
+	void getPosition(Int index, Coord3D *pos) const { W3DDualDecalShadow *shadow = m_shadows[index]; *pos = shadow->m_position; }
 	void getDecalOffset(Int index, Real *offsetX, Real *offsetY) const;
 
 	W3DDualDecalShadow *m_shadows[2];
 	RenderObjClass *m_robj;
 	W3DDualProjectedShadow *m_next;
+};
+
+// The smallest and largest of a decal's four projected corners along one axis.
+struct DecalRange
+{
+	DecalRange() : lo(0.0f), hi(0.0f) {}
+	DecalRange(Real low, Real high) { lo = low; hi = high; }
+
+	Real lo;
+	Real hi;
 };
 
 typedef char W3DProjectedShadowSize[(sizeof(W3DProjectedShadow) == 0x118) ? 1 : -1];
