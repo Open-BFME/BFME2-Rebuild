@@ -68,6 +68,9 @@ public:
 	Real getMaxHeightAbovePosition() const;				// 0x006BD7C0
 	// 0x006BEB00 (map ?bfmeOneCNG@GeometryInfo@@QAEXPAX@Z; Object::setGeometryInfoZ 0x0028ABFC passes the new height as a float): Zero Hour's name.
 	void setMaxHeightAbovePosition(Real z);
+	// Store the radius into the first shape (when there is one), then refresh the bounds.
+	void setFirstShapeMajorRadius(Real radius);
+	void setFirstShapeMinorRadius(Real radius);
 	// 0x006BE160: whether the default shadow texture is the plural "shadows" (ThingTemplate::validate 0x0033B4CD).
 	Bool usePluralShadowName() const;
 	// 0x006BE4C0: the lowest and highest pitch from a point of this geometry to a point of the other

@@ -2,6 +2,8 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/GameType.h"
+#include "Common/RandomValue.h"
 class Xfer;
 namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
@@ -11,8 +13,16 @@ public:
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x003A6157 mangled=?GetSnapshotName@LightningDrawModuleInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x005614D9 mangled=?DoXfer@LightningDrawModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  GameClientRandomVariable m_offsetX; // +0x4 OffsetX
+  GameClientRandomVariable m_offsetY; // +0x10 OffsetY
+  GameClientRandomVariable m_offsetZ; // +0x1C OffsetZ
+  Real m_multiChance; // +0x28 MultiChance
+  Bool m_tileTexture; // +0x2C TileTexture
 };
 #pragma pack(pop)
+typedef char LightningDrawModuleInfoOffsetX[offsetof(LightningDrawModuleInfo, m_offsetX) == 0x4 ? 1 : -1];
+typedef char LightningDrawModuleInfoMultiChance[offsetof(LightningDrawModuleInfo, m_multiChance) == 0x28 ? 1 : -1];
+typedef char LightningDrawModuleInfoTileTexture[offsetof(LightningDrawModuleInfo, m_tileTexture) == 0x2C ? 1 : -1];
 }
 // DRAFT STILL NEEDS:
 // - binary allocation size unknown
