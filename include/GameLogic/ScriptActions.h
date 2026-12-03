@@ -292,6 +292,7 @@ protected:
   void doPlayerSetSpecialPowerCountdown(const AsciiString &player, const AsciiString &specialPower, Int seconds);
 public:
   void doFireSpecialPowerAtWaypoint(const AsciiString &player, const AsciiString &specialPower, const AsciiString &waypoint);
+  void doSkirmishFireSpecialPowerAtMostCost(const AsciiString &player, const AsciiString &specialPower);
 public:
   Bool FireSpecialPowerAtPosition(const AsciiString &player, const SpecialPowerTemplate *power, const Coord3D *position);
 public:

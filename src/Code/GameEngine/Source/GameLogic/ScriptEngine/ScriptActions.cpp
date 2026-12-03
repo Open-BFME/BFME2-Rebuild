@@ -3909,6 +3909,33 @@ void ScriptActions::doNamedFireSpecialPowerAtWaypoint(Parameter *unit, const Asc
 }
 
 // FUNCTION: BFME2 0x003C4070 size=213 name=?doSkirmishFireSpecialPowerAtMostCost@ScriptActions@@QAEXABVAsciiString@@0@Z evidence=N:ledger tier=A
+void ScriptActions::doSkirmishFireSpecialPowerAtMostCost(const AsciiString &player, const AsciiString &specialPower)
+{
+	Player *enemyPlayer = TheScriptEngine->getSkirmishEnemyPlayer();
+	if (enemyPlayer == NULL)
+		return;
+	Int enemyNdx = enemyPlayer->getPlayerIndex();
+
+	const SpecialPowerTemplate *power = TheSpecialPowerStore->findSpecialPowerTemplate(specialPower);
+	if (power == NULL)
+		return;
+	Real radius = 50.0f;
+	if (power->getFO()->m_radiusCursorRadius > radius)
+		radius = power->getFO()->m_radiusCursorRadius;
+
+	Int mask = TheScriptEngine->rva00357475(player, NULL);
+	while (mask != 0)
+	{
+		Player *pPlayer = ThePlayerList->getEachPlayerFromMask(mask);
+		if (pPlayer)
+		{
+			Coord3D location;
+			pPlayer->computeSuperweaponTarget(power, &location, enemyNdx, radius);
+			if (FireSpecialPowerAtPosition(player, power, &location))
+				return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C4145 size=117 name=?rva003C4145@ScriptActions@@QAEXABVAsciiString@@00@Z evidence=?:placeholder tier=A
 void ScriptActions::doFireSpecialPowerAtTeamPosition(const AsciiString &playerName, const AsciiString &powerName, const AsciiString &teamName)
