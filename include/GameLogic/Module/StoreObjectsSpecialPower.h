@@ -4,6 +4,7 @@
 class StoreObjectsSpecialPower : public SpecialAbilityUpdate
 {
 public:
+	StoreObjectsSpecialPower(Thing *thing, const ModuleData *moduleData);
  void rva004CDA35();
  _STL::vector<ObjectID> m_storedObjects; // 0x88
 protected:

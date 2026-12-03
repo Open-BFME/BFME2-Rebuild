@@ -32,6 +32,7 @@ struct findEldest
 struct StatusBitsEldestFrame
 {
 public:
+	StatusBitsEldestFrame() { cacheGameLogicFrame(); }
 	Bool rva00485C19(Object *object, const Rva00485C19Data *filter, const NameKeyType *key);
 	void xfer(Xfer *xfer);	// 0x00485BB8: Version1, then the cached frame
 	StatusBitsEldestFrame *cacheGameLogicFrame();	// Stores the logic frame in m_unk0x0 and returns this

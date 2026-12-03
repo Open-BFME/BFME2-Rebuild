@@ -3,3 +3,10 @@
 // object=G0050BB0E name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0050BB0E size=88 name=??0SpawnAndFadeNugget@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "GameLogic/WeaponEffects/SpawnAndFadeNugget.h"
+
+SpawnAndFadeNugget::SpawnAndFadeNugget()
+{
+	m_spawnOffset.zero();
+}
