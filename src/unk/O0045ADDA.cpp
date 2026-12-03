@@ -25,6 +25,10 @@ static const FieldParse s_dualWeaponBehaviorModuleDataFieldParse[] =
 
 
 // FUNCTION: BFME2 0x0045ADC1 size=25 name=??1DualWeaponBehavior@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+DualWeaponBehavior::~DualWeaponBehavior()
+{
+}
+
 // FUNCTION: BFME2 0x0045ADDA size=6 name=?name@DualWeaponBehavior@@QBEPBDXZ evidence=N:ledger
 const char *DualWeaponBehavior::name() const
 {
@@ -55,6 +59,13 @@ void DualWeaponBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x0045AE55 size=88 name=??0DualWeaponBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+DualWeaponBehavior::DualWeaponBehavior(Thing *thing, const ModuleData *moduleData) :
+	UpdateModule(thing, moduleData),
+	m_unk0x20(false),
+	m_unk0x24(0)
+{
+	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+}
 
 // FUNCTION: BFME2 0x0045AEC9 size=75 name=?xfer@Rva0045ADC1@@MAEXPAVXfer@@@Z evidence=?:placeholder
 void DualWeaponBehavior::xfer(Xfer *xfer)

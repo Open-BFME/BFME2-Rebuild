@@ -180,7 +180,7 @@ void GameLODManager::rva00202633(int level)
 const char *GameLODManager::getAudioLODLevelName(int i) { if (i >= 0 && i < 2) return AudioLODNames[i]; if (i == -1) return "Unknown"; return "?"; }
 
 // FUNCTION: BFME2 0x002026A0 size=20 name=?findAudioLODLevel@GameLODManager@@QBEHXZ evidence=N:ledger
-int GameLODManager::findAudioLODLevel() const { return m_cpuFreq >= m_reallyLowMHz; }
+int GameLODManager::findAudioLODLevel() const { return m_cpuFreq >= m_audioLowMHz; }
 
 // FUNCTION: BFME2 0x002026B4 size=19 name=?Rva002026B4Audio@@YAXXZ evidence=?:placeholder
 void notifyAudioLODChanged()

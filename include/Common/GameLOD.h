@@ -85,13 +85,14 @@ public:
     Int m_idealDetailLevel;			// +0x17C4, AptOptions warns above this level at 0x00518FEA.
     unsigned char m_unk0x17c8[0x10];
     int m_cpuFreq; // 0x002026A0 compares +0x17D8 with +0x17F0.
-    unsigned char m_unk0x17dc[0x14];
+    unsigned char m_unk0x17dc[0x10];
     int m_reallyLowMHz;
+    int m_audioLowMHz;
 };
 typedef char GameLOD_presets_offset[(offsetof(GameLODManager,m_lodPresets)==0x228)?1:-1];
 typedef char GameLOD_counts_offset[(offsetof(GameLODManager,m_numLevelPresets)==0x17ac)?1:-1];
 typedef char GameLOD_cpu_offset[(offsetof(GameLODManager,m_cpuFreq)==0x17d8)?1:-1];
-typedef char GameLOD_threshold_offset[(offsetof(GameLODManager,m_reallyLowMHz)==0x17f0)?1:-1];
+typedef char GameLOD_threshold_offset[(offsetof(GameLODManager,m_audioLowMHz)==0x17f0)?1:-1];
 
 extern GameLODManager *TheGameLODManager;	// VA 0x00DFE144 (the map has no name; OptionsMenu.cpp declares it the same way)
 

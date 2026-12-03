@@ -225,7 +225,7 @@ public:
 	virtual void slot148(Bool flag);	// slot 148, target 0x0047A69C; ScriptActions 0x003BCFF5 (name not evidenced)
 	virtual void slot149(Bool flag);	// slot 149, target 0x0047A69C; ScriptActions 0x003BD003 (name not evidenced)
 	virtual void slot150(Bool flag);	// slot 150, target 0x0047A69C; ScriptActions 0x003BD011 (name not evidenced)
-	virtual void slot151();	// slot 151, target 0x0056DE1F (name and signature not evidenced)
+	virtual View *slot151(View *next);	// slot 151, target 0x0056DE1F; Display::rva0025C134 passes the current list head and stores the result (Zero Hour prependViewToList)
 	virtual View *getNextView();	// slot 152, target 0x005801F2: `mov eax,[ecx+4]; ret`, the next view of the display's list (Display::reset 0x0025D9E3 walks the list with it); Zero Hour's name
 
 	View *m_next;				// +0x04 (0 in the constructor)

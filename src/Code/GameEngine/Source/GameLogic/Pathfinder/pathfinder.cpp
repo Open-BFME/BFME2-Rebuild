@@ -229,6 +229,28 @@ Bool isWallLayer(Int layer)
 // FUNCTION: BFME2 0x002E6F92 size=77 name=?cellCallback@Rva002E6F92Info@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E6FDF size=59 name=?rva002E6FDF@Rva002E6FDF@@QAEPAV1@XZ evidence=?:placeholder tier=A
+TCheckMovementInfo::TCheckMovementInfo()
+{
+	cell.x = 0;
+	cell.y = 0;
+	layer = LAYER_INVALID;
+	radius = 0;
+	centerInCell = false;
+	considerTransient = false;
+	acceptableSurfaces = 0;
+	ignoreObstacleID = INVALID_ID;
+	PathfindMoveCheck *check = &moveCheck;
+	check->m_unk0x08 = -1;
+	check->m_acceptableSurfaces = 0;
+	check->m_unk0x04 = false;
+	check->m_unk0x05 = false;
+	check->m_unk0x0C = false;
+	allyFixedCount = 0;
+	allyMoving = false;
+	allyGoal = false;
+	enemyFixed = false;
+	blocked = 0;
+}
 
 // FUNCTION: BFME2 0x002E7023 size=68 name=?rva002E7023@Rva004618D4Caller@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -720,6 +742,12 @@ template Int Pathfinder::iterateCellsAlongLine<GroundCellCenterStruct>(const Coo
 // FUNCTION: BFME2 0x002EBC7F size=40 name=?rva002EBC7F@@YAPAXPAX0PAURva002EBC7FPair@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002EBCA7 size=47 name=?Rva002EBCA7Split@@YAXPAXPAHPAE@Z evidence=?:placeholder tier=A
+void getRadiusAndCenter(const Object *obj, Int *iRadius, Bool *center)
+{
+	*iRadius = getCellDiameter(obj);
+	*center = (*iRadius % 2) == 1;
+	*iRadius = *iRadius / 2;
+}
 
 // FUNCTION: BFME2 0x002EBCD6 size=32 name=?Rva002EBCD6Split@@YAXPAXPAH1@Z evidence=?:placeholder tier=A
 

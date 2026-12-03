@@ -10,7 +10,9 @@
 class AptCommandMap;
 class AptCustomRender;
 class AptExternHandler;
-class AptOverButtonHandler;
+class AptOverButtonHandler : public AptRefTarget
+{
+};
 class AptTimer;
 class GameWindow;
 class Image;
@@ -90,7 +92,7 @@ private:
 	ExternHandlerMap m_externalHandlers;        // +0x20, owns handler and context at 0x2244A4
 	CustomRenderMap m_customRenderers;          // +0x34, AddCustomRender at 0x224666
 	unsigned char m_unk0x48[0x14];              // +0x48, hash-map value type unresolved
-	unsigned char m_unk0x5C[0x14];              // +0x5C, see AddLevel at 0x2247CB
+	MovieLevelMap m_levelsByName;               // +0x5C, AddLevel stores the new index at 0x2247CB
 	MovieLevelMap m_reservedLevels;             // +0x70, AddLevel loads the reserved index at 0x22474D
 	unsigned char m_unk0x84[0x0C];              // +0x84, tree constructed at 0x224E81
 	RenderImageMap m_renderImages;              // +0x90, FindRenderImage takes the value at 0x223B23
@@ -117,6 +119,7 @@ private:
 			Flags m_bits;
 		};
 
+		void clear();
 		void assign(int index, const AsciiString &directory, const AsciiString &file, void *window);
 	};
 	typedef char AptLevel_size[(sizeof(AptLevel) == 0x28) ? 1 : -1];
