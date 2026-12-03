@@ -5,7 +5,7 @@
 
 #include "UpdateModule.h"
 #include "SpecialPowerUpdateInterface.h"
-#include "../../Common/BitFlags11.h"
+#include "Common/BitFlags11.h"
 #include "Common/Coord3D.h"
 #include "Common/GameAudio.h"
 #include "Common/ObjectIDList.h"
@@ -59,6 +59,7 @@ public:
 
     SpecialPowerType getSpecialPowerType() const;
     SpecialPowerModuleInterface *rva0044E633();
+    UnsignedInt getMaxSpecialObjects() const;
     bool rva0044E85E(Coord3D *, float);
     bool rva0044E7A8(const Coord3D *location); // 0x0044E7A8 (map: placeholder Rva0044E7A8, in no source file): vslot08 calls it directly on the module with its argument
     void startFacing(); // 0x00451EAC (map: placeholder Rva00451EAC; ecx is the module: idles the AI, sets +0x7E, faces the target object or position)
