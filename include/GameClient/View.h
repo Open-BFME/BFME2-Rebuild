@@ -84,7 +84,7 @@ public:
 	virtual Bool slot8();	// slot 8, target 0x0008BB0A: returns whether the zoom limits are active
 	virtual Drawable * pickDrawable(const ICoord2D *screen, Bool forceAttack, Int pickType) = 0;	// slot 9, W3DView 0x0008B1E5
 	virtual Int iterateDrawablesInRegion(IRegion2D *screenRegion, Bool (*callback)(Drawable *, void *), void *userData) = 0;	// slot 10, W3DView 0x00086245
-	virtual void slot11();	// slot 11, target 0x000D1407 (name and signature not evidenced)
+	virtual void drawDebugLine(const Coord3D *start, const Coord3D *end, UnsignedInt color);	// slot 11, target 0x000D1407 (a shared `ret 0xC` stub; role name, evidence the box emission volume's debug draw 0x0055CFF0 passes two points and a color)
 	virtual void drawDebugCircle(const Coord3D *position, Real radius, UnsignedInt color);	// slot 12, target 0x000D1407 (a shared `ret 0xC` stub: three stack arguments; role name, evidence ActiveBody 0x004BF9ED: `TheTacticalView->slot12(&pos, radius, 0xFFFF8000)` when a debug flag is set)
 	virtual void getScreenCornerWorldPointsAtZ(Coord3D *topLeft, Coord3D *topRight, Coord3D *bottomLeft, Coord3D *bottomRight, Real z);	// slot 13, View 0x0025EC22
 	virtual void setWidth(Int width);	// slot 14, W3DView 0x00087B81

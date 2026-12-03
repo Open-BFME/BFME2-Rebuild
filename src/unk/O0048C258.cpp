@@ -3,6 +3,7 @@
 #include <list>
 #include "GameLogic/Module/OilSpillUpdate.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
 // Retail frees the point buffer through the game's own deallocator, an
 // out-of-line function the compiler cannot see through, so the destructor
 // keeps an unwind state across the free.
@@ -49,4 +50,28 @@ OilSpillUpdate::~OilSpillUpdate()
 // FUNCTION: BFME2 0x0048C30E size=263 name=?update@OilSpillUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0048C415 size=235 name=?xfer@OilSpillUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
+void OilSpillUpdate::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	FireWeaponUpdate::xfer(xfer);
+	if (xfer->IsLightCRC())
+		return;
+
+	Int count = m_points.size();
+	*xfer == count;
+	if (xfer->IsLoading())
+	{
+		m_points.clear();
+		m_points.reserve(count);
+		m_points.resize(count);
+	}
+	for (Int i = 0; i < count; ++i)
+	{
+		Coord3D pt = m_points[i];
+		*xfer == pt;
+		if (xfer->IsLoading())
+			m_points[i] = pt;
+	}
+}
 

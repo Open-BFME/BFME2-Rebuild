@@ -115,6 +115,19 @@ public:
 	void set(int);														// 0x003FF0E7
 };
 
+class MapMetaData;
+
+// The map list's sort order (operator() 0x0043FE9A): the panel's current sort key, then its previous one (by name,
+// by player count, or by the map's +0xF4 word; even keys ascending, odd keys descending), then ascending by all
+// three, then by address.
+struct MapListOrder
+{
+	bool operator()(MapMetaData *a, MapMetaData *b);
+
+	int m_key;
+	int m_previousKey;
+};
+
 class AptMpGameSetup : public AptCallbackHost
 {
 public:
@@ -207,7 +220,7 @@ public:
 	int m_ruleValues[10];												// +0x15C: the sub-panel's ten rule values (AptMpGameRules::m_values; [1] is the mode, 1 is tested by ExternFunc 0x00442F65; [3] the command point factor, 0x0043FC1F)
 	unsigned char m_rulesTail[0xC];										// +0x184..+0x18F
 	AptMpSetupClans m_clans;										// +0x190: the clans sub-panel
-	unsigned char m_chat[0x6C];											// +0x244: AptMpChat
+	AptMpChat m_chat;													// +0x244: the chat sub-panel
 	int m_x2B0;															// +0x2B0 (0 at construction; reset by slot 1)
 	int m_pendingHero;													// +0x2B4 (-3 at construction: no hero choice waits for the template combo; UpdatePlayerTemplateDisplay 0x00441693)
 	bool m_flag2B8;														// +0x2B8

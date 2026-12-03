@@ -528,7 +528,7 @@ Int GameInfo::getNumOpenOrOccupiedSlots() const
 	for (Int pos = 0; pos < MAX_SLOTS; pos++)
 	{
 		const GameSlot *entry = getConstSlot(pos);
-		if (entry->isOpen() || entry->isOccupied())
+		if (entry->m_state == SLOT_OPEN || entry->isOccupied())
 			++usable;
 	}
 	return usable;

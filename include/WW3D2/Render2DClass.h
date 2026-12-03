@@ -55,9 +55,7 @@ public:
 
 	struct Vertex
 	{
-		float X;
-		float Y;
-		float Z;
+		Vector3 Position;
 		int NextRun;
 		int IndexStart;
 		int IndexCount;
@@ -118,6 +116,11 @@ public:
 	void Add_Line(const Vector2 &a, const Vector2 &b, float width, unsigned long color, unsigned long color2);
 	void Add_Outline(const RectClass &rect, float width = 1.0f, unsigned long color = 0xFFFFFFFF);
 
+	// Depth written into every generated vertex.
+	static float ZValue;
+	// Converts a packed colour into the vertex buffer's colour format.
+	static unsigned long (*ColorConvert)(unsigned long color);
+
 	static void Apply_Stencil_Mask();
 	static void End_Stencil_Mask();
 	static void Reset_Mask_State();
@@ -132,7 +135,7 @@ public:
 	static void Begin_Mask_Test();
 
 private:
-	Vertex *Allocate_Geometry(unsigned int vertexCount, unsigned int indexCount, Render2DCharElement **indices, unsigned long *baseVertexPair);
+	Vertex *Allocate_Geometry(unsigned int vertexCount, unsigned int indexCount, unsigned long **indices, unsigned long *baseVertexPair);
 
 	int Shader;
 	Vector2 CoordinateScale;

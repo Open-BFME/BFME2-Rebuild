@@ -98,7 +98,7 @@ public:
 	virtual LANGameSlot *slot5() { return 0; }			// slot 5, 0x000D43D0 (name not evidenced)
 	virtual GameSpyGameSlot *slot6() { return 0; }			// slot 6, 0x000D43D0 (name not evidenced)
 
-	Bool isOpen() const { return m_state == SLOT_OPEN; }			// 0x0029B257
+	Bool isOpen() const;											// 0x0029B257 (out of line: the lobby panels call it)
 	Bool isHuman() const;											// 0x003FF0F1 (out of line in GameInfo.cpp: other units call it, the callers in that file inline it)
 	Bool isOccupied() const;										// 0x003FF0FB
 	Bool isAI() const;												// 0x003FF127
