@@ -78,7 +78,9 @@ public:
 	bool m_flagB6; // +0xB6
 	unsigned char m_unk0xB7; // +0xB7 not recovered
 	int m_battleRegionIndex; // +0xB8
-	unsigned char m_unk0xBC[0xF4 - 0xBC]; // +0xBC not recovered
+	unsigned char m_unk0xBC[0xEC - 0xBC]; // +0xBC not recovered
+	int m_unk0xEC; // +0xEC (LANAPI::OnWOTRGameStart clears it before the War of the Ring game starts)
+	unsigned char m_unk0xF0[0xF4 - 0xF0]; // +0xF0 not recovered
 	int m_turnPhase; // +0xF4
 	int m_unk0xF8; // +0xF8
 	int m_turn; // +0xFC

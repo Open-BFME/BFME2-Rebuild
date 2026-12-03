@@ -167,6 +167,8 @@ public:
 	Object *objectUnderRadarPixel(const ICoord2D *pixel);	// 0x002D834E
 	bool localPixelToRadar(const ICoord2D *pixel, ICoord2D *radar);	// 0x002D81EC
 	bool screenPixelToWorld(const ICoord2D *pixel, Coord3D *world);	// 0x002D82E4
+	Bool isRadarHidden() const { return m_radarHidden; }
+	Bool isRadarForced() const { return m_radarForceOn; }
 	void rva002D7E68(void *terrain);						// 0x002D7E68: the new-map sampler (the ledger spells it non-virtual; slot 6 of the table points here)
 	bool rva002D782C(const Coord3D *world, Coord2D *cell);	// 0x002D782C: the world position as a fractional radar cell, clamped to 0..127
 	void rva002D790A(Real *x, Real *y);						// 0x002D790A: the map extent's aspect (the longer side 1, the other its ratio)

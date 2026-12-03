@@ -253,7 +253,7 @@ public:
 	Int moveToFirstGroundCellOffWall(Coord3D *position, const Coord3D *towards);	// 0x002EE96B: walks the ground cells from *position towards *towards (0x002EB675, GroundCellCenterStruct) and on success stores the first cell centre off the wall layers into position x and y; map row ?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z (an address spelling)
  bool AdjustDestination(Object *,const LocomotorSet &,Coord3D *,const Coord3D * = 0);
  // Reachability test FlammableUpdate's flee scan asks (0x0023E1D0 family).
- bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,int);
+ bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,const LocomotorSet *);
  // Re-settles an object's pathfind layer (PhysicsBehavior::update 0x0039114B).
  void AdjustLayer(Object *obj);
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);

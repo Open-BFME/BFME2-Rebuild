@@ -108,6 +108,7 @@ public:
 	Bool isPlayer(AsciiString userName) const;						// 0x003FFEF5
 	void setState(SlotState state, UnicodeString name, const GameSlotConnectInfo *info);	// 0x003FFC28
 	Bool hasMap() const { return m_hasMap; }						// +9, the map-availability flag
+	const UnicodeString &getName() const { return m_name; }		// +0x30, the player's name
 	void saveOffOriginalInfo();										// 0x003FF0D4
 	UnsignedByte encodeHero() const;								// 0x003FF16F (packs the hero kind and its two ids into one byte)
 	Bool decodeHero(UnsignedByte code);								// 0x003FF8B0 (unpacks encodeHero's byte into the hero kind and its ids; true when it was valid)

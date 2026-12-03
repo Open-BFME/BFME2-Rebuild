@@ -1710,6 +1710,10 @@ void ScriptActions::doSetUnitReferenceToHomeBaseOfPlayer(const AsciiString &play
 // FUNCTION: BFME2 0x003BCFC9 size=11 name=?Rva003BCFC9Set@ScriptActions@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003BCFD4 size=19 name=?Rva003BCFD4Set@ScriptActions@@QAEX_N@Z evidence=?:placeholder tier=A
+void ScriptActions::doSetClientViewLimitFlag0(Bool enable)
+{
+	TheGameClient->m_unk0xC0[0] = enable;
+}
 
 // FUNCTION: BFME2 0x003BCFE7 size=14 name=?Rva003BCFE7Forward@ScriptActions@@QAEX_N@Z evidence=?:placeholder tier=A
 void ScriptActions::doTacticalViewFlag1(Bool flag)
@@ -1736,6 +1740,10 @@ void ScriptActions::doTacticalViewFlag4(Bool flag)
 }
 
 // FUNCTION: BFME2 0x003BD01F size=19 name=?Rva003BD01FSet@ScriptActions@@QAEX_N@Z evidence=?:placeholder tier=A
+void ScriptActions::doSetClientViewLimitFlag1(Bool enable)
+{
+	TheGameClient->m_unk0xC0[1] = enable;
+}
 
 // FUNCTION: BFME2 0x003BD032 size=48 name=?Rva003BD032Set@ScriptActions@@QAEXPAVParameter@@PAX@Z evidence=?:placeholder tier=A
 void ScriptActions::doNamedSetWeaponSetFlag17(Parameter *unit, Parameter *enabledParm)

@@ -5,9 +5,19 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/ExperienceTracker.h"
 #include "Common/ThingTemplate.h"
+#include "Common/MinMax.h"
+#include "GameLogic/ExperienceLevelStore.h"
 // FUNCTION: BFME2 0x0039ABFF size=13 name=?rva0039ABFF@ExperienceTracker@@QBE_NXZ evidence=?:placeholder
+Bool ExperienceTracker::isBelowLevelRequirement() const
+{
+	return TheExperienceLevelStore->NeedsMoreExperience(this);
+}
 
 // FUNCTION: BFME2 0x0039AC0C size=23 name=?rva0039AC0C@ExperienceTracker@@QBE?AUExperienceLevelHandle@@XZ evidence=?:placeholder
+ExperienceLevelHandle ExperienceTracker::getCurrentLevelHandle() const
+{
+	return TheExperienceLevelStore->FindCurrentLevel(this);
+}
 
 // FUNCTION: BFME2 0x0039AC23 size=121 name=?rva0039AC23@ExperienceTracker@@QAEH_N@Z evidence=?:placeholder
 
@@ -35,6 +45,12 @@ Bool ExperienceTracker::isTrainable() const
 }
 
 // FUNCTION: BFME2 0x0039ADB9 size=51 name=?rva0039ADB9@ExperienceTracker@@QBEMMH@Z evidence=?:placeholder
+Real ExperienceTracker::getExperienceShortfall(Real limit, Int level) const
+{
+	Real shortfall = TheExperienceLevelStore->ExperienceShortfall(this, level, NULL);
+	const Real &result = minOf(shortfall, limit);
+	return result;
+}
 
 // FUNCTION: BFME2 0x0039ADEC size=7 name=?rva0039ADEC@Rva0039ADEC@@QBEMM@Z evidence=?:placeholder
 
@@ -85,6 +101,22 @@ Bool ExperienceTracker::isTrainable() const
 // FUNCTION: BFME2 0x0039B4B8 size=52 name=?rva0039B4B8@Rva0039B24F@@QAEXABVAsciiString@@_N@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0039B4EC size=92 name=?rva0039B4EC@ExperienceTracker@@QAE_NH_N0@Z evidence=?:placeholder
+Bool ExperienceTracker::rva0039B4EC(Int levels, Bool a, Bool b)
+{
+	if (levels <= 0)
+		return FALSE;
+
+	Bool gained = FALSE;
+	for (Int i = 0; i < levels; ++i)
+	{
+		Int needed = TheExperienceLevelStore->ExperienceUntilNextLevel(this, NULL);
+		if (needed <= 0)
+			break;
+		rva0039B315((Real)needed, FALSE, FALSE, a, b);
+		gained = TRUE;
+	}
+	return gained;
+}
 
 // FUNCTION: BFME2 0x0039B548 size=55 name=?rva0039B548@Rva003BD306Target@@QAEXXZ evidence=?:placeholder
 

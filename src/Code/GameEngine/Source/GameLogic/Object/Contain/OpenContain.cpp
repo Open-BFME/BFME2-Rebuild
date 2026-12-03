@@ -592,6 +592,23 @@ void OpenContain::addToContainList(Object *rider)
 }
 
 // FUNCTION: BFME2 0x0046391B size=186 name=?rva0046391B@Rva00463A81@@QAEXXZ evidence=?:placeholder tier=A
+void OpenContain::updateTransientPassenger()
+{
+	if (m_unk0xE4 && m_unk0xEC > 0 && --m_unk0xEC == 0)
+	{
+		Object *rider = TheGameLogic->findObjectByID(m_unk0xE4);
+		if (rider)
+		{
+			removeFromContain(rider, false);
+			rider->getDrawable()->setDrawableHidden(true);
+			Object *killer = TheGameLogic->findObjectByID(m_unk0xE8);
+			if (killer)
+				killer->report(rider, 1);
+			if (std::find(m_containList.begin(), m_containList.end(), rider) == m_containList.end())
+				TheGameLogic->destroyObject(rider);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004639D5 size=120 name=?rva004639D5@Rva004639D5@@UAEHH@Z evidence=?:placeholder tier=A
 

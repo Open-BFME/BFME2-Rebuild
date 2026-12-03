@@ -10,6 +10,8 @@
 #include "GameClient/Shell.h"
 #include "GameClient/LanguageFilter.h"
 #include "GameClient/MapCache.h"
+#include "GameClient/MapMetaData.h"
+#include "GameClient/MapUtil.h"
 #include "Common/MultiplayerSettings.h"
 #include "Common/MultiplayerColorDefinition.h"
 #include "WWLib/systimer.h"
@@ -17,7 +19,11 @@
 #include "GameLogic/GameLogic.h"
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
+#include "Common/LANPreferences.h"
 #include "Common/PlayerTemplate.h"
+#include "GameClient/LivingWorld.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "Draft/LivingWorldManager.h"
 extern GameTextInterface *TheGameText;
 extern bool LANbuttonPushed;	// VA 0x00E03364
 void Rva00381900(Int);
@@ -25,6 +31,8 @@ void Rva00381C82AddChatText(Int window, const UnicodeString &text, Int color);	/
 extern const Int chatActionColor;									// RVA 0x009BA754
 extern const Int chatLocalActionColor;								// RVA 0x009BA75C
 extern const Int chatSystemColor;									// RVA 0x009BA760
+extern LivingWorldManager *TheLivingWorldManager;
+extern LivingWorldLogic *TheLivingWorldLogic;
 extern AptMpGameSetup *g_Va00E0333C;									// the open setup panel
 extern Int LANGameOptionsRetries;									// RVA 0x009FE95C
 Bool ParseGameOptionsString(LANGameInfo *game, AsciiString options, const void *data, Int length);	// 0x00449258
@@ -45,6 +53,12 @@ unsigned char Rva00446A71Get(void);									// 0x00446A71
 
 // The LAN API singleton (retail VA 0x00DFE958).
 LANAPI *TheLAN = 0;
+
+// Both game starts hand the network the LAN address (the network's address record holds the same two words).
+static inline void SetNetworkLocalAddress(const BfmeNetAddress &address)
+{
+	TheNetwork->SetLocalAddr(*(const NetLocalAddress *)&address);
+}
 
 // FUNCTION: BFME2 0x00248D84 size=25 name=?Rva00248D84Enable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 void Rva00248D84Enable(void)
@@ -179,6 +193,70 @@ void LANAPI::OnGameStartTimer(Int seconds)
 
 
 // FUNCTION: BFME2 0x0024900D size=576 name=?OnWOTRGameStart@LANAPI@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void LANAPI::OnWOTRGameStart(void)
+{
+	if (m_currentGame)
+	{
+		m_isInLANMenu = false;
+
+		CreateTheNetwork();
+		BfmeNetAddress localAddress = *GetLocalAddress();
+		localAddress.m_port += 8;
+		SetNetworkLocalAddress(localAddress);
+		TheNetwork->InitTransport();
+		m_currentGame->m_localAddress = localAddress;
+
+		for (Int i = 0; i < MAX_SLOTS; ++i)
+		{
+			GameSlot *slot = m_currentGame->getSlot(i);
+			if (m_currentGame->getSlot(i)->isHuman())
+			{
+				BfmeNetAddress address = slot->m_address;
+				address.m_port += 8;
+				slot->m_address = address;
+			}
+		}
+
+		TheNetwork->ParseUserList((Int)m_currentGame);
+		TheGameLogic->clearGameData(false, false);
+
+		Bool heroesOk = DoAnyHeroTransfer();
+		if (heroesOk == false)
+		{
+			OnPlayerLeave(m_name);
+			removeGame(m_currentGame);
+			::delete m_currentGame;
+			m_currentGame = 0;
+			m_inLobby = true;
+			if (TheNetwork)
+			{
+				::delete TheNetwork;
+				TheNetwork = 0;
+			}
+			MessageBoxOk(TheGameText->fetch("GUI:ErrorStartingGame"),
+				TheGameText->fetch("GUI:CouldNotTransferHero"), 0);
+			OnChat(UnicodeString::TheEmptyString, &BfmeNetAddress(),
+				TheGameText->fetch("GUI:CouldNotTransferHero"), LANAPIInterface::LANCHAT_SYSTEM);
+			return;
+		}
+
+		m_currentGame->startGame(0);
+		if (TheLivingWorldManager)
+			TheLivingWorldManager->rva0021427A();
+		TheLivingWorldLogic->m_unk0xEC = 0;
+		TheGameLogic->clearGameData(false, false);
+		TheLivingWorld->setActive(true);
+
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_START_LIVING_WORLD_LOGIC);
+		if (msg && g_Va00E0333C)
+		{
+			msg->appendIntegerArgument(m_currentGame->m_unk0x58);
+			msg->appendIntegerArgument(1);
+		}
+
+		InitGameLogicRandom(m_currentGame->m_seed);
+	}
+}
 
 // FUNCTION: BFME2 0x0024924D size=367 name=?OnGameOptionsPacked@LANAPI@@UAE_NABUBfmeNetAddress@@HPBXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 Bool LANAPI::OnGameOptionsPacked(const BfmeNetAddress &sender, Int playerSlot, const void *data, Int length)
@@ -308,7 +386,7 @@ void LANAPI::OnGameStart(void)
 		CreateTheNetwork();
 		BfmeNetAddress localAddress = *GetLocalAddress();
 		localAddress.m_port += 8;
-		TheNetwork->SetLocalAddr(*(const NetLocalAddress *)&localAddress);
+		SetNetworkLocalAddress(localAddress);
 		TheNetwork->InitTransport();
 		LANGameInfo *game = m_currentGame;
 		game->m_localAddress = localAddress;
@@ -381,10 +459,107 @@ void LANAPI::OnGameStart(void)
 }
 
 // FUNCTION: BFME2 0x002498FA size=526 name=?OnHasMap@LANAPI@@UAEXPBUBfmeNetAddress@@_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void LANAPI::OnHasMap(const BfmeNetAddress *address, Bool hasMap)
+{
+	Int isHost = AmIHost();
+	if (!(unsigned char)isHost)
+		return;
+
+	LANGameInfo *game = m_currentGame;
+	Int slot = 0;
+	for (; slot < MAX_SLOTS; ++slot)
+	{
+		if (game->getAddress(slot)->Rva00248CBF(address))
+		{
+			const_cast<LANGameSlot &>(*game->getLANSlot(slot)).setMapAvailability(hasMap);
+			break;
+		}
+	}
+	if (slot == MAX_SLOTS)
+		return;
+
+	UnicodeString mapDisplayName;
+	const MapMetaData *mapData = TheMapCache->findMap(m_currentGame->getMap());
+	Bool willTransfer = Rva00300E42Check(m_currentGame);
+	if (mapData)
+	{
+		MapMetaData *displayData = const_cast<MapMetaData *>(mapData);
+		mapDisplayName.format(L"%ls", displayData->bfme_getDisplayName(true).str());
+	}
+	else
+		mapDisplayName.format(L"%hs", m_currentGame->getMap().str());
+
+	if (!hasMap)
+	{
+		UnicodeString text;
+		if (willTransfer)
+			text.format(TheGameText->fetchPtr("GUI:PlayerNoMapWillTransfer", 0), m_currentGame->getLANSlot(slot)->getName().str(), mapDisplayName.str());
+		else
+			text.format(TheGameText->fetchPtr("GUI:PlayerNoMap", 0), m_currentGame->getLANSlot(slot)->getName().str(), mapDisplayName.str());
+		OnChat(UnicodeString(L"SYSTEM"), GetLocalAddress(), text, LANCHAT_SYSTEM);
+	}
+	Rva00248D84Enable();
+}
 
 // FUNCTION: BFME2 0x00249B08 size=574 name=?rva00249B08@LANAPI@@UAEXPAVLivingWorldBattle@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00249D46 size=897 name=?OnGameJoin@LANAPI@@UAEXW4ReturnType@LANAPIInterface@@PAVLANGameInfo@@PAULANMessage@@@Z evidence=N:ledger tier=A
+void LANAPI::OnGameJoin(ReturnType ret, LANGameInfo *theGame, LANMessage *message)
+{
+	if (ret == RET_OK)
+	{
+		if (AptLanLobby::s_instance)
+		{
+			AptLanLobby::s_instance->OnGameJoin();
+		}
+		else
+		{
+			LANbuttonPushed = true;
+			TheShell->push(AsciiString("Menus/LanGameOptionsMenu.wnd"), false);
+		}
+
+		LANGameInfo *game = TheLAN->GetMyGame();
+		if (game)
+		{
+			LANPreferences pref(game->m_unk0x5C);
+			AsciiString options;
+			if (!TheLAN->GetMyGame()->m_unk0x8C)
+			{
+				options.format("PlayerTemplate=%d", pref.rva0044D88C());
+				RequestGameOptions(options, true, (UnsignedInt)&BfmeNetAddress());
+				options.format("Color=%d", pref.rva0044D836());
+				RequestGameOptions(options, true, (UnsignedInt)&BfmeNetAddress());
+				GameSlot heroSlot;
+				pref.rva0044D774(&heroSlot);
+				options.format("Hero=%d", heroSlot.encodeHero());
+				RequestGameOptions(options, true, (UnsignedInt)&BfmeNetAddress());
+				if (g_Va00E0333C)
+					g_Va00E0333C->m_pendingHero = heroSlot.m_unk0x5C;
+			}
+			options.format("User=%s", m_userName.str());
+			RequestGameOptions(options, true, (UnsignedInt)&BfmeNetAddress());
+			options.format("Host=%s", m_hostName.str());
+			RequestGameOptions(options, true, (UnsignedInt)&BfmeNetAddress());
+			options.format("NAT=%d", 1);
+			RequestGameOptions(options, true, (UnsignedInt)&BfmeNetAddress());
+		}
+	}
+	else if (ret != RET_BUSY)
+	{
+		if (getenv("_EA_RTS_HEADLESS") && ret == RET_TIMEOUT && theGame)
+		{
+			RequestGameJoin(theGame, BfmeNetAddress());
+			return;
+		}
+
+		UnicodeString title, body;
+		title = TheGameText->fetch("LAN:JoinFailed");
+		body = getErrorStringFromReturnType(ret);
+		if (AptLanLobby::s_instance)
+			AptLanLobby::s_instance->enterState1();
+		MessageBoxOk(title, body, 0);
+	}
+}
 
 // FUNCTION: BFME2 0x0024A0C7 size=177 name=?OnPlayerLeave@LANAPI@@UAEXVUnicodeString@@@Z evidence=N:ledger tier=A
 void LANAPI::OnPlayerLeave(UnicodeString player)
