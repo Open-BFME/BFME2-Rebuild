@@ -37,7 +37,7 @@ class TaintManagerImpl
 
 public:
 	TaintManagerImpl();
-	~TaintManagerImpl() { delete[] m_cells; }
+	~TaintManagerImpl();
 
 	Int rva006C0860(Real x) const;
 	Int rva006C0890(Real y) const;

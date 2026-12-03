@@ -144,4 +144,26 @@ protected:
 	Int m_panFactor;
 };
 
+// Fades from the previous view to the current one through a mask texture. All state is static.
+class ScreenCrossFadeFilter : public W3DFilterInterface
+{
+public:
+	virtual Int init(void);
+	virtual Int shutdown(void);
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta);
+	virtual void reset(void);
+
+protected:
+	virtual Int set(FilterModes mode);
+	Bool updateFadeLevel(void);
+
+	static float m_curFadeValue;
+	static int m_fadeDirection;
+	static int m_fadeFrames;
+	static int m_curFadeFrame;
+	static bool m_skipRender;
+	static TextureBaseClass m_fadePatternTexture;
+};
+
 #endif

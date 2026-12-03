@@ -3,12 +3,14 @@
 #include <vector>
 
 #include "Common/AsciiString.h"
+#include "Common/ModelConditionFlags.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/SubsystemInterface.h"
 
 class FXList;
 class INI;
 class Object;
+class UpgradeTemplate;
 struct FieldParse;
 
 struct AttributeModifierEntry
@@ -22,7 +24,13 @@ struct AttributeModifierEntry
 	NameKeyType m_nameKey;
 	// The special-power preview adds positive durations to the current frame.
 	Int m_duration;
-	UnsignedByte m_unk0x1C[0xB5];
+	// Conditions the modifier sets on its object while active, and the ones it sets when it ends.
+	ModelConditionFlags m_conditions;
+	ModelConditionFlags m_endConditions;
+	UnsignedByte m_unk0xB4[0x18];
+	// The upgrade granted once the modifier's delay has elapsed.
+	const UpgradeTemplate *m_delayedUpgrade;
+	UnsignedByte m_unk0xD0[0x1];
 	// Set on the old definition when an INI override replaces it.
 	Bool m_isReplaced;
 	UnsignedByte m_unk0xD2[0x2];
@@ -51,6 +59,9 @@ public:
 	Int getDuration(Int index);
 	const FXList *getFX(Int index, Object *object);
 	const FXList *getEndFX(Int index, Object *object);
+	ModelConditionFlags getConditions(Int index);
+	ModelConditionFlags getEndConditions(Int index);
+	const UpgradeTemplate *getDelayedUpgrade(Int index);
 	void addModifier(AttributeModifierEntry *entry);
 	AttributeModifierEntry *replaceModifier(Int index);
 

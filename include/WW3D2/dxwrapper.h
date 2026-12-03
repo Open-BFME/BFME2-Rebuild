@@ -239,6 +239,7 @@ public:
 	static void Set_Fog(bool enable, const Vector3 &color, float start, float end);
 	static bool Get_Fog_Enable() { return FogEnable; }
 	static D3DCOLOR Get_Fog_Color() { return FogColor; }
+	static void Set_Fog_Color(D3DCOLOR color) { FogColor = color; }
 	static float Get_Fog_Start() { return FogStart; }
 	static float Get_Fog_End() { return FogEnd; }
 
@@ -439,10 +440,12 @@ protected:
 	friend void bfmeSetProjectionDepthBias(float bias);
 	friend void bfmeStepTDB(void);
 	friend class WW3D;
+	friend class Render2DClass;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
 
 	friend class TextureFilterClass;
 	friend class TextureAsset::Impl;
+	friend class ScreenCrossFadeFilter;		// reset clears texture stage 0 through Set_Texture in place
 	friend class DX8IndexBufferClass;
 	friend class DX8VertexBufferClass;
 	friend class SortingRendererClass;

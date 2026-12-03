@@ -16,6 +16,7 @@
 #define BFME2_HIERARCHYASSET_H
 
 #include "assetmanager/AssetFactoryBase.h"
+#include "WW3D2/NullAsset.h"
 #include "WWLib/wwstring.h"
 
 class HTreeClass;
@@ -46,6 +47,24 @@ public:
 	};
 
 	static void Register(const char *name, int unk1C, int unk20);		// 0x0017FD2F
+};
+
+// A handle to a loaded asset of any kind, as the asset lookups return it.
+class HierarchyPrototypeRef : public AssetHandle
+{
+public:
+	AssetFactoryBase *Peek_Factory(void) const { return m_factory; }
+};
+
+// The handle that keeps a hierarchy asset's factory alive; it only accepts
+// factories whose type id is 'HIER'.
+class HTreePrototypeOwner : public AssetHandle
+{
+public:
+	enum { TYPE_ID = 'HIER' };
+
+	HTreePrototypeOwner(const HierarchyPrototypeRef &ref);
+	HTreePrototypeOwner &operator=(const HierarchyPrototypeRef &ref);
 };
 
 typedef char HierarchyAssetFactorySize[(sizeof(HierarchyAsset::Factory) == 0x24) ? 1 : -1];

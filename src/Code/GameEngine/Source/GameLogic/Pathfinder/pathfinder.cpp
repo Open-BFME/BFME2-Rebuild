@@ -421,6 +421,20 @@ ICoord2D *Pathfinder::worldToCell(ICoord2D *cell, Bool centerInCell, const Coord
 }
 
 // FUNCTION: BFME2 0x002E7917 size=77 name=?Rva002E7917@Pathfinder@@QAE?AUPathfinderCellIndex@@_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+ICoord2D Pathfinder::worldToClampedCell(Bool centerInCell, const Coord3D *pos)
+{
+	ICoord2D cell;
+	worldToCell(&cell, centerInCell, pos);
+	if (cell.x < m_extent.lo.x)
+		cell.x = m_extent.lo.x;
+	if (cell.y < m_extent.lo.y)
+		cell.y = m_extent.lo.y;
+	if (cell.x > m_extent.hi.x)
+		cell.x = m_extent.hi.x;
+	if (cell.y > m_extent.hi.y)
+		cell.y = m_extent.hi.y;
+	return cell;
+}
 
 // FUNCTION: BFME2 0x002E7964 size=68 name=?rva002E7964@Rva002E7964@@QAEXPAUICoord2D@@EPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -543,6 +557,11 @@ template Int Pathfinder::iterateCellsAlongLine<FlingStruct>(const ICoord2D *, co
 // FUNCTION: BFME2 0x002E8B9B size=52 name=?rva002E8B9B@Rva002E8B9B@@QAEPAVMixFileInfoBuffer@@PAUIn002E6BA1@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E8BF8 size=43 name=?rva002E8BF8@Pathfinder@@QAEPAVPathfindCell@@W4PathfindLayerEnum@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+PathfindCell *Pathfinder::getClampedCell(PathfindLayerEnum layer, const Coord3D *pos)
+{
+	ICoord2D cell = worldToClampedCell(true, pos);
+	return getCell(layer, cell.x, cell.y);
+}
 
 // FUNCTION: BFME2 0x002E8C23 size=42 name=?Rva002E8C23Call@@YA?AUPathfinderCellPoint@@_NPAVPathfindCell@@@Z evidence=?:placeholder tier=A
 Coord3D cellToWorld(Bool centerInCell, const PathfindCell *cell)

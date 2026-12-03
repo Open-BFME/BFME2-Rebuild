@@ -48,6 +48,8 @@ class BuffManager;
 class Drawable;
 class FrustumClass;
 class FontLibrary;
+class GameWindowManager;
+class InGameUI;
 class Keyboard;
 class Mouse;
 class SnowManager;
@@ -112,8 +114,8 @@ public:
 	virtual void rva00239911();									// slot 36, 0x00239911
 
 	virtual void *rva0004C45D() = 0;							// slot 37, W3DGameClient 0x0004C45D
-	virtual void *createInGameUI() = 0;							// slot 38, 0x0004C492
-	virtual void *rva0004C4C7() = 0;							// slot 39, 0x0004C4C7
+	virtual InGameUI *createInGameUI() = 0;						// slot 38, 0x0004C492
+	virtual GameWindowManager *createWindowManager() = 0;		// slot 39, 0x0004C4C7
 	virtual FontLibrary *createFontLibrary() = 0;				// slot 40, 0x0004C4F9 (the map spells it protected)
 	virtual W3DDisplayStringManager *rva0004C553() = 0;			// slot 41, 0x0004C553
 	virtual void *rva0004C585() = 0;							// slot 42, 0x0004C585

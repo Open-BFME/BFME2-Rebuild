@@ -35,7 +35,8 @@ public:
 	Bool DoAdvanceAlongPath(const Coord3D *pos, Bool flag);
 	void skipNonPortalNodes();												// 0x00363A78 (provisional name): +0x10 moves along +8 links until the next node has a portal id
 	Int GetNextPortalID();
-	Bool rva003638BA();	// the map's placeholder name: whether a node of the path carries a portal id (cached in +0x24)
+	Bool hasPortalNode();													// Caches whether any node carries a portal id
+	void updateLastNode(const Coord3D *pos);
 	void SetLastNodePortal(Int id);
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);

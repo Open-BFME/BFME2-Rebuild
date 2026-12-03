@@ -18,6 +18,7 @@
 #include "GameLogic/Module/UpdateModule.h"
 
 class Thing;
+class Object;
 class ModuleData;
 class Xfer;
 
@@ -32,6 +33,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	Bool rva004CC829();
+	void defectNow(Object *defectTo, UnsignedInt endFrame);
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004CC882)
 
 protected:

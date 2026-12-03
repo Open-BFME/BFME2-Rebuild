@@ -57,6 +57,12 @@ void SpecialDisguiseUpdate::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004B0292 size=85 name=??0SpecialDisguiseUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+SpecialDisguiseUpdate::SpecialDisguiseUpdate(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+{
+	m_unk0x8C = 0.0f;
+	m_unk0x90 = false;
+}
 
 // FUNCTION: BFME2 0x004B0303 size=27 name=?rva004B0303@Rva004B0303@@UAEXXZ evidence=?:placeholder
 void SpecialDisguiseUpdate::rva004B0303()
@@ -78,6 +84,36 @@ void *SpecialDisguiseUpdate::rva004B0333()
 }
 
 // FUNCTION: BFME2 0x004B0348 size=204 name=?handlePackingProcessing@Rva004B0164@@UAE_NXZ evidence=?:placeholder
+bool SpecialDisguiseUpdate::handlePackingProcessing()
+{
+	bool packing = SpecialAbilityUpdate::handlePackingProcessing();
+	if (!packing)
+		return false;
+	const SpecialDisguiseUpdateModuleData *data = getSpecialDisguiseUpdateModuleData();
+	Real from;
+	Real to;
+	unsigned int frames;
+	if (m_packingState == 2)
+	{
+		from = 1.0f;
+		frames = data->m_unpackTime;
+		to = data->m_opacityTarget;
+	}
+	else
+	{
+		from = data->m_opacityTarget;
+		frames = data->m_packTime;
+		to = 1.0f;
+	}
+	Real progress = (Real)m_animFrames / (Real)frames;
+	m_unk0x8C = from + (to - from) * (1.0f - progress);
+	if (m_object->getDrawable())
+	{
+		Real opacity = m_unk0x8C;
+		m_object->getDrawable()->m_unk0xb0 = opacity;
+	}
+	return packing;
+}
 
 // FUNCTION: BFME2 0x004B0414 size=56 name=?onExit@SpecialDisguiseUpdate@@MAEX_N0@Z evidence=N:ledger
 void SpecialDisguiseUpdate::onExit(Bool a, Bool b)
@@ -135,12 +171,4 @@ void SpecialDisguiseUpdate::triggerAbilityEffect()
 		sound.setObjectID(object->getID());
 		TheAudio->addAudioEvent(&sound);
 	}
-}
-
-
-SpecialDisguiseUpdate::SpecialDisguiseUpdate(Thing *thing, const ModuleData *moduleData) :
-	SpecialAbilityUpdate(thing, moduleData)
-{
-	m_unk0x8C = 0.0f;
-	m_unk0x90 = false;
 }

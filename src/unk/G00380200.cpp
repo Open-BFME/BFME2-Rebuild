@@ -2,6 +2,10 @@
 // object=G00380200 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/SciencePurchasePointTracker.h"
+#include "Common/Xfer.h"
+#include "GameLogic/RankInfoStore.h"
+
+extern RankInfoStore *TheRankInfoStore;
 
 // FUNCTION: BFME2 0x00380200 size=13 name=?rva00380200@SciencePurchasePointTracker@@QAEPAVAsciiString@@XZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0038020D size=110 name=?rva0038020D@SciencePurchasePointTracker@@QAEXXZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
@@ -16,6 +20,31 @@ void SciencePurchasePointTracker::addSciencePurchasePoints(Int delta)
 // FUNCTION: BFME2 0x003802DF size=157 name=?getRankLevelLimit@SciencePurchasePointTracker@@QAEHXZ evidence=X:map request tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0038037C size=221 name=?rva0038037C@SciencePurchasePointTracker@@UAE_NH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00380459 size=64 name=?rva00380459@SciencePurchasePointTracker@@QAEHH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
+Int SciencePurchasePointTracker::getRankLevelForSciencePoints(Int points)
+{
+	Int total = 0;
+	for (Int rank = 1; rank < getRankLevelLimit(); ++rank)
+	{
+		total += TheRankInfoStore->getRankInfo(rank)->m_sciencePurchasePointsGranted;
+		if (total >= points)
+			return rank;
+	}
+	return 0;
+}
 // FUNCTION: BFME2 0x00380499 size=126 name=?rva00380499@SciencePurchasePointTracker@@QAEXPAVXfer@@@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
+void SciencePurchasePointTracker::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	*xfer == m_skillPoints;
+	*xfer == m_skillPointsModifier;
+	*xfer == m_rankLevel;
+	*xfer == m_unk0x18;
+	*xfer == m_sciencePurchasePoints;
+	if (version.m_minimum >= 2)
+		*xfer == m_unk0x28;
+	if (xfer->IsLoading())
+		refreshRankLimits();
+}
 // FUNCTION: BFME2 0x00380517 size=12 name=?getValue@SciencePurchasePointTracker@@QAEMH@Z evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003805BB size=281 name=?rva003805BB@SciencePurchasePointTracker@@QAE_NM_N@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit

@@ -71,6 +71,8 @@ public:
 	UnsignedByte rva00067225(Real x, Real y);
 	Bool rva00067298(Real x, Real y);
 	UnsignedByte rva0006730B(Real x, Real y);
+	Bool evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad);
+	void updateViewImpassableAreas(Bool partial, Int minX, Int maxX, Int minY, Int maxY);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
 	void addTerrainBib(Vector3 corners[4], ObjectID id, Bool highlight);
 	void addTerrainBibDrawable(Vector3 corners[4], DrawableID id, Bool highlight);
@@ -90,7 +92,9 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_unk0xCC[0x36F4];
+	UnsignedByte m_unk0xCC[0x36D0];
+	Real m_curImpassableSlope;
+	UnsignedByte m_unk0x37A0[0x20];
 	WorldHeightMap *m_map;
 	UnsignedByte m_unk0x37C4[0x14];
 	Real m_minHeight;			// lowest height sample (Get_Obj_Space_Bounding_Box)

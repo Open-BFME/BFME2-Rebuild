@@ -14,6 +14,14 @@
 #include "GameClient/Image.h"
 // FUNCTION: BFME2 0x0004D729 size=43 name=?rva0004D729@Rva0004D729@@QAEPAV1@PAXPAPAXPAHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D75B size=19 name=?clear@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
+void BfmeResetTextureRef::clear()
+{
+	if (m_factory)
+	{
+		m_factory->ReleaseRef();
+		m_factory = 0;
+	}
+}
 // FUNCTION: BFME2 0x0004D76E size=149 name=?Rva0004D76EBlend@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 Int modulateRadarColor(Int color, Int tint)
 {
@@ -199,6 +207,10 @@ void W3DRadar::interpolateColorForHeight(RGBColor *color, Real height, Real hiZ,
 // FUNCTION: BFME2 0x0004E3A6 size=12 name=?rva0004E3A6@Rva0004E3A6@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0004E3B2 size=63 name=?clearShroud@W3DRadar@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DRadar::clearShroud()
+{
+	m_borderShroudTexture.Get_Surface_Level().clear(false);
+}
 
 // FUNCTION: BFME2 0x0004E3F1 size=159 name=?rva0004E3F1@W3DRadar@@IAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -5,17 +5,46 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/StringConcat.h"
+
 // FUNCTION: BFME2 0x005E34B0 size=213 name=?GetBonus@StrategicInGameUI@@YAHPAVLivingWorldRegion@@H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E35C9 size=17 name=?rva005E35C9@Rva005E35C9@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E35F4 size=59 name=?Rva005E35F4Build@@YA?AURva005E35F4S32@@ABURva005D2F96S24@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
+Rva005E35F4S32 Rva005E35F4Build(const Rva005D2F96S24 &head, const char *text)
+{
+	Rva000B3F84Pair tail;
+	tail.init(text);
+	Rva005E35F4S32 result;
+	result.m_head = head;
+	result.m_tail = tail;
+	return result;
+}
 
 // FUNCTION: BFME2 0x005E366A size=13 name=?length@Rva005E366A@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva005E366A::length() const
+{
+	return m_head.length() + m_tail.m_len;
+}
 
 // FUNCTION: BFME2 0x005E3693 size=13 name=?length@Rva005E3693@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva005E3693::length() const
+{
+	return m_head.length() + m_tail.m_len;
+}
 
 // FUNCTION: BFME2 0x005E36A0 size=37 name=?rva005E36A0@Rva005E36A0@@QAEHPAD@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva005E36A0::rva005E36A0(char *dest)
+{
+	int written = m_head.rva0059B3E9(dest);
+	return written + m_tail.write(dest + written);
+}
 
 // FUNCTION: BFME2 0x005E36C5 size=37 name=?copyToBuffer@Rva005E36C5@@QAEHPAD@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva005E36C5::copyToBuffer(char *dest)
+{
+	int written = m_head.rva005E36A0(dest);
+	return written + m_tail.write(dest + written);
+}
 

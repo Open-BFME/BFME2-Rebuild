@@ -10,13 +10,28 @@
 
 class Object;
 
+// One listener notified by the collector when objects it tracks change.
+class AIStatReceiver
+{
+public:
+	virtual void onRegister(Object *object, Int flags) = 0;
+	virtual void onUnRegister(Object *object) = 0;
+
+	Int m_unRegisterMask;
+	Int m_registerMask;
+};
+
 class AIStatCollector : public Rva002A8F24Record
 {
 public:
 	void DoXfer(Xfer *xfer, Xfer::Version *version);
-	void Register(Object *object, Int flags);	// hands the object to each entry of the list at +0x2C whose mask matches the flags
+	void Register(Object *object, Int flags);
+	void registerMatching(Object *object, Int mask);
+	void unRegisterMatching(Object *object, Int mask);
+	void removeInfoReceiver(AIStatReceiver *receiver);
 
-	unsigned char m_unk0x10[0x28];
+	unsigned char m_unk0x10[0x1C];
+	_STL::vector<AIStatReceiver *> m_infoReceivers;
 };
 
 typedef char AIStatCollectorSizeCheck[(sizeof(AIStatCollector) == 0x38) ? 1 : -1];
