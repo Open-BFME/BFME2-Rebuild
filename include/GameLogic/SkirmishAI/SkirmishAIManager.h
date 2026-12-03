@@ -63,7 +63,9 @@ public:
     unsigned char m_unk0x858[0x8];
     // Player::setPlayerType also creates AI for non-computer skirmish players when set.
     bool m_forceSkirmishPlayerAI;
-    unsigned char m_unk0x861[0xA7];
+    unsigned char m_unk0x861[0x13];
+    Real m_teamTimeUntilConsideredIdle;
+    unsigned char m_unk0x878[0x90];
     _STL::map<Int, AIStatCollector *> m_statCollectors;
     _STL::vector<AIGameTeam *> m_gameTeams;
     unsigned char m_unk0x920[0x20];
