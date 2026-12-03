@@ -10,12 +10,32 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x00523EFF size=35 name=?Rva00523EFFEqual@@YAHPBURva00523DB7@@0@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right)
+{
+	return left->m_movieLevel == right->m_movieLevel && left->m_name.compare(right->m_name) == 0;
+}
 
 // FUNCTION: BFME2 0x00523F22 size=53 name=?rva00523F22@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00523F57 size=53 name=?rva00523F57@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00523F8C size=96 name=?rva00523F8C@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva00524021::rva00523F8C()
+{
+	if (g_bfmeAptWindowManager)
+	{
+		while (!m_names.empty())
+		{
+			g_bfmeAptWindowManager->RemoveOverButtonHandler(m_names.back());
+			m_names.pop_back();
+		}
+		while (!m_levelHandlers.empty())
+		{
+			g_bfmeAptWindowManager->RemoveOverButtonHandler(m_levelHandlers.back().first, m_levelHandlers.back().second);
+			m_levelHandlers.pop_back();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00523FEC size=53 name=?rva00523FEC@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -28,6 +48,18 @@
 // FUNCTION: BFME2 0x0052416D size=67 name=?rva0052416D@Rva0052416D@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00524222 size=67 name=?rva00524222@Rva0052416D@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0052416D::rva00524222(const AsciiString &name)
+{
+	if (g_bfmeAptWindowManager)
+	{
+		AsciiString *found = _STL::find(m_names.begin(), m_names.end(), name);
+		if (found != m_names.end())
+		{
+			g_bfmeAptWindowManager->RemoveOverButtonHandler(name);
+			m_names.erase(found);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00524294 size=67 name=?rva00524294@Rva0052416D@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -49,4 +81,13 @@ void AptCallbackAdders::rva00524725(const AsciiString &name, const Image *image)
 }
 
 // FUNCTION: BFME2 0x00524767 size=66 name=?rva00524767@Rva00524306@@QAEXABVAsciiString@@0@Z evidence=?:placeholder tier=B hypothesis:K
+void AptCallbackAdders::rva00524767(const AsciiString &name, const AsciiString &asset)
+{
+	if (g_bfmeAptWindowManager)
+	{
+		g_bfmeAptWindowManager->rva002239FA(name, asset);
+		if (_STL::find(m_names.begin(), m_names.end(), name) == m_names.end())
+			m_names.push_back(name);
+	}
+}
 

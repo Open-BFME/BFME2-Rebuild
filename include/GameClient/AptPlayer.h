@@ -49,6 +49,7 @@ public:
 	bool isLevelUnloaded(unsigned int level);
 	void PopFocus(int level);
 	void RemoveOverButtonHandler(const AsciiString &name);	// 0x0022453E
+	void RemoveOverButtonHandler(int movieLevel, const AsciiString &name);
 	void setMousePosition(int *point);
 	void enable();
 	int invoke(void *level, const char *name, int a, const char *text, void *b, void *c, void *d, void *e);
@@ -58,6 +59,7 @@ public:
 	void showBackground(int mode);
 	void bfmeSetText(const AsciiString &name, const UnicodeString &text, bool visible);
 	void rva002239E2(const AsciiString &name, const Image *image);
+	void rva002239FA(const AsciiString &name, const AsciiString &asset);
 	bool UnloadLevel(int level);
 	bool LoadLevel(unsigned int level);
 	void updateFocus();
