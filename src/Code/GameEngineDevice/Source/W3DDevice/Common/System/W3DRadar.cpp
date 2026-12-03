@@ -12,8 +12,16 @@
 #include "GameClient/W3DRadar.h"
 #include "GameClient/Anim2D.h"
 #include "GameClient/Image.h"
+#include "GameClient/BfmeResetTextureRef.h"
 // FUNCTION: BFME2 0x0004D729 size=43 name=?rva0004D729@Rva0004D729@@QAEPAV1@PAXPAPAXPAHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D75B size=19 name=?clear@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
+void BfmeResetTextureRef::clear()
+{
+	if (m_factory) {
+		m_factory->ReleaseRef();
+		m_factory = 0;
+	}
+}
 // FUNCTION: BFME2 0x0004D76E size=149 name=?Rva0004D76EBlend@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 Int modulateRadarColor(Int color, Int tint)
 {
@@ -50,27 +58,27 @@ const char *getRadarPingName(Int event)
 // FUNCTION: BFME2 0x0004D8DD size=217 name=?deleteResources@W3DRadar@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DRadar::deleteResources()
 {
-	m_terrainTexture.Clear();
+	m_terrainTexture.clear();
 	if (m_terrainImage)
 		::delete m_terrainImage;
 	m_terrainImage = NULL;
 
-	m_overlayTexture.Clear();
+	m_overlayTexture.clear();
 	if (m_overlayImage)
 		::delete m_overlayImage;
 	m_overlayImage = NULL;
 
-	m_shroudTexture.Clear();
+	m_shroudTexture.clear();
 	if (m_shroudImage)
 		::delete m_shroudImage;
 	m_shroudImage = NULL;
 
-	m_borderShroudTexture.Clear();
+	m_borderShroudTexture.clear();
 	if (m_borderShroudImage)
 		::delete m_borderShroudImage;
 	m_borderShroudImage = NULL;
 
-	m_mapPictureTexture.Clear();
+	m_mapPictureTexture.clear();
 	for (Int i = 0; i < 11; ++i)
 	{
 		::delete m_radarIcons[i];

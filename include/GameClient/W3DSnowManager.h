@@ -8,15 +8,10 @@
 
 #include "GameClient/SnowManager.h"
 #include "WW3D2/TextureBaseClass.h"
+#include "GameClient/BfmeResetTextureRef.h"
 
 class DX8IndexBufferClass;
 struct IDirect3DVertexBuffer9;
-
-class BfmeResetTextureRef : public TextureBaseClass
-{
-public:
-	void clear();
-};
 
 class W3DSnowManager : public SnowManager
 {
