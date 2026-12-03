@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "Draft/LWPlayerDef.h"
+#include "Draft/Rva0056616B.h"
 #include "GameLogic/LivingWorldCampaign.h"
 #include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0052BAC1 size=61 name=?AdjustStartingPositionForScenario@LivingWorldCampaign@@QAEHH@Z evidence=N:ledger tier=B hypothesis:K
@@ -79,6 +81,22 @@ void LivingWorldCampaign::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0052CEF6 size=25 name=?Rva0052CEF6Clear@@YAXPAVRva004E366E@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052CF0F size=156 name=??0LivingWorldCampaign@@QAE@ABVAsciiString@@@Z evidence=N:ledger tier=A
+LivingWorldCampaign::LivingWorldCampaign(const AsciiString &name)
+	: m_name(name),
+	  m_unk0x08(0),
+	  m_initialActIndex(0),
+	  m_scenario(NULL),
+	  m_tutorial(NULL),
+	  m_secondsPerReinforcement(180),
+	  m_startingCashRTS(7500),
+	  m_startingCashRTSWithFort(2500),
+	  m_initialRevivalCostMultiplier(2.0f),
+	  m_initialRevivalTimeMultiplier(1.0f),
+	  m_isScriptedCampaign(false),
+	  m_isEvilCampaign(false),
+	  m_forceAdvanceTurnPhase(false)
+{
+}
 
 // FUNCTION: BFME2 0x0052CFAB size=6 name=?GetSnapshotName@LivingWorldCampaign@@UBEPBDXZ evidence=N:ledger tier=A
 const char *LivingWorldCampaign::GetSnapshotName() const

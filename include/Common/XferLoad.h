@@ -21,6 +21,8 @@ class Snapshot;
 class XferLoad : public Xfer
 {
 public:
+	bool Open(File *file, Int *version);
+	void Detach();
 	virtual Int BeginBlock(const char *name);									// slot 5, 0x0060C629
 	virtual void EndBlock();													// slot 6, 0x0060C469
 	virtual void SkipBlock(const char *name);									// slot 7, 0x0060C6F6

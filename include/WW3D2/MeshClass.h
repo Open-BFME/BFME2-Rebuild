@@ -80,6 +80,7 @@ public:
 	int get(void) const;							// bytes used by the mesh and its model (ledger name)
 	void Replace_VertexMaterial(VertexMaterialClass *vmat, VertexMaterialClass *new_vmat);	// 0x00149C00
 	MeshModelClass *Get_Model(void);
+	int Compute_Ram_Size(void) const;						// 0x00149F20 (this object plus its model)
 	MeshModelClass *Peek_Model(void) { return Model; }
 	void Make_Unique(bool force = false);
 	void Get_Deformed_Vertices(Vector3 *dst_vert, Vector3 *dst_norm);		// 0x001499D0

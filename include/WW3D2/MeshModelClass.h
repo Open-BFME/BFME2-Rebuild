@@ -84,6 +84,7 @@ public:
 
 	void Replace_VertexMaterial(VertexMaterialClass *vmat, VertexMaterialClass *new_vmat);	// 0x00172D40
 	void Make_Geometry_Unique(void);						// 0x00172070
+	int Compute_Ram_Size(void);							// 0x001880E0 (hides MeshGeometryClass's)
 	// Skinned positions (and normals) for the htree's current pose.
 	void get_deformed_vertices(Vector3 *dst_vert, Vector3 *dst_norm, const HTreeClass *htree);	// 0x0016BF40
 	void get_deformed_vertices(Vector3 *dst_vert, const HTreeClass *htree);		// 0x0016B680

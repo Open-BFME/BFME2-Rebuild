@@ -85,3 +85,34 @@ AsciiString AsciiStringToQuotedPrintable(AsciiString original)
 }
 // FUNCTION: BFME2 0x005355F2 size=205 name=?QuotedPrintableToUnicodeString@@YA?AVUnicodeString@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005356BF size=163 name=?QuotedPrintableToAsciiString@@YA?AVAsciiString@@V1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+AsciiString QuotedPrintableToAsciiString(AsciiString original)
+{
+	static char dest[1024];
+	int i = 0;
+	char *c = dest;
+	const char *src = original.str();
+	while (*src && i < 1023)
+	{
+		if (*src == '_')
+		{
+			if (src[1] == '\0')
+				break;
+			*c = hexDigitToInt(src[1]);
+			src++;
+			if (src[1] != '\0')
+			{
+				*c = *c << 4;
+				*c = *c | hexDigitToInt(src[1]);
+				src++;
+			}
+		}
+		else
+		{
+			*c = *src;
+		}
+		src++;
+		c++;
+	}
+	*c = 0;
+	return AsciiString(dest);
+}
