@@ -4,6 +4,7 @@
 #include <map>
 #include <vector>
 #include "Common/GameType.h"
+#include "Common/Vector.h"
 #include "Common/Snapshot.h"
 #include "Common/SubsystemInterface.h"
 #include "GameLogic/SkirmishAI/SkirmishAI.h"
@@ -21,6 +22,17 @@ struct Rva002A8B59Data;
 class SkirmishAI;
 typedef SkirmishAI Rva002A8AB1Record;
 
+// The per-player object list the record starts with: a leading word, then the IDs.
+struct AIPlayerObjectList
+{
+    unsigned int m_unk0x00;
+    _STL::vector<ObjectID> m_objectIDs;
+
+    // Out of line in retail: the folded vector size and begin-field accessors.
+    UnsignedInt size() const;
+    ObjectID *const *begin() const;
+};
+
 struct Rva002A8F24Record
 {
     // ScoreKeeper::updateFrame (0x0039D1F1) adds this field to the
@@ -31,7 +43,8 @@ struct Rva002A8F24Record
         int m_moneyForScore;
     };
 
-    unsigned char m_unk0x00[0xC];
+    AIPlayerObjectList *m_objectList;
+    unsigned char m_unk0x04[0x8];
     ScoreMoneySource *m_scoreMoneySource;
 };
 

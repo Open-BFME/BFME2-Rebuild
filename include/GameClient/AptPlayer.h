@@ -58,6 +58,7 @@ public:
 	void hideBackground(bool flag);
 	void showBackground(int mode);
 	void bfmeSetText(const AsciiString &name, const UnicodeString &text, bool visible);
+	void rva00225375(const AsciiString &name, const AsciiString &text, bool visible);
 	void rva002239E2(const AsciiString &name, const Image *image);
 	void rva002239FA(const AsciiString &name, const AsciiString &asset);
 	bool UnloadLevel(int level);

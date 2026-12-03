@@ -8,6 +8,9 @@
 #include "Common/INI.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/Object.h"
 #include "GameLogic/Module/TransportContainModuleData.h"
 
 static inline const char **getModelConditionBitNames()
@@ -22,15 +25,15 @@ extern const char *TheLocomotorSetNames[];
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
+// FUNCTION: BFME2 0x0047E268 size=120 name=??0RiderChangeContain@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:name:Z
 RiderChangeContain::RiderChangeContain(Thing *thing, const ModuleData *moduleData)
 	: SiegeEngineContain(thing, moduleData)
 {
 	m_unk0x138 = 0;
 	m_unk0x13C = 0;
 	m_unk0x144 = false;
-	m_unk0x140 = 0;
+	m_scuttledOnFrame = 0;
 }
-// FUNCTION: BFME2 0x0047E268 size=120 name=??0RiderChangeContain@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x0047E2E0 size=69 name=?getModuleNameKey@RiderChangeContain@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:Z
 NameKeyType RiderChangeContain::getModuleNameKey() const
@@ -116,13 +119,35 @@ void RiderChangeContainModuleData::buildFieldParse(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x0047E4EE size=17 name=?getContainMax@RiderChangeContain@@UBEHXZ evidence=N:ledger tier=B hypothesis:K
 Int RiderChangeContain::getContainMax() const
 {
-	const TransportContainModuleData *data = (const TransportContainModuleData *)getModuleData();
+	const RiderChangeContainModuleData *data = getRiderModuleData();
 	if (data)
 		return data->m_slots;
 	return 0;
 }
 
 // FUNCTION: BFME2 0x0047E520 size=126 name=?isValidContainerFor@RiderChangeContain@@UAE_NPAVObject@@_N1@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool RiderChangeContain::isValidContainerFor(Object *rider, Bool checkCapacity, Bool flag)
+{
+	Bool valid = SiegeEngineContain::isValidContainerFor(rider, false, flag);
+	if (getObject()->getRelationship(rider) != ALLIES)
+		return valid;
+	if (!valid)
+		return false;
+	if (m_scuttledOnFrame != 0)
+		return false;
+
+	const RiderChangeContainModuleData *data = getRiderModuleData();
+	for (Int i = 0; i < RiderChangeContainModuleData::MAX_RIDERS; ++i)
+	{
+		const AsciiString &name = data->m_riders[i].m_riderTemplateName;
+		if (name.isEmpty() == true)
+			continue;
+		const ThingTemplate *riderTemplate = TheThingFactory->findTemplate(name);
+		if (riderTemplate && riderTemplate->isEquivalentTo(rider->getTemplate()))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0047E59E size=54 name=?rva047E59E@Rva047E59E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
