@@ -34,6 +34,9 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
+	// Frames until the next update: the minimum plus a random part of the variation.
+	Int getNextUpdateDelay() const;
+
 	UnsignedByte m_key[0xC];                               // +0x8 Key; unresolved: Rva003D4920::parseAudioKeyTokens
 	UnsignedInt m_timeBetweenUpdatesMin;                   // +0x14 TimeBetweenUpdatesMin; duration, frames
 	UnsignedInt m_timeBetweenUpdatesVariation;             // +0x18 TimeBetweenUpdatesVariation; duration, frames
