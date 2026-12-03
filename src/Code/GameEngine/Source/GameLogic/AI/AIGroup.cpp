@@ -669,6 +669,15 @@ void AIGroup::setSequentialScriptOnMembers(SequentialScript *script, Int flag)
 }
 
 // FUNCTION: BFME2 0x0036E2E2 size=44 name=?rva0036E2E2@AIGroup@@QAEX_N@Z evidence=?:placeholder tier=A
+void AIGroup::rva0036E2E2(Bool waiting)
+{
+	for (_STL::list<Object *>::iterator it = m_memberList.begin(); it != m_memberList.end(); ++it)
+	{
+		AIUpdateInterface *ai = (*it)->getAIUpdateInterface();
+		if (ai)
+			ai->m_scriptTracker.setWaiting(waiting);
+	}
+}
 
 // FUNCTION: BFME2 0x0036E333 size=19 name=?getSpeed@AIGroup@@QAEMXZ evidence=N:ledger tier=A
 Real AIGroup::getSpeed()
