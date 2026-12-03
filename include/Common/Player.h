@@ -170,6 +170,7 @@ public:
 	AsciiString getBaseSide() const;	// 0x0004F833
 	AcademyStats * getAcademyStats();	// 0x000B6464
 	bool isPlayerDead() const;	// 0x0028A7D8
+	UnsignedByte getIsPlayerDeadByte() const { return ((const Rva002AA22AByteField *)this)->get(); }	// out-of-line call to 0x002AA22A
 	void setPlanningModeState(Int state);	// 0x002AA257 (caller 0x00377613; row_attributions: Player)
 	Bool isPlayerActive();	// 0x002AA231 Zero Hour's body: !m_observer && !m_isPlayerDead (Zero Hour's name, map ?isPlayerActive@Player@@QAE_NXZ; RebuildHoleExposeDie::onDie 0x004867FE)
 	void accumulateRTSBattleStatsIntoLivingWorldScoreKeeper();	// 0x002A9994
@@ -188,6 +189,13 @@ public:
 	Player *getCurrentEnemy();	// 0x002A9BBD (AIPlayer slot 12, getAiEnemy)
 	void preTeamDestroy(const Team *team);	// 0x002A9CF0 (AIPlayer::aiPreTeamDestroy 0x004F0819)
 	void buildUpgrade(const AsciiString &upgrade);	// 0x002A9DEC (AIPlayer::buildUpgrade 0x004F2C14)
+	void setTeamDelaySeconds(Int seconds);	// 0x002A9CCA (stores the AIPlayer's +0x1C)
+	void selectSkillset(Int skillset);	// 0x002A9DB8 (AIPlayer slot 15)
+	void buildSpecificTeam(TeamPrototype *team);	// 0x002A9DCF (AIPlayer slot 9, priority build)
+	void recruitSpecificTeam(TeamPrototype *team, Real recruitRadius, const Coord3D *pos);	// 0x002A9DFE (AIPlayer slot 10)
+	void removeLightPoints(Int points);	// 0x002A9EFB (clamped at zero)
+	void clearLightPoints();	// 0x002A9F0F
+	Int getBattlePlanCount(Int plan) const;	// 0x002AA123 (1 bombard, 2 hold the line, 3 search and destroy)
 	Bool getListInScoreScreen();	// 0x002A9DA5 (+0x33C)
 	void setListInScoreScreen(Bool listInScoreScreen);	// 0x002A9D98 (+0x33C; Zero Hour's name)
 	void addNewSharedSpecialPowerTimer(const SpecialPowerTemplate *power, UnsignedInt frame);
@@ -277,6 +285,7 @@ public:
 	Object * rva002AC629();	// 0x002AC629
 	void rva002AC673();	// 0x002AC673
 	void changeBattlePlan(BattlePlanStatus plan, Int delta, BattlePlanBonuses *bonuses);	// 0x002ADB4F (map: ?changeBattlePlan@Player@@QAEXW4BattlePlanStatus@@HPAVRva002AA14DBonuses@@@Z; BattlePlanUpdate 0x00497AE8 calls it)
+	void applyBattlePlanBonusesForPlayerObjects(const BattlePlanBonuses *bonuses);
 	void applyBattlePlanBonusesForObject(Object *) const;	// 0x002AC917
 	void removeBattlePlanBonusesForObject(Object *) const;	// 0x002AC92B
 	void processCreateTeamGameMessage(int, GameMessage const *);	// 0x002ACA86
@@ -296,6 +305,8 @@ public:
 	void rva002AD1FD();	// 0x002AD1FD
 	void rva002AD25B(AsciiString const &);	// 0x002AD25B
 	void becomingTeamMember(Object *, bool);	// 0x002AD4EC
+	// Zero Hour's getProductionCostChangePercent: the per-name cost change (+0x288 map), 0 when absent.
+	float rva002AD5ED(AsciiString const &);	// 0x002AD5ED
 	int rva002AD629(AsciiString const &);	// 0x002AD629
 	bool attemptToPurchaseScience(ScienceType);	// 0x002AD826
 	bool grantScience(ScienceType);	// 0x002AD85E

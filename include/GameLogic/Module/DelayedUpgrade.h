@@ -37,6 +37,22 @@ class Thing;
 class ModuleData;
 class Xfer;
 
+class DelayedUpgradeModuleData : public UpgradeModuleData
+{
+public:
+	UnsignedInt m_delayTime;	// DelayTime
+};
+typedef char DelayedUpgradeModuleData_size[(sizeof(DelayedUpgradeModuleData) == 0x11C) ? 1 : -1];
+typedef char DelayedUpgradeModuleData_delayTime[(offsetof(DelayedUpgradeModuleData, m_delayTime) == 0x118) ? 1 : -1];
+
+// What DelayedUpgrade asks each behavior for (BehaviorModuleInterface slot 21).
+class DelayedUpgradeUpdateInterface
+{
+public:
+	virtual Bool isTriggeredBy(const UpgradeMaskType &potentialMask) = 0;	// slot 0
+	virtual void setDelay(UnsignedInt startingDelay) = 0;					// slot 1
+};
+
 // UpgradeModule ends at 0x1C; this class's members follow it.
 typedef char DelayedUpgrade_base_size[(sizeof(UpgradeModule) == 0x1C) ? 1 : -1];
 

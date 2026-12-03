@@ -4,9 +4,39 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/GlobalData.h"
+#include "Common/CommandLine.h"
+
 // FUNCTION: BFME2 0x003B945E size=32 name=?parseNoShellMap@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+int parseNoShellMap(char *args[], int num)
+{
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_shellMapOn = false;
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_shellMapOffByCommandArgument = true;
+	return 1;
+}
 // FUNCTION: BFME2 0x003B947E size=10 name=?Rva003B947ESetCommandBit@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+int bfmeSetCommandBit()
+{
+	TheCommandLineCRCSettings.m_flags |= 1;
+	return 1;
+}
 // FUNCTION: BFME2 0x003B9488 size=20 name=?Rva003B9488Parse@@YAHPAPADH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+int parseNoWindowAnimation(char **args, int num)
+{
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_animateWindows = false;
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003B949C size=49 name=?parseQuickStart@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:K
+int parseQuickStart(char *args[], int num)
+{
+	parseNoShellMap(args, num);
+	parseNoWindowAnimation(args, num);
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_unk0x1110 = true;
+	return 1;
+}
 

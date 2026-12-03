@@ -80,6 +80,39 @@ class Selection(unittest.TestCase):
         result = evidence.evidence(H, None, BASE, [], {}, lambda *a: None, lambda *a: {})
         self.assertFalse(result["layout"]["complete"])
 
+    def test_nested_class_is_qualified_and_held_cleanly_without_unqualified_probe(self):
+        nested_base = (
+            b"class LivingWorldBattle {\n"
+            b"public:\n"
+            b"    struct BattlePlayer {\n"
+            b"        int m_player;\n"
+            b"    };\n"
+            b"    int m_id;\n"
+            b"};\n"
+        )
+        nested_head = (
+            b"class LivingWorldBattle {\n"
+            b"public:\n"
+            b"    struct BattlePlayer {\n"
+            b"        int m_player;\n"
+            b"        void SwapArmies(int first, int second);\n"
+            b"    };\n"
+            b"    int m_id;\n"
+            b"};\n"
+        )
+        self.assertEqual(
+            evidence.changed_classes(nested_base, nested_head),
+            ["LivingWorldBattle", "LivingWorldBattle::BattlePlayer"],
+        )
+        probed_sources = []
+        def fail_if_unqualified(side, header, probe):
+            probed_sources.append(probe.decode("ascii"))
+            raise witness.Held("not recorded")
+        result = evidence.evidence(H, nested_base, nested_head, [], {}, fail_if_unqualified, lambda *a: {})
+        self.assertFalse(result["layout"]["complete"])
+        self.assertTrue(any("LivingWorldBattle::BattlePlayer is nested" in h for h in result["held"]), result["held"])
+        self.assertFalse(any("sizeof(BattlePlayer)" in src for src in probed_sources))
+
 
 if __name__ == "__main__":
     unittest.main()

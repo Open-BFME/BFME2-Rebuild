@@ -10,6 +10,10 @@
 #include "Common/Xfer.h"
 #include "GameLogic/Module/ObjectDefectionHelper.h"
 // FUNCTION: BFME2 0x00483C35 size=46 name=??1ClearanceTestingSlowDeathBehavior@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+ClearanceTestingSlowDeathBehavior::~ClearanceTestingSlowDeathBehavior()
+{
+}
+
 // FUNCTION: BFME2 0x00483C63 size=6 name=?name@ClearanceTestingSlowDeathBehavior@@QBEPBDXZ evidence=N:ledger
 const char *ClearanceTestingSlowDeathBehavior::name() const
 {
@@ -40,6 +44,10 @@ NameKeyType ClearanceTestingSlowDeathBehavior::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00483D39 size=70 name=??0ClearanceTestingSlowDeathBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+ClearanceTestingSlowDeathBehavior::ClearanceTestingSlowDeathBehavior(Thing *thing, const ModuleData *moduleData)
+	: SlowDeathBehavior(thing, moduleData)
+{
+}
 
 // FUNCTION: BFME2 0x00483D9B size=9 name=?get@Rva00483D9BAddImm32Field@@QBEHXZ evidence=?:placeholder
 

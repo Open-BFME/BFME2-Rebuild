@@ -8,6 +8,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/CrateSystem.h"
+#include "Common/INI.h"
 
 extern unsigned char g_00E01EA8;
 // FUNCTION: BFME2 0x0035C959 size=6 name=?Rva0035C959Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
@@ -101,5 +102,41 @@ CrateTemplate *CrateSystem::newCrateTemplateOverride(CrateTemplate *crateToOverr
 }
 
 // FUNCTION: BFME2 0x0035CF2C size=190 name=?newCrateTemplate@CrateSystem@@QAEPAVCrateTemplate@@VAsciiString@@@Z evidence=N:ledger
+CrateTemplate *CrateSystem::newCrateTemplate(AsciiString name)
+{
+	if (name.isEmpty())
+		return NULL;
+
+	CrateTemplate *crate = new CrateTemplate;
+	CrateTemplate *defaultCrate = friend_findCrateTemplate(AsciiString("DefaultCrate"));
+	if (defaultCrate)
+	{
+		g_00E01EA8 = 1;
+		*crate = *defaultCrate;
+		g_00E01EA8 = 0;
+	}
+	crate->setName(name);
+	m_crateTemplateVector.push_back(crate);
+	return crate;
+}
+
 
 // FUNCTION: BFME2 0x0035CFEA size=173 name=?parseCrateTemplateDefinition@CrateSystem@@SAXPAVINI@@@Z evidence=N:ledger
+void CrateSystem::parseCrateTemplateDefinition(INI *ini)
+{
+	AsciiString name;
+	name.set(ini->getNextToken());
+
+	CrateTemplate *crate = TheCrateSystem->friend_findCrateTemplate(name);
+	if (crate == NULL)
+	{
+		crate = TheCrateSystem->newCrateTemplate(name);
+		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+			crate->markAsOverride();
+	}
+	else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES || ini->getLoadType() == 4)
+	{
+		crate = TheCrateSystem->newCrateTemplateOverride(crate);
+	}
+	ini->initFromINI(crate, CrateTemplate::TheCrateTemplateFieldParseTable);
+}

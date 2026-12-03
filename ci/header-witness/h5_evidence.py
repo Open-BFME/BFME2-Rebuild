@@ -20,20 +20,50 @@ MAX_MEMBER_ATOMS = 4
 
 
 def changed_classes(before, after):
-    """Class names whose definition text differs. A class defined on only one side is returned too (it holds)."""
+    """Class names whose definition text differs. Nested classes are qualified (`Outer::Inner`) so layout probes
+    never emit invalid file-scope unqualified names; a class defined on only one side is returned too (it holds)."""
+    re_mod = __import__("re")
+
     def classes(text):
         if text is None:
             return {}
         masked = witness._mask(text.decode("ascii", "replace"))
+        # Locate every class/struct body with its brace span so nested definitions can be qualified accurately.
+        raw_defs = []
+        for match in re_mod.finditer(r"\b(?:class|struct)\s+([A-Za-z_]\w*)\s*(?::[^{;]*)?\{", masked):
+            bare = match.group(1)
+            open_ = match.end() - 1
+            depth = 0
+            close = None
+            for k in range(open_, len(masked)):
+                if masked[k] == "{":
+                    depth += 1
+                elif masked[k] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        close = k
+                        break
+            raw_defs.append((match.start(), open_, close, bare))
+
         found = {}
-        for match in __import__("re").finditer(r"\b(?:class|struct)\s+([A-Za-z_]\w*)\s*(?::[^{;]*)?\{", masked):
-            name = match.group(1)
-            try:
-                _, open_, close = witness._class_body(masked, name)
-            except Held:
+        for start, open_, close, bare in raw_defs:
+            enclosing = [
+                other_bare
+                for other_start, other_open, other_close, other_bare in raw_defs
+                if other_close is not None and other_open < start and (close is None or close < other_close)
+            ]
+            name = "::".join([*enclosing, bare])
+            if close is None:
                 found[name] = None
                 continue
-            found[name] = " ".join(masked[match.start():close + 1].split())
+            if not enclosing:
+                try:
+                    witness._class_body(masked, bare)
+                except Held:
+                    found[name] = None
+                    continue
+            body = " ".join(masked[start:close + 1].split())
+            found[name] = None if name in found else body
         return found
     old, new = classes(before), classes(after)
     return sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))

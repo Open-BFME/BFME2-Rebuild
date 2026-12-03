@@ -180,6 +180,7 @@ public:
 	static void Set_DX8_Render_State(unsigned long state, unsigned value);					// 0x0006615F
 	static void Set_DX8_Texture_Stage_State(unsigned stage, unsigned long state, unsigned value);	// 0x000661DD
 	static void Set_DX8_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);		// 0x00075412
+	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
 	static void Set_Light_Environment(LightEnvironmentClass *light_env);					// 0x00122EA0
 
 	static void Set_Shader(const ShaderClass &shader);										// 0x000662E5
@@ -234,6 +235,8 @@ public:
 	static void Set_Fog(bool enable, const Vector3 &color, float start, float end);
 	static bool Get_Fog_Enable() { return FogEnable; }
 	static D3DCOLOR Get_Fog_Color() { return FogColor; }
+	static float Get_Fog_Start() { return FogStart; }
+	static float Get_Fog_End() { return FogEnd; }
 
 	// The two Convert_Color(Vector3/Vector4) forms are header inlines below (the Vector3 one holds Zero Hour's asm block; out-of-line copies 0x0006E1C0 and 0x00139290); Clamp_Color is out of line.
 	static Vector4 Convert_Color(unsigned color);											// 0x000EDF46
@@ -430,14 +433,15 @@ protected:
 
 	friend void DX8_Assert();
 	friend void bfmeSetProjectionDepthBias(float bias);
+	friend void bfmeStepTDB(void);
 	friend class WW3D;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
-	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
 
 	friend class TextureFilterClass;
 	friend class TextureAsset::Impl;
 	friend class DX8IndexBufferClass;
 	friend class DX8VertexBufferClass;
+	friend class SortingRendererClass;
 };
 
 // SetTexture is slot 65 (+0x104).

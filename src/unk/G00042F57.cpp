@@ -1,11 +1,22 @@
+// dxsdk
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00042F57 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "WW3D2/dxwrapper.h"
+
 // FUNCTION: BFME2 0x00042F57 size=8 name=?enable@Rva00042F57ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042F5F size=8 name=?enable@Rva00042F5FByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042F67 size=6 name=?Rva00042F67Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042F6D size=6 name=?Rva00042F6DGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042F73 size=13 name=?DX8_ErrorCode@@YAXI@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void DX8_ErrorCode(unsigned result)
+{
+	if (result != 0)
+	{
+		Log_DX8_ErrorCode(result);
+	}
+}
+
 // FUNCTION: BFME2 0x00042F80 size=12 name=?enter@Rva00042F80LockReceiver@@QAEAAU1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042F91 size=7 name=?get@Rva00042F91FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042F98 size=7 name=?get@Rva00042F98DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

@@ -186,6 +186,44 @@ GameSpyStagingRoom::GameSpyStagingRoom()
 // FUNCTION: BFME2 0x004FED35 size=874 name=?launchGame@GameSpyStagingRoom@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004FF09F size=360 name=?startGame@GameSpyStagingRoom@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void GameSpyStagingRoom::startGame(Int gameID)
+{
+	Int numHumans = 0;
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		GameSpyGameSlot &slot = m_gameSpySlot[i];
+		if (!slot.isHuman())
+			continue;
+		++numHumans;
+		AsciiString gsName;
+		gsName.translate(slot.m_name);
+		slot.setLoginName(gsName);
+		PlayerInfo *info = TheGameSpyInfo->findPlayerInfoByLocale(gsName.str());
+		if (m_hasStatsGame)
+		{
+			if (getLocalSlotNum() == i)
+				slot.m_profileID = TheGameSpyInfo->getLocalProfileID();
+			slot.setAuthKey(AsciiString::TheEmptyString);
+			slot.setLastString(AsciiString::TheEmptyString);
+		}
+		else
+		{
+			PlayerInfoMap *infoMap = TheGameSpyInfo->getPlayerInfoMap();
+			PlayerInfoMap::iterator it = infoMap->end();
+			if (info)
+				it = infoMap->find(info->m_name);
+			if (it != infoMap->end())
+			{
+				slot.m_profileID = it->second.m_profileID;
+				slot.setClan(it->second.m_clan);
+				slot.m_rankPoints = it->second.m_rankPoints;
+				slot.m_favoriteSide = it->second.m_side;
+			}
+		}
+	}
+	if (numHumans < 2)
+		launchGame();
+}
 
 
 // Retail's two forwarders (no row of their own): 0x004FDA3D hands the slot back through GameInfo::getSlot, 0x004FDC73 is GameInfo::reset.

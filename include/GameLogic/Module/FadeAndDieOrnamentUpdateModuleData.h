@@ -15,6 +15,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/AsciiString.h"
+#include "Common/OrnamentData.h"
 
 class INI;
 class MultiIniFieldParse;
@@ -27,7 +28,7 @@ public:
 	static ModuleData *friend_newModuleData(INI *ini);
 
 	AsciiString m_attachToTargetBone;                      // +0x8 AttachToTargetBone
-	UnsignedByte m_envelope[0x28];                         // +0xC Envelope; unresolved: INI::Rva00338E52_ParseEnvelope
+	OrnamentData m_envelope;                              // +0xC Envelope
 	UnsignedByte m_followTarget[0x4];                      // +0x34 FollowTarget; unresolved: INI::Rva00338E52_ParseEnvelope
 };
 // SIZE 0x38

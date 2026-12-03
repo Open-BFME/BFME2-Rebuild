@@ -19,6 +19,7 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "Common/ObjectIDListType.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
 
 class Thing;
@@ -42,7 +43,7 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x88[0x4];
+	ObjectIDList m_targets;                        // +0x88; xferSTLObjectIDList
 	UnsignedInt m_unk0x8C;                         // +0x8C; xfer UnsignedInt
 	Bool m_unk0x90;                                // +0x90; xfer Bool
 	Real m_unk0x94;                                // +0x94; xfer Real

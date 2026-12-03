@@ -132,7 +132,7 @@ public:
 	virtual const Object *friend_getRider() const = 0;	// 72: RiderChangeContain 0x0047EA26 (ledger name); Object::clearDisabled / setDisabledUntil use the result as the rider; OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
 	virtual int getStealthUnitsContained() = 0;								// 73
 	virtual void *containSlot74() = 0;					// 74: OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
-	virtual void *containSlot75() = 0;					// 75: OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
+	virtual Int containSlot75() = 0;					// 75: OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
 	virtual Bool calcBestGarrisonPosition(Coord3D *sourcePos, const Coord3D *targetPos) = 0;	// 76
 	// 77/78: GarrisonContain 0x004788CE (position) and 0x00478850 (victim), HordeContain 0x00468D47 (victim);
 	// OpenContain's are the shared `xor al,al; ret 0xC` 0x0041BA5C. Declared in Zero Hour's order (victim

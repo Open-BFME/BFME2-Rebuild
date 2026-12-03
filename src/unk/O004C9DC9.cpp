@@ -7,6 +7,8 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "Common/NameKeyGenerator.h"
 #include "Draft/AnimationSoundClientBehavior.h"
+#include "Common/AnimationSoundTree.h"
+
 // FUNCTION: BFME2 0x004C9D93 size=45 name=?Rva004C9D93Less@@YG_NPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004C9DC9 size=80 name=??1AnimationSoundClientBehavior@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
@@ -44,12 +46,26 @@ NameKeyType AnimationSoundClientBehavior::getModuleNameKey() const
 // FUNCTION: BFME2 0x004CA256 size=20 name=?findCursor@AnimationSoundTree@@QAE?AURva004CA256Cursor@@PBX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004CA26A size=41 name=?rva004CA26A@AnimationSoundTree@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AnimationSoundTree::rva004CA26A()
+{
+	if (m_nodeCount != 0) {
+		rva004CA167(m_header.m_node->m_parent);
+		m_header.m_node->m_left = m_header.m_node;
+		m_header.m_node->m_parent = NULL;
+		m_header.m_node->m_right = m_header.m_node;
+		m_nodeCount = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x004CA293 size=149 name=?rva004CA293@AnimationSoundTree@@QAEXAAPAUAnimationSoundTreeNode@@PAU2@1PBX1@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004CA328 size=811 name=?updateAnimationSounds@AnimationSoundClientBehavior@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004CA653 size=56 name=??1AnimationSoundTree@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+AnimationSoundTree::~AnimationSoundTree()
+{
+	rva004CA26A();
+}
 
 // FUNCTION: BFME2 0x004CA68B size=74 name=?rva004CA68B@AnimationSoundTree@@QAEPAPAUAnimationSoundTreeNode@@PAPAU2@PBX@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -35,6 +35,7 @@ class HRawAnimClass : public HAnimClass
 {
 public:
 	HRawAnimClass();						// 0x0018D2A0
+	enum { OK, LOAD_ERROR };
 	int Load_W3D(ChunkLoadClass &cload);
 	virtual ~HRawAnimClass();					// (slot 1)
 	virtual float Get_VisibilityF(int pivot, float frame);		// (slot 12)

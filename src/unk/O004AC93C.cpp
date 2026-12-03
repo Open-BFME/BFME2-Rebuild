@@ -6,11 +6,18 @@
 #include "GameLogic/Module/PartTheHeavensUpdate.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "WW3D2/Shadow.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/PartTheHeavensUpdateModuleData.h"
 // FUNCTION: BFME2 0x004AC8EF size=77 name=??1PartTheHeavensUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+PartTheHeavensUpdate::~PartTheHeavensUpdate()
+{
+	if (m_shadow)
+		m_shadow->release();
+}
+
 // FUNCTION: BFME2 0x004AC93C size=6 name=?GetSnapshotName@PartTheHeavensUpdate@@MBEPBDXZ evidence=N:ledger
 const char *PartTheHeavensUpdate::GetSnapshotName() const
 {
@@ -46,7 +53,7 @@ void PartTheHeavensUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 PartTheHeavensUpdate::PartTheHeavensUpdate(Thing *thing, const ModuleData *moduleData) :
 	UpdateModule(thing, moduleData)
 {
-	m_unk0x24 = 0;
+	m_shadow = 0;
 	m_unk0x20 = UPDATE_SLEEP_FOREVER;
 	if (getModuleData())
 		m_unk0x20 = TheGameLogic->getFrame();

@@ -65,17 +65,52 @@ void Coord2D::normalize()
 	}
 }
 // FUNCTION: BFME2 0x0000383D size=42 name=?IsExactlyEqualTo@Coord2D@@QBE_NABV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Bool Coord2D::IsExactlyEqualTo(const Coord2D &that) const
+{
+	return x == that.x && y == that.y;
+}
 // FUNCTION: BFME2 0x0000388A size=41 name=??_0Coord2D@@QAEAAV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::operator/=(Real divisor)
+{
+	Real inverse = 1.0f / divisor;
+	x *= inverse;
+	y *= inverse;
+	return *this;
+}
 // FUNCTION: BFME2 0x000038FB size=27 name=?Negate@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::Negate()
+{
+	x = 0.0f - x;
+	y = 0.0f - y;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003916 size=101 name=?Rotate@Coord2D@@QAEAAV1@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0000397B size=64 name=?Rotate@Coord2D@@QAEAAV1@MM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000039BB size=80 name=?Rotate@Coord2D@@QAEAAV1@ABV1@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003A0B size=67 name=?Rotate@Coord2D@@QAEAAV1@AAV1@MM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003A4E size=23 name=?SetXAxis@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetXAxis()
+{
+	x = 1.0f;
+	y = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A65 size=23 name=?SetYAxis@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetYAxis()
+{
+	x = 0.0f;
+	y = 1.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A7C size=20 name=?SetMinVect@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003A90 size=20 name=?SetMaxVect@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003AA4 size=15 name=?SetZero@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetZero()
+{
+	y = 0.0f;
+	x = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003C42 size=27 name=??DCoord3D@@QBEMABUCoord3DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003C70 size=97 name=?CrossProduct@Coord3D@@QAEAAV1@ABUCoord3DBase@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003D04 size=55 name=?Add@Coord3D@@QAEAAV1@ABUCoord3DBase@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -126,6 +161,10 @@ Bool Region2D::isInside(const Coord2D &point) const
 	return point.x > lo.x && point.x < hi.x && point.y > lo.y && point.y < hi.y;
 }
 // FUNCTION: BFME2 0x00004C65 size=72 name=?IsExactlyEqualTo@Region2D@@QBE_NABU1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Bool Region2D::IsExactlyEqualTo(const Region2D &that) const
+{
+	return that.lo.x == lo.x && that.lo.y == lo.y && that.hi.x == hi.x && that.hi.y == hi.y;
+}
 // FUNCTION: BFME2 0x00004CAD size=28 name=??8ICoord2D@@QBE_NABUICoord2DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004CC9 size=28 name=??9ICoord2D@@QBE_NABUICoord2DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004CE5 size=19 name=??YICoord2D@@QAEAAU0@ABUICoord2DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

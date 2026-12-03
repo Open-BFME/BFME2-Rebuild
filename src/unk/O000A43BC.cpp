@@ -5,8 +5,16 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 // FUNCTION: BFME2 0x000A43BC size=6 name=?Rva000A43BCGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+int Rva000A43BCGet()
+{
+	return 0x48F83D;
+}
 
 // FUNCTION: BFME2 0x000A43C2 size=6 name=?Rva000A43C2Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+int Rva000A43C2Get()
+{
+	return 0x48F877;
+}
 
 // FUNCTION: BFME2 0x000A43CD size=261 name=?drawCheckBoxText@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

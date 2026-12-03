@@ -11,6 +11,7 @@ bool isValidMap(AsciiString,bool);
 #include <list>
 #include <map>
 #include <stdlib.h>
+#include <string.h>
 #include "Common/AsciiString.h"
 #include "Common/SkirmishPreferences.h"
 #include "Common/UnicodeString.h"
@@ -70,6 +71,17 @@ UnicodeString SkirmishPreferences::Rva0043BB88()
 
 // FUNCTION: BFME2 0x0043BBB6 size=84 name=?Rva0043BBB6@SkirmishPreferences@@QAEHVUnicodeString@@@Z evidence=?:placeholder
 
+int SkirmishPreferences::Rva0043BBB6(UnicodeString user)
+{
+	int index = 0;
+	for (_STL::list<UnicodeString>::iterator it = m_userNames.begin(); it != m_userNames.end(); ++it, ++index)
+	{
+		if (user == *it)
+			return index;
+	}
+	return -1;
+}
+
 // FUNCTION: BFME2 0x0043BC0A size=300 name=?getGameInfo@SkirmishPreferences@@QAE_NXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0043BD36 size=256 name=?rva0043BD36@SkirmishPreferences@@QAEXXZ evidence=?:placeholder
@@ -126,6 +138,15 @@ SkirmishPreferences::~SkirmishPreferences()
 // FUNCTION: BFME2 0x0043C2EB size=63 name=?Rva0043C2EB@SkirmishPreferences@@QAEXABVUnicodeString@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0043C32A size=90 name=?usesSystemMapDir@LANPreferences@@QAE_NXZ evidence=N:ledger
+bool SkirmishPreferences::usesSystemMapDir()
+{
+	PreferenceMap::iterator entry = find(buildProfileKey("UseSystemMapDir"));
+	if (entry == end())
+		return true;
+	if (_strcmpi(entry->second.str(), "yes") == 0)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x0043C384 size=306 name=?getPreferredMap@SkirmishPreferences@@QAE?AVAsciiString@@XZ evidence=N:ledger
 AsciiString SkirmishPreferences::getPreferredMap() {

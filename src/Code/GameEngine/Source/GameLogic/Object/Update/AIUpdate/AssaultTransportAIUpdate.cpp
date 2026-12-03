@@ -6,6 +6,7 @@
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/AICommandParms.h"
@@ -67,8 +68,8 @@ Bool AssaultTransportAIUpdate::isIdle() const
 }
 
 // FUNCTION: BFME2 0x0048F472 size=58 name=?Rva0048F472IsEqual@@YG_NPAX@Z evidence=?:placeholder
-// Whether a member's health equals its maximum (Zero Hour's isMemberHealthy; stdcall here, no this).
-Bool __stdcall isMemberHealthy(Object *member)
+// Whether a member's health equals its maximum (Zero Hour's isMemberHealthy).
+Bool AssaultTransportAIUpdate::isMemberHealthy(Object *member) const
 {
 	BodyModuleInterface *body = member->getBodyModule();
 	if (body)
@@ -157,6 +158,24 @@ void AssaultTransportAIUpdate::retrieveMembers()
 }
 
 // FUNCTION: BFME2 0x0048F6EE size=185 name=?Rva0048F6EEHelper@AssaultTransportAIUpdate@@QAEXXZ evidence=?:placeholder
+// Hands the original order (attack the designated object, or attack-move to the goal) to the members outside as a player command.
+void AssaultTransportAIUpdate::giveFinalOrders()
+{
+	for (int i = 0; i < m_currentMembers; i++)
+	{
+		Object *member = TheGameLogic->findObjectByID(m_memberIDs[i]);
+		AIUpdateInterface *ai = member ? member->getAI() : NULL;
+		if (member && ai)
+		{
+			Object *designatedTarget = TheGameLogic->findObjectByID(m_designatedTarget);
+			if (m_isAttackObject && designatedTarget)
+				ai->rva0026C2D9(designatedTarget, NO_MAX_SHOTS_LIMIT, CMD_FROM_PLAYER);
+			else if (m_isAttackMove)
+				ai->aiAttackMoveToPosition(&m_attackMoveGoalPos, NO_MAX_SHOTS_LIMIT, CMD_FROM_PLAYER);
+			ai->setAllowedToChase(FALSE);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0048F7A7 size=129 name=?aiDoCommand@AssaultTransportAIUpdate@@UAEXPBUAICommandParms@@@Z evidence=N:ledger
 // A command from outside (not the AI itself) resets the assault; an attack-move remembers its goal and an
@@ -192,4 +211,135 @@ void AssaultTransportAIUpdate::aiDoCommand(const AICommandParms *parms)
 }
 
 // FUNCTION: BFME2 0x0048F828 size=914 name=?update@AssaultTransportAIUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
+// Drops dead members and members commanded from outside, adopts new passengers, then either orders the
+// healthy members out against the designated target, keeps the attack-move going, or calls everyone back.
+UpdateSleepTime AssaultTransportAIUpdate::update()
+{
+	Object *transport = getObject();
+	if (transport->isEffectivelyDead())
+	{
+		giveFinalOrders();
+		return UPDATE_SLEEP_FOREVER;
+	}
+
+	if (m_currentMembers)
+	{
+		for (int i = 0; i < m_currentMembers; i++)
+		{
+			Object *member = TheGameLogic->findObjectByID(m_memberIDs[i]);
+			AIUpdateInterface *ai = member ? member->getAI() : NULL;
+			if (!member || member->isEffectivelyDead() || ai->vslot143() != CMD_FROM_AI)
+			{
+				if (m_currentMembers - 1 > i)
+				{
+					m_memberIDs[i] = m_memberIDs[m_currentMembers - 1];
+					m_memberHealing[i] = m_memberHealing[m_currentMembers - 1];
+					m_newMember[i] = m_newMember[m_currentMembers - 1];
+				}
+				else
+				{
+					m_memberIDs[i] = INVALID_ID;
+					m_memberHealing[i] = FALSE;
+					m_newMember[i] = FALSE;
+				}
+				if (ai)
+					ai->setAllowedToChase(FALSE);
+				m_currentMembers--;
+			}
+		}
+	}
+
+	ContainModuleInterface *contain = transport->getContain();
+	if (contain)
+	{
+		ContainmentListView view = contain->getList();
+		_STL::list<Object *>::const_iterator passengerIterator = view.objects().begin();
+		while (passengerIterator != view.objects().end())
+		{
+			Object *passenger = *passengerIterator;
+			passengerIterator++;
+
+			Bool found = FALSE;
+			for (int i = 0; i < m_currentMembers; i++)
+			{
+				if (passenger->getID() == m_memberIDs[i])
+				{
+					found = TRUE;
+					break;
+				}
+			}
+			if (found)
+				continue;
+
+			if (m_currentMembers < MAX_TRANSPORT_SLOTS)
+			{
+				m_memberIDs[m_currentMembers] = passenger->getID();
+				if (passenger->getAI())
+					passenger->getAI()->setAllowedToChase(TRUE);
+				if (isMemberWounded(passenger))
+					m_memberHealing[m_currentMembers] = TRUE;
+				if (m_newOccupantsAreNewMembers)
+					m_newMember[m_currentMembers] = TRUE;
+				m_currentMembers++;
+			}
+		}
+		m_newOccupantsAreNewMembers = TRUE;
+	}
+
+	if (isAttackPointless())
+	{
+		aiIdle(CMD_FROM_AI);
+		return UPDATE_SLEEP_NONE;
+	}
+
+	Coord3D fighterCentroidPos;
+	fighterCentroidPos.zero();
+
+	Object *designatedTarget = TheGameLogic->findObjectByID(m_designatedTarget);
+	if (designatedTarget && designatedTarget->isEffectivelyDead())
+		designatedTarget = NULL;
+	if (designatedTarget)
+	{
+		for (int i = 0; i < m_currentMembers; i++)
+		{
+			Object *member = TheGameLogic->findObjectByID(m_memberIDs[i]);
+			AIUpdateInterface *ai = member ? member->getAI() : NULL;
+			if (member && ai)
+			{
+				Bool contained = member->m_containedBy != NULL;
+				Bool wounded = isMemberWounded(member);
+				if (contained && isMemberHealthy(member) && !m_newMember[i])
+					ai->aiExit(transport, CMD_FROM_AI);
+				if (!contained)
+				{
+					if (wounded)
+					{
+						if (ai->getCurrentStateID() != 0xF)
+							ai->rva0026C347(transport, CMD_FROM_AI);
+					}
+					else
+					{
+						fighterCentroidPos.add(member->getPosition());
+						if (!ai->isMoving())
+						{
+							if (ai->getStateMachine()->getGoalObject() != designatedTarget)
+								ai->rva0026C2D9(designatedTarget, NO_MAX_SHOTS_LIMIT, CMD_FROM_AI);
+						}
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		if (m_isAttackMove && getCurrentStateID() != 0x21)
+			aiAttackMoveToPosition(&m_attackMoveGoalPos, NO_MAX_SHOTS_LIMIT, CMD_FROM_AI);
+		else if (m_isAttackObject)
+			retrieveMembers();
+	}
+
+	AIUpdateInterface::update();
+	return UPDATE_SLEEP_NONE;
+}
+
 

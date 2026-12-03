@@ -4,7 +4,37 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/Module/TooltipUpgrade.h"
+#include "GameLogic/Module/TooltipUpgradeModuleData.h"
+#include "GameLogic/Object.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/ControlBar.h"
 // FUNCTION: BFME2 0x004B7A9D size=62 name=?upgradeImplementation@TooltipUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void TooltipUpgrade::upgradeImplementation()
+{
+	Drawable *drawable = getObject()->getDrawable();
+	if (drawable)
+	{
+		const ModuleData *moduleData = getModuleData();
+		drawable->rva002793AF(static_cast<const TooltipUpgradeModuleData *>(moduleData)->m_displayName);
+		moduleData = getModuleData();
+		drawable->rva00274C88(static_cast<const TooltipUpgradeModuleData *>(moduleData)->m_description);
+	}
+	TheControlBar->markUIDirty();
+}
+
 
 // FUNCTION: BFME2 0x004B7ADB size=69 name=?upgradeRemovalImplementation@TooltipUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
-
+void TooltipUpgrade::upgradeRemovalImplementation()
+{
+	if (isAlreadyUpgraded())
+	{
+		Drawable *drawable = getObject()->getDrawable();
+		if (drawable)
+		{
+			drawable->clearTooltipStrings();
+			TheControlBar->markUIDirty();
+		}
+		setUpgradeExecuted(false);
+	}
+}

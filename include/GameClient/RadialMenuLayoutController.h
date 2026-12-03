@@ -22,12 +22,15 @@ public:
 	virtual void onLayoutComplete();
 
 	void reset();
+	void refreshCenterPos();
 	void updateLayout();
 	void secondarySetCount(Int count);
 
 	Bool m_unk0x04;
 	Int m_buttonCount;
-	UnsignedByte m_unk0x0C[0x10];
+	ICoord2D m_centerPos;
+	Int m_unk0x14;
+	Int m_unk0x18;
 	Int m_unk0x1C;
 	Int m_unk0x20;
 	Int m_unk0x24;

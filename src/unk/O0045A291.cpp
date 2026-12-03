@@ -9,6 +9,7 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/AutoAbilityBehaviorModuleData.h"
+#include "GameClient/CommandButton.h"
 // FUNCTION: BFME2 0x0045A1D9 size=18 name=?init@AutoAbilityQueryEntry@@QAEPAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0045A1EB size=12 name=?hasLowFlags@Rva0045A1EB@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0045A1F7 size=12 name=?isBit3Clear@Rva0045A1EB@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
@@ -87,6 +88,10 @@ NameKeyType AutoAbilityBehavior::getModuleNameKey() const
 // FUNCTION: BFME2 0x0045A63F size=148 name=?Rva0045A63F@@YAPAVRva0045A63FModule@@PBURva0045A63FObject@@ABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 
 // FUNCTION: BFME2 0x0045A6D3 size=43 name=?isAutoAbilityCommand@AutoAbilityBehavior@@QAEHPBURva0045A6D3Arg@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+int AutoAbilityBehavior::isAutoAbilityCommand(const CommandButton *button)
+{
+	return !m_unk0x20.isEmpty() && m_unk0x20.compare(button->getName()) == 0;
+}
 
 // FUNCTION: BFME2 0x0045A6FE size=74 name=?rva0045A6FE@AutoAbilityBehavior@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 

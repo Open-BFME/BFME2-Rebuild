@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <list>
@@ -261,6 +261,16 @@ void WorkerAIUpdate::finishBuildingSound()
 }
 
 // FUNCTION: BFME2 0x004A9A12 size=244 name=??1WorkerAIUpdate@@MAE@XZ evidence=N:ledger tier=A
+WorkerAIUpdate::~WorkerAIUpdate()
+{
+	finishBuildingSound();
+	::delete m_dozerMachine;
+	m_dozerMachine = 0;
+	::delete m_supplyMachine;
+	m_supplyMachine = 0;
+	::delete m_workerMachine;
+	m_workerMachine = 0;
+}
 
 // FUNCTION: BFME2 0x004A9B06 size=69 name=?getModuleNameKey@WorkerAIUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType WorkerAIUpdate::getModuleNameKey() const

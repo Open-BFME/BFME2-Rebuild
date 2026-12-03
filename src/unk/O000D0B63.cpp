@@ -30,6 +30,15 @@ const char *W3DBoatWakeModelDraw::GetSnapshotName() const
 // FUNCTION: BFME2 0x000D0B69 size=90 name=??1W3DBoatWakeModelDraw@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x000D0BC3 size=58 name=?xfer@W3DBoatWakeModelDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DBoatWakeModelDraw::xfer(Xfer *xfer)
+{
+	DrawModule::xfer(xfer);
+
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	if (version.m_minimum >= 2)
+		*xfer == m_unk0x0C;
+}
 
 // FUNCTION: BFME2 0x000D0BFD size=150 name=?Translate@Matrix3D@@QAEXMMM@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -41,6 +50,10 @@ NameKeyType W3DBoatWakeModelDraw::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x000D0CD8 size=31 name=??0W3DBoatWakeModelDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DBoatWakeModelDrawModuleData::W3DBoatWakeModelDrawModuleData()
+	: m_modelName(), m_offset(0.0f, 0.0f, 0.0f)
+{
+}
 
 // FUNCTION: BFME2 0x000D0CF7 size=17 name=?buildFieldParse@W3DBoatWakeModelDrawModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DBoatWakeModelDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)

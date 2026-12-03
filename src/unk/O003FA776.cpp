@@ -4,9 +4,39 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/EmissiveGlowHelper.h"
+
 // FUNCTION: BFME2 0x003FA781 size=82 name=?rva003FA781@Rva003FA835@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva003FA835::rva003FA781(Bool enable)
+{
+	if (m_fading && !enable)
+	{
+		m_fading = false;
+		m_time = 0.0f;
+		rva003FA705(m_target, m_data->m_baseLevel);
+	}
+	else if (!m_fading && enable)
+	{
+		m_fading = true;
+		m_time = 0.0f;
+	}
+}
 
 // FUNCTION: BFME2 0x003FA7D3 size=98 name=?rva003FA7D3@Rva003FA835@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva003FA835::rva003FA7D3(Bool enable)
+{
+	if (m_pulse != 0.0f && !enable)
+	{
+		m_pulse = 0.0f;
+		m_time = 0.0f;
+		rva003FA705(m_target, m_data->m_baseLevel);
+	}
+	else if (!m_fading && enable)
+	{
+		m_pulse = 1.0f;
+		m_time = 0.0f;
+	}
+}
 
 // FUNCTION: BFME2 0x003FA835 size=67 name=?rva003FA835@Rva003FA835@@QAE?AUBfmeEventPositionView@@XZ evidence=?:placeholder tier=B hypothesis:K
 

@@ -23,6 +23,10 @@ Bool BitFlags<101>::test(const void *other) const
 	return false;
 }
 // FUNCTION: BFME2 0x003316A7 size=19 name=?rva002DF980@@YAHPAPAE0@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Int rva002DF980(UnsignedByte **first, UnsignedByte **last)
+{
+	return (*last - *first) / 12;
+}
 // FUNCTION: BFME2 0x003316BA size=24 name=?setKeyFromName@EventFlagEntry@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void EventFlagEntry::setKeyFromName(const char *name)
 {
@@ -41,3 +45,7 @@ void DelayedLuaEventList::xfer(Xfer *xfer)
 		m_events[i].xfer(xfer);
 }
 // FUNCTION: BFME2 0x0033174B size=14 name=?Rva0033174BAdvance@@YAXPAPAEH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva0033174BAdvance(UnsignedByte **cursor, Int count)
+{
+	*cursor += count * 12;
+}

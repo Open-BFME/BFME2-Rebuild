@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <list>
@@ -102,6 +102,11 @@ void TunnelContain::iterateContained(ContainIterateFunc func, void *userData, Un
 }
 
 // FUNCTION: BFME2 0x0047DD0F size=30 name=?rva0047DD0F@TunnelContain@@UAE?AVRva0036AE51ListView@@XZ evidence=?:placeholder tier=A
+ContainmentListView TunnelContain::tunnelSlot33()
+{
+	Player *player = getObject()->getControllingPlayer();
+	return player->m_tunnelSystem->getContainedItemsList();
+}
 
 // FUNCTION: BFME2 0x0047DD2D size=117 name=?onRemoving@TunnelContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
 void TunnelContain::onRemoving(Object *obj)

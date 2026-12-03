@@ -22,6 +22,12 @@ public:
 	float Normalize();	// 0x000059D3 (returns the length; no zero test)
 	void normalize();	// 0x0000378A (AISkirmishPlayer::computeSuperweaponTarget 0x004EFDDC)
 	float length() const;	// 0x00003755 (?length@Coord2D@@QBEMXZ, out of line: Coord2D::toAngle 0x00005923 calls it)
+	bool IsExactlyEqualTo(const Coord2D &that) const;
+	Coord2D &operator/=(float divisor);
+	Coord2D &Negate();
+	Coord2D &SetXAxis();
+	Coord2D &SetYAxis();
+	Coord2D &SetZero();
 	float toAngle() const;	// 0x00005923 (StructureToppleUpdate::beginStructureTopple 0x004A5C8C, applyCrushingDamage 0x004A5EAC)
 
 	float x;	// 0x0

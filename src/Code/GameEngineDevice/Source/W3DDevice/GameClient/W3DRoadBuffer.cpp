@@ -2,6 +2,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WW3D2/DX8DeviceLock.h"
 #include "GameClient/W3DRoadBuffer.h"
+#include "GameClient/WorldHeightMap.h"
 #include <string.h>
 #include <new>
 #include "Common/Region2D.h"
@@ -162,6 +163,14 @@ void W3DRoadBuffer::adjustStacking(int topUniqueID, int bottomUniqueID)
 }
 
 // FUNCTION: BFME2 0x000D4A24 size=39 name=?setMap@W3DRoadBuffer@@QAEXPAVWorldHeightMap@@@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::setMap(WorldHeightMap *pMap)
+{
+	if (pMap)
+		pMap->Add_Ref();
+	if (m_map)
+		m_map->Release_Ref();
+	m_map = pMap;
+}
 
 // FUNCTION: BFME2 0x000D4A4B size=49 name=?updateLighting@W3DRoadBuffer@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DRoadBuffer::updateLighting()
@@ -679,6 +688,125 @@ RoadSegment::RoadSegment() :
 	m_ib(NULL),
 	m_bounds(Vector3(0.0f, 0.0f, 0.0f), 0.0f)
 {
+}
+
+// SphereClass's vertex-array constructor is a header inline in WWMath, but the
+// road segment is the object that emits its out-of-line copy.
+SphereClass::SphereClass(const Vector3 *Position, const int VertCount)
+{
+	int i;
+	double dx,dy,dz;
+
+	// bounding sphere
+	// Using the algorithm described in Graphics Gems I page 301.
+	// This algorithm supposedly generates a bounding sphere within
+	// 5% of the optimal one but is much faster and simpler to implement.
+	Vector3 xmin(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 xmax(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 ymin(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 ymax(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 zmin(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 zmax(Position[0].X,Position[0].Y,Position[0].Z);
+
+	// FIRST PASS:
+	// finding the 6 minima and maxima points
+	for (i=1; i<VertCount; i++) {
+		if (Position[i].X < xmin.X) {
+			xmin.X = Position[i].X; xmin.Y = Position[i].Y; xmin.Z = Position[i].Z;
+		}
+		if (Position[i].X > xmax.X) {
+			xmax.X = Position[i].X; xmax.Y = Position[i].Y; xmax.Z = Position[i].Z;
+		}
+		if (Position[i].Y < ymin.Y) {
+			ymin.X = Position[i].X; ymin.Y = Position[i].Y; ymin.Z = Position[i].Z;
+		}
+		if (Position[i].Y > ymax.Y) {
+			ymax.X = Position[i].X; ymax.Y = Position[i].Y; ymax.Z = Position[i].Z;
+		}
+		if (Position[i].Z < zmin.Z) {
+			zmin.X = Position[i].X; zmin.Y = Position[i].Y; zmin.Z = Position[i].Z;
+		}
+		if (Position[i].Z > zmax.Z) {
+			zmax.X = Position[i].X; zmax.Y = Position[i].Y; zmax.Z = Position[i].Z;
+		}
+	}
+
+	// xspan = distance between the 2 points xmin and xmax squared.
+	// same goes for yspan and zspan.
+	dx = xmax.X - xmin.X;
+	dy = xmax.Y - xmin.Y;
+	dz = xmax.Z - xmin.Z;
+	double xspan = dx*dx + dy*dy + dz*dz;
+
+	dx = ymax.X - ymin.X;
+	dy = ymax.Y - ymin.Y;
+	dz = ymax.Z - ymin.Z;
+	double yspan = dx*dx + dy*dy + dz*dz;
+
+	dx = zmax.X - zmin.X;
+	dy = zmax.Y - zmin.Y;
+	dz = zmax.Z - zmin.Z;
+	double zspan = dx*dx + dy*dy + dz*dz;
+
+	// Set points dia1 and dia2 to the maximally separated pair
+	// This will be the diameter of the initial sphere
+	Vector3 dia1 = xmin;
+	Vector3 dia2 = xmax;
+	double maxspan = xspan;
+
+	if (yspan > maxspan) {
+		maxspan = yspan;
+		dia1 = ymin;
+		dia2 = ymax;
+	}
+	if (zspan > maxspan) {
+		maxspan = zspan;
+		dia1 = zmin;
+		dia2 = zmax;
+	}
+
+	// Compute initial center and radius and radius squared
+	Vector3 center;
+	center.X = (dia1.X + dia2.X) / 2.0f;
+	center.Y = (dia1.Y + dia2.Y) / 2.0f;
+	center.Z = (dia1.Z + dia2.Z) / 2.0f;
+
+	dx = dia2.X - center.X;
+	dy = dia2.Y - center.Y;
+	dz = dia2.Z - center.Z;
+
+	double radsqr = dx*dx + dy*dy + dz*dz;
+	double radius = sqrt(radsqr);
+
+	// SECOND PASS:
+	// Increment current sphere if any points fall outside of it.
+	for (i=0; i<VertCount; i++) {
+
+		dx = Position[i].X - center.X;
+		dy = Position[i].Y - center.Y;
+		dz = Position[i].Z - center.Z;
+
+		double testrad2 = dx*dx + dy*dy + dz*dz;
+
+		if (testrad2 > radsqr) {
+
+			// this point was outside the old sphere, compute a new
+			// center point and radius which contains this point
+			double testrad = sqrt(testrad2);
+
+			// adjust center and radius
+			radius = (radius + testrad) / 2.0;
+			radsqr = radius * radius;
+
+			double oldtonew = testrad - radius;
+			center.X = (radius * center.X + oldtonew * Position[i].X) / testrad;
+			center.Y = (radius * center.Y + oldtonew * Position[i].Y) / testrad;
+			center.Z = (radius * center.Z + oldtonew * Position[i].Z) / testrad;
+		}
+	}
+
+	Center = center;
+	Radius = radius;
 }
 
 // FUNCTION: BFME2 0x000D6CE2 size=207 name=?SetVertexBuffer@RoadSegment@@QAEXPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K

@@ -27,8 +27,10 @@ public:
 	virtual bool setDisplayMode(unsigned int, unsigned int, unsigned int, bool);					// 0x00043240
 	virtual void createLightPulse(const Coord3D *, const RGBColor *, float, float, unsigned int, unsigned int);	// 0x0004423C
 	virtual VideoBuffer *createVideoBuffer(bool);													// 0x00044D7F
-	void rva0004D664(float, float, float, float, float, int);						// 0x0004D664: draws a line (start, end, width, colour); ShellMenuScheme::draw 0x00200506 calls it
+	void rva0004D664(float, float, float, float, float, int);
 	void rva0004D6B3(Image *, float, float, float, float, int, int);								// 0x0004D6B3
+	void drawLine(float, float, float, float, float, int, int);
+	void rva0008EEF0(float, float, float, float, float, int);
 	void takeScreenShot(const char *);																// 0x00049B3A
 	void updateAverageFPS();																		// 0x000437A1
 	void drawAnimStats();																			// 0x00043BF9
@@ -45,7 +47,7 @@ public:
 	virtual void setClipRegion(IRegion2D *);
 	virtual bool isClippingEnabled();
 	virtual void enableClipping(bool);
-	virtual void slot45();
+	virtual void setTimeOfDay(TimeOfDay tod);
 	virtual void slot46();
 	virtual void slot48(float);
 	virtual void slot49(int, float, float, float);
@@ -53,7 +55,7 @@ public:
 	virtual void slot51(float, float, float, float);
 	virtual void slot52(float);
 	virtual void slot53();
-	virtual void slot54();
+	virtual void slot54(float, float, float, float, float, int, int);
 	virtual void slot55();
 	virtual void drawOpenRect(float, float, float, float, float, unsigned int);
 	virtual void drawFillRect(float, float, float, float, unsigned int);

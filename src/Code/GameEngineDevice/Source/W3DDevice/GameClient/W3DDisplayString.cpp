@@ -12,6 +12,7 @@
 #include "WWMath/RectClass.h"
 #include "GameClient/FontLibrary.h"
 #include "Common/GlobalLanguage.h"
+#include "GameClient/GameClient.h"
 
 // FUNCTION: BFME2 0x00105DC0 size=69 name=?setColors@W3DDisplayString@@UAEXHH@Z evidence=N:ledger tier=B hypothesis:name:Z
 void W3DDisplayString::setColors(int textColor, int dropColor)
@@ -203,6 +204,43 @@ void W3DDisplayString::reset()
 // FUNCTION: BFME2 0x00106277 size=398 name=?rva00106277@W3DDisplayString@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00106405 size=377 name=?draw@W3DDisplayString@@UAEXHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DDisplayString::draw(int x, int y, int xDrop, int yDrop)
+{
+	if (!prepareToDraw())
+		return;
+
+	if (m_colorsChanged || x != m_textPos.x || y != m_textPos.y)
+	{
+		m_textPos.x = x;
+		m_textPos.y = y;
+
+		m_textRenderer.Reset_Polys();
+
+		if (xDrop != 0 || yDrop != 0)
+		{
+			m_textRenderer.Set_Location(Vector2((float)(m_textPos.x + xDrop), (float)(m_textPos.y + yDrop)));
+			m_textRenderer.Draw_Sentence(m_dropColors[0], m_dropColors[1], m_dropColors[2], m_dropColors[3]);
+		}
+
+		m_textRenderer.Set_Location(Vector2((float)m_textPos.x, (float)m_textPos.y));
+		m_textRenderer.Draw_Sentence(m_textColors[0], m_textColors[1], m_textColors[2], m_textColors[3]);
+
+		if (m_useHotKey)
+		{
+			m_hotKeyRenderer.Reset_Polys();
+			m_hotKeyRenderer.Set_Location(Vector2((float)(m_hotKeyPos.x + m_textPos.x), (float)(m_hotKeyPos.y + m_textPos.y)));
+			m_hotKeyRenderer.Draw_Sentence(m_hotKeyColor, m_hotKeyColor, m_hotKeyColor, m_hotKeyColor);
+			m_hotKeyRenderer.Render();
+		}
+
+		m_colorsChanged = false;
+	}
+
+	m_textRenderer.Render();
+
+	if (TheGameClient)
+		usingResources(TheGameClient->getFrame());
+}
 
 // FUNCTION: BFME2 0x0010657E size=91 name=?getWidth@W3DDisplayString@@UAEHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 int W3DDisplayString::getWidth(int charPos)

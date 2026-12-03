@@ -4,9 +4,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/HotKeyManager.h"
+#include "GameClient/GameWindow.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/WinInstanceData.h"
+
+enum
+{
+	GBM_SELECTED = 0x4008,
+	GBM_SELECTED_RIGHT = 0x400B
+};
+
 // FUNCTION: BFME2 0x0053DA53 size=17 name=?rva0053DA53@SelectGameWindowHotKeyAction@@UAEII@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0053DA64 size=17 name=?rva0053DA64@SelectGameWindowHotKeyAction@@UAEII@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0053DA75 size=91 name=?doInvoke@SelectGameWindowHotKeyAction@@UAE_N_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool SelectGameWindowHotKeyAction::doInvoke(bool shift)
+{
+	WinInstanceData *instData = m_window->winGetInstanceData();
+	if (instData == 0)
+		return false;
 
+	GameWindow *owner = instData->m_owner;
+	if (TheWindowManager->winSendSystemMsg(owner, shift ? GBM_SELECTED_RIGHT : GBM_SELECTED,
+			(unsigned int)m_window, m_window->winGetWindowId()) == 0 && shift)
+		return false;
+
+	return true;
+}

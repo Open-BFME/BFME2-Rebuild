@@ -35,6 +35,7 @@ class EventParameter : public Snapshot
 {
 public:
 	EventParameter();											// 0x000B694C
+	EventParameter &operator=(const EventParameter &other);		// 0x004A8D17
 	// The destructor 0x000B6971 is the implicit one: retail's does not store this class's table on entry.
 	virtual void xfer(Xfer *xfer);								// slot 3: 0x003318F7 (the list's own xfer calls it)
 
@@ -59,6 +60,7 @@ class DelayedLuaEventList : public Snapshot
 {
 public:
 	DelayedLuaEventList();										// 0x000B6D8B
+	DelayedLuaEventList &operator=(const DelayedLuaEventList &other);	// 0x004A8DDE
 	// The destructor 0x000B6DD2 is the implicit one, as EventParameter's.
 	virtual void xfer(Xfer *xfer);								// slot 3: 0x003316D2
 

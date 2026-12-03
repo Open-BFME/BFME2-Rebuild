@@ -80,6 +80,20 @@ void StillImageLoadScreen::reset()
 // FUNCTION: BFME2 0x00355EE1 size=27 name=?rva00355EE1@Rva003563A7@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00355F75 size=48 name=?bfmeReset@Gen_00490F00@@QAEXXZ evidence=N:ledger
+void MapTransferLoadScreen::reset()
+{
+	m_loadScreen = 0;
+	for (int i = 0; i < 8; ++i)
+	{
+		m_playerWindows[i] = 0;
+		m_progressBars[i] = 0;
+		m_fileWindows[i] = 0;
+		m_progress[i] = -1;
+		m_timeout[i] = -1;
+	}
+	m_fileNameText = 0;
+	m_timeoutText = 0;
+}
 
 // FUNCTION: BFME2 0x00355FF9 size=109 name=?update@LoadScreen@@UAEXH@Z evidence=N:ledger
 void LoadScreen::update(int percent)
@@ -108,6 +122,17 @@ void ShellGameLoadScreen::update(int percent)
 // FUNCTION: BFME2 0x00356413 size=35 name=?rva00356413@Rva00355F3E@@UAEXH@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00356436 size=128 name=?processProgress@MapTransferLoadScreen@@UAEXHHVAsciiString@@@Z evidence=N:ledger
+void MapTransferLoadScreen::processProgress(int player, int percent, AsciiString fileName)
+{
+	if (m_timeout[player] == percent)
+		return;
+	int slot = m_progress[player];
+	m_timeout[player] = percent;
+	if (m_playerWindows[slot])
+		GadgetProgressBarSetProgress(m_playerWindows[slot], percent);
+	if (m_fileWindows[slot])
+		GadgetStaticTextSetText(m_fileWindows[slot], TheGameText->fetch(fileName));
+}
 
 // FUNCTION: BFME2 0x003564B6 size=139 name=?processTimeout@MapTransferLoadScreen@@QAEXH@Z evidence=N:ledger
 void MapTransferLoadScreen::processTimeout(int secondsLeft)

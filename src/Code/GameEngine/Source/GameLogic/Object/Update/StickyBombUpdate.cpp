@@ -4,9 +4,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+
+#include "GameLogic/AISpecialPower.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x005EEDB5 size=21 name=?setTargetObject@StickyBombUpdate@@QAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:name:Z
+void AISpecialPowerTargetEnemy::setTargetObject(Object *obj)
+{
+	m_targetID = obj ? obj->getID() : INVALID_ID;
+}
 
 // FUNCTION: BFME2 0x005EEDE6 size=15 name=?getTargetObject@StickyBombUpdate@@QBEPAVObject@@XZ evidence=N:ledger tier=B hypothesis:Z
-
+Object *AISpecialPowerTargetEnemy::getTargetObject() const
+{
+	return TheGameLogic->findObjectByID(m_targetID);
+}
 
 // FUNCTION: BFME2 0x005EEDF5 size=42 name=?activate@AISpecialPowerTargetEnemy@@QAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AISpecialPowerTargetEnemy::activate(Object *obj)
+{
+	obj->rva00297000(m_commandButton, TheGameLogic->findObjectByID(m_targetID), 1, FALSE);
+	m_targetID = INVALID_ID;
+}

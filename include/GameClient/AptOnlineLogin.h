@@ -25,6 +25,9 @@ public:
 	void OnAccountDeleted(bool success);
 
 private:
+	UnicodeString GetNickname();
+	bool SetEmail(const UnicodeString &email);
+
 	GameSpyLoginPreferences m_preferences;
 	GameWindow *m_emailCombo;
 	GameWindow *m_nicknameCombo;

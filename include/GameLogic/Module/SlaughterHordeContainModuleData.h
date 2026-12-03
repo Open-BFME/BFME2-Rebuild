@@ -25,6 +25,7 @@ class SlaughterHordeContainModuleData : public HordeGarrisonContainModuleData
 {
 public:
 	SlaughterHordeContainModuleData();
+	virtual ~SlaughterHordeContainModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 

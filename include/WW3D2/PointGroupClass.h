@@ -29,28 +29,36 @@ public:
 
 	enum FlagsType
 	{
-		TRANSFORM		// transform points with the modelview matrix (world-space points)
+		TRANSFORM,		// transform points with the modelview matrix (world-space points)
+		BILLBOARD		// face the camera (Zero Hour keeps this in a separate bool)
 	};
 
 	PointGroupClass();									// 0x00178E50
 	virtual ~PointGroupClass();
 
 	void Set_Point_Size(float size);
+	float Get_Point_Size();
 	void Set_Point_Color(Vector3 color);
+	void Set_Point_Mode(PointModeEnum mode);
 	void Set_Arrays(ShareBufferClass<Vector3> *locs, ShareBufferClass<Vector4> *diffuse = 0, ShareBufferClass<unsigned int> *apt = 0, ShareBufferClass<float> *sizes = 0, ShareBufferClass<unsigned char> *orientations = 0, ShareBufferClass<unsigned char> *frames = 0, int active_point_count = -1, float vpxmin = 0.0f, float vpymin = 0.0f, float vpxmax = 0.0f, float vpymax = 0.0f);
 	void Set_Point_Alpha(float alpha);
 	void Render(RenderInfoClass &rinfo, int unk = 0);
 	Vector3 Get_Point_Color();
 	void Set_Point_Orientation(unsigned char orientation);
+	unsigned char Get_Point_Orientation();
 	void Set_Point_Frame(unsigned char frame);
+	unsigned char Get_Point_Frame();
 	void Set_Flag(FlagsType flag, bool onoff);
 	int Get_Flag(FlagsType flag);
+	void Set_Billboard(bool onoff);
+	int Get_Billboard();
 	unsigned char Get_Frame_Row_Column_Count_Log2();
 	void Set_Frame_Row_Column_Count_Log2(unsigned char frccl2);
 	int Get_Polygon_Count();
 
 	void Set_Texture(const TextureAsset &texture);
 	TextureAsset Get_Texture() const;
+	void Set_Shader(ShaderClass shader);
 	ShaderClass Get_Shader();
 
 protected:

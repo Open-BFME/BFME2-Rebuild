@@ -195,8 +195,51 @@ void View::setHeightAboveGround(Real height)
 }
 
 // FUNCTION: BFME2 0x0025EF23 size=206 name=?bfmeTailBFG@BfmeThingBFG@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void View::resetState()
+{
+	m_minZoom = 0.2f;
+	m_originX = 0;
+	m_originY = 0;
+	m_pos.x = 0.0f;
+	m_pos.y = 0.0f;
+	m_angle = 0.0f;
+	m_cameraLockObjectID = INVALID_ID;
+	m_cameraLockDrawableID = INVALID_DRAWABLE_ID;
+	m_maxZoom = 1.0f;
+	m_zoom = 1.0f;
+	m_okToAdjustHeight = false;
+	m_defaultAngle = 0.0f;
+	m_defaultPitchAngle = 0.0f;
+	m_cameraLockMode = 0;
+	m_cameraLockDistance = 0.0f;
+	m_unk0x68 = 0.0f;
+	m_fieldOfView = 0.87266463f;
+	m_fxPitch = 0.0f;
+	m_mouseLocked = false;
+	m_snapCameraToTarget = false;
+	m_guardBandBias.x = 0.0f;
+	m_guardBandBias.y = 0.0f;
+	m_unk0x84 = false;
+	m_unk0x88 = INVALID_ID;
+	m_unk0x8C.x = 0;
+	m_unk0x8C.y = 0;
+	m_unk0x8C.z = 0;
+	m_unk0x98 = 0.0f;
+	m_unk0x9C = 1.0f;
+	m_cameraOffsetScale = 1.0f;
+	m_unk0xA4 = 1.0f;
+	m_zoomScale = 1.0f;
+	m_unk0xAC = 0.0f;
+	m_unk0xB0 = 0.0f;
+}
 
 // FUNCTION: BFME2 0x0025F00D size=19 name=?bfmeGoBFG@BfmeThingBFG@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void View::init()
+{
+	m_width = 640;
+	m_height = 480;
+	resetState();
+}
 
 // FUNCTION: BFME2 0x0025F020 size=749 name=?xfer@View@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void View::xfer(Xfer *xfer)
@@ -336,4 +379,9 @@ void View::removeCameraMarker(const CameraMarker *marker)
 }
 
 // FUNCTION: BFME2 0x0025F3F3 size=19 name=?rva0025F3F3@BfmeThingBFG@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-
+void View::reset()
+{
+	resetState();
+	clearCameraMarkers();
+	m_mouseLocked = false;
+}

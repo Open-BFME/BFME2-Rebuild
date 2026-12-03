@@ -30,6 +30,8 @@ class WaterRenderObjClass :
 	public AreaSetObserver<WaterWaveArea>
 {
 public:
+	void setTimeOfDay(TimeOfDay tod);
+
 	enum WaterType
 	{
 		WATER_TYPE_0_TRANSLUCENT = 0,
@@ -41,6 +43,8 @@ public:
 
 	WaterRenderObjClass();
 	virtual ~WaterRenderObjClass();
+
+	const char *name() const;
 
 	virtual RenderObjClass *Clone() const;
 	virtual int Class_ID() const;
@@ -108,3 +112,5 @@ private:
 
 // W3DTerrainVisual allocates this extent at 0x00091BA9.
 typedef char WaterRenderObjClassSize[(sizeof(WaterRenderObjClass) == 0x264) ? 1 : -1];
+
+extern WaterRenderObjClass *TheWaterRenderObj;

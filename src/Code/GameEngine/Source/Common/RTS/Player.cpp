@@ -9,6 +9,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/UpgradeMaskType.h"
 #include "Common/Player.h"
+#include "GameLogic/Module/BattlePlanUpdate.h"
 #include "Common/SpecialPowerTemplate.h"
 #include "Common/Xfer.h"
 #include <algorithm>
@@ -69,6 +70,17 @@ typedef _STL::list<TeamPrototype *> ProtoList;
 const char *ScienceAvailabilityNames[] = { "Available", "Disabled", "Hidden", NULL };
 
 // FUNCTION: BFME2 0x002A9994 size=62 name=?accumulateRTSBattleStatsIntoLivingWorldScoreKeeper@Player@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void Player::accumulateRTSBattleStatsIntoLivingWorldScoreKeeper()
+{
+	// Only once per battle: the flag stays set after the first hand-off.
+	if (m_unk0x33F)
+		return;
+
+	LivingWorldPlayer *lwPlayer = TheLivingWorldLogic->findPlayer(m_livingWorldPlayerID, 0);
+	if (lwPlayer)
+		lwPlayer->m_scoreKeeper.rva004EE950(&m_scoreKeeper);
+	m_unk0x33F = true;
+}
 
 // FUNCTION: BFME2 0x002A99D2 size=40 name=?rva002A99D2@Rva002A99D2@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:Z
 void Player::setBuildList(BuildListInfo *buildList)
@@ -124,8 +136,22 @@ void Player::setColorsFromDict(const Dict *d)
 }
 
 // FUNCTION: BFME2 0x002A9B35 size=35 name=?addCommandPoints@Player@@QAEXPAURva002A7588In@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Player::addCommandPoints(Object *obj)
+{
+	if (obj->getTemplate()->m_commandPointBonus > 0)
+		m_command.addObjectBonusPoints(obj);
+	else
+		m_command.addObjectPointsInUse(obj);
+}
 
 // FUNCTION: BFME2 0x002A9B58 size=35 name=?removeCommandPoints@Player@@QAEXPAURva002A7588In@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Player::removeCommandPoints(Object *obj)
+{
+	if (obj->getTemplate()->m_commandPointBonus > 0)
+		m_command.removeObjectBonusPoints(obj);
+	else
+		m_command.removeObjectPointsInUse(obj);
+}
 
 // FUNCTION: BFME2 0x002A9B7B size=23 name=?isSkirmishAIPlayer@Player@@QAE_NXZ evidence=N:ledger tier=B hypothesis:Z
 Bool Player::isSkirmishAIPlayer()
@@ -214,8 +240,18 @@ Bool Player::rva002A9CB8()
 }
 
 // FUNCTION: BFME2 0x002A9CCA size=20 name=?rva002A9CCA@Rva002A9BF2@@QAEXH@Z evidence=?:placeholder tier=A
+void Player::setTeamDelaySeconds(Int seconds)
+{
+	if (m_ai)
+		m_ai->m_teamSeconds = seconds;
+}
 
 // FUNCTION: BFME2 0x002A9CDE size=18 name=?guardSupplyCenter@Rva002A9CDE@@QAEXHH@Z evidence=?:placeholder tier=A
+void Player::guardSupplyCenter(Team *team, Int minSupplies)
+{
+	if (m_ai)
+		m_ai->guardSupplyCenter(team, minSupplies);
+}
 
 // FUNCTION: BFME2 0x002A9CF0 size=18 name=?preTeamDestroy@Rva002A9CF0@@QAEXH@Z evidence=?:placeholder tier=A
 void Player::preTeamDestroy(const Team *team)
@@ -253,8 +289,18 @@ Int Player::getSupplyBoxValue()
 }
 
 // FUNCTION: BFME2 0x002A9DB8 size=23 name=?rva002A9DB8@Rva002A9DB8@@QAEPAXH@Z evidence=?:placeholder tier=A
+void Player::selectSkillset(Int skillset)
+{
+	if (m_ai)
+		m_ai->selectSkillset(skillset);
+}
 
 // FUNCTION: BFME2 0x002A9DCF size=29 name=?rva002A9DCF@Rva002A9DCF@@QAEXPAX@Z evidence=?:placeholder tier=A
+void Player::buildSpecificTeam(TeamPrototype *team)
+{
+	if (m_ai)
+		m_ai->buildSpecificAITeam(team, true);
+}
 
 // FUNCTION: BFME2 0x002A9DEC size=18 name=?rva002A9DEC@Rva002A9DEC@@QAEXH@Z evidence=?:placeholder tier=A
 void Player::buildUpgrade(const AsciiString &upgrade)
@@ -264,6 +310,11 @@ void Player::buildUpgrade(const AsciiString &upgrade)
 }
 
 // FUNCTION: BFME2 0x002A9DFE size=39 name=?recruitSpecificTeam@Rva002A9DFE@@QAEXPAXM0@Z evidence=?:placeholder tier=A
+void Player::recruitSpecificTeam(TeamPrototype *team, Real recruitRadius, const Coord3D *pos)
+{
+	if (m_ai)
+		m_ai->recruitSpecificAITeam(team, recruitRadius, pos);
+}
 
 // FUNCTION: BFME2 0x002A9E25 size=17 name=?rva002A9E25@Player@@QAEXM@Z evidence=?:placeholder tier=A
 void Player::rva002A9E25(Real v)
@@ -309,8 +360,18 @@ Int Player::getLightPoints() const
 // FUNCTION: BFME2 0x002A9ED9 size=34 name=?rva002A9ED9@Player@@QAE_NPBVSpecialPowerTemplate@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A9EFB size=20 name=?rva002A9EFB@Rva002A9EFB@@QAEXH@Z evidence=?:placeholder tier=A
+void Player::removeLightPoints(Int points)
+{
+	m_lightPoints -= points;
+	if (m_lightPoints < 0)
+		m_lightPoints = 0;
+}
 
 // FUNCTION: BFME2 0x002A9F0F size=8 name=?clear@Rva002A9F0FDwordClearer@@QAEXXZ evidence=?:placeholder tier=A
+void Player::clearLightPoints()
+{
+	m_lightPoints = 0;
+}
 
 // FUNCTION: BFME2 0x002A9F35 size=30 name=?rva002A9F35@Rva002A9F17@@QAEXPBX@Z evidence=?:placeholder tier=A
 
@@ -423,6 +484,19 @@ bool Player::doesObjectQualifyForBattlePlan(Object *obj) const
 }
 
 // FUNCTION: BFME2 0x002AA123 size=42 name=?rva002AA123@Rva002AA123@@QAEHH@Z evidence=?:placeholder tier=A
+Int Player::getBattlePlanCount(Int plan) const
+{
+	switch (plan)
+	{
+	case 1:
+		return m_bombardBattlePlans;
+	case 2:
+		return m_holdTheLineBattlePlans;
+	case 3:
+		return m_searchAndDestroyBattlePlans;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002AA164 size=18 name=?getCurrentSelectionAsAIGroup@Player@@QAEXPAVAIGroup@@@Z evidence=N:ledger tier=A
 void Player::getCurrentSelectionAsAIGroup(AIGroup *group)
@@ -1658,6 +1732,77 @@ void Player::removeUpgrade(const UpgradeTemplate *upgradeTemplate, Int x)
 }
 
 // FUNCTION: BFME2 0x002ADB4F size=180 name=?changeBattlePlan@Player@@QAEXW4BattlePlanStatus@@HPAVRva002AA14DBonuses@@@Z evidence=N:ledger tier=A
+void Player::changeBattlePlan(BattlePlanStatus plan, Int delta, BattlePlanBonuses *bonus)
+{
+	Bool addBonus = false;
+	Bool removeBonus = false;
+	switch (plan)
+	{
+		case PLANSTATUS_BOMBARDMENT:
+		{
+			m_bombardBattlePlans += delta;
+			if (m_bombardBattlePlans == 1 && delta == 1)
+			{
+				addBonus = true;
+			}
+			else if (m_bombardBattlePlans == 0 && delta == -1)
+			{
+				removeBonus = true;
+			}
+			break;
+		}
+		case PLANSTATUS_HOLDTHELINE:
+		{
+			m_holdTheLineBattlePlans += delta;
+			if (m_holdTheLineBattlePlans == 1 && delta == 1)
+			{
+				addBonus = true;
+			}
+			else if (m_holdTheLineBattlePlans == 0 && delta == -1)
+			{
+				removeBonus = true;
+			}
+			break;
+		}
+		case PLANSTATUS_SEARCHANDDESTROY:
+		{
+			m_searchAndDestroyBattlePlans += delta;
+			if (m_searchAndDestroyBattlePlans == 1 && delta == 1)
+			{
+				addBonus = true;
+			}
+			else if (m_searchAndDestroyBattlePlans == 0 && delta == -1)
+			{
+				removeBonus = true;
+			}
+			break;
+		}
+	}
+	if (addBonus)
+	{
+		applyBattlePlanBonusesForPlayerObjects(bonus);
+	}
+	else if (removeBonus)
+	{
+		// First, invert the bonuses.
+		bonus->m_armorDamageFactor = 1.0f / __max(bonus->m_armorDamageFactor, 0.01f);
+		bonus->m_sightRangeFactor = 1.0f / __max(bonus->m_sightRangeFactor, 0.01f);
+		if (bonus->m_bombardmentActive > 0)
+		{
+			bonus->m_bombardmentActive = -1;
+		}
+		if (bonus->m_holdLineActive > 0)
+		{
+			bonus->m_holdLineActive = -1;
+		}
+		if (bonus->m_searchActive > 0)
+		{
+			bonus->m_searchActive = -1;
+		}
+
+		applyBattlePlanBonusesForPlayerObjects(bonus);
+	}
+}
 
 // FUNCTION: BFME2 0x002ADC03 size=127 name=?rva002ADC03@Player@@QAEXPAVRva004B5A65Owner@@H@Z evidence=?:placeholder tier=A
 

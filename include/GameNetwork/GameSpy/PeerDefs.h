@@ -78,14 +78,15 @@ public:
 	Bool isIgnored();						// 0x00382841
 	AsciiString m_name;						// +0x00 (the player map's key; PlayerInfo::isIgnored 0x00382841)
 	AsciiString m_locale;					// +0x04 (the player finder 0x00382CCE compares it)
-	Int m_wins;								// +0x08
+	AsciiString m_clan;						// +0x08 (startGame 0x004FF09F copies it into the slot's clan)
 	Int m_losses;							// +0x0C
 	Int m_unk0x10;							// +0x10
 	Int m_profileID;						// +0x14 (isIgnored 0x00382841, updatePlayerInfo 0x00386EF8)
 	Int m_flags;							// +0x18
 	Int m_rankPoints;						// +0x1C
-	Int m_side;								// +0x20
-	Int m_unk0x24[3];						// +0x24
+	Int m_unk0x20;							// +0x20
+	Int m_unk0x24[2];						// +0x24
+	Int m_side;								// +0x2C (startGame 0x004FF09F copies it into the slot's favourite side)
 	Int m_preorder;							// +0x30 (updatePlayerInfo marks the profile as a preorder when set)
 };
 typedef char PlayerInfoSize[(sizeof(PlayerInfo) == 0x34) ? 1 : -1];

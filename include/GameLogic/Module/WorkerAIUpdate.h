@@ -50,6 +50,7 @@ class WorkerAIUpdate : public AIUpdateInterface, public DozerAIInterface, public
 {
 public:
 	WorkerAIUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~WorkerAIUpdate();
 
 	// The primary table 0x00854190 returns the dozer, supply and worker interfaces
 	// at +0x3E4, +0x3E8 and +0x3EC (slots 92-95 and 99-100).

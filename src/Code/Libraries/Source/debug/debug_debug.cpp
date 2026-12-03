@@ -33,6 +33,7 @@ void *DebugAllocMemory(unsigned int numBytes);
 
 // The debug singleton (retail VA 0x00DE0880).
 Debug *theDebug = 0;
+static bool debugSkipNextFlag = false;
 extern Debug *theDebug;
 // Debug::Format 0x000386E0: formats into the 0x200-byte buffer with the limit 0x1FF (cdecl, `this` pushed).
 Debug::Format::Format(const char *format, ...)
@@ -73,8 +74,18 @@ bool DebugSkipNext()
 // FUNCTION: BFME2 0x00038390 size=27 name=?rva00038390@@YAXHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000383B0 size=8 name=?rva000383B0@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void DebugSetSkipNextFlag()
+{
+	debugSkipNextFlag = true;
+}
 
 // FUNCTION: BFME2 0x000383C0 size=13 name=?rva000383C0@@YA_NXZ evidence=?:placeholder tier=B hypothesis:Z
+bool DebugTakeSkipNextFlag()
+{
+	bool previous = debugSkipNextFlag;
+	debugSkipNextFlag = false;
+	return previous;
+}
 
 // FUNCTION: BFME2 0x000383D0 size=30 name=?rva002E27F0@@YAXPAX00@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -146,6 +157,9 @@ Debug *Debug::PreStaticInit()
 }
 
 // FUNCTION: BFME2 0x00038710 size=66 name=??1Debug@@UAE@XZ evidence=N:ledger tier=A
+Debug::~Debug()
+{
+}
 
 // FUNCTION: BFME2 0x00038760 size=14 name=?LocalSETranslator@@YAXIPAU_EXCEPTION_POINTERS@@@Z evidence=N:ledger tier=A
 void LocalSETranslator(unsigned int, struct _EXCEPTION_POINTERS *exptr)
@@ -759,6 +773,15 @@ void Debug::SetWindowed(bool windowed)
 // FUNCTION: BFME2 0x000398A0 size=80 name=__heap_abort evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000398F0 size=42 name=?bfmeFormatToBuffer88A640@@YAXPBDZZ evidence=N:ledger tier=A
+void bfmeFormatToBuffer88A640(const char *format, ...)
+{
+	char buffer[512];
+	va_list args;
+
+	va_start(args, format);
+	_vsnprintf(buffer, sizeof(buffer) - 1, format, args);
+	va_end(args);
+}
 
 // FUNCTION: BFME2 0x00039A60 size=194 name=?UpdateFrameStatus@Rva0088A7E0Debug@@QAEXAAURva0088A7E0FrameHashEntry@@@Z evidence=?:placeholder tier=A
 

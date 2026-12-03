@@ -551,6 +551,15 @@ void AptPlayer::updateFocus()
 }
 
 // FUNCTION: BFME2 0x0022494F size=37 name=?rva0022494F@Rva0022494F@@QAEXXZ evidence=?:placeholder tier=A
+void AptPlayer::AptLevel::clear()
+{
+	m_name.clear();
+	m_directory.clear();
+	m_flags &= 0xF4;
+	m_window = 0;
+	m_index = -1;
+	m_overButtons.clear();
+}
 
 // FUNCTION: BFME2 0x002249ED size=68 name=?rva002249ED@Rva00056F61@@QAEAAVRva0022304A@@ABV2@@Z evidence=?:placeholder tier=A
 
@@ -561,6 +570,19 @@ void AptPlayer::updateFocus()
 // FUNCTION: BFME2 0x00224A90 size=237 name=??1AptPlayer@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00224B7D size=76 name=?RemoveLevel@AptPlayer@@QAE_NH@Z evidence=N:ledger tier=A
+bool AptPlayer::RemoveLevel(int level)
+{
+	if ((unsigned int)level >= 14)
+		return false;
+	AptLevel *entry = &m_levels[level];
+	if (entry->m_index == -1)
+		return false;
+	if (entry->m_bits.m_loaded)
+		UnloadLevel(level);
+	m_levelsByName.erase(entry->m_name);
+	entry->clear();
+	return true;
+}
 
 // FUNCTION: BFME2 0x00224BC9 size=18 name=?check@Rva00224BC9Owner@@QAE_NXZ evidence=?:placeholder tier=A
 void AptPlayer::removeBackground()

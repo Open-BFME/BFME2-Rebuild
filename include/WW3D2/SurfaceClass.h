@@ -21,6 +21,8 @@ public:
 	SurfaceClass &operator=(const SurfaceClass &other);
 
 	void Get_Description(SurfaceDescription &description);
+	unsigned GetSurfaceMemoryUsage() const;
+	void DrawPixel(unsigned x, unsigned y, unsigned color);
 
 private:
 	IDirect3DSurface9 *m_surface;

@@ -10,9 +10,25 @@ extern int GetGameAudioRandomValue(int lo, int hi, char *file, int line);
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x002D94DD size=7 name=?rva002D94DD@AudioEventRTS@@QBEMXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+float AudioEventRTS::getPitchScale() const
+{
+    return m_pitchShift * m_pitchShift2;
+}
 // FUNCTION: BFME2 0x002D94E4 size=7 name=?rva002D94E4@AudioEventRTS@@QBEMXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+float AudioEventRTS::getVolumeScale() const
+{
+    return m_volumeShift * m_volumeShift2;
+}
 // FUNCTION: BFME2 0x002D94EB size=19 name=?rva002D94EB@Rva002D94EB@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void AudioEventRTS::reduceDelay(float amount)
+{
+    m_delay -= amount;
+}
 // FUNCTION: BFME2 0x002D94FE size=10 name=?set@PeerDefs@@QAEXH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void AudioEventRTS::setNextPlayPortion(int portion)
+{
+    m_portionToPlayNext = portion;
+}
 // FUNCTION: BFME2 0x002D9508 size=41 name=?setPosition@AudioEventRTS@@QAEXPBUCoord3D@@@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-held-object-same-path
 void AudioEventRTS::setPosition(const Coord3D *pos)
 {
@@ -110,6 +126,10 @@ int AudioEventRTS::rva002D95F1() const
 }
 
 // FUNCTION: BFME2 0x002D95FE size=10 name=?rva002D95FE@AudioEventRTS@@QAEX_N@Z evidence=N:ledger
+void AudioEventRTS::rva002D95FE(bool flag)
+{
+    m_unk49 = flag;
+}
 
 // FUNCTION: BFME2 0x002D9608 size=26 name=?rva002D9608@Rva002D9608@@QAE_NXZ evidence=?:placeholder
 bool AudioEventRTS::rva002D9608()
@@ -164,6 +184,15 @@ AudioEventRTS::AudioEventRTS(const OpaqueRefElement4 &sound, int viewType)
 }
 
 // FUNCTION: BFME2 0x002D982A size=105 name=??0BfmeAudioEventPrefix136@@QAE@ABUOpaqueRefElement4@@ABUBfmeEventPositionView@@H@Z evidence=N:ledger
+
+AudioEventRTS::AudioEventRTS(const OpaqueRefElement4 &sound, const Coord3D *pos, int viewType)
+{
+	rva002D96D3(sound);
+	m_position = *pos;
+	m_ownerType = 0;
+	m_viewType = viewType;
+	m_unk48 = true;
+}
 
 // FUNCTION: BFME2 0x002D9893 size=336 name=?rva002D9893@Rva002D9893@@QAEXABV1@@Z evidence=?:placeholder
 
@@ -435,3 +464,11 @@ void AudioEventRTS::generatePlayInfo()
 
 
 // FUNCTION: BFME2 0x002DAAD5 size=29 name=?rva002DAAD5@AudioEventRTS@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void AudioEventRTS::restartPlayInfo()
+{
+    int portion = m_portionToPlayNext;
+    m_startedPlaying = true;
+    generatePlayInfo();
+    rva002D9ADC();
+    m_portionToPlayNext = portion;
+}

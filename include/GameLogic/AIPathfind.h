@@ -106,6 +106,8 @@ typedef char PathfindRequestRingSize[(sizeof(PathfindRequestRing) == 0x808) ? 1 
 // Wall layers: 17..64 (0x002E6E8A; IsPointOnWall 0x002E940F treats any layer
 // above 16 as a wall and GetWallHeight 0x002EF68C calls this).
 Bool isWallLayer(Int layer);
+Bool Rva001E3679(Int layer);
+ICoord2D *Rva002E7875WorldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
 
 // A cell's world position (0x002E79A8): the cell's centre (or near corner when
 // centerInCell is false) at the terrain or layer height.
@@ -158,6 +160,37 @@ struct PathfindMoveCheck
 	Bool m_unk0x0C;				// +0x0C when set, obstacle cells without bit 22 are refused
 };
 typedef char PathfindMoveCheckSize[(sizeof(PathfindMoveCheck) == 0x10) ? 1 : -1];
+
+// Zero Hour's movement-check block: the cell and the mover's footprint going
+// in, what checkForMovement found coming out. BFME 2 adds the ignored
+// obstacle and a copy of the mover's PathfindMoveCheck.
+struct TCheckMovementInfo
+{
+	TCheckMovementInfo();
+	// Input
+	ICoord2D cell;
+	PathfindLayerEnum layer;
+	Int radius;
+	Bool centerInCell;
+	Bool considerTransient;
+	UnsignedInt acceptableSurfaces;
+	ObjectID ignoreObstacleID;
+	PathfindMoveCheck moveCheck;
+	// Output
+	Int allyFixedCount;
+	Bool enemyFixed;
+	Bool allyMoving;
+	Bool allyGoal;
+	Int blocked;					// nonzero refuses the cell outright
+};
+typedef char TCheckMovementInfoSize[(sizeof(TCheckMovementInfo) == 0x38) ? 1 : -1];
+typedef char TCheckMovementInfoMoveCheck[(offsetof(TCheckMovementInfo, moveCheck) == 0x1C) ? 1 : -1];
+
+// Zero Hour's getRadiusAndCenter: the mover's footprint in cells, halved, and
+// whether it is centred in a cell (an odd footprint).
+void getRadiusAndCenter(const Object *obj, Int *iRadius, Bool *center);
+// The mover's footprint in cells (at least one).
+Int getCellDiameter(const Object *obj);
 
 // AdjustFlingDestination's walk block (the wrapper 0x002EB4A0, the walk
 // 0x002E85AD with the test inline; retail keeps the out-of-line test 0x002E7D6D
@@ -251,7 +284,7 @@ public:
 	Int moveToFirstGroundCellOffWall(Coord3D *position, const Coord3D *towards);	// 0x002EE96B: walks the ground cells from *position towards *towards (0x002EB675, GroundCellCenterStruct) and on success stores the first cell centre off the wall layers into position x and y; map row ?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z (an address spelling)
  bool AdjustDestination(Object *,const LocomotorSet &,Coord3D *,const Coord3D * = 0);
  // Reachability test FlammableUpdate's flee scan asks (0x0023E1D0 family).
- bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,int);
+ bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,const LocomotorSet *);
  // Re-settles an object's pathfind layer (PhysicsBehavior::update 0x0039114B).
  void AdjustLayer(Object *obj);
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);
@@ -335,6 +368,13 @@ public:
 	void TightenPath(Object *, const LocomotorSet &, Coord3D *, const Coord3D *);	// 0x002fc95e N:ledger
 	Path * FindPath(Object *, const LocomotorSet &, const Coord3D *, const Coord3D *, Bool *);	// 0x002fd344 N:ledger
 	static void classifyMapCell(Int, Int, PathfindCell *);	// 0x0052e11a N:ledger
+	void setTriggerAreaFlag18(PolygonTrigger *area, Bool set);
+	void classifyFence(Object *fenceObject, Bool insertFence);
+	Bool classifyWallMapCell(Int x, Int y, PathfindCell *cell, PolygonTrigger *polygon, Int layer, Bool insert);
+	void rva0052E914(Int i, Int j, PathfindCell *cell, Bridge *bridge, Bool update, PathfindCell *otherCell, Real otherHeight);
+	void updateBridge(Bridge *bridge, Bool update);
+	void updateLayersAndBridges();
+	PathfindLayerEnum getLayerForPosition(Object *obj, Coord3D pos);
 	void ClassifyWall(Object *, Bool);	// 0x0052f63f N:ledger
 
 protected:
@@ -386,7 +426,11 @@ public:
 	Bridge *m_bridgeList;					// +0x5C (provisional; IsPointOnRamp walks it)
 	PathfindLayer m_layers[LAYER_LAST + 1];			// +0x60
 	PathfindZoneManager m_zoneManager;			// +0x460
-	UnsignedByte m_unk0x1BEA4[0x1BFBC - (0x460 + sizeof(PathfindZoneManager))];	// zone manager tail and gap
+	UnsignedByte m_unk0x1BEA4[0x10];
+	Bool m_bridgesDirty;
+	Bool m_wallsDirty;
+	UnsignedByte m_unk0x1BEB6[6];
+	Real m_wallLayerHeights[64];
 	AsciiString m_unk0x1BFBC[64];				// +0x1BFBC
 	Int m_unk0x1C0BC[64];					// +0x1C0BC cleared by the ctor
 	UnsignedInt m_unk0x1C1BC;				// +0x1C1BC

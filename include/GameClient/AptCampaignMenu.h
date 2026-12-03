@@ -12,6 +12,12 @@
 
 #include "GameClient/BfmeAptGameWindow.h"
 
+struct AptCampaignMenuNames
+{
+	AsciiString m_first;
+	AsciiString m_second;
+};
+
 class AptCampaignMenu : public _bfme_AptGameWindow
 {
 public:
@@ -26,11 +32,11 @@ public:
 	void OnBttnSaveGame(const char *);
 	void OnBttnLoadGame(const char *);
 
-	int m_x27C;										// +0x27C
-	int m_x280;										// +0x280
+	AptCampaignMenuNames m_names;					// +0x27C
 	bool m_victorious;								// +0x284
 	unsigned char m_pad285[3];
 };
+extern AptCampaignMenu *TheAptCampaignMenu;			// VA 0x00E0492C
 typedef char AptCampaignMenuSizeCheck[sizeof(AptCampaignMenu)==0x288 ? 1 : -1];
 
 #endif

@@ -173,6 +173,11 @@ Bool ScriptEngine::isMultiplayerGame()
 	return TheGameLogic->rva001DCD1C();
 }
 // FUNCTION: BFME2 0x00203693 size=22 name=?rva00203693@Rva00203693Host@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int ScriptEngine::getGameModeMask()
+{
+	return isMultiplayerGame() ? 2 : 1;
+}
+
 
 // FUNCTION: BFME2 0x002036A9 size=11 name=?apply@Rva002036A9DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void ScriptEngine::startQuickEndGameTimer()
@@ -260,19 +265,23 @@ void ScriptEngine::setFade(ScriptAction *pAction)
 // FUNCTION: BFME2 0x0020385F size=192 name=?setSway@ScriptEngine@@IAEXPAVScriptAction@@@Z evidence=N:ledger tier=A
 void ScriptEngine::setSway(ScriptAction *pAction)
 {
-	++m_breezeVersion;
-	m_breezeDirection = pAction->getParameter(0)->getReal();
-	m_breezeDirectionX = Sin(m_breezeDirection);
-	m_breezeDirectionY = Cos(m_breezeDirection);
-	m_breezeIntensity = pAction->getParameter(1)->getReal();
-	m_breezeLean = pAction->getParameter(2)->getReal();
-	m_breezePeriod = pAction->getParameter(3)->getInt();
-	if (m_breezePeriod < 1)
-		m_breezePeriod = 1;
-	m_breezeRandomness = pAction->getParameter(4)->getReal();
+	++m_breeze.m_breezeVersion;
+	m_breeze.m_direction = pAction->getParameter(0)->getReal();
+	m_breeze.m_directionX = Sin(m_breeze.m_direction);
+	m_breeze.m_directionY = Cos(m_breeze.m_direction);
+	m_breeze.m_intensity = pAction->getParameter(1)->getReal();
+	m_breeze.m_lean = pAction->getParameter(2)->getReal();
+	m_breeze.m_breezePeriod = pAction->getParameter(3)->getInt();
+	if (m_breeze.m_breezePeriod < 1)
+		m_breeze.m_breezePeriod = 1;
+	m_breeze.m_randomness = pAction->getParameter(4)->getReal();
 }
 
 // FUNCTION: BFME2 0x0020391F size=7 name=?get@Rva0020391FLeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
+const AttackPriorityInfo *ScriptEngine::getDefaultAttackInfo() const
+{
+	return &m_attackInfo[0];
+}
 
 // FUNCTION: BFME2 0x00203926 size=27 name=?getActionTemplate@ScriptEngine@@QAEPBVActionTemplate@@H@Z evidence=N:ledger tier=A
 const ActionTemplate *ScriptEngine::getActionTemplate(Int ndx)

@@ -35,6 +35,7 @@ public:
     void setMinVolume(float); //fold: stores1C
     void setMinRange(float); //1D972B
     void setMaxRange(float); //210C91
+    void setAudioName(const AsciiString &);
     void setPriority(AudioPriority); //41FDEE, enum rather than float
     int getVolumeSlider();
     bool isTightlyCoupledSound() const;

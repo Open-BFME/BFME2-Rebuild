@@ -11,6 +11,10 @@
 #include "GameClient/GadgetPushButton.h"
 #include "GameLogic/Object.h"
 #include "Common/ThingTemplate.h"
+#include "GameClient/CommandSet.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/OpenContain.h"
+#include "Common/DisabledTypes.h"
 const Image *getButtonImage(ThingTemplate *thingTemplate, Object *object);	// 0x0033B634
 // FUNCTION: BFME2 0x0053B946 size=32 name=?Rva0053B946@@YAHPAVObject@@PAUCommandCastleKindFilter@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -65,6 +69,79 @@ void ControlBar::populateInvDataCallback(Object *obj, void *userData)
 // FUNCTION: BFME2 0x0053BA87 size=90 name=?rva0053BA87@ControlBar@@QBEHPBVCommandButton@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053BB16 size=360 name=?doTransportInventoryUI@ControlBar@@QAEXPAVObject@@PAVCommandSet@@@Z evidence=N:ledger tier=A
+void ControlBar::doTransportInventoryUI(Object *transport, CommandSet *commandSet)
+{
+	// sanity
+	if (transport == NULL || commandSet == NULL)
+		return;
+
+	// get the transport contain module
+	ContainModuleInterface *contain = transport->getContain();
+	if (contain == NULL)
+		return;
+
+	// a disabled contain shows no inventory
+	OpenContain *openContain = contain->asOpenContain();
+	if (openContain && !openContain->m_enabled)
+		return;
+
+	contain->getContainMax();
+	contain->containSlot51();
+
+	Int firstInventoryIndex = -1;
+	Int lastInventoryIndex = -1;
+
+	for (Int i = 0; i < 32; i++)
+	{
+		const CommandButton *commandButton = commandSet->getCommandButton(i);
+
+		// is this an inventory exit command
+		if (commandButton && commandButton->getCommandType() == 16)
+		{
+			if (firstInventoryIndex == -1)
+				firstInventoryIndex = i;
+			lastInventoryIndex = i;
+
+			// our implementation doesn't necessarily make use of the max possible command buttons
+			if (!m_commandWindows[i])
+				continue;
+
+			// show the window, but disable by default unless something is actually loaded in there
+			m_commandWindows[i]->winHide(FALSE);
+			m_commandWindows[i]->winEnable(FALSE);
+			m_commandWindows[i]->winClearStatus(0x200);
+
+			// clear any potential veterancy rank, or else we'll see it when it's empty
+			Rva003284ED(m_commandWindows[i], NULL);
+
+			// unmanned vehicles don't have any commands available
+			if (transport->isDisabledByType(DISABLED_UNMANNED))
+				m_commandWindows[i]->winHide(TRUE);
+
+			setControlCommand(m_commandWindows[i], commandButton);
+
+			if (commandButton->m_radial)
+				m_commandWindows[i]->winSetStatus(0x4000000);
+			else
+				m_commandWindows[i]->winClearStatus(0x4000000);
+		}
+	}
+
+	// populate the inventory buttons from the contained objects
+	if (lastInventoryIndex >= 0)
+	{
+		PopulateInvButtonData data;
+
+		data.currIndex = firstInventoryIndex;
+		data.maxIndex = lastInventoryIndex;
+		data.controls = m_commandWindows;
+		data.transport = transport;
+		contain->iterateContained(populateInvDataCallback, &data, TRUE);
+	}
+
+	// remember the inventory count so we know when to redo the gui
+	m_lastRecordedInventoryCount = contain->getCount(false);
+}
 
 // FUNCTION: BFME2 0x0053BC7E size=70 name=?getRappellerCount@@YAHPAVObject@@@Z evidence=N:ledger tier=A
 static Int getRappellerCount(Object *obj)

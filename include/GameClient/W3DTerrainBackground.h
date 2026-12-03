@@ -19,9 +19,12 @@ class Vector3;
 class W3DTerrainBackground
 {
 public:
+	void rva00111F0E();
+	Int rva00111FBC(UnsignedByte *flag);
 	void freeTerrainBuffers();
 	Bool updateTexture();
 	Bool isEdgeAligned(Int x, Int y, Int step);
+	void rva00112153();
 	Bool advanceYThenX(ICoord2D &pos, Int xMin, Int yMin, Int xMax, Int yMax);
 	Bool advanceScan(ICoord2D &pos, Int xMin, Int yMin, Int xMax, Int yMax);
 	void setFlipRecursive(Int x, Int y, Int step);
@@ -30,9 +33,13 @@ public:
 	void checkUnsetEdges(Int x, Int y, Int step, Bool *e0, Bool *e1, Bool *e2, Bool *e3);
 	Bool castTriangle(RayCollisionTestClass &raytest, const Vector3 &p0, const Vector3 &p1, const Vector3 &p2);
 	void getTriangleIntersection(Vector3 *out, Int x, Int y, Int step, Int corner, const Vector3 &p0, const Vector3 &p1, const Vector3 &p2);
+	void rva00113399(unsigned short *ib, void *aux, int x, int y, int width, int height, unsigned short *ndx, int &curIndex);
+	void rva00113C07(unsigned short *ib, void *aux, int x, int y, int width, bool *done0, bool *done1, bool *done2, bool *done3, unsigned short *ndx, int &curIndex);
 	void doTesselatedUpdate(const IRegion2D &partialRange, WorldHeightMap *htMap, Bool doTextures);
 	void doPartialUpdate(const IRegion2D &partialRange, WorldHeightMap *htMap, Bool doTextures, Bool force);
+	void rva00115791(Bool flat, Real height);
 	void calcBlendHeight(Real t, Int count, Real *out);
+	void rva00115DA7(Int a, Int b, Int c, Int d, Int e);
 	void rva00115DD2();
 
 	UnsignedByte m_unk0x00[0x24];
@@ -52,8 +59,11 @@ public:
 	DX8VertexBufferClass *m_vbCliff;
 	UnsignedInt m_unk0x6C;
 	DX8IndexBufferClass *m_ibCliff;
-	UnsignedByte m_unk0x74[0x14];
-	void *m_activeFilter;
+	UnsignedByte m_unk0x74[0x04];
+	Int m_numCliffVertices;
+	Int m_numCliffIndices;
+	UnsignedByte m_unk0x80[0x08];
+	Int m_baseDivisor;
 	void *m_prevFilter;
 	Int m_state;
 	UnsignedByte m_unk0x94[0x14];
@@ -64,7 +74,9 @@ public:
 	Int m_borderC;
 	Int m_unk0xBC;
 	Int m_borderD;
-	UnsignedByte m_unk0xC4[0x0C];
+	Int m_borderDAlt;
+	Int m_mode;
+	UnsignedByte m_unk0xCC[0x04];
 	UnsignedByte *m_scratchBuffer;
 };
 

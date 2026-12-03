@@ -8,6 +8,8 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "Common/ScoredKillTracker.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
 #include "GameLogic/GameLogic.h"
 // FUNCTION: BFME2 0x0055A914 size=6 name=?GetSnapshotName@ScoredKillTracker@@UBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *ScoredKillTracker::GetSnapshotName() const
@@ -20,6 +22,19 @@ const char *ScoredKillTracker::GetSnapshotName() const
 // FUNCTION: BFME2 0x0055A93C size=38 name=?hookToKeeper@ScoredKillTracker@@QAEXPAVRva0039BCF8@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0055A962 size=54 name=?LoadPostProcess@ScoredKillTracker@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void ScoredKillTracker::loadPostProcess()
+{
+	if (m_playerIndex != -1 && m_playerIndex >= 0)
+	{
+		Player *player = ThePlayerList->getNthPlayer(m_playerIndex);
+		if (player)
+			hookToKeeper(player->getScoreKeeper());
+		else
+			rva0055A91A();
+	}
+	else
+		rva0055A91A();
+}
 
 // FUNCTION: BFME2 0x0055A998 size=110 name=??0ScoredKillTracker@@QAE@IABVRva00360D26Member@@I@Z evidence=N:ledger tier=B hypothesis:name:invented
 

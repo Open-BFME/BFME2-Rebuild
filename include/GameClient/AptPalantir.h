@@ -19,6 +19,7 @@ public:
 
 	void OnBttnSpellStore(const char *name);
 	void OnBttnOptions(const char *name);
+	void OnBttnObjectives(const char *name);
 	void OnBttnObserveNextPlayer(const char *name);
 	void OnBttnObservePriorPlayer(const char *name);
 	void OnBttnMessenger(const char *name);
@@ -53,6 +54,7 @@ private:
 	bool m_unk0x150;
 
 	friend struct AptPalantirLayout;
+	friend class RadarWindowOverrideSource;
 };
 
 struct AptPalantirLayout

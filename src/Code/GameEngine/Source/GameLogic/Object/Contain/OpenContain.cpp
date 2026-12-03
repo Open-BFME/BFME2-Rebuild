@@ -592,6 +592,23 @@ void OpenContain::addToContainList(Object *rider)
 }
 
 // FUNCTION: BFME2 0x0046391B size=186 name=?rva0046391B@Rva00463A81@@QAEXXZ evidence=?:placeholder tier=A
+void OpenContain::updateTransientPassenger()
+{
+	if (m_unk0xE4 && m_unk0xEC > 0 && --m_unk0xEC == 0)
+	{
+		Object *rider = TheGameLogic->findObjectByID(m_unk0xE4);
+		if (rider)
+		{
+			removeFromContain(rider, false);
+			rider->getDrawable()->setDrawableHidden(true);
+			Object *killer = TheGameLogic->findObjectByID(m_unk0xE8);
+			if (killer)
+				killer->report(rider, 1);
+			if (std::find(m_containList.begin(), m_containList.end(), rider) == m_containList.end())
+				TheGameLogic->destroyObject(rider);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004639D5 size=120 name=?rva004639D5@Rva004639D5@@UAEHH@Z evidence=?:placeholder tier=A
 
@@ -755,6 +772,16 @@ void OpenContain::redeployOccupants()
 // FUNCTION: BFME2 0x00464574 size=280 name=?Rva00464574Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00464692 size=227 name=??1OpenContain@@UAE@XZ evidence=N:ledger tier=A
+OpenContain::~OpenContain()
+{
+	for (ContainedItemsList::iterator it = m_containList.begin(); it != m_containList.end(); )
+	{
+		Object *obj = *it;
+		++it;
+		obj->m_containedBy = NULL;
+		TheGameLogic->destroyObject(obj);
+	}
+}
 
 // FUNCTION: BFME2 0x00464775 size=69 name=?getModuleNameKey@OpenContain@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType OpenContain::getModuleNameKey() const

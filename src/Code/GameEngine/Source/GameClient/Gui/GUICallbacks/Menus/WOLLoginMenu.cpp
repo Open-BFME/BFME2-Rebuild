@@ -9,11 +9,35 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
 // FUNCTION: BFME2 0x005C9CDE size=202 name=?obfuscate@@YA?AVAsciiString@@V1@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+AsciiString obfuscate(AsciiString in)
+{
+	char *buf = new char[in.getLength() + 1];
+	strcpy(buf, in.str());
+	static const char *xorKey = "1337Munkee";
+	char *c = buf;
+	const char *c2 = xorKey;
+	while (*c)
+	{
+		if (!*c2)
+			c2 = xorKey;
+		if (*c != *c2)
+			*c = *c++ ^ *c2++;
+		else
+			c++, c2++;
+	}
+	AsciiString out = buf;
+	delete buf;
+	return out;
+}
 // FUNCTION: BFME2 0x005C9FC4 size=185 name=?rva005C9FC4@GameSpyLoginPreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x005CA2B3 size=651 name=?write@GameSpyLoginPreferences@@UAE_NXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005CA53E size=80 name=?rva005CA53E@GameSpyLoginPreferences@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void GameSpyLoginPreferences::setLastEmail(const AsciiString &email)
+{
+	(*this)[AsciiString("lastEmail")] = email;
+}
 
 // FUNCTION: BFME2 0x005CA58E size=384 name=?rva005CA58E@GameSpyLoginPreferences@@QAE?AVAsciiString@@V2@AAV2@11@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -31,6 +55,12 @@ GameSpyLoginPreferences::~GameSpyLoginPreferences()
 }
 
 // FUNCTION: BFME2 0x005CABF9 size=80 name=?rva005CABF9@GameSpyLoginPreferences@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void GameSpyLoginPreferences::deleteEmail(AsciiString email)
+{
+	m_nicknamesByEmail.erase(email);
+	m_passwordsByEmail.erase(email);
+	m_unk0x20.erase(email);
+}
 
 // FUNCTION: BFME2 0x005CACDE size=245 name=?rva005CACDE@GameSpyLoginPreferences@@QAEXVAsciiString@@000@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

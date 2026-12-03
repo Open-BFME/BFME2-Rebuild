@@ -12,10 +12,13 @@
 #ifndef BFME2_W3DSHADERMANAGER_H
 #define BFME2_W3DSHADERMANAGER_H
 
+#include "Common/GameType.h"
+#include "Common/Coord2D.h"
 #include "WW3D2/TextureAsset.h"
 
 struct IDirect3DTexture9;
 struct IDirect3DSurface9;
+struct IDirect3DPixelShader9;
 // Zero Hour's filter list (view.h): the four entries match the four-dword filter table the constructor clears.
 enum FilterTypes
 {
@@ -66,6 +69,76 @@ protected:
 	static IDirect3DTexture9 *m_renderTexture;			// 0x00DE1F68
 	static IDirect3DSurface9 *m_newRenderSurface;		// 0x00DE1F6C
 	static IDirect3DSurface9 *m_oldDepthSurface;		// 0x00DE1F70
+};
+
+// Screen filters (Zero Hour w3dshadermanager.h). BFME 2 adds a trailing Coord2D pointer to postRender.
+enum CustomScenePassModes
+{
+	SCENE_PASS_DEFAULT,
+	SCENE_PASS_ALPHA_MASK
+};
+
+// Zero Hour's CommandXlat.h list; BFME 2 inserts one entry ahead of the motion blur modes and one before the pan mode.
+enum FilterModes
+{
+	FM_NULL_MODE = 0,
+	FM_VIEW_MB_IN_AND_OUT_ALPHA = 7,
+	FM_VIEW_MB_IN_AND_OUT_SATURATE,
+	FM_VIEW_MB_IN_ALPHA,
+	FM_VIEW_MB_OUT_ALPHA,
+	FM_VIEW_MB_IN_SATURATE,
+	FM_VIEW_MB_OUT_SATURATE,
+	FM_VIEW_MB_END_PAN_ALPHA,
+	FM_VIEW_MB_PAN_ALPHA = 16
+};
+
+class W3DFilterInterface
+{
+public:
+	virtual Int init(void) = 0;
+	virtual Int shutdown(void) { return TRUE; }
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode) { skipRender = false; return false; }
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta) { return false; }
+	virtual Bool setup(FilterModes mode) { return false; }
+protected:
+	virtual Int set(FilterModes mode) = 0;
+	virtual void reset(void) = 0;
+};
+
+// Zero Hour's W3DFilters: the filter table W3DShaderManager owns (one entry per FilterTypes).
+extern W3DFilterInterface *W3DFilters[];
+
+class ScreenBWFilter : public W3DFilterInterface
+{
+public:
+	virtual Int shutdown(void);
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+
+protected:
+	IDirect3DPixelShader9 *m_pixelShader;
+};
+
+class ScreenMotionBlurFilter : public W3DFilterInterface
+{
+public:
+	virtual Int init(void);
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool setup(FilterModes mode);
+
+protected:
+	enum
+	{
+		MAX_COUNT = 60,
+		DEFAULT_PAN_FACTOR = 30
+	};
+	Int m_maxCount;
+	Int m_lastFrame;
+	Bool m_decrement;
+	Bool m_skipRender;
+	Bool m_additive;
+	Bool m_doZoomTo;
+	Coord2D m_priorDelta;
+	Int m_panFactor;
 };
 
 #endif

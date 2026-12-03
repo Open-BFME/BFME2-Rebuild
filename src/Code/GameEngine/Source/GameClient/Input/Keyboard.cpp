@@ -604,6 +604,31 @@ void Keyboard::rva00232A42()
 }
 
 // FUNCTION: BFME2 0x00232AE8 size=147 name=?rva00232AE8@Keyboard@@AAEXXZ evidence=?:placeholder
+void Keyboard::rva00232AE8()
+{
+	m_keyStatus[15].state = KEY_STATE_UP;
+	m_keyStatus[15].status = KeyboardIO::STATUS_USED;
+	m_keyStatus[15].sequence = m_inputFrame;
+	m_keys.clear();
+	for (int index = 0; index < 256; ++index)
+	{
+		if (index != 15 && (m_keyStatus[index].state & KEY_STATE_DOWN))
+		{
+			KeyboardIO release;
+			release.key = (unsigned char)index;
+			release.state = KEY_STATE_UP;
+			release.status = KeyboardIO::STATUS_UNUSED;
+			release.sequence = m_inputFrame;
+			m_keys.push_back(release);
+		}
+	}
+	if (!m_keys.empty())
+	{
+		rva00232A42();
+		createStreamMessages();
+	}
+}
+
 
 // FUNCTION: BFME2 0x00232B7B size=76 name=?rva00232B7B@Keyboard@@QAEXXZ evidence=?:placeholder
 

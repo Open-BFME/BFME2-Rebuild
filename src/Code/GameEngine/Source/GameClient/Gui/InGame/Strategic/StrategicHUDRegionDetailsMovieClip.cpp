@@ -5,8 +5,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <string.h>
+#include "Draft/StrategicHUD/RegionDetailsMovieClip.h"
+
+using StrategicHUD::PageNameEntry;
+using StrategicHUD::s_pageNames;
+
 // FUNCTION: BFME2 0x005E2CFA size=44 name=?PageIDToSlot@@YAPAXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
+int PageIDToSlot(const char *name)
+{
+	for (unsigned int i = 0; i < 3; ++i)
+	{
+		if (strcmp(name, s_pageNames[i].name) == 0)
+			return s_pageNames[i].page;
+	}
+	return 0;
+}
 // FUNCTION: BFME2 0x005E2D26 size=32 name=?Rva005E2D26Get@@YAPBDH@Z evidence=?:placeholder tier=A
+const char *Rva005E2D26Get(int page)
+{
+	for (unsigned int i = 0; i < 3; ++i)
+	{
+		if (page == s_pageNames[i].page)
+			return s_pageNames[i].name;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x005E2D46 size=5 name=?rva005E2D46@Rva005E2D46@@QBEHXZ evidence=?:placeholder tier=A
 

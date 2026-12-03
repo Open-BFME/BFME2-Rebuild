@@ -28,16 +28,16 @@ static unsigned int MeshDebugIdCount = 0;
 // FUNCTION: BFME2 0x001495A0 size=204 name=??0MeshClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 MeshClass::MeshClass(void)
 	: Model(NULL),
-	LightEnvironment(NULL),
-	Field_2F4(1.0f, 1.0f, 1.0f),
-	BaseVertexOffset(0),
-	NextVisibleSkin(NULL),
-	MeshDebugId(MeshDebugIdCount++),
-	Field_30C(false),
-	Field_310(0),
-	Field_314(0.0f, 0.0f, 0.0f),
-	Field_320(false)
+	LightEnvironment(NULL)
 {
+	MeshDebugId = MeshDebugIdCount++;
+	Field_2F4 = Vector3(1.0f, 1.0f, 1.0f);
+	BaseVertexOffset = 0;
+	NextVisibleSkin = NULL;
+	Field_30C = false;
+	Field_310 = 0;
+	Field_314 = Vector3(0.0f, 0.0f, 0.0f);
+	Field_320 = false;
 }
 
 // FUNCTION: BFME2 0x00149670 size=16 name=?_bfme_get_factor_product@MeshClass@@UBEMXZ evidence=N:ledger tier=B hypothesis:cohesion
@@ -271,6 +271,14 @@ bool MeshClass::Load_W3D(ChunkLoadClass &cload)
 }
 
 // FUNCTION: BFME2 0x00149F20 size=26 name=?get@Rva00149F20Holder@@QBEHXZ evidence=?:placeholder tier=A
+int MeshClass::Compute_Ram_Size(void) const
+{
+	int size = sizeof(MeshClass);
+	if (Model != NULL) {
+		size += Model->Compute_Ram_Size();
+	}
+	return size;
+}
 
 // FUNCTION: BFME2 0x00149F40 size=52 name=?Get_Obj_Space_Bounding_Sphere@MeshClass@@UBEXAAVSphereClass@@@Z evidence=N:ledger tier=A
 void MeshClass::Get_Obj_Space_Bounding_Sphere(SphereClass &bounds) const

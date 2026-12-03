@@ -8,10 +8,34 @@
 #include <vector>
 #include "Common/GameType.h"
 #include "Common/ICoord2D.h"
+#include "GameClient/TileData.h"
 #include "WWLib/RefCountClass.h"
+
+// World units per height-map cell along X and Y (Zero Hour keeps it in MapObject.h).
+#define MAP_XY_FACTOR (10.0f)
 
 struct DataChunkInfo;
 class DataChunkInput;
+
+struct TargaHeader
+{
+	UnsignedByte idLength;
+	UnsignedByte colorMapType;
+	UnsignedByte imageType;
+	UnsignedByte colorMapSpecification[5];
+	UnsignedShort xOrigin;
+	UnsignedShort yOrigin;
+	UnsignedShort width;
+	UnsignedShort height;
+	UnsignedByte pixelDepth;
+	UnsignedByte descriptor;
+};
+
+class InputStream
+{
+public:
+	virtual Int read(UnsignedByte *buffer, Int numBytes) = 0;
+};
 
 class WorldHeightMap : public RefCountClass
 {
@@ -19,10 +43,12 @@ public:
 	WorldHeightMap();
 	virtual ~WorldHeightMap();
 	virtual bool parseBlendTileData(DataChunkInput &file, DataChunkInfo *info);
+	static Int countTiles(InputStream *stream, Bool *halfTile = 0);
 
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	Bool getCliffState(Int xIndex, Int yIndex) const;
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
@@ -38,6 +64,23 @@ public:
 	UnsignedShort *m_data;
 	std::vector<UnsignedByte> m_cellFlipState;
 	Int m_flipStateWidth;
+
+	static TileData *m_alphaTiles[12];
+
+	UnsignedByte *getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend);
+};
+
+class Gen_0074BA50
+{
+public:
+	Bool bfmeBitA(Int xIndex, Int yIndex) const;
+
+	char m_pad[0x08];
+	Int m_width;
+	Int m_height;
+	char m_pad2[0x34 - 0x10];
+	Int m_flipStateWidth;
+	std::vector<UnsignedByte> m_cellFlipState;
 };
 
 typedef char WorldHeightMapWidthOffset[(offsetof(WorldHeightMap, m_width) == 0x08) ? 1 : -1];

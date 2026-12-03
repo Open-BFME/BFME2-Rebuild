@@ -4,6 +4,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <list>
+#include "Common/UnicodeString.h"
+
+extern _STL::list<UnicodeString> g_briefingNames;
+
 // FUNCTION: BFME2 0x00433B18 size=6 name=?Rva00433B18Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+_STL::list<UnicodeString> &Rva00433B18Get()
+{
+	return g_briefingNames;
+}
 // FUNCTION: BFME2 0x00433C18 size=93 name=?Rva00433C18@@YAXABVUnicodeString@@_N@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00433C18(const UnicodeString &name, bool clear)
+{
+	if (clear)
+		g_briefingNames.clear();
+	if (!name.isEmpty()) {
+		if (_STL::find(g_briefingNames.begin(), g_briefingNames.end(), name) == g_briefingNames.end())
+			g_briefingNames.push_back(name);
+	}
+}
 

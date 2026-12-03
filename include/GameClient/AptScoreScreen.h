@@ -14,6 +14,7 @@
 #include <vector>
 #include "GameClient/BfmeAptGameWindow.h"
 #include "Common/UnicodeString.h"
+#include "Common/AsciiString.h"
 
 // The objectives summary objectiveChecked 0x0051BFF4 reads: a count at +0x04 and one checked byte per objective from +0x28.
 struct AptScoreObjectives
@@ -60,11 +61,11 @@ public:
 	GameWindow *m_renameEntry;						// +0x2A4 "RenameUnitsTextEntry"
 	AptScoreUnit *m_renamedUnit;					// +0x2A8 (the unit being renamed; RenameCancel 0x0051BFD2 clears it)
 	int m_x2AC;										// +0x2AC
-	int m_x2B0;										// +0x2B0
+	AsciiString m_x2B0;								// +0x2B0
 	int m_x2B4;										// +0x2B4
 	int m_x2B8;										// +0x2B8
 	int m_x2BC;										// +0x2BC
-	UnicodeString m_text;							// +0x2C0
+	AsciiString m_text;								// +0x2C0
 };
 typedef char AptScoreScreenSizeCheck[sizeof(AptScoreScreen)==0x2C4 ? 1 : -1];
 

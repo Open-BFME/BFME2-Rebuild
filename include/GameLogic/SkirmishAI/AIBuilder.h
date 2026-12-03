@@ -27,6 +27,7 @@ public:
 	void registerProducedObject(Object *object);	// files a newly owned object under the builders that track its kind
 	void registerBuildable(AIBuildable *buildable);
 	void unRegisterProducedObject(Object *object);
+	void unRegisterBuildable(AIBuildable *buildable);
 	void rva004EC072(TeamPrototype *team);	// forwards to the team builder at +0x90
 	void rva004EC07D(TeamPrototype *team);	// forwards to the team builder at +0x90
 	void rva004EC2D4(ObjectID objectID);	// dozer completion

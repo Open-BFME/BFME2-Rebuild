@@ -48,10 +48,30 @@ TerrainType *TerrainTypeCollection::findTerrain(AsciiString name)
 // FUNCTION: BFME2 0x00317D89 size=243 name=?makeNrmTextureName@@YA?AVAsciiString@@ABV1@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00317F6F size=129 name=??0TerrainType@@QAE@XZ evidence=N:ledger
+TerrainType::TerrainType()
+{
+	m_name.clear();
+	m_texture.clear();
+	m_flag0C = false;
+	m_values.push_back(0);
+	m_next = NULL;
+	m_flag1C = false;
+}
 
 // FUNCTION: BFME2 0x00317FF0 size=93 name=??1TerrainType@@UAE@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0031804D size=81 name=??4TerrainType@@QAEAAV0@ABV0@@Z evidence=N:ledger
+TerrainType &TerrainType::operator=(const TerrainType &that)
+{
+	m_name = that.m_name;
+	m_texture = that.m_texture;
+	m_flag0C = that.m_flag0C;
+	m_values = that.m_values;
+	m_flag1C = that.m_flag1C;
+	m_next = that.m_next;
+	m_namedValues = that.m_namedValues;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0031816C size=151 name=?newTerrain@TerrainTypeCollection@@QAEPAVTerrainType@@VAsciiString@@@Z evidence=N:ledger
 TerrainType *TerrainTypeCollection::newTerrain(AsciiString name)

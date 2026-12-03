@@ -3,7 +3,15 @@
 // object=G006DBB20 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x006DBB20 size=12 name=?getRefCount@AptValue@@QBEIXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+unsigned int AptValue::getRefCount() const
+{
+	return mValueBitfield.mRefCount;
+}
 // FUNCTION: BFME2 0x006DBB30 size=7 name=?getVtblIndex@AptValue@@QBE?AW4AptVirtualFunctionTable_Indices@@XZ evidence=S:strong (caller-this-common-base+position+layout) tier=B hypothesis:mm1-gap-unit
+AptVirtualFunctionTable_Indices AptValue::getVtblIndex() const
+{
+	return mValueBitfield.mType;
+}
 // FUNCTION: BFME2 0x006DBB50 size=10 name=?getGCRootCount@AptValue@@QBEIXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 unsigned int AptValue::getGCRootCount() const
 {
@@ -17,9 +25,17 @@ unsigned int AptValue::getGCRootCount() const
 // FUNCTION: BFME2 0x006DBCC0 size=100 name=?incrementGCRootCount@AptValue@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBD30 size=78 name=?decrementGCRootCount@AptValue@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBD80 size=5 name=?SetDestroyedGC@AptValue@@AAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void AptValue::SetDestroyedGC()
+{
+	mValueBitfield.mDestroyedGC = 1;
+}
 // FUNCTION: BFME2 0x006DBD90 size=5 name=?clear@Rva006DBD90DwordMask@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBDA0 size=10 name=?get@Rva006DBDA0ShrNAndField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBDB0 size=5 name=?apply@Rva006DBDB0DwordOrSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void AptValue::SetReleaseAtEnd()
+{
+	mValueBitfield.mReleaseAtEnd = 1;
+}
 // FUNCTION: BFME2 0x006DBDC0 size=5 name=?clear@AptValue@@QAEXXZ evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBDD0 size=10 name=?get@AptValue@@QBEHXZ evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBDE0 size=110 name=?isXmlNode@AptValue@@QBE_NXZ evidence=X:map request (no_map_row, vtable split, 1 refs) tier=B hypothesis:mm1-gap-unit

@@ -153,9 +153,11 @@ public:
 protected:
 	unsigned short *index_buffer;				// +0x14
 
+	friend class DXWrapper;
 	friend class IndexBufferClass::WriteLockClass;
 	friend class IndexBufferClass::AppendLockClass;
 	friend class DynamicIBAccessClass::WriteLockClass;
+	friend class SortingRendererClass;
 };
 
 #endif

@@ -47,6 +47,12 @@ public:
     bool hasMoreLoops() const;
     bool isPositionalAudio() const;
     unsigned int getSoundClass() const;
+    float getPitchScale() const;
+    float getVolumeScale() const;
+    void reduceDelay(float amount);
+    void setNextPlayPortion(int portion);
+    void rva002D95FE(bool flag);
+    void restartPlayInfo();
     void advanceNextPlayPortion();
     void generatePlayInfo();
     void generateFilename();

@@ -33,9 +33,15 @@ public:
 	virtual ~MaterialInfoClass(void);						// 1: 0x00170130
 
 	int Add_Vertex_Material(VertexMaterialClass *vmat);				// 0x00189670
+	int Add_Texture(const TextureAsset &tex);
 	int Vertex_Material_Count(void) const { return VertexMaterials.Count(); }
 	int Texture_Count(void) const { return Textures.Count(); }
-	VertexMaterialClass *Peek_Vertex_Material(int index) const;			// 0x000636C9
+	VertexMaterialClass *Peek_Vertex_Material(int index) const			// 0x000636C9 (inline; out-of-index reads give NULL)
+	{
+		if (index < VertexMaterials.Count())
+			return VertexMaterials[index];
+		return 0;
+	}
 	VertexMaterialClass *Get_Vertex_Material(int index);				// 0x000B49A8
 	TextureAsset Peek_Texture(int index);				// 0x00135F35
 	void Reset_Texture_Mappers(void);

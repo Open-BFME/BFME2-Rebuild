@@ -16,6 +16,7 @@
 #include "GameLogic/Object/Locomotor.h"
 #include "Common/DisabledTypes.h"
 #include "GameLogic/Object/LocomotorSet.h"
+#include "GameLogic/Object/LocomotorStore.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include "GameLogic/AICommandParms.h"
 #include "GameLogic/Waypoint.h"
@@ -73,6 +74,7 @@
 #include "GameClient/PickAndPlayInfo.h"
 #include "GameClient/CommandXlat.h"
 #include "GameLogic/TurretAI.h"
+#include "Common/INIException.h"
 
 // AIStateMachine state IDs the command handlers set (the numbers retail passes to setState).
 enum
@@ -141,6 +143,16 @@ void AIUpdateInterface::setIgnoreCollisionTime(Int frames)
 // FUNCTION: BFME2 0x00262387 size=36 name=?set@Rva00149E60@@QAEAAV1@HHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x002623C1 size=117 name=?parseTurret@AIUpdateModuleData@@CAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:Z
+// Zero Hour's parseTurret: at most one turret block per AI update.
+void AIUpdateModuleData::parseTurret(INI *ini, void *instance, void *store, const void *userData)
+{
+	const TurretAIData **turret = static_cast<const TurretAIData **>(store);
+	if (*turret)
+		throw INIException(3, "Only one turret to a customer, for now");
+	TurretAIData *data = new TurretAIData;
+	ini->initFromINIMultiProc(data, TurretAIData::buildFieldParse);
+	*turret = data;
+}
 
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -1244,6 +1256,22 @@ void AIUpdateInterface::micropathToPosition(const Coord3D *destination)
 // FUNCTION: BFME2 0x00264237 size=61 name=?Rva00264237Check@@YAHPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00264274 size=234 name=?isQuickPathAvailable@AIUpdateInterface@@QBE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+Bool AIUpdateInterface::isQuickPathAvailable(const Coord3D *destination) const
+{
+	if (!destination)
+		return false;
+	Object *obj = m_object;
+	const Coord3D *from = &obj->m_cachedPos;
+	if (obj->m_contain && obj->getTemplate()->isKindOf(KINDOF_SHIP) && obj->getTemplate()->isKindOf(KINDOF_GARRISON))
+	{
+		static NameKeyType transportKey = TheNameKeyGenerator->nameToKey("TransportShipLocomotorForUnitInteraction");
+		LocomotorSet transportSet;
+		transportSet.addLocomotor(TheLocomotorStore->findLocomotorTemplate(transportKey), false);
+		Pathfinder *pf = TheAI->m_pathfinder;
+		return pf->QuickDoesPathExist(obj, from, destination, &transportSet);
+	}
+	return TheAI->m_pathfinder->QuickDoesPathExist(obj, from, destination, 0);
+}
 
 // FUNCTION: BFME2 0x0026435E size=506 name=?getLocomotorDistanceToGoal@AIUpdateInterface@@QAEMXZ evidence=N:ledger tier=B hypothesis:name:invented
 
@@ -1882,6 +1910,13 @@ UnsignedInt AIUpdateInterface::getMoodMatrixActionAdjustment(MoodMatrixAction ac
 // Edges: left=rests-on:veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x00265143 size=48 name=?rva00265143@AIUpdateInterface@@QAEHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+// The number of queued goal-path points in two particular machine states, else zero.
+Int AIUpdateInterface::rva00265143()
+{
+	if (getCurrentStateID() == 6 || getCurrentStateID() == 0x43)
+		return m_stateMachine->m_goalPath.size();
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00265667 size=26 name=?rva00265667@AIUpdateInterface@@QAEXPBVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 void AIUpdateInterface::rva00265667(const Coord3D *pos, Int cmdSource)
@@ -2280,6 +2315,41 @@ void AIUpdateInterface::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x0026872B size=471 name=?findNearestLabeledContactPointOnTarget@AIUpdateInterface@@QAE_NPAVObject@@PAVCoord3D@@PBU3@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Tries each of the module data's special contact point names on the target until one yields a position.
+Bool AIUpdateInterface::findNearestLabeledContactPointOnTarget(Object *target, Coord3D *result, const Coord3D *workingPos, Bool skipCollideTest)
+{
+	if (g_bfmeDockingTraceActive)
+	{
+		Object *obj = getObject();
+		if (theLogicRandomLogFile)
+		{
+			theLogicRandomLogFile->addLine("      AIUpdateInterface::findNearestLabeledContactPointOnTarget BEGIN: Object %s(%d), target %s(%d), workingPos %g,%g,%g, skipCollideTest=%s",
+				obj->getTemplate()->getName().str(), obj->getID(),
+				target ? target->getTemplate()->getName().str() : "NULL", target ? target->getID() : 0,
+				workingPos->x, workingPos->y, workingPos->z, skipCollideTest ? "TRUE" : "FALSE");
+		}
+	}
+
+	const AIUpdateModuleData *data = getAIUpdateModuleData();
+	for (_STL::vector<AsciiString>::const_iterator it = data->m_specialContactPoints.begin(); it != data->m_specialContactPoints.end(); ++it)
+	{
+		if (g_bfmeDockingTraceActive && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("        handling contactPointName %s", it->str());
+		if (target->getWorldspaceBestContactPoint(result, workingPos, it->str(), 0, 0, skipCollideTest))
+		{
+			if (g_bfmeDockingTraceActive && theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("        handling contactPointName %s succeeded - result=%g,%g,%g, RETURN TRUE",
+					it->str(), result->x, result->y, result->z);
+			return true;
+		}
+		if (g_bfmeDockingTraceActive && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("        handling contactPointName %s failed", it->str());
+	}
+	if (g_bfmeDockingTraceActive && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("        end of contactPoints. return FALSE");
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x00268902 size=29 name=?Rva00268902@PoolMember@@QAEXXZ evidence=?:placeholder tier=A
 

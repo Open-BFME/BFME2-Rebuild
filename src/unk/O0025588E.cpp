@@ -10,6 +10,12 @@
 
 // FUNCTION: BFME2 0x0025588E size=91 name=??0TooltipUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+TooltipUpgradeModuleData::TooltipUpgradeModuleData()
+{
+	m_displayName = AsciiString::TheEmptyString;
+	m_description = AsciiString::TheEmptyString;
+}
+
 // FUNCTION: BFME2 0x002558E9 size=84 name=?friend_newModuleData@TooltipUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
 
 ModuleData *TooltipUpgradeModuleData::friend_newModuleData(INI *ini)

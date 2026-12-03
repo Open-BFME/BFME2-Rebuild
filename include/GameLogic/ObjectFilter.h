@@ -13,12 +13,14 @@ class Object;
 #include "Common/BitFlags.h"
 class Player;
 class ThingTemplate;
+class Xfer;
 
 class ObjectFilter
 {
 public:
 	ObjectFilter();
  void initFromStorages(KindOfMaskType,KindOfMaskType);
+	void initFromStorages(KindOfMaskType);
 	// 0x00362192 is address-named: retail's module-data constructor passes it a KindOf list and a storage.
 	void rva00362192(KindOfMaskType,KindOfMaskType);
  bool testKindOf(const KindOfMaskType *,const Player *,const Player *);
@@ -33,6 +35,8 @@ public:
 	// 0x00360CED: the filter has been set (Weapon::computeStatus 0x002CC422 and
 	// getRemainingAmmo 0x002CC578 test the template's ProjectileFilterInContainer).
 	Bool isValid() const;
+	// Saves or loads the filter (Command::xfer calls it for each stored bonus).
+	void DoXfer(Xfer *xfer);
 
 private:
 	friend void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);

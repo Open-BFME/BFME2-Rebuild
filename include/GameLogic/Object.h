@@ -29,6 +29,7 @@
 #include "Common/GameType.h"
 #include "Common/Thing.h"
 #include "Common/Snapshot.h"
+#include "shroudmanager/PartitionData.h"
 #include "shroudmanager/ShroudObjectClient.h"
 #include "partitionmanager/PartitionClient.h"
 #include "collisionmanager/CollisionClient.h"
@@ -76,17 +77,6 @@ class FiringTracker;
 class Coord2D;
 class ProductionUpdateInterface;
 class Module;
-// The shroud manager's per-object data (WorldBuilder's ShroudManager::Data;
-// the map spells it PartitionData). Only the call Object makes is declared.
-enum ObjectShroudStatus;
-enum CellShroudStatus;
-class PartitionData
-{
-public:
-	void makeDirty();						// 0x0073A0F0
-	void friend_updateCellsTouched();		// 0x0073B250 (Object::updateShroudNow 0x0028C11A)
-	ObjectShroudStatus getShroudedStatus(Int playerIndex);	// 0x0073A6D0
-};
 class ObjectSMCHelper;
 class FoundationAIUpdateInterface;
 class BloodthirstyUpdateInterface;
@@ -183,6 +173,7 @@ public:
     BehaviorModule *rva0028F2C4(int key) const;	// 0x0028F2C4 (Object.cpp); ActivateModuleSpecialPower::SetWakeState looks up a module by key
     void rva0028C2DD(Coord3D *) const;
     void rva0029660C(const Coord3D *,int);
+    void rva0029A12B();
     void rva0028DA28();
     void onReducedToRubble();	// 0x00298E6A: what the structure-rubble helper 0x004BDA67 tail-jumps to
     void rva0028DAB9();	// 0x0028DAB9 (ActiveBody structure-rubble helper 0x004BDA67, template CommandPointBonus > 0)
@@ -289,6 +280,7 @@ public:
 	// Walkers over the behavior modules (+0x244) through BehaviorModuleInterface slots.
 	void rva0028AB4E() const;							// 0x0028AB4E: each create interface's slot 2
 	void rva0028B72A() const;							// 0x0028B72A: each behavior's slot 44
+	void setBehaviorsCurseFraction(Real fraction);		// each behavior's slot 43
 	ProductionUpdateInterface *getProductionUpdateInterface();	// 0x0028BC94 (map: placeholder): the first slot-28 answer
 	// 0x0028BC58 optionally checks the answer through ProductionUpdateInterface slot 30.
 	ProductionUpdateInterface *getProductionUpdateInterface(Bool checkProductionState);
@@ -515,6 +507,8 @@ public:
 	Bool isVisibleToPlayer(void *player, Int flag);	// 0x00294471 (EmotionTrackerUpdate::TauntPointFilter::Allow 0x004B0FEB)
 	Bool rva0028F44C(const Object *source) const;	// 0x0028F44C (Armor::adjustDamage 0x001D90A1: the source flanks this object)
 	Real getLocomotorSpeed() const;	// 0x0028AC7D (StealthUpdate::rva00373F59 0x00373F59)
+	signed char getCrushableLevel() const;	// 0x0028CE7B (ToppleUpdate::onCollide compares it with the other object's crusher level)
+	char getCrusherLevel();	// 0x00294815 (ToppleUpdate::onCollide)
 	void replaceModelConditionFlags(const Int *flags, Bool forceDrawableUpdate);	// 0x0028CFF5 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	void forceRefreshSubObjectUpgradeStatus() const;	// 0x0028B3D7 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	// (ActiveBody::setCorrectDamageState 0x004BE8BD, loadPostProcess 0x004BF40F):
@@ -540,6 +534,7 @@ public:
 	void removeAttributeModifierFromPool(const AsciiString &name);	// 0x0028EB42
 	void setCommandSetStringOverride(const AsciiString &name);	// 0x0029336F: the command-set override the upgrade applies
 	Bool hasCommandButton(const CommandButton *button);	// 0x002922D9: whether the button is one of this object's own (its special power's module, then the command set named by rva00290E67); map row ?rva002922D9@Object@@QAE_NPBVCommandButton@@@Z (?:placeholder)
+	Bool hasCommandOfType22();	// 0x00391994: whether any button of the object's command set has command type 22; BuildAssistant::sellObject gates on it
 	void doCommandButton(const CommandButton *button, Int arg, Bool flag);	// 0x00296749
 	void doCommandButtonAtPosition(const CommandButton *button, const Coord3D *pos, Int arg, Int flag);	// 0x00297149
 	void rva00297000(const CommandButton *button, Object *obj, Int arg, Int flag);	// 0x00297000
@@ -583,6 +578,8 @@ public:
 	void setNextPosition(const Coord3D *pos) { m_hasNextPosition=true; m_nextPosition=*pos; }
 	// Rowed methods with unrecovered names.
 	void rva00293105();										// 0x00293105
+	Bool rva0023D39F() const;								// 0x0023D39F
+	Bool rva0023D3A7() const;								// 0x0023D3A7
 	void rva0023D3AF(void *arg);								// 0x0023D3AF
 	void rva00346C53(ObjectStatusTypes bit, Bool set);			// 0x00346C53
 	void rva00294C1A(Object *victim, Bool flag, Real amount);	// 0x00294C1A
@@ -594,6 +591,7 @@ public:
 	void replaceModelConditionFlagsForHorde(const int *flags, Bool forceDrawableUpdate);
 	Bool rva0028C264(Int *out, Int value);					// 0x0028C264
 	Object *rva002931F5(Bool checkProducer);					// 0x002931F5
+	void rva0029130C(Int value);
 	Real rva002615E3(const Coord3D *pos);				// 0x002615E3 (map: placeholder owner Rva000CBA20): squared distance in x and y from the position (+0x38) to pos
 	CanAttackResult getAbleToUseWeaponAgainstTarget(AbleToAttackType t, const Object *victim, const Coord3D *pos, CommandSourceType cmdSource) const;	// 0x0028AF2B
 	UnsignedByte rva0028F326(UnsignedInt arg, Real range);	// 0x0028F326 (map: placeholder owner Rva0028F326Owner; ecx is the object); StealthUpdate setWakeupIfInRange 0x00373DBE calls it
@@ -639,8 +637,8 @@ public:
 	const _STL::vector<GeometryInfo> *m_additionalGeometry;	// 0x108 indexed by getAdditionalGeometryInfo 0x00290EAB (0x5C elements)
 	ModelConditionFlags m_modelConditions;			// 0x10C, 0x4C bytes
 	Matrix3D m_158;									// 0x158
-	int m_188;										// 0x188
-	unsigned char m_18c[0x0C];						// 0x18C
+	int m_188;       										// 0x188
+	Vector3 m_18c;							// 0x18C
 	Coord3D m_nextPosition; // 0x198, PhysicsBehavior next path position
 	Bool m_1a4;										// 0x1A4
 	Bool m_1a5;										// 0x1A5

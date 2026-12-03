@@ -16,9 +16,9 @@
 #include <vector>
 #include "GameClient/AptCallbackHost.h"
 
-struct AptMpGameRulesWidgets;						// a vector of gadget pointers (the two vectors at +0x64 and +0x70)
-class GameInfoTarget;
 class GameWindow;
+struct AptMpGameRulesWidgets : public _STL::vector<GameWindow *> {};	// a vector of gadget pointers (the two vectors at +0x64 and +0x70)
+class GameInfoTarget;
 class GameInfo;
 
 class AptMpGameRules : public AptCallbackHost
@@ -40,6 +40,7 @@ public:
 	void PopulateCheckBoxes();
 	void InitGadgets(const char *, void *, GameWindow *);
 	void rva0057EF18();
+	void SetRuleSet(int);
 	void rva0057EF46(AptMpGameRulesWidgets *, const char *, GameWindow *);
 	void Reset(const char *);
 	void rva0057E779(int, int);									// Stores a rule value and refreshes its gadget

@@ -6,12 +6,54 @@
 // Hypothesis rules: hypothesis:K
 #include "Common/AreaPolygon.h"
 // FUNCTION: BFME2 0x0030B395 size=60 name=?Rva0030B395Equal@@YA_NPBM00@Z evidence=?:placeholder tier=B hypothesis:K
+Bool Rva0030B395Equal(const Real *first, const Real *last, const Real *other)
+{
+	for (; first != last; first += 2, other += 2)
+	{
+		if (first[0] != other[0] || first[1] != other[1])
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0030B3D1 size=478 name=?rva0030B3D1@AreaPolygonBase@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030B5AF size=233 name=?rva0030B5AF@@YA_NPBURva0030B7C2Point@@PAVAreaPolygonBase@@@Z evidence=?:placeholder tier=B hypothesis:K
+Bool rva0030B5AF(const Rva0030B7C2Point *point, AreaPolygonBase *polygon)
+{
+	const BfmeE8 *points = &polygon->m_points[0];
+	Int count = polygon->m_points.size();
+	Bool inside = false;
+	for (Int i = 0; i < count; ++i)
+	{
+		Rva0030D111Point current;
+		Rva0030D111Point previous;
+		current.x = points[i].x;
+		current.y = points[i].y;
+		Int previousIndex = i > 0 ? i - 1 : count - 1;
+		previous.x = points[previousIndex].x;
+		previous.y = points[previousIndex].y;
+		if (current.y == previous.y)
+			continue;
+		if (point->x > current.x && point->x > previous.x)
+			continue;
+		if (current.y > previous.y)
+			swapPoints(current, previous);
+		if (point->y > previous.y || point->y <= current.y)
+			continue;
+		if ((previous.x - current.x) * (point->y - current.y) >= (point->x - current.x) * (previous.y - current.y))
+			inside = !inside;
+	}
+	return inside;
+}
 
 // FUNCTION: BFME2 0x0030B6A6 size=61 name=?Rva0030B6A6Equal@@YAHPBURva0030B6A6Range@@0@Z evidence=?:placeholder tier=B hypothesis:K
+Int Rva0030B6A6Equal(const Rva0030B6A6Range *left, const Rva0030B6A6Range *right)
+{
+	if ((left->end - left->begin) == (right->end - right->begin) && Rva0030B395Equal(&left->begin->x, &left->end->x, &right->begin->x))
+		return 1;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0030B6E3 size=35 name=?rva0030B6E3@AreaPolygonBase@@QAE?AURegion2D@@XZ evidence=?:placeholder tier=A
 Region2D AreaPolygonBase::rva0030B6E3()
