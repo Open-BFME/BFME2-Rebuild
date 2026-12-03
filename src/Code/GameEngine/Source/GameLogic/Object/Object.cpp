@@ -764,6 +764,10 @@ const WeaponSetFlags &Object::getWeaponSetFlags() const
 }
 
 // FUNCTION: BFME2 0x0028B7B5 size=12 name=?get@Rva0028B7B5CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Object::hasWeaponLockStatus() const
+{
+	return m_weaponSet.m_currentWeaponLockedStatus != 0;
+}
 
 // FUNCTION: BFME2 0x0028B7C1 size=7 name=?get@Rva0028B7C1DwordField@@QBEHXZ evidence=?:placeholder tier=A
 
