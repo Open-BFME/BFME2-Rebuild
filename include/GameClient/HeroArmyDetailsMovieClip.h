@@ -6,12 +6,10 @@
 #include "GameClient/AptCallbackAdders.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GameText.h"
-#include "Draft/StrategicHUD/ArmyDetailsMovieClip.h"
+#include "GameClient/ArmyDetailsMovieClip.h"
 
 namespace StrategicHUD
 {
-class ArmyDetailsPanel;
-
 // The hero variant of the army details panel keeps its own Impl after
 // the base panel state.
 class HeroArmyDetailsMovieClip : public ArmyDetailsMovieClip
@@ -39,7 +37,6 @@ public:
 	void showLeaderRankProgress(float progress);
 
 private:
-	ArmyDetailsPanel *m_panel;
 	Impl *m_impl;
 };
 
