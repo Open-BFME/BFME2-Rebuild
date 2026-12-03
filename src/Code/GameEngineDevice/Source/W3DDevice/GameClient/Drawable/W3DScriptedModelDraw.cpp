@@ -23,10 +23,12 @@ void rva000C48DB(void*,void*,void*,void*);
 #include "WW3D2/VertexMaterialClass.h"
 #include "WW3D2/HLodClass.h"
 #include "WW3D2/Shadow.h"
+#include "WWMath/Matrix3D.h"
 #include "GameLogic/Object.h"
 #include "Lib/trig.h"
 #include <math.h>
 #include <stdio.h>
+#include "Common/RandomValue.h"
 
 #define PI 3.14159265359f
 #define TWO_PI 6.28318530718f
@@ -97,6 +99,13 @@ void Rva000B2BFFClamp(Real *angle, Real target)
 // FUNCTION: BFME2 0x000B2DE3 size=40 name=?Rva000B2DE3_ParseShadowBool@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B2E14 size=21 name=?releaseShadows@W3DModelDraw@@UAEXXZ evidence=N:ledger tier=A
+void W3DScriptedModelDraw::releaseShadows()
+{
+	if (m_shadow != NULL)
+		m_shadow->release();
+	m_shadow = NULL;
+}
+
 
 // FUNCTION: BFME2 0x000B2E29 size=35 name=?setShadowsEnabled@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
 void W3DScriptedModelDraw::setShadowsEnabled(Bool enable)
@@ -156,6 +165,16 @@ void W3DScriptedModelDraw::setTerrainDecalOpacity(Real opacity)
 // FUNCTION: BFME2 0x000B356F size=218 name=?rva000B356F@Rva000B356F@@QAE_NPAVOBBoxClass@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B3649 size=133 name=?rva000B3649@Rva000B3649@@QAE_NHPAURva000B3649Out@@@Z evidence=?:placeholder tier=A
+Bool W3DScriptedModelDraw::getCurrentWorldspaceClientBonePositions(const char *boneName, Matrix3D &transform) const
+{
+	if (!m_renderObject)
+		return false;
+	Int boneIndex = m_renderObject->Get_Bone_Index(boneName);
+	if (boneIndex == 0)
+		return false;
+	transform = m_renderObject->Get_Bone_Transform(boneIndex);
+	return true;
+}
 
 // FUNCTION: BFME2 0x000B36CE size=111 name=?Rva000B36CECountSharedEdges@@YAHHHPBURva000B36CEPackedEntry@@HPBH@Z evidence=?:placeholder tier=A
 
@@ -224,6 +243,11 @@ void W3DScriptedModelDraw::setPauseAnimation(Bool pauseAnim)
 // FUNCTION: BFME2 0x000B3E82 size=20 name=?rva000B3E82@Rva000B3E82@@QAEXE@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B3E96 size=29 name=?rva000B3E96@W3DScriptedModelDraw@@QAEHH@Z evidence=?:placeholder tier=A
+Int W3DScriptedModelDraw::slot67(Int count)
+{
+	return GetGameClientRandomValue(0, count - 1,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngineDevice\\Source\\W3DDevice\\GameClient\\Drawable\\W3DScriptedModelDraw.cpp", 10488);
+}
 
 // FUNCTION: BFME2 0x000B3EB3 size=20 name=?rva000B3EB3@ModelConditionFlags@@QBE_NXZ evidence=?:placeholder tier=A
 Bool ModelConditionFlags::rva000B3EB3() const
@@ -306,6 +330,10 @@ Real Object::GetRelativeAngle(const Coord3D *pos) const
 // FUNCTION: BFME2 0x000B4682 size=129 name=?bfmeAssign@Gen_0075EF90@@QAEAAV1@ABV1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B4703 size=547 name=?preMul@Matrix3D@@QAEXABV1@@Z evidence=N:ledger tier=A
+void Matrix3D::preMul(const Matrix3D &that)
+{
+	mul(that, *this);
+}
 
 // FUNCTION: BFME2 0x000B4926 size=21 name=?rva000B4926@Rva000B4926@@QBEABVAsciiString@@XZ evidence=?:placeholder tier=A
 

@@ -35,6 +35,7 @@ struct IRegion2D;
 struct ViewLocation
 {
 	ViewLocation();				// 0x0029B2E7 (row in InGameUI.cpp)
+	void init(Real x, Real y, Real z, Real angle, Real pitch, Real zoom, Real unk0x1C);	// 0x0025E9DE (Zero Hour's ViewLocation::init plus the extra float)
 	bool m_valid;				// +0x00
 	Coord3D m_pos;				// +0x04
 	Real m_angle;				// +0x10
@@ -66,6 +67,8 @@ public:
 	CameraMarker *replaceCameraMarker(CameraMarker *marker);	// 0x0025F342 (swaps in the marker with the same name, returns the old one or 0)
 	void removeCameraMarker(const CameraMarker *marker);		// 0x0025F3AE (unlinks and deletes the marker with the same name)
 
+	void resetState();							// 0x0025EF23: restores the camera members to their defaults (the shared tail of init and reset)
+
 	virtual ~View();							// slot 0, deleting dtor 0x0025EFF1
 protected:
 	virtual void loadPostProcess() {}			// slot 1, the shared empty body 0x000B3FD0
@@ -81,7 +84,7 @@ public:
 	virtual Bool slot8();	// slot 8, target 0x0008BB0A: returns whether the zoom limits are active
 	virtual Drawable * pickDrawable(const ICoord2D *screen, Bool forceAttack, Int pickType) = 0;	// slot 9, W3DView 0x0008B1E5
 	virtual Int iterateDrawablesInRegion(IRegion2D *screenRegion, Bool (*callback)(Drawable *, void *), void *userData) = 0;	// slot 10, W3DView 0x00086245
-	virtual void slot11();	// slot 11, target 0x000D1407 (name and signature not evidenced)
+	virtual void drawDebugLine(const Coord3D *start, const Coord3D *end, UnsignedInt color);	// slot 11, target 0x000D1407 (a shared `ret 0xC` stub; role name, evidence the box emission volume's debug draw 0x0055CFF0 passes two points and a color)
 	virtual void drawDebugCircle(const Coord3D *position, Real radius, UnsignedInt color);	// slot 12, target 0x000D1407 (a shared `ret 0xC` stub: three stack arguments; role name, evidence ActiveBody 0x004BF9ED: `TheTacticalView->slot12(&pos, radius, 0xFFFF8000)` when a debug flag is set)
 	virtual void getScreenCornerWorldPointsAtZ(Coord3D *topLeft, Coord3D *topRight, Coord3D *bottomLeft, Coord3D *bottomRight, Real z);	// slot 13, View 0x0025EC22
 	virtual void setWidth(Int width);	// slot 14, W3DView 0x00087B81
@@ -223,7 +226,7 @@ public:
 	virtual void slot148(Bool flag);	// slot 148, target 0x0047A69C; ScriptActions 0x003BCFF5 (name not evidenced)
 	virtual void slot149(Bool flag);	// slot 149, target 0x0047A69C; ScriptActions 0x003BD003 (name not evidenced)
 	virtual void slot150(Bool flag);	// slot 150, target 0x0047A69C; ScriptActions 0x003BD011 (name not evidenced)
-	virtual void slot151();	// slot 151, target 0x0056DE1F (name and signature not evidenced)
+	virtual View *slot151(View *next);	// slot 151, target 0x0056DE1F; Display::rva0025C134 passes the current list head and stores the result (Zero Hour prependViewToList)
 	virtual View *getNextView();	// slot 152, target 0x005801F2: `mov eax,[ecx+4]; ret`, the next view of the display's list (Display::reset 0x0025D9E3 walks the list with it); Zero Hour's name
 
 	View *m_next;				// +0x04 (0 in the constructor)

@@ -71,6 +71,17 @@ UnicodeString SkirmishPreferences::Rva0043BB88()
 
 // FUNCTION: BFME2 0x0043BBB6 size=84 name=?Rva0043BBB6@SkirmishPreferences@@QAEHVUnicodeString@@@Z evidence=?:placeholder
 
+int SkirmishPreferences::Rva0043BBB6(UnicodeString user)
+{
+	int index = 0;
+	for (_STL::list<UnicodeString>::iterator it = m_userNames.begin(); it != m_userNames.end(); ++it, ++index)
+	{
+		if (user == *it)
+			return index;
+	}
+	return -1;
+}
+
 // FUNCTION: BFME2 0x0043BC0A size=300 name=?getGameInfo@SkirmishPreferences@@QAE_NXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0043BD36 size=256 name=?rva0043BD36@SkirmishPreferences@@QAEXXZ evidence=?:placeholder

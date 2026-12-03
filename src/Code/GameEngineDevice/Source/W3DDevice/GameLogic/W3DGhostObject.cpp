@@ -138,6 +138,10 @@ void W3DGhostObjectManager::setLocalPlayerIndex(Int index)
 // FUNCTION: BFME2 0x00063693 size=11 name=?ShroudSetData@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006369E size=10 name=?ShroudSetData@GhostObject@@UAEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void GhostObject::ShroudSetData(PartitionData *data)
+{
+	m_partitionData = data;
+}
 
 // FUNCTION: BFME2 0x000636A8 size=11 name=?ShroudGetData@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -248,6 +252,29 @@ void W3DGhostObjectManager::removeGhostObject(GhostObject *ghost)
 }
 
 // FUNCTION: BFME2 0x00063B1E size=148 name=?addGhostObject@W3DGhostObjectManager@@UAEPAVGhostObject@@PAVObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+GhostObject *W3DGhostObjectManager::addGhostObject(Object *object)
+{
+	if (m_lockGhostObjects || m_saveLockGhostObjects)
+		return 0;
+
+	W3DGhostObject *mod = m_freeModules;
+	if (mod)
+		m_freeModules = mod->m_nextSystem;
+	else
+		mod = new W3DGhostObject;
+
+	mod->m_prevSystem = 0;
+	mod->m_nextSystem = m_usedModules;
+	if (m_usedModules)
+		m_usedModules->m_prevSystem = mod;
+	m_usedModules = mod;
+
+	mod->m_parentObject = object;
+	mod->m_drawableInfo.m_drawable = 0;
+	mod->m_drawableInfo.m_ghostObject = mod;
+
+	return mod;
+}
 
 // FUNCTION: BFME2 0x00063C33 size=21 name=?detach@Rva006BD6C0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

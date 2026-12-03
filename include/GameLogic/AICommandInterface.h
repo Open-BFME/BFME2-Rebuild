@@ -19,6 +19,11 @@ enum GuardMode;
 class Rva003427DD;	// the map's placeholder spelling of aiGoProne's record type (a DamageInfo at its call sites)
 struct AICommandParms;
 
+enum
+{
+	NO_MAX_SHOTS_LIMIT = 0x7fffffff	// maxShotsToFire value meaning unlimited
+};
+
 class AICommandInterface
 {
 public:

@@ -21,6 +21,7 @@ struct _TextData
 	bool m_centered;	// +0x04
 };
 typedef struct _TextData TextData;
+inline TextData *getTextData(GameWindow *window) { return (TextData *)window->winGetUserData(); }
 
 class AsciiString;
 class UnicodeString;

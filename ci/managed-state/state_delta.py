@@ -1315,6 +1315,23 @@ GRAPH_CHANGES += (WAVE2_SPEED_GRAPH,) + tuple(
 )
 GRAPH_PATHS |= set(WAVE2_SPEED_GRAPH)
 
+GATES_C_LINKAGE_GRAPH = {
+    'tools/gates/README.md': ('96b1d3d3bbad05f12f115b79f23e935c84b16dfcd15d43994877fdc7b832df50', '700d97e6adebdf8ef45ac3e148fbad41c578985bf05bc5d779bc9c1ed54fa04f'),
+    'tools/gates/ledger_runtime_names.py': ('a6072aa277b6ab65eca533eb0b93d07a107f6a1cf84a831abdc75b04fefa3445', '2b62ab30dd862af75e09b48d5a056b07dbb5215da8b78edca48c8d7795d31833'),
+    'tools/gates/rules.py': ('3914923d49f6beb8bd7bc778fce5ba6a61be63930d561260c106a06d4b1f4ec0', '2f62bb2eb0479432a5490d49cfcba149c09c391c7030db1941f94bd745374a79'),
+    'tools/gates/test_gate.py': ('7fef78228c245a95d7785bc10bb7e827a3da61c6c6b4dad7291b9c76107ed31a', '4dee63a278c77f9892e83ed16489ba945a4f7f56787d7bba399122f12615643c'),
+    'tools/gates/test_ledger_runtime_names.py': ('ad9ad1dcfd805a4fb481ece2d2088cbb6a7c9de00c697d191a655e54b0094894', 'e25b0f990474fb061832c5725f400eb7d3f0aeb067b151a26f5db36290df695f'),
+    'tools/gates/test_public_delivery.py': ('76e40a3712f05db67580d5673a702c146e6bfe73c6a09f269fac2e4557d3d5a3', '54eb0212486ec1a148e156a953cc5ad3320c2123920e504c2e5c8a5b76ce85d1'),
+}
+GRAPH_CHANGES += (GATES_C_LINKAGE_GRAPH,) + tuple(
+    advance_graph(previous, GATES_C_LINKAGE_GRAPH)
+    for previous in GRAPH_CHANGES
+    if (previous.keys() & GATES_C_LINKAGE_GRAPH.keys())
+    and all(previous[path][1] == GATES_C_LINKAGE_GRAPH[path][0]
+            for path in previous.keys() & GATES_C_LINKAGE_GRAPH.keys())
+)
+GRAPH_PATHS |= set(GATES_C_LINKAGE_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2

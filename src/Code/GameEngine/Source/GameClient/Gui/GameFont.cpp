@@ -241,6 +241,15 @@ void FontLibrary::reset()
 }
 
 // FUNCTION: BFME2 0x00218C2B size=87 name=?rva00218C2B@Rva00218C2B@@QAEHABVAsciiString@@@Z evidence=?:placeholder
+FontSubstitutionList *FontLibrary::findOrAddSubstitutions(const AsciiString &name)
+{
+    FontSubstitutionMap::iterator found = m_substitutions.find(name);
+    if (found == m_substitutions.end()) {
+        m_substitutions[name] = new FontSubstitutionList;
+        found = m_substitutions.find(name);
+    }
+    return found->second;
+}
 
 // FUNCTION: BFME2 0x00218C82 size=336 name=?ParseFontDefaultSettings@FontLibrary@@SAXPAVINI@@@Z evidence=N:ledger
 

@@ -73,11 +73,25 @@ struct AptCharacterAnimationInst : AptCharacterInst
 // (0x006E1540) touches is recovered: the text buffer at +0x20 (given back through the host free callback with size 2; the shared empty buffer
 // at VA 0x00DDC2E0 is never freed) and a state word at +0x6C. Nothing may embed it.
 // The text field character definition: the initial text of a bound field sits at +0x34 (0x006EBE60 reads it).
+// Size 64 bytes (MovieClip.createTextField takes a block of that size from the Apt block pool and fills every word but the last).
 struct AptTextCharacterDefinition
 {
-    char reserved00[0x34];
-    const char *pDefaultText; // 0x34
+    int type;                  // 2, a text field
+    AptCharacter *pParentAnim; // the movie the character belongs to
+    float bounds[4];           // left, top, right, bottom
+    int nFontID;               // the font character's slot in the movie's apCharacters, -1 for none (TextField.getTextFormat
+    int align;                 // 
+    int field20;               // 
+    float fontSize;            // 12 for a created field
+    int field28;               // 
+    int field2C;               // 
+    int field30;               // 
+    const char *pDefaultText;  // 
+    int field38;               // 
+    int field3C;               // 
 };
+
+typedef char AptTextCharacterDefinitionSize[(sizeof(AptTextCharacterDefinition) == 0x40) ? 1 : -1];
 
 struct AptTextInst
 {
@@ -92,7 +106,22 @@ struct AptTextInst
     char reserved10[8];
     EAStringC mText;     // 0x18: the displayed text
     EAStringC mVariable; // 0x1C: the bound variable name
-    void *pText;    // 0x20
-    char reserved24[0x48];
+    char *pText;    // the text buffer (the shared empty buffer is a char)
+    int color;      // TextField.getTextFormat reports it when the field's own format has none
+    char reserved28[8];
+    int field30;    // -1 for a created field
+    unsigned int field34; // opaque black for a created field
+    char reserved38[4];
+    int align;      // set by TextField.setTextFormat, reported by getTextFormat
+    char reserved40[4];
+    int field44;    // 
+    int field48;    // 
+    char reserved4C[4];
+    float bounds[4]; // left, top, right, bottom (copied from the character by MovieClip.createTextField)
+    float size;     // the font size (setTextFormat keeps it at 1 or more)
+    int nFontID;    // the character's font slot
+    struct AptTextFormatData *pFormat; // the field's own format state, made on first use by setTextFormat/getTextFormat
     int field6C;    // 0x6C
+    char reserved70[4];
+    unsigned int field74; // flag bits (a created field sets bit 0 and clears bits 1 and 2)
 };

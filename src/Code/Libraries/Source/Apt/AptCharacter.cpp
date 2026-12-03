@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6
 // cl-arch: x87
 #include "Apt/AptCIH.h"
 #include "Apt/AptSpriteInstBase.h"
@@ -59,7 +59,7 @@ void rva006ffce0(AptValue *value, EAStringC &name); // (AptActionInterpreter.cpp
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Conflicting placement evidence (W-in-F).
 // Hypothesis rules: hypothesis:contradicted-by-W, hypothesis:padding
-extern void *g_aptDrawRenderingUnitSlot; // VA 0x00E177A8 (gAptFuncs.pfnDrawRenderingUnit)
+extern void (__cdecl *g_aptDrawRenderingUnitSlot)(unsigned int shapeId, void *argument); // VA (gAptFuncs.pfnDrawRenderingUnit)
 // FUNCTION: BFME2 0x006EBD30 size=148 name=?render@Rva006EBD30@@QAEXPAVAptRenderingContext@@PAX1@Z evidence=?:placeholder tier=A
 void AptCharacter::render(AptRenderingContext *context, void *argument, void *matrix)
 {
@@ -74,7 +74,7 @@ void AptCharacter::render(AptRenderingContext *context, void *argument, void *ma
             if (g_bfmeAptBreakOnAssertAtDDC01C)
                 APT_ASSERT_BREAK();
         }
-        ((void (__cdecl *)(unsigned int, void *))g_aptDrawRenderingUnitSlot)(shape.nShapeId, argument);
+        g_aptDrawRenderingUnitSlot(shape.nShapeId, argument);
         break;
     case 11:
         break;
@@ -331,7 +331,7 @@ AptValue *Rva006EC3E0LoadMovie(AptValue *self, int nParams)
         movie = url;
         if (length >= 4)
             movie.rva006D54B0(length - 4, 4);
-        rva006ffce0((AptValue *)self->checkedCIH(false), url);
+        rva006ffce0(self->checkedCIH(false), url);
         g_pAptLinker->Load(movie, url);
     }
     return gpUndefinedValue;
@@ -359,7 +359,7 @@ AptValue *rva006ec670(AptValue *self, int nParams)
     AptValue *p1 = g_aptNativeInterpreter.stack.At(1);
     AptValue *p2 = (nParams >= 3) ? g_aptNativeInterpreter.stack.At(2) : 0;
     int depth = p1->toInteger() + 0x4000;
-    g_aptNativeInterpreter.rva007092F0((AptCIH *)self->checkedCIH(false), 0, (AptValue *)self->checkedCIH(false), p0, depth, p2);
+    g_aptNativeInterpreter.rva007092F0((AptCIH *)self->checkedCIH(false), 0, self->checkedCIH(false), p0, depth, p2);
     return gpUndefinedValue;
 }
 
@@ -443,7 +443,7 @@ AptValue *Rva006EC900StartDrag(AptValue *self, int count)
     return gpUndefinedValue;
 }
 
-extern "C" int (__cdecl *pointHitTestCallback)(float x, float y, void *pTarget); // VA 0x00E177B4 (the map's _pointHitTestCallback; retail assert text gAptFuncs.pfnPointHitTest)
+extern int (__cdecl *pointHitTestCallback)(float x, float y, AptValue *pTarget); // retail assert text: gAptFuncs.pfnPointHitTest
 // FUNCTION: BFME2 0x006ECA70 size=431 name=?Rva006ECA70PointHitTest@@YAPAVAptValue@@PAXH@Z evidence=?:placeholder tier=A
 AptValue *Rva006ECA70PointHitTest(void *self, int count)
 {
@@ -472,7 +472,7 @@ AptValue *Rva006ECA70PointHitTest(void *self, int count)
                 if (g_bfmeAptBreakOnAssertAtDDC01C)
                     APT_ASSERT_BREAK();
             }
-            return AptInteger::Create(pointHitTestCallback(x, y, self));
+            return AptInteger::Create(pointHitTestCallback(x, y, (AptValue *)self));
         }
         ((AptCIH *)((AptValue *)self)->checkedCIH(false))->rva006E1DD0(bounds.ownRect);
         if (x >= bounds.ownRect[0] && x <= bounds.ownRect[2] && y >= bounds.ownRect[1] && y <= bounds.ownRect[3])
@@ -627,7 +627,7 @@ AptValue *attachMovie(AptValue *self, int count)
 AptValue *Rva006ED770RemoveMovieClip(AptValue *self, int)
 {
     AptValue *found = 0;
-    aptConvertWith((AptValue *)self->checkedCIH(false), 0, (AptValue *)self->checkedCIH(false), &found);
+    aptConvertWith(self->checkedCIH(false), 0, self->checkedCIH(false), &found);
     if (found && found->isCIH(false)) {
         AptCIH *cih = (AptCIH *)found->checkedCIH(false);
         cih->mpParent->getSpriteInstBase()->displayList.removeClonedObject(cih);
@@ -635,7 +635,98 @@ AptValue *Rva006ED770RemoveMovieClip(AptValue *self, int)
     return gpUndefinedValue;
 }
 
+// Whether created text fields join the mouse listeners and the input set (a byte the host sets; the name is this unit's).
+extern bool g_bAptTextFieldsTakeInput;
+
+// The CIH, the character instance and the text field instance behind a TextField value.
+static inline AptCIH *cihOf(AptValue *value)
+{
+    return (AptCIH *)value->checkedCIH(false);
+}
+
+static inline AptCharacterInst *characterInstOf(AptValue *value)
+{
+    return (AptCharacterInst *)cihOf(value)->getCharacterInst();
+}
+
+static inline AptTextInst *textInstOf(AptValue *value)
+{
+    return (AptTextInst *)value->checkedCIH(false)->rva006E0F40();
+}
+
 // FUNCTION: BFME2 0x006ED810 size=953 name=?Rva006ED810CreateTextField@@YAPAVAptValue@@PAV1@H@Z evidence=?:placeholder tier=A
+AptValue *Rva006ED810CreateTextField(AptValue *self, int nParams)
+{
+    if (nParams != 6)
+        return gpUndefinedValue;
+    AptValue *nameValue = g_aptNativeInterpreter.stack.At(0);
+    AptValue *depthValue = g_aptNativeInterpreter.stack.At(1);
+    AptValue *xValue = g_aptNativeInterpreter.stack.At(2);
+    AptValue *yValue = g_aptNativeInterpreter.stack.At(3);
+    AptValue *widthValue = g_aptNativeInterpreter.stack.At(4);
+    AptValue *heightValue = g_aptNativeInterpreter.stack.At(5);
+    int depth = depthValue->toInteger();
+    float x = xValue->toFloat();
+    float y = yValue->toFloat();
+    float width = widthValue->toFloat();
+    float height = heightValue->toFloat();
+    EAStringC name;
+    nameValue->toString(name);
+    AptCIH *parent = cihOf(self);
+    AptTextCharacterDefinition *pCharacter = (AptTextCharacterDefinition *)g_pDogmaPoolManager->allocBlock(sizeof(AptTextCharacterDefinition));
+    if (!pCharacter) {
+        g_bfmeAptAssertAtE17734("pCharacter", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\AptCharacter.cpp", 0x3C3);
+        if (g_bfmeAptBreakOnAssertAtDDC01C)
+            APT_ASSERT_BREAK();
+    }
+    pCharacter->type = 2;
+    pCharacter->bounds[0] = 0;
+    pCharacter->bounds[1] = 0;
+    pCharacter->bounds[2] = width;
+    pCharacter->bounds[3] = height;
+    pCharacter->align = 0;
+    pCharacter->field20 = 0;
+    pCharacter->fontSize = 12.0f;
+    pCharacter->field28 = 0;
+    pCharacter->field2C = 0;
+    pCharacter->field30 = 0;
+    pCharacter->pDefaultText = 0;
+    pCharacter->field38 = 0;
+    pCharacter->nFontID = -1;
+    pCharacter->pParentAnim = characterInstOf(self)->pCharacter->pParentAnim;
+    AptCharacterAnimation *animation = &characterInstOf(self)->pCharacter->pParentAnim->animation;
+    for (int i = 0; i < animation->nCharacters; ++i) {
+        if (animation->apCharacters[i]->type == 3) {
+            pCharacter->nFontID = i;
+            break;
+        }
+    }
+    AptCIH *created = parent->getSpriteInstBaseInline()->displayList.placeObjectNCXForm(0, depth + 0x4000, (AptCharacter *)pCharacter, &name, parent, 1, -1, 0, 0, 0, 0, 0);
+    if (created->isTextInst()) {
+        AptTextInst *text = (AptTextInst *)created->rva006E0F40();
+        text->field74 = (text->field74 & ~6u) | 1u;
+        text->field34 = 0xFF000000;
+        text->field30 = -1;
+        text->bounds[3] = pCharacter->bounds[3];
+        text->bounds[0] = pCharacter->bounds[0];
+        text->bounds[2] = pCharacter->bounds[2];
+        text->bounds[1] = pCharacter->bounds[1];
+        text->field44 = 0;
+        text->field48 = 0;
+        text->color = 0;
+        text->size = 12.0f;
+        text->align = pCharacter->align;
+        text->nFontID = pCharacter->nFontID;
+        text->field6C = 6;
+        created->factorySetProperty(0, x, false);
+        created->factorySetProperty(1, y, false);
+        if (g_bAptTextFieldsTakeInput) {
+            g_pAptAnimationPoolData->mMouseListeners.Add(created);
+            g_pAptAnimationPoolData->mInputSet.Add(created);
+        }
+    }
+    return gpUndefinedValue;
+}
 
 // FUNCTION: BFME2 0x006EDBD0 size=833 name=?Rva006EDBD0SwapDepths@@YAPAVAptValue@@PAV1@H@Z evidence=?:placeholder tier=A
 AptValue *swapDepths(AptValue *self, int count)
@@ -732,8 +823,8 @@ AptValue *Rva006EDFF0CreateEmptyMovieClip(AptValue *self, int count)
 // FUNCTION: BFME2 0x006EE1B0 size=95 name=?stop@@YAPAVAptValue@@PAVAptValue@@@Z evidence=N:ledger tier=A
 AptValue *stop(AptValue *self)
 {
-    if (((AptCIH *)self->checkedCIH(false))->isSpriteInstBase()) {
-        AptCIH *cih = (AptCIH *)self->checkedCIH(false);
+    if (cihOf(self)->isSpriteInstBase()) {
+        AptCIH *cih = cihOf(self);
         cih->getSpriteInstBase()->flags &= 0xFDFFFFFF;
     }
     return gpUndefinedValue;
@@ -743,8 +834,8 @@ AptValue *stop(AptValue *self)
 // FUNCTION: BFME2 0x006EE210 size=95 name=?rva006ee210@@YAPAVAptValue@@PAVAptValue@@@Z evidence=?:placeholder tier=A
 AptValue *rva006ee210(AptValue *self)
 {
-    if (((AptCIH *)self->checkedCIH(false))->isSpriteInstBase()) {
-        AptCIH *cih = (AptCIH *)self->checkedCIH(false);
+    if (cihOf(self)->isSpriteInstBase()) {
+        AptCIH *cih = cihOf(self);
         cih->getSpriteInstBase()->flags |= 0x02000000;
     }
     return gpUndefinedValue;
@@ -841,10 +932,90 @@ AptValue *rva006ee540(AptValue *self)
 // FUNCTION: BFME2 0x006EE6C0 size=3400 name=?rva006EE6C0@@YA_NPAVAptValue@@PBVEAStringC@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x006EF570 size=349 name=?Rva006EF570ApplyTextFormat@@YAPAVAptValue@@PAV1@H@Z evidence=?:placeholder tier=A
+AptValue *Rva006EF570ApplyTextFormat(AptValue *self, int nParams)
+{
+    if (nParams <= 3) {
+        AptValue *aptValue = g_aptNativeInterpreter.stack.At(0);
+        if (aptValue->getIsDefined() && aptValue->isTextFormat()) {
+            AptTextInst *text = textInstOf(self);
+            AptTextFormat *format = (AptTextFormat *)aptValue->checkedTextFormat();
+            unsigned int flags;
+            if (!text->pFormat) {
+                text->pFormat = new AptTextFormatData(*static_cast<AptTextFormatData *>(format));
+                flags = format->flags | text->pFormat->flags;
+            } else {
+                flags = text->pFormat->flags | format->flags;
+                text->pFormat->Update(*format);
+            }
+            text->pFormat->flags = flags;
+            if (!format->font.IsEmpty())
+                text->pFormat->font = format->font;
+            if (format->sizeBits != 0xBF800000) {
+                text->size = format->size;
+                if ((int)text->size <= 0)
+                    text->size = 1.0f;
+                text->field6C = (text->field6C & ~1u) | 0x10004u;
+            }
+            if (format->align != 3) {
+                text->align = format->align;
+                text->field6C = (text->field6C & ~1u) | 0x20004u;
+            }
+            if (format->color != -1)
+                text->field6C |= 0x400;
+        }
+    }
+    return gpUndefinedValue;
+}
 
 // FUNCTION: BFME2 0x006EF6D0 size=592 name=?Rva006EF6D0TextFormat@@YAPAVAptValue@@PAV1@H@Z evidence=?:placeholder tier=A
+AptValue *Rva006EF6D0TextFormat(AptValue *self, int nParams)
+{
+    if (nParams > 0)
+        return gpUndefinedValue;
+    if (!textInstOf(self)->pFormat)
+        textInstOf(self)->pFormat = new AptTextFormatData(gpUndefinedValue, -1.0f, -1, -1, -1, -1, 0, 0, gpUndefinedValue, -1, -1, -1, -1);
+    AptTextFormat *format = new AptTextFormat(*textInstOf(self)->pFormat);
+    if (format->color == -1)
+        format->color = textInstOf(self)->color;
+    AptCharacterAnimation *animation = &characterInstOf(self)->pCharacter->pParentAnim->animation;
+    if (textInstOf(self)->pDefinition->nFontID < animation->nCharacters
+        && textInstOf(self)->pDefinition->nFontID != -1
+        && animation->apCharacters[textInstOf(self)->pDefinition->nFontID]->type == 3) {
+        EAStringC fontName(animation->apCharacters[textInstOf(self)->pDefinition->nFontID]->pFontName);
+        format->font = fontName;
+    } else {
+        EAStringC fontName("");
+        format->font = fontName;
+    }
+    format->align = textInstOf(self)->align;
+    format->size = textInstOf(self)->size;
+    return format;
+}
 
 // FUNCTION: BFME2 0x006EF920 size=590 name=?Rva006EF920TextFormat@@YAPAVAptValue@@PAV1@H@Z evidence=?:placeholder tier=A
+AptValue *Rva006EF920TextFormat(AptValue *self, int nParams)
+{
+    if (nParams > 2)
+        return gpUndefinedValue;
+    if (!textInstOf(self)->pFormat)
+        textInstOf(self)->pFormat = new AptTextFormatData(gpUndefinedValue, -1.0f, -1, -1, -1, -1, 0, 0, gpUndefinedValue, -1, -1, -1, -1);
+    AptTextFormat *format = new AptTextFormat(*textInstOf(self)->pFormat);
+    if (format->color == -1)
+        format->color = textInstOf(self)->color;
+    AptCharacterAnimation *animation = &characterInstOf(self)->pCharacter->pParentAnim->animation;
+    if (textInstOf(self)->pDefinition->nFontID < animation->nCharacters
+        && textInstOf(self)->pDefinition->nFontID != -1
+        && animation->apCharacters[textInstOf(self)->pDefinition->nFontID]->type == 3) {
+        EAStringC fontName(animation->apCharacters[textInstOf(self)->pDefinition->nFontID]->pFontName);
+        format->font = fontName;
+    } else {
+        EAStringC fontName("");
+        format->font = fontName;
+    }
+    format->align = textInstOf(self)->align;
+    format->size = textInstOf(self)->size;
+    return format;
+}
 
 // FUNCTION: BFME2 0x006EFBC0 size=5504 name=?Rva006EFBC0ObjectMemberLookup@@YAPAVAptValue@@PAV1@PBVEAStringC@@@Z evidence=?:placeholder tier=A
 

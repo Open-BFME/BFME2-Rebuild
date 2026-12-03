@@ -1,4 +1,4 @@
-// cl: /O2 /Ob1 /G6 /MD /D_CRTIMP=
+// cl: /O2 /Ob1 /G6
 // cl-arch: x87
 #include <ctype.h>
 #include <stdlib.h>
@@ -198,10 +198,48 @@ unsigned int convertFlags008BAA60(unsigned char flags)
 }
 
 // FUNCTION: BFME2 0x006F9C80 size=37 name=?rva006F9C80@@YAXPBUBfmeVector2_1290@@PBUBfmeTransform2_1290@@PAU1@@Z evidence=?:placeholder tier=A
+static inline void transformPoint(const AptMeshVertex *in, const AptMatrix *m, AptMeshVertex *out)
+{
+    out->x = in->x * m->element[0] + in->y * m->element[2] + m->element[4];
+    out->y = in->x * m->element[1] + in->y * m->element[3] + m->element[5];
+}
 
 // FUNCTION: BFME2 0x006F9CB0 size=303 name=?bfmeContains1283@@YAHPBVBfmeTriangle1290@@MM@Z evidence=N:ledger tier=A
+static int triangleContains(const AptMeshVertex *p, float x, float y)
+{
+    int inside = 0;
+    if ((p[0].y <= y && y < p[2].y) || (p[2].y <= y && y < p[0].y)) {
+        if (x < (p[2].x - p[0].x) * (y - p[0].y) / (p[2].y - p[0].y) + p[0].x)
+            inside = 1;
+    }
+    if ((p[1].y <= y && y < p[0].y) || (p[0].y <= y && y < p[1].y)) {
+        if (x < (p[0].x - p[1].x) * (y - p[1].y) / (p[0].y - p[1].y) + p[1].x)
+            inside = !inside;
+    }
+    if ((p[2].y <= y && y < p[1].y) || (p[1].y <= y && y < p[2].y)) {
+        if (x < (p[1].x - p[2].x) * (y - p[2].y) / (p[1].y - p[2].y) + p[2].x)
+            inside = !inside;
+    }
+    return inside;
+}
 
 // FUNCTION: BFME2 0x006F9DE0 size=272 name=?bfmeMeshHitTest1290@AptAnimationPoolData@@QAE_NPAUBfmeMesh1290@@PBUBfmeTransform2_1290@@HH@Z evidence=N:ledger tier=A
+bool AptAnimationPoolData::bfmeMeshHitTest1290(AptButtonDescriptor *desc, const AptMatrix *transform, int x, int y)
+{
+    float px = (float)x;
+    float py = (float)y;
+    int count = desc->nMeshTriangles;
+    const AptMeshTriangle *tri = desc->aMeshTriangles;
+    for (int i = 0; i < count; i++, tri++) {
+        AptMeshVertex p[3];
+        transformPoint(&desc->aMeshVertices[tri->index[0]], transform, &p[0]);
+        transformPoint(&desc->aMeshVertices[tri->index[1]], transform, &p[1]);
+        transformPoint(&desc->aMeshVertices[tri->index[2]], transform, &p[2]);
+        if (triangleContains(p, px, py))
+            return true;
+    }
+    return false;
+}
 
 // FUNCTION: BFME2 0x006F9EF0 size=194 name=?Rva006F9EF0@AptAnimationPoolData@@QAEXXZ evidence=?:placeholder tier=A
 void AptAnimationPoolData::Rva006F9EF0()

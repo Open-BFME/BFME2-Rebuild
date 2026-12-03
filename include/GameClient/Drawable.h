@@ -284,6 +284,7 @@ public:
 	// 0x00271BCC: ends the buff effect of a type (the same doFXObj, when the lifetime is not positive).
 	void rva00271BCC(Int buffType, Int unused);
 	void rva0027930F(int);	// 0x0027930F; GameClient::setTimeOfDay passes the time of day here for each drawable
+	void drawIconLayer(Int layer);	// 0x002796D9 (map: a placeholder on Rva002796D9Host); GameClient::drawIconLayer calls it for each drawable on the layer
 	void setID(DrawableID id);							// 0x00271058 (the map spells the argument void *)
 	void prependToList(Drawable **pListHead);			// 0x002714E6 (map: Rva002714E6), beside removeFromList
 	void removeFromList(Drawable **pListHead);			// 0x0027150A
@@ -322,7 +323,9 @@ public:
 	void rva00272D03(UnsignedInt frames);				// 0x00272D03: shown, fade mode 4
 	void rva00272D3D(UnsignedInt frames);				// 0x00272D3D: hidden, fade mode 3
 	void rva00272D77(UnsignedInt frames, UnsignedInt holdFrames);	// 0x00272D77: hidden, fade mode 5
+	void rva002793AF(const AsciiString &name);			// 0x002793AF: +0x348 = name
 	Bool rva00274CB2(AsciiString *out);					// 0x00274CB2: copies +0x34C when set
+	__forceinline void clearTooltipStrings() { m_unk0x348.clear(); m_unk0x34C.clear(); }	// TooltipUpgrade::upgradeRemovalImplementation releases both strings inline
 
 	// The draw-module forwarders (DrawModule.h names the slots they reach).
 	Int isSelectable() const;							// 0x00271745 (map: rva00271745): 1 when the object is selectable

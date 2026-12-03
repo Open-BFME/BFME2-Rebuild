@@ -4,6 +4,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
+
+#include "fesl/AccountService.h"
+
+extern const char *const s_getCountryListTxn;
+extern const char *const s_getTosTxn;
+extern const char *const s_logoutTxn;
+extern const char *const s_getSubAccountsTxn;
+extern const char *const s_getPersonasTxn;
+extern const char *const s_getEntitlementsTxn;
+
 // FUNCTION: BFME2 0x00656300 size=172 name=?write@Rva007E9310AccountWriter@@QAEXPAVRva007E8810Message@@PBD1E1@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x006563B0 size=223 name=?Rva007E93C0@@YGXPAVRva007E8810Message@@PBD11HHH11_N2@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -17,8 +27,22 @@
 // FUNCTION: BFME2 0x00656550 size=61 name=?bfmeSetupPair_00656550@@YGXPAUBfmeSetupRecord@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00656590 size=44 name=?Rva00656590@@YGXPAUBfmeSetupRecord@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void AccountService::GetCountryList(FeslMessage *msg)
+{
+    const char *txn = s_getCountryListTxn;
+    msg->Clear();
+    msg->m_kind = 'acct';
+    msg->SetString("TXN", txn);
+}
 
 // FUNCTION: BFME2 0x006565C0 size=44 name=?Rva006565C0@@YGXPAUBfmeSetupRecord@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void AccountService::GetTos(FeslMessage *msg)
+{
+    const char *txn = s_getTosTxn;
+    msg->Clear();
+    msg->m_kind = 'acct';
+    msg->SetString("TXN", txn);
+}
 
 // FUNCTION: BFME2 0x006565F0 size=174 name=?bfmeGoVJA@@YGXPAVBfmeMsgVJA@@PAXPAPAXHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -31,14 +55,42 @@
 // FUNCTION: BFME2 0x00656850 size=61 name=?bfmeSetupPair_007E9860@@YGXPAUBfmeSetupRecord@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00656890 size=44 name=?Rva00656890@@YGXPAUBfmeSetupRecord@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void AccountService::Logout(FeslMessage *msg)
+{
+    const char *txn = s_logoutTxn;
+    msg->Clear();
+    msg->m_kind = 'acct';
+    msg->SetString("TXN", txn);
+}
 
 // FUNCTION: BFME2 0x006568C0 size=44 name=?Rva006568C0@@YGXPAUBfmeSetupRecord@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void AccountService::GetSubAccounts(FeslMessage *msg)
+{
+    const char *txn = s_getSubAccountsTxn;
+    msg->Clear();
+    msg->m_kind = 'acct';
+    msg->SetString("TXN", txn);
+}
 
 // FUNCTION: BFME2 0x006568F0 size=129 name=?bfmeGoVIX@@YGXPAVBfmeMsgVIX@@PAX1111@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00656980 size=44 name=?Rva00656980@@YGXPAUBfmeSetupRecord@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void AccountService::GetPersonas(FeslMessage *msg)
+{
+    const char *txn = s_getPersonasTxn;
+    msg->Clear();
+    msg->m_kind = 'acct';
+    msg->SetString("TXN", txn);
+}
 
 // FUNCTION: BFME2 0x006569B0 size=44 name=?Rva006569B0@@YGXPAUBfmeSetupRecord@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void AccountService::GetEntitlements(FeslMessage *msg)
+{
+    const char *txn = s_getEntitlementsTxn;
+    msg->Clear();
+    msg->m_kind = 'acct';
+    msg->SetString("TXN", txn);
+}
 
 // FUNCTION: BFME2 0x006569E0 size=78 name=?bfmeGoEVIW@@YGXPAVBfmeMsgVIW@@PAX1@Z evidence=N:ledger tier=B hypothesis:cohesion
 

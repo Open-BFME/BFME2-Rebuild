@@ -40,9 +40,15 @@ public:
 	PathfindCell *getCell(Int x, Int y);							// 0x00366626
 	void releaseCells();											// 0x003667D4 (provisional name)
 	void reset();													// 0x00366DEC
+	Bool isInUse();											// 0x0036666B (provisional name)
+	void setZone(Int zone);											// 0x0036667B (provisional name)
 	void xfer(Xfer *xfer);											// 0x003666FD
 	void AddArea(void *area);										// 0x003665BB (the map types the trigger as void *)
 	Bool DoBoundsOverlap(const IRegion2D *region);					// 0x003665CB
+	Bool rva0036666B();
+	void AddWallConnectCell(const ICoord2D *cell);
+	void ClassifyWallCells();
+	void ClassifyBridgeCells();
 
 	PathfindCell *m_blockOfMapCells;			// +0x00
 	PathfindCell **m_layerCells;				// +0x04, columns

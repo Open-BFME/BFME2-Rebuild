@@ -45,7 +45,7 @@ public:
 	class Page
 	{
 	public:
-		virtual ~Page();								// slot 0
+		virtual ~Page() {}							// slot 0
 		virtual void slot1();							// slot 1 (the shared empty body 0x000B3FD0)
 		virtual void slot2(bool);						// slot 2: told every frame whether it is the current page (the shared stub 0x0047A69C)
 		virtual void show();							// slot 3: called on the page a screen switch moves to
@@ -98,6 +98,7 @@ public:
 	class Appearance : public Page
 	{
 	public:
+		virtual ~Appearance();							// slot 0, 0x005B4A46
 		void Run();									// 0x005B4CC6 (slot 3 of the page table: the ledger spells it Run and non-virtual)
 		virtual void hide();							// slot 4, 0x005B4D20
 		virtual int slot6(int, unsigned int, unsigned int);	// slot 6, 0x005B4C97: the name entry's Enter key commits the name

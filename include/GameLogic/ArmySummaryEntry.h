@@ -20,7 +20,7 @@ private:
 	Int m_buildingID;	// +0xB4, XferLivingWorldBuildingID via 0x0040C53D
 	Int m_livingWorldArmyID;	// +0xB8, XferLivingWorldArmyID via 0x0040C54A
 	Int m_upgradeBuildingID;	// +0xBC, set and cleared by MarkForUpgrades and CancelUpgrades
-	UnsignedByte m_unk0xC0[4];	// compared as one word at 0x0040C40E
+	UnsignedInt m_unk0xC0;	// compared as one word at 0x0040C40E
 	Bool m_unk0xC4;	// Xfer Bool at 0x0040C55D
 	Bool m_unk0xC5;	// Xfer Bool at 0x0040C52F
 };

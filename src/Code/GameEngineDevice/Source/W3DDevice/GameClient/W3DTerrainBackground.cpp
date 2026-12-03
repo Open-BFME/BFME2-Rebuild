@@ -6,25 +6,171 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 #include "GameClient/W3DTerrainBackground.h"
+#include "GameClient/WorldHeightMap.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/TriClass.h"
 #include "WWMath/LineSegClass.h"
 #include "WWMath/CollisionMath.h"
+#include "WWMath/AABoxClass.h"
 #include "WW3D2/RayCollisionTestClass.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/VertexFormats.h"
+#include "Common/UnicodeString.h"
+
 // FUNCTION: BFME2 0x00111F0E size=97 name=?rva00111F0E@W3DTerrainBackground@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
+void W3DTerrainBackground::rva00111F0E()
+{
+	if (m_vbTerrain) {
+		m_vbTerrain->Release_Ref();
+		m_vbTerrain = 0;
+	}
+	if (m_ibTerrain) {
+		m_ibTerrain->Release_Ref();
+		m_ibTerrain = 0;
+	}
+	m_numVertices = 0;
+	m_numIndices = 0;
+	if (m_vbCliff) {
+		m_vbCliff->Release_Ref();
+		m_vbCliff = 0;
+	}
+	if (m_ibCliff) {
+		m_ibCliff->Release_Ref();
+		m_ibCliff = 0;
+	}
+	m_numCliffVertices = 0;
+	m_numCliffIndices = 0;
+}
+
 // FUNCTION: BFME2 0x00111F6F size=77 name=?rva00111F6F@W3DTerrainBackground@@QAEXPAVRvaRef@@HHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00111FBC size=19 name=?rva00111FBC@W3DTerrainBackground@@QAEHPAE@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-callers
+Int W3DTerrainBackground::rva00111FBC(UnsignedByte *flag)
+{
+	m_state = 1;
+	*flag = 0;
+	return 1;
+}
+
 // FUNCTION: BFME2 0x00111FCF size=124 name=?rva00111FCF@W3DTerrainBackground@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0011204B size=264 name=?isEdgeAligned@W3DTerrainBackground@@QAE_NHHH@Z evidence=N:ledger tier=B hypothesis:Z
+Bool W3DTerrainBackground::isEdgeAligned(Int x, Int y, Int step)
+{
+	Int yValue = y;
+	WorldHeightMap *map = m_map;
+	Int limitY = map->getYExtent() - 1;
+	if (yValue != 0)
+		goto afterMapRightEdge;
+	{
+		Int limitX = map->getXExtent() - 1;
+		if (m_xOrigin + x == limitX)
+			goto resultTrue;
+	}
+
+afterMapRightEdge:
+	if (x != 0)
+		goto afterMapBottomEdge;
+	if (m_yOrigin + yValue == limitY)
+		goto resultTrue;
+	if (yValue == 0)
+		goto resultTrue;
+
+afterMapBottomEdge:
+	{
+		Int width = m_width;
+		if (x == width && yValue == width)
+			goto resultTrue;
+		if (x == 0 && yValue == width)
+			goto resultTrue;
+		if (x == width && yValue == 0)
+			goto resultTrue;
+	}
+
+	Int divisor;
+	if (x == 0) {
+		Int feature = m_borderA;
+		if (!feature)
+			divisor = m_baseDivisor;
+		else if (m_mode)
+			divisor = m_unk0xAC;
+		else
+			divisor = feature;
+		if (step >= divisor)
+			return true;
+		if (yValue % divisor == 0)
+			goto resultTrue;
+		return false;
+	}
+	if (yValue == 0) {
+		Int feature = m_borderD;
+		if (!feature)
+			divisor = m_baseDivisor;
+		else if (m_mode)
+			divisor = m_borderDAlt;
+		else
+			divisor = feature;
+		if (step >= divisor)
+			return true;
+		if (x % divisor == 0)
+			goto resultTrue;
+		return false;
+	}
+	if (x == m_width) {
+		Int feature = m_borderC;
+		if (!feature)
+			divisor = m_baseDivisor;
+		else if (m_mode)
+			divisor = m_unk0xBC;
+		else
+			divisor = feature;
+		if (step >= divisor)
+			return true;
+		if (yValue % divisor == 0)
+			goto resultTrue;
+		return false;
+	}
+	if (yValue == m_width) {
+		Int feature = m_borderB;
+		if (!feature)
+			divisor = m_baseDivisor;
+		else if (m_mode)
+			divisor = m_unk0xB4;
+		else
+			divisor = feature;
+		if (step >= divisor)
+			return true;
+		if (x % divisor == 0)
+			goto resultTrue;
+		return false;
+	}
+resultTrue:
+	return true;
+}
 
 // FUNCTION: BFME2 0x00112153 size=25 name=?rva00112153@Rva0011216CSlotQuartet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void W3DTerrainBackground::rva00112153()
+{
+	if (m_scratchBuffer) {
+		delete[] m_scratchBuffer;
+		m_scratchBuffer = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x0011216C size=43 name=?FillFourSlots@Rva0011216CSlotQuartet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00112197 size=50 name=?rva00112197@Rva0011216CSlotQuartet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x001121C9 size=103 name=?Add_Point@MinMaxAABoxClass@@QAEXABVVector3@@@Z evidence=N:ledger tier=B hypothesis:Z
+void MinMaxAABoxClass::Add_Point(const Vector3 &point)
+{
+	if (point.X < MinCorner.X) MinCorner.X = point.X;
+	if (point.Y < MinCorner.Y) MinCorner.Y = point.Y;
+	if (point.Z < MinCorner.Z) MinCorner.Z = point.Z;
+	if (point.X > MaxCorner.X) MaxCorner.X = point.X;
+	if (point.Y > MaxCorner.Y) MaxCorner.Y = point.Y;
+	if (point.Z > MaxCorner.Z) MaxCorner.Z = point.Z;
+}
 
 // FUNCTION: BFME2 0x00112259 size=56 name=?rva00112259@Rva00112259@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
@@ -70,6 +216,64 @@ Bool W3DTerrainBackground::castTriangle(RayCollisionTestClass &raytest, const Ve
 // FUNCTION: BFME2 0x00113399 size=2158 name=?rva00113399@W3DTerrainBackground@@QAEXPAGPAXHHHH0AAH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00113C07 size=473 name=?rva00113C07@W3DTerrainBackground@@QAEXPAGPAXHHHPA_N2220AAH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DTerrainBackground::rva00113C07(unsigned short *ib, void *aux, int x, int y, int width,
+	bool *done0, bool *done1, bool *done2, bool *done3,
+	unsigned short *ndx, int &curIndex)
+{
+	*done3 = false;
+	*done2 = false;
+	*done1 = false;
+	*done0 = false;
+
+	Bool top, right, bottom, left;
+	checkUnsetEdges(x, y, width, &top, &right, &bottom, &left);
+	Int half = width / 2;
+
+	if (right) {
+		if (top) {
+			rva00113399(ib, aux, x, y, half, width, ndx, curIndex);
+			rva00113399(ib, aux, x, y + half, width, half, ndx, curIndex);
+			*done3 = true;
+		} else if (bottom) {
+			rva00113399(ib, aux, x, y + half, width, half, ndx, curIndex);
+			rva00113399(ib, aux, x + half, y, half, width, ndx, curIndex);
+			*done2 = true;
+		} else {
+			rva00113399(ib, aux, x, y + half, width, half, ndx, curIndex);
+			*done3 = true;
+			*done2 = true;
+		}
+	} else if (left) {
+		if (top) {
+			rva00113399(ib, aux, x, y, half, width, ndx, curIndex);
+			rva00113399(ib, aux, x, y, width, half, ndx, curIndex);
+			*done1 = true;
+		} else {
+			rva00113399(ib, aux, x, y, width, half, ndx, curIndex);
+			if (bottom) {
+				rva00113399(ib, aux, x + half, y, half, width, ndx, curIndex);
+			} else {
+				*done1 = true;
+			}
+			*done0 = true;
+		}
+	} else if (top) {
+		*done3 = true;
+		*done1 = true;
+		rva00113399(ib, aux, x, y, half, width, ndx, curIndex);
+		return;
+	} else if (bottom) {
+		*done2 = true;
+		*done0 = true;
+		rva00113399(ib, aux, x + half, y, half, width, ndx, curIndex);
+		return;
+	} else {
+		*done3 = true;
+		*done2 = true;
+		*done1 = true;
+		*done0 = true;
+	}
+}
 
 // FUNCTION: BFME2 0x00113DE0 size=3083 name=?rva00113DE0@W3DTerrainBackground@@QAEXPAGPAVVector3@@HHH0AAH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -78,6 +282,27 @@ Bool W3DTerrainBackground::castTriangle(RayCollisionTestClass &raytest, const Ve
 // FUNCTION: BFME2 0x00115044 size=1869 name=?doPartialUpdate@W3DTerrainBackground@@QAEXABUIRegion2D@@PAVWorldHeightMap@@_N2@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00115791 size=121 name=?rva00115791@W3DTerrainBackground@@QAEX_NM@Z evidence=?:placeholder tier=B hypothesis:Z
+void W3DTerrainBackground::rva00115791(Bool flat, Real height)
+{
+	if (flat) {
+		if (m_numVertices > 0) {
+			VertexBufferClass::WriteLockClass lock(m_vbTerrain, 0);
+			void *rawVertices = lock.Get_Vertex_Array();
+			VertexFormatXYZNUV1 *vertices = static_cast<VertexFormatXYZNUV1 *>(rawVertices);
+			for (Int i = 0; i < m_numVertices; i++) {
+				vertices->z = height;
+				vertices++;
+			}
+		}
+	} else {
+		IRegion2D range;
+		range.lo.x = 0;
+		range.lo.y = 0;
+		range.hi.x = m_xOrigin + m_width;
+		range.hi.y = m_yOrigin + m_width;
+		doTesselatedUpdate(range, m_map, false);
+	}
+}
 
 // FUNCTION: BFME2 0x0011580A size=487 name=?rva0011580A@W3DTerrainBackground@@QAEXAAVRenderInfoClass@@_NPAVRenderingMethod@FXShader@@@Z evidence=?:placeholder tier=A
 
@@ -86,6 +311,19 @@ Bool W3DTerrainBackground::castTriangle(RayCollisionTestClass &raytest, const Ve
 // FUNCTION: BFME2 0x00115A5B size=844 name=?calcBlendHeight@W3DTerrainBackground@@QAEXMHPAM@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00115DA7 size=43 name=?rva00115DA7@Rva00115DA7@@QAEXHHHHH@Z evidence=?:placeholder tier=B hypothesis:Z
+void W3DTerrainBackground::rva00115DA7(Int a, Int b, Int c, Int d, Int /*unused*/)
+{
+	m_borderA = a;
+	m_borderB = b;
+	m_borderC = c;
+	m_borderD = d;
+}
 
 // FUNCTION: BFME2 0x00115DD2 size=22 name=?rva00115DD2@W3DTerrainBackground@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void W3DTerrainBackground::rva00115DD2()
+{
+	return;
+	UnicodeString s;
+	s += s;
+}
 

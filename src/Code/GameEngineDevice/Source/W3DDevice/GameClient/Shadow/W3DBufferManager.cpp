@@ -193,6 +193,31 @@ void W3DBufferManager::ReleaseResources(void)
 }
 
 // FUNCTION: BFME2 0x0011604D size=198 name=?ReAcquireResources@W3DBufferManager@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
+bool W3DBufferManager::ReAcquireResources(void)
+{
+	for (int i = 0; i < MAX_FVF; i++)
+	{
+		W3DVertexBuffer *vb = m_W3DVertexBuffers[i];
+		while (vb)
+		{
+			vb->m_DX8VertexBuffer = new DX8VertexBufferClass(FVFTypeIndexList[vb->m_format], vb->m_size, DX8VertexBufferClass::USAGE_DEFAULT);
+			if (!vb->m_DX8VertexBuffer)
+				return false;
+			vb = vb->m_nextVB;	// get next vertex buffer of this type
+		}
+	}
+
+	W3DIndexBuffer *ib = m_W3DIndexBuffers;
+	while (ib)
+	{
+		ib->m_DX8IndexBuffer = new DX8IndexBufferClass(ib->m_size, DX8IndexBufferClass::USAGE_DEFAULT);
+		if (!ib->m_DX8IndexBuffer)
+			return false;
+		ib = ib->m_nextIB;	// get next index buffer
+	}
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x00116113 size=72 name=?releaseSlot@W3DBufferManager@@QAEXPAUW3DVertexBufferSlot@1@@Z evidence=N:ledger tier=B hypothesis:K
 void W3DBufferManager::releaseSlot(W3DVertexBufferSlot *vbSlot)

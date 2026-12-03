@@ -10,6 +10,8 @@
 #include <new>
 #include "GameClient/W3DGameClient.h"
 #include "GameClient/W3DDisplay.h"
+#include "GameClient/W3DWater.h"
+#include "GameClient/ProjectedShadowManager.h"
 #include "GameClient/W3DDisplayStringManager.h"
 #include "GameClient/W3DFontLibrary.h"
 #include "GameClient/W3DSnowManager.h"
@@ -115,6 +117,15 @@ void W3DGameClient::createRayEffectByTemplate(const Coord3D *start, const Coord3
 }
 
 // FUNCTION: BFME2 0x0004C884 size=56 name=?setTimeOfDay@W3DGameClient@@UAEXW4TimeOfDay@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGameClient::setTimeOfDay(TimeOfDay tod)
+{
+	// Unlike Zero Hour, retail does not chain to GameClient::setTimeOfDay here.
+	if (TheWaterRenderObj)
+		TheWaterRenderObj->setTimeOfDay(tod);
+	if (TheW3DShadowManager)
+		TheW3DShadowManager->setTimeOfDay(tod);
+	TheDisplay->setTimeOfDay(tod);
+}
 
 // FUNCTION: BFME2 0x0004C8BC size=33 name=?setTeamColor@W3DGameClient@@UAEXHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGameClient::setTeamColor(Int red, Int green, Int blue)

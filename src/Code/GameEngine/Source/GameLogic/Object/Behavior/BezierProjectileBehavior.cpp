@@ -7,7 +7,50 @@
 // FUNCTION: BFME2 0x0045B4C0 size=34 name=?rva0045B4C0@BezierProjectileBehavior@@UAEXPAVObject@@HH@Z evidence=X:proven (vtable) tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0045B4E2 size=15 name=?rva0045B4E2@BezierProjectileBehavior@@UAEXH@Z evidence=?:placeholder
 
+#include "GameLogic/Module/BezierProjectileBehaviorModuleData.h"
+
 // FUNCTION: BFME2 0x0045B4F1 size=242 name=??0BezierProjectileBehaviorModuleData@@QAE@XZ evidence=N:ledger
+BezierProjectileBehaviorModuleData::BezierProjectileBehaviorModuleData()
+	: m_firstHeight(0.0f),
+	  m_secondHeight(0.0f),
+	  m_firstPercentIndent(0.0f),
+	  m_secondPercentIndent(0.0f),
+	  m_crushStyle(false),
+	  m_dieOnImpact(false),
+	  m_bounceCount(0),
+	  m_bounceDistance(0.0f),
+	  m_bounceFirstHeight(0.0f),
+	  m_bounceSecondHeight(0.0f),
+	  m_bounceFirstPercentIndent(0.0f),
+	  m_bounceSecondPercentIndent(0.0f),
+	  m_curveFlattenMinDist(0.0f),
+	  m_finalStuckTime(0),
+	  m_preLandingStateTime(0),
+	  m_invisibleFrames(0),
+	  m_fadeInTime(0),
+	  m_tumbleRandomly(false),
+	  m_orientToFlightPath(true),
+	  m_detonateCallsKill(false),
+	  m_garrisonHitKillCount(0),
+	  m_garrisonHitKillRequiredKindOf(),
+	  m_garrisonHitKillForbiddenKindOf(),
+	  m_garrisonHitKillFX(0),
+	  m_flightPathAdjustDistPerSecond(0.0f),
+	  m_ignoreTerrainHeight(false),
+	  m_firstPercentHeight(0.33f),
+	  m_secondPercentHeight(0.66f),
+	  m_groundHitFX(0),
+	  m_groundBounceFX(0),
+	  m_groundHitWeapon(0),
+	  m_groundBounceWeapon(0),
+	  m_preLandingEmotion(-1),
+	  m_preLandingEmotionRadius(0.0f),
+	  m_preLandingEmotionAffectsAllies(true),
+	  m_postLandingStateTime(0),
+	  m_postLandingEmotion(-1),
+	  m_postLandingEmotionRadius(0.0f)
+{
+}
 
 // FUNCTION: BFME2 0x0045B5E3 size=17 name=?buildFieldParse@BezierProjectileBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger
 
@@ -32,7 +75,6 @@
 #include "GameLogic/Module/BezierProjectileBehavior.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
-#include "GameLogic/Module/BezierProjectileBehaviorModuleData.h"
 #include "GameLogic/Module/EmotionNugget.h"
 #include "Common/BitFlags.h"
 // FUNCTION: BFME2 0x0045BFD3 size=6 name=?GetSnapshotName@BezierProjectileBehavior@@MBEPBDXZ evidence=N:ledger

@@ -39,6 +39,7 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/AIGroup.h"
 #include "Common/Player.h"
+#include "GameLogic/Module/SpawnBehaviorInterface.h"
 #include "GameLogic/WeaponTemplate.h"
 #include "GameClient/ControlBar.h"
 #include "GameLogic/LuaScriptEngine.h"
@@ -69,6 +70,8 @@
 #include "GameLogic/Module/CollideModule.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/BitFlagsIO.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "GameLogic/SkirmishAI/AIStatCollector.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include <math.h>
@@ -79,6 +82,7 @@
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/Module/DieModule.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
+#include "GameLogic/Module/UnpauseSpecialPowerUpgrade.h"
 
 // setDisabled 0x00291C9B disables until this frame.
 enum { FOREVER = 0x3FFFFFFF };
@@ -137,6 +141,16 @@ Locomotor *Object::getCurrentLocomotor() const
 // FUNCTION: BFME2 0x0028AC7D size=35 name=?rva0028AC7D@Object@@QBEMXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028ACA0 size=42 name=?rva0028ACA0@Object@@QBEPAV1@XZ evidence=?:placeholder tier=A
+Object *Object::getCurrentVictim() const
+{
+	Object *victim = NULL;
+	if (getAI() != NULL)
+	{
+		if (getAI()->rva00262D8F())
+			victim = getAI()->getCurrentVictim();
+	}
+	return victim;
+}
 
 // FUNCTION: BFME2 0x0028ACCA size=18 name=?rva0028ACCA@Object@@QAEXH@Z evidence=?:placeholder tier=A
 void Object::rva0028ACCA(Int a)
@@ -201,7 +215,7 @@ Int Object::GetGoalLayer() const
 {
 	if (!m_pathfinderPosGoalManager)
 		return 1;
-	return m_pathfinderPosGoalManager->m_goalLayer;
+	return m_pathfinderPosGoalManager->m_slot1C.m_layer;
 }
 
 // FUNCTION: BFME2 0x0028AD7C size=16 name=?rva0028AD7C@Object@@QAEXXZ evidence=?:placeholder tier=A
@@ -1796,6 +1810,58 @@ void Object::enterGroup(AIGroup *group)
 }
 
 // FUNCTION: BFME2 0x0028E5E0 size=405 name=?ShroudGetValueRangeAndMask@Object@@UBEMHPAI0@Z evidence=N:ledger tier=A
+Real Object::ShroudGetValueRangeAndMask(Int valueIndex, UnsignedInt *count, UnsignedInt *mask) const
+{
+	if (!m_isRegisteredInWorld)
+		return -1.0f;
+
+	if (getControllingPlayer() == NULL || (m_privateStatus & 1) || getShroudClearingRange() <= 0.0f || testStatus((ObjectStatusTypes)38))
+	{
+		*count = 0;
+		return -1.0f;
+	}
+
+	switch (valueIndex)
+	{
+	case 2:
+		if (getTemplate()->isKindOf(KINDOF_STRUCTURE))
+		{
+			*count = getTemplate()->m_campnessValue;
+			if (*count > 0)
+			{
+				*mask = ThePlayerList->getPlayersWithRelationship(getControllingPlayer()->getPlayerIndex(), 3, false);
+				return getTemplate()->m_campnessValueRadius;
+			}
+			return -1.0f;
+		}
+		break;
+
+	case 1:
+		if (testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+			break;
+		{
+			*count = getTemplate()->m_threatValue;
+			*mask = 1 << getControllingPlayer()->getPlayerIndex();
+			Real range = getTemplate()->m_threatRadius;
+			if (range == -1.0f && !getTemplate()->isKindOf(KINDOF_STRUCTURE))
+			{
+				*count = m_body->getHealth();
+				range = getTemplate()->m_visionRange;
+			}
+			return range;
+		}
+
+	case 0:
+		if (testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+			break;
+		*count = getTemplate()->m_buildCost;
+		*mask = 1 << getControllingPlayer()->getPlayerIndex();
+		return getVisionRange();
+	}
+
+	*count = 0;
+	return -1.0f;
+}
 
 // FUNCTION: BFME2 0x0028E775 size=131 name=?ShroudHideIfFogged@Object@@UBE_NH@Z evidence=N:ledger tier=A
 
@@ -2301,6 +2367,89 @@ Bool Object::setWeaponLock(WeaponSlotType weaponSlot, WeaponLockType lockType)
 }
 
 // FUNCTION: BFME2 0x00290B73 size=440 name=?isAbleToAttack@Object@@QBE_NXZ evidence=N:ledger tier=A
+Bool Object::isAbleToAttack() const
+{
+	if (testStatus(OBJECT_STATUS_NO_ATTACK))
+		return false;
+	if (testModelConditionState((ModelConditionFlagType)0x81))
+		return false;
+
+	const Object *containedBy = m_containedBy;
+	if (containedBy && containedBy->getTemplate()->isKindOf(KINDOF_HORDE))
+		containedBy = containedBy->m_containedBy;
+	if (containedBy)
+	{
+		ContainModuleInterface *contain = containedBy->m_contain;
+		if (contain && !testStatus(OBJECT_STATUS_CONTESTING_BUILDING))
+		{
+			if (!contain->getObjectStatusOfContained(this).test(1))
+				return false;
+			if (m_ai)
+			{
+				Object *victim = m_ai->getCurrentVictim();
+				if (victim && contain->containSlot48(this, victim))
+					return false;
+			}
+		}
+	}
+
+	if (testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		return false;
+	if (testStatus(OBJECT_STATUS_SOLD))
+		return false;
+
+	const ThingTemplate *tmpl = getTemplate();
+	if (tmpl->isKindOf(KINDOF_PORTABLE_STRUCTURE) || tmpl->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS))
+	{
+		if (isDisabledByType(DISABLED_EMP))
+			return false;
+	}
+
+	AIUpdateInterface *ai = m_ai;
+	Bool anyEnabled = false;
+	Bool anyWeapon = false;
+	if (ai && !tmpl->isKindOf(KINDOF_CAN_ATTACK))
+	{
+		for (Int i = 0; i < WeaponSet::WEAPONSLOT_COUNT; ++i)
+		{
+			if (m_weaponSet.getWeaponInSlot((WeaponSlotType)i) == NULL)
+				continue;
+			anyWeapon = true;
+			Real dummy;
+			WhichTurretType turret = ai->getWhichTurretForWeaponSlot((WeaponSlotType)i, &dummy, NULL);
+			if (turret == TURRET_INVALID)
+			{
+				anyEnabled = true;
+				break;
+			}
+			if (ai->isTurretEnabled(turret))
+			{
+				anyEnabled = true;
+				break;
+			}
+		}
+		if (anyWeapon && !anyEnabled)
+			return false;
+	}
+
+	if (getTemplate()->isKindOf(KINDOF_CAN_ATTACK))
+		return true;
+	if (testStatus(OBJECT_STATUS_CAN_ATTACK))
+		return true;
+
+	ContainModuleInterface *contain = m_contain;
+	if (contain && contain->isPassengerAllowedToFire() && contain->getCount(false) > 0)
+		return true;
+
+	if (m_ai && m_weaponSet.hasAnyWeapon())
+		return true;
+
+	SpawnBehaviorInterface *spawn = getSpawnBehaviorInterface();
+	if (spawn && spawn->canAnySlavesAttack())
+		return true;
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x00290D2B size=23 name=?hasUpgrade@Object@@QBE_NPBVUpgradeTemplate@@@Z evidence=N:ledger tier=A
 bool Object::hasUpgrade(const UpgradeTemplate *upgradeT) const
@@ -2372,6 +2521,18 @@ AsciiString Object::ShroudGetName()
 // FUNCTION: BFME2 0x00291298 size=68 name=?rva00291298@Object@@QAEXVAsciiString@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002912DC size=48 name=?GetCreateAHeroSpecialPower@Object@@QAEPBVSpecialPowerTemplate@@I@Z evidence=N:ledger tier=A
+const SpecialPowerTemplate *Object::GetCreateAHeroSpecialPower(UnsignedInt index)
+{
+	const SpecialPowerTemplate *specialPower = NULL;
+	if (index < m_createAHeroSpecialPowerUpgradeKeys.size())
+	{
+		NameKeyType key = m_createAHeroSpecialPowerUpgradeKeys[index];
+		// The recorded tags belong to UnpauseSpecialPowerUpgrade modules (AddCreateAHeroSpecialPowerUpgrade records them).
+		BehaviorModule *module = rva0028F2C4(key);
+		specialPower = static_cast<UnpauseSpecialPowerUpgrade *>(module)->getSpecialPowerTemplate();
+	}
+	return specialPower;
+}
 
 // FUNCTION: BFME2 0x0029130C size=114 name=?rva0029130C@Object@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -2477,6 +2638,12 @@ void Object::setDisabled(DisabledType type)
 // FUNCTION: BFME2 0x00291EB1 size=1016 name=?setTriggerAreaFlagsForChangeInPosition@Object@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002922A9 size=48 name=?goDownOnCorpse@Object@@QAEXPAV1@@Z evidence=N:ledger tier=A
+void Object::goDownOnCorpse(Object *corpse)
+{
+	SpecialPowerModuleInterface *power = findSpecialPowerModuleInterface((SpecialPowerType)0x8B);
+	if (power)
+		doSpecialPowerAtLocation(power->getSpecialPowerTemplate(), corpse->getPosition(), 2, false);
+}
 
 // FUNCTION: BFME2 0x002922D9 size=87 name=?rva002922D9@Object@@QAE_NPBVCommandButton@@@Z evidence=?:placeholder tier=A
 Bool Object::hasCommandButton(const CommandButton *button)
@@ -2632,6 +2799,19 @@ Object *Object::rva002931F5(Bool checkProducer)
 // FUNCTION: BFME2 0x00293330 size=63 name=?rva00293330@Rva00293330@@QAEPAXI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029336F size=94 name=?setCommandSetStringOverride@Object@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void Object::setCommandSetStringOverride(const AsciiString &name)
+{
+	m_upgradeCommandSetOverride = name;
+
+	// A skirmish AI's statistics collector learns about the object's new command set.
+	Player *player = getControllingPlayer();
+	if (player && player->isSkirmishAIPlayer() && m_upgradeCommandSetOverride != AsciiString::TheEmptyString)
+	{
+		Rva002A8F24Record *record = TheSkirmishAIManager->rva002A8F24(player);
+		if (record)
+			static_cast<AIStatCollector *>(record)->Register(this, 2);
+	}
+}
 
 // FUNCTION: BFME2 0x002933CD size=59 name=?rva002933CD@Object@@QAEHXZ evidence=?:placeholder tier=A
 Int Object::rva002933CD()
@@ -3101,6 +3281,10 @@ const char *Object::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x00299C99 size=7 name=?slot@Object@@UBEPAXXZ evidence=N:ledger tier=A
+const GeometryInfo *Object::ShroudGetGeometryInfo() const
+{
+	return getGeometryInfo();
+}
 
 // FUNCTION: BFME2 0x00299CA0 size=8 name=?rva00299CA0@Rva00299CA0@@QAEXH@Z evidence=?:placeholder tier=A
 

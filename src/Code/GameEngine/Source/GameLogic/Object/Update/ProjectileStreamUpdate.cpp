@@ -109,6 +109,45 @@ Bool ProjectileStreamUpdate::considerDying()
 }
 
 // FUNCTION: BFME2 0x0033F090 size=143 name=?getAllPoints@ProjectileStreamUpdate@@QAEXPAVVector3@@PAH@Z evidence=N:ledger
+void ProjectileStreamUpdate::getAllPoints(Vector3 *points, Int *count)
+{
+	Int pointCount = 0;
+	Int pointIndex = m_firstValidIndex;
+
+	while (pointIndex != m_nextFreeIndex)
+	{
+		// The circular array is unrolled into a flat one of the same size; holes in the middle get 0,0,0.
+		Object *projectile = TheGameLogic->findObjectByID(m_projectileIDs[pointIndex]);
+		if (projectile)
+		{
+			Drawable *draw = projectile->getDrawable();
+			if (draw)
+			{
+				Coord3D thisPoint = *draw->getPosition();
+				points[pointCount].X = thisPoint.x;
+				points[pointCount].Y = thisPoint.y;
+				points[pointCount].Z = thisPoint.z;
+			}
+			else
+			{
+				points[pointCount].X = 0;
+				points[pointCount].Y = 0;
+				points[pointCount].Z = 0;
+			}
+		}
+		else
+		{
+			points[pointCount].X = 0;
+			points[pointCount].Y = 0;
+			points[pointCount].Z = 0;
+		}
+
+		pointIndex = (pointIndex + 1) % MAX_PROJECTILE_STREAM;
+		pointCount++;
+	}
+
+	*count = pointCount;
+}
 
 // FUNCTION: BFME2 0x0033F11F size=45 name=?update@ProjectileStreamUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 UpdateSleepTime ProjectileStreamUpdate::update()

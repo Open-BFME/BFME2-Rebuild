@@ -34,6 +34,7 @@ extern float g_secondsPerLogicFrame;
 #include "Common/RandomValue.h"
 #include "GameClient/Image.h"
 #include "Common/Upgrade.h"
+#include "Common/NameKeyGenerator.h"
 #include "GameClient/ParticleSys.h"
 #include "GameClient/Anim2DCollection.h"
 #include "GameClient/GameText.h"
@@ -399,6 +400,17 @@ void INI::parseSpecialPowerTemplate(INI *ini, void *, void *store, const void *)
 }
 
 // FUNCTION: BFME2 0x00339A13 size=93 name=?Rva00339A13_ParseUpgradeKeyList@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
+void iniParseUpgradeTemplateVector(INI *ini, const UpgradeTemplate *, _STL::vector<const UpgradeTemplate *> *store, const char *const *)
+{
+	_STL::vector<const UpgradeTemplate *> *list = store;
+	if (TheUpgradeCenter == 0)
+		throw ERROR_BUG;
+	for (const char *token = ini->getNextTokenOrNull(0); token != 0; token = ini->getNextTokenOrNull(0)) {
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgradeByKey(TheNameKeyGenerator->nameToKey(token));
+		if (upgrade != 0)
+			list->push_back(upgrade);
+	}
+}
 
 // FUNCTION: BFME2 0x00339AF1 size=95 name=?parseScienceVector@INI@@SAXPAV1@PAX1PBX@Z evidence=N:ledger tier=A
 void INI::parseScienceVector(INI *ini, void *instance, void *store, const void *userData)

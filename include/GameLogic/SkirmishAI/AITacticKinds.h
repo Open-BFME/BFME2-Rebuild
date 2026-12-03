@@ -45,6 +45,10 @@ public:
     virtual Bool vslot10() const { return true; } // native 0x0050B5C6
 	// Whether the owning side has siege weapons that are not busy.
     Bool sideHasIdleSiegeWeapons();
+    Bool isWallBreached();
+    Bool findWallTarget();
+    Object *rva005DCAE5();
+    Bool rva005DCAF4();
 
 protected:
     ObjectID m_unk0x58; // 0x005DC903 transfers this through XferObjectID

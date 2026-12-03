@@ -9,6 +9,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
 #include "GameLogic/RankInfo.h"
 #include "GameLogic/RankInfoStore.h"
+#include "GameLogic/GameLogic.h"
 
 // FUNCTION: BFME2 0x002000A4 size=51 name=?rva002000A4@RankInfoStore@@UAEXXZ evidence=?:placeholder tier=B hypothesis:name:Z
 void RankInfoStore::reset()
@@ -49,6 +50,30 @@ RankInfo::RankInfo()
 }
 
 // FUNCTION: BFME2 0x00200157 size=195 name=?rva00200157@Rva002000D7Config@@QAEHABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
+Int RankInfo::getFactionValue(const AsciiString &faction)
+{
+	if (TheGameLogic && TheGameLogic->rva00200084())
+	{
+		if (m_unk0x18 != -1)
+			return m_unk0x18;
+	}
+	else
+	{
+		if (faction.compareNoCase("Men") == 0 && m_unk0x1C != -1)
+			return m_unk0x1C;
+		if (faction.compareNoCase("Elves") == 0 && m_unk0x20 != -1)
+			return m_unk0x20;
+		if (faction.compareNoCase("Dwarves") == 0 && m_unk0x24 != -1)
+			return m_unk0x24;
+		if (faction.compareNoCase("Isengard") == 0 && m_unk0x28 != -1)
+			return m_unk0x28;
+		if (faction.compareNoCase("Mordor") == 0 && m_unk0x2C != -1)
+			return m_unk0x2C;
+		if (faction.compareNoCase("Wild") == 0 && m_unk0x30 != -1)
+			return m_unk0x30;
+	}
+	return m_unk0x14;
+}
 
 // FUNCTION: BFME2 0x00200236 size=74 name=??1RankInfo@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 // The implicit destructor is emitted with the class's vtable.

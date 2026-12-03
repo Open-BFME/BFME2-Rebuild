@@ -6,6 +6,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include <math.h>
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "Common/DataChunk.h"
@@ -20,6 +21,7 @@
 #include "GameLogic/Object.h"
 #include "GameClient/TerrainRoadType.h"
 #include "GameLogic/AI.h"
+#include "GameClient/W3DTerrainVisual.h"
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
@@ -31,6 +33,72 @@ extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint li
 // FUNCTION: BFME2 0x0027CB7F size=484 name=?isCellEntryPoint@Bridge@@QAE_NPBURegion2D@@PAM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027CD63 size=285 name=?update@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
+void TerrainLogic::update()
+{
+	// bridge damage states have not changed this frame now
+	m_bridgeDamageStatesChanged = false;
+
+	// update any water tables that we need to
+	if (m_numWaterToUpdate)
+	{
+		const WaterHandle *water;
+		Real changePerFrame,
+			damageAmount,
+			targetHeight,
+			currentHeight;
+		Bool finalTransition,
+			doDamageThisFrame = (TheGameLogic->getFrame() % BfmeLogicFramesPerSecond) == 0;
+
+		for (Int i = m_numWaterToUpdate - 1; i >= 0; --i)
+		{
+			// get the water info
+			water = m_waterToUpdate[i].waterTable;
+			changePerFrame = m_waterToUpdate[i].changePerFrame;
+			targetHeight = m_waterToUpdate[i].targetHeight;
+			damageAmount = m_waterToUpdate[i].damageAmount;
+			currentHeight = m_waterToUpdate[i].currentHeight;
+
+			// if this change gets us to the target height, finish there and drop the entry
+			finalTransition = FALSE;
+			if (changePerFrame > 0)
+			{
+				if (currentHeight + changePerFrame >= targetHeight)
+					finalTransition = TRUE;
+			}
+			else
+			{
+				if (currentHeight + changePerFrame <= targetHeight)
+					finalTransition = TRUE;
+			}
+
+			if (finalTransition == TRUE)
+			{
+				// the final change always does damage
+				setWaterHeight(water, targetHeight, damageAmount, TRUE);
+
+				// remove the entry; walking backwards, everything after it moves up one
+				for (Int j = i; j < m_numWaterToUpdate; j++)
+					m_waterToUpdate[i] = m_waterToUpdate[j];
+				m_numWaterToUpdate -= 1;
+			}
+			else
+			{
+				// damage only once a second, it is expensive
+				if (doDamageThisFrame == FALSE)
+					damageAmount = 0.0f;
+
+				// keep the height here too, some water stores integer heights
+				currentHeight += changePerFrame;
+				m_waterToUpdate[i].currentHeight = currentHeight;
+
+				// update actual water
+				setWaterHeight(water, currentHeight, damageAmount, FALSE);
+			}
+		}
+	}
+
+	TheTerrainVisual->rva00091E38();
+}
 
 // FUNCTION: BFME2 0x0027CE80 size=26 name=?rva0027CE80@Rva0027CE80@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -218,10 +286,10 @@ Real TerrainLogic::getWaterDepth(Real x, Real y)
 // FUNCTION: BFME2 0x0027EEAD size=348 name=?isPointOnBridge@Bridge@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Bridge::isPointOnBridge(const Coord3D *pLoc)
 {
-	if (pLoc->x < m_boundsLoX) return false;
-	if (pLoc->x > m_boundsHiX) return false;
-	if (pLoc->y < m_boundsLoY) return false;
-	if (pLoc->y > m_boundsHiY) return false;
+	if (pLoc->x < m_bounds.lo.x) return false;
+	if (pLoc->x > m_bounds.hi.x) return false;
+	if (pLoc->y < m_bounds.lo.y) return false;
+	if (pLoc->y > m_bounds.hi.y) return false;
 
 	if (m_polygonTrigger)
 	{
@@ -392,6 +460,28 @@ Bool TerrainLogic::parseWaypointData(DataChunkInput &file, DataChunkInfo *info, 
 // FUNCTION: BFME2 0x002802FE size=251 name=?getLayerForDestination@TerrainLogic@@QAE?AW4PathfindLayerEnum@@PAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002803F9 size=185 name=?getHighestLayerForDestination@TerrainLogic@@QAE?AW4PathfindLayerEnum@@PBVCoord3D@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+PathfindLayerEnum TerrainLogic::getHighestLayerForDestination(const Coord3D *pos, bool onlyHealthyBridges)
+{
+	PathfindLayerEnum bestLayer = LAYER_GROUND;
+	Real bestDistance = pos->z - getGroundHeight(pos->x, pos->y);
+
+	for (Bridge *pBridge = getFirstBridge(); pBridge != NULL; pBridge = pBridge->getNext())
+	{
+		if (onlyHealthyBridges && pBridge->peekBridgeInfo()->curDamageState == 3)
+			continue;
+
+		if (pBridge->isPointOnBridge(pos))
+		{
+			Real delta = pos->z - pBridge->getBridgeHeight(pos, NULL);
+			if (delta >= 0 && fabs(delta) < fabs(bestDistance))
+			{
+				bestLayer = pBridge->getLayer();
+				bestDistance = delta;
+			}
+		}
+	}
+	return bestLayer;
+}
 
 // FUNCTION: BFME2 0x002804B2 size=271 name=?objectInteractsWithBridgeLayer@TerrainLogic@@UBE_NPAVObject@@H_N@Z evidence=N:ledger tier=A
 

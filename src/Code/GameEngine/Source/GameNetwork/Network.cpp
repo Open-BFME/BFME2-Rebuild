@@ -9,6 +9,12 @@
 #include "GameLogic/GameLogic.h"
 #include "Common/MessageStream.h"
 #include "WWLib/systimer.h"
+#include "GameNetwork/GameInfo.h"
+#include "GameNetwork/GameSlot.h"
+#include "GameNetwork/NetDestroyPlayerCommandMsg.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/PlayerList.h"
+#include "Common/Player.h"
 
 // The network singleton (retail VA 0x00DFEA28).
 NetworkInterface *TheNetwork = NULL;
@@ -540,6 +546,22 @@ Network::~Network()
 }
 
 // FUNCTION: BFME2 0x0025E539 size=187 name=?ProcessDestroyPlayerCommand@NetworkInterface@@QAEXPAVNetWrapperCommandMsg@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void Network::ProcessDestroyPlayerCommand(NetDestroyPlayerCommandMsg *msg)
+{
+	UnsignedInt playerIndex = msg->getPlayerIndex();
+	if (playerIndex >= MAX_SLOTS)
+		return;
+
+	AsciiString playerName = TheGameInfo->getSlot(playerIndex)->m_unk0x34;
+	Player *player = ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(playerName));
+	if (player != 0)
+	{
+		GameMessage *message = ::new GameMessage(GameMessage::MSG_SELF_DESTRUCT);
+		message->appendBooleanArgument(true);
+		message->friend_setPlayerIndex(player->getPlayerIndex());
+		TheCommandList->appendMessage(message);
+	}
+}
 
 // FUNCTION: BFME2 0x0025E5F4 size=363 name=?rva0025E5F4@Rva0025E4CD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

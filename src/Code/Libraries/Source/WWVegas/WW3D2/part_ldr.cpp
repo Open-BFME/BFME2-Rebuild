@@ -1,14 +1,8 @@
-// cl: /O2 /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O2 /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-// Normalize_Filename uses the CRT import, while the string setters use
-// the game's own duplicateString and freeBlock (Common/GameMemory.h).
-#pragma push_macro("_CRTIMP")
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#pragma pop_macro("_CRTIMP")
 #include "Common/GameMemory.h"
 
 #include <memory>
@@ -1074,7 +1068,7 @@ bool ParticleEmitterDefClass::Save_Extra_Info(ChunkSaveClass &chunk_save)
 		W3dEmitterExtraInfoStruct data;
 
 		memset(&data, 0, sizeof(data));
-		data.FutureStartTime = Get_Future_Start_Time();
+		data.FutureStartTime = m_ExtraInfo.FutureStartTime;
 		bool success = (chunk_save.Write (&data, sizeof (data)) == sizeof (data));
 		ret_val = success ? true : false;
 

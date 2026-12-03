@@ -13,6 +13,12 @@ public:
   virtual void vfunc_0x10(); // slot=0x10 target=0x005E0D94 mangled=?rva005E0D94@Rva005E0D94@@QAEXXZ
   virtual void vfunc_0x14(); // slot=0x14 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual void vfunc_0x18(); // slot=0x18 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
+  class Impl {
+  public:
+    void OnRollOver(const char *);
+    void OnRollOut(const char *);
+    CommandButtonMovieClip *m_owner;
+  };
 };
 #pragma pack(pop)
 }

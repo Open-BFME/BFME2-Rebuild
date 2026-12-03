@@ -221,7 +221,7 @@ public:
 	virtual const Object *friend_getRider() const { return 0; }	// 72: the shared `xor eax,eax; ret` 0x000D43D0
 	virtual int getStealthUnitsContained() { return m_stealthUnitsContained; }	// 73: `mov eax,[ecx+0x48]; ret` 0x005C4AFD, folded with other classes' getters
 	virtual void *containSlot74() { return 0; }			// 74: the shared `xor eax,eax; ret` 0x000D43D0
-	virtual void *containSlot75() { return 0; }			// 75: the shared `xor eax,eax; ret` 0x000D43D0
+	virtual Int containSlot75() { return 0; }			// 75: the shared `xor eax,eax; ret` 0x000D43D0
 	// Only a garrison implementation can supply a position.
 	virtual Bool calcBestGarrisonPosition(Coord3D *sourcePos, const Coord3D *targetPos) { return false; }
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim) { return false; }			// 78: the shared `xor al,al; ret 0xC` 0x0041BA5C

@@ -28,6 +28,8 @@
 #include "WWMath/wwmath.h"
 #include <string.h>
 #include "GameClient/DrawableLocoInfo.h"
+#include "GameLogic/Object/Locomotor.h"
+#include "GameLogic/Object/LocomotorTemplate.h"
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -211,6 +213,61 @@ void Drawable::fadeIn(UnsignedInt frames)
 // FUNCTION: BFME2 0x002707FA size=29 name=?rva002707FA@Rva002707FA@@QAEXE@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00270817 size=760 name=?calcPhysicsXformTreads@Drawable@@IAEXPBVLocomotor@@AAUPhysicsXformInfo@1@@Z evidence=N:ledger tier=A
+void Drawable::calcPhysicsXformTreads(const Locomotor *locomotor, PhysicsXformInfo &info)
+{
+	if (m_locoInfo == NULL)
+		m_locoInfo = new DrawableLocoInfo;
+
+	const Real ACCEL_PITCH_LIMIT = locomotor->m_template->m_accelerationPitchLimit;
+	const Real PITCH_STIFFNESS = locomotor->m_template->m_pitchStiffness;
+	const Real ROLL_STIFFNESS = locomotor->m_template->m_rollStiffness;
+	const Real PITCH_DAMPING = locomotor->m_template->m_pitchDamping;
+	const Real ROLL_DAMPING = locomotor->m_template->m_rollDamping;
+	const Real UNIFORM_AXIAL_DAMPING = locomotor->m_template->m_uniformAxialDamping;
+
+	Object *obj = getObject();
+	if (obj == NULL || obj->getAIUpdateInterface() == NULL)
+		return;
+
+	m_locoInfo->m_pitchRate += ((-PITCH_STIFFNESS * m_locoInfo->m_pitch) + (-PITCH_DAMPING * m_locoInfo->m_pitchRate));
+	m_locoInfo->m_rollRate += ((-ROLL_STIFFNESS * m_locoInfo->m_roll) + (-ROLL_DAMPING * m_locoInfo->m_rollRate));
+
+	if (!obj->isEffectivelyDead())
+	{
+		m_locoInfo->m_pitch += m_locoInfo->m_pitchRate * UNIFORM_AXIAL_DAMPING;
+		m_locoInfo->m_roll += m_locoInfo->m_rollRate * UNIFORM_AXIAL_DAMPING;
+
+		m_locoInfo->m_accelerationPitchRate += ((-PITCH_STIFFNESS * m_locoInfo->m_accelerationPitch) + (-PITCH_DAMPING * m_locoInfo->m_accelerationPitchRate));
+		m_locoInfo->m_accelerationPitch += m_locoInfo->m_accelerationPitchRate;
+
+		m_locoInfo->m_accelerationRollRate += ((-ROLL_STIFFNESS * m_locoInfo->m_accelerationRoll) + (-ROLL_DAMPING * m_locoInfo->m_accelerationRollRate));
+		m_locoInfo->m_accelerationRoll += m_locoInfo->m_accelerationRollRate;
+	}
+	else
+	{
+		m_locoInfo->m_accelerationPitch *= 0.5f;
+		if (fabs(m_locoInfo->m_accelerationPitch) < 0.0001f)
+			m_locoInfo->m_accelerationPitch = 0.0f;
+		m_locoInfo->m_accelerationRoll *= 0.5f;
+		if (fabs(m_locoInfo->m_accelerationRoll) < 0.0001f)
+			m_locoInfo->m_accelerationRoll = 0.0f;
+	}
+
+	info.m_totalPitch = m_locoInfo->m_accelerationPitch + m_locoInfo->m_pitch;
+	info.m_totalRoll = m_locoInfo->m_accelerationRoll + m_locoInfo->m_roll;
+
+	if (m_locoInfo->m_accelerationPitch > ACCEL_PITCH_LIMIT)
+		m_locoInfo->m_accelerationPitch = ACCEL_PITCH_LIMIT;
+	else if (m_locoInfo->m_accelerationPitch < -ACCEL_PITCH_LIMIT)
+		m_locoInfo->m_accelerationPitch = -ACCEL_PITCH_LIMIT;
+
+	if (m_locoInfo->m_accelerationRoll > ACCEL_PITCH_LIMIT)
+		m_locoInfo->m_accelerationRoll = ACCEL_PITCH_LIMIT;
+	else if (m_locoInfo->m_accelerationRoll < -ACCEL_PITCH_LIMIT)
+		m_locoInfo->m_accelerationRoll = -ACCEL_PITCH_LIMIT;
+
+	info.m_totalZ = 0.0f;
+}
 
 // FUNCTION: BFME2 0x00270B0F size=153 name=?rva00270B0F@Drawable@@IAEXPBVLocomotor@@AAUPhysicsXformInfo@1@@Z evidence=?:placeholder tier=A
 
@@ -1224,6 +1281,23 @@ void Drawable::setIndicatorColor(Int color)
 }
 
 // FUNCTION: BFME2 0x00274240 size=108 name=?friend_bindToObject@Drawable@@QAEXPAVObject@@@Z evidence=N:ledger tier=A
+void Drawable::friend_bindToObject(Object *obj)
+{
+	m_object = obj;
+	if (m_object)
+	{
+		if (TheGameLogic->m_unk0x190 == 1)
+			setIndicatorColor(TheGameLogic->m_unk0x194);
+		else if (TheWritableGlobalData->m_timeOfDay == 4)
+			setIndicatorColor(m_object->getNightIndicatorColor());
+		else
+			setIndicatorColor(m_object->getIndicatorColor());
+
+		for (DrawModule **dm = drawModuleList(); *dm; ++dm)
+			(*dm)->onDrawableBoundToObject();
+		preloadAssets();
+	}
+}
 
 // FUNCTION: BFME2 0x002742AC size=57 name=?changedTeam@Drawable@@QAEXXZ evidence=N:ledger tier=A
 void Drawable::changedTeam()
@@ -1559,6 +1633,11 @@ const Coord3D *Drawable::getPosition() const
 // FUNCTION: BFME2 0x0027675F size=166 name=?rva0027675F@Drawable@@QAE?AVRva002390CB@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00276805 size=42 name=?rva00276805@Drawable@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool Drawable::hasSoundAtIndex(Int index)
+{
+	Rva002390CB sound = rva0027675F(index);
+	return sound.m_unk0x04 != 0;
+}
 
 // FUNCTION: BFME2 0x0027682F size=25 name=?rva0027682F@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
 Rva002390CB Drawable::getSoundMoveLoopDamaged()

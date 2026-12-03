@@ -14,8 +14,11 @@ public:
 	virtual bool load(AsciiString filename);
 
 	AsciiString getPasswordForEmail(AsciiString email);
+	void setLastEmail(const AsciiString &email);
+	void deleteEmail(AsciiString email);
 	void deleteNick(const AsciiString &email, const AsciiString &nickname);
 	void deleteClan(const AsciiString &email, const AsciiString &clan);
+	const _STL::list<AsciiString> &rva005CA211(const AsciiString &email);
 
 private:
 	typedef _STL::map<AsciiString, _STL::list<AsciiString> > AccountListMap;

@@ -63,6 +63,37 @@ void MaterialInfoClass::Free(void)
 // FUNCTION: BFME2 0x0016EEE0 size=63 name=?bfmeTotalVNQ@BfmeThingVNQ@@QAEHXZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0016EF20 size=484 name=??0MaterialRemapperClass@@QAE@PAVMaterialInfoClass@@0@Z evidence=N:ledger tier=B hypothesis:Z
+MaterialRemapperClass::MaterialRemapperClass(MaterialInfoClass *src, MaterialInfoClass *dest) :
+	TextureCount(0),
+	TextureRemaps(NULL),
+	VertexMaterialCount(0),
+	VertexMaterialRemaps(NULL),
+	LastSrcVmat(NULL),
+	LastDestVmat(NULL)
+{
+	SrcMatInfo = src;
+	SrcMatInfo->Add_Ref();
+	DestMatInfo = dest;
+	DestMatInfo->Add_Ref();
+
+	if (src->Vertex_Material_Count() > 0) {
+		VertexMaterialCount = src->Vertex_Material_Count();
+		VertexMaterialRemaps = new VmatRemapStruct[VertexMaterialCount];
+		for (int i = 0; i < src->Vertex_Material_Count(); i++) {
+			VertexMaterialRemaps[i].Src = src->Peek_Vertex_Material(i);
+			VertexMaterialRemaps[i].Dest = dest->Peek_Vertex_Material(i);
+		}
+	}
+
+	if (src->Texture_Count() > 0) {
+		TextureCount = src->Texture_Count();
+		TextureRemaps = new TextureRemapStruct[TextureCount];
+		for (int i = 0; i < src->Texture_Count(); i++) {
+			TextureRemaps[i].Src = src->Peek_Texture(i);
+			TextureRemaps[i].Dest = dest->Peek_Texture(i);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0016F170 size=169 name=??1MaterialRemapperClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 MaterialRemapperClass::~MaterialRemapperClass(void)
@@ -137,6 +168,14 @@ int MaterialCollectorClass::Find_Vertex_Material(VertexMaterialClass *wanted)
 // FUNCTION: BFME2 0x0016FBF0 size=23 name=?Add_Texture@MaterialInfoClass@@QAEPAXPAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0016FC10 size=91 name=?Get_Texture_Index@MaterialInfoClass@@QAEHPBD@Z evidence=N:ledger tier=B hypothesis:K
+int MaterialInfoClass::Get_Texture_Index(const char *name)
+{
+	for (int index = 0; index < Textures.Count(); index++) {
+		if (_strcmpi(name, Textures[index].Get_Texture_Name()) == 0)
+			return index;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x0016FC70 size=96 name=?Add_Texture@MaterialCollectorClass@@QAEXABVBfmeHandleCX@@@Z evidence=N:ledger tier=B hypothesis:K
 void MaterialCollectorClass::Add_Texture(const TextureAsset &tex)

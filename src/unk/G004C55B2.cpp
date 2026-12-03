@@ -1,5 +1,6 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/SiegeDeploySpecialPowerModuleData.h"
+#include "GameLogic/Module/SiegeDeploySpecialPower.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G004C55B2 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -23,3 +24,16 @@ void SiegeDeploySpecialPowerModuleData::buildFieldParse(MultiIniFieldParse &p)
 	p.add(dataFieldParse);
 }
 // FUNCTION: BFME2 0x004C56BA size=124 name=??0SiegeDeploySpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+SiegeDeploySpecialPower::SiegeDeploySpecialPower(Thing *thing, const ModuleData *moduleData)
+	: SpecialPowerUpdateModule(thing, moduleData),
+	  m_phase(0),
+	  m_unk0x3C(0),
+	  m_unk0x40(INVALID_ID),
+	  m_unk0x44(INVALID_ID),
+	  m_unk0x48(0.0f, 0.0f, 0.0f),
+	  m_approachPoint(0.0f, 0.0f, 0.0f),
+	  m_unk0x60(false),
+	  m_dockPosition(0.0f, 0.0f, 0.0f),
+	  m_stopRequested(false)
+{
+}

@@ -11,3 +11,21 @@
 
 // FUNCTION: BFME2 0x005E0C6D size=90 name=?OnHotSpotRollOver@InGameHotSpotSimpleHelp@@UAEXAAPAVInGameHotSpot@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
+#include "GameClient/InGameHotSpotSimpleHelp.h"
+#include "GameClient/InGameHelpBox.h"
+
+void InGameHotSpotSimpleHelp::OnHotSpotRollOff(InGameHotSpot *&)
+{
+	InGameSimpleHelp *help = m_help.m_ptr;
+	if (help) {
+		if (m_helpBox->getHelp() == help)
+			m_helpBox->hideHelp();
+		m_help.clear();
+	}
+}
+
+void InGameHotSpotSimpleHelp::OnHotSpotRollOver(InGameHotSpot *&)
+{
+	m_help.set(new InGameSimpleHelp(m_title, m_text));
+	m_helpBox->showHelp(m_help);
+}

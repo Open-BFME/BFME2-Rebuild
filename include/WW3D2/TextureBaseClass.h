@@ -16,6 +16,7 @@
 #define BFME2_TEXTUREBASECLASS_H
 
 #include "assetmanager/AssetFactoryBase.h"
+#include "WWLib/wwstring.h"
 
 struct IDirect3DBaseTexture9;
 
@@ -65,6 +66,8 @@ public:
 	int Get_Impl_Unk34() const;		// 0x001327D8
 	int Get_Impl_Unk38() const;		// 0x00132802
 	int Get_Impl_Unk3C() const;		// 0x0013282C
+
+	StringClass Get_Texture_Name() const;		// 0x00129D30
 
 	// Two handles are equal when they share a factory: MaterialInfoClass's
 	// texture vector (vftable 0x007D4688) reuses the pointer vectors' operator==

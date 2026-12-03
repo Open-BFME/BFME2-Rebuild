@@ -5,6 +5,7 @@
 
 #include "Common/GameType.h"
 
+void InitRandom(UnsignedInt seed);
 Int GetGameLogicRandomValue(Int lo, Int hi, char *file, Int line);
 Real GetGameLogicRandomValueReal(Real lo, Real hi, char *file, Int line);
 Int GetGameClientRandomValue(Int lo, Int hi, char *file, Int line);

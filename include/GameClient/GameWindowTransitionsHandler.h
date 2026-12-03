@@ -39,6 +39,8 @@ typedef _STL::list<TransitionWindow *> TransitionWindowList;
 // list first; name at +0xC (findGroup 0x001DC01C compares it), fire-once byte at +0x10 (setGroup 0x001DC252 and update 0x001DBEB6).
 class TransitionGroup {
 public:
+    TransitionGroup();              // 0x001DC0C7
+    void setName(AsciiString name); // 0x001DBC2D
     void init();                    // 0x001DC164: also tells the handler the group's length plus three frames
     void update();                  // 0x001DBD5D
     bool isFinished() const;        // 0x001DBD83
@@ -77,6 +79,7 @@ public:
     void remove(AsciiString,bool);
     void reverse(AsciiString);
     void setGroup(AsciiString,bool);
+    TransitionGroup *getNewGroup(AsciiString groupName);   // 0x001DC4D2
     void lock();
     void unlock();
     void regainFocus();

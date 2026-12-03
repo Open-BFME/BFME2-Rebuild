@@ -20,6 +20,7 @@ class MultiIniFieldParse;
 class WeaponFireSpecialAbilityUpdateModuleData : public SpecialAbilityUpdateModuleData
 {
 public:
+	static ModuleData *friend_newModuleData(INI *ini);
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	AsciiString m_specialWeaponName;		// 0xC8
 	Int m_whichSpecialWeapon;				// 0xCC

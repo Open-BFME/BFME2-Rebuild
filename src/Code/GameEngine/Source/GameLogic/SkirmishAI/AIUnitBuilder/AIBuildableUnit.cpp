@@ -5,8 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
+#include "GameLogic/SkirmishAI/AIBuildableUnit.h"
+
 // FUNCTION: BFME2 0x005DAC38 size=53 name=??0AIBuildableUnit@@QAE@H@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+AIBuildableUnit::AIBuildableUnit(Int templateId) :
+	m_location(0.0f, 0.0f, 0.0f),
+	m_unk0x38(0),
+	m_unk0x3C(0),
+	m_templateId(templateId)
+{
+}
 // FUNCTION: BFME2 0x005DAC6D size=24 name=?rva005DAC6D@Rva005DAC6D@@QBEXPAURva005DAA9ETriple@@@Z evidence=?:placeholder tier=A
+Coord3D AIBuildableUnit::getLocation() const
+{
+	return m_location;
+}
 
 // FUNCTION: BFME2 0x005DACC0 size=273 name=?updatePriority@Rva005DAC85@@QAEXXZ evidence=?:placeholder tier=A
 

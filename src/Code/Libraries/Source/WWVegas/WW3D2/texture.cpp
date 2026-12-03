@@ -17,12 +17,6 @@
 #include "WW3D2/ww3dformat.h"
 
 File *GetGameFile(const char *name);
-
-// The asset manager's registry front end (assetmanager.cpp): whether an asset
-// of this name is known (0x0061F0D0) and adding a new factory (0x0061EF90).
-// The map spells them as free functions; their real names are not recovered.
-bool Render_Obj_Exists(const char *name);
-void Add_Prototype(void *factory);
 TextureAsset::Impl::Impl(void) throw() :
 	m_unk04(false),
 	D3DTexture(0),
@@ -195,6 +189,14 @@ const char *TextureAsset::Factory::GetName(void)
 
 
 // FUNCTION: BFME2 0x00131C63 size=66 name=?PreLoad@Factory@TextureAsset@@QAEXXZ evidence=N:ledger tier=A
+void TextureAsset::Factory::PreLoad(void)
+{
+	m_impl = new Impl;
+	m_impl->m_unk44 = m_unk30;
+	m_impl->m_unk4C = m_unk34;
+	m_impl->QualityLevel = m_qualityLevel;
+	m_impl->PreLoad(m_name.Peek_Buffer());
+}
 
 // FUNCTION: BFME2 0x00131CA5 size=46 name=?PreLoad@MissingFactory@TextureAsset@@QAEXXZ evidence=N:ledger tier=A
 void TextureAsset::MissingFactory::PreLoad(void)

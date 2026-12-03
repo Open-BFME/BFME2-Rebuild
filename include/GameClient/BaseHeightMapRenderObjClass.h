@@ -8,7 +8,9 @@
 #define BFME2_BASEHEIGHTMAPRENDEROBJCLASS_H
 
 #include <stddef.h>
+#include <vector>
 #include "Common/GameType.h"
+#include "Common/AsciiString.h"
 #include "Common/Coord3D.h"
 #include "Common/IRegion2D.h"
 #include "Common/Snapshot.h"
@@ -16,6 +18,7 @@
 #include "WW3D2/DX8CleanupHook.h"
 
 class W3DTerrainLogic;
+class DataChunkOutput;
 class WorldHeightMap;
 class W3DShroud;
 class W3DTaint;
@@ -60,6 +63,9 @@ public:
 
 	void addScorch(Vector3 location, Real radius, Scorches type);	// 0x00067EA3
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
+	void writeEnvironmentData(DataChunkOutput *chunk);
+	Bool showAsVisibleCliff(Int x, Int y) const;
+	Bool showAsVisibleImpassable(Int x, Int y) const;
 	Bool isCliffCell(Real x, Real y);
 	UnsignedByte rva0006B187(Real x, Real y);
 	UnsignedByte rva00067225(Real x, Real y);
@@ -91,7 +97,15 @@ public:
 	UnsignedByte m_unk0x37E0[4];
 	Real m_transparentWaterDepth;
 	Real m_minWaterOpacity;
-	UnsignedByte m_unk0x37EC[0x70];
+	std::vector<bool> m_showAsVisibleCliff;
+	std::vector<bool> m_showAsVisibleImpassable;
+	UnsignedByte m_unk0x3814[0xC];
+	AsciiString m_unk0x3820;	// the second string writeEnvironmentData saves
+	UnsignedByte m_unk0x3824[8];
+	AsciiString m_unk0x382C;	// the first string writeEnvironmentData saves
+	UnsignedByte m_unk0x3830[4];
+	Bool m_unk0x3834;		// the byte writeEnvironmentData saves after the water values
+	UnsignedByte m_unk0x3835[0x27];
 	W3DBibBuffer *m_bibBuffer;
 	UnsignedByte m_unk0x3860[0x18];
 	W3DShroud *m_shroud;
@@ -105,6 +119,9 @@ typedef char BaseHeightMapMinHeightOffset[(offsetof(BaseHeightMapRenderObjClass,
 typedef char BaseHeightMapMaxHeightOffset[(offsetof(BaseHeightMapRenderObjClass, m_maxHeight) == 0x37DC) ? 1 : -1];
 typedef char BaseHeightMapWaterDepthOffset[(offsetof(BaseHeightMapRenderObjClass, m_transparentWaterDepth) == 0x37E4) ? 1 : -1];
 typedef char BaseHeightMapWaterOpacityOffset[(offsetof(BaseHeightMapRenderObjClass, m_minWaterOpacity) == 0x37E8) ? 1 : -1];
+typedef char BaseHeightMapVisibleCliffOffset[(offsetof(BaseHeightMapRenderObjClass, m_showAsVisibleCliff) == 0x37EC) ? 1 : -1];
+typedef char BaseHeightMapVisibleImpassableOffset[(offsetof(BaseHeightMapRenderObjClass, m_showAsVisibleImpassable) == 0x3800) ? 1 : -1];
+typedef char BaseHeightMapEnvironmentStringOffset[(offsetof(BaseHeightMapRenderObjClass, m_unk0x3820) == 0x3820) ? 1 : -1];
 typedef char BaseHeightMapBibBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_bibBuffer) == 0x385C) ? 1 : -1];
 typedef char BaseHeightMapShroudOffset[(offsetof(BaseHeightMapRenderObjClass, m_shroud) == 0x3878) ? 1 : -1];
 typedef char BaseHeightMapNeedFullUpdateOffset[(offsetof(BaseHeightMapRenderObjClass, m_needFullUpdate) == 0x3880) ? 1 : -1];

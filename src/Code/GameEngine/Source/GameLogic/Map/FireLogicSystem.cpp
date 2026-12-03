@@ -40,10 +40,22 @@
 // FUNCTION: BFME2 0x00285B4D size=7 name=?get@Rva00285B4DLeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00285B54 size=6 name=?Rva00285B54Get@@YAHXZ evidence=?:placeholder tier=A
+int Rva00285B54Get()
+{
+	return 0xFFF;
+}
 
 // FUNCTION: BFME2 0x00285B5A size=6 name=?Rva00285B5AGet@@YAHXZ evidence=?:placeholder tier=A
+int Rva00285B5AGet()
+{
+	return 0x3FF;
+}
 
 // FUNCTION: BFME2 0x00285B60 size=6 name=?Rva00285B60Get@@YAHXZ evidence=?:placeholder tier=A
+int Rva00285B60Get()
+{
+	return 0xFF;
+}
 
 // FUNCTION: BFME2 0x00285B66 size=43 name=?rva00285B66@@YA_NPBX0@Z evidence=?:placeholder tier=A
 

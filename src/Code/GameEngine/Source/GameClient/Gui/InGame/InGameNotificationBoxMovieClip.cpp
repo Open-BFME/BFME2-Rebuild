@@ -29,6 +29,10 @@ void InGameNotificationBoxMovieClip::ExternMessageWidth(int, const char *width, 
 // FUNCTION: BFME2 0x004E6846 size=60 name=?rva004E6846@Rva004E6846@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E6882 size=22 name=?rva004E6882@InGameNotificationBoxMovieClip@@UAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+int InGameNotificationBoxMovieClip::hasActiveNotification()
+{
+	return m_pendingNotification != 0 || (m_currentNotification != 0 && m_state != 4);
+}
 
 // FUNCTION: BFME2 0x004E6898 size=144 name=?RenderMessage@InGameNotificationBoxMovieClip@@QAEXPBVCoord2D@@0PAX1@Z evidence=N:ledger tier=B hypothesis:cohesion
 

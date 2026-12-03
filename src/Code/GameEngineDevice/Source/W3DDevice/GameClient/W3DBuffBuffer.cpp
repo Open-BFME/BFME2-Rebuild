@@ -21,8 +21,16 @@
 // FUNCTION: BFME2 0x000D1C83 size=158 name=?allocateBuffBuffers@W3DBuffBuffer@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000D1D21 size=5 name=?Rva000D1D21ByteResult@@YGEIIII@Z evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned char __stdcall AlwaysTrue(unsigned int, unsigned int, unsigned int, unsigned int)
+{
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000D1D26 size=5 name=?Rva000D1D26Identity@@YAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int Identity(int value)
+{
+	return value;
+}
 
 // FUNCTION: BFME2 0x000D1D2B size=8 name=?_S_left@@YAPAPAURva000D1D2BNode@@PAU1@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

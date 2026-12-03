@@ -30,3 +30,17 @@
 // FUNCTION: BFME2 0x00666920 size=250 name=?rva007FA3D0@Rva007FA2C0@@QAEXPAVRva007FA5E0Arg@@PAVRva007E8810Message@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00666A20 size=257 name=?rva007FA4D0@Rva007FA2C0@@QAEXPAVRva007FA5E0Arg@@PAX1I@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00666B30 size=105 name=?send@Rva007FA2C0@@QAEHPAVRva007FA5E0Arg@@@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+
+#include "fesl/FeslConnectionHandler.h"
+
+void FeslConnectionHandler::onConnectionMade()
+{
+    GetFeslLog()->Write("conn made\n");
+    m_connectionState->SetState(3, 0);
+}
+
+void FeslConnectionHandler::onConnectionBroken()
+{
+    GetFeslLog()->Write("conn broken\n");
+    m_connectionState->SetState(0, 0);
+}

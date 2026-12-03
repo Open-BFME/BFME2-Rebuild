@@ -38,7 +38,7 @@ protected:
 	void updateFixedLightEnvironments(RenderInfoClass &rinfo);
 	void flushOccludedObjectsIntoStencil(RenderInfoClass &rinfo);
 
-	RefMultiListClass<RenderObjClass> m_dynamicLightList;			// +0x114
+	RefMultiListClass<W3DDynamicLight> m_dynamicLightList;			// +0x114
 	Bool m_drawTerrainOnly;						// +0x12C
 	LightClass *m_globalLight[LightEnvironmentClass::MAX_LIGHTS];	// +0x130
 	LightClass *m_scratchLight;					// +0x140

@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6
 // cl-arch: x87
 #include "Apt/AptValueVector.h"
 #include "Apt/AptStringObject.h"
@@ -26,7 +26,7 @@ extern AptNativeHash *g_pAptRootHash;             // VA 0x00E180E4 (Apt.cpp): th
 extern AptValue *gpUndefinedValue; // VA 0x00E18078
 extern AptValue *gpNoneValue;      // VA 0x00E180DC: the singleton of the None type (built by _constructBuiltInObjects 0x006DE8E0 through the constructor 0x006DE390)
 extern AptValue *gpGlobalGlobalObject; // VA 0x00E18650: the one AptGlobal
-extern "C" double Rva006CD070Atof(const char *text);
+double Rva006CD070Atof(const char *text);
 int Rva006CD220Get();
 
 // The assert expansion every AptValue.inl body writes out (see Apt/Assert.h).
@@ -1107,6 +1107,14 @@ bool AptPrototype::objectMemberSet(AptValue *const self, const EAStringC *const 
 }
 
 // FUNCTION: BFME2 0x006DE400 size=114 name=?rva006DE400@Rva006DE400Native@@QAE_NPAXPAVEAStringC@@PAVAptValue@@@Z evidence=?:placeholder tier=A
+extern void (__cdecl *g_pfnSetExtern)(const char *name, const char *value);
+bool __stdcall externObjectMemberSet(AptValue *self, const EAStringC *name, AptValue *value)
+{
+    EAStringC text;
+    value->toString(text);
+    g_pfnSetExtern(name->c_str(), text.c_str());
+    return true;
+}
 
 // FUNCTION: BFME2 0x006DE870 size=111 name=?rva006DE870@AptValue@@QBEXPAD@Z evidence=?:placeholder tier=A
 void AptValue::rva006DE870(char *buffer) const

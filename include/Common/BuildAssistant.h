@@ -38,7 +38,7 @@ public:
 	virtual bool rva0039380F(Rva0039205C *, Object *, const Coord3D *, const Coord3D *, unsigned int);
 	virtual bool rva0039321C(Rva0039205C *, Object *, Object *, unsigned int, bool);
 	// The native entry returns zero. A caller has not established the return type.
-	virtual void vfunc_0x58();
+	virtual void vslot22();
 	virtual bool rva00391A70(const ThingTemplate *, const Object *);
 	virtual CanMakeType canMakeUnit(Object *, const ThingTemplate *, int) const;
 	virtual bool isPossibleToMakeUnit(Object *, const ThingTemplate *, int) const;
@@ -47,6 +47,8 @@ public:
 	// Checks whether the factory's command set offers this template.
 	bool offersBuildCommand(const ThingTemplate *builder, const ThingTemplate *whatToBuild);
 	bool isRemovableForConstruction(Object *);
+	void clearRemovableForConstruction(const ThingTemplate *, const Coord3D *, float);
+	bool moveObjectsForConstruction(const ThingTemplate *, const Coord3D *, float, Player *);
 	void xferTheSellList(Xfer *xfer);	// 0x003924FE: the list of objects being sold
 
 private:

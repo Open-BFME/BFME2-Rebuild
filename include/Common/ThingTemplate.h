@@ -93,6 +93,13 @@ public:
 	Int getPrereqCount() const { return m_prereqInfo.size(); }
 	const ThingTemplate *getBuildFacilityTemplate(const Player *player) const;	// 0x0033A97F
 	AIUpdateModuleData *friend_getAIModuleInfo();	// 0x0033B387
+	// The behavior module data answering ModuleData slot 5 / slot 6 (the second takes an unused Int), the
+	// level an ExperienceLevelCreate grants (slot 9; 1 without one): friend_getAIModuleInfo's scan.
+	const ModuleData *rva0033B3D7() const;	// 0x0033B3D7
+	const ModuleData *rva0033B427(Int unused) const;	// 0x0033B427
+	Int rva0033B479() const;	// 0x0033B479
+	// Zero Hour's: drops the module with this tag from all four lists, reporting its name.
+	Bool removeModuleInfo(const AsciiString &moduleToRemove, AsciiString &clearedModuleNameOut);	// 0x0033C8E8
 	void validate();	// 0x0033B4CD
 	void setCopiedFromDefault();	// 0x0033B539
 	// 0x0033A5F4: the five shadow-opacity fields in one call (W3DScriptedModelDraw 0x000C4E23):
@@ -104,6 +111,7 @@ public:
 	// 0x0028A8B5 (no map row yet; role name): clamps *value to the template's [MinVisionBonusPercent +0x4C4,
 	// MaxVisionBonusPercent +0x4C0] (Object::getVisionRange 0x0028DDE0 calls it out of line).
 	void clampVisionBonusPercent(Real *value) const;
+	Bool isKindOf0x11B() const { return ((UnsignedByte)(m_kindof.m_bits[3] >> 24) & 0x08) != 0; }
 	Bool isKindOf0x115() const { return (((const unsigned char *)m_kindof.m_bits)[0x0D] & 0x20) != 0; }
 	// KindOf test, inline in retail: with a constant kind /O1 expands it to one byte test
 	// (Thing::setPosition 0x0030AA80: byte +0x108 & 0x10; Object::didEnterOrExit
@@ -151,7 +159,9 @@ public:
 	AsciiString m_upgradeCameo4;								// 0x088 UpgradeCameo4
 	AsciiString m_upgradeCameo5;								// 0x08C UpgradeCameo5
 	AsciiString m_shadowTexture;								// 0x090 ShadowTexture
-	UnsignedByte m_unk0x094[0x8];        // 0x094
+	// Zero Hour's: the module a ReplaceModule block replaces, while its body is read (parseReplaceModule 0x0033CE18).
+	AsciiString m_moduleBeingReplacedName;					// 0x094
+	AsciiString m_moduleBeingReplacedTag;					// 0x098
 	AsciiString m_experienceScalarTable;								// 0x09C ExperienceScalarTable
 	GeometryInfo m_geometryInfo;								// 0x0A0 AdditionalGeometry
 	UnsignedByte m_geometryOther[0xC];							// 0x0FC GeometryOther (parsed by parseGeometryOther)
@@ -180,7 +190,7 @@ public:
 	UnsignedByte m_autoResolveWeapon[0xC];							// 0x3F8 AutoResolveWeapon (parsed by Rva00542B24Parse)
 	UnsignedByte m_worldMapArmoryUpgradesAllowed[0x80];							// 0x404 WorldMapArmoryUpgradesAllowed (parsed by Rva0026F28BParse)
 	ThingTemplate *m_nextTemplate;							// 0x484 ThingFactory's template list (addTemplate 0x002D04A3, freeDatabase 0x002D0469)
-	UnsignedByte m_unk0x488[0x4];        // 0x488
+	const Image *m_selectedPortraitImage;				// 0x488 getSelectedPortraitImage 0x0033BA46
 	const Image *m_buttonImageCache;					// 0x48C getButtonImage 0x0033B580
 	UnsignedByte m_autoResolveBody[0x4];							// 0x490 AutoResolveBody (parsed by Rva00418853Parse)
 	UnsignedByte m_autoResolveLeadership[0x4];							// 0x494 AutoResolveLeadership (parsed by Rva00418143Parse)
@@ -323,6 +333,8 @@ protected:
 	static void parseAddModule(INI *ini, void *instance, void *store, const void *userData);			// 0x0033A50D
 	static void parseInheritableModule(INI *ini, void *instance, void *store, const void *userData);	// 0x0033A561
 	static void parsePrerequisites(INI *ini, void *instance, void *store, const void *userData);		// 0x0033EBB5
+	static void parseRemoveModule(INI *ini, void *instance, void *store, const void *userData);		// 0x0033CD41
+	static void parseReplaceModule(INI *ini, void *instance, void *store, const void *userData);		// 0x0033CE18
 
 private:
 	static const FieldParse s_objectFieldParseTable[];	// VA 0x00DBECD8, 191 entries

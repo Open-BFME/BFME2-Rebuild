@@ -4,13 +4,74 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
+#include "WW3D2/Render2DClass.h"
+
 // FUNCTION: BFME2 0x0004268C size=62 name=?Convert_Vert@Render2DClass@@QAEXAAVVector3@@ABVVector2@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+void Render2DClass::Convert_Vert(Vector3 &vert_out, const Vector2 &vert_in)
+{
+	vert_out.X = vert_in.X * CoordinateScale.X + CoordinateOffset.X;
+	vert_out.Y = vert_in.Y * CoordinateScale.Y + CoordinateOffset.Y;
+	vert_out.Z = ZValue;
+}
 
 // FUNCTION: BFME2 0x000426CA size=61 name=?Convert_Vert@Render2DClass@@QAEXAAVVector3@@MM@Z evidence=N:ledger tier=B hypothesis:Z
+void Render2DClass::Convert_Vert(Vector3 &vert_out, float x_in, float y_in)
+{
+	vert_out.X = x_in * CoordinateScale.X + CoordinateOffset.X;
+	vert_out.Y = y_in * CoordinateScale.Y + CoordinateOffset.Y;
+	vert_out.Z = ZValue;
+}
 
 // FUNCTION: BFME2 0x00042719 size=430 name=?Add_Quad@Render2DClass@@QAEXABVRectClass@@0KKKK@Z evidence=N:ledger tier=B hypothesis:Z
+void Render2DClass::Add_Quad(const RectClass &screen, const RectClass &uv, unsigned long top_left_color, unsigned long top_right_color, unsigned long bottom_left_color, unsigned long bottom_right_color)
+{
+	unsigned long *indices;
+	unsigned long base_index;
+	Vertex *verts = Allocate_Geometry(4, 6, &indices, &base_index);
+
+	Convert_Vert(verts[0].Position, screen.Left, screen.Top);
+	Convert_Vert(verts[1].Position, screen.Left, screen.Bottom);
+	Convert_Vert(verts[2].Position, screen.Right, screen.Top);
+	Convert_Vert(verts[3].Position, screen.Right, screen.Bottom);
+
+	verts[0].U = verts[1].U = uv.Left;
+	verts[2].U = verts[3].U = uv.Right;
+	verts[0].V = verts[2].V = uv.Top;
+	verts[1].V = verts[3].V = uv.Bottom;
+
+	verts[0].Color = ColorConvert(top_left_color);
+	verts[1].Color = ColorConvert(bottom_left_color);
+	verts[2].Color = ColorConvert(top_right_color);
+	verts[3].Color = ColorConvert(bottom_right_color);
+
+	indices[0] = base_index + 0x00010000;
+	indices[1] = base_index + 0x00020002;
+	indices[2] = base_index + 0x00030001;
+}
 
 // FUNCTION: BFME2 0x000428C7 size=390 name=?Add_Quad@Render2DClass@@QAEXABVRectClass@@K@Z evidence=N:ledger tier=B hypothesis:Z
+void Render2DClass::Add_Quad(const RectClass &screen, unsigned long color)
+{
+	unsigned long *indices;
+	unsigned long base_index;
+	Vertex *verts = Allocate_Geometry(4, 6, &indices, &base_index);
+
+	Convert_Vert(verts[0].Position, screen.Left, screen.Top);
+	Convert_Vert(verts[1].Position, screen.Left, screen.Bottom);
+	Convert_Vert(verts[2].Position, screen.Right, screen.Top);
+	Convert_Vert(verts[3].Position, screen.Right, screen.Bottom);
+
+	verts[0].V = verts[2].V = 0.0f;
+	verts[0].U = verts[1].U = 0.0f;
+	verts[1].V = verts[3].V = 1.0f;
+	verts[2].U = verts[3].U = 1.0f;
+
+	verts[0].Color = verts[1].Color = verts[2].Color = verts[3].Color = ColorConvert(color);
+
+	indices[0] = base_index + 0x00010000;
+	indices[1] = base_index + 0x00020002;
+	indices[2] = base_index + 0x00030001;
+}
 
 // FUNCTION: BFME2 0x00042A4D size=563 name=?Add_Line@Render2DClass@@QAEXABVVector2@@0MK@Z evidence=N:ledger tier=B hypothesis:Z
 
