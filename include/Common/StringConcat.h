@@ -73,6 +73,7 @@ struct Rva002343C3TitleSegment : PairWithChar
 
 struct AsciiStringRef
 {
+	int write(char *dst);
 	const AsciiString *m_string;
 };
 
@@ -94,6 +95,71 @@ struct AsciiStringCharPlusText : AsciiStringRefWithChar
 	int write(char *dst);
 	operator AsciiString();
 	Rva000B3F84Pair m_right;
+};
+
+struct Rva002226E5TextPlusString
+{
+	int length() const;
+	Rva000B3F84Pair m_text;
+	AsciiStringRef m_string;
+};
+
+struct Rva00513E03
+{
+	int length() const;
+	Rva002226E5TextPlusString m_head;
+	Rva000B3F84Pair m_text;
+	AsciiStringRef m_string;
+};
+
+struct Rva005E366A
+{
+	int length() const;
+	Rva002226E5TextPlusString m_head;
+	Rva000B3F84Pair m_tail;
+};
+
+struct Rva005E3693
+{
+	int length() const;
+	Rva00513E03 m_head;
+	Rva000B3F84Pair m_tail;
+};
+
+struct Rva0059B3E9
+{
+	int rva0059B3E9(char *dst);
+	Rva000B3F84Pair m_text;
+	AsciiStringRef m_string;
+	Rva000B3F84Pair m_suffix;
+};
+
+struct Rva005E36A0
+{
+	int rva005E36A0(char *dst);
+	Rva0059B3E9 m_head;
+	AsciiStringRef m_tail;
+};
+
+struct Rva005E36C5
+{
+	int copyToBuffer(char *dst);
+	Rva005E36A0 m_head;
+	Rva000B3F84Pair m_tail;
+};
+
+struct Rva005D2F96S24
+{
+	Rva000B3F84Pair m_text;
+	AsciiStringRef m_string;
+	Rva000B3F84Pair m_suffix;
+	AsciiStringRef m_tail;
+};
+
+struct Rva005E35F4S32
+{
+	Rva005D2F96S24 m_head;
+	Rva000B3F84Pair m_tail;
 };
 
 struct Rva0023527FScales
