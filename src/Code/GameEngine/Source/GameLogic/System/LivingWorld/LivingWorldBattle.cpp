@@ -163,8 +163,23 @@ int LivingWorldBattle::rva003F4831()
 }
 
 // FUNCTION: BFME2 0x003F486C size=131 name=?rva003F486C@LivingWorldBattle@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
+bool LivingWorldBattle::rva003F486C(int playerID)
+{
+	for (unsigned int i = 0; i < m_sides.size(); ++i) {
+		BattleSide &side = m_sides[i];
+		for (unsigned int j = 0; j < side.m_players.size(); ++j) {
+			if (side.m_players[j].m_player->m_id == playerID)
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003F48EF size=15 name=?rva003F48EF@LivingWorldBattle@@QAE_NPAX@Z evidence=?:placeholder tier=B hypothesis:K
+bool LivingWorldBattle::rva003F48EF(const LivingWorldPlayer *player)
+{
+	return rva003F486C(player->m_id);
+}
 
 // FUNCTION: BFME2 0x003F48FE size=35 name=?rva003F48FE@LivingWorldBattle@@QAEHHHH@Z evidence=?:placeholder tier=B hypothesis:K
 int LivingWorldBattle::rva003F48FE(int side, int player, int index)

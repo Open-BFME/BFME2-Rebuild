@@ -241,6 +241,7 @@ public:
 	void addSkillPointsForDamage(const Object *victim, Real damage);
 	const WeaponSetFlags &getWeaponSetFlags() const;	// 0x0028B7AE `lea eax,[ecx+0x370]; ret` (map: placeholder ?get@Rva0028B7AELeaGetter)
 	void setTeam(Team *team);				// 0x00298AE4 (TaintSpecialPower::addObject 0x004C4940 calls it)
+	void rva00298AAD(Team *team);				// 0x00298AAD (TemporarilyDefectUpdate::defectNow 0x004CC795 hands it the defector's team)
 	void friend_bindToDrawable(Drawable *draw);				// 0x0029080C (GameLogic::bindObjectAndDrawable 0x0023CD4A, sendObjectDestroyed 0x0023CD67)
 	Relationship getRelationship(const Object *that) const;
 	Bool hasUpgrade(const UpgradeTemplate *) const;
