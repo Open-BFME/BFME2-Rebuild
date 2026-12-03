@@ -32,6 +32,7 @@
 #include "Common/GlobalData.h"
 #include "Common/DisabledTypes.h"
 #include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "Common/Player.h"
 #include "GameLogic/WeaponStore.h"
@@ -850,6 +851,16 @@ Bool Weapon::isClearFiringLineOfSightTerrain(const Object *source, const Object 
 }
 
 // FUNCTION: BFME2 0x002CB9BD size=156 name=?isClearGoalFiringLineOfSightTerrain@Weapon@@QAEHPBVObject@@PBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Weapon::isClearGoalFiringLineOfSightTerrain(const Object *source, const Coord3D *goalPos, const Object *victim)
+{
+	Coord3D origin = *goalPos;
+	getFiringLineOfSightOrigin(source, origin);
+	Coord3D victimPos;
+	victimPos = bfmeGetLOSVictimPos(source, victim, 0);
+	if (victim != NULL && victim->isKindOf(KINDOF_WALK_ON_TOP_OF_WALL) && TheAI != NULL && TheAI->pathfinder() != NULL)
+		TheAI->pathfinder()->moveToFirstGroundCellOffWall(&victimPos, &origin);
+	return TheTerrainLogic->isClearLineOfSight(origin, victimPos);
+}
 
 // FUNCTION: BFME2 0x002CBA59 size=35 name=?rva002CBA59@WeaponTemplate@@QAEXPAX@Z evidence=?:placeholder tier=A
 void WeaponTemplate::addNugget(WeaponEffectNugget *nugget)
