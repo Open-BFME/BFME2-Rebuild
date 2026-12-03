@@ -8,7 +8,6 @@
 // Tier B; object=O004ACE11 evidence=invented flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
-#include "GameLogic/Module/RousingSpeechUpdate.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/RousingSpeechUpdateModuleData.h"

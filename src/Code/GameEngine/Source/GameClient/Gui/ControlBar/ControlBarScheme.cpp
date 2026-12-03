@@ -25,7 +25,6 @@ extern const FieldParse ControlBarSchemeAnimationFieldParseTable[];
 // Tier B; object=O0031ED2C evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
-#include "GameClient/ControlBarScheme.h"
 
 // FUNCTION: BFME2 0x0031ED2C size=2583 name=?init@ControlBarScheme@@QAEXXZ evidence=N:ledger
 

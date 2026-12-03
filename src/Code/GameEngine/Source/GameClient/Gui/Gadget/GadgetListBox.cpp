@@ -14,7 +14,6 @@ class BfmeThingDEC;
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "GameClient/GadgetComboBox.h"
 #include "GameClient/GadgetListBox.h"
-#include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WinInstanceData.h"
 #include "GameClient/DisplayString.h"

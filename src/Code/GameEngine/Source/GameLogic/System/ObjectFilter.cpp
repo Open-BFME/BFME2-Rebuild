@@ -12,7 +12,6 @@
 #include "Common/AsciiString.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
-#include <string.h>
 #include <vector>
 
 extern std::vector<ObjectFilterRecord> TheObjectFilterRecords; // VA 0x00E01E68

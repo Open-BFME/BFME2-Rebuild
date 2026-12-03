@@ -85,7 +85,6 @@ float normalizeAngle(float a);	// 0x00238954 (GameCommon.cpp)
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/GameAudio.h"
-#include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/FlammableUpdate.h"

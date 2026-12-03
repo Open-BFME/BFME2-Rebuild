@@ -11,7 +11,6 @@
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/Script.h"
 #include "GameLogic/AIGroup.h"
-#include "GameLogic/Object.h"
 #include "GameLogic/LuaScriptEngine.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "Common/DisabledTypes.h"
@@ -20,7 +19,6 @@
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include "GameLogic/AICommandParms.h"
 #include "GameLogic/Waypoint.h"
-#include "Common/ThingTemplate.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
@@ -34,16 +32,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:padding
-#include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
 
-#include "GameLogic/Module/AIUpdate.h"
-#include "GameLogic/GameLogic.h"
-#include "Common/NameKeyGenerator.h"
 #include "Common/StateMachine.h"
-#include "GameLogic/AIStateMachine.h"
-#include "GameLogic/Object.h"
 #include "GameLogic/Module/BehaviorModule.h"
 #include "GameLogic/Module/CollideModule.h"
 
@@ -97,9 +89,6 @@ Xfer *XferGuardTargetTypes2(Xfer *xfer, Int *values);	// 0x00263569
 
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include <vector>
-#include "GameLogic/GameLogic.h"
-#include "GameLogic/Module/AIUpdate.h"
 extern GameLogic *TheGameLogic;
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
@@ -156,50 +145,19 @@ void AIUpdateModuleData::parseTurret(INI *ini, void *instance, void *store, cons
 
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "GameLogic/Module/AIUpdate.h"
-#include "Common/Xfer.h"
-#include "Common/XferException.h"
 void XferGuardTargetType(Xfer *xfer, int *value);	// 0x00305E5A (xferhelp: the GuardTargetType enum)
-#include "GameLogic/TurretAI.h"
-#include "Common/Player.h"
-#include <float.h>
-#include "GameLogic/Path.h"
-#include "GameLogic/Object/Locomotor.h"
-#include "GameLogic/Object/LocomotorTemplate.h"
 #include "GameLogic/Module/ObjectModule.h"
-#include "GameLogic/Object.h"
-#include "Common/Coord3D.h"
-#include "GameLogic/AI.h"
-#include "GameLogic/AIPathfind.h"
-#include "Common/ThingTemplate.h"
-#include "GameLogic/Weapon.h"
-#include "GameLogic/WeaponTemplate.h"
-#include "GameLogic/Module/ContainModule.h"
-#include "GameLogic/GameLogic.h"
 #include "Common/Region3D.h"
 #include "Common/GlobalData.h"
-#include "GameLogic/TerrainLogic.h"
-#include "GameLogic/Map/PolygonTrigger.h"
 #include <algorithm>
-#include "Common/ActionManager.h"
-#include "Common/Team.h"
-#include "GameLogic/DockingDesyncLog.h"
 extern AI *TheAI;
 // stlport46
-#include "Common/Coord3D.h"
-#include "GameLogic/Module/AIUpdate.h"
 #include <list>
 #include <map>
-#include "Common/NameKeyGenerator.h"
 #include "GameLogic/Damage.h"
-#include "GameLogic/Module/ObjectModule.h"
 #include "GameLogic/Module/ProneUpdate.h"
-#include "GameLogic/Object.h"
 extern NameKeyGenerator *TheNameKeyGenerator;
-#include "Common/StateMachine.h"
-#include "GameLogic/AIStateMachine.h"
 #include "Common/INI/FieldParse.h"
-#include "GameLogic/Module/AIUpdate.h"
 extern const FieldParse s_transportAiFieldTable[];
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:name:invented

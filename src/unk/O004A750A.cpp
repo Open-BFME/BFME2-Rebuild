@@ -188,8 +188,6 @@ void MissileUpdate::xfer(Xfer *xfer)
 }
 
 
-#include "GameLogic/GameLogic.h"
-#include "GameLogic/Module/MissileUpdate.h"
 
 // Zero Hour's switchToState: the state changes only when it differs, and the
 // change stamps the logic frame.

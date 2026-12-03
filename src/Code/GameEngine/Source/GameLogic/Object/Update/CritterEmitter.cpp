@@ -22,7 +22,6 @@
 // Tier B; object=O004C8D3B evidence=invented flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unproven
-#include "GameLogic/Module/CritterEmitterUpdate.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 // FUNCTION: BFME2 0x004C8D1B size=32 name=??1CritterEmitterUpdate@@MAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file

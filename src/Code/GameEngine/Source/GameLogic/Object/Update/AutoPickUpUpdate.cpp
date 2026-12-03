@@ -26,14 +26,11 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/TerrainLogic.h"
-#include <new>
 #include "GameLogic/Module/AutoPickUpEatObjectEntry.h"
 #include "GameLogic/Module/AutoPickUpEatObjectEntryVectorBase.h"
 #include "Common/INIException.h"
 #include "Common/BitFlags.h"
 #include "Common/FalseType.h"
-#include <stdlib.h>
-#include <string.h>
 extern KindOfMaskType KINDOFMASK_NONE;
 extern int BfmeLogicFramesPerSecond;
 void *AllocateRawBytes(unsigned,const void *);

@@ -29,8 +29,6 @@ HKL nextKeyboardLayout(HKL current, Bool backward);	// 0x00233B31 (file static i
 // Tier B; object=O00232DB4 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
-#include "GameClient/IMEManager.h"
-#include "GameClient/GameWindow.h"
 
 // The IME manager singleton (retail VA 0x00DFE728).
 IMEManager *TheIMEManager = NULL;

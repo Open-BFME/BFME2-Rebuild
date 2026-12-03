@@ -20,7 +20,6 @@
 #include "GameClient/LoadScreen.h"
 #include "Common/ThingTemplate.h"
 #include "Common/PlayerTemplate.h"
-#include "GameNetwork/GameInfo.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/MultiplayerSettings.h"
 #include "Common/Xfer.h"

@@ -6,7 +6,6 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
 // stlport46
-#include <list>
 #include <algorithm>
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/AISideBuildList.h"
@@ -16,11 +15,9 @@
 #include "Common/INI.h"
 extern const FieldParse s_aiDataFieldParseTable[];
 #include "Common/PlayerList.h"
-#include "GameLogic/AIPathfind.h"
 #include "Common/ScienceStore.h"
 extern ScienceStore *TheScienceStore;
 #include "Common/Xfer.h"
-#include "GameLogic/AI.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/PartitionManager.h"
@@ -380,7 +377,6 @@ void AI::parseAiDataDefinition(INI *ini)
 // FUNCTION: BFME2 0x002FFFA3 size=39 name=?findClosestEnemy@AI@@QAEPAVObject@@PBV2@MIPBVAttackPriorityInfo@@PAVPartitionFilter@@H@Z evidence=N:ledger
 
 
-#include "GameLogic/AI.h"
 
 void AI::init()
 {

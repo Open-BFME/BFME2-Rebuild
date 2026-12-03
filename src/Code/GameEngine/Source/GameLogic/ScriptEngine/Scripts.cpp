@@ -17,7 +17,6 @@ extern ScriptEngine *TheScriptEngine;
 #include "GameLogic/ScriptCondition.h"
 #include "Common/BorderColors.h"
 #include "GameLogic/OrCondition.h"
-#include "GameLogic/ScriptAction.h"
 #include "Common/DataChunk.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
@@ -31,8 +30,6 @@ extern ScriptEngine *TheScriptEngine;
 #include "GameLogic/AI.h"
 #include "Common/TeamFactory.h"
 #include <string.h>
-#include "GameLogic/ScriptEngine.h"
-#include "GameLogic/ScriptTemplate.h"
 #include "Common/BitFlags.h"
 #include "Common/BitFlagsIO.h"
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS

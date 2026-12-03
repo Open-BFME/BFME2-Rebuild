@@ -17,7 +17,6 @@
 #include "GameLogic/Damage.h"
 #include "GameLogic/AIPathfind.h"
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "Common/StateMachine.h"
 #include "GameLogic/AIGuard.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/EmotionTrackerUpdate.h"
@@ -28,9 +27,7 @@
 #include "Common/GameAudio.h"
 #include "Common/RandomValue.h"
 #include "Common/Region3D.h"
-#include "GameLogic/AIStates.h"
 #include "GameLogic/AIDock.h"
-#include "GameLogic/Object.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/AIGuardRetaliate.h"
 #include "GameLogic/AITNGuard.h"
@@ -39,7 +36,6 @@
 #include "GameLogic/WeaponTemplate.h"
 #include "GameLogic/AttackPriorityInfo.h"
 #include "Common/Player.h"
-#include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/DockingDesyncLog.h"
 #include "GameLogic/Module/ExitInterface.h"
 

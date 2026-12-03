@@ -27,12 +27,10 @@
 #include "Common/XferException.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/PhysicsBehavior.h"
-#include <string.h>
 #include "Common/ModelConditionFlags.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
-#include "GameLogic/TerrainLogic.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).

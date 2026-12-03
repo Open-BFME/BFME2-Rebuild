@@ -26,10 +26,7 @@ extern FileSystem *TheFileSystem;
 // underscore (`_lua_pushnumber` at 0x00747570). The file/line arguments the
 // random helpers take are the retail source's, spelled out so the literals are
 // the ones in the image.
-#include "GameLogic/LuaScriptEngine.h"
 #include "Common/RandomValue.h"
-#include "Common/File.h"
-#include "Common/FileSystem.h"
 #include "GameClient/Drawable.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"

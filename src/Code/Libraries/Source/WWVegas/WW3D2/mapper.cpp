@@ -6,10 +6,7 @@
 #include "WW3D2/WW3D.h"
 #include "WW3D2/mapper.h"
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include <math.h>
-#include "WW3D2/mapper.h"
 #include "WW3D2/dxwrapper.h"
-#include "WW3D2/WW3D.h"
 #include "WWLib/ini.h"
 #include "WWLib/random.h"
 #include "WWMath/Matrix4.h"

@@ -16,7 +16,6 @@
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/Object.h"
 #include "Common/NameKeyGenerator.h"
-#include "GameLogic/Object.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "Common/Xfer.h"
@@ -27,7 +26,6 @@
 #include "Common/ThingFactory.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
-#include "Common/Xfer.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C48890), read back

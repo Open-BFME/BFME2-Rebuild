@@ -222,7 +222,6 @@ void AudioEventInfo::parseSoundsList(INI *ini, void *instance, void *store, cons
 // FUNCTION: BFME2 0x001DAD68 size=329 name=?parseSubsoundsList@AudioEventInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger
 
 
-#include "Common/INI.h"
 // Existing mapped helper1DA770 chooses/creates the event info and initializes
 // its field table. Original helper name is not yet recovered.
 void helper001DA770(INI *,int,AsciiString *,const char *);

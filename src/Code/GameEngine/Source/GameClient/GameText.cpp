@@ -191,7 +191,6 @@ void GameTextManager::initMapStringFile(const AsciiString &filename)
 
 // stlport46
 #include <vector>
-#include "GameClient/GameTextManager.h"
 #include "GameClient/GameText.h"
 
 // The game text singleton (retail VA 0x00DFF0BC).

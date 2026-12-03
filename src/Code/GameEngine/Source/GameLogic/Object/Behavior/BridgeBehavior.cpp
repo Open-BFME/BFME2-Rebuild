@@ -29,7 +29,6 @@
 #include "Common/RandomValue.h"
 #include "GameLogic/PartitionManager.h"
 #include "Common/Coord2D.h"
-#include "Common/ThingTemplate.h"
 Bool PointInsideArea2D(const Coord3D *point, const Coord3D *polygon, Int count);	// 0x0025F86D
 #include "Common/Radar.h"
 #include "Common/AudioEventRTS.h"

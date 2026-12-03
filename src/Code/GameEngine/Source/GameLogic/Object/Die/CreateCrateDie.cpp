@@ -23,7 +23,6 @@
 #include "Common/Player.h"
 #include "GameLogic/CrateSystem.h"
 #include "GameLogic/Object.h"
-#include <string.h>
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/AIPathfind.h"

@@ -32,21 +32,14 @@ RecorderClass *TheRecorder = NULL;
 #include "Common/Coord3D.h"
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
-#include "Common/MessageStream.h"
 #include <time.h>
-#include "Common/Recorder.h"
 #include "Common/UnicodeString.h"
-#include "GameLogic/GameLogic.h"
 extern GameLogic *TheGameLogic;
 extern int NET_CRC_INTERVAL;
 UnsignedInt GetGameLogicRandomSeed();
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
-#include "Common/Recorder.h"
-#include "GameNetwork/GameInfo.h"
 #include "GameNetwork/GameSlot.h"
-#include "GameNetwork/Network.h"
-#include "GameLogic/GameLogic.h"
 // The time the recorded game started (retail VA 0x00E0228C), written by logGameStart.
 extern Int REPLAY_CRC_INTERVAL;
 static Int recorderSavedGlobalValue;

@@ -36,7 +36,6 @@ bool ArrowStormUpdate::continuePreparation()
 #include "GameLogic/Object.h"
 #include "Common/ThingTemplate.h"
 float GetGameLogicRandomValueReal(float,float,char*,int);
-#include "GameLogic/Module/ArrowStormUpdate.h"
 #include "Common/Xfer.h"
 Xfer *xferSTLObjectIDList(Xfer *, ObjectIDList *);
 // GameLogic/Object/Update/ArrowStormUpdate.cpp: retail translation unit (skeleton).

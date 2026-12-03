@@ -12,7 +12,6 @@ extern "C" __declspec(dllimport) double __cdecl ceil(double);
 }
 #include "Common/INI.h"
 #include "Common/Science.h"
-#include "Common/Science.h"
 #include "GameLogic/Damage.h"
 #include "Common/INIException.h"
 #include "GameClient/FXListStore.h"
@@ -61,7 +60,6 @@ extern DamageFXStore *TheDamageFXStore;
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:padding
-#include "Common/INI.h"
 #include "GameLogic/ObjectCreationListStore.h"
 
 // FUNCTION: BFME2 0x003389DD size=44 name=?parseAngularVelocityReal@INI@@SAXPAV1@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:Z

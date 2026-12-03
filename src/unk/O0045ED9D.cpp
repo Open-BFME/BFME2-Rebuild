@@ -9,7 +9,6 @@ void XferStancesEnum(Xfer *xfer, int *stances);
 // Tier B; object=O0045ED9D evidence=invented flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
-#include "GameLogic/Module/StancesBehavior.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/LatchRestore.h"
 

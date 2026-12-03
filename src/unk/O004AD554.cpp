@@ -12,7 +12,6 @@ Xfer *xferSTLObjectIDList(Xfer *, ObjectIDList *);
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
-#include "GameLogic/Module/GloriousChargeUpdate.h"
 // FUNCTION: BFME2 0x004AD554 size=56 name=?startPreparation@GloriousChargeUpdate@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004AD58C size=60 name=??1GloriousChargeUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion

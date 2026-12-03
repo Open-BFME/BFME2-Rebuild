@@ -12,7 +12,6 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/BuildingBehaviorModuleData.h"
-#include "GameLogic/Module/BuildingBehavior.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 

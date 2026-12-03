@@ -21,39 +21,10 @@
 #include "Common/RGBAColorInt.h"
 #include "Common/ICoord2D.h"
 // stlport46
-#include <list>
-#include <malloc.h>
-#include <set>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <vector>
-#include "Common/INI.h"
-#include "Common/INIException.h"
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "Common/INI.h"
-#include "Common/INIException.h"
 // stlport46
-#include <list>
-#include <malloc.h>
-#include <set>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <vector>
-#include "Common/INI.h"
-#include "Common/INIException.h"
-#include <list>
-#include <malloc.h>
-#include <set>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <vector>
-#include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
-#include "Common/INIException.h"
 // Retail calls _mbscpy and _mbscat through the CRT's import thunks (0x00629176, 0x0062988C), not the IAT slots <mbstring.h> declares.
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
 extern "C" unsigned char *__cdecl _mbscat(unsigned char *, const unsigned char *);

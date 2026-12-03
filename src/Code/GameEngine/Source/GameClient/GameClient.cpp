@@ -385,8 +385,6 @@ void GameClient::clearAudioHandles()
 // FUNCTION: BFME2 0x0023BEE8 size=1082 name=?update@GameClient@@UAEXXZ evidence=N:ledger
 
 
-#include "GameClient/GameClient.h"
-#include "GameClient/Drawable.h"
 
 void GameClient::registerDrawable(Drawable *draw)
 {

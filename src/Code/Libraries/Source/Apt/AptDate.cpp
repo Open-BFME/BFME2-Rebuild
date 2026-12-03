@@ -6,8 +6,6 @@
 #include "Apt/AptDate.h"
 #include "Apt/Assert.h"
 #include "Apt/AptSysClock.h"
-#include <stdlib.h>
-#include "Apt/AptDate.h"
 #include "Apt/AptInteger.h"
 #include "Apt/AptString.h"
 #include "Apt/AptBasePtrStack.h"

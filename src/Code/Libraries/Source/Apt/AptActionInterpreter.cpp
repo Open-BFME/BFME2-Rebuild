@@ -18,43 +18,30 @@ void Rva006CC110Log(int level, const char *format, ...); // 0x006CC110 (the map 
 #include "Apt/AptDisplayListState.h"
 #include "Apt/AptScriptFunction1.h"
 #include "Apt/AptScriptFunction2.h"
-#include "Apt/EAStringC.h"
 #include "Apt/AptScriptFunctionBase.h"
 #include "Apt/AptNativeFunction.h"
-#include <math.h>
-#include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
-#include "Apt/AptActionInterpreter.h"
 #include "Apt/AptInteger.h"
 #include "Apt/_AptBasePtrStack.h"
 #include "Apt/AptInitParmsT.h"
 #include "Apt/AptLookup.h"
 #include "Apt/AptArray.h"
 extern int g_nAptRecordFrame;	// 0x00E176F0 (Apt.cpp)
-#include "Apt/AptInteger.h"
 #include "Apt/AptBoolean.h"
 #include "Apt/AptFloat.h"
-#include "Apt/AptString.h"
 #include "Apt/AptStringObject.h"
 #include "Apt/AptObject.h"
 #include "Apt/AptNativeHash.h"
 #include "Apt/StringPool.h"
 #include "Apt/AptCIH.h"
-#include <math.h>
-#include <string.h>
-#include "Apt/AptActionInterpreter.h"
 #include "Apt/AptValueVector.h"
-#include "Apt/_AptBasePtrStack.h"
-#include "Apt/AptInitParmsT.h"
-#include "Apt/AptLookup.h"
 extern AptValueVector *g_releaseVectorAtE17710;
 extern AptValue *gpUndefinedValue;
 extern AptValue *gpGlobalGlobalObject;
 extern AptValue *g_00E180B0; // VA 0x00E180B0 (the map's name): stored by _constructBuiltInObjects 0x006DE8E0; setVariable 0x006FED00 compares the target with it
 AptValue *gpUndefinedValue = 0;
 AptValue *gpGlobalGlobalObject = 0;
-#include "Apt/AptActionInterpreter.h"
 #include "Apt/Assert.h"
 #include "Apt/DogmaAllocator.h"
 // The assert expansion in this file's own bodies (the file name is retail's build path).
@@ -64,8 +51,6 @@ AptValue *gpGlobalGlobalObject = 0;
 extern void *(__cdecl *g_pfnMemAlloc)(unsigned int size);        // VA 0x00E17728 (assert text gAptFuncs.pfnMemAlloc)
 extern void (__cdecl *g_pfnMemFreeSize)(void *block, unsigned int size); // VA 0x00E17730 (gAptFuncs.pfnMemFreeSize)
 extern void (__cdecl *g_pfnAptLog)(const char *format, ...); // VA 0x00E1773C (the host's log callback)
-#include "Apt/AptAnimationPoolData.h"
-#include "Apt/AptDisplayListState.h"
 void aptConvertWith(AptValue *context, AptValue *with, AptValue *target, AptValue **result); // 0x007065E0 (the map files it as rva007065e0)
 static inline AptValue *convertWith(AptValue *context, AptValue *with, AptValue *target)
 {

@@ -81,7 +81,6 @@ const Video *VideoPlayer::getVideo(int index)
 // FUNCTION: BFME2 0x00689FD0 size=270 name=?addVideo@VideoPlayer@@UAEXPAUVideo@@@Z evidence=N:ledger
 
 
-#include "GameClient/VideoPlayer.h"
 
 // The video player singleton (retail VA 0x00E0ABA8).
 VideoPlayer *TheVideoPlayer = 0;

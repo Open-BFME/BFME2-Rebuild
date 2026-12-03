@@ -24,7 +24,6 @@ static const FieldParse s_aimWeaponBehaviorModuleDataFieldParse[] =
 
 
 
-#include "GameLogic/Module/AimWeaponBehavior.h"
 #include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0045B134 size=25 name=??1AimWeaponBehavior@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 AimWeaponBehavior::~AimWeaponBehavior()

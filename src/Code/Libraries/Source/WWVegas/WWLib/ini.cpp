@@ -25,21 +25,17 @@
 //  - The body shapes are the WWLib ini.cpp the binary's own strings name
 //    ("Duplicate CRC in INI file.", "INIClass::Put_String"), built /O2 with the
 //    asserts stripped.
-#include "WWLib/ini.h"
 #include "WWLib/inisup.h"
 #include "WWLib/listnode.h"
 #include "WWLib/index.h"
 #include "WWLib/crc.h"
 #include "WWLib/trim.h"
 #include "WWLib/nstrdup.h"
-#include "WWLib/pipe.h"
 #include "WWLib/ffactory.h"
 #include "WWLib/straw.h"
 #include "WWLib/pk.h"
 #include "WWLib/b64straw.h"
 int Read_Line(Straw &straw, char *buffer, int length, bool &eof);
-#include "WWLib/b64pipe.h"
-#include <malloc.h>
 #include "WWLib/wwstring.h"
 #include "WWLib/widestring.h"
 // Retail copies and frees the entry, value and section strings with the game's own
@@ -47,10 +43,8 @@ int Read_Line(Straw &straw, char *buffer, int length, bool &eof);
 #include "Common/GameMemory.h"
 #include <string.h>
 #include <stdlib.h>
-#include <stdio.h>
 extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char *);
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(void *, const char *, const char *, unsigned int);
-#include <ctype.h>
 #include <wchar.h>
 
 

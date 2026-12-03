@@ -6,7 +6,6 @@
 extern "C" void __cdecl free(void *);
 #include <map>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include "Common/OptionPreferences.h"
 #include "Common/MultiplayerColorDefinition.h"
@@ -21,8 +20,6 @@ extern "C" void __cdecl free(void *);
 // The C runtime's case-insensitive compare, reached through the import table.
 extern "C" __declspec(dllimport) int __cdecl _strcmpi(const char *, const char *);
 
-#include <map>
-#include "Common/OptionPreferences.h"
 
 // The LOD enum table (BfmeEnumTableEntry, declared in Common/OptionPreferences.h).
 #include "GameLogic/ScriptEngine.h"

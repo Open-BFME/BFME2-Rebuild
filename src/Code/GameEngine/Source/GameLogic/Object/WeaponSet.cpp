@@ -14,7 +14,6 @@
 #include "Common/BitFlagsIO.h"
 #include "GameLogic/Weapon.h"
 #include "GameLogic/WeaponSet.h"
-#include "GameLogic/WeaponTemplateSet.h"
 #include "GameLogic/WeaponStore.h"
 #include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"

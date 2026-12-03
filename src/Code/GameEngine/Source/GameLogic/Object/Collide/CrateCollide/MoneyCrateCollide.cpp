@@ -5,7 +5,6 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "GameLogic/Module/MoneyCrateCollide.h"
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "GameLogic/Module/MoneyCrateCollide.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/MoneyCrateCollideModuleData.h"
 #include "GameLogic/GameLogic.h"

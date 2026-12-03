@@ -250,8 +250,6 @@
 #include "GameLogic/Module/LargeGroupAudioUpdateModuleData.h"
 #include "GameLogic/Module/DeletionUpdateModuleData.h"
 #include "GameLogic/Module/FadeAndDieOrnamentUpdateModuleData.h"
-#include "GameLogic/Module/FadeAndDieOrnamentUpdateModuleData.h"
-#include "GameLogic/Module/ReplaceObjectUpdateModuleData.h"
 #include "GameLogic/Module/CallHelpOnDamage.h"
 #include "GameLogic/Module/EvacuateDamage.h"
 #include "GameLogic/Module/AudioLoopUpgrade.h"

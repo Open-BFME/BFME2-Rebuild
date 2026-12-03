@@ -73,25 +73,17 @@ enum ErrorCode
 void HideControlBar(bool hide);
 
 // stlport46
-#include "GameClient/InGameUI.h"
 // stlport46
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "GameClient/InGameUI.h"
 #include "Common/INI.h"
 // stlport46
-#include "Common/Player.h"
-#include "Common/PlayerList.h"
-#include "GameClient/InGameUI.h"
 extern PlayerList *ThePlayerList;
 #include "Common/ICoord2D.h"
-#include "Common/MessageStream.h"
 #include "GameClient/Mouse.h"
 #include "Common/Radar.h"
-#include "GameClient/SuperweaponInfo.h"
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
 #include "Common/Recorder.h"
-#include "GameClient/CommandButton.h"
 #include "GameNetwork/GameSlot.h"
 // FUNCTION: BFME2 0x0029A4CA size=119 name=?setFont@SuperweaponInfo@@QAEXABVAsciiString@@H_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 void SuperweaponInfo::setFont(const AsciiString &fontName, int pointSize, bool bold)

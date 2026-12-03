@@ -7,7 +7,6 @@
 #include "GameClient/WinInstanceData.h"
 // stlport46
 #include <stddef.h>
-#include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowRenderer.h"
 #include "GameClient/GadgetListBox.h"
 #include "GameClient/GadgetComboBox.h"
@@ -15,16 +14,13 @@
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WindowLayout.h"
-#include "GameClient/WinInstanceData.h"
 void GadgetComboBoxSetEnabledTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetDisabledTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetHiliteTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetIMECompositeTextColors(GameWindow *, int, int);
 #include "GameClient/Image.h"
 #include "GameClient/WinDrawData.h"
-#include "Common/UnicodeString.h"
 #include "GameClient/DisplayString.h"
-#include "GameClient/GameWindowRenderer.h"
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/MiscAudio.h"

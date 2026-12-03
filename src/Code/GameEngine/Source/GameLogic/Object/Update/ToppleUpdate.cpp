@@ -45,7 +45,6 @@ inline Real stdAngleDiff(Real a1, Real a2) { return normalizeAngle(a1 - a2); }
 void Rva004A82BAAttemptDamage(Object *obj);
 
 
-#include "GameLogic/Module/ToppleUpdate.h"
 
 // FUNCTION: BFME2 0x004A80B1 size=6 name=?name@Rva004A80B1Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *ToppleUpdate::GetSnapshotName() const

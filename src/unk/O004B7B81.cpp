@@ -10,10 +10,6 @@
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/Module/DieMuxData.h"
-#include "GameLogic/Module/UpgradeMuxData.h"
-#include "GameLogic/Module/DieMuxData.h"
-#include "GameLogic/Module/AudioLoopUpgrade.h"
-#include "Common/NameKeyGenerator.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C58D98), read back
 // entry by entry from the image.

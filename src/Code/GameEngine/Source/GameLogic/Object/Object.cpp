@@ -15,7 +15,6 @@
 #include "GameLogic/Module/ObjectWeaponStatusHelper.h"
 #include "GameLogic/Module/CreateModule.h"
 #include "Common/Upgrade.h"
-#include "GameLogic/Object.h"
 #include "GameLogic/PathfinderPosGoalManager.h"
 #include "GameClient/CommandSet.h"
 #include "GameClient/CommandButton.h"
@@ -25,7 +24,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:padding
-#include "GameLogic/Object.h"
 #include "GameLogic/WeaponSet.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/Weapon.h"
@@ -61,13 +59,11 @@
 #include "GameLogic/PartitionManager.h"
 #include "Common/ThingTemplate.h"
 #include "GameClient/InGameUI.h"
-#include "GameClient/CommandButton.h"
 #include "GameLogic/Module/ObjectSMCHelper.h"
 #include "GameLogic/Module/ObjectGuardingHelper.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameLogic/Module/EmotionTrackerUpdate.h"
 #include "GameLogic/Module/SpecialPowerUpdateInterface.h"
-#include "GameLogic/Module/CollideModule.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/BitFlagsIO.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
@@ -76,7 +72,6 @@
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include <math.h>
 #include "Common/SpecialPowerTemplate.h"
-#include "GameLogic/Damage.h"
 #include "Common/SpecialPowerStore.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/ScriptEngine.h"
@@ -89,10 +84,6 @@ enum { FOREVER = 0x3FFFFFFF };
 // healCompletely 0x0028FF9E heals by this amount (float 0x00BFBC84).
 static const Real HUGE_DAMAGE_AMOUNT = 999999.0f;
 
-#include "GameLogic/Damage.h"
-#include "GameLogic/Object/Locomotor.h"
-#include "GameLogic/Object/LocomotorTemplate.h"
-#include "GameLogic/Module/AIUpdate.h"
 // FUNCTION: BFME2 0x0028AB4E size=39 name=?rva0028AB4E@Object@@QBEXXZ evidence=?:placeholder tier=A
 void Object::rva0028AB4E() const
 {

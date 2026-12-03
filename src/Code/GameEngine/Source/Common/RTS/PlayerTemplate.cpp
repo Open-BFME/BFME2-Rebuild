@@ -11,7 +11,6 @@
 #include "Common/PlayerTemplate.h"
 // stlport46
 #include "Common/Veterancy.h"
-#include "Common/PlayerTemplate.h"
 #include "Common/INI.h"
 #include "Common/MessageStream.h"
 #include "GameClient/InGameUI.h"

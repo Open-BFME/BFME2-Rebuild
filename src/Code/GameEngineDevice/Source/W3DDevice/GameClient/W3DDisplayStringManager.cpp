@@ -18,12 +18,8 @@ extern GameTextInterface *TheGameText;
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:Z
-#include "GameClient/W3DDisplayStringManager.h"
-#include "GameClient/DisplayString.h"
 #include "GameClient/W3DDisplayString.h"
 #include "GameClient/GameClient.h"
-#include "GameClient/FontLibrary.h"
-#include "GameClient/GameFont.h"
 #include "Common/GlobalLanguage.h"
 
 // FUNCTION: BFME2 0x00090360 size=33 name=??0W3DDisplayStringManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z

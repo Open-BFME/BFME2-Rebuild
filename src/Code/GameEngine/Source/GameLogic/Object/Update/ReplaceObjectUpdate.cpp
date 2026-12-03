@@ -12,7 +12,6 @@
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "Common/NameKeyGenerator.h"
-#include "GameLogic/Module/ReplaceObjectUpdate.h"
 // FUNCTION: BFME2 0x004B2987 size=49 name=??0ReplaceObjectUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 ReplaceObjectUpdate::ReplaceObjectUpdate(Thing *thing, const ModuleData *moduleData)
 	: SpecialAbilityUpdate(thing, moduleData)

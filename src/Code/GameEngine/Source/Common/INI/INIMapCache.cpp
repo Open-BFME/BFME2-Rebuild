@@ -8,7 +8,6 @@ extern "C" void __cdecl free(void *);
 #include "GameClient/MapCache.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/FileSystem.h"
-#include <stdlib.h>
 #include <algorithm>
 #include <iterator>
 #include <set>

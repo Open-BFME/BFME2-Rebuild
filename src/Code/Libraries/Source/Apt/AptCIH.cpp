@@ -29,7 +29,6 @@ void rva0070E5D0(const AptMatrix *left, const AptMatrix *right, AptMatrix *resul
 #include "Apt/AptPseudoDisplayList.h"
 extern unsigned char g_00E18348; // VA 0x00E18348: set while Apt is shutting down (bfmeFinish1279 clears a CIH without its release step)
 AptCIH *bfmeUnlinkNestedBE(AptCIH *node); // 0x006F7090 (AptDisplayList.cpp)
-#include "Apt/AptCharacterInst.h"
 void rva006CE1C0(int); // (Apt.cpp): runs when the last zombie reference of a CIH is dropped
 extern void (__cdecl *g_00E17774)(void *block, int size); // VA 0x00E17774: the host free callback (block, size)
 extern char g_00DDC2E0; // VA 0x00DDC2E0: the shared empty text buffer a text instance must not free

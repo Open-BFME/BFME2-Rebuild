@@ -11,7 +11,6 @@
 // FUNCTION: BFME2 0x0030BBC8 size=29 name=?rva0030BBC8@Rva0030BBC8@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030BBE5 size=20 name=?rva0030BBE5@Rva0030BBE5@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
-#include "WW3D2/RenderObjClass.h"
 
 // FUNCTION: BFME2 0x0030BC11 size=26 name=?rva0030BC11@Rva0030BE41@@QAEXABUBfmeFloat4Record00469C61@@@Z evidence=?:placeholder tier=B hypothesis:K
 

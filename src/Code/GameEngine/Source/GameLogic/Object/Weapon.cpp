@@ -41,7 +41,6 @@
 #include "Common/ThingTemplate.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/AssistedTargetingUpdate.h"
-#include <string.h>
 #include "GameLogic/WeaponEffects/DamageNugget.h"
 #include "GameLogic/WeaponEffects/AttributeModifierNugget.h"
 #include "GameLogic/WeaponEffects/SpecialModelConditionNugget.h"

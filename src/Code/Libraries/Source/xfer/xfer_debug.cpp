@@ -15,10 +15,8 @@ namespace Msvcr71 { extern "C" __declspec(dllimport) __declspec(nothrow) int __c
 #include "Common/RGBAColorReal.h"
 #include "Common/IRegion3D.h"
 // stlport46
-#include <vector>
 #include <string>
 #include "Common/Coord2D.h"
-#include "Common/XferSaveAsText.h"
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
 #include "Common/RealRange.h"
