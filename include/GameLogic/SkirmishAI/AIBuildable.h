@@ -48,7 +48,7 @@ public:
 	virtual Real vslot9(Player *);					// slot 9, 0x003A36F7
 	virtual Real vslot10(Int);					// slot 10, 0x003A3700
 	virtual Bool vslot11() const;					// slot 11, folded `return false` 0x0047A699
-	virtual void vslot12(Xfer *xfer, void *);			// slot 12, 0x0055AED6
+	virtual void Rva0055AED6(Xfer *xfer, void *);		// slot 12, 0x0055AED6
 	virtual Coord3D getLocation() const = 0;			// slot 13 (Team's override has the map name)
 	virtual Bool vslot14() const = 0;				// slot 14
 	virtual Bool vslot15(Player *) = 0;					// slot 15
@@ -60,7 +60,7 @@ public:
 
 protected:
 	Real m_unk0x04;					// +0x04 slot 5 copies it to +0x18
-	Int m_unk0x08;					// +0x08
+	ObjectID m_unk0x08;				// +0x08 xfer 0x0055AED6 transfers it as an ObjectID
 	AsciiString m_templateName;			// +0x0C the destructor releases it
 	Int m_unk0x10;					// +0x10 slot 7 sets it
 	UnsignedByte m_unk0x14[4];			// +0x14 STLport container (ctor 0x004EC36C); addNeed inserts here
