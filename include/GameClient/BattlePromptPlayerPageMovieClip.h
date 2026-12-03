@@ -19,6 +19,10 @@ public:
 	virtual void notifySwapButtonRollOver(int index);
 	virtual void notifySwapButtonRollOut(int index);
 
+	bool IsSwapButtonVisible(int index) const;
+	bool IsSwapButtonEnabled(int index) const;
+	void SetLayout(int layout);
+
 private:
 	Impl *m_impl;
 };
@@ -32,6 +36,18 @@ public:
 	void OnSwapButtonRollOver(const char *path);
 	void OnSwapButtonRollOut(const char *path);
 	void OnArmyPanelLoaded(const char *path);
+	void SetLayout(int layout);
+
+	struct SwapButtonState
+	{
+		bool m_visible;
+		bool m_enabled;
+	};
+
+	enum
+	{
+		SWAP_BUTTON_COUNT = 2
+	};
 
 private:
 	struct PanelSlot
@@ -47,12 +63,6 @@ private:
 		int m_index;
 	};
 
-	struct SwapButtonState
-	{
-		bool m_visible;
-		bool m_enabled;
-	};
-
 	BattlePromptPlayerPageMovieClip *m_owner;
 	int m_level;
 	AsciiString m_name;
@@ -61,7 +71,9 @@ private:
 	PanelSlot m_garrisonPanel;
 	HeroPanelSlot m_heroPanels[3];
 	int m_heroPanelCount;
-	SwapButtonState m_swapButtons[2];
+
+public:
+	SwapButtonState m_swapButtons[SWAP_BUTTON_COUNT];	// +0x4C
 };
 
 typedef char BattlePromptPlayerPageMovieClip_size[(sizeof(BattlePromptPlayerPageMovieClip) == 8) ? 1 : -1];
