@@ -47,17 +47,27 @@ typedef char BridgeInfo_off_bridgeObjectID[(offsetof(BridgeInfo, bridgeObjectID)
 typedef char BridgeInfo_off_damageStateChanged[(offsetof(BridgeInfo, damageStateChanged) == 0x68) ? 1 : -1];
 typedef char BridgeInfo_size[(sizeof(BridgeInfo) == 0xA8) ? 1 : -1];
 
+class Dict;
 class Drawable;
+class Object;
 class PolygonTrigger;
+class ThingTemplate;
 class Vector3;
+enum BridgeTowerType;
 class Bridge
 {
 public:
+	Bridge(BridgeInfo &info, Dict *props, const AsciiString &templateName, PolygonTrigger *trigger);
+	Bridge(Object *bridgeObj);
 	virtual ~Bridge();							// slot 0, 0x00280C05 (deleting)
 	Bool isPointOnBridge(const Coord3D *pos);
+	Bool pickBridge(const Vector3 &from, const Vector3 &to, Vector3 *pos);
+	Bool isCellOnEnd(const Region2D *cell);
+	Object *createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge);
 	Real getBridgeHeight(const Coord3D *pos, Coord3D *normal);	// 0x0027FD2A
 	Drawable *getDrawable();
 	void updateDamageState();
+	void setLayer(Int layer) { m_layer = (PathfindLayerEnum)layer; }	// takes the Int Pathfinder::AddBridge returns
 
 	Bridge *getNext() const { return m_next; }
 	void setNext(Bridge *next) { m_next = next; }
@@ -69,7 +79,7 @@ public:
 	void setTowerObjectID(ObjectID id, Int which) { m_bridgeInfo.towerObjectID[which] = id; }
 
 	Bridge *m_next;								// +0x04
-	unsigned char m_unk0x08[4];					// +0x08
+	AsciiString m_templateName;					// the template name
 	BridgeInfo m_bridgeInfo;					// +0x0C
 	Region2D m_bounds;							// +0xB4 the 2D bounds isPointOnBridge tests first (lo x, lo y, hi x, hi y)
 	PathfindLayerEnum m_layer;					// +0xC4

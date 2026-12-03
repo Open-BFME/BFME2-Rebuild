@@ -265,7 +265,7 @@ protected:
 	virtual void doUnloadSound();										// 22, 0x0046282B
 public:
 	virtual void vslot23() {}											// 23: the shared `ret` 0x000B3FD0
-	virtual void vslot24(Object *obj, Int, Int);						// 24, 0x00462E3A
+	virtual void vslot24(Object *obj, Bool add, Int);						// 24
 	virtual void vslot25() {}											// 25: the shared `ret` 0x000B3FD0
 	virtual void vslot26(const ContainedItemsList *list, std::map<Int, Int> *map);	// 26, 0x00465972
 

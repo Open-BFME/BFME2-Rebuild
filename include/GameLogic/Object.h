@@ -84,6 +84,7 @@ class Player;
 class CommandButton;
 class PolygonTrigger;
 class Team;
+class Dict;
 class UpdateModule;
 class Weapon;
 class AttributeModifierPoolUpdate;
@@ -413,6 +414,7 @@ public:
     void setModelConditionFlags(const ModelConditionFlags &flags);
     HordeContainInterface *getHordeContainInterface() { ContainModuleInterface *contain=m_contain; return contain ? contain->getHordeContainInterface() : 0; }
 	Bool isUsingAirborneLocomotor() const;
+	void updateObjValuesFromMapProperties(Dict *properties);	// Bridge's constructor applies the map object's properties
 	void initObject();									// 0x002934E7 (ThingFactory::newObject runs it last)
 	Real getMajorRadius() const { return m_geometryInfo.getMajorRadius(); }	// 0xB8
 	Real getConstructionPercent() const { return m_constructionPercent; }	// +0x280; ControlBar::updateConstructionTextDisplay 0x0053E3E6 reads it through the accessor (a float return is moved in xmm0)

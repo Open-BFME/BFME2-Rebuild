@@ -7,6 +7,7 @@
 
 #include <memory>
 #include "WW3D2/ParticleEmitterDefClass.h"
+#include "WW3D2/TextureAsset.h"
 #include "WWMath/v3_rnd.h"
 #include "WWLib/chunkio.h"
 #include <new>
@@ -217,6 +218,61 @@ void ParticleEmitterDefClass::Initialize_To_Ver2()
 }
 
 // FUNCTION: BFME2 0x001AFAE0 size=768 name=?Convert_To_Ver2@ParticleEmitterDefClass@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void ParticleEmitterDefClass::Convert_To_Ver2()
+{
+	if (m_Version < 0x00020000) {
+		m_InfoV2.BurstSize = 1;
+		m_InfoV2.OutwardVel = 0;
+		m_InfoV2.VelInherit = 0;
+
+		// Determine which shader to use
+		ShaderClass shader = ShaderClass::_PresetAdditiveSpriteShader;
+		TextureAsset texture = TextureAsset::Get (m_Info.TextureFilename, 0, 0);
+		if (texture.Has_Factory ()) {
+			if (texture.Has_Alpha ()) {
+				shader = ShaderClass::_PresetAlphaSpriteShader;
+			}
+		}
+		W3dUtilityClass::Convert_Shader (shader, &m_InfoV2.Shader);
+
+		// Convert the randomizers
+		m_InfoV2.CreationVolume.ClassID = Vector3Randomizer::CLASSID_SOLIDBOX;
+		m_InfoV2.CreationVolume.Value1 = m_Info.PositionRandom / 1000.0f;
+		m_InfoV2.CreationVolume.Value2 = m_Info.PositionRandom / 1000.0f;
+		m_InfoV2.CreationVolume.Value3 = m_Info.PositionRandom / 1000.0f;
+
+		m_InfoV2.VelRandom.ClassID = Vector3Randomizer::CLASSID_SOLIDBOX;
+		m_InfoV2.VelRandom.Value1 = m_Info.VelocityRandom;
+		m_InfoV2.VelRandom.Value2 = m_Info.VelocityRandom;
+		m_InfoV2.VelRandom.Value3 = m_Info.VelocityRandom;
+
+		// Recreate the randomizers
+		SAFE_DELETE (m_pCreationVolume);
+		SAFE_DELETE (m_pVelocityRandomizer);
+		m_pCreationVolume = Create_Randomizer (m_InfoV2.CreationVolume);
+		m_pVelocityRandomizer = Create_Randomizer (m_InfoV2.VelRandom);
+
+		// Convert the colors, opacities, and sizes
+		Free_Props ();
+		m_ColorKeyframes.Start = RGBA_TO_VECTOR3 (m_Info.StartColor);
+		m_ColorKeyframes.Rand = Vector3 (0, 0, 0);
+		m_ColorKeyframes.NumKeyFrames = 1;
+		m_ColorKeyframes.KeyTimes = new float(m_Info.FadeTime);
+		m_ColorKeyframes.Values = new Vector3(RGBA_TO_VECTOR3 (m_Info.EndColor));
+
+		m_OpacityKeyframes.Start = ((float)(m_Info.StartColor.A)) / 255;
+		m_OpacityKeyframes.Rand = 0;
+		m_OpacityKeyframes.NumKeyFrames = 1;
+		m_OpacityKeyframes.KeyTimes = new float(m_Info.FadeTime);
+		m_OpacityKeyframes.Values = new float(((float)(m_Info.EndColor.A)) / 255);
+
+		m_SizeKeyframes.Start = m_Info.StartSize;
+		m_SizeKeyframes.Rand = 0;
+		m_SizeKeyframes.NumKeyFrames = 0;
+	}
+
+	return;
+}
 
 // FUNCTION: BFME2 0x001AFDE0 size=123 name=?Read_Header@ParticleEmitterDefClass@@MAE_NAAVChunkLoadClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 bool ParticleEmitterDefClass::Read_Header(ChunkLoadClass &chunk_load)

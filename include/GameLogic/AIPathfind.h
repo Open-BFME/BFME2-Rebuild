@@ -20,6 +20,7 @@ struct ICoord2D;
 struct TCheckMovementInfo;
 class Weapon;
 class Pathfinder;
+class Vector3;
 class Bridge;
 class Xfer;
 #include <stddef.h>
@@ -38,7 +39,8 @@ enum PathfindLayerEnum
 {
 	LAYER_INVALID = 0,
 	LAYER_GROUND = 1,
-	LAYER_LAST = 15
+	LAYER_LAST = 15,
+	LAYER_RAMP = 16	// TerrainLogic::getLayerForDestination answers it for a point Pathfinder::IsPointOnRamp accepts
 };
 
 // PathfindServicesInterface: Pathfinder's primary base. The table at VA
@@ -309,6 +311,8 @@ public:
 	Path *getDebugPath();	// (Zero Hour's name; folded): returns +0x58
 	const Coord3D *getDebugPathPosition();	// (Zero Hour's name; folded): the address of +0x4C
 	Bool IsPointOnRamp(const Coord3D *);	// 0x002e757d N:ledger
+	Bool rva002E9442(const Vector3 &from, const Vector3 &to, Vector3 *pos);	// map placeholder name; TerrainLogic::pickBridge falls back to it
+	PathfindLayerEnum rva002ED236(Object *obj, Coord3D pos);	// map placeholder name; TerrainLogic::getLayerForDestination asks it for a ground destination
 	void clip(Coord3D *, Coord3D *);	// 0x002e75a3 N:ledger
 	void AdjustMeleeOffset(Object *, Object *, Coord3D *);	// 0x002e8c6e N:ledger
 	void NewMap();	// 0x002e8daa N:ledger

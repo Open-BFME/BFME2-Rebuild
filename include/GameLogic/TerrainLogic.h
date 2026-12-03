@@ -26,11 +26,13 @@
 #define BFME2_TERRAINLOGIC_H
 
 #include <stddef.h>
+#include <map>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/Snapshot.h"
 #include "Common/SubsystemInterface.h"
 #include "GameLogic/Map/AreaSet.h"
+#include "Common/Coord3D.h"
 
 class ChunkInputStream;
 class DataChunkInput;
@@ -44,6 +46,7 @@ class Vector3;
 class Waypoint;
 class WaterHandle;
 class Matrix3D;
+class ThingTemplate;
 class Object;
 class Xfer;
 class RiverArea;
@@ -53,6 +56,13 @@ class WaterArea;
 class Coord3D;
 struct Region3D;
 enum PathfindLayerEnum;
+
+// The two places on a bridge that can be attacked (Zero Hour's name).
+struct TBridgeAttackInfo
+{
+	Coord3D attackPoint1;
+	Coord3D attackPoint2;
+};
 
 class TerrainLogic : public Snapshot, public SubsystemInterface,
 	public AreaSetObserver<StandingWaterArea>, public AreaSetObserver<RiverArea>
@@ -147,6 +157,7 @@ public:
 	void addTree(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00283642
 	void rva00280176(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00280176
 	void rva0027D3D9(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x0027D3D9
+	void getBridgeAttackPoints(const Object *bridge, TBridgeAttackInfo *info);
 	PathfindLayerEnum getHighestLayerForDestination(const Coord3D *, bool = false);
 	PathfindLayerEnum getLayerForDestination(Object *obj, const Coord3D *pos);
 	void deleteBridges();							// 0x0027D5AD (frees the bridge list; Zero Hour's name)
@@ -185,7 +196,7 @@ public:
 		Real currentHeight;				///< the height kept here, since some tables store integer heights
 	} m_waterToUpdate[MAX_DYNAMIC_WATER];		// +0x68
 	Int m_numWaterToUpdate;						// +0x568
-	unsigned char m_unk0x56C[0xC];				// +0x56C _STL::map<unsigned char, int>
+	std::map<UnsignedInt, Waypoint *> m_waypointMap;	// getWaypointByID's cache (Waypoint's constructor and destructor clear it)
 	unsigned char m_unk0x578[0xC];				// +0x578 a vector
 	void *m_unk0x584;							// +0x584 (new 0x00283081(Real, Int))
 	unsigned char m_unk0x588[0x1388];			// +0x588 (an array the ctor fills from here)
@@ -195,6 +206,7 @@ public:
 };
 // SIZE 0x191C
 typedef char TerrainLogicSize[(sizeof(TerrainLogic) == 0x191C) ? 1 : -1];
+typedef char TerrainLogicWaypointMapOffset[(offsetof(TerrainLogic, m_waypointMap) == 0x56C) ? 1 : -1];
 typedef char TerrainLogicWaterOffset[(offsetof(TerrainLogic, m_waterAreas) == 0x50) ? 1 : -1];
 
 extern TerrainLogic *TheTerrainLogic;

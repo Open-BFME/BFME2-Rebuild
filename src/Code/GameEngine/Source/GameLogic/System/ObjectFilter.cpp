@@ -278,7 +278,7 @@ Bool ObjectFilter::accepts(Object *obj, Player *player) const
 {
 	if (obj == NULL)
 		return false;
-	return testTemplate(obj->getTemplate(), obj->getControllingPlayer(), player);
+	return const_cast<ObjectFilter *>(this)->testTemplate(obj->getTemplate(), obj->getControllingPlayer(), player);
 }
 
 

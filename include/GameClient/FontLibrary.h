@@ -77,10 +77,12 @@ struct FontSizeSubstitution
 };
 // SIZE 0x10
 
-// upper_bound's predicate over the rows: the first row whose input size exceeds the request.
+// The rows' order by input size: sort's predicate after a substitution block is read,
+// and upper_bound's (the first row whose input size exceeds the request).
 struct FontSizeLess
 {
 	bool operator()(int size, const FontSizeSubstitution &row) const { return size < row.inputSize; }
+	bool operator()(const FontSizeSubstitution &left, const FontSizeSubstitution &right) const { return left.inputSize < right.inputSize; }
 };
 
 typedef _STL::vector<FontSizeSubstitution> FontSubstitutionList;
