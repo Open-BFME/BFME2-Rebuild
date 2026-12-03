@@ -269,6 +269,7 @@ public:
 	void setTintStatus(UnsignedInt bits) { m_tintStatus |= bits; }
 	void stopAmbientSound();				// 0x002743D7
 	void startAmbientSound(Bool onlyIfPermanent);	// 0x002783F6 (map: placeholder, int argument)
+	void resumeAmbientSound();	// startAmbientSound(false) when the +0x44B flag is set
 	void enableAmbientSound(Bool enable);	// 0x002785D6
 	void clearCustomSoundAmbient(Bool restartSound);	// 0x00279354 (Zero Hour)
 	void setCustomSoundAmbientInfo(const OpaqueRefElement4 &customAmbientInfo);	// 0x00279797 (Zero Hour; the map's spelling)

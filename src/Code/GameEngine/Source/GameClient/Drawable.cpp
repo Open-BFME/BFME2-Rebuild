@@ -1771,6 +1771,11 @@ void Drawable::setFullyObscuredByShroud(Bool fullyObscured)
 }
 
 // FUNCTION: BFME2 0x00278C6B size=17 name=?rva00278C6B@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::resumeAmbientSound()
+{
+	if (m_unk0x43D[14])
+		startAmbientSound(false);
+}
 
 // FUNCTION: BFME2 0x00278C7C size=381 name=?rva00278C7C@Drawable@@QAEXH@Z evidence=?:placeholder tier=A
 
