@@ -43,6 +43,11 @@ void Watchdog::heartbeat()
 // FUNCTION: BFME2 0x002256C0 size=86 name=?start@Watchdog@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00225716 size=22 name=?stop@Watchdog@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void Watchdog::stop()
+{
+	m_lock.clear();
+	Stop();
+}
 
 // FUNCTION: BFME2 0x0022572C size=62 name=?createWatchdog@@YAPAVWatchdog@@HHH@Z evidence=N:ledger tier=B hypothesis:K
 Watchdog *createWatchdog(int a, int b, int c)
