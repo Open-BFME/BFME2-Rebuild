@@ -137,6 +137,8 @@ public:
 	static Bool isEndOfBlock(char *bufferToCheck);	// 0x0002BDF2: the line is just "End"
 	static Bool isDeclarationOfType(AsciiString blockType, AsciiString blockName, char *bufferToCheck);	// 0x0002C2C7: the line is "<type> <name>"
 	const char *getNextExpandedTokenOrNull(const char *seps, bool *expanded);	// 0x0002E03D (map ?rva0002E03D@INI@@QAEPBDPBDPA_N@Z, placeholder): the token, run through preprocessMacro; *expanded says a macro was expanded; no throw when the line has no token
+	static void Rva002C5E40_ParseAITarget(INI *ini, void *instance, void *store, const void *userData);	// 0x002C5E40: an AI target name to its index
+	static void Rva002C5E8F_ParseAITargetList(INI *ini, void *instance, void *store, const void *userData);	// 0x002C5E8F: every AI target name on the line appended to the vector at store
 	static void parseBool(INI *ini, void *instance, void *store, const void *userData);
 	static void parseColorInt(INI *ini, void *instance, void *store, const void *userData);
 	static void parseByte(INI *ini, void *instance, void *store, const void *userData);

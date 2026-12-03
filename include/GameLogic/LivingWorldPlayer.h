@@ -25,6 +25,7 @@ public:
 	void AddUpgrade(UpgradeTemplate *upgrade, bool persistentOnly);
 	int rva002E0C2B();	// 0x002E0C2B: the player's money-scaling level in percent (Player::ScaleMoney 0x002A9E36)
 	void RemoveUpgrade(UpgradeTemplate *upgrade);
+	void RemoveRevivalUnit(int id);				// 0x002E2225: erase the revival record carrying the id (0 means none)
 	bool rva002E12F3(int id);				// 0x002E12F3: true when a revival record carries the id
 	void SetColorIndex(int index);			// 0x002E0F91
 	int GetNumRegionsOwned();				// 0x002E1001: regions whose owner id is this player's id

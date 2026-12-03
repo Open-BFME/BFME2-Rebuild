@@ -252,6 +252,19 @@ int LivingWorldPlayer::rva002E199E(const ThingTemplate *unitTemplate)
 // FUNCTION: BFME2 0x002E21D1 size=84 name=?rva002E21D1@Rva002E21D1@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E2225 size=96 name=?RemoveRevivalUnit@LivingWorldPlayer@@QAEXH@Z evidence=N:ledger
+void LivingWorldPlayer::RemoveRevivalUnit(int id)
+{
+	if (id == 0)
+		return;
+	for (unsigned int i = 0; i < m_revivalUnits.size(); ++i)
+	{
+		if (m_revivalUnits[i].m_id == id)
+		{
+			m_revivalUnits.erase(m_revivalUnits.begin() + i);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002E2285 size=102 name=?rva002E2285@Rva002E2285@@QAEXPAHABVRva0020E449@@@Z evidence=?:placeholder
 
