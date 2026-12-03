@@ -10,6 +10,9 @@
 #include "Common/Coord3D.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include <stdlib.h>
 #include <math.h>
 #include "WWMath/FloatToLong.h"
@@ -334,6 +337,17 @@ void Pathfinder::SetDebugPathPosition(const Coord3D *pos)
 // FUNCTION: BFME2 0x002E7542 size=39 name=?rva002E7542@Rva002E7542@@QAEPAXHPBVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002E7569 size=20 name=?IS_IMPASSABLE@@YA_NW4CellType@PathfindCell@@@Z evidence=N:ledger tier=A
+// Zero Hour's IS_IMPASSABLE: the cell types no ground unit enters (a static: retail passes the type in eax).
+static Bool IS_IMPASSABLE(PathfindCell::CellType type)
+{
+	if (type == PathfindCell::CELL_BRIDGE_IMPASSABLE)
+		return true;
+	if (type == PathfindCell::CELL_OBSTACLE)
+		return true;
+	if (type == PathfindCell::CELL_IMPASSABLE)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E757D size=38 name=?IsPointOnRamp@Pathfinder@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Pathfinder::IsPointOnRamp(const Coord3D *pos)
@@ -656,6 +670,100 @@ void Pathfinder::GetCellType(Int pos, void *found, void *bit18, void *type, Int 
 // FUNCTION: BFME2 0x002E9D09 size=414 name=?rva002E9D09@Rva002E9D09@@QAEHPAVObject@@HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E9EA7 size=531 name=?rva002E9EA7@Pathfinder@@QAE_NPAVObject@@HHW4PathfindLayerEnum@@HEPAH@Z evidence=?:placeholder tier=A
+// Zero Hour's checkDestination, counting: hordes on the ground (where the terrain asks for it) and heroic
+// infantry off it use a single cell; obstacle cells pass only for the ignored obstacle, and no enemy may stand
+// at its goal there.
+Bool Pathfinder::rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell, Int *allyCount)
+{
+	if (obj->isKindOf(KINDOF_HORDE))
+	{
+		if (layer != LAYER_GROUND)
+		{
+			iRadius = 1;
+			centerInCell = true;
+		}
+		else
+		{
+			Coord3D pos = cellToWorld(true, cellX, cellY, LAYER_GROUND);
+			if (TheTerrainLogic->rva00063082(&pos))
+			{
+				iRadius = 1;
+				centerInCell = true;
+			}
+		}
+	}
+	if (obj->isKindOf(KINDOF_HERO) && obj->isKindOf(KINDOF_INFANTRY) && layer != LAYER_GROUND)
+	{
+		iRadius = 1;
+		centerInCell = false;
+	}
+	Int numCellsAbove = iRadius;
+	if (centerInCell)
+		numCellsAbove++;
+
+	ObjectID ignoreId = INVALID_ID;
+	ObjectID objID = INVALID_ID;
+	*allyCount = 0;
+	if (obj->getAI())
+	{
+		ignoreId = obj->getAI()->getIgnoredObstacleID();
+		objID = obj->getID();
+	}
+	for (Int i = cellX - iRadius; i < cellX + numCellsAbove; i++)
+	{
+		for (Int j = cellY - iRadius; j < cellY + numCellsAbove; j++)
+		{
+			PathfindCell *cell = getCell(layer, i, j);
+			if (cell == NULL)
+				return false;
+			if (cell->getType() == PathfindCell::CELL_BRIDGE_IMPASSABLE)
+				return false;
+			if (cell->getFlag18() && obj->rva0028AFBB())
+				return false;
+			if (cell->getType() == PathfindCell::CELL_CLIFF)
+				return false;
+			if (cell->getType() == PathfindCell::CELL_OBSTACLE)
+			{
+				if (cell->IsObstaclePresent(ignoreId))
+					continue;
+				return false;
+			}
+			UnsignedInt type = cell->getType();
+			if (IS_IMPASSABLE(static_cast<PathfindCell::CellType>(type)))
+				return false;
+			if (cell->getFlag18() && obj->rva0028AFBB())
+				return false;
+			PathfindCellObjectLink *link;
+			for (link = cell->m_info ? cell->m_info->m_objectLists[0] : NULL; link; link = link->m_next)
+			{
+				Object *unit = link->m_object;
+				if (unit->getID() == objID)
+					continue;
+				if (unit->getID() == ignoreId)
+					continue;
+				if (unit->getContainedBy() == obj)
+					continue;
+				if (obj->getRelationship(unit) == ALLIES)
+					(*allyCount)++;
+				else if (unit->IsAtGoalPosition())
+					return false;
+			}
+			for (link = cell->m_info ? cell->m_info->m_objectLists[3] : NULL; link; link = link->m_next)
+			{
+				Object *unit = link->m_object;
+				if (unit->getID() == objID)
+					continue;
+				if (unit->getContainedBy() == obj)
+					continue;
+				if (obj->getRelationship(unit) == ALLIES)
+					*allyCount += 3;
+				else
+					(*allyCount)++;
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002EA0BA size=656 name=?rva002EA0BA@Pathfinder@@QAE_NPAVObject@@PAVPathfindCell@@AAUTCheckMovementInfo@@PAW4ObjectID@@@Z evidence=?:placeholder tier=A
 
