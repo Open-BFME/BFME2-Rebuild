@@ -316,6 +316,7 @@ public:
 	void handleGameStartTimer(LANMessage *message, const BfmeNetAddress *address);		// 0x005816A3
 	void handleGameOptions(LANMessage *message, const BfmeNetAddress *address);			// 0x00582138
 	void handleGameOptionsPacked(LANMessage *message, const BfmeNetAddress *address);	// 0x005816E3 (the map holds it as rva005816E3)
+	void rva00581641(LANMessage *message, const BfmeNetAddress *address);		// 0x00581641 (the map holds it as rva00581641)
 
 protected:
 	friend class AptLanLobby;	// AptLanLobby::MPOwnerValidatGameInfo 0x00444208 and GetValidSelectedGameInfo 0x00444165 call ValidateGameInfo

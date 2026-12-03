@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <vector>
 #include "Common/SubsystemInterface.h"
 #include "Common/ICoord2D.h"
 
@@ -267,7 +268,7 @@ public:
     int m_commandButtonBorderAlteredColor;              // +0x228 (a fifth colour)
     int field22C;                                       // +0x22C command bar border colour (getBorderColor; 0x64000000 after construction)
     unsigned char m_unk0x230[0xC];                      // +0x230 vector (allocator-tagged constructor 0x00211E58); element type unresolved
-    unsigned char m_retiredCommandButtons[0xC];         // +0x23C vector of CommandButton * (removeCommandButton pushes with 0x004DFCB0)
+    std::vector<CommandButton *> m_retiredCommandButtons; // +0x23C buttons unlinked by removeCommandButton
     const Image *m_genStarOn;                           // +0x248
     const Image *m_genStarOff;                          // +0x24C
     const Image *m_unk0x250[6];                         // +0x250..+0x264, cleared by the constructor

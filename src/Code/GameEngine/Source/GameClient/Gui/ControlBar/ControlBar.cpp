@@ -559,6 +559,27 @@ void ControlBar::updateSlotExitImage(const Image *image)
 }
 
 // FUNCTION: BFME2 0x0031BF1B size=73 name=?rva0031BF1B@Rva0031BF1B@@QAEXPAVModuleData@@@Z evidence=?:placeholder tier=A
+void ControlBar::removeCommandButton(CommandButton *button)
+{
+	if (!button)
+		return;
+
+	CommandButton *previous = NULL;
+	for (CommandButton *current = m_commandButtons; current; current = current->m_next)
+	{
+		if (current == button)
+		{
+			if (previous)
+				previous->m_next = current->m_next;
+			else
+				m_commandButtons = current->m_next;
+			m_retiredCommandButtons.push_back(button);
+			button->setReloadState(1);
+			return;
+		}
+		previous = current;
+	}
+}
 
 // FUNCTION: BFME2 0x0031BF64 size=1150 name=?switchToContext@ControlBar@@QAEXHPAX@Z evidence=N:ledger tier=A
 

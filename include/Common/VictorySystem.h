@@ -13,6 +13,8 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
 class CellGrid;
+class AsciiString;
+class FactionVictoryParameters;
 class VictorySystem : public SubsystemInterface, public Snapshot
 {
 public:
@@ -25,6 +27,7 @@ public:
     virtual const char *GetSnapshotName() const;
     virtual void xfer(Xfer *);
     virtual void newMap(); // primary slot14, +0x38
+    FactionVictoryParameters *findFactionVictoryParameters(const AsciiString &name);
 
     float m_cellSize; //10
     unsigned int m_playerCount; //14

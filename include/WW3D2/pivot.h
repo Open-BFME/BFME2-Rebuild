@@ -82,6 +82,17 @@ struct PivotTransform
 };
 // SIZE 0x1C
 
+// A bone's transform, kept as a rotation and a translation like PivotTransform.
+class BoneTransform
+{
+public:
+	void Set(const Matrix3D &m);
+
+	Quaternion Rotation;			// +0x00
+	Vector3 Translation;			// +0x10
+};
+// SIZE 0x1C
+
 struct PivotClass
 {
 	PivotClass();				// 0x00197830
