@@ -31,6 +31,8 @@ public:
 	bool rva002E12F3(int id);				// 0x002E12F3: true when a revival record carries the id
 	void SetColorIndex(int index);			// 0x002E0F91
 	int GetNumRegionsOwned();				// 0x002E1001: regions whose owner id is this player's id
+	Int getColorARGB() const;				// the +0x190 colour, fully opaque
+	Int getBannerColorARGB() const;			// the +0x19C banner colour, fully opaque
 	int rva002E199E(const ThingTemplate *unitTemplate);
 	bool rva0020E312(const LivingWorldPlayer *other) const;	// 0x0020E312: the negation of rva002E071E
 	bool rva002E071E(const LivingWorldPlayer *other) const;	// 0x002E071E

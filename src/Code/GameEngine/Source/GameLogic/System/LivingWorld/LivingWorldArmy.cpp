@@ -13,6 +13,7 @@
 #include "GameLogic/LivingWorldRegionManager.h"
 #include "GameLogic/LivingWorldRegion.h"
 #include "GameLogic/LivingWorldPlayer.h"
+#include "GameLogic/SpawnArmy.h"
 extern LivingWorldLogic *TheLivingWorldLogic;
 // FUNCTION: BFME2 0x00318B94 size=17 name=?rva00318B94@Rva00318B94@@QAEEXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -107,8 +108,16 @@ void XferArmyIconSize(Xfer *xfer, int *size)
 // FUNCTION: BFME2 0x00318E8C size=18 name=?rva00318E8C@Rva00318E8C@@QAEPAURva00318E8COut@@PAU2@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00318E9E size=17 name=?rva00318E9E@Rva00318E9E@@QBEHXZ evidence=?:placeholder tier=A
+Int LivingWorldPlayer::getColorARGB() const
+{
+	return m_color.getAsInt() | 0xFF000000;
+}
 
 // FUNCTION: BFME2 0x00318EAF size=17 name=?rva00318EAF@Rva00318E9E@@QBEHXZ evidence=?:placeholder tier=A
+Int LivingWorldPlayer::getBannerColorARGB() const
+{
+	return m_bannerColor.getAsInt() | 0xFF000000;
+}
 
 // FUNCTION: BFME2 0x00318EC0 size=130 name=?rva00318EC0@LivingWorldArmy@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -214,6 +223,10 @@ void LivingWorldArmy::rva0031911F(int value)
 // FUNCTION: BFME2 0x00319B31 size=39 name=?rva00319B31@Rva00319B0AOwner@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00319CED size=20 name=?rva00319CED@SpawnArmy@@QAE_NXZ evidence=?:placeholder tier=A
+Bool SpawnArmy::hasPlayerArmy() const
+{
+	return m_playerArmy != AsciiString::TheEmptyString;
+}
 
 // FUNCTION: BFME2 0x00319D01 size=373 name=??1LivingWorldArmy@@UAE@XZ evidence=N:ledger tier=A
 
