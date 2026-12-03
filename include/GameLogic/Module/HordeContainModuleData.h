@@ -8,6 +8,8 @@
 #include "Common/Rva002390CB.h"
 #include "GameLogic/Module/TransportContainModuleData.h"
 
+enum LocomotorSetType;
+
 class HordeContainSplitEntry;
 
 // One ComboHorde line ("Target:<name> Result:<name> [InitiateVoice:<sound>]"; parseHordeContainComboHorde
@@ -63,7 +65,7 @@ public:
   _STL::vector<AsciiString> AttributeModifiers; // offset=0x224 (the strings HordeContain 0x0046981C/0x00469851/0x00469886 hand out)
   bool IsPorcupineFormation;
   unsigned char m_unk0x231[0x3];
-  unsigned char ForcedLocomotorSet[0x4];
+  LocomotorSetType ForcedLocomotorSet;
   bool MachineAllowed;
   unsigned char m_unk0x239[0x3];
   unsigned char MachineType[0x4];

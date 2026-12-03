@@ -574,6 +574,44 @@ void HordeContain::notifyContainerOfUnit(Object *unit)
 // FUNCTION: BFME2 0x00469C34 size=45 name=?rva00469C34@Rva00469C34@@QAEXPAURva00469C34Node@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00469E03 size=300 name=?onRemoving@HordeContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
+void HordeContain::onRemoving(Object *obj)
+{
+	TransportContain::onRemoving(obj);
+	const ThingTemplate *tmpl = obj->getTemplate();
+	if (tmpl->isKindOf(KINDOF_MACHINE) || tmpl->isKindOf(KINDOF_HERO) || tmpl->isKindOf(KINDOF_SIEGE_TOWER))
+		obj->setStatus(OBJECT_STATUS_HORDE_MEMBER, false);
+	obj->clearModelConditionState((ModelConditionFlagType)254);
+	obj->clearModelConditionState((ModelConditionFlagType)255);
+	obj->getBodyModule()->clearArmorSetFlag(ARMORSET_ALTERNATE_FORMATION);
+	obj->rva0029130C(2);
+	const HordeContainModuleData *data = getHordeContainModuleData();
+	if (data && data->ForcedLocomotorSet != LOCOMOTORSET_INVALID && obj->getAI())
+		obj->getAI()->chooseLocomotorSet(LOCOMOTORSET_NORMAL);
+	Object *horde = getObject();
+	if (horde == NULL)
+		return;
+	Drawable *hordeDrawable = horde->getDrawable();
+	if (hordeDrawable == NULL || !hordeDrawable->m_selected)
+		return;
+	if (TheWritableGlobalData->m_useSimpleHordeDecals)
+	{
+		hordeDrawable->rva00272945(rva0046D3FC(NULL));
+		return;
+	}
+	Drawable *drawable = obj->getDrawable();
+	if (drawable == NULL)
+		return;
+	// the unit keeps its marking while it or the horde it still belongs to is selected
+	Bool selected = drawable->m_selected != 0;
+	if (!selected)
+	{
+		Object *memberHorde = obj->rva002931F5(false);
+		if (memberHorde && memberHorde->getDrawable() && memberHorde->getDrawable()->m_selected)
+			selected = TRUE;
+	}
+	if (!selected)
+		drawable->rva00272BE7();
+}
 
 // FUNCTION: BFME2 0x00469F3A size=234 name=?rva00469F3A@HordeContain@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 
