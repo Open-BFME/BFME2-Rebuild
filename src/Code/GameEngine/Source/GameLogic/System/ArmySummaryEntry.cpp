@@ -36,10 +36,25 @@ const char *ArmySummaryEntry::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0040C58C size=12 name=?rva0040C58C@Rva0040C58C@@QAEXXZ evidence=?:placeholder tier=A
+void UpgradeMaskType::invert()
+{
+	for (UnsignedInt i = 0; i < 0x20; ++i)
+		m_bits[i] = ~m_bits[i];
+}
 
 // FUNCTION: BFME2 0x0040C598 size=25 name=?bitAnd@Rva0040C598@@QAEXPBH@Z evidence=?:placeholder tier=A
+void UpgradeMaskType::intersect(const UpgradeMaskType *other)
+{
+	for (UnsignedInt i = 0; i < 0x20; ++i)
+		m_bits[i] &= other->m_bits[i];
+}
 
 // FUNCTION: BFME2 0x0040C5B1 size=27 name=?rva0040C5B1@Rva0040C598@@QAEXPBH@Z evidence=?:placeholder tier=A
+void UpgradeMaskType::subtract(const UpgradeMaskType *other)
+{
+	for (UnsignedInt i = 0; i < 0x20; ++i)
+		m_bits[i] &= ~other->m_bits[i];
+}
 
 // FUNCTION: BFME2 0x0040C5CC size=7 name=?get@Rva0040C5CCLeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
 

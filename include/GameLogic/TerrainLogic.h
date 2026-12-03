@@ -139,6 +139,7 @@ protected:
 
 public:
 	int rva0027F108(void *, float, int, int);
+	Coord3D *rva0027F13C(Object *truck, const Coord3D *from, Real radius);	// 0x0027F13C (ResourceGatheringManager::rva004F5A67: the tree position found near the truck)
 	Object *rva00283D70(const Coord3D *position);	// 0x00283D70 (FireSpreadUpdate::update 0x0048B7FD: the object a forest-fire position belongs to)
 	void rva0027F28E(const Coord3D *pos, float radius, int arg);	// 0x0027F28E (ElvenWoodSpecialPower::rva004C3B17, TaintSpecialPower::rva004C49AE)
 	void rva0027D1A4(const Coord3D *pos, float radius, int arg);	// 0x0027D1A4

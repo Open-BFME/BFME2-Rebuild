@@ -81,6 +81,12 @@ void W3DTankDraw::setHidden(Bool hidden)
 }
 
 // FUNCTION: BFME2 0x000CE147 size=35 name=?setFullyObscuredByShroud@W3DTankDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::setFullyObscuredByShroud(Bool fullyObscured)
+{
+	if (fullyObscured != m_fullyObscuredByShroud && fullyObscured)
+		rva000CE0EA();
+	W3DScriptedModelDraw::setFullyObscuredByShroud(fullyObscured);
+}
 
 // FUNCTION: BFME2 0x000CE16A size=628 name=?updateTreadObjects@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTankDraw::updateTreadObjects()

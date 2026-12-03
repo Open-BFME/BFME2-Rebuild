@@ -323,7 +323,9 @@ public:
 	void rva00272D03(UnsignedInt frames);				// 0x00272D03: shown, fade mode 4
 	void rva00272D3D(UnsignedInt frames);				// 0x00272D3D: hidden, fade mode 3
 	void rva00272D77(UnsignedInt frames, UnsignedInt holdFrames);	// 0x00272D77: hidden, fade mode 5
+	void rva002793AF(const AsciiString &name);			// 0x002793AF: +0x348 = name
 	Bool rva00274CB2(AsciiString *out);					// 0x00274CB2: copies +0x34C when set
+	__forceinline void clearTooltipStrings() { m_unk0x348.clear(); m_unk0x34C.clear(); }	// TooltipUpgrade::upgradeRemovalImplementation releases both strings inline
 
 	// The draw-module forwarders (DrawModule.h names the slots they reach).
 	Int isSelectable() const;							// 0x00271745 (map: rva00271745): 1 when the object is selectable

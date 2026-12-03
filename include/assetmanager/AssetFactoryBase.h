@@ -61,6 +61,7 @@ public:
 
 	void Add_Ref(void) { m_refCount++; }					// 0x000424B6
 	void ReleaseRef(void);							// 0x0061ED10
+	void LoadAll(void);							// 0x002DB8A3 (PreLoad, Load, PostLoad; role name)
 	void Touch(void);							// 0x0061EEC0 (role name)
 
 	virtual const char *GetName(void) = 0;					// 0

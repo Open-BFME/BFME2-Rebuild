@@ -538,6 +538,17 @@ Bool DozerAIUpdate::findGoodBuildOrRepairPosition(const Object *me, const Object
 }
 
 // FUNCTION: BFME2 0x004891DE size=120 name=?rva004891DE@Rva004891DE@@QAEXPAURva004891DEArg@@H@Z evidence=?:placeholder tier=A
+void DozerAIUpdate::startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID)
+{
+	const OpaqueRefElement4 &sound = sounds[1];
+	if (sound.referent != 0)
+	{
+		finishBuildingSound();
+		AudioEventRTS event(sound, 0);
+		event.setObjectID((ObjectID)constructionSiteID);
+		m_buildingSoundHandle = TheAudio->addAudioEvent(&event);
+	}
+}
 
 // FUNCTION: BFME2 0x00489256 size=95 name=?Rva00489256Do@@YAXPAVObject@@@Z evidence=?:placeholder tier=A
 static void hideBuilder(Object *dozer)

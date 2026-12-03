@@ -34,6 +34,7 @@ public:
 	unsigned int getNumActiveTeams();
 	unsigned int getNumTeams();
 	void ValidatePlayers();
+	void xferPlayerList(Xfer *xfer, _STL::vector<LivingWorldPlayer *> *players);
 	bool isSelectionLocked() const;
 	bool rva0051AEEF() const;
 	int rva002B2B66();

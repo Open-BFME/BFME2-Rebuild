@@ -42,6 +42,12 @@ struct UpgradeMaskType
 	const AsciiString &getFirstUpgradeName() const;
 	// 0x004B3FDC (map: ?notContains@Rva00406F9C@@QAEHPBX@Z): the negation of rva00406F9C on the same mask (ObjectCreationUpgrade.cpp's rows)
 	Int hasNoBitsInCommon(const UpgradeMaskType *other) const;
+	// 0x0040C58C: flips every bit of the mask
+	void invert();
+	// 0x0040C598: keeps only the bits that are also set in `other`
+	void intersect(const UpgradeMaskType *other);
+	// 0x0040C5B1: clears every bit that is set in `other`
+	void subtract(const UpgradeMaskType *other);
 
 	// 0x0028C557 (map: STLport's bitset<1024>::_M_do_or): ORs every word of `other` into this mask
 	void orMask(const UpgradeMaskType &other);
