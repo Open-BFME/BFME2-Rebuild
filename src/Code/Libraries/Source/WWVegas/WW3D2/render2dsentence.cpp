@@ -10,6 +10,8 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:padding
 // _strcmpi (StringClass::Compare_No_Case) is imported from the CRT DLL in retail (ds:0x00BBA518).
+// GetGlyphIndicesW is a Windows 2000 GDI export.
+#define _WIN32_WINNT 0x0500
 #undef _CRTIMP
 #define _CRTIMP __declspec(dllimport)
 #include <string.h>
@@ -131,7 +133,7 @@ void FontCharsClass::Free_Character_Arrays()
     if (UnicodeCharArray) {
         int count = (LastUnicodeChar - FirstUnicodeChar) + 1;
         for (int i = 0; i < count; i++) {
-            if (UnicodeCharArray[i] && UnicodeCharArray[i] != (FontCharsClassCharDataStruct *)-1) {
+            if (UnicodeCharArray[i] && UnicodeCharArray[i] != Missing_Glyph()) {
                 delete UnicodeCharArray[i];
                 UnicodeCharArray[i] = 0;
             }
@@ -140,7 +142,7 @@ void FontCharsClass::Free_Character_Arrays()
         UnicodeCharArray = 0;
     }
     for (int i = 0; i < 256; i++) {
-        if (ASCIICharArray[i] && ASCIICharArray[i] != (FontCharsClassCharDataStruct *)-1) {
+        if (ASCIICharArray[i] && ASCIICharArray[i] != Missing_Glyph()) {
             delete ASCIICharArray[i];
             ASCIICharArray[i] = 0;
         }
@@ -233,6 +235,24 @@ void FontCharsClass::ensureCharPage(unsigned short c)
 // FUNCTION: BFME2 0x00156390 size=249 name=?Record_Sentence_Chunk@Render2DSentenceClass@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00156490 size=164 name=?Update_Current_Buffer@FontCharsClass@@AAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void FontCharsClass::Update_Current_Buffer(int char_width)
+{
+	bool needBuffer = (Buffers.Count() == 0);
+	int size = CharHeight * char_width;
+	if (!needBuffer) {
+		FontCharsBuffer *current = Buffers[Buffers.Count() - 1];
+		if (CurrPixelOffset + size > current->PixelCapacity)
+			needBuffer = true;
+	}
+
+	if (needBuffer) {
+		if (size < 0x8000)
+			size = 0x8000;
+		FontCharsBuffer *buffer = new FontCharsBuffer(size);
+		Buffers.Add(buffer);
+		CurrPixelOffset = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00156540 size=256 name=?rva00156540@Render2DSentenceClass@@QAEXPBURva00156540Param@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -300,8 +320,54 @@ FontCharsClass::FontCharsClass() :
 // FUNCTION: BFME2 0x00157FF0 size=1323 name=?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00158520 size=81 name=?Get_Char_Data@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z evidence=N:ledger tier=B hypothesis:K
+const FontCharsClassCharDataStruct *FontCharsClass::Get_Char_Data(unsigned short c)
+{
+	const FontCharsClassCharDataStruct *data = 0;
+	_STL::map<unsigned short, FontCharsClassCharDataStruct *>::iterator it = CharTree.find(c);
+	if (it != CharTree.end())
+		data = it->second;
+	if (!data)
+		data = Store_Thai_GDI_Glyph(c);
+	if (data == Missing_Glyph()) {
+		if (AlternateUnicodeFont && this != AlternateUnicodeFont)
+			return AlternateUnicodeFont->Get_Char_Data(c);
+		return 0;
+	}
+	return data;
+}
 
 // FUNCTION: BFME2 0x00158580 size=260 name=?loadCharacterData@FontCharsClass@@QAEPBUFontCharsClassCharDataStruct@@G@Z evidence=N:ledger tier=B hypothesis:K
+const FontCharsClassCharDataStruct *FontCharsClass::loadCharacterData(unsigned short c)
+{
+	if ((c >= 0xE01 && c <= 0xE3A) || (c >= 0xE3F && c <= 0xE5B)) {
+		WORD glyph = 0xFFFF;
+		HFONT font = static_cast<HFONT>(GDIFont);
+		HDC dc = g_fontCharsGdiState->DeviceContext;
+		HGDIOBJ previousFont = SelectObject(dc, font);
+		GetGlyphIndicesW(g_fontCharsGdiState->DeviceContext, &c, 1, &glyph, GGI_MARK_NONEXISTING_GLYPHS);
+		SelectObject(dc, previousFont);
+		if (glyph != 0xFFFF)
+			return Get_Char_Data(glyph);
+		if (AlternateUnicodeFont)
+			return AlternateUnicodeFont->loadCharacterData(c);
+	}
+
+	const FontCharsClassCharDataStruct *data;
+	if (c < 256) {
+		data = ASCIICharArray[c];
+	} else {
+		ensureCharPage(c);
+		data = UnicodeCharArray[c - FirstUnicodeChar];
+	}
+	if (!data)
+		data = loadCharBitmap(c);
+	if (data == Missing_Glyph()) {
+		if (AlternateUnicodeFont && this != AlternateUnicodeFont)
+			return AlternateUnicodeFont->loadCharacterData(c);
+		return 0;
+	}
+	return data;
+}
 
 // FUNCTION: BFME2 0x00158690 size=73 name=?Get_Char_Metric@FontCharsClass@@QAEHG@Z evidence=N:ledger tier=B hypothesis:K
 int FontCharsClass::Get_Char_Metric(unsigned short c)
@@ -316,6 +382,11 @@ int FontCharsClass::Get_Char_Metric(unsigned short c)
 }
 
 // FUNCTION: BFME2 0x001586E0 size=34 name=?Rva00941450Body@FontCharsClass@@QAEHG@Z evidence=?:placeholder tier=B hypothesis:K
+int FontCharsClass::Get_Thai_Char_Width(unsigned short glyph)
+{
+	const FontCharsClassCharDataStruct *data = Get_Char_Data(glyph);
+	return data ? data->Advance + data->Columns : 0;
+}
 
 // FUNCTION: BFME2 0x00158710 size=26 name=?Get_Char_Width@FontCharsClass@@QAEHG@Z evidence=N:ledger tier=B hypothesis:K
 int FontCharsClass::Get_Char_Width(unsigned short c)
@@ -325,6 +396,13 @@ int FontCharsClass::Get_Char_Width(unsigned short c)
 }
 
 // FUNCTION: BFME2 0x00158730 size=34 name=?Rva009414A0Body@FontCharsClass@@QAEHG@Z evidence=?:placeholder tier=B hypothesis:K
+int FontCharsClass::Get_Thai_Char_Spacing(unsigned short glyph)
+{
+	const FontCharsClassCharDataStruct *data = Get_Char_Data(glyph);
+	if (data)
+		return data->Advance + data->Columns;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00158760 size=90 name=?Get_Char_Spacing@FontCharsClass@@QAEHG@Z evidence=N:ledger tier=B hypothesis:K
 int FontCharsClass::Get_Char_Spacing(unsigned short c)
