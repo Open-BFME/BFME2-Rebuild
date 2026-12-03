@@ -6,7 +6,10 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include <string.h>
-#include "Draft/StrategicHUD/RegionDetailsMovieClip.h"
+#include "GameClient/RegionDetailsMovieClip.h"
+#include "GameClient/AptPlayer.h"
+
+int Rva0054C83FAptCall(AptPlayer *player, int level, const char *target, const char *method, const char **arg, bool *flag);
 
 using StrategicHUD::PageNameEntry;
 using StrategicHUD::s_pageNames;
@@ -45,8 +48,30 @@ const char *Rva005E2D26Get(int page)
 // FUNCTION: BFME2 0x005E2E3A size=87 name=?SetPageEnabled@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005E2E91 size=92 name=?ShowPage@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsMovieClip::Impl::ShowPage(int page)
+{
+	Page *target = m_pages[page].get();
+	if (target)
+	{
+		bool visible = true;
+		const char *pageName = Rva005E2D26Get(page);
+		Rva0054C83FAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetPageVisibility", &pageName, &visible);
+		target->Show();
+	}
+}
 
 // FUNCTION: BFME2 0x005E2EED size=92 name=?HidePage@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsMovieClip::Impl::HidePage(int page)
+{
+	Page *target = m_pages[page].get();
+	if (target)
+	{
+		bool visible = false;
+		const char *pageName = Rva005E2D26Get(page);
+		Rva0054C83FAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetPageVisibility", &pageName, &visible);
+		target->Hide();
+	}
+}
 
 // FUNCTION: BFME2 0x005E2F49 size=256 name=?OnPageLoaded@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
 
@@ -61,6 +86,19 @@ const char *Rva005E2D26Get(int page)
 // FUNCTION: BFME2 0x005E314B size=95 name=?SetTabsState@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005E31AA size=68 name=?SetCurrentPage@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::RegionDetailsMovieClip::Impl::SetCurrentPage(int page)
+{
+	if (page != m_currentPage)
+	{
+		if (m_currentPage != -1)
+			HidePage(m_currentPage);
+		m_currentPage = page;
+		SetTabsState(page);
+		if (m_currentPage != -1)
+			ShowPage(m_currentPage);
+		m_owner->OnCurrentPageChanged(m_currentPage);
+	}
+}
 
 // FUNCTION: BFME2 0x005E31EE size=48 name=?rva005E31EE@Rva005E31EE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
