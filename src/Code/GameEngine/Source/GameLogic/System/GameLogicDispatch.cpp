@@ -5,30 +5,160 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
-#include "GameLogic/GameLogic.h"
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "Common/AudioEventRTS.h"
+#include "Common/GameAudio.h"
+#include "Common/MiscAudio.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
+#include "Common/ThingTemplate.h"
+#include "GameClient/ControlBar.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/GameText.h"
+#include "GameClient/InGameUI.h"
+#include "GameLogic/AI.h"
 #include "GameLogic/AIGroup.h"
+#include "GameLogic/AIPathfind.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/ExitInterface.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Object/LocomotorSet.h"
+#include "GameLogic/Object/LocomotorStore.h"
+#include "GameLogic/RallyPoint.h"
 
 // FUNCTION: BFME2 0x00376E92 size=466 name=?clearGameData@GameLogic@@QAEX_N0@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00377064 size=168 name=?rva00377064@Rva00377064@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0037710C size=14 name=?rva0037710C@Object@@QAEXW4ObjectStatusTypes@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void Object::rva0037710C(ObjectStatusTypes bit)
+{
+	rva00346C53(bit, false);
+}
 
 // FUNCTION: BFME2 0x0037711A size=866 name=?Rva0037711ADoSetRallyPoint@@YA_NPAVObject@@PBVCoord3D@@_N0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+Bool Rva0037711ADoSetRallyPoint(Object *obj, const Coord3D *pos, Bool showFeedback, Object *positionSource)
+{
+	Bool isLocalPlayer = obj->isLocallyControlled();
+	Coord3D rallyPoint(*pos);
+	ExitInterface *exitInterface = obj->getObjectExitInterface();
+	LocomotorSet locomotorSet;
+	Coord3D start(*obj->getPosition());
+
+	// The path check starts where new units leave the building. Ships use their own locomotor.
+	NameKeyType key;
+	if (obj->getTemplate()->isKindOf(KINDOF_PORT))
+	{
+		key = TheNameKeyGenerator->nameToKey("LargeShipLocomotor");
+		if (exitInterface)
+			exitInterface->getNaturalRallyPoint(start, true);
+	}
+	else
+	{
+		if (exitInterface)
+		{
+			Real angle = 0.0f;
+			Coord3D exitPosition;
+			if (exitInterface->getExitPosition(exitPosition, angle))
+				start = exitPosition;
+		}
+		key = TheNameKeyGenerator->nameToKey("HumanLocomotor");
+	}
+	locomotorSet.addLocomotor(TheLocomotorStore->findLocomotorTemplate(key), false);
+
+	if (!positionSource)
+	{
+		if (!TheAI->pathfinder()->QuickDoesPathExist(obj, &start, &rallyPoint, &locomotorSet)
+			&& !TheAI->pathfinder()->rva002E9442(*obj->getPosition(), rallyPoint, &rallyPoint))
+		{
+			if (isLocalPlayer && showFeedback)
+			{
+				TheInGameUI->multiplayerMessage(TheGameText->fetch("GUI:RallyPointNoPath"));
+
+				static AudioEventRTS rallyNotSet(TheAudio->getMiscAudio()->m_unableToSetRallyPoint, 0);
+				rallyNotSet.setPosition(&rallyPoint);
+				rallyNotSet.setPlayerIndex(obj->getControllingPlayer()->getPlayerIndex());
+				TheAudio->addAudioEvent(&rallyNotSet);
+			}
+			return false;
+		}
+	}
+	else
+	{
+		rallyPoint = *positionSource->getPosition();
+	}
+
+	if (exitInterface)
+	{
+		exitInterface->setRallyPoint(&rallyPoint);
+
+		if (isLocalPlayer && showFeedback)
+		{
+			UnicodeString info;
+			UnicodeString displayName;
+			Drawable *draw = obj->getDrawable();
+			const UnsignedShort *name;
+			if (draw && draw->rva002765D4(&displayName))
+				name = displayName.str();
+			else
+				name = obj->getDisplayName().str();
+			info.format(TheGameText->fetchPtr("GUI:RallyPointSet"), name);
+			TheInGameUI->multiplayerMessage(info);
+
+			static AudioEventRTS rallyPointSet(TheAudio->getMiscAudio()->m_rallyPointSet, 0);
+			rallyPointSet.setPosition(&rallyPoint);
+			rallyPointSet.setPlayerIndex(obj->getControllingPlayer()->getPlayerIndex());
+			TheAudio->addAudioEvent(&rallyPointSet);
+
+			if (draw && draw->m_selected)
+				TheControlBar->markUIDirty();
+		}
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0037747C size=47 name=?Rva0037747CSetGlobalRallyPoint@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0037747CSetGlobalRallyPoint(Object *obj, void *userData)
+{
+	GlobalRallyPointData *data = static_cast<GlobalRallyPointData *>(userData);
+	if (obj->getTemplate()->isKindOf(KINDOF_AUTO_RALLYPOINT) && Rva0037711ADoSetRallyPoint(obj, &data->position, false, NULL))
+		++data->numChanged;
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003774AB size=332 name=?Rva003774ABSetGlobalRallyPoint@@YAXPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
+void Rva003774ABSetGlobalRallyPoint(Object *obj, const Coord3D *pos)
+{
+	Bool isLocalPlayer = obj->isLocallyControlled();
+	GlobalRallyPointData data;
+	data.position.set(pos);
+	data.numChanged = 0;
+	obj->getControllingPlayer()->iterateObjects(Rva0037747CSetGlobalRallyPoint, &data);
+	if (isLocalPlayer && data.numChanged > 0)
+	{
+		UnicodeString info;
+		info.format(TheGameText->fetchPtr("GUI:GlobalRallyPointSet"));
+		TheInGameUI->message(info);
+
+		static AudioEventRTS globalRallyPointSet(TheAudio->getMiscAudio()->m_rallyPointSet, 0);
+		globalRallyPointSet.setPosition(pos);
+		globalRallyPointSet.setPlayerIndex(obj->getControllingPlayer()->getPlayerIndex());
+		TheAudio->addAudioEvent(&globalRallyPointSet);
+
+		Drawable *draw = obj->getDrawable();
+		if (draw && draw->m_selected)
+			TheControlBar->markUIDirty();
+	}
+}
 
 // FUNCTION: BFME2 0x003775F7 size=28 name=?getSingleObjectFromSelection@@YIPAVObject@@PBVAIGroup@@@Z evidence=N:ledger tier=B hypothesis:K
 Object *__fastcall getSingleObjectFromSelection(const AIGroup *currentlySelectedGroup)
 {
 	if (currentlySelectedGroup)
 	{
-		const _STL::vector<ObjectID> &selectedObjects = const_cast<AIGroup *>(currentlySelectedGroup)->getAllIDs();
-		_STL::vector<ObjectID>::const_iterator it = selectedObjects.begin();
-		return TheGameLogic->findObjectByID(*it);
+		const _STL::vector<ObjectID> &selectedObjects = currentlySelectedGroup->getAllIDs();
+		return TheGameLogic->findObjectByID(*selectedObjects.begin());
 	}
 	return NULL;
 }

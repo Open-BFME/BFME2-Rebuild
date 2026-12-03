@@ -183,6 +183,8 @@ public:
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
 	void rva0023D30F(Int request, Int kind, UnicodeString *fileName);	// (the save/load screen's save and load requests)
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
+	Bool rva002423E3();	// the client update asks it first and ignores the result
+	Bool rva0024877A();	// a true result also counts as a refresh in GameEngine
 	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
 
 	UnsignedInt getFrame() const { return m_frame; }

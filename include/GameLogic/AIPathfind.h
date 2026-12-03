@@ -292,6 +292,7 @@ public:
  bool AdjustDestination(Object *,const LocomotorSet &,Coord3D *,const Coord3D * = 0);
  // Reachability test FlammableUpdate's flee scan asks (0x0023E1D0 family).
  bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,const LocomotorSet *);
+	Bool rva002E9442(const Coord3D &from, const Coord3D &to, Coord3D *result);	// the map's name; doSetRallyPoint falls back to it (the map spells the points Vector3)
  // Re-settles an object's pathfind layer (PhysicsBehavior::update 0x0039114B).
  void AdjustLayer(Object *obj);
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);

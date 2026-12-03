@@ -3,8 +3,12 @@
 #include "Common/UnicodeString.h"
 #include "GameClient/AptCallbackAdders.h"
 
+class Image;
+
 namespace StrategicHUD
 {
+bool GetBonusTypeFromParam(const char *parameters, int *bonusType);
+
 // The territory panel of the region details screen. The public object only
 // owns its implementation; the destructor frees it.
 class RegionDetailsTerritoryMovieClip
@@ -25,6 +29,7 @@ public:
 	Impl(unsigned int level, const AsciiString &name);
 	~Impl();
 
+	void rva005F191E(const Image *image);
 	void SetTerritoryName(const UnicodeString &name);
 	void SetTerritoryDescription(const UnicodeString &description);
 

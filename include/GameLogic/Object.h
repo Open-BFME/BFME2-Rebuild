@@ -292,6 +292,7 @@ public:
 	FoundationAIUpdateInterface *rva0028BCF4() const;							// 0x0028BCF4: the first slot-38 answer
 	void *rva0028BD17() const;							// 0x0028BD17: the first slot-32 answer
 	void *rva0028BD3A() const;							// 0x0028BD3A: the first slot-33 answer
+	void rva0037710C(ObjectStatusTypes bit);			// (the map's name): clears the status through rva00346C53
 	Bool isSlaved() const;								// 0x0028C4ED (map: placeholder): any slaved-update interface
 	void setWeaponSetFlag(WeaponSetType);
 	// (WeaponSetSpecialAbilityUpdate 0x0049251D, HeroModeSpecialAbilityUpdate 0x00492231/0x0049226C, TeleportSpecialAbilityUpdate 0x00492DAB):
@@ -306,6 +307,7 @@ public:
 	Bool isInside(PolygonTrigger *trigger);	// 0x0028B411
 	void updateTriggerAreaFlags();	// 0x0028B2BF
 	void friend_notifyOfNewMapBoundary();	// 0x0028B5EE
+	const UnicodeString &getDisplayName();	// (the map spells the result as an untyped pointer)
 	ExitInterface *getObjectExitInterface() const;	// 0x0028B445: behaviors (slot 20), then the contain (slot 29)
 protected:
 	Bool didEnterOrExit() const;				// 0x0028D6EB (IBE)

@@ -72,7 +72,9 @@ public:
 	Real m_clientFrameRatio;									// +0x3C, used by Drawable's interpolation.
 
 private:
-	UnsignedByte m_unk0x40[0x18];
+	UnsignedByte m_unk0x40[0x44 - 0x40];
+	Real m_clientFramePacingMark;							// +0x44, moved with the network frame pacing status.
+	UnsignedByte m_unk0x48[0x58 - 0x48];
 
 public:
 	Real m_instantNetFPS;									// +0x58, read by StatsCollector::writeStatInfo.
@@ -80,6 +82,8 @@ public:
 private:
 	UnsignedByte m_unk0x5C[4];
 
+	bool _bfme_shouldSkipClientFrame();						// 0x00225BA6
+	bool isPeriodicClientFrame();							// 0x00225D38
 	void updateClientFrameCounter();						// 0x00225D68
 	void updateClientFrameRatio();							// 0x00225D78
 	void stopHeadlessClients();								// 0x002260F7, called by AptLanLobby.
@@ -91,3 +95,7 @@ typedef char GameEngineFrameRatioOffset[(offsetof(GameEngine, m_clientFrameRatio
 
 extern GameEngine *TheGameEngine;							// 0x00DFE710
 
+// Client update bookkeeping.
+extern Real BfmeFrameRateScale;								// 1.0 at load; execute lowers it to pace a slow network game
+extern Int SkippedClientFrames;
+extern Int SavedClientFrame;

@@ -6,9 +6,34 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/XmlNameSlotList.h"
 
+#include <ctype.h>
 #include <string.h>
 
+XmlNameSlotList::Entity XmlNameSlotList::s_entities[5] =
+{
+    { "lt", '<' },
+    { "gt", '>' },
+    { "amp", '&' },
+    { "quot", '"' },
+    { "apos", '\'' },
+};
+
 // FUNCTION: BFME2 0x005423F0 size=53 name=?rva005423F0@XmlNameSlotList@@QAEPADPAD@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-callers
+char *XmlNameSlotList::skipWhitespace(char *p)
+{
+    while (*p != '\0')
+    {
+        if (!isspace(*p))
+            break;
+        if (*p == '\n')
+        {
+            ++m_line;
+            m_lineStart = p + 1;
+        }
+        ++p;
+    }
+    return p;
+}
 // FUNCTION: BFME2 0x00542425 size=36 name=?skipIdentifier@@YAPADPAD@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00542449 size=16 name=?findChar@@YAPADPADD@Z evidence=N:ledger tier=B hypothesis:K
@@ -44,16 +69,129 @@ int BfmeLexEAN::bfmeFailEAN(int result)
 // FUNCTION: BFME2 0x005424C4 size=535 name=?scanElement@XmlNameSlotList@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005426DB size=96 name=?rva005426DB@Rva005426DB@@QAE_NPAE@Z evidence=?:placeholder tier=B hypothesis:K
+bool XmlNameSlotList::parseEntity(char *out)
+{
+    ++m_cursor;
+    if (*m_cursor == '\0')
+        return false;
+    for (unsigned int i = 0; i < sizeof(s_entities) / sizeof(s_entities[0]); ++i)
+    {
+        int length = strlen(s_entities[i].name);
+        if (strncmp(m_cursor, s_entities[i].name, length) == 0)
+        {
+            m_cursor += length;
+            if (*m_cursor != ';')
+                return false;
+            *out = s_entities[i].value;
+            return true;
+        }
+    }
+    return false;
+}
 
 // FUNCTION: BFME2 0x0054273B size=86 name=?rva0054273B@Rva0054273B@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool XmlNameSlotList::skipComment()
+{
+    m_cursor += 2;
+    if (*m_cursor != '-')
+        return false;
+    ++m_cursor;
+    if (*m_cursor != '-')
+        return false;
+    ++m_cursor;
+    if (*m_cursor == '\0')
+        return false;
+    for (;;)
+    {
+        char *p = m_cursor;
+        while (*p != '\0' && *p != '-')
+            ++p;
+        m_cursor = p;
+        if (*m_cursor == '\0')
+            return false;
+        ++m_cursor;
+        if (*m_cursor == '\0')
+            return false;
+        if (*m_cursor != '-')
+            continue;
+        ++m_cursor;
+        if (*m_cursor == '\0')
+            return false;
+        if (*m_cursor == '>')
+        {
+            ++m_cursor;
+            return true;
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x00542791 size=96 name=?bfmeScanEAN@BfmeLexEAN@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
+int XmlNameSlotList::scanText()
+{
+    int length = 0;
+    for (;;)
+    {
+        char c = *m_cursor;
+        if (c == '&')
+        {
+            if (!parseEntity(m_buffer + length))
+                return bfmeFailEAN(-1);
+        }
+        else
+        {
+            m_buffer[length] = c;
+        }
+        if (*m_cursor == '<' || *m_cursor == '\0')
+            break;
+        ++m_cursor;
+        if (*m_cursor == '\0')
+            return bfmeFailEAN(-1);
+        if (length <= m_bufferSize)
+            ++length;
+    }
+    m_buffer[length] = '\0';
+    m_text = m_buffer;
+    return 3;
+}
 
 // FUNCTION: BFME2 0x005427F1 size=21 name=?rva005427F1@Rva005427F1@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void XmlNameSlotList::restoreSavedChar()
+{
+    if (m_patchPos != NULL)
+    {
+        *m_patchPos = m_patchChar;
+        m_patchPos = NULL;
+        m_patchChar = '\0';
+    }
+}
 
 // FUNCTION: BFME2 0x00542806 size=116 name=?rva00542806@Rva00542806@@QAEPAV1@PADHH@Z evidence=?:placeholder tier=B hypothesis:K
+XmlNameSlotList::XmlNameSlotList(char *text, char *buffer, int bufferSize) :
+    m_buffer(buffer),
+    m_bufferSize(bufferSize),
+    m_text(NULL),
+    m_patchPos(NULL),
+    m_patchChar('\0'),
+    m_slotCount(0)
+{
+    memset(this, 0, 20);
+    m_line = 1;
+    memset(m_slots, 0, sizeof(m_slots));
+    m_cursor = text;
+    if (m_cursor[0] == '<' && m_cursor[1] == '?')
+    {
+        if (strncmp(m_cursor, "<?xml version=\"1.0\"?>", 21) != 0)
+            m_cursor = NULL;
+        m_cursor += 21;
+    }
+}
 
 // FUNCTION: BFME2 0x0054287A size=17 name=?set@Rva0035EE30PairSlot@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void XmlNameSlotList::setBuffer(char *buffer, int bufferSize)
+{
+    m_buffer = buffer;
+    m_bufferSize = bufferSize;
+}
 
 // FUNCTION: BFME2 0x00542890 size=121 name=?finish@XmlNameSlotList@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
 

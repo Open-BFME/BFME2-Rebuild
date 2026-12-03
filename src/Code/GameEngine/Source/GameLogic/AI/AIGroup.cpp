@@ -697,6 +697,32 @@ Int AIGroup::getMemberCount()
 }
 
 // FUNCTION: BFME2 0x0036E357 size=111 name=?rva0036E357@AIGroup@@QAE_NXZ evidence=?:placeholder tier=A
+Bool AIGroup::rva0036E357()
+{
+	for (_STL::list<Object *>::iterator i = m_memberList.begin(); i != m_memberList.end(); )
+	{
+		Object *obj = *i;
+		Bool drop = false;
+		if (obj->isDisabledByType(DISABLED_HELD))
+			drop = true;
+		AIUpdateInterface *ai = obj->getAI();
+		if (ai == NULL)
+			drop = true;
+		else if (ai->m_curLocomotor == NULL)
+			drop = true;
+		else if (obj->isKindOf(KINDOF_IMMOBILE))
+			drop = true;
+		++i;
+		if (drop)
+		{
+			if (m_memberList.size() == 1)
+				return false;
+			obj->leaveGroup();
+			i = m_memberList.begin();
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0036E3C6 size=174 name=?xfer@AIGroup@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void AIGroup::xfer(Xfer *xfer)
@@ -1042,7 +1068,7 @@ void AICommandInterface::rva0036F6A7(float value, CommandSourceType cmdSource)
 	aiDoCommand(&parms);
 }
 
-const _STL::vector<ObjectID> &AIGroup::getAllIDs()
+const _STL::vector<ObjectID> &AIGroup::getAllIDs() const
 {
 	m_lastRequestedIDs.clear();
 	for (_STL::list<Object *>::const_iterator it = m_memberList.begin(); it != m_memberList.end(); ++it)
@@ -1605,10 +1631,38 @@ void AIGroup::groupOneRing()
 // FUNCTION: BFME2 0x00372571 size=1432 name=?groupMoveToPosition@AIGroup@@QAEXPAURva00372571Params@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00372B09 size=176 name=?groupAttackMoveToPosition@AIGroup@@QAEXPBVCoord3D@@HW4CommandSourceType@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AIGroup::groupAttackMoveToPosition(const Coord3D *pos, Int maxShotsToFire, CommandSourceType cmdSource)
+{
+	if (m_memberList.size() > 1.0f && TheAI->getAiData()->m_attackMoveUsesFormations && cmdSource == CMD_FROM_PLAYER
+		&& TheAI->getAiData()->m_useFormations)
+	{
+		if (privateGatherAndMoveInFormationToPosition((Int)pos, CMD_FROM_PLAYER, 1, 0, 1))
+			return;
+	}
+	for (_STL::list<Object *>::iterator i = m_memberList.begin(); i != m_memberList.end(); ++i)
+	{
+		AIUpdateInterface *ai = (*i)->getAI();
+		if (ai)
+		{
+			if ((*i)->isAbleToAttack())
+				ai->aiAttackMoveToPosition(pos, maxShotsToFire, cmdSource);
+			else
+				ai->aiMoveToPosition(pos, cmdSource);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00372BB9 size=76 name=?rva00372BB9@AIGroup@@QAEXPBXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00372C05 size=29 name=?rva00372C05@AIGroup@@QAEXXZ evidence=?:placeholder tier=A
+void AIGroup::rva00372C05()
+{
+	if (!isIdle())
+	{
+		cohereMoveSpeed();
+		cohereAttackState();
+	}
+}
 
 // FUNCTION: BFME2 0x00372C22 size=82 name=?groupGatherAndMoveInFormationToPosition@BfmeC986@@QAEXHHHH@Z evidence=N:ledger tier=A
 

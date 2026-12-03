@@ -5,13 +5,62 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "Common/CRCDebug.h"
+#include "Common/GameAudio.h"
 #include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
+#include "Common/MessageStream.h"
+#include "Common/Radar.h"
+#include "Common/SubsystemInterfaceList.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/InGameUI.h"
+#include "GameClient/Keyboard.h"
+#include "GameClient/Mouse.h"
+#include "GameLogic/GameLogic.h"
+#include "GameNetwork/Network.h"
+
+UnsignedInt _bfme_updateTimedOps();
+
+// The input lock state last applied to the in-game UI and mouse.
+static Int TimedOpInputLocked = 0;
 
 // FUNCTION: BFME2 0x00225AD5 size=42 name=?rva00225AD5@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+Bool GameEngine::notifySubsystems()
+{
+	if (TheWritableGlobalData != NULL && !TheWritableGlobalData->m_unk0x11C9[0])
+	{
+		return false;
+	}
+	else if (TheSubsystemList == NULL)
+	{
+		return false;
+	}
+	else
+	{
+		return TheSubsystemList->notifySubsystems() ? true : false;
+	}
+}
 
 // FUNCTION: BFME2 0x00225AFF size=75 name=?rva00225AFF@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+Bool GameEngine::refreshSubsystems()
+{
+	if ((TheWritableGlobalData != NULL && !TheWritableGlobalData->m_unk0x11C9[0]) || TheSubsystemList == NULL)
+		return false;
+	Bool refreshed = false;
+	if (TheSubsystemList->attemptRefreshAll() || TheGameLogic->rva0024877A())
+		refreshed = true;
+	TheSubsystemList->clearReloadStates();
+	return refreshed;
+}
 
 // FUNCTION: BFME2 0x00225B4A size=25 name=?shutdownGameEngine@@YIXPAVGameEngine@@@Z evidence=N:ledger tier=B hypothesis:Z
+void __fastcall shutdownGameEngine(GameEngine *engine)
+{
+	engine->shutdown();
+	::delete engine;
+}
 
 // FUNCTION: BFME2 0x00225B9B size=11 name=??1GameEngine@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 GameEngine::~GameEngine()
@@ -19,8 +68,75 @@ GameEngine::~GameEngine()
 }
 
 // FUNCTION: BFME2 0x00225BA6 size=108 name=?_bfme_shouldSkipClientFrame@GameEngine@@AAE_NXZ evidence=N:ledger tier=B hypothesis:K
+bool GameEngine::_bfme_shouldSkipClientFrame()
+{
+	if (TheNetwork == NULL || BfmeFrameRateScale < 1.0f || m_clientFrameInLogicFrame == 1)
+		return false;
+	if (m_clientFrameInLogicFrame > m_maxFPS)
+	{
+		if (TheNetwork->getFramePacingStatus() > 1)
+			return true;
+		++m_maxFPS;
+		if ((Real)m_maxFPS > m_clientFramePacingMark)
+			m_clientFramePacingMark = (Real)m_maxFPS;
+		return false;
+	}
+	if (TheNetwork->getFramePacingStatus() <= 3)
+		return false;
+	if (m_clientFramePacingMark > (Real)m_clientFrameInLogicFrame)
+		m_clientFramePacingMark = (Real)m_clientFrameInLogicFrame;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00225C12 size=294 name=?_bfme_updateClientSubsystems@GameEngine@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void GameEngine::_bfme_updateClientSubsystems()
+{
+	TheGameLogic->rva002423E3();
+	Bool advanceClientFrame = TheGameClient->m_unk0xC8[0];
+	if (advanceClientFrame)
+		TheGameClient->setFrame(TheGameClient->getFrame() + 1);
+	g_bfmeAptWindowManager->update();
+	if (_bfme_shouldSkipClientFrame())
+	{
+		++SkippedClientFrames;
+		SavedClientFrame = TheGameClient->getFrame();
+	}
+	else
+	{
+		BFMEDesyncCheck desyncCheck;
+		TheRadar->update();
+		TheGameClient->update();
+		TheMessageStream->propagateMessages();
+		UnsignedInt timedOps = _bfme_updateTimedOps();
+		Int inputLocked = timedOps & 1;
+		if (inputLocked)
+			TheKeyboard->update();
+		if (inputLocked != TimedOpInputLocked)
+		{
+			if (inputLocked)
+			{
+				TheInGameUI->setEngineInputEnabled(false);
+				TheMouse->_bfme_setEngineVisibility(false);
+			}
+			else
+			{
+				TheInGameUI->setEngineInputEnabled(true);
+				if (!(timedOps & 4))
+					TheMouse->_bfme_setEngineVisibility(true);
+			}
+		}
+		TimedOpInputLocked = inputLocked;
+		TheAudio->update();
+		if (TheNetwork != NULL)
+			TheNetwork->vslot3C(0);
+	}
+}
 
 // FUNCTION: BFME2 0x00225D38 size=48 name=?rva00225D38@GameEngine@@AAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
-
+bool GameEngine::isPeriodicClientFrame()
+{
+	Int clientFramesPerLogicFrame = BfmeClientFramesPerSecond / BfmeLogicFramesPerSecond;
+	if (clientFramesPerLogicFrame < 6)
+		return m_clientFrameInLogicFrame == 6 / clientFramesPerLogicFrame;
+	return m_clientFrameInLogicFrame == 1;
+}

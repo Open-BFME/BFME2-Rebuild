@@ -30,4 +30,17 @@ protected:
 // Defined in CRCDebug.cpp; null unless CRC logging is on.
 extern Rva002CEC0A *theLogicRandomLogFile;
 
+// Samples the logic CRC when constructed and compares it again when destroyed, reporting a
+// change made while it was in scope. Both steps only run with the check switched on.
+class BFMEDesyncCheck
+{
+public:
+	BFMEDesyncCheck();
+	~BFMEDesyncCheck() { writeReportIfMismatched(); }
+	void writeReportIfMismatched();
+
+private:
+	UnsignedInt m_crc;	// +0x00
+};
+
 #endif

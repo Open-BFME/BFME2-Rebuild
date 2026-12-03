@@ -189,6 +189,7 @@ public:
  void colorFlash(const RGBColor *peak, UnsignedInt decayFrames, UnsignedInt attackFrames, UnsignedInt sustainAtPeak);	// 0x0027541E
  void colorTint(const RGBColor *peak);	// 0x00275490
  void flashAsSelected(const RGBColor *color);	// 0x00278C7C (CommandTranslator::createAttackMessage 0x004293EE; Zero Hour's name)
+ Bool rva002765D4(UnicodeString *name);	// the map's name: fills in the name to display, when the drawable has one of its own
  UnicodeString getCaptionText();	// 0x0027653A (ControlBar::populateBeacon 0x0050DBE6; copies the caption at +0x344)
  void saturateRGB(RGBColor &color, Real factor);	// 0x002701A8
  void friend_bindToObject(Object *obj);	// 0x00274240

@@ -28,18 +28,40 @@ public:
 		char name[64];
 	};
 
+	XmlNameSlotList(char *text, char *buffer, int bufferSize);
+
+	char *skipWhitespace(char *p);
+	bool parseEntity(char *out);
+	bool skipComment();
+	int scanText();
+	void restoreSavedChar();
+	void setBuffer(char *buffer, int bufferSize);
 	const char *tagAt(int index);
 	const char *nameAt(int index);
 
 private:
+	// One named character entity such as lt or amp.
+	struct Entity
+	{
+		const char *name;
+		char value;
+	};
+
+	enum
+	{
+		MAX_SLOTS = 4,
+	};
+
+	static Entity s_entities[5];
+
 	bool m_closing;
-	int m_pairFirst;
-	int m_pairSecond;
-	int m_depth;
+	char *m_buffer;
+	int m_bufferSize;
+	char *m_text;
 	char *m_patchPos;
 	char m_patchChar;
 	int m_slotCount;
-	Slot m_slots[1];
+	Slot m_slots[MAX_SLOTS];
 };
 
 #endif // BFME2_XMLNAMESLOTLIST_H
