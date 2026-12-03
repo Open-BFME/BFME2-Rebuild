@@ -58,6 +58,18 @@ private:
 	_STL::vector<AsciiString> m_names;
 };
 
+class AptTimer;
+
+class AptTimerAdder
+{
+public:
+	~AptTimerAdder();
+	void AddTimer(const AsciiString &name, AptRef<AptTimer> timer);
+
+private:
+	_STL::vector<AsciiString> m_names;
+};
+
 class AptCallbackAdders
 {
 public:
