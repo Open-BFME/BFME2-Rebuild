@@ -72,6 +72,8 @@ def build_coff_obj(sections_spec, externs=()):
         - selection: COMDAT selection (0=non-COMDAT, 1=NODUPLICATES, 2=ANY, 5=ASSOCIATIVE)
         - assoc_section: 1-based section index when selection == 5
         - storage: COFF storage class (default 2=EXTERNAL; use 3=STATIC for $L)
+        - symbol_type: COFF symbol type (default 0x20=function; use 0 for data such as $T)
+        - characteristics: section flags without the COMDAT bit (default 0x60000020=code)
         - relocs: list of (offset, reloc_type, target_symbol_name)
     externs: iterable of undefined external symbol names referenced by relocations.
     """
@@ -119,7 +121,7 @@ def build_coff_obj(sections_spec, externs=()):
                 encode_name(sym_name),
                 value,
                 idx,
-                0x20,                   # function type
+                spec.get("symbol_type", 0x20),  # function type unless the spec says otherwise
                 spec.get("storage", 2), # EXTERNAL (2) or STATIC (3)
                 0,
             ))
@@ -140,7 +142,7 @@ def build_coff_obj(sections_spec, externs=()):
         data = spec["data"]
         relocs = spec.get("relocs", ())
         selection = spec.get("selection", 0)
-        chars = 0x60000020 | (0x00001000 if selection > 0 else 0)
+        chars = spec.get("characteristics", 0x60000020) | (0x00001000 if selection > 0 else 0)
         raw_ptr = cursor
         body_blob.extend(data)
         cursor += len(data)
@@ -1111,6 +1113,113 @@ class ComdatPairingTests(unittest.TestCase):
                 exp_by_rva = {int(r["rva"], 16): r for r in res["expected"]}
                 self.assertEqual(exp_by_rva[rva_first]["symbol"], "$L101")
                 self.assertEqual(exp_by_rva[rva_second]["symbol"], "$L102")
+
+    def test_issue_1496_unproven_callee_binding_does_not_stick(self):
+        # A walk that ends unproven must not leave bindings that later walks have to agree with. The first walk binds
+        # the callee where its extent differs (SkirmishAI: an emitted ??_G binds ~pair to a 77-byte destructor); the
+        # second proves it elsewhere and must not fail with "inconsistent relocation binding".
+        tu = "src/Test/Issue1496Bind.cpp"
+        oid = "O00014961"
+        rva_big = 0x1000
+        rva_small = 0x1100
+        rva_first = 0x1200
+        rva_second = 0x1300
+        pair_dtor = "??1?$pair@$$CBVAsciiString@@H@_STL@@QAE@XZ"
+        first = "?Release@Issue1496Holder@@QAEXXZ"
+        second = "?Clear@Issue1496Holder@@QAEXXZ"
+
+        def call_ret(at_rva, target):
+            return b"\xE8" + struct.pack("<i", target - (at_rva + 5)) + b"\xC3"
+
+        pe = make_pe_layout(0x1000, [
+            (rva_big, b"\x33\xC0\x90\xC3"),
+            (rva_small, b"\xC3"),
+            (rva_first, call_ret(rva_first, rva_big)),
+            (rva_second, call_ret(rva_second, rva_small)),
+        ])
+        rows = [
+            make_row(rva_big, 4, "owned", "??1Rva00001000@@UAE@XZ", "OOTHER"),
+            make_row(rva_small, 1, "owned", "??1Rva00001100@@QAE@XZ", "OOTHER"),
+            make_row(rva_first, 6, "owned", first, oid),
+            make_row(rva_second, 6, "owned", second, oid),
+        ]
+        source = "".join(f"// FUNCTION: BFME2 0x{rva:08X} size=6 name={name}\n"
+                         for rva, name in ((rva_first, first), (rva_second, second)))
+        call = b"\xE8\x00\x00\x00\x00\xC3"
+        obj = build_coff_obj([
+            {"symbol": first, "data": call, "selection": 1, "relocs": [(1, 20, pair_dtor)]},
+            {"symbol": second, "data": call, "selection": 1, "relocs": [(1, 20, pair_dtor)]},
+            {"symbol": pair_dtor, "data": b"\xC3", "selection": 2},
+        ])
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                        obj_bytes=obj, source_text=source)
+                by_rva = {int(r["rva"], 16): r for r in res["rows"]}
+                checks = {rva: r["relocation_check"] for rva, r in by_rva.items()}
+                self.assertEqual(checks[rva_first]["status"], "UNVERIFIED_RELOCATION")
+                self.assertIn("dependency: callee code extent 1 != retail 4", checks[rva_first]["why"])
+                self.assertEqual(checks[rva_second]["status"], "MATCH", checks[rva_second].get("why"))
+                self.assertEqual(by_rva[rva_second]["proof"], "proven")
+
+    def test_issue_1496_folded_parent_funcinfo_in_verified_function_group(self):
+        # The map row accepts two names that the unit compiles as separate COMDATs (dx8vertexbuffer ~WriteLockClass and
+        # ~AppendLockClass). The handler, its FuncInfo and the unwind map are checked against the COMDAT group of the
+        # function the walk verified there, as code() already does for the handler.
+        tu = "src/Test/Issue1496Frame.cpp"
+        oid = "O00014962"
+        base = 0x00400000
+        rva_parent = 0x1000
+        rva_handler = 0x1100
+        rva_unwind = 0x1200
+        rva_funcinfo = 0x1300
+        rva_unwind_map = rva_funcinfo + 28
+        verified = "??1WriteLockClass@Issue1496Buffer@@QAE@XZ"
+        other = "??1AppendLockClass@Issue1496Buffer@@QAE@XZ"
+        handler = "__ehhandler$" + verified
+
+        def funcinfo(unwind_map_va):
+            return struct.pack("<7I", 0x19930520, 1, unwind_map_va, 0, 0, 0, 0)
+
+        unwind_bytes = b"\x8D\x4D\xF0\xC3"
+        pe = make_pe_layout(0x1000, [
+            (rva_parent, b"\x68" + struct.pack("<I", base + rva_handler) + b"\xC3"),
+            (rva_handler, b"\xB8" + struct.pack("<I", base + rva_funcinfo) + b"\xC3"),
+            (rva_unwind, unwind_bytes),
+            (rva_funcinfo, funcinfo(base + rva_unwind_map) + struct.pack("<iI", -1, base + rva_unwind)),
+        ])
+        parents = f"0x{rva_parent:08X}"
+        rows = [
+            make_row(rva_parent, 6, "owned", verified, oid, accepted=[verified, other]),
+            make_row(rva_handler, 6, "ehhandler", handler, oid, parent=rva_parent, parent_rvas=parents),
+            make_row(rva_unwind, 4, "unwind", "$L100", oid, parent=rva_parent, parent_rvas=parents),
+        ]
+        source = f"// FUNCTION: BFME2 0x{rva_parent:08X} size=6 name={verified}\n"
+        obj = build_coff_obj(
+            [
+                {"symbol": verified, "data": b"\x68\x00\x00\x00\x00\xC3", "selection": 1,
+                 "relocs": [(1, 6, handler)]},
+                {"symbol": other, "data": b"\xC3", "selection": 1},
+                {"name": ".text$x", "symbols": [("$L100", 0), (handler, 4)],
+                 "data": unwind_bytes + b"\xB8\x00\x00\x00\x00\xC3", "selection": 5, "assoc_section": 1,
+                 "storage": 3, "relocs": [(5, 6, "$T100")]},
+                {"name": ".xdata$x", "symbols": [("$T100", 0), ("$T101", 28)],
+                 "data": funcinfo(0) + struct.pack("<iI", -1, 0), "selection": 5, "assoc_section": 1,
+                 "storage": 3, "symbol_type": 0, "characteristics": 0x40300040,
+                 "relocs": [(8, 6, "$T101"), (32, 6, "$L100")]},
+            ],
+        )
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                        obj_bytes=obj, source_text=source)
+                row = next(r for r in res["rows"] if int(r["rva"], 16) == rva_parent)
+                check = row["relocation_check"]
+                self.assertEqual(check["status"], "MATCH", check.get("why"))
+                self.assertEqual(row["proof"], "proven")
+                kinds = {p["kind"] for p in check["proofs"]}
+                self.assertIn("funcinfo", kinds)
+                self.assertIn("unwind-map", kinds)
 
 
 if __name__ == "__main__":
