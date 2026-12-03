@@ -20,6 +20,7 @@
 #include "Common/RGBColor.h"
 #include "Common/RGBAColorInt.h"
 #include "Common/ICoord2D.h"
+#include "Common/StringConcat.h"
 // stlport46
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -423,6 +424,12 @@ const char *StringBase<char>::find(char c) const
 // FUNCTION: BFME2 0x0002C485 size=45 name=?AsciiStringCopyConstructAtRva0002C485@@YAXPAVAsciiString@@ABV1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0002C5B1 size=53 name=?write@AsciiStringRef@@QAEHPAD@Z evidence=N:ledger tier=A
+int AsciiStringRef::write(char *dst)
+{
+	int length = m_string->getLength();
+	memcpy(dst, m_string->str(), length);
+	return length;
+}
 
 // FUNCTION: BFME2 0x0002C621 size=27 name=?bfmeMakePairEL@@YA?AUBfmePairEL@@ABVBfmeWordEL@@0@Z evidence=N:ledger tier=A
 
@@ -431,6 +438,12 @@ const char *StringBase<char>::find(char c) const
 // FUNCTION: BFME2 0x0002C655 size=20 name=?rva0002C655@Rva0002C655@@QBEIABVAsciiString@@I@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0002C7A7 size=26 name=?write@AsciiStringRefWithChar@@QAEHPAD@Z evidence=N:ledger tier=A
+int AsciiStringRefWithChar::write(char *dst)
+{
+	int n = AsciiStringRef::write(dst);
+	dst[n] = m_char;
+	return n + 1;
+}
 
 // FUNCTION: BFME2 0x0002C7C1 size=19 name=??8@YA_NABVAsciiString@@0@Z evidence=N:ledger tier=A
 
