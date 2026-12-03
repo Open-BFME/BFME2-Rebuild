@@ -407,6 +407,8 @@ public:
 	// World position to grid cell (0x002E7875, cdecl: every line walk's
 	// Coord3D form calls it with centerInCell true and passes the result on).
 	static ICoord2D *worldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
+	ICoord2D worldToClampedCell(Bool centerInCell, const Coord3D *pos);	// worldToCell clamped to m_extent
+	PathfindCell *getClampedCell(PathfindLayerEnum layer, const Coord3D *pos);	// getCell at the clamped cell
 	Bool validMovementPosition(const PathfindMoveCheck *check, PathfindCell *cell);	// 0x002E6DC4 (Zero Hour's role; the map files it under a placeholder class, but every caller passes the Pathfinder in ecx)
 
 	// Line walks (Zero Hour names; see the callback structs above). The
