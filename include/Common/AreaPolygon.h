@@ -31,6 +31,23 @@ struct Rva0030B7C2Point	// the point argument of the containment test (two float
 	Real y;
 };
 
+struct Rva0030D111Point	// a vertex copied out for the containment test (two floats)
+{
+	Real x;
+	Real y;
+};
+
+void swapPoints(Rva0030D111Point &first, Rva0030D111Point &second);	// swaps two vertices
+
+struct Rva0030B6A6Range	// a half-open run of polygon vertices
+{
+	const BfmeE8 *begin;
+	const BfmeE8 *end;
+};
+
+Bool Rva0030B395Equal(const Real *first, const Real *last, const Real *other);	// compares vertices pairwise
+Int Rva0030B6A6Equal(const Rva0030B6A6Range *left, const Rva0030B6A6Range *right);	// whether two vertex runs are equal
+
 void Rva0030B31ASwap(Region2D *first, Region2D *second);	// swaps two rectangles
 
 struct AreaPolygonBase
