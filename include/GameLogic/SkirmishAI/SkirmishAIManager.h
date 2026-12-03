@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <map>
 #include <vector>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "Common/Vector.h"
 #include "Common/Snapshot.h"
@@ -82,7 +83,9 @@ public:
     unsigned char m_unk0x878[0x90];
     _STL::map<Int, AIStatCollector *> m_statCollectors;
     _STL::vector<AIGameTeam *> m_gameTeams;
-    unsigned char m_unk0x920[0x20];
+    // Side name key to the unit each side's AI uses as its dozer.
+    _STL::map<Int, AsciiString> m_dozerAssignments;
+    unsigned char m_unk0x92C[0x14];
     // Created by the manager and used by GateOpenAndCloseBehavior.
     GateOpenBehaviorList *m_gateList;
 
@@ -97,6 +100,7 @@ typedef SkirmishAIManager Rva002A8F24;
 typedef char SkirmishAIManagerSizeCheck[sizeof(SkirmishAIManager) == 0x944 ? 1 : -1];
 typedef char SkirmishAIManagerStatCollectorsOffset[offsetof(SkirmishAIManager, m_statCollectors) == 0x908 ? 1 : -1];
 typedef char SkirmishAIManagerGameTeamsOffset[offsetof(SkirmishAIManager, m_gameTeams) == 0x914 ? 1 : -1];
+typedef char SkirmishAIManagerDozerAssignmentsOffset[offsetof(SkirmishAIManager, m_dozerAssignments) == 0x920 ? 1 : -1];
 typedef char SkirmishAIManagerGateListOffset[offsetof(SkirmishAIManager, m_gateList) == 0x940 ? 1 : -1];
 
 extern SkirmishAIManager *TheSkirmishAIManager;
