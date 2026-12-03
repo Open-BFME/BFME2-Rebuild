@@ -481,6 +481,306 @@ void MeshMatDescClass::Install_UV_Array(int pass, int stage, Vector2 *uvs, int c
 }
 
 // FUNCTION: BFME2 0x0015BB00 size=4061 name=?Post_Load_Process@MeshMatDescClass@@QAEX_NPAVMeshModelClass@@@Z evidence=N:ledger tier=A
+void MeshMatDescClass::Post_Load_Process(bool lighting_enabled,MeshModelClass *parent)
+{
+	/*
+	** Configure all vertex materials to source the uv coordinates and colors from the correct arrays
+	** Pre-multiply the vertex color arrays.
+	*/
+	bool keep_lighting=false;
+	for (int pass=0; pass<PassCount; pass++) {
+
+		// Passes drawn with an FX shader keep their own material setup.
+		if (Field_B8[pass] != NULL || Field_108[pass] != NULL) continue;
+
+		/*
+		** If this pass doesn't have a vertex material, create one
+		*/
+		if ((Material[pass] == NULL) && (MaterialArray[pass] == NULL)) {
+			Material[pass] = new VertexMaterialClass;
+		}
+
+		/*
+		** Configure the materials to source the uv coordinates and colors
+		*/
+		if (Material[pass] != NULL) {
+
+			Configure_Material(Material[pass],pass,lighting_enabled);
+
+		} else {
+			VertexMaterialClass * prev_mtl = NULL;
+			VertexMaterialClass * mtl = Peek_Material(pass,0);
+
+			for (int vidx=0; vidx<VertexCount; vidx++) {
+
+				mtl = Peek_Material(vidx,pass);
+				if ((mtl != prev_mtl) && (mtl != NULL)) {
+					Configure_Material(mtl,pass,lighting_enabled);
+					prev_mtl = mtl;
+				}
+			}
+		}
+
+		// Analyze material array types and apply hacks for supporting SR-lighting pipeline if possible.
+
+		if (!ColorArray[0] && !ColorArray[1]) continue;	// If no color arrays, we don't have a problem
+
+		Vector3 single_diffuse(0.0f,0.0f,0.0f);
+		Vector3 single_ambient(0.0f,0.0f,0.0f);
+		Vector3 single_emissive(0.0f,0.0f,0.0f);
+		float single_opacity=1.0f;
+		bool single_diffuse_used=true;
+		bool single_ambient_used=true;
+		bool single_emissive_used=true;
+		bool single_opacity_used=true;
+		bool diffuse_used=false;
+		bool ambient_used=false;
+		bool emissive_used=false;
+		bool opacity_used=false;
+
+		Vector3 mtl_diffuse;
+		Vector3 mtl_ambient;
+		Vector3 mtl_emissive;
+		float mtl_opacity = 1.0f;
+
+		VertexMaterialClass * prev_mtl = NULL;
+		VertexMaterialClass * mtl = Peek_Material(0, pass);
+		if (mtl) {
+			mtl->Get_Diffuse(&single_diffuse);
+			single_opacity = mtl->Get_Opacity();
+			mtl->Get_Ambient(&single_ambient);
+			mtl->Get_Emissive(&single_emissive);
+
+			if (single_diffuse.X || single_diffuse.Y || single_diffuse.Z) diffuse_used=true;
+			if (single_ambient.X || single_ambient.Y || single_ambient.Z) ambient_used=true;
+			if (single_emissive.X || single_emissive.Y || single_emissive.Z) emissive_used=true;
+			if (single_opacity!=1.0f) opacity_used=true;
+		}
+
+		for (int vidx=0; vidx<VertexCount; vidx++) {
+			mtl = Peek_Material(vidx,pass);
+			if (mtl != prev_mtl) {
+				prev_mtl = mtl;
+				mtl->Get_Diffuse(&mtl_diffuse);
+				mtl_opacity = mtl->Get_Opacity();
+				mtl->Get_Ambient(&mtl_ambient);
+				mtl->Get_Emissive(&mtl_emissive);
+			}
+
+			if (mtl_diffuse.X!=single_diffuse.X || mtl_diffuse.Y!=single_diffuse.Y || mtl_diffuse.Z!=single_diffuse.Z) {
+				single_diffuse_used=false;
+			}
+			if (mtl_ambient.X!=single_ambient.X || mtl_ambient.Y!=single_ambient.Y || mtl_ambient.Z!=single_ambient.Z) {
+				single_ambient_used=false;
+			}
+			if (mtl_emissive.X!=single_emissive.X || mtl_emissive.Y!=single_emissive.Y || mtl_emissive.Z!=single_emissive.Z) {
+				single_emissive_used=false;
+			}
+			if (mtl_opacity!=single_opacity) {
+				single_opacity_used=false;
+			}
+
+			if (mtl_diffuse.X || mtl_diffuse.Y || mtl_diffuse.Z) diffuse_used=true;
+			if (mtl_ambient.X || mtl_ambient.Y || mtl_ambient.Z) ambient_used=true;
+			if (mtl_emissive.X || mtl_emissive.Y || mtl_emissive.Z) emissive_used=true;
+			if (mtl_opacity!=1.0f) opacity_used=true;
+
+		}
+
+		// If both DCG and DIG arrays are submitted, multiply them together to DCG channel
+		if ((DCGSource[pass] != VertexMaterialClass::MATERIAL) && (ColorArray[0] != NULL) &&
+			 (DIGSource[pass] != VertexMaterialClass::MATERIAL) && (ColorArray[1] != NULL)) {
+			unsigned * diffuse_array = ColorArray[0]->Get_Array();
+			unsigned * emissive_array = ColorArray[1]->Get_Array();
+
+			for (int vidx=0; vidx<VertexCount; vidx++) {
+				Vector4 diffuse=DXWrapper::Convert_Color(diffuse_array[vidx]);
+				Vector4 emissive=DXWrapper::Convert_Color(emissive_array[vidx]);
+				diffuse.X *= emissive.X;
+				diffuse.Y *= emissive.Y;
+				diffuse.Z *= emissive.Z;
+				diffuse_array[vidx]=DXWrapper::Convert_Color(diffuse);
+			}
+		}
+		DIGSource[pass]=VertexMaterialClass::MATERIAL;	// DIG channel no more
+
+		if ((DCGSource[pass] != VertexMaterialClass::MATERIAL) && (ColorArray[0] != NULL)) {
+			unsigned * diffuse_array = ColorArray[0]->Get_Array();
+			Vector3 mtl_diffuse;
+			float mtl_opacity = 1.0f;
+
+			VertexMaterialClass * prev_mtl = NULL;
+			VertexMaterialClass * mtl = Peek_Material(0,pass);
+
+			for (int vidx=0; vidx<VertexCount; vidx++) {
+
+				mtl = Peek_Material(vidx,pass);
+				if (mtl != prev_mtl) {
+					prev_mtl = mtl;
+					mtl->Get_Diffuse(&mtl_diffuse);
+					mtl_opacity = mtl->Get_Opacity();
+				}
+
+				// If only diffuse is used apply diffuse to color channel and set diffuse source to color 1
+				if (diffuse_used && !ambient_used && !emissive_used) {
+					Vector4 diffuse=DXWrapper::Convert_Color(diffuse_array[vidx]);
+					diffuse.X *= mtl_diffuse.X;
+					diffuse.Y *= mtl_diffuse.Y;
+					diffuse.Z *= mtl_diffuse.Z;
+					diffuse.W *= mtl_opacity;
+					diffuse_array[vidx]=DXWrapper::Convert_Color(diffuse);
+
+					mtl->Set_Ambient_Color_Source(VertexMaterialClass::MATERIAL);
+					mtl->Set_Diffuse_Color_Source(VertexMaterialClass::COLOR1);
+					mtl->Set_Emissive_Color_Source(VertexMaterialClass::MATERIAL);
+				}
+
+				// If diffuse and ambient are used, apply diffuse to color channel and set diffuse
+				// and ambient sources to color 1. (this is not completely correct if diffuse and
+				// ambient are different but is probably the most reasonable thing to do. Why set
+				// diffuse and ambient differently anyway?)
+				if (diffuse_used && ambient_used && !emissive_used) {
+					Vector4 diffuse=DXWrapper::Convert_Color(diffuse_array[vidx]);
+					diffuse.X *= mtl_diffuse.X;
+					diffuse.Y *= mtl_diffuse.Y;
+					diffuse.Z *= mtl_diffuse.Z;
+					diffuse.W *= mtl_opacity;
+					diffuse_array[vidx]=DXWrapper::Convert_Color(diffuse);
+
+					mtl->Set_Ambient_Color_Source(VertexMaterialClass::COLOR1);
+					mtl->Set_Diffuse_Color_Source(VertexMaterialClass::COLOR1);
+					mtl->Set_Emissive_Color_Source(VertexMaterialClass::MATERIAL);
+				}
+
+				// If only ambient is used apply ambient to color channel and set ambient source to color 1
+				if (!diffuse_used && ambient_used && !emissive_used) {
+					Vector4 diffuse=DXWrapper::Convert_Color(diffuse_array[vidx]);
+					diffuse.X *= mtl_ambient.X;
+					diffuse.Y *= mtl_ambient.Y;
+					diffuse.Z *= mtl_ambient.Z;
+					diffuse.W *= mtl_opacity;
+					diffuse_array[vidx]=DXWrapper::Convert_Color(diffuse);
+
+					mtl->Set_Ambient_Color_Source(VertexMaterialClass::COLOR1);
+					mtl->Set_Diffuse_Color_Source(VertexMaterialClass::MATERIAL);
+					mtl->Set_Emissive_Color_Source(VertexMaterialClass::MATERIAL);
+				}
+
+				// If only emissive is used apply emissive to color channel, set diffuse source to color 1, and turn off lighting
+				if (!diffuse_used && !ambient_used && emissive_used) {
+					Vector4 diffuse=DXWrapper::Convert_Color(diffuse_array[vidx]);
+					diffuse.X *= mtl_emissive.X;
+					diffuse.Y *= mtl_emissive.Y;
+					diffuse.Z *= mtl_emissive.Z;
+					diffuse.W *= mtl_opacity;
+					diffuse_array[vidx]=DXWrapper::Convert_Color(diffuse);
+
+					mtl->Set_Ambient_Color_Source(VertexMaterialClass::MATERIAL);
+					mtl->Set_Diffuse_Color_Source(VertexMaterialClass::COLOR1);
+					mtl->Set_Emissive_Color_Source(VertexMaterialClass::MATERIAL);
+//					mtl->Set_Lighting(false);
+				}
+				else {
+					if (PassCount!=1) {
+						keep_lighting=true;		// Lighting can only be set to false if ALL passes and ALL materials are requesting it
+					}
+				}
+			}
+		}
+	}
+
+
+	/*
+	** HACK: Kill BUMPENV passes on hardware that doesn't support BUMPENV
+	** HACK: Set lighting to false on all passes if all passes are of type NO DIFFUSE, NO AMBIENT, YES EMISSIVE
+	*/
+	for (pass=0; pass<PassCount; pass++) {
+		bool kill_pass = false;
+
+		/*
+		// HY: Earth and beyond uses a different fallback from Renegade with regards to bump environment maps
+		// we keep the pass but change it to an unbumped environment
+		if ( (Shader[pass].Get_Primary_Gradient() == ShaderClass::GRADIENT_BUMPENVMAP) &&
+			  (!DXWrapper::Is_Initted() || DXWrapper::Get_Current_Caps()->Support_Bump_Envmap() == false) )
+		{
+			kill_pass = true;
+		}
+
+		if ( (Shader[pass].Get_Primary_Gradient() == ShaderClass::GRADIENT_BUMPENVMAPLUMINANCE) &&
+			  (!DXWrapper::Is_Initted() || DXWrapper::Get_Current_Caps()->Support_Bump_Envmap_Luminance() == false) )
+		{
+			kill_pass = true;
+		}
+		*/
+
+		if (kill_pass) {
+			if (Material[pass] != NULL) {
+				Material[pass]->Set_Ambient(0,0,0);
+				Material[pass]->Set_Diffuse(0,0,0);
+				Material[pass]->Set_Emissive(0,0,0);
+				Material[pass]->Set_Specular(0,0,0);
+			}
+
+			Shader[pass].Set_Texturing(ShaderClass::TEXTURING_DISABLE);
+			Shader[pass].Set_Post_Detail_Color_Func(ShaderClass::DETAILCOLOR_DISABLE);
+			Shader[pass].Set_Post_Detail_Alpha_Func(ShaderClass::DETAILALPHA_DISABLE);
+		}
+		// Set lighting to false if requested in all passes...
+		else if (!keep_lighting) {
+			Vector3 single_diffuse(0.0f,0.0f,0.0f);
+			Vector3 single_ambient(0.0f,0.0f,0.0f);
+			Vector3 single_emissive(0.0f,0.0f,0.0f);
+			bool diffuse_used=false;
+			bool ambient_used=false;
+			bool emissive_used=false;
+
+			Vector3 mtl_diffuse;
+			Vector3 mtl_ambient;
+			Vector3 mtl_emissive;
+
+			VertexMaterialClass * prev_mtl = NULL;
+			VertexMaterialClass * mtl = Peek_Material(0, pass);
+			if (mtl) {
+				mtl->Get_Diffuse(&single_diffuse);
+				mtl->Get_Ambient(&single_ambient);
+				mtl->Get_Emissive(&single_emissive);
+
+				if (single_diffuse.X || single_diffuse.Y || single_diffuse.Z) diffuse_used=true;
+				if (single_ambient.X || single_ambient.Y || single_ambient.Z) ambient_used=true;
+				if (single_emissive.X || single_emissive.Y || single_emissive.Z) emissive_used=true;
+			}
+
+			for (int vidx=0; vidx<VertexCount; vidx++) {
+				mtl = Peek_Material(vidx,pass);
+				if (mtl != prev_mtl) {
+					prev_mtl = mtl;
+					mtl->Get_Diffuse(&mtl_diffuse);
+					mtl->Get_Ambient(&mtl_ambient);
+					mtl->Get_Emissive(&mtl_emissive);
+				}
+
+				if (mtl_diffuse.X || mtl_diffuse.Y || mtl_diffuse.Z) diffuse_used=true;
+				if (mtl_ambient.X || mtl_ambient.Y || mtl_ambient.Z) ambient_used=true;
+				if (mtl_emissive.X || mtl_emissive.Y || mtl_emissive.Z) emissive_used=true;
+			}
+
+			if ((DCGSource[pass] != VertexMaterialClass::MATERIAL) && (ColorArray[0] != NULL)) {
+				VertexMaterialClass * prev_mtl = NULL;
+				VertexMaterialClass * mtl = Peek_Material(0,pass);
+				for (int vidx=0; vidx<VertexCount; vidx++) {
+					mtl = Peek_Material(vidx,pass);
+					if (mtl != prev_mtl) {
+						prev_mtl = mtl;
+						// If only emissive is used apply emissive to color channel, set diffuse source to color 1, and turn off lighting
+						if (!diffuse_used && !ambient_used && emissive_used) {
+							mtl->Set_Lighting(false);
+						}
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0015CAE0 size=430 name=?Compute_Ram_Size@MeshMatDescClass@@QAEHXZ evidence=N:ledger tier=A
 
