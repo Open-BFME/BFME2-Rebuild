@@ -5,8 +5,7 @@
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
 #include "GameClient/AptCallbackAdders.h"
-
-class Rva005CB260;
+#include "GameClient/InGameHelpBox.h"
 
 namespace StrategicHUD
 {
@@ -48,7 +47,7 @@ public:
 	virtual int GetPowerPoints() const;
 	virtual void SetPowerPoints(int points);
 
-	void SetHelpBox(Rva005CB260 *helpBox);
+	void SetHelpBox(InGameHelpBox *helpBox);
 	void SetRowText(int row, const UnicodeString &text);
 	void OnStatRollOver(const char *path);
 	void OnStatRollOut(const char *path);
@@ -57,8 +56,8 @@ private:
 	int m_level;                             // +0x04
 	AsciiString m_name;                      // +0x08
 	AptCommandMapAdder m_commands;           // +0x0C
-	Rva005CB260 *m_helpBox;                  // +0x18
-	AptRef<AptCommandMap> m_helpText;        // +0x1C, shown in the help box for the rolled-over row
+	InGameHelpBox *m_helpBox;                // +0x18
+	AptRef<InGameSimpleHelp> m_helpText;     // +0x1C, shown in the help box for the rolled-over row
 	int m_rolledOverRow;                     // +0x20, starts at -1
 	_STL::pair<int, int> m_commandPoints;    // +0x24, current and maximum
 	int m_bonuses[3];                        // +0x2C

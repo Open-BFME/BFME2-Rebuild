@@ -108,6 +108,17 @@ void StrategicHUD::StatsDisplayImpl::SetRowText(int row, const UnicodeString &te
 // FUNCTION: BFME2 0x00579B81 size=127 name=?OnStatRollOver@StatsDisplayImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00579C00 size=82 name=?OnStatRollOut@StatsDisplayImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
+void StrategicHUD::StatsDisplayImpl::OnStatRollOut(const char *path)
+{
+	int row;
+	if (ParseRowNum(path, &row) && row == m_rolledOverRow)
+	{
+		if (m_helpBox && m_helpText.get() && m_helpBox->getHelp() == m_helpText.get())
+			m_helpBox->hideHelp();
+		m_helpText.clear();
+		m_rolledOverRow = -1;
+	}
+}
 
 // FUNCTION: BFME2 0x00579CD4 size=105 name=?rva00579CD4@StatsDisplayImpl@StrategicHUD@@UAEXHH@Z evidence=?:placeholder tier=A
 
