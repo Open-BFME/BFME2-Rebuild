@@ -6,6 +6,12 @@
 #include "GameLogic/Module/DestroyEnvironmentUpdateModuleData.h"
 // FUNCTION: BFME2 0x004AC5F5 size=32 name=?Rva004AC5F5@@YAHPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004AC615 size=20 name=??0DestroyEnvironmentUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+DestroyEnvironmentUpdateModuleData::DestroyEnvironmentUpdateModuleData() :
+	m_startTime(0),
+	m_destructionTime(100)
+{
+}
+
 static const FieldParse s_destroyEnvironmentUpdateModuleDataFieldParse[] =
 {
 	{ "StartTime", INI::parseDurationUnsignedInt, 0, 0x8 },
