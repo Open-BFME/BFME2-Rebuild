@@ -62,6 +62,7 @@ public:
 	virtual void slot46(Int armyID);
 
 	void registerOwnedObject(Object *object);
+	Object *createOwnedObject(const ThingTemplate *templateToBuild);
 	Int apply(Int (__cdecl *check)(Object *, Int), Int argument);
 	void rva00398E4A(DamageInfo *damageInfo);
 	static NameKeyType rva0003955DA();

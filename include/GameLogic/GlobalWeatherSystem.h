@@ -6,7 +6,9 @@
 #ifndef BFME2_GLOBALWEATHERSYSTEM_H
 #define BFME2_GLOBALWEATHERSYSTEM_H
 
+#include "Common/AsciiString.h"
 #include "Common/AudioEventRef.h"
+#include "Common/GameAudio.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/Snapshot.h"
 #include "Common/SubsystemInterface.h"
@@ -39,8 +41,16 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 private:
-	UnsignedByte m_unk0x10[0x20];
+	Int m_state;						// 0x10
+	AudioHandle m_audioHandle;						// 0x14
+	Int m_unk0x18;
+	UnsignedByte m_unk0x1C[4];
+	AsciiString m_name;						// 0x20
+	Int m_unk0x24;
+	Int m_unk0x28;
+	Int m_unk0x2C;
 	WeatherData m_weather[5];						// 0x30
+	UnsignedByte m_unk0x58[4];
 };
 
 extern GlobalWeatherSystem *TheGlobalWeatherSystem;

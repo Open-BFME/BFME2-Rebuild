@@ -3,6 +3,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include <string.h>
+#include "Common/GameAudio.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
 #include "GameLogic/GlobalWeatherSystem.h"
@@ -56,6 +57,18 @@ const char *GlobalWeatherSystem::GetSnapshotName() const
 // FUNCTION: BFME2 0x00318637 size=110 name=??1GlobalWeatherSystem@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 
 // FUNCTION: BFME2 0x003186A5 size=73 name=?reset@GlobalWeatherSystem@@UAEXXZ evidence=X:proven (vtable+position) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::reset()
+{
+	m_state = 0;
+	m_unk0x28 = 0;
+	m_unk0x2C = 0;
+	TheAudio->removeAudioEvent(m_audioHandle);
+	m_audioHandle = 1;
+	m_unk0x18 = 0;
+	m_name = "";
+	memset(m_unk0x58, 0, sizeof(m_unk0x58));
+	m_unk0x24 = 0;
+}
 
 // FUNCTION: BFME2 0x003186EE size=43 name=?rva003186EE@GlobalWeatherSystem@@QAEXHHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 

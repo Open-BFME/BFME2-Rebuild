@@ -48,6 +48,23 @@ int countInProduction(Object *obj, void *data)
 // FUNCTION: BFME2 0x0039194F size=36 name=?countInProduction@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00391994 size=69 name=?rva00391994@Rva00391994@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+Bool Object::hasCommandOfType22()
+{
+	if (TheControlBar)
+	{
+		const CommandSet *commandSet = TheControlBar->findCommandSet(*rva00290E67());
+		if (commandSet)
+		{
+			for (Int i = 0; i < 32; i++)
+			{
+				const CommandButton *commandButton = commandSet->getCommandButton(i);
+				if (commandButton && commandButton->m_command == 22)
+					return true;
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003919F6 size=122 name=?Rva003919F6Connected@@YA_NPAVObject@@0@Z evidence=?:placeholder tier=B hypothesis:K
 

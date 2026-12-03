@@ -82,6 +82,9 @@ public:
 	void createFormation(Int cmdSource, Int mode);	// 0x005494A0 (map ?createFormation@AIGroup@@QAEXHH@Z, 1997 B)
 	void setWeaponSetFlag(WeaponSetType wst);	// 0x0036DE17
 	void setSequentialScriptOnMembers(SequentialScript *script, Int flag);	// 0x0036E2A7 (public: runs setCurScript(script, true, flag) on the script tracker of every member whose object has an AI update)
+	void setSpecialModelConditionOnMembers(ModelConditionFlagType flag, UnsignedInt frames);	// 0x0036DC1D: every member's Object::setSpecialModelConditionState
+	void sacrificeHordeWithFirstMember(Object *victim, CommandSourceType cmdSource);	// 0x0036DC6F: the first member's Bloodthirsty interface sacrifices the horde
+	Int getMemberCount();					// 0x0036E346: walks the member list
 	void rva00372C05();						// 0x00372C05 (the map's name; AITactic::cohereTeams 0x004ED08A runs it on a team's group)
 	Bool containsAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CF73
 	Bool removeAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CFA4

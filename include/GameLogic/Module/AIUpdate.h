@@ -249,6 +249,7 @@ public:
 	void rva0026D3FB(Object *victim);	// 0x0026D3FB (the map's name): attack the victim, or make it the goal while guarding idle or in states 0x21/0x3D (Object 0x00295A84 and HordeMeleeAmoeba::AttackUnit 0x00587253 call it)
 	Int rva00262552(const Coord3D *destination);	// 0x00262552 (the map's name): the layer transition from the owner's layer to the destination's (0..5)
 	ObjectID getCrateID() const { return m_crateCreated; }
+	void setAllowedToChase(Bool allowed) { m_unk0x3C1 = allowed; }	// inline: a byte store at +0x3C1 (AssaultTransportAIUpdate sets it on its members)
 
 	// The map's other evidenced non-virtual members, with their decorated signatures.
 	static Module *friend_newModuleInstance(Thing *, const ModuleData *);	// 0x0024bdb7 N:ledger

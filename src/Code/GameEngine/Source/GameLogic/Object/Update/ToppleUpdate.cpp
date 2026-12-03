@@ -182,7 +182,7 @@ void ToppleUpdate::applyTopplingForce(const Coord3D *toppleDirection, Real toppl
 		while (*clientModules)
 		{
 			if ((*clientModules)->getModuleNameKey() == nameKeySwayUpdate)
-				((SwayClientUpdate *)*clientModules)->m_unk0x22 = false;
+				((SwayClientUpdate *)*clientModules)->m_swaying = false;
 			++clientModules;
 		}
 	}

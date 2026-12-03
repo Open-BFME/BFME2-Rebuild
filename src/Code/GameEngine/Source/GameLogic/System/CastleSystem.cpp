@@ -858,6 +858,14 @@ void CastleMemberBehavior::onDamage(DamageInfo *damageInfo)
 // FUNCTION: BFME2 0x003993F2 size=136 name=?rva003993F2@CastleBehavior@@QAEX_N@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0039947A size=75 name=?createOwnedObject@CastleBehavior@@QAEPAVObject@@PAX@Z evidence=N:ledger
+Object *CastleBehavior::createOwnedObject(const ThingTemplate *templateToBuild)
+{
+	Object *castle = getObject();
+	Object *built = rva00456134(castle, templateToBuild, castle->getPosition(), castle->getOrientation(), castle->getControllingPlayer(), false);
+	if (built)
+		registerOwnedObject(built);
+	return built;
+}
 
 // FUNCTION: BFME2 0x003994C5 size=630 name=?DoXfer@CastleBehavior@@UAEXPAVXfer@@@Z evidence=N:ledger
 
