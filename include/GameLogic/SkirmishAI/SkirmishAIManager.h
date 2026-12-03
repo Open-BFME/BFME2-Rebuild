@@ -3,7 +3,9 @@
 #include <stddef.h>
 #include <map>
 #include <vector>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
+#include "Common/Vector.h"
 #include "Common/Snapshot.h"
 #include "Common/SubsystemInterface.h"
 #include "GameLogic/SkirmishAI/SkirmishAI.h"
@@ -21,6 +23,17 @@ struct Rva002A8B59Data;
 class SkirmishAI;
 typedef SkirmishAI Rva002A8AB1Record;
 
+// The per-player object list the record starts with: a leading word, then the IDs.
+struct AIPlayerObjectList
+{
+    unsigned int m_unk0x00;
+    _STL::vector<ObjectID> m_objectIDs;
+
+    // Out of line in retail: the folded vector size and begin-field accessors.
+    UnsignedInt size() const;
+    ObjectID *const *begin() const;
+};
+
 struct Rva002A8F24Record
 {
     // ScoreKeeper::updateFrame (0x0039D1F1) adds this field to the
@@ -31,7 +44,8 @@ struct Rva002A8F24Record
         int m_moneyForScore;
     };
 
-    unsigned char m_unk0x00[0xC];
+    AIPlayerObjectList *m_objectList;
+    unsigned char m_unk0x04[0x8];
     ScoreMoneySource *m_scoreMoneySource;
 };
 
@@ -63,10 +77,15 @@ public:
     unsigned char m_unk0x858[0x8];
     // Player::setPlayerType also creates AI for non-computer skirmish players when set.
     bool m_forceSkirmishPlayerAI;
-    unsigned char m_unk0x861[0xA7];
+    unsigned char m_unk0x861[0x13];
+    // AITactic::isTeamIdle counts a team idle once its record has waited this many seconds of logic frames.
+    float m_tacticTeamIdleSeconds;
+    unsigned char m_unk0x878[0x90];
     _STL::map<Int, AIStatCollector *> m_statCollectors;
     _STL::vector<AIGameTeam *> m_gameTeams;
-    unsigned char m_unk0x920[0x20];
+    // Side name key to the unit each side's AI uses as its dozer.
+    _STL::map<Int, AsciiString> m_dozerAssignments;
+    unsigned char m_unk0x92C[0x14];
     // Created by the manager and used by GateOpenAndCloseBehavior.
     GateOpenBehaviorList *m_gateList;
 
@@ -81,6 +100,7 @@ typedef SkirmishAIManager Rva002A8F24;
 typedef char SkirmishAIManagerSizeCheck[sizeof(SkirmishAIManager) == 0x944 ? 1 : -1];
 typedef char SkirmishAIManagerStatCollectorsOffset[offsetof(SkirmishAIManager, m_statCollectors) == 0x908 ? 1 : -1];
 typedef char SkirmishAIManagerGameTeamsOffset[offsetof(SkirmishAIManager, m_gameTeams) == 0x914 ? 1 : -1];
+typedef char SkirmishAIManagerDozerAssignmentsOffset[offsetof(SkirmishAIManager, m_dozerAssignments) == 0x920 ? 1 : -1];
 typedef char SkirmishAIManagerGateListOffset[offsetof(SkirmishAIManager, m_gateList) == 0x940 ? 1 : -1];
 
 extern SkirmishAIManager *TheSkirmishAIManager;

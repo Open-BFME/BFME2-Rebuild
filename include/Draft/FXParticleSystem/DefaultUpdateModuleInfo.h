@@ -2,7 +2,7 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
-#include "Common/Coord3DBase.h"
+#include "Common/RandomValue.h"
 class Xfer;
 namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
@@ -14,15 +14,15 @@ public:
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x003A6133 mangled=?GetSnapshotName@DefaultUpdateModuleInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0055F67C mangled=?DoXfer@DefaultUpdateModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
-  Coord3DBase m_vec04;
-  Coord3DBase m_vec10;
-  Coord3DBase m_vec1C;
-  Coord3DBase m_vec28;
-  Coord3DBase m_vec34;
-  float m_scalar40;
-  Coord3DBase m_vec44;
-  Coord3DBase m_vec50;
-  Coord3DBase m_vec5C;
+  GameClientRandomVariable m_var0;
+  GameClientRandomVariable m_var1;
+  GameClientRandomVariable m_var2;
+  GameClientRandomVariable m_var3;
+  GameClientRandomVariable m_var4;
+  int m_rotationType;
+  GameClientRandomVariable m_var5;
+  GameClientRandomVariable m_var6;
+  GameClientRandomVariable m_var7;
 };
 #pragma pack(pop)
 }

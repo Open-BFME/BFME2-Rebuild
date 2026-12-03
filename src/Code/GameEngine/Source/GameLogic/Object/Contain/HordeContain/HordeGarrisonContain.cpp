@@ -14,6 +14,8 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "GameClient/Drawable.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C46388), read back
 // entry by entry from the image.
@@ -196,6 +198,36 @@ void HordeGarrisonContain::removeFromContain(Object *object, Bool exposeStealthU
 }
 
 // FUNCTION: BFME2 0x00479E62 size=199 name=?isValidContainerFor@HordeGarrisonContain@@UAE_NPAVObject@@_N1@Z evidence=N:ledger
+Bool HordeGarrisonContain::isValidContainerFor(Object *object, Bool checkCapacity, Bool flag)
+{
+	if (!rva00478629(object, checkCapacity, flag))
+		return false;
+
+	if (flag)
+	{
+		Object *target = getObject();
+		if (target)
+		{
+			Pathfinder *pathfinder = TheAI->pathfinder();
+			const Coord3D *position = object->getPosition();
+			if (!pathfinder->QuickDoesPathExist(object, position, containSlot87(), 0)
+				&& !TheAI->pathfinder()->QuickDoesPathExistToStructure(object, position, target, 0))
+				return false;
+		}
+	}
+
+	ContainModuleInterface *contain = object->getContain();
+	if (contain && contain->getHordeContainInterface())
+	{
+		if (checkCapacity != true)
+			return true;
+		return garrisonSlot28(object);
+	}
+
+	if (object->testStatus(OBJECT_STATUS_HORDE_MEMBER) == true)
+		return m_exitState.findHordeWithRoom(this, object) != 0;
+	return garrisonSlot28(object);
+}
 
 // FUNCTION: BFME2 0x00479F29 size=57 name=?rva004626CA@HordeGarrisonContain@@UAEPBUCoord3D@@XZ evidence=?:placeholder
 const Coord3D *HordeGarrisonContain::containSlot86()

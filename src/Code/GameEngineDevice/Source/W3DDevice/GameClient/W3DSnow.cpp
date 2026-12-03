@@ -13,6 +13,22 @@
 #include <d3d9.h>
 
 // FUNCTION: BFME2 0x00093162 size=113 name=??0W3DSnowManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
+W3DSnowManager::W3DSnowManager() :
+	m_indexBuffer(NULL),
+	m_vertexBuffer(NULL),
+	m_dwBase(0),
+	m_dwFlush(0),
+	m_dwDiscard(0),
+	m_leafDim(0),
+	m_snowCeiling(0.0f),
+	m_heightTraveled(0.0f),
+	m_totalRendered(0),
+	m_cullOverscan(0.0f),
+	m_unk0xA8(0),
+	m_unk0xAC(0)
+{
+	m_unk0x98.Set(0.0f, 0.0f);
+}
 
 // FUNCTION: BFME2 0x000931D3 size=90 name=?ReleaseResources@W3DSnowManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void W3DSnowManager::ReleaseResources()
@@ -42,6 +58,10 @@ void W3DSnowManager::ReleaseResources()
 // FUNCTION: BFME2 0x00093507 size=957 name=?renderSubBox@W3DSnowManager@@QAEXAAVRenderInfoClass@@HHHH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000938C4 size=75 name=??1W3DSnowManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DSnowManager::~W3DSnowManager()
+{
+	ReleaseResources();
+}
 
 // FUNCTION: BFME2 0x0009390F size=444 name=?ReAcquireResources@W3DSnowManager@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
 

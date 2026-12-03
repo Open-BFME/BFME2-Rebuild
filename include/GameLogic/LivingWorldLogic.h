@@ -71,6 +71,8 @@ public:
 	int rva002B4DE2();
 	int rva002B5C1D();
 	bool AdvanceTurnPhase();
+	void rva002B2A0A();
+	void GameLogic_tacticalBattleComplete();
 	void AutoMarkUnitsForUpgrades();
 	void rva002B2BEC(LivingWorldPlayer *player); // Shows the player's capital region
 	void rva002B3B66();

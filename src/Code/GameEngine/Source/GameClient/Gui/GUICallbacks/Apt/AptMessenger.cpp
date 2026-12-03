@@ -157,6 +157,21 @@ void Rva005118F3Show(int tab, bool clear)
 }
 
 // FUNCTION: BFME2 0x00511990 size=84 name=?rva00511990@AptMessenger@@QAEHHII@Z evidence=?:placeholder tier=A
+int AptMessenger::rva00511990(int message, unsigned int data1, unsigned int data2)
+{
+	int result = rva0051274F(message, data1, data2);
+	for (int i = 0; i < 2; ++i)
+	{
+		ChatWindowsInGame *list = m_lists[i];
+		if (list && list->rva005B00C8(message, data1, data2))
+		{
+			result = 0;
+			m_refresh = true;
+			++result;
+		}
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x005119E4 size=27 name=?OnButtonSend@AptMessenger@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptMessenger::OnButtonSend(const char *)

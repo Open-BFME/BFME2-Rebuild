@@ -17,6 +17,9 @@ public:
 	float Right;	// +0x8
 	float Bottom;	// +0xC
 
+	float Width() const { return Right - Left; }
+	float Height() const { return Bottom - Top; }
+
 	RectClass() {}
 	RectClass(float left, float top, float right, float bottom) { Left = left; Top = top; Right = right; Bottom = bottom; }
 	RectClass &operator+=(const Vector2 &offset);

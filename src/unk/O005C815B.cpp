@@ -50,6 +50,16 @@ int Rva005C83C0DivAvgField::get() const
 }
 
 // FUNCTION: BFME2 0x005C879E size=61 name=?initOverlappingCells@LargeGroupAudioGridCell@@QAEXPAPAV1@@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::initOverlappingCells(LargeGroupAudioGridCell **cells)
+{
+	m_missingNeighbors = 0;
+	for (int i = 0; i < NUM_OVERLAPPING_CELLS; ++i)
+	{
+		if (cells[i] == 0)
+			++m_missingNeighbors;
+		m_overlappingCells[i] = cells[i];
+	}
+}
 
 // FUNCTION: BFME2 0x005C87DB size=29 name=?subtractFromWeight@LargeGroupAudioGridCell@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
 void LargeGroupAudioGridCell::subtractFromWeight(unsigned short amount)
@@ -61,6 +71,16 @@ void LargeGroupAudioGridCell::subtractFromWeight(unsigned short amount)
 }
 
 // FUNCTION: BFME2 0x005C87F8 size=85 name=?setOverlappedLocking@LargeGroupAudioGridCell@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::setOverlappedLocking(bool lock)
+{
+	char delta = lock ? 1 : -1;
+	for (int i = 0; i < NUM_OVERLAPPING_CELLS; ++i)
+	{
+		if (m_overlappingCells[i] != 0)
+			m_overlappingCells[i]->m_lockCount += delta;
+	}
+	m_lockCount += delta;
+}
 
 // FUNCTION: BFME2 0x005C884D size=41 name=?addToWeight@LargeGroupAudioGridCell@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
 void LargeGroupAudioGridCell::addToWeight(unsigned short amount)

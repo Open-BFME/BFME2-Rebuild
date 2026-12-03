@@ -24,7 +24,7 @@ public:
 
 	const WeaponTemplate *m_damageWeaponTemplate;         // +0x64 DamageWeaponTemplate
 	const WeaponTemplate *m_crushDamageWeaponTemplate;    // +0x68 CrushDamageWeaponTemplate
-	Byte m_crusherLevelResisted;                           // +0x6C CrusherLevelResisted
+	char m_crusherLevelResisted;                           // CrusherLevelResisted (signed: retail compares it against the crusher level with jl)
 };
 // Retail factory 0x25180A calls the emitted 29-byte constructor at 0x4C225D.
 inline PorcupineFormationBodyModuleData::PorcupineFormationBodyModuleData() :

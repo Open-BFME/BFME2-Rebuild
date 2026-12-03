@@ -93,6 +93,7 @@ public:
 	static bool Are_Static_Sort_Lists_Enabled(void) { return AreStaticSortListsEnabled; }
 	static void Enable_Munge_Sort_On_Load(bool onoff) { MungeSortOnLoad = onoff; }
 	static bool Is_Munge_Sort_On_Load_Enabled(void) { return MungeSortOnLoad; }
+	static bool Is_Currently_Rendering_Shadow_Map(void) { return IsCurrentlyRenderingShadowMap; }
 
 private:
 	static unsigned int SyncTime;							// 0x009EC3CC

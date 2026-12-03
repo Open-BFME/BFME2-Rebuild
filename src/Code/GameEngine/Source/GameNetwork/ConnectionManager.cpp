@@ -60,6 +60,7 @@
 #include "Common/GameAudio.h"
 #include "Common/MiscAudio.h"
 #include "Common/AudioEventRTS.h"
+#include "GameNetwork/NetSaveGameCommandMsg.h"
 
 extern UnsignedInt g_007ED97C;
 extern UnsignedInt g_00E043F4;		// VA 0x00E043F4 (the map's name; written by hasPacketRouterFrameStall)
@@ -764,6 +765,10 @@ void ConnectionManager::sendFrameDataToPlayer(UnsignedInt seat, UnsignedInt fram
 // FUNCTION: BFME2 0x004D0572 size=45 name=?rva004D0572@Rva004D0572@@QAEXPAX@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004D05D7 size=52 name=?rva004D05D7@Rva004D05D7@@QAEXVUnicodeString@@@Z evidence=?:placeholder
+void Rva004D67D0::setFilename(UnicodeString filename)
+{
+	m_filename = filename;
+}
 
 // FUNCTION: BFME2 0x004D0669 size=428 name=?reset@ConnectionManager@@UAEXXZ evidence=N:ledger
 void ConnectionManager::reset()
@@ -1074,6 +1079,18 @@ void ConnectionManager::quitGame()
 
 
 // FUNCTION: BFME2 0x004D0E93 size=148 name=?rva004D0E93@Rva004D0E93@@QAEXHHABVUnicodeString@@@Z evidence=?:placeholder
+void ConnectionManager::rva004D0E93(Int action, Int reason, const UnicodeString &filename)
+{
+	Rva004D67D0 *msg = new Rva004D67D0();
+	msg->setAction(action);
+	msg->setReason(reason);
+	msg->setFilename(filename);
+	msg->setPlayerID(m_localSlot);
+	if (DoesCommandRequireACommandID(msg->getNetCommandType()))
+		msg->setID(GenerateNextCommandID());
+	sendLocalCommand(msg, 0xff);
+	msg->detach();
+}
 
 // FUNCTION: BFME2 0x004D0F27 size=18 name=?rva004D0F27@Rva004D0F27@@QAEAAV1@H@Z evidence=?:placeholder
 

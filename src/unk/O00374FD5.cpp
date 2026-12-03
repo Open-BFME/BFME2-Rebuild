@@ -123,4 +123,38 @@ UpdateSleepTime StealthUpdate::update()
 }
 
 // FUNCTION: BFME2 0x0037588B size=334 name=??0StealthUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
-
+StealthUpdateModuleData::StealthUpdateModuleData()
+	: m_stealthDelay(0xFFFFFFFF),
+	  m_stealthForbiddenConditions(0),
+	  m_moveThresholdSpeed(0.0f),
+	  m_friendlyOpacityMin(0.5f),
+	  m_friendlyOpacityMax(1.0f),
+	  m_pulseFrequency(30),
+	  m_disguisesAsTeam(false),
+	  m_revealDistanceFromTarget(0.0f),
+	  m_orderIdleEnemiesToAttackMeUponReveal(false),
+	  m_disguiseRevealFX(NULL),
+	  m_disguiseFX(NULL),
+	  m_becomeStealthedFX(NULL),
+	  m_exitStealthFX(NULL),
+	  m_becomeStealthedOneRingFX(NULL),
+	  m_exitStealthOneRingFX(NULL),
+	  m_startsActive(true),
+	  m_innateStealth(true),
+	  m_detectedByFriendliesOnly(false),
+	  m_disguiseTransitionTime(0),
+	  m_disguiseRevealTransitionTime(0),
+	  m_detectedByAnyoneRange(0.0f),
+	  m_evaEventDetectedEnemy(-1),
+	  m_evaEventDetectedAlly(-1),
+	  m_evaEventDetectedOwner(-1),
+	  m_oneRingDelayOn(10),
+	  m_oneRingDelayOff(10),
+	  m_ringAnimTimeOn(0),
+	  m_ringAnimTimeOff(0),
+	  m_ringDelayAfterRemoving(0)
+{
+	m_hintDetectableConditions.clear();
+	m_revealWeaponSets.clear();
+	m_removeTerrainRestrictionOnUpgrade.clear();
+}

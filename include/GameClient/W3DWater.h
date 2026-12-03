@@ -65,6 +65,8 @@ protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
+	void rva001014A9(RenderInfoClass &renderInfo, bool flag);
+
 	// 0x0007EF35 loads two texture handles, six packed colors and the
 	// scroll rates. The constructor and destructor walk six 0x30-byte settings.
 	struct Setting

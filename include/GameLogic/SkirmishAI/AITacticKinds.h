@@ -35,6 +35,16 @@ public:
     virtual AITactic *create() = 0;                  // slot 9 is the last slot
 };
 
+class AITacticDefensive : public AITactic
+{
+public:
+    AITacticDefensive(const AsciiString &name);
+    virtual ~AITacticDefensive();
+
+    virtual Bool initializeTeamTemplate(void *team, Int count); // slot 3
+    virtual AITactic *create() = 0;             // slot 9 is the last slot
+};
+
 class AITacticSiege : public AITacticOffensive
 {
 public:
@@ -57,4 +67,5 @@ protected:
 typedef char AITacticOffensiveSize[(sizeof(AITacticOffensive) == 0x58) ? 1 : -1];
 typedef char Rva005DCC24Size[(sizeof(Rva005DCC24) == 0x58) ? 1 : -1];
 typedef char Rva005DCBE3Size[(sizeof(Rva005DCBE3) == 0x58) ? 1 : -1];
+typedef char AITacticDefensiveSize[(sizeof(AITacticDefensive) == 0x58) ? 1 : -1];
 typedef char AITacticSiegeSize[(sizeof(AITacticSiege) == 0x5C) ? 1 : -1];

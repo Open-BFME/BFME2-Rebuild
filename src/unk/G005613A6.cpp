@@ -2,7 +2,7 @@
 // object=G005613A6 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/Xfer.h"
-#include "Draft/FXParticleSystem/LightningDrawModuleInfo.h"
+#include "GameClient/FXParticleSystem/ModuleInfos.h"
 
 Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 

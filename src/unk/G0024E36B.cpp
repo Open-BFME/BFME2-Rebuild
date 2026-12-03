@@ -15,6 +15,7 @@
 #include "GameLogic/Module/MonsterDockUpdateModuleData.h"
 #include "GameLogic/Module/MonsterDockUpdate.h"
 #include "GameLogic/Module/RepairDockUpdate.h"
+#include "GameLogic/Module/RepairDockUpdateModuleData.h"
 #include "GameLogic/Module/SupplyCenterDockUpdate.h"
 #include "GameLogic/Module/RadarUpdate.h"
 #include "GameLogic/Module/QueueProductionExitUpdate.h"
@@ -94,6 +95,10 @@ Module *HordeAIUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *
 	return new HordeAIUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024E560 size=59 name=?friend_newModuleInstance@HordeWorkerAIUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *HordeWorkerAIUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new HordeWorkerAIUpdate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024E59B size=56 name=?friend_newModuleInstance@OCLUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Module *OCLUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
@@ -214,6 +219,13 @@ Module *RepairDockUpdate::friend_newModuleInstance(Thing *thing, const ModuleDat
 	return new RepairDockUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024EAA0 size=81 name=?friend_newModuleData@RepairDockUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ModuleData *RepairDockUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	RepairDockUpdateModuleData *data = new RepairDockUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, RepairDockUpdateModuleData::buildFieldParse);
+	return data;
+}
 // FUNCTION: BFME2 0x0024EAF1 size=59 name=?friend_newModuleInstance@MonsterDockUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Module *MonsterDockUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {

@@ -680,6 +680,13 @@ void ControlBar::setControlBarSchemeByPlayerTemplate(const PlayerTemplate *pt)
 // FUNCTION: BFME2 0x0031D230 size=968 name=?rva0031D230@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0031D5F8 size=38 name=?rva0031D5F8@Rva0031D5F8@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+const CommandSet *ControlBar::findCommandSet(const AsciiString &name)
+{
+	CommandSetHashMap::iterator it = m_commandSetMap.find(name);
+	if (it != m_commandSetMap.end())
+		return (*it).second;
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0031D61E size=49 name=?rva0031D61E@ControlBar@@QAEXPBVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -777,6 +784,20 @@ bool ControlBar::rva0031E068(Player *player, int science)
 // FUNCTION: BFME2 0x0031E7F0 size=137 name=?rva0031E7F0@Rva0031DCF0@@QAE_NPA_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0031E879 size=92 name=?forgetStaleCommandSet@ControlBar@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void ControlBar::forgetStaleCommandSet(const AsciiString &name)
+{
+	CommandSetHashMap::iterator it = m_commandSetMap.find(name);
+	if (it == m_commandSetMap.end())
+		return;
+
+	CommandSet *stale = (*it).second;
+	m_commandSetMap.erase(it);
+	if (stale)
+	{
+		m_retiredCommandSets.push_back(stale);
+		stale->setReloadState(1);
+	}
+}
 
 // FUNCTION: BFME2 0x0031E8D5 size=88 name=?rva0031E8D5@ControlBar@@QAEPAVCommandSet@@ABVAsciiString@@H@Z evidence=?:placeholder tier=A
 
