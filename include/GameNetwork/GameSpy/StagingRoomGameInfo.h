@@ -42,6 +42,8 @@ public:
 	void setAuthKey(AsciiString key);						// 0x004CFB8B
 	void setLastString(AsciiString token);					// 0x004CFBC2
 
+	Int getProfileID() const { return m_profileID; }		// Zero Hour's inline getter (AddFriendConfirmationHandler loads it into a register)
+
 	Int m_profileID;										// +0x1AC (Zero Hour's order; not read here)
 	AsciiString m_loginName;								// +0x1B0
 	AsciiString m_clan;										// +0x1B4

@@ -194,6 +194,7 @@ public:
 	Bool isInSaveDirectory(const UnicodeString &path) const;				// 0x002DC7C1 (map: Rva002DC7C1)
 	Bool getSaveGameInfoFromFile(UnicodeString fileName, SaveGameInfo *info);	// 0x002DEEC3
 	Int determineCurrentGameSaveFileMode();									// the save mode of the game being played
+	UnicodeString rva002DD282(Int mode);								// the default save file name of a save mode
 	const UnsignedShort *getSaveFileExtension(Int mode);					// 0x002DBC97 (map: rva002DBC97Get@GameState): the file name suffix of a save mode
 
 	void xferSaveData(Xfer *xfer, SnapshotType which);				// 0x002DCE24

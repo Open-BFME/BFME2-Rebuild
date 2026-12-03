@@ -117,6 +117,7 @@ public:
 	void logPlayerDisconnect(UnicodeString playerName, int slot);	// 0x0037B287
 	Bool testVersionPlayback(UnicodeString fileName);
 	bool playbackFile(UnicodeString fileName);	// 0x0037D1E6
+	bool rva0037D0EF(UnicodeString fileName);	// plays back a replay file
 	Bool readReplayHeader(ReplayHeader &header);
 	bool copyCurrentRecordingToFile(UnicodeString *source, UnicodeString *destination);	// 0x0037D6E8
 	void writeArgument(int type, GameMessageArgumentType argument);	// 0x0037AF05

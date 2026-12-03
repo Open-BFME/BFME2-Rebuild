@@ -873,6 +873,42 @@ bool Radar::tryEvent(RadarEventType type, const Coord3D *world)
 }
 
 // FUNCTION: BFME2 0x002D8B9D size=554 name=?tryUnderAttackEvent@Radar@@QAEXPBVObject@@@Z evidence=N:ledger tier=A
+void Radar::tryUnderAttackEvent(const Object *obj)
+{
+	if (!obj)
+		return;
+
+	Bool eventCreated = tryEvent((RadarEventType)3, obj->getPosition());
+	if (!eventCreated)
+		return;
+
+	TheControlBar->rva0031AEC9();
+	Player *player = ThePlayerList->getLocalPlayer();
+
+	if (obj->isKindOf(KINDOF_INFANTRY) || obj->isKindOf(KINDOF_CAVALRY)) {
+		OpaqueRefElement4 sound;
+		if (obj->isKindOf(KINDOF_HARVESTER)) {
+			TheInGameUI->multiplayerMessage(AsciiString("RADAR:HarvesterUnderAttack"));
+			sound = TheAudio->getMiscAudio()->m_radarHarvesterUnderAttackSound;
+		} else {
+			TheInGameUI->multiplayerMessage(AsciiString("RADAR:UnitUnderAttack"));
+			sound = TheAudio->getMiscAudio()->m_radarStructureUnderAttackSound;
+		}
+		AudioEventRTS unitAttackSound(sound, 0);
+		unitAttackSound.setPlayerIndex(player->getPlayerIndex());
+		TheAudio->addAudioEvent(&unitAttackSound);
+	} else if (obj->isKindOf(KINDOF_STRUCTURE) && obj->isKindOf(KINDOF_MP_COUNT_FOR_VICTORY)) {
+		TheInGameUI->multiplayerMessage(AsciiString("RADAR:StructureUnderAttack"));
+		AudioEventRTS structureAttackSound(TheAudio->getMiscAudio()->m_radarStructureUnderAttackSound, 0);
+		structureAttackSound.setPlayerIndex(player->getPlayerIndex());
+		TheAudio->addAudioEvent(&structureAttackSound);
+	} else {
+		TheInGameUI->multiplayerMessage(AsciiString("RADAR:UnderAttack"));
+		AudioEventRTS underAttackSound(TheAudio->getMiscAudio()->m_radarStructureUnderAttackSound, 0);
+		underAttackSound.setPlayerIndex(player->getPlayerIndex());
+		TheAudio->addAudioEvent(&underAttackSound);
+	}
+}
 
 // FUNCTION: BFME2 0x002D8DC7 size=156 name=?xfer@RadarObject@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void RadarObject::xfer(Xfer *xfer)

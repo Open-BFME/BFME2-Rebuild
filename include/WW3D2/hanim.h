@@ -155,3 +155,12 @@ protected:
 };
 
 #endif
+
+#ifndef BFME2_ANIMATIONASSET_DECL
+#define BFME2_ANIMATIONASSET_DECL
+class AnimationAsset
+{
+public:
+	static HAnimClass *GetAnim(const char *name);	// 0x0014CF5F
+};
+#endif

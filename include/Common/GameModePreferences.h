@@ -38,6 +38,8 @@ public:
 	void rva0044DCB9(int);														// 0x0044DCB9
 	void rva0044DD1E(int);														// 0x0044DD1E
 	void rva0044DD83(AsciiString);												// 0x0044DD83
+	void rva0044DE5A(const AsciiString &);								// 0x0044DE5A (the custom-match game name)
+	void rva0044DEC1(const AsciiString &);								// 0x0044DEC1 (the custom-match password)
 	int rva0044D88C();															// 0x0044D88C (the preferred player template; LANAPI::OnGameJoin sends it as PlayerTemplate)
 	int rva0044D836();															// 0x0044D836 (the preferred color; LANAPI::OnGameJoin sends it as Color)
 	bool rva0044D774(GameSlot *slot);											// 0x0044D774 (fills the slot's saved hero choice; LANAPI::OnGameJoin sends it as Hero)

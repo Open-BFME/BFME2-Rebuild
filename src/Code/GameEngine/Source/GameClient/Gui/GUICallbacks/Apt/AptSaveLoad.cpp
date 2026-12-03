@@ -10,12 +10,19 @@
 #include "GameNetwork/GameInfo.h"
 #include "GameNetwork/GameSpy/StagingRoomGameInfo.h"
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
+#include "GameLogic/GameLogic.h"
+#include "Common/Recorder.h"
+#include "GameClient/GameText.h"
+#include "GameClient/AptMessageBox.h"
+#include <stdlib.h>
 extern LivingWorldLogic *TheLivingWorldLogic;
 void Rva00433D07(GameWindow *, int);
 void Rva00434EFA(void);
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
 extern "C" unsigned char *__cdecl _mbscat(unsigned char *, const unsigned char *);
 void Rva00437E9C(int);
+UnicodeString Rva0037D55EGet(void);
+void Rva004178C1(int profileID, const AsciiString &name);
 int Rva002D4531Invoke(AptPlayer *, int, const char *, const int &);
 extern "C" __declspec(dllimport) int __stdcall DeleteFileW(const wchar_t *);
 class BfmeObjENK;
@@ -142,7 +149,7 @@ void AptSaveLoad::Externs(int query, char *text, bool set)
 }
 
 // FUNCTION: BFME2 0x00433F7F size=94 name=?rva00433F7F@AptSaveLoad@@QAEHXZ evidence=?:placeholder tier=A
-int AptSaveLoad::rva00433F7F(void)
+AptSaveLoadPending *AptSaveLoad::rva00433F7F(void)
 {
 	int row;
 	void *item = m_listA;
@@ -156,7 +163,7 @@ int AptSaveLoad::rva00433F7F(void)
 			item = GadgetListBoxGetItemData(m_listB, row, 0);
 		}
 	}
-	return (int)item;
+	return (AptSaveLoadPending *)item;
 }
 
 // FUNCTION: BFME2 0x00433FDD size=22 name=?rva00433FDD@AptSaveLoad@@QAEXXZ evidence=?:placeholder tier=A
@@ -172,7 +179,7 @@ GameSpyGameSlot *AptSaveLoad::GetOpponentSlotData()
 		return 0;
 	if (TheGameInfo == 0)
 		return 0;
-	GameSpyStagingRoom *room = (GameSpyStagingRoom *)TheGameInfo->slot5();
+	GameSpyStagingRoom *room = TheGameInfo->slot5();
 	if (room == 0)
 		return 0;
 	for (unsigned int i = 0; i < 8; i++)
@@ -197,7 +204,7 @@ void AptSaveLoad::rva004340AC()
 {
 	if (m_dialogKind == 2)
 	{
-		AptSaveLoadPending *selected = (AptSaveLoadPending *)rva00433F7F();
+		AptSaveLoadPending *selected = rva00433F7F();
 		const char *deleteEnable = selected ? "1" : "0";
 		const char *loadEnable = deleteEnable;
 		if (m_mode == 0x10 && selected && selected->m_kind == 6 && !selected->m_flagDE4)
@@ -252,6 +259,24 @@ void AptSaveLoad::OpenScreen(int kind, int flags, bool quitMenuSave)
 // FUNCTION: BFME2 0x004341D8 size=72 name=?Rva004341D8@@YAXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00434220 size=248 name=?MultiplayerSaveGameDenied@AptSaveLoad@@QAEXH@Z evidence=N:ledger tier=A
+void AptSaveLoad::MultiplayerSaveGameDenied(int reason)
+{
+	UnicodeString text;
+	switch (reason)
+	{
+	case 3:
+		text = TheGameText->fetch("APT:MultiplayerSaveDeniedAutoDenied");
+		break;
+	case 1:
+		text = TheGameText->fetch("APT:MultiplayerSaveDeniedNoSpace");
+		break;
+	case 2:
+		text = TheGameText->fetch("APT:MultiplayerSaveDenied");
+		break;
+	}
+	AptMessageBox::Change(0, TheGameText->fetch("APT:SaveGameProgress"), text);
+	m_state = 0x16;
+}
 
 // FUNCTION: BFME2 0x00434318 size=31 name=?Delete@AptSaveLoad@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptSaveLoad::Delete(const char *)
@@ -261,6 +286,34 @@ void AptSaveLoad::Delete(const char *)
 }
 
 // FUNCTION: BFME2 0x00434337 size=251 name=?rva00434337@Rva00434337@@QAEXH@Z evidence=?:placeholder tier=A
+void AptSaveLoad::rva00434337(int button)
+{
+	switch (button)
+	{
+	case 1:
+		if (m_state == 8)
+			m_state = 7;
+		else if (m_state == 0xB)
+		{
+			UnicodeString name = GadgetTextEntryGetText(m_listC);
+			name.concat(TheGameState->getSaveFileExtension(6));
+			TheGameLogic->rva0023D30F(1, 0, &name);
+		}
+		break;
+	case 3:
+		if (m_state == 9)
+		{
+			g_bfmeAptWindowManager->invoke((void *)AptPlayer::GetLevelIndex(this), "closeDelayed", 1, "OnClosed", 0, 0, 0, 0);
+			m_state = 10;
+			Rva00433D27Enable();
+		}
+		else if (m_state == 0xC)
+			m_state = 0xD;
+		else if (m_state == 0x17 || m_state == 0x16)
+			m_state = 1;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x00434432 size=90 name=?rva00434432@AptSaveLoad@@QAEXXZ evidence=?:placeholder tier=A
 void AptSaveLoad::rva00434432()
@@ -281,6 +334,19 @@ void AptSaveLoad::rva00434432()
 }
 
 // FUNCTION: BFME2 0x0043448C size=135 name=?rva0043448C@AptSaveLoad@@QAEXXZ evidence=?:placeholder tier=A
+void AptSaveLoad::rva0043448C()
+{
+	if (m_pending != 0)
+	{
+		RecorderClass recorder;
+		if (recorder.rva0037D0EF(m_pending->m_fileName))
+			m_state = 0x11;
+		else
+			rva00433FDD();
+	}
+	else
+		m_state = 1;
+}
 
 // FUNCTION: BFME2 0x00434548 size=217 name=?Rva00434548Fallback@@YAIII@Z evidence=?:placeholder tier=A
 
@@ -295,7 +361,7 @@ void AptSaveLoad::Load(const char *)
 {
 	if (m_state == 0)
 	{
-		m_pending = (AptSaveLoadPending *)rva00433F7F();
+		m_pending = rva00433F7F();
 		if (m_flag29C)
 			m_state = 14;
 		else if (m_mode == 4)
@@ -327,20 +393,37 @@ void AptSaveLoad::rva00434A2F()
 }
 
 // FUNCTION: BFME2 0x00434AAE size=220 name=?SetDefaultFileName@AptSaveLoad@@QAEXXZ evidence=N:ledger tier=A
+void AptSaveLoad::SetDefaultFileName()
+{
+	if (m_listC == 0)
+		return;
+	AptSaveLoadPending *entry = rva00433F7F();
+	if (entry != 0)
+	{
+		wchar_t name[_MAX_FNAME];
+		_wsplitpath(entry->m_fileName.str(), 0, 0, name, 0);
+		UnicodeString text(name);
+		GadgetTextEntrySetText(m_listC, text);
+	}
+	else if (m_mode == 4)
+		GadgetTextEntrySetText(m_listC, Rva0037D55EGet());
+	else
+		GadgetTextEntrySetText(m_listC, TheGameState->rva002DD282(TheGameState->determineCurrentGameSaveFileMode()));
+}
 
 // FUNCTION: BFME2 0x00434B8A size=179 name=?rva00434B8A@AptSaveLoad@@QAEXXZ evidence=?:placeholder tier=A
 void AptSaveLoad::rva00434B8A()
 {
 	if (m_listA != 0)
 	{
-		UnicodeString *file = (UnicodeString *)rva00433F7F();
-		if (file != 0 && !file->isEmpty())
+		AptSaveLoadPending *entry = rva00433F7F();
+		if (entry != 0 && !entry->m_fileName.isEmpty())
 		{
 			UnicodeString path;
 			if (m_mode == 4)
-				path.set(*file);
+				path.set(entry->m_fileName);
 			else
-				path.set(TheGameState->getFilePathInSaveDirectory(*file));
+				path.set(TheGameState->getFilePathInSaveDirectory(entry->m_fileName));
 			DeleteFileW(path.str());
 		}
 		m_state = 2;
@@ -350,6 +433,18 @@ void AptSaveLoad::rva00434B8A()
 // FUNCTION: BFME2 0x00434EFA size=525 name=?Rva00434EFA@@YAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00435107 size=107 name=?AddFriendConfirmationHandler@AptSaveLoad@@SAXH@Z evidence=N:ledger tier=A
+void AptSaveLoad::AddFriendConfirmationHandler(int button)
+{
+	if (button == 2)
+	{
+		GameSpyGameSlot *slot = GetOpponentSlotData();
+		if (slot == 0 || TheGameSpyInfo == 0)
+			return;
+		Rva004178C1(slot->getProfileID(), AsciiString(slot->m_name));
+	}
+	if (s_instance == 0)
+		Rva00434EFA();
+}
 
 // FUNCTION: BFME2 0x00435172 size=178 name=?InitGadgets@AptSaveLoad@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
 void AptSaveLoad::InitGadgets(const char *gadget, void *, GameWindow *window)
@@ -369,7 +464,7 @@ void AptSaveLoad::InitGadgets(const char *gadget, void *, GameWindow *window)
 		else if (strcmp(gadget, "FileNameTextEntry") == 0)
 		{
 			m_listC = window;
-			GadgetTextEntrySetText(window, UnicodeString((const unsigned short *)L""));
+			GadgetTextEntrySetText(window, UnicodeString(L""));
 			Rva00433D07(window, 0x28);
 			GadgetTextEntrySetValidationFlags(window, 8);
 			SetDefaultFileName();

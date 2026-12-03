@@ -69,6 +69,18 @@ public:
 // Retail creates render objects by name through this free function (renderasset.cpp, 0x00136175).
 RenderObjClass *Create_Render_Obj(const char *name);
 
+// Colour override handed to the scaled creation overload (0x00137364).
+struct RenderObjRecolor
+{
+	unsigned m_enabled : 1;
+	unsigned m_reserved : 30;
+	unsigned m_flag : 1;
+	int m_color;
+	int m_unused0;
+	int m_unused1;
+};
+RenderObjClass *Create_Render_Obj(const char *name, float scale, const RenderObjRecolor &recolor);
+
 class HLodClass : public Animatable3DObjClass
 {
 public:

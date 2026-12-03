@@ -34,6 +34,7 @@
 #include "Common/SubsystemInterface.h"
 
 class Object;
+class UnicodeString;
 class Drawable;
 class CommandButton;
 class Xfer;
@@ -180,6 +181,7 @@ public:
 	Int rva0023CAD9();			// 0x0023CAD9, post-increments +0x10C
 	bool rva0023CEE5();			// 0x0023CEE5
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
+	void rva0023D30F(Int request, Int kind, UnicodeString *fileName);	// (the save/load screen's save and load requests)
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
 	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
 
