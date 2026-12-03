@@ -4,7 +4,57 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/FXParticleSystem/WindModuleInfo.h"
+
 // FUNCTION: BFME2 0x001F35D9 size=6 name=?GetSnapshotName@WindModuleInfo@FXParticleSystem@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+char const *FXParticleSystem::WindModuleInfo::GetSnapshotName()
+{
+	return "WindModuleInfo";
+}
+
 // FUNCTION: BFME2 0x001F35DF size=117 name=??0WindModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+FXParticleSystem::WindModuleInfo::WindModuleInfo(const WindModuleInfo &other)
+{
+	m_windMotion = other.m_windMotion;
+	m_reals[0] = other.m_reals[0];
+	m_reals[1] = other.m_reals[1];
+	m_reals[2] = other.m_reals[2];
+	m_reals[3] = other.m_reals[3];
+	m_reals[4] = other.m_reals[4];
+	m_reals[5] = other.m_reals[5];
+	m_reals[6] = other.m_reals[6];
+	m_reals[7] = other.m_reals[7];
+	m_reals[8] = other.m_reals[8];
+	m_reals[9] = other.m_reals[9];
+	m_reals[10] = other.m_reals[10];
+	m_reals[11] = other.m_reals[11];
+	m_reals[12] = other.m_reals[12];
+	m_flag = other.m_flag;
+	m_extraA = other.m_extraA;
+	m_extraB = other.m_extraB;
+}
+
 // FUNCTION: BFME2 0x001F3654 size=111 name=??4WindModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+FXParticleSystem::WindModuleInfo &FXParticleSystem::WindModuleInfo::operator=(const WindModuleInfo &other)
+{
+	m_windMotion = other.m_windMotion;
+	m_reals[0] = other.m_reals[0];
+	m_reals[1] = other.m_reals[1];
+	m_reals[2] = other.m_reals[2];
+	m_reals[3] = other.m_reals[3];
+	m_reals[4] = other.m_reals[4];
+	m_reals[5] = other.m_reals[5];
+	m_reals[6] = other.m_reals[6];
+	m_reals[7] = other.m_reals[7];
+	m_reals[8] = other.m_reals[8];
+	m_reals[9] = other.m_reals[9];
+	m_reals[10] = other.m_reals[10];
+	m_reals[11] = other.m_reals[11];
+	m_reals[12] = other.m_reals[12];
+	m_flag = other.m_flag;
+	m_extraA = other.m_extraA;
+	m_extraB = other.m_extraB;
+	return *this;
+}
+
 

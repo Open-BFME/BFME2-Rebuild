@@ -22,6 +22,7 @@ public:
 	class OnlineQuickMatch;							// the sub-screens the shell hosts
 	class OnlineHome;
 	class Stats;
+	class Login;
 
 	void Options(const char *);						// "AptOnline::Options" opens the options screen
 	void ExternFunc(int query, char *value, bool set);	// The Apt variables "OnlineShellStartScreen" (0, read only) and "OnlineAdvMode" (1, the GameSpy misc preference InAdvMode)
