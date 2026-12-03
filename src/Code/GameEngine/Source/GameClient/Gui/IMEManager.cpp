@@ -554,6 +554,33 @@ UnicodeString *IMEManager::getCandidate(int index)
 }
 
 // FUNCTION: BFME2 0x00233B31 size=218 name=?nextKeyboardLayout@@YAPAUHKL__@@PAU1@_N@Z evidence=N:ledger
+HKL nextKeyboardLayout(HKL current, Bool backward)
+{
+	Int layoutCount = GetKeyboardLayoutList(0, 0);
+	if (layoutCount == 0)
+		return 0;
+
+	std::vector<HKL> layouts;
+	layouts.resize(layoutCount);
+	GetKeyboardLayoutList(layoutCount, &layouts[0]);
+
+	if (backward)
+		std::reverse(layouts.begin(), layouts.end());
+
+	std::vector<HKL>::iterator currentLayout = std::find(layouts.begin(), layouts.end(), current);
+	if (currentLayout != layouts.end())
+		std::rotate(layouts.begin(), currentLayout, layouts.end());
+
+	for (std::vector<HKL>::iterator layout = layouts.begin(); layout != layouts.end(); ++layout) {
+		char imeFileName[256] = { 0 };
+		ImmGetIMEFileNameA(*layout, imeFileName, sizeof(imeFileName));
+		if (_strcmpi(imeFileName, "winabc.ime") == 0)
+			return *layout;
+	}
+
+	return 0;
+}
+
 // FUNCTION: BFME2 0x00233C0B size=640 name=?serviceIMEMessage@IMEManager@@UAE_NPAXIHH@Z evidence=N:ledger
 Bool IMEManager::serviceIMEMessage(void *windowsHandle, UnsignedInt message, Int wParam, Int lParam)
 {
