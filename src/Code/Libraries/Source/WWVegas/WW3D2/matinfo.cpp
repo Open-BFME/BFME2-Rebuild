@@ -166,6 +166,12 @@ int MaterialCollectorClass::Find_Vertex_Material(VertexMaterialClass *wanted)
 }
 
 // FUNCTION: BFME2 0x0016FBF0 size=23 name=?Add_Texture@MaterialInfoClass@@QAEPAXPAX@Z evidence=N:ledger tier=B hypothesis:K
+int MaterialInfoClass::Add_Texture(const TextureAsset &tex)
+{
+	int index = Textures.Count();
+	Textures.Add(tex);
+	return index;
+}
 
 // FUNCTION: BFME2 0x0016FC10 size=91 name=?Get_Texture_Index@MaterialInfoClass@@QAEHPBD@Z evidence=N:ledger tier=B hypothesis:K
 int MaterialInfoClass::Get_Texture_Index(const char *name)
