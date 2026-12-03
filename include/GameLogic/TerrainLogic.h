@@ -48,6 +48,7 @@ class WaterHandle;
 class Matrix3D;
 class ThingTemplate;
 class Object;
+class ThingTemplate;
 class Xfer;
 class RiverArea;
 class StandingWaterArea;

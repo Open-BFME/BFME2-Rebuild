@@ -83,10 +83,10 @@ void Vector3::Rotate_Z(Real angle)
 // FUNCTION: BFME2 0x0008E54F size=97 name=??0W3DStatusCircle@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 W3DStatusCircle::W3DStatusCircle(void)
 	: m_numTriangles(0),
-	  m_indexBuffer(NULL),
+	  m_unk0xC8(0),
 	  m_unk0xCC(-1.0f),
 	  m_unk0xD0(-1.0f),
-	  m_unk0xD4(0),
+	  m_indexBuffer(NULL),
 	  m_vertexMaterialClass(NULL),
 	  m_vertexBufferCircle(NULL),
 	  m_vertexBufferScreen(NULL)
