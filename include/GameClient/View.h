@@ -35,6 +35,7 @@ struct IRegion2D;
 struct ViewLocation
 {
 	ViewLocation();				// 0x0029B2E7 (row in InGameUI.cpp)
+	void init(Real x, Real y, Real z, Real angle, Real pitch, Real zoom, Real unk0x1C);	// 0x0025E9DE (Zero Hour's ViewLocation::init plus the extra float)
 	bool m_valid;				// +0x00
 	Coord3D m_pos;				// +0x04
 	Real m_angle;				// +0x10

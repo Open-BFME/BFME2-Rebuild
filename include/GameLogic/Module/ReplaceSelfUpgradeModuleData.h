@@ -11,7 +11,9 @@
 #define BFME2_REPLACE_SELF_UPGRADE_MODULE_DATA_H
 
 #include <stddef.h>
+#include <vector>
 #include "Common/GameType.h"
+#include "Common/AsciiString.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "GameLogic/Module/UpgradeModule.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
@@ -26,7 +28,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_replaceWith[0xC];                       // +0x118 ReplaceWith (also AndThenAddA); unresolved: INI::parseAsciiStringVectorAppend
+	std::vector<AsciiString> m_replaceWith;                // +0x118 ReplaceWith (also AndThenAddA)
 };
 // SIZE 0x124
 typedef char ReplaceSelfUpgradeModuleData_size[(sizeof(ReplaceSelfUpgradeModuleData) == 0x124) ? 1 : -1];
