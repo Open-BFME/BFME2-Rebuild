@@ -96,6 +96,18 @@ UnicodeString FormatCPString(int current, int maximum)
 // FUNCTION: BFME2 0x005FD72D size=91 name=?SetSwapButtonEnabled@Rva005FD72D@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005FD788 size=116 name=?SetSlotString@Impl@ArmyUnitSwapperMovieClip@StrategicHUD@@QAEXHPBDABVUnicodeString@@@Z evidence=N:ledger tier=A
+namespace
+{
+const char *const s_panelNames[] = { "Top", "Bottom" };
+}
+
+void StrategicHUD::ArmyUnitSwapperMovieClip::Impl::SetSlotString(int slot, const char *field, const UnicodeString &text)
+{
+	const char *panel = s_panelNames[slot];
+	AsciiString label;
+	label.format("APT:_level%u.%s_%s%s", m_level, m_name.str(), panel, field);
+	g_bfmeAptWindowManager->bfmeSetText(label, text, true);
+}
 
 // FUNCTION: BFME2 0x005FD7FC size=145 name=?OnPanelLoaded@Impl@ArmyUnitSwapperMovieClip@StrategicHUD@@QAEXHPBD@Z evidence=N:ledger tier=B hypothesis:K
 
