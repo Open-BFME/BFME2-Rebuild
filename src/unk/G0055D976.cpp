@@ -2,6 +2,9 @@
 // object=G0055D976 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "WWMath/Matrix3D.h"
+#include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
 
 // FUNCTION: BFME2 0x0055D976 size=18 name=?parse@LightningEmissionModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055D988 size=29 name=?getValue@Rva0055D988@@QBE?AURva0055D988Value@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -40,6 +43,19 @@ void Matrix3D::Inverse_Transform_Vector(const Matrix3D &tm, const Vector3 &in, V
 // FUNCTION: BFME2 0x0055E697 size=61 name=?rva0055E697@Rva0055E697@@QAEXHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055E6D4 size=313 name=?writeINI@TerrainFireEmissionModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055E80D size=18 name=?parse@OrthoEmissionVelocityModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::OrthoEmissionVelocityModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "X", INI::parseGameClientRandomVariable, 0, offsetof(OrthoEmissionVelocityModuleTemplate, m_x) },
+		{ "Y", INI::parseGameClientRandomVariable, 0, offsetof(OrthoEmissionVelocityModuleTemplate, m_y) },
+		{ "Z", INI::parseGameClientRandomVariable, 0, offsetof(OrthoEmissionVelocityModuleTemplate, m_z) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, dataFieldParse);
+}
+
 // FUNCTION: BFME2 0x0055E81F size=61 name=?getVelocity@OrthoEmissionVelocityModule@FXParticleSystem@@UAE?AUCoord3D@2@HH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055E85C size=53 name=?xfer@OrthoEmissionVelocityModule@FXParticleSystem@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055E891 size=216 name=?Rva0055E891WriteVelocityHeader@@YAXPBXPAVFile@@PAI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
