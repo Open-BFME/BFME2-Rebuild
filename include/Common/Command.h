@@ -31,6 +31,7 @@
 
 class Xfer;
 class Object;
+class ThingTemplate;
 
 // One bonus entry (12 bytes; its constructor is 0x002A7400).
 struct CommandPointsBonus
@@ -57,6 +58,8 @@ public:
 	void addObjectPointsInUse(Object *obj);		// 0x002A75B8
 	void removeObjectPointsInUse(Object *obj);	// 0x002A75C9
 	Int rva002A7548(Int);							// 0x002A7548: cap less the points in use
+	// True when the template costs no command points, is an army of the dead, or fits under the cap.
+	Bool canAffordCommandPoints(const ThingTemplate *tmpl, Int unused);
 	void RemoveUpgradableCommandPointsFromBonus(Int points, ObjectID source);	// 0x002A7611
 	void AddUpgradableCommandPointsToBonus(Int points, ObjectID source, const void *filter);	// 0x002A77C1
 
