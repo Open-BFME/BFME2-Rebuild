@@ -112,6 +112,8 @@ ICoord2D *Rva002E7875WorldToCell(ICoord2D *cell, Bool centerInCell, const Coord3
 // A cell's world position (0x002E79A8): the cell's centre (or near corner when
 // centerInCell is false) at the terrain or layer height.
 Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum layer);
+// The same for a cell that holds an info block: its coordinates and its own layer.
+Coord3D cellToWorld(Bool centerInCell, const PathfindCell *cell);
 
 // Line-walk callback objects. Zero Hour's iterateCellsAlongLine calls a
 // CellAlongLineProc with a void* user block; BFME 2 makes the walk a member

@@ -500,6 +500,11 @@ template Int Pathfinder::iterateCellsAlongLine<FlingStruct>(const ICoord2D *, co
 // FUNCTION: BFME2 0x002E8BF8 size=43 name=?rva002E8BF8@Pathfinder@@QAEPAVPathfindCell@@W4PathfindLayerEnum@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002E8C23 size=42 name=?Rva002E8C23Call@@YA?AUPathfinderCellPoint@@_NPAVPathfindCell@@@Z evidence=?:placeholder tier=A
+Coord3D cellToWorld(Bool centerInCell, const PathfindCell *cell)
+{
+	Int layer = cell->getLayer();
+	return cellToWorld(centerInCell, cell->m_info->m_pos.x, cell->m_info->m_pos.y, (PathfindLayerEnum)layer);
+}
 
 // FUNCTION: BFME2 0x002E8C4D size=33 name=?Rva002E8C4DCall@@YAHHEPAURva002E8C23Pair@@H@Z evidence=?:placeholder tier=A
 Coord3D cellToWorld(Bool centerInCell, const ICoord2D &cell, PathfindLayerEnum layer)
