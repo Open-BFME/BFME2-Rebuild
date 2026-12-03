@@ -62,6 +62,13 @@ public:
 	Bool m_multiPlayerOnly;												// 0x102
 	UnsignedInt m_emotionType;											// 0x104 EmotionType bits
 };
+// A node of the STLport list that holds a level by value.
+struct ExperienceLevelNode
+{
+	ExperienceLevelNode *m_next;
+	ExperienceLevelNode *m_prev;
+	ExperienceLevel m_level;
+};
 // SIZE 0x108
 typedef char ExperienceLevel_off_m_requiredExperience[(offsetof(ExperienceLevel, m_requiredExperience) == 0x18) ? 1 : -1];
 typedef char ExperienceLevel_off_m_targetNames[(offsetof(ExperienceLevel, m_targetNames) == 0x24) ? 1 : -1];

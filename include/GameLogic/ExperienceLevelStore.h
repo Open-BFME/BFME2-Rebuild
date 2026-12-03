@@ -33,6 +33,9 @@ public:
 	// The final override of the level with this key, or NULL.
 	const ExperienceLevel *FindFinalLevelByKey(NameKeyType levelKey);	// 0x0028951F
 	// Whether the tracker has not yet earned the experience its current level requires.
+	Int GetLevelRank(ExperienceLevelHandle handle) const;
+	Int GetRequiredExperience(ExperienceLevelHandle handle) const;
+	Int GetExperienceAwardForLevel(ExperienceLevelHandle handle) const;
 	Bool NeedsMoreExperience(const ExperienceTracker *tracker) const;
 	// Experience the tracker still lacks for the given level.
 	Int ExperienceShortfall(const ExperienceTracker *tracker, Int level, Int *outValue) const;
