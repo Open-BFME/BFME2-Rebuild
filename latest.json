@@ -6,24 +6,145 @@
   "save_load": "not run",
   "starts": "not run"
  },
- "commit": "a7123daa62f79955a42d41a2c33d989af9dbf36a",
+ "commit": "9612414ada122223c66ff3ab19d7ab8726af6419",
  "compile": {
   "compile_errors": 0,
-  "compiled": 0,
-  "expected_shards": 16,
-  "fastest_shard_s": null,
-  "files": 0,
-  "fully_matching": 0,
-  "per_shard": [],
-  "problem": "expected 16 compile shard summaries from this run; found none",
-  "shards": 0,
-  "slowest_shard_s": null
+  "compiled": 1200,
+  "expected_shards": 32,
+  "fastest_shard_s": 401.5,
+  "files": 1200,
+  "fully_matching": 234,
+  "per_shard": [
+   {
+    "batch_median_s": 28.3,
+    "busy_pct": 44.9,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 91,
+    "seconds": 648.5,
+    "shard": 0,
+    "steal_pct": 9.1
+   },
+   {
+    "batch_median_s": 51.5,
+    "busy_pct": 41.3,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 99,
+    "seconds": 1105.0,
+    "shard": 1,
+    "steal_pct": 19.8
+   },
+   {
+    "batch_median_s": 25.4,
+    "busy_pct": 56.9,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 100,
+    "seconds": 505.4,
+    "shard": 2,
+    "steal_pct": 6.3
+   },
+   {
+    "batch_median_s": 59.6,
+    "busy_pct": 42.5,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 100,
+    "seconds": 1177.0,
+    "shard": 3,
+    "steal_pct": 18.8
+   },
+   {
+    "batch_median_s": 29.4,
+    "busy_pct": 56.2,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 100,
+    "seconds": 606.7,
+    "shard": 5,
+    "steal_pct": 12.5
+   },
+   {
+    "batch_median_s": 49.6,
+    "busy_pct": 48.3,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 100,
+    "seconds": 920.6,
+    "shard": 6,
+    "steal_pct": 19.9
+   },
+   {
+    "batch_median_s": 22.9,
+    "busy_pct": 59.0,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 102,
+    "seconds": 401.5,
+    "shard": 7,
+    "steal_pct": 4.3
+   },
+   {
+    "batch_median_s": 45.5,
+    "busy_pct": 57.9,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 102,
+    "seconds": 615.2,
+    "shard": 8,
+    "steal_pct": 15.6
+   },
+   {
+    "batch_median_s": 26.4,
+    "busy_pct": 54.1,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 101,
+    "seconds": 579.4,
+    "shard": 9,
+    "steal_pct": 12.8
+   },
+   {
+    "batch_median_s": 57.3,
+    "busy_pct": 52.9,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 101,
+    "seconds": 814.2,
+    "shard": 13,
+    "steal_pct": 18.2
+   },
+   {
+    "batch_median_s": 18.5,
+    "busy_pct": 60.6,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 102,
+    "seconds": 429.4,
+    "shard": 14,
+    "steal_pct": 5.4
+   },
+   {
+    "batch_median_s": 30.5,
+    "busy_pct": 60.0,
+    "cpu_model": "Intel(R) Xeon(R) CPU           X5680  @ 3.33GHz",
+    "cpus": 3,
+    "files": 102,
+    "seconds": 525.7,
+    "shard": 15,
+    "steal_pct": 8.7
+   }
+  ],
+  "problem": "expected shard indices 0 to 31 once each; found [0, 1, 2, 3, 5, 6, 7, 8, 9, 13, 14, 15]",
+  "shards": 12,
+  "slowest_shard_s": 1177.0
  },
  "compile_ok": false,
  "control_caught": null,
- "date": "2026-11-27",
+ "date": "2026-12-03",
  "equal_frames": null,
- "event": "schedule",
+ "event": "workflow_dispatch",
  "files_substituted": null,
  "frames": {
   "compared": 0,
@@ -32,52 +153,68 @@
  },
  "functions": null,
  "games_skipped": false,
- "headline": "compile stage failed: expected 16 compile shard summaries from this run; found none",
+ "headline": "compile stage failed: expected shard indices 0 to 31 once each; found [0, 1, 2, 3, 5, 6, 7, 8, 9, 13, 14, 15]",
  "image_manifest_sha256": null,
  "image_sha256": null,
  "link": null,
- "link_census": null,
+ "link_census": {
+  "duplicate_names": [
+   "?friend_getFinalOverride@Overridable@@QBEPBV1@XZ"
+  ],
+  "duplicates": 1,
+  "missing": 3068,
+  "missing_by_kind": {
+   "c": 228,
+   "c++": 2838,
+   "import": 2
+  },
+  "needed": 4668,
+  "objects": 1200,
+  "program_functions": [
+   6363,
+   41568
+  ],
+  "provided": 1600
+ },
  "linking_headline": "referenced",
  "linking_measured": {
-  "date": "2026-11-24",
-  "reason": "this run measured no linking figure",
-  "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/45316803520",
-  "sha": "0fc7d30e48cfd0424b96d4582bce4db53e2d5b1b",
-  "this_run": false
+  "date": "2026-12-03",
+  "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/46949385942",
+  "sha": "9612414ada122223c66ff3ab19d7ab8726af6419",
+  "this_run": true
  },
  "linking_unit": "names",
  "menu": null,
  "plan": null,
  "provided_required_symbols": [
-  5010,
-  8253
+  1600,
+  4668
  ],
  "result": "fail",
- "run_id": "45918941094",
- "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/45918941094",
+ "run_id": "46949385942",
+ "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/46949385942",
  "save_load": null,
  "schema": "bfme2-nightly/1",
- "sha": "a7123daa62f79955a42d41a2c33d989af9dbf36a",
+ "sha": "9612414ada122223c66ff3ab19d7ab8726af6419",
  "simulation_equal": null,
  "size_check": null,
  "skirmish": null,
  "stages": {
-  "compile": "cancelled",
+  "compile": "failure",
   "link_and_play": "not live"
  },
  "starts": null,
  "stopped": null,
  "tests": {},
  "timings": {
-  "compile_slowest_shard_s": null,
+  "compile_slowest_shard_s": 1177.0,
   "link_and_play": null,
   "run": {
-   "jobs": 18,
+   "jobs": 34,
    "runner_minutes": {
-    "compile": 644.8,
-    "publish": 0.0
+    "compile": 189.9
    },
-   "wall_minutes": 253.6
+   "wall_minutes": 399.6
   }
  }
 }
