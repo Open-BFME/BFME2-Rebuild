@@ -29,6 +29,7 @@
 #include "GameLogic/ObjectFilter.h"
 #include "Common/AsciiString.h"
 #include "Common/Vector.h"
+#include "Common/UpgradeMaskType.h"
 
 class WeaponTemplate;
 class AssetList;
@@ -59,8 +60,8 @@ public:
 	Bool isSourceUpgradeEligible(const ProjectileNuggetFireInfo *info) const;	// the source's upgrades pass both name lists
 	static const FieldParse *getFieldParse();	// the base nugget's own INI table
 
-	UnsignedByte m_unk0x04[0x80];						// 0x004 a 0x80-byte set (ctor 0x001EAE6F)
-	UnsignedByte m_unk0x84[0x80];						// 0x084 a 0x80-byte set (ctor 0x001EAE6F)
+	UpgradeMaskType m_requiredUpgradeMask;				// 0x004 friend_postProcessLoad sets the bit of each RequiredUpgradeNames entry
+	UpgradeMaskType m_forbiddenUpgradeMask;				// 0x084 friend_postProcessLoad sets the bit of each ForbiddenUpgradeNames entry
 	const WeaponTemplate *m_weaponTemplate;				// 0x104 the owner, set by the parser
 	_STL::vector<AsciiString> m_requiredUpgradeNames;	// 0x108 RequiredUpgradeNames: the upgrades a source must own
 	_STL::vector<AsciiString> m_forbiddenUpgradeNames;	// 0x114 ForbiddenUpgradeNames: the upgrades that rule a source out
@@ -69,6 +70,8 @@ public:
 };
 // SIZE 0x128
 typedef char WeaponEffectNugget_size[(sizeof(WeaponEffectNugget) == 0x128) ? 1 : -1];
+typedef char WeaponEffectNugget_off_m_requiredUpgradeMask[(offsetof(WeaponEffectNugget, m_requiredUpgradeMask) == 0x4) ? 1 : -1];
+typedef char WeaponEffectNugget_off_m_forbiddenUpgradeMask[(offsetof(WeaponEffectNugget, m_forbiddenUpgradeMask) == 0x84) ? 1 : -1];
 typedef char WeaponEffectNugget_off_m_weaponTemplate[(offsetof(WeaponEffectNugget, m_weaponTemplate) == 0x104) ? 1 : -1];
 typedef char WeaponEffectNugget_off_m_requiredUpgradeNames[(offsetof(WeaponEffectNugget, m_requiredUpgradeNames) == 0x108) ? 1 : -1];
 typedef char WeaponEffectNugget_off_m_forbiddenUpgradeNames[(offsetof(WeaponEffectNugget, m_forbiddenUpgradeNames) == 0x114) ? 1 : -1];
