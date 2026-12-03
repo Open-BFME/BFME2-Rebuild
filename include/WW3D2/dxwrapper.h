@@ -180,6 +180,7 @@ public:
 	static void Set_DX8_Render_State(unsigned long state, unsigned value);					// 0x0006615F
 	static void Set_DX8_Texture_Stage_State(unsigned stage, unsigned long state, unsigned value);	// 0x000661DD
 	static void Set_DX8_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);		// 0x00075412
+	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
 	static void Set_Light_Environment(LightEnvironmentClass *light_env);					// 0x00122EA0
 
 	static void Set_Shader(const ShaderClass &shader);										// 0x000662E5
@@ -435,7 +436,6 @@ protected:
 	friend void bfmeStepTDB(void);
 	friend class WW3D;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
-	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
 
 	friend class TextureFilterClass;
 	friend class TextureAsset::Impl;

@@ -21,6 +21,7 @@ public:
 	virtual void *getOwnerId() = 0;
 
 	void WebSite(const char *name);
+	void rva0057F538(UnicodeString errorText);
 	void OnGameInfoChange();
 	void PopulateMyClans(const UnicodeString &selected);
 	void Delete(const char *name);
