@@ -31,7 +31,16 @@ public:
 private:
 	RadarWindowOverrideSource *m_owner;  // +0x58, forwarded to hasOverrideWindow
 	int m_level;
-	unsigned char m_pendingFlags;
+	union
+	{
+		unsigned char m_pendingFlags;
+		struct
+		{
+			unsigned char m_pendingBit0 : 1;
+			unsigned char m_pendingBit1 : 1;
+			unsigned char m_closed : 1;	// set by OnClosed
+		} m_pendingBits;
+	};
 	GameWindow *m_inputWindow;  // +0x64, released through the window manager
 	unsigned char m_unrecovered68[0x10];
 	GameWindow *m_radarWindow;  // +0x78, updated by its window slot

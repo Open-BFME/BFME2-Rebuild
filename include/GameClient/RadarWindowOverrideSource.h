@@ -10,6 +10,7 @@ class RadarWindowOverrideSource
 {
 public:
 	bool hasOverrideWindow() const;
+	bool isSidebarClosed() const;	// 0x002D35E6: the closed bit OnClosed sets on the owned sidebar
 	GameWindow *getOverrideWindow() const;
 	// The script actions' forwarders (ScriptActions 0x003BD270..0x003BD459: each calls one of these through TheRadarWindowOverrideSource;
 	// the map spells them on one placeholder class each). Names are roles from the callers (the control-bar buttons they flash).

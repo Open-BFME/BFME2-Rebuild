@@ -201,6 +201,10 @@ bool RadarWindowOverrideSource::hasOverrideWindow() const
 }
 
 // FUNCTION: BFME2 0x002D35E6 size=12 name=?rva002D35E6@RadarWindowOverrideSource@@QBE_NXZ evidence=?:placeholder tier=A
+bool RadarWindowOverrideSource::isSidebarClosed() const
+{
+	return m_palantir->m_pendingBits.m_closed;
+}
 
 // FUNCTION: BFME2 0x002D35F2 size=23 name=?rva002D35F2@RadarWindowOverrideSource@@QAEXXZ evidence=?:placeholder tier=A
 
