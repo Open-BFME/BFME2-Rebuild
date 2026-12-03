@@ -207,6 +207,14 @@ bool RadarWindowOverrideSource::hasOverrideWindow() const
 // FUNCTION: BFME2 0x002D3609 size=12 name=?rva002D3609@Rva002D3609@@QBE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D3615 size=18 name=?rva002D3615@RadarWindowOverrideSource@@QAEX_N@Z evidence=?:placeholder tier=A
+// Pushes the sidebar's scroll state to the Apt movie ("HideScroll").
+void setHideScroll();
+
+void RadarWindowOverrideSource::setScrollHidden(Bool hidden)
+{
+	m_palantir->m_unk0x7C = hidden;
+	setHideScroll();
+}
 
 // FUNCTION: BFME2 0x002D3627 size=23 name=?check@Rva002D3627Host@@QAE_NXZ evidence=?:placeholder tier=A
 
