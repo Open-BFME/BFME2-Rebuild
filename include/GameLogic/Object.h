@@ -280,6 +280,7 @@ public:
 	// Walkers over the behavior modules (+0x244) through BehaviorModuleInterface slots.
 	void rva0028AB4E() const;							// 0x0028AB4E: each create interface's slot 2
 	void rva0028B72A() const;							// 0x0028B72A: each behavior's slot 44
+	void setBehaviorsCurseFraction(Real fraction);		// each behavior's slot 43
 	ProductionUpdateInterface *getProductionUpdateInterface();	// 0x0028BC94 (map: placeholder): the first slot-28 answer
 	// 0x0028BC58 optionally checks the answer through ProductionUpdateInterface slot 30.
 	ProductionUpdateInterface *getProductionUpdateInterface(Bool checkProductionState);

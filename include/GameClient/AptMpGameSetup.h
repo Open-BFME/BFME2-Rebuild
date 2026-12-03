@@ -53,6 +53,14 @@ public:
 // The chat sub-panel at +0x244: 0x0057FDB0 has no map name (a fragment of the chat rows), so it is named for its address here.
 // The clans sub-panel at +0x190 (0xB4 bytes; the map names its methods AptMpClans::).
 class ChatWindowsInGame;
+class Rva0057FD5F
+{
+public:
+	void rva0057FD5F();													// 0x0057FD5F
+
+	unsigned char m_x00[0x64];											// +0x00
+	ChatWindowsInGame *m_list;											// +0x64
+};
 class AptMpChat
 {
 public:
@@ -61,6 +69,7 @@ public:
 	void rva0057FD6E();													// 0x0057FD6E
 	void rva0057FD94();													// 0x0057FD94: the chat tab was selected
 	bool rva0057FD7B(unsigned int, unsigned int, unsigned int);		// 0x0057FD7B: the chat's window message handler
+	bool rva0057FDA1();												// 0x0057FDA1
 	void rva0057FDB0(bool);												// 0x0057FDB0
 	void rva0057FDBF(int index, char *out, bool skip);					// 0x0057FDBF: Apt query
 
