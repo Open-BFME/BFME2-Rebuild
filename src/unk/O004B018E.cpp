@@ -101,3 +101,10 @@ void SpecialDisguiseUpdate::rva004B05F5(Bool keep)
 
 // FUNCTION: BFME2 0x004B0653 size=431 name=?triggerAbilityEffect@SpecialDisguiseUpdate@@UAEXXZ evidence=N:ledger
 
+
+SpecialDisguiseUpdate::SpecialDisguiseUpdate(Thing *thing, const ModuleData *moduleData) :
+	SpecialAbilityUpdate(thing, moduleData)
+{
+	m_unk0x8C = 0.0f;
+	m_unk0x90 = false;
+}

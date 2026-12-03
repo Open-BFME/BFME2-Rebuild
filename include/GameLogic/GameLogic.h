@@ -84,6 +84,18 @@ struct ObjectTOCEntry
 };
 typedef _STL::list<ObjectTOCEntry> ObjectTOCList;
 
+// One slot of GameLogic's per-player leave bookkeeping (eight slots, indexed by player).
+struct PlayerLeaveStatus
+{
+	Int m_unk0;				// +0x00 cleared by the reset
+	Int m_unk4;				// +0x04 cleared by the reset
+	Int m_unk8;				// +0x08 cleared by the reset
+	Int m_unkC;				// +0x0C cleared by the reset
+	Bool m_flag;				// +0x10 set by the reset, cleared by setPlayerLeaveStatus
+	Int m_value;				// +0x14 255 after the reset
+	AsciiString m_name;			// +0x18
+};
+
 class GameLogic : public SubsystemInterface, public Snapshot
 {
 public:
@@ -105,6 +117,8 @@ protected:
 	virtual void xfer(Xfer *xfer);			// slot 3, 0x0024797E
 
 public:
+	void clear();				// 0x0023D2D8
+	PlayerLeaveStatus *getPlayerLeaveStatus(Int playerIndex);	// 0x0023D1E3
 	void rva0023D17D();			// 0x0023D17D (the map has no better name; Network::init and startNewSession call it)
 	Object *findObjectByID(ObjectID id) throw();	// 0x00049DC5; callers call it out of line
 	void removeObjectFromLookupTable(Object *obj);	// 0x00240144 (Object::setID)
@@ -265,7 +279,7 @@ public:
 	WindowLayout *m_background;		// +0x1B8 window cleanup 0x00376D49 owns it
 	Bool m_backgroundPending;		// +0x1BC
 	ObjectTOCList m_objectTOC;		// +0x1C0 template name -> save-file ID (addTOCEntry 0x00245F14 pushes {name, id}; xferObjectTOC 0x00245F79)
-	unsigned char m_unk0x1C4[8 * 0x1C];	// +0x1C4 eight 0x1C-byte records (eh vector ctor)
+	PlayerLeaveStatus m_playerLeaveStatus[8];	// +0x1C4 (eh vector ctor)
 	Int m_unk0x2A4;				// +0x2A4 (2 in the ctor)
 };
 // SIZE 0x2A8

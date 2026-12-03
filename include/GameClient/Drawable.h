@@ -284,6 +284,7 @@ public:
 	// 0x00271BCC: ends the buff effect of a type (the same doFXObj, when the lifetime is not positive).
 	void rva00271BCC(Int buffType, Int unused);
 	void rva0027930F(int);	// 0x0027930F; GameClient::setTimeOfDay passes the time of day here for each drawable
+	void drawIconLayer(Int layer);	// 0x002796D9 (map: a placeholder on Rva002796D9Host); GameClient::drawIconLayer calls it for each drawable on the layer
 	void setID(DrawableID id);							// 0x00271058 (the map spells the argument void *)
 	void prependToList(Drawable **pListHead);			// 0x002714E6 (map: Rva002714E6), beside removeFromList
 	void removeFromList(Drawable **pListHead);			// 0x0027150A
