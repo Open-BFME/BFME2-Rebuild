@@ -10,14 +10,23 @@
 
 class CameraAnimationPlayer;
 
+class Rva003304A4AnimationVisitor;
+class DataChunkInput;
+class DataChunkOutput;
+struct DataChunkInfo;
+struct Rva00540888Transform;
+
 // The camera path a W3DView plays back; slot 3 poses the camera for a playback time.
 class CameraAnimation
 {
 public:
-	virtual ~CameraAnimation();
-	virtual void reserved1();
-	virtual void reserved2();
-	virtual void evaluate(const Real &time, Int target);
+	virtual void acceptConst(Rva003304A4AnimationVisitor *visitor) const = 0;
+	virtual void accept(Rva003304A4AnimationVisitor *visitor) = 0;
+	virtual CameraAnimation *clone() const = 0;
+	virtual void evaluate(const Real &time, Int target) = 0;
+	virtual Bool readDataChunk(DataChunkInput *input, DataChunkInfo *info) = 0;
+	virtual void writeDataChunk(DataChunkOutput *output) = 0;
+	virtual ~CameraAnimation() {}
 
 	unsigned char m_unk0x04[0x18];
 	Int m_duration;							// +0x1C

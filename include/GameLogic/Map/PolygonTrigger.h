@@ -39,6 +39,11 @@ public:
 	void getCenterPoint(Coord3D *center) const;		// 0x002E38F3 (AIUpdateInterface::privateGuardAreaFromPosition 0x00264DF8 asks it when no position is given)
 	void getBounds(Region2D *bounds);				// 0x002E3954 (the bounding rectangle in floats)
 	void getBounds(IRegion2D *bounds);				// 0x002E3978 (PathfindLayer::DoBoundsOverlap 0x003665CB asks each area)
+	static PolygonTrigger *getPolygonTriggerByID(Int triggerID);	// walks the map's trigger list for the ID
+	static void addPolygonTrigger(PolygonTrigger *trigger);	// pushes onto the map's trigger list unless already there
+	static void deleteTriggers();					// frees the map's trigger list and restarts the ID counter
+
+	static Int s_currentID;							// the next trigger ID handed out
 
 	UnsignedByte m_unk0x04[4];						// +0x04 (virtual-base pointer)
 	ElevatedAreaPolygon m_polygon;						// +0x08..+0x33

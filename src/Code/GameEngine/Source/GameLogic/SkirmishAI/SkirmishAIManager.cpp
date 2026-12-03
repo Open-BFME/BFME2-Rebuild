@@ -11,6 +11,9 @@
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/Xfer.h"
+#include "Common/INI.h"
+#include "Common/NameKeyGenerator.h"
+#include "Draft/AIDozerAssignment.h"
 
 // The skirmish AI manager singleton (retail VA 0x00DFEEF8).
 SkirmishAIManager *TheSkirmishAIManager = 0;
@@ -107,6 +110,20 @@ void SkirmishAIManager::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x002A9140 size=152 name=?rva002A9140@Rva002A9140@@QAEAAVAsciiString@@ABH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A92F2 size=115 name=?parseAIDozerAssignmentDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=A
+void parseAIDozerAssignmentDefinition(INI *ini)
+{
+	static const FieldParse s_dozerAssignmentFieldParse[] =
+	{
+		{ "Side", INI::parseAsciiString, 0, offsetof(AIDozerAssignment, m_side) },
+		{ "Unit", INI::parseAsciiString, 0, offsetof(AIDozerAssignment, m_unit) },
+		{ 0, 0, 0, 0 }
+	};
+
+	AIDozerAssignment assignment;
+	ini->initFromINI(&assignment, s_dozerAssignmentFieldParse);
+	Int side = TheNameKeyGenerator->nameToKey(assignment.m_side);
+	TheSkirmishAIManager->m_dozerAssignments[side] = assignment.m_unit;
+}
 
 // FUNCTION: BFME2 0x002A9365 size=144 name=?rva002A9365@Rva002A8F24@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 

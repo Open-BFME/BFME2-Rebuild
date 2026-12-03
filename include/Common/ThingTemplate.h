@@ -76,6 +76,12 @@ public:
 	// 0x0033BB04: whether the other template is this one or one equivalent to it (the queue
 	// walks of ProductionUpdate compare a queued entry's template this way).
 	Bool isEquivalentTo(const ThingTemplate *other) const;
+	// The same test against the template ThingFactory finds under this name (false when none).
+	Bool isEquivalentToTemplateNamed(const AsciiString &name);
+	// Appends the other template's name to EquivalentTo.
+	void addEquivalentTo(const ThingTemplate *other);
+	Int getBuildCost() const;
+	Real getBuildTime() const;
 	// 0x0033A632: GameLogic's per-name override (findBuildableStatusOverride 0x00245EDF), else
 	// the INI Buildable byte (+0x5F2, read with movsx).
 	BuildableStatus getBuildable() const;

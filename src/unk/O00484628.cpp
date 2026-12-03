@@ -8,6 +8,13 @@
 #include "GameLogic/Module/SlaveWatcherBehavior.h"
 #include "Common/NameKeyGenerator.h"
 // FUNCTION: BFME2 0x004845CB size=93 name=??0SlaveWatcherBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+SlaveWatcherBehavior::SlaveWatcherBehavior(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	m_slaveID = INVALID_ID;
+	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+}
+
 // FUNCTION: BFME2 0x00484628 size=6 name=?Rva00484628Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *SlaveWatcherBehavior::GetSnapshotName() const
 {

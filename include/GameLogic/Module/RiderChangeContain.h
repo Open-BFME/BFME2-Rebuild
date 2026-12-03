@@ -98,6 +98,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/SiegeEngineContain.h"
+#include "GameLogic/Module/RiderChangeContainModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -117,24 +118,29 @@ public:
 	virtual const char *GetSnapshotName() const;
 	virtual const Object *friend_getRider() const;
 	const char *name() const;						// (non-virtual, the literal)
+	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
 	virtual Int getContainMax() const;				// The module data's Slots, 0 without module data
 	// Retail slot 32 (+0x0) -> 0x0047E344: clears both out-parameters and returns false.
 	virtual Bool getContainerPipsToShow(Int &numPips, Int &numMax);
 
 protected:
+	const RiderChangeContainModuleData *getRiderModuleData() const
+	{
+		return static_cast<const RiderChangeContainModuleData *>(getModuleData());
+	}
 	virtual void xfer(Xfer *xfer);
 
 public:
 	Int m_unk0x138;                                // +0x138; xfer Int
 	UnsignedInt m_unk0x13C;                        // +0x13C; xfer UnsignedInt
-	Int m_unk0x140;                                // +0x140; constructor store
+	Int m_scuttledOnFrame;                                // +0x140; constructor store
 	Bool m_unk0x144;                               // +0x144; constructor store
 };
 // SIZE 0x148
 typedef char RiderChangeContain_size[(sizeof(RiderChangeContain) == 0x148) ? 1 : -1];
 typedef char RiderChangeContain_off_m_unk0x138[(offsetof(RiderChangeContain, m_unk0x138) == 0x138) ? 1 : -1];
 typedef char RiderChangeContain_off_m_unk0x13C[(offsetof(RiderChangeContain, m_unk0x13C) == 0x13C) ? 1 : -1];
-typedef char RiderChangeContain_off_m_unk0x140[(offsetof(RiderChangeContain, m_unk0x140) == 0x140) ? 1 : -1];
+typedef char RiderChangeContain_off_m_scuttledOnFrame[(offsetof(RiderChangeContain, m_scuttledOnFrame) == 0x140) ? 1 : -1];
 typedef char RiderChangeContain_off_m_unk0x144[(offsetof(RiderChangeContain, m_unk0x144) == 0x144) ? 1 : -1];
 
 #endif

@@ -35,8 +35,9 @@ public:
 	void drawQueued(Int x, Int y);	// 0x002D6FFF through the display's drawImage slot
 	void drawQueued(Int x, Int y, Int width, Int height);	// 0x002D7127
 
-protected:
 	virtual ~Anim2D();
+
+protected:
 	virtual void loadPostProcess() {}
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);

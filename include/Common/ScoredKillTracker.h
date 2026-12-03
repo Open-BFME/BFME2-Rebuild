@@ -17,6 +17,7 @@ public:
     ScoredKillTracker(UnsignedInt trackingDuration, const ObjectFilter &filter,
         UnsignedInt playerMask);
     ScoredKillTracker(const ScoredKillTracker &other);
+    ScoredKillTracker &operator=(const ScoredKillTracker &other);
     virtual ~ScoredKillTracker();
 
     bool rva0055A892(const Object *object);

@@ -43,6 +43,7 @@ protected:
 	virtual void loadPostProcess() {}							// slot 1: the shared `ret` 0x000B3FD0
 	virtual const char *GetSnapshotName() const;				// slot 2: 0x000B696B
 
+public:
 	Real m_unk0x04;												// 0x04
 	Bool m_unk0x08;												// 0x08
 	ObjectID m_unk0x0C;											// 0x0C
@@ -68,6 +69,7 @@ protected:
 	virtual void loadPostProcess() {}							// slot 1: the shared `ret` 0x000B3FD0
 	virtual const char *GetSnapshotName() const;				// slot 2: 0x000B6DCC
 
+public:
 	EventParameter m_events[3];									// 0x04
 };
 // SIZE 0x4C
@@ -111,7 +113,7 @@ public:
 
 	void InitializeInternalEvents();
 	void UnRegisterObject(Object *obj);							// 0x00333F37 (Object::setTeam 0x00298AE4 unregisters, then registers again)
-	void *findEvent(NameKeyType key);							// 0x00333918
+	Int *findEvent(NameKeyType key);							// 0x00333918: the event record DispatchEvent takes
 	void DispatchEvent(Int *event, Object *object, void *list);	// 0x00334634 (the ledger spells it ?DispatchEvent@LuaScriptEngine@@QAEXPAHPAVObject@@PAX@Z)
 	void DispatchEvent(Int eventIndex, Object *object, void *list);	// 0x003360D2: DispatchEvent(&m_events[eventIndex], ...)
 	void ExecuteChunk(char *buffer, int size, const AsciiString &chunk);		// 0x003340C1

@@ -8,6 +8,7 @@
 
 #include "GameClient/SnowManager.h"
 #include "WW3D2/TextureBaseClass.h"
+#include "WWMath/Vector2.h"
 
 class DX8IndexBufferClass;
 struct IDirect3DVertexBuffer9;
@@ -37,9 +38,17 @@ private:
 	DX8IndexBufferClass *m_indexBuffer;
 	BfmeResetTextureRef m_snowTexture;
 	IDirect3DVertexBuffer9 *m_vertexBuffer;
-	UnsignedByte m_unrecovered[0x28];
+	Int m_dwBase;
+	Int m_dwFlush;
+	Int m_dwDiscard;
+	Int m_leafDim;
+	Real m_snowCeiling;
+	Real m_heightTraveled;
+	Vector2 m_unk0x98;
+	Int m_totalRendered;
+	Real m_cullOverscan;
 	Int m_unk0xA8;															// +0xA8 cleared by reset
-	UnsignedByte m_unrecovered2[0x4];
+	Int m_unk0xAC;
 };
 typedef char W3DSnowManagerSize[(sizeof(W3DSnowManager) == 0xB0) ? 1 : -1];
 

@@ -166,8 +166,8 @@ public:
 	virtual Bool getDisallowAsianText() = 0;										// slot 0xEC, 0x00381E1F
 	virtual Bool getDisallowNonAsianText() = 0;										// slot 0xF0, 0x00381E26
 	virtual void addText(UnicodeString text, Int color) = 0;														// slot 0xF4, 0x001EF552 (retail callers push a UnicodeString by value and the chat colour dword: handleSlashCommands 0x0059FED1; Zero Hour's addText)
-	virtual void vslotF8() = 0;														// slot 0xF8, 0x001EF90E
 	virtual void addChat(PlayerInfo info, UnicodeString message, Bool isPublic, Bool isAction) = 0;	// slot 0xFC, 0x001EF9A0
+	virtual void addChat(AsciiString nick, Int profileID, UnicodeString message, Bool isPublic, Bool isAction) = 0;	// slot 0xF8 (overloads occupy vtable slots in reverse declaration order)
 	virtual Bool sendChat(UnicodeString text, Bool isAction, const SelPair *selection) = 0;													// slot 0x100, 0x001EFD9C (callers push a UnicodeString by value, 1 and 0: handleSlashCommands 0x0059FF2B; Zero Hour's sendChat)
 	virtual Bool vslot104(UnicodeString text) = 0;													// slot 0x104, 0x001EFCF7 (one UnicodeString by value; name not evidenced)
 	virtual void setMOTD(const AsciiString &motd) = 0;								// slot 0x108, 0x0038200D

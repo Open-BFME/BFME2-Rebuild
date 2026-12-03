@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
 
+#include "GameClient/AptPlayer.h"
 #include "GameClient/StrategicHUD.h"
 
 using namespace StrategicHUD;
@@ -64,8 +65,39 @@ void HUD::Impl::OnClosed(const char *)
 // FUNCTION: BFME2 0x0042D5D6 size=7 name=?rva0042D5D6@HUD@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D5DD size=85 name=?Show@HUD@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HUD::Show()
+{
+	Impl *impl = m_impl;
+	switch (impl->m_state)
+	{
+	case Impl::STATE_HIDDEN:
+		g_bfmeAptWindowManager->ShowLevel(impl->m_level);
+		m_impl->m_state = Impl::STATE_SHOWN;
+		break;
+	case Impl::STATE_FADING_OUT:
+	case Impl::STATE_CLOSED:
+		AptInvokeLevelMethod(g_bfmeAptWindowManager, impl->m_level, "SetState", "_fadeIn");
+		m_impl->m_state = Impl::STATE_FADING_IN;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x0042D632 size=74 name=?FadeOut@HUD@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HUD::FadeOut()
+{
+	Impl *impl = m_impl;
+	switch (impl->m_state)
+	{
+	case Impl::STATE_SHOWN:
+		g_bfmeAptWindowManager->HideLevel(impl->m_level);
+		m_impl->m_state = Impl::STATE_HIDDEN;
+		break;
+	case Impl::STATE_FADING_IN:
+		AptInvokeLevelMethod(g_bfmeAptWindowManager, impl->m_level, "SetState", "_fadeOut");
+		m_impl->m_state = Impl::STATE_FADING_OUT;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x0042D67C size=27 name=?rva0042D67C@Rva0042D67C@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 int HUD::IsVisible() const

@@ -18,6 +18,10 @@ public:
 	AssetHandle() : m_factory(0) {}
 	~AssetHandle() { if (m_factory) m_factory->ReleaseRef(); }
 
+	// Out-of-line shared bodies: release the factory, or take another handle's.
+	void Clear(void);
+	AssetHandle &operator=(const AssetHandle &that);
+
 protected:
 	AssetFactoryBase *m_factory;
 };

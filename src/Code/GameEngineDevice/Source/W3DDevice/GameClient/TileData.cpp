@@ -7,11 +7,11 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/TileData.h"
+#include "Common/StlAlgobase.h"
 
-// Retail's version of Zero Hour's doMip works on 16-bit pixels and is an ordinary cdecl function (0x001117E3, the row below;
-// its body is not matched yet).
+// Retail's version of Zero Hour's doMip works on 16-bit pixels and is an ordinary cdecl function.
 void downsampleRgb555(const UnsignedShort *pHiRes, Int hiRow, UnsignedShort *pLoRes);
-// 0x001118EC: box-filters a 64 x 64 BGRA tile to RGB555, 64 / step pixels a side (its body is not matched yet).
+// Box-filters a 64 x 64 BGRA tile to RGB555, 64 / step pixels a side.
 void resampleRgb555(const UnsignedByte *src, Int srcPitch, Int step, UnsignedShort *dst);
 // FUNCTION: BFME2 0x0011172A size=72 name=??1TileData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 TileData::~TileData()
@@ -93,6 +93,44 @@ void TileData::updateMips()
 }
 
 // FUNCTION: BFME2 0x001118EC size=281 name=?resampleRgb555@@YAXPBEHHPAG@Z evidence=?:placeholder tier=B hypothesis:Z
+void resampleRgb555(const UnsignedByte *src, Int srcPitch, Int step, UnsignedShort *dst)
+{
+	Int count = step * step;
+	const Int maxValue = 255;
+	Int y, x;
+	for (y = 0; y < 64; y += step) {
+		const UnsignedByte *pBlock = src;
+		for (x = 0; x < 64; x += step) {
+			UnsignedShort sum[4];
+			Int i, j, k;
+			sum[0] = 0;
+			sum[1] = 0;
+			sum[2] = 0;
+			sum[3] = 0;
+			const UnsignedByte *pRow = pBlock;
+			for (i = 0; i < step; i++) {
+				const UnsignedByte *p = pRow;
+				for (j = 0; j < step; j++) {
+					for (k = 0; k < 4; k++)
+						sum[k] += p[k];
+					p += 4;
+				}
+				pRow += srcPitch;
+			}
+			UnsignedByte pixel[4];
+			for (k = 0; k < 4; k++) {
+				Int value = (sum[k] + count / 2) / count;
+				pixel[k] = _STL::min(maxValue, value);
+			}
+			Int red = (pixel[2] + 1) * 31 / 256;
+			Int green = (pixel[1] + 1) * 31 / 256;
+			Int blue = (pixel[0] + 1) * 31 / 256;
+			*dst++ = (UnsignedShort)((((red << 5) | green) << 5) | blue);
+			pBlock += step * 4;
+		}
+		src += srcPitch * step;
+	}
+}
 
 // FUNCTION: BFME2 0x00111A05 size=134 name=?rva00111A05@TileData@@QAEXPBEH@Z evidence=?:placeholder tier=B hypothesis:Z
 void TileData::setFromRgba(const UnsignedByte *src, Int srcPitch)

@@ -64,6 +64,16 @@ void PathfindCell::DoXfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0052DA63 size=50 name=?SetPortal@Rva0052DA63@@QAEXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052DA95 size=47 name=?StartPathfind@PathfindCell@@QAE_NH@Z evidence=N:ledger tier=A
+Bool PathfindCell::StartPathfind(Int)
+{
+	m_info->Unlink();
+	m_info->m_pathParent = NULL;
+	m_info->m_costSoFar = 0;
+	m_info->m_totalCost = 0;
+	m_info->m_open = 0;
+	m_info->m_closed = 0;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0052DAC4 size=14 name=?SetParentCell@PathfindCell@@QAEXPAV1@@Z evidence=N:ledger tier=A
 void PathfindCell::SetParentCell(PathfindCell *parent)
@@ -83,6 +93,11 @@ void PathfindCell::SetOpen(Bool open)
 }
 
 // FUNCTION: BFME2 0x0052DAFF size=18 name=?RemoveFromClosedList@PathfindCell@@QAEXXZ evidence=N:ledger tier=A
+void PathfindCell::RemoveFromClosedList()
+{
+	m_info->Unlink();
+	m_info->m_closed = 0;
+}
 
 // FUNCTION: BFME2 0x0052DB11 size=60 name=?rva0052DB11@Rva0052DB11@@QAE_NH@Z evidence=?:placeholder tier=A
 
@@ -105,10 +120,34 @@ void PathfindCell::SetOpen(Bool open)
 // FUNCTION: BFME2 0x0052DD41 size=35 name=?releaseInto@MixFileInfoBuffer@@QAEXPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0052DD64 size=17 name=??1PathfindCell@@QAE@XZ evidence=N:ledger tier=A
+PathfindCell::~PathfindCell()
+{
+	if (m_info)
+		m_info->ReleaseInto(&PathfindCellInfo::s_freeList);
+}
 
 // FUNCTION: BFME2 0x0052DD75 size=230 name=?rva0052DD75@PathfindCell@@QAEMMHM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052DE5B size=64 name=?ReleaseInfo@PathfindCell@@QAEXXZ evidence=N:ledger tier=A
+void PathfindCell::ReleaseInfo()
+{
+	if (m_type == CELL_OBSTACLE || m_info == NULL)
+		return;
+
+	PathfindCellInfo *info = m_info;
+	for (Int i = 0; i < 5; ++i)
+	{
+		if (info->m_objectLists[i] != NULL)
+			return;
+	}
+	if (info->m_listHead != NULL)
+		return;
+	if (info->m_open || info->m_closed)
+		return;
+
+	info->ReleaseInto(&PathfindCellInfo::s_freeList);
+	m_info = NULL;
+}
 
 // FUNCTION: BFME2 0x0052DE9B size=56 name=?ReleaseClosedList@PathfindCell@@SAHPAVMixFileInfoBuffer@@@Z evidence=N:ledger tier=A
 

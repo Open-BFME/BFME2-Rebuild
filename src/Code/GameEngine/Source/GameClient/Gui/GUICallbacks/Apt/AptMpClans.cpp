@@ -109,6 +109,20 @@ void AptMpClans::InitGadgets(const char *name, void *argument, GameWindow *windo
 }
 
 // FUNCTION: BFME2 0x0057FA1C size=148 name=?rva0057FA1C@AptMpClans@@QAEXVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AptMpClans::AddClan(UnicodeString clan)
+{
+	clan.toUpper();
+	clan.trim();
+	if (clan.isNotEmpty())
+	{
+		AsciiString name(clan);
+		if (m_preferences.addClan(m_loginName, name))
+		{
+			m_preferences.write();
+		}
+	}
+	PopulateMyClans(clan);
+}
 
 // FUNCTION: BFME2 0x0057FAB0 size=453 name=?rva0057FAB0@AptMpClans@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
