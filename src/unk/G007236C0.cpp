@@ -2,3 +2,14 @@
 // object=G007236C0 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x007236C0 size=37 name=?eval_overlap_collision@CollisionMath@@CA?AW4OverlapType@1@ABUCastResultStruct@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "WWMath/CollisionMath.h"
+#include "WWMath/CastResultStruct.h"
+
+CollisionMath::OverlapType CollisionMath::eval_overlap_collision(const CastResultStruct &result)
+{
+	if (result.Fraction < 1.0f)
+		return BOTH;
+
+	return result.StartBad ? NEG : POS;
+}
