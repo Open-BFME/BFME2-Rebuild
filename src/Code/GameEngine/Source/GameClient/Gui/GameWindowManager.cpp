@@ -991,6 +991,25 @@ GameWindow *GameWindowManager::gogoGadgetPushButton(GameWindowCreationData *crea
 }
 
 // FUNCTION: BFME2 0x002C19CE size=186 name=?gogoGadgetCheckBox@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetCheckbox(GameWindowCreationData *createData, GameFont *defaultFont, bool defaultVisual)
+{
+	// Style bit 4 is the check box.
+	if (!(createData->instance->m_style & 4))
+		return NULL;
+
+	GameWindow *checkBox = TheWindowManager->winCreate(createData);
+	if (checkBox == NULL)
+		return NULL;
+
+	checkBox->winSetOwner(createData->parent);
+	assignDefaultGadgetLook(checkBox, defaultFont, defaultVisual);
+
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetCheckBoxSetText(checkBox, text);
+
+	return checkBox;
+}
 
 // FUNCTION: BFME2 0x002C1A88 size=224 name=?gogoGadgetRadioButton@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAURadioButtonDataView@@PAVGameFont@@_N@Z evidence=N:ledger
 
