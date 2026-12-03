@@ -3,6 +3,7 @@
 #include <vector>
 #include "Common/SubsystemInterface.h"
 #include "Common/ICoord2D.h"
+#include "Common/STLTypedefs.h"
 
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // The command option bit names (retail VA 0x00DBFB68, 32 names and NULL; one copy, in
@@ -117,6 +118,15 @@ struct PopulateInvButtonData {
     Object *transport;
 };
 class ControlBar;
+#if defined(_STLPORT_VERSION)
+// The command set table hashes names case-sensitively (unlike rts::hash<AsciiString>, which lowercases first)
+// and compares them with the default equality; retail keeps the hash call out of line.
+struct CommandSetNameHash
+{
+	size_t operator()(const AsciiString &name) const { return _STL::__stl_hash_string(name.str()); }
+};
+typedef _STL::hash_map<AsciiString, CommandSet *, CommandSetNameHash, _STL::equal_to<AsciiString> > CommandSetHashMap;
+#endif
 struct PopulateButtonInfo {
     Object *source;
     int buttonIndex;
@@ -229,7 +239,11 @@ public:
     bool m_uiDirty;                                     // +0x28 (UIDirty)
     unsigned char field29[0x3];
     CommandButton *m_commandButtons;                    // +0x2C list head (links at CommandButton +0x18)
-    unsigned char m_videoMap[0x14];                     // +0x30 hash_map<int, ?> (constructor 0x0031E92D); element type unresolved
+#if defined(_STLPORT_VERSION)
+    CommandSetHashMap m_commandSetMap;                  // +0x30 every CommandSet by name (constructor 0x0031E92D)
+#else
+    unsigned char m_commandSetMapStorage[0x14];         // +0x30
+#endif
     ControlBarSchemeManager *m_schemeManager;           // +0x44
     GameWindow *m_contextParent[9];                     // +0x48
     Drawable *m_currentSelectedDrawable;                // +0x6C
@@ -267,7 +281,7 @@ public:
     int m_commandButtonBorderSystemColor;               // +0x224
     int m_commandButtonBorderAlteredColor;              // +0x228 (a fifth colour)
     int field22C;                                       // +0x22C command bar border colour (getBorderColor; 0x64000000 after construction)
-    unsigned char m_unk0x230[0xC];                      // +0x230 vector (allocator-tagged constructor 0x00211E58); element type unresolved
+    std::vector<CommandSet *> m_retiredCommandSets;     // +0x230 command sets a reload replaced
     std::vector<CommandButton *> m_retiredCommandButtons; // +0x23C buttons unlinked by removeCommandButton
     const Image *m_genStarOn;                           // +0x248
     const Image *m_genStarOff;                          // +0x24C
