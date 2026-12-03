@@ -24,7 +24,7 @@ class Rva00362EC7 : public DrawableModule
 {
 public:
 	Rva00362EC7(Thing *thing, const ModuleData *moduleData);
-	virtual ~Rva00362EC7();
+	virtual ~Rva00362EC7() {}
 
 
 	// Slots 11-14 of its 15-slot table (DrawableModule's 0-10 come first): 11 the

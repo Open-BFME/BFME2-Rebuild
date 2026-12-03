@@ -85,6 +85,21 @@ public:
 	int m_refCount;											// +0x08
 };
 
+// A counted reference to a RadarMarker: it drops its reference on destruction.
+class RadarMarkerHandle
+{
+public:
+	RadarMarkerHandle() : m_marker(0) {}
+	~RadarMarkerHandle()
+	{
+		if (m_marker)
+			m_marker->DeleteReference();
+	}
+
+	RadarMarker *m_marker;									// +0x00
+};
+// SIZE 0x4
+
 // The pointer an event keeps to the marker it points at. clearRef 0x002D7CC6 releases
 // a non-null target (0x002D335B) and nulls the slot.
 struct RadarEventRefSlot

@@ -80,7 +80,7 @@ void AptMessenger::OpenScreen()
 		{
 			if (logic->getGameMode() == 3)
 				return;
-			if (*(Int *)TheWritableGlobalData->m_unk0xA44 == 0)
+			if (TheWritableGlobalData->m_unk0xA44 == 0)
 				return;
 		}
 		TheWindowManager->winCreateLayout(AsciiString("Messenger.apt"))->runInit(0);

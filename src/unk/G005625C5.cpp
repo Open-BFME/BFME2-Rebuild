@@ -1,4 +1,5 @@
 // cl: /O1
+#include "Draft/FXParticleSystem/GpuDrawModuleInfo.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G005625C5 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -15,8 +16,17 @@
 // FUNCTION: BFME2 0x00563655 size=675 name=?writeINI@RenderObjectDrawModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005638F8 size=18 name=?parse@GpuDrawModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056390A size=64 name=?DoXfer@GpuDrawModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::GpuDrawModuleInfo::DoXfer(Xfer &xfer)
+{
+	xfer.Version1();
+	xfer == m_first;
+	xfer == m_second;
+	xfer == m_name;
+	xfer == m_scale;
+}
 // FUNCTION: BFME2 0x0056394A size=27 name=?rva0056394A@Rva0056394A@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563981 size=35 name=??0GpuDrawModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+FXParticleSystem::GpuDrawModuleInfo::GpuDrawModuleInfo() : m_first(1), m_second(1), m_scale(1.0f) {}
 // FUNCTION: BFME2 0x005639A4 size=779 name=?doParticles@GpuDrawModule@FXParticleSystem@@UAEHAAVRenderInfoClass@@PAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563D22 size=12 name=?touch@Rva00563D22SingletonTouch@@QAEPAU1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563D3F size=288 name=?writeINI@GpuDrawModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -44,3 +54,4 @@
 // FUNCTION: BFME2 0x0056499B size=285 name=?writeINI@TerrainCollisionModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00564AB8 size=78 name=?rva00564AB8@Rva00564AB8@@QAEXPAVCoord3D@@PBX1@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00564B06 size=4 name=?get@Rva00564B06ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
