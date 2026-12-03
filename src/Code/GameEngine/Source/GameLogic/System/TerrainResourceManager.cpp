@@ -13,6 +13,38 @@
 // FUNCTION: BFME2 0x003598CB size=8 name=?get@Rva003598CBCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00359902 size=125 name=?getCellClaimant@TerrainResourceManager@@QAEIHHH@Z evidence=N:ledger tier=B hypothesis:K
+UnsignedInt TerrainResourceManager::getCellClaimant(Int x, Int y, Int playerIndex)
+{
+	if (x < 0 || x >= m_width || y < 0 || y >= m_height || m_cells == NULL)
+		return 0;
+
+	TerrainCell &cell = m_cells[y * m_width + x];
+	switch (cell.m_state)
+	{
+		case 0:
+		case 1:
+			return 0;
+
+		case 2:
+			if (playerIndex != -1)
+			{
+				for (std::vector<TerrainCellClaim>::iterator it = cell.m_claims.begin(); it != cell.m_claims.end(); ++it)
+				{
+					if (it->m_playerIndex == playerIndex)
+						return it->m_objectID;
+				}
+			}
+			return 0;
+
+		case 3:
+			if (cell.m_claims.size() >= 1)
+				return cell.m_claims[0].m_objectID;
+			// The claim is gone, so the cell is free again.
+			cell.m_state = 0;
+			return 0;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0035997F size=141 name=?rva0035997F@TerrainResourceManager@@QAEXHHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 

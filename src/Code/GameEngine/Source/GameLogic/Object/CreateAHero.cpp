@@ -15,6 +15,7 @@
 #include "GameClient/ControlBar.h"
 #include "GameClient/CommandSet.h"
 #include "Common/INI.h"
+#include "Common/Recorder.h"
 
 // The hero entry's field table (retail 0x00DB9D48, 384 bytes: the map names it g_00DB9D48).
 extern const FieldParse g_00DB9D48[];
@@ -527,6 +528,12 @@ CreateAHeroData *CreateAHeroManager::GetDefaultHero(Int faction)
 // FUNCTION: BFME2 0x0021AAFE size=308 name=?rva0021AAFE@Rva0021AAFE@@QAE_NPBDPA_N1@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0021AC32 size=56 name=?copyPayloadTo@BFME2WideStringRef@@QBEHPAG@Z evidence=N:ledger tier=A
+int BFME2WideStringRef::copyPayloadTo(unsigned short *dst) const
+{
+	int length = m_ptr->getLength();
+	memcpy(dst, m_ptr->str(), length * 2);
+	return length;
+}
 
 // FUNCTION: BFME2 0x0021ACB9 size=74 name=?Rva0021ACB9Swap@@YAXPAVRva0021915B@@0@Z evidence=?:placeholder tier=A
 
@@ -715,6 +722,12 @@ const AsciiString &CreateAHeroManager::GetButtonImageName(const CreateAHeroHero 
 // FUNCTION: BFME2 0x0021B7B6 size=234 name=?rva0021B7B6@Rva0021B7B6@@QAEXPAVINI@@PAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0021B8A0 size=37 name=?copyPayloads@BFME2WideConcatPair@@QBEHPAG@Z evidence=N:ledger tier=A
+int BFME2WideConcatPair::copyPayloads(unsigned short *dst) const
+{
+	int first = m_first.copyPayloadTo(dst);
+	int second = m_second.copyPayloadTo(dst + first);
+	return first + second;
+}
 
 // FUNCTION: BFME2 0x0021B9A0 size=101 name=?Rva0021B9A0Median@@YAABVRva0021915B@@ABV1@00URva0021B753@@@Z evidence=?:placeholder tier=A
 

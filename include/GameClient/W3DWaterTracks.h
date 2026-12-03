@@ -86,6 +86,7 @@ public:
 	WaterTracksObj *bindTrack(waveType type);		// Track object to be controlled by owner
 	void unbindTrack(WaterTracksObj *mod);
 	WaterTracksObj *findTrack(Vector2 &start, Vector2 &end, waveType type);
+	void ReAcquireResources(void);					// Reacquire all resources after device reset
 	void shutdown(void);
 
 protected:

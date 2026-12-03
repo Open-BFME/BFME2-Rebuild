@@ -11,6 +11,7 @@
 #include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "GameClient/ProjectedShadowManager.h"
+#include "MilesAudioDevice/MilesAudioManager.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
 
 // The reverb room types by name, indexed by their type value.
@@ -234,8 +235,20 @@ const char *getEnvironmentName(int type)
 // FUNCTION: BFME2 0x000514E4 size=7 name=?inc@Rva000514E4DwordCounter@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000514EB size=16 name=?notifyOf2DSampleCompletion@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
+// A 2D sample finished; the count never drops below zero.
+void MilesAudioManager::notifyOf2DSampleCompletion()
+{
+	if (m_num2DSamplesPlaying > 0)
+		--m_num2DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x000514FB size=16 name=?notifyOf3DSampleCompletion@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
+// A 3D sample finished; the count never drops below zero.
+void MilesAudioManager::notifyOf3DSampleCompletion()
+{
+	if (m_num3DSamplesPlaying > 0)
+		--m_num3DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x0005150B size=13 name=?rva0005150B@Rva0005150B@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -652,6 +665,16 @@ bool operator<(const AsciiString &left, const AsciiString &right) throw()
 // FUNCTION: BFME2 0x000565B8 size=124 name=?rva000565B8@MilesAudioManager@@QAEXI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00056634 size=60 name=?getProviderIndex@MilesAudioManager@@QBEIABVAsciiString@@@Z evidence=N:ledger tier=A
+unsigned int MilesAudioManager::getProviderIndex(const AsciiString &providerName) const
+{
+	for (unsigned int i = 0; i < m_providerCount; ++i) {
+		if (providerName == m_provider3D[i].name) {
+			return i;
+		}
+	}
+
+	return PROVIDER_ERROR;
+}
 
 // FUNCTION: BFME2 0x00056670 size=70 name=?rva00056670@MilesAudioManager@@QAE_NW4ObjectID@@@Z evidence=?:placeholder tier=A
 

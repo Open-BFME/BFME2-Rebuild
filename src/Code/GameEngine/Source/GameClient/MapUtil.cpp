@@ -11,6 +11,7 @@
 #include "Common/GlobalData.h"
 MapCache *TheMapCache;	// VA 0x00DFF12C
 #include "Common/FileSystem.h"
+#include "Common/INI.h"
 
 bool __stdcall Rva00600695Get(const char *path);
 
@@ -40,6 +41,11 @@ AsciiString MapCache::getMapExtension() const
 // FUNCTION: BFME2 0x0030050E size=286 name=?calcCRC@@YAIVAsciiString@@0@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0030062C size=76 name=?Rva0030062CGet@@YAPAVAsciiString@@XZ evidence=?:placeholder
+AsciiString *Rva0030062CGet()
+{
+	static AsciiString s("LivingWorldScripts");
+	return &s;
+}
 
 // FUNCTION: BFME2 0x00300678 size=76 name=?Rva00300678Get@@YAPAVAsciiString@@XZ evidence=?:placeholder
 
@@ -50,6 +56,19 @@ bool FileSystem::createDirectory(const AsciiString &path)
 }
 
 // FUNCTION: BFME2 0x003006E1 size=199 name=?loadStandardMaps@MapCache@@QAEXXZ evidence=N:ledger
+void MapCache::loadStandardMaps()
+{
+	INI ini;
+	AsciiString fname;
+	fname.format("%s\\%s", getMapDir().str(), "MapCache.ini");
+	try
+	{
+		ini.load(fname, INI_LOAD_OVERWRITE, NULL, INI::parseMapCacheDefinition);
+	}
+	catch (...)
+	{
+	}
+}
 
 // FUNCTION: BFME2 0x003007A8 size=211 name=?copyFromBigToDir@@YAXABVAsciiString@@0@Z evidence=N:ledger
 
@@ -143,6 +162,16 @@ UnicodeString MapMetaData::bfme_getDisplayName(bool includePlayerCount)
 }
 
 // FUNCTION: BFME2 0x00300D0E size=108 name=?rva00300D0E@MapMetaData@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
+UnicodeString MapMetaData::rva00300D0E()
+{
+	UnicodeString name;
+	const char *slash = m_fileName.reverseFind('\\');
+	if (slash)
+		name.translate(slash + 1);
+	else
+		name.translate(m_fileName);
+	return name;
+}
 
 // FUNCTION: BFME2 0x00300D7A size=200 name=?rva00300D7A@Rva00300D7A@@QAE?AVAsciiString@@XZ evidence=?:placeholder
 AsciiString MapCache::getUserMapDir()
@@ -195,6 +224,16 @@ UnicodeString MapMetaData::bfme_getDescriptionFirstLine()
 // FUNCTION: BFME2 0x00301E90 size=50 name=?Rva00301E90@@YA_NPBUBfmeKeySX@@0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003023B8 size=114 name=?rva003023B8@PlayerPosition@@QAEXABVAsciiString@@@Z evidence=?:placeholder
+void PlayerPosition::rva003023B8(const AsciiString &name)
+{
+	AsciiString faction = name;
+	if (!name.startsWith("Faction"))
+	{
+		faction.set("Faction");
+		faction.concat(name);
+	}
+	m_factions.insert(faction);
+}
 
 // FUNCTION: BFME2 0x003024BC size=76 name=?findMap@MapCache@@QAEPBVMapMetaData@@VAsciiString@@@Z evidence=N:ledger
 const MapMetaData *MapCache::findMap(AsciiString mapName)

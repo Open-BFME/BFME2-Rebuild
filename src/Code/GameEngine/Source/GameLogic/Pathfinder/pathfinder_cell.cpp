@@ -6,7 +6,58 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z
 #include "GameLogic/PathfindCell.h"
+#include "Common/Xfer.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x0052D84C size=464 name=?DoXfer@PathfindCell@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:Z
+void PathfindCell::DoXfer(Xfer *xfer)
+{
+	if (!xfer->IsCRC())
+		return;
+
+	if (m_info)
+	{
+		*xfer == m_info->m_pos;
+		*xfer == m_info->m_totalCost;
+		*xfer == m_info->m_costSoFar;
+		for (Int i = 0; i < 5; ++i)
+		{
+			for (PathfindCellObjectLink *link = m_info->m_objectLists[i]; link; link = link->m_next)
+			{
+				ObjectID id = link->m_object->getID();
+				XferObjectID(xfer, &id);
+			}
+		}
+		XferObjectID(xfer, &m_info->m_obstacleID);
+		Int flag0 = m_info->m_flag0;
+		*xfer == flag0;
+		Int flag1 = m_info->m_flag1;
+		*xfer == flag1;
+		Int flag2 = m_info->m_flag2;
+		*xfer == flag2;
+		Int open = m_info->m_open;
+		*xfer == open;
+		Int closed = m_info->m_closed;
+		*xfer == closed;
+	}
+
+	*xfer == m_unk0x08;
+	Int cellType = m_type;
+	*xfer == cellType;
+	Int cellLayer = m_layer;
+	*xfer == cellLayer;
+	Int connectLayer = m_connectLayer;
+	*xfer == connectLayer;
+	Int pinched = m_pinched;
+	*xfer == pinched;
+	Int flag17 = m_flag17;
+	*xfer == flag17;
+	Int flag22 = m_flag22;
+	*xfer == flag22;
+	Int flag23 = m_flag23;
+	*xfer == flag23;
+	Int slopeGrade = m_slopeGrade;
+	*xfer == slopeGrade;
+}
 
 // FUNCTION: BFME2 0x0052DA1C size=71 name=?SetType_Dirty@PathfindCell@@QAE_NH@Z evidence=N:ledger tier=A
 

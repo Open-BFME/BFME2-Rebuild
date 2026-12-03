@@ -92,6 +92,7 @@ extern PlayerList *ThePlayerList;
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
 #include "Common/Recorder.h"
 #include "GameClient/CommandButton.h"
+#include "GameNetwork/GameSlot.h"
 // FUNCTION: BFME2 0x0029A4CA size=119 name=?setFont@SuperweaponInfo@@QAEXABVAsciiString@@H_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 void SuperweaponInfo::setFont(const AsciiString &fontName, int pointSize, bool bold)
 {
@@ -605,6 +606,10 @@ InGameUI::CursorParticle::CursorParticle()
 // FUNCTION: BFME2 0x0029B251 size=6 name=?rva0029B251@Rva0029B251@@QAEPAHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029B257 size=9 name=?isOpen@GameSlot@@QBE_NXZ evidence=N:ledger tier=A
+Bool GameSlot::isOpen() const
+{
+	return m_state == SLOT_OPEN;
+}
 
 // FUNCTION: BFME2 0x0029B2E7 size=44 name=?rva0029B2E7@Rva0029B2E7@@QAEPAV1@XZ evidence=?:placeholder tier=A
 ViewLocation::ViewLocation()

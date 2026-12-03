@@ -8,8 +8,15 @@
 #include "Common/Vector.h"
 #include "GameClient/AptCallbackAdders.h"
 
+class AptScrollBar;
+
+// The scroll bar's destructor reports itself through the first slot and a
+// position change through the second; the base bodies do nothing.
 class AptScrollBarListener
 {
+public:
+	virtual void OnScrollBarDestroyed(AptScrollBar *scrollBar);
+	virtual void OnScrollBarPosChanged(int source, float position);
 };
 
 // One deferred listener call that carries an integer and a float.

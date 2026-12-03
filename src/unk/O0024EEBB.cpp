@@ -270,6 +270,7 @@
 #include "GameLogic/Module/MissileUpdateModuleData.h"
 #include "GameLogic/Module/OathbreakersFadeAwayBehaviorModuleData.h"
 #include "GameLogic/Module/StatusBitsUpgradeModuleData.h"
+#include "GameLogic/Module/GarrisonContainModuleData.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
 // allocates the data and, when an INI block is open, fills it from the class's buildFieldParse table. The bodies
@@ -2096,6 +2097,16 @@ DestroyDieModuleData::DestroyDieModuleData()
 // FUNCTION: BFME2 0x002535A5 size=31 name=?setAll@Rva002535A5Mask@@SAXPAX@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002535C4 size=90 name=?friend_newModuleData@HorseHordeContain@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025363A size=72 name=?parseInitialRoster@GarrisonContainModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void GarrisonContainModuleData::parseInitialRoster(INI *ini, void *instance, void *store, const void *userData)
+{
+	GarrisonContainModuleData *self = static_cast<GarrisonContainModuleData *>(instance);
+	const char *name = ini->getNextToken();
+	const char *countToken = ini->getNextTokenOrNull();
+	Int count = countToken ? ini->scanInt(countToken) : 1;
+	self->m_initialRosterTemplateName.set(name);
+	self->m_initialRosterCount = count;
+}
+
 // FUNCTION: BFME2 0x00253682 size=95 name=??0FireWeaponWhenDamagedBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=A
 // The table retail passes to MultiIniFieldParse::add, read back entry by entry
 // from the image.

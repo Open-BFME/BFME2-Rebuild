@@ -18,6 +18,7 @@
 #include "GameClient/FXParticleSystem/ModuleTemplate.h"
 
 class File;
+class INI;
 class Xfer;
 template <class T> class TrackingPtr;
 
@@ -71,6 +72,8 @@ public:
 	OrthoEmissionVelocityModuleTemplate &operator=(const OrthoEmissionVelocityModuleTemplate &that);
 
 	virtual void writeINI(File &file, unsigned int indent) const;
+
+	void parse(INI *ini);
 };
 
 } // namespace FXParticleSystem

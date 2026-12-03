@@ -24,12 +24,23 @@ class Object;
 class Xfer;
 struct ICoord2D;
 
+class Waypoint;
+class PathfindCell;
+
+// One entry of a cell's object lists (16 bytes): the next link at +0x00 and the object at +0x08
+// (DoXfer 0x0052D84C walks each list and transfers the objects' IDs). The goal manager's cell
+// visitor fills the other two words: the owner's earlier cell at +0x04 and the cell at +0x0C.
+struct PathfindCellObjectLink
+{
+	PathfindCellObjectLink *m_next;					// +0x00
+	PathfindCell *m_ownerNextCell;					// +0x04
+	Object *m_object;								// +0x08
+	PathfindCell *m_cell;							// +0x0C
+};
+
 // The per-search block a cell borrows (Zero Hour's PathfindCellInfo). Only the
 // obstacle ID is placed so far: IsObstaclePresent 0x002E6C23 and the zone-change
 // walk callback 0x002E7261 read +0x28, which is Zero Hour's m_obstacleID offset.
-struct PathfindCellObjectLink;
-class Waypoint;
-
 class PathfindCellInfo
 {
 public:
@@ -42,7 +53,9 @@ public:
 	ObjectID m_obstacleID;							// +0x28
 	// The flag word after the obstacle ID: SetOpen sets and clears bit 3; PutOnClosedList tests and
 	// sets bit 4 and RemoveFromClosedList clears it. Zero Hour has the same pair one bit higher.
-	UnsignedInt m_unkBits0 : 3;						// +0x2C bits 0..2
+	UnsignedInt m_flag0 : 1;						// +0x2C bit 0
+	UnsignedInt m_flag1 : 1;						// +0x2C bit 1
+	UnsignedInt m_flag2 : 1;						// +0x2C bit 2 (DoXfer transfers bits 0..4 one by one)
 	UnsignedInt m_open : 1;							// +0x2C bit 3
 	UnsignedInt m_closed : 1;						// +0x2C bit 4
 	UnsignedInt m_unkBits5 : 27;					// +0x2C bits 5..31
@@ -72,6 +85,7 @@ public:
 	UnsignedInt getType() const { return m_type; }
 	UnsignedInt getLayer() const { return m_layer; }
 	Bool getPinched() const { return m_pinched; }
+	Bool getFlag18() const { return m_flag18; }
 	Bool getFlag22() const { return m_flag22; }
 	Bool getFlag23() const { return m_flag23; }
 	ObjectID getObstacleID() const { return m_info ? m_info->m_obstacleID : INVALID_ID; }

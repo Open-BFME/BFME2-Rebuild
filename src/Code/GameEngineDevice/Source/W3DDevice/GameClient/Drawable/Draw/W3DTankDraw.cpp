@@ -182,6 +182,30 @@ W3DTankDrawModuleData::~W3DTankDrawModuleData()
 }
 
 // FUNCTION: BFME2 0x000CE7B4 size=131 name=?tossEmitters@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::tossEmitters()
+{
+	if (m_treadDebrisLeft)
+	{
+		m_treadDebrisLeft->attachToObject(NULL);
+		m_treadDebrisLeft->destroy();
+		// Dropping the handle unlinks it from the system's handle list before clearing it.
+		if (m_treadDebrisLeft)
+		{
+			m_treadDebrisLeft.unlink();
+			m_treadDebrisLeft.m_system = NULL;
+		}
+	}
+	if (m_treadDebrisRight)
+	{
+		m_treadDebrisRight->attachToObject(NULL);
+		m_treadDebrisRight->destroy();
+		if (m_treadDebrisRight)
+		{
+			m_treadDebrisRight.unlink();
+			m_treadDebrisRight.m_system = NULL;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000CE837 size=297 name=?createEmitters@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

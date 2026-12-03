@@ -1279,6 +1279,41 @@ Bool ScriptConditions::evaluateNamedInsideArea(Parameter *pUnitParm, Parameter *
 }
 
 // FUNCTION: BFME2 0x003E5F73 size=191 name=?evaluatePlayerHasNumberObjectsWithModelCondition@ScriptConditions@@IAE_NPAVParameter@@PAUCondA003E5F73@@PAUCondB003E5F73@@PAUCondC003E5F73@@@Z evidence=N:ledger
+Bool ScriptConditions::evaluatePlayerHasNumberObjectsWithModelCondition(Parameter *pPlayerParm, Parameter *pModelConditionParm, Parameter *pComparisonParm, Parameter *pCountParm)
+{
+	Int mask = TheScriptEngine->rva00357B82(pPlayerParm);
+	Int value = pCountParm->getInt();
+	Int count = 0;
+	Int flag = BitFlags<591>::getSingleBitFromName(pModelConditionParm->getString().str());
+	while (mask)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+		if (player)
+		{
+			count += player->rva002ABD1D(flag, value);
+			// Once the count passes the value, further players cannot change the answer.
+			if (count > value)
+				break;
+		}
+	}
+
+	switch (pComparisonParm->getInt())
+	{
+		case Parameter::LESS_THAN:
+			return count < value;
+		case Parameter::LESS_EQUAL:
+			return count <= value;
+		case Parameter::EQUAL:
+			return count == value;
+		case Parameter::GREATER_EQUAL:
+			return count >= value;
+		case Parameter::GREATER:
+			return count > value;
+		case Parameter::NOT_EQUAL:
+			return count != value;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E6032 size=109 name=?Rva003E6032@@YAHPAVObject@@PAURva003E6032Context@@@Z evidence=?:placeholder
 

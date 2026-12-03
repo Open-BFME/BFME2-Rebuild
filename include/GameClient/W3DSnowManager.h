@@ -31,12 +31,15 @@ public:
 	Bool ReAcquireResources();												// 0x0009390F
 
 	void ReleaseResources();
+	void rva00093457();
 
 private:
 	DX8IndexBufferClass *m_indexBuffer;
 	BfmeResetTextureRef m_snowTexture;
 	IDirect3DVertexBuffer9 *m_vertexBuffer;
-	UnsignedByte m_unrecovered[0x30];
+	UnsignedByte m_unrecovered[0x28];
+	Int m_unk0xA8;															// +0xA8 cleared by reset
+	UnsignedByte m_unrecovered2[0x4];
 };
 typedef char W3DSnowManagerSize[(sizeof(W3DSnowManager) == 0xB0) ? 1 : -1];
 

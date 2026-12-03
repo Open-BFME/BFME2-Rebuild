@@ -3,6 +3,9 @@
 #include "Common/UnicodeString.h"
 #include "GameClient/AptCallbackAdders.h"
 
+class Image;
+class AptPlayer;
+
 namespace StrategicHUD
 {
 class DynamicAutoResolvePlayerPanelMovieClip
@@ -27,12 +30,21 @@ public:
 	void SetPlayerNameString(const UnicodeString &name);
 	void SetPlayerUnitCountString(const UnicodeString &count);
 	void SetPlayerHealth(float health);
-	void PlayHitAnim(float amount);
+	void rva005FB903(int unitCount);
+	void PlayHitAnim(float damage);
 	void PlayReinforceAnim(float amount);
 	void ShowBanner(int index, const Image *image);
 	void HideBanner(int index);
+	void rva005FBBC0(const UnicodeString &playerName);
 
 private:
+	enum State
+	{
+		STATE_ACTIVE,
+		STATE_ELIMINATED,
+		STATE_SURVIVED
+	};
+
 	struct BannerSlot
 	{
 		const Image *m_image;
@@ -44,7 +56,7 @@ private:
 	AsciiString m_name;
 	AptCommandMapAdder m_commands;
 	AptCallbackAdders m_images;
-	int m_state;
+	State m_state;
 	UnicodeString m_playerName;
 	int m_playerColor;
 	const Image *m_playerIcon;

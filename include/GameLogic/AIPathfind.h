@@ -112,6 +112,8 @@ ICoord2D *Rva002E7875WorldToCell(ICoord2D *cell, Bool centerInCell, const Coord3
 // A cell's world position (0x002E79A8): the cell's centre (or near corner when
 // centerInCell is false) at the terrain or layer height.
 Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum layer);
+// The same for a cell that holds an info block: its coordinates and its own layer.
+Coord3D cellToWorld(Bool centerInCell, const PathfindCell *cell);
 
 // Line-walk callback objects. Zero Hour's iterateCellsAlongLine calls a
 // CellAlongLineProc with a void* user block; BFME 2 makes the walk a member
@@ -281,6 +283,9 @@ public:
  void reset(); // 0x002F462C (Zero Hour name; AI::reset calls it first)
  int GetGroundLayer(const Coord3D *);
  bool rva002EDFF9(Object *,Coord3D *);
+	// (map placeholder name; Zero Hour's checkDestination, counting) whether the object's footprint fits on the cell,
+	// counting in allyCount the allies whose goal is in it and, three each, the allies present.
+	Bool rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell, Int *allyCount);
 	Int moveToFirstGroundCellOffWall(Coord3D *position, const Coord3D *towards);	// 0x002EE96B: walks the ground cells from *position towards *towards (0x002EB675, GroundCellCenterStruct) and on success stores the first cell centre off the wall layers into position x and y; map row ?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z (an address spelling)
  bool AdjustDestination(Object *,const LocomotorSet &,Coord3D *,const Coord3D * = 0);
  // Reachability test FlammableUpdate's flee scan asks (0x0023E1D0 family).
@@ -374,6 +379,7 @@ public:
 	void rva0052E914(Int i, Int j, PathfindCell *cell, Bridge *bridge, Bool update, PathfindCell *otherCell, Real otherHeight);
 	void updateBridge(Bridge *bridge, Bool update);
 	void updateLayersAndBridges();
+	void updateZones();					// reclassifies the bridge and wall layers when either is dirty, then lets the zone manager update
 	PathfindLayerEnum getLayerForPosition(Object *obj, Coord3D pos);
 	void ClassifyWall(Object *, Bool);	// 0x0052f63f N:ledger
 

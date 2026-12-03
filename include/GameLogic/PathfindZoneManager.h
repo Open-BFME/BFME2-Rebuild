@@ -22,6 +22,9 @@
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
 
+class PathfindCell;
+class PathfindLayer;
+
 // A block's pair of zone values.
 struct ZoneBlockZones
 {
@@ -119,6 +122,7 @@ public:
 	Bool hasPortals(Int cellX, Int cellY);					// 0x005315C8 (provisional name): the block holds a portal
 	Int GetPortal(Int cellX, Int cellY, Int index);			// 0x0053161A
 	Bool hasZoneChanged(Int cellX, Int cellY);				// 0x00532069 (provisional name): the block's two zone values differ
+	void Update(PathfindCell **map, PathfindLayer *layers, const IRegion2D &extent);	// the ledger's name: recalculates the zones of the map and its layers
 
 	UnsignedByte m_unk0x00[0x0C];				// +0x00, the zone id pool, not recovered
 	CellType m_cells[MAX_ZONES];				// +0x0C, one packed cell per zone
