@@ -25,6 +25,13 @@ int parseWatchdog(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B94D6 size=27 name=?parseRif@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int parseRif(char *args[], int num)
+{
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_unk0x11C9[0] = true;
+	BFME2CommandFlags |= 0x100000;
+	return 1;
+}
 // FUNCTION: BFME2 0x003B94F1 size=11 name=?parseNoWatchdog@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int parseNoWatchdog(char *args[], int num)
 {
