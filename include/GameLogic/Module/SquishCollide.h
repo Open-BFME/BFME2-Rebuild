@@ -20,6 +20,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class INI;
 
 // CollideModule ends at 0x14; this class's members follow it.
 typedef char SquishCollide_base_size[(sizeof(CollideModule) == 0x14) ? 1 : -1];
@@ -29,6 +30,7 @@ class SquishCollide : public CollideModule
 public:
 	SquishCollide(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+	static ModuleData *friend_newModuleData(INI *ini);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~SquishCollide();
 	virtual void onCollide(Object *other, const Coord3D *loc, const Coord3D *normal);	// override: onCollide slot 0 at +0x10 (0x004BBA65)
