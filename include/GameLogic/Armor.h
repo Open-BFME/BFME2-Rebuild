@@ -52,6 +52,7 @@ class DamageFX;
 class ArmorTemplateSet
 {
 public:
+	void clear();														// 0x006E00A0
 	UnsignedInt m_unk0x0;			// +0x0 (not read by validateArmorAndDamageFX)
 	AsciiString m_armorName;		// +0x4
 	DamageFX *m_damageFX;			// +0x8

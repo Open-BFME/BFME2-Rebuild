@@ -6,3 +6,12 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x006E00A0 size=11 name=?clear@ArmorTemplateSet@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "GameLogic/Armor.h"
+#include <string.h>
+
+void ArmorTemplateSet::clear()
+{
+	// Retail clears all three 32-bit fields, including the string's null representation.
+	memset(this, 0, sizeof(*this));
+}
+
