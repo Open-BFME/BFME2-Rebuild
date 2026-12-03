@@ -211,6 +211,7 @@ public:
 	// to the helper 0x002636F6 and returns its Real.
 	Real rva00263763(const void *other) const;
 	Real getDistanceSquaredToObject(const Object *other) const;	// 0x0044E6B8 (this+0x38, other and other+0x38 go to the geometry-aware distance 0x0028ED19; SpecialAbilityUpdate::isWithinStartAbilityRange 0x0044F28E)
+	char rva00294815();	// the object's crusher level; PorcupineFormationBodyModule's body query compares it with CrusherLevelResisted
 	Object *getCurrentVictim() const;	// 0x0028ACA0: m_ai's current victim (AIUpdateInterface::getCurrentVictim 0x00268D71) when m_ai slot 111 (+0x1BC) answers true, else NULL; map row ?rva0028ACA0@Object@@QBEPAV1@XZ (?:placeholder)
 	// 0x0028DCC4 (map placeholder name): registers the object with the
 	// partition and collision managers (the counterpart of 0x0028BAC0).

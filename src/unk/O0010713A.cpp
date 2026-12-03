@@ -15,10 +15,28 @@
 // FUNCTION: BFME2 0x00107152 size=27 name=?rva00107152@Rva00107152@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0010716D size=127 name=?ReAcquireResources@W3DProjectedShadowManager@@QAE_NXZ evidence=N:ledger tier=B hypothesis:Z
+Bool W3DVolumetricShadowManagerV2::ReAcquireResources()
+{
+	if (m_vertexBuffer == NULL)
+		m_vertexBuffer = new DX8VertexBufferClass(D3DFVF_XYZ, 30000, DX8VertexBufferClass::USAGE_DYNAMIC);
+	if (m_indexBuffer == NULL)
+		m_indexBuffer = new DX8IndexBufferClass(30000, DX8IndexBufferClass::USAGE_DYNAMIC);
+	return true;
+}
 
 // FUNCTION: BFME2 0x001071EC size=17 name=?h000217DD@GenBeta@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void W3DVolumetricShadowManagerV2::hideAll()
+{
+	for (W3DVolumetricShadowListNode *shadow = m_shadowList; shadow != NULL; shadow = shadow->m_next)
+		shadow->m_enabled = false;
+}
 
 // FUNCTION: BFME2 0x001071FD size=17 name=?h00005592@GenBeta@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void W3DVolumetricShadowManagerV2::showAll()
+{
+	for (W3DVolumetricShadowListNode *shadow = m_shadowList; shadow != NULL; shadow = shadow->m_next)
+		shadow->m_enabled = true;
+}
 
 // FUNCTION: BFME2 0x0010720E size=187 name=?InitDeviceForShadowPass@W3DVolumetricShadowManagerV2@@QAEXH@Z evidence=N:ledger tier=B hypothesis:Z
 void W3DVolumetricShadowManagerV2::InitDeviceForShadowPass(Int invert)
@@ -58,4 +76,11 @@ void W3DVolumetricShadowManagerV2::InitDeviceForShadowPass(Int invert)
 }
 
 // FUNCTION: BFME2 0x001072C9 size=125 name=?rva001072C9@W3DProjectedShadowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void W3DVolumetricShadowManagerV2::lockBuffers()
+{
+	m_vertexLock = new VertexBufferClass::WriteLockClass(m_vertexBuffer, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
+	m_indexLock = new IndexBufferClass::WriteLockClass(m_indexBuffer, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
+	m_vertexCount = 30000;
+	m_indexCount = 30000;
+}
 

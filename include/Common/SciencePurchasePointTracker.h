@@ -30,6 +30,7 @@
 
 class ExperienceScalarTable;
 class RankInfo;
+class Xfer;
 
 class SciencePurchasePointTracker
 {
@@ -46,6 +47,9 @@ public:
 	Int getSciencePurchasePoints() const { return m_sciencePurchasePoints; }
 	Real getSkillPoints() const { return m_skillPoints; }
 	Int getRankLevel() const { return m_rankLevel; }
+	void xfer(Xfer *xfer);						// 0x00380499
+	void refreshRankLimits();					// 0x0038020D: refills +0x20 and +0x24 from the current rank's tables
+	Int getRankLevelForSciencePoints(Int points);	// 0x00380459: the lowest rank whose cumulative grants reach points, or 0
 	Int getRankLevelLimit();	// 0x003802DF (the map spells it ?getRankLevelLimit@SciencePurchasePointTracker@@QAEHXZ, non-const; ScriptConditions 0x003E4519 compares the rank level with it)
 
 	void *m_unk0x04;							// +0x04 resetRank takes the intrinsic points from its +4
