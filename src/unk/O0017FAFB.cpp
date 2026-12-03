@@ -21,6 +21,14 @@ unsigned int HierarchyAsset::Factory::GetMemorySize(void)
 }
 
 // FUNCTION: BFME2 0x0017FB0F size=50 name=??4HTreePrototypeOwner@@QAEAAV0@ABVHierarchyPrototypeRef@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+HTreePrototypeOwner &HTreePrototypeOwner::operator=(const HierarchyPrototypeRef &ref)
+{
+	if (ref.Peek_Factory() && ref.Peek_Factory()->GetTypeId() != TYPE_ID)
+		Clear();
+	else
+		AssetHandle::operator=(ref);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0017FB8E size=6 name=?Rva0017FB8EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 unsigned int HierarchyAsset::Factory::GetTypeId(void)
@@ -29,6 +37,10 @@ unsigned int HierarchyAsset::Factory::GetTypeId(void)
 }
 
 // FUNCTION: BFME2 0x0017FBED size=49 name=??0HTreePrototypeOwner@@QAE@ABVHierarchyPrototypeRef@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+HTreePrototypeOwner::HTreePrototypeOwner(const HierarchyPrototypeRef &ref)
+{
+	*this = ref;
+}
 
 // FUNCTION: BFME2 0x0017FC1E size=94 name=?Get@HierarchyAsset@@SA?AVHTreePrototypeOwner@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 
