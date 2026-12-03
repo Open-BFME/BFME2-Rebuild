@@ -23,6 +23,7 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
+#include "Common/ThingFactory.h"
 #include "Common/Player.h"
 #include "GameLogic/Module/ProductionUpdate.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
@@ -43,7 +44,17 @@ const char *BuildableStatusNames[] = { "Yes", "Ignore_Prerequisites", "No", "Onl
 
 // FUNCTION: BFME2 0x0033A43E size=6 name=?Rva0033A43EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0033A444 size=8 name=?get@Rva0033A444WordIntField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+Int ThingTemplate::getBuildCost() const
+{
+	return m_buildCost;
+}
+
 // FUNCTION: BFME2 0x0033A44C size=7 name=?get@Rva0033A44CFloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+Real ThingTemplate::getBuildTime() const
+{
+	return m_buildTime;
+}
+
 // FUNCTION: BFME2 0x0033A453 size=66 name=?satisfies@UpgradeMaskType@@QBE_NPBU1@0@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-contiguity-shared-data
 Bool UpgradeMaskType::satisfies(const UpgradeMaskType *required, const UpgradeMaskType *forbidden) const
 {
@@ -467,6 +478,13 @@ Bool ThingTemplate::isEquivalentTo(const ThingTemplate *tt) const
 }
 
 // FUNCTION: BFME2 0x0033BC53 size=23 name=?Rva0033BC53Get@@YAPBVImage@@PAVThingTemplate@@PAX@Z evidence=?:placeholder tier=A
+// The portrait counterpart of getButtonImage above: nothing without both a template and an object.
+const Image *getSelectedPortraitImage(ThingTemplate *thingTemplate, Object *object)
+{
+	if (thingTemplate == NULL || object == NULL)
+		return NULL;
+	return thingTemplate->getSelectedPortraitImage();
+}
 
 // FUNCTION: BFME2 0x0033BC6A size=230 name=?parseFlammability@ThingTemplate@@KAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
@@ -529,6 +547,13 @@ void ThingTemplate::resolveNames()
 }
 
 // FUNCTION: BFME2 0x0033C396 size=38 name=?bfmeGo975D@BfmeD975@@QAEDH@Z evidence=N:ledger tier=A
+Bool ThingTemplate::isEquivalentToTemplateNamed(const AsciiString &name)
+{
+	const ThingTemplate *other = TheThingFactory->findTemplate(name);
+	if (other)
+		return isEquivalentTo(other);
+	return false;
+}
 
 // FUNCTION: BFME2 0x0033C807 size=67 name=?clearModuleDataWithTag@ModuleInfo@@QAE_NABVAsciiString@@AAV2@@Z evidence=N:ledger tier=A
 Bool ModuleInfo::clearModuleDataWithTag(const AsciiString &tagToClear, AsciiString &clearedModuleNameOut)
@@ -693,6 +718,10 @@ void ThingTemplate::parseReplaceModule(INI *ini, void *instance, void *, const v
 // FUNCTION: BFME2 0x0033DDA1 size=713 name=??1ThingTemplate@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0033E06A size=22 name=?rva0033E06A@Rva0033E06A@@QAEXPAURva0033E06AArg@@@Z evidence=?:placeholder tier=A
+void ThingTemplate::addEquivalentTo(const ThingTemplate *other)
+{
+	m_equivalentTo.push_back(other->m_name);
+}
 
 // FUNCTION: BFME2 0x0033E102 size=123 name=?rva0033E102@@YAXPAXPAVThingTemplate@@@Z evidence=?:placeholder tier=A
 

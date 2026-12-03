@@ -5,8 +5,12 @@
 #include "Common/Coord3D.h"
 #include "Common/GameType.h"
 #include "Common/Vector.h"
+#include "GameLogic/AITarget.h"
 
 class Xfer;
+
+// The map spells the target type of the path builder Rva005AA55DRecord.
+struct Rva005AA55DRecord : public AITarget {};
 
 class AIFlankAttackTacticImp
 {
@@ -15,6 +19,8 @@ public:
     AIFlankAttackTacticImp() throw();
 
     void DoXfer(Xfer *xfer);
+    // Builds the flanking path from the start point to the goal.
+    void rva005AA2D9(Rva005AA55DRecord *target, const Coord3D *start, const Coord3D *goal);
 
     // 0x005AA0CA consumes and increments this index as it fetches the next path point.
     UnsignedInt m_nextWaypoint;
