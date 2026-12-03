@@ -86,6 +86,7 @@ extern PlayerList *ThePlayerList;
 #include "Common/ICoord2D.h"
 #include "Common/MessageStream.h"
 #include "GameClient/Mouse.h"
+#include "Common/Radar.h"
 #include "GameClient/SuperweaponInfo.h"
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
@@ -159,6 +160,25 @@ void InGameUI::setRadiusCursorNone()
 }
 
 // FUNCTION: BFME2 0x0029A661 size=203 name=?handleRadiusCursor@InGameUI@@IAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void InGameUI::handleRadiusCursor()
+{
+	if (!m_radiusDecal.m_empty) {
+		const MouseIO *mouseIO = &TheMouse->m_currMouse;
+		Coord3D pos;
+		Bool radarOn = TheRadar->isRadarForced()
+			|| (!TheRadar->isRadarHidden()
+				&& ThePlayerList->getLocalPlayer()
+				&& ThePlayerList->getLocalPlayer()->hasRadar());
+		if (!radarOn || !TheRadar->screenPixelToWorld(&mouseIO->pos, &pos)) {
+			TheTacticalView->screenToTerrain(&mouseIO->pos, &pos, false);
+			if (TheShroudManager && ThePlayerList
+				&& TheShroudManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), &pos))
+				TheTacticalView->screenToTerrain(&mouseIO->pos, &pos, true);
+		}
+		m_radiusDecal.setPosition(pos);
+		m_radiusDecal.update();
+	}
+}
 
 // FUNCTION: BFME2 0x0029A72C size=59 name=?updateOrderDisplayMode@InGameUI@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::updateOrderDisplayMode(){

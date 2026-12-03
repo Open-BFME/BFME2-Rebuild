@@ -70,6 +70,7 @@ public:
 	virtual const char *GetSnapshotName() const;		// 0x00409353
 	virtual void xfer(Xfer *xfer);
 
+	ObjectID getID() const { return m_id; }
 	const UnicodeString &getName() const { return m_name; }
 	Int getHeroClass() const { return m_heroClass; }
 	Int getHeroSubclass() const { return m_heroSubclass; }

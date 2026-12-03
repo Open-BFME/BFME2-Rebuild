@@ -50,6 +50,8 @@ public:
 	void buildPolygonNeighbors(void);
 
 protected:
+	Bool allocateNeighbors(Int numPolys);
+	void deleteNeighbors(void);
 	PolyNeighbor *GetPolyNeighbor(Int polyIndex);
 
 	MeshClass *m_mesh;

@@ -10,6 +10,7 @@
 #include "Common/GameLOD.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/W3DHordeModelDraw.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0007894E size=61 name=?rva0007894E@W3DHordeModelDrawManager@@QAE_NPAVRva0007894EOuter@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0007898B size=21 name=?Rva0007898BClear@@YGXPAVRva000789A0Outer@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -39,6 +40,16 @@ const char *W3DHordeModelDraw::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x00078BBB size=51 name=?xfer@W3DHordeModelDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DHordeModelDraw::xfer(Xfer *xfer)
+{
+	W3DScriptedModelDraw::xfer(xfer);
+	// A light CRC covers only the base draw.
+	if (!xfer->IsLightCRC())
+	{
+		*xfer == m_unk0x2EC;
+		xfer->Version1();
+	}
+}
 
 // FUNCTION: BFME2 0x00078BEE size=6 name=?Rva00078BEEGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -11,6 +11,8 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/Xfer.h"
+#include "Common/OrnamentData.h"
+#include "GameLogic/Module/FadeAndDieOrnamentUpdateModuleData.h"
 // FUNCTION: BFME2 0x003A433B size=6 name=?name@Rva003A433BNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *FadeAndDieOrnamentUpdate::GetSnapshotName() const
 {
@@ -34,6 +36,15 @@ NameKeyType FadeAndDieOrnamentUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x003A439D size=79 name=??0FadeAndDieOrnamentUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+FadeAndDieOrnamentUpdate::FadeAndDieOrnamentUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	m_envelope.init();
+	const FadeAndDieOrnamentUpdateModuleData *data = static_cast<const FadeAndDieOrnamentUpdateModuleData *>(m_moduleData);
+	m_unk0x20 = ObjectID(0);
+	m_unk0x24 = 0.0f;
+	m_envelope = data->m_envelope;
+}
 
 // FUNCTION: BFME2 0x003A4408 size=84 name=?xfer@Rva003A4322@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void FadeAndDieOrnamentUpdate::xfer(Xfer *xfer)

@@ -161,6 +161,37 @@ struct PathfindMoveCheck
 };
 typedef char PathfindMoveCheckSize[(sizeof(PathfindMoveCheck) == 0x10) ? 1 : -1];
 
+// Zero Hour's movement-check block: the cell and the mover's footprint going
+// in, what checkForMovement found coming out. BFME 2 adds the ignored
+// obstacle and a copy of the mover's PathfindMoveCheck.
+struct TCheckMovementInfo
+{
+	TCheckMovementInfo();
+	// Input
+	ICoord2D cell;
+	PathfindLayerEnum layer;
+	Int radius;
+	Bool centerInCell;
+	Bool considerTransient;
+	UnsignedInt acceptableSurfaces;
+	ObjectID ignoreObstacleID;
+	PathfindMoveCheck moveCheck;
+	// Output
+	Int allyFixedCount;
+	Bool enemyFixed;
+	Bool allyMoving;
+	Bool allyGoal;
+	Int blocked;					// nonzero refuses the cell outright
+};
+typedef char TCheckMovementInfoSize[(sizeof(TCheckMovementInfo) == 0x38) ? 1 : -1];
+typedef char TCheckMovementInfoMoveCheck[(offsetof(TCheckMovementInfo, moveCheck) == 0x1C) ? 1 : -1];
+
+// Zero Hour's getRadiusAndCenter: the mover's footprint in cells, halved, and
+// whether it is centred in a cell (an odd footprint).
+void getRadiusAndCenter(const Object *obj, Int *iRadius, Bool *center);
+// The mover's footprint in cells (at least one).
+Int getCellDiameter(const Object *obj);
+
 // AdjustFlingDestination's walk block (the wrapper 0x002EB4A0, the walk
 // 0x002E85AD with the test inline; retail keeps the out-of-line test 0x002E7D6D
 // and constructor 0x002E7D3F as well, so both are ordinary out-of-line members): stops on an impassable cell, a cell the
@@ -253,7 +284,7 @@ public:
 	Int moveToFirstGroundCellOffWall(Coord3D *position, const Coord3D *towards);	// 0x002EE96B: walks the ground cells from *position towards *towards (0x002EB675, GroundCellCenterStruct) and on success stores the first cell centre off the wall layers into position x and y; map row ?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z (an address spelling)
  bool AdjustDestination(Object *,const LocomotorSet &,Coord3D *,const Coord3D * = 0);
  // Reachability test FlammableUpdate's flee scan asks (0x0023E1D0 family).
- bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,int);
+ bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,const LocomotorSet *);
  // Re-settles an object's pathfind layer (PhysicsBehavior::update 0x0039114B).
  void AdjustLayer(Object *obj);
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);

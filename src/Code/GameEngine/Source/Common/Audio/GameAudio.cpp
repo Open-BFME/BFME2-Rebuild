@@ -22,3 +22,8 @@ AudioManager *TheAudio = 0;
 
 // FUNCTION: BFME2 0x0004171A size=287 name=?parseAudioSettingsDefinition@INI@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:name:Z
 
+
+int GameMakeColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
+{
+	return (a << 24) | (r << 16) | (g << 8) | b;
+}

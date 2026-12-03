@@ -4,9 +4,42 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/Player.h"
+#include "Common/PlayerTemplate.h"
+#include "Common/ThingFactory.h"
+#include "Common/UnitRevivalTracker.h"
+#include "GameClient/ControlBar.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/BuildableHeroListUpgrade.h"
 // FUNCTION: BFME2 0x004B837F size=83 name=?upgradeImplementation@BuildableHeroListUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void BuildableHeroListUpgrade::upgradeImplementation()
+{
+	Player *player = getObject()->getControllingPlayer();
+	const _STL::vector<AsciiString> &heroes = player->m_playerTemplate->m_buildableRingHeroesMP;
+	for (_STL::vector<AsciiString>::const_iterator it = heroes.begin(); it != heroes.end(); ++it)
+	{
+		const ThingTemplate *hero = TheThingFactory->findTemplate(*it);
+		player->m_unitRevivalTracker.addInitialBuildUnit(hero, player);
+	}
+	TheControlBar->markUIDirty();
+	UpgradeModule::rva004CE4A0();
+}
 
 // FUNCTION: BFME2 0x004B83D2 size=178 name=?rva004B83D2@BuildableHeroListUpgrade@@IAEXPBVThingTemplate@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004B8484 size=102 name=?upgradeRemovalImplementation@BuildableHeroListUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
+void BuildableHeroListUpgrade::upgradeRemovalImplementation()
+{
+	Player *player = getObject()->getControllingPlayer();
+	const _STL::vector<AsciiString> &heroes = player->m_playerTemplate->m_buildableRingHeroesMP;
+	UnitRevivalTracker &tracker = player->m_unitRevivalTracker;
+	for (_STL::vector<AsciiString>::const_iterator it = heroes.begin(); it != heroes.end(); ++it)
+	{
+		const ThingTemplate *hero = TheThingFactory->findTemplate(*it);
+		rva004B83D2(hero);
+		tracker.removeBuildUnit(hero);
+	}
+	TheControlBar->markUIDirty();
+	UpgradeModule::rva004CE4A8();
+}

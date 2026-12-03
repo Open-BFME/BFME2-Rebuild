@@ -106,19 +106,4 @@ private:
 };
 // SIZE 0x04
 
-
-inline NameKeyType Dict::getNthKey(Int index) const
-{
-	if (m_data && index >= 0 && index < m_data->m_used)
-		return (NameKeyType)(m_data->m_pairs[index].m_nameAndType >> 8);
-	return (NameKeyType)0;
-}
-
-inline Dict::DataType Dict::getNthType(Int index) const
-{
-	if (m_data && index >= 0 && index < m_data->m_used)
-		return (DataType)(m_data->m_pairs[index].m_nameAndType & 0xff);
-	return DICT_NONE;
-}
-
 #endif

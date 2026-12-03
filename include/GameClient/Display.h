@@ -1,6 +1,7 @@
 #pragma once
 #include "Common/SubsystemInterface.h"
 #include "Common/AsciiString.h"
+#include "Common/GameType.h"
 #include "Common/UnicodeString.h"
 #include <stdio.h>
 class View;
@@ -65,7 +66,7 @@ public:
     virtual void setClipRegion(IRegion2D *) = 0;
     virtual bool isClippingEnabled() = 0;
     virtual void enableClipping(bool) = 0;
-    virtual void slot45() = 0;
+    virtual void setTimeOfDay(TimeOfDay tod) = 0;
     virtual void slot46() = 0;
     virtual void createLightPulse(const Coord3D *, const RGBColor *, float, float, unsigned int, unsigned int) = 0;
     virtual void slot48(float) = 0;
@@ -74,7 +75,7 @@ public:
     virtual void slot51(float, float, float, float) = 0;
     virtual void slot52(float) = 0;
     virtual void slot53() = 0;
-    virtual void slot54() = 0;
+    virtual void slot54(float, float, float, float, float, int, int) = 0;
     virtual void slot55() = 0;
     virtual void drawOpenRect(float, float, float, float, float, unsigned int) = 0;
     virtual void drawFillRect(float, float, float, float, unsigned int) = 0;
@@ -132,8 +133,8 @@ public:
     void rva0025D2F6();	// 0x0025D2F6: clears the three image slots, the text offsets and the cinematic text (the map spells it with class W3DDisplay; Display::reset 0x0025D9E3 calls it on its own this)
     void rva0025D358(UnicodeString, float, float, int, int, int);
     void rva00049F94(AsciiString);
-    void SetMovieImage(int, int, float, float, float, float);
-    void SetStaticImage(int, int, float, float, float, float);
+    void SetMovieImage(Image *, int, float, float, float, float);
+    void SetStaticImage(Image *, int, float, float, float, float);
     int rva0025C4A4(int);
     void rva0025C776(int, float, float, float, float, int, int);
     void DrawStaticImage(int, int);
@@ -173,13 +174,14 @@ protected:
     // Three full-screen image slots (SetMovieImage 0x0025C6E2 and SetStaticImage 0x0025C72C fill one,
     // DrawStaticImage 0x0025D33B draws one through the slot's own method 0x0025C829).
     struct ImageSlot {
-        int image;           // +0x00
+        Image *image;        // +0x00
         float left;          // +0x04
         float top;           // +0x08
         float right;         // +0x0C
         float bottom;        // +0x10
         int kind;            // +0x14 1 = movie, 2 = static
         void draw(Display *display, int mode);   // 0x0025C829 (the map still spells it rva0025C829@Rva0025C6E2Elem with a W3DDisplay parameter)
+        void draw(Display *display, int mode, int color);
     };
     ImageSlot m_imageSlots[3];       // +0x68
     UnicodeString fieldB0;

@@ -42,6 +42,10 @@ void parseFloodMember(INI *ini, void *instance, void *store, const void *userDat
 	static_cast<FloodUpdateModuleData *>(instance)->m_members.push_back(member);
 }
 // FUNCTION: BFME2 0x0048E09F size=85 name=??0FloodUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+FloodUpdate::FloodUpdate(Thing *thing, const ModuleData *moduleData) : UpdateModule(thing, moduleData)
+{
+	m_membersCreated = false;
+}
 // FUNCTION: BFME2 0x0048E0F4 size=6 name=?GetSnapshotName@FloodUpdate@@MBEPBDXZ evidence=N:ledger
 const char *FloodUpdate::GetSnapshotName() const
 {

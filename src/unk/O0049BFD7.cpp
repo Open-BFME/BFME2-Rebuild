@@ -46,7 +46,7 @@ NameKeyType RadiateFearUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x0049C022 size=39 name=?getUpgradeActivationMasks@RadiateFearUpdate@@MBEXAAUUpgradeMaskType@@0@Z evidence=N:ledger
 void RadiateFearUpdate::getUpgradeActivationMasks(UpgradeMaskType &activation, UpgradeMaskType &conflicting) const
 {
-	const UpgradeMuxData *mux = &((const RadiateFearUpdateModuleData *)getModuleData())->m_upgradeMuxData;
+	const UpgradeMuxData *mux = &getRadiateFearUpdateModuleData()->m_upgradeMuxData;
 	activation = mux->m_triggeredBy;
 	conflicting = mux->m_conflictsWith;
 }
@@ -54,12 +54,20 @@ void RadiateFearUpdate::getUpgradeActivationMasks(UpgradeMaskType &activation, U
 // FUNCTION: BFME2 0x0049C049 size=15 name=?performUpgradeFX@RadiateFearUpdate@@MAEXXZ evidence=N:ledger
 void RadiateFearUpdate::performUpgradeFX()
 {
-	((const RadiateFearUpdateModuleData *)getModuleData())->m_upgradeMuxData.performUpgradeFX(getObject());
+	getRadiateFearUpdateModuleData()->m_upgradeMuxData.performUpgradeFX(getObject());
 }
 
 // FUNCTION: BFME2 0x0049C058 size=10 name=?get@Rva0049C058ByteChase32Field@@QBEEXZ evidence=?:placeholder
+Bool RadiateFearUpdate::requiresAllActivationUpgrades() const
+{
+	return getRadiateFearUpdateModuleData()->m_upgradeMuxData.m_requiresAllTriggers;
+}
 
 // FUNCTION: BFME2 0x0049C062 size=10 name=?get@Rva0049C062ByteChase32Field@@QBEEXZ evidence=?:placeholder
+Bool RadiateFearUpdate::requiresAllConflictingUpgrades() const
+{
+	return getRadiateFearUpdateModuleData()->m_upgradeMuxData.m_requiresAllConflictingTriggers;
+}
 
 // FUNCTION: BFME2 0x0049C06C size=120 name=??0RadiateFearUpdateModuleData@@QAE@XZ evidence=N:ledger
 
@@ -75,7 +83,7 @@ RadiateFearUpdate::RadiateFearUpdate(Thing *thing, const ModuleData *moduleData)
 	UpdateModule(thing, moduleData)
 {
 	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
-	if (((const RadiateFearUpdateModuleData *)getModuleData())->m_initiallyActive)
+	if (getRadiateFearUpdateModuleData()->m_initiallyActive)
 		giveSelfUpgrade();
 }
 

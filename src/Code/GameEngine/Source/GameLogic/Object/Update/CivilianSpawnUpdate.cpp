@@ -55,9 +55,6 @@ CivilianSpawnUpdateModuleData::CivilianSpawnUpdateModuleData()
 }
 
 // FUNCTION: BFME2 0x0047FABF size=63 name=??1CivilianSpawnUpdateModuleData@@UAE@XZ evidence=N:ledger tier=A
-CivilianSpawnUpdateModuleData::~CivilianSpawnUpdateModuleData()
-{
-}
 
 // FUNCTION: BFME2 0x0047FAFE size=761 name=?update@CivilianSpawnUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=A
 

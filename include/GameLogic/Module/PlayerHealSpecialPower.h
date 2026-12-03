@@ -41,6 +41,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
+#include "GameLogic/Module/PlayerHealSpecialPowerModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -59,6 +60,9 @@ public:
 	virtual void doSpecialPowerAtObject(Object *object, unsigned int commandOptions);	// override: doSpecialPowerAtObject slot 11 at +0x10 (0x004C8175)
 	virtual void doSpecialPowerAtLocation(const Coord3D *location, unsigned int commandOptions);	// override: doSpecialPowerAtLocation slot 12 at +0x10 (0x004C8155)
 	void rva004C8095(const Coord3D *position);	// (map: placeholder; the three do-special-power overrides call it after the base's)
+	void rva004C7F5C(Object *target);	// heals one object in range (map: placeholder; rva004C8095 calls it per object found)
+
+	const PlayerHealSpecialPowerModuleData *getPlayerHealSpecialPowerModuleData() const { return static_cast<const PlayerHealSpecialPowerModuleData *>(m_moduleData); }
 
 protected:
 	virtual const char *GetSnapshotName() const;

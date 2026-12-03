@@ -28,6 +28,7 @@ class SortingRendererClass;
 class Vector2;
 class Vector3;
 class Vector4;
+struct VertexFormatXYZDUV2;
 struct IDirect3DVertexBuffer9;
 struct VertexFormatXYZNDUV2;
 struct VertexFormatXYZDUV1;
@@ -74,6 +75,7 @@ public:
 		~AppendLockClass();												// 0x00139530
 
 		void *Get_Vertex_Array(void) { return Vertices; }
+		VertexFormatXYZDUV2 *Get_Dual_Textured_Vertex_Array(void) { return static_cast<VertexFormatXYZDUV2 *>(Vertices); }
 	};
 
 protected:

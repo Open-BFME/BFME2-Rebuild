@@ -68,6 +68,7 @@ public:
 	ShaderClass Get_Shader(int pidx, int pass = 0) const { return CurMatDesc->Get_Shader(pidx, pass); }
 	ShaderClass Get_Single_Shader(int pass = 0) const { return CurMatDesc->Get_Single_Shader(pass); }
 	bool Has_Material_Array(int pass = 0) const { return CurMatDesc->Has_Material_Array(pass); }
+	bool Has_Texture_Array(int pass, int stage) const;
 	unsigned int *Get_Color_Array(int array, bool create = true) { return CurMatDesc->Get_Color_Array(array, create); }
 	Vector2 *Get_UV_Array_By_Index(int index, bool create = true) { return CurMatDesc->Get_UV_Array_By_Index(index, create); }
 	VertexMaterialClass *Peek_Material(int vidx, int pass = 0) const { return CurMatDesc->Peek_Material(vidx, pass); }
@@ -84,6 +85,7 @@ public:
 
 	void Replace_VertexMaterial(VertexMaterialClass *vmat, VertexMaterialClass *new_vmat);	// 0x00172D40
 	void Make_Geometry_Unique(void);						// 0x00172070
+	int Compute_Ram_Size(void);							// 0x001880E0 (hides MeshGeometryClass's)
 	// Skinned positions (and normals) for the htree's current pose.
 	void get_deformed_vertices(Vector3 *dst_vert, Vector3 *dst_norm, const HTreeClass *htree);	// 0x0016BF40
 	void get_deformed_vertices(Vector3 *dst_vert, const HTreeClass *htree);		// 0x0016B680

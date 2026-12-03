@@ -11,6 +11,7 @@
 #include "GameLogic/GameLogic.h"
 #include "GameClient/Display.h"
 #include "GameClient/W3DDisplay.h"
+#include "WW3D2/Render2DClass.h"
 #include "GameLogic/ObjectIterator.h"
 #include "GameClient/DisplayString.h"
 #include "Common/BitFlagsIO.h"
@@ -29,7 +30,21 @@ RTS3DScene *W3DDisplay::m_3DScene = 0;
 
 // FUNCTION: BFME2 0x00042FE4 size=20 name=?test@Rva00042FE4@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004300D size=23 name=?Rva0004300DGet@@YA_JXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+__int64 Rva0004300DGet()
+{
+	LARGE_INTEGER counter;
+	QueryPerformanceCounter(&counter);
+	return counter.QuadPart;
+}
+
 // FUNCTION: BFME2 0x00043024 size=23 name=?Rva00043024Get@@YA_JXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+__int64 Rva00043024Get()
+{
+	LARGE_INTEGER frequency;
+	QueryPerformanceFrequency(&frequency);
+	return frequency.QuadPart;
+}
+
 // FUNCTION: BFME2 0x00043073 size=85 name=?rva00043073@Rva00043073@@QAEXMMM_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000430C8 size=98 name=?clipCursorToClient@@YAXXZ evidence=N:ledger tier=B hypothesis:cohesion
@@ -55,8 +70,18 @@ void clipCursorToClient()
 // FUNCTION: BFME2 0x00043240 size=256 name=?setDisplayMode@W3DDisplay@@UAE_NIII_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00043340 size=108 name=?setWidth@W3DDisplay@@UAEXI@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DDisplay::setWidth(UnsignedInt width)
+{
+	Display::setWidth(width);
+	m_2DRender->Set_Coordinate_Range(RectClass(0, 0, getWidth(), getHeight()));
+}
 
 // FUNCTION: BFME2 0x000433AC size=108 name=?setHeight@W3DDisplay@@UAEXI@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DDisplay::setHeight(UnsignedInt height)
+{
+	Display::setHeight(height);
+	m_2DRender->Set_Coordinate_Range(RectClass(0, 0, getWidth(), getHeight()));
+}
 
 // FUNCTION: BFME2 0x00043418 size=249 name=?reset@W3DDisplay@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -67,6 +92,50 @@ void clipCursorToClient()
 // FUNCTION: BFME2 0x0004378D size=20 name=?method@Rva0004378D@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000437A1 size=221 name=?updateAverageFPS@W3DDisplay@@QAEXXZ evidence=N:ledger tier=A
+void W3DDisplay::updateAverageFPS()
+{
+	const Real MaximumFrameTimeCutoff = 0.5f;
+	const Int FPS_HISTORY_SIZE = 30;
+
+	static Int64 lastUpdateTime64 = 0;
+	static Int historyOffset = 0;
+	static Int numSamples = 0;
+	static double fpsHistory[FPS_HISTORY_SIZE];
+
+	Int64 freq64 = Rva00043024Get();
+	Int64 time64 = Rva0004300DGet();
+
+	Int64 timeDiff = time64 - lastUpdateTime64;
+	double elapsedSeconds = (double)timeDiff / (double)freq64;
+
+	if (elapsedSeconds <= MaximumFrameTimeCutoff)
+	{
+		if (historyOffset >= FPS_HISTORY_SIZE)
+			historyOffset = 0;
+
+		double currentFPS = 1.0 / elapsedSeconds;
+		fpsHistory[historyOffset++] = currentFPS;
+		numSamples++;
+		if (numSamples > FPS_HISTORY_SIZE)
+			numSamples = FPS_HISTORY_SIZE;
+	}
+
+	if (numSamples)
+	{
+		Real average = 0;
+		for (Int i = 0, j = historyOffset - 1; i < numSamples; i++, j--)
+		{
+			if (j < 0)
+				j = FPS_HISTORY_SIZE - 1;
+			average += fpsHistory[j];
+		}
+
+		m_averageFPS = average / (Real)numSamples;
+	}
+
+	lastUpdateTime64 = time64;
+}
+
 
 // FUNCTION: BFME2 0x0004387E size=77 name=?rva0004387E@W3DDisplay@@QAEXXZ evidence=?:placeholder tier=A
 

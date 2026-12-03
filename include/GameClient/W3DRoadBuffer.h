@@ -16,6 +16,7 @@
 #include "Common/IRegion2D.h"
 #include "WW3D2/TextureAsset.h"
 #include "WWMath/Vector2.h"
+#include "WWMath/Vector3.h"
 #include "WWMath/SphereClass.h"
 #include "WWMath/wwinline.h"
 
@@ -26,6 +27,7 @@ class TextureClass;
 class VertexBufferClass;
 class DX8IndexBufferClass;
 struct VertexFormatXYZDUV1;
+struct VertexFormatXYZNDUV1;
 
 enum { bottomLeft = 0, bottomRight = 1, topLeft = 2, topRight = 3, NUM_CORNERS = 4 };
 #define MAX_LINKS 6
@@ -54,6 +56,25 @@ struct TRoadSegInfo
 	Real uOffset;
 	Real vOffset;
 	Real scale;
+	// BFME 2 zeroes every member (an out-of-line constructor that RoadSegment's constructor calls).
+	TRoadSegInfo() : loc(0.0f, 0.0f), roadNormal(0.0f, 0.0f), roadVector(0.0f, 0.0f), uOffset(0.0f), vOffset(0.0f), scale(0.0f)
+	{
+		for (int i = 0; i < NUM_CORNERS; i++)
+			corners[i].Set(0.0f, 0.0f);
+	}
+};
+
+// One column of the mesh loadFloat4PtSection builds (Zero Hour declares it inside that function).
+enum { MAX_COLUMN_ROWS = 100 };
+struct TColumn
+{
+	Bool collapsed;
+	Bool deleted;
+	Vector3 vtx[MAX_COLUMN_ROWS];
+	Int diffuseRed;
+	Bool lightGradient;
+	Int vertexIndex[MAX_COLUMN_ROWS];
+	Real uIndex;
 };
 
 // The individual data for a road segment.
@@ -84,7 +105,7 @@ public:
 	bool m_visible;				// +0x54
 protected:
 	int m_numVertex;			// +0x58
-	VertexFormatXYZDUV1 *m_vb;	// +0x5C
+	VertexFormatXYZNDUV1 *m_vb;	// +0x5C, BFME 2 road vertices carry a normal
 	int m_numIndex;				// +0x60
 	unsigned short *m_ib;		// +0x64
 	TRoadSegInfo m_info;		// +0x68
@@ -92,9 +113,10 @@ protected:
 public:
 	RoadSegment();						// 0x000D6C35
 	~RoadSegment();
-	void SetVertexBuffer(VertexFormatXYZDUV1 *vb, int numVertex);
+	void SetVertexBuffer(VertexFormatXYZNDUV1 *vb, int numVertex);
 	void SetIndexBuffer(unsigned short *ib, int numIndex);
 	int GetIndices(unsigned short *destination_ib, int numToCopy, int offset);
+	void SetRoadSegInfo(TRoadSegInfo *pInfo) { m_info = *pInfo; }
 	void GetRoadSegInfo(TRoadSegInfo *pInfo);
 	void updateSegLighting();
 	const SphereClass &getBounds();
@@ -129,6 +151,8 @@ class W3DRoadBuffer
 	friend class BaseHeightMapRenderObjClass;
 
 public:
+	W3DRoadBuffer(void);
+	~W3DRoadBuffer(void);
 	void loadRoads();										// Loads the roads from the map objects list.
 	void updateLighting();									// Updates the diffuse lighting in the buffers.
 	void setMap(WorldHeightMap *pMap);					// Sets the height map.
@@ -141,7 +165,8 @@ protected:
 	WorldHeightMap *m_map;			// +0x10 pointer to the height map data.
 	RefRenderObjListIterator *m_lightsIterator;	// +0x14 lighting iterator.
 	TextureAsset m_roadTexture;		// +0x18, freeRoadBuffers clears the asset handle at 0x000D778C.
-	unsigned char m_unk0x1C[0x18];	// +0x1C..+0x33, roles not recovered.
+	unsigned char m_unk0x1C[0x14];	// +0x1C..+0x2F, roles not recovered.
+	int m_unk0x30;					// +0x30 cleared by the constructor
 	int m_maxRoadSegments;			// +0x34 size of m_roads.
 	int m_maxRoadVertex;			// +0x38 size of m_vertexRoad.
 	int m_maxRoadIndex;				// +0x3C size of m_indexRoad.
@@ -152,6 +177,8 @@ protected:
 	bool m_unk0x4D;					// +0x4D set to true by the constructor
 
 	void addMapObjects(void);
+	void allocateRoadBuffers(void);
+	void freeRoadBuffers(void);
 	void adjustStacking(int topUniqueID, int bottomUniqueID);
 	void insertCrossTypeJoins(void);
 	void insertTee(Vector2 loc, int index1, Real scale);

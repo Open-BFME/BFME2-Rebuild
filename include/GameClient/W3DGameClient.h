@@ -28,6 +28,7 @@ public:
 	virtual void createRayEffectByTemplate(const Coord3D *start, const Coord3D *end, const ThingTemplate *tmpl);	// slot 21, 0x0004C7F0
 	virtual void addScorch(const Coord3D *pos, Real radius, Scorches type);	// slot 22, 0x0004C7A8
 	virtual Drawable *friend_createDrawable(const ThingTemplate *thing, DrawableStatus statusBits, Int value);	// slot 28, 0x0004C75F
+	virtual void setTimeOfDay(TimeOfDay tod);	// slot 30, 0x0004C884
 	virtual void setTeamColor(Int red, Int green, Int blue);	// slot 32, 0x0004C8BC
 };
 

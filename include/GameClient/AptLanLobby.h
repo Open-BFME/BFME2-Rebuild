@@ -49,11 +49,13 @@ public:
 	virtual void slot18(bool, int);					// owner slot 18, 0x004441C5: moves to state 12 and asks the LAN to start the game or accept
 	virtual unsigned char MPOwnerValidatGameInfo(int);	// slot 14, 0x00444208
 	// The MpGameSetupOwner overrides (table VA 0x00C3E098; the bodies never touch `this`).
+	virtual void saveRules();						// slot 2, 0x00444279
 	virtual bool MpOwnerOnReadyChecked(bool);			// slot 3, 0x00444240
 	virtual bool MpOwnerSelectColor(GameSlot *, int);	// slot 4, 0x004454A1
 	virtual bool MpOwnerSelectHandicap(GameSlot *, int);	// slot 5, 0x00444AC3
 	virtual bool MpOwnerSelectHero(GameSlot *);		// slot 6, 0x004456B8
 	virtual bool MpOwnerSelectMap(const AsciiString &);	// slot 7, 0x00444F9C
+	virtual bool MpOwnerSelectStrategicScenario(int);	// slot 8, 0x0044440C
 	virtual bool MpOwnerSelectPlayer(GameSlot *, SlotState, const UnicodeString &);	// slot 9, 0x00444B90
 	virtual bool MpOwnerSelectPlayerTemplate(GameSlot *, int);	// slot 10, 0x004455B2
 	virtual bool MpOwnerSelectStartPosition(GameSlot *, int);	// slot 11, 0x00444CA4
@@ -71,6 +73,7 @@ public:
 	void CancelMenu(void);
 	int GetValidSelectedGameInfo();					// The selected game when TheLAN accepts it, else 0
 	void rva004443E7(void);
+	void OnGameJoin();								// 0x00446A1C (LANAPI::OnGameJoin calls it on the open lobby screen when the join succeeded)
 	void OnGameCreate();								// (LANAPI::OnGameCreate calls it on the open lobby screen when the game was created; the map holds the row on the placeholder class Rva004469D1Receiver; Open-BFME-1's AptLanLobby has the same name)
 	void refreshSetupBusy(bool enable);				// 0x0044446D (the map spells it rva0044446D@Rva004469D1Receiver): enable asks the setup panel to start for a guest, else marks it busy
 	void InitGadgets(const char *, void *, GameWindow *);	// Binds the custom games list and the player name entry

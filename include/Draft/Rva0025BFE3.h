@@ -5,9 +5,10 @@
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class Rva0025BFE3 {
 public:
-  virtual void vfunc_0x00(); // slot=0x0 target=0x0025C045 mangled=??_GRva0025BFE3@@UAEPAXI@Z
+  Rva0025BFE3(); // 0x0025BFC7
+  virtual ~Rva0025BFE3(); // slot=0x0 target=0x0025C045 mangled=??_GRva0025BFE3@@UAEPAXI@Z
+  char m_unknown04[0xC]; // +0x04
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:
 // - binary allocation size unknown
-// - slot 0x0 target 0x0025C045: no real translatable mangled signature

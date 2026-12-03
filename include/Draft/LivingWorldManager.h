@@ -20,6 +20,7 @@ public:
   virtual void vfunc_0x2C(); // slot=0x2C target=0x005CB9FF mangled=?vslot24_01@AIUpdateInterface@@UAE_NH@Z
   virtual void vfunc_0x30(); // slot=0x30 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual void vfunc_0x34(); // slot=0x34 target=0x0047A69C mangled=?DoXfer@EmissionVelocityInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  void rva0021427A(void); // 0x0021427A (LANAPI::OnWOTRGameStart calls it before the War of the Ring game starts)
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

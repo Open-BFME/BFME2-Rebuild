@@ -94,7 +94,34 @@ SelectionTranslator::SelectionTranslator()
 }
 
 // FUNCTION: BFME2 0x0042FE7F size=321 name=?selectFriends@SelectionTranslator@@QAE_NPAVDrawable@@PAVGameMessage@@_N@Z evidence=N:ledger
+bool SelectionTranslator::selectFriends(Drawable *draw, GameMessage *createTeamMsg, bool dragSelecting)
+{
+	if (CanSelectDrawable(draw, dragSelecting))
+	{
+		if (TheInGameUI->getMaxSelectCount() > 0 && TheInGameUI->getSelectCount() >= TheInGameUI->getMaxSelectCount())
+		{
+			if (!m_displayedMaxWarning)
+			{
+				m_displayedMaxWarning = true;
+				UnicodeString msg;
+				msg.format(TheGameText->fetch("GUI:MaxSelectionSize").str(), TheInGameUI->getMaxSelectCount());
+				TheInGameUI->multiplayerMessage(msg);
+			}
+			return false;
+		}
 
+		m_selectCountMap[draw->getTemplate()]++;
+
+		if (draw->getObject() && createTeamMsg)
+			createTeamMsg->appendObjectIDArgument(draw->getObject()->getID());
+
+		TheInGameUI->selectDrawable(draw);
+
+		return true;
+	}
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x00430000 size=29 name=?selectFriendsWrapper@@YA_NPAVDrawable@@PAX@Z evidence=N:ledger
 

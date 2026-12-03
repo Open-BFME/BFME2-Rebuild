@@ -29,6 +29,7 @@ class Object;
 class Coord3D;
 class Coord2D;
 struct Region2D;
+struct Region3D;
 
 enum CellShroudStatus
 {
@@ -99,6 +100,11 @@ protected:
  virtual const char *GetSnapshotName() const;	// Snapshot slot 2, 0x006254A0
  virtual void xfer(Xfer *xfer);			// Snapshot slot 3, 0x00625530
 public:
+ void defineExtent(const Region3D *extent);	// forwards to the implementation
+ void setTreeDepth(UnsignedInt depth);
+ void registerObject(Object *object);
+ void unregisterObject(Object *object);
+ Object *getClosestObject(const Coord3D *,float,int);
  Object *getClosestObject(const Coord3D *,float,int,PartitionFilter *);
  ObjectIterator iterateObjectsInRange(const Coord3D *,float,int,PartitionFilter *,int);
  ObjectIterator rva006255D0(const Coord3D *,float,int,int);	// 0x006255D0 (iterateObjectsInRange without a filter list; DemoTrapUpdate::update 0x00495ABA)

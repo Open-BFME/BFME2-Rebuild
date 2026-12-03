@@ -21,6 +21,7 @@ public:
 	virtual void *getOwnerId() = 0;
 
 	void WebSite(const char *name);
+	void rva0057F538(UnicodeString errorText);
 	void OnGameInfoChange();
 	void PopulateMyClans(const UnicodeString &selected);
 	void Delete(const char *name);
@@ -45,6 +46,13 @@ public:
 	virtual ~AptMpSetupClans();
 	virtual void onClanChanged();
 	virtual void *getOwnerId();
+};
+
+// The clans panel's reset (retail 0x0057F34D).
+class Rva0057F34D : public AptMpClans
+{
+public:
+	void rva0057F34D();
 };
 
 typedef char AptMpClansSizeCheck[sizeof(AptMpClans) == 0xB4 ? 1 : -1];

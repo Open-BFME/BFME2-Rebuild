@@ -788,8 +788,58 @@ int ObjectSetDelayedDeath(lua_State *state)
 // FUNCTION: BFME2 0x0033541C size=186 name=?ObjectCreateAndFireTempWeapon@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003354D6 size=220 name=?ObjectModifyUpgrade@LuaScriptEngine@@SAHPAUlua_State@@_N@Z evidence=N:ledger
+int LuaScriptEngine::ObjectModifyUpgrade(lua_State *state, bool grant)
+{
+	if (lua_gettop(state) < 2)
+		return 0;
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj == 0)
+		return 0;
+	const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(AsciiString(lua_tostring(state, 2)));
+	if (upgrade == 0)
+		return 0;
+	if (upgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER)
+	{
+		Player *player = obj->getControllingPlayer();
+		if (grant)
+			player->addUpgrade(upgrade, UPGRADE_STATUS_COMPLETE, 0);
+		else
+			player->removeUpgrade(upgrade, 0);
+	}
+	else if (grant)
+		obj->giveUpgrade(upgrade);
+	else
+		obj->removeUpgrade(upgrade);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003355B2 size=224 name=?ObjectHasUpgrade@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectHasUpgrade(lua_State *state)
+{
+	if (lua_gettop(state) < 2)
+		return 0;
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+	double result = 0.0;
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj != 0)
+	{
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(AsciiString(lua_tostring(state, 2)));
+		if (upgrade != 0)
+		{
+			if (upgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER && obj->getControllingPlayer()->rva002AB87D(upgrade))
+				result = 1.0;
+			lua_pushnumber(state, result);
+			return 1;
+		}
+	}
+	return 0;
+}
+
 
 // FUNCTION: BFME2 0x00335692 size=14 name=?ObjectGrantUpgrade@@YAHPAUlua_State@@@Z evidence=N:ledger
 int ObjectGrantUpgrade(lua_State *state)
@@ -808,6 +858,23 @@ int ObjectRemoveUpgrade(lua_State *state)
 // FUNCTION: BFME2 0x003357E0 size=113 name=?ObjectSetChanting@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00335851 size=136 name=?ObjectSetFearFactor@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectSetFearFactor(lua_State *state)
+{
+	if (lua_gettop(state) < 2)
+		return 0;
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj == 0)
+		return 0;
+	Int requested = lua_tonumber(state, 2);
+	Int current = (Int)obj->m_1ac;
+	const Int &higher = (requested > current) ? requested : current;
+	obj->m_1ac = (Real)higher;
+	return 1;
+}
+
 
 // FUNCTION: BFME2 0x003358D9 size=113 name=?ObjectSetEnragedState@@YAHPAUlua_State@@@Z evidence=N:ledger
 int ObjectSetEnragedState(lua_State *state)

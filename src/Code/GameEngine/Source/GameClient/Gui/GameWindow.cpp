@@ -309,6 +309,14 @@ void GameWindow::winDrawBorder()
 }
 
 // FUNCTION: BFME2 0x00313D14 size=20 name=?setFlag@Rva004784A0FlagBit@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:Z
+void GameWindow::setFlag(unsigned char on)
+{
+	enum { WIN_STATE_FLAG = 0x00000002 };
+	if (on)
+		m_instData.m_state |= WIN_STATE_FLAG;
+	else
+		m_instData.m_state &= ~WIN_STATE_FLAG;
+}
 
 // FUNCTION: BFME2 0x00313D28 size=23 name=?set@Rva004784D0PairSlot@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:Z
 void GameWindow::set(int x, int y)

@@ -5,7 +5,20 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "Draft/FadeInTextRender.h"
+
 // FUNCTION: BFME2 0x0059668D size=51 name=?bfmeExtend@FadeInTextRender@@QAEXHHHH@Z evidence=N:ledger tier=B hypothesis:K
+void FadeInTextRender::bfmeExtend(int left, int top, int right, int bottom)
+{
+  if (m_left > left)
+    m_left = left;
+  if (m_right < right)
+    m_right = right;
+  if (m_top > top)
+    m_top = top;
+  if (m_bottom < bottom)
+    m_bottom = bottom;
+}
 
 // FUNCTION: BFME2 0x005966DD size=125 name=??0FadeInTextRender@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 

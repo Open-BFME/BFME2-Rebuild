@@ -20,6 +20,15 @@
 #include "GameClient/AptCallbackHost.h"
 #include "Common/AsciiString.h"
 
+// A system message's second argument: a plain value, or for the focus and
+// window queries the address the handler answers through.
+union WindowMsgReply
+{
+	unsigned int data;
+	bool *takesFocus;
+	GameWindow **window;
+};
+
 class _bfme_AptGameWindow : public GameWindow, public AptCallbackHost
 {
 public:

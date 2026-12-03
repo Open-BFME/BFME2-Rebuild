@@ -60,6 +60,9 @@ public:
     void setColor(Int color);
     void setOpacity(Int opacity);
 
+    void reinitialize();
+    void rva00330A37(UnsignedInt, UnsignedInt, Int, UnsignedInt, Int, UnsignedInt, UnsignedInt, Int);
+
     Real m_width, m_height;
     Real m_scale;
     Bool m_largeRadius;

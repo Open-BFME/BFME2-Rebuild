@@ -186,6 +186,7 @@ public:
 	Bool hasSpecialPower(SpecialPowerType type) const;	// 0x0028D8EB (Zero Hour's name): the bit test 0x001E4426 on m_specialPowerBits (+0x3A4); ScriptConditions 0x003E73E7, 0x003E9062 call it
 	SpecialPowerCompletionDie *findSpecialPowerCompletionDie() const;	// 0x0028BE2B
     SpecialPowerModuleInterface *findSpecialPowerModuleInterface(SpecialPowerType) const;
+    void goDownOnCorpse(Object *corpse);	// uses the object's special power 0x8B at the corpse's position
     Real GetRelativeAngle(const Coord3D *) const;
     void rva0028D412(const Matrix3D *);
     Real rva002C97E8(const Coord3D *, const Coord3D *) const;
@@ -280,6 +281,7 @@ public:
 	// Walkers over the behavior modules (+0x244) through BehaviorModuleInterface slots.
 	void rva0028AB4E() const;							// 0x0028AB4E: each create interface's slot 2
 	void rva0028B72A() const;							// 0x0028B72A: each behavior's slot 44
+	void setBehaviorsCurseFraction(Real fraction);		// each behavior's slot 43
 	ProductionUpdateInterface *getProductionUpdateInterface();	// 0x0028BC94 (map: placeholder): the first slot-28 answer
 	// 0x0028BC58 optionally checks the answer through ProductionUpdateInterface slot 30.
 	ProductionUpdateInterface *getProductionUpdateInterface(Bool checkProductionState);
@@ -485,6 +487,7 @@ public:
 	Bool isImmuneToShockwave(Bool checkShip) const;			// 0x0028DB0F: ShockwaveResistance >= 100 (ships excepted when asked)
 	Bool clearDisabledCounted(DisabledType type);			// 0x00292ED0: counted clearDisabled
 	void attemptDamage(DamageInfo *damageInfo);
+	const SpecialPowerTemplate *GetCreateAHeroSpecialPower(UnsignedInt index);	// the special power of the recorded create-a-hero upgrade module, NULL past the end
 	HordeContainInterface *rva0029439D();
 	Bool rva002943B2(const Player *player);					// 0x002943B2
 	void teleportTo(const Coord3D *pos, Bool flag);			// 0x0029660C
@@ -506,6 +509,8 @@ public:
 	Bool isVisibleToPlayer(void *player, Int flag);	// 0x00294471 (EmotionTrackerUpdate::TauntPointFilter::Allow 0x004B0FEB)
 	Bool rva0028F44C(const Object *source) const;	// 0x0028F44C (Armor::adjustDamage 0x001D90A1: the source flanks this object)
 	Real getLocomotorSpeed() const;	// 0x0028AC7D (StealthUpdate::rva00373F59 0x00373F59)
+	signed char getCrushableLevel() const;	// 0x0028CE7B (ToppleUpdate::onCollide compares it with the other object's crusher level)
+	char getCrusherLevel();	// 0x00294815 (ToppleUpdate::onCollide)
 	void replaceModelConditionFlags(const Int *flags, Bool forceDrawableUpdate);	// 0x0028CFF5 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	void forceRefreshSubObjectUpgradeStatus() const;	// 0x0028B3D7 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	// (ActiveBody::setCorrectDamageState 0x004BE8BD, loadPostProcess 0x004BF40F):
@@ -531,6 +536,7 @@ public:
 	void removeAttributeModifierFromPool(const AsciiString &name);	// 0x0028EB42
 	void setCommandSetStringOverride(const AsciiString &name);	// 0x0029336F: the command-set override the upgrade applies
 	Bool hasCommandButton(const CommandButton *button);	// 0x002922D9: whether the button is one of this object's own (its special power's module, then the command set named by rva00290E67); map row ?rva002922D9@Object@@QAE_NPBVCommandButton@@@Z (?:placeholder)
+	Bool hasCommandOfType22();	// 0x00391994: whether any button of the object's command set has command type 22; BuildAssistant::sellObject gates on it
 	void doCommandButton(const CommandButton *button, Int arg, Bool flag);	// 0x00296749
 	void doCommandButtonAtPosition(const CommandButton *button, const Coord3D *pos, Int arg, Int flag);	// 0x00297149
 	void rva00297000(const CommandButton *button, Object *obj, Int arg, Int flag);	// 0x00297000
@@ -574,6 +580,8 @@ public:
 	void setNextPosition(const Coord3D *pos) { m_hasNextPosition=true; m_nextPosition=*pos; }
 	// Rowed methods with unrecovered names.
 	void rva00293105();										// 0x00293105
+	Bool rva0023D39F() const;								// 0x0023D39F
+	Bool rva0023D3A7() const;								// 0x0023D3A7
 	void rva0023D3AF(void *arg);								// 0x0023D3AF
 	void rva00346C53(ObjectStatusTypes bit, Bool set);			// 0x00346C53
 	void rva00294C1A(Object *victim, Bool flag, Real amount);	// 0x00294C1A
@@ -631,8 +639,8 @@ public:
 	const _STL::vector<GeometryInfo> *m_additionalGeometry;	// 0x108 indexed by getAdditionalGeometryInfo 0x00290EAB (0x5C elements)
 	ModelConditionFlags m_modelConditions;			// 0x10C, 0x4C bytes
 	Matrix3D m_158;									// 0x158
-	int m_188;										// 0x188
-	unsigned char m_18c[0x0C];						// 0x18C
+	int m_188;       										// 0x188
+	Vector3 m_18c;							// 0x18C
 	Coord3D m_nextPosition; // 0x198, PhysicsBehavior next path position
 	Bool m_1a4;										// 0x1A4
 	Bool m_1a5;										// 0x1A5
@@ -750,7 +758,7 @@ public:
 	int m_498;										// 0x498
 	int m_49c;										// 0x49C
 	int m_4a0;										// 0x4A0
-	void *m_4a4[3];								// 0x4A4 _STL::vector<int>
+	_STL::vector<NameKeyType> m_createAHeroSpecialPowerUpgradeKeys;	// 0x4A4 the module tags of the object's create-a-hero special power upgrades
 	Bool m_isPhantomStructureInert;	// 0x4B0 DozerAIUpdate sets this when making a phantom structure inert and clears it when reactivating it.
 	_STL::vector<StealthUpdate *> m_stealthUpdates;	// 0x4B4 rva0028F4BC 0x0028F4BC walks [+0x4B4, +0x4B8) and calls StealthUpdate::hasRequiredUpgrades 0x00373EC6 on each non-null element
 	unsigned int m_4c0;								// 0x4C0

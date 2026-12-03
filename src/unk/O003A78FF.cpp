@@ -4,6 +4,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-// FUNCTION: BFME2 0x003A789E size=97 name=??0DefaultUpdateModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
-// FUNCTION: BFME2 0x003A78FF size=91 name=??4DefaultUpdateModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+#include "Draft/FXParticleSystem/DefaultUpdateModuleInfo.h"
 
+// FUNCTION: BFME2 0x003A789E size=97 name=??0DefaultUpdateModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+FXParticleSystem::DefaultUpdateModuleInfo::DefaultUpdateModuleInfo(const DefaultUpdateModuleInfo &that)
+	: m_vec04(that.m_vec04), m_vec10(that.m_vec10), m_vec1C(that.m_vec1C), m_vec28(that.m_vec28), m_vec34(that.m_vec34),
+	  m_scalar40(that.m_scalar40), m_vec44(that.m_vec44), m_vec50(that.m_vec50), m_vec5C(that.m_vec5C)
+{
+}
+// FUNCTION: BFME2 0x003A78FF size=91 name=??4DefaultUpdateModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+FXParticleSystem::DefaultUpdateModuleInfo &FXParticleSystem::DefaultUpdateModuleInfo::operator=(const DefaultUpdateModuleInfo &that)
+{
+	m_vec04 = that.m_vec04;
+	m_vec10 = that.m_vec10;
+	m_vec1C = that.m_vec1C;
+	m_vec28 = that.m_vec28;
+	m_vec34 = that.m_vec34;
+	m_scalar40 = that.m_scalar40;
+	m_vec44 = that.m_vec44;
+	m_vec50 = that.m_vec50;
+	m_vec5C = that.m_vec5C;
+	return *this;
+}

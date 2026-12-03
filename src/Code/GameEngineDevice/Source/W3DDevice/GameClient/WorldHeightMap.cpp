@@ -164,6 +164,19 @@ Bool WorldHeightMap::getFlipState(Int xIndex, Int yIndex) const
 // FUNCTION: BFME2 0x000ADF90 size=430 name=?rva000ADF90@Rva000ADA1AMask@@QAEXPBUMaskCirclePoint@@ME@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AE13E size=79 name=?bfmeBitA@Gen_0074BA50@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:K
+Bool Gen_0074BA50::bfmeBitA(Int xIndex, Int yIndex) const
+{
+	if (xIndex < 0 || yIndex < 0)
+		return false;
+	if (yIndex >= m_height)
+		return false;
+	if (xIndex >= m_width)
+		return false;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellFlipState.size())
+		return false;
+	return m_cellFlipState[index] & (1 << (xIndex & 7));
+}
 
 // FUNCTION: BFME2 0x000AE18D size=79 name=?rva000AE18D@BfmeGridWM@@QAEEHH@Z evidence=?:placeholder tier=B hypothesis:K
 

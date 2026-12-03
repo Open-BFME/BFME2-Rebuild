@@ -38,6 +38,12 @@ enum
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion
 // FUNCTION: BFME2 0x00449522 size=43 name=?rva00449522@Rva00447773@@QAEPAXH@Z evidence=?:placeholder tier=B hypothesis:K
+UnsignedInt LANGameInfo::getPlayerLastHeard(Int who)
+{
+	if (m_LANSlot[who].isHuman())
+		return m_LANSlot[who].m_lastHeard;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004495A2 size=186 name=?Rva004495A2@LANAPI@@QAEXPAULANMessage@@I@Z evidence=?:placeholder tier=B hypothesis:K
 void LANAPI::sendMessage(LANMessage *message, const BfmeNetAddress *to)

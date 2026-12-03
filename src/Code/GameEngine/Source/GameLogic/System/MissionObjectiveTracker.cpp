@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:padding
+#include "GameLogic/MissionObjectiveTracker.h"
+
 // FUNCTION: BFME2 0x0042666E size=18 name=?rva0042666E@Rva0042666E@@QAEXPAVINI@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00426680 size=33 name=?reset@Rva00426713@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
@@ -16,8 +18,20 @@
 // FUNCTION: BFME2 0x00426737 size=6 name=?name@Rva00426737Named@@QBEPBDXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004267A5 size=39 name=??4BfmeStringRecord00426A5B@@QAEAAU0@ABU0@@Z evidence=N:ledger tier=A
+BfmeStringRecord00426A5B &BfmeStringRecord00426A5B::operator=(const BfmeStringRecord00426A5B &other)
+{
+	m_name = other.m_name;
+	m_flag0 = other.m_flag0;
+	m_flag1 = other.m_flag1;
+	m_flag2 = other.m_flag2;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x004267CC size=29 name=??0BfmeStringRecord00426A5B@@QAE@XZ evidence=N:ledger tier=A
+BfmeStringRecord00426A5B::BfmeStringRecord00426A5B()
+	: m_name(AsciiString::TheEmptyString), m_flag0(false), m_flag1(true), m_flag2(false)
+{
+}
 
 // FUNCTION: BFME2 0x004267E9 size=36 name=?rva004267E9@Rva004266A1@@QAEPAXH@Z evidence=?:placeholder tier=A
 
@@ -34,6 +48,10 @@
 // FUNCTION: BFME2 0x00426A15 size=42 name=?rva00426A15@Rva00426A15@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00426A5B size=39 name=??0BfmeStringRecord00426A5B@@QAE@ABU0@@Z evidence=N:ledger tier=A
+BfmeStringRecord00426A5B::BfmeStringRecord00426A5B(const BfmeStringRecord00426A5B &other)
+	: m_name(other.m_name), m_flag0(other.m_flag0), m_flag1(other.m_flag1), m_flag2(other.m_flag2)
+{
+}
 
 // FUNCTION: BFME2 0x00426C69 size=6 name=?name@Rva00426C69Named@@QBEPBDXZ evidence=?:placeholder tier=A
 

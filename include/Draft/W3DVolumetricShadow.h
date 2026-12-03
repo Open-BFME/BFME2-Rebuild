@@ -2,12 +2,19 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "WWMath/AABoxClass.h"
+class RenderObjClass;
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class W3DVolumetricShadow {
 public:
   virtual void vfunc_0x00(); // slot=0x0 target=0x000F2B81 mangled=??_GRva000F26DC@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000F42F7 mangled=?rva000F42F7@Rva000F42F7Host@@QAEXXZ
   virtual void vfunc_0x08(); // slot=0x8 target=0x000F168B mangled=?rva000F168B@Rva000F168BHost@@QAEXXZ
+  int bfmeIntersectsVisibleBounds(const AABoxClass &box) const;
+  char m_unknown_0x04[0x70];
+  RenderObjClass *m_robj; // 0x74
+  char m_unknown_0x78[0x08];
+  float m_robjExtent; // 0x80
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

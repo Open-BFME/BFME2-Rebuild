@@ -46,6 +46,7 @@ public:
 	virtual void reset() {}
 	virtual void update() {}
 
+	AttributeModifierEntry *getCategoryContainer(Int index);
 	Int rva00214713(NameKeyType nameKey);
 	Int getDuration(Int index);
 	const FXList *getFX(Int index, Object *object);

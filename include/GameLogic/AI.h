@@ -75,6 +75,7 @@ protected:
 	virtual void loadPostProcess() {}	// slot 1, the shared empty body 0x000B3FD0
 public:	// retail: ?GetSnapshotName@TAiData@@UBEPBDXZ (public), ?xfer@TAiData@@MAEXPAVXfer@@@Z (protected)
 	virtual const char *GetSnapshotName() const;	// slot 2, 0x002FE03B
+	void addSideInfo(AISideInfo *infoToAdd);		// pushes the side's AI tuning onto the chain
 protected:
 	virtual void xfer(Xfer *xfer);			// slot 3, 0x002FDD94
 
@@ -197,6 +198,7 @@ public:
 
 	UnsignedInt getNextGroupID() { return ++m_nextGroupID; }	// inline (AIGroup::AIGroup 0x0036E4C7)
 	Pathfinder *pathfinder() { return m_pathfinder; }
+	void addSideInfo(AISideInfo *infoToAdd);
 	const TAiData *getAiData() const { return m_aiData; }
 
 	Pathfinder *m_pathfinder;		// +0x10

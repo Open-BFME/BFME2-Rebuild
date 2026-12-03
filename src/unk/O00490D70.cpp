@@ -23,6 +23,16 @@ NameKeyType ModelConditionSpecialAbilityUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00490DDB size=132 name=??0ModelConditionSpecialAbilityUpdateModuleData@@QAE@XZ evidence=N:ledger
+extern KindOfMaskType KINDOFMASK_NONE;
+
+ModelConditionSpecialAbilityUpdateModuleData::ModelConditionSpecialAbilityUpdateModuleData()
+{
+	m_whichSpecialPower = 1;
+	m_generateTerror = false;
+	m_generateUncontrollableFear = false;
+	m_emotionPulseRadius = 50.0f;
+	m_objectFilter.initFromStorages(KindOfMaskType(KINDOFMASK_NONE));
+}
 
 // FUNCTION: BFME2 0x00490E7B size=56 name=??1ModelConditionSpecialAbilityUpdateModuleData@@UAE@XZ evidence=N:ledger
 

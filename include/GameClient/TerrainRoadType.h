@@ -23,7 +23,10 @@ public:
     RGBColor getRadarColor() { return m_radarColor; }
     AsciiString getBridgeModel();
     AsciiString getBridgeModelNameDamaged();
+    AsciiString getBridgeModelNameReallyDamaged();
     AsciiString getBridgeModelNameBroken();
+    AsciiString getTextureDamaged();
+    AsciiString getTextureBroken();
     AsciiString getTextureReallyDamaged();
     AsciiString getTowerObjectName(BridgeTowerType);
     const AudioEventInfoRef &getDamageToSoundString(BodyDamageType state) const { return m_damageToSoundString[state]; }
@@ -38,6 +41,9 @@ public:
     void friend_setNext(TerrainRoadType *next) { m_next=next; }
     void friend_setID(unsigned int id) { m_id=id; }
     void friend_setBridge(bool isBridge) { m_isBridge=isBridge; }
+    void friend_setBridgeScale(float scale) { m_bridgeScale=scale; }
+    void friend_setTransitionEffectsHeight(float height) { m_transitionEffectsHeight=height; }
+    void friend_setNumFXPerType(int num) { m_numFXPerType=num; }
     void friend_setRoadWidth(float width) { m_roadWidth=width; }
     void friend_setRoadWidthInTexture(float width) { m_roadWidthInTexture=width; }
     void friend_setName(AsciiString);

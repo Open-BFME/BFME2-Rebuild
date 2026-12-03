@@ -60,6 +60,12 @@ int parsePlanningMode(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B9549 size=20 name=?Rva003B9549Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva003B9549Parse(char *args[], int num)
+{
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_unk0x11CB = true;
+	return 1;
+}
 // FUNCTION: BFME2 0x003B955D size=17 name=?parseWin@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int parseWin(char *args[], int num)
 {
@@ -170,15 +176,21 @@ int parseYRes(char *args[], int num)
 int Rva003B96F5Parse(char *args[], int num)
 {
 	if (TheWritableGlobalData)
-		TheWritableGlobalData->m_unk0xE9D[8] = false;
+		TheWritableGlobalData->m_unk0xEA5 = false;
 	return 1;
 }
 // FUNCTION: BFME2 0x003B9709 size=46 name=?Rva003B9709Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva003B9709Parse(char *args[], int num)
+{
+	if (TheWritableGlobalData && num > 1)
+		TheWritableGlobalData->m_unk0xEA0 = atoi(args[1]);
+	return 2;
+}
 // FUNCTION: BFME2 0x003B9737 size=20 name=?Rva003B9737Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva003B9737Parse(char *args[], int num)
 {
 	if (TheWritableGlobalData)
-		TheWritableGlobalData->m_unk0xE9D[7] = false;
+		TheWritableGlobalData->m_unk0xEA4 = false;
 	return 1;
 }
 // FUNCTION: BFME2 0x003B974B size=32 name=?Rva003B974BParse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -310,6 +322,12 @@ int parseIncrAGPBuf(char *args[], int num)
 	return 1;
 }
 // FUNCTION: BFME2 0x003B98F3 size=46 name=?parseNetMinPlayers@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int parseNetMinPlayers(char *args[], int num)
+{
+	if (TheWritableGlobalData && num > 1)
+		TheWritableGlobalData->m_unk0xA44 = atoi(args[1]);
+	return 2;
+}
 // FUNCTION: BFME2 0x003B9921 size=20 name=?Rva003B9921Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva003B9921Parse(char *args[], int num)
 {

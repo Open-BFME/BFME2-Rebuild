@@ -51,6 +51,16 @@ void AIGateUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004B08E8 size=62 name=??0AIGateUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+AIGateUpdate::AIGateUpdate(Thing *thing, const ModuleData *moduleData) :
+	UpdateModule(thing, moduleData),
+	m_unk0x20(0),
+	m_unk0x24(0),
+	m_unk0x28(0),
+	m_unk0x2C(0),
+	m_unk0x30(false),
+	m_unk0x31(false)
+{
+}
 
 // FUNCTION: BFME2 0x004B0942 size=26 name=?getOpener@AIGateUpdate@@QAEPAVGateOpener@@XZ evidence=N:ledger
 

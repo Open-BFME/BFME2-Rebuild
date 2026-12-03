@@ -267,7 +267,7 @@ public:
 	virtual void rva0046DE2D(const FXList *);	// 123 0x0046DE2D
 	virtual void hordeSlot124();	// 124 0x0046DA6B
 	virtual Bool rva0046992C();	// 125 0x0046992C
-	virtual void hordeSlot126();	// 126 0x00475F61
+	virtual void hordeSlot126(HordeIntList &out);	// 126 0x00475F61
 	virtual Bool rva004698BC();	// 127 0x004698BC
 	virtual const void *rva004698D6();	// 128 0x004698D6
 	virtual const void *rva004698E2();	// 129 0x004698E2

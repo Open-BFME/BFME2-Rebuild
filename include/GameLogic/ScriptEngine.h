@@ -102,6 +102,19 @@ struct ScopedNameLess
 	}
 };
 
+// The breeze the sway modules read (Zero Hour's BreezeInfo, in its member order).
+struct BreezeInfo
+{
+	Real m_direction;		// +0x0
+	Real m_directionX;		// +0x4 Sin of the direction
+	Real m_directionY;		// +0x8 Cos of the direction
+	Real m_intensity;		// +0xC
+	Real m_lean;			// +0x10
+	Real m_randomness;		// +0x14
+	short m_breezePeriod;	// +0x18
+	short m_breezeVersion;	// +0x1A
+};
+
 class ScriptEngine : public SubsystemInterface, public Snapshot
 {
 public:
@@ -359,14 +372,7 @@ public:
 	_STL::list<ToppleRecord> m_toppleDirections;	// +0x1A498
 	_STL::vector<NamedMapRevealRecord> m_namedMapReveals;	// +0x1A49C doNamedMapReveal 0x003577DA appends, rva00357D52 drops one by name
 	// The breeze (Zero Hour's BreezeInfo, in its member order; setSway 0x0020385F writes all of them).
-	Real m_breezeDirection;		// +0x1A4A8
-	Real m_breezeDirectionX;	// +0x1A4AC Sin of the direction
-	Real m_breezeDirectionY;	// +0x1A4B0 Cos of the direction
-	Real m_breezeIntensity;		// +0x1A4B4
-	Real m_breezeLean;		// +0x1A4B8
-	Real m_breezeRandomness;	// +0x1A4BC
-	short m_breezePeriod;		// +0x1A4C0
-	short m_breezeVersion;		// +0x1A4C2
+	BreezeInfo m_breeze;	// +0x1A4A8 (size 0x1C)
 	// +0x1A4C4: the difficulty OptionPreferences::getCampaignDifficulty 0x002E4573 returns when
 	// the preference is absent (an int read straight off TheScriptEngine).
 	Int m_globalDifficulty;

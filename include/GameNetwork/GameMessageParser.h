@@ -33,9 +33,11 @@ public:
 class GameMessageParser
 {
 public:
+	GameMessageParser();
 	GameMessageParser(GameMessage *message);				// 0x0054D54A
 	virtual ~GameMessageParser();							// slot 0, 0x0054D5B7 (deleting)
 
+	void addArgType(GameMessageArgumentDataType type, Int argCount);
 	GameMessageParserArgumentType *getFirstArgumentType() const { return m_first; }
 	Int getNumTypes() const { return m_argTypeCount; }
 

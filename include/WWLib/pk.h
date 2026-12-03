@@ -33,13 +33,22 @@ public:
 		return result;
 	}
 
+	int BitCount() const { return XMP_Count_Bits(&reg[0], PRECISION); }
+	Int operator-(unsigned short b) const { Int result; Borrow = XMP_Sub_Int(result, &reg[0], b, 0, PRECISION); return result; }
+	Int operator*(const Int &multiplier) const { Int result; Error = XMP_Signed_Mult(result, &reg[0], multiplier, PRECISION); return result; }
+	Int Inverse(const Int &modulus) const { Int result; XMP_Inverse_A_Mod_B(result, &reg[0], modulus, PRECISION); return result; }
+
 	static int Error;
+	static bool Borrow;
 
 	unsigned int reg[PRECISION];
 };
 
 template<int PRECISION>
 int Int<PRECISION>::Error = 0;
+
+template<int PRECISION>
+bool Int<PRECISION>::Borrow = false;
 
 class PKey
 {

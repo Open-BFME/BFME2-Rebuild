@@ -365,6 +365,10 @@ Real Object::Get3DCenterDistanceSquared(const Coord3D *point) const
 // FUNCTION: BFME2 0x001E438B size=54 name=?rva001E438B@Rva001E438B@@QAEXPAMPBM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E43C1 size=14 name=?rva001E43C1@Rva001E43C1@@QAEX_N@Z evidence=?:placeholder tier=A
+void Locomotor::setNoSlowDownAsApproachingDest(Bool set)
+{
+	setFlag(NO_SLOW_DOWN_AS_APPROACHING_DEST, set);
+}
 
 // FUNCTION: BFME2 0x001E43CF size=87 name=?rva001E43CF@Rva001E43CF@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -787,6 +791,14 @@ void LocomotorStore::reset()
 }
 
 // FUNCTION: BFME2 0x001E685F size=120 name=?rva001E685F@Rva001E685F@@QAEXPAVObject@@PBVCoord3D@@PAM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Copy the object's transform into the locomotor's matrix, then turn it toward the position at the
+// maximum turn rate.
+void Locomotor::rotateTowardsPosition(Object *obj, const Coord3D *pos, Real *out)
+{
+	m_unk0x68 = *obj->getTransformMatrix();
+	Real turnRate = getMaxTurnRate(obj);
+	turnTowardsPosition(obj, pos, turnRate, out);
+}
 
 // FUNCTION: BFME2 0x001E68D7 size=692 name=?rva001E68D7@Locomotor@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

@@ -47,6 +47,12 @@ public:
     bool hasMoreLoops() const;
     bool isPositionalAudio() const;
     unsigned int getSoundClass() const;
+    float getPitchScale() const;
+    float getVolumeScale() const;
+    void reduceDelay(float amount);
+    void setNextPlayPortion(int portion);
+    void rva002D95FE(bool flag);
+    void restartPlayInfo();
     void advanceNextPlayPortion();
     void generatePlayInfo();
     void generateFilename();
@@ -54,6 +60,7 @@ public:
     AsciiString getAttackFilename() const;
     static const AsciiString *generateFilenamePrefix(int);
     void rva002D9ADC();
+    void xfer(Xfer *xfer);
     void internalXfer(Xfer *,const void *);
     const AudioEventInfo *getAudioEventInfo() const { return m_eventInfo.get(); }
     int getNextPlayPortion() const { return m_portionToPlayNext; }

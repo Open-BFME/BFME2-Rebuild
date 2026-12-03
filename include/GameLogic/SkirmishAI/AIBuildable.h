@@ -29,6 +29,7 @@
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 
+class Player;
 class Xfer;
 
 class AIBuildable
@@ -41,17 +42,21 @@ public:
 	virtual void addNeed(Int need);					// slot 3, 0x0055B146
 	virtual Bool vslot4() const;					// slot 4, folded `return false` 0x0047A699
 	virtual void vslot5();						// slot 5, 0x0055B228
-	virtual void registerWithBuilder(void *builder, Bool);		// slot 6, 0x0055AD91
+	virtual void registerWithBuilder(Player *owner, Bool);		// slot 6, 0x0055AD91
 	virtual void vslot7(Int value);					// slot 7, 0x005F69CE (stores +0x10)
 	virtual Real vslot8(Int);					// slot 8, 0x003A36D3
-	virtual Real vslot9(Int);					// slot 9, 0x003A36F7
+	virtual Real vslot9(Player *);					// slot 9, 0x003A36F7
 	virtual Real vslot10(Int);					// slot 10, 0x003A3700
 	virtual Bool vslot11() const;					// slot 11, folded `return false` 0x0047A699
 	virtual void vslot12(Xfer *xfer, void *);			// slot 12, 0x0055AED6
 	virtual Coord3D getLocation() const = 0;			// slot 13 (Team's override has the map name)
 	virtual Bool vslot14() const = 0;				// slot 14
-	virtual Bool vslot15(Int) = 0;					// slot 15
-	virtual Int vslot16(Int) = 0;					// slot 16
+	virtual Bool vslot15(Player *) = 0;					// slot 15
+	virtual Int vslot16(Player *) = 0;					// slot 16
+
+	void unRegisterWithBuilder(Player *owner);
+	void failBuild(Int reason);
+	Int doCanMake(Player *player);
 
 protected:
 	Real m_unk0x04;					// +0x04 slot 5 copies it to +0x18

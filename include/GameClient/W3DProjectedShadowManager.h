@@ -11,6 +11,11 @@
 #include "GameClient/ProjectedShadowManager.h"
 
 class W3DProjectedShadow;
+class W3DDualProjectedShadow;
+class W3DShadowTexture;
+class W3DShadowTextureManager;
+class CameraClass;
+enum ShadowType;
 class DX8VertexBufferClass;
 class DX8IndexBufferClass;
 
@@ -27,19 +32,38 @@ public:
 
 	Bool ReAcquireResources();
 	void ReleaseResources();
+	void invalidateCachedLightPositions();
+	void removeAllShadows();
+	void freePooledShadows();
+	void disableAllShadows();
+	void enableAllShadows();
+	void queueDualDecal(W3DDualProjectedShadow *shadow);
+	void flushDecals(ShadowType type, W3DShadowTexture *texture, W3DShadowTexture *secondTexture, Int stencilMode);
+	Bool recycleShadow(W3DProjectedShadow *shadow, W3DProjectedShadow **list);
+	void removeShadow(W3DProjectedShadow *shadow);
 
-	unsigned char m_unk0x04[0x250];
+	W3DProjectedShadow *m_shadowList;
+	W3DProjectedShadow *m_decalList;
+	W3DProjectedShadow *m_directionalDecalList;
+	W3DProjectedShadow *m_freeShadows;
+	W3DDualProjectedShadow *m_dualDecalList;
+	W3DDualProjectedShadow *m_freeDualShadows;
+	W3DProjectedShadow *m_stencilDecalList;
+	CameraClass *m_shadowCamera;
+	unsigned char m_unk0x24[0x228];
+	W3DShadowTextureManager *m_shadowTextureManager;
+	Int m_numDecals;
 	DX8VertexBufferClass *m_shadowVertexBuffer;
 	DX8IndexBufferClass *m_shadowIndexBuffer;
 	Int m_shadowVertexBufferOffset;
 	Int m_shadowVertexBufferBase;
 	Int m_shadowIndexBufferOffset;
 	Int m_shadowIndexBufferBase;
-	Int m_numShadowVertices;
-	Int m_numShadowIndices;
+	Int m_numDecalPolysInBatch;
+	Int m_numDecalVertsInBatch;
 };
 typedef char W3DProjectedShadowManagerSize[(sizeof(W3DProjectedShadowManager) == 0x274) ? 1 : -1];
 typedef char W3DProjectedShadowManagerVbOffset[(offsetof(W3DProjectedShadowManager, m_shadowVertexBuffer) == 0x254) ? 1 : -1];
-typedef char W3DProjectedShadowManagerIndicesOffset[(offsetof(W3DProjectedShadowManager, m_numShadowIndices) == 0x270) ? 1 : -1];
+typedef char W3DProjectedShadowManagerIndicesOffset[(offsetof(W3DProjectedShadowManager, m_numDecalVertsInBatch) == 0x270) ? 1 : -1];
 
 #endif

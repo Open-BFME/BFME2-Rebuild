@@ -21,6 +21,7 @@ public:
 	RegionAwardDispute();
 	virtual ~RegionAwardDispute();
 
+	Int rva004FBE7A();	// the number of human players in the dispute
 	Int GetResolvableBy();
 
 	Int m_regionID;

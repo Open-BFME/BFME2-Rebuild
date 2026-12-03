@@ -2,6 +2,11 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/AsciiString.h"
+
+class DataChunkInput;
+class DataChunkOutput;
+struct DataChunkInfo;
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class Rva0053FADE {
 public:
@@ -9,9 +14,14 @@ public:
   virtual void vfunc_0x04(); // slot=0x4 target=0x0003B810 mangled=__purecall
   virtual void vfunc_0x08(); // slot=0x8 target=0x0003B810 mangled=__purecall
   virtual void vfunc_0x0C(); // slot=0xC target=0x0003B810 mangled=__purecall
-  virtual void vfunc_0x10(); // slot=0x10 target=0x0053F915 mangled=?rva0053F915@Rva0053FADE@@UAE_NPAVDataChunkInput@@PAX@Z
-  virtual void vfunc_0x14(); // slot=0x14 target=0x0053F8E9 mangled=?rva0053F8E9@Rva0053FADE@@UAEXPAVDataChunkOutput@@@Z
+  virtual Bool rva0053F915(DataChunkInput *input, DataChunkInfo *info); // slot=0x10 target=0x0053F915 mangled=?rva0053F915@Rva0053FADE@@UAE_NPAVDataChunkInput@@PAX@Z
+  virtual void rva0053F8E9(DataChunkOutput *output); // slot=0x14 target=0x0053F8E9 mangled=?rva0053F8E9@Rva0053FADE@@UAEXPAVDataChunkOutput@@@Z
   virtual void vfunc_0x18(); // slot=0x18 target=0x0053FB75 mangled=??_GRva0053FADE@@UAEPAXI@Z
+
+  char m_unknown04[0x14];
+  AsciiString m_name; // +0x18
+  Int m_first; // +0x1C
+  Int m_second; // +0x20
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

@@ -26,6 +26,7 @@
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/Snapshot.h"
+#include "GameLogic/ExperienceLevelStore.h"
 
 class ThingTemplate;
 class Xfer;
@@ -38,6 +39,9 @@ public:
 
 	Bool rva0039ABFF() const;											// 0x0039ABFF (placeholder-owned row in ExperienceTracker.cpp; VeterancyCrateCollide::isValidToExecute 0x004BCEF0 calls it)
 	Bool rva0039B4EC(Int levels, Bool a, Bool b);						// 0x0039B4EC (placeholder-owned row in ExperienceTracker.cpp; the crate collides call it to grant levels)
+	Bool isBelowLevelRequirement() const;
+	ExperienceLevelHandle getCurrentLevelHandle() const;
+	Real getExperienceShortfall(Real limit, Int level) const;
 	Bool isTrainable() const;											// 0x0039ADAF
 	Bool rva0039AE04() const;										// 0x0039AE04 (map: ?rva0039AE04@Rva0039ADF3@@QBE_NXZ; the object at +0x34 is in the right state and the tracker is trainable: SupplyCenterDockUpdate::action 0x004A0EAD and 8 more callers)
 	void rva0039B315(Real amount, Bool a, Bool b, Bool c, Bool d);	// 0x0039B315 (map: ?rva0039B315@ExperienceTracker@@QAEXM_N000@Z; grants experience)

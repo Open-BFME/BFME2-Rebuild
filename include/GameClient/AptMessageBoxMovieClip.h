@@ -10,17 +10,27 @@
 #ifndef BFME2_APTMESSAGEBOXMOVIECLIP_H
 #define BFME2_APTMESSAGEBOXMOVIECLIP_H
 
+#include "Apt/AptRef.h"
+
 class AsciiString;
+class UnicodeString;
 
 class AptMessageBoxMovieClip
 {
 public:
-	// One callback slot: the target pointer and its invoke (0x0057CC15).
-	class CallbackSlot
+	// A reference-counted callback target; invoke calls slot 1 with the button or phase.
+	class Callback : public AptRefTarget
 	{
 	public:
+		virtual void operator()(int) = 0;						// slot 1
+	};
+
+	// One callback slot: the counted handle to the target and its invoke (0x0057CC15).
+	class CallbackSlot : public AptRef<Callback>
+	{
+	public:
+		CallbackSlot &operator=(const AptRef<Callback> &other) { AptRef<Callback>::operator=(other); return *this; }
 		void invoke(int);										// 0x0057CC15
-		void *m_target;											// +0x00
 	};
 
 	class Impl
@@ -33,6 +43,9 @@ public:
 		void OnShowing(const char *);							// 0x0054C90B
 		void OnShown(const char *);								// 0x0054C91D
 		void OnHiding(const char *);							// 0x0054C92F
+		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton);	// 0x0054D222
+		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
+			AptRef<Callback> onPhase);							// 0x0054D438
 
 		unsigned char m_pad00[0x14];							// +0x00..+0x13 (not recovered)
 		int m_result;											// +0x14 (0 after a button)
@@ -43,6 +56,9 @@ public:
 
 	AptMessageBoxMovieClip(int movieType, const AsciiString &movieName);
 	virtual ~AptMessageBoxMovieClip();
+
+	bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
+		AptRef<Callback> onPhase);								// 0x0054D4CD
 
 private:
 	Impl *m_impl;
