@@ -25,6 +25,7 @@ public:
     void retire();                  // 0x001DBB15: the transition's slot 5
     void skip();                    // 0x001DBB24
     void draw();                    // 0x001DBB33
+    void setTransition(Transition *transition); // stores m_transition
     int getTotalFrames() const;     // 0x001DBB42
     AsciiString m_winName;          // +0
     int m_frameDelay;               // +4

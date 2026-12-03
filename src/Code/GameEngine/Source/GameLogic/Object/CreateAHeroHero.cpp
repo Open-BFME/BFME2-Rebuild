@@ -18,6 +18,7 @@
 #include "Common/RandomValue.h"
 #include "WWLib/crc.h"
 #include "Common/Xfer.h"
+#include "Common/Upgrade.h"
 #include <ObjBase.h>
 
 // The create-a-hero poses in the game's model condition name table:
@@ -271,6 +272,14 @@ void Rva004071AAForward(Xfer *xfer, UnicodeString *value, const AsciiString &lab
 }
 
 // FUNCTION: BFME2 0x00407218 size=186 name=?rva00407218@Rva00407218@@QAEXPAX0@Z evidence=?:placeholder
+// Transfers a level record's button name, level and button index, folding
+// each into the hero's CRC. Retail's label spells "Botton".
+void BfmeHeroElement005C39DE::xferCrc(Xfer *xfer, CreateAHeroCrc *crc)
+{
+	Rva0040718FForward(xfer, &text, AsciiString("CommandBotton"), crc);
+	Rva0040707EUpdate(xfer, &word4, AsciiString("ExpLevel"), crc);
+	Rva0040707EUpdate(xfer, &word8, AsciiString("ButtonIndex"), crc);
+}
 
 // FUNCTION: BFME2 0x004072D2 size=90 name=?ClearSpecialPower@CreateAHeroHero@@QAE_NH@Z evidence=N:ledger
 Bool CreateAHeroHero::ClearSpecialPower(Int index)
@@ -532,6 +541,29 @@ const char *CreateAHeroData::GetSnapshotName() const
 // FUNCTION: BFME2 0x00409359 size=254 name=??4CreateAHeroData@@QAEAAV0@ABV0@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00409457 size=213 name=?InitButtonList@CreateAHeroHero@@QAEXXZ evidence=N:ledger
+// Rebuilds the command button names when state bit 5 asks for it: every
+// button whose create-a-hero upgrade mask allows this class's upgrade.
+void CreateAHeroHero::InitButtonList()
+{
+	if (!(m_state38 & 0x20))
+		return;
+	m_buttonList.clear();
+	AsciiString upgradeName = TheCreateAHeroManager->GetClassUpgradeName(m_heroClass);
+	const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(upgradeName);
+	if (upgrade)
+	{
+		UpgradeMaskType mask;
+		UnsignedInt index = upgrade->getMaskIndex();
+		mask.m_bits[index >> 5] |= 1 << (index & 31);
+		for (const CommandButton *button = TheControlBar->m_commandButtons; button; button = button->getNext())
+		{
+			const UpgradeMaskType &allowed = button->m_createAHeroUIAllowableUpgrades;
+			if (allowed.rva00406F9C(&mask))
+				m_buttonList.push_back(button->getName());
+		}
+	}
+	m_state38 &= ~0x20;
+}
 
 // FUNCTION: BFME2 0x004095D5 size=273 name=?Rva004095D5@@YA_NAAVAsciiString@@ABV1@@Z evidence=?:placeholder
 

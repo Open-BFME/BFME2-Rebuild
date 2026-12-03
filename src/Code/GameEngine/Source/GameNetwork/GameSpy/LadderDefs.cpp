@@ -7,6 +7,10 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
 
 #include "GameNetwork/GameSpy/LadderDefs.h"
+#include "Common/File.h"
+#include "Common/FileSystem.h"
+
+LadderInfo *parseLadder(AsciiString raw);
 
 // FUNCTION: BFME2 0x0054D74B size=151 name=?findLadder@LadderList@@QAEPBVLadderInfo@@ABVAsciiString@@G@Z evidence=N:ledger tier=B hypothesis:name:Z
 const LadderInfo *LadderList::findLadder(const AsciiString &addr, UnsignedShort port)
@@ -46,6 +50,58 @@ const LadderInfo *LadderList::findLadder(const AsciiString &addr, UnsignedShort 
 // FUNCTION: BFME2 0x0054DA41 size=2234 name=?parseLadder@@YAPAVLadderInfo@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0054E2FB size=299 name=?checkLadder@LadderList@@AAEXVAsciiString@@H@Z evidence=N:ledger tier=B hypothesis:K
+void LadderList::checkLadder(AsciiString fname, Int index)
+{
+	File *fp = TheFileSystem->openFile(fname.str(), File::READ | File::TEXT);
+	char buf[1024];
+	AsciiString rawData;
+	if (fp)
+	{
+		Int len;
+		while (!fp->eof())
+		{
+			len = fp->read(buf, 1023);
+			buf[len] = 0;
+			buf[1023] = 0;
+			rawData.concat(buf);
+		}
+		fp->close();
+		fp = NULL;
+	}
+
+	if (rawData.isEmpty())
+		return;
+
+	LadderInfo *li = parseLadder(rawData);
+	if (!li)
+	{
+		return;
+	}
+
+	if (li->address.isEmpty())
+	{
+		delete li;
+		return;
+	}
+
+	if (!li->port)
+	{
+		delete li;
+		return;
+	}
+
+	if (li->validMaps.size() == 0)
+	{
+		delete li;
+		return;
+	}
+
+	li->index = index;
+	li->validQM = FALSE;
+	li->validCustom = FALSE;
+
+	m_localLadders.push_back(li);
+}
 
 // FUNCTION: BFME2 0x0054E426 size=288 name=?loadLocalLadders@LadderList@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 

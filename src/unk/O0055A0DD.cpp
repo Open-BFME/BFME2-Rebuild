@@ -70,3 +70,22 @@ void Rva0055A246::rva0055A40C(float t, Rva0055A246 &first, Rva0055A246 &second) 
 }
 
 // FUNCTION: BFME2 0x0055A627 size=436 name=?rva0055A627@Rva0055A246@@QBEMM@Z evidence=?:placeholder tier=B hypothesis:name:invented
+float Rva0055A246::rva0055A627(float tolerance) const
+{
+	Coord3D p0p1(m_points[1].x - m_points[0].x, m_points[1].y - m_points[0].y, m_points[1].z - m_points[0].z);
+	Coord3D p1p2(m_points[2].x - m_points[1].x, m_points[2].y - m_points[1].y, m_points[2].z - m_points[1].z);
+	Coord3D p2p3(m_points[3].x - m_points[2].x, m_points[3].y - m_points[2].y, m_points[3].z - m_points[2].z);
+	Coord3D p0p3(m_points[3].x - m_points[0].x, m_points[3].y - m_points[0].y, m_points[3].z - m_points[0].z);
+
+	float chord = p0p3.length();
+	float polyline = p0p1.length() + p1p2.length() + p2p3.length();
+
+	if ((polyline - chord) > tolerance)
+	{
+		Rva0055A246 first, second;
+		rva0055A40C(0.5f, first, second);
+		return (first.rva0055A627(tolerance) + second.rva0055A627(tolerance));
+	}
+
+	return (chord + polyline) * 0.5f;
+}

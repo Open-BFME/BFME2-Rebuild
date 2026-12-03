@@ -240,3 +240,30 @@ protected:
     Image *m_image; //30
 };
 typedef char ImageFadeTransitionSize[sizeof(ImageFadeTransition)==0x34?1:-1];
+
+// FreezePostLoadSounds: no Zero Hour counterpart. Frames 0..30 from the constructor; while running it holds the
+// audio manager's deferred audio starts and releases them on the final frame.
+struct FieldParse;
+class FreezePostLoadSoundsTransition : public Transition {
+public:
+    FreezePostLoadSoundsTransition()
+    {
+        m_startFrame = 0;
+        m_endFrame = 30;
+        m_frameLength = 30;
+        m_fadeInUnfrozenSounds = true;
+        m_hasFrozenSounds = false;
+    }
+    virtual ~FreezePostLoadSoundsTransition() {}
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void reverse();
+    virtual void draw() {}
+    virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
+protected:
+    int m_startFrame,m_endFrame; //10,14
+    bool m_fadeInUnfrozenSounds,m_hasFrozenSounds; //18,19
+};
+typedef char FreezePostLoadSoundsTransitionSize[sizeof(FreezePostLoadSoundsTransition)==0x1C?1:-1];

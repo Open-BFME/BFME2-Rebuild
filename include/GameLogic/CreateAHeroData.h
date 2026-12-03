@@ -52,6 +52,8 @@ public:
 	BfmeHeroElement005C39DE(const AsciiString &name, UnsignedInt level, UnsignedInt value)
 		: text(name), word4(level), word8(value) {}						// 0x004071D7
 
+	void xferCrc(Xfer *xfer, class CreateAHeroCrc *crc);				// xfers the record into the hero's CRC
+
 	AsciiString text;		// +0x0, the command button name ("CommandBotton")
 	UnsignedInt word4;		// +0x4: the experience level it was set for ("ExpLevel")
 	UnsignedInt word8;		// +0x8: the value stored for that level ("ButtonIndex")
