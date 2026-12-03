@@ -8,7 +8,19 @@
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x004E060C size=25 name=?rva004E060C@LivingWorldBuilding@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x004E0625 size=13 name=?rva004E0625@LivingWorldBuilding@@QBEHXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-class
+Int LivingWorldBuilding::getNuggetSlot8Value() const
+{
+	if (m_unk0x20 == -1)
+		return 0;
+	return m_nuggetSlot8Value;
+}
 // FUNCTION: BFME2 0x004E0632 size=13 name=?rva004E0632@LivingWorldBuilding@@QBEHXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-class
+Int LivingWorldBuilding::getNuggetSlot10Value() const
+{
+	if (m_unk0x20 == -1)
+		return 0;
+	return m_nuggetSlot10Value;
+}
 // FUNCTION: BFME2 0x004E063F size=104 name=?createIcon@LivingWorldBuilding@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x004E06A7 size=17 name=?rva004E06A7@Rva004E06A7@@QBEXXZ evidence=?:placeholder tier=B hypothesis:K
 
