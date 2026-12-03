@@ -6,6 +6,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameLogic/ArmySwapView.h"
 #include "GameLogic/LivingWorldRegionManager.h"
 #include "GameLogic/LivingWorldBattle.h"
 #include "GameLogic/LivingWorldRegion.h"
@@ -169,6 +170,10 @@ void LivingWorldRegionManager::EnumerateCompletedBattles(PendingBattleVisitor *v
 // FUNCTION: BFME2 0x0020E813 size=87 name=?rva0020E813@LivingWorldRegionManager@@QBE_NPAURegionBattleView@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020E88E size=14 name=?hasName@ArmySwapView@@QBE_NXZ evidence=N:ledger tier=A
+Bool ArmySwapView::hasName() const
+{
+	return !m_name.isEmpty();
+}
 
 // FUNCTION: BFME2 0x0020E89C size=63 name=?rva0020E89C@Rva0020E89C@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 
