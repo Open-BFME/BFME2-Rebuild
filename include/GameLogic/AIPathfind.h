@@ -374,6 +374,7 @@ public:
 	void rva0052E914(Int i, Int j, PathfindCell *cell, Bridge *bridge, Bool update, PathfindCell *otherCell, Real otherHeight);
 	void updateBridge(Bridge *bridge, Bool update);
 	void updateLayersAndBridges();
+	void updateZones();					// reclassifies the bridge and wall layers when either is dirty, then lets the zone manager update
 	PathfindLayerEnum getLayerForPosition(Object *obj, Coord3D pos);
 	void ClassifyWall(Object *, Bool);	// 0x0052f63f N:ledger
 

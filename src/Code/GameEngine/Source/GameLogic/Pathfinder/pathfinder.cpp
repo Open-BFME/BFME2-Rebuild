@@ -264,6 +264,15 @@ void Pathfinder::ForceMapRecalculation()
 }
 
 // FUNCTION: BFME2 0x002E713F size=57 name=?rva002E713F@Rva002E713FOwner@@QAEXXZ evidence=?:placeholder tier=A
+void Pathfinder::updateZones()
+{
+	if (m_map)
+	{
+		if (m_bridgesDirty || m_wallsDirty)
+			updateLayersAndBridges();
+		m_zoneManager.Update(m_map, m_layers, m_extent);
+	}
+}
 
 // FUNCTION: BFME2 0x002E7178 size=18 name=?AddObjectToPathfindMap@Pathfinder@@QAEXPAVObject@@@Z evidence=N:ledger tier=A
 void Pathfinder::AddObjectToPathfindMap(Object *obj)
