@@ -96,6 +96,7 @@ public:
     virtual bool rva0025DA8D(AsciiString, int);
     virtual unsigned int rva0025CF2A(int);
     virtual void setDebugDisplayCallback(DebugDisplayCallback *, void * = 0);
+    DebugDisplayInterface *getDebugDisplay() { return m_debugDisplay; }
     virtual DebugDisplayCallback *getDebugDisplayCallback() { return m_debugDisplayCallback; }
     virtual void slot76(int, int, int) = 0;
     virtual void slot77() = 0;
@@ -152,7 +153,7 @@ protected:
     float field20;
     float field24;
     float field28;
-    unsigned int field2C;
+    DebugDisplayInterface * m_debugDisplay;		// +0x2C (Zero Hour's member, in its place before the callback)
     DebugDisplayCallback * m_debugDisplayCallback;
     void * m_debugDisplayUserData;
     VideoStreamInterface *field38;	// the playing movie (VideoStreamInterface slot 7, close, is called by 0x0025D19E)

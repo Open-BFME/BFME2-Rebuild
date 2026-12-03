@@ -13,6 +13,7 @@ class DisplayString;
 class Coord3D;
 struct RGBColor;
 class VideoBuffer;
+class RTS2DScene;
 class RTS3DScene;
 class LightClass;
 
@@ -106,6 +107,7 @@ public:
 	unsigned int m_unk0x27C;													// +0x27C
 	unsigned char m_unk0x280[0x30];												// +0x280..0x2B0 (a 0x24-byte object constructed by 0x00045984 and a 12-byte vector)
 
+	static RTS2DScene *m_2DScene;		// (W3DView::draw renders it last)
 	static RTS3DScene *m_3DScene;																	// VA 0x00DE1B34 (W3DDebrisDraw dtor 0x000B1CE2 removes its render object through it)
 };
 typedef char W3DDisplaySize[(sizeof(W3DDisplay) == 0x2B0) ? 1 : -1];

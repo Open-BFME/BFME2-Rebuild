@@ -1,6 +1,4 @@
-// DRAFT: ExperienceLevel, one entry of an experience-level list. SIZE 0x108.
-// No seeded row compiles against it yet (ExperienceLevelSystem.cpp holds only the parser
-// 0x0028A294); compile-checked only.
+// ExperienceLevel.h: one entry of an experience-level list. SIZE 0x108.
 //
 // Target facts:
 // - Size: AddExperienceLevel 0x0028A1AA and CreateNewExpLevel 0x0028A473 copy levels by value
@@ -14,13 +12,17 @@
 //   +0xDC (RGB), LevelUpTintPre/Post/SustainColorTime +0xE8/+0xEC/+0xF0, LevelUpTintFrequency
 //   +0xF4, LevelUpTintAmplitude +0xF8, Rank +0xFC, InformUpdateModule +0x100, SinglePlayerOnly
 //   +0x101, MultiPlayerOnly +0x102, EmotionType +0x104 (a bit set). Upgrades, LevelUpFx and
-//   ModelConditionState are parsed by offset-0 class callbacks, so their storage (+0x10..+0x17,
-//   +0x3C..+0x47, +0x4C..+0xA3) is not placed by the table.
+//   ModelConditionState are parsed by offset-0 class callbacks, so their storage (+0x3C..+0x47,
+//   +0x4C..+0xA3) is not placed by the table.
+// - Name and key: ExperienceTracker 0x0039B2E6 and 0x0039B57F copy the string at +0x10 into the
+//   tracker's current level name, 0x0039B438 compares it with a level name, and
+//   FindCurrentLevel 0x00288D2F compares +0x14 with the tracker's current level key.
 #pragma once
 #ifndef BFME2_EXPERIENCELEVEL_H
 #define BFME2_EXPERIENCELEVEL_H
 
 #include <stddef.h>
+#include <list>
 #include <vector>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
@@ -36,7 +38,8 @@ public:
 	virtual ~ExperienceLevel();											// 0x002894A2
 	Bool operator<(const ExperienceLevel &that) const;					// 0x00288621
 
-	UnsignedByte m_unk0x10[0x8];										// 0x10 not placed by the table
+	AsciiString m_name;													// 0x10
+	NameKeyType m_nameKey;												// 0x14
 	Int m_requiredExperience;											// 0x18
 	Int m_experienceAward;												// 0x1C
 	Int m_experienceAwardOwnGuysDie;									// 0x20
@@ -66,5 +69,10 @@ typedef char ExperienceLevel_off_m_levelUpOCL[(offsetof(ExperienceLevel, m_level
 typedef char ExperienceLevel_off_m_showLevelUpTint[(offsetof(ExperienceLevel, m_showLevelUpTint) == 0xD8) ? 1 : -1];
 typedef char ExperienceLevel_off_m_rank[(offsetof(ExperienceLevel, m_rank) == 0xFC) ? 1 : -1];
 typedef char ExperienceLevel_size[(sizeof(ExperienceLevel) == 0x108) ? 1 : -1];
+
+// A list of levels, held by value; the store maps a template key to one.
+class ExperienceLevelList : public std::list<ExperienceLevel>
+{
+};
 
 #endif

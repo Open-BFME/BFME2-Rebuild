@@ -174,7 +174,7 @@ Real View::slot136(Real value)
 // FUNCTION: BFME2 0x0025EDE6 size=271 name=??0View@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0025EEF5 size=12 name=?rva0025EEF5@Rva0025EEF5@@QAEXHHHHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
-void View::moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Int shutter, Real easeIn, Real easeOut)
+void View::moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Bool orient, Real easeIn, Real easeOut)
 {
 	lookAt(position);
 }

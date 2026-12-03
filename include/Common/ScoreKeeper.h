@@ -124,6 +124,8 @@ public:
 	void updateFrame(int);	// 0x0039D1F1
 	// Members whose map names carry an address-named class (the map spells the class Rva0039B668, Rva0039B683, Rva0039B709, ...);
 	// each reads and writes only ScoreKeeper members, and all but the getters stop when scoring is off (TheGameLogic +0x98).
+	void addHeroLevelUp(Int amount);	// 0x0039B632 +0xD0 += amount (ExperienceTrackerObject counts heroes that gain a level)
+	void addUnitLevelUp(Int amount);	// 0x0039B64D +0xD4 += amount (the same for other units)
 	void rva0039B668(Int amount);	// 0x0039B668 +0xD8 += amount
 	void rva0039B683(Real amount);	// 0x0039B683 +0xF8 += amount
 	void rva0039B6A8(Real amount);	// 0x0039B6A8 +0xFC += amount

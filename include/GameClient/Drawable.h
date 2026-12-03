@@ -58,6 +58,7 @@ class Locomotor;
 class Xfer;
 class Rva002390CB;
 class Coord3D;
+class View;
 
 // The drawable's status icons; values and spellings follow retail's name table
 // TheDrawableIconNames (VA 0x00DBB660, 14 names and a NULL).
@@ -219,6 +220,8 @@ public:
  void rva00275DCE(Int,Real,Real,Real);
  DrawableAudioEvent rva00274CD8(const AsciiString &);
  Bool isDrawableEffectivelyHidden() const; // 0x00270260
+ void drawIconUI();
+ void draw(View *view);
  ClientUpdateModule *findClientUpdateModule(NameKeyType key); // 0x0027449C (the client update module with that name key, or NULL)
  void rva002791E7(const ModelConditionFlags &flags, UnsignedInt a, UnsignedInt b);	// 0x002791E7 (Object::rva0028AE6D hands it the object's conditions, 0, 0)
  void updateDrawable(); // 0x0027566B (StealthUpdate::changeVisualDisguise 0x00374BC8)

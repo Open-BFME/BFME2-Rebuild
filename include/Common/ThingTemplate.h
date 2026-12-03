@@ -62,6 +62,7 @@ public:
 	void resolveNames();	// 0x0033C2C2
 	unsigned short getTemplateID() const { return m_templateID; }
 	const AsciiString &getName() const { return m_name; }
+	Coord3D getLiveCameraOffset() const { return m_liveCameraOffset; }	// retail also has an out-of-line copy
 	ThingTemplate *friend_getNextTemplate() const { return m_nextTemplate; }
 	// 0x0033DCD1: the weapon set chosen for these WeaponSetFlags (BitFlags<104>, 104 names at
 	// VA 0x00DBC2C8); WeaponSet::xfer 0x002C8872 looks a loaded set up through it.

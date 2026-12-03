@@ -54,6 +54,9 @@ public:
 	W3DShaderManager(void);
 	static void shutdown(void);
 	static int getShaderPasses(ShaderTypes shader);
+	// Zero Hour's names. The map spells both as free functions by address; they call slots 2 and 3 of the filter.
+	static bool filterPreRender(int filter, bool &skipRender, int &scenePassMode);
+	static bool filterPostRender(int filter, int mode, Coord2D &scrollDelta, bool &doExtraRender, Coord2D &displaySize);
 	static void resetShader(ShaderTypes shader);		// 0x00075695
 	static void startRenderToTexture(void);
 	static IDirect3DTexture9 *endRenderToTexture(void);

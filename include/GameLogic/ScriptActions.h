@@ -469,4 +469,18 @@ protected:
   void doMoveTeamTowardsNearest(const AsciiString &teamName, const AsciiString &objectType, AsciiString triggerName);
 public:
   void doDestroyAllContained(Parameter *unitParameter, Int damageType);
+protected:
+  void doTeamFollowSkirmishApproachPath(const AsciiString &teamName, const AsciiString &waypointPathLabel, bool asTeam);
+  void doTeamUseCommandButtonOnNearestEnemy(const AsciiString &teamName, const AsciiString &commandAbility);
+  void doTeamUseCommandButtonOnNearestGarrisonedBuilding(const AsciiString &teamName, const AsciiString &commandAbility);
+  void doTeamUseCommandButtonOnNearestKindof(const AsciiString &teamName, const AsciiString &commandAbility, int kindOfBit);
+  void doTeamUseCommandButtonOnNearestBuilding(const AsciiString &teamName, const AsciiString &commandAbility);
+  void doTeamUseCommandButtonOnNearestBuildingClass(const AsciiString &teamName, const AsciiString &commandAbility, int kindOfBit);
+  void createUnitOnTeamAt(const AsciiString &unitName, const AsciiString &objType, const AsciiString &teamName, const AsciiString &waypoint);
+  void doCreateObject(const AsciiString &objectName, const AsciiString &thingName, const AsciiString &teamName, Coord3D *pos, float angle);
+  void doTeamGarrisonNearestBuilding(const AsciiString &teamName);
+  void doUnitGarrisonNearestBuilding(Parameter *unit);
+  void doTeamPartialUseCommandButton(float percentage, const AsciiString &teamName, const AsciiString &commandAbility);
+public:
+  void doSkirmishCommandButtonOnMostValuable(const AsciiString &teamName, const AsciiString &ability, float range, bool allTeamMembers);
 };

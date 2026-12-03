@@ -31,7 +31,7 @@ public:
 	Waypoint *m_links[8];
 	// addLink records the waypoint that linked to this one.
 	Waypoint *m_owner;
-	Int m_unk0x44;
+	Waypoint *m_unk0x44;	// W3DView::draw draws a line to it in its own colour
 	Bool m_unk0x48;
 	unsigned char m_pad0x49[3];
 	Int m_numLinks;

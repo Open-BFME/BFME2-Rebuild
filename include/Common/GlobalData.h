@@ -386,7 +386,9 @@ public:
 	Bool m_taintOn;                                        // +0xC6A TaintOn
 	unsigned char m_unk0xC6B[0xB9];
 	Bool m_checkDuplicateCommandIDs;                       // +0xD24 set to 1 by the ctor 0x00236EB4; CommandIDHistory::accept 0x004D2164 skips the duplicate filter when clear
-	unsigned char m_unk0xD25[0x21];
+	unsigned char m_unk0xD25[0xF];
+	Bool m_unk0xD34;                                       // +0xD34 W3DView::draw skips the one-pass glow render while it is set
+	unsigned char m_unk0xD35[0x11];
 	Bool m_unk0xD46;										// +0xD46 set by the command-line parser 0x003B9A29
 	unsigned char m_unk0xD47[1];
 	Int m_unk0xD48;										// +0xD48 set from the next argument by the command-line parser 0x003B9A3D

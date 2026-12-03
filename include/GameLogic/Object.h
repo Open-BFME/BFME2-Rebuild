@@ -220,6 +220,7 @@ public:
 	// (the counterpart of 0x0028DCC4); DozerAIUpdate::makePhantomStructureInert 0x00489DE3 calls it
 	// when +0x454 is set.
 	void rva0028BAC0();
+	void rva0028FC18();	// the map's name; ScriptActions::doCreateObject calls it once the new object is placed
 	ObjectID getID() const { return m_id; }
 	ObjectID getProducerID() const { return m_producerID; }
 	Team *getTeam() { return m_team; }
