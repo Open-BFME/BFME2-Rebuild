@@ -300,6 +300,7 @@ public:
 	void clearWeaponSetFlag(WeaponSetType);	// 0x00290A10
 	Bool hasWeaponTemplateSetFor(WeaponSetType flag) const;	// 0x0029091E: builds a one-bit WeaponSetFlags and returns findWeaponTemplateSet(mask) != 0
 	void setBusyUntilFrame(Int frame);	// 0x002900E0: setStatus(0x4A, true), stores the frame at +0x42C
+	void setNoCollisionsUntilFrame(Int frame);
 	void setArmorSetFlag(ArmorSetType);			// 0x0028B78A: forwards to the body (slot 12)
 	void makeDirty();							// 0x0028BB44: the shroud data at +0x4C4
 	// Map placeholder names; bodies in Object.cpp say what they touch.
@@ -501,6 +502,7 @@ public:
 	void teleportTo(const Coord3D *pos, Bool flag);			// 0x0029660C
 	void restoreObjectToWorldInternal();						// 0x00291C20
 	void restoreObjectToWorld(const Coord3D *pos);			// 0x0029766B
+	void restoreObjectToWorld(const Matrix3D *transform);
 	HordeContainInterface *rva0028C197() const;				// 0x0028C197
 	Bool rva0028AFBB() const;								// 0x0028AFBB
 	Bool rva0028C149(int attrKind, float *value, int flag);	// 0x0028C149
