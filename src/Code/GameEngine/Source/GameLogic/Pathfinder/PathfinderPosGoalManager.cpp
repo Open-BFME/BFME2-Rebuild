@@ -7,6 +7,10 @@
 // Hypothesis rules: hypothesis:K
 #include "Common/Xfer.h"
 #include "GameLogic/PathfinderPosGoalManager.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
 // FUNCTION: BFME2 0x004DD619 size=30 name=?Rva004DD619Footprint@@YAPAVXfer@@PAV1@PAH@Z evidence=?:placeholder tier=A
 Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 {
@@ -87,6 +91,21 @@ void PathfinderPosGoalManager::rva004DDD92()
 // FUNCTION: BFME2 0x004DE2ED size=401 name=?rva004DE2ED@PathfinderPosGoalManager@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x004DE47E size=100 name=?LoadPostProcess@PathfinderPosGoalManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+// Re-registers the used slots after a load: the first joins list 4 for a horde and 3 otherwise, the
+// second list 0 while the AI moves on the ground and 2 otherwise.
+void PathfinderPosGoalManager::LoadPostProcess()
+{
+	if (m_slot04.m_key != -0xA2C2A)
+	{
+		m_slot04.m_state = m_object->isKindOf(KINDOF_HORDE) ? 4 : 3;
+		AddObjPtr(&m_slot04);
+	}
+	if (m_slot1C.m_key != -0xA2C2A)
+	{
+		m_slot1C.m_state = m_object->getAI()->isDoingGroundMovement() ? 0 : 2;
+		AddObjPtr(&m_slot1C);
+	}
+}
 
 // FUNCTION: BFME2 0x004DE4E2 size=47 name=?rva004DE4E2@PathfinderPosGoalManager@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 
