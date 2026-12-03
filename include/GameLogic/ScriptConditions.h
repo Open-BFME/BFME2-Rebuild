@@ -143,6 +143,7 @@ protected:	// the map spells slots 15 and 16 protected (MAE)
 	Bool evaluatePlayerHasNOrFewerBases(Parameter *parm1, Parameter *parm2);
 	Bool evaluateCanBuildAtBase(Parameter *parm1, Parameter *parm2);
 	Bool evaluatePlayerHasKilledKindOfUnits(Parameter *parm1, Parameter *parm2, Parameter *parm3);
+	Bool evaluatePlayerHasNumberObjectsWithModelCondition(Parameter *pPlayerParm, Parameter *pModelConditionParm, Parameter *pComparisonParm, Parameter *pCountParm);
 	Bool evaluatePlayerHasNumberUnitsDistanceFromObject(Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4, Parameter *parm5);
 	Bool evaluatePlayerHasUnitTypeInArea(Condition *pCondition, Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4, Parameter *parm5, Parameter *parm6, Bool flag);
 	Bool evaluatePlayerHasUnitKindInArea(Condition *pCondition, Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4, Parameter *parm5);
