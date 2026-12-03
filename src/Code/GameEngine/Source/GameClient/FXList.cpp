@@ -590,6 +590,25 @@ void LightPulseFXNugget::doFXObj(const Object *primary, const Object *secondary)
 }
 
 // FUNCTION: BFME2 0x001E0429 size=147 name=??0DynamicDecalFXNugget@@QAE@XZ evidence=N:ledger tier=A
+DynamicDecalFXNugget::DynamicDecalFXNugget()
+{
+	m_type = 13;
+	m_shader = 0;
+	m_size = 0.0f;
+	m_color.setFromInt(0);
+	Coord2D &offset = m_offset;
+	offset.x = offset.y = 0.0f;
+	m_orientToObject = true;
+	m_opacityStart = 0;
+	m_opacityFadeTimeOne = 0.0f;
+	m_opacityPeak = 0;
+	m_opacityPeakTime = 0.0f;
+	m_opacityFadeTimeTwo = 0.0f;
+	m_opacityEnd = 0;
+	m_startingDelay = 0.0f;
+	m_lifetime = 0.0f;
+}
+
 // FUNCTION: BFME2 0x001E04BC size=34 name=?doFXObj@DynamicDecalFXNugget@@UBEXPBVObject@@0@Z evidence=N:ledger tier=A
 void DynamicDecalFXNugget::doFXObj(const Object *primary, const Object *secondary) const
 {

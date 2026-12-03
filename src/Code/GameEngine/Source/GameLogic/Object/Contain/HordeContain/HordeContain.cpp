@@ -846,7 +846,7 @@ Bool HordeContain::rva0046A6C1()
 		if (rider)
 		{
 			Path *path = rider->getAI()->getPath();
-			if (path && path->rva003638BA())
+			if (path && path->hasPortalNode())
 				return true;
 		}
 	}

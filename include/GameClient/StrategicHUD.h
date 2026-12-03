@@ -1,9 +1,13 @@
 #pragma once
 
 class AptLoadMovieFrame;
+class AptPlayer;
 class InGameHelpBoxMovieClip;
 class Rva00577DE1OwningCell;
 class Rva0057C04F;
+
+// Invokes an ActionScript method on the movie loaded at the given Apt level.
+void AptInvokeLevelMethod(AptPlayer *player, int level, const char *method, const char *argument);
 
 namespace StrategicHUD
 {
@@ -19,6 +23,8 @@ class HUD
 public:
 	class Impl;
 
+	void Show();
+	void FadeOut();
 	int IsVisible() const;
 	ChecklistUIImpl *GetChecklist() const;
 	EndTurnButtonImpl *GetEndTurnButton() const;
