@@ -217,6 +217,11 @@ void Object::rva0028AD7C()
 }
 
 // FUNCTION: BFME2 0x0028AD8C size=16 name=?rva0028AD8C@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::removePathfinderPos()
+{
+	if (m_pathfinderPosGoalManager)
+		m_pathfinderPosGoalManager->rva004DDD92();
+}
 
 // FUNCTION: BFME2 0x0028AD9C size=20 name=?GetPathfinderPos@Object@@QBE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Object::GetPathfinderPos(Coord3D *pos) const

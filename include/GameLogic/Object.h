@@ -334,6 +334,7 @@ public:
 	Real GetGoalAngle() const;						// 0x0028AD56
 	Int GetGoalLayer() const;						// 0x0028AD6C (1 without a goal record)
 	void rva0028AD7C();								// 0x0028AD7C
+	void removePathfinderPos();						// 0x0028AD8C: drops the current-position registration
 	Bool GetPathfinderPos(Coord3D *pos) const;		// 0x0028AD9C
 	Bool IsAtGoalPosition() const;					// 0x0028ADB0
 	void restartAllSpecialPowerRecharges() const;						// 0x0028B265: every special power restarts its recharge (1.0f)
