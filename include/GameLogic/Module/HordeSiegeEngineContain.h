@@ -85,6 +85,7 @@ public:
 
 protected:
 	virtual void xfer(Xfer *xfer);
+	virtual Bool isSpecificRiderFreeToExit(Object *obj);	// slot 27
 
 public:
 	ContainedItemsList m_units;                   // +0x128: removeAllContained 0x0047CD98, iterateContained 0x0047CEBB and 0x0047CF38 walk it (the list header is the only member there)
