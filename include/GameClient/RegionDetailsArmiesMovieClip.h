@@ -17,6 +17,11 @@ public:
 	RegionDetailsArmiesMovieClip(int level, const AsciiString &name, unsigned int playerColor);
 	virtual ~RegionDetailsArmiesMovieClip();
 
+	void ShowArmyName(const UnicodeString &name);
+	void HideArmyName();
+	void ShowCommandPoints(int used, int available);
+	void HideCommandPoints();
+
 private:
 	Impl *m_impl;
 };

@@ -123,10 +123,22 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::Impl::Update()
 // FUNCTION: BFME2 0x005EF3CE size=16 name=?rva005EF3CE@Rva005EF3CE@@QAEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005EF3DE size=8 name=?hideArmyName@Rva005EF3DE@@QAEXXZ evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::HideArmyName()
+{
+	m_impl->HideArmyName();
+}
 
 // FUNCTION: BFME2 0x005EF3E6 size=8 name=?showCommandPoints@Rva005EF3E6@@QAEXHH@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::ShowCommandPoints(int used, int available)
+{
+	m_impl->ShowCommandPoints(used, available);
+}
 
 // FUNCTION: BFME2 0x005EF3EE size=8 name=?hideCommandPoints@Rva005EF3EE@@QAEXXZ evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::HideCommandPoints()
+{
+	m_impl->HideCommandPoints();
+}
 
 // FUNCTION: BFME2 0x005EF3F6 size=8 name=?rva005EF3F6@Rva005EF3F6@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -152,6 +164,10 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::Impl::ShowArmyName(const Unicod
 }
 
 // FUNCTION: BFME2 0x005EF5C2 size=8 name=?rva005EF5C2@Rva005EF5C2@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::ShowArmyName(const UnicodeString &name)
+{
+	m_impl->ShowArmyName(name);
+}
 
 // FUNCTION: BFME2 0x005EF5CA size=37 name=?write@Rva005EF5CA@@QAEHPAD@Z evidence=?:placeholder tier=A
 
