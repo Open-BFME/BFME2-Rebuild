@@ -21,6 +21,8 @@ class LivingWorldArmy;
 class LivingWorldRegion;
 class ThingTemplate;
 class UpgradeTemplate;
+class SpawnArmy;
+
 class LivingWorldPlayer
 {
 public:
@@ -39,6 +41,8 @@ public:
 	bool rva002E0B30();					// 0x002E0B30 (LivingWorldLogic::rva002B4B83 calls it for each player)
 	LivingWorldArmy *findArmy(int id);			// 0x002E0A9F: the m_armies entry whose +0x20 id matches (LivingWorldLogic::findPlayerArmy 0x002B488E asks each player)
 	void removeArmy(LivingWorldArmy *army);		// 0x002E10BD: erase it from m_armies, then GameLogic::rva0023D007(army +0x78)
+	void OnUnitQueued(SpawnArmy *army);
+	void OnUnitDequeued(SpawnArmy *army);
 	void rva002E10BD(LivingWorldArmy *army);		// 0x002E10BD (LivingWorldLogic::destroyArmy 0x002B5B55 passes the army being destroyed)
 
 private:
@@ -68,7 +72,9 @@ private:
 	unsigned char m_unk0x1C4[0x1D8 - 0x1C4];		// +0x1C4 not yet recovered
 	// The constructor clears all 0x80 bytes, and AddUpgrade indexes by UpgradeTemplate::getMaskIndex.
 	UpgradeMaskType m_upgradeMask;
-	unsigned char m_unk0x258[0x2C8 - 0x258];
+	unsigned char m_unk0x258[0x298 - 0x258];
+	int m_queuedUnitCost;					// +0x298: the queued spawn armies' cost (OnUnitQueued adds, OnUnitDequeued subtracts, floored at 0)
+	unsigned char m_unk0x29C[0x2C8 - 0x29C];
 public:
 	// Player::accumulateRTSBattleStatsIntoLivingWorldScoreKeeper folds the battle's score into it.
 	LivingWorldScoreKeeper m_scoreKeeper;		// +0x2C8
