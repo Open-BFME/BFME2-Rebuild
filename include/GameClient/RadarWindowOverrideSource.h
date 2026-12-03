@@ -19,6 +19,7 @@ public:
 	void flashPlanningModeButton(Int frames);	// 0x002D383F
 	void flashHeroSelectButton(Int slot, Int frames);	// 0x002D36AE
 	void flashSelectBuilderButton(Int frames);	// 0x002D36C3 (the map types its parameter void *)
+	Bool isScrollShown() const;	// 0x002D3627: outside the living world, the sidebar's scroll flag (the map names it LivingWorld::check)
 private:
 	UnsignedByte m_unrecoveredPrefix[16];
 	AptPalantir *m_palantir;
