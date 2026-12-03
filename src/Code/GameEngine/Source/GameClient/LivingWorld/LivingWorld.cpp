@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameClient/LivingWorld.h"
+#include "Apt/AptRef.h"
 
 // War of the Ring map singleton, native VA 0x00DFEF18.
 LivingWorld *TheLivingWorld = 0;
@@ -50,6 +51,16 @@ int Rva002BE8CEGet()
 // FUNCTION: BFME2 0x002BED69 size=11 name=?rva002BED69@Rva002D3627Host@@QAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002BED91 size=19 name=?clear@Rva002BED91@@QAEXXZ evidence=?:placeholder tier=A
+template <class T>
+void AptRef<T>::clear()
+{
+	if (m_ptr)
+	{
+		m_ptr->Release();
+		m_ptr = 0;
+	}
+}
+template void AptRef<AptRefTarget>::clear();
 
 // FUNCTION: BFME2 0x002BEDBE size=12 name=?rva002BEDBE@@YAHXZ evidence=N:ledger tier=A
 
