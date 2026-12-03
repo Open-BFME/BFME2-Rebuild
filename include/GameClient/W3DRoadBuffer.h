@@ -14,7 +14,9 @@
 
 #include "Common/GameType.h"
 #include "Common/IRegion2D.h"
+#include "GameClient/BfmeResetTextureRef.h"
 #include "WW3D2/TextureAsset.h"
+#include "WWLib/RefCountClass.h"
 #include "WWMath/Vector2.h"
 #include "WWMath/SphereClass.h"
 #include "WWMath/wwinline.h"
@@ -105,10 +107,12 @@ typedef char RoadSegmentSize[(sizeof(RoadSegment) == 0xBC) ? 1 : -1];
 class RoadType
 {
 public:
-	TextureClass *m_roadTexture;		// +0x00 roads texture
-	VertexBufferClass *m_vertexRoad;	// +0x04 road vertex buffer.
-	DX8IndexBufferClass *m_indexRoad;	// +0x08 indices defining the triangles for the road drawing.
-	int m_numRoadVertices;				// +0x0C number of vertices used in m_vertexRoad.
+	RoadType();
+	~RoadType();
+	TextureClass m_roadTexture;		// +0x00 texture handle.
+	TextureClass m_unk0x04;			// +0x04 second texture handle released by the retail destructor.
+	RefCountClass *m_indexRoad;			// +0x08 ref-counted index resource.
+	RefCountClass *m_unk0x0C;			// +0x0C second ref-counted resource.
 	int m_numRoadIndices;				// +0x10 number of indices used in m_indexRoad.
 	int m_unk0x14;						// +0x14 BFME 2's insertion before the unique id (role not recovered)
 	int m_uniqueID;						// +0x18 ID of the road type in INI.
@@ -134,13 +138,14 @@ public:
 	void setMap(WorldHeightMap *pMap);					// Sets the height map.
 
 protected:
+	void freeRoadBuffers(void);
 	RoadType *m_roadTypes;			// +0x00
 	RoadSegment *m_roads;			// +0x04 the road buffer. All roads are stored here.
 	int m_numRoads;					// +0x08 number of roads used in m_roads.
 	bool m_initialized;				// +0x0C true if the subsystem initialized.
 	WorldHeightMap *m_map;			// +0x10 pointer to the height map data.
 	RefRenderObjListIterator *m_lightsIterator;	// +0x14 lighting iterator.
-	TextureAsset m_roadTexture;		// +0x18, freeRoadBuffers clears the asset handle at 0x000D778C.
+	BfmeResetTextureRef m_roadTexture;		// +0x18, freeRoadBuffers clears the asset handle at 0x000D778C.
 	unsigned char m_unk0x1C[0x18];	// +0x1C..+0x33, roles not recovered.
 	int m_maxRoadSegments;			// +0x34 size of m_roads.
 	int m_maxRoadVertex;			// +0x38 size of m_vertexRoad.

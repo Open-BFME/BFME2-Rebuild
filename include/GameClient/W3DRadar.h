@@ -7,7 +7,7 @@
 #include "Common/Radar.h"
 #include "Common/RGBColor.h"
 #include "Common/ICoord2D.h"
-#include "WW3D2/TextureBaseClass.h"
+#include "GameClient/BfmeResetTextureRef.h"
 #include "WW3D2/ww3dformat.h"
 
 class Anim2D;
@@ -50,17 +50,17 @@ private:
 	Bool m_terrainTextureDirty;
 	WW3DFormat m_terrainTextureFormat;
 	Image *m_terrainImage;
-	TextureClass m_terrainTexture;
-	TextureClass m_mapPictureTexture;
+	BfmeResetTextureRef m_terrainTexture;
+	BfmeResetTextureRef m_mapPictureTexture;
 	WW3DFormat m_overlayTextureFormat;
 	Image *m_overlayImage;
-	TextureClass m_overlayTexture;
+	BfmeResetTextureRef m_overlayTexture;
 	WW3DFormat m_shroudTextureFormat;
 	Image *m_shroudImage;
-	TextureClass m_shroudTexture;
+	BfmeResetTextureRef m_shroudTexture;
 	WW3DFormat m_borderShroudTextureFormat;
 	Image *m_borderShroudImage;
-	TextureClass m_borderShroudTexture;
+	BfmeResetTextureRef m_borderShroudTexture;
 	Int m_textureWidth;
 	Int m_textureHeight;
 	UnsignedInt m_reserved;
