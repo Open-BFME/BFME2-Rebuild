@@ -99,7 +99,7 @@ public:
 	void bfmeGo1020M(int);									// 0x0051E3A3: takes the window focus and starts the first step
 	void openSaveScreen(const char *);						// 0x0051E3C3: opens the save screen for the finished game
 	void OnButtonContinue(const char *);							// The continue button
-	void rva0051ED7E();
+	static void rva0051ED7E();
 	void ScreenQuery(int query, char *buffer, bool isSet);	// The Apt extern behind the "TimeLine:..." screen queries
 
 	int m_state;											// +0x27C (bfmeGo1020M 0x0051E3A3 sets it to 1)

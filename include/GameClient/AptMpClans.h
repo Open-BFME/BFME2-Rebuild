@@ -26,6 +26,7 @@ public:
 	void PopulateMyClans(const UnicodeString &selected);
 	void Delete(const char *name);
 	void InitGadgets(const char *name, void *argument, GameWindow *window);
+	void AddClan(UnicodeString clan);
 	void rva0057FAB0();
 
 	GameSpyLoginPreferences m_preferences;

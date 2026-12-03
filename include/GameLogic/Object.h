@@ -211,6 +211,7 @@ public:
 	// to the helper 0x002636F6 and returns its Real.
 	Real rva00263763(const void *other) const;
 	Real getDistanceSquaredToObject(const Object *other) const;	// 0x0044E6B8 (this+0x38, other and other+0x38 go to the geometry-aware distance 0x0028ED19; SpecialAbilityUpdate::isWithinStartAbilityRange 0x0044F28E)
+	char rva00294815();	// the object's crusher level; PorcupineFormationBodyModule's body query compares it with CrusherLevelResisted
 	Object *getCurrentVictim() const;	// 0x0028ACA0: m_ai's current victim (AIUpdateInterface::getCurrentVictim 0x00268D71) when m_ai slot 111 (+0x1BC) answers true, else NULL; map row ?rva0028ACA0@Object@@QBEPAV1@XZ (?:placeholder)
 	// 0x0028DCC4 (map placeholder name): registers the object with the
 	// partition and collision managers (the counterpart of 0x0028BAC0).
@@ -240,6 +241,7 @@ public:
 	void addSkillPointsForDamage(const Object *victim, Real damage);
 	const WeaponSetFlags &getWeaponSetFlags() const;	// 0x0028B7AE `lea eax,[ecx+0x370]; ret` (map: placeholder ?get@Rva0028B7AELeaGetter)
 	void setTeam(Team *team);				// 0x00298AE4 (TaintSpecialPower::addObject 0x004C4940 calls it)
+	void rva00298AAD(Team *team);				// 0x00298AAD (TemporarilyDefectUpdate::defectNow 0x004CC795 hands it the defector's team)
 	void friend_bindToDrawable(Drawable *draw);				// 0x0029080C (GameLogic::bindObjectAndDrawable 0x0023CD4A, sendObjectDestroyed 0x0023CD67)
 	Relationship getRelationship(const Object *that) const;
 	Bool hasUpgrade(const UpgradeTemplate *) const;
@@ -574,7 +576,8 @@ public:
 	const Weapon *getCurrentWeapon(WeaponSlotType *slot = 0) const;	// 0x0028AEBD
 	void setFiringConditionForCurrentWeapon();	// 0x0028FC8F
 	void fireCurrentWeapon(const Coord3D *pos);	// 0x00291916 (fires the current weapon at pos; AIRampageState helper 0x0034BE57)
-	Bool isMobile() const;						// 0x002907A1 (AIUpdateInterface::privateFacePosition 0x00267D65, privateTightenToPosition 0x00267DAD)
+	Bool isMoving() const;						// the locomotor speed is above the movement threshold
+	Bool isMobile() const;					// 0x002907A1 (AIUpdateInterface::privateFacePosition 0x00267D65, privateTightenToPosition 0x00267DAD)
 	Weapon *getWeaponInWeaponSlot(WeaponSlotType slot) const { return m_weaponSet.getWeaponInSlot(slot); }
 	Real getVisionRange() const;
 	void setVisionRange(Real range);

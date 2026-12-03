@@ -1,6 +1,11 @@
 // cl: /O1
 #include "Common/Xfer.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "Common/RandomValue.h"
+extern AsciiString AIFarmKillSquad_IsRunning;
+extern AsciiString AIFarmKillSquad_NextRunFrame;
+extern Int AIFarmKillSquad_MinCooldownFrames;
+extern Int AIFarmKillSquad_MaxCooldownFrames;
 #include "GameLogic/SkirmishAI/AIFarmKillSquad.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
@@ -20,6 +25,13 @@ AIFarmKillSquad::~AIFarmKillSquad()
 // FUNCTION: BFME2 0x005ACCEF size=98 name=?canRun@AIFarmKillSquad@@UAE_NPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005ACD51 size=88 name=?cleanUp@AIFarmKillSquad@@UAEXXZ evidence=N:ledger tier=A
+void AIFarmKillSquad::cleanUp()
+{
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(m_player);
+	brain->setNamedValue(AIFarmKillSquad_IsRunning, 0);
+	Int frame = TheGameLogic->getFrame();
+	brain->setNamedValue(AIFarmKillSquad_NextRunFrame, frame + GetGameLogicRandomValue(AIFarmKillSquad_MinCooldownFrames, AIFarmKillSquad_MaxCooldownFrames, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AITacticalAI\\AITacticsGenerator\\TargetlessTactics\\AIFarmKillSquad.cpp", 337));
+}
 
 // FUNCTION: BFME2 0x005ACDA9 size=13 name=?rva005ACDA9@AITactic@@QAE_NXZ evidence=?:placeholder tier=A
 

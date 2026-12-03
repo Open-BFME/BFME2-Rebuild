@@ -7,6 +7,10 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include <math.h>
+#include "Common/Coord2D.h"
+#include "GameClient/PalantirRadarViewBox.h"
+#include "WW3D2/Render2DClass.h"
+#include "WWMath/Vector2.h"
 
 // FUNCTION: BFME2 0x0010410F size=61 name=?Rva0010410FWrap@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 float __cdecl wrapAngle(float angle)
@@ -31,8 +35,23 @@ float __cdecl angleDifference(float a, float b)
 }
 
 // FUNCTION: BFME2 0x00104195 size=67 name=?rva00104195@Rva00104195@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool Rva00104195::rva00104195()
+{
+	for (int i = 0; i < 4; ++i)
+	{
+		const BfmeE8 &saved = m_corners[i];
+		const float *corner = GetRadarViewBoxCorner(i);
+		if (saved.x != corner[0] || saved.y != corner[1])
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x001042C1 size=6 name=?name@Rva001042C1Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
+const char *Rva001042C1Named::name() const
+{
+	return "Palantir";
+}
 
 // FUNCTION: BFME2 0x001042EB size=110 name=?resetAll@Rva002D3573@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -43,6 +62,12 @@ float __cdecl angleDifference(float a, float b)
 // FUNCTION: BFME2 0x00104956 size=113 name=?rva00104956@Rva001040D5@@UAEXI@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x001049C7 size=174 name=?Rva001049C7AddTriangle@@YAXPAVRender2DClass@@PBVCoord2D@@11111@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva001049C7AddTriangle(Render2DClass *render, const Coord2D *v0, const Coord2D *v1,
+	const Coord2D *v2, const Coord2D *uv0, const Coord2D *uv1, const Coord2D *uv2)
+{
+	render->Add_Tri(Vector2(v0->x, v0->y), Vector2(v1->x, v1->y), Vector2(v2->x, v2->y),
+		Vector2(uv0->x, uv0->y), Vector2(uv1->x, uv1->y), Vector2(uv2->x, uv2->y), 0xFFFFFFFF);
+}
 
 // FUNCTION: BFME2 0x00104A75 size=357 name=?drawRadarViewBox@Rva0010461F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

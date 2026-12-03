@@ -666,23 +666,26 @@ bool Debug::SimpleMatch(const char *str, const char *pattern)
 	while (*str && *pattern)
 	{
 		if (*pattern == '*')
-		{
-			pattern++;
-			while (*str)
-				if (SimpleMatch(str++, pattern))
-					return true;
-			return *str == *pattern;
-		}
+			break;
+		// upper case letters in the string match their lower case pattern
+		bool same;
+		if (*str >= 'A' && *str <= 'Z')
+			same = *str++ + 'a' - 'A' == *pattern++;
 		else
-		{
-			char c = *str++;
-			if (c >= 'A' && c <= 'Z')
-				c += 'a' - 'A';
-			if (c != *pattern++)
-				return false;
-		}
+			same = *str++ == *pattern++;
+		if (same)
+			continue;
+		return false;
 	}
 
+	if (*pattern == '*')
+	{
+		pattern++;
+		while (*str)
+			if (SimpleMatch(str++, pattern))
+				return true;
+		return *str == *pattern;
+	}
 	return *str == *pattern;
 }
 
@@ -784,6 +787,27 @@ void bfmeFormatToBuffer88A640(const char *format, ...)
 }
 
 // FUNCTION: BFME2 0x00039A60 size=194 name=?UpdateFrameStatus@Rva0088A7E0Debug@@QAEXAAURva0088A7E0FrameHashEntry@@@Z evidence=?:placeholder tier=A
+void Debug::UpdateFrameStatus(FrameHashEntry &entry)
+{
+	// build pattern match entry
+	char help[512];
+	if (entry.frameType == FrameTypeAssert || entry.frameType == FrameTypeCheck)
+		wsprintfA(help, "%s(%i)", entry.fileOrGroup, entry.line);
+	else
+		strcpy(help, entry.fileOrGroup);
+
+	// update frame status
+	bool active = entry.frameType != FrameTypeLog;
+	for (PatternListEntry *cur = firstPatternEntry; cur; cur = cur->next)
+	{
+		if (!(cur->frameTypes & entry.frameType))
+			continue;
+		if (SimpleMatch(help, cur->pattern))
+			active = cur->isActive;
+	}
+	if (entry.status == Unknown || (entry.status == Skip) == active)
+		entry.status = active ? NoSkip : Skip;
+}
 
 // FUNCTION: BFME2 0x00039B30 size=58 name=?StartOutput@Debug@@EAAXW4StringType@DebugIOInterface@@PBDZZ evidence=N:ledger tier=A
 void Debug::StartOutput(DebugIOInterface::StringType type, const char *fmt, ...)

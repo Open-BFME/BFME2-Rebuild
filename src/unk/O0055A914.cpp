@@ -37,8 +37,24 @@ void ScoredKillTracker::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x0055A998 size=110 name=??0ScoredKillTracker@@QAE@IABVRva00360D26Member@@I@Z evidence=N:ledger tier=B hypothesis:name:invented
+ScoredKillTracker::ScoredKillTracker(UnsignedInt trackingDuration, const ObjectFilter &filter, UnsignedInt playerMask)
+	: m_trackingDuration(trackingDuration),
+	  m_filter(filter),
+	  m_playerMask(playerMask),
+	  m_scoreKeeper(NULL),
+	  m_playerIndex(-1),
+	  m_killCount(0),
+	  m_lastKillPosition(0.0f, 0.0f, 0.0f)
+{
+}
 
 // FUNCTION: BFME2 0x0055AA06 size=49 name=?friend_addTrackedKill@ScoredKillTracker@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void ScoredKillTracker::friend_addTrackedKill(const Coord3D *position)
+{
+	m_killFrames.push_back(TheGameLogic->getFrame());
+	++m_killCount;
+	m_lastKillPosition = *position;
+}
 
 // FUNCTION: BFME2 0x0055AA37 size=49 name=?friend_update@ScoredKillTracker@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void ScoredKillTracker::friend_update()

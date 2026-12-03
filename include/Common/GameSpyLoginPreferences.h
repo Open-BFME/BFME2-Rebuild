@@ -17,6 +17,7 @@ public:
 	void setLastEmail(const AsciiString &email);
 	void deleteEmail(AsciiString email);
 	void deleteNick(const AsciiString &email, const AsciiString &nickname);
+	bool addClan(const AsciiString &email, const AsciiString &clan);
 	void deleteClan(const AsciiString &email, const AsciiString &clan);
 	const _STL::list<AsciiString> &rva005CA211(const AsciiString &email);
 

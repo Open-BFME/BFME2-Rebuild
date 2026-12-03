@@ -5,9 +5,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/SkirmishAI/AIDozerManager.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "Common/KindOf.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "Common/Xfer.h"
+
 // FUNCTION: BFME2 0x00599534 size=48 name=?rva00599534@Rva00599534@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00599564 size=162 name=?buildDozer@AIDozerManager@@QAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:K
+void AIDozerManager::buildDozer(Object *factory)
+{
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(m_player);
+	if (!m_buildBeforeFirstPhase && brain->m_phase <= 0)
+		return;
+	ProductionUpdateInterface *production = factory->getProductionUpdateInterface(false);
+	if (!production)
+		return;
+	if (!(production->pslot17() == 1
+		&& (!production->firstProduction()->getProductionObject() || production->firstProduction()->m_unk0x08->isKindOf(KINDOF_HERO)))
+		&& production->pslot17() != 0)
+		return;
+	ProductionID id = production->requestUniqueUnitID();
+	const ThingTemplate *dozer = TheThingFactory->findTemplate(m_dozerTemplateName);
+	production->queueCreateUnit(dozer, -1, id, -1, false, AsciiString::TheEmptyString, false);
+}
 
 // FUNCTION: BFME2 0x005996FF size=85 name=?unRegisterDozer@Rva005996FF@@QAEXPAURva005996FFArg@@_N@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -16,6 +41,30 @@
 // FUNCTION: BFME2 0x00599870 size=186 name=?rva00599870@Rva005997CD@@QAE?AW4ObjectID@@PBUVec2@@_N@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0059992A size=177 name=?DoXfer@AIDozerManager@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
+void AIDozerManager::DoXfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_buildBeforeFirstPhase;
+	UnsignedInt count = m_unk0x00.size();
+	*xfer == count;
+	if (xfer->IsStoring())
+	{
+		std::list<ObjectID>::iterator end = m_unk0x00.end();
+		for (std::list<ObjectID>::iterator it = m_unk0x00.begin(); it != end; ++it)
+			XferObjectID(xfer, &*it);
+	}
+	else if (xfer->IsLoading())
+	{
+		m_unk0x00.clear();
+		for (UnsignedInt i = 0; i < count; ++i)
+		{
+			ObjectID id = INVALID_ID;
+			XferObjectID(xfer, &id);
+			m_unk0x00.push_back(id);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00599AE3 size=281 name=?rva00599AE3@AIDozerManager@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 

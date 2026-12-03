@@ -64,6 +64,7 @@ public:
 	void teamForceMove(Int id, const Coord3D *point);	// 0x004ED257 (the map's name; rva004ED372 calls it per team)
 	void rva004ED342(void *point);		// 0x004ED342 (the map name)
 	void rva004ED372(const Coord3D *point);	// 0x004ED372 (the map name): rva004ED342's twin, teamForceMove for every team
+	void rva004EDA60();				// 0x004EDA60: once, force-moves every team to +0x44 and ends the tactic
 	void NotifyTeamCancelled(Team *team);	// 0x004EDD4D
 	void NotifyTeamCreated(Team *team);	// 0x004ED6D2
 	void preUpdate();						// 0x004EDF03

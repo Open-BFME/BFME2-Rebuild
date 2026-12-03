@@ -61,10 +61,44 @@ const FXList *AttributeModifierStore::getEndFX(Int index, Object *object)
 }
 
 // FUNCTION: BFME2 0x00214801 size=97 name=?rva00214801@AttributeModifierStore@@QAEPAXPAXH@Z evidence=?:placeholder tier=A
+ModelConditionFlags AttributeModifierStore::getConditions(Int index)
+{
+	ModelConditionFlags none;
+	none.clear();
+	if (index < 0 || (UnsignedInt)index > m_modifiers.size() - 1)
+		return none;
+	AttributeModifierEntry *entry = m_modifiers[index];
+	if (!entry)
+		return none;
+	return entry->m_conditions;
+}
 
 // FUNCTION: BFME2 0x00214862 size=97 name=?rva00214862@AttributeModifierStore@@QAEPAXPAXH@Z evidence=?:placeholder tier=A
+ModelConditionFlags AttributeModifierStore::getEndConditions(Int index)
+{
+	ModelConditionFlags none;
+	none.clear();
+	if (index < 0 || (UnsignedInt)index > m_modifiers.size() - 1)
+		return none;
+	AttributeModifierEntry *entry = m_modifiers[index];
+	if (!entry)
+		return none;
+	return entry->m_endConditions;
+}
 
 // FUNCTION: BFME2 0x002148C3 size=84 name=?getDelayedUpgrade@AttributeModifierStore@@QAEPAXH@Z evidence=N:ledger tier=A
+const UpgradeTemplate * AttributeModifierStore::getDelayedUpgrade(Int index)
+{
+	ModelConditionFlags none;
+	none.clear();
+	if (index >= 0 && (UnsignedInt)index <= m_modifiers.size() - 1)
+	{
+		AttributeModifierEntry *entry = m_modifiers[index];
+		if (entry)
+			return entry->m_delayedUpgrade;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00214917 size=52 name=?rva00214917@Rva0040450E@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
 

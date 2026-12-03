@@ -7,11 +7,27 @@
 #include "Common/Radar.h"
 #include "Common/RGBColor.h"
 #include "Common/ICoord2D.h"
+#include "WW3D2/SurfaceClass.h"
 #include "WW3D2/TextureBaseClass.h"
+#include "GameClient/W3DSnowManager.h"
 #include "WW3D2/ww3dformat.h"
 
 class Anim2D;
 class Image;
+
+// A texture's surface level, as the radar wipes it (class name from the ledger's rows).
+class W3DRadarResetSurface : public SurfaceClass
+{
+public:
+	void clear(bool flag);
+};
+
+// A texture handle that hands out its surface (class name from the ledger's rows).
+class CursorTextureSlot : public BfmeResetTextureRef
+{
+public:
+	W3DRadarResetSurface Get_Surface_Level();
+};
 
 struct RadarPingName
 {
@@ -32,6 +48,7 @@ class W3DRadar : public Radar
 {
 public:
 	virtual void refreshTerrain(TerrainLogic *terrain);	// slot 4: refreshes the base, then rebuilds the terrain texture
+	virtual void clearShroud();							// slot 10
 
 protected:
 	void buildTerrainTexture(TerrainLogic *terrain);	// 0x0004FAFF
@@ -60,7 +77,7 @@ private:
 	TextureClass m_shroudTexture;
 	WW3DFormat m_borderShroudTextureFormat;
 	Image *m_borderShroudImage;
-	TextureClass m_borderShroudTexture;
+	CursorTextureSlot m_borderShroudTexture;
 	Int m_textureWidth;
 	Int m_textureHeight;
 	UnsignedInt m_reserved;

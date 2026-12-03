@@ -11,9 +11,8 @@
 #include "Draft/FXParticleSystem/QuadDrawModuleInfo.h"
 #include "Draft/FXParticleSystem/ButterflyDrawModuleInfo.h"
 #include "Draft/FXParticleSystem/RenderObjectDrawModuleInfo.h"
-#include "Draft/FXParticleSystem/LightningDrawModuleInfo.h"
+#include "GameClient/FXParticleSystem/ModuleInfos.h"
 #include "Draft/FXParticleSystem/GpuDrawModuleInfo.h"
-#include "Draft/FXParticleSystem/RenderObjectUpdateModuleInfo.h"
 #include "Draft/FXParticleSystem/TerrainCollisionModuleInfo.h"
 
 // FUNCTION: BFME2 0x003A5A42 size=6 name=?vfunc_0x08@Rva003A59C3@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-gap-unit

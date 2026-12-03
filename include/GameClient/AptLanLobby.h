@@ -103,6 +103,7 @@ public:
 	bool m_flag6C0;									// +0x6C0
 	unsigned char m_pad6C1[3];
 private:
+	bool rva004467AC();
 	static AptLanLobby *s_instance;					// VA 0x00E03354: the open lobby screen (ledger name ?s_instance@AptLanLobby@@0PAV1@A)
 	friend class LANAPI;
 	friend void Rva00444525Init(void);				// 0x00444525: opens LanLobby.apt unless a lobby is already open

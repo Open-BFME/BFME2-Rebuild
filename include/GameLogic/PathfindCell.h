@@ -59,6 +59,14 @@ public:
 	UnsignedInt m_open : 1;							// +0x2C bit 3
 	UnsignedInt m_closed : 1;						// +0x2C bit 4
 	UnsignedInt m_unkBits5 : 27;					// +0x2C bits 5..31
+	UnsignedByte m_unk0x30[4];						// +0x30
+	PathfindCellInfo *m_nextFree;					// +0x34
+	PathfindCellInfo **m_listHead;					// +0x38 (the list head slot that links this block)
+
+	static PathfindCellInfo *s_freeList;			// the pool's free list head
+
+	void Unlink();
+	void ReleaseInto(PathfindCellInfo **head);
 };
 
 class PathfindCell
@@ -104,7 +112,9 @@ public:
 	Bool setFlag23(Bool set);								// 0x0052E0CE (provisional name): false when bit 23 already equals `set`
 	PathfindCell();											// 0x0052DFF2
 	void rva0052DED3();										// 0x0052DED3, resets the cell then ReleaseInfo
+	Bool StartPathfind(Int unused);
 	void SetOpen(Bool open);
+	void RemoveFromClosedList();
 	void ReleaseInfo();										// 0x0052DE5B
 	void DoXfer(Xfer *xfer);								// 0x0052D84C
 	void SetParentCell(PathfindCell *parent);				// the parent's info becomes the info's path parent

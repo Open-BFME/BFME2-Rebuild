@@ -5,6 +5,7 @@
 #include "Common/Snapshot.h"
 #include "GameClient/GlowMaterial.h"
 
+class Coord3D;
 class Drawable;
 class TBuff;
 class ThingTemplate;
@@ -19,6 +20,10 @@ public:
 	virtual ~BuffInstance();
 	void TurnOff(bool immediate);
 	void Update(unsigned int frame);
+	void SetHidden(bool hidden);
+	void SetSuppressed(bool suppressed);
+	void SetPosition(const Coord3D &position);
+	bool IsVisible();
 	bool MakeNormalBuff(int type, int subType, const ThingTemplate *thingTemplate, Drawable *drawable, int duration);
 	bool MakeGlowOutlineBuff(int type, int subType, Drawable *drawable, int duration, int color, float intensity);	// (unsupported: asserts)
 

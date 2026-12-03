@@ -6,23 +6,40 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "Draft/FadeInTextRender.h"
+#include "GameClient/Anim2D.h"
+#include "GameClient/Anim2DCollection.h"
+#include "GameClient/GameClient.h"
+#include <string.h>
 
 // FUNCTION: BFME2 0x0059668D size=51 name=?bfmeExtend@FadeInTextRender@@QAEXHHHH@Z evidence=N:ledger tier=B hypothesis:K
-void FadeInTextRender::bfmeExtend(int left, int top, int right, int bottom)
+void FadeInTextRender::bfmeExtend(int x0, int y0, int x1, int y1)
 {
-  if (m_left > left)
-    m_left = left;
-  if (m_right < right)
-    m_right = right;
-  if (m_top > top)
-    m_top = top;
-  if (m_bottom < bottom)
-    m_bottom = bottom;
+	if (m_region.lo.x > x0)
+		m_region.lo.x = x0;
+	if (m_region.hi.x < x1)
+		m_region.hi.x = x1;
+	if (m_region.lo.y > y0)
+		m_region.lo.y = y0;
+	if (m_region.hi.y < y1)
+		m_region.hi.y = y1;
 }
 
 // FUNCTION: BFME2 0x005966DD size=125 name=??0FadeInTextRender@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FadeInTextRender::FadeInTextRender()
+	: m_anim(NULL), m_scale(0.0f), m_fontName("SachaWynter"), m_color(0x00DCF0FA)
+{
+	m_fadeFrames = BfmeClientFramesPerSecond / 4 + 1;
+	m_fontSize = 14;
+	memset(m_frameStart, 0, sizeof(m_frameStart));
+	memset(m_frameEnd, 0, sizeof(m_frameEnd));
+}
 
 // FUNCTION: BFME2 0x0059675A size=89 name=??1FadeInTextRender@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+FadeInTextRender::~FadeInTextRender()
+{
+	::delete m_anim;
+	m_anim = NULL;
+}
 
 // FUNCTION: BFME2 0x005967B3 size=341 name=?LoadAssets@FadeInTextRender@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -8,21 +8,21 @@
 
 // FUNCTION: BFME2 0x003A789E size=97 name=??0DefaultUpdateModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 FXParticleSystem::DefaultUpdateModuleInfo::DefaultUpdateModuleInfo(const DefaultUpdateModuleInfo &that)
-	: m_vec04(that.m_vec04), m_vec10(that.m_vec10), m_vec1C(that.m_vec1C), m_vec28(that.m_vec28), m_vec34(that.m_vec34),
-	  m_scalar40(that.m_scalar40), m_vec44(that.m_vec44), m_vec50(that.m_vec50), m_vec5C(that.m_vec5C)
+	: m_var0(that.m_var0), m_var1(that.m_var1), m_var2(that.m_var2), m_var3(that.m_var3), m_var4(that.m_var4),
+	  m_rotationType(that.m_rotationType), m_var5(that.m_var5), m_var6(that.m_var6), m_var7(that.m_var7)
 {
 }
 // FUNCTION: BFME2 0x003A78FF size=91 name=??4DefaultUpdateModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
 FXParticleSystem::DefaultUpdateModuleInfo &FXParticleSystem::DefaultUpdateModuleInfo::operator=(const DefaultUpdateModuleInfo &that)
 {
-	m_vec04 = that.m_vec04;
-	m_vec10 = that.m_vec10;
-	m_vec1C = that.m_vec1C;
-	m_vec28 = that.m_vec28;
-	m_vec34 = that.m_vec34;
-	m_scalar40 = that.m_scalar40;
-	m_vec44 = that.m_vec44;
-	m_vec50 = that.m_vec50;
-	m_vec5C = that.m_vec5C;
+	m_var0 = that.m_var0;
+	m_var1 = that.m_var1;
+	m_var2 = that.m_var2;
+	m_var3 = that.m_var3;
+	m_var4 = that.m_var4;
+	m_rotationType = that.m_rotationType;
+	m_var5 = that.m_var5;
+	m_var6 = that.m_var6;
+	m_var7 = that.m_var7;
 	return *this;
 }

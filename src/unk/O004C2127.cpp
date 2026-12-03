@@ -4,11 +4,72 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/Module/PorcupineFormationBodyModule.h"
+#include "GameLogic/Module/PorcupineFormationBodyModuleData.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/WeaponStore.h"
+#include "GameLogic/WeaponTemplate.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Damage.h"
+#include "Common/Coord3D.h"
+
 // FUNCTION: BFME2 0x004C2095 size=37 name=?rva004C2095@Rva004C2095@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+Bool PorcupineFormationBodyModule::notifyContainer()
+{
+	Object *object = m_object;
+	if (object != NULL)
+	{
+		Object *container = object->getContainedBy();
+		if (container != NULL)
+		{
+			ContainModuleInterface *contain = container->getContain();
+			if (contain != NULL)
+				contain->getHordeContainInterface();
+		}
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x004C20D5 size=82 name=?Rva004C20D5IsWithin@@YG_NMPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-neighbour-callers
+Bool PorcupineFormationBodyModule::isWithinRange(Real range, const Coord3D *from, const Coord3D *to)
+{
+	Coord3D delta(*to);
+	delta.sub(from);
+	return delta.GetLength2D() <= range;
+}
+
 // FUNCTION: BFME2 0x004C2127 size=130 name=?rva004C2127@PorcupineFormationBodyModule@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+Bool PorcupineFormationBodyModule::rva004C2127(Object *crusher)
+{
+	if (!notifyContainer())
+		return true;
+	Object *object = m_object;
+	if (object == NULL)
+		return true;
+	const ModuleData *moduleData = getModuleData();
+	const PorcupineFormationBodyModuleData *data = static_cast<const PorcupineFormationBodyModuleData *>(moduleData);
+	if (data == NULL)
+		return true;
+	if (data->m_crusherLevelResisted == 0 || data->m_crusherLevelResisted < crusher->rva00294815())
+		return true;
+	if (data->m_crushDamageWeaponTemplate == NULL)
+		return false;
+	if (isWithinRange(data->m_crushDamageWeaponTemplate->getAttackRange(), object->getPosition(), crusher->getPosition()))
+		TheWeaponStore->rva002CE964(data->m_crushDamageWeaponTemplate, object, crusher);
+	return false;
+}
 
 // FUNCTION: BFME2 0x004C21A9 size=135 name=?rva004C21A9@PorcupineFormationBodyModule@@QAEXPAVDamageInfo@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004C2230 size=45 name=?attemptDamage@PorcupineFormationBodyModule@@UAEXPAVDamageInfo@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void PorcupineFormationBodyModule::attemptDamage(DamageInfo *damageInfo)
+{
+	if (notifyContainer())
+	{
+		fireDamageWeapon(damageInfo);
+		ActiveBody::attemptDamage(damageInfo);
+	}
+	else
+		ActiveBody::attemptDamage(damageInfo);
+}
 

@@ -23,8 +23,8 @@
 void HordeSiegeEngineContain::createPayload()
 {
 	const HordeSiegeEngineContainModuleData *data = getHordeSiegeEngineContainModuleData();
-	Int count = data->m_initialCrewCount;
-	const ThingTemplate *crewTemplate = TheThingFactory->findTemplate(data->m_initialCrewTemplateName);
+	Int count = data->m_initialCrew.m_count;
+	const ThingTemplate *crewTemplate = TheThingFactory->findTemplate(data->m_initialCrew.m_templateName);
 	Object *object = getObject();
 	ContainModuleInterface *contain = object->getContain();
 	if (contain)
