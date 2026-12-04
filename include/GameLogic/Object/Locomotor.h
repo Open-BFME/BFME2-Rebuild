@@ -46,6 +46,7 @@ class Locomotor : public Snapshot
 public:
 	enum LocoFlag
 	{
+		ALLOW_INVALID_POSITION = 1,				// setAllowInvalidPosition 0x00343095 (Zero Hour's order)
 		PRECISE_Z_POS = 3,						// setUsePreciseZPos 0x002638E4 (Zero Hour's order: the flag before NO_SLOW_DOWN_AS_APPROACHING_DEST)
 		NO_SLOW_DOWN_AS_APPROACHING_DEST = 4,	// maintainCurrentPositionWings 0x001E7CDF sets it (Zero Hour's order)
 		MOVING_BACKWARDS = 7,
@@ -69,6 +70,7 @@ public:
 	Real getMaxAcceleration(Object *obj);					// 0x001E4845: getMaxSpeed / template Acceleration, capped by +0x30
 	Real getMaxLift(Object *obj, Int damageState);			// 0x001E3F4D: Lift/LiftDamaged per frame squared, capped by +0x24 (map placeholder class Rva001E46E1)
 	void setNoSlowDownAsApproachingDest(Bool set);			// 0x001E43C1: setFlag(NO_SLOW_DOWN_AS_APPROACHING_DEST, set) (map placeholder class Rva001E43C1)
+	void setAllowInvalidPosition(Bool allow);				// 0x00343095: setFlag(ALLOW_INVALID_POSITION, allow)
 	Real getMinSpeed(Object *obj);							// 0x001E3F08: MinSpeed per frame (map placeholder class Rva001E3F08)
 	Real calcMinTurnRadius(Object *obj, Real *timeToTravelThatDist);	// 0x001E4073 (map placeholder class Rva001E4073)
 	void moveTowardsPositionWings(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E7C2B (map placeholder class Rva001E7C2B)

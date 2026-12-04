@@ -2168,6 +2168,10 @@ const char *AIMoveForBoarding::GetSnapshotName() const
 
 
 // FUNCTION: BFME2 0x00343095 size=14 name=?rva00343095@Locomotor@@QAEX_N@Z evidence=?:placeholder tier=A
+void Locomotor::setAllowInvalidPosition(Bool allow)
+{
+	setFlag(ALLOW_INVALID_POSITION, allow);
+}
 
 // FUNCTION: BFME2 0x003430A3 size=123 name=?rva003430A3@@YA_NPAVObject@@0PAVWeapon@@@Z evidence=?:placeholder tier=A
 
