@@ -91,6 +91,12 @@ void SceneClass::Get_Fog_Range(float *start, float *end)
 
 
 // FUNCTION: BFME2 0x0006EE27 size=31 name=?doRender@RTS2DScene@@QAEXPAVCameraClass@@@Z evidence=N:ledger tier=B hypothesis:K
+void RTS2DScene::doRender(CameraClass *camera)
+{
+	m_camera = camera;
+	draw();
+	m_camera = NULL;
+}
 
 // FUNCTION: BFME2 0x0006EE46 size=23 name=?rva0006EE46@Rva0006EE46@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
