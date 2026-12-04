@@ -57,6 +57,7 @@ protected:
 
 public:
 	void refreshTrackedLargeUnit();
+	Int getFormationSlotCount() const;	// 0x0047A6ED: the size of HordeContain's slot vector (+0x188)
 	_STL::vector<AODHordeTrackRecord> m_unk0x30C;
 	ObjectID m_unk0x318;
 	UnsignedInt m_unk0x31C;                        // +0x31C; xfer UnsignedInt
