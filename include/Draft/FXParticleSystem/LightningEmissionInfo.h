@@ -14,6 +14,7 @@ struct LightningEmissionVector {
 #pragma pack(push,4) // natural member alignment confirmed by retail offsets
 class LightningEmissionInfo : public EmissionVolumeInfo {
 public:
+  LightningEmissionInfo();
   LightningEmissionInfo(const LightningEmissionInfo &other);
   LightningEmissionInfo &operator=(const LightningEmissionInfo &other);
 

@@ -8,6 +8,7 @@
 #include "Common/GameType.h"
 
 class Object;
+class Coord2D;
 
 enum
 {
@@ -30,9 +31,17 @@ public:
 	Int getMaxDepth() const;
 	Int getTotalWidth() const;
 	void addUnit(Object *unit);
+	void place(const Coord2D *origin, Int formationID);
 
 	Int m_count;
 	Object *m_units[MAX_FORMATION_ROW_UNITS];
+};
+
+// Extent of a built formation in world units.
+struct FormationDimensions
+{
+	Real m_depth;
+	Real m_width;
 };
 
 class FormationSquad
@@ -41,6 +50,9 @@ public:
 	FormationSquad();
 	void AddUnit(Object *unit);
 	void SetSquadWidth(Int width);
+	void buildRows();
+	void getDimensions(FormationDimensions *dimensions);
+	void place(const Coord2D *origin, Int formationID);
 
 	Int m_rowCount;
 	Int m_squadWidth;

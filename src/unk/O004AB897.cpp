@@ -26,6 +26,14 @@ void LargeGroupAudioUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004AB811 size=120 name=??0LargeGroupAudioUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+LargeGroupAudioUpdate::LargeGroupAudioUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData), m_unk0x28(0.0f, 0.0f)
+{
+	m_unk0x90 = -1;
+	m_unk0x8C = false;
+	m_unk0x8D = false;
+}
+
 // FUNCTION: BFME2 0x004AB897 size=69 name=?getModuleNameKey@LargeGroupAudioUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType LargeGroupAudioUpdate::getModuleNameKey() const
 {
@@ -34,6 +42,9 @@ NameKeyType LargeGroupAudioUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004AB8DC size=46 name=??1LargeGroupAudioUpdate@@UAE@XZ evidence=N:ledger
+LargeGroupAudioUpdate::~LargeGroupAudioUpdate()
+{
+}
 
 // FUNCTION: BFME2 0x004AB90A size=152 name=?rva004AB90A@LargeGroupAudioUpdate@@QAEXXZ evidence=?:placeholder
 

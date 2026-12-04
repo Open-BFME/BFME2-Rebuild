@@ -13,6 +13,19 @@ void XferRotationType(Xfer *xfer, int *value);
 
 // FUNCTION: BFME2 0x0055F4CE size=91 name=?update@Rva0055F4CE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0055F529 size=339 name=??0DefaultUpdateModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
+FXParticleSystem::DefaultUpdateModuleInfo::DefaultUpdateModuleInfo()
+{
+  m_var0.setRange(0.0f, 0.0f);
+  m_var1.setRange(1.0f, 1.0f);
+  m_var2.setRange(0.0f, 0.0f);
+  m_var3.setRange(0.0f, 0.0f);
+  m_var4.setRange(1.0f, 1.0f);
+  m_rotationType = 1;
+  m_var5.setRange(0.0f, 0.0f);
+  m_var6.setRange(0.0f, 0.0f);
+  m_var7.setRange(1.0f, 1.0f);
+}
+
 // FUNCTION: BFME2 0x0055F67C size=148 name=?DoXfer@DefaultUpdateModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
 void FXParticleSystem::DefaultUpdateModuleInfo::DoXfer(Xfer &xfer)
 {

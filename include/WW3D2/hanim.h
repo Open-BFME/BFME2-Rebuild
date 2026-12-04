@@ -161,6 +161,7 @@ protected:
 class AnimationAsset
 {
 public:
+	static bool HasAnim(const char *name);		// 0x0014CE16
 	static HAnimClass *GetAnim(const char *name);	// 0x0014CF5F
 };
 #endif

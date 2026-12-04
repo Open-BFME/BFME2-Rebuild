@@ -7,6 +7,11 @@
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
 #include <upstream/stlport-4.6/locale_impl.h>
 
+namespace _STL
+{
+extern locale _Stl_loc_classic_locale;
+}
+
 // Retail releases string storage through the game's own deallocator.
 void __cdecl Rva00030830GameFree(char *buffer);
 
@@ -20,6 +25,10 @@ template <> _String_base<char, allocator<char> >::~_String_base()
 }
 
 // FUNCTION: BFME2 0x000071B0 size=6 name=?classic@locale@_STL@@SAABV12@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+const _STL::locale & _STLP_CALL _STL::locale::classic()
+{
+	return _STL::_Stl_loc_classic_locale;
+}
 // FUNCTION: BFME2 0x00007450 size=6 name=?Rva00007450Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // No retail code or data refers to this function. What the constant -2 means to its caller is not evidenced, so the row keeps its ledger name.
 int Rva00007450Get()

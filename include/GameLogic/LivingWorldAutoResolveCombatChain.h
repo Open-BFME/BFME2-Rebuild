@@ -6,6 +6,8 @@
 #include "Common/BitFlags.h"
 #include <set>
 
+class INI;
+
 enum { AUTO_RESOLVE_UNIT_TYPE_COUNT = 8 };
 
 // One Target entry of a combat chain: an auto-resolve unit type and its attack priority.
@@ -32,6 +34,8 @@ public:
 	Bool getNextHighestPriorityTarget(AutoResolveCombatTarget *out, const AutoResolveCombatTarget &current);
 
 private:
+	friend void parseAutoResolveCombatChainTarget(INI *ini, LivingWorldAutoResolveCombatChain *instance, LivingWorldAutoResolveCombatChain *chain, const LivingWorldAutoResolveCombatChain *userData);
+
 	Int m_unknown;
 	TargetSet m_targets;
 	BitFlags<AUTO_RESOLVE_UNIT_TYPE_COUNT> m_unprioritizedTypes;
