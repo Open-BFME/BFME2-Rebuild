@@ -90,9 +90,12 @@ struct AptTimeLineGraphArea
 	float m_maxValue;		// +0x14: the value at the top of the area
 };
 
+struct GameWindowCreationData;
+
 class AptTimeLine : public _bfme_AptGameWindow
 {
 public:
+	AptTimeLine(GameWindowCreationData *);								// 0x005202C8
 	void PlayerColor(int index, char *buffer, bool query);			// The Apt extern answering a player's colour as "%#x"
 	void PlayerFaction(int index, char *buffer, bool query);		// The Apt extern answering a player's faction name
 	void GraphFocus(int index, const char *value, bool query);		// Stores a graph focus value (the text as hundredths)
@@ -109,6 +112,7 @@ public:
 	bool m_localPlayerIsObserver;							// +0x294: answered as "TimeLine:LocalPlayerIsObserver"
 	unsigned char m_gap295[0x2B8 - 0x295];							// +0x295 not recovered
 	_STL::vector<float> m_graphFocus;							// +0x2B8 (begin, end and capacity of the graph focus values)
+	unsigned char m_gap2C4[0x2F4 - 0x2C4];						// +0x2C4 not recovered (SIZE 0x2F4, screen factory 0x002D2147)
 };
 
 extern _STL::vector<NameKeyType> TheEarnedHeroAwards;	// The awards counted by "TimeLine:NumCahAwards"

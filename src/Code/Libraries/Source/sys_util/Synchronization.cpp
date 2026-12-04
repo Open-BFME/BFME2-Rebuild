@@ -25,14 +25,6 @@ SyncObject::~SyncObject()
 	}
 }
 
-bool SyncObject::Lock(int timeout)
-{
-	if (!m_handle)
-		return false;
-	DWORD result = WaitForSingleObject(m_handle, timeout);
-	return result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
-}
-
 Mutex::Mutex(int initiallyUnlocked, const char *name, void *securityAttributes)
 {
 	m_handle = CreateMutexA((LPSECURITY_ATTRIBUTES)securityAttributes, initiallyUnlocked == 0, name);

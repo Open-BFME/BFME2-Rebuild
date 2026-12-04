@@ -9,6 +9,11 @@
 #include "WW3D2/MeshClass.h"
 #include "assetmanager/assetmanager.h"
 // FUNCTION: BFME2 0x0018021C size=82 name=??1Gen_dtor_00970f60@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+MeshAsset::Factory::~Factory(void)
+{
+	if (m_mesh)
+		m_mesh->Release_Ref();
+}
 
 // FUNCTION: BFME2 0x0018026E size=6 name=?Rva0018026EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 // No retail code or data refers to this function. It returns four characters (below), probably a W3D asset type name; its owner is not known, so it keeps its

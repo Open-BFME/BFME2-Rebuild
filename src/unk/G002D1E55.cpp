@@ -15,6 +15,10 @@
 #include "GameClient/AptQuitMenu.h"
 #include "GameClient/AptScoreScreen.h"
 #include "GameClient/AptStrategicPlayerStatus.h"
+#include "GameClient/AptSkirmish.h"
+#include "GameClient/AptTimeLine.h"
+
+extern int g_skirmishMode;
 
 // FUNCTION: BFME2 0x002D1E55 size=58 name=?Rva002D1E55Create@@YGPAVRva0051268C@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002D1E8F size=58 name=?Rva002D1E8FCreate@@YGPAVRva00512AC8@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -75,12 +79,20 @@ AptScoreScreen *__stdcall createAptScoreScreen(GameWindowCreationData *window)
 	return new AptScoreScreen(window);
 }
 // FUNCTION: BFME2 0x002D2147 size=58 name=?Rva002D2147Create@@YGPAVRva005202C8@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+AptTimeLine *__stdcall createAptTimeLine(GameWindowCreationData *window)
+{
+	return new AptTimeLine(window);
+}
 // FUNCTION: BFME2 0x002D2181 size=58 name=?Rva002D2181Create@@YGPAVAptCampaignMenu@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 AptCampaignMenu *__stdcall Rva002D2181Create(void *window)
 {
 	return new AptCampaignMenu(window);
 }
 // FUNCTION: BFME2 0x002D21BB size=64 name=?Rva002D21BBCreate@@YGPAVAptSkirmish@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+AptSkirmish *__stdcall createAptSkirmish(GameWindowCreationData *window)
+{
+	return new AptSkirmish(window, g_skirmishMode);
+}
 // FUNCTION: BFME2 0x002D21FB size=58 name=?Rva002D21FBCreate@@YGPAVRva00523825@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 AptStrategicPlayerStatus *__stdcall createAptStrategicPlayerStatus(GameWindowCreationData *window)
 {

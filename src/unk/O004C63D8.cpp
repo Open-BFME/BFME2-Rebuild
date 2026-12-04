@@ -22,6 +22,13 @@ void SiegeDeployHordeSpecialPowerModuleData::buildFieldParse(MultiIniFieldParse 
 }
 
 // FUNCTION: BFME2 0x004C6386 size=82 name=??0SiegeDeployHordeSpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+SiegeDeployHordeSpecialPower::SiegeDeployHordeSpecialPower(Thing *thing, const ModuleData *moduleData)
+	: SpecialPowerUpdateModule(thing, moduleData),
+	  m_unk0x38(INVALID_ID),
+	  m_unk0x3C(0.0f, 0.0f, 0.0f),
+	  m_unk0x48(0)
+{
+}
 
 // FUNCTION: BFME2 0x004C63D8 size=6 name=?Rva004C63D8Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *SiegeDeployHordeSpecialPower::GetSnapshotName() const
@@ -36,6 +43,9 @@ void SiegeDeployHordeSpecialPower::setTargetPosition(const Coord3D &position)
 }
 
 // FUNCTION: BFME2 0x004C63EF size=39 name=??1SiegeDeployHordeSpecialPower@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+SiegeDeployHordeSpecialPower::~SiegeDeployHordeSpecialPower()
+{
+}
 
 // FUNCTION: BFME2 0x004C6416 size=92 name=?xfer@SiegeDeployHordeSpecialPower@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void SiegeDeployHordeSpecialPower::xfer(Xfer *xfer)

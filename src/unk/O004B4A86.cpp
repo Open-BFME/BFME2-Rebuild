@@ -23,4 +23,10 @@ NameKeyType StatusBitsUpgradeIfEldestKindof::getModuleNameKey() const
 // FUNCTION: BFME2 0x004B4AFF size=125 name=?rva004CE2B0@StatusBitsUpgradeIfEldestKindof@@UAE_NPAVRva00406F9C@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004B4B7C size=37 name=?xfer@StatusBitsUpgradeIfEldestKindof@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StatusBitsUpgradeIfEldestKindof::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	StatusBitsUpgrade::xfer(xfer);
+	StatusBitsEldestFrame::xfer(xfer);
+}
 

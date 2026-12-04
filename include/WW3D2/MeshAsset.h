@@ -37,6 +37,7 @@ public:
 		virtual void PreUnload(void);						// 5
 		virtual void Unload(void);						// 6
 		virtual void PostUnload(void);						// 7
+		virtual ~Factory(void);							// 9
 		virtual unsigned int GetTypeId(void);					// 13
 		virtual unsigned int GetMemorySize(void);				// 14
 		virtual RenderObjClass *Create(void);					// 15
