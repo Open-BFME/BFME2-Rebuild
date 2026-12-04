@@ -40,6 +40,18 @@ extern int GameSpyColor[29];
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x0059EB6F size=64 name=?MpOwnerSelectStrategicScenario@AptOnlineCustomMatch@@UAE_NH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+bool AptOnlineCustomMatch::MpOwnerSelectStrategicScenario(int scenario)
+{
+	if (TheGameSpyInfo == NULL)
+		return false;
+	if (TheGameSpyGame == NULL)
+		return false;
+	TheGameSpyInfo->setGameOptions();
+	m_prefs.setStrategicScenario(scenario);
+	m_prefs.write();
+	return true;
+}
+
 // FUNCTION: BFME2 0x0059EBAF size=47 name=?MpOwnerGetLocalPlayerName@AptOnlineCustomMatch@@QAEXAAVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 void AptOnlineCustomMatch::MpOwnerGetLocalPlayerName(UnicodeString &name)
 {
