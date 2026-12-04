@@ -13,6 +13,7 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/ObjectCreationList.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/Module/SlaveWatcherBehavior.h"
 // FUNCTION: BFME2 0x004B3F90 size=36 name=??1ObjectCreationUpgrade@@MAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
@@ -53,7 +54,7 @@ NameKeyType ObjectCreationUpgrade::getModuleNameKey() const
 // FUNCTION: BFME2 0x004B403A size=39 name=?getUpgradeActivationMasks@ObjectCreationUpgrade@@MBEXAAUUpgradeMaskType@@0@Z evidence=N:ledger tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::getUpgradeActivationMasks(UpgradeMaskType &activation, UpgradeMaskType &conflicting) const
 {
-	const UpgradeMuxData *mux = &static_cast<const ObjectCreationUpgradeModuleData *>(getModuleData())->m_upgradeMuxData;
+	const UpgradeMuxData *mux = &getObjectCreationUpgradeModuleData()->m_upgradeMuxData;
 	activation = mux->m_triggeredBy;
 	conflicting = mux->m_conflictsWith;
 }
@@ -61,19 +62,19 @@ void ObjectCreationUpgrade::getUpgradeActivationMasks(UpgradeMaskType &activatio
 // FUNCTION: BFME2 0x004B4061 size=10 name=?get@Rva004B4061ByteChase32Field@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Bool ObjectCreationUpgrade::requiresAllActivationUpgrades() const
 {
-	return static_cast<const ObjectCreationUpgradeModuleData *>(getModuleData())->m_upgradeMuxData.m_requiresAllTriggers;
+	return getObjectCreationUpgradeModuleData()->m_upgradeMuxData.m_requiresAllTriggers;
 }
 
 // FUNCTION: BFME2 0x004B406B size=10 name=?get@Rva004B406BByteChase32Field@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Bool ObjectCreationUpgrade::requiresAllConflictingUpgrades() const
 {
-	return static_cast<const ObjectCreationUpgradeModuleData *>(getModuleData())->m_upgradeMuxData.m_requiresAllConflictingTriggers;
+	return getObjectCreationUpgradeModuleData()->m_upgradeMuxData.m_requiresAllConflictingTriggers;
 }
 
 // FUNCTION: BFME2 0x004B4075 size=15 name=?performUpgradeFX@ObjectCreationUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::performUpgradeFX()
 {
-	static_cast<const ObjectCreationUpgradeModuleData *>(getModuleData())->m_upgradeMuxData.performUpgradeFX(getObject());
+	getObjectCreationUpgradeModuleData()->m_upgradeMuxData.performUpgradeFX(getObject());
 }
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00857708), read back entry by entry.
@@ -113,7 +114,7 @@ void ObjectCreationUpgrade::upgradeImplementation()
 {
 	if (!m_createPending)
 	{
-		m_createFrame = static_cast<const ObjectCreationUpgradeModuleData *>(getModuleData())->m_delay + TheGameLogic->getFrame();
+		m_createFrame = getObjectCreationUpgradeModuleData()->m_delay + TheGameLogic->getFrame();
 		m_createPending = true;
 		setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
 	}
@@ -138,6 +139,13 @@ Bool ObjectCreationUpgrade::wouldUpgrade(const BitFlags<128> &keyMask) const
 // FUNCTION: BFME2 0x004B41A9 size=91 name=?rva004B41A9@Rva004B4130@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004B4204 size=25 name=?update@Rva002D6EB0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ObjectCreationUpgrade::createUpgradeObject()
+{
+	ObjectCreationList *ocl = getObjectCreationUpgradeModuleData()->m_upgradeObject;
+	if (ocl)
+		ocl->create(getObject(), 0, 0);
+}
+
 
 // FUNCTION: BFME2 0x004B421D size=62 name=?xfer@ObjectCreationUpgrade@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::xfer(Xfer *xfer)
@@ -157,7 +165,7 @@ void ObjectCreationUpgrade::rva004B463C()
 	setUpgradeExecuted(false);
 	m_createFrame = UPDATE_SLEEP_FOREVER;
 	m_createPending = false;
-	const ObjectCreationUpgradeModuleData *data = static_cast<const ObjectCreationUpgradeModuleData *>(getModuleData());
+	const ObjectCreationUpgradeModuleData *data = getObjectCreationUpgradeModuleData();
 	if (data && data->m_destroyWhenSold)
 	{
 		static NameKeyType TheSlaveWatcherBehaviorNameKey = TheNameKeyGenerator->nameToKey("SlaveWatcherBehavior");

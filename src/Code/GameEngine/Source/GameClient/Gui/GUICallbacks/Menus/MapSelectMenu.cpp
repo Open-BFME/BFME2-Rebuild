@@ -9,7 +9,11 @@
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/OptionPreferences.h"
+#include "GameClient/AnimateWindowManager.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/GadgetComboBox.h"
+#include "GameClient/MapCache.h"
 #include "GameClient/GadgetRadioButton.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/KeyDefs.h"
@@ -26,6 +30,9 @@ int mapSelectHeadlessCount;
 static bool showSoloMaps = true;
 static int s_AIDiff = 1;
 static bool buttonPushed;
+static GameWindow *mapList;
+static NameKeyType radioButtonSystemMapsID;
+static NameKeyType radioButtonUserMapsID;
 
 // Window messages this menu handles.
 enum
@@ -36,6 +43,7 @@ enum
 void doGameStart();
 void Rva0050CF3CStartHeadless();
 void InitRandom(UnsignedInt seed);
+int Rva00304BCDPopulate(GameWindow *listbox, bool usesSystemMapDir, bool multiplayer, const AsciiString &mapName);
 
 // FUNCTION: BFME2 0x0050CE92 size=25 name=?shutdownCompleteMapSelectMenu@@YAXPAVWindowLayout@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
 void shutdownCompleteMapSelectMenu(WindowLayout *layout)
@@ -162,6 +170,69 @@ void SetDifficultyRadioButtonMapSelectMenu()
 }
 
 // FUNCTION: BFME2 0x0050D2EF size=752 name=?MapSelectMenuInit@@YAXPAVWindowLayout@@PAX@Z evidence=N:ledger tier=A
+void MapSelectMenuInit(WindowLayout *layout, void *userData)
+{
+	showSoloMaps = true;
+	buttonPushed = false;
+	mapSelectIsShuttingDown = false;
+	mapSelectStartGame = false;
+	TheShell->showShellMap(true, false);
+	// show menu
+	layout->hide(false);
+
+	OptionPreferences pref;
+	bool usesSystemMapDir = pref.usesSystemMapDir();
+
+	// get the listbox window
+	AsciiString listString("MapSelectMenu.wnd:ListboxMap");
+	NameKeyType mapListID = TheNameKeyGenerator->nameToKey(listString);
+	mapList = TheWindowManager->winGetWindowFromId(NULL, mapListID);
+	if (mapList)
+	{
+		if (TheMapCache)
+			TheMapCache->updateCache();
+		Rva00304BCDPopulate(mapList, usesSystemMapDir, !showSoloMaps, AsciiString::TheEmptyString);
+	}
+
+	// fill the headless count combo box
+	GameWindow *headlessCount = TheWindowManager->winGetWindowFromId(NULL, TheNameKeyGenerator->nameToKey("MapSelectMenu.wnd:HeadlessCount"));
+	GadgetComboBoxAddEntry(headlessCount, UnicodeString(L"---"), -1);
+	for (int i = 1; i < 8; ++i)
+	{
+		UnicodeString entry;
+		entry.format(L"%i", i);
+		GadgetComboBoxAddEntry(headlessCount, entry, -1);
+	}
+	GadgetComboBoxSetSelectedPos(headlessCount, 0, false);
+
+	// set keyboard focus to main parent
+	AsciiString parentName("MapSelectMenu.wnd:MapSelectMenuParent");
+	NameKeyType parentID = TheNameKeyGenerator->nameToKey(parentName);
+	GameWindow *parent = TheWindowManager->winGetWindowFromId(NULL, parentID);
+	TheWindowManager->winSetFocus(parent);
+	if (parent)
+		parent->m_callbackExtra = 0;
+
+	NameKeyType buttonBackID = TheNameKeyGenerator->nameToKey(AsciiString("MapSelectMenu.wnd:ButtonBack"));
+	GameWindow *buttonBack = TheWindowManager->winGetWindowFromId(NULL, buttonBackID);
+
+	NameKeyType buttonOKID = TheNameKeyGenerator->nameToKey(AsciiString("MapSelectMenu.wnd:ButtonOK"));
+	GameWindow *buttonOK = TheWindowManager->winGetWindowFromId(NULL, buttonOKID);
+
+	TheShell->registerWithAnimateManager(buttonBack, WIN_ANIMATION_SLIDE_RIGHT, true, 0);
+	TheShell->registerWithAnimateManager(buttonOK, WIN_ANIMATION_SLIDE_LEFT, true, 0);
+
+	SetDifficultyRadioButtonMapSelectMenu();
+
+	radioButtonSystemMapsID = TheNameKeyGenerator->nameToKey("MapSelectMenu.wnd:RadioButtonSystemMaps");
+	radioButtonUserMapsID = TheNameKeyGenerator->nameToKey("MapSelectMenu.wnd:RadioButtonUserMaps");
+	GameWindow *radioButtonSystemMaps = TheWindowManager->winGetWindowFromId(parent, radioButtonSystemMapsID);
+	GameWindow *radioButtonUserMaps = TheWindowManager->winGetWindowFromId(parent, radioButtonUserMapsID);
+	if (usesSystemMapDir)
+		GadgetRadioSetSelection(radioButtonSystemMaps, false);
+	else
+		GadgetRadioSetSelection(radioButtonUserMaps, false);
+}
 
 // FUNCTION: BFME2 0x0050D5DF size=147 name=?MapSelectMenuInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=A
 WindowMsgHandledType MapSelectMenuInput(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2)

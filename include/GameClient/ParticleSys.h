@@ -63,6 +63,7 @@ public:
 	~ParticleSystemHandle() throw() { if (m_system) unlink(); }
 	ParticleSystemHandle &operator=(const ParticleSystemHandle &that) throw();
 
+	void attach() throw();
 	void unlink() throw();								// 0x0004CBC0
 
 	operator bool() const { return m_system != 0; }

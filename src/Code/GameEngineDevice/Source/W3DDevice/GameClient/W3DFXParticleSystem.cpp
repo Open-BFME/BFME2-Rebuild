@@ -18,6 +18,19 @@
 // FUNCTION: BFME2 0x0004CB73 size=8 name=?get@Rva004CB73CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0004CB9A size=38 name=?attach@RvaSmartPtr12@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void ParticleSystemHandle::attach() throw()
+{
+    ParticleSystemHandle **last = &m_system->m_lastHandle;
+    ParticleSystemHandle *tail = *last;
+    m_next = 0;
+    m_previous = tail;
+    *last = this;
+
+    if (m_previous)
+        m_previous->m_next = this;
+    else
+        m_system->m_firstHandle = this;
+}
 
 // FUNCTION: BFME2 0x0004CBC0 size=55 name=?unlink@ParticleSystemHandle@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void ParticleSystemHandle::unlink() throw()

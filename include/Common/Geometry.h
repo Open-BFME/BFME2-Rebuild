@@ -65,6 +65,8 @@ public:
 class GeometryInfo
 {
 public:
+	GeometryInfo();
+	virtual ~GeometryInfo();
 	Real getMaxHeightAbovePosition() const;				// 0x006BD7C0
 	// 0x006BEB00 (map ?bfmeOneCNG@GeometryInfo@@QAEXPAX@Z; Object::setGeometryInfoZ 0x0028ABFC passes the new height as a float): Zero Hour's name.
 	void setMaxHeightAbovePosition(Real z);
@@ -108,7 +110,6 @@ public:
 	void setFlag(const AsciiString &name, char flag);
 	Int getNumShapes() const { return (Int)m_shapes.size(); }
 
-	UnsignedByte m_unk0x00[4];							// 0x00 vtable pointer (DoXfer 0x006C0030 is virtual)
 	Bool m_isSmall;										// 0x04 (parseGeometryIsSmall)
 	UnsignedByte m_unk0x05[0x10 - 5];
 	Real m_majorRadius;									// 0x10 calcBoundingStuff 0x006BE700 starts it at 0.01 and raises it to each enabled shape's circle radius

@@ -7,6 +7,18 @@
 #include <math.h>
 #include "WWMath/wwmath.h"
 #include "GameClient/W3DView.h"
+#include "Common/Dict.h"
+#include "Common/GlobalData.h"
+#include "Common/StaticNameKey.h"
+
+extern const StaticNameKey TheKey_cameraMinHeight;
+extern const StaticNameKey TheKey_cameraMaxHeight;
+extern const StaticNameKey TheKey_cameraPitchAngle;
+extern const StaticNameKey TheKey_cameraYawAngle;
+extern const StaticNameKey TheKey_cameraScrollSpeedScalar;
+
+// the world dictionary (MapObject::TheWorldDict in the map), which carries the map's camera overrides
+extern Dict TheWorldDict;
 
 // FUNCTION: BFME2 0x0010185A size=115 name=?reload@Rva00BCF670CameraSettings@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void CameraSettings::reload()
@@ -69,14 +81,49 @@ void CameraSettings::reset()
 }
 
 // FUNCTION: BFME2 0x00101A64 size=58 name=?loadMinHeight@Rva00BCF670CameraSettings@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void CameraSettings::loadMinHeight()
+{
+	Bool exists;
+	m_minHeight = TheWorldDict.getReal(TheKey_cameraMinHeight.key(), &exists);
+	if (!exists)
+		m_minHeight = TheWritableGlobalData->m_defaultCameraMinHeight;
+}
 
 // FUNCTION: BFME2 0x00101A9E size=58 name=?loadMaxHeight@Rva00BCF670CameraSettings@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void CameraSettings::loadMaxHeight()
+{
+	Bool exists;
+	m_maxHeight = TheWorldDict.getReal(TheKey_cameraMaxHeight.key(), &exists);
+	if (!exists)
+		m_maxHeight = TheWritableGlobalData->m_defaultCameraMaxHeight;
+}
 
 // FUNCTION: BFME2 0x00101AD8 size=58 name=?loadPitchAngle@Rva00BCF670CameraSettings@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void CameraSettings::loadPitchAngle()
+{
+	Bool exists;
+	m_pitchAngle = TheWorldDict.getReal(TheKey_cameraPitchAngle.key(), &exists);
+	if (!exists)
+		m_pitchAngle = TheWritableGlobalData->m_defaultCameraPitchAngle;
+}
 
 // FUNCTION: BFME2 0x00101B12 size=58 name=?loadYawAngle@Rva00BCF670CameraSettings@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void CameraSettings::loadYawAngle()
+{
+	Bool exists;
+	m_yawAngle = TheWorldDict.getReal(TheKey_cameraYawAngle.key(), &exists);
+	if (!exists)
+		m_yawAngle = TheWritableGlobalData->m_defaultCameraYawAngle;
+}
 
 // FUNCTION: BFME2 0x00101B4C size=58 name=?loadScrollSpeedScalar@Rva00BCF670CameraSettings@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void CameraSettings::loadScrollSpeedScalar()
+{
+	Bool exists;
+	m_scrollSpeedScalar = TheWorldDict.getReal(TheKey_cameraScrollSpeedScalar.key(), &exists);
+	if (!exists)
+		m_scrollSpeedScalar = TheWritableGlobalData->m_defaultCameraScrollSpeedScalar;
+}
 
 // FUNCTION: BFME2 0x00101B86 size=117 name=?setTriggerArea@Rva00BCF670CameraSettings@@UAE_NABVAsciiString@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
