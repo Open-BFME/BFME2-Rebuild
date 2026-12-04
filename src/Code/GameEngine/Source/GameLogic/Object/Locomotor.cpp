@@ -132,14 +132,12 @@ void LocomotorTemplate::validate()
 
 // FUNCTION: BFME2 0x001E38F9 size=53 name=?parseCanMoveBackwards@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 // CanMoveBackwards: a number 1..4, otherwise a Bool.
-// /D_CRTIMP= (the command-parms destructor calls the game's own free directly) makes atoi a direct call;
 // retail calls it through msvcr71's import pointer.
-extern "C" int (__cdecl *__imp__atoi)(const char *);
 
 void parseCanMoveBackwards(INI *ini, void * /*instance*/, void *store, const void * /*userData*/)
 {
 	const char *token = ini->getNextToken(NULL);
-	Int value = __imp__atoi(token);
+	Int value = atoi(token);
 	if (value >= 1 && value <= 4)
 		*(Int *)store = value;
 	else

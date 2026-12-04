@@ -12,8 +12,6 @@
 #include "GameClient/Image.h"
 #include <vector>
 #include <algorithm>
-extern "C" int (__cdecl *__imp__isdigit)(int);
-extern "C" int (__cdecl *__imp__atoi)(const char *);
 #include <ctype.h>
 #include <stdlib.h>
 #include "GameClient/AptPlayer.h"
@@ -79,9 +77,9 @@ void AptCreateAHero::Manager::OnAcceptHero(const char *)
 // FUNCTION: BFME2 0x005B5B39 size=89 name=?OnMyPowerRollOver@Manager@AptCreateAHero@@QAEXPAD@Z evidence=N:ledger tier=B hypothesis:cohesion
 void AptCreateAHero::Manager::OnMyPowerRollOver(char *name)
 {
-	if (name != 0 && __imp__isdigit(*name))
+	if (name != 0 && isdigit(*name))
 	{
-		int level = __imp__atoi(name) - 1;
+		int level = atoi(name) - 1;
 		if (level >= 0 && level < 10 && level != m_x24)
 		{
 			const CommandButton *button = ((AptMyHero *)m_owner->m_myHero)->GetButtonForLevel(level);
@@ -94,9 +92,9 @@ void AptCreateAHero::Manager::OnMyPowerRollOver(char *name)
 // FUNCTION: BFME2 0x005B5B92 size=74 name=?rva005B5B92@Rva005B5B92@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void AptCreateAHero::Manager::OnMyPowerRollOut(const char *name)
 {
-	if (name != 0 && __imp__isdigit(*name))
+	if (name != 0 && isdigit(*name))
 	{
-		int level = __imp__atoi(name) - 1;
+		int level = atoi(name) - 1;
 		if (level >= 0 && level < 10 && level == m_x24)
 		{
 			Rva005B23D7(0, AsciiString::TheEmptyString, AsciiString::TheEmptyString);
