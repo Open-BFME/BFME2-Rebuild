@@ -5,13 +5,42 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:padding
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
 #include "GameLogic/SpawnArmy.h"
 
 void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID);
 Xfer *xferAsciiStringVector(Xfer *xfer, _STL::vector<AsciiString> *strings);
 
+static const FieldParse s_spawnArmyFieldParse[] =
+{
+	{ "Icon", INI::parseAsciiString, 0, 0x04 },
+	{ "Banner", INI::parseAsciiString, 0, 0x08 },
+	{ "Position", INI::parseCoord2D, 0, 0x20 },
+	{ "InitialRegion", INI::parseAsciiString, 0, 0x28 },
+	{ "PlayerArmy", INI::parseAsciiString, 0, 0x2C },
+	{ "PalantirMovie", INI::parseAsciiString, 0, 0x30 },
+	{ "IconSize", INI::parseAsciiString, 0, 0x34 },
+	{ "SpawnForTemplates", INI::parseAsciiStringVector, 0, 0x38 },
+	{ "ScriptingName", INI::parseAsciiString, 0, 0x18 },
+	{ "TooltipStringTag", INI::parseAsciiString, 0, 0x1C },
+	{ "IsCity", INI::parseBool, 0, 0x54 },
+	{ "HeroTemplateName", INI::parseAsciiString, 0, 0x50 },
+	{ "MoveSpeed", INI::parseReal, 0, 0x44 },
+	{ "BuildTime", INI::parseInt, 0, 0x48 },
+	{ "ConstructButtonImage", INI::parseAsciiString, 0, 0x0C },
+	{ "ConstructButtonTitle", INI::parseAsciiString, 0, 0x10 },
+	{ "ConstructButtonHelp", INI::parseAsciiString, 0, 0x14 },
+	{ "SpawnAtActStart", INI::parseBool, 0, 0x55 },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x004E12C4 size=19 name=?parseSpawnArmy@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void parseSpawnArmy(INI *ini, void *, void *store, const void *)
+{
+	ini->initFromINI(store, s_spawnArmyFieldParse);
+}
 // FUNCTION: BFME2 0x004E12D7 size=24 name=?Rva004E12D7Parse@@YAXPAX0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E12EF size=19 name=?rva004E12EF@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A

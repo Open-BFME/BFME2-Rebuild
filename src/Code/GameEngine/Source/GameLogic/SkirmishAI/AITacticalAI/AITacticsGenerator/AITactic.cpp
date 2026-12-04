@@ -1,5 +1,6 @@
 // cl: /O1
 #include "GameLogic/SkirmishAI/AITactic.h"
+#include "Common/Player.h"
 #include "Common/RandomValue.h"
 #include "Common/Team.h"
 #include "GameLogic/AIGroup.h"
@@ -180,6 +181,34 @@ void AITactic::teamAttackMove(Int teamIndex, const Coord3D *position)
 }
 
 // FUNCTION: BFME2 0x004ED257 size=150 name=?teamForceMove@AITactic@@QAEXHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AITactic::teamForceMove(Int teamIndex, const Coord3D *position)
+{
+	if (m_player->getPlayerDifficulty() == 0)
+	{
+		teamAttackMove(teamIndex, position);
+		return;
+	}
+
+	Rva004ECECDNode *record = rva004ECF05(teamIndex);
+	if (record != NULL)
+	{
+		AIGroup *group = TheAI->createGroup();
+		Team *team = TheTeamFactory->findTeamByID(record->m_teamID);
+		team->getTeamAsAIGroup(group);
+		Rva00372571Params params;
+		params.m_position = position;
+		params.m_unk0x04 = false;
+		params.m_unk0x08 = 0;
+		params.m_unk0x0C = 0;
+		params.m_unk0x10 = 0;
+		params.m_unk0x14 = -1;
+		params.m_unk0x18 = 0;
+		params.m_unk0x1C = false;
+		group->groupMoveToPosition(&params, 0);
+		TheAI->destroyGroup(group);
+		record->m_value = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x004ED2ED size=85 name=?teamGarrisonObject@AITactic@@QAEXHPAVObject@@@Z evidence=N:ledger tier=A
 void AITactic::teamGarrisonObject(Int teamIndex, Object *building)
