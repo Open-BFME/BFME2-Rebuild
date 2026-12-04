@@ -147,6 +147,10 @@ void RunOffMapBehavior::triggerFlee()
 // FUNCTION: BFME2 0x00462450 size=7 name=?get@Rva00462450ByteField@@QBEEXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00462457 size=14 name=?rva00462457@Object@@QAEXPAV1@@Z evidence=?:placeholder tier=A
+void Object::defectToObject(Object *other)
+{
+	defect(other, false);
+}
 
 // FUNCTION: BFME2 0x00462477 size=6 name=?rva00462477@Rva00462477@@QBE_NXZ evidence=?:placeholder tier=A
 
