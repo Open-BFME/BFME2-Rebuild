@@ -19,6 +19,8 @@ public:
     void friend_setName(AsciiString name);
     static const FieldParse m_terrainTypeFieldParseTable[];
     const FieldParse *getFieldParse() const { return m_terrainTypeFieldParseTable; }
+    // The normal-map texture paired with this type's texture.
+    AsciiString getNrmTexture() const;
 private:
     AsciiString m_name; // 0x04
     AsciiString m_texture; // 0x08
@@ -31,3 +33,6 @@ private:
     _STL::vector<_STL::pair<AsciiString, Int> > m_namedValues; // 0x24
 };
 typedef char check_TerrainType_size[sizeof(TerrainType) == 0x30 ? 1 : -1];
+
+// The normal-map texture name derived from a terrain texture name.
+AsciiString makeNrmTextureName(const AsciiString &textureName);

@@ -10,6 +10,7 @@
 #include "WWMath/FloatToLong.h"
 #include "Common/GlobalData.h"
 #include "GameClient/WorldHeightMap.h"
+#include "Common/TerrainType.h"
 // FUNCTION: BFME2 0x000ABD00 size=25 name=?rva000ABD00@Rva000ABD00@@QAEHI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD19 size=54 name=?rva000ABD19@Rva000ABD19@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -313,6 +314,10 @@ AsciiString WorldHeightMap::getTerrainNameAt(Real x, Real y)
 // FUNCTION: BFME2 0x000AF1C2 size=27 name=?rva000AF1C2@@YAXHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AF1F8 size=29 name=?getNrmTexture@TerrainType@@QBE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:K
+AsciiString TerrainType::getNrmTexture() const
+{
+	return makeNrmTextureName(m_texture);
+}
 
 // FUNCTION: BFME2 0x000AF238 size=1545 name=?parse@WorldHeightMap@@QAEXAAVDataChunkInput@@PAX11@Z evidence=N:ledger tier=B hypothesis:K
 
