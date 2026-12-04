@@ -56,6 +56,7 @@ public:
 	Bool anyTeamMembersInCombat();		// 0x004ECF41: true when a member of any of the tactic's teams has a victim
 	void cohereTeams();				// 0x004ED08A: runs each team through a temporary AI group
 	Team *rva004ECECD(Int index);
+	Bool hasNoTeam();				// 0x005ACDA9: no team at index 0
 	Rva004ECECDNode *rva004ECF05(Int teamID);	// 0x004ECF05 (map: placeholder returning a Rva004ECECDNode *): the record of the team that owns that player id
 	Bool isTeamIdle(Int index);		// 0x004ED134
 	void teamAttackObject(Int id, Object *victim);	// 0x004ED1A1

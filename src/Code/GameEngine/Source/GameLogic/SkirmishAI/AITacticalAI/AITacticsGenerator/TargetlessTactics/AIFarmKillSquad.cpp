@@ -34,6 +34,10 @@ void AIFarmKillSquad::cleanUp()
 }
 
 // FUNCTION: BFME2 0x005ACDA9 size=13 name=?rva005ACDA9@AITactic@@QAE_NXZ evidence=?:placeholder tier=A
+Bool AITactic::hasNoTeam()
+{
+	return rva004ECECD(0) == 0;
+}
 
 // FUNCTION: BFME2 0x005ACDD2 size=67 name=?rva005ACDD2@AIFarmKillSquad@@QAEMPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
