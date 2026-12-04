@@ -91,7 +91,11 @@ void Rva000B2BFFClamp(Real *angle, Real target)
 // FUNCTION: BFME2 0x000B2D4D size=17 name=?rva000B2D4D@Rva000B2D4D@@QAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B2D5E size=53 name=?parseRealRange@ModelConditionInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
-
+void parseRealRange(INI *ini, Real *fields)
+{
+	fields[9] = ini->scanReal(ini->getNextToken(NULL));
+	fields[10] = ini->scanReal(ini->getNextToken(NULL));
+}
 // FUNCTION: BFME2 0x000B2D93 size=40 name=?Rva000B2D93_ParseShadowReal@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B2DBB size=40 name=?Rva000B2DBB_ParseShadowAsciiString@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
@@ -220,6 +224,10 @@ void W3DScriptedModelDraw::setPauseAnimation(Bool pauseAnim)
 }
 
 // FUNCTION: BFME2 0x000B37F0 size=28 name=?isVisible@W3DModelDraw@@UBE_NXZ evidence=N:ledger tier=A
+Bool W3DScriptedModelDraw::isVisible() const
+{
+	return m_renderObject && m_renderObject->Is_Really_Visible();
+}
 
 // FUNCTION: BFME2 0x000B380C size=8 name=?enable@Rva000B380CByteOneSetter@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -517,9 +525,15 @@ const char *DelayedLuaEventList::GetSnapshotName() const
 // FUNCTION: BFME2 0x000B6E5A size=68 name=?Rva000B6E5A_ParseLowercasedString@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B6E9E size=32 name=?Rva000B6E9E_ParseTurretArtAngle@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
-
+void parseTurretArtAngle(INI *ini, char **fields, char *store, const FieldParse *userData)
+{
+	INI::parseAngleReal(ini, fields, fields[53] - 0x10, userData);
+}
 // FUNCTION: BFME2 0x000B6EBE size=32 name=?Rva000B6EBE_ParseTurretArtPitch@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
-
+void parseTurretArtPitch(INI *ini, char **fields, char *store, const FieldParse *userData)
+{
+	INI::parseAngleReal(ini, fields, fields[53] - 0xc, userData);
+}
 // FUNCTION: BFME2 0x000B6EDE size=143 name=?doStartOrStopParticleSys@W3DModelDraw@@AAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B6F6D size=145 name=?setHidden@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
@@ -829,7 +843,12 @@ Int W3DScriptedModelDraw::slot66()
 // FUNCTION: BFME2 0x000C48DB size=646 name=?rva000C48DB@@YAXPAX000@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000C4B61 size=41 name=?rva000C4B61@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
-
+void parseFXEventSecondary(INI *ini, UnsignedInt *fields)
+{
+	if (fields == NULL)
+		return;
+	rva000C48DB(ini, &fields[46], &fields[49], &fields[45]);
+}
 // FUNCTION: BFME2 0x000C4B8A size=36 name=?parseFXEvent@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void parseFXEvent(INI *ini, void *instance, void *store, const void *userData)
 {

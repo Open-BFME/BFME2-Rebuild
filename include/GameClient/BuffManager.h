@@ -49,6 +49,7 @@ public:
 	void RefreshSuppression();
 
 protected:
+	friend class Drawable;									// Drawable::loadPostProcess forwards to slot 1
 	virtual void loadPostProcess() {}						// slot 1; the shared empty body 0x000B3FD0 (retail table 0x00C17088 has 4 slots)
 	virtual const char *GetSnapshotName() const;			// (slot 2)
 	virtual void xfer(Xfer *xfer);						// 0x00362702 (slot 3)

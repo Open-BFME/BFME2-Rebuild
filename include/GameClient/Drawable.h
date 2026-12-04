@@ -301,6 +301,11 @@ public:
 	void onDestroy();									// 0x00270234 (map: placeholder): Module::onDelete on every module of the three lists
 	void reactToGeometryChange();						// 0x002710EC (map: placeholder): each draw module's slot 39
 	void inheritSlaverFlags(const Object *slaver, SlavedUpdateInterface *slave);	// 0x002710AE (map: placeholder ?rva002710AE@Rva002710AE@@QAEXPAVBuildListInfo@@PAVArg2@@@Z): the slave's drawable takes the slaver's flag bytes +0x445/+0x446
+	void onUnselected();								// Zero Hour's: the reverse of onSelected
+	void applyDrawValueAndClearConditions(Real value);						// each object-draw slot 20, then both condition masks cleared
+	void enableAmbientSoundFromScript(Bool enable);		// Zero Hour's: the script-enabled flag
+	void updateScriptAmbientSound();
+	void startAmbientSoundIfFlagged();									// starts the ambient sound when its flag is set
 	void rva00271547();									// 0x00271547: re-evaluates the hidden flags (setDrawableHidden calls it)
 	void rva0027167F(Int value);						// 0x0027167F, object-draw slot 16
 	void notifyDrawableDependencyCleared();				// 0x002716AC (map: placeholder), object-draw slot 18

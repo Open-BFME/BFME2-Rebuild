@@ -22,6 +22,7 @@
 #include "GameClient/GameClient.h"
 #include "GameClient/InGameUI.h"
 #include "Common/GlobalData.h"
+#include "Common/NameKeyGenerator.h"
 #include "Common/GameAudio.h"
 #include "GameLogic/Object.h"
 #include "Common/KindOf.h"
@@ -558,6 +559,13 @@ void Drawable::rva00271779(RGBColor color, UnsignedInt preTime, UnsignedInt post
 }
 
 // FUNCTION: BFME2 0x002717BC size=47 name=?loadPostProcess@Drawable@@UAEXXZ evidence=N:ledger tier=A
+void Drawable::loadPostProcess()
+{
+	if (m_object)
+		setTransformMatrix(m_object->getTransformMatrix());
+	if (m_buffManager)
+		m_buffManager->loadPostProcess();
+}
 
 // FUNCTION: BFME2 0x002717EB size=43 name=?friend_lockDirtyStuffForIteration@Drawable@@SAXXZ evidence=N:ledger tier=A
 void Drawable::friend_lockDirtyStuffForIteration()
@@ -1361,6 +1369,17 @@ void Drawable::stopAmbientSound()
 // FUNCTION: BFME2 0x00274401 size=68 name=?setInaudible@Drawable@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00274445 size=87 name=?rva00274445@Drawable@@QAEXM@Z evidence=?:placeholder tier=A
+void Drawable::applyDrawValueAndClearConditions(Real value)
+{
+	for (DrawModule **dm = drawModuleList(); *dm; ++dm)
+	{
+		ObjectDrawInterface *odi = (*dm)->getObjectDrawInterface();
+		if (odi)
+			odi->vslot20(value);
+	}
+	m_unk0x2F0.clear();
+	m_unk0x2A4.clear();
+}
 
 // FUNCTION: BFME2 0x0027449C size=43 name=?findClientUpdateModule@Drawable@@QAEPAVClientUpdateModule@@W4NameKeyType@@@Z evidence=N:ledger tier=A
 ClientUpdateModule *Drawable::findClientUpdateModule(NameKeyType key)
@@ -1714,7 +1733,11 @@ void Drawable::friend_clearSelected()
 {
 	if (m_selected)
 	{
+<<<<<<< ours
 		m_selected = FALSE;
+=======
+		m_selected = 0;
+>>>>>>> theirs
 		onUnselected();
 	}
 }
@@ -1770,12 +1793,41 @@ void Drawable::enableAmbientSound(Bool enable)
 }
 
 // FUNCTION: BFME2 0x002785FB size=49 name=?rva002785FB@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
+void Drawable::enableAmbientSoundFromScript(Bool enable)
+{
+	m_unk0x43D[11] = enable;
+	if (enable)
+	{
+		startAmbientSound(false);
+		updateScriptAmbientSound();
+	}
+	else
+	{
+		stopAmbientSound();
+		rva002714CA();
+	}
+}
 
 // FUNCTION: BFME2 0x0027862C size=24 name=?rva0027862C@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00278644 size=69 name=?setAudible@Drawable@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00278689 size=80 name=?rva00278689@Drawable@@QAE_NABVAsciiString@@_N1@Z evidence=?:placeholder tier=A
+Bool Drawable::rva00278689(const AsciiString &name, Bool show, Bool flag)
+{
+	NameKeyType key = TheNameKeyGenerator->nameToKey(name);
+	DrawModule *dm;
+	for (DrawModule **p = drawModuleList(); (dm = *p) != 0; ++p)
+	{
+		if (key == dm->getModuleTagNameKey())
+		{
+			dm->vslot18(flag);
+			dm->setHidden(!show);
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002786D9 size=400 name=?xferDrawableModules@Drawable@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
@@ -1797,6 +1849,11 @@ void Drawable::setFullyObscuredByShroud(Bool fullyObscured)
 }
 
 // FUNCTION: BFME2 0x00278C6B size=17 name=?rva00278C6B@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::startAmbientSoundIfFlagged()
+{
+	if (m_unk0x43D[14])
+		startAmbientSound(false);
+}
 
 // FUNCTION: BFME2 0x00278C7C size=381 name=?rva00278C7C@Drawable@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -1835,6 +1892,15 @@ const char *Drawable::GetSnapshotName() const
 // FUNCTION: BFME2 0x00279677 size=65 name=?rva00279677@Rva00279677@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002796B8 size=33 name=?rva002796B8@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::friend_setSelected()
+{
+	if (!m_selected)
+	{
+		m_selected = 1;
+		onSelected();
+	}
+	flashAsSelected(0);
+}
 
 // FUNCTION: BFME2 0x002796D9 size=114 name=?drawIconLayer@Rva002796D9Host@@QAEXH@Z evidence=?:placeholder tier=A
 
