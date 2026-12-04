@@ -538,6 +538,7 @@ public:
 	// 0x0028C1CC: true while the current weapon is not ready and, when it is, while
 	// the firing tracker's last frame (+0x240 -> +0x44) is recent.
 	Bool rva0028C1CC() const;
+	Int queryAISlot90() const;	// 0x0028B38D: the AI's slot 90 answer, 0 without an AI
 	void updateShroudNow();									// 0x0028C11A
 	Bool isLocallyControlled() const;						// 0x0028B07A
 	Drawable *getDrawable() const;							// 0x005508E2: reads +0x84 (an ICF fold; the map spells the shared body BuildListInfo::getDesiredGatherers); callers call it out of line
