@@ -10,6 +10,7 @@
 #include "Common/GameLOD.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/W3DHordeModelDraw.h"
+#include "GameClient/W3DHordeModelDrawModuleData.h"
 #include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0007894E size=61 name=?rva0007894E@W3DHordeModelDrawManager@@QAE_NPAVRva0007894EOuter@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0007898B size=21 name=?Rva0007898BClear@@YGXPAVRva000789A0Outer@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -79,12 +80,28 @@ int GetLODIndex(void)
 }
 
 // FUNCTION: BFME2 0x00079147 size=16 name=?rva00079147@W3DHordeModelDrawModuleData@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool W3DHordeModelDrawModuleData::getAllowMultipleModels()
+{
+	return m_lodOptions[GetLODIndex()].m_allowMultipleModels;
+}
 
 // FUNCTION: BFME2 0x00079157 size=16 name=?rva00079157@W3DHordeModelDrawModuleData@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int W3DHordeModelDrawModuleData::getMaxRandomTextures()
+{
+	return m_lodOptions[GetLODIndex()].m_maxRandomTextures;
+}
 
 // FUNCTION: BFME2 0x00079167 size=15 name=?rva00079167@W3DHordeModelDrawModuleData@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int W3DHordeModelDrawModuleData::getMaxRandomAnimations()
+{
+	return m_lodOptions[GetLODIndex()].m_maxRandomAnimations;
+}
 
 // FUNCTION: BFME2 0x00079176 size=16 name=?rva00079176@W3DHordeModelDrawModuleData@@QAEMXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Real W3DHordeModelDrawModuleData::getMaxAnimFrameDelta()
+{
+	return m_lodOptions[GetLODIndex()].m_maxAnimFrameDelta;
+}
 
 // FUNCTION: BFME2 0x00079186 size=59 name=?rva00079186@W3DHordeModelDrawModuleData@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
