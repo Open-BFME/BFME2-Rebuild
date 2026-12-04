@@ -219,4 +219,49 @@ Bool GameSpyInfo::vslot104(UnicodeString text)
 }
 
 // FUNCTION: BFME2 0x001EFD9C size=554 name=?rva001EFD9C@Rva001EFD9C@@QAE_NVUnicodeString@@_NPBUSelPair@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool GameSpyInfo::sendChat(UnicodeString text, Bool isAction, const _STL::vector<Int> *selection)
+{
+	getCurrentGroupRoom();
 
+	text.trim();
+	if (text.isEmpty())
+		return false;
+
+	PeerRequest request;
+	request.text = text.str();
+
+	if (!selection || selection->size() == 0)
+	{
+		request.message.isAction = isAction;
+		request.peerRequestType = PeerRequest::PEERREQUEST_MESSAGEPUBLIC;
+		TheGameSpyPeerMessageQueue->addRequest(request);
+		return false;
+	}
+
+	AsciiString names;
+	PlayerInfo *local = TheGameSpyInfo->findPlayerInfoByLocale(TheGameSpyInfo->getLocalName().str());
+	if (local)
+		names.format("%s", local->m_name.str());
+	else
+		names.format("%s", TheGameSpyInfo->getLocalName().str());
+
+	for (_STL::vector<Int>::const_iterator it = selection->begin(); it != selection->end(); ++it)
+	{
+		PlayerInfo *info = TheGameSpyInfo->findPlayerInfoByProfileID(*it);
+		if (info)
+		{
+			AsciiString tmp;
+			tmp.format(",%s", info->m_name.str());
+			names.concat(tmp);
+		}
+	}
+
+	if (!names.isEmpty())
+	{
+		request.nick = names.str();
+		request.message.isAction = isAction;
+		request.peerRequestType = PeerRequest::PEERREQUEST_MESSAGEPLAYER;
+		TheGameSpyPeerMessageQueue->addRequest(request);
+	}
+	return true;
+}

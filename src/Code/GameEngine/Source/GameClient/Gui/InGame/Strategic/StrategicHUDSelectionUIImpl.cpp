@@ -7,15 +7,39 @@
 // Hypothesis rules: hypothesis:K
 #include "GameClient/SelectionUIImpl.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/GameText.h"
 
 int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char *);
+
+namespace StrategicHUD
+{
+UnicodeString FormatCommandPointsString(int used, int available);
+}
 
 // FUNCTION: BFME2 0x005D3882 size=9 name=?rva005D3882@Rva005D3882AbstractBase@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x005D388B size=61 name=?invoke@Rva005D388BRef@@QAE?AURva005D388BValue@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D38C8 size=158 name=?FormatCommandPointsString@StrategicHUD@@YA?AVUnicodeString@@HH@Z evidence=N:ledger tier=B hypothesis:K
+UnicodeString StrategicHUD::FormatCommandPointsString(int used, int available)
+{
+	UnicodeString text;
+	if (available >= 0)
+	{
+		bool exists;
+		UnicodeString format = TheGameText->fetch("STRATEGICHUD:ArmyUnitSwapperCP", &exists);
+		if (exists)
+			text.format(format.str(), used, available);
+	}
+	return text;
+}
 
 // FUNCTION: BFME2 0x005D3966 size=132 name=?SetCommandPointsString@StrategicHUD@@YAXHPAURva005D2FD0Outer@@HH@Z evidence=N:ledger tier=A
+void StrategicHUD::SetSelectionCommandPointsString(int level, AsciiString *name, int used, int available)
+{
+	AsciiString label;
+	label.format("APT:_level%u.%s_CP", level, name->str());
+	g_bfmeAptWindowManager->bfmeSetText(label, StrategicHUD::FormatCommandPointsString(used, available), true);
+}
 
 // FUNCTION: BFME2 0x005D39EA size=107 name=?ShowCommandPoints@SelectionUIImpl@StrategicHUD@@QAEXHH@Z evidence=N:ledger tier=B hypothesis:K
 void StrategicHUD::SelectionUIImpl::ShowCommandPoints(int used, int available)

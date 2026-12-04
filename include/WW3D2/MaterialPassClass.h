@@ -30,6 +30,7 @@ public:
 	MaterialPassClass(void);						// 0x0013EDD0
 	virtual ~MaterialPassClass(void);					// 1: 0x0013EE40
 
+	void Set_Texture(const TextureAsset &texture, int stage);		// 0x0013EEB0
 	void Set_Shader(ShaderClass shader);					// 0x0013EEF0
 	void Set_Material(VertexMaterialClass *mat);				// 0x0013EF10
 	TextureAsset Get_Texture(int stage) const;				// 0x0013EF40

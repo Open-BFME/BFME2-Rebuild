@@ -40,6 +40,8 @@ public:
 
 	enum PeerRequestType
 	{
+		PEERREQUEST_MESSAGEPLAYER = 2,
+		PEERREQUEST_MESSAGEPUBLIC = 3,
 		PEERREQUEST_JOINGROUPROOM = 4,
 		PEERREQUEST_LEAVEGROUPROOM = 5,
 		PEERREQUEST_UNKNOWN6 = 6,
@@ -73,6 +75,10 @@ public:
 		{
 			Bool isStagingRoom;
 		} UTM;
+		struct
+		{
+			Bool isAction;
+		} message;
 		unsigned char m_unionBytes[0xD4];
 	};
 };

@@ -10,12 +10,15 @@
 #include <windows.h>
 #include "Common/AsciiString.h"
 #include "Common/FileInfo.h"
+#include "Common/LocalFile.h"
+#include "Common/UnicodeString.h"
+#include <string.h>
 #include "Common/Win32LocalFileSystem.h"
 
 int BFME2Utf8ToWide(const char *source, int sourceLength, unsigned short *dest, int destLength);
 
 // FUNCTION: BFME2 0x006047F3 size=62 name=?M7F3@Win32LocalFileSystem@@UAEHPBDPAXH@Z evidence=N:ledger tier=A
-File *Win32LocalFileSystem::openFileNarrow(const char *filename, int access, int extra)
+File *Win32LocalFileSystem::openFileNarrow(const char *filename, int access, int *extra)
 {
 	unsigned short wideName[0x104];
 	BFME2Utf8ToWide(filename, -1, wideName, 0x104);
@@ -117,6 +120,48 @@ void Win32LocalFileSystem::getFileListAscii(const AsciiString &dir, const AsciiS
 }
 
 // FUNCTION: BFME2 0x00604AD3 size=388 name=?openFile@Win32LocalFileSystem@@UAEPAVFile@@PBGHPAPAX@Z evidence=N:ledger tier=A
+File *Win32LocalFileSystem::openFile(const unsigned short *filename, int access, int *extra)
+{
+	int startPosition = 0;
+	if (extra != 0)
+		startPosition = *extra;
+
+	if (wcslen(filename) <= 0)
+		return 0;
+
+	LocalFile *file = new LocalFile;
+
+	if (access & File::WRITE)
+	{
+		UnicodeString path;
+		path = filename;
+		UnicodeString token;
+		UnicodeString dirName;
+		path.nextToken(&token, L"\\/");
+		dirName = token;
+		while (token.find('.') == 0 || path.find('.') != 0)
+		{
+			createDirectory(dirName.str());
+			path.nextToken(&token, L"\\/");
+			dirName.concat('\\');
+			dirName.concat(token);
+		}
+	}
+
+	if (!file->open(filename, access))
+	{
+		file->close();
+		::delete file;
+		file = 0;
+	}
+	else
+	{
+		file->deleteOnClose();
+		if (startPosition != 0)
+			file->seek(startPosition, File::CURRENT);
+	}
+	return file;
+}
 
 // FUNCTION: BFME2 0x00604E34 size=645 name=?getFileListInDirectory@Win32LocalFileSystem@@UAEXPAG000PAX1@Z evidence=N:ledger tier=B hypothesis:cohesion
 

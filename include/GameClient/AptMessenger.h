@@ -10,6 +10,11 @@ class UnicodeString;
 
 class ChatWindowsInGame {
 public:
+  virtual void vslot00(int, const struct ChatWindowsInGameParam *);
+  virtual void vslot01(int tab);
+  virtual ~ChatWindowsInGame();
+  virtual bool PopulatePlayerList();
+  virtual void vslot04(int, int);
   void rva005B000C(); // 0x005B000C: the list's send button
   void rva005AFC21(class GameWindow *window); // 0x005AFC21: binds the chat window (the map holds it on the placeholder class Rva005AFC21Class)
   void rva005AFC4C(class GameWindow *window); // 0x005AFC4C: binds the player list (the map holds it on the placeholder class Rva005AFC4CClass)
@@ -20,6 +25,12 @@ public:
   bool rva005AFD2E(); // 0x005AFD2E
   bool rva005B00C8(int, unsigned int, unsigned int); // 0x005B00C8: the list's window message handler
   int rva005AFEF7(void *ids, void *names); // 0x005AFEF7: collects the selected players (a vector of ids and a vector of names)
+
+  unsigned int m_listId;		// +0x4
+  class GameWindow *m_tabButton;		// +0x8
+  class GameWindow *m_chatWindow;		// +0xC
+  class GameWindow *m_playerList;		// +0x10
+  int m_lastPopulateTime;		// +0x14
 };
 class AptMessenger : public _bfme_AptGameWindow
 {

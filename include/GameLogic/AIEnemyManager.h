@@ -5,10 +5,10 @@
 #define BFME2_AIENEMYMANAGER_H
 
 #include "Common/GameType.h"
-#include "Common/Snapshot.h"
 #include "Common/Vector.h"
 
 class Xfer;
+class Player;
 
 struct AIEnemyEntry
 {
@@ -16,12 +16,14 @@ struct AIEnemyEntry
 	Real m_score;
 };
 
-class AIEnemyManager : public Snapshot
+class AIEnemyManager
 {
 public:
 	void DoXfer(Xfer *xfer);
+	void buildEnemyList();
 
 private:
+	Player *m_player;						// 0x00 the player this manager picks enemies for
 	_STL::vector<AIEnemyEntry> m_enemies;	// 0x04
 	UnsignedInt m_unknown10;				// 0x10
 	Int m_currentTarget;					// 0x14

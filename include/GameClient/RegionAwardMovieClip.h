@@ -19,6 +19,7 @@ public:
 	void SetPlayerString(int index, const char *field, const UnicodeString &text);
 	void SetRegionBonusText(int index, const UnicodeString &text);
 	void SetPlayerName(int index, const UnicodeString &text);
+	void SelectPlayer(int index);
 
 private:
 	struct PlayerEntry
@@ -36,5 +37,7 @@ private:
 	UnicodeString m_bonusText[4];                 // +0x2C
 	int m_unknown3C[2];                           // +0x3C
 	PlayerEntry *m_players;                       // +0x44
+	int m_unknown48[2];                           // +0x48
+	int m_selectedPlayer;                         // +0x50
 };
 }

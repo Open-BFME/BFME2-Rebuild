@@ -128,6 +128,8 @@ protected:
 	virtual const char *GetSnapshotName() const;	// 0x00542E5C
 	virtual void xfer(Xfer *xfer);
 
+	AIGuardMachine *getGuardMachine() const { return static_cast<AIGuardMachine *>(m_machine); }
+
 	ExitConditions m_exitConditions;			// +0x20
 	AIAttackState *m_attackState;				// +0x3C (xfer transfers the state when there is one)
 	Bool m_scanForEnemy;						// +0x40 (Zero Hour name; the ctor clears it)
