@@ -30,6 +30,7 @@ class Coord3D;
 class Coord2D;
 struct Region2D;
 struct Region3D;
+struct PartitionDistanceRange;
 
 enum CellShroudStatus
 {
@@ -106,6 +107,8 @@ public:
  void unregisterObject(Object *object);
  Object *getClosestObject(const Coord3D *,float,int);
  Object *getClosestObject(const Coord3D *,float,int,PartitionFilter *);
+ Object *getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType);
+ Object *getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType, PartitionFilter *filter);
  ObjectIterator iterateObjectsInRange(const Coord3D *,float,int,PartitionFilter *,int);
  ObjectIterator rva006255D0(const Coord3D *,float,int,int);	// 0x006255D0 (iterateObjectsInRange without a filter list; DemoTrapUpdate::update 0x00495ABA)
  // 0x00285202 takes no receiver: its callers push the three arguments and call

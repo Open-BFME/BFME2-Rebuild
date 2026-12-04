@@ -25,6 +25,7 @@ public:
 struct RegionOwnershipTable {
 	unsigned char m_unk0x00[0x2C];
 	_STL::vector<LivingWorldRegion *> m_regions; // +0x2C
+	LivingWorldRegion *findRegionByID(Int regionID); // The search starts at the index equal to the ID
 };
 class LivingWorldRegionManager : public Snapshot, public LivingWorldTurnObserver
 {

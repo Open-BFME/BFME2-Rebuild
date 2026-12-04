@@ -52,8 +52,16 @@ Object *PartitionManager::getClosestObject(const Coord3D *pos, float maxDist, in
 }
 
 // FUNCTION: BFME2 0x00625390 size=33 name=?bfmeGo009F26D0@BfmeC1050@@QAEXHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+Object *PartitionManager::getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType)
+{
+	return m_impl->getClosestObject(pos, maxDist, range, distanceType, 0);
+}
 
 // FUNCTION: BFME2 0x006253C0 size=36 name=?bfmeGo1050C@BfmeC1050@@QAEXHHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+Object *PartitionManager::getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType, PartitionFilter *filter)
+{
+	return m_impl->getClosestObject(pos, maxDist, range, distanceType, filter);
+}
 
 // FUNCTION: BFME2 0x006254A0 size=6 name=?name@Rva006254A0Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *PartitionManager::GetSnapshotName() const

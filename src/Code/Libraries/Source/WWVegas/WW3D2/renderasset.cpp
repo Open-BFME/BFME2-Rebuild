@@ -70,6 +70,14 @@ const char *RenderAsset::ModifiedRenderFactory::GetName(void)
 
 // FUNCTION: BFME2 0x001363A1 size=43 name=?Rva001363A1Get@@YAPBDI@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
+const char *Get_House_Color_Texture(unsigned int textureId)
+{
+	_STL::map<unsigned int, AsciiString>::iterator it = house_color_textures.find(textureId);
+	if (it == house_color_textures.end())
+		return NULL;
+	return it->second.str();
+}
+
 // FUNCTION: BFME2 0x001363CC size=53 name=?rva001363CC@Rva001363CC@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x001364AC size=34 name=?rva001364AC@Rva001364AC@@QAEPAXPBUTreeKey00242F5E@@@Z evidence=?:placeholder tier=B hypothesis:cohesion

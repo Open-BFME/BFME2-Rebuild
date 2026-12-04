@@ -17,6 +17,7 @@
 #include "Common/PlayerTemplate.h"
 #include "Common/GlobalData.h"
 #include "GameClient/GameText.h"
+#include "GameLogic/CreateAHeroManager.h"
 extern MultiplayerSettings *TheMultiplayerSettings;
 AsciiString GetStrFileFromMap(AsciiString path);		// 0x0044CDF1
 AsciiString GetSoloINIFromMap(AsciiString path);		// 0x0044CE90
@@ -27,6 +28,7 @@ AsciiString GetPicPreviewFromMap(AsciiString path);	// 0x0044CC6E
 Int Rva00559EDCCompare(Int *defaults, Int *rules);
 UnsignedByte Rva0056BD91Pack(UnsignedByte kind, UnsignedByte first, char second, char third);	// 0x0056BD91 (packs a hero choice into the byte the lobby sends)
 void xferMapName(Xfer *xfer, AsciiString *mapName);
+void Rva0056BDA5Split(UnsignedByte packed, char firstMin, char secondMin, UnsignedByte *firstOut, UnsignedByte *secondOut);	// 0x0056BDA5 (splits a hero byte into its two nibbles)
 Int NET_CRC_INTERVAL = 100;		// VA 0x00DBC800: frames between the network CRC checks
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);	// IAT 0x00BBA294
 #include <string.h>
@@ -524,6 +526,50 @@ void GameSlot::unAccept() { if (isHuman()) m_isAccepted = false; }
 void GameSlot::setMapAvailability(bool hasMap) { if (isHuman()) m_hasMap = hasMap; }
 
 // FUNCTION: BFME2 0x003FF8B0 size=215 name=?decodeHero@GameSlot@@QAE_NE@Z evidence=N:ledger tier=A
+Bool GameSlot::decodeHero(UnsignedByte code)
+{
+	m_heroKind = 0;
+	m_unk0x54 = 0;
+	m_unk0x58 = 0;
+	if (code == 0)
+	{
+		m_heroKind = 0;
+		return true;
+	}
+	if (code == 1)
+	{
+		m_heroKind = 1;
+		return true;
+	}
+	UnsignedByte kind;
+	UnsignedByte index;
+	Rva0056BDA5Split(code, 0, 0, &kind, &index);
+	if (kind == 1)
+	{
+		m_heroKind = 2;
+		if (index >= TheCreateAHeroManager->m_heroLimit)
+			return false;
+		m_unk0x5C = index;
+		Rva0040A3F9 *heroes = TheCreateAHeroManager->rva0021F797();
+		CreateAHeroData *hero = heroes->rva0040A32F(m_unk0x5C);
+		if (hero != 0)
+		{
+			m_unk0x54 = hero->getHeroClass();
+			m_unk0x58 = hero->getHeroSubclass();
+		}
+		return true;
+	}
+	UnsignedInt heroClass = kind - 2;
+	if (heroClass >= TheCreateAHeroManager->m_classes.size())
+		return false;
+	UnsignedInt subClass = index;
+	if (subClass >= TheCreateAHeroManager->rva00219D52(heroClass))
+		return false;
+	m_heroKind = 3;
+	m_unk0x54 = heroClass;
+	m_unk0x58 = subClass;
+	return true;
+}
 
 // FUNCTION: BFME2 0x003FF987 size=45 name=?getNumOpenOrOccupiedSlots@GameInfo@@QBEHXZ evidence=N:ledger tier=A
 Int GameInfo::getNumOpenOrOccupiedSlots() const

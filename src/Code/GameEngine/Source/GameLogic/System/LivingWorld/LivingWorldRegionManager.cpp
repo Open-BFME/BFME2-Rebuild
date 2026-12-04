@@ -187,6 +187,26 @@ Bool ArmySwapView::hasName() const
 // FUNCTION: BFME2 0x0020E8DB size=52 name=?rva0020E8DB@Rva0020E8DB@@QAEPAURva0020E8DBEntry@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020E90F size=146 name=?rva0020E90F@Rva0020E90FView@@QAEPAVRva0020E89C@@H@Z evidence=?:placeholder tier=A
+LivingWorldRegion *RegionOwnershipTable::findRegionByID(Int regionID)
+{
+	if (regionID == -1)
+		return 0;
+	UnsignedInt start = regionID;
+	if (start >= m_regions.size() || regionID < 0)
+		start = 0;
+	for (UnsignedInt i = start; i < m_regions.size(); ++i)
+	{
+		if (m_regions[i]->m_regionID == regionID)
+			return m_regions[i];
+	}
+	for (Int i = 0; i < (Int)start; ++i)
+	{
+		if (m_regions[i]->m_regionID == regionID)
+			return m_regions[i];
+	}
+	return 0;
+}
+
 
 // FUNCTION: BFME2 0x0020E9A1 size=47 name=?rva0020E9A1@Rva0020E9A1Inner@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -199,6 +219,13 @@ Bool ArmySwapView::hasName() const
 // FUNCTION: BFME2 0x0020EA58 size=158 name=?GetRegionCenterPoint@LivingWorldRegionManager@@QAE_NPAVRva0020E89C@@PAVCoord2D@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020EAF6 size=17 name=?rva0020EAF6@Rva0020EAF6View@@QAEPAVRva0020E89C@@H@Z evidence=?:placeholder tier=A
+LivingWorldRegion *LivingWorldRegionManager::rva0020EAF6(int index)
+{
+	if (!m_table)
+		return 0;
+	return m_table->findRegionByID(index);
+}
+
 
 // FUNCTION: BFME2 0x0020EB07 size=58 name=?BeginTurn@LivingWorldRegionManager@@UAEXHH@Z evidence=N:ledger tier=A
 void LivingWorldRegionManager::BeginTurn(Int turn, Int phase)

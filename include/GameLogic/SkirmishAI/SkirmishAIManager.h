@@ -45,7 +45,8 @@ struct Rva002A8F24Record
     };
 
     AIPlayerObjectList *m_objectList;
-    unsigned char m_unk0x04[0x8];
+    unsigned char m_unk0x04[0x4];
+    AIPlayerObjectList *m_fortressList;
     ScoreMoneySource *m_scoreMoneySource;
 };
 

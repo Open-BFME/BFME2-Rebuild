@@ -48,6 +48,12 @@ AITactic *AIRingHeroTactic::create()
 }
 
 // FUNCTION: BFME2 0x005AC924 size=102 name=?initializeTeamTemplate@AIRingHeroTactic@@UAE_NPAXH@Z evidence=N:ledger tier=A
+bool AIRingHeroTactic::initializeTeamTemplate(void *team, int count)
+{
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(m_player);
+	brain->setNamedValue(AsciiString("AIRingHeroTactic_IsRunning"), 1);
+	return AITactic::initializeTeamTemplate(team, count);
+}
 
 // FUNCTION: BFME2 0x005AC98A size=158 name=?enemyHasRingHeroUpgrade@AIRingHeroTactic@@QAE_NXZ evidence=N:ledger tier=A
 Bool AIRingHeroTactic::enemyHasRingHeroUpgrade()
@@ -84,6 +90,24 @@ Bool AIRingHeroTactic::weHaveGollum()
 }
 
 // FUNCTION: BFME2 0x005ACA97 size=332 name=?canRun@AIRingHeroTactic@@UAE_NPAX@Z evidence=N:ledger tier=A
+bool AIRingHeroTactic::canRun(void *request)
+{
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(m_player);
+	Int isRunning = brain->getNamedValue(AsciiString("AIRingHeroTactic_IsRunning"));
+	Int nextRun = brain->getNamedValue(AsciiString("AIRingHeroTactic_NextLogicFrameRun"));
+	if (nextRun == 0)
+	{
+		brain->setNamedValue(AsciiString("AIRingHeroTactic_NextLogicFrameRun"), BfmeLogicFramesPerSecond * 5);
+	}
+	else if (isRunning == 0 && TheGameLogic->getFrame() >= (UnsignedInt)nextRun)
+	{
+		if (weHaveGollum() && enemyHasRingHeroUpgrade())
+			return true;
+		Int base = brain->getNamedValue(AsciiString("AIRingHeroTactic_NextLogicFrameRun"));
+		brain->setNamedValue(AsciiString("AIRingHeroTactic_NextLogicFrameRun"), BfmeLogicFramesPerSecond * 5 + base);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005ACBE3 size=28 name=?run@AIRingHeroTactic@@UAEXXZ evidence=N:ledger tier=A
 void AIRingHeroTactic::run()

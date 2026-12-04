@@ -20,6 +20,7 @@ public:
 	virtual void update();
 	virtual AITactic *create();							// Slot 9
 	Object *getFarmFinder();
+	Object *findEnemyFortress(Player *enemy);
 
 	ObjectID m_targetID; // 0x005AD5DD saves the selected attack target ID
 	ObjectID m_unk0x5C;									// +0x5C; likewise

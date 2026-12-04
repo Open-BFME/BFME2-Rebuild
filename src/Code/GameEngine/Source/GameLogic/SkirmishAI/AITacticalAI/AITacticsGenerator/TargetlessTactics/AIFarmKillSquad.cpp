@@ -98,6 +98,21 @@ Object *AIFarmKillSquad::getFarmFinder()
 }
 
 // FUNCTION: BFME2 0x005AD152 size=85 name=?findEnemyFortress@AIFarmKillSquad@@QAEPAVObject@@PAVPlayer@@@Z evidence=N:ledger tier=A
+Object *AIFarmKillSquad::findEnemyFortress(Player *enemy)
+{
+	Object *fortress = NULL;
+	ObjectID *const *ids = TheSkirmishAIManager->rva002A8F24(enemy)->m_fortressList->begin();
+	ObjectID *end = ids[1];
+	for (ObjectID *id = ids[0]; id != end; ++id)
+	{
+		if (fortress != NULL)
+			break;
+		Object *obj = TheGameLogic->findObjectByID(*id);
+		if (obj && obj->isKindOf(KINDOF_DOZER_FACTORY))
+			fortress = obj;
+	}
+	return fortress;
+}
 
 // FUNCTION: BFME2 0x005AD243 size=449 name=?findProductionTarget@AIFarmKillSquad@@QAEPAVObject@@PAX@Z evidence=N:ledger tier=A
 
