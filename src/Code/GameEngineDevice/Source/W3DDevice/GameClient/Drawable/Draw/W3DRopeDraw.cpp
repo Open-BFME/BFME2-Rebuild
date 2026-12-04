@@ -10,6 +10,11 @@
 #include "Common/Dict.h"
 #include "Common/GlobalData.h"
 #include "Common/StaticNameKey.h"
+#include "Common/PlayerList.h"
+#include "Common/Player.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/Map/PolygonTrigger.h"
 
 extern const StaticNameKey TheKey_cameraMinHeight;
 extern const StaticNameKey TheKey_cameraMaxHeight;
@@ -66,6 +71,14 @@ void CameraSettings::getCameraOffset(Coord3D *offset, Real *angle)
 }
 
 // FUNCTION: BFME2 0x001019DA size=70 name=?isPositionAllowed@Rva00BCF670CameraSettings@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Bool CameraSettings::isPositionAllowed(const Coord3D *position)
+{
+	if (m_triggerArea == 0)
+		return true;
+	if (ThePartitionManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), position) == CELLSHROUD_SHROUDED)
+		return false;
+	return m_triggerArea->rva002E3A39(*position) ? true : false;
+}
 
 // FUNCTION: BFME2 0x00101A20 size=68 name=?reset@Rva00BCF670CameraSettings@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void CameraSettings::reset()
@@ -77,7 +90,7 @@ void CameraSettings::reset()
 	m_scrollSpeedScalar = 1.0f;
 	m_modified = false;
 	m_lastPos.zero();
-	m_unk0x1C = 0;
+	m_triggerArea = 0;
 }
 
 // FUNCTION: BFME2 0x00101A64 size=58 name=?loadMinHeight@Rva00BCF670CameraSettings@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
@@ -126,8 +139,51 @@ void CameraSettings::loadScrollSpeedScalar()
 }
 
 // FUNCTION: BFME2 0x00101B86 size=117 name=?setTriggerArea@Rva00BCF670CameraSettings@@UAE_NABVAsciiString@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Bool CameraSettings::setTriggerArea(const AsciiString &name, const Coord3D *position)
+{
+	m_triggerArea = TheTerrainLogic->getTriggerAreaByName(name);
+	if (m_triggerArea && position)
+	{
+		ICoord3D cell;
+		cell.x = (Int)position->x;
+		cell.y = (Int)position->y;
+		cell.z = (Int)position->z;
+		if (m_triggerArea->pointInTrigger(cell))
+		{
+			m_lastPos = *position;
+			return false;
+		}
+		m_triggerArea->getCenterPoint(&m_lastPos);
+		constrainPosition(const_cast<Coord3D *>(position));
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00101BFB size=151 name=?findAllowedNeighbour@Rva00BCF670CameraSettings@@QAE_NPAVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Bool CameraSettings::findAllowedNeighbour(Coord3D *position, Real step)
+{
+	if (position == 0)
+		return false;
+	for (Int dx = -1; dx <= 1; ++dx)
+	{
+		for (Int dy = -1; dy <= 1; ++dy)
+		{
+			if (dx == 0 && dy == 0)
+				continue;
+			Coord3D candidate = *position;
+			candidate.x += dx * step;
+			candidate.y += dy * step;
+			if (isPositionAllowed(&candidate))
+			{
+				*position = candidate;
+				m_lastPos = candidate;
+				return true;
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00101CA0 size=16 name=?get@Rva006DF5E0@@QAEMXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Real CameraSettings::slot5()
@@ -166,4 +222,44 @@ void CameraSettings::slot10(Real value)
 }
 
 // FUNCTION: BFME2 0x00101CF6 size=296 name=?constrainPosition@Rva00BCF670CameraSettings@@UAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void CameraSettings::constrainPosition(Coord3D *position)
+{
+	if (m_triggerArea == 0 || position == 0)
+		return;
+	{
+		Coord3D delta = *position;
+		delta.sub(&m_lastPos);
+		if (delta.Normalize() > 100.0f)
+		{
+			for (Real step = 0.0f; step < 500.0f; step += 30.0f)
+			{
+				if (findAllowedNeighbour(position, step))
+					return;
+			}
+		}
+	}
+	Int playerIndex = ThePlayerList->getLocalPlayer()->getPlayerIndex();
+	Bool lastVisible = ThePartitionManager->getShroudStatusForPlayer(playerIndex, &m_lastPos) != CELLSHROUD_SHROUDED;
+	Bool visible = ThePartitionManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), position) != CELLSHROUD_SHROUDED;
+	if (lastVisible && !visible)
+	{
+		*position = m_lastPos;
+		return;
+	}
+	if (m_triggerArea->rva002E3A39(*position))
+	{
+		m_lastPos = *position;
+		return;
+	}
+	{
+		Coord3D hit;
+		if (m_triggerArea->rva002E3AA8(&m_lastPos, position, &hit, true))
+		{
+			*position = hit;
+			m_lastPos = hit;
+			return;
+		}
+	}
+	*position = m_lastPos;
+}
 

@@ -38,6 +38,7 @@ class PolygonTrigger
 {
 public:
 	virtual ~PolygonTrigger();						// PathfindLayer::reset 0x00366DEC deletes one through vtable slot 0
+	Bool rva002E3AA8(const Coord3D *from, const Coord3D *to, Coord3D *hit, Bool flag);	// 0x002E3AA8 (CameraSettings::constrainPosition clips the move against the area)
 	Rva0030B72CPoint getCenterPoint2D() const;		// the centre of the polygon
 	Bool rva002E3A39(const Coord3D &position);		// pointInTrigger for a float position
 	Region2D rva0007E03A();							// the polygon's bounds

@@ -12,6 +12,16 @@
 #include "GameClient/GameClient.h"
 
 // FUNCTION: BFME2 0x004CBC2B size=124 name=??0RandomSoundSelectorClientBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+RandomSoundSelectorClientBehavior::RandomSoundSelectorClientBehavior(Thing *thing, const ModuleData *moduleData)
+	: ClientBehaviorModule(thing, moduleData)
+{
+	m_roll = GetGameClientRandomValueReal(0.0f, 1.0f,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameClient\\Drawable\\Behavior\\RandomSoundSelectorClientBehavior.cpp", 98);
+	if (TheGameClient)
+		m_rollFrame = TheGameClient->getFrame();
+	else
+		m_rollFrame = 0;
+}
 
 // FUNCTION: BFME2 0x004CBCA7 size=6 name=?Rva004CBCA7Get@@YAHXZ evidence=?:placeholder tier=A
 // Returns the address of a string literal (the ledger types the row as int).

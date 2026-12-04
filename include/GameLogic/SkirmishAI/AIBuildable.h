@@ -58,6 +58,7 @@ public:
 
 	void unRegisterWithBuilder(Player *owner);
 	void failBuild(Int reason);
+	Bool doBuild(Player *player);
 	Int doCanMake(Player *player);
 
 protected:

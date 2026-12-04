@@ -60,9 +60,13 @@ public:
 	bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
 		AptRef<Callback> onPhase);								// 0x0054D4CD
 
+	void dismiss(int);											// 0x0054CBEF: forwards to the Impl (0x0054C99A)
+
 private:
 	Impl *m_impl;
 };
+
+extern AptMessageBoxMovieClip *TheAptMessageBox;				// VA 0x00E05FAC
 
 typedef char AptMessageBoxMovieClipSizeCheck[sizeof(AptMessageBoxMovieClip) == 0x08 ? 1 : -1];
 

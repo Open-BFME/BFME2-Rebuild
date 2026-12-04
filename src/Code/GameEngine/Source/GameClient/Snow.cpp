@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include "GameClient/SnowManager.h"
 #include "GameClient/WeatherSetting.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+
+extern unsigned char g_00E01EA8;
 static __forceinline const WeatherSetting *currentWeather()
 {
 	return static_cast<const WeatherSetting *>(TheWeatherSetting);
@@ -119,4 +123,29 @@ void SnowManager::updateIniSettings()
 // FUNCTION: BFME2 0x0020182B size=79 name=??1WeatherSetting@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0020187A size=279 name=?parseWeatherDefinition@INI@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:Z
+void INI::parseWeatherDefinition(INI *ini)
+{
+	if (TheWeatherSetting == 0) {
+		TheWeatherSetting = new WeatherSetting;
+	} else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) {
+		const WeatherSetting *first = TheWeatherSetting.getNonOverloadedPointer();
+		WeatherSetting *current = const_cast<WeatherSetting *>(first);
+		WeatherSetting *overrideSetting = new WeatherSetting;
+		g_00E01EA8 = 1;
+		*overrideSetting = *current;
+		g_00E01EA8 = 0;
+		overrideSetting->markAsOverride();
+		current->friend_getFinalOverride()->setNextOverride(overrideSetting);
+	} else {
+		throw INIException(3, "WeatherSetting defined twice");
+	}
+
+	const WeatherSetting *head = TheWeatherSetting.getNonOverloadedPointer();
+	Overridable *weather = const_cast<WeatherSetting *>(head);
+	weather = weather->friend_getFinalOverride();
+	ini->initFromINI(weather, currentWeather()->getFieldParse());
+
+	if (TheSnowManager)
+		TheSnowManager->updateIniSettings();
+}
 

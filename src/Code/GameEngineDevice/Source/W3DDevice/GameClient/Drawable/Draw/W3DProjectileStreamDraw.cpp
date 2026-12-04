@@ -16,6 +16,7 @@
 #include "WW3D2/RenderObjClass.h"
 #include "WW3D2/SegmentedLineClass.h"
 #include "WW3D2/ShaderClass.h"
+#include "WW3D2/TextureAsset.h"
 #include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
 #include "Common/MinMax.h"
@@ -118,6 +119,15 @@ void W3DProjectileStreamDraw::makeOrUpdateLine(Vector3 *points, UnsignedInt poin
 }
 
 // FUNCTION: BFME2 0x000D1370 size=145 name=??0W3DProjectileStreamDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+W3DProjectileStreamDraw::W3DProjectileStreamDraw(Thing *thing, const ModuleData *moduleData) : DrawModule(thing, moduleData)
+{
+	const ModuleData *baseData = getModuleData();
+	const W3DProjectileStreamDrawModuleData *data = static_cast<const W3DProjectileStreamDrawModuleData *>(baseData);
+	m_texture.Assign(TextureAsset::Get(data->m_texture.str(), 0, 0));
+	for (Int lineIndex = 0; lineIndex < 20; lineIndex++)
+		m_lines[lineIndex] = NULL;
+	m_lineCount = 0;
+}
 
 // FUNCTION: BFME2 0x000D1401 size=6 name=?name@W3DProjectileStreamDraw@@QBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *W3DProjectileStreamDraw::GetSnapshotName() const

@@ -32,6 +32,18 @@ void AIBuildable::failBuild(Int reason)
 }
 
 // FUNCTION: BFME2 0x0055ADE2 size=147 name=?doBuild@AIBuildable@@QAE_NPAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+Bool AIBuildable::doBuild(Player *player)
+{
+	Rva002A8F24Record *record = TheSkirmishAIManager->rva002A8F24(player);
+	Int shortfall = (Int)(vslot9(player) - player->getMoney()->countMoney());
+	if (m_unk0x21 && vslot9(player) > player->getMoney()->countMoney())
+	{
+		if (record->m_scoreMoneySource->m_moneyForScore >= (UnsignedInt)shortfall)
+			record->m_scoreMoneySource->withdrawSavedAmount(shortfall);
+	}
+	return vslot15(player);
+}
+
 // FUNCTION: BFME2 0x0055AE75 size=97 name=?doCanMake@AIBuildable@@QAEHPAVPlayer@@@Z evidence=N:ledger tier=A
 Int AIBuildable::doCanMake(Player *player)
 {

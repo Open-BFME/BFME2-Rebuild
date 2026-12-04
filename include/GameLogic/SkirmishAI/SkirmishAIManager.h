@@ -48,6 +48,8 @@ struct Rva002A8F24Record
     {
         unsigned char m_unk0x00[0x14];
         int m_moneyForScore;
+
+        void withdrawSavedAmount(unsigned int amount);
     };
 
     AIPlayerObjectList *m_objectList;

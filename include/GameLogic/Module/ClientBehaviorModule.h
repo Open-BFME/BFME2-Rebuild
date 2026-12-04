@@ -15,6 +15,7 @@ class Coord3D;
 class ClientBehaviorModule : public DrawableModule
 {
 public:
+	ClientBehaviorModule(Thing *thing, const ModuleData *moduleData) : DrawableModule(thing, moduleData) {}
 	virtual void reactToTransformChange(const Matrix3D *oldMtx, const Coord3D *oldPos, Real oldAngle) {}	// slot 11, folded `ret 0Ch`
 };
 // SIZE 0xC

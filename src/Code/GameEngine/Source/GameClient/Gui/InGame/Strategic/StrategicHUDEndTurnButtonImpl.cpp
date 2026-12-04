@@ -36,6 +36,11 @@ void StrategicHUD::EndTurnButtonImpl::DoHaltAlertFlash()
 }
 
 // FUNCTION: BFME2 0x005794DD size=16 name=?OnClicked@EndTurnButtonImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicHUD::EndTurnButtonImpl::OnClicked(const char *path)
+{
+	if (m_onClicked.get())
+		m_onClicked.Invoke();
+}
 
 // FUNCTION: BFME2 0x005794ED size=85 name=??1EndTurnButtonImpl@StrategicHUD@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 StrategicHUD::EndTurnButtonImpl::~EndTurnButtonImpl()

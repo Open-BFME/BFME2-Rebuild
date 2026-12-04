@@ -67,6 +67,7 @@ public:
     static void parseMiscEvaData(INI *);
     static void parseWaterSettingDefinition(INI *);
     static void parseWaterTransparencyDefinition(INI *);
+    static void parseWeatherDefinition(INI *);
     static void parseHeaderTemplateDefinition(INI *);
     static void parseDrawGroupNumberDefinition(INI *);
     static void parseOnlineChatColorDefinition(INI *); // 0x001EF471, GameNetwork/GameSpy/Chat.cpp

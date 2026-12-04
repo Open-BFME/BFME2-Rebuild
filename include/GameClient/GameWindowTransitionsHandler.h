@@ -92,6 +92,7 @@ public:
     void setCoords(const ICoord2D *,const ICoord2D *);
     friend class TransitionGroup;
     friend class ScreenFadeTransition;
+    friend class SoundFadeTransition;
 private:
     TransitionGroup *findGroup(AsciiString groupName);
     WindowTransitionMap m_transitionMap; //C,14 bytes

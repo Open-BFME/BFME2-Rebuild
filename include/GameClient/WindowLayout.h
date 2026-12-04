@@ -2,6 +2,7 @@
 #include "Common/AsciiString.h"
 class GameWindow;
 class WindowLayout;
+class WindowLayoutUserData;
 typedef void (*WindowLayoutFunc)(WindowLayout *,void *);
 // SIZE0x24: native ctor538C0E stores EmptyLayout at+4, window links8/C,
 // count10, hidden14 and callbacks18/1C/20. Table839608 has nine slots,
@@ -12,7 +13,7 @@ typedef void (*WindowLayoutFunc)(WindowLayout *,void *);
 class WindowLayout {
 public:
     WindowLayout();
-    virtual void reservedSlot0();
+    virtual void reservedSlot0(WindowLayoutUserData *data);
     void runInit(void *data);
     virtual ~WindowLayout();
     virtual void runUpdate(void *data);

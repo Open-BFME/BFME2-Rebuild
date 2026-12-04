@@ -29,7 +29,9 @@ Object *SimpleObjectIterator::nextWithNumeric(Real *numeric)
 	{
 		if (numeric)
 			*numeric = m_curClump->m_numeric;
-		return (*m_curClump++).m_obj;
+		Object *obj = (*m_curClump).m_obj;
+		++m_curClump;
+		return obj;
 	}
 
 	if (numeric)
