@@ -184,6 +184,7 @@ public:
 	bool screenPixelToWorld(const ICoord2D *pixel, Coord3D *world);	// 0x002D82E4
 	Bool isRadarHidden() const { return m_radarHidden; }
 	Bool isRadarForced() const { return m_radarForceOn; }
+	void forceOn(Bool force) { m_radarForceOn = force; }
 	Int isRadarWindow(GameWindow *window);
 	void rva002D7E68(void *terrain);						// 0x002D7E68: the new-map sampler (the ledger spells it non-virtual; slot 6 of the table points here)
 	bool rva002D782C(const Coord3D *world, Coord2D *cell);	// 0x002D782C: the world position as a fractional radar cell, clamped to 0..127
