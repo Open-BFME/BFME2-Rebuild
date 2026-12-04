@@ -1987,6 +1987,14 @@ void Object::rva0028EC68(int index, void *p, int delay)
 }
 
 // FUNCTION: BFME2 0x0028EC88 size=32 name=?rva0028EC88@Object@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::clearEmotionFlag(Int index)
+{
+	Object *obj = this;
+	while (obj->m_containedBy)
+		obj = obj->m_containedBy;
+	if (obj->m_emotionTracker)
+		obj->m_emotionTracker->clearFlag(index);
+}
 
 // FUNCTION: BFME2 0x0028ECA8 size=51 name=?forceEmotion@Object@@QAEXHMH@Z evidence=N:ledger tier=A
 void Object::forceEmotion(Int index, Real value, Int flag)

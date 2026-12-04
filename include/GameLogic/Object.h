@@ -491,6 +491,7 @@ public:
 	void kill(DamageType damageType, DeathType deathType);
 	void forceEmotion(Int index, Real value, Int flag);	// 0x0028ECA8 (map: ?forceEmotion@Object@@QAEXHMH@Z; the script emotion actions call it)
 	void setEmotion(Int index, void *p);			// 0x0028EC48: the outermost container's emotion tracker
+	void clearEmotionFlag(Int index);				// 0x0028EC88: the outermost container's emotion tracker
 	void setDisabledCounted(DisabledType type);			// 0x00292EB3: counted setDisabled (+0x1F8 per type)
 	void startDefectionTimer(UnsignedInt timeToDetect);		// 0x0028BFF9: undetected defector while the timer runs
 	void rva0028C0F2(UnsignedInt milliseconds);		// 0x0028C0F2: +0x448 = now + the time in logic frames
