@@ -221,6 +221,13 @@ StateReturnType StateMachine::updateStateMachine()
 }
 
 // FUNCTION: BFME2 0x004D7383 size=18 name=?bfmeQuery932C@BfmeSub932C@@QAEEXZ evidence=N:ledger tier=B hypothesis:Z
+UnsignedByte StateMachine::bfmeQuery932C()
+{
+	if (m_currentState)
+		return m_currentState->unknownQuery15();
+	return m_flag;
+}
+
 
 // FUNCTION: BFME2 0x004D7395 size=15 name=?rva004D7395@StateMachine@@UAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 void StateMachine::rva004D7395()
