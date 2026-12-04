@@ -230,10 +230,32 @@ int *rva005E49FD(int *first, int *last, Rva005E4300Cmp compare, int value)
 // FUNCTION: BFME2 0x005E4CA3 size=268 name=?CreateIcon@Impl@ArmyDetailsPanel@StrategicInGameUI@@QAE?AUSBServer@@HPAVArmySummaryEntry@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x005E4DAF size=54 name=?Deselect@Rva005E4DAF@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005E4DAF::Deselect(int id)
+{
+	if (m_iconsCreated)
+		m_icons[id].m_ptr->set(false);
+	m_selection->rva005F2295(id);
+}
 
 // FUNCTION: BFME2 0x005E4DE5 size=54 name=?Select@Rva005E4DAF@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005E4DAF::Select(int id)
+{
+	if (m_iconsCreated)
+		m_icons[id].m_ptr->set(true);
+	m_selection->rva005F2406(id);
+}
 
 // FUNCTION: BFME2 0x005E4E1B size=58 name=?rva005E4E1B@Rva005E4E1B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005E4E1B::rva005E4E1B()
+{
+	_STL::map<int, SBServer>::iterator end = m_icons.end();
+	for (_STL::map<int, SBServer>::iterator it = m_icons.begin(); it != end; ++it)
+	{
+		int id = it->first;
+		if (m_selection->rva005F2278(id))
+			Deselect(id);
+	}
+}
 
 // FUNCTION: BFME2 0x005E4E55 size=280 name=?OnEntryAddedToArmySummary@Impl@ArmyDetailsPanel@StrategicInGameUI@@UAEXABVArmySummary@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
 

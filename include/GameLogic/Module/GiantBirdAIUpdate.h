@@ -81,6 +81,8 @@ public:
 	friend class AIAttackSwoopThenIdleStateMachine;
 	// The path state exit clears flag bit 7 in place.
 	friend class GiantBirdFollowWaypointPathState;
+	// The slow death reads the +0x538 reach to push the crash site ahead of the falling bird.
+	friend class GiantBirdSlowDeathBehavior;
 	GiantBirdAIUpdate(Thing *thing, const ModuleData *moduleData);	// 0x0036B717
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 

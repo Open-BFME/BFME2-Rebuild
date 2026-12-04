@@ -226,7 +226,7 @@ public:
 	virtual Bool calcBestGarrisonPosition(Coord3D *sourcePos, const Coord3D *targetPos) { return false; }
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim) { return false; }			// 78: the shared `xor al,al; ret 0xC` 0x0041BA5C
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, const Coord3D *targetPos) { return false; }	// 77: the same body
-	virtual void containSlot79();
+	virtual Object *containSlot79(Int);
 	virtual Bool containSlot80() { return false; }			// 80: the shared `xor al,al; ret` 0x0047A699
 	virtual UnsignedInt getPlayerWhoEntered() const;					// 81: `mov eax,[ecx+0x58]; ret` 0x003F3FCE (returns m_playerEnteredMask), folded with Pathfinder's getter; stays out of line until the map accepts this name on the fold
 	virtual void containSlot82();

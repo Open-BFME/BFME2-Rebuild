@@ -22,6 +22,9 @@ protected:
 	virtual const char *GetSnapshotName() const;							// 2: 0x000D0810
 	virtual void xfer(Xfer *xfer);											// 3: 0x000D0816
 	virtual void adjustTransformMtx(Matrix3D &mtx) const;					// 65: 0x000D08C3
+
+	Real m_sailValue;														// +0x2E8; xfer Real
+	Bool m_sailFlag;														// +0x2EC; xfer Bool
 };
 
 #endif

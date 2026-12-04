@@ -277,6 +277,7 @@ public:
 	void friend_setPath(Path *);	// 0x00262af9 N:ledger
 	Bool isPathAvailable(const Coord3D *) const;	// 0x00262b53 N:ledger
 	Bool isAircraftThatAdjustsDestination() const;	// 0x00262cbe N:ledger
+	Bool findMeACrashSite(Real radius, const Coord3D *from, Coord3D *site, KindOfMaskType avoidKindOfs);	// 0x0026B088
 	void BeginTemporaryStateMachine();	// 0x002632ee N:ledger
 	void BeginDefectedStateMachine();	// 0x0026336d N:ledger
 	void setPathExtraDistance(Real);	// 0x002633f3 N:ledger

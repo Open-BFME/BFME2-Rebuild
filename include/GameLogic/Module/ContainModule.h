@@ -139,7 +139,7 @@ public:
 	// first): MSVC 7.1 lays same-name overloads out in reverse, position at 77, victim at 78.
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim) = 0;
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, const Coord3D *targetPos) = 0;
-	virtual void containSlot79() = 0;
+	virtual Object *containSlot79(Int) = 0;
 	virtual Bool containSlot80() = 0;					// 80: OpenContain's is the shared `xor al,al; ret` 0x0047A699
 	virtual UnsignedInt getPlayerWhoEntered() const = 0;				// 81
 	virtual void containSlot82() = 0;

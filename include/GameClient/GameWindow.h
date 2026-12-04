@@ -88,6 +88,7 @@ public:
     unsigned int winClearStatus(unsigned int);
     int winSetWindowId(int);
     int winSetInstanceData(WinInstanceData *);
+    int winDefaultDraw(WinInstanceData *); // 0x0009DC32
     GameFont *winGetFont();
     void winSetUserData(void *);
     int winSetInputFunc(GameWindowInputFunc);

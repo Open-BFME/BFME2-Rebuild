@@ -367,6 +367,7 @@ public:
 	void reloadAllAmmo(Bool now);				// 0x0028ADC2: the weapon set at +0x330
 	Bool hasAnyWeapon() const;					// 0x0028ADE0
 	Bool testStatus(ObjectStatusTypes bit) const;
+	Bool rva0028B7C8() const;	// 0x0028B7C8: 1 when rva0028AC7D() is above the global threshold (DeflectSpecialPower::update 0x004C55FC)
 	Bool testBit(Int bit) const;	// 0x0028D891 (map ?testBit@Object@@QBE_NH@Z; ScriptConditions::evaluateUnitHasToggledWeapon 0x003E89A9 calls it with 0x18, 0x19, 0x1A)
 	void setStatus(ObjectStatusTypes bit, Bool set);
 	void setScriptStatus(ObjectScriptStatusBit bit, Bool set);	// 0x00292969 (ScriptActions 0x003C058A, 0x003C05DE, 0x003BBD39, 0x003BBD61)

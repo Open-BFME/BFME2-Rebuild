@@ -10,6 +10,11 @@
 #include "GameLogic/Module/PhysicsBehavior.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/GiantBirdAIUpdate.h"
+#include "GameLogic/Module/GiantBirdSlowDeathBehaviorModuleData.h"
+#include "GameLogic/TerrainLogic.h"
+#include <math.h>
 // FUNCTION: BFME2 0x00461E58 size=72 name=??0GiantBirdSlowDeathBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 GiantBirdSlowDeathBehavior::GiantBirdSlowDeathBehavior(Thing *thing, const ModuleData *moduleData) : SlowDeathBehavior(thing, moduleData)
 {
@@ -58,3 +63,36 @@ void GiantBirdSlowDeathBehavior::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x0046200E size=323 name=?beginSlowDeath@GiantBirdSlowDeathBehavior@@UAEXPBVDamageInfo@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+// A bird carrying a model-condition state 61 pushes its crash site ahead along its heading by its
+// flight reach, then picks a crash site clear of the avoided kinds and flings itself at it.
+void GiantBirdSlowDeathBehavior::beginSlowDeath(const DamageInfo *damageInfo)
+{
+	const GiantBirdSlowDeathBehaviorModuleData *data = getGiantBirdSlowDeathBehaviorModuleData();
+	SlowDeathBehavior::beginSlowDeath(damageInfo);
+	Object *object = getObject();
+	Coord3D crashPos = *object->getPosition();
+	AIUpdateInterface *ai = object->getAI();
+	PhysicsBehavior *physics = static_cast<PhysicsBehavior *>(object->m_physics);
+	if (ai)
+	{
+		if (object->testModelConditionState((ModelConditionFlagType)61))
+		{
+			AIUpdateInterface *receiver = ai->vslot098();
+			GiantBirdAIUpdate *bird = static_cast<GiantBirdAIUpdate *>(receiver);
+			if (!bird)
+				return;
+			Real reach = bird->m_unk0x538 * 5.0f;
+			if (reach > 50.0f)
+			{
+				Real angle = object->getOrientation();
+				crashPos.x += cos(angle) * reach;
+				crashPos.y += sin(angle) * reach;
+				physics->m_bfme5D = true;
+			}
+		}
+		ai->findMeACrashSite(data->m_crashAvoidRadius, &crashPos, &crashPos, data->m_crashAvoidKindOfs);
+	}
+	crashPos.z = TheTerrainLogic->getGroundHeight(crashPos.x, crashPos.y);
+	m_unk0x54 = crashPos;
+	physics->rva00390557(&m_unk0x54, 0.0f, 30.0f, 0, 0);
+}

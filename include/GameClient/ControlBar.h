@@ -336,6 +336,10 @@ protected:
 
 extern ControlBar *TheControlBar;
 
+// A control bar marker position held in a function-local static: retail guards its initialization,
+// so the position type has a user-provided empty constructor.
+struct MarkerPos : ICoord2D { MarkerPos() {} };
+
 // 0x00402A8B (map: ?ShowControlBar@@YAX_N@Z): PlayerList::refreshObservedPlayerView 0x002A7E42 calls it with false.
 void ShowControlBar(Bool show);
 // 0x00402960: the matching hide, called with true by ScriptActions::doLetterBoxMode 0x003BBE04.

@@ -26,3 +26,47 @@ BfmeThingTTD::~BfmeThingTTD()
 	if (m_second)
 		::operator delete(m_second);
 }
+
+bool BfmeThingTTD::applicationIsEnabled()
+{
+	INetFwAuthorizedApplication *application = 0;
+	INetFwAuthorizedApplications *applications = 0;
+	VARIANT_BOOL enabled;
+
+	m_flagB = false;
+	if (FAILED(m_interface->get_AuthorizedApplications(&applications)))
+	{
+		if (applications)
+			applications->Release();
+		return false;
+	}
+
+	BSTR path = SysAllocString(m_second);
+	if (!SysStringLen(path))
+	{
+		if (applications)
+			applications->Release();
+		return false;
+	}
+
+	if (SUCCEEDED(applications->Item(path, &application)))
+	{
+		if (FAILED(application->get_Enabled(&enabled)) || !enabled)
+		{
+			if (application)
+				application->Release();
+			if (applications)
+				applications->Release();
+			SysFreeString(path);
+			return false;
+		}
+		m_flagB = true;
+	}
+
+	SysFreeString(path);
+	if (application)
+		application->Release();
+	if (applications)
+		applications->Release();
+	return m_flagB;
+}

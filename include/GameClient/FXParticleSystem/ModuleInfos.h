@@ -87,6 +87,21 @@ public:
 	LightningDrawModuleTemplate &operator=(const LightningDrawModuleTemplate &that);
 };
 
+class StreakDrawModuleTemplate : public CategoryModuleTemplate<6> {
+public:
+	void parse(INI *ini);
+};
+
+class QuadDrawModuleTemplate : public CategoryModuleTemplate<6> {
+public:
+	void parse(INI *ini);
+};
+
+class ButterflyDrawModuleTemplate : public CategoryModuleTemplate<6> {
+public:
+	void parse(INI *ini);
+};
+
 } // namespace FXParticleSystem
 
 #endif // BFME2_FXPARTICLESYSTEM_MODULEINFOS_H
