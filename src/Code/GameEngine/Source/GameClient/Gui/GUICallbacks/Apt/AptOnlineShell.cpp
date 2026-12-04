@@ -9,6 +9,7 @@ extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *
 extern int g_009C0758;
 extern int g_009C075C;
 void Rva00516E92Enable(void);
+void Rva00437E9C(int);
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
 #include "GameClient/Shell.h"
 void StartPatchCheck(void);
@@ -126,6 +127,12 @@ void AptOnline::forgetBuddyInvite()
 }
 
 // FUNCTION: BFME2 0x005170CD size=36 name=?rva005170CD@Rva005170CD@@QAEXXZ evidence=?:placeholder tier=A
+void AptOnline::closeBuddyInviteMessageBox()
+{
+	if (m_pendingInvite.m_messageBox != 0)
+		Rva00437E9C(0);
+	m_pendingInvite.clear();
+}
 
 // FUNCTION: BFME2 0x005170F1 size=170 name=?rva005170F1@Rva005170CD@@QAEXXZ evidence=?:placeholder tier=A
 

@@ -2,6 +2,7 @@
 // stlport46
 // platformsdk
 #include "GameNetwork/GameSpy/PeerThread.h"
+#include "GameNetwork/NAT.h"
 #include "GameClient/AptOnlineShell.h"
 #include "GameClient/AptOnlineQuickMatch.h"
 #include "GameClient/AptPlayer.h"
@@ -24,6 +25,10 @@ AptOnline::OnlineQuickMatch *TheOnlineQuickMatch = 0;
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x005BA31F size=31 name=?rva005BA31F@Rva005BA31F@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+Bool NAT::hasNegotiationTimedOut()
+{
+	return m_negotiationTimeout != 0 && m_negotiationTimeout < timeGetTime();
+}
 
 // FUNCTION: BFME2 0x005BA33E size=6 name=?Rva005BA33EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 int Rva005BA33EGet(void)
@@ -67,6 +72,10 @@ void AptOnline::OnlineQuickMatch::rva005BA39F(int value)
 }
 
 // FUNCTION: BFME2 0x005BA3AD size=19 name=?rva005BA3AD@Rva005BA3AD@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+Bool NAT::areAllPortsConnected()
+{
+	return m_schema.isAllConnected(isReady());
+}
 
 // FUNCTION: BFME2 0x005BA3C0 size=53 name=??1LadderPref@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 LadderPref::~LadderPref()

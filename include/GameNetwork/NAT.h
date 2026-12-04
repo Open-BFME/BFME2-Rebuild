@@ -44,6 +44,8 @@ public:
 	UnsignedInt get(UnsignedInt slot) const;						// (the port of the slot's address record)
 	void setLocalPort(Short port);									// 0x005A6869
 	Bool isWaitingToBegin() const;									// 0x005A687F
+	Bool hasNegotiationTimedOut();
+	Bool areAllPortsConnected();
 	void setConnectionState(Int first, Int second, Int cookie, Int state);
 	void processPlayerJoin(Int slot);
 	void processPlayerLeave(Int slot);

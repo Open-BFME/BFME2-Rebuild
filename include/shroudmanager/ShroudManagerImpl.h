@@ -1,10 +1,38 @@
 #pragma once
 
+#include "Common/GameType.h"
+#include "Common/PlayerList.h"
 #include "Common/Region3D.h"
 
 enum CellShroudStatus;
+class CellAndObjectIntersection;
+class PartitionData;
+class ShroudManagerImpl;
 
-// Partial layout through the world-to-cell scale.
+// One cell of the shroud grid: the objects touching it and, per player, a looker count
+// (0 is fogged, 0xFFFF is shrouded, anything else is clear) plus three counters.
+class ShroudManagerCell
+{
+public:
+	void ShroudIfFogged(ShroudManagerImpl *manager, Int playerIndex);
+
+private:
+	friend class ShroudManagerImpl;
+
+	struct PlayerCounts
+	{
+		UnsignedShort lookers;
+		UnsignedShort counters[3];
+	};
+
+	CellAndObjectIntersection *m_firstIntersection;
+	PlayerCounts m_players[MAX_PLAYER_COUNT];
+	UnsignedInt m_unrecovered;
+};
+
+typedef char ShroudManagerCellSize[(sizeof(ShroudManagerCell) == 0xA8) ? 1 : -1];
+
+// Partial layout through the cell notification callback.
 class ShroudManagerImpl
 {
 public:
@@ -17,8 +45,20 @@ public:
 	Int bfmeCellExtent(Real extent) const;
 
 private:
+	friend class ShroudManagerCell;
+
 	Int m_mode;
 	Region3D m_region;
 	Real m_cellSize;
 	Real m_inverseCellSize;
+	Int m_cellsWide;
+	Int m_cellsHigh;
+	ShroudManagerCell *m_cells;
+	PartitionData *m_objects;
+	Byte m_unrecovered[0x30];
+	Int m_notifyPlayer;
+	Bool m_fogEnabled;
+	void (*m_notifyCell)(Int cellX, Int cellY, Int status);
 };
+
+typedef char ShroudManagerImplSize[(sizeof(ShroudManagerImpl) == 0x70) ? 1 : -1];

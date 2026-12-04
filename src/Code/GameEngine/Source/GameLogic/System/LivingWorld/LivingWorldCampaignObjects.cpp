@@ -126,6 +126,28 @@ void parseSpawnArmy(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x004E2ED9 size=78 name=?Rva004E2ED9Construct@@YA?AVAsciiString@@AAURva0020F58E@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E2F9F size=295 name=??0SpawnArmy@@QAE@ABV0@@Z evidence=N:ledger tier=A
+SpawnArmy::SpawnArmy(const SpawnArmy &other)
+	: m_icon(other.m_icon)
+	, m_banner(other.m_banner)
+	, m_constructButtonImage(other.m_constructButtonImage)
+	, m_constructButtonTitle(other.m_constructButtonTitle)
+	, m_constructButtonHelp(other.m_constructButtonHelp)
+	, m_scriptingName(other.m_scriptingName)
+	, m_tooltipStringTag(other.m_tooltipStringTag)
+	, m_position(other.m_position)
+	, m_initialRegion(other.m_initialRegion)
+	, m_playerArmy(other.m_playerArmy)
+	, m_palantirMovie(other.m_palantirMovie)
+	, m_iconSize(other.m_iconSize)
+	, m_spawnForTemplates(other.m_spawnForTemplates)
+	, m_moveSpeed(other.m_moveSpeed)
+	, m_buildTime(other.m_buildTime)
+	, m_spawnArmyID(other.m_spawnArmyID)
+	, m_heroTemplateName(other.m_heroTemplateName)
+	, m_isCity(other.m_isCity)
+	, m_spawnAtActStart(other.m_spawnAtActStart)
+{
+}
 
 // FUNCTION: BFME2 0x004E30C6 size=6 name=?GetSnapshotName@SpawnArmy@@UBEPBDXZ evidence=N:ledger tier=A
 const char *SpawnArmy::GetSnapshotName() const

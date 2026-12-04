@@ -5,6 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:profile; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "GameLogic/PartitionManager.h"
+#include "shroudmanager/PartitionData.h"
+#include "shroudmanager/ShroudManagerImpl.h"
+
 // FUNCTION: BFME2 0x0073B640 size=19 name=?rva0073B640@Rva0073B640@@QBEHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B670 size=49 name=?init@Rva0073B670Stepper@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -112,4 +116,20 @@
 // FUNCTION: BFME2 0x0073ED20 size=149 name=?updatePlayerCells008FC3B0@ShroudManagerCell@@QAEXPAVShroudManagerImpl@@H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073EDC0 size=97 name=?ShroudIfFogged@ShroudManagerCell@@QAEXPAVShroudManagerImpl@@H@Z evidence=N:ledger tier=B hypothesis:K
+void ShroudManagerCell::ShroudIfFogged(ShroudManagerImpl *manager, Int playerIndex)
+{
+	if (m_players[playerIndex].lookers != 0)
+		return;
+
+	m_players[playerIndex].lookers = 0xFFFF;
+	for (CellAndObjectIntersection *node = m_firstIntersection; node; node = node->m_nextIntersection)
+		node->m_module->m_shroudedness[playerIndex] = OBJECTSHROUD_INVALID;
+
+	if (playerIndex == manager->m_notifyPlayer)
+	{
+		const ShroudManagerCell *cell = this;
+		const UnsignedInt index = static_cast<UnsignedInt>(cell - manager->m_cells);
+		manager->m_notifyCell(index % manager->m_cellsWide, index / manager->m_cellsWide, CELLSHROUD_SHROUDED);
+	}
+}
 

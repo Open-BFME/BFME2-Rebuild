@@ -26,6 +26,13 @@ public:
 	virtual void notifyUnitIconRollOver(int index);
 	virtual void notifyUnitIconRollOut(int index);
 
+	void setState(int state);
+	void setPortrait(const Image *image);
+	void setSelected(bool selected);
+	void setMouseOver(bool mouseOver);
+	void setArmyName(const UnicodeString &name);
+	void setUnitIconProperties(int index, const Image *image, int count);
+
 private:
 	Impl *m_impl; // +0x04
 };
@@ -35,6 +42,15 @@ class BattlePromptArmyPanelMovieClip::Impl
 public:
 	void OnUnitIconRollOver(const char *path);
 	void OnUnitIconRollOut(const char *path);
+
+	void SetState(int state);
+	void SetPortrait(const Image *image);
+	void SetSelected(bool selected);
+	void SetMouseOver(bool mouseOver);
+	void SetArmyNameString(const UnicodeString &text);
+	void SetUnitIconString(int index, const char *field, const UnicodeString &text);
+	void SetUnitIconProperties(int index, const Image *image, int count);
+	void SetArmyName(const UnicodeString &name);
 
 private:
 	BattlePromptArmyPanelMovieClip *m_owner;              // +0x00
@@ -49,6 +65,9 @@ private:
 	bool m_selected;                                      // +0x3C
 	bool m_mouseOver;                                     // +0x3D
 };
+
+// The count text of a unit icon; empty when the count is negative.
+UnicodeString FormatUnitIconCount(int count);
 
 typedef char BattlePromptArmyPanelMovieClip_Impl_size[(sizeof(BattlePromptArmyPanelMovieClip::Impl) == 0x40) ? 1 : -1];
 }

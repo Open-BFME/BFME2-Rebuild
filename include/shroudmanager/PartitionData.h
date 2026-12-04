@@ -5,6 +5,8 @@
 
 class CellAndObjectIntersection;
 class PartitionDirtyListOwner;
+class ShroudManagerCell;
+class ShroudManagerImpl;
 class ShroudGhostClient;
 class ShroudObjectClient;
 
@@ -27,6 +29,8 @@ public:
 
 private:
 	friend class PartitionDirtyListOwner;
+	friend class ShroudManagerCell;
+	friend class ShroudManagerImpl;
 
 	PartitionDirtyListOwner *m_owner;
 	ShroudObjectClient *m_object;
@@ -45,6 +49,18 @@ private:
 };
 
 typedef char PartitionDataSize[(sizeof(PartitionData) == 0x11c) ? 1 : -1];
+
+// Links one PartitionData to one shroud cell; each side keeps its own list of these.
+class CellAndObjectIntersection
+{
+private:
+	friend class ShroudManagerCell;
+
+	ShroudManagerCell *m_cell;
+	PartitionData *m_module;
+	CellAndObjectIntersection *m_prevIntersection;
+	CellAndObjectIntersection *m_nextIntersection;
+};
 
 class PartitionDirtyListOwner
 {

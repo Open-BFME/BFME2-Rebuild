@@ -22,6 +22,12 @@ void Watchdog::unlock()
 	LeaveCriticalSection((LPCRITICAL_SECTION)m_criticalSection);
 }
 // FUNCTION: BFME2 0x00225476 size=28 name=?_M_rva00625476@BfmeDfe6e4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+void Watchdog::pause()
+{
+	lock();
+	m_pauseCount++;
+	unlock();
+}
 // FUNCTION: BFME2 0x00225492 size=56 name=?rva00225492@BfmeDfe6e4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 void Watchdog::heartbeat()
 {
@@ -90,8 +96,31 @@ void Watchdog::reportWatchdog()
 }
 
 // FUNCTION: BFME2 0x00225616 size=131 name=??0Watchdog@@QAE@HHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+Watchdog::Watchdog(Int intervalSec, Int warnSec, Int hangSec)
+	: m_mainThreadID(ThreadClass::_Get_Current_Thread_ID())
+	, m_lastHeartbeatTime(0)
+	, m_intervalSec(intervalSec)
+	, m_unk0x5C(0)
+	, m_warnSec(warnSec)
+	, m_hangSec(hangSec)
+	, m_unk0x68(0)
+	, m_pauseCount(0)
+{
+	if (m_intervalSec <= 0)
+		m_intervalSec = 1;
+	InitializeCriticalSection((LPCRITICAL_SECTION)m_criticalSection);
+}
+
 
 // FUNCTION: BFME2 0x00225699 size=39 name=?_M_rva00625699@BfmeDfe6e4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Watchdog::resume()
+{
+	heartbeat();
+	lock();
+	if (m_pauseCount > 0)
+		m_pauseCount--;
+	unlock();
+}
 
 // FUNCTION: BFME2 0x002256C0 size=86 name=?start@Watchdog@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
