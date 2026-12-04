@@ -90,3 +90,11 @@ protected:
 	UnsignedInt m_unk0x114;						// +0x114
 	CameraClass *m_camera;						// +0x118
 };
+
+// The 3D overlay scene for interface models such as the W3D mouse cursors (Zero Hour's class).
+class RTS3DInterfaceScene : public SimpleSceneClass
+{
+public:
+	RTS3DInterfaceScene();
+	virtual ~RTS3DInterfaceScene();
+};
