@@ -4,7 +4,11 @@
 #include "Common/GameEngine.h"
 #include "Common/GameState.h"
 #include "GameClient/GameClient.h"
+#include "GameClient/GameWindow.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/WindowLayout.h"
 #include "GameLogic/GameLogic.h"
+#include "Common/SubsystemInterfaceList.h"
 #include "Common/MessageStream.h"
 #include "Common/Recorder.h"
 #include <set>
@@ -12,6 +16,7 @@
 #include "GameNetwork/SkirmishGameInfo.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/HouseColorSystem.h"
+#include "GameNetwork/Network.h"
 
 // The game engine singleton (retail VA 0x00DFE710; .bss, this object by data order, data_rows tier B).
 GameEngine *TheGameEngine = NULL;
@@ -103,6 +108,38 @@ HouseColorSystem::~HouseColorSystem()
 }
 
 // FUNCTION: BFME2 0x00229708 size=265 name=?reset@GameEngine@@UAEXXZ evidence=N:ledger tier=A
+void GameEngine::reset()
+{
+	enum { WIN_STATUS_IMAGE = 0x80 };
+	WindowLayout *background = TheWindowManager->winCreateLayout("Menus/BlankWindow.wnd");
+	DEBUG_ASSERTCRASH(background, ("We Couldn't Load Menus/BlankWindow.wnd"));
+	background->hide(FALSE);
+	background->bringForward();
+	background->getFirstWindow()->winClearStatus(WIN_STATUS_IMAGE);
+
+	Bool deleteNetwork = false;
+	if (TheGameLogic->isInMultiplayerGame())
+		deleteNetwork = true;
+
+	TheSubsystemList->resetAll();
+
+	if (deleteNetwork)
+	{
+		DEBUG_ASSERTCRASH(TheNetwork, ("Deleting NULL TheNetwork!"));
+		if (TheNetwork)
+		{
+			::delete TheNetwork;
+			TheNetwork = NULL;
+		}
+	}
+
+	if (background)
+	{
+		background->destroyWindows();
+		::delete background;
+		background = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00229902 size=6 name=?name@Rva00229902Named@@QBEPBDXZ evidence=?:placeholder tier=A
 
