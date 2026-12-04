@@ -24,6 +24,7 @@ class HordeAIUpdate : public AIUpdateInterface, public DockUpdateInterface
 {
 public:
 	HordeAIUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~HordeAIUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 
 	virtual NameKeyType getModuleNameKey() const;

@@ -2,6 +2,9 @@
 // object=G0023D0E3 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameLogic/GameLogic.h"
+#include "Common/GlobalData.h"
+#include "Common/MessageStream.h"
+#include "GameNetwork/Network.h"
 
 // FUNCTION: BFME2 0x0023D0E3 size=154 name=?DoExitMap@GameLogic@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D17D size=40 name=?rva0023D17D@GameLogic@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -20,6 +23,15 @@ void GameLogic::rva0023D17D()
 }
 
 // FUNCTION: BFME2 0x0023D1A5 size=62 name=?setPlayerLeaveStatus@GameLogic@@QAEXHABVAsciiString@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void GameLogic::setPlayerLeaveStatus(Int playerIndex, const AsciiString &name, Int value)
+{
+	if (playerIndex < 0 || playerIndex >= 8)
+		return;
+	m_playerLeaveStatus[playerIndex].m_flag = false;
+	m_playerLeaveStatus[playerIndex].m_name = name;
+	m_playerLeaveStatus[playerIndex].m_value = value;
+}
+
 // FUNCTION: BFME2 0x0023D1E3 size=30 name=?getPlayerLeaveStatus@GameLogic@@QAEPAUPlayerLeaveStatus@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 PlayerLeaveStatus *GameLogic::getPlayerLeaveStatus(Int playerIndex)
 {
@@ -32,6 +44,15 @@ PlayerLeaveStatus *GameLogic::getPlayerLeaveStatus(Int playerIndex)
 // FUNCTION: BFME2 0x0023D24C size=35 name=?rva0023D24C@Rva0023D229@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D26F size=48 name=?rva0023D26F@GameLogic@@QAEX_N@Z evidence=S:strong (caller-this+position) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D29F size=57 name=?sendEndSessionMsg@GameLogic@@QAEXXZ evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-gap-unit
+void GameLogic::sendEndSessionMsg()
+{
+	if (!TheNetwork || TheNetwork->isPacketRouter())
+	{
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_LW_DONE_SESSION);
+		msg->appendIntegerArgument(m_unk0x38);
+		m_unk0x3C = true;
+	}
+}
 // FUNCTION: BFME2 0x0023D2D8 size=5 name=?clear@GameLogic@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
 void GameLogic::clear()
 {
@@ -42,4 +63,9 @@ void GameLogic::clear()
 // FUNCTION: BFME2 0x0023D30F size=30 name=?rva0023D30F@GameLogic@@QAEXHHPAVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D32D size=12 name=?Rva0023D32DGet@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D339 size=34 name=?canPlayersTransferMoneyYet@@YA_NXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Bool canPlayersTransferMoneyYet()
+{
+	return TheGameLogic->getFrame() >= (UnsignedInt)(TheWritableGlobalData->m_numMinutesBeforePlayersCanTransferMoney * BfmeLogicFramesPerSecond * 60);
+}
+
 // FUNCTION: BFME2 0x0023D37F size=10 name=?rva0023D37F@Rva0023D37FFlags@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

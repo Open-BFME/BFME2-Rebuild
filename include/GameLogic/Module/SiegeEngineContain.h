@@ -79,6 +79,7 @@ public:
 	virtual Bool containSlot80() { return m_mineState; }
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
+	virtual void onDelete();
 	virtual void removeFromContainList(Object *obj);
 	virtual void removeAllContained(Bool exposeStealthUnits);
 	virtual void containSlot34(Int);

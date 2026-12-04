@@ -119,6 +119,8 @@ protected:
 
 public:
 	void clear();				// 0x0023D2D8
+	void sendEndSessionMsg();		// 0x0023D29F
+	void setPlayerLeaveStatus(Int playerIndex, const AsciiString &name, Int value);	// 0x0023D1A5
 	PlayerLeaveStatus *getPlayerLeaveStatus(Int playerIndex);	// 0x0023D1E3
 	void rva0023D17D();			// 0x0023D17D (the map has no better name; Network::init and startNewSession call it)
 	Object *findObjectByID(ObjectID id) throw();	// 0x00049DC5; callers call it out of line

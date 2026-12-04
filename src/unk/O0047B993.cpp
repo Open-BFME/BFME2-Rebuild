@@ -1,6 +1,9 @@
 // cl: /O1
 // stlport46
 #include "Common/INI.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/SiegeEngineContain.h"
 #include "GameLogic/Module/SiegeEngineContainModuleData.h"
 #include "GameLogic/Module/TransportContainModuleData.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
@@ -16,6 +19,15 @@ void parseObjectStatusOfContained(INI *ini, void *instance, void *store, const v
 // FUNCTION: BFME2 0x0047B9A6 size=7 name=?get@Rva0047B9A6@@QBEMXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0047B9AD size=72 name=?parseInitialCrew@SiegeEngineContainModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:cohesion
+void SiegeEngineContainModuleData::parseInitialCrew(INI *ini, void *instance, void *store, const void *userData)
+{
+	SiegeEngineContainModuleData *data = static_cast<SiegeEngineContainModuleData *>(instance);
+	const char *templateName = ini->getNextToken();
+	const char *countToken = ini->getNextTokenOrNull();
+	Int count = countToken ? ini->scanInt(countToken) : 1;
+	data->m_initialCrew.m_templateName.set(templateName);
+	data->m_initialCrew.m_count = count;
+}
 
 // Field parse table for SiegeEngineContainModuleData (decoded from retail image).
 static const FieldParse s_siegeEngineContainModuleDataFieldParse[] =
@@ -47,6 +59,19 @@ void SiegeEngineContainModuleData::buildFieldParse(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x0047BB3B size=48 name=?rva0047BB3B@Rva0047BB3BOwner@@QAEXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0047BB6B size=60 name=?onDelete@SiegeEngineContain@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+
+void SiegeEngineContain::onDelete()
+{
+	OpenContain::onDelete();
+	for (ContainedItemsList::iterator it = m_units.begin(); it != m_units.end();)
+	{
+		Object *unit = *it;
+		++it;
+		unit->m_containedBy = NULL;
+		TheGameLogic->destroyObject(unit);
+	}
+	m_units.clear();
+}
 
 // FUNCTION: BFME2 0x0047BBA7 size=421 name=?createPayload@SiegeEngineContain@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 

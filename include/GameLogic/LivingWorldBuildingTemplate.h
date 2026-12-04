@@ -30,11 +30,14 @@ class LivingWorldBuildingTemplate
 {
 public:
 	Int getBuildingType() const { return m_buildingType; }
+	UnsignedByte getUnk0x08() const { return m_unk0x08; }
 	BuildingNuggetView *findNugget(const AsciiString &name) const;
 	void appendDisplayCommandPointBonus(UnicodeString &text) const;
 
 private:
-	UnsignedByte m_unk0x00[0x2C];
+	UnsignedByte m_unk0x00[8];
+	UnsignedByte m_unk0x08;
+	UnsignedByte m_unk0x09[0x23];
 	Int m_buildingType; // 3 marks a farm, which shows the command point bonus
 	_STL::vector<BuildingNuggetView *> m_nuggets;
 };

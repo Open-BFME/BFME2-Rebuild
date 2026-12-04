@@ -11,6 +11,10 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x0049A64B size=49 name=??1HordeAIUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+HordeAIUpdate::~HordeAIUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x0049A67C size=69 name=?getModuleNameKey@HordeAIUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType HordeAIUpdate::getModuleNameKey() const
 {

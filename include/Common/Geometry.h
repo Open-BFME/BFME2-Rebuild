@@ -66,6 +66,7 @@ class GeometryInfo
 {
 public:
 	GeometryInfo();
+	GeometryInfo(GeometryType type, Bool isSmall, Real majorRadius, Real minorRadius, Real height);
 	virtual ~GeometryInfo();
 	Real getMaxHeightAbovePosition() const;				// 0x006BD7C0
 	// 0x006BEB00 (map ?bfmeOneCNG@GeometryInfo@@QAEXPAX@Z; Object::setGeometryInfoZ 0x0028ABFC passes the new height as a float): Zero Hour's name.
