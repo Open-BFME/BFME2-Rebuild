@@ -20,6 +20,7 @@
 #include "WWLib/wwstring.h"
 
 class HTreeClass;
+class HTreePrototypeOwner;
 
 class HierarchyAsset
 {
@@ -47,6 +48,7 @@ public:
 	};
 
 	static void Register(const char *name, int unk1C, int unk20);		// 0x0017FD2F
+	static HTreePrototypeOwner Get(const char *name);			// 0x0017FC1E
 };
 
 // A handle to a loaded asset of any kind, as the asset lookups return it.
@@ -63,6 +65,7 @@ class HTreePrototypeOwner : public AssetHandle
 public:
 	enum { TYPE_ID = 'HIER' };
 
+	HTreePrototypeOwner() {}
 	HTreePrototypeOwner(const HierarchyPrototypeRef &ref);
 	HTreePrototypeOwner &operator=(const HierarchyPrototypeRef &ref);
 };
