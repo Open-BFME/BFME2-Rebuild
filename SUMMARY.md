@@ -1,13 +1,13 @@
-# Nightly build of main 9612414ada: **FAIL**
+# Nightly build of main e1c2e24774: **FAIL**
 
 The nightly job compiles every source file, substitutes each file whose functions all match the original into the original program's link, links that image, plays it and compares the game state with the original program's recording, frame by frame.
 
 | Stage | Result |
 | --- | --- |
-| Compile | failure: 1200 of 1200 files compiled, 234 match completely |
-| Linking | 1,600 of 4,668 names our written code refers to are provided (34.3%); 3,068 missing, 1 defined twice |
-| Whole program | 6,363 of 41,568 functions of the original program are defined (15.3%) |
+| Compile | failure: 1100 of 1102 files compiled, 260 match completely |
+| Linking | not measured this run: expected one object for each of 1102 source files; found 1100 |
+| Linking shown | 1,600 of 4,668 from the earlier run of 2026-12-03 (commit 9612414ada); the newest run did not measure it |
 | Link and play | not live yet: the private game image for this stage is not configured |
 
-Compile shards took 6.7 to 19.6 min; median batch of 8 files 18.5 to 59.6 s across machines.
-Wall time 399.6 min; runner minutes by stage {"compile": 189.9}.
+Compile shards took 5.2 to 22.6 min; median batch of 8 files 17.4 to 51.7 s across machines.
+Wall time 522.6 min; runner minutes by stage {"compile": 162.3}.
