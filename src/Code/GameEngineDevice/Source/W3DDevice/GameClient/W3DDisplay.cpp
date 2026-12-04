@@ -15,8 +15,14 @@
 #include "GameLogic/ObjectIterator.h"
 #include "GameClient/DisplayString.h"
 #include "Common/BitFlagsIO.h"
+#include "Common/Coord3D.h"
+#include "Common/RGBColor.h"
+#include "GameClient/W3DScene.h"
 
 extern void *ApplicationHWnd;	// retail VA 0x00DDE024
+
+// The pathfinder's cell size (Zero Hour's AIPathfind.h macro).
+static const Real PATHFIND_CELL_SIZE_F = 10.0f;
 
 // State word toggled by 0x0004538C (retail data at VA 0x00DE1B28).
 static int s_rva0004538CState = 0;
@@ -263,6 +269,23 @@ void NetworkDebugDisplay(DebugDisplayInterface *, void *, FILE *fp)
 // FUNCTION: BFME2 0x00044235 size=7 name=?get@Rva00044235ByteField@@QBEEXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0004423C size=233 name=?createLightPulse@W3DDisplay@@UAEXPBVCoord3D@@PBURGBColor@@MMII@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void W3DDisplay::createLightPulse(const Coord3D *pos, const RGBColor *color, Real innerRadius, Real attenuationWidth, UnsignedInt increaseFrameTime, UnsignedInt decayFrameTime)
+{
+	if (innerRadius + attenuationWidth < 2.0f * PATHFIND_CELL_SIZE_F + 1.0f)
+		return;
+
+	W3DDynamicLight *theDynamicLight = m_3DScene->getADynamicLight();
+	theDynamicLight->setEnabled(true);
+
+	theDynamicLight->setAmbientColor(Vector3(color->red, color->green, color->blue));
+	theDynamicLight->setDiffuseColor(Vector3(color->red, color->green, color->blue));
+	theDynamicLight->Set_Position(Vector3(pos->x, pos->y, pos->z));
+	theDynamicLight->setFarAttenuationRange(innerRadius, innerRadius + attenuationWidth);
+	theDynamicLight->setFrameFade(increaseFrameTime, decayFrameTime);
+	theDynamicLight->setDecayRange();
+	theDynamicLight->setDecayColor();
+}
+
 
 // FUNCTION: BFME2 0x00044325 size=59 name=?f@Rva0044325@@QAEXXZ evidence=?:placeholder tier=A
 
