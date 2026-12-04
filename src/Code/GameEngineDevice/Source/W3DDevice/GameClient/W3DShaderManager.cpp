@@ -11,7 +11,7 @@
 static int W3DShadersPassCount[W3DShaderManager::ST_MAX] = { 0 };					// 0x00DE1F1C
 static W3DShaderInterface *W3DShaders[W3DShaderManager::ST_MAX];
 static int W3DShaderCurrentPass;
-static W3DShaderInterface *W3DFilters[10];
+W3DFilterInterface *W3DFilters[10];
 W3DShaderManager::ShaderTypes W3DShaderManager::m_currentShader;
 FilterTypes W3DShaderManager::m_currentFilter;
 bool W3DShaderManager::m_renderingToTexture;

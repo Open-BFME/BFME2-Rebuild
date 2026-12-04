@@ -1733,11 +1733,7 @@ void Drawable::friend_clearSelected()
 {
 	if (m_selected)
 	{
-<<<<<<< ours
 		m_selected = FALSE;
-=======
-		m_selected = 0;
->>>>>>> theirs
 		onUnselected();
 	}
 }

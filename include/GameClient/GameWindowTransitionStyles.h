@@ -6,6 +6,7 @@
 #include "GameClient/GameWindowTransitions.h"
 #include "Common/ICoord2D.h"
 #include "Common/UnicodeString.h"
+struct FieldParse;
 // ReverseSound: no members beyond Transition (retail 0x35D4DB init, 0x35D4E6 update: frames 0..2, 0x35D512 skip).
 class ReverseSoundTransition : public Transition {
 public:
