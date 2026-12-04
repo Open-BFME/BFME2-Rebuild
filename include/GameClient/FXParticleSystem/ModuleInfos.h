@@ -38,6 +38,7 @@ public:
 	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName();
 	virtual void DoXfer(Xfer &xfer);
+	LightningDrawModuleInfo(const LightningDrawModuleInfo &that);
 	LightningDrawModuleInfo &operator=(const LightningDrawModuleInfo &that);
 
 	GameClientRandomVariable m_offsetX;
@@ -79,6 +80,8 @@ public:
 
 class LightningDrawModuleTemplate : public CategoryModuleTemplate<6>, public LightningDrawModuleInfo {
 public:
+	LightningDrawModuleTemplate();
+	LightningDrawModuleTemplate(const LightningDrawModuleTemplate &that);
 	virtual void writeINI(File &file, unsigned int indent) const;
 	void parse(INI *ini);
 	LightningDrawModuleTemplate &operator=(const LightningDrawModuleTemplate &that);
