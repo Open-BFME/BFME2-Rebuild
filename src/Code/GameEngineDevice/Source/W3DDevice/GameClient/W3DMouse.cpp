@@ -9,10 +9,17 @@
 #include "GameClient/Image.h"
 #include "WWLib/mutex.h"
 #include "GameClient/MouseThreadClass.h"
+#include "GameClient/W3DDisplay.h"
+#include "GameClient/W3DScene.h"
+#include "WW3D2/RenderObjClass.h"
+#include "WW3D2/hanim.h"
+#include "WW3D2/CameraClass.h"
 
 static MutexClass mutex;
 static bool isThread;
 static const Image *cursorImages[Mouse::NUM_MOUSE_CURSORS];
+static RenderObjClass *cursorModels[Mouse::NUM_MOUSE_CURSORS];
+static HAnimClass *cursorAnims[Mouse::NUM_MOUSE_CURSORS];
 
 static MouseThreadClass thread;
 
@@ -51,6 +58,29 @@ void W3DMouse::freePolygonAssets()
 // FUNCTION: BFME2 0x00098FF1 size=102 name=?freeD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00099057 size=120 name=?freeW3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DMouse::freeW3DAssets()
+{
+	for (Int i = 0; i < NUM_MOUSE_CURSORS; i++)
+	{
+		if (W3DDisplay::m_3DInterfaceScene && cursorModels[i])
+			W3DDisplay::m_3DInterfaceScene->Remove_Render_Object(cursorModels[i]);
+		if (cursorModels[i])
+		{
+			cursorModels[i]->Release_Ref();
+			cursorModels[i] = NULL;
+		}
+		if (cursorAnims[i])
+		{
+			cursorAnims[i]->Release_Ref();
+			cursorAnims[i] = NULL;
+		}
+	}
+	if (m_camera)
+	{
+		m_camera->Release_Ref();
+		m_camera = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000990CF size=58 name=?init@W3DMouse@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DMouse::init()

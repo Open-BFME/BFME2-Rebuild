@@ -7,6 +7,8 @@
 
 #include "GameClient/Win32Mouse.h"
 
+class CameraClass;
+
 class W3DMouse : public Win32Mouse
 {
 public:
@@ -15,9 +17,12 @@ public:
 
 private:
 	void freePolygonAssets();
+	void freeW3DAssets();
 
 public:
-	unsigned char m_unk0x6024[0x84];								// +0x6024..0x60A8
+	unsigned char m_unk0x6024[0x78];								// +0x6024..0x609C
+	CameraClass *m_camera;											// +0x609C
+	unsigned char m_unk0x60A0[8];									// +0x60A0..0x60A8
 };
 typedef char W3DMouseSize[(sizeof(W3DMouse) == 0x60A8) ? 1 : -1];
 
