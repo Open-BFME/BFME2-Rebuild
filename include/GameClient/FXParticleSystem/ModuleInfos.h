@@ -80,6 +80,7 @@ public:
 class LightningDrawModuleTemplate : public CategoryModuleTemplate<6>, public LightningDrawModuleInfo {
 public:
 	virtual void writeINI(File &file, unsigned int indent) const;
+	void parse(INI *ini);
 	LightningDrawModuleTemplate &operator=(const LightningDrawModuleTemplate &that);
 };
 

@@ -8,7 +8,7 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/FireFX.h"
-#include "Draft/W3DStreakDrawModuleData.h"
+#include "GameClient/W3DStreakDrawModuleData.h"
 #include <new>
 
 namespace _STL
@@ -31,8 +31,18 @@ TreeKey00242F5E *Rva000D0496UninitializedCopy(const TreeKey00242F5E *first, cons
 }
 
 // FUNCTION: BFME2 0x000D0520 size=92 name=??0W3DStreakDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DStreakDrawModuleData::W3DStreakDrawModuleData()
+	: Length(50.0f), Width(0.5f), Additive(true), NumSegments(5)
+{
+	Color.red = 1.0f;
+	Color.green = 1.0f;
+	Color.blue = 1.0f;
+}
 
 // FUNCTION: BFME2 0x000D057C size=69 name=??1W3DStreakDrawModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+W3DStreakDrawModuleData::~W3DStreakDrawModuleData()
+{
+}
 
 // FUNCTION: BFME2 0x000D06C6 size=96 name=?Rva000D06C6Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
 

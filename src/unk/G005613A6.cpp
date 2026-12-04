@@ -3,11 +3,28 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/Xfer.h"
 #include "GameClient/FXParticleSystem/ModuleInfos.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
 
 Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 
 // FUNCTION: BFME2 0x005613A6 size=12 name=?rva005613A6@Rva005613A6@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056141C size=18 name=?parse@LightningDrawModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::LightningDrawModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "OffsetX", INI::parseGameClientRandomVariable, 0, offsetof(LightningDrawModuleTemplate, m_offsetX) },
+		{ "OffsetY", INI::parseGameClientRandomVariable, 0, offsetof(LightningDrawModuleTemplate, m_offsetY) },
+		{ "OffsetZ", INI::parseGameClientRandomVariable, 0, offsetof(LightningDrawModuleTemplate, m_offsetZ) },
+		{ "MultiChance", INI::parseReal, 0, offsetof(LightningDrawModuleTemplate, m_multiChance) },
+		{ "TileTexture", INI::parseBool, 0, offsetof(LightningDrawModuleTemplate, m_tileTexture) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, dataFieldParse);
+}
+
 // FUNCTION: BFME2 0x0056142E size=171 name=??0LightningDrawModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005614D9 size=78 name=?DoXfer@LightningDrawModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void FXParticleSystem::LightningDrawModuleInfo::DoXfer(Xfer &xfer)

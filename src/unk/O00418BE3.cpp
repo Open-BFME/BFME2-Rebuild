@@ -32,6 +32,28 @@ const char *getAutoResolveUnitNameFromIndex(int index)
 // FUNCTION: BFME2 0x00418C33 size=149 name=?rva00418C33@Rva00418BFB@@QAE?AURva00418BFBIter@@PAURva00418BFBNode@@0ABURva00418BFBKey@@0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00418CC8 size=96 name=?getHighestPriorityTarget@LivingWorldAutoResolveCombatChain@@QAE_NPAUOut00418CC8@@@Z evidence=N:ledger tier=B hypothesis:K
+Bool LivingWorldAutoResolveCombatChain::getHighestPriorityTarget(AutoResolveCombatTarget *out)
+{
+	if (!m_targets.empty())
+	{
+		TargetSet::iterator it = m_targets.end();
+		--it;
+		*out = *it;
+		if (out->priority >= 0 || !m_unprioritizedTypes.any())
+			return true;
+	}
+
+	for (Int i = 0; i < AUTO_RESOLVE_UNIT_TYPE_COUNT; ++i)
+	{
+		if (m_unprioritizedTypes.test(i))
+		{
+			out->unitType = i;
+			out->priority = 0;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00418D28 size=20 name=?rva00418D28@Rva00418BFB@@QAE?AURva00418D28Iterator@@PBX@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -28,6 +28,7 @@ public:
 	void Register(Object *object, Int flags);
 	void registerMatching(Object *object, Int mask);
 	void unRegisterMatching(Object *object, Int mask);
+	void addInfoReceiver(AIStatReceiver *receiver);
 	void removeInfoReceiver(AIStatReceiver *receiver);
 
 	unsigned char m_unk0x10[0x1C];

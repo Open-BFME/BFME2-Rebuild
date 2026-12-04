@@ -28,6 +28,7 @@ class LivingWorldAutoResolveCombatChain
 public:
 	typedef std::set<AutoResolveCombatTarget, AutoResolveCombatTargetLess> TargetSet;
 
+	Bool getHighestPriorityTarget(AutoResolveCombatTarget *out);
 	Bool getNextHighestPriorityTarget(AutoResolveCombatTarget *out, const AutoResolveCombatTarget &current);
 
 private:
