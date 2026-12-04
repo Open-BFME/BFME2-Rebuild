@@ -794,6 +794,17 @@ Real Object::rva0028B842() const
 }
 
 // FUNCTION: BFME2 0x0028B85B size=26 name=?rva0028B85B@Object@@QBE?AW4ObjectID@@XZ evidence=?:placeholder tier=A
+ObjectID Object::getLastDamageSourceID() const
+{
+	BodyModuleInterface *body = m_body;
+	if (body)
+	{
+		const DamageInfo *info = body->getLastDamageInfo();
+		if (info)
+			return info->in.m_sourceID;
+	}
+	return INVALID_ID;
+}
 
 // FUNCTION: BFME2 0x0028B875 size=49 name=?rva0028B875@Object@@QBEHXZ evidence=?:placeholder tier=A
 

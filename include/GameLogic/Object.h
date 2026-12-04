@@ -304,6 +304,7 @@ public:
 	void setArmorSetFlag(ArmorSetType);			// 0x0028B78A: forwards to the body (slot 12)
 	void makeDirty();							// 0x0028BB44: the shroud data at +0x4C4
 	// Map placeholder names; bodies in Object.cpp say what they touch.
+	ObjectID getLastDamageSourceID() const;	// 0x0028B85B: the source of the body's last damage, or INVALID_ID
 	void rva0028AE9B(Int value);				// 0x0028AE9B: the drawable's +0x360
 	void setReceivingDifficultyBonus(Bool receive);	// 0x0028B238: +0x43C, then the controller
 	Bool isInside(PolygonTrigger *trigger);	// 0x0028B411
