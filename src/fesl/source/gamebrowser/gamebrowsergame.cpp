@@ -1,3 +1,4 @@
+#include "Apt/AptScriptFunctionByteCodeBlock.h"
 #include "WW3D2/PointGroupClass.h"
 
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
@@ -21,6 +22,11 @@
 // FUNCTION: BFME2 0x0066D590 size=4 name=?get@Rva0066D590DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0066D5A0 size=4 name=?get@Rva0066D5A0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x0066D5B0 size=4 name=?get@Rva0066D5B0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+const unsigned char *AptScriptFunctionByteCodeBlock::GetByteCodeBase()
+{
+	return mpByteCodeBase;
+}
+
 // FUNCTION: BFME2 0x0066D5C0 size=4 name=?get@Rva0066D5C0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x0066D5D0 size=4 name=?get@Rva0066D5D0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x0066D5F0 size=4 name=?get@Rva0066D5F0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path

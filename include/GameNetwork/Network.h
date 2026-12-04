@@ -25,14 +25,16 @@
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
 #include "Common/SubsystemInterface.h"
+#include "GameNetwork/BfmeNetAddress.h"
 
 class ConnectionManager;
 class CreateAHeroData;
 class NetDestroyPlayerCommandMsg;
-struct NetLocalAddress
+// The address the network binds to: the staging rooms hand it their BfmeNetAddress (8 bytes, the port word followed by two
+// padding bytes).
+struct NetLocalAddress : BfmeNetAddress
 {
-	UnsignedInt m_ip;											// +0
-	UnsignedInt m_port;											// +4
+	NetLocalAddress(const BfmeNetAddress &address) : BfmeNetAddress(address) {}
 };
 
 class NetworkInterface : public SubsystemInterface

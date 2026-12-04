@@ -23,6 +23,7 @@ public:
 	W3DStreakDrawModuleData();
 	virtual ~W3DStreakDrawModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	Real Length;
 	Real Width;

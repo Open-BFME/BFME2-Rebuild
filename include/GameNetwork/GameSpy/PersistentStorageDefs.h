@@ -12,6 +12,7 @@
 #include "Common/GameType.h"
 
 class Xfer;
+class PSPlayerStats;
 
 class Rva00553E47StatsCore
 {
@@ -22,6 +23,7 @@ public:
 	virtual void incorporateCore(const Rva00553E47StatsCore *stats);
 
 protected:
+	friend class PSPlayerStats;
 	typedef _STL::map<unsigned char, short> ShortStats;
 	typedef _STL::map<unsigned char, float> FloatStats;
 
@@ -83,6 +85,11 @@ public:
 	PSPlayerStats(Int playerID = 0);			// 0x0055621F
 	~PSPlayerStats();							// out of line (GameSpyInfo's constructor registers it for unwinding, so it releases strings)
 	void reset();								// 0x00552CB8 (the map spells it on a placeholder class)
+	void setID(Int playerID);
+	void incorporate(const PSPlayerStats *stats);
+	void incorporate(const Rva00385333 *stats);
+	void incorporate(const Rva003844D7 *stats);
+	void incorporate(const Rva0038454E *stats);
 
 private:
 	typedef Rva00553E47StatsCore StatsBlock;

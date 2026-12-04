@@ -44,6 +44,7 @@ public:
 	bool canConvertObjectToCarBomb(const Object *obj, const Object *objectToConvert, CommandSourceType commandSource);
 	bool canHijackVehicle(const Object *obj, const Object *objectToHijack, CommandSourceType commandSource);
 	bool canDockAt(const Object *obj, const Object *dockDest, CommandSourceType commandSource, bool checkClearToUse);
+	bool rva0041C9C4(const Object *obj, const Coord3D *pos, const SpecialPowerTemplate *power); // 0x0041C9C4 (a ground path to pos must exist when the power asks for one)
 	bool canRepairObject(const Object *repairer, const Object *target, CommandSourceType commandSource); // 0x0041CE99 (DozerAIUpdate::update 0x00489800 and privateRepair 0x00488AC9 call it)
 };
 

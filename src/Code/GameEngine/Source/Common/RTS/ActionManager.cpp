@@ -420,6 +420,8 @@ bool ActionManager::canPlayerGarrison(const Player *player, const Object *target
 #include "Common/Region3D.h"
 #include "Common/SpecialPowerTemplate.h"
 #include "GameLogic/TerrainLogic.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
 
 // The action manager singleton (retail VA 0x00E030E8).
 ActionManager *TheActionManager = 0;
@@ -436,4 +438,12 @@ bool ActionManager::rva0041CC65(const SpecialPowerTemplate *power, const Coord3D
 	if (pos->x > extent.lo.x && pos->x < extent.hi.x && pos->y > extent.lo.y && pos->y < extent.hi.y)
 		return true;
 	return false;
+}
+
+bool ActionManager::rva0041C9C4(const Object *obj, const Coord3D *pos, const SpecialPowerTemplate *power)
+{
+	UnsignedByte needsPath = (UnsignedByte)(power->getFO()->m_flags >> 6);
+	if (needsPath & 1)
+		return TheAI->pathfinder()->QuickDoesPathExist(const_cast<Object *>(obj), obj->getPosition(), pos, 0);
+	return TRUE;
 }

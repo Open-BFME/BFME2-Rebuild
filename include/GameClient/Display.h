@@ -145,6 +145,7 @@ public:
     void releaseTextString(DisplayString *string);   // 0x0025C7F9 (role name: frees a display string through the manager and zeroes fieldC8/fieldCC)
 
 protected:
+    friend unsigned long bfmeVM0WorkerThread(void *);
     unsigned int m_width;
     unsigned int m_height;
     unsigned int m_bitDepth;

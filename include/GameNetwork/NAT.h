@@ -53,6 +53,7 @@ public:
 	void reconnectStalePairs();									// 0x005A6CA5 (reconnects the pairs whose last ping is older than 12 seconds)
 	void retryFailedPairs();										// 0x005A6D47 (reconnects the pairs whose retries ran over the limit)
 	void copyAddressesToSlots();									// 0x005A6A4C
+	Transport *getTransport() const;								// 0x005801F2 (the shared getter of the dword at +0x04)
 	void probeMangler();
 	void attachSlotList(GameInfo *game, Int localSlot, UnsignedInt localIP, UnsignedInt unused, Bool isHost);
 	void rva005A7974(UnsignedShort port, void *targetSlot);		// (sends the PORT request for the target slot; the map has no better name)

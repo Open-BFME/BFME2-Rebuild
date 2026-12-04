@@ -29,6 +29,7 @@ class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
 {
 public:
 	W3DScriptedModelDraw(Thing *thing, const ModuleData *moduleData);		// 0x000C0DD8
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	static ModuleData *friend_newModuleData(INI *ini);
 
 	// DrawModule (primary table 0x007CA090)

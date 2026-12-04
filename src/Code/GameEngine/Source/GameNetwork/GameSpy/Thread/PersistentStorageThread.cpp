@@ -75,14 +75,87 @@ void PSPlayerStats::reset()
 }
 
 // FUNCTION: BFME2 0x00552CDE size=27 name=?setID@PSPlayerAllStats@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void PSPlayerStats::setID(Int playerID)
+{
+	m_strategicStats.m_profileID = playerID;
+	m_openPlayStats.m_profileID = playerID;
+	m_tournamentStats.m_profileID = playerID;
+	m_profileID = playerID;
+}
 
 // FUNCTION: BFME2 0x00552CF9 size=130 name=?incorporate@PSPlayerAllStats@@QAEXPBV1@@Z evidence=N:ledger tier=B hypothesis:K
+void PSPlayerStats::incorporate(const PSPlayerStats *stats)
+{
+	if (m_profileID != 0 && m_profileID != stats->m_profileID)
+		return;
+
+	m_profileID = m_tournamentStats.m_profileID = m_openPlayStats.m_profileID = m_strategicStats.m_profileID = stats->m_profileID;
+
+	if (stats->m_locale > 0)
+	{
+		unsigned short locale = (unsigned short)stats->m_locale;
+		m_tournamentStats.Rva00553E47StatsCore::m_counts[0] = m_openPlayStats.m_counts[0] = m_strategicStats.m_counts[0] = locale;
+		m_locale = locale;
+	}
+
+	m_tournamentStats.incorporateTournament(&stats->m_tournamentStats);
+	m_openPlayStats.incorporateOpenPlay(&stats->m_openPlayStats);
+	m_strategicStats.incorporateStrategic(&stats->m_strategicStats);
+}
 
 // FUNCTION: BFME2 0x00552D7B size=95 name=?incorporate@PSPlayerAllStats@@QAEXPBVRva00552D7BSrc@@@Z evidence=N:ledger tier=B hypothesis:K
+void PSPlayerStats::incorporate(const Rva00385333 *stats)
+{
+	if (m_profileID != 0 && m_profileID != stats->m_profileID)
+		return;
+
+	m_profileID = m_tournamentStats.m_profileID = m_openPlayStats.m_profileID = m_strategicStats.m_profileID = stats->m_profileID;
+
+	unsigned short locale = stats->Rva00553E47StatsCore::m_counts[0];
+	if (locale > 0)
+	{
+		m_tournamentStats.Rva00553E47StatsCore::m_counts[0] = m_openPlayStats.m_counts[0] = m_strategicStats.m_counts[0] = locale;
+		m_locale = locale;
+	}
+
+	m_tournamentStats.incorporateTournament(stats);
+}
 
 // FUNCTION: BFME2 0x00552DDA size=98 name=?incorporate@PSPlayerAllStats@@QAEXPBVRva00552DDASrc@@@Z evidence=N:ledger tier=B hypothesis:K
+void PSPlayerStats::incorporate(const Rva003844D7 *stats)
+{
+	if (m_profileID != 0 && m_profileID != stats->m_profileID)
+		return;
+
+	m_profileID = m_tournamentStats.m_profileID = m_openPlayStats.m_profileID = m_strategicStats.m_profileID = stats->m_profileID;
+
+	unsigned short locale = stats->Rva00553E47StatsCore::m_counts[0];
+	if (locale > 0)
+	{
+		m_tournamentStats.Rva00553E47StatsCore::m_counts[0] = m_openPlayStats.m_counts[0] = m_strategicStats.m_counts[0] = locale;
+		m_locale = locale;
+	}
+
+	m_openPlayStats.incorporateOpenPlay(stats);
+}
 
 // FUNCTION: BFME2 0x00552E3C size=98 name=?incorporate@PSPlayerAllStats@@QAEXPBVRva00552E3CSrc@@@Z evidence=N:ledger tier=B hypothesis:K
+void PSPlayerStats::incorporate(const Rva0038454E *stats)
+{
+	if (m_profileID != 0 && m_profileID != stats->m_profileID)
+		return;
+
+	m_profileID = m_tournamentStats.m_profileID = m_openPlayStats.m_profileID = m_strategicStats.m_profileID = stats->m_profileID;
+
+	unsigned short locale = stats->Rva00553E47StatsCore::m_counts[0];
+	if (locale > 0)
+	{
+		m_tournamentStats.Rva00553E47StatsCore::m_counts[0] = m_openPlayStats.m_counts[0] = m_strategicStats.m_counts[0] = locale;
+		m_locale = locale;
+	}
+
+	m_strategicStats.incorporateStrategic(stats);
+}
 
 // FUNCTION: BFME2 0x00552E9E size=34 name=?rva00552E9E@PSPlayerAllStats@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

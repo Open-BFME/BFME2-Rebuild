@@ -23,6 +23,8 @@ void setFPMode();
 #include "Common/MultiplayerColorDefinition.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameNetwork/GameSlot.h"
+#include "GameNetwork/Network.h"
+extern NetworkInterface *TheNetwork;
 void GadgetProgressBarSetProgress(GameWindow *, int);
 
 // FUNCTION: BFME2 0x00355D16 size=56 name=?slot1@Rva00355CD8@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers
@@ -126,6 +128,12 @@ void ShellGameLoadScreen::update(int percent)
 // FUNCTION: BFME2 0x00356284 size=227 name=?rva00356284@Rva00356284@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00356413 size=35 name=?rva00356413@Rva00355F3E@@UAEXH@Z evidence=?:placeholder
+void MapTransferLoadScreen::update(int percent)
+{
+	if (TheNetwork)
+		TheNetwork->vslot40(0);
+	LoadScreen::update(percent);
+}
 
 // FUNCTION: BFME2 0x00356436 size=128 name=?processProgress@MapTransferLoadScreen@@UAEXHHVAsciiString@@@Z evidence=N:ledger
 void MapTransferLoadScreen::processProgress(int player, int percent, AsciiString fileName)
