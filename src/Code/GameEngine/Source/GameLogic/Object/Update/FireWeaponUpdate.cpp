@@ -36,7 +36,9 @@ __forceinline void Vector3::Rotate_Z(Real angle)
 
 FireWeaponUpdateEntry::~FireWeaponUpdateEntry()
 {
-	::delete m_weapon;
+	if (m_weapon != 0) {
+		::delete m_weapon;
+	}
 	m_weapon = 0;
 }
 
