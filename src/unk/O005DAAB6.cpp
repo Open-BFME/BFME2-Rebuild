@@ -5,6 +5,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/SkirmishAI/Rva005DAAB6.h"
+#include "Common/BuildAssistant.h"
 #include "Common/Player.h"
 #include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
@@ -57,4 +58,18 @@ Int Rva005DAAB6::rva005DAB30(Player *player)
 }
 
 // FUNCTION: BFME2 0x005DABD5 size=94 name=?rva005DABD5@Rva005DAAB6@@UAE_N_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
-
+Bool Rva005DAAB6::rva005DABD5(Player *owner)
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	if (tmpl && builder)
+	{
+		Object *built = TheBuildAssistant->buildObjectNow(builder, tmpl, &m_location, m_angle, owner);
+		if (built)
+		{
+			m_unk0x24 = built->getID();
+			return true;
+		}
+	}
+	return false;
+}

@@ -175,6 +175,7 @@ public:
     BehaviorModule *rva0028F2C4(int key) const;	// 0x0028F2C4 (Object.cpp); ActivateModuleSpecialPower::SetWakeState looks up a module by key
     void rva0028C2DD(Coord3D *) const;
     void rva0029660C(const Coord3D *,int);
+    void restoreOriginalTeam();	// 0x0029A0A6
     void rva0029A12B();
     void rva0028DA28();
     void onReducedToRubble();	// 0x00298E6A: what the structure-rubble helper 0x004BDA67 tail-jumps to

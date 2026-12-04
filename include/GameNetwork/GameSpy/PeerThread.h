@@ -341,6 +341,11 @@ public:
 	Int getPlayerFaction(Int index);									// 0x003888F9
 	Int getPlayerColor(Int index);										// 0x00388914
 	Int getPlayerHandicap(Int index);									// 0x0038892F
+	Bool isHosting();													// 0x00388872 (+0xB0)
+	Bool hasPassword();													// 0x00388879 (+0xB1)
+	Bool getUnk0x15C();													// 0x00388880
+	Int getUnk0x144();													// 0x00388887 (m_unk0x130[5])
+	Int getUnk0x290();													// 0x003888A1
 
 	void nickErrorCallback(void *peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
 	void stopHostingAlready(void *peer);								// 0x0038D526
