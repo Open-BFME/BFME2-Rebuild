@@ -113,6 +113,20 @@ const char *KindOfNameFromBit(Int bit);	// 0x00306218 (the map spells it KindOfM
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:padding
 // FUNCTION: BFME2 0x003B23DE size=25 name=?addGroupRef@ScriptList@@QAEXPAURva0034F9D0Head@@PAURva0034F9D0Node@@1@Z evidence=N:ledger tier=B hypothesis:Z
+void ScriptList::addGroupRef(ScriptListBase *head, ScriptGroupLink *node, ScriptGroupLink *after)
+{
+	if (after)
+	{
+		node->m_next = after->m_next;
+		after->m_next = node;
+	}
+	else
+	{
+		node->m_next = head->m_firstGroup;
+		head->m_firstGroup = node;
+	}
+}
+
 // FUNCTION: BFME2 0x003B23F7 size=35 name=?addScriptRef@ScriptList@@QAEXPAUBfmeHeadXZ@@PAUBfmeNodeXZ@@1@Z evidence=N:ledger tier=B hypothesis:Z
 
 void ScriptList::addScriptRef(ScriptListBase *head, ScriptLink *node, ScriptLink *after)
