@@ -11,6 +11,8 @@
 #include "WW3D2/MeshMatDescClass.h"
 #include "WW3D2/UVBufferClass.h"
 #include "WW3D2/MeshModelClass.h"
+#include "Common/Xfer.h"
+#include "GameClient/TBuff.h"
 
 // FUNCTION: BFME2 0x000D1BA0 size=6 name=?name@Rva000D1BA0Named@@QBEPBDXZ evidence=?:placeholder tier=A
 
@@ -85,6 +87,24 @@ Vector2 *MeshModelClass::Get_UV_Array(int index)
 // FUNCTION: BFME2 0x000D205F size=11 name=?Get_Color_Array@MeshModelClass@@QAEPAIH_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000D211D size=152 name=?xfer@TBuff@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void TBuff::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 5);
+	*xfer == version;
+	if (version.m_minimum < 5)
+		throw 2;
+
+	Int typeIndex = m_typeIndex;
+	*xfer == typeIndex;
+	xfer->XferRawBytes(&m_state, 4);
+	*xfer == m_intensity;
+	*xfer == m_unk0x44;
+	*xfer == m_position;
+	*xfer == m_instanceScale;
+}
 
 // FUNCTION: BFME2 0x000D21B5 size=223 name=?addBuffType@W3DBuffBuffer@@QAEHABVAsciiString@@PBUBuffInfoView@@@Z evidence=N:ledger tier=B hypothesis:K
 
