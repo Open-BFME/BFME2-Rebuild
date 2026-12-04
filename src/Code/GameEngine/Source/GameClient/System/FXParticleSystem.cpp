@@ -433,6 +433,10 @@ const SphereClass &RoadSegment::getBounds()
 // FUNCTION: BFME2 0x001F9105 size=568 name=?rva001F9105@Rva001F9105Snapshot@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F9343 size=12 name=?rva001F9343@ParticleSystemManager@@QBEPAVParticleSystemTemplate@@ABVAsciiString@@H@Z evidence=?:placeholder tier=A
+ParticleSystemTemplate *ParticleSystemManager::findTemplate(const AsciiString &name, Int unused) const
+{
+	return findTemplate(name);
+}
 
 // FUNCTION: BFME2 0x001F93A3 size=36 name=?insertWithGrow@Rva000427195@@QAE?AUInsertRet001F8F2A@@PBX@Z evidence=?:placeholder tier=A
 

@@ -90,6 +90,7 @@ public:
 	virtual void rva001F9F66();
 
 	ParticleSystemTemplate *findTemplate(const AsciiString &name) const;
+	ParticleSystemTemplate *findTemplate(const AsciiString &name, Int unused) const;	// 0x001F9343: ignores the second argument
 	ParticleSystemHandle createParticleSystem(const ParticleSystemTemplate *sysTemplate, Bool createSlaves = true);
 	ParticleSystemHandle findParticleSystemByID(ParticleSystemID id);
 	int rva001F5AA4(ParticleSystemTemplate *, const Object *, int);
