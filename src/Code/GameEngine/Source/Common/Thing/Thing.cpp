@@ -105,6 +105,21 @@ void Thing::setTransformMatrix( const Matrix3D *mx )
 }
 
 // FUNCTION: BFME2 0x0030A3E4 size=200 name=?_setTransformMatrix@Rva0030A3E4@@QAEXPBVMatrix3D@@@Z evidence=?:placeholder tier=A
+void Thing::_setTransformMatrix( const Matrix3D *mx )
+{
+	Real oldAngle = m_cachedAngle;
+	Coord3D oldPos = m_cachedPos;
+
+	m_transform = *mx;
+	m_cachedPos.x = m_transform.Get_X_Translation();
+	m_cachedPos.y = m_transform.Get_Y_Translation();
+	m_cachedPos.z = m_transform.Get_Z_Translation();
+	m_cachedAngle = m_transform.Get_Z_Rotation();
+	m_cacheValidBits = 0;
+
+	if (oldAngle != m_cachedAngle || !(oldPos == m_cachedPos))
+		vslot6();
+}
 
 // FUNCTION: BFME2 0x0030A4AC size=36 name=?calculateHeightAboveTerrain@Thing@@MBEMXZ evidence=N:ledger tier=A
 Real Thing::calculateHeightAboveTerrain() const

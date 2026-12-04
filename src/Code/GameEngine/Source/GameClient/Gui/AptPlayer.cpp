@@ -465,8 +465,20 @@ void AptPlayer::showBackground(int mode)
 // FUNCTION: BFME2 0x00223BF6 size=199 name=?rva00223BF6@Rva00223BF6@@QAEPAURadialClockResult@@PAU2@PBD1@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00223CBD size=30 name=?rva00223CBD@Rva00223CBD@@QAEXPBVModuleData@@@Z evidence=?:placeholder tier=A
+void AptPlayer::pushFocus(int level)
+{
+	m_focus.push_back(level);
+	m_focusChanged = true;
+}
 
 // FUNCTION: BFME2 0x00223CDB size=39 name=?rva00223CDB@Rva00223CDB@@QAEHPBVAsciiString@@@Z evidence=?:placeholder tier=A
+int AptPlayer::levelIndexOf(const AsciiString *name)
+{
+	MovieLevelMap::iterator found = m_levelsByName.find(*name);
+	if (found == m_levelsByName.end())
+		return -1;
+	return found->second;
+}
 
 // FUNCTION: BFME2 0x00223D02 size=74 name=?rva00223D02@Rva00223D02@@QAEXPBVAsciiString@@PAVCreateAHeroData@@@Z evidence=?:placeholder tier=A
 
@@ -493,6 +505,11 @@ void AptPlayer::showBackground(int mode)
 // FUNCTION: BFME2 0x00224296 size=333 name=?rva00224296@Rva00062918Host@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0022453E size=70 name=?RemoveOverButtonHandler@AptPlayer@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void AptPlayer::RemoveOverButtonHandler(const AsciiString &name)
+{
+	AsciiString key(name);
+	m_globalOverButtons.erase(key);
+}
 
 // FUNCTION: BFME2 0x002245FF size=77 name=?RemoveOverButtonHandler@AptPlayer@@QAEXHABVAsciiString@@@Z evidence=N:ledger tier=A
 

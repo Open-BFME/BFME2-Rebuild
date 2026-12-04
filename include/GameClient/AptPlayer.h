@@ -48,6 +48,7 @@ public:
 	bool ShowLevel(int level);
 	bool isLevelUnloaded(unsigned int level);
 	void PopFocus(int level);
+	void pushFocus(int level);
 	void RemoveOverButtonHandler(const AsciiString &name);	// 0x0022453E
 	void RemoveOverButtonHandler(int movieLevel, const AsciiString &name);
 	void setMousePosition(int *point);

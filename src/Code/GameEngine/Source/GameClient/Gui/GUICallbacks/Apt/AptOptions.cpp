@@ -264,6 +264,35 @@ void AptOptions::setGraphicsWarning()
 
 // FUNCTION: BFME2 0x00518C0D size=286 name=?ExternsLODTemplate@AptOptions@@QAEXHPAD_N@Z evidence=N:ledger tier=A
 
+void AptOptions::ExternsLODTemplate(int query, char *result, bool set)
+{
+	if (set)
+	{
+		if (query == 5)
+		{
+			if (m_lodTemplate.compare(result) < 0)
+				rva00518B05(AsciiString("APT:WarnHighGraphicDetail"), 3);
+			m_settingsText.set(result);
+		}
+	}
+	else
+	{
+		result[0] = 0;
+		if (query == 5)
+		{
+			strcpy(result, m_settingsText.str());
+		}
+		else if (query >= 0 && query < 5)
+		{
+			OptionPreferences preferences;
+			TheGameLODManager->rva00202244(query, &preferences);
+			AsciiString list;
+			Rva005186E1Format(&preferences, &list);
+			strcpy(result, list.str());
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x00518D2B size=703 name=?Reset@AptOptions@@QAEXPBD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00518FEA size=101 name=?rva00518FEA@AptOptions@@QAEXHH@Z evidence=?:placeholder tier=A

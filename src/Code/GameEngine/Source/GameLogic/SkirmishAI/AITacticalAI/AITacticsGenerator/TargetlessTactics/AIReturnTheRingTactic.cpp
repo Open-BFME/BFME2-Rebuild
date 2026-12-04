@@ -118,4 +118,20 @@ void AIReturnTheRingTactic::update()
 }
 
 // FUNCTION: BFME2 0x005AB751 size=105 name=?run@AIReturnTheRingTactic@@UAEXXZ evidence=N:ledger tier=A
+void AIReturnTheRingTactic::run()
+{
+	Player *player = m_player;
+	if (TheSkirmishAIManager->rva002A8AB1(player)->getNamedValue(AIReturnTheRingTactic_IsRunning) == 0)
+	{
+		SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
+		if (buildReturnTeam())
+		{
+			ai->setNamedValue(AIReturnTheRingTactic_IsRunning, 1);
+			moveToFortress();
+			m_flag65 = true;
+		}
+	}
+	if (!m_flag65)
+		end(false, false);
+}
 

@@ -21,6 +21,7 @@ class Overridable
 public:
 	Overridable() : m_nextOverride(0), m_isOverride(false), m_reloadState(-1) {}
 	virtual ~Overridable();											// 0x001E3624
+	Overridable &operator=(const Overridable &that);					// 0x001FD28E (folded empty body; the chain links are not copied)
 
 	// Zero Hour's inline recursion; retail inlines the +4 test at call sites and calls
 	// the out-of-line loop below for the rest.

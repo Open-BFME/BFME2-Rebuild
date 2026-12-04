@@ -10,6 +10,7 @@
 
 #include "Common/AsciiString.h"
 #include "Common/GameType.h"
+#include "Common/ModelConditionFlags.h"
 
 class FXList;
 class INI;
@@ -50,10 +51,10 @@ public:
 	int m_strength;								// 0x48
 	int m_emotionState;							// 0x4C
 	int m_aiDelay;								// 0x50
-	int m_conditions54[19];						// 0x54 second argument on activation
-	int m_conditionsA0[19];						// 0xA0 first argument on deactivation
-	int m_conditionsEC[19];						// 0xEC first argument on activation
-	int m_conditions138[19];					// 0x138 second argument on deactivation
+	ModelConditionFlags m_conditions54;						// 0x54 second argument on activation
+	ModelConditionFlags m_conditionsA0;						// 0xA0 first argument on deactivation
+	ModelConditionFlags m_conditionsEC;						// 0xEC first argument on activation
+	ModelConditionFlags m_conditions138;					// 0x138 second argument on deactivation
 	Bool m_allowStateChange;					// 0x184
 	AsciiString m_eventName;					// 0x188
 	Bool m_18c;									// 0x18C read by EmotionTrackerUpdate::rva004B0EBC

@@ -29,6 +29,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "Common/AsciiString.h"
+#include "GameLogic/Module/CommandButtonHuntUpdateModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -46,6 +47,7 @@ public:
 	CommandButtonHuntUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	void setCommandButton(const AsciiString &buttonName);	// 0x0049575A (the map's placeholder row; Zero Hour's name)
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004958AE)
 
 protected:
@@ -54,6 +56,7 @@ protected:
 	virtual ~CommandButtonHuntUpdate();
 
 protected:
+	const CommandButtonHuntUpdateModuleData *getCommandButtonHuntUpdateModuleData() const { return static_cast<const CommandButtonHuntUpdateModuleData *>(getModuleData()); }
 	Object *scanClosestTarget();
 	UpdateSleepTime huntWeapon(AIUpdateInterface *ai);			// 0x00495801 (the map's placeholder row; Zero Hour's name)
 	UpdateSleepTime huntSpecialPower(AIUpdateInterface *ai);	// 0x00495840 (the map's placeholder row; Zero Hour's name)

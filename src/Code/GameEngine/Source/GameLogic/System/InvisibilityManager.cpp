@@ -51,6 +51,12 @@ void InvisibilityManager::rva0043822E(Rva004393D6 *record, UnsignedInt delay)
 // FUNCTION: BFME2 0x00438268 size=148 name=?rva00438268@Rva002542F3Member@@QBEHABV1@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00438389 size=49 name=?rva00438389@Rva00438389@@QAEAAV1@XZ evidence=?:placeholder tier=A
+Rva004389DBInfo::Rva004389DBInfo()
+	: m_00(0), m_04(false), m_08(0), m_0C(0)
+{
+	m_20 = false;
+	memset(&m_status, 0, sizeof(m_status));
+}
 
 // FUNCTION: BFME2 0x004383EB size=130 name=?rva004383EB@Rva004383EB@@QAEHPAVObject@@@Z evidence=?:placeholder tier=A
 
@@ -123,6 +129,23 @@ Bool InvisibilityManager::rva004387B1(Object *object, UnsignedInt flags)
 }
 
 // FUNCTION: BFME2 0x0043888E size=85 name=?rva0043888E@Rva00439E0C@@QAEXPAURva004393D6@@@Z evidence=?:placeholder tier=A
+void InvisibilityManager::rva0043888E(Rva004393D6 *record)
+{
+	UnsignedInt now = TheGameLogic->getFrame();
+	std::list<Rva004382FC>::iterator it = record->m_reveals.begin();
+	while (it != record->m_reveals.end())
+	{
+		if (!it->m_permanent && now > it->m_startFrame + it->m_duration)
+		{
+			std::list<Rva004382FC>::iterator next = it;
+			++next;
+			record->m_reveals.erase(it);
+			it = next;
+		}
+		else
+			++it;
+	}
+}
 
 // FUNCTION: BFME2 0x004388E3 size=203 name=?rva004388E3@Rva004389AE@@QAE_NPAVObject@@PBVCoord3D@@PAURva004388E3Template@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -153,6 +176,21 @@ Bool InvisibilityManager::rva004395D3(Object *object, const Coord3D *pos, Rva004
 // FUNCTION: BFME2 0x0043966A size=307 name=?rva0043966A@Rva00439E0C@@QAEHPAVObject@@PBVCoord3D@@PAURva004393D6@@PAURva004389DBInfo@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0043979D size=192 name=?rva0043979D@Rva00439E0C@@QAE_NPAVObject@@PAURva004393D6@@@Z evidence=?:placeholder tier=A
+Bool InvisibilityManager::rva0043979D(Object *object, Rva004393D6 *record)
+{
+	Rva004389DBInfo info;
+	Int mode = rva0043966A(object, object->getPosition(), record, &info);
+	if (rva00438E5B(object, mode, record, &info, TheWritableGlobalData->m_reinvisibityDelay))
+	{
+		rva004389DB(object, &info, info.m_00 != 0 ? 2 : 1);
+		rva0043822E(record, TheWritableGlobalData->m_reinvisibityDelay);
+	}
+	UnsignedInt now = TheGameLogic->getFrame();
+	if ((object->rva002933CD() & 0xFF) && now >= record->m_08)
+		rva00438D58(object);
+	rva0043846D(object);
+	return !(record->m_reveals.empty() && now >= record->m_revealedUntil && now >= record->m_08);
+}
 
 // FUNCTION: BFME2 0x00439920 size=30 name=?rva00439920@Rva00439920@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

@@ -39,6 +39,9 @@ void removeRiderVisitor(Object *rider, void *userData)
 }
 
 // FUNCTION: BFME2 0x0047DB00 size=67 name=??1TunnelContain@@UAE@XZ evidence=N:ledger tier=A
+TunnelContain::~TunnelContain()
+{
+}
 
 // FUNCTION: BFME2 0x0047DB43 size=69 name=?getModuleNameKey@TunnelContain@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType TunnelContain::getModuleNameKey() const
@@ -90,6 +93,16 @@ void TunnelContain::addToContainList(Object *obj)
 }
 
 // FUNCTION: BFME2 0x0047DC88 size=87 name=?removeFromContain@TunnelContain@@UAEXPAVObject@@H@Z evidence=N:ledger tier=A
+void TunnelContain::removeFromContain(Object *obj, Bool exposeStealthUnits)
+{
+	HordeGarrisonContain::removeFromContain(obj, exposeStealthUnits);
+	Player *owningPlayer = getObject()->getControllingPlayer();
+	if (owningPlayer)
+	{
+		if (tunnelSlot32(obj) || owningPlayer->m_tunnelSystem->isInContainer(obj))
+			owningPlayer->m_tunnelSystem->removeFromContain(obj, exposeStealthUnits);
+	}
+}
 
 // FUNCTION: BFME2 0x0047DCDF size=48 name=?iterateContained@TunnelContain@@UAEXP6AXPAX0@Z0I@Z evidence=N:ledger tier=A
 void TunnelContain::iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags)
@@ -206,6 +219,17 @@ void evictRiderVisitor(Object *rider, void *userData)
 // FUNCTION: BFME2 0x0047DEE1 size=99 name=?rva0047DEE1@TunnelContain@@UAEPAVRva0047DEE1Rider@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0047DF44 size=61 name=?rva0047DF44@TunnelContain@@UAE_NH@Z evidence=?:placeholder tier=A
+Bool TunnelContain::containSlot58(Int object)
+{
+	Player *owningPlayer = getObject()->getControllingPlayer();
+	ContainmentListView view = owningPlayer->m_tunnelSystem->getContainedItemsList();
+	for (ContainmentList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+	{
+		if ((Int)*it == object)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0047DF81 size=88 name=?rva0047DF81@TunnelContain@@QAEXXZ evidence=?:placeholder tier=A
 void TunnelContain::rva0047DF81()
