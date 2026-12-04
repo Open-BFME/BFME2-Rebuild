@@ -11,6 +11,7 @@
 #include "Common/GameType.h"
 
 class AIBuildable;
+class Coord3D;
 class Object;
 class Player;
 class TeamPrototype;
@@ -31,6 +32,7 @@ public:
 	void rva004EC072(TeamPrototype *team);	// forwards to the team builder at +0x90
 	void rva004EC07D(TeamPrototype *team);	// forwards to the team builder at +0x90
 	void rva004EC2D4(ObjectID objectID);	// dozer completion
+	Coord3D getBasePosition();				// 0x004EBF4B: the base builder's position, zero when it has none
 
 	unsigned char m_unk0x00[0x15C];
 };

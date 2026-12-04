@@ -10,6 +10,8 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 
+class MultiIniFieldParse;
+
 struct HordeModelLodOptions
 {
 	Bool m_allowMultipleModels;			// +0x00 AllowMultipleModels
@@ -26,6 +28,7 @@ public:
 	Int getMaxRandomTextures();				// 0x00079157
 	Int getMaxRandomAnimations();			// 0x00079167
 	Real getMaxAnimFrameDelta();			// 0x00079176
+	static void buildFieldParse(MultiIniFieldParse &parse);	// 0x000793E5
 
 	UnsignedByte m_unk0x000[0x188];			// the W3DScriptedModelDrawModuleData part, not modelled here
 	HordeModelLodOptions m_lodOptions[3];	// +0x188 Low, Medium, High

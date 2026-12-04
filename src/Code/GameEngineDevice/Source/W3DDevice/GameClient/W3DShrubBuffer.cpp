@@ -22,6 +22,18 @@ void W3DShrubBuffer::setShrubsVisible(Bool visible)
 // FUNCTION: BFME2 0x000E7016 size=195 name=?rva000E7016@W3DShrubBuffer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000E70D9 size=103 name=?rva000E70D9@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DShrubBuffer::removeShrub(Int id)
+{
+	for (Int i = 0; i < m_numShrubs; i++) {
+		if (m_shrubs[i].id == id) {
+			m_shrubs[i].location = Vector3(0.0f, 0.0f, 0.0f);
+			m_shrubs[i].shrubType = DELETED_SHRUB_TYPE;
+			m_shrubs[i].bounds.Center = Vector3(0.0f, 0.0f, 0.0f);
+			m_shrubs[i].bounds.Radius = 1.0f;
+			m_anythingChanged = true;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000E7140 size=371 name=?rva000E7140@W3DShrubBuffer@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -43,6 +43,8 @@ public:
 	bool rva002E0B30();					// 0x002E0B30 (LivingWorldLogic::rva002B4B83 calls it for each player)
 	LivingWorldArmy *findArmy(int id);			// 0x002E0A9F: the m_armies entry whose +0x20 id matches (LivingWorldLogic::findPlayerArmy 0x002B488E asks each player)
 	void removeArmy(LivingWorldArmy *army);		// 0x002E10BD: erase it from m_armies, then GameLogic::rva0023D007(army +0x78)
+	int getArmyCommandPoints();				// the command points of every army in m_armies, summed
+	int getUsedCommandPoints();				// the queued spawn cost plus getArmyCommandPoints
 	void OnUnitQueued(SpawnArmy *army);
 	void OnUnitDequeued(SpawnArmy *army);
 	void rva002E10BD(LivingWorldArmy *army);		// 0x002E10BD (LivingWorldLogic::destroyArmy 0x002B5B55 passes the army being destroyed)

@@ -12,6 +12,9 @@
 #include "GameClient/W3DHordeModelDraw.h"
 #include "GameClient/W3DHordeModelDrawModuleData.h"
 #include "Common/Xfer.h"
+#include "Common/INI/FieldParse.h"
+#include "GameLogic/Module/W3DModelDrawModuleData.h"
+extern const FieldParse s_hordeModelDrawFieldTable[];
 // FUNCTION: BFME2 0x0007894E size=61 name=?rva0007894E@W3DHordeModelDrawManager@@QAE_NPAVRva0007894EOuter@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0007898B size=21 name=?Rva0007898BClear@@YGXPAVRva000789A0Outer@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -114,6 +117,11 @@ Real W3DHordeModelDrawModuleData::getMaxAnimFrameDelta()
 // FUNCTION: BFME2 0x00079305 size=223 name=?parseLodOptions@W3DModelDrawModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000793E5 size=21 name=?buildFieldParse@W3DHordeModelDrawModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void W3DHordeModelDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_hordeModelDrawFieldTable, 0);
+	W3DModelDrawModuleData::buildFieldParse(parse);
+}
 
 // FUNCTION: BFME2 0x000793FA size=53 name=??1ShadowTypeInfo@Shadow@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -8,6 +8,7 @@
 #include <vector>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
+#include "WWMath/Vector3.h"
 #include "WWMath/SphereClass.h"
 class Xfer;
 class CameraClass;
@@ -15,7 +16,7 @@ class RenderObjClass;
 
 struct TShrub
 {
-	Coord3D location;					// +0x00
+	Vector3 location;					// +0x00
 	UnsignedByte m_unk0x0C[0x40 - 0x0C];
 	Int shrubType;						// +0x40
 	Bool visible;						// +0x44
@@ -41,9 +42,11 @@ public:
   void notifyShroudChanged();
   void updateShrubFades();
   void updateShrubFade(Int index);
+  void removeShrub(Int id);
   void setCullCameras(const std::vector<CameraClass *> &cameras);
 
   enum { MAX_SHRUBS = 2000, MAX_TYPES = 64 };
+  enum { DELETED_SHRUB_TYPE = -2 };
 
   UnsignedByte m_vegetationBase[0x1958 - 0x4];		// +0x4 W3DVegetationBufferBase storage
   TShrub m_shrubs[MAX_SHRUBS];				// +0x1958

@@ -1,7 +1,9 @@
 // platformsdk
 // cl: /O1
 #include "GameClient/AptOnlineLogin.h"
+#include "GameClient/GadgetCheckBox.h"
 #include "GameClient/GadgetComboBox.h"
+#include "GameClient/GadgetTextEntry.h"
 #include "GameClient/Keyboard.h"
 #include "GameClient/KeyDefs.h"
 
@@ -125,8 +127,27 @@ bool AptOnlineLogin::SetEmail(const UnicodeString &email)
 }
 
 // FUNCTION: BFME2 0x0056EBD0 size=132 name=?rva0056EBD0@AptOnlineLogin@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
+UnicodeString AptOnlineLogin::GetPassword()
+{
+	UnicodeString password = UnicodeString::TheEmptyString;
+	if (m_passwordEntry)
+		password = GadgetTextEntryGetText(m_passwordEntry);
+	return password;
+}
 
 // FUNCTION: BFME2 0x0056EC54 size=90 name=?rva0056EC54@AptOnlineLogin@@QAE_NABVUnicodeString@@_N@Z evidence=?:placeholder tier=A
+bool AptOnlineLogin::SetPassword(const UnicodeString &password, bool remember)
+{
+	bool textWasSet = false;
+	if (m_passwordEntry)
+	{
+		if (m_rememberInfo && remember)
+			GadgetCheckBoxSetChecked(m_rememberInfo, password.isNotEmpty());
+		GadgetTextEntrySetText(m_passwordEntry, password);
+		textWasSet = true;
+	}
+	return textWasSet;
+}
 
 // FUNCTION: BFME2 0x0056ECAE size=44 name=?Rva0056ECAEPick@@YAXPAH0@Z evidence=?:placeholder tier=A
 

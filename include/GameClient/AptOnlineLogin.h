@@ -35,6 +35,8 @@ public:
 private:
 	UnicodeString GetNickname();
 	bool SetEmail(const UnicodeString &email);
+	UnicodeString GetPassword();
+	bool SetPassword(const UnicodeString &password, bool remember);
 
 	GameSpyLoginPreferences m_preferences;
 	GameWindow *m_emailCombo;

@@ -94,6 +94,13 @@ bool LivingWorldPlayer::rva002E0B30()
 // FUNCTION: BFME2 0x002E0C2B size=61 name=?rva002E0C2B@Rva002E0C2B@@QAEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0C68 size=68 name=?rva002E0C68@Rva002E0C68@@QAEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getArmyCommandPoints()
+{
+	int total = 0;
+	for (unsigned int i = 0; i < m_armies.size(); ++i)
+		total += m_armies[i]->rva00318FBE();
+	return total;
+}
 
 // FUNCTION: BFME2 0x002E0CAC size=40 name=?rva002E0CAC@Rva002E0CD4@@QBEHXZ evidence=?:placeholder
 
@@ -108,6 +115,11 @@ bool LivingWorldPlayer::rva002E0B30()
 // FUNCTION: BFME2 0x002E0E9D size=90 name=?Rva002E0E9DAdjustHeap@@YAXPAPAXHHPAX1@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0F81 size=16 name=?rva002E0F81@Rva002E0C68@@QAEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getUsedCommandPoints()
+{
+	const int queued = m_queuedUnitCost;
+	return queued + getArmyCommandPoints();
+}
 
 // FUNCTION: BFME2 0x002E0F91 size=112 name=?SetColorIndex@LivingWorldPlayer@@QAEXH@Z evidence=N:ledger
 void LivingWorldPlayer::SetColorIndex(int index)
