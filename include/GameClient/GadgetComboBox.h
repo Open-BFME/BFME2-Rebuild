@@ -39,6 +39,7 @@ struct GadgetComboBoxData
 	GameWindow *m_editBox;		// +0x24 (GetEditBox reads it)
 	GameWindow *m_dropDownButton;	// +0x28 (a second child; name not yet confirmed)
 	GameWindow *m_listBox;		// +0x2C (GetListBox reads it)
+	UnsignedByte m_gap0x30[0x4];	// the struct is 0x34 bytes (the script parser template)
 };
 
 class BfmeKeyLC;

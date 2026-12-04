@@ -16,6 +16,25 @@ LivingWorld *TheLivingWorld = 0;
 // FUNCTION: BFME2 0x002BE7DB size=23 name=?rva002BE7DB@Rva002BE7DB@@QBEAAURva002BE7DBValue@@AAU2@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002BE7FA size=57 name=?rva002BE7FA@Rva002BE7FA@@QAEXII@Z evidence=?:placeholder tier=A
+void LivingWorld::setMode(UnsignedInt mode, UnsignedInt argument)
+{
+	if (mode == m_mode)
+		return;
+
+	m_mode = mode;
+	switch (mode)
+	{
+	case 0:
+		unknownSlot41(argument);
+		break;
+	case 1:
+		unknownSlot40(argument);
+		break;
+	case 3:
+		unknownSlot41(0);
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x002BE833 size=155 name=?rva002BE833@Rva002BE833@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 

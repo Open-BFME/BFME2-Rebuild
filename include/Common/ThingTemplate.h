@@ -26,6 +26,16 @@
 
 class AIUpdateModuleData;
 
+// The four Flammability values ThingTemplate keeps (0x10 bytes); FireLogicSystem copies
+// them into a grid cell (ChangeCellToObjectFlammability).
+struct ThingFlammability
+{
+	UnsignedShort m_fuel;			// +0x0
+	UnsignedInt m_field12;			// +0x4 low 12 bits
+	UnsignedInt m_burnLimit;		// +0x8 low 10 bits
+	UnsignedInt m_field8;			// +0xC low 8 bits
+};
+
 class INI;
 struct FieldParse;
 class WeaponTemplate;
@@ -181,7 +191,7 @@ public:
 	ModuleInfo m_drawModuleInfo;							// 0x2F0 Draw
 	ModuleInfo m_clientUpdateModuleInfo;							// 0x2FC ClientUpdate
 	ModuleInfo m_clientBehaviorModuleInfo;							// 0x308 ClientBehavior (BFME 2)
-	UnsignedByte m_flammability[0x10];							// 0x314 Flammability (parsed by parseFlammability)
+	ThingFlammability m_flammability;							// 0x314 Flammability (parsed by parseFlammability)
 	// 0x324 Prerequisites: parsePrerequisites 0x0033EBB5 clears it (vector::clear 0x0033EBAA ->
 	// erase 0x0033EB77) on an override load and refills it through INI::initFromINIMulti;
 	// getBuildFacilityTemplate reads it. Zero Hour's m_prereqInfo.

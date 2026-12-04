@@ -25,6 +25,7 @@ public:
 struct RegionOwnershipTable {
 	unsigned char m_unk0x00[0x2C];
 	_STL::vector<LivingWorldRegion *> m_regions; // +0x2C
+	void rva0020F5B3();
 	LivingWorldRegion *findRegionByID(Int regionID); // The search starts at the index equal to the ID
 };
 class LivingWorldRegionManager : public Snapshot, public LivingWorldTurnObserver
@@ -40,7 +41,7 @@ public:
 
 	RegionOwnershipTable *m_table; // +0x8
 	const _STL::vector<LivingWorldRegion *> *getRegions() const { return m_table ? &m_table->m_regions : NULL; }
-	unsigned char m_unk0x0C[0x10 - 0x0C];
+	Int m_activeBattleID; // +0xC (SetActiveBattleID stores it, OnTurnEnding clears it)
 	int m_selectedBattleKey; // +0x10 (getSelectedBattle 0x0020E6C0 looks it up in both lists)
 	_STL::vector<LivingWorldBattle *> m_pendingBattles; // +0x14 (SelectPendingBattle 0x0020E794, findPendingBattleByID 0x0020E501)
 	_STL::vector<LivingWorldBattle *> m_completedBattles; // +0x20 (findCompletedBattleByKey 0x0020E5FD)
@@ -49,6 +50,11 @@ public:
 	LivingWorldBattle *findPendingBattleByRegion(LivingWorldRegion *region); // 0x0020E57F: battle +0x24
 	LivingWorldBattle *findPendingBattleByKey(int key); // 0x0020E5BB: battle +0x34, 0 for key 0
 	LivingWorldBattle *findCompletedBattleByKey(int key); // 0x0020E5FD: the same over +0x20
+	void SetActiveBattleID(Int id, Int second);
+	void rva0020E6AD(); // SetActiveBattleID(0, 0)
+	LivingWorldBattle *rva0020E6B7(); // The pending battle for the active ID
+	void rva0020F483();
+	void rva0020F685();
 	LivingWorldBattle *getSelectedBattle(); // 0x0020E6C0: the +0x10 key, pending first
 	LivingWorldBattle *SelectPendingBattle(); // The first pending battle whose rva003F4831 is positive
 	LivingWorldRegion *rva0020EAF6(int index); // (LivingWorldLogic::getBattleRegion 0x002B2B2D passes the battle region index)

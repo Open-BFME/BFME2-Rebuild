@@ -705,6 +705,41 @@ Bool W3DView::slot27(Int waypointId)
 }
 
 // FUNCTION: BFME2 0x00086A94 size=152 name=?rva00086A94@Rva000869CF@@QAEXHHM@Z evidence=?:placeholder tier=A
+void TMoveAlongWaypointPathInfo::setEndAngles(Int startMode, Int endMode, Real angle)
+{
+	Real *last = &cameraAngle[numWaypoints + 2];
+	Real *angles = cameraAngle;
+	angles[1] = angle;
+	switch (endMode) {
+	case 0:
+		last[-1] = last[-2];
+		break;
+	case 1:
+		last[-1] = last[-2] - last[-3] + last[-2];
+		break;
+	case 2:
+		last[-2] = angle;
+		last[-1] = angles[2];
+		break;
+	default:
+		last[-1] = last[-2];
+		break;
+	}
+	switch (startMode) {
+	case 0:
+		angles[0] = angles[1];
+		break;
+	case 1:
+		angles[0] = angles[1] - angles[2] + angles[1];
+		break;
+	case 2:
+		angles[0] = last[-3];
+		break;
+	default:
+		angles[0] = angles[1];
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x00086B2C size=153 name=?rva00086B2C@Rva0089971@@UAEXHHMMHH@Z evidence=?:placeholder tier=A
 void TMoveAlongWaypointPathInfo::start(Int multiplier, Int milliseconds, Real easeIn, Real easeOut, Int wait, Int unk)

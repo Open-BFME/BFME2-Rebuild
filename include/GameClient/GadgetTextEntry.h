@@ -27,7 +27,7 @@ enum
 
 // The text entry's user data (GameWindow::winGetUserData): the edit and secret display strings, the validation flags,
 // the maximum length, the secret text flag and the cursor and the anchor of the selection are established; the rest is
-// not recovered.
+// not recovered. The struct is 0x28 bytes (the script parser's template).
 struct GadgetTextEntryData
 {
 	DisplayString *m_text;				// +0x00 (GadgetTextEntrySetFont)
@@ -39,6 +39,7 @@ struct GadgetTextEntryData
 	unsigned char m_gap0x13[0x1C - 0x13];
 	short m_charPos;		// +0x1C (HasSelection 0x00444016 compares it with the next word)
 	short m_conCharPos;		// +0x1E
+	unsigned char m_gap0x20[0x28 - 0x20];	// the script parser's template is 0x28 bytes
 };
 
 inline GadgetTextEntryData *getTextEntryData(GameWindow *window) { return (GadgetTextEntryData *)window->winGetUserData(); }

@@ -65,6 +65,9 @@ public:
 	void applyOptionPreferences();		// 0x0023576A
 	Bool setTimeOfDay(TimeOfDay tod);	// 0x002352BC
 
+	static void parseGameDataDefinition(INI *ini);	// 0x00237AB1
+	static const FieldParse s_fieldParseTable[];	// VA 0x00BE8520, 457 entries
+
 	static GlobalData *s_theOriginal;	// VA 0x00DFE75C
 
 	AsciiString m_mapName;                                 // +0xC MapName
@@ -122,7 +125,7 @@ public:
 	Bool m_livingWorldCampaignOverrride;                   // +0x8C LivingWorldCampaignOverrride
 	Int m_featherWater;                                    // +0x90 FeatherWater
 	Real m_downwindAngle;                                  // +0x94 DownwindAngle
-	Bool m_drawSkyBox;                                     // +0x98 DrawSkyBox
+	Real m_drawSkyBox;                                     // +0x98 DrawSkyBox; the ctor stores a float, parseGameDataDefinition keeps it across a reload
 	Real m_defaultCameraMinHeight;                         // +0x9C DefaultCameraMinHeight
 	Real m_defaultCameraMaxHeight;                         // +0xA0 DefaultCameraMaxHeight
 	Real m_defaultCameraPitchAngle;                        // +0xA4 DefaultCameraPitchAngle

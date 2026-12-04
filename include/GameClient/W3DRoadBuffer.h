@@ -4,8 +4,8 @@
 // +0x1D, isAngled +0x1E, isJoin +0x1F: updateCounts 0x000D5149); RoadSegment is 0xBC bytes (pt1 +0, pt2 +0x20, curve
 // radius +0x40, type +0x44, scale +0x48, width in texture +0x4C, unique id +0x50, visible +0x54, vertex count +0x58, vertex
 // pointer +0x5C, index count +0x60, index pointer +0x64, info +0x68 (0x44 bytes), bounds sphere +0xAC; stride 0xBC in
-// visibilityChanged 0x000D477C); RoadType is 0x24 bytes (BFME 2 inserts a dword before the unique id: unique id +0x18,
-// stacking order +0x20; adjustStacking 0x000D4941). W3DRoadBuffer: road types +0, roads +4, road count +8, initialized +0xC,
+// visibilityChanged 0x000D477C); RoadType is 0x24 bytes (two texture handles +0/+4, vertex buffer +8, index buffer +0xC, counts +0x10/+0x14, unique id +0x18,
+// stacking order +0x20; adjustStacking 0x000D4941, loadRoadsInVertexAndIndexBuffers 0x000D4FBB). W3DRoadBuffer: road types +0, roads +4, road count +8, initialized +0xC,
 // map +0x10, lights iterator +0x14, then the sizes the constructor 0x000DC568 stores (segments +0x34 = 500, vertices +0x38 =
 // 1000, indices +0x3C = 2000, types +0x40 = 8) and the update flag +0x4C. freeRoadBuffers clears the +0x18 texture asset.
 #pragma once
@@ -127,15 +127,18 @@ typedef char RoadSegmentSize[(sizeof(RoadSegment) == 0xBC) ? 1 : -1];
 class RoadType
 {
 public:
-	TextureClass *m_roadTexture;		// +0x00 roads texture
-	VertexBufferClass *m_vertexRoad;	// +0x04 road vertex buffer.
-	DX8IndexBufferClass *m_indexRoad;	// +0x08 indices defining the triangles for the road drawing.
-	int m_numRoadVertices;				// +0x0C number of vertices used in m_vertexRoad.
-	int m_numRoadIndices;				// +0x10 number of indices used in m_indexRoad.
-	int m_unk0x14;						// +0x14 BFME 2's insertion before the unique id (role not recovered)
+	TextureAsset m_roadTexture;			// +0x00 roads texture
+	TextureAsset m_secondTexture;		// +0x04 second texture handle (role not recovered)
+	VertexBufferClass *m_vertexRoad;	// +0x08 road vertex buffer.
+	DX8IndexBufferClass *m_indexRoad;	// +0x0C indices defining the triangles for the road drawing.
+	int m_numRoadVertices;				// +0x10 number of vertices used in m_vertexRoad.
+	int m_numRoadIndices;				// +0x14 number of indices used in m_indexRoad.
 	int m_uniqueID;						// +0x18 ID of the road type in INI.
 	bool m_isAutoLoaded;				// +0x1C
 	int m_stackingOrder;				// +0x20 order in the drawing. 0 drawn first, then 1 and so on.
+
+	RoadType();							// 0x000D4F2F
+	~RoadType();						// 0x000D4F4F
 
 	int getStacking() { return m_stackingOrder; }
 	void setStacking(int order) { m_stackingOrder = order; }

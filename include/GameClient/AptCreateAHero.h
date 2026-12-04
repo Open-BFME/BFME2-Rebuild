@@ -66,6 +66,7 @@ public:
 		virtual void show();
 		virtual void slot7(const char *action);
 
+		void rva005B2703(const char *);
 		void rva005B271E(const char *);
 		void rva005B278D(const char *);
 

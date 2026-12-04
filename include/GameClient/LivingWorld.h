@@ -58,8 +58,8 @@ public:
 	virtual void unknownSlot37() { m_unk0x24 = false; }	// 0x002886A2
 	virtual void unknownSlot38() { m_unk0x25 = false; }	// 0x0009D6F5
 	virtual void startCameraTransition(const Coord3D *position, Real value, Real fraction, UnsignedInt duration);	// slot 39, 0x002BEFE5
-	virtual void unknownSlot40(Bool value) = 0;	// leaf 0x0009AD4D
-	virtual void unknownSlot41(Bool value) = 0;	// leaf 0x0009AD78
+	virtual void unknownSlot40(UnsignedInt value) = 0;	// leaf 0x0009AD4D
+	virtual void unknownSlot41(UnsignedInt value) = 0;	// leaf 0x0009AD78
 	virtual Int unknownSlot42() const = 0;	// leaf 0x003F3FD2
 
 	void rva002BF652(LivingWorldRegion *region);	// Centres the view on the region

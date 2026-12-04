@@ -522,6 +522,62 @@ Bool parseTabControlData(char *token, WinInstanceData *instData, char *buffer, v
 	return TRUE;
 }
 // FUNCTION: BFME2 0x00315445 size=245 name=?getDataTemplate@@YAPAXPADPAH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+WindowScriptData getDataTemplate(char *type, Int *dataSize)
+{
+	static SliderData sData;
+	static GadgetComboBoxData cData;
+	static RadioButtonData rData;
+	static TextData tData;
+	static GadgetTextEntryData eData;
+	static TabControlData tcData;
+	static GadgetListBoxData lData;
+	WindowScriptData data;
+	Int size;
+
+	if (!strcmp(type, "VERTSLIDER") || !strcmp(type, "HORZSLIDER"))
+	{
+		size = sizeof(SliderData);
+		data = &sData;
+	}
+	else if (!strcmp(type, "SCROLLLISTBOX"))
+	{
+		size = sizeof(GadgetListBoxData);
+		data = &lData;
+	}
+	else if (!strcmp(type, "TABCONTROL"))
+	{
+		size = sizeof(TabControlData);
+		data = &tcData;
+	}
+	else if (!strcmp(type, "ENTRYFIELD"))
+	{
+		size = sizeof(GadgetTextEntryData);
+		data = &eData;
+	}
+	else if (!strcmp(type, "STATICTEXT"))
+	{
+		size = sizeof(TextData);
+		data = &tData;
+	}
+	else if (!strcmp(type, "RADIOBUTTON"))
+	{
+		size = sizeof(RadioButtonData);
+		data = &rData;
+	}
+	else if (!strcmp(type, "COMBOBOX"))
+	{
+		size = sizeof(GadgetComboBoxData);
+		data = &cData;
+	}
+	else
+		return NULL;
+
+	if (dataSize)
+		*dataSize = size;
+	// only the first word is cleared
+	memset(data, 0, sizeof(Int));
+	return data;
+}
 // FUNCTION: BFME2 0x0031553A size=644 name=?parseData@@YA_NPAPAXPAD1@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x003157BE size=128 name=?copyGadgetDrawData_Rva003157BE@@YAXPAVGameWindow@@0PAX11@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0031583E size=342 name=?parseScreenRect@@YA_NPAD0PAH111@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path

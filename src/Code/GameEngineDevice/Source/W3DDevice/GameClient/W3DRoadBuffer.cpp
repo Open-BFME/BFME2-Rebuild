@@ -9,6 +9,8 @@
 #include "WWMath/LineSegClass.h"
 #include "WWMath/Vector3.h"
 #include "WW3D2/VertexFormats.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include <math.h>
 #include <stdlib.h>
@@ -194,8 +196,29 @@ void W3DRoadBuffer::updateLighting()
 // FUNCTION: BFME2 0x000D4A7C size=5 name=?enable@Rva000D4A7COneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000D4F2F size=32 name=??0RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::RoadType() :
+	m_vertexRoad(NULL),
+	m_indexRoad(NULL),
+	m_numRoadVertices(0),
+	m_numRoadIndices(0),
+	m_uniqueID(-1),
+	m_isAutoLoaded(false),
+	m_stackingOrder(0)
+{
+}
 
 // FUNCTION: BFME2 0x000D4F4F size=108 name=??1RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::~RoadType()
+{
+	if (m_vertexRoad) {
+		m_vertexRoad->Release_Ref();
+		m_vertexRoad = NULL;
+	}
+	if (m_indexRoad) {
+		m_indexRoad->Release_Ref();
+		m_indexRoad = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000D4FBB size=275 name=?loadRoadsInVertexAndIndexBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -1025,6 +1048,20 @@ Bool W3DRoadBuffer::insertY(Vector2 loc, Int index1, Real scale)
 }
 
 // FUNCTION: BFME2 0x000D7753 size=91 name=?freeRoadBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::freeRoadBuffers(void)
+{
+	DX8DeviceLock device_lock;
+	if (m_roads) {
+		delete[] m_roads;
+		m_roads = NULL;
+	}
+	if (m_roadTypes) {
+		delete[] m_roadTypes;
+		m_roadTypes = NULL;
+	}
+	m_roadTexture.Clear();
+	m_initialized = false;
+}
 
 // FUNCTION: BFME2 0x000D77AE size=404 name=?allocateRoadBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 

@@ -119,8 +119,16 @@ LivingWorldBattle *LivingWorldRegionManager::findCompletedBattleByKey(int key)
 // FUNCTION: BFME2 0x0020E63F size=110 name=?SetActiveBattleID@LivingWorldRegionManager@@QAEXHH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020E6AD size=10 name=?rva0020E6AD@Rva0020E5BB@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020E6AD()
+{
+	SetActiveBattleID(0, 0);
+}
 
 // FUNCTION: BFME2 0x0020E6B7 size=9 name=?rva0020E6B7@Rva0020E6B7RegionManager@@QAEPAVRva003F468D@@XZ evidence=?:placeholder tier=A
+LivingWorldBattle *LivingWorldRegionManager::rva0020E6B7()
+{
+	return findPendingBattleByKey(m_activeBattleID);
+}
 
 // FUNCTION: BFME2 0x0020E6C0 size=22 name=?rva0020E6C0@LivingWorldRegionManager@@QAEPAVLivingWorldPendingBattle@@XZ evidence=?:placeholder tier=A
 LivingWorldBattle *LivingWorldRegionManager::getSelectedBattle()
@@ -320,6 +328,15 @@ void LivingWorldRegionManager::SetRegionReinforcements(Int regionIndex, Int a, I
 // FUNCTION: BFME2 0x0020FAEA size=87 name=?rva0020FAEA@Rva0020EE29@@QAEPAXPAMPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020FB41 size=74 name=?OnTurnEnding@LivingWorldRegionManager@@UAEXHH@Z evidence=N:ledger tier=A
+void LivingWorldRegionManager::OnTurnEnding(Int turn, Int phase)
+{
+	rva0020F685();
+	m_activeBattleID = 0;
+	m_selectedBattleKey = 0;
+	_STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+	for (UnsignedInt i = 0; i < regions.size(); ++i)
+		regions[i]->rva003F20E5(turn, phase);
+}
 
 
 // FUNCTION: BFME2 0x0020FB8B size=132 name=?rva0020FB8B@LivingWorldRegionManager@@QAEXPAVLivingWorldBattle@@@Z evidence=?:placeholder tier=A
@@ -335,6 +352,14 @@ void LivingWorldRegionManager::SetRegionReinforcements(Int regionIndex, Int a, I
 // FUNCTION: BFME2 0x00210202 size=200 name=?xfer@LivingWorldRegionManager@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002102CA size=68 name=?loadPostProcess@LivingWorldRegionManager@@UAEXXZ evidence=N:ledger tier=A
+void LivingWorldRegionManager::loadPostProcess()
+{
+	_STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+	for (UnsignedInt i = 0; i < regions.size(); ++i)
+		regions[i]->loadPostProcess();
+	rva0020F483();
+	m_table->rva0020F5B3();
+}
 
 
 // FUNCTION: BFME2 0x00210390 size=38 name=?rva00210390@Rva00210390@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
