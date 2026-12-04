@@ -163,16 +163,55 @@ Path::~Path()
 // FUNCTION: BFME2 0x003661FC size=737 name=?DoXfer@Path@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x003664F4 size=12 name=?rva003664F4@Rva00362461@@QAEXF@Z evidence=?:placeholder tier=B hypothesis:Z
+void PathfindCell::setZone(Short zone)
+{
+	m_unk0x08 = zone;
+}
 
 // FUNCTION: BFME2 0x00366500 size=45 name=?rva00366500@Rva00366500@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindCell::setLayer(Int layer)
+{
+	if (m_layer == layer)
+		return false;
+	m_layer = layer;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0036652D size=45 name=?rva0036652D@Rva00366500@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindCell::setConnectLayer(Int layer)
+{
+	if (m_connectLayer == layer)
+		return false;
+	m_connectLayer = layer;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0036655A size=7 name=?get@Rva0036655ALeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00366561 size=42 name=?rva00366561@Rva00366561@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindLayer::init(Int unk0x34, Int unk0x28)
+{
+	if (m_unk0x34 != 0 || m_areas != NULL)
+		return false;
+	m_unk0x2C = -1;
+	m_unk0x34 = unk0x34;
+	m_unk0x28 = unk0x28;
+	m_unk0x30 = false;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0036658B size=48 name=?rva0036658B@Rva0036658B@@QAE_NPAX0@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindLayer::init(PolygonTrigger *area, Int unk0x28)
+{
+	if (m_unk0x34 != 0 || m_areas != NULL)
+		return false;
+	m_areas = area;
+	m_unk0x2C = -1;
+	m_unk0x3C = area->m_polygon.m_elevation;
+	m_unk0x28 = unk0x28;
+	m_unk0x30 = false;
+	return true;
+}
 
 // FUNCTION: BFME2 0x003665BB size=16 name=?AddArea@PathfindLayer@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:Z
 void PathfindLayer::AddArea(void *area)
@@ -299,6 +338,16 @@ void PathfindLayer::releaseCells()
 // FUNCTION: BFME2 0x00366AE3 size=77 name=?AddWallConnectCell@PathfindLayer@@QAEXPBUICoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00366B30 size=71 name=?rva00366B30@Rva00366B30@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+Bool PathfindLayer::isPointInAreas(const Coord3D *pos)
+{
+	ICoord3D point((Int)pos->x, (Int)pos->y, (Int)pos->z);
+	for (PolygonTrigger *area = m_areas; area != NULL; area = area->m_nextLayerArea)
+	{
+		if (area->pointInTrigger(point))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00366B77 size=371 name=?ClassifyWallCells@PathfindLayer@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 

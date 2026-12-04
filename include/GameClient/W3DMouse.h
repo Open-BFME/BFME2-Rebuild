@@ -12,6 +12,10 @@ class W3DMouse : public Win32Mouse
 public:
 	W3DMouse();
 
+private:
+	void freePolygonAssets();
+
+public:
 	unsigned char m_unk0x6024[0x84];								// +0x6024..0x60A8
 };
 typedef char W3DMouseSize[(sizeof(W3DMouse) == 0x60A8) ? 1 : -1];

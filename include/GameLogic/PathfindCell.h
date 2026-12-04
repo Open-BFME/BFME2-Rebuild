@@ -111,6 +111,7 @@ public:
 	Bool setFlag22(Bool set);
 	Bool setFlag23(Bool set);								// 0x0052E0CE (provisional name): false when bit 23 already equals `set`
 	PathfindCell();											// 0x0052DFF2
+	void setZone(Short zone);								// 0x003664F4 (provisional name): stores the 16-bit field at +0x08
 	void rva0052DED3();										// 0x0052DED3, resets the cell then ReleaseInfo
 	Bool StartPathfind(Int unused);
 	void SetOpen(Bool open);

@@ -87,6 +87,7 @@ protected:
 class AIGuardReturnState : public AIInternalMoveToState
 {
 public:
+	AIGuardReturnState(StateMachine *machine);			// 0x00542EB1
 	AIGuardReturnState(StateMachine *machine, UnsignedInt name) : AIInternalMoveToState(machine, name) {}
 	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);			// slot 5, 0x0034BA5F (folded forwarder)

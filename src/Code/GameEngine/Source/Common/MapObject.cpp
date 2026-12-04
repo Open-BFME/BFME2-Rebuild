@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 
 #include "Common/MapObject.h"
+#include "Common/StaticNameKey.h"
 #include "Common/ThingTemplate.h"
 #include "GameClient/TerrainRoadType.h"
 #include "WW3D2/RenderObjClass.h"
@@ -106,6 +107,16 @@ const ThingTemplate *MapObject::getThingTemplate(void) const
 // FUNCTION: BFME2 0x0030E24E size=33 name=?rva0030E24E@Rva0030E09A@@QAEXPBURva0030E24ETemplate@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030E26F size=90 name=?countMapObjectsWithOwner@MapObject@@SAHABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+Int MapObject::countMapObjectsWithOwner(const AsciiString &n)
+{
+	Int count = 0;
+	for (MapObject *pMapObj = getFirstMapObject(); pMapObj; pMapObj = pMapObj->getNext())
+	{
+		if (pMapObj->getProperties()->getAsciiString(TheKey_originalOwner.key()) == n)
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x0030E2C9 size=35 name=?bfmeGoEYE@@YAXPAX@Z evidence=N:ledger tier=B hypothesis:K
 

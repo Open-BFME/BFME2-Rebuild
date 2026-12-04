@@ -29,5 +29,6 @@ extern StaticNameKey TheKey_playerAllies;				// 0x00DBDE54
 extern const StaticNameKey TheKey_multiplayerIsLocal;	// 0x00DBDE8C
 extern const StaticNameKey TheKey_playerColor;			// 0x00DBDE64 (Player::setColorsFromDict 0x002A9ACC)
 extern const StaticNameKey TheKey_playerNightColor;		// 0x00DBDE6C
+extern StaticNameKey TheKey_originalOwner;				// 0x00DBDC34 (MapObject::countMapObjectsWithOwner)
 
 #endif

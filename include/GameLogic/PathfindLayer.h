@@ -29,6 +29,7 @@
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
 
+class Coord3D;
 class PathfindCell;
 class PolygonTrigger;
 class Xfer;
@@ -46,6 +47,9 @@ public:
 	void AddArea(void *area);										// 0x003665BB (the map types the trigger as void *)
 	Bool DoBoundsOverlap(const IRegion2D *region);					// 0x003665CB
 	Bool rva0036666B();
+	Bool init(Int unk0x34, Int unk0x28);							// 0x00366561 (provisional name): claims an unused layer
+	Bool init(PolygonTrigger *area, Int unk0x28);					// 0x0036658B (provisional name): claims an unused layer for an area
+	Bool isPointInAreas(const Coord3D *pos);						// 0x00366B30 (provisional name)
 	void AddWallConnectCell(const ICoord2D *cell);
 	void ClassifyWallCells();
 	void ClassifyBridgeCells();

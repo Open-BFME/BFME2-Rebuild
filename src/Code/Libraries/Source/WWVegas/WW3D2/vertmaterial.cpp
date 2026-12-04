@@ -580,6 +580,31 @@ TextureMapperClass *ScreenMapperClass::Clone(void) const
 
 
 // FUNCTION: BFME2 0x0013DAE0 size=287 name=??0VertexMaterialClass@@QAE@ABV0@@Z evidence=N:ledger tier=A
+VertexMaterialClass::VertexMaterialClass(const VertexMaterialClass &src) :
+	Material(NULL),
+	Flags(src.Flags),
+	AmbientColorSource(src.AmbientColorSource),
+	EmissiveColorSource(src.EmissiveColorSource),
+	DiffuseColorSource(src.DiffuseColorSource),
+	UseLighting(src.UseLighting),
+	Name(src.Name, false),
+	UniqueID(src.UniqueID),
+	CRCDirty(true)
+{
+	for (int i = 0; i < MAX_STAGES; i++) {
+		Mapper[i] = NULL;
+		if (src.Mapper[i] != NULL) {
+			TextureMapperClass *mapper = src.Mapper[i]->Clone();
+			Set_Mapper(mapper, i);
+			mapper->Release_Ref();
+		}
+
+		UVSource[i] = src.UVSource[i];
+	}
+
+	Material = new D3DMATERIAL9;
+	memcpy(Material, src.Material, sizeof(D3DMATERIAL9));
+}
 
 // FUNCTION: BFME2 0x0013DC00 size=257 name=??4VertexMaterialClass@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
 VertexMaterialClass &VertexMaterialClass::operator=(const VertexMaterialClass &other)

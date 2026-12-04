@@ -270,6 +270,11 @@ void Debug_Statistics::Record_Draw_Call_Batch()
 // FUNCTION: BFME2 0x001296F0 size=10 name=?Rva001296F0Destroy@@YAXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00129BF0 size=139 name=??0StringClass@@QAE@ABV0@_N@Z evidence=N:ledger
+StringClass::StringClass(const StringClass &string, bool hint_temporary) : m_Buffer(m_EmptyString)
+{
+	if (hint_temporary || string.Get_Length() > 0) Get_String(string.Get_Length() + 1, hint_temporary);
+	(*this) = string;
+}
 
 // FUNCTION: BFME2 0x00129C80 size=175 name=??YStringClass@@QAEABV0@ABV0@@Z evidence=N:ledger
 const StringClass &StringClass::operator+=(const StringClass &string)

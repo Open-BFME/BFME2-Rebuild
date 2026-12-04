@@ -196,6 +196,30 @@ Bool aiGuardAttackedByEnemy(State *thisState, void *userData)
 }
 
 // FUNCTION: BFME2 0x00543163 size=451 name=??0AIGuardMachine@@QAE@PAVObject@@I@Z evidence=N:ledger tier=A
+AIGuardMachine::AIGuardMachine(Object *owner, UnsignedInt name) : StateMachine(owner, name, false),
+	m_targetToGuard(INVALID_ID),
+	m_teamToGuard(0),
+	m_areaToGuard(NULL)
+{
+	m_positionToGuard.zero();
+	m_unk0x54.zero();
+	m_unk0x60 = false;
+	m_unk0x64 = 0.0f;
+	m_nemesisToAttack = INVALID_ID;
+	m_guardMode = GUARDMODE_NORMAL;
+	m_unk0x70 = 0;
+	static const StateConditionInfo returnConditions[] =
+	{
+		{ aiGuardAttackedByEnemy, AI_GUARD_ATTACK_AGGRESSOR, NULL },
+		{ NULL, 0, NULL }
+	};
+	defineState(AI_GUARD_RETURN, new AIGuardReturnState(this), AI_GUARD_IDLE, AI_GUARD_INNER, returnConditions);
+	defineState(AI_GUARD_IDLE, new AIGuardIdleState(this), AI_GUARD_INNER, AI_GUARD_RETURN, returnConditions);
+	defineState(AI_GUARD_INNER, new AIGuardInnerState(this), AI_GUARD_OUTER, AI_GUARD_OUTER);
+	defineState(AI_GUARD_OUTER, new AIGuardOuterState(this), AI_GUARD_GET_CRATE, AI_GUARD_GET_CRATE);
+	defineState(AI_GUARD_GET_CRATE, new AIGuardPickUpCrateState(this), AI_GUARD_RETURN, AI_GUARD_RETURN);
+	defineState(AI_GUARD_ATTACK_AGGRESSOR, new AIGuardAttackAggressorState(this), AI_GUARD_RETURN, AI_GUARD_RETURN);
+}
 
 // FUNCTION: BFME2 0x00543326 size=212 name=?rva00543326@AIGuardMachine@@QBE?AVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Coord3D AIGuardMachine::findPositionToGuard() const

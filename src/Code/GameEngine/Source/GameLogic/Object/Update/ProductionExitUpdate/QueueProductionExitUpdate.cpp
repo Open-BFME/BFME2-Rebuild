@@ -17,6 +17,8 @@
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "WWMath/Matrix3D.h"
+#include "WWMath/Vector3.h"
 
 // Retail 0x004A0403: the rally point an object override asks for, or null.
 Object *bfmeQueryRallyOverride(Object *object, const Coord3D *position);
@@ -97,7 +99,7 @@ QueueProductionExitUpdate::QueueProductionExitUpdate(Thing *thing, const ModuleD
 	m_currentDelay = 0;
 	m_unk0x38 = 0.0f;
 	m_rallyPoint.zero();
-	const QueueProductionExitUpdateModuleData *data = (const QueueProductionExitUpdateModuleData *)m_moduleData;
+	const QueueProductionExitUpdateModuleData *data = static_cast<const QueueProductionExitUpdateModuleData *>(m_moduleData);
 	m_unk0x40 = (ObjectID)0;
 	m_hasRallyPoint = false;
 	m_currentBurstCount = 0;
@@ -144,6 +146,26 @@ ExitDoorType QueueProductionExitUpdate::reserveDoorForExit(const ThingTemplate *
 }
 
 // FUNCTION: BFME2 0x004A027A size=393 name=?getNaturalRallyPoint@QueueProductionExitUpdate@@UBE_NAAVCoord3D@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Bool QueueProductionExitUpdate::getNaturalRallyPoint(Coord3D &rallyPoint, Bool offset) const
+{
+	const QueueProductionExitUpdateModuleData *data = static_cast<const QueueProductionExitUpdateModuleData *>(m_moduleData);
+	Vector3 p;
+	const Coord3D *natural = &data->m_naturalRallyPoint;
+	p.Set(natural->x, natural->y, natural->z);
+
+	if (offset)
+	{
+		Vector3 push = p;
+		push.Normalize();
+		push *= 20.0f;
+		p += push;
+	}
+
+	const Matrix3D *transform = getObject()->getTransformMatrix();
+	Matrix3D::Transform_Vector(*transform, p, &p);
+	rallyPoint = *(const Coord3D *)&p;
+	return true;
+}
 
 // FUNCTION: BFME2 0x004A0403 size=280 name=?bfmeQueryRallyOverride@@YAPAVObject@@PAV1@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 

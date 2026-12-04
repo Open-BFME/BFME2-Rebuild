@@ -22,6 +22,8 @@ enum BridgeTowerType;
 class MapObject
 {
 public:
+	static MapObject **TheMapObjectListPtr;
+
 	virtual ~MapObject();
 
 	Bool getFlag(Int flag) const { return (m_flags & flag) ? true : false; }
@@ -37,6 +39,11 @@ public:
 	void verifyValidUniqueID(void);
 	static void fastAssignAllUniqueIDs(void);
 	static Int countMapObjectsWithOwner(const AsciiString &n);
+
+	// Retail reads the list head through a pointer to the head.
+	static MapObject *getFirstMapObject(void) { return *TheMapObjectListPtr; }
+	MapObject *getNext(void) { return m_nextMapObject; }
+	Dict *getProperties(void) { return &m_properties; }
 
 private:
 	MapObject *m_nextMapObject;				// fastAssignAllUniqueIDs follows it

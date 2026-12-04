@@ -5,12 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:Z
-#include "GameClient/Mouse.h"
+#include "GameClient/W3DMouse.h"
+#include "GameClient/Image.h"
 #include "WWLib/mutex.h"
 #include "GameClient/MouseThreadClass.h"
 
 static MutexClass mutex;
 static bool isThread;
+static const Image *cursorImages[Mouse::NUM_MOUSE_CURSORS];
 
 static MouseThreadClass thread;
 
@@ -36,6 +38,11 @@ void MouseThreadClass::Thread_Function()
 // FUNCTION: BFME2 0x00098E69 size=218 name=??0W3DMouse@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00098F43 size=15 name=?freePolygonAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void W3DMouse::freePolygonAssets()
+{
+	for (int i = 0; i < NUM_MOUSE_CURSORS; i++)
+		cursorImages[i] = 0;
+}
 
 // FUNCTION: BFME2 0x00098F52 size=111 name=?releaseD3DCursorTextures@W3DMouse@@AAE_NW4MouseCursor@@@Z evidence=N:ledger tier=B hypothesis:K
 

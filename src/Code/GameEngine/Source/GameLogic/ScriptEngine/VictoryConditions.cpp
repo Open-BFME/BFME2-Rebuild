@@ -15,6 +15,14 @@
 VictoryConditions *TheVictoryConditions = 0;
 
 // FUNCTION: BFME2 0x0041FE35 size=46 name=?areAllies@@YA_NPBVPlayer@@0@Z evidence=N:ledger tier=B hypothesis:K
+static bool areAllies(const Player *p1, const Player *p2)
+{
+	if (p1 != p2 &&
+		p1->getRelationship(p2->getDefaultTeam()) == ALLIES &&
+		p2->getRelationship(p1->getDefaultTeam()) == ALLIES)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x0041FE63 size=35 name=?rva0041FE63@VictoryConditions@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -101,12 +109,28 @@ VictoryConditions::VictoryConditions()
 }
 
 // FUNCTION: BFME2 0x004201CE size=7 name=?get@Rva004201CEByteField@@QBEEXZ evidence=?:placeholder tier=A
+bool VictoryConditions::amIObserver(void) const
+{
+	return m_isObserver;
+}
 
 // FUNCTION: BFME2 0x004201D5 size=11 name=?rva004201D5@Rva004201D5@@QBEEH@Z evidence=?:placeholder tier=A
+bool VictoryConditions::isPlayerDefeated(int slot) const
+{
+	return m_isDefeated[slot];
+}
 
 // FUNCTION: BFME2 0x004201E0 size=13 name=?set@Rva004201E0ByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
+void VictoryConditions::setForceSinglePlayerDefeat(bool force)
+{
+	m_forceSinglePlayerDefeat = force;
+}
 
 // FUNCTION: BFME2 0x004201ED size=13 name=?set@Rva004201EDByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
+void VictoryConditions::rva004201ED(bool value)
+{
+	m_unk0x91 = value;
+}
 
 // FUNCTION: BFME2 0x004201FA size=62 name=??1VictoryConditions@@UAE@XZ evidence=N:ledger tier=A
 

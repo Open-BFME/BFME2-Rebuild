@@ -144,6 +144,10 @@ const char *DebugExceptionhandler::GetExceptionType(struct _EXCEPTION_POINTERS *
 // FUNCTION: BFME2 0x0003CFB0 size=957 name=?ExceptionDlgProc@@YGHPAXIIJ@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0003D370 size=14 name=?rva0003D370@@YAPAXXZ evidence=?:placeholder
+const char *DebugGetBuildDate()
+{
+	return theDebug->GetBuildDate();
+}
 
 // FUNCTION: BFME2 0x0003D380 size=17 name=?EnumThreadWndProc@@YGHPAXJ@Z evidence=N:ledger
 int __stdcall EnumThreadWndProc(void *window, long param)
