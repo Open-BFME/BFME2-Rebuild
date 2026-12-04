@@ -29,6 +29,8 @@ public:
     virtual void draw();
     virtual void unknownTransitionSlot5();
     virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
 protected:
     int m_startFrame;
     int m_endFrame;

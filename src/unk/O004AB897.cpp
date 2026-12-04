@@ -78,6 +78,11 @@ Rva004ABA81Pair LargeGroupAudioUpdate::getPosition() const
 // FUNCTION: BFME2 0x004ABAB3 size=9 name=?get@Rva004ABAB3AddImm32Field@@QBEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004ABABC size=8 name=?getUnitWeight@LargeGroupAudioUpdate@@UAEGXZ evidence=N:ledger
+UnsignedShort LargeGroupAudioUpdate::getUnitWeight()
+{
+	const ModuleData *data = getModuleData();
+	return static_cast<const LargeGroupAudioUpdateModuleData *>(data)->m_unitWeight;
+}
 
 // FUNCTION: BFME2 0x004ABAC4 size=7 name=?get@Rva004ABAC4AddDwordField@@QBEHXZ evidence=?:placeholder
 

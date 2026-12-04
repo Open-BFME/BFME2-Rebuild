@@ -15,8 +15,20 @@
 #include "GameLogic/Object/LocomotorTemplate.h"
 
 // FUNCTION: BFME2 0x00548FC0 size=20 name=?bfmePush@Gen_0015A260@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void FormationRow::addUnit(Object *unit)
+{
+	if (m_count < MAX_FORMATION_ROW_UNITS)
+		m_units[m_count++] = unit;
+}
 
 // FUNCTION: BFME2 0x00548FD4 size=45 name=?AddUnit@FormationSquad@@QAEXPAUMid005490D2@@@Z evidence=N:ledger tier=B hypothesis:K
+void FormationSquad::AddUnit(Object *unit)
+{
+	unit->m_formationID = 0;
+	if (m_unitCount < MAX_FORMATION_UNITS)
+		m_units[m_unitCount++] = unit;
+	m_built = false;
+}
 
 // FUNCTION: BFME2 0x0054902C size=7 name=?get@Rva0054902CDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 

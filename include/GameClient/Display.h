@@ -127,6 +127,7 @@ public:
     void StartRenderThread(int);
     void Rva006F2890RegisterVideoBuffer(VideoBuffer *);
     void rva002B2466(float, float, float, float);
+    void rva0004263F(float, float, float, float, int);
     void rva0025C46E();
     void rva0025D9CB(bool);
     void rva0025D10F();

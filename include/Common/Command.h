@@ -51,6 +51,7 @@ public:
 	virtual ~Command();			// 0x002AE627 (deleting 0x002AF53E)
 
 	void Init(Int playerIndex, Bool flag);					// 0x002A71BC
+	void set(Int total, Int max);				// 0x002A738F
 	Int rva002A7461();							// 0x002A7461: the cap
 	Int getCommandPointsInUse(Int unused);	// 0x002A7389: returns m_pointsInUse (+8) and ignores its argument (ScriptActions 0x003C2CD8)
 	void addObjectBonusPoints(Object *obj);		// 0x002A7500

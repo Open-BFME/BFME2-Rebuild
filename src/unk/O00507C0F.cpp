@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/WeaponEffects/WeaponEffectNugget.h"
 #include "Common/Upgrade.h"
+#include "GameLogic/WeaponEffects/DamageNugget.h"
 // FUNCTION: BFME2 0x00507877 size=163 name=?friend_postProcessLoad@WeaponEffectNugget@@UAEXXZ evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-neighbour-pointers-mixed
 void WeaponEffectNugget::friend_postProcessLoad()
 {
@@ -38,6 +39,10 @@ void WeaponEffectNugget::friend_postProcessLoad()
 // FUNCTION: BFME2 0x00507929 size=7 name=?get@Rva00507929ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507930 size=7 name=?get@Rva00507930ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507943 size=21 name=?rva00507943@DamageNugget@@UAE_NPBXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+Bool DamageNugget::slot02(const ProjectileNuggetFireInfo *info, Int arg)
+{
+	return (WeaponEffectNugget::slot02(info, arg) ? true : false);
+}
 // FUNCTION: BFME2 0x0050797D size=20 name=?rva0050797D@DamageNugget@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x00507991 size=94 name=?rva00507991@DamageNugget@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x005079EF size=21 name=?isNotEqual@@YAHPBX0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class+pointers-mixed

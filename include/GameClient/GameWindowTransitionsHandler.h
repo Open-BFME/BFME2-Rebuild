@@ -91,6 +91,7 @@ public:
     int bfmeGetGroupTotalFrames(AsciiString groupName);   // The named group's length, 0 when there is none
     void setCoords(const ICoord2D *,const ICoord2D *);
     friend class TransitionGroup;
+    friend class ScreenFadeTransition;
 private:
     TransitionGroup *findGroup(AsciiString groupName);
     WindowTransitionMap m_transitionMap; //C,14 bytes

@@ -8,6 +8,9 @@
 // FUNCTION: BFME2 0x0051267F size=13 name=?set@Rva0051267FDwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0051268C size=94 name=??0_bfme_AptGameWindow@@QAE@PAX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005126F5 size=90 name=??1_bfme_AptGameWindow@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+_bfme_AptGameWindow::~_bfme_AptGameWindow()
+{
+}
 // FUNCTION: BFME2 0x0051274F size=136 name=?rva0051274F@_bfme_AptGameWindow@@QAEHHII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int _bfme_AptGameWindow::rva0051274F(int message, unsigned int data1, unsigned int data2)
 {

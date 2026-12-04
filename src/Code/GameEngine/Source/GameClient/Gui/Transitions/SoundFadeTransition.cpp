@@ -5,8 +5,31 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/INI.h"
 #include "GameClient/GameWindowTransitionStyles.h"
+#include "GameClient/GameWindowTransitionsHandler.h"
+#include <stddef.h>
+
+// The view names ViewsToFade reads, in bit order.
+static const char *s_viewNames[] = { "Tactical", "World", "Shell", NULL };
+
+const FieldParse SoundFadeTransition::m_fieldParseTable[] =
+{
+	{ "StartFrame", INI::parseInt, NULL, offsetof(SoundFadeTransition, m_startFrame) },
+	{ "EndFrame", INI::parseInt, NULL, offsetof(SoundFadeTransition, m_endFrame) },
+	{ "ViewsToFade", INI::parseBitString32, s_viewNames, offsetof(SoundFadeTransition, m_channelMask) },
+	{ "LeaveSilent", INI::parseBool, NULL, offsetof(SoundFadeTransition, m_keepVolume) },
+	{ NULL, NULL, NULL, 0 }
+};
+
 // FUNCTION: BFME2 0x0035D0DC size=87 name=?parseSoundFadeTransition@@YAXPAVINI@@PAUGen_00489270@@@Z evidence=N:ledger tier=A
+void parseSoundFadeTransition(INI *ini, TransitionWindow *window)
+{
+	SoundFadeTransition *transition = new SoundFadeTransition;
+	ini->initFromINI(transition, SoundFadeTransition::m_fieldParseTable);
+	transition->useEndFrameAsFrameLength();
+	window->setTransition(transition);
+}
 
 // FUNCTION: BFME2 0x0035D133 size=23 name=?reset@Rva0035D133@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 void SoundFadeTransition::init(GameWindow *win)

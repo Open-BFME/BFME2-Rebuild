@@ -29,6 +29,7 @@ public:
 
 	Int getMaxDepth() const;
 	Int getTotalWidth() const;
+	void addUnit(Object *unit);
 
 	Int m_count;
 	Object *m_units[MAX_FORMATION_ROW_UNITS];
@@ -38,6 +39,7 @@ class FormationSquad
 {
 public:
 	FormationSquad();
+	void AddUnit(Object *unit);
 	void SetSquadWidth(Int width);
 
 	Int m_rowCount;
