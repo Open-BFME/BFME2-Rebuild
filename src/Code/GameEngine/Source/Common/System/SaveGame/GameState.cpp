@@ -8,6 +8,7 @@
 
 #include "GameClient/MapCache.h"
 #include "Common/GlobalData.h"
+#include "Common/StringConcat.h"
 #include "GameLogic/FPModeScope.h"
 #include "GameNetwork/GameSlot.h"
 #include "GameLogic/GameLogic.h"
@@ -286,6 +287,10 @@ Int GameState::determineCurrentGameSaveFileMode()
 }
 
 // FUNCTION: BFME2 0x002DBF50 size=22 name=?length@AsciiStringPlusText@@QBEHXZ evidence=N:ledger tier=A
+int AsciiStringPlusText::length() const
+{
+	return m_string->getLength() + m_right.m_len;
+}
 
 // FUNCTION: BFME2 0x002DBF66 size=71 name=?Rva002DBF66Copy@@YAPAURva002DBF66Elem@@PAU1@00@Z evidence=?:placeholder tier=A
 
