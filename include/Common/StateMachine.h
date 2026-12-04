@@ -175,6 +175,8 @@ public:
 	void lock(const char *msg) { m_locked = true; }			// inline: AIStates.cpp stores the byte in place (AITunnelNetworkGuardState::update 0x00346487); 0x0026221D is an out-of-line copy
 	State *getCurrentState() const { return m_currentState; }	// AIGuardState::isAttack 0x00341D81 reads +4 in place
 	void unlock() { m_locked = false; }
+	// The current state's slot-15 query, or the constructor's flag when there is no state.
+	UnsignedByte bfmeQuery932C();
 	void setFlag(Bool flag) { m_flag = flag; }		// +0x3A (the constructor's Bool argument): AIChargeTargetState::onExit 0x0034BEC3 clears it in place
 	Bool isLocked() const { return m_locked; }
 	Object *getGoalObject();
