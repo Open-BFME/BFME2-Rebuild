@@ -60,6 +60,21 @@ AITactic *AIReturnTheRingTactic::create()
 }
 
 // FUNCTION: BFME2 0x005AB45B size=94 name=?findRingBearer@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
+Bool AIReturnTheRingTactic::findRingBearer()
+{
+	ObjectID *const *ids = TheSkirmishAIManager->rva002A8F24(m_player)->m_objectList->begin();
+	ObjectID *end = ids[1];
+	for (ObjectID *it = ids[0]; it != end; ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(*it);
+		if (object != NULL && !object->isEffectivelyDead() && object->testStatus(OBJECT_STATUS_HOLDING_THE_RING))
+		{
+			m_ringBearerID = *it;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005AB4B9 size=254 name=?buildReturnTeam@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
 

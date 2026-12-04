@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O2 /G7 /arch:SSE /DNOMINMAX /D_STLP_USE_STATIC_LIB /D_CRTIMP=
 // stlport46
 // bfmealloc_alloconly
@@ -19,6 +20,7 @@
 #define _CRTIMP
 #include "WW3D2/FontCharsClass.h"
 #include "WW3D2/Render2DSentenceClass.h"
+#include "WW3D2/Render2DClass.h"
 #include "WWMath/Vector3.h"
 #include "WW3D2/FontCharsClassGdiState.h"
 
@@ -170,6 +172,12 @@ Real WWMath::Min(Real a, Real b)
 // FUNCTION: BFME2 0x00154AF0 size=91 name=?bfmeTakeFT@BfmeThingFT@@QAEAAV1@PBV1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00154EC0 size=38 name=?Reset_Polys@Render2DSentenceClass@@QAEXXZ evidence=N:ledger tier=A
+void Render2DSentenceClass::Reset_Polys()
+{
+	for (int index = 0; index < m_renderers.Count(); index++) {
+		m_renderers[index].Renderer->Reset();
+	}
+}
 
 // FUNCTION: BFME2 0x00154EF0 size=18 name=?Set_Location@Render2DSentenceClass@@QAEXABVVector2@@@Z evidence=N:ledger tier=A
 void Render2DSentenceClass::Set_Location(const Vector2 &location)
