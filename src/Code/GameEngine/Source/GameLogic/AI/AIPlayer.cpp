@@ -39,6 +39,7 @@
 #include "GameLogic/PartitionFilterPlayerAffiliation.h"
 #include "GameLogic/Rva00261058.h"
 #include "GameLogic/Module/SupplyWarehouseDockUpdate.h"
+#include "GameLogic/Module/SupplyCenterDockUpdate.h"
 #include "GameLogic/PartitionFilterAcceptByKindOf.h"
 #include "GameLogic/PartitionFilterPlayer.h"
 #include "GameLogic/PartitionFilterOnMap.h"
@@ -52,6 +53,8 @@
 // Hypothesis rules: hypothesis:cohesion
 // The GameDifficulty transfer AIPlayer::xfer calls (retail 0x00305BEA, no map name yet).
 void XferGameDifficulty(Xfer *xfer, GameDifficulty *difficulty);
+// GameDifficulty's first three values (the enum itself is only forward-declared in the headers).
+enum { DIFFICULTY_EASY, DIFFICULTY_NORMAL, DIFFICULTY_HARD };
 // The empty kind-of mask (no header declares it).
 extern KindOfMaskType KINDOFMASK_NONE;
 
@@ -830,6 +833,39 @@ Object *AIPlayer::findSupplyCenter(Int minimumCash)
 // FUNCTION: BFME2 0x004F288C size=349 name=?queueDozer@AIPlayer@@MAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004F29E9 size=211 name=?checkForSupplyCenter@AIPlayer@@IAEXPAVBuildListInfo@@PAVObject@@@Z evidence=N:ledger tier=A
+void AIPlayer::checkForSupplyCenter(BuildListInfo *info, Object *bldg)
+{
+	if (info == NULL || bldg == NULL) return;
+
+	// if it is a supply center, I must have boxes
+	static const NameKeyType key_centerUpdate = TheNameKeyGenerator->nameToKey("SupplyCenterDockUpdate");
+	UpdateModule *module = bldg->findUpdateModule(key_centerUpdate);
+	SupplyCenterDockUpdate *centerModule = static_cast<SupplyCenterDockUpdate *>(module);
+	if (centerModule)
+	{
+		info->setSupplyBuilding(true);
+		Int desiredGatherers = 0;
+		const AISideInfo *resInfo = TheAI->getAiData()->m_sideInfo;
+		while (resInfo) {
+			if (resInfo->m_side.compare(m_player->getSide()) == 0) {
+				GameDifficulty difficulty = m_difficulty;
+				if (difficulty == DIFFICULTY_EASY) {
+					desiredGatherers = resInfo->m_easy;
+				}
+				if (difficulty == DIFFICULTY_NORMAL) {
+					desiredGatherers = resInfo->m_normal;
+				}
+				if (difficulty == DIFFICULTY_HARD) {
+					desiredGatherers = resInfo->m_hard;
+				}
+			}
+			resInfo = resInfo->m_next;
+		}
+		info->m_unk0x7C = -1;						// current gatherers
+		info->setSupplyBuilding(true);
+		info->m_unk0x78 = desiredGatherers + 1;		// desired gatherers; get a freebie with the supply depots.
+	}
+}
 
 // FUNCTION: BFME2 0x004F2ABC size=306 name=?guardSupplyCenter@AIPlayer@@QAEXPAVTeam@@H@Z evidence=N:ledger tier=A
 void AIPlayer::guardSupplyCenter(Team *team, Int minSupplies)

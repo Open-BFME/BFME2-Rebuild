@@ -15,6 +15,7 @@
 #include "WW3D2/SceneClass.h"
 #include "Common/DataChunk.h"
 #include <stdlib.h>
+#include <math.h>
 // FUNCTION: BFME2 0x000664BE size=49 name=?Rva006C5BE0@@YANNH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000664EF size=5 name=?enable@Rva000664EFOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x000664F4 size=21 name=?rva000664F4@BaseHeightMap@@QAEXPBUGapQuad@@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-callers
@@ -111,6 +112,41 @@ Bool BaseHeightMapRenderObjClass::isCliffCell(Real x, Real y)
 // FUNCTION: BFME2 0x0006730B size=115 name=?rva0006730B@BaseHeightMapRenderObjClass@@QAEEMM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006737E size=278 name=?evaluateAsVisibleCliff@BaseHeightMapRenderObjClass@@QAE_NHHM@Z evidence=N:ledger tier=A
+Bool BaseHeightMapRenderObjClass::evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad)
+{
+	// Distances from the origin corner to the other three cell corners; never changes.
+	static const Real distance[3] =
+	{
+		MAP_XY_FACTOR,
+		sqrt(2.0f) * MAP_XY_FACTOR,
+		MAP_XY_FACTOR,
+	};
+
+	WorldHeightMap *map = m_map;
+	UnsignedShort samples[4] =
+	{
+		map->getHeight(x, y),
+		map->getHeight(x + 1, y),
+		map->getHeight(x + 1, y + 1),
+		map->getHeight(x, y + 1),
+	};
+
+	Real heights[4] =
+	{
+		samples[0] * 0.0390625f,
+		samples[1] * 0.0390625f,
+		samples[2] * 0.0390625f,
+		samples[3] * 0.0390625f,
+	};
+
+	Bool anyImpassable = false;
+	for (Int i = 0; i < 3 && !anyImpassable; ++i) {
+		if (fabs((heights[i + 1] - heights[0]) / distance[i]) > tanImpassableRad) {
+			anyImpassable = true;
+		}
+	}
+	return anyImpassable;
+}
 
 // FUNCTION: BFME2 0x00067494 size=822 name=?CheckCorners@BaseHeightMapRenderObjClass@@QAEXHHHHHHPA_N0@Z evidence=N:ledger tier=A
 

@@ -485,8 +485,103 @@ Int PeerThreadClass::removeServerFromMap(_SBServer *server)
 }
 
 // FUNCTION: BFME2 0x0038A774 size=439 name=?findServer@PeerThreadClass@@QAEHPAU_SBServer@@@Z evidence=N:ledger tier=A
+Int PeerThreadClass::findServer(_SBServer *server)
+{
+	char tmp[10] = "";
+	const char *newName = SBServerGetStringValue(server, "gamename", tmp);
+	UnsignedInt newPrivateIP = SBServerGetPrivateInetAddress(server);
+	UnsignedShort newPrivatePort = SBServerGetPrivateQueryPort(server);
+	UnsignedInt newPublicIP = SBServerGetPublicInetAddress(server);
+
+	_STL::deque<_SBServer *> serversToRemove;
+
+	for (_STL::map<Int, _SBServer *>::iterator it = m_stagingServers.begin(); it != m_stagingServers.end(); ++it)
+	{
+		if (it->second == server)
+			return it->first;
+
+		if (!SBServerHasBasicKeys(it->second))
+		{
+			serversToRemove.push_back(it->second);
+			continue;
+		}
+
+		const char *oldName = SBServerGetStringValue(it->second, "gamename", tmp);
+		UnsignedInt oldPrivateIP = SBServerGetPrivateInetAddress(it->second);
+		UnsignedShort oldPrivatePort = SBServerGetPrivateQueryPort(it->second);
+		UnsignedInt oldPublicIP = SBServerGetPublicInetAddress(it->second);
+		if (!strcmp(oldName, newName) && oldPrivateIP == newPrivateIP && oldPublicIP == newPublicIP && oldPrivatePort == newPrivatePort)
+			serversToRemove.push_back(it->second);
+	}
+
+	while (!serversToRemove.empty())
+	{
+		_SBServer *oldServer = serversToRemove.front();
+		serversToRemove.pop_front();
+		PeerResponse resp;
+		resp.peerResponseType = PeerResponse::PEERRESPONSE_STAGINGROOM;
+		resp.stagingRoom.id = removeServerFromMap(oldServer);
+		resp.stagingRoom.action = PEER_REMOVE;
+		resp.stagingRoom.isStaging = true;
+		resp.stagingRoom.percentComplete = -1;
+		TheGameSpyPeerMessageQueue->addResponse(resp);
+	}
+
+	return addServerToMap(server);
+}
+
 
 // FUNCTION: BFME2 0x0038AAEB size=662 name=??0PeerThreadClass@@QAE@PAVMutexClass@@@Z evidence=N:ledger tier=A
+PeerThreadClass::PeerThreadClass(MutexClass *queueMutex)
+	: ThreadClass(0)
+{
+	m_queueMutex = queueMutex;
+	m_hasPassword = false;
+	m_unk0x15C = false;
+	m_roomJoined = false;
+	memset(&m_unk0x130[0], 0, 16);
+	m_unk0x130[4] = m_unk0x130[5] = 0;
+	memset(&m_unk0x130[6], 0, 16);
+	m_unk0x130[10] = 0;
+	m_ladderPort = 0;
+	m_unk0x290 = 0;
+	m_unk0x23C[2] = 0;
+	m_unk0x23C[0] = 1;
+	m_unk0x23C[1] = 8;
+	m_qmGroupRoom = 0;
+	m_sawEndOfEnumPlayers = m_sawMatchbot = false;
+	m_unk0x8C = false;
+	m_qmStatus = QM_IDLE;
+	m_isConnecting = m_isConnected = false;
+	m_unk0x90 = 0;
+	m_groupRoomID = m_profileID = 0;
+	m_nextStagingServer = 1;
+	m_stagingServers.clear();
+	m_pingStr = "";
+	m_mapName = "";
+	m_ladderIP = "";
+	m_isHosting = false;
+	m_unk0xC0 = 0;
+	m_unk0xC4 = "openstaging";
+	for (Int i = 0; i < 8; ++i)
+	{
+		m_playerNames[i] = "";
+		m_playerColors[i] = 0;
+		m_playerHandicaps[i] = 0;
+		m_playerFactions[i] = 0;
+		m_playerLosses[i] = 0;
+		m_playerProfileID[i] = 0;
+		m_playerWins[i] = 0;
+	}
+	m_unk0x49C = false;
+	m_unk0x4A0 = 0;
+	m_unk0x4A4 = 0;
+	m_unk0x4A8 = false;
+	memset(&m_unk0x23C[3], 0, 0x28);
+	m_unk0x23C[13] = 0;
+	m_unk0x94 = false;
+}
+
 
 // FUNCTION: BFME2 0x0038ADE2 size=327 name=??1PeerThreadClass@@UAE@XZ evidence=N:ledger tier=A
 
@@ -903,6 +998,11 @@ int QRCountCallback(PEER peer, qr2_key_type type, void *param)
 
 
 // FUNCTION: BFME2 0x0038DF4C size=126 name=??1GameSpyPeerMessageQueue@@UAE@XZ evidence=N:ledger tier=A
+GameSpyPeerMessageQueue::~GameSpyPeerMessageQueue()
+{
+	endThread();
+}
+
 
 // FUNCTION: BFME2 0x0038DFCA size=98 name=?getResponse@GameSpyPeerMessageQueue@@UAE_NAAVPeerResponse@@@Z evidence=N:ledger tier=A
 Bool GameSpyPeerMessageQueue::getResponse(PeerResponse &resp)

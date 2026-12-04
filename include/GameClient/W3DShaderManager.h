@@ -129,6 +129,7 @@ public:
 	virtual Int init(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 	virtual Bool setup(FilterModes mode);
+	virtual void reset(void);
 
 protected:
 	enum

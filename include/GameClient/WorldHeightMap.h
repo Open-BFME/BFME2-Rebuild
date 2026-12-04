@@ -39,6 +39,19 @@ public:
 	virtual Int read(UnsignedByte *buffer, Int numBytes) = 0;
 };
 
+// One bitmap's worth of terrain tiles; readTexClass fills these in.
+struct TXTextureClass
+{
+	char m_unrecovered00[4];
+	Int m_firstTile;
+	Int m_numTiles;
+	char m_unrecovered0C[0x14 - 0x0C];
+	AsciiString m_name;
+	char m_unrecovered18[0x28 - 0x18];
+};
+
+enum { NUM_TEXTURE_CLASSES = 0x200 };
+
 class WorldHeightMap : public RefCountClass
 {
 public:
@@ -68,6 +81,11 @@ public:
 	UnsignedShort *m_data;
 	std::vector<UnsignedByte> m_cellFlipState;
 	Int m_flipStateWidth;
+	char m_unrecovered38[0x98 - 0x38];
+	Short *m_tileNdxes;
+	char m_unrecovered9C[0x80C8 - 0x9C];
+	Int m_numTextureClasses;
+	TXTextureClass m_textureClasses[NUM_TEXTURE_CLASSES];
 
 	static TileData *m_alphaTiles[12];
 
@@ -91,6 +109,9 @@ typedef char WorldHeightMapWidthOffset[(offsetof(WorldHeightMap, m_width) == 0x0
 typedef char WorldHeightMapBorderOffset[(offsetof(WorldHeightMap, m_borderSize) == 0x10) ? 1 : -1];
 typedef char WorldHeightMapDataSizeOffset[(offsetof(WorldHeightMap, m_dataSize) == 0x20) ? 1 : -1];
 typedef char WorldHeightMapDataOffset[(offsetof(WorldHeightMap, m_data) == 0x24) ? 1 : -1];
+typedef char WorldHeightMapTileNdxesOffset[(offsetof(WorldHeightMap, m_tileNdxes) == 0x98) ? 1 : -1];
+typedef char WorldHeightMapTextureClassCountOffset[(offsetof(WorldHeightMap, m_numTextureClasses) == 0x80C8) ? 1 : -1];
+typedef char WorldHeightMapTextureClassesOffset[(offsetof(WorldHeightMap, m_textureClasses) == 0x80CC) ? 1 : -1];
 typedef char WorldHeightMapFlipWidthOffset[(offsetof(WorldHeightMap, m_flipStateWidth) == 0x34) ? 1 : -1];
 
 #endif

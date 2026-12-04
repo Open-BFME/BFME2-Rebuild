@@ -188,6 +188,7 @@ public:
 	void rva00208BCD(const AsciiString &name, AsciiString other);	// 0x00208BCD (the team counterpart of rva00208A09)
 	Int *rva00208CF0(AsciiString name);	// 0x00208CF0 (the scoped Int that starts at -1, created on first use)
 	AsciiString *rva00208DB8(AsciiString name);	// 0x00208DB8 (the scoped string, created empty)
+	void rva00209811(const AsciiString &name, unsigned char value);	// 0x00209811 (sets the keyed byte flag, adding the key when it is new)
 	Int *rva00208E99(AsciiString name);	// 0x00208E99 (the scoped Int that starts at 0)
 	void addObjectToCache(Object *obj, const AsciiString &name);	// map: ?addObjectToCache@ScriptEngine@@QAEXPAVObject@@ABVAsciiString@@@Z
 	void setSequentialTimer(Object *obj, Int frames);	// 0x00203FCF

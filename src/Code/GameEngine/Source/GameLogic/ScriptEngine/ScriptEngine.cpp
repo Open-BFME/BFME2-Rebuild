@@ -1484,6 +1484,17 @@ Int *ScriptEngine::rva00208CF0(AsciiString name)
 }
 
 // FUNCTION: BFME2 0x00208DB8 size=225 name=?rva00208DB8@ScriptEngine@@QAEPAXVAsciiString@@@Z evidence=?:placeholder tier=A
+AsciiString *ScriptEngine::rva00208DB8(AsciiString name)
+{
+	AsciiString scoped = resolveName(name);
+	_STL::pair<AsciiString, AsciiString> key(scoped, name);
+	ScopedStringMap::iterator found;
+	{
+		AsciiString initial("");
+		found = m_livingWorldStrings.insert(_STL::make_pair(key, initial)).first;
+	}
+	return &found->second;
+}
 
 // FUNCTION: BFME2 0x00208E99 size=200 name=?rva00208E99@ScriptEngine@@QAEPAXVAsciiString@@@Z evidence=?:placeholder tier=A
 Int *ScriptEngine::rva00208E99(AsciiString name)
@@ -1745,6 +1756,14 @@ Bool ScriptEngine::evaluateConditions(Script *pScript, Team *thisTeam, Player *p
 	return testValue;
 }
 // FUNCTION: BFME2 0x00209811 size=132 name=?rva00209811@ScriptEngine@@QAEXABVAsciiString@@E@Z evidence=?:placeholder tier=A
+void ScriptEngine::rva00209811(const AsciiString &name, unsigned char value)
+{
+	_STL::map<AsciiString, unsigned char>::iterator found = m_keyedByteFlags.find(name);
+	if (found != m_keyedByteFlags.end())
+		found->second = value;
+	else
+		m_keyedByteFlags.insert(_STL::make_pair(name, value));
+}
 
 // FUNCTION: BFME2 0x00209ABE size=855 name=?reset@ScriptEngine@@UAEXXZ evidence=N:ledger tier=A
 

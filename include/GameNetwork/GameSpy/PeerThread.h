@@ -345,6 +345,7 @@ public:
 	void nickErrorCallback(void *peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
 	void stopHostingAlready(void *peer);								// 0x0038D526
 	_SBServer *findServerByID(Int id);									// 0x003896BD
+	Int findServer(_SBServer *server);									// 0x0038A774
 	Int addServerToMap(_SBServer *server);								// 0x00389F4A
 	Int removeServerFromMap(_SBServer *server);							// 0x0038A6DF
 	void getStatsFromRoom(void *peer, RoomType roomType);				// 0x0038E492
@@ -412,7 +413,7 @@ public:
 	_STL::wstring m_localStagingServerName;								// +0x284
 	Int m_unk0x290;														// +0x290
 	QMStatus m_qmStatus;												// +0x294
-	unsigned char m_qmInfo[0x1EC];										// +0x298 (a PeerRequest; the constructor calls 0x001EF661 on it)
+	PeerRequest m_qmInfo;												// +0x298 (the constructor calls 0x001EF661 on it, the destructor 0x001EF723)
 	Bool m_roomJoined;													// +0x484
 	unsigned char m_pad0x485[3];										// +0x485
 	Int m_qmGroupRoom;													// +0x488

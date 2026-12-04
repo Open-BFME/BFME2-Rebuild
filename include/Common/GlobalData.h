@@ -54,6 +54,7 @@ public:
 
 	virtual void init() {}
 	virtual void update() {}
+	virtual Bool attemptReload(Bool *needsRestart);	// slot4
 	virtual void reset();			// 0x00235736, primary table slot9
 	virtual const FieldParse *getFieldParse() const; // 0x002376C6, slot6
 

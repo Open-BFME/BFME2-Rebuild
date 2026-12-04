@@ -6,6 +6,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include <math.h>
+#include "WWMath/FloatToLong.h"
 #include "GameClient/WorldHeightMap.h"
 // FUNCTION: BFME2 0x000ABD00 size=25 name=?rva000ABD00@Rva000ABD00@@QAEHI@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -199,6 +201,32 @@ Bool Gen_0074BA50::bfmeBitA(Int xIndex, Int yIndex) const
 // FUNCTION: BFME2 0x000AEBC7 size=56 name=?walk@BfmeGridWM@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AEC4E size=224 name=?getTerrainNameAt@WorldHeightMap@@QAE?AVAsciiString@@MM@Z evidence=N:ledger tier=B hypothesis:K
+AsciiString WorldHeightMap::getTerrainNameAt(Real x, Real y)
+{
+	Int xIndex = Float_To_Long(floor(x / MAP_XY_FACTOR));
+	Int yIndex = Float_To_Long(floor(y / MAP_XY_FACTOR));
+	xIndex += m_borderSize;
+	yIndex += m_borderSize;
+	if (xIndex < 0)
+		xIndex = 0;
+	if (yIndex < 0)
+		yIndex = 0;
+	if (xIndex >= m_width)
+		xIndex = m_width - 1;
+	if (yIndex >= m_height)
+		yIndex = m_height - 1;
+	Int ndx = yIndex * m_width + xIndex;
+	if (ndx < 0 || ndx >= m_dataSize)
+		return AsciiString::TheEmptyString;
+	Int tileNdx = m_tileNdxes[ndx];
+	tileNdx = tileNdx >> 2;
+
+	for (Int i = 0; i < m_numTextureClasses; i++) {
+		if (tileNdx >= m_textureClasses[i].m_firstTile && tileNdx < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles)
+			return m_textureClasses[i].m_name;
+	}
+	return AsciiString::TheEmptyString;
+}
 
 // FUNCTION: BFME2 0x000AED2E size=428 name=?rva000AED2E@Rva000AED2EWorldHeightMapView@@QAEPAEHHHHHH@Z evidence=?:placeholder tier=B hypothesis:K
 

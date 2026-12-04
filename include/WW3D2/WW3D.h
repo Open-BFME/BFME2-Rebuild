@@ -15,6 +15,8 @@ class FrameGrabClass;
 class StaticSortListClass;
 class RenderObjClass;
 class RenderInfoClass;
+class SceneClass;
+class CameraClass;
 
 class WW3D
 {
@@ -30,6 +32,7 @@ public:
 		NPATCHES_GAP_FILLING_FORCE
 	};
 
+	static bool Render(SceneClass *scene, CameraClass *camera);		// 0x00118660
 	static bool Render(RenderObjClass &obj, RenderInfoClass &rinfo);
 	static bool Set_Render_Device(int dev = -1, int resx = -1, int resy = -1, int bits = -1, int windowed = -1, bool resize_window = false, bool reset_device = false, bool restore_assets = true);	// 0x00116F10
 	static bool Set_Next_Render_Device(void);					// 0x00116F50

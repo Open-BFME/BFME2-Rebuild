@@ -14,6 +14,10 @@
 // FUNCTION: BFME2 0x00377064 size=168 name=?rva00377064@Rva00377064@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0037710C size=14 name=?rva0037710C@Object@@QAEXW4ObjectStatusTypes@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void Object::rva0037710C(ObjectStatusTypes bit)
+{
+	rva00346C53(bit, false);
+}
 
 // FUNCTION: BFME2 0x0037711A size=866 name=?Rva0037711ADoSetRallyPoint@@YA_NPAVObject@@PBVCoord3D@@_N0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 

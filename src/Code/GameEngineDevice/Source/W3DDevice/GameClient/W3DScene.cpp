@@ -15,6 +15,7 @@
 #include "GameClient/W3DDynamicLight.h"
 #include "WWMath/wwmath.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/WW3D.h"
 #include "Common/GlobalData.h"
 #include "GameClient/WeatherSetting.h"
 
@@ -74,6 +75,12 @@ void RTS3DScene::doRender(CameraClass *camera)
 }
 
 // FUNCTION: BFME2 0x0006ED55 size=26 name=?draw@Rva0006ED55@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void RTS3DScene::draw()
+{
+	if (m_camera) {
+		WW3D::Render(this, m_camera);
+	}
+}
 
 // FUNCTION: BFME2 0x0006EDE3 size=10 name=?setDisconnectSlot@NetDisconnectPlayerCommandMsg@@QAEXE@Z evidence=N:ledger tier=B hypothesis:K
 void NetDisconnectPlayerCommandMsg::setDisconnectSlot(UnsignedByte slot) {
@@ -99,6 +106,12 @@ void RTS2DScene::doRender(CameraClass *camera)
 }
 
 // FUNCTION: BFME2 0x0006EE46 size=23 name=?rva0006EE46@Rva0006EE46@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void RTS2DScene::draw()
+{
+	if (m_camera) {
+		WW3D::Render(this, m_camera);
+	}
+}
 
 // FUNCTION: BFME2 0x0006EFC8 size=102 name=?rva0006EFC8@Rva0006EFC8@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
 

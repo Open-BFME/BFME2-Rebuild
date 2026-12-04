@@ -8,6 +8,7 @@
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DShaderManager.h"
+#include "WW3D2/dxwrapper.h"
 #include <d3d9.h>
 
 // FUNCTION: BFME2 0x000FB9D4 size=59 name=?init@ScreenBWFilter@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
@@ -103,6 +104,11 @@ Bool ScreenMotionBlurFilter::setup(FilterModes mode)
 }
 
 // FUNCTION: BFME2 0x000FD551 size=57 name=?reset@Rva000FBA4ASecondary@@UAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void ScreenMotionBlurFilter::reset(void)
+{
+	DXWrapper::Set_Texture(0, 0);
+	DXWrapper::Invalidate_Cached_Render_States();
+}
 
 // FUNCTION: BFME2 0x000FD5B7 size=1386 name=?postRender@ScreenMotionBlurFilter@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=N:ledger tier=B hypothesis:Z
 

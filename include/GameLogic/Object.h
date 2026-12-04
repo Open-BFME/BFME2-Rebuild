@@ -595,6 +595,7 @@ public:
 	Bool rva0023D3A7() const;								// 0x0023D3A7
 	void rva0023D3AF(void *arg);								// 0x0023D3AF
 	void rva00346C53(ObjectStatusTypes bit, Bool set);			// 0x00346C53
+	void rva0037710C(ObjectStatusTypes bit);			// 0x0037710C: rva00346C53(bit, false)
 	void rva00294C1A(Object *victim, Bool flag, Real amount);	// 0x00294C1A
 	void setModelConditionStateForHorde(ModelConditionFlagType flag);
 	void clearModelConditionStateForHorde(ModelConditionFlagType flag);
