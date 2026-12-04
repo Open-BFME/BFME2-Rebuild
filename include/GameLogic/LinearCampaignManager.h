@@ -25,6 +25,20 @@
 class Xfer;
 class LinearCampaignMissionList;
 
+// Cursor over an array of fixed-stride (0xAC byte) records.
+struct GapRecord
+{
+	char data[0xAC];
+};
+
+struct GapRecordCursor
+{
+	GapRecord *position;
+};
+
+void advanceCursor(GapRecordCursor &cursor, Int count);
+Int cursorDistance(const GapRecordCursor &from, const GapRecordCursor &to);
+
 // The campaign the manager owns and transfers through its xfer.
 class LinearCampaign : public Snapshot
 {

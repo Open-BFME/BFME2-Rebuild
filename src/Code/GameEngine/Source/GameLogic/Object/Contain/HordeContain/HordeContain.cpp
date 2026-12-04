@@ -297,6 +297,10 @@ void HordeContain::rva004690A9(const Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x004690C8 size=8 name=?disable@Rva004690C8ByteZeroSetter@@QAEXXZ evidence=?:placeholder tier=A
+void HordeContain::hordeSlot133()
+{
+	m_unk0x2C4 = false;
+}
 
 // FUNCTION: BFME2 0x004690D0 size=51 name=?rva004690D0@HordeContain@@UAEXH@Z evidence=?:placeholder tier=A
 
@@ -1075,6 +1079,22 @@ Bool HordeContain::rva0046B95E(Int arg)
 }
 
 // FUNCTION: BFME2 0x0046B9DC size=122 name=?rva0046B9DC@HordeContain@@UAE_NH@Z evidence=?:placeholder tier=A
+Bool HordeContain::rva0046B9DC(const UpgradeTemplate *upgrade)
+{
+	ContainmentListView riders = getContainList();
+	for (_STL::list<Object *>::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+	{
+		if ((*it)->affectedByUpgrade(upgrade))
+			return true;
+	}
+	for (_STL::set<Int>::const_iterator it = m_memberIDs.begin(); it != m_memberIDs.end(); ++it)
+	{
+		Object *member = TheGameLogic->findObjectByID((ObjectID)*it);
+		if (member->affectedByUpgrade(upgrade))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0046BA56 size=119 name=?rva0046BA56@HordeContain@@UAEXPAVObject@@H@Z evidence=?:placeholder tier=A
 
@@ -1864,6 +1884,10 @@ const char *HordeContain::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0046F7B9 size=16 name=?rva0046F7B9@HordeContain@@UAEPAVRva00469626HordeIface@@XZ evidence=?:placeholder tier=A
+HordeContainInterface *HordeContain::getHordeContainInterface()
+{
+	return this;
+}
 
 // FUNCTION: BFME2 0x0046F7C9 size=14 name=?rva0046F7C9@HordeContain@@UAEXPAVObject@@@Z evidence=?:placeholder tier=A
 void HordeContain::regatherUnit(Object *unit)

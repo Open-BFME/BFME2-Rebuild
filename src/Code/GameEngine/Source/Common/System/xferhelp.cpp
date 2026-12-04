@@ -10,6 +10,8 @@
 #include "Common/RandomValue.h"
 #include "Common/AsciiString.h"
 #include "Common/XferException.h"
+#include "Common/BitFlags.h"
+#include "Common/KindOf.h"
 #include "Common/ScienceStore.h"
 
 // FUNCTION: BFME2 0x00305F92 size=24 name=?XferDistributionType@@YAXPAVXfer@@PAH@Z evidence=N:ledger tier=B hypothesis:K
@@ -166,6 +168,13 @@ Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable)
 }
 
 // FUNCTION: BFME2 0x00306218 size=26 name=?getNameFromSingleBit@KindOfMaskType@@SAPBDH@Z evidence=N:ledger tier=B hypothesis:K
+
+const char *KindOfNameFromBit(Int bit)
+{
+	if (bit < 0 || (UnsignedInt)bit >= 218)
+		return NULL;
+	return KindOfMaskType::s_bitNameList[bit];
+}
 
 // FUNCTION: BFME2 0x00306232 size=204 name=?Rva00306232XferScience@@YAPAVXfer@@PAV1@PAW4ScienceType@@@Z evidence=?:placeholder tier=B hypothesis:K
 Xfer *XferScience(Xfer *xfer, ScienceType *science)

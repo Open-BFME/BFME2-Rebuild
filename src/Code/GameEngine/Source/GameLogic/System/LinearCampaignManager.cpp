@@ -90,8 +90,16 @@ bool FreelistPool::releaseChunks()
 }
 
 // FUNCTION: BFME2 0x001EAF9B size=21 name=?rva001EAF9B@@YAHABUGapRecordCursor@@0@Z evidence=?:placeholder tier=A
+Int cursorDistance(const GapRecordCursor &from, const GapRecordCursor &to)
+{
+	return to.position - from.position;
+}
 
 // FUNCTION: BFME2 0x001EAFB0 size=17 name=?advanceCursor@@YAXAAUGapRecordCursor@@H@Z evidence=N:ledger tier=A
+void advanceCursor(GapRecordCursor &cursor, Int count)
+{
+	cursor.position += count;
+}
 
 // FUNCTION: BFME2 0x001EAFFE size=37 name=?rva001EAFFE@Rva001EAFFE@@QAEAAVAsciiString@@H@Z evidence=?:placeholder tier=A
 

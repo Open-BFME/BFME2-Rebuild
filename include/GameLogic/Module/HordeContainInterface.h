@@ -109,7 +109,7 @@ public:
 	virtual Bool rva0046C71E() = 0;	// 40 0x0046C71E
 	virtual Bool rva0046C6E7() = 0;	// 41 0x0046C6E7
 	virtual void slot42(const Object *obj) = 0;	// 42 0x0046B925
-	virtual Bool rva0046B9DC(Int arg) = 0;	// 43 0x0046B9DC
+	virtual Bool rva0046B9DC(const UpgradeTemplate *upgrade) = 0;	// 43 0x0046B9DC
 	virtual Bool rva0046B95E(Int arg) = 0;	// 44 0x0046B95E
 	virtual Bool hordeSlot45(const UpgradeTemplate *upgrade) = 0;	// 45 0x00468CA3: returns slot 44 for the upgrade's mask index (+0x38); ScriptActions::doUnitReceiveUpgrade 0x003BE26D tests the Bool
 	virtual void rva0046E7E3(const UpgradeTemplate *upgrade, Bool flag) = 0;	// 46 0x0046E7E3

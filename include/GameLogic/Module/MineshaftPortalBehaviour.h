@@ -15,6 +15,7 @@
 
 class Thing;
 class ModuleData;
+class Object;
 class Waypoint;
 class Xfer;
 
@@ -42,6 +43,7 @@ public:
 	virtual Bool shouldDoOnBuildComplete() const { return true; }	// 0x0050B5C6
 
 	void Init();										// 0x00373373 removes the portal's waypoint
+	void addArrivingObject(Object *object);			// appends the object's ID to m_arrivingObjects
 	void createWaypoint();								// 0x003738F6
 
 	virtual ~MineshaftPortalBehaviour() { Init(); }		// COMDAT 0x0037343B

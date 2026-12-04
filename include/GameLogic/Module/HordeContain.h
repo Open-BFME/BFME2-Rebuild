@@ -134,6 +134,8 @@ public:
 	virtual void onRemoving(Object *obj);	// override: onRemoving slot 23 at +0x20 (0x00469E03)
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);	// override: ContainModuleInterface slot 38 at +0x20 (0x00469647; the map spells it slot38(Object *, int, int))
 	virtual Bool containSlot11();	// override: ContainModuleInterface slot 11 at +0x20 (0x00469626)
+	virtual HordeContainInterface *getHordeContainInterface();	// override: ContainModuleInterface slot 31 at +0x20 (0x0046F7B9; slot 30 shares it)
+	virtual const HordeContainInterface *getHordeContainInterface() const { return this; }
 	virtual Bool isPassengerAllowedToFire() const;	// override: ContainModuleInterface slot 45 at +0x20 (0x00469602)
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim);	// override: ContainModuleInterface slot 78 at +0x20 (0x00468D47)
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// override: iterateContained slot 68 at +0x20 (0x0046DD67)
@@ -184,7 +186,7 @@ public:
 	virtual Bool rva0046C71E();	// 40 0x0046C71E
 	virtual Bool rva0046C6E7();	// 41 0x0046C6E7
 	virtual void slot42(const Object *obj);	// 42 0x0046B925
-	virtual Bool rva0046B9DC(Int arg);	// 43 0x0046B9DC
+	virtual Bool rva0046B9DC(const UpgradeTemplate *upgrade);	// 43 0x0046B9DC
 	virtual Bool rva0046B95E(Int arg);	// 44 0x0046B95E
 	virtual Bool hordeSlot45(const UpgradeTemplate *upgrade);	// 45 0x00468CA3
 	virtual void rva0046E7E3(const UpgradeTemplate *upgrade, Bool flag);	// 46 0x0046E7E3

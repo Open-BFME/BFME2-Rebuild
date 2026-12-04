@@ -49,7 +49,7 @@ public:
 	void setConnectionState(Int first, Int second, Int cookie, Int state);
 	void processPlayerJoin(Int slot);
 	void processPlayerLeave(Int slot);
-	void reconnectPlayers(Int first, Int second, Int resetRetries);
+	void reconnectPlayers(Int first, Int second, Bool resetRetries);
 	void reconnectStalePairs();									// 0x005A6CA5 (reconnects the pairs whose last ping is older than 12 seconds)
 	void retryFailedPairs();										// 0x005A6D47 (reconnects the pairs whose retries ran over the limit)
 	void copyAddressesToSlots();									// 0x005A6A4C

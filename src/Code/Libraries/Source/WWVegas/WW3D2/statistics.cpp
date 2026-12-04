@@ -296,6 +296,12 @@ const StringClass &StringClass::operator+=(const StringClass &string)
 }
 
 // FUNCTION: BFME2 0x00129D30 size=176 name=?Get_Texture_Name@BFME2ParticleTextureHandle@@QBE?AVStringClass@@XZ evidence=N:ledger
+StringClass TextureBaseClass::Get_Texture_Name() const
+{
+	const char *name = m_factory ? m_factory->GetName() : 0;
+	StringClass result(name);
+	return result;
+}
 
 // FUNCTION: BFME2 0x00129DE0 size=108 name=?Record_Texture_Begin@@YAXXZ evidence=N:ledger
 void Record_Texture_Begin()

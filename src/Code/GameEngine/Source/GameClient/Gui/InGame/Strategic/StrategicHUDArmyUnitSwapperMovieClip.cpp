@@ -110,6 +110,9 @@ UnicodeString FormatCPString(int current, int maximum)
 }
 
 // FUNCTION: BFME2 0x005FD628 size=79 name=??1Impl@ArmyUnitSwapperMovieClip@StrategicHUD@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+StrategicHUD::ArmyUnitSwapperMovieClip::Impl::~Impl()
+{
+}
 
 // FUNCTION: BFME2 0x005FD677 size=91 name=?SetMoveDownButtonEnabled@Impl@ArmyUnitSwapperMovieClip@StrategicHUD@@QAEX_N@Z evidence=N:ledger tier=A
 void StrategicHUD::ArmyUnitSwapperMovieClip::Impl::SetMoveDownButtonEnabled(bool enabled)

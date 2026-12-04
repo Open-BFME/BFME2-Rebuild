@@ -177,7 +177,7 @@ void NAT::processPlayerLeave(Int slot)
 }
 
 // FUNCTION: BFME2 0x005A69C0 size=140 name=?reconnectPlayers@NAT@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:Z
-void NAT::reconnectPlayers(Int first, Int second, Int resetRetries)
+void NAT::reconnectPlayers(Int first, Int second, Bool resetRetries)
 {
 	if (!isReady())
 		return;
@@ -199,16 +199,11 @@ void NAT::reconnectPlayers(Int first, Int second, Int resetRetries)
 	if (!m_slotList[b]->isHuman())
 		return;
 	m_schema.reconnectPlayers(first, second, resetRetries);
+	m_NATState = 1;
 	if (a == m_localSlot)
-	{
-		m_NATState = 1;
 		m_hostKnown[b] = false;
-	}
 	else
-	{
-		m_NATState = 1;
 		m_hostKnown[a] = false;
-	}
 }
 
 // FUNCTION: BFME2 0x005A6A4C size=55 name=?rva005A6A4C@NAT@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z

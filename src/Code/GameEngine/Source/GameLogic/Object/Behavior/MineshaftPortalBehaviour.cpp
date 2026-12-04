@@ -44,6 +44,10 @@ static const FieldParse s_mineshaftPortalBehaviourModuleDataFieldParse[] =
 // FUNCTION: BFME2 0x00372D3A size=108 name=?Rva00372D3AFind@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00372DA6 size=5 name=?rva00372DA6@Rva00372DA6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void MineshaftPortalBehaviour::onBuildComplete()
+{
+	m_underConstruction = false;
+}
 
 // FUNCTION: BFME2 0x00372DAB size=13 name=?rva00372DAB@Rva00372DAB@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -68,6 +72,13 @@ void MineshaftPortalBehaviourModuleData::buildFieldParse(MultiIniFieldParse &par
 // FUNCTION: BFME2 0x00372F56 size=41 name=?rva00372F56@Rva00372F00@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00373096 size=96 name=??0MineshaftPortalBehaviour@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
+MineshaftPortalBehaviour::MineshaftPortalBehaviour(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	m_waypoint = NULL;
+	m_hasWaypoint = false;
+	m_underConstruction = true;
+}
 
 // FUNCTION: BFME2 0x003730F6 size=6 name=?Rva003730F6Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *MineshaftPortalBehaviour::GetSnapshotName() const
@@ -101,6 +112,10 @@ NameKeyType MineshaftPortalBehaviour::getModuleNameKey() const
 // FUNCTION: BFME2 0x00373411 size=6 name=?name@Rva00373411Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003734A4 size=28 name=?addArrivingObject@MineshaftPortalBehaviour@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:cohesion
+void MineshaftPortalBehaviour::addArrivingObject(Object *object)
+{
+	m_arrivingObjects.push_back(object->getID());
+}
 
 // FUNCTION: BFME2 0x003734C0 size=61 name=?reset@MineshaftPortalNetworkManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
