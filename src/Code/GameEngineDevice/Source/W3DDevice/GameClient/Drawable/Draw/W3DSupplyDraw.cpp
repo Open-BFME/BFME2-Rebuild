@@ -28,6 +28,12 @@ void W3DSupplyDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x000CAE43 size=56 name=??0W3DSupplyDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:Z
+W3DSupplyDraw::W3DSupplyDraw(Thing *thing, const ModuleData *moduleData) :
+	W3DScriptedModelDraw(thing, moduleData),
+	m_totalBones(-1),
+	m_lastNumberShown(0)
+{
+}
 
 // FUNCTION: BFME2 0x000CAE7B size=69 name=?getModuleNameKey@W3DSupplyDraw@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 NameKeyType W3DSupplyDraw::getModuleNameKey() const
