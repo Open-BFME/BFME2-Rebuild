@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/ExperienceLevel.h"
 #include "GameLogic/ExperienceLevelStore.h"
+#include "GameLogic/ExperienceScalarTable.h"
 
 // FUNCTION: BFME2 0x00288621 size=46 name=??MExperienceLevel@@QBE_NABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0028864F size=46 name=?rva0028864F@Overridable@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -62,6 +63,16 @@ Int ExperienceLevelStore::GetExperienceAwardForLevel(ExperienceLevelHandle handl
 // FUNCTION: BFME2 0x00288ABC size=54 name=?GetNextLevel@ExperienceLevelStore@@QBE?AUExperienceLevelHandle@@U2@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00288AF2 size=67 name=?FindExperienceScalarTableByName@ExperienceLevelStore@@QBEPAVExperienceScalarTable@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+ExperienceScalarTable *ExperienceLevelStore::FindExperienceScalarTableByName(const AsciiString &name) const
+{
+	for (UnsignedInt i = 0; i < m_scalarTables.size(); ++i)
+	{
+		ExperienceScalarTable *table = m_scalarTables[i];
+		if (table->m_name.compare(name) == 0)
+			return table;
+	}
+	return m_defaultScalarTable;
+}
 
 // FUNCTION: BFME2 0x00288C34 size=52 name=?FindExperienceLevelList@ExperienceLevelStore@@QBEPAVExperienceLevelList@@PBVExperienceTracker@@@Z evidence=N:ledger tier=A
 

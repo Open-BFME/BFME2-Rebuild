@@ -7,6 +7,7 @@
 #define BFME2_EXPERIENCELEVELSTORE_H
 
 #include "Common/GameType.h"
+#include <vector>
 #include "Common/AsciiString.h"
 
 class ExperienceTracker;
@@ -45,6 +46,10 @@ public:
 	Int ExperienceShortfall(const ExperienceTracker *tracker, Int level, Int *outValue) const;
 	// Experience left before the tracker reaches its next level; reports that level's value through outValue when given.
 	Int ExperienceUntilNextLevel(const ExperienceTracker *tracker, Int *outValue);
+
+	char m_unk00[0x14];
+	std::vector<ExperienceScalarTable *> m_scalarTables;				// 0x14
+	ExperienceScalarTable *m_defaultScalarTable;						// 0x20
 };
 
 extern ExperienceLevelStore *TheExperienceLevelStore;
