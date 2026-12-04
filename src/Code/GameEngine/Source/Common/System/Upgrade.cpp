@@ -13,6 +13,9 @@
 #include "Common/UpgradeMaskType.h"
 #include "Common/UnicodeString.h"
 #include "GameClient/InGameUI.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "Common/Player.h"
 // The reload-requested latch attemptRefresh and attemptReload share (VA 0x00DFEB64; the map's name).
 
 // The upgrade center singleton (retail VA 0x00DFEB60).
@@ -59,6 +62,15 @@ void Upgrade::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x0026EE30 size=112 name=?rva0026EE30@UpgradeTemplate@@QAEHPAX0@Z evidence=?:placeholder
+Int UpgradeTemplate::calcTimeToBuild(Player *player, Object *object) const
+{
+    if (player->getPlayerDifficulty()==3 && TheSkirmishAIManager->rva002A8AB1(player)!=0) {
+        Real *limit=&TheSkirmishAIManager->m_aiRevivalTimeDiscountLimit;
+        Real scale=(1.0f>*limit)?*limit:1.0f;
+        return (Int)((1.0f-scale)*m_buildTime*(Real)BfmeLogicFramesPerSecond);
+    }
+    return (Int)((Real)BfmeLogicFramesPerSecond*m_buildTime);
+}
 
 // FUNCTION: BFME2 0x0026EEA0 size=24 name=?rva0026EEA0@UpgradeCenter@@QBEPBVUpgradeTemplate@@H@Z evidence=?:placeholder
 const UpgradeTemplate *UpgradeCenter::findUpgradeByMaskIndex(int maskIndex) const

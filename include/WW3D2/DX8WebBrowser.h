@@ -39,6 +39,22 @@ struct __declspec(uuid("ee883b17-0778-4b18-a12b-e44c0d298412")) IFEBrowserEngine
 		return hr;
 	}
 
+	HRESULT DestroyBrowser(_bstr_t browsername)
+	{
+		HRESULT hr = raw_DestroyBrowser(browsername);
+		if (FAILED(hr))
+			_com_issue_errorex(hr, this, __uuidof(this));
+		return hr;
+	}
+
+	HRESULT Navigate(_bstr_t browsername, _bstr_t url)
+	{
+		HRESULT hr = raw_Navigate(browsername, url);
+		if (FAILED(hr))
+			_com_issue_errorex(hr, this, __uuidof(this));
+		return hr;
+	}
+
 	HRESULT SetUpdateRate(_bstr_t browsername, long updaterate)
 	{
 		HRESULT hr = raw_SetUpdateRate(browsername, updaterate);
@@ -64,7 +80,9 @@ class DX8WebBrowser
 public:
 	static void Shutdown();
 	static void CreateBrowser(const char *browsername, const char *url, int x, int y, int w, int h, int updateticks, LONG options, LPDISPATCH gamedispatch);
+	static void DestroyBrowser(const char *browsername);
 	static bool Is_Browser_Open(const char *browsername);
+	static void Navigate(const char *browsername, const char *url);
 
 private:
 	static HWND hWnd;

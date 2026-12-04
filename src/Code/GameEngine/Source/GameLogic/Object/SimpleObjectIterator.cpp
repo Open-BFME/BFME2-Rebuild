@@ -23,6 +23,19 @@
 // FUNCTION: BFME2 0x0054A1AB size=12 name=?advance@Rva0054A1ABStep@@QAEAAU1@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0054A82C size=75 name=?nextWithNumeric@Rva0054A82C@@QAEHPAH@Z evidence=?:placeholder tier=B hypothesis:K
+Object *SimpleObjectIterator::nextWithNumeric(Real *numeric)
+{
+	if (m_curClump != m_clumps.end())
+	{
+		if (numeric)
+			*numeric = m_curClump->m_numeric;
+		return (*m_curClump++).m_obj;
+	}
+
+	if (numeric)
+		*numeric = 0.0f;
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0054B7B7 size=69 name=??0SimpleObjectIterator@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 SimpleObjectIterator::SimpleObjectIterator()
@@ -30,12 +43,25 @@ SimpleObjectIterator::SimpleObjectIterator()
 }
 
 // FUNCTION: BFME2 0x0054B7FC size=8 name=?next@SimpleObjectIterator@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+Object *SimpleObjectIterator::next()
+{
+	return nextWithNumeric(NULL);
+}
 
 // FUNCTION: BFME2 0x0054B804 size=22 name=?first@SimpleObjectIterator@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+Object *SimpleObjectIterator::first()
+{
+	m_curClump = m_clumps.begin();
+	return nextWithNumeric(NULL);
+}
 
 // FUNCTION: BFME2 0x0054B81A size=54 name=??1SimpleObjectIterator@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0054BBB5 size=37 name=?insert@SimpleObjectIterator@@QAEXHM@Z evidence=N:ledger tier=B hypothesis:K
+void SimpleObjectIterator::insert(Object *obj, Real numeric)
+{
+	m_clumps.push_back(SimpleObjectIteratorClump(obj, numeric));
+}
 
 // FUNCTION: BFME2 0x0054C64A size=223 name=?sort@SimpleObjectIterator@@QAEXW4IterOrderType@@@Z evidence=N:ledger tier=B hypothesis:K
 void SimpleObjectIterator::sort(IterOrderType order)

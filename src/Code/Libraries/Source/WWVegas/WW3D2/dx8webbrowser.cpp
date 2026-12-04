@@ -51,6 +51,11 @@ void DX8WebBrowser::CreateBrowser(const char *browsername, const char *url, int 
 }
 
 // FUNCTION: BFME2 0x001776A0 size=109 name=?rva001776a0@@YAXPBD@Z evidence=?:placeholder tier=B hypothesis:Z
+void DX8WebBrowser::DestroyBrowser(const char *browsername)
+{
+	if (pBrowser)
+		pBrowser->DestroyBrowser(_bstr_t(browsername));
+}
 
 // FUNCTION: BFME2 0x00177710 size=135 name=?Is_Browser_Open@DX8WebBrowser@@SA_NPBD@Z evidence=N:ledger tier=B hypothesis:Z
 bool DX8WebBrowser::Is_Browser_Open(const char *browsername)
@@ -62,3 +67,9 @@ bool DX8WebBrowser::Is_Browser_Open(const char *browsername)
 
 
 // FUNCTION: BFME2 0x001777A0 size=133 name=?rva001777a0@@YAXPBD0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void DX8WebBrowser::Navigate(const char *browsername, const char *url)
+{
+	if (pBrowser == 0)
+		return;
+	pBrowser->Navigate(_bstr_t(browsername), _bstr_t(url));
+}

@@ -90,6 +90,7 @@ public:
 	static TileData *m_alphaTiles[12];
 
 	UnsignedByte *getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend);
+	UnsignedByte *getPointerToTileData(Int xIndex, Int yIndex, Int width, Int lodBias, UnsignedByte *dest, Int destPitch);
 };
 
 class Gen_0074BA50

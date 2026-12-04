@@ -198,8 +198,69 @@ void RadiusDecal::xferRadiusDecal(Xfer *xfer)
 // FUNCTION: BFME2 0x00330F98 size=647 name=?update@RadiusDecal@@QAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0033121F size=270 name=?createSelectionRadiusDecal@RadiusDecalTemplate@@QAEXUCoord3D@@IHPAVRadiusDecal@@M@Z evidence=N:ledger
+void RadiusDecalTemplate::createSelectionRadiusDecal(Coord3D pos, UnsignedInt selectedCount, Int color,
+	RadiusDecal *result, Real scale)
+{
+	if (m_texture.isEmpty() == true || selectedCount == 0 || m_minRadius == 0.0f || m_maxRadius == 0.0f)
+		return;
+
+	result->clear();
+	result->m_empty = false;
+
+	Shadow::ShadowTypeInfo info;
+	info.m_texture = m_texture;
+	info.m_texture2 = m_texture2;
+	info.m_allowUpdates = false;
+	info.m_allowWorldAlign = true;
+	info.m_type = m_style;
+	info.m_sizeX = getRadiusForSelectedUnits(selectedCount);
+	info.m_sizeY = info.m_sizeX;
+	info.m_offsetX = 0.0f;
+	info.m_offsetY = 0.0f;
+	info.m_scale = scale;
+
+	result->m_decal = TheProjectedShadowManager->addDecal(&info);
+	if (result->m_decal)
+	{
+		result->m_decal->setAngle(0.0f);
+		result->m_decal->setColor(color);
+		result->m_decal->setPosition(pos);
+		result->m_template = this;
+	}
+}
 
 // FUNCTION: BFME2 0x0033132D size=300 name=?createDeathDecal@RadiusDecalTemplate@@QAEXPBUCoord3D@@MPBIPAVRadiusDecal@@@Z evidence=N:ledger
+void RadiusDecalTemplate::createDeathDecal(const Coord3D *pos, Real angle, const UnsignedInt *color,
+	RadiusDecal *result)
+{
+	if (m_texture.isEmpty() == true || !pos || m_minRadius == 0.0f || m_maxRadius == 0.0f)
+		return;
+
+	result->clear();
+	result->m_empty = false;
+
+	Shadow::ShadowTypeInfo info;
+	info.m_texture = m_texture;
+	info.m_texture2 = m_texture2;
+	info.m_sizeX = m_maxRadius;
+	info.m_sizeY = m_maxRadius;
+	info.m_allowUpdates = true;
+	info.m_allowWorldAlign = true;
+	info.m_type = m_style;
+	info.m_offsetX = 0.0f;
+	info.m_offsetY = 0.0f;
+
+	result->m_decal = TheProjectedShadowManager->addDecal(&info);
+	if (result->m_decal)
+	{
+		result->m_decal->setAngle(angle);
+		result->m_decal->setColor(*color);
+		Coord3D decalPos;
+		decalPos.set(pos->x + info.m_offsetX, pos->y + info.m_offsetY, pos->z);
+		result->m_decal->setPosition(decalPos);
+		result->m_template = this;
+	}
+}
 
 // FUNCTION: BFME2 0x00331459 size=287 name=?createRadiusDecal@RadiusDecalTemplate@@QBEXABUCoord3D@@MPBVPlayer@@AAVRadiusDecal@@@Z evidence=N:ledger
 

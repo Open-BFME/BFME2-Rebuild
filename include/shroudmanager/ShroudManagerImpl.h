@@ -14,6 +14,7 @@ public:
 	CellShroudStatus GetShroudStatusForPlayer(Int playerIndex, const Coord3D *position) const;
 	Int bfmeCellX(Real x) const;
 	Int bfmeCellY(Real y) const;
+	Int bfmeCellExtent(Real extent) const;
 
 private:
 	Int m_mode;

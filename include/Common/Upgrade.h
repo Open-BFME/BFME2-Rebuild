@@ -31,6 +31,7 @@ public:
     virtual ~UpgradeTemplate();
     UpgradeTemplate &operator=(const UpgradeTemplate &);
     unsigned int calcCostToBuild(Player *,unsigned int) const;
+    int calcTimeToBuild(Player *,Object *) const;
     void friend_makeVeterancyUpgrade(VeterancyLevel);
     void friend_resolveSubUpgradeNames();
     void cacheButtonImage();
