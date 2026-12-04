@@ -66,6 +66,22 @@ const Vector3 *Geometry::SetVertex(int vertId, const Vector3 *vertex)
 // FUNCTION: BFME2 0x000EFD3D size=14 name=?rva000EFD3D@Rva000EFD3DInlineRecords@@QAEPAURva000EFD3DRecord52@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000EFD4B size=44 name=??0W3DShadowGeometryMesh@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DShadowGeometryMesh::W3DShadowGeometryMesh(void)
+{
+	m_meshIndex = -1;
+	m_mesh = NULL;
+	m_meshRobjIndex = 0;
+	m_verts = NULL;
+	m_polygonNormals = NULL;
+	m_numVerts = 0;
+	m_numParentVerts = 0;
+	m_numPolygons = 0;
+	m_parentVerts = NULL;
+	m_polyNeighbors = NULL;
+	m_numPolyNeighbors = 0;
+	m_parentGeometry = NULL;
+	m_useSharedNormals = FALSE;
+}
 
 // FUNCTION: BFME2 0x000EFD77 size=41 name=?allocateNeighbors@W3DShadowGeometryMesh@@IAE_NH@Z evidence=N:ledger tier=B hypothesis:K
 Bool W3DShadowGeometryMesh::allocateNeighbors(Int numPolys)

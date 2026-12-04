@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Common/GameAudio.h"
 #include "Common/UnicodeString.h"
 #include "GameClient/AptCallbackAdders.h"
 
@@ -20,6 +21,9 @@ public:
 	virtual void OnAllyPanelUnloaded(int index) = 0;
 	virtual void OnEnemyPanelLoaded(int index, int level, const AsciiString &name) = 0;
 	virtual void OnEnemyPanelUnloaded(int index) = 0;
+
+	void SetResult(int result);
+	void FadeOut();
 
 private:
 	Impl *m_impl;
@@ -44,6 +48,8 @@ public:
 	void OnAllyPanelUnloaded(const char *path);
 	void OnEnemyPanelUnloaded(const char *path);
 	void SetResult(int result);
+	void FadeOut();
+	void stopSound();
 
 private:
 	DynamicAutoResolveMovieClip *m_owner;
@@ -53,7 +59,7 @@ private:
 	AptCommandMapAdder m_commands;
 	int m_state;
 	int m_result;
-	unsigned int m_audioHandle;
+	AudioHandle m_audioHandle;
 };
 
 typedef char DynamicAutoResolveMovieClip_size[(sizeof(DynamicAutoResolveMovieClip) == 8) ? 1 : -1];

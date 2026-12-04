@@ -51,6 +51,20 @@ Int Rva0030B6A6Equal(const Rva0030B6A6Range *left, const Rva0030B6A6Range *right
 
 void Rva0030B31ASwap(Region2D *first, Region2D *second);	// swaps two rectangles
 
+class Rva0053863ESub
+{
+public:
+	Region2D run();
+	Real rva00538661();
+	void rva005386B7(Rva0053863ESub *that);
+	void rva0053856F();
+
+	_STL::vector<BfmeE8> m_points;
+	Region2D m_bounds;
+	Real m_unk0x1C;
+	Bool m_boundsDirty;
+};
+
 struct AreaPolygonBase
 {
 public:

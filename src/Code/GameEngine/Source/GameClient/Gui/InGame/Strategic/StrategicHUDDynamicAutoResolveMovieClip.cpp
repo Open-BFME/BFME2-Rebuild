@@ -45,6 +45,14 @@ void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnPanelUnloaded(const char
 }
 
 // FUNCTION: BFME2 0x005FBEBA size=30 name=?rva005FBEBA@Rva005FBEBA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::DynamicAutoResolveMovieClip::Impl::stopSound()
+{
+	if (TheAudio != NULL)
+	{
+		TheAudio->removeAudioEvent(m_audioHandle);
+		m_audioHandle = 1;
+	}
+}
 
 // FUNCTION: BFME2 0x005FBED8 size=157 name=?OnOpen@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -99,7 +107,15 @@ void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnEnemyPanelLoaded(const c
 }
 
 // FUNCTION: BFME2 0x005FC19E size=8 name=?rva005FC19E@Rva005FC19E@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::DynamicAutoResolveMovieClip::SetResult(int result)
+{
+	m_impl->SetResult(result);
+}
 
 // FUNCTION: BFME2 0x005FC1A6 size=8 name=?rva005FC1A6@Rva005FC1A6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::DynamicAutoResolveMovieClip::FadeOut()
+{
+	m_impl->FadeOut();
+}
 
 // FUNCTION: BFME2 0x005FC1CA size=26 name=?clear@Rva005FC1CA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
