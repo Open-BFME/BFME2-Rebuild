@@ -8,10 +8,11 @@
 #define BFME2_INIFILERECORDTABLE_H
 
 #include "Common/AsciiString.h"
+#include <stdio.h>
 
 struct INIFileRecord
 {
-	unsigned int m_fileId;		// +0x00
+	FILE *m_fileId;		// +0x00
 	int m_line;			// +0x04
 	int m_nameIndex;		// +0x08
 };
