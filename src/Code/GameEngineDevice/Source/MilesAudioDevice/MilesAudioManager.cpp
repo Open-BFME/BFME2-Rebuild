@@ -215,6 +215,10 @@ const char *getEnvironmentName(int type)
 // FUNCTION: BFME2 0x00051155 size=22 name=?vslot05@MilesAudioManager@@UAE_NXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0005116B size=8 name=?rva0005116B@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void MilesAudioManager::invalidateListenerPosition()
+{
+	m_listenerPositionInvalid = true;
+}
 
 // FUNCTION: BFME2 0x00051173 size=8 name=?reset@MilesAudioManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -263,8 +267,17 @@ void MilesAudioManager::notifyOf3DSampleCompletion()
 // FUNCTION: BFME2 0x000515A4 size=7 name=?rva000515A4@MilesAudioManager@@UBEEXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000515AB size=8 name=?rva000515AB@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::beginDeferredAudioStarts()
+{
+	m_deferAudioStarts = true;
+}
 
 // FUNCTION: BFME2 0x000515B3 size=20 name=?rva000515B3@MilesAudioManager@@UAEXH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::endDeferredAudioStarts(int skipFade)
+{
+	m_deferAudioStarts = false;
+	m_skipFadeOnResume = skipFade;
+}
 
 // FUNCTION: BFME2 0x000515C7 size=7 name=?get@Rva000515C7DwordField@@QBEHXZ evidence=?:placeholder tier=A
 

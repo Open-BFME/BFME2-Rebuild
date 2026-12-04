@@ -21,12 +21,21 @@ public:
 	void notifyOf2DSampleCompletion();
 	void notifyOf3DSampleCompletion();
 	unsigned int getProviderIndex(const AsciiString &providerName) const;
+	// AudioManager slots +0x58, +0x104 and +0x108 (GameAudio.h); written here as plain members.
+	void invalidateListenerPosition();	// 0x0005116B
+	void beginDeferredAudioStarts();	// 0x000515AB
+	void endDeferredAudioStarts(int skipFade);	// 0x000515B3
 
 private:
 	char m_baseAndEarlyFields[0x684];
 	unsigned int m_num2DSamplesPlaying; // 0x684
 	unsigned int m_num3DSamplesPlaying; // 0x688
-	char m_midFields[0x6cc - 0x68c];
+	char m_midFields[0x6ab - 0x68c];
+	bool m_listenerPositionInvalid; // 0x6AB update recalculates the microphone and clears it
+	bool m_deferAudioStarts; // 0x6AC
+	char m_pad0x6AD[3];
+	int m_skipFadeOnResume; // 0x6B0
+	char m_lateFields[0x6cc - 0x6b4];
 	ProviderInfo m_provider3D[MAX_HW_PROVIDERS]; // 0x6CC
 	unsigned int m_providerCount; // 0x9CC
 	unsigned int m_selectedProvider; // 0x9D0
