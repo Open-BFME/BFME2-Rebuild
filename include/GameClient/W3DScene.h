@@ -11,7 +11,7 @@
 
 class LightClass;
 class MaterialPassClass;
-class W3DDynamicLight;
+#include "GameClient/W3DDynamicLight.h"
 class W3DShroudMaterialPassClass;
 
 class RTS3DScene : public SimpleSceneClass, public SubsystemInterface

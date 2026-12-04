@@ -66,8 +66,8 @@ protected:
 public:
 	virtual Coord3D getLocation() const;		// slot 13, 0x0039D7DB
 	virtual Bool vslot14() const { return false; }	// slot 14, folded 0x0047A699
-	virtual Bool vslot15(Int) { return true; }	// slot 15, folded 0x005CB9FA
-	virtual Int vslot16(Int) { return 0; }		// slot 16, folded 0x005DAA6C
+	virtual Bool vslot15(Player *) { return true; }	// slot 15, folded 0x005CB9FA
+	virtual Int vslot16(Player *) { return 0; }		// slot 16, folded 0x005DAA6C
 
 public:
 	DLINK_ITERATOR<Object> iterate_TeamMemberList() const;	// 0x00263864 (COMDAT)

@@ -1597,11 +1597,11 @@ void TeamPrototype::updateState()
 // FUNCTION: BFME2 0x003A36D3 size=36 name=?rva003A36D3@Rva003A36D3@@UAEMH@Z evidence=?:placeholder tier=A
 Real AIBuildable::vslot8(Int value)
 {
-	return vslot9(value) / vslot10(value);
+	return vslot9((Player *)value) / vslot10(value);
 }
 
 // FUNCTION: BFME2 0x003A36F7 size=9 name=?rva003A36F7@Rva003ABEFD@@QAEMH@Z evidence=?:placeholder tier=A
-Real AIBuildable::vslot9(Int value)
+Real AIBuildable::vslot9(Player *value)
 {
 	return 0.0f;
 }

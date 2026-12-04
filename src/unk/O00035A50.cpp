@@ -268,7 +268,7 @@ void StringBase<char>::toLower()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>::allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)(aligned - 8);
 		if (m_data)
@@ -309,7 +309,7 @@ void StringBase<char>::toUpper()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>::allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)(aligned - 8);
 		if (m_data)
@@ -352,7 +352,7 @@ void StringBase<unsigned short>::toLower()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>::allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / 2u);
 		if (m_data)
@@ -394,7 +394,7 @@ void StringBase<unsigned short>::toUpper()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>::allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / 2u);
 		if (m_data)
@@ -460,7 +460,7 @@ void StringBase<CharT>::ensureUniqueBufferOfSize(int numCharsNeeded, bool preser
 		throw 1;
 	int actualBytes = (minBytes + 3) / 4 * 4;
 
-	Header *newData = (Header *)_STL::allocator<char>::allocate(actualBytes, (const void *)'str');
+	Header *newData = (Header *)_STL::allocator<char>().allocate(actualBytes, (const void *)'str');
 	newData->refCount = 1;
 	newData->capacity = (unsigned short)((actualBytes - 8) / sizeof(CharT));
 	if (m_data && preserveData)
@@ -684,7 +684,7 @@ void StringBase<char>::removeLastChar()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>::allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)(aligned - 8);
 		if (m_data)
@@ -728,7 +728,7 @@ void StringBase<unsigned short>::removeLastChar()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>::allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / 2u);
 		if (m_data)

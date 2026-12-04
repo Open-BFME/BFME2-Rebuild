@@ -24,7 +24,7 @@ class Rva005AD9C0Hit : public Rva004E9378
 public:
 	Int getState() const { return m_unk0x10; }
 	void setPriorityCache(Real priority) { m_unk0x04 = priority; }
-	void clearUnk0x08() { m_unk0x08 = 0; }
+	void clearUnk0x08() { m_unk0x08 = INVALID_ID; }
 	const AsciiString &getTemplateName() const { return m_templateName; }
 
 	unsigned char m_unk0x2C[0x28];
