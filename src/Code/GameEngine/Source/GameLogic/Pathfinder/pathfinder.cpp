@@ -1047,6 +1047,13 @@ template Int Pathfinder::iterateCellsAlongLine<GroundPathPassableStruct>(const C
 // FUNCTION: BFME2 0x002EF3EE size=629 name=?rva002EF3EE@Pathfinder@@QAE_NPAVObject@@PAVCoord3D@@0_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002EF663 size=41 name=?IsGroundPathPassable@Pathfinder@@QAE_NPBVCoord3D@@W4PathfindLayerEnum@@0H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::IsGroundPathPassable(const Coord3D *start, PathfindLayerEnum layer, const Coord3D *end, Int diameter)
+{
+	GroundPathPassableStruct info;
+	info.m_pathfinder = this;
+	info.m_diameter = diameter;
+	return iterateCellsAlongLine(start, end, layer, &info) == 0;
+}
 
 // FUNCTION: BFME2 0x002EF68C size=636 name=?GetWallHeight@Pathfinder@@QAEMW4PathfindLayerEnum@@PBVCoord3D@@PAU3@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1243,6 +1250,11 @@ Path *Pathfinder::FindHierarchicalPath(Bool a, const LocomotorSet &locomotorSet,
 }
 
 // FUNCTION: BFME2 0x002F83CE size=39 name=?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30PAU5@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Path *Pathfinder::FindClosestHierarchicalPath(Bool a, const LocomotorSet &locomotorSet, Object *obj, const Coord3D *from, const Coord3D *to, Bool c, Coord3D *closest)
+{
+	Int surfaces = locomotorSet.m_validLocomotorSurfaces;
+	return internal_findHierarchicalPath(a, surfaces, obj, from, to, c, true, closest);
+}
 
 // FUNCTION: BFME2 0x002F83F5 size=1803 name=?rva002F83F5@Pathfinder@@QAEHPAVPathfindCell@@0ABVLocomotorSet@@_N2HPAUICoord2D@@PAVObject@@H@Z evidence=?:placeholder tier=A
 

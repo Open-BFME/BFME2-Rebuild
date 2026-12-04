@@ -243,6 +243,8 @@ struct TightenPathStruct			// cellCallback 0x002F600C; TightenPath 0x002FC95E
 struct GroundPathPassableStruct			// cellCallback 0x002E93A7; IsGroundPathPassable 0x002EF663
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Pathfinder *m_pathfinder;		// +0x00
+	Int m_diameter;				// +0x04 the footprint the walked cells must keep fitting
 };
 struct GroundPathPositionStruct			// cellCallback 0x002E7B29; AdjustGroundPathPosition 0x002EDFBD
 {
