@@ -325,6 +325,12 @@ Int Object::getLastVictimID() const
 }
 
 // FUNCTION: BFME2 0x0028AF97 size=18 name=?rva0028AF97@Object@@QAEHXZ evidence=?:placeholder tier=A
+Int Object::takeFiringTrackerUnk0x38()
+{
+	if (m_firingTracker)
+		return m_firingTracker->takeUnk0x38();
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0028AFA9 size=18 name=?getControllingPlayer@Object@@QBEPAVPlayer@@XZ evidence=N:ledger tier=A
 Player *Object::getControllingPlayer() const

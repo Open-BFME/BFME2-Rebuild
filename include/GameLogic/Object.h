@@ -531,6 +531,7 @@ public:
 	Bool isOutOfAmmo() const;
 	void defect(Team *newTeam, UnsignedInt detectionTime);	// 0x00298C76 (CaveContain 0x00466848 changeTeamOnAllConnectedCaves)
 	Int getTransportSlotCount();	// 0x0028FBBE (ControlBar::populateInvDataCallback 0x0053B98C)
+	Int takeFiringTrackerUnk0x38();	// 0x0028AF97: the firing tracker's takeUnk0x38, or 0 without a tracker
 	// 0x0028C1CC: true while the current weapon is not ready and, when it is, while
 	// the firing tracker's last frame (+0x240 -> +0x44) is recent.
 	Bool rva0028C1CC() const;
