@@ -128,6 +128,13 @@ char ShroudManager::Data::EverSeenByPlayer(Int playerIndex)
 // FUNCTION: BFME2 0x0073A0E0 size=16 name=?maybePrepend@PartitionData@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073A0F0 size=27 name=?makeDirty@PartitionData@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void PartitionData::makeDirty()
+{
+	if (!m_prevDirtyLink)
+		m_owner->prependDirtyModule(this);
+
+	m_cellsDirty = true;
+}
 
 // FUNCTION: BFME2 0x0073A110 size=17 name=?bfmeForward@Gen_008F7B50@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:K
 
