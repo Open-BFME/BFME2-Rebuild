@@ -34,6 +34,10 @@ bool ParseRowNum(const char *token, int *row)
 }
 
 // FUNCTION: BFME2 0x005796A8 size=11 name=?Get_Material_Array@GapFillerClass@@QBEPAPAVVertexMaterialClass@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
+int StrategicHUD::StatsDisplayImpl::GetBonus(int index) const
+{
+	return m_bonuses[index];
+}
 
 // FUNCTION: BFME2 0x005796B3 size=73 name=?SetHelpBox@Rva005796B3@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -123,6 +127,14 @@ void StrategicHUD::StatsDisplayImpl::OnStatRollOut(const char *path)
 // FUNCTION: BFME2 0x00579CD4 size=105 name=?rva00579CD4@StatsDisplayImpl@StrategicHUD@@UAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00579D3D size=89 name=?rva00579D3D@StatsDisplayImpl@StrategicHUD@@UAEXHH@Z evidence=?:placeholder tier=A
+void StrategicHUD::StatsDisplayImpl::SetBonus(int index, int bonus)
+{
+	if (bonus != m_bonuses[index])
+	{
+		SetRowText(index + 1, FormatBonusText(bonus));
+		m_bonuses[index] = bonus;
+	}
+}
 
 // FUNCTION: BFME2 0x00579D96 size=98 name=?rva00579D96@StatsDisplayImpl@StrategicHUD@@UAEXM@Z evidence=?:placeholder tier=A
 void StrategicHUD::StatsDisplayImpl::SetResourceMultiplier(float multiplier)

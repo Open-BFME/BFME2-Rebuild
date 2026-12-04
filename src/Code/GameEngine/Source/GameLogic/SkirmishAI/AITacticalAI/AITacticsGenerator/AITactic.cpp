@@ -19,6 +19,11 @@
 // Frames a tactic waits between its first update and its run; retail never writes it.
 static UnsignedInt s_tacticStartDelay;
 
+static Bool operator==(const AITacticTeamRecord &record, const Int &teamID)
+{
+	return record.m_teamID == teamID;
+}
+
 // FUNCTION: BFME2 0x004ECDC8 size=66 name=?rva004ECDC8@Rva004ECDC8@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004ECE0A size=10 name=?Rva004ECE0AEqual@@YAHPBH0@Z evidence=?:placeholder tier=B hypothesis:K
@@ -273,6 +278,18 @@ void AITactic::rva004EDA60()
 // FUNCTION: BFME2 0x004EDA8C size=605 name=?xfer@AITactic@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004EDD4D size=93 name=?NotifyTeamCancelled@AITactic@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
+void AITactic::NotifyTeamCancelled(Team *team)
+{
+	if (!m_flag28)
+	{
+		Int teamID = team->getID();
+		_STL::vector<AITacticTeamRecord>::iterator found = _STL::find(m_teams.begin(), m_teams.end(), teamID);
+		if (found != m_teams.end())
+			m_teams.erase(found);
+		if (m_teams.empty() && (m_flag34 || !m_active))
+			end(false, false);
+	}
+}
 
 // FUNCTION: BFME2 0x004EDDAA size=41 name=?rva004EDDAA@AITactic@@QAEXXZ evidence=?:placeholder tier=A
 

@@ -21,6 +21,17 @@ struct Rva002E3A8DPair	// one vertex copied out by PolygonTrigger::get
 	Real second;
 };
 
+struct Rva002E3889Vector	// a run of 8-byte vertices (begin and end pointers) behind two leading words
+{
+	UnsignedByte m_unk0x00[8];
+	const char *m_begin;						// +0x08
+	const char *m_end;							// +0x0C
+
+	Bool rva002E3A67() const;					// whether the run holds more than two vertices
+};
+
+Bool Rva002E3889(const Rva002E3889Vector *vector);	// whether the run holds more than two vertices
+
 Bool rva00285B66(const void *point, const void *polygon);	// whether the integer point (x, y) lies inside the polygon
 
 class PolygonTrigger

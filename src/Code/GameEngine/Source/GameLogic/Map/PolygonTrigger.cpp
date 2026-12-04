@@ -84,6 +84,10 @@ Rva0030B72CPoint PolygonTrigger::getCenterPoint2D() const
 }
 
 // FUNCTION: BFME2 0x002E3889 size=22 name=?Rva002E3889@@YA_NPBURva002E3889Vector@@@Z evidence=?:placeholder tier=A
+Bool Rva002E3889(const Rva002E3889Vector *vector)
+{
+	return ((vector->m_end - vector->m_begin) & ~7) > 16;
+}
 
 // FUNCTION: BFME2 0x002E38AF size=68 name=?rva002E38AF@PolygonTrigger@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -141,6 +145,10 @@ Bool PolygonTrigger::rva002E3A39(const Coord3D &position)
 }
 
 // FUNCTION: BFME2 0x002E3A67 size=19 name=?rva002E3A67@Rva002E3889Vector@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Rva002E3889Vector::rva002E3A67() const
+{
+	return ((m_end - m_begin) & ~7) > 16;
+}
 
 // FUNCTION: BFME2 0x002E3A7A size=6 name=?take@Rva002E3A7AFields@@QAEIXZ evidence=?:placeholder tier=A
 

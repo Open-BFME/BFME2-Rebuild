@@ -12,6 +12,7 @@
 #include "Common/INI.h"
 #include "Common/BitFlags.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/RandomValue.h"
 #include "Common/ModuleInfo.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Weapon.h"
@@ -34,6 +35,8 @@ ObjectCreationListStore *TheObjectCreationListStore = NULL;
 
 // msvcr71 exports _strcmpi (import slot VA 0x00BBA518) while this unit links free statically.
 namespace OCLCRT { extern "C" __declspec(dllimport) int __cdecl _strcmpi(const char *, const char *); }
+
+#define TWO_PI 6.28318530718f	// Zero Hour BaseType.h: retail reads the shared constant
 
 void calcRandomForce(Real minMag, Real maxMag, Real minPitch, Real maxPitch, Coord3D *force);
 
@@ -178,6 +181,26 @@ void ApplyRandomForceNugget::create(const Object *primaryObj, const Object *seco
 }
 
 // FUNCTION: BFME2 0x001F0247 size=422 name=?calcRandomForce@@YAXMMMMPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void calcRandomForce(Real minMag, Real maxMag, Real minPitch, Real maxPitch, Coord3D *force)
+{
+	char *const file = "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\ObjectCreationList.cpp";
+	Real angle = GetGameLogicRandomValueReal(0.0f, TWO_PI, file, 0x245);
+	Real pitch = GetGameLogicRandomValueReal(minPitch, maxPitch, file, 0x246);
+	Real mag = GetGameLogicRandomValueReal(minMag, maxMag, file, 0x247);
+
+	Matrix3D mtx(true);
+	mtx.Scale(mag);
+	mtx.Rotate_Z(angle);
+	mtx.Rotate_Y(-pitch);
+
+	Vector3 v = mtx.Get_X_Vector();
+
+	Coord3D result;
+	result.x = v.X;
+	result.y = v.Y;
+	result.z = v.Z;
+	*force = result;
+}
 
 // FUNCTION: BFME2 0x001F0410 size=36 name=?rva001F0410@ObjectCreationList@@QAEXPAX0@Z evidence=?:placeholder tier=A
 void ObjectCreationList::rva001F0410(AssetList &assets, void *context) const

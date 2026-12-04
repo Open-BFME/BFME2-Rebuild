@@ -37,6 +37,10 @@ Real GetFootprintAngle(Int direction)
 // FUNCTION: BFME2 0x004DD80A size=57 name=?rva004DD80A@PathfinderPosGoalManager@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x004DD843 size=10 name=?rva004DD843@PathfinderPosGoalManager@@QAEMXZ evidence=?:placeholder tier=A
+Real PathfinderPosGoalManager::rva004DD843()
+{
+	return GetFootprintAngle(m_slot1C.m_unk0x04[1]);
+}
 
 // FUNCTION: BFME2 0x004DD84D size=57 name=?rva004DD84D@PathfinderPosGoalManager@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -110,3 +114,7 @@ void PathfinderPosGoalManager::LoadPostProcess()
 // FUNCTION: BFME2 0x004DE4E2 size=47 name=?rva004DE4E2@PathfinderPosGoalManager@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x004DE511 size=27 name=?rva004DE511@PathfinderPosGoalManager@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+void PathfinderPosGoalManager::rva004DE511(Int a, Int b)
+{
+	SetGoal(a, GetFootprintAngle(m_slot1C.m_unk0x04[1]), b);
+}

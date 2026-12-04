@@ -102,6 +102,16 @@ void SkirmishAIManager::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x002A8E7B size=169 name=?update@Rva002A8F24@@UAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A8F24 size=50 name=?rva002A8F24@Rva002A8F24@@QAEPAXPAVPlayer@@@Z evidence=?:placeholder tier=A
+Rva002A8F24Record *SkirmishAIManager::rva002A8F24(Player *player)
+{
+	if (player != NULL)
+	{
+		_STL::map<Int, AIStatCollector *>::iterator it = m_statCollectors.find(player->getPlayerIndex());
+		if (it != m_statCollectors.end())
+			return it->second;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002A8F56 size=138 name=?UnRegister@Rva002A8F24@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 

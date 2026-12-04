@@ -118,6 +118,7 @@ public:
 	void RemoveFromClosedList();
 	void ReleaseInfo();										// 0x0052DE5B
 	void DoXfer(Xfer *xfer);								// 0x0052D84C
+	Int CalcCostToHierGoal(PathfindCell *goal);			// 0x0052DC3F (Zero Hour's costToHierGoal)
 	void SetParentCell(PathfindCell *parent);				// the parent's info becomes the info's path parent
 
 	PathfindCellInfo *m_info;						// +0x00

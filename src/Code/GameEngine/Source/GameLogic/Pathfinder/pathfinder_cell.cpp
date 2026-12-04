@@ -8,6 +8,8 @@
 #include "GameLogic/PathfindCell.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
+#include <math.h>
+#include "WWMath/FloatToLong.h"
 // FUNCTION: BFME2 0x0052D84C size=464 name=?DoXfer@PathfindCell@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:Z
 void PathfindCell::DoXfer(Xfer *xfer)
 {
@@ -128,6 +130,12 @@ void PathfindCell::RemoveFromClosedList()
 // FUNCTION: BFME2 0x0052DC29 size=22 name=?PutOnClosedList@PathfindCell@@QAEXPAPAVMixFileInfoBuffer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0052DC3F size=88 name=?CalcCostToHierGoal@PathfindCell@@QAEHPAV1@@Z evidence=N:ledger tier=A
+Int PathfindCell::CalcCostToHierGoal(PathfindCell *goal)
+{
+	Int dx = m_info->m_pos.x - goal->m_info->m_pos.x;
+	Int dy = m_info->m_pos.y - goal->m_info->m_pos.y;
+	return Float_To_Long(floorf(10.0f * (float)sqrt((double)(dx * dx + dy * dy)) + 0.5f));
+}
 
 // FUNCTION: BFME2 0x0052DC97 size=170 name=?CalcCostSoFar@PathfindCell@@QAEHPBVRva002E6C79@@@Z evidence=N:ledger tier=A
 
