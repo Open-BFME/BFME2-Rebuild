@@ -327,13 +327,13 @@ public:
 	AsciiString m_productionCondition;		// +0x110 (provisional)
 	Bool m_executeActions;				// +0x114 (provisional)
 	AsciiString m_teamGenericScripts[MAX_GENERIC_SCRIPTS];	// +0x118
-	Int m_unk0x198;					// +0x198 -1 on construction
+	UnsignedInt m_unk0x198;					// +0x198 -1 on construction
 	Int m_unk0x19C;					// +0x19C
 	Int m_unk0x1A0;					// +0x1A0 -1 on construction
-	Int m_unk0x1A4;					// +0x1A4 -1 on construction
-	Int m_unk0x1A8;					// +0x1A8 (prototype +0x2D4) 1 on construction; addUnitInfo adds the line's +0 to it; AITactic::initializeTeamTemplate 0x004ECE61 stores a random 3..5
-	Int m_unk0x1AC;					// +0x1AC -1 on construction
-	Int m_unk0x1B0;					// +0x1B0
+	UnsignedInt m_unk0x1A4;					// +0x1A4 -1 on construction
+	UnsignedInt m_unk0x1A8;					// +0x1A8 (prototype +0x2D4) 1 on construction; addUnitInfo adds the line's +0 to it; AITactic::initializeTeamTemplate 0x004ECE61 stores a random 3..5
+	UnsignedInt m_unk0x1AC;					// +0x1AC -1 on construction
+	UnsignedInt m_unk0x1B0;					// +0x1B0
 	KindOfMaskType m_unk0x1B4;			// +0x1B4
 	KindOfMaskType m_unk0x1D0;			// +0x1D0
 };
