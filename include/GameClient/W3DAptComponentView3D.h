@@ -39,6 +39,7 @@ protected:
 class Rva007401A3
 {
 public:
+	~Rva007401A3();
 	void SetFrame(int frame, int mode);
 
 protected:

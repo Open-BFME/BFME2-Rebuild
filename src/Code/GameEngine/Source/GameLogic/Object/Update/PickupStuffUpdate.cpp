@@ -13,6 +13,13 @@
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "Common/BitFlags.h"
+#include "Common/GameType.h"
+#include "GameLogic/ObjectIterator.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterStatus.h"
+#include "GameLogic/Rva002614ECFilter.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C4DE90), read back
@@ -93,6 +100,19 @@ void PickupStuffUpdate::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x00491FA6 size=227 name=?rva00491FA6@PickupStuffUpdate@@QAEPAVObject@@XZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+Object *PickupStuffUpdate::rva00491FA6()
+{
+	const PickupStuffUpdateModuleData *data = static_cast<const PickupStuffUpdateModuleData *>(m_moduleData);
+	ObjectStatusMaskType noStatus;
+	ObjectStatusMaskType attached;
+	attached.set(OBJECT_STATUS_ATTACHED);
+	ObjectIterator found = ThePartitionManager->iterateObjectsInRange(getObject()->getPosition(), data->m_scanRange, 0,
+		&PartitionFilterAlive().And(
+			Rva002614ECFilter(&data->m_stuffToPickUp, getObject()->getControllingPlayer(), true).And(
+				PartitionFilterStatus((const ObjectStatusMask &)noStatus, (const ObjectStatusMask &)attached))),
+		1);
+	return found.next();
+}
 
 // FUNCTION: BFME2 0x00492089 size=44 name=?moveToStuff@PickupStuffUpdate@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 void PickupStuffUpdate::moveToStuff(void *target)

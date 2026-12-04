@@ -89,6 +89,15 @@ float StrategicHUD::CommandButtonMovieClip::GetTimerProgress() const
 // FUNCTION: BFME2 0x005E0E1D size=124 name=?SetImage@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBVImage@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E0E99 size=72 name=?rva005E0E99@Rva005E1008@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::SetEnabled(bool enabled)
+{
+	if (enabled != m_enabled)
+	{
+		if (m_initialized)
+			Rva005277D9Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "Enable", &enabled);
+		m_enabled = enabled;
+	}
+}
 
 // FUNCTION: BFME2 0x005E0EE1 size=221 name=?ShowProductionCount@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -138,12 +147,28 @@ void StrategicHUD::CommandButtonMovieClip::Impl::HideTimerOverlay()
 // FUNCTION: BFME2 0x005E10A8 size=176 name=?OnInitialized@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E1158 size=8 name=?rva005E1158@Rva005E1158@@QAEXPBVImage@@@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::SetImage(const Image *image)
+{
+	m_impl->SetImage(image);
+}
 
 // FUNCTION: BFME2 0x005E1160 size=8 name=?rva005E1160@Rva005E1160Flag@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::SetEnabled(bool enabled)
+{
+	m_impl->SetEnabled(enabled);
+}
 
 // FUNCTION: BFME2 0x005E1168 size=8 name=?rva005E1168@Rva005E1168@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::ShowProductionCount(int count)
+{
+	m_impl->ShowProductionCount(count);
+}
 
 // FUNCTION: BFME2 0x005E1170 size=8 name=?hideProductionCount@@YIXPAVRva005F8A7ESub@@@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::HideProductionCount()
+{
+	m_impl->HideProductionCount();
+}
 
 // FUNCTION: BFME2 0x005E1178 size=19 name=?ShowTimerOverlay@Rva005E1178@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
 void StrategicHUD::CommandButtonMovieClip::ShowTimerOverlay(float progress)
@@ -152,6 +177,10 @@ void StrategicHUD::CommandButtonMovieClip::ShowTimerOverlay(float progress)
 }
 
 // FUNCTION: BFME2 0x005E118B size=8 name=?HideTimerOverlay@@YIXPAVRva005F8A7ESub@@@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::HideTimerOverlay()
+{
+	m_impl->HideTimerOverlay();
+}
 
 // FUNCTION: BFME2 0x005E1193 size=85 name=?OnRollOver@CommandButtonMovieClipWithHelp@StrategicHUD@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
 

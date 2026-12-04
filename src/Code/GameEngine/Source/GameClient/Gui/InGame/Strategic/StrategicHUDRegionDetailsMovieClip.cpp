@@ -38,6 +38,12 @@ const char *Rva005E2D26Get(int page)
 // FUNCTION: BFME2 0x005E2D46 size=5 name=?rva005E2D46@Rva005E2D46@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005E2D4B size=27 name=?OnTabClicked@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsMovieClip::Impl::OnTabClicked(const char *path)
+{
+	int page = PageIDToSlot(path);
+	if (m_pages[page].get())
+		m_requestedPage = page;
+}
 
 // FUNCTION: BFME2 0x005E2D66 size=14 name=?rva005E2D66@Rva005E2D66@@QBE_NH@Z evidence=?:placeholder tier=A
 

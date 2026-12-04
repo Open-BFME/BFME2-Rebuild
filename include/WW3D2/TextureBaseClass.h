@@ -64,6 +64,7 @@ public:
 	int Get_Impl_Unk0C() const;		// 0x00132731 (default 0)
 	int Get_Impl_Unk28() const;		// 0x0013275A (default 1)
 	int Get_Impl_Unk2C() const;		// 0x00132784
+	int Get_Impl_Unk30() const;		// 0x001327AE
 	int Get_Impl_Unk34() const;		// 0x001327D8
 	int Get_Impl_Unk38() const;		// 0x00132802
 	int Get_Impl_Unk3C() const;		// 0x0013282C

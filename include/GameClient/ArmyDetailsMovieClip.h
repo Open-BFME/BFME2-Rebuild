@@ -42,6 +42,7 @@ public:
 	void HideMemberRank();
 	void HideMemberRankProgress();
 	void HideCommandPoints();
+	void ShowMemberRankProgress(float progress);
 
 private:
 	ArmyDetailsMovieClip *m_owner;			// +0x04

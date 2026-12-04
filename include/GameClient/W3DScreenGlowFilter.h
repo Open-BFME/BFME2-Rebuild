@@ -50,6 +50,8 @@ public:
 
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 
+	Int shutdown();
+
 	IDirect3DPixelShader9 *m_pixelShader;
 	IDirect3DVertexShader9 *m_vertexShader;
 	Int m_textureSize;
@@ -66,6 +68,8 @@ class W3DScreenSmokeGlowFilter
 {
 public:
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+
+	Int shutdown();
 
 	IDirect3DPixelShader9 *m_pixelShader;
 	Int m_textureSize;

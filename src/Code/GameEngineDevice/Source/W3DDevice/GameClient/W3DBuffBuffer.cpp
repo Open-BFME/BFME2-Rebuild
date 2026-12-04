@@ -16,6 +16,10 @@
 #include "GameClient/TBuff.h"
 
 // FUNCTION: BFME2 0x000D1BA0 size=6 name=?name@Rva000D1BA0Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *TBuff::GetSnapshotName() const
+{
+	return "TBuff";
+}
 
 // FUNCTION: BFME2 0x000D1BEA size=38 name=?rva000D1BEA@Rva000D1BEA@@QAEEH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -1,6 +1,7 @@
 // cl: /O1
 #include "GameClient/SelectionDetailsUIImpl.h"
 #include "GameClient/AptPlayer.h"
+#include "Common/LatchRestore.h"
 
 int Rva00524EF4AptCall(AptPlayer *, int, const char *, const char *);
 int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
@@ -18,8 +19,16 @@ void StrategicHUD::SelectionDetailsUIImpl::SetPinned(bool pinned)
 }
 
 // FUNCTION: BFME2 0x0057B94D size=10 name=?get@Rva0057B94DCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool StrategicHUD::SelectionDetailsUIImpl::IsOpen() const
+{
+	return m_state == STATE_OPEN;
+}
 
 // FUNCTION: BFME2 0x0057B957 size=9 name=?get@Rva0057B957CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool StrategicHUD::SelectionDetailsUIImpl::IsClosed() const
+{
+	return m_state == STATE_CLOSED;
+}
 
 // FUNCTION: BFME2 0x0057B97C size=23 name=?rva0057B97C@Rva0057B97C@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -61,6 +70,17 @@ void StrategicHUD::SelectionDetailsUIImpl::SetToggleButtonEnabled(bool enabled)
 }
 
 // FUNCTION: BFME2 0x0057BB4E size=109 name=?apply@Rva0057BC45List@@QAEXABURva0057BB4ECall@@@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::SelectionDetailsUIListenerList::apply(const SelectionDetailsUINotifyCall &call)
+{
+	unsigned int i = 0;
+	LatchRestore<unsigned int> latch(m_index, i);
+	while (i < (unsigned int)(m_end - m_items))
+	{
+		m_index++;
+		(m_items[i]->*call.notify)(call.ui);
+		i = m_index;
+	}
+}
 
 // FUNCTION: BFME2 0x0057BBBB size=101 name=?rva0057BBBB@SelectionDetailsUIImpl@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -74,10 +94,31 @@ void StrategicHUD::SelectionDetailsUIImpl::OnToggleButtonClicked(const char *pat
 }
 
 // FUNCTION: BFME2 0x0057BC45 size=30 name=?forEach@Rva0057BC45List@@QAEXP8Rva0057BC45Listener@@AEXPAX@Z0@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::SelectionDetailsUIListenerList::forEach(void (SelectionDetailsUIListener::*notify)(SelectionDetailsUI *), SelectionDetailsUI *ui)
+{
+	SelectionDetailsUINotifyCall call = { notify, ui };
+	apply(call);
+}
 
 // FUNCTION: BFME2 0x0057BC9E size=27 name=?OnClosed@SelectionDetailsUIImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::SelectionDetailsUIImpl::OnClosed(const char *path)
+{
+	if (m_state == STATE_CLOSING)
+	{
+		m_state = STATE_CLOSED;
+		m_listeners.forEach(&SelectionDetailsUIListener::OnSelectionDetailsClosed, this);
+	}
+}
 
 // FUNCTION: BFME2 0x0057BCB9 size=30 name=?OnOpened@SelectionDetailsUIImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::SelectionDetailsUIImpl::OnOpened(const char *path)
+{
+	if (m_state == STATE_OPENING)
+	{
+		m_state = STATE_OPEN;
+		m_listeners.forEach(&SelectionDetailsUIListener::OnSelectionDetailsOpened, this);
+	}
+}
 
 // FUNCTION: BFME2 0x0057BD01 size=120 name=??1SelectionDetailsUIImpl@StrategicHUD@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 

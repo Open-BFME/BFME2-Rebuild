@@ -309,7 +309,18 @@ int TextureBaseClass::Get_Impl_Unk2C() const
 }
 
 // FUNCTION: BFME2 0x001327AE size=42 name=?bfmeGetIJ@BfmeThingIJ@@QAEHXZ evidence=N:ledger tier=A
-
+int TextureBaseClass::Get_Impl_Unk30() const
+{
+	TextureAsset::Factory *factory = static_cast<TextureAsset::Factory *>(m_factory);
+	if (factory != NULL) {
+		if (!factory->IsLoaded())
+			factory->LoadNow();
+		TextureAsset::Impl *impl = factory->m_impl;
+		if (impl != NULL)
+			return impl->m_unk28[2];
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x001327D8 size=42 name=?rva001327D8@TextureBaseClass@@QBEHXZ evidence=?:placeholder tier=A
 int TextureBaseClass::Get_Impl_Unk34() const

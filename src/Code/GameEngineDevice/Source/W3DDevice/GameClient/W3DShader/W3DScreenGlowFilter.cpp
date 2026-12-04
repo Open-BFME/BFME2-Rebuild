@@ -118,6 +118,52 @@ Bool W3DScreenSmokeGlowFilter::preRender(Bool &skipRender, CustomScenePassModes 
 // FUNCTION: BFME2 0x000FB2C1 size=1436 name=?postRender@Rva007D85C0@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000FB8EB size=121 name=?shutdown@ScreenHilightFilter@@QAEHXZ evidence=N:ledger tier=A
+Int ScreenHilightFilter::shutdown()
+{
+	if (m_pixelShader)
+		m_pixelShader->Release();
+	if (m_vertexShader)
+		m_vertexShader->Release();
+	m_pixelShader = NULL;
+	m_vertexShader = NULL;
+	m_blurSamples.m_samples.clear();
+	if (m_sceneSurface)
+		m_sceneSurface->Release();
+	m_sceneSurface = NULL;
+	if (m_sceneTexture)
+		m_sceneTexture->Release();
+	m_sceneTexture = NULL;
+	for (Int i = 0; i < BLUR_TARGET_COUNT; ++i)
+	{
+		if (m_blurTexture[i])
+			m_blurTexture[i]->Release();
+		m_blurTexture[i] = NULL;
+		if (m_blurSurface[i])
+			m_blurSurface[i]->Release();
+		m_blurSurface[i] = NULL;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000FB964 size=105 name=?shutdown@Rva007D85C0@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int W3DScreenSmokeGlowFilter::shutdown()
+{
+	if (m_pixelShader)
+		m_pixelShader->Release();
+	m_pixelShader = NULL;
+	m_blurSamples.m_samples.clear();
+	if (m_workSurface)
+		m_workSurface->Release();
+	m_workSurface = NULL;
+	if (m_workTexture)
+		m_workTexture->Release();
+	m_workTexture = NULL;
+	if (m_sceneSurface)
+		m_sceneSurface->Release();
+	m_sceneSurface = NULL;
+	if (m_sceneTexture)
+		m_sceneTexture->Release();
+	m_sceneTexture = NULL;
+	return 1;
+}
 

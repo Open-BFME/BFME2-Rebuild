@@ -84,6 +84,7 @@ public:
 	virtual ~HordeSiegeEngineContain();
 
 protected:
+	virtual void loadPostProcess();	// slot 1
 	virtual void xfer(Xfer *xfer);
 	virtual Bool isSpecificRiderFreeToExit(Object *obj);	// slot 27
 
