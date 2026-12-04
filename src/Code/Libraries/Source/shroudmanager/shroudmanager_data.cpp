@@ -38,6 +38,10 @@ void PartitionManager::revealMapForPlayerPermanently(Int playerIndex)
 // FUNCTION: BFME2 0x007397A0 size=8 name=?rva007397A0@PartitionManager@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x007397B0 size=8 name=?undoRevealMapForPlayerPermanently@PartitionManager@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void PartitionManager::undoRevealMapForPlayerPermanently(Int playerIndex)
+{
+	m_shroudManager->undoRevealMapForPlayerPermanently(playerIndex);
+}
 
 // FUNCTION: BFME2 0x007397C0 size=8 name=?rva007397C0@Rva007397C0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

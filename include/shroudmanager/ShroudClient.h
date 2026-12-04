@@ -60,6 +60,7 @@ public:
 class ShroudManager
 {
 public:
+	void undoRevealMapForPlayerPermanently(Int playerIndex);
 	class Data
 	{
 	public:
