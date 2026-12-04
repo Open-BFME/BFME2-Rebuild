@@ -12,6 +12,7 @@
 #include "WW3D2/UVBufferClass.h"
 #include "WW3D2/MeshModelClass.h"
 #include "Common/Xfer.h"
+#include "Common/XferException.h"
 #include "GameClient/TBuff.h"
 
 // FUNCTION: BFME2 0x000D1BA0 size=6 name=?name@Rva000D1BA0Named@@QBEPBDXZ evidence=?:placeholder tier=A
@@ -95,7 +96,7 @@ void TBuff::xfer(Xfer *xfer)
 	Xfer::Version version(1, 5);
 	*xfer == version;
 	if (version.m_minimum < 5)
-		throw 2;
+		throw XferException::INVALID_VERSION;
 
 	Int typeIndex = m_typeIndex;
 	*xfer == typeIndex;
