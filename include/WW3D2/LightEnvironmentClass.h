@@ -37,6 +37,12 @@ public:
 
 	struct InputLightStruct
 	{
+		InputLightStruct(void) :
+			Direction(0.0f, 0.0f, 0.0f), Ambient(0.0f, 0.0f, 0.0f), Diffuse(0.0f, 0.0f, 0.0f),
+			Flag24(false), IsPointLight(false), Center(0.0f, 0.0f, 0.0f), InnerRadius(0.0f), OuterRadius(0.0f),
+			PointAmbient(0.0f, 0.0f, 0.0f), PointDiffuse(0.0f, 0.0f, 0.0f)
+		{
+		}
 		void Init(const LightClass &light, const Vector3 &object_center);					// 0x00140730
 		void Init_From_Directional_Light(const LightClass &light, const Vector3 &object_center);		// 0x0013F250
 		void Init_From_Point_Or_Spot_Light(const LightClass &light, const Vector3 &object_center);	// 0x0013FB60
@@ -93,7 +99,7 @@ protected:
 	Vector3 OutputAmbient;				// +0x164
 	OutputLightStruct OutputLights[MAX_LIGHTS];	// +0x170
 	InputLightStruct FillLight;
-	UnsignedByte m_unk0x224[4];
+	float FillIntensity;				// +0x224 scales a new light's diffuse in Add_Light
 
 	static int _LightingLODCutoff;			// 0x009F3408
 	static int _LightingLODCutoff2;			// 0x009F340C

@@ -50,6 +50,8 @@ class LivingWorldAutoResolveBattleBonus
 public:
 	typedef _STL::hash_map<AsciiString, LivingWorldAutoResolveBattleBonusEntry, rts::hash<AsciiString>, _STL::equal_to<AsciiString> > EntryMap;
 
+	void reset();
+
 	void GetFinalBonuses(Real *weaponBonus, Real *armorBonus, Real *experienceBonus);
 
 	Int m_unknown0;

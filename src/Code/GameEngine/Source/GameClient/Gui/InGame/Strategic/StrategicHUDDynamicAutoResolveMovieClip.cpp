@@ -49,8 +49,16 @@ void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnPanelUnloaded(const char
 // FUNCTION: BFME2 0x005FBED8 size=157 name=?OnOpen@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FBF75 size=17 name=?OnAllyPanelUnloaded@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnAllyPanelUnloaded(const char *path)
+{
+	OnPanelUnloaded(path, &DynamicAutoResolveMovieClip::OnAllyPanelUnloaded);
+}
 
 // FUNCTION: BFME2 0x005FBF86 size=17 name=?OnEnemyPanelUnloaded@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnEnemyPanelUnloaded(const char *path)
+{
+	OnPanelUnloaded(path, &DynamicAutoResolveMovieClip::OnEnemyPanelUnloaded);
+}
 
 // FUNCTION: BFME2 0x005FBFE5 size=69 name=?SetResult@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
 
@@ -79,8 +87,16 @@ void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnPanelLoaded(const char *
 }
 
 // FUNCTION: BFME2 0x005FC17C size=17 name=?OnAllyPanelLoaded@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnAllyPanelLoaded(const char *params)
+{
+	OnPanelLoaded(params, &DynamicAutoResolveMovieClip::OnAllyPanelLoaded);
+}
 
 // FUNCTION: BFME2 0x005FC18D size=17 name=?OnEnemyPanelLoaded@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnEnemyPanelLoaded(const char *params)
+{
+	OnPanelLoaded(params, &DynamicAutoResolveMovieClip::OnEnemyPanelLoaded);
+}
 
 // FUNCTION: BFME2 0x005FC19E size=8 name=?rva005FC19E@Rva005FC19E@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

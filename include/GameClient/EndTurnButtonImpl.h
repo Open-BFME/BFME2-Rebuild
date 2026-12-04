@@ -8,7 +8,11 @@ namespace StrategicHUD
 {
 // Reference-counted handler the HUD installs for the button's click; the
 // clicked callback invokes its second virtual slot.
-class EndTurnButtonClickedHandler;
+class EndTurnButtonClickedHandler : public AptRefTarget
+{
+public:
+	virtual void Invoke() = 0;
+};
 
 typedef AptRef<EndTurnButtonClickedHandler> EndTurnButtonClickedHandlerRef;
 

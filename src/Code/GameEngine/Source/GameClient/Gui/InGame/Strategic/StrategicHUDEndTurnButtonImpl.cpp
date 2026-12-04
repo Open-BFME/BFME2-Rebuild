@@ -38,6 +38,9 @@ void StrategicHUD::EndTurnButtonImpl::DoHaltAlertFlash()
 // FUNCTION: BFME2 0x005794DD size=16 name=?OnClicked@EndTurnButtonImpl@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005794ED size=85 name=??1EndTurnButtonImpl@StrategicHUD@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+StrategicHUD::EndTurnButtonImpl::~EndTurnButtonImpl()
+{
+}
 
 // FUNCTION: BFME2 0x00579542 size=43 name=?rva00579542@EndTurnButtonImpl@StrategicHUD@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

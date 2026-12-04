@@ -54,6 +54,15 @@ void LivingWorldAutoResolveBattleBonusTable::iniAppendBonusToTable(INI *ini, voi
 
 // FUNCTION: BFME2 0x003F7954 size=40 name=?rva003F7954@Rva003F7954@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
+void LivingWorldAutoResolveBattleBonus::reset()
+{
+	m_entries.clear();
+	m_unknown1C = 0;
+	m_weaponMultiplier = 1.0f;
+	m_armorMultiplier = 1.0f;
+	m_experienceMultiplier = 1.0f;
+}
+
 // FUNCTION: BFME2 0x003F797C size=36 name=?rva003F797C@Rva000427195@@QAEPAXPAXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F7A52 size=188 name=?GetFinalBonuses@LivingWorldAutoResolveBattleBonus@@QAEXPAM00@Z evidence=N:ledger tier=B hypothesis:K
