@@ -20,6 +20,8 @@ class MilesAudioManager
 public:
 	void notifyOf2DSampleCompletion();
 	void notifyOf3DSampleCompletion();
+	const char *name() const;
+	void setMaxAmbientStreams();
 	unsigned int getProviderIndex(const AsciiString &providerName) const;
 	// AudioManager slots +0x58, +0x104 and +0x108 (GameAudio.h); written here as plain members.
 	void invalidateListenerPosition();	// 0x0005116B
@@ -30,7 +32,9 @@ private:
 	char m_baseAndEarlyFields[0x684];
 	unsigned int m_num2DSamplesPlaying; // 0x684
 	unsigned int m_num3DSamplesPlaying; // 0x688
-	char m_midFields[0x6ab - 0x68c];
+	char m_midFields1[0x69c - 0x68c];
+	unsigned short m_maxAmbientStreams; // 0x69C
+	char m_midFields2[0x6ab - 0x69e];
 	bool m_listenerPositionInvalid; // 0x6AB update recalculates the microphone and clears it
 	bool m_deferAudioStarts; // 0x6AC
 	char m_pad0x6AD[3];

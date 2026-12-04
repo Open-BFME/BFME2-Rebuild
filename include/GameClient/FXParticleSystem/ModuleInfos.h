@@ -14,6 +14,8 @@
 // - INI field tables give the member names: "OffsetX".."TileTexture" for the
 //   lightning draw module, "StartSizeX".."Rotation" for the render object
 //   update module.
+// - The streak draw Info holds only its vptr; its copy constructor is out of line
+//   and non-throwing, so the template's copy constructor needs no unwind frame.
 // - `#include <new>`: the vector deleting destructor calls operator delete[],
 //   as for ModuleTemplate.
 #pragma once
@@ -46,6 +48,16 @@ public:
 	GameClientRandomVariable m_offsetZ;
 	Real m_multiChance;
 	Bool m_tileTexture;
+};
+
+class StreakDrawModuleInfo {
+public:
+	StreakDrawModuleInfo();
+	virtual ~StreakDrawModuleInfo();
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+	StreakDrawModuleInfo(const StreakDrawModuleInfo &that) throw();
 };
 
 enum RotationType
@@ -87,6 +99,7 @@ public:
 	LightningDrawModuleTemplate &operator=(const LightningDrawModuleTemplate &that);
 };
 
+<<<<<<< ours
 class StreakDrawModuleTemplate : public CategoryModuleTemplate<6> {
 public:
 	void parse(INI *ini);
@@ -100,6 +113,12 @@ public:
 class ButterflyDrawModuleTemplate : public CategoryModuleTemplate<6> {
 public:
 	void parse(INI *ini);
+=======
+class StreakDrawModuleTemplate : public CategoryModuleTemplate<6>, public StreakDrawModuleInfo {
+public:
+	StreakDrawModuleTemplate();
+	StreakDrawModuleTemplate(const StreakDrawModuleTemplate &that);
+>>>>>>> theirs
 };
 
 } // namespace FXParticleSystem

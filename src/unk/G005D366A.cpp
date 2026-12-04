@@ -1,6 +1,7 @@
 // cl: /O1
 #include "GameClient/AptPlayer.h"
 #include "GameClient/StrategicHUDRegionLabel.h"
+int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G005D366A name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -28,6 +29,16 @@ void Rva005D3776::rva005D3776(const Image *image)
 }
 
 // FUNCTION: BFME2 0x005D37F1 size=85 name=?rva005D37F1@Rva005D37F1@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva005D37F1::rva005D37F1(bool visible)
+{
+	if (visible != m_visible)
+	{
+		const char *state = visible ? "_show" : "_hide";
+		Rva0050E9FEAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetState", &state);
+		m_visible = visible;
+	}
+}
+
 // FUNCTION: BFME2 0x005D3846 size=53 name=?rva005D3846@Rva005D3846@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void Rva005D3846::rva005D3846(const UnicodeString &text)
 {

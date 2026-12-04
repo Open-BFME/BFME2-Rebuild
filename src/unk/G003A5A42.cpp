@@ -7,7 +7,6 @@
 #include "Draft/FXParticleSystem/DefaultPhysicsModuleInfo.h"
 #include "Draft/FXParticleSystem/DefaultUpdateModuleInfo.h"
 #include "Draft/FXParticleSystem/LifeEventModuleInfo.h"
-#include "Draft/FXParticleSystem/StreakDrawModuleInfo.h"
 #include "Draft/FXParticleSystem/QuadDrawModuleInfo.h"
 #include "Draft/FXParticleSystem/ButterflyDrawModuleInfo.h"
 #include "Draft/FXParticleSystem/RenderObjectDrawModuleInfo.h"

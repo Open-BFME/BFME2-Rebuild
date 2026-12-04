@@ -57,4 +57,11 @@ void SiegeEngineContain::containSlot34(Int)
 }
 
 // FUNCTION: BFME2 0x0047BE4C size=125 name=?iterateContained@SiegeEngineContain@@UAEXP6AXPAVObject@@PAX@Z1H@Z evidence=S:strong (vtable+position+layout) tier=B hypothesis:mm1-gap-unit
+
 // FUNCTION: BFME2 0x0047BEC9 size=47 name=?rva0047BEC9@SiegeEngineContain@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void SiegeEngineContain::containSlot67()
+{
+	for (std::list<Object *>::reverse_iterator it = m_units.rbegin(); it != m_units.rend(); ++it)
+		(*it)->rva0029A12B();
+	OpenContain::containSlot67();
+}

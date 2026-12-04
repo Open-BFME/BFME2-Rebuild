@@ -83,6 +83,7 @@ public:
 	virtual void removeFromContainList(Object *obj);
 	virtual void removeAllContained(Bool exposeStealthUnits);
 	virtual void containSlot34(Int);
+	virtual void containSlot67();
 	virtual ~SiegeEngineContain();
 
 protected:

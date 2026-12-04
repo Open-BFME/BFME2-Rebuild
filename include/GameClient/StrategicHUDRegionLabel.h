@@ -31,6 +31,12 @@ public:
 	void rva005D3776(const Image *image);
 };
 
+class Rva005D37F1 : public Rva005D3731
+{
+public:
+	void rva005D37F1(bool visible);
+};
+
 class Rva005D3846 : public Rva005D3731
 {
 public:

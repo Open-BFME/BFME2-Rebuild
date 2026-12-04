@@ -50,7 +50,7 @@ struct TXTextureClass
 	char m_unrecovered18[0x28 - 0x18];
 };
 
-enum { NUM_TEXTURE_CLASSES = 0x200 };
+enum { NUM_TEXTURE_CLASSES = 0x200, NUM_SOURCE_TILES = 0x2000 };
 
 class WorldHeightMap : public RefCountClass
 {
@@ -64,6 +64,8 @@ public:
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
 	Bool getCliffState(Int xIndex, Int yIndex) const;
+	Bool setDrawOrg(Int xOrg, Int yOrg);
+	void getUVForNdx(Int tileNdx, Real *minU, Real *minV, Real *maxU, Real *maxV, Bool fullTile);
 	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
 	AsciiString getTerrainNameAt(Real x, Real y);
 
@@ -83,9 +85,18 @@ public:
 	Int m_flipStateWidth;
 	char m_unrecovered38[0x98 - 0x38];
 	Short *m_tileNdxes;
-	char m_unrecovered9C[0x80C8 - 0x9C];
+	char m_unrecovered9C[0xB0 - 0x9C];
+	TileData *m_sourceTiles[NUM_SOURCE_TILES];
+	char m_unrecovered80B0[0x80C8 - 0x80B0];
 	Int m_numTextureClasses;
 	TXTextureClass m_textureClasses[NUM_TEXTURE_CLASSES];
+	char m_unrecoveredD0CC[0x120D4 - 0xD0CC];
+	Int m_terrainTexHeight;
+	char m_unrecovered120D8[0x120E0 - 0x120D8];
+	Int m_drawOriginX;
+	Int m_drawOriginY;
+	Int m_drawWidthX;
+	Int m_drawHeightY;
 
 	static TileData *m_alphaTiles[12];
 
@@ -113,6 +124,9 @@ typedef char WorldHeightMapDataOffset[(offsetof(WorldHeightMap, m_data) == 0x24)
 typedef char WorldHeightMapTileNdxesOffset[(offsetof(WorldHeightMap, m_tileNdxes) == 0x98) ? 1 : -1];
 typedef char WorldHeightMapTextureClassCountOffset[(offsetof(WorldHeightMap, m_numTextureClasses) == 0x80C8) ? 1 : -1];
 typedef char WorldHeightMapTextureClassesOffset[(offsetof(WorldHeightMap, m_textureClasses) == 0x80CC) ? 1 : -1];
+typedef char WorldHeightMapDrawOriginOffset[(offsetof(WorldHeightMap, m_drawOriginX) == 0x120E0) ? 1 : -1];
+typedef char WorldHeightMapSourceTilesOffset[(offsetof(WorldHeightMap, m_sourceTiles) == 0xB0) ? 1 : -1];
+typedef char WorldHeightMapTerrainTexHeightOffset[(offsetof(WorldHeightMap, m_terrainTexHeight) == 0x120D4) ? 1 : -1];
 typedef char WorldHeightMapFlipWidthOffset[(offsetof(WorldHeightMap, m_flipStateWidth) == 0x34) ? 1 : -1];
 
 #endif

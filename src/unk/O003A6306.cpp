@@ -4,6 +4,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-// FUNCTION: BFME2 0x003A62D9 size=45 name=??0DefaultColorModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
-// FUNCTION: BFME2 0x003A6306 size=57 name=??4DefaultColorModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+#include <new>
+#include "Draft/FXParticleSystem/DefaultColorModuleInfo.h"
 
+// FUNCTION: BFME2 0x003A62D9 size=45 name=??0DefaultColorModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void copyConstructDefaultColorModuleInfo(FXParticleSystem::DefaultColorModuleInfo *dest, const FXParticleSystem::DefaultColorModuleInfo &source)
+{
+	new (dest) FXParticleSystem::DefaultColorModuleInfo(source);
+}
+
+// FUNCTION: BFME2 0x003A6306 size=57 name=??4DefaultColorModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+FXParticleSystem::DefaultColorModuleInfo &FXParticleSystem::DefaultColorModuleInfo::operator=(const DefaultColorModuleInfo &other)
+{
+	for (int i = 0; i < 8; ++i)
+	{
+		m_keyframes[i] = other.m_keyframes[i];
+	}
+	m_randomTint = other.m_randomTint;
+	return *this;
+}

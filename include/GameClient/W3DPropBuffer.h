@@ -55,6 +55,7 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 private:
+	void clearAllProps();
 	Int addPropType(const AsciiString &modelName, Bool flag);
 
 	enum { MAX_PROPS = 4000, MAX_TYPES = 96 };

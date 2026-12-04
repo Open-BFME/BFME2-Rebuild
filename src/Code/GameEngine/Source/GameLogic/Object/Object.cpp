@@ -3339,6 +3339,23 @@ Real Object::ShroudGetOrientation() const
 // FUNCTION: BFME2 0x00299CE4 size=962 name=??1Object@@MAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0029A0A6 size=105 name=?restoreOriginalTeam@Object@@QAEXXZ evidence=N:ledger tier=A
+void Object::restoreOriginalTeam()
+{
+	if (m_team == NULL || m_originalTeamName.isEmpty())
+		return;
+
+	Team *originalTeam = TheTeamFactory->findTeam(m_originalTeamName);
+	if (originalTeam == NULL)
+		return;
+
+	if (m_team == originalTeam)
+		return;
+
+	setTeam(originalTeam);
+
+	if (getControllingPlayer() && getControllingPlayer()->getIsPlayerDeadByte())
+		kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
+}
 
 // BitFlags<101>::getSingleBitFromName (0x0028C819) is emitted in this unit.
 template Int BitFlags<101>::getSingleBitFromName(const char *token);

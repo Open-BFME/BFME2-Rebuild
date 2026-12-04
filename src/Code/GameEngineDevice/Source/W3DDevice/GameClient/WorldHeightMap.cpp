@@ -8,6 +8,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:padding
 #include <math.h>
 #include "WWMath/FloatToLong.h"
+#include "Common/GlobalData.h"
 #include "GameClient/WorldHeightMap.h"
 // FUNCTION: BFME2 0x000ABD00 size=25 name=?rva000ABD00@Rva000ABD00@@QAEHI@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -58,8 +59,81 @@ Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 // FUNCTION: BFME2 0x000AC296 size=96 name=?rva000AC296@Rva000AC296@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AC2F6 size=279 name=?getUVForNdx@WorldHeightMap@@QAEXHPAM000_N@Z evidence=N:ledger tier=B hypothesis:K
+enum { TILE_PIXEL_EXTENT = 64, TEXTURE_WIDTH = 2048 };
+
+void WorldHeightMap::getUVForNdx(Int tileNdx, Real *minU, Real *minV, Real *maxU, Real *maxV, Bool fullTile)
+{
+	Short baseNdx = tileNdx >> 2;
+	if (m_sourceTiles[baseNdx] == NULL) {
+		*minU = *minV = *maxU = *maxV = 0.0f;
+		return;
+	}
+	ICoord2D pos = m_sourceTiles[baseNdx]->getTileLocationInTexture();
+	*minU = pos.x;
+	*minV = pos.y;
+	*maxU = *minU + TILE_PIXEL_EXTENT;
+	*maxV = *minV + TILE_PIXEL_EXTENT;
+	*minU /= TEXTURE_WIDTH;
+	*minV /= m_terrainTexHeight;
+	*maxU /= TEXTURE_WIDTH;
+	*maxV /= m_terrainTexHeight;
+	if (!fullTile) {
+		Real midX = (*minU + *maxU) / 2;
+		Real midY = (*minV + *maxV) / 2;
+		if (tileNdx & 2) {
+			*maxV = midY;
+		} else {
+			*minV = midY;
+		}
+		if (tileNdx & 1) {
+			*minU = midX;
+		} else {
+			*maxU = midX;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000AC40D size=185 name=?setDrawOrg@WorldHeightMap@@QAE_NHH@Z evidence=N:ledger tier=B hypothesis:K
+enum { STRETCH_DRAW_WIDTH = 65, STRETCH_DRAW_HEIGHT = 65 };
+
+Bool WorldHeightMap::setDrawOrg(Int xOrg, Int yOrg)
+{
+	Int newX = xOrg;
+	Int newY = yOrg;
+	Int newWidth = m_drawWidthX;
+	Int newHeight = m_drawHeightY;
+	if (TheWritableGlobalData) {
+		if (TheWritableGlobalData->m_stretchTerrain) {
+			newWidth = STRETCH_DRAW_WIDTH;
+			newHeight = STRETCH_DRAW_HEIGHT;
+		}
+		if (TheWritableGlobalData->m_drawEntireTerrain) {
+			newWidth = m_width;
+			newHeight = m_height;
+		}
+	}
+	if (newWidth > m_width)
+		newWidth = m_width;
+	if (newHeight > m_height)
+		newHeight = m_height;
+	if (newX > m_width - newWidth)
+		newX = m_width - newWidth;
+	if (newX < 0)
+		newX = 0;
+	if (newY > m_height - newHeight)
+		newY = m_height - newHeight;
+	if (newY < 0)
+		newY = 0;
+	Bool anythingDifferent = (m_drawOriginX != newX) || (m_drawOriginY != newY) || (m_drawWidthX != newWidth) || (m_drawHeightY != newHeight);
+	if (anythingDifferent) {
+		m_drawOriginX = newX;
+		m_drawOriginY = newY;
+		m_drawWidthX = newWidth;
+		m_drawHeightY = newHeight;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000AC4C6 size=78 name=?rva000AC4C6@WorldHeightMap@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
 

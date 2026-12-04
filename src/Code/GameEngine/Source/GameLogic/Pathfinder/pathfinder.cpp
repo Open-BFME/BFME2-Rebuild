@@ -306,6 +306,19 @@ void Pathfinder::RemoveObjectFromPathfindMapKeepingGateFlags(Object *obj)
 }
 
 // FUNCTION: BFME2 0x002E71BF size=70 name=?AddBridge@Pathfinder@@QAEHH@Z evidence=N:ledger tier=A
+Int Pathfinder::AddBridge(Int bridge)
+{
+	for (Int i = LAYER_GROUND + 1; i <= LAYER_LAST; ++i)
+	{
+		if (!m_layers[i].isInUse())
+		{
+			if (m_layers[i].init(bridge, i))
+				return i;
+			break;
+		}
+	}
+	return LAYER_GROUND;
+}
 
 // FUNCTION: BFME2 0x002E7205 size=62 name=?SetBridgeStateRepaired@Pathfinder@@QAEXH_N@Z evidence=N:ledger tier=A
 

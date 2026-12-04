@@ -10,6 +10,7 @@
 #include "Common/File.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
+#include "Common/GameLOD.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "MilesAudioDevice/MilesAudioManager.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
@@ -263,6 +264,22 @@ void MilesAudioManager::notifyOf3DSampleCompletion()
 // FUNCTION: BFME2 0x0005155E size=7 name=?get@Rva0005155EDwordField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00051565 size=63 name=?setMaxAmbientStreams@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
+// The ambient stream limit follows the audio detail level and never exceeds two.
+void MilesAudioManager::setMaxAmbientStreams()
+{
+	if (TheGameLODManager != NULL)
+	{
+		int level = TheGameLODManager->m_audioLevel;
+		if (level >= 0 && level < 2)
+		{
+			m_maxAmbientStreams = (unsigned short)TheGameLODManager->m_audioInfo[level].m_maximumAmbientStreams;
+			if (m_maxAmbientStreams > 2)
+				m_maxAmbientStreams = 2;
+			return;
+		}
+	}
+	m_maxAmbientStreams = 2;
+}
 
 // FUNCTION: BFME2 0x000515A4 size=7 name=?rva000515A4@MilesAudioManager@@UBEEXZ evidence=?:placeholder tier=A
 
@@ -314,6 +331,10 @@ void MilesAudioManager::endDeferredAudioStarts(int skipFade)
 // FUNCTION: BFME2 0x000518A4 size=14 name=?rva000518A4@MilesAudioManager@@UAEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000518B2 size=6 name=?name@MilesAudioManager@@QBEPBDXZ evidence=N:ledger tier=A
+const char *MilesAudioManager::name() const
+{
+	return "MilesAudioManager";
+}
 
 // FUNCTION: BFME2 0x000518B8 size=40 name=?streamingFileOpen@@YGIPBDPAI@Z evidence=N:ledger tier=A
 

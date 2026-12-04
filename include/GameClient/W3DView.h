@@ -218,6 +218,26 @@ public:
 };
 typedef char W3DViewMotionStateSize[(sizeof(W3DViewMotionState) == 0x60) ? 1 : -1];
 
+// The aerial pathfinder drives a motion state along its path (the map spells these by address).
+class Rva00375A73Context : public W3DViewMotionState
+{
+};
+
+struct Rva00375A73Coord : public Coord3D
+{
+};
+
+// An object with a plain dword at +0x4C0 that the map files under a placeholder class.
+class Rva00375A6CDwordField
+{
+public:
+	Int get() const;
+
+private:
+	unsigned char m_unk0x000[0x4C0];
+	Int m_value;	// +0x4C0
+};
+
 // The subsystem that evaluates the spline paths (the map spells it by address).
 class Rva0022B3F6Subsystem : public SubsystemInterface
 {
