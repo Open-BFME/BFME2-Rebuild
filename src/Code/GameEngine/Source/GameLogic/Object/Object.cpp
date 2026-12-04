@@ -2273,6 +2273,11 @@ void Object::setBusyUntilFrame(Int frame)
 }
 
 // FUNCTION: BFME2 0x002900FA size=26 name=?rva002900FA@Object@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::setNoCollisionsUntilFrame(Int frame)
+{
+	setStatus(OBJECT_STATUS_NO_COLLISIONS, true);
+	m_430 = frame;
+}
 
 // FUNCTION: BFME2 0x00290114 size=579 name=?setDisabledUntil@Object@@QAEXW4DisabledType@@I@Z evidence=N:ledger tier=A
 
@@ -2653,6 +2658,11 @@ void Object::fireCurrentWeapon(const Coord3D *pos)
 // FUNCTION: BFME2 0x00291C20 size=100 name=?restoreObjectToWorldInternal@Object@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00291C84 size=23 name=?rva00291C84@Object@@QAEXPBVMatrix3D@@@Z evidence=?:placeholder tier=A
+void Object::restoreObjectToWorld(const Matrix3D *transform)
+{
+	restoreObjectToWorldInternal();
+	rva0028D412(transform);
+}
 
 // FUNCTION: BFME2 0x00291C9B size=17 name=?setDisabled@Object@@QAEXW4DisabledType@@@Z evidence=N:ledger tier=A
 void Object::setDisabled(DisabledType type)
