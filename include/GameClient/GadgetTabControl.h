@@ -32,7 +32,7 @@ enum
 // GadgetTabControlFixupSubPaneList 0x003272E2 fills that table from the window's children. The script parser
 // (0x00315367) writes the five tab settings, the eight disabled flags and the pane border in the order of the
 // window block's keys. The rest of the struct and its SIZE are not recovered here.
-struct TabControlData
+struct _TabControlData
 {
 	int m_tabOrientation;				// +0x00 TABORIENTATION
 	int m_tabEdge;						// +0x04 TABEDGE
@@ -48,6 +48,7 @@ struct TabControlData
 	int m_tabsTopLimit;					// +0x4C
 	int m_tabsBottomLimit;				// +0x50
 };
+typedef struct _TabControlData TabControlData;
 
 inline TabControlData *getTabControlData(GameWindow *window) { return (TabControlData *)window->winGetUserData(); }
 

@@ -19,6 +19,7 @@
 struct IDirect3DTexture9;
 struct IDirect3DSurface9;
 struct IDirect3DPixelShader9;
+struct BfmeGaussianParams;
 // Zero Hour's filter list (view.h): the four entries match the four-dword filter table the constructor clears.
 enum FilterTypes
 {
@@ -52,6 +53,7 @@ public:
 	};
 
 	W3DShaderManager(void);
+	static void createGaussianVector(void *samples, BfmeGaussianParams *params);
 	static void shutdown(void);
 	static int getShaderPasses(ShaderTypes shader);
 	// Zero Hour's names. The map spells both as free functions by address; they call slots 2 and 3 of the filter.

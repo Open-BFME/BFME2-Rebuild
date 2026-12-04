@@ -16,6 +16,7 @@
 #include "GameClient/GadgetCheckBox.h"
 #include "GameClient/GadgetRadioButton.h"
 #include "GameClient/GadgetListBox.h"
+#include "GameClient/GadgetTabControl.h"
 #include "GameClient/WindowLayout.h"
 #include "GameClient/GameWindowCreationData.h"
 #include "Common/GlobalLanguage.h"
@@ -804,6 +805,29 @@ void GameWindowManager::winSetLoneWindow(GameWindow *window)
 }
 
 // FUNCTION: BFME2 0x002C130F size=134 name=?gogoGadgetTabControl@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUTabControlDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetTabControl(GameWindowCreationData *createData, _TabControlData *tabDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	// The tab control style bit.
+	if (!(createData->instance->m_style & 0x2000))
+		return NULL;
+
+	GameWindow *tabControl = TheWindowManager->winCreate(createData);
+	if (tabControl == NULL)
+		return NULL;
+
+	_TabControlData *tabData = new _TabControlData;
+	memcpy(tabData, tabDataTemplate, sizeof(_TabControlData));
+	tabControl->winSetUserData(tabData);
+
+	GadgetTabControlComputeTabRegion(tabControl);
+	GadgetTabControlCreateSubPanes(tabControl);
+	GadgetTabControlShowSubPane(tabControl, 0);
+
+	tabControl->winSetOwner(createData->parent);
+	assignDefaultGadgetLook(tabControl, defaultFont, defaultVisual);
+
+	return tabControl;
+}
 
 // FUNCTION: BFME2 0x002C1395 size=240 name=?gogoGadgetListBox@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_ListboxData@@PAVGameFont@@_N@Z evidence=N:ledger
 GameWindow *GameWindowManager::gogoGadgetListBox(GameWindowCreationData *createData, _ListboxData *listboxDataTemplate, GameFont *defaultFont, bool defaultVisual)
@@ -1012,6 +1036,28 @@ GameWindow *GameWindowManager::gogoGadgetCheckbox(GameWindowCreationData *create
 }
 
 // FUNCTION: BFME2 0x002C1A88 size=224 name=?gogoGadgetRadioButton@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAURadioButtonDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetRadioButton(GameWindowCreationData *createData, _RadioButtonData *radioDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	// Style bit 2 is the radio button.
+	if (!(createData->instance->m_style & 2))
+		return NULL;
+
+	GameWindow *radio = TheWindowManager->winCreate(createData);
+	if (radio == NULL)
+		return NULL;
+
+	_RadioButtonData *radioData = new _RadioButtonData;
+	memcpy(radioData, radioDataTemplate, sizeof(_RadioButtonData));
+	radio->winSetUserData(radioData);
+	radio->winSetOwner(createData->parent);
+	assignDefaultGadgetLook(radio, defaultFont, defaultVisual);
+
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetRadioSetText(radio, text);
+
+	return radio;
+}
 
 // FUNCTION: BFME2 0x002C1B68 size=268 name=?gogoGadgetStaticText@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUStaticTextDataView@@PAVGameFont@@_N@Z evidence=N:ledger
 GameWindow *GameWindowManager::gogoGadgetStaticText(GameWindowCreationData *createData, TextData *textData, GameFont *defaultFont, bool defaultVisual)

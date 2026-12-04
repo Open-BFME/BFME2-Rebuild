@@ -4,15 +4,68 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <io.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <string>
 #include "Common/GameEngine.h"
+#include "GameNetwork/DownloadManager.h"
+// The GameSpy HTTP SDK's callback types, under ghttp.h's own names and guard; the SDK folder is not on this unit's include path.
+#ifndef _GHTTP_H_
+typedef int GHTTPRequest;
+typedef __int64 GHTTPByteCount;
+
+typedef enum
+{
+	GHTTPFalse,
+	GHTTPTrue
+} GHTTPBool;
+
+typedef enum
+{
+	GHTTPSuccess,
+	GHTTPOutOfMemory,
+	GHTTPBufferOverflow,
+	GHTTPParseURLFailed,
+	GHTTPHostLookupFailed,
+	GHTTPSocketFailed,
+	GHTTPConnectFailed,
+	GHTTPBadResponse,
+	GHTTPRequestRejected,
+	GHTTPUnauthorized,
+	GHTTPForbidden,
+	GHTTPFileNotFound,
+	GHTTPServerError,
+	GHTTPFileWriteFailed,
+	GHTTPFileReadFailed,
+	GHTTPFileIncomplete,
+	GHTTPFileToBig
+} GHTTPResult;
+#endif
 
 void Rva00516E92Enable(void);
 void CancelPatchCheckCallback(void);
+void HidePatchCheckWindow(void);
+void startOnline(void);
+bool GetUnsignedIntFromRegistry(_STL::string path, _STL::string key, unsigned int &val);
+bool SetUnsignedIntInRegistry(_STL::string path, _STL::string key, unsigned int val);
+
+static Bool checkingForPatchBeforeGameSpy = FALSE;
+static Int checksLeftBeforeOnline = 0;
+static Int timeThroughOnline = 0;
+static Bool mustDownloadPatch = FALSE;
+static Bool cantConnectBeforeOnline = FALSE;
+static char *MOTDBuffer = NULL;
+static char *configBuffer = NULL;
+static Bool patchCheckWindowShown = FALSE;
 
 static Bool s_asyncDNSThreadDone = TRUE;
 static Bool s_asyncDNSThreadSucceeded = FALSE;
 static Bool s_asyncDNSLookupInProgress = FALSE;
 static HANDLE s_asyncDNSThreadHandle = NULL;
+static _STL::list<QueuedDownload> queuedDownloads;
 
 enum
 {
@@ -99,21 +152,118 @@ void StopAsyncDNSCheck(void)
 // FUNCTION: BFME2 0x005BC5F9 size=104 name=??1QueuedDownload@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005BC77E size=38 name=?noPatchBeforeOnlineCallback@@YAXXZ evidence=N:ledger tier=B hypothesis:K
+void noPatchBeforeOnlineCallback(void)
+{
+	queuedDownloads.clear();
+	if (mustDownloadPatch || cantConnectBeforeOnline)
+	{
+		Rva00516E92Enable();
+	}
+	else
+	{
+		startOnline();
+	}
+}
 
 // FUNCTION: BFME2 0x005BC7A4 size=227 name=?hasWriteAccess@@YA_NXZ evidence=N:ledger tier=A
+bool hasWriteAccess(void)
+{
+	const char *filename = "PatchAccessTest.txt";
+
+	remove(filename);
+
+	int handle = _open(filename, _O_CREAT | _O_RDWR, _S_IREAD | _S_IWRITE);
+	if (handle == -1)
+	{
+		return false;
+	}
+
+	_close(handle);
+	remove(filename);
+
+	unsigned int val;
+	if (!GetUnsignedIntFromRegistry("", "Version", val))
+	{
+		return false;
+	}
+
+	if (!SetUnsignedIntInRegistry("", "Version", val))
+	{
+		return false;
+	}
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x005BC887 size=473 name=?startOnline@@YAXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005BCA60 size=145 name=?motdCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A
+GHTTPBool motdCallback(GHTTPRequest request, GHTTPResult result, char *buffer, GHTTPByteCount bufferLen, LPVOID param)
+{
+	Int run = (Int)param;
+	if (run != timeThroughOnline)
+	{
+		return GHTTPTrue;
+	}
+
+	if (MOTDBuffer)
+	{
+		delete[] MOTDBuffer;
+		MOTDBuffer = NULL;
+	}
+
+	if (buffer && bufferLen > 0)
+	{
+		MOTDBuffer = new char[(size_t)bufferLen];
+		memcpy(MOTDBuffer, buffer, (size_t)bufferLen);
+		MOTDBuffer[bufferLen - 1] = 0;
+	}
+
+	--checksLeftBeforeOnline;
+	if (patchCheckWindowShown && !checksLeftBeforeOnline)
+	{
+		HidePatchCheckWindow();
+		patchCheckWindowShown = FALSE;
+	}
+
+	if (!checksLeftBeforeOnline)
+	{
+		startOnline();
+	}
+
+	return GHTTPTrue;
+}
 
 // FUNCTION: BFME2 0x005BCAF1 size=390 name=?configCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005BCC77 size=900 name=?configHeadCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005BCFFB size=101 name=?CancelPatchCheckCallback@@YAXXZ evidence=N:ledger tier=A
+void CancelPatchCheckCallback(void)
+{
+	s_asyncDNSLookupInProgress = FALSE;
+	Rva00516E92Enable();
+	checkingForPatchBeforeGameSpy = FALSE;
+	checksLeftBeforeOnline = 0;
+	if (patchCheckWindowShown)
+	{
+		HidePatchCheckWindow();
+		patchCheckWindowShown = FALSE;
+	}
+	queuedDownloads.clear();
+	if (MOTDBuffer)
+	{
+		delete[] MOTDBuffer;
+		MOTDBuffer = NULL;
+	}
+	if (configBuffer)
+	{
+		delete[] configBuffer;
+		configBuffer = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x005BD0A7 size=330 name=?StartDownloadingPatches@@YAXXZ evidence=N:ledger tier=A
-
 // FUNCTION: BFME2 0x005BD1F1 size=564 name=?queuePatch@@YAX_NVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005BD425 size=429 name=?gamePatchCheckCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A
