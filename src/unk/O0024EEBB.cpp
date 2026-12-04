@@ -14,6 +14,7 @@
 #include "GameLogic/Module/RepairSpecialPowerModuleData.h"
 #include "GameLogic/Module/NotifyTargetsOfImminentProbableCrushingUpdate.h"
 #include "GameLogic/Module/Module.h"
+#include "GameLogic/Module/TerrainResourceClientBehavior.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Module/ToggleHiddenSpecialAbilityUpdate.h"
 #include "GameLogic/Module/ToggleMountedSpecialAbilityUpdateModuleData.h"
@@ -1959,6 +1960,10 @@ ModuleData *ModelConditionAudioLoopClientBehaviorModuleData::friend_newModuleDat
 // FUNCTION: BFME2 0x00252DEB size=32 name=??0TerrainResourceClientBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00252E0B size=69 name=?getModuleNameKey@TerrainResourceClientBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00252E50 size=6 name=?name@TerrainResourceClientBehavior@@QBEPBDXZ evidence=N:ledger tier=A
+const char *TerrainResourceClientBehavior::name() const
+{
+	return "TerrainResourceClientBehavior";
+}
 // FUNCTION: BFME2 0x00252E72 size=56 name=?friend_newModuleInstance@TemporarilyDefectUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 Module *TemporarilyDefectUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
