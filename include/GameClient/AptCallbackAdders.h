@@ -16,6 +16,7 @@ class AptCommandMapAdder
 public:
 	~AptCommandMapAdder();
 	void AddCommandMap(const AsciiString &name, AptRef<AptCommandMap> callback);
+	void RemoveAll();
 
 private:
 	_STL::vector<AsciiString> m_names;
@@ -26,6 +27,7 @@ class AptExternHandlerAdder
 public:
 	~AptExternHandlerAdder();
 	void AddExternHandler(const AsciiString &name, int movieLevel, AptRef<AptExternHandler> callback);
+	void RemoveAll();
 
 private:
 	_STL::vector<AsciiString> m_names;
@@ -53,6 +55,7 @@ class AptCustomRenderAdder
 public:
 	~AptCustomRenderAdder();
 	void AddCustomRender(const AsciiString &name, AptRef<AptCustomRender> callback);
+	void RemoveAll();
 
 private:
 	_STL::vector<AsciiString> m_names;
@@ -95,6 +98,7 @@ class AptTimerAdder
 public:
 	~AptTimerAdder();
 	void AddTimer(const AsciiString &name, AptRef<AptTimer> timer);
+	void RemoveAll();
 
 private:
 	_STL::vector<AsciiString> m_names;
@@ -104,6 +108,7 @@ class AptCallbackAdders
 {
 public:
 	~AptCallbackAdders();
+	void RemoveAll();
 	void rva00524306(const StringBase<char> &name);
 	void rva00524725(const AsciiString &name, const Image *image);
 	void rva00524767(const AsciiString &name, const AsciiString &asset);

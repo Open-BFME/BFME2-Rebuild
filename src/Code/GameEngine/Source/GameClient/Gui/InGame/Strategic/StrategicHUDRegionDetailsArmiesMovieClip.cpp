@@ -178,6 +178,9 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::ShowArmyName(const UnicodeStrin
 // FUNCTION: BFME2 0x005EF92D size=472 name=??0Impl@RegionDetailsArmiesMovieClip@StrategicHUD@@QAE@HABVAsciiString@@I@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005EFB05 size=93 name=??1Impl@RegionDetailsArmiesMovieClip@StrategicHUD@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+StrategicHUD::RegionDetailsArmiesMovieClip::Impl::~Impl()
+{
+}
 
 // FUNCTION: BFME2 0x005EFD39 size=26 name=?rva005EFD39@Rva005EFD39@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

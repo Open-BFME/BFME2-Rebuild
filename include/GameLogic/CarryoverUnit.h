@@ -8,11 +8,16 @@
 
 // Constructor 0x0037DF2C and destructor 0x0037DEE4 install the four-slot
 // Snapshot table 0x007DF158. ArmySummaryEntry starts its other base at +0xAC.
+class Object;
+class Player;
+
 class CarryoverUnit : public Snapshot
 {
 public:
 	CarryoverUnit();	// 0x0037DF2C
 	virtual ~CarryoverUnit();	// 0x0037DEE4
+
+	Object *createSingleObject(Player *player);	// 0x0037DCE8
 
 	friend Bool operator==(const CarryoverUnit &left, const CarryoverUnit &right);
 

@@ -7,6 +7,7 @@
 #include "GameClient/FXParticleSystem/FXPSEmitterLineVolumeModule.h"
 #include "Common/RandomValue.h"
 #include "Common/Xfer.h"
+#include "GameClient/View.h"
 
 // FUNCTION: BFME2 0x0055CD38 size=56 name=?rva0055CD38@Rva0055CD38@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 void FXPSEmitterLineVolumeModule::xfer(Xfer *xfer)
@@ -18,6 +19,20 @@ void FXPSEmitterLineVolumeModule::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x0055CD70 size=124 name=?rva0055CD70@Rva0055CD70@@QAEXMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void FXPSEmitterLineVolumeModule::debugDraw(Coord3D position)
+{
+	Coord3D start;
+	Coord3D end;
+
+	start.x = m_start.x + position.x;
+	start.y = m_start.y + position.y;
+	start.z = m_start.z + position.z;
+	end.x = m_end.x + position.x;
+	end.y = m_end.y + position.y;
+	end.z = m_end.z + position.z;
+	TheTacticalView->drawDebugLine(&start, &end, 0xccaaffff);
+}
+
 // FUNCTION: BFME2 0x0055CDEC size=166 name=?getPosition@FXPSEmitterLineVolumeModule@@QAE?AUCoord3D0055CDEC@@IIII@Z evidence=N:ledger tier=A
 Coord3D0055CDEC FXPSEmitterLineVolumeModule::getPosition(UnsignedInt, UnsignedInt, UnsignedInt, UnsignedInt)
 {

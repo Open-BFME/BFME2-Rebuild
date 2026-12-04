@@ -12,6 +12,8 @@ public:
 	ArmySummaryEntry();	// 0x0040C351
 	virtual ~ArmySummaryEntry();	// 0x0040C39E
 
+	Object *createObject(Player *player, Int value);	// 0x0040C495
+
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x0040C586
 	virtual void xfer(Xfer *xfer);	// 0x0040C4FE

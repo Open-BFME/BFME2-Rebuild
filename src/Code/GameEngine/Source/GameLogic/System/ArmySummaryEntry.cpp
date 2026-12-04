@@ -1,5 +1,7 @@
 #include "GameLogic/ArmySummaryEntry.h"
 #include "Common/Xfer.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
 
 void XferLivingWorldBuildingID(Xfer *xfer, int *id);
 void XferLivingWorldArmyID(Xfer *xfer, int *id);
@@ -29,6 +31,16 @@ ArmySummaryEntry::~ArmySummaryEntry()
 // FUNCTION: BFME2 0x0040C45C size=57 name=?CancelUpgrades@ArmySummaryEntry@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0040C495 size=54 name=?rva0040C495@ArmySummaryEntry@@QAEPAVObject@@PAVPlayer@@H@Z evidence=?:placeholder tier=A
+Object *ArmySummaryEntry::createObject(Player *player, Int value)
+{
+	Object *object = createSingleObject(player);
+	if (object)
+	{
+		TheGameLogic->rva0023D0C2(object, value);
+		object->m_460 = m_spawnArmyID;
+	}
+	return object;
+}
 
 // FUNCTION: BFME2 0x0040C4CB size=51 name=?rva0040C4CB@Rva0040C4CB@@QAEEPAXH@Z evidence=?:placeholder tier=A
 

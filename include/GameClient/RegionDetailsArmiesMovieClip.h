@@ -5,7 +5,9 @@
 
 namespace StrategicHUD
 {
-class RegionArmyIconSlot;
+class RegionArmyIconSlot : public AptRefTarget
+{
+};
 
 // Constructor 0x5EFD8F installs the single deleting-destructor table at
 // RVA 0x878964 and allocates the distinct 0x40-byte Impl.

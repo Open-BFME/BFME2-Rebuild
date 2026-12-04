@@ -54,7 +54,29 @@ void CloseFile(FILE *fhandle, int *errorcode)
 	*errorcode = 0;
 }
 // FUNCTION: BFME2 0x006B8B60 size=90 name=?readfile@@YAXPAUFILE@@KKPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+void readfile(FILE *fhandle, unsigned long offset, unsigned long nbytes, unsigned char *buffer, int *errorcode)
+{
+	*errorcode = 0;
+	if (fseek(fhandle, (long)offset, SEEK_SET) == -1)
+	{
+		*errorcode = 14;
+		return;
+	}
+	if (fread(buffer, 1, nbytes & 0xFFFF, fhandle) != (nbytes & 0xFFFF))
+		*errorcode = 11;
+}
 // FUNCTION: BFME2 0x006B8BC0 size=90 name=?writefile@@YAXPAUFILE@@KKPAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+void writefile(FILE *fhandle, unsigned long offset, unsigned long nbytes, unsigned char *buffer, int *errorcode)
+{
+	*errorcode = 0;
+	if (fseek(fhandle, (long)offset, SEEK_SET) == -1)
+	{
+		*errorcode = 14;
+		return;
+	}
+	if (fwrite(buffer, 1, nbytes & 0xFFFF, fhandle) == (nbytes & 0xFFFF))
+		*errorcode = 12;
+}
 // FUNCTION: BFME2 0x006B8C20 size=8 name=?ErrorExit@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 void ErrorExit(void)
 {

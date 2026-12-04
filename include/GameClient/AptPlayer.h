@@ -51,6 +51,11 @@ public:
 	void pushFocus(int level);
 	void RemoveOverButtonHandler(const AsciiString &name);	// 0x0022453E
 	void RemoveOverButtonHandler(int movieLevel, const AsciiString &name);
+	void RemoveCommandMap(const AsciiString &name);
+	void RemoveExternHandler(const AsciiString &name);
+	void RemoveCustomRender(const AsciiString &name);
+	void RemoveRenderImage(const AsciiString &name);
+	void RemoveTimer(const AsciiString &name);
 	void setMousePosition(int *point);
 	void enable();
 	int invoke(void *level, const char *name, int a, const char *text, void *b, void *c, void *d, void *e);
