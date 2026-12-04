@@ -29,9 +29,43 @@ public:
 struct ComponentHashTable
 {
 	Rva000411084 begin();
+	ComponentHashNode *find(const AsciiString *name) throw();
 };
 
 extern ComponentHashTable TheAptComponentTable;
+
+class AptView3D;
+class AptElement;
+
+// One entry of the registered 3D view table, keyed by name.
+struct AptViewNode
+{
+	AptViewNode *m_next;
+	AsciiString m_name;
+	AptView3D *m_view;
+};
+
+struct AptViewTable
+{
+	AptViewNode *find(const AsciiString *name) throw();
+};
+
+extern AptViewTable TheAptViewTable;
+
+// One entry of the global Apt element table, keyed by name.
+struct AptElementNode
+{
+	AptElementNode *m_next;
+	AsciiString m_name;
+	AptElement *m_element;
+};
+
+struct AptElementTable
+{
+	AptElementNode *find(const AsciiString *name) throw();
+};
+
+extern AptElementTable TheAptElementTable;
 
 // Runs the callback of every registered component window.
 class Rva004114EF

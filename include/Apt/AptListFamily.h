@@ -369,6 +369,7 @@ struct AptChainCursor
     AptChainCursor(const AptChainCursor &other) : mpNode(other.mpNode) {}
     AptChainNode *mpNode;
 };
+class AptCIH;
 struct AptChainList
 {
     AptChainNode *mpHead;
@@ -377,6 +378,7 @@ struct AptChainList
     void eraseAfter(const AptChainCursor &at);     // 0x006CFFB0
     void erase(const AptChainCursor &at);          // 0x006CFFE0
     void remove(void *pValue);                     // 0x006D01D0
+    AptChainCursor find(AptCIH *pTarget);          // 0x006D0190: the node whose link record belongs to the clip, or null
 };
 
 // The range/iterator pair the playback list hands out (class names from the map; the three words are the cursor, the first and

@@ -38,10 +38,31 @@
 // FUNCTION: BFME2 0x00411084 size=22 name=?next@Rva000411084@@QAEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004110C3 size=25 name=?Rva004110C3Get@@YAPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+void *Rva004110C3Get(const AsciiString *name)
+{
+	ComponentHashNode *node = TheAptComponentTable.find(name);
+	if (node)
+		return node->m_unk08;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004110DC size=54 name=?Rva004110DCGet@@YAPAXPBD@Z evidence=?:placeholder tier=A
+void *Rva004110DCGet(const char *name)
+{
+	AptViewNode *node;
+	{
+		AsciiString key(name);
+		node = TheAptViewTable.find(&key);
+	}
+	return node ? node->m_view : 0;
+}
 
 // FUNCTION: BFME2 0x00411112 size=25 name=?Rva00411112Get@@YAPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+void *Rva00411112Get(const AsciiString *name)
+{
+	AptElementNode *node = TheAptElementTable.find(name);
+	return node ? node->m_element : 0;
+}
 
 // FUNCTION: BFME2 0x0041112B size=156 name=?rva0041112B@Rva000427195@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
 
