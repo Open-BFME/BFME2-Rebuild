@@ -99,9 +99,10 @@ public:
 	LightningDrawModuleTemplate &operator=(const LightningDrawModuleTemplate &that);
 };
 
-<<<<<<< ours
-class StreakDrawModuleTemplate : public CategoryModuleTemplate<6> {
+class StreakDrawModuleTemplate : public CategoryModuleTemplate<6>, public StreakDrawModuleInfo {
 public:
+	StreakDrawModuleTemplate();
+	StreakDrawModuleTemplate(const StreakDrawModuleTemplate &that);
 	void parse(INI *ini);
 };
 
@@ -113,12 +114,6 @@ public:
 class ButterflyDrawModuleTemplate : public CategoryModuleTemplate<6> {
 public:
 	void parse(INI *ini);
-=======
-class StreakDrawModuleTemplate : public CategoryModuleTemplate<6>, public StreakDrawModuleInfo {
-public:
-	StreakDrawModuleTemplate();
-	StreakDrawModuleTemplate(const StreakDrawModuleTemplate &that);
->>>>>>> theirs
 };
 
 } // namespace FXParticleSystem

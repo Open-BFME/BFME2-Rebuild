@@ -16,6 +16,7 @@
 #define BFME2_PEERDEFS_H
 
 #include <map>
+#include <vector>
 #include <set>
 #include <list>
 #include "Common/GameType.h"

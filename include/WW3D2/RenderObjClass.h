@@ -283,8 +283,13 @@ protected:
 	int SpatialCell;							// +0x8C scene grid cell (x<<20|y<<10|z), -1 when not in one; -1 after copy
 	float _bfme_indexed_factors[2];				// +0x90 slots 23/24, copied last
 	int _bfme_unk_98;							// +0x98
-	RenderHookClass *m_renderHook;				// +0x9C
-	char _bfme_opaque_a0[28];				// +0xA0 copied byte by byte
+	union {
+		char _bfme_opaque_9c[32];
+		struct {
+			RenderHookClass *m_renderHook;
+			char _bfme_opaque_a0[28];
+		};
+	};
 	bool _bfme_unk_bc;							// +0xBC
 	bool _bfme_unk_bd;							// +0xBD
 	void *_bfme_unk_c0;							// +0xC0
