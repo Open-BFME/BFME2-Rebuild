@@ -7,13 +7,7 @@ void Rva001DABB6Parse(INI *, void *, int *, void *);
 #include "Common/AudioEventInfo.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
-#ifdef _CRTIMP
-#undef _CRTIMP
-#endif
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 
 // VolumeSliderMultiplier's slider names (retail's table at 0x00DB8AEC).
 static const char *VolumeSliderNames[] = { "SOUNDFX", "VOICE", "MUSIC", "AMBIENT", "MOVIE", "NONE", 0 };
@@ -220,7 +214,6 @@ void AudioEventInfo::parseSoundsList(INI *ini, void *instance, void *store, cons
 }
 
 // FUNCTION: BFME2 0x001DAD68 size=329 name=?parseSubsoundsList@AudioEventInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger
-
 
 // Existing mapped helper1DA770 chooses/creates the event info and initializes
 // its field table. Original helper name is not yet recovered.

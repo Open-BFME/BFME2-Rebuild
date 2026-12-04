@@ -1,10 +1,6 @@
 // cl: /O1 /G7 /arch:SSE /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #define DEFINE_COMMAND_OPTION_NAMES
 #define DEFINE_GUI_COMMMAND_NAMES
 #include "Common/INI.h"

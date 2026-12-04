@@ -8,13 +8,7 @@
 // Edges: left=proven:name right=proven:name
 // psdk
 #include <windows.h>
-#ifdef _CRTIMP
-#undef _CRTIMP
-#endif
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include "GameClient/Keyboard.h"
 #include "GameClient/KeyDefs.h"
 #include "GameClient/LanguageID.h"
@@ -461,7 +455,6 @@ void Keyboard::initKeyNames( void )
 		OurLanguage = LANGUAGE_ID_GERMAN;
 	}
 
-
 }
 
 // FUNCTION: BFME2 0x0023260F size=17 name=?init@Keyboard@@UAEXXZ evidence=N:ledger
@@ -628,7 +621,6 @@ void Keyboard::rva00232AE8()
 		createStreamMessages();
 	}
 }
-
 
 // FUNCTION: BFME2 0x00232B7B size=76 name=?rva00232B7B@Keyboard@@QAEXXZ evidence=?:placeholder
 

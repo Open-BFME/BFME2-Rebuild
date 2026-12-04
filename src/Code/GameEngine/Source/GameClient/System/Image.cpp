@@ -4,14 +4,10 @@
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #define DEFINE_IMAGE_STATUS_NAMES
 #ifdef _CRTIMP
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #endif
 #include <stdio.h>
 #include <string.h>
 #ifdef _CRTIMP
-#undef _CRTIMP
-#define _CRTIMP
 #endif
 #include <map>
 #include <new>

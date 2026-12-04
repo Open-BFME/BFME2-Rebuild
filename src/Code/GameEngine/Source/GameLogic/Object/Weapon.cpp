@@ -9,13 +9,9 @@
 // Hypothesis rules: none; hard membership, hypothetical extent
 // _strcmpi is imported from the CRT DLL in retail (findWeaponTemplate 0x002CB8BF);
 // the STL containers free through the statically linked game allocator (_free 0x00030830).
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #define DEFINE_WEAPONBONUSCONDITION_NAMES
 #define DEFINE_WEAPONBONUSFIELD_NAMES
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include <math.h>
 #include "WWMath/FloatToLong.h"
 #include "Common/GameType.h"

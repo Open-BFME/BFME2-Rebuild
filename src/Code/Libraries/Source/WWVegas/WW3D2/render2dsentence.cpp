@@ -13,11 +13,7 @@
 // _strcmpi (StringClass::Compare_No_Case) is imported from the CRT DLL in retail (ds:0x00BBA518).
 // GetGlyphIndicesW is a Windows 2000 GDI export.
 #define _WIN32_WINNT 0x0500
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include "WW3D2/FontCharsClass.h"
 #include "WW3D2/Render2DSentenceClass.h"
 #include "WW3D2/Render2DClass.h"

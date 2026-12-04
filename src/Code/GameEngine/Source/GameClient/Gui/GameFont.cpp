@@ -6,12 +6,8 @@
 // Edges: left=unknown-rows right=unknown-rows
 
 // floor is imported from the CRT DLL in retail (msvcr71!floor, ds:0x00BBA570).
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <math.h>
 #include <stdlib.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include <algorithm>
 #include <stddef.h>
 #include "Common/INI.h"
@@ -321,8 +317,6 @@ void FontLibrary::parseFontSizeMapping(INI *ini, void *instance, void *store, co
     if (row.replacementName.getLength() > 0)
         ((FontSubstitutionList *)store)->push_back(row);
 }
-
-
 
 // FUNCTION: BFME2 0x00219005 size=144 name=?parseFontSubstitutionDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 void parseFontSubstitutionDefinition(INI *ini)

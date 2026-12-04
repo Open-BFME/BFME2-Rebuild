@@ -2,13 +2,7 @@
 // stlport46
 // bfmealloc_alloconly
 #include <list>
-#ifdef _CRTIMP
-#undef _CRTIMP
-#endif
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include "GameClient/AptLanLobby.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/AptPlayer.h"

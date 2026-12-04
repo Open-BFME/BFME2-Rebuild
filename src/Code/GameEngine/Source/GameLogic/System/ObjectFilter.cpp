@@ -1,10 +1,6 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include "GameLogic/ObjectFilter.h"
 #include "GameLogic/ObjectFilterRecord.h"
 #include "GameLogic/Object.h"
@@ -21,7 +17,6 @@ void releaseObjectFilterRecord(Int *indexHolder);
 Int internObjectFilterRecord(ObjectFilterRecord *entry);
 Int equalFilterKindMasks(const KindOfMaskType *left, const KindOfMaskType *right);
 Int equalFilterNameLists(const std::vector<AsciiString> *left, const std::vector<AsciiString> *right);
-
 
 ObjectFilter::ObjectFilter()
 {
@@ -127,7 +122,6 @@ Int internObjectFilterRecord(ObjectFilterRecord *entry)
     TheObjectFilterRecords.push_back(*entry);
     return static_cast<Int>(TheObjectFilterRecords.size()) - 1;
 }
-
 
 // FUNCTION: BFME2 0x00361817 size=162 name=?isForbidden@ObjectFilter@@QAE_NW4KindOfType@@@Z evidence=N:ledger tier=A
 
@@ -263,7 +257,6 @@ void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *)
 	index = internObjectFilterRecord(&entry);
 }
 
-
 // FUNCTION: BFME2 0x00362087 size=153 name=?initFromStorages@Rva003623E5Member@@QAEXVBfmeFixedStorage0004543D@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00362120 size=114 name=?applyFilter@Rva003623E5Filter@@QAEXVBfmeFixedStorage0004543D@@@Z evidence=?:placeholder tier=A
@@ -279,5 +272,4 @@ Bool ObjectFilter::accepts(Object *obj, Player *player) const
 		return false;
 	return const_cast<ObjectFilter *>(this)->testTemplate(obj->getTemplate(), obj->getControllingPlayer(), player);
 }
-
 

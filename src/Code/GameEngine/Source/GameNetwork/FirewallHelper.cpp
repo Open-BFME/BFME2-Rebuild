@@ -3,13 +3,9 @@
 // bfmealloc_alloconly
 // psdk
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include <winsock2.h>
 #include "GameNetwork/FirewallHelper.h"
 #include "Common/OptionPreferences.h"
@@ -150,13 +146,11 @@ Int FirewallHelperClass::getBehaviorAndRestart()
 	return m_behavior;
 }
 
-
 // FUNCTION: BFME2 0x00594F07 size=5 name=?get@Rva00594F07WordField@@QBEGXZ evidence=?:placeholder tier=B hypothesis:K
 UnsignedShort FirewallHelperClass::getSourcePortAllocationDelta() const
 {
 	return (UnsignedShort)m_sourcePortAllocationDelta;
 }
-
 
 // FUNCTION: BFME2 0x00594F0C size=13 name=?rva00594F0C@FirewallHelperClass@@QAEEXZ evidence=?:placeholder tier=B hypothesis:K
 UnsignedByte FirewallHelperClass::rva00594F0C()
@@ -236,7 +230,6 @@ Int FirewallHelperClass::getNATPortAllocationScheme(Int numPorts, UnsignedShort 
 	return(0);
 }
 
-
 // FUNCTION: BFME2 0x00595020 size=59 name=?rva00595020@Rva00595020@@QAEHE@Z evidence=?:placeholder tier=B hypothesis:K
 Int FirewallHelperClass::getFirewallHardness(UnsignedByte behavior)
 {
@@ -315,7 +308,6 @@ FirewallHelperClass *createFirewallHelper()
 {
 	return new FirewallHelperClass();
 }
-
 
 // FUNCTION: BFME2 0x0059515C size=35 name=?rva0059515C@Rva0059515C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void FirewallHelperClass::reset()
