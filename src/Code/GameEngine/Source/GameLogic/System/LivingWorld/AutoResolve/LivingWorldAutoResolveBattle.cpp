@@ -17,6 +17,11 @@
 // FUNCTION: BFME2 0x004F6187 size=42 name=?rva004F6187@LivingWorldAutoResolveBattle@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x004F61B1 size=110 name=?determineWinner@LivingWorldAutoResolveBattle@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x004F621F size=21 name=?rva004F621F@Rva004F621F@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+class
+
+Int Rva004F621F::rva004F621F(Int side) const
+{
+	return m_unitLists[side + 1].size();
+}
 // FUNCTION: BFME2 0x004F6234 size=52 name=?enumerateCurrentUnits@LivingWorldAutoResolveBattle@@QAEXHPAUPred004F6234@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 
 void LivingWorldAutoResolveBattle::enumerateCurrentUnits(Int side, Pred004F6234 *visitor)

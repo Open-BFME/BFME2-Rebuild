@@ -9,6 +9,7 @@
 class RenderObjClass;
 class Shadow;
 class HAnimClass;
+class AsciiString;
 
 class LivingWorldVisual
 {
@@ -31,6 +32,8 @@ public:
 	virtual bool isEnabled();
 
 	void removeShadow();
+	void createShadow();
+	RenderObjClass *createPickboxObject(const AsciiString *name);
 	void setAnimationMode(int mode);
 	void setOpacity(float opacity);
 	void getPosition(Vector3 *pos);

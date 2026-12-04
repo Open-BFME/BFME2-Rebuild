@@ -92,6 +92,10 @@ void AptScoreScreen::objectiveChecked(int index, char *result, bool skip)
 }
 
 // FUNCTION: BFME2 0x0051C04A size=18 name=??MRva0051C04AElement@@QBE_NABU0@@Z evidence=N:ledger tier=A
+bool ScoreSortElement::operator<(const ScoreSortElement &other) const
+{
+	return m_key < other.m_key;
+}
 
 // FUNCTION: BFME2 0x0051C05C size=7 name=?get@Rva0051C05CDwordField@@QBEHXZ evidence=?:placeholder tier=A
 

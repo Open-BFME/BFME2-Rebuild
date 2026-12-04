@@ -11,6 +11,8 @@
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/AIUpdate.h"
+Real normalizeAngle(Real angle);
+
 // FUNCTION: BFME2 0x004DD619 size=30 name=?Rva004DD619Footprint@@YAPAVXfer@@PAV1@PAH@Z evidence=?:placeholder tier=A
 Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 {
@@ -23,6 +25,17 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DD658 size=90 name=?rva004DD658@PathfinderPosGoalManager@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004DD6CF size=83 name=?Rva004DD6CFGet@@YAHM@Z evidence=?:placeholder tier=A
+Int GetFootprintDirection(Real angle)
+{
+	angle = normalizeAngle(angle);
+	if (angle < 0.0f)
+		angle += 6.2831855f;
+	Real turns = angle * 0.15915494f;
+	Real direction = turns * 12.0f;
+	if (direction > 11.0f)
+		return 0;
+	return (Int)(direction + 0.5f);
+}
 
 // FUNCTION: BFME2 0x004DD722 size=25 name=?Rva004DD722Get@@YAMH@Z evidence=?:placeholder tier=A
 Real GetFootprintAngle(Int direction)

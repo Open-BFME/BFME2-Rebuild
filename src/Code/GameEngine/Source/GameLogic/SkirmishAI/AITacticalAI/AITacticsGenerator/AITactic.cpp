@@ -3,6 +3,7 @@
 #include "Common/Player.h"
 #include "Common/RandomValue.h"
 #include "Common/Team.h"
+#include "Common/Xfer.h"
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -25,6 +26,14 @@ static Bool operator==(const AITacticTeamRecord &record, const Int &teamID)
 }
 
 // FUNCTION: BFME2 0x004ECDC8 size=66 name=?rva004ECDC8@Rva004ECDC8@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AITacticTeamRecord::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_teamID;
+	*xfer == m_position;
+	*xfer == m_value;
+}
 
 // FUNCTION: BFME2 0x004ECE0A size=10 name=?Rva004ECE0AEqual@@YAHPBH0@Z evidence=?:placeholder tier=B hypothesis:K
 

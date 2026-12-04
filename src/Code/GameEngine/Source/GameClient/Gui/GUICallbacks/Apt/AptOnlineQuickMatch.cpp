@@ -7,11 +7,13 @@
 #include "GameClient/AptOnlineQuickMatch.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GadgetComboBox.h"
+#include "GameClient/GameWindowManager.h"
 #include "GameClient/GameText.h"
 #include "GameNetwork/GameSpy/GameSpyConfig.h"
 #include "Common/UnicodeString.h"
 #include "Common/LadderPreferences.h"
 #include <algorithm>
+#include <string.h>
 extern int GameSpyColor[29];
 void _bfme_closeAptScreen(const AsciiString &name);
 // This unit's .bss run (retail 0x00E0654C, 0x00E06550), zero-initialised in address order. The second cell is read by
@@ -155,6 +157,42 @@ bool AptOnline::OnlineQuickMatch::rva005BA6EE()
 // FUNCTION: BFME2 0x005BA803 size=299 name=?rva005BA803@OnlineQuickMatch@AptOnline@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005BA94A size=225 name=?InitGadgets@OnlineQuickMatch@AptOnline@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void AptOnline::OnlineQuickMatch::InitGadgets(const char *name, void *, GameWindow *window)
+{
+	if (window == 0)
+		return;
+	if (strcmp(name, "OnlineQuickMatch::Color") == 0)
+	{
+		m_colorCombo.bind(window);
+		rva005BA803();
+		m_boundGadgets |= 1;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::NumOfPlayers") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 4;
+		m_playersCombo = window;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::Side") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 0x20;
+		m_sideCombo = window;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::ConnectionSpeed") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 0x40;
+		m_pingCombo = window;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::Ladder") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 0x80;
+		m_ladderCombo = window;
+	}
+	TheWindowManager->rva002C5761(m_screen);
+}
 
 // FUNCTION: BFME2 0x005BAA2B size=88 name=?WidenSearch@OnlineQuickMatch@AptOnline@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptOnline::OnlineQuickMatch::WidenSearch(const char *)

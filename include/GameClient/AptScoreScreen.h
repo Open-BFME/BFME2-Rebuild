@@ -32,6 +32,13 @@ struct AptScoreUnit
 	UnicodeString m_name;								// +0xA0
 };
 
+// A sortable score entry keyed by its leading integer.
+struct ScoreSortElement
+{
+	int m_key;
+	bool operator<(const ScoreSortElement &other) const;
+};
+
 class AptScoreScreen : public _bfme_AptGameWindow
 {
 public:

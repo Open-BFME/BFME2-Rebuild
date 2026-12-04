@@ -102,6 +102,7 @@ public:
     void unlinkWindow(GameWindow *);
     void unlinkChildWindow(GameWindow *);
     void insertWindowAheadOf(GameWindow *,GameWindow *);
+    void rva002C5761(GameWindow *);
 protected:
     void processDestroyList();
     int drawWindow(GameWindow *); // 0x002C0FC9

@@ -11,6 +11,7 @@ class W3DMouse : public Win32Mouse
 {
 public:
 	W3DMouse();
+	virtual void init();
 
 private:
 	void freePolygonAssets();

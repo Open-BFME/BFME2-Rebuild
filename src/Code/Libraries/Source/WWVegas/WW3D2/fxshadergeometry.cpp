@@ -13,6 +13,12 @@
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x0018C088 size=19 name=?rva0018C088@MeshGeometryClass@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int MeshGeometryClass::Get_Vertex_Set_Count(void) const
+{
+	if (Vertex[1])
+		return 2;
+	return Vertex[0] != NULL;
+}
 
 // FUNCTION: BFME2 0x0018C09B size=76 name=?Begin_Rendering@FXShaderGeometry@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
 void FXShaderGeometry::Begin_Rendering(unsigned short vertex_offset)

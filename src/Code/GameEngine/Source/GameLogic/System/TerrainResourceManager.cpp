@@ -100,7 +100,6 @@ const char *TerrainResourceManager::GetSnapshotName() const
 // FUNCTION: BFME2 0x0035A2DC size=455 name=?rva0035A2DC@Rva0035A2DC@@QAEXPAURegion3D@@M@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0035A4A3 size=380 name=?isCellClaimable@TerrainResourceManager@@QAE_NHHHH_NH@Z evidence=N:ledger tier=B hypothesis:cohesion
-
 // FUNCTION: BFME2 0x0035A61F size=696 name=?rva0035A61F@TerrainResourceManager@@QAEXPAIHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0035A8D7 size=167 name=?rva0035A8D7@Rva0035A8D7@@QAEXPAX00@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -116,6 +115,86 @@ void Rva0035986C::slot00(Int x, Int y)
 }
 
 // FUNCTION: BFME2 0x0035AA43 size=316 name=?tryToClaimCell@TerrainResourceManager@@QAEXHHHW4ObjectID@@_NPAH2@Z evidence=N:ledger tier=B hypothesis:cohesion
+void TerrainResourceManager::tryToClaimCell(Int x, Int y, Int objectID, ObjectID claimant, Bool force, Int *claimed, Int *failed)
+{
+	if (m_cells == NULL)
+		return;
+
+	++*claimed;
+	if (!isCellClaimable(x, y, objectID, claimant, force, -1))
+		return;
+
+	Object *object = TheGameLogic->findObjectByID(claimant);
+	if (object == NULL)
+		return;
+	Player *player = object->getControllingPlayer();
+	if (player == NULL)
+		return;
+
+	Int playerIndex = player->getPlayerIndex();
+	TerrainCell &cell = m_cells[y * m_width + x];
+	switch (cell.m_state)
+	{
+		case 0:
+		{
+			cell.m_state = force ? 3 : 2;
+			cell.m_claims.clear();
+			TerrainCellClaim claim;
+			claim.m_objectID = claimant;
+			claim.m_playerIndex = playerIndex;
+			cell.m_claims.push_back(claim);
+			break;
+		}
+
+		case 2:
+			if (force)
+			{
+				cell.m_claims.clear();
+				TerrainCellClaim claim;
+				claim.m_objectID = claimant;
+				claim.m_playerIndex = playerIndex;
+				cell.m_claims.push_back(claim);
+				cell.m_state = 3;
+			}
+			else
+			{
+				for (std::vector<TerrainCellClaim>::iterator it = cell.m_claims.begin(); it != cell.m_claims.end(); ++it)
+				{
+					if (it->m_playerIndex == playerIndex)
+						return;
+				}
+				TerrainCellClaim claim;
+				claim.m_objectID = claimant;
+				claim.m_playerIndex = playerIndex;
+				cell.m_claims.push_back(claim);
+			}
+			break;
+
+		case 3:
+			if (!force)
+				return;
+			{
+				std::vector<TerrainCellClaim>::iterator first = cell.m_claims.begin();
+				if (cell.m_claims.size() >= 1)
+				{
+					first->m_playerIndex = playerIndex;
+					first->m_objectID = claimant;
+					break;
+				}
+			}
+			{
+				TerrainCellClaim claim;
+				claim.m_objectID = claimant;
+				claim.m_playerIndex = playerIndex;
+				cell.m_claims.push_back(claim);
+			}
+			return;
+
+		default:
+			return;
+	}
+	++*failed;
+}
 
 // FUNCTION: BFME2 0x0035AB7F size=37 name=?slot00@Rva003598D3@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void Rva003598D3::slot00(Int x, Int y)

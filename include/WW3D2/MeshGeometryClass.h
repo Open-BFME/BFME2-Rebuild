@@ -98,6 +98,7 @@ public:
 
 	void Compute_Plane(int poly_index, PlaneClass *set_plane) const;			// 0x0016ACC0
 	const Vector3 *Get_Vertex_Normal_Array(bool unk);					// 0x0016AB90
+	int Get_Vertex_Set_Count(void) const;
 	const unsigned short *Get_Vertex_Bone_Links(void);					// Zero Hour's inline, out of line in retail
 	// Zero Hour's inline (retail expands it in intersect_obbox_brute_force and cast_ray_brute_force): the polygon planes, recomputed
 	// through slot 3 when they are dirty.

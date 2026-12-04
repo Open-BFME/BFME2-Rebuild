@@ -25,6 +25,15 @@ struct Rva004FA168Storage
 	std::vector<LivingWorldAutoResolveUnit *> m_units;
 };
 
+// Per-side unit lists addressed one slot past the owner's leading list.
+class Rva004F621F
+{
+public:
+	Int rva004F621F(Int side) const;
+
+	std::vector<LivingWorldAutoResolveUnit *> m_unitLists[3];
+};
+
 class LivingWorldAutoResolveBattle
 {
 public:

@@ -53,6 +53,15 @@ void W3DMouse::freePolygonAssets()
 // FUNCTION: BFME2 0x00099057 size=120 name=?freeW3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000990CF size=58 name=?init@W3DMouse@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DMouse::init()
+{
+	Win32Mouse::init();
+	setCursor(ARROW);
+	isThread = false;
+	if (m_currentRedrawMode == RM_DX8)
+		thread.Execute();
+	thread.Set_Priority(0);
+}
 
 // FUNCTION: BFME2 0x0009910E size=245 name=?setCursorDirection@W3DMouse@@AAEXW4MouseCursor@Mouse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

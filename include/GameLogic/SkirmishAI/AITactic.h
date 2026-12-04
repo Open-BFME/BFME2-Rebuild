@@ -30,9 +30,11 @@ class TeamPrototype;
 // One team record of the AI tactic: 0x14 bytes.
 struct AITacticTeamRecord
 {
-	Int m_teamID;					// +0x00
-	unsigned char m_unk0x04[0x0C];	// +0x04
+	UnsignedInt m_teamID;			// +0x00
+	Coord3D m_position;				// +0x04
 	Int m_value;					// +0x10
+
+	void xfer(Xfer *xfer);			// 0x004ECDC8
 };
 
 // The map spells the record type Rva004ECECDNode (rows 0x004ECECD, 0x004ECF05).
