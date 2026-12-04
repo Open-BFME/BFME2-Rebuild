@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameLogic/SkirmishAI/AIUnitBuilder.h"
+#include "GameLogic/SkirmishAI/AIBuildable.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 
 // FUNCTION: BFME2 0x00598007 size=15 name=?getAI@AIUnitBuilder@@QAEPAURva002A8AB1Record@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
@@ -41,6 +42,17 @@ Bool AIUnitBuilder::isInFirstPhase()
 // FUNCTION: BFME2 0x00598149 size=73 name=?rva00598149@Rva00598149@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00598192 size=51 name=?rva00598192@AIUnitBuilder@@QAEHABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
+Int AIUnitBuilder::rva00598192(const AsciiString &templateName)
+{
+	Int count = 0;
+	for (_STL::list<AIBuildable *>::iterator it = m_constructingList.begin(); it != m_constructingList.end(); ++it)
+	{
+		AIBuildable *buildable = *it;
+		if (buildable->m_templateName.compare(templateName) == 0)
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x00598207 size=165 name=?getHeroIndex@AIUnitBuilder@@QAEHXZ evidence=N:ledger tier=A
 
@@ -63,6 +75,18 @@ Bool AIUnitBuilder::isInFirstPhase()
 // FUNCTION: BFME2 0x00598B78 size=194 name=?createBestUnitToMake@AIUnitBuilder@@QAEPAVRva00598C3AItem@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00598C3A size=66 name=?build@AIUnitBuilder@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void AIUnitBuilder::build()
+{
+	AIBuildable *buildable;
+	if (m_heroQueued || (buildable = createBestHeroToBuild()) == NULL)
+	{
+		buildable = createBestUnitToMake();
+		if (buildable == NULL)
+			return;
+	}
+	buildable->registerWithBuilder(m_player, false);
+	m_constructingList.push_back(buildable);
+}
 
 // FUNCTION: BFME2 0x00598CBC size=65 name=?rva00598CBC@Rva00598CBC@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

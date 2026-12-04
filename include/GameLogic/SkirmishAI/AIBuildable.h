@@ -54,6 +54,8 @@ public:
 	virtual Bool vslot15(Player *) = 0;					// slot 15
 	virtual Int vslot16(Player *) = 0;					// slot 16
 
+	friend class AIUnitBuilder;
+
 	void unRegisterWithBuilder(Player *owner);
 	void failBuild(Int reason);
 	Int doCanMake(Player *player);
