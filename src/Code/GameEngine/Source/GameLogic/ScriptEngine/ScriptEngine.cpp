@@ -306,6 +306,10 @@ void ScriptEngine::notifyOfObjectCreationOrDestruction()
 }
 
 // FUNCTION: BFME2 0x002039C5 size=15 name=?rva002039C5@Rva002039C5Host@@QAEXXZ evidence=?:placeholder tier=A
+void ScriptEngine::notifyOfTeamEnteredOrExited()
+{
+	m_unk0x1A160 = TheGameLogic->getFrame();
+}
 
 // FUNCTION: BFME2 0x002039D4 size=250 name=?xfer@SequentialScript@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void SequentialScript::xfer(Xfer *xfer)

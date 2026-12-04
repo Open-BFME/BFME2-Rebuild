@@ -242,6 +242,7 @@ public:
 	void startCloseWindowTimer();	// 0x002036C0
 	Bool isTimeFast();	// 0x00203B47 (the map's placeholder name rva00203B47@Rva00203B47Host: the debug window's RunAppFast answer, or GlobalData's run-fast flag)
 	void notifyOfObjectCreationOrDestruction();	// 0x002039B6
+	void notifyOfTeamEnteredOrExited();	// 0x002039C5: stores the logic frame at +0x1A160
 	void createNamedCache();	// 0x0020A7C9 (Zero Hour's name: every object that has a name, for lookups by name)
 	void doFreezeTime();	// 0x00203AD5 (map: enable@Rva000203AD5ByteOneSetter): sets the script freeze flag
 	void doUnfreezeTime();	// 0x00203ADD (map: disable@Rva000203ADDByteZeroSetter)

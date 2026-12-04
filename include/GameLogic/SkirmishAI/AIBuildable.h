@@ -44,9 +44,9 @@ public:
 	virtual void vslot5();						// slot 5, 0x0055B228
 	virtual void registerWithBuilder(Player *owner, Bool);		// slot 6, 0x0055AD91
 	virtual void vslot7(Int value);					// slot 7, 0x005F69CE (stores +0x10)
-	virtual Real vslot8(Int);					// slot 8, 0x003A36D3
+	virtual Real vslot8(Player *);					// slot 8, 0x003A36D3
 	virtual Real vslot9(Player *);					// slot 9, 0x003A36F7
-	virtual Real vslot10(Int);					// slot 10, 0x003A3700
+	virtual Real vslot10(Player *);					// slot 10, 0x003A3700
 	virtual Bool vslot11() const;					// slot 11, folded `return false` 0x0047A699
 	virtual void Rva0055AED6(Xfer *xfer, void *);		// slot 12, 0x0055AED6
 	virtual Coord3D getLocation() const = 0;			// slot 13 (Team's override has the map name)

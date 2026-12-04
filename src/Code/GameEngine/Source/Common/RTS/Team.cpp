@@ -203,6 +203,11 @@ void Team::setTeamTargetObject(Object *target)
 // FUNCTION: BFME2 0x0039D889 size=49 name=?rva0039D889@Team@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0039D8BA size=18 name=?rva0039D8BA@Team@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void Team::setEnteredOrExited(Object *object)
+{
+	m_unk0x5C[0] = true;
+	TheScriptEngine->notifyOfTeamEnteredOrExited();
+}
 
 // FUNCTION: BFME2 0x0039D8CC size=7 name=?rva0039D8CC@Rva0039D8CC@@QBEHHHHH@Z evidence=?:placeholder tier=A
 
@@ -1595,19 +1600,19 @@ void TeamPrototype::updateState()
 // FUNCTION: BFME2 0x003A354F size=388 name=??1Team@@MAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003A36D3 size=36 name=?rva003A36D3@Rva003A36D3@@UAEMH@Z evidence=?:placeholder tier=A
-Real AIBuildable::vslot8(Int value)
+Real AIBuildable::vslot8(Player *player)
 {
-	return vslot9(value) / vslot10(value);
+	return vslot9(player) / vslot10(player);
 }
 
 // FUNCTION: BFME2 0x003A36F7 size=9 name=?rva003A36F7@Rva003ABEFD@@QAEMH@Z evidence=?:placeholder tier=A
-Real AIBuildable::vslot9(Int value)
+Real AIBuildable::vslot9(Player *player)
 {
 	return 0.0f;
 }
 
 // FUNCTION: BFME2 0x003A3700 size=9 name=?rva003A3700@Rva003ABEFD@@QAEMH@Z evidence=?:placeholder tier=A
-Real AIBuildable::vslot10(Int value)
+Real AIBuildable::vslot10(Player *player)
 {
 	return 1.0f;
 }
