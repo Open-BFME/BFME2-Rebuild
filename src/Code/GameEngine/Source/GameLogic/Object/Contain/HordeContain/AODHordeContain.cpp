@@ -23,6 +23,10 @@
 // FUNCTION: BFME2 0x0047A6B4 size=12 name=?get@Rva0047A6B4DivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0047A6ED size=21 name=?rva0047A6ED@AODHordeContain@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int AODHordeContain::getFormationSlotCount() const
+{
+	return m_formationSlots.size();
+}
 
 // FUNCTION: BFME2 0x0047A729 size=85 name=?rva0047A729@AODHordeContain@@QAEXPBUFloat3@@@Z evidence=?:placeholder tier=B hypothesis:K
 
