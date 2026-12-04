@@ -8,7 +8,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+// The word at the ledger's g_Va00E032C8 holds the AptTranslator the game created.
+extern int g_Va00E032C8;
+
 // FUNCTION: BFME2 0x0043283C size=28 name=??1AptTranslator@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+AptTranslator::~AptTranslator()
+{
+	if (g_Va00E032C8 == (int)this)
+		g_Va00E032C8 = 0;
+}
 
 // FUNCTION: BFME2 0x00432858 size=38 name=?Rva00432858@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 int Rva00432858()
@@ -45,6 +53,22 @@ int Rva0043289DClassify(int type)
 // FUNCTION: BFME2 0x00432976 size=17 name=?reset@Rva005A6560@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00432987 size=152 name=??0AptTranslator@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+AptTranslator::AptTranslator()
+{
+	m_latestMouseEvent = GameMessage::MSG_INVALID;
+	m_ignoreNextMessage = false;
+	m_cursorMode = 2;
+	m_pendingFrames[0] = 0;
+	m_pendingFrames[1] = 0;
+	m_pendingFrames[2] = 0;
+	m_captureFrames = 0;
+	if (g_Va00E032C8 == 0)
+	{
+		g_Va00E032C8 = (int)this;
+		memset(m_buttonPending, 0, sizeof(m_buttonPending));
+		memset(m_mouseEvents, 0, sizeof(m_mouseEvents));
+	}
+}
 
 // FUNCTION: BFME2 0x00432A3B size=103 name=?rva00432A3B@AptTranslator@@QAEXPBVGameMessage@@@Z evidence=?:placeholder tier=B hypothesis:K
 

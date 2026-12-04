@@ -11,6 +11,10 @@
 #include "GameLogic/Module/EntEnragedUpdateModuleData.h"
 #include "GameLogic/GameLogic.h"
 // FUNCTION: BFME2 0x004B237B size=25 name=??1EntEnragedUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+EntEnragedUpdate::~EntEnragedUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x004B2394 size=6 name=?name@Rva004B2394Named@@QBEPBDXZ evidence=?:placeholder
 const char *EntEnragedUpdate::GetSnapshotName() const
 {

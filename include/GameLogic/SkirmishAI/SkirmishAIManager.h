@@ -17,7 +17,13 @@ class Object;
 class Player;
 class Team;
 class TeamPrototype;
-struct Rva002A8B59Data;
+
+// The army definition the skirmish brain holds (SkirmishAI::m_armyDefinition); only the per-target chances are modeled.
+struct Rva002A8B59Data
+{
+    unsigned char m_unk0x00[0x7C];
+    float m_targetChance[1];    // +0x7C, indexed by the target's +0x2C value
+};
 
 // The map still spells this class Rva002A8AB1Record.
 class SkirmishAI;

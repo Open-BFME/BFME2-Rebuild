@@ -13,6 +13,8 @@
 enum GSOverlayType;
 
 static const int kGameSpyOverlayCount = 9;
+static const int kGameSpyOverlayOptions = 8;
+static const int kShellScriptHookOptionsClosed = 0x16;
 static WindowLayout *overlayLayouts[kGameSpyOverlayCount] =
 {
 	NULL,
@@ -28,6 +30,7 @@ static WindowLayout *overlayLayouts[kGameSpyOverlayCount] =
 
 void GameSpyOpenOverlay(GSOverlayType overlay);
 void GameSpyCloseOverlay(GSOverlayType overlay);
+void SignalUIInteraction(int hook);
 
 // FUNCTION: BFME2 0x00548B08 size=26 name=?messageBoxOK@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
 static Bool messageBoxOpen = FALSE;
@@ -56,6 +59,20 @@ void messageBoxCancel()
 // FUNCTION: BFME2 0x00548B70 size=39 name=?rva00627AA0Call@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00548B97 size=83 name=?GameSpyCloseOverlay@@YAXW4GSOverlayType@@@Z evidence=N:ledger tier=B hypothesis:K
+void GameSpyCloseOverlay(GSOverlayType overlay)
+{
+	if (overlay == kGameSpyOverlayOptions && overlayLayouts[overlay])
+	{
+		SignalUIInteraction(kShellScriptHookOptionsClosed);
+	}
+	if (overlayLayouts[overlay])
+	{
+		overlayLayouts[overlay]->runShutdown(NULL);
+		overlayLayouts[overlay]->destroyWindows();
+		::delete overlayLayouts[overlay];
+		overlayLayouts[overlay] = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00548BEA size=17 name=?GameSpyIsOverlayOpen@@YA_NW4GSOverlayType@@@Z evidence=N:ledger tier=B hypothesis:K
 Bool GameSpyIsOverlayOpen(GSOverlayType overlay)

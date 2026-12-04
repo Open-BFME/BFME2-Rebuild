@@ -2,6 +2,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <string.h>
 #include "Common/GameMessageTranslator.h"
 #include "Common/ICoord2D.h"
 
@@ -22,6 +23,8 @@ private:
 		unsigned int modifiers;
 		unsigned int timestamp;
 		unsigned char flags;
+
+		MouseEvent() : message(GameMessage::MSG_INVALID), modifiers(0), timestamp(0) { flags &= 0xFE; }
 	};
 
 	bool m_buttonPending[4];

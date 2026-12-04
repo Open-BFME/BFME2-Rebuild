@@ -11,6 +11,11 @@
 #include "GameLogic/Module/AutoAbilityBehaviorModuleData.h"
 #include "GameClient/CommandButton.h"
 // FUNCTION: BFME2 0x0045A1D9 size=18 name=?init@AutoAbilityQueryEntry@@QAEPAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AutoAbilityQueryEntry::AutoAbilityQueryEntry()
+	: m_relationship(-1)
+{
+}
+
 // FUNCTION: BFME2 0x0045A1EB size=12 name=?hasLowFlags@Rva0045A1EB@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0045A1F7 size=12 name=?isBit3Clear@Rva0045A1EB@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0045A203 size=7 name=?get@Rva0045A203ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
@@ -34,6 +39,18 @@ void AutoAbilityBehavior::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x0045A2E7 size=135 name=??0AutoAbilityBehaviorModuleData@@QAE@XZ evidence=N:ledger
+AutoAbilityBehaviorModuleData::AutoAbilityBehaviorModuleData()
+	: m_maxScanRange(0.0f)
+	, m_minScanRange(0.0f)
+	, m_workingRadius(0.0f)
+	, m_idleTimeSeconds(0.0f)
+	, m_startsActive(false)
+	, m_baseMaxRangeFromStartPos(false)
+	, m_adjustAttackMeleePosition(false)
+	, m_allowSelf(true)
+{
+	m_forbiddenStatus.clear();
+}
 
 static const FieldParse s_autoAbilityBehaviorModuleDataFieldParse[] =
 {

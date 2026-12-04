@@ -277,6 +277,7 @@ public:
 	void countObjectsByThingTemplate(int, ThingTemplate const *const *, bool, int *, bool) const;	// 0x002AB0C5
 	int countBuildings();	// 0x002AB10F
 	int countObjects(KindOfMaskType setMask, KindOfMaskType clearMask);	// 0x002AB138 (sums TeamPrototype::countObjects over the prototype list at +0x32C)
+	Object *findClosestByKindOf(Object *from, KindOfMaskType setMask, KindOfMaskType clearMask);	// 0x002AB185
 	Object * findClosestObjectToPosWithValidLivingWorldArmyID(void const *) const;	// 0x002AB22A
 	bool rva002AB260(bool) const;	// 0x002AB260
 	bool rva002AB312() const;	// 0x002AB312

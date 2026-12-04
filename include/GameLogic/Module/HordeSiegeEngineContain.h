@@ -77,6 +77,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	const char *name() const;						// (non-virtual, the literal)
+	virtual void onDelete();	// slot 8
 	virtual void createPayload();	// slot 28
 	virtual void removeFromContainList(Object *obj);	// slot 13
 	virtual Bool containSlot58(Int object);	// slot 58

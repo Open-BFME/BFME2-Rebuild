@@ -68,6 +68,13 @@ NameKeyType MonsterDockUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004A1475 size=49 name=?check@Rva002CDBF0@@QAE_NPAVObject@@@Z evidence=?:placeholder
+Bool MonsterDockUpdate::dockSlot16(Object *docker)
+{
+	const MonsterDockUpdateModuleData *data = static_cast<const MonsterDockUpdateModuleData *>(m_moduleData);
+	if (data->m_dockableObjectFilter.accepts(docker, getObject()->getControllingPlayer()) && !m_unk0x89)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x004A14A6 size=28 name=?onEnterReached@MonsterDockUpdate@@UAEXPAVObject@@@Z evidence=N:ledger
 void MonsterDockUpdate::onEnterReached(Object *docker)
@@ -114,6 +121,15 @@ void MonsterDockUpdate::onApproachReached(Object *docker)
 }
 
 // FUNCTION: BFME2 0x004A1610 size=73 name=?rva004A1610@MonsterDockUpdate@@UAEXPAVObject@@@Z evidence=?:placeholder
+void MonsterDockUpdate::onDockReached(Object *docker)
+{
+	// same retail condition-name index as the pre-dock state in onApproachReached
+	docker->setModelConditionState((ModelConditionFlagType)(9 * 32 + 17));
+	Drawable *monsterDrawable = getObject()->getDrawable();
+	Drawable *dockerDrawable = docker->getDrawable();
+	if (dockerDrawable && monsterDrawable)
+		dockerDrawable->setShadowsEnabled(false);
+}
 
 // FUNCTION: BFME2 0x004A1659 size=360 name=?action@MonsterDockUpdate@@UAE_NPAVObject@@0@Z evidence=N:ledger
 
