@@ -48,6 +48,7 @@ public:
   virtual bool MpOwnerSelectHandicap(GameSlot *, int); // slot 5, 0x005A152F
   virtual bool MpOwnerSelectHero(GameSlot *); // slot 6, 0x005A1281
   virtual bool MpOwnerSelectMap(const AsciiString &); // slot 7, 0x005A0B7E
+  virtual bool MpOwnerSelectStrategicScenario(int); // slot 8
   virtual bool MpOwnerSelectPlayer(GameSlot *, SlotState, const UnicodeString &); // slot 9, 0x005A168D
   virtual bool MpOwnerSelectPlayerTemplate(GameSlot *, int); // slot 10, 0x005A10DA
   virtual bool MpOwnerSelectStartPosition(GameSlot *, int); // slot 11, 0x005A186B
