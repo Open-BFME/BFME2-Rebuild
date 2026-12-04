@@ -443,6 +443,7 @@ protected:
 	friend void bfmeSetProjectionDepthBias(float bias);
 	friend void bfmeStepTDB(void);
 	friend class WW3D;
+	friend class W3DGlowOutlineMaterialPassClass;
 	friend class Render2DClass;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
 
@@ -721,5 +722,20 @@ WWINLINE unsigned int DXWrapper::Convert_Color(const Vector4 &color)
 {
 	return Convert_Color(reinterpret_cast<const Vector3 &>(color), color[3]);
 }
+
+// Two views of one slot, for callers that hand engine storage to a signature written for a sibling type.
+// The D3DX matrix routines take D3DXMATRIX (a D3DMATRIX) while the render state keeps Matrix4x4: both are sixteen floats in row order.
+union Matrix4x4D3DView
+{
+	Matrix4x4 *engine;
+	D3DMATRIX *d3d;
+};
+
+// Load-vertex-shader helpers fill a DWORD handle; a Direct3D 9 shader is a pointer held in the same four bytes.
+union VertexShaderSlot
+{
+	IDirect3DVertexShader9 *shader;
+	unsigned handle;
+};
 
 #endif

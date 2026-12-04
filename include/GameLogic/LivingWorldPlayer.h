@@ -37,6 +37,7 @@ public:
 	Int getBannerColorARGB() const;			// the +0x19C banner colour, fully opaque
 	int rva002E199E(const ThingTemplate *unitTemplate);
 	bool rva0020E312(const LivingWorldPlayer *other) const;	// 0x0020E312: the negation of rva002E071E
+	bool rva002E0687() const;				// 0x002E0687: whether this is the campaign's local player
 	bool rva002E071E(const LivingWorldPlayer *other) const;	// 0x002E071E
 	void MarkUnitsForUpgrades(LivingWorldRegion *region);
 	bool rva002E0AEA();					// true when one of m_armies reports its byte flag

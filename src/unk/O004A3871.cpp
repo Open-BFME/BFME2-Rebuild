@@ -22,6 +22,10 @@ const char *InvisibilityUpdate::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x004A3877 size=12 name=?rva004A3877@InvisibilityUpdate@@UAEPAVRva004A3A09Iface@@XZ evidence=?:placeholder
+InvisibilityUpdateInterface *InvisibilityUpdate::getInvisibilityUpdateInterface()
+{
+	return this;
+}
 
 // FUNCTION: BFME2 0x004A389F size=32 name=??1InvisibilityUpdate@@MAE@XZ evidence=N:ledger
 InvisibilityUpdate::~InvisibilityUpdate()

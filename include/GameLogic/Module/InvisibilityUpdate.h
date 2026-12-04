@@ -61,6 +61,7 @@ public:
 	InvisibilityUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual InvisibilityUpdateInterface *getInvisibilityUpdateInterface();	// slot 10 of the primary table
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004A3A20)
 	virtual Bool getStartsActive() const;
 	virtual const AsciiString *getUnitSpecificSoundNameToUseAsVoiceMoveToStealthyArea() const;

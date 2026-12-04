@@ -60,6 +60,11 @@ NameKeyType ToggleMountedSpecialAbilityUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004ADAB5 size=74 name=??0ToggleMountedSpecialAbilityUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+ToggleMountedSpecialAbilityUpdate::ToggleMountedSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+{
+	m_unk0x8C = false;
+}
 
 // FUNCTION: BFME2 0x004ADB1B size=188 name=?handlePackingProcessing@Rva004AD9B0@@UAE_NXZ evidence=?:placeholder
 bool ToggleMountedSpecialAbilityUpdate::handlePackingProcessing()
@@ -90,6 +95,12 @@ bool ToggleMountedSpecialAbilityUpdate::handlePackingProcessing()
 }
 
 // FUNCTION: BFME2 0x004ADBD7 size=27 name=?rva004ADBD7@Rva004ADBD7@@UAEXXZ evidence=?:placeholder
+void ToggleMountedSpecialAbilityUpdate::onBuildComplete()
+{
+	const ToggleMountedSpecialAbilityUpdateModuleData *data = static_cast<const ToggleMountedSpecialAbilityUpdateModuleData *>(m_moduleData);
+	if (data->m_triggerInstantlyOnCreate)
+		triggerAbilityEffect();
+}
 
 // FUNCTION: BFME2 0x004ADBF2 size=70 name=?Rva004ADBF2@Rva004AD9B0@@MAEX_N0@Z evidence=?:placeholder
 void ToggleMountedSpecialAbilityUpdate::onExit(bool a, bool b)

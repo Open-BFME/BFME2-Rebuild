@@ -52,6 +52,8 @@ public:
 
 	void Init(Int playerIndex, Bool flag);					// 0x002A71BC
 	void set(Int total, Int max);				// 0x002A738F
+	void rva002A73A4(Int points);				// 0x002A73A4: adds to the bonus (+0xC)
+	void rva002A73AE(Int points);				// 0x002A73AE: removes from the bonus (+0xC)
 	Int rva002A7461();							// 0x002A7461: the cap
 	Int getCommandPointsInUse(Int unused);	// 0x002A7389: returns m_pointsInUse (+8) and ignores its argument (ScriptActions 0x003C2CD8)
 	void addObjectBonusPoints(Object *obj);		// 0x002A7500

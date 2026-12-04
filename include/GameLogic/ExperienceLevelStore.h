@@ -20,6 +20,9 @@ struct ExperienceLevelHandle
 {
 	ExperienceLevelList *m_list;
 	ExperienceLevelNode *m_node;
+
+	ExperienceLevelHandle() {}
+	ExperienceLevelHandle(const ExperienceLevelHandle &other) : m_list(other.m_list), m_node(other.m_node) {}
 };
 
 class ExperienceLevelStore
@@ -33,6 +36,7 @@ public:
 	// The final override of the level with this key, or NULL.
 	const ExperienceLevel *FindFinalLevelByKey(NameKeyType levelKey);	// 0x0028951F
 	// Whether the tracker has not yet earned the experience its current level requires.
+	Bool IsValid(ExperienceLevelHandle handle) const;	// 0x0028891F
 	Int GetLevelRank(ExperienceLevelHandle handle) const;
 	Int GetRequiredExperience(ExperienceLevelHandle handle) const;
 	Int GetExperienceAwardForLevel(ExperienceLevelHandle handle) const;

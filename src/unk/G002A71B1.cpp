@@ -20,7 +20,17 @@ void Command::set(Int total, Int max)
 }
 
 // FUNCTION: BFME2 0x002A73A4 size=10 name=?rva002A73A4@Command@@QAEXH@Z evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
+void Command::rva002A73A4(Int points)
+{
+	m_commandPointBonus += points;
+}
+
 // FUNCTION: BFME2 0x002A73AE size=10 name=?rva002A73AE@Command@@QAEXH@Z evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
+void Command::rva002A73AE(Int points)
+{
+	m_commandPointBonus -= points;
+}
+
 // FUNCTION: BFME2 0x002A7461 size=98 name=?rva002A7461@Command@@QAEHXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002A74C3 size=61 name=?Rva002A74C3Get@@YGHPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002A7500 size=19 name=?rva002A7500@Command@@QAEXPAX@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
