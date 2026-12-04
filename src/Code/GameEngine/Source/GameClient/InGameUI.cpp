@@ -697,6 +697,10 @@ void InGameUI::resetCamera()
 // FUNCTION: BFME2 0x0029B6BE size=27 name=?Rva00069940Assign@@YAPAURva00069940Value@@PAU1@PBU1@PBURva00069940Vector@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029B6D9 size=9 name=?rva0029B6D9@SpecialPowerTemplate@@QBE_NXZ evidence=?:placeholder tier=A
+Bool SpecialPowerTemplate::isSharedSyncedTimer() const
+{
+	return getFO()->m_sharedSyncedTimer;
+}
 
 // FUNCTION: BFME2 0x0029B6E2 size=9 name=?getRadius@SpecialPowerTemplate@@QBEMXZ evidence=N:ledger tier=A
 Real SpecialPowerTemplate::getRadius() const
