@@ -191,6 +191,7 @@ public:
     SpecialPowerModuleInterface *findSpecialPowerModuleInterface(SpecialPowerType) const;
     void goDownOnCorpse(Object *corpse);	// uses the object's special power 0x8B at the corpse's position
     Real GetRelativeAngle(const Coord3D *) const;
+    Real GetRelativeAngle(const Object *other) const;	// 0x0028F8A3: toward the other object's position
     void rva0028D412(const Matrix3D *);
     Real rva002C97E8(const Coord3D *, const Coord3D *) const;
 	// Weapon.cpp rows over 0x002C97E8 / 0x002636F6: from this object's position to a point
@@ -250,6 +251,7 @@ public:
 	void friend_adjustPowerForPlayer(Bool incoming);	// 0x0028D99A (Player::becomingTeamMember 0x002AD4EC calls it; Zero Hour's name)
 	void topple(const Coord3D *toppleDirection, Real toppleSpeed, UnsignedInt options);	// 0x0028CF37 (Zero Hour's)
 	Int getLastVictimID() const;	// 0x0028AF86 (the map spells the result int: ?getLastVictimID@Object@@QBEHXZ)
+	Int getFiringTrackerLastFrame() const;	// 0x0028AF76: the firing tracker's +0x44 frame, 0 without a tracker
 	void onCapture(Player *oldOwner, Player *newOwner);	// 0x002966A0 (Zero Hour's)
 	void updateUpgradeModules();	// 0x00292EEA (Player::onUpgradeCompleted 0x002AD93A calls it for every member; Zero Hour's name)
 	void giveUpgrade(const UpgradeTemplate *upgrade);	// 0x00293077 (GrantUpgradeCreate::onBuildComplete 0x004B9093 calls it)

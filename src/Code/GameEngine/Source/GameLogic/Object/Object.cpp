@@ -317,6 +317,13 @@ Bool Object::isCurWeaponLocked() const
 }
 
 // FUNCTION: BFME2 0x0028AF76 size=16 name=?rva0028AF76@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::getFiringTrackerLastFrame() const
+{
+	Int frame = 0;
+	if (m_firingTracker)
+		frame = m_firingTracker->m_unk0x44;
+	return frame;
+}
 
 // FUNCTION: BFME2 0x0028AF86 size=17 name=?getLastVictimID@Object@@QBEHXZ evidence=N:ledger tier=A
 Int Object::getLastVictimID() const
@@ -2117,6 +2124,10 @@ template void BitFlags<104>::xferCRCBytes(Xfer *xfer);
 template void BitFlags<104>::xfer(Xfer *xfer);
 
 // FUNCTION: BFME2 0x0028F8A3 size=16 name=?rva0028F8A3@Object@@QBEMPBV1@@Z evidence=?:placeholder tier=A
+Real Object::GetRelativeAngle(const Object *other) const
+{
+	return GetRelativeAngle(other->getPosition());
+}
 
 // FUNCTION: BFME2 0x0028F8B3 size=27 name=?Rva0028F8B3SetBit@@YAXPAII@Z evidence=?:placeholder tier=A
 
