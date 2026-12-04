@@ -93,6 +93,12 @@ void Path::SetLastNodePortal(Int id)
 // FUNCTION: BFME2 0x00363BC7 size=170 name=?rva00363BC7@Rva00363BC7@@QAEPAXPAVCoord2D@@PAM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00363C71 size=130 name=?Rva00363C71Approx@@YANPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+double approxDistance2D(const Coord3D *a, const Coord3D *b)
+{
+	if (fabs(a->x - b->x) > fabs(a->y - b->y))
+		return fabs(a->x - b->x) + fabs(a->y - b->y) * 0.25f;
+	return fabs(a->y - b->y) + fabs(a->x - b->x) * 0.25f;
+}
 
 // FUNCTION: BFME2 0x00363CF3 size=45 name=?Rva00363CF3Distance@@YANPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 double distance2D(const Coord3D *a, const Coord3D *b)

@@ -396,6 +396,7 @@ public:
 	// 0x0028EA91 calls both around a pool change; the map spells the parameter with a placeholder struct).
 	void addCommandPoints(Object *obj);
 	void removeCommandPoints(Object *obj);
+	ObjectIDList getPhantomStructureIDs() const;
 	Money *getMoney() { return &m_money; }
 	const Money *getMoney() const { return &m_money; }
 

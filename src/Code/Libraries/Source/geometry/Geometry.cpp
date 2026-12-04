@@ -232,6 +232,32 @@ Real GeometryInfo::getMaxHeightBelowPosition() const
 
 // FUNCTION: BFME2 0x006BD980 size=60 name=?getGeometryShape@BfmeObjE15@@QAEPAUBfmeShapeE15@@H@Z evidence=N:ledger tier=A
 
+// The record handed back for an index outside the shape list.
+static GeometryShape makeDefaultShape()
+{
+	GeometryShape shape;
+	shape.m_type = GEOMETRY_SPHERE;
+	shape.m_height = 1.0f;
+	shape.m_majorRadius = 1.0f;
+	shape.m_minorRadius = 1.0f;
+	shape.m_offsetX = 0.0f;
+	shape.m_offsetY = 0.0f;
+	shape.m_offsetZ = 0.0f;
+	shape.m_flag = true;
+	shape.m_usedForHealthBox = true;
+	return shape;
+}
+
+static GeometryShape s_defaultShape = makeDefaultShape();
+
+GeometryShape *GeometryInfo::getGeometryShape(Int index)
+{
+	if (index >= 0 && index < m_shapes.size())
+		return &m_shapes[index];
+
+	return &s_defaultShape;
+}
+
 // FUNCTION: BFME2 0x006BD9C0 size=567 name=?rva006BD9C0@GeometryInfo@@QBEXAAUGeometryShape@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x006BDC00 size=734 name=?method@Rva0087E370@@QBEXABVCoord3D@@MAAURegion2D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A

@@ -49,6 +49,7 @@ class W3DRadar : public Radar
 public:
 	virtual void refreshTerrain(TerrainLogic *terrain);	// slot 4: refreshes the base, then rebuilds the terrain texture
 	virtual void clearShroud();							// slot 10
+	virtual void reset();								// subsystem slot 2: resets the base, wipes the textures and redraws the terrain and shroud
 
 protected:
 	void buildTerrainTexture(TerrainLogic *terrain);	// 0x0004FAFF
@@ -67,11 +68,11 @@ private:
 	Bool m_terrainTextureDirty;
 	WW3DFormat m_terrainTextureFormat;
 	Image *m_terrainImage;
-	TextureClass m_terrainTexture;
+	CursorTextureSlot m_terrainTexture;
 	TextureClass m_mapPictureTexture;
 	WW3DFormat m_overlayTextureFormat;
 	Image *m_overlayImage;
-	TextureClass m_overlayTexture;
+	CursorTextureSlot m_overlayTexture;
 	WW3DFormat m_shroudTextureFormat;
 	Image *m_shroudImage;
 	TextureClass m_shroudTexture;

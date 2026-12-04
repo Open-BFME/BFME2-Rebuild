@@ -19,6 +19,7 @@
 #include "Common/Coord2D.h"
 
 class BackAwayAndCowerStateMachine;
+class MoveOntoWallStateMachine;
 class AIGuardRetaliateMachine;
 class AITNGuardMachine;
 class ContainModuleInterface;
@@ -1072,7 +1073,7 @@ protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033FC3C
 	virtual void xfer(Xfer *xfer);
 
-	UnsignedInt m_unk0x20;									// +0x20
+	MoveOntoWallStateMachine *m_wallMachine;				// +0x20
 };
 // SIZE 0x24
 

@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include "Common/AsciiString.h"
 #include "GameClient/AptDisplayString.h"
+#include "GameClient/AptPlayer.h"
 #include "GameClient/DisplayString.h"
 #include <math.h>
 #include "Apt/AptRenderingContext.h"
@@ -39,8 +40,16 @@ static __forceinline bool sameSize(const ICoord2D &a, const ICoord2D &b)
 }
 
 // FUNCTION: BFME2 0x000A91DD size=20 name=?Rva000A91DDOnCommand@@YAXPBDH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void aptSendCommand(const char *command, int value)
+{
+	g_bfmeAptWindowManager->OnCommand(command, value);
+}
 // FUNCTION: BFME2 0x000A91F1 size=12 name=?Rva000A91F1EmptyValue@@YAPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000A91FD size=20 name=?Rva000A91FDSetExtern@@YAXPBDH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void aptSetExtern(const char *name, int value)
+{
+	g_bfmeAptWindowManager->SetExtern(name, value);
+}
 // FUNCTION: BFME2 0x000A9211 size=45 name=?rva000A9211@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A923E size=31 name=?Rva000A923EReleaseString@@YAXPAVRva000A923EString@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A925D size=69 name=?rva000A925D@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file

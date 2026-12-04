@@ -12,6 +12,7 @@
 #include "GameClient/W3DRadar.h"
 #include "GameClient/Anim2D.h"
 #include "GameClient/Image.h"
+#include "WW3D2/DX8DeviceLock.h"
 // FUNCTION: BFME2 0x0004D729 size=43 name=?rva0004D729@Rva0004D729@@QAEPAV1@PAXPAPAXPAHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D75B size=19 name=?clear@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
 void BfmeResetTextureRef::clear()
@@ -203,6 +204,19 @@ void W3DRadar::interpolateColorForHeight(RGBColor *color, Real height, Real hiZ,
 }
 
 // FUNCTION: BFME2 0x0004E2FA size=167 name=?reset@W3DRadar@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DRadar::reset()
+{
+	Radar::reset();
+
+	DX8DeviceLock lock;
+	m_terrainTexture.Get_Surface_Level().clear(false);
+	m_overlayTexture.Get_Surface_Level().clear(false);
+	m_mapPictureTexture.Clear();
+
+	slot8();
+	clearShroud();
+	m_terrainTextureDirty = true;
+}
 
 // FUNCTION: BFME2 0x0004E3A6 size=12 name=?rva0004E3A6@Rva0004E3A6@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

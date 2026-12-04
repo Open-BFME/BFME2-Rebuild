@@ -478,6 +478,10 @@ void BuildAssistant::clearRemovableForConstruction(const ThingTemplate *whatToBu
 }
 
 // FUNCTION: BFME2 0x00394173 size=30 name=?get@Rva00394173Field@@QBE?AVRva00394173Member@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
+ObjectIDList Player::getPhantomStructureIDs() const
+{
+	return m_phantomStructureIDs;
+}
 
 // FUNCTION: BFME2 0x00394191 size=108 name=?aiMoveToPositionEvenIfSleeping@AICommandInterface@@QAEXPBVCoord3D@@W4CommandSourceType@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 void AICommandInterface::aiMoveToPositionEvenIfSleeping(Coord3D const *pos, CommandSourceType cmdSource)

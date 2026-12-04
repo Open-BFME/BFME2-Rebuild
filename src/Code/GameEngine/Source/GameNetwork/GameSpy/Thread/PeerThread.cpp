@@ -601,7 +601,33 @@ void GameSpyPeerMessageQueue::startThread()
 
 // FUNCTION: BFME2 0x0038B4D7 size=260 name=?doCDKeyAuthentication@@YA?AW4SerialAuthResult@@PAX@Z evidence=N:ledger tier=A
 
+static Int matchbotProfileID = 0;
+
 // FUNCTION: BFME2 0x0038B5DB size=230 name=?quickmatchEnumPlayersCallback@@YAXPAXHW4RoomType@@HPBDH0@Z evidence=N:ledger tier=A
+void quickmatchEnumPlayersCallback(void *peer, int success, RoomType roomType, int index, const char *nick, int flags, void *param)
+{
+	PeerThreadClass *t = static_cast<PeerThreadClass *>(param);
+	if (!t || !success || nick == NULL || nick[0] == '\0')
+	{
+		t->sawEndOfEnumPlayers();
+		return;
+	}
+
+	Int id = 0;
+	peerGetPlayerProfileID(peer, nick, (peerGetPlayerProfileIDCallback)qmProfileIDCallback, &id, PEERTrue);
+	if (id == matchbotProfileID)
+	{
+		t->sawMatchbot(nick);
+	}
+
+	PeerResponse resp;
+	resp.peerResponseType = PeerResponse::PEERRESPONSE_PLAYERJOIN;
+	resp.nick = nick;
+	resp.player.roomType = roomType;
+	resp.player.IP = 0;
+
+	TheGameSpyPeerMessageQueue->addResponse(resp);
+}
 
 // FUNCTION: BFME2 0x0038B6C1 size=502 name=?handleQMMatch@PeerThreadClass@@QAEXPAXHHQAPAD11111@Z evidence=N:ledger tier=A
 

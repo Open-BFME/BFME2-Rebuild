@@ -1,6 +1,8 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/ScienceStore.h"
+#include "Common/ActionManager.h"
+#include "Common/SpecialPowerStore.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "Common/Science.h"
 #include "GameLogic/ScriptConditions.h"
@@ -2447,6 +2449,28 @@ Bool ScriptConditions::rva003E8D01(Parameter *pTeamParm, Parameter *pComparisonP
 // FUNCTION: BFME2 0x003E9062 size=404 name=?evaluateSkirmishSpecialPowerIsReady@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003E91F6 size=188 name=?evaluateSkirmishCanFireSpecialPowerOnTeam@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
+Bool ScriptConditions::evaluateSkirmishCanFireSpecialPowerOnTeam(Parameter *pPlayerParm, Parameter *pSpecialPowerParm, Parameter *pTeamParm)
+{
+	Player *player = ThePlayerList->getPlayerFromMask(TheScriptEngine->rva00357B82(pPlayerParm));
+	if (!player)
+		return false;
+	Object *source = player->rva002AC629();
+	if (!source)
+		return false;
+	const SpecialPowerTemplate *power = TheSpecialPowerStore->findSpecialPowerTemplate(pSpecialPowerParm->getString());
+	if (!power)
+	{
+		pSpecialPowerParm->m_objectStatus.m_bits[0] |= 0xFFFFFFFF;
+		return false;
+	}
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (!team)
+		return false;
+	if (!team->hasAnyObjects(false))
+		return false;
+	Coord3D center;
+	return TheActionManager->canDoSpecialPowerAtLocation(source, team->rva0039DA2A(&center), CMD_FROM_AI, power, 0, 0, true);
+}
 
 // FUNCTION: BFME2 0x003E92B2 size=45 name=?evaluateGameModeActive@ScriptConditions@@IAE_NPAVParameter@@@Z evidence=N:ledger
 Bool ScriptConditions::evaluateGameModeActive(Parameter *parm1)
