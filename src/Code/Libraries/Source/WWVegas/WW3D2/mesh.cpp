@@ -16,6 +16,9 @@
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/w3d_file.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/MaterialPassClass.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/DX8PolygonRendererClass.h"
 
 // Running id handed to each new mesh (0x009F36A8).
 static unsigned int MeshDebugIdCount = 0;
@@ -505,6 +508,67 @@ void MeshClass::Set_Lighting_Environment(LightEnvironmentClass *light_env)
 // FUNCTION: BFME2 0x0014BB90 size=1126 name=?Render@MeshClass@@UAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0014C000 size=1130 name=?Render_Material_Pass@MeshClass@@QAEXPAVMaterialPassClass@@PAVIndexBufferClass@@@Z evidence=N:ledger tier=A
+void MeshClass::Render_Material_Pass(MaterialPassClass *pass, IndexBufferClass *ib)
+{
+	// A pass may override the shared material's opacity and emissive for this instance; the old values are put back.
+	float oldOpacity = -1.0f;
+	Vector3 oldEmissive(-1.0f, -1.0f, -1.0f);
+
+	if (LightEnvironment != NULL) {
+		DXWrapper::Set_Light_Environment(LightEnvironment);
+	}
+
+	if (Field_2F4.Z != 1.0f) {
+		VertexMaterialClass *mat = pass->Peek_Material();
+		if (mat) {
+			oldOpacity = mat->Get_Opacity();
+			mat->Set_Opacity(Field_2F4.Z);
+		}
+	}
+	if (Field_2F4.Y != 1.0f) {
+		VertexMaterialClass *mat = pass->Peek_Material();
+		if (mat) {
+			mat->Get_Emissive(&oldEmissive);
+			Vector3 scaled = oldEmissive;
+			scaled *= Field_2F4.Y;
+			mat->Set_Emissive(scaled);
+		}
+	}
+
+	DXWrapper::Set_Index_Buffer(ib, 0);
+
+	if (Model->Get_Flag(MeshGeometryClass::SKIN)) {
+		if (Field_310 != NULL && *Field_310 != NULL && *Field_310 != this) {
+			Matrix3D inv;
+			(*Field_310)->Get_Transform().Get_Inverse(inv);
+			Matrix3D rel;
+			Matrix3D::Multiply(Get_Transform(), inv, &rel);
+			DXWrapper::Set_Transform_Inline(D3DTS_WORLD, rel);
+		} else {
+			DXWrapper::Set_World_Identity_Inline();
+		}
+	} else {
+		DXWrapper::Set_Transform_Inline(D3DTS_WORLD, Transform);
+	}
+
+	pass->Install_Materials();
+
+	MultiListIterator<DX8PolygonRendererClass> it(&Model->PolygonRendererList);
+	while (!it.Is_Done()) {
+		if (it.Peek_Obj()->Get_Pass() == 0) {
+			it.Peek_Obj()->Render(BaseVertexOffset);
+		}
+		it.Step();
+	}
+
+	if (oldOpacity >= 0.0f) {
+		pass->Peek_Material()->Set_Opacity(oldOpacity);
+	}
+	if (oldEmissive.X >= 0.0f) {
+		pass->Peek_Material()->Set_Emissive(oldEmissive);
+	}
+	pass->UnInstall_Materials();
+}
 
 // FUNCTION: BFME2 0x0014C470 size=2291 name=?RecolorHouseColor@MeshClass@@UAEXABVRva0013101E@@PBD@Z evidence=N:ledger tier=A
 

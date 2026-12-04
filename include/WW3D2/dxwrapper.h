@@ -175,6 +175,9 @@ public:
 	static void Get_Transform(D3DTRANSFORMSTATETYPE transform, Matrix4x4 &m);					// 0x000768FE
 	static void Get_Transform_Inline(D3DTRANSFORMSTATETYPE transform, Matrix4x4 &m);		// Get_Transform expanded in place (ScreenMapperClass::Calculate_Texture_Matrix 0x00186380)
 	static void Set_World_Identity();														// 0x0010737E
+	static void Set_World_Identity_Inline();												// Set_World_Identity expanded in place (MeshClass::Render_Material_Pass)
+	static void Transpose_Into(const Matrix4x4 &m, Matrix4x4 &dest);						// Matrix4x4::Transpose written out
+	static void Set_Transform_Inline(D3DTRANSFORMSTATETYPE transform, const Matrix3D &m);	// Set_Transform(Matrix3D) expanded in place (MeshClass::Render_Material_Pass)
 	static void Set_View_Identity();														// 0x001100E8
 
 	static void Set_DX8_Light(int index, D3DLIGHT9 *light);									// 0x0011C470
@@ -498,6 +501,69 @@ WWINLINE void DXWrapper::Set_Transform(D3DTRANSFORMSTATETYPE transform, const Ma
 		Matrix4x4 transposed = m.Transpose();
 		DX8_SET_TRANSFORM(_Get_D3D_Device8(), transform, &transposed);
 		number_of_DX8_calls++;
+		break;
+	}
+}
+
+__forceinline void DXWrapper::Set_World_Identity_Inline()
+{
+	if (render_state_changed & (unsigned)WORLD_IDENTITY) {
+		return;
+	}
+	render_state.world.Make_Identity();
+	render_state_changed |= (unsigned)WORLD_CHANGED | (unsigned)WORLD_IDENTITY;
+}
+
+// Matrix4x4::Transpose written out: the Matrix4x4 temporaries Transpose builds would leave out-of-line copies
+// that differ from retail's.
+__forceinline void DXWrapper::Transpose_Into(const Matrix4x4 &m, Matrix4x4 &dest)
+{
+	Vector4 c0, c1, c2, c3;
+	c0.Set(m[0].X, m[1].X, m[2].X, m[3].X);
+	c1.Set(m[0].Y, m[1].Y, m[2].Y, m[3].Y);
+	c2.Set(m[0].Z, m[1].Z, m[2].Z, m[3].Z);
+	c3.Set(m[0].W, m[1].W, m[2].W, m[3].W);
+	Matrix4x4 t;
+	t[0] = c0;
+	t[1] = c1;
+	t[2] = c2;
+	t[3] = c3;
+	dest = t;
+}
+
+// Set_Transform(Matrix3D) expanded in place, with the same arms as Set_Transform(Matrix4x4).
+__forceinline void DXWrapper::Set_Transform_Inline(D3DTRANSFORMSTATETYPE transform, const Matrix3D &m)
+{
+	Matrix4x4 src;
+	src[0] = m[0];
+	src[1] = m[1];
+	src[2] = m[2];
+	src[3].Set(0.0f, 0.0f, 0.0f, 1.0f);
+	switch ((int)transform) {
+	case D3DTS_WORLD:
+		Transpose_Into(src, render_state.world);
+		render_state_changed = (render_state_changed & ~(unsigned)WORLD_IDENTITY) | (unsigned)WORLD_CHANGED;
+		break;
+	case D3DTS_VIEW:
+		Transpose_Into(src, render_state.view);
+		render_state_changed = (render_state_changed & ~(unsigned)VIEW_IDENTITY) | (unsigned)VIEW_CHANGED;
+		break;
+	case D3DTS_PROJECTION:
+		Transpose_Into(src, DeviceProjectionMatrix);
+		ProjectionMatrix = DeviceProjectionMatrix;
+		ZFar = 0.0f;
+		ZNear = 0.0f;
+		DX8_SET_TRANSFORM(_Get_D3D_Device8(), D3DTS_PROJECTION, &DeviceProjectionMatrix);
+		number_of_DX8_calls++;
+		break;
+	default:
+		{
+			matrix_changes++;
+			Matrix4x4 transposed;
+			Transpose_Into(src, transposed);
+			DX8_SET_TRANSFORM(_Get_D3D_Device8(), transform, &transposed);
+			number_of_DX8_calls++;
+		}
 		break;
 	}
 }
