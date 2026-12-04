@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="830" height="372" viewBox="0 0 830 372" role="img" aria-label="Battle for Middle-earth II rebuild, measured 4 December 2026: Byte match 34.5%, Linking 64.2%, Code proven 19.9%, Finished functions 27.1%">
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="372" viewBox="0 0 830 372" role="img" aria-label="Battle for Middle-earth II rebuild, measured 4 December 2026: Byte match 35.1%, Linking 64.9%, Code proven 20.0%, Finished functions 27.1%">
 <style>
 .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.track{fill:#e4e3df}.fill{fill:#2a78d6}
 .grid{stroke:#e4e3df;stroke-width:1}.s1{stroke:#2a78d6}.s2{stroke:#eb6834}.s3{stroke:#1baf7a}.s4{stroke:#eda100}
@@ -12,21 +12,21 @@ text{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
 <text class="t1" x="24" y="36" font-size="20" font-weight="600">Battle for Middle-earth II rebuild</text>
 <text class="t2" x="806" y="36" font-size="18" text-anchor="end">Measured 4 December 2026</text>
 <text class="t1" x="24" y="92" font-size="24" font-weight="600">Byte match</text>
-<text class="t1" x="806" y="92" font-size="30" font-weight="600" text-anchor="end">34.5%</text>
+<text class="t1" x="806" y="92" font-size="30" font-weight="600" text-anchor="end">35.1%</text>
 <rect class="track" x="24" y="102" width="782" height="20" rx="10"/>
-<rect class="fill" x="24" y="102" width="269.5" height="20" rx="10"/>
-<text class="t2" x="24" y="141" font-size="15">2,183,140 of 6,333,843 bytes</text>
+<rect class="fill" x="24" y="102" width="274.8" height="20" rx="10"/>
+<text class="t2" x="24" y="141" font-size="15">2,225,521 of 6,333,843 bytes</text>
 <text class="t1" x="24" y="182" font-size="24" font-weight="600">Linking</text>
-<text class="t1" x="806" y="182" font-size="30" font-weight="600" text-anchor="end">64.2%</text>
+<text class="t1" x="806" y="182" font-size="30" font-weight="600" text-anchor="end">64.9%</text>
 <rect class="track" x="24" y="192" width="782" height="20" rx="10"/>
-<rect class="fill" x="24" y="192" width="502.0" height="20" rx="10"/>
-<text class="t2" x="24" y="231" font-size="15">7,267 of 11,321 names · daily build of 4 December 2026</text>
+<rect class="fill" x="24" y="192" width="507.5" height="20" rx="10"/>
+<text class="t2" x="24" y="231" font-size="15">7,544 of 11,625 names · daily build of 4 December 2026</text>
 <text class="t1" x="24" y="267" font-size="19" font-weight="600">Code proven</text>
-<text class="t1" x="806" y="267" font-size="19" font-weight="600" text-anchor="end">19.9%</text>
+<text class="t1" x="806" y="267" font-size="19" font-weight="600" text-anchor="end">20.0%</text>
 <rect class="track" x="24" y="277" width="782" height="12" rx="6"/>
-<rect class="fill" x="24" y="277" width="155.9" height="12" rx="6"/>
+<rect class="fill" x="24" y="277" width="156.1" height="12" rx="6"/>
 <text class="t1" x="24" y="325" font-size="19" font-weight="600">Finished functions</text>
 <text class="t1" x="806" y="325" font-size="19" font-weight="600" text-anchor="end">27.1%</text>
 <rect class="track" x="24" y="335" width="782" height="12" rx="6"/>
-<rect class="fill" x="24" y="335" width="212.0" height="12" rx="6"/>
+<rect class="fill" x="24" y="335" width="212.2" height="12" rx="6"/>
 </svg>
