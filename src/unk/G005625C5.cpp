@@ -1,5 +1,9 @@
 // cl: /O1
 #include "Draft/FXParticleSystem/GpuDrawModuleInfo.h"
+#include "Draft/FXParticleSystem/LifeEventModuleInfo.h"
+#include "Draft/FXParticleSystem/TerrainCollisionModuleInfo.h"
+
+Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G005625C5 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -33,6 +37,15 @@ FXParticleSystem::GpuDrawModuleInfo::GpuDrawModuleInfo() : m_first(1), m_second(
 // FUNCTION: BFME2 0x00563E5F size=6 name=?enable@Rva00563E5FFields@@QAEPAU1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563E65 size=13 name=?set@Rva00563E65DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563E72 size=54 name=?DoXfer@LifeEventModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::LifeEventModuleInfo::DoXfer(Xfer &xfer)
+{
+	if (!xfer.IsLightCRC())
+	{
+		xfer.Version1();
+		xferRandomVariable(xfer, m_delay);
+		xfer == m_eventFXName;
+	}
+}
 // FUNCTION: BFME2 0x00563EBF size=18 name=?parse@LifeEventModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563ED1 size=82 name=?rva00563ED1@Rva00563ED1@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563F34 size=84 name=?rva00563F34@FXGate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -43,6 +56,13 @@ FXParticleSystem::GpuDrawModuleInfo::GpuDrawModuleInfo() : m_first(1), m_second(
 // FUNCTION: BFME2 0x00564284 size=216 name=?Rva00564284WriteHeader@@YAXPBXPAVFile@@PAI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056435C size=258 name=?writeINI@LifeEventModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056445E size=57 name=?DoXfer@TerrainCollisionModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::TerrainCollisionModuleInfo::DoXfer(Xfer &xfer)
+{
+	xfer.Version1();
+	xferRandomVariable(xfer, m_delay);
+	xfer == m_eventFXName;
+	xfer == m_flag;
+}
 // FUNCTION: BFME2 0x00564497 size=18 name=?parse@TerrainCollisionModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005644A9 size=96 name=?rva005644A9@Rva005644A9@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00564522 size=45 name=?xfer@ParticleTerrainCollisionModuleInfo@@QAEXPAVXfer@@@Z evidence=S:strong (vtable-slot) tier=B hypothesis:mm1-gap-unit

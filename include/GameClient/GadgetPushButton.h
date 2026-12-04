@@ -59,6 +59,7 @@ void GadgetCheckLikeButtonSetVisualCheck(GameWindow *, bool);	// 0x00327C61
 bool GadgetCheckLikeButtonIsChecked(GameWindow *);	// 0x00327C9B
 void GadgetButtonEnableCheckLike(GameWindow *, bool, bool);	// 0x00327CB9
 void * GadgetButtonGetData(GameWindow *);	// 0x00327D56
+char GadgetButtonGetField20(GameWindow *);	// 0x00327DF6
 void Rva003284B9(GameWindow *, int, int);	// 0x003284B9 (the clock overlay: percent and colour; placeholder spelling in the map; ControlBar::updateContextMultiSelect 0x0053DF0A)
 void Rva003284ED(GameWindow *, const Image *);	// the overlay image setter (placeholder spelling in the map; ZH's GadgetButtonDrawOverlayImage)
 void Rva00328518(GameWindow *, int);	// 0x00328518 (the data pointer's setter; placeholder spelling in the map)

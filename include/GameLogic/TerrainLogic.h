@@ -65,6 +65,13 @@ struct TBridgeAttackInfo
 	Coord3D attackPoint2;
 };
 
+// What TerrainLogic::rva0027F108 hands back: the address of a Coord3D in terrain storage, in an integer return.
+union TerrainPointResult
+{
+	int raw;
+	const Coord3D *coord;
+};
+
 class TerrainLogic : public Snapshot, public SubsystemInterface,
 	public AreaSetObserver<StandingWaterArea>, public AreaSetObserver<RiverArea>
 {
