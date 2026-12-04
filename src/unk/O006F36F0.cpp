@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6 /MD
 #include "Apt/AptSound.h"
 #include "Apt/AptValue.h"
 #include "Apt/AptNativeFunction.h"

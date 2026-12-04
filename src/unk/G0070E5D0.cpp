@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6 /MD
 #include "Apt/AptRenderingContext.h"
 extern void (__cdecl *aptNotifyVertexMatrixChanged)(AptMatrix *matrix);
 void rva0070E5D0(const AptMatrix *a, const AptMatrix *b, AptMatrix *out);

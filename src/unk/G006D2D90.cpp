@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /DNDEBUG /MD /D_CRTIMP=
+// cl: /O2 /G6 /DNDEBUG /MD
 // cl-arch: x87
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G006D2D90 name-evidence=invented

@@ -1,4 +1,4 @@
-// cl: /O1 /GX /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_CRTIMP= -Ireference/shims/bfmealloc_alloconly
+// cl: /O1 /GX /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB -Ireference/shims/bfmealloc_alloconly
 // stlport46
 #include <vector>
 #include <set>

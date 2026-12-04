@@ -1,5 +1,5 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-// cl: /O2 /G7 /arch:SSE /DNOMINMAX /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O2 /G7 /arch:SSE /DNOMINMAX /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
 // psdk

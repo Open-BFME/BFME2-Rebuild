@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6 /MD
 // The Apt random generator: the Mersenne Twister in the form of Cokus's mt19937ar-cok (N = 624, M = 397, the 69069 seeding, `left`/`next` bookkeeping).
 // `random` (the interpreter's action 0x007020B0) draws from bfmeNext1221.
 extern int g_bfmeIndexFA;             // VA 0x00DDCF50: draws left before the state is regenerated (-1 before the first seeding)

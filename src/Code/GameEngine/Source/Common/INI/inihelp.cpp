@@ -1,4 +1,4 @@
-// cl: /O1 -Ireference/shims/bfmealloc_alloconly /D_CRTIMP= /D_STLP_USE_STATIC_LIB
+// cl: /O1 -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB
 #define DEFINE_DAMAGE_NAMES
 #define DEFINE_DEATH_NAMES
 #include <math.h>

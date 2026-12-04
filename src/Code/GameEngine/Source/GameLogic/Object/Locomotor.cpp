@@ -1,4 +1,4 @@
-// cl: /O1 /EHs /EHc- /D_CRTIMP= -Ireference/shims/bfmealloc_alloconly /D_STLP_BFME_COPY_TRIVIAL_EXTERN
+// cl: /O1 /EHs /EHc- -Ireference/shims/bfmealloc_alloconly /D_STLP_BFME_COPY_TRIVIAL_EXTERN
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/AICommandInterface.h"
