@@ -90,6 +90,7 @@ typedef char FullFadeTransitionSize[sizeof(FullFadeTransition)==0x30?1:-1];
 typedef char CountUpTransitionSize[sizeof(CountUpTransition)==0x40?1:-1];
 // Arrow factory35D7ED allocates38; update35D75D uses state30.
 class Image;
+struct FieldParse;
 class ControlBarArrowTransition : public Transition {
 public:
     virtual ~ControlBarArrowTransition();
@@ -224,6 +225,7 @@ protected:
 };
 typedef char TextTypeTransitionSize[sizeof(TextTypeTransition)==0x38?1:-1];
 class Image;
+struct FieldParse;
 // ImageFade parser allocates34 and its init/draw prove FullFade's layout plus the image at30.
 class ImageFadeTransition : public Transition {
 public:
@@ -234,6 +236,8 @@ public:
     virtual void reverse();
     virtual void draw();
     virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
 protected:
     int m_startFrame,m_endFrame; //10,14
     ICoord2D m_pos,m_size; //18,20

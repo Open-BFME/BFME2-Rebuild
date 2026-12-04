@@ -4,7 +4,13 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/StealMoneyNugget.h"
 // FUNCTION: BFME2 0x0050B62B size=137 name=?rva0050B62B@StealMoneyNugget@@UAEXPBURva0050B62BArg@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x0050B6B4 size=29 name=??0StealMoneyNugget@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+StealMoneyNugget::StealMoneyNugget()
+{
+	m_unk0x128 = 0.0f;
+}
+
 // FUNCTION: BFME2 0x0050B6ED size=11 name=??1Made002CCB67@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 

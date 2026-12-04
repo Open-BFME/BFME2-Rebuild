@@ -2,11 +2,13 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G000034FA name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include <float.h>
 #include <math.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 #include "Common/Coord2D.h"
 #include "Common/Region2D.h"
+#include "Common/IRegion2D.h"
 
 static const Real kMathPi = 3.14159265358979323846f;
 // FUNCTION: BFME2 0x000034FA size=42 name=?areApproxEqual@@YA_NMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -86,8 +88,21 @@ Coord2D &Coord2D::Negate()
 }
 // FUNCTION: BFME2 0x00003916 size=101 name=?Rotate@Coord2D@@QAEAAV1@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0000397B size=64 name=?Rotate@Coord2D@@QAEAAV1@MM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::Rotate(float sinAngle, float cosAngle)
+{
+	Real newX = x * cosAngle - y * sinAngle;
+	y = y * cosAngle + x * sinAngle;
+	x = newX;
+	return *this;
+}
 // FUNCTION: BFME2 0x000039BB size=80 name=?Rotate@Coord2D@@QAEAAV1@ABV1@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003A0B size=67 name=?Rotate@Coord2D@@QAEAAV1@AAV1@MM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::Rotate(Coord2D &source, float sinAngle, float cosAngle)
+{
+	x = source.x * cosAngle - source.y * sinAngle;
+	y = source.y * cosAngle + source.x * sinAngle;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A4E size=23 name=?SetXAxis@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Coord2D &Coord2D::SetXAxis()
 {
@@ -103,7 +118,17 @@ Coord2D &Coord2D::SetYAxis()
 	return *this;
 }
 // FUNCTION: BFME2 0x00003A7C size=20 name=?SetMinVect@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetMinVect()
+{
+	x = y = -FLT_MAX;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A90 size=20 name=?SetMaxVect@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetMaxVect()
+{
+	x = y = FLT_MAX;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003AA4 size=15 name=?SetZero@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Coord2D &Coord2D::SetZero()
 {
@@ -173,4 +198,12 @@ Bool Region2D::IsExactlyEqualTo(const Region2D &that) const
 // FUNCTION: BFME2 0x00004D24 size=25 name=??_0ICoord2D@@QAEAAU0@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004D3D size=14 name=?MoveBy@ICoord2D@@QAEAAU1@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004D4B size=6 name=?width@IRegion2D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int IRegion2D::width() const
+{
+	return hi.x - lo.x;
+}
 // FUNCTION: BFME2 0x00004D51 size=7 name=?height@IRegion2D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int IRegion2D::height() const
+{
+	return hi.y - lo.y;
+}

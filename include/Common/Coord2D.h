@@ -28,6 +28,10 @@ public:
 	Coord2D &SetXAxis();
 	Coord2D &SetYAxis();
 	Coord2D &SetZero();
+	Coord2D &Rotate(float sinAngle, float cosAngle);
+	Coord2D &Rotate(Coord2D &source, float sinAngle, float cosAngle);
+	Coord2D &SetMinVect();
+	Coord2D &SetMaxVect();
 	float toAngle() const;	// 0x00005923 (StructureToppleUpdate::beginStructureTopple 0x004A5C8C, applyCrushingDamage 0x004A5EAC)
 
 	float x;	// 0x0
