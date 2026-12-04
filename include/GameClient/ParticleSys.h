@@ -35,6 +35,8 @@ public:
 	void rotateLocalTransformX(Real x);
 	void rotateLocalTransformY(Real y);
 	void rotateLocalTransformZ(Real z);
+	void start();
+	void setSaveable(Bool saveable);
 	void stop(); // 0x001F3852
 	void destroy(); // 0x001F462C (ledger name; ActiveBody::deleteAllParticleSystems 0x004BE3EF calls it)
 

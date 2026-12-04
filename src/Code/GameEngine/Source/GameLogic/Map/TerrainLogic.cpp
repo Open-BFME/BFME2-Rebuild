@@ -315,6 +315,36 @@ Real TerrainLogic::getWaterDepth(Real x, Real y)
 // FUNCTION: BFME2 0x0027D85B size=51 name=?getWaterHeight@W3DTerrainLogic@@UAEMPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027D88E size=210 name=?changeWaterHeightOverTime@W3DTerrainLogic@@UAEXPAXMMM@Z evidence=N:ledger tier=A
+void TerrainLogic::changeWaterHeightOverTime(const WaterHandle *water, Real finalHeight, Real transitionTimeInSeconds, Real damageAmount)
+{
+	// no room for another simultaneous change
+	if (m_numWaterToUpdate >= MAX_DYNAMIC_WATER)
+		return;
+
+	if (water == NULL)
+		return;
+
+	// a water table that is already changing is replaced by this request
+	for (Int i = 0; i < m_numWaterToUpdate; i++)
+	{
+		if (m_waterToUpdate[i].waterTable == water)
+		{
+			m_waterToUpdate[i] = m_waterToUpdate[m_numWaterToUpdate - 1];
+			--m_numWaterToUpdate;
+			--i;
+		}
+	}
+
+	Real currentHeight = getWaterHeight(water);
+
+	m_waterToUpdate[m_numWaterToUpdate].waterTable = water;
+	m_waterToUpdate[m_numWaterToUpdate].changePerFrame = (finalHeight - currentHeight) / (BfmeLogicFramesPerSecond * transitionTimeInSeconds);
+	m_waterToUpdate[m_numWaterToUpdate].targetHeight = finalHeight;
+	m_waterToUpdate[m_numWaterToUpdate].damageAmount = damageAmount;
+	m_waterToUpdate[m_numWaterToUpdate].currentHeight = currentHeight;
+
+	++m_numWaterToUpdate;
+}
 
 // FUNCTION: BFME2 0x0027D960 size=248 name=?Rva0027D960@W3DTerrainLogic@@QAEXPAXPAM@Z evidence=?:placeholder tier=A
 

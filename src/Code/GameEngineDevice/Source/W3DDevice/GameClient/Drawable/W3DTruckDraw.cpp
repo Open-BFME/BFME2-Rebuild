@@ -12,6 +12,7 @@
 #include "GameClient/W3DTruckDraw.h"
 #include "GameLogic/Module/W3DTruckDrawModuleData.h"
 #include "GameLogic/Object/Locomotor.h"
+#include "GameClient/Drawable.h"
 bool bfmeRva000387C0();
 void _bfme_debugRecordCallsite(int kind);
 
@@ -67,10 +68,108 @@ const char *W3DTruckDraw::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x000CB5C3 size=191 name=?tossEmitters@W3DTankTruckDraw@@IAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::tossEmitters()
+{
+	if (m_dustEffect)
+	{
+		m_dustEffect->attachToObject(NULL);
+		m_dustEffect->destroy();
+		if (m_dustEffect)
+		{
+			m_dustEffect.unlink();
+			m_dustEffect.m_system = NULL;
+		}
+	}
+	if (m_dirtEffect)
+	{
+		m_dirtEffect->attachToObject(NULL);
+		m_dirtEffect->destroy();
+		if (m_dirtEffect)
+		{
+			m_dirtEffect.unlink();
+			m_dirtEffect.m_system = NULL;
+		}
+	}
+	if (m_powerslideEffect)
+	{
+		m_powerslideEffect->attachToObject(NULL);
+		m_powerslideEffect->destroy();
+		if (m_powerslideEffect)
+		{
+			m_powerslideEffect.unlink();
+			m_powerslideEffect.m_system = NULL;
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x000CB682 size=420 name=?createEmitters@W3DTankTruckDraw@@IAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::createEmitters()
+{
+	if (getDrawable()->isDrawableEffectivelyHidden())
+		return;
+	if (m_moduleData)
+	{
+		if (!m_dustEffect)
+		{
+			const ParticleSystemTemplate *sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_dust);
+			if (sysTemplate)
+			{
+				m_dustEffect = TheParticleSystemManager->createParticleSystem(sysTemplate);
+				m_dustEffect->attachToObject(getDrawable()->getObject());
+				(m_dustEffect.m_system == NULL ? Make001FCBD7() : m_dustEffect.m_system)->setSaveable(false);
+			}
+		}
+		if (!m_dirtEffect)
+		{
+			const ParticleSystemTemplate *sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_dirtSpray);
+			if (sysTemplate)
+			{
+				m_dirtEffect = TheParticleSystemManager->createParticleSystem(sysTemplate);
+				m_dirtEffect->attachToObject(getDrawable()->getObject());
+				(m_dirtEffect.m_system == NULL ? Make001FCBD7() : m_dirtEffect.m_system)->setSaveable(false);
+			}
+		}
+		if (!m_powerslideEffect)
+		{
+			const ParticleSystemTemplate *sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_powerslideSpray);
+			if (sysTemplate)
+			{
+				m_powerslideEffect = TheParticleSystemManager->createParticleSystem(sysTemplate);
+				m_powerslideEffect->attachToObject(getDrawable()->getObject());
+				(m_powerslideEffect.m_system == NULL ? Make001FCBD7() : m_powerslideEffect.m_system)->setSaveable(false);
+			}
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x000CB826 size=165 name=?enableEmitters@W3DTankTruckDraw@@IAEX_N@Z evidence=N:ledger tier=A
+void W3DTruckDraw::enableEmitters(Bool enable)
+{
+	createEmitters();
+	m_effectsInitialized = true;
+	if (m_dustEffect)
+	{
+		if (enable)
+			m_dustEffect->start();
+		else
+			m_dustEffect->stop();
+	}
+	if (m_dirtEffect)
+	{
+		if (enable)
+			m_dirtEffect->start();
+		else
+			m_dirtEffect->stop();
+	}
+	if (m_powerslideEffect)
+	{
+		if (!enable)
+			m_powerslideEffect->stop();
+	}
+}
+
 #define CHECK_TRUCK_BONE(condition, message, field) \
 	do { \
 		if (!(condition) && bfmeRva000387C0()) { \
@@ -238,4 +337,16 @@ void W3DTruckDraw::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x000CDF0A size=42 name=?setFullyObscuredByShroud@W3DTankTruckDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTruckDraw::setFullyObscuredByShroud(Bool fullyObscured)
+{
+	if (fullyObscured != m_fullyObscuredByShroud)
+	{
+		if (fullyObscured)
+			tossEmitters();
+		else
+			createEmitters();
+	}
+	W3DScriptedModelDraw::setFullyObscuredByShroud(fullyObscured);
+}
+
 
