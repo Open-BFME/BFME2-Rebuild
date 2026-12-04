@@ -327,6 +327,15 @@ void Eva::parseEvaEventID(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x001DF057 size=154 name=??1Eva@@UAE@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x001DF0F9 size=171 name=?init@Eva@@UAEXXZ evidence=N:ledger
+void Eva::init()
+{
+    INI ini;
+    ini.loadFile("Data\\INI\\Default\\Eva.ini", INI_LOAD_OVERWRITE, 0);
+    ini.loadFile("Data\\INI\\Eva.ini", INI_LOAD_OVERWRITE, 0);
+    m_allEventInfos = m_iniEventInfos;
+    m_eventNameMap = m_iniEventNameMap;
+    m_eventStatus.resize(m_allEventInfos.size());
+}
 
 // FUNCTION: BFME2 0x001DF1A4 size=120 name=?reset@Eva@@QAEXXZ evidence=N:ledger
 

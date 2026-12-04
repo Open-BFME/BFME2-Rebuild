@@ -4,6 +4,7 @@
 #include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/VertexFormats.h"
+#include "WW3D2/VertexMaterialClass.h"
 
 #define REF_PTR_RELEASE(x) { if (x) { (x)->Release_Ref(); (x) = NULL; } }
 #define WATER_VB_PAGES	1000
@@ -207,6 +208,36 @@ WaterTracksRenderSystem::WaterTracksRenderSystem(void)
 // FUNCTION: BFME2 0x000FEADB size=2413 name=?render@WaterTracksObj@@QAEHPAVDX8VertexBufferClass@@HAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000FF448 size=142 name=?shutdown@WaterTracksRenderSystem@@QAEXXZ evidence=N:ledger tier=A
+void WaterTracksRenderSystem::shutdown(void)
+{
+	WaterTracksObj *nextMod, *mod;
+
+	// release unbound tracks that may still be fading out
+	mod = m_usedModules;
+
+	while (mod)
+	{
+		nextMod = mod->m_nextSystem;
+
+		if (!mod->m_bound)
+			unbindTrack(mod);
+
+		mod = nextMod;
+	}
+	m_usedModules = NULL;
+
+	// free all module storage
+	while (m_freeModules)
+	{
+		nextMod = m_freeModules->m_nextSystem;
+		delete m_freeModules;
+		m_freeModules = nextMod;
+	}
+
+	REF_PTR_RELEASE(m_indexBuffer);
+	REF_PTR_RELEASE(m_vertexMaterialClass);
+	REF_PTR_RELEASE(m_vertexBuffer);
+}
 
 // FUNCTION: BFME2 0x000FF4D6 size=55 name=??1WaterTracksRenderSystem@@QAE@XZ evidence=N:ledger tier=A
 WaterTracksRenderSystem::~WaterTracksRenderSystem(void)

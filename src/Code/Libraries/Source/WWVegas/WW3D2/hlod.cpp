@@ -462,6 +462,18 @@ bool HLodDefClass::Save_Aggregate_Array(ChunkSaveClass &csave)
 }
 
 // FUNCTION: BFME2 0x0019C0A0 size=199 name=?handle@Gen009794F0@@QAEHXZ evidence=N:ledger tier=A
+int HLodDefClass::Compute_Ram_Size(void) const
+{
+	int size = 0x124;
+	for (int ilod = 0; ilod < LodCount; ilod++) {
+		size += Lod[ilod].Compute_Ram_Size();
+	}
+	size += Aggregates.Compute_Ram_Size();
+	if (ProxyArray != NULL) {
+		size += ProxyArray->Length() * sizeof(ProxyRecordClass);
+	}
+	return size;
+}
 
 // FUNCTION: BFME2 0x0019C180 size=176 name=?Intersect_OBBox@HLodClass@@UAE_NAAVOBBoxIntersectionTestClass@@@Z evidence=N:ledger tier=A
 bool HLodClass::Intersect_AABox(AABoxIntersectionTestClass &boxtest)
@@ -1701,4 +1713,72 @@ RenderObjClass *HLodClass::Clone(void) const
 }
 
 // FUNCTION: BFME2 0x001A0560 size=1156 name=?Include_NULL_Lod@HLodClass@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void HLodClass::Include_NULL_Lod(bool include)
+{
+	if ((include == false) && Is_NULL_Lod_Included()) {
+
+		// Release the stored NULL object.
+		int index = 0;
+		for (int model = 0; model < Lod[index].Count(); model++) {
+			RenderObjClass *robj = Lod[index][model].Model;
+			Lod[index][model].Model = NULL;
+			robj->Set_Container(NULL);
+			robj->Release_Ref();
+		}
+
+		// Resize the level array.
+		LodCount -= 1;
+		Lod[index].Delete_All();
+		ModelArrayClass *temp_lods = new ModelArrayClass[LodCount];
+		for (index = 0; index < LodCount; index++) {
+			temp_lods[index] = Lod[index + 1];
+		}
+
+		// Resize the value and cost arrays.
+		float *temp_cost = new float[LodCount];
+		float *temp_value = new float[LodCount + 1];
+		memcpy(temp_cost, &Cost[1], sizeof(float) * LodCount);
+		memcpy(temp_value, &Value[1], sizeof(float) * (LodCount + 1));
+
+		::delete [] Lod;
+		delete[] Value;
+		delete[] Cost;
+		Lod = temp_lods;
+		Value = temp_value;
+		Cost = temp_cost;
+		CurLod = (CurLod >= LodCount) ? (LodCount - 1) : CurLod;
+
+	} else if (include && (Is_NULL_Lod_Included() == false)) {
+
+		// Put the NULL object in as the lowest level.
+		RenderObjClass *null_object = Create_Render_Obj("NULL");
+		if (null_object != NULL) {
+
+			ModelArrayClass *temp_lods = new ModelArrayClass[LodCount + 1];
+			for (int index = 0; index < LodCount; index++) {
+				temp_lods[index + 1] = Lod[index];
+			}
+
+			float *temp_cost = new float[LodCount + 1];
+			float *temp_value = new float[LodCount + 2];
+			memcpy(&temp_cost[1], Cost, sizeof(float) * LodCount);
+			memcpy(&temp_value[1], Value, sizeof(float) * (LodCount + 1));
+
+			::delete [] Lod;
+			delete[] Value;
+			delete[] Cost;
+			Lod = temp_lods;
+			Value = temp_value;
+			Cost = temp_cost;
+			LodCount++;
+
+			Add_Lod_Model(0, null_object, 0);
+			null_object->Release_Ref();
+		}
+	}
+
+	// Recalculate the cost and value arrays and keep the current level valid.
+	int minlod = Calculate_Cost_Value_Arrays(1.0f, Value, Cost);
+	if (CurLod < minlod) Set_LOD_Level(minlod);
+}
 

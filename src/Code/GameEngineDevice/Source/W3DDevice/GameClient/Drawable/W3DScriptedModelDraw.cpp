@@ -539,6 +539,18 @@ void parseTurretArtPitch(INI *ini, char **fields, char *store, const FieldParse 
 // FUNCTION: BFME2 0x000B6F6D size=145 name=?setHidden@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B6FFE size=43 name=?setFullyObscuredByShroud@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setFullyObscuredByShroud(Bool fullyObscured)
+{
+	if (m_fullyObscuredByShroud != fullyObscured)
+	{
+		m_fullyObscuredByShroud = fullyObscured;
+		if (m_shadow != NULL)
+			m_shadow->m_invisible = fullyObscured;
+		if (m_terrainDecal != NULL)
+			m_terrainDecal->m_invisible = m_fullyObscuredByShroud;
+		doStartOrStopParticleSys();
+	}
+}
 
 // FUNCTION: BFME2 0x000B7029 size=75 name=?GetPortraitImage@Rva000B7029@@UAEPBVImage@@XZ evidence=?:placeholder tier=A
 

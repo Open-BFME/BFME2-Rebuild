@@ -152,6 +152,8 @@ protected:
 	virtual Int slot66();													// 66: 0x000C124C returns 100000
 	virtual Int slot67(Int count);											// 67: 0x000B3E96, a client random value in [0, count - 1]
 
+	void doStartOrStopParticleSys();										// 0x000B6EDE
+
 public:
 	// The module's own members. The spans between the known ones are not recovered;
 	// the 4 bytes at 0x10 stand for the one-slot interface's vtable pointer, whose

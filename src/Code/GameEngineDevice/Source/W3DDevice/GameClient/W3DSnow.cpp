@@ -10,7 +10,14 @@
 #include "GameClient/W3DSnowManager.h"
 #include "WW3D2/DX8DeviceLock.h"
 #include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/dxwrapper.h"
+#include "WW3D2/DX8Caps.h"
+#include "WW3D2/TextureAsset.h"
+#include "GameClient/WeatherSetting.h"
 #include <d3d9.h>
+
+#define SNOW_BUFFER_SIZE 4096
+#define SNOW_BATCH_SIZE 2048
 
 // FUNCTION: BFME2 0x00093162 size=113 name=??0W3DSnowManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 W3DSnowManager::W3DSnowManager() :
@@ -34,7 +41,7 @@ W3DSnowManager::W3DSnowManager() :
 void W3DSnowManager::ReleaseResources()
 {
 	DX8DeviceLock lock;
-	m_snowTexture.clear();
+	m_snowTexture.Clear();
 	if (m_vertexBuffer)
 		m_vertexBuffer->Release();
 	m_vertexBuffer = 0;
@@ -64,8 +71,61 @@ W3DSnowManager::~W3DSnowManager()
 }
 
 // FUNCTION: BFME2 0x0009390F size=444 name=?ReAcquireResources@W3DSnowManager@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
+Bool W3DSnowManager::ReAcquireResources()
+{
+	DX8DeviceLock lock;
+	ReleaseResources();
+
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (!weather->m_snowEnabled || !m_unk0x41)
+		return TRUE;
+
+	weather = TheWeatherSetting;
+	if (weather->m_snowPointSprites && DXWrapper::Get_Current_Caps()->Support_PointSprites())
+	{
+		IDirect3DDevice9 *device = DXWrapper::_Get_D3D_Device8();
+		if (m_vertexBuffer == NULL)
+		{
+			if (FAILED(device->CreateVertexBuffer(SNOW_BUFFER_SIZE * 16, D3DUSAGE_WRITEONLY | D3DUSAGE_DYNAMIC | D3DUSAGE_POINTS, D3DFVF_XYZ | D3DFVF_DIFFUSE, D3DPOOL_DEFAULT, &m_vertexBuffer, NULL)))
+				return FALSE;
+		}
+	}
+	else
+	{
+		m_indexBuffer = new DX8IndexBufferClass(SNOW_BATCH_SIZE * 6);
+		{
+			DX8IndexBufferClass::WriteLockClass lockIdxBuffer(m_indexBuffer);
+			UnsignedShort *ib = lockIdxBuffer.Get_Index_Array();
+			Int vbCount = 0;
+			for (Int i = 0; i < SNOW_BATCH_SIZE; i++)
+			{
+				ib[0] = vbCount + 3;
+				ib[1] = vbCount;
+				ib[2] = vbCount + 2;
+				ib[3] = vbCount + 2;
+				ib[4] = vbCount;
+				ib[5] = vbCount + 1;
+				vbCount += 4;
+				ib += 6;
+			}
+		}
+	}
+
+	weather = TheWeatherSetting;
+	m_snowTexture = TextureAsset::Get(weather->m_snowTexture.str(), 0, 0);
+	m_dwBase = SNOW_BUFFER_SIZE;
+	m_dwDiscard = SNOW_BUFFER_SIZE;
+	m_dwFlush = SNOW_BATCH_SIZE;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x00093ACB size=116 name=?updateIniSettings@W3DSnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DSnowManager::updateIniSettings()
+{
+	SnowManager::updateIniSettings();
+	const WeatherSetting *weather = TheWeatherSetting;
+	m_snowTexture = TextureAsset::Get(weather->m_snowTexture.str(), 0, 0);
+}
 
 // FUNCTION: BFME2 0x00093B3F size=28 name=?reset@W3DSnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DSnowManager::reset()

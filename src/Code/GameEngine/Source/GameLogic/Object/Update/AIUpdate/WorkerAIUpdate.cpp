@@ -328,6 +328,11 @@ Bool WorkerAIUpdate::isForcedIntoWantingState() const
 }
 
 // FUNCTION: BFME2 0x004A9BB7 size=26 name=?get@Rva002C7DE0@@QAEEPAURva002C7DE0Blk@@@Z evidence=?:placeholder tier=A
+Bool WorkerAIUpdate::getUnknownPosition(Coord3D *pos) const
+{
+	*pos = m_playerHarvestPosition;
+	return m_unk0x4B4;
+}
 
 // FUNCTION: BFME2 0x004A9BD1 size=13 name=?set@Rva004A9BD1DwordSlot@@QAEXH@Z evidence=?:placeholder tier=A
 void WorkerAIUpdate::unknownNotify17(Int arg)
@@ -468,6 +473,36 @@ void WorkerAIUpdate::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004AA3AB size=339 name=??0WorkerAIUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+WorkerAIUpdate::WorkerAIUpdate(Thing *thing, const ModuleData *moduleData) :
+	AIUpdateInterface(thing, moduleData)
+{
+	m_unk0x4B8 = 0;
+	m_unk0x4BD = false;
+	m_dozerMachine = 0;
+	Int i, j;
+	for (i = 0; i < 3; i++)
+	{
+		m_tasks[i].m_targetObjectID = (ObjectID)0;
+		m_tasks[i].m_startFrame = 0;
+		for (j = 0; j < 3; j++)
+		{
+			m_dockPoints[i][j].m_valid = false;
+			m_dockPoints[i][j].m_position.zero();
+		}
+	}
+	m_currentTask = DOZER_TASK_INVALID;
+	m_unk0x49C = 0;
+	m_supplyMachine = 0;
+	m_unk0x4A4 = (ObjectID)0;
+	m_playerHarvestPosition.zero();
+	m_unk0x4B4 = false;
+	m_carriedSupplyBoxes = 0;
+	m_unk0x4BC = false;
+	m_unk0x4BE = false;
+	m_workerMachine = 0;
+	m_buildingSoundHandle = 1;
+	createMachines();
+}
 
 // FUNCTION: BFME2 0x004AA4FE size=1069 name=?findGoodBuildOrRepairPosition@WorkerAIUpdate@@IAE_NPBVObject@@0AAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool WorkerAIUpdate::findGoodBuildOrRepairPosition(const Object *me, const Object *target, Coord3D &positionOut)

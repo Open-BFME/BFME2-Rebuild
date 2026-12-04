@@ -97,6 +97,7 @@ public:
 	virtual void setForceWantingState(Bool settingVal);							// SupplyTruckAIInterface slot 11, 0x004A9BA3
 	virtual void setForceBusyState(Bool settingVal);							// SupplyTruckAIInterface slot 13, 0x004A9B8F
 	virtual Bool isForcedIntoBusyState() const;									// SupplyTruckAIInterface slot 14, 0x004A9B9C
+	virtual Bool getUnknownPosition(Coord3D *pos) const;						// SupplyTruckAIInterface slot 16, 0x004A9BB7
 	virtual void unknownNotify17(Int arg);										// SupplyTruckAIInterface slot 17, 0x004A9BD1 (stores +0x4B8)
 	virtual UnsignedInt getActionDelayForDock(Object *dock);					// SupplyTruckAIInterface slot 19, 0x004A9660
 	virtual void finishBuildingSound();											// DozerAIInterface slot 24, 0x004A99F6

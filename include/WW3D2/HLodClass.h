@@ -216,6 +216,7 @@ public:
 	bool Load_W3D(ChunkLoadClass &cload);
 	bool Save(ChunkSaveClass &csave);
 	const char *Get_Name(void) const { return Name; }
+	int Compute_Ram_Size(void) const;
 	void Initialize(HLodClass &src_lod);
 
 protected:

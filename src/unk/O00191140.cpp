@@ -45,6 +45,11 @@ void SegLineRendererClass::Set_Texture(TextureClass *texture)
 	Texture.Assign(*texture);
 }
 
+void SegLineRendererClass::Set_Texture(const TextureAsset &texture)
+{
+	Texture.Assign(texture);
+}
+
 // FUNCTION: BFME2 0x00191210 size=29 name=?Get_Texture@BFMELineRendererTexture@@QBE?AVTextureHandleClass@ParticleBufferClass@@XZ evidence=N:ledger tier=B hypothesis:Z
 TextureAsset SegLineRendererClass::Get_Texture() const
 {

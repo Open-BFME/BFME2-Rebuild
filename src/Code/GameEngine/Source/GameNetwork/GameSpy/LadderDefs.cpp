@@ -9,6 +9,7 @@
 #include "GameNetwork/GameSpy/LadderDefs.h"
 #include "Common/File.h"
 #include "Common/FileSystem.h"
+#include "GameNetwork/GameSpy/GameSpyConfig.h"
 
 LadderInfo *parseLadder(AsciiString raw);
 
@@ -106,4 +107,80 @@ void LadderList::checkLadder(AsciiString fname, Int index)
 // FUNCTION: BFME2 0x0054E426 size=288 name=?loadLocalLadders@LadderList@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0054E546 size=592 name=??0LadderList@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+LadderList::LadderList()
+{
+	AsciiString rawMotd = TheGameSpyConfig->getLeftoverConfig();
+	AsciiString line;
+	Bool inLadders = FALSE;
+	Bool inSpecialLadders = FALSE;
+	Bool inLadder = FALSE;
+	LadderInfo *lad = NULL;
+	Int index = 1;
+	AsciiString rawLadder;
 
+	while (rawMotd.nextToken(&line, "\n"))
+	{
+		if (line.getCharAt(line.getLength() - 1) == '\r')
+			line.removeLastChar();
+
+		line.trim();
+
+		if (line.isEmpty())
+			continue;
+
+		if (!inLadders && line.compare("<Ladders>") == 0)
+		{
+			inLadders = TRUE;
+			rawLadder.clear();
+		}
+		else if (inLadders && line.compare("</Ladders>") == 0)
+		{
+			inLadders = FALSE;
+		}
+		else if (!inSpecialLadders && line.compare("<SpecialLadders>") == 0)
+		{
+			inSpecialLadders = TRUE;
+			rawLadder.clear();
+		}
+		else if (inSpecialLadders && line.compare("</SpecialLadders>") == 0)
+		{
+			inSpecialLadders = FALSE;
+		}
+		else if (inLadders || inSpecialLadders)
+		{
+			if (line.startsWith("<Ladder ") && !inLadder)
+			{
+				inLadder = TRUE;
+				rawLadder.clear();
+				rawLadder.concat(line);
+				rawLadder.concat('\n');
+			}
+			else if (line.compare("</Ladder>") == 0 && inLadder)
+			{
+				inLadder = FALSE;
+				rawLadder.concat(line);
+				rawLadder.concat('\n');
+				if ((lad = parseLadder(rawLadder)) != NULL)
+				{
+					lad->index = index++;
+					if (inLadders)
+					{
+						m_standardLadders.push_back(lad);
+					}
+					else
+					{
+						m_specialLadders.push_back(lad);
+					}
+				}
+				rawLadder.clear();
+			}
+			else if (inLadder)
+			{
+				rawLadder.concat(line);
+				rawLadder.concat('\n');
+			}
+		}
+	}
+
+	loadLocalLadders();
+}
