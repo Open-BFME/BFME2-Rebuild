@@ -528,6 +528,13 @@ Bool Object::rva0028B35B(const Object *other) const
 }
 
 // FUNCTION: BFME2 0x0028B38D size=25 name=?rva0028B38D@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::queryAISlot90() const
+{
+	AIUpdateInterface *ai = m_ai;
+	if (ai)
+		return ai->vslot090();
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0028B3A6 size=49 name=?rva0028B3A6@Object@@QBE_NXZ evidence=?:placeholder tier=A
 Bool Object::rva0028B3A6() const
