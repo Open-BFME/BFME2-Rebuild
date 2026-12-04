@@ -6,6 +6,9 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameLogic/TerrainResourceManager.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/Player.h"
 
 // FUNCTION: BFME2 0x00359835 size=30 name=?rva00359835@Rva00359835@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x003598A5 size=38 name=?rva003598A5@TerrainResourceManager@@QAEXHHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
@@ -61,6 +64,16 @@ UnsignedInt TerrainResourceManager::getCellClaimant(Int x, Int y, Int playerInde
 // FUNCTION: BFME2 0x00359C31 size=273 name=?updateMapConstantCells@TerrainResourceManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00359D42 size=87 name=?enumerateRegisteredClaimants@TerrainResourceManager@@QAEXHPAVCb00359D42@@@Z evidence=N:ledger tier=B hypothesis:K
+void TerrainResourceManager::enumerateRegisteredClaimants(Int playerMask, Cb00359D42 *callback)
+{
+	std::list<TerrainClaimant>::iterator end = m_claimants.end();
+	for (std::list<TerrainClaimant>::iterator it = m_claimants.begin(); it != end; ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(it->m_objectID);
+		if (object && (playerMask & (1 << object->getControllingPlayer()->getPlayerIndex())))
+			callback->onClaimant(it->m_objectID, it->m_radius, it->m_08);
+	}
+}
 
 // FUNCTION: BFME2 0x00359D99 size=107 name=?rva00359D99@Rva0035A238@@QAEXPAVRva000CBA20@@M@Z evidence=?:placeholder tier=B hypothesis:K
 
