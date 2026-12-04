@@ -6,6 +6,7 @@
 class FloodUpdate : public UpdateModule
 {
 public:
+ static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
  FloodUpdate(Thing *,const ModuleData *);
  virtual ~FloodUpdate();
  virtual UpdateSleepTime update();

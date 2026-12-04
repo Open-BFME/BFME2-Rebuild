@@ -22,8 +22,17 @@ double Rva005046B0ScanTangentAngle(INI *ini, const char *token)
 }
 
 // FUNCTION: BFME2 0x0050471F size=27 name=?Rva0050471F@@YAXPAURva0050471FPair@@PBMPBURva0050471FBlock@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0050471F(Rva0050471FPair *dest, const float *time, const Rva0050471FBlock *block)
+{
+	dest->m_time = *time;
+	dest->m_values = *block;
+}
 
 // FUNCTION: BFME2 0x005047A0 size=14 name=?Rva005047A0Advance@@YAXAAURva005047A0Iterator@@I@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005047A0Advance(Rva005047A0Iterator &iterator, unsigned int count)
+{
+	iterator.m_current += count;
+}
 
 // FUNCTION: BFME2 0x005047AE size=130 name=?rva005047AE@Rva005047AE@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
 

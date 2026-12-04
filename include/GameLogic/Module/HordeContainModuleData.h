@@ -39,6 +39,7 @@ public:
 
   virtual const HordeContainModuleData *getHordeModuleData() const { return this; }
   static void buildFieldParse(MultiIniFieldParse &parse);
+  static void parseMeleeBehavior(INI *ini, void *instance, void *store, const void *userData); // 0x004691B7
   static ModuleData *friend_newModuleData(INI *ini);
   HordeRankInfo *rva00469294(Int rank) const;
 

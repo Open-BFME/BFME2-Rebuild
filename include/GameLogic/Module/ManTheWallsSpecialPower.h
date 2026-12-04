@@ -56,6 +56,13 @@ struct ManTheWallsAssignment
 	_STL::vector<Object *> m_units;		// +0x04
 };
 
+// A wall ranked by its distance key when choosing which walls to man.
+struct ManTheWallsCandidate
+{
+	Real m_distance;	// +0x00
+	Object *m_wall;		// +0x04
+};
+
 // SpecialPowerModule ends at 0x34; this class's members follow it.
 typedef char ManTheWallsSpecialPower_base_size[(sizeof(SpecialPowerModule) == 0x34) ? 1 : -1];
 

@@ -69,6 +69,8 @@
 #include "GameLogic/Module/SlaveWatcherBehaviorModuleData.h"
 #include "GameLogic/Module/DelayedWeaponSetUpgradeUpdate.h"
 #include "GameLogic/Module/FloodUpdateModuleData.h"
+#include "GameLogic/Module/FloodUpdate.h"
+#include "GameLogic/Module/BoneFXUpdate.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
 // allocates the data and, when an INI block is open, fills it from the class's buildFieldParse table. The bodies
@@ -388,6 +390,10 @@ Module *AssistedTargetingUpdate::friend_newModuleInstance(Thing *thing, const Mo
 	return new AssistedTargetingUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024CC49 size=59 name=?friend_newModuleInstance@BoneFXUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *BoneFXUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new BoneFXUpdate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024CC84 size=56 name=?friend_newModuleInstance@DefaultProductionExitUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Module *DefaultProductionExitUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
@@ -504,6 +510,10 @@ ModuleData *FloatUpdateModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x0024D142 size=56 name=?friend_newModuleInstance@FloodUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *FloodUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new FloodUpdate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024D17A size=81 name=?friend_newModuleData@FloodUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *FloodUpdateModuleData::friend_newModuleData(INI *ini)
 {

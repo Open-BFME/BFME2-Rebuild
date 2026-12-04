@@ -15,7 +15,15 @@ void __stdcall drawWindowImage(Image *image, int x, int y, int x2, int y2, int c
 	static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(image, (float)x, (float)y, (float)x2, (float)y2, color, 2);
 }
 // FUNCTION: BFME2 0x00314B28 size=77 name=?vfunc_0x10C@GameWindowManager@@UAEXXZ evidence=S:token tier=B hypothesis:mm1-neighbour-pointers-mixed
+void __stdcall drawWindowFillRect(int color, float width, int x1, int y1, int x2, int y2)
+{
+	TheDisplay->rva0004263F((float)x1, (float)y1, (float)(x2 - x1), (float)(y2 - y1), color);
+}
 // FUNCTION: BFME2 0x00314B75 size=84 name=?vfunc_0x110@GameWindowManager@@UAEXXZ evidence=S:token tier=B hypothesis:mm1-neighbour-pointers-mixed
+void __stdcall drawWindowOpenRect(int color, float width, int x1, int y1, int x2, int y2)
+{
+	static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)x1, (float)y1, (float)(x2 - x1), (float)(y2 - y1), width, color);
+}
 // FUNCTION: BFME2 0x00314BC9 size=74 name=?vfunc_0x114@GameWindowManager@@UAEXXZ evidence=S:token tier=B hypothesis:mm1-neighbour-pointers-mixed
 void __stdcall drawWindowLine(int color, float width, int x1, int y1, int x2, int y2)
 {
