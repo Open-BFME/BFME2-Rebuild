@@ -88,6 +88,10 @@ ModuleData *W3DTruckDraw::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00064B44 size=59 name=?friend_newModuleInstance@W3DTankDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Module *W3DTankDraw::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new W3DTankDraw(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00064B7F size=84 name=?friend_newModuleData@W3DTankDraw@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 ModuleData *W3DTankDraw::friend_newModuleData(INI *ini)
 {
