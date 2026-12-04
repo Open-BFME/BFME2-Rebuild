@@ -208,6 +208,34 @@ void W3DTankDraw::tossEmitters()
 }
 
 // FUNCTION: BFME2 0x000CE837 size=297 name=?createEmitters@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::createEmitters()
+{
+	if (!m_treadDebrisLeft)
+	{
+		const ParticleSystemTemplate *sysTemplate;
+		sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTankDrawModuleData *>(m_moduleData)->m_treadDebrisLeft);
+		if (sysTemplate)
+		{
+			m_treadDebrisLeft = TheParticleSystemManager->createParticleSystem(sysTemplate);
+			m_treadDebrisLeft->attachToDrawable(getDrawable());
+			// the emitter is rebuilt on load, so it is never saved
+			m_treadDebrisLeft->setSaveable(false);
+			(m_treadDebrisLeft.m_system == NULL ? Make001FCBD7() : m_treadDebrisLeft.m_system)->stop();
+		}
+	}
+	if (!m_treadDebrisRight)
+	{
+		const ParticleSystemTemplate *sysTemplate;
+		sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTankDrawModuleData *>(m_moduleData)->m_treadDebrisRight);
+		if (sysTemplate)
+		{
+			m_treadDebrisRight = TheParticleSystemManager->createParticleSystem(sysTemplate);
+			m_treadDebrisRight->attachToDrawable(getDrawable());
+			m_treadDebrisRight->setSaveable(false);
+			(m_treadDebrisRight.m_system == NULL ? Make001FCBD7() : m_treadDebrisRight.m_system)->stop();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000CE960 size=142 name=??1W3DTankDraw@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -17,8 +17,14 @@
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "GameLogic/ObjectFilter.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/Rva002614ECFilter.h"
+#include "Common/KindOf.h"
 #include "WWMath/Matrix3D.h"
 #include "WWMath/Vector3.h"
+
+extern KindOfMaskType KINDOFMASK_NONE;
 
 // Retail 0x004A0403: the rally point an object override asks for, or null.
 Object *bfmeQueryRallyOverride(Object *object, const Coord3D *position);
@@ -168,6 +174,24 @@ Bool QueueProductionExitUpdate::getNaturalRallyPoint(Coord3D &rallyPoint, Bool o
 }
 
 // FUNCTION: BFME2 0x004A0403 size=280 name=?bfmeQueryRallyOverride@@YAPAVObject@@PAV1@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Object *bfmeQueryRallyOverride(Object *object, const Coord3D *position)
+{
+	if (!object || !position)
+		return NULL;
+
+	ObjectFilter filter;
+	filter.rva00362192(KindOfMaskType(KindOfMaskType::kInit, KINDOF_GARRISON, KINDOF_FS_CASH_PRODUCER), KindOfMaskType(KINDOFMASK_NONE));
+	Rva002614ECFilter partitionFilter(&filter, NULL, true);
+	Object *found = ThePartitionManager->getClosestObject(position, 1.0f, FROM_CENTER_2D, &partitionFilter);
+	ContainModuleInterface *contain;
+	if (!found || !(contain = found->m_contain) || !contain->containSlot13()
+		|| !object->getObjectExitInterface() || !object->getObjectExitInterface()->useSpawnRallyPoint()
+		|| object->getRelationship(found) != ALLIES
+		|| !(found->rva002615E3(position) < 225.0f))
+		found = NULL;
+	return found;
+}
+
 
 // FUNCTION: BFME2 0x004A051B size=44 name=?setRallyPoint@QueueProductionExitUpdate@@UAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 void QueueProductionExitUpdate::setRallyPoint(const Coord3D *position)

@@ -36,6 +36,18 @@ void PolygonTrigger::addPolygonTrigger(PolygonTrigger *trigger)
 }
 
 // FUNCTION: BFME2 0x002E3714 size=40 name=?Rva002E3714Unlink@@YAXPAURva002E36D5Node@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void PolygonTrigger::removePolygonTrigger(PolygonTrigger *trigger)
+{
+	PolygonTrigger **link = &g_Va00DFF0B8;
+	while (*link != trigger)
+	{
+		if (*link == NULL)
+			return;
+		link = &(*link)->m_nextLayerArea;
+	}
+	*link = trigger->m_nextLayerArea;
+	trigger->m_nextLayerArea = NULL;
+}
 
 // FUNCTION: BFME2 0x002E373C size=42 name=?Rva002E373CClear@@YAXXZ evidence=?:placeholder tier=A
 void PolygonTrigger::deleteTriggers()

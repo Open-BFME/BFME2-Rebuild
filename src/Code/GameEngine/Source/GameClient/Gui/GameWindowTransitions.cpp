@@ -21,6 +21,7 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "Common/NameKeyGenerator.h"
+void restoreAudioFocus();	// resets the audio volumes of the three volume groups
 void setFPMode();	// 0x00040EA9: resets the floating point control word
 
 // The window transitions handler singleton (retail VA 0x00DFDC14).
@@ -145,6 +146,12 @@ void GameWindowTransitionsHandler::lock()
 
 
 // FUNCTION: BFME2 0x001DBBC8 size=67 name=?unlock@Rva001DBAA4@@QAEXXZ evidence=?:placeholder tier=A
+void GameWindowTransitionsHandler::unlock()
+{
+	ScopedWin32Lock guard((LPCRITICAL_SECTION)m_criticalSectionStorage);
+	if (--m_lockCount <= 0)
+		restoreAudioFocus();
+}
 
 // FUNCTION: BFME2 0x001DBC2D size=52 name=?setTemplateName@BuildListInfo@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
 

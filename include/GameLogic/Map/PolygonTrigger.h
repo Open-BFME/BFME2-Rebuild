@@ -52,6 +52,7 @@ public:
 	void getBounds(IRegion2D *bounds);				// 0x002E3978 (PathfindLayer::DoBoundsOverlap 0x003665CB asks each area)
 	static PolygonTrigger *getPolygonTriggerByID(Int triggerID);	// walks the map's trigger list for the ID
 	static void addPolygonTrigger(PolygonTrigger *trigger);	// pushes onto the map's trigger list unless already there
+	static void removePolygonTrigger(PolygonTrigger *trigger);	// unlinks from the list rooted at the secondary head
 	static void deleteTriggers();					// frees the map's trigger list and restarts the ID counter
 
 	static Int s_currentID;							// the next trigger ID handed out
@@ -76,5 +77,6 @@ struct Rva002E373CHolder
 	UnsignedByte m_unk0x04[0x28];
 };
 extern Rva002E373CHolder *g_Va00DBD0F4;
+extern PolygonTrigger *g_Va00DFF0B8;	// head of the second trigger list
 
 #endif

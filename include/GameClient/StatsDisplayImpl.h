@@ -16,7 +16,7 @@ class StatsDisplay
 {
 public:
 	virtual _STL::pair<int, int> GetCommandPoints() const = 0;
-	virtual void SetCommandPoints(int current, int maximum) = 0;
+	virtual void SetCommandPoints(_STL::pair<int, int> points) = 0;
 	virtual int GetBonus(int index) const = 0;
 	virtual void SetBonus(int index, int bonus) = 0;
 	virtual float GetResourceMultiplier() const = 0;
@@ -39,7 +39,7 @@ public:
 	~StatsDisplayImpl();
 
 	virtual _STL::pair<int, int> GetCommandPoints() const;
-	virtual void SetCommandPoints(int current, int maximum);
+	virtual void SetCommandPoints(_STL::pair<int, int> points);
 	virtual int GetBonus(int index) const;
 	virtual void SetBonus(int index, int bonus);
 	virtual float GetResourceMultiplier() const;

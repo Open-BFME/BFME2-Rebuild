@@ -92,7 +92,9 @@ public:
     _STL::vector<AIGameTeam *> m_gameTeams;
     // Side name key to the unit each side's AI uses as its dozer.
     _STL::map<Int, AsciiString> m_dozerAssignments;
-    unsigned char m_unk0x92C[0x14];
+    unsigned char m_unk0x92C[0x8];
+    // Objects of the linked-to-flag kind; UnRegister drops them again.
+    _STL::vector<ObjectID> m_flagObjectIDs;
     // Created by the manager and used by GateOpenAndCloseBehavior.
     GateOpenBehaviorList *m_gateList;
 

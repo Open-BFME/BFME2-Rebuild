@@ -7,6 +7,7 @@
 #include <string.h>
 #include "debug/Debug.h"
 #include "debug/DebugExceptionhandler.h"
+#include "debug/DebugAssertDialog.h"
 extern Debug *theDebug;
 void *DebugAllocMemory(unsigned int);
 void DebugFreeMemory(void *);
@@ -16,6 +17,14 @@ extern const char *assertDialogTitle;
 extern const char *assertDialogMessage;
 // Seconds the assert dialog's timer has ticked; the deadlock watchdog compares against it.
 extern int assertDialogHeartbeat;
+// Set once the assert dialog has been dismissed; the watchdog stops waiting on it.
+extern bool assertDialogClosed;
+// Counts the dialogs shown so far; lets a watchdog tell its own dialog from a later one.
+extern int assertDialogGeneration;
+// Serializes the debug output; the dialog gives it up while it is on screen.
+extern CRITICAL_SECTION debugCriticalSection;
+// Dialog template of the assert dialog.
+extern const char assertDialogTemplate[];
 bool DebugIsDebuggerAttached();
 void DebugCopyDialogReport();
 extern "C" {
@@ -124,6 +133,13 @@ const char *DebugExceptionhandler::GetExceptionType(struct _EXCEPTION_POINTERS *
 
 
 // FUNCTION: BFME2 0x0003CBC0 size=85 name=?bfmeGoSZA@@YAXPAVBfmeStreamSZA@@PAUBfmeCtxSZA@@@Z evidence=N:ledger
+// Logs the faulting instruction's symbol (the ledger name for this row is a placeholder).
+void LogExceptionLocation(Debug &dbg, struct _EXCEPTION_POINTERS *exptr)
+{
+	char location[512];
+	DebugStackwalk::Signature::GetSymbol(exptr->ContextRecord->Eip, location, sizeof(location));
+	dbg << "Exception occured at\n" << location << ".";
+}
 
 // FUNCTION: BFME2 0x0003CC20 size=39 name=?initialize@Rva0088D8B0Owner@@QAEPAV1@PAXIIEE@Z evidence=?:placeholder
 
@@ -268,6 +284,24 @@ void Rva0088E090ResumeOtherThreads(HANDLE (WINAPI *openThread)(DWORD, BOOL, DWOR
 }
 
 // FUNCTION: BFME2 0x0003D7E0 size=139 name=_Rva0088E100WatchdogThread@4 evidence=?:placeholder
+// Waits for the assert dialog's timer to stop ticking; if the dialog thread is deadlocked, resumes the other threads.
+DWORD WINAPI AssertDialogWatchdog(AssertDialogThreads *threads)
+{
+	Sleep(3000);
+	int generation = assertDialogGeneration;
+	for (int seconds = 3; !assertDialogClosed; ++seconds)
+	{
+		if (seconds - assertDialogHeartbeat >= 3)
+		{
+			if (assertDialogClosed || generation != assertDialogGeneration)
+				break;
+			Rva0088E090ResumeOtherThreads(threads->openThread, threads->snapshot, threads->processId, threads->threadId);
+			return 1;
+		}
+		Sleep(1000);
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0003D870 size=9 name=?Rva0088E190TimerTick@@YGXPAXIIK@Z evidence=?:placeholder
 // The assert dialog's one-second timer: proves to the watchdog that the dialog thread still pumps messages.
@@ -277,6 +311,61 @@ void CALLBACK Rva0088E190TimerTick(HWND, UINT, UINT_PTR, DWORD)
 }
 
 // FUNCTION: BFME2 0x0003D880 size=410 name=_Rva0088E1A0ShowAssertCrashDialog evidence=?:placeholder
+// Shows the assert dialog with every other thread suspended; the watchdog and the timer detect a deadlocked dialog thread.
+int ShowAssertCrashDialog(const char *title, const char *message)
+{
+	HMODULE kernel = LoadLibraryA("kernel32");
+	HANDLE (WINAPI *openThread)(DWORD, BOOL, DWORD) = (HANDLE (WINAPI *)(DWORD, BOOL, DWORD))GetProcAddress(kernel, "OpenThread");
+	HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+	THREADENTRY32 entry;
+	entry.dwSize = sizeof(entry);
+	DWORD processId = GetCurrentProcessId();
+	DWORD threadId = GetCurrentThreadId();
+
+	if (openThread && Thread32First(snapshot, &entry))
+	{
+		do
+		{
+			if (entry.th32OwnerProcessID == processId && entry.th32ThreadID != threadId)
+			{
+				HANDLE thread = openThread(THREAD_SUSPEND_RESUME, FALSE, entry.th32ThreadID);
+				SuspendThread(thread);
+				CloseHandle(thread);
+			}
+		} while (Thread32Next(snapshot, &entry));
+	}
+
+	assertDialogGeneration++;
+	assertDialogHeartbeat = 0;
+	assertDialogClosed = false;
+	AssertDialogThreads threads;
+	threads.processId = processId;
+	threads.threadId = threadId;
+	threads.snapshot = snapshot;
+	threads.openThread = openThread;
+	DWORD watchdogId;
+	HANDLE watchdog = CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)AssertDialogWatchdog, &threads, 0, &watchdogId);
+	UINT_PTR timer = SetTimer(NULL, 0, 1000, (TIMERPROC)Rva0088E190TimerTick);
+
+	LeaveCriticalSection(&debugCriticalSection);
+	assertDialogTitle = title;
+	assertDialogMessage = message;
+	int result = DialogBoxIndirectParamA(NULL, (LPCDLGTEMPLATE)assertDialogTemplate, NULL, (DLGPROC)AssertCrashDialogProc, 0);
+
+	bool watchdogResumed = false;
+	DWORD exitCode;
+	if (GetExitCodeThread(watchdog, &exitCode) && exitCode == 1)
+		watchdogResumed = true;
+	assertDialogClosed = true;
+	if (timer)
+		KillTimer(NULL, timer);
+	EnterCriticalSection(&debugCriticalSection);
+
+	if (openThread && !watchdogResumed)
+		Rva0088E090ResumeOtherThreads(openThread, snapshot, processId, threadId);
+	CloseHandle(snapshot);
+	return result;
+}
 
 // FUNCTION: BFME2 0x0003DA20 size=678 name=?LogRegisters@DebugExceptionhandler@@CAXAAVDebug@@PAU_EXCEPTION_POINTERS@@@Z evidence=N:ledger
 void DebugExceptionhandler::LogRegisters(Debug &dbg, struct _EXCEPTION_POINTERS *exptr)

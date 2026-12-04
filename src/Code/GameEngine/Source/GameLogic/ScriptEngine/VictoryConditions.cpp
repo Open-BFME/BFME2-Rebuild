@@ -7,12 +7,15 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/VictoryConditions.h"
+#include "Common/NameKeyGenerator.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
+#include "Common/PlayerTemplate.h"
 #include "Common/Radar.h"
 #include "Common/Recorder.h"
 #include "GameLogic/GameLogic.h"
 #include "GameNetwork/GameInfo.h"
+#include "WWLib/systimer.h"
 // .bss 0x00E03138, after MeshInstancingManager.cpp's TheMeshInstancingManager 0x00E03134 (link order);
 // Zero Hour's VictoryConditions.cpp global. The class spelling is the Draft header's.
 VictoryConditions *TheVictoryConditions = 0;
@@ -28,6 +31,11 @@ static bool areAllies(const Player *p1, const Player *p2)
 }
 
 // FUNCTION: BFME2 0x0041FE63 size=35 name=?rva0041FE63@VictoryConditions@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void VictoryConditions::updateEndGameDisplay(void)
+{
+	if (m_endGameShowing && timeGetTime() - m_endGameShowTime > 7000)
+		hideEndGame();
+}
 
 // FUNCTION: BFME2 0x0041FE86 size=101 name=?reset@VictoryConditions@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void VictoryConditions::reset(void)
@@ -86,6 +94,19 @@ void VictoryConditions::cachePlayerPtrs(void)
 }
 
 // FUNCTION: BFME2 0x00420017 size=120 name=?rva00420017@VictoryConditions@@UAE_NPAVPlayer@@@Z evidence=?:placeholder tier=A
+Bool VictoryConditions::cachePlayerPtr(Player *player)
+{
+	const PlayerTemplate *civTemplate = ThePlayerTemplateStore->findPlayerTemplate(TheNameKeyGenerator->nameToKey("FactionCivilian"));
+	if (player && player != ThePlayerList->getNeutralPlayer() && player->getPlayerTemplate() && player->getPlayerTemplate() != civTemplate && !player->isPlayerObserver())
+	{
+		m_players[m_cachedPlayerCount] = player;
+		if (m_players[m_cachedPlayerCount]->isLocalPlayer())
+			m_localSlotNum = m_cachedPlayerCount;
+		++m_cachedPlayerCount;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0042008F size=60 name=?isLocalAlliedVictory@VictoryConditions@@UAE_NXZ evidence=N:ledger tier=A
 bool VictoryConditions::isLocalAlliedVictory(void)
@@ -163,6 +184,10 @@ void VictoryConditions::rva004201ED(bool value)
 // FUNCTION: BFME2 0x00420254 size=255 name=?rva00420254@VictoryConditions@@QAEXABVAsciiString@@_N00@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00420353 size=53 name=?Rva00420353CreateVictoryConditions@@YAPAVVictoryConditionsInterface@@XZ evidence=?:placeholder tier=A
+VictoryConditionsInterface *createVictoryConditions(void)
+{
+	return new VictoryConditions;
+}
 
 // FUNCTION: BFME2 0x00420388 size=1100 name=?update@VictoryConditions@@UAEXXZ evidence=N:ledger tier=A
 

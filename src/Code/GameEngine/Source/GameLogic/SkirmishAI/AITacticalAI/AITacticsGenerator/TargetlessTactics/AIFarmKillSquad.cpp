@@ -23,6 +23,22 @@ AIFarmKillSquad::~AIFarmKillSquad()
 }
 
 // FUNCTION: BFME2 0x005ACCEF size=98 name=?canRun@AIFarmKillSquad@@UAE_NPAX@Z evidence=N:ledger tier=A
+bool AIFarmKillSquad::canRun(void *request)
+{
+	Player *player = m_player;
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(player);
+	if (m_unk0x60 || brain->m_phase > 0)
+	{
+		Int isRunning = brain->getNamedValue(AIFarmKillSquad_IsRunning);
+		Int nextRun = brain->getNamedValue(AIFarmKillSquad_NextRunFrame);
+		if (isRunning == 0 && (UnsignedInt)nextRun <= TheGameLogic->getFrame())
+		{
+			if (brain->rva002C6ACB())
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005ACD51 size=88 name=?cleanUp@AIFarmKillSquad@@UAEXXZ evidence=N:ledger tier=A
 void AIFarmKillSquad::cleanUp()
@@ -74,6 +90,24 @@ AITactic *AIFarmKillSquad::create()
 }
 
 // FUNCTION: BFME2 0x005ACFE7 size=158 name=?initializeTeamTemplate@AIFarmKillSquad@@UAE_NPAXH@Z evidence=N:ledger tier=A
+bool AIFarmKillSquad::initializeTeamTemplate(void *team, int count)
+{
+	TeamTemplateInfo &info = static_cast<TeamPrototype *>(team)->m_teamTemplate;
+	AITactic::initializeTeamTemplate(team, count);
+	info.m_unk0x1D0.set(KINDOF_HERO);
+	info.m_unk0x1D0.set(KINDOF_ARCHER);
+	info.m_unk0x1D0.set(KINDOF_MACHINE);
+	info.m_productionPriority = 30;
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(m_player);
+	if (brain->m_phase == 0)
+		info.m_unk0x1A8 = 1;
+	else
+		info.m_unk0x1A8 = 2;
+	info.m_unk0x1A4 = GetGameLogicRandomValue(info.m_unk0x1A8, 3, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AITacticalAI\\AITacticsGenerator\\TargetlessTactics\\AIFarmKillSquad.cpp", 371);
+	brain = TheSkirmishAIManager->rva002A8AB1(m_player);
+	brain->setNamedValue(AIFarmKillSquad_IsRunning, 1);
+	return true;
+}
 
 // FUNCTION: BFME2 0x005AD085 size=41 name=?rva005AD085@Rva005ACF0B@@QAEXXZ evidence=?:placeholder tier=A
 

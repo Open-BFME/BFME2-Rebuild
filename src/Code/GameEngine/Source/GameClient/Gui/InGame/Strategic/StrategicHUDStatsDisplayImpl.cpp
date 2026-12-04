@@ -125,6 +125,14 @@ void StrategicHUD::StatsDisplayImpl::OnStatRollOut(const char *path)
 }
 
 // FUNCTION: BFME2 0x00579CD4 size=105 name=?rva00579CD4@StatsDisplayImpl@StrategicHUD@@UAEXHH@Z evidence=?:placeholder tier=A
+void StrategicHUD::StatsDisplayImpl::SetCommandPoints(_STL::pair<int, int> points)
+{
+	if (!(points == m_commandPoints))
+	{
+		SetRowText(0, FormatCommandPointsText(points.first, points.second));
+		m_commandPoints = points;
+	}
+}
 
 // FUNCTION: BFME2 0x00579D3D size=89 name=?rva00579D3D@StatsDisplayImpl@StrategicHUD@@UAEXHH@Z evidence=?:placeholder tier=A
 void StrategicHUD::StatsDisplayImpl::SetBonus(int index, int bonus)

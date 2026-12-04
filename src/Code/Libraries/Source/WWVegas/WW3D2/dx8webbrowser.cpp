@@ -13,7 +13,19 @@ static IFEBrowserEngine2Ptr pBrowser = 0;
 HWND DX8WebBrowser::hWnd = 0;
 
 // FUNCTION: BFME2 0x00176DD0 size=36 name=?bfmeDebugTouch009588e0@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void DX8WebBrowser::Update()
+{
+	if (pBrowser)
+		pBrowser->D3DUpdate();
+}
+
 // FUNCTION: BFME2 0x00176E00 size=41 name=?bfmeEndSceneTouch00958910@@YAXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void DX8WebBrowser::Render(int backbufferindex)
+{
+	if (pBrowser)
+		pBrowser->D3DRender(backbufferindex);
+}
+
 // FUNCTION: BFME2 0x00176E30 size=6 name=?Rva00176E30Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x00176E40 size=43 name=?assign@Rva00958960Holder@@QAEPAU1@PAURva00958960Ref@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x00176E90 size=70 name=?bfmeGoVGP@BfmeThingVGP@@QAEHXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers

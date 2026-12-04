@@ -8,8 +8,12 @@
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/SkirmishAI/AIGameTeam.h"
 #include "GameLogic/SkirmishAI/AIStatCollector.h"
+#include <algorithm>
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
+#include "Common/ThingTemplate.h"
+#include "Common/KindOf.h"
+#include "GameLogic/Object.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "Common/NameKeyGenerator.h"
@@ -114,6 +118,24 @@ Rva002A8F24Record *SkirmishAIManager::rva002A8F24(Player *player)
 }
 
 // FUNCTION: BFME2 0x002A8F56 size=138 name=?UnRegister@Rva002A8F24@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void SkirmishAIManager::UnRegister(Object *object)
+{
+	if (object->m_isPhantomStructureInert)
+		return;
+	SkirmishAI *ai = rva002A8AB1(object->getControllingPlayer());
+	if (ai != NULL)
+		ai->unRegisterProducedObject(object);
+	Rva002A8F24Record *collector = rva002A8F24(object->getControllingPlayer());
+	if (collector != NULL)
+		static_cast<AIStatCollector *>(collector)->UnRegister(object);
+	if (object->getTemplate()->isKindOf(KINDOF_LINKED_TO_FLAG))
+	{
+		ObjectID id = object->getID();
+		_STL::vector<ObjectID>::iterator it = _STL::find(m_flagObjectIDs.begin(), m_flagObjectIDs.end(), id);
+		if (it != m_flagObjectIDs.end())
+			m_flagObjectIDs.erase(it);
+	}
+}
 
 // FUNCTION: BFME2 0x002A8FE0 size=73 name=?rva002A8FE0@Rva002A8FE0@@QAEXXZ evidence=?:placeholder tier=A
 
