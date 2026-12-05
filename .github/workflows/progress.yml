@@ -106,9 +106,26 @@ jobs:
           python3 -B ci/progress/worklists.py --checkout at-main --main "$MAIN" \
             --state-dir "$RUNNER_TEMP/in/state" --out "$RUNNER_TEMP/out/worklist" \
             --link-missing "$RUNNER_TEMP/in/link-missing.tsv" 2>&1 | tee -a "$RUNNER_TEMP/log.txt"
+      - name: Guard against overwriting a newer published progress card with stale state
+        id: monotonic
+        if: steps.card.outcome == 'success' && steps.worklists.outcome == 'success'
+        shell: bash
+        env:
+          MAIN: '${{ steps.read.outputs.main }}'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/progress:refs/remotes/origin/progress 2>/dev/null || true
+          CUR=$(git show origin/progress:card.json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('main',''))" 2>/dev/null || true)
+          echo "Published progress main=${CUR:-none}, candidate state main=${MAIN}"
+          if [ -n "$CUR" ] && [ "$CUR" != "$MAIN" ] && git merge-base --is-ancestor "$MAIN" "$CUR" 2>/dev/null; then
+            echo "Skipping progress publish: candidate state ($MAIN) is older than already-published progress ($CUR)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish to the progress branch
         id: write
-        if: steps.card.outcome == 'success' && steps.worklists.outcome == 'success'
+        if: steps.card.outcome == 'success' && steps.worklists.outcome == 'success' && steps.monotonic.outputs.skip != 'true'
         shell: bash
         env:
           WRITE_TOKEN: '${{ github.token }}'
@@ -170,7 +187,7 @@ jobs:
           (cd ci/alarms && sha256sum -c --quiet bundle.sha256) || { echo "::error::expected ci/alarms to match its bundle.sha256, found a difference"; exit 1; }
           echo "Build: read=${READ:-none} card=${CARD:-none} worklists=${LISTS:-none} write=${WRITE:-none} main=${MAIN:-unknown}"
           alarm() { python3 -B ci/alarms/alarm.py "$@" --run-url "$RUN_URL"; }
-          if [ "$CARD" = success ] && [ "$WRITE" = success ]; then
+          if [ "$CARD" = success ] && ( [ "$WRITE" = success ] || [ "$WRITE" = skipped ] ); then
             alarm clear progress-failed
           else
             alarm raise progress-failed --detail "Expected the progress card for main ${MAIN:-unknown} to be written and published, found read=${READ:-none} card=${CARD:-none} publish=${WRITE:-none}. ${DETAIL}"
@@ -180,7 +197,7 @@ jobs:
           else
             alarm raise worklist-failed --detail "Expected the worklists for main ${MAIN:-unknown} to regenerate twice with identical output, found ${LISTS:-not run}. ${DETAIL}"
           fi
-          if [ "$CARD" = success ]; then
+          if [ "$CARD" = success ] && [ "$WRITE" != skipped ]; then
             if [ -n "$(printf '%s' "$DROPS" | tr -d '[:space:]')" ]; then
               alarm raise progress-down --detail "$DROPS"
             else
