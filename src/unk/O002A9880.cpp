@@ -4,5 +4,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "Common/Dict.h"
+
 // FUNCTION: BFME2 0x002A9880 size=21 name=?known@Dict@@QBE_NW4NameKeyType@@W4DataType@1@@Z evidence=N:ledger tier=B hypothesis:name:invented
+Bool Dict::known(NameKeyType key, DataType d) const
+{
+	return getType(key) == d;
+}
 
