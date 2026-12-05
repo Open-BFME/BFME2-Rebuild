@@ -104,6 +104,20 @@ Bool AIReturnTheRingTactic::canRun(void *request)
 }
 
 // FUNCTION: BFME2 0x005AB6DC size=65 name=?moveToFortress@AIReturnTheRingTactic@@QAEXXZ evidence=N:ledger tier=A
+void AIReturnTheRingTactic::moveToFortress()
+{
+	Object *fortress = findClosestFortress();
+	if (fortress != NULL)
+	{
+		m_fortressID = fortress->getID();
+		rva004ED372(fortress->getPosition());
+	}
+	else
+	{
+		SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
+		rva004ED372(&ai->getBasePosition());
+	}
+}
 
 // FUNCTION: BFME2 0x005AB71D size=52 name=?update@AIReturnTheRingTactic@@UAEXXZ evidence=N:ledger tier=A
 void AIReturnTheRingTactic::update()
