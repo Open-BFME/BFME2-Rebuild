@@ -1,8 +1,14 @@
+extern bool BfmeFormationPreviewUseDecals;
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0029A23E name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0029A23E size=17 name=?set@Rva00299790BlockAssign@@QAEXABUBlockRva00299790BlockAssign@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A24F size=6 name=?getFormationPreviewUseDecals@@YA_NXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+bool getFormationPreviewUseDecals()
+{
+	return BfmeFormationPreviewUseDecals;
+}
+
 // FUNCTION: BFME2 0x0029A255 size=8 name=?rva0029A255@Rva0029A255Float@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A25D size=11 name=?getValue@Rva0029A25DArray@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A268 size=7 name=?get@Rva0029A268ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
