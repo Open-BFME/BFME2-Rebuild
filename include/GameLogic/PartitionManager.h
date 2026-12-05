@@ -24,6 +24,7 @@
 class PartitionFilter;
 class PartitionManagerImpl;
 class ShroudManagerImpl;
+class ShroudManager;
 class Xfer;
 class Object;
 class Coord3D;
@@ -143,6 +144,7 @@ public:
  {
   PartitionManagerImpl *m_impl;
   ShroudManagerImpl *m_shroudImpl;
+  ShroudManager *m_shroudManager;
  };
 };
 // SIZE 0x14
