@@ -95,6 +95,8 @@ public:
 		}
 		return false;
 	}
+	// Takes the oldest request off the ring (out of line: ProcessPathfindQueue calls it).
+	ObjectID pop();
 	void rva002EAC9F(Xfer *xfer);					// 0x002EAC9F (map placeholder name: the ring's xfer)
 
 	static UnsignedInt next(UnsignedInt index) { return Rva002E7FC7(index); }
@@ -212,6 +214,14 @@ struct FlingStruct
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);	// 0x002E7D6D (out of line, and inlined into the walk 0x002E85AD)
 };
 
+// AdjustToNearestValidCell's spiral test: no cell at (x, y), or a ground cell that is not flagged
+// with bit 18 and is neither cliff, impassable bridge, obstacle nor water.
+struct NearestValidCellTest
+{
+	Bool test(Int x, Int y);
+	Pathfinder *m_pathfinder;
+};
+
 struct LinePassableStruct			// cellCallback 0x002ECE6A; IsLinePassable 0x002F1AF4, IsLinePassableForOptimize 0x002F1B66
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
@@ -231,6 +241,8 @@ struct ViewAttackBlockedStruct			// cellCallback 0x002F18D4; isAttackViewBlocked
 struct segmentIntersectsStruct			// cellCallback 0x002F1BD5; the tall-building segment test 0x002F3392
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Object *theTallBuilding;			// +0x00 (Zero Hour name) the building the walk stopped on
+	ObjectID ignoreBuilding;			// +0x04 (Zero Hour name)
 };
 struct ApproachToTargetStruct			// cellCallback 0x002F4D8B; CanApproachToTarget 0x002FA2DC
 {
@@ -248,6 +260,10 @@ struct GroundPathPassableStruct			// cellCallback 0x002E93A7; IsGroundPathPassab
 };
 struct GroundPathPositionStruct			// cellCallback 0x002E7B29; AdjustGroundPathPosition 0x002EDFBD
 {
+	GroundPathPositionStruct(Pathfinder *pathfinder, Int pathDiameter, const Coord3D &pos);	// out of line
+	Pathfinder *m_pathfinder;			// +0x00
+	Int m_pathDiameter;				// +0x04 the walk stops on the first cell not clear for this diameter
+	Coord3D m_pos;					// +0x08 the centre of the last clear cell
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
 };
 struct MADStruct				// cellCallback 0x002F3F7D; MoveAlliesAwayFromDestination 0x002F714B
