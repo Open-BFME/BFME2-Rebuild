@@ -15,7 +15,7 @@ MaterialPassClass::MaterialPassClass(void)
 	: Shader(0),
 	  Material(NULL),
 	  Flag30(true),
-	  Field34(0)
+	  CullVolume(NULL)
 {
 }
 
