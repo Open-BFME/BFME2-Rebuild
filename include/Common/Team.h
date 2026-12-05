@@ -372,6 +372,7 @@ protected:
 
 public:
 	Script *getGenericScript(Int scriptToRetrieve, AsciiString *nameOut);	// 0x0039EC1E
+	void clear();
 	void setRecruitPosition(const Coord3D *position);	// 0x0039D7A6 (sets +0x324 and copies the position to +0x328)
 	void addUnitInfo(const TCreateUnitsInfo &info);	// 0x003A0D62 (finds the unit line by name and the int at +0x14, adds the counts and the minimum, or appends below MAX_UNIT_TYPES)
 	void removeUnitInfo(const TCreateUnitsInfo &info);	// 0x003A0E08 (role name: the inverse of addUnitInfo on a hit; Zero Hour has none)
