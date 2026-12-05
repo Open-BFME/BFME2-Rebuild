@@ -87,7 +87,7 @@ public:
 	GameClientRandomVariable m_angleZ;
 	GameClientRandomVariable m_angularRateZ;
 	GameClientRandomVariable m_angularDamping;
-	RotationType m_rotation;
+	int m_rotation;	// a RotationType; XferRotationType transfers it as an int
 };
 
 class LightningDrawModuleTemplate : public CategoryModuleTemplate<6>, public LightningDrawModuleInfo {
