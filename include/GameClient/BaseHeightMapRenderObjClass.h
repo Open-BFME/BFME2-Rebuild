@@ -27,6 +27,7 @@ class W3DPropBuffer;
 class RefRenderObjListIterator;
 class Vector3;
 enum Scorches;
+class AsciiString;
 
 class BaseHeightMapRenderObjClass : public RenderObjClass, public DX8_CleanupHook, public Snapshot
 {
