@@ -69,5 +69,6 @@ private:
 };
 
 extern ThingFactory *TheThingFactory;
+extern unsigned char isLoadingMap;	// set while a map loads
 
 #endif
