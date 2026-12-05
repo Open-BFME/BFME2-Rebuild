@@ -20,6 +20,7 @@ struct IDirect3DTexture9;
 struct IDirect3DSurface9;
 struct IDirect3DPixelShader9;
 struct BfmeGaussianParams;
+class Coord3D;
 // Zero Hour's filter list (view.h): the four entries match the four-dword filter table the constructor clears.
 enum FilterTypes
 {
@@ -131,6 +132,8 @@ public:
 	virtual Bool setup(FilterModes mode);
 	virtual void reset(void);
 
+	static void setZoomToPos(const Coord3D *pos);
+
 protected:
 	enum
 	{
@@ -145,6 +148,8 @@ protected:
 	Bool m_doZoomTo;
 	Coord2D m_priorDelta;
 	Int m_panFactor;
+	static Coord3D m_zoomToPos;
+	static Bool m_zoomToValid;
 };
 
 // Fades from the previous view to the current one through a mask texture. All state is static.
