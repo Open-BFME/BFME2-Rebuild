@@ -1,3 +1,6 @@
+#include "GameClient/GameWindow.h"
+#include "GameClient/InGameUI.h"
+#include "GameLogic/GameLogic.h"
 extern bool BfmeFormationPreviewUseDecals;
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0029A23E name-evidence=invented
@@ -34,8 +37,32 @@ bool getFormationPreviewUseDecals()
 // FUNCTION: BFME2 0x0029A378 size=12 name=?get@Rva0029A378CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A389 size=19 name=?Rva0029A389@@YAIII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A39C size=32 name=?showReplayControls@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void showReplayControls()
+{
+	if (m_replayWindow)
+	{
+		Bool show = TheGameLogic->getGameMode() == 3;	// the replay game mode
+		m_replayWindow->winHide(!show);
+	}
+}
+
 // FUNCTION: BFME2 0x0029A3BC size=18 name=?hideReplayControls@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void hideReplayControls()
+{
+	if (m_replayWindow)
+		m_replayWindow->winHide(TRUE);
+}
+
 // FUNCTION: BFME2 0x0029A3CE size=57 name=?toggleReplayControls@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void toggleReplayControls()
+{
+	if (m_replayWindow)
+	{
+		Bool show = TheGameLogic->getGameMode() == 3 && m_replayWindow->winIsHidden();
+		m_replayWindow->winHide(!show);
+	}
+}
+
 // FUNCTION: BFME2 0x0029A407 size=19 name=?rva0029A407@Rva0029A407@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A41A size=28 name=?rva0029A41A@Rva0029A41A@@QAEXPAURGBColor@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A436 size=28 name=?setAngle@Rva0029A436@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

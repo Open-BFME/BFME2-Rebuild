@@ -225,7 +225,6 @@ public:
     void expireAllHints(int);
 protected:
     void setMouseCursor(Mouse::MouseCursor);
-    static GameWindow *m_replayWindow;  // VA 0x00DFEDF4, next to TheInGameUI: createReplayControl 0x0029C269 stores the replay-control window there (name: Zero Hour's member)
     void evaluateSoloNexus(Drawable * = 0);
     void addMessageText(const UnicodeString &, const RGBColor * = 0);
     void createControlBar();
@@ -473,6 +472,7 @@ public:
 };
 
 extern InGameUI *TheInGameUI;
+extern GameWindow *m_replayWindow;	// the replay-control window createReplayControl builds
 
 typedef char InGameUISizeCheck[sizeof(InGameUI)==0x9F0 ? 1 : -1];
 typedef char InGameUICommandOffset[offsetof(InGameUI,m_currentCommand)==0x238 ? 1 : -1];
