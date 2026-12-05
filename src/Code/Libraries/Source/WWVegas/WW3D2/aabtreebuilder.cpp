@@ -472,4 +472,34 @@ void AABTreeBuilderClass::Build_AABTree(int polycount, TriIndex *polys, int vert
 }
 
 // FUNCTION: BFME2 0x00199E30 size=373 name=?Build_AABTree@AABTreeBuilderClass@@QAEXHPAVVector3i@@HPAVVector3@@@Z evidence=N:ledger tier=B hypothesis:Z
+void AABTreeBuilderClass::Build_AABTree(int polycount, Vector3i *polys, int vertcount, Vector3 *verts)
+{
+	Reset();
+	VertCount = vertcount;
+	PolyCount = polycount;
+	Verts = new Vector3[VertCount];
+	Polys = new TriIndex[PolyCount];
+
+	int vi;
+	for (vi = 0; vi < VertCount; vi++) {
+		Verts[vi] = verts[vi];
+	}
+
+	int pi;
+	for (pi = 0; pi < PolyCount; pi++) {
+		Polys[pi].I = static_cast<unsigned short>(polys[pi].I);
+		Polys[pi].J = static_cast<unsigned short>(polys[pi].J);
+		Polys[pi].K = static_cast<unsigned short>(polys[pi].K);
+	}
+
+	int *polyindices = new int[PolyCount];
+	for (int i = 0; i < PolyCount; i++) {
+		polyindices[i] = i;
+	}
+
+	Root = new CullNodeStruct;
+	Build_Tree(Root, PolyCount, polyindices);
+	Compute_Bounding_Box(Root);
+	Assign_Index(Root, 0);
+}
 
