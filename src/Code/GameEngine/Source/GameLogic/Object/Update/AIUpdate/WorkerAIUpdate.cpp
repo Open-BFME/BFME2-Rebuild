@@ -457,7 +457,7 @@ void WorkerAIUpdate::xfer(Xfer *xfer)
 			*xfer == m_dockPoints[task][point].m_position;
 		}
 	}
-	xfer->XferRawBytes(&m_unk0x49C, 4);
+	xfer->XferRawBytes(&m_buildSubTask, 4);
 	*xfer == *m_supplyMachine;
 	XferObjectID(xfer, &m_unk0x4A4);
 	*xfer == m_playerHarvestPosition;
@@ -491,7 +491,7 @@ WorkerAIUpdate::WorkerAIUpdate(Thing *thing, const ModuleData *moduleData) :
 		}
 	}
 	m_currentTask = DOZER_TASK_INVALID;
-	m_unk0x49C = 0;
+	m_buildSubTask = 0;
 	m_supplyMachine = 0;
 	m_unk0x4A4 = (ObjectID)0;
 	m_playerHarvestPosition.zero();

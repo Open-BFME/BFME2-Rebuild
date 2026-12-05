@@ -75,6 +75,7 @@ public:
 	virtual void internalTaskCompleteOrCancelled(DozerTask task);
 	virtual const Coord3D *getDockPoint(DozerTask task, DozerDockPoint point);
 	virtual Bool canAcceptNewRepair(Object *obj);
+	virtual void setBuildSubTask(DozerBuildSubTask subTask);						// DozerAIInterface slot 18
 	virtual void aiDoCommand(const AICommandParms *parms);						// (AICommandInterface slot 0, at +0x20)
 
 	// SupplyTruckAIInterface (+0x3E8; bodies take the interface as this)
@@ -125,7 +126,7 @@ public:
 	DozerTaskRecord m_tasks[3];													// +0x3F0, +0x3F8, +0x400 (interface +0xC)
 	DozerTask m_currentTask;													// +0x408, -1 in the constructor
 	DozerDockPointRecord m_dockPoints[3][3];									// +0x40C, [task][point]
-	Int m_unk0x49C;																// +0x49C, four raw bytes in xfer
+	Int m_buildSubTask;																// +0x49C, four raw bytes in xfer
 	Int m_carriedSupplyBoxes;																// +0x4A0; removeSupplyBox decrements this and updates the drawable box count
 	ObjectID m_unk0x4A4;														// +0x4A4, xfer'd through XferObjectID
 	Coord3D m_playerHarvestPosition;		// Last harvest location requested by the player.
