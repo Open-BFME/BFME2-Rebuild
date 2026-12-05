@@ -103,6 +103,7 @@ public:
 	Bool isOccupied() const;										// 0x003FF0FB
 	Bool isAI() const;												// 0x003FF127
 	Bool isObserver() const;										// 0x003FF165 (out of line, like isHuman)
+	Bool disconnected() const;
 	Bool isPlayer(const BfmeNetAddress *address) const;				// 0x003FF145
 	Bool isPlayer(UnicodeString userName) const;					// 0x003FFF62
 	Bool isPlayer(AsciiString userName) const;						// 0x003FFEF5
