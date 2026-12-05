@@ -382,6 +382,13 @@ Bool SidesList::validateAllyEnemyList(const AsciiString &tname, AsciiString &all
 }
 
 // FUNCTION: BFME2 0x0032B389 size=98 name=?Rva0032B389Join@@YA?AVAsciiString@@ABV1@0@Z evidence=?:placeholder tier=A
+AsciiString JoinTeamPath(const AsciiString &owner, const AsciiString &name)
+{
+	AsciiString path = owner;
+	path += '/';
+	path.concat(name);
+	return path;
+}
 
 // FUNCTION: BFME2 0x0032B3EB size=194 name=?Rva0032B3EBTeamPath@@YA?AVAsciiString@@PBVDict@@PA_N@Z evidence=?:placeholder tier=A
 
