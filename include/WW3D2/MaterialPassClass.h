@@ -20,6 +20,7 @@
 #include "WW3D2/TextureAsset.h"
 #include "WW3D2/ShaderClass.h"
 
+class OBBoxClass;
 class VertexMaterialClass;
 
 class MaterialPassClass : public RefCountClass
@@ -40,12 +41,14 @@ public:
 	virtual void Install_Materials(void) const;				// 2: 0x0013EFA0
 	virtual void UnInstall_Materials(void) const {}				// 3: 0x0069E440 (empty)
 
+	void Set_Cull_Volume(OBBoxClass *volume);
+
 protected:
 	TextureAsset Texture[MAX_TEX_STAGES];		// +0x08
 	ShaderClass Shader;				// +0x28 cleared by the constructor
 	VertexMaterialClass *Material;			// +0x2C
 	bool Flag30;					// +0x30 true after construction; role not seen yet
-	int Field34;					// +0x34 cleared by the constructor
+	OBBoxClass *CullVolume;			// +0x34 cleared by the constructor
 };
 
 typedef char MaterialPassClassSize[(sizeof(MaterialPassClass) == 0x38) ? 1 : -1];
