@@ -5,7 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "assetmanager/assetmanager.h"
+
 // FUNCTION: BFME2 0x0061F0D0 size=28 name=?Render_Obj_Exists@@YA_NPBD@Z evidence=N:ledger tier=A
+bool Render_Obj_Exists(const char *name)
+{
+	if (name && TheQ1Receiver)
+		return TheQ1Receiver->Render_Obj_Exists_Impl(name);
+	return false;
+}
 
 // FUNCTION: BFME2 0x0061F0F0 size=25 name=?Rva0061F0F0@@YAXPAX@Z evidence=?:placeholder tier=A
 

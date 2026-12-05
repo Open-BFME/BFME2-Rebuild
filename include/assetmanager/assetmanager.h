@@ -5,6 +5,14 @@
 #ifndef BFME2_ASSETMANAGER_H
 #define BFME2_ASSETMANAGER_H
 
+class AssetRegistry
+{
+public:
+	bool Render_Obj_Exists_Impl(const char *name);
+};
+
+extern AssetRegistry *TheQ1Receiver;
+
 bool Render_Obj_Exists(const char *name);
 void Add_Prototype(void *factory);
 
