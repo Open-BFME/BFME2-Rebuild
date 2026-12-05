@@ -3,6 +3,10 @@
 #include "Common/GameType.h"
 class AsciiString;
 class OptionPreferences;
+// The texture reduction and mesh cache settings; W3DScene reads the texture reduction.
+extern int LODTextureReduction;
+extern unsigned char LODMeshCacheSetting;
+
 // LOD settings, presets and hardware benchmark profiles.
 // Retail constructor 0x00201EAC locates presets at +0x228;
 // newLODPreset 0x0020202B locates five counts at +0x17AC.
