@@ -97,6 +97,7 @@ public:
 	Bool getFlag22() const { return m_flag22; }
 	Bool getFlag23() const { return m_flag23; }
 	ObjectID getObstacleID() const { return m_info ? m_info->m_obstacleID : INVALID_ID; }
+	Int get() const;								// whether the cell is on the open list (Zero Hour's getOpen)
 	Bool IsObstaclePresent(ObjectID objID) const;			// 0x002E6C23 (Zero Hour's isObstaclePresent)
 	Bool SetType_Dirty(Int type);
 	Bool setLayer(Int layer);
