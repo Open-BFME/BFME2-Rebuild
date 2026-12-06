@@ -70,6 +70,8 @@ public:
 	void rva004EDA60();				// 0x004EDA60: once, force-moves every team to +0x44 and ends the tactic
 	void NotifyTeamCancelled(Team *team);	// 0x004EDD4D
 	void NotifyTeamCreated(Team *team);	// 0x004ED6D2
+	void updateTeamInfos();				// 0x004ECF9C
+	void calcLastTeamPos();				// 0x004EDDD3
 	void preUpdate();						// 0x004EDF03
 	void startOrUpdate();					// 0x004ECE1C: starts the tactic once the delay has elapsed, then updates it
 	virtual void vslot08();							// slot 8, row 0x004EDDAA

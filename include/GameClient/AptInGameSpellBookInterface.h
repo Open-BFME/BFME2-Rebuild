@@ -17,6 +17,7 @@ public:
 
 	void OnButtonPressed(const char *name);
 	void SetButtonState(int index, int state);
+	static AsciiString GetButtonImageTargetName(int index);
 
 private:
 	struct Button

@@ -87,7 +87,7 @@ public:
     virtual void drawImage(const Image *, float, float, float, float, unsigned int = 0xFFFFFFFF, int = 2) = 0;
     virtual void slot63() = 0;
     virtual void slot64() = 0;
-    virtual void slot65(Image *, float, float, float, float, int) = 0;
+    virtual void drawVideoBuffer(VideoBuffer *, float, float, float, float, int) = 0;
     virtual bool rva0025C97E(AsciiString, int, int, int);
     virtual bool slot67(AsciiString, bool, int);
     virtual void stopMovie();
@@ -143,6 +143,8 @@ public:
     void DrawStaticImage(int, int);
     bool rva0025CC7A(bool);
     DisplayString *rva0025D3C8();
+    // The skirmish screen stores the byte at +0x114 inline when it starts a strategic game (reset() then keeps the movie state); not a retail function.
+    void setKeepMovieOnReset(bool value) { field114 = value; }
     void releaseTextString(DisplayString *string);   // 0x0025C7F9 (role name: frees a display string through the manager and zeroes fieldC8/fieldCC)
 
 protected:

@@ -68,7 +68,7 @@ public:
 	virtual void drawImage(const Image *, float, float, float, float, unsigned int, int);
 	virtual void slot63();
 	virtual void slot64();
-	virtual void slot65(Image *, float, float, float, float, int);
+	virtual void drawVideoBuffer(VideoBuffer *, float, float, float, float, int);
 	virtual void slot76(int, int, int);
 	virtual void slot77();
 	virtual void setBorderShroudLevel(UnsignedByte alpha);

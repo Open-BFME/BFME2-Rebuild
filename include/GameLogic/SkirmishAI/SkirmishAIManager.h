@@ -86,7 +86,9 @@ public:
     unsigned char m_unk0x858[0x8];
     // Player::setPlayerType also creates AI for non-computer skirmish players when set.
     bool m_forceSkirmishPlayerAI;
-    unsigned char m_unk0x861[0x13];
+    unsigned char m_unk0x861[0xF];
+    // AITactic::updateTeamInfos re-records a team's position once it has moved farther than this.
+    float m_tacticTeamMoveDistance;
     // AITactic::isTeamIdle counts a team idle once its record has waited this many seconds of logic frames.
     float m_tacticTeamIdleSeconds;
     unsigned char m_unk0x878[0x90];

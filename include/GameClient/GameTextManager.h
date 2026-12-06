@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <string.h>
 #include "GameClient/GameText.h"
 #include "Common/FileInfo.h"
 // Native GameText arrays: eight-byte label/text values and eight-byte lookup
@@ -11,6 +12,10 @@ struct StringInfo {
 struct StringLookUp {
     AsciiString *label;
     StringInfo *info;
+};
+struct LabelCompare {
+    bool operator()(const StringLookUp &entry, const char *label) const { return stricmp(entry.label->str(), label) < 0; }
+    bool operator()(const char *label, const StringLookUp &entry) const { return stricmp(label, entry.label->str()) < 0; }
 };
 // Missing-string entries are an eight-byte singly linked list (fetchPtr2E65B1).
 struct NoString {
@@ -25,6 +30,7 @@ public:
     bool load(const char *,const char *,bool *);
     bool readSTR(const char *);
     bool readCSF(const char *);
+    UnicodeString *find(const char *);
     unsigned int m_count;
     StringInfo *m_info;
     StringLookUp *m_lookup;

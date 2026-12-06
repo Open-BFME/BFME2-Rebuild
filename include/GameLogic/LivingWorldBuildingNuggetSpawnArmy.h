@@ -5,6 +5,7 @@
 #include "Common/Vector.h"
 
 class LivingWorldBuilding;
+class LivingWorldPlayer;
 
 // One 0x58-byte production entry; only the unit identifier is recovered.
 struct SpawnArmyProductionEntry
@@ -44,6 +45,7 @@ class SpawnArmyNuggetBase
 {
 public:
 	virtual void vfunc_0x00();
+	LivingWorldPlayer *getOwningPlayer();
 	LivingWorldBuilding *m_building;				// +0x04
 	SpawnArmyNuggetProductionList *m_production;			// +0x08
 };

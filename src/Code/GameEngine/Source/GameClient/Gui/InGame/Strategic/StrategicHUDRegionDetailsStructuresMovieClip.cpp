@@ -94,6 +94,20 @@ void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::SetRegionFortressPort
 }
 
 // FUNCTION: BFME2 0x005F0940 size=124 name=?rva005F0940@Rva005F08C4@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::SetRegionFortressTypeImage(const Image *image)
+{
+	if (image != m_regionFortressTypeImage)
+	{
+		AsciiString path;
+		path.format("_level%u.%s_RegionFortressTypeImage", m_level, m_name.str());
+		if (image)
+			m_images.rva00524725(path, image);
+		else
+			m_images.rva00524306(path);
+		m_regionFortressTypeImage = image;
+	}
+}
+
 
 // FUNCTION: BFME2 0x005F09BC size=27 name=?rva005F09BC@Rva005F09BC@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -116,6 +130,11 @@ void StrategicHUD::RegionDetailsStructuresMovieClip::SetRegionFortressPortrait(c
 }
 
 // FUNCTION: BFME2 0x005F09EF size=8 name=?rva005F09EF@Rva005F09EF@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::SetRegionFortressTypeImage(const Image *image)
+{
+	m_impl->SetRegionFortressTypeImage(image);
+}
+
 
 // FUNCTION: BFME2 0x005F09F7 size=8 name=?rva005F09F7@Rva005F09F7@@QAEXXZ evidence=?:placeholder tier=A
 

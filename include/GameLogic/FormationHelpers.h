@@ -64,4 +64,15 @@ struct FormationGrid
 	FormationGridCell *getCell(Int row, Int column);
 };
 
+struct FormationObjectRef
+{
+	Int m_pad;
+	ObjectID m_id;
+};
+
+struct FormationTemplateOrder
+{
+	bool operator()(const FormationObjectRef *first, const FormationObjectRef *second) const;
+};
+
 #endif

@@ -17,7 +17,9 @@ class AudioEventRTS
 public:
     AudioEventRTS(const OpaqueRefElement4 &,ObjectID);
     AudioEventRTS(const PooledAudioEventRTSRef &,ObjectID);   // the same 0x002DA461 constructor reached through the module's pooled-event handles (BattlePlanUpdate::setStatus 0x00497FF3)
+    AudioEventRTS(const AudioEventRTS &other);
     AudioEventRTS(const OpaqueRefElement4 &,int);   // 0x002D97D6 (map ??0BfmeAudioEventPrefix136@@QAE@ABUOpaqueRefElement4@@H@Z; StealthUpdate::changeVisualDisguise 0x00374BC8)
+    void copyFrom(const AudioEventRTS &other);	// the member-wise copy the copy constructor runs
     void rva002D96D3(const OpaqueRefElement4 &);	// 0x002D96D3 (map name; the shared member initialiser the constructors run on the event name)
     AudioEventRTS(const OpaqueRefElement4 &,const Coord3D *,int);   // 0x002D982A (ScriptActions::doPlaySoundEffectAt 0x003BD679 passes the waypoint's location and 0)
     virtual ~AudioEventRTS();

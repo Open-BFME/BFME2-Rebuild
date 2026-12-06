@@ -25,13 +25,13 @@ extern "C" void __cdecl free(void *);
 // FUNCTION: BFME2 0x002C5F65 size=13 name=?rva002C5F65@Rva002C5F65@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x002C5FAA size=8 name=?Register@TacticalAI@@QAEXPAVTeam@@@Z evidence=N:ledger tier=B hypothesis:K
-void TacticalAI::Register(Team *team)
+__declspec(noinline) void TacticalAI::Register(Team *team)
 {
 	m_tacticsGenerator->Register(team);
 }
 
 // FUNCTION: BFME2 0x002C5FB2 size=8 name=?UnRegister@TacticalAI@@QAEXPAVTeam@@@Z evidence=N:ledger tier=B hypothesis:K
-void TacticalAI::UnRegister(Team *team)
+__declspec(noinline) void TacticalAI::UnRegister(Team *team)
 {
 	m_tacticsGenerator->UnRegister(team);
 }
@@ -142,8 +142,18 @@ void SkirmishAI::unRegisterProducedObject(Object *object)
 }
 
 // FUNCTION: BFME2 0x002C6A5F size=23 name=?Register@SkirmishAI@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
+void SkirmishAI::Register(Team *team)
+{
+	if (!m_finished)
+		m_tacticalAI->Register(team);
+}
 
 // FUNCTION: BFME2 0x002C6A76 size=23 name=?UnRegister@SkirmishAI@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
+void SkirmishAI::UnRegister(Team *team)
+{
+	if (!m_finished)
+		m_tacticalAI->UnRegister(team);
+}
 
 // FUNCTION: BFME2 0x002C6A8D size=27 name=?onUnitCreated@SkirmishAI@@QAEXPAVObject@@0@Z evidence=N:ledger tier=A
 void SkirmishAI::onUnitCreated(Object *factory, Object *unit)

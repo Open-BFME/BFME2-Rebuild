@@ -44,6 +44,7 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 #include "Common/Recorder.h"
 #include "GameLogic/ScriptEngine.h"
 #include "Common/INI.h"
+#include "Common/INIException.h"
 #include "GameLogic/GameLogic.h"
 #include "GameClient/InGameUI.h"
 #include "GameNetwork/GameInfo.h"
@@ -68,6 +69,12 @@ void commandButtonTooltip(GameWindow *window, WinInstanceData *instData, Unsigne
 	TheControlBar->rva004C1B60(window, 0);
 }
 // FUNCTION: BFME2 0x0031AA34 size=23 name=?rva0031AA34@ControlBar@@QAEXH@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-class
+void ControlBar::onDrawableSelected(Drawable *draw)
+{
+	markUIDirty();
+	TheInGameUI->setGUICommand(0);
+}
+
 // FUNCTION: BFME2 0x0031AA4B size=59 name=?rva0031AA4B@BfmeWorldRV@@QAEXH@Z evidence=?:placeholder tier=A
 void ControlBar::onDrawableDeselected(Drawable *draw)
 {
@@ -342,7 +349,7 @@ void ControlBar::hideSpecialPowerShortcut( void )
 // FUNCTION: BFME2 0x0031AFDE size=83 name=?rva0031AFDE@Rva0031AFDE@@QAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0031B05B size=115 name=?rva0031B05B@ControlBar@@QAEPAVCommandSet@@PAV2@@Z evidence=?:placeholder tier=A
-CommandSet *ControlBar::rva0031B05B(CommandSet *commandSet)
+CommandSet *ControlBar::newCommandSetOverride(CommandSet *commandSet)
 {
 	if (!commandSet)
 		return NULL;
@@ -689,6 +696,19 @@ const CommandSet *ControlBar::findCommandSet(const AsciiString &name)
 }
 
 // FUNCTION: BFME2 0x0031D61E size=49 name=?rva0031D61E@ControlBar@@QAEXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+void ControlBar::cacheCommandSetImages(const AsciiString *name)
+{
+	const CommandSet *commandSet = findCommandSet(*name);
+	if (!commandSet)
+		return;
+	for (int i = 0; i < 32; ++i)
+	{
+		const CommandButton *found = commandSet->getCommandButton(i);
+		CommandButton *button = const_cast<CommandButton *>(found);
+		if (button)
+			button->cacheButtonImage();
+	}
+}
 
 // FUNCTION: BFME2 0x0031D64F size=526 name=?rva0031D64F@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -800,12 +820,57 @@ void ControlBar::forgetStaleCommandSet(const AsciiString &name)
 }
 
 // FUNCTION: BFME2 0x0031E8D5 size=88 name=?rva0031E8D5@ControlBar@@QAEPAVCommandSet@@ABVAsciiString@@H@Z evidence=?:placeholder tier=A
+CommandSet *ControlBar::newCommandSet(const AsciiString &name, int mode)
+{
+	CommandSet *commandSet = new CommandSet(name, mode);
+	m_commandSetMap[name] = commandSet;
+	return commandSet;
+}
 
 // FUNCTION: BFME2 0x0031E94C size=558 name=??0ControlBar@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0031EB96 size=109 name=?rva0031EB96@Rva0031EB96@@QAEPAVRva0031AB1ENode@@PAV2@@Z evidence=?:placeholder tier=A
+CommandButton *ControlBar::newCommandButtonOverride(CommandButton *buttonToOverride)
+{
+	if (!buttonToOverride)
+		return NULL;
+
+	CommandButton *override = new CommandButton;
+	g_00E01EA8 = 1;
+	*override = *buttonToOverride;
+	g_00E01EA8 = 0;
+	override->markAsOverride();
+	buttonToOverride->setNextOverride(override);
+	return override;
+}
 
 // FUNCTION: BFME2 0x0031EC03 size=253 name=?parseCommandSetDefinition@ControlBar@@SAXPAVINI@@@Z evidence=N:ledger tier=A
+void ControlBar::parseCommandSetDefinition(INI *ini)
+{
+	AsciiString name;
+	name.set(ini->getNextToken());
+	const CommandSet *existing = TheControlBar->findCommandSet(name);
+	CommandSet *commandSet = const_cast<CommandSet *>(existing);
+
+	if (!commandSet) {
+		commandSet = TheControlBar->newCommandSet(name, 0);
+		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+			commandSet->markAsOverride();
+	} else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) {
+		commandSet = TheControlBar->newCommandSetOverride(commandSet);
+	} else if (ini->getLoadType() == INI_LOAD_RELOAD) {
+		// a reload replaces the set: retire the old one, start a fresh one
+		if (commandSet->isOverride())
+			ControlBarReloadNeedsRestart = true;
+		TheControlBar->forgetStaleCommandSet(name);
+		commandSet = TheControlBar->newCommandSet(name, 0);
+		commandSet->setReloadState(0);
+	} else {
+		throw INIException(3, "Duplicate commandset %s found!", name.str());
+	}
+
+	ini->initFromINI(commandSet, CommandSet::m_commandSetFieldParseTable);
+}
 
 
 // Retail's two context-sensitive button entry points (0x0031ABCF, 0x0031ABD4) are five-byte jmp thunks (no row of their own).

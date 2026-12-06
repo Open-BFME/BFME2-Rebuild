@@ -64,6 +64,9 @@ public:
 	static bool Is_Movie_Ready();								// 0x00117AC0
 	static void Capture_Next_Movie_Frame();						// 0x00117A60
 
+	static bool Init(void *hwnd, char *defaultpal, bool lite);	// 0x00118040
+	static bool Shutdown(void);								// 0x001180E0
+
 	static void *Get_Window(void);								// 0x00116F60
 	static void _Invalidate_Mesh_Cache(void);					// 0x001170A0
 	static void _Invalidate_Textures(void);						// 0x001171B0
@@ -127,6 +130,7 @@ private:
 	static bool IsTexturingEnabled;							// 0x009B5F98
 	static int TextureFilter;								// 0x009B5F9C
 	static int TextureReductionFactor;						// 0x009EC40C (the data ledger's g_Va00DEC40C)
+	static bool Lite;										// 0x009EC411
 };
 
 // Overbright shading switch (defined in ww3d.cpp, set from the command line).

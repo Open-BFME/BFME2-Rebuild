@@ -182,6 +182,7 @@ public:
     static void parseCommandButtonDefinition(INI *);
     static void parseCommandSetDefinition(INI *);
 
+    void onDrawableSelected(Drawable *);
     void onDrawableDeselected(Drawable *);
     void updateRadarAttackGlow();	// 0x0031AEFF
     unsigned char loadCommandIniFiles(INI *ini, int loadType);	// 0x0031B4D6 (role name): the three INI files in Data\INI
@@ -198,17 +199,17 @@ public:
     void rva0031AE93(int *, int *);
     void rva0031AEAE(int *, int *);
     void rva0031AEC9();
-    CommandSet *rva0031B05B(CommandSet *);
+    CommandSet *newCommandSetOverride(CommandSet *);
     void rva0031B1BC(const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *);
     void rva0031B210();
     void onPlayerRankChanged(const Player *);	// 0x0031B5A3 (Zero Hour's name)
     void rva0031BAB1();
     void rva0031BAC3(Player *);
     void rva0031D230();
-    void rva0031D61E(const AsciiString *);
+    void cacheCommandSetImages(const AsciiString *);
     void rva0031D64F();
     bool rva0031E068(Player *, int);
-    CommandSet *rva0031E8D5(const AsciiString &, int);
+    CommandSet *newCommandSet(const AsciiString &, int);
     void rva00405D77();
     CommandSet *rva00406D95(const AsciiString &);
     void rva004C1B60(GameWindow *, void *);

@@ -64,6 +64,11 @@ void DynamicPortalBehaviour::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x00460A85 size=19 name=?bfmeGoEBC@BfmeThingEBC@@QAEXPAX@Z evidence=N:ledger tier=A
+void DynamicPortalBehaviour::onDie(const DamageInfo *damage)
+{
+	rva0046094C();
+	m_wasDestroyed = true;
+}
 
 // FUNCTION: BFME2 0x00460A98 size=10 name=?requiresAllActivationUpgrades@UpgradeModule@@MBE_NXZ evidence=N:ledger tier=A
 Bool UpgradeModule::requiresAllActivationUpgrades() const

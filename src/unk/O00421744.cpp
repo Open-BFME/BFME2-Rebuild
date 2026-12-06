@@ -7,6 +7,10 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
 #include "GameLogic/FormationHelpers.h"
 #include "GameLogic/ObjectFilter.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/INI.h"
+#include "Common/ModuleInfo.h"
 
 // FUNCTION: BFME2 0x004216A2 size=49 name=?rva004216A2@@YAXPAMPBM1@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004216FE size=26 name=?rva004216FE@Rva004216FE@@QAEHPBURva004216EC@@M@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -19,6 +23,10 @@ void FormationSlotState::disable()
 }
 
 // FUNCTION: BFME2 0x00421749 size=27 name=?rva00421749@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void parseObjectFilterThroughPointer(INI *ini, ModuleData *instance, ObjectFilter **store, const ObjectFilter *userData)
+{
+	iniParseObjectFilter(ini, instance, *store, userData);
+}
 
 // FUNCTION: BFME2 0x00421876 size=9 name=?get@Rva00421876SarAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Int FormationEntryVector::capacity() const
@@ -86,6 +94,15 @@ FormationGridCell *FormationGrid::getCell(Int row, Int column)
 // FUNCTION: BFME2 0x00422544 size=244 name=?Rva00422544Find@@YGHPAURva00422544List@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00422CA8 size=65 name=??RRva00422CA8@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool FormationTemplateOrder::operator()(const FormationObjectRef *first, const FormationObjectRef *second) const
+{
+	GameLogic *logic = TheGameLogic;
+	Object *secondObject = logic->findObjectByID(second->m_id);
+	Object *firstObject = logic->findObjectByID(first->m_id);
+	if (firstObject == NULL || secondObject == NULL)
+		return false;
+	return firstObject->getTemplate() < secondObject->getTemplate();
+}
 
 // FUNCTION: BFME2 0x00422CF3 size=41 name=?rva00422CF3HasOne@Rva0022AD10Subsystem@@QAE_NPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -12,6 +12,8 @@
 #include <string>
 #include "Common/GameEngine.h"
 #include "GameNetwork/DownloadManager.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/WindowLayout.h"
 // The GameSpy HTTP SDK's callback types, under ghttp.h's own names and guard; the SDK folder is not on this unit's include path.
 #ifndef _GHTTP_H_
 typedef int GHTTPRequest;
@@ -264,6 +266,33 @@ void CancelPatchCheckCallback(void)
 }
 
 // FUNCTION: BFME2 0x005BD0A7 size=330 name=?StartDownloadingPatches@@YAXXZ evidence=N:ledger tier=A
+void StartDownloadingPatches(void)
+{
+	if (queuedDownloads.empty())
+	{
+		Rva00516E92Enable();
+		return;
+	}
+
+	WindowLayout *layout = TheWindowManager->winCreateLayout(AsciiString("Menus/DownloadMenu.wnd"));
+	layout->reservedSlot0(NULL);
+	layout->hide(false);
+	layout->bringForward();
+	Rva00516E92Enable();
+	if (TheDownloadManager)
+	{
+		_STL::list<QueuedDownload>::iterator it = queuedDownloads.begin();
+		while (it != queuedDownloads.end())
+		{
+			QueuedDownload q = *it;
+			TheDownloadManager->queueFileForDownload(q.server, q.userName, q.password, q.file, q.localFile, q.regKey, q.tryResume);
+			queuedDownloads.pop_front();
+			it = queuedDownloads.begin();
+		}
+		TheDownloadManager->downloadNextQueuedFile();
+	}
+}
+
 // FUNCTION: BFME2 0x005BD1F1 size=564 name=?queuePatch@@YAX_NVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005BD425 size=429 name=?gamePatchCheckCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A

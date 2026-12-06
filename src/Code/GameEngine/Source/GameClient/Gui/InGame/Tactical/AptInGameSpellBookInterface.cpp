@@ -40,6 +40,12 @@ void AptInGameSpellBookInterface::Impl::OnButtonPressed(const char *name)
 
 
 // FUNCTION: BFME2 0x0052A414 size=92 name=?GetButtonImageTargetName@Impl@AptInGameSpellBookInterface@@SA?AVAsciiString@@H@Z evidence=N:ledger tier=A
+AsciiString AptInGameSpellBookInterface::Impl::GetButtonImageTargetName(int index)
+{
+	AsciiString name;
+	name.format("InGameSpellBookSpell%dImage", index + 1);
+	return name;
+}
 
 // FUNCTION: BFME2 0x0052A4B5 size=134 name=?rva0052A4B5@Rva0052A470@@QAEXXZ evidence=?:placeholder tier=A
 

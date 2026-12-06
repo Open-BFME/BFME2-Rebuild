@@ -40,6 +40,24 @@ Bool AIUnitBuilder::isInFirstPhase()
 // FUNCTION: BFME2 0x00598120 size=41 name=?rva00598120@Rva005980F3@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00598149 size=73 name=?rva00598149@Rva00598149@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void AIUnitBuilder::unRegisterUnitFactory(ObjectID factoryID)
+{
+	_STL::multimap<NameKeyType, ObjectID>::iterator it = m_factories.begin();
+	while (it != m_factories.end())
+	{
+		if (it->second == factoryID)
+		{
+			_STL::multimap<NameKeyType, ObjectID>::iterator doomed = it;
+			++it;
+			m_factories.erase(doomed);
+		}
+		else
+		{
+			++it;
+		}
+	}
+	m_armyPercentagesDirty = true;
+}
 
 // FUNCTION: BFME2 0x00598192 size=51 name=?rva00598192@AIUnitBuilder@@QAEHABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 Int AIUnitBuilder::rva00598192(const AsciiString &templateName)

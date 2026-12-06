@@ -23,6 +23,7 @@ public:
 	void HideArmyName();
 	void ShowCommandPoints(int used, int available);
 	void HideCommandPoints();
+	RegionArmyIconSlot *GetIconSlot(int index);
 
 private:
 	Impl *m_impl;
@@ -30,6 +31,8 @@ private:
 
 class RegionDetailsArmiesMovieClip::Impl
 {
+	friend class RegionDetailsArmiesMovieClip;
+
 public:
 	Impl(int level, const AsciiString &name, unsigned int playerColor);
 	~Impl();

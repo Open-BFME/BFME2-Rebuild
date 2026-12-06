@@ -121,6 +121,10 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::Impl::Update()
 }
 
 // FUNCTION: BFME2 0x005EF3CE size=16 name=?rva005EF3CE@Rva005EF3CE@@QAEHH@Z evidence=?:placeholder tier=A
+StrategicHUD::RegionArmyIconSlot *StrategicHUD::RegionDetailsArmiesMovieClip::GetIconSlot(int index)
+{
+	return m_impl->m_iconSlots[index].get();
+}
 
 // FUNCTION: BFME2 0x005EF3DE size=8 name=?hideArmyName@Rva005EF3DE@@QAEXXZ evidence=?:placeholder tier=A
 void StrategicHUD::RegionDetailsArmiesMovieClip::HideArmyName()

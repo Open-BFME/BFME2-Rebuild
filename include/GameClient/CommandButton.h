@@ -39,6 +39,7 @@ class CommandButton : public Overridable
 public:
     CommandButton();
     virtual ~CommandButton();
+    CommandButton &operator=(const CommandButton &);
 
     static void parseCommand(INI *, void *, void *, const void *);
     // Parse table 0x00815468: 54 entries, every offset below is one of its targets.

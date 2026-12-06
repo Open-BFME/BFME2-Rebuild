@@ -15,13 +15,20 @@
 #include "GameLogic/CreateAHeroData.h"
 #include "GameLogic/CreateAHeroDataList.h"
 #include "GameClient/Shell.h"
+#include "GameLogic/GameLogic.h"
+#include "Common/GlobalData.h"
+#include "Common/MessageStream.h"
+#include "GameClient/LivingWorld.h"
+#include "GameClient/VideoPlayer.h"
+#include "GameClient/Display.h"
 #include <string.h>
 extern int g_Va00E0333C;
 extern int g_skirmishMode;
 bool __stdcall Rva00521B16(GameSlot *, SlotState, const UnicodeString &);
-extern int g_00E04930;
+extern AptSkirmish *g_00E04930;
 void Rva00521643Enable(void);
 void SelectRandomHero();
+void InitGameLogicRandom(unsigned int);
 void MessageBoxOk(UnicodeString title, UnicodeString message, void (*callback)());
 int Rva0043DB23(AptPlayer *, void *, const char *);
 void _bfme_closeAptScreen(const AsciiString &name);
@@ -246,7 +253,7 @@ void AptSkirmish::OpenScreen(int mode)
 // FUNCTION: BFME2 0x00521977 size=315 name=??1AptSkirmish@@UAE@XZ evidence=N:ledger tier=A
 AptSkirmish::~AptSkirmish()
 {
-	if (g_00E04930 == (int)this)
+	if (g_00E04930 == this)
 	{
 		::delete TheSkirmishGameInfo;
 		TheSkirmishGameInfo = 0;
@@ -317,6 +324,44 @@ bool AptSkirmish::MpOwnerSelectMap(const AsciiString &mapName)
 // FUNCTION: BFME2 0x00521CBA size=41 name=?Rva00521CBAAdvance@@YAXPAPAURva00521CBANode@@HPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00521CFF size=358 name=?StartGameAfterCDCheck@AptSkirmish@@QAEXXZ evidence=N:ledger tier=A
+void AptSkirmish::StartGameAfterCDCheck()
+{
+	TheGameLogic->clearGameData(false, false);
+	TheWritableGlobalData->m_mapName = TheSkirmishGameInfo->getMap();
+	TheSkirmishGameInfo->startGame(0);
+	InitGameLogicRandom(TheSkirmishGameInfo->getSeed());
+
+	AptSkirmish *screen = g_00E04930;
+	if (screen == 0)
+		return;
+
+	if (screen->m_setup.m_mapPreview.m_mode == 1)
+	{
+		g_bfmeAptWindowManager->PopFocus(-1);
+		g_bfmeAptWindowManager->hideBackground(false);
+		TheShell->rva0035BF4C(true);
+		TheDisplay->setKeepMovieOnReset(true);
+		TheVideoPlayer->preserveStreamsOnNextReset();
+		TheGameLogic->clearGameData(false, false);
+		TheLivingWorld->setActive(true);
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_START_LIVING_WORLD_LOGIC);
+		if (msg == 0)
+			return;
+		msg->appendIntegerArgument(TheSkirmishGameInfo->m_unk0x58);
+		msg->appendIntegerArgument(0);
+	}
+	else
+	{
+		bool official = true;
+		const MapMetaData *map = TheMapCache->findMap(TheSkirmishGameInfo->getMap());
+		if (map != 0)
+			official = map->m_isMultiplayer;
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+		msg->appendIntegerArgument(official ? 2 : 0);
+		msg->appendIntegerArgument(1);
+		msg->appendBooleanArgument(false);
+	}
+}
 
 // FUNCTION: BFME2 0x00521E65 size=17 name=?OnClosed@AptSkirmish@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptSkirmish::OnClosed(const char *)

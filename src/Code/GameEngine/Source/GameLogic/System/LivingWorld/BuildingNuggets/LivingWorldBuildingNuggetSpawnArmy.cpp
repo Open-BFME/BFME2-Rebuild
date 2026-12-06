@@ -6,6 +6,11 @@
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/LivingWorldBuildingNuggetSpawnArmy.h"
+#include "GameLogic/LivingWorldBuilding.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldRegion.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
 
 // FUNCTION: BFME2 0x004FA5B8 size=28 name=?buildFieldParse@Rva004FA5B8@@UAEXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -24,6 +29,14 @@ bool SpawnArmyNuggetQueue::queueVfunc0x18(const SpawnArmyUnitSource *source)
 }
 
 // FUNCTION: BFME2 0x004FA5F8 size=32 name=?getOwningPlayer@LivingWorldBuildingNuggetSpawnArmy@@QAEPAVRva002E2903Player@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+LivingWorldPlayer *SpawnArmyNuggetBase::getOwningPlayer()
+{
+	LivingWorldRegion *region = m_building->getRegion();
+	if (!region)
+		return NULL;
+	int ownerID = region->m_ownerPlayerID;
+	return TheLivingWorldLogic->findPlayer(ownerID, NULL);
+}
 
 // FUNCTION: BFME2 0x004FA61D size=6 name=?name@Rva004FA61DNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *SpawnArmyNuggetNamed::name() const

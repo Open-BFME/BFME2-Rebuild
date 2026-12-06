@@ -52,6 +52,15 @@ int InGameNotificationBoxMovieClip::hasActiveNotification()
 // FUNCTION: BFME2 0x004E6B38 size=69 name=?CloseImmediately@InGameNotificationBoxMovieClip@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004E6B7D size=30 name=?rva004E6B7D@InGameNotificationBoxMovieClip@@UAEX_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void InGameNotificationBoxMovieClip::setNotificationEnabled(bool enabled)
+{
+	if (enabled != m_enabled)
+	{
+		if (!enabled)
+			CloseImmediately();
+		m_enabled = enabled;
+	}
+}
 
 // FUNCTION: BFME2 0x004E6B9B size=55 name=?DoClose@InGameNotificationBoxMovieClip@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

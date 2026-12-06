@@ -195,8 +195,58 @@ AudioEventRTS::AudioEventRTS(const OpaqueRefElement4 &sound, const Coord3D *pos,
 }
 
 // FUNCTION: BFME2 0x002D9893 size=336 name=?rva002D9893@Rva002D9893@@QAEXABV1@@Z evidence=?:placeholder
+void AudioEventRTS::copyFrom(const AudioEventRTS &other)
+{
+	m_filenameToLoad = other.m_filenameToLoad;
+	m_eventInfo = other.m_eventInfo;
+	m_playingHandle = other.m_playingHandle;
+	m_waitingEvent = other.m_waitingEvent;
+	m_eventsBeforeReplay = other.m_eventsBeforeReplay;
+	m_unk18 = other.m_unk18;
+	m_unk24 = other.m_unk24;
+	m_unk28 = other.m_unk28;
+	m_volume = other.m_volume;
+	m_ownerType = other.m_ownerType;
+	m_viewType = other.m_viewType;
+	m_unk49 = other.m_unk49;
+	m_pitchShift = other.m_pitchShift;
+	m_pitchShift2 = other.m_pitchShift2;
+	m_volumeShift = other.m_volumeShift;
+	m_volumeShift2 = other.m_volumeShift2;
+	m_playingAudioIndex = other.m_playingAudioIndex;
+	m_ownerCache = other.m_ownerCache;
+	m_delay = other.m_delay;
+	m_attackName = other.m_attackName;
+	m_decayName = other.m_decayName;
+	m_portionToPlayNext = other.m_portionToPlayNext;
+	m_unk4A = other.m_unk4A;
+	m_unk4B = other.m_unk4B;
+	m_bypassLoops = other.m_bypassLoops;
+	m_filenameDirty = other.m_filenameDirty;
+	m_filenameGenerated = other.m_filenameGenerated;
+	m_unk4F = other.m_unk4F;
+	m_startedPlaying = other.m_startedPlaying;
+	m_unk51 = other.m_unk51;
+	m_unk52 = other.m_unk52;
+	m_musicSystem = other.m_musicSystem;
+	m_loopCount = other.m_loopCount;
+	m_stopHolds = other.m_stopHolds;
+	m_completionName = other.m_completionName;
+	m_unk70 = other.m_unk70;
+	m_position = other.m_position;
+	m_unk48 = other.m_unk48;
+	m_sequential = other.m_sequential;
+	if (m_ownerType == 1 || m_ownerType == 2 || m_ownerType == 3 || m_ownerType == 4 || m_ownerType == 5)
+		m_ownerID = other.m_ownerID;
+}
+
 
 // FUNCTION: BFME2 0x002D99E3 size=78 name=??0BfmeAudioEventPrefix136@@QAE@ABU0@@Z evidence=N:ledger
+
+AudioEventRTS::AudioEventRTS(const AudioEventRTS &other)
+{
+	copyFrom(other);
+}
 
 // FUNCTION: BFME2 0x002D9AC3 size=17 name=?rva002D9AC3@Rva002D9AC3@@QAEPBDXZ evidence=?:placeholder
 const AsciiString *AudioEventRTS::getEventName() const

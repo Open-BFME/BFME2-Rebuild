@@ -281,6 +281,11 @@ DisplayString *Display::rva0025D3C8()
 // FUNCTION: BFME2 0x0025D489 size=509 name=??0Display@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0025D686 size=111 name=??1Display@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+Display::~Display()
+{
+	rva0025D19E();
+	rva0025C0FF();
+}
 
 // FUNCTION: BFME2 0x0025D6F5 size=527 name=?rva0025D6F5@W3DDisplay@@QAE_NVAsciiString@@_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

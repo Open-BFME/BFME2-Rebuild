@@ -258,6 +258,10 @@ Bool ConnectionManager::rva004CF3E1()
 }
 
 // FUNCTION: BFME2 0x004CF406 size=8 name=?clear@Rva004CF406DwordClearer@@QAEXXZ evidence=?:placeholder
+void ConnectionManager::clearLeaveRequestTime()
+{
+	m_unk0x12130 = 0;
+}
 
 // FUNCTION: BFME2 0x004CF40E size=362 name=?ackCommand@ConnectionManager@@AAEXPAVNetCommandRef@@PBUBfmeNetAddress@@@Z evidence=N:ledger
 
@@ -755,6 +759,11 @@ void ConnectionManager::sendFrameDataToPlayer(UnsignedInt seat, UnsignedInt fram
 }
 
 // FUNCTION: BFME2 0x004D04C9 size=23 name=?rva004D04C9@Rva004D04C9@@QAEPAXXZ evidence=?:placeholder
+CommandIDHistory *CommandIDHistory::rva004D04C9()
+{
+	memset(this, 0, sizeof(CommandIDHistory));
+	return this;
+}
 
 // FUNCTION: BFME2 0x004D04E0 size=31 name=?rva004D04E0@Rva004D04C9@@QAEPAXH@Z evidence=?:placeholder
 
