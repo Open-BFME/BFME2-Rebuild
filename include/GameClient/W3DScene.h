@@ -29,18 +29,20 @@ public:
 	virtual void update();
 	virtual void draw();
 
+	void getShadowLightPosition(Vector3 *position);
 	void doRender(CameraClass *camera);
 	Int getCustomPassMode() const { return m_customPassMode; }		// Zero Hour's
 	void setCustomPassMode(Int mode) { m_customPassMode = mode; }	// Zero Hour's
 	void Flush(RenderInfoClass &rinfo);
 	W3DDynamicLight *getADynamicLight();
+	Bool addDynamicLight(RenderObjClass *light);
 
 protected:
 	void renderOneObject(RenderInfoClass &rinfo, RenderObjClass *robj, Int localPlayerIndex, Int flags);
 	void updateFixedLightEnvironments(RenderInfoClass &rinfo);
 	void flushOccludedObjectsIntoStencil(RenderInfoClass &rinfo);
 
-	RefMultiListClass<W3DDynamicLight> m_dynamicLightList;			// +0x114
+	RefMultiListClass<RenderObjClass> m_dynamicLightList;			// +0x114
 	Bool m_drawTerrainOnly;						// +0x12C
 	LightClass *m_globalLight[LightEnvironmentClass::MAX_LIGHTS];	// +0x130
 	LightClass *m_scratchLight;					// +0x140

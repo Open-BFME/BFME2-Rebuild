@@ -99,7 +99,7 @@ public:
 	virtual bool Get_Fog_Enable(void) { return FogEnabled; }					// 9: 0x004C54EC
 	virtual void Set_Fog_Color(const Vector3 &color) { FogColor = color; }			// 10: 0x00049F0F
 	virtual const Vector3 &Get_Fog_Color(void) { return FogColor; }				// 11: 0x004F5FA3
-	virtual void Set_Fog_Range(float start, float end) { FogStart = start; FogEnd = end; }	// 12: 0x0006EDED
+	virtual void Set_Fog_Range(float start, float end);	// 12: 0x0006EDED
 	virtual void Get_Fog_Range(float *start, float *end);	// 13: 0x0006EE06
 
 	virtual void Register(RenderObjClass *obj, RegType for_what) = 0;				// 14

@@ -18,14 +18,24 @@
 #include "WW3D2/WW3D.h"
 #include "Common/GlobalData.h"
 #include "GameClient/WeatherSetting.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "GameClient/W3DShaderManager.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WWMath/Vector2.h"
 
 extern bool bfmeCameraProjectionOverride;
 extern int LODTextureReduction;
+static const ShaderClass PlayerColorShader(0x00105817);
 
 // Three reference bodies in this address range also serve network, object
 // and subsystem calls. They remain here pending evidence of the compiler
 // contributions that supplied the exact copies.
 // FUNCTION: BFME2 0x0006E5A0 size=40 name=?rva0006E5A0@RTS3DScene@@QAEXPAVVector3@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void RTS3DScene::getShadowLightPosition(Vector3 *position)
+{
+	if (TheW3DShadowManager)
+		*position = TheW3DShadowManager->getLightPosWorld(0);
+}
 
 // FUNCTION: BFME2 0x0006E5C8 size=61 name=?rva0006E5C8@RTS3DScene@@QAEXPAVVector3@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -63,6 +73,60 @@ Int playerIndexToColorIndex(Int playerIndex)
 
 
 // FUNCTION: BFME2 0x0006EB6D size=444 name=?renderStenciledPlayerColor@@YAXII_NI@Z evidence=N:ledger tier=B hypothesis:K
+void renderStenciledPlayerColor(UnsignedInt color, UnsignedInt stencilRef, Bool clear, UnsignedInt stencilMask)
+{
+	if (!TheW3DShadowManager)
+		return;
+
+	DXWrapper::Set_Shader(PlayerColorShader);
+	VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+	DXWrapper::Set_Material_Inline(material);
+	if (material)
+		material->Release_Ref();
+	DXWrapper::Apply_Render_State_Changes();
+	if (!DXWrapper::_Get_D3D_Device8())
+		return;
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, TRUE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ZENABLE, TRUE);
+
+	if (clear) {
+		const UnsignedInt shadowMask = TheW3DShadowManager->getStencilShadowMask();
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILREF, stencilRef);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILMASK, shadowMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILWRITEMASK, shadowMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_LESS);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILZFAIL, D3DSTENCILOP_REPLACE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_REPLACE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFAIL, D3DSTENCILOP_ZERO);
+		DXWrapper::Set_DX8_Render_State(D3DRS_ZFUNC, D3DCMP_NEVER);
+		DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE, 0);
+	} else {
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILREF, stencilRef);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILMASK, stencilMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILWRITEMASK, ~0u);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, TRUE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	}
+
+	if (DXWrapper::_Is_Triangle_Draw_Enabled()) {
+		Vector2 uvScale(1.0f, 1.0f);
+		W3DShaderManager::drawViewport(static_cast<Int>(color), false, &uvScale);
+	}
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, FALSE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, FALSE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_ONE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+	DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE,
+		D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE | D3DCOLORWRITEENABLE_ALPHA);
+}
 
 // FUNCTION: BFME2 0x0006ED29 size=13 name=?rva0006ED29@Rva0006ED29@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -88,6 +152,11 @@ void NetDisconnectPlayerCommandMsg::setDisconnectSlot(UnsignedByte slot) {
 }
 
 // FUNCTION: BFME2 0x0006EDED size=25 name=?Set_Fog_Range@SceneClass@@UAEXMM@Z evidence=N:ledger tier=B hypothesis:K
+void SceneClass::Set_Fog_Range(float start, float end)
+{
+	FogStart = start;
+	FogEnd = end;
+}
 
 // FUNCTION: BFME2 0x0006EE06 size=21 name=?Get_Fog_Range@SceneClass@@UAEXPAM0@Z evidence=N:ledger tier=B hypothesis:K
 void SceneClass::Get_Fog_Range(float *start, float *end)
@@ -139,6 +208,11 @@ bool Spheres_Intersect(const SphereClass &s0, const SphereClass &s1)
 // FUNCTION: BFME2 0x0006F0BB size=235 name=?rva0006F0BB@@YAX_NABVVector3@@MM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006F219 size=38 name=?rva0006F219@Rva0006F219@@QAE_NPAVRenderObjClass@@@Z evidence=?:placeholder tier=A
+Bool RTS3DScene::addDynamicLight(RenderObjClass *light)
+{
+	m_dynamicLightList.Add(light, true);
+	return UpdateList.Add(light, true);
+}
 
 // FUNCTION: BFME2 0x0006F282 size=25 name=?rva0006F282@Rva0006F282@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -174,16 +248,17 @@ void SphereClass::Re_Center(const Vector3 &center)
 // FUNCTION: BFME2 0x0006F94A size=140 name=?getADynamicLight@RTS3DScene@@QAEPAVW3DDynamicLight@@XZ evidence=N:ledger tier=A
 W3DDynamicLight *RTS3DScene::getADynamicLight()
 {
-	RefMultiListIterator<W3DDynamicLight> it(&m_dynamicLightList);
+	RefMultiListIterator<RenderObjClass> it(&m_dynamicLightList);
 	for (it.First(); !it.Is_Done(); it.Next()) {
-		W3DDynamicLight *light = it.Peek_Obj();
+		RenderObjClass *object = it.Peek_Obj();
+		W3DDynamicLight *light = static_cast<W3DDynamicLight *>(object);
 		if (!light->isEnabled()) {
 			light->setEnabled(true);
 			return light;
 		}
 	}
 	W3DDynamicLight *light = new W3DDynamicLight();
-	SimpleSceneClass::Add_Render_Object(light);
+	addDynamicLight(light);
 	light->Release_Ref();
 	light->setEnabled(true);
 	return light;
