@@ -1921,6 +1921,26 @@ Real Object::ShroudGetValueRangeAndMask(Int valueIndex, UnsignedInt *count, Unsi
 }
 
 // FUNCTION: BFME2 0x0028E775 size=131 name=?ShroudHideIfFogged@Object@@UBE_NH@Z evidence=N:ledger tier=A
+Bool Object::ShroudHideIfFogged(Int playerIndex) const
+{
+	if (!m_partitionData)
+		return false;
+	if (getTemplate()->isKindOf((KindOfType)213))
+		return false;
+
+	Player *player = ThePlayerList->getNthPlayer(playerIndex);
+	if (player->getRelationship(m_team) == NEUTRAL)
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	else
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || !m_partitionData->EverSeenByPlayer(playerIndex) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028E7F8 size=82 name=?PartitionGetPlayerIndex@Object@@UBEHXZ evidence=N:ledger tier=A
 Int Object::PartitionGetPlayerIndex() const
