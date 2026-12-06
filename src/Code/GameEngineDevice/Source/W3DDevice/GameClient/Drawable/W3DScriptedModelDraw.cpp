@@ -31,6 +31,8 @@ void rva000C48DB(void*,void*,void*,void*);
 #include "Common/RandomValue.h"
 #include "Common/StringConcat.h"
 #include "GameClient/AnimConditionInfo.h"
+#include "GameClient/W3DTerrainTracks.h"
+#include "GameClient/Drawable.h"
 
 #define PI 3.14159265359f
 #define TWO_PI 6.28318530718f
@@ -570,6 +572,34 @@ void parseTurretArtPitch(INI *ini, char **fields, char *store, const FieldParse 
 // FUNCTION: BFME2 0x000B6EDE size=143 name=?doStartOrStopParticleSys@W3DModelDraw@@AAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B6F6D size=145 name=?setHidden@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setHidden(Bool hidden)
+{
+	if (!hidden && m_unk0x4D)
+		return;
+	if (m_unk0x28E && !static_cast<const W3DModelDrawModuleData *>(m_moduleData)->m_affectedByStealth)
+		return;
+
+	m_hidden = hidden;
+
+	if (m_renderObject)
+		m_renderObject->Set_Hidden(hidden);
+
+	if (m_shadow)
+		m_shadow->m_enabled = !hidden;
+
+	m_shadowEnabled = !hidden;
+
+	if (m_terrainDecal)
+		m_terrainDecal->m_enabled = !hidden;
+
+	if (m_trackRenderObject && hidden)
+	{
+		const Coord3D *pos = getDrawable()->getPosition();
+		m_trackRenderObject->addCapEdgeToTrack(pos->x, pos->y);
+	}
+
+	doStartOrStopParticleSys();
+}
 
 // FUNCTION: BFME2 0x000B6FFE size=43 name=?setFullyObscuredByShroud@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
 void W3DScriptedModelDraw::setFullyObscuredByShroud(Bool fullyObscured)

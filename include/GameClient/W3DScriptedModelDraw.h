@@ -24,6 +24,7 @@ struct ModelConditionInfo;
 class Shadow;
 class HLodClass;
 class HAnimClass;
+class TerrainTracksRenderObjClass;
 
 class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
 {
@@ -166,18 +167,23 @@ public:
 	Bool m_fullyObscuredByShroud;			// 0x49, the last value setFullyObscuredByShroud stored
 	Bool m_shadowEnabled;					// 0x4A, the last value setShadowsEnabled stored
 	Bool m_unk0x4B;							// 0x4B, blocks the shadow while set
-	UnsignedByte m_unk0x4C[0x50 - 0x4C];
+	Bool m_hidden;							// 0x4C, the last value setHidden stored
+	Bool m_unk0x4D;							// 0x4D, keeps the model shown while set
+	UnsignedByte m_unk0x4E[0x50 - 0x4E];
 	RenderObjClass *m_renderObject;			// 0x50, the model's render object
 	UnsignedByte m_unk0x54[0x58 - 0x54];
 	Shadow *m_shadow;						// 0x58
 	Shadow *m_terrainDecal;					// 0x5C, read by setTerrainDecalSize
-	UnsignedByte m_unk0x60[0x81 - 0x60];
+	TerrainTracksRenderObjClass *m_trackRenderObject;	// 0x60, the tracks a hidden model caps off
+	UnsignedByte m_unk0x64[0x81 - 0x64];
 	Bool m_pauseAnimation;					// 0x81
 	UnsignedByte m_unk0x82[0x84 - 0x82];
 	Int m_animationMode;					// 0x84, the mode setPauseAnimation restores
 	UnsignedByte m_unk0x88[0x264 - 0x88];
 	AsciiString m_rampMeshOverload[2];		// 0x264, the two ramp mesh names SetRampMeshOverload fills
-	UnsignedByte m_unk0x26C[0x2E8 - 0x26C];
+	UnsignedByte m_unk0x26C[0x28E - 0x26C];
+	Bool m_unk0x28E;						// 0x28E, makes setHidden honour the module data's AffectedByStealth
+	UnsignedByte m_unk0x28F[0x2E8 - 0x28F];
 };
 
 typedef char W3DScriptedModelDraw_size[(sizeof(W3DScriptedModelDraw) == 0x2E8) ? 1 : -1];
@@ -187,6 +193,9 @@ typedef char W3DScriptedModelDraw_off_m_shadowEnabled[(offsetof(W3DScriptedModel
 typedef char W3DScriptedModelDraw_off_m_shadow[(offsetof(W3DScriptedModelDraw, m_shadow) == 0x58) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_pauseAnimation[(offsetof(W3DScriptedModelDraw, m_pauseAnimation) == 0x81) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_rampMeshOverload[(offsetof(W3DScriptedModelDraw, m_rampMeshOverload) == 0x264) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_hidden[(offsetof(W3DScriptedModelDraw, m_hidden) == 0x4C) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_trackRenderObject[(offsetof(W3DScriptedModelDraw, m_trackRenderObject) == 0x60) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_unk0x28E[(offsetof(W3DScriptedModelDraw, m_unk0x28E) == 0x28E) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_animationMode[(offsetof(W3DScriptedModelDraw, m_animationMode) == 0x84) ? 1 : -1];
 
 #endif
