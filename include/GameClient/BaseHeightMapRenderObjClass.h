@@ -16,6 +16,7 @@
 #include "Common/Snapshot.h"
 #include "WW3D2/RenderObjClass.h"
 #include "WW3D2/DX8CleanupHook.h"
+#include "WWMath/Vector3.h"
 
 class W3DTerrainLogic;
 class DataChunkOutput;
@@ -27,6 +28,17 @@ class W3DPropBuffer;
 class RefRenderObjListIterator;
 class Vector3;
 enum Scorches;
+
+#define MAX_SCORCH_MARKS 500
+
+struct ScorchMark
+{
+	Vector3 location;
+	Real radius;
+	Scorches scorchType;
+	Bool rendered;
+	UnsignedInt reserved;
+};
 
 class BaseHeightMapRenderObjClass : public RenderObjClass, public DX8_CleanupHook, public Snapshot
 {
@@ -93,7 +105,12 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_unk0xCC[0x36D0];
+	UnsignedByte m_unk0xCC[0x18];
+	ScorchMark m_scorches[MAX_SCORCH_MARKS - 1];	// the last ring slot continues in m_lastScorchData
+	UnsignedByte m_lastScorchData[0x18];
+	Int m_numScorches;
+	Int m_scorchesInBuffer;
+	Int m_scorchRingHead;
 	Real m_curImpassableSlope;
 	UnsignedByte m_unk0x37A0[0x20];
 	WorldHeightMap *m_map;

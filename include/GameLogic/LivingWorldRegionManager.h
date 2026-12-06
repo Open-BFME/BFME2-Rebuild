@@ -3,6 +3,7 @@
 // the observer in the LivingWorldLogic list. The allocation is 0x40 bytes.
 #pragma once
 
+#include "Common/Coord2D.h"
 #include "Common/Snapshot.h"
 #include "Common/Vector.h"
 #include "GameLogic/LivingWorldTurnObserver.h"
@@ -11,6 +12,7 @@ class AsciiString;
 class LivingWorldLogic;
 class LivingWorldRegion;
 class LivingWorldBattle;
+class LivingWorldBuilding;
 class AsciiString;
 class Coord2D;
 class UnicodeString;
@@ -23,7 +25,8 @@ public:
 };
 // The table at +0x8 of the manager; its region vector is at +0x2C. Its own name is not recovered.
 struct RegionOwnershipTable {
-	unsigned char m_unk0x00[0x2C];
+	unsigned char m_unk0x00[0x20];
+	_STL::vector<Coord2D> m_armyPlacementPositions; // +0x20
 	_STL::vector<LivingWorldRegion *> m_regions; // +0x2C
 	void rva0020F5B3();
 	LivingWorldRegion *findRegionByID(Int regionID); // The search starts at the index equal to the ID
@@ -63,7 +66,7 @@ public:
 	void CheckForBattles();
 	LivingWorldRegion *rva002104B6(const AsciiString *name); // The region with this name, or none
 	LivingWorldRegion *rva0020FAEA(float *pos, LivingWorldRegion *hint); // (LivingWorldArmy::getRegion 0x00318C32: the region at a position, given the last one)
-	LivingWorldRegion *rva0020EEF4(int id); // (LivingWorldLogic::getRegionByID 0x002B2579 forwards a non-zero id)
+	LivingWorldBuilding *findBuildingByID(int id); // 0x0020EEF4: the first building with this ID in a region that has an owner (LivingWorldLogic::getBuildingByID forwards a non-zero id)
 	Bool GetRegionCenterPoint(LivingWorldRegion *region, Coord2D *out);
 	Bool GetDefaultArmyPlacementPos(Int index, Coord2D *out);
 	LivingWorldRegion *rva00210390(const AsciiString *name);

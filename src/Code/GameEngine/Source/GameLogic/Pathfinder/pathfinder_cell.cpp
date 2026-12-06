@@ -122,12 +122,35 @@ void PathfindCell::RemoveFromClosedList()
 // FUNCTION: BFME2 0x0052DB73 size=38 name=?rva0052DB73@Rva0052DB73@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052DB99 size=11 name=??0MixFileInfoBuffer@@QAE@XZ evidence=N:ledger tier=A
+PathfindCellInfo::PathfindCellInfo()
+{
+	m_nextFree = NULL;
+	m_listHead = NULL;
+}
 
 // FUNCTION: BFME2 0x0052DBA4 size=41 name=?bfmeLinkInto@MixFileInfoBuffer@@AAEXPAPAV1@@Z evidence=N:ledger tier=A
+void PathfindCellInfo::LinkInto(PathfindCellInfo **head)
+{
+	if (m_listHead)
+		Unlink();
+	m_listHead = head;
+	m_nextFree = *head;
+	if (m_nextFree)
+		m_nextFree->m_listHead = &m_nextFree;
+	*head = this;
+}
 
 // FUNCTION: BFME2 0x0052DBCD size=92 name=?Rva0052DBCDInit@@YAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052DC29 size=22 name=?PutOnClosedList@PathfindCell@@QAEXPAPAVMixFileInfoBuffer@@@Z evidence=N:ledger tier=A
+void PathfindCell::PutOnClosedList(PathfindCellInfo **head)
+{
+	if (!m_info->m_closed)
+	{
+		m_info->m_closed = 1;
+		m_info->LinkInto(head);
+	}
+}
 
 // FUNCTION: BFME2 0x0052DC3F size=88 name=?CalcCostToHierGoal@PathfindCell@@QAEHPAV1@@Z evidence=N:ledger tier=A
 Int PathfindCell::CalcCostToHierGoal(PathfindCell *goal)
@@ -172,6 +195,24 @@ void PathfindCell::ReleaseInfo()
 }
 
 // FUNCTION: BFME2 0x0052DE9B size=56 name=?ReleaseClosedList@PathfindCell@@SAHPAVMixFileInfoBuffer@@@Z evidence=N:ledger tier=A
+Int PathfindCell::ReleaseClosedList(PathfindCellInfo *list)
+{
+	if (list == NULL)
+		return 0;
+
+	Int count = 0;
+	do
+	{
+		PathfindCellInfo *info = list;
+		list = list->m_nextFree;
+		++count;
+		info->Unlink();
+		info->m_closed = 0;
+		if (info->m_cell)
+			info->m_cell->ReleaseInfo();
+	} while (list);
+	return count;
+}
 
 // FUNCTION: BFME2 0x0052DED3 size=28 name=?rva0052DED3@PathfindCell@@QAEXXZ evidence=?:placeholder tier=A
 void PathfindCell::rva0052DED3()

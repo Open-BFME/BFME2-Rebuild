@@ -24,6 +24,7 @@
 
 class PathfindCell;
 class PathfindLayer;
+class Xfer;
 
 // A block's pair of zone values.
 struct ZoneBlockZones
@@ -100,6 +101,8 @@ public:
 		UnsignedInt m_unk17 : 2;
 		UnsignedInt bridge : 1;
 		UnsignedInt m_unk20 : 12;
+
+		void DoXfer(Xfer *xfer);								// 0x00531978
 	};
 
 	enum { MAX_ZONES = 24000 };	// the zone id pool's capacity, which the ctor passes to its members

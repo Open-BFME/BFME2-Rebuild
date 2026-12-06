@@ -127,6 +127,8 @@ public:
   void doExcludeAudioEventFromVolumeEnvelope(const AsciiString &);	// 0x003BA9AF
   void doIncludeAudioEventInVolumeEnvelope(const AsciiString &);	// 0x003BA9CA
   void doAmbientSoundsPause(Bool);	// 0x003BBC61
+  void doSetScreenGlowSuppressed(Bool suppressed);	// 0x003BCC81
+  void doDisplayTimedRequest();	// 0x003BCCA2
 public:
   void doAudioSetVolumeEnvelope(Real, Real, Real, Real, Real);	// 0x003BA96F
   void doPlayerGrantScience(const AsciiString &, const AsciiString &);	// 0x003BC6D9
@@ -276,6 +278,7 @@ public:
   void doNamedStopSpecialPower(Parameter *unit);	// 0x003BCD1B
   void doNamedFireSpecialPower2DAtNamed(Parameter *unit, Parameter *target);	// 0x003BCCC6
   void doNamedSetExperienceTrackerValue(Parameter *unit, Int value);	// 0x003BC96F
+  void doNamedSetExperience(Parameter *unit, Int amount);	// 0x003BC93C (ExperienceTracker::rva0039B3D1 sets the experience total)
   void doPlayerAddSkillPoints(const AsciiString &player, Int value);	// 0x003BC7EF
   void doWaterChangeHeight(Parameter *waterName, Real height);
   void doWaterChangeHeightOverTime(Parameter *waterName, Real newHeight, Real time, Real damage);

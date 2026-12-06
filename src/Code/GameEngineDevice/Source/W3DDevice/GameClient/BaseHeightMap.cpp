@@ -165,6 +165,34 @@ Bool BaseHeightMapRenderObjClass::evaluateAsVisibleCliff(Int x, Int y, Real tanI
 // FUNCTION: BFME2 0x00067E8E size=21 name=?rva00067E8E@Rva000664F4@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00067EA3 size=298 name=?addScorch@BaseHeightMapRenderObjClass@@QAEXVVector3@@MW4Scorches@@@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::addScorch(Vector3 location, Real radius, Scorches type)
+{
+	Real limit = radius * 0.25f;
+	Int i;
+	for (i = 0; i < m_numScorches; i++) {
+		if (fabs(location.X - m_scorches[i].location.X) < limit &&
+				fabs(location.Y - m_scorches[i].location.Y) < limit &&
+				fabs(radius - m_scorches[i].radius) < limit &&
+				m_scorches[i].scorchType == type) {
+			m_scorches[i].rendered = false;
+			return;
+		}
+	}
+
+	Int slot = m_numScorches;
+	if (m_numScorches >= MAX_SCORCH_MARKS) {
+		slot = m_scorchRingHead;
+		m_scorchRingHead = (slot + 1) % MAX_SCORCH_MARKS;
+		m_numScorches--;
+	}
+
+	m_scorches[slot].location = location;
+	m_scorches[slot].radius = radius;
+	m_scorches[slot].scorchType = type;
+	m_scorches[slot].rendered = false;
+	m_numScorches++;
+	m_scorchesInBuffer = 0;
+}
 
 // FUNCTION: BFME2 0x00067FCD size=74 name=?rva00067FCD@BaseHeightMapRenderObjClass@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=A
 

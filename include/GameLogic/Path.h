@@ -38,6 +38,8 @@ public:
 	Bool hasPortalNode();													// Caches whether any node carries a portal id
 	void updateLastNode(const Coord3D *pos);
 	void SetLastNodePortal(Int id);
+	Int computeSegmentCount(Real a, Real b);								// 0x003641AE (provisional name)
+	Coord3D *PeekPastClimbPortal(Coord3D *out);							// 0x00363DF9
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);
 	void DoXfer(Xfer *xfer);

@@ -1662,6 +1662,56 @@ void W3DView::pitchCamera(Real finalPitch, Int milliseconds, Real easeIn, Real e
 }
 
 // FUNCTION: BFME2 0x000890FE size=498 name=?cameraModLookToward@W3DView@@UAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void W3DView::cameraModLookToward(Coord3D *pLoc)
+{
+	if (m_doingRotateCamera)
+		return;
+	if (m_cameraMovementMode == 1)
+	{
+		for (Int i = 2; i <= m_mcwpInfo.numWaypoints; ++i)
+		{
+			Coord3D start, middle, end;
+			Real factor = 0.5f;
+			start = m_mcwpInfo.waypoints[i - 1].position;
+			start.x += m_mcwpInfo.waypoints[i].position.x;
+			start.y += m_mcwpInfo.waypoints[i].position.y;
+			start.x /= 2;
+			start.y /= 2;
+			middle = m_mcwpInfo.waypoints[i].position;
+			end = m_mcwpInfo.waypoints[i].position;
+			end.x += m_mcwpInfo.waypoints[i + 1].position.x;
+			end.y += m_mcwpInfo.waypoints[i + 1].position.y;
+			end.x /= 2;
+			end.y /= 2;
+
+			Coord3D result = start;
+			result.x += factor * (end.x - start.x);
+			result.y += factor * (end.y - start.y);
+			result.x += (1 - factor) * factor * (middle.x - end.x + middle.x - start.x);
+			result.y += (1 - factor) * factor * (middle.y - end.y + middle.y - start.y);
+			result.z = 0;
+
+			Vector2 direction(pLoc->x - result.x, pLoc->y - result.y);
+			const Real directionLength = WWMath::Sqrt(direction.Length2());
+			if (directionLength < 0.1f)
+				continue;
+			Real angle = WWMath::Acos(direction.X / directionLength);
+			if (direction.Y < 0.0f)
+				angle = -angle;
+			angle -= 1.5707963705062866f;
+			normAngle(angle);
+			m_mcwpInfo.cameraAngle[i] = angle;
+		}
+		if (m_mcwpInfo.totalTimeMilliseconds == 1)
+		{
+			moveAlongWaypointPath(1);
+			m_cameraMovementMode = 1;
+			m_unk0x138 = 0.0f;
+			slot28(0);
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x000892F0 size=544 name=?cameraModFinalLookToward@W3DView@@UAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 void W3DView::cameraModFinalLookToward(Coord3D *pLoc)
 {

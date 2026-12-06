@@ -566,6 +566,18 @@ bool AIUpdateInterface::isPathAvailable(const Coord3D *destination) const
 // FUNCTION: BFME2 0x00262BA9 size=67 name=?rva00262BA9@AIUpdateInterface@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00262BEC size=39 name=?rva00262BEC@AIUpdateInterface@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Bool AIUpdateInterface::rva00262BEC()
+{
+	switch (m_unk0x1FC)
+	{
+		case 1:
+		case 4:
+			if (m_path && m_path->hasPortalNode())
+				return true;
+			break;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00262C13 size=34 name=?setLocomotorGoalPositionOnPath@AIUpdateInterface@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 void AIUpdateInterface::setLocomotorGoalPositionOnPath()
@@ -1212,6 +1224,13 @@ void AIUpdateInterface::micropathToPosition(const Coord3D *destination)
 // FUNCTION: BFME2 0x002641BA size=125 name=?rva002641BA@AIUpdateInterface@@QAEEXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00264237 size=61 name=?Rva00264237Check@@YAHPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+// 1 when the two positions are less than 40 units apart on the ground plane.
+Int Rva00264237Check(const Coord3D *a, const Coord3D *b)
+{
+	Real dx = a->x - b->x;
+	Real dy = a->y - b->y;
+	return dx * dx + dy * dy < 1600.0f;
+}
 
 // FUNCTION: BFME2 0x00264274 size=234 name=?isQuickPathAvailable@AIUpdateInterface@@QBE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 Bool AIUpdateInterface::isQuickPathAvailable(const Coord3D *destination) const

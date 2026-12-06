@@ -15,6 +15,7 @@
 #include "Common/Xfer.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/TerrainLogic.h"
+#include "WWMath/FloatToLong.h"
 void FreePooledNode(void *node);	// 0x00265488: returns a path node to its pool
 
 // FUNCTION: BFME2 0x003638BA size=67 name=?rva003638BA@Rva003638BA@@QAE_NXZ evidence=?:placeholder tier=A
@@ -119,12 +120,63 @@ Path::Path() : m_unk0x00(0), m_path(NULL), m_pathTail(NULL), m_isOptimized(false
 }
 
 // FUNCTION: BFME2 0x00363DF9 size=199 name=?PeekPastClimbPortal@Path@@QAEPAVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Coord3D *Path::PeekPastClimbPortal(Coord3D *out)
+{
+	PathNode *head = m_path;
+	if (!head)
+	{
+		out->x = 0.0f;
+		out->y = 0.0f;
+		out->z = 0.0f;
+		return out;
+	}
+	PathNode *current = m_unk0x10;
+	if (!current)
+	{
+		out->x = head->m_pos.x;
+		out->y = head->m_pos.y;
+		out->z = head->m_pos.z;
+		return out;
+	}
+	PathNode *next = current->m_next;
+	if (!next)
+	{
+		out->x = current->m_pos.x;
+		out->y = current->m_pos.y;
+		out->z = current->m_pos.z;
+		return out;
+	}
+	Coord3D result = next->m_pos;
+	PathNode *following = next->m_next;
+	if (following)
+	{
+		result = following->m_pos;
+		PathNode *beyond = following->m_next;
+		if (beyond && beyond->m_id != 0x7FFFFFFF)
+			result = beyond->m_pos;
+	}
+	out->x = result.x;
+	out->y = result.y;
+	out->z = result.z;
+	return out;
+}
 
 // FUNCTION: BFME2 0x00363EC0 size=228 name=?computeFlightDistToGoal@Path@@QAEMPBVCoord3D@@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x00363FA4 size=522 name=?optimizeGroundPath@Path@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003641AE size=68 name=?rva003641AE@Path@@QAEHMM@Z evidence=?:placeholder tier=A
+Int Path::computeSegmentCount(Real a, Real b)
+{
+	Real scaled = b * (1.0f / 30.0f);
+	Real steps = ceil(scaled * a * (16.0f / 3.14159265f));
+	Int count = Float_To_Long(steps);
+	if (count < 1)
+		count = 1;
+	if (count > 128)
+		count = 128;
+	return count;
+}
 
 // FUNCTION: BFME2 0x003641F2 size=124 name=?rva003641F2@Path@@QBE?AVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

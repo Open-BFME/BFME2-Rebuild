@@ -1173,6 +1173,19 @@ BloodthirstyUpdateInterface *Object::rva0028C1A9() const
 }
 
 // FUNCTION: BFME2 0x0028C1CC size=67 name=?rva0028C1CC@Object@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Object::rva0028C1CC() const
+{
+	const Weapon *weapon = getCurrentWeapon();
+	if (weapon)
+	{
+		if (weapon->computeStatus(NULL) != READY_TO_FIRE)
+			return true;
+		UnsignedInt lastFrame = getFiringTrackerLastFrame();
+		if (lastFrame > 2 && lastFrame + BfmeLogicFramesPerSecond * 2 > TheGameLogic->getFrame())
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028C20F size=61 name=?rva0028C20F@Object@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -1680,6 +1693,24 @@ Bool Object::hasUpgradeMask(Int maskIndex) const
 // FUNCTION: BFME2 0x0028DA67 size=82 name=?rva0028DA67@Object@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028DAB9 size=86 name=?rva0028DAB9@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva0028DAB9()
+{
+	if (m_480)
+	{
+		Player *player = getControllingPlayer();
+		if (testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED))
+		{
+			Team *originalTeam = TheTeamFactory->findTeam(m_originalTeamName);
+			if (originalTeam)
+				player = originalTeam->getControllingPlayer();
+		}
+		if (player)
+		{
+			player->removeCommandPoints(this);
+			m_480 = false;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0028DB0F size=45 name=?rva0028DB0F@Object@@QBE_N_N@Z evidence=?:placeholder tier=A
 Bool Object::isImmuneToShockwave(Bool checkShip) const
@@ -3258,10 +3289,23 @@ void Object::kill(DamageType damageType, DeathType deathType)
 // FUNCTION: BFME2 0x0029894C size=14 name=?rva0029894C@Rva0029894C@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029895A size=31 name=?rva0029895A@Object@@QAEXPAUBfmeCopyElementA@@@Z evidence=?:placeholder tier=A
+void Object::rva0029895A(const GeometryInfo *geometry)
+{
+	m_geometryInfo = *geometry;
+	rva0028AB75(false);
+}
 
 // FUNCTION: BFME2 0x00298979 size=308 name=?defect@Object@@QAEXPAV1@_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00298AAD size=55 name=?rva00298AAD@Object@@QAEXPAVTeam@@@Z evidence=?:placeholder tier=A
+void Object::rva00298AAD(Team *team)
+{
+	if (team && !testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED) && team != m_team)
+	{
+		setStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED, true);
+		setTemporaryTeam(team);
+	}
+}
 
 // FUNCTION: BFME2 0x00298AE4 size=295 name=?setTeam@Object@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
 void Object::setTeam(Team *team)

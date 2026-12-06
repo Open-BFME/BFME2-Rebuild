@@ -76,6 +76,7 @@ public:
 	const UnicodeString &getName() const { return m_name; }
 	Int getHeroClass() const { return m_heroClass; }
 	Int getHeroSubclass() const { return m_heroSubclass; }
+	const AsciiString &getFileName() const { return m_fileName; }	// the +0x4C save file name
 	Bool isDefault() const { return m_isDefault; }		// the +0x48 flag (0x005B5C02 and 0x005B5C70 read it inline)
 	Bool rva00407A6A(const UnicodeString &name);			// 0x00407A6A: stores a changed name (flag bit 0x10)
 	bool rva0040732C();									// 0x0040732C: resets the level records

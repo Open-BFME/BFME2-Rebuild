@@ -35,6 +35,20 @@ struct CreateAHeroDataClassMatches
 	bool operator()(const CreateAHeroData *hero) const;
 };
 
+struct CreateAHeroDataFileNameMatches
+{
+	AsciiString m_fileName;
+
+	CreateAHeroDataFileNameMatches(const AsciiString &fileName) : m_fileName(fileName) {}
+	bool operator()(const CreateAHeroData *hero);
+};
+
+// for_each functor that destroys one hero through the manager.
+struct CreateAHeroDataRelease
+{
+	void operator()(CreateAHeroData *hero);
+};
+
 class Rva0040A3F9
 {
 public:
@@ -44,6 +58,9 @@ public:
 	Int findIndex(CreateAHeroData *hero) const;							// 0x0040A3F9: byte offset of hero (the end when null)
 	Bool Add(CreateAHeroData *hero);									// 0x0040A384 (the map spells it Add@Rva005B5C02List: AptCreateAHero::Manager::replaceSelectedHero 0x005B5C02 files the replaced hero)
 	Bool rva0040A441(CreateAHeroData *hero);							// 0x0040A441
+	void clear();														// destroys the heroes when owned, then empties the list
+	void erase(CreateAHeroData **it);									// vector erase of one element
+	void erase(CreateAHeroData **first, CreateAHeroData **last);			// vector range erase
 	CreateAHeroData *rva0040A5CF(const AsciiString &name);				// 0x0040A5CF
 
 	CreateAHeroData **m_begin;											// +0x00

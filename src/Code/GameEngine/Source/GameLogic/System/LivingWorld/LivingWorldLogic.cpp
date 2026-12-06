@@ -111,11 +111,11 @@ void LivingWorldLogic::reset()
 // FUNCTION: BFME2 0x002B254F size=31 name=?rva002B254F@Rva002B254F@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002B2579 size=23 name=?rva002B2579@Rva002BA8F1Logic@@QAEPAURva002B2579Result@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
-LivingWorldRegion *LivingWorldLogic::getRegionByID(int id)
+LivingWorldBuilding *LivingWorldLogic::getBuildingByID(int id)
 {
 	if (id == 0)
 		return 0;
-	return m_regionManager->rva0020EEF4(id);
+	return m_regionManager->findBuildingByID(id);
 }
 
 // FUNCTION: BFME2 0x002B2590 size=47 name=?Apply@Rva0059E647World@@QAEXPAURva0059E647Entry@@PAXPAURva0059E647Arg@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -181,6 +181,12 @@ LivingWorldRegion *LivingWorldLogic::getBattleRegion()
 // FUNCTION: BFME2 0x002B2B5B size=11 name=?rva002B2B5B@Rva002B2B5B@@QAEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B2B66 size=18 name=?rva002B2B66@Rva002B2B66@@QAEHXZ evidence=?:placeholder tier=A
+int LivingWorldLogic::rva002B2B66()
+{
+	if (m_localPlayer)
+		return m_localPlayer->m_id;
+	return -1;
+}
 
 // FUNCTION: BFME2 0x002B2B78 size=28 name=?rva002B2B78@Rva002B2B78@@QAEHPAV1@@Z evidence=?:placeholder tier=A
 

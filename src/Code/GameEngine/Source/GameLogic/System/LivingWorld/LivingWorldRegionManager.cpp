@@ -263,6 +263,20 @@ void LivingWorldRegionManager::BeginTurn(Int turn, Int phase)
 // FUNCTION: BFME2 0x0020EE5C size=51 name=?rva0020EE5C@Rva0020EE5C@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020EE8F size=57 name=?GetDefaultArmyPlacementPos@LivingWorldRegionManager@@QAE_NHPAUPair8@@@Z evidence=N:ledger tier=A
+Bool LivingWorldRegionManager::GetDefaultArmyPlacementPos(Int index, Coord2D *out)
+{
+	RegionOwnershipTable *table = m_table;
+	if (table && index >= 0)
+	{
+		const Coord2D *positions = table->m_armyPlacementPositions.begin();
+		if ((UnsignedInt)index < (UnsignedInt)(table->m_armyPlacementPositions.end() - positions))
+		{
+			*out = positions[index];
+			return true;
+		}
+	}
+	return false;
+}
 
 
 // FUNCTION: BFME2 0x0020EEC8 size=44 name=?SetRegionReinforcements@LivingWorldRegionManager@@QAEXHHHHHHH@Z evidence=N:ledger tier=A
@@ -274,6 +288,24 @@ void LivingWorldRegionManager::SetRegionReinforcements(Int regionIndex, Int a, I
 }
 
 // FUNCTION: BFME2 0x0020EEF4 size=74 name=?rva0020EEF4@Rva0020EEF4Outer@@QAEHH@Z evidence=?:placeholder tier=A
+LivingWorldBuilding *LivingWorldRegionManager::findBuildingByID(int id)
+{
+	if (m_table)
+	{
+		_STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+		for (UnsignedInt i = 0; i < regions.size(); ++i)
+		{
+			LivingWorldRegion *region = regions[i];
+			if (region->m_ownerPlayerID != -1)
+			{
+				LivingWorldBuilding *building = region->findBuildingByID(id);
+				if (building)
+					return building;
+			}
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0020EF3E size=98 name=?rva0060EF3E@Rva0060EF3E@@QAE_NH@Z evidence=?:placeholder tier=A
 

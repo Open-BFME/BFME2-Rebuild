@@ -1457,6 +1457,16 @@ void ScriptActions::doNamedAddExperience(Parameter *unit, Int amount)
 }
 
 // FUNCTION: BFME2 0x003BC93C size=51 name=?rva003BC93C@ScriptActions@@IAEXPAVParameter@@H@Z evidence=?:placeholder tier=A
+void ScriptActions::doNamedSetExperience(Parameter *unit, Int amount)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(unit);
+	if (!obj)
+		return;
+	ExperienceTracker *tracker = obj->m_experienceTracker;
+	if (!tracker)
+		return;
+	tracker->rva0039B3D1((Real)amount, true);
+}
 
 // FUNCTION: BFME2 0x003BC96F size=39 name=?Rva003BC96FDo@ScriptActions@@QAEXPAVParameter@@H@Z evidence=?:placeholder tier=A
 void ScriptActions::doNamedSetExperienceTrackerValue(Parameter *unit, Int value)
@@ -1605,6 +1615,10 @@ void ScriptActions::doChooseVictimAlwaysUsesNormal(Bool enable)
 }
 
 // FUNCTION: BFME2 0x003BCC81 size=19 name=?Rva003BCC81Set@ScriptActions@@QAEX_N@Z evidence=?:placeholder tier=A
+void ScriptActions::doSetScreenGlowSuppressed(Bool suppressed)
+{
+	TheWritableGlobalData->m_unk0xD34 = suppressed;
+}
 
 // FUNCTION: BFME2 0x003BCC94 size=14 name=?Rva003BCC94Do@ScriptActions@@QAEXXZ evidence=?:placeholder tier=A
 void ScriptActions::doLivingWorldSetFlag()
@@ -1613,6 +1627,11 @@ void ScriptActions::doLivingWorldSetFlag()
 }
 
 // FUNCTION: BFME2 0x003BCCA2 size=36 name=?Rva003BCCA2Do@ScriptActions@@QAEXXZ evidence=?:placeholder tier=A
+void ScriptActions::doDisplayTimedRequest()
+{
+	if (!TheWritableGlobalData->m_unk0x11CB)
+		TheDisplay->slot84(10000, 1);
+}
 
 // FUNCTION: BFME2 0x003BCCC6 size=85 name=?Rva003BCCC6Do@ScriptActions@@QAEXPAVParameter@@0@Z evidence=?:placeholder tier=A
 void ScriptActions::doNamedFireSpecialPower2DAtNamed(Parameter *unit, Parameter *target)

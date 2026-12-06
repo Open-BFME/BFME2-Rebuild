@@ -273,6 +273,7 @@ public:
 	void markAsDead();	// 0x0026296d N:ledger
 	Int rva00260DED() const;	// 0x00260DED (RespawnUpdate::update 0x004AF92F compares it with 0x10)
 	Bool canComputeQuickPath();	// 0x00262a64 N:ledger
+	Bool rva00262BEC();	// 0x00262BEC, ?:placeholder: true while following a path (state 1 or 4) that has a portal node
 	void destroyPath();	// 0x00262a8a N:ledger
 	void friend_setPath(Path *);	// 0x00262af9 N:ledger
 	Bool isPathAvailable(const Coord3D *) const;	// 0x00262b53 N:ledger

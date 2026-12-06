@@ -7,6 +7,7 @@ void rva_53229d_copy_unsigned_short(unsigned short *dst, unsigned short *src);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 #include "GameLogic/PathfindZoneManager.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x00530FAE size=23 name=?rva00530FAE@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00530FC5 size=67 name=?rva00530FC5@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00531008 size=57 name=?SetBit@BooleanBitmapSet@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
@@ -342,6 +343,26 @@ Bool PathfindZoneManager::InEquivSet(UnsignedInt equivalent, UnsignedInt first, 
 // FUNCTION: BFME2 0x005318DB size=157 name=?rva005318DB@Rva002E99F9Sub460@@QAE_NPAX00@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531978 size=204 name=?DoXfer@CellType@PathfindZoneManager@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:Z
+void PathfindZoneManager::CellType::DoXfer(Xfer *xfer)
+{
+	if (xfer->IsCRC())
+	{
+		UnsignedShort typeValue = type;
+		*xfer == typeValue;
+		UnsignedShort idValue = id;
+		*xfer == idValue;
+		UnsignedShort secondaryValue = secondary;
+		*xfer == secondaryValue;
+		UnsignedShort unk15Value = m_unk15;
+		*xfer == unk15Value;
+		UnsignedShort unk16Value = m_unk16;
+		*xfer == unk16Value;
+		UnsignedShort unk17Value = m_unk17;
+		*xfer == unk17Value;
+		UnsignedShort bridgeValue = bridge;
+		*xfer == bridgeValue;
+	}
+}
 
 // FUNCTION: BFME2 0x00531A44 size=79 name=?rva00531A44@Rva00531A44@@QAEAAV1@G@Z evidence=?:placeholder tier=B hypothesis:Z
 
