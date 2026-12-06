@@ -7,6 +7,7 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/MoneyCrateCollideModuleData.h"
 #include "GameLogic/Module/RubbleRiseUpdateModuleData.h"
+#include "GameLogic/Module/RandomSoundSelectorClientBehaviorModuleData.h"
 #include "GameLogic/Module/StructureCollapseUpdateModuleData.h"
 #include "GameLogic/Module/SymbioticStructuresBodyModuleData.h"
 #include "GameLogic/Module/ActivateModuleSpecialPowerModuleData.h"
@@ -408,6 +409,13 @@ ModuleData *SubObjectsUpgradeModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x002578DE size=76 name=??1RandomSoundSelectorClientBehaviorModuleData@@UAE@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0025792A size=84 name=?friend_newModuleData@RandomSoundSelectorClientBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger
+ModuleData *RandomSoundSelectorClientBehaviorModuleData::friend_newModuleData(INI *ini)
+{
+	RandomSoundSelectorClientBehaviorModuleData *data = new RandomSoundSelectorClientBehaviorModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, RandomSoundSelectorClientBehaviorModuleData::buildFieldParse);
+	return data;
+}
 
 // FUNCTION: BFME2 0x0025797E size=107 name=??0TunnelContainModuleData@@QAE@XZ evidence=N:ledger
 TunnelContainModuleData::TunnelContainModuleData()
