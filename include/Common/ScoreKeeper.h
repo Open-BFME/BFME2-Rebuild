@@ -38,6 +38,7 @@
 class Object;
 class ThingTemplate;
 class ModuleData;
+class ScoredKillTracker;
 class Player;
 class Xfer;
 
@@ -113,6 +114,7 @@ public:
 	void setVictoryText(UnicodeString text);	// 0x0039BD28
 	StringRecord getVictoryRecord();	// 0x0039BD7D
 	void unhookAllScoredKillTrackers();	// 0x0039C09C
+	void remove(ScoredKillTracker *tracker);	// 0x0039BCF8 erases the tracker from the +0x304 vector
 	void reset(int);	// 0x0039C5FD
 	void addObjectBuilt(Object *, int);	// 0x0039CBCE
 	void addObjectCaptured(const Object *obj);	// Zero Hour's; Object::onCapture 0x002966A0 calls the shared `ret 4` body 0x0047A69C (BFME 2 keeps no capture count)
@@ -142,9 +144,10 @@ public:
 	Int rva0039BFFD(const ThingTemplate *thingTemplate);	// 0x0039BFFD how many keys of the +0x1F0 map are equivalent to the template
 	Int rva0039C010(const ThingTemplate *thingTemplate);	// 0x0039C010 the same over the +0x1C8 map
 	Int rva0039C0F4(const AsciiString &templateName);	// 0x0039C0F4 the destroyed counts, over the twenty maps, of the template with this name
-	// void add(const ModuleData *tracker);	// 0x0039C7A5 (not written yet) pushes a ScoredKillTracker handle onto the +0x304 vector (map: ?add@Rva0039C7A5Holder@@QAEXPBVModuleData@@@Z)
+	void add(ScoredKillTracker *tracker);	// 0x0039C7A5 pushes the tracker onto the +0x304 vector
 	void addMoneyEarned(int);	// 0x003B0CA9
 
+	Int getPlayerIndex() const { return m_myPlayerIndex; }
 	Int getTotalMoneyEarned() const { return m_totalMoneyEarned; }
 	Int getTotalMoneySpent() const { return m_totalMoneySpent; }
 	Int getTotalUnitsBuilt() const { return m_totalUnitsBuilt; }

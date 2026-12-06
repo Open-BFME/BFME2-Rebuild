@@ -45,6 +45,8 @@ public:
 	LivingWorldArmy *findArmy(int id);			// 0x002E0A9F: the m_armies entry whose +0x20 id matches (LivingWorldLogic::findPlayerArmy 0x002B488E asks each player)
 	void removeArmy(LivingWorldArmy *army);		// 0x002E10BD: erase it from m_armies, then GameLogic::rva0023D007(army +0x78)
 	int getArmyCommandPoints();				// the command points of every army in m_armies, summed
+	void addCommandPointBonus(int amount);		// 0x002E07AC: adds to the +0x290 bonus
+	void addCommandPointCap(int amount);			// 0x002E07B9: adds to the +0x294 bonus
 	int getUsedCommandPoints();				// the queued spawn cost plus getArmyCommandPoints
 	void OnUnitQueued(SpawnArmy *army);
 	void OnUnitDequeued(SpawnArmy *army);
@@ -77,7 +79,9 @@ private:
 	unsigned char m_unk0x1C4[0x1D8 - 0x1C4];		// +0x1C4 not yet recovered
 	// The constructor clears all 0x80 bytes, and AddUpgrade indexes by UpgradeTemplate::getMaskIndex.
 	UpgradeMaskType m_upgradeMask;
-	unsigned char m_unk0x258[0x298 - 0x258];
+	unsigned char m_unk0x258[0x290 - 0x258];
+	int m_commandPointBonus;				// +0x290
+	int m_commandPointCap;				// +0x294
 	int m_queuedUnitCost;					// +0x298: the queued spawn armies' cost (OnUnitQueued adds, OnUnitDequeued subtracts, floored at 0)
 	unsigned char m_unk0x29C[0x2C8 - 0x29C];
 public:

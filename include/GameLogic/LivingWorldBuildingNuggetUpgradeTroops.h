@@ -6,7 +6,11 @@
 #ifndef BFME2_LIVINGWORLDBUILDINGNUGGETUPGRADETROOPS_H
 #define BFME2_LIVINGWORLDBUILDINGNUGGETUPGRADETROOPS_H
 
+#include "Common/AsciiString.h"
 #include "Common/Xfer.h"
+
+class BuildingNuggetView;
+class LivingWorldBuilding;
 
 // The nugget's secondary base: counts the upgrade charges used against a limit.
 class UpgradeTroopsCounter
@@ -49,7 +53,8 @@ public:
 	virtual ~Rva004CE6E4();
 	void rva004CE6E4(Xfer *xfer);
 
-	UnsignedByte m_unknown04[8];
+	LivingWorldBuilding *m_building;			// +0x04
+	const BuildingNuggetView *m_nuggetTemplate;	// +0x08
 };
 
 class Rva005C4808 : public Rva004CE6E4, public UpgradeTroopsCounter
@@ -63,6 +68,12 @@ class Rva005C4986 : public Rva004CE6E4, public UpgradeTroopsCounter
 public:
 	Rva005C4986(UnsignedInt id, UnsignedInt settings);
 	virtual Int getLimit() const;
+};
+
+class Rva005C4A1D
+{
+public:
+	virtual AsciiString rva005C4A1D() const;
 };
 
 class Rva005C4A39Factory

@@ -64,6 +64,10 @@ void Rva005C494DDwordClearer::clear()
 // FUNCTION: BFME2 0x005C49D4 size=27 name=?rva005C49D4@Rva005C49D4Host@@UAEEPAVRva0040C804Target@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C4A1D size=28 name=?rva005C4A1D@Rva005C4A1D@@UBE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
+AsciiString Rva005C4A1D::rva005C4A1D() const
+{
+	return AsciiString("UpgradeTroops");
+}
 
 // FUNCTION: BFME2 0x005C4A39 size=60 name=?create@Rva005C4A39Factory@@QAEPAVRva005C4986@@I@Z evidence=?:placeholder tier=B hypothesis:cohesion
 Rva005C4986 *Rva005C4A39Factory::create(UnsignedInt id)

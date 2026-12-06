@@ -1,4 +1,5 @@
 #include "GameLogic/Module/GiantBirdAIUpdate.h"
+#include "GameNetwork/GameSpy/GameSpyInfo.h"
 
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00367395 name-evidence=invented
@@ -34,3 +35,7 @@ void GiantBirdAIUpdate::setUnk0x4B8Bit(Int bit, Bool value)
 // FUNCTION: BFME2 0x003674F6 size=4 name=?get@Rva003674F6LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003674FA size=4 name=?get@Rva003674FAByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003674FE size=10 name=?rva003674FE@GameSpyInfo@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameSpyInfo::vslot44(Int value)
+{
+	m_unk0x68 = value;
+}

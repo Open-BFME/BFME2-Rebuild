@@ -20,9 +20,11 @@ public:
 
 	// The IncreaseCommandPoints nugget keeps its bonus here.
 	Int getCommandPoints() const { return m_commandPoints; }
+	Int getBonusKind() const { return m_bonusKind; }
 
 private:
-	UnsignedByte m_unk0x04[8];
+	UnsignedByte m_unk0x04[4];
+	Int m_bonusKind;
 	Int m_commandPoints;
 };
 

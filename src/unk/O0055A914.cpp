@@ -10,6 +10,8 @@
 #include "Common/ScoredKillTracker.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
+#include "Common/ScoreKeeper.h"
+#include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 // FUNCTION: BFME2 0x0055A914 size=6 name=?GetSnapshotName@ScoredKillTracker@@UBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *ScoredKillTracker::GetSnapshotName() const
@@ -18,8 +20,28 @@ const char *ScoredKillTracker::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0055A91A size=34 name=?rva0055A91A@ScoredKillTracker@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ScoredKillTracker::rva0055A91A()
+{
+	if (m_scoreKeeper)
+	{
+		m_scoreKeeper->remove(this);
+		m_playerIndex = -1;
+		m_killFrames.clear();
+		m_killCount = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x0055A93C size=38 name=?hookToKeeper@ScoredKillTracker@@QAEXPAVRva0039BCF8@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void ScoredKillTracker::hookToKeeper(ScoreKeeper *scoreKeeper)
+{
+	rva0055A91A();
+	if (scoreKeeper)
+	{
+		m_scoreKeeper = scoreKeeper;
+		m_playerIndex = scoreKeeper->getPlayerIndex();
+		scoreKeeper->add(this);
+	}
+}
 
 // FUNCTION: BFME2 0x0055A962 size=54 name=?LoadPostProcess@ScoredKillTracker@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void ScoredKillTracker::loadPostProcess()
@@ -69,4 +91,37 @@ void ScoredKillTracker::friend_update()
 }
 
 // FUNCTION: BFME2 0x0055AA68 size=217 name=?DoXfer@ScoredKillTracker@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void ScoredKillTracker::DoXfer(Xfer *xfer)
+{
+	if (xfer->IsCRC())
+		return;
 
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_trackingDuration;
+	m_filter.DoXfer(xfer);
+	*xfer == m_playerMask;
+	*xfer == m_playerIndex;
+	*xfer == m_killCount;
+
+	if (xfer->IsLoading())
+	{
+		m_killFrames.clear();
+		for (Int i = 0; i < m_killCount; ++i)
+		{
+			UnsignedInt frame;
+			*xfer == frame;
+			m_killFrames.push_back(frame);
+		}
+	}
+	else
+	{
+		_STL::list<UnsignedInt>::iterator end = m_killFrames.end();
+		for (_STL::list<UnsignedInt>::iterator it = m_killFrames.begin(); it != end; ++it)
+		{
+			UnsignedInt frame = *it;
+			*xfer == frame;
+		}
+	}
+	*xfer == m_lastKillPosition;
+}

@@ -28,6 +28,7 @@ public:
     void rva004E0845();
     Int getID() const { return m_unk0x18; }
     const LivingWorldBuildingTemplate *getBuildingTemplate() const { return m_buildingTemplate; }
+    LivingWorldRegion *getRegion() const { return m_region; }
     // Zero while +0x20 is still -1, otherwise the cached nugget results.
     Int getNuggetSlot8Value() const;
     Int getNuggetSlot10Value() const;

@@ -301,6 +301,8 @@ public:
 	void setWeaponSetFlag(WeaponSetType);
 	// (WeaponSetSpecialAbilityUpdate 0x0049251D, HeroModeSpecialAbilityUpdate 0x00492231/0x0049226C, TeleportSpecialAbilityUpdate 0x00492DAB):
 	void clearWeaponSetFlag(WeaponSetType);	// 0x00290A10
+	void setWeaponSetFlags(const WeaponSetFlags &flags);
+	void clearWeaponSetFlags(const WeaponSetFlags &flags);
 	Bool hasWeaponTemplateSetFor(WeaponSetType flag) const;	// 0x0029091E: builds a one-bit WeaponSetFlags and returns findWeaponTemplateSet(mask) != 0
 	void setBusyUntilFrame(Int frame);	// 0x002900E0: setStatus(0x4A, true), stores the frame at +0x42C
 	void setNoCollisionsUntilFrame(Int frame);
@@ -586,6 +588,7 @@ public:
 	const ExperienceTracker *getExperienceTracker() const { return m_experienceTracker; }
 	UpdateModule *findUpdateModule(NameKeyType key) const { return (UpdateModule *)findModule(key); }
 	const Weapon *getCurrentWeapon(WeaponSlotType *slot = 0) const;	// 0x0028AEBD
+	void rva0028CDB6();	// 0x0028CDB6 (the map's name; HordeMeleeAmoeba::AttackUnit calls it)
 	void setFiringConditionForCurrentWeapon();	// 0x0028FC8F
 	void fireCurrentWeapon(const Coord3D *pos);	// 0x00291916 (fires the current weapon at pos; AIRampageState helper 0x0034BE57)
 	Bool isMoving() const;						// the locomotor speed is above the movement threshold
