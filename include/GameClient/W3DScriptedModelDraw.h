@@ -74,7 +74,7 @@ public:
 	virtual const Image *getPortraitImage();								// 51
 	virtual const Image *getButtonImage();									// 52
 	virtual void vslot53(Int a);											// 53
-	virtual void vslot54(const char *a, Int b);								// 54
+	virtual void SetRampMeshOverload(const char *name, Int index);			// 54
 	virtual Bool vslot55();													// 55
 	virtual void vslot56(AsciiString *a, Int b);							// 56
 	virtual void vslot57();													// 57
@@ -175,7 +175,9 @@ public:
 	Bool m_pauseAnimation;					// 0x81
 	UnsignedByte m_unk0x82[0x84 - 0x82];
 	Int m_animationMode;					// 0x84, the mode setPauseAnimation restores
-	UnsignedByte m_unk0x88[0x2E8 - 0x88];
+	UnsignedByte m_unk0x88[0x264 - 0x88];
+	AsciiString m_rampMeshOverload[2];		// 0x264, the two ramp mesh names SetRampMeshOverload fills
+	UnsignedByte m_unk0x26C[0x2E8 - 0x26C];
 };
 
 typedef char W3DScriptedModelDraw_size[(sizeof(W3DScriptedModelDraw) == 0x2E8) ? 1 : -1];
@@ -184,6 +186,7 @@ typedef char W3DScriptedModelDraw_off_m_fullyObscuredByShroud[(offsetof(W3DScrip
 typedef char W3DScriptedModelDraw_off_m_shadowEnabled[(offsetof(W3DScriptedModelDraw, m_shadowEnabled) == 0x4A) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_shadow[(offsetof(W3DScriptedModelDraw, m_shadow) == 0x58) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_pauseAnimation[(offsetof(W3DScriptedModelDraw, m_pauseAnimation) == 0x81) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_rampMeshOverload[(offsetof(W3DScriptedModelDraw, m_rampMeshOverload) == 0x264) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_animationMode[(offsetof(W3DScriptedModelDraw, m_animationMode) == 0x84) ? 1 : -1];
 
 #endif
