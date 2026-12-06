@@ -14,6 +14,7 @@ class GameFont;
 class SubTitleManager;
 class Render2DClass;
 struct IRegion2D;
+class Coord2D;
 class Coord3D;
 struct RGBColor;
 enum StaticGameLODLevel;
@@ -60,7 +61,7 @@ public:
     virtual View *getFirstView() { return m_viewList; }
     virtual View *getNextView(View *);
     virtual void rva0025C14D();
-    virtual void rva0025C18B(void *, void *);
+    virtual void rva0025C18B(const Coord2D *origin, const Coord2D *size);
     virtual void rva0025C238();
     virtual VideoBuffer *createVideoBuffer(bool) = 0;
     virtual void setClipRegion(IRegion2D *) = 0;
@@ -119,7 +120,7 @@ public:
     virtual void slot94() = 0;
     virtual Render2DClass *slot95() = 0;
     virtual void slot96() = 0;
-    virtual void slot97();
+    virtual void rva0025C0FF();
     virtual void slot98();
     virtual void slot99(int) = 0;
 
