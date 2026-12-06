@@ -109,6 +109,7 @@ typedef char PathfindRequestRingSize[(sizeof(PathfindRequestRing) == 0x808) ? 1 
 // above 16 as a wall and GetWallHeight 0x002EF68C calls this).
 Bool isWallLayer(Int layer);
 Bool Rva001E3679(Int layer);
+Int Rva002EDE5B(Object *obj, Coord3D *pos);
 ICoord2D *Rva002E7875WorldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
 
 // A cell's world position (0x002E79A8): the cell's centre (or near corner when
@@ -310,6 +311,7 @@ public:
 	void SetBridgeStateRepaired(Int, Bool);	// 0x002e7205 N:ledger
 	Bool IsValidMovementTerrain(PathfindLayerEnum, const Locomotor *, const Coord3D *);	// 0x002e7296 N:ledger
 	void SetDebugPathPosition(const Coord3D *);	// 0x002e74b5 N:ledger
+	void SetDebugPath(Path *);
 	Path *getDebugPath();	// (Zero Hour's name; folded): returns +0x58
 	const Coord3D *getDebugPathPosition();	// (Zero Hour's name; folded): the address of +0x4C
 	Bool IsPointOnRamp(const Coord3D *);	// 0x002e757d N:ledger
@@ -350,7 +352,7 @@ public:
 	Bool IsValidHordeMemberRegularMovement(Object *, const Coord3D *, const Coord3D *, const Coord3D *);	// 0x002f06a3 N:ledger
 	void UpdateLayer(Object *, PathfindLayerEnum);	// 0x002f11a1 N:ledger
 	Int _GetAdjacentUnits(Object *, const Coord3D *, Int *);	// 0x002f133c N:ledger
-	Int IsLinePassable(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *, void *, Int, Int);	// 0x002f1af4 N:ledger
+	Bool IsLinePassable(const Object *, Int, PathfindLayerEnum, const Coord3D *, const Coord3D *, Bool, Bool, Bool);	// 0x002f1af4 N:ledger
 	Bool IsLineBlocked(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1b32 N:ledger
 	Int IsLinePassableForOptimize(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *, void *);	// 0x002f1b66 N:ledger
 	Bool IsHordeMeleeLinePassable(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1ba2 N:ledger

@@ -24,6 +24,17 @@ class PathNode;
 enum PathfindLayerEnum;
 
 class Xfer;
+class Locomotor;
+
+// Where a path leads after a given distance (the ledger's placeholder name): the node that
+// point lies on and the point itself.
+struct Rva003642DFResult
+{
+	PathNode *m_node;							// +0x00
+	Coord3D m_pos;								// +0x04
+
+	Int rva001E3511();							// the portal id of the node's successor (or of the node), 0x7FFFFFFF without a node
+};
 
 class Path
 {
@@ -38,6 +49,7 @@ public:
 	Bool hasPortalNode();													// Caches whether any node carries a portal id
 	void updateLastNode(const Coord3D *pos);
 	void SetLastNodePortal(Int id);
+	Rva003642DFResult rva00364521(const Locomotor *loco);					// the point one frame ahead at the locomotor's current speed
 	Int computeSegmentCount(Real a, Real b);								// 0x003641AE (provisional name)
 	Coord3D *PeekPastClimbPortal(Coord3D *out);							// 0x00363DF9
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);

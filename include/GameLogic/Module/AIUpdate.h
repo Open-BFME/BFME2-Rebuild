@@ -254,7 +254,7 @@ public:
 
 	// The map's other evidenced non-virtual members, with their decorated signatures.
 	static Module *friend_newModuleInstance(Thing *, const ModuleData *);	// 0x0024bdb7 N:ledger
-	void setFinalPosition(const Coord3D *);	// 0x002622e9 N:ledger
+	void setFinalPosition(const Coord3D *pos) { m_unk0x180 = *pos; m_unk0x3B0 = false; }	// Zero Hour's inline (computePath expands it)
 	void setIgnoreCollisionTime(Int);	// 0x00262318 N:ledger
 	void setTurretTargetObject(WhichTurretType, Object *, Bool);	// 0x002625e6 N:ledger
 	Object *getTurretTargetObject(WhichTurretType);	// 0x00262605 N:ledger
@@ -588,7 +588,7 @@ public:
 	UnsignedInt m_unk0x160;						// +0x160, constructor zero, not xfer'd
 	ObjectID m_ignoreObstacleID;				// +0x164
 	Real m_pathExtraDistance;					// +0x168
-	UnsignedInt m_unk0x16C;						// +0x16C
+	Int m_unk0x16C;								// +0x16C, Zero Hour's m_blockedFrames (signed: computePath compares it signed)
 	Real m_unk0x170;							// +0x170
 	Real m_unk0x174;							// +0x174, constant 0x00BF9060
 	UnsignedInt m_unk0x178;						// +0x178
