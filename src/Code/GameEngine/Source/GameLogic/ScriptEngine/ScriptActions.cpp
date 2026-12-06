@@ -3,6 +3,7 @@
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/Command.h"
+#include "Common/BuildAssistant.h"
 #include "Common/CreateMask.h"
 #include "GameLogic/ObjectIterator.h"
 #include "WWMath/FloatToLong.h"
@@ -21,6 +22,7 @@
 #include "GameLogic/Module/SupplyWarehouseDockUpdate.h"
 #include "GameLogic/Module/CaveContain.h"
 #include "GameLogic/Module/GateOpenAndCloseBehavior.h"
+#include "GameLogic/Module/FoundationAIUpdate.h"
 #include "GameLogic/Module/DualWeaponBehavior.h"
 #include "math.h"
 #include "GameLogic/SequentialScript.h"
@@ -159,6 +161,10 @@ Bool isLocalGameOver(void)
 }
 
 // FUNCTION: BFME2 0x003BA938 size=11 name=?rva003BA938@@YGXABVAsciiString@@_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void ScriptActions::doDebugMessage(const AsciiString &message, Bool flag)
+{
+	TheScriptEngine->AppendDebugMessage(message, flag);
+}
 
 // FUNCTION: BFME2 0x003BA943 size=44 name=?rva003BA943@ScriptActions@@IAEXPAVParameter@@_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -1291,8 +1297,16 @@ void ScriptActions::doDestroyAllContained(Parameter *unitParameter, Int damageTy
 }
 
 // FUNCTION: BFME2 0x003BC466 size=10 name=?Rva003BC466RadarForceOn@@YAXXZ evidence=?:placeholder tier=A
+void ScriptActions::doRadarForceEnable()
+{
+	TheRadar->forceOn(true);
+}
 
 // FUNCTION: BFME2 0x003BC470 size=10 name=?Rva003BC470RadarRevertNormal@@YAXXZ evidence=?:placeholder tier=A
+void ScriptActions::doRadarRevertNormal()
+{
+	TheRadar->forceOn(false);
+}
 
 // FUNCTION: BFME2 0x003BC47A size=49 name=?doScreenShake@ScriptActions@@QAEXH@Z evidence=N:ledger tier=A
 void ScriptActions::doScreenShake(Int intensity)
@@ -1726,8 +1740,33 @@ void ScriptActions::doSetUnitReferenceToHomeBaseOfPlayer(const AsciiString &play
 }
 
 // FUNCTION: BFME2 0x003BCEFB size=52 name=?doSellBuildingOnFoundation@ScriptActions@@IAEXPAVParameter@@@Z evidence=N:ledger tier=A
+void ScriptActions::doSellBuildingOnFoundation(Parameter *foundationParameter)
+{
+	Object *foundation = TheScriptEngine->getUnitNamed(foundationParameter);
+	if (foundation)
+	{
+		Object *building = foundation->rva0028BCF4()->rva00455B33();
+		if (building)
+			TheBuildAssistant->sellObject(building);
+	}
+}
 
 // FUNCTION: BFME2 0x003BCF2F size=154 name=?doBuildBuildingOnFoundation@ScriptActions@@IAEXABVAsciiString@@0@Z evidence=N:ledger tier=A
+void ScriptActions::doBuildBuildingOnFoundation(const AsciiString &buildingName, Parameter *foundationParameter)
+{
+	Object *foundation = TheScriptEngine->getUnitNamed(foundationParameter);
+	if (!foundation)
+		return;
+	Player *player = foundation->getControllingPlayer();
+	if (!player || !player->m_canBuildBase || player != TheScriptEngine->getCurrentPlayer())
+		return;
+	const ThingTemplate *building = TheThingFactory->findTemplate(buildingName);
+	if (!building || !player->rva002AA00C(const_cast<ThingTemplate *>(building), 0))
+		return;
+	FoundationAIUpdateInterface *foundationAI = foundation->rva0028BCF4();
+	if (foundationAI)
+		foundationAI->construct(building, foundation->getPosition(), 0.0f, foundation->getControllingPlayer(), 0, false);
+}
 
 // FUNCTION: BFME2 0x003BCFC9 size=11 name=?Rva003BCFC9Set@ScriptActions@@QAEX_N@Z evidence=?:placeholder tier=A
 
@@ -5408,6 +5447,46 @@ void ScriptActions::doTeamExitAllBuildings(const AsciiString &teamName)
 }
 
 // FUNCTION: BFME2 0x003C8E89 size=253 name=?doUnitGarrisonSpecificBuilding@ScriptActions@@IAEXABVAsciiString@@0_N@Z evidence=N:ledger tier=A
+void ScriptActions::doUnitGarrisonSpecificBuilding(Parameter *unitParameter, const AsciiString &buildingName, Bool instant)
+{
+	Object *unit = TheScriptEngine->getUnitNamed(unitParameter);
+	if (!unit)
+		return;
+	AIUpdateInterface *ai = unit->getAIUpdateInterface();
+	if (!ai)
+		return;
+	Object *building = TheScriptEngine->getUnitNamed(buildingName);
+	if (!building)
+		return;
+	ContainModuleInterface *contain = building->getContain();
+	if (!contain)
+		return;
+	UnsignedInt playerMask = contain->getPlayerWhoEntered();
+	if (!(building->getTemplate()->isKindOf(KINDOF_GARRISON) && playerMask == 0) &&
+		playerMask != (1u << unit->getControllingPlayer()->getPlayerIndex()))
+		return;
+	if (!contain->isValidContainerFor(unit, true, !instant))
+		return;
+	if (instant)
+	{
+		contain->addToContain(unit);
+		if (unit->getTemplate()->isKindOf0x115())
+		{
+			HordeContainInterface *horde = unit->getContain()->getHordeContainInterface();
+			if (horde)
+			{
+				ContainTransfer transfer;
+				transfer.m_contain = contain;
+				transfer.m_horde = horde;
+				transferContainedObjects(&transfer);
+			}
+		}
+	}
+	else
+	{
+		ai->rva0026C347(building, CMD_FROM_SCRIPT);
+	}
+}
 
 // FUNCTION: BFME2 0x003C8F86 size=299 name=?doUnitGarrisonNearestBuilding@ScriptActions@@IAEXABVAsciiString@@@Z evidence=N:ledger tier=A
 void ScriptActions::doUnitGarrisonNearestBuilding(Parameter *unitParameter)

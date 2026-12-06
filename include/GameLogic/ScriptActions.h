@@ -61,6 +61,9 @@ public:
   void doNamedKill(Parameter *unit);
   void doEnableInput();
   void doRadarRefresh();
+  void doRadarForceEnable();
+  void doRadarRevertNormal();
+  void doDebugMessage(const AsciiString &message, Bool flag);
   void doTeamHunt(const AsciiString &team);
   void doTeamKill(const AsciiString &team);
   void doNamedSetStoppingDistance(Parameter *unit, float stoppingDistance);
@@ -415,6 +418,9 @@ public:
   void doPlayerRelatesPlayer(const AsciiString &sourcePlayerName, Int relationship, const AsciiString &targetPlayerName);	// 0x003BB713
 protected:
   void doTeamGarrisonSpecificBuilding(const AsciiString &teamName, const AsciiString &buildingName, Bool instant);
+  void doUnitGarrisonSpecificBuilding(Parameter *unitParameter, const AsciiString &buildingName, Bool instant);
+  void doSellBuildingOnFoundation(Parameter *foundationParameter);
+  void doBuildBuildingOnFoundation(const AsciiString &buildingName, Parameter *foundationParameter);
 protected:
   void putUnitInContain(Object *unit, ContainModuleInterface *contain, Bool flag);
 public:
