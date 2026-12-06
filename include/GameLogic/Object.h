@@ -222,6 +222,7 @@ public:
     Real GetRelativeAngle(const Coord3D *) const;
     Real GetRelativeAngle(const Object *other) const;	// 0x0028F8A3: toward the other object's position
     void rva0028D412(const Matrix3D *);
+    void rva0028D680();	// after the drawable's rva00270FAC (GameLogic::rva0023D68E)
     Real rva002C97E8(const Coord3D *, const Coord3D *) const;
 	// Weapon.cpp rows over 0x002C97E8 / 0x002636F6: from this object's position to a point
 	// (0x002C9846), and from a point to another object (0x002C9856).

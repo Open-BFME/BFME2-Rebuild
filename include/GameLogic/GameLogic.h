@@ -190,6 +190,7 @@ public:
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
 	void rva0023D30F(Int request, Int kind, UnicodeString *fileName);	// (the save/load screen's save and load requests)
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
+	void rva0023D68E(Bool on);		// every object's drawable: Drawable::rva00270FAC(on), then Object::rva0028D680 (base sites only when on)
 	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
 
 	UnsignedInt getFrame() const { return m_frame; }
