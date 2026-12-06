@@ -20,6 +20,10 @@ public:
 	virtual void updateDrawModuleSupplyStatus(Int maxSupply, Int currentSupply);	// ObjectDrawInterface 8: 0x000CAFA6
 
 protected:
+	Int m_totalBones;										// +0x2E8; -1 until the drawable's bone count is measured
+	Int m_lastNumberShown;									// +0x2EC; initialized to the current total
+
+protected:
 	virtual ~W3DSupplyDraw();												// 0: scalar deleting 0x000CAF6E
 	virtual void loadPostProcess();											// 1: 0x000CA132
 	virtual const char *GetSnapshotName() const;							// 2: 0x000CAEC0
