@@ -383,6 +383,31 @@ AIPlayer::~AIPlayer()
 
 
 // FUNCTION: BFME2 0x004F0819 size=143 name=?aiPreTeamDestroy@AIPlayer@@QAEXPBVTeam@@@Z evidence=N:ledger tier=A
+void AIPlayer::aiPreTeamDestroy(const Team *deletedTeam)
+{
+	{
+		for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamBuildQueue(); !iter.done(); iter.advance())
+		{
+			TeamInQueue *team = iter.cur();
+			if (team->m_team == deletedTeam) {
+				removeFrom_TeamBuildQueue(team);
+				::delete team;
+				iter = iterate_TeamBuildQueue();
+			}
+		}
+	}
+	{
+		for ( DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamReadyQueue(); !iter.done(); iter.advance())
+		{
+			TeamInQueue *team = iter.cur();
+			if (team->m_team == deletedTeam) {
+				removeFrom_TeamReadyQueue(team);
+				::delete team;
+				iter = iterate_TeamReadyQueue();
+			}
+		}
+	}
+}
 
 
 // FUNCTION: BFME2 0x004F08A8 size=295 name=?isLocationSafe@AIPlayer@@QAE_NPBVCoord3D@@PBVThingTemplate@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
@@ -530,6 +555,93 @@ Object *AIPlayer::findDozer(const Coord3D *pos)
 
 
 // FUNCTION: BFME2 0x004F0DDE size=740 name=?xfer@AIPlayer@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void AIPlayer::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	XferObjectID(xfer, &m_attackedSupplyCenter);
+
+	UnsignedShort teamBuildQueueCount = 0;
+	for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamBuildQueue(); !iter.done(); iter.advance())
+		++teamBuildQueueCount;
+	*xfer == teamBuildQueueCount;
+
+	if (xfer->IsStoring())
+	{
+		for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamBuildQueue(); !iter.done(); iter.advance())
+			*xfer == *iter.cur();
+	}
+	else
+	{
+		if (m_dlinkhead_TeamBuildQueue.m_head != NULL)
+			throw XferException(5, 0);
+
+		for (UnsignedShort i = 0; i < teamBuildQueueCount; ++i)
+		{
+			TeamInQueue *team = new TeamInQueue;
+			prependTo_TeamBuildQueue(team);
+			*xfer == *team;
+		}
+		reverse_TeamBuildQueue();
+	}
+
+	UnsignedShort teamReadyQueueCount = 0;
+	for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamReadyQueue(); !iter.done(); iter.advance())
+		++teamReadyQueueCount;
+	*xfer == teamReadyQueueCount;
+
+	if (xfer->IsStoring())
+	{
+		for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamReadyQueue(); !iter.done(); iter.advance())
+			*xfer == *iter.cur();
+	}
+	else
+	{
+		if (m_dlinkhead_TeamReadyQueue.m_head != NULL)
+			throw XferException(5, 0);
+
+		for (UnsignedShort i = 0; i < teamReadyQueueCount; ++i)
+		{
+			TeamInQueue *team = new TeamInQueue;
+			prependTo_TeamReadyQueue(team);
+			*xfer == *team;
+		}
+		flip();
+	}
+
+	Int playerIndex = m_player->getPlayerIndex();
+	*xfer == playerIndex;
+	if (playerIndex != m_player->getPlayerIndex())
+		throw XferException(5, 0);
+
+	*xfer == m_readyToBuildTeam;
+	*xfer == m_readyToBuildStructure;
+	*xfer == m_teamTimer;
+	*xfer == m_structureTimer;
+	*xfer == m_buildDelay;
+	*xfer == m_teamDelay;
+	*xfer == m_teamSeconds;
+	XferObjectID(xfer, &m_curWarehouseID);
+	*xfer == m_frameLastBuildingBuilt;
+	XferGameDifficulty(xfer, &m_difficulty);
+	*xfer == m_skillsetSelector;
+	*xfer == m_baseCenter;
+	*xfer == m_baseCenterSet;
+	*xfer == m_baseRadius;
+	for (Int i = 0; i < MAX_STRUCTURES_TO_REPAIR; ++i)
+		XferObjectID(xfer, &m_structuresToRepair[i]);
+	XferObjectID(xfer, &m_repairDozer);
+	*xfer == m_structuresInQueue;
+	*xfer == m_dozerQueuedForRepair;
+	*xfer == m_dozerIsRepairing;
+	*xfer == m_bridgeTimer;
+	*xfer == m_repairDozerOrigin;
+	if (version.m_minimum >= 2)
+		*xfer == m_supplySourceAttackCheckFrame;
+}
 
 
 // FUNCTION: BFME2 0x004F10C2 size=36 name=?includesADozer@TeamInQueue@@QAE_NXZ evidence=N:ledger tier=A
