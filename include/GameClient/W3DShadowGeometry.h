@@ -18,6 +18,8 @@ class Vector3;
 class RenderObjClass;
 class HashTableClass;
 class W3DShadowGeometry;
+class W3DVolumetricShadow;
+struct W3DVolumetricShadowRenderTask;
 
 enum
 {
@@ -52,6 +54,7 @@ public:
 	void buildPolygonNeighbors(void);
 
 protected:
+	Vector3 *buildPolygonNormal(long polyIndex, Vector3 *normal) const;
 	Bool allocateNeighbors(Int numPolys);
 	void deleteNeighbors(void);
 	void GetPolygonIndex(long polyIndex, Short *indexList) const;
@@ -108,6 +111,17 @@ public:
 private:
 	HashTableClass *GeomPtrTable;
 	HashTableClass *MissingGeomTable;
+};
+
+class W3DVolumetricShadowManager
+{
+public:
+	void reset(void);
+
+private:
+	W3DVolumetricShadow *m_shadowList;
+	W3DVolumetricShadowRenderTask *m_dynamicShadowVolumesToRender;
+	W3DShadowGeometryManager *m_geometryManager;
 };
 
 #endif

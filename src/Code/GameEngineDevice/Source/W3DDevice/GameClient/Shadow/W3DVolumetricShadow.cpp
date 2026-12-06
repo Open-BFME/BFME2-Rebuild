@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DShadowGeometry.h"
 #include "WW3D2/HLodClass.h"
 #include "WW3D2/MeshClass.h"
@@ -12,6 +13,28 @@
 
 // FUNCTION: BFME2 0x000F1BC5 size=72 name=?rva000F1BC5@Rva000F1BC5@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x000F1D24 size=292 name=?buildPolygonNormal@W3DShadowGeometryMesh@@IBEPAVVector3@@JPAV2@@Z evidence=N:ledger tier=B hypothesis:K
+Vector3 *W3DShadowGeometryMesh::buildPolygonNormal(long polyIndex, Vector3 *normal) const
+{
+	if (m_polygonNormals)
+		return &(*normal = m_polygonNormals[polyIndex]);
+
+	Short indices[3];
+	GetPolygonIndex(polyIndex, indices);
+	const Vector3 &v0 = m_verts[indices[0]];
+	const Vector3 &v1 = m_verts[indices[1]];
+	const Vector3 &v2 = m_verts[indices[2]];
+	Vector3 edge1;
+	edge1.X = v1.X - v0.X;
+	edge1.Y = v1.Y - v0.Y;
+	edge1.Z = v1.Z - v0.Z;
+	Vector3 edge2;
+	edge2.X = v1.X - v2.X;
+	edge2.Y = v1.Y - v2.Y;
+	edge2.Z = v1.Z - v2.Z;
+	Vector3::Cross_Product(edge2, edge1, normal);
+	normal->Normalize();
+	return normal;
+}
 
 // FUNCTION: BFME2 0x000F1E48 size=114 name=??0W3DShadowGeometry@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 W3DShadowGeometry::W3DShadowGeometry(void)
@@ -61,6 +84,10 @@ Int W3DShadowGeometry::initFromHLOD(RenderObjClass *robj)
 // FUNCTION: BFME2 0x000F26DC size=179 name=??1W3DVolumetricShadow@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000F278F size=8 name=?rva000F278F@Rva000F278F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void W3DVolumetricShadowManager::reset(void)
+{
+	m_geometryManager->Free_All_Geoms();
+}
 
 // FUNCTION: BFME2 0x000F2797 size=60 name=??1W3DShadowGeometryManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 W3DShadowGeometryManager::~W3DShadowGeometryManager(void)
