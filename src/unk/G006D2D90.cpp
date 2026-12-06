@@ -7,7 +7,38 @@
 #include "Apt/EAStringC.h"
 #include "Apt/DogmaAllocator.h"
 #include <string.h>
+
+extern const unsigned char g_aptValueSizeByType[47];
+extern unsigned char snOffsetToNext;
+extern unsigned char snOffsetToStoreSize;
+extern unsigned char snMinValueSize;
+extern unsigned int snMaxValueSize;
+extern unsigned char snOffsetToCapacity;
+
 // FUNCTION: BFME2 0x006D2D90 size=89 name=?initValueSizes@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void initValueSizes()
+{
+    snOffsetToNext = 0;
+    snOffsetToStoreSize = 4;
+    snOffsetToCapacity = 8;
+    unsigned int maxSize = 0;
+    unsigned int minSize = 1000000;
+    int type = 1;
+    do
+    {
+        unsigned int size = g_aptValueSizeByType[type];
+        if (size > maxSize)
+            maxSize = size;
+        if (size < minSize)
+            minSize = size;
+        ++type;
+    } while (type < 47);
+    snMaxValueSize = maxSize;
+    if (minSize < 12)
+        minSize = 12;
+    snMinValueSize = static_cast<unsigned char>(minSize);
+}
+
 // FUNCTION: BFME2 0x006D2DF0 size=7 name=?GetInternalMaxSize@EAStringC@@QBEIXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 unsigned int EAStringC::GetInternalMaxSize() const
 {
@@ -92,6 +123,13 @@ unsigned short EAStringC::GetHashValue() const
 }
 
 // FUNCTION: BFME2 0x006D2FA0 size=18 name=?initializeEmpty_Rva006D2FA0@EAStringC@@QAEPAV1@I@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+EAStringC *EAStringC::initializeEmpty_Rva006D2FA0(unsigned int)
+{
+    data = &g_eaEmptyStringData;
+    g_eaEmptyStringData.m_uRefCount++;
+    return this;
+}
+
 // FUNCTION: BFME2 0x006D2FC0 size=70 name=??0EAStringC@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 EAStringC::EAStringC(const EAStringC &other)
 {

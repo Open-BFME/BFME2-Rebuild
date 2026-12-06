@@ -10,6 +10,7 @@
 
 #include <vector>
 #include "Common/AreaPolygon.h"
+#include "Common/Region2D.h"
 
 class DataChunkOutput;
 
@@ -81,10 +82,35 @@ struct QuadStrip2D
 	Real m_radius;						// +0x1C
 	Bool m_boundsDirty;					// +0x20
 
+	QuadStrip2D(const QuadStrip2D &other);
+	QuadStrip2D &operator=(const QuadStrip2D &other);
+
 	void rva005382F4(const BfmeE8 &offset);
 	void rva00538383(Real scale);
 };
 typedef char QuadStrip2DSize[(sizeof(QuadStrip2D) == 0x24) ? 1 : -1];
+
+struct Rva0053863ESub
+{
+	_STL::vector<BfmePod16> m_quads;	// +0x00
+	Region2D m_bounds;					// +0x0C
+	Real m_radius;						// +0x1C
+	Bool m_boundsDirty;					// +0x20
+
+	void rva0053856F();
+	Region2D run();
+	Real rva00538661();
+};
+
+struct Rva005386B7
+{
+	_STL::vector<BfmePod16> m_quads;	// +0x00
+	Region2D m_bounds;					// +0x0C
+	Real m_radius;						// +0x1C
+	Bool m_boundsDirty;					// +0x20
+
+	void rva005386B7(Rva005386B7 *other);
+};
 
 struct Rva0053850B	// the quad strip's writer
 {

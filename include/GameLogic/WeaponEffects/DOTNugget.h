@@ -13,6 +13,7 @@
 #include "GameLogic/WeaponEffects/DamageNugget.h"
 
 class INI;
+class MultiIniFieldParse;
 
 class DOTNugget : public DamageNugget
 {
@@ -23,6 +24,7 @@ public:
 
 	// 0x0050B13A: the INI parse callback the parser calls with (ini, nugget, NULL, NULL); it
 	// reads the base table and this class's table together.
+	static void buildFieldParse(MultiIniFieldParse &p);
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
 	UnsignedByte m_unk0x1A4[0x8];					// 0x1A4

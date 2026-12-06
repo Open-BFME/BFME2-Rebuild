@@ -22,6 +22,7 @@ public:
     void CreatePlayers();
     Int AdjustStartingPositionForScenario(Int position);
     void AddPlayer(const LWPlayerDef &player);
+    void AddAct(const Rva0056616B &act);
     static void ParseLivingWorldCampaignBlock(INI *ini);
     virtual const char *GetSnapshotName() const;
     virtual void xfer(Xfer *xfer); // public in retail: the ledger spells it UAE

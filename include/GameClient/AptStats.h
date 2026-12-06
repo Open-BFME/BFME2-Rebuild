@@ -3,14 +3,16 @@
 
 #include "GameClient/GameStats.h"
 
+class Rva00559AC1;
+
 class AptStats : public GameStats::Persistent
 {
 public:
 	AptStats(void *callbackOwner);
 	virtual ~AptStats();
 
-	virtual void statsSlot1() = 0;
-	virtual void statsSlot2() = 0;
+	virtual Rva00559AC1 *statsSlot1() = 0;
+	virtual int statsSlot2(int side) = 0;
 	virtual void statsSlot3();
 	virtual void InitGadgets();
 

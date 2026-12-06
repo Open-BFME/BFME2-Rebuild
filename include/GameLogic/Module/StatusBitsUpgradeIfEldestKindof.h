@@ -37,6 +37,7 @@ public:
 	StatusBitsUpgradeIfEldestKindof(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual Bool wouldUpgrade(const BitFlags<128> &keyMask) const;	// override: UpgradeMux slot 2 at +0x10: only the eldest of its kind upgrades
 
 protected:
 	virtual const char *GetSnapshotName() const;

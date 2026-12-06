@@ -11,6 +11,7 @@
 #include "GameClient/AptInGameChat.h"
 #include "GameClient/AptMainMenu.h"
 #include "GameClient/AptPlayerStatus.h"
+#include "GameClient/AptOnlineShell.h"
 #include "GameClient/AptOptions.h"
 #include "GameClient/AptQuitMenu.h"
 #include "GameClient/AptScoreScreen.h"
@@ -21,6 +22,10 @@
 extern int g_skirmishMode;
 
 // FUNCTION: BFME2 0x002D1E55 size=58 name=?Rva002D1E55Create@@YGPAVRva0051268C@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+_bfme_AptGameWindow *__stdcall createAptGameWindow(GameWindowCreationData *window)
+{
+	return new _bfme_AptGameWindow(window);
+}
 // FUNCTION: BFME2 0x002D1E8F size=58 name=?Rva002D1E8FCreate@@YGPAVRva00512AC8@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 GameWindow *__stdcall createAptCampaignReviewWindow(GameWindowCreationData *creationData)
 {
@@ -58,6 +63,10 @@ AptPlayerStatus *__stdcall createAptPlayerStatus(GameWindowCreationData *window)
 	return new AptPlayerStatus(window);
 }
 // FUNCTION: BFME2 0x002D2025 size=58 name=?Rva002D2025Create@@YGPAVRva005173F8@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+AptOnlineShell *__stdcall createAptOnlineShell(GameWindowCreationData *window)
+{
+	return new AptOnlineShell(window);
+}
 // FUNCTION: BFME2 0x002D205F size=58 name=?Rva002D205FCreate@@YGPAVRva0051A78E@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 AptOptions *__stdcall createAptOptions(GameWindowCreationData *window)
 {

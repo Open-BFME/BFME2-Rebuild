@@ -110,6 +110,35 @@ enum ArmorSetType;
 enum ObjectStatusTypes;
 enum WeaponSlotType;
 
+// Condition bit index into Object's weapon bonus mask; names match TheWeaponBonusNames in Weapon.h.
+enum WeaponBonusConditionType
+{
+	WEAPONBONUSCONDITION_GARRISONED = 0,
+	WEAPONBONUSCONDITION_HORDE,
+	WEAPONBONUSCONDITION_CONTINUOUS_FIRE_MEAN,
+	WEAPONBONUSCONDITION_CONTINUOUS_FIRE_FAST,
+	WEAPONBONUSCONDITION_NATIONALISM,
+	WEAPONBONUSCONDITION_PLAYER_UPGRADE,
+	WEAPONBONUSCONDITION_DRONE_SPOTTING,
+	WEAPONBONUSCONDITION_DEMORALIZED_OBSOLETE,
+	WEAPONBONUSCONDITION_ENTHUSIASTIC,
+	WEAPONBONUSCONDITION_VETERAN,
+	WEAPONBONUSCONDITION_ELITE,
+	WEAPONBONUSCONDITION_HERO,
+	WEAPONBONUSCONDITION_BATTLEPLAN_BOMBARDMENT,
+	WEAPONBONUSCONDITION_BATTLEPLAN_HOLDTHELINE,
+	WEAPONBONUSCONDITION_BATTLEPLAN_SEARCHANDDESTROY,
+	WEAPONBONUSCONDITION_SUBLIMINAL,
+	WEAPONBONUSCONDITION_SOLO_HUMAN_EASY,
+	WEAPONBONUSCONDITION_SOLO_HUMAN_NORMAL,
+	WEAPONBONUSCONDITION_SOLO_HUMAN_HARD,
+	WEAPONBONUSCONDITION_SOLO_AI_EASY,
+	WEAPONBONUSCONDITION_SOLO_AI_NORMAL,
+	WEAPONBONUSCONDITION_SOLO_AI_HARD,
+
+	WEAPONBONUSCONDITION_COUNT
+};
+
 class Object : public Thing, public Snapshot, public ShroudObjectClient,
 	public PartitionClient, public CollisionClient
 {
@@ -420,6 +449,8 @@ public:
 	Bool testWeaponBonusCondition(Int bit) const { return ((m_weaponBonusCondition >> bit) & 1) != 0; }	// retail tests the shifted form (PropagandaTowerBehavior 0x00481A9E)
 	void setWeaponBonusCondition(Int bit) { m_weaponBonusCondition |= (1u << bit); }
 	void clearWeaponBonusCondition(Int bit) { m_weaponBonusCondition &= ~(1u << bit); }
+	void setWeaponBonusCondition(WeaponBonusConditionType condition);
+	void clearWeaponBonusCondition(WeaponBonusConditionType condition);
     bool rva00298893();
     // 0x001E42F2 and 0x001E431E pass the complete 19-word mask to 0x0028CFB2.
     void clearModelConditionFlags(const ModelConditionFlags &flags);

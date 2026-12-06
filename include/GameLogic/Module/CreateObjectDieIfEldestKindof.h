@@ -12,8 +12,8 @@ class Xfer;
 
 // The eldest-of-kind check the die module runs first (rva00485C19, retail 0x00485C19); retail declares it a struct. Its one
 // word at IfEldest +0x14 is not named yet; the filter argument is the map's placeholder type.
-struct Rva00485C19Data;
-class ObjectFilter;
+#include "GameLogic/ObjectFilter.h"
+struct Rva00485C19Data : public ObjectFilter {};
 
 // The callback StatusBitsEldestFrame::rva00485C19 runs over every team's members (TeamPrototype::rva0039ED9C 0x0039ED9C) to find the
 // eldest object that carries the module: CreateObjectDieIfEldestKindof's table slot 40 of the module interface at +0xC answers

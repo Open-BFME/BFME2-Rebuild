@@ -20,6 +20,7 @@ class Object;
 class Player;
 class Coord3D;
 class Drawable;
+class GameWindow;
 class Image;
 class ThingTemplate;
 class UpgradeTemplate;
@@ -117,7 +118,7 @@ public:
     int m_commandButtonBorder;                               // +0xB0
     _STL::vector<AsciiString> m_imageNames; // +0xB4
     int fieldC0;                                             // +0xC0
-    unsigned int fieldC4;                                    // +0xC4
+    GameWindow *m_window;                                    // +0xC4
     unsigned char fieldC8[0x24];                             // +0xC8
     _STL::vector<const Image *> m_images; // +0xEC
     mutable int m_flashCount;                                // +0xF8

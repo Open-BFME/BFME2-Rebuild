@@ -172,6 +172,8 @@ public:
 	static void parseRGBAColorInt(INI *ini, void *instance, void *store, const void *userData);	// 0x0002F2FF
 	static void parseDurationReal(INI *ini, void *instance, void *store, const void *userData);
 	static void parseDurationUnsignedInt(INI *ini, void *instance, void *store, const void *userData);
+	static void Rva002A8945_ParseCombatChainDefinition(INI *ini, void *instance, void *store, const void *userData);	// 0x002A8945: one CombatChainEntry slot of the skirmish AI data; placeholder name
+	static void Rva002A898A_ParseBrutalDifficultyCheats(INI *ini, void *instance, void *store, const void *userData);	// 0x002A898A: the build time/cost reductions after the chain slots; placeholder name
 	static void Rva00338E52_ParseEnvelope(INI *ini, void *instance, void *store, const void *userData);	// 0x00338E52: the Envelope token of W3DLaserDrawModuleData (+0x4C); placeholder name
 	static void parseDurationUnsignedShort(INI *ini, void *instance, void *store, const void *userData); // 0x00338B76
 	static void Rva00339761_ParseDurationUnsignedByte(INI *ini, void *instance, void *store, const void *userData); // 0x00339761

@@ -16,6 +16,8 @@ public:
 // The ledger spells the callback handle by its folded row name.
 struct TreeHintRef00217D4C : public AptRef<AptContentLoadedCallback>
 {
+	TreeHintRef00217D4C() {}
+	TreeHintRef00217D4C(AptContentLoadedCallback *target) : AptRef<AptContentLoadedCallback>(target) {}
 	void invoke(int movieLevel, const AsciiString &contentName);
 };
 

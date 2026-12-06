@@ -2,6 +2,7 @@
 // object=G003308F6 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "WW3D2/Shadow.h"
+#include "GameClient/GameClient.h"
 
 enum
 {
@@ -40,4 +41,29 @@ void Shadow::setColor(Int color)
 }
 
 // FUNCTION: BFME2 0x00330A37 size=103 name=?rva00330A37@Rva00330A37@@QAEXIIHIHIIH@Z evidence=X:fix (0x330A37 parameter types) tier=B hypothesis:mm1-gap-unit
+void Shadow::rva00330A37(UnsignedInt fadeInFrames, UnsignedInt holdDelay, Int fadeInOpacity, UnsignedInt fadeOutDelay, Int fadeOutOpacity, UnsignedInt endDelay, UnsignedInt endFrames, Int endOpacity)
+{
+    UnsignedInt now = TheGameClient->getFrame();
+    UnsignedInt fadeInEnd = fadeInFrames + now;
+    m_fadeWords[0] = fadeInEnd;
+    if (holdDelay == (UnsignedInt)-1)
+        m_fadeWords[1] |= holdDelay;
+    else
+        m_fadeWords[1] = now + holdDelay;
+    m_fadeWords[2] = fadeInOpacity;
+    m_fadeWords[3] = fadeOutDelay + fadeInEnd;
+    m_fadeWords[4] = fadeOutOpacity;
+    if (endDelay == (UnsignedInt)-1)
+    {
+        m_fadeWords[5] |= endDelay;
+        m_fadeWords[6] = endFrames;
+    }
+    else
+    {
+        m_fadeWords[5] = m_fadeWords[3] + endDelay;
+        m_fadeWords[6] = m_fadeWords[5] + endFrames;
+    }
+    m_fadeWords[7] = endOpacity;
+}
+
 // FUNCTION: BFME2 0x00330AAE size=16 name=?rva00330AAE@Rva00330AAE@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

@@ -9,6 +9,13 @@
 #include "Common/GameType.h"
 #include "WWMath/wwinline.h"
 
+// Reads a float's bit pattern through a pointer, as the integer-mask routines in WWMath do.
+union FloatBitsPointer
+{
+	const Real *real;
+	const int *bits;
+};
+
 class WWMath
 {
 public:
@@ -32,6 +39,7 @@ public:
 		if (val > max) return max;
 		return val;
 	}
+	static int Float_To_Int_Floor(const Real &f);
 	static Real Floor(Real val);		// inline (WWMath/wwmath.h): retail calls the CRT floor with the float widened (mapper.cpp 0x001822E0)
 
 	// Westwood's integer-mask fabs: retail clears the sign bit of the float's

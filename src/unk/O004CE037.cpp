@@ -112,6 +112,28 @@ void ActivateModuleSpecialPower::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004CE0D9 size=177 name=?rva004CE0D9@UnleashSpecialPower@@UAE_NH@Z evidence=?:placeholder
+bool UnleashSpecialPower::vslot07(int)
+{
+	Object *object = getObject();
+	if (!object)
+		return false;
+	static NameKeyType TheSlaveWatcherBehaviorNameKey = TheNameKeyGenerator->nameToKey("SlaveWatcherBehavior");
+	UpdateModule *watcher = object->findUpdateModule(TheSlaveWatcherBehaviorNameKey);
+	if (!watcher)
+		return false;
+	Object *watched = TheGameLogic->findObjectByID(static_cast<SlaveWatcherBehavior *>(watcher)->getWatchedObjectID());
+	if (!watched)
+		return false;
+	if (watched->isEffectivelyDead())
+		return false;
+	for (BehaviorModule **b = watched->getBehaviorModules(); *b; ++b)
+	{
+		SlavedUpdateInterface *slaved = (*b)->getSlavedUpdateInterface();
+		if (slaved && slaved->vslot07())
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x004CE18A size=187 name=?triggerAbilityEffect@UnleashSpecialPower@@UAEXXZ evidence=N:ledger
 void UnleashSpecialPower::triggerAbilityEffect()

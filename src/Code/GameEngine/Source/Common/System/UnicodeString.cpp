@@ -428,7 +428,7 @@ void StringBase<unsigned short>::concat(const unsigned short *str)
 }
 
 template <>
-int StringBase<char>::compare(const char *str) const
+int StringBase<char>::compare(const char *str) const throw()
 {
 	return compare(str, str ? (int)strlen(str) : 0);
 }

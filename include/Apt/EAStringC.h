@@ -20,6 +20,7 @@ public:
 
     EAStringC();
     EAStringC(const EAStringC &other);
+    EAStringC *initializeEmpty_Rva006D2FA0(unsigned int); // 0x006D2FA0: points the string at the shared empty representation (the size is ignored)
     EAStringC(const char *text);
     EAStringC(unsigned int size);
     EAStringC(unsigned int fillChar, unsigned int size);

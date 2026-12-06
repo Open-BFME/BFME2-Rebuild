@@ -12,6 +12,7 @@
 class AptOnlineShell : public AptOnline
 {
 public:
+	AptOnlineShell(GameWindowCreationData *);		// 0x0051795C
 	void rva00517048(const UnicodeString &text);	// (the map spells it rva00517048): puts the text in the log-in message label and opens the chat message
 	void joinPreferredRoom();						// 0x00516F08 (the map holds it on the class AptOnline): joins the preferred group room again
 	void LoadChildScreen(const char *name);			// Remembers the sub-screen to load when none is pending

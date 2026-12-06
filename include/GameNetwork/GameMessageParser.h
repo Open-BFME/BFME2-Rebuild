@@ -17,7 +17,7 @@ class GameMessage;
 class GameMessageParserArgumentType
 {
 public:
-	GameMessageParserArgumentType(GameMessageParserArgumentType *next, GameMessageArgumentDataType type, Int argCount);	// 0x0054D593
+	GameMessageParserArgumentType(GameMessageArgumentDataType type, Int argCount) throw();	// 0x0054D593 (nothrow: the call in addArgType has no unwind state)
 	virtual ~GameMessageParserArgumentType();
 
 	GameMessageParserArgumentType *getNext() const { return m_next; }

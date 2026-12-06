@@ -5,7 +5,29 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/WeaponEffects/StealMoneyNugget.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/Player.h"
+#include "Common/Money.h"
+#include "Common/ScoreKeeper.h"
 // FUNCTION: BFME2 0x0050B62B size=137 name=?rva0050B62B@StealMoneyNugget@@UAEXPBURva0050B62BArg@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+void StealMoneyNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (!source)
+		return;
+	Player *thief = source->getControllingPlayer();
+	if (!thief)
+		return;
+	Player *target = victim->getControllingPlayer();
+	if (!target)
+		return;
+	UnsignedInt stolen = target->getMoney()->withdraw((UnsignedInt)m_unk0x128, target->getScoreKeeper(), true);
+	Real gained = (Real)stolen;
+	thief->getMoney()->deposit((Int)gained, thief->getScoreKeeper(), true);
+}
+
 // FUNCTION: BFME2 0x0050B6B4 size=29 name=??0StealMoneyNugget@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 StealMoneyNugget::StealMoneyNugget()
 {
@@ -14,3 +36,6 @@ StealMoneyNugget::StealMoneyNugget()
 
 // FUNCTION: BFME2 0x0050B6ED size=11 name=??1Made002CCB67@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
+StealMoneyNugget::~StealMoneyNugget()
+{
+}

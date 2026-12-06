@@ -32,6 +32,7 @@ public:
 
 	// The INI parse callback the parser calls with (ini, nugget, NULL, NULL); it
 	// reads the base table and this class's table together.
+	static const FieldParse *getFieldParse();
 	static void buildFieldParse(MultiIniFieldParse &p);
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
