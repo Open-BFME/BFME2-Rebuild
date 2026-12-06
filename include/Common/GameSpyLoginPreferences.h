@@ -2,6 +2,7 @@
 // and adds the four account maps, followed by loading GameSpyLogin.ini.
 #pragma once
 
+#include <stdio.h>
 #include <list>
 #include "Common/UserPreferences.h"
 
