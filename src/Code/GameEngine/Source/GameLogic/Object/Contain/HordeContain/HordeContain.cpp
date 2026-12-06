@@ -796,6 +796,10 @@ Int HordeContain::getBannerCarrierIndexToUse(const Object *obj, const ThingTempl
 }
 
 // FUNCTION: BFME2 0x0046A5B1 size=53 name=?rva0046A5B1@HordeContain@@QAEPAVCoord2D@@PAV2@H@Z evidence=?:placeholder tier=A
+Coord2D HordeContain::rva0046A5B1(Int slot)
+{
+	return rotate(m_formationSlots[slot].m_rotatingOffset);
+}
 
 // FUNCTION: BFME2 0x0046A5E6 size=9 name=?get@Rva0046A5E6CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=A
 Bool HordeContain::hordeSlot61()
