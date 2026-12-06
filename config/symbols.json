@@ -9093,9 +9093,9 @@
         {
           "rva": "0x009F367C",
           "kind": "named-data",
-          "evidence_class": "H",
-          "proven": false,
-          "why": "old data ledger name; no independently checked reference identity",
+          "evidence_class": "X",
+          "proven": true,
+          "why": "#1191: referenced at 0x00144BD4 in DX8TextureCategoryClass::Add_Render_Task (0x00144BD0)",
           "size": 4
         }
       ]
@@ -123022,6 +123022,19 @@
           "confidence": "strong",
           "source": "a source branch",
           "why": "r7-13 (strong): set by attemptReload 0x002CF193 after the INI reload; attemptRefresh 0x002CEF14 tests, clears and reports it once; role name"
+        }
+      ]
+    },
+    "?CameraShakerSystem@@3PAVCameraShakeSystemClass@@A": {
+      "candidates": [
+        {
+          "rva": "0x009E1E94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "#1190: 4-byte BSS pointer loaded as this by W3DView::Add_Camera_Shake 0x000875F2 and 6 other callers",
+          "size": 4
         }
       ]
     }
