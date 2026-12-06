@@ -89,6 +89,9 @@ public:
 	// Unpacking: the state is 4 once the castle stands. The template's price is withdrawn and remembered
 	// at +0x4C.
 	Bool isUnpacked() const;
+	Bool canUnpack(Bool checkTimer);
+	Bool isPlayerAllowedToCapture(Player *player, Int castleType);
+	Bool isPlayerAllowedToPackOrUnpack(Player *player, Int castleType);
 	Bool canPlayerUnpackTemplate(Player *player, const ThingTemplate *tmpl);
 	Int chargeUnpackCost(const ThingTemplate *tmpl);
 	Real getUnpackReadyPercent() const;		// How far the unpack delay has run while packed
