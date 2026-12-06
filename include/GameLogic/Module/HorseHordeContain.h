@@ -27,6 +27,7 @@ public:
 	virtual void attackTarget(Object *victim);
 	virtual Bool horseSlot41(Int) { return false; }
 	virtual void moveToPosition(const Coord3D *position, CommandSourceType cmdSource);
+	virtual Bool hordeSlot112(Real angle);	// HordeContainInterface slot 112
 
 protected:
 	virtual const char *GetSnapshotName() const;

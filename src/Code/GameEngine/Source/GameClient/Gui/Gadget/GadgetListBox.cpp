@@ -95,7 +95,7 @@ void GameWindow::playComboBoxClickSound()
 {
 	if (this != 0)
 	{
-		GadgetListBoxData *list = (GadgetListBoxData *)winGetUserData();
+		GadgetListBoxData *list = getListboxData(this);
 		if (list != 0 && list->m_audioFeedback)
 		{
 			AudioEventRTS event(TheAudio->getMiscAudio()->m_comboBoxClick, 2);
@@ -113,7 +113,7 @@ static Int getListboxEntryBasedOnCoord(GameWindow *listbox, Int x, Int y, Int &r
 	Int winx, winy, i;
 	Int pos;
 	WinInstanceData *instData = listbox->winGetInstanceData();
-	GadgetListBoxData *list = (GadgetListBoxData *)listbox->winGetUserData();
+	GadgetListBoxData *list = getListboxData(listbox);
 
 	listbox->winGetScreenPosition(&winx, &winy);
 

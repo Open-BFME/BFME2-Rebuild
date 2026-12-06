@@ -10,6 +10,8 @@
 #include "GameLogic/SkirmishAI/AIStatCollector.h"
 #include <algorithm>
 #include "Common/Player.h"
+#include "Common/Team.h"
+#include "Common/DLinkIterator.h"
 #include "Common/PlayerList.h"
 #include "Common/ThingTemplate.h"
 #include "Common/KindOf.h"
@@ -176,6 +178,18 @@ void SkirmishAIManager::rva002A9365(Object *object)
 }
 
 // FUNCTION: BFME2 0x002A9411 size=101 name=?findPreSpawnedObjects@Rva002A8F24@@QAEXXZ evidence=?:placeholder tier=A
+void SkirmishAIManager::findPreSpawnedObjects()
+{
+	for (Int i = 0; i < ThePlayerList->getPlayerCount(); ++i)
+	{
+		Player *player = ThePlayerList->getNthPlayer(i);
+		if (player->rva002AA245())
+		{
+			for (DLINK_ITERATOR<Object> iterObj = player->m_defaultTeam->iterate_TeamMemberList(); !iterObj.done(); iterObj.advance())
+				rva002A9365(iterObj.cur());
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002A9476 size=323 name=?addNewAIForPlayer@Rva002A8F24@@QAEPAXPAVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:K
 

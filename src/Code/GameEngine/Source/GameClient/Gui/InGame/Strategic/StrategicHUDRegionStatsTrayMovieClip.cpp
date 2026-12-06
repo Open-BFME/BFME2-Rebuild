@@ -57,8 +57,26 @@ UnicodeString StrategicHUD::FormatStatText(int count, int max)
 }
 
 // FUNCTION: BFME2 0x005D30EE size=101 name=?rva005D30EE@Rva005D30EE@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetBuildPlots(int count, int max)
+{
+	if (count != m_buildPlots || max != m_maxBuildPlots)
+	{
+		SetString(m_level, m_name, "BuildPlots", FormatStatText(count, max));
+		m_buildPlots = count;
+		m_maxBuildPlots = max;
+	}
+}
 
 // FUNCTION: BFME2 0x005D3153 size=101 name=?rva005D3153@Rva005D30EE@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetArmoryPoints(int count, int max)
+{
+	if (count != m_armoryPoints || max != m_maxArmoryPoints)
+	{
+		SetString(m_level, m_name, "ArmoryPoints", FormatStatText(count, max));
+		m_armoryPoints = count;
+		m_maxArmoryPoints = max;
+	}
+}
 
 // FUNCTION: BFME2 0x005D31B8 size=101 name=?rva005D31B8@Rva005D30EE@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetCommandPoints(int count, int max)
@@ -83,10 +101,22 @@ void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetVisibility(bool visible)
 }
 
 // FUNCTION: BFME2 0x005D3272 size=7 name=?rva005D3272@Rva005D3272@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::SetBuildPlots(int count, int max)
+{
+	m_impl->SetBuildPlots(count, max);
+}
 
 // FUNCTION: BFME2 0x005D3279 size=7 name=?rva005D3279@Rva005D3279@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::SetArmoryPoints(int count, int max)
+{
+	m_impl->SetArmoryPoints(count, max);
+}
 
 // FUNCTION: BFME2 0x005D3280 size=7 name=?rva005D3280@Rva005D3280@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::SetCommandPoints(int count, int max)
+{
+	m_impl->SetCommandPoints(count, max);
+}
 
 // FUNCTION: BFME2 0x005D3287 size=7 name=?setVisibility@Rva005D3287@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 void StrategicHUD::RegionStatsTrayMovieClip::SetVisibility(bool visible)

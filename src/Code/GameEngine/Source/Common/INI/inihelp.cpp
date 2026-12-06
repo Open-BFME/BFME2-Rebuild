@@ -240,6 +240,10 @@ void INI::Rva00338E52_ParseEnvelope(INI *ini, void *, void *store, const void *)
 }
 
 // FUNCTION: BFME2 0x003390AF size=3 name=?Rva003390AFGet@@YADXZ evidence=?:placeholder tier=A
+char iniGetInvalidChar()
+{
+	return -1;
+}
 
 // FUNCTION: BFME2 0x003390B2 size=87 name=?parseMappedImage@INI@@SAXPAV1@PAX1PBX@Z evidence=N:ledger tier=A
 void INI::parseMappedImage(INI *ini, void *, void *store, const void *)

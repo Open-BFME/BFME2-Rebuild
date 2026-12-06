@@ -67,6 +67,7 @@ public:
     void rva0035B6FA(ObjectID, bool);
     void cacheButtonImage();
     void setButtonImage(const Image *image);	// 0x0035B750 (Zero Hour's name; ControlBar::updateSlotExitImage 0x0031BE58 calls it)
+    void copyImagesFrom(const CommandButton *button, bool markUIDirtyFlag);
 
     const AsciiString &getName() const { return m_name; }
     GUICommandType getCommandType() const { return (GUICommandType)m_command; }

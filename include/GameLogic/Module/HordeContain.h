@@ -261,7 +261,7 @@ public:
 	virtual void rva0046A78F(const Matrix3D *);	// 109 0x0046A78F
 	virtual void rva0046A712(const Coord3D *);	// 110 0x0046A712
 	virtual void hordeSlot111();	// 111 0x0046ECDE
-	virtual void hordeSlot112();	// 112 0x005CB9FA
+	virtual Bool hordeSlot112(Real angle);	// 112 0x005CB9FA
 	virtual Bool rva0046D80B();	// 113 0x0046D80B
 	virtual Bool rva0046A6C1();	// 114 0x0046A6C1
 	virtual Bool rva0046A677();	// 115 0x0046A677

@@ -3,14 +3,21 @@
 
 #include <utility>
 #include <vector>
+#include "Common/UnicodeString.h"
 #include "GameClient/BfmeAptGameWindow.h"
 
 class Coord2D;
-class UnicodeString;
+
+// A line for a chat list: the text and the colour it is drawn in.
+struct ChatWindowsInGameParam
+{
+  UnicodeString m_text;	// +0x0
+  int m_color;	// +0x4
+};
 
 class ChatWindowsInGame {
 public:
-  virtual void vslot00(int, const struct ChatWindowsInGameParam *);
+  virtual void vslot00(int, const ChatWindowsInGameParam *);
   virtual void vslot01(int tab);
   virtual ~ChatWindowsInGame();
   virtual bool PopulatePlayerList();

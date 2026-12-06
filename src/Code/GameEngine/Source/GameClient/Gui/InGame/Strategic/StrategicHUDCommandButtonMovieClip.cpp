@@ -6,6 +6,7 @@
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameClient/CommandButtonMovieClip.h"
+#include "Common/UnicodeString.h"
 #include "GameClient/AptPlayer.h"
 
 void Rva005277D9Fire(AptPlayer *player, int level, const char *target, const char *method, bool *arg);
@@ -87,6 +88,19 @@ float StrategicHUD::CommandButtonMovieClip::GetTimerProgress() const
 // FUNCTION: BFME2 0x005E0D9C size=36 name=?rva005E0D9C@Rva005E0D9C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E0E1D size=124 name=?SetImage@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXPBVImage@@@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::SetImage(const Image *image)
+{
+	if (image != m_image)
+	{
+		AsciiString key;
+		key.format("_level%u.%s_Image", m_level, m_name.str());
+		if (image)
+			m_images.rva00524725(key, image);
+		else
+			m_images.rva00524306(key);
+		m_image = image;
+	}
+}
 
 // FUNCTION: BFME2 0x005E0E99 size=72 name=?rva005E0E99@Rva005E1008@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 void StrategicHUD::CommandButtonMovieClip::Impl::SetEnabled(bool enabled)
@@ -100,6 +114,27 @@ void StrategicHUD::CommandButtonMovieClip::Impl::SetEnabled(bool enabled)
 }
 
 // FUNCTION: BFME2 0x005E0EE1 size=221 name=?ShowProductionCount@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::ShowProductionCount(int count)
+{
+	if (!m_productionCountShown)
+	{
+		if (m_initialized)
+		{
+			bool show = true;
+			Rva005277D9Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "ShowProductionCount", &show);
+		}
+		m_productionCountShown = true;
+	}
+	if (count != m_productionCount)
+	{
+		UnicodeString text;
+		text.format(L"%d", count);
+		AsciiString key;
+		key.format("APT:_level%u.%s_ProductionCount", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(key, text, false);
+		m_productionCount = count;
+	}
+}
 
 // FUNCTION: BFME2 0x005E0FBE size=74 name=?rva005E0FBE@Rva005E0FBE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void StrategicHUD::CommandButtonMovieClip::Impl::HideProductionCount()
@@ -145,6 +180,25 @@ void StrategicHUD::CommandButtonMovieClip::Impl::HideTimerOverlay()
 }
 
 // FUNCTION: BFME2 0x005E10A8 size=176 name=?OnInitialized@Impl@CommandButtonMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClip::Impl::OnInitialized(int level)
+{
+	if (!m_enabled)
+	{
+		bool enable = false;
+		Rva005277D9Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "Enable", &enable);
+	}
+	if (m_productionCountShown)
+	{
+		bool show = true;
+		Rva005277D9Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "ShowProductionCount", &show);
+	}
+	if (m_timerOverlayShown)
+	{
+		bool show = true;
+		Rva005277D9Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "ShowTimerOverlay", &show);
+	}
+	m_initialized = true;
+}
 
 // FUNCTION: BFME2 0x005E1158 size=8 name=?rva005E1158@Rva005E1158@@QAEXPBVImage@@@Z evidence=?:placeholder tier=B hypothesis:K
 void StrategicHUD::CommandButtonMovieClip::SetImage(const Image *image)

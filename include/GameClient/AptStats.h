@@ -20,6 +20,7 @@ public:
 	void rva005DD0EB(int tab);
 	void rva005DD48C();
 	void ColorExtern(int index, char *text, bool query);
+	void NextRankExtern(int query, char *result, bool skip);
 
 private:
 	void *m_callbackOwner;

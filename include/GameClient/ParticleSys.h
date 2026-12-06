@@ -65,6 +65,7 @@ public:
 
 	void attach() throw();
 	void unlink() throw();								// 0x0004CBC0
+	void unlinkAndClear() throw();
 
 	operator bool() const { return m_system != 0; }
 	ParticleSystem *operator->() const { return m_system ? m_system : Make001FCBD7(); }

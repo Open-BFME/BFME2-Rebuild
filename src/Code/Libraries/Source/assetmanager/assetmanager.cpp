@@ -18,10 +18,25 @@ bool Render_Obj_Exists(const char *name)
 // FUNCTION: BFME2 0x0061F0F0 size=25 name=?Rva0061F0F0@@YAXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0061F110 size=21 name=?bfmeBeginResourceEnumeration@@YAXI@Z evidence=N:ledger tier=A
+void bfmeBeginResourceEnumeration(unsigned int flags)
+{
+	if (TheQ1Receiver)
+		TheQ1Receiver->Begin(flags);
+}
 
 // FUNCTION: BFME2 0x0061F130 size=21 name=?bfmeSetReceiverFlag@@YAXH@Z evidence=N:ledger tier=A
+void bfmeSetReceiverFlag(int flag)
+{
+	if (TheQ1Receiver)
+		TheQ1Receiver->Enable(flag);
+}
 
 // FUNCTION: BFME2 0x0061F150 size=21 name=?bfmeClearReceiverFlag@@YAXH@Z evidence=N:ledger tier=A
+void bfmeClearReceiverFlag(int flag)
+{
+	if (TheQ1Receiver)
+		TheQ1Receiver->Disable(flag);
+}
 
 // FUNCTION: BFME2 0x0061F170 size=24 name=?bfmeGoEMEa@@YA_NPAX@Z evidence=N:ledger tier=A
 

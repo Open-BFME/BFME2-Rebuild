@@ -1,7 +1,12 @@
 #include "GameLogic/ArmySummaryEntry.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+
+extern const FieldParse carryoverUnitFieldParse[];
+extern const FieldParse armySummaryEntryFieldParse[];
 
 void XferLivingWorldBuildingID(Xfer *xfer, int *id);
 void XferLivingWorldArmyID(Xfer *xfer, int *id);
@@ -103,6 +108,13 @@ void UpgradeMaskType::subtract(const UpgradeMaskType *other)
 // FUNCTION: BFME2 0x0040C5CC size=7 name=?get@Rva0040C5CCLeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040C5FA size=80 name=?Parse@ArmySummaryEntry@@QAEXPAVINI@@@Z evidence=N:ledger tier=A
+void ArmySummaryEntry::Parse(INI *ini)
+{
+	MultiIniFieldParse parse;
+	parse.add(carryoverUnitFieldParse);
+	parse.add(armySummaryEntryFieldParse);
+	ini->initFromINIMulti(this, parse);
+}
 
 // FUNCTION: BFME2 0x0040C64A size=19 name=?GetDisplayNameStrategicGame@Rva0037DCA5@@QAEPAXXZ evidence=?:placeholder tier=A
 

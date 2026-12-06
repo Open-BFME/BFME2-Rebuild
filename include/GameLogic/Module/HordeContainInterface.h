@@ -179,7 +179,7 @@ public:
 	virtual void rva0046A78F(const Matrix3D *) = 0;	// 109 0x0046A78F
 	virtual void rva0046A712(const Coord3D *) = 0;	// 110 0x0046A712: Object::teleportTo 0x0029660C passes its const Coord3D * (push [esp+8]; call [edx+0x1B8]); the body (ret 4) never reads it
 	virtual void hordeSlot111() = 0;	// 111 0x0046ECDE
-	virtual void hordeSlot112() = 0;	// 112 0x005CB9FA
+	virtual Bool hordeSlot112(Real angle) = 0;	// 112 0x005CB9FA (the folded `mov al,1; ret 4`)
 	virtual Bool rva0046D80B() = 0;	// 113 0x0046D80B
 	virtual Bool rva0046A6C1() = 0;	// 114 0x0046A6C1
 	virtual Bool rva0046A677() = 0;	// 115 0x0046A677

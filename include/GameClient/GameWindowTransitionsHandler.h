@@ -41,6 +41,7 @@ typedef _STL::list<TransitionWindow *> TransitionWindowList;
 class TransitionGroup {
 public:
     TransitionGroup();              // 0x001DC0C7
+    ~TransitionGroup();             // 0x001DC0EC
     void setName(AsciiString name); // 0x001DBC2D
     void init();                    // 0x001DC164: also tells the handler the group's length plus three frames
     void update();                  // 0x001DBD5D

@@ -6,6 +6,7 @@
 #include "GameLogic/SkirmishAI/AITacticKinds.h"
 
 class Xfer;
+class Coord3D;
 
 class AIFarmKillSquad : public Rva005DCC24
 {
@@ -21,6 +22,7 @@ public:
 	virtual AITactic *create();							// Slot 9
 	Object *getFarmFinder();
 	Object *findEnemyFortress(Player *enemy);
+	Real distanceBetween(const Coord3D *a, const Coord3D *b);
 
 	ObjectID m_targetID; // 0x005AD5DD saves the selected attack target ID
 	ObjectID m_unk0x5C;									// +0x5C; likewise

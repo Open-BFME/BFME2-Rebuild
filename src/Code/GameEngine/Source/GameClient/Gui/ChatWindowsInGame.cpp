@@ -10,6 +10,11 @@
 #include "GameClient/GadgetListBox.h"
 #include "WWLib/systimer.h"
 
+static inline GadgetListBoxData *getListboxData(GameWindow *window)
+{
+	return static_cast<GadgetListBoxData *>(window->winGetUserData());
+}
+
 void Rva00381618(GameWindow *, unsigned int);
 void Rva00381C2DClear(unsigned int);
 
@@ -30,6 +35,22 @@ void ChatWindowsInGame::rva005AFC21(GameWindow *window)
 }
 
 // FUNCTION: BFME2 0x005AFC4C size=70 name=?rva005AFC4C@Rva005AFC4CClass@@QAEXPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
+void ChatWindowsInGame::rva005AFC4C(GameWindow *window)
+{
+	m_lastPopulateTime = 0;
+	m_playerList = window;
+	if (window)
+	{
+		GadgetListBoxAddMultiSelect(window);
+		GadgetListBoxSetListLength(m_playerList, 1000);
+		GadgetListBoxData *data = getListboxData(m_playerList);
+		if (data)
+		{
+			data->m_x12 = true;
+			m_playerList->winSetUserData(data);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005AFC92 size=34 name=?rva005AFC92@Rva005AFC92@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
 bool ChatWindowsInGame::rva005AFC92()
@@ -87,6 +108,11 @@ bool ChatWindowsInGame::rva005AFD2E()
 // FUNCTION: BFME2 0x005AFD43 size=70 name=?rva005AFD43@ChatWindowsInGame@@QAEXPAVGameWindow@@ABVUnicodeString@@@Z evidence=X:map request (standalone ca6e45a3dd) tier=B hypothesis:mm1-contiguity-pointers-mixed
 
 // FUNCTION: BFME2 0x005AFD89 size=60 name=?rva005AFD89@Rva005AFE3F@@UAEXHPBURva005AFD89Param@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void ChatWindowsInGame::vslot00(int tab, const ChatWindowsInGameParam *param)
+{
+	if (tab == (int)m_listId && m_chatWindow)
+		GadgetListBoxAddEntryText(m_chatWindow, param->m_text, param->m_color, -1, -1, true);
+}
 
 // FUNCTION: BFME2 0x005AFDC5 size=122 name=?rva005AFDC5@ChatWindowsInGame@@QAEHHABVUnicodeString@@0H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 

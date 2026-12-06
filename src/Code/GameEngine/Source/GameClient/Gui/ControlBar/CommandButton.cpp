@@ -249,6 +249,17 @@ int CommandButton::getStance(int index)
 }
 
 // FUNCTION: BFME2 0x0035B6C8 size=50 name=?rva0035B6C8ToggleStatus@@YGXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void __stdcall toggleObjectStatus(Object *obj)
+{
+	if (obj)
+	{
+		if (obj->testStatus((ObjectStatusTypes)100))
+			obj->setStatus((ObjectStatusTypes)100, false);
+		else
+			obj->setStatus((ObjectStatusTypes)100, true);
+		TheControlBar->markUIDirty();
+	}
+}
 
 // FUNCTION: BFME2 0x0035B6FA size=86 name=?rva0035B6FA@CommandButton@@QAEXW4ObjectID@@_N@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 void CommandButton::rva0035B6FA(ObjectID id, bool state)
@@ -304,6 +315,14 @@ void CommandButton::cacheButtonImage()
 }
 
 // FUNCTION: BFME2 0x0035B7D9 size=76 name=?rva0035B7D9@CommandButton@@QAEXPAV1@_N@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-held-object-same-path
+void CommandButton::copyImagesFrom(const CommandButton *button, bool markUIDirtyFlag)
+{
+	m_images.clear();
+	for (_STL::vector<const Image *>::const_iterator it = button->m_images.begin(); it < button->m_images.end(); ++it)
+		m_images.push_back(*it);
+	if (markUIDirtyFlag)
+		TheControlBar->markUIDirty();
+}
 // FUNCTION: BFME2 0x0035B864 size=70 name=?parseStances@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 void parseStances(INI *ini, void *instance, void *store, const void *userData)
 {

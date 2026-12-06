@@ -73,6 +73,7 @@ public:
 
     void UnRegister(Object *object);
     void rva002A9365(Object *object);
+    void findPreSpawnedObjects();
     Rva002A8F24Record *rva002A8F24(Player *player);
     Rva002A8AB1Record *rva002A8AB1(Player *player);
     SkirmishAI *rva002A8AE4(Player *player);

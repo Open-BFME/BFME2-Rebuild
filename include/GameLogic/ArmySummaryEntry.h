@@ -3,6 +3,8 @@
 #include "Apt/AptRef.h"
 #include "GameLogic/CarryoverUnit.h"
 
+class INI;
+
 // 0x0040C351 builds CarryoverUnit at +0 and AptRefTarget at +0xAC.
 // The secondary deleting thunk 0x0040C5D3 adjusts this by -0xAC.
 // ArmySummary::xfer allocates 0xC8 bytes at 0x0040EFA5.
@@ -15,6 +17,7 @@ public:
 	Bool getUnk0xC5() const;	// 0x0040C34A
 	Bool isEqual(const ArmySummaryEntry *other) const;	// 0x0040C3BB
 	Object *createObject(Player *player, Int value);	// 0x0040C495
+	void Parse(INI *ini);	// 0x0040C5FA
 
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x0040C586
