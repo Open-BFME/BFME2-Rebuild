@@ -14,6 +14,11 @@ void XferLivingWorldSpawnArmyID(Xfer *xfer, int *id);
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x0040C344 size=6 name=?Rva0040C344Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0040C34A size=7 name=?get@Rva0040C34AByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+Bool ArmySummaryEntry::getUnk0xC5() const
+{
+	return m_unk0xC5;
+}
+
 // FUNCTION: BFME2 0x0040C351 size=77 name=??0ArmySummaryEntry@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 ArmySummaryEntry::ArmySummaryEntry()
 	: m_buildingID(0), m_livingWorldArmyID(0), m_upgradeBuildingID(0), m_spawnArmyID(0), m_unk0xC4(false), m_unk0xC5(false)
@@ -25,6 +30,16 @@ ArmySummaryEntry::~ArmySummaryEntry()
 }
 
 // FUNCTION: BFME2 0x0040C3BB size=117 name=?rva0040C3BB@ArmySummaryEntry@@QAE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:K
+Bool ArmySummaryEntry::isEqual(const ArmySummaryEntry *other) const
+{
+	return static_cast<const CarryoverUnit &>(*this) == static_cast<const CarryoverUnit &>(*other)
+		&& m_unk0xC5 == other->m_unk0xC5
+		&& m_buildingID == other->m_buildingID
+		&& m_livingWorldArmyID == other->m_livingWorldArmyID
+		&& m_upgradeBuildingID == other->m_upgradeBuildingID
+		&& m_spawnArmyID == other->m_spawnArmyID
+		&& m_unk0xC4 == other->m_unk0xC4;
+}
 
 // FUNCTION: BFME2 0x0040C430 size=44 name=?MarkForUpgrades@ArmySummaryEntry@@QAEXPBVRva004E0632@@@Z evidence=N:ledger tier=A
 

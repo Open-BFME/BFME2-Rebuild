@@ -68,6 +68,7 @@ class W3DScreenSmokeGlowFilter
 {
 public:
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual void reset();
 
 	Int shutdown();
 

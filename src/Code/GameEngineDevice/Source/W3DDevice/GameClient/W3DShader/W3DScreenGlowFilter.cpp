@@ -112,6 +112,13 @@ Bool W3DScreenSmokeGlowFilter::preRender(Bool &skipRender, CustomScenePassModes 
 }
 
 // FUNCTION: BFME2 0x000FB0BC size=79 name=?rva000FB0BC@Rva007D85C0@@UAEXXZ evidence=?:placeholder tier=A
+void W3DScreenSmokeGlowFilter::reset()
+{
+	DXWrapper::_Get_D3D_Device8()->SetPixelShader(NULL);
+	number_of_DX8_calls++;
+	DXWrapper::Set_Texture(0, 0);
+	DXWrapper::Invalidate_Cached_Render_States();
+}
 
 // FUNCTION: BFME2 0x000FB10B size=438 name=?set@ScreenHilightFilter@@MAEHW4FilterModes@@@Z evidence=N:ledger tier=A
 

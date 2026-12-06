@@ -40,6 +40,7 @@ public:
 	Int rva0037F2C0(Object *object, Bool flag);	// 0x0037F2C0 (map: ?rva0037F2C0@Rva0037F2C0@@QAEHPAVObject@@_N@Z; RespawnUpdate::triggerDeathBeforeRespawn 0x004AF63E calls it on Player +0x738 and passes the entry index to 0x0037E421)
 	Bool productionSystemQueueCreateUnit(Int index, Int id, const Image **outImage);	// 0x0037EDE0
 	void addInitialBuildUnit(const ThingTemplate *unit, Player *player);	// 0x0037F32F
+	void addRevivableUnit(const UnitRevivalEntry &entry, Player *player);	// 0x0037F38F: appends the entry
 	void removeBuildUnit(const ThingTemplate *unit);	// 0x0037EEB9
 	void removeBuildUnitByIndex(Int index);	// 0x0037EEFC
 	void rva0037EF2D(UnsignedInt id);		// 0x0037EF2D: drops the entry whose +0xA4 int equals id

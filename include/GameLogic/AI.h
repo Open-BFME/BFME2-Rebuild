@@ -76,6 +76,7 @@ protected:
 public:	// retail: ?GetSnapshotName@TAiData@@UBEPBDXZ (public), ?xfer@TAiData@@MAEXPAVXfer@@@Z (protected)
 	virtual const char *GetSnapshotName() const;	// slot 2, 0x002FE03B
 	void addSideInfo(AISideInfo *infoToAdd);		// pushes the side's AI tuning onto the chain
+	void addNamedList(AIAttackPrioritySet *set);	// 0x002FD752, pushes an attack-priority set onto the list
 protected:
 	virtual void xfer(Xfer *xfer);			// slot 3, 0x002FDD94
 

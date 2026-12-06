@@ -12,6 +12,8 @@ public:
 	ArmySummaryEntry();	// 0x0040C351
 	virtual ~ArmySummaryEntry();	// 0x0040C39E
 
+	Bool getUnk0xC5() const;	// 0x0040C34A
+	Bool isEqual(const ArmySummaryEntry *other) const;	// 0x0040C3BB
 	Object *createObject(Player *player, Int value);	// 0x0040C495
 
 protected:

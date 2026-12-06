@@ -10,6 +10,8 @@
 #include <string.h>
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "Common/AssetList.h"
+#include "GameClient/ParticleSys.h"
 #include "Common/INI.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Object.h"
@@ -811,6 +813,10 @@ void TintDrawableFXNugget::doFXObj(const Object *primary, const Object *secondar
 // FUNCTION: BFME2 0x001E0AA5 size=74 name=?rva001E0AA5@Rva001E125D@@UAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E0C77 size=25 name=?rva001E0C77@Rva001E0C77@@QAEPAVParticleSystemTemplate@@HH@Z evidence=?:placeholder tier=A
+void ParticleSystemFXNugget::GetAssetList(AssetList &assets, Int context) const
+{
+	TheParticleSystemManager->findTemplate(m_name, (Int)&assets);
+}
 
 // FUNCTION: BFME2 0x001E0C90 size=157 name=??0CursorParticleSystemFXNugget@@QAE@XZ evidence=N:ledger tier=A
 CursorParticleSystemFXNugget::CursorParticleSystemFXNugget()
@@ -965,6 +971,10 @@ void AttachedModelFXNugget::parse(INI *ini, void *instance, void *store, const v
 }
 
 // FUNCTION: BFME2 0x001E1709 size=19 name=?rva001E1709@AttachedModelFXNugget@@UBEXAAVAssetList@@H@Z evidence=?:placeholder tier=A
+void AttachedModelFXNugget::GetAssetList(AssetList &assets, Int context) const
+{
+	assets << m_modelname;
+}
 
 // FUNCTION: BFME2 0x001E171C size=124 name=?parse@TerrainScorchFXNugget@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void TerrainScorchFXNugget::parse(INI *ini, void *instance, void *store, const void *userData)

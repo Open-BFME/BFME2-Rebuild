@@ -48,6 +48,11 @@ void TAiData::addSideInfo(AISideInfo *infoToAdd)
 }
 
 // FUNCTION: BFME2 0x002FD752 size=20 name=?addNamedList@TAiData@@QAEXPAVRva002FED8D@@@Z evidence=N:ledger
+void TAiData::addNamedList(AIAttackPrioritySet *set)
+{
+	set->m_next = m_attackPrioritySets;
+	m_attackPrioritySets = set;
+}
 
 // FUNCTION: BFME2 0x002FD766 size=43 name=?addInfo@AISideBuildList@@QAEXPAVBuildListInfo@@@Z evidence=N:ledger
 void AISideBuildList::addInfo(BuildListInfo *info)

@@ -1876,6 +1876,13 @@ void Drawable::clearCustomSoundAmbient(Bool restartSound)
 // FUNCTION: BFME2 0x0027937B size=52 name=?rva0027937B@Rva0027937BHost@@QAE?AVRva0036CA00Str@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002793AF size=65 name=?rva002793AF@Rva002793AF@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
+void Drawable::rva002793AF(const AsciiString &name)
+{
+	if (name.compare("ReferenceDisplayName") == 0)
+		m_unk0x348.clear();
+	else if (!name.isEmpty())
+		m_unk0x348 = name;
+}
 
 // FUNCTION: BFME2 0x002793F0 size=633 name=??1Drawable@@UAE@XZ evidence=N:ledger tier=A
 

@@ -72,6 +72,15 @@ void GameSpyLoginPreferences::deleteNick(const AsciiString &email, const AsciiSt
 }
 
 // FUNCTION: BFME2 0x005CAE04 size=110 name=?rva005CAE04@GameSpyLoginPreferences@@QAE_NABVAsciiString@@0@Z evidence=?:placeholder tier=B hypothesis:cohesion
+bool GameSpyLoginPreferences::addClan(const AsciiString &email, const AsciiString &clan)
+{
+	if (_STL::find(m_clansByEmail[email].begin(), m_clansByEmail[email].end(), clan) == m_clansByEmail[email].end())
+	{
+		m_clansByEmail[email].push_back(clan);
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005CAE72 size=49 name=?deleteClan@GameSpyLoginPreferences@@QAEXABVAsciiString@@0@Z evidence=N:ledger tier=B hypothesis:cohesion
 void GameSpyLoginPreferences::deleteClan(const AsciiString &email, const AsciiString &clan)

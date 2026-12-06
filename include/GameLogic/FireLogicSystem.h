@@ -56,12 +56,16 @@ public:
 	void RegisterObject(Object *obj);
 	void UnregisterObject(Object *obj);
 
+	void setWeatherFireSetting(Int setting) { m_weatherFireSetting = setting; }
+
 private:
 	void setObjectRegistered(Object *obj, Bool registered);
 
 	FireCellLimits m_limits[4];		// +0x10
 	FireCell **m_cells;			// +0x70
-	UnsignedByte m_unk74[0x30];		// +0x74
+	UnsignedByte m_unk74[0x24];		// +0x74
+	Int m_weatherFireSetting;		// +0x98 written by GlobalWeatherSystem::setWeather
+	UnsignedByte m_unk9C[8];		// +0x9C
 };
 
 #endif

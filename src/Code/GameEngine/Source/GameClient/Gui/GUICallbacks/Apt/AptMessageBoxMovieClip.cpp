@@ -70,6 +70,10 @@ void AptMessageBoxMovieClip::Impl::OnHiding(const char *)
 // FUNCTION: BFME2 0x0054CBB0 size=63 name=?OnHidden@Impl@AptMessageBoxMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0054CBEF size=8 name=?method@Rva0054CBEFTarget@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void AptMessageBoxMovieClip::dismiss(int hideNow)
+{
+	m_impl->hide(hideNow);
+}
 
 // FUNCTION: BFME2 0x0054CBF7 size=8 name=?method@Rva0054CBF7Target@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

@@ -226,6 +226,10 @@ Real Locomotor::getMinSpeed(Object *obj)
 }
 
 // FUNCTION: BFME2 0x001E3F27 size=7 name=?get@Rva001E3F27FloatChaseField@@QBEMXZ evidence=?:placeholder tier=A
+Real Locomotor::getFastTurnRadius() const
+{
+	return m_template->m_fastTurnRadius;
+}
 
 // FUNCTION: BFME2 0x001E3F2E size=31 name=?rva001E3F2E@Rva001E3F08@@QAEMPAURva001E3F08Arg@@@Z evidence=?:placeholder tier=A
 

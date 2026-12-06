@@ -43,6 +43,7 @@ public:
 		void OnShowing(const char *);							// 0x0054C90B
 		void OnShown(const char *);								// 0x0054C91D
 		void OnHiding(const char *);							// 0x0054C92F
+		void hide(int);									// 0x0054C99A
 		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton);	// 0x0054D222
 		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
 			AptRef<Callback> onPhase);							// 0x0054D438

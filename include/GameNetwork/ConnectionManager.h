@@ -118,6 +118,7 @@ public:
 	Bool IsFrameAcked(UnsignedInt frame);
 	Bool areAllQueuesEmpty();
 	Bool rva004CF3E1();
+	void clearLeaveRequestTime();							// 0x004CF406 (zeroes +0x12130)
 	Bool isPacketRouter();									// 0x004CF9CD
 	Bool areFrameCommandsComplete(UnsignedInt frame, Bool debugSpewage);	// 0x004CF799
 	void setFrameGrouping(UnsignedInt grouping);

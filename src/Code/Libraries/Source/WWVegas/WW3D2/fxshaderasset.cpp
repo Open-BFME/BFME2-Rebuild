@@ -56,6 +56,18 @@ ID3DXEffect *FXShaderAsset::Peek_Effect()
 
 // FUNCTION: BFME2 0x00151575 size=34 name=?Recreate_Device_Resources@BfmeResetShaderRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
+void FXShaderAsset::Release_Device_Resources()
+{
+	if (m_factory && m_factory->m_impl && m_factory->m_impl->m_loaded)
+		m_factory->m_impl->m_loaded->OnLostDevice();
+}
+
+void FXShaderAsset::Recreate_Device_Resources()
+{
+	if (m_factory && m_factory->m_impl && m_factory->m_impl->m_loaded)
+		m_factory->m_impl->m_loaded->OnResetDevice();
+}
+
 FXShaderAsset::Factory::Factory(const char *name) : m_impl(0), m_name(name)
 {
 	if (m_name.isEmpty())

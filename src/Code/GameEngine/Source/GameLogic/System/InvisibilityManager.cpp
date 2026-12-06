@@ -59,6 +59,20 @@ Rva004389DBInfo::Rva004389DBInfo()
 }
 
 // FUNCTION: BFME2 0x004383EB size=130 name=?rva004383EB@Rva004383EB@@QAEHPAVObject@@@Z evidence=?:placeholder tier=A
+Int InvisibilityManager::rva004383EB(Object *object)
+{
+	Team *team = object->getTeam();
+	Player *local = ThePlayerList->m_local;
+	Int relationship = team ? team->getRelationship(local->m_defaultTeam) : NEUTRAL;
+	if (!local->isPlayerActive())
+		relationship = ALLIES;
+
+	if (object->rva0028F518())
+		return (relationship != ALLIES) * 4 + 1;
+	if ((object->rva002933CD() & 0xFF) && !object->testStatus(OBJECT_STATUS_INVISIBLE_DETECTED_BY_FRIEND))
+		return (relationship == ALLIES) + 3;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0043846D size=133 name=?rva0043846D@Rva0043846D@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 void InvisibilityManager::rva0043846D(Object *object)

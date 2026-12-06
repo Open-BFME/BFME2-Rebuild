@@ -127,6 +127,15 @@ void Rva00416589(BfmeStringRecord00415F34 msg)
 // FUNCTION: BFME2 0x004166DB size=467 name=?Rva004166DB@@YA_NABVUnicodeString@@PAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00416A5D size=57 name=?Rva00416A5DPush@@YAXABUBfmeStringRecord00415F34@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00416A5DPush(const BuddyMessage &msg)
+{
+	BuddyMessageList *messages = TheGameSpyInfo->getBuddyMessages();
+	messages->push_back(msg);
+	if (messages->size() > 100)
+	{
+		messages->pop_front();
+	}
+}
 
 // FUNCTION: BFME2 0x00416C69 size=2892 name=?HandleBuddyResponses@@YAXXZ evidence=N:ledger tier=A
 

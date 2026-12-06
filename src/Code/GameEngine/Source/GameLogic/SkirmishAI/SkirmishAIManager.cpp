@@ -158,6 +158,22 @@ void parseAIDozerAssignmentDefinition(INI *ini)
 }
 
 // FUNCTION: BFME2 0x002A9365 size=144 name=?rva002A9365@Rva002A8F24@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void SkirmishAIManager::rva002A9365(Object *object)
+{
+	if (object->m_isPhantomStructureInert)
+		return;
+	SkirmishAI *ai = rva002A8AB1(object->getControllingPlayer());
+	if (ai != NULL)
+		ai->registerProducedObject(object);
+	Rva002A8F24Record *collector = rva002A8F24(object->getControllingPlayer());
+	if (collector != NULL)
+		static_cast<AIStatCollector *>(collector)->Register(object);
+	if (object->getTemplate()->isKindOf(KINDOF_CAPTUREFLAG))
+	{
+		if (_STL::find(m_flagObjectIDs.begin(), m_flagObjectIDs.end(), object->getID()) == m_flagObjectIDs.end())
+			m_flagObjectIDs.push_back(object->getID());
+	}
+}
 
 // FUNCTION: BFME2 0x002A9411 size=101 name=?findPreSpawnedObjects@Rva002A8F24@@QAEXXZ evidence=?:placeholder tier=A
 

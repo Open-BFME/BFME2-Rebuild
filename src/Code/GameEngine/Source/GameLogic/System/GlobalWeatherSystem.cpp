@@ -8,6 +8,7 @@
 #include "Common/INI.h"
 #include "Common/INIException.h"
 #include "Common/Xfer.h"
+#include "GameLogic/FireLogicSystem.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/GlobalWeatherSystem.h"
 #include "GameLogic/Object.h"
@@ -15,6 +16,8 @@
 void XferGlobalWeatherType(Xfer *xfer, int *value);
 void XferGlobalWeatherAffectsType(Xfer *xfer, int *value);
 void XferAttributeModifierCategoryType(Xfer *xfer, int *value);
+
+extern FireLogicSystem *TheFireLogicSystem;
 
 GlobalWeatherSystem *TheGlobalWeatherSystem;
 
@@ -102,6 +105,16 @@ void GlobalWeatherSystem::reset()
 }
 
 // FUNCTION: BFME2 0x003186EE size=43 name=?rva003186EE@GlobalWeatherSystem@@QAEXHHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::setWeather(Int weather, Int fireSetting, UnsignedInt duration)
+{
+	if (m_currentWeather == weather)
+		return;
+
+	m_currentWeather = weather;
+	m_weatherFramesLeft = duration;
+	TheFireLogicSystem->setWeatherFireSetting(fireSetting);
+	updateWeatherSound();
+}
 
 // FUNCTION: BFME2 0x00318719 size=79 name=?rva00318719@GlobalWeatherSystem@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 void GlobalWeatherSystem::clearWeatherEffects()

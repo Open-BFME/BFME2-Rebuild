@@ -71,6 +71,7 @@ public:
 	Real getMaxLift(Object *obj, Int damageState);			// 0x001E3F4D: Lift/LiftDamaged per frame squared, capped by +0x24 (map placeholder class Rva001E46E1)
 	void setNoSlowDownAsApproachingDest(Bool set);			// 0x001E43C1: setFlag(NO_SLOW_DOWN_AS_APPROACHING_DEST, set) (map placeholder class Rva001E43C1)
 	void setAllowInvalidPosition(Bool allow);				// 0x00343095: setFlag(ALLOW_INVALID_POSITION, allow)
+	Real getFastTurnRadius() const;						// 0x001E3F27 (map placeholder class Rva001E3F27FloatChaseField)
 	Real getMinSpeed(Object *obj);							// 0x001E3F08: MinSpeed per frame (map placeholder class Rva001E3F08)
 	Real calcMinTurnRadius(Object *obj, Real *timeToTravelThatDist);	// 0x001E4073 (map placeholder class Rva001E4073)
 	void moveTowardsPositionWings(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E7C2B (map placeholder class Rva001E7C2B)

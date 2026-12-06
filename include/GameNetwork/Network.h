@@ -162,8 +162,8 @@ public:
 	virtual void vslot108(Int slot, Int frame, const UnicodeString &text);     // slot 0x108, 0x0025DEDD: forwards to ConnectionManager 0x004D0E93
 
 	void ProcessDestroyPlayerCommand(NetDestroyPlayerCommandMsg *msg);		// 0x0025E539
-	void rva0025E5F4();													// 0x0025E5F4 (relays frame commands to TheCommandList)
-	void rva0025E75F();													// 0x0025E75F (reads local messages from TheCommandList)
+	void RelayCommandsToCommandList();							// 0x0025E5F4 (puts the next frame's commands on TheCommandList)
+	void GetCommandsFromCommandList();							// 0x0025E75F (hands TheCommandList's messages to the connection manager)
 
 	ConnectionManager *m_conMgr;								// +0x0C
 	Int m_state;												// +0x10 (0 idle, 1 running, 2 and 3 set by the quit path)

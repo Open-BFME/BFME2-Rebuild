@@ -27,6 +27,7 @@
 #include "Common/GlobalData.h"
 #include "Common/Player.h"
 #include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LinearCampaignManager.h"
 
 extern LivingWorldLogic *TheLivingWorldLogic;
 
@@ -36,6 +37,10 @@ GameLogic *TheGameLogic = NULL;
 // FUNCTION: BFME2 0x0023D494 size=371 name=?rva0023D494@Rva0023C641@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0023D607 size=13 name=?Rva0023D607Get@@YAEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+UnsignedByte Rva0023D607Get()
+{
+	return TheLinearCampaignManager->m_currentCampaign != NULL;
+}
 
 // FUNCTION: BFME2 0x0023D661 size=45 name=?rva0023D661@Rva0023D661@@QAEXH@Z evidence=?:placeholder tier=A
 
