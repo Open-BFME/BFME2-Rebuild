@@ -402,14 +402,18 @@ public:
     int m_messagePointSize;
     bool m_messageBold;
     int m_messageDelayMS;
-    char opaque83C[0x858 - 0x83C];
+    char opaque83C[0x84C - 0x83C];
+    Coord2D m_militaryCaptionPosition;
+    char opaque854[0x858 - 0x854];
     AsciiString m_militaryCaptionTitleFont;
     int m_militaryCaptionTitlePointSize;
     bool m_militaryCaptionTitleBold;
     AsciiString m_militaryCaptionFont;
     int m_militaryCaptionPointSize;
     bool m_militaryCaptionBold;
-    char opaque86D[0x888 - 0x86D];
+    char opaque86D[0x870 - 0x86D];
+    int m_militaryCaptionDelayMS;
+    char opaque874[0x888 - 0x874];
     int m_radiusCursorType;   // setRadiusCursorNone 0x0029A64A stores 0
     RadiusDecal m_radiusDecal; // +0x88C, size 0x10; clear() at 0x00330DBA
     char opaque89C[4];

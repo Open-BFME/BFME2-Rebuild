@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/InGameUI.h"
 #include "Common/MessageStream.h"
@@ -53,6 +54,7 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "Common/RGBColor.h"
 #include "GameClient/SelectionXlat.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "WWMath/FloatToLong.h"
 
 // The in-game UI singleton (retail VA 0x00DFEDF0).
 InGameUI *TheInGameUI = NULL;
@@ -489,6 +491,35 @@ VideoBuffer *InGameUI::videoBuffer()
 }
 
 // FUNCTION: BFME2 0x0029AD12 size=487 name=?drawMilitarySubtitle@InGameUI@@UAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void InGameUI::drawMilitarySubtitle()
+{
+	if (m_militarySubtitle)
+	{
+		float wordOpacity = 1.0f - (float)(m_militarySubtitle->nextCharTime - m_militarySubtitle->elapsed) / m_militaryCaptionDelayMS;
+		ICoord2D position;
+		position.x = Float_To_Long((float)floor(TheDisplay->getWidth() * m_militaryCaptionPosition.x + 0.5f));
+		position.y = Float_To_Long((float)floor(TheDisplay->getHeight() * m_militaryCaptionPosition.y + 0.5f));
+		unsigned char red, green, blue, alpha;
+		GameGetColorComponents(m_militarySubtitle->color, &red, &green, &blue, &alpha);
+		int dropColor = alpha << 24;
+		int y = position.y;
+		int width = 0;
+		ICoord2D wordPosition;
+		for (unsigned int i = 0; i <= m_militarySubtitle->currentDisplayString; ++i)
+		{
+			int height;
+			wordPosition.y = y;
+			m_militarySubtitle->displayStrings[i]->getSize(&width, &height);
+			m_militarySubtitle->displayStrings[i]->setColors(m_militarySubtitle->color, dropColor);
+			m_militarySubtitle->displayStrings[i]->draw(m_militarySubtitle->lineOffsets[i] + position.x, y, 1, 1);
+			y += height;
+		}
+		wordPosition.x = (int)(m_militarySubtitle->lineOffsets[m_militarySubtitle->currentDisplayString] + width + (1.0f - wordOpacity) * 30.0f + position.x);
+		alpha *= wordOpacity;
+		m_militarySubtitle->wordString->setColors(GameMakeColor(red, green, blue, alpha), alpha << 24);
+		m_militarySubtitle->wordString->draw(wordPosition.x, wordPosition.y, 1, 1);
+	}
+}
 
 // FUNCTION: BFME2 0x0029AEF9 size=35 name=?rva0029AEF9@InGameUI@@QBE_NPAURva0029AEF9Item@@HHHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
