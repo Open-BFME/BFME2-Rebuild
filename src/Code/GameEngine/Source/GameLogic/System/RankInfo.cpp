@@ -10,6 +10,9 @@
 #include "GameLogic/RankInfo.h"
 #include "GameLogic/RankInfoStore.h"
 #include "GameLogic/GameLogic.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include <stddef.h>
 
 // FUNCTION: BFME2 0x002000A4 size=51 name=?rva002000A4@RankInfoStore@@UAEXXZ evidence=?:placeholder tier=B hypothesis:name:Z
 void RankInfoStore::reset()
@@ -36,7 +39,7 @@ RankInfo *RankInfoStore::getRankInfo(Int rank) const
 		RankInfo *rankInfo = m_rankInfos[rank - 1];
 		if (!rankInfo)
 			return NULL;
-		return (RankInfo *)rankInfo->friend_getFinalOverride();
+		return rankInfo->getFinalRankInfo();
 	}
 	return NULL;
 }
@@ -44,8 +47,8 @@ RankInfo *RankInfoStore::getRankInfo(Int rank) const
 // FUNCTION: BFME2 0x0020010B size=76 name=??0RankInfo@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 RankInfo::RankInfo()
 {
-	m_unk0x30 = m_unk0x2C = m_unk0x28 = m_unk0x24 = m_unk0x20 = m_unk0x1C = m_unk0x18 = -1;
-	m_unk0x14 = 0;
+	m_skillPointsWild = m_skillPointsMordor = m_skillPointsIsengard = m_skillPointsDwarves = m_skillPointsElves = m_skillPointsMen = m_skillPointsCampaign = -1;
+	m_skillPointsDefault = 0;
 	m_sciencePurchasePointsGranted = 0;
 }
 
@@ -54,29 +57,78 @@ Int RankInfo::getFactionValue(const AsciiString &faction)
 {
 	if (TheGameLogic && TheGameLogic->rva00200084())
 	{
-		if (m_unk0x18 != -1)
-			return m_unk0x18;
+		if (m_skillPointsCampaign != -1)
+			return m_skillPointsCampaign;
 	}
 	else
 	{
-		if (faction.compareNoCase("Men") == 0 && m_unk0x1C != -1)
-			return m_unk0x1C;
-		if (faction.compareNoCase("Elves") == 0 && m_unk0x20 != -1)
-			return m_unk0x20;
-		if (faction.compareNoCase("Dwarves") == 0 && m_unk0x24 != -1)
-			return m_unk0x24;
-		if (faction.compareNoCase("Isengard") == 0 && m_unk0x28 != -1)
-			return m_unk0x28;
-		if (faction.compareNoCase("Mordor") == 0 && m_unk0x2C != -1)
-			return m_unk0x2C;
-		if (faction.compareNoCase("Wild") == 0 && m_unk0x30 != -1)
-			return m_unk0x30;
+		if (faction.compareNoCase("Men") == 0 && m_skillPointsMen != -1)
+			return m_skillPointsMen;
+		if (faction.compareNoCase("Elves") == 0 && m_skillPointsElves != -1)
+			return m_skillPointsElves;
+		if (faction.compareNoCase("Dwarves") == 0 && m_skillPointsDwarves != -1)
+			return m_skillPointsDwarves;
+		if (faction.compareNoCase("Isengard") == 0 && m_skillPointsIsengard != -1)
+			return m_skillPointsIsengard;
+		if (faction.compareNoCase("Mordor") == 0 && m_skillPointsMordor != -1)
+			return m_skillPointsMordor;
+		if (faction.compareNoCase("Wild") == 0 && m_skillPointsWild != -1)
+			return m_skillPointsWild;
 	}
-	return m_unk0x14;
+	return m_skillPointsDefault;
 }
 
 // FUNCTION: BFME2 0x00200236 size=74 name=??1RankInfo@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 // The implicit destructor is emitted with the class's vtable.
 
 // FUNCTION: BFME2 0x0020038E size=269 name=?friend_parseRankDefinition@RankInfoStore@@SAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
+void RankInfoStore::friend_parseRankDefinition(INI *ini)
+{
+	if (!TheRankInfoStore)
+		return;
+
+	Int rank = ini->scanInt(ini->getNextToken());
+
+	static const FieldParse fields[] =
+	{
+		{ "RankName", INI::parseAndTranslateLabel, NULL, offsetof(RankInfo, m_rankName) },
+		{ "SkillPointsNeededDefault", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsDefault) },
+		{ "SkillPointsNeededCampaign", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsCampaign) },
+		{ "SkillPointsNeededMen", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsMen) },
+		{ "SkillPointsNeededElves", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsElves) },
+		{ "SkillPointsNeededDwarves", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsDwarves) },
+		{ "SkillPointsNeededIsengard", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsIsengard) },
+		{ "SkillPointsNeededMordor", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsMordor) },
+		{ "SkillPointsNeededWild", INI::parseInt, NULL, offsetof(RankInfo, m_skillPointsWild) },
+		{ "SciencesGranted", INI::parseScienceVector, NULL, offsetof(RankInfo, m_sciencesGranted) },
+		{ "SciencePurchasePointsGranted", INI::parseUnsignedInt, NULL, offsetof(RankInfo, m_sciencePurchasePointsGranted) },
+		{ 0, 0, 0, 0 }
+	};
+
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+	{
+		if (rank < 1 || rank > TheRankInfoStore->m_rankInfos.size())
+			throw INIException(3, "Rank not found in map.ini");
+
+		RankInfo *info = TheRankInfoStore->m_rankInfos[rank - 1];
+		if (!info)
+			throw INIException(3, "Rank not found in map.ini");
+
+		RankInfo *newInfo = new RankInfo;
+		info = static_cast<RankInfo *>(info->friend_getFinalOverride());
+		*newInfo = *info;
+		info->setNextOverride(newInfo);
+		newInfo->markAsOverride();
+		ini->initFromINI(newInfo, fields);
+	}
+	else
+	{
+		if (rank != TheRankInfoStore->m_rankInfos.size() + 1)
+			throw INIException(3, "Ranks must increase monotonically");
+
+		RankInfo *info = new RankInfo;
+		ini->initFromINI(info, fields);
+		TheRankInfoStore->m_rankInfos.push_back(info);
+	}
+}
 

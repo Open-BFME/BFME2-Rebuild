@@ -83,7 +83,7 @@ void AptMessenger::OpenScreen()
 			if (TheWritableGlobalData->m_unk0xA44 == 0)
 				return;
 		}
-		TheWindowManager->winCreateLayout(AsciiString("Messenger.apt"))->runInit(0);
+		TheWindowManager->winCreateLayout(AsciiString("Messenger.apt"))->reservedSlot0(0);
 	}
 }
 
