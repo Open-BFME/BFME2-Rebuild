@@ -12,6 +12,7 @@
 #include "Common/RealRange.h"
 #include "Common/IntRange.h"
 #include "Common/PooledString.h"
+#include "Common/UnicodeString.h"
 
 // msvcr71's _memicmp is called through the import (IAT 0x00BBA690) by compareRangeNoCase.
 namespace StringCRT {
@@ -385,6 +386,11 @@ AsciiString &AsciiString::operator+=(char c)
 // FUNCTION: BFME2 0x000066AE size=18 name=??YUnicodeString@@QAEAAV0@PBG@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000066C0 size=30 name=??YUnicodeString@@QAEAAV0@G@Z evidence=N:ledger tier=B hypothesis:K
+UnicodeString &UnicodeString::operator+=(unsigned short c)
+{
+	concat(c);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0000682F size=13 name=?rva0000682F@_ATL_WIN_MODULE70@ATL@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
