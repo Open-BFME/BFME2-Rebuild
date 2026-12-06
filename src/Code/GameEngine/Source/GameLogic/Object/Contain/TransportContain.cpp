@@ -27,6 +27,8 @@ void rva00467DE6(INI *ini, void *instance, void *store, const void *userData);
 #include "Common/ThingTemplate.h"
 #include "Common/KindOf.h"
 #include "Common/DisabledTypes.h"
+#include "GameLogic/Module/BodyModule.h"
+extern Real g_secondsPerLogicFrame;
 // FUNCTION: BFME2 0x00466D50 size=67 name=?rva00466D50@Rva00466D50@@QAE_NI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00466D93 size=22 name=?rva00466D93@Rva00466D93@@UAEHPBVThingTemplate@@PAVObject@@@Z evidence=?:placeholder tier=A
@@ -193,6 +195,67 @@ Int TransportContain::containSlot51() const
 // FUNCTION: BFME2 0x00468657 size=242 name=?rva00468657@Rva00468657@@QAEXPAVObject@@_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00468749 size=392 name=?update@TransportContain@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
+UpdateSleepTime TransportContain::update()
+{
+	const TransportContainModuleData *moduleData = getTransportContainModuleData();
+	if (moduleData->m_unk0x143[13] && TheGameLogic->getFrame() >= (UnsignedInt)m_unk0x108)
+		vslot29();
+	if (moduleData->m_healthRegenPercentPerSec != 0.0f)
+	{
+		ContainModuleInterface *contain = m_object->getContain();
+		if (contain)
+		{
+			ContainmentListView items = contain->getList();
+			ContainedItemsList::const_iterator it = items.objects().begin();
+			while (it != items.objects().end())
+			{
+				Object *object = *it;
+				++it;
+				BodyModuleInterface *body = object->getBodyModule();
+				if (body->getHealth() < body->getMaxHealth())
+				{
+					Real regen = body->getMaxHealth() * moduleData->m_healthRegenPercentPerSec / 100.0f * (double)g_secondsPerLogicFrame;
+					object->attemptHealing(regen, m_object);
+				}
+			}
+		}
+	}
+	UpdateUpgradeCreationTriggers();
+	Bool hasFlag = m_object->getModelConditionFlags().test((ModelConditionFlagType)61);
+	Bool changed = false;
+	if (m_unk0x10C && !hasFlag)
+	{
+		m_unk0x10C = false;
+		changed = true;
+	}
+	else if (!m_unk0x10C && hasFlag)
+	{
+		m_unk0x10C = true;
+		changed = true;
+	}
+	if (changed)
+	{
+		ContainModuleInterface *contain = m_object->getContain();
+		if (contain)
+		{
+			ContainmentListView items = contain->getList();
+			for (ContainedItemsList::const_iterator it = items.objects().begin(); it != items.objects().end(); ++it)
+			{
+				Object *rider = *it;
+				if (rider)
+				{
+					if (m_unk0x10C)
+						rider->setModelConditionState((ModelConditionFlagType)89);
+					else
+						rider->clearModelConditionState((ModelConditionFlagType)89);
+				}
+			}
+		}
+	}
+	UpdateSleepTime ret = OpenContain::update();
+	letRidersUpgradeWeaponSet();
+	return ret;
+}
 
 // FUNCTION: BFME2 0x00468908 size=215 name=?Rva00468908Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
 
