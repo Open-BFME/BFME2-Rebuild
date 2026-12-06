@@ -2,6 +2,8 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <string.h>
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "Compression/Compression.h"
 #include "Compression/btreecodex.h"
 #include "Compression/huffcodex.h"
@@ -9,6 +11,14 @@
 unsigned int CalcNewSize(unsigned int);	// 0x0068A7A0 (the NOX LZH size estimate)
 bool CompressMemory(void *inBuffer, int inSize, void *outBuffer, int &outSize);	// 0x0068AA00
 bool DecompressMemory(void *inBuffer, int inSize, void *outBuffer, int &outSize);	// 0x0068A7B0
+void *LZHLCreateCompressor();
+unsigned int LZHLCompress(void *handle, void *destination, void *source, unsigned int sourceSize);
+void LZHLDestroyCompressor(void *handle);
+unsigned int LZHLCompressorCalcMaxBuf(unsigned int size);
+void *LZHLCreateDecompressor();
+int LZHLDecompress(void *handle, unsigned char *destination, unsigned int *destinationSize, const unsigned char *source, unsigned int *sourceSize);
+void LZHLDestroyDecompressor(void *handle);
+template <class T> inline const T &noxMin(const T &a, const T &b) { return a < b ? a : b; }
 #define Z_OK 0
 #define Z_STREAM_END 1
 extern "C" int compress2(unsigned char *dest, unsigned long *destLen, const unsigned char *source, unsigned long sourceLen, int level);	// zlib's compress2 (0x0068AAB0)
@@ -294,12 +304,151 @@ Bool CompressionManager::isDataCompressed( const void *mem, Int len )
 }
 
 // FUNCTION: BFME2 0x0068A5F0 size=394 name=?DecompressFile@@YA_NPAD0@Z evidence=N:ledger tier=B hypothesis:K
+bool DecompressFile(char *infile, char *outfile)
+{
+	unsigned int rawSize = 0;
+	unsigned int compressedSize = 0;
+	if (infile == 0 || outfile == 0)
+		return false;
+	FILE *inFilePtr = fopen(infile, "rb");
+	if (inFilePtr)
+	{
+		fseek(inFilePtr, 0, SEEK_END);
+		compressedSize = ftell(inFilePtr);
+		fseek(inFilePtr, 0, SEEK_SET);
+		compressedSize -= sizeof(unsigned int);
+		fread(&rawSize, 1, sizeof(unsigned int), inFilePtr);
+		unsigned char *inBlock = static_cast<unsigned char *>(malloc(compressedSize));
+		unsigned char *outBlock = static_cast<unsigned char *>(malloc(rawSize));
+		if (inBlock == 0 || outBlock == 0)
+			return false;
+		fread(inBlock, 1, compressedSize, inFilePtr);
+		fclose(inFilePtr);
+		unsigned int srcSz = compressedSize;
+		unsigned int dstSz = rawSize;
+		void *decompress = LZHLCreateDecompressor();
+		for (;;)
+		{
+			int ok = LZHLDecompress(decompress, outBlock + rawSize - dstSz, &dstSz,
+				inBlock + compressedSize - srcSz, &srcSz);
+			if (!ok)
+				break;
+			if (srcSz <= 0)
+				break;
+		}
+		LZHLDestroyDecompressor(decompress);
+		FILE *outFilePtr = fopen(outfile, "wb");
+		if (outFilePtr)
+		{
+			fwrite(outBlock, rawSize, 1, outFilePtr);
+			fclose(outFilePtr);
+		}
+		else
+			return false;
+		free(inBlock);
+		free(outBlock);
+		return true;
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x0068A780 size=22 name=?Rva0068A780BothPresent@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0068A7B0 size=197 name=?DecompressMemory@@YA_NPAXH0AAH@Z evidence=N:ledger tier=B hypothesis:K
+bool DecompressMemory(void *inBufferVoid, int inSize, void *outBufferVoid, int &outSize)
+{
+	unsigned char *inBuffer = static_cast<unsigned char *>(inBufferVoid);
+	unsigned char *outBuffer = static_cast<unsigned char *>(outBufferVoid);
+	if (inBuffer == 0 || outBuffer == 0 || inSize < 4 || outSize == 0)
+		return false;
+	unsigned int compressedSize = inSize;
+	unsigned int rawSize = outSize;
+	unsigned int srcSz = compressedSize;
+	unsigned int dstSz = rawSize;
+	void *decompress = LZHLCreateDecompressor();
+	for (;;)
+	{
+		int ok = LZHLDecompress(decompress, outBuffer + rawSize - dstSz, &dstSz, inBuffer + compressedSize - srcSz, &srcSz);
+		if (!ok)
+			break;
+		if (srcSz <= 0)
+			break;
+	}
+	LZHLDestroyDecompressor(decompress);
+	outSize = rawSize;
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x0068A880 size=372 name=?CompressFile@@YA_NPAD0@Z evidence=N:ledger tier=B hypothesis:K
+bool CompressFile(char *infile, char *outfile)
+{
+	unsigned int rawSize = 0;
+	unsigned int compressedSize = 0, compressed = 0, i = 0;
+	FILE *inFilePtr = 0;
+	FILE *outFilePtr = 0;
+	char *inBlock = 0;
+	char *outBlock = 0;
+	void *compressor;
+	unsigned int blocklen;
+	if (infile == 0 || outfile == 0)
+		return false;
+	inFilePtr = fopen(infile, "rb");
+	if (inFilePtr)
+	{
+		fseek(inFilePtr, 0, SEEK_END);
+		rawSize = ftell(inFilePtr);
+		fseek(inFilePtr, 0, SEEK_SET);
+		inBlock = static_cast<char *>(malloc(rawSize));
+		outBlock = static_cast<char *>(malloc(LZHLCompressorCalcMaxBuf(rawSize)));
+		if (inBlock == 0 || outBlock == 0)
+			return false;
+		fread(inBlock, 1, rawSize, inFilePtr);
+		fclose(inFilePtr);
+		compressor = LZHLCreateCompressor();
+		for (i = 0; i < rawSize; i += 500000)
+		{
+			blocklen = noxMin(500000u, rawSize - i);
+			compressed = LZHLCompress(compressor, outBlock + compressedSize, inBlock + i, blocklen);
+			compressedSize += compressed;
+		}
+		LZHLDestroyCompressor(compressor);
+		outFilePtr = fopen(outfile, "wb");
+		if (outFilePtr)
+		{
+			fwrite(&rawSize, sizeof(unsigned int), 1, outFilePtr);
+			fwrite(outBlock, compressedSize, 1, outFilePtr);
+			fclose(outFilePtr);
+		}
+		else
+			return false;
+		free(inBlock);
+		free(outBlock);
+		return true;
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x0068AA00 size=168 name=?CompressMemory@@YA_NPAXH0AAH@Z evidence=N:ledger tier=B hypothesis:K
+bool CompressMemory(void *inBufferVoid, int inSize, void *outBufferVoid, int &outSize)
+{
+	unsigned char *inBuffer = static_cast<unsigned char *>(inBufferVoid);
+	unsigned char *outBuffer = static_cast<unsigned char *>(outBufferVoid);
+	unsigned int compressedSize = 0;
+	if (inBuffer == 0 || outBuffer == 0 || inSize < 4 || outSize == 0)
+		return false;
+	unsigned int rawSize = inSize;
+	void *compressor = LZHLCreateCompressor();
+	for (unsigned int i = 0; i < rawSize; i += 500000)
+	{
+		unsigned int blocklen = noxMin(500000u, rawSize - i);
+		compressedSize += LZHLCompress(compressor, outBuffer + compressedSize, inBuffer + i, blocklen);
+	}
+	LZHLDestroyCompressor(compressor);
+	outSize = compressedSize;
+	return true;
+}
+
 
