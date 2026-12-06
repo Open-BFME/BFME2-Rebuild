@@ -3,6 +3,9 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/Object/LocomotorSet.h"
 #include "Common/Thing.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/GameLogic.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/PathfindCell.h"
@@ -353,6 +356,18 @@ Int ZoneChangeStruct::cellCallback(PathfindCell *, PathfindCell *to, Int toX, In
 // FUNCTION: BFME2 0x002E7414 size=44 name=?rva002E7414@Rva002E7414@@QAEHHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E7440 size=66 name=?rva002E7440@Rva002E7440@@QAE_NHH@Z evidence=?:placeholder tier=A
+Bool NearestValidCellTest::test(Int x, Int y)
+{
+	PathfindCell *cell = m_pathfinder->getCell(LAYER_GROUND, x, y);
+	if (cell)
+	{
+		Bool flagged = cell->m_flag18;
+		if (flagged || cell->getType() == PathfindCell::CELL_CLIFF || cell->getType() == PathfindCell::CELL_BRIDGE_IMPASSABLE
+			|| cell->getType() == PathfindCell::CELL_OBSTACLE || cell->getType() == PathfindCell::CELL_WATER)
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002E7482 size=42 name=?rva002E7482@Rva002E7482@@QAEMH@Z evidence=?:placeholder tier=A
 
@@ -479,6 +494,10 @@ Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum l
 // FUNCTION: BFME2 0x002E7A62 size=160 name=?ComputeNormalRadialOffset@@YAXABVCoord3D@@AAU1@0PAVObject@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002E7B02 size=39 name=??0Rva002E7B02@@QAE@HHABU_Rva002E7B02Cell@@@Z evidence=?:placeholder tier=A
+GroundPathPositionStruct::GroundPathPositionStruct(Pathfinder *pathfinder, Int pathDiameter, const Coord3D &pos) :
+	m_pathfinder(pathfinder), m_pathDiameter(pathDiameter), m_pos(pos)
+{
+}
 
 // FUNCTION: BFME2 0x002E7B29 size=143 name=?cellCallback@Rva002E7B29Info@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
 
@@ -854,6 +873,12 @@ Bool Pathfinder::rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnu
 // FUNCTION: BFME2 0x002EAC41 size=59 name=?contains@PathfindRequestRing@@QBE_NABW4ObjectID@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002EAC7C size=35 name=?rva002EAC7C@Rva002EAC7CPool@@QAEPAXXZ evidence=?:placeholder tier=A
+ObjectID PathfindRequestRing::pop()
+{
+	UnsignedInt head = m_head;
+	m_head = next(head);
+	return m_queue[head];
+}
 
 // FUNCTION: BFME2 0x002EAC9F size=154 name=?rva002EAC9F@PathfindRequestRing@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 void PathfindRequestRing::rva002EAC9F(Xfer *xfer)
@@ -1124,6 +1149,20 @@ template Int Pathfinder::iterateCellsAlongLine<HordeMeleeLinePassableStruct>(con
 // FUNCTION: BFME2 0x002F1BA2 size=51 name=?IsHordeMeleeLinePassable@Pathfinder@@QAE_NPAX0W4PathfindLayerEnum@@PBVCoord3D@@2@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002F1BD5 size=80 name=?cellCallback@Rva002F1BD5Info@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
+// Zero Hour's segmentIntersectsBuildingCallback without its test of the cell itself.
+Int segmentIntersectsStruct::cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY)
+{
+	if (to->getType() == PathfindCell::CELL_OBSTACLE)
+	{
+		Object *obj = TheGameLogic->findObjectByID(to->getObstacleID());
+		if (obj && obj->isKindOf(KINDOF_AIRCRAFT_PATH_AROUND) && obj->getID() != ignoreBuilding)
+		{
+			theTallBuilding = obj;
+			return 1;
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002F1C25 size=48 name=?bfmeWrapE6E90@Pathfinder@@QAEEPAX00000@Z evidence=N:ledger tier=A
 
