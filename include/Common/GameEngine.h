@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Common/SubsystemInterface.h"
+#include "sys_util/Synchronization.h"
 
 class AptPlayer;
 class AudioManager;
@@ -64,7 +65,9 @@ private:
 	Int m_frameRateLimit;									// +0x0C, used for frame pacing in execute.
 	Bool m_quitting;										// +0x10, tested at 0x0022D45E.
 	Bool m_isActive;											// +0x11, Win32 focus flag (same accessors as Zero Hour).
-	UnsignedByte m_unk0x12[0x34 - 0x12];
+	UnsignedByte m_unk0x12[0x14 - 0x12];
+	Int m_headlessClientCount;								// +0x14, live entries in m_headlessClients.
+	HANDLE m_headlessClients[7];							// +0x18, headless client process handles.
 
 public:
 	Int m_clientFrameInLogicFrame;							// +0x34, numerator in updateClientFrameRatio.

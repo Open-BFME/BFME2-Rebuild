@@ -17,6 +17,10 @@ int GameWindow::winGetWindowId()
 	return m_instData.m_id;
 }
 // FUNCTION: BFME2 0x005C4AED size=4 name=?get@GameWindow@@QBEHXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
+int GameWindow::get() const
+{
+	return m_instData.m_state;
+}
 // FUNCTION: BFME2 0x005C4B01 size=4 name=?get@Rva005C4B01FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005C4B05 size=11 name=?Rva005C4B05OrBits@@YAXPAII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void setFlagBits(unsigned int *flags, unsigned int bits)

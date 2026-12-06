@@ -4,9 +4,61 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/GameWindow.h"
+#include "GameClient/GameWindowManager.h"
+
+enum { WIN_STATUS_ENABLED = 0x00000008 };
+enum { WIN_STATE_HILITED = 0x00000002 };
+enum { WIN_COLOR_UNDEFINED = 0x00FFFFFF };
+
 // FUNCTION: BFME2 0x000A1664 size=6 name=?Rva000A1664Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x000A166A size=221 name=?W3DGadgetHorizontalSliderDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGadgetHorizontalSliderDraw(GameWindow *window, WinInstanceData *instData)
+{
+	ICoord2D origin, size;
+	int backColor, backBorder;
+	float borderWidth = 1.0f;
+
+	window->winGetScreenPosition(&origin.x, &origin.y);
+	window->winGetSize(&size.x, &size.y);
+
+	if ((window->winGetStatus() & WIN_STATUS_ENABLED) == 0)
+	{
+		backBorder = window->m_instData.m_disabledDrawData[0].borderColor;
+		backColor = window->m_instData.m_disabledDrawData[0].color;
+	}
+	else if (instData->m_state & WIN_STATE_HILITED)
+	{
+		backBorder = window->m_instData.m_hiliteDrawData[0].borderColor;
+		backColor = window->m_instData.m_hiliteDrawData[0].color;
+	}
+	else
+	{
+		backBorder = window->m_instData.m_enabledDrawData[0].borderColor;
+		backColor = window->m_instData.m_enabledDrawData[0].color;
+	}
+
+	if (backBorder != WIN_COLOR_UNDEFINED)
+	{
+		ICoord2D start, end;
+		start.x = origin.x;
+		start.y = origin.y;
+		end.x = start.x + size.x;
+		end.y = start.y + size.y;
+		TheWindowManager->winOpenRect(backBorder, borderWidth, start.x, start.y, end.x, end.y);
+	}
+
+	if (backColor != WIN_COLOR_UNDEFINED)
+	{
+		ICoord2D start, end;
+		start.x = origin.x + 1;
+		start.y = origin.y + 1;
+		end.x = start.x + size.x - 2;
+		end.y = start.y + size.y - 2;
+		TheWindowManager->winFillRect(backColor, borderWidth, start.x, start.y, end.x, end.y);
+	}
+}
 
 // FUNCTION: BFME2 0x000A1747 size=603 name=?W3DGadgetHorizontalSliderImageDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -271,6 +271,13 @@ Int OpenContain::getContainMax() const
 }
 
 // FUNCTION: BFME2 0x0046274C size=57 name=?rva0046274C@SlaughterHordeContain@@UAEXPAXH0@Z evidence=?:placeholder tier=A
+void OpenContain::containSlot43(Object *first, Int count, Object *second)
+{
+	const Int &kept = std::max(1, count);
+	m_unk0xE4 = first->getID();
+	m_unk0xEC = kept;
+	m_unk0xE8 = second->getID();
+}
 
 // FUNCTION: BFME2 0x00462785 size=23 name=?rva00462785@Rva00462785@@QAEHXZ evidence=?:placeholder tier=A
 Int OpenContain::shouldKillPassengersOnContainerDeath() const
@@ -467,6 +474,20 @@ Rva002390CB Drawable::getSoundFalling()
 }
 
 // FUNCTION: BFME2 0x00462DE0 size=90 name=?rva00462DE0@Rva00462DE0@@QAEHPAVRva2225E0Filter@@@Z evidence=?:placeholder tier=A
+UnsignedInt OpenContain::getCount(const ObjectFilter *filter)
+{
+	if (!filter)
+		return m_containListSize;
+
+	UnsignedInt count = 0;
+	ContainmentListView view = getList();
+	for (ContainmentList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+	{
+		if (filter->accepts(*it, getObject()->getControllingPlayer()))
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x00462E3A size=250 name=?rva00462E3A@Rva00462E3A@@QAEXPAVObject@@HH@Z evidence=?:placeholder tier=A
 void OpenContain::vslot24(Object *obj, Bool add, Int)

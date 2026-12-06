@@ -5,10 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
-// FUNCTION: BFME2 0x005F8E0D size=21 name=?InternalOnOpen@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
-// FUNCTION: BFME2 0x005F8E22 size=21 name=?InternalOnClosed@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 #include "StrategicHUD/BattlePromptMovieClip.h"
 #include "GameClient/AptPlayer.h"
+#include "Draft/StrategicHUD/PlayerPageFrame.h"
+
+// FUNCTION: BFME2 0x005F8E0D size=21 name=?InternalOnOpen@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+void StrategicHUD::PlayerPageFrame::InternalOnOpen(const char *)
+{
+  if (m_state == 2) {
+    m_state = 3;
+    OnOpened();
+  }
+}
+// FUNCTION: BFME2 0x005F8E22 size=21 name=?InternalOnClosed@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+void StrategicHUD::PlayerPageFrame::InternalOnClosed(const char *)
+{
+  if (m_state == 4) {
+    m_state = 1;
+    OnClosed();
+  }
+}
 
 int Rva00524EF4AptCall(AptPlayer *, int, const char *, const char *);
 int Rva005F8EDAAptCall(AptPlayer *, int, const char *, const char *, const char *, const char **);

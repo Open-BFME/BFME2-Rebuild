@@ -6,6 +6,7 @@
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/AISpellBookPower.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionFilterAlive.h"
 #include "GameLogic/PartitionFilterPlayerAffiliation.h"
@@ -48,4 +49,10 @@ UnsignedInt Rva005EE816::rva005D91D2(Object *object)
 }
 
 // FUNCTION: BFME2 0x005D940A size=46 name=?shouldActivate@Rva005D91AB@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
+bool Rva005D91AB::shouldActivate(Object *object)
+{
+	if (object->getAI()->getCurrentVictim() == NULL && rva005D91D2(object) != 0)
+		return true;
+	return false;
+}
 

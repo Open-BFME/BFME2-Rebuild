@@ -10,6 +10,7 @@
 namespace _STL
 {
 extern locale _Stl_loc_classic_locale;
+extern string _Nameless;
 }
 
 // Retail releases string storage through the game's own deallocator.
@@ -53,6 +54,10 @@ _STL::_Locale_impl::_Locale_impl(const char *s) : name(s)
 // FUNCTION: BFME2 0x0000BAC0 size=31 name=?_S_initialize@locale@_STL@@SAXXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0000BB10 size=295 name=??8locale@_STL@@QBE_NABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+bool _STL::locale::operator==(const locale &L) const
+{
+	return this->_M_impl == L._M_impl || (this->name() == L.name() && this->name() != _STL::_Nameless);
+}
 
 // FUNCTION: BFME2 0x0000BC40 size=18 name=??9locale@_STL@@QBE_NABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
 

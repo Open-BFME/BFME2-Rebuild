@@ -7,6 +7,7 @@
 #include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
 
 class File;
+class INI;
 class Xfer;
 
 namespace FXParticleSystem {
@@ -35,6 +36,7 @@ public:
 	CylinderEmissionVolumeModuleTemplate &operator=(const CylinderEmissionVolumeModuleTemplate &that);
 
 	virtual void writeINI(File &file, unsigned int indent) const;
+	void parse(INI *ini);
 };
 
 } // namespace FXParticleSystem

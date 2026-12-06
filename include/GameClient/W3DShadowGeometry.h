@@ -10,6 +10,8 @@
 #include "Common/AsciiString.h"
 #include "WWLib/RefCountClass.h"
 #include "WWLib/HashableClass.h"
+#include "WWMath/Vector3i.h"
+#include "WW3D2/ShareBufferClass.h"
 
 class MeshClass;
 class Vector3;
@@ -52,9 +54,10 @@ public:
 protected:
 	Bool allocateNeighbors(Int numPolys);
 	void deleteNeighbors(void);
+	void GetPolygonIndex(long polyIndex, Short *indexList) const;
 	PolyNeighbor *GetPolyNeighbor(Int polyIndex);
 
-	MeshClass *m_mesh;
+	ShareBufferClass<TriIndex> *m_mesh;
 	Int m_meshRobjIndex;
 	const Vector3 *m_verts;
 	Int m_meshIndex;

@@ -9,7 +9,9 @@
 #include "Common/AsciiString.h"
 #include "Common/GameMemory.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/StrategicHUD.h"
 #include "GameClient/StrategicVeterancy.h"
+#include "GameLogic/LivingWorldLogic.h"
 
 // Calls a function of the movie at an Apt level by name.
 int Rva0043DB23(AptPlayer *, int, const char *);
@@ -41,6 +43,30 @@ int Rva005EC17EDivAvgField::get() const
 }
 
 // FUNCTION: BFME2 0x005EC1A4 size=121 name=?Show@StrategicVeterancy@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
+bool StrategicVeterancy::Show()
+{
+	if (!g_bfmeAptWindowManager)
+		return false;
+	if (TheLivingWorldLogic->isSelectionLocked())
+		return false;
+	if (m_impl->m_unitCount == 0)
+		return false;
+
+	Impl *impl = m_impl;
+	switch (impl->m_state)
+	{
+	case 0:
+		g_bfmeAptWindowManager->ShowLevel(impl->m_level);
+		m_impl->m_state = 1;
+		break;
+	case 3:
+	case 4:
+		AptInvokeLevelMethod(g_bfmeAptWindowManager, impl->m_level, "SetState", "_fadeIn");
+		m_impl->m_state = 2;
+		break;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x005EC21D size=33 name=?Hide@StrategicVeterancy@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void StrategicVeterancy::Hide()

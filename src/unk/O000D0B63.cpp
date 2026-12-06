@@ -22,6 +22,15 @@ static const FieldParse s_w3DBoatWakeModelDrawModuleDataFieldParse[] =
 };
 
 // FUNCTION: BFME2 0x000D0B34 size=47 name=??0W3DBoatWakeModelDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+W3DBoatWakeModelDraw::W3DBoatWakeModelDraw(Thing *thing, const ModuleData *moduleData)
+	: DrawModule(thing, moduleData)
+{
+	m_unk0x0C = 0.0f;
+	m_unk0x10 = 0;
+	m_unk0x14 = 0;
+	m_unk0x18 = 0;
+}
+
 // FUNCTION: BFME2 0x000D0B63 size=6 name=?name@Rva000D0B63Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *W3DBoatWakeModelDraw::GetSnapshotName() const
 {

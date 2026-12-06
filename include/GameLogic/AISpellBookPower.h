@@ -32,6 +32,14 @@ public:
 };
 // SIZE 0x28
 
+// Fires when the object has no victim and allied archers cluster around it.
+class Rva005D91AB : public Rva005EE816
+{
+public:
+	virtual bool shouldActivate(Object *object);
+};
+// SIZE 0x28
+
 // Reveals the shroud near one of a list of waypoints.
 class AISpellBookShroudReveal : public Rva005EE816
 {

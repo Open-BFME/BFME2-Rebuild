@@ -2,6 +2,10 @@
 // object=G0055C414 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameLogic/Module/GiantBirdAIUpdate.h"
+#include "GameClient/FXParticleSystem/PointEmissionVolumeModuleTemplate.h"
+#include "GameClient/FXParticleSystem/LineEmissionVolumeModuleTemplate.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0055C414 size=7 name=?getUV@ParticleSystemTemplate@FXParticleSystem@@QBEPBURegion2D@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055C41B size=13 name=?value@Rva0055C41B@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -10,6 +14,16 @@
 // FUNCTION: BFME2 0x0055C8B0 size=12 name=?rva0055C8B0@Rva0055C8B0@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055C9A0 size=216 name=?Rva0055C9A0WriteHeader@@YAXPBXPAVFile@@PAI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055CA78 size=18 name=?parse@PointEmissionVolumeModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::PointEmissionVolumeModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse fieldParse[] =
+	{
+		{ "IsHollow", INI::parseBool, 0, offsetof(PointEmissionVolumeModuleTemplate, m_isHollow) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, fieldParse);
+}
 // FUNCTION: BFME2 0x0055CA8A size=34 name=?xfer@GiantBirdNormalFlightState@@MAEXPAVXfer@@@Z evidence=P:provisional (vtable-slot-shared) tier=B hypothesis:mm1-gap-unit
 void GiantBirdNormalFlightState::xfer(Xfer *xfer)
 {
@@ -24,3 +38,15 @@ void GiantBirdNormalFlightState::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0055CC35 size=186 name=?writeINI@PointEmissionVolumeModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055CCEF size=55 name=?Rva0055CCEFIsZero@@YAHABURGBColor@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055CD26 size=18 name=?parse@LineEmissionVolumeModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::LineEmissionVolumeModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse fieldParse[] =
+	{
+		{ "IsHollow", INI::parseBool, 0, offsetof(LineEmissionVolumeModuleTemplate, m_isHollow) },
+		{ "StartPoint", INI::parseCoord3D, 0, offsetof(LineEmissionVolumeModuleTemplate, m_startPoint) },
+		{ "EndPoint", INI::parseCoord3D, 0, offsetof(LineEmissionVolumeModuleTemplate, m_endPoint) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, fieldParse);
+}

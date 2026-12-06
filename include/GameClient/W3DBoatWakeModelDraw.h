@@ -35,7 +35,9 @@ protected:
 
 public:
 	Real m_unk0x0C;															// +0x0C xfer Real (version 2)
-	UnsignedByte m_unk0x10[12];											// +0x10; allocation size is 0x1C
+	UnsignedByte m_unk0x10;												// +0x10
+	UnsignedInt m_unk0x14;													// +0x14
+	UnsignedInt m_unk0x18;													// +0x18; allocation size is 0x1C
 };
 
 #endif

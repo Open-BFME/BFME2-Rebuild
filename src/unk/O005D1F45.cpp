@@ -37,4 +37,9 @@ int Rva005D1F45::rva005D1F45(IRegion2D *region, int)
 
 
 // FUNCTION: BFME2 0x005D1FD3 size=51 name=?rva005D1FD3@Rva005D1F45@@QAEHPAVGameMessage@@@Z evidence=?:placeholder tier=B hypothesis:K
-
+int Rva005D1F45::rva005D1FD3(GameMessage *msg)
+{
+	if (msg->getType() != GameMessage::MSG_MOUSE_RIGHT_CLICK)
+		return 0;
+	return rva005D1F45(const_cast<IRegion2D *>(&msg->getArgument(0)->pixelRegion), msg->getArgument(1)->integer);
+}

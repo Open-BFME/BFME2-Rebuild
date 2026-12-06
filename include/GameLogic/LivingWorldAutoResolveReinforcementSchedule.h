@@ -1,12 +1,16 @@
 ﻿#pragma once
 
+#include <map>
+
 class INI;
 
 class LivingWorldAutoResolveReinforcementSchedule
 {
 public:
 	void initFromINI(INI *ini);
-	int m_fields[4];
+	int getRoundForArmyNumber(int armyNumber);
+	_STL::map<int, int> m_rounds;
+	int m_armyNumberStride;
 };
 
 class LivingWorldAutoResolveReinforcementScheduleStoreData

@@ -2559,6 +2559,49 @@ void AIHordeEnterState::onExit(StateExitType status)
 }
 
 // FUNCTION: BFME2 0x003462E1 size=249 name=?update@AIHordeExitState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIHordeExitState::update()
+{
+	Object *member = getMachine()->getOwner();
+	Object *horde = getMachine()->getGoalObject();
+	if (member == NULL || horde == NULL)
+		return STATE_FAILURE;
+	AIUpdateInterface *hordeAI = horde->getAI();
+	if (hordeAI == NULL || hordeAI->getAiFreeToExit(member) != WAIT_TO_EXIT)
+	{
+		ContainModuleInterface *memberContain = member->getContain();
+		if (memberContain == NULL)
+			return STATE_FAILURE;
+		HordeContainInterface *memberHorde = memberContain->getHordeContainInterface();
+		if (memberHorde == NULL)
+			return STATE_FAILURE;
+		ContainModuleInterface *hordeContain = horde->getContain();
+		ExitInterface *exit = hordeContain ? hordeContain->getContainExitInterface() : NULL;
+		if (exit == NULL)
+			return STATE_FAILURE;
+		if (!exit->isExitBusy())
+		{
+			ExitDoorType exitDoor = exit->reserveDoorForExit(member->getTemplate(), member);
+			if (exitDoor == EXIT_DOOR_NONE)
+				return STATE_FAILURE;
+			BfmeAIExitDoorFlag = m_unk0x20;
+			exit->exitObjectViaDoor(member, exitDoor);
+			BfmeAIExitDoorFlag = false;
+			if (!memberHorde->rva0046AAB8())
+			{
+				if (member->getContainedBy() != NULL)
+					return STATE_CONTINUE;
+			}
+			else if (member->getContainedBy() != NULL)
+			{
+				BfmeAIExitDoorFlag = m_unk0x20;
+				exit->exitObjectViaDoor(member, exitDoor);
+				BfmeAIExitDoorFlag = false;
+			}
+			return STATE_SUCCESS;
+		}
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x003463DA size=173 name=?onEnter@AIGuardRetaliateState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIGuardRetaliateState::onEnter()

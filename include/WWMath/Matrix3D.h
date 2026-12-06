@@ -198,6 +198,7 @@ public:
 	void Rotate_Z(float s, float c);
 	// Uniform scale of the three axes (Zero Hour's matrix3d.h); the translation is untouched.
 	void Scale(float scale);
+	void Scale(float x, float y, float z);
 	// Pre-multiplying the rotation part (Zero Hour's matrix3d.h): retail expands all of them in place.
 	void In_Place_Pre_Rotate_X(float theta);	// the map's out-of-line copy: 0x000E9E27
 	void In_Place_Pre_Rotate_Y(float theta);	// the map's out-of-line copy: 0x000E9EF3
