@@ -3355,6 +3355,123 @@ void AIUpdateInterface::privateIdle(CommandSourceType cmdSource)
 }
 
 // FUNCTION: BFME2 0x0026D765 size=949 name=?privateMoveAwayFromUnit@AIUpdateInterface@@MAEXPAVObject@@PBVCoord3D@@W4CommandSourceType@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AIUpdateInterface::privateMoveAwayFromUnit(Object *unit, const Coord3D *position, CommandSourceType cmdSource)
+{
+	if (!unit || m_isAiDead || !getObject()->isMobile() || !vslot108())
+		return;
+
+	Object *obj = getObject();
+	if (obj->testStatus(OBJECT_STATUS_IN_FORMATION_TEMPLATE) && m_stateMachine->getCurrentStateID() == 0)
+	{
+		AIUpdateInterface *unitAI = unit->getAIUpdateInterface();
+		if (unitAI)
+			unitAI->m_canPathThroughUnits = true;
+		return;
+	}
+
+	Object *container = obj->getContainedBy();
+	if (container)
+	{
+		HordeContainInterface *horde = container->getHordeContainInterface();
+		if (horde && container->getAIUpdateInterface() && !container->getAIUpdateInterface()->rva00262D8F())
+		{
+			container->getAIUpdateInterface()->aiMoveAwayFromUnit(unit, position, cmdSource);
+			horde->hordeSlot116();
+			return;
+		}
+	}
+
+	const StateID moveOutOfTheWay = 26;
+	ObjectID id = unit->getID();
+	State *temporary = m_stateMachine->m_temporaryState;
+	StateID temporaryID = temporary ? temporary->getID() : INVALID_STATE_ID;
+	if (temporaryID == moveOutOfTheWay || m_stateMachine->getCurrentStateID() == moveOutOfTheWay)
+	{
+		if (m_unk0x198 == id)
+		{
+			if (m_unk0x3B8)
+				m_unk0x178 = TheGameLogic->getFrame() + 2 * BfmeLogicFramesPerSecond;
+			return;
+		}
+		if (m_unk0x19C == id)
+		{
+			if (m_unk0x3B8)
+				m_unk0x178 = TheGameLogic->getFrame() + 2 * BfmeLogicFramesPerSecond;
+			return;
+		}
+	}
+
+	m_unk0x19C = m_unk0x198;
+	m_unk0x198 = id;
+	Object *other = TheGameLogic->findObjectByID(m_unk0x19C);
+	Path *otherPath = NULL;
+	if (other && other->getAIUpdateInterface())
+		otherPath = other->getAIUpdateInterface()->getPath();
+
+	Path *unitPath = NULL;
+	if (unit->getAIUpdateInterface())
+		unitPath = unit->getAIUpdateInterface()->getPath();
+
+	m_unk0x3CF = true;
+	Path *newPath = TheAI->pathfinder()->GetMoveAwayFromPath(getObject(), unit, unitPath, other, otherPath);
+	if (!newPath && !m_canPathThroughUnits)
+	{
+		m_canPathThroughUnits = true;
+		newPath = TheAI->pathfinder()->GetMoveAwayFromPath(getObject(), unit, unitPath, other, otherPath);
+	}
+	m_unk0x3CF = false;
+	if (m_curLocomotor)
+		m_curLocomotor->rva001E4147(getObject());
+	if (!newPath)
+		return;
+
+	const Coord3D *firstGoal = m_stateMachine->m_goalPath.begin();
+	Int goalCount = m_stateMachine->m_goalPath.end() - firstGoal;
+	Coord3D goal = *m_stateMachine->getGoalPosition();
+	if (goalCount > 0)
+		goal = firstGoal[goalCount - 1];
+	Real dx = goal.x - position->x;
+	Real dy = goal.y - position->y;
+	Real dz = goal.z - position->z;
+	Real distanceSquared = dz * dz + dy * dy + dx * dx;
+	Real radius = unit->getMajorRadius();
+	Bool atGoal;
+	if (distanceSquared < radius * radius)
+		atGoal = true;
+	else
+	{
+		atGoal = false;
+		m_stateMachine->rva0033FCC8();
+	}
+
+	destroyPath();
+	m_path = newPath;
+	wakeUpNow();
+	if (atGoal)
+		m_stateMachine->setState(moveOutOfTheWay);
+	else
+		m_stateMachine->setTemporaryState(moveOutOfTheWay, 10 * BfmeLogicFramesPerSecond);
+
+	if (m_path)
+	{
+		Bool moveAllies = m_path->m_unk0x0D && !getObject()->getTemplate()->isKindOf(KINDOF_NO_COLLIDE);
+		obj = getObject();
+		const ThingTemplate *objectTemplate = obj->getTemplate();
+		AI *ai = TheAI;
+		if (objectTemplate->isKindOf(KINDOF_HORDE) && !ai->getAiData()->m_hordesWaitForHordes)
+			moveAllies = false;
+		if (objectTemplate->m_crushAllies || objectTemplate->isKindOf(KINDOF_PATH_THROUGH_INFANTRY))
+			moveAllies = true;
+		if (obj->testStatus(OBJECT_STATUS_RAMPAGING) || obj->testStatus(OBJECT_STATUS_FLEE_OFF_MAP) ||
+			obj->testModelConditionState(MODELCONDITION_132))
+			moveAllies = false;
+		if (moveAllies)
+		{
+			Pathfinder *pathfinder = ai->m_pathfinder;
+			pathfinder->MoveAllies(obj, m_path, obj->getCrushableLevel() >= 4);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0026DB1A size=623 name=?privateAttackPosition@AIUpdateInterface@@MAEXPBVCoord3D@@HW4CommandSourceType@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 // Zero Hour's privateAttackPosition in BFME 2's form: a weapon with a continue-attack range first looks for a target
