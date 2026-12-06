@@ -101,6 +101,7 @@ public:
 	LivingWorldBuilding *GetBuildingByIndex(Int index) const;
 	void rva003F076D();
 	Bool rva003F07CE();
+	Bool CanBuildBuilding(LivingWorldBuildPlot *plot, Int *reason);
 	LivingWorldBuildPlot *findBuildPlotByBuildingID(Int buildingID);
 	LivingWorldBuildPlot *rva003F088C(Int id) const;
 	LivingWorldBuilding *findBuildingByID(Int buildingID);
@@ -114,12 +115,16 @@ public:
 	void rva003F1CFE(Int buildingID, Bool flag);
 	void rva003F0FA3(void *request);			// Picks the list by the request's name
 	void rva003F209C();
+	void rva003F20B0();
+	void rva003F2106();
+	void rva003F1AFF(Int newOwner);
 	void rva003F20E5(Int turn, Int phase);
 	void rva003F2A8C(Int newOwner);
 	void rva003F2F24();
 	void SetupRegionOwnership();
 	void rva003F3708(Int destRegionID);
 	void rva003F3B4F();
+	void rva003F3F27();
 	void rva003F3F03(INI *ini);
 
 private:
@@ -131,7 +136,8 @@ private:
 public:
 	int m_regionID;					// +0x12C (LivingWorldRegionManager::findPendingBattleByRegionID 0x0020E53D compares it)
 	LivingWorldRegionManager *m_regionManager;
-	unsigned char m_unk0x134[0x13C - 0x134];
+	Int m_unk0x134;
+	Int m_unk0x138;
 	int m_ownerPlayerID;					// +0x13C (GetNumRegionsOwned 0x002E1001 compares it to the player ID)
 private:
 	unsigned char m_unk0x140[0x164 - 0x140];

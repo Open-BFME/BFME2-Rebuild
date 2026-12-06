@@ -24,6 +24,7 @@
 
 #include <vector>
 #include "GameClient/AptCallbackHost.h"
+#include "GameNetwork/GameInfo.h"
 #include "GameClient/MpGameSetupOwner.h"
 #include "Common/AsciiString.h"
 #include "Common/Vector.h"
@@ -103,7 +104,7 @@ public:
 	AsciiString get() const;											// 0x003821B9
 };
 // The game's rule copy (0x00381CED copies the panel's ten rule values into GameInfo's rules at +0x60; the map spells its owner Rva00381CED).
-class Rva00381CED
+class Rva00381CED : public GameInfo
 {
 public:
 	void rva00381CED(void *);											// 0x00381CED

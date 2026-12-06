@@ -137,3 +137,29 @@ public:
 	char m_pad0[0x18];
 	BuildingSite *m_site;
 };
+
+struct BuildingTemplateEntry
+{
+	char m_pad0[0x4];
+	Int m_templateID;
+};
+
+namespace StrategicInGameUI
+{
+class BuildBuildingButton
+{
+public:
+	virtual void slot00();
+	virtual void OnLeftClicked();
+	virtual void slot08();
+	virtual void slot0C();
+	virtual void slot10();
+	virtual void slot14();
+	virtual void slot18();
+	virtual Rva005E1753Result CreateHelp();
+
+	char m_pad4[0x14];
+	BuildingSite *m_site;
+	BuildingTemplateEntry *m_template;
+};
+}

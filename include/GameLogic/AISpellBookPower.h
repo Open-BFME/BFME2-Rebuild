@@ -23,8 +23,12 @@ public:
 	bool rva005EE8DD(const Coord3D *position, Object *object);
 	// A random unit vector on the ground plane.
 	void getRandomDirection(Coord3D *direction);
+	// Counts the largest cluster of allied archers around the four diagonal points at the power's range from the object.
+	UnsignedInt rva005D91D2(Object *object);
 
-	unsigned char m_unk0x04[0x24];	// +0x04
+	unsigned char m_unk0x04[0x10];	// +0x04
+	Real m_range;					// +0x14
+	unsigned char m_unk0x18[0x10];	// +0x18
 };
 // SIZE 0x28
 

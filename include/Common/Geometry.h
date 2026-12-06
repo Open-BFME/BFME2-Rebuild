@@ -120,6 +120,8 @@ public:
 	void setShapesActiveExcept(const AsciiString &name, Bool active);
 	// 0x006BF3C0: sets the named shape on or off (GateOpenAndCloseBehavior 0x0049924B, 0x004992D5; the map still spells the class BfmeObjF9).
 	void setFlag(const AsciiString &name, char flag);
+	// 0x006BE560: sets the enable flag of the shape at an index (nothing happens for an index outside the list).
+	void setFlag(Int index, char flag);
 	Int getNumShapes() const { return (Int)m_shapes.size(); }
 
 	Bool m_isSmall;										// 0x04 (parseGeometryIsSmall)

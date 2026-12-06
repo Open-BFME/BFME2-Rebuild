@@ -12,9 +12,20 @@ class ArmySummaryListener;
 // Native copies increment entry +0xB0 and release the +0xAC base.
 typedef AptRef<ArmySummaryEntry> ArmySummaryEntryRef;
 
+// The listener registry at ArmySummary +0x04.
+class ArmySummaryListenerList
+{
+public:
+	ArmySummaryListenerList() : m_listenerIndex(-1) {}	// 0x00330757
+
+private:
+	_STL::vector<ArmySummaryListener *> m_listeners;	// notified by 0x0040D8B8/0x0040D8D6
+	Int m_listenerIndex;	// 0x0040D487 saves and advances the active callback index
+};
+
 // Snapshot table 0x008394F0. The 0x68-byte array stride is used by
 // LivingWorldBattle's copy at 0x003F5A06.
-class ArmySummary : public Snapshot
+class ArmySummary : public Snapshot, public ArmySummaryListenerList
 {
 public:
 	ArmySummary();	// 0x0040E3EE
@@ -42,8 +53,6 @@ private:
 		ArmySummaryEntryRef entry;	// 0x0040CBD7 copies this reference
 	};
 
-	_STL::vector<ArmySummaryListener *> m_listeners;	// +0x04, notified by 0x0040D8B8/0x0040D8D6
-	Int m_listenerIndex;	// +0x10, 0x0040D487 saves and advances the active callback index
 	Bool m_unk0x14;	// xfer transfers a Bool
 	AsciiString m_armyName;	// +0x18, GetArmyNameByID 0x0040D34C
 	Int m_livingWorldArmyID;	// +0x1C, XferLivingWorldArmyID 0x00318D1E

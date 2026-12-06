@@ -328,6 +328,12 @@ void GeometryInfo::calcPitches(const Coord3D &thisPos, const GeometryInfo &that,
 
 // FUNCTION: BFME2 0x006BE560 size=56 name=?setFlag@Rva006BE560Owner@@QAEXHD@Z evidence=?:placeholder tier=A
 
+void GeometryInfo::setFlag(Int index, char flag)
+{
+	if (index >= 0 && index < m_shapes.size())
+		m_shapes[index].m_flag = (Bool &)flag;
+}
+
 // FUNCTION: BFME2 0x006BE5A0 size=101 name=?rva0087ED00@GeometryShape@@QBEMXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x006BE610 size=228 name=?rva0087ED70@GeometryShape@@QBEMXZ evidence=?:placeholder tier=A

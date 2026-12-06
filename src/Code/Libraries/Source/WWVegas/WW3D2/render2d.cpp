@@ -117,6 +117,11 @@ Render2DRawArray::~Render2DRawArray()
 	free(Data);
 }
 
+Render2DClass::VertexArray::~VertexArray()
+{
+	free(Data);
+}
+
 // FUNCTION: BFME2 0x00118CB0 size=8 name=?disable@Rva00118CB0DwordSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 void Render2DRawArray::Reset_Active()
 {
@@ -180,6 +185,9 @@ Render2DClass::Batch::Batch(const Batch &other) :
 }
 
 // FUNCTION: BFME2 0x00119D00 size=101 name=??1Render2DClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+Render2DClass::~Render2DClass()
+{
+}
 
 // FUNCTION: BFME2 0x00119F00 size=317 name=?Reset@Render2DClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 

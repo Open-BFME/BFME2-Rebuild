@@ -5,9 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Apt/AptInGameSideCommandBar.h"
+
 // FUNCTION: BFME2 0x00528240 size=16 name=?OnFadeInComplete@Impl@AptInGameSideCommandBar@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptInGameSideCommandBar::Impl::OnFadeInComplete(const char*)
+{
+	if (m_state == 2)
+		m_state = 3;
+}
 
 // FUNCTION: BFME2 0x00528250 size=20 name=?OnFadeOutComplete@Impl@AptInGameSideCommandBar@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptInGameSideCommandBar::Impl::OnFadeOutComplete(const char*)
+{
+	if (m_state == 4)
+	{
+		m_fadeFlag = 0;
+		m_state = 1;
+	}
+}
 
 // FUNCTION: BFME2 0x00528264 size=15 name=?rva00528264@Rva00528264@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

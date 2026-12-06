@@ -13,6 +13,7 @@ public:
 	void OfficialSite(const char *);
 	void GameSpy(const char *);
 	void ServiceTerms(const char *);
+	void CancelLogin(const char *);
 };
 
 class AptOnlineLogin : public AptOnlineScreen

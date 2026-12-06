@@ -176,6 +176,23 @@ void ArmySummary::rva0040CA3A(Int seconds)
 // FUNCTION: BFME2 0x0040E0C5 size=38 name=?rva0040E0C5@Rva0040CFFF@@UAE_NPAURva0040E0C5Arg@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040E3EE size=165 name=??0ArmySummary@@QAE@XZ evidence=N:ledger tier=A
+ArmySummary::ArmySummary()
+	: m_unk0x14(false),
+	  m_armyName(AsciiString::TheEmptyString),
+	  m_livingWorldArmyID(0),
+	  m_armyBanner(AsciiString::TheEmptyString),
+	  m_unk0x24(0xFF000000),
+	  m_unk0x28(0xFF000000),
+	  m_reinforcementState(1),
+	  m_reinforcementDelayFrames(0),
+	  m_engageEndFrame(0),
+	  m_engageStartFrame(0),
+	  m_nextEntryID(1),
+	  m_unk0x60(0)
+{
+	m_unk0x58.x = 0.0f;
+	m_unk0x58.y = 0.0f;
+}
 
 // FUNCTION: BFME2 0x0040E493 size=6 name=?GetSnapshotName@ArmySummary@@UBEPBDXZ evidence=N:ledger tier=A
 const char *ArmySummary::GetSnapshotName() const

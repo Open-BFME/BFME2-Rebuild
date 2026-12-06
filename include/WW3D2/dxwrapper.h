@@ -131,6 +131,7 @@ class DXWrapper
 	static void Draw_Sorting_IB_VB(unsigned primitive_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count);	// 0x0011D710
 	static void Get_Render_Target_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00121860
 	static void Draw(unsigned primitive_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count, bool wait_for_back_buffer = false);	// 0x001203C0
+	static void Compute_Caps(WW3DFormat display_format);	// 0x001207B0
 
 public:
 	static bool Init(void *hwnd, bool lite = false);										// 0x00125620

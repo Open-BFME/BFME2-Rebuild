@@ -1,6 +1,7 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0006607A name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include <math.h>
 #include <vector>
 // FUNCTION: BFME2 0x0006607A size=17 name=?rva0006607A@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0006608B size=14 name=??B_Bit_reference@_STL@@QBE_NXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -20,4 +21,9 @@ bool InstantiateBitHelpers(_STL::_Bit_reference &a, _STL::_Bit_reference &b, _ST
     i._M_bump_down();
     i._M_advance(3);
     return bool(a) && i._M_subtract(j) && i != j;
+}
+
+float TanFloat(float x)
+{
+    return (float)tan((double)x);
 }

@@ -8,6 +8,8 @@
 #include <vector>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
+#include "Common/Region2D.h"
+#include "GameClient/InGameCommandButtonHelp.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/SphereClass.h"
 class Xfer;
@@ -43,12 +45,14 @@ public:
   void updateShrubFades();
   void updateShrubFade(Int index);
   void removeShrub(Int id);
+  Int getPartitionBucket(const FloatPair *pos);
   void setCullCameras(const std::vector<CameraClass *> &cameras);
 
   enum { MAX_SHRUBS = 2000, MAX_TYPES = 64 };
   enum { DELETED_SHRUB_TYPE = -2 };
 
-  UnsignedByte m_vegetationBase[0x1958 - 0x4];		// +0x4 W3DVegetationBufferBase storage
+  UnsignedByte m_vegetationBase[0x1948 - 0x4];		// +0x4 W3DVegetationBufferBase storage
+  Region2D m_bounds;					// +0x1948
   TShrub m_shrubs[MAX_SHRUBS];				// +0x1958
   Int m_numShrubs;					// +0x4FB58
   Bool m_anythingChanged;				// +0x4FB5C
@@ -66,6 +70,7 @@ public:
 };
 #pragma pack(pop)
 typedef char TShrubSize[(sizeof(TShrub) == 0xA0) ? 1 : -1];
+typedef char W3DShrubBuffer_off_m_bounds[(offsetof(W3DShrubBuffer, m_bounds) == 0x1948) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_shrubs[(offsetof(W3DShrubBuffer, m_shrubs) == 0x1958) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_numShrubs[(offsetof(W3DShrubBuffer, m_numShrubs) == 0x4FB58) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_cullCameras[(offsetof(W3DShrubBuffer, m_cullCameras) == 0x4FB60) ? 1 : -1];

@@ -1744,6 +1744,11 @@ IDirect3DTexture9 *_Create_DX8_Texture(unsigned width, unsigned height, D3DFORMA
 }
 
 // FUNCTION: BFME2 0x001207B0 size=152 name=?Rva001207B0Init@@YAXPAX@Z evidence=?:placeholder tier=A
+void DXWrapper::Compute_Caps(WW3DFormat display_format)
+{
+	delete CurrentCaps;
+	CurrentCaps = new DX8Caps(_Get_D3D8(), D3DDevice, display_format, Get_Current_Adapter_Identifier());
+}
 
 // FUNCTION: BFME2 0x00120850 size=228 name=?Set_Render_Target_With_Z@DXWrapper@@SAXPAVTextureClass@@PAVZTextureClass@@@Z evidence=N:ledger tier=A
 

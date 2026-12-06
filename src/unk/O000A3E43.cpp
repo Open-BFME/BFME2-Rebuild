@@ -7,8 +7,16 @@
 // FUNCTION: BFME2 0x000A3DFB size=24 name=?input@Rva000A4328Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x000A3E13 size=24 name=?system@Rva000A4328Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x000A3E43 size=6 name=?Rva000A3E43Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+int Rva000A3E43Get()
+{
+	return 0x48F7C9;
+}
 
 // FUNCTION: BFME2 0x000A3E49 size=6 name=?Rva000A3E49Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+int Rva000A3E49Get()
+{
+	return 0x48F803;
+}
 
 // FUNCTION: BFME2 0x000A3E4F size=274 name=?drawRadioButtonText@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

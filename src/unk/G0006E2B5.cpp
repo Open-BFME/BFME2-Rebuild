@@ -3,11 +3,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "WWMath/Vector3.h"
 #include <math.h>
+#include "Rva0006E2B5ByteSlot.h"
+#include "Rva0006E52A.h"
+#include "Rva0006E567.h"
 
 static __forceinline float ColorMax(float a, float b) { return (a > b) ? a : b; }
 static __forceinline float ColorMin(float a, float b) { return (a < b) ? a : b; }
 
 // FUNCTION: BFME2 0x0006E2B5 size=13 name=?set@Rva0006E2B5ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva0006E2B5ByteSlot::set(unsigned char value)
+{
+	m_value = value;
+}
 // FUNCTION: BFME2 0x0006E2C2 size=277 name=?RGB_To_HSV@@YAXAAVVector3@@ABV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void RGB_To_HSV(Vector3 &hsv, const Vector3 &rgb)
 {
@@ -71,4 +78,25 @@ void HSV_To_RGB(Vector3 &rgb, const Vector3 &hsv)
 	}
 }
 // FUNCTION: BFME2 0x0006E52A size=61 name=?rva0006E52A@Rva0006E52A@@QAEXPAVRva0006E52AObj@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva0006E52A::rva0006E52A(Rva0006E52AObj *obj, int index)
+{
+	if (m_count < index + 1)
+		m_count = index + 1;
+	if (obj)
+		obj->addRef();
+	if (m_slots[index])
+		m_slots[index]->release();
+	m_slots[index] = obj;
+}
 // FUNCTION: BFME2 0x0006E567 size=57 name=?rva0006E567@Rva0006E567@@QAEXPAVRva0006E567Obj@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva0006E567::rva0006E567(Rva0006E567Obj *obj, int index)
+{
+	if (m_count >= index + 1)
+	{
+		if (obj)
+			obj->addRef();
+		if (m_slots[index])
+			m_slots[index]->release();
+		m_slots[index] = obj;
+	}
+}

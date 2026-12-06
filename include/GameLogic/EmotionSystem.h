@@ -23,6 +23,7 @@ public:
 	EmotionTrackerUpdateEntry *findNugget(const AsciiString &name);
 	void AddEmotionNuggetTemplate(EmotionTrackerUpdateEntry *entry);
 	void RegisterScaryObject(Object *object);
+	Bool UnregisterScaryObject(Object *object);
 
 private:
 	_STL::vector<EmotionTrackerUpdateEntry *> m_templates;	// +0x0C, findNugget and AddEmotionNuggetTemplate

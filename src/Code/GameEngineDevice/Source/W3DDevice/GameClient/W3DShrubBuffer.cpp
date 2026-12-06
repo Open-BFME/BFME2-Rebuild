@@ -7,7 +7,23 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "Draft/W3DShrubBuffer.h"
 #include "GameLogic/PartitionManager.h"
+#include "WWMath/FloatToLong.h"
+#include <math.h>
+
+#define REAL_TO_INT_FLOOR(x) (Float_To_Long(floorf(x)))
 // FUNCTION: BFME2 0x000E6EF0 size=216 name=?getPartitionBucket@W3DShrubBuffer@@QAEHPBUFloatPair@@@Z evidence=N:ledger tier=B hypothesis:K
+Int W3DShrubBuffer::getPartitionBucket(const FloatPair *pos)
+{
+	Real x = pos->x;
+	Real y = pos->y;
+	if (x < m_bounds.lo.x) x = m_bounds.lo.x;
+	if (y < m_bounds.lo.y) y = m_bounds.lo.y;
+	if (x > m_bounds.hi.x) x = m_bounds.hi.x;
+	if (y > m_bounds.hi.y) y = m_bounds.hi.y;
+	Int xIndex = REAL_TO_INT_FLOOR((x / (m_bounds.hi.x - m_bounds.lo.x)) * (50 - 0.1f));
+	Int yIndex = REAL_TO_INT_FLOOR((y / (m_bounds.hi.y - m_bounds.lo.y)) * (50 - 0.1f));
+	return yIndex * 50 + xIndex;
+}
 
 // FUNCTION: BFME2 0x000E6FC8 size=27 name=?rva000E6FC8@Rva000E6FC8@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

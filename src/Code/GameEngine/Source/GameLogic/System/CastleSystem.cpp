@@ -37,6 +37,26 @@
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/SkirmishAI/SkirmishAI.h"
 
+// Retail releases every container buffer through the game's own deallocator, an
+// out-of-line function the compiler cannot see through, so ~CastleBehavior frees
+// each buffer inline.
+void __cdecl Rva00030830GameFree(ObjectID *);
+void __cdecl Rva00030830GameFree(PolygonTrigger **);
+
+namespace _STL
+{
+template <> _Vector_base<ObjectID, allocator<ObjectID> >::~_Vector_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+template <> _Vector_base<PolygonTrigger *, allocator<PolygonTrigger *> >::~_Vector_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+}
+
 extern KindOfMaskType KINDOFMASK_NONE;
 extern const StaticNameKey TheKey_objectBaseName;
 
@@ -860,6 +880,10 @@ NameKeyType CastleBehavior::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x0039857D size=225 name=??1CastleBehavior@@UAE@XZ evidence=N:ledger
+CastleBehavior::~CastleBehavior()
+{
+	clearPackedList();
+}
 
 // FUNCTION: BFME2 0x0039865E size=145 name=?rva0039865E@CastleBehavior@@QAEXPAVPolygonTrigger@@@Z evidence=?:placeholder
 

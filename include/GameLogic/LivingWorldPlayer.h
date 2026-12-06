@@ -39,6 +39,7 @@ public:
 	bool rva0020E312(const LivingWorldPlayer *other) const;	// 0x0020E312: the negation of rva002E071E
 	bool rva002E0687() const;				// 0x002E0687: whether this is the campaign's local player
 	bool rva002E071E(const LivingWorldPlayer *other) const;	// 0x002E071E
+	int rva002E0BC0(int playerID);			// 0x002E0BC0
 	void MarkUnitsForUpgrades(LivingWorldRegion *region);
 	bool rva002E0AEA();					// true when one of m_armies reports its byte flag
 	bool rva002E0B30();					// 0x002E0B30 (LivingWorldLogic::rva002B4B83 calls it for each player)
