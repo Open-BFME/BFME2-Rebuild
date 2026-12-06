@@ -178,7 +178,9 @@ public:
 	// test the byte at +0x44 before asking about a bridge.
 	Bool anyBridgesDamageStatesChanged() const { return m_bridgeDamageStatesChanged; }
 
-	Int m_unk0x18[3];							// +0x18 (W3DTerrainLogic's ctor clears +0x18 again)
+	Int m_unk0x14;								// +0x14
+	Int m_mapDX;								// +0x18 (Zero Hour's name; W3DTerrainLogic's ctor clears it again, reset zeroes it)
+	Int m_mapDY;								// +0x1C (Zero Hour's name; reset zeroes it)
 	Int m_unk0x24[3];							// +0x24
 	unsigned char m_unk0x30[0xC];				// +0x30 a vector
 	Int m_unk0x3C;								// +0x3C
