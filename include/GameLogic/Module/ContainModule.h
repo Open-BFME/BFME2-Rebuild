@@ -35,6 +35,7 @@
 #include "GameLogic/ContainmentListView.h"
 
 class Object;
+class ObjectFilter;
 class OpenContain;
 class TunnelContain;
 class Player;
@@ -124,9 +125,9 @@ public:
 	virtual void containSlot66() = 0;
 	virtual void containSlot67() = 0;
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags) = 0;	// 68
-	// 69: the contained count. Unsigned: ScriptConditions::evaluateIsBuildingEmpty
+	// 69: the contained count, optionally restricted to objects that pass the filter. Unsigned: ScriptConditions::evaluateIsBuildingEmpty
 	// 0x003E4079 tests it with `xor ecx,ecx; cmp ecx,eax; sbb` (0 < count, unsigned).
-	virtual UnsignedInt getCount(bool) = 0;
+	virtual UnsignedInt getCount(const ObjectFilter *filter) = 0;
 	virtual ContainmentListView getList() = 0;								// 70
 	virtual ContainmentListView containSlot71() = 0;
 	virtual const Object *friend_getRider() const = 0;	// 72: RiderChangeContain 0x0047EA26 (ledger name); Object::clearDisabled / setDisabledUntil use the result as the rider; OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0

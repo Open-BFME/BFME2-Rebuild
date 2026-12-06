@@ -16,6 +16,7 @@
 #include "WWMath/FloatToLong.h"
 #include "Common/GameType.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/ExperienceTracker.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Weapon.h"
 #include "GameLogic/WeaponBonus.h"
@@ -28,6 +29,7 @@
 #include "Common/GlobalData.h"
 #include "Common/DisabledTypes.h"
 #include "GameLogic/AI.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "Common/Player.h"
 #include "GameLogic/WeaponStore.h"
@@ -629,6 +631,23 @@ void Weapon::processRequestAssistance(const Object *source, Object *victim)
 // FUNCTION: BFME2 0x002C9E48 size=2315 name=?calcProjectileLaunchPosition@Weapon@@SAXPBVObject@@W4WeaponSlotType@@HAAVMatrix3D@@AAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002CA753 size=187 name=?positionProjectileForLaunch@Weapon@@SAXPAVObject@@PBV2@W4WeaponSlotType@@H@Z evidence=N:ledger tier=A
+void Weapon::positionProjectileForLaunch(Object *projectile, const Object *launcher,
+	WeaponSlotType slot, Int barrel)
+{
+	if (launcher == NULL)
+	{
+		TheGameLogic->destroyObject(projectile);
+		return;
+	}
+
+	Matrix3D transform(true);
+	Coord3D position;
+	calcProjectileLaunchPosition(launcher, slot, barrel, transform, position);
+	projectile->getDrawable()->setDrawableHidden(false);
+	projectile->setTransformMatrix(&transform);
+	projectile->setPosition(&position);
+	projectile->getExperienceTracker()->setExperienceSink(launcher->getID());
+}
 
 // FUNCTION: BFME2 0x002CA80E size=14 name=?parseWeaponBonusSet@WeaponBonusSet@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void WeaponBonusSet::parseWeaponBonusSet(INI *ini, void * /*instance*/, void *store, const void * /*userData*/)
@@ -854,6 +873,83 @@ void WeaponTemplate::addNugget(WeaponEffectNugget *nugget)
 }
 
 // FUNCTION: BFME2 0x002CBA7C size=377 name=?shouldProjectileCollideWith@WeaponTemplate@@QBE_NPBVObject@@00W4ObjectID@@@Z evidence=N:ledger tier=A
+Bool WeaponTemplate::shouldProjectileCollideWith(const Object *source, const Object *projectile,
+	const Object *thing, ObjectID intendedVictimID) const
+{
+	enum ProjectileCollision
+	{
+		COLLIDE_ALLIES = 1 << 0,
+		COLLIDE_ENEMIES = 1 << 1,
+		COLLIDE_NEUTRAL = 1 << 2,
+		COLLIDE_STRUCTURES = 1 << 3,
+		COLLIDE_SHRUBBERY = 1 << 4,
+		COLLIDE_PROJECTILES = 1 << 5,
+		COLLIDE_WALLS = 1 << 6,
+		COLLIDE_SMALL_MISSILES = 1 << 7,
+		COLLIDE_BALLISTIC_MISSILES = 1 << 8,
+		COLLIDE_CONTROLLED_STRUCTURES = 1 << 9,
+		COLLIDE_MONSTERS = 1 << 10
+	};
+
+	if (projectile == NULL || thing == NULL)
+		return false;
+	if (intendedVictimID == thing->getID())
+		return true;
+	if (source != NULL)
+	{
+		if (source == thing || source->m_containedBy == thing)
+			return false;
+		if (rva002CA9CA(DAMAGE_FLAME, source->getCurrentWeapon()) && thing->testStatus(OBJECT_STATUS_BURNED))
+			return false;
+	}
+
+	AIUpdateInterface *ai = thing->getAI();
+	if (ai != NULL && ai->getSneakyTargetingOffset(NULL))
+		return false;
+
+	UnsignedInt requiredMask = 0;
+	Relationship relationship = projectile->getRelationship(thing);
+	if (relationship == ALLIES)
+		requiredMask = COLLIDE_ALLIES;
+	else if (relationship == ENEMIES)
+		requiredMask = COLLIDE_ENEMIES;
+	else if (relationship == NEUTRAL)
+		requiredMask = COLLIDE_NEUTRAL;
+
+	if (thing->getTemplate()->m_kindof.m_bits[KINDOF_STRUCTURE >> 5] & (1u << (KINDOF_STRUCTURE & 31)))
+	{
+		Player *projectilePlayer = projectile->getControllingPlayer();
+		if (thing->getControllingPlayer() == projectilePlayer)
+			requiredMask |= COLLIDE_CONTROLLED_STRUCTURES;
+		else
+			requiredMask |= COLLIDE_STRUCTURES;
+	}
+
+	const ThingTemplate *thingTemplate = thing->getTemplate();
+	if (thingTemplate->m_kindof.m_bits[KINDOF_SHRUBBERY >> 5] & (1u << (KINDOF_SHRUBBERY & 31)))
+		requiredMask |= COLLIDE_SHRUBBERY;
+	if (thingTemplate->m_kindof.m_bits[KINDOF_PROJECTILE >> 5] & (1u << (KINDOF_PROJECTILE & 31)))
+		requiredMask |= COLLIDE_PROJECTILES;
+	if (thingTemplate->m_fenceWidth > 0.0f)
+		requiredMask |= COLLIDE_WALLS;
+	if (thingTemplate->m_kindof.m_bits[KINDOF_SMALL_MISSILE >> 5] & (1u << (KINDOF_SMALL_MISSILE & 31)))
+		requiredMask |= COLLIDE_SMALL_MISSILES;
+	if (thingTemplate->m_kindof.m_bits[KINDOF_BALLISTIC_MISSILE >> 5] & (1u << (KINDOF_BALLISTIC_MISSILE & 31)))
+		requiredMask |= COLLIDE_BALLISTIC_MISSILES;
+	if (thingTemplate->m_kindof.m_bits[KINDOF_MONSTER >> 5] & (1u << (KINDOF_MONSTER & 31)))
+		requiredMask |= COLLIDE_MONSTERS;
+
+	if (!(m_collideMask & requiredMask))
+		return false;
+	if ((thingTemplate->m_kindof.m_bits[KINDOF_WALK_ON_TOP_OF_WALL >> 5] & (1u << (KINDOF_WALK_ON_TOP_OF_WALL & 31)))
+		&& intendedVictimID != INVALID_ID)
+	{
+		Object *victim = TheGameLogic->findObjectByID(intendedVictimID);
+		if (victim != NULL && victim->rva0028B511() > 1)
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002CBBF5 size=1561 name=?fireWeaponTemplate@WeaponTemplate@@QAEXPAVObject@@HHH0HPBVCoord3D@@ABVWeaponBonus@@_NPAVWeapon@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -985,6 +1081,19 @@ returnCachedStatus:
 // FUNCTION: BFME2 0x002CC4DD size=155 name=?prepareProjectileStreamForFiring@Weapon@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002CC578 size=105 name=?getRemainingAmmo@Weapon@@QBEI_N@Z evidence=N:ledger tier=A
+UnsignedInt Weapon::getRemainingAmmo(Bool hideWhileReloading) const
+{
+	if (getTemplate()->m_projectileFilterInContainer.isValid())
+	{
+		Object *owner = TheGameLogic->findObjectByID(m_ownerID);
+		ContainModuleInterface *contain = owner != NULL ? owner->getContain() : NULL;
+		if (contain != NULL)
+			return contain->getCount(&getTemplate()->m_projectileFilterInContainer);
+	}
+	if (hideWhileReloading && computeStatus(NULL) == RELOADING_CLIP)
+		return 0;
+	return m_ammoInClip;
+}
 
 // FUNCTION: BFME2 0x002CC5E1 size=106 name=?parseDamageNugget@@YAXPAVINI@@PAVWeaponTemplate@@@Z evidence=N:ledger tier=A
 void parseDamageNugget(INI *ini, WeaponTemplate *tmpl)

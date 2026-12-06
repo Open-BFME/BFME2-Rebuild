@@ -116,7 +116,7 @@ public:
 	virtual Bool isImmuneToClearBuildingAttacks() const { return true; }
 	virtual Int getContainMax() const;			// Forwards to the controlling player's tunnel tracker (Player +0x2E8)
 	virtual ContainmentListView getList();		// 0x0047DE12: ContainModuleInterface slot 70 (the primary-this twin at 0x0047DD0F is not a table entry we write)
-	virtual UnsignedInt getCount(bool);			// 0x0047DDD9: ContainModuleInterface slot 69; ignores its argument and asks the tracker for the full count
+	virtual UnsignedInt getCount(const ObjectFilter *filter);			// 0x0047DDD9: ContainModuleInterface slot 69; ignores its argument and asks the tracker for the full count
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
 	virtual void addToContainList(Object *obj);	// ContainModuleInterface slot 40 (this at +0x20); the controlling player's tunnel tracker takes it
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// Slot 68 (the map spells the callback (void *, void *))

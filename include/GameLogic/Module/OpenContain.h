@@ -215,7 +215,7 @@ public:
 	virtual void containSlot66();
 	virtual void containSlot67();
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// 0x004635EC
-	virtual UnsignedInt getCount(bool);											// 0x00462DE0
+	virtual UnsignedInt getCount(const ObjectFilter *filter);											// 0x00462DE0
 	virtual ContainmentListView getList();								// 0x004647D8
 	virtual ContainmentListView containSlot71();
 	virtual const Object *friend_getRider() const { return 0; }	// 72: the shared `xor eax,eax; ret` 0x000D43D0

@@ -147,7 +147,7 @@ Bool TunnelContain::isValidContainerFor(Object *obj, Bool checkCapacity, Bool fl
 }
 
 // FUNCTION: BFME2 0x0047DDD9 size=38 name=?rva0047DDD9@TunnelContain@@UAEHPAX@Z evidence=?:placeholder tier=A
-UnsignedInt TunnelContain::getCount(bool)
+UnsignedInt TunnelContain::getCount(const ObjectFilter *)
 {
 	Player *player = getObject()->getControllingPlayer();
 	if (player)
