@@ -209,6 +209,7 @@ public:
     void rva0031D64F();
     bool rva0031E068(Player *, int);
     CommandSet *rva0031E8D5(const AsciiString &, int);
+    CommandSet *newCommandSet(const AsciiString &name);	// 0x00406D95: Zero Hour's newCommandSet; rva0031E8D5(name, 1) allocates and registers the set
     void rva00405D77();
     CommandSet *rva00406D95(const AsciiString &);
     void rva004C1B60(GameWindow *, void *);

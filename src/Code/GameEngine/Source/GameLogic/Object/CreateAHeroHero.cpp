@@ -37,6 +37,10 @@ File *__cdecl Rva004097AFWorker(const AsciiString &name, bool systemFile, int ac
 // FUNCTION: BFME2 0x00406D67 size=39 name=?rva00406D67@Rva00406D67@@QAEPAV1@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00406D8E size=7 name=?get@Rva00406D8ELeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00406D95 size=14 name=?rva00406D95@ControlBar@@QAEPAVCommandSet@@ABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+CommandSet *ControlBar::newCommandSet(const AsciiString &name)
+{
+	return rva0031E8D5(name, 1);
+}
 // FUNCTION: BFME2 0x00406DE3 size=63 name=?rva00406DE3RollChance@@YA_NXZ evidence=?:placeholder
 // Retail 0x00406DE3 (WorldBuilder pairs it unnamed, CreateAHeroHero.cpp line 160):
 // a client-side random percent roll against the manager's chance. The file
