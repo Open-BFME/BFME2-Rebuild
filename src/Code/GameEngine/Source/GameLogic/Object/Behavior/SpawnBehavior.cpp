@@ -4,15 +4,22 @@
 // Tier B; object=O0045F2F8 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unproven right=unknown-rows
+// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <string.h>
 #include "GameLogic/Module/SpawnBehavior.h"
 #include "GameLogic/Module/SpawnBehaviorModuleData.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/ThingFactory.h"
 #include "Common/AsciiString.h"
+#include "Common/CreateMask.h"
+#include "Common/PlayerList.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/GameClient.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ExitInterface.h"
 #include "GameLogic/Module/SlavedUpdateInterface.h"
 #include "GameLogic/Module/DieMuxData.h"
 #include "GameLogic/Module/BehaviorModule.h"
@@ -351,6 +358,116 @@ Bool SpawnBehavior::reclaimOrphanSpawn()
 }
 
 // FUNCTION: BFME2 0x0045FA57 size=676 name=?createSpawn@SpawnBehavior@@AAE_NXZ evidence=N:ledger
+Bool SpawnBehavior::createSpawn()
+{
+	Object *parent = getObject();
+	const SpawnBehaviorModuleData *md = static_cast<const SpawnBehaviorModuleData *>(m_moduleData);
+
+	ExitInterface *exitInterface = parent->getObjectExitInterface();
+	if (exitInterface == NULL)
+		return FALSE;
+
+	ExitDoorType exitDoor = exitInterface->reserveDoorForExit(NULL, NULL);
+	if (exitDoor == EXIT_DOOR_NONE)
+		return FALSE;
+
+	m_spawnTemplate = TheThingFactory->findTemplate(*m_unk0x60);
+
+	if (md->m_respectCommandLimit && m_spawnTemplate) {
+		Player *player = parent->getControllingPlayer();
+		if (player) {
+			Command *command = player->getCommandPoints();
+			if (command) {
+				Int cost = m_spawnTemplate->m_commandPoints;
+				if (command->rva002A7548(1) < cost)
+					return FALSE;
+			}
+		}
+	}
+
+	CreateMask mask;
+	memset(&mask, 0, sizeof(mask));
+	Object *newSpawn = TheThingFactory->newObject(m_spawnTemplate, parent->getTeam(), &mask, (ObjectID)0);
+
+	newSpawn->getControllingPlayer()->onUnitCreated(parent, newSpawn);
+
+	if (md->m_spawnInsideBuilding) {
+		AIUpdateInterface *ai = newSpawn->getAI();
+		if (ai)
+			ai->ignoreObstacle(parent);
+	}
+
+	if (newSpawn->getDrawable()) {
+		if (parent->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex()) >= 3)
+			newSpawn->getDrawable()->setFullyObscuredByShroud(true);
+
+		newSpawn->getDrawable()->fadeIn((UnsignedInt)(md->m_fadeInTime * BfmeClientFramesPerMillisecond));
+	}
+
+	++m_unk0x60;
+	if (m_unk0x60 == md->m_spawnTemplateName.end())
+		m_unk0x60 = md->m_spawnTemplateName.begin();
+
+	newSpawn->setProducer(parent);
+
+	for (BehaviorModule **module = newSpawn->m_behaviors; *module; ++module) {
+		SlavedUpdateInterface *slaved = (*module)->getSlavedUpdateInterface();
+		if (slaved != NULL) {
+			slaved->onEnslave(parent);
+			break;
+		}
+	}
+
+	Int newSpawnId = newSpawn->getID();
+	m_slaves.push_back(newSpawnId);
+
+	if (md->m_exitByBudding) {
+		Bool barracksExitSuccess = FALSE;
+		if (m_unk0x5C > 0) {
+			Object *barracks = TheGameLogic->findObjectByID(parent->getProducerID());
+			if (barracks && (barracks->getTemplate()->m_kindof.m_bits[0] & (1u << KINDOF_STRUCTURE))) {
+				ExitInterface *barracksExit = barracks->getObjectExitInterface();
+				if (barracksExit) {
+					ExitDoorType barracksDoor = barracksExit->reserveDoorForExit(NULL, NULL);
+					barracksExit->exitObjectViaDoor(newSpawn, barracksDoor);
+					newSpawn->setProducer(parent);
+					--m_unk0x5C;
+					barracksExitSuccess = TRUE;
+				}
+			}
+		}
+
+		if (!barracksExitSuccess) {
+			Object *budHost = NULL;
+			Real closest = 999999.9f;
+			for (_STL::list<Int>::iterator iter = m_slaves.begin(); iter != m_slaves.end(); ++iter) {
+				Object *curSpawn = TheGameLogic->findObjectByID((ObjectID)*iter);
+				if (curSpawn) {
+					if (curSpawn == newSpawn)
+						continue;
+					Real distSq = curSpawn->rva002615E3(parent->getPosition());
+					if (distSq < closest) {
+						closest = distSq;
+						budHost = curSpawn;
+					}
+				}
+			}
+			exitInterface->exitObjectByBudding(newSpawn, budHost);
+		}
+	} else {
+		exitInterface->exitObjectViaDoor(newSpawn, exitDoor);
+	}
+
+	if (md->m_oneShot)
+		--m_unk0x3C;
+
+	if (m_unk0x54 == -1)
+		m_unk0x54 = 1;
+	else
+		++m_unk0x54;
+
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x0045FCFB size=164 name=?onSpawnDeath@SpawnBehavior@@UAEXW4ObjectID@@PAVDamageInfo@@@Z evidence=N:ledger
 void SpawnBehavior::onSpawnDeath(ObjectID deadSlave, DamageInfo *damageInfo)
