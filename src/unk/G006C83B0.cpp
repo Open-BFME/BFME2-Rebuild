@@ -17,4 +17,9 @@ bool ProfileFuncLevel::Thread::EnumProfile(unsigned int index, Id &id) const
 }
 
 // FUNCTION: BFME2 0x006C87A0 size=13 name=?GetCaller@Id@ProfileFuncLevel@@QBE?AVIdList@2@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ProfileFuncLevel::IdList ProfileFuncLevel::Id::GetCaller(unsigned int) const
+{
+	return IdList();
+}
+
 // FUNCTION: BFME2 0x006C9630 size=12 name=?store@Rva006C9630DwordSlot@@QAEII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
