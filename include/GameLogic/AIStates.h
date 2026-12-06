@@ -1288,13 +1288,12 @@ protected:
 // ---------------------------------------------------------------------------
 // States other machines build (attack, horde, cower and wait-for-members machines).
 // Names: each class's slot-2 getter returns its name (`mov eax, offset str; ret`);
-// bases: the constructor each one calls first. Only the constructor and the
-// getter are declared so far; the remaining slots are still to be read from
-// each table.
+// bases: the constructor each one calls first.
 class AIWaitUntilMembersFinishedBeforeExitState : public State
 {
 public:
 	AIWaitUntilMembersFinishedBeforeExitState(StateMachine *machine);	// 0x0033F460 (CRC-32 0xFD797D2A)
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033F47D
