@@ -15,14 +15,19 @@
 #include "Common/GameEngine.h"
 #include "GameClient/DrawModule.h"
 #include "GameLogic/Module/ClientBehaviorModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/Module/SlavedUpdateInterface.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/GameLogic.h"
 #include "GameClient/BuffManager.h"
+#include "GameClient/DisplayString.h"
 #include "GameClient/DisplayStringManager.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/InGameUI.h"
 #include "Common/GlobalData.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/MessageStream.h"
+#include "Common/PlayerList.h"
 #include "Common/GameAudio.h"
 #include "GameLogic/Object.h"
 #include "Common/KindOf.h"
@@ -348,6 +353,18 @@ void Drawable::preloadAssets()
 }
 
 // FUNCTION: BFME2 0x002710AE size=57 name=?rva002710AE@Rva002710AE@@QAEXPAVBuildListInfo@@PAVArg2@@@Z evidence=?:placeholder tier=A
+void Drawable::inheritSlaverFlags(const Object *slaver, SlavedUpdateInterface *slave)
+{
+	if (slave->vslot05())
+	{
+		const Drawable *slaverDrawable = slaver->getDrawable();
+		if (slaverDrawable)
+		{
+			m_unk0x43D[8] = slaverDrawable->m_unk0x43D[8];
+			m_unk0x43D[9] = slaverDrawable->m_unk0x43D[9];
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002710EC size=28 name=?rva002710EC@Rva002710EC@@QAEXXZ evidence=?:placeholder tier=A
 void Drawable::reactToGeometryChange()
@@ -453,6 +470,27 @@ void Drawable::removeFromList(Drawable **pListHead)
 }
 
 // FUNCTION: BFME2 0x00271547 size=186 name=?rva00271547@Rva002716Holder@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::rva00271547()
+{
+	Bool hidden = m_unk0x43D[0] || m_unk0x43D[1];
+	if (hidden && m_selected && m_object)
+	{
+		Player *localPlayer = ThePlayerList->getLocalPlayer();
+		if (m_object->getControllingPlayer() == localPlayer)
+		{
+			GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_REMOVE_FROM_SELECTED_GROUP);
+			message->appendObjectIDArgument(m_object->getID());
+			TheInGameUI->deselectDrawable(this);
+		}
+	}
+
+	for (DrawModule **module = drawModuleList(); *module; ++module)
+	{
+		if (m_unk0x3A8[3] && m_unk0x164 == 5 && !m_unk0x43D[1])
+			hidden = (*module)->vslot60();
+		(*module)->setHidden(hidden);
+	}
+}
 
 // FUNCTION: BFME2 0x00271601 size=24 name=?setDrawableHidden@Drawable@@QAEX_N@Z evidence=N:ledger tier=A
 void Drawable::setDrawableHidden(Bool hidden)
@@ -1604,6 +1642,19 @@ void Drawable::colorTint(const RGBColor *peak)
 // FUNCTION: BFME2 0x002754E3 size=98 name=?rva002754E3@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00275545 size=83 name=?rva00275545@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::onUnselected()
+{
+	Object *object = getObject();
+	if (object && object->isLocallyControlled())
+	{
+		TheGameClient->m_unk0xB8 = INVALID_ID;
+		HordeContainInterface *horde = object->rva0028C197();
+		if (horde)
+			horde->rva0046C327();
+		else if (object->isLocallyControlled())
+			rva00272BE7();
+	}
+}
 
 // FUNCTION: BFME2 0x00275598 size=211 name=?rva00275598@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -1620,6 +1671,15 @@ void Drawable::colorTint(const RGBColor *peak)
 // FUNCTION: BFME2 0x002761F3 size=48 name=?rva002761F3@Drawable@@QAEXPBH0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00276223 size=107 name=?rva00276223@Rva00276223@@QAEXVAsciiString@@_NH@Z evidence=?:placeholder tier=A
+void Drawable::rva00276223(AsciiString modelName, Bool randomlyRotate, Int expireFrames)
+{
+	for (DrawModule **module = drawModuleList(); *module; ++module)
+	{
+		ObjectDrawInterface *draw = (*module)->getObjectDrawInterface();
+		if (draw)
+			draw->vslot35(modelName, randomlyRotate, expireFrames);
+	}
+}
 
 // FUNCTION: BFME2 0x0027628E size=344 name=?getTransformMatrix@Drawable@@QBEPBVMatrix3D@@XZ evidence=N:ledger tier=A
 const Matrix3D *Drawable::getTransformMatrix() const
@@ -1680,6 +1740,12 @@ const Coord3D *Drawable::getPosition() const
 // FUNCTION: BFME2 0x00276470 size=202 name=?rva00276470@Rva00276470Drawable@@QBEPBVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0027653A size=53 name=?rva0027653A@Rva0027653A@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
+UnicodeString Drawable::getCaptionText()
+{
+	if (m_captionDisplayString)
+		return m_captionDisplayString->getText();
+	return UnicodeString::TheEmptyString;
+}
 
 // FUNCTION: BFME2 0x0027656F size=101 name=?rva0027656F@Drawable@@QAEXHVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -1870,6 +1936,13 @@ void Drawable::startAmbientSoundIfFlagged()
 // FUNCTION: BFME2 0x002791E7 size=296 name=?rva002791E7@Drawable@@QAEXABVModelConditionFlags@@II@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027930F size=69 name=?rva0027930F@Rva0027930FHost@@QAEXH@Z evidence=?:placeholder tier=A
+void Drawable::rva0027930F(Int timeOfDay)
+{
+	const Int MODELCONDITION_NIGHT = 7;
+	ModelConditionFlags flags(getObject()->getModelConditionFlags());
+	flags.set(MODELCONDITION_NIGHT, timeOfDay == TIME_OF_DAY_NIGHT);
+	rva002791E7(flags, 0, 0);
+}
 
 // FUNCTION: BFME2 0x00279354 size=39 name=?rva00279354@Rva00279354Host@@QAEX_N@Z evidence=?:placeholder tier=A
 void Drawable::clearCustomSoundAmbient(Bool restartSound)
