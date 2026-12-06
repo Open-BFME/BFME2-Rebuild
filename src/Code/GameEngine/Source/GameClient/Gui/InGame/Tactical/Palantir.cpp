@@ -33,6 +33,11 @@
 // FUNCTION: BFME2 0x002D2CD5 size=7 name=?get@Rva2D2CD5PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002D2CDC size=6 name=?clear@Rva002D2CDCFields@@QAEPAU1@XZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002D2CED size=18 name=?Rva002D2CED@@YAHPBD0@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+int Rva002D2CED(const char *left, const char *right)
+{
+	return *left == *right;
+}
+
 // FUNCTION: BFME2 0x002D2CFF size=20 name=?Rva002D2CFF@@YA_NPBURva002D2CE2@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002D2D13 size=32 name=?rva002D2D13@Rva002D2D13@@QAEXPAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x002D2D33 size=23 name=?multiplierFromPercent@@YAMH@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
