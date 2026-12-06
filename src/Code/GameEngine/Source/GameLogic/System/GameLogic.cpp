@@ -29,6 +29,7 @@
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameLogic/LinearCampaignManager.h"
 #include "GameClient/Drawable.h"
+#include "Common/GameAudio.h"
 
 extern LivingWorldLogic *TheLivingWorldLogic;
 
@@ -44,6 +45,12 @@ UnsignedByte Rva0023D607Get()
 }
 
 // FUNCTION: BFME2 0x0023D661 size=45 name=?rva0023D661@Rva0023D661@@QAEXH@Z evidence=?:placeholder tier=A
+void GameLogic::onPolygonTriggerDeleted(PolygonTrigger *trigger)
+{
+	for (Object *obj = m_objList; obj; obj = obj->getNextObject())
+		obj->rva0028B31A(trigger);
+	TheAudio->onPolygonTriggerDeleted(trigger);
+}
 
 // FUNCTION: BFME2 0x0023D68E size=71 name=?rva0023D68E@GameLogic@@QAEX_N@Z evidence=?:placeholder tier=A
 void GameLogic::rva0023D68E(Bool on)
