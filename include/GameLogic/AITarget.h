@@ -12,11 +12,18 @@
 #define BFME2_AITARGET_H
 
 #include "Common/Coord3D.h"
+#include "Common/GameType.h"
+
+class Object;
 
 class AITarget
 {
 public:
 	void setNumberOfRunningAI(int count);
+	void rva002C5843(bool value);
+	void setTarget(Object *target, float radius);
+	void rva002C5CF7(const Coord3D *position, float radius, int targetId);
+	Object *rva002C5DA6();
 
 	void *m_owner;					// +0x00
 	unsigned int m_state;			// +0x04
@@ -30,7 +37,7 @@ public:
 	float m_28;						// +0x28
 	unsigned int m_2C;				// +0x2C
 	int m_30;						// +0x30
-	int m_34;						// +0x34
+	ObjectID m_34;					// +0x34
 	unsigned int m_38;				// +0x38
 };
 // SIZE 0x3C

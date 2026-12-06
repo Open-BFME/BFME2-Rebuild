@@ -5,6 +5,11 @@
 #include "GameClient/BfmeQuickMatchScreenBase.h"
 #include "GameClient/WindowLayoutInfo.h"
 #include "GameLogic/LivingWorldArmyPath.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldRegion.h"
+#include "GameLogic/LivingWorldRegionManager.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
 
 // FUNCTION: BFME2 0x00538C0E size=81 name=??0BfmeQuickMatchScreenBase@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 BfmeQuickMatchScreenBase::BfmeQuickMatchScreenBase()
@@ -30,6 +35,19 @@ void BfmeQuickMatchScreenBase::bfmeAttach(void *data)
 	m_filename = info->m_filename;
 }
 // FUNCTION: BFME2 0x00538CEF size=40 name=?rva00538CEF@Rva00538CEF@@QAEPAVRva0020E89C@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+LivingWorldRegion *Rva00538CEF::rva00538CEF()
+{
+	if (!m_nodes.empty())
+	{
+		if (TheLivingWorldLogic != NULL)
+		{
+			LivingWorldRegionManager *manager = TheLivingWorldLogic->m_regionManager;
+			if (manager != NULL)
+				return manager->rva0020EAF6(m_nodes.back().m_regionID);
+		}
+	}
+	return NULL;
+}
 // FUNCTION: BFME2 0x00538D17 size=36 name=?rva00538D17@Rva00538CEF@@QAE_NPAURva00538CEFPair@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 bool Rva00538CEF::rva00538D17(Rva00538CEFPair *position)
 {

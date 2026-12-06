@@ -9,6 +9,7 @@ namespace FXParticleSystem {
 #pragma pack(push,4) // natural member alignment confirmed by retail offsets
 class TerrainFireEmissionInfo : public EmissionVolumeInfo {
 public:
+  TerrainFireEmissionInfo();
   TerrainFireEmissionInfo &operator=(const TerrainFireEmissionInfo &);
   virtual ~TerrainFireEmissionInfo(); // slot=0x0 target=0x003A6E82 mangled=??_ETerrainFireEmissionInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ

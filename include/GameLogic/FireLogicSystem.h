@@ -57,6 +57,7 @@ public:
 	void UnregisterObject(Object *obj);
 
 	void setWeatherFireSetting(Int setting) { m_weatherFireSetting = setting; }
+	void rva00287519(Int burnRate);	// walks every grid cell
 
 private:
 	void setObjectRegistered(Object *obj, Bool registered);

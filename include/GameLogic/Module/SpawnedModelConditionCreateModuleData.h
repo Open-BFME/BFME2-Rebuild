@@ -41,4 +41,26 @@ public:
 // SIZE 0x14
 typedef char SpawnedModelConditionCreateModuleData_size[(sizeof(SpawnedModelConditionCreateModuleData) == 0x14) ? 1 : -1];
 
+struct Rva003A44DFRecord : SpawnerTrigger
+{
+};
+
+class Rva003A44DF
+{
+public:
+	Rva003A44DFRecord *rva003A450C(int index);
+
+	Rva003A44DFRecord *m_records;
+};
+
+class Rva003A47F3Owner : public SpawnedModelConditionCreateModuleData
+{
+};
+
+class Rva000B664E : public ModelConditionFlags
+{
+public:
+	void rva0033394D(AsciiString name);
+};
+
 #endif

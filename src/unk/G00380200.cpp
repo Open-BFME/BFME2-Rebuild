@@ -8,7 +8,20 @@
 extern RankInfoStore *TheRankInfoStore;
 
 // FUNCTION: BFME2 0x00380200 size=13 name=?rva00380200@SciencePurchasePointTracker@@QAEPAVAsciiString@@XZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
+AsciiString *SciencePurchasePointTracker::getFactionName()
+{
+	if (m_source)
+		return &m_source->m_factionName;
+	return const_cast<AsciiString *>(&AsciiString::TheEmptyString);
+}
 // FUNCTION: BFME2 0x0038020D size=110 name=?rva0038020D@SciencePurchasePointTracker@@QAEXXZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
+void SciencePurchasePointTracker::refreshRankLimits()
+{
+	RankInfo *next = TheRankInfoStore ? TheRankInfoStore->getRankInfo(m_rankLevel + 1) : NULL;
+	m_rankLevelLimit = next ? next->getFactionValue(*getFactionName()) : 0x7FFFFFFF;
+	RankInfo *current = TheRankInfoStore ? TheRankInfoStore->getRankInfo(m_rankLevel) : NULL;
+	m_unk0x24 = current ? current->getFactionValue(*getFactionName()) : 0;
+}
 // FUNCTION: BFME2 0x0038027B size=16 name=?rva0038027B@SciencePurchasePointTracker@@QAEXH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 void SciencePurchasePointTracker::addSciencePurchasePoints(Int delta)
 {
@@ -17,6 +30,20 @@ void SciencePurchasePointTracker::addSciencePurchasePoints(Int delta)
 		m_sciencePurchasePoints = 0;
 }
 // FUNCTION: BFME2 0x0038028B size=84 name=?rva0038028B@SciencePurchasePointTracker@@QAEXXZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
+void SciencePurchasePointTracker::resetRank()
+{
+	m_unk0x28 = 0;
+	m_rankLevel = 1;
+	m_unk0x18 = 1;
+	m_skillPoints = 0.0f;
+	if (!m_source)
+		m_sciencePurchasePoints = 0;
+	else
+		m_sciencePurchasePoints = m_source->m_intrinsicPoints;
+	RankInfo *rank = TheRankInfoStore ? TheRankInfoStore->getRankInfo(1) : NULL;
+	m_sciencePurchasePoints += rank ? rank->m_sciencePurchasePointsGranted : 0;
+	refreshRankLimits();
+}
 // FUNCTION: BFME2 0x003802DF size=157 name=?getRankLevelLimit@SciencePurchasePointTracker@@QAEHXZ evidence=X:map request tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0038037C size=221 name=?rva0038037C@SciencePurchasePointTracker@@UAE_NH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00380459 size=64 name=?rva00380459@SciencePurchasePointTracker@@QAEHH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit

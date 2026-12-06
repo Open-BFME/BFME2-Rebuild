@@ -11,6 +11,7 @@
 #include "Common/ThingTemplate.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "Common/Player.h"
 #include "GameLogic/ObjectScriptStatusBit.h"
 #include "GameLogic/WeaponAffectsMask.h"
 
@@ -33,6 +34,20 @@ const FieldParse *WeaponEffectNugget::getFieldParse()
 	return fieldParseTable;
 }
 // FUNCTION: BFME2 0x00507558 size=126 name=?rva00507558@Rva00507823@@QAEEPBX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Bool WeaponEffectNugget::isSourceUpgradeEligible(const ProjectileNuggetFireInfo *info) const
+{
+	if (!info)
+		return false;
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (!source)
+		return m_requiredUpgradeMask.any() ? false : true;
+	UpgradeMaskType owned(source->m_upgrades);
+	owned.orMask(source->getControllingPlayer()->m_upgradesCompleted);
+	if (owned.satisfies(&m_requiredUpgradeMask, &m_forbiddenUpgradeMask))
+		return true;
+	return false;
+}
+
 // FUNCTION: BFME2 0x005075D6 size=372 name=?canAffectObject@WeaponEffectNugget@@UAE_NPBUProjectileNuggetFireInfo@@PAVObject@@@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-gap-unit
 Bool WeaponEffectNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
 {

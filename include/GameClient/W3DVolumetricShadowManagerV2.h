@@ -25,6 +25,8 @@ public:
 	Bool ReAcquireResources();
 	void InitDeviceForShadowPass(Int invert);
 	void lockBuffers();
+	void removeShadow(W3DVolumetricShadowListNode *shadow);
+	void removeAllShadows();
 	void hideAll();
 	void showAll();
 

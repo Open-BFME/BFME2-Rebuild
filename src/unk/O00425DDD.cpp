@@ -8,6 +8,7 @@
 #include "Common/INI.h"
 #include "GameLogic/StanceTemplate.h"
 #include "Common/INI/FieldParse.h"
+#include "Common/INIException.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/HordeContainModuleData.h"
 
@@ -60,4 +61,21 @@ StanceTemplateData *StanceTemplateStore::findStanceTemplate(NameKeyType key)
 }
 
 // FUNCTION: BFME2 0x00426203 size=259 name=?parseStanceTemplateDefinition@Rva00425F10@@SAXPAVINI@@@Z evidence=?:placeholder tier=B hypothesis:K
+void StanceTemplateStore::parseStanceTemplateDefinition(INI *ini)
+{
+	NameKeyType key = TheNameKeyGenerator->nameToKey(ini->getNextToken(0));
 
+	_STL::map<NameKeyType, StanceTemplateData>::iterator found = TheStanceTemplateStore->m_templates.find(key);
+	if (found != TheStanceTemplateStore->m_templates.end())
+		throw INIException(3, "%s(%d) : Stance %s already defined", ini->getFilename(), ini->getLineNum(), TheNameKeyGenerator->keyToName(key));
+
+	std::pair<NameKeyType, StanceTemplateData> entry(key, StanceTemplateData(key));
+	_STL::map<NameKeyType, StanceTemplateData>::iterator it = TheStanceTemplateStore->m_templates.insert(entry).first;
+
+	const FieldParse fields[] =
+	{
+		{ "Stance", (INIFieldParseProc)parseStance, 0, 0 },
+		{ 0, 0, 0, 0 }
+	};
+	ini->initFromINI(&it->second, fields);
+}

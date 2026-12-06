@@ -22,6 +22,7 @@ public:
 	void rva004DC788(const EmotionTrackerUpdateEntry &other);	// (map ?rva004DC788@Rva004DC920@@QAEXABV1@@Z, 246 B): copies another entry
 	void rva004DCAD2(INI *ini);			// (map ?rva004DCAD2@Rva004DCAD2@@QAEXPAVINI@@@Z): parses an OVERRIDE block into the entry
 	~EmotionTrackerUpdateEntry();			// 0x004DC9ED (out of line: EmotionTrackerUpdateModuleData's destructor 0x004B1285 calls it before the delete)
+	AsciiString getName() const;
 	AsciiString getAttributeModifierName() const;
 	AsciiString getEventName() const;
 	// The per-frame step reads the start delay through an inline getter (0x004DCEC4):

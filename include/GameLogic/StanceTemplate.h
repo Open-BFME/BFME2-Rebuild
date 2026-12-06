@@ -9,11 +9,13 @@
 #include "Common/GameType.h"
 #include "Common/SubsystemInterface.h"
 
+class INI;
 class MeleeBehavior;
 
 // One stance of a template: the attribute modifier it applies and its melee behavior.
 struct StanceEntry
 {
+	StanceEntry() : m_attributeModifier(NAMEKEY_INVALID), m_meleeBehavior(0) {}
 	NameKeyType m_attributeModifier;
 	MeleeBehavior *m_meleeBehavior;
 };
@@ -32,7 +34,9 @@ enum StanceType
 // The parsed content of one StanceTemplate.
 struct StanceTemplateData
 {
-	int m_unk0x00;
+	explicit StanceTemplateData(NameKeyType key) : m_key(key) {}
+
+	NameKeyType m_key;
 	StanceEntry m_stances[STANCE_COUNT];
 };
 
@@ -53,8 +57,12 @@ public:
 
 	StanceTemplateData *findStanceTemplate(NameKeyType key);
 
+	static void parseStanceTemplateDefinition(INI *ini);
+
 private:
 	_STL::map<NameKeyType, StanceTemplateData> m_templates;	// +0x0C
 };
+
+extern StanceTemplateStore *TheStanceTemplateStore;
 
 #endif

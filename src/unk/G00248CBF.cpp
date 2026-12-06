@@ -23,3 +23,14 @@ const BfmeNetAddress *LANGameInfo::getSlotAddress(Int slot) const
 {
 	return &m_LANSlot[slot].m_address;
 }
+
+Bool BfmeNetAddress::Rva00248CDD(const BfmeNetAddress *other) const
+{
+	return !(m_ip == other->m_ip && m_port == other->m_port);
+}
+
+void LANGameInfo::setSlotLastHeard(Int slotNum, UnsignedInt time)
+{
+	if (m_LANSlot[slotNum].isHuman())
+		m_LANSlot[slotNum].m_lastHeard = time;
+}

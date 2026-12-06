@@ -22,6 +22,7 @@ class Xfer;
 struct UpgradeMaskType
 {
 	UpgradeMaskType();							// RVA 0x001EAE6F
+	UpgradeMaskType(const UpgradeMaskType &other);	// out of line in retail (a 0x80-byte copy)
 	void clear();								// RVA 0x001EAE86
 	void set(UnsignedInt bit);					// RVA 0x0033A7C1
 	Bool test(UnsignedInt bit) const { return (m_bits[bit >> 5] & (1u << (bit & 31))) != 0; }

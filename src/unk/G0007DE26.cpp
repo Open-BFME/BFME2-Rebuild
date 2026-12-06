@@ -1,5 +1,6 @@
 // cl: /O1
 #include "Apt/AptRef.h"
+#include "GameClient/WaterRenderBox.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0007DE26 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -24,3 +25,8 @@ void AptRefTarget::Release()
 // FUNCTION: BFME2 0x0007E00F size=7 name=?get@Rva0007E00FDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007E016 size=20 name=?rva0007E016@Rva0007E016@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007E02A size=16 name=?rva0007E02A@Rva0007E02A@@QAEPAXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void *Rva0007E02A::rva0007E02A(void *region)
+{
+	getSurfaceRegion(static_cast<Region2D *>(region));
+	return region;
+}

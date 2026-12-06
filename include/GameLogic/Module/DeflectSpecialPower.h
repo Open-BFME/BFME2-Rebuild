@@ -13,6 +13,8 @@
 #include "GameLogic/Module/CollideModule.h"
 
 class Thing;
+class Object;
+class Coord3D;
 class ModuleData;
 class Xfer;
 
@@ -26,6 +28,7 @@ public:
 		const Object *targetObj, const Coord3D *targetPos, unsigned int commandOptions,
 		const Waypoint *way);											// SpecialPowerUpdateInterface slot 0, 0x004C5551
 	virtual UpdateSleepTime update();									// UpdateModuleInterface slot 0, 0x004C55FC
+	virtual void onCollide(Object *other, const Coord3D *loc, const Coord3D *normal);	// CollideModuleInterface slot 0, 0x004C55B2
 	virtual CollideModuleInterface *getCollide();						// BehaviorModuleInterface slot 1, 0x004C54B1: this as its CollideModule base
 
 protected:

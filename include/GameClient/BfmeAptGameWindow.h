@@ -20,11 +20,13 @@
 #include "GameClient/AptCallbackHost.h"
 #include "Common/AsciiString.h"
 
-// A system message's second argument: a plain value, or for the focus and
-// window queries the address the handler answers through.
+// A system message argument: a plain value, the control window a gadget
+// message came from, or for the focus and window queries the address the
+// handler answers through.
 union WindowMsgReply
 {
 	unsigned int data;
+	GameWindow *control;
 	bool *takesFocus;
 	GameWindow **window;
 };

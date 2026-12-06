@@ -19,6 +19,7 @@ class Xfer;
 struct ThreatInfo
 {
 	ThreatInfo();
+	void clear();
 	void rva003ECAE0(Xfer *xfer);
 	ThreatInfo *rva003ECA81(const ThreatInfo *other);
 	void rva003ECB52(void *arg);

@@ -42,6 +42,7 @@ class UpdateModuleInterface;
 class UpgradeModuleInterface;
 class Xfer;
 
+class BehaviorModule;
 class DockUpdateInterface;
 
 class ExitInterface;
@@ -104,7 +105,7 @@ public:
 	virtual void *slot36() = 0;
 	virtual BloodthirstyUpdateInterface *slot37() = 0;
 	virtual FoundationAIUpdateInterface *slot38() = 0;
-	virtual void *slot39() = 0;
+	virtual BehaviorModule *slot39() = 0;
 	virtual void *slot40() = 0;
 	virtual void *slot41() = 0;
 	virtual SpawnSlaveWalkInterface *slot42() = 0;
@@ -168,7 +169,7 @@ public:
 	virtual void *slot36() { return 0; }
 	virtual BloodthirstyUpdateInterface *slot37() { return 0; }
 	virtual FoundationAIUpdateInterface *slot38() { return 0; }
-	virtual void *slot39() { return 0; }
+	virtual BehaviorModule *slot39() { return 0; }
 	virtual void *slot40() { return 0; }
 	virtual void *slot41() { return 0; }
 	virtual SpawnSlaveWalkInterface *slot42() { return 0; }

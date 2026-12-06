@@ -5,7 +5,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/LargeGroupAudioSoundKeyPair.h"
+
 // FUNCTION: BFME2 0x005686C1 size=24 name=?getGrid@LargeGroupAudioSoundKeyPair@@QAEHH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+int LargeGroupAudioSoundKeyPair::getGrid(int index)
+{
+  if (index >= 0 && index < NUM_GRIDS)
+    return m_grids[index];
+  return 0;
+}
+
 // FUNCTION: BFME2 0x005686F5 size=44 name=?rva005686F5@@YGPAXPBURva005686F5Elem@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00568756 size=17 name=?rva003cc340@@YGHPAII@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 int __stdcall rva003cc340(unsigned *value, unsigned limit)
@@ -25,6 +34,15 @@ int rva005687DF(const unsigned &a, const unsigned &b)
 // FUNCTION: BFME2 0x005688D2 size=78 name=?rva005688D2@Rva005688D2@@QAEXPAMH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00568920 size=25 name=?rva00568920@LargeGroupAudioSoundKeyPair@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool LargeGroupAudioSoundKeyPair::rva00568920() const
+{
+  for (int i = 0; i < NUM_GRIDS; ++i)
+  {
+    if (m_grids[i] == 0)
+      return false;
+  }
+  return true;
+}
 // FUNCTION: BFME2 0x00568939 size=88 name=?rva00568939@LargeGroupAudioSoundKeyPair@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00568991 size=116 name=?rva00568991@Rva005688D2@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K

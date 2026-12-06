@@ -8,6 +8,14 @@
 #include "Draft/FXParticleSystem/TerrainFireEmissionInfo.h"
 
 // FUNCTION: BFME2 0x003A6D5F size=175 name=??0TerrainFireEmissionInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+FXParticleSystem::TerrainFireEmissionInfo::TerrainFireEmissionInfo()
+{
+  m_first.setRange(0.0f, 0.0f);
+  m_second.setRange(0.0f, 0.0f);
+  m_third.setRange(0.0f, 0.0f);
+  m_scale = 0.7f;
+}
+
 // FUNCTION: BFME2 0x003A6E0E size=64 name=??0TerrainFireEmissionInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x003A6E4E size=52 name=??4TerrainFireEmissionInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
 FXParticleSystem::TerrainFireEmissionInfo &FXParticleSystem::TerrainFireEmissionInfo::operator=(const TerrainFireEmissionInfo &other)

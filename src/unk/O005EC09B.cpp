@@ -19,6 +19,11 @@ void StrategicVeterancy::Impl::ExternFunc(int query, char *value, bool set)
 }
 
 // FUNCTION: BFME2 0x005EC135 size=33 name=?Rva005EC135Delete@@YAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005EC135Delete(StrategicVeterancy::Data **slot)
+{
+	::delete *slot;
+	*slot = 0;
+}
 
 // FUNCTION: BFME2 0x005EC156 size=12 name=?get@Rva005EC156DivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 int Rva005EC156DivAvgField::get() const

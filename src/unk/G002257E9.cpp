@@ -1,3 +1,4 @@
+#include "debug/Debug.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G002257E9 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -19,7 +20,17 @@ unsigned int Rva002257F2AndValues(unsigned int a, unsigned int b)
 // FUNCTION: BFME2 0x002259EF size=4 name=?get@AIAttackApproachTargetState@@UBEEXZ evidence=X:proven (vtable) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002259F3 size=25 name=?rva002259F3@GameLogic@@QBEHXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00225A0C size=19 name=?Rva00225A0C@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void ExecuteDebugFrameCommands(int frame)
+{
+	theDebug->ExecuteFrameCommands(frame);
+}
+
 // FUNCTION: BFME2 0x00225A1F size=14 name=?rva00225A1F@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void UpdateDebug()
+{
+	theDebug->Update();
+}
+
 // FUNCTION: BFME2 0x00225A4C size=4 name=?get@Rva00225A4CByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00225A81 size=18 name=?rva00225A81@Rva00225A81@@QAEXABURva002226A2Pair@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00225A93 size=5 name=?Rva00225A93Get@@YAHHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

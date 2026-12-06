@@ -10,6 +10,7 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/W3DBoatWakeModelDrawModuleData.h"
 #include "GameClient/W3DBoatWakeModelDraw.h"
+#include "WWMath/Matrix3D.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00BCDEE4), read back
 // entry by entry from the image.
@@ -41,6 +42,12 @@ void W3DBoatWakeModelDraw::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x000D0BFD size=150 name=?Translate@Matrix3D@@QAEXMMM@Z evidence=N:ledger tier=B hypothesis:cohesion
+void Matrix3D::Translate(float x, float y, float z)
+{
+	Row[0][3] += Row[0][0] * x + Row[0][1] * y + Row[0][2] * z;
+	Row[1][3] += Row[1][0] * x + Row[1][1] * y + Row[1][2] * z;
+	Row[2][3] += Row[2][0] * x + Row[2][1] * y + Row[2][2] * z;
+}
 
 // FUNCTION: BFME2 0x000D0C93 size=69 name=?getModuleNameKey@W3DBoatWakeModelDraw@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 NameKeyType W3DBoatWakeModelDraw::getModuleNameKey() const

@@ -283,6 +283,7 @@ public:
 	Int getFiringTrackerLastFrame() const;	// 0x0028AF76: the firing tracker's +0x44 frame, 0 without a tracker
 	void onCapture(Player *oldOwner, Player *newOwner);	// 0x002966A0 (Zero Hour's)
 	void updateUpgradeModules();	// 0x00292EEA (Player::onUpgradeCompleted 0x002AD93A calls it for every member; Zero Hour's name)
+	void rva00293003(const UpgradeTemplate *upgrade);	// 0x00293003 (CastleUpgrade::upgradeImplementation calls it on the keep)
 	void giveUpgrade(const UpgradeTemplate *upgrade);	// 0x00293077 (GrantUpgradeCreate::onBuildComplete 0x004B9093 calls it)
 	Bool affectedByUpgrade(const UpgradeTemplate *upgrade) const;	// 0x002940B9 (Team::rva0039E8FF 0x0039E8FF calls it on every member without a horde interface; Zero Hour's name)
 	Bool isProducedByHorde();	// 0x002931BA (role name; the map row ?rva002931BA@Object@@QAE_NXZ is a placeholder on Object: the object was spawned by a horde, Team::getTeamAsAIGroup 0x003A0F62 skips such members)

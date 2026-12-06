@@ -66,6 +66,7 @@ public:
 	Int apply(Int (__cdecl *check)(Object *, Int), Int argument);
 	void rva00398E4A(DamageInfo *damageInfo);
 	static NameKeyType rva0003955DA();
+	void rva00397357(const UpgradeTemplate *upgrade);	// Hands the upgrade on to the castle (CastleUpgrade::upgradeImplementation)
 	static Module *rva000395708(Object *object);	// The object's CastleMemberBehavior module
 	Bool rva003962E7(Int key, Int);			// Does the packed-object map hold any key other than this one
 	void rva003993F2(Bool flag);				// Builds and registers the side's build list structures

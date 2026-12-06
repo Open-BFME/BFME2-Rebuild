@@ -6,6 +6,7 @@
 // Edges: left=unproven right=unknown-rows
 #include "GameLogic/WeaponEffects/DamageFieldNugget.h"
 #include "GameLogic/WeaponStore.h"
+#include "GameLogic/WeaponTemplate.h"
 // FUNCTION: BFME2 0x005092B2 size=34 name=?rva005092B2@Rva005092B2@@QAEXXZ evidence=?:placeholder
 void DamageFieldNugget::friend_postProcessLoad()
 {
@@ -14,6 +15,12 @@ void DamageFieldNugget::friend_postProcessLoad()
 }
 
 // FUNCTION: BFME2 0x005092D4 size=51 name=?rva005092D4@Rva005092D4@@QAE_NPBXPAVObject@@@Z evidence=?:placeholder
+Bool DamageFieldNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (WeaponEffectNugget::canAffectObject(info, victim) && m_fieldWeaponTemplate)
+		return m_fieldWeaponTemplate->rva002CAA59(victim, info);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00509307 size=96 name=?bfmeFireAAE@BfmeAimAAE@@QAEXPAVWeapon@@PAVBfmeHolderNS@@@Z evidence=N:ledger
 

@@ -38,6 +38,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	virtual ~RousingSpeechUpdate();
+	virtual void startPreparation();
 
 protected:
 	virtual void xfer(Xfer *xfer);

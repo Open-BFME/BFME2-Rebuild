@@ -5,7 +5,16 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/Module/ElvenWoodSpecialPower.h"
+#include "GameLogic/Module/FreezingRainSpecialPower.h"
+#include "GameLogic/Module/FreezingRainSpecialPowerModuleData.h"
 #include "GameLogic/Object.h"
+#include "Common/Region3D.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/GlobalWeatherSystem.h"
+#include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/FXList.h"
+
+extern FireLogicSystem *TheFireLogicSystem;
 // FUNCTION: BFME2 0x004C4C4B size=78 name=?doSpecialPower@ElvenWoodSpecialPower@@UAEXI@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
 void ElvenWoodSpecialPower::doSpecialPower(unsigned int commandOptions)
 {
@@ -17,6 +26,32 @@ void ElvenWoodSpecialPower::doSpecialPower(unsigned int commandOptions)
 	}
 }
 // FUNCTION: BFME2 0x004C4C99 size=137 name=?rva004C4C99@FreezingRainSpecialPower@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+void FreezingRainSpecialPower::rva004C4C99(const Coord3D *location)
+{
+	if (TheGlobalWeatherSystem->getCurrentWeather() == 2)
+		return;
+	const FreezingRainSpecialPowerModuleData *data = static_cast<const FreezingRainSpecialPowerModuleData *>(m_moduleData);
+	if (data->m_freezingRainFX)
+	{
+		Region3D extent;
+		TheTerrainLogic->activeBoundaryExtent(&extent);
+		Coord3D center;
+		center.x = (extent.lo.x + extent.hi.x) * 0.5f;
+		center.y = (extent.lo.y + extent.hi.y) * 0.5f;
+		center.z = location->z;
+		FXList::doFXPos(data->m_freezingRainFX, &center, 0, 0.0f, 0);
+	}
+}
 
 // FUNCTION: BFME2 0x004C4D22 size=79 name=?doSpecialPowerAtLocation@FreezingRainSpecialPower@@UAEXPBVCoord3D@@I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
-
+void FreezingRainSpecialPower::doSpecialPowerAtLocation(const Coord3D *location, unsigned int commandOptions)
+{
+	if (m_object->getDisabledFlags().any())
+		return;
+	if (location == 0)
+		return;
+	SpecialPowerModule::doSpecialPowerAtLocation(location, commandOptions);
+	rva004C4C99(location);
+	const FreezingRainSpecialPowerModuleData *data = static_cast<const FreezingRainSpecialPowerModuleData *>(m_moduleData);
+	TheFireLogicSystem->rva00287519(data->m_burnRateModifier);
+}

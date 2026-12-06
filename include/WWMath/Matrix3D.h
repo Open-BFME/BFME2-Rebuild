@@ -179,9 +179,12 @@ public:
     void Set_Translation(const Vector3 &v) { Row[0][3]=v.X;Row[1][3]=v.Y;Row[2][3]=v.Z; }
 	// Post-multiplying translations and rotations (Zero Hour's matrix3d.h).
 	void Translate(const Vector3 &t);
+	void Translate(float x, float y, float z);	// the map's out-of-line copy: 0x000D0BFD
 	void mul(const Matrix3D &a, const Matrix3D &b);
 	// does "this = that * this"
 	void preMul(const Matrix3D &that);
+	// does "this = this * that"
+	void postMul(const Matrix3D &that);
 	void Rotate_X(float theta);
 	void Rotate_X(float s, float c);
 	void Rotate_Y(float theta);
@@ -471,6 +474,42 @@ WWINLINE void Matrix3D::mul(const Matrix3D &A, const Matrix3D &B)
 	this->Row[0].W = submul(A.Row[0], tmp1, tmp2, tmp3) + A.Row[0].W;
 	this->Row[1].W = submul(A.Row[1], tmp1, tmp2, tmp3) + A.Row[1].W;
 	this->Row[2].W = submul(A.Row[2], tmp1, tmp2, tmp3) + A.Row[2].W;
+}
+
+// does "this = this * that"
+WWINLINE void Matrix3D::postMul(const Matrix3D &that)
+{
+	float tmpX, tmpY, tmpZ, tmpW;
+
+	tmpX = submul(this->Row[0], that.Row[0].X, that.Row[1].X, that.Row[2].X);
+	tmpY = submul(this->Row[0], that.Row[0].Y, that.Row[1].Y, that.Row[2].Y);
+	tmpZ = submul(this->Row[0], that.Row[0].Z, that.Row[1].Z, that.Row[2].Z);
+	tmpW = submul(this->Row[0], that.Row[0].W, that.Row[1].W, that.Row[2].W);
+
+	this->Row[0].X = tmpX;
+	this->Row[0].Y = tmpY;
+	this->Row[0].Z = tmpZ;
+	this->Row[0].W += tmpW;
+
+	tmpX = submul(this->Row[1], that.Row[0].X, that.Row[1].X, that.Row[2].X);
+	tmpY = submul(this->Row[1], that.Row[0].Y, that.Row[1].Y, that.Row[2].Y);
+	tmpZ = submul(this->Row[1], that.Row[0].Z, that.Row[1].Z, that.Row[2].Z);
+	tmpW = submul(this->Row[1], that.Row[0].W, that.Row[1].W, that.Row[2].W);
+
+	this->Row[1].X = tmpX;
+	this->Row[1].Y = tmpY;
+	this->Row[1].Z = tmpZ;
+	this->Row[1].W += tmpW;
+
+	tmpX = submul(this->Row[2], that.Row[0].X, that.Row[1].X, that.Row[2].X);
+	tmpY = submul(this->Row[2], that.Row[0].Y, that.Row[1].Y, that.Row[2].Y);
+	tmpZ = submul(this->Row[2], that.Row[0].Z, that.Row[1].Z, that.Row[2].Z);
+	tmpW = submul(this->Row[2], that.Row[0].W, that.Row[1].W, that.Row[2].W);
+
+	this->Row[2].X = tmpX;
+	this->Row[2].Y = tmpY;
+	this->Row[2].Z = tmpZ;
+	this->Row[2].W += tmpW;
 }
 
 #endif
