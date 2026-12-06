@@ -122,18 +122,73 @@ void ArmySummary::rva0040CA3A(Int seconds)
 // FUNCTION: BFME2 0x0040D2FD size=79 name=?rva0040D2FD@ArmySummarySystem@@QAEXHHPAURva0040D2FDVec@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040D34C size=26 name=?GetArmyNameByID@ArmySummarySystem@@QAEPBVAsciiString@@H@Z evidence=N:ledger tier=A
+const AsciiString *ArmySummarySystem::GetArmyNameByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (!summary)
+		return &AsciiString::TheEmptyString;
+	return &summary->m_armyName;
+}
+
 
 // FUNCTION: BFME2 0x0040D366 size=26 name=?GetArmyBannerByID@ArmySummarySystem@@QAEPBVAsciiString@@H@Z evidence=N:ledger tier=A
+const AsciiString *ArmySummarySystem::GetArmyBannerByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (!summary)
+		return &AsciiString::TheEmptyString;
+	return &summary->m_armyBanner;
+}
+
 
 // FUNCTION: BFME2 0x0040D380 size=22 name=?rva0040D380@ArmySummarySystem@@QAEHH@Z evidence=?:placeholder tier=A
+Int ArmySummarySystem::GetArmyReinforcementStateByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (!summary)
+		return 1;
+	return summary->m_reinforcementState;
+}
+
 
 // FUNCTION: BFME2 0x0040D396 size=32 name=?CallArmyToEngageInBattleByID@ArmySummarySystem@@QAEXH@Z evidence=N:ledger tier=A
+void ArmySummarySystem::CallArmyToEngageInBattleByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (summary)
+		summary->rva0040C985(TheGameLogic->m_frame);
+}
+
 
 // FUNCTION: BFME2 0x0040D3B6 size=31 name=?GetArmyEngageProgressByID@ArmySummarySystem@@QAEMH@Z evidence=N:ledger tier=A
+Real ArmySummarySystem::GetArmyEngageProgressByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (!summary)
+		return 0.0f;
+	return summary->rva0040C9A4();
+}
+
 
 // FUNCTION: BFME2 0x0040D3D5 size=19 name=?rva0040D3D5@ArmySummarySystem@@QAEHH@Z evidence=?:placeholder tier=A
+Int ArmySummarySystem::GetArmyReinforcementDelayByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (!summary)
+		return 0;
+	return summary->m_reinforcementDelayFrames;
+}
+
 
 // FUNCTION: BFME2 0x0040D3E8 size=23 name=?GetArmyCurFramesToReinforceByID@ArmySummarySystem@@QAEHH@Z evidence=N:ledger tier=A
+Int ArmySummarySystem::GetArmyCurFramesToReinforceByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (!summary)
+		return 0;
+	return summary->rva0040C9F4();
+}
+
 
 // FUNCTION: BFME2 0x0040D3FF size=64 name=?GetArmyIDOfFirstWalkOnArmy@ArmySummarySystem@@QAEHXZ evidence=N:ledger tier=A
 
@@ -239,6 +294,15 @@ const char *ArmySummary::GetSnapshotName() const
 // FUNCTION: BFME2 0x0040F497 size=846 name=?Load@ArmySummary@@QAEX_N0H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0040F7E5 size=24 name=?rva0040F7E5@BfmeY1038@@QAEXXZ evidence=?:placeholder tier=A
+void ArmySummary::CallReinforcementIntoBattle()
+{
+	if (m_reinforcementState == 3)
+	{
+		m_reinforcementState = 4;
+		Load(false, false, 0);
+	}
+}
+
 
 // FUNCTION: BFME2 0x0040F7FD size=129 name=?rva0040F7FD@BfmeY1038@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -246,3 +310,10 @@ const char *ArmySummary::GetSnapshotName() const
 // FUNCTION: BFME2 0x0040F87E size=640 name=?rva0040F87E@ArmySummarySystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x0040FAFE size=23 name=?CallArmyReinforcementIntoBattleByID@ArmySummarySystem@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void ArmySummarySystem::CallArmyReinforcementIntoBattleByID(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (summary)
+		summary->CallReinforcementIntoBattle();
+}
+
