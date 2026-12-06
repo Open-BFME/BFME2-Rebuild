@@ -2877,6 +2877,18 @@ Bool Object::isMassSelectable() const
 // FUNCTION: BFME2 0x00293003 size=116 name=?rva00293003@Object@@QAEXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002930A9 size=92 name=?rva002930A9@Object@@QAEXPAX@Z evidence=?:placeholder tier=A
+void Object::notifySpawnerOfDeath(DamageInfo *damageInfo)
+{
+	Object *spawner = TheGameLogic->findObjectByID(m_producerID);
+	if (spawner)
+	{
+		SpawnBehaviorInterface *spawnerBehavior = spawner->getSpawnBehaviorInterface();
+		if (spawnerBehavior)
+			spawnerBehavior->onSpawnDeath(getID(), damageInfo);
+		else if (spawner->getContain() && spawner->getContain()->getHordeContainInterface())
+			spawner->getContain()->getHordeContainInterface()->notifyOfMemberDeath(this);
+	}
+}
 
 // FUNCTION: BFME2 0x00293105 size=181 name=?rva00293105@Object@@QAEXXZ evidence=?:placeholder tier=A
 

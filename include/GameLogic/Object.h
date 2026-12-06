@@ -554,6 +554,7 @@ public:
 	// PropagandaTowerBehavior::effectLogic 0x00481A9E calls it on the target.
 	Bool hasAnyDamageWeapon() const;
 	Real rva0028B842() const;	// 0x0028B842 (Locomotor::getMaxSpeed 0x001E46E1: the crew-powered speed factor)
+	void notifySpawnerOfDeath(DamageInfo *damageInfo);	// the producer's spawn behaviour (or its horde contain) hears of this object's death
 	Bool rva00293926(KindOfType kind);	// 0x00293926 (Locomotor 0x001E468F)
 	void rva0028FCD9(Int state, Int side);	// 0x0028FCD9 (ActiveBody slots 36 0x004BDC03 and 23 0x004BDB37)
 	Bool isVisibleToPlayer(void *player, Int flag);	// 0x00294471 (EmotionTrackerUpdate::TauntPointFilter::Allow 0x004B0FEB)
