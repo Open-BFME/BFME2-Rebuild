@@ -17,6 +17,7 @@
 #include "Common/INIBlockParse.h"
 #include "Common/MixerFieldEdit.h"
 #include "Common/INIException.h"
+#include "Common/Xfer.h"
 #include "Common/RGBColor.h"
 #include "Common/RGBAColorInt.h"
 #include "Common/ICoord2D.h"
@@ -539,6 +540,25 @@ bool INI::scanBool(const char *token)
 // FUNCTION: BFME2 0x0002D2C1 size=936 name=?prepFile@INI@@IAE_NABVAsciiString@@W4INILoadType@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0002D669 size=143 name=?readLine@INI@@IAEXXZ evidence=N:ledger tier=A
+void INI::readLine()
+{
+	if (m_currentLine < m_fileTable.getCount())
+	{
+		m_previousLine = m_currentLine++;
+		fgets(m_buffer, 0x403, m_fileTable.getFileId(m_previousLine));
+		m_buffer[0x403] = '\0';
+		m_unknownStrings870.clear();
+		m_unknownString86c.clear();
+	}
+	else
+	{
+		m_endOfFile = true;
+		m_buffer[0] = '\0';
+	}
+
+	if (TheINILoadXfer != NULL)
+		TheINILoadXfer->XferRawBytes(m_buffer, strlen(m_buffer));
+}
 
 // FUNCTION: BFME2 0x0002D6F8 size=176 name=?rva0002D6F8@INI@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=A
 

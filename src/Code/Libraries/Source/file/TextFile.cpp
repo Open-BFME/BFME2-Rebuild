@@ -40,7 +40,7 @@ AsciiString INIFileRecordTable::getRecordName(int fileIndex) const
 }
 
 // FUNCTION: BFME2 0x006018B6 size=38 name=?getFileId@INIFileTable@@QBEHH@Z evidence=N:ledger tier=B hypothesis:K
-int INIFileTable::getFileId(int fileIndex) const
+FILE *INIFileTable::getFileId(int fileIndex) const
 {
 	const INIFileRecordTable *table = &m_records;
 	int count = ((int)table->m_end - (int)table->m_begin) / (int)sizeof(INIFileRecord);
