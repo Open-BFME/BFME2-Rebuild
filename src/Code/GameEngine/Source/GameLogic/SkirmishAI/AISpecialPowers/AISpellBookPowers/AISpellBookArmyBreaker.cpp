@@ -4,7 +4,17 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+#include "GameClient/AptMyHero.h"
+
+// The army-breaker cooldown records shared by the spell-book army-breaker powers.
+extern _STL::vector<BfmePod8> TheArmyBreakerCooldowns;
+
 // FUNCTION: BFME2 0x005D851D size=28 name=?clearArmyBreakerCooldowns@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void clearArmyBreakerCooldowns()
+{
+	if (TheArmyBreakerCooldowns.begin() != TheArmyBreakerCooldowns.end())
+		TheArmyBreakerCooldowns.erase(TheArmyBreakerCooldowns.begin(), TheArmyBreakerCooldowns.end());
+}
 // FUNCTION: BFME2 0x005D8571 size=168 name=?Rva005D8571Check@@YI_NHPAURva005D839BParam@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005D8619 size=187 name=?rva005D8619@Rva005D84F6@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K

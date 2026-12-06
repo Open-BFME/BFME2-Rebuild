@@ -60,7 +60,7 @@ CrateTemplate *CrateSystem::friend_findCrateTemplate(AsciiString name)
 }
 
 // FUNCTION: BFME2 0x0035CAD6 size=49 name=??0CrateSystem@@QAE@XZ evidence=N:ledger
-CrateSystem::CrateSystem()
+CrateSystem::CrateSystem() throw()
 {
 	m_crateTemplateVector.clear();
 }

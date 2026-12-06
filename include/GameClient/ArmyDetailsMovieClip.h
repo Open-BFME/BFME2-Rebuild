@@ -43,6 +43,7 @@ public:
 	void HideMemberRankProgress();
 	void HideCommandPoints();
 	void ShowMemberRankProgress(float progress);
+	void UpdateIconSlotPositions();
 
 private:
 	ArmyDetailsMovieClip *m_owner;			// +0x04
@@ -67,6 +68,19 @@ private:
 	unsigned char m_memberRankProgressShown : 1;	// +0x58 bit 2
 	unsigned char m_commandPointsShown : 1;	// +0x58 bit 3
 	unsigned char m_backButtonHighlighted : 1;	// +0x58 bit 4: set on roll-over, cleared on roll-out
+};
+
+// One member icon in the list; only the position index is known so far.
+class ArmyDetailsMovieClip::Impl::IconSlot
+{
+public:
+	virtual void Dispose();
+	virtual void DoMoveTo(int index);
+
+private:
+	int m_unk04[3];
+public:
+	int m_index;	// +0x10, slot's position in the icon list
 };
 
 typedef char ArmyDetailsMovieClip_size[(sizeof(ArmyDetailsMovieClip) == 8) ? 1 : -1];

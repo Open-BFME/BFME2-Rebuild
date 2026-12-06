@@ -14,6 +14,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/OpenContainModuleData.h"
 #include "Common/AsciiString.h"
+#include "Common/KindOf.h"
 
 class INI;
 class MultiIniFieldParse;
@@ -33,7 +34,11 @@ public:
 	Real m_exitPitchRate;                                  // +0x9C ExitPitchRate; angular velocity
 	AsciiString m_exitBone;                                // +0xA0 ExitBone
 	std::list<std::pair<AsciiString, Int> > m_initialPayload;	// +0xA4 InitialPayload: name and count, appended by the field parser
-	UnsignedByte m_unk0xA8[0x94];
+	Real m_healthRegenPercentPerSec;	// +0xA8 HealthRegen%PerSec
+	UnsignedInt m_exitDelay;	// +0xAC ExitDelay
+	KindOfMaskType m_typeOneForWeaponSet;	// +0xB0 TypeOneForWeaponSet
+	KindOfMaskType m_typeTwoForWeaponSet;	// +0xCC TypeTwoForWeaponSet
+	UnsignedByte m_unk0xE8[0x54];
 	Bool m_forceOrientationContainer;	// INI ForceOrientationContainer
 	UnsignedByte m_unk0x13D;
 	Bool m_scatterNearbyOnExit;                            // +0x13E ScatterNearbyOnExit

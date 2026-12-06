@@ -11,20 +11,20 @@
 // FUNCTION: BFME2 0x00427C2C size=33 name=?lessEntries@VersionBlockKeyCompare@@QBE_NPBUVersionBlockEntry@@0@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 bool VersionBlockKeyCompare::lessEntries(const VersionBlockEntry *a, const VersionBlockEntry *b) const
 {
-	const char *rightKey = b->key.c_str();
-	const char *leftKey = a->key.c_str();
+	const char *rightKey = b->key;
+	const char *leftKey = a->key;
 	return strcmp(leftKey, rightKey) < 0;
 }
 // FUNCTION: BFME2 0x00427C4D size=30 name=?lessEntryKey@VersionBlockKeyCompare@@QBE_NPBUVersionBlockEntry@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 bool VersionBlockKeyCompare::lessEntryKey(const VersionBlockEntry *entry, const char *key) const
 {
-	const char *entryKey = entry->key.c_str();
+	const char *entryKey = entry->key;
 	return strcmp(entryKey, key) < 0;
 }
 // FUNCTION: BFME2 0x00427C6B size=29 name=?lessKeyEntry@VersionBlockKeyCompare@@QBE_NPBDPBUVersionBlockEntry@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 bool VersionBlockKeyCompare::lessKeyEntry(const char *key, const VersionBlockEntry *entry) const
 {
-	return strcmp(key, entry->key.c_str()) < 0;
+	return strcmp(key, entry->key) < 0;
 }
 // FUNCTION: BFME2 0x00427D00 size=14 name=?Rva00427D00@@YAXAAURva00427C19Cursor@@H@Z evidence=?:placeholder tier=B hypothesis:K
 void Rva00427D00(Rva00427C19Cursor &cursor, int count)
@@ -45,16 +45,6 @@ void Rva00427D00(Rva00427C19Cursor &cursor, int count)
 // FUNCTION: BFME2 0x00427EB9 size=33 name=?findEntry@VersionBlockParser@@SAPBXPBX00PBQBD0@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00427EDA size=58 name=?lookupVersionValue@VersionBlockParser@@QAEPBDPBD0@Z evidence=N:ledger tier=B hypothesis:K
-const char *VersionBlockParser::lookupVersionValue(const char *key, const char *defaultValue)
-{
-	_STL::pair<VersionBlockEntry *, VersionBlockEntry *> range =
-		_STL::equal_range(m_entries.begin(), m_entries.end(), key, VersionBlockKeyCompare());
-	if (range.first == range.second)
-	{
-		return defaultValue;
-	}
-	return range.first->value.c_str();
-}
 
 // FUNCTION: BFME2 0x0042818F size=75 name=?Rva0042818FSwap@@YAXPAX0@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -81,8 +71,4 @@ const char *VersionBlockParser::lookupVersionValue(const char *key, const char *
 // FUNCTION: BFME2 0x00428B27 size=201 name=?rva00428B27@VersionBlockParser@@QAEXPBD0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00428C04 size=63 name=??0VersionBlockParser@@QAE@PBD@Z evidence=N:ledger tier=B hypothesis:K
-VersionBlockParser::VersionBlockParser(const char *block) : m_blockLength(0)
-{
-	parse(block);
-}
 

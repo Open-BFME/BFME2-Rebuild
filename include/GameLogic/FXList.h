@@ -109,6 +109,7 @@ public:
 		const Coord3D *secondary) const;													// 0x001E296E
 	// 0x001E11D6 (map: Gen_00428090::bfmeContains): a nugget with this per-class constant (+0x04) is in the list.
 	Bool containsNuggetType(Int type) const;
+	void addFXNugget(FXNugget *nugget);										// 0x0037D097
 	void clear();																		// 0x001E11A6
 	// 0x001E11F8: hands the asset list to every nugget's slot 3.
 	void rva001E11F8(AssetList &assets, Int context) const;

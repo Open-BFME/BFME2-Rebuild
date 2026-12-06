@@ -20,6 +20,7 @@
 #include "Common/GlobalData.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
+#include "GameLogic/FXList.h"
 
 // The recorder singleton (retail VA 0x00E02290).
 RecorderClass *TheRecorder = NULL;
@@ -563,6 +564,11 @@ int BFME2WideConcatTriple::copyPayloads(unsigned short *dst) const
 // FUNCTION: BFME2 0x0037CBB6 size=1216 name=?rva0037CBB6@Rva0037BBED@@QAE_NAAVRva0037B5DF@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0037D097 size=16 name=?addFXNugget@FXList@@QAEXPAVFXNugget@@@Z evidence=N:ledger tier=A
+void FXList::addFXNugget(FXNugget *nugget)
+{
+	m_nuggets.push_back(nugget);
+}
+
 
 // FUNCTION: BFME2 0x0037D0A7 size=72 name=?rva0037D0A7@Rva0037BBED@@QAEXIH_NI@Z evidence=?:placeholder tier=A
 void RecorderClass::handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool fromPlayback, UnsignedInt frame)

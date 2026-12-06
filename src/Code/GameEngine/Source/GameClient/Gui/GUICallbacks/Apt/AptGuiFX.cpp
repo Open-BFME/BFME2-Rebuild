@@ -5,6 +5,7 @@
 #include "GameClient/AptMessageBox.h"
 #include "GameClient/AptMessenger.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/AptStrategicMessageBox.h"
 #include "GameClient/DisplayStringManager.h"
 #include "GameClient/DisplayString.h"
 bool g_Va00E022E0 = false;	// VA 0x00E022E0 (.bss; this unit's first data cell, data_rows C)
@@ -44,7 +45,23 @@ int Rva00380724Get(void)
 	return (int)g_aptMessenger;
 }
 
+bool Rva003807AASentinelDiffers(void);
 // FUNCTION: BFME2 0x0038072A size=67 name=?Rva0038072AClear@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva0038072AClear(void)
+{
+	if (TheTooltipString)
+	{
+		TheDisplayStringManager->freeDisplayString(TheTooltipString);
+		TheTooltipString = 0;
+	}
+	if (Rva003807AASentinelDiffers())
+	{
+		g_bfmeAptWindowManager->RemoveLevel((int)TheRva00222A8BOwner);
+		TheRva00222A8BOwner = static_cast<char *>(0) - 1;
+	}
+	Rva00380705Free();
+	AptStrategicMessageBox::CreateSingleton();
+}
 
 // FUNCTION: BFME2 0x0038076D size=61 name=?Rva0038076DUpdate@@YAXXZ evidence=?:placeholder tier=A
 

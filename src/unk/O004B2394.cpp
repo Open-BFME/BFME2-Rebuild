@@ -4,6 +4,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/EntEnragedUpdate.h"
+#include "GameLogic/Rva002918E0Object.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
@@ -22,8 +23,21 @@ const char *EntEnragedUpdate::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x004B239A size=25 name=?rva004B239A@Rva002918E0Object@@QAEXEE@Z evidence=?:placeholder
+void Rva002918E0Object::rva004B239A(UnsignedByte a, UnsignedByte b)
+{
+	m_unk0x2F = a;
+	if (a)
+		m_unk0x2D = 0;
+	m_unk0x30 = b;
+}
 
 // FUNCTION: BFME2 0x004B23B3 size=18 name=?set@Rva002918E0Object@@QAEXE@Z evidence=?:placeholder
+void Rva002918E0Object::set(UnsignedByte value)
+{
+	m_unk0x2D = value;
+	if (value)
+		m_unk0x2F = 0;
+}
 
 // FUNCTION: BFME2 0x004B23C5 size=147 name=?rva004B23C5@EntEnragedUpdate@@UAEXPAVXfer@@@Z evidence=?:placeholder
 void EntEnragedUpdate::xfer(Xfer *xfer)

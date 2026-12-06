@@ -11,7 +11,7 @@
 
 static const FieldParse s_autoResolveArmorEntryFieldParse[] =
 {
-	{ "Armor", Rva00427294Parse, 0, offsetof(AutoResolveArmorEntry, m_armor) },
+	{ "Armor", (INIFieldParseProc)Rva00427294Parse, 0, offsetof(AutoResolveArmorEntry, m_armor) },
 	{ "RequiredUpgrades", Rva0026F28BParse, 0, offsetof(AutoResolveArmorEntry, m_requiredUpgrades) },
 	{ "ExcludedUpgrades", Rva0026F28BParse, 0, offsetof(AutoResolveArmorEntry, m_excludedUpgrades) },
 	{ 0, 0, 0, 0 }

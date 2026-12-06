@@ -52,9 +52,7 @@ void TransportContain::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x00466E58 size=12 name=?rva00466E58@Rva00466E58@@QBEEH@Z evidence=?:placeholder tier=A
 Bool TransportContain::vslot14(Int)
 {
-	const TransportContainModuleData *data =
-		static_cast<const TransportContainModuleData *>(getModuleData());
-	return data->m_forceOrientationContainer;
+	return getTransportContainModuleData()->m_forceOrientationContainer;
 }
 
 // FUNCTION: BFME2 0x00466EDE size=258 name=?slot38@TransportContain@@UAE_NPAVObject@@HH@Z evidence=N:ledger tier=A
@@ -117,6 +115,37 @@ void TransportContain::onCapture(Player *oldOwner, Player *newOwner)
 // FUNCTION: BFME2 0x00467564 size=169 name=?ModuleFactoryHookAt00467564@@YAXPAXH0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0046760D size=222 name=?letRidersUpgradeWeaponSet@TransportContain@@MAEXXZ evidence=N:ledger tier=A
+extern KindOfMaskType KINDOFMASK_NONE;
+void TransportContain::letRidersUpgradeWeaponSet()
+{
+	Object *object = m_object;
+	const TransportContainModuleData *data = getTransportContainModuleData();
+	ContainmentListView riders = getContainList();
+	Bool typeOneFound = false;
+	Bool typeTwoFound = false;
+	for (_STL::list<Object *>::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+	{
+		Object *rider = *it;
+		if (rider->isKindOfMulti(data->m_typeOneForWeaponSet, KINDOFMASK_NONE))
+			typeOneFound = true;
+		else if (rider->isKindOfMulti(data->m_typeTwoForWeaponSet, KINDOFMASK_NONE))
+			typeTwoFound = true;
+	}
+	if (typeOneFound)
+	{
+		if (!object->getWeaponSetFlags().test(4))
+			object->setWeaponSetFlag((WeaponSetType)4);
+	}
+	else if (object->getWeaponSetFlags().test(4))
+		object->clearWeaponSetFlag((WeaponSetType)4);
+	if (typeTwoFound)
+	{
+		if (!object->getWeaponSetFlags().test(5))
+			object->setWeaponSetFlag((WeaponSetType)5);
+	}
+	else if (object->getWeaponSetFlags().test(5))
+		object->clearWeaponSetFlag((WeaponSetType)5);
+}
 
 // FUNCTION: BFME2 0x00467763 size=45 name=?Rva00467763Construct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 

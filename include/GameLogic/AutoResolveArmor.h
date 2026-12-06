@@ -1,12 +1,15 @@
 #pragma once
 
+#include "Common/AsciiString.h"
+
 // Per-unit-type damage coefficients used by living world auto-resolve combat.
 class AutoResolveArmor
 {
 public:
+	AutoResolveArmor(const AsciiString &name, const AutoResolveArmor *base);
 	float getCoefficient(int unitType);
 
-	float m_header;
+	AsciiString m_name;
 	float m_coefficient[8];
 };
 

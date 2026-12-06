@@ -91,6 +91,14 @@ void StrategicHUD::ArmyDetailsMovieClip::Impl::HideCommandPoints()
 }
 
 // FUNCTION: BFME2 0x005F2A07 size=43 name=?UpdateIconSlotPositions@Impl@ArmyDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyDetailsMovieClip::Impl::UpdateIconSlotPositions()
+{
+	int count = m_iconSlots.size();
+	for (int i = 0; i < count; ++i)
+		m_iconSlots[i]->m_index = i;
+	if (m_scrollBar)
+		SetupScrollBar();
+}
 
 // FUNCTION: BFME2 0x005F2A32 size=8 name=?HideMemberName@Rva005F2A32@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

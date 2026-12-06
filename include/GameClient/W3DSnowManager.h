@@ -33,8 +33,11 @@ public:
 
 	void ReleaseResources();
 	void rva00093457();
+	Real rva000932E1();
+	void rva00093349();
 
 private:
+	void target_0009322D();
 	DX8IndexBufferClass *m_indexBuffer;
 	TextureAsset m_snowTexture;
 	IDirect3DVertexBuffer9 *m_vertexBuffer;

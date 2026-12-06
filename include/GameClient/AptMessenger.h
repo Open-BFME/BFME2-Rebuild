@@ -56,8 +56,12 @@ public:
 	static void IsOpen(int, char *, bool);
 	void rva005AE886();
 	void rva005AE990();
+	void rva005AE90F();
+	void rva005AEA3E();
+	void rva00511CE6();
 	int rva00511990(int message, unsigned int data1, unsigned int data2);
 	void OnBttn_0(const char *);
+	void OnBttn_1(const char *);
 	void OnInitialized(const char *);
 	void GameWindowSize(const Coord2D *position, const Coord2D *size, void *, void *);
 	void OnButtonSend(const char *);
