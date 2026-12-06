@@ -31,6 +31,7 @@ void rva000C48DB(void*,void*,void*,void*);
 #include "Common/RandomValue.h"
 #include "Common/StringConcat.h"
 #include "GameClient/AnimConditionInfo.h"
+#include "GameClient/ScriptedModelRecords.h"
 #include "GameClient/W3DTerrainTracks.h"
 #include "GameClient/Drawable.h"
 
@@ -304,6 +305,13 @@ Bool ModelConditionFlags::rva000B3EB3() const
 // FUNCTION: BFME2 0x000B40BD size=14 name=?get@Rva000B40BDDivMovField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B41EF size=122 name=??0BfmeFixedObject60@@QAE@ABU0@@Z evidence=N:ledger tier=A
+BfmeFixedObject60::BfmeFixedObject60(const BfmeFixedObject60 &src) :
+	m_unk0x00(src.m_unk0x00),
+	m_unk0x04(src.m_unk0x04),
+	m_unk0x08(src.m_unk0x08),
+	m_transform(src.m_transform)
+{
+}
 
 // FUNCTION: BFME2 0x000B4269 size=9 name=?get@Rva000B4269SarAvgField@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -312,6 +320,14 @@ Bool ModelConditionFlags::rva000B3EB3() const
 // FUNCTION: BFME2 0x000B4299 size=20 name=?rva000B4299@Rva000B4299@@QAEPAV1@ABUGapWords7@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B4384 size=97 name=??4BfmeFixedObject60@@QAEAAU0@ABU0@@Z evidence=N:ledger tier=A
+BfmeFixedObject60 &BfmeFixedObject60::operator=(const BfmeFixedObject60 &src)
+{
+	m_unk0x00 = src.m_unk0x00;
+	m_unk0x04 = src.m_unk0x04;
+	m_unk0x08 = src.m_unk0x08;
+	m_transform = src.m_transform;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x000B44F0 size=27 name=?write@Rva000B3F84Pair@@QAEHPAD@Z evidence=?:placeholder tier=A
 
@@ -541,6 +557,16 @@ AsciiString Rva000B69EAGet(const AsciiString &name, Int variant)
 // FUNCTION: BFME2 0x000B6BF0 size=257 name=?findSingleSubObj@@YA_NPAVRenderObjClass@@ABVAsciiString@@AAVMatrix3D@@AAH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B6D4B size=64 name=?bfmeInitVKE@BfmeThingVKE@@QAEPAV1@ABV1@@Z evidence=N:ledger tier=A
+BfmeThingVKE::BfmeThingVKE(const BfmeThingVKE &other) :
+	m_name(other.m_name),
+	m_unk0x04(other.m_unk0x04),
+	m_unk0x08(other.m_unk0x08),
+	m_unk0x0C(other.m_unk0x0C),
+	m_unk0x10(other.m_unk0x10),
+	m_unk0x14(other.m_unk0x14),
+	m_block(other.m_block)
+{
+}
 
 // FUNCTION: BFME2 0x000B6D8B size=65 name=??0DelayedLuaEventList@@QAE@XZ evidence=N:ledger tier=A
 DelayedLuaEventList::DelayedLuaEventList()
