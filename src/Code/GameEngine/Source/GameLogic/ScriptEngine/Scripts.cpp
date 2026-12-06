@@ -1725,6 +1725,238 @@ Parameter *Parameter::ReadParameter(DataChunkInput &file)
 }
 
 // FUNCTION: BFME2 0x003B5EA5 size=1818 name=?ParseAction@ScriptAction@@KAPAV1@AAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
+ScriptAction *ScriptAction::ParseAction(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	ScriptAction *pScriptAction = ::new ScriptAction;
+
+	pScriptAction->m_actionType = file.readInt();
+
+	const ActionTemplate *at = TheScriptEngine->getActionTemplate(pScriptAction->m_actionType);
+	if (info->m_version >= 2)
+	{
+		NameKeyType key = file.readNameKey();
+		Bool match = false;
+		if (at)
+		{
+			if (at->m_internalNameKey == key)
+				match = true;
+			else if (pScriptAction->m_actionType == BUILD_BASE_BUILDING_PER_TACTICAL_MARKER &&
+				(at->m_internalName.compare("BUILD_BASE_BUILDING_PER_TACTICAL_MARKER") == 0 ||
+				at->m_internalName.compare("BUILD_BASE_BUILDING_PER_TACTIC") == 0))
+				match = true;
+		}
+		if (!match && pScriptAction->m_actionType == BUILD_BASE_BUILDING_PER_TACTICAL_MARKER)
+		{
+			// The action was renamed; older maps carry one of its earlier names.
+			AsciiString name = TheNameKeyGenerator->keyToName(key);
+			if (name.compare("BUILD_BASE_BUILDING_PER_TACTICAL_MARKER") == 0 ||
+				name.compare("BUILD_BASE_BUILDING_WITH_TACTIC") == 0)
+				match = true;
+		}
+		if (!match)
+		{
+			// The name and the number do not agree: find the name.
+			for (Int i = 0; i < NUM_ITEMS; i++)
+			{
+				at = TheScriptEngine->getActionTemplate(i);
+				if (key == at->m_internalNameKey)
+				{
+					match = true;
+					pScriptAction->m_actionType = i;
+					break;
+				}
+			}
+			if (!match)
+			{
+				// Invalid script: make it a no-op.
+				pScriptAction->m_actionType = NO_OP;
+				pScriptAction->m_numParms = 0;
+			}
+		}
+	}
+
+	pScriptAction->m_numParms = file.readInt();
+	for (Int i = 0; i < pScriptAction->m_numParms; i++)
+	{
+		Parameter *parameter = Parameter::ReadParameter(file);
+		pScriptAction->m_parms[i] = parameter;
+		if (parameter->getParameterType() == Parameter::OBJECT_TYPE && at->m_numParameters > i &&
+			at->getParameterType(i) == Parameter::OBJECT_TYPE_LIST)
+		{
+			parameter->convertToObjectTypeList();
+		}
+	}
+
+	if (info->m_version >= 3)
+		pScriptAction->m_tail = file.readInt() != 0;
+	else
+		pScriptAction->m_tail = true;
+
+	// heal old files.
+	switch (pScriptAction->getActionType())
+	{
+		case SKIRMISH_FIRE_SPECIAL_POWER_AT_MOST_COST:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 2;
+				pScriptAction->m_parms[1] = pScriptAction->m_parms[0];
+				pScriptAction->m_parms[0] = ::new Parameter(Parameter::SIDE, 0);
+				pScriptAction->m_parms[0]->friend_setString("<This Player>");
+			}
+			break;
+		case SKIRMISH_BUILD_BASE_DEFENSE_FRONT:
+			if (pScriptAction->m_numParms == 1)
+			{
+				Bool flank = pScriptAction->m_parms[0]->getInt() != 0;
+				delete pScriptAction->m_parms[0];
+				pScriptAction->m_numParms = 0;
+				if (flank)
+					pScriptAction->m_actionType = SKIRMISH_BUILD_BASE_DEFENSE_FLANK;
+			}
+			break;
+		case NAMED_SET_ATTITUDE:
+		case TEAM_SET_ATTITUDE:
+			if (pScriptAction->m_numParms >= 2 && pScriptAction->m_parms[1]->getParameterType() == Parameter::INT)
+			{
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::AI_MOOD, pScriptAction->m_parms[1]->getInt());
+			}
+			break;
+		case MAP_REVEAL_AT_WAYPOINT:
+		case MAP_SHROUD_AT_WAYPOINT:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 3;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::SIDE);
+			}
+			break;
+		case MAP_REVEAL_ALL:
+		case MAP_REVEAL_ALL_PERM:
+		case MAP_REVEAL_ALL_UNDO_PERM:
+		case MAP_SHROUD_ALL:
+			if (pScriptAction->m_numParms == 0)
+			{
+				pScriptAction->m_numParms = 1;
+				pScriptAction->m_parms[0] = ::new Parameter(Parameter::SIDE);
+			}
+			break;
+		case SPEECH_PLAY:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 2;
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::BOOLEAN, 1);
+				break;
+			}
+		case CAMERA_MOD_SET_FINAL_ZOOM:
+		case CAMERA_MOD_SET_FINAL_PITCH:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 3;
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::PERCENT, 0);
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::PERCENT, 0);
+			}
+			break;
+		case MOVIE_PLAY_FULLSCREEN:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 2;
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			break;
+		case CAMERA_FOLLOW_NAMED:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 3;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case MOVE_CAMERA_TO:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case CAMERA_LOOK_TOWARD_OBJECT:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::REAL, 0);
+			}
+			if (pScriptAction->m_numParms == 5)
+			{
+				pScriptAction->m_numParms = 6;
+				pScriptAction->m_parms[5] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case MOVE_CAMERA_ALONG_SPLINE_PATH:
+		case MOVE_CAMERA_LOCATOR_ALONG_SPLINE_PATH:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 6;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[5] = ::new Parameter(Parameter::REAL, 0);
+			}
+			else if (pScriptAction->m_numParms == 5)
+			{
+				pScriptAction->m_numParms = 6;
+				pScriptAction->m_parms[5] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case UNIT_SET_MODELCONDITION_FOR_DURATION:
+		case TEAM_SET_MODELCONDITION_FOR_DURATION:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 4;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::PERCENT, 1);
+			}
+			break;
+		case TEAM_FOLLOW_WAYPOINTS:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 4;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			break;
+		case RESET_CAMERA:
+		case ZOOM_CAMERA:
+		case PITCH_CAMERA:
+		case ROTATE_CAMERA:
+		case ROTATE_CAMERA_LOCKED:
+		case ROLL_CAMERA:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 4;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case CAMERA_LOOK_TOWARD_WAYPOINT:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			else if (pScriptAction->m_numParms == 4)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			break;
+	}
+
+	if (at->m_numParameters != pScriptAction->m_numParms)
+	{
+		// Invalid script: make it a no-op.
+		pScriptAction->m_actionType = NO_OP;
+		pScriptAction->m_numParms = 0;
+	}
+	return pScriptAction;
+}
 
 // FUNCTION: BFME2 0x003B65BF size=58 name=?ParseActionDataChunk@ScriptAction@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool ScriptAction::ParseActionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
