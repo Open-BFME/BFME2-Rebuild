@@ -122998,6 +122998,32 @@
           "size": 4
         }
       ]
+    },
+    "_s_reloadNeedsRestart": {
+      "candidates": [
+        {
+          "rva": "0x009FEFFC",
+          "kind": "named-data",
+          "evidence_class": "D",
+          "proven": true,
+          "confidence": "strong",
+          "source": "a source branch",
+          "why": "r7-11 (strong): set by ThingFactory::addTemplate 0x002D0530 when a reload replaces a template; attemptReload 0x002CF17A/0x002CF1AC/0x002CF1BB clears, reads, reports it; role name"
+        }
+      ]
+    },
+    "_s_templatesReloaded": {
+      "candidates": [
+        {
+          "rva": "0x009FF005",
+          "kind": "named-data",
+          "evidence_class": "D",
+          "proven": true,
+          "confidence": "strong",
+          "source": "a source branch",
+          "why": "r7-13 (strong): set by attemptReload 0x002CF193 after the INI reload; attemptRefresh 0x002CEF14 tests, clears and reports it once; role name"
+        }
+      ]
     }
   },
   "vtables": {

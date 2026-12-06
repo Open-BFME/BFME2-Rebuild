@@ -101693,7 +101693,8 @@
       "parent": null,
       "object": "G000421F2",
       "accepted_names": [
-        "?Rva000422A0Atan2@@YANMM@Z"
+        "?Rva000422A0Atan2@@YANMM@Z",
+        "_atan2f"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -101719,7 +101720,8 @@
       "parent": null,
       "object": "G000421F2",
       "accepted_names": [
-        "?Rva000422BBCeil@@YANM@Z"
+        "?Rva000422BBCeil@@YANM@Z",
+        "_ceilf"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -133906,7 +133908,8 @@
       "parent": null,
       "object": "O0006653B",
       "accepted_names": [
-        "?Rva006C5BE0@@YANNH@Z"
+        "?Rva006C5BE0@@YANNH@Z",
+        "??$_Pow_int@N@@YANNH@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-neighbour-callers",
@@ -136614,7 +136617,8 @@
       "parent": null,
       "object": "O0006653B",
       "accepted_names": [
-        "?bfmeGoTKD@@YAXNH@Z"
+        "?bfmeGoTKD@@YAXNH@Z",
+        "?pow@@YANNH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -143761,7 +143765,8 @@
       "parent": null,
       "object": "O000728F0",
       "accepted_names": [
-        "?Begin_Pass@RenderingMethodDelegate@FXShader@@QAEXH@Z"
+        "?Begin_Pass@RenderingMethodDelegate@FXShader@@QAEXH@Z",
+        "?Begin_Pass@RenderingMethodDelegate@FXShader@@UAEXI@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -143786,7 +143791,8 @@
       "parent": null,
       "object": "O000728F0",
       "accepted_names": [
-        "?UpdateDynamicParameterSet@RenderingMethodDelegate@FXShader@@QAEXH@Z"
+        "?UpdateDynamicParameterSet@RenderingMethodDelegate@FXShader@@QAEXH@Z",
+        "?UpdateDynamicParameterSet@RenderingMethodDelegate@FXShader@@UAEXI@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -143811,7 +143817,8 @@
       "parent": null,
       "object": "O000728F0",
       "accepted_names": [
-        "?End_Pass@RenderingMethodDelegate@FXShader@@QAEXXZ"
+        "?End_Pass@RenderingMethodDelegate@FXShader@@QAEXXZ",
+        "?End_Pass@RenderingMethodDelegate@FXShader@@UAEXXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -143836,7 +143843,8 @@
       "parent": null,
       "object": "O000728F0",
       "accepted_names": [
-        "?End_Rendering@RenderingMethodDelegate@FXShader@@QAEXXZ"
+        "?End_Rendering@RenderingMethodDelegate@FXShader@@QAEXXZ",
+        "?End_Rendering@RenderingMethodDelegate@FXShader@@UAEXXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -147703,7 +147711,8 @@
       "parent": null,
       "object": "G000788AF",
       "accepted_names": [
-        "?get@Rva000788D3FloatField@@QBEMXZ"
+        "?get@Rva000788D3FloatField@@QBEMXZ",
+        "?getInstanceScale@Drawable@@QBEMXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -196249,7 +196258,9 @@
       "parent": null,
       "object": "O000B2CBD",
       "accepted_names": [
-        "??4_ArcInfoStruct@VehicleCurveClass@@QAEAAU01@ABU01@@Z"
+        "??4_ArcInfoStruct@VehicleCurveClass@@QAEAAU01@ABU01@@Z",
+        "??4LineSegClass@@QAEAAV0@ABV0@@Z",
+        "??0LineSegClass@@QAE@ABV0@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -214390,7 +214401,8 @@
       "parent": null,
       "object": "O000CB14E",
       "accepted_names": [
-        "?tossEmitters@W3DTankTruckDraw@@IAEXXZ"
+        "?tossEmitters@W3DTankTruckDraw@@IAEXXZ",
+        "?tossEmitters@W3DTruckDraw@@IAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -214415,7 +214427,8 @@
       "parent": null,
       "object": "O000CB14E",
       "accepted_names": [
-        "?createEmitters@W3DTankTruckDraw@@IAEXXZ"
+        "?createEmitters@W3DTankTruckDraw@@IAEXXZ",
+        "?createEmitters@W3DTruckDraw@@IAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -214440,7 +214453,8 @@
       "parent": null,
       "object": "O000CB14E",
       "accepted_names": [
-        "?enableEmitters@W3DTankTruckDraw@@IAEX_N@Z"
+        "?enableEmitters@W3DTankTruckDraw@@IAEX_N@Z",
+        "?enableEmitters@W3DTruckDraw@@IAEX_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -214640,7 +214654,8 @@
       "parent": null,
       "object": "O000CB14E",
       "accepted_names": [
-        "?setFullyObscuredByShroud@W3DTankTruckDraw@@UAEX_N@Z"
+        "?setFullyObscuredByShroud@W3DTankTruckDraw@@UAEX_N@Z",
+        "?setFullyObscuredByShroud@W3DTruckDraw@@UAEX_N@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -229692,7 +229707,9 @@
       "parent": null,
       "object": "unknown",
       "accepted_names": [
-        "??0Rva002614ECFilter@@QAE@PAVRva2225E0Filter@@PAX_N@Z"
+        "??0Rva002614ECFilter@@QAE@PAVRva2225E0Filter@@PAX_N@Z",
+        "??0Rva002614ECFilter@@QAE@PAVObjectFilter@@PAX_N@Z",
+        "??0Rva002614ECFilter@@QAE@PBVObjectFilter@@PAX_N@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -358616,7 +358633,8 @@
       "object": "O00178E50",
       "accepted_names": [
         "?Set_Texture@PointGroupClass@@QAEXABVTextureAsset@@@Z",
-        "?Set_Texture@PointGroupClass@@QAEXPAVTextureClass@@@Z"
+        "?Set_Texture@PointGroupClass@@QAEXPAVTextureClass@@@Z",
+        "?Set_Texture@LineGroupClass@@QAEXABVTextureAsset@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -405067,7 +405085,8 @@
       "parent": null,
       "object": "O001A6560",
       "accepted_names": [
-        "?Set_Texture@ParticleBufferClass@@QAEXPAVTextureClass@@@Z"
+        "?Set_Texture@ParticleBufferClass@@QAEXPAVTextureClass@@@Z",
+        "?Set_Texture@ParticleBufferClass@@QAEXABVTextureAsset@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -795449,7 +795468,9 @@
       "object": "O00356F6E",
       "accepted_names": [
         "?rva00357340@ScriptEngine@@QAEXPAXPAVCoord3D@@@Z",
-        "?rva00357340@ScriptEngine@@QAEXPAXPAUCoord3D@@@Z"
+        "?rva00357340@ScriptEngine@@QAEXPAXPAUCoord3D@@@Z",
+        "?adjustToppleDirection@ScriptEngine@@QAEXPAVObject@@PAVCoord3D@@@Z",
+        "?adjustToppleDirection@ScriptEngine@@QAEXPAVObject@@PAUCoord3D@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -796365,7 +796386,9 @@
       "object": "O00356F6E",
       "accepted_names": [
         "?rva0035818E@ScriptEngine@@QAEXABVAsciiString@@PAVCoord3D@@@Z",
-        "?rva0035818E@ScriptEngine@@QAEXABVAsciiString@@PAUCoord3D@@@Z"
+        "?rva0035818E@ScriptEngine@@QAEXABVAsciiString@@PAUCoord3D@@@Z",
+        "?setToppleDirection@ScriptEngine@@QAEXABVAsciiString@@PBVCoord3D@@@Z",
+        "?setToppleDirection@ScriptEngine@@QAEXABVAsciiString@@PBUCoord3D@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -895882,7 +895905,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?rva003BA938@@YGXABVAsciiString@@_N@Z"
+        "?rva003BA938@@YGXABVAsciiString@@_N@Z",
+        "?doDebugMessage@ScriptActions@@QAEXABVAsciiString@@_N@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -897980,7 +898004,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?rva003BBED3@Rva003BBED3Fwd@@QAEX_N@Z"
+        "?rva003BBED3@Rva003BBED3Fwd@@QAEX_N@Z",
+        "?doWeather@ScriptActions@@QAEX_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -898712,7 +898737,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?Rva003BC466RadarForceOn@@YAXXZ"
+        "?Rva003BC466RadarForceOn@@YAXXZ",
+        "?doRadarForceEnable@ScriptActions@@QAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -898737,7 +898763,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?Rva003BC470RadarRevertNormal@@YAXXZ"
+        "?Rva003BC470RadarRevertNormal@@YAXXZ",
+        "?doRadarRevertNormal@ScriptActions@@QAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -898995,7 +899022,9 @@
       "object": "O003BA8AC",
       "accepted_names": [
         "?rva003BC577@Rva003BC577@@QAEXABVAsciiString@@PAVCoord3D@@@Z",
-        "?rva003BC577@Rva003BC577@@QAEXABVAsciiString@@PAUCoord3D@@@Z"
+        "?rva003BC577@Rva003BC577@@QAEXABVAsciiString@@PAUCoord3D@@@Z",
+        "?doSetToppleDirection@ScriptActions@@QAEXABVAsciiString@@PBVCoord3D@@@Z",
+        "?doSetToppleDirection@ScriptActions@@QAEXABVAsciiString@@PBUCoord3D@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1027561,7 +1027590,13 @@
       "object": "O004622FC",
       "accepted_names": [
         "?rva00462DE0@OpenContain@@UAEHPAVRva2225E0Filter@@@Z",
-        "?rva00462DE0@Rva00462DE0@@QAEHPAVRva2225E0Filter@@@Z"
+        "?rva00462DE0@Rva00462DE0@@QAEHPAVRva2225E0Filter@@@Z",
+        "?getCount@OpenContain@@UAEIPBVObjectFilter@@@Z",
+        "?getCount@OpenContain@@UAEIPAVObjectFilter@@@Z",
+        "?rva00462DE0@OpenContain@@UAEHPAVObjectFilter@@@Z",
+        "?rva00462DE0@OpenContain@@UAEHPBVObjectFilter@@@Z",
+        "?rva00462DE0@Rva00462DE0@@QAEHPAVObjectFilter@@@Z",
+        "?rva00462DE0@Rva00462DE0@@QAEHPBVObjectFilter@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1027866,7 +1027901,9 @@
       "parent": null,
       "object": "O004622FC",
       "accepted_names": [
-        "?rva00463291@OpenContainActionIface@@UAEPAVObject@@PAVRva2225E0Filter@@@Z"
+        "?rva00463291@OpenContainActionIface@@UAEPAVObject@@PAVRva2225E0Filter@@@Z",
+        "?rva00463291@OpenContainActionIface@@UAEPAVObject@@PAVObjectFilter@@@Z",
+        "?rva00463291@OpenContainActionIface@@UAEPAVObject@@PBVObjectFilter@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1037132,7 +1037169,11 @@
       "object": "O00468CB6",
       "accepted_names": [
         "?rva0046D3FC@HordeContain@@UAEIPAVRva2225E0Filter@@@Z",
-        "?rva0046D3FC@HordeContain@@UAEHPAVRva2225E0Filter@@@Z"
+        "?rva0046D3FC@HordeContain@@UAEHPAVRva2225E0Filter@@@Z",
+        "?rva0046D3FC@HordeContain@@UAEIPAVObjectFilter@@@Z",
+        "?rva0046D3FC@HordeContain@@UAEIPBVObjectFilter@@@Z",
+        "?rva0046D3FC@HordeContain@@UAEHPAVObjectFilter@@@Z",
+        "?rva0046D3FC@HordeContain@@UAEHPBVObjectFilter@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1037345,7 +1037386,11 @@
       "object": "O00468CB6",
       "accepted_names": [
         "?rva0046DA6B@HordeContain@@QAEXHMMPAVRva2225E0Filter@@@Z",
-        "?rva0046DA6B@Rva0046DA6B@@QAEXHMMPAVRva2225E0Filter@@@Z"
+        "?rva0046DA6B@Rva0046DA6B@@QAEXHMMPAVRva2225E0Filter@@@Z",
+        "?rva0046DA6B@HordeContain@@QAEXHMMPAVObjectFilter@@@Z",
+        "?rva0046DA6B@HordeContain@@QAEXHMMPBVObjectFilter@@@Z",
+        "?rva0046DA6B@Rva0046DA6B@@QAEXHMMPAVObjectFilter@@@Z",
+        "?rva0046DA6B@Rva0046DA6B@@QAEXHMMPBVObjectFilter@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1037370,7 +1037415,9 @@
       "parent": null,
       "object": "O00468CB6",
       "accepted_names": [
-        "?rva0046DB6D@HordeContain@@UAEXABVAsciiString@@PAVRva2225E0Filter@@H@Z"
+        "?rva0046DB6D@HordeContain@@UAEXABVAsciiString@@PAVRva2225E0Filter@@H@Z",
+        "?rva0046DB6D@HordeContain@@UAEXABVAsciiString@@PAVObjectFilter@@H@Z",
+        "?rva0046DB6D@HordeContain@@UAEXABVAsciiString@@PBVObjectFilter@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1037395,7 +1037442,9 @@
       "parent": null,
       "object": "O00468CB6",
       "accepted_names": [
-        "?rva0046DC92@HordeContain@@UAEXABVAsciiString@@PAVRva2225E0Filter@@@Z"
+        "?rva0046DC92@HordeContain@@UAEXABVAsciiString@@PAVRva2225E0Filter@@@Z",
+        "?rva0046DC92@HordeContain@@UAEXABVAsciiString@@PAVObjectFilter@@@Z",
+        "?rva0046DC92@HordeContain@@UAEXABVAsciiString@@PBVObjectFilter@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1047287,7 +1047336,9 @@
       "object": "O0047DAEA",
       "accepted_names": [
         "?getCount@TunnelContain@@UAEI_N@Z",
-        "?rva0047DDD9@TunnelContain@@UAEHPAX@Z"
+        "?rva0047DDD9@TunnelContain@@UAEHPAX@Z",
+        "?getCount@TunnelContain@@UAEIPBVObjectFilter@@@Z",
+        "?getCount@TunnelContain@@UAEIPAVObjectFilter@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1107997,7 +1108048,8 @@
       "object_id": "retained:O004B7B81",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?update@AudioLoopUpgrade@@QAEHXZ"
+        "?update@AudioLoopUpgrade@@QAEHXZ",
+        "?update@AudioLoopUpgrade@@UAE?AW4UpdateSleepTime@@XZ"
       ],
       "parent": null,
       "object": "retained:O004B7B81",
@@ -1120963,7 +1121015,8 @@
       "parent": null,
       "object": "O004C15F1",
       "accepted_names": [
-        "?internalChangeHealth@DelayedDeathBody@@QAEXMPAVDamageInfo@@@Z"
+        "?internalChangeHealth@DelayedDeathBody@@QAEXMPAVDamageInfo@@@Z",
+        "?internalChangeHealth@DelayedDeathBody@@UAEXMPAVDamageInfo@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -1204589,7 +1204642,8 @@
       "object": "O0050BDD5",
       "accepted_names": [
         "?doEffectPosition@FireLogicNugget@@UAEXPBUFireLogicNuggetSource@@PBVCoord3D@@@Z",
-        "?doEffectPosition@FireLogicNugget@@UAEXPBUFireLogicNuggetSource@@PBUCoord3D@@@Z"
+        "?doEffectPosition@FireLogicNugget@@UAEXPBUFireLogicNuggetSource@@PBUCoord3D@@@Z",
+        "?doEffectPosition@FireLogicNugget@@UAEXPBUProjectileNuggetFireInfo@@PBVCoord3D@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion",
@@ -1342393,7 +1342447,8 @@
       "parent": null,
       "object": "O0059EC72",
       "accepted_names": [
-        "?ProcessGameSpyResponses@AptOnlineCustomMatch@@QAEXXZ"
+        "?ProcessGameSpyResponses@AptOnlineCustomMatch@@QAEXXZ",
+        "?ProcessGameSpyResponses@AptOnlineCustomMatch@@UAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1342570,7 +1342625,8 @@
       "parent": null,
       "object": "O0059EC72",
       "accepted_names": [
-        "??0AptOnlineCustomMatch@@QAE@HH@Z"
+        "??0AptOnlineCustomMatch@@QAE@HH@Z",
+        "??0AptOnlineCustomMatch@@QAE@PAVAptOnline@@H@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1358006,7 +1358062,8 @@
       "parent": null,
       "object": "unknown",
       "accepted_names": [
-        "??0AptOnlineOpenPlay@@QAE@H@Z"
+        "??0AptOnlineOpenPlay@@QAE@H@Z",
+        "??0AptOnlineOpenPlay@@QAE@PAVAptOnline@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1358162,7 +1358219,8 @@
       "parent": null,
       "object": "unknown",
       "accepted_names": [
-        "??0Rva005BA28E@@QAE@H@Z"
+        "??0Rva005BA28E@@QAE@H@Z",
+        "??0Rva005BA28E@@QAE@PAVAptOnline@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1359021,7 +1359079,8 @@
       "parent": null,
       "object": "O005BA31F",
       "accepted_names": [
-        "?rva005BB5F6@AptOnlineQuickMatch@@QAEXXZ"
+        "?rva005BB5F6@AptOnlineQuickMatch@@QAEXXZ",
+        "?ProcessGameSpyResponses@OnlineQuickMatch@AptOnline@@UAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1479010,7 +1479069,8 @@
       "parent": null,
       "object": "O006156D0",
       "accepted_names": [
-        "?End@Pipe@@UAEHXZ"
+        "?End@Pipe@@UAEHXZ",
+        "?reset@BfmeTaintManager@@UAEXXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
