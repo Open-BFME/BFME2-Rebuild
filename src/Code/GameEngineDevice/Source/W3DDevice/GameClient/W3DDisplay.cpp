@@ -18,12 +18,17 @@
 #include "Common/Coord3D.h"
 #include "Common/RGBColor.h"
 #include "GameClient/W3DScene.h"
+#include "GameClient/SubTitleManagerView.h"
+#include "GameClient/SubtitleEntry.h"
+#include "debug/Debug.h"
 #include "WW3D2/WW3D.h"
 #include "WWMath/wwmath.h"
 #include "WWMath/FloatToLong.h"
 #include "WW3D2/DX8DeviceLock.h"
 
 extern Bool ClipLine2D(ICoord2D *p1, ICoord2D *p2, ICoord2D *c1, ICoord2D *c2, IRegion2D *clipRegion);
+
+void _bfme_debugRecordCallsite(int kind);
 
 extern void *ApplicationHWnd;	// retail VA 0x00DDE024
 
@@ -535,12 +540,41 @@ void W3DDisplay::drawRemainingRectClock(Real startX, Real startY, Real width, Re
 // FUNCTION: BFME2 0x0004687B size=50 name=?copyRecordRange@@YAPAUBfmeContainerRecord00048139@@PBD0PAU1@PAXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000468AD size=89 name=?HasBeenDisplayed@SubTitleManager@@QAE_NH@Z evidence=N:ledger tier=A
+bool SubTitleManager::HasBeenDisplayed(Int index)
+{
+	if (index < m_list.size())
+		return m_list[index]->m_displayed;
+	_bfme_debugRecordCallsite(1);
+	theDebug->SkipNext();
+	(theDebug->CrashBegin(0, 0, 0) << "Index out of range in SubTitleManager::HasBeenDisplayed.").CrashDone(1);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00046906 size=109 name=?GetText@SubTitleManager@@QAE?AVUnicodeString@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00046973 size=88 name=?SetDisplayedStats@SubTitleManager@@QAEXH@Z evidence=N:ledger tier=A
+void SubTitleManager::SetDisplayedStats(Int index)
+{
+	if (index < m_list.size())
+	{
+		m_list[index]->m_displayed = true;
+		return;
+	}
+	_bfme_debugRecordCallsite(1);
+	theDebug->SkipNext();
+	(theDebug->CrashBegin(0, 0, 0) << "Index out of range in SubTitleManager::SetDisplayedStats().").CrashDone(1);
+}
 
 // FUNCTION: BFME2 0x000469CB size=92 name=?GetColor@SubTitleManager@@QAEIH@Z evidence=N:ledger tier=A
+UnsignedInt SubTitleManager::GetColor(Int index)
+{
+	if (index < m_list.size())
+		return m_list[index]->m_color;
+	_bfme_debugRecordCallsite(1);
+	theDebug->SkipNext();
+	(theDebug->CrashBegin(0, 0, 0) << "Index out of range in SubTitleManager::GetColor().").CrashDone(1);
+	return 0xFFFF00FF;
+}
 
 // FUNCTION: BFME2 0x00046A27 size=41 name=?rva00046A27@SubTitleManager@@QAEXXZ evidence=?:placeholder tier=A
 
