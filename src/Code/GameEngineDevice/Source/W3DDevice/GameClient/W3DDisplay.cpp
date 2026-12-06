@@ -18,6 +18,12 @@
 #include "Common/Coord3D.h"
 #include "Common/RGBColor.h"
 #include "GameClient/W3DScene.h"
+#include "WW3D2/WW3D.h"
+#include "WWMath/wwmath.h"
+#include "WWMath/FloatToLong.h"
+#include "WW3D2/DX8DeviceLock.h"
+
+extern Bool ClipLine2D(ICoord2D *p1, ICoord2D *p2, ICoord2D *c1, ICoord2D *c2, IRegion2D *clipRegion);
 
 extern void *ApplicationHWnd;	// retail VA 0x00DDE024
 
@@ -74,6 +80,19 @@ void clipCursorToClient()
 // FUNCTION: BFME2 0x0004312A size=278 name=?Reset_D3D_Device@@YAX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00043240 size=256 name=?setDisplayMode@W3DDisplay@@UAE_NIII_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool W3DDisplay::setDisplayMode(UnsignedInt xres, UnsignedInt yres, UnsignedInt bitdepth, Bool windowed)
+{
+	DX8DeviceLock lock;
+	if (WW3D::Set_Device_Resolution(xres, yres, bitdepth, windowed, true) == true)
+	{
+		m_2DRender->Set_Coordinate_Range(RectClass(0.0f, 0.0f, (float)xres, (float)yres));
+		Display::setDisplayMode(xres, yres, bitdepth, windowed);
+		return true;
+	}
+	WW3D::Set_Device_Resolution(getWidth(), getHeight(), getBitDepth(), getWindowed(), true);
+	Display::setDisplayMode(getWidth(), getHeight(), getBitDepth(), getWindowed());
+	return false;
+}
 
 // FUNCTION: BFME2 0x00043340 size=108 name=?setWidth@W3DDisplay@@UAEXI@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DDisplay::setWidth(UnsignedInt width)
@@ -318,6 +337,44 @@ void W3DDisplay::createLightPulse(const Coord3D *pos, const RGBColor *color, Rea
 // FUNCTION: BFME2 0x00044928 size=242 name=?drawLine@W3DDisplay@@UAEXMMMMMKK@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00044A1A size=640 name=?drawOpenRect@W3DDisplay@@UAEXMMMMMI@Z evidence=N:ledger tier=A
+void W3DDisplay::drawOpenRect(Real startX, Real startY, Real width, Real height, Real lineWidth, UnsignedInt lineColor)
+{
+	if (m_isClippedEnabled)
+	{
+		ICoord2D start, end, returnStart, returnEnd;
+		start.x = startX;
+		start.y = startY;
+
+		end.x = start.x;
+		end.y = start.y + height;
+		if (ClipLine2D(&start, &end, &returnStart, &returnEnd, &m_clipRegion))
+			drawLine(returnStart.x, returnStart.y, returnEnd.x, returnEnd.y, lineWidth, lineColor);
+
+		end.x = start.x + width;
+		end.y = start.y;
+		if (ClipLine2D(&start, &end, &returnStart, &returnEnd, &m_clipRegion))
+			drawLine(returnStart.x, returnStart.y, returnEnd.x, returnEnd.y, lineWidth, lineColor);
+
+		start.x = startX + width;
+		start.y = startY;
+		end.x = start.x;
+		end.y = start.y + height;
+		if (ClipLine2D(&start, &end, &returnStart, &returnEnd, &m_clipRegion))
+			drawLine(returnStart.x, returnStart.y, returnEnd.x, returnEnd.y, lineWidth, lineColor);
+
+		start.x = startX;
+		start.y = startY + height;
+		end.x = start.x + width;
+		end.y = start.y;
+		if (ClipLine2D(&start, &end, &returnStart, &returnEnd, &m_clipRegion))
+			drawLine(returnStart.x, returnStart.y, returnEnd.x, returnEnd.y, lineWidth, lineColor);
+	}
+	else
+	{
+		m_2DRender->Enable_Texturing(false);
+		m_2DRender->Add_Outline(RectClass(startX, startY, startX + width, startY + height), lineWidth, lineColor);
+	}
+}
 
 // FUNCTION: BFME2 0x00044C9A size=229 name=?rva00044C9A@Rva00044C9A@@UAEXMMMMK@Z evidence=?:placeholder tier=A
 
@@ -411,6 +468,53 @@ Object *ObjectIterator::next() throw()
 // FUNCTION: BFME2 0x00045B45 size=2160 name=?drawRectClock@W3DDisplay@@UAEXMMMMMI@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000463B5 size=537 name=?drawRemainingRectClock@W3DDisplay@@UAEXMMMMMI@Z evidence=N:ledger tier=A
+void W3DDisplay::drawRemainingRectClock(Real startX, Real startY, Real width, Real height, Real percent, UnsignedInt color)
+{
+	if (percent < 0.0f)
+		percent = 0.0f;
+	else if (percent > 100.0f)
+		percent = 100.0f;
+
+	Real halfWidth = width * 0.5f;
+	Real halfHeight = height * 0.5f;
+	Real centerX = halfWidth + startX;
+	Real centerY = halfHeight + startY;
+	Vector2 prev(0.0f, -halfHeight);
+	m_2DRender->Enable_Texturing(false);
+	percent = 1.0f - (0.01f * percent);
+	Real sweep = percent * (2.0f * WWMATH_PI);
+	Real radius = (halfWidth > halfHeight) ? halfWidth : halfHeight;
+	Int segments = Float_To_Long(ceil(radius * percent * 4.0f));
+	Real step = sweep / (Real)segments;
+	Real angle = 0.0f;
+
+	if (segments > 0)
+	{
+		Vector2 uv2(0, 0);
+		Vector2 uv1(0, 0);
+		Vector2 uv0(0, 0);
+		Vector2 center(centerX, centerY);
+
+		Int i = segments;
+		do
+		{
+			angle += step;
+			Vector2 cur;
+			if (angle > 0.0f && angle < 2.0f * WWMATH_PI)
+			{
+				cur.X = -(sin((double)angle) * halfWidth);
+				cur.Y = -(cos((double)angle) * halfHeight);
+			}
+			else
+			{
+				cur.X = 0.0f;
+				cur.Y = -halfHeight;
+			}
+			m_2DRender->Add_Tri(center, Vector2(centerX + prev.X, centerY + prev.Y), Vector2(centerX + cur.X, centerY + cur.Y), uv0, uv1, uv2, color);
+			prev = cur;
+		} while (--i);
+	}
+}
 
 // FUNCTION: BFME2 0x000465CE size=235 name=?queueImage@W3DDisplay@@QAEXPAVRva000465CEBuffer@@MMMMH@Z evidence=N:ledger tier=A
 

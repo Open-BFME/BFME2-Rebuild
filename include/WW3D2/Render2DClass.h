@@ -105,6 +105,7 @@ public:
 	void Render_Unbatched();
 
 	void Set_Coordinate_Range(const RectClass &range);
+	void Enable_Texturing(bool b) { IsTextured = b; }
 
 	void Convert_Vert(Vector3 &vert_out, const Vector2 &vert_in);
 	void Convert_Vert(Vector3 &vert_out, float x_in, float y_in);

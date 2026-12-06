@@ -77,12 +77,12 @@ public:
     virtual void slot52(float) = 0;
     virtual void slot53() = 0;
     virtual void slot54(float, float, float, float, float, int, int) = 0;
-    virtual void slot55() = 0;
+    virtual void drawLine(float, float, float, float, float, unsigned int) = 0;
     virtual void drawOpenRect(float, float, float, float, float, unsigned int) = 0;
     virtual void drawFillRect(float, float, float, float, unsigned int) = 0;
     virtual void slot58() = 0;
     virtual void slot59() = 0;
-    virtual void slot60() = 0;
+    virtual void drawRemainingRectClock(float, float, float, float, float, unsigned int) = 0;
     virtual void slot61() = 0;
     virtual void drawImage(const Image *, float, float, float, float, unsigned int = 0xFFFFFFFF, int = 2) = 0;
     virtual void slot63() = 0;
