@@ -12,8 +12,12 @@
 #include "Common/INI.h"
 #include "Common/GameLOD.h"
 #include "GameClient/ProjectedShadowManager.h"
-#include "MilesAudioDevice/MilesAudioManager.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
+
+namespace
+{
+	enum { ST_VOICE = 1 << 4 };
+}
 
 // The reverb room types by name, indexed by their type value.
 static const LookupListRec environmentTypeNames[] =
@@ -153,6 +157,10 @@ void XferAudioAffect(Xfer *xfer, void *value)
 
 // Keep the compiler-emitted Add_Ref beside the other reference-counting bodies.
 #include "Common/AtomicRefCounted.h"
+#include "GameClient/Drawable.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "MilesAudioDevice/MilesAudioManager.h"
 
 // FUNCTION: BFME2 0x00050EC8 size=11 name=?Add_Ref@AtomicRefCounted@@QAEXXZ evidence=X:placeholder class OpaqueRefCounted is AtomicRefCounted: ctor 0x00050F19 stores vtable 0x007C5128 and count +4=0; Release_Ref 0x00050ED3 decrements +4 and calls slot 0 (include/Common/AtomicRefCounted.h) tier=B hypothesis:cohesion
 
@@ -256,8 +264,16 @@ void MilesAudioManager::notifyOf3DSampleCompletion()
 }
 
 // FUNCTION: BFME2 0x0005150B size=13 name=?rva0005150B@Rva0005150B@@QBEHXZ evidence=?:placeholder tier=A
+int MilesAudioManager::getNumAvailable2DSamples() const
+{
+	return m_num2DSamples - m_num2DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x00051518 size=13 name=?rva00051518@Rva0005150B@@QBEHXZ evidence=?:placeholder tier=A
+int MilesAudioManager::getNumAvailable3DSamples() const
+{
+	return m_num3DSamples - m_num3DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x00051525 size=57 name=?shouldUseDolbyProvider@MilesAudioManager@@QAE_NXZ evidence=N:ledger tier=A
 
@@ -313,6 +329,10 @@ void MilesAudioManager::endDeferredAudioStarts(int skipFade)
 // FUNCTION: BFME2 0x0005178D size=83 name=?initDelayFilter@MilesAudioManager@@IAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000517E0 size=17 name=?rva000517E0@Rva000517E0@@QBE_NXZ evidence=?:placeholder tier=A
+bool MilesAudioManager::isValidProvider() const
+{
+	return m_selectedProvider < m_providerCount;
+}
 
 // FUNCTION: BFME2 0x000517F1 size=42 name=?rva000517F1@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
 
@@ -501,6 +521,13 @@ int __fastcall getAppropriateStreamLoopCount(void *, const AudioEventRTS *event)
 // FUNCTION: BFME2 0x000527C7 size=27 name=?deleteAudioRequest@MilesAudioManager@@QAEXPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000527E2 size=25 name=?rva000527E2@MilesAudioManager@@UAE_NPBURva000527E2Event@@@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isValidAudioEvent(const AudioEventRTS *event) const
+{
+	if (!event)
+		return false;
+
+	return event->getAudioEventInfo() != 0;
+}
 
 // FUNCTION: BFME2 0x000527FB size=92 name=?slot108@MilesAudioManager@@UAEEPAUBfmeAudioEventPrefix136@@@Z evidence=N:ledger tier=A
 
@@ -601,8 +628,59 @@ int __fastcall getAppropriateStreamLoopCount(void *, const AudioEventRTS *event)
 // FUNCTION: BFME2 0x000547F3 size=70 name=?getProviderName@MilesAudioManager@@QBE?AVAsciiString@@I@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00054839 size=96 name=?rva00054839@MilesAudioManager@@QAE_NPAVAudioEventRTS@@@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isPlayingAlready(AudioEventRTS *event)
+{
+	if (!event->isPositionalAudio())
+	{
+		const _STL::_List_node_base *end = m_playingSounds._M_node._M_data;
+		for (const _STL::_List_node_base *node = end->_M_next; node != end; node = node->_M_next)
+		{
+			const PlayingAudioRef &playing = static_cast<const _STL::_List_node<PlayingAudioRef> *>(node)->_M_data;
+			if (playing->getAudioEvent()->getAudioEventInfo() == event->getAudioEventInfo())
+				return true;
+		}
+	}
+	else
+	{
+		const _STL::_List_node_base *end = m_playing3DSounds._M_node._M_data;
+		for (const _STL::_List_node_base *node = end->_M_next; node != end; node = node->_M_next)
+		{
+			const PlayingAudioRef &playing = static_cast<const _STL::_List_node<PlayingAudioRef> *>(node)->_M_data;
+			if (playing->getAudioEvent()->getAudioEventInfo() == event->getAudioEventInfo())
+				return true;
+		}
+	}
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x00054899 size=145 name=?rva00054899@MilesAudioManager@@QAE_NW4ObjectID@@H@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isObjectPlayingVoice(ObjectID objectID, DrawableID drawableID)
+{
+	for (const _STL::_List_node_base *node = m_playingSounds._M_node._M_data->_M_next;
+		node != m_playingSounds._M_node._M_data; node = node->_M_next)
+	{
+		const PlayingAudioRef &playing = static_cast<const _STL::_List_node<PlayingAudioRef> *>(node)->_M_data;
+		AudioEventRTS *event = playing->getAudioEvent();
+		if ((event->getAudioEventInfo()->m_type & ST_VOICE) &&
+			(event->getObjectID() == objectID ||
+			 playing->getAudioEvent()->getDrawableID() == drawableID))
+			return true;
+	}
+
+	for (const _STL::_List_node_base *node = m_playing3DSounds._M_node._M_data->_M_next;
+		node != m_playing3DSounds._M_node._M_data; node = node->_M_next)
+	{
+		const PlayingAudioRef &playing = static_cast<const _STL::_List_node<PlayingAudioRef> *>(node)->_M_data;
+		AudioEventRTS *event = playing->getAudioEvent();
+		if ((event->getAudioEventInfo()->m_type & ST_VOICE) &&
+			(event->getObjectID() == objectID ||
+			 playing->getAudioEvent()->getDrawableID() == drawableID))
+			return true;
+	}
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x0005492A size=121 name=?getFileLengthMS@MilesAudioManager@@UBEMVAsciiString@@@Z evidence=N:ledger tier=A
 
@@ -711,6 +789,22 @@ unsigned int MilesAudioManager::getProviderIndex(const AsciiString &providerName
 }
 
 // FUNCTION: BFME2 0x00056670 size=70 name=?rva00056670@MilesAudioManager@@QAE_NW4ObjectID@@@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isObjectPlayingVoice(ObjectID objectID)
+{
+	if (objectID == INVALID_ID)
+		return false;
+
+	const Object *object = TheGameLogic->findObjectByID(objectID);
+	DrawableID drawableID = INVALID_DRAWABLE_ID;
+	if (object)
+	{
+		const Drawable *drawable = object->getDrawable();
+		if (drawable)
+			drawableID = drawable->getID();
+	}
+
+	return isObjectPlayingVoice(objectID, drawableID);
+}
 
 // FUNCTION: BFME2 0x000566B6 size=144 name=?init3DSamplePools@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
 
