@@ -51,6 +51,9 @@ public:
 	void addCarryoverStuffToMap();
 	void restartCurrentCampaignMission();
 	Bool isCampaignFinished();
+	Bool isStarted() const { return m_started; }
+	Bool isCurrentMissionWon() const { return m_currentMissionWon; }
+	Bool isUnknownFlagSet() const { return m_unknownC1; }
 
 protected:
 	virtual void loadPostProcess();
@@ -62,7 +65,7 @@ private:
 	Int m_unknown08;
 	Int m_currentMission;
 	char m_unknown10[0xB0];
-	Bool m_unknownC0;
+	Bool m_currentMissionWon;
 	Bool m_unknownC1;
 	Bool m_started;
 	Bool m_missionCounted;
@@ -77,6 +80,9 @@ public:
 
 	void onMissionComplete();
 	Bool isCampaignFinished();
+	Bool isCampaignStarted();
+	Bool isCurrentMissionWon();
+	Bool isUnknownFlagSet();
 	void onMissionCompleteIfStarted();
 	void onCurrentMissionWon();
 	void addCarryoverStuffToMap();

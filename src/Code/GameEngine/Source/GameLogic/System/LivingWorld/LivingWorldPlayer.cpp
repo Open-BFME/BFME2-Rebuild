@@ -17,6 +17,7 @@
 #include "GameLogic/SpawnArmy.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/MultiplayerSettings.h"
+#include "Common/GlobalData.h"
 #include <algorithm>
 
 // The campaign logic singleton (its symbol is ?TheLivingWorldLogic@@3PAVLivingWorldLogic@@A).
@@ -105,10 +106,21 @@ bool LivingWorldPlayer::hasArmyInRegion(LivingWorldRegion *region)
 }
 
 // FUNCTION: BFME2 0x002E0BC0 size=43 name=?rva002E0BC0@Rva002E071E@@QAEHH@Z evidence=?:placeholder
+int LivingWorldPlayer::rva002E0BC0(int playerID)
+{
+	LivingWorldPlayer *other = TheLivingWorldLogic->findPlayer(playerID, 0);
+	return other != 0 ? rva002E071E(other) : 0;
+}
 
 // FUNCTION: BFME2 0x002E0BEB size=64 name=?rva002E0BEB@Rva002E0BEB@@QAEXPAX@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0C2B size=61 name=?rva002E0C2B@Rva002E0C2B@@QAEHXZ evidence=?:placeholder
+int LivingWorldPlayer::rva002E0C2B()
+{
+	const int level = m_moneyLevel;
+	const int limit = -100 - (int)(TheWritableGlobalData->m_resourceMultiplierLimit * 100.0f);
+	return _STL::min(limit, level);
+}
 
 // FUNCTION: BFME2 0x002E0C68 size=68 name=?rva002E0C68@Rva002E0C68@@QAEHXZ evidence=?:placeholder
 int LivingWorldPlayer::getArmyCommandPoints()
@@ -120,8 +132,20 @@ int LivingWorldPlayer::getArmyCommandPoints()
 }
 
 // FUNCTION: BFME2 0x002E0CAC size=40 name=?rva002E0CAC@Rva002E0CD4@@QBEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getCommandPoints() const
+{
+	const int points = m_template->m_commandPointBase + m_commandPointBonus;
+	const int maximum = m_template->m_commandPointMax;
+	return _STL::min(maximum, points);
+}
 
 // FUNCTION: BFME2 0x002E0CD4 size=46 name=?get@Rva002E0CD4@@QBEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getCommandPointCap() const
+{
+	const int cap = m_template->m_commandPointCapBase + m_commandPointCap + m_commandPointCapBonus;
+	const int maximum = m_template->m_commandPointCapMax;
+	return _STL::min(maximum, cap);
+}
 
 // FUNCTION: BFME2 0x002E0D02 size=100 name=?CountOwnedUnits@@YAHPAURva002E0D02Arg@@@Z evidence=N:ledger
 

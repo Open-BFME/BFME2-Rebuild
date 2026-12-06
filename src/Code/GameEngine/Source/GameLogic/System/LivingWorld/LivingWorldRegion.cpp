@@ -34,6 +34,20 @@ void XferLivingWorldRegionID(Xfer *xfer, int *regionID);
 Xfer *Rva003F2C0CXfer(Xfer *xfer, _STL::vector<Coord2D> *detourPoints);
 extern const FieldParse Rva003F3F03Table[];
 
+// Retail releases the detour-point buffer through the game's own deallocator, an
+// out-of-line function the compiler cannot see through, so the destructor keeps
+// one unwind state per member and frees inline.
+void __cdecl GameFreeBlock(Coord2D *block);
+
+namespace _STL
+{
+template <> _Vector_base<Coord2D, allocator<Coord2D> >::~_Vector_base()
+{
+	if (_M_start)
+		GameFreeBlock(_M_start);
+}
+}
+
 // FUNCTION: BFME2 0x003EFCD1 size=102 name=?xfer@RegionBonusInfo@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 void RegionBonusInfo::xfer(Xfer *xfer)
 {
@@ -623,9 +637,7 @@ LivingWorldRegionConnection::LivingWorldRegionConnection()
 }
 
 // FUNCTION: BFME2 0x003F2517 size=69 name=??1LivingWorldRegionConnection@@UAE@XZ evidence=N:ledger
-LivingWorldRegionConnection::~LivingWorldRegionConnection()
-{
-}
+// The destructor is implicit: retail stores no vtable pointer before the member teardown.
 
 // FUNCTION: BFME2 0x003F255C size=26 name=?rva003F255C@Rva003F255C@@QAEXPBVModuleData@@@Z evidence=?:placeholder
 

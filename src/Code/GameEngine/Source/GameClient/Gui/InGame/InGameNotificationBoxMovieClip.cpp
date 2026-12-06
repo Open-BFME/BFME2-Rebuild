@@ -75,6 +75,10 @@ void InGameNotificationBoxMovieClip::setNotificationEnabled(bool enabled)
 // FUNCTION: BFME2 0x004E701E size=577 name=?UpdateNotice@InGameNotificationBoxMovieClip@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004E725F size=24 name=?rva004E725F@InGameNotificationBoxMovieClip@@UAEXABVUnicodeString@@ABVRva002217EA@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void InGameNotificationBoxMovieClip::openNotification(const UnicodeString &text, const InGameNotificationData &data, int duration)
+{
+	Open(text, data, duration, false, 0);
+}
 
 // FUNCTION: BFME2 0x004E7277 size=36 name=?rva004E7277@Rva004E7277@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

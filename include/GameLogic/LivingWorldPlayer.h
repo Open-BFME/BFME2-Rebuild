@@ -17,6 +17,16 @@ struct RevivalUnitRecord
 	AsciiString m_name;			// +0xD4 (compared by 0x002E199E)
 };
 
+// The per-player command point limits the player's template supplies.
+struct LivingWorldPlayerTemplate
+{
+	unsigned char m_unk0x00[0x08];
+	int m_commandPointCapBase;		// +0x08
+	int m_commandPointCapMax;		// +0x0C
+	int m_commandPointBase;			// +0x10
+	int m_commandPointMax;			// +0x14
+};
+
 class LivingWorldArmy;
 class LivingWorldRegion;
 class ThingTemplate;
@@ -40,6 +50,8 @@ public:
 	bool rva002E0687() const;				// 0x002E0687: whether this is the campaign's local player
 	bool rva002E071E(const LivingWorldPlayer *other) const;	// 0x002E071E
 	int rva002E0BC0(int playerID);			// 0x002E0BC0
+	int getCommandPoints() const;				// the template's base plus the +0x290 bonus, capped at the template's maximum
+	int getCommandPointCap() const;			// the template's cap base plus the +0x294 and +0x260 bonuses, capped at the template's cap maximum
 	void MarkUnitsForUpgrades(LivingWorldRegion *region);
 	bool rva002E0AEA();					// true when one of m_armies reports its byte flag
 	bool hasArmyInRegion(LivingWorldRegion *region);	// whether one of m_armies stands in the region
@@ -69,7 +81,8 @@ private:
 	AsciiString m_capitalRegionName;			// +0x2C: the region whose loss eliminates the player
 	unsigned char m_unk0x30[0x34 - 0x30];		// +0x30 not yet recovered
 	int m_team;						// +0x34: the key LivingWorldLogic collects into a set (0x002B693F, 0x002B69A6)
-	unsigned char m_unk0x38[0x44 - 0x38];		// +0x38 not yet recovered
+	unsigned char m_unk0x38[0x40 - 0x38];		// +0x38 not yet recovered
+	const LivingWorldPlayerTemplate *m_template;		// +0x40
 	int m_kind;						// +0x44: 0 for a human player (LivingWorldLogic::getNumHumanPlayers 0x002B5256 counts those)
 	unsigned char m_unk0x48[0x180 - 0x48];		// +0x48 not yet recovered
 	int m_colorIndex;					// +0x180: the multiplayer colour list index (-1 when unset)
@@ -82,7 +95,10 @@ private:
 	unsigned char m_unk0x1C4[0x1D8 - 0x1C4];		// +0x1C4 not yet recovered
 	// The constructor clears all 0x80 bytes, and AddUpgrade indexes by UpgradeTemplate::getMaskIndex.
 	UpgradeMaskType m_upgradeMask;
-	unsigned char m_unk0x258[0x290 - 0x258];
+	unsigned char m_unk0x258[0x25C - 0x258];
+	int m_moneyLevel;					// +0x25C: percent (rva002E0C2B clamps it)
+	int m_commandPointCapBonus;				// +0x260
+	unsigned char m_unk0x264[0x290 - 0x264];
 	int m_commandPointBonus;				// +0x290
 	int m_commandPointCap;				// +0x294
 	int m_queuedUnitCost;					// +0x298: the queued spawn armies' cost (OnUnitQueued adds, OnUnitDequeued subtracts, floored at 0)

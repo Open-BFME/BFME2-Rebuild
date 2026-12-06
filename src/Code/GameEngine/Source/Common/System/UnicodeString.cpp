@@ -9,6 +9,7 @@
 #include "Common/Region2D.h"
 #include "Common/Region3D.h"
 #include "Common/Coord3D.h"
+#include "Common/Matrix4D.h"
 #include "Common/RealRange.h"
 #include "Common/IntRange.h"
 #include "Common/PooledString.h"
@@ -231,6 +232,16 @@ float Coord3D::Normalize2D()
 }
 
 // FUNCTION: BFME2 0x00005AE7 size=102 name=??0Matrix4D@@QAE@_N@Z evidence=N:ledger tier=B hypothesis:K
+Matrix4D::Matrix4D(bool identity)
+{
+	if (identity)
+	{
+		m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+		m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+		m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+		m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+	}
+}
 
 // FUNCTION: BFME2 0x00005CD4 size=1497 name=?Inverse@Matrix4D@@QAEMXZ evidence=N:ledger tier=B hypothesis:K
 

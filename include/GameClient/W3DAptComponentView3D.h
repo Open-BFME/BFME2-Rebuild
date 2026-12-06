@@ -2,12 +2,12 @@
 // screen: a private scene and camera, plus the model's animation state.
 //
 // Target facts: vftable 0x00CF1600 has six slots, the deleting destructor then
-// rva007402C0, Render, AddRenderObj, SetLight and rva00740A96; the base's table
+// rva007402C0, Render, AddRenderObj, SetLight and SetFrame; the base's table
 // has purecall in slots 1..5. The base constructor 0x007401E5 stores -1 at +0x4
 // and clears +0x8, which its destructor releases as a string. The constructor
 // 0x0074055A clears the scene, camera, model and animation words and stores its
-// flag at +0x14; the factory 0x00740A45 allocates 0x30 bytes. Slots 2, 3 and 5
-// are unnamed here because the ledger spells those three bodies non-virtual.
+// flag at +0x14; the factory 0x00740A45 allocates 0x30 bytes. Slots 2 and 3
+// are unnamed here because the ledger spells those two bodies non-virtual.
 #pragma once
 #ifndef BFME2_W3DAPTCOMPONENTVIEW3D_H
 #define BFME2_W3DAPTCOMPONENTVIEW3D_H
@@ -19,18 +19,17 @@ class HAnimClass;
 class RenderObjClass;
 class SimpleSceneClass;
 
-// The component base (placeholder name from the ledger).
-class Rva007401F6
+// The component base.
+class AptView3D
 {
 public:
-	virtual ~Rva007401F6();
+	virtual ~AptView3D();
 	virtual void rva007402C0() = 0;
 	virtual void vslot02() = 0;
 	virtual void vslot03() = 0;
 	virtual void SetLight(int index, float red, float green, float blue) = 0;
-	virtual void vslot05() = 0;
+	virtual void SetFrame(int frame, const AsciiString &mode) = 0;
 
-protected:
 	int m_index;			// +0x04
 	AsciiString m_name;		// +0x08
 };
@@ -49,7 +48,7 @@ protected:
 	int m_frame;			// +0xC
 };
 
-class W3DAptComponentView3D : public Rva007401F6
+class W3DAptComponentView3D : public AptView3D
 {
 public:
 	W3DAptComponentView3D(unsigned char fixAspectRatio) throw();
@@ -59,7 +58,7 @@ public:
 	virtual void vslot02();
 	virtual void vslot03();
 	virtual void SetLight(int index, float red, float green, float blue);
-	virtual void vslot05();
+	virtual void SetFrame(int frame, const AsciiString &mode);
 
 protected:
 	SimpleSceneClass *m_scene;		// +0x0C

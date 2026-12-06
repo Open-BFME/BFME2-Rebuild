@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameClient/LivingWorld.h"
 #include "Apt/AptRef.h"
+#include "Common/Xfer.h"
 
 // War of the Ring map singleton, native VA 0x00DFEF18.
 LivingWorld *TheLivingWorld = 0;
@@ -37,12 +38,29 @@ void LivingWorld::setMode(UnsignedInt mode, UnsignedInt argument)
 }
 
 // FUNCTION: BFME2 0x002BE833 size=155 name=?rva002BE833@Rva002BE833@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+void LivingWorld::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+
+	if (!xfer->IsCRC())
+	{
+		*xfer == m_transitionProgress;
+		*xfer == m_transitionRate;
+		*xfer == m_transitionActive;
+		*xfer == m_transitionOriginFraction;
+		*xfer == m_transitionDestinationFraction;
+		*xfer == m_transitionOrigin;
+		*xfer == m_transitionDestination;
+		*xfer == m_transitionOriginValue;
+		*xfer == m_transitionDestinationValue;
+	}
+}
 
 // FUNCTION: BFME2 0x002BE8CE size=6 name=?Rva002BE8CEGet@@YAHXZ evidence=?:placeholder tier=A
-// Returns the address of a string literal (the ledger types the row as int).
-int Rva002BE8CEGet()
+const char *LivingWorld::GetSnapshotName() const
 {
-	return (int)"LivingWorld (client)";
+	return "LivingWorld (client)";
 }
 
 // FUNCTION: BFME2 0x002BE8D4 size=25 name=?rva002BE8D4@Rva002BE8D4@@QAE_NXZ evidence=?:placeholder tier=A

@@ -17,6 +17,8 @@ MapCache *TheMapCache;	// VA 0x00DFF12C
 
 bool __stdcall Rva00600695Get(const char *path);
 
+DataChunkParser ParseObjectDataChunk;
+
 void setFPMode();				// 0x00040EA9: the global that resets the floating point control word
 
 // The map loader's file state (Zero Hour's MapUtil.cpp keeps the same statics). Retail .bss:
@@ -258,6 +260,12 @@ const MapMetaData *MapCache::findMap(AsciiString mapName)
 // FUNCTION: BFME2 0x00302907 size=511 name=?ParseObjectDataChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00302B06 size=91 name=?ParseObjectsDataChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
+bool ParseObjectsDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	file.m_currentObject = NULL;
+	file.registerParser(AsciiString("Object"), info->m_label, ParseObjectDataChunk, NULL);
+	return file.parse(userData);
+}
 
 // FUNCTION: BFME2 0x00302B7D size=260 name=?update@WaypointMap@@QAEXXZ evidence=N:ledger
 

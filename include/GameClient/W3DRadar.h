@@ -50,6 +50,8 @@ public:
 	virtual void refreshTerrain(TerrainLogic *terrain);	// slot 4: refreshes the base, then rebuilds the terrain texture
 	virtual void clearShroud();							// slot 10
 	virtual void reset();								// subsystem slot 2: resets the base, wipes the textures and redraws the terrain and shroud
+	// Rebuilds the view box (the camera's four screen corners as radar offsets) from the current camera.
+	void reconstructViewBox();
 
 protected:
 	void buildTerrainTexture(TerrainLogic *terrain);	// 0x0004FAFF
@@ -83,6 +85,11 @@ private:
 	Int m_textureHeight;
 	UnsignedInt m_reserved;
 	Anim2D *m_radarIcons[11];
+	Bool m_reconstructViewBox;
+	unsigned char m_pad14D5[3];
+	Real m_viewAngle;
+	Real m_viewZoom;
+	Coord2D m_viewBox[4];
 };
 
 #endif

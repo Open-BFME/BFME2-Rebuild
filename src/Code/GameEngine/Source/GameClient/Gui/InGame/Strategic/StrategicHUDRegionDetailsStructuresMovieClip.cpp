@@ -50,6 +50,12 @@ void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::OnRegionFortressRollO
 // FUNCTION: BFME2 0x005F0647 size=37 name=?rva005F0647@Rva005F0647@@QAEPAXI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F066C size=103 name=?SetBuildingNameString@StrategicHUD@@YAXHPAURva005F066COuter@@ABVUnicodeString@@@Z evidence=N:ledger tier=A
+void StrategicHUD::SetBuildingNameString(int level, const AsciiString &name, const UnicodeString &text)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_BuildingName", level, name.str());
+	g_bfmeAptWindowManager->bfmeSetText(path, text, true);
+}
 
 // FUNCTION: BFME2 0x005F06EF size=57 name=?rva005F06EF@Rva005F06EF@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -176,6 +182,10 @@ void StrategicHUD::RegionDetailsStructuresMovieClip::ShowBuildingName(const Unic
 // FUNCTION: BFME2 0x005F13CC size=26 name=?clear@Rva005F13CC@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F16F9 size=80 name=??0RegionDetailsStructuresMovieClip@StrategicHUD@@QAE@HABVAsciiString@@HH@Z evidence=N:ledger tier=B hypothesis:K
+StrategicHUD::RegionDetailsStructuresMovieClip::RegionDetailsStructuresMovieClip(int level, const AsciiString &name, int iconSlotCount, int iconSlotBase)
+{
+	m_impl = new Impl(this, level, name, iconSlotCount, iconSlotBase);
+}
 
 // FUNCTION: BFME2 0x005F1749 size=14 name=??1RegionDetailsStructuresMovieClip@StrategicHUD@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 

@@ -8,6 +8,7 @@
 #include "Common/AsciiString.h"
 #include "GameClient/AptDisplayString.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/AptTexturedShape.h"
 #include "GameClient/DisplayString.h"
 #include <math.h>
 #include "Apt/AptListFamily.h"
@@ -127,6 +128,24 @@ AptBlockRef::~AptBlockRef()
 // FUNCTION: BFME2 0x000A994C size=108 name=?Rva000A994CSetColor@@YAXPBM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A99B8 size=641 name=?getRenderRegion@AptShapeContainer@@QAEXAAVCoord2D@@0@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A9C39 size=142 name=?scaleTransformToTexture@AptTexturedShape@@QAEXPBVTextureBaseClass@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+// Rescales the shape's texture coordinate transform from texel units to normalized units, once.
+void AptTexturedShape::scaleTransformToTexture(const TextureBaseClass *texture)
+{
+	if (m_transformScaled)
+		return;
+	if (!texture->Has_Factory())
+		return;
+
+	float inverseWidth = 1.0f / (float)(unsigned int)texture->Get_Impl_Unk34();
+	float inverseHeight = 1.0f / (float)(unsigned int)texture->Get_Impl_Unk38();
+	m_transformScaled = true;
+	m_transform[0].X *= inverseWidth;
+	m_transform[1].X *= inverseWidth;
+	m_transform[2].X *= inverseWidth;
+	m_transform[0].Y *= inverseHeight;
+	m_transform[1].Y *= inverseHeight;
+	m_transform[2].Y *= inverseHeight;
+}
 // FUNCTION: BFME2 0x000A9D36 size=114 name=?getText@Rva00784900@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
 UnicodeString W3DAptDisplayString::getText()
 {

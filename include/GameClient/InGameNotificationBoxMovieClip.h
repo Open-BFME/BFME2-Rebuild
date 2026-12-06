@@ -23,6 +23,7 @@ public:
 	virtual void DoClose();
 	virtual int hasActiveNotification();
 
+	void Open(const UnicodeString &text, const InGameNotificationData &data, int duration, bool, int);
 	void OnInitialized(unsigned int);
 	void OnOpened(unsigned int);
 	void CloseImmediately();

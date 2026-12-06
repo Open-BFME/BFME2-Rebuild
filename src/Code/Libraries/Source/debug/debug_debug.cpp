@@ -30,6 +30,7 @@ void DebugFreeMemory(void *ptr);
 void *DebugAllocMemory(unsigned int numBytes);
 // A typed view of the untyped allocator.
 #define DEBUG_ALLOC(type, numBytes) ((type *)DebugAllocMemory(numBytes))
+#define DEBUG_REALLOC(type, oldPtr, numBytes) ((type *)DebugReAllocMemory(oldPtr, numBytes))
 
 // The debug singleton (retail VA 0x00DE0880).
 Debug *theDebug = 0;
@@ -349,7 +350,7 @@ void Debug::AddHResultTranslator(unsigned int prio, HResultTranslator func, void
 			if (hrTranslators[i].prio < prio)
 				break;
 
-		hrTranslators = (HResultTranslatorEntry *)DebugReAllocMemory(hrTranslators, (numHrTranslators + 1) * sizeof(HResultTranslatorEntry));
+		hrTranslators = DEBUG_REALLOC(HResultTranslatorEntry, hrTranslators, (numHrTranslators + 1) * sizeof(HResultTranslatorEntry));
 		memmove(hrTranslators + i + 1, hrTranslators + i, (numHrTranslators - i) * sizeof(HResultTranslator));
 		numHrTranslators++;
 		hrTranslators[i].prio = prio;
@@ -368,7 +369,7 @@ void Debug::RemoveHResultTranslator(HResultTranslator func, void *user)
 			if (hrTranslators[i].func == func && hrTranslators[i].user == user)
 			{
 				memmove(hrTranslators + i, hrTranslators + i + 1, (numHrTranslators - i - 1) * sizeof(HResultTranslator));
-				hrTranslators = (HResultTranslatorEntry *)DebugReAllocMemory(--hrTranslators, numHrTranslators * sizeof(HResultTranslatorEntry));
+				hrTranslators = DEBUG_REALLOC(HResultTranslatorEntry, --hrTranslators, numHrTranslators * sizeof(HResultTranslatorEntry));
 			}
 		}
 	}
@@ -740,7 +741,29 @@ void Debug::WriteBuildInfo()
 		(*this) << " build " << m_buildDate;
 }
 
+DebugTypedLogEntry *typedLogEntries;
+unsigned int numTypedLogEntries;
+
 // FUNCTION: BFME2 0x00039660 size=186 name=?DebugLogTyped@@YAXIPAXI@Z evidence=N:ledger tier=A
+void DebugLogTyped(unsigned int tag, void *data, unsigned int size)
+{
+	unsigned int index = 0;
+	while (index < numTypedLogEntries && typedLogEntries[index].tag != tag)
+		++index;
+
+	if (index == numTypedLogEntries)
+	{
+		++numTypedLogEntries;
+		typedLogEntries = DEBUG_REALLOC(DebugTypedLogEntry, typedLogEntries, numTypedLogEntries * sizeof(DebugTypedLogEntry));
+		typedLogEntries[index].tag = tag;
+		typedLogEntries[index].data = NULL;
+		typedLogEntries[index].size = 0;
+	}
+
+	typedLogEntries[index].data = DEBUG_REALLOC(unsigned char, typedLogEntries[index].data, size);
+	memcpy(typedLogEntries[index].data, data, size);
+	typedLogEntries[index].size = size;
+}
 
 // FUNCTION: BFME2 0x00039720 size=173 name=?ScheduleFrameCommand@Debug@@AAEIHPBD@Z evidence=N:ledger tier=A
 unsigned int Debug::ScheduleFrameCommand(int frame, const char *command)

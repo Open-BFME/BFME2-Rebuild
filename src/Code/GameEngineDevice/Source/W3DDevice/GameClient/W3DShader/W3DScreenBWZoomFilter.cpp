@@ -9,6 +9,8 @@
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DShaderManager.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/ShaderClass.h"
+#include "WW3D2/VertexMaterialClass.h"
 #include <d3d9.h>
 
 // FUNCTION: BFME2 0x000FB9D4 size=59 name=?init@ScreenBWFilter@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
@@ -113,4 +115,21 @@ void ScreenMotionBlurFilter::reset(void)
 // FUNCTION: BFME2 0x000FD5B7 size=1386 name=?postRender@ScreenMotionBlurFilter@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000FDB21 size=438 name=?set@ScreenMotionBlurFilter@@UAEHW4FilterModes@@@Z evidence=N:ledger tier=B hypothesis:Z
+Int ScreenMotionBlurFilter::set(FilterModes mode)
+{
+	if (mode > FM_NULL_MODE) {
+		VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+		DXWrapper::Set_Material_Inline(material);
+		if (material)
+			material->Release_Ref();
+		DXWrapper::Set_Shader_Inline(ShaderClass::_PresetOpaqueShader);
+		DXWrapper::Set_Texture(0, TextureBaseClass());
+		DXWrapper::Set_Texture(1, TextureBaseClass());
+		DXWrapper::Apply_Render_State_Changes();
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZWRITEENABLE, FALSE);
+		DXWrapper::Apply_Render_State_Changes();
+	}
+	return TRUE;
+}
 

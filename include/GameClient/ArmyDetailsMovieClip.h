@@ -3,6 +3,7 @@
 
 #include <vector>
 #include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
 #include "GameClient/AptCallbackAdders.h"
 #include "GameClient/AptScrollBar.h"
 
@@ -42,6 +43,7 @@ public:
 	void HideMemberRank();
 	void HideMemberRankProgress();
 	void HideCommandPoints();
+	void ShowMemberName(const UnicodeString &name);
 	void ShowMemberRank(int rank);
 	void ShowMemberRankProgress(float progress);
 	void ShowCommandPoints(int points);
@@ -61,11 +63,11 @@ private:
 	float m_listWidth;						// +0x3C
 	float m_contentWidth;					// +0x40
 	int m_scrollPosition;					// +0x44, last scroll bar position
-	int m_memberInfo;						// +0x48, released when the icon list is hidden
+	UnicodeString m_memberName;				// +0x48, text last pushed by ShowMemberName
 	int m_memberRank;						// +0x4C, starts at -1
 	float m_memberRankProgress;				// +0x50
 	int m_commandPoints;					// +0x54, starts at -1
-	unsigned char m_iconListShown : 1;		// +0x58 bit 0, cleared with the member info
+	unsigned char m_memberNameShown : 1;		// +0x58 bit 0: set once ShowMemberName has shown the clip
 	unsigned char m_memberRankShown : 1;	// +0x58 bit 1: HideMemberRank clears it
 	unsigned char m_memberRankProgressShown : 1;	// +0x58 bit 2
 	unsigned char m_commandPointsShown : 1;	// +0x58 bit 3

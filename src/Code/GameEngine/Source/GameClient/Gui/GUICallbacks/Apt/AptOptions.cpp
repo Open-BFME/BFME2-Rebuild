@@ -17,6 +17,7 @@ extern "C" void __cdecl free(void *);
 #include "GameClient/Display.h"
 #include "Common/GameAudio.h"
 #include "Common/GlobalData.h"
+#include "GameNetwork/FirewallHelper.h"
 void Rva00518262Enable(void);
 #include "Common/UnicodeString.h"
 extern const char *rva00202B6CNames[];
@@ -61,6 +62,28 @@ void AptOptions::AdvancedOptionNum(int index, char *text, bool quiet)
 }
 
 // FUNCTION: BFME2 0x005182AB size=174 name=?RefreshNat@AptOptions@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptOptions::RefreshNat(const char *)
+{
+	if (!m_flag283)
+		return;
+	if (TheFirewallHelper == 0)
+		TheFirewallHelper = createFirewallHelper();
+	TheFirewallHelper->flagNeedToRefresh(true);
+	if (TheFirewallHelper->readFirewallBehavior() == true)
+	{
+		::delete TheFirewallHelper;
+		TheFirewallHelper = 0;
+	}
+	if (TheFirewallHelper == 0)
+		return;
+	while (!TheFirewallHelper->behaviorDetectionUpdate())
+	{
+	}
+	TheFirewallHelper->writeFirewallBehavior();
+	TheFirewallHelper->flagNeedToRefresh(false);
+	::delete TheFirewallHelper;
+	TheFirewallHelper = 0;
+}
 
 // FUNCTION: BFME2 0x00518359 size=71 name=?rva00518359@AptOptions@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void AptOptions::rva00518359()

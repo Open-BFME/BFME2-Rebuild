@@ -14,6 +14,7 @@
 #include <time.h>
 #include <vector>
 #include "Common/INI.h"
+#include "Common/GameState.h"
 #include "Common/INIBlockParse.h"
 #include "Common/MixerFieldEdit.h"
 #include "Common/INIException.h"
@@ -82,6 +83,19 @@ int getBlockParseList()
 // FUNCTION: BFME2 0x0002BAF1 size=7 name=?get@Rva0002BAF1ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0002BB1C size=85 name=?rva0002BB1C@SaveDate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void SaveDate::setToCurrentTime()
+{
+	SYSTEMTIME now;
+	GetLocalTime(&now);
+	year = now.wYear;
+	month = now.wMonth;
+	day = now.wDay;
+	dayOfWeek = now.wDayOfWeek;
+	hour = now.wHour;
+	minute = now.wMinute;
+	second = now.wSecond;
+	milliseconds = now.wMilliseconds;
+}
 
 // FUNCTION: BFME2 0x0002BB71 size=14 name=?rva0002BB71@Rva0002BB71@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 

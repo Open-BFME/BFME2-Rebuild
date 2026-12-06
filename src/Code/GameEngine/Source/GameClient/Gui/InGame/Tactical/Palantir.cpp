@@ -7,6 +7,7 @@
 #include "GameClient/GameClient.h"
 #include "Common/PlayerTemplate.h"
 #include "GameClient/AptPalantir.h"
+#include "GameClient/LivingWorld.h"
 #include "GameClient/RadarWindowOverrideSource.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/AptPlayerTribute.h"
@@ -252,6 +253,10 @@ void RadarWindowOverrideSource::setScrollHidden(Bool hidden)
 }
 
 // FUNCTION: BFME2 0x002D3627 size=23 name=?check@Rva002D3627Host@@QAE_NXZ evidence=?:placeholder tier=A
+Bool RadarWindowOverrideSource::isScrollShown() const
+{
+	return !TheLivingWorld->isActive() && m_palantir->m_unk0x7C;
+}
 
 // FUNCTION: BFME2 0x002D363E size=80 name=?rva002D363E@Rva002D363EOwner@@QAEXH@Z evidence=?:placeholder tier=A
 

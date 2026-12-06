@@ -291,12 +291,17 @@ public:
 protected:
 	virtual void loadPostProcess();						// 1
 	virtual const char *GetSnapshotName() const;		// 2
-	virtual void xfer(Xfer *xfer);						// 3
 
 public:
+	virtual void xfer(Xfer *xfer);						// 3 (public in retail)
+
 	const WeaponTemplate *m_template;			// 0x04
 	ObjectID m_ownerID;							// 0x08
-	WeaponSlotType m_wslot;						// 0x0C
+	union
+	{
+		WeaponSlotType m_wslot;					// 0x0C
+		Int m_wslotValue;						// 0x0C the same field as the Int XferWeaponSlotType takes
+	};
 	mutable Int m_status;						// 0x10 WeaponStatus (cacheStatus 0x002C94F5 is const)
 	UnsignedInt m_ammoInClip;					// 0x14
 	UnsignedInt m_whenWeCanFireAgain;			// 0x18

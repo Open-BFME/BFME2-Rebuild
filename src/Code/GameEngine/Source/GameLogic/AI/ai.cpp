@@ -210,12 +210,48 @@ void TAiData::xfer( Xfer *xfer )
 // FUNCTION: BFME2 0x002FDF11 size=11 name=?count@Rva002FDF11Fields@@QAEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002FDF72 size=201 name=??1TAiData@@UAE@XZ evidence=N:ledger
+TAiData::~TAiData()
+{
+	AISideInfo *sideInfo = m_sideInfo;
+	m_sideInfo = 0;
+	while (sideInfo)
+	{
+		AISideInfo *cur = sideInfo;
+		sideInfo = sideInfo->m_next;
+		::delete cur;
+	}
+	AIAttackPrioritySet *prioritySet = m_attackPrioritySets;
+	m_attackPrioritySets = 0;
+	while (prioritySet)
+	{
+		AIAttackPrioritySet *cur = prioritySet;
+		prioritySet = prioritySet->m_next;
+		::delete cur;
+	}
+	AISideBuildList *buildList = m_sideBuildLists;
+	m_sideBuildLists = 0;
+	while (buildList)
+	{
+		AISideBuildList *cur = buildList;
+		buildList = buildList->m_next;
+		::delete cur;
+	}
+}
 
 // FUNCTION: BFME2 0x002FE03B size=6 name=?GetSnapshotName@TAiData@@UBEPBDXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x002FE05D size=72 name=??0Gen0014AE40@@QAE@VAsciiString@@@Z evidence=N:ledger
+AISideBuildList::AISideBuildList(AsciiString side) : m_side(side), m_head(0), m_next(0)
+{
+}
 
 // FUNCTION: BFME2 0x002FE0A5 size=76 name=??1Gen0014AE40@@UAE@XZ evidence=N:ledger
+AISideBuildList::~AISideBuildList()
+{
+	if (m_head)
+		::delete m_head;
+	m_head = 0;
+}
 
 // FUNCTION: BFME2 0x002FE0F1 size=23 name=?parseSkillSet@AI@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger
 void AI::parseSkillSet(INI *ini, void *, void *store, const void *)
@@ -297,6 +333,26 @@ void AI::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x002FE87D size=45 name=?Rva002FE87DConstruct@@YAXPAXPBX@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002FE8CC size=116 name=?addFactionBuildList@TAiData@@QAEXPAVGen0014AE40@@@Z evidence=N:ledger
+void TAiData::addFactionBuildList(AISideBuildList *list)
+{
+	AISideBuildList *cur = m_sideBuildLists;
+	while (cur)
+	{
+		if (list->m_side.compare(cur->m_side) == 0)
+		{
+			if (cur->m_head)
+				::delete cur->m_head;
+			cur->m_head = list->m_head;
+			list->m_head = 0;
+			list->m_next = 0;
+			::delete list;
+			return;
+		}
+		cur = cur->m_next;
+	}
+	list->m_next = m_sideBuildLists;
+	m_sideBuildLists = list;
+}
 
 // FUNCTION: BFME2 0x002FE940 size=188 name=?parseSideInfo@AI@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger
 

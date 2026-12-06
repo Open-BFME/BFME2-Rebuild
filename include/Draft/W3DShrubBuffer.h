@@ -16,17 +16,31 @@ class Xfer;
 class CameraClass;
 class RenderObjClass;
 
+struct TShrubType
+{
+	RenderObjClass *m_robj;					// +0x00
+	UnsignedByte m_unk0x04[0x2C - 0x04];
+	Coord2D m_extentLo;					// +0x2C
+	UnsignedByte m_unk0x34[0x3C - 0x34];
+	Coord2D m_extentHi;					// +0x3C
+	Bool m_usable;						// +0x44
+	UnsignedByte m_unk0x45[0x5C - 0x45];
+};
+
 struct TShrub
 {
 	Vector3 location;					// +0x00
-	UnsignedByte m_unk0x0C[0x40 - 0x0C];
+	Real scale;						// +0x0C
+	UnsignedByte m_unk0x10[0x40 - 0x10];
 	Int shrubType;						// +0x40
 	Bool visible;						// +0x44
 	SphereClass bounds;					// +0x48
 	Int id;							// +0x58
 	UnsignedByte m_unk0x5C[0x84 - 0x5C];
 	RenderObjClass *m_robj;					// +0x84
-	UnsignedByte m_unk0x88[0x9C - 0x88];
+	UnsignedByte m_unk0x88[0x90 - 0x88];
+	UnsignedInt fadeCount;					// +0x90
+	UnsignedByte m_unk0x94[0x9C - 0x94];
 	Int shroudStatus;					// +0x9C
 };
 
@@ -45,6 +59,9 @@ public:
   void updateShrubFades();
   void updateShrubFade(Int index);
   void removeShrub(Int id);
+  Bool getShrubInfo(Int index, Vector3 *location, Real *radius, Coord2D *extentLo, Coord2D *extentHi);
+  Bool startMorphForShrub(UnsignedInt id, Int morphType);
+  void startMorph(Int index, Int morphType);
   Int getPartitionBucket(const FloatPair *pos);
   void setCullCameras(const std::vector<CameraClass *> &cameras);
 
@@ -64,11 +81,12 @@ public:
   Bool m_pad0x4FB6D;
   Bool m_needToUpdateTexture;				// +0x4FB6E
   Bool m_pad0x4FB6F;
-  UnsignedByte m_shrubTypes[MAX_TYPES][0x5C];		// +0x4FB70 shrub-type records
+  TShrubType m_shrubTypes[MAX_TYPES];			// +0x4FB70 shrub-type records
   Int m_numShrubTypes;					// +0x51270
   Bool m_needToUpdateLights;				// +0x51274
 };
 #pragma pack(pop)
+typedef char TShrubTypeSize[(sizeof(TShrubType) == 0x5C) ? 1 : -1];
 typedef char TShrubSize[(sizeof(TShrub) == 0xA0) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_bounds[(offsetof(W3DShrubBuffer, m_bounds) == 0x1948) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_shrubs[(offsetof(W3DShrubBuffer, m_shrubs) == 0x1958) ? 1 : -1];

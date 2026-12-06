@@ -108,12 +108,30 @@ void advanceCursor(GapRecordCursor &cursor, Int count)
 // FUNCTION: BFME2 0x001EB094 size=29 name=?rva001EB094@Rva001EB023@@QAE_NAAVRva00376A62@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001EB0B9 size=17 name=?rva001EB0B9@Rva001EB0B9@@QAEEXZ evidence=?:placeholder tier=A
+Bool LinearCampaignManager::isCampaignStarted()
+{
+	if (m_currentCampaign)
+		return m_currentCampaign->isStarted();
+	return false;
+}
 
 // FUNCTION: BFME2 0x001EB0CA size=15 name=?rva001EB0CA@Rva001EB0CAHolder@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001EB0D9 size=17 name=?rva001EB0D9@Rva001EB0CAHolder@@QAEEXZ evidence=?:placeholder tier=A
+Bool LinearCampaignManager::isCurrentMissionWon()
+{
+	if (m_currentCampaign)
+		return m_currentCampaign->isCurrentMissionWon();
+	return false;
+}
 
 // FUNCTION: BFME2 0x001EB0EA size=17 name=?rva001EB0EA@Rva001EB0EA@@QBE_NXZ evidence=?:placeholder tier=A
+Bool LinearCampaignManager::isUnknownFlagSet()
+{
+	if (m_currentCampaign)
+		return m_currentCampaign->isUnknownFlagSet();
+	return false;
+}
 
 // FUNCTION: BFME2 0x001EB0FB size=17 name=?rva001EB0FB@Rva001EB0FB@@QAE_NAAVRva00376A62@@@Z evidence=?:placeholder tier=A
 

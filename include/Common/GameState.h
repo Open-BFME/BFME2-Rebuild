@@ -55,6 +55,7 @@ struct SaveDate
 	UnsignedShort milliseconds;										// 0xE
 
 	Bool isNewerThan(SaveDate *other);								// 0x002DBB9A
+	void setToCurrentTime();										// 0x0002BB1C: the local time, via GetLocalTime
 };
 // SIZE 0x10
 

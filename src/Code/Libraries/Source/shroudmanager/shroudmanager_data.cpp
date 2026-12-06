@@ -136,6 +136,13 @@ char ShroudManager::Data::EverSeenByPlayer(Int playerIndex)
 // FUNCTION: BFME2 0x0073A110 size=17 name=?bfmeForward@Gen_008F7B50@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073A130 size=36 name=?state@Rva0073A130Table@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:K
+CellShroudStatus ShroudManagerCell::getShroudStatus(Int playerIndex) const
+{
+	const UnsignedShort lookers = m_players[playerIndex].lookers;
+	if (lookers == 0xFFFF)
+		return CELLSHROUD_SHROUDED;
+	return lookers == 0 ? CELLSHROUD_FOGGED : CELLSHROUD_CLEAR;
+}
 
 // FUNCTION: BFME2 0x0073A160 size=28 name=?set@Rva0073A160Field@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 bool Rva0073A160Field::set(Int value)

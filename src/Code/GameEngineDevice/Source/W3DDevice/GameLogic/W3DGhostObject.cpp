@@ -358,10 +358,71 @@ void W3DGhostObjectManager::reset()
 // FUNCTION: BFME2 0x00063F78 size=694 name=?xfer@W3DGhostObject@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006422F size=90 name=??1W3DGhostObjectManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DGhostObjectManager::~W3DGhostObjectManager()
+{
+	reset();
+
+	W3DGhostObject *mod = m_freeModules;
+	while (mod)
+	{
+		W3DGhostObject *nextmod = mod->m_nextSystem;
+		::delete mod;
+		mod = nextmod;
+	}
+}
 
 // FUNCTION: BFME2 0x000642F1 size=276 name=?xfer@W3DGhostObjectManager@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00064605 size=112 name=?bfmeAssign@BfmeCopyElementA@@QAEPAU1@PAU1@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00064675 size=320 name=?snapShot@W3DGhostObject@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::snapShot(Int playerIndex)
+{
+	// Snapshots are only kept for the local player.
+	if (playerIndex != TheGhostObjectManager->getLocalPlayerIndex())
+		return;
+
+	Drawable *draw = m_parentObject->getDrawable();
+	if (draw->isDrawableEffectivelyHidden())
+		return;
+
+	W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
+	W3DRenderObjectSnapshot *prevSnap = 0;
+
+	for (DrawModule **dm = draw->getDrawModules(); *dm; ++dm)
+	{
+		RenderObjClass *robj = (*dm)->getRenderObject();
+		if (robj)
+		{
+			if (snap == 0)
+			{
+				snap = new W3DRenderObjectSnapshot(robj, &m_drawableInfo, true);
+				if (prevSnap)
+					prevSnap->m_next = snap;
+				else
+					m_parentSnapshots[playerIndex] = snap;
+			}
+			else
+				m_parentSnapshots[playerIndex]->update(robj, &m_drawableInfo, true);
+
+			if (playerIndex == TheGhostObjectManager->getLocalPlayerIndex())
+			{
+				robj->Remove();
+				if (!(*dm)->vslot17())
+					W3DDisplay::m_3DScene->Add_Render_Object(snap->m_robj);
+			}
+
+			prevSnap = snap;
+			snap = snap->m_next;
+		}
+	}
+
+	// Remember what is needed to describe the parent after it is destroyed.
+	if (snap != m_parentSnapshots[playerIndex])
+	{
+		m_parentGeometry = *m_parentObject->getGeometryInfo();
+		m_parentPosition = *m_parentObject->getPosition();
+		m_parentAngle = m_parentObject->getOrientation();
+	}
+}
 

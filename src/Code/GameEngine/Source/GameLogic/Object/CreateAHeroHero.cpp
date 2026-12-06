@@ -37,6 +37,11 @@ File *__cdecl Rva004097AFWorker(const AsciiString &name, bool systemFile, int ac
 // FUNCTION: BFME2 0x00406D67 size=39 name=?rva00406D67@Rva00406D67@@QAEPAV1@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00406D8E size=7 name=?get@Rva00406D8ELeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00406D95 size=14 name=?rva00406D95@ControlBar@@QAEPAVCommandSet@@ABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+// Builds a fresh command set for a name in mode 1.
+CommandSet *ControlBar::rva00406D95(const AsciiString &name)
+{
+	return newCommandSet(name, 1);
+}
 // FUNCTION: BFME2 0x00406DE3 size=63 name=?rva00406DE3RollChance@@YA_NXZ evidence=?:placeholder
 // Retail 0x00406DE3 (WorldBuilder pairs it unnamed, CreateAHeroHero.cpp line 160):
 // a client-side random percent roll against the manager's chance. The file
@@ -568,6 +573,40 @@ const char *CreateAHeroData::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x00409359 size=254 name=??4CreateAHeroData@@QAEAAV0@ABV0@@Z evidence=N:ledger
+// Copies every member from another hero. The class, sub-class and colours go
+// through the hero setters, which raise the changed-state bits; the in-xfer
+// flag is cleared rather than copied.
+CreateAHeroData &CreateAHeroData::operator=(const CreateAHeroData &other)
+{
+	if (this != &other)
+	{
+		CreateAHeroHero *hero = static_cast<CreateAHeroHero *>(this);
+		m_id = other.m_id;
+		rva00407A6A(other.m_name);
+		hero->rva00407004(other.m_heroClass);
+		hero->rva00406EFD(other.m_heroSubclass);
+		m_bling = other.m_bling;
+		m_priorBling = other.m_priorBling;
+		hero->rva00406F12(other.m_red);
+		hero->rva00406F27(other.m_green);
+		hero->rva00406F3C(other.m_blue);
+		m_state38 |= 0xE4;
+		m_buttonList = other.m_buttonList;
+		m_isDefault = other.m_isDefault;
+		m_fileName = other.m_fileName;
+		m_map50 = other.m_map50;
+		m_earnedAwards = other.m_earnedAwards;
+		m_inXfer = false;
+		m_updateAwards = other.m_updateAwards;
+		m_blingIds = other.m_blingIds;
+		m_savedCrc = other.m_savedCrc;
+		m_portraitImage = other.m_portraitImage;
+		m_buttonImage = other.m_buttonImage;
+		for (Int i = 0; i < CAH_MAX_EXP_LEVELS; ++i)
+			m_buttons[i] = other.m_buttons[i];
+	}
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00409457 size=213 name=?InitButtonList@CreateAHeroHero@@QAEXXZ evidence=N:ledger
 // Rebuilds the command button names when state bit 5 asks for it: every

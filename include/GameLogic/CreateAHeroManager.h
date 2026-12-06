@@ -80,6 +80,7 @@ public:
 	Int GetPreferedFaction(UnsignedInt classIndex, UnsignedInt index);	// 0x00219FE3
 	const class CreateAHeroCamera *GetViewInfo(UnsignedInt heroClass, UnsignedInt subClass);	// 0x00219F36 (ledger name; the map spells the return PBVRva002195E6)
 	CreateAHeroClass *rva0021B31C(const AsciiString &upgradeName);	// 0x0021B31C: the class with this upgrade name, or null
+	Int rva002192C0();	// 0x002192C0: the game kind the manager runs in (1 and 2 for the two logic modes, 0 for a stats-less skirmish room, 3 and 4 otherwise)
 	Int GetRequiredButtonCount();	// 0x00219309: the buttons the command set holds (at most 32)
 	const class CommandButton *GetRequiredButton(UnsignedInt index);	// 0x0021933E
 	const AsciiString &GetClassUpgradeName(UnsignedInt classIndex);	// 0x0021A134

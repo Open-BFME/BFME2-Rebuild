@@ -183,6 +183,21 @@ void StrategicHUD::ArmyDetailsMovieClip::Impl::ShowCommandPoints(int value)
 // FUNCTION: BFME2 0x005F2F5C size=8 name=?rva005F2F5C@Rva005F2A32@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005F2FEF size=191 name=?ShowMemberName@Impl@ArmyDetailsMovieClip@StrategicHUD@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=A
+void StrategicHUD::ArmyDetailsMovieClip::Impl::ShowMemberName(const UnicodeString &name)
+{
+	if (!m_memberNameShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetMemberNameState", "_show");
+		m_memberNameShown = true;
+	}
+	if (name.compare(m_memberName) != 0)
+	{
+		AsciiString path;
+		path.format("APT:_level%u.%s_MemberName", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(path, name, false);
+		m_memberName = name;
+	}
+}
 
 // FUNCTION: BFME2 0x005F30AE size=452 name=?Update@Impl@ArmyDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
 

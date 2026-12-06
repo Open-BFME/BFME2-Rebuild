@@ -25,6 +25,8 @@ extern const FieldParse g_00DB9D48[];
 #include "Common/UpgradeInstance.h"
 #include "Common/ThingTemplate.h"
 #include "GameNetwork/GameInfo.h"
+#include "GameNetwork/GameSpy/StagingRoomGameInfo.h"
+#include "GameLogic/GameLogic.h"
 
 // The create-a-hero manager singleton (retail VA 0x00DFE344).
 CreateAHeroManager *TheCreateAHeroManager = NULL;
@@ -53,6 +55,20 @@ void CreateAHeroManager::DestroyHero(CreateAHeroData **hero)
 }
 
 // FUNCTION: BFME2 0x002192C0 size=73 name=?rva002192C0@CreateAHeroManager@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int CreateAHeroManager::rva002192C0()
+{
+	if (TheGameLogic->m_unk0x114 == 2)
+		return 1;
+	if (TheGameLogic->m_unk0x114 == 0)
+		return 2;
+	if (TheGameLogic->m_gameMode == 5) {
+		if (TheGameSpyGame != 0 && !TheGameSpyGame->m_hasStatsGame)
+			return 0;
+	} else if (TheGameLogic->m_gameMode == 2) {
+		return 3;
+	}
+	return 4;
+}
 
 // FUNCTION: BFME2 0x00219309 size=53 name=?GetRequiredButtonCount@CreateAHeroManager@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
 Int CreateAHeroManager::GetRequiredButtonCount()

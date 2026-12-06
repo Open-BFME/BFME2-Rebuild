@@ -137,6 +137,7 @@ public:
 	virtual Int init(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 	virtual Bool setup(FilterModes mode);
+	virtual Int set(FilterModes mode);
 	virtual void reset(void);
 
 	static void setZoomToPos(const Coord3D *pos);

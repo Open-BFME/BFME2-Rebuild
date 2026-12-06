@@ -28,6 +28,7 @@
 #include "Common/SubsystemInterface.h"
 
 class Pathfinder;
+class AISideBuildList;
 class AIGroup;
 class Object;
 class Coord3D;
@@ -78,6 +79,7 @@ public:	// retail: ?GetSnapshotName@TAiData@@UBEPBDXZ (public), ?xfer@TAiData@@M
 	virtual const char *GetSnapshotName() const;	// slot 2, 0x002FE03B
 	void addSideInfo(AISideInfo *infoToAdd);		// pushes the side's AI tuning onto the chain
 	void addNamedList(AIAttackPrioritySet *set);	// 0x002FD752, pushes an attack-priority set onto the list
+	void addFactionBuildList(AISideBuildList *list);	// 0x002FE8CC, merges into the list of the same faction or pushes
 protected:
 	virtual void xfer(Xfer *xfer);			// slot 3, 0x002FDD94
 
@@ -150,7 +152,7 @@ public:
 	Bool m_disableTrees;                                   // +0xEC DisableTrees
 	Real m_artilleryMaxFriendlyFire;                       // +0xF0 ArtilleryMaxFriendlyFire; percent
 	AISideInfo *m_sideInfo;								// +0xF4 head of the SideInfo chain (addSideInfo pushes onto it)
-	unsigned char m_unk0xF8[4];
+	AISideBuildList *m_sideBuildLists;					// +0xF8 head of the faction build lists (addFactionBuildList pushes onto it)
 	AIAttackPrioritySet *m_attackPrioritySets;			// +0xFC head of the attack-priority sets of the AttackPriority INI block (ScriptEngine::getAttackInfo 0x00205DDD walks it)
 	TAiData *m_next;                                      // +0x100, the override chain AI::reset 0x002FEB3A unwinds
 	Int m_buildPhase1PerSecondPriorityModifier;            // +0x104 BuildPhase1_PerSecondPriorityModifier

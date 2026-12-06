@@ -74,6 +74,22 @@ void W3DShrubBuffer::loadPostProcess()
 
 // FUNCTION: BFME2 0x000E7546 size=175 name=?rva000E7546@W3DShrubBuffer@@QAE_NHPAM0PAVCoord2D@@1@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
+Bool W3DShrubBuffer::getShrubInfo(Int index, Vector3 *location, Real *radius, Coord2D *extentLo, Coord2D *extentHi)
+{
+	if (index >= m_numShrubs)
+		return false;
+	Int type = m_shrubs[index].shrubType;
+	if (type < 0 || !m_shrubs[index].visible)
+		return false;
+	if (!m_shrubTypes[type].m_robj || !m_shrubTypes[type].m_usable)
+		return false;
+	*location = m_shrubs[index].location;
+	*radius = m_shrubs[index].scale * 10.0f;
+	*extentLo = m_shrubTypes[type].m_extentLo;
+	*extentHi = m_shrubTypes[type].m_extentHi;
+	return true;
+}
+
 // FUNCTION: BFME2 0x000E75F5 size=195 name=?rva000E75F5@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000E76B8 size=99 name=?rva000E76B8@W3DShrubBuffer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
@@ -106,6 +122,19 @@ void W3DShrubBuffer::updateShrubFades()
 // FUNCTION: BFME2 0x000E8F9D size=318 name=?rva000E8F9D@W3DShrubBuffer@@QAEHABVAsciiString@@H0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000E90DB size=79 name=?rva000E90DB@W3DShrubBuffer@@QAE_NIH@Z evidence=?:placeholder tier=A
+
+Bool W3DShrubBuffer::startMorphForShrub(UnsignedInt id, Int morphType)
+{
+	if (id == 0)
+		return false;
+	for (Int i = 0; i < m_numShrubs; i++) {
+		if (m_shrubs[i].id == id && !(m_shrubs[i].fadeCount > 0) && m_shrubs[i].m_robj == NULL) {
+			startMorph(i, morphType);
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000E912A size=164 name=?rva000E912A@W3DShrubBuffer@@QAEXPBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

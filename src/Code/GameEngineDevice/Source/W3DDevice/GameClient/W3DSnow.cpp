@@ -14,6 +14,7 @@
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/TextureAsset.h"
 #include "GameClient/WeatherSetting.h"
+#include "GameLogic/GlobalWeatherSystem.h"
 #include "WWMath/Vector3.h"
 #include <d3d9.h>
 
@@ -111,6 +112,29 @@ void W3DSnowManager::rva00093349()
 // FUNCTION: BFME2 0x000933AD size=170 name=?Fast_Sin@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00093457 size=176 name=?rva00093457@W3DSnowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void W3DSnowManager::rva00093457()
+{
+	m_unk0x58 = 0;
+	m_unk0xAC = 0;
+	m_unk0xA8 = TheGlobalWeatherSystem->getCurrentWeather();
+	const WeatherSetting *snowing = TheWeatherSetting;
+	if (!snowing->m_isSnowing)
+	{
+		m_unk0x18[9] = m_unk0x5C[2];
+		m_unk0x41 = false;
+		m_unk0x14 = m_unk0x5C[3];
+	}
+	else
+	{
+		const WeatherSetting *spacing = TheWeatherSetting;
+		m_unk0x18[9] = spacing->m_snowSpacing;
+		const WeatherSetting *speed = TheWeatherSetting;
+		m_unk0x14 = speed->m_snowSpeed;
+		const WeatherSetting *weather = TheWeatherSetting;
+		m_unk0x48 = weather->m_snowXYSpeed.x;
+		m_unk0x4C = weather->m_snowXYSpeed.y;
+	}
+}
 
 // FUNCTION: BFME2 0x00093507 size=957 name=?renderSubBox@W3DSnowManager@@QAEXAAVRenderInfoClass@@HHHH@Z evidence=N:ledger tier=B hypothesis:K
 

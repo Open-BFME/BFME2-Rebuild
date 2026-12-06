@@ -8,6 +8,7 @@
 #include "Common/Snapshot.h"
 #include "GameLogic/LivingWorldTurnObserver.h"
 
+class LivingWorldArmyIcon;
 class LivingWorldRegion;
 class LivingWorldPlayer;
 
@@ -35,6 +36,9 @@ public:
 	void setTrackedRegion(LivingWorldRegion *region);			// 0x00318BA5
 	void updateRegionTracking();
 	Int rva00318FBE();
+	void rva00318BC6(Int value);						// forwards to the icon, then stores
+	void rva003190E7(bool flag);
+	void rva003192B1();
 	void rva00319E7C();
 	void rva00319610();
 	void rva003193D1();
@@ -53,9 +57,13 @@ public:
 	unsigned char m_statusFlag;						// +0x58
 	unsigned char m_unk0x59[0x60 - 0x59];
 	AudioHandle m_soundHandle;						// +0x60, removed by stopSound 0x00318BEB
-	unsigned char m_unk0x64[0x78 - 0x64];
+	bool m_iconShown;							// +0x64, 0x00318C05 forwards changes to icon slots 3 and 4
+	unsigned char m_unk0x65[0x70 - 0x65];
+	Int m_iconValue;							// +0x70, 0x00318BC6 forwards changes to the icon
+	unsigned char m_unk0x74[0x78 - 0x74];
 	Int m_unk0x78;								// +0x78, passed to 0x0023D007 by removeArmy
-	unsigned char m_unk0x7C[0x8C - 0x7C];
+	unsigned char m_unk0x7C[0x88 - 0x7C];
+	LivingWorldArmyIcon *m_icon;						// +0x88
 	LivingWorldRegion *m_region;						// +0x8C, cached by getRegion 0x00318C32
 	unsigned char m_unk0x90[0x98 - 0x90];
 };

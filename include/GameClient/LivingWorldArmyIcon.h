@@ -12,6 +12,8 @@ public:
 	virtual void unknownSlot6();
 	virtual void unknownSlot7();
 	virtual void setFlag(unsigned char flag, int value);
+	void rva003FDE1A(int value);
+	void rva003FDE8C(unsigned char value);
 	void setInverted(bool value, int arg);
 	unsigned char getByteField() const;
 	bool isByteFieldZero() const;

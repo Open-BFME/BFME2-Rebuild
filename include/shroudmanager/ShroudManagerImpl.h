@@ -15,6 +15,7 @@ class ShroudManagerCell
 {
 public:
 	void ShroudIfFogged(ShroudManagerImpl *manager, Int playerIndex);
+	CellShroudStatus getShroudStatus(Int playerIndex) const;
 
 private:
 	friend class ShroudManagerImpl;

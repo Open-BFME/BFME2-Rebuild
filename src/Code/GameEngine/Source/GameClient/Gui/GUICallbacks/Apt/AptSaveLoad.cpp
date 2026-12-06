@@ -12,6 +12,7 @@
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/Recorder.h"
+#include "Common/FileSystem.h"
 #include "GameClient/GameText.h"
 #include "GameClient/AptMessageBox.h"
 #include "GameClient/InGameUI.h"
@@ -511,6 +512,30 @@ void AptSaveLoad::InitGadgets(const char *gadget, void *, GameWindow *window)
 // FUNCTION: BFME2 0x004354F3 size=375 name=?PromptAddFriend@AptSaveLoad@@SA_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0043566A size=357 name=?OnButtonSave@AptSaveLoad@@QAEXPBD@Z evidence=N:ledger tier=A
+void AptSaveLoad::OnButtonSave(const char *)
+{
+	UnicodeString fileName;
+	if (m_listC != 0)
+		fileName.set(GadgetTextEntryGetText(m_listC));
+	bool exists;
+	if (fileName.isEmpty())
+		exists = false;
+	else if (m_mode == 4)
+	{
+		fileName.concat(RecorderClass::getReplayExtention());
+		fileName = RecorderClass::getReplayDir() + fileName;
+		exists = TheFileSystem->doesWideFileExist(fileName.str());
+	}
+	else
+	{
+		fileName.concat(TheGameState->getSaveFileExtension(TheGameState->determineCurrentGameSaveFileMode()));
+		exists = TheGameState->doesSaveGameExist(fileName);
+	}
+	if (!exists)
+		rva00435224();
+	else
+		m_state = 0xF;
+}
 
 // FUNCTION: BFME2 0x004357CF size=74 name=?ConfirmationOk@AptSaveLoad@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptSaveLoad::ConfirmationOk(const char *)

@@ -60,7 +60,8 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/VictoryConditions.h"
 #include "GameLogic/AICommandParms.h"
-#include "GameLogic/Module/BodyModule.h"
+
+Int localApplyBattlePlanBonusesToObject(Object *obj, void *userData);	// 0x002AC7E6, below
 
 // The player's team prototypes (+0x32C).
 typedef _STL::list<TeamPrototype *> ProtoList;
@@ -1311,49 +1312,6 @@ UnsignedInt Player::getOrStartSpecialPowerReadyFrame(const SpecialPowerTemplate 
 
 
 // FUNCTION: BFME2 0x002AC7E6 size=305 name=?localApplyBattlePlanBonusesToObject@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=A
-Int localApplyBattlePlanBonusesToObject(Object *obj, void *userData)
-{
-	const BattlePlanBonuses *bonus = static_cast<const BattlePlanBonuses *>(userData);
-	Object *validated = obj;
-	Bool projectile = obj->getTemplate()->isKindOf(KINDOF_PROJECTILE);
-	if (projectile)
-		validated = TheGameLogic->findObjectByID(obj->getProducerID());
-
-	if (validated && validated->isAnyKindOf(bonus->m_validMemberKindOf))
-	{
-		if (!validated->isAnyKindOf(bonus->m_invalidMemberKindOf))
-		{
-			if (!projectile)
-			{
-				if (bonus->m_armorDamageFactor != 1.0f)
-				{
-					BodyModuleInterface *body = obj->getBodyModule();
-					// Preserve the display-name temporary's lifetime from the armor damage trace.
-					UnicodeString displayName;
-					body->applyDamageScalar(bonus->m_armorDamageFactor);
-				}
-				if (bonus->m_sightRangeFactor != 1.0f)
-				{
-					obj->setVisionRange(obj->getVisionRange() * bonus->m_sightRangeFactor);
-					obj->setShroudClearingRange(obj->getShroudClearingRange() * bonus->m_sightRangeFactor);
-				}
-			}
-			if (bonus->m_bombardmentActive > 0)
-				obj->setWeaponBonusCondition(Int(WEAPONBONUSCONDITION_BATTLEPLAN_BOMBARDMENT));
-			else
-				obj->clearWeaponBonusCondition(Int(WEAPONBONUSCONDITION_BATTLEPLAN_BOMBARDMENT));
-			if (bonus->m_holdLineActive > 0)
-				obj->setWeaponBonusCondition(Int(WEAPONBONUSCONDITION_BATTLEPLAN_HOLDTHELINE));
-			else
-				obj->clearWeaponBonusCondition(Int(WEAPONBONUSCONDITION_BATTLEPLAN_HOLDTHELINE));
-			if (bonus->m_searchActive > 0)
-				obj->setWeaponBonusCondition(Int(WEAPONBONUSCONDITION_BATTLEPLAN_SEARCHANDDESTROY));
-			else
-				obj->clearWeaponBonusCondition(Int(WEAPONBONUSCONDITION_BATTLEPLAN_SEARCHANDDESTROY));
-		}
-	}
-	return 1;
-}
 
 // FUNCTION: BFME2 0x002AC917 size=20 name=?applyBattlePlanBonusesForObject@Player@@QBEXPAVObject@@@Z evidence=N:ledger tier=A
 void Player::applyBattlePlanBonusesForObject(Object *unit) const
@@ -1379,27 +1337,6 @@ void Player::removeBattlePlanBonusesForObject(Object *obj) const
 }
 
 // FUNCTION: BFME2 0x002AC9BF size=199 name=?applyBattlePlanBonusesForPlayerObjects@Player@@QAEXPBVRva002AA14DBonuses@@@Z evidence=N:ledger tier=A
-void Player::applyBattlePlanBonusesForPlayerObjects(const BattlePlanBonuses *bonus)
-{
-	if (!m_battlePlanBonuses)
-	{
-		m_battlePlanBonuses = new BattlePlanBonuses;
-		*m_battlePlanBonuses = *bonus;
-	}
-	else
-	{
-		m_battlePlanBonuses->m_armorDamageFactor *= bonus->m_armorDamageFactor;
-		m_battlePlanBonuses->m_sightRangeFactor *= bonus->m_sightRangeFactor;
-		m_battlePlanBonuses->m_bombardmentActive += bonus->m_bombardmentActive;
-		m_battlePlanBonuses->m_bombardmentActive = __max(0, m_battlePlanBonuses->m_bombardmentActive);
-		m_battlePlanBonuses->m_holdLineActive += bonus->m_holdLineActive;
-		m_battlePlanBonuses->m_holdLineActive = __max(0, m_battlePlanBonuses->m_holdLineActive);
-		m_battlePlanBonuses->m_searchActive += bonus->m_searchActive;
-		m_battlePlanBonuses->m_searchActive = __max(0, m_battlePlanBonuses->m_searchActive);
-	}
-
-	iterateObjects(localApplyBattlePlanBonusesToObject, const_cast<BattlePlanBonuses *>(bonus));
-}
 
 // FUNCTION: BFME2 0x002ACA86 size=117 name=?processCreateTeamGameMessage@Player@@QAEXHPBVGameMessage@@@Z evidence=N:ledger tier=A
 void Player::processCreateTeamGameMessage(int hotkeyNum, GameMessage const *msg)

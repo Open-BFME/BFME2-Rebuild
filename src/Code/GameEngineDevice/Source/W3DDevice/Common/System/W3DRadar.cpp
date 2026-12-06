@@ -12,6 +12,7 @@
 #include "GameClient/W3DRadar.h"
 #include "GameClient/Anim2D.h"
 #include "GameClient/Image.h"
+#include "GameClient/View.h"
 #include "WW3D2/DX8DeviceLock.h"
 // FUNCTION: BFME2 0x0004D729 size=43 name=?rva0004D729@Rva0004D729@@QAEPAV1@PAXPAPAXPAHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D75B size=19 name=?clear@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
@@ -88,6 +89,36 @@ void W3DRadar::deleteResources()
 }
 
 // FUNCTION: BFME2 0x0004D9B6 size=381 name=?reconstructViewBox@W3DRadar@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRadar::reconstructViewBox()
+{
+	Coord3D world[4];
+	Coord2D radar[4];
+
+	TheTacticalView->getScreenCornerWorldPointsAtZ(&world[0], &world[1], &world[2], &world[3], m_terrainAverageZ);
+
+	for (Int i = 0; i < 4; i++)
+	{
+		radar[i].x = world[i].x / (m_mapExtent.width() / 128);
+		radar[i].y = world[i].y / (m_mapExtent.height() / 128);
+
+		if (i == 0)
+		{
+			m_viewBox[i].x = 0;
+			m_viewBox[i].y = 0;
+		}
+		else
+		{
+			m_viewBox[i].x = radar[i].x - radar[i - 1].x;
+			m_viewBox[i].y = radar[i].y - radar[i - 1].y;
+		}
+	}
+
+	m_viewAngle = TheTacticalView->getAngle();
+	Coord3D pos;
+	TheTacticalView->getPosition(&pos);
+	m_viewZoom = TheTacticalView->getZoom();
+	m_reconstructViewBox = false;
+}
 
 // FUNCTION: BFME2 0x0004DB33 size=67 name=?radarToPixel@W3DRadar@@IAEXPBUICoord2D@@PAU2@HHHH@Z evidence=N:ledger tier=B hypothesis:K
 void W3DRadar::radarToPixel(const ICoord2D *radar, ICoord2D *pixel, Int radarUpperLeftX, Int radarUpperLeftY, Int radarWidth, Int radarHeight)

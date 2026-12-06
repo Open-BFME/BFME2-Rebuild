@@ -7,6 +7,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/LivingWorldArmy.h"
+#include "GameClient/LivingWorldArmyIcon.h"
 #include "Common/Xfer.h"
 #include "Common/GameAudio.h"
 #include "GameLogic/LivingWorldLogic.h"
@@ -25,6 +26,14 @@ void LivingWorldArmy::setTrackedRegion(LivingWorldRegion *region)
 }
 
 // FUNCTION: BFME2 0x00318BC6 size=37 name=?rva00318BC6@Rva00318BC6Owner@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldArmy::rva00318BC6(Int value)
+{
+	if (m_iconValue == value)
+		return;
+	if (m_icon)
+		m_icon->rva003FDE1A(value);
+	m_iconValue = value;
+}
 
 // FUNCTION: BFME2 0x00318BEB size=26 name=?rva00318BEB@Rva00318BEB@@QAEXXZ evidence=?:placeholder tier=A
 void LivingWorldArmy::stopSound()
@@ -39,6 +48,19 @@ void LivingWorldArmy::stopSound()
 }
 
 // FUNCTION: BFME2 0x00318C05 size=45 name=?rva00318C05@Rva00318C05@@QAEX_N@Z evidence=?:placeholder tier=A
+void LivingWorldArmy::rva00318C05(bool flag)
+{
+	if (flag == m_iconShown)
+		return;
+	if (m_icon)
+	{
+		if (flag)
+			m_icon->unknownSlot3();
+		else
+			m_icon->unknownSlot4();
+	}
+	m_iconShown = flag;
+}
 
 // FUNCTION: BFME2 0x00318C32 size=71 name=?rva00318C32@Rva00318C79Owner@@QAEPAVRva00318C32Ret@@XZ evidence=?:placeholder tier=A
 LivingWorldRegion *LivingWorldArmy::getRegion()
@@ -194,6 +216,10 @@ void LivingWorldArmy::rva0031911F(int value)
 // FUNCTION: BFME2 0x003191E2 size=207 name=?rva003191E2@LivingWorldArmy@@UAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003192B1 size=8 name=?rva003192B1@Rva003193EC@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldArmy::rva003192B1()
+{
+	rva003190E7(false);
+}
 
 // FUNCTION: BFME2 0x003192B9 size=75 name=?GetMaxCommandPoints@@YAHPAX@Z evidence=N:ledger tier=A
 
@@ -202,6 +228,12 @@ void LivingWorldArmy::rva0031911F(int value)
 // FUNCTION: BFME2 0x0031934B size=134 name=?createVisualObjects@LivingWorldArmy@@QAEXPBVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003193D1 size=27 name=?rva003193D1@Rva003193D1@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldArmy::rva003193D1()
+{
+	updateRegionTracking();
+	if (m_icon)
+		m_icon->rva003FDE8C(0);
+}
 
 // FUNCTION: BFME2 0x003193EC size=39 name=?rva003193EC@Rva003193EC@@QAE_NH@Z evidence=?:placeholder tier=A
 

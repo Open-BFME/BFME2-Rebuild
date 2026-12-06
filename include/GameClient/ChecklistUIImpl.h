@@ -12,6 +12,13 @@ namespace StrategicHUD
 {
 class ChecklistUIItemView;
 
+// A phase paired with the game-text label of its title.
+struct PhaseTitleEntry
+{
+	int phase;
+	const char *label;
+};
+
 // The checklist panel as the HUD sees it: item creation, fading and the
 // open/close list. Its own table is seven pure-call slots, which the
 // implementation's destructor restores on the way out.

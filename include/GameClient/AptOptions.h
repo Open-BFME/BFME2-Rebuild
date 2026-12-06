@@ -23,6 +23,7 @@ public:
 
 	void AdvancedOptionNum(int, char *, bool);		// Formats the enum row's count into the text unless quiet
 	static void OpenScreen(bool, bool, bool, bool);
+	void RefreshNat(const char *);					// Runs the firewall behavior detection to the end when the flag at +0x283 is set
 	void EnterAdvancedSettings(const char *);		// Shows the advanced settings with the values of the chosen detail level
 	void updateHealthBarsBox();						// 0x005183FA: the health bars box follows the preferences while the detail level is custom
 	void rva0051890E(int message);					// Applies the pending detail level, advanced settings text and entry once the message is 1

@@ -36,6 +36,8 @@
 #include "GameLogic/FXList.h"
 #include "GameClient/Drawable.h"
 #include "Common/ThingFactory.h"
+#include "Common/Xfer.h"
+#include "Common/XferException.h"
 #include "Common/ThingTemplate.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/AssistedTargetingUpdate.h"
@@ -1404,6 +1406,67 @@ void Weapon::preFireWeapon(const Object *source, const Object *victim, const Coo
 }
 
 // FUNCTION: BFME2 0x002CDD47 size=579 name=?xfer@Weapon@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void Weapon::xfer(Xfer *xfer)
+{
+	Int index;
+	Xfer::Version version(1, 3);
+	*xfer == version;
+
+	AsciiString templateName = m_template ? m_template->m_name : AsciiString("");
+	*xfer == templateName;
+	if (xfer->IsLoading())
+	{
+		m_template = TheWeaponStore->findWeaponTemplate(templateName);
+		if (m_template == NULL)
+			throw XferException(5, 0);
+	}
+
+	XferObjectID(xfer, &m_ownerID);
+	XferWeaponSlotType(xfer, &m_wslotValue);
+	*xfer == m_ammoInClip;
+	*xfer == m_whenWeCanFireAgain;
+	*xfer == m_whenPreAttackFinished;
+	*xfer == m_unk0x20;
+	*xfer == m_lastFireFrame;
+	*xfer == m_whenLastReloadStarted;
+	*xfer == m_unk0x2C;
+	*xfer == m_maxShotCount;
+	*xfer == m_curBarrel;
+	*xfer == m_numShotsForCurBarrel;
+
+	UnsignedShort count = m_scatterTargetsUnused.size();
+	*xfer == count;
+	if (xfer->IsStoring())
+	{
+		for (std::vector<Int>::iterator it = m_scatterTargetsUnused.begin(); it != m_scatterTargetsUnused.end(); ++it)
+		{
+			index = *it;
+			*xfer == index;
+		}
+	}
+	else
+	{
+		m_scatterTargetsUnused.clear();
+		for (UnsignedShort i = 0; i < count; ++i)
+		{
+			*xfer == index;
+			m_scatterTargetsUnused.push_back(index);
+		}
+	}
+
+	*xfer == m_pitchLimited;
+	*xfer == m_unk0x50;
+	*xfer == m_unk0x54;
+	if (!xfer->IsLightCRC())
+	{
+		XferWeaponStatus(xfer, &m_status);
+		*xfer == m_suspendFXFrame;
+	}
+	if (version.m_minimum >= 2)
+		*xfer == m_unk0x58;
+	if (version.m_minimum >= 3)
+		XferObjectID(xfer, &m_projectileStreamID);
+}
 
 // FUNCTION: BFME2 0x002CE063 size=159 name=?newOverride@WeaponStore@@QAEPAVWeaponTemplate@@PAV2@@Z evidence=N:ledger tier=A
 WeaponTemplate *WeaponStore::newOverride(WeaponTemplate *tmpl)

@@ -51,6 +51,8 @@ public:
     unsigned int getSoundClass() const;
     float getPitchScale() const;
     float getVolumeScale() const;
+    float getVolume();
+    float getMinVolume();
     void reduceDelay(float amount);
     void setNextPlayPortion(int portion);
     void rva002D95FE(bool flag);
