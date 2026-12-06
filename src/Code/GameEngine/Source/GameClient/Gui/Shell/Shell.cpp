@@ -80,7 +80,7 @@ void Shell::doPop(bool impendingPush)
 
 	WindowLayout *newTop = top();
 	if (newTop && !impendingPush && !m_clearBackground)
-		newTop->runInit(0);
+		newTop->reservedSlot0(0);
 	else
 		m_clearBackground = false;
 
@@ -257,7 +257,7 @@ void Shell::doPush(AsciiString layoutFile)
 	if (TheIMEManager)
 		TheIMEManager->detatch();
 
-	newScreen->runInit(0);
+	newScreen->reservedSlot0(0);
 	newScreen->bringForward();
 }
 
@@ -343,7 +343,7 @@ void Shell::showShell(bool runInit)
 		{
 			WindowLayout *layout = top();
 			if (layout)
-				layout->runInit(NULL);
+				layout->reservedSlot0(NULL);
 		}
 
 		if (!TheWritableGlobalData->m_shellMapOn && m_screenCount == 0)

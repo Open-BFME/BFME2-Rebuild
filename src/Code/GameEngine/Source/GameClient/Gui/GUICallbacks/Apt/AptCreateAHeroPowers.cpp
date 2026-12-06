@@ -8,6 +8,16 @@
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 // FUNCTION: BFME2 0x005B269D size=49 name=?rva005B269D@Rva005B269DRow@@QAEXPAURva005B2E09Cell@@HI@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void AptCreateAHero::Powers::PowerRow::Place(PowerCell *cell, int row, unsigned int column)
+{
+	if ((cell->m_row < 0 || cell->m_column < 0) && column < 4 && m_cells[column] == 0)
+	{
+		cell->m_row = row;
+		cell->m_column = column;
+		m_cells[column] = cell;
+	}
+}
+
 // FUNCTION: BFME2 0x005B2703 size=27 name=?rva005B2703@Powers@AptCreateAHero@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 void AptCreateAHero::Powers::rva005B2703(const char *text)
 {
@@ -45,10 +55,41 @@ void AptCreateAHero::Powers::rva005B278D(const char *)
 // FUNCTION: BFME2 0x005B2CE5 size=250 name=?MyPowerToolTip@Powers@AptCreateAHero@@QAEXPBD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005B2DDF size=42 name=?GetPowerData@Rva005B2DDF@@QAEPAXII@Z evidence=?:placeholder tier=A
+AptCreateAHero::Powers::PowerCell *AptCreateAHero::Powers::GetPowerData(unsigned int row, unsigned int column)
+{
+	if (row >= m_availableRows.size() || column >= 4)
+		return 0;
+	return m_availableRows[row].m_cells[column];
+}
+
 
 // FUNCTION: BFME2 0x005B2E09 size=44 name=?rva005B2E09@Rva005B2DDF@@QAEPAXPAURva005B2E09Cell@@@Z evidence=?:placeholder tier=A
+AptCreateAHero::Powers::PowerCell *AptCreateAHero::Powers::FindPreviousCell(PowerCell *cell)
+{
+	int column = cell->m_column - 1;
+	while (column >= 0)
+	{
+		PowerCell *found = GetPowerData(cell->m_row, column--);
+		if (found)
+			return found;
+	}
+	return 0;
+}
+
 
 // FUNCTION: BFME2 0x005B2E35 size=48 name=?rva005B2E35@Rva005B2DDF@@QAEPAXPAURva005B2E09Cell@@@Z evidence=?:placeholder tier=A
+AptCreateAHero::Powers::PowerCell *AptCreateAHero::Powers::FindNextCell(PowerCell *cell)
+{
+	int column = cell->m_column + 1;
+	while (column < 4)
+	{
+		PowerCell *found = GetPowerData(cell->m_row, column++);
+		if (found)
+			return found;
+	}
+	return 0;
+}
+
 
 // FUNCTION: BFME2 0x005B2E65 size=187 name=?ExternFunc@Powers@AptCreateAHero@@QAEXPBVCommandButton@@@Z evidence=N:ledger tier=A
 

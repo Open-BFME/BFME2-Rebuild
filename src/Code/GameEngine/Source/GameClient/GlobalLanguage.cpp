@@ -38,11 +38,81 @@ int GlobalLanguage::adjustFontSize(int theFontSize)
 }
 
 typedef BOOL (WINAPI *RemoveFontResourceExFunc)(LPCSTR, DWORD, PVOID);
+typedef int (WINAPI *AddFontResourceExFunc)(LPCSTR, DWORD, PVOID);
 
 static const char BfmeFontExtractionDirectoryName[] = "{70FF7DF1-E69E-47df-9AA6-F062FADD6146}";
 const char *BfmeFontExtractionDirectory = BfmeFontExtractionDirectoryName;
 
 // FUNCTION: BFME2 0x001EA55A size=549 name=?init@GlobalLanguage@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
+void GlobalLanguage::init()
+{
+	INI ini;
+	ini.loadFile(AsciiString("language.ini"), INI_LOAD_OVERWRITE, NULL);
+
+	if (m_localFonts.size() == 0)
+		return;
+
+	HMODULE gdi = LoadLibrary("GDI32.DLL");
+	if (!gdi)
+		return;
+
+	FARPROC addFontResourceEx = GetProcAddress(gdi, "AddFontResourceExA");
+
+	char directory[MAX_PATH];
+	if (GetTempPath(MAX_PATH, directory))
+	{
+		strcat(directory, "\\");
+		strcat(directory, BfmeFontExtractionDirectory);
+		CreateDirectory(directory, NULL);
+
+		if (addFontResourceEx)
+		{
+			for (std::list<LocalFontFile>::iterator it = m_localFonts.begin(); it != m_localFonts.end(); ++it)
+			{
+				File *file = TheFileSystem->openFile(it->fileName.str(), 1, 0);
+				if (!file)
+					continue;
+
+				file->deleteOnClose();
+				int length = file->size();
+				char *data = file->readEntireAndClose();
+				if (!data)
+					continue;
+
+				char tempFile[MAX_PATH];
+				bool installed = false;
+				if (GetTempFileName(directory, "lrf", 0, tempFile))
+				{
+					HANDLE handle = CreateFile(tempFile, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+					if (handle != INVALID_HANDLE_VALUE)
+					{
+						DWORD written;
+						if (WriteFile(handle, data, length, &written, NULL))
+						{
+							installed = true;
+							CloseHandle(handle);
+						}
+						else
+						{
+							CloseHandle(handle);
+							DeleteFile(tempFile);
+						}
+					}
+				}
+				delete[] data;
+
+				if (installed)
+				{
+					if (((AddFontResourceExFunc)addFontResourceEx)(tempFile, 0x30, NULL))
+						it->installedPath = tempFile;
+					else
+						DeleteFile(tempFile);
+				}
+			}
+		}
+	}
+	FreeLibrary(gdi);
+}
 
 // FUNCTION: BFME2 0x001EA77F size=473 name=?onGameEngineExit@GlobalLanguage@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void GlobalLanguage::onGameEngineExit()

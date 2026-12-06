@@ -1300,10 +1300,12 @@ protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033F47D
 };
 
+class NotifyWeaponFiredInterface;
+
 class AIAttackFireWeaponState : public State
 {
 public:
-	AIAttackFireWeaponState(StateMachine *machine, Int unk);	// 0x0033F483 (CRC-32 0x7252E66D)
+	AIAttackFireWeaponState(StateMachine *machine, NotifyWeaponFiredInterface *listener);	// 0x0033F483 (CRC-32 0x7252E66D)
 	virtual StateReturnType onEnter();				// slot 4, 0x0034A879
 	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();				// slot 6, 0x0034AAC8

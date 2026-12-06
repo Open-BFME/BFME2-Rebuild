@@ -70,11 +70,24 @@ public:
 		void rva005B271E(const char *);
 		void rva005B278D(const char *);
 
-		struct PowerCell;
+		// One power's slot in the grid: its row and column (negative while unplaced) and whether it is available.
+		struct PowerCell
+		{
+			unsigned char m_unrecovered00[4];
+			int m_row;							// +0x04
+			int m_column;						// +0x08
+			unsigned char m_unrecovered0C[8];
+			bool m_available;					// +0x14
+		};
 		struct PowerRow
 		{
+			void Place(PowerCell *cell, int row, unsigned int column);
 			PowerCell *m_cells[4];
 		};
+
+		PowerCell *GetPowerData(unsigned int row, unsigned int column);
+		PowerCell *FindPreviousCell(PowerCell *cell);
+		PowerCell *FindNextCell(PowerCell *cell);
 
 		unsigned char m_unrecovered08[0xC];  // native ordered tree, node value type not established
 		_STL::vector<PowerRow> m_availableRows;

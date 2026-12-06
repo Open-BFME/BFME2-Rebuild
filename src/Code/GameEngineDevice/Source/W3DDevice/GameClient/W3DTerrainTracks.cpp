@@ -52,6 +52,18 @@ void TerrainTracksRenderObjClassSystem::ReAcquireResources()
 
 // FUNCTION: BFME2 0x00083E5C size=43 name=?rva00083E5C@Rva00083E5C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
+void TerrainTracksRenderObjClassSystem::ReleaseResources()
+{
+	if (m_indexBuffer) {
+		m_indexBuffer->Release_Ref();
+		m_indexBuffer = NULL;
+	}
+	if (m_vertexBuffer) {
+		m_vertexBuffer->Release_Ref();
+		m_vertexBuffer = NULL;
+	}
+}
+
 // FUNCTION: BFME2 0x00083E87 size=136 name=?rva00083E87@Rva00083CE9Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00083F0F size=243 name=?update@Rva00084C05System@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
