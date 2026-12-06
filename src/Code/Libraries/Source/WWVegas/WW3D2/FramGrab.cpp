@@ -33,7 +33,7 @@ void FrameGrabClass::Flush_Buffered_Frames()
 }
 
 // FUNCTION: BFME2 0x00176860 size=36 name=?GetBuffer@FrameGrabClass@@QAEPAJXZ evidence=N:ledger tier=B hypothesis:Z
-long *FrameGrabClass::GetBuffer()
+unsigned char *FrameGrabClass::GetBuffer()
 {
 	if (BufferedFrames >= BufferCount) {
 		Flush_Buffered_Frames();
@@ -42,7 +42,7 @@ long *FrameGrabClass::GetBuffer()
 	int frame = BufferedFrames;
 	int frameSize = FrameSize;
 	unsigned char *buffer = Buffer;
-	long *result = reinterpret_cast<long *>(buffer + frameSize * frame);
+	unsigned char *result = buffer + frameSize * frame;
 	++BufferedFrames;
 	return result;
 }

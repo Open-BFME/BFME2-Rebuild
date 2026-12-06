@@ -14,7 +14,7 @@ public:
 		float framerate, int buffer_count, bool compressed);
 	virtual ~FrameGrabClass();
 
-	long *GetBuffer();
+	unsigned char *GetBuffer();
 
 protected:
 	void Flush_Buffered_Frames();

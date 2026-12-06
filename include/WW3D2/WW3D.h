@@ -62,6 +62,7 @@ public:
 	static bool Is_Movie_Paused();								// 0x00117A80
 	static bool Is_Recording_Next_Frame();						// 0x00117A90
 	static bool Is_Movie_Ready();								// 0x00117AC0
+	static void Update_Movie_Capture(void);							// 0x00117AD0
 	static void Capture_Next_Movie_Frame();						// 0x00117A60
 
 	static bool Init(void *hwnd, char *defaultpal, bool lite);	// 0x00118040

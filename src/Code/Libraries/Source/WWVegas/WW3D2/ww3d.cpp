@@ -268,6 +268,38 @@ bool WW3D::Is_Movie_Ready()
 }
 
 // FUNCTION: BFME2 0x00117AD0 size=219 name=?Update_Movie_Capture@WW3D@@SAXXZ evidence=N:ledger tier=A
+void WW3D::Update_Movie_Capture()
+{
+	unsigned char *image = Movie->GetBuffer();
+	IDirect3DSurface9 *frontBuffer = DX8Wrapper::_Get_DX8_Front_Buffer();
+	D3DSURFACE_DESC surfaceDesc;
+	frontBuffer->GetDesc(&surfaceDesc);
+
+	RECT bounds;
+	::GetWindowRect(static_cast<HWND>(g_WW3D_Hwnd), &bounds);
+
+	D3DLOCKED_RECT lockedRect;
+	HRESULT result = frontBuffer->LockRect(&lockedRect, &bounds, D3DLOCK_READONLY);
+	if (result != D3D_OK) {
+		Log_DX8_ErrorCode(result);
+	}
+
+	unsigned int width = bounds.right - bounds.left;
+	unsigned int height = bounds.bottom - bounds.top;
+	unsigned char *pixels = static_cast<unsigned char *>(lockedRect.pBits);
+
+	for (unsigned int y = 0; y < height; ++y) {
+		for (unsigned int x = 0; x < width; ++x) {
+			unsigned int imageIndex = 3 * (x + (height - y - 1) * width);
+			unsigned int surfaceIndex = y * lockedRect.Pitch + 4 * x;
+			image[imageIndex] = pixels[surfaceIndex];
+			image[imageIndex + 1] = pixels[surfaceIndex + 1];
+			image[imageIndex + 2] = pixels[surfaceIndex + 2];
+		}
+	}
+
+	frontBuffer->Release();
+}
 
 // FUNCTION: BFME2 0x00117BB0 size=32 name=?Set_Texture_Reduction@WW3D@@SAXH@Z evidence=N:ledger tier=A
 void WW3D::Set_Texture_Reduction(int value)
