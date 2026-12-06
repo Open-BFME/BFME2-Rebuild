@@ -115,6 +115,7 @@ public:
 	~RoadSegment();
 	void SetVertexBuffer(VertexFormatXYZNDUV1 *vb, int numVertex);
 	void SetIndexBuffer(unsigned short *ib, int numIndex);
+	int GetVertices(VertexFormatXYZDUV1 *destination_vb, int numToCopy);
 	int GetIndices(unsigned short *destination_ib, int numToCopy, int offset);
 	void SetRoadSegInfo(TRoadSegInfo *pInfo) { m_info = *pInfo; }
 	void GetRoadSegInfo(TRoadSegInfo *pInfo);
