@@ -21,11 +21,14 @@ private:
 	IDirect3DSurface9 *m_renderSurface;
 };
 
+enum FilterModes;
+
 class Rva007DB820 : public Rva007D6B70
 {
 public:
 	int init();
 	int shutdown();
+	int set(FilterModes mode);
 
 private:
 	IDirect3DTexture9 *m_firstTexture;

@@ -122,7 +122,7 @@ public:
 	virtual void containSlot63(Bool enabled) = 0;				// 63: OpenContain 0x00464810 stores the enabled flag slot 64 resets from the data
 	virtual void containSlot64() = 0;
 	virtual Bool containSlot65() const = 0;					// 65: OpenContain 0x00462CD3 returns its data's +0x86 flag (set when ObjectStatusOfContained is parsed)
-	virtual void containSlot66() = 0;
+	virtual void containSlot66(Object *obj, Bool wasSelected) = 0;
 	virtual void containSlot67() = 0;
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags) = 0;	// 68
 	// 69: the contained count, optionally restricted to objects that pass the filter. Unsigned: ScriptConditions::evaluateIsBuildingEmpty

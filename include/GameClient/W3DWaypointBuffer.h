@@ -1,6 +1,6 @@
 #pragma once
 
-#include "WW3D2/TextureAsset.h"
+#include "WW3D2/TextureBaseClass.h"
 
 class RenderInfoClass;
 class RenderObjClass;
@@ -17,5 +17,5 @@ public:
 private:
 	RenderObjClass *m_waypointNodeRobj;		// +0x00
 	SegmentedLineClass *m_line;			// +0x04
-	TextureAsset m_texture;				// +0x08
+	TextureClass m_texture;				// +0x08
 };

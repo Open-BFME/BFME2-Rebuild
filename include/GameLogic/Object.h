@@ -592,6 +592,7 @@ public:
 	Bool hasCommandButton(const CommandButton *button);	// 0x002922D9: whether the button is one of this object's own (its special power's module, then the command set named by rva00290E67); map row ?rva002922D9@Object@@QAE_NPBVCommandButton@@@Z (?:placeholder)
 	Bool hasCommandOfType22();	// 0x00391994: whether any button of the object's command set has command type 22; BuildAssistant::sellObject gates on it
 	void doCommandButton(const CommandButton *button, Int arg, Bool flag);	// 0x00296749
+	Int rva00294ADD(const CommandButton *button);	// the CanMakeType answer for one of this object's command buttons
 	void doCommandButtonAtPosition(const CommandButton *button, const Coord3D *pos, Int arg, Int flag);	// 0x00297149
 	void rva00297000(const CommandButton *button, Object *obj, Int arg, Int flag);	// 0x00297000
 	void clearAndSetModelConditionFlagsForHorde(const int *clear, const int *set);

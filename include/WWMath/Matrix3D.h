@@ -182,6 +182,9 @@ public:
 	// Post-multiplying translations and rotations (Zero Hour's matrix3d.h).
 	void Translate(const Vector3 &t);
 	void Translate(float x, float y, float z);	// the map's out-of-line copy: 0x000D0BFD
+	void Translate_X(float x);	// the map's out-of-line copy: 0x000B2415
+	void Translate_Z(float z);	// the map's out-of-line copy: 0x000B2456
+	void Adjust_Translation(const Vector3 &t);	// the map's out-of-line copy: 0x000B23E2
 	void mul(const Matrix3D &a, const Matrix3D &b);
 	// does "this = that * this"
 	void preMul(const Matrix3D &that);

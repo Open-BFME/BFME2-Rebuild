@@ -43,9 +43,13 @@ public:
 	};
 	enum { MAX_TEXTURE_STAGES = 16 };
 
+	void Set_Mip_Mapping(FilterType type);							// 0x0013ED10
+
 	static void _Set_Default_Min_Filter(FilterType filter);			// 0x0013ED20
 	static void _Set_Default_Mag_Filter(FilterType filter);			// 0x0013ED50
 	static void _Set_Default_Mip_Filter(FilterType filter);			// 0x0013ED80
+
+	friend class ScreenCrossFadeFilter;		// init sets both address modes in place
 
 private:
 	// Layout from Apply 0x0013EA30: min, mag and mip filter, then the U and V address modes (five words).

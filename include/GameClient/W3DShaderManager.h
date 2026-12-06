@@ -183,4 +183,6 @@ protected:
 	static TextureBaseClass m_fadePatternTexture;
 };
 
+extern ScreenCrossFadeFilter screenCrossFadeFilter;
+
 #endif

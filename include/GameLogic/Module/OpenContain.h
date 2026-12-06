@@ -212,7 +212,7 @@ public:
 	virtual void containSlot63(Bool enabled);
 	virtual void containSlot64();
 	virtual Bool containSlot65() const;
-	virtual void containSlot66();
+	virtual void containSlot66(Object *obj, Bool wasSelected);	// 66, 0x00463191
 	virtual void containSlot67();
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// 0x004635EC
 	virtual UnsignedInt getCount(const ObjectFilter *filter);											// 0x00462DE0
@@ -257,6 +257,7 @@ public:
 protected:
 	virtual void monitorConditionChanges();								// 17, 0x00462C72
 	virtual void redeployOccupants();									// 18, 0x00464286
+	void rva00463A4D(ContainedItemsList units, std::map<ObjectID, Int> *map);	// 0x00463A4D: vslot26 on a by-value list (HordeSiegeEngineContain::redeployOccupants 0x0047D33A)
 public:
 	virtual Bool vslot19(Object *obj);									// 19, 0x00464EE7
 	virtual Bool vslot20(Object *) { return false; }							// 20: the shared `xor al,al; ret 4` 0x005CB9FF

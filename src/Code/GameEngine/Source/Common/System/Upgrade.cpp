@@ -26,6 +26,19 @@ extern const FieldParse UpgradeFieldParse[];
 UpgradeCenter *TheUpgradeCenter = 0;
 // Set by UpgradeCenter::attemptReload, reported once by attemptRefresh (retail .bss 0x009FEB64, after the center pointer).
 bool g_upgradesReloaded = false;
+
+// Retail releases the retired template list's buffer through the game's own
+// deallocator, an out-of-line function, so the vector teardown frees inline.
+void __cdecl GameAllocatorFree(UpgradeTemplate **);
+
+namespace _STL
+{
+template <> _Vector_base<UpgradeTemplate *, allocator<UpgradeTemplate *> >::~_Vector_base()
+{
+	if (_M_start)
+		GameAllocatorFree(_M_start);
+}
+}
 // FUNCTION: BFME2 0x0026EDC4 size=24 name=?Rva0026EDC4Xfer@@YAXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 void Rva0026EDC4Xfer(Xfer *xfer, void *value)
 {
@@ -238,6 +251,18 @@ UpgradeCenter::UpgradeCenter()
 }
 
 // FUNCTION: BFME2 0x0026F445 size=175 name=??1UpgradeCenter@@UAE@XZ evidence=N:ledger
+UpgradeCenter::~UpgradeCenter()
+{
+    while (m_upgradeList)
+    {
+        UpgradeTemplate *next = m_upgradeList->friend_getNext();
+        ::delete m_upgradeList;
+        m_upgradeList = next;
+    }
+    for (size_t i = 0; i < m_retiredTemplates.size(); ++i)
+        ::delete m_retiredTemplates[i];
+    m_retiredTemplates.clear();
+}
 
 // FUNCTION: BFME2 0x0026F8D6 size=102 name=?friend_resolveSubUpgradeNames@UpgradeTemplate@@QAEXXZ evidence=N:ledger
 void UpgradeTemplate::friend_resolveSubUpgradeNames()

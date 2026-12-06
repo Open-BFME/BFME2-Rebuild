@@ -101,6 +101,8 @@ public:
 	virtual Bool getUnknownPosition(Coord3D *pos) const;						// SupplyTruckAIInterface slot 16, 0x004A9BB7
 	virtual void unknownNotify17(Int arg);										// SupplyTruckAIInterface slot 17, 0x004A9BD1 (stores +0x4B8)
 	virtual UnsignedInt getActionDelayForDock(Object *dock);					// SupplyTruckAIInterface slot 19, 0x004A9660
+	virtual void startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID);	// DozerAIInterface slot 23, 0x004A9E3E
+	virtual void vslot0();														// WorkerAIInterface slot 0, 0x004AAD69
 	virtual void finishBuildingSound();											// DozerAIInterface slot 24, 0x004A99F6
 
 protected:

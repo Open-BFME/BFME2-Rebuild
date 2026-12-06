@@ -9,6 +9,7 @@
 
 #include <vector>
 #include "Common/GameType.h"
+#include "Common/Coord2D.h"
 #include "Common/Region2D.h"
 
 class DataChunkInput;
@@ -20,10 +21,8 @@ struct Rva0030B72CPoint	// one polygon corner or centre: two floats (the map's n
 	Real y;
 };
 
-struct BfmeE8	// the map's name for the 8-byte vertex type of the polygon's vertex vector
+struct BfmeE8 : Coord2D	// the map's name for the 8-byte vertex type of the polygon's vertex vector
 {
-	Real x;
-	Real y;
 };
 
 struct Rva0030B7C2Point	// the point argument of the containment test (two floats)

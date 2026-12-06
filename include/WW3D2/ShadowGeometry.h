@@ -4,6 +4,7 @@
 // Container for shadow volume vertices and triangle indices.
 struct Geometry {
 	~Geometry();
+	int Create(int numVertices, int numPolygons);
 	unsigned short *GetPolygonIndex(long polyId, short *indexList) const;
 	int SetPolygonIndex(long polyId, short *indexList);
 	const Vector3 *SetVertex(int vertId, const Vector3 *vertex);

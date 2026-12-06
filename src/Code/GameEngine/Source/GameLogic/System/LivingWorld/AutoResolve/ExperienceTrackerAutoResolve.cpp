@@ -5,6 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+
+#include "Draft/ExperienceTrackerAutoResolve.h"
+#include "Common/Xfer.h"
+
 // FUNCTION: BFME2 0x005DAFFE size=6 name=?Rva005DAFFEGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 // Returns the address of a string literal (the ledger types the row as int).
 int Rva005DAFFEGet()
@@ -21,6 +25,11 @@ int Rva005DAFFEGet()
 // FUNCTION: BFME2 0x005DB045 size=47 name=?rva005DB045@Rva005DB045@@UAEXM_N00@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005DB074 size=27 name=?xfer@ExperienceTrackerAutoResolve@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void ExperienceTrackerAutoResolve::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	ExperienceTracker::xfer(xfer);
+}
 
 // FUNCTION: BFME2 0x005DB08F size=113 name=??0ExperienceTrackerAutoResolve@@QAE@PAVLivingWorldAutoResolveUnit@@ABVRva004F6093Holder@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 

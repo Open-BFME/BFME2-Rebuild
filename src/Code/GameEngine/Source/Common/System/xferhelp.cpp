@@ -13,6 +13,8 @@
 #include "Common/BitFlags.h"
 #include "Common/KindOf.h"
 #include "Common/ScienceStore.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
 
 // FUNCTION: BFME2 0x00305F92 size=24 name=?XferDistributionType@@YAXPAVXfer@@PAH@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -169,11 +171,18 @@ Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable)
 
 // FUNCTION: BFME2 0x00306218 size=26 name=?getNameFromSingleBit@KindOfMaskType@@SAPBDH@Z evidence=N:ledger tier=B hypothesis:K
 
-const char *KindOfNameFromBit(Int bit)
+// Retail's lookup is a template member of BitFlags, so callers treat it as an opaque call.
+template <int NUMBITS>
+const char *GetBitName(Int bit)
 {
 	if (bit < 0 || (UnsignedInt)bit >= 218)
 		return NULL;
-	return KindOfMaskType::s_bitNameList[bit];
+	return BitFlags<NUMBITS>::s_bitNameList[bit];
+}
+
+const char *KindOfNameFromBit(Int bit)
+{
+	return GetBitName<218>(bit);
 }
 
 // FUNCTION: BFME2 0x00306232 size=204 name=?Rva00306232XferScience@@YAPAVXfer@@PAV1@PAW4ScienceType@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -221,5 +230,31 @@ void xferMapName(Xfer *xfer, AsciiString *mapName)
 }
 
 // FUNCTION: BFME2 0x003063A9 size=112 name=?Rva003063A9XferThingTemplate@@YAXPAVXfer@@PAPBVThingTemplate@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void XferThingTemplate(Xfer *xfer, const ThingTemplate **templ)
+{
+	AsciiString name(*templ ? (*templ)->getName() : AsciiString::TheEmptyString);
+	*xfer == name;
+	if (xfer->IsLoading())
+		*templ = TheThingFactory->findTemplate(name);
+}
 
 // FUNCTION: BFME2 0x00306419 size=178 name=?Rva00306419XferKindOf@@YAPAVXfer@@PAV1@PAW4KindOfType@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+Xfer *XferKindOf(Xfer *xfer, KindOfType *kind)
+{
+	if (xfer->IsLightCRC())
+		xfer->XferEnum("KindOfType", kind, 4);
+	else if (xfer->IsStoring())
+	{
+		AsciiString name(GetBitName<218>(*kind));
+		*xfer == name;
+	}
+	else
+	{
+		AsciiString name;
+		*xfer == name;
+		Int bit = BitFlags<218>::getSingleBitFromName(name.str());
+		if (bit != -1)
+			*kind = (KindOfType)bit;
+	}
+	return xfer;
+}

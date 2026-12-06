@@ -20,6 +20,7 @@ public:
 	virtual Coord3D getLocation() const;
 	virtual Bool vslot14() const { return false; }
 	virtual Bool vslot15(Player *player);
+	virtual Int vslot16(Player *player);
 
 	Bool isWaitingToBuild();	// wanted, and the producer is missing or not already researching it
 	void requestIfWaiting();

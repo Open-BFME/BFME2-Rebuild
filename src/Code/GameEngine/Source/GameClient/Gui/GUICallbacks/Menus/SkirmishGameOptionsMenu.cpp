@@ -4,6 +4,8 @@
 #include <map>
 #include "Common/AsciiString.h"
 #include "Common/SkirmishPreferences.h"
+#include "Common/RealTimeStatsPreferences.h"
+#include "Common/StrategicStatsPreferences.h"
 AsciiString QuotedPrintableToAsciiString(AsciiString);
 AsciiString getDefaultMap(bool);
 bool isValidMap(AsciiString,bool);
@@ -32,6 +34,16 @@ bool SkirmishPreferences::Rva0043B9E8()
 }
 
 // FUNCTION: BFME2 0x0043B9F5 size=160 name=?Rva0043B9F5@SkirmishPreferences@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
+
+UnicodeString SkirmishPreferences::Rva0043B9F5()
+{
+	UnicodeString name;
+	name = QuotedPrintableToUnicodeString(m_currentUserName);
+	name.trim();
+	if (name.isEmpty())
+		name = L"";
+	return name;
+}
 
 AsciiString UnicodeStringToQuotedPrintable(UnicodeString user);
 // FUNCTION: BFME2 0x0043BA95 size=115 name=?formatProfileKey@SkirmishPreferences@@QAE?AVAsciiString@@PBV2@PBD@Z evidence=N:ledger
@@ -132,6 +144,16 @@ SkirmishPreferences::~SkirmishPreferences()
 }
 
 // FUNCTION: BFME2 0x0043C2EB size=63 name=?Rva0043C2EB@SkirmishPreferences@@QAEXABVUnicodeString@@@Z evidence=?:placeholder
+
+void SkirmishPreferences::Rva0043C2EB(const UnicodeString &user)
+{
+	m_userNames.remove(user);
+	write();
+	Rva0043BFDB(user, 0);
+	RealTimeStatsPreferences::deleteStatsFile(user);
+	Rva0043BFDB(user, 1);
+	StrategicStatsPreferences::deleteStatsFile(user);
+}
 
 // FUNCTION: BFME2 0x0043C32A size=90 name=?usesSystemMapDir@LANPreferences@@QAE_NXZ evidence=N:ledger
 bool SkirmishPreferences::usesSystemMapDir()

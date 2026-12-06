@@ -7,8 +7,18 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameClient/Rva007DB820.h"
+#include "GameClient/View.h"
+#include "WW3D2/WW3D.h"
+#include "WW3D2/ShaderClass.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/TextureAsset.h"
 
 extern int BfmeFilterFadeCurrentFrame;
+extern int BfmeFilterFadeDirection;
+extern int BfmeFilterFadeFrames;
+extern float BfmeFilterFadeValue;
+extern View *TheTacticalView;
+void BFME2Set_Texture(unsigned stage, const TextureAsset &texture);
 
 // FUNCTION: BFME2 0x000F839B size=14 name=?init@Rva007DB820@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 int Rva007DB820::init()
@@ -69,4 +79,40 @@ int Rva007DB820::shutdown()
 // FUNCTION: BFME2 0x000F88E8 size=4257 name=?postRender@Rva007DB820@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x000F9989 size=590 name=?set@Rva007DB820@@QAEHW4FilterModes@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int Rva007DB820::set(FilterModes mode)
+{
+	if (mode > 0) {
+		if (BfmeFilterFadeDirection > 0) {
+			if (++BfmeFilterFadeCurrentFrame < BfmeFilterFadeFrames) {
+				BfmeFilterFadeValue = (float)BfmeFilterFadeCurrentFrame / (float)BfmeFilterFadeFrames;
+			} else {
+				BfmeFilterFadeValue = 1.0f;
+				BfmeFilterFadeCurrentFrame = 0;
+				BfmeFilterFadeDirection = 0;
+			}
+		} else if (BfmeFilterFadeDirection < 0) {
+			if (++BfmeFilterFadeCurrentFrame < BfmeFilterFadeFrames) {
+				BfmeFilterFadeValue = 1.0f - (float)BfmeFilterFadeCurrentFrame / (float)BfmeFilterFadeFrames;
+			} else {
+				BfmeFilterFadeValue = 0.0f;
+				TheTacticalView->setViewFilterMode(0);
+				TheTacticalView->setViewFilter(0);
+				BfmeFilterFadeCurrentFrame = 0;
+				BfmeFilterFadeDirection = 0;
+			}
+		}
+
+		VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+		DXWrapper::Set_Material_Inline(material);
+		if (material) material->Release_Ref();
+		DXWrapper::Set_Shader_Inline(ShaderClass::_PresetOpaqueShader);
+		BFME2Set_Texture(0, TextureAsset());
+		DXWrapper::Apply_Render_State_Changes();
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZWRITEENABLE, 0);
+		DXWrapper::Apply_Render_State_Changes();
+		return 1;
+	}
+	return 0;
+}
 

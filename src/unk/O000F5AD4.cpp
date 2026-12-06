@@ -9,6 +9,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented
 #include "GameClient/W3DShaderManager.h"
 #include "GameClient/View.h"
+#include "GameClient/Display.h"
 #include "WW3D2/dxwrapper.h"
 
 // FUNCTION: BFME2 0x000F5AD4 size=111 name=?rva000F5AD4@ShroudTextureShader@@EAEXXZ evidence=?:placeholder tier=B hypothesis:Z
@@ -90,6 +91,28 @@ int ScreenCrossFadeFilter::shutdown(void)
 }
 
 // FUNCTION: BFME2 0x000F6499 size=171 name=?init@ScreenCrossFadeFilter@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+int ScreenCrossFadeFilter::init(void)
+{
+	if (!TheDisplay)
+		return FALSE;
+
+	m_curFadeFrame = 0;
+
+	if (!W3DShaderManager::canRenderToTexture())
+		return FALSE;
+
+	// Alpha mask that mixes the outgoing and incoming views.
+	m_fadePatternTexture = TextureAsset::Get("exmask_g.tga", 0, 0);
+	if (!m_fadePatternTexture.Has_Factory())
+		return FALSE;
+	m_fadePatternTexture.Get_Filter().UAddressMode = TextureFilterClass::TEXTURE_ADDRESS_CLAMP;
+	m_fadePatternTexture.Get_Filter().VAddressMode = TextureFilterClass::TEXTURE_ADDRESS_CLAMP;
+	m_fadePatternTexture.Get_Filter().Set_Mip_Mapping(TextureFilterClass::FILTER_TYPE_NONE);
+
+	W3DFilters[FT_VIEW_CROSSFADE] = &screenCrossFadeFilter;
+
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x000F6544 size=794 name=?postRender@ScreenCrossFadeFilter@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

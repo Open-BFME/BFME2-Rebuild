@@ -4,6 +4,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <float.h>
+#include <math.h>
 #include "Common/AreaPolygon.h"
 // FUNCTION: BFME2 0x0030B395 size=60 name=?Rva0030B395Equal@@YA_NPBM00@Z evidence=?:placeholder tier=B hypothesis:K
 Bool Rva0030B395Equal(const Real *first, const Real *last, const Real *other)
@@ -17,6 +19,48 @@ Bool Rva0030B395Equal(const Real *first, const Real *last, const Real *other)
 }
 
 // FUNCTION: BFME2 0x0030B3D1 size=478 name=?rva0030B3D1@AreaPolygonBase@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AreaPolygonBase::rva0030B3D1()
+{
+	m_bounds.lo.y = FLT_MAX;
+	m_bounds.lo.x = FLT_MAX;
+	m_bounds.hi.y = -FLT_MAX;
+	m_bounds.hi.x = -FLT_MAX;
+	const BfmeE8 *end = m_points.end();
+	for (const BfmeE8 *point = m_points.begin(); point != end; ++point)
+	{
+		if (m_bounds.lo.x > point->x)
+			m_bounds.lo.x = point->x;
+		if (m_bounds.lo.y > point->y)
+			m_bounds.lo.y = point->y;
+		if (point->x > m_bounds.hi.x)
+			m_bounds.hi.x = point->x;
+		if (point->y > m_bounds.hi.y)
+			m_bounds.hi.y = point->y;
+	}
+	Real halfWidth = (m_bounds.hi.x - m_bounds.lo.x) * 0.5f;
+	Real halfHeight = (m_bounds.hi.y - m_bounds.lo.y) * 0.5f;
+	m_radius = sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
+	Real nearest = FLT_MAX;
+	Coord2D center((m_bounds.hi.x + m_bounds.lo.x) * 0.5f, (m_bounds.hi.y + m_bounds.lo.y) * 0.5f);
+	const BfmeE8 *previous = m_points.end() - 1;
+	for (const BfmeE8 *point = m_points.begin(); point != end; previous = point, ++point)
+	{
+		Coord2D offset = center - *point;
+		Real distance = offset.x * offset.x + offset.y * offset.y;
+		if (nearest > distance)
+			nearest = distance;
+		Real edgeX = previous->x - point->x;
+		Real edgeY = previous->y - point->y;
+		sqrt(edgeX * edgeX + edgeY * edgeY);
+		distance = offset.x * offset.x + offset.y * offset.y;
+		if (nearest > distance)
+			nearest = distance;
+	}
+	m_unk0x1C = sqrt(nearest) - 0.1f;
+	if (m_unk0x1C < 0.0f)
+		m_unk0x1C = 0.0f;
+	m_boundsDirty = false;
+}
 
 // FUNCTION: BFME2 0x0030B5AF size=233 name=?rva0030B5AF@@YA_NPBURva0030B7C2Point@@PAVAreaPolygonBase@@@Z evidence=?:placeholder tier=B hypothesis:K
 Bool rva0030B5AF(const Rva0030B7C2Point *point, AreaPolygonBase *polygon)

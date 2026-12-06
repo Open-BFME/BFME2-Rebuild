@@ -50,6 +50,13 @@ unsigned char GlowMaterial::IsActive()
 }
 
 // FUNCTION: BFME2 0x003624A8 size=12 name=?rva003624A8@Rva00362499@@QAEIXZ evidence=?:placeholder tier=A
+UnsignedInt GlowMaterial::GetFadeState()
+{
+	UnsignedInt state = m_outline->GetFadeState();
+	if (state != 1)
+		return state;
+	return state;
+}
 
 // FUNCTION: BFME2 0x003624B4 size=16 name=?set@Rva00409580@@QAEXH@Z evidence=?:placeholder tier=A
 void GlowMaterial::SetFadeState(UnsignedInt state)

@@ -14,6 +14,28 @@
 // FUNCTION: BFME2 0x000EFB68 size=49 name=?rva000EFB68@Rva000EFB68@@QAEXHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000EFB99 size=172 name=?Create@Geometry@@QAEHHH@Z evidence=N:ledger tier=B hypothesis:K
+int Geometry::Create(int numVertices, int numPolygons)
+{
+	if (numVertices) {
+		if (m_verts)
+			delete[] m_verts;
+		m_verts = new Vector3[numVertices];
+		if (m_verts == 0)
+			return 0;
+	}
+	if (numPolygons) {
+		if (m_indices)
+			delete[] m_indices;
+		m_indices = new unsigned short[numPolygons * 3];
+		if (m_indices == 0)
+			return 0;
+	}
+	m_numPolygon = numPolygons;
+	m_numVertex = numVertices;
+	m_numActivePolygon = 0;
+	m_numActiveVertex = 0;
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000EFC45 size=53 name=??1Geometry@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 Geometry::~Geometry()

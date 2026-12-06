@@ -2,6 +2,9 @@
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "Common/Team.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 extern AsciiString AIReturnTheRingTactic_IsRunning;
 #include "GameLogic/SkirmishAI/AIReturnTheRingTactic.h"
@@ -79,6 +82,32 @@ Bool AIReturnTheRingTactic::findRingBearer()
 // FUNCTION: BFME2 0x005AB4B9 size=254 name=?buildReturnTeam@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AB5B7 size=179 name=?findClosestFortress@AIReturnTheRingTactic@@QAEPAVObject@@XZ evidence=N:ledger tier=A
+Object *AIReturnTheRingTactic::findClosestFortress()
+{
+	AIPlayerObjectList *fortresses = TheSkirmishAIManager->rva002A8F24(m_player)->m_fortressList;
+	Object *closest = NULL;
+	Coord3D origin;
+	Real closestDistance = 0.0f;
+	rva004ECECD(0)->rva0039E5B9(&origin);
+	ObjectID *const *ids = fortresses->begin();
+	ObjectID *end = ids[1];
+	for (ObjectID *it = ids[0]; it != end; ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(*it);
+		if (object != NULL && !object->isEffectivelyDead() && object->isKindOf(KINDOF_DOZER_FACTORY))
+		{
+			Real dx = object->getPosition()->x - origin.x;
+			Real dy = object->getPosition()->y - origin.y;
+			Real distance = dx * dx + dy * dy;
+			if (closest == NULL || closestDistance > distance)
+			{
+				closest = object;
+				closestDistance = distance;
+			}
+		}
+	}
+	return closest;
+}
 
 // FUNCTION: BFME2 0x005AB66A size=59 name=?garrisonFortress@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
 Bool AIReturnTheRingTactic::garrisonFortress()

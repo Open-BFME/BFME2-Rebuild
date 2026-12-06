@@ -39,4 +39,6 @@ public:
 };
 // SIZE 0x8
 
+Coord2D operator-(Coord2D minuend, const Coord2D &subtrahend);	// ledger fold ??G@YA?AVCoord2D@@V0@ABV0@@Z
+
 #endif

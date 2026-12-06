@@ -11,6 +11,7 @@
 #include "GameLogic/Module/ObjectCreationUpgradeModuleData.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/ObjectCreationList.h"
@@ -137,6 +138,20 @@ Bool ObjectCreationUpgrade::wouldUpgrade(const BitFlags<128> &keyMask) const
 }
 
 // FUNCTION: BFME2 0x004B41A9 size=91 name=?rva004B41A9@Rva004B4130@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ObjectCreationUpgrade::vslot06()
+{
+	UpgradeMaskType owned(getObject()->getControllingPlayer()->m_upgradesCompleted);
+	owned.orMask(getObject()->m_upgrades);
+	if (wouldUpgrade(*(const BitFlags<128> *)&owned))
+	{
+		if (!m_createPending)
+			giveSelfUpgrade();
+	}
+	else
+	{
+		upgradeRemovalImplementation();
+	}
+}
 
 // FUNCTION: BFME2 0x004B4204 size=25 name=?update@Rva002D6EB0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::createUpgradeObject()

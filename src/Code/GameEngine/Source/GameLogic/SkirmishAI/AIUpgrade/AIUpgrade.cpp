@@ -10,6 +10,7 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/ProductionUpdate.h"
 #include "GameClient/CommandButton.h"
+#include "Common/Player.h"
 
 // FUNCTION: BFME2 0x00597331 size=26 name=??0AIUpgrade@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 AIUpgrade::AIUpgrade()
@@ -39,6 +40,16 @@ Bool AIUpgrade::vslot15(Player *player)
 // FUNCTION: BFME2 0x005973D8 size=78 name=?rva005973D8@AIUpgrade@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00597426 size=80 name=?canMake@AIUpgrade@@UAEHPBURva00597426Arg@@@Z evidence=N:ledger tier=B hypothesis:K
+Int AIUpgrade::vslot16(Player *player)
+{
+	if (player->getMoney()->countMoney() < (UnsignedInt)m_unk0x2C)
+		return CANMAKE_NO_MONEY;
+	Object *producer = TheGameLogic->findObjectByID(m_unk0x08);
+	ProductionUpdateInterface *production = producer->getProductionUpdateInterface(FALSE);
+	if (!production->pslot17())
+		return producer->rva00294ADD(m_commandButton);
+	return CANMAKE_QUEUE_FULL;
+}
 
 // FUNCTION: BFME2 0x00597476 size=86 name=?getCostPerTick@AIUpgrade@@UAEMPAX@Z evidence=N:ledger tier=B hypothesis:K
 

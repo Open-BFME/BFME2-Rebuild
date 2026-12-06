@@ -32,6 +32,7 @@
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/TextureAsset.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/WW3D.h"
 #include "WW3D2/ww3dformat.h"
 
 // Registry value names of the saved render device (Zero Hour's dx8wrapper.h; retail's literals at 0x00BCFD78..0x00BCFDE8).
@@ -183,6 +184,7 @@ public:
 
 	static void Set_DX8_Light(int index, D3DLIGHT9 *light);									// 0x0011C470
 	static void Set_DX8_Render_State(unsigned long state, unsigned value);					// 0x0006615F
+	static void Set_DX8_Render_State_Inline(unsigned long state, unsigned value);			// Set_DX8_Render_State expanded in place (the fade filter set function)
 	static void Set_DX8_Texture_Stage_State(unsigned stage, unsigned long state, unsigned value);	// 0x000661DD
 	static void Set_DX8_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);		// 0x00075412
 	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
@@ -580,6 +582,22 @@ __forceinline void DXWrapper::Set_Material_Inline(const VertexMaterialClass *mat
 	if (render_state.material) render_state.material->Release_Ref();
 	render_state.material = const_cast<VertexMaterialClass *>(material);
 	render_state_changed |= MATERIAL_CHANGED;
+}
+
+// evidence: the fade filter set function expands Set_DX8_Render_State in place for the depth function and depth write states.
+__forceinline void DXWrapper::Set_DX8_Render_State_Inline(unsigned long state, unsigned value)
+{
+	if (RenderStates[state] == value) return;
+
+	if (WW3D::Is_Snapshot_Activated()) {
+		StringClass value_name(0, true);
+		Get_DX8_Render_State_Value_Name(value_name, state, value);
+	}
+
+	RenderStates[state] = value;
+	D3DDevice->SetRenderState((D3DRENDERSTATETYPE)state, value);
+	number_of_DX8_calls++;
+	render_state_changes++;
 }
 
 __forceinline void DXWrapper::Set_Shader_Inline(const ShaderClass &shader)

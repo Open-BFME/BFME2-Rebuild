@@ -19,6 +19,7 @@
 #include "WWLib/wwstring.h"
 
 struct IDirect3DBaseTexture9;
+class TextureFilterClass;
 
 class TextureBaseClass
 {
@@ -70,6 +71,7 @@ public:
 	int Get_Impl_Unk3C() const;		// 0x0013282C
 
 	StringClass Get_Texture_Name() const;		// 0x00129D30
+	TextureFilterClass &Get_Filter();		// 0x00132856 (the factory's filter at +0x1C)
 
 	// Two handles are equal when they share a factory: MaterialInfoClass's
 	// texture vector (vftable 0x007D4688) reuses the pointer vectors' operator==

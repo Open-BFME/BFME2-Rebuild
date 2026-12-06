@@ -354,6 +354,15 @@ AABoxRenderObjClass &AABoxRenderObjClass::operator=(const AABoxRenderObjClass &t
 }
 
 // FUNCTION: BFME2 0x00175E50 size=243 name=?Render@AABoxRenderObjClass@@UAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void AABoxRenderObjClass::Render(RenderInfoClass &rinfo)
+{
+	Matrix3D temp(1);
+	temp.Translate(Transform.Get_Translation());
+	temp.Set_Translation(temp.Get_Translation());
+	DXWrapper::Set_Transform(D3DTS_WORLD, Matrix4x4(temp));
+	render_box(rinfo, ObjSpaceCenter, ObjSpaceExtent);
+}
+
 // FUNCTION: BFME2 0x00175F50 size=80 name=??0OBBoxRenderObjClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 OBBoxRenderObjClass::OBBoxRenderObjClass()
 {

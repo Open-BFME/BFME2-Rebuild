@@ -14,6 +14,20 @@
 #include "GameClient/LanguageID.h"
 #include "Common/MessageStream.h"
 
+// Retail releases the key queue buffer through the game's own deallocator, an
+// out-of-line function the compiler cannot see through, so the destructor keeps
+// an unwind state across the free.
+void __cdecl Rva00030830GameFree(KeyboardIO *);
+
+namespace _STL
+{
+template <> _Vector_base<KeyboardIO, allocator<KeyboardIO> >::~_Vector_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+}
+
 // The keyboard singleton (retail VA 0x00DFE720).
 Keyboard *TheKeyboard = NULL;
 
@@ -526,6 +540,89 @@ void Keyboard::createStreamMessages()
 }
 
 // FUNCTION: BFME2 0x00232763 size=445 name=?translateKey@Keyboard@@QAEGG@Z evidence=N:ledger
+unsigned short Keyboard::translateKey(unsigned short keyCode)
+{
+	if (keyCode > 0xFF)
+		return keyCode;
+
+	unsigned char key = (unsigned char)keyCode;
+	switch (key)
+	{
+		case KEY_LCTRL:
+			if ((unsigned char)(m_keyStatus[KEY_LCTRL].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_LCONTROL;
+			else
+				m_modifiers &= ~KEY_STATE_LCONTROL;
+			return 0;
+
+		case KEY_LSHIFT:
+			if ((unsigned char)(m_keyStatus[KEY_LSHIFT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_LSHIFT;
+			else
+				m_modifiers &= ~KEY_STATE_LSHIFT;
+			return 0;
+
+		case KEY_RSHIFT:
+			if ((unsigned char)(m_keyStatus[KEY_RSHIFT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_RSHIFT;
+			else
+				m_modifiers &= ~KEY_STATE_RSHIFT;
+			return 0;
+
+		case KEY_LALT:
+			if ((unsigned char)(m_keyStatus[KEY_LALT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_LALT;
+			else
+				m_modifiers &= ~KEY_STATE_LALT;
+			return 0;
+
+		case KEY_CAPS:
+			if (m_keyStatus[KEY_CAPS].status == KeyboardIO::STATUS_UNUSED)
+			{
+				if ((unsigned char)(m_keyStatus[KEY_CAPS].state >> 1) & 1)
+				{
+					if (m_modifiers & KEY_STATE_CAPSLOCK)
+						m_modifiers &= ~KEY_STATE_CAPSLOCK;
+					else
+						m_modifiers |= KEY_STATE_CAPSLOCK;
+				}
+				m_keyStatus[KEY_CAPS].status = KeyboardIO::STATUS_USED;
+			}
+			return 0;
+
+		case KEY_RCTRL:
+			if ((unsigned char)(m_keyStatus[KEY_RCTRL].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_RCONTROL;
+			else
+				m_modifiers &= ~KEY_STATE_RCONTROL;
+			return 0;
+
+		case KEY_RALT:
+			if ((unsigned char)(m_keyStatus[KEY_RALT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_RALT;
+			else
+				m_modifiers &= ~KEY_STATE_RALT;
+			return 0;
+	}
+
+	if (key == m_shift2Key)
+	{
+		if ((unsigned char)(m_keyStatus[m_shift2Key].state >> 1) & 1)
+			m_modifiers |= KEY_STATE_SHIFT2;
+		else
+			m_modifiers &= ~KEY_STATE_SHIFT2;
+		return 0;
+	}
+
+	if (m_modifiers & KEY_STATE_SHIFT2)
+		return m_keyNames[key].shifted2;
+
+	if (isShift() || (getCapsState() && iswalpha(m_keyNames[key].stdKey)))
+		return m_keyNames[key].shifted;
+
+	return m_keyNames[key].stdKey;
+}
+
 
 // FUNCTION: BFME2 0x00232920 size=86 name=??0Keyboard@@QAE@XZ evidence=N:ledger
 Keyboard::Keyboard()
