@@ -2186,6 +2186,29 @@ UpdateSleepTime ObjectWeaponStatusHelper::update()
 }
 
 // FUNCTION: BFME2 0x0028F982 size=335 name=?DescribeObject@@YA?AVAsciiString@@PBVObject@@@Z evidence=N:ledger tier=A
+AsciiString DescribeObject(const Object *obj)
+{
+	if (!obj)
+		return "<No Object>";
+
+	Player *owner = obj->getControllingPlayer();
+	AsciiString ret;
+	if (obj->m_name.isNotEmpty())
+	{
+		ret.format("Object %d (%s) [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->m_name.str(), obj->getTemplate()->getName().str(),
+			owner ? owner->getPlayerIndex() : 0,
+			owner ? owner->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	else
+	{
+		ret.format("Object %d [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->getTemplate()->getName().str(),
+			owner ? obj->getControllingPlayer()->getPlayerIndex() : 0,
+			owner ? obj->getControllingPlayer()->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0028FAD1 size=158 name=?onContainedBy@Object@@QAEXPAV1@@Z evidence=N:ledger tier=A
 
