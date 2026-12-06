@@ -56,7 +56,7 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 
 // The in-game UI singleton (retail VA 0x00DFEDF0).
 InGameUI *TheInGameUI = NULL;
-GameWindow *InGameUI::m_replayWindow = NULL;	// .bss 0x00DFEDF4, right after TheInGameUI 0x00DFEDF0
+GameWindow *m_replayWindow = NULL;	// .bss 0x00DFEDF4, right after TheInGameUI 0x00DFEDF0
 typedef unsigned short WideChar;
 // The engine error code the formatters throw when the buffer overflows (retail stores 0xDEAD0002).
 enum ErrorCode
