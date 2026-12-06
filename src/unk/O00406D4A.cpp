@@ -4,5 +4,5 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
-// FUNCTION: BFME2 0x00406D4A size=7 name=?friend_getNextTemplate@ThingTemplate@@QBEPAV1@XZ evidence=N:ledger tier=B hypothesis:name:invented
+// FUNCTION: BFME2 0x00406D4A size=7 name=?get@Rva00406D4ADwordField@@QBEHXZ evidence=N:ledger tier=B hypothesis:name:invented
 

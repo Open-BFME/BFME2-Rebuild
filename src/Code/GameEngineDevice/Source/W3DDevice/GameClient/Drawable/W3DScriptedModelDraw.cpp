@@ -344,7 +344,6 @@ Real Object::GetRelativeAngle(const Coord3D *pos) const
 
 // FUNCTION: BFME2 0x000B4670 size=18 name=?rva000B4670@Rva000B2361@@QAEXHH@Z evidence=?:placeholder tier=A
 
-// FUNCTION: BFME2 0x000B4682 size=129 name=?bfmeAssign@Gen_0075EF90@@QAEAAV1@ABV1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B4703 size=547 name=?preMul@Matrix3D@@QAEXABV1@@Z evidence=N:ledger tier=A
 void Matrix3D::preMul(const Matrix3D &that)

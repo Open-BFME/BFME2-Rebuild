@@ -163803,6 +163803,17 @@
         "evidence": "X:binding (R9StructureBodyQualifiedTableKeys-2): Exact 49B StructureBody constructor 0x004C0951 selected ??_7StructureBody@@6BBehaviorModuleInterface@@@, 47 slots, at native 0x0085AD78.",
         "confidence": "high"
       }
+    ],
+    "??_7PartitionFilter@@6B@": [
+      {
+        "rva": "0x007C26E0",
+        "slots": "3",
+        "slot_rvas": "0x000421D5|0x0003B810|0x0036CC7A",
+        "owner_class": "PartitionFilter",
+        "owner_ctor_rvas": "0x000421C8",
+        "evidence": "X:vptr-store by 180+ fn at offset(s) 0x0;X:base-store-in-dtor-of-PartitionFilter*;X:slot1 is _purecall 0x0003B810;X:ends at next referenced address 0x007C26EC",
+        "confidence": "high"
+      }
     ]
   },
   "data_items": [
