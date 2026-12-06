@@ -135,7 +135,7 @@ void GadgetComboBoxSetMaxChars(GameWindow *window, int maxChars)
 	{
 		GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
 		data->m_maxChars = maxChars;
-		data->m_field->m_maxChars = (Short)maxChars;
+		data->m_field->m_maxTextLen = (Short)maxChars;
 	}
 }
 

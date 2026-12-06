@@ -25,22 +25,25 @@ enum
 	GADGET_ENTRY_ALPHANUMERICAL_ONLY = 0x40
 };
 
-// The text entry's user data (GameWindow::winGetUserData): the edit and secret display strings, the validation flags,
-// the maximum length, the secret text flag and the cursor and the anchor of the selection are established; the rest is
-// not recovered. The struct is 0x28 bytes (the script parser's template).
-struct GadgetTextEntryData
+// The text entry's user data and the script parser's template.
+struct _EntryData
 {
 	DisplayString *m_text;				// +0x00 (GadgetTextEntrySetFont)
 	DisplayString *m_sText;				// +0x04
-	unsigned char m_gap0x8[0xC - 0x8];
+	DisplayString *m_constructText;
 	unsigned int m_validationFlags;		// +0x0C
 	short m_maxTextLen;					// +0x10
 	bool m_secretText;					// +0x12
-	unsigned char m_gap0x13[0x1C - 0x13];
+	unsigned char m_gap0x13[2];
+	bool m_receivedUnichar;
+	bool m_drawTextFromStart;
+	GameWindow *m_constructList;
 	short m_charPos;		// +0x1C (HasSelection 0x00444016 compares it with the next word)
 	short m_conCharPos;		// +0x1E
-	unsigned char m_gap0x20[0x28 - 0x20];	// the script parser's template is 0x28 bytes
+	short m_compositionCharPos;
+	unsigned char m_gap0x22[6];
 };
+typedef _EntryData GadgetTextEntryData;
 
 inline GadgetTextEntryData *getTextEntryData(GameWindow *window) { return (GadgetTextEntryData *)window->winGetUserData(); }
 

@@ -21,6 +21,44 @@
 #include "GameClient/WindowLayout.h"
 #include "GameClient/GameWindowCreationData.h"
 #include "Common/GlobalLanguage.h"
+#include "GameClient/LanguageID.h"
+#include "GameClient/SliderData.h"
+
+static inline int getTooltipDelay(GameWindow *window) { return window->m_instData.m_tooltipDelay; }
+static inline void setTooltipDelay(GameWindow *window, int delay) { window->m_instData.m_tooltipDelay = delay; }
+
+enum
+{
+	GWS_PUSH_BUTTON = 0x0001,
+	GWS_RADIO_BUTTON = 0x0002,
+	GWS_CHECK_BOX = 0x0004,
+	GWS_VERT_SLIDER = 0x0008,
+	GWS_HORZ_SLIDER = 0x0010,
+	GWS_SCROLL_LISTBOX = 0x0020,
+	GWS_ENTRY_FIELD = 0x0040,
+	GWS_STATIC_TEXT = 0x0080,
+	GWS_PROGRESS_BAR = 0x0100,
+	GWS_MOUSE_TRACK = 0x0400,
+	GWS_COMBO_BOX = 0x8000,
+};
+
+enum
+{
+	WIN_STATUS_ACTIVE = 0x0001,
+	WIN_STATUS_DRAGABLE = 0x0004,
+	WIN_STATUS_ENABLED = 0x0008,
+	WIN_STATUS_ABOVE = 0x0020,
+	WIN_STATUS_IMAGE = 0x0080,
+	WIN_STATUS_NO_INPUT = 0x0200,
+	WIN_STATUS_NO_FOCUS = 0x0400,
+	WIN_STATUS_BORDER = 0x1000,
+	WIN_STATUS_ONE_LINE = 0x4000,
+	HORIZONTAL_SLIDER_THUMB_WIDTH = 13,
+	HORIZONTAL_SLIDER_THUMB_HEIGHT = 16,
+	SLIDER_GADGET_SIZE = 16,
+	ENTRY_TEXT_LEN = 256,
+	COMBO_BOX_BUTTON_WIDTH = 21,
+};
 
 // The window manager singleton (retail VA 0x00DFEF1C).
 GameWindowManager *TheWindowManager = NULL;
@@ -1026,6 +1064,56 @@ GameWindow *GameWindowManager::gogoGadgetListBox(GameWindowCreationData *createD
 }
 
 // FUNCTION: BFME2 0x002C1485 size=344 name=?gogoGadgetSlider@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUSliderDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetSlider(GameWindowCreationData *createData, _SliderData *sliderData, GameFont *defaultFont, bool defaultVisual)
+{
+	createData->status |= WIN_STATUS_TAB_STOP;
+	GameWindow *slider = winCreate(createData);
+	if (slider == NULL)
+		return slider;
+
+	slider->winSetOwner(createData->parent);
+	WinInstanceData buttonInstance;
+	GameWindowCreationData buttonData;
+	buttonData.parent = slider;
+	buttonData.status = createData->status | WIN_STATUS_ENABLED | WIN_STATUS_DRAGABLE;
+	buttonData.instance = &buttonInstance;
+	buttonInstance.init();
+	buttonData.status &= ~WIN_STATUS_HIDDEN;
+	buttonInstance.m_owner = slider;
+	buttonInstance.m_style = GWS_PUSH_BUTTON;
+	if (createData->instance->m_style & GWS_MOUSE_TRACK)
+		buttonInstance.m_style |= GWS_MOUSE_TRACK;
+
+	unsigned int style = createData->instance->m_style;
+	if (style & GWS_HORZ_SLIDER)
+	{
+		buttonData.y = 0;
+		buttonData.width = HORIZONTAL_SLIDER_THUMB_WIDTH;
+		buttonData.height = HORIZONTAL_SLIDER_THUMB_HEIGHT;
+		gogoGadgetPushButton(&buttonData, NULL, true);
+	}
+	else
+	{
+		buttonData.y = 0;
+		buttonData.width = createData->width;
+		buttonData.height = createData->width + 1;
+		gogoGadgetPushButton(&buttonData, NULL, true);
+	}
+
+	if (sliderData->m_maxVal == sliderData->m_minVal)
+		sliderData->m_maxVal = sliderData->m_minVal + 1;
+
+	if (createData->instance->m_style & GWS_HORZ_SLIDER)
+		sliderData->m_numTicks = (float)(createData->width - HORIZONTAL_SLIDER_THUMB_WIDTH) / (float)(sliderData->m_maxVal - sliderData->m_minVal);
+	else
+		sliderData->m_numTicks = (float)(createData->height - SLIDER_GADGET_SIZE) / (float)(sliderData->m_maxVal - sliderData->m_minVal);
+
+	_SliderData *data = new _SliderData;
+	memcpy(data, sliderData, sizeof(_SliderData));
+	slider->winSetUserData(data);
+	assignDefaultGadgetLook(slider, defaultFont, defaultVisual);
+	return slider;
+}
 
 // FUNCTION: BFME2 0x002C15DD size=76 name=?gogoGadgetProgressBar@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAVGameFont@@_N@Z evidence=N:ledger
 
@@ -1240,6 +1328,74 @@ GameWindow *GameWindowManager::gogoGadgetStaticText(GameWindowCreationData *crea
 }
 
 // FUNCTION: BFME2 0x002C1C74 size=633 name=?gogoGadgetTextEntry@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_EntryData@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetTextEntry(GameWindowCreationData *createData, _EntryData *entryData, GameFont *defaultFont, bool defaultVisual)
+{
+	if (!(createData->instance->m_style & GWS_ENTRY_FIELD))
+		return NULL;
+
+	GameWindow *entry = winCreate(createData);
+	if (entry == NULL)
+		return NULL;
+
+	entry->winSetOwner(createData->parent);
+	if (entryData->m_text)
+		entryData->m_charPos = entryData->m_text->getTextLength();
+	else
+		entryData->m_charPos = 0;
+	entryData->m_compositionCharPos = 0;
+	entryData->m_receivedUnichar = false;
+	if (entryData->m_maxTextLen >= ENTRY_TEXT_LEN)
+		entryData->m_maxTextLen = ENTRY_TEXT_LEN;
+
+	_EntryData *data = new _EntryData;
+	memcpy(data, entryData, sizeof(_EntryData));
+	data->m_text = TheDisplayStringManager->newDisplayString();
+	data->m_sText = TheDisplayStringManager->newDisplayString();
+	data->m_constructText = TheDisplayStringManager->newDisplayString();
+
+	if (entryData->m_text)
+		data->m_text->setText(entryData->m_text->getText());
+	if (entryData->m_sText)
+		data->m_sText->setText(entryData->m_sText->getText());
+
+	entry->winSetUserData(data);
+	data->m_constructList = NULL;
+	if (OurLanguage == LANGUAGE_ID_KOREAN || OurLanguage == LANGUAGE_ID_JAPANESE)
+	{
+		WinInstanceData boxInstance;
+		_ListboxData listData;
+		boxInstance.init();
+		memset(&listData, 0, sizeof(listData));
+		listData.m_listLength = 128;
+		listData.m_autoScroll = false;
+		listData.m_scrollIfAtEnd = false;
+		listData.m_autoPurge = true;
+		listData.m_scrollBarRequested = true;
+		listData.m_multiSelect = false;
+		listData.m_numColumns = 1;
+		listData.m_columnWidths = NULL;
+		boxInstance.m_style = GWS_SCROLL_LISTBOX | GWS_MOUSE_TRACK;
+
+		GameWindowCreationData boxData;
+		boxData.y = createData->height;
+		boxData.instance = &boxInstance;
+		boxData.status = WIN_STATUS_ONE_LINE | WIN_STATUS_NO_FOCUS | WIN_STATUS_ABOVE | WIN_STATUS_HIDDEN;
+		boxData.width = 110;
+		boxData.height = 119;
+		data->m_constructList = gogoGadgetListBox(&boxData, &listData, NULL, true);
+		if (!data->m_constructList)
+		{
+			winDestroy(entry);
+			return NULL;
+		}
+	}
+
+	assignDefaultGadgetLook(entry, defaultFont, defaultVisual);
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetTextEntrySetText(entry, text);
+	return entry;
+}
 
 // FUNCTION: BFME2 0x002C1EED size=130 name=?winTextLabelToText@GameWindowManager@@QAE?AVUnicodeString@@VAsciiString@@@Z evidence=N:ledger
 UnicodeString GameWindowManager::winTextLabelToText(AsciiString label)
@@ -1458,21 +1614,128 @@ GameWindow *GameWindowManager::gogoMessageBox(Int x, Int y, Int width, Int heigh
 }
 
 // FUNCTION: BFME2 0x002C2AF8 size=999 name=?gogoGadgetComboBox@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_ComboBoxData@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetComboBox(GameWindowCreationData *createData, _ComboBoxData *comboBoxDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	if (!(createData->instance->m_style & GWS_COMBO_BOX))
+		return NULL;
+
+	GameWindow *comboBox = winCreate(createData);
+	if (comboBox == NULL)
+		return NULL;
+
+	_ComboBoxData *comboBoxData = new _ComboBoxData;
+	memcpy(comboBoxData, comboBoxDataTemplate, sizeof(_ComboBoxData));
+	comboBox->winSetUserData(comboBoxData);
+	comboBox->winSetOwner(createData->parent);
+
+	// These queries are retained from the title layout calculation.
+	createData->instance->getTextLength();
+	WinInstanceData childInstance;
+	comboBox->winGetTextLength();
+	createData->status &= ~(WIN_STATUS_BORDER | WIN_STATUS_HIDDEN);
+	TheWindowManager->winFontHeight(comboBox->winGetFont());
+
+	childInstance.init();
+	childInstance.m_owner = comboBox;
+	childInstance.m_style = GWS_PUSH_BUTTON;
+	if (comboBox->winGetStyle() & GWS_MOUSE_TRACK)
+		childInstance.m_style |= GWS_MOUSE_TRACK;
+
+	GameWindowCreationData buttonData;
+	buttonData.parent = comboBox;
+	buttonData.status = createData->status | WIN_STATUS_ACTIVE | WIN_STATUS_ENABLED;
+	buttonData.width = COMBO_BOX_BUTTON_WIDTH;
+	buttonData.x = createData->width - COMBO_BOX_BUTTON_WIDTH;
+	buttonData.height = createData->height;
+	buttonData.instance = &childInstance;
+	comboBoxData->m_dropDownButton = TheWindowManager->gogoGadgetPushButton(&buttonData, NULL, true);
+	comboBoxData->m_dropDownButton->winSetTooltip(createData->instance->getTooltipText());
+	setTooltipDelay(comboBoxData->m_dropDownButton, getTooltipDelay(comboBox));
+
+	childInstance.init();
+	childInstance.m_owner = comboBox;
+	childInstance.m_style |= GWS_ENTRY_FIELD;
+	childInstance.m_textLabelString = " ";
+	if (comboBox->winGetStyle() & GWS_MOUSE_TRACK)
+		childInstance.m_style |= GWS_MOUSE_TRACK;
+
+	unsigned int entryStatus;
+	if (comboBoxData->m_isEditable)
+		entryStatus = createData->status;
+	else
+	{
+		entryStatus = createData->status | WIN_STATUS_NO_INPUT;
+		comboBoxData->m_field->m_drawTextFromStart = true;
+	}
+
+	GameWindowCreationData entryData;
+	entryData.status = entryStatus;
+	entryData.width = createData->width - COMBO_BOX_BUTTON_WIDTH;
+	entryData.height = createData->height;
+	entryData.parent = comboBox;
+	entryData.instance = &childInstance;
+	comboBoxData->m_editBox = TheWindowManager->gogoGadgetTextEntry(&entryData, comboBoxData->m_field, childInstance.m_font, false);
+	comboBoxData->m_editBox->winSetTooltip(createData->instance->getTooltipText());
+	setTooltipDelay(comboBoxData->m_editBox, getTooltipDelay(comboBox));
+	delete comboBoxData->m_field;
+	comboBoxData->m_field = getTextEntryData(comboBoxData->m_editBox);
+
+	childInstance.init();
+	childInstance.m_owner = comboBox;
+	if (comboBox->winGetStyle() & GWS_MOUSE_TRACK)
+		childInstance.m_style |= GWS_MOUSE_TRACK;
+	childInstance.m_style |= WIN_STATUS_HIDDEN | GWS_SCROLL_LISTBOX;
+	createData->status &= ~WIN_STATUS_IMAGE;
+	unsigned int listStatus = createData->status;
+
+	GameWindowCreationData listData;
+	unsigned int status = listStatus | WIN_STATUS_ABOVE | WIN_STATUS_ONE_LINE;
+	int listWidth = createData->width;
+	listData.width = listWidth;
+	listData.parent = comboBox;
+	listData.status = status;
+	listData.y = createData->height;
+	listData.height = createData->height;
+	listData.instance = &childInstance;
+	comboBoxData->m_listBox = TheWindowManager->gogoGadgetListBox(&listData, comboBoxData->m_listboxData, childInstance.m_font, false);
+	comboBoxData->m_listBox->winHide(true);
+	delete comboBoxData->m_listboxData;
+	comboBoxData->m_listboxData = getListBoxData(comboBoxData->m_listBox);
+	comboBoxData->m_listBox->winSetTooltip(createData->instance->getTooltipText());
+	setTooltipDelay(comboBoxData->m_listBox, getTooltipDelay(comboBox));
+	GadgetListBoxSetAudioFeedback(comboBoxData->m_listBox, true);
+
+	GadgetComboBoxSetIsEditable(comboBox, comboBoxData->m_isEditable);
+	GadgetComboBoxSetMaxChars(comboBox, comboBoxData->m_maxChars);
+	GadgetComboBoxSetMaxDisplay(comboBox, comboBoxData->m_maxDisplay);
+
+	int color = comboBox->winGetEnabledTextColor();
+	int border = comboBox->winGetEnabledTextBorderColor();
+	if (comboBoxData->m_listBox)
+		comboBoxData->m_listBox->winSetEnabledTextColors(color, border);
+	if (comboBoxData->m_editBox)
+		comboBoxData->m_editBox->winSetEnabledTextColors(color, border);
+
+	color = comboBox->winGetDisabledTextColor();
+	border = comboBox->winGetDisabledTextBorderColor();
+	if (comboBoxData->m_listBox)
+		comboBoxData->m_listBox->winSetDisabledTextColors(color, border);
+	if (comboBoxData->m_editBox)
+		comboBoxData->m_editBox->winSetDisabledTextColors(color, border);
+
+	color = comboBox->winGetHiliteTextColor();
+	border = comboBox->winGetHiliteTextBorderColor();
+	if (comboBoxData->m_listBox)
+		comboBoxData->m_listBox->winSetHiliteTextColors(color, border);
+	if (comboBoxData->m_editBox)
+		comboBoxData->m_editBox->winSetHiliteTextColors(color, border);
+
+	comboBoxData->m_dontHide = false;
+	assignDefaultGadgetLook(comboBox, defaultFont, defaultVisual);
+	return comboBox;
+}
 
 // FUNCTION: BFME2 0x002C2EDF size=9094 name=?assignDefaultGadgetLook@GameWindowManager@@UAEXPAVGameWindow@@PAVGameFont@@_N@Z evidence=N:ledger
-enum
-{
-	GWS_PUSH_BUTTON = 0x0001,
-	GWS_RADIO_BUTTON = 0x0002,
-	GWS_CHECK_BOX = 0x0004,
-	GWS_VERT_SLIDER = 0x0008,
-	GWS_HORZ_SLIDER = 0x0010,
-	GWS_SCROLL_LISTBOX = 0x0020,
-	GWS_ENTRY_FIELD = 0x0040,
-	GWS_STATIC_TEXT = 0x0080,
-	GWS_PROGRESS_BAR = 0x0100,
-	GWS_COMBO_BOX = 0x8000,
-};
 static inline void GadgetButtonSetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
 static inline void GadgetButtonSetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
 static inline void GadgetButtonSetDisabledSelectedBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 1, color ); }
