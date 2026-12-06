@@ -80,6 +80,25 @@ void HTreeClass::Scale(float factor)
 }
 
 // FUNCTION: BFME2 0x00160CB0 size=770 name=?Slave_Update@HTreeClass@@QAEXPBV1@ABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:Z
+void HTreeClass::Slave_Update(const HTreeClass *src, const Matrix3D &root)
+{
+	if (!src || Num_Pivots() != src->Num_Pivots()) {
+		return;
+	}
+
+	PivotTransform root_transform;
+	root_transform.Rotation = Build_Quaternion(root);
+	Vector3 &translation = root_transform.Translation;
+	const Matrix3D &root_matrix = root;
+	root_matrix.Get_Translation(&translation);
+	for (int index = 0; index < NumPivots; ++index) {
+		const PivotClass *source = &src->Pivot[index];
+		PivotClass *pivot = &Pivot[index];
+		pivot->IsVisible = source->IsVisible;
+		pivot->Fade = source->Fade;
+		PivotTransform::Multiply(root_transform, source->Current, &pivot->Current);
+	}
+}
 
 // FUNCTION: BFME2 0x00160FC0 size=142 name=?rva00160FC0@HTreeClass@@QAEXPAVRva00160FC0Input@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -205,6 +224,26 @@ int HTreeClass::Capture_Update(int pivot_index)
 
 
 // FUNCTION: BFME2 0x001628A0 size=769 name=?Base_Update@HTreeClass@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
+void HTreeClass::Base_Update(const Matrix3D &root)
+{
+	PivotTransform &transform = Pivot[0].Current;
+	transform.Rotation = Build_Quaternion(root);
+	root.Get_Translation(&transform.Translation);
+	Pivot[0].IsVisible = true;
+	Pivot[0].Fade = 1.0f;
+
+	int captured = CaptureList.empty() ? -1 : CaptureList[0].BoneIndex;
+	for (int index = 1; index < NumPivots; ++index) {
+		PivotClass *pivot = &Pivot[index];
+		PivotTransform::Multiply(pivot->Parent->Current, pivot->Base, &pivot->Current);
+		pivot->IsVisible = true;
+		pivot->Fade = 1.0f;
+		if (index == captured) {
+			captured = Capture_Update(captured);
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x00162BB0 size=3785 name=?Anim_Update@HTreeClass@@QAEXABVMatrix3D@@PAVHAnimClass@@M@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00163A80 size=2850 name=?Anim_Update@HTreeClass@@QAEXABVMatrix3D@@PAVHRawAnimClass@@M@Z evidence=N:ledger tier=B hypothesis:K
