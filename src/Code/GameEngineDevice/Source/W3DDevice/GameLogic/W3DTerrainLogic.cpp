@@ -1,6 +1,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1
 #include "GameLogic/W3DTerrainLogic.h"
+#include "Common/Region3D.h"
 #include "Common/Xfer.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "GameClient/WorldHeightMap.h"
@@ -50,6 +51,18 @@ void W3DTerrainLogic::update()
 }
 
 // FUNCTION: BFME2 0x00062B9C size=115 name=?getExtentIncludingBorder@Rva00062FFFTerrainPrefix@@QBEXPAURegion3D@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainLogic::getExtentIncludingBorder(Region3D *extent) const
+{
+	extent->lo.x = 0.0f;
+	extent->lo.y = 0.0f;
+	Real border = TheTerrainRenderObject->getMap()->getBorderSize() * MAP_XY_FACTOR;
+	extent->lo.x = 0.0f - border;
+	extent->lo.y = 0.0f - border;
+	extent->hi.x = m_unk0x18[1] * MAP_XY_FACTOR - border;
+	extent->hi.y = m_unk0x18[2] * MAP_XY_FACTOR - border;
+	extent->lo.z = m_mapMinZ;
+	extent->hi.z = m_mapMaxZ;
+}
 
 // FUNCTION: BFME2 0x00062C0F size=20 name=?isClearLineOfSight@W3DTerrainLogic@@UBE_NABVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 Bool W3DTerrainLogic::isClearLineOfSight(const Coord3D &start, const Coord3D &end) const

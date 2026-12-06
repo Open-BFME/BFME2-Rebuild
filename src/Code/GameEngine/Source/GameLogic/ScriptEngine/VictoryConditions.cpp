@@ -180,6 +180,10 @@ void VictoryConditions::rva004201ED(bool value)
 }
 
 // FUNCTION: BFME2 0x004201FA size=62 name=??1VictoryConditions@@UAE@XZ evidence=N:ledger tier=A
+VictoryConditions::~VictoryConditions()
+{
+	hideEndGame();
+}
 
 // FUNCTION: BFME2 0x00420254 size=255 name=?rva00420254@VictoryConditions@@QAEXABVAsciiString@@_N00@Z evidence=?:placeholder tier=A
 

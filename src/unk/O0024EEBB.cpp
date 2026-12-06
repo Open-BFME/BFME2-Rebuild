@@ -2796,6 +2796,13 @@ DefaultProductionExitUpdateModuleData::DefaultProductionExitUpdateModuleData()
 }
 
 // FUNCTION: BFME2 0x002543C7 size=81 name=?friend_newModuleData@DefaultProductionExitUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *DefaultProductionExitUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	DefaultProductionExitUpdateModuleData *data = new DefaultProductionExitUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, DefaultProductionExitUpdateModuleData::buildFieldParse);
+	return data;
+}
 // FUNCTION: BFME2 0x00254434 size=101 name=??0WorkerAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
 WorkerAIUpdateModuleData::WorkerAIUpdateModuleData()
 {
@@ -2893,5 +2900,13 @@ OathbreakersFadeAwayBehaviorModuleData::OathbreakersFadeAwayBehaviorModuleData()
 }
 
 // FUNCTION: BFME2 0x00254936 size=55 name=?friend_newModuleData@OathbreakersFadeAwayBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *OathbreakersFadeAwayBehaviorModuleData::friend_newModuleData(INI *ini)
+{
+	OathbreakersFadeAwayBehaviorModuleData *data = new OathbreakersFadeAwayBehaviorModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, OathbreakersFadeAwayBehaviorModuleData::buildFieldParse);
+	return data;
+}
+
 // FUNCTION: BFME2 0x0025496D size=56 name=?friend_newModuleInstance@SpawnedModelConditionCreate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002549C1 size=33 name=?buildFieldParse@TransitionDamageFXModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A

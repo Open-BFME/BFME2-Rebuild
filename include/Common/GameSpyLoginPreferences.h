@@ -24,6 +24,8 @@ public:
 private:
 	typedef _STL::map<AsciiString, _STL::list<AsciiString> > AccountListMap;
 
+	void writeAccountList(AccountListMap &accounts, const char *prefix, FILE *fp);
+
 	PreferenceMap m_passwordsByEmail;  // +0x14
 	PreferenceMap m_unk0x20;
 	AccountListMap m_nicknamesByEmail;  // +0x2C

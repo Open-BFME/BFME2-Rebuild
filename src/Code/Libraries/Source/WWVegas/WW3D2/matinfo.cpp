@@ -220,6 +220,17 @@ void MaterialCollectorClass::Add_Vertex_Material(VertexMaterialClass *vmat)
 
 
 // FUNCTION: BFME2 0x0016FFD0 size=351 name=??0MaterialInfoClass@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
+MaterialInfoClass::MaterialInfoClass(const MaterialInfoClass &src)
+{
+	for (int mi = 0; mi < src.VertexMaterials.Count(); mi++) {
+		VertexMaterialClass *source = src.VertexMaterials[mi];
+		VertexMaterialClass *vmat = new VertexMaterialClass;
+		*vmat = *source;
+		VertexMaterials.Add(vmat);
+	}
+
+	Textures = src.Textures;
+}
 
 // FUNCTION: BFME2 0x00170130 size=175 name=??1MaterialInfoClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 MaterialInfoClass::~MaterialInfoClass()

@@ -55,6 +55,7 @@ public:
 	void RemoveExternHandler(const AsciiString &name);
 	void RemoveCustomRender(const AsciiString &name);
 	void RemoveRenderImage(const AsciiString &name);
+	const Image *FindRenderImage(const char *name, const char *group);	// 0x00223AC4
 	void RemoveTimer(const AsciiString &name);
 	void setMousePosition(int *point);
 	void enable();

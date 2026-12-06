@@ -26,6 +26,7 @@ public:
 
 	void Options(const char *);						// "AptOnline::Options" opens the options screen
 	void ExternFunc(int query, char *value, bool set);	// The Apt variables "OnlineShellStartScreen" (0, read only) and "OnlineAdvMode" (1, the GameSpy misc preference InAdvMode)
+	void ShellUnloadScreen(const char *name);		// "AptOnline::ShellUnloadScreen" deletes the child screen of that name
 	void ShellExit(const char *);					// "AptOnline::ShellExit" forgets the two pending screen ids and re-enables the window manager
 	void forgetBuddyInvite();						// Resets the pending buddy invite while the shell is open
 	void closeBuddyInviteMessageBox();				// Closes the invite's message box when one is open, then resets the pending invite

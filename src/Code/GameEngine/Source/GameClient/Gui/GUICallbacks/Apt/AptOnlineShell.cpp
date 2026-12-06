@@ -5,6 +5,7 @@
 #include "Common/UnicodeString.h"
 #include "GameClient/AptOptions.h"
 #include "Common/GameSpyMiscPreferences.h"
+#include <string.h>
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
 extern int g_009C0758;
 extern int g_009C075C;
@@ -137,6 +138,22 @@ void AptOnline::closeBuddyInviteMessageBox()
 // FUNCTION: BFME2 0x005170F1 size=170 name=?rva005170F1@Rva005170CD@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005171A3 size=100 name=?ShellUnloadScreen@AptOnline@@QAEXPBD@Z evidence=N:ledger tier=A
+void AptOnline::ShellUnloadScreen(const char *name)
+{
+	for (_STL::vector<AptOnlineScreen *>::iterator it = m_children.begin(); it != m_children.end(); ++it)
+	{
+		AptOnlineScreen *screen = *it;
+		const char *screenName = screen->m_name;
+		if (strcmp(screenName, name) == 0)
+		{
+			if (m_current == screen)
+				m_current = 0;
+			::delete screen;
+			m_children.erase(it);
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00517207 size=263 name=?ExternFunc@AptOnline@@QAEXHPAD_N@Z evidence=N:ledger tier=A
 void AptOnline::ExternFunc(int query, char *value, bool set)

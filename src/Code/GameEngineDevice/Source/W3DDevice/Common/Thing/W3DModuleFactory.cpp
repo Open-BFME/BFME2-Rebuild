@@ -1,3 +1,7 @@
+#include "GameClient/W3DHordeModelDraw.h"
+#include "GameClient/W3DStreakDraw.h"
+#include "GameClient/W3DSailModelDraw.h"
+#include "GameClient/W3DBoatWakeModelDraw.h"
 #include "GameClient/W3DScriptedModelDraw.h"
 #include "GameLogic/Module/W3DModelDrawModuleData.h"
 #include "GameClient/W3DTornadoDraw.h"
@@ -171,8 +175,16 @@ ModuleData *W3DLightDraw::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00064E80 size=59 name=?friend_newModuleInstance@W3DHordeModelDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Module *W3DHordeModelDraw::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new W3DHordeModelDraw(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00064EBB size=84 name=?friend_newModuleData@W3DHordeModelDrawModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00064F0F size=56 name=?friend_newModuleInstance@W3DStreakDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Module *W3DStreakDraw::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new W3DStreakDraw(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00064F47 size=81 name=?friend_newModuleData@W3DStreakDrawModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 ModuleData *W3DStreakDrawModuleData::friend_newModuleData(INI *ini)
 {
@@ -182,6 +194,10 @@ ModuleData *W3DStreakDrawModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00064F98 size=59 name=?friend_newModuleInstance@W3DSailModelDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Module *W3DSailModelDraw::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new W3DSailModelDraw(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00064FD3 size=84 name=?friend_newModuleData@W3DSailModelDrawModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 ModuleData *W3DSailModelDrawModuleData::friend_newModuleData(INI *ini)
 {
@@ -192,6 +208,10 @@ ModuleData *W3DSailModelDrawModuleData::friend_newModuleData(INI *ini)
 }
 
 // FUNCTION: BFME2 0x00065027 size=56 name=?friend_newModuleInstance@W3DBoatWakeModelDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Module *W3DBoatWakeModelDraw::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new W3DBoatWakeModelDraw(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0006505F size=81 name=?friend_newModuleData@W3DBoatWakeModelDrawModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 ModuleData *W3DBoatWakeModelDrawModuleData::friend_newModuleData(INI *ini)
 {

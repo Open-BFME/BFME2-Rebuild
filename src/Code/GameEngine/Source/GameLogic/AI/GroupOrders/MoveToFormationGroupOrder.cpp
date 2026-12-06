@@ -6,6 +6,7 @@
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
 #include "Common/MessageStream.h"
+#include "Common/NameKeyGenerator.h"
 #include "GameLogic/MoveToFormationGroupOrder.h"
 
 // FUNCTION: BFME2 0x00547AAE size=6 name=?getDestination@MoveToFormationGroupOrder@@UAEPAVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
@@ -39,6 +40,10 @@ void MoveToFormationGroupOrder::slot07Set(Int value)
 // FUNCTION: BFME2 0x00547B17 size=77 name=?Rva00547B17Check@@YA_NPAX0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00547B64 size=38 name=?getClassName@MoveToFormationGroupOrder@@UAEPBDXZ evidence=N:ledger tier=A
+const char *MoveToFormationGroupOrder::GetSnapshotName() const
+{
+	return TheNameKeyGenerator->keyToName(TheKey_MoveToFormationGroupOrder.key()).str();
+}
 
 // FUNCTION: BFME2 0x00547B8A size=59 name=??1MoveToFormationGroupOrder@@UAE@XZ evidence=N:ledger tier=A
 
@@ -65,4 +70,8 @@ NameKeyType MoveToFormationGroupOrder::getClassKey()
 // FUNCTION: BFME2 0x0054804C size=101 name=??0MoveToFormationGroupOrder@@QAE@ABV0@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005480B1 size=55 name=?clone@MoveToFormationGroupOrder@@UAEPAVGroupOrder@@XZ evidence=N:ledger tier=A
+GroupOrder *MoveToFormationGroupOrder::clone()
+{
+	return new MoveToFormationGroupOrder(*this);
+}
 

@@ -12,6 +12,8 @@
 #include "Common/AptImageMode.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/Mouse.h"
+#include "GameClient/W3DDisplay.h"
+#include "Common/Coord2D.h"
 #include "GameClient/AptTranslator.h"
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
@@ -219,6 +221,12 @@ bool Rva004128F0GetParam(const char *input, const char *key, AsciiString &value)
 }
 
 // FUNCTION: BFME2 0x004129DF size=93 name=?Rva004129DF@@YAXPBVCoord2D@@0PBD1@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004129DF(const Coord2D *position, const Coord2D *size, const char *name, const char *group)
+{
+	const Image *image = g_bfmeAptWindowManager->FindRenderImage(name, group);
+	if (image)
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(image), position->x, position->y, position->x + size->x, position->y + size->y, -1, 1);
+}
 
 // FUNCTION: BFME2 0x00412A3C size=21 name=?bfmeGoCN@BfmeThingCN@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -259,6 +267,12 @@ int Rva00412AF3(const char *parameters)
 
 
 // FUNCTION: BFME2 0x00412B94 size=107 name=?Rva00412B94@@YAXPBVCoord2D@@0PBD1@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00412B94(const Coord2D *position, const Coord2D *size, const char *name, const char *group)
+{
+	const Image *image = g_bfmeAptWindowManager->FindRenderImage(name, group);
+	if (image)
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(image), position->x, position->y, position->x + size->x, position->y + size->y, -1, Rva00412AF3(group));
+}
 
 // FUNCTION: BFME2 0x00412BFF size=473 name=?Rva00412BFF@@YAXPBVCoord2D@@0PBD1@Z evidence=?:placeholder tier=B hypothesis:K
 

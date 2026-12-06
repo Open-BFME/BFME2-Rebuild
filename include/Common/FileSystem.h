@@ -1,11 +1,19 @@
 #pragma once
+#include <set>
+#include "Common/AsciiString.h"
 class File;
-class AsciiString;
 class UnicodeString;
 struct FileInfo;
 // Native factory225F44 allocates4; ctor600611 stores table87A660, whose
 // only slot is deleting dtor6006BD. No SubsystemInterface or members.
 // openFile600C34/getFileInfo600E3A use the global disk/archive services.
+// Case-insensitive ordering of the file name sets getFileListInDirectory fills.
+struct BfmeStringNoCaseLess
+{
+	bool operator()(const AsciiString &a, const AsciiString &b) const { return a.compareNoCase(b) < 0; }
+};
+typedef _STL::set<AsciiString, BfmeStringNoCaseLess> FilenameList;
+
 class FileSystem {
 public:
     FileSystem();
@@ -21,6 +29,7 @@ public:
     bool doesFileExist(const char *) const;
     bool getFileInfo(const char *, FileInfo *) const;
     bool getFileInfo(const AsciiString &, FileInfo *) const;
+    void getFileListInDirectory(const AsciiString &dir, const AsciiString &search, FilenameList &list, bool searchSubdirectories) const;
 };
 typedef char FileSystemSize[sizeof(FileSystem)==4 ? 1 : -1];
 extern FileSystem *TheFileSystem;
