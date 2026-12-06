@@ -13,6 +13,7 @@ class WWMath
 {
 public:
 	static Real __fastcall Inv_Sqrt(Real value);		// 0x0004233A
+	static Int Float_To_Int_Floor(const Real &value);		// 0x000930E0
 	// A second, stack-argument copy (PhysicsBehavior::rva00390E61 0x00390E61 calls it).
 	static Real __fastcall Inv_Sqrt_000423D3(Real value);			// 0x000423D3
 	static Real Random_Float(void);					// 0x00711B90
