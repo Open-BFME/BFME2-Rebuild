@@ -129553,7 +129553,7 @@
       "rva": "0x000636C9",
       "size": 22,
       "section": ".text",
-      "role": "owned",
+      "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
       "name": "?Peek_Vertex_Material@MaterialInfoClass@@QBEPAVVertexMaterialClass@@H@Z",
@@ -156085,7 +156085,8 @@
         "??1?$_Vector_base@VCameraMarker@@V?$allocator@VCameraMarker@@@_STL@@@_STL@@QAE@XZ",
         "??1?$_Rb_tree_base@U?$pair@$$CBW4NameKeyType@@PAVObjectCreationList@@@_STL@@V?$allocator@U?$pair@$$CBW4NameKeyType@@PAVObjectCreationList@@@_STL@@@2@@_STL@@QAE@XZ",
         "??1PingRequest@@QAE@XZ",
-        "??1PingResponse@@QAE@XZ"
+        "??1PingResponse@@QAE@XZ",
+        "??1?$vector@PAVUpgradeTemplate@@V?$allocator@PAVUpgradeTemplate@@@_STL@@@_STL@@QAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K",
@@ -200718,7 +200719,10 @@
       "parent": null,
       "object": "O000B2CBD",
       "accepted_names": [
-        "??$__copy_ptrs@PAUBfmePod12@@PAU1@@_STL@@YAPAUBfmePod12@@PAU1@00ABU__false_type@0@@Z"
+        "??$__copy_ptrs@PAUBfmePod12@@PAU1@@_STL@@YAPAUBfmePod12@@PAU1@00ABU__false_type@0@@Z",
+        "??$__copy_ptrs@PBVCoord3D@@PAV1@@_STL@@YAPAVCoord3D@@PBV1@0PAV1@ABU__false_type@0@@Z",
+        "??$__copy_ptrs@PAVCoord3D@@PAV1@@_STL@@YAPAVCoord3D@@PAV1@00ABU__false_type@0@@Z",
+        "??$__copy_ptrs@PAUDelayedRegionVictory@@PAU1@@_STL@@YAPAUDelayedRegionVictory@@PAU1@00ABU__false_type@0@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -213224,7 +213228,9 @@
       "parent": null,
       "object": "O000CA0CE",
       "accepted_names": [
-        "??$__copy@PBUBfmeE12@@PAU1@H@_STL@@YAPAUBfmeE12@@PBU1@0PAU1@ABUrandom_access_iterator_tag@0@PAH@Z"
+        "??$__copy@PBUBfmeE12@@PAU1@H@_STL@@YAPAUBfmeE12@@PBU1@0PAU1@ABUrandom_access_iterator_tag@0@PAH@Z",
+        "??$__copy@PBVCoord3D@@PAV1@H@_STL@@YAPAVCoord3D@@PBV1@0PAV1@ABUrandom_access_iterator_tag@0@PAH@Z",
+        "??$__copy@PAVCoord3D@@PAV1@H@_STL@@YAPAVCoord3D@@PAV1@00ABUrandom_access_iterator_tag@0@PAH@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -444743,7 +444749,8 @@
       "object": "O001E3647",
       "accepted_names": [
         "?insert_unique@?$_Rb_tree@HU?$pair@$$CBHH@_STL@@U?$_Select1st@U?$pair@$$CBHH@_STL@@@2@U?$less@H@2@V?$allocator@U?$pair@$$CBHH@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHH@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHH@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHH@2@@Z",
-        "?insert_unique@?$_Rb_tree@W4ObjectID@@U?$pair@$$CBW4ObjectID@@I@_STL@@U?$_Select1st@U?$pair@$$CBW4ObjectID@@I@_STL@@@3@U?$less@W4ObjectID@@@3@V?$allocator@U?$pair@$$CBW4ObjectID@@I@_STL@@@3@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBW4ObjectID@@I@_STL@@U?$_Nonconst_traits@U?$pair@$$CBW4ObjectID@@I@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBW4ObjectID@@I@2@@Z"
+        "?insert_unique@?$_Rb_tree@W4ObjectID@@U?$pair@$$CBW4ObjectID@@I@_STL@@U?$_Select1st@U?$pair@$$CBW4ObjectID@@I@_STL@@@3@U?$less@W4ObjectID@@@3@V?$allocator@U?$pair@$$CBW4ObjectID@@I@_STL@@@3@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBW4ObjectID@@I@_STL@@U?$_Nonconst_traits@U?$pair@$$CBW4ObjectID@@I@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBW4ObjectID@@I@2@@Z",
+        "?insert_unique@?$_Rb_tree@HU?$pair@$$CBHI@_STL@@U?$_Select1st@U?$pair@$$CBHI@_STL@@@2@U?$less@H@2@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHI@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHI@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHI@2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -582678,7 +582685,8 @@
       "parent": null,
       "object": "O00265667",
       "accepted_names": [
-        "?bfmePrivateCommand4D@AIUpdateInterface@@MAEXPAVObject@@PBVRva0035149F@@W4CommandSourceType@@@Z"
+        "?bfmePrivateCommand4D@AIUpdateInterface@@MAEXPAVObject@@PBVRva0035149F@@W4CommandSourceType@@@Z",
+        "?bfmePrivateCommand4D@AIUpdateInterface@@MAEXPAVObject@@PBV?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@W4CommandSourceType@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -582762,7 +582770,8 @@
       "parent": null,
       "object": "O00265667",
       "accepted_names": [
-        "?bfmePrivateCommand4C@AIUpdateInterface@@MAEXPAVObject@@PBVRva0035149F@@W4CommandSourceType@@@Z"
+        "?bfmePrivateCommand4C@AIUpdateInterface@@MAEXPAVObject@@PBVRva0035149F@@W4CommandSourceType@@@Z",
+        "?bfmePrivateCommand4C@AIUpdateInterface@@MAEXPAVObject@@PBV?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@W4CommandSourceType@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -585836,7 +585845,8 @@
       "parent": null,
       "object": "O00265667",
       "accepted_names": [
-        "?privateFollowPath@AIUpdateInterface@@MAEXPBVRva0035149F@@PAVObject@@W4CommandSourceType@@_N@Z"
+        "?privateFollowPath@AIUpdateInterface@@MAEXPBVRva0035149F@@PAVObject@@W4CommandSourceType@@_N@Z",
+        "?privateFollowPath@AIUpdateInterface@@MAEXPBV?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@PAVObject@@W4CommandSourceType@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -585861,7 +585871,8 @@
       "parent": null,
       "object": "O00265667",
       "accepted_names": [
-        "?bfmePrivateCommand24@AIUpdateInterface@@MAEXPBVRva0035149F@@PAVObject@@MW4CommandSourceType@@@Z"
+        "?bfmePrivateCommand24@AIUpdateInterface@@MAEXPBVRva0035149F@@PAVObject@@MW4CommandSourceType@@@Z",
+        "?bfmePrivateCommand24@AIUpdateInterface@@MAEXPBV?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@PAVObject@@MW4CommandSourceType@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -585886,7 +585897,8 @@
       "parent": null,
       "object": "O00265667",
       "accepted_names": [
-        "?bfmePrivateCommand25@AIUpdateInterface@@MAEXPBVRva0035149F@@PAVObject@@MW4CommandSourceType@@@Z"
+        "?bfmePrivateCommand25@AIUpdateInterface@@MAEXPBVRva0035149F@@PAVObject@@MW4CommandSourceType@@@Z",
+        "?bfmePrivateCommand25@AIUpdateInterface@@MAEXPBV?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@PAVObject@@MW4CommandSourceType@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -616659,7 +616671,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva0028D282@Object@@QAEXPAX@Z",
+      "name": "?rva0028D282@Object@@QAEXH@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -616672,7 +616684,8 @@
       "parent": null,
       "object": "O0028AB4E",
       "accepted_names": [
-        "?rva0028D282@Object@@QAEXPAX@Z"
+        "?rva0028D282@Object@@QAEXPAX@Z",
+        "?rva0028D282@Object@@QAEXH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -672897,7 +672910,7 @@
       "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??$__copy@PAVCoord3D@@PAU1@H@_STL@@YAPAVCoord3D@@PAU1@00ABUrandom_access_iterator_tag@0@PAH@Z",
+      "name": "??$__copy@PBUBfmeLinearTarget12@@PAU1@H@_STL@@YAPAUBfmeLinearTarget12@@PBU1@0PAU1@ABUrandom_access_iterator_tag@0@PAH@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "high",
       "evidence": "N:template-instantiation",
@@ -672910,8 +672923,8 @@
       "parent": null,
       "object": "O002C9055",
       "accepted_names": [
-        "??$__copy@PAVCoord3D@@PAU1@H@_STL@@YAPAVCoord3D@@PAU1@00ABUrandom_access_iterator_tag@0@PAH@Z",
-        "??$__copy@PAUCoord3D@@PAU1@H@_STL@@YAPAUCoord3D@@PAU1@00ABUrandom_access_iterator_tag@0@PAH@Z"
+        "??$__copy@PBUBfmeLinearTarget12@@PAU1@H@_STL@@YAPAUBfmeLinearTarget12@@PBU1@0PAU1@ABUrandom_access_iterator_tag@0@PAH@Z",
+        "??$__copy@PAUBfmeLinearTarget12@@PAU1@H@_STL@@YAPAUBfmeLinearTarget12@@PAU1@00ABUrandom_access_iterator_tag@0@PAH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -673744,7 +673757,7 @@
       "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??$__copy_ptrs@PAVCoord3D@@PAU1@@_STL@@YAPAVCoord3D@@PAU1@00ABU__false_type@0@@Z",
+      "name": "??$__copy_ptrs@PBUBfmeLinearTarget12@@PAU1@@_STL@@YAPAUBfmeLinearTarget12@@PBU1@0PAU1@ABU__false_type@0@@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "high",
       "evidence": "N:template-instantiation",
@@ -673757,8 +673770,8 @@
       "parent": null,
       "object": "O002C9055",
       "accepted_names": [
-        "??$__copy_ptrs@PAVCoord3D@@PAU1@@_STL@@YAPAVCoord3D@@PAU1@00ABU__false_type@0@@Z",
-        "??$__copy_ptrs@PAUCoord3D@@PAU1@@_STL@@YAPAUCoord3D@@PAU1@00ABU__false_type@0@@Z"
+        "??$__copy_ptrs@PBUBfmeLinearTarget12@@PAU1@@_STL@@YAPAUBfmeLinearTarget12@@PBU1@0PAU1@ABU__false_type@0@@Z",
+        "??$__copy_ptrs@PAUBfmeLinearTarget12@@PAU1@@_STL@@YAPAUBfmeLinearTarget12@@PAU1@00ABU__false_type@0@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -675490,7 +675503,7 @@
       "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??4?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z",
+      "name": "??4?$vector@UBfmeLinearTarget12@@V?$allocator@UBfmeLinearTarget12@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "high",
       "evidence": "N:template-instantiation",
@@ -675503,8 +675516,7 @@
       "parent": null,
       "object": "O002C9055",
       "accepted_names": [
-        "??4?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z",
-        "??4?$vector@UCoord3D@@V?$allocator@UCoord3D@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z"
+        "??4?$vector@UBfmeLinearTarget12@@V?$allocator@UBfmeLinearTarget12@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -703488,7 +703500,8 @@
       "object": "G002E6AF3",
       "accepted_names": [
         "?get@PathfindCell@@QBEHXZ",
-        "?get@Rva002E6AF3@@QBEHXZ"
+        "?get@Rva002E6AF3@@QBEHXZ",
+        "?getOpen@PathfindCell@@QBE_NXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -703515,7 +703528,8 @@
       "object": "G002E6AF3",
       "accepted_names": [
         "?rva002E6B06@PathfindCell@@QAEHXZ",
-        "?rva002E6B06@Rva002E6B06@@QAEHXZ"
+        "?rva002E6B06@Rva002E6B06@@QAEHXZ",
+        "?getClosed@PathfindCell@@QBE_NXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -703813,7 +703827,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva002E6BA1@Rva002E6BA1@@QAEXHPAUIn002E6BA1@@@Z",
+      "name": "?rva002E6BA1@PathfindCellInfo@@QAEXPAVPathfindCell@@ABUICoord2D@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -703826,7 +703840,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?rva002E6BA1@Rva002E6BA1@@QAEXHPAUIn002E6BA1@@@Z"
+        "?rva002E6BA1@Rva002E6BA1@@QAEXHPAUIn002E6BA1@@@Z",
+        "?rva002E6BA1@PathfindCellInfo@@QAEXPAVPathfindCell@@ABUICoord2D@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-neighbour-callers",
@@ -706335,7 +706350,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7261Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UZoneChangeStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUZoneChangeStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -706348,7 +706363,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7261Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7261Info@@@Z",
+        "??$iterateCellsAlongLine@UZoneChangeStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUZoneChangeStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -706410,7 +706426,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UObstacleRunStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUObstacleRunStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -706423,7 +706439,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z",
+        "??$iterateCellsAlongLine@UObstacleRunStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUObstacleRunStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -706435,7 +706452,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7B29Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UGroundPathPositionStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUGroundPathPositionStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -706448,7 +706465,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7B29Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7B29Info@@@Z",
+        "??$iterateCellsAlongLine@UGroundPathPositionStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUGroundPathPositionStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -706536,7 +706554,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7ED6Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UGroundCellCenterStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUGroundCellCenterStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -706549,7 +706567,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7ED6Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7ED6Info@@@Z",
+        "??$iterateCellsAlongLine@UGroundCellCenterStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUGroundCellCenterStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -706688,7 +706707,7 @@
       "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??0Rva002E8BCF@@QAE@PBURva002E8BCFSrc@@_NH1@Z",
+      "name": "??0PathfindMoveCheck@@QAE@PBVLocomotorSet@@_NH1@Z",
       "name_evidence": "N:ledger",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal;N:special-member(may be implicit);O:placed-among-Pathfinder;N+O:special member placed in another class's object (implicit/inline)",
@@ -706701,7 +706720,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "??0Rva002E8BCF@@QAE@PBURva002E8BCFSrc@@_NH1@Z"
+        "??0Rva002E8BCF@@QAE@PBURva002E8BCFSrc@@_NH1@Z",
+        "??0PathfindMoveCheck@@QAE@PBVLocomotorSet@@_NH1@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -707963,7 +707983,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva002EAE20@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UObstacleRunStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUObstacleRunStruct@@@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -707977,7 +707997,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?rva002EAE20@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z",
-        "?rva002EAE20@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z"
+        "?rva002EAE20@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z",
+        "??$iterateCellsAlongLine@UObstacleRunStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUObstacleRunStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -708249,7 +708270,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E93A7Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UGroundPathPassableStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUGroundPathPassableStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -708262,7 +708283,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E93A7Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E93A7Info@@@Z",
+        "??$iterateCellsAlongLine@UGroundPathPassableStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUGroundPathPassableStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -709439,7 +709461,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@@Z",
+      "name": "?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAVObject@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -709452,7 +709474,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@@Z"
+        "?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@@Z",
+        "?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAVObject@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -709464,7 +709487,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z",
+      "name": "?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAVObject@@PAUICoord2D@@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -709477,7 +709500,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z"
+        "?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z",
+        "?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAVObject@@PAUICoord2D@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -710071,7 +710095,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ECE6AInfo@@@Z",
+      "name": "??$iterateCellsAlongLine@ULinePassableStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAULinePassableStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -710084,7 +710108,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ECE6AInfo@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ECE6AInfo@@@Z",
+        "??$iterateCellsAlongLine@ULinePassableStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAULinePassableStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -710096,7 +710121,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ED01EInfo@@@Z",
+      "name": "??$iterateCellsAlongLine@ULineBlockedStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAULineBlockedStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -710109,7 +710134,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ED01EInfo@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ED01EInfo@@@Z",
+        "??$iterateCellsAlongLine@ULineBlockedStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAULineBlockedStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -710121,7 +710147,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ED15AInfo@@@Z",
+      "name": "??$iterateCellsAlongLine@UHordeMeleeLinePassableStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUHordeMeleeLinePassableStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -710134,7 +710160,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ED15AInfo@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002ED15AInfo@@@Z",
+        "??$iterateCellsAlongLine@UHordeMeleeLinePassableStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUHordeMeleeLinePassableStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -711710,7 +711737,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UViewAttackBlockedStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUViewAttackBlockedStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -711723,7 +711750,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z",
+        "??$iterateCellsAlongLine@UViewAttackBlockedStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUViewAttackBlockedStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -711735,7 +711763,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F1BD5Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UsegmentIntersectsStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUsegmentIntersectsStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -711748,7 +711776,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F1BD5Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F1BD5Info@@@Z",
+        "??$iterateCellsAlongLine@UsegmentIntersectsStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUsegmentIntersectsStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -712175,7 +712204,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UViewAttackBlockedStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUViewAttackBlockedStruct@@@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -712189,7 +712218,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z",
-        "?iterateCellsAlongLine@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z",
+        "??$iterateCellsAlongLine@UViewAttackBlockedStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUViewAttackBlockedStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -712209,7 +712239,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F1BD5Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UsegmentIntersectsStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUsegmentIntersectsStruct@@@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -712223,7 +712253,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F1BD5Info@@@Z",
-        "?iterateCellsAlongLine@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002F1BD5Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002F1BD5Info@@@Z",
+        "??$iterateCellsAlongLine@UsegmentIntersectsStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUsegmentIntersectsStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713282,7 +713313,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F5925Info@@@Z",
+      "name": "??$iterateCellsAlongLine@UExamineCellsStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUExamineCellsStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -713295,7 +713326,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F5925Info@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F5925Info@@@Z",
+        "??$iterateCellsAlongLine@UExamineCellsStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUExamineCellsStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -713307,7 +713339,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z",
+      "name": "??$iterateCellsAlongLine@UApproachToTargetStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUApproachToTargetStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -713320,7 +713352,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z",
+        "??$iterateCellsAlongLine@UApproachToTargetStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUApproachToTargetStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -713332,7 +713365,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F600CInfo@@@Z",
+      "name": "??$iterateCellsAlongLine@UTightenPathStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUTightenPathStruct@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -713345,7 +713378,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F600CInfo@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002F600CInfo@@@Z",
+        "??$iterateCellsAlongLine@UTightenPathStruct@@@Pathfinder@@QAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAUTightenPathStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -713480,7 +713514,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBVCoord3D@@200PAU4@@Z",
-        "?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBUCoord3D@@200PAU4@@Z"
+        "?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBUCoord3D@@200PAU4@@Z",
+        "?internal_findHierarchicalPath@Pathfinder@@IAEPAVHierarchicalPath@@_NHPAVObject@@PBVCoord3D@@200PAV4@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713514,7 +713549,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?FindHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30@Z",
-        "?FindHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBUCoord3D@@30@Z"
+        "?FindHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBUCoord3D@@30@Z",
+        "?FindHierarchicalPath@Pathfinder@@IAEPAVHierarchicalPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713549,7 +713585,8 @@
       "accepted_names": [
         "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30PAU5@@Z",
         "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBUCoord3D@@30PAU5@@Z",
-        "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30PAV5@@Z"
+        "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30PAV5@@Z",
+        "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVHierarchicalPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30PAV5@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713694,7 +713731,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z",
+      "name": "??$iterateCellsAlongLine@UApproachToTargetStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUApproachToTargetStruct@@@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -713708,7 +713745,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z",
-        "?iterateCellsAlongLine@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z"
+        "?iterateCellsAlongLine@Pathfinder@@QAEHPBUCoord3D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z",
+        "??$iterateCellsAlongLine@UApproachToTargetStruct@@@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAUApproachToTargetStruct@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713891,7 +713929,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@PAU5@_NM4@Z",
+      "name": "?FindClosestPath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@PAV5@_NM4@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -713905,7 +713943,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@PAU5@_NM4@Z",
-        "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@PAU5@_NM4@Z"
+        "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@PAU5@_NM4@Z",
+        "?FindClosestPath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@PAV5@_NM4@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713959,7 +713998,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?PatchPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PAV2@_N@Z",
+      "name": "?PatchPath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PAV2@_N@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -713972,7 +714011,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "?PatchPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PAV2@_N@Z"
+        "?PatchPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PAV2@_N@Z",
+        "?PatchPath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PAV2@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -713984,7 +714024,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?FindSafePath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@22M@Z",
+      "name": "?FindSafePath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@22M@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -713998,7 +714038,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?FindSafePath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@22M@Z",
-        "?FindSafePath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@22M@Z"
+        "?FindSafePath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@22M@Z",
+        "?FindSafePath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@22M@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -714155,7 +714196,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?FindPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@2PA_N@Z",
+      "name": "?FindPath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@2PA_N@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -714169,7 +714210,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?FindPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@2PA_N@Z",
-        "?FindPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@2PA_N@Z"
+        "?FindPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@2PA_N@Z",
+        "?FindPath@Pathfinder@@UAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@2PA_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -750690,7 +750732,9 @@
       "object": "O00323D86",
       "accepted_names": [
         "??0CLockVolume@D3DXTex@@QAE@XZ",
-        "??0PooledAudioEventRTSRef@@QAE@XZ"
+        "??0PooledAudioEventRTSRef@@QAE@XZ",
+        "??0TextureAsset@@QAE@XZ",
+        "??0TextureBaseClass@@QAE@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -755577,7 +755621,9 @@
       "parent": null,
       "object": "O003297FB",
       "accepted_names": [
-        "?post@SidesListNotifier@@QAEXP6AXXZPAX@Z"
+        "?post@SidesListNotifier@@QAEXP6AXXZPAX@Z",
+        "?post@SidesListNotifier@@QAEXP8Rva003197EEListener@@AEXPAVSidesList@@@Z0@Z",
+        "?post@SidesListNotifier@@QAEXP8SidesListListener@@AEXPAVSidesList@@@Z0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -786951,7 +786997,9 @@
       "object": "O0033F35E",
       "accepted_names": [
         "??$__uninitialized_copy@PAVCoord3D@@PAU1@@_STL@@YAPAVCoord3D@@PAU1@00ABU__false_type@0@@Z",
-        "??$__uninitialized_copy@PAUCoord3D@@PAU1@@_STL@@YAPAUCoord3D@@PAU1@00ABU__false_type@0@@Z"
+        "??$__uninitialized_copy@PAUCoord3D@@PAU1@@_STL@@YAPAUCoord3D@@PAU1@00ABU__false_type@0@@Z",
+        "??$__uninitialized_copy@PBVCoord3D@@PAV1@@_STL@@YAPAVCoord3D@@PBV1@0PAV1@ABU__false_type@0@@Z",
+        "??$__uninitialized_copy@PBUBfmeLinearTarget12@@PAU1@@_STL@@YAPAUBfmeLinearTarget12@@PBU1@0PAU1@ABU__false_type@0@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -791599,10 +791647,10 @@
       "rva": "0x0035149F",
       "size": 209,
       "section": ".text",
-      "role": "owned",
+      "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva0035149F@Rva0035149F@@QAEAAV1@ABV1@@Z",
+      "name": "??4?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -791615,7 +791663,9 @@
       "parent": null,
       "object": "O0033F35E",
       "accepted_names": [
-        "?rva0035149F@Rva0035149F@@QAEAAV1@ABV1@@Z"
+        "?rva0035149F@Rva0035149F@@QAEAAV1@ABV1@@Z",
+        "??4?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z",
+        "??4?$vector@UCoord3D@@V?$allocator@UCoord3D@@@_STL@@@_STL@@QAEAAV01@ABV01@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -813543,7 +813593,8 @@
       "object_id": "retained:O00367564",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?privateFollowPath@GiantBirdAIUpdate@@QAEXABVRva0035149F@@PBVObject@@PBVWaypoint@@H@Z"
+        "?privateFollowPath@GiantBirdAIUpdate@@QAEXABVRva0035149F@@PBVObject@@PBVWaypoint@@H@Z",
+        "?privateFollowPath@GiantBirdAIUpdate@@QAEXABV?$vector@VCoord3D@@V?$allocator@VCoord3D@@@_STL@@@_STL@@PBVObject@@PBVWaypoint@@H@Z"
       ],
       "parent": null,
       "object": "retained:O00367564",
@@ -843970,7 +844021,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?mapLoadPostProcess@CastleBehavior@@UAEXH@Z",
+      "name": "?mapLoadPostProcess@CastleBehavior@@UAEXPBVDict@@@Z",
       "name_evidence": "S:strong (vtable)",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -843978,7 +844029,8 @@
       "object_evidence": "X:closure",
       "accepted_names": [
         "?mapLoadPostProcess@CastleBehavior@@UAEXH@Z",
-        "?mapLoadPostProcess@Rva0039585A@@QAEXH@Z"
+        "?mapLoadPostProcess@Rva0039585A@@QAEXH@Z",
+        "?mapLoadPostProcess@CastleBehavior@@UAEXPBVDict@@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -844445,14 +844497,15 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva00395CEB@Rva00395CEB@@QAEXPAX@Z",
+      "name": "?_M_erase@?$_Rb_tree@HU?$pair@$$CBHI@_STL@@U?$_Select1st@U?$pair@$$CBHI@_STL@@@2@U?$less@H@2@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@AAEXPAU?$_Rb_tree_node@U?$pair@$$CBHI@_STL@@@2@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva00395CEB@Rva00395CEB@@QAEXPAX@Z"
+        "?rva00395CEB@Rva00395CEB@@QAEXPAX@Z",
+        "?_M_erase@?$_Rb_tree@HU?$pair@$$CBHI@_STL@@U?$_Select1st@U?$pair@$$CBHI@_STL@@@2@U?$less@H@2@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@AAEXPAU?$_Rb_tree_node@U?$pair@$$CBHI@_STL@@@2@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -844657,7 +844710,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?canUnpack@CastleSystem@@QAE_N_N@Z",
+      "name": "?canUnpack@CastleBehavior@@QAE_N_N@Z",
       "name_evidence": "P:provisional (wb-file)",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -844665,7 +844718,8 @@
       "object_evidence": "X:closure",
       "accepted_names": [
         "?canUnpack@CastleSystem@@QAE_N_N@Z",
-        "?canUnpack@Rva00395F57@@QAE_N_N@Z"
+        "?canUnpack@Rva00395F57@@QAE_N_N@Z",
+        "?canUnpack@CastleBehavior@@QAE_N_N@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -844742,14 +844796,15 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva0039611E@Rva00395CEB@@QAEXXZ",
+      "name": "?clear@?$_Rb_tree@HU?$pair@$$CBHI@_STL@@U?$_Select1st@U?$pair@$$CBHI@_STL@@@2@U?$less@H@2@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAEXXZ",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva0039611E@Rva00395CEB@@QAEXXZ"
+        "?rva0039611E@Rva00395CEB@@QAEXXZ",
+        "?clear@?$_Rb_tree@HU?$pair@$$CBHI@_STL@@U?$_Select1st@U?$pair@$$CBHI@_STL@@@2@U?$less@H@2@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAEXXZ"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -844910,14 +844965,15 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?Rva00396260Copy@@YAPAVRva0039597C@@PAV1@00PAX@Z",
+      "name": "??$__copy_ptrs@PAUCastleFactionDecal@@PAU1@@_STL@@YAPAUCastleFactionDecal@@PAU1@00ABU__false_type@0@@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?Rva00396260Copy@@YAPAVRva0039597C@@PAV1@00PAX@Z"
+        "?Rva00396260Copy@@YAPAVRva0039597C@@PAV1@00PAX@Z",
+        "??$__copy_ptrs@PAUCastleFactionDecal@@PAU1@@_STL@@YAPAUCastleFactionDecal@@PAU1@00ABU__false_type@0@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -845107,7 +845163,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva003968CE@Rva003968CE@@QAEXXZ"
+        "?rva003968CE@Rva003968CE@@QAEXXZ",
+        "?clear@?$map@HIU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAEXXZ"
       ],
       "parent": "0x0039611E",
       "object": "retained:O003956E8",
@@ -845233,7 +845290,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva00396994@Rva00396994@@QAEXXZ"
+        "?rva00396994@Rva00396994@@QAEXXZ",
+        "??1?$map@HIU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAE@XZ"
       ],
       "parent": "0x003968D3",
       "object": "retained:O003956E8",
@@ -846015,7 +846073,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?isPlayerAllowedToCapture@CastleSystem@@QAE_NPAVPlayer@@H@Z",
+      "name": "?isPlayerAllowedToCapture@CastleBehavior@@QAE_NPAVPlayer@@H@Z",
       "name_evidence": "P:provisional (wb-file)",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -846023,7 +846081,8 @@
       "object_evidence": "X:closure",
       "accepted_names": [
         "?isPlayerAllowedToCapture@CastleSystem@@QAE_NPAVPlayer@@H@Z",
-        "?isPlayerAllowedToCapture@Rva00397EAC@@QAE_NPAVPlayer@@H@Z"
+        "?isPlayerAllowedToCapture@Rva00397EAC@@QAE_NPAVPlayer@@H@Z",
+        "?isPlayerAllowedToCapture@CastleBehavior@@QAE_NPAVPlayer@@H@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846037,7 +846096,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?isPlayerAllowedToPackOrUnpack@CastleSystem@@QAE_NPAVPlayer@@H@Z",
+      "name": "?isPlayerAllowedToPackOrUnpack@CastleBehavior@@QAE_NPAVPlayer@@H@Z",
       "name_evidence": "P:provisional (wb-file)",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
@@ -846045,7 +846104,8 @@
       "object_evidence": "X:closure",
       "accepted_names": [
         "?isPlayerAllowedToPackOrUnpack@CastleSystem@@QAE_NPAVPlayer@@H@Z",
-        "?isPlayerAllowedToPackOrUnpack@Rva00397F45@@QAE_NPAVPlayer@@H@Z"
+        "?isPlayerAllowedToPackOrUnpack@Rva00397F45@@QAE_NPAVPlayer@@H@Z",
+        "?isPlayerAllowedToPackOrUnpack@CastleBehavior@@QAE_NPAVPlayer@@H@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846139,7 +846199,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?insert@?$map@HHU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHH@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHH@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHH@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHH@2@@Z"
+        "?insert@?$map@HHU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHH@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHH@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHH@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHH@2@@Z",
+        "?insert@?$map@HIU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHI@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHI@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHI@2@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846195,14 +846256,15 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?rva0039834C@Rva0039834C@@QAEXAAPAURvaNode0039834C@@PAU2@1PBURva0039627D@@1@Z",
+      "name": "?_M_insert@?$_Rb_tree@W4NameKeyType@@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@U?$_Select1st@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@@3@U?$less@W4NameKeyType@@@3@V?$allocator@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@@3@@_STL@@AAE?AU?$_Rb_tree_iterator@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@U?$_Nonconst_traits@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@@2@@2@PAU_Rb_tree_node_base@2@0ABU?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@2@0@Z",
       "name_evidence": "?:placeholder",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal",
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva0039834C@Rva0039834C@@QAEXAAPAURvaNode0039834C@@PAU2@1PBURva0039627D@@1@Z"
+        "?rva0039834C@Rva0039834C@@QAEXAAPAURvaNode0039834C@@PAU2@1PBURva0039627D@@1@Z",
+        "?_M_insert@?$_Rb_tree@W4NameKeyType@@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@U?$_Select1st@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@@3@U?$less@W4NameKeyType@@@3@V?$allocator@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@@3@@_STL@@AAE?AU?$_Rb_tree_iterator@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@U?$_Nonconst_traits@U?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@_STL@@@2@@2@PAU_Rb_tree_node_base@2@0ABU?$pair@$$CBW4NameKeyType@@UCastleUnpackForFaction@@@2@0@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846681,14 +846743,15 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?createOwnedObject@CastleBehavior@@QAEPAVObject@@PAX@Z",
+      "name": "?createOwnedObject@CastleBehavior@@QAEPAVObject@@PBVThingTemplate@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?createOwnedObject@CastleBehavior@@QAEPAVObject@@PAX@Z"
+        "?createOwnedObject@CastleBehavior@@QAEPAVObject@@PAX@Z",
+        "?createOwnedObject@CastleBehavior@@QAEPAVObject@@PBVThingTemplate@@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846702,14 +846765,15 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?DoXfer@CastleBehavior@@UAEXPAVXfer@@@Z",
+      "name": "?xfer@CastleBehavior@@MAEXPAVXfer@@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?DoXfer@CastleBehavior@@UAEXPAVXfer@@@Z"
+        "?DoXfer@CastleBehavior@@UAEXPAVXfer@@@Z",
+        "?xfer@CastleBehavior@@MAEXPAVXfer@@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846730,7 +846794,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "??1?$vector@URvaPair0039973B@@V?$allocator@URvaPair0039973B@@@_STL@@@_STL@@QAE@XZ"
+        "??1?$vector@URvaPair0039973B@@V?$allocator@URvaPair0039973B@@@_STL@@@_STL@@QAE@XZ",
+        "??1?$vector@UCastlePreBuiltEntry@@V?$allocator@UCastlePreBuiltEntry@@@_STL@@@_STL@@QAE@XZ"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846751,7 +846816,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "??1?$vector@URva00395D77@@V?$allocator@URva00395D77@@@_STL@@@_STL@@QAE@XZ"
+        "??1?$vector@URva00395D77@@V?$allocator@URva00395D77@@@_STL@@@_STL@@QAE@XZ",
+        "??1?$vector@UCastleFactionDecal@@V?$allocator@UCastleFactionDecal@@@_STL@@@_STL@@QAE@XZ"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846814,7 +846880,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "??1Rva00399800@@QAE@XZ"
+        "??1Rva00399800@@QAE@XZ",
+        "?_M_clear@?$vector@UCastleFactionDecal@@V?$allocator@UCastleFactionDecal@@@_STL@@@_STL@@IAEXXZ"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -1007916,7 +1007983,9 @@
       "parent": null,
       "object": "O00449522",
       "accepted_names": [
-        "?RequestGameOptions@LANAPI@@UAEXVAsciiString@@HI@Z"
+        "?RequestGameOptions@LANAPI@@UAEXVAsciiString@@HI@Z",
+        "?RequestGameOptions@LANAPI@@UAEXVAsciiString@@HPAVBfmeNetAddress@@@Z",
+        "?RequestGameOptions@LANAPI@@UAEXVAsciiString@@HPBVBfmeNetAddress@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1031502,7 +1031571,8 @@
       "parent": null,
       "object": "O00466D50",
       "accepted_names": [
-        "??0?$pair@$$CBVAsciiString@@UNoCaseTreeValue4@@@_STL@@QAE@ABU01@@Z"
+        "??0?$pair@$$CBVAsciiString@@UNoCaseTreeValue4@@@_STL@@QAE@ABU01@@Z",
+        "??0CastlePreBuiltEntry@@QAE@ABU0@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1031740,8 +1031810,8 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?ModuleFactoryHookAt00467564@@YAXPAXH0@Z",
-      "name_evidence": "N:ledger",
+      "name": "?rva00467564@@YAXPAXH0@Z",
+      "name_evidence": "?:placeholder",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
       "object_id": "O00466D50",
@@ -1031753,7 +1031823,7 @@
       "parent": null,
       "object": "O00466D50",
       "accepted_names": [
-        "?ModuleFactoryHookAt00467564@@YAXPAXH0@Z"
+        "?rva00467564@@YAXPAXH0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1034670,8 +1034740,8 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?ModuleFactoryHookAt00469B9F@@YAXPAXH0@Z",
-      "name_evidence": "N:ledger",
+      "name": "?rva00469B9F@@YAXPAXH0@Z",
+      "name_evidence": "?:placeholder",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal",
       "object_id": "O00468CB6",
@@ -1034683,7 +1034753,7 @@
       "parent": null,
       "object": "O00468CB6",
       "accepted_names": [
-        "?ModuleFactoryHookAt00469B9F@@YAXPAXH0@Z"
+        "?rva00469B9F@@YAXPAXH0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1044672,8 +1044742,8 @@
       "role": "thunk",
       "parent_rva": "0x00469B9F",
       "fold_group": "",
-      "name": "?ModuleFactoryHookAt0047A6A4@@YAXPAXH0@Z",
-      "name_evidence": "N:ledger",
+      "name": "?rva0047A6A4@@YAXPAXH0@Z",
+      "name_evidence": "?:placeholder",
       "confidence": "high",
       "evidence": "X:jmp-thunk",
       "object_id": "O0047A413",
@@ -1044685,7 +1044755,7 @@
       "parent": "0x00469B9F",
       "object": "O0047A413",
       "accepted_names": [
-        "?ModuleFactoryHookAt0047A6A4@@YAXPAXH0@Z"
+        "?rva0047A6A4@@YAXPAXH0@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1045950,7 +1046020,8 @@
       "object": "O0047BEF8",
       "accepted_names": [
         "?loadPostProcess@SiegeEngineContain@@MAEXXZ",
-        "?LoadPostProcess@SiegeEngineContain@@UAEXXZ"
+        "?LoadPostProcess@SiegeEngineContain@@UAEXXZ",
+        "?loadPostProcess@SiegeEngineContain@@UAEXXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -1062493,7 +1062564,9 @@
         "??1HelpBoxFontDesc@@QAE@XZ",
         "??1?$pair@VAsciiString@@PAVObject@@@_STL@@QAE@XZ",
         "??1ElvenWoodKeyCount@@QAE@XZ",
-        "??1crateCreationEntry@@QAE@XZ"
+        "??1crateCreationEntry@@QAE@XZ",
+        "??1CastlePreBuiltEntry@@QAE@XZ",
+        "??1CastleUnpackForFaction@@QAE@XZ"
       ],
       "parent": "0x00036410",
       "object": "retained:O0048B9D0",
@@ -1233948,7 +1234021,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?StartPathfind@PathfindCell@@QAE_NH@Z",
+      "name": "?StartPathfind@PathfindCell@@QAE_NPAV1@@Z",
       "name_evidence": "N:ledger",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-with-own-class",
@@ -1233961,7 +1234034,8 @@
       "parent": null,
       "object": "O0052D84C",
       "accepted_names": [
-        "?StartPathfind@PathfindCell@@QAE_NH@Z"
+        "?StartPathfind@PathfindCell@@QAE_NH@Z",
+        "?StartPathfind@PathfindCell@@QAE_NPAV1@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1238136,7 +1238210,7 @@
       "role": "owned",
       "parent_rva": "",
       "fold_group": "",
-      "name": "?lookUpPositionOnPath@HierarchicalPath@@QAEHPBVCoord3D@@@Z",
+      "name": "?lookUpPositionOnPath@HierarchicalPath@@QAEHPBUICoord2D@@@Z",
       "name_evidence": "X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z",
       "confidence": "medium",
       "evidence": "?:no-compiler-generated-signal;O:placed-among-PathfindZoneManager|INI",
@@ -1238150,7 +1238224,8 @@
       "object": "O005344C8",
       "accepted_names": [
         "?lookUpPositionOnPath@HierarchicalPath@@QAEHPBVCoord3D@@@Z",
-        "?lookUpPositionOnPath@HierarchicalPath@@QAEHPBUCoord3D@@@Z"
+        "?lookUpPositionOnPath@HierarchicalPath@@QAEHPBUCoord3D@@@Z",
+        "?lookUpPositionOnPath@HierarchicalPath@@QAEHPBUICoord2D@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-contiguity-callers",
@@ -2814882,7 +2814957,7 @@
       "path": "invented/G001541B0",
       "path_evidence": "invented",
       "library": "",
-      "flag_profile": "align=A",
+      "flag_profile": "opt=/O2;align=A",
       "text_ranges": "0x001541B0-0x001542C6",
       "textx_ranges": "",
       "xcu_slots": "",
