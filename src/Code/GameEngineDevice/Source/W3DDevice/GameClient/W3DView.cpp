@@ -109,8 +109,20 @@ static inline const Coord3D &toCoord3D(const Vector3 &v)
 // FUNCTION: BFME2 0x00085553 size=44 name=?Rva00085553Get@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0008557F size=26 name=?rva0008557F@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void ScreenBWFilter::setFadeParameters(Int fadeFrames, Int direction)
+{
+	m_curFadeFrame = 0;
+	m_fadeFrames = fadeFrames;
+	m_fadeDirection = direction;
+}
 
 // FUNCTION: BFME2 0x00085599 size=26 name=?rva00085599@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void ScreenCrossFadeFilter::setFadeParameters(Int fadeFrames, Int direction)
+{
+	m_curFadeFrame = 0;
+	m_fadeFrames = fadeFrames;
+	m_fadeDirection = direction;
+}
 
 // FUNCTION: BFME2 0x000855B3 size=7 name=?rva000855B3@Rva00085299@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -300,6 +312,11 @@ void W3DView::set3DWireFrameMode(Bool enable)
 }
 
 // FUNCTION: BFME2 0x00085F12 size=26 name=?setViewFilterPos@W3DView@@UAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DView::setViewFilterPos(const Coord3D *pos)
+{
+	ScreenMotionBlurFilter::m_zoomToPos = *pos;
+	ScreenMotionBlurFilter::m_zoomToValid = true;
+}
 
 // FUNCTION: BFME2 0x00085F2C size=62 name=?setValue@BfmeValidatedHandle@@QAE_NPAX@Z evidence=N:ledger tier=B hypothesis:cohesion
 Bool W3DView::setViewFilterMode(Int filterMode)
@@ -582,6 +599,26 @@ void W3DView::rotateCameraTowardObject(ObjectID id, Int milliseconds, Int holdMi
 }
 
 // FUNCTION: BFME2 0x000865DB size=295 name=?cameraModFinalZoom@W3DView@@UAEXMMM@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DView::cameraModFinalZoom(Real finalZoom, Real easeIn, Real easeOut)
+{
+	if (m_doingRotateCamera)
+	{
+		Real terrainHeight = getHeightAroundPos(m_pos.x, m_pos.y);
+		Real maxZoom = (terrainHeight + m_cameraSettings.getMaximum()) / m_cameraOffset.z;
+		Real zoom = finalZoom * maxZoom;
+		Real time = (m_rcInfo.numFrames + m_rcInfo.numHoldFrames - m_rcInfo.curFrame) * TheW3DFrameLengthInMsec;
+		slot59(zoom, (Int)time, time * easeIn, time * easeOut);
+	}
+	if (m_cameraMovementMode == 1 && m_mcwpInfo.numWaypoints >= 4)
+	{
+		Coord3D pos = m_mcwpInfo.waypoints[m_mcwpInfo.numWaypoints - 2].position;
+		Real terrainHeight = getHeightAroundPos(pos.x, pos.y);
+		Real maxZoom = (terrainHeight + m_cameraSettings.getMaximum()) / m_cameraOffset.z;
+		Real time = m_mcwpInfo.totalTimeMilliseconds - m_mcwpInfo.elapsedTimeMilliseconds;
+		slot59(finalZoom * maxZoom, (Int)time, time * easeIn, time * easeOut);
+	}
+}
+
 // FUNCTION: BFME2 0x00086702 size=95 name=?cameraModFreezeAngle@W3DView@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DView::cameraModFreezeAngle()
 {
@@ -2566,6 +2603,11 @@ void W3DView::slot29(Int value)
 	m_currentCameraWaypointID = value;
 }
 
+void W3DView::slot110()
+{
+	calcCameraConstraints();
+}
+
 // FUNCTION: BFME2 0x0008BD5E size=269 name=??1W3DView@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0008BE6B size=953 name=?setCameraTransform@W3DView@@AAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
@@ -2610,6 +2652,11 @@ void W3DView::init()
 // FUNCTION: BFME2 0x0008C3AC size=2690 name=?update@W3DView@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0008CE2E size=774 name=?rva0008CE2E@W3DView@@QAEIPAVCoord2D@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+
+void W3DView::forceRedraw()
+{
+	setCameraTransform();
+}
 
 // FUNCTION: BFME2 0x0008D139 size=164 name=?setAngle@W3DView@@UAEXM@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DView::setAngle(Real angle)

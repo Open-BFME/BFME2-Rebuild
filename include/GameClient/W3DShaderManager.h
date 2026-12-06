@@ -119,6 +119,11 @@ class ScreenBWFilter : public W3DFilterInterface
 public:
 	virtual Int shutdown(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	static void setFadeParameters(Int fadeFrames, Int direction);
+
+	static Int m_fadeDirection;
+	static Int m_fadeFrames;
+	static Int m_curFadeFrame;
 
 protected:
 	IDirect3DPixelShader9 *m_pixelShader;
@@ -126,6 +131,8 @@ protected:
 
 class ScreenMotionBlurFilter : public W3DFilterInterface
 {
+	friend class W3DView;
+
 public:
 	virtual Int init(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
@@ -161,15 +168,17 @@ public:
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta);
 	virtual void reset(void);
+	static void setFadeParameters(Int fadeFrames, Int direction);
+
+	static Int m_fadeDirection;
+	static Int m_fadeFrames;
+	static Int m_curFadeFrame;
 
 protected:
 	virtual Int set(FilterModes mode);
 	Bool updateFadeLevel(void);
 
 	static float m_curFadeValue;
-	static int m_fadeDirection;
-	static int m_fadeFrames;
-	static int m_curFadeFrame;
 	static bool m_skipRender;
 	static TextureBaseClass m_fadePatternTexture;
 };
