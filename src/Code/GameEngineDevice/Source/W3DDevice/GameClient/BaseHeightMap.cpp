@@ -18,8 +18,11 @@
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "GameClient/WorldHeightMap.h"
 #include "GameClient/W3DPropBuffer.h"
+#include "GameClient/W3DRoadBuffer.h"
 #include "WW3D2/SceneClass.h"
 #include "Common/DataChunk.h"
+#include "Common/Xfer.h"
+#include "Common/XferException.h"
 #include <stdlib.h>
 #include <math.h>
 // FUNCTION: BFME2 0x000664BE size=49 name=?Rva006C5BE0@@YANNH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
@@ -353,6 +356,50 @@ Bool BaseHeightMapRenderObjClass::evaluateAsVisibleCliff(Int x, Int y, Real tanI
 }
 
 // FUNCTION: BFME2 0x00067494 size=822 name=?CheckCorners@BaseHeightMapRenderObjClass@@QAEXHHHHHHPA_N0@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::CheckCorners(Int x, Int y, Int heightMax, Int heightMin, Int slopeMax, Int slopeMin, Bool *heightIn, Bool *slopeIn)
+{
+	*heightIn = true;
+	*slopeIn = true;
+
+	Coord3D normal;
+	Real py = y * MAP_XY_FACTOR;
+	Real px = x * MAP_XY_FACTOR;
+	Int height = getHeightMapHeight(px, py, &normal);
+	if (height < heightMin || height > heightMax)
+		*heightIn = false;
+	Real slopeX = fabs(90.0f - atan2(normal.z, normal.x) * 180.0f / WWMATH_PI);
+	Real slopeY = fabs(90.0f - atan2(normal.z, normal.y) * 180.0f / WWMATH_PI);
+	if (slopeMin > slopeX || slopeX > slopeMax || slopeMin > slopeY || slopeY > slopeMax)
+		*slopeIn = false;
+
+	x++;
+	Real px2 = x * MAP_XY_FACTOR;
+	height = getHeightMapHeight(px2, py, &normal);
+	if (height < heightMin || height > heightMax)
+		*heightIn = false;
+	slopeX = fabs(90.0f - atan2(normal.z, normal.x) * 180.0f / WWMATH_PI);
+	slopeY = fabs(90.0f - atan2(normal.z, normal.y) * 180.0f / WWMATH_PI);
+	if (slopeMin > slopeX || slopeX > slopeMax || slopeMin > slopeY || slopeY > slopeMax)
+		*slopeIn = false;
+
+	y++;
+	Real py2 = y * MAP_XY_FACTOR;
+	height = getHeightMapHeight(px2, py2, &normal);
+	if (height < heightMin || height > heightMax)
+		*heightIn = false;
+	slopeX = fabs(90.0f - atan2(normal.z, normal.x) * 180.0f / WWMATH_PI);
+	slopeY = fabs(90.0f - atan2(normal.z, normal.y) * 180.0f / WWMATH_PI);
+	if (slopeMin > slopeX || slopeX > slopeMax || slopeMin > slopeY || slopeY > slopeMax)
+		*slopeIn = false;
+
+	height = getHeightMapHeight(px, py2, &normal);
+	if (height < heightMin || height > heightMax)
+		*heightIn = false;
+	slopeX = fabs(90.0f - atan2(normal.z, normal.x) * 180.0f / WWMATH_PI);
+	slopeY = fabs(90.0f - atan2(normal.z, normal.y) * 180.0f / WWMATH_PI);
+	if (slopeMin > slopeX || slopeX > slopeMax || slopeMin > slopeY || slopeY > slopeMax)
+		*slopeIn = false;
+}
 
 // FUNCTION: BFME2 0x000677CA size=54 name=?rva000677CA@Rva000677CAHost@@QAE_NHHM@Z evidence=?:placeholder tier=A
 
@@ -494,6 +541,14 @@ void BaseHeightMapRenderObjClass::removeTerrainBibDrawable(DrawableID id)
 }
 
 // FUNCTION: BFME2 0x00068441 size=41 name=?vslot137@BaseHeightMapRenderObjClass@@UAEXH@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::vslot137(Int value)
+{
+	m_unk0x37D4 = true;
+	m_scorchesInBuffer = 0;
+	m_unk0xD8 = 0;
+	m_unk0xDC = 0;
+	m_roadBuffer->updateLighting();
+}
 
 // FUNCTION: BFME2 0x0006846A size=13 name=?rva0006846A@BaseHeightMapRenderObjClass@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -518,6 +573,29 @@ void BaseHeightMapRenderObjClass::writeEnvironmentData(DataChunkOutput *chunk)
 }
 
 // FUNCTION: BFME2 0x00068506 size=212 name=?xfer@BaseHeightMapRenderObjClass@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 4);
+	*xfer == version;
+	if (version.m_minimum < 3)
+		throw XferException::INVALID_VERSION;
+
+	*xfer == *m_treeBuffer;
+	*xfer == *m_unk0x3854;
+	*xfer == *m_propBuffer;
+	if (version.m_minimum >= 2)
+		*xfer == *m_unk0x3860;
+	if (version.m_minimum >= 4)
+	{
+		*xfer == m_numScorches;
+		for (Int i = 0; i < m_numScorches; ++i)
+			*xfer == m_scorches[i];
+		*xfer == m_scorchRingHead;
+	}
+}
 
 // FUNCTION: BFME2 0x000685DA size=8 name=?clear@Rva000685DADwordClearer@@QAEXXZ evidence=?:placeholder tier=A
 
