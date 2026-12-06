@@ -44,6 +44,8 @@ AsciiString Rva0032B389Join(const AsciiString &scope, const AsciiString &name);
 #include "GameClient/GameClient.h"
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/AI.h"
+#include "GameLogic/Module/Rva003ECDB7Object.h"
+#include "GameLogic/ThreatFinder.h"
 #include "debug/Debug.h"
 bool bfmeRva000387C0();	// 0x000387C0 (the debug-enabled test the Debug macros open with)
 void _bfme_debugRecordCallsite(int kind);	// 0x00038790
@@ -1530,6 +1532,42 @@ Bool ScriptEngine::evaluateCounter(Condition *pCondition)
 }
 
 // FUNCTION: BFME2 0x00209003 size=321 name=?setCounterToThreat@ScriptEngine@@IAEXPAVScriptAction@@_N@Z evidence=N:ledger tier=A
+void ScriptEngine::setCounterToThreat(ScriptAction *action, Bool forTeam)
+{
+	ScriptCounter *counter = bfmeCounter(action->getParameter(0)->getString());
+	if (!counter)
+		return;
+
+	Real threat = 0.0f;
+	Real range = action->getParameter(2)->getReal();
+	if (forTeam)
+	{
+		Team *team = TheScriptEngine->getTeamNamed(action->getParameter(1)->getString(), false);
+		if (team)
+			threat = team->rva003A3736(range);
+	}
+	else
+	{
+		Object *unit = TheScriptEngine->getUnitNamed(action->getParameter(1)->getString());
+		if (unit)
+		{
+			if (unit->getTemplate()->isKindOf(KINDOF_THREAT_FINDER))
+			{
+				ThreatFinder *finder = TheThreatFinderManager->find(action->getParameter(1)->getString());
+				if (finder)
+				{
+					Player *player = unit->getControllingPlayer();
+					threat = finder->getThreatForPlayer(player, 0, NULL).m_values[0];
+				}
+			}
+			else
+			{
+				threat = unit->rva002972B1(range);
+			}
+		}
+	}
+	counter->m_value = static_cast<Int>(threat);
+}
 
 // FUNCTION: BFME2 0x00209144 size=436 name=?setCounter@ScriptEngine@@IAEXPAVScriptAction@@H_N1@Z evidence=N:ledger tier=A
 void ScriptEngine::setCounter(ScriptAction *pAction, Int randomKind, Bool fromCounter, Bool milliseconds)

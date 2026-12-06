@@ -13,10 +13,12 @@
 #include "Common/GameType.h"
 
 class Xfer;
+class ThreatFinder;
 
 class ThreatFinderManager
 {
 public:
+	ThreatFinder *find(const AsciiString &name);
 	void remove(const AsciiString &name, void *object);
 	void add(const AsciiString &name, void *object);
 };
