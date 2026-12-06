@@ -10196,7 +10196,9 @@
       "parent": "0x007BA1EC",
       "object": "O00006D7E",
       "accepted_names": [
-        "?ji_00006d7e@@YAXXZ"
+        "?ji_00006d7e@@YAXXZ",
+        "lstrlen",
+        "_lstrlen"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -10521,7 +10523,9 @@
       "parent": "0x007BA150",
       "object": "O00006DCC",
       "accepted_names": [
-        "?ji_00006dcc@@YAXXZ"
+        "?ji_00006dcc@@YAXXZ",
+        "lstrcmpi",
+        "_lstrcmpi"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -10896,7 +10900,9 @@
       "parent": "0x007BA8CC",
       "object": "O00006E26",
       "accepted_names": [
-        "?ji_00006e26@@YAXXZ"
+        "?ji_00006e26@@YAXXZ",
+        "DefWindowProcA",
+        "_DefWindowProcA"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -10921,7 +10927,9 @@
       "parent": "0x007BA8D0",
       "object": "O00006E2C",
       "accepted_names": [
-        "?ji_00006e2c@@YAXXZ"
+        "?ji_00006e2c@@YAXXZ",
+        "DefWindowProcW",
+        "_DefWindowProcW"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -11196,7 +11204,9 @@
       "parent": "0x007BA8FC",
       "object": "O00006E6E",
       "accepted_names": [
-        "?ji_00006e6e@@YAXXZ"
+        "?ji_00006e6e@@YAXXZ",
+        "LoadImageA",
+        "_LoadImageA"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -954201,7 +954211,8 @@
       "parent": null,
       "object": "O0040FD38",
       "accepted_names": [
-        "?runInit@WindowLayout@@QAEXPAX@Z"
+        "?runInit@WindowLayout@@QAEXPAX@Z",
+        "?runInit@WindowLayout@@UAEXPAX@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1509573,7 +1509584,8 @@
       "parent": "0x007BA6E0",
       "object": "unknown",
       "accepted_names": [
-        "?ji_00628ff0@@YAXXZ"
+        "?ji_00628ff0@@YAXXZ",
+        "__except_handler3"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1509745,7 +1509757,8 @@
       "parent": "0x007BA6D8",
       "object": "O0062909A",
       "accepted_names": [
-        "?ji_0062909a@@YAXXZ"
+        "?ji_0062909a@@YAXXZ",
+        "_abs"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1509870,7 +1509883,9 @@
       "parent": "0x007BA6D0",
       "object": "O00629176",
       "accepted_names": [
-        "?ji_00629176@@YAXXZ"
+        "?ji_00629176@@YAXXZ",
+        "__mbscpy",
+        "_strcpy"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1509920,7 +1509935,8 @@
       "parent": "0x007BA6C8",
       "object": "O00629182",
       "accepted_names": [
-        "?ji_00629182@@YAXXZ"
+        "?ji_00629182@@YAXXZ",
+        "___CxxFrameHandler"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1509993,7 +1510009,8 @@
       "parent": "0x007BA6C4",
       "object": "O006291A8",
       "accepted_names": [
-        "?ji_006291a8@@YAXXZ"
+        "?ji_006291a8@@YAXXZ",
+        "_memcpy"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510043,7 +1510060,8 @@
       "parent": "0x007BA6BC",
       "object": "O006291B4",
       "accepted_names": [
-        "?ji_006291b4@@YAXXZ"
+        "?ji_006291b4@@YAXXZ",
+        "_sprintf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510093,7 +1510111,8 @@
       "parent": "0x007BA6B4",
       "object": "O006291C0",
       "accepted_names": [
-        "?ji_006291c0@@YAXXZ"
+        "?ji_006291c0@@YAXXZ",
+        "_strtoul"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510218,7 +1510237,8 @@
       "parent": "0x007BA6A8",
       "object": "O0062920A",
       "accepted_names": [
-        "?ji_0062920a@@YAXXZ"
+        "?ji_0062920a@@YAXXZ",
+        "_cos"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510243,7 +1510263,8 @@
       "parent": "0x007BA6A4",
       "object": "O00629210",
       "accepted_names": [
-        "?ji_00629210@@YAXXZ"
+        "?ji_00629210@@YAXXZ",
+        "_fabs"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510268,7 +1510289,8 @@
       "parent": "0x007BA6A0",
       "object": "O00629216",
       "accepted_names": [
-        "?ji_00629216@@YAXXZ"
+        "?ji_00629216@@YAXXZ",
+        "_sin"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510293,7 +1510315,8 @@
       "parent": "0x007BA69C",
       "object": "O0062921C",
       "accepted_names": [
-        "?ji_0062921c@@YAXXZ"
+        "?ji_0062921c@@YAXXZ",
+        "_sqrt"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510539,7 +1510562,8 @@
       "parent": "0x007BA688",
       "object": "O00629506",
       "accepted_names": [
-        "?ji_00629506@@YAXXZ"
+        "?ji_00629506@@YAXXZ",
+        "_memmove"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510758,7 +1510782,8 @@
       "parent": "0x007BA680",
       "object": "unknown",
       "accepted_names": [
-        "?ji_006296da@@YAXXZ"
+        "?ji_006296da@@YAXXZ",
+        "_setlocale"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1510927,7 +1510952,8 @@
       "parent": "0x007BA678",
       "object": "O006297C0",
       "accepted_names": [
-        "?ji_006297c0@@YAXXZ"
+        "?ji_006297c0@@YAXXZ",
+        "__finite"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510952,7 +1510978,8 @@
       "parent": "0x007BA674",
       "object": "O006297C6",
       "accepted_names": [
-        "?ji_006297c6@@YAXXZ"
+        "?ji_006297c6@@YAXXZ",
+        "__fpclass"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1510977,7 +1511004,8 @@
       "parent": "0x007BA670",
       "object": "O006297CC",
       "accepted_names": [
-        "?ji_006297cc@@YAXXZ"
+        "?ji_006297cc@@YAXXZ",
+        "__copysign"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511002,7 +1511030,8 @@
       "parent": "0x007BA66C",
       "object": "O006297D2",
       "accepted_names": [
-        "?ji_006297d2@@YAXXZ"
+        "?ji_006297d2@@YAXXZ",
+        "__isnan"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511027,7 +1511056,8 @@
       "parent": "0x007BA668",
       "object": "O006297D8",
       "accepted_names": [
-        "?ji_006297d8@@YAXXZ"
+        "?ji_006297d8@@YAXXZ",
+        "__ecvt"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511052,7 +1511082,8 @@
       "parent": "0x007BA664",
       "object": "O006297DE",
       "accepted_names": [
-        "?ji_006297de@@YAXXZ"
+        "?ji_006297de@@YAXXZ",
+        "__fcvt"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511102,7 +1511133,8 @@
       "parent": "0x007BA65C",
       "object": "O006297EA",
       "accepted_names": [
-        "?ji_006297ea@@YAXXZ"
+        "?ji_006297ea@@YAXXZ",
+        "_realloc"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511327,7 +1511359,8 @@
       "parent": "0x007BA638",
       "object": "O00629820",
       "accepted_names": [
-        "?ji_00629820@@YAXXZ"
+        "?ji_00629820@@YAXXZ",
+        "_fgetc"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511352,7 +1511385,8 @@
       "parent": "0x007BA634",
       "object": "O00629826",
       "accepted_names": [
-        "?ji_00629826@@YAXXZ"
+        "?ji_00629826@@YAXXZ",
+        "_fputc"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511552,7 +1511586,8 @@
       "parent": "0x007BA610",
       "object": "O00629856",
       "accepted_names": [
-        "?ji_00629856@Ji_exception@@QAEXXZ"
+        "?ji_00629856@Ji_exception@@QAEXXZ",
+        "??1exception@@UAE@XZ"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511652,7 +1511687,8 @@
       "parent": "0x007BA600",
       "object": "O0062986E",
       "accepted_names": [
-        "?ji_0062986e@Ji_exception@@QAEXXZ"
+        "?ji_0062986e@Ji_exception@@QAEXXZ",
+        "??0exception@@QAE@XZ"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511777,7 +1511813,9 @@
       "parent": "0x007BA5E8",
       "object": "O0062988C",
       "accepted_names": [
-        "?ji_0062988c@@YAXXZ"
+        "?ji_0062988c@@YAXXZ",
+        "__mbscat",
+        "_strcat"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511802,7 +1511840,8 @@
       "parent": "0x007BA5E4",
       "object": "O00629892",
       "accepted_names": [
-        "?ji_00629892@@YAXXZ"
+        "?ji_00629892@@YAXXZ",
+        "_sscanf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511927,7 +1511966,8 @@
       "parent": "0x007BA5D0",
       "object": "O006298B0",
       "accepted_names": [
-        "?ji_006298b0@@YAXXZ"
+        "?ji_006298b0@@YAXXZ",
+        "__CIacos"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1511952,7 +1511992,8 @@
       "parent": "0x007BA5CC",
       "object": "O006298B6",
       "accepted_names": [
-        "?ji_006298b6@@YAXXZ"
+        "?ji_006298b6@@YAXXZ",
+        "__CIasin"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512002,7 +1512043,8 @@
       "parent": "0x007BA5C4",
       "object": "O006298C2",
       "accepted_names": [
-        "?ji_006298c2@@YAXXZ"
+        "?ji_006298c2@@YAXXZ",
+        "_fprintf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512027,7 +1512069,8 @@
       "parent": "0x007BA5C0",
       "object": "O006298C8",
       "accepted_names": [
-        "?ji_006298c8@@YAXXZ"
+        "?ji_006298c8@@YAXXZ",
+        "__snprintf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512152,7 +1512195,8 @@
       "parent": "0x007BA5AC",
       "object": "O006298E6",
       "accepted_names": [
-        "?ji_006298e6@@YAHPAGIPBGPAD@Z"
+        "?ji_006298e6@@YAHPAGIPBGPAD@Z",
+        "?vswprintf@@YAHPAGIPBGPAD@Z"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512202,7 +1512246,8 @@
       "parent": "0x007BA5A4",
       "object": "O006298F2",
       "accepted_names": [
-        "?ji_006298f2@@YAP6AXIPAU_EXCEPTION_POINTERS@@@ZP6AXI0@Z@Z"
+        "?ji_006298f2@@YAP6AXIPAU_EXCEPTION_POINTERS@@@ZP6AXI0@Z@Z",
+        "?_set_se_translator@@YAP6AXIPAU_EXCEPTION_POINTERS@@@ZP6AXI0@Z@Z"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512302,7 +1512347,8 @@
       "parent": "0x007BA594",
       "object": "O0062990A",
       "accepted_names": [
-        "?ji_0062990a@@YAXXZ"
+        "?ji_0062990a@@YAXXZ",
+        "__i64toa"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512327,7 +1512373,8 @@
       "parent": "0x007BA590",
       "object": "O00629910",
       "accepted_names": [
-        "?ji_00629910@@YAXXZ"
+        "?ji_00629910@@YAXXZ",
+        "__ui64toa"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512452,7 +1512499,8 @@
       "parent": "0x007BA57C",
       "object": "O0062992E",
       "accepted_names": [
-        "?ji_0062992e@@YAXXZ"
+        "?ji_0062992e@@YAXXZ",
+        "_atan2"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512477,7 +1512525,8 @@
       "parent": "0x007BA578",
       "object": "O00629934",
       "accepted_names": [
-        "?ji_00629934@@YAXXZ"
+        "?ji_00629934@@YAXXZ",
+        "_ceil"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512502,7 +1512551,8 @@
       "parent": "0x007BA574",
       "object": "O0062993A",
       "accepted_names": [
-        "?ji_0062993a@@YAXXZ"
+        "?ji_0062993a@@YAXXZ",
+        "_tan"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512527,7 +1512577,8 @@
       "parent": "0x007BA570",
       "object": "O00629940",
       "accepted_names": [
-        "?ji_00629940@@YAXXZ"
+        "?ji_00629940@@YAXXZ",
+        "_floor"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512552,7 +1512603,8 @@
       "parent": "0x007BA56C",
       "object": "O00629946",
       "accepted_names": [
-        "?ji_00629946@@YAXXZ"
+        "?ji_00629946@@YAXXZ",
+        "__splitpath"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512602,7 +1512654,8 @@
       "parent": "0x007BA564",
       "object": "O00629952",
       "accepted_names": [
-        "?ji_00629952@@YAXXZ"
+        "?ji_00629952@@YAXXZ",
+        "_abs"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -1512627,7 +1512680,8 @@
       "parent": "0x007BA560",
       "object": "O00629958",
       "accepted_names": [
-        "?ji_00629958@@YAXXZ"
+        "?ji_00629958@@YAXXZ",
+        "_exp"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512677,7 +1512731,8 @@
       "parent": "0x007BA558",
       "object": "O00629964",
       "accepted_names": [
-        "?ji_00629964@@YAXXZ"
+        "?ji_00629964@@YAXXZ",
+        "_acos"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512702,7 +1512757,8 @@
       "parent": "0x007BA554",
       "object": "O0062996A",
       "accepted_names": [
-        "?ji_0062996a@@YAXXZ"
+        "?ji_0062996a@@YAXXZ",
+        "_fmod"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512777,7 +1512833,8 @@
       "parent": "0x007BA548",
       "object": "O0062997C",
       "accepted_names": [
-        "?ji_0062997c@@YAXXZ"
+        "?ji_0062997c@@YAXXZ",
+        "_log10"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1512927,7 +1512984,8 @@
       "parent": "0x007BA530",
       "object": "O006299A0",
       "accepted_names": [
-        "?ji_006299a0@@YAXXZ"
+        "?ji_006299a0@@YAXXZ",
+        "__CIpow"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513002,7 +1513060,8 @@
       "parent": "0x007BA524",
       "object": "O006299B2",
       "accepted_names": [
-        "?ji_006299b2@@YAXXZ"
+        "?ji_006299b2@@YAXXZ",
+        "__makepath"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513027,7 +1513086,8 @@
       "parent": "0x007BA520",
       "object": "O006299B8",
       "accepted_names": [
-        "?ji_006299b8@Ji_exception@@QBEPBDXZ"
+        "?ji_006299b8@Ji_exception@@QBEPBDXZ",
+        "?what@exception@@UBEPBDXZ"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513052,7 +1513112,8 @@
       "parent": "0x007BA51C",
       "object": "O006299BE",
       "accepted_names": [
-        "?ji_006299be@Ji_exception@@QAEXABVexception@@@Z"
+        "?ji_006299be@Ji_exception@@QAEXABVexception@@@Z",
+        "??0exception@@QAE@ABV0@@Z"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513102,7 +1513163,8 @@
       "parent": "0x007BA518",
       "object": "O00629A2A",
       "accepted_names": [
-        "?ji_00629a2a@@YAXXZ"
+        "?ji_00629a2a@@YAXXZ",
+        "__strcmpi"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513152,7 +1513214,8 @@
       "parent": "0x007BA510",
       "object": "O00629A36",
       "accepted_names": [
-        "?ji_00629a36@@YAXXZ"
+        "?ji_00629a36@@YAXXZ",
+        "__CIfmod"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513277,7 +1513340,8 @@
       "parent": "0x007BA4FC",
       "object": "O00629A54",
       "accepted_names": [
-        "?ji_00629a54@@YAXXZ"
+        "?ji_00629a54@@YAXXZ",
+        "_pow"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513377,7 +1513441,8 @@
       "parent": "0x007BA4EC",
       "object": "O00629A6C",
       "accepted_names": [
-        "?ji_00629a6c@@YAXXZ"
+        "?ji_00629a6c@@YAXXZ",
+        "__wsplitpath"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513602,7 +1513667,8 @@
       "parent": "0x007BA4C8",
       "object": "O00629AA2",
       "accepted_names": [
-        "?ji_00629aa2@@YAXXZ"
+        "?ji_00629aa2@@YAXXZ",
+        "_fgetc"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -1513627,7 +1513693,8 @@
       "parent": "0x007BA4C4",
       "object": "O00629AA8",
       "accepted_names": [
-        "?ji_00629aa8@@YAXXZ"
+        "?ji_00629aa8@@YAXXZ",
+        "_fputc"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -1513677,7 +1513744,8 @@
       "parent": "0x007BA4BC",
       "object": "O00629AB4",
       "accepted_names": [
-        "?ji_00629ab4@@YAXXZ"
+        "?ji_00629ab4@@YAXXZ",
+        "_fwprintf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1513877,7 +1513945,8 @@
       "parent": "0x007BA4A0",
       "object": "O00629AE4",
       "accepted_names": [
-        "?ji_00629ae4@@YAXXZ"
+        "?ji_00629ae4@@YAXXZ",
+        "_atan"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514002,7 +1514071,8 @@
       "parent": "0x007BA48C",
       "object": "O00629B02",
       "accepted_names": [
-        "?ji_00629b02@@YAXXZ"
+        "?ji_00629b02@@YAXXZ",
+        "_swprintf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514027,7 +1514097,8 @@
       "parent": "0x007BA488",
       "object": "O00629B08",
       "accepted_names": [
-        "?ji_00629b08@@YAXXZ"
+        "?ji_00629b08@@YAXXZ",
+        "__gcvt"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514052,7 +1514123,8 @@
       "parent": "0x007BA484",
       "object": "O00629B0E",
       "accepted_names": [
-        "?ji_00629b0e@@YAXXZ"
+        "?ji_00629b0e@@YAXXZ",
+        "_log"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514077,7 +1514149,8 @@
       "parent": "0x007BA480",
       "object": "O00629B14",
       "accepted_names": [
-        "?ji_00629b14@@YAXXZ"
+        "?ji_00629b14@@YAXXZ",
+        "_printf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514127,7 +1514200,8 @@
       "parent": "0x007BA3F8",
       "object": "O00629B20",
       "accepted_names": [
-        "?ji_00629b20@@YAXXZ"
+        "?ji_00629b20@@YAXXZ",
+        "__open"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514202,7 +1514276,8 @@
       "parent": "0x007BA404",
       "object": "O00629B32",
       "accepted_names": [
-        "?ji_00629b32@@YAXXZ"
+        "?ji_00629b32@@YAXXZ",
+        "__wopen"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514327,7 +1514402,8 @@
       "parent": "0x007BA418",
       "object": "O00629B50",
       "accepted_names": [
-        "?ji_00629b50@@YAXXZ"
+        "?ji_00629b50@@YAXXZ",
+        "_clock"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514352,7 +1514428,8 @@
       "parent": "0x007BA41C",
       "object": "O00629B56",
       "accepted_names": [
-        "?ji_00629b56@@YAXXZ"
+        "?ji_00629b56@@YAXXZ",
+        "__beginthreadex"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514427,7 +1514504,8 @@
       "parent": "0x007BA428",
       "object": "O00629B68",
       "accepted_names": [
-        "?ji_00629b68@@YAXXZ"
+        "?ji_00629b68@@YAXXZ",
+        "_bsearch"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514452,7 +1514530,8 @@
       "parent": "0x007BA42C",
       "object": "O00629B6E",
       "accepted_names": [
-        "?ji_00629b6e@@YAXXZ"
+        "?ji_00629b6e@@YAXXZ",
+        "_isxdigit"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514598,7 +1514677,8 @@
       "parent": "0x007BA434",
       "object": "O00629BBA",
       "accepted_names": [
-        "?ji_00629bba@Ji_type_info@@QAEXXZ"
+        "?ji_00629bba@Ji_type_info@@QAEXXZ",
+        "??1type_info@@UAE@XZ"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514623,7 +1514703,8 @@
       "parent": "0x007BA438",
       "object": "O00629BC0",
       "accepted_names": [
-        "?ji_00629bc0@@YAXXZ"
+        "?ji_00629bc0@@YAXXZ",
+        "?terminate@@YAXXZ"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514798,7 +1514879,8 @@
       "parent": "0x007BA45C",
       "object": "O00629BEA",
       "accepted_names": [
-        "?ji_00629bea@@YAXXZ"
+        "?ji_00629bea@@YAXXZ",
+        "___getmainargs"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514925,7 +1515007,8 @@
       "parent": "0x007BA464",
       "object": "O00629C90",
       "accepted_names": [
-        "?ji_00629c90@@YAXXZ"
+        "?ji_00629c90@@YAXXZ",
+        "___setusermatherr"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514950,7 +1515033,8 @@
       "parent": "0x007BA46C",
       "object": "O00629C96",
       "accepted_names": [
-        "?ji_00629c96@@YAXXZ"
+        "?ji_00629c96@@YAXXZ",
+        "___p__commode"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1514975,7 +1515059,8 @@
       "parent": "0x007BA470",
       "object": "O00629C9C",
       "accepted_names": [
-        "?ji_00629c9c@@YAXXZ"
+        "?ji_00629c9c@@YAXXZ",
+        "___p__fmode"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515000,7 +1515085,8 @@
       "parent": "0x007BA474",
       "object": "O00629CA2",
       "accepted_names": [
-        "?ji_00629ca2@@YAXXZ"
+        "?ji_00629ca2@@YAXXZ",
+        "___set_app_type"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515075,7 +1515161,9 @@
       "parent": "0x007BA070",
       "object": "unknown",
       "accepted_names": [
-        "?ji_00629d14@@YAXXZ"
+        "?ji_00629d14@@YAXXZ",
+        "InitCommonControls",
+        "_InitCommonControls"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1515100,7 +1515188,8 @@
       "parent": "0x007BAAC4",
       "object": "O00629D1A",
       "accepted_names": [
-        "_ji_00629d1a@0"
+        "_ji_00629d1a@0",
+        "_AIL_lock_mutex@0"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515125,7 +1515214,8 @@
       "parent": "0x007BAAC0",
       "object": "O00629D20",
       "accepted_names": [
-        "_ji_00629d20@0"
+        "_ji_00629d20@0",
+        "_AIL_unlock_mutex@0"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515150,7 +1515240,8 @@
       "parent": "0x007BAABC",
       "object": "O00629D26",
       "accepted_names": [
-        "_ji_00629d26@4"
+        "_ji_00629d26@4",
+        "_AIL_start_sample@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515175,7 +1515266,8 @@
       "parent": "0x007BAAB8",
       "object": "O00629D2C",
       "accepted_names": [
-        "_ji_00629d2c@4"
+        "_ji_00629d2c@4",
+        "_AIL_start_3D_sample@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515200,7 +1515292,8 @@
       "parent": "0x007BAAB4",
       "object": "O00629D32",
       "accepted_names": [
-        "_ji_00629d32@4"
+        "_ji_00629d32@4",
+        "_AIL_stop_sample@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515225,7 +1515318,8 @@
       "parent": "0x007BAAB0",
       "object": "O00629D38",
       "accepted_names": [
-        "_ji_00629d38@4"
+        "_ji_00629d38@4",
+        "_AIL_stop_3D_sample@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515250,7 +1515344,8 @@
       "parent": "0x007BAAAC",
       "object": "O00629D3E",
       "accepted_names": [
-        "_ji_00629d3e@4"
+        "_ji_00629d3e@4",
+        "_AIL_sample_position@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515275,7 +1515370,8 @@
       "parent": "0x007BAAA8",
       "object": "O00629D44",
       "accepted_names": [
-        "_ji_00629d44@4"
+        "_ji_00629d44@4",
+        "_AIL_3D_sample_offset@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515300,7 +1515396,8 @@
       "parent": "0x007BAAA4",
       "object": "O00629D4A",
       "accepted_names": [
-        "_ji_00629d4a@8"
+        "_ji_00629d4a@8",
+        "_AIL_set_sample_loop_count@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515325,7 +1515422,8 @@
       "parent": "0x007BAAA0",
       "object": "O00629D50",
       "accepted_names": [
-        "_ji_00629d50@8"
+        "_ji_00629d50@8",
+        "_AIL_set_3D_sample_loop_count@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515350,7 +1515448,8 @@
       "parent": "0x007BAA9C",
       "object": "O00629D56",
       "accepted_names": [
-        "_ji_00629d56@4"
+        "_ji_00629d56@4",
+        "_AIL_sample_status@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515375,7 +1515474,8 @@
       "parent": "0x007BAA98",
       "object": "O00629D5C",
       "accepted_names": [
-        "_ji_00629d5c@4"
+        "_ji_00629d5c@4",
+        "_AIL_3D_sample_status@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515400,7 +1515500,8 @@
       "parent": "0x007BAA94",
       "object": "O00629D62",
       "accepted_names": [
-        "_ji_00629d62@8"
+        "_ji_00629d62@8",
+        "_AIL_set_digital_master_room_type@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515425,7 +1515526,8 @@
       "parent": "0x007BAA90",
       "object": "O00629D68",
       "accepted_names": [
-        "_ji_00629d68@8"
+        "_ji_00629d68@8",
+        "_AIL_set_3D_room_type@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515450,7 +1515552,8 @@
       "parent": "0x007BAA8C",
       "object": "O00629D6E",
       "accepted_names": [
-        "_ji_00629d6e@12"
+        "_ji_00629d6e@12",
+        "_AIL_enumerate_3D_providers@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515475,7 +1515578,8 @@
       "parent": "0x007BAA88",
       "object": "O00629D74",
       "accepted_names": [
-        "_ji_00629d74@12"
+        "_ji_00629d74@12",
+        "_AIL_enumerate_filters@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515500,7 +1515604,8 @@
       "parent": "0x007BAB68",
       "object": "O00629D7A",
       "accepted_names": [
-        "_ji_00629d7a@0"
+        "_ji_00629d7a@0",
+        "_AIL_serve@0"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515525,7 +1515630,8 @@
       "parent": "0x007BAB64",
       "object": "O00629D80",
       "accepted_names": [
-        "_ji_00629d80@8"
+        "_ji_00629d80@8",
+        "_AIL_set_preference@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515550,7 +1515656,8 @@
       "parent": "0x007BAB60",
       "object": "O00629D86",
       "accepted_names": [
-        "_ji_00629d86@4"
+        "_ji_00629d86@4",
+        "_AIL_get_preference@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515575,7 +1515682,8 @@
       "parent": "0x007BAB08",
       "object": "O00629D8C",
       "accepted_names": [
-        "_ji_00629d8c@16"
+        "_ji_00629d8c@16",
+        "_AIL_set_3D_position@16"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515600,7 +1515708,8 @@
       "parent": "0x007BAB04",
       "object": "O00629D92",
       "accepted_names": [
-        "_ji_00629d92@28"
+        "_ji_00629d92@28",
+        "_AIL_set_3D_orientation@28"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515625,7 +1515734,8 @@
       "parent": "0x007BAB00",
       "object": "O00629D98",
       "accepted_names": [
-        "_ji_00629d98@4"
+        "_ji_00629d98@4",
+        "_AIL_3D_room_type@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515650,7 +1515760,8 @@
       "parent": "0x007BABD0",
       "object": "O00629D9E",
       "accepted_names": [
-        "_ji_00629d9e@12"
+        "_ji_00629d9e@12",
+        "_AIL_set_sample_reverb_levels@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515675,7 +1515786,8 @@
       "parent": "0x007BAAFC",
       "object": "O00629DA4",
       "accepted_names": [
-        "_ji_00629da4@8"
+        "_ji_00629da4@8",
+        "_AIL_set_3D_sample_effects_level@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515700,7 +1515812,8 @@
       "parent": "0x007BAAF8",
       "object": "O00629DAA",
       "accepted_names": [
-        "_ji_00629daa@4"
+        "_ji_00629daa@4",
+        "_AIL_resume_sample@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515725,7 +1515838,8 @@
       "parent": "0x007BAAF4",
       "object": "O00629DB0",
       "accepted_names": [
-        "_ji_00629db0@4"
+        "_ji_00629db0@4",
+        "_AIL_resume_3D_sample@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515750,7 +1515864,8 @@
       "parent": "0x007BAAF0",
       "object": "O00629DB6",
       "accepted_names": [
-        "_ji_00629db6@4"
+        "_ji_00629db6@4",
+        "_AIL_close_3D_provider@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515775,7 +1515890,8 @@
       "parent": "0x007BAAEC",
       "object": "O00629DBC",
       "accepted_names": [
-        "_ji_00629dbc@4"
+        "_ji_00629dbc@4",
+        "_AIL_close_3D_listener@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515800,7 +1515916,8 @@
       "parent": "0x007BAAE8",
       "object": "O00629DC2",
       "accepted_names": [
-        "_ji_00629dc2@8"
+        "_ji_00629dc2@8",
+        "_AIL_set_3D_speaker_type@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515825,7 +1515942,8 @@
       "parent": "0x007BAAE4",
       "object": "O00629DC8",
       "accepted_names": [
-        "_ji_00629dc8@4"
+        "_ji_00629dc8@4",
+        "_AIL_open_3D_listener@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515850,7 +1515968,8 @@
       "parent": "0x007BAAE0",
       "object": "O00629DCE",
       "accepted_names": [
-        "_ji_00629dce@8"
+        "_ji_00629dce@8",
+        "_AIL_register_3D_EOS_callback@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515875,7 +1515994,8 @@
       "parent": "0x007BAADC",
       "object": "O00629DD4",
       "accepted_names": [
-        "_ji_00629dd4@8"
+        "_ji_00629dd4@8",
+        "_AIL_register_EOS_callback@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515900,7 +1516020,8 @@
       "parent": "0x007BAAD8",
       "object": "O00629DDA",
       "accepted_names": [
-        "_ji_00629dda@4"
+        "_ji_00629dda@4",
+        "_AIL_release_sample_handle@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515925,7 +1516046,8 @@
       "parent": "0x007BAAD4",
       "object": "O00629DE0",
       "accepted_names": [
-        "_ji_00629de0@4"
+        "_ji_00629de0@4",
+        "_AIL_release_3D_sample_handle@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515950,7 +1516072,8 @@
       "parent": "0x007BAAD0",
       "object": "O00629DE6",
       "accepted_names": [
-        "_ji_00629de6@8"
+        "_ji_00629de6@8",
+        "_AIL_set_3D_sample_occlusion@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1515975,7 +1516098,8 @@
       "parent": "0x007BAACC",
       "object": "O00629DEC",
       "accepted_names": [
-        "_ji_00629dec@4"
+        "_ji_00629dec@4",
+        "_AIL_close_stream@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516000,7 +1516124,8 @@
       "parent": "0x007BAAC8",
       "object": "O00629DF2",
       "accepted_names": [
-        "_ji_00629df2@12"
+        "_ji_00629df2@12",
+        "_AIL_stream_ms_position@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516025,7 +1516150,8 @@
       "parent": "0x007BAA80",
       "object": "O00629DF8",
       "accepted_names": [
-        "_ji_00629df8@12"
+        "_ji_00629df8@12",
+        "_AIL_open_stream@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516050,7 +1516176,8 @@
       "parent": "0x007BAA84",
       "object": "O00629DFE",
       "accepted_names": [
-        "_ji_00629dfe@12"
+        "_ji_00629dfe@12",
+        "_AIL_set_3D_user_data@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516075,7 +1516202,8 @@
       "parent": "0x007BAB0C",
       "object": "O00629E04",
       "accepted_names": [
-        "_ji_00629e04@4"
+        "_ji_00629e04@4",
+        "_AIL_allocate_3D_sample_handle@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516100,7 +1516228,8 @@
       "parent": "0x007BAB10",
       "object": "O00629E0A",
       "accepted_names": [
-        "_ji_00629e0a@12"
+        "_ji_00629e0a@12",
+        "_AIL_set_sample_user_data@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516125,7 +1516254,8 @@
       "parent": "0x007BAB14",
       "object": "O00629E10",
       "accepted_names": [
-        "_ji_00629e10@4"
+        "_ji_00629e10@4",
+        "_AIL_init_sample@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516150,7 +1516280,8 @@
       "parent": "0x007BAB18",
       "object": "O00629E16",
       "accepted_names": [
-        "_ji_00629e16@4"
+        "_ji_00629e16@4",
+        "_AIL_allocate_sample_handle@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516175,7 +1516306,8 @@
       "parent": "0x007BAB1C",
       "object": "O00629E1C",
       "accepted_names": [
-        "_ji_00629e1c@12"
+        "_ji_00629e1c@12",
+        "_AIL_set_sample_volume_pan@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516200,7 +1516332,8 @@
       "parent": "0x007BAB38",
       "object": "O00629E22",
       "accepted_names": [
-        "_ji_00629e22@12"
+        "_ji_00629e22@12",
+        "_AIL_sample_volume_pan@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516225,7 +1516358,8 @@
       "parent": "0x007BAB3C",
       "object": "O00629E28",
       "accepted_names": [
-        "_ji_00629e28@8"
+        "_ji_00629e28@8",
+        "_AIL_set_3D_sample_volume@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516250,7 +1516384,8 @@
       "parent": "0x007BAB40",
       "object": "O00629E2E",
       "accepted_names": [
-        "_ji_00629e2e@12"
+        "_ji_00629e2e@12",
+        "_AIL_set_filter_sample_preference@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516275,7 +1516410,8 @@
       "parent": "0x007BAB44",
       "object": "O00629E34",
       "accepted_names": [
-        "_ji_00629e34@12"
+        "_ji_00629e34@12",
+        "_AIL_set_sample_processor@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516300,7 +1516436,8 @@
       "parent": "0x007BAB48",
       "object": "O00629E3A",
       "accepted_names": [
-        "_ji_00629e3a@8"
+        "_ji_00629e3a@8",
+        "_AIL_set_sample_playback_rate@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516325,7 +1516462,8 @@
       "parent": "0x007BAB4C",
       "object": "O00629E40",
       "accepted_names": [
-        "_ji_00629e40@4"
+        "_ji_00629e40@4",
+        "_AIL_sample_playback_rate@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516350,7 +1516488,8 @@
       "parent": "0x007BAB50",
       "object": "O00629E46",
       "accepted_names": [
-        "_ji_00629e46@8"
+        "_ji_00629e46@8",
+        "_AIL_set_3D_sample_playback_rate@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516375,7 +1516514,8 @@
       "parent": "0x007BAB54",
       "object": "O00629E4C",
       "accepted_names": [
-        "_ji_00629e4c@4"
+        "_ji_00629e4c@4",
+        "_AIL_3D_sample_playback_rate@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516400,7 +1516540,8 @@
       "parent": "0x007BAB58",
       "object": "O00629E52",
       "accepted_names": [
-        "_ji_00629e52@12"
+        "_ji_00629e52@12",
+        "_AIL_set_3D_sample_distances@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516425,7 +1516566,8 @@
       "parent": "0x007BAB5C",
       "object": "O00629E58",
       "accepted_names": [
-        "_ji_00629e58@12"
+        "_ji_00629e58@12",
+        "_AIL_set_sample_file@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516450,7 +1516592,8 @@
       "parent": "0x007BAB6C",
       "object": "O00629E5E",
       "accepted_names": [
-        "_ji_00629e5e@8"
+        "_ji_00629e5e@8",
+        "_AIL_set_3D_sample_file@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516475,7 +1516618,8 @@
       "parent": "0x007BAB70",
       "object": "O00629E64",
       "accepted_names": [
-        "_ji_00629e64@0"
+        "_ji_00629e64@0",
+        "_AIL_ms_count@0"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516500,7 +1516644,8 @@
       "parent": "0x007BAB74",
       "object": "O00629E6A",
       "accepted_names": [
-        "_ji_00629e6a@0"
+        "_ji_00629e6a@0",
+        "_AIL_shutdown@0"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516525,7 +1516670,8 @@
       "parent": "0x007BAB78",
       "object": "O00629E70",
       "accepted_names": [
-        "_ji_00629e70@0"
+        "_ji_00629e70@0",
+        "_AIL_quick_shutdown@0"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516550,7 +1516696,8 @@
       "parent": "0x007BAB7C",
       "object": "O00629E76",
       "accepted_names": [
-        "_ji_00629e76@8"
+        "_ji_00629e76@8",
+        "_AIL_set_3D_rolloff_factor@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516575,7 +1516722,8 @@
       "parent": "0x007BAB80",
       "object": "O00629E7C",
       "accepted_names": [
-        "_ji_00629e7c@4"
+        "_ji_00629e7c@4",
+        "_AIL_open_3D_provider@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516600,7 +1516748,8 @@
       "parent": "0x007BAB84",
       "object": "O00629E82",
       "accepted_names": [
-        "_ji_00629e82@12"
+        "_ji_00629e82@12",
+        "_AIL_get_DirectSound_info@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516625,7 +1516774,8 @@
       "parent": "0x007BAB88",
       "object": "O00629E88",
       "accepted_names": [
-        "_ji_00629e88@12"
+        "_ji_00629e88@12",
+        "_AIL_set_sample_address@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516650,7 +1516800,8 @@
       "parent": "0x007BAB8C",
       "object": "O00629E8E",
       "accepted_names": [
-        "_ji_00629e8e@12"
+        "_ji_00629e8e@12",
+        "_AIL_set_sample_type@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516675,7 +1516826,8 @@
       "parent": "0x007BAB90",
       "object": "O00629E94",
       "accepted_names": [
-        "_ji_00629e94@8"
+        "_ji_00629e94@8",
+        "_AIL_set_3D_sample_info@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516700,7 +1516852,8 @@
       "parent": "0x007BAB94",
       "object": "O00629E9A",
       "accepted_names": [
-        "_ji_00629e9a@12"
+        "_ji_00629e9a@12",
+        "_AIL_quick_handles@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516725,7 +1516878,8 @@
       "parent": "0x007BAB98",
       "object": "O00629EA0",
       "accepted_names": [
-        "_ji_00629ea0@20"
+        "_ji_00629ea0@20",
+        "_AIL_quick_startup@20"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516750,7 +1516904,8 @@
       "parent": "0x007BAB9C",
       "object": "O00629EA6",
       "accepted_names": [
-        "_ji_00629ea6@0"
+        "_ji_00629ea6@0",
+        "_AIL_startup@0"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516775,7 +1516930,8 @@
       "parent": "0x007BABA0",
       "object": "O00629EAC",
       "accepted_names": [
-        "_ji_00629eac@4"
+        "_ji_00629eac@4",
+        "_AIL_set_redist_directory@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516800,7 +1516956,8 @@
       "parent": "0x007BABA4",
       "object": "O00629EB2",
       "accepted_names": [
-        "_ji_00629eb2@16"
+        "_ji_00629eb2@16",
+        "_AIL_set_file_callbacks@16"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516825,7 +1516982,8 @@
       "parent": "0x007BABA8",
       "object": "O00629EB8",
       "accepted_names": [
-        "_ji_00629eb8@12"
+        "_ji_00629eb8@12",
+        "_AIL_decompress_ADPCM@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516850,7 +1517008,8 @@
       "parent": "0x007BABAC",
       "object": "O00629EBE",
       "accepted_names": [
-        "_ji_00629ebe@8"
+        "_ji_00629ebe@8",
+        "_AIL_WAV_info@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516875,7 +1517034,8 @@
       "parent": "0x007BABB0",
       "object": "O00629EC4",
       "accepted_names": [
-        "_ji_00629ec4@4"
+        "_ji_00629ec4@4",
+        "_AIL_stream_loop_count@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516900,7 +1517060,8 @@
       "parent": "0x007BABB4",
       "object": "O00629ECA",
       "accepted_names": [
-        "_ji_00629eca@4"
+        "_ji_00629eca@4",
+        "_AIL_mem_free_lock@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516925,7 +1517086,8 @@
       "parent": "0x007BABB8",
       "object": "O00629ED0",
       "accepted_names": [
-        "_ji_00629ed0@8"
+        "_ji_00629ed0@8",
+        "_AIL_stream_user_data@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516950,7 +1517112,8 @@
       "parent": "0x007BABBC",
       "object": "O00629ED6",
       "accepted_names": [
-        "_ji_00629ed6@12"
+        "_ji_00629ed6@12",
+        "_AIL_set_stream_user_data@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1516975,7 +1517138,8 @@
       "parent": "0x007BABC0",
       "object": "O00629EDC",
       "accepted_names": [
-        "_ji_00629edc@8"
+        "_ji_00629edc@8",
+        "_AIL_service_stream@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517000,7 +1517164,8 @@
       "parent": "0x007BABC4",
       "object": "O00629EE2",
       "accepted_names": [
-        "_ji_00629ee2@4"
+        "_ji_00629ee2@4",
+        "_AIL_start_stream@4"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517025,7 +1517190,8 @@
       "parent": "0x007BABC8",
       "object": "O00629EE8",
       "accepted_names": [
-        "_ji_00629ee8@8"
+        "_ji_00629ee8@8",
+        "_AIL_pause_stream@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517050,7 +1517216,8 @@
       "parent": "0x007BABCC",
       "object": "O00629EEE",
       "accepted_names": [
-        "_ji_00629eee@8"
+        "_ji_00629eee@8",
+        "_AIL_set_stream_playback_rate@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517075,7 +1517242,8 @@
       "parent": "0x007BAB34",
       "object": "O00629EF4",
       "accepted_names": [
-        "_ji_00629ef4@20"
+        "_ji_00629ef4@20",
+        "_AIL_stream_info@20"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517100,7 +1517268,8 @@
       "parent": "0x007BAB30",
       "object": "O00629EFA",
       "accepted_names": [
-        "_ji_00629efa@12"
+        "_ji_00629efa@12",
+        "_AIL_set_stream_volume_pan@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517125,7 +1517294,8 @@
       "parent": "0x007BAB2C",
       "object": "O00629F00",
       "accepted_names": [
-        "_ji_00629f00@12"
+        "_ji_00629f00@12",
+        "_AIL_set_stream_reverb_levels@12"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517150,7 +1517320,8 @@
       "parent": "0x007BAB28",
       "object": "O00629F06",
       "accepted_names": [
-        "_ji_00629f06@8"
+        "_ji_00629f06@8",
+        "_AIL_set_stream_loop_count@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517175,7 +1517346,8 @@
       "parent": "0x007BAB24",
       "object": "O00629F0C",
       "accepted_names": [
-        "_ji_00629f0c@8"
+        "_ji_00629f0c@8",
+        "_AIL_set_stream_ms_position@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1517200,7 +1517372,8 @@
       "parent": "0x007BAB20",
       "object": "O00629F12",
       "accepted_names": [
-        "_ji_00629f12@8"
+        "_ji_00629f12@8",
+        "_AIL_register_stream_callback@8"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1525933,7 +1526106,9 @@
       "object": "O0065477E",
       "accepted_names": [
         "?ji_0065477e@@YAXXZ",
-        "_AVIStreamRelease@4"
+        "_AVIStreamRelease@4",
+        "AVIFileRelease",
+        "_AVIFileRelease"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1525984,7 +1526159,9 @@
       "object": "O0065478A",
       "accepted_names": [
         "?ji_0065478a@@YAXXZ",
-        "_AVIFileRelease@4"
+        "_AVIFileRelease@4",
+        "AVIFileRelease",
+        "_AVIFileRelease"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -1527657,7 +1527834,9 @@
       "parent": "0x007BA924",
       "object": "unknown",
       "accepted_names": [
-        "?ji_00655652@@YAXXZ"
+        "?ji_00655652@@YAXXZ",
+        "WinVerifyTrust",
+        "_WinVerifyTrust"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1527682,7 +1527861,9 @@
       "parent": "0x007BA90C",
       "object": "unknown",
       "accepted_names": [
-        "?ji_00655658@@YAXXZ"
+        "?ji_00655658@@YAXXZ",
+        "InternetCrackUrlA",
+        "_InternetCrackUrlA"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1596413,7 +1596594,9 @@
       "parent": "0x007BA304",
       "object": "O00687F54",
       "accepted_names": [
-        "?ji_00687f54@@YAXXZ"
+        "?ji_00687f54@@YAXXZ",
+        "lstrcpy",
+        "_lstrcpy"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1596438,7 +1596621,9 @@
       "parent": "0x007BA308",
       "object": "O00687F5A",
       "accepted_names": [
-        "?ji_00687f5a@@YAXXZ"
+        "?ji_00687f5a@@YAXXZ",
+        "lstrcpyn",
+        "_lstrcpyn"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1597538,7 +1597723,9 @@
       "parent": "0x007BA7EC",
       "object": "O00688062",
       "accepted_names": [
-        "?ji_00688062@@YAXXZ"
+        "?ji_00688062@@YAXXZ",
+        "wsprintfA",
+        "_wsprintfA"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1597563,7 +1597750,9 @@
       "parent": "0x007BA7E8",
       "object": "O00688068",
       "accepted_names": [
-        "?ji_00688068@@YAXXZ"
+        "?ji_00688068@@YAXXZ",
+        "wvsprintfA",
+        "_wvsprintfA"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1655072,7 +1655261,8 @@
       "parent": "0x007BA688",
       "object": "O006B89A0",
       "accepted_names": [
-        "?ji_006b8a30@@YAXXZ"
+        "?ji_006b8a30@@YAXXZ",
+        "_memmove"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1655543,7 +1655733,8 @@
       "parent": "0x007BA418",
       "object": "O006B89A0",
       "accepted_names": [
-        "?ji_006b8c30@@YAXXZ"
+        "?ji_006b8c30@@YAXXZ",
+        "_clock"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1811490,7 +1811681,8 @@
       "parent": "0x007BA6F4",
       "object": "O0075A596",
       "accepted_names": [
-        "?ji_0075a596@@YAXXZ"
+        "?ji_0075a596@@YAXXZ",
+        "__strcmpi"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -1812192,7 +1812384,8 @@
       "parent": "0x007BA720",
       "object": "O0075AC3E",
       "accepted_names": [
-        "?ji_0075ac3e@@YAXXZ"
+        "?ji_0075ac3e@@YAXXZ",
+        "_fscanf"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1812217,7 +1812410,8 @@
       "parent": "0x007BA724",
       "object": "O0075AC44",
       "accepted_names": [
-        "?ji_0075ac44@@YAXXZ"
+        "?ji_0075ac44@@YAXXZ",
+        "_frexp"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1812242,7 +1812436,8 @@
       "parent": "0x007BA728",
       "object": "O0075AC4A",
       "accepted_names": [
-        "?ji_0075ac4a@@YAXXZ"
+        "?ji_0075ac4a@@YAXXZ",
+        "_ldexp"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
@@ -1812442,7 +1812637,8 @@
       "parent": "0x007BA748",
       "object": "O0075AC7A",
       "accepted_names": [
-        "?ji_0075ac7a@@YAXXZ"
+        "?ji_0075ac7a@@YAXXZ",
+        "__setjmp3"
       ],
       "seed_tier": "L",
       "membership_hypothesis": "hypothesis:name:L"
