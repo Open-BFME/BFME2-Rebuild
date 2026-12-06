@@ -7,6 +7,10 @@
 // Hypothesis rules: hypothesis:cohesion
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DBibBuffer.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
+#include "GameLogic/TerrainLogic.h"
+#include "WWMath/FloatToLong.h"
 #include "WWMath/PlaneClass.h"
 #include "WWMath/wwmath.h"
 #include "WWMath/Matrix4.h"
@@ -29,6 +33,21 @@
 // FUNCTION: BFME2 0x0006652D size=7 name=?get@Rva0006652DDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00066534 size=7 name=?get@Rva00066534DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0006653B size=64 name=?rva0006653B@Rva0006653B@@QAEGHH@Z evidence=?:placeholder tier=A
+// The terrain queries in this file share the same clamped sample lookup.
+UnsignedShort WorldHeightMap::getClippedHeight(Int x, Int y)
+{
+	if (x < 0)
+		x = 0;
+	else if (x >= m_width)
+		x = m_width - 1;
+
+	if (y < 0)
+		y = 0;
+	else if (y >= m_height)
+		y = m_height - 1;
+
+	return m_data[x + y * m_width];
+}
 
 // FUNCTION: BFME2 0x0006657B size=17 name=?rva0006657B@Rva000664F4@@QAEXM@Z evidence=?:placeholder tier=A
 
@@ -51,8 +70,191 @@
 // FUNCTION: BFME2 0x00066A9A size=55 name=?vslot130@BaseHeightMapRenderObjClass@@UAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00066AD1 size=920 name=?isClearLineOfSight@BaseHeightMapRenderObjClass@@QBE_NABVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool BaseHeightMapRenderObjClass::isClearLineOfSight(const Coord3D &start, const Coord3D &end) const
+{
+	if (m_map == NULL)
+		return false;
+
+	const Real cellScale = 1.0f / MAP_XY_FACTOR;
+	Int border = m_map->getBorderSize();
+	Int startX = Float_To_Long(floorf(start.x * cellScale)) + border;
+	Int startY = Float_To_Long(floorf(start.y * cellScale)) + border;
+	Int endX = Float_To_Long(floorf(end.x * cellScale)) + border;
+	Int endY = Float_To_Long(floorf(end.y * cellScale)) + border;
+	Int deltaX = abs(endX - startX);
+	Int deltaY = abs(endY - startY);
+	Int x = startX;
+	Int y = startY;
+	Int xStep1, xStep2, yStep1, yStep2;
+	if (endX >= startX) {
+		xStep1 = 1;
+		xStep2 = 1;
+	} else {
+		xStep1 = -1;
+		xStep2 = -1;
+	}
+	if (endY >= startY) {
+		yStep1 = 1;
+		yStep2 = 1;
+	} else {
+		yStep1 = -1;
+		yStep2 = -1;
+	}
+
+	Int denominator, numerator, increment, cellCount;
+	if (deltaX >= deltaY) {
+		xStep1 = 0;
+		yStep2 = 0;
+		denominator = deltaX;
+		numerator = deltaX / 2;
+		increment = deltaY;
+		cellCount = deltaX;
+	} else {
+		xStep2 = 0;
+		yStep1 = 0;
+		denominator = deltaY;
+		numerator = deltaY / 2;
+		increment = deltaX;
+		cellCount = deltaY;
+	}
+
+	Real invCellCount = 1.0f / cellCount;
+	Real z = start.z;
+	Real dz = end.z - z;
+	Real zStep = dz * invCellCount;
+	// A bridge can occlude the line after it has crossed a ground cell.
+	Bool crossedGround = false;
+	Bool result = true;
+	const UnsignedShort *data = m_map->getDataPtr();
+	Int width = m_map->getXExtent();
+	Int height = m_map->getYExtent();
+	for (Int cell = 0; cell < cellCount; ++cell) {
+		if (x < 0 || y < 0 || x >= width - 1 || y >= height - 1)
+			break;
+
+		Int layer = LAYER_GROUND;
+		Coord3D cellCenter;
+		if (TheAI && TheAI->pathfinder() && TheTerrainLogic) {
+			cellCenter.x = (x - border) * MAP_XY_FACTOR + MAP_XY_FACTOR * 0.5f;
+			cellCenter.y = (y - border) * MAP_XY_FACTOR + MAP_XY_FACTOR * 0.5f;
+			cellCenter.z = 0.0f;
+			layer = TheAI->pathfinder()->GetGroundLayer(&cellCenter);
+		}
+
+		Int index = x + y * width;
+		Real terrainHeight = data[index];
+		terrainHeight = __max(terrainHeight, data[index + 1]);
+		terrainHeight = __max(terrainHeight, data[index + width]);
+		terrainHeight = __max(terrainHeight, data[index + width + 1]);
+		terrainHeight *= 0.0390625f;
+
+		if (layer != LAYER_GROUND) {
+			if (crossedGround) {
+				Real bridgeHeight = TheTerrainLogic->getLayerHeight(
+					cellCenter.x, cellCenter.y, static_cast<PathfindLayerEnum>(layer), NULL, true) - 20.0f;
+				if (bridgeHeight > terrainHeight)
+					terrainHeight = bridgeHeight;
+			}
+		} else {
+			crossedGround = true;
+		}
+
+		if (terrainHeight > z + 0.5f) {
+			result = false;
+			break;
+		}
+
+		z += zStep;
+		numerator += increment;
+		if (numerator >= denominator) {
+			numerator -= denominator;
+			x += xStep1;
+			y += yStep1;
+		}
+		x += xStep2;
+		y += yStep2;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x00066E69 size=591 name=?EstimateMaxHeightAlongLine@BaseHeightMapRenderObjClass@@QBEMABVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Real BaseHeightMapRenderObjClass::EstimateMaxHeightAlongLine(const Coord3D &start, const Coord3D &end) const
+{
+	if (m_map == NULL)
+		return 0.0f;
+
+	Real maxHeight = 0.0f;
+	const Real cellScale = 1.0f / MAP_XY_FACTOR;
+	Int border = m_map->getBorderSize();
+	Int startX = Float_To_Long(floorf(start.x * cellScale)) + border;
+	Int startY = Float_To_Long(floorf(start.y * cellScale)) + border;
+	Int endX = Float_To_Long(floorf(end.x * cellScale)) + border;
+	Int endY = Float_To_Long(floorf(end.y * cellScale)) + border;
+	Int deltaX = abs(endX - startX);
+	Int deltaY = abs(endY - startY);
+	Int x = startX;
+	Int y = startY;
+	Int xStep1, xStep2, yStep1, yStep2;
+	if (endX >= startX) {
+		xStep1 = 1;
+		xStep2 = 1;
+	} else {
+		xStep1 = -1;
+		xStep2 = -1;
+	}
+	if (endY >= startY) {
+		yStep1 = 1;
+		yStep2 = 1;
+	} else {
+		yStep1 = -1;
+		yStep2 = -1;
+	}
+
+	Int denominator, numerator, increment, cellCount;
+	if (deltaX >= deltaY) {
+		xStep1 = 0;
+		yStep2 = 0;
+		denominator = deltaX;
+		numerator = deltaX / 2;
+		increment = deltaY;
+		cellCount = deltaX;
+	} else {
+		xStep2 = 0;
+		yStep1 = 0;
+		denominator = deltaY;
+		numerator = deltaY / 2;
+		increment = deltaX;
+		cellCount = deltaY;
+	}
+
+
+	const UnsignedShort *data = m_map->getDataPtr();
+	Int width = m_map->getXExtent();
+	Int height = m_map->getYExtent();
+	for (Int cell = 0; cell < cellCount; ++cell) {
+		if (x < 0 || y < 0 || x >= width - 1 || y >= height - 1)
+			break;
+
+		Int index = x + y * width;
+		Real terrainHeight = data[index];
+		terrainHeight = __max(terrainHeight, data[index + 1]);
+		terrainHeight = __max(terrainHeight, data[index + width]);
+		terrainHeight = __max(terrainHeight, data[index + width + 1]);
+		terrainHeight *= 0.0390625f;
+		if (terrainHeight > maxHeight)
+			maxHeight = terrainHeight;
+
+		numerator += increment;
+		if (numerator >= denominator) {
+			numerator -= denominator;
+			x += xStep1;
+			y += yStep1;
+		}
+		x += xStep2;
+		y += yStep2;
+	}
+	return maxHeight;
+}
 
 // FUNCTION: BFME2 0x000670B8 size=250 name=?getMaxCellHeight@BaseHeightMapRenderObjClass@@UBEMMM@Z evidence=N:ledger tier=A
 Real BaseHeightMapRenderObjClass::getMaxCellHeight(Real x, Real y) const
@@ -475,6 +677,104 @@ void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) co
 // FUNCTION: BFME2 0x0006ACBD size=173 name=?rva0006ACBD@BaseHeightMapRenderObjClass@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006AD6A size=938 name=?getHeightMapHeight@BaseHeightMapRenderObjClass@@UBEMMMPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Real BaseHeightMapRenderObjClass::getHeightMapHeight(Real x, Real y, Coord3D *normal) const
+{
+	if (!m_map) {
+		if (normal) {
+			normal->x = 0.0f;
+			normal->y = 0.0f;
+			normal->z = 1.0f;
+		}
+		return 0.0f;
+	}
+
+	const Real cellScale = 1.0f / MAP_XY_FACTOR;
+	const Real heightScale = 0.0390625f;
+	Real xDiv = x * cellScale;
+	Real yDiv = y * cellScale;
+	Real xFloor = floorf(xDiv);
+	Real yFloor = floorf(yDiv);
+	Real fx = xDiv - xFloor;
+	Real fy = yDiv - yFloor;
+	Int ix = Float_To_Long(floorf(xFloor)) + m_map->getBorderSize();
+	Int iy = Float_To_Long(floorf(yFloor)) + m_map->getBorderSize();
+	Int width = m_map->getXExtent();
+
+	// Smoothing needs samples one cell beyond the interpolation quad.
+	if (ix > width - 3 || iy > m_map->getYExtent() - 3 || iy < 1 || ix < 1) {
+		if (normal) {
+			normal->x = 0.0f;
+			normal->y = 0.0f;
+			normal->z = 1.0f;
+		}
+		return m_map->getClippedHeight(ix, iy) * heightScale;
+	}
+
+	const UnsignedShort *data = m_map->getDataPtr();
+	Int index = ix + iy * width;
+	Real p0 = data[index];
+	Real p2 = data[index + width + 1];
+	Real height;
+	if (fy > fx) {
+		Real p3 = data[index + width];
+		height = ((1.0f - fy) * (p0 - p3) + fx * (p2 - p3) + p3) * heightScale;
+	} else {
+		Real p1 = data[index + 1];
+		height = ((1.0f - fx) * (p0 - p1) + fy * (p2 - p1) + p1) * heightScale;
+	}
+
+	if (normal) {
+		Int idx4 = ix + (iy - 1) * width;
+		Int idx0 = ix + iy * width;
+		Int idx3 = ix + (iy + 1) * width;
+		Int idx9 = ix + (iy + 2) * width;
+		UnsignedShort d0 = data[idx0];
+		UnsignedShort d1 = data[idx0 + 1];
+		UnsignedShort d2 = data[idx3 + 1];
+		UnsignedShort d3 = data[idx3];
+		UnsignedShort d4 = data[idx4];
+		UnsignedShort d5 = data[idx4 + 1];
+		UnsignedShort d6 = data[idx0 + 2];
+		UnsignedShort d7 = data[idx3 + 2];
+		UnsignedShort d8 = data[idx9 + 1];
+		UnsignedShort d9 = data[idx9];
+		UnsignedShort d11 = data[idx0 - 1];
+
+		Real deltaZX0 = d1 - d11;
+		Real deltaZX1 = d6 - d0;
+		Real deltaZX2 = d7 - d3;
+		Real deltaZX3 = d6 - d0;
+		Real deltaZY0 = d3 - d4;
+		Real deltaZY1 = d2 - d5;
+		Real deltaZY2 = d8 - d1;
+		Real deltaZY3 = d9 - d0;
+
+		Real deltaZXLeft = deltaZX0 * (1.0f - fx) + fx * deltaZX3;
+		Real deltaZXRight = deltaZX1 * (1.0f - fx) + fx * deltaZX2;
+		Real deltaZX = deltaZXLeft * (1.0 - fy) + fy * deltaZXRight;
+		Real deltaZYLeft = deltaZY0 * (1.0f - fx) + fx * deltaZY3;
+		Real deltaZYRight = deltaZY1 * (1.0f - fx) + fx * deltaZY2;
+		Real deltaZY = deltaZYLeft * (1.0 - fy) + fy * deltaZYRight;
+
+		Vector3 leftToRight(2 * MAP_XY_FACTOR, 0, deltaZX * heightScale);
+		Vector3 nearToFar(0, 2 * MAP_XY_FACTOR, deltaZY * heightScale);
+		Coord3DBase normalAtTexel;
+		normalAtTexel.x = leftToRight.Y * nearToFar.Z - leftToRight.Z * nearToFar.Y;
+		normalAtTexel.y = leftToRight.Z * nearToFar.X - leftToRight.X * nearToFar.Z;
+		normalAtTexel.z = leftToRight.X * nearToFar.Y - leftToRight.Y * nearToFar.X;
+		Real lengthSquared = normalAtTexel.x * normalAtTexel.x +
+			normalAtTexel.y * normalAtTexel.y + normalAtTexel.z * normalAtTexel.z;
+		if (lengthSquared != 0.0f) {
+			Real inverseLength = WWMath::Inv_Sqrt(lengthSquared);
+			normalAtTexel.x *= inverseLength;
+			normalAtTexel.y *= inverseLength;
+			normalAtTexel.z *= inverseLength;
+		}
+		*static_cast<Coord3DBase *>(normal) = normalAtTexel;
+	}
+
+	return height;
+}
 
 // FUNCTION: BFME2 0x0006B114 size=115 name=?rva0006B114@BaseHeightMapRenderObjClass@@QAE_NMM@Z evidence=?:placeholder tier=A
 

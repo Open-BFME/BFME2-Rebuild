@@ -61,6 +61,7 @@ public:
 	static Int countTiles(InputStream *stream, Bool *halfTile = 0);
 
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
+	UnsignedShort getClippedHeight(Int x, Int y);
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
 	Bool getCliffState(Int xIndex, Int yIndex) const;

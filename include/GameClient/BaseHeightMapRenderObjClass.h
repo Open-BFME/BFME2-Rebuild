@@ -77,6 +77,7 @@ public:
 
 	void addScorch(Vector3 location, Real radius, Scorches type);	// 0x00067EA3
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
+	Real EstimateMaxHeightAlongLine(const Coord3D &start, const Coord3D &end) const;
 	void writeEnvironmentData(DataChunkOutput *chunk);
 	Int getStaticDiffuse(Int x, Int y, Bool flag = true);
 	Bool showAsVisibleCliff(Int x, Int y) const;
