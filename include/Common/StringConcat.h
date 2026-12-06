@@ -86,6 +86,7 @@ struct AsciiStringRefWithChar : AsciiStringRef
 struct AsciiStringPlusText : AsciiStringRef
 {
 	int length() const;
+	int write(char *dst);
 	operator AsciiString();
 	Rva000B3F84Pair m_right;
 };

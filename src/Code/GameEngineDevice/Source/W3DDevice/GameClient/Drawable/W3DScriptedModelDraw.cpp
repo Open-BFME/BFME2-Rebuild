@@ -29,6 +29,7 @@ void rva000C48DB(void*,void*,void*,void*);
 #include <math.h>
 #include <stdio.h>
 #include "Common/RandomValue.h"
+#include "Common/StringConcat.h"
 #include "GameClient/AnimConditionInfo.h"
 
 #define PI 3.14159265359f
@@ -702,6 +703,11 @@ AsciiString Rva000B992CBuild(const AsciiString &prefix, const AsciiString &name,
 // FUNCTION: BFME2 0x000BBD1C size=37 name=?write@AsciiStringPlusString@@QAEHPAD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000BBD41 size=37 name=?write@AsciiStringPlusText@@QAEHPAD@Z evidence=N:ledger tier=A
+int AsciiStringPlusText::write(char *dst)
+{
+	int n = AsciiStringRef::write(dst);
+	return n + m_right.write(dst + n);
+}
 
 // FUNCTION: BFME2 0x000BBD66 size=25 name=?rva000BBD66@Rva000BBD66@@QAEHPAD@Z evidence=?:placeholder tier=A
 
