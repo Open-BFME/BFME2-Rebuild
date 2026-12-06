@@ -53280,11 +53280,11 @@
     "?g_bfmeCritterDesyncLog@@3_NA": {
       "candidates": [
         {
-          "rva": "0x00A03744",
+          "rva": "0x00A03745",
           "kind": "named-data",
-          "evidence_class": "H",
-          "proven": false,
-          "why": "old data ledger name; no independently checked reference identity",
+          "evidence_class": "X",
+          "proven": true,
+          "why": "old name hypothesis corroborated by consistent retail operands in >=2 distinct exact named map-owned functions (#1545)",
           "size": 1
         }
       ]
@@ -122996,6 +122996,18 @@
           "source": "review",
           "why": "The cell is created and destroyed only through FirewallHelperClass: at 0x005182CB, 0x00519C70, 0x00572500 and 0x005A7335 it receives the return of createFirewallHelper 0x00595143 (?createFirewallHelper@@YAPAVFirewallHelperClass@@XZ) when null; at 0x00518301, 0x0051834F, 0x00519D21, 0x005700FF and 0x00572529 the object is deleted through its vtable slot 0 and the cell is cleared",
           "size": 4
+        }
+      ]
+    },
+    "?g_00E03744@@3_NA": {
+      "candidates": [
+        {
+          "rva": "0x00A03744",
+          "kind": "named-data",
+          "evidence_class": "H",
+          "proven": false,
+          "why": "old data ledger name; no independently checked reference identity (#1545 split from 0x00A03745)",
+          "size": 1
         }
       ]
     }

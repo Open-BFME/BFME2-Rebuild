@@ -5537,7 +5537,8 @@
       "object": "G000034FA",
       "accepted_names": [
         "?TransformCoord@Matrix4D@@QAEAAVCoord3D@@ABU2@AAU2@@Z",
-        "?TransformCoord@Matrix4D@@QAEAAUCoord3D@@ABU2@AAU2@@Z"
+        "?TransformCoord@Matrix4D@@QAEAAUCoord3D@@ABU2@AAU2@@Z",
+        "?TransformCoord@Matrix4D@@QAEAAVCoord3D@@ABV2@AAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -5572,7 +5573,8 @@
       "object": "G000034FA",
       "accepted_names": [
         "?RotateCoord@Matrix4D@@QAEAAVCoord3D@@ABU2@AAU2@@Z",
-        "?RotateCoord@Matrix4D@@QAEAAUCoord3D@@ABU2@AAU2@@Z"
+        "?RotateCoord@Matrix4D@@QAEAAUCoord3D@@ABU2@AAU2@@Z",
+        "?RotateCoord@Matrix4D@@QAEAAVCoord3D@@ABV2@AAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -5659,7 +5661,8 @@
       "object": "G000034FA",
       "accepted_names": [
         "?GetXVector@Matrix4D@@QBEAAVCoord3D@@AAU2@@Z",
-        "?GetXVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z"
+        "?GetXVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z",
+        "?GetXVector@Matrix4D@@QBEAAVCoord3D@@AAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -5694,7 +5697,8 @@
       "object": "G000034FA",
       "accepted_names": [
         "?GetYVector@Matrix4D@@QBEAAVCoord3D@@AAU2@@Z",
-        "?GetYVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z"
+        "?GetYVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z",
+        "?GetYVector@Matrix4D@@QBEAAVCoord3D@@AAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -5729,7 +5733,8 @@
       "object": "G000034FA",
       "accepted_names": [
         "?GetZVector@Matrix4D@@QBEAAVCoord3D@@AAU2@@Z",
-        "?GetZVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z"
+        "?GetZVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z",
+        "?GetZVector@Matrix4D@@QBEAAVCoord3D@@AAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -158174,7 +158179,8 @@
         "?fillInsert@W3DWater@@QAEXPAVCoord3D@@IABU2@@Z",
         "?fillInsert@Rva00082719Vector@@QAEXPAVCoord3D@@IABU2@@Z",
         "?fillInsert@Rva00082719Vector@@QAEXPAUCoord3D@@IABU2@@Z",
-        "?fillInsert@W3DWater@@QAEXPAUCoord3D@@IABU2@@Z"
+        "?fillInsert@W3DWater@@QAEXPAUCoord3D@@IABU2@@Z",
+        "?fillInsert@W3DWater@@QAEXPAVCoord3D@@IABV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -158512,7 +158518,8 @@
         "?insert@W3DWater@@QAEXPAVCoord3D@@IABU2@@Z",
         "?insert@Rva00082719Vector@@QAEXPAVCoord3D@@IABU2@@Z",
         "?insert@Rva00082719Vector@@QAEXPAUCoord3D@@IABU2@@Z",
-        "?insert@W3DWater@@QAEXPAUCoord3D@@IABU2@@Z"
+        "?insert@W3DWater@@QAEXPAUCoord3D@@IABU2@@Z",
+        "?insert@W3DWater@@QAEXPAVCoord3D@@IABV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -172399,7 +172406,8 @@
       "object": "G000930D9",
       "accepted_names": [
         "?GetTranslationVector@Matrix4D@@QBEAAVCoord3D@@AAU2@@Z",
-        "?GetTranslationVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z"
+        "?GetTranslationVector@Matrix4D@@QBEAAUCoord3D@@AAU2@@Z",
+        "?GetTranslationVector@Matrix4D@@QBEAAVCoord3D@@AAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -213303,7 +213311,8 @@
       "object": "G000CA1EE",
       "accepted_names": [
         "?fillInsert@Rva000CA1EEVector@@QAEXPAVCoord3D@@IABU2@@Z",
-        "?fillInsert@Rva000CA1EEVector@@QAEXPAUCoord3D@@IABU2@@Z"
+        "?fillInsert@Rva000CA1EEVector@@QAEXPAUCoord3D@@IABU2@@Z",
+        "?fillInsert@Rva000CA1EEVector@@QAEXPAVCoord3D@@IABV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -213338,7 +213347,8 @@
       "object": "unknown",
       "accepted_names": [
         "?insertFill@Rva000CA1EEVector@@QAEXPAVCoord3D@@IABU2@@Z",
-        "?insertFill@Rva000CA1EEVector@@QAEXPAUCoord3D@@IABU2@@Z"
+        "?insertFill@Rva000CA1EEVector@@QAEXPAUCoord3D@@IABU2@@Z",
+        "?insertFill@Rva000CA1EEVector@@QAEXPAVCoord3D@@IABV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership",
@@ -458866,7 +458876,8 @@
         "?rva001F553F@ParticleSystem@@QAEPAVCoord3D@@PAU2@II@Z",
         "?rva001F553F@Rva001F553F@@QAEPAVCoord3D@@PAU2@II@Z",
         "?rva001F553F@Rva001F553F@@QAEPAUCoord3D@@PAU2@II@Z",
-        "?rva001F553F@ParticleSystem@@QAEPAUCoord3D@@PAU2@II@Z"
+        "?rva001F553F@ParticleSystem@@QAEPAUCoord3D@@PAU2@II@Z",
+        "?rva001F553F@ParticleSystem@@QAEPAVCoord3D@@PAV2@II@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -467895,7 +467906,8 @@
       "object": "O001FD1B7",
       "accepted_names": [
         "?rva001FD2D9@Rva001FD2D9@@QAEPAVCoord3D@@PAU2@H@Z",
-        "?rva001FD2D9@Rva001FD2D9@@QAEPAUCoord3D@@PAU2@H@Z"
+        "?rva001FD2D9@Rva001FD2D9@@QAEPAUCoord3D@@PAU2@H@Z",
+        "?rva001FD2D9@Rva001FD2D9@@QAEPAVCoord3D@@PAV2@H@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z",
@@ -493323,7 +493335,8 @@
       "object": "O002152BD",
       "accepted_names": [
         "?rva002153C7@Rva002153C7@@QAEPAVCoord3D@@PAU2@@Z",
-        "?rva002153C7@Rva002153C7@@QAEPAUCoord3D@@PAU2@@Z"
+        "?rva002153C7@Rva002153C7@@QAEPAUCoord3D@@PAU2@@Z",
+        "?rva002153C7@Rva002153C7@@QAEPAVCoord3D@@PAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K",
@@ -581604,7 +581617,8 @@
       "object": "O00265667",
       "accepted_names": [
         "?Get2DCenterVectorTo@Object@@QBEXPAVCoord3D@@PBU2@@Z",
-        "?Get2DCenterVectorTo@Object@@QBEXPAUCoord3D@@PBU2@@Z"
+        "?Get2DCenterVectorTo@Object@@QBEXPAUCoord3D@@PBU2@@Z",
+        "?Get2DCenterVectorTo@Object@@QBEXPAVCoord3D@@PBV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented",
@@ -595151,7 +595165,8 @@
         "?rva00276952@Drawable@@QAE_NPBVCoord3D@@PAU2@@Z",
         "?rva00276952@Rva002768AC@@QAE_NPBVCoord3D@@PAU2@@Z",
         "?rva00276952@Rva002768AC@@QAE_NPBUCoord3D@@PAU2@@Z",
-        "?rva00276952@Drawable@@QAE_NPBUCoord3D@@PAU2@@Z"
+        "?rva00276952@Drawable@@QAE_NPBUCoord3D@@PAU2@@Z",
+        "?rva00276952@Drawable@@QAE_NPBVCoord3D@@PAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -600068,7 +600083,8 @@
       "object": "O0027C79C",
       "accepted_names": [
         "?rva002814EF@TerrainLogic@@QAE_NPBVCoord3D@@0PAU2@@Z",
-        "?rva002814EF@TerrainLogic@@QAE_NPBUCoord3D@@0PAU2@@Z"
+        "?rva002814EF@TerrainLogic@@QAE_NPBUCoord3D@@0PAU2@@Z",
+        "?rva002814EF@TerrainLogic@@QAE_NPBVCoord3D@@0PAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -602470,7 +602486,8 @@
       "object": "O0027C79C",
       "accepted_names": [
         "?Rva00284AC6TryPosition@@YA_NPBVCoord3D@@MMPBUFindPositionOptions@@PAU1@@Z",
-        "?Rva00284AC6TryPosition@@YA_NPBUCoord3D@@MMPBUFindPositionOptions@@PAU1@@Z"
+        "?Rva00284AC6TryPosition@@YA_NPBUCoord3D@@MMPBUFindPositionOptions@@PAU1@@Z",
+        "?Rva00284AC6TryPosition@@YA_NPBVCoord3D@@MMPBUFindPositionOptions@@PAV1@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -604555,7 +604572,8 @@
       "object": "O00285745",
       "accepted_names": [
         "?rva002866B5@Rva002866B5@@QAEPAVCoord3D@@PAU2@PBU2@M@Z",
-        "?rva002866B5@Rva002866B5@@QAEPAUCoord3D@@PAU2@PBU2@M@Z"
+        "?rva002866B5@Rva002866B5@@QAEPAUCoord3D@@PAU2@PBU2@M@Z",
+        "?rva002866B5@Rva002866B5@@QAEPAVCoord3D@@PAV2@PBV2@M@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -616446,7 +616464,8 @@
       "parent": null,
       "object": "O0028AB4E",
       "accepted_names": [
-        "?rva0028CFB2@Object@@QAEXPBH0@Z"
+        "?rva0028CFB2@Object@@QAEXPBH0@Z",
+        "?clearAndSetModelConditionFlags@Object@@QAEXABVModelConditionFlags@@0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -616471,7 +616490,8 @@
       "parent": null,
       "object": "O0028AB4E",
       "accepted_names": [
-        "?rva0028CFF5@Object@@QAEXPBH_N@Z"
+        "?rva0028CFF5@Object@@QAEXPBH_N@Z",
+        "?replaceModelConditionFlags@Object@@QAEXABVModelConditionFlags@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -622162,7 +622182,8 @@
       "parent": null,
       "object": "O0028AB4E",
       "accepted_names": [
-        "?clearAndSetModelConditionFlagsForHorde@Object@@QAEXPBH0@Z"
+        "?clearAndSetModelConditionFlagsForHorde@Object@@QAEXPBH0@Z",
+        "?clearAndSetModelConditionFlagsForHorde@Object@@QAEXABVModelConditionFlags@@0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -622187,7 +622208,8 @@
       "parent": null,
       "object": "O0028AB4E",
       "accepted_names": [
-        "?replaceModelConditionFlagsForHorde@Object@@QAEXPBH_N@Z"
+        "?replaceModelConditionFlagsForHorde@Object@@QAEXPBH_N@Z",
+        "?replaceModelConditionFlagsForHorde@Object@@QAEXABVModelConditionFlags@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -672938,7 +672960,8 @@
       "object": "O002C9055",
       "accepted_names": [
         "?Get2DBorderVectorTo@Object@@QBE?AVCoord3D@@PBU2@@Z",
-        "?Get2DBorderVectorTo@Object@@QBE?AUCoord3D@@PBU2@@Z"
+        "?Get2DBorderVectorTo@Object@@QBE?AUCoord3D@@PBU2@@Z",
+        "?Get2DBorderVectorTo@Object@@QBE?AVCoord3D@@PBV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -674107,7 +674130,8 @@
       "object": "O002C9055",
       "accepted_names": [
         "?computeApproachTarget@Weapon@@QBE_NPBVObject@@0PBVCoord3D@@MAAU3@@Z",
-        "?computeApproachTarget@Weapon@@QBE_NPBVObject@@0PBUCoord3D@@MAAU3@@Z"
+        "?computeApproachTarget@Weapon@@QBE_NPBVObject@@0PBUCoord3D@@MAAU3@@Z",
+        "?computeApproachTarget@Weapon@@QBE_NPBVObject@@0PBVCoord3D@@MAAV3@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -674279,7 +674303,8 @@
       "object": "O002C9055",
       "accepted_names": [
         "?bfmeCalcScatterTargetPos@WeaponTemplate@@QAE?AVCoord3D@@PBVObject@@0U2@@Z",
-        "?bfmeCalcScatterTargetPos@WeaponTemplate@@QAE?AUCoord3D@@PBVObject@@0U2@@Z"
+        "?bfmeCalcScatterTargetPos@WeaponTemplate@@QAE?AUCoord3D@@PBVObject@@0U2@@Z",
+        "?bfmeCalcScatterTargetPos@WeaponTemplate@@QAE?AVCoord3D@@PBVObject@@0V2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -699582,7 +699607,8 @@
       "object": "O002E36B7",
       "accepted_names": [
         "?rva002E3AA8@PolygonTrigger@@QAE_NPBVCoord3D@@0PAU2@_N@Z",
-        "?rva002E3AA8@PolygonTrigger@@QAE_NPBUCoord3D@@0PAU2@_N@Z"
+        "?rva002E3AA8@PolygonTrigger@@QAE_NPBUCoord3D@@0PAU2@_N@Z",
+        "?rva002E3AA8@PolygonTrigger@@QAE_NPBVCoord3D@@0PAV2@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -705613,7 +705639,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?ComputeNormalRadialOffset@@YAXABVCoord3D@@AAU1@0PAVObject@@M@Z",
-        "?ComputeNormalRadialOffset@@YAXABUCoord3D@@AAU1@0PAVObject@@M@Z"
+        "?ComputeNormalRadialOffset@@YAXABUCoord3D@@AAU1@0PAVObject@@M@Z",
+        "?ComputeNormalRadialOffset@@YAXABVCoord3D@@AAV1@0PAVObject@@M@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -707210,7 +707237,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?FindBrokenBridge@Pathfinder@@QAEHPAURva002E99F9Arg1@@RBVCoord3D@@PBU3@@Z",
-        "?FindBrokenBridge@Pathfinder@@QAEHPAURva002E99F9Arg1@@RBUCoord3D@@PBU3@@Z"
+        "?FindBrokenBridge@Pathfinder@@QAEHPAURva002E99F9Arg1@@RBUCoord3D@@PBU3@@Z",
+        "?FindBrokenBridge@Pathfinder@@QAEHPAURva002E99F9Arg1@@RBVCoord3D@@PBV3@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -707294,7 +707322,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?CircleClipsTallBuilding@Pathfinder@@QAE_NPBVCoord3D@@0MIPAU2@@Z",
-        "?CircleClipsTallBuilding@Pathfinder@@QAE_NPBUCoord3D@@0MIPAU2@@Z"
+        "?CircleClipsTallBuilding@Pathfinder@@QAE_NPBUCoord3D@@0MIPAU2@@Z",
+        "?CircleClipsTallBuilding@Pathfinder@@QAE_NPBVCoord3D@@0MIPAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -709386,7 +709415,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?AdjustGroundPathPosition@Pathfinder@@QAEHPBVCoord3D@@PAU2@@Z",
-        "?AdjustGroundPathPosition@Pathfinder@@QAEHPBUCoord3D@@PAU2@@Z"
+        "?AdjustGroundPathPosition@Pathfinder@@QAEHPBUCoord3D@@PAU2@@Z",
+        "?AdjustGroundPathPosition@Pathfinder@@QAEHPBVCoord3D@@PAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -709547,7 +709577,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?AdjustFlingDestination@Pathfinder@@QAEXPAVObject@@PBVCoord3D@@PAU3@@Z",
-        "?AdjustFlingDestination@Pathfinder@@QAEXPAVObject@@PBUCoord3D@@PAU3@@Z"
+        "?AdjustFlingDestination@Pathfinder@@QAEXPAVObject@@PBUCoord3D@@PAU3@@Z",
+        "?AdjustFlingDestination@Pathfinder@@QAEXPAVObject@@PBVCoord3D@@PAV3@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -709650,7 +709681,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z",
-        "?rva002EE96B@Pathfinder@@QAEHPAUCoord3D@@PBU2@@Z"
+        "?rva002EE96B@Pathfinder@@QAEHPAUCoord3D@@PBU2@@Z",
+        "?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -710262,7 +710294,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?GetWallHeight@Pathfinder@@QAEMW4PathfindLayerEnum@@PBVCoord3D@@PAU3@@Z",
-        "?GetWallHeight@Pathfinder@@QAEMW4PathfindLayerEnum@@PBUCoord3D@@PAU3@@Z"
+        "?GetWallHeight@Pathfinder@@QAEMW4PathfindLayerEnum@@PBUCoord3D@@PAU3@@Z",
+        "?GetWallHeight@Pathfinder@@QAEMW4PathfindLayerEnum@@PBVCoord3D@@PAV3@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -712902,7 +712935,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAVCoord3D@@PBU5@MPAHH@Z",
-        "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAUCoord3D@@PBU5@MPAHH@Z"
+        "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAUCoord3D@@PBU5@MPAHH@Z",
+        "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAVCoord3D@@PBV5@MPAHH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713358,7 +713392,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBVCoord3D@@200PAU4@@Z",
-        "?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBUCoord3D@@200PAU4@@Z"
+        "?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBUCoord3D@@200PAU4@@Z",
+        "?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBVCoord3D@@200PAV4@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713426,7 +713461,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30PAU5@@Z",
-        "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBUCoord3D@@30PAU5@@Z"
+        "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBUCoord3D@@30PAU5@@Z",
+        "?FindClosestHierarchicalPath@Pathfinder@@IAEPAVPath@@_NABVLocomotorSet@@PAVObject@@PBVCoord3D@@30PAV5@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713782,7 +713818,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@PAU5@_NM4@Z",
-        "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@PAU5@_NM4@Z"
+        "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBUCoord3D@@PAU5@_NM4@Z",
+        "?FindClosestPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@PAV5@_NM4@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -713943,7 +713980,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?TightenPath@Pathfinder@@QAEXPAVObject@@ABVLocomotorSet@@PAVCoord3D@@PBU4@@Z",
-        "?TightenPath@Pathfinder@@QAEXPAVObject@@ABVLocomotorSet@@PAUCoord3D@@PBU4@@Z"
+        "?TightenPath@Pathfinder@@QAEXPAVObject@@ABVLocomotorSet@@PAUCoord3D@@PBU4@@Z",
+        "?TightenPath@Pathfinder@@QAEXPAVObject@@ABVLocomotorSet@@PAVCoord3D@@PBV4@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -730381,7 +730419,8 @@
       "object": "G0030D111",
       "accepted_names": [
         "?Rva0030D241Intersect@@YA_NPAVRva0030D111Shape@@PBVCoord3D@@1PAU2@@Z",
-        "?Rva0030D241Intersect@@YA_NPAVRva0030D111Shape@@PBUCoord3D@@1PAU2@@Z"
+        "?Rva0030D241Intersect@@YA_NPAVRva0030D111Shape@@PBUCoord3D@@1PAU2@@Z",
+        "?Rva0030D241Intersect@@YA_NPAVRva0030D111Shape@@PBVCoord3D@@1PAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-gap-unit",
@@ -808946,7 +808985,8 @@
       "object": "O003638BA",
       "accepted_names": [
         "?PeekPastClimbPortal@Path@@QAEPAVCoord3D@@PAU2@@Z",
-        "?PeekPastClimbPortal@Path@@QAEPAUCoord3D@@PAU2@@Z"
+        "?PeekPastClimbPortal@Path@@QAEPAUCoord3D@@PAU2@@Z",
+        "?PeekPastClimbPortal@Path@@QAEPAVCoord3D@@PAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -808980,7 +809020,8 @@
       "object": "O003638BA",
       "accepted_names": [
         "?computeFlightDistToGoal@Path@@QAEMPBVCoord3D@@AAU2@@Z",
-        "?computeFlightDistToGoal@Path@@QAEMPBUCoord3D@@AAU2@@Z"
+        "?computeFlightDistToGoal@Path@@QAEMPBUCoord3D@@AAU2@@Z",
+        "?computeFlightDistToGoal@Path@@QAEMPBVCoord3D@@AAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -814804,7 +814845,8 @@
       "object": "O0036CBF9",
       "accepted_names": [
         "?computeIndividualDestination@AIGroup@@SAXPAVCoord3D@@PBU2@PAVObject@@1PBMH@Z",
-        "?computeIndividualDestination@AIGroup@@SAXPAUCoord3D@@PBU2@PAVObject@@1PBMH@Z"
+        "?computeIndividualDestination@AIGroup@@SAXPAUCoord3D@@PBU2@PAVObject@@1PBMH@Z",
+        "?computeIndividualDestination@AIGroup@@SAXPAVCoord3D@@PBV2@PAVObject@@1PBMH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -821004,7 +821046,8 @@
       "object": "O00375ED7",
       "accepted_names": [
         "?rva00375C28@AerialPathfinder@@QAE_NPAVObject@@PBVCoord3D@@PAMPAU3@@Z",
-        "?rva00375C28@AerialPathfinder@@QAE_NPAVObject@@PBUCoord3D@@PAMPAU3@@Z"
+        "?rva00375C28@AerialPathfinder@@QAE_NPAVObject@@PBUCoord3D@@PAMPAU3@@Z",
+        "?rva00375C28@AerialPathfinder@@QAE_NPAVObject@@PBVCoord3D@@PAMPAV3@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-neighbour-callers",
@@ -821065,7 +821108,8 @@
       "object": "O00375ED7",
       "accepted_names": [
         "?rva00375ED7@AerialPathfinder@@QAEHPAVObject@@PBVCoord3D@@PAU3@@Z",
-        "?rva00375ED7@AerialPathfinder@@QAEHPAVObject@@PBUCoord3D@@PAU3@@Z"
+        "?rva00375ED7@AerialPathfinder@@QAEHPAVObject@@PBUCoord3D@@PAU3@@Z",
+        "?rva00375ED7@AerialPathfinder@@QAEHPAVObject@@PBVCoord3D@@PAV3@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion",
@@ -842777,7 +842821,8 @@
       "object": "O0039161C",
       "accepted_names": [
         "?getPortTransform@BuildAssistant@@QAE_NPBVCoord3D@@PBVThingTemplate@@MPAMPAU2@@Z",
-        "?getPortTransform@BuildAssistant@@QAE_NPBUCoord3D@@PBVThingTemplate@@MPAMPAU2@@Z"
+        "?getPortTransform@BuildAssistant@@QAE_NPBUCoord3D@@PBVThingTemplate@@MPAMPAU2@@Z",
+        "?getPortTransform@BuildAssistant@@QAE_NPBVCoord3D@@PBVThingTemplate@@MPAMPAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -851455,7 +851500,8 @@
       "object": "O0039D40F",
       "accepted_names": [
         "?rva0039DA2A@Team@@QBEPAVCoord3D@@PAU2@@Z",
-        "?rva0039DA2A@Team@@QBEPAUCoord3D@@PAU2@@Z"
+        "?rva0039DA2A@Team@@QBEPAUCoord3D@@PAU2@@Z",
+        "?rva0039DA2A@Team@@QBEPAVCoord3D@@PAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -852380,7 +852426,8 @@
       "object": "O0039D40F",
       "accepted_names": [
         "?rva0039E9A1@Team@@QBEPAVCoord3D@@PAU2@@Z",
-        "?rva0039E9A1@Team@@QBEPAUCoord3D@@PAU2@@Z"
+        "?rva0039E9A1@Team@@QBEPAUCoord3D@@PAU2@@Z",
+        "?rva0039E9A1@Team@@QBEPAVCoord3D@@PAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -880888,7 +880935,8 @@
       "object": "O003AFA64",
       "accepted_names": [
         "?Rva003AFA64FillUnitVector@@YAPAVCoord3D@@PAU1@@Z",
-        "?Rva003AFA64FillUnitVector@@YAPAUCoord3D@@PAU1@@Z"
+        "?Rva003AFA64FillUnitVector@@YAPAUCoord3D@@PAU1@@Z",
+        "?Rva003AFA64FillUnitVector@@YAPAVCoord3D@@PAV1@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1039883,7 +1039931,8 @@
         "?rva00472620@HordeContain@@QAEPAVCoord3D@@PAU2@PAVObject@@H@Z",
         "?rva00472620@Rva00472620@@QAEPAVCoord3D@@PAU2@PAVObject@@H@Z",
         "?rva00472620@Rva00472620@@QAEPAUCoord3D@@PAU2@PAVObject@@H@Z",
-        "?rva00472620@HordeContain@@QAEPAUCoord3D@@PAU2@PAVObject@@H@Z"
+        "?rva00472620@HordeContain@@QAEPAUCoord3D@@PAU2@PAVObject@@H@Z",
+        "?rva00472620@HordeContain@@QAEPAVCoord3D@@PAV2@PAVObject@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1040765,7 +1040814,8 @@
         "?rva00474B51@HordeContain@@QAEPAVCoord3D@@PAU2@PAVObject@@H@Z",
         "?rva00474B51@Rva00474B51@@QAEPAVCoord3D@@PAU2@PAVObject@@H@Z",
         "?rva00474B51@Rva00474B51@@QAEPAUCoord3D@@PAU2@PAVObject@@H@Z",
-        "?rva00474B51@HordeContain@@QAEPAUCoord3D@@PAU2@PAVObject@@H@Z"
+        "?rva00474B51@HordeContain@@QAEPAUCoord3D@@PAU2@PAVObject@@H@Z",
+        "?rva00474B51@HordeContain@@QAEPAVCoord3D@@PAV2@PAVObject@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1199989,7 +1200039,8 @@
       "object": "O00506BDC",
       "accepted_names": [
         "?Rva00506CF5@@YA?AVCoord3D@@PAXPAU1@@Z",
-        "?Rva00506CF5@@YA?AUCoord3D@@PAXPAU1@@Z"
+        "?Rva00506CF5@@YA?AUCoord3D@@PAXPAU1@@Z",
+        "?Rva00506CF5@@YA?AVCoord3D@@PAXPAV1@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented",
@@ -1318827,7 +1318878,8 @@
       "object": "O00583A4F",
       "accepted_names": [
         "?findMeleeAttackPosition@HordeMeleeSwarm@@QAE_NPAVObject@@PAVCoord3D@@0PBU3@_NPAH3@Z",
-        "?findMeleeAttackPosition@HordeMeleeSwarm@@QAE_NPAVObject@@PAUCoord3D@@0PBU3@_NPAH3@Z"
+        "?findMeleeAttackPosition@HordeMeleeSwarm@@QAE_NPAVObject@@PAUCoord3D@@0PBU3@_NPAH3@Z",
+        "?findMeleeAttackPosition@HordeMeleeSwarm@@QAE_NPAVObject@@PAVCoord3D@@0PBV3@_NPAH3@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1320175,7 +1320227,8 @@
       "object": "O00584C69",
       "accepted_names": [
         "?findMeleeAttackPosition@HordeMeleeFormation@@QAE_NPAVObject@@PAVCoord3D@@0PBU3@_NPAH3@Z",
-        "?findMeleeAttackPosition@HordeMeleeFormation@@QAE_NPAVObject@@PAUCoord3D@@0PBU3@_NPAH3@Z"
+        "?findMeleeAttackPosition@HordeMeleeFormation@@QAE_NPAVObject@@PAUCoord3D@@0PBU3@_NPAH3@Z",
+        "?findMeleeAttackPosition@HordeMeleeFormation@@QAE_NPAVObject@@PAVCoord3D@@0PBV3@_NPAH3@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1600305,7 +1600358,8 @@
       "parent": null,
       "object": "O00688680",
       "accepted_names": [
-        "?getStartFrame@SubtitleManager@@QBEHH@Z"
+        "?getStartFrame@SubtitleManager@@QBEHH@Z",
+        "?GetStartFrame@SubTitleManager@@QBEHH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1600449,7 +1600503,8 @@
       "parent": null,
       "object": "retained:O00689180",
       "accepted_names": [
-        "??0SubtitleManager@@QAE@P6APAVSubtitleEntry@@PAVAsciiString@@HABV2@IHHHHH@ZH1@Z"
+        "??0SubtitleManager@@QAE@P6APAVSubtitleEntry@@PAVAsciiString@@HABV2@IHHHHH@ZH1@Z",
+        "??0SubTitleManager@@QAE@P6APAVSubtitleEntry@@PAVAsciiString@@HABV2@IHHHHH@ZH1@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-held-object-same-path",
@@ -1600788,7 +1600843,8 @@
       "parent": null,
       "object": "retained:O00689180",
       "accepted_names": [
-        "?addSubtitle@SubtitleManager@@QAEXABVAsciiString@@IHHHHH@Z"
+        "?addSubtitle@SubtitleManager@@QAEXABVAsciiString@@IHHHHH@Z",
+        "?addSubtitle@SubTitleManager@@QAEXABVAsciiString@@IHHHHH@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-held-object-same-path",
@@ -1602121,7 +1602177,8 @@
       "object_id": "retained:O00689180",
       "object_evidence": "W",
       "accepted_names": [
-        "?getSubTitleMgrForVideo@VideoPlayer@@UAEPAVSubtitleManager@@ABVAsciiString@@@Z"
+        "?getSubTitleMgrForVideo@VideoPlayer@@UAEPAVSubtitleManager@@ABVAsciiString@@@Z",
+        "?getSubTitleMgrForVideo@VideoPlayer@@UAEPAVSubTitleManager@@ABVAsciiString@@@Z"
       ],
       "parent": null,
       "object": "retained:O00689180",
@@ -1664661,7 +1664718,8 @@
       "object": "O006BD590",
       "accepted_names": [
         "?getBestContactPoint@GeometryInfo@@QBE_NPAVCoord3D@@PBU2@PBDHH_N@Z",
-        "?getBestContactPoint@GeometryInfo@@QBE_NPAUCoord3D@@PBU2@PBDHH_N@Z"
+        "?getBestContactPoint@GeometryInfo@@QBE_NPAUCoord3D@@PBU2@PBDHH_N@Z",
+        "?getBestContactPoint@GeometryInfo@@QBE_NPAVCoord3D@@PBV2@PBDHH_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1770283,7 +1770341,8 @@
       "object": "O00739730",
       "accepted_names": [
         "?rva00739820@ShroudManager@@QAEXPBVCoord3D@@HHHPAU2@@Z",
-        "?rva00739820@ShroudManager@@QAEXPBUCoord3D@@HHHPAU2@@Z"
+        "?rva00739820@ShroudManager@@QAEXPBUCoord3D@@HHHPAU2@@Z",
+        "?rva00739820@ShroudManager@@QAEXPBVCoord3D@@HHHPAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K",
@@ -1776676,7 +1776735,8 @@
       "object": "O0073B600",
       "accepted_names": [
         "?GetNearestGroupWithValue@ShroudManagerImpl@@QAE_NPBVCoord3D@@IHIPAU2@@Z",
-        "?GetNearestGroupWithValue@ShroudManagerImpl@@QAE_NPBUCoord3D@@IHIPAU2@@Z"
+        "?GetNearestGroupWithValue@ShroudManagerImpl@@QAE_NPBUCoord3D@@IHIPAU2@@Z",
+        "?GetNearestGroupWithValue@ShroudManagerImpl@@QAE_NPBVCoord3D@@IHIPAV2@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K",
