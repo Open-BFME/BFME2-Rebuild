@@ -1043,6 +1043,46 @@ void OpenContain::addToContain(Object *rider)
 // FUNCTION: BFME2 0x00464B96 size=364 name=?rva00464B96@Rva00464B96@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00464D02 size=485 name=?onRemoving@OpenContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void OpenContain::onRemoving(Object *rider)
+{
+	if (getObject()->getDrawable())
+	{
+		AudioEventRTS exitSound(getObject()->getDrawable()->getSoundExit().getSoundReference(), 0);
+		exitSound.setObjectID(getObject()->getID());
+		TheAudio->addAudioEvent(&exitSound);
+	}
+
+	if (rider && rider->getDrawable())
+	{
+		AudioEventRTS fallingSound(rider->getDrawable()->getSoundFalling().getSoundReference(), 0);
+		fallingSound.setObjectID(rider->getID());
+		TheAudio->addAudioEvent(&fallingSound);
+
+		m_map0x3C.erase(rider->getID());
+		m_map0x48.erase(rider->getID());
+
+		rider->clearModelConditionFlags(ModelConditionFlags(ModelConditionFlags::kInit, 194, 195, 196, 197, 198));
+
+		const OpenContainModuleData *data = getOpenContainModuleData();
+		if (!data->m_modifierToGiveOnExit.empty() && !m_map0xF0.empty())
+		{
+			std::map<ObjectID, UnsignedInt>::iterator it = m_map0xF0.find(rider->getID());
+			if (it != m_map0xF0.end())
+			{
+				UnsignedInt enterFrame = it->second;
+				m_map0xF0.erase(it);
+				if (TheGameLogic->getFrame() - enterFrame > data->m_modifierRequiredTime)
+				{
+					for (std::vector<AsciiString>::const_iterator modIt = data->m_modifierToGiveOnExit.begin();
+						modIt != data->m_modifierToGiveOnExit.end(); ++modIt)
+					{
+						rider->addAttributeModifierToPool(*modIt, -1);
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00464EE7 size=224 name=?rva00464EE7@OpenContain@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 Bool OpenContain::vslot19(Object *obj)
