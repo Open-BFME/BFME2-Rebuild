@@ -36,7 +36,17 @@ void LivingWorldPlayer::OnUnitDequeued(SpawnArmy *army)
 }
 
 // FUNCTION: BFME2 0x002E07AC size=13 name=?add@Rva002E07AC@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void LivingWorldPlayer::addCommandPointBonus(int amount)
+{
+	m_commandPointBonus += amount;
+}
+
 // FUNCTION: BFME2 0x002E07B9 size=13 name=?add@Rva002E07B9@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void LivingWorldPlayer::addCommandPointCap(int amount)
+{
+	m_commandPointCap += amount;
+}
+
 // FUNCTION: BFME2 0x002E07C6 size=6 name=?GetSnapshotName@Rva002E2AAE@@UBEPBDXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E07CC size=34 name=?loadPostProcess@Rva002E2AAE@@UAEXXZ evidence=?:placeholder
@@ -86,6 +96,13 @@ bool LivingWorldPlayer::rva002E0B30()
 }
 
 // FUNCTION: BFME2 0x002E0B76 size=74 name=?rva002E0B76@LivingWorldPlayer@@QAE_NPAVRva00318C32Ret@@@Z evidence=?:placeholder
+bool LivingWorldPlayer::hasArmyInRegion(LivingWorldRegion *region)
+{
+	for (unsigned int i = 0; i < m_armies.size(); ++i)
+		if (m_armies[i]->getRegion() == region)
+			return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E0BC0 size=43 name=?rva002E0BC0@Rva002E071E@@QAEHH@Z evidence=?:placeholder
 

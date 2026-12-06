@@ -204,6 +204,7 @@ public:
  Rva002390CB getSoundAmbientDamaged();	// 0x00276861, index 0x27
  Rva002390CB getSoundAmbientReallyDamaged();	// 0x0027687A, index 0x28
  Rva002390CB getSoundAmbientRubble();	// 0x00276893, index 0x29
+ Rva002390CB rva00374389();	// 0x00374389
  Bool hasSoundAtIndex(Int index);	// 0x00276805: true when the sound record at the index holds a sound
  Rva002390CB getSoundEnter();	// 0x00462D95, index 0x2F
  Rva002390CB getSoundExit();	// 0x00462DAE, index 0x30

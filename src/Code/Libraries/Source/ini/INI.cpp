@@ -260,6 +260,12 @@ Bool INI::isEndOfBlock(char *bufferToCheck)
 }
 
 // FUNCTION: BFME2 0x0002BEFB size=19 name=?rva0002BEFB@@YAXPAH0@Z evidence=?:placeholder tier=A
+void swapInts(int *left, int *right)
+{
+	int saved = *left;
+	*left = *right;
+	*right = saved;
+}
 
 // FUNCTION: BFME2 0x0002BF21 size=14 name=?rva0002BF21@Rva0002BF21@@QAEHPAD@Z evidence=?:placeholder tier=A
 
@@ -434,6 +440,10 @@ int AsciiStringRef::write(char *dst)
 // FUNCTION: BFME2 0x0002C621 size=27 name=?bfmeMakePairEL@@YA?AUBfmePairEL@@ABVBfmeWordEL@@0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0002C63C size=25 name=?Rva0002C63CAsciiNocaseLess@@YG_NABVAsciiString@@0@Z evidence=?:placeholder tier=A
+bool __stdcall isLessIgnoringCase(const AsciiString &left, const AsciiString &right)
+{
+	return left.compareNoCase(right) < 0;
+}
 
 // FUNCTION: BFME2 0x0002C655 size=20 name=?rva0002C655@Rva0002C655@@QBEIABVAsciiString@@I@Z evidence=?:placeholder tier=A
 

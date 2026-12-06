@@ -46,6 +46,9 @@ public:
 	bool rva003F4538();	// (true once two different sides have player records)
 	int rva003F459A();	// (the total number of player records over all sides)
 	int rva003F45DF();	// (the index of the first side with player records, 0 when none)
+	LivingWorldPlayer *getPlayer(int side, int player);	// 0x003F468D: the player record's player
+	int getPlayerCount(int side);	// 0x003F4DAE: the number of player records on the side
+	int getArmyCount(int side, int player);	// 0x003F4DCA: the number of armies of the player record
 	int *rva003F46F2(int side, int player);	// (the player's combat-stat record)
 	ArmySummary *getArmySummary(int side, int player, int index);	// 0x003F4921: the player record's army summary at the index
 	int rva003F48FE(int side, int player, int index);	// (army pointer from the native indexed list, held by the current int map key)

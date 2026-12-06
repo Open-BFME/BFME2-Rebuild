@@ -13,8 +13,12 @@
 #include "GameClient/W3DHordeModelDrawModuleData.h"
 #include "Common/Xfer.h"
 #include "Common/INI/FieldParse.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include <string.h>
 #include "GameLogic/Module/W3DModelDrawModuleData.h"
 extern const FieldParse s_hordeModelDrawFieldTable[];
+extern const FieldParse TheLodOptionsFieldParse[];
 // FUNCTION: BFME2 0x0007894E size=61 name=?rva0007894E@W3DHordeModelDrawManager@@QAE_NPAVRva0007894EOuter@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0007898B size=21 name=?Rva0007898BClear@@YGXPAVRva000789A0Outer@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -115,6 +119,22 @@ Real W3DHordeModelDrawModuleData::getMaxAnimFrameDelta()
 // FUNCTION: BFME2 0x000791ED size=50 name=?Rva000791EDCopy@@YAPAVRva00752630@@PAV1@00@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00079305 size=223 name=?parseLodOptions@W3DModelDrawModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void W3DModelDrawModuleData::parseLodOptions(INI *ini, void *instance, void *store, const void *userData)
+{
+	AsciiString token = ini->getNextAsciiString();
+	token.toLower();
+	Int level;
+	if (strcmp(token.str(), "low") == 0)
+		level = 0;
+	else if (strcmp(token.str(), "medium") == 0)
+		level = 1;
+	else if (strcmp(token.str(), "high") == 0)
+		level = 2;
+	else
+		throw INIException(1, "Expected LOW, MEDIUM, or HIGH");
+	W3DHordeModelDrawModuleData *data = static_cast<W3DHordeModelDrawModuleData *>(instance);
+	ini->initFromINI(&data->m_lodOptions[level], TheLodOptionsFieldParse);
+}
 
 // FUNCTION: BFME2 0x000793E5 size=21 name=?buildFieldParse@W3DHordeModelDrawModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
 void W3DHordeModelDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)

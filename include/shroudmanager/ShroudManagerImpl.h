@@ -39,6 +39,7 @@ public:
 	void RevealMapForPlayer(Int playerIndex);
 	void RevealMapForPlayerPermanently(Int playerIndex);
 	void notify();
+	void setEnabled(Bool enabled);
 	CellShroudStatus GetShroudStatusForPlayer(Int playerIndex, const Coord3D *position) const;
 	Int bfmeCellX(Real x) const;
 	Int bfmeCellY(Real y) const;

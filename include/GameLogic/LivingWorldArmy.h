@@ -3,6 +3,7 @@
 // constructor call in 0x0031A953.
 #pragma once
 
+#include "Common/Coord2D.h"
 #include "Common/GameAudio.h"
 #include "Common/Snapshot.h"
 #include "GameLogic/LivingWorldTurnObserver.h"
@@ -30,6 +31,8 @@ public:
 	void rva00318C05(bool flag);
 	void setStatusFlag(unsigned char value);
 	Int getTurnsInRegion();
+	LivingWorldRegion *getTrackedRegion();					// 0x00318C8D
+	void setTrackedRegion(LivingWorldRegion *region);			// 0x00318BA5
 	void updateRegionTracking();
 	Int rva00318FBE();
 	void rva00319E7C();
@@ -41,8 +44,7 @@ public:
 	unsigned char m_unk0x24[0x2C - 0x24];
 	Int m_trackedRegionID;							// +0x2C, compared against getRegionID
 	Int m_turnsInRegion;							// +0x30
-	Real m_trackedPosX;							// +0x34
-	Real m_trackedPosY;							// +0x38
+	Coord2D m_trackedPos;							// +0x34
 	unsigned char m_unk0x3C[0x44 - 0x3C];
 	Real m_posX;								// +0x44, getRegion 0x00318C32
 	Real m_posY;								// +0x48

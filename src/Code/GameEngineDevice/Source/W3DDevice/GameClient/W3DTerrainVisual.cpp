@@ -69,6 +69,11 @@ void W3DTerrainVisual::removeAllBibs()
 // FUNCTION: BFME2 0x00091E38 size=13 name=?rva00091E38@Rva00091E38NullForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091E45 size=31 name=?removeTreesAndPropsForConstruction@W3DTerrainVisual@@UAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeTreesAndPropsForConstruction(pos, geom, angle);
+}
 
 // FUNCTION: BFME2 0x00091E64 size=31 name=?rva00091E64@W3DTerrainVisual@@UAEXPBVCoord3D@@PBVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 

@@ -383,6 +383,11 @@ void AI::parseAiDataDefinition(INI *ini)
 
 
 
+Object *AI::findClosestEnemy(const Object *me, Real range, UnsignedInt qualifiers, const AttackPriorityInfo *info, PartitionFilter *optionalFilter, Int arg)
+{
+	return findClosestEnemy(me, me->getPosition(), range, qualifiers, info, optionalFilter, arg);
+}
+
 void AI::init()
 {
 	m_nextGroupID = 0;

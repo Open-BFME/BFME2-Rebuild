@@ -37,7 +37,9 @@ public:
 
 	void ShowUnitName(const UnicodeString &name);
 	void HideUnitName();
+	void ShowBuildTime(int seconds);
 	void HideBuildTime();
+	void ShowCommandPoints(int points);
 	void HideCommandPoints();
 
 	BuildQueueDetailsMovieClip *m_owner;				// +0x00

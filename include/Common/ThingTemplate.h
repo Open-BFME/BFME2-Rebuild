@@ -14,6 +14,7 @@
 #define BFME2_THINGTEMPLATE_H
 
 #include <stddef.h>
+#include <map>
 #include "Common/KindOf.h"
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
@@ -139,7 +140,7 @@ public:
 	// pass a variable (InGameUI::isAnySelectedKindOf 0x0029C0D6, Team 0x0039DC05,
 	// ScriptConditions 0x003E64A6, HordeContain 0x0046D2C3, GameLogic::loadAllObjects,
 	// ScriptEngine::setPriorityKind, LuaScriptEngine 0x00334D5E, Thing's 0x000456C1).
-	// Zero Hour's lookup in the locomotor-set map (+0x3AC, inside the span the header still types as m_unitSpecificFX):
+	// Zero Hour's lookup in the locomotor-set map (+0x3AC):
 	// NULL when the map is empty or has no entry for the set (AIUpdateInterface::chooseLocomotorSetExplicit 0x00268A37).
 	const LocomotorTemplateVector *findLocomotorTemplateVector(Int t) const;	// 0x0033C288
 	// The LocomotorSet block's Speed per set (the map at +0x3A0; the global default when it is empty or has no entry):
@@ -203,7 +204,9 @@ public:
 	Real m_buildFadeInOnCreateTime;								// 0x354 BuildFadeInOnCreateTime
 	UnsignedByte m_unk0x358[0x30];        // 0x358
 	UnsignedByte m_unitSpecificSounds[0xC];							// 0x388 UnitSpecificSounds (parsed by Rva0033DC9CParse)
-	UnsignedByte m_unitSpecificFX[0x24];							// 0x394 UnitSpecificFX (parsed by Rva0033DBC9Parse)
+	UnsignedByte m_unitSpecificFX[0xC];							// 0x394 UnitSpecificFX (parsed by Rva0033DBC9Parse)
+	std::map<Int, Real> m_locomotorSetSpeed;						// 0x3A0 LocomotorSet speed per set (getLocomotorSetSpeed)
+	std::map<Int, LocomotorTemplateVector> m_locomotorSets;						// 0x3AC LocomotorSet templates per set (findLocomotorTemplateVector)
 	UnsignedByte m_browser[0x34];							// 0x3B8 Browser (parsed by Rva00339E1C_ParseBrowser)
 	UnsignedByte m_autoResolveArmor[0xC];							// 0x3EC AutoResolveArmor (parsed by Rva00542BA1Parse)
 	UnsignedByte m_autoResolveWeapon[0xC];							// 0x3F8 AutoResolveWeapon (parsed by Rva00542B24Parse)

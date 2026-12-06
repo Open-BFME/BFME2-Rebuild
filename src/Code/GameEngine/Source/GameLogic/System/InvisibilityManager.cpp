@@ -16,6 +16,9 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Weapon.h"
+#include "Common/AudioEventRTS.h"
+#include "Common/GameAudio.h"
+#include "Common/Rva002390CB.h"
 
 // BFME 2 keeps the logic frame rate in a global.
 extern int BfmeLogicFramesPerSecond;
@@ -170,6 +173,22 @@ void InvisibilityManager::rva0043888E(Rva004393D6 *record)
 // FUNCTION: BFME2 0x00438C6C size=236 name=?rva00438C6C@Rva00439E0C@@QAEXPAVObject@@PAXH_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00438D58 size=197 name=?rva00438D58@Rva00439E0C@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void InvisibilityManager::rva00438D58(Object *object)
+{
+	Drawable *draw = object->getDrawable();
+	if (draw && (object->rva002933CD() & 0xFF) && object->isLocallyControlled())
+	{
+		Rva002390CB sound = draw->rva00374389();
+		if (sound.m_unk0x04)
+		{
+			AudioEventRTS event(sound.getSoundReference(), 0);
+			event.setObjectID(object->getID());
+			TheAudio->addAudioEvent(&event);
+		}
+	}
+	object->setStatus(OBJECT_STATUS_INVISIBLE_DETECTED_BY_FRIEND, FALSE);
+	object->setStatus(OBJECT_STATUS_INVISIBLE_DETECTED, FALSE);
+}
 
 // FUNCTION: BFME2 0x00438E5B size=277 name=?rva00438E5B@Rva00439E0C@@QAE_NPAVObject@@HPAURva004393D6@@PAURva004389DBInfo@@I@Z evidence=?:placeholder tier=A
 

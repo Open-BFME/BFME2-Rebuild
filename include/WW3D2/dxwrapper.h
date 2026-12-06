@@ -451,6 +451,7 @@ protected:
 	friend class TextureFilterClass;
 	friend class TextureAsset::Impl;
 	friend class ScreenCrossFadeFilter;		// reset clears texture stage 0 through Set_Texture in place
+	friend class W3DShaderManager;			// endRenderToTexture sets six sampler states in place
 	friend class DX8IndexBufferClass;
 	friend class DX8VertexBufferClass;
 	friend class SortingRendererClass;

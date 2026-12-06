@@ -187,7 +187,11 @@ struct AptSharedBlock
     // 0x006CFD50: a fresh record counted 0 with the name, kind 1 and the object and buffer words null (the data word is left alone); retail keeps one out-of-line copy and
     // the registry rows expand it. The layout is AptFile's (the loaded-file record).
     AptSharedBlock(const EAStringC *pName) : mnRefs(0), mName(*pName), mnKind(1), mpObject(0), mpBuffer(0) {}
-    int mnRefs;
+    union
+    {
+        int mnRefs;
+        unsigned int mnRefsUnsigned; // the same word, as the out-of-line increment takes it
+    };
     int reserved04;
     EAStringC mName;     // 0x08
     int mnKind;          // 0x0C: 0x006CE180 notes whether it is 4 (the loaded-file state AptFile keeps at the same offset)
@@ -296,6 +300,8 @@ bool aptReleaseSharedBlock(AptSharedBlock *pBlock); // 0x006CE180: drops one ref
 struct AptBlockRef
 {
     AptSharedBlock *mpBlock;
+    AptBlockRef(const AptBlockRef &other); // takes the block and counts it
+    ~AptBlockRef(); // drops the count, freeing the block at zero
     AptBlockRef &assign(const AptBlockRef &other); // 0x006CDB10: the out-of-line assignment the vector rows call (it counts through 0x006CFDF0 / 0x006CFDE0 and drops the block at zero; the copy helpers inline their own)
     AptBlockRef &operator=(const AptBlockRef &other)
     {

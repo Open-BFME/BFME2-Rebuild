@@ -43,6 +43,7 @@ public:
 class BFME2WideConcatPair : public AsciiStringPlusString
 {
 public:
+	operator UnicodeString();
 	int copyPayloads(unsigned short *dst) const;
 };
 

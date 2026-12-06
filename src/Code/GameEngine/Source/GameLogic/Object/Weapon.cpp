@@ -908,6 +908,20 @@ Weapon::Weapon(const Weapon &that)
 	m_projectileStreamID = INVALID_ID;
 }
 
+// Retail releases the unused-scatter-target buffer through the game's own deallocator, inline
+// (an out-of-line function the compiler cannot see through), so the destructor keeps one
+// unwind state for the member.
+void __cdecl Rva00030830GameFree(Int *buffer);
+
+namespace _STL
+{
+template <> _Vector_base<Int, allocator<Int> >::~_Vector_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+}
+
 // FUNCTION: BFME2 0x002CC39E size=97 name=??1Weapon@@MAE@XZ evidence=N:ledger tier=A
 Weapon::~Weapon()
 {

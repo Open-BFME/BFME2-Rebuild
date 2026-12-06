@@ -1357,8 +1357,47 @@ void TeamPrototype::rva003A0CD1()
 // FUNCTION: BFME2 0x003A0D0A size=88 name=?rva003A0D0A@TeamPrototype@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003A0D62 size=166 name=?addUnitInfo@TeamPrototype@@QAEXABVRva0039D769@@@Z evidence=N:ledger tier=A
+void TeamPrototype::addUnitInfo(const TCreateUnitsInfo &info)
+{
+	// A line for the same unit and experience level only grows; otherwise a new line is appended while there is room.
+	Int i;
+	for (i = 0; i < m_teamTemplate.m_numUnitsInfo; ++i)
+	{
+		if (m_teamTemplate.m_unitsInfo[i].m_unitThingName.compare(info.m_unitThingName) == 0 && m_teamTemplate.m_unitsInfo[i].m_unk0x14 == info.m_unk0x14)
+		{
+			m_teamTemplate.m_unitsInfo[i].m_minUnits += info.m_minUnits;
+			m_teamTemplate.m_unitsInfo[i].m_maxUnits += info.m_maxUnits;
+			m_teamTemplate.m_unk0x1A8 += info.m_minUnits;
+			return;
+		}
+	}
+
+	i = m_teamTemplate.m_numUnitsInfo;
+	if (i >= MAX_UNIT_TYPES)
+		return;
+
+	if (m_teamTemplate.countMinimumUnits() == 0)
+		m_teamTemplate.m_unk0x1A8 = info.m_minUnits;
+	else
+		m_teamTemplate.m_unk0x1A8 += info.m_minUnits;
+	m_teamTemplate.m_unitsInfo[i] = info;
+	++m_teamTemplate.m_numUnitsInfo;
+}
 
 // FUNCTION: BFME2 0x003A0E08 size=102 name=?rva003A0E08@TeamPrototype@@QAEXABVRva0039D769@@@Z evidence=?:placeholder tier=A
+void TeamPrototype::removeUnitInfo(const TCreateUnitsInfo &info)
+{
+	for (Int i = 0; i < m_teamTemplate.m_numUnitsInfo; ++i)
+	{
+		if (m_teamTemplate.m_unitsInfo[i].m_unitThingName.compare(info.m_unitThingName) == 0 && m_teamTemplate.m_unitsInfo[i].m_unk0x14 == info.m_unk0x14)
+		{
+			m_teamTemplate.m_unitsInfo[i].m_minUnits -= info.m_minUnits;
+			m_teamTemplate.m_unitsInfo[i].m_maxUnits -= info.m_maxUnits;
+			m_teamTemplate.m_unk0x1A8 -= info.m_minUnits;
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003A0E6E size=244 name=?evaluateProductionCondition@TeamPrototype@@QAE_NXZ evidence=N:ledger tier=A
 

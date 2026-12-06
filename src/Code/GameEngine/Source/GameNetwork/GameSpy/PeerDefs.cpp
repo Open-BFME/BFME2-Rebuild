@@ -20,6 +20,7 @@ namespace Msvcr71
 #include "Common/UserPreferences.h"
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
 #include "GameNetwork/GameSpy/PeerThread.h"
+#include "GameNetwork/GameSpy/BuddyThread.h"
 #include "GameNetwork/GameSpy/GameSpyConfig.h"
 #include "Common/CustomMatchPreferences.h"
 #include "Common/IgnorePreferences.h"
@@ -887,6 +888,31 @@ void GameSpyInfo::removeFromIgnoreList(AsciiString nick)
 
 
 // FUNCTION: BFME2 0x003871F6 size=146 name=?removeBuddy@GameSpyInfo@@UAEXH@Z evidence=N:ledger tier=A
+void GameSpyInfo::removeBuddy(Int profileID)
+{
+	if (profileID <= 0)
+		return;
+
+	Bool isBuddy = TheGameSpyInfo->isBuddy(profileID);
+	BuddyRequest req;
+	req.arg.profile.id = profileID;
+	if (isBuddy)
+	{
+		req.buddyRequestType = BuddyRequest::BUDDYREQUEST_DELBUDDY;
+		TheGameSpyBuddyMessageQueue->addRequest(req);
+	}
+	else
+	{
+		req.buddyRequestType = BuddyRequest::BUDDYREQUEST_DENYADD;
+		TheGameSpyBuddyMessageQueue->addRequest(req);
+		TheGameSpyInfo->getBuddyRequestMap()->erase(profileID);
+	}
+
+	if (isBuddy)
+		TheGameSpyInfo->getBuddyMap()->erase(profileID);
+	else
+		TheGameSpyInfo->getBuddyRequestMap()->erase(profileID);
+}
 
 // FUNCTION: BFME2 0x00387288 size=469 name=?SendStatsToOtherPlayers@@YAXPAVGameInfo@@@Z evidence=N:ledger tier=A
 

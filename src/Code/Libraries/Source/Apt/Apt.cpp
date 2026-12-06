@@ -669,7 +669,8 @@ void Rva006CD060SetWord(int value)
 // FUNCTION: BFME2 0x006CD070 size=14 name=?Rva006CD070Atof@@YANPBD@Z evidence=?:placeholder tier=A
 double Rva006CD070Atof(const char *text)
 {
-    return atof(text);
+    double value = atof(text);
+    return value;
 }
 
 // FUNCTION: BFME2 0x006CD080 size=18 name=?Rva006CD080ClearDisplayList@@YAXXZ evidence=?:placeholder tier=A

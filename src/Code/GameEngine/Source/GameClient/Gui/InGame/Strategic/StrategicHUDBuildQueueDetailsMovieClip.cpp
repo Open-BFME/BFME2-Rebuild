@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K
 #include "GameClient/BuildQueueDetailsMovieClip.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/GameText.h"
 
 int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char *);
 
@@ -88,6 +89,32 @@ void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideUnitName()
 }
 
 // FUNCTION: BFME2 0x005F719D size=299 name=?ShowBuildTime@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::ShowBuildTime(int seconds)
+{
+	if (seconds != m_buildTime)
+	{
+		UnicodeString text;
+		if (seconds >= 0)
+		{
+			if (seconds == 1)
+				text = TheGameText->fetch("STRATEGICHUD:BuildTimeSingularLabel");
+			else
+			{
+				UnicodeString label = TheGameText->fetch("STRATEGICHUD:BuildTimePluralLabel");
+				text.format(label.str(), seconds);
+			}
+		}
+		AsciiString path;
+		path.format("APT:_level%u.%s_BuildTime", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(path, text, false);
+		m_buildTime = seconds;
+	}
+	if (!m_buildTimeShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetBuildTimeState", "_show");
+		m_buildTimeShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F72C8 size=60 name=?HideBuildTime@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
 void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideBuildTime()
@@ -100,6 +127,27 @@ void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideBuildTime()
 }
 
 // FUNCTION: BFME2 0x005F7304 size=270 name=?ShowCommandPoints@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::ShowCommandPoints(int points)
+{
+	if (points != m_commandPoints)
+	{
+		UnicodeString text;
+		if (points >= 0)
+		{
+			UnicodeString label = TheGameText->fetch("STRATEGICHUD:CommandPointsLabel");
+			text.format(label.str(), points);
+		}
+		AsciiString path;
+		path.format("APT:_level%u.%s_CommandPoints", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(path, text, false);
+		m_commandPoints = points;
+	}
+	if (!m_commandPointsShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetCommandPointsState", "_show");
+		m_commandPointsShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F7412 size=60 name=?HideCommandPoints@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
 void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideCommandPoints()

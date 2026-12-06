@@ -30,6 +30,7 @@
 class Pathfinder;
 class AIGroup;
 class Object;
+class Coord3D;
 class Xfer;
 class INI;
 class AttackPriorityInfo;
@@ -192,6 +193,7 @@ public:
 		UNFOGGED = 1 << 5
 	};
 	Object *findClosestEnemy(const Object *me, Real range, UnsignedInt qualifiers, const AttackPriorityInfo *info, PartitionFilter *optionalFilter, Int arg);
+	Object *findClosestEnemy(const Object *me, const Coord3D *pos, Real range, UnsignedInt qualifiers, const AttackPriorityInfo *info, PartitionFilter *optionalFilter, Int arg);
 	Object *findClosestAlly(const Object *me, Real range, UnsignedInt flags);	// 0x002FDBC4
 	Object *findClosestRepulsor(const Object *me, Real range);	// 0x002FDC9A
 	static Real getAdjustedVisionRangeForObject(const Object *obj, Int flags);	// 0x002FDD0A

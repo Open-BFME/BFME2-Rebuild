@@ -17,6 +17,7 @@
 #include "WW3D2/ww3dformat.h"
 
 File *GetGameFile(const char *name);
+IDirect3DTexture9 *_Create_DX8_Texture(unsigned width, unsigned height, D3DFORMAT format, unsigned mip_level_count, D3DPOOL pool, unsigned usage);
 TextureAsset::Impl::Impl(void) throw() :
 	m_unk04(false),
 	D3DTexture(0),
@@ -51,6 +52,58 @@ TextureAsset::Impl::~Impl(void)
 
 
 // FUNCTION: BFME2 0x001310E3 size=199 name=?CreateTexture@BfmeResetTextureBackend@@QAEXHHHHHHH@Z evidence=N:ledger tier=B hypothesis:K
+void TextureAsset::Impl::CreateTexture(int width, int height, int format, int mipLevels, int poolKind, int usageKind, int qualityLevel)
+{
+	if (D3DTexture != NULL)
+		return;
+
+	m_unk44 = mipLevels;
+	m_unk4C = format;
+	m_unk50 = poolKind;
+	m_unk0C = 0;
+	m_unk54 = usageKind;
+	QualityLevel = qualityLevel;
+
+	switch (poolKind) {
+	case 0:
+		poolKind = D3DPOOL_DEFAULT;
+		break;
+	case 1:
+		poolKind = D3DPOOL_MANAGED;
+		break;
+	case 2:
+		poolKind = D3DPOOL_SYSTEMMEM;
+		break;
+	default:
+		poolKind = D3DPOOL_DEFAULT;
+		break;
+	}
+
+	unsigned usage;
+	switch (usageKind) {
+	case 0:
+		usage = 0;
+		break;
+	case 1:
+		usage = D3DUSAGE_RENDERTARGET;
+		break;
+	case 2:
+		usage = D3DUSAGE_DYNAMIC;
+		break;
+	default:
+		usage = 0;
+		break;
+	}
+
+	DX8DeviceLock deviceLock;
+	D3DTexture = _Create_DX8_Texture(width, height, static_cast<D3DFORMAT>(format), mipLevels, static_cast<D3DPOOL>(poolKind), usage);
+	m_unk28[0] = width;
+	m_unk28[1] = height;
+	m_unk28[2] = 1;
+	m_unk28[3] = width;
+	m_unk28[4] = height;
+	m_unk28[5] = 1;
+}
 
 // FUNCTION: BFME2 0x001311AA size=175 name=?rva001311AA@BfmeResetTextureBackend@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:K
 void TextureAsset::Impl::Apply(unsigned int stage)
@@ -405,8 +458,23 @@ void TextureAsset::SetQualityLevel(int level)
 }
 
 // FUNCTION: BFME2 0x00132CAD size=44 name=?Release_Device_Resources@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=A
+void TextureAsset::Release_Device_Resources(void)
+{
+	Factory *factory = static_cast<Factory *>(m_factory);
+	if (factory != NULL && factory->m_impl != NULL && factory->m_impl->D3DTexture != NULL && factory->m_impl->m_unk50 == 0) {
+		factory->m_impl->D3DTexture->Release();
+		factory->m_impl->D3DTexture = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00132CD9 size=54 name=?Recreate_Device_Resources@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=A
+void TextureAsset::Recreate_Device_Resources(void)
+{
+	Factory *factory = static_cast<Factory *>(m_factory);
+	if (factory != NULL && factory->m_impl != NULL && factory->m_impl->D3DTexture == NULL && factory->m_impl->m_unk50 == 0) {
+		factory->m_impl->CreateTexture(factory->m_impl->m_unk28[0], factory->m_impl->m_unk28[1], factory->m_impl->m_unk4C, factory->m_impl->m_unk44, factory->m_impl->m_unk50, factory->m_impl->m_unk54, factory->m_impl->QualityLevel);
+	}
+}
 
 // FUNCTION: BFME2 0x00132D0F size=52 name=?rva00132D0F@Rva00132D0FHolder@@QAE_NXZ evidence=?:placeholder tier=A
 

@@ -503,8 +503,32 @@ const ModuleInfo::Nugget *ModuleInfo::getNuggetWithTag(const AsciiString &tag) c
 // FUNCTION: BFME2 0x0033C247 size=18 name=?rva0033C247@MyRecord@@QAEXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0033C259 size=47 name=?rva0033C259@ModuleInfo@@QBEMH@Z evidence=?:placeholder tier=A
+Real ThingTemplate::getLocomotorSetSpeed(Int t) const
+{
+	if (m_locomotorSetSpeed.empty())
+		return 0.0f;
+	else
+	{
+		std::map<Int, Real>::const_iterator it = m_locomotorSetSpeed.find(t);
+		if (it == m_locomotorSetSpeed.end())
+			return 0.0f;
+		return it->second;
+	}
+}
 
 // FUNCTION: BFME2 0x0033C288 size=43 name=?rva0033C288@ModuleInfo@@QBEPBHH@Z evidence=?:placeholder tier=A
+const LocomotorTemplateVector *ThingTemplate::findLocomotorTemplateVector(Int t) const
+{
+	if (m_locomotorSets.empty())
+		return NULL;
+	else
+	{
+		std::map<Int, LocomotorTemplateVector>::const_iterator it = m_locomotorSets.find(t);
+		if (it == m_locomotorSets.end())
+			return NULL;
+		return &it->second;
+	}
+}
 
 // FUNCTION: BFME2 0x0033C2C2 size=212 name=?resolveNames@ThingTemplate@@QAEXXZ evidence=N:ledger tier=A
 void ThingTemplate::resolveNames()

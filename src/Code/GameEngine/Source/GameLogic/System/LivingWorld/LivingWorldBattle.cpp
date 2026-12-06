@@ -90,6 +90,10 @@ int LivingWorldBattle::rva003F45DF()
 // FUNCTION: BFME2 0x003F4634 size=84 name=?rva003F4634@LivingWorldBattle@@QAEPAURva003F498AOuter@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F468D size=27 name=?rva003F468D@Rva003F468D@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:K
+LivingWorldPlayer *LivingWorldBattle::getPlayer(int side, int player)
+{
+	return m_sides[side].m_players[player].m_player;
+}
 
 // FUNCTION: BFME2 0x003F46A8 size=25 name=?GetRetreatedPlayerCount@LivingWorldBattle@@QAEHH@Z evidence=N:ledger tier=B hypothesis:K
 int LivingWorldBattle::GetRetreatedPlayerCount(int side)
@@ -212,8 +216,16 @@ ArmySummary *LivingWorldBattle::getArmySummary(int side, int player, int index)
 // FUNCTION: BFME2 0x003F4D09 size=160 name=?rva003F4D09@LivingWorldBattle@@QAEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003F4DAE size=28 name=?rva003F4DAE@Rva003F468D@@QAEHH@Z evidence=?:placeholder tier=A
+int LivingWorldBattle::getPlayerCount(int side)
+{
+	return m_sides[side].m_players.size();
+}
 
 // FUNCTION: BFME2 0x003F4DCA size=36 name=?rva003F4DCA@Rva003F4DCA@@QAEHHH@Z evidence=?:placeholder tier=A
+int LivingWorldBattle::getArmyCount(int side, int player)
+{
+	return m_sides[side].m_players[player].m_armies.size();
+}
 
 // FUNCTION: BFME2 0x003F4DEE size=25 name=?rva003F4DEE@LivingWorldBattle@@QAEPAXPAX@Z evidence=?:placeholder tier=A
 

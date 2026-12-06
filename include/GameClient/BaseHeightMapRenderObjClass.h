@@ -19,6 +19,7 @@
 #include "WWMath/Vector3.h"
 
 class W3DTerrainLogic;
+class GeometryInfo;
 class DataChunkOutput;
 class WorldHeightMap;
 class W3DShroud;
@@ -77,6 +78,7 @@ public:
 	void addScorch(Vector3 location, Real radius, Scorches type);	// 0x00067EA3
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
 	void writeEnvironmentData(DataChunkOutput *chunk);
+	Int getStaticDiffuse(Int x, Int y, Bool flag = true);
 	Bool showAsVisibleCliff(Int x, Int y) const;
 	Bool showAsVisibleImpassable(Int x, Int y) const;
 	Bool isCliffCell(Real x, Real y);
@@ -93,6 +95,7 @@ public:
 	void removeTerrainBibDrawable(DrawableID id);
 	void removeAllTerrainBibs();
 	void removeTerrainBibHighlighting();
+	void removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 
 	WorldHeightMap *getMap() const { return m_map; }

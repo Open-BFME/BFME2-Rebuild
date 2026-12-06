@@ -6,6 +6,7 @@
 #include "Common/FileSystem.h"
 #include "GameClient/W3DShaderManager.h"
 #include "WW3D2/dxwrapper.h"
+#include <d3d9.h>
 
 // The statics in retail address order (0x00DE1F1C..0x00DE1F80; see the header).
 static int W3DShadersPassCount[W3DShaderManager::ST_MAX] = { 0 };					// 0x00DE1F1C
@@ -83,6 +84,35 @@ void W3DShaderManager::resetShader(ShaderTypes shader)
 // FUNCTION: BFME2 0x00075BD8 size=378 name=?startRenderToTexture@W3DShaderManager@@SAXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00075D52 size=228 name=?endRenderToTexture@W3DShaderManager@@SAPAUIDirect3DTexture9@@XZ evidence=N:ledger tier=A
+IDirect3DTexture9 *W3DShaderManager::endRenderToTexture(void)
+{
+	if (!m_renderingToTexture)
+		return NULL;
+
+	DXWrapper::Set_Render_Target(m_oldRenderSurface, true);
+
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_ADDRESSW, D3DTADDRESS_CLAMP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+
+	m_renderingToTexture = false;
+	return m_renderTexture;
+}
 
 // FUNCTION: BFME2 0x00075E36 size=6 name=?getRenderTexture@W3DShaderManager@@SAPAUIDirect3DTexture9@@XZ evidence=N:ledger tier=A
 IDirect3DTexture9 *W3DShaderManager::getRenderTexture(void)

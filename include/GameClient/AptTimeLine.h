@@ -31,6 +31,7 @@ typedef char AptTimeLineScoreSampleSizeCheck[sizeof(AptTimeLineScoreSample) == 0
 
 struct AptTimeLineTurnSample
 {
+	AptTimeLineTurnSample &operator=(const AptTimeLineTurnSample &that);	// 0x0051E437: copies the three counts only
 	unsigned char m_x00[4];			// +0x00 not recovered
 	short m_territories;			// +0x04: graphed as "Territories"
 	short m_units;					// +0x06: graphed as "Units"

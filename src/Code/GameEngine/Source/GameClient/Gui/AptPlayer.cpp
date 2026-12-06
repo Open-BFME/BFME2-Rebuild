@@ -512,6 +512,12 @@ void AptPlayer::RemoveOverButtonHandler(const AsciiString &name)
 }
 
 // FUNCTION: BFME2 0x002245FF size=77 name=?RemoveOverButtonHandler@AptPlayer@@QAEXHABVAsciiString@@@Z evidence=N:ledger tier=A
+void AptPlayer::RemoveOverButtonHandler(int movieLevel, const AsciiString &name)
+{
+	AsciiString key(name);
+	OverButtonHandlerMap &handlers = m_levels[movieLevel].m_overButtons;
+	handlers.erase(key);
+}
 
 // FUNCTION: BFME2 0x00224710 size=264 name=?AddLevel@AptPlayer@@UAEHVAsciiString@@0_NH@Z evidence=N:ledger tier=A
 

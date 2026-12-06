@@ -1,10 +1,12 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
+// platformsdk
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/GameState.h"
 #include "Common/Xfer.h"
 #include "Common/FileSystem.h"
 #include <string.h>
+#include <windows.h>
 
 #include "GameClient/MapCache.h"
 #include "Common/GlobalData.h"
@@ -89,6 +91,13 @@ File *FileSystem::openFile(const unsigned short *path, int access)
 // FUNCTION: BFME2 0x002DBA19 size=7 name=?get@Rva002DBA19LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002DBA3F size=43 name=?xfer@Rva002DBA3F@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+void XferLivingWorldRegionID(Xfer *xfer, int *regionID);
+void SaveMapPreview::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	XferLivingWorldRegionID(xfer, &m_regionID);
+	*xfer == m_color;
+}
 
 // FUNCTION: BFME2 0x002DBA6A size=79 name=?rva002DBA6A@BfmeSubobject00229875@@QAEXXZ evidence=?:placeholder tier=A
 void LobbyGameInfo::reset()
@@ -437,6 +446,20 @@ void removePostProcessSnapshotsCallback(void *unused, GameState *state, Unsigned
 }
 
 // FUNCTION: BFME2 0x002DC681 size=201 name=?rva002DC681@Rva002DC267@@QBE_NXZ evidence=?:placeholder tier=A
+Bool GameState::hasEnoughSaveDiskSpace() const
+{
+	UnicodeString directory(L"C:\\");
+	if (!getSaveDirectory().isEmpty())
+		directory = getSaveDirectory();
+	ULARGE_INTEGER freeBytes;
+	freeBytes.QuadPart = 0;
+	Bool enough;
+	if (!GetDiskFreeSpaceExW(directory.str(), &freeBytes, 0, 0) || freeBytes.QuadPart >= 0xF00000)
+		enough = true;
+	else
+		enough = false;
+	return enough;
+}
 
 // FUNCTION: BFME2 0x002DC74A size=119 name=?rva002DC74A@Rva002DC74A@@QBE?AVUnicodeString@@ABV2@@Z evidence=?:placeholder tier=A
 UnicodeString GameState::getFilePathInSaveDirectory(const UnicodeString &leaf) const

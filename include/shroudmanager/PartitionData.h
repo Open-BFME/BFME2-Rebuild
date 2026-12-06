@@ -29,6 +29,8 @@ public:
 	ObjectShroudStatus getShroudedStatus(Int playerIndex);
 
 private:
+	void UpdateCellsTouched();
+
 	friend class PartitionDirtyListOwner;
 	friend class ShroudManagerCell;
 	friend class ShroudManagerImpl;

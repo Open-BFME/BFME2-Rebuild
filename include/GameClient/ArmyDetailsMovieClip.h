@@ -42,7 +42,9 @@ public:
 	void HideMemberRank();
 	void HideMemberRankProgress();
 	void HideCommandPoints();
+	void ShowMemberRank(int rank);
 	void ShowMemberRankProgress(float progress);
+	void ShowCommandPoints(int points);
 	void UpdateIconSlotPositions();
 
 private:

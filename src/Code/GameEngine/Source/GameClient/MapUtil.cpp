@@ -5,6 +5,7 @@
 #include <set>
 #include <list>
 #include <new>
+#include <vector>
 #include "GameClient/MapUtil.h"
 #include "GameClient/GameText.h"
 #include "GameClient/MapCache.h"
@@ -12,6 +13,7 @@
 MapCache *TheMapCache;	// VA 0x00DFF12C
 #include "Common/FileSystem.h"
 #include "Common/INI.h"
+#include "Common/DataChunk.h"
 
 bool __stdcall Rva00600695Get(const char *path);
 
@@ -21,8 +23,12 @@ void setFPMode();				// 0x00040EA9: the global that resets the floating point co
 // m_data 0x009FF11C, m_waypoints 0x009FF120, m_supplyPositions 0x009FF144 and m_techPositions
 // 0x009FF148 (their dynamic initializers 0x007AE5DA and 0x007AE5F7, in that order); resetMap
 // 0x00303187 frees the first two and clears the lists.
+static Int m_width = 0;
+static Int m_height = 0;
+static Int m_borderSize = 0;
 static UnsignedByte *m_data = 0;
 static WaypointMap *m_waypoints = 0;
+static _STL::vector<ICoord2D> m_boundaries;
 static MapCoordList m_supplyPositions;
 static MapCoordList m_techPositions;
 #include "GameNetwork/GameInfo.h"
@@ -256,8 +262,34 @@ const MapMetaData *MapCache::findMap(AsciiString mapName)
 // FUNCTION: BFME2 0x00302B7D size=260 name=?update@WaypointMap@@QAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00302E87 size=148 name=?ParseSizeOnly@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=N:ledger
+static bool ParseSizeOnly(DataChunkInput &file, DataChunkInfo *info)
+{
+	m_width = file.readInt();
+	m_height = file.readInt();
+	if (info->m_version >= 3)
+		m_borderSize = file.readInt();
+	else
+		m_borderSize = 0;
+
+	if (info->m_version >= 4)
+	{
+		Int numBorders = file.readInt();
+		ICoord2D fill;
+		m_boundaries.resize(numBorders, fill);
+		for (Int i = 0; i < numBorders; ++i)
+		{
+			m_boundaries[i].x = file.readInt();
+			m_boundaries[i].y = file.readInt();
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00302F1B size=16 name=?ParseSizeOnlyInChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
+bool ParseSizeOnlyInChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	return ParseSizeOnly(file, info);
+}
 
 // FUNCTION: BFME2 0x00302F2B size=604 name=?loadMap@@YA_NVAsciiString@@PAX@Z evidence=N:ledger
 

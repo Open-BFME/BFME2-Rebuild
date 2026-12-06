@@ -16,6 +16,7 @@
 #include "GameLogic/Module/BehaviorModule.h"
 #include "GameLogic/Object.h"
 #include "Common/ThingTemplate.h"
+#include "Common/ThingFactory.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/ProductionUpdateModuleData.h"
@@ -219,12 +220,16 @@ ProductionUpdateInterface *ProductionUpdate::getProductionUpdateInterfaceFromObj
 // FUNCTION: BFME2 0x0049CF25 size=121 name=?rva0049CF25@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0049CF9E size=11 name=?get@Rva0049CF9ESub@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool ProductionUpdate::pslot30() const
+{
+	return getProductionUpdateModuleData()->m_secondaryQueue ? true : false;
+}
 
 // FUNCTION: BFME2 0x0049CFA9 size=36 name=?canQueueUpgrade@ProductionUpdate@@UBE?AW4CanMakeType@@PBVUpgradeTemplate@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 // A full queue refuses before a defected (disabled) factory does; the upgrade itself is not consulted.
 CanMakeType ProductionUpdate::canQueueUpgrade(const UpgradeTemplate *upgrade) const
 {
-	const ProductionUpdateModuleData *data = (const ProductionUpdateModuleData *)getModuleData();
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
 	if (m_productionCount >= data->m_maxQueueEntries)
 		return CANMAKE_QUEUE_FULL;
 	return getObject()->testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED) ? CANMAKE_FACTORY_IS_DISABLED : CANMAKE_OK;
@@ -236,7 +241,7 @@ CanMakeType ProductionUpdate::rva0049CFCD() const
 {
 	if (m_unk0x13C)
 		return CANMAKE_FACTORY_IS_DISABLED;
-	const ProductionUpdateModuleData *data = (const ProductionUpdateModuleData *)getModuleData();
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
 	return m_productionCount < data->m_maxQueueEntries ? CANMAKE_OK : CANMAKE_QUEUE_FULL;
 }
 
@@ -272,8 +277,7 @@ UnsignedInt ProductionUpdate::rva0049D0DE(const ProductionIDSet *mask) const
 // FUNCTION: BFME2 0x0049D3BC size=362 name=?rva0049D3BC@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=A
 void ProductionUpdate::updateDoors()
 {
-	const ModuleData *moduleData = getModuleData();
-	const ProductionUpdateModuleData *data = static_cast<const ProductionUpdateModuleData *>(moduleData);
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
 	UnsignedInt now = TheGameLogic->m_frame;
 	for (Int i = 0; i < 4; ++i)
 	{
@@ -483,6 +487,15 @@ NameKeyType ProductionUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x0049E1BF size=181 name=??1ProductionUpdate@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0049E368 size=77 name=?rva0049E368@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=A
+void ProductionUpdate::rva0049E368()
+{
+	for (_STL::vector<AsciiString>::iterator it = m_pendingTypeNames.begin(); it != m_pendingTypeNames.end(); ++it)
+	{
+		const ThingTemplate *unitType = TheThingFactory->findTemplate(*it);
+		rva0049F8A9(unitType, true);
+	}
+	m_pendingTypeNames.clear();
+}
 
 // FUNCTION: BFME2 0x0049E3B5 size=4969 name=?update@ProductionUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=A
 

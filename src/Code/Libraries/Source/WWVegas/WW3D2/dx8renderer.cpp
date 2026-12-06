@@ -33,6 +33,8 @@
 #include "WW3D2/DX8Caps.h"
 #include "WWLib/mempool_block.h"
 
+DEFINE_AUTO_POOL(PolyRenderTaskClass, 256);
+
 // The visible and delayed lists share this task pool (retail 0x00DF3690).
 DEFINE_AUTO_POOL(MatPassTaskClass, 256);
 
@@ -281,6 +283,26 @@ const Vector2 *Vertex_Split_Table::Get_UV_Array(unsigned int uv_array_index) con
 }
 
 // FUNCTION: BFME2 0x001443D0 size=131 name=?Peek_Shader@Vertex_Split_Table@@QAE?AVShaderClass@@II@Z evidence=N:ledger tier=A
+ShaderClass Vertex_Split_Table::Peek_Shader(unsigned int idx, unsigned int pass)
+{
+	if (Model->Has_Shader_Array(pass)) {
+		ShaderClass shader;
+		unsigned int polygon_count = Model->Get_Polygon_Count();
+		if (idx < polygon_count) {
+			shader = Model->Get_Shader(idx, pass);
+		}
+		if (NPatchEnable) {
+			shader = ShaderClass(shader.Get_Bits() | ShaderClass::MASK_NPATCHENABLE);
+		}
+		return shader;
+	}
+
+	if (!NPatchEnable) {
+		return Model->Get_Single_Shader(pass);
+	}
+	ShaderClass shader = Model->Get_Single_Shader(pass);
+	return ShaderClass(shader.Get_Bits() | ShaderClass::MASK_NPATCHENABLE);
+}
 
 // FUNCTION: BFME2 0x001444B0 size=114 name=?Reset@DX8SkinFVFCategoryContainer@@AAEXXZ evidence=N:ledger tier=A
 void DX8SkinFVFCategoryContainer::Reset(void)
@@ -346,6 +368,14 @@ DX8TextureCategoryClass::~DX8TextureCategoryClass(void)
 }
 
 // FUNCTION: BFME2 0x00144BD0 size=88 name=?Add_Render_Task@DX8TextureCategoryClass@@QAEXPAVDX8PolygonRendererClass@@PAVMeshClass@@@Z evidence=N:ledger tier=A
+void DX8TextureCategoryClass::Add_Render_Task(DX8PolygonRendererClass *renderer, MeshClass *mesh)
+{
+	PolyRenderTaskClass *task = new PolyRenderTaskClass(renderer, mesh);
+	task->Set_Next_Visible(RenderTaskHead);
+	RenderTaskHead = task;
+
+	Container->Add_Visible_Texture_Category(this, Pass);
+}
 
 // FUNCTION: BFME2 0x00144C30 size=115 name=?Remove_Texture_Category@DX8FVFCategoryContainer@@QAEXPAVDX8TextureCategoryClass@@@Z evidence=N:ledger tier=A
 void DX8FVFCategoryContainer::Remove_Texture_Category(DX8TextureCategoryClass *tex_category)

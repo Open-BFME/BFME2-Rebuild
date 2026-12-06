@@ -10,6 +10,7 @@
 #include "GameClient/AptPlayer.h"
 #include "GameClient/DisplayString.h"
 #include <math.h>
+#include "Apt/AptListFamily.h"
 #include "Apt/AptRenderingContext.h"
 #include "Common/ICoord2D.h"
 #include "WW3D2/WW3D.h"
@@ -109,7 +110,18 @@ void Rva000A92B0SetMatrix(const AptMatrix *matrix)
 // FUNCTION: BFME2 0x000A97A9 size=32 name=?rva000A97A9@W3DAptDisplayString@@QAEXPAX@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A97EC size=26 name=?rva000A97EC@Rva000A97EC@@QAEPAV1@_N@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A9806 size=28 name=??0BfmeRefVGO@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AptBlockRef::AptBlockRef(const AptBlockRef &other)
+{
+	mpBlock = other.mpBlock;
+	if (mpBlock)
+		AptRefCountAccessor::increment(&mpBlock->mnRefsUnsigned);
+}
 // FUNCTION: BFME2 0x000A9822 size=30 name=??1BfmeRefVGO@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AptBlockRef::~AptBlockRef()
+{
+	if (mpBlock && !AptDecRef(&mpBlock->mnRefs))
+		bfmeDropVGO(mpBlock);
+}
 // FUNCTION: BFME2 0x000A98BA size=34 name=?Rva000A98BACleanup@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A98DC size=112 name=?Rva00783F90StorePackedColor@@YAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A994C size=108 name=?Rva000A994CSetColor@@YAXPBM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file

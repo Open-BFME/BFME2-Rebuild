@@ -889,6 +889,30 @@ int GadgetListBoxAddEntryText(GameWindow *listbox, UnicodeString text, int color
 }
 
 // FUNCTION: BFME2 0x00326CF0 size=249 name=?Rva00326CF0AddLines@@YAHPAVGameWindow@@VUnicodeString@@HHH_N@Z evidence=?:placeholder tier=A
+int GadgetListBoxAddLines(GameWindow *listbox, UnicodeString text, Int color, Int row, Int column, bool overwrite)
+{
+	Int length = text.getLength();
+	UnicodeString line;
+	Int lineCount = 0;
+
+	for (Int i = 0; i <= length; i++)
+	{
+		unsigned short ch = (i < length) ? text.getCharAt(i) : 0;
+		if (ch == '\n' || ch == 0)
+		{
+			if (line.isEmpty())
+				line.concat(' ');
+			GadgetListBoxAddEntryText(listbox, line, color, row++, column, overwrite);
+			lineCount++;
+			line.clear();
+		}
+		else
+		{
+			line.concat(ch);
+		}
+	}
+	return lineCount;
+}
 
 // FUNCTION: BFME2 0x00326DE9 size=56 name=?Rva00326DE9Disable@@YAXPAVGameWindow@@@Z evidence=?:placeholder tier=A
 void GadgetListBoxRemoveMultiSelect(GameWindow *listbox)

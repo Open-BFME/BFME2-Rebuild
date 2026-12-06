@@ -69,6 +69,7 @@ public:
 	void rva00434A2F();
 	void rva00434B8A();
 	void rva00435224();
+	void rva00435819();					// Starts saving: replays are copied, games go through GameState
 	void OnButtonSave(const char *);
 	int rva00435BB3(int message, GameWindow *window, int data);	// The screen's message handler: list picks and the file name entry
 

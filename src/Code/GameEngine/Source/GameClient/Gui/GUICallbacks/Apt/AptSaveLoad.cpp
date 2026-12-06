@@ -14,6 +14,7 @@
 #include "Common/Recorder.h"
 #include "GameClient/GameText.h"
 #include "GameClient/AptMessageBox.h"
+#include "GameClient/InGameUI.h"
 #include <stdlib.h>
 extern LivingWorldLogic *TheLivingWorldLogic;
 void Rva00433D07(GameWindow *, int);
@@ -21,6 +22,16 @@ void Rva00434EFA(void);
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
 extern "C" unsigned char *__cdecl _mbscat(unsigned char *, const unsigned char *);
 void Rva00437E9C(int);
+bool Rva0037D96B(const UnicodeString &, const UnicodeString &, const UnicodeString &);
+UnicodeString GetLastReplayDisplayName(void);
+
+static inline BFME2WideConcatPair operator+(const UnicodeString &left, const UnicodeString &right)
+{
+	BFME2WideConcatPair pair;
+	pair.m_first.m_ptr = &left;
+	pair.m_second.m_ptr = &right;
+	return pair;
+}
 UnicodeString Rva0037D55EGet(void);
 void Rva004178C1(int profileID, const AsciiString &name);
 int Rva002D4531Invoke(AptPlayer *, int, const char *, const int &);
@@ -521,6 +532,49 @@ void AptSaveLoad::ConfirmationOk(const char *)
 }
 
 // FUNCTION: BFME2 0x00435819 size=738 name=?rva00435819@AptSaveLoad@@QAEXXZ evidence=?:placeholder tier=A
+void AptSaveLoad::rva00435819()
+{
+	if (m_listC == 0 || m_listA == 0)
+		return;
+	UnicodeString name = GadgetTextEntryGetText(m_listC);
+	UnicodeString fileName;
+	fileName.set(name);
+	fileName.trim();
+	if (m_mode == 4)
+	{
+		if (!fileName.isEmpty())
+			fileName.concat(RecorderClass::getReplayExtention());
+		if (m_flag29C)
+		{
+			bool saved = TheRecorder->copyCurrentRecordingToFile(&fileName, &name);
+			Rva00437E9C(0);
+			UnicodeString message;
+			if (saved)
+				message.set(TheGameText->fetch("GUI:ReplaySaveComplete"));
+			else
+				message.set(TheGameText->fetch("GUI:ReplaySaveError"));
+			TheInGameUI->multiplayerMessage(message);
+		}
+		else
+		{
+			bool saved = Rva0037D96B(GetLastReplayDisplayName() + RecorderClass::getReplayExtention(), fileName, name);
+			UnicodeString message;
+			if (saved)
+				message.set(TheGameText->fetch("APT:ReplaySaveCompleteMessageBox"));
+			else
+				message.set(TheGameText->fetch("APT:ReplaySaveErrorMessageBox"));
+			AptMessageBox::Change(0, TheGameText->fetch("APT:SaveGameProgress"), message);
+		}
+	}
+	else
+	{
+		if (!fileName.isEmpty())
+			fileName.concat(TheGameState->getSaveFileExtension(TheGameState->determineCurrentGameSaveFileMode()));
+		TheGameState->saveGameManual(fileName, name, 0, true);
+		AptMessageBox::Change(0, TheGameText->fetch("APT:SaveGameProgress"), TheGameText->fetch("GUI:GameSaved"));
+	}
+	m_state = 9;
+}
 
 // FUNCTION: BFME2 0x00435B4F size=34 name=?bfmeDiffers@Gen_0056E190@@QBE_NABV1@@Z evidence=N:ledger tier=A
 

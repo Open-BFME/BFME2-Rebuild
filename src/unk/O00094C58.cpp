@@ -55,6 +55,10 @@ float VectorLength(const Coord3DBase *v)
 // FUNCTION: BFME2 0x00094FAA size=497 name=?UnInstall_Materials@BfmeB1137@@UBEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0009520C size=24 name=?rva0009520C@Rva009519B@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool MaterialInstallerState::isActive() const
+{
+	return m_enabled && m_state != 0 && m_state != 4;
+}
 
 // FUNCTION: BFME2 0x00095224 size=30 name=?get@Rva00095224AsciiField@@QBE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 AsciiString Rva00095224AsciiField::get() const

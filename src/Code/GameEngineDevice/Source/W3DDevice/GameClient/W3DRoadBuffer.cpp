@@ -99,6 +99,18 @@ int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int o
 }
 
 // FUNCTION: BFME2 0x000D4613 size=187 name=?updateSegLighting@RoadSegment@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void RoadSegment::updateSegLighting()
+{
+	if (!TheTerrainRenderObject || !TheTerrainRenderObject->getMap())
+		return;
+	for (Int i = 0; i < m_numVertex; i++) {
+		Int x = m_vb[i].x / MAP_XY_FACTOR + 0.5;
+		x += TheTerrainRenderObject->getMap()->getBorderSize();
+		Int y = m_vb[i].y / MAP_XY_FACTOR + 0.5;
+		y += TheTerrainRenderObject->getMap()->getBorderSize();
+		m_vb[i].diffuse = (255 << 24) | TheTerrainRenderObject->getStaticDiffuse(x, y);
+	}
+}
 
 // FUNCTION: BFME2 0x000D46CE size=21 name=?Cross_Product_Z@Vector3@@SAMABV1@0@Z evidence=N:ledger tier=B hypothesis:K
 

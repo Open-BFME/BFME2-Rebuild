@@ -56,6 +56,7 @@ public:
 		void Load(void);							// 0x0013132D (the file contents; role name)
 		unsigned int GetMemorySize(void);					// 0x00131B1F (the texture's memory size; role name)
 		void PostLoad(const char *name);					// 0x00131E6E
+		void CreateTexture(int width, int height, int format, int mipLevels, int poolKind, int usageKind, int qualityLevel);	// 0x001310E3 (the *Kind arguments are 0..2 codes; role name)
 
 		bool m_unk04;					// +0x04
 		IDirect3DBaseTexture9 *D3DTexture;		// +0x08
@@ -126,6 +127,8 @@ public:
 	void SetFactoryField34(int value);						// 0x00132C8D (the factory's +0x34, copied to the Impl's +0x4C; role name)
 	void SetQualityLevel(int level);						// 0x00132C9D
 	void SetQualityEnabled(bool enabled);						// 0x00132FE9 (forwards 1 or 0 to SetQualityLevel; role name)
+	void Release_Device_Resources(void);						// 0x00132CAD
+	void Recreate_Device_Resources(void);						// 0x00132CD9
 	StringClass Get_Texture_Name(void) const;
 	static TextureAsset Get(const char *name, int unused1, int unused2);
 	static void Register(const char *name);						// 0x00132BD2

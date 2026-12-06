@@ -529,6 +529,35 @@ UnsignedInt CreateAHeroData::GetStatValue(const NameKeyType *nameKeyType)
 // FUNCTION: BFME2 0x00408C11 size=1489 name=?DoXfer@CreateAHeroHero@@QAEXAAVXfer@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x004091F9 size=140 name=?Reset@CreateAHeroHero@@QAEXXZ evidence=N:ledger
+// Returns the hero to a blank state: no id, name, class, bling, buttons or
+// stats, the default colours, and state bits 0 to 7 and 9 set.
+void CreateAHeroHero::Reset()
+{
+	if (this)
+	{
+		m_id = INVALID_ID;
+		m_name.clear();
+		m_heroClass = 0;
+		m_heroSubclass = 0;
+		m_bling.clear();
+		m_priorBling.clear();
+		m_red = -1;
+		m_blue = -1;
+		m_green = 0xFF707070;
+		m_state38 = 0x2FF;
+		m_buttonList.clear();
+		m_isDefault = false;
+		m_fileName.clear();
+		m_map50.clear();
+		m_earnedAwards.clear();
+		m_inXfer = false;
+		m_updateAwards = false;
+		m_blingIds.clear();
+		m_savedCrc = 0;
+		m_portraitImage = 0;
+		m_buttonImage = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00409285 size=206 name=??1CreateAHeroData@@UAE@XZ evidence=N:ledger
 

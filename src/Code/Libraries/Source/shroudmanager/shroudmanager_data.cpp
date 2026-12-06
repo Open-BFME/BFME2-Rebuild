@@ -208,6 +208,17 @@ Real Rva0073A1C0FloatField::get() const
 // FUNCTION: BFME2 0x0073B220 size=38 name=?bfmeGoCDE@BfmeThingCDE@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B250 size=37 name=?friend_updateCellsTouched@PartitionData@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void PartitionData::friend_updateCellsTouched()
+{
+	if (m_prevDirtyLink)
+	{
+		*m_prevDirtyLink = m_nextDirty;
+		if (m_nextDirty)
+			m_nextDirty->m_prevDirtyLink = m_prevDirtyLink;
+		m_prevDirtyLink = 0;
+	}
+	UpdateCellsTouched();
+}
 
 // FUNCTION: BFME2 0x0073B280 size=17 name=?set@Rva008F8C30@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 void Rva008F8C30::set(Int a, Int b)
@@ -236,4 +247,8 @@ void PartitionDirtyListOwner::prependDirtyModule(PartitionData *node)
 // FUNCTION: BFME2 0x0073B410 size=74 name=?RevealMapForPlayerPermanently@ShroudManagerImpl@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B460 size=10 name=?setEnabled_Rva0073B460@ShroudManagerImpl@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void ShroudManagerImpl::setEnabled(Bool enabled)
+{
+	m_fogEnabled = enabled;
+}
 

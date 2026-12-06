@@ -8,9 +8,11 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
+#include "Draft/LivingWorldManager.h"
 #include "GameLogic/SpawnArmy.h"
 
 void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID);
+extern LivingWorldManager *TheLivingWorldManager;
 Xfer *xferAsciiStringVector(Xfer *xfer, _STL::vector<AsciiString> *strings);
 
 static const FieldParse s_spawnArmyFieldParse[] =
@@ -156,6 +158,19 @@ const char *SpawnArmy::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x004E30D5 size=175 name=??0SpawnArmy@@QAE@H@Z evidence=N:ledger tier=A
+SpawnArmy::SpawnArmy(Int spawnArmyID)
+	: m_position(0.0f, 0.0f)
+	, m_playerArmy(AsciiString::TheEmptyString)
+	, m_buildTime(1)
+	, m_spawnArmyID(spawnArmyID)
+	, m_isCity(false)
+	, m_spawnAtActStart(true)
+{
+	if (TheLivingWorldManager != NULL)
+		m_moveSpeed = TheLivingWorldManager->m_spawnArmyMoveSpeed;
+	else
+		m_moveSpeed = 5.0f;
+}
 
 // FUNCTION: BFME2 0x004E3184 size=201 name=??1SpawnArmy@@UAE@XZ evidence=N:ledger tier=A
 SpawnArmy::~SpawnArmy()

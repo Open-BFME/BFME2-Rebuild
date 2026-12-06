@@ -5,10 +5,14 @@
 extern "C" void __cdecl free(void *);
 #include <deque>
 #include "Common/AsciiString.h"
+#include "Common/Dict.h"
+#include "Common/StaticNameKey.h"
 #include "GameLogic/ScriptAction.h"
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/ScriptTemplate.h"
 extern ScriptEngine *TheScriptEngine;
+extern Dict TheWorldDict;
+extern const StaticNameKey TheKey_isLivingWorldScriptHolder;
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/Script.h"
 #include "GameLogic/ScriptGroup.h"
@@ -144,6 +148,14 @@ void ScriptList::addScriptRef(ScriptListBase *head, ScriptLink *node, ScriptLink
 }
 
 // FUNCTION: BFME2 0x003B242C size=59 name=?isCorrectMapType@@YAEXZ evidence=N:ledger tier=B hypothesis:Z
+UnsignedByte isCorrectMapType()
+{
+	Bool exists;
+	Bool livingWorld = TheWorldDict.getBool(TheKey_isLivingWorldScriptHolder.key(), &exists);
+	if (!exists)
+		livingWorld = FALSE;
+	return livingWorld == TheScriptEngine->isMultiplayerGame();
+}
 
 // FUNCTION: BFME2 0x003B2467 size=49 name=?xfer@ScriptGroup@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void ScriptGroup::xfer(Xfer *xfer)
@@ -2324,8 +2336,19 @@ ScriptList *ScriptList::duplicate() const
 }
 
 // FUNCTION: BFME2 0x003B897C size=43 name=?bfmeGoGE@BfmeThingGE@@QAEXPAUBfmeSubGE@@@Z evidence=N:ledger tier=B hypothesis:K
+void ScriptList::takeAllFrom(ScriptList *source)
+{
+	takeGroups(source, &source->m_firstGroup, &m_firstGroup);
+	takeScripts(source, &source->m_firstScript, &m_firstScript);
+}
 
 // FUNCTION: BFME2 0x003B89A7 size=34 name=?rva003B89A7@BfmeThingGE@@QAEXPAUBfmeSubGE@@@Z evidence=?:placeholder tier=B hypothesis:K
+void ScriptList::mergeFrom(ScriptList *source)
+{
+	swap(source);
+	flagAll();
+	takeAllFrom(source);
+}
 
 // FUNCTION: BFME2 0x003B89C9 size=210 name=?doTakeGroup@ScriptList@@QAEXPAV1@PAPAUScriptGroupLink@@1@Z evidence=N:ledger tier=B hypothesis:K
 

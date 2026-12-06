@@ -18,6 +18,11 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 // FUNCTION: BFME2 0x00318B94 size=17 name=?rva00318B94@Rva00318B94@@QAEEXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00318BA5 size=33 name=?rva00318BA5@Rva00318BA5@@QAEXPAVLivingWorldRegion@@@Z evidence=?:placeholder tier=B hypothesis:K
+void LivingWorldArmy::setTrackedRegion(LivingWorldRegion *region)
+{
+	region->GetGarrisonArmyPlacementSpot(&m_trackedPos);
+	m_trackedRegionID = region->m_regionID;
+}
 
 // FUNCTION: BFME2 0x00318BC6 size=37 name=?rva00318BC6@Rva00318BC6Owner@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -56,6 +61,11 @@ int LivingWorldArmy::getRegionID()
 }
 
 // FUNCTION: BFME2 0x00318C8D size=23 name=?rva00318C8D@Rva00318C8DOwner@@QAEPAVRva0020E89C@@XZ evidence=?:placeholder tier=A
+LivingWorldRegion *LivingWorldArmy::getTrackedRegion()
+{
+	LivingWorldRegionManager *manager = TheLivingWorldLogic->m_regionManager;
+	return manager->rva0020EAF6(m_trackedRegionID);
+}
 
 // FUNCTION: BFME2 0x00318CA4 size=41 name=?rva00318CA4@Rva00318CA4Owner@@QAEEXZ evidence=?:placeholder tier=A
 
@@ -130,8 +140,8 @@ Int LivingWorldPlayer::getBannerColorARGB() const
 // FUNCTION: BFME2 0x00318F64 size=39 name=?rva00318F64@Rva00318F64@@QAEXXZ evidence=?:placeholder tier=A
 void LivingWorldArmy::updateRegionTracking()
 {
-	m_trackedPosX = m_posX;
-	m_trackedPosY = m_posY;
+	m_trackedPos.x = m_posX;
+	m_trackedPos.y = m_posY;
 	Int regionID = getRegionID();
 	if (m_trackedRegionID == regionID)
 	{
