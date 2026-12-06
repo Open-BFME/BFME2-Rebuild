@@ -14,6 +14,8 @@
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/Vector2.h"
+#include "Common/Region3D.h"
 #include "WWMath/Matrix3D.h"
 #include "Lib/trig.h"
 #include "GameLogic/AIPathfind.h"
@@ -297,8 +299,70 @@ void TerrainLogic::deleteBridges()
 }
 
 // FUNCTION: BFME2 0x0027D5E0 size=255 name=?Rva0027D5E0@W3DTerrainLogic@@UAEXPAMPBM@Z evidence=?:placeholder tier=A
+Coord3D TerrainLogic::findClosestEdgePoint(const Coord3D *closestTo) const
+{
+	Region3D mapExtent;
+	activeBoundaryExtent(&mapExtent);
+
+	Real distances[4];
+	distances[0] = fabs(closestTo->y - mapExtent.lo.y);
+	distances[1] = fabs(closestTo->x - mapExtent.hi.x);
+	distances[2] = fabs(closestTo->y - mapExtent.hi.y);
+	distances[3] = fabs(closestTo->x - mapExtent.lo.x);
+	Real bestDistance = distances[0];
+	Int bestDistanceIndex = 0;
+	for (Int edge = 1; edge < 4; ++edge)
+	{
+		if (distances[edge] < bestDistance)
+		{
+			bestDistance = distances[edge];
+			bestDistanceIndex = edge;
+		}
+	}
+
+	Coord3D result = *closestTo;
+	if (bestDistanceIndex == 0)
+	{
+		result.y = mapExtent.lo.y;
+	}
+	else if (bestDistanceIndex == 1)
+	{
+		result.x = mapExtent.hi.x;
+	}
+	else if (bestDistanceIndex == 2)
+	{
+		result.y = mapExtent.hi.y;
+	}
+	else
+	{
+		result.x = mapExtent.lo.x;
+	}
+
+	result.z = getGroundHeight(result.x, result.y);
+	return result;
+}
 
 // FUNCTION: BFME2 0x0027D6DF size=158 name=?Rva0027D6DF@W3DTerrainLogic@@UAEXPAMPBM@Z evidence=?:placeholder tier=A
+Coord3D TerrainLogic::findFarthestEdgePoint(const Coord3D *farthestFrom) const
+{
+	Region3D mapExtent;
+	activeBoundaryExtent(&mapExtent);
+
+	Coord3D result = *farthestFrom;
+
+	if (farthestFrom->x < mapExtent.width() / 2)
+		result.x = mapExtent.hi.x;
+	else
+		result.x = mapExtent.lo.x;
+
+	if (farthestFrom->y < mapExtent.height() / 2)
+		result.y = mapExtent.hi.y;
+	else
+		result.y = mapExtent.lo.y;
+
+	result.z = getGroundHeight(result.x, result.y);
+	return result;
+}
 
 // FUNCTION: BFME2 0x0027D77D size=152 name=?Rva0027D77D@W3DTerrainLogic@@UAE_NMMPAM0PA_N@Z evidence=?:placeholder tier=A
 
@@ -365,6 +429,93 @@ void TerrainLogic::changeWaterHeightOverTime(const WaterHandle *water, Real fina
 // FUNCTION: BFME2 0x0027E79E size=683 name=?rva0027E79E@Rva0027E79E@@QAEXPAVCoord3D@@MPAVRva0027D35F@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0027EAFC size=704 name=?Point_In_Triangle_2D@@YA_NABVVector3@@000HHAAE@Z evidence=N:ledger tier=A
+Bool Point_In_Triangle_2D(const Vector3 &vertex0, const Vector3 &vertex1,
+	const Vector3 &vertex2, const Vector3 &point, Int axis0, Int axis1,
+	UnsignedByte &flags)
+{
+	const UnsignedByte hitEdge = 1;
+	// Project onto the requested axes, then use the winding to test each edge.
+	Vector2 p0p1(vertex1[axis0] - vertex0[axis0], vertex1[axis1] - vertex0[axis1]);
+	Vector2 p1p2(vertex2[axis0] - vertex1[axis0], vertex2[axis1] - vertex1[axis1]);
+	Vector2 p2p0(vertex0[axis0] - vertex2[axis0], vertex0[axis1] - vertex2[axis1]);
+
+	Vector2 p0p2(vertex2[axis0] - vertex0[axis0], vertex2[axis1] - vertex0[axis1]);
+	Real winding = Vector2::Perp_Dot_Product(p0p1, p0p2);
+	if (winding != 0.0f) {
+		Real insideSign = winding > 0.0f ? 1.0f : -1.0f;
+		Real factors[3];
+
+		Vector2 p0pT(point[axis0] - vertex0[axis0], point[axis1] - vertex0[axis1]);
+		factors[0] = Vector2::Perp_Dot_Product(p0p1, p0pT);
+		if (factors[0] * insideSign < 0.0f) {
+			return false;
+		}
+		Vector2 p1pT(point[axis0] - vertex1[axis0], point[axis1] - vertex1[axis1]);
+		factors[1] = Vector2::Perp_Dot_Product(p1p2, p1pT);
+		if (factors[1] * insideSign < 0.0f) {
+			return false;
+		}
+		Vector2 p2pT(point[axis0] - vertex2[axis0], point[axis1] - vertex2[axis1]);
+		factors[2] = Vector2::Perp_Dot_Product(p2p0, p2pT);
+		if (factors[2] * insideSign < 0.0f) {
+			return false;
+		}
+		if ((factors[0] == 0.0f) || (factors[1] == 0.0f) || (factors[2] == 0.0f))
+			flags |= hitEdge;
+		return true;
+	} else {
+		// The projected vertices lie on a line or coincide.
+		Real length01Squared = p0p1.Length2();
+		Real length12Squared = p1p2.Length2();
+		// Retail uses the second edge length again in this branch.
+		Real length20Squared = p1p2.Length2();
+		Real segmentLengthSquared;
+		Vector2 segment, fromStart;
+		if (length01Squared > length12Squared) {
+			if (length01Squared > length20Squared) {
+				segment = p0p1;
+				fromStart.Set(point[axis0] - vertex0[axis0], point[axis1] - vertex0[axis1]);
+				segmentLengthSquared = length01Squared;
+			} else {
+				segment = p2p0;
+				fromStart.Set(point[axis0] - vertex2[axis0], point[axis1] - vertex2[axis1]);
+				segmentLengthSquared = length20Squared;
+			}
+		} else {
+			if (length12Squared > length20Squared) {
+				segment = p1p2;
+				fromStart.Set(point[axis0] - vertex1[axis0], point[axis1] - vertex1[axis1]);
+				segmentLengthSquared = length12Squared;
+			} else {
+				segment = p2p0;
+				fromStart.Set(point[axis0] - vertex2[axis0], point[axis1] - vertex2[axis1]);
+				segmentLengthSquared = length20Squared;
+			}
+		}
+
+		if (segmentLengthSquared != 0.0f) {
+			if (Vector2::Perp_Dot_Product(segment, fromStart)) {
+				return false;
+			} else {
+				Vector2 fromEnd = fromStart - segment;
+				if (fromStart.Length2() <= segmentLengthSquared && fromEnd.Length2() <= segmentLengthSquared) {
+					flags |= hitEdge;
+					return true;
+				} else {
+					return false;
+				}
+			}
+		} else {
+			// All triangle points coincide, check if test point coincides with them
+			if (fromStart.Length2() == 0.0f) {
+				flags |= hitEdge;
+				return true;
+			} else {
+				return false;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0027EDBC size=241 name=?createTower@Bridge@@QAEPAVObject@@PAVCoord3D@@W4BridgeTowerType@@PBVThingTemplate@@PAV2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Object *Bridge::createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge)
@@ -850,6 +1001,18 @@ Bool TerrainLogic::parseWaypointDataChunk(DataChunkInput &file, DataChunkInfo *i
 }
 
 // FUNCTION: BFME2 0x002811DD size=127 name=?Rva002811DD@W3DTerrainLogic@@UAE?AW4PathfindLayerEnum@@MABVCoord3D@@_NAAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+PathfindLayerEnum TerrainLogic::alignOnTerrain(Real angle, const Coord3D &pos, Bool stickToGround, Matrix3D &mtx)
+{
+	Coord3D normal;
+	PathfindLayerEnum layer = getLayerForDestination(NULL, &pos);
+	Real height = getLayerHeight(pos.x, pos.y, layer, &normal);
+	if (layer > LAYER_GROUND)
+		height += 2.5f;
+	alignToTerrain(angle, pos, normal, mtx);
+	if (stickToGround)
+		mtx.Set_Z_Translation(height);
+	return layer;
+}
 
 // FUNCTION: BFME2 0x0028125C size=99 name=?addLandmarkBridgeToLogic@TerrainLogic@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
 void TerrainLogic::addLandmarkBridgeToLogic(Object *bridgeObj)
