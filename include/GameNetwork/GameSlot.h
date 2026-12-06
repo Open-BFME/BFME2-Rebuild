@@ -108,6 +108,9 @@ public:
 	Bool isPlayer(UnicodeString userName) const;					// 0x003FFF62
 	Bool isPlayer(AsciiString userName) const;						// 0x003FFEF5
 	void setState(SlotState state, UnicodeString name, const GameSlotConnectInfo *info);	// 0x003FFC28
+	Int getStartPos() const { return m_startPos; }
+	void setStartPos(Int startPos) { m_startPos = startPos; }
+	Int getPlayerTemplate() const { return m_playerTemplate; }
 	Bool hasMap() const { return m_hasMap; }						// +9, the map-availability flag
 	const UnicodeString &getName() const { return m_name; }		// +0x30, the player's name
 	void saveOffOriginalInfo();										// 0x003FF0D4
