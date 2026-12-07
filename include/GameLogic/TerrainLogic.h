@@ -54,6 +54,8 @@ class RiverArea;
 class StandingWaterArea;
 class StandingWaveArea;
 class WaterArea;
+class WaterWaveArea;
+class MapObject;
 class Coord3D;
 struct Region3D;
 enum PathfindLayerEnum;
@@ -154,6 +156,10 @@ protected:
 	void buildBeacons();	// 0x00283E9C (newMap calls it)
 	Bool parseWaypointData(DataChunkInput &file, DataChunkInfo *info, void *userData);	// 0x0027FFF3 (Zero Hour's name; the links chunk: count, then pairs of waypoint IDs)
 	void addWaypointLink(Int id1, Int id2);	// 0x0027F009
+	void addWaypoint(MapObject *mapObject);	// 0x002825AE
+	AreaSet<StandingWaveArea> *getStandingWaveAreas() { return m_standingWaveAreas; }
+	AreaSet<RiverArea> *getRiverAreas() { return m_riverAreas; }
+	AreaSet<WaterWaveArea> *getWaterWaveAreas() { return m_waterWaveAreas; }
 
 public:
 	int rva0027F108(void *, float, int, int);
@@ -169,6 +175,7 @@ public:
 	PathfindLayerEnum getHighestLayerForDestination(const Coord3D *, bool = false);
 	PathfindLayerEnum getLayerForDestination(Object *obj, const Coord3D *pos);
 	void deleteBridges();							// 0x0027D5AD (frees the bridge list; Zero Hour's name)
+	Int getPartitionBucket(Real *pos);	// 0x0027D0D6 (the 50 by 50 grid cell holding a position's x and y)
 	Bool isBridgeRepaired(const Object *bridge);	// 0x0027D40B
 	Bool isBridgeBroken(const Object *bridge);	// 0x0027D447
 	void setActiveBoundary(Int boundary);	// 0x0028069E (ScriptActions::doBorderSwitch 0x003BC3A8)
@@ -185,11 +192,11 @@ public:
 	Bridge *m_bridgeListHead;					// +0x40 (Zero Hour name; getFirstBridge, slot 40)
 	Bool m_bridgeDamageStatesChanged;			// +0x44
 	Int m_unk0x48;								// +0x48 (1 in the ctor)
-	Int m_unk0x4C;								// +0x4C
+	AsciiString m_filenameString;				// +0x4C the map file name loadMap stores
 	AreaSet<WaterArea> *m_waterAreas;			// +0x50 the observer overrides insert into it
-	AreaSet<StandingWaterArea> *m_standingWaterAreas;	// +0x54 this+0x10 observes it
-	AreaSet<RiverArea> *m_riverAreas;			// +0x58 this+0x14 observes it
-	AreaSet<StandingWaveArea> *m_unk0x5C;		// +0x5C the fourth set (same ctor; the wave set by elimination)
+	AreaSet<StandingWaveArea> *m_standingWaveAreas;	// +0x54 handed to the terrain visual by loadMap
+	AreaSet<RiverArea> *m_riverAreas;			// +0x58 handed to the terrain visual by loadMap
+	AreaSet<WaterWaveArea> *m_waterWaveAreas;		// +0x5C the fourth set (same ctor)
 	Bool m_unk0x60;								// +0x60
 	unsigned char m_unk0x64[0x4];				// +0x64 a _List_base
 	// Zero Hour's dynamic water list: update walks it backwards, raising or lowering each table toward its
@@ -216,6 +223,18 @@ public:
 typedef char TerrainLogicSize[(sizeof(TerrainLogic) == 0x191C) ? 1 : -1];
 typedef char TerrainLogicWaypointMapOffset[(offsetof(TerrainLogic, m_waypointMap) == 0x56C) ? 1 : -1];
 typedef char TerrainLogicWaterOffset[(offsetof(TerrainLogic, m_waterAreas) == 0x50) ? 1 : -1];
+
+// The tree-removal cursor the footprint walks use; the destructor-style helper frees the pointed-to tree record.
+class BfmeX1035;
+class BfmeT1035
+{
+public:
+	void bfmeUse1035(BfmeX1035 *tree, Int flag);	// 0x002842CD
+
+	Int m_value;
+};
+
+void __stdcall bfmeGo1035C(BfmeX1035 *tree, Int flag);	// 0x0028447F
 
 extern TerrainLogic *TheTerrainLogic;
 

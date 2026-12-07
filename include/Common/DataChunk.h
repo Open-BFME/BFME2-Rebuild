@@ -130,6 +130,7 @@ public:
 	NameKeyType readNameKey();
 	AsciiString readAsciiString();
 	Bool parse(void *userData);
+	Bool isValidFileType();
 	UnicodeString readUnicodeString();
 	Dict readDict();
 	AsciiString openDataChunk(DataChunkVersionType *version);

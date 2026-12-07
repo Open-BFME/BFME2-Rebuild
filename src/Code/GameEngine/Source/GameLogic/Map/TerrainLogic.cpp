@@ -10,6 +10,7 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "Common/DataChunk.h"
+#include "Common/MapObject.h"
 #include "Common/Coord3D.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
@@ -23,6 +24,8 @@
 #include "GameLogic/AI.h"
 #include "GameClient/W3DTerrainVisual.h"
 #include "Common/Region2D.h"
+#include "Common/Region3D.h"
+#include "WWMath/FloatToLong.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/BridgeBehavior.h"
@@ -170,6 +173,26 @@ void alignToTerrain(Real angle, const Coord3D &pos, const Coord3D &normal, Matri
 // FUNCTION: BFME2 0x0027D098 size=62 name=?rva0027D098@Rva0027D098@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027D0D6 size=206 name=?getPartitionBucket@TerrainLogic@@QAEHPAM@Z evidence=N:ledger tier=A
+Int TerrainLogic::getPartitionBucket(Real *pos)
+{
+	Real x = pos[0];
+	Real y = pos[1];
+	Region3D extent;
+	getExtentIncludingBorder(&extent);
+	if (extent.lo.x > x)
+		x = extent.lo.x;
+	if (extent.lo.y > y)
+		y = extent.lo.y;
+	if (x > extent.hi.x)
+		x = extent.hi.x;
+	if (y > extent.hi.y)
+		y = extent.hi.y;
+	x = floor((x - extent.lo.x) / (extent.hi.x - extent.lo.x) * 49.9f);
+	Int cellX = Float_To_Long(x);
+	x = floor((y - extent.lo.y) / (extent.hi.y - extent.lo.y) * 49.9f);
+	Int cellY = Float_To_Long(x);
+	return cellY * 50 + cellX;
+}
 
 // FUNCTION: BFME2 0x0027D1A4 size=34 name=?rva0027D1A4@TerrainLogic@@QAEXPBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1253,6 +1276,42 @@ Waypoint::~Waypoint()
 // FUNCTION: BFME2 0x00282B26 size=121 name=?rva00282B26@Rva00282B26@@QAEHPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00282BBB size=320 name=?loadMap@TerrainLogic@@UAE_NABVAsciiString@@PAVChunkInputStream@@_N2@Z evidence=N:ledger tier=A
+Bool TerrainLogic::loadMap(const AsciiString &filename, ChunkInputStream *stream, Bool query, Bool addWaypoints)
+{
+	if (filename.isEmpty())
+		return false;
+
+	m_filenameString = filename;
+
+	if (addWaypoints)
+	{
+		for (MapObject *mapObject = MapObject::getFirstMapObject(); mapObject; mapObject = mapObject->getNext())
+		{
+			if (mapObject->isWaypoint())
+				addWaypoint(mapObject);
+		}
+	}
+
+	try
+	{
+		stream->absoluteSeek(0);
+		DataChunkInput file(stream);
+		if (file.isValidFileType())
+		{
+			file.registerParser(AsciiString("WaypointsList"), AsciiString::TheEmptyString, parseWaypointDataChunk, NULL);
+			if (!file.parse(this))
+				return false;
+		}
+	}
+	catch (...)
+	{
+	}
+
+	if (!query)
+		TheTerrainVisual->load(getSourceFilename(), stream, getStandingWaveAreas(), getRiverAreas(), getWaterWaveAreas());
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x00282CFB size=293 name=?rva00282CFB@TerrainLogic@@QAEXPBVCoord3D@@MI@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1335,6 +1394,15 @@ void TerrainLogic::newMap(Bool saveGame)
 // FUNCTION: BFME2 0x002842CD size=434 name=?bfmeUse1035@BfmeT1035@@QAEXPAVBfmeX1035@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0028447F size=32 name=?bfmeGo1035C@@YGXPAVBfmeX1035@@H@Z evidence=N:ledger tier=A
+void __stdcall bfmeGo1035C(BfmeX1035 *tree, Int flag)
+{
+	if (tree == NULL)
+		return;
+
+	BfmeT1035 cursor;
+	cursor.m_value = 0;
+	cursor.bfmeUse1035(tree, flag);
+}
 
 // FUNCTION: BFME2 0x0028449F size=240 name=?rva0028449F@TerrainLogic@@QAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

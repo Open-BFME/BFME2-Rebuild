@@ -22,11 +22,14 @@ enum BridgeTowerType;
 class MapObject
 {
 public:
+	enum { MO_SELECTED = 0x1, MO_LIGHT = 0x2, MO_WAYPOINT = 0x4, MO_SCORCH = 0x8 };
+
 	static MapObject **TheMapObjectListPtr;
 
 	virtual ~MapObject();
 
 	Bool getFlag(Int flag) const { return (m_flags & flag) ? true : false; }
+	Bool isWaypoint() const { return (m_runtimeFlags & MO_WAYPOINT) != 0; }
 
 	const ThingTemplate *getThingTemplate(void) const;
 	void setRenderObj(RenderObjClass *pObj);
