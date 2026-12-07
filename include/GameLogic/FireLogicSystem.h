@@ -11,6 +11,7 @@
 #include "Common/SubsystemInterface.h"
 
 class Object;
+class Coord3D;
 class ThingTemplate;
 class Xfer;
 
@@ -55,6 +56,11 @@ public:
 	void ChangeCellToObjectFlammability(Int x, Int y, const ThingTemplate *tmpl);
 	void RegisterObject(Object *obj);
 	void UnregisterObject(Object *obj);
+
+	void ChangeBurnRate(Int left, Int right, Int y, Int delta, Bool onlyBurning);
+	void ChangeBurnRate(const Coord3D *pos, const Coord3D *dir, Real threshold, Int left, Int right, Int y, Int delta, Bool onlyBurning);
+	void ChangeBurnRateInArea(const Coord3D *pos, Real radius, Int delta, Bool onlyBurning);
+	void ChangeBurnRateInArea(const Coord3D *pos, Real radius, const Coord3D *dir, Real threshold, Int delta, Bool onlyBurning);
 
 	void setWeatherFireSetting(Int setting) { m_weatherFireSetting = setting; }
 	Int getCellKind(Int x, Int y);	// kind of the cell under a world position, 0 when out of range
