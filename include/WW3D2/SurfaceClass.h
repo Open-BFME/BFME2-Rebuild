@@ -14,7 +14,7 @@ public:
 		unsigned Height;
 	};
 
-	SurfaceClass();
+	SurfaceClass() : m_surface(0) {}
 	explicit SurfaceClass(IDirect3DSurface9 *surface);
 	SurfaceClass(const SurfaceClass &other);
 	~SurfaceClass();
