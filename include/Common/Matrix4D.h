@@ -10,6 +10,8 @@ class Matrix4D
 public:
 	Matrix4D(bool identity);
 
+	Matrix4D &SetIdentity();
+
 	float m[4][4];	// 0x00
 };
 // SIZE 0x40
