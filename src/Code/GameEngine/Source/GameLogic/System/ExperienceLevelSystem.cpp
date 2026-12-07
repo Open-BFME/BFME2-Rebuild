@@ -10,6 +10,15 @@
 #include "GameLogic/ExperienceScalarTable.h"
 
 // FUNCTION: BFME2 0x00288621 size=46 name=??MExperienceLevel@@QBE_NABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Bool ExperienceLevel::operator<(const ExperienceLevel &that) const
+{
+	const Overridable *lhs = friend_getFinalOverride();
+	const Overridable *rhs = that.friend_getFinalOverride();
+	if (lhs && rhs)
+		return static_cast<const ExperienceLevel *>(lhs)->m_requiredExperience
+			< static_cast<const ExperienceLevel *>(rhs)->m_requiredExperience;
+	return false;
+}
 // FUNCTION: BFME2 0x0028864F size=46 name=?rva0028864F@Overridable@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0028867D size=37 name=?Rva0028867DCheck@@YA_NPBX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x002886A2 size=5 name=?disable@Rva002886A2ZeroSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
