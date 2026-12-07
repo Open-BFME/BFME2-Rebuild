@@ -7,6 +7,7 @@
 #include "Common/ICoord2D.h"
 #include "Common/UnicodeString.h"
 struct FieldParse;
+class Image;
 // ReverseSound: no members beyond Transition (retail 0x35D4DB init, 0x35D4E6 update: frames 0..2, 0x35D512 skip).
 class ReverseSoundTransition : public Transition {
 public:
@@ -167,6 +168,20 @@ protected:
     int m_drawState; //20
 };
 typedef char FadeTransitionSize[sizeof(FadeTransition)==0x24?1:-1];
+// ButtonFlash: Flash's layout plus the gradient image init looks up.
+class ButtonFlashTransition : public Transition {
+public:
+    virtual ~ButtonFlashTransition();
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void draw();
+    virtual void skip();
+protected:
+    ICoord2D m_pos,m_size; //10,18
+    int m_drawState; //20
+    const Image *m_gradient; //24
+};
+typedef char ButtonFlashTransitionSize[sizeof(ButtonFlashTransition)==0x28?1:-1];
 // Flash: same 24-byte layout as FadeTransition (pos10, size18, drawState20); frames 0..8.
 class FlashTransition : public Transition {
 public:
