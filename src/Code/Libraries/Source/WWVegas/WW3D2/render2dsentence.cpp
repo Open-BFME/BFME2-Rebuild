@@ -322,6 +322,102 @@ FontCharsClass::FontCharsClass() :
 // FUNCTION: BFME2 0x00157E50 size=15 name=?resize@BfmeWordVec@@QAEXI@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00157FF0 size=1323 name=?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z evidence=N:ledger tier=B hypothesis:K
+const FontCharsClassCharDataStruct *FontCharsClass::Store_Thai_GDI_Glyph(unsigned short glyph)
+{
+	if (glyph == 0xffff) {
+		FontCharsClassCharDataStruct *data = new FontCharsClassCharDataStruct;
+		data->Value = glyph;
+		data->Columns = 0;
+		data->Advance = 0;
+		data->Pixels = 0;
+		CharTree[glyph] = data;
+		return data;
+	}
+	FontGlyphDCSelection selection(g_fontCharsGdiState->DeviceContext, static_cast<HGDIOBJ>(GDIFont));
+	int area = Grid * Grid;
+	int halfArea = area >> 1;
+	int tileX = 64 / Grid;
+	int tileY = 64 / Grid;
+	SIZE tile_size = { Grid * tileX, Grid * tileY };
+	SIZE charSize;
+	if (!::GetTextExtentPointI(g_fontCharsGdiState->DeviceContext, &glyph, 1, &charSize))
+		charSize.cx = charSize.cy = 1;
+	ABC abc;
+	int origin = 0;
+	if (!::GetCharABCWidthsI(g_fontCharsGdiState->DeviceContext, glyph, 1, 0, &abc)) {
+		abc.abcA = 0;
+		abc.abcB = 1;
+		abc.abcC = 0;
+	} else {
+		unsigned int width = abc.abcB;
+		if (abc.abcC > 0) width += abc.abcC;
+		if (abc.abcA > 0) width += abc.abcA;
+		else origin = -abc.abcA;
+		charSize.cx = width;
+	}
+	SIZE cell_size;
+	cell_size.cx = (Grid + charSize.cx - 1) / Grid;
+	cell_size.cy = (Grid + charSize.cy - 1) / Grid;
+	Update_Current_Buffer(cell_size.cx);
+	unsigned short *pixels = Buffers[Buffers.Count() - 1]->Pixels + CurrPixelOffset;
+	int top = CharAscent / 2;
+	int bottom = CharAscent - top;
+	unsigned short *start = pixels;
+	pixels += top * cell_size.cx;
+	memset(start, 0, top * cell_size.cx * 2);
+	memset(pixels + cell_size.cx * cell_size.cy, 0, bottom * cell_size.cx * 2);
+	SIZE tile_count;
+	tile_count.cx = (cell_size.cx + tileX - 1) / tileX;
+	tile_count.cy = (cell_size.cy + tileY - 1) / tileY;
+	POINT tile_pos;
+	for (tile_pos.y = 0; tile_pos.y < tile_count.cy; ++tile_pos.y) {
+		for (tile_pos.x = 0; tile_pos.x < tile_count.cx; ++tile_pos.x) {
+			RECT rect = { 0, 0, tile_size.cx, tile_size.cy };
+			POINT tile_origin;
+			tile_origin.x = tile_size.cx * tile_pos.x;
+			tile_origin.y = tile_size.cy * tile_pos.y;
+			::ExtTextOutW(g_fontCharsGdiState->DeviceContext, origin - tile_origin.x, -tile_origin.y, ETO_OPAQUE | ETO_GLYPH_INDEX, &rect, &glyph, 1, 0);
+			POINT cell_start;
+			cell_start.x = tileX * tile_pos.x;
+			cell_start.y = tileY * tile_pos.y;
+			POINT cell_end;
+			cell_end.x = cell_start.x + tileX;
+			if (cell_end.x > cell_size.cx) cell_end.x = cell_size.cx;
+			cell_end.y = cell_start.y + tileY;
+			if (cell_end.y > cell_size.cy) cell_end.y = cell_size.cy;
+			for (int y = cell_start.y; y < cell_end.y; ++y) {
+				unsigned short *dest = pixels + y * cell_size.cx + cell_start.x;
+				int srcTop = Grid * y;
+				int srcBottom = srcTop + Grid;
+				if (srcBottom > charSize.cy) srcBottom = charSize.cy;
+				for (int x = cell_start.x; x < cell_end.x; ++x) {
+					unsigned int intensity = 0;
+					int srcLeft = Grid * x;
+					int srcRight = srcLeft + Grid;
+					if (srcRight > charSize.cx) srcRight = charSize.cx;
+					for (int row = srcTop; row < srcBottom; ++row) {
+						int index = (row - tile_origin.y) * 192 + (srcLeft - tile_origin.x) * 3;
+						for (int col = srcLeft; col < srcRight; ++col) {
+							unsigned char sample = static_cast<const unsigned char *>(g_fontCharsGdiState->Bits)[index];
+							index += 3;
+							intensity += (sample >> 4) & 15;
+						}
+					}
+					unsigned short alpha = (intensity + halfArea) / area;
+					*dest++ = 0xfff | (alpha << 12);
+				}
+			}
+		}
+	}
+	FontCharsClassCharDataStruct *data = new FontCharsClassCharDataStruct;
+	data->Value = glyph;
+	data->Columns = cell_size.cx;
+	data->Advance = (1 - Grid - origin) / Grid;
+	data->Pixels = Buffers[Buffers.Count() - 1]->Pixels + CurrPixelOffset;
+	CharTree[glyph] = data;
+	CurrPixelOffset += CharHeight * cell_size.cx;
+	return data;
+}
 
 // FUNCTION: BFME2 0x00158520 size=81 name=?Get_Char_Data@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z evidence=N:ledger tier=B hypothesis:K
 const FontCharsClassCharDataStruct *FontCharsClass::Get_Char_Data(unsigned short c)
