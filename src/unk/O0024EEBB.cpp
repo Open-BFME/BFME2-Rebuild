@@ -202,6 +202,7 @@
 #include "GameLogic/Module/RadarUpgrade.h"
 #include "GameLogic/Module/SpecialDisguiseUpdate.h"
 #include "GameLogic/Module/RainOfFireUpdate.h"
+#include "GameLogic/Module/TransitionDamageFXModuleData.h"
 #include "GameLogic/Module/WallUpgradeUpdate.h"
 #include "GameLogic/Module/SupplyWarehouseDockUpdate.h"
 #include "GameLogic/Module/MissileUpdate.h"
@@ -2939,4 +2940,142 @@ ModuleData *OathbreakersFadeAwayBehaviorModuleData::friend_newModuleData(INI *in
 }
 
 // FUNCTION: BFME2 0x0025496D size=56 name=?friend_newModuleInstance@SpawnedModelConditionCreate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+// The empty table retail adds ahead of the module's own.
+static const FieldParse s_transitionDamageFXBaseFieldParse[] =
+{
+	{ 0, 0, 0, 0 }
+};
+
+// The table retail passes to MultiIniFieldParse::add, read back entry by entry
+// from the image.
+static const FieldParse s_transitionDamageFXModuleDataFieldParse[] =
+{
+	{ "DamageFXTypes", INI::parseDamageTypeFlags, 0, offsetof(TransitionDamageFXModuleData, m_damageFXTypes) },
+	{ "DamageOCLTypes", INI::parseDamageTypeFlags, 0, offsetof(TransitionDamageFXModuleData, m_damageOCLTypes) },
+	{ "DamageParticleTypes", INI::parseDamageTypeFlags, 0, offsetof(TransitionDamageFXModuleData, m_damageParticleTypes) },
+	{ "DamagedFXList1", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][0]) },
+	{ "DamagedFXList2", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][1]) },
+	{ "DamagedFXList3", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][2]) },
+	{ "DamagedFXList4", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][3]) },
+	{ "DamagedFXList5", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][4]) },
+	{ "DamagedFXList6", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][5]) },
+	{ "DamagedFXList7", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][6]) },
+	{ "DamagedFXList8", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][7]) },
+	{ "DamagedFXList9", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][8]) },
+	{ "DamagedFXList10", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][9]) },
+	{ "DamagedFXList11", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][10]) },
+	{ "DamagedFXList12", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][11]) },
+	{ "ReallyDamagedFXList1", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][0]) },
+	{ "ReallyDamagedFXList2", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][1]) },
+	{ "ReallyDamagedFXList3", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][2]) },
+	{ "ReallyDamagedFXList4", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][3]) },
+	{ "ReallyDamagedFXList5", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][4]) },
+	{ "ReallyDamagedFXList6", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][5]) },
+	{ "ReallyDamagedFXList7", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][6]) },
+	{ "ReallyDamagedFXList8", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][7]) },
+	{ "ReallyDamagedFXList9", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][8]) },
+	{ "ReallyDamagedFXList10", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][9]) },
+	{ "ReallyDamagedFXList11", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][10]) },
+	{ "ReallyDamagedFXList12", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][11]) },
+	{ "RubbleFXList1", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][0]) },
+	{ "RubbleFXList2", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][1]) },
+	{ "RubbleFXList3", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][2]) },
+	{ "RubbleFXList4", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][3]) },
+	{ "RubbleFXList5", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][4]) },
+	{ "RubbleFXList6", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][5]) },
+	{ "RubbleFXList7", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][6]) },
+	{ "RubbleFXList8", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][7]) },
+	{ "RubbleFXList9", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][8]) },
+	{ "RubbleFXList10", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][9]) },
+	{ "RubbleFXList11", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][10]) },
+	{ "RubbleFXList12", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][11]) },
+	{ "DamagedOCL1", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][0]) },
+	{ "DamagedOCL2", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][1]) },
+	{ "DamagedOCL3", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][2]) },
+	{ "DamagedOCL4", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][3]) },
+	{ "DamagedOCL5", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][4]) },
+	{ "DamagedOCL6", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][5]) },
+	{ "DamagedOCL7", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][6]) },
+	{ "DamagedOCL8", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][7]) },
+	{ "DamagedOCL9", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][8]) },
+	{ "DamagedOCL10", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][9]) },
+	{ "DamagedOCL11", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][10]) },
+	{ "DamagedOCL12", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][11]) },
+	{ "ReallyDamagedOCL1", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][0]) },
+	{ "ReallyDamagedOCL2", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][1]) },
+	{ "ReallyDamagedOCL3", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][2]) },
+	{ "ReallyDamagedOCL4", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][3]) },
+	{ "ReallyDamagedOCL5", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][4]) },
+	{ "ReallyDamagedOCL6", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][5]) },
+	{ "ReallyDamagedOCL7", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][6]) },
+	{ "ReallyDamagedOCL8", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][7]) },
+	{ "ReallyDamagedOCL9", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][8]) },
+	{ "ReallyDamagedOCL10", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][9]) },
+	{ "ReallyDamagedOCL11", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][10]) },
+	{ "ReallyDamagedOCL12", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][11]) },
+	{ "RubbleOCL1", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][0]) },
+	{ "RubbleOCL2", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][1]) },
+	{ "RubbleOCL3", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][2]) },
+	{ "RubbleOCL4", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][3]) },
+	{ "RubbleOCL5", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][4]) },
+	{ "RubbleOCL6", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][5]) },
+	{ "RubbleOCL7", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][6]) },
+	{ "RubbleOCL8", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][7]) },
+	{ "RubbleOCL9", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][8]) },
+	{ "RubbleOCL10", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][9]) },
+	{ "RubbleOCL11", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][10]) },
+	{ "RubbleOCL12", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][11]) },
+	{ "DamagedParticleSystem1", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][0]) },
+	{ "DamagedParticleSystem2", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][1]) },
+	{ "DamagedParticleSystem3", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][2]) },
+	{ "DamagedParticleSystem4", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][3]) },
+	{ "DamagedParticleSystem5", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][4]) },
+	{ "DamagedParticleSystem6", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][5]) },
+	{ "DamagedParticleSystem7", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][6]) },
+	{ "DamagedParticleSystem8", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][7]) },
+	{ "DamagedParticleSystem9", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][8]) },
+	{ "DamagedParticleSystem10", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][9]) },
+	{ "DamagedParticleSystem11", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][10]) },
+	{ "DamagedParticleSystem12", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][11]) },
+	{ "ReallyDamagedParticleSystem1", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][0]) },
+	{ "ReallyDamagedParticleSystem2", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][1]) },
+	{ "ReallyDamagedParticleSystem3", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][2]) },
+	{ "ReallyDamagedParticleSystem4", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][3]) },
+	{ "ReallyDamagedParticleSystem5", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][4]) },
+	{ "ReallyDamagedParticleSystem6", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][5]) },
+	{ "ReallyDamagedParticleSystem7", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][6]) },
+	{ "ReallyDamagedParticleSystem8", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][7]) },
+	{ "ReallyDamagedParticleSystem9", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][8]) },
+	{ "ReallyDamagedParticleSystem10", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][9]) },
+	{ "ReallyDamagedParticleSystem11", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][10]) },
+	{ "ReallyDamagedParticleSystem12", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][11]) },
+	{ "RubbleParticleSystem1", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][0]) },
+	{ "RubbleParticleSystem2", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][1]) },
+	{ "RubbleParticleSystem3", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][2]) },
+	{ "RubbleParticleSystem4", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][3]) },
+	{ "RubbleParticleSystem5", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][4]) },
+	{ "RubbleParticleSystem6", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][5]) },
+	{ "RubbleParticleSystem7", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][6]) },
+	{ "RubbleParticleSystem8", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][7]) },
+	{ "RubbleParticleSystem9", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][8]) },
+	{ "RubbleParticleSystem10", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][9]) },
+	{ "RubbleParticleSystem11", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][10]) },
+	{ "RubbleParticleSystem12", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][11]) },
+	{ "RubbleNeighbor", TransitionDamageFXModuleData::NeighborIDSubobjectNameDataAppend, 0, offsetof(TransitionDamageFXModuleData, m_neighbors) },
+	{ "PristineShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_PRISTINE]) },
+	{ "PristineHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_PRISTINE]) },
+	{ "DamagedShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_DAMAGED]) },
+	{ "DamagedHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_DAMAGED]) },
+	{ "ReallyDamagedShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_REALLYDAMAGED]) },
+	{ "ReallyDamagedHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_REALLYDAMAGED]) },
+	{ "RubbleShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_RUBBLE]) },
+	{ "RubbleHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_RUBBLE]) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x002549C1 size=33 name=?buildFieldParse@TransitionDamageFXModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void TransitionDamageFXModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_transitionDamageFXBaseFieldParse, 0);
+	parse.add(s_transitionDamageFXModuleDataFieldParse, 0);
+}
