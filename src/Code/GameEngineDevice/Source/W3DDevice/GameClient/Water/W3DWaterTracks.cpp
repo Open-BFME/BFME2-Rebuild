@@ -170,6 +170,34 @@ WaterTracksObj *WaterTracksRenderSystem::findTrack(Vector2 &start, Vector2 &end,
 // FUNCTION: BFME2 0x000FE290 size=19 name=?bfmeResetSH@BfmeThingSH@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000FE2A3 size=182 name=??0BfmeThingSH@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+WaterTracksObj::WaterTracksObj(void)
+{
+	m_type = (waveType)0;
+	m_x = 2;
+	m_y = 2;
+	m_bound = false;
+	m_initTimeOffset = 0;
+	m_fadeMs = 1;
+	m_totalMs = 0;
+	m_elapsedMs = 0;
+	m_waveInitialWidth = 0.0f;
+	m_waveInitialHeight = 0.0f;
+	m_waveFinalWidth = 1.0f;
+	m_waveFinalWidthPeakFrac = 0.0f;
+	m_waveFinalHeight = 1.0f;
+	m_initialVelocity = 1.0f;
+	m_waveDistance = 0.0f;
+	m_timeToReachBeach = 1.0f;
+	m_frontSlowDownAcc = -1.0f;
+	m_timeToStop = 1.0f;
+	m_timeToRetreat = 1.0f;
+	m_backSlowDownAcc = 0.0f;
+	m_timeToCompress = 0.0f;
+	m_flipU = 0.0f;
+	m_nextSystem = NULL;
+	m_prevSystem = NULL;
+}
+
 
 // FUNCTION: BFME2 0x000FE359 size=16 name=?Get_Obj_Space_Bounding_Sphere@WaterTracksObj@@UBEXAAVSphereClass@@@Z evidence=N:ledger tier=B hypothesis:K
 void WaterTracksObj::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const
@@ -178,9 +206,9 @@ void WaterTracksObj::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const
 }
 
 // FUNCTION: BFME2 0x000FE369 size=16 name=?Get_Obj_Space_Bounding_Box@WaterTracksObj@@UBEXAAURegion3D@@@Z evidence=N:ledger tier=B hypothesis:K
-void WaterTracksObj::Get_Obj_Space_Bounding_Box(AABoxClass &aabox) const
+void WaterTracksObj::Get_Obj_Space_Bounding_Box(Region3D &region) const
 {
-	aabox = m_boundingBox;
+	region = m_boundingBox;
 }
 
 // FUNCTION: BFME2 0x000FE379 size=1411 name=?init@WaterTracksObj@@QAEXMMAAVVector2@@0PADHPAX@Z evidence=N:ledger tier=A
