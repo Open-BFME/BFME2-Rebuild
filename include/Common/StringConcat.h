@@ -42,6 +42,7 @@ struct PairWithChar : Rva000B3F84Pair
 
 struct WinMainTitlePair : Rva000B3F84Pair
 {
+	int write(char *dst);
 	int convertTitlePair(unsigned short *dst);
 	operator UnicodeString();
 	int length() const { return firstLength() + m_secondPair.length(); }
