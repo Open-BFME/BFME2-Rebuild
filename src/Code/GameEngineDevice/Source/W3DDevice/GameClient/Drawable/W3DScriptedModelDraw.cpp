@@ -692,6 +692,19 @@ AsciiString Rva000B992CBuild(const AsciiString &prefix, const AsciiString &name,
 // FUNCTION: BFME2 0x000BBDDF size=74 name=?rva000BBDDF@Rva000BBDDF@@QBEPAXHPAH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000BBE29 size=93 name=?rva000BBE29@Rva000BBDDF@@QBE_NHPAUVector3@@@Z evidence=?:placeholder tier=A
+Bool ModelConditionInfo::findPristineBonePos(NameKeyType boneName, Coord3D *pos) const
+{
+	const Matrix3D *mtx = findPristineBone(boneName, NULL);
+	if (mtx)
+	{
+		*pos = Coord3D(mtx->Get_X_Translation(), mtx->Get_Y_Translation(), mtx->Get_Z_Translation());
+		return true;
+	}
+	pos->x = 0.0f;
+	pos->y = 0.0f;
+	pos->z = 0.0f;
+	return false;
+}
 
 // FUNCTION: BFME2 0x000BBE86 size=197 name=?validateTurretInfo@ModelSMConditionInfo@@QAEXPBVRva000BBDDF@@@Z evidence=N:ledger tier=A
 void ModelSMConditionInfo::validateTurretInfo(const ModelConditionInfo *bones)

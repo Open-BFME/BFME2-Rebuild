@@ -15,12 +15,15 @@
 #include <stddef.h>
 
 class Matrix3D;
+class Coord3D;
 
 struct ModelConditionInfo
 {
 	// The bone's pristine transform, or NULL when the model has no such bone; the bone
 	// index goes to boneIndex when it is given (0 when the bone is missing).
 	const Matrix3D *findPristineBone(NameKeyType boneName, Int *boneIndex) const;
+	// The bone's pristine position; the origin and false when the model has no such bone.
+	Bool findPristineBonePos(NameKeyType boneName, Coord3D *pos) const;
 };
 
 struct ModelSMConditionInfo
