@@ -45,12 +45,17 @@ public:
 	ParticleSystemHandle *m_lastHandle;					// 0xA0
 	UnsignedByte m_unk0xA4[4];
 	ParticleSystemID m_systemID;						// 0xA8
-	UnsignedByte m_unk0xAC[0x10];
+	UnsignedByte m_unk0xAC[4];
+	DrawableID m_attachedToDrawableID;					// 0xB0
+	ObjectID m_attachedToObjectID;						// 0xB4
+	UnsignedByte m_unk0xB8[4];
 	Matrix3D m_localTransform;							// 0xBC
 	UnsignedByte m_unk0xEC[0xB4];
 	Bool m_isLocalIdentity;								// 0x1A0
+	UnsignedByte m_unk0x1A1[2];
+	Bool m_isStopped;									// 0x1A3
 };
-// SIZE at least 0x1A1
+// SIZE at least 0x1A4
 
 ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
 
