@@ -26,6 +26,8 @@ class W3DShroud;
 class W3DTaint;
 class W3DBibBuffer;
 class W3DPropBuffer;
+class W3DRoadBuffer;
+class W3DBridgeBuffer;
 class RefRenderObjListIterator;
 class Vector3;
 enum Scorches;
@@ -135,7 +137,10 @@ public:
 	UnsignedByte m_unk0x3835[0x23];
 	W3DPropBuffer *m_propBuffer;
 	W3DBibBuffer *m_bibBuffer;
-	UnsignedByte m_unk0x3860[0x18];
+	UnsignedByte m_unk0x3860[0xC];
+	W3DRoadBuffer *m_roadBuffer;
+	W3DBridgeBuffer *m_bridgeBuffer;
+	UnsignedByte m_unk0x3874[4];
 	W3DShroud *m_shroud;
 	W3DTaint *m_taint;
 	Bool m_needFullUpdate;
@@ -151,6 +156,8 @@ typedef char BaseHeightMapVisibleCliffOffset[(offsetof(BaseHeightMapRenderObjCla
 typedef char BaseHeightMapVisibleImpassableOffset[(offsetof(BaseHeightMapRenderObjClass, m_showAsVisibleImpassable) == 0x3800) ? 1 : -1];
 typedef char BaseHeightMapEnvironmentStringOffset[(offsetof(BaseHeightMapRenderObjClass, m_unk0x3820) == 0x3820) ? 1 : -1];
 typedef char BaseHeightMapBibBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_bibBuffer) == 0x385C) ? 1 : -1];
+typedef char BaseHeightMapRoadBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_roadBuffer) == 0x386C) ? 1 : -1];
+typedef char BaseHeightMapBridgeBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_bridgeBuffer) == 0x3870) ? 1 : -1];
 typedef char BaseHeightMapShroudOffset[(offsetof(BaseHeightMapRenderObjClass, m_shroud) == 0x3878) ? 1 : -1];
 typedef char BaseHeightMapNeedFullUpdateOffset[(offsetof(BaseHeightMapRenderObjClass, m_needFullUpdate) == 0x3880) ? 1 : -1];
 
