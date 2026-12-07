@@ -402,8 +402,22 @@ void Pathfinder::SetDebugPathPosition(const Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002E74C6 size=124 name=?ChooseBestLocomotorForPosition@Pathfinder@@QAEXW4PathfindLayerEnum@@PAVRva001E48E8@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Locomotor *Pathfinder::ChooseBestLocomotorForPosition(PathfindLayerEnum layer, LocomotorSet *locomotorSet, const Coord3D *pos)
+{
+	Int x = Float_To_Long(floor(pos->x * 0.1f));
+	Int y = Float_To_Long(floor(pos->y * 0.1f));
+	PathfindCell *cell = getCell(layer, x, y);
+	return locomotorSet->findLocomotor(validLocomotorSurfacesForCellType(cell ? cell->getType() : PathfindCell::CELL_CLEAR));
+}
 
 // FUNCTION: BFME2 0x002E7542 size=39 name=?rva002E7542@Rva002E7542@@QAEPAXHPBVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+MADStruct *MADStruct::init(Object *obj, const Coord3D *dest, ObjectID ignoreID)
+{
+	m_obj = obj;
+	m_ignoreID = ignoreID;
+	m_dest.set(dest);
+	return this;
+}
 
 // FUNCTION: BFME2 0x002E7569 size=20 name=?IS_IMPASSABLE@@YA_NW4CellType@PathfindCell@@@Z evidence=N:ledger tier=A
 // Zero Hour's IS_IMPASSABLE: the cell types no ground unit enters (a static: retail passes the type in eax).
