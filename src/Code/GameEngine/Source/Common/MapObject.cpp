@@ -90,6 +90,11 @@ void bfmeWriteObjectsDataChunk(MapObject *objects, DataChunkOutput *output, MapO
 // FUNCTION: BFME2 0x0030D692 size=31 name=?rva0030D692@BfmeThingEOC@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030D6B1 size=22 name=?bfmeGoBTA@BfmeThingBTA@@QAEXPBUBfmeVecBTA@@@Z evidence=N:ledger tier=B hypothesis:K
+void MapObject::setLocation(const Coord3D *location)
+{
+	m_location = *location;
+	bfmeAfterEOC();
+}
 
 // FUNCTION: BFME2 0x0030D6C7 size=129 name=?verifyValidTeam@MapObject@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 

@@ -33,6 +33,8 @@ public:
 	Bool getFlag(Int flag) const { return (m_flags & flag) ? true : false; }
 
 	const ThingTemplate *getThingTemplate(void) const;
+	void setLocation(const Coord3D *location);	// stores the position, then runs bfmeAfterEOC
+	void bfmeAfterEOC(void);
 	void setRenderObj(RenderObjClass *pObj);
 	RenderObjClass *getBridgeRenderObject(BridgeTowerType type);
 	void setBridgeRenderObject(BridgeTowerType type, RenderObjClass *renderObj);
