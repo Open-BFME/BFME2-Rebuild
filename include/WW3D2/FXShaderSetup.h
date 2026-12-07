@@ -32,6 +32,7 @@ public:
 	virtual FXShader::RenderingMethod *Resolve_Method() { return this; }	// slot 9: 0x0047A6A9
 
 	bool Load_W3D(ChunkLoadClass &chunk);
+	bool InitializeShader(const char *shaderName, const char *techniqueName, const std::vector<FXShaderParameter> *parameters, int lod);	// 0x0015288F
 
 protected:
 	virtual ~FXShaderSetup();
