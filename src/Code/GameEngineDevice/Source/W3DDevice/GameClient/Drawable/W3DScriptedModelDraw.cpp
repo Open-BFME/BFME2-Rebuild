@@ -24,6 +24,11 @@ void rva000C48DB(void*,void*,void*,void*);
 #include "WW3D2/HLodClass.h"
 #include "WW3D2/Shadow.h"
 #include "WWMath/Matrix3D.h"
+#include "GameClient/ModelConditionInfo.h"
+
+void setFPMode();
+Bool Rva000B2CBDGet();
+
 #include "GameLogic/Object.h"
 #include "Lib/trig.h"
 #include <math.h>
@@ -373,6 +378,12 @@ VertexMaterialClass *MaterialInfoClass::Get_Vertex_Material(int index)
 // FUNCTION: BFME2 0x000B4A1C size=131 name=?pickRandomAnimation@AnimConditionInfo@@QAEHHH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B4A9F size=22 name=?rva000B4A9F@Rva000B4A9F@@QAEPBDXZ evidence=?:placeholder tier=A
+const AsciiString &ModelSMConditionInfo::getModelName() const
+{
+	if (m_modelName.size() == 0)
+		return AsciiString::TheEmptyString;
+	return m_modelName[0];
+}
 
 // FUNCTION: BFME2 0x000B4AB5 size=47 name=?rva000B4AB5@Rva000B4AB5@@QAEPBVAsciiString@@I@Z evidence=?:placeholder tier=A
 
@@ -683,6 +694,50 @@ AsciiString Rva000B992CBuild(const AsciiString &prefix, const AsciiString &name,
 // FUNCTION: BFME2 0x000BBE29 size=93 name=?rva000BBE29@Rva000BBDDF@@QBE_NHPAUVector3@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000BBE86 size=197 name=?validateTurretInfo@ModelSMConditionInfo@@QAEXPBVRva000BBDDF@@@Z evidence=N:ledger tier=A
+void ModelSMConditionInfo::validateTurretInfo(const ModelConditionInfo *bones)
+{
+	if (m_turretsValid)
+		return;
+
+	setFPMode();
+
+	const AsciiString &modelName = getModelName();
+	for (Int tslot = 0; tslot < MAX_TURRETS; ++tslot)
+	{
+		if ((UnsignedInt)tslot >= m_turrets.size())
+			break;
+
+		TurretInfo &tur = m_turrets[tslot];
+		if (!Rva000B2CBDGet() || modelName.isEmpty())
+		{
+			tur.m_turretAngleBone = 0;
+			tur.m_turretPitchBone = 0;
+			continue;
+		}
+
+		if (tur.m_turretAngleNameKey != NAMEKEY_INVALID)
+		{
+			if (bones->findPristineBone(tur.m_turretAngleNameKey, &tur.m_turretAngleBone) == NULL)
+				tur.m_turretAngleBone = 0;
+		}
+		else
+		{
+			tur.m_turretAngleBone = 0;
+		}
+
+		if (tur.m_turretPitchNameKey != NAMEKEY_INVALID)
+		{
+			if (bones->findPristineBone(tur.m_turretPitchNameKey, &tur.m_turretPitchBone) == NULL)
+				tur.m_turretPitchBone = 0;
+		}
+		else
+		{
+			tur.m_turretPitchBone = 0;
+		}
+	}
+
+	m_turretsValid = true;
+}
 
 // FUNCTION: BFME2 0x000BBF55 size=129 name=?rva000BBF55@Rva000BBF55DrawInterface@@QAE_NPAVBridgeInfo@@PAPAVPolygonTrigger@@PAPAVRenderObjClass@@_N@Z evidence=?:placeholder tier=A
 
