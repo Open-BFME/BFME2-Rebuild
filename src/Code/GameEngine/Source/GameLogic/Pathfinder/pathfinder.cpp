@@ -24,6 +24,9 @@
 #include "GameLogic/Object/Locomotor.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
+#include "Common/GlobalData.h"
+#include "Common/CRCDebug.h"
+#include "GameLogic/DockingDesyncLog.h"
 
 extern Bool ClipLine2D(ICoord2D *p1, ICoord2D *p2, ICoord2D *c1, ICoord2D *c2, IRegion2D *clipRegion);
 
@@ -192,6 +195,96 @@ Int Pathfinder::iterateCellsAlongLine(const Coord3D *startWorld, const Coord3D *
 	ICoord2D end;
 	ICoord2D start;
 	return iterateCellsAlongLine(worldToCell(&start, true, startWorld), worldToCell(&end, true, endWorld), layer, callback);
+}
+
+// Pathfinder::iterateCircular1: the spiral search (see AIPathfind.h); the four sides of each ring are
+// walked right, down, left, up, the last two one cell longer.
+template <class Func>
+Bool Pathfinder::iterateCircular1(const ICoord2D *center, Int maxCells, ICoord2D *found, Func *func)
+{
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("\t\tIterateCircular1 called with center=%d,%d, maxCells=%d", center->x, center->y, maxCells);
+	if (func->test(center->x, center->y))
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("\t\tfunc succeeded found=%d,%d", center->x, center->y);
+		*found = *center;
+		return true;
+	}
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("\t\tfunc failed");
+
+	Int bestDistSqr = 0;
+	Int sideLength = 1;
+	Int dx = 0;
+	Int dy = 0;
+	Int i;
+	while (maxCells > 0)
+	{
+		maxCells -= 4 * sideLength + 2;
+		for (i = 0; i < sideLength; i++)
+		{
+			dx++;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+				{
+					bestDistSqr = dy * dy + dx * dx;
+					found->x = center->x + dx;
+					found->y = center->y + dy;
+				}
+			}
+		}
+		for (i = 0; i < sideLength; i++)
+		{
+			dy++;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+				{
+					bestDistSqr = dy * dy + dx * dx;
+					found->x = center->x + dx;
+					found->y = center->y + dy;
+				}
+			}
+		}
+		for (i = 0; i <= sideLength; i++)
+		{
+			dx--;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+				{
+					bestDistSqr = dy * dy + dx * dx;
+					found->x = center->x + dx;
+					found->y = center->y + dy;
+				}
+			}
+		}
+		for (i = 0; i <= sideLength; i++)
+		{
+			dy--;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+				{
+					bestDistSqr = dy * dy + dx * dx;
+					found->x = center->x + dx;
+					found->y = center->y + dy;
+				}
+			}
+		}
+		if (bestDistSqr)
+		{
+			if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("\t\tbest return true. found=%d,%d", found->x, found->y);
+			return true;
+		}
+		sideLength += 2;
+	}
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("\t\ttotal failure. found");
+	return false;
 }
 
 // Each walk is instantiated here, before any callback body, in retail's order
@@ -388,6 +481,11 @@ Bool Pathfinder::IsValidMovementTerrain(PathfindLayerEnum layer, const Locomotor
 // FUNCTION: BFME2 0x002E73FB size=25 name=?rva002E73FB@Rva002E734E@@QAEHHPBURva002E734ECell@@HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E7414 size=44 name=?rva002E7414@Rva002E7414@@QAEHHH@Z evidence=?:placeholder tier=A
+Bool NearestGroundCellTest::test(Int x, Int y)
+{
+	PathfindCell *cell = m_pathfinder->getCell(LAYER_GROUND, x, y);
+	return cell && cell->getLayer() == LAYER_GROUND;
+}
 
 // FUNCTION: BFME2 0x002E7440 size=66 name=?rva002E7440@Rva002E7440@@QAE_NHH@Z evidence=?:placeholder tier=A
 
@@ -507,6 +605,14 @@ ICoord2D Pathfinder::worldToClampedCell(Bool centerInCell, const Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002E7964 size=68 name=?rva002E7964@Rva002E7964@@QAEXPAUICoord2D@@EPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+ICoord2D Pathfinder::worldToCellInExtent(Bool centerInCell, const Coord3D *pos)
+{
+	ICoord2D cell;
+	worldToCell(&cell, centerInCell, pos);
+	if (cell.x < m_extent.lo.x || cell.y < m_extent.lo.y || cell.x > m_extent.hi.x || cell.y > m_extent.hi.y)
+		cell.x = -1;
+	return cell;
+}
 
 // FUNCTION: BFME2 0x002E79A8 size=186 name=?rva002E79A8@@YA?AUPathfinderCellPoint@@_NHHW4PathfindLayerEnum@@@Z evidence=?:placeholder tier=A
 Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum layer)
@@ -973,6 +1079,7 @@ void PathfindRequestRing::rva002EAC9F(Xfer *xfer)
 // FUNCTION: BFME2 0x002EAE20 size=63 name=?rva002EAE20@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002E6F92Info@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002EAE5F size=700 name=?rva002EAE5F@Pathfinder@@QAE_NPBUICoord2D@@HPAU2@PAX@Z evidence=?:placeholder tier=A
+template Bool Pathfinder::iterateCircular1<NearestGroundCellTest>(const ICoord2D *, Int, ICoord2D *, NearestGroundCellTest *);
 
 // FUNCTION: BFME2 0x002EB11B size=700 name=?rva002EB11B@Pathfinder@@QAE_NPBUICoord2D@@HPAU2@PAX@Z evidence=?:placeholder tier=A
 
@@ -1014,6 +1121,10 @@ ICoord2D *worldToCellForObject(ICoord2D *cell, const Object *obj, const Coord3D 
 }
 
 // FUNCTION: BFME2 0x002EBC34 size=37 name=?rva002EBC34@Rva002EBC34@@QAEPAUICoord2D@@PAU2@PAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+ICoord2D Pathfinder::worldToCellInExtentForObject(const Object *obj, const Coord3D *pos)
+{
+	return worldToCellInExtent(isCellDiameterOdd(obj), pos);
+}
 
 // FUNCTION: BFME2 0x002EBC59 size=38 name=?rva002EBC59@@YAPAXPAX0HHH@Z evidence=?:placeholder tier=A
 // The world position of a cell, centred for the mover's footprint.
@@ -1114,6 +1225,25 @@ Bool Pathfinder::IsGroundLineOnly(const Coord3D *start, const Coord3D *end)
 // FUNCTION: BFME2 0x002ED7F7 size=1280 name=?adjustToMeleeDestination@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002EDCF7 size=178 name=?AdjustToNearestGroundCell@Pathfinder@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::AdjustToNearestGroundCell(Coord3D *pos)
+{
+	ICoord2D found;
+	{
+		ICoord2D cell = worldToCellInExtent(true, pos);
+		if (cell.x < 0)
+			return false;
+		found.x = 0;
+		found.y = 0;
+		NearestGroundCellTest test;
+		test.m_pathfinder = this;
+		if (!iterateCircular1(&cell, TheWritableGlobalData->m_maxCellsAdjustToNearestGroundCell, &found, &test))
+			return false;
+	}
+	pos->x = found.x * 10 + 1.0f;
+	pos->y = found.y * 10 + 1.0f;
+	pos->z = TheTerrainLogic->getLayerHeight(pos->x, pos->y, LAYER_GROUND, NULL, true);
+	return true;
+}
 
 // FUNCTION: BFME2 0x002EDDA9 size=178 name=?AdjustToNearestValidCell@Pathfinder@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1174,6 +1304,10 @@ template Int Pathfinder::iterateCellsAlongLine<GroundPathPassableStruct>(const C
 // FUNCTION: BFME2 0x002EF2A6 size=307 name=?AdjustLayer@Pathfinder@@QAEXPAVObject@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002EF3D9 size=21 name=?rva002EF3D9@Rva002EF3D9Host@@QAEHPADH@Z evidence=?:placeholder tier=A
+Int Pathfinder::getOverlapUnits(Object *obj, Int *units)
+{
+	return _GetOverlapUnits(obj, obj->getPosition(), units);
+}
 
 // FUNCTION: BFME2 0x002EF3EE size=629 name=?rva002EF3EE@Pathfinder@@QAE_NPAVObject@@PAVCoord3D@@0_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1262,6 +1396,10 @@ const char *Pathfinder::name() const
 // FUNCTION: BFME2 0x002F23A6 size=1215 name=?rva002F23A6@Rva002F23A6@@QAE_NPAVObject@@HHPAVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002F2865 size=21 name=?rva002F2865@Rva002F2865Host@@QAEHPADH@Z evidence=?:placeholder tier=A
+Int Pathfinder::getAdjacentUnits(Object *obj, Int *units)
+{
+	return _GetAdjacentUnits(obj, obj->getPosition(), units);
+}
 
 // FUNCTION: BFME2 0x002F287A size=782 name=?adjustToPossibleDestination@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
