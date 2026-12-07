@@ -18,9 +18,13 @@ class RenderObjClass;
 class ThingTemplate;
 class Shadow;
 enum BridgeTowerType;
+class DataChunkOutput;
+class MapObjectWriterFilter;
 
 class MapObject
 {
+	friend void bfmeWriteObjectsDataChunk(MapObject *objects, DataChunkOutput *output, MapObjectWriterFilter *filter);
+
 public:
 	static MapObject **TheMapObjectListPtr;
 
@@ -59,6 +63,14 @@ private:
 	RenderObjClass *m_bridgeTowers[4];		// BRIDGE_MAX_TOWERS; set/getBridgeRenderObject
 	Int m_runtimeFlags;						// duplicate copies it after construction
 	UnsignedByte m_unknownTail[20];			// unresolved; completes the size duplicate allocates
+};
+
+// Decides which map objects the chunk writer saves (slot 1; slot 0 is not evidenced).
+class MapObjectWriterFilter
+{
+public:
+	virtual void slot0() = 0;
+	virtual Bool shouldWrite(MapObject *object) = 0;
 };
 
 #endif
