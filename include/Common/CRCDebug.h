@@ -23,9 +23,14 @@ public:
 	// ThingFactory::newObject and the AI desync traces.
 	void addLine(const char *format, ...);
 
+	friend void AppendInLogicUpdateOnly(Rva002CEC0A *target, const char *format, ...);
+
 protected:
 	_STL::vector<AsciiString> m_lines;	// +0x04
 };
+
+// Appends like addLine, but only while the logic is recording (a flag in TheGameLogic).
+void AppendInLogicUpdateOnly(Rva002CEC0A *target, const char *format, ...);
 
 // Defined in CRCDebug.cpp; null unless CRC logging is on.
 extern Rva002CEC0A *theLogicRandomLogFile;

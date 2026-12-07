@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include "Common/CRCDebug.h"
+#include "GameLogic/GameLogic.h"
 
 // The logic random log (.bss 0x00DFEFF0, before RayEffect.cpp's TheRayEffects 0x00DFEFF4): GameEngine::init
 // stores the log object here; RandomValue, ThingFactory and the AI desync traces write through it.
@@ -34,3 +35,16 @@ void Rva002CEC0A::addLine(const char *format, ...)
 
 
 // FUNCTION: BFME2 0x002CECAE size=120 name=?AppendInLogicUpdateOnly@@YAXPAURva002CECAETarget@@PBDZZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void AppendInLogicUpdateOnly(Rva002CEC0A *target, const char *format, ...)
+{
+	Bool enabled = TheGameLogic->m_unk0x70;
+	if (enabled && format != 0)
+	{
+		char buffer[1000];
+		va_list args;
+		va_start(args, format);
+		_vsnprintf(buffer, sizeof(buffer), format, args);
+		AsciiString line(buffer);
+		target->m_lines.push_back(line);
+	}
+}
