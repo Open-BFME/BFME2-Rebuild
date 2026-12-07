@@ -4647,6 +4647,93 @@ const char *AIStateMachine::GetSnapshotName() const
 // FUNCTION: BFME2 0x003519F3 size=466 name=?update@AIAttackSquadState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00351C48 size=3805 name=??0AIStateMachine@@QAE@PAVObject@@I@Z evidence=N:ledger tier=A
+AIStateMachine::AIStateMachine(Object *owner, UnsignedInt name) : StateMachine(owner, name, false)
+{
+	m_goalPath.clear();
+	m_goalWaypoint = NULL;
+	m_goalSquad = NULL;
+	m_unk0x58 = INVALID_ID;
+	m_unk0x5C.zero();
+	m_temporaryState = NULL;
+	m_temporaryStateFramEnd = 0;
+
+	// order matters: first state is the default state.
+	defineState( 0, new AIIdleState( this, false ), 0, 78 );
+	defineState( 1, new AIMoveToState( this ), 78, 78 );
+	defineState( 63, new AIMoveToStateSA( this ), 78, 78 );
+	defineState( 26, new AIMoveOutOfTheWayState( this ), 78, 78 );
+	defineState( 27, new AIMoveAndTightenState( this ), 0, 0 );
+	defineState( 40, new AIMoveAwayFromRepulsorsState( this ), 41, 41 );
+	defineState( 41, new AIWanderInPlaceState( this ), 40, 40 );
+	defineState( 74, new AIBurningDeathState( this ), 0, 0 );
+	defineState( 33, new AIAttackMoveToState( this ), 78, 78 );
+	defineState( 35, new AIAttackFollowWaypointPathState( this, true ), 0, 0 );
+	defineState( 34, new AIAttackFollowWaypointPathState( this, false ), 0, 0 );
+	defineState( 2, new AIFollowWaypointPathState( this, true ), 0, 0 );
+	defineState( 3, new AIFollowWaypointPathState( this, false ), 0, 0 );
+	defineState( 73, new AIFollowWaypointPathStateAndEvacuate( this, false ), 0, 0 );
+	defineState( 4, new AIFollowWaypointPathExactState( this, true ), 0, 0 );
+	defineState( 5, new AIFollowWaypointPathExactState( this, false ), 0, 0 );
+	defineState( 6, new AIFollowPathState( this, 0x8a091ff3u ), 0, 0 );
+	defineState( 54, new AIFollowPathAsTeamState( this, false, 0x757afbb5u ), 0, 0 );
+	defineState( 61, new AIFollowPathAsTeamState( this, true, 0x757afbb5u ), 0, 0 );
+	defineState( 7, new AIFollowPathState( this, 0x8a091ff3u ), 0, 0 );
+	defineState( 28, new AIMoveAndEvacuateState( this ), 0, 0 );
+	defineState( 29, new AIMoveAndEvacuateState( this ), 30, 30 );
+	defineState( 30, new AIMoveAndDeleteState( this ), 0, 0 );
+	defineState( 8, new AIWaitState( this ), 0, 0 );
+	defineState( 9, new AIAttackState( this, false, false, false, NULL ), 0, 0 );
+	defineState( 10, new AIStartAttackObjState( this ), 50, 50 );
+	defineState( 50, new AIAttackState( this, false, true, false, NULL ), 0, 0 );
+	defineState( 11, new AIStartAttackObjState( this ), 51, 51 );
+	defineState( 51, new AIAttackState( this, false, true, true, NULL ), 0, 0 );
+	defineState( 43, new AIMoveOntoWallState( this ), 0, 0 );
+	defineState( 12, new AIAttackState( this, true, true, false, NULL ), 0, 0 );
+	defineState( 23, new AIAttackSquadState( this, 0 ), 0, 0 );
+	defineState( 18, new AIWanderState( this ), 0, 40 );
+	defineState( 19, new AIPanicState( this ), 0, 40 );
+	defineState( 20, new AIMoveAwayPanicState( this ), 21, 0 );
+	defineState( 21, new AIFearState( this ), 0, 0 );
+	defineState( 48, new AICowerState( this ), 0, 0 );
+	defineState( 57, new AIUncontrollableCower( this ), 0, 0 );
+	defineState( 22, new AIMoveAwayAndCowerState( this ), 48, 0 );
+	defineState( 32, new AIBackAwayAndCowerState( this ), 0, 0 );
+	defineState( 13, new AIDeadState( this ), 0, 0 );
+	defineState( 14, new AIDockState( this ), 0, 0 );
+	defineState( 47, new AIHarvestState( this ), 0, 0 );
+	defineState( 15, new AIEnterState( this ), 0, 0 );
+	defineState( 60, new AICombineState( this ), 0, 0 );
+	defineState( 49, new AIEnterAndAttackState( this ), 10, 10 );
+	defineState( 38, new AIExitState( this, false ), 0, 0 );
+	defineState( 66, new AIExitAndMoveToState( this, false ), 0, 0 );
+	defineState( 52, new AIHordeEnterState( this ), 0, 0 );
+	defineState( 53, new AIHordeExitState( this, false ), 0, 0 );
+	defineState( 65, new AIHordeExitAndMoveToState( this, false ), 0, 0 );
+	defineState( 75, new AIHordeExitState( this, true ), 0, 0 );
+	defineState( 78, new AIGoingIdleState( this ), 16, 0 );
+	defineState( 16, new AIGuardState( this ), 0, 0 );
+	defineState( 62, new AIGuardRetaliateState( this ), 0, 0 );
+	defineState( 24, new AITunnelNetworkGuardState( this ), 0, 0 );
+	defineState( 17, new AIHuntState( this ), 0, 0 );
+	defineState( 31, new AIAttackAreaState( this ), 0, 0 );
+	defineState( 36, new AIFaceState( this, 1 ), 0, 0 );
+	defineState( 37, new AIFaceState( this, 0 ), 0, 0 );
+	defineState( 59, new AIFaceState( this, 2 ), 0, 0 );
+	defineState( 39, new AIPickUpCrateState( this ), 0, 0 );
+	defineState( 42, new AIBusyState( this ), 0, 0 );
+	defineState( 45, new AIRampageState( this ), 0, 0 );
+	defineState( 55, new AIMoveToPositionAndDieState( this ), 0, 0 );
+	defineState( 56, new AIMoveToPositionAndEnterState( this ), 0, 0 );
+	defineState( 64, new AIMoveToAndEvacuateState( this ), 0, 0 );
+	defineState( 77, new AIAttackMoveToAndEvacuateState( this ), 0, 0 );
+	defineState( 67, new AIFollowPathAndEvacuateState( this ), 0, 0 );
+	defineState( 68, new AIExitAndFollowPathState( this, false ), 6, 0 );
+	defineState( 69, new AIHordeExitAndFollowPathState( this, false ), 6, 0 );
+	defineState( 70, new AIPrepareForBoarding( this ), 71, 0 );
+	defineState( 71, new AIMoveForBoarding( this ), 70, 0 );
+	defineState( 72, new AIRotateFiringarc( this ), 0, 0 );
+	defineState( 58, new AIQuarrelState( this ), 0, 0 );
+}
 // FUNCTION: BFME2 0x00352B41 size=92 name=?clear@AIStateMachine@@UAEXXZ evidence=N:ledger tier=A
 void AIStateMachine::clear()
 {
