@@ -9,7 +9,9 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "GameLogic/Module/W3DModelDrawModuleData.h"
 
+class INI;
 class MultiIniFieldParse;
 
 struct HordeModelLodOptions
@@ -21,18 +23,21 @@ struct HordeModelLodOptions
 	Int m_randomStartFramePercent;		// +0x10 RandomStartFramePercent
 };
 
-class W3DHordeModelDrawModuleData
+class W3DHordeModelDrawModuleData : public W3DModelDrawModuleData
 {
 public:
+	W3DHordeModelDrawModuleData();			// 0x000789E3
+	static ModuleData *friend_newModuleData(INI *ini);	// 0x00064EBB
 	Bool getAllowMultipleModels();			// 0x00079147
 	Int getMaxRandomTextures();				// 0x00079157
 	Int getMaxRandomAnimations();			// 0x00079167
 	Real getMaxAnimFrameDelta();			// 0x00079176
 	static void buildFieldParse(MultiIniFieldParse &parse);	// 0x000793E5
 
-	UnsignedByte m_unk0x000[0x188];			// the W3DScriptedModelDrawModuleData part, not modelled here
 	HordeModelLodOptions m_lodOptions[3];	// +0x188 Low, Medium, High
 };
 typedef char W3DHordeModelDrawModuleDataLodOffset[(offsetof(W3DHordeModelDrawModuleData, m_lodOptions) == 0x188) ? 1 : -1];
+
+typedef char W3DHordeModelDrawModuleDataSize[(sizeof(W3DHordeModelDrawModuleData) == 0x1C4) ? 1 : -1];
 
 #endif
