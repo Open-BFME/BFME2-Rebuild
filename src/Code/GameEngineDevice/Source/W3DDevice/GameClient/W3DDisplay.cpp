@@ -359,6 +359,11 @@ bool __stdcall Rva0004538C(int value, unsigned int)
 // FUNCTION: BFME2 0x000453AC size=42 name=?rva000453AC@W3DDisplay@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000453D6 size=31 name=?bfmeGoQC@@YGXPAX@Z evidence=N:ledger tier=A
+void __stdcall bfmeGoQC(void *bounds)
+{
+	W3DDisplay::m_3DScene->Set_Spatial_Bounds(*static_cast<const MinMaxAABoxClass *>(bounds));
+	W3DDisplay::m_3DScene->Set_Spatial_Level(8);
+}
 
 // FUNCTION: BFME2 0x0004546D size=6 name=?Rva0004546DGet@@YAHXZ evidence=?:placeholder tier=A
 
