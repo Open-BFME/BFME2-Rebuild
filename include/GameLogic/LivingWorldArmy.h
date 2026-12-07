@@ -3,6 +3,8 @@
 // constructor call in 0x0031A953.
 #pragma once
 
+#include <vector>
+
 #include "Common/Coord2D.h"
 #include "Common/GameAudio.h"
 #include "Common/Snapshot.h"
@@ -20,6 +22,9 @@ public:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 	virtual void BeginTurn(Int, Int);					// observer slot 0; receiver +4, 0x003191E2
+
+	void rva00319831(Int flags);					// makes the current position the move target and notifies (LivingWorldLogic::haltArmy)
+	void initiateMove(const Coord2D &position, LivingWorldRegion *region, Int flags);
 
 	void rva00318EC0();							// Updates owner colour
 	void rva0031911F(Int ownerPlayerID);					// Stores the owner, then updates colour
@@ -69,3 +74,6 @@ public:
 };
 
 typedef char LivingWorldArmySizeCheck[sizeof(LivingWorldArmy) == 0x98 ? 1 : -1];
+
+// Saves the armies a vector owns, or creates them again on load (LivingWorldLogic saves its city armies so).
+void XferOwningLivingWorldArmyVec(Xfer *xfer, _STL::vector<LivingWorldArmy *> *armies);

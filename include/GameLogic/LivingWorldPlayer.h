@@ -65,6 +65,7 @@ public:
 	void OnUnitQueued(SpawnArmy *army);
 	void OnUnitDequeued(SpawnArmy *army);
 	void rva002E10BD(LivingWorldArmy *army);		// 0x002E10BD (LivingWorldLogic::destroyArmy 0x002B5B55 passes the army being destroyed)
+	void deleteArmies();					// removes each army's summary from the game logic, deletes the armies
 
 private:
 	unsigned char m_unk0x00[0x14];				// +0x00 not yet recovered
