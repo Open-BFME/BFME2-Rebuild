@@ -806,6 +806,23 @@ void Pathfinder::GetCellType(Int pos, void *found, void *bit18, void *type, Int 
 // FUNCTION: BFME2 0x002E99F9 size=211 name=?FindBrokenBridge@Pathfinder@@QAEHPAURva002E99F9Arg1@@RBVCoord3D@@PBU3@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002E9B31 size=180 name=?Rva002E9B31Get@@YAHPAX@Z evidence=?:placeholder tier=A
+Int getCellDiameter(const Object *obj)
+{
+	Int maxRadius = 2;
+	if (obj->isKindOf(KINDOF_MONSTER) || obj->isKindOf(KINDOF_HORDE) || obj->isKindOf(KINDOF_SHIP))
+		maxRadius = 4;
+	Real diameter = obj->getMajorRadius() * 2.0f;
+	if (diameter > 10.0f && diameter < 20.0f)
+		diameter = 20.0f;
+	if (obj->getTemplate()->m_pathfindDiameter > 0.0f)
+		diameter = obj->getTemplate()->m_pathfindDiameter;
+	Int iDiameter = Float_To_Long(floor(diameter * 0.1f + 0.3f));
+	if (iDiameter == 0)
+		return 1;
+	if (iDiameter > 2 * maxRadius)
+		return 2 * maxRadius + 1;
+	return iDiameter;
+}
 
 // FUNCTION: BFME2 0x002E9BE5 size=292 name=?CircleClipsTallBuilding@Pathfinder@@QAE_NPBVCoord3D@@0MIPAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -982,14 +999,34 @@ template Int Pathfinder::iterateCellsAlongLine<GroundCellCenterStruct>(const Coo
 // FUNCTION: BFME2 0x002EBA88 size=67 name=?rva002EBA88@Rva002EBA88@@QAEPAV1@HHHHHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002EBBFB size=25 name=?Rva002EBBFBIsOdd@@YA_NPAX@Z evidence=?:placeholder tier=A
+// Whether the mover's footprint has a centre cell.
+Bool isCellDiameterOdd(const Object *obj)
+{
+	return getCellDiameter(obj) % 2 == 1;
+}
 
 // FUNCTION: BFME2 0x002EBC14 size=32 name=?Rva002EBC14Cell@@YAPAUICoord2D@@PAU1@PAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// The cell under pos, centred for the mover's footprint.
+ICoord2D *worldToCellForObject(ICoord2D *cell, const Object *obj, const Coord3D *pos)
+{
+	Pathfinder::worldToCell(cell, isCellDiameterOdd(obj), pos);
+	return cell;
+}
 
 // FUNCTION: BFME2 0x002EBC34 size=37 name=?rva002EBC34@Rva002EBC34@@QAEPAUICoord2D@@PAU2@PAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002EBC59 size=38 name=?rva002EBC59@@YAPAXPAX0HHH@Z evidence=?:placeholder tier=A
+// The world position of a cell, centred for the mover's footprint.
+Coord3D cellToWorldForObject(const Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer)
+{
+	return cellToWorld(isCellDiameterOdd(obj), cellX, cellY, layer);
+}
 
 // FUNCTION: BFME2 0x002EBC7F size=40 name=?rva002EBC7F@@YAPAXPAX0PAURva002EBC7FPair@@H@Z evidence=?:placeholder tier=A
+Coord3D cellToWorldForObject(const Object *obj, const ICoord2D &cell, PathfindLayerEnum layer)
+{
+	return cellToWorld(isCellDiameterOdd(obj), cell.x, cell.y, layer);
+}
 
 // FUNCTION: BFME2 0x002EBCA7 size=47 name=?Rva002EBCA7Split@@YAXPAXPAHPAE@Z evidence=?:placeholder tier=A
 void getRadiusAndCenter(const Object *obj, Int *iRadius, Bool *center)
@@ -1000,6 +1037,13 @@ void getRadiusAndCenter(const Object *obj, Int *iRadius, Bool *center)
 }
 
 // FUNCTION: BFME2 0x002EBCD6 size=32 name=?Rva002EBCD6Split@@YAXPAXPAH1@Z evidence=?:placeholder tier=A
+// The mover's footprint split into its lower and upper halves.
+void getRadiusLowAndHigh(const Object *obj, Int *radiusLow, Int *radiusHigh)
+{
+	Int diameter = getCellDiameter(obj);
+	*radiusLow = diameter / 2;
+	*radiusHigh = diameter - *radiusLow;
+}
 
 // FUNCTION: BFME2 0x002EBD31 size=52 name=?queueForPath@Pathfinder@@QAE_NW4ObjectID@@@Z evidence=N:ledger tier=A
 Bool Pathfinder::queueForPath(ObjectID requester)
