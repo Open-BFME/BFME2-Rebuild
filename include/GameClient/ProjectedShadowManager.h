@@ -37,9 +37,12 @@ public:
 	Vector3 &getLightPosWorld(int lightIndex);	// &m_lightPosWorld[lightIndex]
 
 	UnsignedInt getStencilShadowMask() const { return m_stencilShadowMask; }
+	UnsignedInt getShadowColor() { return m_shadowColor; }
+	void setShadowColor(UnsignedInt color) { m_shadowColor = color; }
 
 protected:
-	unsigned char m_unk00[8];
+	Bool m_isShadowScene;
+	UnsignedInt m_shadowColor;
 	UnsignedInt m_stencilShadowMask;
 	Vector3 m_lightPosWorld[1];		// +0x0C one entry per light (the count is not read by the rows written)
 };

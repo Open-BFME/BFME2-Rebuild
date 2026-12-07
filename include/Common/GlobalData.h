@@ -171,13 +171,16 @@ public:
 	// +0x650: 0x288 bytes the parse table never writes (the size of a third
 	// lighting table: the blend 0x00235312
 	// interpolates it row by row with the same 0x6C/0x24 strides; its name is unknown).
-	unsigned char m_unk0x650[0x288];
+	// The map's GlobalLighting chunk saves and loads it after the two named tables.
+	TerrainLighting m_unk0x650[TIME_OF_DAY_COUNT][MAX_GLOBAL_LIGHTS];
 	// The lighting in use: setTimeOfDay 0x002352BC copies the chosen row of
 	// m_terrainLighting into these three arrays, light by light.
 	RGBColor m_terrainAmbient[MAX_GLOBAL_LIGHTS];		// +0x8D8
 	RGBColor m_terrainDiffuse[MAX_GLOBAL_LIGHTS];		// +0x8FC
 	Coord3D m_terrainLightPos[MAX_GLOBAL_LIGHTS];		// +0x920
-	unsigned char m_unk0x944[0x10];
+	// Three scale factors the GlobalLighting chunk loads from version 8 on (1.0 before).
+	Real m_unk0x944[3];
+	unsigned char m_unk0x950[0x4];
 	Real m_humanSoloPlayerHealthBonusEasy;                 // +0x954 HumanSoloPlayerHealthBonus_Easy; percent
 	Real m_humanSoloPlayerHealthBonusNormal;               // +0x958 HumanSoloPlayerHealthBonus_Normal; percent
 	Real m_humanSoloPlayerHealthBonusHard;                 // +0x95C HumanSoloPlayerHealthBonus_Hard; percent
