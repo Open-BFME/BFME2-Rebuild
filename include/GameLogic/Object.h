@@ -599,6 +599,7 @@ public:
 	void setWeaponSetFlagForHorde(WeaponSetType flag);	// sets the flag on the horde leader and on every member of its horde
 	void clearWeaponSetFlagForHorde(WeaponSetType flag);	// clears it the same way
 	void rva0028CFB2(const int *clear, const int *set);
+	void rva0028CFB2(const ModelConditionFlags &clear, const ModelConditionFlags &set);	// the same call with Zero Hour's typed flag sets
 	void rva0028AE6D();
 	// Ends every disabled type whose timer has run out, and clears the model condition the first type sets.
 	void checkDisabledStatus();
@@ -635,6 +636,7 @@ public:
 	DamageModule *findDamageModule(NameKeyType key) const;
 	void setNextPosition(const Coord3D &pos);
 	void setNextPosition(const Coord3D *pos) { m_hasNextPosition=true; m_nextPosition=*pos; }
+	const Coord3D *rva001E434A() const { return m_hasNextPosition ? &m_nextPosition : getPosition(); }	// the next path position while one is set, else the position
 	// Rowed methods with unrecovered names.
 	void rva00293105();										// 0x00293105
 	Bool rva0023D39F() const;								// 0x0023D39F
