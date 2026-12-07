@@ -312,9 +312,90 @@ Matrix4D &Matrix4D::SetIdentity()
 // FUNCTION: BFME2 0x000041DE size=111 name=?Transpose@Matrix4D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0000424D size=188 name=?Determinant@Matrix4D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004309 size=246 name=??YMatrix4D@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Matrix4D &Matrix4D::operator+=(const Matrix4D &rhs)
+{
+	m[0][0] += rhs.m[0][0];
+	m[0][1] += rhs.m[0][1];
+	m[0][2] += rhs.m[0][2];
+	m[0][3] += rhs.m[0][3];
+	m[1][0] += rhs.m[1][0];
+	m[1][1] += rhs.m[1][1];
+	m[1][2] += rhs.m[1][2];
+	m[1][3] += rhs.m[1][3];
+	m[2][0] += rhs.m[2][0];
+	m[2][1] += rhs.m[2][1];
+	m[2][2] += rhs.m[2][2];
+	m[2][3] += rhs.m[2][3];
+	m[3][0] += rhs.m[3][0];
+	m[3][1] += rhs.m[3][1];
+	m[3][2] += rhs.m[3][2];
+	m[3][3] += rhs.m[3][3];
+	return *this;
+}
 // FUNCTION: BFME2 0x000043FF size=246 name=??ZMatrix4D@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Matrix4D &Matrix4D::operator-=(const Matrix4D &rhs)
+{
+	m[0][0] -= rhs.m[0][0];
+	m[0][1] -= rhs.m[0][1];
+	m[0][2] -= rhs.m[0][2];
+	m[0][3] -= rhs.m[0][3];
+	m[1][0] -= rhs.m[1][0];
+	m[1][1] -= rhs.m[1][1];
+	m[1][2] -= rhs.m[1][2];
+	m[1][3] -= rhs.m[1][3];
+	m[2][0] -= rhs.m[2][0];
+	m[2][1] -= rhs.m[2][1];
+	m[2][2] -= rhs.m[2][2];
+	m[2][3] -= rhs.m[2][3];
+	m[3][0] -= rhs.m[3][0];
+	m[3][1] -= rhs.m[3][1];
+	m[3][2] -= rhs.m[3][2];
+	m[3][3] -= rhs.m[3][3];
+	return *this;
+}
 // FUNCTION: BFME2 0x000044F5 size=233 name=??XMatrix4D@@QAEAAV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Matrix4D &Matrix4D::operator*=(float scalar)
+{
+	m[0][0] *= scalar;
+	m[0][1] *= scalar;
+	m[0][2] *= scalar;
+	m[0][3] *= scalar;
+	m[1][0] *= scalar;
+	m[1][1] *= scalar;
+	m[1][2] *= scalar;
+	m[1][3] *= scalar;
+	m[2][0] *= scalar;
+	m[2][1] *= scalar;
+	m[2][2] *= scalar;
+	m[2][3] *= scalar;
+	m[3][0] *= scalar;
+	m[3][1] *= scalar;
+	m[3][2] *= scalar;
+	m[3][3] *= scalar;
+	return *this;
+}
 // FUNCTION: BFME2 0x000045DE size=223 name=??_0Matrix4D@@QAEAAV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Matrix4D &Matrix4D::operator/=(float scalar)
+{
+	float inv = 1.0f / scalar;
+	m[0][0] *= inv;
+	m[0][1] *= inv;
+	m[0][2] *= inv;
+	m[0][3] *= inv;
+	m[1][0] *= inv;
+	m[1][1] *= inv;
+	m[1][2] *= inv;
+	m[1][3] *= inv;
+	m[2][0] *= inv;
+	m[2][1] *= inv;
+	m[2][2] *= inv;
+	m[2][3] *= inv;
+	m[3][0] *= inv;
+	m[3][1] *= inv;
+	m[3][2] *= inv;
+	m[3][3] *= inv;
+	return *this;
+}
 // FUNCTION: BFME2 0x000046BD size=150 name=?TransformCoord@Matrix4D@@QAEAAVCoord3D@@ABU2@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004753 size=135 name=?RotateCoord@Matrix4D@@QAEAAVCoord3D@@ABU2@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000047DA size=918 name=?Multiply@Matrix4D@@QAEAAV1@ABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
