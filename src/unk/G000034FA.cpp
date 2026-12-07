@@ -9,6 +9,7 @@
 #include "Common/Coord2D.h"
 #include "Common/Region2D.h"
 #include "Common/IRegion2D.h"
+#include "Common/Matrix4D.h"
 
 static const Real kMathPi = 3.14159265358979323846f;
 // FUNCTION: BFME2 0x000034FA size=42 name=?areApproxEqual@@YA_NMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -287,6 +288,27 @@ Coord3D operator-(Coord3D v)
 	return result;
 }
 // FUNCTION: BFME2 0x0000401C size=93 name=?SetIdentity@Matrix4D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Matrix4D &Matrix4D::SetIdentity()
+{
+	m[0][0] = 1.0f;
+	m[0][1] = 0.0f;
+	m[0][2] = 0.0f;
+	m[0][3] = 0.0f;
+	m[1][0] = 0.0f;
+	m[1][1] = 1.0f;
+	m[1][2] = 0.0f;
+	m[1][3] = 0.0f;
+	m[2][0] = 0.0f;
+	m[2][1] = 0.0f;
+	m[2][2] = 1.0f;
+	m[2][3] = 0.0f;
+	m[3][0] = 0.0f;
+	m[3][1] = 0.0f;
+	m[3][2] = 0.0f;
+	m[3][3] = 1.0f;
+	return *this;
+}
+
 // FUNCTION: BFME2 0x000041DE size=111 name=?Transpose@Matrix4D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0000424D size=188 name=?Determinant@Matrix4D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004309 size=246 name=??YMatrix4D@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
