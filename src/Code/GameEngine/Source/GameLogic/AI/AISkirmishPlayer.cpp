@@ -9,6 +9,10 @@
 #include "GameLogic/AISkirmishPlayer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/TerrainLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/Region2D.h"
@@ -193,6 +197,30 @@ Bool AISkirmishPlayer::startTraining(WorkOrder *order, Bool busyOK, AsciiString 
 
 
 // FUNCTION: BFME2 0x004EF6A0 size=154 name=?checkBridges@AISkirmishPlayer@@UAE_NPAVObject@@PAVWaypoint@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool AISkirmishPlayer::checkBridges(Object *unit, Waypoint *way)
+{
+	const Coord3D *pos = unit->getPosition();
+	Coord3D unitPos;
+	unitPos.x = pos->x;
+	unitPos.y = pos->y;
+	unitPos.z = pos->z;
+	AIUpdateInterface *ai = unit->getAI();
+	if (!ai)
+		return false;
+	LocomotorSet &locoSet = ai->getLocomotorSet();
+	for (Waypoint *curWay = way; curWay; curWay = curWay->m_next)
+	{
+		if (TheAI->pathfinder()->QuickDoesPathExist(unit, &unitPos, &curWay->m_location, 0))
+			continue;
+		ObjectID brokenBridge = TheAI->pathfinder()->FindBrokenBridge(&locoSet, unitPos, &curWay->m_location);
+		if (brokenBridge)
+		{
+			repairStructure(brokenBridge);
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004EF73A size=323 name=?isAGoodIdeaToBuildTeam@AISkirmishPlayer@@MAE_NPAVTeamPrototype@@@Z evidence=N:ledger tier=A
 Bool AISkirmishPlayer::isAGoodIdeaToBuildTeam(TeamPrototype *proto)
