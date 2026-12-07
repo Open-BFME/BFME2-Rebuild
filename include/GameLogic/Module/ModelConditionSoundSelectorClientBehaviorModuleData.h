@@ -11,9 +11,30 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
+#include "Common/ModelConditionFlags.h"
+#include <vector>
 
 class INI;
 class MultiIniFieldParse;
+
+// One SoundState entry. SIZE 0x220: copy 0x004CAD61, default 0x004CAD17, destructor 0x004CACB8.
+// Byte storage is left unresolved past the condition set: an array of eight 0x38-byte records at +0x4C,
+// a 0xC-byte container at +0x20C, a value at +0x218 and a flag at +0x21C (what Rva004CABE5Store::find reads).
+struct BfmeObject544
+{
+	BfmeObject544();
+	BfmeObject544(const BfmeObject544 &);
+	~BfmeObject544();
+
+	ModelConditionFlags m_conditions;
+	UnsignedByte m_unk0x4c[0x1C0];
+	UnsignedByte m_unk0x20c[0xC];
+	UnsignedInt m_unk0x218;
+	Bool m_unk0x21c;
+	UnsignedByte m_pad0x21d[3];
+};
+// SIZE 0x220
+typedef char BfmeObject544_size[(sizeof(BfmeObject544) == 0x220) ? 1 : -1];
 
 class ModelConditionSoundSelectorClientBehaviorModuleData : public ModuleData
 {
@@ -22,7 +43,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_unk0x8[0xC];
+	_STL::vector<BfmeObject544> m_soundStates;	// +0x8 SoundState; unresolved: Rva004CB047Parse
 };
 // SIZE 0x14
 typedef char ModelConditionSoundSelectorClientBehaviorModuleData_size[(sizeof(ModelConditionSoundSelectorClientBehaviorModuleData) == 0x14) ? 1 : -1];

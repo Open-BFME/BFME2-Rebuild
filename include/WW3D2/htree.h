@@ -61,6 +61,7 @@ public:
 
 	const char *Get_Name(void) const { return Name; }					// HLodDefClass::Initialize 0x0019F620 copies it
 	const PivotClass &Peek_Pivot(int index) const { return Pivot[index]; }	// HLodClass::Get_Proxy 0x0019C750 copies a pivot's current transform
+	const PivotTransform &Get_Transform(int pivot) const;
 	int Num_Pivots(void) const { return NumPivots; }
 	bool Get_Visibility(int pivot) const { return Pivot[pivot].IsVisible; }	// HLodClass::Add_Sub_Object_To_Bone 0x0019F190 reads +0x50		// Animatable3DObjClass::Get_Num_Bones reads +0x10
 

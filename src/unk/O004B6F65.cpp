@@ -7,3 +7,5 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x004B6F81 size=114 name=??1GeometryUpgradeModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "GameLogic/Module/GeometryUpgradeModuleData.h"
+void probe(GeometryUpgradeModuleData *d) { d->GeometryUpgradeModuleData::~GeometryUpgradeModuleData(); }

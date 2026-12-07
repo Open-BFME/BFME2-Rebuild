@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
+#include "GameClient/LivingWorldArmyIcon.h"
+
 // FUNCTION: BFME2 0x003FDD29 size=15 name=?rva003FDD29@Rva003FDD29@@QAEEXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003FDD41 size=107 name=?rva003FDD41@LivingWorldArmyIcon@@QAEXHHH@Z evidence=?:placeholder tier=A
@@ -51,7 +53,19 @@
 
 
 // FUNCTION: BFME2 0x003FE568 size=21 name=?rva003FE568@Rva003FE568@@QAEX_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void LivingWorldArmyIcon::setInverted(bool value, int arg)
+{
+	setFlag(!value, arg);
+}
 
 // FUNCTION: BFME2 0x003FE57D size=4 name=?get@Rva003FE57DByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+unsigned char LivingWorldArmyIcon::getByteField() const
+{
+	return m_byteField;
+}
 
 // FUNCTION: BFME2 0x003FE581 size=9 name=?get@Rva003FE581CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+bool LivingWorldArmyIcon::isByteFieldZero() const
+{
+	return m_byteField == 0;
+}

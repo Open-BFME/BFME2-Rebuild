@@ -31,6 +31,7 @@ class FloatingTextData; class WorldAnimationData; class MaterialPassClass;
 class Overridable; class Anim2DTemplate; class SuperweaponInfo; class INI;
 enum LegalBuildCode; enum KindOfType; enum CanAttackResult;
 enum SpecialPowerType; enum WorldAnimationOptions;
+class Anim2D;
 // Target ctor2A61A9/dtor2A5B30: SubsystemInterface+0, Snapshot+C,
 // InGameNotificationBox+10. Primary table7FD410 has120 slots; secondary
 // tables7FD400 (4) and7C7A64 (5). Derived ctor8EF3F starts members at9F0.
@@ -46,6 +47,18 @@ public:
     // Values from getCanSelectedObjectsAttack 0x0029C779: 1 is the attack action, 14 the rally point action.
     enum ActionType { ACTIONTYPE_ATTACK_OBJECT = 1, ACTIONTYPE_SET_RALLY_POINT = 14 };
     class FormationPreviewPoolObject;
+    // One particle of the Anim2D particle cursor (0x24 bytes; the cursor particle code adds them and
+    // moves them: each drifts by its velocity, which its drag scales every frame).
+    struct CursorParticle {
+        CursorParticle();
+        Anim2D *m_anim;              // +0x00
+        Coord2D m_position;          // +0x04 screen position
+        unsigned int m_expireFrame;  // +0x0C client frame
+        unsigned int m_options;      // +0x10
+        Coord2D m_velocity;          // +0x14
+        Real m_drag;                 // +0x1C
+        int m_size;                  // +0x20 ParticleCursorParticleSize
+    };
     // The subtitle shown by militarySubtitle (0x0029F530) and typed out by updateMilitarySubtitle (0x0029C404); size 0x48.
     // Names are Zero Hour's where it has the member; layout from the three functions.
     enum { MAX_SUBTITLE_LINES = 4 };
@@ -199,6 +212,11 @@ public:
     int getDrawableCaptionPointSize() { return m_drawableCaptionPointSize; }
     bool isDrawableCaptionBold() { return m_drawableCaptionBold; }
     void setEngineInputEnabled(bool);
+    void setFiringArcTarget(const Coord3D *pos);
+    void updateFiringArcTarget(const Coord3D *pos);
+    void postFiringArcRotation();
+    void setMouseCursorWhenIdle(Mouse::MouseCursor cursor);   // unless selecting or scrolling
+    bool canSelectedObjectsReach(const Coord3D *pos); // true for shrouded ground, or when a selected mobile unit can path there
     void setInputEnabled(bool);
     void resetCamera();
     void showNamedTimerDisplay(Bool show);	// 0x0029A61A (Zero Hour's name; ScriptActions 0x003BC107 passes 0 and 0x003BC115 passes 1; the map spells it ?set@Rva0029A61AByteSlot@@QAEXE@Z)
@@ -207,7 +225,6 @@ public:
     void expireAllHints(int);
 protected:
     void setMouseCursor(Mouse::MouseCursor);
-    static GameWindow *m_replayWindow;  // VA 0x00DFEDF4, next to TheInGameUI: createReplayControl 0x0029C269 stores the replay-control window there (name: Zero Hour's member)
     void evaluateSoloNexus(Drawable * = 0);
     void addMessageText(const UnicodeString &, const RGBColor * = 0);
     void createControlBar();
@@ -305,7 +322,12 @@ public:
     int m_selectCount;
     int m_maxSelectCount;
     unsigned int m_frameSelectionChanged;
-    char opaque574[0x5C4 - 0x574];
+    char opaque574[0x59C - 0x574];
+    unsigned int m_formationSelectionHash;     // +0x59C hash of the selected ids the formation preview was planned for
+    char opaque5A0[0x5AC - 0x5A0];
+    unsigned int m_formationPreviewFadeFrame;  // +0x5AC client frame the formation preview began
+    bool m_formationPreviewShown;              // +0x5B0
+    char opaque5B1[0x5C4 - 0x5B1];
     VideoStreamInterface *m_videoStream;
     VideoBuffer *m_cameoVideoBuffer;
     VideoStreamInterface *m_5CC;
@@ -340,7 +362,8 @@ public:
     float m_namedTimerFlashDuration;
     char opaque770[0x774 - 0x770];
     int m_namedTimerFlashColor;
-    char opaque778[0x77C - 0x778];
+    char opaque778[0x779 - 0x778];
+    bool m_showNamedTimers;                    // +0x779 showNamedTimerDisplay (Zero Hour's member)
     AsciiString m_namedTimerNormalFont;
     int m_namedTimerNormalPointSize;
     bool m_namedTimerNormalBold;
@@ -379,14 +402,18 @@ public:
     int m_messagePointSize;
     bool m_messageBold;
     int m_messageDelayMS;
-    char opaque83C[0x858 - 0x83C];
+    char opaque83C[0x84C - 0x83C];
+    Coord2D m_militaryCaptionPosition;
+    char opaque854[0x858 - 0x854];
     AsciiString m_militaryCaptionTitleFont;
     int m_militaryCaptionTitlePointSize;
     bool m_militaryCaptionTitleBold;
     AsciiString m_militaryCaptionFont;
     int m_militaryCaptionPointSize;
     bool m_militaryCaptionBold;
-    char opaque86D[0x888 - 0x86D];
+    char opaque86D[0x870 - 0x86D];
+    int m_militaryCaptionDelayMS;
+    char opaque874[0x888 - 0x874];
     int m_radiusCursorType;   // setRadiusCursorNone 0x0029A64A stores 0
     RadiusDecal m_radiusDecal; // +0x88C, size 0x10; clear() at 0x00330DBA
     char opaque89C[4];
@@ -424,10 +451,14 @@ public:
     unsigned int m_984;
     unsigned int m_unknown988;
     bool m_formationPreviewActive;
-    char opaque98D[0x9B4 - 0x98D];
-    unsigned char m_9B4;
+    bool m_formationDirectionValid;            // +0x98D
+    Coord3D m_formationStart;                  // +0x990
+    Coord3D m_formationEnd;                    // +0x99C
+    char opaque9A8[0x9B0 - 0x9A8];
+    int m_formationType;                       // +0x9B0
+    bool m_firingArcTargetValid;               // +0x9B4 setFiringArcTarget
     char opaque9B5[0x9B8 - 0x9B5];
-    Coord3D m_9B8;
+    Coord3D m_firingArcTarget;                 // +0x9B8 posted with MSG_DO_ROTATE_FIRINGARC by postFiringArcRotation
 
     _STL::list<int> m_localPhantomStructureIDs;  // +0x9C4 ObjectIDs of the local player's phantom (not yet built) structures; updateLocalPhantomStructureDisplay 0x002A1158 walks it, 0x0029F93A removes an id
 
@@ -445,6 +476,13 @@ public:
 };
 
 extern InGameUI *TheInGameUI;
+extern GameWindow *m_replayWindow;	// the replay-control window createReplayControl builds
 
 typedef char InGameUISizeCheck[sizeof(InGameUI)==0x9F0 ? 1 : -1];
 typedef char InGameUICommandOffset[offsetof(InGameUI,m_currentCommand)==0x238 ? 1 : -1];
+typedef char InGameUIFormationFadeOffset[offsetof(InGameUI,m_formationPreviewFadeFrame)==0x5AC ? 1 : -1];
+typedef char InGameUIVideoOffset[offsetof(InGameUI,m_videoStream)==0x5C4 ? 1 : -1];
+typedef char InGameUIShowNamedTimersOffset[offsetof(InGameUI,m_showNamedTimers)==0x779 ? 1 : -1];
+typedef char InGameUIIdleWorkersOffset[offsetof(InGameUI,m_idleWorkers)==0x928 ? 1 : -1];
+typedef char InGameUIFormationOffset[offsetof(InGameUI,m_formationType)==0x9B0 ? 1 : -1];
+typedef char InGameUIFiringArcOffset[offsetof(InGameUI,m_firingArcTarget)==0x9B8 ? 1 : -1];

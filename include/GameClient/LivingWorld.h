@@ -7,6 +7,7 @@
 
 struct ICoord2D;
 class LivingWorldListener;
+class LivingWorldRegion;
 class Vector2;
 class Vector3;
 
@@ -31,7 +32,7 @@ public:
 	virtual void unknownSlot11(const Vector2 *position, Real factor) = 0;	// leaf 0x0009BD98
 	virtual void unknownSlot12() = 0;	// leaf 0x0009AD42
 	virtual void unknownSlot13(const ICoord2D *screenPoint, Vector3 *origin, Coord3D *direction) = 0;	// leaf 0x0009BF33
-	virtual void screenToTerrain(const ICoord2D *screenPoint, Vector3 *position) = 0;	// slot 14, leaf 0x0009ADA0
+	virtual void screenToTerrain(const ICoord2D *screenPoint, Coord3D *position) = 0;	// slot 14, leaf 0x0009ADA0
 	virtual Bool worldToScreen(const Vector3 *position, ICoord2D *screenPoint) = 0;	// slot 15, leaf 0x0009AE98
 	virtual Real unknownSlot16() { return 0.0f; }	// 0x002BFBF0 loads native +0.0
 	virtual void unknownSlot17(Int value) = 0;	// leaf 0x0009AD06
@@ -57,11 +58,13 @@ public:
 	virtual void unknownSlot37() { m_unk0x24 = false; }	// 0x002886A2
 	virtual void unknownSlot38() { m_unk0x25 = false; }	// 0x0009D6F5
 	virtual void startCameraTransition(const Coord3D *position, Real value, Real fraction, UnsignedInt duration);	// slot 39, 0x002BEFE5
-	virtual void unknownSlot40(Bool value) = 0;	// leaf 0x0009AD4D
-	virtual void unknownSlot41(Bool value) = 0;	// leaf 0x0009AD78
+	virtual void unknownSlot40(UnsignedInt value) = 0;	// leaf 0x0009AD4D
+	virtual void unknownSlot41(UnsignedInt value) = 0;	// leaf 0x0009AD78
 	virtual Int unknownSlot42() const = 0;	// leaf 0x003F3FD2
 
+	void rva002BF652(LivingWorldRegion *region);	// Centres the view on the region
 	void rva002BED10();	// LivingWorldLogic::reset calls it
+	Bool isActive() const { return m_active; }	// +0x18, the flag setActive writes
 
 protected:
 	virtual void loadPostProcess() {}	// Snapshot slot 1, 0x000B3FD0

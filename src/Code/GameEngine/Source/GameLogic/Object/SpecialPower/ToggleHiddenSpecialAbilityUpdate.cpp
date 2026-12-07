@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 #include <list>
 #include "GameLogic/Module/ToggleHiddenSpecialAbilityUpdate.h"
@@ -13,7 +13,15 @@
 #include "GameLogic/Module/SpecialAbilityUpdateModuleData.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameLogic/Module/InvisibilityUpdate.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/AICommandInterface.h"
 // FUNCTION: BFME2 0x004AE16E size=56 name=??0ToggleHiddenSpecialAbilityUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+ToggleHiddenSpecialAbilityUpdate::ToggleHiddenSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+{
+	m_activationFrame = 0;
+}
+
 // FUNCTION: BFME2 0x004AE1A6 size=6 name=?Rva004AE1A6Get@@YAHXZ evidence=?:placeholder
 const char *ToggleHiddenSpecialAbilityUpdate::GetSnapshotName() const
 {
@@ -88,4 +96,30 @@ void ToggleHiddenSpecialAbilityUpdate::turnOff()
 }
 
 // FUNCTION: BFME2 0x004AE394 size=279 name=?turnOn@ToggleHiddenSpecialAbilityUpdate@@UAEXXZ evidence=N:ledger
-
+void ToggleHiddenSpecialAbilityUpdate::turnOn()
+{
+	if (!vslot08(0))
+		return;
+	Object *object = getObject();
+	if (!object || object->testStatus((ObjectStatusTypes)0x10))
+		return;
+	AIUpdateInterface *ai = object->getAI();
+	if (!ai)
+		return;
+	const ModuleData *moduleData = getModuleData();
+	const SpecialAbilityUpdateModuleData *data = static_cast<const SpecialAbilityUpdateModuleData *>(moduleData);
+	SpecialPowerModuleInterface *power = object->getSpecialPowerModule(data->m_specialPowerTemplate);
+	if (power)
+		power->pauseCountdown(true);
+	if (object->isMoving() || ai->rva00262D8F())
+		ai->aiIdle(CMD_FROM_AI);
+	m_activationFrame = TheGameLogic->getFrame();
+	object->setStatus((ObjectStatusTypes)0x10, true);
+	object->setWeaponSetFlag((WeaponSetType)0x3d);
+	object->setModelConditionState((ModelConditionFlagType)0x103);
+	static NameKeyType key = TheNameKeyGenerator->nameToKey("InvisibilityUpdate");
+	UpdateModule *module = object->findUpdateModule(key);
+	InvisibilityUpdate *invisibility = static_cast<InvisibilityUpdate *>(module);
+	if (invisibility)
+		invisibility->rva004A39D0(true);
+}

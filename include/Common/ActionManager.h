@@ -5,6 +5,7 @@
 
 #include "Common/SubsystemInterface.h"
 
+class ActionManager;
 class Coord3D;
 class Object;
 class Player;
@@ -15,6 +16,16 @@ enum CanAttackResult;
 enum CanEnterType;
 enum CommandSourceType;
 enum WeaponSlotType;
+
+// What bfmeGetCanAttackContained hands to each contained object's visit.
+struct ContainedAttackQuery
+{
+	CanAttackResult result;
+	ActionManager *manager;
+	const Object *victim;
+	CommandSourceType commandSource;
+	AbleToAttackType attackType;
+};
 
 class ActionManager : public SubsystemInterface
 {
@@ -30,6 +41,7 @@ public:
 	unsigned char canFireWeapon(const Object *obj, WeaponSlotType slot, CommandSourceType commandSource); // 0x0041BB26
 	bool rva0041BAD2(const Object *obj, const Object *victim, CommandSourceType commandSource, WeaponSlotType slot); // 0x0041BAD2 (fire at an object target; the map has no real name yet)
 	bool canFireWeaponAtLocation(const Object *obj, const Coord3D *pos, CommandSourceType commandSource, WeaponSlotType slot, const Object *victim); // 0x0041C085
+	CanAttackResult bfmeGetCanAttackContained(const Object *obj, const Object *victim, CommandSourceType commandSource, AbleToAttackType attackType); // 0x0041BFA2
 	CanAttackResult getCanAttackObject(const Object *obj, const Object *victim, CommandSourceType commandSource, AbleToAttackType attackType); // 0x0041C6CF
 	bool canPlayerGarrison(const Player *player, const Object *target, CommandSourceType commandSource); // 0x0041C21B
 	bool canResumeConstructionOf(const Object *object, const Object *b, CommandSourceType commandSource); // 0x0041BF47
@@ -37,12 +49,15 @@ public:
 	bool canGetRepairedAt(const Object *obj, const Object *repairDock, CommandSourceType commandSource); // 0x0041BBE4 (AIUpdateInterface::privateGetRepaired 0x0026DDBB)
 	bool canGetHealedAt(const Object *obj, const Object *healDest, CommandSourceType commandSource); // 0x0041BE93 (AIUpdateInterface::privateGetHealed 0x0026DD89)
 	bool canDoSpecialPowerAtObject(const Object *source, const Object *target, CommandSourceType commandSource, const SpecialPowerTemplate *power, unsigned int commandOptions, bool flag); // 0x0041CFCC (GrabPassengerSpecialPower::doSpecialPowerAtObject 0x004C504E)
+	bool canDoSpecialPowerAtLocation(const Object *source, const Coord3D *pos, CommandSourceType commandSource, const SpecialPowerTemplate *power, const Object *victim, unsigned int commandOptions, bool flag); // 0x0041D60B
+	bool canDoSpecialPower(const Object *source, const SpecialPowerTemplate *power, CommandSourceType commandSource, unsigned int commandOptions, bool flag); // 0x0041CCD5
 	bool canEnterObject(const Object *obj, const Object *target, CommandSourceType commandSource, CanEnterType modifier, bool flag, bool *outFlag); // 0x0041C2D0 (the map files it under class BFMEActionManager; every other ActionManager row and the function-local statics of canDoSpecialPowerAtObject/canTransferSuppliesAt say ActionManager)
 	bool Rva0041B94AGet(Object *obj, Object *target, int commandSource); // 0x0041B94A (AIUpdateInterface::privateMoveToObject 0x0026472F)
 	bool canTransferSuppliesAt(const Object *obj, const Object *dest);
 	bool canConvertObjectToCarBomb(const Object *obj, const Object *objectToConvert, CommandSourceType commandSource);
 	bool canHijackVehicle(const Object *obj, const Object *objectToHijack, CommandSourceType commandSource);
 	bool canDockAt(const Object *obj, const Object *dockDest, CommandSourceType commandSource, bool checkClearToUse);
+	bool rva0041C9C4(const Object *obj, const Coord3D *pos, const SpecialPowerTemplate *power); // 0x0041C9C4 (a ground path to pos must exist when the power asks for one)
 	bool canRepairObject(const Object *repairer, const Object *target, CommandSourceType commandSource); // 0x0041CE99 (DozerAIUpdate::update 0x00489800 and privateRepair 0x00488AC9 call it)
 };
 

@@ -45,7 +45,7 @@ public:
 	class Page
 	{
 	public:
-		virtual ~Page();								// slot 0
+		virtual ~Page() {}							// slot 0
 		virtual void slot1();							// slot 1 (the shared empty body 0x000B3FD0)
 		virtual void slot2(bool);						// slot 2: told every frame whether it is the current page (the shared stub 0x0047A69C)
 		virtual void show();							// slot 3: called on the page a screen switch moves to
@@ -66,14 +66,28 @@ public:
 		virtual void show();
 		virtual void slot7(const char *action);
 
+		void rva005B2703(const char *);
 		void rva005B271E(const char *);
 		void rva005B278D(const char *);
 
-		struct PowerCell;
+		// One power's slot in the grid: its row and column (negative while unplaced) and whether it is available.
+		struct PowerCell
+		{
+			unsigned char m_unrecovered00[4];
+			int m_row;							// +0x04
+			int m_column;						// +0x08
+			unsigned char m_unrecovered0C[8];
+			bool m_available;					// +0x14
+		};
 		struct PowerRow
 		{
+			void Place(PowerCell *cell, int row, unsigned int column);
 			PowerCell *m_cells[4];
 		};
+
+		PowerCell *GetPowerData(unsigned int row, unsigned int column);
+		PowerCell *FindPreviousCell(PowerCell *cell);
+		PowerCell *FindNextCell(PowerCell *cell);
 
 		unsigned char m_unrecovered08[0xC];  // native ordered tree, node value type not established
 		_STL::vector<PowerRow> m_availableRows;
@@ -98,6 +112,7 @@ public:
 	class Appearance : public Page
 	{
 	public:
+		virtual ~Appearance();							// slot 0, 0x005B4A46
 		void Run();									// 0x005B4CC6 (slot 3 of the page table: the ledger spells it Run and non-virtual)
 		virtual void hide();							// slot 4, 0x005B4D20
 		virtual int slot6(int, unsigned int, unsigned int);	// slot 6, 0x005B4C97: the name entry's Enter key commits the name
@@ -182,6 +197,9 @@ public:
 	// Slots 11 and 12 of the primary table are this screen's own virtuals (0x00513838, 0x00513988).
 	virtual bool canLeave();						// 0x00513838 (slot 11): true unless a game is running in a mode other than 7, where it asks the window manager to switch and answers false
 	virtual void resetHeroAndPages();				// 0x00513988 (slot 12): AptMyHero 0x005B1A6C, then slot 1 of the five pages
+
+	virtual WindowMsgHandledType input(unsigned int, unsigned int, unsigned int);	// 0x00513888 (slot 1)
+	virtual WindowMsgHandledType system(unsigned int, unsigned int, unsigned int);	// 0x005138B8 (slot 2)
 
 	int FrameUpdate();								// 0x005138E8 (slot 5 of the primary table): applies the held camera keys, updates the hero and tells every page whether it is current
 	void OnShowScreen(const char *);				// 0x005139B0

@@ -23,11 +23,15 @@
 #include "Common/Snapshot.h"
 class PartitionFilter;
 class PartitionManagerImpl;
+class ShroudManagerImpl;
+class ShroudManager;
 class Xfer;
 class Object;
 class Coord3D;
 class Coord2D;
 struct Region2D;
+struct Region3D;
+struct PartitionDistanceRange;
 
 enum CellShroudStatus
 {
@@ -98,7 +102,14 @@ protected:
  virtual const char *GetSnapshotName() const;	// Snapshot slot 2, 0x006254A0
  virtual void xfer(Xfer *xfer);			// Snapshot slot 3, 0x00625530
 public:
+ void defineExtent(const Region3D *extent);	// forwards to the implementation
+ void setTreeDepth(UnsignedInt depth);
+ void registerObject(Object *object);
+ void unregisterObject(Object *object);
+ Object *getClosestObject(const Coord3D *,float,int);
  Object *getClosestObject(const Coord3D *,float,int,PartitionFilter *);
+ Object *getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType);
+ Object *getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType, PartitionFilter *filter);
  ObjectIterator iterateObjectsInRange(const Coord3D *,float,int,PartitionFilter *,int);
  ObjectIterator rva006255D0(const Coord3D *,float,int,int);	// 0x006255D0 (iterateObjectsInRange without a filter list; DemoTrapUpdate::update 0x00495ABA)
  // 0x00285202 takes no receiver: its callers push the three arguments and call
@@ -128,7 +139,13 @@ public:
  // 0x007397D0 (map: ?rva007397D0@Rva007397D0@@QAEXXZ): PlayerList::refreshObservedPlayerView 0x002A7E42 calls it on the shroud manager (when set) before it refreshes the control bar.
  void rva007397D0();
 
- PartitionManagerImpl *m_impl;			// 0x10
+ // The two singleton facades use the same slot for their respective implementations.
+ union
+ {
+  PartitionManagerImpl *m_impl;
+  ShroudManagerImpl *m_shroudImpl;
+  ShroudManager *m_shroudManager;
+ };
 };
 // SIZE 0x14
 extern PartitionManager *ThePartitionManager;

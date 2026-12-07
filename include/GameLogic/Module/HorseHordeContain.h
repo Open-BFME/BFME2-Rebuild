@@ -9,6 +9,8 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class Object;
+struct Coord3D;
 
 // Horse formations use the shared horde layout.
 class HorseHordeContain : public HordeContain
@@ -20,6 +22,12 @@ public:
 	virtual ~HorseHordeContain();
 	virtual void returnToFormation(Bool flag);
 	virtual void hordeSlot15();
+	// HorseHordeContain's own primary slots 39..42 (after HordeContain's 31..38).
+	virtual void horseSlot39(Int) {}
+	virtual void attackTarget(Object *victim);
+	virtual Bool horseSlot41(Int) { return false; }
+	virtual void moveToPosition(const Coord3D *position, CommandSourceType cmdSource);
+	virtual Bool hordeSlot112(Real angle);	// HordeContainInterface slot 112
 
 protected:
 	virtual const char *GetSnapshotName() const;

@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include <math.h>
+#include "WWMath/Matrix3.h"
+
 // FUNCTION: BFME2 0x003F92BB size=31 name=?GrabVisualObject@Rva003F92DA@@QAEXPAXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F92DA size=113 name=?rva003F92DA@Rva003F92DA@@QAEXXZ evidence=?:placeholder tier=A
@@ -18,12 +21,32 @@
 // FUNCTION: BFME2 0x003F93AD size=29 name=?advance@T4Host0060C2E0@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F93CA size=163 name=?Rotate_Y@Matrix3@@QAEXMM@Z evidence=N:ledger tier=A
+__forceinline void Matrix3::Rotate_Y(float s, float c)
+{
+	float tmp1, tmp2;
+
+	tmp1 = Row[0][0]; tmp2 = Row[0][2];
+	Row[0][0] = c * tmp1 - s * tmp2;
+	Row[0][2] = s * tmp1 + c * tmp2;
+
+	tmp1 = Row[1][0]; tmp2 = Row[1][2];
+	Row[1][0] = c * tmp1 - s * tmp2;
+	Row[1][2] = s * tmp1 + c * tmp2;
+
+	tmp1 = Row[2][0]; tmp2 = Row[2][2];
+	Row[2][0] = c * tmp1 - s * tmp2;
+	Row[2][2] = s * tmp1 + c * tmp2;
+}
 
 // FUNCTION: BFME2 0x003F946D size=113 name=?Create_Z_Rotation_Matrix3@@YA?AVMatrix3@@MM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F94DE size=135 name=?Create_Z_Rotation_Matrix3@@YA?AVMatrix3@@M@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F9565 size=202 name=?Rotate_Y@Matrix3@@QAEXM@Z evidence=N:ledger tier=A
+void Matrix3::Rotate_Y(float theta)
+{
+	Rotate_Y(sinf(theta), cosf(theta));
+}
 
 // FUNCTION: BFME2 0x003F962F size=941 name=?rva003F962F@LivingWorldEyeTower@@AAEXXZ evidence=?:placeholder tier=A
 

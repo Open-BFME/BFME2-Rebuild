@@ -5,6 +5,12 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/RegionDetailsStructuresMovieClip.h"
+#include "GameClient/AptPlayer.h"
+
+int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char *);
+int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
+
 // FUNCTION: BFME2 0x005F0473 size=52 name=?OnIconSlotClicked@Rva005F0CC9@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F04A7 size=20 name=?OnIconSlotRollOut@Rva005F0CC9@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
@@ -22,6 +28,10 @@
 // FUNCTION: BFME2 0x005F0505 size=107 name=?RenderProgress@Rva005F0CC9@@QAEXPBVCoord2D@@0PAX1@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F0570 size=10 name=?OnRegionFortressRollOver@Rva005F141D@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::OnRegionFortressRollOver(const char *path)
+{
+	m_owner->OnRegionFortressRollOver();
+}
 
 // FUNCTION: BFME2 0x005F057A size=10 name=?OnRollOut@Impl@ArmyMemberIconMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -40,6 +50,12 @@
 // FUNCTION: BFME2 0x005F0647 size=37 name=?rva005F0647@Rva005F0647@@QAEPAXI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F066C size=103 name=?SetBuildingNameString@StrategicHUD@@YAXHPAURva005F066COuter@@ABVUnicodeString@@@Z evidence=N:ledger tier=A
+void StrategicHUD::SetBuildingNameString(int level, const AsciiString &name, const UnicodeString &text)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_BuildingName", level, name.str());
+	g_bfmeAptWindowManager->bfmeSetText(path, text, true);
+}
 
 // FUNCTION: BFME2 0x005F06EF size=57 name=?rva005F06EF@Rva005F06EF@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -48,22 +64,83 @@
 // FUNCTION: BFME2 0x005F07AD size=133 name=?slot07@IconSlot@Impl@RegionDetailsStructuresMovieClip@StrategicHUD@@UAEXPBVImage@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005F0832 size=60 name=?HideBuildingName@Impl@RegionDetailsStructuresMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::HideBuildingName()
+{
+	if (m_buildingNameShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetBuildingNameState", "_hide");
+		m_buildingNameShown = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005F086E size=86 name=?SetRegionFortressIconVisibility@Impl@RegionDetailsStructuresMovieClip@StrategicHUD@@QAEX_N@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::SetRegionFortressIconVisibility(bool visible)
+{
+	if (visible != m_regionFortressIconVisible)
+	{
+		const char *state = visible ? "_show" : "_hide";
+		Rva0050E9FEAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetRegionFortressIconState", &state);
+		m_regionFortressIconVisible = visible;
+	}
+}
 
 // FUNCTION: BFME2 0x005F08C4 size=124 name=?rva005F08C4@Rva005F08C4@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::SetRegionFortressPortrait(const Image *image)
+{
+	if (image != m_regionFortressPortrait)
+	{
+		AsciiString path;
+		path.format("_level%u.%s_RegionFortressPortrait", m_level, m_name.str());
+		if (image)
+			m_images.rva00524725(path, image);
+		else
+			m_images.rva00524306(path);
+		m_regionFortressPortrait = image;
+	}
+}
 
 // FUNCTION: BFME2 0x005F0940 size=124 name=?rva005F0940@Rva005F08C4@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::SetRegionFortressTypeImage(const Image *image)
+{
+	if (image != m_regionFortressTypeImage)
+	{
+		AsciiString path;
+		path.format("_level%u.%s_RegionFortressTypeImage", m_level, m_name.str());
+		if (image)
+			m_images.rva00524725(path, image);
+		else
+			m_images.rva00524306(path);
+		m_regionFortressTypeImage = image;
+	}
+}
+
 
 // FUNCTION: BFME2 0x005F09BC size=27 name=?rva005F09BC@Rva005F09BC@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005F09D7 size=8 name=?rva005F09D7@Rva005F09D7@@QAEXXZ evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::HideBuildingName()
+{
+	m_impl->HideBuildingName();
+}
 
 // FUNCTION: BFME2 0x005F09DF size=8 name=?rva005F09DF@Rva005F09DF@@QAEX_N@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::SetRegionFortressIconVisibility(bool visible)
+{
+	m_impl->SetRegionFortressIconVisibility(visible);
+}
 
 // FUNCTION: BFME2 0x005F09E7 size=8 name=?rva005F09E7@Rva005F09E7@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::SetRegionFortressPortrait(const Image *image)
+{
+	m_impl->SetRegionFortressPortrait(image);
+}
 
 // FUNCTION: BFME2 0x005F09EF size=8 name=?rva005F09EF@Rva005F09EF@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsStructuresMovieClip::SetRegionFortressTypeImage(const Image *image)
+{
+	m_impl->SetRegionFortressTypeImage(image);
+}
+
 
 // FUNCTION: BFME2 0x005F09F7 size=8 name=?rva005F09F7@Rva005F09F7@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -78,8 +155,25 @@
 // FUNCTION: BFME2 0x005F0C39 size=27 name=?Rva005F0C39Destroy@@YAXPAURva005F0647@@0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F0C54 size=109 name=?ShowBuildingName@Impl@RegionDetailsStructuresMovieClip@StrategicHUD@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::ShowBuildingName(const UnicodeString &name)
+{
+	if (name != m_buildingName)
+	{
+		SetBuildingNameString(m_level, m_name, name);
+		m_buildingName = name;
+	}
+	if (!m_buildingNameShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetBuildingNameState", "_show");
+		m_buildingNameShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F0CC1 size=8 name=?rva005F0CC1@Rva005F0CC1@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionDetailsStructuresMovieClip::ShowBuildingName(const UnicodeString &name)
+{
+	m_impl->ShowBuildingName(name);
+}
 
 // FUNCTION: BFME2 0x005F120F size=30 name=?rva005F120F@Rva005F120F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -88,6 +182,10 @@
 // FUNCTION: BFME2 0x005F13CC size=26 name=?clear@Rva005F13CC@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F16F9 size=80 name=??0RegionDetailsStructuresMovieClip@StrategicHUD@@QAE@HABVAsciiString@@HH@Z evidence=N:ledger tier=B hypothesis:K
+StrategicHUD::RegionDetailsStructuresMovieClip::RegionDetailsStructuresMovieClip(int level, const AsciiString &name, int iconSlotCount, int iconSlotBase)
+{
+	m_impl = new Impl(this, level, name, iconSlotCount, iconSlotBase);
+}
 
 // FUNCTION: BFME2 0x005F1749 size=14 name=??1RegionDetailsStructuresMovieClip@StrategicHUD@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 

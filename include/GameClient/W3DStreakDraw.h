@@ -16,6 +16,7 @@ class W3DStreakDraw : public DrawModule
 {
 public:
 	W3DStreakDraw(Thing *thing, const ModuleData *moduleData);				// 0x000D02A7
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;							// 4: 0x000D004C
 	virtual void doDrawModule(const Matrix3D *transformMtx);				// 11: 0x000D0461
 	virtual void setShadowsEnabled(Bool enable) {}							// 12: folded `ret 4`
@@ -29,6 +30,8 @@ public:
 	void rva000D0091();														// The streak update slots 11 and 38 call (map placeholder name)
 
 protected:
+	UnsignedByte m_unk0x0C[8];												// +0x0C; allocation size is 0x14
+
 	virtual ~W3DStreakDraw();
 	virtual void loadPostProcess() { DrawModule::loadPostProcess(); }	// 1: the module bases' fold 0x0058B03E
 	virtual const char *GetSnapshotName() const;							// 2: 0x000D0046

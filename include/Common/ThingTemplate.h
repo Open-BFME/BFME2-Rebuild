@@ -14,6 +14,7 @@
 #define BFME2_THINGTEMPLATE_H
 
 #include <stddef.h>
+#include <map>
 #include "Common/KindOf.h"
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
@@ -25,6 +26,16 @@
 #include "Common/ModuleInfo.h"
 
 class AIUpdateModuleData;
+
+// The four Flammability values ThingTemplate keeps (0x10 bytes); FireLogicSystem copies
+// them into a grid cell (ChangeCellToObjectFlammability).
+struct ThingFlammability
+{
+	UnsignedShort m_fuel;			// +0x0
+	UnsignedInt m_field12;			// +0x4 low 12 bits
+	UnsignedInt m_burnLimit;		// +0x8 low 10 bits
+	UnsignedInt m_field8;			// +0xC low 8 bits
+};
 
 class INI;
 struct FieldParse;
@@ -62,6 +73,7 @@ public:
 	void resolveNames();	// 0x0033C2C2
 	unsigned short getTemplateID() const { return m_templateID; }
 	const AsciiString &getName() const { return m_name; }
+	Coord3D getLiveCameraOffset() const { return m_liveCameraOffset; }	// retail also has an out-of-line copy
 	ThingTemplate *friend_getNextTemplate() const { return m_nextTemplate; }
 	// 0x0033DCD1: the weapon set chosen for these WeaponSetFlags (BitFlags<104>, 104 names at
 	// VA 0x00DBC2C8); WeaponSet::xfer 0x002C8872 looks a loaded set up through it.
@@ -75,6 +87,12 @@ public:
 	// 0x0033BB04: whether the other template is this one or one equivalent to it (the queue
 	// walks of ProductionUpdate compare a queued entry's template this way).
 	Bool isEquivalentTo(const ThingTemplate *other) const;
+	// The same test against the template ThingFactory finds under this name (false when none).
+	Bool isEquivalentToTemplateNamed(const AsciiString &name);
+	// Appends the other template's name to EquivalentTo.
+	void addEquivalentTo(const ThingTemplate *other);
+	Int getBuildCost() const;
+	Real getBuildTime() const;
 	// 0x0033A632: GameLogic's per-name override (findBuildableStatusOverride 0x00245EDF), else
 	// the INI Buildable byte (+0x5F2, read with movsx).
 	BuildableStatus getBuildable() const;
@@ -93,6 +111,13 @@ public:
 	Int getPrereqCount() const { return m_prereqInfo.size(); }
 	const ThingTemplate *getBuildFacilityTemplate(const Player *player) const;	// 0x0033A97F
 	AIUpdateModuleData *friend_getAIModuleInfo();	// 0x0033B387
+	// The behavior module data answering ModuleData slot 5 / slot 6 (the second takes an unused Int), the
+	// level an ExperienceLevelCreate grants (slot 9; 1 without one): friend_getAIModuleInfo's scan.
+	const ModuleData *rva0033B3D7() const;	// 0x0033B3D7
+	const ModuleData *rva0033B427(Int unused) const;	// 0x0033B427
+	Int rva0033B479() const;	// 0x0033B479
+	// Zero Hour's: drops the module with this tag from all four lists, reporting its name.
+	Bool removeModuleInfo(const AsciiString &moduleToRemove, AsciiString &clearedModuleNameOut);	// 0x0033C8E8
 	void validate();	// 0x0033B4CD
 	void setCopiedFromDefault();	// 0x0033B539
 	// 0x0033A5F4: the five shadow-opacity fields in one call (W3DScriptedModelDraw 0x000C4E23):
@@ -104,6 +129,9 @@ public:
 	// 0x0028A8B5 (no map row yet; role name): clamps *value to the template's [MinVisionBonusPercent +0x4C4,
 	// MaxVisionBonusPercent +0x4C0] (Object::getVisionRange 0x0028DDE0 calls it out of line).
 	void clampVisionBonusPercent(Real *value) const;
+	Bool isKindOf0x11B() const { return ((UnsignedByte)(m_kindof.m_bits[3] >> 24) & 0x08) != 0; }
+	Bool isArmyOfDead() const { return ((UnsignedByte)(m_kindof.m_bits[4] >> 16) & 0x80) != 0; }
+	UnsignedInt getThreatBreakdown() const { return m_threatBreakdown; }
 	Bool isKindOf0x115() const { return (((const unsigned char *)m_kindof.m_bits)[0x0D] & 0x20) != 0; }
 	// KindOf test, inline in retail: with a constant kind /O1 expands it to one byte test
 	// (Thing::setPosition 0x0030AA80: byte +0x108 & 0x10; Object::didEnterOrExit
@@ -112,7 +140,7 @@ public:
 	// pass a variable (InGameUI::isAnySelectedKindOf 0x0029C0D6, Team 0x0039DC05,
 	// ScriptConditions 0x003E64A6, HordeContain 0x0046D2C3, GameLogic::loadAllObjects,
 	// ScriptEngine::setPriorityKind, LuaScriptEngine 0x00334D5E, Thing's 0x000456C1).
-	// Zero Hour's lookup in the locomotor-set map (+0x3AC, inside the span the header still types as m_unitSpecificFX):
+	// Zero Hour's lookup in the locomotor-set map (+0x3AC):
 	// NULL when the map is empty or has no entry for the set (AIUpdateInterface::chooseLocomotorSetExplicit 0x00268A37).
 	const LocomotorTemplateVector *findLocomotorTemplateVector(Int t) const;	// 0x0033C288
 	// The LocomotorSet block's Speed per set (the map at +0x3A0; the global default when it is empty or has no entry):
@@ -151,7 +179,9 @@ public:
 	AsciiString m_upgradeCameo4;								// 0x088 UpgradeCameo4
 	AsciiString m_upgradeCameo5;								// 0x08C UpgradeCameo5
 	AsciiString m_shadowTexture;								// 0x090 ShadowTexture
-	UnsignedByte m_unk0x094[0x8];        // 0x094
+	// Zero Hour's: the module a ReplaceModule block replaces, while its body is read (parseReplaceModule 0x0033CE18).
+	AsciiString m_moduleBeingReplacedName;					// 0x094
+	AsciiString m_moduleBeingReplacedTag;					// 0x098
 	AsciiString m_experienceScalarTable;								// 0x09C ExperienceScalarTable
 	GeometryInfo m_geometryInfo;								// 0x0A0 AdditionalGeometry
 	UnsignedByte m_geometryOther[0xC];							// 0x0FC GeometryOther (parsed by parseGeometryOther)
@@ -163,7 +193,7 @@ public:
 	ModuleInfo m_drawModuleInfo;							// 0x2F0 Draw
 	ModuleInfo m_clientUpdateModuleInfo;							// 0x2FC ClientUpdate
 	ModuleInfo m_clientBehaviorModuleInfo;							// 0x308 ClientBehavior (BFME 2)
-	UnsignedByte m_flammability[0x10];							// 0x314 Flammability (parsed by parseFlammability)
+	ThingFlammability m_flammability;							// 0x314 Flammability (parsed by parseFlammability)
 	// 0x324 Prerequisites: parsePrerequisites 0x0033EBB5 clears it (vector::clear 0x0033EBAA ->
 	// erase 0x0033EB77) on an override load and refills it through INI::initFromINIMulti;
 	// getBuildFacilityTemplate reads it. Zero Hour's m_prereqInfo.
@@ -174,13 +204,15 @@ public:
 	Real m_buildFadeInOnCreateTime;								// 0x354 BuildFadeInOnCreateTime
 	UnsignedByte m_unk0x358[0x30];        // 0x358
 	UnsignedByte m_unitSpecificSounds[0xC];							// 0x388 UnitSpecificSounds (parsed by Rva0033DC9CParse)
-	UnsignedByte m_unitSpecificFX[0x24];							// 0x394 UnitSpecificFX (parsed by Rva0033DBC9Parse)
+	UnsignedByte m_unitSpecificFX[0xC];							// 0x394 UnitSpecificFX (parsed by Rva0033DBC9Parse)
+	std::map<Int, Real> m_locomotorSetSpeed;						// 0x3A0 LocomotorSet speed per set (getLocomotorSetSpeed)
+	std::map<Int, LocomotorTemplateVector> m_locomotorSets;						// 0x3AC LocomotorSet templates per set (findLocomotorTemplateVector)
 	UnsignedByte m_browser[0x34];							// 0x3B8 Browser (parsed by Rva00339E1C_ParseBrowser)
 	UnsignedByte m_autoResolveArmor[0xC];							// 0x3EC AutoResolveArmor (parsed by Rva00542BA1Parse)
 	UnsignedByte m_autoResolveWeapon[0xC];							// 0x3F8 AutoResolveWeapon (parsed by Rva00542B24Parse)
 	UnsignedByte m_worldMapArmoryUpgradesAllowed[0x80];							// 0x404 WorldMapArmoryUpgradesAllowed (parsed by Rva0026F28BParse)
 	ThingTemplate *m_nextTemplate;							// 0x484 ThingFactory's template list (addTemplate 0x002D04A3, freeDatabase 0x002D0469)
-	UnsignedByte m_unk0x488[0x4];        // 0x488
+	const Image *m_selectedPortraitImage;				// 0x488 getSelectedPortraitImage 0x0033BA46
 	const Image *m_buttonImageCache;					// 0x48C getButtonImage 0x0033B580
 	UnsignedByte m_autoResolveBody[0x4];							// 0x490 AutoResolveBody (parsed by Rva00418853Parse)
 	UnsignedByte m_autoResolveLeadership[0x4];							// 0x494 AutoResolveLeadership (parsed by Rva00418143Parse)
@@ -218,7 +250,7 @@ public:
 	Real m_crushKnockback;								// 0x514 CrushKnockback
 	Real m_crushZFactor;								// 0x518 CrushZFactor
 	Real m_threatLevel;								// 0x51C ThreatLevel
-	UnsignedByte m_threatBreakdown[0x4];							// 0x520 ThreatBreakdown (parsed by Rva0033A7A2Parse)
+	UnsignedInt m_threatBreakdown;							// 0x520 ThreatBreakdown (parsed by Rva0033A7A2Parse)
 	Real m_minZIncreaseForVoiceMoveToHigherGround;								// 0x524 MinZIncreaseForVoiceMoveToHigherGround
 	Real m_geometryFrontAngle;								// 0x528 GeometryFrontAngle
 	Real m_pathfindDiameter;								// 0x52C PathfindDiameter
@@ -323,6 +355,8 @@ protected:
 	static void parseAddModule(INI *ini, void *instance, void *store, const void *userData);			// 0x0033A50D
 	static void parseInheritableModule(INI *ini, void *instance, void *store, const void *userData);	// 0x0033A561
 	static void parsePrerequisites(INI *ini, void *instance, void *store, const void *userData);		// 0x0033EBB5
+	static void parseRemoveModule(INI *ini, void *instance, void *store, const void *userData);		// 0x0033CD41
+	static void parseReplaceModule(INI *ini, void *instance, void *store, const void *userData);		// 0x0033CE18
 
 private:
 	static const FieldParse s_objectFieldParseTable[];	// VA 0x00DBECD8, 191 entries

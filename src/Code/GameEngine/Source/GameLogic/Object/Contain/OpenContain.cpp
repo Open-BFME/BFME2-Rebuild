@@ -14,12 +14,14 @@
 #include "Common/AsciiString.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "Common/Player.h"
 #include "GameClient/Drawable.h"
 #include "GameLogic/AIStates.h"
 #include "GameLogic/AICommandParms.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/KindOf.h"
 #include "Common/ThingTemplate.h"
+#include "Common/ThingFactory.h"
 #include "GameLogic/Module/OpenContain.h"
 #include "Common/INI.h"
 #include "Common/XferException.h"
@@ -145,6 +147,10 @@ void RunOffMapBehavior::triggerFlee()
 // FUNCTION: BFME2 0x00462450 size=7 name=?get@Rva00462450ByteField@@QBEEXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00462457 size=14 name=?rva00462457@Object@@QAEXPAV1@@Z evidence=?:placeholder tier=A
+void Object::defectToObject(Object *other)
+{
+	defect(other, false);
+}
 
 // FUNCTION: BFME2 0x00462477 size=6 name=?rva00462477@Rva00462477@@QBE_NXZ evidence=?:placeholder tier=A
 
@@ -265,6 +271,13 @@ Int OpenContain::getContainMax() const
 }
 
 // FUNCTION: BFME2 0x0046274C size=57 name=?rva0046274C@SlaughterHordeContain@@UAEXPAXH0@Z evidence=?:placeholder tier=A
+void OpenContain::containSlot43(Object *first, Int count, Object *second)
+{
+	const Int &kept = std::max(1, count);
+	m_unk0xE4 = first->getID();
+	m_unk0xEC = kept;
+	m_unk0xE8 = second->getID();
+}
 
 // FUNCTION: BFME2 0x00462785 size=23 name=?rva00462785@Rva00462785@@QAEHXZ evidence=?:placeholder tier=A
 Int OpenContain::shouldKillPassengersOnContainerDeath() const
@@ -337,6 +350,71 @@ Bool OpenContain::containSlot92(Object *obj, Int)
 }
 
 // FUNCTION: BFME2 0x00462977 size=467 name=?isValidContainerFor@OpenContain@@UAE_NPAVObject@@_N1@Z evidence=N:ledger tier=A
+Bool OpenContain::isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag)
+{
+	const OpenContainModuleData *modData = getOpenContainModuleData();
+	Object *us = getObject();
+
+	if (obj->m_status.test(OBJECT_STATUS_DESTROYED))
+		return false;
+	if (obj->testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED) || obj->testStatus(OBJECT_STATUS_HOLDING_THE_RING))
+		return false;
+	Bool enabled = m_enabled;
+	if (!enabled)
+		return false;
+
+	if (obj->isKindOf(KINDOF_COMBO_HORDE) && !us->isKindOf(KINDOF_GARRISON) && !us->isKindOf(KINDOF_FS_CASH_PRODUCER))
+		return false;
+
+	if (!obj->isKindOf(KINDOF_CHUNK_VENDOR) && !obj->isKindOf(KINDOF_ROCK_VENDOR))
+	{
+		if (!modData->m_passengerFilter.accepts(obj, us->getControllingPlayer()))
+			return false;
+	}
+	else
+	{
+		// A vendor is judged by the object it would grab, not by itself.
+		AsciiString grabName = obj->getBodyModule()->getGrabObjectName();
+		const ThingTemplate *grabTemplate;
+		if (grabName.isEmpty()
+			|| (grabTemplate = TheThingFactory->findTemplate(grabName)) == NULL
+			|| !const_cast<ObjectFilter &>(modData->m_passengerFilter).testTemplate(grabTemplate, obj->getControllingPlayer(), us->getControllingPlayer()))
+			return false;
+	}
+
+	if (const_cast<ObjectFilter &>(modData->m_passengerFilter).isForbidden(KINDOF_CAVALRY))
+	{
+		Bool mounted = obj->testConditionBit(214);
+		if (mounted)
+			return false;
+	}
+
+	if (obj->testStatus(OBJECT_STATUS_CAN_ENTER_ANYTHING))
+		return true;
+
+	switch (obj->getRelationship(us))
+	{
+		case ALLIES:
+			if (obj->getControllingPlayer() == us->getControllingPlayer() && modData->m_allowOwnPlayerInsideOverride)
+				return true;
+			if (modData->m_allowAlliesInside)
+				return true;
+			if (obj->testStatus(OBJECT_STATUS_HORDE_MEMBER) && vslot20(obj))
+				return true;
+			break;
+
+		case ENEMIES:
+			if (modData->m_allowEnemiesInside)
+				return true;
+			break;
+
+		case NEUTRAL:
+			if (modData->m_allowNeutralInside)
+				return true;
+			break;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00462B4A size=73 name=?rva00462B4A@Rva00462B4A@@QAE_NXZ evidence=?:placeholder tier=A
 Bool OpenContain::isPassengerAllowedToFire() const
@@ -372,6 +450,10 @@ void OpenContain::monitorConditionChanges()
 // FUNCTION: BFME2 0x00462CD3 size=14 name=?get@Rva00462CD3Sub@@QBE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00462CE1 size=23 name=?rva00462CE1@SlaughterHordeContain@@UAEPAVBfmeObject872Header@@PAV2@H@Z evidence=?:placeholder tier=A
+ObjectStatusMaskType OpenContain::getObjectStatusOfContained(const Object *rider) const
+{
+	return getOpenContainModuleData()->m_objectStatusOfContained;
+}
 
 // FUNCTION: BFME2 0x00462D95 size=25 name=?rva00462D95@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
 Rva002390CB Drawable::getSoundEnter()
@@ -392,8 +474,54 @@ Rva002390CB Drawable::getSoundFalling()
 }
 
 // FUNCTION: BFME2 0x00462DE0 size=90 name=?rva00462DE0@Rva00462DE0@@QAEHPAVRva2225E0Filter@@@Z evidence=?:placeholder tier=A
+UnsignedInt OpenContain::getCount(const ObjectFilter *filter)
+{
+	if (!filter)
+		return m_containListSize;
+
+	UnsignedInt count = 0;
+	ContainmentListView view = getList();
+	for (ContainmentList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+	{
+		if (filter->accepts(*it, getObject()->getControllingPlayer()))
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x00462E3A size=250 name=?rva00462E3A@Rva00462E3A@@QAEXPAVObject@@HH@Z evidence=?:placeholder tier=A
+void OpenContain::vslot24(Object *obj, Bool add, Int)
+{
+	if (add)
+	{
+		obj->teleportTo(getObject()->getPosition(), true);
+		if (!obj->m_isRegisteredInWorld)
+			obj->rva0028DCC4();
+		if (obj->getDrawable())
+			obj->getDrawable()->setDrawableHidden(false);
+		TheAI->pathfinder()->AddObjectToPathfindMap(obj);
+	}
+	else
+	{
+		obj->leaveGroup();
+		if (obj->m_isRegisteredInWorld)
+			obj->rva0028BAC0();
+		if (obj->getDrawable())
+			obj->getDrawable()->setDrawableHidden(true);
+		TheAI->pathfinder()->RemoveObjectFromPathfindMap(obj);
+	}
+
+	// Riders of a contained container follow it in and out of the world.
+	if (obj->getContain())
+	{
+		ContainmentListView view = obj->getContain()->getList();
+		for (ContainmentList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+		{
+			if (getObjectStatusOfContained(NULL).test(OBJECT_STATUS_ENCLOSED))
+				vslot24(*it, add, 0);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00462F34 size=65 name=?rva00462F34@OpenContain@@QAEXXZ evidence=?:placeholder tier=A
 void OpenContain::recountStealthUnitsContained()
@@ -470,10 +598,31 @@ void OpenContain::onContaining(Object *obj, Bool wasSelected)
 }
 
 // FUNCTION: BFME2 0x00463138 size=89 name=?rva00463138@OpenContainActionIface@@UAEXXZ evidence=?:placeholder tier=A
+void OpenContain::containSlot36()
+{
+	for (ContainedItemsList::const_iterator it = m_containList.begin(); it != m_containList.end();)
+	{
+		Object *rider = *it;
+		++it;
+		if (rider->getTemplate()->isKindOf(KINDOF_STEALTH_GARRISON))
+		{
+			Rva00373EC6 *stealth = rider->rva0028F4BC();
+			if (stealth)
+				stealth->markAsDetected(0, 1, NULL, 1);
+			TheGameLogic->getManager178()->detected(rider, NULL, 0, 1);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00463191 size=56 name=?onContaining@TransportContain@@UAEXPAVObject@@_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004631C9 size=49 name=?rva004631C9@SlaughterHordeContain@@UAEXXZ evidence=?:placeholder tier=A
+void OpenContain::containSlot67()
+{
+	ContainmentListView view = getList();
+	for (ContainedItemsList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+		(*it)->rva0029A12B();
+}
 
 // FUNCTION: BFME2 0x004631FA size=50 name=?rva004631FA@SlaughterHordeContain@@UAE_NH@Z evidence=?:placeholder tier=A
 Bool OpenContain::containSlot58(Int object)
@@ -592,6 +741,23 @@ void OpenContain::addToContainList(Object *rider)
 }
 
 // FUNCTION: BFME2 0x0046391B size=186 name=?rva0046391B@Rva00463A81@@QAEXXZ evidence=?:placeholder tier=A
+void OpenContain::updateTransientPassenger()
+{
+	if (m_unk0xE4 && m_unk0xEC > 0 && --m_unk0xEC == 0)
+	{
+		Object *rider = TheGameLogic->findObjectByID(m_unk0xE4);
+		if (rider)
+		{
+			removeFromContain(rider, false);
+			rider->getDrawable()->setDrawableHidden(true);
+			Object *killer = TheGameLogic->findObjectByID(m_unk0xE8);
+			if (killer)
+				killer->report(rider, 1);
+			if (std::find(m_containList.begin(), m_containList.end(), rider) == m_containList.end())
+				TheGameLogic->destroyObject(rider);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004639D5 size=120 name=?rva004639D5@Rva004639D5@@UAEHH@Z evidence=?:placeholder tier=A
 
@@ -755,6 +921,16 @@ void OpenContain::redeployOccupants()
 // FUNCTION: BFME2 0x00464574 size=280 name=?Rva00464574Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00464692 size=227 name=??1OpenContain@@UAE@XZ evidence=N:ledger tier=A
+OpenContain::~OpenContain()
+{
+	for (ContainedItemsList::iterator it = m_containList.begin(); it != m_containList.end(); )
+	{
+		Object *obj = *it;
+		++it;
+		obj->m_containedBy = NULL;
+		TheGameLogic->destroyObject(obj);
+	}
+}
 
 // FUNCTION: BFME2 0x00464775 size=69 name=?getModuleNameKey@OpenContain@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType OpenContain::getModuleNameKey() const
@@ -824,6 +1000,39 @@ const Coord3D *OpenContain::containSlot88() const
 }
 
 // FUNCTION: BFME2 0x00464830 size=238 name=?addToContain@OpenContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
+void OpenContain::addToContain(Object *rider)
+{
+	if (rider == NULL)
+		return;
+
+	Drawable *draw = rider->getDrawable();
+	Bool wasSelected = false;
+	if (draw && draw->m_selected)
+		wasSelected = true;
+
+	// A rider already inside another container cannot be taken in.
+	if (rider->getContainedBy() != NULL)
+		return;
+
+	addToContainList(rider);
+
+	m_playerEnteredMask = rider->getControllingPlayer()->getPlayerMask();
+
+	if (getObject()->getContain())
+		getObject()->getContain()->onContaining(rider, wasSelected);
+
+	redeployOccupants();
+
+	rider->onContainedBy(getObject());
+
+	doLoadSound();
+
+	if (!getOpenContainModuleData()->m_modifierToGiveOnExit.empty())
+		m_map0xF0.insert(std::make_pair(rider->getID(), TheGameLogic->getFrame()));
+
+	if (getObjectStatusOfContained(NULL).test(OBJECT_STATUS_ENCLOSED))
+		vslot24(rider, false, 0);
+}
 
 // FUNCTION: BFME2 0x00464923 size=97 name=?rva00464923@Rva00464923@@QAEAAVWeaponTemplateSetHead@@ABI@Z evidence=?:placeholder tier=A
 
@@ -836,6 +1045,31 @@ const Coord3D *OpenContain::containSlot88() const
 // FUNCTION: BFME2 0x00464D02 size=485 name=?onRemoving@OpenContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00464EE7 size=224 name=?rva00464EE7@OpenContain@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool OpenContain::vslot19(Object *obj)
+{
+	// Stealthy riders that do not belong to obj's player are revealed and sent out.
+	ContainedItemsList riders(m_containList);
+	for (ContainedItemsList::const_iterator it = riders.begin(); it != riders.end(); ++it)
+	{
+		Object *rider = *it;
+		if (rider->getControllingPlayer() != obj->getControllingPlayer() && rider->isKindOf(KINDOF_STEALTH_GARRISON))
+		{
+			if (rider->getAI())
+			{
+				Rva00373EC6 *stealth = rider->rva0028F4BC();
+				if (stealth)
+					stealth->markAsDetected(0, 1, NULL, 1);
+				TheGameLogic->getManager178()->detected(rider, NULL, 0, 1);
+				rider->getAI()->aiExit(getObject(), CMD_FROM_AI);
+			}
+			else
+			{
+				removeFromContain(rider, true);
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00464FC7 size=74 name=?rva00464FC7@SlaughterHordeContain@@UAE_NPAXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

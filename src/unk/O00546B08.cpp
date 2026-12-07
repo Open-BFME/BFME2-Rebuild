@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "Common/NameKeyGenerator.h"
+#include "Draft/ChangeStanceGroupOrder.h"
+
+static StaticNameKey s_changeStanceGroupOrderKey("ChangeStanceGroupOrder");
+
 // FUNCTION: BFME2 0x00546AD0 size=31 name=??0ChangeStanceGroupOrder@@QAE@PAVRva0036E346@@H@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x00546AEF size=25 name=??0ChangeStanceGroupOrder@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x00546B08 size=33 name=??0ChangeStanceGroupOrder@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
@@ -14,10 +19,18 @@
 // FUNCTION: BFME2 0x00546B34 size=55 name=?rva00546B34@ChangeStanceGroupOrder@@UAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00546B6B size=10 name=?getClassKey@ChangeStanceGroupOrder@@UAE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+NameKeyType ChangeStanceGroupOrder::getClassKey()
+{
+	return s_changeStanceGroupOrderKey.key();
+}
 
 // FUNCTION: BFME2 0x00546B91 size=54 name=?xfer@ChangeStanceGroupOrder@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00546BC7 size=38 name=?getClassName@ChangeStanceGroupOrder@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
+const char *ChangeStanceGroupOrder::getClassName()
+{
+	return TheNameKeyGenerator->keyToName(s_changeStanceGroupOrderKey.key()).str();
+}
 
 // FUNCTION: BFME2 0x00546BED size=57 name=?rva00546BED@ChangeStanceGroupOrder@@UAEXW4ObjectID@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

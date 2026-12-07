@@ -1,32 +1,32 @@
+// platformsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <string.h>
 #include "Common/INI.h"
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
-#include <string.h>
+#include "Common/StringConcat.h"
 #include "Common/MultiPlayMults.h"
 #include "Common/GlobalData.h"
 #include "Common/OptionPreferences.h"
+#include "GameClient/GameText.h"
+#include "GameClient/InGameUI.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/BfmeTaintManager.h"
+#include <windows.h>
+#include <shlobj.h>
 
 class CollisionManager;
 
-// The registry calls the lookups below make (advapi32); the key handle type is the Platform SDK's.
-struct HKEY__;
-typedef HKEY__ *HKEY;
-extern "C" __declspec(dllimport) long __stdcall RegOpenKeyExW(HKEY key, const unsigned short *subKey, unsigned long options, unsigned long access, HKEY *result);
-extern "C" __declspec(dllimport) long __stdcall RegQueryValueExW(HKEY key, const unsigned short *valueName, unsigned long *reserved, unsigned long *type, unsigned char *data, unsigned long *size);
-extern "C" __declspec(dllimport) long __stdcall RegOpenKeyExA(HKEY key, const char *subKey, unsigned long options, unsigned long access, HKEY *result);
-extern "C" __declspec(dllimport) long __stdcall RegQueryValueExA(HKEY key, const char *valueName, unsigned long *reserved, unsigned long *type, unsigned char *data, unsigned long *size);
-extern "C" __declspec(dllimport) long __stdcall RegCreateKeyExA(HKEY key, const char *subKey, unsigned long reserved, char *keyClass, unsigned long options, unsigned long access, void *security, HKEY *result, unsigned long *disposition);
-extern "C" __declspec(dllimport) long __stdcall RegSetValueExA(HKEY key, const char *valueName, unsigned long reserved, unsigned long type, const unsigned char *data, unsigned long size);
-extern "C" __declspec(dllimport) long __stdcall RegCloseKey(HKEY key);
-enum { ERROR_SUCCESS = 0, KEY_READ = 0x20019, KEY_WRITE = 0x20006, REG_SZ = 1, REG_DWORD = 4 };
-
-// Defined further down in this file.
-AsciiString buildGameRegistryPath(const char *path);
-Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString &value);
+// Defined further down in this file or in registry configuration.
+const char *GetRegistryGameName();
+const char *GetRegistryGameRegPath();
+const char *GetRegistryInstallerRegPath();
 const char *GetRegistryUserDataLeafName();
+int multiByteToWideChar(const char *src, int srcLen, unsigned short *dst, int dstLen);
+AsciiString buildGameRegistryPath(const char *path);
+UnicodeString buildGameRegistryPath(const unsigned short *path);
+Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString &value);
+Bool GetStringFromRegistry(UnicodeString path, UnicodeString key, UnicodeString &value);
 
 // The world-state singletons this object defines (retail VA 0x00DFE748..0x00DFE75C, address order).
 PartitionManager *ThePartitionManager = NULL;
@@ -41,15 +41,84 @@ GlobalData *GlobalData::s_theOriginal = NULL;
 // Edges: left=unknown-rows right=unknown-rows
 
 // FUNCTION: BFME2 0x0023428D size=26 name=?copyBytes@Rva000B3F84Pair@@QAEXPAXHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void Rva000B3F84Pair::copyBytes(void *dst, int offset, int count)
+{
+	memcpy(dst, m_ptr + offset, count);
+}
+
 // FUNCTION: BFME2 0x002342A7 size=30 name=?copyWchars@Rva000B3F84Pair@@QAEHPAG@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int Rva000B3F84Pair::copyWchars(unsigned short *dst)
+{
+	memcpy(dst, m_wptr, m_len * 2);
+	return m_len;
+}
+
 // FUNCTION: BFME2 0x002342C5 size=16 name=?rva002342C5@Rva0023426A@@QBEHPAF@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int Rva0023426A::rva002342C5(short *dst) const
+{
+	*dst = m_char;
+	return 1;
+}
+
 // FUNCTION: BFME2 0x002342D5 size=34 name=?initWide@Rva000B3F84Pair@@QAEPAV1@PBG@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Rva000B3F84Pair *Rva000B3F84Pair::initWide(const unsigned short *src)
+{
+	m_wptr = src;
+	m_len = src ? wcslen(src) : 0;
+	return this;
+}
+
 // FUNCTION: BFME2 0x002342F7 size=45 name=??H@YA?AUPairWithChar@@ABVRva000B3F84Pair@@G@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+PairWithChar operator+(const Rva000B3F84Pair &left, unsigned short ch)
+{
+	PairWithChar result;
+	static_cast<Rva000B3F84Pair &>(result) = left;
+	result.m_extraChar = ch;
+	return result;
+}
+
 // FUNCTION: BFME2 0x00234324 size=61 name=??H@YA?AUWinMainTitlePair@@ABVRva000B3F84Pair@@PBG@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+WinMainTitlePair operator+(const Rva000B3F84Pair &left, const unsigned short *right)
+{
+	Rva000B3F84Pair rightPair;
+	rightPair.initWide(right);
+	WinMainTitlePair result;
+	static_cast<Rva000B3F84Pair &>(result) = left;
+	result.m_secondPair = rightPair;
+	return result;
+}
+
 // FUNCTION: BFME2 0x00234361 size=11 name=?rva00234361@Rva00234361@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int Rva00234361::rva00234361() const
+{
+	return m_leftLen + 1 + m_rightLen;
+}
+
 // FUNCTION: BFME2 0x0023436C size=63 name=?convertToWide@Rva000B3F84Pair@@QAEXPAGHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void Rva000B3F84Pair::convertToWide(unsigned short *dst, int offset, int count)
+{
+	int len = m_len;
+	char *buf = new char[len + 1];
+	copyBytes(buf, offset, len);
+	multiByteToWideChar(buf, len, dst, count);
+	delete [] buf;
+}
+
 // FUNCTION: BFME2 0x002343AB size=24 name=?convertToWideBuffer@Rva000B3F84Pair@@QAEHPAG@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int Rva000B3F84Pair::convertToWideBuffer(unsigned short *dst)
+{
+	convertToWide(dst, 0, m_len);
+	return m_len;
+}
+
 // FUNCTION: BFME2 0x002343C3 size=28 name=?convertToWideBufferWithExtra@Rva002343C3TitleSegment@@QAEHPAG@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int Rva002343C3TitleSegment::convertToWideBufferWithExtra(unsigned short *dst)
+{
+	int n = convertToWideBuffer(dst);
+	dst[n] = m_extraChar;
+	return n + 1;
+}
+
 // FUNCTION: BFME2 0x002343DF size=24 name=?makeAsciiString@@YA?AVAsciiString@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 AsciiString makeAsciiString(const char *s)
 {
@@ -57,6 +126,12 @@ AsciiString makeAsciiString(const char *s)
 }
 
 // FUNCTION: BFME2 0x002343F7 size=32 name=?makeStringRef@@YA?AVRva000B3F84Pair@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+Rva000B3F84Pair makeStringRef(const char *src)
+{
+	Rva000B3F84Pair pair;
+	pair.init(src);
+	return pair;
+}
 // FUNCTION: BFME2 0x00234417 size=190 name=?getStringFromRegistry@@YA_NPAUHKEY__@@VUnicodeString@@1AAV2@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 Bool getStringFromRegistry(HKEY root, UnicodeString path, UnicodeString key, UnicodeString &value)
 {
@@ -153,19 +228,130 @@ Bool setUnsignedIntInRegistry(void *root, AsciiString path, AsciiString key, uns
 	return result == ERROR_SUCCESS;
 }
 // FUNCTION: BFME2 0x00234788 size=99 name=??BRva000B3F84Pair@@QAE?AVUnicodeString@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+Rva000B3F84Pair::operator UnicodeString()
+{
+	UnicodeString result;
+	convertToWide(result.getBufferForRead(m_len), 0, m_len);
+	return result;
+}
+
 // FUNCTION: BFME2 0x002347EB size=24 name=?length@AsciiStringCharPlusText@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+int AsciiStringCharPlusText::length() const
+{
+	return m_string->getLength() + 1 + m_right.m_len;
+}
+
 // FUNCTION: BFME2 0x00234803 size=37 name=?convertTitleSegments@Rva002343C3TitleSegment@@QAEHPAG@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int Rva002343C3TitleSegment::convertTitleSegments(unsigned short *dst)
+{
+	int n = convertToWideBufferWithExtra(dst);
+	return n + m_secondPair.copyWchars(dst + n);
+}
+
 // FUNCTION: BFME2 0x00234828 size=37 name=?convertTitlePair@WinMainTitlePair@@QAEHPAG@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+int WinMainTitlePair::convertTitlePair(unsigned short *dst)
+{
+	int n = convertToWideBuffer(dst);
+	return n + m_secondPair.copyWchars(dst + n);
+}
+
 // FUNCTION: BFME2 0x0023484D size=191 name=?bfmeGetMainWindowTitle@@YA?AVUnicodeString@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+UnicodeString bfmeGetMainWindowTitle()
+{
+	UnicodeString title = makeStringRef(GetRegistryGameName());
+	getStringFromRegistry((HKEY)0x80000002, makeStringRef(GetRegistryInstallerRegPath()), L"DisplayName", title);
+	return title;
+}
+
 // FUNCTION: BFME2 0x0023490C size=103 name=??BRva002343C3TitleSegment@@QAE?AVUnicodeString@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+Rva002343C3TitleSegment::operator UnicodeString()
+{
+	UnicodeString result;
+	convertTitleSegments(result.getBufferForRead(length()));
+	return result;
+}
+
 // FUNCTION: BFME2 0x00234973 size=101 name=??BWinMainTitlePair@@QAE?AVUnicodeString@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+WinMainTitlePair::operator UnicodeString()
+{
+	UnicodeString result;
+	convertTitlePair(result.getBufferForRead(length()));
+	return result;
+}
+
 // FUNCTION: BFME2 0x002349D8 size=37 name=?write@AsciiStringCharPlusText@@QAEHPAD@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+int AsciiStringCharPlusText::write(char *dst)
+{
+	int n = AsciiStringRefWithChar::write(dst);
+	return n + m_right.write(dst + n);
+}
+
 // FUNCTION: BFME2 0x002349FD size=224 name=?buildGameRegistryPath@@YA?AVUnicodeString@@PBG@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+UnicodeString buildGameRegistryPath(const unsigned short *path)
+{
+	UnicodeString result;
+
+	if (path && path[0] && path[0] != L'\\')
+		result = makeStringRef(GetRegistryGameRegPath()) + L'\\' + path;
+	else
+		result = makeStringRef(GetRegistryGameRegPath()) + path;
+
+	return result;
+}
+
 // FUNCTION: BFME2 0x00234ADD size=271 name=?GetStringFromRegistry@@YA_NVUnicodeString@@0AAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+Bool GetStringFromRegistry(UnicodeString path, UnicodeString key, UnicodeString &value)
+{
+	UnicodeString fullPath = buildGameRegistryPath(path.str());
+
+	if (getStringFromRegistry((HKEY)0x80000002, fullPath.str(), key.str(), value))
+		return TRUE;
+
+	return getStringFromRegistry((HKEY)0x80000001, fullPath.str(), key.str(), value);
+}
+
 // FUNCTION: BFME2 0x00234BEC size=186 name=?getUserDataLeafName@@YA?AVUnicodeString@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+UnicodeString getUserDataLeafName()
+{
+	UnicodeString leafName;
+
+	if (GetStringFromRegistry(L"", L"UserDataLeafName", leafName))
+		return leafName;
+
+	return makeStringRef(GetRegistryUserDataLeafName());
+}
+
 // FUNCTION: BFME2 0x00234CA6 size=98 name=??BAsciiStringCharPlusText@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+AsciiStringCharPlusText::operator AsciiString()
+{
+	AsciiString result;
+	write(result.getBufferForRead(length()));
+	return result;
+}
+
 // FUNCTION: BFME2 0x00234D08 size=259 name=?buildGameRegistryPath@@YA?AVAsciiString@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+AsciiString buildGameRegistryPath(const char *path)
+{
+	AsciiString result;
+
+	if (path && path[0] && path[0] != '\\')
+		result = makeAsciiString(GetRegistryGameRegPath()) + '\\' + path;
+	else
+		result = makeAsciiString(GetRegistryGameRegPath()) + path;
+
+	return result;
+}
+
 // FUNCTION: BFME2 0x00234E0B size=271 name=?GetStringFromRegistry@@YA_NVAsciiString@@0AAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString &value)
+{
+	AsciiString fullPath = buildGameRegistryPath(path.str());
+
+	if (getStringFromRegistry((HKEY)0x80000002, fullPath.str(), key.str(), value))
+		return TRUE;
+
+	return getStringFromRegistry((HKEY)0x80000001, fullPath.str(), key.str(), value);
+}
 // FUNCTION: BFME2 0x00234F1A size=271 name=?GetUnsignedIntFromRegistry@@YA_NVAsciiString@@0AAI@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 Bool GetUnsignedIntFromRegistry(AsciiString path, AsciiString key, unsigned int &value)
 {
@@ -230,6 +416,11 @@ unsigned int GetRegistryMapPackVersion()
 	return version;
 }
 // FUNCTION: BFME2 0x0023527F size=15 name=?resetScales@Rva0023527FScales@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void Rva0023527FScales::resetScales()
+{
+	for (int i = 0; i < 6; ++i)
+		m_scales[i] = 1.0f;
+}
 // FUNCTION: BFME2 0x0023528E size=46 name=?parseCommandPoints@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 void parseCommandPoints(INI *ini, void *instance, void *store, const void *userData)
 {
@@ -565,12 +756,50 @@ void parseMultiPlayBuildingSpeedMult( INI *ini, void *, void *store, const void 
 }
 
 // FUNCTION: BFME2 0x002360DE size=30 name=?rva002360DE@GlobalData@@QBE?AVAsciiString@@XZ evidence=?:placeholder
+AsciiString GlobalData::rva002360DE() const
+{
+	return m_unk0x1240;
+}
 
 // FUNCTION: BFME2 0x002360FC size=30 name=?rva002360FC@GlobalData@@QBE?AVUnicodeString@@XZ evidence=?:placeholder
+UnicodeString GlobalData::rva002360FC() const
+{
+	return m_unk0x1244;
+}
 
 // FUNCTION: BFME2 0x0023611A size=304 name=?getPicturePath@GlobalData@@QBE?AVAsciiString@@XZ evidence=N:ledger
+AsciiString GlobalData::getPicturePath() const
+{
+	if (m_picturePath.isEmpty() && TheGameText)
+	{
+		WideChar path[MAX_PATH];
+		if (SHGetSpecialFolderPathW(NULL, path, CSIDL_MYPICTURES, TRUE))
+		{
+			UnicodeString folder = TheGameText->fetch("APPDATA:PictureFolder", NULL);
+			if (path[wcslen(path) - 1] != L'\\')
+				wcscat(path, L"\\");
+			wcscat(path, folder.str());
+			wcscat(path, L"\\");
+			CreateDirectoryW(path, NULL);
+			TheWritableGlobalData->m_picturePath = UnicodeString(path);
+		}
+	}
+	return m_picturePath;
+}
 
 // FUNCTION: BFME2 0x0023624A size=59 name=?vslot04@GlobalData@@UAE_NH@Z evidence=N:ledger
+Bool GlobalData::attemptReload(Bool *needsRestart)
+{
+	if (loadIniFilesFromLegend())
+	{
+		if (TheInGameUI)
+			TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: GameData reloaded (changes are effective immediately)"));
+
+		return true;
+	}
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x0023631C size=5034 name=??0GlobalData@@QAE@XZ evidence=N:ledger
 
@@ -588,14 +817,57 @@ GlobalData *GlobalData::newOverride()
 }
 
 // FUNCTION: BFME2 0x00237AB1 size=588 name=?parseGameDataDefinition@GlobalData@@SAXPAVINI@@@Z evidence=N:ledger
-
-
-AsciiString GlobalData::rva002360DE() const
+void GlobalData::parseGameDataDefinition(INI *ini)
 {
-	return m_unk0x1240;
+	if (TheWritableGlobalData)
+	{
+		if (ini->getLoadType() == INI_LOAD_RELOAD)
+		{
+			// A reload keeps the map name and the sky box setting the player already chose.
+			AsciiString mapName = TheWritableGlobalData->m_mapName;
+			Bool drawSkyBox = TheWritableGlobalData->m_drawSkyBox != 0.0f;
+			ini->initFromINI(TheWritableGlobalData, s_fieldParseTable);
+			TheWritableGlobalData->m_mapName = mapName;
+			TheWritableGlobalData->m_drawSkyBox = drawSkyBox;
+			TheWritableGlobalData->applyOptionPreferences();
+			return;
+		}
+
+		if (ini->getLoadType() != INI_LOAD_MULTIFILE)
+		{
+			if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+				TheWritableGlobalData->newOverride();
+		}
+	}
+	else
+	{
+		TheWritableGlobalData = new GlobalData;
+	}
+
+	ini->initFromINI(TheWritableGlobalData, s_fieldParseTable);
+
+	TheWritableGlobalData->m_unk0x1240.clear();
+	TheWritableGlobalData->m_unk0x1244.clear();
+	TheWritableGlobalData->m_picturePath.clear();
+
+	UnicodeString leafName = getUserDataLeafName();
+	if (leafName.isEmpty())
+		leafName.translate(TheWritableGlobalData->m_userDataLeafName);
+	else
+		TheWritableGlobalData->m_userDataLeafName.translate(leafName);
+
+	WideChar path[MAX_PATH];
+	if (SHGetSpecialFolderPathW(NULL, path, CSIDL_APPDATA, TRUE))
+	{
+		if (path[wcslen(path) - 1] != L'\\')
+			wcscat(path, L"\\");
+		wcscat(path, leafName.str());
+		wcscat(path, L"\\");
+		CreateDirectoryW(path, NULL);
+		TheWritableGlobalData->m_unk0x1244 = path;
+		TheWritableGlobalData->m_unk0x1240.translate(path);
+	}
+
+	TheWritableGlobalData->applyOptionPreferences();
 }
 
-UnicodeString GlobalData::rva002360FC() const
-{
-	return m_unk0x1244;
-}

@@ -25,6 +25,7 @@ public:
     void retire();                  // 0x001DBB15: the transition's slot 5
     void skip();                    // 0x001DBB24
     void draw();                    // 0x001DBB33
+    void setTransition(Transition *transition); // stores m_transition
     int getTotalFrames() const;     // 0x001DBB42
     AsciiString m_winName;          // +0
     int m_frameDelay;               // +4
@@ -39,6 +40,9 @@ typedef _STL::list<TransitionWindow *> TransitionWindowList;
 // list first; name at +0xC (findGroup 0x001DC01C compares it), fire-once byte at +0x10 (setGroup 0x001DC252 and update 0x001DBEB6).
 class TransitionGroup {
 public:
+    TransitionGroup();              // 0x001DC0C7
+    ~TransitionGroup();             // 0x001DC0EC
+    void setName(AsciiString name); // 0x001DBC2D
     void init();                    // 0x001DC164: also tells the handler the group's length plus three frames
     void update();                  // 0x001DBD5D
     bool isFinished() const;        // 0x001DBD83
@@ -77,6 +81,7 @@ public:
     void remove(AsciiString,bool);
     void reverse(AsciiString);
     void setGroup(AsciiString,bool);
+    TransitionGroup *getNewGroup(AsciiString groupName);   // 0x001DC4D2
     void lock();
     void unlock();
     void regainFocus();
@@ -87,6 +92,8 @@ public:
     int bfmeGetGroupTotalFrames(AsciiString groupName);   // The named group's length, 0 when there is none
     void setCoords(const ICoord2D *,const ICoord2D *);
     friend class TransitionGroup;
+    friend class ScreenFadeTransition;
+    friend class SoundFadeTransition;
 private:
     TransitionGroup *findGroup(AsciiString groupName);
     WindowTransitionMap m_transitionMap; //C,14 bytes

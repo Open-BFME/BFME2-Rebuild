@@ -5,39 +5,124 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameClient/RegionStatsTrayMovieClip.h"
+#include "GameClient/AptPlayer.h"
+
+int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
+
+namespace StrategicHUD
+{
+UnicodeString FormatStatText(int count, int max);
+}
+
 // FUNCTION: BFME2 0x005D2EF1 size=22 name=?onRollOut@Rva005D2EA8@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D2F07 size=22 name=?OnRollOver@Rva005D2EA8@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D2F7E size=6 name=?rva005D2F7E@Rva005D2F7E@@QAEPADXZ evidence=?:placeholder tier=B hypothesis:K
+StrategicHUD::RegionStatsTrayMovieClip::Stat *StrategicHUD::RegionStatsTrayMovieClip::GetBuildPlotsStat()
+{
+	return &m_impl->m_buildPlotsStat;
+}
 
 // FUNCTION: BFME2 0x005D2F84 size=6 name=?rva005D2F84@Rva005D2F84@@QAEPADXZ evidence=?:placeholder tier=B hypothesis:K
+StrategicHUD::RegionStatsTrayMovieClip::Stat *StrategicHUD::RegionStatsTrayMovieClip::GetArmoryPointsStat()
+{
+	return &m_impl->m_armoryPointsStat;
+}
 
 // FUNCTION: BFME2 0x005D2F8A size=6 name=?rva005D2F8A@Rva005D2F8A@@QAEPADXZ evidence=?:placeholder tier=B hypothesis:K
+StrategicHUD::RegionStatsTrayMovieClip::Stat *StrategicHUD::RegionStatsTrayMovieClip::GetCommandPointsStat()
+{
+	return &m_impl->m_commandPointsStat;
+}
 
 // FUNCTION: BFME2 0x005D2F90 size=6 name=?rva005D2F90@Rva005D2F90@@QAEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool StrategicHUD::RegionStatsTrayMovieClip::IsVisible() const
+{
+	return m_impl->m_visible;
+}
 
 // FUNCTION: BFME2 0x005D2F96 size=58 name=?Rva005D2F96Build@@YA?AURva005D2F96S24@@ABURva005D2F96S16@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D2FD0 size=106 name=?SetString@StrategicHUD@@YAXIABVAsciiString@@PBDABVUnicodeString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005D303A size=99 name=?Rva005D303AFormat@@YA?AVUnicodeString@@HH@Z evidence=?:placeholder tier=B hypothesis:K
+UnicodeString StrategicHUD::FormatStatText(int count, int max)
+{
+	UnicodeString text;
+	if (max > 0)
+		text.format(L"%d/%d", count, max);
+	return text;
+}
 
 // FUNCTION: BFME2 0x005D30EE size=101 name=?rva005D30EE@Rva005D30EE@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetBuildPlots(int count, int max)
+{
+	if (count != m_buildPlots || max != m_maxBuildPlots)
+	{
+		SetString(m_level, m_name, "BuildPlots", FormatStatText(count, max));
+		m_buildPlots = count;
+		m_maxBuildPlots = max;
+	}
+}
 
 // FUNCTION: BFME2 0x005D3153 size=101 name=?rva005D3153@Rva005D30EE@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetArmoryPoints(int count, int max)
+{
+	if (count != m_armoryPoints || max != m_maxArmoryPoints)
+	{
+		SetString(m_level, m_name, "ArmoryPoints", FormatStatText(count, max));
+		m_armoryPoints = count;
+		m_maxArmoryPoints = max;
+	}
+}
 
 // FUNCTION: BFME2 0x005D31B8 size=101 name=?rva005D31B8@Rva005D30EE@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetCommandPoints(int count, int max)
+{
+	if (count != m_commandPoints || max != m_maxCommandPoints)
+	{
+		SetString(m_level, m_name, "CommandPoints", FormatStatText(count, max));
+		m_commandPoints = count;
+		m_maxCommandPoints = max;
+	}
+}
 
 // FUNCTION: BFME2 0x005D321D size=85 name=?SetVisibility@Impl@RegionStatsTrayMovieClip@StrategicHUD@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::Impl::SetVisibility(bool visible)
+{
+	if (visible != m_visible)
+	{
+		const char *state = visible ? "_show" : "_hide";
+		Rva0050E9FEAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetState", &state);
+		m_visible = visible;
+	}
+}
 
 // FUNCTION: BFME2 0x005D3272 size=7 name=?rva005D3272@Rva005D3272@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::SetBuildPlots(int count, int max)
+{
+	m_impl->SetBuildPlots(count, max);
+}
 
 // FUNCTION: BFME2 0x005D3279 size=7 name=?rva005D3279@Rva005D3279@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::SetArmoryPoints(int count, int max)
+{
+	m_impl->SetArmoryPoints(count, max);
+}
 
 // FUNCTION: BFME2 0x005D3280 size=7 name=?rva005D3280@Rva005D3280@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::SetCommandPoints(int count, int max)
+{
+	m_impl->SetCommandPoints(count, max);
+}
 
 // FUNCTION: BFME2 0x005D3287 size=7 name=?setVisibility@Rva005D3287@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionStatsTrayMovieClip::SetVisibility(bool visible)
+{
+	m_impl->SetVisibility(visible);
+}
 
 // FUNCTION: BFME2 0x005D32AA size=26 name=?rva005D32AA@Rva005D32AA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

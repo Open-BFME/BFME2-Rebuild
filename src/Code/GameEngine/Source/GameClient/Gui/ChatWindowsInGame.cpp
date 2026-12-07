@@ -5,28 +5,114 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/AptMessenger.h"
+#include "GameClient/GameWindow.h"
+#include "GameClient/GadgetListBox.h"
+#include "WWLib/systimer.h"
+
+static inline GadgetListBoxData *getListboxData(GameWindow *window)
+{
+	return static_cast<GadgetListBoxData *>(window->winGetUserData());
+}
+
+void Rva00381618(GameWindow *, unsigned int);
+void Rva00381C2DClear(unsigned int);
+
 // FUNCTION: BFME2 0x005AFA0E size=18 name=?rva005AFA0E@Rva005AFA0E@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005AFA3C size=485 name=?PopulatePlayerList@ChatWindowsInGame@@UAE_NXZ evidence=N:ledger tier=A
 
 
 // FUNCTION: BFME2 0x005AFC21 size=43 name=?rva005AFC21@Rva005AFC21Class@@QAEXPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
+void ChatWindowsInGame::rva005AFC21(GameWindow *window)
+{
+	m_chatWindow = window;
+	if (window)
+	{
+		GadgetListBoxSetListLength(window, 1000);
+		Rva00381618(m_chatWindow, m_listId);
+	}
+}
 
 // FUNCTION: BFME2 0x005AFC4C size=70 name=?rva005AFC4C@Rva005AFC4CClass@@QAEXPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
+void ChatWindowsInGame::rva005AFC4C(GameWindow *window)
+{
+	m_lastPopulateTime = 0;
+	m_playerList = window;
+	if (window)
+	{
+		GadgetListBoxAddMultiSelect(window);
+		GadgetListBoxSetListLength(m_playerList, 1000);
+		GadgetListBoxData *data = getListboxData(m_playerList);
+		if (data)
+		{
+			data->m_x12 = true;
+			m_playerList->winSetUserData(data);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005AFC92 size=34 name=?rva005AFC92@Rva005AFC92@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
+bool ChatWindowsInGame::rva005AFC92()
+{
+	Rva00381C2DClear(m_listId);
+	if (m_chatWindow)
+	{
+		GadgetListBoxReset(m_chatWindow);
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005AFCB4 size=56 name=?rva005AFCB4@ChatWindowsInGame@@QAE_N_N@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+bool ChatWindowsInGame::rva005AFCB4(bool force)
+{
+	if (!m_playerList)
+		return false;
+	int now = timeGetTime();
+	bool result = false;
+	if (force || now > m_lastPopulateTime + 5000)
+	{
+		m_lastPopulateTime = now;
+		result = PopulatePlayerList();
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x005AFCEC size=19 name=?rva005AFCEC@Rva005AFE3F@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void ChatWindowsInGame::vslot01(int tab)
+{
+	if (tab == (int)m_listId)
+		rva005AFCB4(true);
+}
 
 // FUNCTION: BFME2 0x005AFCFF size=47 name=?rva005AFCFF@Rva005AFC92@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
+void ChatWindowsInGame::rva005AFCFF()
+{
+	if (m_tabButton)
+		m_tabButton->winEnable(true);
+	if (m_chatWindow)
+		m_chatWindow->winEnable(true);
+	if (m_playerList)
+		m_playerList->winEnable(true);
+}
 
 // FUNCTION: BFME2 0x005AFD2E size=21 name=?rva005AFD2E@Rva005AFC92@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
+bool ChatWindowsInGame::rva005AFD2E()
+{
+	if (m_chatWindow)
+		return !m_chatWindow->winIsHidden();
+	return false;
+}
 
 // FUNCTION: BFME2 0x005AFD43 size=70 name=?rva005AFD43@ChatWindowsInGame@@QAEXPAVGameWindow@@ABVUnicodeString@@@Z evidence=X:map request (standalone ca6e45a3dd) tier=B hypothesis:mm1-contiguity-pointers-mixed
 
 // FUNCTION: BFME2 0x005AFD89 size=60 name=?rva005AFD89@Rva005AFE3F@@UAEXHPBURva005AFD89Param@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void ChatWindowsInGame::vslot00(int tab, const ChatWindowsInGameParam *param)
+{
+	if (tab == (int)m_listId && m_chatWindow)
+		GadgetListBoxAddEntryText(m_chatWindow, param->m_text, param->m_color, -1, -1, true);
+}
 
 // FUNCTION: BFME2 0x005AFDC5 size=122 name=?rva005AFDC5@ChatWindowsInGame@@QAEHHABVUnicodeString@@0H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 

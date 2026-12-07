@@ -11,6 +11,35 @@ class Thing;
 class ModuleData;
 class Xfer;
 
+// One recorded step of the horde's path: where it stood and which way it faced.
+struct AODHordePathPoint
+{
+	Coord3D m_position;
+	Real m_angle;
+};
+typedef char AODHordePathPoint_size[(sizeof(AODHordePathPoint) == 0x10) ? 1 : -1];
+
+// A record the constructor zeroes; the third member is a position.
+struct AODHordeTrackRecord
+{
+	AODHordeTrackRecord()
+	{
+		m_unk0x00 = 0.0f;
+		m_unk0x04 = 0.0f;
+		m_position.x = 0.0f;
+		m_position.y = 0.0f;
+		m_position.z = 0.0f;
+		m_unk0x14 = false;
+	}
+	Real m_unk0x00;
+	Real m_unk0x04;
+	Coord3D m_position;
+	Bool m_unk0x14;
+};
+typedef char AODHordeTrackRecord_size[(sizeof(AODHordeTrackRecord) == 0x18) ? 1 : -1];
+
+enum { AOD_HORDE_PATH_POINTS = 60, AOD_HORDE_TRACK_RECORDS = 20 };
+
 // The tracked-unit snapshot extends the shared horde layout.
 typedef char AODHordeContain_base_size[(sizeof(HordeContain) == 0x30C) ? 1 : -1];
 
@@ -20,6 +49,7 @@ public:
 	AODHordeContain(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void onContaining(Object *obj, Bool wasSelected);
 	virtual ~AODHordeContain();
 
 protected:
@@ -28,19 +58,24 @@ protected:
 
 public:
 	void refreshTrackedLargeUnit();
-	UnsignedByte m_gap0x30C[0xC];
+	_STL::vector<AODHordeTrackRecord> m_unk0x30C;
 	ObjectID m_unk0x318;
 	UnsignedInt m_unk0x31C;                        // +0x31C; xfer UnsignedInt
 	Coord3D m_unk0x320;                            // +0x320; xfer Coord3D
 	Real m_unk0x32C;
 	Real m_unk0x330;
 	Real m_unk0x334;                               // +0x334; xfer Real
-	UnsignedByte m_gap0x338[0x5A8];
+	AODHordePathPoint m_pathPoints[AOD_HORDE_PATH_POINTS];	// newest first
+	Int m_pathPointCount;
+	AODHordeTrackRecord m_unk0x6FC[AOD_HORDE_TRACK_RECORDS];
+	Int m_unk0x8DC;
 };
 typedef char AODHordeContain_size[(sizeof(AODHordeContain) == 0x8E0) ? 1 : -1];
 typedef char AODHordeContain_off_m_unk0x318[(offsetof(AODHordeContain, m_unk0x318) == 0x318) ? 1 : -1];
 typedef char AODHordeContain_off_m_unk0x31C[(offsetof(AODHordeContain, m_unk0x31C) == 0x31C) ? 1 : -1];
 typedef char AODHordeContain_off_m_unk0x320[(offsetof(AODHordeContain, m_unk0x320) == 0x320) ? 1 : -1];
+typedef char AODHordeContain_off_m_pathPointCount[(offsetof(AODHordeContain, m_pathPointCount) == 0x6F8) ? 1 : -1];
+typedef char AODHordeContain_off_m_unk0x8DC[(offsetof(AODHordeContain, m_unk0x8DC) == 0x8DC) ? 1 : -1];
 typedef char AODHordeContain_off_m_unk0x334[(offsetof(AODHordeContain, m_unk0x334) == 0x334) ? 1 : -1];
 
 #endif

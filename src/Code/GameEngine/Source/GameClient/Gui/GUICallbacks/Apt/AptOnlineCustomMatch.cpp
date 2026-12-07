@@ -1,5 +1,6 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
+// platformsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/AptOnlineCustomMatch.h"
 #include "GameClient/AptSaveLoad.h"
@@ -39,7 +40,29 @@ extern int GameSpyColor[29];
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x0059EB6F size=64 name=?MpOwnerSelectStrategicScenario@AptOnlineCustomMatch@@UAE_NH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+bool AptOnlineCustomMatch::MpOwnerSelectStrategicScenario(int scenario)
+{
+	if (TheGameSpyInfo == NULL)
+		return false;
+	if (TheGameSpyGame == NULL)
+		return false;
+	TheGameSpyInfo->setGameOptions();
+	m_prefs.setStrategicScenario(scenario);
+	m_prefs.write();
+	return true;
+}
+
 // FUNCTION: BFME2 0x0059EBAF size=47 name=?MpOwnerGetLocalPlayerName@AptOnlineCustomMatch@@QAEXAAVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void AptOnlineCustomMatch::MpOwnerGetLocalPlayerName(UnicodeString &name)
+{
+	if (TheGameSpyInfo)
+	{
+		GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+		if (room)
+			name = room->getSlot(0)->m_name;
+	}
+}
+
 // FUNCTION: BFME2 0x0059EBDE size=32 name=?rva0059EBDE@AptOnlineCustomMatch@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x0059EBFE size=82 name=?rva0059EBFE@AptOnlineCustomMatch@@UAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x0059EC50 size=21 name=?rva0059EC50@AptOnlineCustomMatch@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
@@ -237,6 +260,14 @@ void AptOnlineCustomMatch::MpOwnerPrintMessage(const UnicodeString &message, int
 }
 
 // FUNCTION: BFME2 0x0059F108 size=34 name=?rva0059F108@Rva0059F108@@QAE_NPAX@Z evidence=?:placeholder tier=A
+bool __stdcall ValidateStagingRoom(GameSpyStagingRoom *room)
+{
+	if (!room)
+		return true;
+	if (!TheGameSpyInfo)
+		return false;
+	return TheGameSpyInfo->validateStagingRoom(room);
+}
 
 // FUNCTION: BFME2 0x0059F12A size=142 name=?Rva0059F12A@@YA?AVUnicodeString@@H@Z evidence=?:placeholder tier=A
 UnicodeString Rva0059F12A(int rank)

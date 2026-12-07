@@ -1,9 +1,12 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/ScienceStore.h"
+#include "Common/ActionManager.h"
+#include "Common/SpecialPowerStore.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "Common/Science.h"
 #include "GameLogic/ScriptConditions.h"
+#include "GameLogic/Rva0022AD10Subsystem.h"
 #include "GameLogic/TransportStatus.h"
 static TransportStatus *s_transportStatuses;
 #include "GameLogic/ScriptEngine.h"
@@ -19,7 +22,15 @@ static TransportStatus *s_transportStatuses;
 #include "Common/GameEngine.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/Drawable.h"
+#include "GameClient/View.h"
 #include "GameLogic/AIPathfind.h"
+#include "GameLogic/PartitionFilterPossibleToAttack.h"
+#include "GameLogic/PartitionFilterPlayer.h"
+#include "GameLogic/PartitionFilterAcceptByKindOf.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionFilterOnMap.h"
+#include "GameLogic/ObjectIterator.h"
+#include "GameLogic/Module/SupplyWarehouseDockUpdate.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/ObjectTypesTemp.h"
@@ -29,6 +40,7 @@ static TransportStatus *s_transportStatuses;
 #include "Common/Upgrade.h"
 #include "Common/PlayerList.h"
 #include "Common/Team.h"
+#include "Common/TeamFactory.h"
 #include "Common/ScoreKeeper.h"
 #include "GameLogic/ObjectTypes.h"
 #include "Common/GameAudio.h"
@@ -45,6 +57,7 @@ static TransportStatus *s_transportStatuses;
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Waypoint.h"
 #include "GameLogic/Module/StancesBehavior.h"
+#include "GameLogic/Module/CastleBehavior.h"
 extern KindOfMaskType KINDOFMASK_NONE;	// 0x00DFEFA4
 static Bool s_warnedUnitNotFoundRankLevel = 0;	// 0x00E02E34 (the map spells it g_00E02E34): file static of ScriptConditions.cpp, data_by_file tier C
 #include "GameClient/Eva.h"
@@ -507,11 +520,9 @@ Bool evaluateMultiplayerAlliedDefeat()
 }
 
 // FUNCTION: BFME2 0x003E468F size=37 name=?evaluateMultiplayerPlayerDefeat@@YAHXZ evidence=N:ledger
-Int evaluateMultiplayerPlayerDefeat()
+Bool evaluateMultiplayerPlayerDefeat()
 {
-	if (TheVictoryConditions->isLocalDefeat() && !TheVictoryConditions->isLocalAlliedDefeat())
-		return true;
-	return false;
+	return TheVictoryConditions->isLocalDefeat() && !TheVictoryConditions->isLocalAlliedDefeat();
 }
 
 // FUNCTION: BFME2 0x003E46B4 size=203 name=?evaluatePlayerHasComparisonPercentPower@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
@@ -748,7 +759,7 @@ Bool ScriptConditions::evaluateSkirmishPlayerHasBeenAttackedByPlayer(Parameter *
 }
 
 // FUNCTION: BFME2 0x003E4C77 size=22 name=?Rva003E4C77Get@@YAHXZ evidence=?:placeholder
-Int __cdecl Rva003E4C77Get()
+Bool __cdecl Rva003E4C77Get()
 {
 	return !TheAudio->getActiveMusicSystem(0);
 }
@@ -800,14 +811,40 @@ Bool ScriptConditions::rva003E4D93(Parameter *pUnitParm, Parameter *pComparisonP
 // FUNCTION: BFME2 0x003E4E6A size=59 name=?Rva003E4E6AGet@@YG_NPAVParameter@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003E4EA5 size=48 name=?Rva003E4EA5Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4EA5Get(Parameter *pWaypointParm)
+{
+	Waypoint *waypoint = TheTerrainLogic->getWaypointByName(pWaypointParm->getString());
+	if (waypoint)
+		return TheTacticalView->slot27(waypoint->getID());
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E4ED5 size=48 name=?Rva003E4ED5Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4ED5Get(Parameter *pValueParm)
+{
+	Real value = pValueParm->m_real;
+	return TheTacticalView->slot143() > value;
+}
 
 // FUNCTION: BFME2 0x003E4F05 size=54 name=?Rva003E4F05Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4F05Get(Parameter *pDegreesParm)
+{
+	Real degrees = pDegreesParm->m_real;
+	return TheTacticalView->slot144() > degrees * 0.017453292f;
+}
 
 // FUNCTION: BFME2 0x003E4F3B size=48 name=?Rva003E4F3BGet@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E4F3BGet(Parameter *pValueParm)
+{
+	Real value = pValueParm->m_real;
+	return TheTacticalView->slot145() > value;
+}
 
 // FUNCTION: BFME2 0x003E4F6B size=14 name=?Rva003E4F6BGet@@YG_NXZ evidence=?:placeholder
+Bool __stdcall Rva003E4F6BGet()
+{
+	return TheTacticalView->slot146();
+}
 
 // FUNCTION: BFME2 0x003E4F79 size=158 name=?evaluatePlayerCompareLightPoints@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
 Bool ScriptConditions::evaluatePlayerCompareLightPoints(Parameter *pPlayerParm, Parameter *pComparisonParm, Parameter *pValueParm)
@@ -846,6 +883,30 @@ Bool ScriptConditions::evaluatePlayerCompareLightPoints(Parameter *pPlayerParm, 
 }
 
 // FUNCTION: BFME2 0x003E5017 size=157 name=?evaluateCanBuildObjectTypeAtBase@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
+Bool ScriptConditions::evaluateCanBuildObjectTypeAtBase(Parameter *pPlayerParm, Parameter *pBaseParm, Parameter *pTypeParm)
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(pTypeParm->getString());
+	if (!tmpl)
+		return false;
+	Object *base = TheScriptEngine->getUnitNamed(pBaseParm);
+	if (!base)
+		return false;
+	Int playerMask = TheScriptEngine->rva00357B82(pPlayerParm);
+	if (!playerMask)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(playerMask);
+	if (!player)
+		return false;
+	if (base->getControllingPlayer() != player)
+		return false;
+	if (player != base->getControllingPlayer())
+		return false;
+	UpdateModule *module = base->findUpdateModule(CastleBehavior::rva0003955DA());
+	CastleBehavior *castle = static_cast<CastleBehavior *>(module);
+	if (castle && castle->hasFreeFoundation(tmpl))
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E50B4 size=81 name=?evaluateNamedCanPathToWaypoint@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateNamedCanPathToWaypoint(Parameter *pUnitParm, Parameter *pWaypointParm)
@@ -909,6 +970,20 @@ Bool ScriptConditions::evaluateNamedUnitExperienceLevelCompare(Parameter *pUnitP
 }
 
 // FUNCTION: BFME2 0x003E51D9 size=142 name=?rva003E51D9@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E51D9(Parameter *pTypeParm, Parameter *pBaseParm)
+{
+	Object *base = TheScriptEngine->getUnitNamed(pBaseParm);
+	if (!base)
+		return false;
+	UpdateModule *module = base->findUpdateModule(CastleBehavior::rva0003955DA());
+	CastleBehavior *castle = static_cast<CastleBehavior *>(module);
+	if (!castle)
+		return false;
+	ObjectTypesTemp types;
+	Script_objectTypesFromParam(pTypeParm, types.m_types);
+	Bool found = castle->rva003977F6(types.m_types) != 0;
+	return found;
+}
 
 // FUNCTION: BFME2 0x003E5267 size=132 name=?rva003E5267@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
 Bool ScriptConditions::evaluateNamedUnitStance(Parameter *pUnitParm, Parameter *pStanceParm)
@@ -963,8 +1038,23 @@ Bool ScriptConditions::evaluatePlayerRankLevelComparison(Parameter *pPlayerParm,
 }
 
 // FUNCTION: BFME2 0x003E537D size=52 name=?Rva003E537DCheck@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E537DCheck(Parameter *pUnitParm)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (obj)
+	{
+		ContainModuleInterface *contain = obj->getContain();
+		if (contain && contain->getCount(false) > 0)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E53B1 size=23 name=?bfmeGo939D@@YGHD@Z evidence=N:ledger
+Bool __stdcall bfmeGo939D(char mode)
+{
+	return TheGameLogic->rva0023C6FD() == mode;
+}
 
 // FUNCTION: BFME2 0x003E53C8 size=114 name=?evaluateNumPlayersInGame@ScriptConditions@@IAE_NPAUCondA003E53C8@@PAUCondB003E53C8@@@Z evidence=N:ledger
 Bool ScriptConditions::evaluateNumPlayersInGame(Parameter *pComparisonParm, Parameter *pValueParm)
@@ -1120,6 +1210,38 @@ Bool ScriptConditions::evaluateUnitHasObjectStatus(Parameter *unitParm, Paramete
 }
 
 // FUNCTION: BFME2 0x003E5B11 size=243 name=?evaluateCanBuildAtBase@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
+Bool ScriptConditions::evaluateCanBuildAtBase(Parameter *pPlayerParm, Parameter *pBaseParm)
+{
+	Object *base = TheScriptEngine->getUnitNamed(pBaseParm);
+	if (!base)
+		return false;
+	Int playerMask = TheScriptEngine->rva00357B82(pPlayerParm);
+	if (!playerMask)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(playerMask);
+	if (!player)
+		return false;
+	if (base->getControllingPlayer() != player)
+		return false;
+	if (player != base->getControllingPlayer())
+		return false;
+	UpdateModule *module = base->findUpdateModule(CastleBehavior::rva0003955DA());
+	CastleBehavior *castle = static_cast<CastleBehavior *>(module);
+	if (castle)
+	{
+		if (castle->hasFreeFoundation(NULL))
+			return true;
+	}
+	else if (base->isKindOf(KINDOF_BASE_FOUNDATION))
+	{
+		static const NameKeyType key_FoundationAIUpdate = TheNameKeyGenerator->nameToKey("FoundationAIUpdate");
+		UpdateModule *foundationModule = base->findUpdateModule(key_FoundationAIUpdate);
+		FoundationAIUpdate *foundation = static_cast<FoundationAIUpdate *>(foundationModule);
+		if (foundation && !foundation->hasBuilder())
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E5C04 size=173 name=?evaluatePlayerHasKilledKindOfUnits@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
 Bool ScriptConditions::evaluatePlayerHasKilledKindOfUnits(Parameter *pPlayerParm, Parameter *pCountParm, Parameter *pKindOfParm)
@@ -1143,6 +1265,24 @@ Bool ScriptConditions::evaluatePlayerHasKilledKindOfUnits(Parameter *pPlayerParm
 }
 
 // FUNCTION: BFME2 0x003E5CB1 size=228 name=?rva003E5CB1@ScriptConditions@@QAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E5CB1(Parameter *pUnitParm, Parameter *pPlayerParm)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (!obj)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(TheScriptEngine->rva00357475(pPlayerParm->getString(), NULL));
+	if (player)
+		return false;
+	Object *closest;
+	{
+		PartitionFilterPlayer filterPlayer(player, true);
+		closest = ThePartitionManager->getClosestObject(obj->getPosition(), 1000000.0f, 0,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_BASE_SITE), KINDOFMASK_NONE).And(filterPlayer));
+	}
+	if (!closest)
+		return false;
+	return TheAI->pathfinder()->QuickDoesPathExist(obj, obj->getPosition(), closest->getPosition(), 0);
+}
 
 // FUNCTION: BFME2 0x003E5D95 size=56 name=?rva003E5D95@ScriptConditions@@IAEEPAVParameter@@PAUCond003E5D95@@@Z evidence=?:placeholder
 
@@ -1196,6 +1336,41 @@ Bool ScriptConditions::evaluateNamedInsideArea(Parameter *pUnitParm, Parameter *
 }
 
 // FUNCTION: BFME2 0x003E5F73 size=191 name=?evaluatePlayerHasNumberObjectsWithModelCondition@ScriptConditions@@IAE_NPAVParameter@@PAUCondA003E5F73@@PAUCondB003E5F73@@PAUCondC003E5F73@@@Z evidence=N:ledger
+Bool ScriptConditions::evaluatePlayerHasNumberObjectsWithModelCondition(Parameter *pPlayerParm, Parameter *pModelConditionParm, Parameter *pComparisonParm, Parameter *pCountParm)
+{
+	Int mask = TheScriptEngine->rva00357B82(pPlayerParm);
+	Int value = pCountParm->getInt();
+	Int count = 0;
+	Int flag = BitFlags<591>::getSingleBitFromName(pModelConditionParm->getString().str());
+	while (mask)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+		if (player)
+		{
+			count += player->rva002ABD1D(flag, value);
+			// Once the count passes the value, further players cannot change the answer.
+			if (count > value)
+				break;
+		}
+	}
+
+	switch (pComparisonParm->getInt())
+	{
+		case Parameter::LESS_THAN:
+			return count < value;
+		case Parameter::LESS_EQUAL:
+			return count <= value;
+		case Parameter::EQUAL:
+			return count == value;
+		case Parameter::GREATER_EQUAL:
+			return count >= value;
+		case Parameter::GREATER:
+			return count > value;
+		case Parameter::NOT_EQUAL:
+			return count != value;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E6032 size=109 name=?Rva003E6032@@YAHPAVObject@@PAURva003E6032Context@@@Z evidence=?:placeholder
 
@@ -1313,7 +1488,7 @@ Bool ScriptConditions::evaluateTeamAttackedByPlayer(Parameter *pTeamParm, Parame
 }
 
 // FUNCTION: BFME2 0x003E6803 size=50 name=?evaluateTeamCreated@ScriptConditions@@IAEEPAVParameter@@@Z evidence=N:ledger
-unsigned char ScriptConditions::evaluateTeamCreated(Parameter *pTeamParm)
+Bool ScriptConditions::evaluateTeamCreated(Parameter *pTeamParm)
 {
 	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
 	if (team)
@@ -1388,6 +1563,44 @@ Bool ScriptConditions::evaluateTeamOwnedByPlayer(Parameter *pTeamParm, Parameter
 }
 
 // FUNCTION: BFME2 0x003E6BC5 size=325 name=?rva003E6BC5@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E6BC5(Condition *pCondition, Parameter *pTypeParm)
+{
+	if (TheGameEngine->isMultiplayerSession())
+		return false;
+	Bool anyChanges = false;
+	if (pCondition->getCustomData() == 0)
+		anyChanges = true;
+	if (TheInGameUI->getFrameSelectionChanged() != pCondition->getCustomFrame())
+		anyChanges = true;
+	if (!anyChanges)
+	{
+		if (pCondition->getCustomData() == -1)
+			return false;
+		if (pCondition->getCustomData() == 1)
+			return true;
+	}
+	Bool isSelected = false;
+	const _STL::list<Drawable *> *selected = TheInGameUI->getAllSelectedDrawables();
+	for (_STL::list<Drawable *>::const_iterator it = selected->begin(); it != selected->end(); ++it)
+	{
+		Object *obj = (*it)->getObject();
+		if (!obj)
+			continue;
+		ObjectTypesTemp types;
+		Script_objectTypesFromParam(pTypeParm, types.m_types);
+		const ThingTemplate *tmpl = obj->getTemplate();
+		if (tmpl && types.m_types->isInSet(tmpl->getName()))
+		{
+			isSelected = true;
+			break;
+		}
+	}
+	pCondition->setCustomData(-1);
+	if (isSelected)
+		pCondition->setCustomData(1);
+	pCondition->setCustomFrame(TheInGameUI->getFrameSelectionChanged());
+	return isSelected;
+}
 
 // FUNCTION: BFME2 0x003E6D0A size=86 name=?evaluateNamedEnteredArea@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateNamedEnteredArea(Parameter *pUnitParm, Parameter *pTriggerParm)
@@ -1889,8 +2102,38 @@ Bool ScriptConditions::evaluateTeamCachedFloatCompare(Parameter *teamParm, Param
 }
 
 // FUNCTION: BFME2 0x003E7F3A size=155 name=?rva003E7F3A@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E7F3A(Parameter *pUnitParm, Parameter *pLevelParm)
+{
+	if (!pUnitParm || !pLevelParm)
+		return false;
+	Object *obj = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (!obj)
+		return false;
+	AsciiString levelName = pLevelParm->getString();
+	if (levelName.isEmpty())
+		return false;
+	const ExperienceTracker *tracker = obj->getExperienceTracker();
+	if (!tracker)
+		return false;
+	return _strcmpi(tracker->m_currentLevelName.str(), levelName.str()) == 0;
+}
 
 // FUNCTION: BFME2 0x003E7FD5 size=104 name=?Rva003E7FD5Get@@YG_NPAVParameter@@@Z evidence=?:placeholder
+Bool __stdcall Rva003E7FD5Get(Parameter *pTriggerParm)
+{
+	PolygonTrigger *trigger = TheScriptEngine->getQualifiedTriggerAreaByName(pTriggerParm->getString());
+	if (trigger)
+	{
+		Coord3D pos;
+		TheTacticalView->getPosition(&pos);
+		ICoord3D iPos;
+		iPos.x = (Int)pos.x;
+		iPos.y = (Int)pos.y;
+		iPos.z = (Int)pos.z;
+		return trigger->pointInTrigger(iPos);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E803D size=157 name=?evaluateTeamIsLedByUnit@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateTeamIsLedByUnit(Parameter *pTeamParm, Parameter *pUnitParm)
@@ -1912,6 +2155,33 @@ Bool ScriptConditions::evaluateTeamIsLedByUnit(Parameter *pTeamParm, Parameter *
 }
 
 // FUNCTION: BFME2 0x003E80DA size=270 name=?evaluateHasCommandPointsToBuildTeam@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
+Bool ScriptConditions::evaluateHasCommandPointsToBuildTeam(Parameter *pPlayerParm, Parameter *pTeamParm)
+{
+	AsciiString teamName = pTeamParm->getString();
+	AsciiString scopedName = TheScriptEngine->resolveName(teamName);
+	TeamPrototype *proto = TheTeamFactory->findTeamPrototype(scopedName, teamName);
+	if (!proto)
+		return false;
+	Int mask = TheScriptEngine->rva00357B82(pPlayerParm);
+	if (!mask)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(mask);
+	if (!player)
+		return false;
+	Int available = player->m_command.rva002A7548(1);
+	Int needed = 0;
+	const TeamTemplateInfo *info = proto->getTemplateInfo();
+	for (Int i = 0; i < info->m_numUnitsInfo; ++i)
+	{
+		const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(info->m_unitsInfo[i].m_unitThingName);
+		if (thingTemplate)
+		{
+			Int numUnits = (Int)((Real)(info->m_unitsInfo[i].m_minUnits + info->m_unitsInfo[i].m_maxUnits) * 0.5f);
+			needed += thingTemplate->m_commandPoints * numUnits;
+		}
+	}
+	return needed <= available;
+}
 
 // FUNCTION: BFME2 0x003E81E8 size=250 name=?evaluateHasCommandPointsToBuildUnit@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 
@@ -1946,6 +2216,29 @@ Bool ScriptConditions::evaluatePlayerHasKilledTypeUnits(Parameter *pPlayerParm, 
 }
 
 // FUNCTION: BFME2 0x003E83AF size=278 name=?rva003E83AF@ScriptConditions@@QAE_NPAVParameter@@0@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E83AF(Parameter *pTeamParm, Parameter *pPlayerParm)
+{
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (!team)
+		return false;
+	Object *obj = team->rva0039E8EB();
+	if (!obj)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(TheScriptEngine->rva00357475(pPlayerParm->getString(), NULL));
+	if (player)
+		return false;
+	Coord3D center;
+	team->rva0039E5B9(&center);
+	Object *closest;
+	{
+		PartitionFilterPlayer filterPlayer(player, true);
+		closest = ThePartitionManager->getClosestObject(&center, 1000000.0f, 0,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_BASE_SITE), KINDOFMASK_NONE).And(filterPlayer));
+	}
+	if (!closest)
+		return false;
+	return TheAI->pathfinder()->QuickDoesPathExist(obj, obj->getPosition(), closest->getPosition(), 0);
+}
 
 // FUNCTION: BFME2 0x003E84C5 size=112 name=?evaluateTeamCanPathToWaypoint@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateTeamCanPathToWaypoint(Parameter *pTeamParm, Parameter *pWaypointParm)
@@ -2087,6 +2380,64 @@ Bool ScriptConditions::evaluateAnyUnitsUsingBloodthirsty(Parameter *pPlayerParm)
 // FUNCTION: BFME2 0x003E8C24 size=221 name=?rva003E8C24@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003E8D01 size=290 name=?rva003E8D01@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E8D01(Parameter *pTeamParm, Parameter *pComparisonParm, Parameter *pPercentParm)
+{
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (team)
+	{
+		Int maxHealth = 0;
+		Int curHealth = 0;
+		Int percent;
+		DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList();
+		if (!iter.done())
+		{
+			for (; !iter.done(); iter.advance())
+			{
+				Object *obj = iter.cur();
+				if (obj->getTemplate()->isKindOf(KINDOF_INERT))
+					continue;
+				if (obj->getTemplate()->isKindOf(KINDOF_IGNORED_IN_GUI))
+					continue;
+				if (obj->getTemplate()->isKindOf(KINDOF_HORDE))
+				{
+					HordeContainInterface *horde = obj->rva0028C197();
+					if (horde)
+					{
+						maxHealth += horde->rva004697CD();
+						curHealth += horde->rva0046D3FC(NULL);
+					}
+				}
+				else if (!obj->testStatus(OBJECT_STATUS_HORDE_MEMBER))
+				{
+					++maxHealth;
+					++curHealth;
+				}
+			}
+			if (maxHealth)
+				percent = curHealth * 100 / maxHealth;
+			else
+				percent = 0;
+		}
+		else
+		{
+			percent = 0;
+		}
+		Bool comparison;
+		switch (pComparisonParm->getInt())
+		{
+		case 0: comparison = percent < pPercentParm->getInt(); break;
+		case 1: comparison = percent <= pPercentParm->getInt(); break;
+		case 2: comparison = percent == pPercentParm->getInt(); break;
+		case 3: comparison = percent >= pPercentParm->getInt(); break;
+		case 4: comparison = percent > pPercentParm->getInt(); break;
+		case 5: comparison = percent != pPercentParm->getInt(); break;
+		default: return false;
+		}
+		if (comparison)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E8E23 size=459 name=?rva003E8E23@ScriptConditions@@IAE_NPAVParameter@@000@Z evidence=?:placeholder
 
@@ -2097,6 +2448,28 @@ Bool ScriptConditions::evaluateAnyUnitsUsingBloodthirsty(Parameter *pPlayerParm)
 // FUNCTION: BFME2 0x003E9062 size=404 name=?evaluateSkirmishSpecialPowerIsReady@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003E91F6 size=188 name=?evaluateSkirmishCanFireSpecialPowerOnTeam@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
+Bool ScriptConditions::evaluateSkirmishCanFireSpecialPowerOnTeam(Parameter *pPlayerParm, Parameter *pSpecialPowerParm, Parameter *pTeamParm)
+{
+	Player *player = ThePlayerList->getPlayerFromMask(TheScriptEngine->rva00357B82(pPlayerParm));
+	if (!player)
+		return false;
+	Object *source = player->rva002AC629();
+	if (!source)
+		return false;
+	const SpecialPowerTemplate *power = TheSpecialPowerStore->findSpecialPowerTemplate(pSpecialPowerParm->getString());
+	if (!power)
+	{
+		pSpecialPowerParm->m_objectStatus.m_bits[0] |= 0xFFFFFFFF;
+		return false;
+	}
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (!team)
+		return false;
+	if (!team->hasAnyObjects(false))
+		return false;
+	Coord3D center;
+	return TheActionManager->canDoSpecialPowerAtLocation(source, team->rva0039DA2A(&center), CMD_FROM_AI, power, 0, 0, true);
+}
 
 // FUNCTION: BFME2 0x003E92B2 size=45 name=?evaluateGameModeActive@ScriptConditions@@IAE_NPAVParameter@@@Z evidence=N:ledger
 Bool ScriptConditions::evaluateGameModeActive(Parameter *parm1)
@@ -2393,18 +2766,571 @@ Bool ScriptConditions::evaluateNamedDestroyedByType(Parameter *pUnitParm, Parame
 }
 
 // FUNCTION: BFME2 0x003EA12A size=254 name=?rva003EA12A@ScriptConditions@@IAE_NPAVParameter@@@Z evidence=?:placeholder
+Bool ScriptConditions::rva003EA12A(Parameter *pUnitParm)
+{
+	Object *unit = TheScriptEngine->getUnitNamed(pUnitParm);
+	if (unit)
+	{
+		AIUpdateInterface *ai = unit->getAIUpdateInterface();
+		if (ai && ai->isIdle())
+		{
+			BodyModuleInterface *body = unit->getBodyModule();
+			if (body)
+			{
+				UnsignedInt now = TheGameLogic->getFrame();
+				UnsignedInt lastDamage = body->getLastDamageTimestamp();
+				if (BfmeLogicFramesPerSecond * 5 + lastDamage >= now)
+				{
+					const DamageInfo *info = body->getLastDamageInfo();
+					if (info)
+					{
+						Object *attacker = TheGameLogic->findObjectByID(info->in.m_sourceID);
+						if (attacker && !attacker->isEffectivelyDead())
+						{
+							PartitionFilterPossibleToAttack filter(unit, 2, 0);
+							if (!filter.allows(attacker))
+								return true;
+							if (!ai->isQuickPathAvailable(attacker->getPosition()))
+								return !AI::isTargetInWeaponRange(unit, attacker);
+						}
+					}
+				}
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003EA228 size=387 name=?rva003EA228@ScriptConditions@@IAE_NPAVParameter@@_N@Z evidence=?:placeholder
+Bool ScriptConditions::rva003EA228(Parameter *pTeamParm, Bool failingMemberWins)
+{
+	Team *team = TheScriptEngine->getTeamNamed(pTeamParm->getString(), false);
+	if (team)
+	{
+		Bool matched = false;
+		Bool reachedFilter = false;
+		for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+		{
+			Object *member = iter.cur();
+			if (!failingMemberWins && matched)
+				return false;
+			AIUpdateInterface *ai = member->getAIUpdateInterface();
+			if (!ai)
+				continue;
+			if (!ai->isIdle())
+			{
+				if (failingMemberWins)
+					continue;
+				return false;
+			}
+			BodyModuleInterface *body = member->getBodyModule();
+			if (!body)
+				continue;
+			UnsignedInt now = TheGameLogic->getFrame();
+			UnsignedInt lastDamage = body->getLastDamageTimestamp();
+			if (BfmeLogicFramesPerSecond * 5 + lastDamage < now)
+				continue;
+			const DamageInfo *info = body->getLastDamageInfo();
+			if (!info)
+				continue;
+			Object *attacker = TheGameLogic->findObjectByID(info->in.m_sourceID);
+			if (!attacker)
+				continue;
+			if (attacker->isEffectivelyDead())
+				continue;
+			reachedFilter = true;
+			PartitionFilterPossibleToAttack filter(member, 2, 0);
+			if (filter.allows(attacker) && (AI::isTargetInWeaponRange(member, attacker) || ai->isQuickPathAvailable(attacker->getPosition())))
+				matched = true;
+			else if (failingMemberWins)
+				return true;
+		}
+		if (failingMemberWins)
+			return false;
+		if (reachedFilter)
+			return matched ? false : true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003EA3AB size=443 name=?evaluateTypeSighted@ScriptConditions@@QAE_NABVAsciiString@@PAVParameter@@1@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003EA566 size=510 name=?evaluateSkirmishSuppliesWithinDistancePerimeter@ScriptConditions@@QAE_NPAVParameter@@000@Z evidence=N:ledger
+Bool ScriptConditions::evaluateSkirmishSuppliesWithinDistancePerimeter(Parameter *pSkirmishPlayerParm, Parameter *pDistanceParm, Parameter *pTriggerParm, Parameter *pValueParm)
+{
+	Int mask = TheScriptEngine->rva00357B82(pSkirmishPlayerParm);
+	while (mask)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+		if (!player)
+			continue;
+		PolygonTrigger *trigger = TheScriptEngine->getQualifiedTriggerAreaByName(pTriggerParm->getString());
+		if (!trigger)
+			continue;
+		Coord3D center;
+		trigger->getCenterPoint(&center);
+		Real distance = pDistanceParm->m_real;
+		Real radius = trigger->m_polygon.getRadius() + distance;
+		Real value = pValueParm->m_real;
+		Real maxSupplies = 0.0f;
+		ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(&center, radius, 0,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_STRUCTURE), KINDOFMASK_NONE).And(
+				PartitionFilterPlayerAffiliation(player, ALLOW_NEUTRAL, true).And(PartitionFilterOnMap())), 0);
+		Object *obj;
+		while ((obj = iter.next()) != NULL)
+		{
+			static const NameKeyType key_warehouseUpdate = TheNameKeyGenerator->nameToKey("SupplyWarehouseDockUpdate");
+			UpdateModule *module = obj->findUpdateModule(key_warehouseUpdate);
+			SupplyWarehouseDockUpdate *warehouse = static_cast<SupplyWarehouseDockUpdate *>(module);
+			if (!warehouse)
+				continue;
+			UnsignedInt boxes = warehouse->m_boxesStored;
+			Real supplies = (Real)(boxes * player->getSupplyBoxValue());
+			if (supplies > maxSupplies)
+				maxSupplies = supplies;
+		}
+		if (maxSupplies > value)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003EA764 size=280 name=?evaluateIsNumOfUnitsBelongingToPlayerNearEvaEventLastPlayedLocationComparisonInt@ScriptConditions@@QAE_NPAVParameter@@MPBVAsciiString@@HH@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003EA87C size=307 name=?evaluateHasDelayedCarryoverUnitOfType@ScriptConditions@@IAE_NABVAsciiString@@PAVParameter@@@Z evidence=N:ledger
 
+class Parameter;
+class AsciiString;
+Bool __stdcall Rva003E41CBGet(Parameter *p);
+Bool __stdcall Rva003E4B83Get(Parameter *p);
+Bool __stdcall Rva003E4E6AGet(Parameter *p);
+Bool __stdcall Rva003E4EA5Get(Parameter *p);
+Bool __stdcall Rva003E4ED5Get(Parameter *p);
+Bool __stdcall Rva003E4F05Get(Parameter *p);
+Bool __stdcall Rva003E4F3BGet(Parameter *p);
+Bool __stdcall Rva003E4F6BGet(void);
+Bool __stdcall Rva003E537DCheck(Parameter *p);
+Bool __stdcall Rva003E7FD5Get(Parameter *p);
+Bool __stdcall Rva003E8FEE(Parameter *p);
+Bool __stdcall Rva003E9029(const AsciiString *name);
+Bool Rva0056815AAny(void);
+Bool Rva0043C99AGet(void);
+class AptPlayerStatus;
+extern AptPlayerStatus *g_Va00A04450;
+
 // FUNCTION: BFME2 0x003EA9AF size=7185 name=?evaluateConditionHelper@ScriptConditions@@IAE_NPAVCondition@@@Z evidence=N:ledger
+Bool ScriptConditions::evaluateConditionHelper(Condition *pCondition)
+{
+	switch (pCondition->getConditionType())
+	{
+	case Condition::PLAYER_ALL_DESTROYED:
+		return evaluateAllDestroyed(pCondition->getParameter(0));
+	case Condition::PLAYER_ALL_BUILDFACILITIES_DESTROYED:
+		return evaluateAllBuildFacilitiesDestroyed(pCondition->getParameter(0));
+	case Condition::TEAM_INSIDE_AREA_PARTIALLY:
+		return evaluateTeamInsideAreaPartially(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::NAMED_INSIDE_AREA:
+		return evaluateNamedInsideArea(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_DESTROYED:
+		return evaluateIsDestroyed(pCondition->getParameter(0));
+	case Condition::TEAM_HAS_FEWER_THAN_X_UNITS_WITH_KINDOF:
+		return evaluateTeamCountCompare(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::NAMED_RANK_LEVEL:
+		return evaluateNamedUnitRankLevel(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::NAMED_DESTROYED:
+		return evaluateNamedUnitDestroyed(pCondition->getParameter(0));
+	case Condition::NAMED_DYING:
+		return evaluateNamedUnitDying(pCondition->getParameter(0));
+	case Condition::NAMED_TOTALLY_DEAD:
+		return evaluateNamedUnitTotallyDead(pCondition->getParameter(0));
+	case Condition::NAMED_NOT_DESTROYED:
+		return evaluateNamedUnitExists(pCondition->getParameter(0));
+	case Condition::TEAM_HAS_UNITS:
+		return evaluateHasUnits(pCondition->getParameter(0));
+	case Condition::CAMERA_MOVEMENT_FINISHED:
+		return TheTacticalView->isCameraMovementFinished();
+	case Condition::CAMERA_SCROLL_DISTANCE:
+		return Rva003E4ED5Get(pCondition->getParameter(0));
+	case Condition::CAMERA_ROTATE_DISTANCE:
+		return Rva003E4F05Get(pCondition->getParameter(0));
+	case Condition::CAMERA_ZOOM_DISTANCE:
+		return Rva003E4F3BGet(pCondition->getParameter(0));
+	case Condition::CAMERA_RESET:
+		return Rva003E4F6BGet();
+	case Condition::TEAM_STATE_IS:
+		return evaluateTeamStateIs(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_STATE_IS_NOT:
+		return evaluateTeamStateIsNot(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::NAMED_OUTSIDE_AREA:
+		return evaluateNamedOutsideArea(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_INSIDE_AREA_ENTIRELY:
+		return evaluateTeamInsideAreaEntirely(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::TEAM_OUTSIDE_AREA_ENTIRELY:
+		return evaluateTeamOutsideAreaEntirely(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::NAMED_ATTACKED_BY_OBJECTTYPE:
+		return evaluateNamedAttackedByType(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_ATTACKED_BY_OBJECTTYPE:
+		return evaluateTeamAttackedByType(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::NAMED_ATTACKED_BY_PLAYER:
+		return evaluateNamedAttackedByPlayer(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_ATTACKED_BY_PLAYER:
+		return evaluateTeamAttackedByPlayer(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::BUILT_BY_PLAYER:
+		return evaluateBuiltByPlayer(pCondition, pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::NAMED_CREATED:
+		return evaluateNamedCreated(pCondition->getParameter(0));
+	case Condition::TEAM_CREATED:
+		return evaluateTeamCreated(pCondition->getParameter(0));
+	case Condition::PLAYER_HAS_CREDITS:
+		return evaluatePlayerHasCredits(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::BRIDGE_REPAIRED:
+		return evaluateBridgeRepaired(pCondition->getParameter(0));
+	case Condition::BRIDGE_BROKEN:
+		return evaluateBridgeBroken(pCondition->getParameter(0));
+	case Condition::NAMED_DISCOVERED:
+		return evaluateNamedDiscovered(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_DISCOVERED:
+		return evaluateTeamDiscovered(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::BUILDING_ENTERED_BY_PLAYER:
+		return evaluateBuildingEntered(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::ENEMY_SIGHTED:
+	{
+		Int numParameters = pCondition->getNumParameters();
+		if (numParameters < 3)
+			return false;
+		return evaluateEnemySighted(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	}
+	case Condition::ENEMY_SIGHTED_BY_TEAM:
+		return rva003E6835(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::TYPE_SIGHTED:
+		return evaluateTypeSighted(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::NAMED_BUILDING_IS_EMPTY:
+		return evaluateIsBuildingEmpty(pCondition->getParameter(0));
+	case Condition::NAMED_OWNED_BY_PLAYER:
+		return evaluateNamedOwnedByPlayer(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_OWNED_BY_PLAYER:
+		return evaluateTeamOwnedByPlayer(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::PLAYER_HAS_N_OR_FEWER_BUILDINGS:
+		return evaluatePlayerHasNOrFewerBuildings(pCondition->getParameter(1), pCondition->getParameter(0));
+	case Condition::PLAYER_HAS_N_OR_FEWER_FACTION_BUILDINGS:
+		return evaluatePlayerHasNOrFewerFactionBuildings(pCondition->getParameter(1), pCondition->getParameter(0));
+	case Condition::PLAYER_HAS_N_OR_FEWER_BASES:
+		return evaluatePlayerHasNOrFewerBases(pCondition->getParameter(1), pCondition->getParameter(0));
+	case Condition::PLAYER_HAS_POWER:
+		return evaluatePlayerHasPower(pCondition->getParameter(0));
+	case Condition::PLAYER_HAS_NO_POWER:
+		return !evaluatePlayerHasPower(pCondition->getParameter(0));
+	case Condition::NAMED_REACHED_WAYPOINTS_END:
+		return evaluateNamedReachedWaypointsEnd(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_REACHED_WAYPOINTS_END:
+		return evaluateTeamReachedWaypointsEnd(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TYPE_SELECTED:
+		return rva003E6BC5(pCondition, pCondition->getParameter(0));
+	case Condition::NAMED_SELECTED:
+		return evaluateNamedSelected(pCondition, pCondition->getParameter(0));
+	case Condition::NAMED_ENTERED_AREA:
+		return evaluateNamedEnteredArea(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::NAMED_EXITED_AREA:
+		return evaluateNamedExitedArea(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_ENTERED_AREA_ENTIRELY:
+		return evaluateTeamEnteredAreaEntirely(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::NAMED_BASE_UNPACKABLE_FOR_PLAYER:
+		return evaluateNamedBaseUnpackableForPlayer(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_ENTERED_AREA_PARTIALLY:
+		return evaluateTeamEnteredAreaPartially(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::TEAM_EXITED_AREA_ENTIRELY:
+		return evaluateTeamExitedAreaEntirely(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::TEAM_EXITED_AREA_PARTIALLY:
+		return evaluateTeamExitedAreaPartially(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::OBJECT_OF_TYPE_OR_LIST_INSIDE_REFD_BASE:
+		return rva003E51D9(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_ENTERED_REFD_BASE_ENTIRELY:
+		return rva003E6ED0(pCondition->getParameter(0), pCondition->getParameter(1), NULL, true, false);
+	case Condition::TEAM_ENTERED_REFD_BASE_PARTIALLY:
+		return rva003E6ED0(pCondition->getParameter(0), pCondition->getParameter(1), NULL, true, true);
+	case Condition::TEAM_EXITED_REFD_BASE_ENTIRELY:
+		return rva003E6ED0(pCondition->getParameter(0), pCondition->getParameter(1), NULL, false, false);
+	case Condition::TEAM_EXITED_REFD_BASE_PARTIALLY:
+		return rva003E6ED0(pCondition->getParameter(0), pCondition->getParameter(1), NULL, false, true);
+	case Condition::TEAM_ENTERED_NEAREST_BASE_ENTIRELY:
+		return rva003E6ED0(pCondition->getParameter(0), NULL, pCondition->getParameter(1), true, false);
+	case Condition::TEAM_ENTERED_NEAREST_BASE_PARTIALLY:
+		return rva003E6ED0(pCondition->getParameter(0), NULL, pCondition->getParameter(1), true, true);
+	case Condition::TEAM_EXITED_NEAREST_BASE_ENTIRELY:
+		return rva003E6ED0(pCondition->getParameter(0), NULL, pCondition->getParameter(1), false, false);
+	case Condition::TEAM_EXITED_NEAREST_BASE_PARTIALLY:
+		return rva003E6ED0(pCondition->getParameter(0), NULL, pCondition->getParameter(1), false, true);
+	case Condition::NAMED_ENTERED_REFD_BASE:
+		return rva003E59B0(pCondition->getParameter(0), pCondition->getParameter(1), NULL, true);
+	case Condition::NAMED_EXITED_REFD_BASE:
+		return rva003E59B0(pCondition->getParameter(0), pCondition->getParameter(1), NULL, false);
+	case Condition::NAMED_ENTERED_NEAREST_BASE:
+		return rva003E59B0(pCondition->getParameter(0), NULL, pCondition->getParameter(1), true);
+	case Condition::NAMED_EXITED_NEAREST_BASE:
+		return rva003E59B0(pCondition->getParameter(0), NULL, pCondition->getParameter(1), false);
+	case Condition::UNIT_CAN_PATH_INTO_PLAYERS_NEAREST_BASE:
+		return rva003E5CB1(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_CAN_PATH_INTO_PLAYERS_NEAREST_BASE:
+		return rva003E83AF(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::MULTIPLAYER_ALLIED_VICTORY:
+		return TheVictoryConditions->isLocalAlliedVictory();
+	case Condition::MULTIPLAYER_ALLIED_DEFEAT:
+		return TheVictoryConditions->isLocalAlliedDefeat();
+	case Condition::MULTIPLAYER_PLAYER_DEFEAT:
+		return evaluateMultiplayerPlayerDefeat();
+	case Condition::BANNER_PRESSED:
+		return Rva003E41CBGet(pCondition->getParameter(0));
+	case Condition::HAS_FINISHED_VIDEO:
+		return evaluateVideoHasCompleted(pCondition->getParameter(0));
+	case Condition::HAS_FINISHED_SPEECH:
+		return evaluateSpeechHasCompleted(pCondition->getParameter(0));
+	case Condition::HAS_FINISHED_AUDIO:
+		return evaluateAudioHasCompleted(pCondition->getParameter(0));
+	case Condition::UNIT_HEALTH:
+		return evaluateUnitHealth(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_TRIGGERED_SPECIAL_POWER:
+		return evaluatePlayerSpecialPowerFromUnitTriggered(pCondition->getParameter(0), pCondition->getParameter(1), NULL);
+	case Condition::PLAYER_TRIGGERED_SPECIAL_POWER_FROM_NAMED:
+		return evaluatePlayerSpecialPowerFromUnitTriggered(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_MIDWAY_SPECIAL_POWER:
+		return evaluatePlayerSpecialPowerFromUnitMidway(pCondition->getParameter(0), pCondition->getParameter(1), NULL);
+	case Condition::PLAYER_MIDWAY_SPECIAL_POWER_FROM_NAMED:
+		return evaluatePlayerSpecialPowerFromUnitMidway(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_COMPLETED_SPECIAL_POWER:
+		return evaluatePlayerSpecialPowerFromUnitComplete(pCondition->getParameter(0), pCondition->getParameter(1), NULL);
+	case Condition::PLAYER_COMPLETED_SPECIAL_POWER_FROM_NAMED:
+		return evaluatePlayerSpecialPowerFromUnitComplete(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_ACQUIRED_SCIENCE:
+		return evaluateScienceAcquired(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::PLAYER_CAN_PURCHASE_SCIENCE:
+		return evaluateCanPurchaseScience(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::PLAYER_HAS_SCIENCEPURCHASEPOINTS:
+		return evaluateSciencePurchasePoints(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::PLAYER_HAS_REACHED_LEVEL_CAP:
+		return evaluatePlayerIsAtRankLevelLimit(pCondition->getParameter(0));
+	case Condition::PLAYER_BUILT_UPGRADE:
+		return evaluateUpgradeFromUnitComplete(pCondition->getParameter(0), pCondition->getParameter(1), NULL);
+	case Condition::PLAYER_BUILT_UPGRADE_FROM_NAMED:
+		return evaluateUpgradeFromUnitComplete(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_HAS_OBJECT_COMPARISON:
+		return evaluatePlayerUnitCondition(pCondition, pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::PLAYER_DESTROYED_N_BUILDINGS_PLAYER:
+		return evaluatePlayerDestroyedNOrMoreBuildings(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA:
+	{
+		Int numParameters = pCondition->getNumParameters();
+		if (numParameters < 5)
+			return false;
+		Parameter *lastParm = pCondition->getParameter(4);
+		return evaluatePlayerHasUnitTypeInArea(pCondition, pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3), lastParm, NULL, false);
+	}
+	case Condition::PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA_COMPLETELY_BUILT:
+	{
+		Int numParameters = pCondition->getNumParameters();
+		if (numParameters < 5)
+			return false;
+		Parameter *lastParm = pCondition->getParameter(4);
+		return evaluatePlayerHasUnitTypeInArea(pCondition, pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3), lastParm, NULL, true);
+	}
+	case Condition::PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA_WITH_UPGRADE:
+	{
+		Int numParameters = pCondition->getNumParameters();
+		if (numParameters < 6)
+			return false;
+		Parameter *lastParm = pCondition->getParameter(5);
+		Parameter *lastParm1 = pCondition->getParameter(4);
+		return evaluatePlayerHasUnitTypeInArea(pCondition, pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3), lastParm1, lastParm, false);
+	}
+	case Condition::PLAYER_ISSUED_FORMATION_ORDER:
+		return TheFormationAssistant->m_formationOrderIssued;
+	case Condition::PLAYER_HAS_COMPARISON_UNIT_KIND_IN_TRIGGER_AREA:
+	{
+		Int numParameters = pCondition->getNumParameters();
+		if (numParameters < 5)
+			return false;
+		Parameter *lastParm = pCondition->getParameter(4);
+		return evaluatePlayerHasUnitKindInArea(pCondition, pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3), lastParm);
+	}
+	case Condition::PLAYER_HAS_NUMBER_OBJECTS_WITH_MODELCONDITION:
+		return evaluatePlayerHasNumberObjectsWithModelCondition(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::PLAYER_HAS_NUMBER_UNITS_DISTANCE_FROM_OBJECT:
+		return evaluatePlayerHasNumberUnitsDistanceFromObject(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3), pCondition->getParameter(4));
+	case Condition::UNIT_EMPTIED:
+		return evaluateUnitHasEmptied(pCondition->getParameter(0));
+	case Condition::PLAYER_POWER_COMPARE_PERCENT:
+		return evaluatePlayerHasComparisonPercentPower(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_EXCESS_POWER_COMPARE_VALUE:
+		return evaluatePlayerHasComparisonValueExcessPower(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::SKIRMISH_SPECIAL_POWER_READY:
+		return evaluateSkirmishSpecialPowerIsReady(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SKIRMISH_FIRE_SPECIAL_POWER_ON_TEAM:
+		return evaluateSkirmishCanFireSpecialPowerOnTeam(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::UNIT_HAS_OBJECT_STATUS:
+		return evaluateUnitHasObjectStatus(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::UNIT_USING_STANCE:
+		return evaluateNamedUnitStance(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_ALL_HAS_OBJECT_STATUS:
+		return evaluateTeamHasObjectStatus(pCondition->getParameter(0), pCondition->getParameter(1), true);
+	case Condition::TEAM_SOME_HAVE_OBJECT_STATUS:
+		return evaluateTeamHasObjectStatus(pCondition->getParameter(0), pCondition->getParameter(1), false);
+	case Condition::SKIRMISH_VALUE_IN_AREA:
+		return evaluateSkirmishValueInArea(pCondition, pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::SKIRMISH_PLAYER_FACTION:
+		return evaluateSkirmishPlayerIsFaction(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SKIRMISH_SUPPLIES_VALUE_WITHIN_DISTANCE:
+		return evaluateSkirmishSuppliesWithinDistancePerimeter(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::SKIRMISH_COMMAND_BUTTON_READY_ALL:
+		return evaluateSkirmishCommandButtonIsReady(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), true);
+	case Condition::SKIRMISH_COMMAND_BUTTON_READY_PARTIAL:
+		return evaluateSkirmishCommandButtonIsReady(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), false);
+	case Condition::SKIRMISH_UNOWNED_FACTION_UNIT_EXISTS:
+		return evaluateSkirmishUnownedFactionUnitComparison(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::SKIRMISH_PLAYER_HAS_PREREQUISITE_TO_BUILD:
+		return evaluateSkirmishPlayerHasPrereqsToBuild(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SKIRMISH_PLAYER_HAS_COMPARISON_GARRISONED:
+		return evaluateSkirmishPlayerHasComparisonGarrisoned(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::SKIRMISH_PLAYER_HAS_COMPARISON_CAPTURED_UNITS:
+		return evaluateSkirmishPlayerHasComparisonCapturedUnits(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::SKIRMISH_NAMED_AREA_EXIST:
+		return evaluateSkirmishNamedAreaExists(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SKIRMISH_PLAYER_HAS_UNITS_IN_AREA:
+		return evaluateSkirmishPlayerHasUnitsInArea(pCondition, pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SKIRMISH_PLAYER_HAS_BEEN_ATTACKED_BY_PLAYER:
+		return evaluateSkirmishPlayerHasBeenAttackedByPlayer(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SKIRMISH_PLAYER_IS_OUTSIDE_AREA:
+		return evaluateSkirmishPlayerIsOutsideArea(pCondition, pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SKIRMISH_PLAYER_HAS_DISCOVERED_PLAYER:
+		return evaluateSkirmishPlayerHasDiscoveredPlayer(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::MUSIC_TRACK_HAS_COMPLETED:
+		return evaluateMusicHasCompleted(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SUPPLY_SOURCE_SAFE:
+		return evaluateSkirmishSupplySourceSafe(pCondition, pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::SUPPLY_SOURCE_ATTACKED:
+		return evaluateSkirmishSupplySourceAttacked(pCondition->getParameter(0));
+	case Condition::START_POSITION_IS:
+		return evaluateSkirmishStartPosition(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::ZONE_FOCUS_MORE_THAN:
+		return pCondition->getParameter(1)->getInt() <= 0;
+	case Condition::IS_SEIGE_ATTACHED_TO_WALL:
+		return Rva003E4B83Get(pCondition->getParameter(0));
+	case Condition::PLAYER_LOST_OBJECT_TYPE:
+		return evaluatePlayerLostObjectType(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::CAMERA_HIT_SPECIFIC_SPLINE_WAYPOINT:
+		return Rva003E4EA5Get(pCondition->getParameter(0));
+	case Condition::CAMERA_ENTERED_AREA:
+		return Rva003E7FD5Get(pCondition->getParameter(0));
+	case Condition::COUNTER_COUNTER:
+		return evaluateCounterCounter(pCondition);
+	case Condition::COUNTER_SECONDS:
+		return evaluateCounterSeconds(pCondition);
+	case Condition::DISTANCE_BETWEEN_OBJ:
+		return evaluateDistanceBetweenObjects(pCondition);
+	case Condition::DISTANCE_BETWEEN_TEAM:
+		return evaluateDistanceBetweenTeams(pCondition);
+	case Condition::UNIT_THREAT_LEVEL:
+		return rva003E4D93(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::TEAM_THREAT_LEVEL:
+		return evaluateTeamCachedFloatCompare(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::UNIT_HAS_GAINED_LEVEL:
+		return Rva003E4E6AGet(pCondition->getParameter(0));
+	case Condition::UNIT_IS_AT_LEVEL:
+		return rva003E7F3A(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_IS_LED_BY_UNIT:
+		return evaluateTeamIsLedByUnit(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::PLAYER_COMPARE_LIGHT_POINTS:
+		return evaluatePlayerCompareLightPoints(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::HAS_COMMAND_POINTS_TO_BUILD_TEAM:
+		return evaluateHasCommandPointsToBuildTeam(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::HAS_COMMAND_POINTS_TO_BUILD_UNIT:
+		return evaluateHasCommandPointsToBuildUnit(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::CAN_BUILD_AT_BASE:
+		return evaluateCanBuildAtBase(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::CAN_BUILD_OBJECTTYPE_AT_BASE:
+		return evaluateCanBuildObjectTypeAtBase(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_HAS_KILLED_KINDOF_UNITS:
+		return evaluatePlayerHasKilledKindOfUnits(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_HAS_KILLED_TYPE_UNITS:
+		return evaluatePlayerHasKilledTypeUnits(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::NAMED_DESTROYED_BY_OBJECTTYPE:
+		return evaluateNamedDestroyedByType(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::COMPARISON_TREES_IN_TRIGGER_AREA:
+		return rva003E63CD(pCondition, pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::GATE_IS_OPEN:
+		return evaluateNamedGateIsOpen(pCondition->getParameter(0));
+	case Condition::MUSIC_IS_PLAYING_FROM_SCRIPT:
+		return Rva003E4C77Get();
+	case Condition::UNIT_CAN_PATH_TO_WAYPOINT:
+		return evaluateNamedCanPathToWaypoint(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::UNIT_CAN_PATH_TO_OBJECT:
+		return rva003E5105(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_CAN_PATH_TO_WAYPOINT:
+		return evaluateTeamCanPathToWaypoint(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_CAN_PATH_TO_OBJECT:
+		return evaluateTeamCanPathToNamed(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::TEAM_HAS_CUSTOM_STATE:
+		return rva003E859E(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::UNIT_COMPARE_RANK:
+		return evaluateNamedUnitExperienceLevelCompare(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_COMPARE_RANK:
+		return evaluatePlayerRankLevelComparison(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_HAS_OBJECT_OF_VETERANCY:
+		return rva003E8E23(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::UNIT_HAS_PASSENGER:
+		return Rva003E537DCheck(pCondition->getParameter(0));
+	case Condition::UNIT_IS_ATTACKED_AND_CANNOT_RETALIATE:
+		return rva003EA12A(pCondition->getParameter(0));
+	case Condition::TEAM_IS_ATTACKED_AND_CANNOT_RETALIATE_ANY:
+		return rva003EA228(pCondition->getParameter(0), true);
+	case Condition::TEAM_IS_ATTACKED_AND_CANNOT_RETALIATE_ALL:
+		return rva003EA228(pCondition->getParameter(0), false);
+	case Condition::IS_GAME_IN_SKIRMISH_OR_MULTIPLAYER:
+		return bfmeGo939D(pCondition->getParameter(0)->getInt() != 0);
+	case Condition::IS_GAME_MODE_ACTIVE:
+		return evaluateGameModeActive(pCondition->getParameter(0));
+	case Condition::COMPARE_NUM_PLAYERS_IN_GAME:
+		return evaluateNumPlayersInGame(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::EVAL_TEAM_HEALTH:
+		return rva003E8D01(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::IS_UNIT_WEBBED:
+		return rva003E5D95(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::ANY_HERO_REACHED_RANK:
+		return evaluatePlayerHasHeroesAtRankLevel(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::NUM_UNITS_LEVELED_UP:
+		return rva003E86A3(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_HAS_NUM_UNITS_WITH_UPGRADE:
+		return rva003E8785(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2));
+	case Condition::PLAYER_HAS_NUM_UNITS_LOADED_WITH_OBJECT:
+		return rva003E8863(pCondition->getParameter(0), pCondition->getParameter(1), pCondition->getParameter(2), pCondition->getParameter(3));
+	case Condition::UNIT_HAS_TOGGLED_WEAPON:
+		return evaluateUnitHasToggledWeapon(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::UNIT_USING_AUTOPICKUP:
+		return rva003E8C24(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::ANY_UNITS_USING_BLOODTHIRSTY:
+		return evaluateAnyUnitsUsingBloodthirsty(pCondition->getParameter(0));
+	case Condition::UNIT_IN_ALT_FORMATION:
+		return rva003E8B47(pCondition->getParameter(0), pCondition->getParameter(1));
+	case Condition::IS_AREA_ON_FIRE:
+		return Rva003E8FEE(pCondition->getParameter(0));
+	case Condition::LIVING_WORLD_IS_REGION_REF_BOUND:
+		return Rva003E9029(&pCondition->getParameter(0)->getString());
+	case Condition::HAS_EVA_EVENT_PLAYED_IN_LAST_N_SECONDS:
+		return evaluateHasEvaEventPlayedInLastNSeconds(pCondition->getParameter(0)->getString(), pCondition->getParameter(1)->getReal());
+	case Condition::IS_NUM_OF_UNITS_BELONGING_TO_PLAYER_NEAR_EVA_EVENT_LAST_PLAYED_LOCATION_COMPARISON_INT:
+		return evaluateIsNumOfUnitsBelongingToPlayerNearEvaEventLastPlayedLocationComparisonInt(pCondition->getParameter(0), pCondition->getParameter(1)->getReal(), &pCondition->getParameter(2)->getString(), pCondition->getParameter(3)->getInt(), pCondition->getParameter(4)->getInt());
+	case Condition::HAS_DELAYED_CARRYOVER_UNIT_OF_TYPE:
+		return evaluateHasDelayedCarryoverUnitOfType(pCondition->getParameter(0)->getString(), pCondition->getParameter(1));
+	case Condition::TOGGLE_STANCE_SUBMENU_IS_OPEN:
+		return Rva0056815AAny();
+	case Condition::SPELL_STORE_IS_OPEN:
+		return Rva0043C99AGet();
+	case Condition::OBJECTIVES_SCREEN_IS_OPEN:
+		return g_Va00A04450 != NULL;
+	case Condition::PLAYER_IS_IN_PLANNING_MODE:
+		return evaluatePlayerIsInPlanningMode(pCondition->getParameter(0));
+	default:
+		return false;
+	}
+}
 
 // FUNCTION: BFME2 0x003EC8D4 size=35 name=?evaluateCondition@ScriptConditions@@UAE_NPAVCondition@@@Z evidence=N:ledger
 Bool ScriptConditions::evaluateCondition(Condition *pCondition)

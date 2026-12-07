@@ -19,6 +19,7 @@
 #include "Common/Coord2D.h"
 
 class BackAwayAndCowerStateMachine;
+class MoveOntoWallStateMachine;
 class AIGuardRetaliateMachine;
 class AITNGuardMachine;
 class ContainModuleInterface;
@@ -186,6 +187,7 @@ class AIFaceState : public AIIdleState
 {
 public:
 	AIFaceState(StateMachine *machine, Int faceType);	// 0x00342FCD (calls AIIdleState's; states 36, 37, 59 pass 1, 0, 2)
+	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();
 
@@ -620,6 +622,7 @@ class AIEnterAndAttackState : public AIInternalMoveToState
 public:
 	AIEnterAndAttackState(StateMachine *machine);		// 0x00342EFA
 	virtual StateReturnType onEnter();
+	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();
 
 protected:
@@ -991,6 +994,7 @@ public:
 	Bool m_unk0x64;											// +0x64
 
 protected:
+	virtual Bool computePath();								// slot 17
 	virtual const char *GetSnapshotName() const;			// 0x00340D6A
 	virtual void xfer(Xfer *xfer);							// 0x00340D70: version 3; Int +0x4C, Bool +0x54/+0x55/+0x56, (v2) Int +0x50, the command source +0x58, the sub-machine +0x5C, Real +0x60, Bool +0x64, (v3) Bool +0x57
 };
@@ -1069,7 +1073,7 @@ protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033FC3C
 	virtual void xfer(Xfer *xfer);
 
-	UnsignedInt m_unk0x20;									// +0x20
+	MoveOntoWallStateMachine *m_wallMachine;				// +0x20
 };
 // SIZE 0x24
 
@@ -1284,22 +1288,23 @@ protected:
 // ---------------------------------------------------------------------------
 // States other machines build (attack, horde, cower and wait-for-members machines).
 // Names: each class's slot-2 getter returns its name (`mov eax, offset str; ret`);
-// bases: the constructor each one calls first. Only the constructor and the
-// getter are declared so far; the remaining slots are still to be read from
-// each table.
+// bases: the constructor each one calls first.
 class AIWaitUntilMembersFinishedBeforeExitState : public State
 {
 public:
 	AIWaitUntilMembersFinishedBeforeExitState(StateMachine *machine);	// 0x0033F460 (CRC-32 0xFD797D2A)
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033F47D
 };
 
+class NotifyWeaponFiredInterface;
+
 class AIAttackFireWeaponState : public State
 {
 public:
-	AIAttackFireWeaponState(StateMachine *machine, Int unk);	// 0x0033F483 (CRC-32 0x7252E66D)
+	AIAttackFireWeaponState(StateMachine *machine, NotifyWeaponFiredInterface *listener);	// 0x0033F483 (CRC-32 0x7252E66D)
 	virtual StateReturnType onEnter();				// slot 4, 0x0034A879
 	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();				// slot 6, 0x0034AAC8

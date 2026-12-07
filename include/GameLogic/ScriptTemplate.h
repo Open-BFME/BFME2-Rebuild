@@ -20,6 +20,20 @@
 #include "Common/AsciiString.h"
 #include "GameLogic/Scripts.h"
 
+// The two bits of Template's first word. initConditionTemplates and initActionTemplates store 3 or 2 there;
+// spelled as enumerators joined by this operator, initConditionTemplates inlines exactly the 669 string
+// assignments retail inlines (as a literal 3 it inlines 675).
+enum ScriptTemplateFlags
+{
+	SCRIPT_TEMPLATE_FLAG_1 = 1,
+	SCRIPT_TEMPLATE_FLAG_2 = 2
+};
+
+inline ScriptTemplateFlags operator|(ScriptTemplateFlags a, ScriptTemplateFlags b)
+{
+	return (ScriptTemplateFlags)((Int)a | (Int)b);
+}
+
 class Template
 {
 public:

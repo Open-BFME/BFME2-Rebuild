@@ -43,6 +43,9 @@ public:
 	AptRef(const AptRef &other) : m_ptr(other.m_ptr) { if (m_ptr) ++m_ptr->m_refCount; }	// inline: 0x00358B43
 	~AptRef() { if (m_ptr) m_ptr->Release(); }
 	AptRef &operator=(const AptRef &other);				// 0x002174A4, out of line
+	void set(T *ptr);									// out of line: retain the new pointee, release the old one
+	void Invoke();										// out of line: null-checked call of the pointee's second virtual slot
+	void clear();										// out of line: release the pointee and store null
 
 	T *get() const { return m_ptr; }
 

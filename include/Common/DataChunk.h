@@ -29,7 +29,8 @@ class OutputChunk;
 class DataChunkInput;
 
 typedef unsigned short DataChunkVersionType;
-typedef bool (*DataChunkParserPtr)(DataChunkInput &file, struct DataChunkInfo *info, void *userData);
+typedef bool DataChunkParser(DataChunkInput &file, struct DataChunkInfo *info, void *userData);
+typedef DataChunkParser *DataChunkParserPtr;
 
 // What a registered parser is handed for the chunk it is called on (the locals DataChunkInput::parse 0x00307AC0 fills; Zero Hour's DataChunkInfo).
 struct DataChunkInfo
@@ -144,7 +145,11 @@ protected:
 	Int m_fileposOfFirstChunk;					// +0x14
 	UserParser *m_parserList;					// +0x18
 	InputChunk *m_chunkStack;					// +0x1C
-	void *m_currentObject;						// +0x20
+
+public:
+	void *m_currentObject;						// +0x20, set by the object parsers
+
+protected:
 	void *m_userData;							// +0x24
 };
 // SIZE 0x28

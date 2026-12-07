@@ -5,7 +5,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/ItemOwner.h"
+
 // FUNCTION: BFME2 0x00402C4E size=60 name=?clearItems@Rva00403055@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void ItemOwner::clearItems()
+{
+	OwnedItem **it = m_items.begin();
+	OwnedItem **last = m_items.end();
+	for (; it != last; ++it)
+		delete *it;
+	m_items.clear();
+}
 
 // FUNCTION: BFME2 0x00402D01 size=125 name=?copyItems@Rva00402D7E@@QAEXABV1@@Z evidence=?:placeholder tier=B hypothesis:name:invented
-
+void ItemOwner::copyItems(const ItemOwner &other)
+{
+	clearItems();
+	m_items.reserve(other.m_items.size());
+	OwnedItem *const *it = other.m_items.begin();
+	OwnedItem *const *last = other.m_items.end();
+	for (; it != last; ++it)
+		m_items.push_back(new OwnedItem(**it));
+}

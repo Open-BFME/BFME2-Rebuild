@@ -12,8 +12,16 @@
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameClient/GadgetListBox.h"
 #include "Common/UnicodeString.h"
+#include "Common/GameMemory.h"
+#include "Common/MessageStream.h"
+#include "GameClient/GameWindowTransitionsHandler.h"
+#include "GameClient/AptCampaignReview.h"
+#include "GameClient/AptTimeLine.h"
+#include "Common/Rva0051C05CDwordField.h"
 extern int g_00DD16C4;
+void Rva0051BF47Run(void);
 extern LivingWorldLogic *TheLivingWorldLogic;
+extern AptScoreScreen *g_00E04914;
 // FUNCTION: BFME2 0x0051BF2D size=26 name=?rva0051BF2D@Rva0051BF2D@@QAEXXZ evidence=?:placeholder tier=A
 void AptScoreScreen::rva0051BF2D()
 {
@@ -24,6 +32,16 @@ void AptScoreScreen::rva0051BF2D()
 }
 
 // FUNCTION: BFME2 0x0051BF47 size=46 name=?Rva0051BF47Run@@YAXXZ evidence=?:placeholder tier=A
+void Rva0051BF47Run(void)
+{
+	if (g_00E04914 != 0)
+	{
+		TheShell->setClearBackground(true);
+		g_bfmeAptWindowManager->enable();
+		g_bfmeAptWindowManager->update();
+		AptTimeLine::rva0051ED7E();
+	}
+}
 
 // FUNCTION: BFME2 0x0051BF75 size=38 name=?OnInitialized@AptScoreScreen@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptScoreScreen::OnInitialized(const char *)
@@ -75,10 +93,38 @@ void AptScoreScreen::objectiveChecked(int index, char *result, bool skip)
 }
 
 // FUNCTION: BFME2 0x0051C04A size=18 name=??MRva0051C04AElement@@QBE_NABU0@@Z evidence=N:ledger tier=A
+bool ScoreSortElement::operator<(const ScoreSortElement &other) const
+{
+	return m_key < other.m_key;
+}
 
 // FUNCTION: BFME2 0x0051C05C size=7 name=?get@Rva0051C05CDwordField@@QBEHXZ evidence=?:placeholder tier=A
+int Rva0051C05CDwordField::get() const
+{
+	return m_value;
+}
 
 // FUNCTION: BFME2 0x0051C139 size=69 name=?rva0051C139@Rva0051CBC6@@QAEHXZ evidence=?:placeholder tier=A
+int AptScoreScreen::rva0051C139()
+{
+	switch (m_step)
+	{
+	case 1:
+		TheTransitionHandler->reset();
+		break;
+	case 3:
+		Rva0051BF47Run();
+		break;
+	case 4:
+		TheMessageStream->appendMessage((GameMessage::Type)0x1d);
+		AptCampaignReview::OpenScreen();
+		break;
+	default:
+		return 1;
+	}
+	m_step = 0;
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0051C17E size=195 name=?OnButtonRenameAccept@AptScoreScreen@@QAEXH@Z evidence=N:ledger tier=A
 void AptScoreScreen::OnButtonRenameAccept(int)
@@ -137,6 +183,26 @@ void AptScoreScreen::heroVetUpgrade(int index, char *result, bool skip)
 }
 
 // FUNCTION: BFME2 0x0051CBC6 size=188 name=??1AptScoreScreen@@UAE@XZ evidence=N:ledger tier=A
+extern Shell *TheShell;
+
+namespace _STL
+{
+template <> _Bvector_base<allocator<bool> >::~_Bvector_base()
+{
+	if (_M_start._M_p)
+		freeBlock(_M_start._M_p);
+}
+}
+
+void _bfme_closeAptScreen(const AsciiString &name);
+
+AptScoreScreen::~AptScoreScreen()
+{
+	_bfme_closeAptScreen(AsciiString("AptScoreScreen::~AptScoreScreen"));
+	if (m_mode == 0 && TheShell != 0)
+		TheShell->rva0035BF4C(false);
+	g_00E04914 = 0;
+}
 
 // FUNCTION: BFME2 0x0051CC8D size=249 name=?Rva0051CC8DFormat@@YG?AVAsciiString@@V1@@Z evidence=?:placeholder tier=A
 
@@ -157,8 +223,6 @@ int Rva0051D772Get(void)
 // FUNCTION: BFME2 0x0051DE3D size=1061 name=?CollectGameData@AptScoreScreen@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0051E262 size=85 name=?OpenScreen@AptScoreScreen@@SA_NHH@Z evidence=N:ledger tier=A
-extern AptScoreScreen *g_00E04914;
-
 bool AptScoreScreen::OpenScreen(int mode, AptScoreObjectives *objectives)
 {
 	if (g_00E04914 == 0)

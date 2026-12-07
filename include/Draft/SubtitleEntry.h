@@ -2,15 +2,22 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
-#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
+#include "Common/UnicodeString.h"
 class SubtitleEntry {
+protected:
+  virtual ~SubtitleEntry(); // slot=0x0 mangled=??_GSubtitleEntry@@MAEPAXI@Z
 public:
-  virtual ~SubtitleEntry(); // slot=0x0 target=0x006886F0 mangled=??_GSubtitleEntry@@MAEPAXI@Z
-  virtual void vfunc_0x04(); // slot=0x4 target=0x0003B810 mangled=__purecall
-  virtual void vfunc_0x08(); // slot=0x8 target=0x0003B810 mangled=__purecall
+  virtual void vfunc_0x04();
+  virtual void vfunc_0x08();
+private:
+  UnicodeString m_text;
+  unsigned int m_flags;
+  int m_a;
+  int m_b;
+  int m_c;
+  int m_d;
+  int m_e;
+  bool m_flag;
 };
-#pragma pack(pop)
 // DRAFT STILL NEEDS:
-// - binary allocation size unknown
-// - slot 0x4 target 0x0003B810: no real translatable mangled signature
-// - slot 0x8 target 0x0003B810: no real translatable mangled signature
+// - slot 0x4/0x8 real signatures and member names

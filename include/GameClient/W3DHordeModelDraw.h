@@ -14,6 +14,7 @@ class W3DHordeModelDraw : public W3DScriptedModelDraw
 {
 public:
 	W3DHordeModelDraw(Thing *thing, const ModuleData *moduleData);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;							// 4: 0x00078B38
 	virtual void onDrawableBoundToObject();									// 6: 0x0007A7DD
 
@@ -25,6 +26,10 @@ protected:
 	virtual Bool setModelState(const ModelConditionInfo *newState, Bool arg2, void *arg3);	// 64: 0x0007A847
 	virtual Int slot66();													// 66: 0x000791DD
 	virtual Int slot67(Int count);											// 67: 0x000791E5
+
+	UnsignedByte m_unk0x2E8[4];
+	Int m_unk0x2EC;														// +0x2EC; xfer Int (skipped by a light CRC)
+	UnsignedByte m_unk0x2F0[4];											// +0x2F0; allocation size is 0x2F4
 };
 
 #endif

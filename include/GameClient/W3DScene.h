@@ -11,7 +11,7 @@
 
 class LightClass;
 class MaterialPassClass;
-class W3DDynamicLight;
+#include "GameClient/W3DDynamicLight.h"
 class W3DShroudMaterialPassClass;
 
 class RTS3DScene : public SimpleSceneClass, public SubsystemInterface
@@ -29,9 +29,13 @@ public:
 	virtual void update();
 	virtual void draw();
 
+	void getShadowLightPosition(Vector3 *position);
 	void doRender(CameraClass *camera);
+	Int getCustomPassMode() const { return m_customPassMode; }		// Zero Hour's
+	void setCustomPassMode(Int mode) { m_customPassMode = mode; }	// Zero Hour's
 	void Flush(RenderInfoClass &rinfo);
 	W3DDynamicLight *getADynamicLight();
+	Bool addDynamicLight(RenderObjClass *light);
 
 protected:
 	void renderOneObject(RenderInfoClass &rinfo, RenderObjClass *robj, Int localPlayerIndex, Int flags);
@@ -66,3 +70,33 @@ protected:
 };
 
 typedef char RTS3DSceneSize[(sizeof(RTS3DScene) == 0x818) ? 1 : -1];
+
+// The overlay scene (Zero Hour's class). doRender stores the camera at +0x118 and calls draw through the
+// SubsystemInterface at +0x108.
+class RTS2DScene : public SimpleSceneClass, public SubsystemInterface
+{
+public:
+	RTS2DScene();
+	virtual ~RTS2DScene();
+
+	virtual void Customized_Render(RenderInfoClass &rinfo);
+
+	virtual void init() {}
+	virtual void reset() {}
+	virtual void update() {}
+	virtual void draw();
+
+	void doRender(CameraClass *camera);
+
+protected:
+	UnsignedInt m_unk0x114;						// +0x114
+	CameraClass *m_camera;						// +0x118
+};
+
+// The 3D overlay scene for interface models such as the W3D mouse cursors (Zero Hour's class).
+class RTS3DInterfaceScene : public SimpleSceneClass
+{
+public:
+	RTS3DInterfaceScene();
+	virtual ~RTS3DInterfaceScene();
+};

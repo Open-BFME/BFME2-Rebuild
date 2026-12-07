@@ -16,9 +16,23 @@
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/AIStateMachine.h"
 #include "Common/Coord3D.h"
+#include "GameLogic/AIGuardRetaliate.h"
+#include "GameLogic/AIStates.h"
 
 class Object;
 class PolygonTrigger;
+
+// The guard machine's state IDs (AIGuardRetaliate.h's AI_GUARD_RETALIATE_RETURN and
+// AI_GUARD_RETALIATE_ATTACK_AGGRESSOR share the Return and AttackAggressor values).
+enum
+{
+	AI_GUARD_INNER = 5000,
+	AI_GUARD_IDLE = 5001,
+	AI_GUARD_OUTER = 5002,
+	AI_GUARD_RETURN = 5003,
+	AI_GUARD_GET_CRATE = 5004,
+	AI_GUARD_ATTACK_AGGRESSOR = 5005
+};
 
 class AIGuardMachine : public StateMachine
 {
@@ -114,6 +128,8 @@ protected:
 	virtual const char *GetSnapshotName() const;	// 0x00542E5C
 	virtual void xfer(Xfer *xfer);
 
+	AIGuardMachine *getGuardMachine() const { return static_cast<AIGuardMachine *>(m_machine); }
+
 	ExitConditions m_exitConditions;			// +0x20
 	AIAttackState *m_attackState;				// +0x3C (xfer transfers the state when there is one)
 	Bool m_scanForEnemy;						// +0x40 (Zero Hour name; the ctor clears it)
@@ -129,6 +145,7 @@ public:
 
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00542EAB
+	virtual void xfer(Xfer *xfer);				// shared with the other exit-conditions states
 
 	ExitConditions m_exitConditions;			// +0x20
 	AIAttackState *m_attackState;				// +0x3C
@@ -140,15 +157,27 @@ protected:
 class AIGuardAttackAggressorState : public State
 {
 public:
+	AIGuardAttackAggressorState(StateMachine *machine);	// 0x00542EF4
 	virtual StateReturnType onEnter();
+	virtual void onExit(StateExitType status);			// 0x00542C87
+	virtual StateReturnType update();
 
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00542F3D
+	virtual void xfer(Xfer *xfer);				// shared with the other exit-conditions states
 
 	ExitConditions m_exitConditions;			// +0x20
 	AIAttackState *m_attackState;				// +0x3C
 	Bool m_scanForEnemy;						// +0x40 (restart flag: onEnter clears it and re-enters)
 };
 // SIZE 0x44
+
+// AIGuardPickUpCrateState (SIZE 0x50): ctor 0x00368067's neighbour 0x0036804F calls
+// AIPickUpCrateState's and stores its own table 0x00C6A250.
+class AIGuardPickUpCrateState : public AIPickUpCrateState
+{
+public:
+	AIGuardPickUpCrateState(StateMachine *machine);	// 0x0036804F
+};
 
 #endif

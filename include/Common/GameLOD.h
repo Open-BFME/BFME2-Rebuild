@@ -3,6 +3,10 @@
 #include "Common/GameType.h"
 class AsciiString;
 class OptionPreferences;
+// The texture reduction and mesh cache settings; W3DScene reads the texture reduction.
+extern int LODTextureReduction;
+extern unsigned char LODMeshCacheSetting;
+
 // LOD settings, presets and hardware benchmark profiles.
 // Retail constructor 0x00201EAC locates presets at +0x228;
 // newLODPreset 0x0020202B locates five counts at +0x17AC.
@@ -38,7 +42,23 @@ public:
     int rva00202B6C(AsciiString name);	// The index of a static level name in the six-entry table at VA 0x00DB95F4, else -1
     int getAudioLODIndex(const AsciiString &name); // OptionPreferences::getAudioLOD 0x002E4767 passes the AudioLOD value
     int getStaticGameLODIndex(AsciiString name); // By value (the caller's copy is released at its end)
-    unsigned char m_unk0x0[0x1C8];
+    // The six static-level records at +0x0, 0x4C bytes each, parsed by the static field table.
+    struct StaticInfo
+    {
+        int m_modelLOD; int m_effectsLOD; int m_maxParticleCount;
+        Bool m_useShadowVolumes; Bool m_useShadowDecals; Bool m_useShadowMapping;
+        int m_shadowLOD;
+        Bool m_useTerrainNormalMap; Bool m_useDistanceDependantTerrainTextures;
+        int m_waterLOD;
+        Bool m_showSoftWaterEdge;
+        int m_maxTankTrackEdges; int m_maxTankTrackOpaqueEdges; int m_maxTankTrackFadeDelay;
+        int m_textureReductionFactor;
+        Bool m_showProps;
+        int m_animationDetail; int m_shaderLOD;
+        Bool m_shaderMaterialReplacement; Bool m_useHeatEffects;
+        int m_decalLOD; int m_minParticlePriority; int m_minParticleSkipPriority;
+    };
+    StaticInfo m_staticInfo[6];
     // The five dynamic-level records at +0x1C8, 0x10 bytes each: the table at VA 0x00BE3478 parses MinimumFPS (+0x0),
     // ParticleSkipMask (+0x4), DebrisSkipMask (+0x8) and SlowDeathScale (+0xC) into them.
     struct DynamicInfo { int m_minFPS; int m_particleSkipMask; int m_debrisSkipMask; float m_slowDeathScale; };
@@ -53,7 +73,10 @@ public:
     int m_staticLevel;				// +0x1768 set by rva00202739, which applies the level through rva002022E9 first
     int m_dynamicLevel;				// +0x176C set by rva0020276C, which loads the dynamic record into +0x178C
     int m_audioLevel;				// +0x1770 set by rva00202790 (0 or 1), which tells the audio system
-    unsigned char m_unk0x1774[0x178C-0x1774];
+    unsigned char m_unk0x1774[0x1778-0x1774];
+    int m_unk0x1778;				// +0x1778 W3DView::draw skips the glow passes when it is at most 1
+    unsigned char m_unk0x177C[0x1788-0x177C];
+    int m_unk0x1788;				// +0x1788 GetLODIndex reads it as a one-based level
     int m_currentMinFPS;			// +0x178C zeroed by rva00202633
     int m_currentParticleSkipMask;	// +0x1790 the level record ParticleSkipMask
     int m_unk0x1794;				// +0x1794 zeroed by rva00202633
@@ -68,13 +91,14 @@ public:
     Int m_idealDetailLevel;			// +0x17C4, AptOptions warns above this level at 0x00518FEA.
     unsigned char m_unk0x17c8[0x10];
     int m_cpuFreq; // 0x002026A0 compares +0x17D8 with +0x17F0.
-    unsigned char m_unk0x17dc[0x14];
+    unsigned char m_unk0x17dc[0x10];
     int m_reallyLowMHz;
+    int m_audioLowMHz;
 };
 typedef char GameLOD_presets_offset[(offsetof(GameLODManager,m_lodPresets)==0x228)?1:-1];
 typedef char GameLOD_counts_offset[(offsetof(GameLODManager,m_numLevelPresets)==0x17ac)?1:-1];
 typedef char GameLOD_cpu_offset[(offsetof(GameLODManager,m_cpuFreq)==0x17d8)?1:-1];
-typedef char GameLOD_threshold_offset[(offsetof(GameLODManager,m_reallyLowMHz)==0x17f0)?1:-1];
+typedef char GameLOD_threshold_offset[(offsetof(GameLODManager,m_audioLowMHz)==0x17f0)?1:-1];
 
 extern GameLODManager *TheGameLODManager;	// VA 0x00DFE144 (the map has no name; OptionsMenu.cpp declares it the same way)
 

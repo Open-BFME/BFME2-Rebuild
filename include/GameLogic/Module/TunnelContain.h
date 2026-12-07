@@ -104,7 +104,7 @@ class TunnelContain : public HordeGarrisonContain
 {
 public:
 	// Its own primary-table slots after HordeGarrisonContain's, from table 0x00847740 (34 slots):
-	virtual Object *tunnelSlot32(Int arg);									// 32: 0x0047DEE1, the first contained object whose horde interface accepts arg
+	virtual HordeContainInterface *tunnelSlot32(const Object *unit);			// 32: 0x0047DEE1, the first contained object's horde interface with a spot for unit
 	virtual ContainmentListView tunnelSlot33();								// 33: 0x0047DD0F
 	TunnelContain(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
@@ -116,10 +116,12 @@ public:
 	virtual Bool isImmuneToClearBuildingAttacks() const { return true; }
 	virtual Int getContainMax() const;			// Forwards to the controlling player's tunnel tracker (Player +0x2E8)
 	virtual ContainmentListView getList();		// 0x0047DE12: ContainModuleInterface slot 70 (the primary-this twin at 0x0047DD0F is not a table entry we write)
-	virtual UnsignedInt getCount(bool);			// 0x0047DDD9: ContainModuleInterface slot 69; ignores its argument and asks the tracker for the full count
+	virtual UnsignedInt getCount(const ObjectFilter *filter);			// 0x0047DDD9: ContainModuleInterface slot 69; ignores its argument and asks the tracker for the full count
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
 	virtual void addToContainList(Object *obj);	// ContainModuleInterface slot 40 (this at +0x20); the controlling player's tunnel tracker takes it
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// Slot 68 (the map spells the callback (void *, void *))
+	virtual void removeFromContain(Object *obj, Bool exposeStealthUnits);	// Slot 41
+	virtual Bool containSlot58(Int object);	// Slot 58: whether the object (as an int) is in the tracker's list
 	virtual void removeAllContained(Bool exposeStealthUnits);	// Slot 42 (the map spells the argument Int)
 	virtual void onDelete();	// The base's, then rva0047DF81
 	virtual void onContaining(Object *obj, Bool wasSelected);	// 0x0047DB95 (the map names it bfmeGoBPC, a placeholder; this is ContainModuleInterface slot 22)

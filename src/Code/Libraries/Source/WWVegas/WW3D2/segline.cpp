@@ -4,7 +4,6 @@
 #include "WW3D2/SegLineRendererClass.h"
 #include "WW3D2/SegmentedLineClass.h"
 #include "WWMath/SphereClass.h"
-#include "WW3D2/SegmentedLineClass.h"
 #include "WW3D2/WW3D.h"
 #include "WWMath/LineSegClass.h"
 #include "WW3D2/RayCollisionTestClass.h"

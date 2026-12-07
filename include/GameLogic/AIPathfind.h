@@ -20,6 +20,7 @@ struct ICoord2D;
 struct TCheckMovementInfo;
 class Weapon;
 class Pathfinder;
+class Vector3;
 class Bridge;
 class Xfer;
 #include <stddef.h>
@@ -38,7 +39,8 @@ enum PathfindLayerEnum
 {
 	LAYER_INVALID = 0,
 	LAYER_GROUND = 1,
-	LAYER_LAST = 15
+	LAYER_LAST = 15,
+	LAYER_RAMP = 16	// TerrainLogic::getLayerForDestination answers it for a point Pathfinder::IsPointOnRamp accepts
 };
 
 // PathfindServicesInterface: Pathfinder's primary base. The table at VA
@@ -106,10 +108,14 @@ typedef char PathfindRequestRingSize[(sizeof(PathfindRequestRing) == 0x808) ? 1 
 // Wall layers: 17..64 (0x002E6E8A; IsPointOnWall 0x002E940F treats any layer
 // above 16 as a wall and GetWallHeight 0x002EF68C calls this).
 Bool isWallLayer(Int layer);
+Bool Rva001E3679(Int layer);
+ICoord2D *Rva002E7875WorldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
 
 // A cell's world position (0x002E79A8): the cell's centre (or near corner when
 // centerInCell is false) at the terrain or layer height.
 Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum layer);
+// The same for a cell that holds an info block: its coordinates and its own layer.
+Coord3D cellToWorld(Bool centerInCell, const PathfindCell *cell);
 
 // Line-walk callback objects. Zero Hour's iterateCellsAlongLine calls a
 // CellAlongLineProc with a void* user block; BFME 2 makes the walk a member
@@ -159,6 +165,37 @@ struct PathfindMoveCheck
 };
 typedef char PathfindMoveCheckSize[(sizeof(PathfindMoveCheck) == 0x10) ? 1 : -1];
 
+// Zero Hour's movement-check block: the cell and the mover's footprint going
+// in, what checkForMovement found coming out. BFME 2 adds the ignored
+// obstacle and a copy of the mover's PathfindMoveCheck.
+struct TCheckMovementInfo
+{
+	TCheckMovementInfo();
+	// Input
+	ICoord2D cell;
+	PathfindLayerEnum layer;
+	Int radius;
+	Bool centerInCell;
+	Bool considerTransient;
+	UnsignedInt acceptableSurfaces;
+	ObjectID ignoreObstacleID;
+	PathfindMoveCheck moveCheck;
+	// Output
+	Int allyFixedCount;
+	Bool enemyFixed;
+	Bool allyMoving;
+	Bool allyGoal;
+	Int blocked;					// nonzero refuses the cell outright
+};
+typedef char TCheckMovementInfoSize[(sizeof(TCheckMovementInfo) == 0x38) ? 1 : -1];
+typedef char TCheckMovementInfoMoveCheck[(offsetof(TCheckMovementInfo, moveCheck) == 0x1C) ? 1 : -1];
+
+// Zero Hour's getRadiusAndCenter: the mover's footprint in cells, halved, and
+// whether it is centred in a cell (an odd footprint).
+void getRadiusAndCenter(const Object *obj, Int *iRadius, Bool *center);
+// The mover's footprint in cells (at least one).
+Int getCellDiameter(const Object *obj);
+
 // AdjustFlingDestination's walk block (the wrapper 0x002EB4A0, the walk
 // 0x002E85AD with the test inline; retail keeps the out-of-line test 0x002E7D6D
 // and constructor 0x002E7D3F as well, so both are ordinary out-of-line members): stops on an impassable cell, a cell the
@@ -206,6 +243,8 @@ struct TightenPathStruct			// cellCallback 0x002F600C; TightenPath 0x002FC95E
 struct GroundPathPassableStruct			// cellCallback 0x002E93A7; IsGroundPathPassable 0x002EF663
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Pathfinder *m_pathfinder;		// +0x00
+	Int m_diameter;				// +0x04 the footprint the walked cells must keep fitting
 };
 struct GroundPathPositionStruct			// cellCallback 0x002E7B29; AdjustGroundPathPosition 0x002EDFBD
 {
@@ -248,10 +287,13 @@ public:
  void reset(); // 0x002F462C (Zero Hour name; AI::reset calls it first)
  int GetGroundLayer(const Coord3D *);
  bool rva002EDFF9(Object *,Coord3D *);
+	// (map placeholder name; Zero Hour's checkDestination, counting) whether the object's footprint fits on the cell,
+	// counting in allyCount the allies whose goal is in it and, three each, the allies present.
+	Bool rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell, Int *allyCount);
 	Int moveToFirstGroundCellOffWall(Coord3D *position, const Coord3D *towards);	// 0x002EE96B: walks the ground cells from *position towards *towards (0x002EB675, GroundCellCenterStruct) and on success stores the first cell centre off the wall layers into position x and y; map row ?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z (an address spelling)
  bool AdjustDestination(Object *,const LocomotorSet &,Coord3D *,const Coord3D * = 0);
  // Reachability test FlammableUpdate's flee scan asks (0x0023E1D0 family).
- bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,int);
+ bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,const LocomotorSet *);
  // Re-settles an object's pathfind layer (PhysicsBehavior::update 0x0039114B).
  void AdjustLayer(Object *obj);
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);
@@ -268,7 +310,11 @@ public:
 	void SetBridgeStateRepaired(Int, Bool);	// 0x002e7205 N:ledger
 	Bool IsValidMovementTerrain(PathfindLayerEnum, const Locomotor *, const Coord3D *);	// 0x002e7296 N:ledger
 	void SetDebugPathPosition(const Coord3D *);	// 0x002e74b5 N:ledger
+	Path *getDebugPath();	// (Zero Hour's name; folded): returns +0x58
+	const Coord3D *getDebugPathPosition();	// (Zero Hour's name; folded): the address of +0x4C
 	Bool IsPointOnRamp(const Coord3D *);	// 0x002e757d N:ledger
+	Bool rva002E9442(const Vector3 &from, const Vector3 &to, Vector3 *pos);	// map placeholder name; TerrainLogic::pickBridge falls back to it
+	PathfindLayerEnum rva002ED236(Object *obj, Coord3D pos);	// map placeholder name; TerrainLogic::getLayerForDestination asks it for a ground destination
 	void clip(Coord3D *, Coord3D *);	// 0x002e75a3 N:ledger
 	void AdjustMeleeOffset(Object *, Object *, Coord3D *);	// 0x002e8c6e N:ledger
 	void NewMap();	// 0x002e8daa N:ledger
@@ -335,6 +381,14 @@ public:
 	void TightenPath(Object *, const LocomotorSet &, Coord3D *, const Coord3D *);	// 0x002fc95e N:ledger
 	Path * FindPath(Object *, const LocomotorSet &, const Coord3D *, const Coord3D *, Bool *);	// 0x002fd344 N:ledger
 	static void classifyMapCell(Int, Int, PathfindCell *);	// 0x0052e11a N:ledger
+	void setTriggerAreaFlag18(PolygonTrigger *area, Bool set);
+	void classifyFence(Object *fenceObject, Bool insertFence);
+	Bool classifyWallMapCell(Int x, Int y, PathfindCell *cell, PolygonTrigger *polygon, Int layer, Bool insert);
+	void rva0052E914(Int i, Int j, PathfindCell *cell, Bridge *bridge, Bool update, PathfindCell *otherCell, Real otherHeight);
+	void updateBridge(Bridge *bridge, Bool update);
+	void updateLayersAndBridges();
+	void updateZones();					// reclassifies the bridge and wall layers when either is dirty, then lets the zone manager update
+	PathfindLayerEnum getLayerForPosition(Object *obj, Coord3D pos);
 	void ClassifyWall(Object *, Bool);	// 0x0052f63f N:ledger
 
 protected:
@@ -355,6 +409,8 @@ public:
 	// World position to grid cell (0x002E7875, cdecl: every line walk's
 	// Coord3D form calls it with centerInCell true and passes the result on).
 	static ICoord2D *worldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
+	ICoord2D worldToClampedCell(Bool centerInCell, const Coord3D *pos);	// worldToCell clamped to m_extent
+	PathfindCell *getClampedCell(PathfindLayerEnum layer, const Coord3D *pos);	// getCell at the clamped cell
 	Bool validMovementPosition(const PathfindMoveCheck *check, PathfindCell *cell);	// 0x002E6DC4 (Zero Hour's role; the map files it under a placeholder class, but every caller passes the Pathfinder in ecx)
 
 	// Line walks (Zero Hour names; see the callback structs above). The
@@ -386,7 +442,11 @@ public:
 	Bridge *m_bridgeList;					// +0x5C (provisional; IsPointOnRamp walks it)
 	PathfindLayer m_layers[LAYER_LAST + 1];			// +0x60
 	PathfindZoneManager m_zoneManager;			// +0x460
-	UnsignedByte m_unk0x1BEA4[0x1BFBC - (0x460 + sizeof(PathfindZoneManager))];	// zone manager tail and gap
+	UnsignedByte m_unk0x1BEA4[0x10];
+	Bool m_bridgesDirty;
+	Bool m_wallsDirty;
+	UnsignedByte m_unk0x1BEB6[6];
+	Real m_wallLayerHeights[64];
 	AsciiString m_unk0x1BFBC[64];				// +0x1BFBC
 	Int m_unk0x1C0BC[64];					// +0x1C0BC cleared by the ctor
 	UnsignedInt m_unk0x1C1BC;				// +0x1C1BC

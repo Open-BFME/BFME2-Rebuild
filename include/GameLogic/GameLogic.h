@@ -21,6 +21,7 @@
 #ifndef BFME2_GAMELOGIC_H
 #define BFME2_GAMELOGIC_H
 
+#include <set>
 #include "Common/GameType.h"
 #include "Common/Snapshot.h"
 #include "Common/STLTypedefs.h"
@@ -33,10 +34,12 @@
 #include "Common/SubsystemInterface.h"
 
 class Object;
+class UnicodeString;
 class Drawable;
 class CommandButton;
 class Xfer;
 class GameMessage;
+class MemoryReadFile;
 class InvisibilityManager;
 class LoadScreen;
 class WindowLayout;
@@ -65,7 +68,13 @@ typedef _STL::list<Object *, FreelistAllocator<Object *> > ObjectPointerList;
 class DOTManager
 {
 public:
+	virtual void DoXfer(Xfer *xfer);	// slot 3, 0x0043B920
+	void rva0043B278(ObjectID id, Int type);	// 0x0043B278
+	void rva0043B2A4Clear(ObjectID id, Int type);	// 0x0043B2A4
 	UnsignedInt rva0043B72D(Int objectID);	// 0x0043B72D
+
+private:
+	_STL::set<Int> m_objects;	// +0x04
 };
 
 // One object table-of-contents record: a template name and the short ID a save file uses
@@ -77,6 +86,18 @@ struct ObjectTOCEntry
 	UnsignedShort id;
 };
 typedef _STL::list<ObjectTOCEntry> ObjectTOCList;
+
+// One slot of GameLogic's per-player leave bookkeeping (eight slots, indexed by player).
+struct PlayerLeaveStatus
+{
+	Int m_unk0;				// +0x00 cleared by the reset
+	Int m_unk4;				// +0x04 cleared by the reset
+	Int m_unk8;				// +0x08 cleared by the reset
+	Int m_unkC;				// +0x0C cleared by the reset
+	Bool m_flag;				// +0x10 set by the reset, cleared by setPlayerLeaveStatus
+	Int m_value;				// +0x14 255 after the reset
+	AsciiString m_name;			// +0x18
+};
 
 class GameLogic : public SubsystemInterface, public Snapshot
 {
@@ -99,6 +120,10 @@ protected:
 	virtual void xfer(Xfer *xfer);			// slot 3, 0x0024797E
 
 public:
+	void clear();				// 0x0023D2D8
+	void sendEndSessionMsg();		// 0x0023D29F
+	void setPlayerLeaveStatus(Int playerIndex, const AsciiString &name, Int value);	// 0x0023D1A5
+	PlayerLeaveStatus *getPlayerLeaveStatus(Int playerIndex);	// 0x0023D1E3
 	void rva0023D17D();			// 0x0023D17D (the map has no better name; Network::init and startNewSession call it)
 	Object *findObjectByID(ObjectID id) throw();	// 0x00049DC5; callers call it out of line
 	void removeObjectFromLookupTable(Object *obj);	// 0x00240144 (Object::setID)
@@ -111,6 +136,7 @@ public:
 	void destroyObject(Object *obj);	// 0x00242C09
 	void destroyAllObjectsImmediate();	// 0x00243B52
 	void rva00240EBC();	// 0x00240EBC (s05: calls Object::rva00295F05(true) on each +0x164 entry, then clears it)
+	Bool rva00200084();	// 0x00200084 (map: placeholder host): queried by RankInfo::getFactionValue 0x00200157; not written yet
 	Bool rva002034E9() const;	// 0x002034E9 (map: placeholder host): false only when +0x114 == 3 and 0x0023C6A4 says no; Player::usesRankLevelLimitOverride 0x002A9F53 tail-calls it
 	void sendObjectDestroyed(Object *obj);	// 0x0023CD67
 	void bindObjectAndDrawable(Object *obj, Drawable *draw);	// 0x0023CD4A
@@ -118,6 +144,7 @@ public:
 	void deselectObject(Object *obj, UnsignedInt playerMask, Bool affectClient);	// 0x0023C9F8
 	void processCommandList();		// 0x0023CAA3
 	UnsignedInt getCRC(Int mode);		// 0x0023CB2C
+	void ProcessCRC(UnsignedInt crc, Int playerIndex, UnsignedInt frame, GameMessage *msg, Bool forced, MemoryReadFile *stream);
 	UnsignedByte isGamePaused();		// 0x0023CD97, returns m_gamePaused
 	Bool isInMultiplayerGame();		// 0x00042235
 	void lastHeardFrom(Int playerId);	// 0x0023CF1C
@@ -155,8 +182,15 @@ public:
 	Bool rva00085124();			// 0x00085124, mode 4-or-7 predicate
 	Bool rva001DCD1C();			// 0x001DCD1C
 	void rva0023CD9E(Bool paused, Int mode, Bool affectInput);	// 0x0023CD9E
+	Int rva0023CAD9();			// 0x0023CAD9, post-increments +0x10C
+	bool rva0023CEE5();			// 0x0023CEE5
+	void rva0023CF3F();			// Zero Hour's testTimeOut
+	void enable();				// Zero Hour's timeOutGameStart
+	void rva0023CF8B();			// Zero Hour's initTimeOutValues
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
+	void rva0023D30F(Int request, Int kind, UnicodeString *fileName);	// (the save/load screen's save and load requests)
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
+	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
 
 	UnsignedInt getFrame() const { return m_frame; }
 	Bool getCommandButtonOverride(const AsciiString &commandSetName, Int slot, const CommandButton **button);	// looks up (slot, command set name) in the override tree at +0x24 and hands back its CommandButton
@@ -171,6 +205,7 @@ public:
 	Int getGameMode() const { return m_gameMode; }
 	Bool isWarOfTheRingGame() const;	// 0x00210C66: +0x114 == 1 || +0x114 == 2 (the two War of the Ring campaign kinds; AptQuitMenu 0x0051AFF9, 0x0051B04A)
 	void enterFPMode();	// 0x000421FD (FPModeScope constructor 0x0004224C)
+	void dec();	// 0x00042212: drops the FP-mode nesting count taken by enterFPMode
 	void setPlayerQuitStatus(Int slot, Int status);	// 0x0023D201: records why a player slot left and the frame it happened on (Network::vslot98 0x0025E20F)
 	void updateObjectsChangedTriggerAreas() { m_frameObjectsChangedTriggerAreas = m_frame; }
 
@@ -249,12 +284,16 @@ public:
 	InvisibilityManager *m_manager178;	// +0x178
 	Int m_unk0x17C;				// +0x17C
 	UnsignedInt m_frameObjectsChangedTriggerAreas; // +0x180 Object::initObject 0x002934E7 stores the frame
-	unsigned char m_unk0x184[0x30];		// +0x184 a class with ctor 0x0040E039 (the +0x184 forwarders' target)
+	unsigned char m_unk0x184[0xC];		// +0x184 a class with ctor 0x0040E039 (the +0x184 forwarders' target) spans +0x184..+0x1B3
+	Bool m_unk0x190;				// +0x190 set: every drawable bound to an object takes the indicator colour below
+	unsigned char m_unk0x191[3];
+	Int m_unk0x194;				// +0x194 that indicator colour
+	unsigned char m_unk0x198[0x1C];
 	Int m_unk0x1B4;				// +0x1B4
 	WindowLayout *m_background;		// +0x1B8 window cleanup 0x00376D49 owns it
 	Bool m_backgroundPending;		// +0x1BC
 	ObjectTOCList m_objectTOC;		// +0x1C0 template name -> save-file ID (addTOCEntry 0x00245F14 pushes {name, id}; xferObjectTOC 0x00245F79)
-	unsigned char m_unk0x1C4[8 * 0x1C];	// +0x1C4 eight 0x1C-byte records (eh vector ctor)
+	PlayerLeaveStatus m_playerLeaveStatus[8];	// +0x1C4 (eh vector ctor)
 	Int m_unk0x2A4;				// +0x2A4 (2 in the ctor)
 };
 // SIZE 0x2A8

@@ -73,7 +73,7 @@ class CommandIDHistory
 {
 public:
 	CommandIDHistory();										// 0x004D13EA
-	void *rva004D04C9();									// (the map has no better name; disconnectPlayer calls it for the router's history)
+	CommandIDHistory *rva004D04C9();									// (the map has no better name; disconnectPlayer calls it for the router's history)
 	void rva004D1EB1(UnsignedShort commandID);				// (clears the twenty bits around the id ahead of a new one; accept calls it; the map has no better name)
 	Int rva000D43D0();										// 0x000D43D0 (folded zero-returning stub called by Network::vslotF4)
 	Bool accept(UnsignedShort commandID, UnsignedInt frame);	// 0x004D2164 (true when the id is new; false for a repeat)
@@ -118,6 +118,7 @@ public:
 	Bool IsFrameAcked(UnsignedInt frame);
 	Bool areAllQueuesEmpty();
 	Bool rva004CF3E1();
+	void clearLeaveRequestTime();							// 0x004CF406 (zeroes +0x12130)
 	Bool isPacketRouter();									// 0x004CF9CD
 	Bool areFrameCommandsComplete(UnsignedInt frame, Bool debugSpewage);	// 0x004CF799
 	void setFrameGrouping(UnsignedInt grouping);

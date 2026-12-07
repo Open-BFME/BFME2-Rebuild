@@ -24,6 +24,7 @@
 #include "Common/LANPreferences.h"
 #include "GameClient/GameSorter.h"
 #include "Common/UnicodeString.h"
+#include "GameClient/AptWindowLink.h"
 
 class LANGameInfo;
 // The window manager object keeps the Apt screen switch state at +0x31C (the map names no layout for it).
@@ -31,18 +32,6 @@ struct AptWindowManagerFields
 {
 	unsigned char m_pad[0x31C];
 	int m_x31C;
-};
-
-// A link from the lobby to a window it watches (table VA 0x0083DFA8: slot 1 0x0031455E links a target, slot 2 0x00314581 unlinks it).
-class AptWindowLink
-{
-public:
-	virtual void slot0();								// 0x00444067
-	virtual void Link(GameWindow *target);				// slot 1, 0x0031455E
-	virtual void Unlink();								// slot 2, 0x00314581
-
-	int m_x04;											// +0x04
-	GameWindow *m_target;								// +0x08: the linked window
 };
 
 class AptLanLobby : public _bfme_AptGameWindow, public MpGameSetupOwner
@@ -60,11 +49,13 @@ public:
 	virtual void slot18(bool, int);					// owner slot 18, 0x004441C5: moves to state 12 and asks the LAN to start the game or accept
 	virtual unsigned char MPOwnerValidatGameInfo(int);	// slot 14, 0x00444208
 	// The MpGameSetupOwner overrides (table VA 0x00C3E098; the bodies never touch `this`).
+	virtual void saveRules();						// slot 2, 0x00444279
 	virtual bool MpOwnerOnReadyChecked(bool);			// slot 3, 0x00444240
 	virtual bool MpOwnerSelectColor(GameSlot *, int);	// slot 4, 0x004454A1
 	virtual bool MpOwnerSelectHandicap(GameSlot *, int);	// slot 5, 0x00444AC3
 	virtual bool MpOwnerSelectHero(GameSlot *);		// slot 6, 0x004456B8
 	virtual bool MpOwnerSelectMap(const AsciiString &);	// slot 7, 0x00444F9C
+	virtual bool MpOwnerSelectStrategicScenario(int);	// slot 8, 0x0044440C
 	virtual bool MpOwnerSelectPlayer(GameSlot *, SlotState, const UnicodeString &);	// slot 9, 0x00444B90
 	virtual bool MpOwnerSelectPlayerTemplate(GameSlot *, int);	// slot 10, 0x004455B2
 	virtual bool MpOwnerSelectStartPosition(GameSlot *, int);	// slot 11, 0x00444CA4
@@ -82,6 +73,7 @@ public:
 	void CancelMenu(void);
 	int GetValidSelectedGameInfo();					// The selected game when TheLAN accepts it, else 0
 	void rva004443E7(void);
+	void OnGameJoin();								// 0x00446A1C (LANAPI::OnGameJoin calls it on the open lobby screen when the join succeeded)
 	void OnGameCreate();								// (LANAPI::OnGameCreate calls it on the open lobby screen when the game was created; the map holds the row on the placeholder class Rva004469D1Receiver; Open-BFME-1's AptLanLobby has the same name)
 	void refreshSetupBusy(bool enable);				// 0x0044446D (the map spells it rva0044446D@Rva004469D1Receiver): enable asks the setup panel to start for a guest, else marks it busy
 	void InitGadgets(const char *, void *, GameWindow *);	// Binds the custom games list and the player name entry
@@ -94,6 +86,7 @@ public:
 	void rva00444EC8();								// LANAPI::OnHostLeave calls it on the open lobby
 	void rva00445E3E(LANGameInfo *games);			// LANAPI::OnGameList hands the lobby the game list
 	void rva00444462();								// 0x00444462 (LANAPI::OnGameOptionsPacked calls it on the open lobby)
+	void refreshSlotList();							// Empty in retail (folds to the shared bare ret); LANAPI::OnAccept calls it for each slot it passes
 
 	AptMpGameSetup m_setup;							// +0x288
 	GameSorter m_sorter;							// +0x668
@@ -110,10 +103,13 @@ public:
 	bool m_flag6C0;									// +0x6C0
 	unsigned char m_pad6C1[3];
 private:
+	bool rva004467AC();
 	static AptLanLobby *s_instance;					// VA 0x00E03354: the open lobby screen (ledger name ?s_instance@AptLanLobby@@0PAV1@A)
 	friend class LANAPI;
 	friend void Rva00444525Init(void);				// 0x00444525: opens LanLobby.apt unless a lobby is already open
 	friend void Rva00444040Enable(void);			// 0x00444040: enables the window manager while a lobby is open
+	friend void Rva00248D84Enable(void);			// enables the setup panel of the open lobby, else the shell's
+	friend void Rva00248E98Enable(void);			// refreshes the open lobby when the current game is set up
 };
 typedef char AptLanLobbySizeCheck[sizeof(AptLanLobby)==0x6C4 ? 1 : -1];
 

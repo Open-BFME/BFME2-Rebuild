@@ -4,12 +4,63 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
+#include "Common/Coord2D.h"
+#include "GameClient/Display.h"
+#include "GameClient/View.h"
+#include "GameClient/Shell.h"
+#include "GameLogic/GameLogic.h"
+
 // FUNCTION: BFME2 0x0025C0FF size=53 name=?rva0025C0FF@Display@@UAEXXZ evidence=X:proven (vtable+caller-this-common-base) tier=B hypothesis:mm1-neighbour-pointers-mixed
+void Display::rva0025C0FF()
+{
+	View *view = m_viewList;
+	while (view) {
+		View *next = view->getNextView();
+		::delete view;
+		view = next;
+	}
+	m_viewList = NULL;
+}
 // FUNCTION: BFME2 0x0025C134 size=25 name=?rva0025C134@Display@@UAEXPAVView@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void Display::rva0025C134(View *view)
+{
+	m_viewList = view->slot151(m_viewList);
+}
 
 // FUNCTION: BFME2 0x0025C14D size=62 name=?rva0025C14D@Display@@UAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Display::rva0025C14D()
+{
+	if (TheGameLogic->rva00085124() && TheShell->isShellMapOn())
+		return;
+
+	for (View *view = m_viewList; view; view = view->getNextView()) {
+		view->slot94();
+	}
+}
 
 // FUNCTION: BFME2 0x0025C18B size=173 name=?rva0025C18B@Display@@UAEXPAURva0025C18BCoord@@0@Z evidence=?:placeholder tier=B hypothesis:Z
+void Display::rva0025C18B(const Coord2D *origin, const Coord2D *size)
+{
+	for (View *view = m_viewList; view; view = view->getNextView()) {
+		Int width = view->getWidth();
+		Int height = view->getHeight();
+		Int x;
+		Int y;
+		view->getOrigin(&x, &y);
+		view->setWidth((Int)size->x);
+		view->setHeight((Int)size->y);
+		view->setOrigin((Int)origin->x, (Int)origin->y);
+		view->slot94();
+		view->setWidth(width);
+		view->setHeight(height);
+		view->setOrigin(x, y);
+	}
+}
 
 // FUNCTION: BFME2 0x0025C238 size=34 name=?rva0025C238@Display@@UAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Display::rva0025C238()
+{
+	for (View *view = m_viewList; view; view = view->getNextView())
+		view->slot95();
+}
 

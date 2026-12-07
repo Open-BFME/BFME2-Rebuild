@@ -42,16 +42,15 @@ extern "C" double __cdecl fabs(double);
 #include "Common/RandomValue.h"
 #include "GameLogic/TerrainLogic.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/wwmath.h"
 #include "GameLogic/GameLogic.h"
 
 // The element vector's destructor releases +0x20 through the game allocator
 // directly (retail 0x003908C2), not through the CRT import: take <stdlib.h>
 // without dllimport.
-#define _CRTIMP
 #include <stdlib.h>
 #include <math.h>
 namespace PhysicsCRT { extern "C" __declspec(dllimport) double __cdecl ceil(double); }
-#undef _CRTIMP
 
 #include <string.h>
 
@@ -135,7 +134,6 @@ void PhysicsBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
 	parse.add(PhysicsBehaviorModuleDataFieldParse, 0);
 }
 
-
 template<class T> inline const T &physicsRefMax(const T&lhs,const T&rhs){return lhs>rhs?lhs:rhs;}
 bool PhysicsBehavior::calcFlightPath(bool recalc,float maxHeight)
 {
@@ -164,8 +162,7 @@ bool PhysicsBehavior::calcFlightPath(bool recalc,float maxHeight)
   firstHeight*=maxHeight;secondHeight*=scale*maxHeight;
   if(physicsFlightData->m_curveFlattenMinDist>0.0f){
    Vector3 delta;delta.X=cp[3].x-cp[0].x;delta.Y=cp[3].y-cp[0].y;delta.Z=cp[3].z-cp[0].z;
-   volatile float &distanceSquared=maxHeight; distanceSquared=delta.Length2();
-   volatile float distance=(float)sqrt((double)distanceSquared);
+   float distance=delta.Length();
    float factor=distance/physicsFlightData->m_curveFlattenMinDist;if(factor>1.0f)factor=1.0f;
    cp[1].z=firstPct*(cp[3].z-cp[0].z)+cp[0].z;
    float z2=(cp[3].z-cp[0].z)*secondPct+cp[0].z;
@@ -228,7 +225,6 @@ void PhysicsBehavior::rva00390557(const Coord3D *where, Real strength, Real valu
 		setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
 	}
 }
-
 
 UpdateSleepTime PhysicsBehavior::rva00390601()
 {
@@ -304,7 +300,6 @@ DisabledMaskType PhysicsBehavior::getDisabledTypesToProcess() const
 	return DisabledMaskType(DisabledMaskType::kInit, 4);
 }
 
-
 // Retail releases the element buffer through the game's own deallocator at
 // 0x00030830, an out-of-line function the compiler cannot see through, so the
 // destructor keeps an unwind state across the free.
@@ -346,7 +341,6 @@ Xfer *Rva00390911XferCoordVector(Xfer *xfer, _STL::vector<Coord3D> *vec)
 	}
 	return xfer;
 }
-
 
 void PhysicsBehavior::consume(void *forceArg, Int source, Int weapon)
 {
@@ -402,7 +396,6 @@ void PhysicsBehavior::consume(void *forceArg, Int source, Int weapon)
 		speed = minSpeed;
 	rva00390557(&dest, peak, speed, source, weapon);
 }
-
 
 // Drops the element list and the pending force, then either settles the object
 // on the ground (condition 3*32+26 and a falling kill) or parks the module,
@@ -505,7 +498,6 @@ void PhysicsBehavior::rva00390E61(Bool skipWake)
 	m_bfme5E = true;
 }
 
-
 void PhysicsBehavior::rva00390FAF()
 {
 	if ((UnsignedInt)((const Coord3D *)m_elements.end() - (const Coord3D *)m_elements.begin()) <= 0)
@@ -547,7 +539,6 @@ void PhysicsBehavior::rva00390FAF()
 	}
 	rva00390CCA(true);
 }
-
 
 UpdateSleepTime PhysicsBehavior::update()
 {

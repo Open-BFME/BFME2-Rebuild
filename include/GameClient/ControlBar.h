@@ -1,7 +1,9 @@
 #pragma once
 #include <stddef.h>
+#include <vector>
 #include "Common/SubsystemInterface.h"
 #include "Common/ICoord2D.h"
+#include "Common/STLTypedefs.h"
 
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // The command option bit names (retail VA 0x00DBFB68, 32 names and NULL; one copy, in
@@ -116,6 +118,15 @@ struct PopulateInvButtonData {
     Object *transport;
 };
 class ControlBar;
+#if defined(_STLPORT_VERSION)
+// The command set table hashes names case-sensitively (unlike rts::hash<AsciiString>, which lowercases first)
+// and compares them with the default equality; retail keeps the hash call out of line.
+struct CommandSetNameHash
+{
+	size_t operator()(const AsciiString &name) const { return _STL::__stl_hash_string(name.str()); }
+};
+typedef _STL::hash_map<AsciiString, CommandSet *, CommandSetNameHash, _STL::equal_to<AsciiString> > CommandSetHashMap;
+#endif
 struct PopulateButtonInfo {
     Object *source;
     int buttonIndex;
@@ -171,6 +182,7 @@ public:
     static void parseCommandButtonDefinition(INI *);
     static void parseCommandSetDefinition(INI *);
 
+    void onDrawableSelected(Drawable *);
     void onDrawableDeselected(Drawable *);
     void updateRadarAttackGlow();	// 0x0031AEFF
     unsigned char loadCommandIniFiles(INI *ini, int loadType);	// 0x0031B4D6 (role name): the three INI files in Data\INI
@@ -187,17 +199,17 @@ public:
     void rva0031AE93(int *, int *);
     void rva0031AEAE(int *, int *);
     void rva0031AEC9();
-    CommandSet *rva0031B05B(CommandSet *);
+    CommandSet *newCommandSetOverride(CommandSet *);
     void rva0031B1BC(const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *);
     void rva0031B210();
     void onPlayerRankChanged(const Player *);	// 0x0031B5A3 (Zero Hour's name)
     void rva0031BAB1();
     void rva0031BAC3(Player *);
     void rva0031D230();
-    void rva0031D61E(const AsciiString *);
+    void cacheCommandSetImages(const AsciiString *);
     void rva0031D64F();
     bool rva0031E068(Player *, int);
-    CommandSet *rva0031E8D5(const AsciiString &, int);
+    CommandSet *newCommandSet(const AsciiString &, int);
     void rva00405D77();
     CommandSet *rva00406D95(const AsciiString &);
     void rva004C1B60(GameWindow *, void *);
@@ -228,7 +240,11 @@ public:
     bool m_uiDirty;                                     // +0x28 (UIDirty)
     unsigned char field29[0x3];
     CommandButton *m_commandButtons;                    // +0x2C list head (links at CommandButton +0x18)
-    unsigned char m_videoMap[0x14];                     // +0x30 hash_map<int, ?> (constructor 0x0031E92D); element type unresolved
+#if defined(_STLPORT_VERSION)
+    CommandSetHashMap m_commandSetMap;                  // +0x30 every CommandSet by name (constructor 0x0031E92D)
+#else
+    unsigned char m_commandSetMapStorage[0x14];         // +0x30
+#endif
     ControlBarSchemeManager *m_schemeManager;           // +0x44
     GameWindow *m_contextParent[9];                     // +0x48
     Drawable *m_currentSelectedDrawable;                // +0x6C
@@ -266,8 +282,8 @@ public:
     int m_commandButtonBorderSystemColor;               // +0x224
     int m_commandButtonBorderAlteredColor;              // +0x228 (a fifth colour)
     int field22C;                                       // +0x22C command bar border colour (getBorderColor; 0x64000000 after construction)
-    unsigned char m_unk0x230[0xC];                      // +0x230 vector (allocator-tagged constructor 0x00211E58); element type unresolved
-    unsigned char m_retiredCommandButtons[0xC];         // +0x23C vector of CommandButton * (removeCommandButton pushes with 0x004DFCB0)
+    std::vector<CommandSet *> m_retiredCommandSets;     // +0x230 command sets a reload replaced
+    std::vector<CommandButton *> m_retiredCommandButtons; // +0x23C buttons unlinked by removeCommandButton
     const Image *m_genStarOn;                           // +0x248
     const Image *m_genStarOff;                          // +0x24C
     const Image *m_unk0x250[6];                         // +0x250..+0x264, cleared by the constructor
@@ -320,6 +336,10 @@ protected:
 };
 
 extern ControlBar *TheControlBar;
+
+// A control bar marker position held in a function-local static: retail guards its initialization,
+// so the position type has a user-provided empty constructor.
+struct MarkerPos : ICoord2D { MarkerPos() {} };
 
 // 0x00402A8B (map: ?ShowControlBar@@YAX_N@Z): PlayerList::refreshObservedPlayerView 0x002A7E42 calls it with false.
 void ShowControlBar(Bool show);

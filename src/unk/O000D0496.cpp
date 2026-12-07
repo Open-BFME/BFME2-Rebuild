@@ -7,13 +7,42 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
-#include "Draft/W3DStreakDrawModuleData.h"
+#include "Common/FireFX.h"
+#include "GameClient/W3DStreakDrawModuleData.h"
+#include <new>
+
+namespace _STL
+{
+struct __false_type;
+}
 // FUNCTION: BFME2 0x000D0469 size=45 name=?Rva000D0469Construct@@YAXPAUTreeKey00242F5E@@ABU1@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void Rva000D0469Construct(TreeKey00242F5E *dest, const TreeKey00242F5E &source)
+{
+	new (dest) TreeKey00242F5E(source);
+}
 // FUNCTION: BFME2 0x000D0496 size=38 name=?Rva000D0496UninitializedCopy@@YAPAUTreeKey00242F5E@@PBU1@0PAU1@ABU__false_type@_STL@@@Z evidence=?:placeholder tier=B hypothesis:K
+TreeKey00242F5E *Rva000D0496UninitializedCopy(const TreeKey00242F5E *first, const TreeKey00242F5E *last,
+	TreeKey00242F5E *result, const _STL::__false_type &)
+{
+	TreeKey00242F5E *cur = result;
+	for (; first != last; ++first, ++cur)
+		Rva000D0469Construct(cur, *first);
+	return cur;
+}
 
 // FUNCTION: BFME2 0x000D0520 size=92 name=??0W3DStreakDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DStreakDrawModuleData::W3DStreakDrawModuleData()
+	: Length(50.0f), Width(0.5f), Additive(true), NumSegments(5)
+{
+	Color.red = 1.0f;
+	Color.green = 1.0f;
+	Color.blue = 1.0f;
+}
 
 // FUNCTION: BFME2 0x000D057C size=69 name=??1W3DStreakDrawModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+W3DStreakDrawModuleData::~W3DStreakDrawModuleData()
+{
+}
 
 // FUNCTION: BFME2 0x000D06C6 size=96 name=?Rva000D06C6Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
 

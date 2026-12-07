@@ -26,11 +26,13 @@
 #define BFME2_TERRAINLOGIC_H
 
 #include <stddef.h>
+#include <map>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/Snapshot.h"
 #include "Common/SubsystemInterface.h"
 #include "GameLogic/Map/AreaSet.h"
+#include "Common/Coord3D.h"
 
 class ChunkInputStream;
 class DataChunkInput;
@@ -38,12 +40,15 @@ struct DataChunkInfo;
 class Bridge;
 class BridgeInfo;
 class Dict;
+class GeometryInfo;
 class PolygonTrigger;
 class Vector3;
 class Waypoint;
 class WaterHandle;
 class Matrix3D;
+class ThingTemplate;
 class Object;
+class ThingTemplate;
 class Xfer;
 class RiverArea;
 class StandingWaterArea;
@@ -52,6 +57,20 @@ class WaterArea;
 class Coord3D;
 struct Region3D;
 enum PathfindLayerEnum;
+
+// The two places on a bridge that can be attacked (Zero Hour's name).
+struct TBridgeAttackInfo
+{
+	Coord3D attackPoint1;
+	Coord3D attackPoint2;
+};
+
+// What TerrainLogic::rva0027F108 hands back: the address of a Coord3D in terrain storage, in an integer return.
+union TerrainPointResult
+{
+	int raw;
+	const Coord3D *coord;
+};
 
 class TerrainLogic : public Snapshot, public SubsystemInterface,
 	public AreaSetObserver<StandingWaterArea>, public AreaSetObserver<RiverArea>
@@ -138,15 +157,23 @@ protected:
 
 public:
 	int rva0027F108(void *, float, int, int);
+	Coord3D *rva0027F13C(Object *truck, const Coord3D *from, Real radius);	// 0x0027F13C (ResourceGatheringManager::rva004F5A67: the tree position found near the truck)
 	Object *rva00283D70(const Coord3D *position);	// 0x00283D70 (FireSpreadUpdate::update 0x0048B7FD: the object a forest-fire position belongs to)
 	void rva0027F28E(const Coord3D *pos, float radius, int arg);	// 0x0027F28E (ElvenWoodSpecialPower::rva004C3B17, TaintSpecialPower::rva004C49AE)
 	void rva0027D1A4(const Coord3D *pos, float radius, int arg);	// 0x0027D1A4
+	Bool rva002814EF(const Vector3 *from, const Vector3 *to, Vector3 *hit);	// (W3DView::screenToTerrain: where the ray meets the water)
+	void addTree(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00283642
+	void rva00280176(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00280176
+	void rva0027D3D9(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x0027D3D9
+	void getBridgeAttackPoints(const Object *bridge, TBridgeAttackInfo *info);
 	PathfindLayerEnum getHighestLayerForDestination(const Coord3D *, bool = false);
 	PathfindLayerEnum getLayerForDestination(Object *obj, const Coord3D *pos);
 	void deleteBridges();							// 0x0027D5AD (frees the bridge list; Zero Hour's name)
 	Bool isBridgeRepaired(const Object *bridge);	// 0x0027D40B
 	Bool isBridgeBroken(const Object *bridge);	// 0x0027D447
 	void setActiveBoundary(Int boundary);	// 0x0028069E (ScriptActions::doBorderSwitch 0x003BC3A8)
+	void rva0028449F(const Coord3D *pos, const GeometryInfo &geometry, Real angle);
+	void flattenTerrain(Object *obj);
 	// ScriptConditions::evaluateBridgeBroken/Repaired (0x003E3D95, 0x003E3DC6)
 	// test the byte at +0x44 before asking about a bridge.
 	Bool anyBridgesDamageStatesChanged() const { return m_bridgeDamageStatesChanged; }
@@ -165,9 +192,19 @@ public:
 	AreaSet<StandingWaveArea> *m_unk0x5C;		// +0x5C the fourth set (same ctor; the wave set by elimination)
 	Bool m_unk0x60;								// +0x60
 	unsigned char m_unk0x64[0x4];				// +0x64 a _List_base
-	unsigned char m_unk0x68[0x500];				// +0x68 (an array the ctor fills from +0x6C)
-	Int m_unk0x568;								// +0x568
-	unsigned char m_unk0x56C[0xC];				// +0x56C _STL::map<unsigned char, int>
+	// Zero Hour's dynamic water list: update walks it backwards, raising or lowering each table toward its
+	// target height and dropping an entry once it arrives.
+	enum { MAX_DYNAMIC_WATER = 64 };
+	struct DynamicWaterEntry
+	{
+		const WaterHandle *waterTable;	///< the water table to dynamically adjust
+		Real changePerFrame;			///< how much to change the water height each frame
+		Real targetHeight;				///< the target height
+		Real damageAmount;				///< max damage that objects take when the water reaches them
+		Real currentHeight;				///< the height kept here, since some tables store integer heights
+	} m_waterToUpdate[MAX_DYNAMIC_WATER];		// +0x68
+	Int m_numWaterToUpdate;						// +0x568
+	std::map<UnsignedInt, Waypoint *> m_waypointMap;	// getWaypointByID's cache (Waypoint's constructor and destructor clear it)
 	unsigned char m_unk0x578[0xC];				// +0x578 a vector
 	void *m_unk0x584;							// +0x584 (new 0x00283081(Real, Int))
 	unsigned char m_unk0x588[0x1388];			// +0x588 (an array the ctor fills from here)
@@ -177,6 +214,7 @@ public:
 };
 // SIZE 0x191C
 typedef char TerrainLogicSize[(sizeof(TerrainLogic) == 0x191C) ? 1 : -1];
+typedef char TerrainLogicWaypointMapOffset[(offsetof(TerrainLogic, m_waypointMap) == 0x56C) ? 1 : -1];
 typedef char TerrainLogicWaterOffset[(offsetof(TerrainLogic, m_waterAreas) == 0x50) ? 1 : -1];
 
 extern TerrainLogic *TheTerrainLogic;

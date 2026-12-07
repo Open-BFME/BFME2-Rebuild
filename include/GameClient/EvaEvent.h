@@ -9,7 +9,13 @@ enum EvaEventID { EVA_INVALID = -1 };
 // Names of individual fields describe those observed uses.
 struct EvaEvent;
 struct EvaEventStatus {
+    bool isBlocked() const;
+    bool isAboutToPlay() const;
+    Coord3D *getPosition();
+    void advanceTimers();
     void clear(); // 0x001DCD3C: the default-element builder resize calls and the per-element clear in reset/init
+    void clearAboutToPlay(); // 0x001DCE3E
+    float getAboutToPlayTimeRemaining(const EvaEvent *) const; // 0x001DCE4C
     void rva001DD7C1(EvaEvent *, const Coord3D *); // target records a played event and blocked peers
     void rva001DD240(const EvaEvent *); // target played-event timer reset; original name unknown
     bool rva001DCDAF(const EvaEvent *, const Coord3D *, const Coord3D *); // target report-state update

@@ -6,6 +6,7 @@
 #include "GameClient/GameWindowTransitions.h"
 #include "Common/ICoord2D.h"
 #include "Common/UnicodeString.h"
+struct FieldParse;
 // ReverseSound: no members beyond Transition (retail 0x35D4DB init, 0x35D4E6 update: frames 0..2, 0x35D512 skip).
 class ReverseSoundTransition : public Transition {
 public:
@@ -17,6 +18,29 @@ public:
     virtual void draw() {}
     virtual void skip();                   // 0x0035D512
 };
+// SoundFade: parser allocates 40 bytes; start/end frames at 10/14, channel mask 18,
+// keep-volume flag 1C, volume 20, retired flag 24.
+class SoundFadeTransition : public Transition {
+public:
+    SoundFadeTransition();
+    virtual ~SoundFadeTransition();
+    virtual void init(GameWindow *win);
+    virtual void update(int frame);
+    virtual void reverse();
+    virtual void draw();
+    virtual void unknownTransitionSlot5();
+    virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
+protected:
+    int m_startFrame;
+    int m_endFrame;
+    int m_channelMask;
+    bool m_keepVolume;
+    float m_volume;
+    bool m_retired;
+};
+typedef char SoundFadeTransitionSizeCheck[sizeof(SoundFadeTransition)==0x28 ? 1 : -1];
 class ScoreScaleUpTransition : public Transition {
 public:
     ScoreScaleUpTransition();
@@ -67,6 +91,7 @@ typedef char FullFadeTransitionSize[sizeof(FullFadeTransition)==0x30?1:-1];
 typedef char CountUpTransitionSize[sizeof(CountUpTransition)==0x40?1:-1];
 // Arrow factory35D7ED allocates38; update35D75D uses state30.
 class Image;
+struct FieldParse;
 class ControlBarArrowTransition : public Transition {
 public:
     virtual ~ControlBarArrowTransition();
@@ -155,6 +180,26 @@ protected:
     int m_drawState; //20
 };
 typedef char FlashTransitionSize[sizeof(FlashTransition)==0x24?1:-1];
+// ScreenFade: fills the transition handler's screen rectangle with a colour whose alpha ramps with the frame; the
+// colour channels are stored both as floats (30..38) and as the packed bytes (3C..3E) init derives from them.
+class ScreenFadeTransition : public Transition {
+public:
+    ScreenFadeTransition();
+    virtual ~ScreenFadeTransition();
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void reverse();
+    virtual void draw();
+    virtual void skip();
+protected:
+    int m_startFrame,m_endFrame; //10,14
+    ICoord2D m_pos,m_size; //18,20
+    float m_percent; //28
+    int m_drawState; //2C
+    float m_red,m_green,m_blue; //30,34,38
+    unsigned char m_redByte,m_greenByte,m_blueByte; //3C,3D,3E
+};
+typedef char ScreenFadeTransitionSize[sizeof(ScreenFadeTransition)==0x40?1:-1];
 typedef char ControlBarArrowTransitionSize[sizeof(ControlBarArrowTransition)==0x38?1:-1];
 typedef char MainMenuSmallScaleDownTransitionSize[sizeof(MainMenuSmallScaleDownTransition)==0x40?1:-1];
 typedef char MainMenuMediumScaleUpTransitionSize[sizeof(MainMenuMediumScaleUpTransition)==0x48?1:-1];
@@ -180,3 +225,52 @@ protected:
     DisplayString *m_dStr; //34
 };
 typedef char TextTypeTransitionSize[sizeof(TextTypeTransition)==0x38?1:-1];
+class Image;
+struct FieldParse;
+// ImageFade parser allocates34 and its init/draw prove FullFade's layout plus the image at30.
+class ImageFadeTransition : public Transition {
+public:
+    ImageFadeTransition();
+    virtual ~ImageFadeTransition();
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void reverse();
+    virtual void draw();
+    virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
+protected:
+    int m_startFrame,m_endFrame; //10,14
+    ICoord2D m_pos,m_size; //18,20
+    float m_percent; //28
+    int m_drawState; //2C
+    Image *m_image; //30
+};
+typedef char ImageFadeTransitionSize[sizeof(ImageFadeTransition)==0x34?1:-1];
+
+// FreezePostLoadSounds: no Zero Hour counterpart. Frames 0..30 from the constructor; while running it holds the
+// audio manager's deferred audio starts and releases them on the final frame.
+struct FieldParse;
+class FreezePostLoadSoundsTransition : public Transition {
+public:
+    FreezePostLoadSoundsTransition()
+    {
+        m_startFrame = 0;
+        m_endFrame = 30;
+        m_frameLength = 30;
+        m_fadeInUnfrozenSounds = true;
+        m_hasFrozenSounds = false;
+    }
+    virtual ~FreezePostLoadSoundsTransition() {}
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void reverse();
+    virtual void draw() {}
+    virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
+protected:
+    int m_startFrame,m_endFrame; //10,14
+    bool m_fadeInUnfrozenSounds,m_hasFrozenSounds; //18,19
+};
+typedef char FreezePostLoadSoundsTransitionSize[sizeof(FreezePostLoadSoundsTransition)==0x1C?1:-1];

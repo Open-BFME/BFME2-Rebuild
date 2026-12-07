@@ -4,7 +4,35 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/StlMap.h"
+
+void FreeNode(_STL::_Rb_tree_node_base *node);
+
 // FUNCTION: BFME2 0x004FF408 size=45 name=?rva004FF408@Rva004FF408@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:name:invented
+// Frees a red-black tree subtree: recurses down the right links and walks the
+// left chain, deleting each node.
+void Rva004FF408::rva004FF408(_STL::_Rb_tree_node_base *node)
+{
+	while (node != 0)
+	{
+		rva004FF408(node->_M_right);
+		_STL::_Rb_tree_node_base *left = node->_M_left;
+		FreeNode(node);
+		node = left;
+	}
+}
 
 // FUNCTION: BFME2 0x004FF4C8 size=41 name=?rva004FF4C8@Rva004FF408@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+// Clears the tree: erases every node and resets the header to the empty state.
+void Rva004FF408::rva004FF4C8()
+{
+	if (nodeCount != 0)
+	{
+		rva004FF408(header->_M_parent);
+		header->_M_left = header;
+		header->_M_parent = 0;
+		header->_M_right = header;
+		nodeCount = 0;
+	}
+}
 

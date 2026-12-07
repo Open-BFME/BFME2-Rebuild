@@ -67,16 +67,23 @@ public:
 	char const * name() const;
 	SiegeEngineContain(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+	const SiegeEngineContainModuleData *getSiegeEngineContainModuleData() const
+	{
+		return static_cast<const SiegeEngineContainModuleData *>(getModuleData());
+	}
 	virtual Bool containSlot46()
 	{
-		const SiegeEngineContainModuleData *data =
-			static_cast<const SiegeEngineContainModuleData *>(getModuleData());
-		return data->m_crewAllowedToFire != false;
+		return getSiegeEngineContainModuleData()->m_crewAllowedToFire != false;
 	}
 	virtual ContainmentListView containSlot71();
 	virtual Bool containSlot80() { return m_mineState; }
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
+	virtual void onDelete();
+	virtual void removeFromContainList(Object *obj);
+	virtual void removeAllContained(Bool exposeStealthUnits);
+	virtual void containSlot34(Int);
+	virtual void containSlot67();
 	virtual ~SiegeEngineContain();
 
 protected:

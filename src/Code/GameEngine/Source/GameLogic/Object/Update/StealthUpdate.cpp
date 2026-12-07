@@ -39,7 +39,6 @@
 #include "GameLogic/Damage.h"
 #include "Common/GameAudio.h"
 #include "Common/GlobalData.h"
-#include "Common/ThingFactory.h"
 #include "Common/ModelConditionFlags.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/DrawableAudioEvent.h"
@@ -55,7 +54,6 @@
 #include "GameLogic/ContainmentListView.h"
 #include <list>
 #include "Common/KindOf.h"
-#include "Common/Upgrade.h"
 
 void Rva002C8C06Parse(INI *ini, void *instance, void *store, const void *userData);
 void Rva003393DFParse(INI *ini, void *instance, void *store, const void *userData);

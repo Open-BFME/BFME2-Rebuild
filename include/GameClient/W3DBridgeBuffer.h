@@ -21,9 +21,12 @@
 #include "WWMath/SphereClass.h"
 #include "WWMath/Vector3.h"
 
+class BridgeInfo;
 class CameraClass;
+class Dict;
+class W3DTerrainLogic;
 class DX8IndexBufferClass;
-class BfmeDynamicNativeVB;
+class DX8VertexBufferClass;
 
 typedef enum {
 	FIXED_BRIDGE = 0,
@@ -71,8 +74,11 @@ public:
 	W3DBridge(void);														// 0x000DD97F
 	~W3DBridge(void);
 	void init(Vector3 fromLoc, Vector3 toLoc, AsciiString name);
+	Bool load(BodyDamageType curDamageState);
+	void getBridgeInfo(BridgeInfo *pInfo);
 	Bool cullBridge(CameraClass *camera);
 	void clearBridge(void);
+	void setEnabled(Bool enabled) { m_enabled = enabled; }
 };
 
 /// Draw buffer for the bridges.
@@ -82,10 +88,12 @@ public:
 	W3DBridgeBuffer(void);													// 0x000DE52E
 	~W3DBridgeBuffer(void);
 	void clearAllBridges(void);
+	void allocateBridgeBuffers(void);
+	void addBridge(Vector3 fromLoc, Vector3 toLoc, AsciiString name, W3DTerrainLogic *pTerrainLogic, Dict *props);
 	enum { MAX_BRIDGE_VERTEX = 8000,MAX_BRIDGE_INDEX = 2 * MAX_BRIDGE_VERTEX, MAX_BRIDGES = 200 };
 
 protected:
-	BfmeDynamicNativeVB *m_vertexBridge;	// +0x00
+	DX8VertexBufferClass *m_vertexBridge;	// +0x00
 	DX8IndexBufferClass *m_indexBridge;		// +0x04
 	Int m_curNumBridgeVertices;				// +0x08
 	Int m_curNumBridgeIndices;				// +0x0C
@@ -93,7 +101,6 @@ protected:
 	Int m_numBridges;						// +0xD7B0
 	Bool m_initialized;						// +0xD7B4
 
-	void allocateBridgeBuffers(void);
 	void freeBridgeBuffers(void);			// 0x0074011F
 };
 

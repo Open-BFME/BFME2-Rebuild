@@ -7,6 +7,9 @@
 // Edges: left=rests-on:veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 #include "Common/Recorder.h"
+#include "Common/FileSystem.h"
+#include "Common/RandomValue.h"
+#include "Common/Version.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/MessageStream.h"
 #include "GameClient/GameText.h"
@@ -17,6 +20,7 @@
 #include "Common/GlobalData.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
+#include "GameLogic/FXList.h"
 
 // The recorder singleton (retail VA 0x00E02290).
 RecorderClass *TheRecorder = NULL;
@@ -29,21 +33,18 @@ RecorderClass *TheRecorder = NULL;
 #include "Common/Coord3D.h"
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
-#include "Common/MessageStream.h"
 #include <time.h>
-#include "Common/Recorder.h"
 #include "Common/UnicodeString.h"
-#include "GameLogic/GameLogic.h"
 extern GameLogic *TheGameLogic;
 extern int NET_CRC_INTERVAL;
+UnsignedInt GetGameLogicRandomSeed();
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
-#include "Common/Recorder.h"
-#include "GameNetwork/GameInfo.h"
 #include "GameNetwork/GameSlot.h"
-#include "GameNetwork/Network.h"
-#include "GameLogic/GameLogic.h"
 // The time the recorded game started (retail VA 0x00E0228C), written by logGameStart.
+extern Int REPLAY_CRC_INTERVAL;
+static Int recorderSavedGlobalValue;
+static Bool recorderSavedGlobalFlag;
 static time_t startTime;
 
 // FUNCTION: BFME2 0x0037ADB6 size=152 name=?logCRCMismatch@RecorderClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
@@ -86,6 +87,11 @@ void RecorderClass::logGameEnd()
 }
 
 // FUNCTION: BFME2 0x0037AEE2 size=35 name=?rva0037AEE2@RecorderClass@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void RecorderClass::rva0037AEE2()
+{
+	TheWritableGlobalData->m_unk0x1100 = recorderSavedGlobalFlag;
+	TheWritableGlobalData->m_unk0x1104 = recorderSavedGlobalValue;
+}
 
 // FUNCTION: BFME2 0x0037AF05 size=131 name=?writeArgument@RecorderClass@@QAEXHTGameMessageArgumentType@@@Z evidence=N:ledger tier=B hypothesis:Z
 void RecorderClass::writeArgument(int type, GameMessageArgumentType arg)
@@ -274,6 +280,27 @@ void RecorderClass::logPlayerDisconnect(UnicodeString player, int slot)
 }
 
 // FUNCTION: BFME2 0x0037B326 size=171 name=?init@Rva0037BBED@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void RecorderClass::init()
+{
+	m_file = NULL;
+	m_originalGameMode = 9;
+	m_mode = RECORDERMODETYPE_NONE;
+	m_fileName.clear();
+	m_currentFilePosition = 0;
+	m_gameInfo.clearSlotList();
+	m_gameInfo.reset();
+	if (TheWritableGlobalData->m_pendingFile.isEmpty())
+		m_gameInfo.setMap(TheWritableGlobalData->m_mapName);
+	else
+		m_gameInfo.setMap(TheWritableGlobalData->m_pendingFile);
+	m_gameInfo.setSeed(GetGameLogicRandomSeed());
+	m_unk0xE64 = -1;
+	int crcInterval = NET_CRC_INTERVAL;
+	m_unk0xE68 = 0;
+	m_unk0xE6C = -1;
+	m_unk0xE60 = crcInterval;
+	m_doingAnalysis = false;
+}
 
 // FUNCTION: BFME2 0x0037B3D1 size=38 name=?reset@Rva0037B3D1@@QAEXXZ evidence=?:placeholder tier=A
 void RecorderClass::reset()
@@ -436,6 +463,81 @@ void RecorderClass::readNextFrame()
 }
 
 // FUNCTION: BFME2 0x0037B7F6 size=478 name=?appendNextCommand@RecorderClass@@IAEXXZ evidence=N:ledger tier=A
+void RecorderClass::appendNextCommand()
+{
+	GameMessage::Type type;
+	Int retcode = fread(&type, sizeof(type), 1, m_file);
+	if (retcode != 1)
+		return;
+
+	GameMessage *msg = new GameMessage(type);
+	if (type != GameMessage::MSG_BEGIN_NETWORK_MESSAGES && type != GameMessage::MSG_CLEAR_GAME_DATA)
+	{
+		if (!m_doingAnalysis)
+			TheCommandList->appendMessage(msg);
+	}
+
+	Int playerIndex = -1;
+	fread(&playerIndex, sizeof(playerIndex), 1, m_file);
+	msg->friend_setPlayerIndex(playerIndex);
+
+	UnsignedByte numTypes = 0;
+	Int totalArgs = 0;
+	fread(&numTypes, sizeof(numTypes), 1, m_file);
+
+	GameMessageParser *parser = new GameMessageParser();
+	for (UnsignedByte i = 0; i < numTypes; ++i)
+	{
+		UnsignedByte argType = (UnsignedByte)ARGUMENTDATATYPE_UNKNOWN;
+		fread(&argType, sizeof(argType), 1, m_file);
+		UnsignedByte numArgs = 0;
+		fread(&numArgs, sizeof(numArgs), 1, m_file);
+		parser->addArgType((GameMessageArgumentDataType)argType, numArgs);
+		totalArgs += numArgs;
+	}
+
+	GameMessageParserArgumentType *parserArgType = parser->getFirstArgumentType();
+	GameMessageArgumentDataType lasttype = ARGUMENTDATATYPE_UNKNOWN;
+	Int argsLeftForType = 0;
+	if (parserArgType != NULL)
+	{
+		lasttype = parserArgType->getType();
+		argsLeftForType = parserArgType->getArgCount();
+	}
+	for (Int j = 0; j < totalArgs; ++j)
+	{
+		readArgument(lasttype, msg);
+
+		--argsLeftForType;
+		if (argsLeftForType == 0)
+		{
+			if (parserArgType == NULL)
+				return;
+
+			parserArgType = parserArgType->getNext();
+			if (parserArgType != NULL)
+			{
+				argsLeftForType = parserArgType->getArgCount();
+				lasttype = parserArgType->getType();
+			}
+		}
+	}
+
+	if (type == GameMessage::MSG_CLEAR_GAME_DATA || type == GameMessage::MSG_BEGIN_NETWORK_MESSAGES)
+	{
+		::delete msg;
+		msg = NULL;
+	}
+
+	if (m_doingAnalysis)
+	{
+		::delete msg;
+		msg = NULL;
+	}
+
+	::delete parser;
+	parser = NULL;
+}
 
 // FUNCTION: BFME2 0x0037B9D4 size=116 name=?Rva0037B9D4Get@@YA?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 UnicodeString RecorderClass::getReplayDir()
@@ -460,6 +562,12 @@ UnicodeString GetLastReplayDisplayName()
 }
 
 // FUNCTION: BFME2 0x0037BAC2 size=27 name=?totalLength@BFME2WideConcatTriple@@QBEHXZ evidence=N:ledger tier=A
+int BFME2WideConcatTriple::totalLength() const
+{
+	int third = m_third.m_ptr->getLength();
+	int pair = length();
+	return third + pair;
+}
 
 // FUNCTION: BFME2 0x0037BB4D size=6 name=?name@Rva0037BB4DNamed@@QBEPBDXZ evidence=?:placeholder tier=A
 const char *GameInfo::GetSnapshotName() const
@@ -499,6 +607,10 @@ RecorderClass *createRecorder()
 }
 
 // FUNCTION: BFME2 0x0037BD2B size=29 name=?rva0037BD2B@FileSystem@@QAE_NABVUnicodeString@@@Z evidence=?:placeholder tier=A
+bool FileSystem::rva0037BD2B(const UnicodeString &path)
+{
+	return rva006006A9(path.str());
+}
 
 // FUNCTION: BFME2 0x0037BD64 size=29 name=?rva0037BD64@FXList@@QAEHXZ evidence=?:placeholder tier=A
 
@@ -513,6 +625,12 @@ void RecorderClass::initControls()
 }
 
 // FUNCTION: BFME2 0x0037BDF0 size=37 name=?copyPayloads@BFME2WideConcatTriple@@QBEHPAG@Z evidence=N:ledger tier=A
+int BFME2WideConcatTriple::copyPayloads(unsigned short *dst) const
+{
+	int first = BFME2WideConcatPair::copyPayloads(dst);
+	int second = m_third.copyPayloadTo(dst + first);
+	return first + second;
+}
 
 // FUNCTION: BFME2 0x0037BE15 size=1853 name=?dumpCommandHistory@RecorderClass@@IAEXPAVCommandDumpFile0037BE15@@I@Z evidence=N:ledger tier=A
 
@@ -521,14 +639,100 @@ void RecorderClass::initControls()
 // FUNCTION: BFME2 0x0037CBB6 size=1216 name=?rva0037CBB6@Rva0037BBED@@QAE_NAAVRva0037B5DF@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0037D097 size=16 name=?addFXNugget@FXList@@QAEXPAVFXNugget@@@Z evidence=N:ledger tier=A
+void FXList::addFXNugget(FXNugget *nugget)
+{
+	m_nuggets.push_back(nugget);
+}
+
 
 // FUNCTION: BFME2 0x0037D0A7 size=72 name=?rva0037D0A7@Rva0037BBED@@QAEXIH_NI@Z evidence=?:placeholder tier=A
+void RecorderClass::handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool fromPlayback, UnsignedInt frame)
+{
+	if (fromPlayback)
+		m_crcInfo->addCRC(newCRC);
+	m_crcInfo->readCRC();
+	if (frame > 0)
+	{
+		if (!TheGameLogic->m_unk0x71)
+			TheGameLogic->ProcessCRC(newCRC, playerIndex, frame, NULL, FALSE, NULL);
+	}
+}
 
 // FUNCTION: BFME2 0x0037D0EF size=247 name=?rva0037D0EF@Rva0037BBED@@QAE_NVUnicodeString@@@Z evidence=?:placeholder tier=A
+Bool RecorderClass::testVersionPlayback(UnicodeString fileName)
+{
+	ReplayHeader header;
+	header.forPlayback = TRUE;
+	header.filename = fileName;
+	Bool success = readReplayHeader(header);
+	if (!success)
+		return FALSE;
+
+	Bool versionStringDiff = header.versionString != TheVersion->getFullUnicodeVersion();
+	Bool versionTimeStringDiff = header.versionTimeString != TheVersion->getUnicodeBuildTime();
+	Bool exeDifferent = versionStringDiff || versionTimeStringDiff;
+	Bool iniDifferent = header.iniCRC != TheWritableGlobalData->m_iniCRC;
+	if (exeDifferent || iniDifferent)
+		return TRUE;
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x0037D1E6 size=483 name=?playbackFile@RecorderClass@@QAE_NVUnicodeString@@@Z evidence=N:ledger tier=A
+bool RecorderClass::playbackFile(UnicodeString fileName)
+{
+	if (!m_doingAnalysis)
+		TheGameLogic->clearGameData(false, false);
+
+	m_mode = RECORDERMODETYPE_PLAYBACK;
+	ReplayHeader header;
+	header.forPlayback = TRUE;
+	header.filename = fileName;
+	if (!readReplayHeader(header))
+		return false;
+
+	Bool savedFlag = TheWritableGlobalData->m_unk0x1100;
+	recorderSavedGlobalValue = TheWritableGlobalData->m_unk0x1104;
+	TheWritableGlobalData->m_unk0x1100 = header.savedGlobalFlag;
+	TheWritableGlobalData->m_unk0x1104 = header.savedGlobalValue;
+	recorderSavedGlobalFlag = savedFlag;
+	TheWritableGlobalData->m_pendingFile = m_gameInfo.getMap();
+
+	m_crcInfo = new CRCInfo;
+	m_crcInfo->m_localPlayer = header.localPlayerIndex;
+	REPLAY_CRC_INTERVAL = m_gameInfo.m_crcInterval;
+
+	Int difficulty = 0;
+	fread(&difficulty, sizeof(Int), 1, m_file);
+	fread(&m_originalGameMode, sizeof(m_originalGameMode), 1, m_file);
+	Int rankPoints = 0;
+	fread(&rankPoints, sizeof(Int), 1, m_file);
+	Int maxFPS = 0;
+	fread(&maxFPS, sizeof(Int), 1, m_file);
+
+	readNextFrame();
+	if (!m_doingAnalysis)
+	{
+		TheGameInfo = &m_gameInfo;
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+		msg->appendIntegerArgument(3);
+		msg->appendIntegerArgument(difficulty);
+		msg->appendIntegerArgument(rankPoints);
+		if (maxFPS != 0)
+			msg->appendIntegerArgument(maxFPS);
+		InitRandom(m_gameInfo.getSeed());
+	}
+
+	m_currentReplayFilename = fileName;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0037D3C9 size=98 name=??BBFME2WideConcatTriple@@QAE?AVUnicodeString@@XZ evidence=N:ledger tier=A
+BFME2WideConcatTriple::operator UnicodeString()
+{
+	UnicodeString tmp;
+	copyPayloads(tmp.getBufferForRead(totalLength()));
+	return tmp;
+}
 
 // FUNCTION: BFME2 0x0037D42B size=307 name=?updateRecord@RecorderClass@@IAEXXZ evidence=N:ledger tier=A
 void RecorderClass::updateRecord()

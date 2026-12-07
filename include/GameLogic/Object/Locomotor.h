@@ -46,8 +46,10 @@ class Locomotor : public Snapshot
 public:
 	enum LocoFlag
 	{
+		ALLOW_INVALID_POSITION = 1,				// setAllowInvalidPosition 0x00343095 (Zero Hour's order)
 		PRECISE_Z_POS = 3,						// setUsePreciseZPos 0x002638E4 (Zero Hour's order: the flag before NO_SLOW_DOWN_AS_APPROACHING_DEST)
 		NO_SLOW_DOWN_AS_APPROACHING_DEST = 4,	// maintainCurrentPositionWings 0x001E7CDF sets it (Zero Hour's order)
+		MOVING_BACKWARDS = 7,
 		CLOSE_ENOUGH_DIST_3D = 10	// the ctor sets it from the template's CloseEnoughDist3D
 	};
 	enum AirborneState {};
@@ -67,12 +69,16 @@ public:
 	// Provisional names (no strings); the map files these under placeholder class Rva001E46E1.
 	Real getMaxAcceleration(Object *obj);					// 0x001E4845: getMaxSpeed / template Acceleration, capped by +0x30
 	Real getMaxLift(Object *obj, Int damageState);			// 0x001E3F4D: Lift/LiftDamaged per frame squared, capped by +0x24 (map placeholder class Rva001E46E1)
+	void setNoSlowDownAsApproachingDest(Bool set);			// 0x001E43C1: setFlag(NO_SLOW_DOWN_AS_APPROACHING_DEST, set) (map placeholder class Rva001E43C1)
+	void setAllowInvalidPosition(Bool allow);				// 0x00343095: setFlag(ALLOW_INVALID_POSITION, allow)
+	Real getFastTurnRadius() const;						// 0x001E3F27 (map placeholder class Rva001E3F27FloatChaseField)
 	Real getMinSpeed(Object *obj);							// 0x001E3F08: MinSpeed per frame (map placeholder class Rva001E3F08)
 	Real calcMinTurnRadius(Object *obj, Real *timeToTravelThatDist);	// 0x001E4073 (map placeholder class Rva001E4073)
 	void moveTowardsPositionWings(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E7C2B (map placeholder class Rva001E7C2B)
 	void moveTowardsPositionOther(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E7053 (map placeholder class Rva001E7053)
 	void rotateObjTowardsPosition(Object *obj, const Coord3D *pos, Real *out);	// 0x001E702E (map placeholder class Rva001E702E)
 	void rotateTowardsPosition(Object *obj, const Coord3D *pos, Real *out);	// 0x001E685F: copies the object's transform into +0x68, then 0x001E56DC
+	void turnTowardsPosition(Object *obj, const Coord3D *pos, Real turnRate, Real *out);	// 0x001E56DC: turns the +0x68 matrix toward the position (map placeholder class Rva001E46E1)
 	void moveTowardsPositionStep(Object *obj, const Coord3D *pos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E6007 (map placeholder class Rva001E46E1)
 	void moveTowardsPositionSteered(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E9045 (map placeholder class Rva001E9045)
 	void steerTowardsPosition(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E8C1B (map placeholder class Rva001E8C1B)
@@ -82,6 +88,7 @@ public:
 	Bool isShockStunned(Object *obj);							// 0x001E4194: the object is shock-wave stunned (PhysicsBehavior +0x5C, set by 0x003906BF)
 	Real getCurrentMaxSpeed(Object *obj);					// 0x001E48CF: +0x5C until frame +0x60, else getMaxSpeed
 	Int isAboveQuarterSpeed(Object *obj);					// 0x001E543F: +0x40 > getMaxSpeed * 0.25 (returns a 32-bit 1/0)
+	Bool isMovingBackwards() const;
 	void updateCurrentSpeed(Real targetSpeed, Object *obj);	// 0x001E53D8: +0x40 steps toward the target by getMaxAcceleration, then 0..getMaxSpeed
 
 protected:
@@ -93,6 +100,9 @@ protected:
 	void maintainCurrentPositionWings(Object *obj);			// 0x001E7CDF
 
 private:
+	void setTemporaryMaxSpeed(Real speed, Int frames);
+	void capCurrentSpeed(Real speed);
+	void setMatrixOrientation(Real angle);
 	void setFlag(LocoFlag f, Bool set);						// 0x001E3459
 	void setUsePreciseZPos(Bool u);							// 0x002638E4: setFlag(PRECISE_Z_POS, u), out of line (no caller in retail)
 	void rva002638CC(Bool b);								// 0x002638CC (the map's name): setFlag(6, b), out of line (no caller in retail)

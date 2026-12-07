@@ -5,6 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+#include "Common/AsciiString.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/SkirmishAI/AIWallHelpers.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+
+extern AsciiString g_Va00E04490;
+
 // FUNCTION: BFME2 0x004EA046 size=222 name=?needMoreFarms@AIEconomyBuilder@@QAE_NPAH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EA124 size=37 name=?Rva004EA124Find@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
@@ -18,6 +26,17 @@
 // FUNCTION: BFME2 0x004EA264 size=41 name=?rva004EA264@Rva004EA149@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EA2C5 size=55 name=?Rva004EA2C5Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
+// Counts the live objects built from the template named by the shared string.
+Int Rva004EA2C5Get()
+{
+	Int count = 0;
+	for (Object *obj = TheGameLogic->getFirstObject(); obj != NULL; obj = obj->getNextObject())
+	{
+		if (obj->getTemplate()->getName().compare(g_Va00E04490) == 0)
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x004EA33A size=106 name=?rva004EA33A@Rva004EA3B8@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -32,14 +51,29 @@
 // FUNCTION: BFME2 0x004EAA4B size=168 name=?DoXferFarmLibrary@AIEconomyBuilder@@SAXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EAB8A size=21 name=??RRva004EBE74Cmp@@QBE_NPBURva004EBE74Item@@0@Z evidence=N:ledger tier=B hypothesis:K
+Bool Rva004EBE74Cmp::operator()(const Rva004EBE74Item *a, const Rva004EBE74Item *b) const
+{
+	return a->m_order < b->m_order;
+}
 
 // FUNCTION: BFME2 0x004EAB9F size=26 name=?Rva004EAB9FCmp@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EABB9 size=14 name=?rva004EABB9@Rva004EABB9@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+Bool Rva004EABB9::rva004EABB9()
+{
+	return m_first == 0 && m_second == 0;
+}
 
 // FUNCTION: BFME2 0x004EABC7 size=35 name=?rva004EABC7@Rva004EABB9@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EAC8C size=39 name=?rva004EAC8C@Rva004EAC8C@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004EAC8C::rva004EAC8C(Real value)
+{
+	m_primary->m_value = value;
+	AIValueSlot **end = m_end;
+	for (AIValueSlot **entry = m_begin; entry != end; ++entry)
+		(*entry)->m_value = value;
+}
 
 // FUNCTION: BFME2 0x004EACB3 size=66 name=?rva004EACB3@Rva004EACB3@@QBEHPBVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:K
 

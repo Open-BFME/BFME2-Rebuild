@@ -1,11 +1,11 @@
 #pragma once
 
+#include "Common/Coord3D.h"
 #include "Common/GameType.h"
 #include "Common/Snapshot.h"
 #include "Common/StlList.h"
 #include "GameLogic/ObjectFilter.h"
 
-class Coord3D;
 class Object;
 class ScoreKeeper;
 
@@ -17,18 +17,22 @@ public:
     ScoredKillTracker(UnsignedInt trackingDuration, const ObjectFilter &filter,
         UnsignedInt playerMask);
     ScoredKillTracker(const ScoredKillTracker &other);
+    ScoredKillTracker &operator=(const ScoredKillTracker &other);
     virtual ~ScoredKillTracker();
 
     bool rva0055A892(const Object *object);
+    void setLifetime(UnsignedInt trackingDuration);
+    void setFilter(const ObjectFilter &filter);
+    void setFlags(UnsignedInt playerMask);
     void friend_addTrackedKill(const Coord3D *position);
     void friend_update();
     void rva0055A91A(); // unhooks from the score keeper and clears the frame list
     void hookToKeeper(ScoreKeeper *scoreKeeper);
     virtual const char *GetSnapshotName() const;
+    virtual void DoXfer(Xfer *xfer); // 0x0055AA68
 
 protected:
     virtual void loadPostProcess(); // 0x0055A962
-    virtual void xfer(Xfer *xfer); // 0x0055AA68
 
 private:
     UnsignedInt m_trackingDuration; // 0x0055AA37 adds it to each recorded frame
@@ -36,8 +40,9 @@ private:
     UnsignedInt m_playerMask; // 0x0055A892 tests the owning player's bit
     ScoreKeeper *m_scoreKeeper; // set by 0x0055A93C and used by 0x0055A91A
     Int m_playerIndex; // 0x0055A962 uses it to reattach after loading
-    _STL::list<Int> m_killFrames; // 0x0055AA06 appends the current frame and 0x0055AA37 pops expired frames
+    _STL::list<UnsignedInt> m_killFrames; // 0x0055AA06 appends the current frame and 0x0055AA37 pops expired frames
     Int m_killCount;
+    Coord3D m_lastKillPosition;
 };
 
-typedef char ScoredKillTrackerSize[(sizeof(ScoredKillTracker) == 0x20) ? 1 : -1];
+typedef char ScoredKillTrackerSize[(sizeof(ScoredKillTracker) == 0x2C) ? 1 : -1];

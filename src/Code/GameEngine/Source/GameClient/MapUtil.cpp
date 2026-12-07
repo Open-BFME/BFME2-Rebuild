@@ -1,18 +1,23 @@
-// cl: /O1 /G7 /arch:SSE -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /G7 /arch:SSE -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <map>
 #include <set>
 #include <list>
 #include <new>
+#include <vector>
 #include "GameClient/MapUtil.h"
 #include "GameClient/GameText.h"
 #include "GameClient/MapCache.h"
 #include "Common/GlobalData.h"
 MapCache *TheMapCache;	// VA 0x00DFF12C
 #include "Common/FileSystem.h"
+#include "Common/INI.h"
+#include "Common/DataChunk.h"
 
 bool __stdcall Rva00600695Get(const char *path);
+
+DataChunkParser ParseObjectDataChunk;
 
 void setFPMode();				// 0x00040EA9: the global that resets the floating point control word
 
@@ -20,8 +25,12 @@ void setFPMode();				// 0x00040EA9: the global that resets the floating point co
 // m_data 0x009FF11C, m_waypoints 0x009FF120, m_supplyPositions 0x009FF144 and m_techPositions
 // 0x009FF148 (their dynamic initializers 0x007AE5DA and 0x007AE5F7, in that order); resetMap
 // 0x00303187 frees the first two and clears the lists.
+static Int m_width = 0;
+static Int m_height = 0;
+static Int m_borderSize = 0;
 static UnsignedByte *m_data = 0;
 static WaypointMap *m_waypoints = 0;
+static _STL::vector<ICoord2D> m_boundaries;
 static MapCoordList m_supplyPositions;
 static MapCoordList m_techPositions;
 #include "GameNetwork/GameInfo.h"
@@ -40,6 +49,11 @@ AsciiString MapCache::getMapExtension() const
 // FUNCTION: BFME2 0x0030050E size=286 name=?calcCRC@@YAIVAsciiString@@0@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0030062C size=76 name=?Rva0030062CGet@@YAPAVAsciiString@@XZ evidence=?:placeholder
+AsciiString *Rva0030062CGet()
+{
+	static AsciiString s("LivingWorldScripts");
+	return &s;
+}
 
 // FUNCTION: BFME2 0x00300678 size=76 name=?Rva00300678Get@@YAPAVAsciiString@@XZ evidence=?:placeholder
 
@@ -50,6 +64,19 @@ bool FileSystem::createDirectory(const AsciiString &path)
 }
 
 // FUNCTION: BFME2 0x003006E1 size=199 name=?loadStandardMaps@MapCache@@QAEXXZ evidence=N:ledger
+void MapCache::loadStandardMaps()
+{
+	INI ini;
+	AsciiString fname;
+	fname.format("%s\\%s", getMapDir().str(), "MapCache.ini");
+	try
+	{
+		ini.load(fname, INI_LOAD_OVERWRITE, NULL, INI::parseMapCacheDefinition);
+	}
+	catch (...)
+	{
+	}
+}
 
 // FUNCTION: BFME2 0x003007A8 size=211 name=?copyFromBigToDir@@YAXABVAsciiString@@0@Z evidence=N:ledger
 
@@ -143,6 +170,16 @@ UnicodeString MapMetaData::bfme_getDisplayName(bool includePlayerCount)
 }
 
 // FUNCTION: BFME2 0x00300D0E size=108 name=?rva00300D0E@MapMetaData@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
+UnicodeString MapMetaData::rva00300D0E()
+{
+	UnicodeString name;
+	const char *slash = m_fileName.reverseFind('\\');
+	if (slash)
+		name.translate(slash + 1);
+	else
+		name.translate(m_fileName);
+	return name;
+}
 
 // FUNCTION: BFME2 0x00300D7A size=200 name=?rva00300D7A@Rva00300D7A@@QAE?AVAsciiString@@XZ evidence=?:placeholder
 AsciiString MapCache::getUserMapDir()
@@ -195,6 +232,16 @@ UnicodeString MapMetaData::bfme_getDescriptionFirstLine()
 // FUNCTION: BFME2 0x00301E90 size=50 name=?Rva00301E90@@YA_NPBUBfmeKeySX@@0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003023B8 size=114 name=?rva003023B8@PlayerPosition@@QAEXABVAsciiString@@@Z evidence=?:placeholder
+void PlayerPosition::rva003023B8(const AsciiString &name)
+{
+	AsciiString faction = name;
+	if (!name.startsWith("Faction"))
+	{
+		faction.set("Faction");
+		faction.concat(name);
+	}
+	m_factions.insert(faction);
+}
 
 // FUNCTION: BFME2 0x003024BC size=76 name=?findMap@MapCache@@QAEPBVMapMetaData@@VAsciiString@@@Z evidence=N:ledger
 const MapMetaData *MapCache::findMap(AsciiString mapName)
@@ -213,12 +260,44 @@ const MapMetaData *MapCache::findMap(AsciiString mapName)
 // FUNCTION: BFME2 0x00302907 size=511 name=?ParseObjectDataChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00302B06 size=91 name=?ParseObjectsDataChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
+bool ParseObjectsDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	file.m_currentObject = NULL;
+	file.registerParser(AsciiString("Object"), info->m_label, ParseObjectDataChunk, NULL);
+	return file.parse(userData);
+}
 
 // FUNCTION: BFME2 0x00302B7D size=260 name=?update@WaypointMap@@QAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00302E87 size=148 name=?ParseSizeOnly@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=N:ledger
+static bool ParseSizeOnly(DataChunkInput &file, DataChunkInfo *info)
+{
+	m_width = file.readInt();
+	m_height = file.readInt();
+	if (info->m_version >= 3)
+		m_borderSize = file.readInt();
+	else
+		m_borderSize = 0;
+
+	if (info->m_version >= 4)
+	{
+		Int numBorders = file.readInt();
+		ICoord2D fill;
+		m_boundaries.resize(numBorders, fill);
+		for (Int i = 0; i < numBorders; ++i)
+		{
+			m_boundaries[i].x = file.readInt();
+			m_boundaries[i].y = file.readInt();
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00302F1B size=16 name=?ParseSizeOnlyInChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
+bool ParseSizeOnlyInChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	return ParseSizeOnly(file, info);
+}
 
 // FUNCTION: BFME2 0x00302F2B size=604 name=?loadMap@@YA_NVAsciiString@@PAX@Z evidence=N:ledger
 
@@ -340,3 +419,18 @@ void MapCache::updateCache()
 
 
 // FUNCTION: BFME2 0x003057AB size=130 name=?isValidMap@@YA_NVAsciiString@@_N@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+bool isValidMap(AsciiString mapName, bool isMultiplayer)
+{
+	if (!TheMapCache || mapName.isEmpty())
+		return false;
+	TheMapCache->updateCache();
+
+	mapName.toLower();
+	MapCache::iterator it = TheMapCache->find(mapName);
+	if (it != TheMapCache->end())
+	{
+		if (isMultiplayer == it->second.m_isMultiplayer)
+			return true;
+	}
+	return false;
+}

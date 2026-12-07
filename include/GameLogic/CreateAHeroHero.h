@@ -38,6 +38,9 @@ public:
 class CreateAHeroHero : public CreateAHeroData
 {
 public:
+	Int GetStatCount();																// 0x00406E53: the stats of this hero's class and subclass
+	Int GetStatNameKey(UnsignedInt stat);											// 0x00406E65: the name key of one of those stats
+	Int GetAwardNameKey(UnsignedInt award);											// 0x00406E8F: the name key of one of its awards
 	Object *rva004076EE();									// 0x004076EE: the hero's object, or null when its id is unset
 	void rva00407AE6(ModelConditionFlagType mc, UnsignedInt frames);	// 0x00407AE6: forwards a special model condition to that object
 
@@ -56,9 +59,13 @@ public:
 	Bool rva00406F3C(Int value);													// 0x00406F3C: sets the blue colour word
 	Bool SetDefaultColors();														// 0x00407020: the colours from the manager
 	Bool rva00406E47(Int value);													// 0x00406E47: stores the hero's object id
-	char rva004079D5(Int key, Int *out);											// 0x004079D5: finds a bling group; stores its node
+	char rva004079D5(Int key, CreateAHeroBlingTreeNode **out);											// 0x004079D5: finds a bling group; stores its node
 	Int GetBlingCount(Int blingKey) const;											// 0x004079F4: ids in the bling group
 	Int GetBlingId(Int blingKey, UnsignedInt index) const;							// 0x00407A29: one id of the bling group
+	void Reset();																	// 0x004091F9: back to a blank hero
+	void InitButtonList();															// 0x00409457: fills the command button names once
+	Int rva00409EA0();																// 0x00409EA0: the number of command button names
+	const CommandButton *rva00409EB3(UnsignedInt index);							// 0x00409EB3: the command button of one name, or null past the end
 };
 
 #endif

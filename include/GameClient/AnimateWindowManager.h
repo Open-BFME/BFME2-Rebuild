@@ -34,7 +34,19 @@ class ProcessAnimateWindowSlideFromBottom;
 class ProcessAnimateWindowSpiral;
 class ProcessAnimateWindowSlideFromBottomTimed;
 
-enum AnimTypes;
+enum AnimTypes
+{
+	WIN_ANIMATION_NONE = 0,
+	WIN_ANIMATION_SLIDE_RIGHT,
+	WIN_ANIMATION_SLIDE_RIGHT_FAST,
+	WIN_ANIMATION_SLIDE_LEFT,
+	WIN_ANIMATION_SLIDE_TOP,
+	WIN_ANIMATION_SLIDE_BOTTOM,
+	WIN_ANIMATION_SPIRAL,
+	WIN_ANIMATION_SLIDE_BOTTOM_TIMED,
+	WIN_ANIMATION_SLIDE_TOP_FAST,
+	WIN_ANIMATION_COUNT
+};
 
 class AnimateWindow
 {
@@ -70,6 +82,7 @@ public:
 	bool isFinished() { return m_isFinished; }
 	void setNeedsToFinish(bool needsToFinish);							// 0x00203574 (stores +0x40; its row sits in ScriptEngine.cpp's extent)
 	void setFinished(bool finished) { m_isFinished = finished; }
+	void setAnimType(AnimTypes animType);
 
 	unsigned int m_delay;												// +0x04
 	ICoord2D m_startPos;												// +0x08

@@ -5,7 +5,12 @@
 #include "GameClient/ControlBar.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/InGameUI.h"
+#include "GameClient/View.h"
+#include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/CanAttackResult.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/SpawnBehaviorInterface.h"
 #include "Common/ThingTemplate.h"
 #include "Common/MessageStream.h"
 #include "Common/StatsCollector.h"
@@ -163,9 +168,74 @@ int CommandTranslator::createDockMessage(Drawable *draw, int commandType)
 }
 
 // FUNCTION: BFME2 0x00429198 size=48 name=?isSystemMessage@@YA_NPBVGameMessage@@@Z evidence=N:ledger
+static Bool isSystemMessage(const GameMessage *msg)
+{
+	if (!msg)
+		return false;
 
+	switch (msg->getType())
+	{
+	case GameMessage::MSG_DESTROY_SELECTED_GROUP:
+	case GameMessage::MSG_SET_REPLAY_CAMERA:
+	case GameMessage::MSG_LOGIC_CRC:
+	case GameMessage::MSG_LW_TRANSITION_TO_TACTICAL_COMPLETE:
+	case GameMessage::MSG_LW_TRANSITION_TO_STRATEGIC_COMPLETE:
+		return true;
+	default:
+		return false;
+	}
+}
+
+
+enum AbleToAttackType
+{
+    ATTACK_NEW_TARGET,
+    ATTACK_NEW_TARGET_FORCED
+};
+
+enum CommandEvaluateType
+{
+    DO_COMMAND,
+    DO_HINT,
+    EVALUATE_ONLY
+};
 
 // FUNCTION: BFME2 0x004291C8 size=174 name=?canObjectForceAttack@@YAHPAVObject@@PBV1@PBUCoord3D@@@Z evidence=N:ledger
+static int canObjectForceAttack(Object *obj, const Object *victim, const Coord3D *pos)
+{
+    if (!obj->isAbleToAttack())
+        return ATTACKRESULT_NOT_POSSIBLE;
+
+    if (victim)
+    {
+        CanAttackResult result = obj->getAbleToAttackSpecificObject(ATTACK_NEW_TARGET_FORCED, victim, CMD_FROM_PLAYER);
+        if (result != ATTACKRESULT_POSSIBLE && result != ATTACKRESULT_POSSIBLE_AFTER_MOVING &&
+            obj->getTemplate()->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS))
+        {
+            SpawnBehaviorInterface *spawn = obj->getSpawnBehaviorInterface();
+            if (spawn)
+            {
+                Object *slave = spawn->getClosestSlave(victim->getPosition());
+                if (slave)
+                    result = slave->getAbleToAttackSpecificObject(ATTACK_NEW_TARGET_FORCED, victim, CMD_FROM_PLAYER);
+            }
+        }
+        return result;
+    }
+
+    if (pos)
+    {
+        if (obj->getTemplate()->isKindOf(KINDOF_IMMOBILE) ||
+            obj->getTemplate()->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS))
+        {
+            SpawnBehaviorInterface *spawn = obj->getSpawnBehaviorInterface();
+            if (spawn)
+                spawn->getClosestSlave(pos);
+        }
+        return obj->getAbleToUseWeaponAgainstTarget(ATTACK_NEW_TARGET, 0, pos, CMD_FROM_PLAYER);
+    }
+    return ATTACKRESULT_NOT_POSSIBLE;
+}
 
 // FUNCTION: BFME2 0x00429276 size=48 name=?Rva00429276@@YAHPAURva00429276Entry@@PAURva00429276Holder@@@Z evidence=?:placeholder
 
@@ -400,6 +470,20 @@ bool __fastcall canSelectionSalvage(const Object *obj)
     return false;
 }
 
+static int canAnyForceAttack(const DrawableList *selected, const Object *victim, const Coord3D *pos)
+{
+    for (DrawableList::const_iterator it = selected->begin(); it != selected->end(); ++it)
+    {
+        Drawable *draw = *it;
+        if (!draw)
+            continue;
+        Object *obj = draw->getObject();
+        if (obj)
+            return canObjectForceAttack(obj, victim, pos);
+    }
+    return ATTACKRESULT_NOT_POSSIBLE;
+}
+
 // FUNCTION: BFME2 0x004297F0 size=349 name=?issueAttackCommand@CommandTranslator@@AAEHPAVDrawable@@PBUCoord3D@@HH@Z evidence=N:ledger
 int CommandTranslator::issueAttackCommand(Drawable *target, const Coord3D *pos, int commandType, int command)
 {
@@ -470,10 +554,110 @@ int CommandTranslator::issueAttackCommand(Drawable *target, const Coord3D *pos, 
 // FUNCTION: BFME2 0x0042994D size=878 name=?issueSpecialPowerCommand@CommandTranslator@@AAEHPBVCommandButton@@HPAVDrawable@@PBUCoord3D@@PAVObject@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00429CBB size=342 name=?evaluateForceAttack@CommandTranslator@@AAEHPAVDrawable@@PBUCoord3D@@W4CommandEvaluateType@@@Z evidence=N:ledger
+int CommandTranslator::evaluateForceAttack(Drawable *draw, const Coord3D *pos, ::CommandEvaluateType type)
+{
+    const GameMessage::Type impossibleAttackHint = static_cast<GameMessage::Type>(0xA8);
+    GameMessage::Type msgType = GameMessage::MSG_INVALID;
+    if (!draw && !pos)
+        return msgType;
+
+    const DrawableList *selected = TheInGameUI->getAllSelectedDrawables();
+    if (draw)
+    {
+        Object *target = draw->getObject();
+        if (!target)
+            return msgType;
+
+        int result = canAnyForceAttack(selected, target, pos);
+        if (result == ATTACKRESULT_POSSIBLE || result == ATTACKRESULT_POSSIBLE_AFTER_MOVING)
+        {
+            msgType = GameMessage::MSG_DO_FORCE_ATTACK_OBJECT;
+            if (type == ::DO_COMMAND)
+            {
+                PickAndPlayInfo info;
+                info.m_drawTarget = draw;
+                pickAndPlayUnitVoiceResponse(selected, msgType, &info);
+                GameMessage *msg = TheMessageStream->appendMessage(msgType);
+                msg->appendObjectIDArgument(target->getID());
+                msg->appendLocationArgument(*pos);
+            }
+            else if (type == ::DO_HINT)
+            {
+                msgType = GameMessage::MSG_DO_FORCE_ATTACK_OBJECT_HINT;
+                TheMessageStream->appendMessage(msgType);
+            }
+        }
+        else if (result == ATTACKRESULT_INVALID_SHOT && type == ::DO_HINT)
+        {
+            msgType = impossibleAttackHint;
+            TheMessageStream->appendMessage(msgType);
+        }
+    }
+    else if (pos)
+    {
+        int result = canAnyForceAttack(selected, 0, pos);
+        if (result == ATTACKRESULT_POSSIBLE || result == ATTACKRESULT_POSSIBLE_AFTER_MOVING)
+        {
+            msgType = GameMessage::MSG_DO_FORCE_ATTACK_GROUND;
+            if (type == ::DO_COMMAND)
+            {
+                PickAndPlayInfo info;
+                info.m_position = *pos;
+                pickAndPlayUnitVoiceResponse(selected, msgType, &info);
+                GameMessage *msg = TheMessageStream->appendMessage(msgType);
+                msg->appendLocationArgument(*pos);
+            }
+            else if (type == ::DO_HINT)
+            {
+                msgType = GameMessage::MSG_DO_FORCE_ATTACK_GROUND_HINT;
+                TheMessageStream->appendMessage(msgType);
+            }
+        }
+        else if (result == ATTACKRESULT_INVALID_SHOT && type == ::DO_HINT)
+        {
+            msgType = impossibleAttackHint;
+            TheMessageStream->appendMessage(msgType);
+        }
+    }
+
+    return msgType;
+}
 
 // FUNCTION: BFME2 0x00429E11 size=4486 name=?evaluateContextCommand@CommandTranslator@@QAE?AW4Type@GameMessage@@PAVDrawable@@PBUCoord3D@@W4CommandEvaluateType@1@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0042AF97 size=161 name=?rva0042AF97@CommandTranslator@@QAEXPAVGameMessage@@@Z evidence=?:placeholder
+void CommandTranslator::selectMatchingOnDoubleClick(GameMessage *message)
+{
+    if (TheInGameUI->isInForceAttackMode())
+        return;
+
+    const IRegion2D *region = &message->getArgument(0)->pixelRegion;
+    if (region->hi.y - region->lo.y || region->hi.x - region->lo.x)
+        return;
+
+    Drawable *draw = TheTacticalView->pickDrawable(&region->lo, false, 4);
+    if (!draw)
+        return;
+
+    Object *object = draw->getObject();
+    if (!object)
+        return;
+
+    if (object->testStatus(OBJECT_STATUS_HORDE_MEMBER))
+    {
+        Object *horde = object->getContainedBy();
+        if (!horde)
+            horde = TheGameLogic->findObjectByID(object->getProducerID());
+        if (!horde)
+            return;
+
+        ContainModuleInterface *contain = horde->getContain();
+        if (!(contain ? contain->getHordeContainInterface() : 0))
+            return;
+        object = horde;
+    }
+    TheControlBar->selectMatchingOnDoubleClick(object);
+}
 
 // FUNCTION: BFME2 0x0042B0DE size=3745 name=?translateGameMessage@CommandTranslator@@UAE?AW4GameMessageDisposition@@PBVGameMessage@@@Z evidence=N:ledger
 

@@ -6,6 +6,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include <math.h>
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "Common/DataChunk.h"
@@ -13,14 +14,37 @@
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/Matrix3D.h"
+#include "Lib/trig.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameClient/TerrainRoadType.h"
 #include "GameLogic/AI.h"
+#include "GameClient/W3DTerrainVisual.h"
+#include "Common/Region2D.h"
+#include "GameLogic/Damage.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/BridgeBehavior.h"
+#include "GameLogic/Module/BridgeTowerBehavior.h"
+#include "Common/ThingFactory.h"
+#include "Common/CreateMask.h"
+#include <string.h>
+#include "Common/Coord2D.h"
+#include "Common/IRegion2D.h"
+#include "GameClient/TerrainRoadCollection.h"
+
+// The pathfinder's cell size.
+static const Real PATHFIND_CELL_SIZE_F = 10.0f;
+// How close an object must be to a bridge's surface to be on it.
+static const Real LAYER_Z_CLOSE_ENOUGH_F = 10.0f;
+// Enough damage to kill anything.
+static const Real HUGE_DAMAGE_AMOUNT = 999999.0f;
+#define PI 3.14159265359f	// a literal, so the shared constant is read
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
+extern Int TheNextWaypointID;	// the next ID a waypoint created without one takes
 extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint list (TerrainLogic::getFirstWaypoint, slot 33, returns it)
 // FUNCTION: BFME2 0x0027C79C size=447 name=?isCellOnEnd@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
@@ -29,6 +53,72 @@ extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint li
 // FUNCTION: BFME2 0x0027CB7F size=484 name=?isCellEntryPoint@Bridge@@QAE_NPBURegion2D@@PAM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027CD63 size=285 name=?update@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
+void TerrainLogic::update()
+{
+	// bridge damage states have not changed this frame now
+	m_bridgeDamageStatesChanged = false;
+
+	// update any water tables that we need to
+	if (m_numWaterToUpdate)
+	{
+		const WaterHandle *water;
+		Real changePerFrame,
+			damageAmount,
+			targetHeight,
+			currentHeight;
+		Bool finalTransition,
+			doDamageThisFrame = (TheGameLogic->getFrame() % BfmeLogicFramesPerSecond) == 0;
+
+		for (Int i = m_numWaterToUpdate - 1; i >= 0; --i)
+		{
+			// get the water info
+			water = m_waterToUpdate[i].waterTable;
+			changePerFrame = m_waterToUpdate[i].changePerFrame;
+			targetHeight = m_waterToUpdate[i].targetHeight;
+			damageAmount = m_waterToUpdate[i].damageAmount;
+			currentHeight = m_waterToUpdate[i].currentHeight;
+
+			// if this change gets us to the target height, finish there and drop the entry
+			finalTransition = FALSE;
+			if (changePerFrame > 0)
+			{
+				if (currentHeight + changePerFrame >= targetHeight)
+					finalTransition = TRUE;
+			}
+			else
+			{
+				if (currentHeight + changePerFrame <= targetHeight)
+					finalTransition = TRUE;
+			}
+
+			if (finalTransition == TRUE)
+			{
+				// the final change always does damage
+				setWaterHeight(water, targetHeight, damageAmount, TRUE);
+
+				// remove the entry; walking backwards, everything after it moves up one
+				for (Int j = i; j < m_numWaterToUpdate; j++)
+					m_waterToUpdate[i] = m_waterToUpdate[j];
+				m_numWaterToUpdate -= 1;
+			}
+			else
+			{
+				// damage only once a second, it is expensive
+				if (doDamageThisFrame == FALSE)
+					damageAmount = 0.0f;
+
+				// keep the height here too, some water stores integer heights
+				currentHeight += changePerFrame;
+				m_waterToUpdate[i].currentHeight = currentHeight;
+
+				// update actual water
+				setWaterHeight(water, currentHeight, damageAmount, FALSE);
+			}
+		}
+	}
+
+	TheTerrainVisual->rva00091E38();
+}
 
 // FUNCTION: BFME2 0x0027CE80 size=26 name=?rva0027CE80@Rva0027CE80@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -51,6 +141,29 @@ Real TerrainLogic::getLayerHeight(Real x, Real y, PathfindLayerEnum layer, Coord
 }
 
 // FUNCTION: BFME2 0x0027CEDE size=337 name=?alignToTerrain@@YAXMABVCoord3D@@0AAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void alignToTerrain(Real angle, const Coord3D &pos, const Coord3D &normal, Matrix3D &mtx)
+{
+	Coord3D x, y, z;
+
+	z = normal;
+
+	x.x = Cos(angle);
+	x.y = Sin(angle);
+	x.z = 0.0f;
+	if (z.z != 0.0f)
+	{
+		// tilt the heading vector into the plane of the normal
+		x.z = -(x.x * z.x + x.y * z.y) / z.z;
+		x.normalize();
+	}
+
+	Coord3D::crossProduct(&z, &x, &y);
+	y.normalize();
+
+	mtx.Set(x.x, y.x, z.x, pos.x,
+		x.y, y.y, z.y, pos.y,
+		x.z, y.z, z.z, pos.z);
+}
 
 // FUNCTION: BFME2 0x0027D08D size=11 name=?ensureByte18@Rva0027D02F@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -133,6 +246,41 @@ Bool TerrainLogic::isBridgeBroken(const Object *bridge)
 }
 
 // FUNCTION: BFME2 0x0027D483 size=298 name=?getBridgeAttackPoints@TerrainLogic@@QAEXPBVObject@@PAUTBridgeAttackInfo@@@Z evidence=N:ledger tier=A
+void TerrainLogic::getBridgeAttackPoints(const Object *bridge, TBridgeAttackInfo *info)
+{
+	ObjectID id = bridge->getID();
+	for (Bridge *pBridge = getFirstBridge(); pBridge; pBridge = pBridge->getNext())
+	{
+		const BridgeInfo *bridgeInfo = pBridge->peekBridgeInfo();
+		if (bridgeInfo->bridgeObjectID == id)
+		{
+			Coord3D delta;
+			delta.x = bridgeInfo->to.x - bridgeInfo->from.x;
+			delta.y = bridgeInfo->to.y - bridgeInfo->from.y;
+			delta.z = bridgeInfo->to.z - bridgeInfo->from.z;
+			delta.normalize();
+
+			Coord3D width;
+			width.x = bridgeInfo->fromRight.x - bridgeInfo->fromLeft.x;
+			width.y = bridgeInfo->fromRight.y - bridgeInfo->fromLeft.y;
+			width.z = bridgeInfo->fromRight.z - bridgeInfo->fromLeft.z;
+			Real offset = width.length();
+			offset *= 0.5f;
+
+			info->attackPoint1.x = bridgeInfo->from.x + delta.x * offset;
+			info->attackPoint1.y = bridgeInfo->from.y + delta.y * offset;
+			info->attackPoint1.z = bridgeInfo->from.z + delta.z * offset;
+			info->attackPoint2.x = bridgeInfo->to.x - delta.x * offset;
+			info->attackPoint2.y = bridgeInfo->to.y - delta.y * offset;
+			info->attackPoint2.z = bridgeInfo->to.z - delta.z * offset;
+			return;
+		}
+	}
+	// no bridge belongs to this object: attack the object itself
+	info->attackPoint1 = *bridge->getPosition();
+	info->attackPoint2 = *bridge->getPosition();
+}
+
 
 // FUNCTION: BFME2 0x0027D5AD size=51 name=?deleteBridges@TerrainLogic@@IAEXXZ evidence=N:ledger tier=A
 void TerrainLogic::deleteBridges()
@@ -167,6 +315,36 @@ Real TerrainLogic::getWaterDepth(Real x, Real y)
 // FUNCTION: BFME2 0x0027D85B size=51 name=?getWaterHeight@W3DTerrainLogic@@UAEMPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027D88E size=210 name=?changeWaterHeightOverTime@W3DTerrainLogic@@UAEXPAXMMM@Z evidence=N:ledger tier=A
+void TerrainLogic::changeWaterHeightOverTime(const WaterHandle *water, Real finalHeight, Real transitionTimeInSeconds, Real damageAmount)
+{
+	// no room for another simultaneous change
+	if (m_numWaterToUpdate >= MAX_DYNAMIC_WATER)
+		return;
+
+	if (water == NULL)
+		return;
+
+	// a water table that is already changing is replaced by this request
+	for (Int i = 0; i < m_numWaterToUpdate; i++)
+	{
+		if (m_waterToUpdate[i].waterTable == water)
+		{
+			m_waterToUpdate[i] = m_waterToUpdate[m_numWaterToUpdate - 1];
+			--m_numWaterToUpdate;
+			--i;
+		}
+	}
+
+	Real currentHeight = getWaterHeight(water);
+
+	m_waterToUpdate[m_numWaterToUpdate].waterTable = water;
+	m_waterToUpdate[m_numWaterToUpdate].changePerFrame = (finalHeight - currentHeight) / (BfmeLogicFramesPerSecond * transitionTimeInSeconds);
+	m_waterToUpdate[m_numWaterToUpdate].targetHeight = finalHeight;
+	m_waterToUpdate[m_numWaterToUpdate].damageAmount = damageAmount;
+	m_waterToUpdate[m_numWaterToUpdate].currentHeight = currentHeight;
+
+	++m_numWaterToUpdate;
+}
 
 // FUNCTION: BFME2 0x0027D960 size=248 name=?Rva0027D960@W3DTerrainLogic@@QAEXPAXPAM@Z evidence=?:placeholder tier=A
 
@@ -189,14 +367,62 @@ Real TerrainLogic::getWaterDepth(Real x, Real y)
 // FUNCTION: BFME2 0x0027EAFC size=704 name=?Point_In_Triangle_2D@@YA_NABVVector3@@000HHAAE@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027EDBC size=241 name=?createTower@Bridge@@QAEPAVObject@@PAVCoord3D@@W4BridgeTowerType@@PBVThingTemplate@@PAV2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Object *Bridge::createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge)
+{
+	if (towerTemplate == NULL || bridge == NULL)
+		return NULL;
+
+	CreateMask mask;
+	memset(&mask, 0, sizeof(mask));
+	Object *tower = TheThingFactory->newObject(towerTemplate, bridge->getTeam(), &mask, INVALID_ID);
+
+	Real angle;
+	switch (towerType)
+	{
+		case BRIDGE_TOWER_FROM_LEFT:
+			angle = bridge->getOrientation() + PI;
+			break;
+		case BRIDGE_TOWER_FROM_RIGHT:
+			angle = bridge->getOrientation() + PI;
+			break;
+		case BRIDGE_TOWER_TO_LEFT:
+			angle = bridge->getOrientation();
+			break;
+		case BRIDGE_TOWER_TO_RIGHT:
+			angle = bridge->getOrientation();
+			break;
+		default:
+			return NULL;
+	}
+	tower->setPosition(worldPos);
+	tower->setOrientation(angle);
+
+	BridgeBehaviorInterface *bridgeInterface = BridgeBehavior::getBridgeBehaviorInterfaceFromObject(bridge);
+	if (bridgeInterface)
+		bridgeInterface->setTower(towerType, tower);
+
+	BridgeTowerBehaviorInterface *towerInterface = BridgeTowerBehavior::getBridgeTowerBehaviorInterfaceFromObject(tower);
+	if (towerInterface)
+	{
+		towerInterface->setBridge(bridge);
+		towerInterface->setTowerType(towerType);
+	}
+
+	// a tower of an indestructible bridge is indestructible as well
+	if (bridge->getBodyModule()->isIndestructible())
+		tower->getBodyModule()->setIndestructible(true);
+
+	return tower;
+}
+
 
 // FUNCTION: BFME2 0x0027EEAD size=348 name=?isPointOnBridge@Bridge@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Bridge::isPointOnBridge(const Coord3D *pLoc)
 {
-	if (pLoc->x < m_boundsLoX) return false;
-	if (pLoc->x > m_boundsHiX) return false;
-	if (pLoc->y < m_boundsLoY) return false;
-	if (pLoc->y > m_boundsHiY) return false;
+	if (pLoc->x < m_bounds.lo.x) return false;
+	if (pLoc->x > m_bounds.hi.x) return false;
+	if (pLoc->y < m_bounds.lo.y) return false;
+	if (pLoc->y > m_bounds.hi.y) return false;
 
 	if (m_polygonTrigger)
 	{
@@ -337,8 +563,94 @@ AsciiString Waypoint::getPathLabel3() const
 // FUNCTION: BFME2 0x0027F5F7 size=651 name=?xfer@Waypoint@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027F882 size=810 name=??0Bridge@@QAE@AAVRva0027C36A@@PAVDict@@ABVAsciiString@@PAVPolygonTrigger@@@Z evidence=N:ledger tier=A
+Bridge::Bridge(BridgeInfo &theInfo, Dict *props, const AsciiString &bridgeTemplateName, PolygonTrigger *trigger) :
+	m_next(NULL),
+	m_bridgeInfo(theInfo),
+	m_layer(LAYER_INVALID),
+	m_polygonTrigger(trigger)
+{
+	// save the template name
+	m_templateName = bridgeTemplateName;
+
+	// The 4 corners of the rectangle that the bridge covers.
+	m_bounds.lo.x = m_bridgeInfo.fromLeft.x;
+	m_bounds.lo.y = m_bridgeInfo.fromLeft.y;
+	m_bounds.hi = m_bounds.lo;
+	if (m_bounds.lo.x > m_bridgeInfo.fromRight.x) m_bounds.lo.x = m_bridgeInfo.fromRight.x;
+	if (m_bounds.lo.y > m_bridgeInfo.fromRight.y) m_bounds.lo.y = m_bridgeInfo.fromRight.y;
+	if (m_bounds.hi.x < m_bridgeInfo.fromRight.x) m_bounds.hi.x = m_bridgeInfo.fromRight.x;
+	if (m_bounds.hi.y < m_bridgeInfo.fromRight.y) m_bounds.hi.y = m_bridgeInfo.fromRight.y;
+	if (m_bounds.lo.x > m_bridgeInfo.toLeft.x) m_bounds.lo.x = m_bridgeInfo.toLeft.x;
+	if (m_bounds.lo.y > m_bridgeInfo.toLeft.y) m_bounds.lo.y = m_bridgeInfo.toLeft.y;
+	if (m_bounds.hi.x < m_bridgeInfo.toLeft.x) m_bounds.hi.x = m_bridgeInfo.toLeft.x;
+	if (m_bounds.hi.y < m_bridgeInfo.toLeft.y) m_bounds.hi.y = m_bridgeInfo.toLeft.y;
+	if (m_bounds.lo.x > m_bridgeInfo.toRight.x) m_bounds.lo.x = m_bridgeInfo.toRight.x;
+	if (m_bounds.lo.y > m_bridgeInfo.toRight.y) m_bounds.lo.y = m_bridgeInfo.toRight.y;
+	if (m_bounds.hi.x < m_bridgeInfo.toRight.x) m_bounds.hi.x = m_bridgeInfo.toRight.x;
+	if (m_bounds.hi.y < m_bridgeInfo.toRight.y) m_bounds.hi.y = m_bridgeInfo.toRight.y;
+
+	// A bridge placed by a polygon trigger also covers the trigger's area.
+	if (m_polygonTrigger) {
+		IRegion2D triggerBounds;
+		trigger->getBounds(&triggerBounds);
+		m_bounds.lo.x = std::min((Real)triggerBounds.lo.x, m_bounds.lo.x);
+		m_bounds.lo.y = std::min((Real)triggerBounds.lo.y, m_bounds.lo.y);
+		m_bounds.hi.x = std::max((Real)triggerBounds.hi.x, m_bounds.hi.x);
+		m_bounds.hi.y = std::max((Real)triggerBounds.hi.y, m_bounds.hi.y);
+	}
+
+	m_bridgeInfo.curDamageState = BODY_PRISTINE;
+	m_bridgeInfo.bridgeObjectID = INVALID_ID;
+
+	if (props) {
+		static const ThingTemplate *genericBridgeTemplate = TheThingFactory->findTemplate("GenericBridge");
+		if (genericBridgeTemplate) {
+			Object *bridge;
+			{
+				CreateMask mask;
+				memset(&mask, 0, sizeof(mask));
+				bridge = TheThingFactory->newObject(genericBridgeTemplate, NULL, &mask, INVALID_ID);
+			}
+			Coord3D center;
+			center.x = (m_bridgeInfo.fromLeft.x + m_bridgeInfo.toRight.x)/2.0f;
+			center.y = (m_bridgeInfo.fromLeft.y + m_bridgeInfo.toRight.y)/2.0f;
+			center.z = (m_bridgeInfo.fromLeft.z + m_bridgeInfo.toRight.z)/2.0f;
+			bridge->setPosition(&center);
+			m_bridgeInfo.bridgeObjectID = bridge->getID();
+			bridge->updateObjValuesFromMapProperties(props);
+
+			{
+				//
+				// we'll say the angle of this object representing the bridge is from the 'from' side
+				// to the 'to' side.
+				//
+				Coord2D v;
+				v.x = m_bridgeInfo.toLeft.x - m_bridgeInfo.fromLeft.x;
+				v.y = m_bridgeInfo.toLeft.y - m_bridgeInfo.fromLeft.y;
+				bridge->setOrientation(v.toAngle());
+
+				v.x = m_bridgeInfo.toLeft.x - m_bridgeInfo.toRight.x;
+				v.y = m_bridgeInfo.toLeft.y - m_bridgeInfo.toRight.y;
+				v.normalize();
+			}
+
+			// get the template of the bridge
+			TheTerrainRoads->findBridge(bridgeTemplateName);
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x0027FBAC size=82 name=??1Bridge@@UAE@XZ evidence=N:ledger tier=A
+Bridge::~Bridge()
+{
+	if (m_polygonTrigger)
+	{
+		::delete m_polygonTrigger;
+		m_polygonTrigger = NULL;
+	}
+}
+
 
 // FUNCTION: BFME2 0x0027FBFE size=300 name=?pickBridge@Bridge@@QAE_NABVVector3@@0PAV2@@Z evidence=N:ledger tier=A
 
@@ -363,14 +675,158 @@ Bool TerrainLogic::parseWaypointData(DataChunkInput &file, DataChunkInfo *info, 
 // FUNCTION: BFME2 0x00280176 size=286 name=?rva00280176@TerrainLogic@@QAEXPBVThingTemplate@@PBVCoord3D@@PBVMatrix3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x00280294 size=106 name=?addBridgeToLogic@TerrainLogic@@UAEXPAVRva0027C36A@@PAVDict@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+void TerrainLogic::addBridgeToLogic(BridgeInfo *info, Dict *props, const AsciiString &bridgeTemplateName)
+{
+	Bridge *pBridge = new Bridge(*info, props, bridgeTemplateName, NULL);
+	pBridge->setNext(m_bridgeListHead);
+	m_bridgeListHead = pBridge;
+	Int layer = TheAI->pathfinder()->AddBridge((Int)pBridge);
+	pBridge->setLayer(layer);
+}
+
 
 // FUNCTION: BFME2 0x002802FE size=251 name=?getLayerForDestination@TerrainLogic@@QAE?AW4PathfindLayerEnum@@PAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+PathfindLayerEnum TerrainLogic::getLayerForDestination(Object *obj, const Coord3D *pos)
+{
+	Bridge *pBridge = getFirstBridge();
+	PathfindLayerEnum bestLayer = LAYER_GROUND;
+	Real bestDistance = fabs(pos->z - getGroundHeight(pos->x, pos->y));
+
+	while (pBridge ) {
+		if (pBridge->isPointOnBridge(pos) ) {
+			Real delta = fabs(pos->z-pBridge->getBridgeHeight(pos, NULL));
+			if (delta<bestDistance) {
+				bestLayer = pBridge->getLayer();
+				bestDistance = delta;
+			}
+		}
+		pBridge = pBridge->getNext();
+	}
+	if (bestLayer == LAYER_GROUND) {
+		if (TheAI->pathfinder()->IsPointOnRamp(pos)) {
+			bestLayer = LAYER_RAMP;
+		} else if (TheAI && TheAI->pathfinder()) {
+			bestLayer = TheAI->pathfinder()->rva002ED236(obj, *pos);
+		}
+	}
+	return bestLayer;
+}
+
 
 // FUNCTION: BFME2 0x002803F9 size=185 name=?getHighestLayerForDestination@TerrainLogic@@QAE?AW4PathfindLayerEnum@@PBVCoord3D@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+PathfindLayerEnum TerrainLogic::getHighestLayerForDestination(const Coord3D *pos, bool onlyHealthyBridges)
+{
+	PathfindLayerEnum bestLayer = LAYER_GROUND;
+	Real bestDistance = pos->z - getGroundHeight(pos->x, pos->y);
+
+	for (Bridge *pBridge = getFirstBridge(); pBridge != NULL; pBridge = pBridge->getNext())
+	{
+		if (onlyHealthyBridges && pBridge->peekBridgeInfo()->curDamageState == 3)
+			continue;
+
+		if (pBridge->isPointOnBridge(pos))
+		{
+			Real delta = pos->z - pBridge->getBridgeHeight(pos, NULL);
+			if (delta >= 0 && fabs(delta) < fabs(bestDistance))
+			{
+				bestLayer = pBridge->getLayer();
+				bestDistance = delta;
+			}
+		}
+	}
+	return bestLayer;
+}
 
 // FUNCTION: BFME2 0x002804B2 size=271 name=?objectInteractsWithBridgeLayer@TerrainLogic@@UBE_NPAVObject@@H_N@Z evidence=N:ledger tier=A
+Bool TerrainLogic::objectInteractsWithBridgeLayer(Object *obj, Int layer, Bool considerBridgeHealth) const
+{
+	if (layer == LAYER_GROUND)
+		return false;
+
+	Bridge *pBridge = getFirstBridge();
+	while (pBridge)
+	{
+		if (pBridge->getLayer() == layer)
+		{
+			Bool match = false;
+			if (pBridge->isPointOnBridge(obj->getPosition()))
+				match = true;
+
+			Real radius = obj->getMajorRadius();
+			radius += PATHFIND_CELL_SIZE_F / 2.0f;
+			Region2D bounds;
+			bounds.lo.x = obj->getPosition()->x;
+			bounds.lo.y = obj->getPosition()->y;
+			bounds.hi = bounds.lo;
+			bounds.lo.x -= radius;
+			bounds.lo.y -= radius;
+			bounds.hi.x += radius;
+			bounds.hi.y += radius;
+			if (pBridge->isCellOnEnd(&bounds))
+				match = true;
+
+			if (match)
+			{
+				Real bridgeHeight = pBridge->getBridgeHeight(obj->getPosition(), NULL);
+				Real delta = fabs(obj->getPosition()->z - bridgeHeight);
+				if (delta > LAYER_Z_CLOSE_ENOUGH_F)
+					return false;
+
+				// make sure it's not destroyed. can't interact with dead bridges.
+				if (considerBridgeHealth && pBridge->peekBridgeInfo()->curDamageState == BODY_RUBBLE)
+					return false;
+
+				return true;
+			}
+			return false;
+		}
+		pBridge = pBridge->getNext();
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x002805C1 size=221 name=?objectInteractsWithBridgeEnd@TerrainLogic@@UBE_NPAVObject@@H@Z evidence=N:ledger tier=A
+Bool TerrainLogic::objectInteractsWithBridgeEnd(Object *obj, Int layer) const
+{
+	if (layer == LAYER_GROUND)
+		return false;
+
+	Bridge *pBridge = getFirstBridge();
+	while (pBridge)
+	{
+		if (pBridge->getLayer() == layer)
+		{
+			Bool match = false;
+
+			Real radius = obj->getMajorRadius();
+			radius += PATHFIND_CELL_SIZE_F / 2.0f;
+			Region2D bounds;
+			bounds.lo.x = obj->getPosition()->x;
+			bounds.lo.y = obj->getPosition()->y;
+			bounds.hi = bounds.lo;
+			bounds.lo.x -= radius;
+			bounds.lo.y -= radius;
+			bounds.hi.x += radius;
+			bounds.hi.y += radius;
+			if (pBridge->isCellOnEnd(&bounds))
+				match = true;
+
+			if (match)
+			{
+				Real bridgeHeight = pBridge->getBridgeHeight(obj->getPosition(), NULL);
+				Real delta = fabs(obj->getPosition()->z - bridgeHeight);
+				if (delta > LAYER_Z_CLOSE_ENOUGH_F)
+					return false;
+				return true;
+			}
+			return false;
+		}
+		pBridge = pBridge->getNext();
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x0028069E size=220 name=?setActiveBoundary@TerrainLogic@@QAEXH@Z evidence=N:ledger tier=A
 
@@ -396,6 +852,15 @@ Bool TerrainLogic::parseWaypointDataChunk(DataChunkInput &file, DataChunkInfo *i
 // FUNCTION: BFME2 0x002811DD size=127 name=?Rva002811DD@W3DTerrainLogic@@UAE?AW4PathfindLayerEnum@@MABVCoord3D@@_NAAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0028125C size=99 name=?addLandmarkBridgeToLogic@TerrainLogic@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
+void TerrainLogic::addLandmarkBridgeToLogic(Object *bridgeObj)
+{
+	Bridge *pBridge = new Bridge(bridgeObj);
+	pBridge->setNext(m_bridgeListHead);
+	m_bridgeListHead = pBridge;
+	Int layer = TheAI->pathfinder()->AddBridge((Int)pBridge);
+	pBridge->setLayer(layer);
+}
+
 
 // FUNCTION: BFME2 0x002812BF size=299 name=?getClosestWaypointOnPath@TerrainLogic@@UAEPAVWaypoint@@PBVCoord3D@@ABVAsciiString@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Waypoint *TerrainLogic::getClosestWaypointOnPath(const Coord3D *pos, const AsciiString &label)
@@ -480,6 +945,55 @@ Drawable *Bridge::getDrawable()
 }
 
 // FUNCTION: BFME2 0x00281C13 size=308 name=?updateDamageState@Bridge@@QAEXXZ evidence=N:ledger tier=A
+void Bridge::updateDamageState()
+{
+	m_bridgeInfo.damageStateChanged = false;
+	if (m_bridgeInfo.bridgeObjectID)
+	{
+		Object *bridge = TheGameLogic->findObjectByID(m_bridgeInfo.bridgeObjectID);
+		if (bridge)
+		{
+			Int damageState = bridge->getBodyModule()->getDamageState();
+			Int curState = m_bridgeInfo.curDamageState;
+			if (damageState != curState)
+			{
+				m_bridgeInfo.curDamageState = damageState;
+				if (damageState == BODY_RUBBLE)
+				{
+					TheAI->pathfinder()->SetBridgeStateRepaired(m_layer, false);
+					m_bridgeInfo.damageStateChanged = true;
+
+					// everything still standing on the bridge falls with it
+					for (Object *obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
+					{
+						if (obj->rva0028B511() == m_layer &&
+							TheTerrainLogic->objectInteractsWithBridgeLayer(obj, obj->rva0028B511(), false))
+						{
+							DamageInfo damageInfo;
+							damageInfo.in.m_damageType = DAMAGE_FALLING;
+							damageInfo.in.m_deathType = DEATH_SPLATTED;
+							damageInfo.in.m_sourceID = obj->getID();
+							damageInfo.in.m_amount = HUGE_DAMAGE_AMOUNT;
+							obj->attemptDamage(&damageInfo);
+						}
+					}
+				}
+				if (curState == BODY_RUBBLE)
+				{
+					BridgeBehaviorInterface *bridgeInterface = BridgeBehavior::getBridgeBehaviorInterfaceFromObject(bridge);
+					if (bridgeInterface == NULL || !bridgeInterface->isScaffoldPresent())
+						TheAI->pathfinder()->SetBridgeStateRepaired(m_layer, true);
+					m_bridgeInfo.damageStateChanged = true;
+				}
+			}
+		}
+		else
+		{
+			m_bridgeInfo.bridgeObjectID = INVALID_ID;
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x00281D4C size=59 name=?getWaypointByName@TerrainLogic@@UAEPAVWaypoint@@ABVAsciiString@@@Z evidence=N:ledger tier=A
 Waypoint *TerrainLogic::getWaypointByName(const AsciiString &name)
@@ -511,6 +1025,17 @@ Bool TerrainLogic::isPurposeOfPath(Waypoint *pWay, const AsciiString &label)
 }
 
 // FUNCTION: BFME2 0x00281E47 size=94 name=?getTriggerAreaByName@TerrainLogic@@UAEPAVPolygonTrigger@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+PolygonTrigger *TerrainLogic::getTriggerAreaByName(const AsciiString &name)
+{
+	for (PolygonTrigger *trigger = g_Va00DBD0F4->m_first; trigger; trigger = trigger->m_nextLayerArea)
+	{
+		AsciiString triggerName = trigger->m_triggerName;
+		if (name == triggerName)
+			return trigger;
+	}
+
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00281EA5 size=37 name=?updateBridgeDamageStates@TerrainLogic@@UAEXXZ evidence=N:ledger tier=A
 void TerrainLogic::updateBridgeDamageStates()
@@ -525,6 +1050,31 @@ void TerrainLogic::updateBridgeDamageStates()
 }
 
 // FUNCTION: BFME2 0x00281ECA size=181 name=?pickBridge@TerrainLogic@@UAE_NABVVector3@@0PAV2@@Z evidence=N:ledger tier=A
+Bool TerrainLogic::pickBridge(const Vector3 &from, const Vector3 &to, Vector3 *pos)
+{
+	Drawable *curDraw = NULL;
+	Vector3 curPos(0.0f, 0.0f, 0.0f);
+	for (Bridge *pBridge = getFirstBridge(); pBridge; pBridge = pBridge->getNext())
+	{
+		Vector3 testPos;
+		if (pBridge->pickBridge(from, to, &testPos))
+		{
+			Drawable *draw = pBridge->getDrawable();
+			if (curDraw == NULL)
+			{
+				curDraw = draw;
+				curPos = testPos;
+			}
+		}
+	}
+	if (curDraw)
+	{
+		*pos = curPos;
+		return true;
+	}
+	return TheAI->pathfinder()->rva002E9442(from, to, pos);
+}
+
 
 // FUNCTION: BFME2 0x00281F7F size=162 name=?deleteBridge@TerrainLogic@@UAEXPAVBridge@@@Z evidence=N:ledger tier=A
 void TerrainLogic::deleteBridge(Bridge *bridge)
@@ -585,10 +1135,112 @@ void TerrainLogic::loadPostProcess()
 // FUNCTION: BFME2 0x00282206 size=12 name=?rva00282206@Rva00282206@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00282212 size=447 name=??0Waypoint@@QAE@IVAsciiString@@PBVCoord3D@@000_NH0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Waypoint::Waypoint(UnsignedInt id, AsciiString name, const Coord3D *loc, AsciiString label1, AsciiString label2,
+	AsciiString label3, Bool biDirectional, Int pathType, AsciiString unk0x64) :
+	m_id(id),
+	m_name(name),
+	m_location(*loc),
+	m_unk0x44(0),
+	m_unk0x48(true),
+	m_numLinks(0),
+	m_pathLabel1(label1),
+	m_pathLabel2(label2),
+	m_pathLabel3(label3),
+	m_biDirectional(biDirectional),
+	m_pathType(pathType),
+	m_unk0x64(unk0x64),
+	m_unk0x68(false),
+	m_unk0x88(false),
+	m_unk0xA8(false),
+	m_unk0xA9(true),
+	m_unk0xAC(0),
+	m_unk0xB0(0)
+{
+	m_unk0x6C.clear();
+	m_unk0x8C.clear();
+	m_unk0xB8 = false;
+	for (Int i = 0; i < 8; i++)
+		m_links[i] = NULL;
+	m_owner = NULL;
+
+	// The first waypoint of a map restarts the generated IDs.
+	if (TheWaypointListHead == NULL)
+		TheNextWaypointID = 0x40000000;
+	if (m_id == 0x7ffffffe)
+	{
+		m_id = TheNextWaypointID;
+		TheNextWaypointID++;
+	}
+
+	m_next = TheWaypointListHead;
+	if (m_next)
+		m_next->m_prev = this;
+	m_prev = NULL;
+	TheWaypointListHead = this;
+	m_unk0xB4 = 0;
+
+	if (TheTerrainLogic)
+		TheTerrainLogic->m_waypointMap.clear();
+}
+
 
 // FUNCTION: BFME2 0x002823D1 size=303 name=??0Waypoint@@QAE@XZ evidence=N:ledger tier=A
+Waypoint::Waypoint() :
+	m_unk0xA9(true)
+{
+	m_id = 0;
+	m_numLinks = 0;
+	m_biDirectional = false;
+	m_pathType = 0;
+	m_unk0x44 = 0;
+	m_unk0x48 = false;
+	m_unk0x68 = false;
+	m_unk0x88 = false;
+	m_unk0xA8 = false;
+	m_location.zero();
+	m_unk0xAC = 0;
+	m_unk0x6C.clear();
+	m_unk0x8C.clear();
+	m_unk0xB8 = false;
+	for (Int i = 0; i < 8; i++)
+		m_links[i] = NULL;
+	m_owner = NULL;
+
+	// The first waypoint of a map restarts the generated IDs.
+	if (TheWaypointListHead == NULL)
+		TheNextWaypointID = 0x40000000;
+	if (m_id == 0x7ffffffe)
+	{
+		m_id = TheNextWaypointID;
+		TheNextWaypointID++;
+	}
+
+	m_next = TheWaypointListHead;
+	if (m_next)
+		m_next->m_prev = this;
+	m_prev = NULL;
+	TheWaypointListHead = this;
+	m_unk0xB4 = 0;
+
+	if (TheTerrainLogic)
+		TheTerrainLogic->m_waypointMap.clear();
+}
+
 
 // FUNCTION: BFME2 0x00282500 size=174 name=??1Waypoint@@UAE@XZ evidence=N:ledger tier=A
+Waypoint::~Waypoint()
+{
+	if (m_next)
+		m_next->m_prev = m_prev;
+	if (m_prev)
+		m_prev->m_next = m_next;
+	else
+		TheWaypointListHead = m_next;
+
+	if (TheTerrainLogic)
+		TheTerrainLogic->m_waypointMap.clear();
+}
+
 
 // FUNCTION: BFME2 0x002825AE size=486 name=?addWaypoint@TerrainLogic@@IAEXPAVMapObject@@@Z evidence=N:ledger tier=A
 
@@ -613,6 +1265,24 @@ void TerrainLogic::loadPostProcess()
 // FUNCTION: BFME2 0x00283262 size=221 name=?rva00283262@TerrainLogic@@QAEXPBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0028333F size=92 name=?getWaypointByID@TerrainLogic@@UAEPAVWaypoint@@I@Z evidence=N:ledger tier=A
+Waypoint *TerrainLogic::getWaypointByID(UnsignedInt id)
+{
+	std::map<UnsignedInt, Waypoint *>::iterator it = m_waypointMap.find(id);
+	if (it != m_waypointMap.end())
+		return it->second;
+
+	for (Waypoint *way = TheWaypointListHead; way; way = way->m_next)
+	{
+		if (way->getID() == id)
+		{
+			m_waypointMap[id] = way;
+			return way;
+		}
+	}
+	m_waypointMap[id] = NULL;
+	return NULL;
+}
+
 
 // FUNCTION: BFME2 0x002833A3 size=34 name=?vslot3@TerrainLogicListenerA@@UAEXPAX0@Z evidence=N:ledger tier=A
 

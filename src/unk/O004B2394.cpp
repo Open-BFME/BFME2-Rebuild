@@ -4,12 +4,18 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/EntEnragedUpdate.h"
+#include "GameLogic/Rva002918E0Object.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/EntEnragedUpdateModuleData.h"
+#include "GameLogic/GameLogic.h"
 // FUNCTION: BFME2 0x004B237B size=25 name=??1EntEnragedUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+EntEnragedUpdate::~EntEnragedUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x004B2394 size=6 name=?name@Rva004B2394Named@@QBEPBDXZ evidence=?:placeholder
 const char *EntEnragedUpdate::GetSnapshotName() const
 {
@@ -17,8 +23,21 @@ const char *EntEnragedUpdate::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x004B239A size=25 name=?rva004B239A@Rva002918E0Object@@QAEXEE@Z evidence=?:placeholder
+void Rva002918E0Object::rva004B239A(UnsignedByte a, UnsignedByte b)
+{
+	m_unk0x2F = a;
+	if (a)
+		m_unk0x2D = 0;
+	m_unk0x30 = b;
+}
 
 // FUNCTION: BFME2 0x004B23B3 size=18 name=?set@Rva002918E0Object@@QAEXE@Z evidence=?:placeholder
+void Rva002918E0Object::set(UnsignedByte value)
+{
+	m_unk0x2D = value;
+	if (value)
+		m_unk0x2F = 0;
+}
 
 // FUNCTION: BFME2 0x004B23C5 size=147 name=?rva004B23C5@EntEnragedUpdate@@UAEXPAVXfer@@@Z evidence=?:placeholder
 void EntEnragedUpdate::xfer(Xfer *xfer)
@@ -45,6 +64,17 @@ NameKeyType EntEnragedUpdate::getModuleNameKey() const
 
 
 // FUNCTION: BFME2 0x004B249D size=104 name=??0EntEnragedUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+EntEnragedUpdateModuleData::EntEnragedUpdateModuleData()
+{
+	m_scanDelayTime = BfmeLogicFramesPerSecond;
+	m_enragedTime = 0;
+	m_timeUntilCanRageAgain = 0;
+	m_scanDistance = 300.0f;
+	m_enragedTransitionTime = 0;
+	m_enragedTransitionFX = 0;
+	m_enragedOnBuffFX = 0;
+	m_enragedOffBuffFX = 0;
+}
 
 static const FieldParse s_entEnragedUpdateModuleDataFieldParse[] =
 {

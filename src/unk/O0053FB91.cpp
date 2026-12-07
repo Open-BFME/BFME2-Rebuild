@@ -5,27 +5,114 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "Common/KeyedChunkRecord.h"
+#include "WWMath/Matrix3D.h"
+#include "WWMath/Quaternion.h"
+
 // FUNCTION: BFME2 0x0053FB91 size=109 name=?rva0053FB91@Rva0053FB91@@QAE_NPAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=?:placeholder tier=B hypothesis:K
+bool Rva0053FB91::rva0053FB91(DataChunkInput *file, DataChunkInfo *info)
+{
+	if (!m_header.rva005C702D(file, info))
+		return false;
+	m_values[0] = file->readReal();
+	m_values[1] = file->readReal();
+	m_values[2] = file->readReal();
+	m_values[3] = file->readReal();
+	m_values[4] = file->readReal();
+	m_values[5] = file->readReal();
+	m_values[6] = file->readReal();
+	m_values[7] = file->readReal();
+	return true;
+}
 
 // FUNCTION: BFME2 0x0053FBFE size=131 name=?rva0053FBFE@Rva0053FBFE@@QAEXPAVDataChunkOutput@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0053FBFE::rva0053FBFE(DataChunkOutput *file)
+{
+	m_header.rva005C706A(file);
+	file->writeReal(m_values[0]);
+	file->writeReal(m_values[1]);
+	file->writeReal(m_values[2]);
+	file->writeReal(m_values[3]);
+	file->writeReal(m_values[4]);
+	file->writeReal(m_values[5]);
+	file->writeReal(m_values[6]);
+	file->writeReal(m_values[7]);
+}
 
 // FUNCTION: BFME2 0x0053FC81 size=24 name=?rva0053FC81@Rva0053FC81@@QAEPAV1@PAVRva0053F8E5DwordCounter@@@Z evidence=?:placeholder tier=B hypothesis:K
+Rva0053FC81 *Rva0053FC81::rva0053FC81(Rva0053F8E5DwordCounter *counter)
+{
+	m_counter = counter;
+	if (counter != NULL)
+		counter->inc();
+	return this;
+}
 
 // FUNCTION: BFME2 0x0053FC99 size=26 name=?rva0053FC99@Rva0053FC99@@QAEPAV1@PAURva0053FC99Src@@@Z evidence=?:placeholder tier=B hypothesis:K
+Rva0053FC99 *Rva0053FC99::rva0053FC99(Rva0053FC99Src *src)
+{
+	m_counter = src->m_counter;
+	if (m_counter != NULL)
+		m_counter->inc();
+	return this;
+}
 
 // FUNCTION: BFME2 0x0053FCBF size=12 name=?get@Rva0053FCBFDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva0053FCBFDivAvgField::get() const
+{
+	return m_capacityEnd - m_begin;
+}
 
 // FUNCTION: BFME2 0x0053FCCB size=12 name=?get@Rva0053FCCBImulAddField@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0053FCCBImulAddField::get(int index) const
+{
+	return (int)(m_begin + index);
+}
 
 // FUNCTION: BFME2 0x0053FCD7 size=19 name=?Rva0053FCD7Distance@@YAHABQAURva0053FCD7Element@@0@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0053FCD7Distance(Rva0053FCD7Element *const &first, Rva0053FCD7Element *const &last)
+{
+	return last - first;
+}
 
 // FUNCTION: BFME2 0x0053FCEA size=14 name=?advanceCursor@@YAXAAURva0053FCEACursor@@H@Z evidence=N:ledger tier=B hypothesis:K
+void advanceCursor(Rva0053FCEACursor &cursor, int count)
+{
+	cursor.m_current += count;
+}
 
 // FUNCTION: BFME2 0x0053FCF8 size=238 name=?Build_Matrix3D@@YAAAVMatrix3D@@ABVQuaternion@@AAV1@@Z evidence=N:ledger tier=B hypothesis:K
+Matrix3D &Build_Matrix3D(const Quaternion &q, Matrix3D &out)
+{
+	out[0][0] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
+	out[0][1] = (float)(2.0 * (q[0] * q[1] - q[2] * q[3]));
+	out[0][2] = (float)(2.0 * (q[2] * q[0] + q[1] * q[3]));
+
+	out[1][0] = (float)(2.0 * (q[0] * q[1] + q[2] * q[3]));
+	out[1][1] = (float)(1.0 - 2.0f * (q[2] * q[2] + q[0] * q[0]));
+	out[1][2] = (float)(2.0 * (q[1] * q[2] - q[0] * q[3]));
+
+	out[2][0] = (float)(2.0 * (q[2] * q[0] - q[1] * q[3]));
+	out[2][1] = (float)(2.0 * (q[1] * q[2] + q[0] * q[3]));
+	out[2][2] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[0] * q[0]));
+
+	out[0][3] = out[1][3] = out[2][3] = 0.0f;
+
+	return out;
+}
 
 // FUNCTION: BFME2 0x0053FE64 size=185 name=?Rva0053FE64Get@@YA?AVRva0053FDE6@@MPAV1@H0H0H0H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053FF1D size=66 name=?rva0053FF1D@Rva0053FF1D@@QAEXPAVDataChunkOutput@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0053FF1D::rva0053FF1D(DataChunkOutput *file)
+{
+	file->writeInt(m_entries.size());
+	for (std::vector<KeyedChunkRecord>::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+	{
+		file->writeInt(it->m_key);
+		it->m_value.rva0053FBFE(file);
+	}
+}
 
 // FUNCTION: BFME2 0x00540131 size=28 name=?rva0053F8E9@Rva00540131@@UAEXPAVDataChunkOutput@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

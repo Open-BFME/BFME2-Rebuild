@@ -5,11 +5,19 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/AIGroup.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x00376E92 size=466 name=?clearGameData@GameLogic@@QAEX_N0@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00377064 size=168 name=?rva00377064@Rva00377064@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0037710C size=14 name=?rva0037710C@Object@@QAEXW4ObjectStatusTypes@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void Object::rva0037710C(ObjectStatusTypes bit)
+{
+	rva00346C53(bit, false);
+}
 
 // FUNCTION: BFME2 0x0037711A size=866 name=?Rva0037711ADoSetRallyPoint@@YA_NPAVObject@@PBVCoord3D@@_N0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 
@@ -18,6 +26,16 @@
 // FUNCTION: BFME2 0x003774AB size=332 name=?Rva003774ABSetGlobalRallyPoint@@YAXPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003775F7 size=28 name=?getSingleObjectFromSelection@@YIPAVObject@@PBVAIGroup@@@Z evidence=N:ledger tier=B hypothesis:K
+Object *__fastcall getSingleObjectFromSelection(const AIGroup *currentlySelectedGroup)
+{
+	if (currentlySelectedGroup)
+	{
+		const _STL::vector<ObjectID> &selectedObjects = const_cast<AIGroup *>(currentlySelectedGroup)->getAllIDs();
+		_STL::vector<ObjectID>::const_iterator it = selectedObjects.begin();
+		return TheGameLogic->findObjectByID(*it);
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00377613 size=13776 name=?logicMessageDispatcher@GameLogic@@QAEXPAVGameMessage@@PAX@Z evidence=N:ledger tier=A
 

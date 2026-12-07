@@ -6,6 +6,7 @@
 // is unknown. Callback ABI is independently used by the GameWindow methods.
 struct GameWindowCreationData
 {
+    GameWindowCreationData() : parent(0), status(0), x(0), y(0), width(0), height(0), allocator(0), system(0), input(0), draw(0), tooltip(0), callback(0), instance(0) {}
     GameWindow *parent; // 0
     unsigned int status; // 4
     int x, y, width, height; // 8..14

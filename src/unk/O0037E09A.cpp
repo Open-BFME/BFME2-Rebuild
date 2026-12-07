@@ -4,7 +4,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/CarryoverUnit.h"
 // FUNCTION: BFME2 0x0037E09A size=82 name=?rva0037E09A@Rva0037E09A@@QAE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+Bool CarryoverUnit::UnitState::operator==(const UnitState &other) const
+{
+	return m_unk0x00 == other.m_unk0x00
+		&& m_unk0x04 == other.m_unk0x04
+		&& m_unk0x08 == other.m_unk0x08
+		&& m_unk0x0C == other.m_unk0x0C
+		&& m_unk0x10 == other.m_unk0x10
+		&& m_unk0x14 == other.m_unk0x14;
+}
 
 // FUNCTION: BFME2 0x0037E0EC size=114 name=?Rva0037E0ECEqual@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:K
+Bool operator==(const CarryoverUnit &left, const CarryoverUnit &right)
+{
+	return left.m_unk0x08 == right.m_unk0x08
+		&& left.m_unitTemplateName == right.m_unitTemplateName
+		&& left.m_upgrades == right.m_upgrades
+		&& left.m_unk0x0C == right.m_unk0x0C
+		&& left.m_unk0x90 == right.m_unk0x90
+		&& left.m_unitState == right.m_unitState;
+}
 

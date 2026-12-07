@@ -5,15 +5,51 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:Z
+#include "GameClient/W3DMouse.h"
+#include "GameClient/Image.h"
+#include "WWLib/mutex.h"
+#include "GameClient/MouseThreadClass.h"
+#include "GameClient/W3DDisplay.h"
+#include "GameClient/W3DScene.h"
+#include "WW3D2/RenderObjClass.h"
+#include "WW3D2/hanim.h"
+#include "WW3D2/CameraClass.h"
+
+static MutexClass mutex;
+static bool isThread;
+static const Image *cursorImages[Mouse::NUM_MOUSE_CURSORS];
+static RenderObjClass *cursorModels[Mouse::NUM_MOUSE_CURSORS];
+static HAnimClass *cursorAnims[Mouse::NUM_MOUSE_CURSORS];
+
+static MouseThreadClass thread;
+
 // FUNCTION: BFME2 0x00098D8A size=20 name=??0MouseThreadClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x00098D9E size=56 name=??1MouseThreadClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00098DF2 size=119 name=?Thread_Function@MouseThreadClass@@UAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void MouseThreadClass::Thread_Function()
+{
+	for (;;)
+	{
+		MutexClass::LockClass lock(mutex, 1);
+		if (!lock.Failed())
+			break;
+		isThread = true;
+		if (TheMouse)
+			TheMouse->draw();
+		isThread = false;
+	}
+}
 
 // FUNCTION: BFME2 0x00098E69 size=218 name=??0W3DMouse@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00098F43 size=15 name=?freePolygonAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void W3DMouse::freePolygonAssets()
+{
+	for (int i = 0; i < NUM_MOUSE_CURSORS; i++)
+		cursorImages[i] = 0;
+}
 
 // FUNCTION: BFME2 0x00098F52 size=111 name=?releaseD3DCursorTextures@W3DMouse@@AAE_NW4MouseCursor@@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -22,8 +58,40 @@
 // FUNCTION: BFME2 0x00098FF1 size=102 name=?freeD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00099057 size=120 name=?freeW3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DMouse::freeW3DAssets()
+{
+	for (Int i = 0; i < NUM_MOUSE_CURSORS; i++)
+	{
+		if (W3DDisplay::m_3DInterfaceScene && cursorModels[i])
+			W3DDisplay::m_3DInterfaceScene->Remove_Render_Object(cursorModels[i]);
+		if (cursorModels[i])
+		{
+			cursorModels[i]->Release_Ref();
+			cursorModels[i] = NULL;
+		}
+		if (cursorAnims[i])
+		{
+			cursorAnims[i]->Release_Ref();
+			cursorAnims[i] = NULL;
+		}
+	}
+	if (m_camera)
+	{
+		m_camera->Release_Ref();
+		m_camera = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000990CF size=58 name=?init@W3DMouse@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DMouse::init()
+{
+	Win32Mouse::init();
+	setCursor(ARROW);
+	isThread = false;
+	if (m_currentRedrawMode == RM_DX8)
+		thread.Execute();
+	thread.Set_Priority(0);
+}
 
 // FUNCTION: BFME2 0x0009910E size=245 name=?setCursorDirection@W3DMouse@@AAEXW4MouseCursor@Mouse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

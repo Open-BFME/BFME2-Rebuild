@@ -5,6 +5,10 @@
 // object=G0043DA55 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0043DA55 size=16 name=?rva005232d0@@YA_NHPBH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool rva005232d0(int value, const int *expected)
+{
+	return value == *expected;
+}
 // FUNCTION: BFME2 0x0043DA65 size=24 name=?get@GameInfoTarget@@QAEPAVGameInfo@@XZ evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-gap-unit
 GameInfo *GameInfoTarget::get()
 {

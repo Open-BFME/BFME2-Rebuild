@@ -212,21 +212,21 @@ public:
 	virtual void containSlot63(Bool enabled);
 	virtual void containSlot64();
 	virtual Bool containSlot65() const;
-	virtual void containSlot66();
+	virtual void containSlot66(Object *obj, Bool wasSelected);	// 66, 0x00463191
 	virtual void containSlot67();
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// 0x004635EC
-	virtual UnsignedInt getCount(bool);											// 0x00462DE0
+	virtual UnsignedInt getCount(const ObjectFilter *filter);											// 0x00462DE0
 	virtual ContainmentListView getList();								// 0x004647D8
 	virtual ContainmentListView containSlot71();
 	virtual const Object *friend_getRider() const { return 0; }	// 72: the shared `xor eax,eax; ret` 0x000D43D0
 	virtual int getStealthUnitsContained() { return m_stealthUnitsContained; }	// 73: `mov eax,[ecx+0x48]; ret` 0x005C4AFD, folded with other classes' getters
 	virtual void *containSlot74() { return 0; }			// 74: the shared `xor eax,eax; ret` 0x000D43D0
-	virtual void *containSlot75() { return 0; }			// 75: the shared `xor eax,eax; ret` 0x000D43D0
+	virtual Int containSlot75() { return 0; }			// 75: the shared `xor eax,eax; ret` 0x000D43D0
 	// Only a garrison implementation can supply a position.
 	virtual Bool calcBestGarrisonPosition(Coord3D *sourcePos, const Coord3D *targetPos) { return false; }
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim) { return false; }			// 78: the shared `xor al,al; ret 0xC` 0x0041BA5C
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, const Coord3D *targetPos) { return false; }	// 77: the same body
-	virtual void containSlot79();
+	virtual Object *containSlot79(Int);
 	virtual Bool containSlot80() { return false; }			// 80: the shared `xor al,al; ret` 0x0047A699
 	virtual UnsignedInt getPlayerWhoEntered() const;					// 81: `mov eax,[ecx+0x58]; ret` 0x003F3FCE (returns m_playerEnteredMask), folded with Pathfinder's getter; stays out of line until the map accepts this name on the fold
 	virtual void containSlot82();
@@ -257,6 +257,7 @@ public:
 protected:
 	virtual void monitorConditionChanges();								// 17, 0x00462C72
 	virtual void redeployOccupants();									// 18, 0x00464286
+	void rva00463A4D(ContainedItemsList units, std::map<ObjectID, Int> *map);	// 0x00463A4D: vslot26 on a by-value list (HordeSiegeEngineContain::redeployOccupants 0x0047D33A)
 public:
 	virtual Bool vslot19(Object *obj);									// 19, 0x00464EE7
 	virtual Bool vslot20(Object *) { return false; }							// 20: the shared `xor al,al; ret 4` 0x005CB9FF
@@ -265,7 +266,7 @@ protected:
 	virtual void doUnloadSound();										// 22, 0x0046282B
 public:
 	virtual void vslot23() {}											// 23: the shared `ret` 0x000B3FD0
-	virtual void vslot24(Object *obj, Int, Int);						// 24, 0x00462E3A
+	virtual void vslot24(Object *obj, Bool add, Int);						// 24
 	virtual void vslot25() {}											// 25: the shared `ret` 0x000B3FD0
 	virtual void vslot26(const ContainedItemsList *list, std::map<Int, Int> *map);	// 26, 0x00465972
 

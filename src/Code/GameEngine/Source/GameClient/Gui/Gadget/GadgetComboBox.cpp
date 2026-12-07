@@ -15,6 +15,8 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetTextEntry.h"
+#include "GameClient/Keyboard.h"
+#include "GameClient/KeyDefs.h"
 
 // FUNCTION: BFME2 0x00322430 size=51 name=?GadgetTextEntrySetTextColor@@YAXPAVGameWindow@@H@Z evidence=N:ledger tier=B hypothesis:K
 void GadgetTextEntrySetTextColor(GameWindow *g, int color)
@@ -39,7 +41,7 @@ void GadgetComboBoxSetColors(GameWindow *comboBox, int enabledColor, int enabled
 	comboBox->winSetHiliteBorderColor(0, hiliteBorderColor);
 	comboBox->winSetHiliteColor(1, hiliteSelectedColor);
 	comboBox->winSetHiliteBorderColor(1, hiliteSelectedBorderColor);
-	GameWindow *dropDown = GadgetComboBoxGetListBox(comboBox);
+	GameWindow *dropDown = GadgetComboBoxGetEditBox(comboBox);
 	if (dropDown)
 	{
 		dropDown->winSetEnabledColor(0, enabledColor);
@@ -55,7 +57,7 @@ void GadgetComboBoxSetColors(GameWindow *comboBox, int enabledColor, int enabled
 		dropDown->winSetHiliteColor(1, hiliteSelectedColor);
 		dropDown->winSetHiliteBorderColor(1, hiliteSelectedBorderColor);
 	}
-	GameWindow *editBox = GadgetComboBoxGetEditBox(comboBox);
+	GameWindow *editBox = GadgetComboBoxGetDropDownButton(comboBox);
 	if (editBox)
 	{
 		editBox->winSetEnabledColor(0, enabledColor);
@@ -71,7 +73,7 @@ void GadgetComboBoxSetColors(GameWindow *comboBox, int enabledColor, int enabled
 		editBox->winSetHiliteColor(1, hiliteSelectedColor);
 		editBox->winSetHiliteBorderColor(1, hiliteSelectedBorderColor);
 	}
-	GameWindow *listBox = (GameWindow *)bfmeGo925A((BfmeKeyLC *)comboBox);
+	GameWindow *listBox = GadgetComboBoxGetListBox(comboBox);
 	if (listBox)
 		GadgetListBoxSetColors(listBox, enabledColor, enabledBorderColor, enabledSelectedColor, enabledSelectedBorderColor, disabledColor, disabledBorderColor, disabledSelectedColor, disabledSelectedBorderColor, hiliteColor, hiliteBorderColor, hiliteSelectedColor, hiliteSelectedBorderColor);
 }
@@ -81,14 +83,14 @@ void GadgetComboBoxSetColors(GameWindow *comboBox, int enabledColor, int enabled
 void GadgetComboBoxSetIsEditable(GameWindow *window, bool isEditable)
 {
 	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
-	GameWindow *listBox = GadgetComboBoxGetListBox(window);
-	if (listBox)
+	GameWindow *editBox = GadgetComboBoxGetEditBox(window);
+	if (editBox)
 	{
 		data->m_isEditable = isEditable;
 		if (isEditable)
-			listBox->winClearStatus(0x600);
+			editBox->winClearStatus(0x600);
 		else
-			listBox->winSetStatus(0x600);
+			editBox->winSetStatus(0x600);
 	}
 }
 
@@ -133,7 +135,7 @@ void GadgetComboBoxSetMaxChars(GameWindow *window, int maxChars)
 	{
 		GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
 		data->m_maxChars = maxChars;
-		data->m_field->m_maxChars = (Short)maxChars;
+		data->m_field->m_maxTextLen = (Short)maxChars;
 	}
 }
 
@@ -145,12 +147,12 @@ void GadgetComboBoxSetMaxDisplay(GameWindow *window, int maxDisplay)
 	data->m_maxDisplay = maxDisplay;
 }
 
-// FUNCTION: BFME2 0x00322714 size=39 name=?GadgetComboDisableEntry@@YAXPAVBfmeKeyLC@@HE@Z evidence=N:ledger tier=B hypothesis:K
-void GadgetComboDisableEntry(BfmeKeyLC *comboBox, int index, unsigned char disabled)
+// FUNCTION: BFME2 0x00322714 size=39 name=?GadgetComboDisableEntry@@YAXPAVGameWindow@@HE@Z evidence=N:ledger tier=B hypothesis:K
+void GadgetComboDisableEntry(GameWindow *comboBox, int index, unsigned char disabled)
 {
 	if (comboBox == 0)
 		return;
-	GameWindow *listBox = (GameWindow *)bfmeGo925A(comboBox);
+	GameWindow *listBox = GadgetComboBoxGetListBox(comboBox);
 	if (listBox == 0)
 		return;
 	GadgetListBoxDisableEntry(listBox, index, disabled);
@@ -178,9 +180,9 @@ void GadgetComboBoxHideDropDown(GameWindow *window, bool hide)
 {
 	if (window)
 	{
-		GameWindow *editBox = GadgetComboBoxGetEditBox(window);
-		if (editBox)
-			editBox->winHide(hide);
+		GameWindow *dropDown = GadgetComboBoxGetDropDownButton(window);
+		if (dropDown)
+			dropDown->winHide(hide);
 	}
 }
 
@@ -189,10 +191,10 @@ void GadgetComboBoxSetFont(GameWindow *comboBox, GameFont *font)
 {
 	if (comboBox == 0)
 		return;
-	GameWindow *listBox = (GameWindow *)bfmeGo925A((BfmeKeyLC *)comboBox);
+	GameWindow *listBox = GadgetComboBoxGetListBox(comboBox);
 	if (listBox != 0)
 		listBox->winSetFont(font);
-	GameWindow *entry = GadgetComboBoxGetListBox(comboBox);
+	GameWindow *entry = GadgetComboBoxGetEditBox(comboBox);
 	if (entry != 0)
 		entry->winSetFont(font);
 	DisplayString *text = comboBox->winGetInstanceData()->getTextDisplayString();
@@ -212,8 +214,8 @@ void GadgetComboBoxSetEnabledTextColors(GameWindow *window, int color, int borde
 	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
 	if (data->m_listBox)
 		data->m_listBox->winSetEnabledTextColors(color, borderColor);
-	if (data->m_dropDownButton)
-		data->m_dropDownButton->winSetEnabledTextColors(color, borderColor);
+	if (data->m_editBox)
+		data->m_editBox->winSetEnabledTextColors(color, borderColor);
 }
 
 // FUNCTION: BFME2 0x0032283E size=59 name=?GadgetComboBoxSetDisabledTextColors@@YAXPAVGameWindow@@HH@Z evidence=N:ledger tier=A
@@ -225,8 +227,8 @@ void GadgetComboBoxSetDisabledTextColors(GameWindow *window, int color, int bord
 		return;
 	if (data->m_listBox)
 		data->m_listBox->winSetDisabledTextColors(color, borderColor);
-	if (data->m_dropDownButton)
-		data->m_dropDownButton->winSetDisabledTextColors(color, borderColor);
+	if (data->m_editBox)
+		data->m_editBox->winSetDisabledTextColors(color, borderColor);
 }
 
 // FUNCTION: BFME2 0x00322879 size=57 name=?GadgetComboBoxSetHiliteTextColors@@YAXPAVGameWindow@@HH@Z evidence=N:ledger tier=A
@@ -238,8 +240,8 @@ void GadgetComboBoxSetHiliteTextColors(GameWindow *window, int color, int border
 	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
 	if (data->m_listBox)
 		data->m_listBox->winSetHiliteTextColors(color, borderColor);
-	if (data->m_dropDownButton)
-		data->m_dropDownButton->winSetHiliteTextColors(color, borderColor);
+	if (data->m_editBox)
+		data->m_editBox->winSetHiliteTextColors(color, borderColor);
 }
 
 // FUNCTION: BFME2 0x003228B2 size=57 name=?GadgetComboBoxSetIMECompositeTextColors@@YAXPAVGameWindow@@HH@Z evidence=N:ledger tier=A
@@ -251,8 +253,8 @@ void GadgetComboBoxSetIMECompositeTextColors(GameWindow *window, int color, int 
 	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
 	if (data->m_listBox)
 		data->m_listBox->winSetIMECompositeTextColors(color, borderColor);
-	if (data->m_dropDownButton)
-		data->m_dropDownButton->winSetIMECompositeTextColors(color, borderColor);
+	if (data->m_editBox)
+		data->m_editBox->winSetIMECompositeTextColors(color, borderColor);
 }
 
 // FUNCTION: BFME2 0x003228EB size=37 name=?GadgetComboBoxGetSelectedPos@@YAXPAVGameWindow@@PAH@Z evidence=N:ledger tier=A
@@ -313,7 +315,7 @@ int GadgetComboBoxGetLength(GameWindow *window)
 // FUNCTION: BFME2 0x003229C5 size=132 name=?Rva003229C5Hide@@YAXPAVGameWindow@@@Z evidence=?:placeholder tier=A
 void Rva003229C5Hide(GameWindow *comboBox)
 {
-	GameWindow *listBox = (GameWindow *)bfmeGo925A((BfmeKeyLC *)comboBox);
+	GameWindow *listBox = GadgetComboBoxGetListBox(comboBox);
 	if (listBox == 0)
 		return;
 	if (!listBox->winIsHidden())
@@ -321,7 +323,7 @@ void Rva003229C5Hide(GameWindow *comboBox)
 		ICoord2D entrySize;
 		ICoord2D comboSize;
 		listBox->winHide(true);
-		GameWindow *entry = GadgetComboBoxGetListBox(comboBox);
+		GameWindow *entry = GadgetComboBoxGetEditBox(comboBox);
 		entry->winGetSize(&entrySize.x, &entrySize.y);
 		comboBox->winGetSize(&comboSize.x, &comboSize.y);
 		comboBox->winSetSize(comboSize.x, entrySize.y);
@@ -333,6 +335,59 @@ void Rva003229C5Hide(GameWindow *comboBox)
 // FUNCTION: BFME2 0x00322A49 size=476 name=?OnComboBoxClick@@YAXPAVGameWindow@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00322C25 size=252 name=?GadgetComboBoxInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=A
+enum
+{
+	GWM_WHEEL_DOWN = 19,
+	GWM_WHEEL_UP = 20,
+	GWM_CHAR = 21,
+	GGM_LEFT_DRAG = 0x4000,
+	GWS_MOUSE_TRACK = 0x400
+};
+
+void OnComboBoxClick(GameWindow *window);
+void Rva006CC9A0(int, int, int);
+
+WindowMsgHandledType GadgetComboBoxInput(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	WinInstanceData *instData = window->winGetInstanceData();
+	GameWindow *editBox = GadgetComboBoxGetEditBox(window);
+	switch (msg)
+	{
+	case GWM_CHAR:
+		if (mData1 != KEY_TAB)
+			return TheWindowManager->winSendInputMsg(editBox, GWM_CHAR, mData1, mData2);
+		if (mData2 & KEY_STATE_DOWN)
+		{
+			if (TheKeyboard->m_modifiers & KEY_STATE_LSHIFT)
+				TheWindowManager->winPrevTab(window);
+			else
+				TheWindowManager->winNextTab(window);
+		}
+		break;
+	case GWM_LEFT_DRAG:
+		if (instData->m_style & GWS_MOUSE_TRACK)
+			TheWindowManager->winSendSystemMsg(window->winGetOwner(), GGM_LEFT_DRAG, (unsigned int)window, 0);
+		break;
+	case GWM_LEFT_UP:
+		OnComboBoxClick(window);
+		Rva006CC9A0(0, 1, 1);
+		break;
+	case GWM_LEFT_DOWN:
+		if (TheWindowManager->winGetLoneWindow() == window)
+			return MSG_IGNORED;
+		break;
+	case GWM_WHEEL_DOWN:
+		break;
+	case GWM_WHEEL_UP:
+		break;
+	case GWM_RIGHT_UP:
+		break;
+	default:
+		return MSG_IGNORED;
+	}
+	return MSG_HANDLED;
+}
+
 
 // FUNCTION: BFME2 0x00322D21 size=66 name=?GadgetComboBoxGetText@@YA?AVUnicodeString@@PAVGameWindow@@@Z evidence=N:ledger tier=A
 
@@ -342,7 +397,7 @@ UnicodeString GadgetComboBoxGetText(GameWindow *comboBox)
 		return UnicodeString::TheEmptyString;
 	if ((comboBox->winGetStyle() & 0x8000) == 0)
 		return UnicodeString::TheEmptyString;
-	return GadgetTextEntryGetText(GadgetComboBoxGetListBox(comboBox));
+	return GadgetTextEntryGetText(GadgetComboBoxGetEditBox(comboBox));
 }
 
 // FUNCTION: BFME2 0x00322D63 size=98 name=?GadgetComboBoxSetText@@YAXPAVGameWindow@@VUnicodeString@@@Z evidence=N:ledger tier=A
@@ -350,8 +405,8 @@ void GadgetComboBoxSetText(GameWindow *comboBox, UnicodeString text)
 {
 	if (comboBox == 0)
 		return;
-	GadgetListBoxSetSelected((GameWindow *)bfmeGo925A((BfmeKeyLC *)comboBox), -1);
-	GadgetTextEntrySetText(GadgetComboBoxGetListBox(comboBox), text);
+	GadgetListBoxSetSelected(GadgetComboBoxGetListBox(comboBox), -1);
+	GadgetTextEntrySetText(GadgetComboBoxGetEditBox(comboBox), text);
 }
 
 // FUNCTION: BFME2 0x00322DC5 size=84 name=?GadgetComboBoxAddEntry@@YAHPAVGameWindow@@VUnicodeString@@H@Z evidence=N:ledger tier=A

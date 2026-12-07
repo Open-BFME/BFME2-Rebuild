@@ -24,6 +24,11 @@ extern int g_Va00E046BC;
 // FUNCTION: BFME2 0x005AE659 size=18 name=?rva005AE659@Rva005AE659@@QBEHPBQAPAURva005AE659Node@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005AE66B size=36 name=??1AptMessengerOnline@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+AptMessengerOnline::~AptMessengerOnline()
+{
+	if (g_aptMessenger == this)
+		g_aptMessenger = 0;
+}
 
 // FUNCTION: BFME2 0x005AE68F size=96 name=?CreateChatWindow@AptMessengerOnline@@UAEPAXH@Z evidence=N:ledger tier=A
 
@@ -64,6 +69,22 @@ void AptMessenger::OnBttn_0(const char *)
 }
 
 // FUNCTION: BFME2 0x005AEF32 size=57 name=?OnBttn_1@AptMessenger@@QAEXPBD@Z evidence=N:ledger tier=A
+void AptMessenger::OnBttn_1(const char *)
+{
+	switch (g_Va00E046BC)
+	{
+	case 0:
+		if (static_cast<AptMessengerOnline *>(this)->m_unk0x2A0)
+			rva005AE90F();
+		else
+			static_cast<AptMessengerOnline *>(this)->OnBttnInvite();
+		break;
+	case 1:
+		rva005AEA3E();
+		break;
+	}
+	rva00511CE6();
+}
 
 // FUNCTION: BFME2 0x005AEF6B size=428 name=??0AptMessengerOnline@@QAE@PAX@Z evidence=N:ledger tier=A
 

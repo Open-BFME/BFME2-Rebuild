@@ -23,6 +23,7 @@ public:
 
 	void AdvancedOptionNum(int, char *, bool);		// Formats the enum row's count into the text unless quiet
 	static void OpenScreen(bool, bool, bool, bool);
+	void RefreshNat(const char *);					// Runs the firewall behavior detection to the end when the flag at +0x283 is set
 	void EnterAdvancedSettings(const char *);		// Shows the advanced settings with the values of the chosen detail level
 	void updateHealthBarsBox();						// 0x005183FA: the health bars box follows the preferences while the detail level is custom
 	void rva0051890E(int message);					// Applies the pending detail level, advanced settings text and entry once the message is 1
@@ -31,6 +32,7 @@ public:
 
 	void rva00518FEA(int level, int kind);					// Warns when a high graphics level is chosen
 	void rva00518B05(const AsciiString &, int);
+	void ExternsLODTemplate(int query, char *result, bool set);	// The LOD template query (5): reads or sets the template name, warning for a name that sorts below the stored one
 	void Externs(int query, char *result, bool set);		// The options Apt queries (0 count, 1 detail level, 2 top level, 3..6 flags)
 	bool rva005183A0();								// Whether the stored detail level is a usable choice (custom, 5, asks the preferences)
 	void rva0051847B(int);
@@ -52,7 +54,8 @@ public:
 	GameWindow *m_healthBarsBox;					// +0x2BC (the "show all health bars" check box)
 	unsigned char m_x2C0[0x38];						// +0x2C0..+0x2F7
 	bool m_flag2F8;									// +0x2F8
-	unsigned char m_x2F9[0x13];						// +0x2F9..+0x30B
+	unsigned char m_x2F9[0xF];						// +0x2F9..+0x307
+	AsciiString m_lodTemplate;						// +0x308 (the LOD template name; ExternsLODTemplate reads and sets it)
 	int m_x30C;										// +0x30C
 	int m_detailLevel;								// +0x310
 	AsciiString m_settingsText;						// +0x314

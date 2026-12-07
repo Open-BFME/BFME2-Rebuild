@@ -2,15 +2,21 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "EmissionVolumeInfo.h"
+#include "Common/Coord3D.h"
 class Xfer;
 namespace FXParticleSystem {
-#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
-class BoxEmissionVolumeInfo {
+#pragma pack(push,4) // natural member alignment confirmed by retail offsets
+class BoxEmissionVolumeInfo : public EmissionVolumeInfo {
 public:
+  BoxEmissionVolumeInfo();
+  BoxEmissionVolumeInfo(const BoxEmissionVolumeInfo &);
+  BoxEmissionVolumeInfo &operator=(const BoxEmissionVolumeInfo &);
   virtual ~BoxEmissionVolumeInfo(); // slot=0x0 target=0x003A66B2 mangled=??_EBoxEmissionVolumeInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x001F354A mangled=?GetSnapshotName@EmissionVolumeInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0047A69C mangled=?DoXfer@EmissionVelocityInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  Coord3D m_size;
 };
 #pragma pack(pop)
 }

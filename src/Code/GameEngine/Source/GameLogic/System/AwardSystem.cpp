@@ -5,14 +5,42 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
+#include "GameLogic/AwardSystem.h"
 
 class AwardSystemManager;
 extern AwardSystemManager *TheAwardSystem;	// retail VA 0x00E02F74
 extern const FieldParse s_awardSystemFieldParse[];	// retail VA 0x00C39410
+
 // FUNCTION: BFME2 0x0040A7CB size=10 name=?get@Rva0040A7CBSarAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Int ThingStat::getSecondaryThingCount() const
+{
+	return m_secondaryThingNames.size();
+}
+
 // FUNCTION: BFME2 0x0040A7D5 size=28 name=?GetStatNameKey@Rva0040A7D5@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+NameKeyType AwardTrigger::getStatNameKey(Int index) const
+{
+	if ((UnsignedInt)index < m_statNames.size())
+		return m_statNames[index];
+	return NAMEKEY_INVALID;
+}
+
 // FUNCTION: BFME2 0x0040A7F1 size=30 name=?rva0040A7F1@Rva0040A7F1@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+NameKeyType ThingStat::getThingName(Int index) const
+{
+	if ((UnsignedInt)index >= m_thingNames.size())
+		return NAMEKEY_INVALID;
+	return m_thingNames[index];
+}
+
 // FUNCTION: BFME2 0x0040A80F size=30 name=?rva0040A80F@Rva0040A80F@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+NameKeyType ThingStat::getSecondaryThingName(Int index) const
+{
+	if ((UnsignedInt)index >= m_secondaryThingNames.size())
+		return NAMEKEY_INVALID;
+	return m_secondaryThingNames[index];
+}
+
 // FUNCTION: BFME2 0x0040A82D size=13 name=?get@Rva0040A82DDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040A83A size=37 name=?rva0040A83A@Rva0040A83A@@QAEPAURva0040A83AElement@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040A85F size=13 name=?get@Rva0040A85FDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
@@ -42,7 +70,6 @@ extern const FieldParse s_awardSystemFieldParse[];	// retail VA 0x00C39410
 // FUNCTION: BFME2 0x0040BAF7 size=389 name=?parseTrigger@AwardSystemManager@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040BC7C size=548 name=?parseThingStat@AwardSystemManager@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040BF17 size=147 name=??0AwardSystemManager@@QAE@XZ evidence=N:ledger
-
 
 // FUNCTION: BFME2 0x0040BFAA size=74 name=??1AwardSystemManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 

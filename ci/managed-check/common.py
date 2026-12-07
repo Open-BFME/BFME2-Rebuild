@@ -23,6 +23,10 @@ APPROVED_RUNNERS = {
         "image_sha256": "f7f41fb0ed9dae26567d42ade2dfef53e33bedf60d803cab42e49d282f831df3",
         "profile_sha256": "863fb71483c8e3d18b1788dca694a3787018aee4b0b2b25c18cb940f14222f86",
     },
+    "bfme2-srv1-compiler-v2": {
+        "image_sha256": "68d1e57fbe875a109297ec92e85325af867fdb8824add1a5d3433acfb39661d2",
+        "profile_sha256": "9bde44f5477560246178c904a25f8a285fb9e1e3af7a73b93b8a43887224da7f",
+    },
 }
 
 
@@ -37,7 +41,7 @@ RUNNER_LABEL = active_runner()
 PIN = {
     "image_sha256": APPROVED_RUNNERS[RUNNER_LABEL]["image_sha256"],
     "profile_sha256": APPROVED_RUNNERS[RUNNER_LABEL]["profile_sha256"],
-    "checker": "8050e5dde6018a09d4d6387392893d7ba3668d65c0f863ed08102048f9f10704",
+    "checker": "a6000f6b68a66545d417283318bf18238eb9324ba8eda365f816a2b1c69bb4b8",
     "baseline_sha256": "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640",
 }
 APPROVED_IMAGE_PROFILES = frozenset(

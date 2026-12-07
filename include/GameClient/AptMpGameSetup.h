@@ -24,6 +24,7 @@
 
 #include <vector>
 #include "GameClient/AptCallbackHost.h"
+#include "GameNetwork/GameInfo.h"
 #include "GameClient/MpGameSetupOwner.h"
 #include "Common/AsciiString.h"
 #include "Common/Vector.h"
@@ -53,6 +54,14 @@ public:
 // The chat sub-panel at +0x244: 0x0057FDB0 has no map name (a fragment of the chat rows), so it is named for its address here.
 // The clans sub-panel at +0x190 (0xB4 bytes; the map names its methods AptMpClans::).
 class ChatWindowsInGame;
+class Rva0057FD5F
+{
+public:
+	void rva0057FD5F();													// 0x0057FD5F
+
+	unsigned char m_x00[0x64];											// +0x00
+	ChatWindowsInGame *m_list;											// +0x64
+};
 class AptMpChat
 {
 public:
@@ -61,6 +70,7 @@ public:
 	void rva0057FD6E();													// 0x0057FD6E
 	void rva0057FD94();													// 0x0057FD94: the chat tab was selected
 	bool rva0057FD7B(unsigned int, unsigned int, unsigned int);		// 0x0057FD7B: the chat's window message handler
+	bool rva0057FDA1();												// 0x0057FDA1
 	void rva0057FDB0(bool);												// 0x0057FDB0
 	void rva0057FDBF(int index, char *out, bool skip);					// 0x0057FDBF: Apt query
 
@@ -81,7 +91,7 @@ public:
 };
 
 // The clans sub-panel at +0x190 (the map spells its owner Rva0057F2DE): the text of its +0xA0 combo box, trimmed (HandleClanChange 0x004409D2).
-class Rva0057F2DE
+class Rva0057F2DE : public AptMpClans
 {
 public:
 	UnicodeString rva0057F3A9();										// 0x0057F3A9
@@ -94,7 +104,7 @@ public:
 	AsciiString get() const;											// 0x003821B9
 };
 // The game's rule copy (0x00381CED copies the panel's ten rule values into GameInfo's rules at +0x60; the map spells its owner Rva00381CED).
-class Rva00381CED
+class Rva00381CED : public GameInfo
 {
 public:
 	void rva00381CED(void *);											// 0x00381CED
@@ -104,6 +114,19 @@ class Rva003FF0E7DwordSlot
 {
 public:
 	void set(int);														// 0x003FF0E7
+};
+
+class MapMetaData;
+
+// The map list's sort order (operator() 0x0043FE9A): the panel's current sort key, then its previous one (by name,
+// by player count, or by the map's +0xF4 word; even keys ascending, odd keys descending), then ascending by all
+// three, then by address.
+struct MapListOrder
+{
+	bool operator()(MapMetaData *a, MapMetaData *b);
+
+	int m_key;
+	int m_previousKey;
 };
 
 class AptMpGameSetup : public AptCallbackHost
@@ -121,6 +144,7 @@ public:
 	void rva0043EDB4();													// 0x0043EDB4
 	void UpdateClans();													// 0x004428C9
 	bool OnUpdate();													// 0x00443EA8: runs the pending refreshes
+	bool rva0043DCFA(int);												// 0x0043DCFA (LANAPI::OnGameOptions asks it whether a start position may be taken)
 	bool rva0043E1CC(int);												// 0x0043E1CC
 	void InitAvailableColors();											// 0x004419FA
 	void rva0043FFD7();													// 0x0043FFD7: the panel reset (virtual slot 1)
@@ -161,6 +185,9 @@ public:
 	void beginStartBusy();												// 0x0043DBA3: the host's start countdown reached zero: marks the panel busy and tells the owner
 	bool isStartBusy();													// 0x0043DBCA
 	void enable();														// 0x0043DB47 (the map's provisional name): sets the two enable bytes at +0x2B9 and +0x2BA
+	void markStartSpotsDirty();											// 0x0043DB56: requests a start spot refresh
+	void markClansDirty();												// 0x0043DB5E: requests a clan list refresh
+	void markRulesDirty();												// 0x0043DB66: requests a rules panel refresh
 	void updateRulesPanelEnable();										// 0x0043DBE0: enables the rules panel's entry 8 unless the game's mode (rules +0x1C) is 1 or 2
 	bool HandleTeamSelection(int);										// 0x0043DFE0: a slot's team combo changed
 	bool HandleHandicapSelection(int);									// 0x0043E0C5: a slot's handicap combo changed
@@ -194,7 +221,7 @@ public:
 	int m_ruleValues[10];												// +0x15C: the sub-panel's ten rule values (AptMpGameRules::m_values; [1] is the mode, 1 is tested by ExternFunc 0x00442F65; [3] the command point factor, 0x0043FC1F)
 	unsigned char m_rulesTail[0xC];										// +0x184..+0x18F
 	AptMpSetupClans m_clans;										// +0x190: the clans sub-panel
-	unsigned char m_chat[0x6C];											// +0x244: AptMpChat
+	AptMpChat m_chat;													// +0x244: the chat sub-panel
 	int m_x2B0;															// +0x2B0 (0 at construction; reset by slot 1)
 	int m_pendingHero;													// +0x2B4 (-3 at construction: no hero choice waits for the template combo; UpdatePlayerTemplateDisplay 0x00441693)
 	bool m_flag2B8;														// +0x2B8

@@ -5,27 +5,91 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Rva005C8F50Elem.h"
+#include "Rva005C847BRecord.h"
+#include "HostClass005C815B.h"
+#include "Rva005C83C0DivAvgField.h"
+#include "LargeGroupAudioGridCell.h"
+
 // FUNCTION: BFME2 0x005C815B size=27 name=?method_005C815B@HostClass005C815B@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HostClass005C815B::method_005C815B()
+{
+	for (Rva005C847BRecord *it = m_begin; it != m_end; ++it)
+		it->method_005C901B();
+}
 
 // FUNCTION: BFME2 0x005C8176 size=98 name=?rva005C8176@Rva005C8176@@QAEPAXUFloatPair@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C81D8 size=370 name=?rva005C81D8@Rva005C81D8@@QAEXPAVRva005C8176@@00@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C834A size=37 name=?method_005C834A@HostClass005C815B@@QAEXHH@Z evidence=N:ledger tier=B hypothesis:K
+void HostClass005C815B::method_005C834A(int a, int b)
+{
+	for (Rva005C847BRecord *it = m_begin; it != m_end; ++it)
+		it->rva005C8F50(a, b);
+}
 
 // FUNCTION: BFME2 0x005C836F size=44 name=?method_005C836F@HostClass005C815B@@QAEXHM@Z evidence=N:ledger tier=B hypothesis:K
+void HostClass005C815B::method_005C836F(int a, float b)
+{
+	for (Rva005C847BRecord *it = m_begin; it != m_end; ++it)
+		it->method_005C9311(m_param, a, b);
+}
 
 // FUNCTION: BFME2 0x005C839B size=37 name=?method_005C839B@HostClass005C815B@@QAEXHH@Z evidence=N:ledger tier=B hypothesis:K
+void HostClass005C815B::method_005C839B(int a, int b)
+{
+	for (Rva005C847BRecord *it = m_begin; it != m_end; ++it)
+		it->method_005C90F1(a, b);
+}
 
 // FUNCTION: BFME2 0x005C83C0 size=13 name=?get@Rva005C83C0DivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva005C83C0DivAvgField::get() const
+{
+	return m_end - m_begin;
+}
 
 // FUNCTION: BFME2 0x005C879E size=61 name=?initOverlappingCells@LargeGroupAudioGridCell@@QAEXPAPAV1@@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::initOverlappingCells(LargeGroupAudioGridCell **cells)
+{
+	m_missingNeighbors = 0;
+	for (int i = 0; i < NUM_OVERLAPPING_CELLS; ++i)
+	{
+		if (cells[i] == 0)
+			++m_missingNeighbors;
+		m_overlappingCells[i] = cells[i];
+	}
+}
 
 // FUNCTION: BFME2 0x005C87DB size=29 name=?subtractFromWeight@LargeGroupAudioGridCell@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::subtractFromWeight(unsigned short amount)
+{
+	if (m_weight < amount)
+		m_weight = 0;
+	else
+		m_weight -= amount;
+}
 
 // FUNCTION: BFME2 0x005C87F8 size=85 name=?setOverlappedLocking@LargeGroupAudioGridCell@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::setOverlappedLocking(bool lock)
+{
+	char delta = lock ? 1 : -1;
+	for (int i = 0; i < NUM_OVERLAPPING_CELLS; ++i)
+	{
+		if (m_overlappingCells[i] != 0)
+			m_overlappingCells[i]->m_lockCount += delta;
+	}
+	m_lockCount += delta;
+}
 
 // FUNCTION: BFME2 0x005C884D size=41 name=?addToWeight@LargeGroupAudioGridCell@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
+void LargeGroupAudioGridCell::addToWeight(unsigned short amount)
+{
+	if ((int)m_weight + amount < (int)m_weight)
+		m_weight = 0xFFFF;
+	else
+		m_weight += amount;
+}
 
 // FUNCTION: BFME2 0x005C8876 size=546 name=?getPreferredAudioPosition@LargeGroupAudioGridCell@@QAE?AURva005C8876Position@@PAURva005C8876Grid@@@Z evidence=N:ledger tier=B hypothesis:K
 

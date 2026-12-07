@@ -11,6 +11,15 @@
 #include "GameLogic/SidesList.h"
 #include "Common/Xfer.h"
 #include "Common/StaticNameKey.h"
+#include "Common/DataChunk.h"
+#include "Common/UnicodeString.h"
+
+extern const StaticNameKey TheKey_teamName;
+extern const StaticNameKey TheKey_teamOwner;
+extern const StaticNameKey TheKey_teamIsSingleton;
+extern const StaticNameKey TheKey_teamLibraryMapName;
+extern const StaticNameKey TheKey_playerDisplayName;
+extern const StaticNameKey TheKey_playerFaction;
 
 // The sides list singleton (retail VA 0x00E01D58, .bss: followed by this object's DRAWABLE_FRAMES_PER_FLASH copy and its
 // readPlayerNames static; Zero Hour defines it in SidesList.cpp).
@@ -143,6 +152,12 @@ const char *BuildListInfo::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x00329EE9 size=86 name=?rva00329EE9@Rva00329EE9@@QBE_NXZ evidence=?:placeholder tier=A
+Bool SidesInfo::isNeutral() const
+{
+	const Dict *dict = &m_dict;
+	Bool exists;
+	return dict && dict->getAsciiString(TheKey_playerName.key(), &exists).isEmpty();
+}
 
 // FUNCTION: BFME2 0x00329F3F size=31 name=?reorderInBuildList@SidesInfo@@QAEXPAVBuildListInfo@@H@Z evidence=N:ledger tier=A
 void SidesInfo::reorderInBuildList(BuildListInfo *info, Int position)
@@ -152,6 +167,22 @@ void SidesInfo::reorderInBuildList(BuildListInfo *info, Int position)
 }
 
 // FUNCTION: BFME2 0x00329FF4 size=142 name=?rva00329FF4WriteLibraryMaps@SidesList@@QAEXAAVDataChunkOutput@@@Z evidence=?:placeholder tier=A
+void SidesList::writeLibraryMapLists(DataChunkOutput &chunkWriter)
+{
+	chunkWriter.openDataChunk("LibraryMapLists", 1);
+	Int numSides = m_numSides;
+	for (Int i = 0; i < numSides; i++)
+	{
+		chunkWriter.openDataChunk("LibraryMaps", 1);
+		_STL::vector<AsciiString> &maps = getSideInfo(i)->m_unk0x54;
+		chunkWriter.writeInt(maps.size());
+		_STL::vector<AsciiString>::iterator end = maps.end();
+		for (_STL::vector<AsciiString>::iterator it = maps.begin(); it != end; ++it)
+			chunkWriter.writeAsciiString(*it);
+		chunkWriter.closeDataChunk();
+	}
+	chunkWriter.closeDataChunk();
+}
 
 // FUNCTION: BFME2 0x0032A0CE size=184 name=??0BuildListInfo@@QAE@XZ evidence=N:ledger tier=A
 BuildListInfo::BuildListInfo() :
@@ -223,6 +254,10 @@ BuildListInfo *BuildListInfo::duplicate()
 // FUNCTION: BFME2 0x0032A3A9 size=29 name=?__destroy_aux@_STL@@YAXPAVRva0032A3A9Element@@0ABU__false_type@1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0032A42B size=13 name=?rva0032A42B@Rva0032A2A3@@QAEPAURva00318E6BRecord@@H@Z evidence=?:placeholder tier=A
+TeamsInfo *TeamsInfoRec::getTeam(Int index)
+{
+	return &m_teams[index];
+}
 
 // FUNCTION: BFME2 0x0032A438 size=52 name=?rva0032A438@Rva0032A438@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
 void BuildListInfo::setBuildingName(AsciiString name)
@@ -347,6 +382,13 @@ Bool SidesList::validateAllyEnemyList(const AsciiString &tname, AsciiString &all
 }
 
 // FUNCTION: BFME2 0x0032B389 size=98 name=?Rva0032B389Join@@YA?AVAsciiString@@ABV1@0@Z evidence=?:placeholder tier=A
+AsciiString JoinTeamPath(const AsciiString &owner, const AsciiString &name)
+{
+	AsciiString path = owner;
+	path += '/';
+	path.concat(name);
+	return path;
+}
 
 // FUNCTION: BFME2 0x0032B3EB size=194 name=?Rva0032B3EBTeamPath@@YA?AVAsciiString@@PBVDict@@PA_N@Z evidence=?:placeholder tier=A
 
@@ -446,14 +488,65 @@ SidesInfo::SidesInfo() : m_pBuildList(NULL), m_dict(0)
 }
 
 // FUNCTION: BFME2 0x0032C6AD size=204 name=??0SidesInfo@@QAE@ABV0@@Z evidence=N:ledger tier=A
+SidesInfo::SidesInfo(const SidesInfo &that) : m_pBuildList(NULL), m_dict(that.m_dict), m_scripts(that.m_scripts), m_unk0x54(that.m_unk0x54)
+{
+	// copy the build list entry by entry; a failed copy takes the partial list away again
+	try
+	{
+		BuildListInfo *last = NULL;
+		for (BuildListInfo *source = that.m_pBuildList; source != NULL; source = source->m_next)
+		{
+			BuildListInfo *copy = new BuildListInfo(*source);
+			copy->m_next = NULL;
+			if (last != NULL)
+				last->m_next = copy;
+			else
+				m_pBuildList = copy;
+			last = copy;
+		}
+	}
+	catch (...)
+	{
+		::delete m_pBuildList;
+		throw;
+	}
+}
 
 // FUNCTION: BFME2 0x0032C779 size=214 name=?parseLibraryMapListsChunk@SidesList@@QAE_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0032C84F size=64 name=?rva0032C84F@Rva0032C84F@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0032C88F size=258 name=?rva0032C88F@SidesList@@QAEXH@Z evidence=?:placeholder tier=A
+void SidesList::removeLibraryMapContent(Int i)
+{
+	SidesInfo *side = getSideInfo(i);
+	ScriptList *scripts = &side->m_scripts;
+	if (scripts)
+		scripts->cleanup();
+	AsciiString playerName = side->m_dict.getAsciiString(TheKey_playerName.key());
+	Int next;
+	for (Int index = m_teamRec.m_teams[0].m_next; index; index = next)
+	{
+		next = m_teamRec.m_teams[index].m_next;
+		Dict &teamDict = m_teamRec.m_teams[index].m_dict;
+		if (teamDict.getType(TheKey_teamLibraryMapName.key()) == Dict::DICT_ASCIISTRING &&
+				teamDict.getAsciiString(TheKey_teamOwner.key()) == playerName)
+			m_teamRec.removeTeam(index);
+	}
+}
 
 // FUNCTION: BFME2 0x0032C991 size=53 name=?discardOverriddenScriptsAndTeams@SidesList@@QAEXXZ evidence=N:ledger tier=A
+void SidesList::discardOverriddenScriptsAndTeams()
+{
+	Int numSides = m_numSides;
+	for (Int i = 0; i < numSides; i++)
+	{
+		ScriptList *scripts = &getSideInfo(i)->m_scripts;
+		if (scripts)
+			scripts->commit();
+	}
+	m_teamRec.removeOverriddenTeams();
+}
 
 // FUNCTION: BFME2 0x0032C9C6 size=58 name=?clear@TeamsInfoRec@@QAEXXZ evidence=N:ledger tier=A
 void TeamsInfoRec::clear()
@@ -505,6 +598,14 @@ void SidesList::emptyTeams()
 // FUNCTION: BFME2 0x0032D103 size=288 name=?addToIndex@TeamsInfoRec@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0032D223 size=86 name=?renameTeam@TeamsInfoRec@@QAEXHABVAsciiString@@0@Z evidence=N:ledger tier=A
+void TeamsInfoRec::renameTeam(Int index, const AsciiString &owner, const AsciiString &name)
+{
+	removeFromIndex(index);
+	Dict &dict = m_teams[index].m_dict;
+	dict.setAsciiString(TheKey_teamOwner.key(), owner);
+	dict.setAsciiString(TheKey_teamName.key(), name);
+	addToIndex(index);
+}
 
 // FUNCTION: BFME2 0x0032D4AD size=8 name=?clear@SidesInfo@@QAEXXZ evidence=N:ledger tier=A
 void SidesInfo::clear()
@@ -547,6 +648,25 @@ void SidesList::emptySides()
 // FUNCTION: BFME2 0x0032D850 size=119 name=?removeSide@SidesList@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0032D8C7 size=221 name=?removeSideAndTeams@SidesList@@QAEXH@Z evidence=N:ledger tier=A
+void SidesList::removeSideAndTeams(Int i)
+{
+	Dict &sideDict = m_sides[i].m_dict;
+	Bool exists;
+	AsciiString playerName = sideDict.getAsciiString(TheKey_playerName.key(), &exists);
+	if (exists)
+	{
+		Int next;
+		for (Int index = m_teamRec.m_teams[0].m_next; index; index = next)
+		{
+			next = m_teamRec.m_teams[index].m_next;
+			Dict &teamDict = m_teamRec.m_teams[index].m_dict;
+			AsciiString owner = teamDict.getAsciiString(TheKey_teamOwner.key(), &exists);
+			if (exists && owner == playerName)
+				m_teamRec.removeTeam(index);
+		}
+	}
+	removeSide(i);
+}
 
 // FUNCTION: BFME2 0x0032D9A4 size=170 name=??0TeamsInfoRec@@QAE@ABV0@@Z evidence=N:ledger tier=A
 TeamsInfoRec::TeamsInfoRec(const TeamsInfoRec &that)
@@ -583,8 +703,57 @@ TeamsInfoRec &TeamsInfoRec::operator=(const TeamsInfoRec &that)
 // FUNCTION: BFME2 0x0032DDDE size=38 name=?clear@SidesList@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0032DE04 size=527 name=?addPlayerByTemplate@SidesList@@QAEHABVAsciiString@@@Z evidence=N:ledger tier=A
+Int SidesList::addPlayerByTemplate(const AsciiString &playerTemplateName)
+{
+	AsciiString playerName;
+	UnicodeString playerDisplayName;
+	Bool isHuman;
+	if (playerTemplateName.isEmpty())
+	{
+		playerName.set("");
+		playerDisplayName.set(L"Neutral");
+		isHuman = false;
+	}
+	else
+	{
+		playerName.set("Plyr");
+		if (playerTemplateName.startsWith("Faction"))
+			playerName.concat(playerTemplateName.str() + 7);
+		else
+			playerName.concat(playerTemplateName);
+		playerDisplayName.translate(playerName);
+		isHuman = true;
+		if (playerName.compare("PlyrCivilian") == 0)
+			isHuman = false;
+	}
+
+	Dict dict(0);
+	AsciiString teamName;
+	teamName.set("team");
+	teamName.concat(playerName);
+
+	// the player's default team
+	dict.clear();
+	dict.setAsciiString(TheKey_teamName.key(), teamName);
+	dict.setAsciiString(TheKey_teamOwner.key(), playerName);
+	dict.setBool(TheKey_teamIsSingleton.key(), true);
+	m_teamRec.addTeam(&dict);
+
+	dict.clear();
+	dict.setAsciiString(TheKey_playerName.key(), playerName);
+	dict.setBool(TheKey_playerIsHuman.key(), isHuman);
+	dict.setUnicodeString(TheKey_playerDisplayName.key(), playerDisplayName);
+	dict.setAsciiString(TheKey_playerFaction.key(), playerTemplateName);
+	dict.setAsciiString(TheKey_playerAllies.key(), AsciiString::TheEmptyString);
+	dict.setAsciiString(TheKey_playerEnemies.key(), AsciiString::TheEmptyString);
+	return addSide(&dict);
+}
 
 // FUNCTION: BFME2 0x0032E013 size=24 name=?rva0032E013@Rva0032E013@@QAEXABV1@@Z evidence=?:placeholder tier=A
+void SidesList::copyTeams(const SidesList &other)
+{
+	m_teamRec = other.m_teamRec;
+}
 
 // FUNCTION: BFME2 0x0032E02B size=1097 name=?validateSides@SidesList@@QAE_NXZ evidence=N:ledger tier=A
 

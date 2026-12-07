@@ -1,23 +1,19 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc- /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc-
 // stlport46
 // bfmealloc_alloconly
 #include <list>
-#ifdef _CRTIMP
-#undef _CRTIMP
-#endif
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include "GameClient/AptLanLobby.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/AptOptions.h"
 #include "GameNetwork/LANAPI.h"
+#include "GameNetwork/LANGameInfo.h"
 #include "GameClient/Shell.h"
 #include "GameClient/LanguageFilter.h"
 #include "GameClient/GameText.h"
+#include "GameLogic/GhostObject.h"
 class WinInstanceData;
 void Rva00445BAALanLobbyTooltip(GameWindow *, WinInstanceData *, unsigned int);
 void Rva00433D07(GameWindow *, int);
@@ -124,6 +120,19 @@ void AptLanLobby::enableSetupUI()
 // FUNCTION: BFME2 0x00444240 size=57 name=?rva00444240@BfmeAptScreenLanLobby@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00444279 size=98 name=?saveRulesRva00444279@AptLanLobby@@QAEXXZ evidence=N:ledger tier=A
+void AptLanLobby::saveRules()
+{
+	if (TheLAN == 0)
+		return;
+	BfmeNetAddress address;
+	TheLAN->RequestGameOptionsPacked(true, &address);
+	LANGameInfo *game = TheLAN->GetMyGame();
+	if (game && game->LANGameInfo::amIHost())
+	{
+		m_preferences.rva0044DDFB(game->m_gameRules);
+		m_preferences.write();
+	}
+}
 
 // FUNCTION: BFME2 0x004442DB size=34 name=?rva004442DB@AptLanLobby@@UAEXXZ evidence=?:placeholder tier=A
 void AptLanLobby::rva004442DB()
@@ -215,6 +224,16 @@ void AptLanLobby::rva004443E7(void)
 }
 
 // FUNCTION: BFME2 0x0044440C size=86 name=?setScenarioRva0044440C@AptLanLobby@@QAE_NH@Z evidence=N:ledger tier=A
+bool AptLanLobby::MpOwnerSelectStrategicScenario(int scenario)
+{
+	if (TheLAN->GetMyGame() == 0)
+		return false;
+	m_preferences.setStrategicScenario(scenario);
+	m_preferences.write();
+	BfmeNetAddress address;
+	TheLAN->RequestGameOptionsPacked(true, &address);
+	return true;
+}
 
 // FUNCTION: BFME2 0x0044446D size=60 name=?rva0044446D@Rva004469D1Receiver@@QAEX_N@Z evidence=?:placeholder tier=A
 void AptLanLobby::refreshSetupBusy(bool enable)
@@ -245,6 +264,10 @@ void Rva00444525Init(void)
 // FUNCTION: BFME2 0x0044455C size=288 name=??1AptLanLobby@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0044467C size=4 name=?ShroudGetData@GhostObject@@UBEPAVPartitionData@@XZ evidence=N:ledger tier=A
+PartitionData *GhostObject::ShroudGetData() const
+{
+	return m_partitionData;
+}
 
 // FUNCTION: BFME2 0x0044469C size=196 name=?rva0044469C@AptLanLobby@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -485,5 +508,31 @@ void AptLanLobby::rva00446772()
 // FUNCTION: BFME2 0x004467AC size=549 name=?rva004467AC@AptLanLobby@@AAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x004469D1 size=75 name=?OnGameCreate@AptLanLobby@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void AptLanLobby::OnGameCreate()
+{
+	if (m_state == 3)
+	{
+		if (rva004467AC())
+		{
+			g_bfmeAptWindowManager->invoke(m_callbackOwner, "DoCreateGame", 0, 0, 0, 0, 0, 0);
+			m_state = 4;
+		}
+		else
+			m_state = 1;
+	}
+}
 
 // FUNCTION: BFME2 0x00446A1C size=75 name=?OnGameJoin@AptLanLobby@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void AptLanLobby::OnGameJoin()
+{
+	if (m_state == 8)
+	{
+		if (rva004467AC())
+		{
+			g_bfmeAptWindowManager->invoke(m_callbackOwner, "DoJoinGame", 0, 0, 0, 0, 0, 0);
+			m_state = 9;
+		}
+		else
+			m_state = 1;
+	}
+}

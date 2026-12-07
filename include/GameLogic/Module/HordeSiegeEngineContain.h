@@ -64,23 +64,34 @@ class HordeSiegeEngineContain : public HordeTransportContain
 public:
 	HordeSiegeEngineContain(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+	const HordeSiegeEngineContainModuleData *getHordeSiegeEngineContainModuleData() const
+	{
+		return static_cast<const HordeSiegeEngineContainModuleData *>(getModuleData());
+	}
 	virtual Bool containSlot46()
 	{
-		const HordeSiegeEngineContainModuleData *data =
-			static_cast<const HordeSiegeEngineContainModuleData *>(getModuleData());
-		return data->m_crewAllowedToFire != false;
+		return getHordeSiegeEngineContainModuleData()->m_crewAllowedToFire != false;
 	}
 	virtual ContainmentListView containSlot71();
 	virtual Bool containSlot80() { return m_mineState; }
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	const char *name() const;						// (non-virtual, the literal)
+	virtual void onDelete();	// slot 8
+	virtual void createPayload();	// slot 28
+	virtual void removeFromContainList(Object *obj);	// slot 13
+	virtual void containSlot66(Object *obj, Bool wasSelected);	// +0x20 slot 66, 0x0047CF67
+	virtual void addToContainList(Object *obj);	// +0x20 slot 40, 0x0047D0E7
+	virtual Bool containSlot58(Int object);	// slot 58
 	virtual void removeAllContained(Bool exposeStealthUnits);	// 0x0047CD98: ContainModuleInterface slot 42
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// 0x0047CEBB: slot 68
 	virtual ~HordeSiegeEngineContain();
 
 protected:
+	virtual void loadPostProcess();	// slot 1
 	virtual void xfer(Xfer *xfer);
+	virtual void redeployOccupants();	// slot 18, 0x0047D33A
+	virtual Bool isSpecificRiderFreeToExit(Object *obj);	// slot 27
 
 public:
 	ContainedItemsList m_units;                   // +0x128: removeAllContained 0x0047CD98, iterateContained 0x0047CEBB and 0x0047CF38 walk it (the list header is the only member there)

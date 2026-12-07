@@ -77,8 +77,10 @@ public:
 	const char *Get_User_Text(void) const;
 	int Is_Skin(void) const;							// 0x0014A0B0 (role name: the model carries the skin flag)
 	int Get_W3D_Flags(void);							// 0x00149960 (the model's attribute word)
+	int get(void) const;							// bytes used by the mesh and its model (ledger name)
 	void Replace_VertexMaterial(VertexMaterialClass *vmat, VertexMaterialClass *new_vmat);	// 0x00149C00
 	MeshModelClass *Get_Model(void);
+	int Compute_Ram_Size(void) const;						// 0x00149F20 (this object plus its model)
 	MeshModelClass *Peek_Model(void) { return Model; }
 	void Make_Unique(bool force = false);
 	void Get_Deformed_Vertices(Vector3 *dst_vert, Vector3 *dst_norm);		// 0x001499D0
@@ -89,6 +91,7 @@ public:
 	LightEnvironmentClass *Get_Lighting_Environment(void) { return LightEnvironment; }
 	int Get_Draw_Call_Count(void) const;
 	void Render_Material_Pass(MaterialPassClass *pass, IndexBufferClass *index_buffer);
+	void Set_Base_Vertex_Offset(int base);
 	int Get_Base_Vertex_Offset(void) const { return BaseVertexOffset; }
 	void Set_Next_Visible_Skin(MeshClass *next_visible) { NextVisibleSkin = next_visible; }
 	MeshClass *Peek_Next_Visible_Skin(void) { return NextVisibleSkin; }
@@ -105,7 +108,7 @@ protected:
 	MeshClass *NextVisibleSkin;					// +0x304 the visible-skin list link (DX8SkinFVFCategoryContainer 0x00143C60, 0x00143CB0); operator= 0x001497A0 swaps references
 	unsigned int MeshDebugId;					// +0x308
 	bool Field_30C;							// +0x30C
-	int Field_310;							// +0x310
+	RenderObjClass **Field_310;					// +0x310 when set and pointing at another object, Render_Material_Pass draws skins relative to it
 	Vector3 Field_314;						// +0x314 (0,0,0)
 	bool Field_320;							// +0x320
 };

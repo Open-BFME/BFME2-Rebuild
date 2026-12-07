@@ -24,6 +24,14 @@ public:
     virtual void BeginTurn(Int turn, Int phase);
     void createIcon();
     void createGhostObject();
+    UnsignedByte get() const;
+    void rva004E0845();
+    Int getID() const { return m_unk0x18; }
+    const LivingWorldBuildingTemplate *getBuildingTemplate() const { return m_buildingTemplate; }
+    LivingWorldRegion *getRegion() const { return m_region; }
+    // Zero while +0x20 is still -1, otherwise the cached nugget results.
+    Int getNuggetSlot8Value() const;
+    Int getNuggetSlot10Value() const;
     virtual const char *GetSnapshotName() const;
 
 protected:
@@ -40,7 +48,8 @@ private:
     Rva0052B278 *m_icon; // createIcon constructs this at 0x004E067E
     _STL::vector<BuildingNuggetView *> m_nuggets; // 0x002E00F9 clones the template nuggets
     AptRef<ArmySummaryEntry> m_armySummaryEntry; // set by 0x004E0BDC and released via +0xAC
-    UnsignedByte m_unk0x40[8]; // cached callbacks returned by the nuggets at 0x004E0809
+    Int m_nuggetSlot8Value; // last non-zero nugget slot 8 result, cached at 0x004E0809
+    Int m_nuggetSlot10Value; // last non-zero nugget slot 10 result, cached at 0x004E0809
     Coord2D m_position; // constructor copies the second argument, xfer slot 20 transfers it
     Bool m_unk0x50;
     Bool m_unk0x51;

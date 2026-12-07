@@ -77,7 +77,24 @@ void View::setAngleAndPitchToDefault()
 	m_pitchAngle = m_defaultPitchAngle;
 }
 
+// getLocation fills the record in place; the body is expanded inline there, so it is spelled out here.
+static inline void fillLocation(ViewLocation *l, Real x, Real y, Real z, Real angle, Real pitch, Real zoom, Real u)
+{
+	l->m_pos.x = x;
+	l->m_pos.y = y;
+	l->m_pos.z = z;
+	l->m_angle = angle;
+	l->m_pitch = pitch;
+	l->m_zoom = zoom;
+	l->m_unk0x1C = u;
+	l->m_valid = true;
+}
+
 // FUNCTION: BFME2 0x0025EB43 size=118 name=?rva0025EB43@Rva0025EB43@@QAEXPAVRva0025E9DE@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void View::getLocation(ViewLocation *location)
+{
+	fillLocation(location, m_pos.x, m_pos.y, m_pos.z, getAngle(), getPitch(), getZoom(), slot68());
+}
 
 // FUNCTION: BFME2 0x0025EBB9 size=105 name=?screenToWorld@Rva0025EB43@@QAEXPBVRva0025E9DE@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void View::setLocation(const ViewLocation *location)
@@ -174,7 +191,7 @@ Real View::slot136(Real value)
 // FUNCTION: BFME2 0x0025EDE6 size=271 name=??0View@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0025EEF5 size=12 name=?rva0025EEF5@Rva0025EEF5@@QAEXHHHHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
-void View::moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Int shutter, Real easeIn, Real easeOut)
+void View::moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Bool orient, Real easeIn, Real easeOut)
 {
 	lookAt(position);
 }
@@ -195,8 +212,49 @@ void View::setHeightAboveGround(Real height)
 }
 
 // FUNCTION: BFME2 0x0025EF23 size=206 name=?bfmeTailBFG@BfmeThingBFG@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void View::resetState()
+{
+	m_minZoom = 0.2f;
+	m_originX = 0;
+	m_originY = 0;
+	m_pos.x = 0.0f;
+	m_pos.y = 0.0f;
+	m_angle = 0.0f;
+	m_cameraLockObjectID = INVALID_ID;
+	m_cameraLockDrawableID = INVALID_DRAWABLE_ID;
+	m_maxZoom = 1.0f;
+	m_zoom = 1.0f;
+	m_okToAdjustHeight = false;
+	m_defaultAngle = 0.0f;
+	m_defaultPitchAngle = 0.0f;
+	m_cameraLockMode = 0;
+	m_cameraLockDistance = 0.0f;
+	m_unk0x68 = 0.0f;
+	m_fieldOfView = 0.87266463f;
+	m_fxPitch = 0.0f;
+	m_mouseLocked = false;
+	m_snapCameraToTarget = false;
+	m_guardBandBias.x = 0.0f;
+	m_guardBandBias.y = 0.0f;
+	m_unk0x84 = false;
+	m_unk0x88 = INVALID_ID;
+	m_unk0x8C.zero();
+	m_unk0x98 = 0.0f;
+	m_unk0x9C = 1.0f;
+	m_cameraOffsetScale = 1.0f;
+	m_unk0xA4 = 1.0f;
+	m_zoomScale = 1.0f;
+	m_unk0xAC = 0.0f;
+	m_unk0xB0 = 0.0f;
+}
 
 // FUNCTION: BFME2 0x0025F00D size=19 name=?bfmeGoBFG@BfmeThingBFG@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void View::init()
+{
+	m_width = 640;
+	m_height = 480;
+	resetState();
+}
 
 // FUNCTION: BFME2 0x0025F020 size=749 name=?xfer@View@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void View::xfer(Xfer *xfer)
@@ -336,4 +394,9 @@ void View::removeCameraMarker(const CameraMarker *marker)
 }
 
 // FUNCTION: BFME2 0x0025F3F3 size=19 name=?rva0025F3F3@BfmeThingBFG@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-
+void View::reset()
+{
+	resetState();
+	clearCameraMarkers();
+	m_mouseLocked = false;
+}

@@ -5,5 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-// FUNCTION: BFME2 0x0056BDFC size=255 name=?Rva0056BDFCParse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:name:invented
+#include <vector>
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include "GameClient/LivingWorldArmyIconSubObject.h"
 
+// FUNCTION: BFME2 0x0056BDFC size=255 name=?Rva0056BDFCParse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void Rva0056BDFCParse(INI *ini, void *instance, void *store, const void *userData)
+{
+	if (ini->m_loadType == 2)
+		throw INIException(8, "Cannot override Living World objects in map.ini.");
+	if (ini->m_loadType == 5)
+		throw INIException(8, "Reload of LivingWorldBuildingIconSubObjectTemplate not supported");
+
+	const char *name = ini->getNextToken(0);
+	Rva0056BDC8 *iconTemplate = new Rva0056BDC8(name);
+
+	MultiIniFieldParse fields;
+	fields.add(getIconSubObjectTemplateBaseFieldParse(), 0);
+	fields.add(TheIconSubObjectTemplateFieldParse, 0);
+	ini->initFromINIMulti(iconTemplate, fields);
+
+	static_cast<_STL::vector<Rva0056BDC8 *> *>(store)->push_back(iconTemplate);
+}

@@ -69,6 +69,10 @@ FoundationAIUpdate::FoundationAIUpdate(Thing *thing, const ModuleData *moduleDat
 }
 
 // FUNCTION: BFME2 0x0045523A size=7 name=?get@Rva0045523AFloatChaseField@@QBEMXZ evidence=?:placeholder tier=A
+Real FoundationAIUpdate::rva0045523A() const
+{
+	return getFoundationAIUpdateModuleData()->m_8;
+}
 
 // FUNCTION: BFME2 0x00455241 size=57 name=?isRemovableForConstruction@FoundationAIUpdate@@QAE_NPAVObject@@@Z evidence=N:ledger tier=A
 Bool FoundationAIUpdate::isRemovableForConstruction(Object *obj)

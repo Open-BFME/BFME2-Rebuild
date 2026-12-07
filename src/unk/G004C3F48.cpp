@@ -5,7 +5,6 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/WeaponChangeSpecialPowerModuleData.h"
-#include "GameLogic/Module/WeaponChangeSpecialPowerModuleData.h"
 #include "GameLogic/Module/ElvenWoodSpecialPowerModuleData.h"
 // FUNCTION: BFME2 0x004C3F48 size=122 name=?Rva004C3F48_ParseNamedReal@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 static const FieldParse s_elvenWoodSpecialPowerModuleDataFieldParse[] =

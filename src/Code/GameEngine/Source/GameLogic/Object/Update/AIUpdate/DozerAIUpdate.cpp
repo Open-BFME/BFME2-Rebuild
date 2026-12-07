@@ -1,4 +1,4 @@
-// cl: /O1 /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -58,6 +58,10 @@ static const FieldParse s_dozerAIUpdateModuleDataFieldParse[] =
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Module/BridgeBehavior.h"
 #include "GameLogic/Module/BridgeTowerBehavior.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/AIPathfind.h"
+#include "WWMath/Vector3.h"
 static const Real MIN_ACTION_TOLERANCE = 70.0f;
 
 // 0x004884B7 (the map folds it into DeletionUpdate::xfer's extent): whether the object's AI is a worker's
@@ -490,8 +494,61 @@ Object *DozerAIUpdate::construct(const ThingTemplate *what, const Coord3D *pos, 
 }
 
 // FUNCTION: BFME2 0x00489039 size=421 name=?findGoodBuildOrRepairPosition@DozerAIUpdate@@IAE_NPBVObject@@0AAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool DozerAIUpdate::findGoodBuildOrRepairPosition(const Object *me, const Object *target, Coord3D &positionOut)
+{
+	// The place we go to build or repair is the closest spot from us to them.
+	Coord3D ourPosition = *me->getPosition();
+	Coord3D theirPosition = *target->getPosition();
+
+	Coord3D bestPosition = theirPosition;		// the best answer, as it includes findPositionAround
+	Coord3D workingPosition = theirPosition;	// what to say if findPositionAround fails
+
+	Vector3 offset(ourPosition.x - theirPosition.x,
+				   ourPosition.y - theirPosition.y,
+				   ourPosition.z - theirPosition.z);
+	offset.Normalize();
+	// Bias the search towards our side.
+	offset = offset * (target->getGeometryInfo()->getMajorRadius() / 2);
+
+	workingPosition.x += offset.X;
+	workingPosition.y += offset.Y;
+	workingPosition.z += offset.Z;
+
+	// Only accept a spot close in height to the wanted one, so we don't pick the bottom of a cliff
+	// when the spot we want is at the top.
+	const Real MAX_Z_DELTA = 10.0f;
+
+	FindPositionOptions fpOptions;
+	fpOptions.minRadius = 0.0f;
+	fpOptions.maxRadius = 100.0f;
+	fpOptions.sourceToPathToDest = me;
+	if (!me->isUsingAirborneLocomotor())
+		fpOptions.maxZDelta = MAX_Z_DELTA;
+	if (me->isUsingAirborneLocomotor())
+		fpOptions.ignoreObject = target;	// flyers can approach right over the target
+
+	// Prefer one of the target's labeled contact points; otherwise search around it.
+	Bool spotFound = findNearestLabeledContactPointOnTarget(const_cast<Object *>(target), &bestPosition, &workingPosition, true);
+	if (!spotFound)
+		spotFound = ThePartitionManager->findPositionAround(&workingPosition, &fpOptions, &bestPosition);
+
+	positionOut = spotFound ? bestPosition : workingPosition;
+
+	return spotFound;
+}
 
 // FUNCTION: BFME2 0x004891DE size=120 name=?rva004891DE@Rva004891DE@@QAEXPAURva004891DEArg@@H@Z evidence=?:placeholder tier=A
+void DozerAIUpdate::startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID)
+{
+	const OpaqueRefElement4 &sound = sounds[1];
+	if (sound.referent != 0)
+	{
+		finishBuildingSound();
+		AudioEventRTS event(sound, 0);
+		event.setObjectID((ObjectID)constructionSiteID);
+		m_buildingSoundHandle = TheAudio->addAudioEvent(&event);
+	}
+}
 
 // FUNCTION: BFME2 0x00489256 size=95 name=?Rva00489256Do@@YAXPAVObject@@@Z evidence=?:placeholder tier=A
 static void hideBuilder(Object *dozer)
@@ -972,8 +1029,88 @@ DozerAIUpdate::~DozerAIUpdate()
 // FUNCTION: BFME2 0x00489F7D size=477 name=?createPhantomStructure@DozerAIUpdate@@UAEXPBVThingTemplate@@PAVPlayer@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0048A15A size=579 name=?makePhantomStructureReal@DozerAIUpdate@@UAEXXZ evidence=N:ledger tier=A
+void DozerAIUpdate::makePhantomStructureReal()
+{
+	if (m_phantomStructureID == INVALID_ID)
+		return;
+	Object *phantom = TheGameLogic->findObjectByID(m_phantomStructureID);
+	if (phantom == 0)
+	{
+		m_phantomStructureID = INVALID_ID;
+		return;
+	}
+	if (m_unk0x40C == false)
+	{
+		Bool checkBuild = true;
+		if (getObject()->getControllingPlayer()->m_playerType == PLAYER_COMPUTER)
+		{
+			if (TheSkirmishAIManager->rva002A8AB1(getObject()->getControllingPlayer()) == 0)
+				checkBuild = false;
+		}
+		if (checkBuild)
+		{
+			if (TheBuildAssistant->isLocationLegalToBuild(phantom->getPosition(), phantom->getTemplate(), phantom->getOrientation(), 0x15, getObject(), 0) != 0)
+			{
+				destroyPhantomStructure();
+				return;
+			}
+		}
+	}
+	makePhantomStructureNotInert();
+	if (!phantom->getTemplate()->isKindOf(KINDOF_NO_COLLIDE) && !phantom->getTemplate()->isKindOf(KINDOF_DO_NOT_CLASSIFY))
+	{
+		TheBuildAssistant->clearRemovableForConstruction(phantom->getTemplate(), phantom->getPosition(), phantom->getOrientation());
+		TheBuildAssistant->moveObjectsForConstruction(phantom->getTemplate(), phantom->getPosition(), phantom->getOrientation(), phantom->getControllingPlayer());
+		TheTerrainLogic->rva0028449F(phantom->getPosition(), *phantom->getGeometryInfo(), phantom->getOrientation());
+	}
+	phantom->clearModelConditionState(109);
+	BodyModuleInterface *body = phantom->getBodyModule();
+	body->internalChangeHealth(1.0f - body->getHealth(), 0);
+	TheTerrainLogic->flattenTerrain(phantom);
+	Coord3D adjustedPos = *phantom->getPosition();
+	adjustedPos.z = TheTerrainLogic->getGroundHeight(phantom->getPosition()->x, phantom->getPosition()->y);
+	phantom->setPosition(&adjustedPos);
+	Rva00346BC0 statusBits(0, 2);
+	if (m_unk0x40C)
+		statusBits.m_bits[0] |= (1u << 21);
+	phantom->rva0028CDEB(statusBits, true);
+	statusBits = Rva00391F4E(0, 0x57, 0x58);
+	phantom->rva0028CDEB(statusBits, false);
+	TheAI->pathfinder()->AddObjectToPathfindMap(phantom);
+	phantom->getDrawable()->setDrawableHidden(false);
+	phantom->getDrawable()->m_unk0xb0 = 1.0f;
+	TheInGameUI->removeLocalPhantomStructureID(m_phantomStructureID);
+	m_phantomStructureID = INVALID_ID;
+}
+
+static inline void scaleCoord3D(Real scale, Coord3D *coord)
+{
+	coord->x *= scale;
+	coord->y *= scale;
+	coord->z *= scale;
+}
 
 // FUNCTION: BFME2 0x0048A3B9 size=292 name=?Rva0048A3B9Do@@YAXPAVObject@@0_N@Z evidence=?:placeholder tier=A
+static void showBuilder(Object *dozer, Object *structure, Bool moveAway)
+{
+	if (isWorkerObject(dozer))
+		return;
+	if (moveAway && structure != 0 && TheWritableGlobalData->m_builderMoveFromNewStructureDistance > 0.0f)
+	{
+		Coord3D offset = *dozer->getPosition();
+		offset.sub(structure->getPosition());
+		offset.normalize();
+		scaleCoord3D(TheWritableGlobalData->m_builderMoveFromNewStructureDistance, &offset);
+		Coord3D pos = *dozer->getPosition();
+		offset.add(&pos);
+		dozer->getAI()->aiMoveToPosition(&offset, CMD_FROM_PLAYER);
+	}
+	if (!dozer->m_isRegisteredInWorld)
+		dozer->rva0028DCC4();
+	dozer->getDrawable()->fadeIn(TheWritableGlobalData->m_builderFadeInTime);
+	Rva00346BC0 mask(0, 0x3C, 3, 0x4F, 0x63);
+	dozer->rva0028CDEB(mask, false);
+}
 
 // FUNCTION: BFME2 0x0048A4DD size=449 name=?update@DozerActionPickActionPosState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType DozerActionPickActionPosState::update()
@@ -1029,6 +1166,14 @@ StateReturnType DozerActionPickActionPosState::update()
 // FUNCTION: BFME2 0x0048A69E size=2028 name=?update@DozerActionDoActionState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0048AE8A size=60 name=?cancelTask@DozerAIUpdate@@UAEXW4DozerTask@@@Z evidence=N:ledger tier=A
+void DozerAIUpdate::cancelTask(DozerTask task)
+{
+	internalCancelTask(task);
+	m_dozerMachine->resetToDefaultState();
+	if (getPhantomStructure2() != 0)
+		destroyPhantomStructure();
+	showBuilder(m_object, 0, false);
+}
 
 // FUNCTION: BFME2 0x0048AEC6 size=69 name=?internalCancelTask@DozerAIUpdate@@UAEXW4DozerTask@@@Z evidence=N:ledger tier=A
 void DozerAIUpdate::internalCancelTask(DozerTask task)

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <string.h>
 #include "Common/GameMessageTranslator.h"
 #include "Common/ICoord2D.h"
 
@@ -13,6 +14,8 @@ public:
 	virtual ~AptTranslator();
 	void rva00432AA2();
 	void rva00432AC5();
+	bool rva0043287E();
+	int setCursorMode(int mode);
 
 private:
 	struct MouseEvent
@@ -22,7 +25,14 @@ private:
 		unsigned int modifiers;
 		unsigned int timestamp;
 		unsigned char flags;
+
+		MouseEvent() : message(GameMessage::MSG_INVALID), modifiers(0), timestamp(0) { flags &= 0xFE; }
 	};
+
+	void emitMouseEvent(MouseEvent *event);
+	MouseEvent *getLatestMouseEvent();
+	void recordMouseEvent(const GameMessage *message);
+	static MouseEvent *pickNewerEvent(MouseEvent *first, MouseEvent *second);
 
 	bool m_buttonPending[4];
 	MouseEvent m_mouseEvents[20];

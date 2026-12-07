@@ -10,8 +10,13 @@
 #include <new>
 #include "GameClient/W3DGameClient.h"
 #include "GameClient/W3DDisplay.h"
+#include "GameClient/W3DWater.h"
+#include "GameClient/ProjectedShadowManager.h"
 #include "GameClient/W3DDisplayStringManager.h"
 #include "GameClient/W3DFontLibrary.h"
+#include "GameClient/W3DGameWindowManager.h"
+#include "GameClient/W3DInGameUI.h"
+#include "GameClient/W3DMouse.h"
 #include "GameClient/W3DSnowManager.h"
 #include "GameClient/Win32DIKeyboard.h"
 #include "GameClient/W3DStatusCircle.h"
@@ -19,6 +24,9 @@
 #include "Common/ThingFactory.h"
 #include "GameClient/RayEffectSystem.h"
 #include "GameClient/GameClient.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "WWMath/Vector3.h"
+#include "WWMath/Matrix3D.h"
 
 extern Int TheW3DFrameLengthInMsec;	// 0x00DE204C
 extern RayEffectSystem *TheRayEffects;	// 0x00DFEFF4
@@ -34,8 +42,16 @@ void *W3DGameClient::rva0004C45D()
 }
 
 // FUNCTION: BFME2 0x0004C492 size=53 name=?createInGameUI@Rva004C743@@UAEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+InGameUI *W3DGameClient::createInGameUI()
+{
+	return new W3DInGameUI;
+}
 
 // FUNCTION: BFME2 0x0004C4C7 size=50 name=?rva0004C4C7@Rva004C743@@UAEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowManager *W3DGameClient::createWindowManager()
+{
+	return new W3DGameWindowManager;
+}
 
 // FUNCTION: BFME2 0x0004C4F9 size=62 name=?createFontLibrary@W3DGameClient@@MAEPAVFontLibrary@@XZ evidence=N:ledger tier=B hypothesis:name:Z
 FontLibrary *W3DGameClient::createFontLibrary()
@@ -78,6 +94,12 @@ Keyboard *W3DGameClient::rva0004C6D4()
 }
 
 // FUNCTION: BFME2 0x0004C709 size=58 name=?createMouse@Rva004C743@@UAEPAVWin32Mouse@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
+Mouse *W3DGameClient::createMouse()
+{
+	W3DMouse *mouse = new W3DMouse;
+	TheWin32Mouse = mouse;
+	return mouse;
+}
 
 // FUNCTION: BFME2 0x0004C75F size=73 name=?friend_createDrawable@W3DGameClient@@UAEPAVDrawable@@PBVThingTemplate@@W4DrawableStatus@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
 Drawable *W3DGameClient::friend_createDrawable(const ThingTemplate *thing, DrawableStatus statusBits, Int value)
@@ -88,6 +110,14 @@ Drawable *W3DGameClient::friend_createDrawable(const ThingTemplate *thing, Drawa
 }
 
 // FUNCTION: BFME2 0x0004C7A8 size=72 name=?addScorch@W3DGameClient@@UAEXPBVCoord3D@@MW4Scorches@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DGameClient::addScorch(const Coord3D *pos, Real radius, Scorches type)
+{
+	if (TheTerrainRenderObject)
+	{
+		Vector3 loc(pos->x, pos->y, pos->z);
+		TheTerrainRenderObject->addScorch(loc, radius, type);
+	}
+}
 
 // FUNCTION: BFME2 0x0004C7F0 size=148 name=?createRayEffectByTemplate@W3DGameClient@@UAEXPBVCoord3D@@0PBVThingTemplate@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 void W3DGameClient::createRayEffectByTemplate(const Coord3D *start, const Coord3D *end, const ThingTemplate *thingTemplate)
@@ -105,6 +135,15 @@ void W3DGameClient::createRayEffectByTemplate(const Coord3D *start, const Coord3
 }
 
 // FUNCTION: BFME2 0x0004C884 size=56 name=?setTimeOfDay@W3DGameClient@@UAEXW4TimeOfDay@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGameClient::setTimeOfDay(TimeOfDay tod)
+{
+	// Unlike Zero Hour, retail does not chain to GameClient::setTimeOfDay here.
+	if (TheWaterRenderObj)
+		TheWaterRenderObj->setTimeOfDay(tod);
+	if (TheW3DShadowManager)
+		TheW3DShadowManager->setTimeOfDay(tod);
+	TheDisplay->setTimeOfDay(tod);
+}
 
 // FUNCTION: BFME2 0x0004C8BC size=33 name=?setTeamColor@W3DGameClient@@UAEXHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGameClient::setTeamColor(Int red, Int green, Int blue)
@@ -115,4 +154,11 @@ void W3DGameClient::setTeamColor(Int red, Int green, Int blue)
 // FUNCTION: BFME2 0x0004C8DD size=53 name=?rva0004C8DD@Rva004C743@@UAEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0004C99B size=102 name=?rva0004C99B@Rva0004C99B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGameClient::init()
+{
+	Matrix3D transform;
+	Matrix3D inverse(true);
+	transform.Get_Inverse(inverse);
+	GameClient::init();
+}
 

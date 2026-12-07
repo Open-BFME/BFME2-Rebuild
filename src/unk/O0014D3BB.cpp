@@ -6,3 +6,9 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x0014D3BB size=17 name=?Get_Transform@HTreeClass@@QBEABUHTreePivotTransform@@H@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "WW3D2/htree.h"
+
+const PivotTransform &HTreeClass::Get_Transform(int pivot) const
+{
+	return Pivot[pivot].Current;
+}

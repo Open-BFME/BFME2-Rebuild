@@ -5,7 +5,98 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/AsciiString.h"
+#include "Common/Thing.h"
+#include "GameClient/W3DDebrisDraw.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/W3DDisplay.h"
+#include "GameClient/W3DDynamicLight.h"
+#include "GameClient/W3DScene.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "WW3D2/Shadow.h"
+#include "WW3D2/RenderObjClass.h"
+#include "WW3D2/HLodClass.h"
+#include "WW3D2/hanim.h"
+#include <string.h>
+
 // FUNCTION: BFME2 0x000B1EEB size=404 name=?setModelName@W3DDebrisDraw@@UAEXVAsciiString@@HW4ShadowType@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DDebrisDraw::setModelName(AsciiString name, Int color, ShadowType shadowType)
+{
+	if (m_renderObject == NULL && !name.isEmpty())
+	{
+		RenderObjRecolor recolor;
+		recolor.m_enabled = 0;
+		recolor.m_reserved = 0;
+		recolor.m_color = 0;
+		recolor.m_unused0 = 0;
+		recolor.m_unused1 = 0;
+		if (color != 0)
+		{
+			recolor.m_enabled = 1;
+			recolor.m_reserved = 0;
+			recolor.m_unused0 = 0;
+			recolor.m_unused1 = 0;
+			recolor.m_color = color | 0xFF000000;
+		}
+		m_renderObject = Create_Render_Obj(name.str(), getDrawable()->getInstanceScale(), recolor);
+		if (m_renderObject)
+		{
+			W3DDisplay::m_3DScene->Add_Render_Object(m_renderObject);
+			m_renderObject->Set_User_Data(&getDrawable()->m_unk0x248, false);
+			Matrix3D transform(true);
+			m_renderObject->Set_Transform(transform);
+		}
+
+		if (shadowType != 0)
+		{
+			Shadow::ShadowTypeInfo shadowInfo;
+			shadowInfo.m_type = shadowType;
+			shadowInfo.m_sizeX = 0;
+			shadowInfo.m_sizeY = 0;
+			shadowInfo.m_unknown1C = 0;
+			m_shadow = TheW3DShadowManager->addShadow(m_renderObject, &shadowInfo, NULL);
+		}
+		else if (TheW3DShadowManager && m_shadow)
+		{
+			TheW3DShadowManager->removeShadow(m_shadow);
+			m_shadow = NULL;
+		}
+
+		m_modelName = name;
+		m_modelColor = color;
+	}
+}
 
 // FUNCTION: BFME2 0x000B207F size=308 name=?setAnimNames@W3DDebrisDraw@@UAEXVAsciiString@@00PBVFXList@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+void W3DDebrisDraw::setAnimNames(AsciiString initial, AsciiString flying, AsciiString final, const FXList *finalFX)
+{
+	for (Int i = 0; i < STATECOUNT; ++i)
+	{
+		if (m_anims[i])
+		{
+			m_anims[i]->Release_Ref();
+			m_anims[i] = NULL;
+		}
+		m_anims[i] = NULL;
+	}
 
+	m_anims[INITIAL] = initial.isEmpty() ? NULL : AnimationAsset::GetAnim(initial.str());
+	m_anims[FLYING] = flying.isEmpty() ? NULL : AnimationAsset::GetAnim(flying.str());
+	if (stricmp(final.str(), "STOP") == 0)
+	{
+		m_finalStop = true;
+		final = flying;
+	}
+	else
+	{
+		m_finalStop = false;
+	}
+	m_anims[FINAL] = final.isEmpty() ? NULL : AnimationAsset::GetAnim(final.str());
+	m_state = 0;
+	m_frames = 0;
+	m_fxFinal = finalFX;
+
+	m_animInitial = initial;
+	m_animFlying = flying;
+	m_animFinal = final;
+}

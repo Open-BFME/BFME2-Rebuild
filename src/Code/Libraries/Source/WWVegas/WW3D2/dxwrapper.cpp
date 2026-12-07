@@ -7,11 +7,15 @@
 #include "WWLib/registry.h"
 #include "WWLib/bound.h"
 #include <math.h>
+#include <d3dx9tex.h>
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/DX8WrapperRenderState.h"
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/VertexFormats.h"
+#include "WW3D2/statistics.h"
 
 #include "WWLib/thread.h"
 #include "debug/Debug.h"
@@ -20,6 +24,7 @@
 #include "WW3D2/DX8DeviceLock.h"
 
 #include "WW3D2/LightClass.h"
+#include "WW3D2/LightEnvironmentClass.h"
 
 #include "WW3D2/RenderDeviceDescClass.h"
 
@@ -553,10 +558,98 @@ void DXWrapper::Set_Index_Buffer(const DynamicIBAccessClass &iba_, unsigned shor
 }
 
 // FUNCTION: BFME2 0x0011D710 size=539 name=?Draw_Sorting_IB_VB@DXWrapper@@CAXIIIII@Z evidence=N:ledger tier=A
+void DXWrapper::Draw_Sorting_IB_VB(unsigned primitive_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
+{
+	if (polygon_count > 0xFFFF || vertex_count > 0xFFFF) {
+		return;
+	}
+
+	// Fill dynamic vertex buffer with sorting vertex buffer vertices
+	DynamicVBAccessClass dyn_vb_access(BUFFER_TYPE_DYNAMIC_DX8, 5, vertex_count, 0);
+	{
+		DynamicVBAccessClass::WriteLockClass lock(&dyn_vb_access);
+		VertexFormatXYZNDUV2 *src = static_cast<SortingVertexBufferClass *>(render_state.vertex_buffers[0])->VertexBuffer;
+		VertexFormatXYZNDUV2 *dest = lock.Get_Formatted_Vertex_Array();
+		src += render_state.vba_offset + render_state.index_base_offset + min_vertex_index;
+		unsigned size = dyn_vb_access.FVF_Info().Get_FVF_Size() * vertex_count / sizeof(unsigned);
+		unsigned *dest_u = (unsigned *)dest;
+		unsigned *src_u = (unsigned *)src;
+
+		for (unsigned i = 0; i < size; ++i) {
+			*dest_u++ = *src_u++;
+		}
+	}
+
+	_Get_D3D_Device8()->SetStreamSource(
+		0,
+		static_cast<DX8VertexBufferClass *>(dyn_vb_access.VertexBuffer)->Get_DX8_Vertex_Buffer(),
+		0,
+		dyn_vb_access.FVF_Info().Get_FVF_Size());
+	number_of_DX8_calls++;
+	// If using FVF format VB, set the FVF as vertex shader (may not be needed here KM)
+	unsigned fvf = dyn_vb_access.FVF_Info().Get_FVF();
+	if (fvf != 0) {
+		_Get_D3D_Device8()->SetFVF(fvf);
+		number_of_DX8_calls++;
+	}
+	vertex_buffer_changes++;
+
+	unsigned index_count = 0;
+	switch (primitive_type) {
+	case D3DPT_TRIANGLELIST: index_count = polygon_count * 3; break;
+	case D3DPT_TRIANGLESTRIP: index_count = polygon_count + 2; break;
+	case D3DPT_TRIANGLEFAN: index_count = polygon_count + 2; break;
+	default: break;
+	}
+
+	// Fill dynamic index buffer with sorting index buffer vertices
+	DynamicIBAccessClass dyn_ib_access(BUFFER_TYPE_DYNAMIC_DX8, index_count);
+	{
+		DynamicIBAccessClass::WriteLockClass lock(&dyn_ib_access);
+		unsigned short *dest = lock.Get_Index_Array();
+		unsigned short *src = static_cast<SortingIndexBufferClass *>(render_state.index_buffer)->index_buffer;
+		src += render_state.iba_offset + start_index;
+
+		for (unsigned short i = 0; i < index_count; ++i) {
+			unsigned short index = *src++;
+			index -= min_vertex_index;
+			*dest++ = index;
+		}
+	}
+
+	_Get_D3D_Device8()->SetIndices(static_cast<DX8IndexBufferClass *>(dyn_ib_access.IndexBuffer)->Get_DX8_Index_Buffer());
+	number_of_DX8_calls++;
+	index_buffer_changes++;
+
+	draw_calls++;
+	_Get_D3D_Device8()->DrawIndexedPrimitive(
+		D3DPT_TRIANGLELIST,
+		dyn_vb_access.VertexBufferOffset,
+		0,
+		vertex_count,
+		dyn_ib_access.IndexBufferOffset,
+		polygon_count);
+	number_of_DX8_calls++;
+
+	Debug_Statistics::Record_DX8_Polys_And_Vertices(polygon_count, vertex_count, render_state.shader);
+}
 
 // FUNCTION: BFME2 0x0011D930 size=746 name=?Apply_Render_State_Changes@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0011DC20 size=58 name=?bfmeStepTDB@@YAXXZ evidence=N:ledger tier=A
+// Re-sends the vertex format of the first stream's buffer to the device, for a static or dynamic DX8 buffer whose format the
+// dynamic allocator has not already set.
+void bfmeStepTDB(void)
+{
+	VertexBufferClass *vb = DXWrapper::render_state.vertex_buffers[0];
+	if (vb) {
+		unsigned type = DXWrapper::render_state.vertex_buffer_types[0];
+		if ((type == BUFFER_TYPE_DX8 || type == BUFFER_TYPE_DYNAMIC_DX8) && !vb->DynamicFlag) {
+			DXWrapper::_Get_D3D_Device8()->SetFVF(vb->FVF_Info().Get_FVF());
+			number_of_DX8_calls++;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0011DC60 size=62 name=?_Create_DX8_Surface@DXWrapper@@SAPAUIDirect3DSurface9@@IIW4WW3DFormat@@W4_D3DPOOL@@@Z evidence=N:ledger tier=A
 typedef HRESULT(__stdcall *DX8Wrapper_CreateOffscreenPlainSurface9Fn)(IDirect3DDevice9 *, UINT, UINT, UINT, UINT, void **, void *);
@@ -1566,6 +1659,15 @@ bool DXWrapper::Find_Z_Mode(D3DFORMAT colorbuffer, D3DFORMAT backbuffer, D3DFORM
 // FUNCTION: BFME2 0x001203C0 size=452 name=?Draw@DXWrapper@@CAXIIIII_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001205B0 size=111 name=?Draw_Triangles@DXWrapper@@SAXIIIII@Z evidence=N:ledger tier=A
+void DXWrapper::Draw_Triangles(unsigned buffer_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
+{
+	// Sorting buffers are queued for the back-to-front pass instead of drawn now.
+	if (buffer_type == BUFFER_TYPE_SORTING || buffer_type == BUFFER_TYPE_DYNAMIC_SORTING) {
+		SortingRendererClass::Insert_Triangles(Vector3(0.0f, 0.0f, 0.0f), start_index, polygon_count, min_vertex_index, vertex_count);
+	} else {
+		Draw(D3DPT_TRIANGLELIST, start_index, polygon_count, min_vertex_index, vertex_count, true);
+	}
+}
 
 // FUNCTION: BFME2 0x00120620 size=33 name=?Draw_Triangles@DXWrapper@@SAXIIII@Z evidence=N:ledger tier=A
 void DXWrapper::Draw_Triangles(unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
@@ -1616,22 +1718,48 @@ void DXWrapper::bfmeRva00120700(unsigned start_vertex, unsigned polygon_count)
 }
 
 // FUNCTION: BFME2 0x00120720 size=137 name=?Rva00120720CreateTexture@@YAPAXHHHHHH@Z evidence=?:placeholder tier=A
+// Zero Hour's DX8Wrapper::_Create_DX8_Texture: render targets may be unavailable (no texture then); a managed
+// texture can't be dynamic, so that usage is dropped.
+IDirect3DTexture9 *_Create_DX8_Texture(unsigned width, unsigned height, D3DFORMAT format, unsigned mip_level_count, D3DPOOL pool, unsigned usage)
+{
+	IDirect3DTexture9 *texture = NULL;
+	HRESULT ret;
+
+	if (usage == D3DUSAGE_RENDERTARGET) {
+		ret = D3DXCreateTexture(DXWrapper::_Get_D3D_Device8(), width, height, mip_level_count, D3DUSAGE_RENDERTARGET, format, pool, &texture);
+		if (FAILED(ret)) {
+			return NULL;
+		}
+	} else {
+		if (pool == D3DPOOL_MANAGED && usage == D3DUSAGE_DYNAMIC) {
+			usage = 0;
+		}
+		ret = D3DXCreateTexture(DXWrapper::_Get_D3D_Device8(), width, height, mip_level_count, usage, format, pool, &texture);
+	}
+
+	if (ret != D3D_OK) {
+		Log_DX8_ErrorCode(ret);
+	}
+	return texture;
+}
 
 // FUNCTION: BFME2 0x001207B0 size=152 name=?Rva001207B0Init@@YAXPAX@Z evidence=?:placeholder tier=A
+void DXWrapper::Compute_Caps(WW3DFormat display_format)
+{
+	delete CurrentCaps;
+	CurrentCaps = new DX8Caps(_Get_D3D8(), D3DDevice, display_format, Get_Current_Adapter_Identifier());
+}
 
 // FUNCTION: BFME2 0x00120850 size=228 name=?Set_Render_Target_With_Z@DXWrapper@@SAXPAVTextureClass@@PAVZTextureClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00120940 size=64 name=?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain9@@@Z evidence=N:ledger tier=A
-// The swap chain's GetBackBuffer is slot 5 (+0x14), Release slot 2.
-typedef HRESULT(__stdcall *DX8Wrapper_SwapChainGetBackBufferFn)(IDirect3DSwapChain9 *, UINT, UINT, void **);
-
 void DXWrapper::Set_Render_Target(IDirect3DSwapChain9 *swap_chain)
 {
 	IDirect3DSurface9 *render_target = 0;
-	((*(DX8Wrapper_SwapChainGetBackBufferFn **)swap_chain)[5])(swap_chain, 0, 0, (void **)&render_target);
+	swap_chain->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &render_target);
 	Set_Render_Target(render_target, true);
 	if (render_target) {
-		(*(DX8Wrapper_ReleaseFn **)render_target)[2](render_target);
+		render_target->Release();
 	}
 	IsRenderToTexture = false;
 }
@@ -2200,6 +2328,66 @@ void DXWrapper::Flip_To_Primary(void)
 }
 
 // FUNCTION: BFME2 0x00122EA0 size=719 name=?Set_Light_Environment@DXWrapper@@SAXPAVLightEnvironmentClass@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Light_Environment(LightEnvironmentClass *light_env)
+{
+	if (Light_Environment == light_env && light_env && light_env->Get_Byte00()) {
+		return;
+	}
+
+	Light_Environment = light_env;
+
+	if (light_env && !SkipFixedFunctionState) {
+		int light_count = light_env->LightCount;
+		unsigned int color = Convert_Color(light_env->OutputAmbient, 0.0f);
+		if (RenderStates[D3DRS_AMBIENT] != color) {
+			Set_DX8_Render_State(D3DRS_AMBIENT, color);
+		}
+
+		D3DLIGHT9 light;
+		int l;
+		for (l = 0; l < light_count; ++l) {
+			::ZeroMemory(&light, sizeof(D3DLIGHT9));
+
+			light.Type = D3DLIGHT_DIRECTIONAL;
+			(Vector3 &)light.Diffuse = light_env->InputLights[l].Diffuse;
+			Vector3 dir = -light_env->InputLights[l].Direction;
+			light.Direction = (const D3DVECTOR &)(dir);
+
+			if (l == 0) {
+				light.Specular.r = light.Specular.g = light.Specular.b = 1.0f;
+			}
+
+			if (light_env->InputLights[l].IsPointLight) {
+				light.Type = D3DLIGHT_POINT;
+				(Vector3 &)light.Diffuse = light_env->InputLights[l].PointDiffuse;
+				(Vector3 &)light.Ambient = light_env->InputLights[l].PointAmbient;
+				light.Position = (const D3DVECTOR &)light_env->InputLights[l].Center;
+				light.Range = light_env->InputLights[l].OuterRadius;
+
+				// Inverse linear light 1/(1+D)
+				double a, b;
+				b = light_env->InputLights[l].OuterRadius;
+				a = light_env->InputLights[l].InnerRadius;
+
+				light.Attenuation0 = 1.0f;
+				if (fabs(a - b) < 1e-5) {
+					light.Attenuation1 = 0.0f;
+				}
+				else {
+					light.Attenuation1 = (float)0.1 / a;
+				}
+				light.Attenuation2 = 8.0f / (b * b);
+			}
+
+			Set_Light(l, &light);
+		}
+
+		for (; l < 4; ++l) {
+			render_state.LightEnable[l] = false;
+			render_state_changed |= (LIGHT0_CHANGED << l);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00123170 size=4600 name=?Apply_Default_State@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 

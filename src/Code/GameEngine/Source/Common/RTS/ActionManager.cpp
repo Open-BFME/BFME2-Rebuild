@@ -1,5 +1,6 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/ActionManager.h"
+#include "GameLogic/CanAttackResult.h"
 #include "GameLogic/Object.h"
 #include "Common/Player.h"
 #include "Common/ThingTemplate.h"
@@ -50,6 +51,15 @@ ActionManager::~ActionManager() {}
 // FUNCTION: BFME2 0x0041B8D2 size=70 name=?Rva0041B8D2Check@ActionManager@@QAEEPAVRva0041B8D2Obj@@0H@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0041B918 size=50 name=?bfmeContainedAttackVisitor@@YAXPAVObject@@PAX@Z evidence=N:ledger
+static void bfmeContainedAttackVisitor(Object *obj, ContainedAttackQuery *query)
+{
+	// Horde members are not individual attackers.
+	if (obj->isProducedByHorde())
+		return;
+
+	if (query->manager->getCanAttackObject(obj, query->victim, query->commandSource, query->attackType) == ATTACKRESULT_POSSIBLE)
+		query->result = ATTACKRESULT_POSSIBLE;
+}
 
 // FUNCTION: BFME2 0x0041B9B0 size=108 name=?canConvertObjectToCarBomb@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@@Z evidence=N:ledger
 Bool ActionManager::canConvertObjectToCarBomb(const Object *obj, const Object *objectToConvert, CommandSourceType commandSource)
@@ -306,6 +316,20 @@ bool ActionManager::canResumeConstructionOf(const Object *object, const Object *
 }
 
 // FUNCTION: BFME2 0x0041BFA2 size=95 name=?bfmeGetCanAttackContained@ActionManager@@QAE?AW4CanAttackResult@@PBVObject@@0W4CommandSourceType@@W4AbleToAttackType@@@Z evidence=N:ledger
+CanAttackResult ActionManager::bfmeGetCanAttackContained(const Object *obj, const Object *victim, CommandSourceType commandSource, AbleToAttackType attackType)
+{
+	if (!obj->testStatus(OBJECT_STATUS_CAN_ATTACK) || obj->getContain() == NULL)
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	ContainedAttackQuery query;
+	query.result = ATTACKRESULT_NOT_POSSIBLE;
+	query.manager = this;
+	query.victim = victim;
+	query.commandSource = commandSource;
+	query.attackType = (AbleToAttackType)(attackType | 0x10);
+	obj->getContain()->iterateContained((ContainIterateFunc)bfmeContainedAttackVisitor, &query, 1);
+	return query.result;
+}
 
 // FUNCTION: BFME2 0x0041C001 size=132 name=?canHijackVehicle@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@@Z evidence=N:ledger
 Bool ActionManager::canHijackVehicle(const Object *obj, const Object *objectToHijack, CommandSourceType commandSource)
@@ -420,6 +444,8 @@ bool ActionManager::canPlayerGarrison(const Player *player, const Object *target
 #include "Common/Region3D.h"
 #include "Common/SpecialPowerTemplate.h"
 #include "GameLogic/TerrainLogic.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
 
 // The action manager singleton (retail VA 0x00E030E8).
 ActionManager *TheActionManager = 0;
@@ -436,4 +462,12 @@ bool ActionManager::rva0041CC65(const SpecialPowerTemplate *power, const Coord3D
 	if (pos->x > extent.lo.x && pos->x < extent.hi.x && pos->y > extent.lo.y && pos->y < extent.hi.y)
 		return true;
 	return false;
+}
+
+bool ActionManager::rva0041C9C4(const Object *obj, const Coord3D *pos, const SpecialPowerTemplate *power)
+{
+	UnsignedByte needsPath = (UnsignedByte)(power->getFO()->m_flags >> 6);
+	if (needsPath & 1)
+		return TheAI->pathfinder()->QuickDoesPathExist(const_cast<Object *>(obj), obj->getPosition(), pos, 0);
+	return TRUE;
 }

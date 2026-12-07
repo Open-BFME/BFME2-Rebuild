@@ -16,6 +16,7 @@
 #include "Common/AsciiString.h"
 
 class FXList;
+class ThingTemplate;
 
 class MultiIniFieldParse;
 class INI;
@@ -54,8 +55,8 @@ public:
 	virtual bool continuePreparation();	// slot 16, 0x004B01E6 (the map spells it rva004B01E6; ICF-shared with the sibling classes)
 	virtual bool handlePackingProcessing();
 
-	void *rva004B031E();		// the DisguiseAsTemplate's ThingTemplate
-	void *rva004B0333();		// the DisguisedAsEnemy ThingTemplate
+	const ThingTemplate *rva004B031E();		// the DisguiseAsTemplate's ThingTemplate
+	const ThingTemplate *rva004B0333();		// the DisguisedAsEnemy ThingTemplate
 	void rva004B04B2(Bool value);
 	void rva004B05F5(Bool keep);
 

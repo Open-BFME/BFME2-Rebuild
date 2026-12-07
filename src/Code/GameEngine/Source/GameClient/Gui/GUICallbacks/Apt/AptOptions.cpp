@@ -17,6 +17,7 @@ extern "C" void __cdecl free(void *);
 #include "GameClient/Display.h"
 #include "Common/GameAudio.h"
 #include "Common/GlobalData.h"
+#include "GameNetwork/FirewallHelper.h"
 void Rva00518262Enable(void);
 #include "Common/UnicodeString.h"
 extern const char *rva00202B6CNames[];
@@ -40,6 +41,12 @@ int GadgetSliderGetPosition(GameWindow *slider)
 }
 // FUNCTION: BFME2 0x0051825B size=7 name=?get@Rva0051825BDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00518262 size=21 name=?Rva00518262Enable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+void Rva00518262Enable(void)
+{
+	if (g_Va00A04908 != 0)
+		g_bfmeAptWindowManager->enable();
+}
+
 // FUNCTION: BFME2 0x00518277 size=52 name=?AdvancedOptionNum@AptOptions@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
 // The enum table of the LOD and option rows (BfmeEnumTableEntry, declared in Common/OptionPreferences.h).
 extern BfmeEnumTableEntry BfmeEnumTable[];
@@ -55,6 +62,28 @@ void AptOptions::AdvancedOptionNum(int index, char *text, bool quiet)
 }
 
 // FUNCTION: BFME2 0x005182AB size=174 name=?RefreshNat@AptOptions@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptOptions::RefreshNat(const char *)
+{
+	if (!m_flag283)
+		return;
+	if (TheFirewallHelper == 0)
+		TheFirewallHelper = createFirewallHelper();
+	TheFirewallHelper->flagNeedToRefresh(true);
+	if (TheFirewallHelper->readFirewallBehavior() == true)
+	{
+		::delete TheFirewallHelper;
+		TheFirewallHelper = 0;
+	}
+	if (TheFirewallHelper == 0)
+		return;
+	while (!TheFirewallHelper->behaviorDetectionUpdate())
+	{
+	}
+	TheFirewallHelper->writeFirewallBehavior();
+	TheFirewallHelper->flagNeedToRefresh(false);
+	::delete TheFirewallHelper;
+	TheFirewallHelper = 0;
+}
 
 // FUNCTION: BFME2 0x00518359 size=71 name=?rva00518359@AptOptions@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void AptOptions::rva00518359()
@@ -257,6 +286,35 @@ void AptOptions::setGraphicsWarning()
 // FUNCTION: BFME2 0x00518B05 size=264 name=?rva00518B05@AptOptions@@QAEXABVAsciiString@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00518C0D size=286 name=?ExternsLODTemplate@AptOptions@@QAEXHPAD_N@Z evidence=N:ledger tier=A
+
+void AptOptions::ExternsLODTemplate(int query, char *result, bool set)
+{
+	if (set)
+	{
+		if (query == 5)
+		{
+			if (m_lodTemplate.compare(result) < 0)
+				rva00518B05(AsciiString("APT:WarnHighGraphicDetail"), 3);
+			m_settingsText.set(result);
+		}
+	}
+	else
+	{
+		result[0] = 0;
+		if (query == 5)
+		{
+			strcpy(result, m_settingsText.str());
+		}
+		else if (query >= 0 && query < 5)
+		{
+			OptionPreferences preferences;
+			TheGameLODManager->rva00202244(query, &preferences);
+			AsciiString list;
+			Rva005186E1Format(&preferences, &list);
+			strcpy(result, list.str());
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00518D2B size=703 name=?Reset@AptOptions@@QAEXPBD@Z evidence=N:ledger tier=A
 

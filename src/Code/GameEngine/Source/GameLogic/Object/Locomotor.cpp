@@ -1,4 +1,4 @@
-// cl: /O1 /EHs /EHc- /D_CRTIMP= -Ireference/shims/bfmealloc_alloconly /D_STLP_BFME_COPY_TRIVIAL_EXTERN
+// cl: /O1 /EHs /EHc- -Ireference/shims/bfmealloc_alloconly /D_STLP_BFME_COPY_TRIVIAL_EXTERN
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/AICommandInterface.h"
@@ -27,12 +27,10 @@
 #include "Common/XferException.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/PhysicsBehavior.h"
-#include <string.h>
 #include "Common/ModelConditionFlags.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
-#include "GameLogic/TerrainLogic.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -134,14 +132,12 @@ void LocomotorTemplate::validate()
 
 // FUNCTION: BFME2 0x001E38F9 size=53 name=?parseCanMoveBackwards@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 // CanMoveBackwards: a number 1..4, otherwise a Bool.
-// /D_CRTIMP= (the command-parms destructor calls the game's own free directly) makes atoi a direct call;
 // retail calls it through msvcr71's import pointer.
-extern "C" int (__cdecl *__imp__atoi)(const char *);
 
 void parseCanMoveBackwards(INI *ini, void * /*instance*/, void *store, const void * /*userData*/)
 {
 	const char *token = ini->getNextToken(NULL);
-	Int value = __imp__atoi(token);
+	Int value = atoi(token);
 	if (value >= 1 && value <= 4)
 		*(Int *)store = value;
 	else
@@ -153,6 +149,100 @@ void parseCanMoveBackwards(INI *ini, void * /*instance*/, void *store, const voi
 // FUNCTION: BFME2 0x001E3934 size=33 name=?rva001E3934@Rva001E72B4@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E3955 size=927 name=??4LocomotorTemplate@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
+LocomotorTemplate &LocomotorTemplate::operator=(const LocomotorTemplate &rhs)
+{
+	Overridable::operator=(rhs);
+	m_name = rhs.m_name;
+	m_surfaces = rhs.m_surfaces;
+	m_lookAheadMult = rhs.m_lookAheadMult;
+	m_nonDirtyTransform = rhs.m_nonDirtyTransform;
+	m_speed = rhs.m_speed;
+	m_speedDamaged = rhs.m_speedDamaged;
+	m_minSpeed = rhs.m_minSpeed;
+	m_turnTime = rhs.m_turnTime;
+	m_turnTimeDamaged = rhs.m_turnTimeDamaged;
+	m_slowTurnRadius = rhs.m_slowTurnRadius;
+	m_fastTurnRadius = rhs.m_fastTurnRadius;
+	m_turnThreshold = rhs.m_turnThreshold;
+	m_turnThresholdHS = rhs.m_turnThresholdHS;
+	m_acceleration = rhs.m_acceleration;
+	m_lift = rhs.m_lift;
+	m_liftDamaged = rhs.m_liftDamaged;
+	m_braking = rhs.m_braking;
+	m_minTurnSpeed = rhs.m_minTurnSpeed;
+	m_preferredHeight = rhs.m_preferredHeight;
+	m_preferredAttackHeight = rhs.m_preferredAttackHeight;
+	m_preferredHeightDamping = rhs.m_preferredHeightDamping;
+	m_circlingRadius = rhs.m_circlingRadius;
+	m_speedLimitZ = rhs.m_speedLimitZ;
+	m_maxThrustAngle = rhs.m_maxThrustAngle;
+	m_zAxisBehavior = rhs.m_zAxisBehavior;
+	m_appearance = rhs.m_appearance;
+	m_formationPriority = rhs.m_formationPriority;
+	m_accDecTrigger = rhs.m_accDecTrigger;
+	m_walkDistance = rhs.m_walkDistance;
+	m_maxTurnWithoutReform = rhs.m_maxTurnWithoutReform;
+	m_accelerationPitchLimit = rhs.m_accelerationPitchLimit;
+	m_bounceAmount = rhs.m_bounceAmount;
+	m_pitchStiffness = rhs.m_pitchStiffness;
+	m_rollStiffness = rhs.m_rollStiffness;
+	m_pitchDamping = rhs.m_pitchDamping;
+	m_rollDamping = rhs.m_rollDamping;
+	m_pitchInDirectionOfZVelFactor = rhs.m_pitchInDirectionOfZVelFactor;
+	m_maxOverlappedHeight = rhs.m_maxOverlappedHeight;
+	m_forwardVelocityPitchFactor = rhs.m_forwardVelocityPitchFactor;
+	m_lateralVelocityRollFactor = rhs.m_lateralVelocityRollFactor;
+	m_forwardAccelerationPitchFactor = rhs.m_forwardAccelerationPitchFactor;
+	m_lateralAccelerationRollFactor = rhs.m_lateralAccelerationRollFactor;
+	m_uniformAxialDamping = rhs.m_uniformAxialDamping;
+	m_turnPivotOffset = rhs.m_turnPivotOffset;
+	m_airborneTargetingHeight = rhs.m_airborneTargetingHeight;
+	m_closeEnoughDist = rhs.m_closeEnoughDist;
+	m_closeEnoughDist3D = rhs.m_closeEnoughDist3D;
+	m_slideIntoPlaceTime = rhs.m_slideIntoPlaceTime;
+	m_locomotorWorksWhenDead = rhs.m_locomotorWorksWhenDead;
+	m_allowAirborneMotiveForce = rhs.m_allowAirborneMotiveForce;
+	m_apply2DFrictionWhenAirborne = rhs.m_apply2DFrictionWhenAirborne;
+	m_downhillOnly = rhs.m_downhillOnly;
+	m_stickToGround = rhs.m_stickToGround;
+	m_canMoveBackwards = rhs.m_canMoveBackwards;
+	m_hasSuspension = rhs.m_hasSuspension;
+	m_maximumWheelExtension = rhs.m_maximumWheelExtension;
+	m_maximumWheelCompression = rhs.m_maximumWheelCompression;
+	m_frontWheelTurnAngle = rhs.m_frontWheelTurnAngle;
+	m_crewPowered = rhs.m_crewPowered;
+	m_useTerrainSmoothing = rhs.m_useTerrainSmoothing;
+	m_wanderWidthFactor = rhs.m_wanderWidthFactor;
+	m_wanderLengthFactor = rhs.m_wanderLengthFactor;
+	m_wanderAboutPointRadius = rhs.m_wanderAboutPointRadius;
+	m_burningDeathRadius = rhs.m_burningDeathRadius;
+	m_burningDeathIsCavalry = rhs.m_burningDeathIsCavalry;
+	m_chargeSpeed = rhs.m_chargeSpeed;
+	m_chargeAvailable = rhs.m_chargeAvailable;
+	m_chargeIgnoresCondition = rhs.m_chargeIgnoresCondition;
+	m_enableHighSpeedTurnModelconditions = rhs.m_enableHighSpeedTurnModelconditions;
+	m_waitForFormation = rhs.m_waitForFormation;
+	m_rudderCorrectionDegree = rhs.m_rudderCorrectionDegree;
+	m_rudderCorrectionRate = rhs.m_rudderCorrectionRate;
+	m_elevatorCorrectionDegree = rhs.m_elevatorCorrectionDegree;
+	m_elevatorCorrectionRate = rhs.m_elevatorCorrectionRate;
+	m_aeleronCorrectionDegree = rhs.m_aeleronCorrectionDegree;
+	m_aeleronCorrectionRate = rhs.m_aeleronCorrectionRate;
+	m_swoopStandoffRadius = rhs.m_swoopStandoffRadius;
+	m_swoopStandoffHeight = rhs.m_swoopStandoffHeight;
+	m_swoopTerminalVelocity = rhs.m_swoopTerminalVelocity;
+	m_swoopAccelerationRate = rhs.m_swoopAccelerationRate;
+	m_swoopSpeedTuningFactor = rhs.m_swoopSpeedTuningFactor;
+	m_backingUpSpeed = rhs.m_backingUpSpeed;
+	m_backingUpStopWhenTurning = rhs.m_backingUpStopWhenTurning;
+	m_backingUpDistanceMin = rhs.m_backingUpDistanceMin;
+	m_backingUpDistanceMax = rhs.m_backingUpDistanceMax;
+	m_backingUpAngle = rhs.m_backingUpAngle;
+	m_riverModifier = rhs.m_riverModifier;
+	m_scalesWalls = rhs.m_scalesWalls;
+	m_turnWhileMoving = rhs.m_turnWhileMoving;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x001E3CF4 size=335 name=??4Locomotor@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
 Locomotor &Locomotor::operator=(const Locomotor &that)
@@ -230,6 +320,10 @@ Real Locomotor::getMinSpeed(Object *obj)
 }
 
 // FUNCTION: BFME2 0x001E3F27 size=7 name=?get@Rva001E3F27FloatChaseField@@QBEMXZ evidence=?:placeholder tier=A
+Real Locomotor::getFastTurnRadius() const
+{
+	return m_template->m_fastTurnRadius;
+}
 
 // FUNCTION: BFME2 0x001E3F2E size=31 name=?rva001E3F2E@Rva001E3F08@@QAEMPAURva001E3F08Arg@@@Z evidence=?:placeholder tier=A
 
@@ -253,6 +347,13 @@ Real Locomotor::getMaxLift(Object *obj, Int damageState)
 // FUNCTION: BFME2 0x001E3FAD size=80 name=?Rva001E3FADGet@@YAMPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E3FFD size=24 name=?Rva001E3FFDGet@@YAPAXPAURva001E3FFDOuter@@@Z evidence=?:placeholder tier=A
+Path *getObjectPath(Object *obj)
+{
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai)
+		return ai->getPath();
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001E4015 size=94 name=?rva001E4015@Rva001E46E1@@QAE_NPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -277,10 +378,25 @@ Real Locomotor::calcMinTurnRadius(Object *obj, Real *timeToTravelThatDist)
 // FUNCTION: BFME2 0x001E4132 size=21 name=?rva001E4132@Rva001E4132@@QAEMMMMM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E4147 size=24 name=?rva001E4147@Rva001E4147@@QAEXPAURva001E4147Twelve@@@Z evidence=?:placeholder tier=A
+void Locomotor::rva001E4147(Object *obj)
+{
+	if (obj)
+		m_unk0x14 = *obj->getPosition();
+}
 
 // FUNCTION: BFME2 0x001E415F size=29 name=?rva001E415F@Rva001E415F@@QAEXMH@Z evidence=?:placeholder tier=A
+void Locomotor::setTemporaryMaxSpeed(Real speed, Int frames)
+{
+	m_unk0x5C = speed;
+	m_unk0x60 = TheGameLogic->getFrame() + frames;
+}
 
 // FUNCTION: BFME2 0x001E417C size=24 name=?rva001E417C@Rva001E417C@@QAEXM@Z evidence=?:placeholder tier=A
+void Locomotor::capCurrentSpeed(Real speed)
+{
+	if (m_currentSpeed > speed)
+		m_currentSpeed = speed;
+}
 
 // FUNCTION: BFME2 0x001E4194 size=24 name=?rva001E4194@Locomotor@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=A
 // Whether the object is stunned by a shock wave (its physics module's +0x5C, set by
@@ -296,6 +412,22 @@ Bool Locomotor::isShockStunned(Object *obj)
 // FUNCTION: BFME2 0x001E41D3 size=39 name=?rva001E41D3@Rva001E41D3@@QAE?AURva001E41D3Result@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E41FA size=241 name=?rva001E41FA@Locomotor@@QAEXM@Z evidence=?:placeholder tier=A
+void Locomotor::setMatrixOrientation(Real angle)
+{
+	Coord3D position, forward, side, up, heading;
+	position.x = m_unk0x68.Get_X_Translation();
+	position.y = m_unk0x68.Get_Y_Translation();
+	position.z = m_unk0x68.Get_Z_Translation();
+	up.set(0.0f, 0.0f, 1.0f);
+	heading.x = Cos(angle);
+	heading.y = Sin(angle);
+	heading.z = 0.0f;
+	Coord3D::crossProduct(&up, &heading, &side);
+	Coord3D::crossProduct(&side, &up, &forward);
+	m_unk0x68.Set(forward.x, side.x, up.x, position.x,
+		forward.y, side.y, up.y, position.y,
+		forward.z, side.z, up.z, position.z);
+}
 
 // FUNCTION: BFME2 0x001E42EB size=7 name=?get@Rva001E42EBDwordField@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -327,10 +459,18 @@ Real Object::Get3DCenterDistanceSquared(const Coord3D *point) const
 // FUNCTION: BFME2 0x001E438B size=54 name=?rva001E438B@Rva001E438B@@QAEXPAMPBM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E43C1 size=14 name=?rva001E43C1@Rva001E43C1@@QAEX_N@Z evidence=?:placeholder tier=A
+void Locomotor::setNoSlowDownAsApproachingDest(Bool set)
+{
+	setFlag(NO_SLOW_DOWN_AS_APPROACHING_DEST, set);
+}
 
 // FUNCTION: BFME2 0x001E43CF size=87 name=?rva001E43CF@Rva001E43CF@@QAEXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E4426 size=31 name=?Rva001E4426Test@@YA_NPAIH@Z evidence=?:placeholder tier=A
+Bool testDisabledBit(const BitFlags<11> *mask, Int bit)
+{
+	return mask->test(bit);
+}
 
 // FUNCTION: BFME2 0x001E4461 size=44 name=?getObstacleID@Pathfinder@@QAEPAXHH@Z evidence=N:ledger tier=A
 
@@ -484,6 +624,10 @@ Rva001E4912 *Rva001E4912::rva001E4912(Int unused, UnsignedInt first, UnsignedInt
 // FUNCTION: BFME2 0x001E49E5 size=105 name=?clearAndSetModelConditionState@Object@@QAEXII@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001E4A4E size=21 name=?rva001E4A4E@Rva001E4A4E@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool Object::rva001E4A4E(Int type)
+{
+	return testDisabledBit(&m_disabledMask, type);
+}
 
 // FUNCTION: BFME2 0x001E4A63 size=30 name=?getTemplateName@Locomotor@@QBE?AVAsciiString@@XZ evidence=N:ledger tier=A
 AsciiString Locomotor::getTemplateName() const
@@ -741,6 +885,14 @@ void LocomotorStore::reset()
 }
 
 // FUNCTION: BFME2 0x001E685F size=120 name=?rva001E685F@Rva001E685F@@QAEXPAVObject@@PBVCoord3D@@PAM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Copy the object's transform into the locomotor's matrix, then turn it toward the position at the
+// maximum turn rate.
+void Locomotor::rotateTowardsPosition(Object *obj, const Coord3D *pos, Real *out)
+{
+	m_unk0x68 = *obj->getTransformMatrix();
+	Real turnRate = getMaxTurnRate(obj);
+	turnTowardsPosition(obj, pos, turnRate, out);
+}
 
 // FUNCTION: BFME2 0x001E68D7 size=692 name=?rva001E68D7@Locomotor@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -907,7 +1059,6 @@ void LocomotorSet::clear()
 // FUNCTION: BFME2 0x001E84E5 size=455 name=?locoUpdate_maintainCurrentPosition@Locomotor@@QAE_NPAVObject@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001E8730 size=413 name=?DoXfer@LocomotorSet@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
-
 // FUNCTION: BFME2 0x001E88CE size=92 name=?addLocomotor@LocomotorSet@@QAEXPBVLocomotorTemplate@@_N@Z evidence=N:ledger tier=A
 void LocomotorSet::addLocomotor(const LocomotorTemplate *lt, Bool flag)
 {

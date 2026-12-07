@@ -23,7 +23,10 @@ public:
 	virtual void DoClose();
 	virtual int hasActiveNotification();
 
+	void Open(const UnicodeString &text, const InGameNotificationData &data, int duration, bool, int);
 	void OnInitialized(unsigned int);
+	void OnOpened(unsigned int);
+	void CloseImmediately();
 	void ExternMessageWidth(int, const char *width, bool);	// 0x004E6801: the Apt extern call that sets the message width
 
 private:

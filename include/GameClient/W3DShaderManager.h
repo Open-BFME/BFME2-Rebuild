@@ -12,10 +12,16 @@
 #ifndef BFME2_W3DSHADERMANAGER_H
 #define BFME2_W3DSHADERMANAGER_H
 
+#include "Common/GameType.h"
+#include "Common/Coord2D.h"
 #include "WW3D2/TextureAsset.h"
 
 struct IDirect3DTexture9;
 struct IDirect3DSurface9;
+struct IDirect3DPixelShader9;
+struct BfmeGaussianParams;
+class Coord3D;
+class Vector2;
 // Zero Hour's filter list (view.h): the four entries match the four-dword filter table the constructor clears.
 enum FilterTypes
 {
@@ -49,8 +55,13 @@ public:
 	};
 
 	W3DShaderManager(void);
+	static void createGaussianVector(void *samples, BfmeGaussianParams *params);
 	static void shutdown(void);
 	static int getShaderPasses(ShaderTypes shader);
+	// Zero Hour's names. The map spells both as free functions by address; they call slots 2 and 3 of the filter.
+	static bool filterPreRender(int filter, bool &skipRender, int &scenePassMode);
+	static bool filterPostRender(int filter, int mode, Coord2D &scrollDelta, bool &doExtraRender, Coord2D &displaySize);
+	static void drawViewport(Int color, Bool useTexture, const Vector2 *uvScale);
 	static void resetShader(ShaderTypes shader);		// 0x00075695
 	static void startRenderToTexture(void);
 	static IDirect3DTexture9 *endRenderToTexture(void);
@@ -67,5 +78,114 @@ protected:
 	static IDirect3DSurface9 *m_newRenderSurface;		// 0x00DE1F6C
 	static IDirect3DSurface9 *m_oldDepthSurface;		// 0x00DE1F70
 };
+
+// Screen filters (Zero Hour w3dshadermanager.h). BFME 2 adds a trailing Coord2D pointer to postRender.
+enum CustomScenePassModes
+{
+	SCENE_PASS_DEFAULT,
+	SCENE_PASS_ALPHA_MASK
+};
+
+// Zero Hour's CommandXlat.h list; BFME 2 inserts one entry ahead of the motion blur modes and one before the pan mode.
+enum FilterModes
+{
+	FM_NULL_MODE = 0,
+	FM_VIEW_MB_IN_AND_OUT_ALPHA = 7,
+	FM_VIEW_MB_IN_AND_OUT_SATURATE,
+	FM_VIEW_MB_IN_ALPHA,
+	FM_VIEW_MB_OUT_ALPHA,
+	FM_VIEW_MB_IN_SATURATE,
+	FM_VIEW_MB_OUT_SATURATE,
+	FM_VIEW_MB_END_PAN_ALPHA,
+	FM_VIEW_MB_PAN_ALPHA = 16
+};
+
+class W3DFilterInterface
+{
+public:
+	virtual Int init(void) = 0;
+	virtual Int shutdown(void) { return TRUE; }
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode) { skipRender = false; return false; }
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta) { return false; }
+	virtual Bool setup(FilterModes mode) { return false; }
+protected:
+	virtual Int set(FilterModes mode) = 0;
+	virtual void reset(void) = 0;
+};
+
+// Zero Hour's W3DFilters: the filter table W3DShaderManager owns (one entry per FilterTypes).
+extern W3DFilterInterface *W3DFilters[];
+
+class ScreenBWFilter : public W3DFilterInterface
+{
+public:
+	virtual Int shutdown(void);
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	static void setFadeParameters(Int fadeFrames, Int direction);
+
+	static Int m_fadeDirection;
+	static Int m_fadeFrames;
+	static Int m_curFadeFrame;
+
+protected:
+	IDirect3DPixelShader9 *m_pixelShader;
+};
+
+class ScreenMotionBlurFilter : public W3DFilterInterface
+{
+	friend class W3DView;
+
+public:
+	virtual Int init(void);
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool setup(FilterModes mode);
+	virtual Int set(FilterModes mode);
+	virtual void reset(void);
+
+	static void setZoomToPos(const Coord3D *pos);
+
+protected:
+	enum
+	{
+		MAX_COUNT = 60,
+		DEFAULT_PAN_FACTOR = 30
+	};
+	Int m_maxCount;
+	Int m_lastFrame;
+	Bool m_decrement;
+	Bool m_skipRender;
+	Bool m_additive;
+	Bool m_doZoomTo;
+	Coord2D m_priorDelta;
+	Int m_panFactor;
+	static Coord3D m_zoomToPos;
+	static Bool m_zoomToValid;
+};
+
+// Fades from the previous view to the current one through a mask texture. All state is static.
+class ScreenCrossFadeFilter : public W3DFilterInterface
+{
+public:
+	virtual Int init(void);
+	virtual Int shutdown(void);
+	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta);
+	virtual void reset(void);
+	static void setFadeParameters(Int fadeFrames, Int direction);
+
+	static Int m_fadeDirection;
+	static Int m_fadeFrames;
+	static Int m_curFadeFrame;
+
+protected:
+	virtual Int set(FilterModes mode);
+	Bool updateFadeLevel(void);
+
+	static float m_curFadeValue;
+	static bool m_skipRender;
+	static TextureBaseClass m_fadePatternTexture;
+};
+
+extern ScreenCrossFadeFilter screenCrossFadeFilter;
 
 #endif

@@ -5,15 +5,41 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "Common/MessageStream.h"
+#include "GameLogic/MoveToGroupOrder.h"
+
 // FUNCTION: BFME2 0x00547188 size=21 name=?rva00547188@MoveToGroupOrder@@QAE_NPAVObject@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0054719D size=6 name=?getDestination@MoveToGroupOrder@@UAEPAVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Coord3D *MoveToGroupOrder::getDestination(Int index)
+{
+	return &m_destination;
+}
 
 // FUNCTION: BFME2 0x005471A3 size=60 name=?isNearDestination@MoveToGroupOrder@@UAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool MoveToGroupOrder::isNearDestination(const Coord3D *pos)
+{
+	Real dx = pos->x - m_destination.x;
+	Real dy = pos->y - m_destination.y;
+	return dy * dy + dx * dx < 200.0f;
+}
 
 // FUNCTION: BFME2 0x005471DF size=7 name=?slot07Set@MoveToGroupOrder@@UAEXH@Z evidence=N:ledger tier=A
+void MoveToGroupOrder::slot07Set(Int value)
+{
+	m_attackMove = true;
+}
 
 // FUNCTION: BFME2 0x005471E6 size=61 name=?slot11Command@MoveToGroupOrder@@UAE_NPAHPAUGroupOrderCommand@@@Z evidence=N:ledger tier=A
+Bool MoveToGroupOrder::slot11Command(Int *messageType, GroupOrderCommand *command)
+{
+	if (m_attackMove)
+		*messageType = GameMessage::MSG_DO_ATTACKMOVETO;
+	else
+		*messageType = m_unk0x25 ? GameMessage::MSG_DO_SALVAGE : GameMessage::MSG_DO_MOVETO;
+	command->m_position = m_destination;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00547223 size=34 name=?rva00547223@Rva00547223@@QAEPAV1@PAH0@Z evidence=?:placeholder tier=A
 
@@ -30,6 +56,10 @@
 // FUNCTION: BFME2 0x0054747E size=59 name=??1MoveToGroupOrder@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005474B9 size=10 name=?getClassKey@MoveToGroupOrder@@UAE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+NameKeyType MoveToGroupOrder::getClassKey()
+{
+	return TheKey_MoveToGroupOrder.key();
+}
 
 // FUNCTION: BFME2 0x0054764C size=124 name=?rva0054764C@MoveToGroupOrder@@QAEXPAVObject@@PAVAIUpdateInterface@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

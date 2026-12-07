@@ -23,6 +23,7 @@ public:
 
 	void setCurScript(Script *script, Bool flag, Int argument);	// 0x00262453
 	void update();															// 0x0026249D
+	void setWaiting(Bool waiting) { m_flagA = waiting; }	// a sequential script on the owner is waiting out its frame delay
 
 private:
 	AIUpdateInterface *m_owner;		// +0x00

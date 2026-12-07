@@ -5,9 +5,28 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
+#include "Common/Geometry.h"
+
 // FUNCTION: BFME2 0x00050B2A size=63 name=??1GeometryInfo@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
+// Implicit destructor: emitted with the vtable by the constructor below.
 
 // FUNCTION: BFME2 0x00050B74 size=183 name=??0GeometryInfo@@QAE@W4GeometryType@@_NMMM@Z evidence=N:ledger tier=B hypothesis:name:invented
+GeometryInfo::GeometryInfo(GeometryType type, Bool isSmall, Real height, Real majorRadius, Real minorRadius)
+{
+	m_unk0x08 = 0.0f;
+	m_unk0x0C = 0.0f;
+	set(type, isSmall, height, majorRadius, minorRadius);
+	m_unk0x44 = 0.0f;
+	m_unk0x48 = 0.0f;
+	m_unk0x4C = height * 0.5f;
+	m_unk0x50 = 0.0f;
+	m_unk0x54 = 0.0f;
+	m_unk0x58 = 0.0f;
+	m_records.clear();
+}
 
 // FUNCTION: BFME2 0x00050C2B size=6 name=?GetSnapshotName@GeometryInfo@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:Z
-
+const char *GeometryInfo::GetSnapshotName() const
+{
+	return "GeometryInfo";
+}

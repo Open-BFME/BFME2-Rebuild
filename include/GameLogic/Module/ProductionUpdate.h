@@ -117,7 +117,7 @@ public:
 	virtual Bool isUpgradeInQueue(const UpgradeTemplate *upgrade) const = 0;									// 6
 	virtual UnsignedInt countUnitTypeInQueue(const ThingTemplate *unitType) const = 0;						// 7
 	virtual Bool queueCreateUnit(const ThingTemplate *unitType, Int, ProductionID productionID, Int, Bool,
-		const AsciiString &, const AsciiString &) = 0;														// 8
+		const AsciiString &, Bool) = 0;														// 8
 	virtual Bool rva0049CC36(ProductionID) const = 0;															// 9 0x0049CC36
 	virtual void pslot10(Int) = 0;																			// 10 0x0049DC50
 	virtual void rva0049CC61(const ThingTemplate *) = 0;														// 11 0x0049CC61
@@ -126,7 +126,7 @@ public:
 	virtual void rva0049CC15(ProductionID, Int) = 0;															// 14 0x0049CC15
 	virtual void cancelAndRefundAllProduction() = 0;															// 15
 	virtual void rva0049DEC8() = 0;																			// 16 0x0049DEC8
-	virtual void pslot17() = 0;																				// 17 folded
+	virtual Int pslot17() = 0;																				// 17 folded
 	virtual UnsignedInt rva0049CEAE(const ThingTemplate *) const = 0;											// 18 0x0049CEAE
 	virtual UnsignedInt rva0049CEE1(Int) const = 0;																// 19 0x0049CEE1
 	virtual UnsignedInt rva0049D0DE(const ProductionIDSet *mask) const = 0;									// 20 0x0049D0DE: how many queued entries have their +0x30 bit set in the mask
@@ -164,9 +164,9 @@ public:
 	virtual ProductionUpdateInterface *getProductionUpdateInterface() { return this; }
 	virtual NameKeyType getModuleNameKey() const;						// 0x0049E15E
 	virtual Bool queueUpgrade(const UpgradeTemplate *upgrade);	// ProductionUpdateInterface slot 3, retail word 0x0049D867
-	virtual Bool queueCreateUnit(const ThingTemplate *unitType, Int, ProductionID productionID, Int, Bool, const AsciiString &, const AsciiString &);	// ProductionUpdateInterface slot 8, retail word 0x0049DA34
+	virtual Bool queueCreateUnit(const ThingTemplate *unitType, Int, ProductionID productionID, Int, Bool, const AsciiString &, Bool);	// ProductionUpdateInterface slot 8
 	virtual void pslot12(Int);	// ProductionUpdateInterface slot 12, retail word 0x0049CCF0
-	virtual void pslot17();	// ProductionUpdateInterface slot 17, retail word 0x0057E556
+	virtual Int pslot17();	// ProductionUpdateInterface slot 17
 	virtual void pslot24(UnsignedByte);	// ProductionUpdateInterface slot 24, retail word 0x003BA5D0
 	virtual UnsignedByte pslot25() const;	// ProductionUpdateInterface slot 25, retail word 0x002C8E83
 	virtual Real pslot26(const ThingTemplate *);	// ProductionUpdateInterface slot 26, retail word 0x0049D1CA
@@ -179,7 +179,7 @@ public:
 	// UpdateModuleInterface slot 1 reads the data mask (0x0049E1A3).
 	virtual DisabledMaskType getDisabledTypesToProcess() const
 	{
-		return static_cast<const ProductionUpdateModuleData *>(getModuleData())->m_disabledTypesToProcess;
+		return getProductionUpdateModuleData()->m_disabledTypesToProcess;
 	}
 
 	static ProductionUpdateInterface *getProductionUpdateInterfaceFromObject(Object *obj);	// 0x0049CEFC
@@ -206,6 +206,10 @@ public:
 	virtual UnsignedInt rva0049D0DE(const ProductionIDSet *mask) const;	// (slot 20)
 	virtual void rva0049F8A9(const ThingTemplate *typeName, Bool cancelNow);	// (slot 13): records a type name for later, or cancels the type's unfinished units
 	virtual void rva0049DEC8();											// (slot 16)
+	const ProductionUpdateModuleData *getProductionUpdateModuleData() const { return static_cast<const ProductionUpdateModuleData *>(getModuleData()); }
+	void updateDoors();
+	void rva0049E368();										// replays the pending type names through slot 13, then clears them
+	void addToProductionQueue(ProductionEntry *entry);
 	void rva0049D57F(ProductionEntry *entry);							// (map: placeholder): unlinks the entry from the queue (cancelUpgrade 0x0049D9A2 calls it before deleting the entry)
 
 protected:

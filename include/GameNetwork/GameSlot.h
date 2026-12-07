@@ -98,18 +98,22 @@ public:
 	virtual LANGameSlot *slot5() { return 0; }			// slot 5, 0x000D43D0 (name not evidenced)
 	virtual GameSpyGameSlot *slot6() { return 0; }			// slot 6, 0x000D43D0 (name not evidenced)
 
-	Bool isOpen() const { return m_state == SLOT_OPEN; }			// 0x0029B257
+	Bool isOpen() const;											// 0x0029B257 (out of line: the lobby panels call it)
 	Bool isHuman() const;											// 0x003FF0F1 (out of line in GameInfo.cpp: other units call it, the callers in that file inline it)
 	Bool isOccupied() const;										// 0x003FF0FB
 	Bool isAI() const;												// 0x003FF127
 	Bool isObserver() const;										// 0x003FF165 (out of line, like isHuman)
+	Bool disconnected() const;
 	Bool isPlayer(const BfmeNetAddress *address) const;				// 0x003FF145
 	Bool isPlayer(UnicodeString userName) const;					// 0x003FFF62
 	Bool isPlayer(AsciiString userName) const;						// 0x003FFEF5
 	void setState(SlotState state, UnicodeString name, const GameSlotConnectInfo *info);	// 0x003FFC28
 	Bool hasMap() const { return m_hasMap; }						// +9, the map-availability flag
+	const UnicodeString &getName() const { return m_name; }		// +0x30, the player's name
 	void saveOffOriginalInfo();										// 0x003FF0D4
+	void set(Int value);
 	UnsignedByte encodeHero() const;								// 0x003FF16F (packs the hero kind and its two ids into one byte)
+	Bool decodeHero(UnsignedByte code);								// 0x003FF8B0 (unpacks encodeHero's byte into the hero kind and its ids; true when it was valid)
 	UnicodeString getApparentPlayerTemplateDisplayName() const;	// 0x003FFBB4 (the template name the lobby shows: Random or Observer where the slot hides it)
 	Int getApparentPlayerTemplate() const;							// 0x003FF813
 	Int getApparentColor() const;									// 0x003FF838

@@ -1,4 +1,4 @@
-// cl: /O1 -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB
 // stlport46
 #include "GameClient/Eva.h"
 #include "Common/INI.h"
@@ -16,7 +16,17 @@ extern Eva *TheEva;
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x001DCDAF size=143 name=?rva001DCDAF@EvaEventStatus@@QAE_NPBUEvaEvent@@PBUCoord3D@@1@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x001DCE3E size=14 name=?rva001DCE3E@EvaEventStatus@@QAEXXZ evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-held-object-same-path
+void EvaEventStatus::clearAboutToPlay()
+{
+    m_aboutToPlayTime = -1.0f;
+}
+
 // FUNCTION: BFME2 0x001DCE4C size=31 name=?rva001DCE4C@EvaEventStatus@@QAEMPBUArg001DCDAF@@@Z evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-held-object-same-path
+float EvaEventStatus::getAboutToPlayTimeRemaining(const EvaEvent *info) const
+{
+    return (float)info->m_expirationTime - m_aboutToPlayTime;
+}
+
 // FUNCTION: BFME2 0x001DCE6B size=279 name=?getPlayPositionForEvent@EvaEventStatus@@QBE?AUEvaCoord@@PBUArg001DCDAF@@PAVPlayer@@PAUEvaWorldMapPlayer@@@Z evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x001DCF82 size=71 name=?rva001DCF82@Rva001DCF82@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x001DCFC9 size=28 name=?rva001DCFC9@Eva@@QAEXPAVINI@@PAX@Z evidence=?:placeholder
@@ -209,6 +219,13 @@ void EvaEventStatus::rva001DD7C1(EvaEvent *info, const Coord3D *position)
 // FUNCTION: BFME2 0x001DE3E3 size=31 name=?rva001DE3E3@Rva001DE3E3@@QAEPAV1@PAV1@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x001DE78E size=39 name=?rva001DE78E@Eva@@QAEHPBVAsciiString@@@Z evidence=?:placeholder
+int Eva::rva001DE78E(const AsciiString *name)
+{
+    EvaNameMap::iterator entry = m_eventNameMap.find(*name);
+    if (entry == m_eventNameMap.end())
+        return -1;
+    return entry->second;
+}
 
 // FUNCTION: BFME2 0x001DE8E9 size=29 name=?Rva001DE8E9Fill@@YAXPAVRva001DE727@@0ABV1@@Z evidence=?:placeholder
 
@@ -231,6 +248,44 @@ void Eva::parseOtherEvaEventsToBlock(INI *ini, void *, void *store, const void *
 // FUNCTION: BFME2 0x001DEA96 size=243 name=?iniParsePredefinedEvaEvent@Eva@@SAXPAVINI@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x001DEB8A size=108 name=?messageToName@Eva@@QAE?AVAsciiString@@H@Z evidence=N:ledger
+static const char *s_predefinedEvaEventNames[] =
+{
+    "DefaultEvaEvent",
+    "BeaconDetected",
+    "GeneralLevelUp",
+    "UnitLevelUp",
+    "UpgradeComplete",
+    "CastleBreached",
+    "AllyDefeated",
+    "EnemyDefeated",
+    "EnemyCampDestroyed",
+    "CampDestroyed",
+    "AllyCampDestroyed",
+    "BuildQueuePausedDueToCPLimit",
+    "CannotBuildDueToCPLimit",
+    "BuildQueuePausedDueToFunds",
+    "CannotBuildDueToFunds",
+    "WallsBeingClimbed",
+    "BuildingBeingStolen",
+    "BuildingStolen",
+    "WorldMustBattle",
+    "WorldMustRetreat",
+    "WorldMustChooseOwner",
+    "WorldRegionLostUncontested",
+};
+
+AsciiString Eva::messageToName(int message)
+{
+    if (message == EVA_INVALID)
+        return AsciiString("EVA_INVALID");
+    if (message < 22)
+        return AsciiString(s_predefinedEvaEventNames[message]);
+    for (EvaNameMap::iterator it = m_eventNameMap.begin(); it != m_eventNameMap.end(); ++it) {
+        if (it->second == message)
+            return it->first;
+    }
+    return AsciiString("<Unknown>");
+}
 
 // FUNCTION: BFME2 0x001DEC48 size=227 name=?xferEvaEventID@Eva@@QAEXPAVXfer@@PAH@Z evidence=N:ledger
 void Eva::xferEvaEventID(Xfer *xfer, int *eventID)
@@ -272,6 +327,15 @@ void Eva::parseEvaEventID(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x001DF057 size=154 name=??1Eva@@UAE@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x001DF0F9 size=171 name=?init@Eva@@UAEXXZ evidence=N:ledger
+void Eva::init()
+{
+    INI ini;
+    ini.loadFile("Data\\INI\\Default\\Eva.ini", INI_LOAD_OVERWRITE, 0);
+    ini.loadFile("Data\\INI\\Eva.ini", INI_LOAD_OVERWRITE, 0);
+    m_allEventInfos = m_iniEventInfos;
+    m_eventNameMap = m_iniEventNameMap;
+    m_eventStatus.resize(m_allEventInfos.size());
+}
 
 // FUNCTION: BFME2 0x001DF1A4 size=120 name=?reset@Eva@@QAEXXZ evidence=N:ledger
 

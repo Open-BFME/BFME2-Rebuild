@@ -27,6 +27,32 @@ extern "C" __declspec(dllimport) char * __stdcall lstrcpyn(char *, const char *,
 // The limit a level without one reports (Get_Max_Screen_Size 0x0019B6A0; the constructor uses 0x007BB8E0).
 #define NO_MAX_SCREEN_SIZE FLT_MAX
 
+// BFME 2 keeps each pivot as a quaternion and a translation; HLodClass expands them into a matrix.
+static WWINLINE Matrix3D &Build_Pivot_Matrix(const PivotTransform &pivot, Matrix3D &matrix)
+{
+	const float xx = pivot.Rotation.X * pivot.Rotation.X * 2.0f;
+	const float xy = pivot.Rotation.X * pivot.Rotation.Y * 2.0f;
+	const float xz = pivot.Rotation.Z * pivot.Rotation.X * 2.0f;
+	const float wx = pivot.Rotation.W * pivot.Rotation.X * 2.0f;
+	const float yy = pivot.Rotation.Y * pivot.Rotation.Y * 2.0f;
+	const float yz = pivot.Rotation.Z * pivot.Rotation.Y * 2.0f;
+	const float wy = pivot.Rotation.W * pivot.Rotation.Y * 2.0f;
+	const float zz = pivot.Rotation.Z * pivot.Rotation.Z * 2.0f;
+	const float wz = pivot.Rotation.W * pivot.Rotation.Z * 2.0f;
+
+	matrix[0][0] = 1.0f - yy - zz;
+	matrix[0][1] = xy - wz;
+	matrix[0][2] = xz + wy;
+	matrix[1][0] = xy + wz;
+	matrix[1][1] = 1.0f - zz - xx;
+	matrix[1][2] = yz - wx;
+	matrix[2][0] = xz - wy;
+	matrix[2][1] = yz + wx;
+	matrix[2][2] = 1.0f - yy - xx;
+	matrix.Set_Translation(pivot.Translation);
+	return matrix;
+}
+
 // FUNCTION: BFME2 0x0019B0F0 size=37 name=??0ProxyRecordClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 ProxyRecordClass::ProxyRecordClass(void) :
 	BoneIndex(0)
@@ -436,6 +462,18 @@ bool HLodDefClass::Save_Aggregate_Array(ChunkSaveClass &csave)
 }
 
 // FUNCTION: BFME2 0x0019C0A0 size=199 name=?handle@Gen009794F0@@QAEHXZ evidence=N:ledger tier=A
+int HLodDefClass::Compute_Ram_Size(void) const
+{
+	int size = 0x124;
+	for (int ilod = 0; ilod < LodCount; ilod++) {
+		size += Lod[ilod].Compute_Ram_Size();
+	}
+	size += Aggregates.Compute_Ram_Size();
+	if (ProxyArray != NULL) {
+		size += ProxyArray->Length() * sizeof(ProxyRecordClass);
+	}
+	return size;
+}
 
 // FUNCTION: BFME2 0x0019C180 size=176 name=?Intersect_OBBox@HLodClass@@UAE_NAAVOBBoxIntersectionTestClass@@@Z evidence=N:ledger tier=A
 bool HLodClass::Intersect_AABox(AABoxIntersectionTestClass &boxtest)
@@ -1243,6 +1281,29 @@ int HLodClass::Add_Sub_Object_To_Bone(RenderObjClass * subobj,int boneindex,cons
 }
 
 // FUNCTION: BFME2 0x0019F2B0 size=511 name=?Add_Lod_Model@HLodClass@@UAEXHPAVRenderObjClass@@H@Z evidence=N:ledger tier=A
+void HLodClass::Add_Lod_Model(int lod, RenderObjClass * robj, int boneindex)
+{
+	// (gth) survive the case where the skeleton for this object no longer has
+	// the bone that we're trying to use.  This happens when a skeleton is re-exported
+	// but the models that depend on it aren't re-exported...
+	if (boneindex >= HTree->Num_Pivots()) {
+		boneindex = 0;
+	}
+
+	ModelNodeClass newnode;
+	newnode.Model = robj;
+	newnode.Model->Add_Ref();
+	newnode.BoneIndex = boneindex;
+	newnode.Model->Set_Container(this);
+	Matrix3D transform;
+	newnode.Model->Set_Transform(Build_Pivot_Matrix(HTree->Peek_Pivot(boneindex).Current, transform));
+	newnode.Offset.X = newnode.Offset.Y = newnode.Offset.Z = 0.0f;
+
+	if (Is_In_Scene() && lod == CurLod) {
+		newnode.Model->Notify_Added(Scene);
+	}
+	Lod[lod].Add(newnode);
+}
 
 // FUNCTION: BFME2 0x0019F5B0 size=112 name=?Free@HLodDefClass@@AAEXXZ evidence=N:ledger tier=A
 void HLodDefClass::Free(void)
@@ -1652,4 +1713,72 @@ RenderObjClass *HLodClass::Clone(void) const
 }
 
 // FUNCTION: BFME2 0x001A0560 size=1156 name=?Include_NULL_Lod@HLodClass@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void HLodClass::Include_NULL_Lod(bool include)
+{
+	if ((include == false) && Is_NULL_Lod_Included()) {
+
+		// Release the stored NULL object.
+		int index = 0;
+		for (int model = 0; model < Lod[index].Count(); model++) {
+			RenderObjClass *robj = Lod[index][model].Model;
+			Lod[index][model].Model = NULL;
+			robj->Set_Container(NULL);
+			robj->Release_Ref();
+		}
+
+		// Resize the level array.
+		LodCount -= 1;
+		Lod[index].Delete_All();
+		ModelArrayClass *temp_lods = new ModelArrayClass[LodCount];
+		for (index = 0; index < LodCount; index++) {
+			temp_lods[index] = Lod[index + 1];
+		}
+
+		// Resize the value and cost arrays.
+		float *temp_cost = new float[LodCount];
+		float *temp_value = new float[LodCount + 1];
+		memcpy(temp_cost, &Cost[1], sizeof(float) * LodCount);
+		memcpy(temp_value, &Value[1], sizeof(float) * (LodCount + 1));
+
+		::delete [] Lod;
+		delete[] Value;
+		delete[] Cost;
+		Lod = temp_lods;
+		Value = temp_value;
+		Cost = temp_cost;
+		CurLod = (CurLod >= LodCount) ? (LodCount - 1) : CurLod;
+
+	} else if (include && (Is_NULL_Lod_Included() == false)) {
+
+		// Put the NULL object in as the lowest level.
+		RenderObjClass *null_object = Create_Render_Obj("NULL");
+		if (null_object != NULL) {
+
+			ModelArrayClass *temp_lods = new ModelArrayClass[LodCount + 1];
+			for (int index = 0; index < LodCount; index++) {
+				temp_lods[index + 1] = Lod[index];
+			}
+
+			float *temp_cost = new float[LodCount + 1];
+			float *temp_value = new float[LodCount + 2];
+			memcpy(&temp_cost[1], Cost, sizeof(float) * LodCount);
+			memcpy(&temp_value[1], Value, sizeof(float) * (LodCount + 1));
+
+			::delete [] Lod;
+			delete[] Value;
+			delete[] Cost;
+			Lod = temp_lods;
+			Value = temp_value;
+			Cost = temp_cost;
+			LodCount++;
+
+			Add_Lod_Model(0, null_object, 0);
+			null_object->Release_Ref();
+		}
+	}
+
+	// Recalculate the cost and value arrays and keep the current level valid.
+	int minlod = Calculate_Cost_Value_Arrays(1.0f, Value, Cost);
+	if (CurLod < minlod) Set_LOD_Level(minlod);
+}
 

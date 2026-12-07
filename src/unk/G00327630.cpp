@@ -1,6 +1,8 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "Common/UnicodeString.h"
 #include "GameClient/GadgetCheckBox.h"
+#include "GameClient/GadgetRadioButton.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WinInstanceData.h"
@@ -10,8 +12,20 @@
 // FUNCTION: BFME2 0x00327630 size=396 name=?GadgetRadioButtonInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003277BC size=23 name=?GadgetRadioSetGroup@@YAXPAVGameWindow@@HH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003277D3 size=38 name=?GadgetRadioSetSelection@@YAXPAVGameWindow@@_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void GadgetRadioSetSelection(GameWindow *window, bool sendMsg)
+{
+	if (window == NULL)
+		return;
+	TheWindowManager->winSendSystemMsg(window, 0x400A, (unsigned int)&sendMsg, 0);
+}
 // FUNCTION: BFME2 0x003277F9 size=248 name=?GadgetRadioButtonSystem@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003278F1 size=71 name=?GadgetRadioSetText@@YAXPAVGameWindow@@VUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void GadgetRadioSetText(GameWindow *window, UnicodeString text)
+{
+	if (window == NULL)
+		return;
+	TheWindowManager->winSendSystemMsg(window, 0x4001, (unsigned int)&text, 0);
+}
 // FUNCTION: BFME2 0x00327938 size=438 name=?GadgetCheckBoxInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00327AEE size=69 name=?GadgetCheckBoxSetChecked@@YAXPAVGameWindow@@_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void GadgetCheckBoxSetChecked(GameWindow *window, bool isChecked)
@@ -31,3 +45,9 @@ bool GadgetCheckBoxIsChecked(GameWindow *window)
 }
 // FUNCTION: BFME2 0x00327B46 size=142 name=?GadgetCheckBoxSystem@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00327BD4 size=71 name=?GadgetCheckBoxSetText@@YAXPAVGameWindow@@VUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void GadgetCheckBoxSetText(GameWindow *window, UnicodeString text)
+{
+	if (window == NULL)
+		return;
+	TheWindowManager->winSendSystemMsg(window, 0x4001, (unsigned int)&text, 0);
+}

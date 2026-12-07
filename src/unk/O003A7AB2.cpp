@@ -5,7 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/FXParticleSystem/ModuleInfos.h"
+
 // FUNCTION: BFME2 0x003A7B08 size=87 name=??0StreakDrawModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::StreakDrawModuleTemplate::StreakDrawModuleTemplate()
+{
+}
 
 // FUNCTION: BFME2 0x003A7B5F size=64 name=??0StreakDrawModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
-
+FXParticleSystem::StreakDrawModuleTemplate::StreakDrawModuleTemplate(const StreakDrawModuleTemplate &that)
+	: CategoryModuleTemplate<6>(that), StreakDrawModuleInfo(that)
+{
+}

@@ -1,5 +1,7 @@
+// platformsdk
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <windows.h>
 #include <map>
 #include "Common/GameEngine.h"
 #include "Common/GameState.h"
@@ -59,6 +61,12 @@ bool GameEngine::isMultiplayerSession()
 // FUNCTION: BFME2 0x00225F81 size=374 name=?startHeadlessClients@GameEngine@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002260F7 size=42 name=?stopHeadlessClients@GameEngine@@AAEXXZ evidence=N:ledger tier=A
+void GameEngine::stopHeadlessClients()
+{
+	for (Int i = 0; i < m_headlessClientCount; ++i)
+		TerminateProcess(m_headlessClients[i], 0);
+	m_headlessClientCount = 0;
+}
 
 // FUNCTION: BFME2 0x00226140 size=6 name=?Rva00226140Get@@YAHXZ evidence=?:placeholder tier=A
 
@@ -243,6 +251,9 @@ WaypointMap::~WaypointMap()
 // FUNCTION: BFME2 0x0022E1BC size=53 name=??1PlayerAITypeSet@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0022E22E size=68 name=??1MapCache@@QAE@XZ evidence=N:ledger tier=A
+MapCache::~MapCache()
+{
+}
 
 // FUNCTION: BFME2 0x0022E28B size=61 name=??0MapCache@@QAE@XZ evidence=N:ledger tier=A
 MapCache::MapCache()

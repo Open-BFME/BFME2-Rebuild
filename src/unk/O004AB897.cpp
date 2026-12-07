@@ -7,6 +7,8 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
+#include "Common/Xfer.h"
+#include "GameLogic/Object.h"
 #include "GameLogic/Module/LargeGroupAudioUpdateModuleData.h"
 static const FieldParse s_largeGroupAudioUpdateModuleDataFieldParse[] =
 {
@@ -24,6 +26,14 @@ void LargeGroupAudioUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004AB811 size=120 name=??0LargeGroupAudioUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+LargeGroupAudioUpdate::LargeGroupAudioUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData), m_unk0x28(0.0f, 0.0f)
+{
+	m_unk0x90 = -1;
+	m_unk0x8C = false;
+	m_unk0x8D = false;
+}
+
 // FUNCTION: BFME2 0x004AB897 size=69 name=?getModuleNameKey@LargeGroupAudioUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType LargeGroupAudioUpdate::getModuleNameKey() const
 {
@@ -32,26 +42,67 @@ NameKeyType LargeGroupAudioUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004AB8DC size=46 name=??1LargeGroupAudioUpdate@@UAE@XZ evidence=N:ledger
+LargeGroupAudioUpdate::~LargeGroupAudioUpdate()
+{
+}
 
 // FUNCTION: BFME2 0x004AB90A size=152 name=?rva004AB90A@LargeGroupAudioUpdate@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004AB9A2 size=51 name=?rva004AB9A2@LargeGroupAudioUpdate@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004AB9EA size=135 name=?xfer@LargeGroupAudioUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
+void LargeGroupAudioUpdate::xfer(Xfer *xfer)
+{
+	UpdateModule::xfer(xfer);
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	*xfer == m_unk0x28;
+	m_modelConditions.xfer(xfer);
+	m_statusBits.xfer(xfer);
+	*xfer == m_unk0x8C;
+	if (version.m_minimum >= 2)
+		*xfer == m_unk0x90;
+	*xfer == m_unk0x8D;
+}
+
 
 // FUNCTION: BFME2 0x004ABA81 size=18 name=?rva004ABA81@LargeGroupAudioUpdate@@UBE?AURva004ABA81Pair@@XZ evidence=?:placeholder
+Rva004ABA81Pair LargeGroupAudioUpdate::rva004ABA81() const
+{
+	return Rva004ABA81Pair(m_unk0x28.x, m_unk0x28.y);
+}
+
 
 // FUNCTION: BFME2 0x004ABA93 size=23 name=?getPosition@LargeGroupAudioUpdate@@UBE?AURva004ABA81Pair@@XZ evidence=N:ledger
+Rva004ABA81Pair LargeGroupAudioUpdate::getPosition() const
+{
+	const Coord3D *objectPosition = getObject()->getPosition();
+	return Rva004ABA81Pair(objectPosition->x, objectPosition->y);
+}
+
 
 // FUNCTION: BFME2 0x004ABAAA size=9 name=?get@Rva004ABAAAAddImm32Field@@QBEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004ABAB3 size=9 name=?get@Rva004ABAB3AddImm32Field@@QBEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004ABABC size=8 name=?getUnitWeight@LargeGroupAudioUpdate@@UAEGXZ evidence=N:ledger
+UnsignedShort LargeGroupAudioUpdate::getUnitWeight()
+{
+	const ModuleData *data = getModuleData();
+	return static_cast<const LargeGroupAudioUpdateModuleData *>(data)->m_unitWeight;
+}
 
 // FUNCTION: BFME2 0x004ABAC4 size=7 name=?get@Rva004ABAC4AddDwordField@@QBEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004ABACB size=11 name=?rva004ABACB@LargeGroupAudioUpdate@@UAE_NXZ evidence=?:placeholder
+Bool LargeGroupAudioUpdate::rva004ABACB()
+{
+	return getObject()->rva002943B2(0);
+}
+
 
 // FUNCTION: BFME2 0x004ABB37 size=15 name=?onObjectCreated@LargeGroupAudioUpdate@@UAEXXZ evidence=N:ledger
 void LargeGroupAudioUpdate::onObjectCreated()

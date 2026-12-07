@@ -5,6 +5,12 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameClient/BuildQueueDetailsMovieClip.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/GameText.h"
+
+int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char *);
+
 // FUNCTION: BFME2 0x005F688B size=7 name=?rva005F688B@QueuedIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x005F6892 size=7 name=?rva005F6892@QueuedIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x005F6899 size=101 name=?rva005F6899@InProgressIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPBVCoord2D@@0PAX1@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
@@ -73,18 +79,93 @@
 // FUNCTION: BFME2 0x005F70DA size=135 name=?SetNumTurnsString@QueuedIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005F7161 size=60 name=?HideUnitName@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideUnitName()
+{
+	if (m_unitNameShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetUnitNameState", "_hide");
+		m_unitNameShown = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005F719D size=299 name=?ShowBuildTime@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::ShowBuildTime(int seconds)
+{
+	if (seconds != m_buildTime)
+	{
+		UnicodeString text;
+		if (seconds >= 0)
+		{
+			if (seconds == 1)
+				text = TheGameText->fetch("STRATEGICHUD:BuildTimeSingularLabel");
+			else
+			{
+				UnicodeString label = TheGameText->fetch("STRATEGICHUD:BuildTimePluralLabel");
+				text.format(label.str(), seconds);
+			}
+		}
+		AsciiString path;
+		path.format("APT:_level%u.%s_BuildTime", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(path, text, false);
+		m_buildTime = seconds;
+	}
+	if (!m_buildTimeShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetBuildTimeState", "_show");
+		m_buildTimeShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F72C8 size=60 name=?HideBuildTime@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideBuildTime()
+{
+	if (m_buildTimeShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetBuildTimeState", "_hide");
+		m_buildTimeShown = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005F7304 size=270 name=?ShowCommandPoints@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::ShowCommandPoints(int points)
+{
+	if (points != m_commandPoints)
+	{
+		UnicodeString text;
+		if (points >= 0)
+		{
+			UnicodeString label = TheGameText->fetch("STRATEGICHUD:CommandPointsLabel");
+			text.format(label.str(), points);
+		}
+		AsciiString path;
+		path.format("APT:_level%u.%s_CommandPoints", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(path, text, false);
+		m_commandPoints = points;
+	}
+	if (!m_commandPointsShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetCommandPointsState", "_show");
+		m_commandPointsShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F7412 size=60 name=?HideCommandPoints@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideCommandPoints()
+{
+	if (m_commandPointsShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetCommandPointsState", "_hide");
+		m_commandPointsShown = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005F744E size=34 name=?rva005F744E@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005F7470 size=8 name=?rva005F7470@Rva005F772E@@QAEXXZ evidence=?:placeholder tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::HideUnitName()
+{
+	m_impl->HideUnitName();
+}
 
 // FUNCTION: BFME2 0x005F7478 size=8 name=?rva005F7478@Rva005F7478@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -109,8 +190,27 @@
 // FUNCTION: BFME2 0x005F75AE size=27 name=?rva005F75AE@QueuedIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005F7670 size=190 name=?ShowUnitName@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::ShowUnitName(const UnicodeString &name)
+{
+	if (name != m_unitName)
+	{
+		AsciiString path;
+		path.format("APT:_level%u.%s_UnitName", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(path, name, false);
+		m_unitName = name;
+	}
+	if (!m_unitNameShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetUnitNameState", "_show");
+		m_unitNameShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F772E size=8 name=?rva005F772E@Rva005F772E@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::BuildQueueDetailsMovieClip::ShowUnitName(const UnicodeString &name)
+{
+	m_impl->ShowUnitName(name);
+}
 
 // FUNCTION: BFME2 0x005F7736 size=26 name=?clear@Rva005F7736@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

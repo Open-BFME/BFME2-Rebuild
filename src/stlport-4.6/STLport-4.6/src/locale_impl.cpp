@@ -44,7 +44,6 @@
 #include "aligned_buffer.h"
 
 
-#include "locale_impl.h"
 #include <stl/_codecvt.h>
 #include <stl/_collate.h>
 #include <stl/_ctype.h>

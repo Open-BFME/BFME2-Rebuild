@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "collisionmanager/BfmeLinkXX.h"
+
 // FUNCTION: BFME2 0x007581E0 size=39 name=?update@Rva007581E0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x00758210 size=8 name=?rva00758210@Rva00758210@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -19,6 +21,17 @@
 // FUNCTION: BFME2 0x00758300 size=6 name=?name@Rva00758300Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00758490 size=33 name=?bfmeDropXX@BfmeLinkXX@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+
+void BfmeLinkXX::bfmeDropXX()
+{
+	if (m_owner)
+	{
+		if (m_next)
+			m_next->m_owner = m_owner;
+		m_owner->m_head = m_next;
+		m_owner = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x007584C0 size=35 name=?init@Rva009A2350@@QAEXXZ evidence=?:placeholder tier=A
 

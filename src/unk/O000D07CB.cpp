@@ -22,6 +22,14 @@ const char *W3DSailModelDraw::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x000D0816 size=72 name=?xfer@W3DSailModelDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DSailModelDraw::xfer(Xfer *xfer)
+{
+	W3DScriptedModelDraw::xfer(xfer);
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_sailValue;
+	*xfer == m_sailFlag;
+}
 
 // FUNCTION: BFME2 0x000D085E size=31 name=?Get_X_Vector@Matrix3D@@QBE?AVVector3@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 

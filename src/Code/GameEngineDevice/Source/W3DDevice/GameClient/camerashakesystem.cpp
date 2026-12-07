@@ -21,6 +21,13 @@ CameraShakeSystemClass::~CameraShakeSystemClass()
 }
 
 // FUNCTION: BFME2 0x00065DAD size=116 name=?Add_Camera_Shake@CameraShakeSystemClass@@QAEXABVVector3@@MMM@Z evidence=N:ledger tier=B hypothesis:Z
+void CameraShakeSystemClass::Add_Camera_Shake(const Vector3 &position, float radius, float duration, float intensity)
+{
+	intensity = intensity * 3.1415927f / 180.0f;
+
+	CameraShakerClass *shaker = new CameraShakerClass(position, radius, duration, intensity);
+	CameraShakerList.Add(shaker);
+}
 
 // FUNCTION: BFME2 0x00065E21 size=27 name=?rva00065E21@Rva00065E21@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 bool CameraShakeSystemClass::IsCameraShaking()

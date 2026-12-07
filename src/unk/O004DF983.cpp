@@ -5,13 +5,45 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <algorithm>
+#include "GameLogic/SkirmishAI/AIStatCollector.h"
+
 // FUNCTION: BFME2 0x004DF983 size=8 name=?Rva004DF983Field@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004DF98B size=46 name=?Register@AIStatCollector@@QAEXPAVObject@@H@Z evidence=N:ledger tier=B hypothesis:K
+void AIStatCollector::Register(Object *object, Int flags)
+{
+	_STL::vector<AIStatReceiver *>::iterator end = m_infoReceivers.end();
+	for (_STL::vector<AIStatReceiver *>::iterator it = m_infoReceivers.begin(); it != end; ++it) {
+		if ((*it)->m_registerMask & flags) {
+			(*it)->onRegister(object, flags);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004DF9B9 size=43 name=?rva004DF9B9@AIStatCollector@@QAEXPAXH@Z evidence=?:placeholder tier=B hypothesis:K
+void AIStatCollector::registerMatching(Object *object, Int mask)
+{
+	_STL::vector<AIStatReceiver *>::iterator it = m_infoReceivers.begin();
+	_STL::vector<AIStatReceiver *>::iterator end = m_infoReceivers.end();
+	for (; it != end; ++it) {
+		if ((*it)->m_unRegisterMask & mask) {
+			(*it)->onRegister(object, 1);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004DF9E4 size=42 name=?rva004DF9E4@Rva004DF9E4@@QAEXPAXH@Z evidence=?:placeholder tier=B hypothesis:K
+void AIStatCollector::unRegisterMatching(Object *object, Int mask)
+{
+	_STL::vector<AIStatReceiver *>::iterator it = m_infoReceivers.begin();
+	_STL::vector<AIStatReceiver *>::iterator end = m_infoReceivers.end();
+	for (; it != end; ++it) {
+		if ((*it)->m_unRegisterMask & mask) {
+			(*it)->onUnRegister(object);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004DFA0E size=53 name=?rva004DFA0E@Rva004DFA0E@@QAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -20,6 +52,13 @@
 // FUNCTION: BFME2 0x004DFAB3 size=162 name=?rva004DFAB3@Rva004DFAB3@@QAE_NPAX0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004DFB55 size=41 name=?rva004DFB55@Rva004DFB55@@QAEXPAVCreateAHeroData@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AIStatCollector::removeInfoReceiver(AIStatReceiver *receiver)
+{
+	_STL::vector<AIStatReceiver *>::iterator it = _STL::find(m_infoReceivers.begin(), m_infoReceivers.end(), receiver);
+	if (it != m_infoReceivers.end()) {
+		m_infoReceivers.erase(it);
+	}
+}
 
 // FUNCTION: BFME2 0x004DFB7E size=111 name=?rva004DFB7E@AIStatCollector@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -30,6 +69,10 @@
 // FUNCTION: BFME2 0x004DFE4F size=121 name=?rva004DFE4F@Rva004DFE4F@@QAEHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004DFEC8 size=16 name=?addInfoReceiver@AIStatCollector@@QAEXPBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
+void AIStatCollector::addInfoReceiver(AIStatReceiver *receiver)
+{
+	m_infoReceivers.push_back(receiver);
+}
 
 // FUNCTION: BFME2 0x004DFF2C size=306 name=?rva004DFF2C@Rva004DFF2C@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 

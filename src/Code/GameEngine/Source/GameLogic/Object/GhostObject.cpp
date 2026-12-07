@@ -11,11 +11,26 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/GhostObject.h"
 #include "GameLogic/GhostObjectManager.h"
+#include "Common/ThingTemplate.h"
+
+extern GhostObjectManager *TheGhostObjectManager;
 // FUNCTION: BFME2 0x00305927 size=4 name=?ShroudGetGeometryInfo@GhostObject@@UBEPBVGeometryInfo@@XZ evidence=N:ledger tier=B hypothesis:name:Z
+const GeometryInfo *GhostObject::ShroudGetGeometryInfo() const
+{
+	return &m_parentGeometry;
+}
 
 // FUNCTION: BFME2 0x0030592B size=4 name=?ShroudGetPosition@GhostObject@@UBEPBVCoord3D@@XZ evidence=N:ledger tier=B hypothesis:K
+const Coord3D *GhostObject::ShroudGetPosition() const
+{
+	return &m_parentPosition;
+}
 
 // FUNCTION: BFME2 0x0030592F size=4 name=?ShroudGetOrientation@GhostObject@@UBEMXZ evidence=N:ledger tier=B hypothesis:K
+Real GhostObject::ShroudGetOrientation() const
+{
+	return m_parentAngle;
+}
 
 // FUNCTION: BFME2 0x00305933 size=20 name=??0GhostObjectManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 GhostObjectManager::GhostObjectManager()
@@ -42,6 +57,18 @@ void GhostObjectManager::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x0030596C size=137 name=?Rva0030596CIntersects@@YA_NPAXUPlaceCoord@@M@Z evidence=?:placeholder tier=B hypothesis:K
+Bool isGhostObjectInTheWay(const ThingTemplate *thing, Coord3D pos, Real angle)
+{
+	for (GhostObject *ghost = TheGhostObjectManager->getFirstGhostObject(); ghost != NULL; ghost = ghost->getNextGhostObject())
+	{
+		const GeometryInfo *geometry = ghost->ShroudGetGeometryInfo();
+		const Coord3D *ghostPos = ghost->ShroudGetPosition();
+		Real ghostAngle = ghost->ShroudGetOrientation();
+		if (geometry->CollidesWith(*ghostPos, ghostAngle, thing->m_geometryInfo, pos, angle))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003059F5 size=154 name=?xfer@GhostObject@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
 void GhostObject::xfer(Xfer *xfer)
@@ -68,6 +95,15 @@ void GhostObject::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x00305A8F size=161 name=??0GhostObject@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+GhostObject::GhostObject() :
+	m_parentObject(NULL),
+	m_parentAngle(0.0f),
+	m_partitionData(NULL)
+{
+	m_parentPosition.x = 0.0f;
+	m_parentPosition.y = 0.0f;
+	m_parentPosition.z = 0.0f;
+}
 
 // FUNCTION: BFME2 0x00305B30 size=6 name=?GetSnapshotName@GhostObject@@MBEPBDXZ evidence=N:ledger tier=B hypothesis:K
 const char *GhostObject::GetSnapshotName() const
@@ -87,4 +123,6 @@ const char *GhostObject::GetSnapshotName() const
 // FUNCTION: BFME2 0x00305B56 size=8 name=?ShroudGetData@GhostObject@@$4PPPPPPPM@A@BEPAVPartitionData@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00305B5E size=88 name=??1GhostObject@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
-
+GhostObject::~GhostObject()
+{
+}

@@ -126,6 +126,35 @@ public:
     }
     // Inline in retail (expanded inside AptDisplayList::rva006F7720Sub and AptActionInterpreter::callFunction): asserts this != NULL (AptCIH.h line 0xd8),
     // then type 0x13 (the level's root instance) and defined. The name is this header's.
+    // Inline in retail (expanded in MovieClip.createTextField): asserts this != NULL, then defined and the sprite instance types.
+    // The out-of-line isSpriteInstBase above is its emitted copy; the name is this header's.
+    bool isSpriteInstBaseInline() const
+    {
+        if (!(this != 0)) {
+            g_bfmeAptAssertAtE17734("this", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptCIH.h", 0xe2);
+            if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+        }
+        return !isUndefined() && (getVtblIndex() == 0xD || getVtblIndex() == 0x12);
+    }
+    // getSpriteInstBase with the predicate above expanded in place.
+    AptSpriteInstBase *getSpriteInstBaseInline() const
+    {
+        if (!isSpriteInstBaseInline()) {
+            g_bfmeAptAssertAtE17734("isSpriteInstBase()", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptCIH.h", 0x7d);
+            if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+        }
+        return static_cast<AptSpriteInstBase *>(mpInstance);
+    }
+    // Inline in retail (expanded in MovieClip.createTextField): asserts this != NULL, then the text type and defined. AptValue::rva006E02B0
+    // is its emitted copy; the name is this header's.
+    bool isTextInst() const
+    {
+        if (!(this != 0)) {
+            g_bfmeAptAssertAtE17734("this", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptCIH.h", 0xc4);
+            if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+        }
+        return getVtblIndex() == 0xF && !isUndefined();
+    }
     bool isLevelInstInline() const
     {
         if (!(this != 0)) {

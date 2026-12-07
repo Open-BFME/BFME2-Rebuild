@@ -27,12 +27,47 @@ class W3DShroud
 {
 public:
 	UnsignedByte getShroudLevel(Int x, Int y);
+	void fillShroudData(UnsignedByte level);
 
 protected:
 	Int m_numCellsX;							// +0x00
 	Int m_numCellsY;							// +0x04
 	Byte m_unk08[0x10];							// +0x08
 	UnsignedShort *m_finalFogData;				// +0x18
+	Byte m_unk1C[0x1C];							// +0x1C
+	UnsignedByte *m_currentFogData;				// +0x38
+};
+
+// BFME 2's taint overlay: the shroud's layout with 32-bit texels (retail 0x00073816..0x000743C2).
+class W3DTaint
+{
+public:
+	void setBorderTaintLevel(UnsignedByte level);
+	void fillTaintData(UnsignedByte level);
+	Real getCellWidth() const { return m_cellWidth; }
+	Real getCellHeight() const { return m_cellHeight; }
+	Int getTextureWidth() const { return m_textureWidth; }
+	Int getTextureHeight() const { return m_textureHeight; }
+	Real getDrawOriginX() const { return m_drawOriginX; }
+	Real getDrawOriginY() const { return m_drawOriginY; }
+
+protected:
+	Int m_numCellsX;							// +0x00
+	Int m_numCellsY;							// +0x04
+	Byte m_unk08[8];							// +0x08
+	Real m_cellWidth;							// +0x10
+	Real m_cellHeight;							// +0x14
+	UnsignedInt *m_finalTaintData;				// +0x18
+	Byte m_unk1C[4];							// +0x1C
+	Int m_textureWidth;							// +0x20
+	Int m_textureHeight;						// +0x24
+	Byte m_unk28[4];							// +0x28
+	Real m_drawOriginX;							// +0x2C
+	Real m_drawOriginY;							// +0x30
+	Byte m_unk34[1];							// +0x34
+	Bool m_clearDstTexture;						// +0x35
+	UnsignedByte m_borderTaintLevel;			// +0x36
+	UnsignedByte *m_currentTaintData;			// +0x38
 };
 
 #endif

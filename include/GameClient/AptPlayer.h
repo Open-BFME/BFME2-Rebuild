@@ -10,7 +10,9 @@
 class AptCommandMap;
 class AptCustomRender;
 class AptExternHandler;
-class AptOverButtonHandler;
+class AptOverButtonHandler : public AptRefTarget
+{
+};
 class AptTimer;
 class GameWindow;
 class Image;
@@ -46,15 +48,28 @@ public:
 	bool ShowLevel(int level);
 	bool isLevelUnloaded(unsigned int level);
 	void PopFocus(int level);
+	void pushFocus(int level);
+	void RemoveOverButtonHandler(const AsciiString &name);	// 0x0022453E
+	void RemoveOverButtonHandler(int movieLevel, const AsciiString &name);
+	void RemoveCommandMap(const AsciiString &name);
+	void RemoveExternHandler(const AsciiString &name);
+	void RemoveCustomRender(const AsciiString &name);
+	void RemoveRenderImage(const AsciiString &name);
+	const Image *FindRenderImage(const char *name, const char *group);	// 0x00223AC4
+	void RemoveTimer(const AsciiString &name);
 	void setMousePosition(int *point);
 	void enable();
+	void OnCommand(const char *command, int value);	// 0x00223D4C
+	void SetExtern(const char *name, int value);	// 0x00223DD7
 	int invoke(void *level, const char *name, int a, const char *text, void *b, void *c, void *d, void *e);
 	int invokeAndRefresh(void *level, const char *name, int a, const char *text, void *b, void *c, void *d, void *e);
 	int callAndRefresh(void *level, const char *name1, const char *name2, int a, const char *text, void *b, void *c, void *d, void *e);
 	void hideBackground(bool flag);
 	void showBackground(int mode);
 	void bfmeSetText(const AsciiString &name, const UnicodeString &text, bool visible);
+	void rva00225375(const AsciiString &name, const AsciiString &text, bool visible);
 	void rva002239E2(const AsciiString &name, const Image *image);
+	void rva002239FA(const AsciiString &name, const AsciiString &asset);
 	bool UnloadLevel(int level);
 	bool LoadLevel(unsigned int level);
 	void updateFocus();
@@ -67,6 +82,8 @@ public:
 	void unloadAllLevels();
 	bool isActive();
 	int getUnk0x318() const { return m_unk0x318; }	// the strategic panels ignore clicks while it is not zero
+	GameWindow *getFocusWindow() const { return m_focusWindow; }
+	void setFocusWindow(GameWindow *window) { m_focusWindow = window; }
 
 private:
 	struct ExternHandlerRegistration
@@ -87,7 +104,7 @@ private:
 	ExternHandlerMap m_externalHandlers;        // +0x20, owns handler and context at 0x2244A4
 	CustomRenderMap m_customRenderers;          // +0x34, AddCustomRender at 0x224666
 	unsigned char m_unk0x48[0x14];              // +0x48, hash-map value type unresolved
-	unsigned char m_unk0x5C[0x14];              // +0x5C, see AddLevel at 0x2247CB
+	MovieLevelMap m_levelsByName;               // +0x5C, AddLevel stores the new index at 0x2247CB
 	MovieLevelMap m_reservedLevels;             // +0x70, AddLevel loads the reserved index at 0x22474D
 	unsigned char m_unk0x84[0x0C];              // +0x84, tree constructed at 0x224E81
 	RenderImageMap m_renderImages;              // +0x90, FindRenderImage takes the value at 0x223B23
@@ -114,6 +131,7 @@ private:
 			Flags m_bits;
 		};
 
+		void clear();
 		void assign(int index, const AsciiString &directory, const AsciiString &file, void *window);
 	};
 	typedef char AptLevel_size[(sizeof(AptLevel) == 0x28) ? 1 : -1];

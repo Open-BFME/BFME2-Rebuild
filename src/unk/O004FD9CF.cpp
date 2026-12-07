@@ -4,5 +4,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "GameNetwork/GameSlot.h"
+
 // FUNCTION: BFME2 0x004FD9CF size=27 name=?disconnected@GameSlot@@QBE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
+Bool GameSlot::disconnected() const
+{
+	return isHuman() && m_unk0x48;
+}
 

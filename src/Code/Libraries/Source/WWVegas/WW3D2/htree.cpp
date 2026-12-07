@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O2 /D_CRTIMP= /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
@@ -18,6 +19,25 @@
 namespace Msvcr71 { extern "C" __declspec(dllimport) __declspec(nothrow) int __cdecl _strcmpi(const char *, const char *); }
 
 // FUNCTION: BFME2 0x001606E0 size=1144 name=?Simple_Evaluate_Pivot@HTreeClass@@QBE_NHABVMatrix3D@@PAV2@@Z evidence=N:ledger tier=B hypothesis:name:Z
+bool HTreeClass::Simple_Evaluate_Pivot(int pivot_index, const Matrix3D &obj_tm, Matrix3D *end_tm) const
+{
+	if (end_tm == NULL) {
+		return false;
+	}
+	end_tm->Make_Identity();
+	if (pivot_index < 0 || pivot_index >= NumPivots) {
+		return false;
+	}
+
+	PivotTransform total;
+	total.Make_Identity();
+	for (PivotClass *pivot = &Pivot[pivot_index]; pivot != NULL && pivot->Parent != NULL; pivot = pivot->Parent) {
+		PivotTransform::Multiply(pivot->Base, total, &total);
+	}
+	total.Get_Matrix3D(*end_tm);
+	Matrix3D::Multiply(obj_tm, *end_tm, end_tm);
+	return true;
+}
 
 // FUNCTION: BFME2 0x00160B60 size=68 name=?Get_Bone_Index@HTreeClass@@QBEHPBD@Z evidence=N:ledger tier=B hypothesis:Z
 int HTreeClass::Get_Bone_Index(const char *name) const
@@ -60,6 +80,25 @@ void HTreeClass::Scale(float factor)
 }
 
 // FUNCTION: BFME2 0x00160CB0 size=770 name=?Slave_Update@HTreeClass@@QAEXPBV1@ABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:Z
+void HTreeClass::Slave_Update(const HTreeClass *src, const Matrix3D &root)
+{
+	if (!src || Num_Pivots() != src->Num_Pivots()) {
+		return;
+	}
+
+	PivotTransform root_transform;
+	root_transform.Rotation = Build_Quaternion(root);
+	Vector3 &translation = root_transform.Translation;
+	const Matrix3D &root_matrix = root;
+	root_matrix.Get_Translation(&translation);
+	for (int index = 0; index < NumPivots; ++index) {
+		const PivotClass *source = &src->Pivot[index];
+		PivotClass *pivot = &Pivot[index];
+		pivot->IsVisible = source->IsVisible;
+		pivot->Fade = source->Fade;
+		PivotTransform::Multiply(root_transform, source->Current, &pivot->Current);
+	}
+}
 
 // FUNCTION: BFME2 0x00160FC0 size=142 name=?rva00160FC0@HTreeClass@@QAEXPAVRva00160FC0Input@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -136,6 +175,17 @@ void HTreeClass::Control_Bone(int boneindex, const Matrix3D &relative_tm, bool w
 }
 
 // FUNCTION: BFME2 0x001620D0 size=442 name=?Get_Bone_Control@HTreeClass@@QBEXHAAVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
+void HTreeClass::Get_Bone_Control(int boneindex, Matrix3D &out) const
+{
+	_STL::vector<HTreeCapture>::const_iterator capture;
+	for (capture = CaptureList.begin(); capture != CaptureList.end() && capture->BoneIndex < boneindex; ++capture) {
+	}
+	if (capture == CaptureList.end() || capture->BoneIndex != boneindex) {
+		out.Make_Identity();
+		return;
+	}
+	capture->Transform.Get_Matrix3D(out);
+}
 
 // FUNCTION: BFME2 0x00162290 size=18 name=?rva00162290@HTreeClass@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 int HTreeClass::Get_First_Captured_Bone(void) const
@@ -174,6 +224,26 @@ int HTreeClass::Capture_Update(int pivot_index)
 
 
 // FUNCTION: BFME2 0x001628A0 size=769 name=?Base_Update@HTreeClass@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
+void HTreeClass::Base_Update(const Matrix3D &root)
+{
+	PivotTransform &transform = Pivot[0].Current;
+	transform.Rotation = Build_Quaternion(root);
+	root.Get_Translation(&transform.Translation);
+	Pivot[0].IsVisible = true;
+	Pivot[0].Fade = 1.0f;
+
+	int captured = CaptureList.empty() ? -1 : CaptureList[0].BoneIndex;
+	for (int index = 1; index < NumPivots; ++index) {
+		PivotClass *pivot = &Pivot[index];
+		PivotTransform::Multiply(pivot->Parent->Current, pivot->Base, &pivot->Current);
+		pivot->IsVisible = true;
+		pivot->Fade = 1.0f;
+		if (index == captured) {
+			captured = Capture_Update(captured);
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x00162BB0 size=3785 name=?Anim_Update@HTreeClass@@QAEXABVMatrix3D@@PAVHAnimClass@@M@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00163A80 size=2850 name=?Anim_Update@HTreeClass@@QAEXABVMatrix3D@@PAVHRawAnimClass@@M@Z evidence=N:ledger tier=B hypothesis:K

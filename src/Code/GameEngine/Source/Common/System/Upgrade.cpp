@@ -13,13 +13,37 @@
 #include "Common/UpgradeMaskType.h"
 #include "Common/UnicodeString.h"
 #include "GameClient/InGameUI.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "Common/Player.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+
+extern const FieldParse UpgradeFieldParse[];
 // The reload-requested latch attemptRefresh and attemptReload share (VA 0x00DFEB64; the map's name).
 
 // The upgrade center singleton (retail VA 0x00DFEB60).
 UpgradeCenter *TheUpgradeCenter = 0;
 // Set by UpgradeCenter::attemptReload, reported once by attemptRefresh (retail .bss 0x009FEB64, after the center pointer).
 bool g_upgradesReloaded = false;
+
+// Retail releases the retired template list's buffer through the game's own
+// deallocator, an out-of-line function, so the vector teardown frees inline.
+void __cdecl GameAllocatorFree(UpgradeTemplate **);
+
+namespace _STL
+{
+template <> _Vector_base<UpgradeTemplate *, allocator<UpgradeTemplate *> >::~_Vector_base()
+{
+	if (_M_start)
+		GameAllocatorFree(_M_start);
+}
+}
 // FUNCTION: BFME2 0x0026EDC4 size=24 name=?Rva0026EDC4Xfer@@YAXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void Rva0026EDC4Xfer(Xfer *xfer, void *value)
+{
+    xfer->XferEnum("UpgradeStatusType", value, 4);
+}
 // FUNCTION: BFME2 0x0026EDDC size=29 name=??0Upgrade@@QAE@PBVUpgradeTemplate@@@Z evidence=N:ledger
 Upgrade::Upgrade(const UpgradeTemplate *upgradeTemplate)
 {
@@ -55,6 +79,15 @@ void Upgrade::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x0026EE30 size=112 name=?rva0026EE30@UpgradeTemplate@@QAEHPAX0@Z evidence=?:placeholder
+Int UpgradeTemplate::calcTimeToBuild(Player *player, Object *object) const
+{
+    if (player->getPlayerDifficulty()==3 && TheSkirmishAIManager->rva002A8AB1(player)!=0) {
+        Real *limit=&TheSkirmishAIManager->m_aiRevivalTimeDiscountLimit;
+        Real scale=(1.0f>*limit)?*limit:1.0f;
+        return (Int)((1.0f-scale)*m_buildTime*(Real)BfmeLogicFramesPerSecond);
+    }
+    return (Int)((Real)BfmeLogicFramesPerSecond*m_buildTime);
+}
 
 // FUNCTION: BFME2 0x0026EEA0 size=24 name=?rva0026EEA0@UpgradeCenter@@QBEPBVUpgradeTemplate@@H@Z evidence=?:placeholder
 const UpgradeTemplate *UpgradeCenter::findUpgradeByMaskIndex(int maskIndex) const
@@ -171,6 +204,38 @@ const UpgradeTemplate *UpgradeCenter::findUpgrade(const AsciiString &name) const
 }
 
 // FUNCTION: BFME2 0x0026F28B size=325 name=?Rva0026F28BParse@@YAXPAVINI@@PAXPAI@Z evidence=?:placeholder
+void Rva0026F28BParse(INI *ini, void *instance, unsigned int *bits)
+{
+    memset(bits,0,sizeof(UpgradeMaskType));
+    bool expanded;
+    const char *token=ini->getNextExpandedTokenOrNull(0,&expanded);
+    if (!token)
+        return;
+    AsciiString list(token);
+    for (;;) {
+        AsciiString name;
+        bool lastName;
+        if (expanded)
+            lastName=!list.nextToken(&name,0);
+        else {
+            name.set(list);
+            lastName=true;
+        }
+        if (name.isNotEmpty()) {
+            const UpgradeTemplate *upgrade=TheUpgradeCenter->findUpgrade(name);
+            if (!upgrade && !name.isNone())
+                throw INIException(3,"An upgrade mask references %s, which is not an Upgrade",name.str());
+            UnsignedInt index=upgrade->m_maskIndex;
+            bits[index>>5] |= 1u<<(index&31);
+        }
+        if (lastName) {
+            token=ini->getNextExpandedTokenOrNull(0,&expanded);
+            if (!token)
+                break;
+            list.set(token);
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x0026F3D0 size=73 name=?findVeterancyUpgrade@UpgradeCenter@@QBEPBVUpgradeTemplate@@W4VeterancyLevel@@@Z evidence=N:ledger
 const UpgradeTemplate *UpgradeCenter::findVeterancyUpgrade(VeterancyLevel level) const
@@ -186,6 +251,18 @@ UpgradeCenter::UpgradeCenter()
 }
 
 // FUNCTION: BFME2 0x0026F445 size=175 name=??1UpgradeCenter@@UAE@XZ evidence=N:ledger
+UpgradeCenter::~UpgradeCenter()
+{
+    while (m_upgradeList)
+    {
+        UpgradeTemplate *next = m_upgradeList->friend_getNext();
+        ::delete m_upgradeList;
+        m_upgradeList = next;
+    }
+    for (size_t i = 0; i < m_retiredTemplates.size(); ++i)
+        ::delete m_retiredTemplates[i];
+    m_retiredTemplates.clear();
+}
 
 // FUNCTION: BFME2 0x0026F8D6 size=102 name=?friend_resolveSubUpgradeNames@UpgradeTemplate@@QAEXXZ evidence=N:ledger
 void UpgradeTemplate::friend_resolveSubUpgradeNames()
@@ -228,6 +305,27 @@ UpgradeTemplate *UpgradeCenter::newUpgrade(const AsciiString &name,bool assignMa
 }
 
 // FUNCTION: BFME2 0x0026FA05 size=249 name=?parseUpgradeDefinition@UpgradeCenter@@SAXPAVINI@@@Z evidence=N:ledger
+void UpgradeCenter::parseUpgradeDefinition(INI *ini)
+{
+    AsciiString name=ini->getNextToken();
+    const UpgradeTemplate *existing=TheUpgradeCenter->findUpgradeByKey(TheNameKeyGenerator->nameToKey(name));
+    UpgradeTemplate *upgrade=const_cast<UpgradeTemplate *>(existing);
+    if (!upgrade) {
+        upgrade=TheUpgradeCenter->newUpgrade(name,true);
+    } else if (ini->getLoadType()==INI_LOAD_RELOAD) {
+        int maskIndex=upgrade->m_maskIndex;
+        TheUpgradeCenter->unlinkUpgrade(upgrade);
+        TheUpgradeCenter->m_retiredTemplates.push_back(upgrade);
+        upgrade->m_isOverride=true;
+        upgrade=TheUpgradeCenter->newUpgrade(name,false);
+        upgrade->m_maskIndex=maskIndex;
+    } else {
+        UpgradeTemplate duplicate;
+        ini->initFromINI(&duplicate,UpgradeFieldParse);
+        return;
+    }
+    ini->initFromINI(upgrade,UpgradeFieldParse);
+}
 
 // FUNCTION: BFME2 0x0026FAFE size=190 name=?init@UpgradeCenter@@UAEXXZ evidence=N:ledger
 void UpgradeCenter::init()

@@ -15,12 +15,24 @@ class GameModePreferences;
 class GameSorter
 {
 public:
+	void rva00580263(GameModePreferences *);	// Reads the sort columns back from the preferences
 	void rva00580316(GameModePreferences *);	// Stores the sort columns in the preferences
 	bool rva00580172();							// Whether the sort changed since the last list refresh (reads and clears the byte at +0x14)
 
-	unsigned char m_x00[0x14];					// +0x00
+	void rva00580182(int column);				// Selects a sort column (selecting the current one again flips its direction)
+	void OnSortName(const char *);
+	void OnSortMap(const char *);
+	void OnSortPlayers(const char *);
+	void OnSortPing(const char *);
+	void OnSortStatus(const char *);
+
+	unsigned char m_x00[0xC];					// +0x00
+	int m_column;								// +0x0C
+	int m_previousColumn;						// +0x10
 	bool m_changed;								// +0x14
-	unsigned char m_x15[0x7];					// +0x15
+	bool m_x15;									// +0x15
+	unsigned char m_x16[0x2];					// +0x16
+	int m_statusSortCount;						// +0x18
 };
 typedef char GameSorterSize[sizeof(GameSorter) == 0x1C ? 1 : -1];
 

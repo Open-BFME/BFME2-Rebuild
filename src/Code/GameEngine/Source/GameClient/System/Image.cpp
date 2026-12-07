@@ -1,18 +1,10 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #define DEFINE_IMAGE_STATUS_NAMES
-#ifdef _CRTIMP
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
-#endif
 #include <stdio.h>
 #include <string.h>
-#ifdef _CRTIMP
-#undef _CRTIMP
-#define _CRTIMP
-#endif
 #include <map>
 #include <new>
 #include <set>
@@ -26,7 +18,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
-#include "GameClient/Image.h"
 #include "Common/INI.h"
 #include "Common/Region2D.h"
 

@@ -18,6 +18,7 @@
 #include "Common/UserPreferences.h"
 
 class CustomMatchPreferences;
+class GameSlot;
 
 class GameModePreferences : public UserPreferences
 {
@@ -37,6 +38,11 @@ public:
 	void rva0044DCB9(int);														// 0x0044DCB9
 	void rva0044DD1E(int);														// 0x0044DD1E
 	void rva0044DD83(AsciiString);												// 0x0044DD83
+	void rva0044DE5A(const AsciiString &);								// 0x0044DE5A (the custom-match game name)
+	void rva0044DEC1(const AsciiString &);								// 0x0044DEC1 (the custom-match password)
+	int rva0044D88C();															// 0x0044D88C (the preferred player template; LANAPI::OnGameJoin sends it as PlayerTemplate)
+	int rva0044D836();															// 0x0044D836 (the preferred color; LANAPI::OnGameJoin sends it as Color)
+	bool rva0044D774(GameSlot *slot);											// 0x0044D774 (fills the slot's saved hero choice; LANAPI::OnGameJoin sends it as Hero)
 	AsciiString rva0044D986();													// 0x0044D986 (the saved map path for LAN/custom games)
 	AsciiString rva0044DAA8(const AsciiString &);								// 0x0044DAA8 (the custom-match game name for the given player name)
 	AsciiString rva0044DBA5();													// 0x0044DBA5 (the custom-match password)
@@ -44,6 +50,7 @@ public:
 	void setMode(int mode) { m_mode = mode; }
 	int getStrategicScenario();													// 0x0044D5A5: the saved strategic scenario, -1 when none
 	void setStrategicScenario(int scenario);									// 0x0044D5EE
+	void rva0044DDFB(int *rules);												// 0x0044DDFB: stores a game's ten rule values
 
 private:
 	const AsciiString &makeKey(const char *key) const;							// 0x0044D512 (the map spells it private)

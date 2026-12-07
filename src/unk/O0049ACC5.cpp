@@ -6,6 +6,10 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x0049AC94 size=49 name=??1HordeWorkerAIUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+HordeWorkerAIUpdate::~HordeWorkerAIUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x0049ACC5 size=6 name=?name@Rva0049ACC5Named@@QBEPBDXZ evidence=?:placeholder
 const char *HordeWorkerAIUpdate::GetSnapshotName() const
 {
@@ -20,10 +24,27 @@ NameKeyType HordeWorkerAIUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x0049AD15 size=134 name=??0HordeWorkerAIUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+HordeWorkerAIUpdate::HordeWorkerAIUpdate(Thing *thing, const ModuleData *moduleData) : HordeAIUpdate(thing, moduleData)
+{
+	m_unk0x3E8 = INVALID_ID;
+	m_unk0x3EC = INVALID_ID;
+	m_unk0x3F0 = INVALID_ID;
+	m_unk0x3F4 = false;
+	setWakeFrame(getObject(), UPDATE_SLEEP(BfmeLogicFramesPerSecond));
+}
 
 // FUNCTION: BFME2 0x0049ADB7 size=80 name=?rva0049ADB7@Rva0049AE5E@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0049AE07 size=87 name=?xfer@HordeWorkerAIUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
+void HordeWorkerAIUpdate::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	HordeAIUpdate::xfer(xfer);
+	XferObjectID(xfer, &m_unk0x3E8);
+	XferObjectID(xfer, &m_unk0x3EC);
+	XferObjectID(xfer, &m_unk0x3F0);
+	*xfer == m_unk0x3F4;
+}
 
 // FUNCTION: BFME2 0x0049AE5E size=70 name=?rva0049AE5E@Rva0049AE5E@@QAEXXZ evidence=?:placeholder
 

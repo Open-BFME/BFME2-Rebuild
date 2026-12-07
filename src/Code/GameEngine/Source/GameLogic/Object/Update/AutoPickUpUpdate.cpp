@@ -9,11 +9,9 @@
 // FUNCTION: BFME2 0x00495DC6 size=7 name=?get@Rva00495DC6PtrChaseField@@QBEHXZ evidence=?:placeholder
 // FUNCTION: BFME2 0x00495DCD size=7 name=?get@Rva00495DCDByteChaseField@@QBEEXZ evidence=?:placeholder
 #include <new>
-#define _CRTIMP
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#undef _CRTIMP
 #include <string.h>
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/PartitionFilterAlive.h"
@@ -26,14 +24,11 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/TerrainLogic.h"
-#include <new>
 #include "GameLogic/Module/AutoPickUpEatObjectEntry.h"
 #include "GameLogic/Module/AutoPickUpEatObjectEntryVectorBase.h"
 #include "Common/INIException.h"
 #include "Common/BitFlags.h"
 #include "Common/FalseType.h"
-#include <stdlib.h>
-#include <string.h>
 extern KindOfMaskType KINDOFMASK_NONE;
 extern int BfmeLogicFramesPerSecond;
 void *AllocateRawBytes(unsigned,const void *);
@@ -56,7 +51,6 @@ inline AutoPickUpEatObjectEntry *FillAutoPickUpEntries(AutoPickUpEatObjectEntry 
 }
 inline AutoPickUpEatObjectEntry *AutoPickUpEntryAllocator::allocate(unsigned count,const void *) const
 { return count ? (AutoPickUpEatObjectEntry *)AllocateRawBytes(count*sizeof(AutoPickUpEatObjectEntry),0) : 0; }
-
 
 // GameLogic/Object/Update/AutoPickUpUpdate.cpp: retail translation unit (skeleton).
 // cl: 
@@ -112,10 +106,7 @@ AutoPickUpUpdate::AutoPickUpUpdate(Thing *thing, const ModuleData *moduleData)
 	m_scanCountdown += GetGameLogicRandomValue(0, data->m_scanDelayTime, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\AutoPickUpUpdate.cpp", 0x83);
 }
 
-
-
 int AutoPickUpUpdate::getRunFromButtonNumber() const { return getAutoPickUpUpdateModuleData()->m_runFromButtonNumber; }
-
 
 unsigned char AutoPickUpUpdate::isRunFromButton() const { return getAutoPickUpUpdateModuleData()->m_runFromButton; }
 
@@ -133,10 +124,7 @@ Bool AutoPickUpUpdate::rva00495DD4()
 	return false;
 }
 
-
-
 void DestroyAutoPickUpEntry(AutoPickUpEatObjectEntry *p) { p->~AutoPickUpEatObjectEntry(); }
-
 
 UpdateSleepTime AutoPickUpUpdate::update()
 {
@@ -260,20 +248,14 @@ UpdateSleepTime AutoPickUpUpdate::update()
 	return UPDATE_SLEEP_NONE;
 }
 
-
 void destroyRange(void *first,void *last)
 { AutoPickUpEatObjectEntry *cur=(AutoPickUpEatObjectEntry *)first; AutoPickUpEatObjectEntry *end=(AutoPickUpEatObjectEntry *)last;
  while(cur!=end) { cur->~AutoPickUpEatObjectEntry(); ++cur; } }
 
-
-
 AutoPickUpEatObjectEntryVector::~AutoPickUpEatObjectEntryVector() { destroyRange(m_start,m_finish); }
-
 
 void AutoPickUpEatObjectEntryVector::clearStorage()
 { destroyRange(m_start,m_finish); void *block=m_start; if(block) free(block); }
-
-
 
 AutoPickUpUpdateModuleData::AutoPickUpUpdateModuleData()
  : m_scanDelayTime(BfmeLogicFramesPerSecond),m_scanDistance(300.0f)
@@ -282,8 +264,6 @@ AutoPickUpUpdateModuleData::AutoPickUpUpdateModuleData()
  m_autoThrowObject=0; m_runFromButton=0; m_canScanWhileAttackingOrMoving=0;
  m_pickUpFilter.initFromStorages(KindOfMaskType(KINDOFMASK_NONE),KindOfMaskType(KINDOFMASK_NONE));
 }
-
-
 
 void AutoPickUpEatObjectEntryVector::insertOverflow(AutoPickUpEatObjectEntry *position,const AutoPickUpEatObjectEntry &value,const FalseType &,unsigned count,bool atEnd)
 {
@@ -299,19 +279,13 @@ void AutoPickUpEatObjectEntryVector::insertOverflow(AutoPickUpEatObjectEntry *po
  m_start=start; m_finish=finish; m_end=start+length;
 }
 
-
-
-
 AutoPickUpUpdateModuleData::~AutoPickUpUpdateModuleData() {}
-
 
 void AutoPickUpEatObjectEntryVector::push_back(const AutoPickUpEatObjectEntry &value)
 {
  if(m_finish!=m_end) { ConstructAutoPickUpEntry(m_finish,value); ++m_finish; }
  else insertOverflow(m_finish,value,FalseType(),1,true);
 }
-
-
 
 void AutoPickUpUpdateModuleData::iniParseEatObjectEntry(INI *ini, void *instance, void *store, const void *)
 {
@@ -369,15 +343,6 @@ void AutoPickUpUpdateModuleData::buildFieldParse(MultiIniFieldParse &p)
 	};
 	p.add(dataFieldParse);
 }
-
-
-
-
-
-
-
-
-
 
 AutoPickUpEatObjectEntry::~AutoPickUpEatObjectEntry() {}
 

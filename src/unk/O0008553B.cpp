@@ -2,7 +2,15 @@
 // object=O0008553B name-evidence=invented name-tier=invented
 // Membership is selected per row. Tier A: structure + F/W name. Tier L: structure + library (upstream) name. Tier B: explicit hypotheses.
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "GameClient/W3DShaderManager.h"
+#include "Common/Coord3D.h"
+
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x0008553B size=24 name=?setZoomToPos@ScreenMotionBlurFilter@@SAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+void ScreenMotionBlurFilter::setZoomToPos(const Coord3D *pos)
+{
+	m_zoomToPos = *pos;
+	m_zoomToValid = true;
+}
 

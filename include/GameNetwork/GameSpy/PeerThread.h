@@ -29,6 +29,7 @@
 #include "Common/AsciiString.h"
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
+#include "GameNetwork/GameSpy/BuddyThread.h"
 
 
 class PeerRequest
@@ -39,11 +40,14 @@ public:
 
 	enum PeerRequestType
 	{
+		PEERREQUEST_MESSAGEPLAYER = 2,
+		PEERREQUEST_MESSAGEPUBLIC = 3,
 		PEERREQUEST_JOINGROUPROOM = 4,
 		PEERREQUEST_LEAVEGROUPROOM = 5,
 		PEERREQUEST_UNKNOWN6 = 6,
 		PEERREQUEST_LEAVESTAGINGROOM = 12,
 		PEERREQUEST_UTMPLAYER = 13,
+		PEERREQUEST_MESSAGEROOM = 21,
 		PEERREQUEST_STOPQUICKMATCH = 18		// playerLeftCallback 0x0038C788 stores 0x12 when the matchbot leaves
 	};
 
@@ -71,6 +75,10 @@ public:
 		{
 			Bool isStagingRoom;
 		} UTM;
+		struct
+		{
+			Bool isAction;
+		} message;
 		unsigned char m_unionBytes[0xD4];
 	};
 };
@@ -339,10 +347,16 @@ public:
 	Int getPlayerFaction(Int index);									// 0x003888F9
 	Int getPlayerColor(Int index);										// 0x00388914
 	Int getPlayerHandicap(Int index);									// 0x0038892F
+	Bool isHosting();													// 0x00388872 (+0xB0)
+	Bool hasPassword();													// 0x00388879 (+0xB1)
+	Bool getUnk0x15C();													// 0x00388880
+	Int getUnk0x144();													// 0x00388887 (m_unk0x130[5])
+	Int getUnk0x290();													// 0x003888A1
 
 	void nickErrorCallback(void *peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
 	void stopHostingAlready(void *peer);								// 0x0038D526
 	_SBServer *findServerByID(Int id);									// 0x003896BD
+	Int findServer(_SBServer *server);									// 0x0038A774
 	Int addServerToMap(_SBServer *server);								// 0x00389F4A
 	Int removeServerFromMap(_SBServer *server);							// 0x0038A6DF
 	void getStatsFromRoom(void *peer, RoomType roomType);				// 0x0038E492
@@ -354,10 +368,20 @@ public:
 	void roomJoined(Bool joined);										// 0x00388951 (Zero Hour's name for the setter of the byte at +0x484)
 	void setQMGroupRoom(Int groupID);									// 0x0038895E (+0x488)
 	void sawEndOfEnumPlayers();											// 0x0038896B (sets the byte at +0x48C)
+	void sawMatchbot(_STL::string nick) { m_sawMatchbot = true; m_matchbotName = nick; }
 	QMStatus getQMStatus();												// 0x00388973 (+0x294)
 	_STL::string getQMBotName() { return m_matchbotName; }
 	void markAsDisconnected() { m_isConnecting = m_isConnected = false; }
 	Int getQMGroupRoom();												// 0x0038897A (+0x488)
+	Int getUnk0x270();													// 0x0038894A (m_unk0x23C[13])
+	void setUnk0x8C(Bool value);										// 0x00388988
+	Bool getUnk0x49C();													// 0x00388995
+	void setUnk0x49C(Bool value);										// 0x0038899C
+	Int getUnk0x4A4();													// 0x003889A9
+	void setUnk0x4A4(Int value);										// 0x003889B0
+	void setUnk0x4A0(Int value);										// 0x003889BD
+	UnsignedInt getUnk0x4A8();											// 0x003889CA
+	void setUnk0x4A8(Bool value);										// 0x003889D2
 
 	Bool m_isConnecting;												// +0x50 (GameSpyPeerMessageQueue::isConnecting 0x003889F6 reads it)
 	Bool m_isConnected;													// +0x51
@@ -401,7 +425,7 @@ public:
 	_STL::wstring m_localStagingServerName;								// +0x284
 	Int m_unk0x290;														// +0x290
 	QMStatus m_qmStatus;												// +0x294
-	unsigned char m_qmInfo[0x1EC];										// +0x298 (a PeerRequest; the constructor calls 0x001EF661 on it)
+	PeerRequest m_qmInfo;												// +0x298 (the constructor calls 0x001EF661 on it, the destructor 0x001EF723)
 	Bool m_roomJoined;													// +0x484
 	unsigned char m_pad0x485[3];										// +0x485
 	Int m_qmGroupRoom;													// +0x488
@@ -467,8 +491,8 @@ public:
 	_STL::queue<PeerResponse> m_responses;								// +0x3C (the response queue; addResponse 0x0038D7BD, getResponse 0x0038DFCA)
 	PeerThreadClass *m_thread;											// +0x64
 	UnsignedInt m_serialAuth;											// +0x68
-	MutexClass m_unk0x6C;												// +0x6C (the destructor 0x0038DF4C runs ~MutexClass on it)
-	UnsignedInt m_unk0x74;												// +0x74 (an object with the destructor 0x0049990D; endThread 0x0038909E calls that on it; type not recovered)
+	MutexClass m_threadMutex;											// +0x6C (the destructor 0x0038DF4C runs ~MutexClass on it)
+	OwnedLockPtr<MutexClass::LockClass> m_threadLock;					// +0x74 (endThread 0x0038909E clears it before stopping the thread)
 };
 typedef char GameSpyPeerMessageQueueSize[(sizeof(GameSpyPeerMessageQueue) == 0x78) ? 1 : -1];
 typedef char GameSpyPeerMessageQueueThreadOffset[(offsetof(GameSpyPeerMessageQueue, m_thread) == 0x64) ? 1 : -1];

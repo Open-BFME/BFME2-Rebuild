@@ -61,6 +61,8 @@ public:
 
 	unsigned int Get_FVF(void) const { return FVF; }
 
+	static unsigned int Define_FVF(MeshModelClass *mmc, bool enable_lighting);
+
 protected:
 	bool Render_Procedural_Material_Passes(void);				// 0x00146130
 	void Generate_Texture_Categories(Vertex_Split_Table &split_table, unsigned int vertex_offset);	// 0x00146BA0

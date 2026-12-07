@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
+#include "Common/UpgradeMaskType.h"
 #include "GameLogic/ObjectFilter.h"
 
 class INI;
@@ -26,7 +27,7 @@ public:
 	static ModuleData *friend_newModuleData(INI *ini);
 
 	Real m_radius;                                         // +0x8 Radius
-	UnsignedByte m_upgrade[0x80];                          // +0xC Upgrade; unresolved: Rva0026F28BParse
+	UpgradeMaskType m_upgrade;                                // +0xC Upgrade; unresolved: Rva0026F28BParse
 	ObjectFilter m_objectFilter;                           // +0x8C ObjectFilter
 };
 // SIZE 0x90

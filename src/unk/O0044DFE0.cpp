@@ -15,7 +15,6 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
-#include "GameLogic/Module/BloodthirstyUpdate.h"
 // FUNCTION: BFME2 0x0044DFE0 size=32 name=??1BloodthirstyUpdate@@MAE@XZ evidence=N:ledger tier=B hypothesis:K
 BloodthirstyUpdate::~BloodthirstyUpdate()
 {

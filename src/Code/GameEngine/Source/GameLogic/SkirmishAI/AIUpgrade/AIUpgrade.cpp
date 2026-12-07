@@ -5,17 +5,62 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/SkirmishAI/AIUpgrade.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameClient/CommandButton.h"
+#include "Common/Player.h"
+
 // FUNCTION: BFME2 0x00597331 size=26 name=??0AIUpgrade@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+AIUpgrade::AIUpgrade()
+	: m_unk0x2C(0),
+	  m_commandButton(NULL)
+{
+}
 // FUNCTION: BFME2 0x0059734B size=11 name=??1AIUpgrade@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+AIUpgrade::~AIUpgrade()
+{
+}
 // FUNCTION: BFME2 0x00597372 size=24 name=?rva00597372@Rva00597372@@QAEXPAURva00597372Triple@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
+Coord3D AIUpgrade::getLocation() const
+{
+	Coord3D location;
+	location.zero();
+	return location;
+}
 // FUNCTION: BFME2 0x0059738A size=78 name=?build@AIUpgrade@@UAE_NPAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+Bool AIUpgrade::vslot15(Player *player)
+{
+	TheGameLogic->findObjectByID((ObjectID)m_unk0x08)->doCommandButton(m_commandButton, 1, FALSE);
+	ObjectID producerID = (ObjectID)m_unk0x08;
+	ProductionUpdateInterface *production = TheGameLogic->findObjectByID(producerID)->getProductionUpdateInterface(FALSE);
+	return production->isUpgradeInQueue(m_commandButton->getUpgradeTemplate()) ? true : false;
+}
 // FUNCTION: BFME2 0x005973D8 size=78 name=?rva005973D8@AIUpgrade@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00597426 size=80 name=?canMake@AIUpgrade@@UAEHPBURva00597426Arg@@@Z evidence=N:ledger tier=B hypothesis:K
+Int AIUpgrade::vslot16(Player *player)
+{
+	if (player->getMoney()->countMoney() < (UnsignedInt)m_unk0x2C)
+		return CANMAKE_NO_MONEY;
+	Object *producer = TheGameLogic->findObjectByID(m_unk0x08);
+	ProductionUpdateInterface *production = producer->getProductionUpdateInterface(FALSE);
+	if (!production->pslot17())
+		return producer->rva00294ADD(m_commandButton);
+	return CANMAKE_QUEUE_FULL;
+}
 
 // FUNCTION: BFME2 0x00597476 size=86 name=?getCostPerTick@AIUpgrade@@UAEMPAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005974CC size=244 name=?DoXfer@AIUpgrade@@UAEXPAVXfer@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005975C0 size=23 name=?rva005975C0@AIUpgrade@@QAEXXZ evidence=?:placeholder tier=A
+void AIUpgrade::requestIfWaiting()
+{
+	if (isWaitingToBuild())
+	{
+		vslot7(2);
+	}
+}
 

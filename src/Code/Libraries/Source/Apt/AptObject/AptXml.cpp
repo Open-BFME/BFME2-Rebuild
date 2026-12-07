@@ -1,6 +1,12 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6
 // cl-arch: x87
 #include "Apt/AptNativeFunction.h"
+#include "Apt/AptXml.h"
+#include "Apt/AptInteger.h"
+#include "Apt/AptBasePtrStack.h"
+#include "Apt/AptActionInterpreter.h"
+#include "Apt/EAStringC.h"
+extern AptValue *gpUndefinedValue; // VA 0x00E18078
 // The cached native method objects of the XML prototype (load 0x006F1FD0, parseXml 0x006F2080 and two more); their method names are not
 // all evidenced, so the pointers are numbered.
 AptNativeFunction *g_pXmlMethod0 = 0; // VA 0x00E1821C
@@ -35,18 +41,81 @@ void bfmeGo1082B()
 }
 
 // FUNCTION: BFME2 0x006F1E50 size=27 name=??0Rva008B38D0@@QAE@I@Z evidence=N:ledger tier=A
+AptXml::AptXml(AptXmlObjectImpl *impl)
+    : AptXmlNode(AptVFT_Xml, impl)
+{
+}
 
 // FUNCTION: BFME2 0x006F1E70 size=182 name=??0Rva006F1E70@@QAE@PAVBfmeAptValue006DCD20@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x006F1F30 size=25 name=?release@Rva008B3990@@QAEXXZ evidence=?:placeholder tier=A
+void AptXml::ReleaseImpl()
+{
+    delete mpImpl;
+    mpImpl = 0;
+}
 
 // FUNCTION: BFME2 0x006F1F50 size=52 name=?rva006F1F50@@YAXPAVBfmeAptValue006DCD20@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+AptValue *aptXmlGetMethod70(AptValue *self)
+{
+    int result = 0;
+    if (self->isXml()) {
+        AptValue *checked = self->checkedXml();
+        AptXml *xml = static_cast<AptXml *>(checked);
+        if (xml->mpImpl)
+            result = xml->mpImpl->Method70();
+    }
+    return AptInteger::Create(result);
+}
 
 // FUNCTION: BFME2 0x006F1F90 size=52 name=?rva006F1F90@@YAXPAVBfmeAptValue006DCD20@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+AptValue *aptXmlGetMethod74(AptValue *self)
+{
+    int result = 0;
+    if (self->isXml()) {
+        AptValue *checked = self->checkedXml();
+        AptXml *xml = static_cast<AptXml *>(checked);
+        if (xml->mpImpl)
+            result = xml->mpImpl->Method74();
+    }
+    return AptInteger::Create(result);
+}
 
 // FUNCTION: BFME2 0x006F1FD0 size=172 name=?sMethod_load@AptXml@@SAPAVAptValue@@PAV2@H@Z evidence=N:ledger tier=B hypothesis:cohesion
+AptValue *AptXml::sMethod_load(AptValue *self, int argc)
+{
+    if (argc >= 1 && self->isXml()) {
+        AptValue *arg = g_aptNativeInterpreter.stack.At(0);
+        if (arg->isString()) {
+            EAStringC text;
+            arg->toString(text);
+            AptValue *checked = self->checkedXml();
+            AptXml *xml = static_cast<AptXml *>(checked);
+            AptXmlObjectImpl *impl = xml->mpImpl;
+            if (impl)
+                impl->Method80(text.GetText());
+        }
+    }
+    return gpUndefinedValue;
+}
 
 // FUNCTION: BFME2 0x006F2080 size=172 name=?sMethod_parseXml@AptXml@@SAPAVAptValue@@PAV2@H@Z evidence=N:ledger tier=B hypothesis:cohesion
+AptValue *AptXml::sMethod_parseXml(AptValue *self, int argc)
+{
+    if (argc >= 1 && self->isXml()) {
+        AptValue *arg = g_aptNativeInterpreter.stack.At(0);
+        if (arg->isString()) {
+            EAStringC text;
+            arg->toString(text);
+            AptValue *checked = self->checkedXml();
+            AptXml *xml = static_cast<AptXml *>(checked);
+            AptXmlObjectImpl *impl = xml->mpImpl;
+            if (impl)
+                impl->Method88(text.GetText());
+        }
+    }
+    return gpUndefinedValue;
+}
 
 // FUNCTION: BFME2 0x006F2130 size=888 name=?objectMemberLookup@AptXml@@UBEPAVAptValue@@QAV2@QBVEAStringC@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

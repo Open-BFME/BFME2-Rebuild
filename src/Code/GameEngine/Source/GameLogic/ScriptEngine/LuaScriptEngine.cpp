@@ -26,24 +26,36 @@ extern FileSystem *TheFileSystem;
 // underscore (`_lua_pushnumber` at 0x00747570). The file/line arguments the
 // random helpers take are the retail source's, spelled out so the literals are
 // the ones in the image.
-#include "GameLogic/LuaScriptEngine.h"
 #include "Common/RandomValue.h"
-#include "Common/File.h"
-#include "Common/FileSystem.h"
 #include "GameClient/Drawable.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/ThingTemplate.h"
 #include "Common/BitFlagsIO.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/GlobalData.h"
+#include "Common/Player.h"
+#include "Common/Team.h"
+#include "Common/Upgrade.h"
+#include "Common/UpgradeInstance.h"
+#include "GameLogic/ScriptEngine.h"
+#include "GameLogic/Scripts.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/BodyModule.h"
 
 Real normalizeAngle(Real angle);
+AsciiString DescribeObject(const Object *obj);
 extern "C" {
 #include "lua.h"
+#include "luadebug.h"
+}
 
 // The Lua script engine singleton (retail VA 0x00E01DBC).
 LuaScriptEngine *TheLuaScriptEngine = 0;
-}
 extern "C" void bfmeGo1039E(lua_State *L, int b);
+// The table size hint RegisterObject stores is the object's ID.
+extern "C" ObjectID lua_tablesizehint(lua_State *L, int index);
+extern "C" int lua_toboolean(lua_State *L, int index);
 
 extern FileSystem *TheFileSystem;
 
@@ -52,9 +64,53 @@ extern FileSystem *TheFileSystem;
 	"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\ScriptEngine\\LuaScriptEngine.cpp"
 
 // FUNCTION: BFME2 0x00332B7A size=256 name=?InitializeInternalEvents@LuaScriptEngine@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+void LuaScriptEngine::InitializeInternalEvents()
+{
+	m_events[0].setKeyFromName("OnDamaged");
+	m_events[1].setKeyFromName("OnDestroyed");
+	m_unk0xDC = TheNameKeyGenerator->nameToKey("OnDestroyed");
+	m_events[2].setKeyFromName("OnArrived");
+	m_events[3].setKeyFromName("OnUnitEntered");
+	m_events[5].setKeyFromName("OnUnitExited");
+	m_events[4].setKeyFromName("OnTeamEntered");
+	m_events[6].setKeyFromName("OnTeamExited");
+	m_events[7].setKeyFromName("OnTeamDestroyed");
+	m_events[8].setKeyFromName("BeScary");
+	m_events[9].setKeyFromName("DamageIncoming");
+	m_events[10].setKeyFromName("OnAflame");
+	m_events[11].setKeyFromName("OnQuenched");
+	m_events[12].setKeyFromName("OnCreated");
+	m_events[13].setKeyFromName("OnBuildingComplete");
+	m_events[14].setKeyFromName("OnSlaughtered");
+	m_events[15].setKeyFromName("OnGenericEvent");
+	m_events[16].setKeyFromName("OnBuildVariation");
+}
+
 // FUNCTION: BFME2 0x00332C7A size=117 name=?ProcessInternalEvent@LuaScriptEngine@@QAEXPAVXmlNameSlotList@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00332CFB size=46 name=?GetFrame@@YAHPAUlua_State@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+int GetFrame(lua_State *state)
+{
+	lua_pushnumber(state, TheGameLogic->getFrame());
+	return 1;
+}
+
 // FUNCTION: BFME2 0x00332D29 size=76 name=?CurDrawableGetCurrentTargetHeight@@YAHPAUlua_State@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+int CurDrawableGetCurrentTargetHeight(lua_State *state)
+{
+	LuaDrawableLink *drawable = TheLuaScriptEngine->m_drawable;
+	if (drawable != 0)
+	{
+		Drawable *owner = drawable->m_drawable;
+		if (owner != 0 && owner->m_object != 0)
+		{
+			lua_pushnumber(state, owner->m_object->m_currentTargetPosition.z - owner->m_object->getPosition()->z);
+			return 1;
+		}
+	}
+	lua_pushnil(state);
+	return 1;
+}
+
 // FUNCTION: BFME2 0x00332D75 size=103 name=?GetClientRandomNumberReal@@YAHPAUlua_State@@@Z evidence=N:ledger
 int GetClientRandomNumberReal(lua_State *state)
 {
@@ -362,8 +418,51 @@ template Bool BitFlags<101>::rva003339CE(const char *token, Bool *sawName, Bool 
 // FUNCTION: BFME2 0x00333B02 size=52 name=?rva00333B02@Rva00333B02@@QAEXVAsciiString@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00333B36 size=148 name=?bfmeLogMsg574@@YAXPBD@Z evidence=N:ledger
+extern "C" void bfmeLogMsg574(const char *s);
 
 // FUNCTION: BFME2 0x00333BCA size=263 name=?Rva00333BCALog@@YAXPAXPAULuaAr@@@Z evidence=?:placeholder
+// Writes one stack frame to the script debug window: Lua 4.0.1's errorfb
+// frame text (ldblib.c), sent to bfmeLogMsg574 instead of the Lua stack.
+void PrintStackFrame(lua_State *L, lua_Debug *ar)
+{
+	char buff[120];
+	lua_getinfo(L, "Snl", ar);
+	switch (*ar->namewhat)
+	{
+		case 'g':
+		case 'l':
+			sprintf(buff, "function `%.50s'", ar->name);
+			break;
+		case 'f':
+			sprintf(buff, "method `%.50s'", ar->name);
+			break;
+		case 't':
+			sprintf(buff, "`%.50s' tag method", ar->name);
+			break;
+		default:
+		{
+			if (*ar->what == 'm')
+				sprintf(buff, "main of %.70s", ar->short_src);
+			else if (*ar->what == 'C')
+				sprintf(buff, "%.70s", ar->short_src);
+			else
+				sprintf(buff, "function <%d:%.70s>", ar->linedefined, ar->short_src);
+			ar->source = NULL;
+		}
+	}
+	bfmeLogMsg574(buff);
+	if (ar->currentline > 0)
+	{
+		sprintf(buff, " at line %d", ar->currentline);
+		bfmeLogMsg574(buff);
+	}
+	if (ar->source)
+	{
+		sprintf(buff, " [%.70s]", ar->short_src);
+		bfmeLogMsg574(buff);
+	}
+	bfmeLogMsg574("\n");
+}
 
 // FUNCTION: BFME2 0x00333CD1 size=369 name=?Rva00333CD1Console@@YAHPAXPAULuaAr@@@Z evidence=?:placeholder
 
@@ -428,6 +527,22 @@ void LuaScriptEngine::LoadScripts(const char *filename)
 // FUNCTION: BFME2 0x00334C9F size=119 name=?ObjectChangeAllegianceFromNonPlayablePlayer@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00334D16 size=72 name=?Rva00334D16@@YAHPAUlua_State@@@Z evidence=?:placeholder
+// Registered as the Lua global ObjectForbidPlayerCommands.
+int ObjectForbidPlayerCommands(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID)
+	{
+		Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+		{
+			AIUpdateInterface *ai = obj->getAI();
+			if (ai != 0)
+				ai->m_allowStateChange = lua_toboolean(state, 2) != 0;
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00334D5E size=129 name=?CurDrawableIsCurrentTargetKindof@@YAHPAUlua_State@@@Z evidence=N:ledger
 int CurDrawableIsCurrentTargetKindof(lua_State *state)
@@ -452,34 +567,276 @@ int CurDrawableIsCurrentTargetKindof(lua_State *state)
 // FUNCTION: BFME2 0x00334DDF size=114 name=?ObjectDescription@LuaScriptEngine@@SAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00334E51 size=115 name=?Rva00334E51@@YAHPAUlua_State@@@Z evidence=?:placeholder
+// Registered as the Lua global ObjectTeamName.
+int ObjectTeamName(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		const Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+		{
+			TeamPrototype *proto = obj->getTeam()->getPrototype();
+			const AsciiString &name = proto == 0 ? AsciiString::TheEmptyString : proto->getName();
+			lua_pushstring(state, name.str());
+			return 1;
+		}
+	}
+	lua_pushnil(state);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x00334EC4 size=106 name=?ObjectPlayerSide@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectPlayerSide(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		const Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+		{
+			lua_pushstring(state, obj->getTeam()->getControllingPlayer()->getSide().str());
+			return 1;
+		}
+	}
+	lua_pushnil(state);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x00334F2E size=125 name=?ObjectCapturingObjectPlayerSide@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00334FAB size=98 name=?ObjectTemplateName@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectTemplateName(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+		{
+			lua_pushstring(state, obj->getTemplate()->getName().str());
+			return 1;
+		}
+	}
+	lua_pushnil(state);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0033500D size=130 name=?ObjectTestModelCondition@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectTestModelCondition(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+		{
+			const char *name = lua_tostring(state, 2);
+			if (name != 0)
+			{
+				int bit = BitFlags<591>::getSingleBitFromName(name);
+				if (bit != -1)
+				{
+					Bool hit = obj->getModelConditionFlags().test(bit) != 0;
+					bfmeGo1039E(state, hit);
+					return 1;
+				}
+			}
+		}
+	}
+	lua_pushnil(state);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0033508F size=187 name=?ObjectTestCanSufferFear@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectTestCanSufferFear(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+	{
+		lua_pushnil(state);
+		return 0;
+	}
+
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj != 0)
+	{
+		Bool canSuffer = true;
+		Real chance = 0.0f;
+		if (obj->rva0028C149(4, &chance, 0))
+		{
+			Real roll = GetGameLogicRandomValue(0, 1, BFME2_LUASCRIPTENGINE_SOURCE, 2138);
+			if (roll > chance)
+				canSuffer = true;
+			else
+				canSuffer = false;
+		}
+
+		AIUpdateInterface *ai = obj->getAI();
+		if (ai != 0 && ai->getCurrentStateID() == 45)
+			canSuffer = false;
+
+		bfmeGo1039E(state, canSuffer);
+	}
+	else
+	{
+		lua_pushnil(state);
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0033514A size=120 name=?bfmeHelper6280@@YAHPAUlua_State@@@Z evidence=N:ledger
+int bfmeHelper6280(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+		{
+			ObjectID otherID = lua_tablesizehint(state, 2);
+			if (otherID != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+			{
+				Object *other = TheGameLogic->findObjectByID(otherID);
+				if (other != 0)
+					obj->rva0028EC68(6, other, 1);
+			}
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x003351C2 size=120 name=?bfmeHelper6320@@YAHPAUlua_State@@@Z evidence=N:ledger
+int bfmeHelper6320(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+		{
+			ObjectID otherID = lua_tablesizehint(state, 2);
+			if (otherID != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+			{
+				Object *other = TheGameLogic->findObjectByID(otherID);
+				if (other != 0)
+					obj->rva0028EC68(4, other, 1);
+			}
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0033523A size=71 name=?ObjectEnterAlertState@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectEnterAlertState(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != 0)
+			obj->rva0028EC68(9, 0, 1);
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00335281 size=118 name=?ObjectEnterUncontrollableCowerState@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectEnterUncontrollableCowerState(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+	{
+		ObjectID otherID = lua_tablesizehint(state, 2);
+		if (otherID != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+		{
+			GameLogic *logic = TheGameLogic;
+			Object *obj = logic->findObjectByID(id);
+			Object *other = logic->findObjectByID(otherID);
+			if (obj != 0 && other != 0)
+				obj->rva0028EC68(5, other, 1);
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x003352F7 size=178 name=?ObjectDoSpecialPower@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003353A9 size=115 name=?ObjectSetDelayedDeath@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectSetDelayedDeath(lua_State *state)
+{
+	if (lua_gettop(state) >= 2)
+	{
+		ObjectID id = lua_tablesizehint(state, 1);
+		if (id != INVALID_ID || lua_type(state, 1) == LUA_TNIL)
+		{
+			Object *obj = TheGameLogic->findObjectByID(id);
+			if (obj != 0)
+			{
+				Bool delayed = lua_toboolean(state, 2) != 0;
+				BodyModuleInterface *body = obj->getBodyModule();
+				if (body != 0)
+					body->rva004C15F7(delayed);
+			}
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0033541C size=186 name=?ObjectCreateAndFireTempWeapon@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003354D6 size=220 name=?ObjectModifyUpgrade@LuaScriptEngine@@SAHPAUlua_State@@_N@Z evidence=N:ledger
+int LuaScriptEngine::ObjectModifyUpgrade(lua_State *state, bool grant)
+{
+	if (lua_gettop(state) < 2)
+		return 0;
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj == 0)
+		return 0;
+	const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(AsciiString(lua_tostring(state, 2)));
+	if (upgrade == 0)
+		return 0;
+	if (upgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER)
+	{
+		Player *player = obj->getControllingPlayer();
+		if (grant)
+			player->addUpgrade(upgrade, UPGRADE_STATUS_COMPLETE, 0);
+		else
+			player->removeUpgrade(upgrade, 0);
+	}
+	else if (grant)
+		obj->giveUpgrade(upgrade);
+	else
+		obj->removeUpgrade(upgrade);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003355B2 size=224 name=?ObjectHasUpgrade@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectHasUpgrade(lua_State *state)
+{
+	if (lua_gettop(state) < 2)
+		return 0;
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+	double result = 0.0;
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj != 0)
+	{
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(AsciiString(lua_tostring(state, 2)));
+		if (upgrade != 0)
+		{
+			if (upgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER && obj->getControllingPlayer()->rva002AB87D(upgrade))
+				result = 1.0;
+			lua_pushnumber(state, result);
+			return 1;
+		}
+	}
+	return 0;
+}
+
 
 // FUNCTION: BFME2 0x00335692 size=14 name=?ObjectGrantUpgrade@@YAHPAUlua_State@@@Z evidence=N:ledger
 int ObjectGrantUpgrade(lua_State *state)
@@ -498,8 +855,42 @@ int ObjectRemoveUpgrade(lua_State *state)
 // FUNCTION: BFME2 0x003357E0 size=113 name=?ObjectSetChanting@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00335851 size=136 name=?ObjectSetFearFactor@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectSetFearFactor(lua_State *state)
+{
+	if (lua_gettop(state) < 2)
+		return 0;
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj == 0)
+		return 0;
+	Int requested = lua_tonumber(state, 2);
+	Int current = (Int)obj->m_1ac;
+	const Int &higher = (requested > current) ? requested : current;
+	obj->m_1ac = (Real)higher;
+	return 1;
+}
+
 
 // FUNCTION: BFME2 0x003358D9 size=113 name=?ObjectSetEnragedState@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectSetEnragedState(lua_State *state)
+{
+	if (lua_gettop(state) < 2)
+		return 0;
+
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj == 0)
+		return 0;
+
+	Bool enraged = lua_toboolean(state, 2) != 0;
+	obj->rva0028EBDA(enraged);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0033594A size=279 name=?ObjectDispatchEvent@@YAHPAUlua_State@@@Z evidence=N:ledger
 

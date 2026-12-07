@@ -6,20 +6,29 @@
 #include "GameLogic/Module/SwayClientUpdate.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "Common/RandomValue.h"
+#include "Common/GameEngine.h"
+#include "Lib/trig.h"
+#include "GameLogic/ScriptEngine.h"
+#include "GameLogic/Object.h"
+#include "GameClient/Drawable.h"
+#include "WWMath/Matrix3D.h"
+
+#define GameClientRandomValueReal(lo, hi) GetGameClientRandomValueReal((lo), (hi), __FILE__, __LINE__)
 // FUNCTION: BFME2 0x004C908B size=79 name=??0SwayClientUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
 SwayClientUpdate::SwayClientUpdate(Thing *thing, const ModuleData *moduleData)
 	: Rva00362EC7(thing, moduleData)
 {
-	m_unk0x20 = -1;
-	m_unk0xC = 0.0f;
-	m_unk0x10 = 0.0f;
-	m_unk0x14 = 0.0f;
-	m_unk0x18 = 0.0f;
-	m_unk0x1C = 0.0f;
-	m_unk0x22 = true;
-	m_unk0x23 = false;
-	m_unk0x24 = 0.0f;
-	m_unk0x28 = 0.0f;
+	m_curVersion = -1;
+	m_curValue = 0.0f;
+	m_curAngle = 0.0f;
+	m_curDelta = 0.0f;
+	m_curAngleLimit = 0.0f;
+	m_leanAngle = 0.0f;
+	m_swaying = true;
+	m_unused = false;
+	m_directionX = 0.0f;
+	m_directionY = 0.0f;
 }
 
 // FUNCTION: BFME2 0x004C90DA size=6 name=?Rva004C90DAGet@@YAHXZ evidence=?:placeholder
@@ -36,8 +45,78 @@ NameKeyType SwayClientUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C9125 size=278 name=?updateSway@SwayClientUpdate@@IAEXXZ evidence=N:ledger
+// Recomputes the per-module sway parameters from the current script breeze.
+// Every module jitters the breeze values by its own random factor so that
+// neighbouring trees do not sway in lock step:
+//   the angle limit scales the breeze intensity,
+//   the angle step covers one breeze period per full cycle,
+//   the lean offsets the resting angle.
+// The factor range is 1 +/- half the breeze randomness; with no randomness
+// the phase is also reset so every module starts from the same point.
+// Finally the breeze direction is expressed relative to the drawable's own
+// heading, so the lean applies along the world direction of the wind rather
+// than the model axes.
+// The version stamp is copied last so clientUpdate can tell when the script
+// changed the breeze and this must run again.
+// It runs on the first client update, and again whenever the script changes
+// the breeze.
+// The random calls draw from the client stream, so they must not
+// touch the logic stream or replays would desynchronise.
+void SwayClientUpdate::updateSway()
+{
+	const BreezeInfo &breeze = TheScriptEngine->m_breeze;
+	if (breeze.m_randomness == 0.0f)
+	{
+		m_curValue = 0.0f;
+	}
+	Real delta = breeze.m_randomness * 0.5f;
+	m_curAngleLimit = breeze.m_intensity * GameClientRandomValueReal(1.0f - delta, 1.0f + delta);
+	m_curDelta = GameClientRandomValueReal(1.0f - delta, 1.0f + delta) / ((Real)TheGameEngine->m_maxFPS * breeze.m_breezePeriod) * (2 * 3.14159265f);
+	m_leanAngle = breeze.m_lean * GameClientRandomValueReal(1.0f - delta, 1.0f + delta);
+	m_curVersion = breeze.m_breezeVersion;
+	Drawable *draw = getDrawable();
+	if (draw)
+	{
+		Real angle = breeze.m_direction - draw->getTransformMatrix()->Get_Z_Rotation();
+		m_directionX = Sin(angle);
+		m_directionY = Cos(angle);
+	}
+}
 
 // FUNCTION: BFME2 0x004C923B size=714 name=?clientUpdate@SwayClientUpdate@@UAEXXZ evidence=N:ledger
+void SwayClientUpdate::clientUpdate()
+{
+	if (!m_swaying)
+		return;
+
+	const BreezeInfo &breeze = TheScriptEngine->m_breeze;
+	Drawable *draw = getDrawable();
+	if (breeze.m_breezeVersion != m_curVersion)
+	{
+		updateSway();
+	}
+	else if (!draw || !draw->m_unk0x43D[4])
+	{
+		return;
+	}
+
+	m_curValue += m_curDelta;
+	if (m_curValue > 2 * 3.14159265f)
+		m_curValue -= 2 * 3.14159265f;
+	Real cosine = Cos(m_curValue);
+	Real targetAngle = cosine * m_curAngleLimit + m_leanAngle;
+	Real deltaAngle = targetAngle - m_curAngle;
+
+	Matrix3D xfrm = *draw->getInstanceMatrix();
+	xfrm.In_Place_Pre_Rotate_X(-deltaAngle * m_directionX);
+	xfrm.In_Place_Pre_Rotate_Y(deltaAngle * m_directionY);
+	draw->setInstanceMatrix(&xfrm, false);
+	m_curAngle = targetAngle;
+
+	Object *obj = draw->getObject();
+	if (obj && (obj->testStatus(OBJECT_STATUS_BURNED) || obj->isEffectivelyDead()))
+		m_swaying = false;
+}
 
 // FUNCTION: BFME2 0x004C9505 size=142 name=?xfer@SwayClientUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
 void SwayClientUpdate::xfer(Xfer *xfer)
@@ -46,15 +125,15 @@ void SwayClientUpdate::xfer(Xfer *xfer)
 	if (!xfer->IsLightCRC())
 	{
 		xfer->Version1();
-		*xfer == m_unk0xC;
-		*xfer == m_unk0x10;
-		*xfer == m_unk0x14;
-		*xfer == m_unk0x18;
-		*xfer == m_unk0x1C;
-		*xfer == m_unk0x20;
-		*xfer == m_unk0x22;
-		*xfer == m_unk0x24;
-		*xfer == m_unk0x28;
+		*xfer == m_curValue;
+		*xfer == m_curAngle;
+		*xfer == m_curDelta;
+		*xfer == m_curAngleLimit;
+		*xfer == m_leanAngle;
+		*xfer == m_curVersion;
+		*xfer == m_swaying;
+		*xfer == m_directionX;
+		*xfer == m_directionY;
 	}
 }
 

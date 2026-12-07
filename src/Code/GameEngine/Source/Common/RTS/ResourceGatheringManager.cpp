@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc- /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc-
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -15,6 +15,7 @@
 #include "Common/ActionManager.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/GameLogic.h"
+#include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/DockUpdate.h"
 #include "GameLogic/Module/SupplyCenterDockUpdate.h"
@@ -46,6 +47,29 @@ static Real computeRelativeCost(Object *queryObject, Object *destObject, Real *p
 }
 
 // FUNCTION: BFME2 0x004F5A67 size=134 name=?rva004F5A67@ResourceGatheringManager@@QAE_NPAVObject@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:Z
+Bool ResourceGatheringManager::rva004F5A67(Object *truck, Coord3D *position)
+{
+	if (truck == NULL || truck->getAI() == NULL)
+		return FALSE;
+
+	SupplyTruckAIInterface *supplyTruckAI = truck->getAI()->getSupplyTruckAIInterface();
+	if (supplyTruckAI == NULL || !supplyTruckAI->getHarvestTrees())
+		return FALSE;
+
+	Coord3D searchFrom;
+	Coord3D preferred;
+	if (supplyTruckAI->getUnknownPosition(&preferred))
+		searchFrom = preferred;
+	else
+		searchFrom = *truck->getPosition();
+
+	Coord3D *treePosition = TheTerrainLogic->rva0027F13C(truck, &searchFrom, supplyTruckAI->getWarehouseScanDistance());
+	if (treePosition == NULL)
+		return FALSE;
+
+	*position = *treePosition;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x004F5AED size=59 name=?removeSupplyCenter@ResourceGatheringManager@@QAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:Z
 void ResourceGatheringManager::removeSupplyCenter(Object *center)

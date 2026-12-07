@@ -7,7 +7,6 @@
 #include "GameClient/WinInstanceData.h"
 // stlport46
 #include <stddef.h>
-#include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowRenderer.h"
 #include "GameClient/GadgetListBox.h"
 #include "GameClient/GadgetComboBox.h"
@@ -15,16 +14,13 @@
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WindowLayout.h"
-#include "GameClient/WinInstanceData.h"
 void GadgetComboBoxSetEnabledTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetDisabledTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetHiliteTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetIMECompositeTextColors(GameWindow *, int, int);
 #include "GameClient/Image.h"
 #include "GameClient/WinDrawData.h"
-#include "Common/UnicodeString.h"
 #include "GameClient/DisplayString.h"
-#include "GameClient/GameWindowRenderer.h"
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/MiscAudio.h"
@@ -309,6 +305,14 @@ void GameWindow::winDrawBorder()
 }
 
 // FUNCTION: BFME2 0x00313D14 size=20 name=?setFlag@Rva004784A0FlagBit@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:Z
+void GameWindow::setFlag(unsigned char on)
+{
+	enum { WIN_STATE_FLAG = 0x00000002 };
+	if (on)
+		m_instData.m_state |= WIN_STATE_FLAG;
+	else
+		m_instData.m_state &= ~WIN_STATE_FLAG;
+}
 
 // FUNCTION: BFME2 0x00313D28 size=23 name=?set@Rva004784D0PairSlot@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:Z
 void GameWindow::set(int x, int y)

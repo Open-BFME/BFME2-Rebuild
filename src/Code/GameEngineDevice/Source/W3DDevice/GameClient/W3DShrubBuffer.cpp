@@ -5,25 +5,90 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "Draft/W3DShrubBuffer.h"
+#include "GameLogic/PartitionManager.h"
+#include "WWMath/FloatToLong.h"
+#include <math.h>
+
+#define REAL_TO_INT_FLOOR(x) (Float_To_Long(floorf(x)))
 // FUNCTION: BFME2 0x000E6EF0 size=216 name=?getPartitionBucket@W3DShrubBuffer@@QAEHPBUFloatPair@@@Z evidence=N:ledger tier=B hypothesis:K
+Int W3DShrubBuffer::getPartitionBucket(const FloatPair *pos)
+{
+	Real x = pos->x;
+	Real y = pos->y;
+	if (x < m_bounds.lo.x) x = m_bounds.lo.x;
+	if (y < m_bounds.lo.y) y = m_bounds.lo.y;
+	if (x > m_bounds.hi.x) x = m_bounds.hi.x;
+	if (y > m_bounds.hi.y) y = m_bounds.hi.y;
+	Int xIndex = REAL_TO_INT_FLOOR((x / (m_bounds.hi.x - m_bounds.lo.x)) * (50 - 0.1f));
+	Int yIndex = REAL_TO_INT_FLOOR((y / (m_bounds.hi.y - m_bounds.lo.y)) * (50 - 0.1f));
+	return yIndex * 50 + xIndex;
+}
 
 // FUNCTION: BFME2 0x000E6FC8 size=27 name=?rva000E6FC8@Rva000E6FC8@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000E6FE3 size=51 name=?rva000E6FE3@Rva000E6FE3@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DShrubBuffer::setShrubsVisible(Bool visible)
+{
+	for (Int i = 0; i < m_numShrubs; i++)
+		m_shrubs[i].visible = visible;
+	m_anythingChanged = true;
+}
 
 // FUNCTION: BFME2 0x000E7016 size=195 name=?rva000E7016@W3DShrubBuffer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000E70D9 size=103 name=?rva000E70D9@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DShrubBuffer::removeShrub(Int id)
+{
+	for (Int i = 0; i < m_numShrubs; i++) {
+		if (m_shrubs[i].id == id) {
+			m_shrubs[i].location = Vector3(0.0f, 0.0f, 0.0f);
+			m_shrubs[i].shrubType = DELETED_SHRUB_TYPE;
+			m_shrubs[i].bounds.Center = Vector3(0.0f, 0.0f, 0.0f);
+			m_shrubs[i].bounds.Radius = 1.0f;
+			m_anythingChanged = true;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000E7140 size=371 name=?rva000E7140@W3DShrubBuffer@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000E72B3 size=283 name=?rva000E72B3@W3DShrubBuffer@@QAEXIPBVCoord3D@@0I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000E73CE size=46 name=?rva000E73CE@Rva000E73CE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+// Marks every shrub for a shroud recompute, as W3DPropBuffer does.
+void W3DShrubBuffer::notifyShroudChanged()
+{
+	for (Int i = 0; i < m_numShrubs; i++)
+		m_shrubs[i].shroudStatus = TheShroudManager ? 0 : 1;
+}
 
 // FUNCTION: BFME2 0x000E7529 size=29 name=?rva000E7529@Rva000E7529@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DShrubBuffer::loadPostProcess()
+{
+	m_needToUpdateTexture = true;
+	m_needToUpdateLights = true;
+	m_anythingChanged = true;
+	m_updateAllKeys = true;
+}
 
 // FUNCTION: BFME2 0x000E7546 size=175 name=?rva000E7546@W3DShrubBuffer@@QAE_NHPAM0PAVCoord2D@@1@Z evidence=?:placeholder tier=B hypothesis:cohesion
+
+Bool W3DShrubBuffer::getShrubInfo(Int index, Vector3 *location, Real *radius, Coord2D *extentLo, Coord2D *extentHi)
+{
+	if (index >= m_numShrubs)
+		return false;
+	Int type = m_shrubs[index].shrubType;
+	if (type < 0 || !m_shrubs[index].visible)
+		return false;
+	if (!m_shrubTypes[type].m_robj || !m_shrubTypes[type].m_usable)
+		return false;
+	*location = m_shrubs[index].location;
+	*radius = m_shrubs[index].scale * 10.0f;
+	*extentLo = m_shrubTypes[type].m_extentLo;
+	*extentHi = m_shrubTypes[type].m_extentHi;
+	return true;
+}
 
 // FUNCTION: BFME2 0x000E75F5 size=195 name=?rva000E75F5@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -34,6 +99,13 @@
 // FUNCTION: BFME2 0x000E7A40 size=196 name=?rva000E7A40@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000E7B04 size=59 name=?rva000E7B04@Rva000E7B04@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DShrubBuffer::updateShrubFades()
+{
+	for (Int i = 0; i < m_numShrubs; i++) {
+		if (m_shrubs[i].shrubType >= 0 && m_shrubs[i].m_robj)
+			updateShrubFade(i);
+	}
+}
 
 // FUNCTION: BFME2 0x000E7B3F size=692 name=?updateTexture@W3DShrubBuffer@@IAEXXZ evidence=N:ledger tier=A
 
@@ -51,6 +123,19 @@
 
 // FUNCTION: BFME2 0x000E90DB size=79 name=?rva000E90DB@W3DShrubBuffer@@QAE_NIH@Z evidence=?:placeholder tier=A
 
+Bool W3DShrubBuffer::startMorphForShrub(UnsignedInt id, Int morphType)
+{
+	if (id == 0)
+		return false;
+	for (Int i = 0; i < m_numShrubs; i++) {
+		if (m_shrubs[i].id == id && !(m_shrubs[i].fadeCount > 0) && m_shrubs[i].m_robj == NULL) {
+			startMorph(i, morphType);
+			return true;
+		}
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x000E912A size=164 name=?rva000E912A@W3DShrubBuffer@@QAEXPBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x000E91CE size=1254 name=?addShrub@W3DShrubBuffer@@QAEXIVCoord3D@@MPBVMatrix3D@@MPBURva000E91CEData@@HABVAsciiString@@3@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
@@ -58,12 +143,25 @@
 // FUNCTION: BFME2 0x000E96B4 size=1272 name=?DoXfer@W3DShrubBuffer@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000E9C0F size=6 name=?name@Rva000E9C0FNamed@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *W3DShrubBuffer::GetSnapshotName() const
+{
+	return "W3DShrubBuffer";
+}
 
 // FUNCTION: BFME2 0x000E9C15 size=8 name=?enable@Rva000E9C15ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DShrubBuffer::setAnythingChanged()
+{
+	m_anythingChanged = true;
+}
 
 // FUNCTION: BFME2 0x000E9C1D size=194 name=??0W3DShrubBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 
 // FUNCTION: BFME2 0x000E9CFB size=29 name=?rva000E9CFB@W3DShrubBuffer@@QAEXABVRva000E3A8D@@@Z evidence=S:strong (vtable-slot|wb-file) tier=B hypothesis:mm1-contiguity-class
+void W3DShrubBuffer::setCullCameras(const std::vector<CameraClass *> &cameras)
+{
+	m_cullCameras = cameras;
+	m_doCull = true;
+}
 
 // FUNCTION: BFME2 0x000E9D18 size=228 name=?rva000E9D18@W3DShrubBuffer@@QAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-neighbour-class

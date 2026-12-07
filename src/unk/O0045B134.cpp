@@ -24,8 +24,11 @@ static const FieldParse s_aimWeaponBehaviorModuleDataFieldParse[] =
 
 
 
-#include "GameLogic/Module/AimWeaponBehavior.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0045B134 size=25 name=??1AimWeaponBehavior@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+AimWeaponBehavior::~AimWeaponBehavior()
+{
+}
 
 // FUNCTION: BFME2 0x0045B14D size=6 name=?name@AimWeaponBehavior@@QBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *AimWeaponBehavior::name() const
@@ -34,6 +37,14 @@ const char *AimWeaponBehavior::name() const
 }
 
 // FUNCTION: BFME2 0x0045B153 size=69 name=?xfer@Rva0045B134@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void AimWeaponBehavior::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	UpdateModule::xfer(xfer);
+	if (!xfer->IsLightCRC())
+		*xfer == m_unk0x20;
+}
 
 // FUNCTION: BFME2 0x0045B198 size=69 name=?getModuleNameKey@AimWeaponBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 NameKeyType AimWeaponBehavior::getModuleNameKey() const
@@ -58,6 +69,11 @@ void AimWeaponBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x0045B226 size=85 name=??0AimWeaponBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
-
+AimWeaponBehavior::AimWeaponBehavior(Thing *thing, const ModuleData *moduleData) :
+	UpdateModule(thing, moduleData),
+	m_unk0x20(false)
+{
+	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+}
 
 // FUNCTION: BFME2 0x0045B297 size=516 name=?update@AimWeaponBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class

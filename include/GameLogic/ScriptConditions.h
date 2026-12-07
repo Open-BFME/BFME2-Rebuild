@@ -64,7 +64,7 @@ protected:	// the map spells slots 15 and 16 protected (MAE)
 	Bool evaluateSpeechHasCompleted(Parameter *pSpeechParm);
 	Bool evaluateAudioHasCompleted(Parameter *pAudioParm);
 	Bool evaluateNamedCreated(Parameter *pUnitParm);
-	unsigned char evaluateTeamCreated(Parameter *pTeamParm);
+	Bool evaluateTeamCreated(Parameter *pTeamParm);
 	Bool evaluateTeamHasObjectStatus(Parameter *pTeamParm, Parameter *pObjectStatus, Bool entireTeam);
 	Bool evaluateTeamOwnedByPlayer(Parameter *pTeamParm, Parameter *pPlayerParm);
 	Bool evaluateSkirmishSupplySourceAttacked(Parameter *pPlayerParm);
@@ -143,6 +143,7 @@ protected:	// the map spells slots 15 and 16 protected (MAE)
 	Bool evaluatePlayerHasNOrFewerBases(Parameter *parm1, Parameter *parm2);
 	Bool evaluateCanBuildAtBase(Parameter *parm1, Parameter *parm2);
 	Bool evaluatePlayerHasKilledKindOfUnits(Parameter *parm1, Parameter *parm2, Parameter *parm3);
+	Bool evaluatePlayerHasNumberObjectsWithModelCondition(Parameter *pPlayerParm, Parameter *pModelConditionParm, Parameter *pComparisonParm, Parameter *pCountParm);
 	Bool evaluatePlayerHasNumberUnitsDistanceFromObject(Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4, Parameter *parm5);
 	Bool evaluatePlayerHasUnitTypeInArea(Condition *pCondition, Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4, Parameter *parm5, Parameter *parm6, Bool flag);
 	Bool evaluatePlayerHasUnitKindInArea(Condition *pCondition, Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4, Parameter *parm5);
@@ -170,12 +171,22 @@ protected:	// the map spells slots 15 and 16 protected (MAE)
 	Bool evaluateNamedReachedWaypointsEnd(Parameter *parm1, Parameter *parm2);
 	Bool evaluateTeamReachedWaypointsEnd(Parameter *parm1, Parameter *parm2);
 	Bool evaluateNamedSelected(Condition *pCondition, Parameter *parm1);
+	Bool rva003E6BC5(Condition *pCondition, Parameter *pTypeParm);
+	Bool rva003E8D01(Parameter *pTeamParm, Parameter *pComparisonParm, Parameter *pPercentParm);
+	Bool rva003EA12A(Parameter *pUnitParm);
+	Bool rva003EA228(Parameter *pTeamParm, Bool failingMemberWins);
+	Bool rva003E51D9(Parameter *pTypeParm, Parameter *pBaseParm);
+	Bool rva003E7F3A(Parameter *pUnitParm, Parameter *pLevelParm);
+public:
+	Bool rva003E5CB1(Parameter *pUnitParm, Parameter *pPlayerParm);
+	Bool rva003E83AF(Parameter *pTeamParm, Parameter *pPlayerParm);
+protected:
 	Bool evaluatePlayerUnitCondition(Condition *pCondition, Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4);
 	Bool evaluateHasDelayedCarryoverUnitOfType(const AsciiString &name, Parameter *parm1);
 
 public:
-	Bool evaluateEnemySighted(const AsciiString &name, Parameter *parm1, Parameter *parm2);
-	Bool evaluateTypeSighted(const AsciiString &name, Parameter *parm1, Parameter *parm2);
+	Bool evaluateEnemySighted(Parameter *p0, Parameter *p1, Parameter *p2);
+	Bool evaluateTypeSighted(Parameter *p0, Parameter *p1, Parameter *p2);
 	Bool evaluateSkirmishSuppliesWithinDistancePerimeter(Parameter *parm1, Parameter *parm2, Parameter *parm3, Parameter *parm4);
 	Bool evaluateIsNumOfUnitsBelongingToPlayerNearEvaEventLastPlayedLocationComparisonInt(Parameter *parm1, Real value, const AsciiString *name, Int value3, Int value4);
 protected:
@@ -185,6 +196,19 @@ protected:
   Bool evaluatePlayerRankLevelComparison(Parameter *pPlayerParm, Parameter *pComparisonParm, Parameter *pValueParm);	// 0x003E52EB
 protected:
   Bool evaluateNumPlayersInGame(Parameter *pComparisonParm, Parameter *pValueParm);
+	// Rows the condition dispatcher calls; placeholder-named rows with no body yet.
+	Bool rva003E59B0(Parameter *p0, Parameter *p1, Parameter *p2, Bool flag);
+	Bool rva003E5D95(Parameter *p0, Parameter *p1);
+	Bool rva003E63CD(Condition *pCondition, Parameter *p0, Parameter *p1, Parameter *p2);
+	Bool rva003E6835(Parameter *p0, Parameter *p1, Parameter *p2);
+	Bool rva003E6ED0(Parameter *p0, Parameter *p1, Parameter *p2, Bool entered, Bool partial);
+	Bool rva003E86A3(Parameter *p0, Parameter *p1, Parameter *p2);
+	Bool rva003E8785(Parameter *p0, Parameter *p1, Parameter *p2);
+	Bool rva003E8863(Parameter *p0, Parameter *p1, Parameter *p2, Parameter *p3);
+	Bool rva003E8B47(Parameter *p0, Parameter *p1);
+	Bool rva003E8C24(Parameter *p0, Parameter *p1);
+	Bool rva003E8E23(Parameter *p0, Parameter *p1, Parameter *p2, Parameter *p3);
+
 };
 // SIZE 0xC
 typedef char ScriptConditionsSize[(sizeof(ScriptConditions) == 0xC) ? 1 : -1];

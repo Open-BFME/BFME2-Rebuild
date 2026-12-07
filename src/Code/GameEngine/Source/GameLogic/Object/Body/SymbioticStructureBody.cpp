@@ -12,6 +12,7 @@
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/FXList.h"
 #include "GameLogic/Module/ActiveBodyModuleData.h"
+#include "GameLogic/Module/SymbioticStructuresBodyModuleData.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
@@ -52,6 +53,13 @@ NameKeyType SymbioticStructuresBody::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C0AF1 size=83 name=??0SymbioticStructuresBody@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+SymbioticStructuresBody::SymbioticStructuresBody(Thing *thing, const ModuleData *moduleData)
+	: ActiveBody(thing, moduleData)
+{
+	m_hostId = INVALID_ID;
+	m_hostBody = 0;
+	m_fallbackArmorSetFlags.clear();
+}
 
 // FUNCTION: BFME2 0x004C0B60 size=3 name=?rva004C0B60@SymbioticStructuresBody@@UAEXURva004C0B60Arg@@@Z evidence=?:placeholder tier=A
 
@@ -212,6 +220,10 @@ unsigned int SymbioticStructuresBody::getLastHealingTimestamp() const
 }
 
 // FUNCTION: BFME2 0x004C0FB5 size=81 name=?rva004C0FB5@Rva004C0FB5@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+Coord2D SymbioticStructuresBody::getGrabOffset()
+{
+	return connectToHostBody() ? m_hostBody->getGrabOffset() : Coord2D(0.0f, 0.0f);
+}
 
 // FUNCTION: BFME2 0x004C1006 size=34 name=?bfmeGoDHC@BfmeThingDHC@@QAEHXZ evidence=N:ledger tier=A
 ObjectID SymbioticStructuresBody::getAndClearLastAttacker()
@@ -262,6 +274,30 @@ unsigned char SymbioticStructuresBody::isIndestructible() const
 }
 
 // FUNCTION: BFME2 0x004C1170 size=171 name=?loadPostProcess@SymbioticStructuresBody@@MAEXXZ evidence=N:ledger tier=A
+void SymbioticStructuresBody::loadPostProcess()
+{
+	Object *object = m_object;
+	if (object)
+	{
+		const ModuleData *moduleData = getModuleData();
+		const SymbioticStructuresBodyModuleData *data = static_cast<const SymbioticStructuresBodyModuleData *>(moduleData);
+		Object *candidate = TheGameLogic->getFirstObject();
+		AsciiString name;
+		for (; candidate; candidate = candidate->getNextObject())
+		{
+			name = candidate->m_name;
+			if (name.compare(data->m_symbiote) == 0)
+			{
+				object->setTransformMatrix(candidate->getTransformMatrix());
+				m_hostId = candidate->getID();
+				refreshHostDrawables();
+				break;
+			}
+		}
+		synchronizeHostDamageState();
+		refreshHostDrawables();
+	}
+}
 
 // FUNCTION: BFME2 0x004C121B size=33 name=?rva004C121B@SymbioticStructuresBody@@UAEXPAX@Z evidence=?:placeholder tier=A
 void SymbioticStructuresBody::rvaSlot39(BodyDamageType state)

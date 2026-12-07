@@ -20,6 +20,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class ShadowBase;
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char PartTheHeavensUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -28,6 +29,7 @@ class PartTheHeavensUpdate : public UpdateModule
 {
 public:
 	PartTheHeavensUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~PartTheHeavensUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004ACBB3)
@@ -43,7 +45,7 @@ private:
 
 public:
 	UnsignedInt m_unk0x20;                         // +0x20; xfer UnsignedInt
-	UnsignedInt m_unk0x24;							// +0x24: the constructor 0x004AC998 zeroes it (a dword store)
+	ShadowBase *m_shadow;                          // +0x24: released by the destructor; the constructor clears it
 };
 // SIZE 0x28
 typedef char PartTheHeavensUpdate_size[(sizeof(PartTheHeavensUpdate) == 0x28) ? 1 : -1];

@@ -2,10 +2,13 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class Rva0056616B {
 public:
-  virtual void vfunc_0x00(); // slot=0x0 target=0x0052D6A2 mangled=??_GRva0056616B@@UAEPAXI@Z
+  explicit Rva0056616B(const AsciiString &name);
+  virtual ~Rva0056616B();
+  unsigned char m_unk0x04[0xB4];
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

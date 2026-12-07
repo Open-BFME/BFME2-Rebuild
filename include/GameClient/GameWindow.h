@@ -77,8 +77,10 @@ public:
     int winGetPosition(int *,int *);
     int winSetPosition(int,int);
     int winGetCursorPosition(int *,int *);
+    void setFlag(unsigned char);               // 0x00313D14 (the ledger's name; sets or clears a bit of m_instData.m_state)
     void set(int,int);                         // 0x00313D28 (the ledger's name; stores m_instData.m_imageOffset)
     void get(int *,int *);                     // 0x00313D3F (the ledger's name; reads it back unless either pointer is null)
+    int get() const;                           // 0x005C4AED (the ledger's name; reads m_instData.m_state)
     int winBringToTop();
     int winActivate();
     bool winIsHidden();
@@ -87,6 +89,7 @@ public:
     unsigned int winClearStatus(unsigned int);
     int winSetWindowId(int);
     int winSetInstanceData(WinInstanceData *);
+    int winDefaultDraw(WinInstanceData *); // 0x0009DC32
     GameFont *winGetFont();
     void winSetUserData(void *);
     int winSetInputFunc(GameWindowInputFunc);

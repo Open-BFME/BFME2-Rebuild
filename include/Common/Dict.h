@@ -65,6 +65,7 @@ public:
 	Int getInt(Int key, Bool *exists = 0) const;		// 0x003131CA
 	float getReal(Int key, Bool *exists = 0) const;		// 0x003131FC
 	DataType getType(Int key) const;					// 0x0031317C
+	Bool known(NameKeyType key, DataType d) const;
 	// 0x00306BA9, 0x00306BCD: out-of-line copies in DataChunk's unit; the pair count is read inline (m_used).
 	UnsignedShort getPairCount() const { return m_data ? m_data->m_used : 0; }
 	NameKeyType getNthKey(Int index) const;
@@ -105,20 +106,5 @@ private:
 	DictPayload *m_data;								// 0x00
 };
 // SIZE 0x04
-
-
-inline NameKeyType Dict::getNthKey(Int index) const
-{
-	if (m_data && index >= 0 && index < m_data->m_used)
-		return (NameKeyType)(m_data->m_pairs[index].m_nameAndType >> 8);
-	return (NameKeyType)0;
-}
-
-inline Dict::DataType Dict::getNthType(Int index) const
-{
-	if (m_data && index >= 0 && index < m_data->m_used)
-		return (DataType)(m_data->m_pairs[index].m_nameAndType & 0xff);
-	return DICT_NONE;
-}
 
 #endif

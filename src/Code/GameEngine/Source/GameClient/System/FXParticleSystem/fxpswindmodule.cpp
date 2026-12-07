@@ -5,7 +5,37 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "Common/Xfer.h"
+#include "Draft/FXParticleSystem/WindModuleInfo.h"
+
 // FUNCTION: BFME2 0x003A547E size=226 name=?DoXfer@WindModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+
+void XferWindMotion(Xfer *xfer, int *value);
+
+void FXParticleSystem::WindModuleInfo::DoXfer(Xfer &xfer)
+{
+	if (!xfer.IsLightCRC())
+	{
+		xfer.Version1();
+		XferWindMotion(&xfer, &m_windMotion);
+		xfer == m_reals[0];
+		xfer == m_reals[1];
+		xfer == m_reals[2];
+		xfer == m_reals[3];
+		xfer == m_reals[4];
+		xfer == m_reals[5];
+		xfer == m_reals[6];
+		xfer == m_reals[7];
+		xfer == m_reals[8];
+		xfer == m_reals[9];
+		xfer == m_reals[10];
+		xfer == m_reals[11];
+		xfer == m_reals[12];
+		xfer == m_flag;
+		xfer == m_extraA;
+		xfer == m_extraB;
+	}
+}
 // FUNCTION: BFME2 0x003A5572 size=485 name=?Rva003A5572@Rva003AED3E@@UAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003A5757 size=28 name=?rva003A5757@Rva003A5757@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=A

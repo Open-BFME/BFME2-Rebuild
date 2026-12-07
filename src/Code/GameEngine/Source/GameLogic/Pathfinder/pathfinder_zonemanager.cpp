@@ -7,11 +7,71 @@ void rva_53229d_copy_unsigned_short(unsigned short *dst, unsigned short *src);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 #include "GameLogic/PathfindZoneManager.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x00530FAE size=23 name=?rva00530FAE@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00530FC5 size=67 name=?rva00530FC5@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00531008 size=57 name=?SetBit@BooleanBitmapSet@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+void BooleanBitmapSet::SetBit(int bit)
+{
+	unsigned int word = (unsigned int)bit >> 5;
+	m_bits[word] |= 1 << (bit & 31);
+	m_summaryBits[word >> 5] |= 1 << (word & 31);
+}
+
 // FUNCTION: BFME2 0x00531041 size=9 name=?rva00531041@Rva00531041@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0053104A size=153 name=?DoEnum@BooleanBitmapSet@@QAE_NPAH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+bool BooleanBitmapSet::DoEnum(int *out)
+{
+	while (m_curBitDiv32 < m_numBitsDiv32)
+	{
+		unsigned int summary = m_summaryBits[m_curBitDiv32 >> 5];
+		if (summary != 0)
+		{
+			unsigned int shifted = summary >> (m_curBitDiv32 & 31);
+			if (shifted != 0)
+			{
+				while ((shifted & 1) == 0)
+				{
+					shifted >>= 1;
+					++m_curBitDiv32;
+				}
+				unsigned int word = m_bits[m_curBitDiv32] >> m_curBit;
+				while (true)
+				{
+					if (word == 0)
+					{
+						m_curBit = 0;
+						++m_curBitDiv32;
+						break;
+					}
+					if (word & 1)
+					{
+						*out = (m_curBitDiv32 << 5) + m_curBit;
+						if (++m_curBit == 32)
+						{
+							m_curBit = 0;
+							++m_curBitDiv32;
+						}
+						return true;
+					}
+					word >>= 1;
+					++m_curBit;
+				}
+				continue;
+			}
+			else
+			{
+				m_curBitDiv32 = (m_curBitDiv32 + 31) & ~31u;
+			}
+		}
+		else
+		{
+			m_curBitDiv32 += 32;
+		}
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x005310E3 size=30 name=?rva005310E3@Rva005310E3@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00531101 size=10 name=?rva00531101@Rva00527D7E@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0053110B size=8 name=?isPositive@Rva0053110BFields@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -52,6 +112,31 @@ Int ZoneBlock::getPortal(Int index)
 // FUNCTION: BFME2 0x00531196 size=159 name=?rva00531196@Rva00531196@@QAEXPAI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053123A size=132 name=?GetCollapseIndex@PathfindZoneManager@@SAHABUPathfindZoneParams@@@Z evidence=N:ledger tier=B hypothesis:K
+Int PathfindZoneManager::GetCollapseIndex(const PathfindZoneParams &par)
+{
+	Int surfaces = par.m_acceptableSurfaces;
+	Int r;
+	if ((surfaces & 0x01) && (surfaces & 0x10) && (surfaces & 0x02) && (surfaces & 0x80) && (surfaces & 0x20) && (surfaces & 0x40))
+		return 5;
+	switch (surfaces & 0x87)
+	{
+	case 0x00: r = -666; break;
+	case 0x04: r = 0; break;
+	case 0x82: r = 4; break;
+	case 0x02: r = 0; break;
+	default: r = -666; break;
+	case 0x87: r = -1; break;
+	case 0x05: r = 1; break;
+	case 0x80: r = 0; break;
+	case 0x83: r = 2; break;
+	case 0x06: r = -666; break;
+	case 0x01:
+		if (par.m_0C) { r = 6; break; }
+		r = (surfaces & 0x10) ? 3 : 0; break;
+	}
+	return r;
+}
+
 
 // FUNCTION: BFME2 0x005312BE size=66 name=?rva005312BE@PathfindZoneManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void PathfindZoneManager::clearPassableFlags()
@@ -70,7 +155,27 @@ void PathfindZoneManager::setAllPassable()
 }
 
 // FUNCTION: BFME2 0x00531342 size=239 name=?MarkDirty@PathfindZoneManager@@QAEXPAURva005312BERect@@@Z evidence=N:ledger tier=B hypothesis:K
-
+void PathfindZoneManager::MarkDirty(IRegion2D *cells)
+{
+	if (cells->hi.x < cells->lo.x || cells->hi.y < cells->lo.y)
+		return;
+	if (cells->hi.x < 0 || cells->hi.y < 0)
+		return;
+	if (cells->lo.x >= m_zoneBlockExtent.x * ZONE_BLOCK_SIZE || cells->lo.y >= m_zoneBlockExtent.y * ZONE_BLOCK_SIZE)
+		return;
+	m_dirty = true;
+	Int loX = cells->lo.x < 0 ? 0 : cells->lo.x / ZONE_BLOCK_SIZE;
+	Int loY = cells->lo.y < 0 ? 0 : cells->lo.y / ZONE_BLOCK_SIZE;
+	Int hiX = cells->hi.x / ZONE_BLOCK_SIZE;
+	Int hiY = cells->hi.y / ZONE_BLOCK_SIZE;
+	if (hiX >= m_zoneBlockExtent.x)
+		hiX = m_zoneBlockExtent.x - 1;
+	if (hiY >= m_zoneBlockExtent.y)
+		hiY = m_zoneBlockExtent.y - 1;
+	for (Int i = loX; i <= hiX; ++i)
+		for (Int j = loY; j <= hiY; ++j)
+			m_zoneBlocks[i][j].m_dirty = true;
+}
 // FUNCTION: BFME2 0x00531431 size=80 name=?MarkDirty@PathfindZoneManager@@QAEXHH@Z evidence=N:ledger tier=A
 void PathfindZoneManager::MarkDirty(Int cellX, Int cellY)
 {
@@ -161,12 +266,103 @@ Int PathfindZoneManager::GetPortal(Int cellX, Int cellY, Int index)
 // FUNCTION: BFME2 0x00531720 size=55 name=?rva00531720@PathfindZoneManager@@QAEEII@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531757 size=128 name=?CouldBeInEquivSet@PathfindZoneManager@@QAE_NII@Z evidence=N:ledger tier=B hypothesis:Z
+Bool PathfindZoneManager::CouldBeInEquivSet(UnsignedInt equivalent, UnsignedInt zone)
+{
+	CellType *zoneCell = m_cells + zone;
+	switch (equivalent)
+	{
+	case 0:
+		break;
+	case 1:
+		if (zoneCell->type != 0 && zoneCell->type != 2) return false;
+		break;
+	case 2:
+		if (zoneCell->type != 0 && zoneCell->type != 7 && zoneCell->type != 1) return false;
+		break;
+	case 4:
+		if (zoneCell->type != 7 && zoneCell->type != 1) return false;
+		break;
+	case 3:
+		if (zoneCell->type != 0 && zoneCell->type != 3) return false;
+		break;
+	case 6:
+		if (zoneCell->type != 0 && zoneCell->type != 3 && zoneCell->type != 4) return false;
+		if (zoneCell->type == 4 && !zoneCell->bridge) return false;
+		break;
+	case 5:
+		if (zoneCell->type != 2) return false;
+		break;
+	}
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x005317D7 size=260 name=?InEquivSet@PathfindZoneManager@@QAE_NIII@Z evidence=N:ledger tier=B hypothesis:Z
+Bool PathfindZoneManager::InEquivSet(UnsignedInt equivalent, UnsignedInt first, UnsignedInt second)
+{
+	CellType *firstCell = m_cells + first;
+	CellType *zoneCell = m_cells + second;
+	if (firstCell->type == zoneCell->type)
+	{
+		if (firstCell->id == zoneCell->id || firstCell->id == zoneCell->secondary || firstCell->secondary == zoneCell->id || (firstCell->secondary == 16 && zoneCell->secondary == 16))
+			return true;
+	}
+	switch (equivalent)
+	{
+	case 0:
+		return false;
+	case 1:
+		if (firstCell->id != zoneCell->id) return false;
+		if (zoneCell->type != 0 && zoneCell->type != 2) return false;
+		break;
+	case 2:
+		if (firstCell->id != zoneCell->id) return false;
+		if (zoneCell->type != 0 && zoneCell->type != 7 && zoneCell->type != 1) return false;
+		break;
+	case 4:
+		if (firstCell->id != zoneCell->id) return false;
+		if (zoneCell->type != 7 && zoneCell->type != 1) return false;
+		break;
+	case 3:
+		if (firstCell->id != zoneCell->id) return false;
+		if (zoneCell->type != 0 && zoneCell->type != 3) return false;
+		break;
+	case 6:
+		if (firstCell->id != zoneCell->id) return false;
+		if (zoneCell->type != 0 && zoneCell->type != 3 && zoneCell->type != 4) return false;
+		if (zoneCell->type == 4 && !zoneCell->bridge) return false;
+		break;
+	case 5:
+		if (zoneCell->type != 2) return false;
+		break;
+	}
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x005318DB size=157 name=?rva005318DB@Rva002E99F9Sub460@@QAE_NPAX00@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531978 size=204 name=?DoXfer@CellType@PathfindZoneManager@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:Z
+void PathfindZoneManager::CellType::DoXfer(Xfer *xfer)
+{
+	if (xfer->IsCRC())
+	{
+		UnsignedShort typeValue = type;
+		*xfer == typeValue;
+		UnsignedShort idValue = id;
+		*xfer == idValue;
+		UnsignedShort secondaryValue = secondary;
+		*xfer == secondaryValue;
+		UnsignedShort unk15Value = m_unk15;
+		*xfer == unk15Value;
+		UnsignedShort unk16Value = m_unk16;
+		*xfer == unk16Value;
+		UnsignedShort unk17Value = m_unk17;
+		*xfer == unk17Value;
+		UnsignedShort bridgeValue = bridge;
+		*xfer == bridgeValue;
+	}
+}
 
 // FUNCTION: BFME2 0x00531A44 size=79 name=?rva00531A44@Rva00531A44@@QAEAAV1@G@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -219,12 +415,28 @@ Int PathfindZoneManager::GetPortal(Int cellX, Int cellY, Int index)
 // FUNCTION: BFME2 0x00531ED3 size=35 name=?rva00531ED3@Rva00531ED3@@QAEGG@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531EF6 size=6 name=?Rva00531EF6@@YAHG@Z evidence=?:placeholder tier=B hypothesis:Z
+Int ZoneIdToInt(unsigned short zoneID)
+{
+	return zoneID;
+}
 
 // FUNCTION: BFME2 0x00531EFC size=15 name=?Rva00531EFC@@YA_NGG@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneIdLess(unsigned short left, unsigned short right)
+{
+	return left < right;
+}
 
 // FUNCTION: BFME2 0x00531F0B size=12 name=?Rva00531F0B@@YA_NHHEE@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneByteRangeValid(Int unusedX, Int unusedY, UnsignedByte low, UnsignedByte high)
+{
+	return high >= low;
+}
 
 // FUNCTION: BFME2 0x00531F17 size=14 name=?Rva00531F17@@YA_NGG@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ZoneIdLessEqual(unsigned short left, unsigned short right)
+{
+	return left <= right;
+}
 
 // FUNCTION: BFME2 0x00531F25 size=23 name=?rva_192000_swap_unsigned_short@@YAXPAG0@Z evidence=N:ledger tier=B hypothesis:Z
 void rva_192000_swap_unsigned_short(unsigned short *left, unsigned short *right)
@@ -245,6 +457,16 @@ void rva_192000_swap_unsigned_short(unsigned short *left, unsigned short *right)
 // FUNCTION: BFME2 0x00532041 size=40 name=?rva00532041@Rva002E99F9Sub460@@QAEGHHHPAPAURva00532041Record@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00532069 size=88 name=?rva00532069@PathfindZoneManager@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool PathfindZoneManager::hasZoneChanged(Int cellX, Int cellY)
+{
+	if (cellX < 0 || cellY < 0)
+		return false;
+	Int blockX = cellX / ZONE_BLOCK_SIZE;
+	Int blockY = cellY / ZONE_BLOCK_SIZE;
+	if (blockX >= m_zoneBlockExtent.x || blockY >= m_zoneBlockExtent.y)
+		return false;
+	return m_zoneBlocks[blockX][blockY].m_zones.differ();
+}
 
 // FUNCTION: BFME2 0x005320C1 size=67 name=?rva005320C1@Rva00531E74@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 

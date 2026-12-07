@@ -5,6 +5,12 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
+
+#include "GameClient/AptPlayer.h"
+#include "GameClient/StrategicHUD.h"
+
+using namespace StrategicHUD;
+
 // FUNCTION: BFME2 0x0042C1BC size=35 name=?reset@Rva0042C1BC@@QAEXPAVRva0057417E@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042C1F9 size=65 name=?rva0042C1F9@Rva0042C1F9@@QAEPAV1@UHolder0042C1F9@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -48,42 +54,115 @@
 // FUNCTION: BFME2 0x0042D474 size=12 name=?get@Rva0042D474MovLeaNegSbbField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D4A3 size=16 name=?OnClosed@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnClosed(const char *)
+{
+	if (m_state == STATE_FADING_OUT)
+		m_state = STATE_CLOSED;
+}
 
 // FUNCTION: BFME2 0x0042D577 size=84 name=?rva0042D577@Impl@HUD@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D5D6 size=7 name=?rva0042D5D6@HUD@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D5DD size=85 name=?Show@HUD@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HUD::Show()
+{
+	Impl *impl = m_impl;
+	switch (impl->m_state)
+	{
+	case Impl::STATE_HIDDEN:
+		g_bfmeAptWindowManager->ShowLevel(impl->m_level);
+		m_impl->m_state = Impl::STATE_SHOWN;
+		break;
+	case Impl::STATE_FADING_OUT:
+	case Impl::STATE_CLOSED:
+		AptInvokeLevelMethod(g_bfmeAptWindowManager, impl->m_level, "SetState", "_fadeIn");
+		m_impl->m_state = Impl::STATE_FADING_IN;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x0042D632 size=74 name=?FadeOut@HUD@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HUD::FadeOut()
+{
+	Impl *impl = m_impl;
+	switch (impl->m_state)
+	{
+	case Impl::STATE_SHOWN:
+		g_bfmeAptWindowManager->HideLevel(impl->m_level);
+		m_impl->m_state = Impl::STATE_HIDDEN;
+		break;
+	case Impl::STATE_FADING_IN:
+		AptInvokeLevelMethod(g_bfmeAptWindowManager, impl->m_level, "SetState", "_fadeOut");
+		m_impl->m_state = Impl::STATE_FADING_OUT;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x0042D67C size=27 name=?rva0042D67C@Rva0042D67C@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int HUD::IsVisible() const
+{
+	int state = m_impl->m_state;
+	return state == Impl::STATE_SHOWN || state == Impl::STATE_FADING_IN || state == Impl::STATE_FADING_OUT;
+}
 
 // FUNCTION: BFME2 0x0042D697 size=6 name=?get@Rva0042D697PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+ChecklistUIImpl *HUD::GetChecklist() const
+{
+	return m_impl->m_checklist.get();
+}
 
 // FUNCTION: BFME2 0x0042D69D size=17 name=?get@Rva0042D69DPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6AE size=6 name=?get@Rva0042D6AEPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+EndTurnButtonImpl *HUD::GetEndTurnButton() const
+{
+	return m_impl->m_endTurnButton.get();
+}
 
 // FUNCTION: BFME2 0x0042D6B4 size=6 name=?get@Rva0042D6B4PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+InGameHelpBoxMovieClip *HUD::GetHelpBox() const
+{
+	return m_impl->m_helpBox;
+}
 
 // FUNCTION: BFME2 0x0042D6BA size=6 name=?get@Rva0042D6BAPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+AptLoadMovieFrame *HUD::GetLoadDialogFrame() const
+{
+	return m_impl->m_loadDialogFrame;
+}
 
 // FUNCTION: BFME2 0x0042D6C0 size=6 name=?get@Rva0042D6C0PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Rva0057C04F *HUD::GetNewTurnIndicator() const
+{
+	return m_impl->m_newTurnIndicator.get();
+}
 
 // FUNCTION: BFME2 0x0042D6C6 size=16 name=?get@Rva0042D6C6PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6D6 size=16 name=?get@Rva0042D6D6PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6E6 size=6 name=?get@Rva0042D6E6PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Rva00577DE1OwningCell *HUD::GetRadialMenuStage() const
+{
+	return m_impl->m_radialMenuStage.get();
+}
 
 // FUNCTION: BFME2 0x0042D6EC size=17 name=?rva0042D6EC@HUD@StrategicHUD@@QAEPAVPalantir@2@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D6FD size=6 name=?get@Rva0042D6FDPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+SelectionDetailsUIImpl *HUD::GetSelectionDetails() const
+{
+	return m_impl->m_selectionDetails.get();
+}
 
 // FUNCTION: BFME2 0x0042D703 size=17 name=?get@Rva0042D703PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D714 size=6 name=?get@Rva0042D714PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+StatsDisplayImpl *HUD::GetStatsDisplay() const
+{
+	return m_impl->m_statsDisplay.get();
+}
 
 // FUNCTION: BFME2 0x0042D71A size=15 name=?get@Rva0042D71A@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -116,10 +195,18 @@
 // FUNCTION: BFME2 0x0042D9E3 size=148 name=?OnChecklistLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DA77 size=11 name=?OnChecklistUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnChecklistUnloaded(const char *)
+{
+	m_checklist.clear();
+}
 
 // FUNCTION: BFME2 0x0042DA82 size=148 name=?OnEndTurnButtonLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DB16 size=11 name=?OnEndTurnButtonUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnEndTurnButtonUnloaded(const char *)
+{
+	m_endTurnButton.clear();
+}
 
 // FUNCTION: BFME2 0x0042DB21 size=184 name=?OnHelpBoxLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -130,22 +217,42 @@
 // FUNCTION: BFME2 0x0042DC98 size=148 name=?OnNewTurnIndicatorLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DD2C size=11 name=?OnNewTurnIndicatorUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnNewTurnIndicatorUnloaded(const char *)
+{
+	m_newTurnIndicator.clear();
+}
 
 // FUNCTION: BFME2 0x0042DD37 size=148 name=?OnRadialMenuStageLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DDCB size=11 name=?OnRadialMenuStageUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnRadialMenuStageUnloaded(const char *)
+{
+	m_radialMenuStage.clear();
+}
 
 // FUNCTION: BFME2 0x0042DDD6 size=167 name=?OnPalantirLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DE7D size=11 name=?OnPalantirUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnPalantirUnloaded(const char *)
+{
+	m_palantir.clear();
+}
 
 // FUNCTION: BFME2 0x0042DE88 size=148 name=?OnSelectionDetailsLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DF1C size=11 name=?OnSelectionDetailsUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnSelectionDetailsUnloaded(const char *)
+{
+	m_selectionDetails.clear();
+}
 
 // FUNCTION: BFME2 0x0042DF27 size=167 name=?OnStatsDisplayLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DFCE size=11 name=?OnStatsDisplayUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnStatsDisplayUnloaded(const char *)
+{
+	m_statsDisplay.clear();
+}
 
 // FUNCTION: BFME2 0x0042DFF5 size=26 name=?clear@Rva0042DFF5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

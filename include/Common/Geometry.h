@@ -11,6 +11,7 @@
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/Coord3DBase.h"
+#include "Common/Snapshot.h"
 #include <vector>
 
 class INI;
@@ -62,12 +63,28 @@ public:
 	}
 };
 
-class GeometryInfo
+// The element of the second record vector of a GeometryInfo (+0x38); its element is 0x10 bytes with the name destroyed by the vector destructor.
+struct GeometryRecord
+{
+	Real m_unk0x00[3];
+	AsciiString m_name;										// 0x0C
+};
+
+class GeometryInfo : public Snapshot
 {
 public:
+	GeometryInfo();
+	GeometryInfo(GeometryType type, Bool isSmall, Real height, Real majorRadius, Real minorRadius);
+	// The destructor is compiler-generated: it destroys the record vector, then the shape vector.
+	virtual const char *GetSnapshotName() const;		// returns "GeometryInfo"
+	// Stores the type, small flag and the three extents, then refreshes the bounds.
+	void set(GeometryType type, Bool isSmall, Real height, Real majorRadius, Real minorRadius);
 	Real getMaxHeightAbovePosition() const;				// 0x006BD7C0
 	// 0x006BEB00 (map ?bfmeOneCNG@GeometryInfo@@QAEXPAX@Z; Object::setGeometryInfoZ 0x0028ABFC passes the new height as a float): Zero Hour's name.
 	void setMaxHeightAbovePosition(Real z);
+	// Store the radius into the first shape (when there is one), then refresh the bounds.
+	void setFirstShapeMajorRadius(Real radius);
+	void setFirstShapeMinorRadius(Real radius);
 	// 0x006BE160: whether the default shadow texture is the plural "shadows" (ThingTemplate::validate 0x0033B4CD).
 	Bool usePluralShadowName() const;
 	// 0x006BE4C0: the lowest and highest pitch from a point of this geometry to a point of the other
@@ -103,11 +120,14 @@ public:
 	void setShapesActiveExcept(const AsciiString &name, Bool active);
 	// 0x006BF3C0: sets the named shape on or off (GateOpenAndCloseBehavior 0x0049924B, 0x004992D5; the map still spells the class BfmeObjF9).
 	void setFlag(const AsciiString &name, char flag);
+	// 0x006BE560: sets the enable flag of the shape at an index (nothing happens for an index outside the list).
+	void setFlag(Int index, char flag);
 	Int getNumShapes() const { return (Int)m_shapes.size(); }
 
-	UnsignedByte m_unk0x00[4];							// 0x00 vtable pointer (DoXfer 0x006C0030 is virtual)
 	Bool m_isSmall;										// 0x04 (parseGeometryIsSmall)
-	UnsignedByte m_unk0x05[0x10 - 5];
+	UnsignedByte m_unk0x05[3];
+	Real m_unk0x08;										// 0x08 cleared by the constructor before set
+	Real m_unk0x0C;										// 0x0C same
 	Real m_majorRadius;									// 0x10 calcBoundingStuff 0x006BE700 starts it at 0.01 and raises it to each enabled shape's circle radius
 	Real m_minorRadius;									// 0x14 (Object +0xBC): the bounding sphere radius; BattlePlanUpdate::createVisionObject 0x00497A4B passes it to setShroudClearingRange, isIntersectedByLineSegment 0x006BD780 tests against it
 	Coord3DBase m_center;								// 0x18 the middle of the shapes' bounding box (calcBoundingStuff); calcPitches 0x006BE4C0 adds the position to it
@@ -117,12 +137,22 @@ public:
 	// 0x004BE8BD reads Object +0xD4). Evidence: the INI parsers 0x006BD590 / 0x006BEA60 take size() as (end - begin) / 36 and then
 	// back() through a second load of end, which compiles to retail's bytes only with a real vector.
 	_STL::vector<GeometryShape> m_shapes;
-	UnsignedByte m_unk0x38[0x5C - 0x38];
+	_STL::vector<GeometryRecord> m_records;				// 0x38 (begin +0x38, end +0x3C, capacity end +0x40)
+	Real m_unk0x44;										// 0x44 .. 0x58 cleared by the constructor, except 0x4C which takes half the height
+	Real m_unk0x48;
+	Real m_unk0x4C;
+	Real m_unk0x50;
+	Real m_unk0x54;
+	Real m_unk0x58;
 
 	// Role names; applyCrushingDamage 0x004A5EAC, beginStructureTopple 0x004A5C8C. Retail copies each into
 	// a stack temporary before the sin/cos call, which the inline accessor reproduces.
 	Real getBoundsMajorRadius() const { return m_unk0x24; }
 	Real getBoundsMinorRadius() const { return m_unk0x28; }
+
+protected:
+	virtual void loadPostProcess() {}				// slot 1
+	virtual void xfer(Xfer *xfer);					// slot 3
 
 private:
 	// 0x006BE700 (map ?calcBoundingStuff@GeometryInfo@@AAEXXZ): recomputes +0x10 .. +0x28 from the shapes.

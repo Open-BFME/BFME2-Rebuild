@@ -14,6 +14,7 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "Common/ObjectIDListType.h"
 #include "GameLogic/Module/FireWeaponUpdate.h"
 
 class Thing;
@@ -30,14 +31,14 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
+	virtual ~DamageFieldUpdate();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00491316)
 
 protected:
 	virtual void xfer(Xfer *xfer);
 
-public:
-	UnsignedByte m_gap0x2C[0x4];
-protected:
+	ObjectIDList m_affectedObjects;	// +0x2C, xferSTLObjectIDList
+
 	virtual void loadPostProcess() { FireWeaponUpdate::loadPostProcess(); }	// retail slot 1 0x00483CEF: a jmp to FireWeaponUpdate's
 };
 // SIZE 0x30

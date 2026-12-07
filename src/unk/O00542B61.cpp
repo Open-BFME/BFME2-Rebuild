@@ -4,7 +4,31 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include "GameLogic/AutoResolveArmorEntry.h"
+#include <vector>
+
+static const FieldParse s_autoResolveArmorEntryFieldParse[] =
+{
+	{ "Armor", (INIFieldParseProc)Rva00427294Parse, 0, offsetof(AutoResolveArmorEntry, m_armor) },
+	{ "RequiredUpgrades", Rva0026F28BParse, 0, offsetof(AutoResolveArmorEntry, m_requiredUpgrades) },
+	{ "ExcludedUpgrades", Rva0026F28BParse, 0, offsetof(AutoResolveArmorEntry, m_excludedUpgrades) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x00542B61 size=64 name=?Rva00542B61Parse@@YAXPAVINI@@PAX11@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void Rva00542B61Parse(INI *ini, void *instance, void *store, void *userData)
+{
+	ini->initFromINI(store, s_autoResolveArmorEntryFieldParse);
+	if (static_cast<AutoResolveArmorEntry *>(store)->m_armor == 0)
+		throw INIException(8, "AutoResolveArmor entry in Object block: Armor name MUST be specified");
+}
 
 // FUNCTION: BFME2 0x00542BA1 size=61 name=?Rva00542BA1Parse@@YAXPAVINI@@PAX11@Z evidence=?:placeholder tier=B hypothesis:K
-
+void Rva00542BA1Parse(INI *ini, void *instance, void *store, void *userData)
+{
+	_STL::vector<AutoResolveArmorEntry> *entries = static_cast<_STL::vector<AutoResolveArmorEntry> *>(store);
+	entries->push_back(AutoResolveArmorEntry());
+	Rva00542B61Parse(ini, instance, &entries->back(), userData);
+}

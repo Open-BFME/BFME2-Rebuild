@@ -3,3 +3,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00191070 size=69 name=??D@YA?AVVector4@@ABV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001910C0 size=70 name=??H@YA?AVVector4@@ABV0@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "WWMath/Vector4.h"
+
+Vector4 (*g_addVector)(const Vector4 &, const Vector4 &) = &operator+;

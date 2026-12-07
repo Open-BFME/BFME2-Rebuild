@@ -54,6 +54,7 @@ public:
 
 	virtual void init() {}
 	virtual void update() {}
+	virtual Bool attemptReload(Bool *needsRestart);	// slot4
 	virtual void reset();			// 0x00235736, primary table slot9
 	virtual const FieldParse *getFieldParse() const; // 0x002376C6, slot6
 
@@ -63,6 +64,9 @@ public:
 	AsciiString getPicturePath() const;	// 0x0023611A
 	void applyOptionPreferences();		// 0x0023576A
 	Bool setTimeOfDay(TimeOfDay tod);	// 0x002352BC
+
+	static void parseGameDataDefinition(INI *ini);	// 0x00237AB1
+	static const FieldParse s_fieldParseTable[];	// VA 0x00BE8520, 457 entries
 
 	static GlobalData *s_theOriginal;	// VA 0x00DFE75C
 
@@ -121,7 +125,7 @@ public:
 	Bool m_livingWorldCampaignOverrride;                   // +0x8C LivingWorldCampaignOverrride
 	Int m_featherWater;                                    // +0x90 FeatherWater
 	Real m_downwindAngle;                                  // +0x94 DownwindAngle
-	Bool m_drawSkyBox;                                     // +0x98 DrawSkyBox
+	Real m_drawSkyBox;                                     // +0x98 DrawSkyBox; the ctor stores a float, parseGameDataDefinition keeps it across a reload
 	Real m_defaultCameraMinHeight;                         // +0x9C DefaultCameraMinHeight
 	Real m_defaultCameraMaxHeight;                         // +0xA0 DefaultCameraMaxHeight
 	Real m_defaultCameraPitchAngle;                        // +0xA4 DefaultCameraPitchAngle
@@ -249,7 +253,7 @@ public:
 	AsciiString m_autoAflameParticlePrefix;                // +0xA38 AutoAflameParticlePrefix
 	AsciiString m_autoAflameParticleSystem;                // +0xA3C AutoAflameParticleSystem
 	Int m_autoAflameParticleMax;                           // +0xA40 AutoAflameParticleMax
-	unsigned char m_unk0xA44[4];
+	Int m_unk0xA44;                                        // +0xA44 set from the next argument by a command-line option handler
 	UnsignedInt m_defaultIP;                               // +0xA48 set from OptionPreferences::getLANIPAddress by applyOptionPreferences 0x0023576A (Zero Hour's name)
 	Int m_firewallBehavior;                                // +0xA4C FirewallBehavior
 	Bool m_firewallSendDelay;                              // +0xA50 default for the SendDelay preference (OptionPreferences 0x002E47B0)
@@ -386,7 +390,9 @@ public:
 	Bool m_taintOn;                                        // +0xC6A TaintOn
 	unsigned char m_unk0xC6B[0xB9];
 	Bool m_checkDuplicateCommandIDs;                       // +0xD24 set to 1 by the ctor 0x00236EB4; CommandIDHistory::accept 0x004D2164 skips the duplicate filter when clear
-	unsigned char m_unk0xD25[0x21];
+	unsigned char m_unk0xD25[0xF];
+	Bool m_unk0xD34;                                       // +0xD34 W3DView::draw skips the one-pass glow render while it is set
+	unsigned char m_unk0xD35[0x11];
 	Bool m_unk0xD46;										// +0xD46 set by the command-line parser 0x003B9A29
 	unsigned char m_unk0xD47[1];
 	Int m_unk0xD48;										// +0xD48 set from the next argument by the command-line parser 0x003B9A3D
@@ -440,7 +446,11 @@ public:
 	Int m_powerLimit;                                      // +0xE94 PowerLimit
 	Real m_resourceMultiplierLimit;                        // +0xE98 ResourceMultiplierLimit
 	Bool m_debugEmotionRanges;                             // +0xE9C draw the emotion/cheer-range circles (ActiveBody 0x004BF9ED, EmotionTrackerUpdate::update 0x004B1633)
-	unsigned char m_unk0xE9D[0x13];
+	unsigned char m_unk0xE9D[0x3];
+	Int m_unk0xEA0;                                        // +0xEA0 set from the next argument by a command-line option handler
+	Bool m_unk0xEA4;                                       // +0xEA4 cleared by a command-line option handler
+	Bool m_unk0xEA5;                                       // +0xEA5 cleared by a command-line option handler
+	unsigned char m_unk0xEA6[0xA];
 	ObjectFilter m_treeFadeObjectFilter;                   // +0xEB0 TreeFadeObjectFilter; iniParseObjectFilter 0x00361CA5; a 4-byte handle value, GlobalData() constructs it through 0x003623E5
 	ObjectFilter m_camouflageDetectorObjectFilter;         // +0xEB4 CamouflageDetectorObjectFilter; iniParseObjectFilter 0x00361CA5
 	ObjectFilter m_veterancyPipDrawObjectFilter;           // +0xEB8 VeterancyPipDrawObjectFilter; iniParseObjectFilter 0x00361CA5
@@ -469,7 +479,10 @@ public:
 	Real m_handicapBuildSpeed100;                          // +0x10F0 HandicapBuildSpeed100; percent
 	AsciiString *m_scriptDebugFilterBegin;	// +0x10F4 (begin of the list of message prefixes the script debug window ignores)
 	AsciiString *m_scriptDebugFilterEnd;	// +0x10F8
-	unsigned char m_unk0x10FC[0xC];	// +0x10FC
+	unsigned char m_unk0x10FC[4];	// +0x10FC
+	Bool m_unk0x1100;		// +0x1100
+	unsigned char m_pad0x1101[3];	// +0x1101
+	Int m_unk0x1104;		// +0x1104
 	Int m_blockedByWallLeeway;                             // +0x1108 BlockedByWallLeeway
 	Real m_secondsBeforeBaseCheckActive;                   // +0x110C SecondsBeforeBaseCheckActive
 	Bool m_unk0x1110;                                      // +0x1110 cleared by the command-line parser 0x003B9CDF
@@ -517,6 +530,7 @@ public:
 	Bool m_unk0x11C8;                                      // +0x11C8 set by the command-line parser 0x003B9D5F
 	unsigned char m_unk0x11C9[1];
 	Bool m_planningModeEnabled;                            // +0x11CA PlanningModeEnabled
+	Bool m_unk0x11CB;                                      // +0x11CB set by a command-line option handler
 	UnsignedInt m_reinvisibityDelay;                       // +0x11CC ReinvisibityDelay; duration, frames
 	Real m_invisibilityOpacityMin;                         // +0x11D0 InvisibilityOpacityMin
 	Real m_invisibilityOpacityMax;                         // +0x11D4 InvisibilityOpacityMax
@@ -547,7 +561,7 @@ public:
 	unsigned char m_unk0x1238[0x8];
 	AsciiString m_unk0x1240;					// +0x1240 returned by 0x002360DE
 	UnicodeString m_unk0x1244;				// +0x1244 returned by 0x002360FC
-	unsigned char m_unk0x1248[0x4];
+	AsciiString m_picturePath;
 	AsciiString m_userDataLeafName;				// +0x124C UserDataLeafName
 	GlobalData *m_next;					// +0x1250 the override chain reset 0x00235736 walks
 };

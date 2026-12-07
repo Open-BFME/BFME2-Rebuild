@@ -11,12 +11,8 @@
 #include <d3dx9effect.h>
 #include <stddef.h>
 #include "WW3D2/FXShaderSetup.h"
+#include "assetmanager/assetmanager.h"
 
-// The asset manager's registry front end (assetmanager.cpp): whether an asset
-// of this name is known (0x0061F0D0) and adding a new factory (0x0061EF90).
-// The map spells them as free functions; their real names are not recovered.
-bool Render_Obj_Exists(const char *name);
-void Add_Prototype(void *factory);
 // FUNCTION: BFME2 0x0015115C size=231 name=?Load_W3D@Parameter@FXShader@@QAE_NPAVChunkLoadClass@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00151248 size=64 name=?rva00151248@Rva00151248@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00151288 size=105 name=?rva00151288@Rva00151288@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -59,6 +55,18 @@ ID3DXEffect *FXShaderAsset::Peek_Effect()
 // FUNCTION: BFME2 0x00151553 size=34 name=?Release_Device_Resources@BfmeResetShaderRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00151575 size=34 name=?Recreate_Device_Resources@BfmeResetShaderRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+
+void FXShaderAsset::Release_Device_Resources()
+{
+	if (m_factory && m_factory->m_impl && m_factory->m_impl->m_loaded)
+		m_factory->m_impl->m_loaded->OnLostDevice();
+}
+
+void FXShaderAsset::Recreate_Device_Resources()
+{
+	if (m_factory && m_factory->m_impl && m_factory->m_impl->m_loaded)
+		m_factory->m_impl->m_loaded->OnResetDevice();
+}
 
 FXShaderAsset::Factory::Factory(const char *name) : m_impl(0), m_name(name)
 {

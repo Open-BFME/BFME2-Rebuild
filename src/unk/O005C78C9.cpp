@@ -5,11 +5,45 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/AptPlayer.h"
+#include "GameClient/InGameCommandButtonMovieClip.h"
+
+int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
+
+// Movie-clip frame labels, indexed by button state.
+extern const char *s_commandButtonStates[];
+
 // FUNCTION: BFME2 0x005C78C9 size=7 name=?OnInitialized@Impl@InGameCommandButtonMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::OnInitialized(const char *)
+{
+	m_initialized = true;
+}
 
 // FUNCTION: BFME2 0x005C78D0 size=61 name=?OnPress@Impl@InGameCommandButtonMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::OnPress(const char *)
+{
+	int button = g_bfmeAptWindowManager->getUnk0x318();
+	if (button == 0)
+	{
+		if (m_state == STATE_ALTERNATE_CLICK)
+			m_listener->onLeftClickAlternate();
+		else
+			m_listener->onLeftClick();
+	}
+	else if (button == 2)
+	{
+		if (m_state == STATE_ALTERNATE_CLICK)
+			m_listener->onRightClickAlternate();
+		else
+			m_listener->onRightClick();
+	}
+}
 
 // FUNCTION: BFME2 0x005C790D size=10 name=?OnOverButton@Impl@InGameCommandButtonMovieClip@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::OnOverButton(const char *)
+{
+	m_listener->onMouseOver();
+}
 
 // FUNCTION: BFME2 0x005C7917 size=7 name=?get@Rva005C7917ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -26,12 +60,42 @@
 // FUNCTION: BFME2 0x005C7954 size=213 name=??1Impl@InGameCommandButtonMovieClip@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C7A29 size=92 name=?SetAutoAbilityOverlayVisibility@Impl@InGameCommandButtonMovieClip@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::SetAutoAbilityOverlayVisibility(bool visible)
+{
+	if (m_initialized && visible != m_autoAbilityOverlayVisible)
+	{
+		const char *frame = "_show";
+		if (!visible)
+			frame = "_hide";
+		Rva0050E9FEAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetAutoAbilityOverlayState", &frame);
+		m_autoAbilityOverlayVisible = visible;
+	}
+}
 
 // FUNCTION: BFME2 0x005C7A85 size=92 name=?SetFlashEffectVisibility@Impl@InGameCommandButtonMovieClip@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::SetFlashEffectVisibility(bool visible)
+{
+	if (m_initialized && visible != m_flashEffectVisible)
+	{
+		const char *frame = "_show";
+		if (!visible)
+			frame = "_hide";
+		Rva0050E9FEAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetFlashEffectState", &frame);
+		m_flashEffectVisible = visible;
+	}
+}
 
 // FUNCTION: BFME2 0x005C7AE1 size=181 name=?SetProductionCount@Impl@InGameCommandButtonMovieClip@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C7B96 size=75 name=?SetState@Impl@InGameCommandButtonMovieClip@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::SetState(int state)
+{
+	if (m_initialized && state != m_state)
+	{
+		Rva0050E9FEAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetState", &s_commandButtonStates[state]);
+		m_state = state;
+	}
+}
 
 // FUNCTION: BFME2 0x005C7BE1 size=124 name=?SetImage@Impl@InGameCommandButtonMovieClip@@QAEXPBVImage@@@Z evidence=N:ledger tier=B hypothesis:K
 

@@ -42,6 +42,7 @@ class RenderInfoClass;
 class HAnimClass;
 class HAnimComboClass;
 class HTreeClass;
+class RenderHookClass;
 class MaterialInfoClass;
 class RayCollisionTestClass;
 class AABoxIntersectionTestClass;
@@ -236,6 +237,7 @@ public:
 	virtual void RecolorHouseColor(const RecolorColor &color, const char *name) {}				// 126
 
 	RenderObjClass *Get_Container() const { return Container; }
+	RenderHookClass *Get_Render_Hook();
 	// Zero Hour's inline: Get_Screen_Size 0x0013C030 expands it, 0x0013B8A0 is the COMDAT copy.
 	Vector3 Get_Position() const;															// 0x0013B8A0 (out of line in retail: ParticleEmitterClass::Update_Cached_Bounding_Volumes 0x001A1D70 calls it)
 	const Matrix3D &Get_Transform() const { Validate_Transform(); return Transform; }
@@ -281,7 +283,13 @@ protected:
 	int SpatialCell;							// +0x8C scene grid cell (x<<20|y<<10|z), -1 when not in one; -1 after copy
 	float _bfme_indexed_factors[2];				// +0x90 slots 23/24, copied last
 	int _bfme_unk_98;							// +0x98
-	char _bfme_opaque_9c[32];					// +0x9C copied byte by byte
+	union {
+		char _bfme_opaque_9c[32];
+		struct {
+			RenderHookClass *m_renderHook;
+			char _bfme_opaque_a0[28];
+		};
+	};
 	bool _bfme_unk_bc;							// +0xBC
 	bool _bfme_unk_bd;							// +0xBD
 	void *_bfme_unk_c0;							// +0xC0

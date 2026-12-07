@@ -1,6 +1,7 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
+// platformsdk
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -31,6 +32,8 @@ extern "C" void __cdecl free(void *);
 #include "GameLogic/CreateAHeroDataList.h"
 #include "string.h"
 #include "GameClient/Mouse.h"
+#include <windows.h>
+#include <mmsystem.h>
 void Rva00446A67Set(unsigned char); // 0x00446A67 (the map spells it with the Set suffix and a byte argument)
 void Rva00511730(int);
 AsciiString Rva00222834Get(int);
@@ -51,9 +54,26 @@ int Rva0043DDBE(void);
 
 // FUNCTION: BFME2 0x0043DB3D size=10 name=?Rva0043DB3DSet@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0043DB47 size=15 name=?enable@AptMpGameSetup@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-shared-data
+void AptMpGameSetup::enable()
+{
+	m_flag2B9 = true;
+	m_flag2BA = true;
+}
 // FUNCTION: BFME2 0x0043DB56 size=8 name=?enable@Rva0043DB56ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMpGameSetup::markStartSpotsDirty()
+{
+	m_flag2BE = true;
+}
 // FUNCTION: BFME2 0x0043DB5E size=8 name=?enable@Rva0043DB5EByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMpGameSetup::markClansDirty()
+{
+	m_flag2BB = true;
+}
 // FUNCTION: BFME2 0x0043DB66 size=8 name=?enable@Rva0043DB66ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMpGameSetup::markRulesDirty()
+{
+	m_flag2B8 = true;
+}
 // FUNCTION: BFME2 0x0043DB6E size=53 name=?rva0043DB6E@AptMpGameSetup@@QAEXXZ evidence=?:placeholder tier=A
 void AptMpGameSetup::rva0043DB6E()
 {
@@ -121,7 +141,7 @@ void AptMpGameSetup::OnSortIcons(const char *)
 void AptMpGameSetup::OnTabSelect(const char *tab)
 {
 	if (strcmp(tab, "ChatTab") == 0)
-		((AptMpChat *)m_chat)->rva0057FD94();
+		m_chat.rva0057FD94();
 	else if (strcmp(tab, "RulesTab") == 0)
 		((Rva0057EE5C *)m_rulesHead)->rva0057E6D8();
 	else if (strcmp(tab, "ClansTab") == 0)
@@ -195,7 +215,7 @@ int Rva0043DDBE(void)
 int Rva0043DDF8(int row)
 {
 	int minimum = 4;
-	return _STL::max(minimum, 8 - row);
+	return (_STL::max)(minimum, 8 - row);
 }
 
 // FUNCTION: BFME2 0x0043DE19 size=265 name=?InitGadgets@AptMpGameSetup@@QAEXXZ evidence=N:ledger tier=A
@@ -209,7 +229,7 @@ void AptMpGameSetup::PlayerTooltip(GameWindow *window, WinInstanceData *, unsign
 	int selected = -1;
 	for (int i = 0; i < 8; ++i)
 	{
-		if (window != 0 && window == GadgetComboBoxGetListBox(((AptMpGameSetup *)g_Va00E0333C)->m_playerCombo[i]))
+		if (window != 0 && window == GadgetComboBoxGetEditBox(((AptMpGameSetup *)g_Va00E0333C)->m_playerCombo[i]))
 		{
 			selected = i;
 			break;
@@ -384,7 +404,7 @@ void AptMpGameSetup::ChangePlayerSelection(int slot, int value)
 		GameWindow *combo = m_playerCombo[slot];
 		if (combo != 0)
 		{
-			GameWindow *list = (GameWindow *)bfmeGo925A((BfmeKeyLC *)combo);
+			GameWindow *list = GadgetComboBoxGetListBox(combo);
 			int count = GadgetListBoxGetNumEntries(list);
 			for (int entry = 0; entry < count; ++entry)
 			{
@@ -559,7 +579,115 @@ void Rva0043E8F1Tooltip(GameWindow *window, WinInstanceData *instData, unsigned 
 // FUNCTION: BFME2 0x0043ECC1 size=243 name=?rva0043ECC1@AptMpGameSetup@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0043EDB4 size=543 name=?rva0043EDB4@AptMpGameSetup@@QAEXXZ evidence=?:placeholder tier=A
+void AptMpGameSetup::rva0043EDB4()
+{
+	GameInfo *game = m_ownerTarget->get();
+	if (game == 0 || m_mapPreview.m_mode == 1 || !game->amIHost() || game->m_unk0x8C)
+		return;
+	const MapMetaData *map = TheMapCache->findMap(game->getMap());
+	if (map == 0)
+		return;
+	int players = 0;
+	int i;
+	for (i = 0; i < 8; ++i)
+	{
+		GameSlot *slot = game->getSlot(i);
+		if (slot != 0 && (slot->isAI() || slot->isOpen() || (slot->isHuman() && !slot->isObserver())))
+			++players;
+	}
+	if (players > map->m_numPlayers)
+	{
+		for (i = 7; i >= 0 && players > map->m_numPlayers; --i)
+		{
+			GameSlot *slot = game->getSlot(i);
+			if (slot != 0 && slot->isOpen())
+			{
+				ChangePlayerSelection(i, 1);
+				--players;
+			}
+		}
+		for (i = 7; i >= 0 && players > map->m_numPlayers; --i)
+		{
+			GameSlot *slot = game->getSlot(i);
+			if (slot != 0 && slot->isAI())
+			{
+				ChangePlayerSelection(i, 1);
+				--players;
+			}
+		}
+		for (i = 7; i >= 0 && players > map->m_numPlayers; --i)
+		{
+			GameSlot *slot = game->getSlot(i);
+			if (slot != 0 && slot->isHuman() && !slot->isObserver())
+			{
+				slot->setPlayerTemplate(-2);
+				m_owner->MpOwnerSelectPlayerTemplate(slot, -2);
+				--players;
+			}
+		}
+	}
+	else if (players < map->m_numPlayers)
+	{
+		for (i = 0; i < 8 && players < map->m_numPlayers; ++i)
+		{
+			GameSlot *slot = game->getSlot(i);
+			if (slot != 0 && slot->isHuman() && slot->isObserver())
+			{
+				slot->setPlayerTemplate(-1);
+				m_owner->MpOwnerSelectPlayerTemplate(slot, -1);
+				++players;
+			}
+		}
+		for (i = 0; i < 8 && players < map->m_numPlayers; ++i)
+		{
+			GameSlot *slot = game->getSlot(i);
+			if (slot != 0 && !slot->isOpen() && !slot->isAI() && !slot->isHuman())
+			{
+				ChangePlayerSelection(i, 0);
+				++players;
+			}
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x0043EFD3 size=304 name=?OnReadyPress@AptMpGameSetup@@QAEXPBD@Z evidence=N:ledger tier=A
+void AptMpGameSetup::OnReadyPress(const char *slotText)
+{
+	if (*slotText == 0)
+	{
+		m_flag2B9 = true;
+		return;
+	}
+	int slotNum = atoi(slotText);
+	if (slotNum <= 0 || slotNum >= 8)
+		return;
+	GameInfo *game = m_ownerTarget->get();
+	if (game == 0)
+		return;
+	GameSlot *slot = game->getSlot(slotNum);
+	if (slot == 0)
+		return;
+	bool ready = !slot->m_isAccepted;
+	if (ready)
+	{
+		int mode = m_ruleValues[1];
+		if (mode == 1)
+		{
+			if (((Rva003821B9AsciiField *)slot)->get().isEmpty())
+			{
+				MessageBoxOk(TheGameText->fetch("GUI:Error"), TheGameText->fetch("CLAN:ErrorMissingClanAffiliation"), 0);
+				ready = false;
+			}
+			else if ((unsigned int)slot->m_teamNumber >= 2)
+			{
+				MessageBoxOk(TheGameText->fetch("GUI:Error"), TheGameText->fetch("CLAN:ErrorOnlyTwoClans"), 0);
+				ready = false;
+			}
+		}
+	}
+	m_owner->MpOwnerOnReadyChecked(ready);
+}
+
 // FUNCTION: BFME2 0x0043F103 size=33 name=?rva0043F103@Rva0043F103@@QAEPAUTargetRef00217D4C@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0043F124 size=41 name=?rva0043F124@Rva0043EA9C@@QAEXXZ evidence=?:placeholder tier=A
@@ -767,6 +895,56 @@ void AptMpGameRules::OnRuleChanged(int kind, bool reset)
 }
 
 // FUNCTION: BFME2 0x0043FE9A size=309 name=?rva0043FE9A@Rva0043FE9A@@QAE_NPAVMapMetaData@@0@Z evidence=?:placeholder tier=A
+bool MapListOrder::operator()(MapMetaData *a, MapMetaData *b)
+{
+	if (a == 0)
+		return false;
+	if (b == 0)
+		return true;
+	int playersDiff = a->m_numPlayers - b->m_numPlayers;
+	int nameDiff = a->bfme_getDisplayName(true).compareNoCase(b->bfme_getDisplayName(true));
+	int wordDiff = a->m_wordF4 - b->m_wordF4;
+	int key = m_key;
+	for (int i = 0; i < 2; ++i)
+	{
+		switch (key)
+		{
+		case 0:
+			if (nameDiff != 0)
+				return nameDiff < 0;
+			break;
+		case 1:
+			if (nameDiff != 0)
+				return nameDiff >= 0;
+			break;
+		case 2:
+			if (playersDiff != 0)
+				return playersDiff < 0;
+			break;
+		case 3:
+			if (playersDiff != 0)
+				return playersDiff >= 0;
+			break;
+		case 4:
+			if (wordDiff != 0)
+				return wordDiff < 0;
+			break;
+		case 5:
+			if (wordDiff != 0)
+				return wordDiff >= 0;
+			break;
+		}
+		key = m_previousKey;
+	}
+	if (nameDiff != 0)
+		return nameDiff < 0;
+	if (playersDiff != 0)
+		return playersDiff < 0;
+	if (wordDiff != 0)
+		return wordDiff < 0;
+	return a < b;
+}
+
 
 // FUNCTION: BFME2 0x0043FFCF size=8 name=?rva0043FFCF@AptMpGameSetup@@QAEXXZ evidence=?:placeholder tier=A
 void AptMpGameSetup::rva0043FFCF()
@@ -777,7 +955,7 @@ void AptMpGameSetup::rva0043FFCF()
 // FUNCTION: BFME2 0x0043FFD7 size=59 name=?rva0043FFD7@AptMpGameSetup@@QAEXXZ evidence=?:placeholder tier=A
 void AptMpGameSetup::rva0043FFD7()
 {
-	((AptMpChat *)m_chat)->rva0057FD6E();
+	m_chat.rva0057FD6E();
 	m_mapPreview.m_flag61 = false;
 	Rva00446A67Set(0);
 	m_ownerTarget->m_gameInfo = 0;
@@ -836,6 +1014,13 @@ bool AptMpGameSetup::HandleClanChange()
 }
 
 // FUNCTION: BFME2 0x00440AA0 size=16 name=?rva00440AA0@Rva0043DAE0@@UAEXXZ evidence=?:placeholder tier=A
+void AptMpSetupClans::onClanChanged()
+{
+	AptMpGameSetup *panel = (AptMpGameSetup *)g_Va00E0333C;
+	if (panel != 0)
+		panel->HandleClanChange();
+}
+
 
 // FUNCTION: BFME2 0x00440AB0 size=107 name=?Rva00440AB0Median@@YAPAPAXPAPAX00VRva0043FE9A@@@Z evidence=?:placeholder tier=A
 
@@ -848,6 +1033,70 @@ bool AptMpGameSetup::HandleClanChange()
 // FUNCTION: BFME2 0x00440BDF size=1693 name=?OnHostStartGame@AptMpGameSetup@@QAE_N_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0044127C size=544 name=?WaitStartGame@AptMpGameSetup@@QAE_NXZ evidence=N:ledger tier=A
+bool AptMpGameSetup::WaitStartGame()
+{
+	GameInfo *game = m_ownerTarget->get();
+	if (game == 0)
+		return false;
+	int humans = 0;
+	for (int i = 0; i < 8; ++i)
+	{
+		GameSlot *slot = game->getSlot(i);
+		if (slot != 0 && slot->isOccupied() && !slot->isObserver() && slot->isHuman())
+			++humans;
+	}
+	if (humans < m_x3A8)
+	{
+		m_owner->MpOwnerPrintMessage(TheGameText->fetch("LAN:HostCanceledGameBecausePlayerLeave"), 2);
+		m_flag2C3 = false;
+		m_x2C8 = 0;
+	}
+	else if (rva0043DF22() < m_x3A8)
+	{
+		m_owner->MpOwnerPrintMessage(TheGameText->fetch("LAN:CountdownStoppedGeneric"), 2);
+		m_flag2C3 = false;
+		m_x2C8 = 0;
+	}
+	if (!m_flag2C3)
+	{
+		if (m_x2C8 != 0)
+			m_owner->MpOwnerPrintMessage(TheGameText->fetch("LAN:HostCanceledGame"), 2);
+		if (m_flag2C4)
+			rva0043DC0F();
+		m_x2CC = 0;
+		m_x2C8 = 0;
+		return false;
+	}
+	int remaining = m_x2C8 - timeGetTime();
+	if (remaining > 0)
+	{
+		if (m_flag2C4)
+			return true;
+		int seconds = remaining / 1000;
+		if (seconds < m_x2CC)
+		{
+			if (seconds > 0)
+			{
+				UnicodeString text;
+				text.format(TheGameText->fetchPtr(seconds == 1 ? "LAN:GameStartTimerSingular" : "LAN:GameStartTimerPlural"), seconds);
+				m_owner->MpOwnerPrintMessage(text, 2);
+			}
+			m_x2CC = seconds;
+		}
+		return true;
+	}
+	if (!m_flag2C4)
+	{
+		Rva00511730(0);
+		m_owner->setBusy(true);
+		m_flag2C4 = true;
+		m_x2C8 = timeGetTime() + 5000;
+		return true;
+	}
+	m_flag2C3 = false;
+	return OnHostStartGame(false);
+}
+
 
 // FUNCTION: BFME2 0x0044149C size=313 name=?UpdateHeroToFaction@AptMpGameSetup@@QAEXPAVGameSlot@@H_N@Z evidence=N:ledger tier=A
 void AptMpGameSetup::UpdateHeroToFaction(GameSlot *slot, int index, bool flag)
@@ -982,7 +1231,7 @@ void AptMpGameSetup::UpdatePlayerTemplateDisplay(int slot)
 			Rva00322E19Add(combo, text, 0);
 		return;
 	}
-	GameWindow *listBox = (GameWindow *)bfmeGo925A((BfmeKeyLC *)combo);
+	GameWindow *listBox = GadgetComboBoxGetListBox(combo);
 	int count = GadgetListBoxGetNumEntries(listBox);
 	int selected;
 	GadgetComboBoxGetSelectedPos(combo, &selected);
@@ -1073,6 +1322,22 @@ bool AptMpGameSetup::handlePlayerTemplateSelection(int index)
 // FUNCTION: BFME2 0x00441E2B size=34 name=?Rva00441E2BPop@@YAXPAPAX00VRva0043FE9A@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00441E4D size=129 name=?Rva00441E4DFaction@@YA_NPAXABVAsciiString@@@Z evidence=?:placeholder tier=A
+// Whether a start position offers the side: a position without a faction list offers every side, and the
+// list names sides with their "Faction" prefix.
+bool isFactionAllowedAtPosition(const PlayerPosition *position, const AsciiString &side)
+{
+	const _STL::set<AsciiString> &factions = position->m_factions;
+	if (factions.empty())
+		return true;
+	AsciiString faction(side);
+	if (!side.startsWith("Faction"))
+	{
+		faction.set("Faction");
+		faction.concat(side);
+	}
+	return factions.find(faction) != factions.end();
+}
+
 
 // FUNCTION: BFME2 0x00441ECE size=780 name=??0AptMpGameSetup@@QAE@PAVMpGameSetupOwner@@H@Z evidence=N:ledger tier=A
 
@@ -1123,6 +1388,46 @@ void AptMpGameSetup::rva004427FA()
 // FUNCTION: BFME2 0x00442892 size=27 name=?Rva00442892Pop@@YAXPAPAX0VRva0043FE9A@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004428C9 size=336 name=?UpdateClans@AptMpGameSetup@@QAEXXZ evidence=N:ledger tier=A
+void AptMpGameSetup::UpdateClans()
+{
+	int mode = m_ruleValues[1];
+	if (mode != 1)
+		return;
+	_STL::vector<AsciiString> clans;
+	m_clans.OnGameInfoChange();
+	if (!m_owner->isHost())
+		return;
+	GameInfo *game = m_ownerTarget->get();
+	if (game == 0)
+		return;
+	for (unsigned int i = 0; i < 8; ++i)
+	{
+		GameSlot *slot = game->getSlot(i);
+		if (slot == 0)
+			continue;
+		AsciiString clan = ((Rva003821B9AsciiField *)slot)->get();
+		if (slot->isAI())
+			ChangePlayerSelection(i, 1);
+		unsigned int team;
+		if (slot->isHuman() && !slot->isObserver() && !clan.isEmpty())
+		{
+			_STL::vector<AsciiString>::iterator found = _STL::find(clans.begin(), clans.end(), clan);
+			team = found - clans.begin();
+			if (team >= clans.size())
+				clans.push_back(clan);
+			if (team >= 2)
+				team = -1;
+		}
+		else
+			team = -1;
+		if (slot->m_teamNumber != team)
+		{
+			m_owner->MpOwnerSelectTeam(slot, team);
+			m_flag2B9 = true;
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x00442A19 size=79 name=?rva00442A19@AptMpGameSetup@@QAEXXZ evidence=?:placeholder tier=A
 void AptMpGameSetup::rva00442A19()
 {
@@ -1200,7 +1505,7 @@ bool AptMpGameSetup::rva00442C9C()
 // FUNCTION: BFME2 0x00442CB3 size=690 name=?rva00442CB3@AptMpGameSetup@@QAEHIII@Z evidence=?:placeholder tier=A
 int AptMpGameSetup::rva00442CB3(unsigned int msg, unsigned int data1, unsigned int data2)
 {
-	if (((AptMpChat *)m_chat)->rva0057FD7B(msg, data1, data2))
+	if (m_chat.rva0057FD7B(msg, data1, data2))
 		return 1;
 	if (m_flag2C2)
 		return 1;
@@ -1373,7 +1678,7 @@ bool AptMpGameSetup::Init(GameInfo *game, int mode)
 	if (!rva00442C9C())
 		return false;
 	m_flag2C2 = true;
-	((AptMpChat *)m_chat)->rva0057FD6E();
+	m_chat.rva0057FD6E();
 	if (game == 0)
 		return false;
 	TheGameInfo = game;
@@ -1496,7 +1801,7 @@ bool AptMpGameSetup::OnUpdate()
 			m_mapPreview.UpdateStartSpots(false);
 			changed = true;
 		}
-		((AptMpChat *)m_chat)->rva0057FDB0(changed);
+		m_chat.rva0057FDB0(changed);
 		return changed;
 	}
 	if (m_flag2B8)
@@ -1505,6 +1810,6 @@ bool AptMpGameSetup::OnUpdate()
 		((Rva0057EE5C *)m_rulesHead)->rva0057EA0F();
 		m_mapPreview.rva0057E058();
 	}
-	((AptMpChat *)m_chat)->rva0057FDB0(false);
+	m_chat.rva0057FDB0(false);
 	return false;
 }

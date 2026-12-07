@@ -38,13 +38,13 @@ public:
 	Bool m_alwaysTeleport;                                 // +0x20 AlwaysTeleport
 	Bool m_anchorToTopOfGeometry;                          // +0x21 AnchorToTopOfGeometry
 	UnsignedByte m_unk0x22[0x2];
-	UnsignedByte m_parentOwnerAttachmentEvaEvent[0x4];     // +0x24 ParentOwnerAttachmentEvaEvent; unresolved: Rva001DEE74Parse
-	UnsignedByte m_parentAllyAttachmentEvaEvent[0x4];      // +0x28 ParentAllyAttachmentEvaEvent; unresolved: Rva001DEE74Parse
-	UnsignedByte m_parentEnemyAttachmentEvaEvent[0x4];     // +0x2C ParentEnemyAttachmentEvaEvent; unresolved: Rva001DEE74Parse
+	Int m_parentOwnerAttachmentEvaEvent;             // +0x24 ParentOwnerAttachmentEvaEvent; unresolved: Rva001DEE74Parse
+	Int m_parentAllyAttachmentEvaEvent;              // +0x28 ParentAllyAttachmentEvaEvent; unresolved: Rva001DEE74Parse
+	Int m_parentEnemyAttachmentEvaEvent;             // +0x2C ParentEnemyAttachmentEvaEvent; unresolved: Rva001DEE74Parse
 	const FXList * m_attachFX;                             // +0x30 AttachFX
-	UnsignedByte m_parentOwnerDiedEvaEvent[0x4];           // +0x34 ParentOwnerDiedEvaEvent; unresolved: Rva001DEE74Parse
-	UnsignedByte m_parentAllyDiedEvaEvent[0x4];            // +0x38 ParentAllyDiedEvaEvent; unresolved: Rva001DEE74Parse
-	UnsignedByte m_parentEnemyDiedtEvaEvent[0x4];          // +0x3C ParentEnemyDiedtEvaEvent; unresolved: Rva001DEE74Parse
+	Int m_parentOwnerDiedEvaEvent;                   // +0x34 ParentOwnerDiedEvaEvent; unresolved: Rva001DEE74Parse
+	Int m_parentAllyDiedEvaEvent;                    // +0x38 ParentAllyDiedEvaEvent; unresolved: Rva001DEE74Parse
+	Int m_parentEnemyDiedtEvaEvent;                  // +0x3C ParentEnemyDiedtEvaEvent; unresolved: Rva001DEE74Parse
 };
 // SIZE 0x40
 typedef char AttachUpdateModuleData_size[(sizeof(AttachUpdateModuleData) == 0x40) ? 1 : -1];

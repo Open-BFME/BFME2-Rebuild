@@ -30,7 +30,9 @@
 #define BFME2_PLAYER_H
 
 #include <stddef.h>
+#include <float.h>
 #include "Common/GameType.h"
+#include "Common/Coord3D.h"
 #include "Common/FreelistPool.h"
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
@@ -135,6 +137,34 @@ struct SpecialPowerReadyTimerType
 	UnsignedInt m_readyFrame;
 };
 
+// The search record findClosestObjectToPosWithValidLivingWorldArmyID hands to its callback: the point,
+// the closest object found so far that carries an army key, and that object's squared distance.
+struct Rva002A996F
+{
+	Rva002A996F() : m_closest(NULL) { m_pos.zero(); m_closestDistSq = FLT_MAX; }
+
+	Coord3D m_pos;
+	Object *m_closest;
+	Real m_closestDistSq;
+};
+
+// One production cost discount granted by an upgrade: the upgrade's name, how many times it is held,
+// and the discount (a fraction of the cost) for the units it names, or for every unit when the name list is
+// empty. Player::getProductionCostChangeBasedOnUpgradeDiscount adds up every entry's answer for a unit.
+struct Rva002ACF02
+{
+	Real rva002ACF02(const AsciiString &templateName);	// the discount for templateName, or zero when the entry does not name it
+
+	AsciiString m_upgradeName;
+	Int m_count;
+	unsigned char m_unk0x08[12];
+	_STL::vector<AsciiString> m_templateNames;
+	Real m_discount;
+};
+typedef char ProductionCostDiscountSize[(sizeof(Rva002ACF02) == 36) ? 1 : -1];
+typedef char ProductionCostDiscountNamesOffset[(offsetof(Rva002ACF02, m_templateNames) == 20) ? 1 : -1];
+typedef char ProductionCostDiscountOffset[(offsetof(Rva002ACF02, m_discount) == 32) ? 1 : -1];
+
 class Player : public Snapshot, public ScienceQueryInterface, public SciencePurchasePointTracker
 {
 public:
@@ -170,6 +200,7 @@ public:
 	AsciiString getBaseSide() const;	// 0x0004F833
 	AcademyStats * getAcademyStats();	// 0x000B6464
 	bool isPlayerDead() const;	// 0x0028A7D8
+	UnsignedByte getIsPlayerDeadByte() const { return ((const Rva002AA22AByteField *)this)->get(); }	// out-of-line call to 0x002AA22A
 	void setPlanningModeState(Int state);	// 0x002AA257 (caller 0x00377613; row_attributions: Player)
 	Bool isPlayerActive();	// 0x002AA231 Zero Hour's body: !m_observer && !m_isPlayerDead (Zero Hour's name, map ?isPlayerActive@Player@@QAE_NXZ; RebuildHoleExposeDie::onDie 0x004867FE)
 	void accumulateRTSBattleStatsIntoLivingWorldScoreKeeper();	// 0x002A9994
@@ -188,6 +219,13 @@ public:
 	Player *getCurrentEnemy();	// 0x002A9BBD (AIPlayer slot 12, getAiEnemy)
 	void preTeamDestroy(const Team *team);	// 0x002A9CF0 (AIPlayer::aiPreTeamDestroy 0x004F0819)
 	void buildUpgrade(const AsciiString &upgrade);	// 0x002A9DEC (AIPlayer::buildUpgrade 0x004F2C14)
+	void setTeamDelaySeconds(Int seconds);	// 0x002A9CCA (stores the AIPlayer's +0x1C)
+	void selectSkillset(Int skillset);	// 0x002A9DB8 (AIPlayer slot 15)
+	void buildSpecificTeam(TeamPrototype *team);	// 0x002A9DCF (AIPlayer slot 9, priority build)
+	void recruitSpecificTeam(TeamPrototype *team, Real recruitRadius, const Coord3D *pos);	// 0x002A9DFE (AIPlayer slot 10)
+	void removeLightPoints(Int points);	// 0x002A9EFB (clamped at zero)
+	void clearLightPoints();	// 0x002A9F0F
+	Int getBattlePlanCount(Int plan) const;	// 0x002AA123 (1 bombard, 2 hold the line, 3 search and destroy)
 	Bool getListInScoreScreen();	// 0x002A9DA5 (+0x33C)
 	void setListInScoreScreen(Bool listInScoreScreen);	// 0x002A9D98 (+0x33C; Zero Hour's name)
 	void addNewSharedSpecialPowerTimer(const SpecialPowerTemplate *power, UnsignedInt frame);
@@ -239,6 +277,7 @@ public:
 	void countObjectsByThingTemplate(int, ThingTemplate const *const *, bool, int *, bool) const;	// 0x002AB0C5
 	int countBuildings();	// 0x002AB10F
 	int countObjects(KindOfMaskType setMask, KindOfMaskType clearMask);	// 0x002AB138 (sums TeamPrototype::countObjects over the prototype list at +0x32C)
+	Object *findClosestByKindOf(Object *from, KindOfMaskType setMask, KindOfMaskType clearMask);	// 0x002AB185
 	Object * findClosestObjectToPosWithValidLivingWorldArmyID(void const *) const;	// 0x002AB22A
 	bool rva002AB260(bool) const;	// 0x002AB260
 	bool rva002AB312() const;	// 0x002AB312
@@ -277,6 +316,7 @@ public:
 	Object * rva002AC629();	// 0x002AC629
 	void rva002AC673();	// 0x002AC673
 	void changeBattlePlan(BattlePlanStatus plan, Int delta, BattlePlanBonuses *bonuses);	// 0x002ADB4F (map: ?changeBattlePlan@Player@@QAEXW4BattlePlanStatus@@HPAVRva002AA14DBonuses@@@Z; BattlePlanUpdate 0x00497AE8 calls it)
+	void applyBattlePlanBonusesForPlayerObjects(const BattlePlanBonuses *bonuses);
 	void applyBattlePlanBonusesForObject(Object *) const;	// 0x002AC917
 	void removeBattlePlanBonusesForObject(Object *) const;	// 0x002AC92B
 	void processCreateTeamGameMessage(int, GameMessage const *);	// 0x002ACA86
@@ -296,6 +336,10 @@ public:
 	void rva002AD1FD();	// 0x002AD1FD
 	void rva002AD25B(AsciiString const &);	// 0x002AD25B
 	void becomingTeamMember(Object *, bool);	// 0x002AD4EC
+	// Zero Hour's getProductionCostChangePercent: the per-name cost change (+0x288 map), 0 when absent.
+	float rva002AD5ED(AsciiString const &);	// 0x002AD5ED
+	// Zero Hour's getProductionTimeChangePercent: the per-name time change, 0 when absent.
+	float getProductionTimeChangePercent(AsciiString const &);	// 0x002AE98B
 	int rva002AD629(AsciiString const &);	// 0x002AD629
 	bool attemptToPurchaseScience(ScienceType);	// 0x002AD826
 	bool grantScience(ScienceType);	// 0x002AD85E
@@ -354,6 +398,7 @@ public:
 	// 0x0028EA91 calls both around a pool change; the map spells the parameter with a placeholder struct).
 	void addCommandPoints(Object *obj);
 	void removeCommandPoints(Object *obj);
+	ObjectIDList getPhantomStructureIDs() const;
 	Money *getMoney() { return &m_money; }
 	const Money *getMoney() const { return &m_money; }
 
@@ -420,7 +465,7 @@ public:
 	Int m_visionSpiedBy[20];	// +0x358 Generals' reference count per player (setUnitsVisionSpied 0x002ABA3D walks 20 counters)
 	UnsignedInt m_visionSpiedMask;	// +0x3A8 rebuilt from the counters by setUnitsVisionSpied; read by 0x002AA21C
 	Int m_livingWorldPlayerID;		// +0x3AC -1 in the ctor; ScaleMoney 0x002A9E36 passes it to TheLivingWorldLogic->findPlayer, PlayerList 0x002A7A6F looks players up by it
-	unsigned char m_unk0x3B0[0xC];		// +0x3B0 a vector
+	_STL::vector<Rva002ACF02> m_productionCostDiscounts;	// +0x3B0
 	ScoreKeeper m_scoreKeeper;		// +0x3BC
 	unsigned char m_unk0x6F4[0x4];		// +0x6F4 a list
 	// SpellRechargeModifierUpgrade's player state: upgradeImplementation 0x004B5F9F counts up

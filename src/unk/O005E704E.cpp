@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
+
+#include "GameClient/BuildQueueDetailsPanel.h"
+
 // FUNCTION: BFME2 0x005E704E size=95 name=?GetPortraitImage@StrategicInGameUI@@YAPBVImage@@PAURva005E76AEContext@@PAVRva005E72B4Queue@@H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E70AD size=25 name=?rva005E70AD@Rva005E70AD@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -14,8 +17,24 @@
 // FUNCTION: BFME2 0x005E70DF size=25 name=?rva005E70DF@Rva005E70DF@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E70F8 size=25 name=?Select@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicInGameUI::BuildQueueDetailsPanel::Impl::Icon::Select()
+{
+	if (!m_selected)
+	{
+		m_slot->SetState(2);
+		m_selected = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005E7111 size=25 name=?Deselect@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicInGameUI::BuildQueueDetailsPanel::Impl::Icon::Deselect()
+{
+	if (m_selected)
+	{
+		m_slot->SetState(1);
+		m_selected = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005E712A size=53 name=?OnBuildQueueIconSlotRightClicked@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@UAEXPAVBuildQueueIconSlot@StrategicHUD@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -52,6 +71,10 @@
 // FUNCTION: BFME2 0x005E73B2 size=42 name=?rva005E73B2@Rva005E73B2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005E73DC size=8 name=?OnBuildQueueIconSlotRollOut@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@UAEXPAVBuildQueueIconSlot@StrategicHUD@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicInGameUI::BuildQueueDetailsPanel::Impl::Icon::OnBuildQueueIconSlotRollOut(StrategicHUD::BuildQueueIconSlot *)
+{
+	HideRollOver();
+}
 
 // FUNCTION: BFME2 0x005E73E4 size=23 name=?rva005E73E4@Rva005E73E4@@QAEPAXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -88,6 +111,10 @@
 // FUNCTION: BFME2 0x005E789A size=221 name=?rva005E789A@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005E7977 size=8 name=?OnBuildQueueIconSlotRollOver@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@UAEXPAVBuildQueueIconSlot@StrategicHUD@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicInGameUI::BuildQueueDetailsPanel::Impl::Icon::OnBuildQueueIconSlotRollOver(StrategicHUD::BuildQueueIconSlot *)
+{
+	ShowRollOver();
+}
 
 // FUNCTION: BFME2 0x005E797F size=327 name=?Init@InProgressIcon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -104,6 +131,22 @@
 // FUNCTION: BFME2 0x005E7C56 size=84 name=?rva005E7C56@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005E7CAA size=86 name=?SelectQueueIndex@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@QAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicInGameUI::BuildQueueDetailsPanel::Impl::SelectQueueIndex(int index)
+{
+	if (index != m_selectedIndex)
+	{
+		if (m_selectedIndex >= 0)
+			GetIcon(m_selectedIndex)->Deselect();
+		GetIcon(index)->Select();
+		m_selectedIndex = index;
+	}
+	else
+	{
+		GetIcon(index)->Deselect();
+		m_selectedIndex = -1;
+	}
+	ShowUnitStats(m_selectedIndex);
+}
 
 // FUNCTION: BFME2 0x005E7D2A size=15 name=?popBack@Rva005E7D2A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -114,6 +157,10 @@
 // FUNCTION: BFME2 0x005E7DD6 size=33 name=?setRva005E7DD6@Rva005E7DD6@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005E7DF7 size=14 name=?OnBuildQueueIconSlotLeftClicked@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@UAEXPAVBuildQueueIconSlot@StrategicHUD@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicInGameUI::BuildQueueDetailsPanel::Impl::Icon::OnBuildQueueIconSlotLeftClicked(StrategicHUD::BuildQueueIconSlot *)
+{
+	m_owner->SelectQueueIndex(m_index);
+}
 
 // FUNCTION: BFME2 0x005E7EED size=76 name=?MoveTo@Rva005E7ED7@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -38,7 +38,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion
-#include "GameNetwork/NetCommandMsg.h"
 
 // FUNCTION: BFME2 0x004D5593 size=37 name=??0NetCommandMsg@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 NetCommandMsg::NetCommandMsg()

@@ -7,18 +7,33 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/LivingWorldArmy.h"
+#include "GameClient/LivingWorldArmyIcon.h"
 #include "Common/Xfer.h"
 #include "Common/GameAudio.h"
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameLogic/LivingWorldRegionManager.h"
 #include "GameLogic/LivingWorldRegion.h"
 #include "GameLogic/LivingWorldPlayer.h"
+#include "GameLogic/SpawnArmy.h"
 extern LivingWorldLogic *TheLivingWorldLogic;
 // FUNCTION: BFME2 0x00318B94 size=17 name=?rva00318B94@Rva00318B94@@QAEEXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00318BA5 size=33 name=?rva00318BA5@Rva00318BA5@@QAEXPAVLivingWorldRegion@@@Z evidence=?:placeholder tier=B hypothesis:K
+void LivingWorldArmy::setTrackedRegion(LivingWorldRegion *region)
+{
+	region->GetGarrisonArmyPlacementSpot(&m_trackedPos);
+	m_trackedRegionID = region->m_regionID;
+}
 
 // FUNCTION: BFME2 0x00318BC6 size=37 name=?rva00318BC6@Rva00318BC6Owner@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldArmy::rva00318BC6(Int value)
+{
+	if (m_iconValue == value)
+		return;
+	if (m_icon)
+		m_icon->rva003FDE1A(value);
+	m_iconValue = value;
+}
 
 // FUNCTION: BFME2 0x00318BEB size=26 name=?rva00318BEB@Rva00318BEB@@QAEXXZ evidence=?:placeholder tier=A
 void LivingWorldArmy::stopSound()
@@ -33,6 +48,19 @@ void LivingWorldArmy::stopSound()
 }
 
 // FUNCTION: BFME2 0x00318C05 size=45 name=?rva00318C05@Rva00318C05@@QAEX_N@Z evidence=?:placeholder tier=A
+void LivingWorldArmy::rva00318C05(bool flag)
+{
+	if (flag == m_iconShown)
+		return;
+	if (m_icon)
+	{
+		if (flag)
+			m_icon->unknownSlot3();
+		else
+			m_icon->unknownSlot4();
+	}
+	m_iconShown = flag;
+}
 
 // FUNCTION: BFME2 0x00318C32 size=71 name=?rva00318C32@Rva00318C79Owner@@QAEPAVRva00318C32Ret@@XZ evidence=?:placeholder tier=A
 LivingWorldRegion *LivingWorldArmy::getRegion()
@@ -55,6 +83,11 @@ int LivingWorldArmy::getRegionID()
 }
 
 // FUNCTION: BFME2 0x00318C8D size=23 name=?rva00318C8D@Rva00318C8DOwner@@QAEPAVRva0020E89C@@XZ evidence=?:placeholder tier=A
+LivingWorldRegion *LivingWorldArmy::getTrackedRegion()
+{
+	LivingWorldRegionManager *manager = TheLivingWorldLogic->m_regionManager;
+	return manager->rva0020EAF6(m_trackedRegionID);
+}
 
 // FUNCTION: BFME2 0x00318CA4 size=41 name=?rva00318CA4@Rva00318CA4Owner@@QAEEXZ evidence=?:placeholder tier=A
 
@@ -75,6 +108,10 @@ bool LivingWorldArmy::isOwnedBy(int playerID)
 }
 
 // FUNCTION: BFME2 0x00318D14 size=10 name=?set@Rva00318D14ByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
+void LivingWorldArmy::setStatusFlag(unsigned char value)
+{
+	m_statusFlag = value;
+}
 
 // FUNCTION: BFME2 0x00318D1E size=24 name=?XferLivingWorldArmyID@@YAXPAVXfer@@PAH@Z evidence=N:ledger tier=A
 void XferLivingWorldArmyID(Xfer *xfer, int *id)
@@ -107,16 +144,43 @@ void XferArmyIconSize(Xfer *xfer, int *size)
 // FUNCTION: BFME2 0x00318E8C size=18 name=?rva00318E8C@Rva00318E8C@@QAEPAURva00318E8COut@@PAU2@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00318E9E size=17 name=?rva00318E9E@Rva00318E9E@@QBEHXZ evidence=?:placeholder tier=A
+Int LivingWorldPlayer::getColorARGB() const
+{
+	return m_color.getAsInt() | 0xFF000000;
+}
 
 // FUNCTION: BFME2 0x00318EAF size=17 name=?rva00318EAF@Rva00318E9E@@QBEHXZ evidence=?:placeholder tier=A
+Int LivingWorldPlayer::getBannerColorARGB() const
+{
+	return m_bannerColor.getAsInt() | 0xFF000000;
+}
 
 // FUNCTION: BFME2 0x00318EC0 size=130 name=?rva00318EC0@LivingWorldArmy@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00318F42 size=34 name=?rva00318F42@Rva00318F42@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00318F64 size=39 name=?rva00318F64@Rva00318F64@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldArmy::updateRegionTracking()
+{
+	m_trackedPos.x = m_posX;
+	m_trackedPos.y = m_posY;
+	Int regionID = getRegionID();
+	if (m_trackedRegionID == regionID)
+	{
+		++m_turnsInRegion;
+		return;
+	}
+	m_turnsInRegion = 0;
+	m_trackedRegionID = regionID;
+}
 
 // FUNCTION: BFME2 0x00318F8B size=22 name=?rva00318F8B@Rva00318C79Owner@@QAEHXZ evidence=?:placeholder tier=A
+Int LivingWorldArmy::getTurnsInRegion()
+{
+	if (m_trackedRegionID == getRegionID())
+		return m_turnsInRegion;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00318FA1 size=29 name=?rva00318FA1@Rva00318FA1MainOwner@@QAEHXZ evidence=?:placeholder tier=A
 
@@ -152,6 +216,10 @@ void LivingWorldArmy::rva0031911F(int value)
 // FUNCTION: BFME2 0x003191E2 size=207 name=?rva003191E2@LivingWorldArmy@@UAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003192B1 size=8 name=?rva003192B1@Rva003193EC@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldArmy::rva003192B1()
+{
+	rva003190E7(false);
+}
 
 // FUNCTION: BFME2 0x003192B9 size=75 name=?GetMaxCommandPoints@@YAHPAX@Z evidence=N:ledger tier=A
 
@@ -160,6 +228,12 @@ void LivingWorldArmy::rva0031911F(int value)
 // FUNCTION: BFME2 0x0031934B size=134 name=?createVisualObjects@LivingWorldArmy@@QAEXPBVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003193D1 size=27 name=?rva003193D1@Rva003193D1@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldArmy::rva003193D1()
+{
+	updateRegionTracking();
+	if (m_icon)
+		m_icon->rva003FDE8C(0);
+}
 
 // FUNCTION: BFME2 0x003193EC size=39 name=?rva003193EC@Rva003193EC@@QAE_NH@Z evidence=?:placeholder tier=A
 
@@ -214,6 +288,10 @@ void LivingWorldArmy::rva0031911F(int value)
 // FUNCTION: BFME2 0x00319B31 size=39 name=?rva00319B31@Rva00319B0AOwner@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00319CED size=20 name=?rva00319CED@SpawnArmy@@QAE_NXZ evidence=?:placeholder tier=A
+Bool SpawnArmy::hasPlayerArmy() const
+{
+	return m_playerArmy != AsciiString::TheEmptyString;
+}
 
 // FUNCTION: BFME2 0x00319D01 size=373 name=??1LivingWorldArmy@@UAE@XZ evidence=N:ledger tier=A
 

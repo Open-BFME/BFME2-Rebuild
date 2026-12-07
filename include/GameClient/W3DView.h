@@ -29,8 +29,12 @@
 #include "Common/Coord3DBase.h"
 #include "Common/Region2D.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/Matrix3D.h"
 
+class CameraAnimationPlayer;
 class CameraClass;
+class PolygonTrigger;
+class Waypoint;
 struct Region3D;
 
 // Zero Hour's camera-move records (W3DView.h). Retail's layouts are the same; each record's implicit constructor builds its ParabolicEase with (0, 0, 1).
@@ -91,8 +95,8 @@ struct TFieldOfViewCameraInfo
 {
 	Int numFrames;				// +0x00
 	Int curFrame;				// +0x04
-	Int unk0x08;				// +0x08
-	Int unk0x0C;				// +0x0C
+	Real startFocalLength;		// +0x08 (slot 60 converts the current field of view)
+	Real endFocalLength;		// +0x0C (slot 60 stores its argument, then converts it to endAngle)
 	Real startAngle;			// +0x10 (degrees)
 	Real endAngle;				// +0x14 (degrees)
 	Int unk0x18;				// +0x18
@@ -122,25 +126,143 @@ struct TerrainPositionRequest
 
 typedef char TerrainPositionRequestSize[(sizeof(TerrainPositionRequest) == 0x18) ? 1 : -1];
 
+// The resetCamera transition: the camera's transform is blended from the first matrix to the second (resetCamera
+// builds both and fills the frame counts, the one-frame step reads them).
 struct W3DViewEaseState
 {
 	W3DViewEaseState();
-	UnsignedByte m_unk0x00[0x68];
-	ParabolicEase m_ease;
+	Matrix3D startTransform;	// +0x00
+	Matrix3D endTransform;		// +0x30
+	Int numFrames;				// +0x60
+	Int curFrame;				// +0x64
+	ParabolicEase ease;			// +0x68
 };
 typedef char W3DViewEaseStateSize[(sizeof(W3DViewEaseState) == 0x70) ? 1 : -1];
 
-class W3DViewMotionState
+// The state both kinds of scripted camera path share. Its constructor runs first in the constructors of the waypoint path and
+// of the spline path, and its table has two pure slots after the destructor. Member names are those of Zero Hour's
+// TMoveAlongWaypointPathInfo where the two agree.
+class CameraPathInfo
+{
+public:
+	CameraPathInfo();
+	virtual ~CameraPathInfo() {}
+	virtual void setWaypoint(Waypoint *way) = 0;
+	virtual void start(Int multiplier, Int milliseconds, Real easeIn, Real easeOut, Int wait, Int unk) = 0;
+
+	Int totalTimeMilliseconds;	// +0x04 (cameraModFinalPitch subtracts the elapsed time from it)
+	Int elapsedTimeMilliseconds;	// +0x08
+	Int waitMilliseconds;		// +0x0C
+	ParabolicEase ease;			// +0x10
+	Real distance;				// +0x18: how far along the path the camera is
+	Real curSegDistance;		// +0x1C: where along the path the current segment starts
+	Int curSegment;				// +0x20
+	Bool enabled;				// +0x24
+	Int rollingAverageFrames;	// +0x28 (cameraModRollingAverage)
+};
+typedef char CameraPathInfoSize[(sizeof(CameraPathInfo) == 0x2C) ? 1 : -1];
+
+// The camera path through map waypoints: two arrays of waypoints (255 and 4), which the constructor builds with one array
+// construction each, then the per-waypoint tables.
+class TMoveAlongWaypointPathInfo : public CameraPathInfo
+{
+public:
+	TMoveAlongWaypointPathInfo();
+	virtual ~TMoveAlongWaypointPathInfo();
+	virtual void setWaypoint(Waypoint *way) {}
+	virtual void start(Int multiplier, Int milliseconds, Real easeIn, Real easeOut, Int wait, Int unk);
+
+	void setCameraAngles(Bool orient, Real angle, Int offset);	// each waypoint looks along the path, or keeps the one angle
+	void setEndAngles(Int startMode, Int endMode, Real angle);	// the angles before the first and after the last waypoint
+
+	TCameraPathWaypoint waypoints[255];	// +0x2C
+	TCameraPathWaypoint moveToWaypoints[4];	// +0x1418: the four points moveCameraTo builds
+	Real cameraAngle[255];		// +0x1468 (cameraModFreezeAngle copies the first into the rest)
+	Real waySegLength[257];		// +0x1864
+	Real totalDistance;			// +0x1C68
+	Real groundHeightStart;		// +0x1C6C
+	Real groundHeightEnd;		// +0x1C70
+	Int timeMultiplier[255];	// +0x1C74
+	Int numWaypoints;			// +0x2070
+};
+typedef char TMoveAlongWaypointPathInfoSize[(sizeof(TMoveAlongWaypointPathInfo) == 0x2074) ? 1 : -1];
+
+// One node of a spline path (0xB8 bytes): ten samples of the curve up to the next node, then the node's waypoint.
+struct TCameraSplineNode
+{
+	Real duration;				// +0x00
+	Real steps[10];				// +0x04
+	Coord3D samples[10];		// +0x2C
+	TCameraPathWaypoint waypoint;	// +0xA4
+};
+typedef char TCameraSplineNodeSize[(sizeof(TCameraSplineNode) == 0xB8) ? 1 : -1];
+
+// A spline path: the view has one for the camera and one for the locator.
+class W3DViewMotionState : public CameraPathInfo
 {
 public:
 	W3DViewMotionState();
 	virtual ~W3DViewMotionState();
+	virtual void setWaypoint(Waypoint *way);
+	virtual void start(Int multiplier, Int milliseconds, Real easeIn, Real easeOut, Int wait, Int unk);
 
-	UnsignedByte m_unk0x04[0x28];
-	std::vector<Int> m_samples;
-	UnsignedByte m_unk0x38[0x28];
+	std::vector<TCameraSplineNode> m_nodes;	// +0x2C
+	Real m_totalDistance;		// +0x38
+	Real m_unk0x3C;				// +0x3C
+	Int m_unk0x40;				// +0x40
+	Bool m_unk0x44;				// +0x44
+	Bool m_finished;			// +0x45
+	Bool m_waiting;				// +0x46: true until waitMilliseconds have passed
+	Coord3D m_position;			// +0x48: the point on the spline
+	Coord3D m_unk0x54;			// +0x54
 };
 typedef char W3DViewMotionStateSize[(sizeof(W3DViewMotionState) == 0x60) ? 1 : -1];
+
+// The aerial pathfinder drives a motion state along its path (the map spells these by address).
+class Rva00375A73Context : public W3DViewMotionState
+{
+};
+
+struct Rva00375A73Coord : public Coord3D
+{
+};
+
+// An object with a plain dword at +0x4C0 that the map files under a placeholder class.
+class Rva00375A6CDwordField
+{
+public:
+	Int get() const;
+
+private:
+	unsigned char m_unk0x000[0x4C0];
+	Int m_value;	// +0x4C0
+};
+
+// The subsystem that evaluates the spline paths (the map spells it by address).
+class Rva0022B3F6Subsystem : public SubsystemInterface
+{
+public:
+	Bool rva00311974(W3DViewMotionState *path, Bool moveCamera, Real *result);
+};
+extern Rva0022B3F6Subsystem *TheSplineService;
+
+// How far the player has moved the camera since the last reset, and which of the player's camera controls are locked
+// (resetCamera clears the whole record; the script conditions read the totals).
+struct CameraMovementState
+{
+	CameraMovementState();
+	void reset();
+
+	Real scrollTravelled;		// +0x00 (slot 143; scrollBy adds the length of each scroll)
+	Real angleTravelled;		// +0x04 (slot 144; setAngle adds the absolute angle change)
+	Real heightTravelled;		// +0x08 (slot 145; setHeightAboveGround adds the absolute height change)
+	Bool cameraReset;			// +0x0C (slot 146; resetCamera sets it when it is called without a location)
+	Bool scrollLocked;			// +0x0D (slot 149 stores it, scrollBy exits when it is set)
+	Bool angleLocked;			// +0x0E (slot 148 stores it, setAngle exits when it is set)
+	Bool heightLocked;			// +0x0F (slot 147 stores it, setHeightAboveGround exits when it is set)
+	Bool resetLocked;			// +0x10 (slot 150 stores it, resetCamera without a location exits when it is set)
+};
+typedef char CameraMovementStateSize[(sizeof(CameraMovementState) == 0x14) ? 1 : -1];
 
 // The camera's settings object (the member at +0x24C8 of W3DView; retail builds a global of the same class at VA 0x00BCF670 with constructor 0x00101C92 and vftable
 // 0x007CF670, 22 slots). The map spells the class "Rva00BCF670CameraSettings"; the role names below are the map's own for the slots it names (the INI loaders
@@ -172,13 +294,15 @@ public:
 	virtual void slot20();									// slot 20, 0x002FD7D7
 	virtual void constrainPosition(Coord3D *position);		// slot 21, 0x00101CF6
 	void reset();											// 0x00101A20
+	Bool isPositionAllowed(const Coord3D *position);		// 0x001019DA
+	Bool findAllowedNeighbour(Coord3D *position, Real step);	// 0x00101BFB
 	Real m_minHeight;										// +0x04 (loadMinHeight 0x00101A64; the fallback is GlobalData +0x9C)
 	Real m_maxHeight;										// +0x08 (loadMaxHeight; GlobalData +0xA0)
 	Real m_pitchAngle;										// +0x0C (loadPitchAngle; GlobalData +0xA4; reset stores 37.5)
 	Real m_yawAngle;										// +0x10 (loadYawAngle; GlobalData +0xA8)
 	Real m_scrollSpeedScalar;								// +0x14 (loadScrollSpeedScalar; GlobalData +0xAC; reset stores 1.0)
 	Bool m_modified;										// +0x18 (reload 0x0010185A sets it when any of the four differs from reset's 37.5/0/120/300; slot 5 returns it as a float)
-	void *m_unk0x1C;											// +0x1C (reset clears it)
+	PolygonTrigger *m_triggerArea;							// +0x1C (setTriggerArea stores the named area; reset clears it)
 	Coord3D m_lastPos;										// +0x20 (reset clears it: Zero Hour's Coord3D::zero())
 };
 // SIZE 0x2C
@@ -189,12 +313,13 @@ class W3DView : public View, public SubsystemInterface
 public:
 	W3DView();
 	virtual ~W3DView();						// slot 0: deleting destructor 0x0008DE5E, destructor 0x0008BD5E
+	void setZoomToDefault();				// 0x0008D477: Zero Hour's name
 
 	// ---- View's slots that W3DView overrides, in slot order (names and signatures as View.h declares them) ----
 	virtual void init();	// slot 4, 0x0008C224
 	virtual void reset();	// slot 5, 0x00085947
 	virtual Drawable * pickDrawable(const ICoord2D *screen, Bool forceAttack, Int pickType);	// slot 9, 0x0008B1E5
-	virtual Int iterateDrawablesInRegion(IRegion2D *screenRegion, Bool (*callback)(Drawable *, void *), void *userData);	// slot 10, 0x00086245
+	virtual Int iterateDrawablesInRegion(IRegion2D *screenRegion, ViewDrawableCallback callback, void *userData);	// slot 10, 0x00086245
 	virtual void setWidth(Int width);	// slot 14, 0x00087B81
 	virtual void setHeight(Int height);	// slot 16, 0x00087AF4
 	virtual void setOrigin(Int x, Int y);	// slot 18, 0x00087C55
@@ -202,9 +327,9 @@ public:
 	virtual void lookAt(const Coord3D *o);	// slot 21, 0x0008D55D
 	virtual void initHeightForMap();	// slot 22, 0x0008D807
 	virtual Int scrollBy(Coord2D *delta);	// slot 23, 0x0008CE2E
-	virtual void moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Int shutter, Real easeIn, Real easeOut);	// slot 24, 0x0008A2EF
+	virtual void moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Bool orient, Real easeIn, Real easeOut);	// slot 24, 0x0008A2EF
 	virtual void moveCameraAlongWaypointPath(Waypoint *way, Int milliseconds, Int shutter, Real easeIn, Real easeOut, Real unk, Int mode);	// slot 25, 0x00089E2A
-	virtual void slot26(Int value);	// slot 26, 0x00086BC5
+	virtual void slot26(CameraAnimation *animation);	// slot 26, 0x00086BC5
 	virtual Bool slot27(Int waypointId);	// slot 27, 0x00086A82
 	virtual void slot28(Int value);	// slot 28, 0x00087973
 	virtual void slot29(Int value);	// slot 29, 0x0008BD36
@@ -244,8 +369,8 @@ public:
 	virtual void setPitch(Real pitch);	// slot 65, 0x0008D1DD
 	virtual void slot67(Real value);	// slot 67, 0x0008D218
 	virtual void setAngleAndPitchToDefault();	// slot 69, 0x0008D253
-	virtual void slot71();	// slot 71, 0x00087D42
-	virtual void slot72();	// slot 72, 0x00087CF7
+	virtual const Coord3D *slot71();	// slot 71, 0x00087D42: the camera position, copied into a static
+	virtual Bool slot72(const Coord3D *center, Real radius);	// slot 72, 0x00087CF7: whether the camera can see any of the sphere
 	virtual Real getZoom();	// slot 73, 0x000858E4
 	virtual void setZoom(Real zoom);	// slot 74, 0x0008D3C1
 	virtual void setHeightAboveGround(Real height);	// slot 76, 0x0008D2B8
@@ -266,7 +391,7 @@ public:
 	virtual void slot113();	// slot 113, 0x0008A566
 	virtual void slot114(const AsciiString &markerName);	// slot 114, 0x0008AD96
 	virtual Bool slot115();	// slot 115, 0x0008BCCC
-	virtual void slot116();	// slot 116, 0x0008ADEA
+	virtual void slot116(Int unk, ObjectID id, Bool enable, Bool snap);	// slot 116, 0x0008ADEA: starts or stops following an object
 	virtual void slot119();	// slot 119, 0x00087642
 	virtual void slot125();	// slot 125, 0x00087952
 	virtual void slot126();	// slot 126, 0x0008BD27
@@ -283,6 +408,8 @@ public:
 	virtual void slot149(Bool flag);	// slot 149, 0x00087A1C
 	virtual void slot150(Bool flag);	// slot 150, 0x00087A29
 
+	Bool updateCameraMovements();			// (Zero Hour's name)
+
 	// SubsystemInterface's update and draw (the +0xB4 table entries 0x0008C3AC and 0x00087DA0).
 	virtual void update();
 	virtual void draw();
@@ -295,14 +422,18 @@ private:
 	void getPickRay(const ICoord2D *screen, Vector3 *rayStart, Vector3 *rayEnd);
 	void moveAlongWaypointPath(Int milliseconds);	// (Zero Hour's name)
 	void rotateCameraOneFrame();	// (Zero Hour's name)
-	void calcDeltaScroll(Coord2D &screenDelta);	// 0x00085FA8: the screen-space movement of the look-at point since the last frame (the view filters read it)
 	void calcCameraConstraints();			// Recomputes m_cameraConstraint from the map extent and how far the view reaches ahead of the look-at point
 	void getAxisAlignedViewRegion(Region3D &axisAlignedRegion);	// The world-space box around the visible corners, widened by the overscan and the guard band
+	void setupWaypointPath(Int milliseconds, Bool orient, Real easeIn, Real easeOut);	// (Zero Hour's name)
+	void moveCameraOrLocatorAlongSplinePath(Int milliseconds, Bool locator);
+	void resetCameraOneFrame();				// advances the resetCamera transition at +0x13C
+	void buildCameraTransform(Matrix3D *transform);	// (Zero Hour's name)
 	void zoomCameraOneFrame();				// 0x00086CDA: advances the record at +0x208 and writes View's zoom (+0x3C); Zero Hour's name
 	void pitchCameraOneFrame();				// 0x00086E24: advances the record at +0x1E0 and writes View's +0x70 (Zero Hour's m_FXPitch); Zero Hour's name
 	void pitchOneFrame();					// 0x00086EBD: advances the record at +0x258 and writes View's +0x30; called by pitchCamera 0x0008907A for a one-millisecond move
 	void fieldOfViewCameraOneFrame();		// 0x00086D73: advances the record at +0x22C and writes the field of view (+0x6C) in radians
 public:
+	void calcDeltaScroll(Real *screenDelta);	// The screen-space movement of the look-at point since the last frame (the view filters read it)
 
 	// ---- slots 153..165, W3DView's own ----
 	virtual void slot153(Int);				// slot 153, 0x0047A69C (the shared `ret 4` stub)
@@ -348,31 +479,13 @@ public:
 	Bool m_doingScriptedPitch;       // +0x27C  pitchCamera sets this flag and pitchOneFrame clears it on completion.
 	Bool m_doingScriptedCameraLock;			// +0x27D (setCameraLock 0x00086065 clears it, setSnapMode 0x00086093 sets it)
 	Bool m_CameraArrivedAtWaypointOnPathFlag;	// +0x27E
-	UnsignedInt m_unk0x280;					// +0x280: the waypoint-path state starts here: a vftable pointer (0x2074 bytes, built by 0x00089971)
-	Int m_pathTotalMilliseconds;			// +0x284 (cameraModFinalPitch 0x0008691F subtracts the elapsed time from it)
-	Int m_pathElapsedMilliseconds;			// +0x288
-	Int m_unk0x28C;							// +0x28C
-	ParabolicEase m_pathEase;				// +0x290
-	Real m_unk0x298;						// +0x298
-	Real m_unk0x29C;						// +0x29C
-	Int m_unk0x2A0;							// +0x2A0
-	Bool m_unk0x2A4;						// +0x2A4
-	Int m_rollingAverageFrames;				// +0x2A8 (cameraModRollingAverage 0x0008690A; Zero Hour: rollingAverageFrames)
-	TCameraPathWaypoint m_pathWaypoints[255];	// +0x2AC
-	TCameraPathWaypoint m_unk0x1698[4];		// +0x1698
-	Real m_pathCameraAngles[255];			// +0x16E8 (cameraModFreezeAngle 0x00086702 copies the first into the rest)
-	Real m_pathSegmentLengths[257];			// +0x1AE4
-	Real m_pathTotalDistance;				// +0x1EE8
-	Real m_pathGroundStart;					// +0x1EEC
-	Real m_pathGroundEnd;					// +0x1EF0
-	Int m_pathTimeMultipliers[255];			// +0x1EF4
-	Int m_pathNumValues;					// +0x22F0
+	TMoveAlongWaypointPathInfo m_mcwpInfo;	// +0x280 (Zero Hour's name)
 	W3DViewMotionState m_motionStateA;
 	Int m_cameraMovementMode;				// +0x2354
-	Int m_unk0x2358;						// +0x2358
-	Int m_unk0x235C;						// +0x235C
-	Int m_unk0x2360;						// +0x2360
-	Int m_unk0x2364;						// +0x2364
+	UnsignedInt m_lastResetCameraFrame;		// +0x2358: the client frame the resetCamera transition last advanced in
+	CameraAnimationPlayer *m_cameraAnimation;		// +0x235C (slot 26 creates it, updateCameraMovements plays and deletes it)
+	UnsignedInt m_lastCameraAnimationFrame;	// +0x2360
+	Real m_unk0x2364;						// +0x2364
 	W3DViewMotionState m_motionStateB;
 	Bool m_unk0x23C8;						// +0x23C8
 	Int m_currentCameraWaypointID;   // +0x23CC  The waypoint test compares against this ID, and slot 28 notifies the message stream when it changes.
@@ -399,7 +512,9 @@ public:
 	Bool m_unk0x2449;						// +0x2449 (slot 115 reads it)
 	Coord3D m_unk0x244C;					// +0x244C
 	SmoothCameraHeightField m_smoothCameraHeightField;
-	UnsignedInt m_unk0x2478[6];				// +0x2478: a second 0x44-byte data record (to +0x24BC), the same shape as the one at +0xC0
+	UnsignedInt m_unk0x2478[3];				// +0x2478: a second 0x44-byte data record (to +0x24BC), the same shape as the one at +0xC0
+	Coord2D m_unk0x2484;					// +0x2484 (slot 119 puts the view back there when +0x2493 is set)
+	UnsignedInt m_unk0x248C;				// +0x248C
 	Bool m_unk0x2490;						// +0x2490 (slots 160 / 161)
 	Bool m_unk0x2491;						// +0x2491
 	Bool m_unk0x2492;						// +0x2492
@@ -411,31 +526,24 @@ public:
 	Bool m_unk0x249F;						// +0x249F
 	Int m_unk0x24A0;						// +0x24A0
 	UnsignedInt m_unk0x24A4[6];				// +0x24A4
-	Int m_unk0x24BC;						// +0x24BC
+	PolygonTrigger *m_altCameraTrigger;		// +0x24BC: the map area named AltCamera (initHeightForMap looks it up)
 	Bool m_unk0x24C0;						// +0x24C0
 	Int m_unk0x24C4;						// +0x24C4
 	CameraSettings m_cameraSettings;		// +0x24C8 (slot 17 reloads, slot 18 reads the offset and angle)
-	Real m_unk0x24F4;						// +0x24F4 (slot 143)
-	Real m_angleTravelled;					// +0x24F8 (slot 144; setAngle adds the absolute angle change to it)
-	Real m_heightTravelled;					// +0x24FC (slot 145; setHeightAboveGround adds the absolute height change to it)
-	Bool m_unk0x2500;						// +0x2500 (slot 146)
-	Bool m_unk0x2501;						// +0x2501 (slot 149 stores it)
-	Bool m_cameraAngleLocked;        // +0x2502  setAngle exits when this flag is set.
-	Bool m_cameraHeightLocked;       // +0x2503  The matched setHeightAboveGround body exits when this flag is set.
-	Bool m_unk0x2504;						// +0x2504 (slot 150 stores it)
+	CameraMovementState m_movementState;	// +0x24F4
 };
 // SIZE 0x2508
 typedef char TCameraPathWaypointSize[(sizeof(TCameraPathWaypoint) == 0x14) ? 1 : -1];
 typedef char W3DViewSize[(sizeof(W3DView) == 0x2508) ? 1 : -1];
-typedef char W3DViewPathAnglesOffset[(offsetof(W3DView, m_pathCameraAngles) == 0x16E8) ? 1 : -1];
-typedef char W3DViewPathCountOffset[(offsetof(W3DView, m_pathNumValues) == 0x22F0) ? 1 : -1];
+typedef char W3DViewPathAnglesOffset[(offsetof(W3DView, m_mcwpInfo.cameraAngle) == 0x16E8) ? 1 : -1];
+typedef char W3DViewPathCountOffset[(offsetof(W3DView, m_mcwpInfo.numWaypoints) == 0x22F0) ? 1 : -1];
 typedef char W3DViewRecordOffset[(offsetof(W3DView, m_unk0xC0) == 0xC0) ? 1 : -1];
 typedef char W3DViewRcInfoOffset[(offsetof(W3DView, m_rcInfo) == 0x1AC) ? 1 : -1];
 typedef char W3DViewZcInfoOffset[(offsetof(W3DView, m_zcInfo) == 0x208) ? 1 : -1];
 typedef char W3DViewGroundLevelOffset[(offsetof(W3DView, m_groundLevel) == 0x2408) ? 1 : -1];
 typedef char W3DViewCameraConstraintOffset[(offsetof(W3DView, m_cameraConstraint) == 0x240C) ? 1 : -1];
 typedef char W3DViewNameOffset[(offsetof(W3DView, m_cameraSlaveObjectName) == 0x243C) ? 1 : -1];
-typedef char W3DViewTailOffset[(offsetof(W3DView, m_unk0x24F4) == 0x24F4) ? 1 : -1];
+typedef char W3DViewTailOffset[(offsetof(W3DView, m_movementState) == 0x24F4) ? 1 : -1];
 typedef char W3DViewEaseStateOffset[(offsetof(W3DView, m_easeState) == 0x13C) ? 1 : -1];
 typedef char W3DViewMotionAOffset[(offsetof(W3DView, m_motionStateA) == 0x22F4) ? 1 : -1];
 typedef char W3DViewMotionBOffset[(offsetof(W3DView, m_motionStateB) == 0x2368) ? 1 : -1];

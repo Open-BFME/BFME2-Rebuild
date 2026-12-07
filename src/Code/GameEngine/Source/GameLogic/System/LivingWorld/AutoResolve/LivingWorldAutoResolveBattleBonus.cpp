@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/LivingWorldAutoResolveBattleBonus.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include <string.h>
+
 // FUNCTION: BFME2 0x003F74F5 size=37 name=?Rva003F74F5Fill@@YAPAVRva004F6093Holder@@PAV1@IABV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F751A size=37 name=?rva003F751A@Rva003F751A@@QAEPAURva003F751ANode@@PBH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -17,15 +22,75 @@
 
 // FUNCTION: BFME2 0x003F777F size=298 name=?iniAppendBonusToTable@LivingWorldAutoResolveBattleBonusTable@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
+void LivingWorldAutoResolveBattleBonusTable::iniAppendBonusToTable(INI *ini, void *instance, void *store, const void *userData)
+{
+	LivingWorldAutoResolveBattleBonusRow row;
+	row.m_minCount = ini->scanInt(ini->getNextToken());
+	row.m_weaponMultiplier = 1.0f;
+	row.m_armorMultiplier = 1.0f;
+	row.m_experienceMultiplier = 1.0f;
+
+	for (const char *token = ini->getNextTokenOrNull(ini->getSepsColon()); token != NULL; token = ini->getNextTokenOrNull(ini->getSepsColon()))
+	{
+		if (stricmp("Weapon", token) == 0)
+			row.m_weaponMultiplier = ini->dup_002EE10(ini->getNextToken(ini->getSepsColon()));
+		else if (stricmp("Armor", token) == 0)
+			row.m_armorMultiplier = ini->dup_002EE10(ini->getNextToken(ini->getSepsColon()));
+		else if (stricmp("Experience", token) == 0)
+			row.m_experienceMultiplier = ini->dup_002EE10(ini->getNextToken(ini->getSepsColon()));
+		else
+			throw INIException(5, "Unknown Living World Autio Resolve Battle Bonus type %s", token);
+	}
+
+	RowSet *rows = static_cast<RowSet *>(store);
+	_STL::pair<RowSet::iterator, bool> inserted = rows->insert(row);
+	if (!inserted.second)
+		throw INIException(3, "Duplicate MinCount entries of %d in Living World auto resolve battle bonus table", row.m_minCount);
+}
+
 // FUNCTION: BFME2 0x003F78A9 size=124 name=?rva003F78A9@Rva000427195@@QAEPAXPAXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F7925 size=47 name=?advance@Rva000411084@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F7954 size=40 name=?rva003F7954@Rva003F7954@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
+void LivingWorldAutoResolveBattleBonus::reset()
+{
+	m_entries.clear();
+	m_unknown1C = 0;
+	m_weaponMultiplier = 1.0f;
+	m_armorMultiplier = 1.0f;
+	m_experienceMultiplier = 1.0f;
+}
+
 // FUNCTION: BFME2 0x003F797C size=36 name=?rva003F797C@Rva000427195@@QAEPAXPAXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F7A52 size=188 name=?GetFinalBonuses@LivingWorldAutoResolveBattleBonus@@QAEXPAM00@Z evidence=N:ledger tier=B hypothesis:K
+
+void LivingWorldAutoResolveBattleBonus::GetFinalBonuses(Real *weaponBonus, Real *armorBonus, Real *experienceBonus)
+{
+	*weaponBonus = 1.0f;
+	*armorBonus = 1.0f;
+	*experienceBonus = 1.0f;
+
+	for (EntryMap::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+	{
+		LivingWorldAutoResolveBattleBonusRow key;
+		key.m_minCount = it->second.m_count;
+		const LivingWorldAutoResolveBattleBonusTable::RowSet &rows = it->second.m_table->m_rows;
+		LivingWorldAutoResolveBattleBonusTable::RowSet::const_iterator row = rows.lower_bound(key);
+		if (row != rows.end())
+		{
+			*weaponBonus *= row->m_weaponMultiplier;
+			*armorBonus *= row->m_armorMultiplier;
+			*experienceBonus *= row->m_experienceMultiplier;
+		}
+	}
+
+	*weaponBonus *= m_weaponMultiplier;
+	*armorBonus *= m_armorMultiplier;
+	*experienceBonus *= m_experienceMultiplier;
+}
 
 // FUNCTION: BFME2 0x003F7B0E size=20 name=?rva003F7B0E@Rva000427195@@QAEPAXPAXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 

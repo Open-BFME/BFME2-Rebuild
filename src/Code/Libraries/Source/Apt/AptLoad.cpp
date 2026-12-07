@@ -1,4 +1,4 @@
-// cl: /O2 /Ob1 /G6 /MD /D_CRTIMP=
+// cl: /O2 /Ob1 /G6
 #include "Apt/AptLinker.h"
 #include "Apt/AptCIH.h"
 #include "Apt/AptSpriteInstBase.h"
@@ -208,6 +208,16 @@ AptWordRange AptWordRange::plus(int n) const
 }
 
 // FUNCTION: BFME2 0x006D0190 size=52 name=?find@Rva008951B0Owner@@QAE?AVRva008951B0Handle@@PAX@Z evidence=?:placeholder tier=A
+AptChainCursor AptChainList::find(AptCIH *pTarget)
+{
+    AptChainNode *pNode = mpHead;
+    while (pNode) {
+        if (static_cast<AptLoadLink *>(pNode->mpValue)->mpTarget == pTarget)
+            return AptChainCursor(pNode);
+        pNode = pNode->mpNext;
+    }
+    return AptChainCursor(0);
+}
 
 // FUNCTION: BFME2 0x006D01D0 size=100 name=?remove@Rva006D01D0Tracker@@QAEXPAX@Z evidence=?:placeholder tier=A
 void AptChainList::remove(void *pValue)

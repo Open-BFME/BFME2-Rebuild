@@ -53,6 +53,9 @@ public:
 	void Delete_Point(unsigned int point_idx);
 
 	Vector2 Get_UV_Offset_Rate();
+	void Reset_Line();
+	ShaderClass Get_Shader();
+	float Get_Opacity();
 	int Is_Merge_Intersections();
 	int Is_Freeze_Random();
 	int Is_Sorting_Disabled();

@@ -42,8 +42,13 @@ public:
 	virtual ~W3DDynamicLight();						// 1: 0x0006DD51, deleting 0x0006DE21
 	virtual void On_Frame_Update(void);						// 13: 0x0006DE3D
 
-	void setEnabled(Bool enabled) { m_enabled = enabled; m_decayRange = false; m_decayFrameCount = 0; m_decayColor = false; m_increaseFrameCount = 0; }
+	void setEnabled(Bool enabled);
 	Bool isEnabled(void) { return m_enabled; }
+
+	// Inline colour and range writes (Zero Hour's LightClass setters, expanded at the call site).
+	void setAmbientColor(const Vector3 &color) { Ambient = color; }
+	void setDiffuseColor(const Vector3 &color) { Diffuse = color; }
+	void setFarAttenuationRange(Real start, Real end) { FarAttenStart = start; FarAttenEnd = end; }
 
 	// 0 frameIncreaseTime means it starts out full size/intensity, 0 decay time means it lasts forever.
 	void setFrameFade(UnsignedInt frameIncreaseTime, UnsignedInt decayFrameTime);

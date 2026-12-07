@@ -5,43 +5,166 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
+#include "GameLogic/FormationHelpers.h"
+#include "GameLogic/ObjectFilter.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/INI.h"
+#include "Common/ModuleInfo.h"
+
 // FUNCTION: BFME2 0x004216A2 size=49 name=?rva004216A2@@YAXPAMPBM1@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void offsetPoint(float *out, const float *base, const float *item)
+{
+	Real x = item[6] + base[0];
+	Real y = item[7] + base[1];
+	out[0] = x;
+	out[1] = y;
+	out[2] = 0.0f;
+}
+
 // FUNCTION: BFME2 0x004216FE size=26 name=?rva004216FE@Rva004216FE@@QAEHPBURva004216EC@@M@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+Int FormationRangeCheck::exceedsFar(const FormationRangeEntry *entry, Real value)
+{
+	return value > entry->m_far;
+}
+
 // FUNCTION: BFME2 0x00421718 size=8 name=?Rva00421718@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00421720 size=8 name=?Rva00421720@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00421744 size=5 name=?disable@Rva00421744ByteSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationSlotState::disable()
+{
+	m_enabled = false;
+}
 
 // FUNCTION: BFME2 0x00421749 size=27 name=?rva00421749@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void parseObjectFilterThroughPointer(INI *ini, ModuleData *instance, ObjectFilter **store, const ObjectFilter *userData)
+{
+	iniParseObjectFilter(ini, instance, *store, userData);
+}
 
 // FUNCTION: BFME2 0x00421876 size=9 name=?get@Rva00421876SarAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int FormationEntryVector::capacity() const
+{
+	return m_capacityEnd - m_begin;
+}
 
 // FUNCTION: BFME2 0x004219F4 size=34 name=?Rva004219F4DistSquared@@YAMPBM0@Z evidence=?:placeholder tier=B hypothesis:cohesion
+float distSquaredTo(const float *point, const float *item)
+{
+	float dx = item[14] - point[0];
+	float dy = item[15] - point[1];
+	return dx * dx + dy * dy;
+}
 
 // FUNCTION: BFME2 0x00421A16 size=53 name=?rva00421A16@Rva00421A16@@QAE_NPBM0@Z evidence=?:placeholder tier=B hypothesis:cohesion
-
 // FUNCTION: BFME2 0x00421A4B size=12 name=?readSlotBits@Rva00421A4B@@QBEII@Z evidence=?:placeholder tier=B hypothesis:cohesion
+UnsignedInt FormationBitTable::readSlotBits(UnsignedInt slot) const
+{
+	return m_bits[slot];
+}
 
 // FUNCTION: BFME2 0x00421A57 size=45 name=?rva00421A57@Rva00421A57@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+bool FormationFilterSet::acceptsAny(Object *obj)
+{
+	for (ObjectFilter **it = m_filtersBegin; it != m_filtersEnd; ++it)
+	{
+		if ((*it)->accepts(obj, NULL))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00421BF7 size=45 name=?rva00421BF7@Rva00421BF7@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationTree1::eraseSubtree(FormationTreeNode1 *node)
+{
+	while (node != NULL)
+	{
+		eraseSubtree(node->m_right);
+		FormationTreeNode1 *left = node->m_left;
+		::operator delete(node);
+		node = left;
+	}
+}
 
 // FUNCTION: BFME2 0x00421C24 size=45 name=?rva00421C24@Rva00421C24@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationTree2::eraseSubtree(FormationTreeNode2 *node)
+{
+	while (node != NULL)
+	{
+		eraseSubtree(node->m_right);
+		FormationTreeNode2 *left = node->m_left;
+		::operator delete(node);
+		node = left;
+	}
+}
+
 
 // FUNCTION: BFME2 0x00421CE9 size=45 name=?rva00421CE9@Rva00421CE9@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationTree3::eraseSubtree(FormationTreeNode3 *node)
+{
+	while (node != NULL)
+	{
+		eraseSubtree(node->m_right);
+		FormationTreeNode3 *left = node->m_left;
+		::operator delete(node);
+		node = left;
+	}
+}
+
 
 // FUNCTION: BFME2 0x00421E1C size=98 name=?Rva00421E1CMerge@@YAXAAUMiniList00421E1C@@0VRva00421A16@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00421EAE size=12 name=?advance@Rva00421EAEStep@@QAEAAU1@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00421ECA size=22 name=?rva00421ECA@Rva00421ECA@@QAEPAURva00421ECACell@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+FormationGridCell *FormationGrid::getCell(Int row, Int column)
+{
+	return &m_rows[row].m_cells[column];
+}
 
 // FUNCTION: BFME2 0x00421EEA size=41 name=?rva00421EEA@Rva00421BF7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationTree1::clear()
+{
+	if (m_size != 0)
+	{
+		eraseSubtree(m_header->m_parent);
+		m_header->m_left = m_header;
+		m_header->m_parent = NULL;
+		m_header->m_right = m_header;
+		m_size = 0;
+	}
+}
+
 
 // FUNCTION: BFME2 0x00421F13 size=41 name=?clear@Rva00421C24@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationTree2::clear()
+{
+	if (m_size != 0)
+	{
+		eraseSubtree(m_header->m_parent);
+		m_header->m_left = m_header;
+		m_header->m_parent = NULL;
+		m_header->m_right = m_header;
+		m_size = 0;
+	}
+}
+
 
 // FUNCTION: BFME2 0x00421FD2 size=12 name=?retreat@Rva00421FD2Step@@QAEAAU1@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00421FDE size=41 name=?rva00421FDE@Rva00421CE9@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void FormationTree3::clear()
+{
+	if (m_size != 0)
+	{
+		eraseSubtree(m_header->m_parent);
+		m_header->m_left = m_header;
+		m_header->m_parent = NULL;
+		m_header->m_right = m_header;
+		m_size = 0;
+	}
+}
+
 
 // FUNCTION: BFME2 0x00422035 size=18 name=??YRva00422035@@QAEAAV0@H@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -52,6 +175,15 @@
 // FUNCTION: BFME2 0x00422544 size=244 name=?Rva00422544Find@@YGHPAURva00422544List@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00422CA8 size=65 name=??RRva00422CA8@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool FormationTemplateOrder::operator()(const FormationObjectRef *first, const FormationObjectRef *second) const
+{
+	GameLogic *logic = TheGameLogic;
+	Object *secondObject = logic->findObjectByID(second->m_id);
+	Object *firstObject = logic->findObjectByID(first->m_id);
+	if (firstObject == NULL || secondObject == NULL)
+		return false;
+	return firstObject->getTemplate() < secondObject->getTemplate();
+}
 
 // FUNCTION: BFME2 0x00422CF3 size=41 name=?rva00422CF3HasOne@Rva0022AD10Subsystem@@QAE_NPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

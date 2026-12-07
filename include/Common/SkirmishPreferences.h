@@ -31,6 +31,7 @@ public:
 	AsciiString buildProfileKey(const char *name);
 	void setCurrentUserName(const UnicodeString &newName);
 	AsciiString getPreferredMap();
+	bool usesSystemMapDir();
 	bool Rva0043B9E8();
 	_STL::list<UnicodeString> getUserNames_Rva0043C2D0();						// 0x0043C2D0: a copy of the user name list
 	UnicodeString Rva0043B9F5();
@@ -40,6 +41,8 @@ public:
 	void Rva0043BFDB(const UnicodeString &user, int profileIndex);
 	void rva0043BE7C();
 	void rva0043BD36();
+	void Rva0043C2EB(const UnicodeString &user);								// 0x0043C2EB
+	void rva0043C612(const UnicodeString &user);								// 0x0043C612
 
 	int m_profileIndex;															// +0x14
 	_STL::list<UnicodeString> m_userNames;										// +0x18 (UserNames)

@@ -1,4 +1,4 @@
-// cl: /O2 /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O2 /D_STLP_USE_STATIC_LIB
 // dxsdk
 // stlport46
 // bfmealloc_alloconly
@@ -25,11 +25,15 @@
 #include "WW3D2/DX8RigidFVFCategoryContainer.h"
 #include "WW3D2/DX8SkinFVFCategoryContainer.h"
 #include "WW3D2/Vertex_Split_Table.h"
+#include "WW3D2/Textures_Material_And_Shader_Booking_Struct.h"
 #include "WW3D2/DX8MeshRendererClass.h"
 #include "WW3D2/WW3D.h"
+#include "WW3D2/VertexFormats.h"
 #include "WW3D2/dxwrapper.h"
 #include "WW3D2/DX8Caps.h"
 #include "WWLib/mempool_block.h"
+
+DEFINE_AUTO_POOL(PolyRenderTaskClass, 256);
 
 // The visible and delayed lists share this task pool (retail 0x00DF3690).
 DEFINE_AUTO_POOL(MatPassTaskClass, 256);
@@ -75,6 +79,12 @@ MatPassTaskClass::~MatPassTaskClass(void)
 }
 
 // FUNCTION: BFME2 0x00143910 size=84 name=?Equal_Material@@YA_NPBVVertexMaterialClass@@0@Z evidence=N:ledger tier=B hypothesis:Z
+static inline bool Equal_Material(const VertexMaterialClass *first, const VertexMaterialClass *second)
+{
+	unsigned long first_crc = first ? first->Get_CRC() : 0;
+	unsigned long second_crc = second ? second->Get_CRC() : 0;
+	return first_crc == second_crc;
+}
 
 // FUNCTION: BFME2 0x00143970 size=155 name=?Rva00143970Find@@YAPAVRva00143970Node@@PAV1@PAX@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -126,6 +136,26 @@ unsigned short *Vertex_Split_Table::Get_Polygon_Array(unsigned int pass)
 }
 
 // FUNCTION: BFME2 0x00143AD0 size=292 name=?Add_Textures_Material_And_Shader@Textures_Material_And_Shader_Booking_Struct@@QAE_NPAVBfmeHandleCX@@PAVVertexMaterialClass@@VShaderClass@@@Z evidence=N:ledger tier=A
+bool Textures_Material_And_Shader_Booking_Struct::Add_Textures_Material_And_Shader(
+	TextureAsset *textures, VertexMaterialClass *material, ShaderClass shader)
+{
+	for (unsigned int i = 0; i < AddedTypeCount; ++i) {
+		bool same_textures = true;
+		for (unsigned int stage = 0; stage < MeshMatDescClass::MAX_TEX_STAGES; ++stage) {
+			same_textures = same_textures && textures[stage] == AddedTextures[stage][i];
+		}
+		if (same_textures && Equal_Material(material, AddedMaterials[i]) && shader == AddedShaders[i]) {
+			return false;
+		}
+	}
+	for (unsigned int stage = 0; stage < MeshMatDescClass::MAX_TEX_STAGES; ++stage) {
+		AddedTextures[stage][AddedTypeCount] = textures[stage];
+	}
+	AddedMaterials[AddedTypeCount] = material;
+	AddedShaders[AddedTypeCount] = shader;
+	++AddedTypeCount;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00143C20 size=54 name=?Check_If_Mesh_Fits@DX8SkinFVFCategoryContainer@@UAE_NPAVMeshModelClass@@@Z evidence=N:ledger tier=A
 bool DX8SkinFVFCategoryContainer::Check_If_Mesh_Fits(MeshModelClass *mmc)
@@ -197,6 +227,42 @@ void DX8TextureCategoryClass::Add_Polygon_Renderer(DX8PolygonRendererClass *rend
 }
 
 // FUNCTION: BFME2 0x00144240 size=208 name=?Define_FVF@DX8FVFCategoryContainer@@SAIPAVMeshModelClass@@_N@Z evidence=N:ledger tier=A
+unsigned int DX8FVFCategoryContainer::Define_FVF(MeshModelClass *mmc, bool enable_lighting)
+{
+	if ((!!mmc->Get_Flag(MeshGeometryClass::SORT)) && WW3D::Is_Sorting_Enabled()) {
+		return DX8_FVF_XYZNDUV2;
+	}
+
+	unsigned int fvf = D3DFVF_XYZ;
+
+	int tex_coord_count = mmc->Get_UV_Array_Count();
+
+	if (mmc->Get_Color_Array(0, false)) {
+		fvf |= D3DFVF_DIFFUSE;
+	}
+	if (mmc->Get_Color_Array(1, false)) {
+		fvf |= D3DFVF_SPECULAR;
+	}
+
+	switch (tex_coord_count) {
+	default:
+	case 0:
+		break;
+	case 1: fvf |= D3DFVF_TEX1; break;
+	case 2: fvf |= D3DFVF_TEX2; break;
+	case 3: fvf |= D3DFVF_TEX3; break;
+	case 4: fvf |= D3DFVF_TEX4; break;
+	case 5: fvf |= D3DFVF_TEX5; break;
+	case 6: fvf |= D3DFVF_TEX6; break;
+	case 7: fvf |= D3DFVF_TEX7; break;
+	case 8: fvf |= D3DFVF_TEX8; break;
+	}
+
+	if (mmc->Needs_Vertex_Normals()) {
+		fvf |= D3DFVF_NORMAL;
+	}
+	return fvf;
+}
 
 // FUNCTION: BFME2 0x00144330 size=9 name=?Get_Vertex_Array@Vertex_Split_Table@@QBEPBVVector3@@XZ evidence=N:ledger tier=A
 const Vector3 *Vertex_Split_Table::Get_Vertex_Array(void) const
@@ -217,6 +283,26 @@ const Vector2 *Vertex_Split_Table::Get_UV_Array(unsigned int uv_array_index) con
 }
 
 // FUNCTION: BFME2 0x001443D0 size=131 name=?Peek_Shader@Vertex_Split_Table@@QAE?AVShaderClass@@II@Z evidence=N:ledger tier=A
+ShaderClass Vertex_Split_Table::Peek_Shader(unsigned int idx, unsigned int pass)
+{
+	if (Model->Has_Shader_Array(pass)) {
+		ShaderClass shader;
+		unsigned int polygon_count = Model->Get_Polygon_Count();
+		if (idx < polygon_count) {
+			shader = Model->Get_Shader(idx, pass);
+		}
+		if (NPatchEnable) {
+			shader = ShaderClass(shader.Get_Bits() | ShaderClass::MASK_NPATCHENABLE);
+		}
+		return shader;
+	}
+
+	if (!NPatchEnable) {
+		return Model->Get_Single_Shader(pass);
+	}
+	ShaderClass shader = Model->Get_Single_Shader(pass);
+	return ShaderClass(shader.Get_Bits() | ShaderClass::MASK_NPATCHENABLE);
+}
 
 // FUNCTION: BFME2 0x001444B0 size=114 name=?Reset@DX8SkinFVFCategoryContainer@@AAEXXZ evidence=N:ledger tier=A
 void DX8SkinFVFCategoryContainer::Reset(void)
@@ -282,6 +368,14 @@ DX8TextureCategoryClass::~DX8TextureCategoryClass(void)
 }
 
 // FUNCTION: BFME2 0x00144BD0 size=88 name=?Add_Render_Task@DX8TextureCategoryClass@@QAEXPAVDX8PolygonRendererClass@@PAVMeshClass@@@Z evidence=N:ledger tier=A
+void DX8TextureCategoryClass::Add_Render_Task(DX8PolygonRendererClass *renderer, MeshClass *mesh)
+{
+	PolyRenderTaskClass *task = new PolyRenderTaskClass(renderer, mesh);
+	task->Set_Next_Visible(RenderTaskHead);
+	RenderTaskHead = task;
+
+	Container->Add_Visible_Texture_Category(this, Pass);
+}
 
 // FUNCTION: BFME2 0x00144C30 size=115 name=?Remove_Texture_Category@DX8FVFCategoryContainer@@QAEXPAVDX8TextureCategoryClass@@@Z evidence=N:ledger tier=A
 void DX8FVFCategoryContainer::Remove_Texture_Category(DX8TextureCategoryClass *tex_category)

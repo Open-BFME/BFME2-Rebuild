@@ -1,13 +1,10 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc- /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc-
 // stlport46
 // bfmealloc_alloconly
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
+#include <math.h>
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/InGameUI.h"
 #include "Common/MessageStream.h"
@@ -55,13 +52,14 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "GameClient/DisplayString.h"
 #include "Common/GlobalLanguage.h"
 #include "Common/RGBColor.h"
+#include "GameClient/SelectionXlat.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "WWMath/FloatToLong.h"
 
 // The in-game UI singleton (retail VA 0x00DFEDF0).
 InGameUI *TheInGameUI = NULL;
-GameWindow *InGameUI::m_replayWindow = NULL;	// .bss 0x00DFEDF4, right after TheInGameUI 0x00DFEDF0
+GameWindow *m_replayWindow = NULL;	// .bss 0x00DFEDF4, right after TheInGameUI 0x00DFEDF0
 typedef unsigned short WideChar;
-// msvcr71's counted vswprintf (?vswprintf@@YAHPAGIPBGPAD@Z).
-__declspec(dllimport) int __cdecl vswprintf(unsigned short *, unsigned int, const unsigned short *, va_list);
 // The engine error code the formatters throw when the buffer overflows (retail stores 0xDEAD0002).
 enum ErrorCode
 {
@@ -77,24 +75,18 @@ enum ErrorCode
 void HideControlBar(bool hide);
 
 // stlport46
-#include "GameClient/InGameUI.h"
 // stlport46
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include "GameClient/InGameUI.h"
 #include "Common/INI.h"
 // stlport46
-#include "Common/Player.h"
-#include "Common/PlayerList.h"
-#include "GameClient/InGameUI.h"
 extern PlayerList *ThePlayerList;
 #include "Common/ICoord2D.h"
-#include "Common/MessageStream.h"
 #include "GameClient/Mouse.h"
-#include "GameClient/SuperweaponInfo.h"
+#include "Common/Radar.h"
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
 #include "Common/Recorder.h"
-#include "GameClient/CommandButton.h"
+#include "GameNetwork/GameSlot.h"
 // FUNCTION: BFME2 0x0029A4CA size=119 name=?setFont@SuperweaponInfo@@QAEXABVAsciiString@@H_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 void SuperweaponInfo::setFont(const AsciiString &fontName, int pointSize, bool bold)
 {
@@ -137,8 +129,16 @@ void InGameUI::setMouseCursor(Mouse::MouseCursor cursor)
 }
 
 // FUNCTION: BFME2 0x0029A60C size=14 name=?rva0029A60C@Rva0029A60C@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:Z
+void InGameUI::setSuperweaponDisplayEnabledByScript(Bool enable)
+{
+	m_unknown014 = !enable;
+}
 
 // FUNCTION: BFME2 0x0029A61A size=13 name=?set@Rva0029A61AByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:Z
+void InGameUI::showNamedTimerDisplay(Bool show)
+{
+	m_showNamedTimers = show;
+}
 
 // FUNCTION: BFME2 0x0029A627 size=35 name=?parseInGameUIDefinition@INI@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:Z
 void INI::parseInGameUIDefinition(INI *ini)
@@ -155,6 +155,25 @@ void InGameUI::setRadiusCursorNone()
 }
 
 // FUNCTION: BFME2 0x0029A661 size=203 name=?handleRadiusCursor@InGameUI@@IAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void InGameUI::handleRadiusCursor()
+{
+	if (!m_radiusDecal.m_empty) {
+		const MouseIO *mouseIO = &TheMouse->m_currMouse;
+		Coord3D pos;
+		Bool radarOn = TheRadar->isRadarForced()
+			|| (!TheRadar->isRadarHidden()
+				&& ThePlayerList->getLocalPlayer()
+				&& ThePlayerList->getLocalPlayer()->hasRadar());
+		if (!radarOn || !TheRadar->screenPixelToWorld(&mouseIO->pos, &pos)) {
+			TheTacticalView->screenToTerrain(&mouseIO->pos, &pos, false);
+			if (TheShroudManager && ThePlayerList
+				&& TheShroudManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), &pos))
+				TheTacticalView->screenToTerrain(&mouseIO->pos, &pos, true);
+		}
+		m_radiusDecal.setPosition(pos);
+		m_radiusDecal.update();
+	}
+}
 
 // FUNCTION: BFME2 0x0029A72C size=59 name=?updateOrderDisplayMode@InGameUI@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::updateOrderDisplayMode(){
@@ -187,6 +206,10 @@ void InGameUI::createGarrisonHint(const GameMessage *msg)
 }
 
 // FUNCTION: BFME2 0x0029A7EA size=7 name=?get@Rva0029A7EADwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:Z
+int InGameUI::getMousedOverDrawableID() const
+{
+	return m_804;
+}
 
 // FUNCTION: BFME2 0x0029A7F1 size=73 name=?setScrolling@InGameUI@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::setScrolling(bool scrolling)
@@ -229,6 +252,10 @@ void InGameUI::setScrollAmount(Coord2D amount)
 }
 
 // FUNCTION: BFME2 0x0029A872 size=23 name=?rva0029A872@Rva0029A872@@QAE?AURva00SlotFloat2Copy@@XZ evidence=?:placeholder tier=B hypothesis:Z
+Coord2D InGameUI::getScrollAmount()
+{
+	return m_scrollAmt;
+}
 
 // FUNCTION: BFME2 0x0029A889 size=198 name=?setGUICommand@InGameUI@@UAEXPBVCommandButton@@@Z evidence=N:ledger tier=B hypothesis:Z
 
@@ -260,8 +287,16 @@ void InGameUI::setGUICommand(const CommandButton *command)
 // FUNCTION: BFME2 0x0029A94F size=101 name=?rva0029A94F@Rva0029A94F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0029A9B4 size=7 name=?rva0029A9B4@Rva0029A9B4@@QAEHXZ evidence=?:placeholder tier=B hypothesis:Z
+const ThingTemplate *InGameUI::getPendingPlaceType()
+{
+	return m_pendingPlaceType;
+}
 
 // FUNCTION: BFME2 0x0029A9BB size=7 name=?get@Rva0029A9BBDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:Z
+ObjectID InGameUI::getPendingPlaceSourceObjectID()
+{
+	return m_pendingPlaceSourceObjectID;
+}
 
 // FUNCTION: BFME2 0x0029A9C2 size=61 name=?setPlacementStart@InGameUI@@UAEXPBUICoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::setPlacementStart( const ICoord2D *start )
@@ -279,14 +314,55 @@ void InGameUI::setPlacementStart( const ICoord2D *start )
 }
 
 // FUNCTION: BFME2 0x0029A9FF size=40 name=?rva0029A9FF@Rva0029AA3F@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+void InGameUI::setFiringArcTarget(const Coord3D *pos)
+{
+	if (pos)
+	{
+		m_firingArcTargetValid = true;
+		m_firingArcTarget = *pos;
+	}
+	else
+		m_firingArcTargetValid = false;
+}
 
 // FUNCTION: BFME2 0x0029AA27 size=24 name=?rva0029AA27@Rva0029AA27@@QAEXPBUS12_0029AA27@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void InGameUI::updateFiringArcTarget(const Coord3D *pos)
+{
+	if (pos)
+		m_firingArcTarget = *pos;
+}
 
 // FUNCTION: BFME2 0x0029AA3F size=35 name=?rva0029AA3F@Rva0029AA3F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void InGameUI::postFiringArcRotation()
+{
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_DO_ROTATE_FIRINGARC);
+	msg->appendLocationArgument(m_firingArcTarget);
+}
 
 // FUNCTION: BFME2 0x0029AA62 size=102 name=?rva0029AA62@Rva0029AA3F@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+void InGameUI::beginFormationPreview(const Coord3D *pos)
+{
+	if (pos)
+	{
+		m_formationStart = *pos;
+		m_formationEnd = *pos;
+		m_formationPreviewActive = true;
+		m_formationPreviewFadeFrame = TheGameClient->getFrame();
+		m_formationSelectionHash = 0;
+		m_formationDirectionValid = false;
+	}
+	else
+		m_formationPreviewActive = false;
+	m_formationType = -1;
+	m_formationPreviewShown = false;
+}
 
 // FUNCTION: BFME2 0x0029AAC8 size=24 name=?rva0029AAC8@Rva0029AA3F@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+void InGameUI::setFormationPreviewEnd(const Coord3D *pos)
+{
+	if (pos)
+		m_formationEnd = *pos;
+}
 
 // FUNCTION: BFME2 0x0029AAE0 size=28 name=?setPlacementEnd@InGameUI@@UAEXPBUICoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::setPlacementEnd( const ICoord2D *end )
@@ -305,6 +381,10 @@ bool InGameUI::isPlacementAnchored( void )
 }
 
 // FUNCTION: BFME2 0x0029AB03 size=8 name=?disable@Rva0029AB03ByteZeroSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void InGameUI::clearPlacementAnchor()
+{
+	m_placeAnchorInProgress = false;
+}
 
 // FUNCTION: BFME2 0x0029AB0B size=23 name=?getPlacementAngle@InGameUI@@UAEMXZ evidence=N:ledger tier=B hypothesis:Z
 float InGameUI::getPlacementAngle()
@@ -353,6 +433,32 @@ void InGameUI::setInputEnabled(bool enabled, bool *gate)
 }
 
 // FUNCTION: BFME2 0x0029AC03 size=149 name=?rva0029AC03@InGameUI@@UAEX_N@Z evidence=?:placeholder tier=B hypothesis:Z
+void InGameUI::setQuitMenuVisible(Bool t)
+{
+	Bool wasVisible = m_isQuitMenuVisible;
+	m_isQuitMenuVisible = t;
+	if (!wasVisible && t)
+	{
+		// the quit menu cancels whatever the mouse and keyboard were doing
+		if (TheSelectionTranslator)
+			TheSelectionTranslator->setDragSelecting();
+		setSelecting(false);
+		endAreaSelectHint(NULL);
+		setRadiusCursorNone();
+		m_inForceAttackMode = false;
+		m_inForceMoveMode = false;
+		m_inWaypointMode = false;
+		m_8BA = false;
+		m_8BB = false;
+		m_8BC = false;
+		m_8BD = false;
+		m_8BE = false;
+		m_8BF = false;
+		m_8C0 = false;
+		m_8C1 = false;
+		m_8C2 = false;
+	}
+}
 
 // FUNCTION: BFME2 0x0029ACA0 size=39 name=?expireHint@InGameUI@@QAEXHI@Z evidence=N:ledger tier=B hypothesis:K
 void InGameUI::expireHint(int type, unsigned int hintIndex)
@@ -377,8 +483,43 @@ void InGameUI::expireAllHints(int type)
 // FUNCTION: BFME2 0x0029ACE3 size=24 name=?bfmeGoBLD@@YGXPAX@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0029ACFB size=23 name=?rva0029ACFB@Rva0029ACFB@@UAEHXZ evidence=?:placeholder tier=B hypothesis:Z
+VideoBuffer *InGameUI::videoBuffer()
+{
+	if (m_videoStream)
+		return m_videoStream->videoBuffer();
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0029AD12 size=487 name=?drawMilitarySubtitle@InGameUI@@UAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void InGameUI::drawMilitarySubtitle()
+{
+	if (m_militarySubtitle)
+	{
+		float wordOpacity = 1.0f - (float)(m_militarySubtitle->nextCharTime - m_militarySubtitle->elapsed) / m_militaryCaptionDelayMS;
+		ICoord2D position;
+		position.x = Float_To_Long((float)floor(TheDisplay->getWidth() * m_militaryCaptionPosition.x + 0.5f));
+		position.y = Float_To_Long((float)floor(TheDisplay->getHeight() * m_militaryCaptionPosition.y + 0.5f));
+		unsigned char red, green, blue, alpha;
+		GameGetColorComponents(m_militarySubtitle->color, &red, &green, &blue, &alpha);
+		int dropColor = alpha << 24;
+		int y = position.y;
+		int width = 0;
+		ICoord2D wordPosition;
+		for (unsigned int i = 0; i <= m_militarySubtitle->currentDisplayString; ++i)
+		{
+			int height;
+			wordPosition.y = y;
+			m_militarySubtitle->displayStrings[i]->getSize(&width, &height);
+			m_militarySubtitle->displayStrings[i]->setColors(m_militarySubtitle->color, dropColor);
+			m_militarySubtitle->displayStrings[i]->draw(m_militarySubtitle->lineOffsets[i] + position.x, y, 1, 1);
+			y += height;
+		}
+		wordPosition.x = (int)(m_militarySubtitle->lineOffsets[m_militarySubtitle->currentDisplayString] + width + (1.0f - wordOpacity) * 30.0f + position.x);
+		alpha *= wordOpacity;
+		m_militarySubtitle->wordString->setColors(GameMakeColor(red, green, blue, alpha), alpha << 24);
+		m_militarySubtitle->wordString->draw(wordPosition.x, wordPosition.y, 1, 1);
+	}
+}
 
 // FUNCTION: BFME2 0x0029AEF9 size=35 name=?rva0029AEF9@InGameUI@@QBE_NPAURva0029AEF9Item@@HHHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -416,6 +557,11 @@ void InGameUI::unidentifiedSlot101(const int *a, const int *b, int *out)
 }
 
 // FUNCTION: BFME2 0x0029B04D size=19 name=?setRva0029B04D@InGameUI@@UAEXH@Z evidence=N:ledger tier=B hypothesis:Z
+void InGameUI::disableTooltipsUntil(unsigned int frameNum)
+{
+	if (frameNum > field7EC)
+		field7EC = frameNum;
+}
 
 // FUNCTION: BFME2 0x0029B060 size=8 name=?clearRva0029B060@InGameUI@@UAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::clearTooltipsDisabled()
@@ -451,6 +597,18 @@ WindowMsgHandledType IdleWorkerSystem(GameWindow *window, unsigned int msg, unsi
 }
 
 // FUNCTION: BFME2 0x0029B132 size=56 name=?rva0029B132@Rva0029B132@@QAEPAV1@XZ evidence=?:placeholder tier=A
+InGameUI::CursorParticle::CursorParticle()
+{
+	m_anim = NULL;
+	m_position.x = 0.0f;
+	m_position.y = 0.0f;
+	m_expireFrame = 0;
+	m_velocity.x = 0.0f;
+	m_velocity.y = 0.0f;
+	m_drag = 1.0f;
+	m_options = 0;
+	m_size = 32;
+}
 
 // FUNCTION: BFME2 0x0029B16A size=18 name=?setMissionHelpText@Rva0029B16A@@QAEXHH@Z evidence=?:placeholder tier=A
 
@@ -471,6 +629,10 @@ WindowMsgHandledType IdleWorkerSystem(GameWindow *window, unsigned int msg, unsi
 // FUNCTION: BFME2 0x0029B251 size=6 name=?rva0029B251@Rva0029B251@@QAEPAHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029B257 size=9 name=?isOpen@GameSlot@@QBE_NXZ evidence=N:ledger tier=A
+Bool GameSlot::isOpen() const
+{
+	return m_state == SLOT_OPEN;
+}
 
 // FUNCTION: BFME2 0x0029B2E7 size=44 name=?rva0029B2E7@Rva0029B2E7@@QAEPAV1@XZ evidence=?:placeholder tier=A
 ViewLocation::ViewLocation()
@@ -481,6 +643,11 @@ ViewLocation::ViewLocation()
 }
 
 // FUNCTION: BFME2 0x0029B313 size=26 name=?rva0029B313@Rva0029B313@@QAEXH@Z evidence=?:placeholder tier=A
+void InGameUI::setMouseCursorWhenIdle(Mouse::MouseCursor cursor)
+{
+	if (!m_isSelecting && !m_isScrolling)
+		setMouseCursor(cursor);
+}
 
 // FUNCTION: BFME2 0x0029B34B size=53 name=?rva0029B34B@Rva0029B380@@QAEXXZ evidence=?:placeholder tier=A
 void InGameUI::freeMessageResources()
@@ -561,6 +728,10 @@ void InGameUI::resetCamera()
 // FUNCTION: BFME2 0x0029B6BE size=27 name=?Rva00069940Assign@@YAPAURva00069940Value@@PAU1@PBU1@PBURva00069940Vector@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029B6D9 size=9 name=?rva0029B6D9@SpecialPowerTemplate@@QBE_NXZ evidence=?:placeholder tier=A
+Bool SpecialPowerTemplate::isSharedSyncedTimer() const
+{
+	return getFO()->m_sharedSyncedTimer;
+}
 
 // FUNCTION: BFME2 0x0029B6E2 size=9 name=?getRadius@SpecialPowerTemplate@@QBEMXZ evidence=N:ledger tier=A
 Real SpecialPowerTemplate::getRadius() const
@@ -945,6 +1116,48 @@ int InGameUI::selectMatchingAcrossMap()
 }
 
 // FUNCTION: BFME2 0x0029D0E5 size=283 name=?updateFloatingText@InGameUI@@IAEXXZ evidence=N:ledger tier=A
+void InGameUI::updateFloatingText()
+{
+	FloatingTextData *ftd;
+	unsigned int currFrame = TheGameClient->getFrame();
+	unsigned char r, g, b, a;
+	int amount;
+	static unsigned int lastFrameUpdate = currFrame;
+
+	// only update when the client frame has advanced
+	if (lastFrameUpdate == currFrame)
+		return;
+
+	lastFrameUpdate = currFrame;
+
+	for (_STL::list<FloatingTextData *>::iterator it = m_floatingTextList.begin(); it != m_floatingTextList.end();)
+	{
+		ftd = *it;
+
+		// move it up
+		++ftd->m_frameCount;
+
+		// fade the text once it has timed out
+		if (currFrame > ftd->m_frameTimeOut)
+		{
+			GameGetColorComponents(ftd->m_color, &r, &g, &b, &a);
+			amount = (int)((currFrame - ftd->m_frameTimeOut) * (m_floatingTextMoveVanishRate / TheGameEngine->m_maxFPS));
+			if (a - amount < 0)
+				a = 0;
+			else
+				a -= amount;
+			ftd->m_color = GameMakeColor(r, g, b, a);
+			// fully transparent: remove it
+			if (a <= 0)
+			{
+				it = m_floatingTextList.erase(it);
+				::delete ftd;
+				continue;
+			}
+		}
+		++it;
+	}
+}
 
 // FUNCTION: BFME2 0x0029D200 size=266 name=?drawFloatingText@InGameUI@@IAEXXZ evidence=N:ledger tier=A
 void InGameUI::drawFloatingText()
@@ -1124,6 +1337,26 @@ void InGameUI::resetIdleWorker()
 // FUNCTION: BFME2 0x0029DCA9 size=461 name=?notifyHeroEarnedAward@InGameUI@@QAEXPAVCreateAHeroHero@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0029DE76 size=164 name=?rva0029DE76@Rva0029DE76@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+bool InGameUI::canSelectedObjectsReach(const Coord3D *pos)
+{
+	if (TheShroudManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), pos) != CELLSHROUD_CLEAR)
+		return true;
+	const _STL::list<Drawable *> *selected = getAllSelectedDrawables();
+	for (_STL::list<Drawable *>::const_iterator it = selected->begin(); it != selected->end(); ++it)
+	{
+		Drawable *draw = *it;
+		Object *obj = draw ? draw->getObject() : NULL;
+		AIUpdateInterface *ai = obj ? obj->getAI() : NULL;
+		if (obj && obj->isMobile())
+		{
+			if (obj->isKindOf(KINDOF_ARMY_OF_DEAD))
+				return true;
+			if (ai && ai->isQuickPathAvailable(pos))
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0029DF1A size=171 name=?ShowStuckAsObserverInStrategicRTSGameMessage@@YAXXZ evidence=N:ledger tier=A
 
@@ -1251,6 +1484,27 @@ void InGameUI::messageColor(const RGBColor *rgbColor, UnicodeString format, ...)
 }
 
 // FUNCTION: BFME2 0x0029EAFA size=232 name=?rva0029EAFA@Rva0029EAFA@@QAEXPBVGameMessage@@@Z evidence=?:placeholder tier=A
+void InGameUI::createMoveHint(const GameMessage *msg)
+{
+	if (getSelectCount() == 1)
+	{
+		Drawable *draw = getFirstSelectedDrawable();
+		Object *obj = draw ? draw->getObject() : NULL;
+		if (obj && (obj->isKindOf(KINDOF_IMMOBILE) || !obj->isMobile()))
+			return;
+	}
+	Coord3D pos = msg->getArgument(0)->location;
+	if (canSelectedObjectsReach(&pos))
+	{
+		expireAllHints(0);
+		m_moveHint[m_moveHintIndex].frame = TheGameClient->getFrame();
+		m_moveHint[m_moveHintIndex].pos = pos;
+		m_moveHint[m_moveHintIndex].expired = false;
+		m_moveHintIndex++;
+		if (m_moveHintIndex == 25)
+			m_moveHintIndex = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x0029EBE2 size=1901 name=?createMouseoverHint@InGameUI@@UAEXPBVGameMessage@@@Z evidence=N:ledger tier=A
 

@@ -1,5 +1,9 @@
 // cl: /O1
 #include "Common/Xfer.h"
+#include "GameLogic/LivingWorldPlayer.h"
+#include "GameLogic/LivingWorldLogic.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G002E05CA name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -24,8 +28,20 @@ void XferLivingWorldRegionBonusRuleID(Xfer *xfer, int *value)
 // FUNCTION: BFME2 0x002E0675 size=8 name=?apply@Rva002E0675DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E067D size=10 name=?set@Rva002E067DDwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E0687 size=18 name=?rva002E0687@LivingWorldPlayer@@QBE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
+bool LivingWorldPlayer::rva002E0687() const
+{
+	return TheLivingWorldLogic->m_localPlayer == this;
+}
 // FUNCTION: BFME2 0x002E0699 size=31 name=?GetConflictResolveType@LivingWorldPlayer@@QAEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E06B8 size=55 name=?rva002E06B8@LivingWorldPlayer@@QAEPAVGameSlot@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E06EF size=23 name=?rva002E06EF@LivingWorldPlayer@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E0706 size=24 name=??RRva002E0864Cmp@@QBE_NPAX0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E071E size=48 name=?rva002E071E@LivingWorldPlayer@@QBE_NPBV1@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
+bool LivingWorldPlayer::rva002E071E(const LivingWorldPlayer *other) const
+{
+	if (other->m_id == m_id)
+		return true;
+	if (m_team == -1 || other->m_team == -1)
+		return false;
+	return m_team == other->m_team;
+}

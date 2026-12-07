@@ -30,6 +30,7 @@
 #include "Common/ActionManager.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
+#include "GameLogic/Module/SpecialAbilityUpdate.h"
 extern KindOfMaskType KINDOFMASK_NONE;	// 0x00DFEFA4
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C4ECC0), read back
@@ -117,7 +118,7 @@ void CommandButtonHuntUpdate::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x00495489 size=721 name=?scanClosestTarget@CommandButtonHuntUpdate@@IAEPAVObject@@XZ evidence=N:ledger
 Object *CommandButtonHuntUpdate::scanClosestTarget()
 {
-	const CommandButtonHuntUpdateModuleData *data = (const CommandButtonHuntUpdateModuleData *)getModuleData();
+	const CommandButtonHuntUpdateModuleData *data = getCommandButtonHuntUpdateModuleData();
 	Object *me = getObject();
 
 	const SpecialPowerTemplate *spTemplate = m_commandButton->getSpecialPowerTemplate();
@@ -204,9 +205,96 @@ Object *CommandButtonHuntUpdate::scanClosestTarget()
 
 
 // FUNCTION: BFME2 0x0049575A size=167 name=?rva0049575A@Rva0049575A@@QAEXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void CommandButtonHuntUpdate::setCommandButton(const AsciiString &buttonName)
+{
+	Object *obj = getObject();
+	m_commandButtonName = buttonName;
+	m_commandButton = NULL;
+	const CommandSet *commandSet = TheControlBar->findCommandSet(*obj->rva00290E67());
+	if (commandSet)
+	{
+		for (Int index = 0; index < 32; index++)
+		{
+			m_commandButton = commandSet->getCommandButton(index);
+			if (m_commandButton)
+			{
+				if (!m_commandButton->getName().isEmpty())
+				{
+					if (m_commandButton->getName().compare(m_commandButtonName) == 0)
+						break;
+				}
+			}
+			m_commandButton = NULL;
+		}
+	}
+	if (m_commandButton == NULL)
+		return;
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai == NULL)
+		return;
+
+	ai->aiIdle(CMD_FROM_AI);
+	update();
+	setWakeFrame(obj, UPDATE_SLEEP_NONE);
+}
 
 // FUNCTION: BFME2 0x00495801 size=63 name=?rva00495801@Rva00495801@@QAEHPAVRva00495801Arg@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+UpdateSleepTime CommandButtonHuntUpdate::huntWeapon(AIUpdateInterface *ai)
+{
+	Object *obj = getObject();
+	if (ai->isIdle())
+		ai->aiHunt(CMD_FROM_AI);
+	obj->setWeaponLock(m_commandButton->getWeaponSlot(), LOCKED_TEMPORARILY);
+	return UPDATE_SLEEP_NONE;
+}
 
 // FUNCTION: BFME2 0x00495840 size=110 name=?rva00495840@Rva00495840@@QAEHPAVArg@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+UpdateSleepTime CommandButtonHuntUpdate::huntSpecialPower(AIUpdateInterface *ai)
+{
+	Object *obj = getObject();
+	const CommandButtonHuntUpdateModuleData *data = getCommandButtonHuntUpdateModuleData();
+	if (!ai->isIdle())
+		return UPDATE_SLEEP(data->m_scanRate);
+	const SpecialPowerTemplate *spTemplate = m_commandButton->getSpecialPowerTemplate();
+	if (spTemplate)
+	{
+		SpecialAbilityUpdate *spUpdate = obj->findSpecialAbilityUpdate(spTemplate->getSpecialPowerType());
+		if (spUpdate == NULL)
+			return UPDATE_SLEEP_FOREVER;
+		if (spUpdate->isActive())
+			return UPDATE_SLEEP(data->m_scanRate);
+	}
+	Object *victim = scanClosestTarget();
+	if (victim)
+		obj->rva00297000(m_commandButton, victim, CMD_FROM_AI, 0);
+	return UPDATE_SLEEP(data->m_scanRate);
+}
 
 // FUNCTION: BFME2 0x004958AE size=104 name=?update@CommandButtonHuntUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=X:map request tier=B hypothesis:mm1-held-object-same-path
+
+UpdateSleepTime CommandButtonHuntUpdate::update()
+{
+	AIUpdateInterface *ai = getObject()->getAI();
+	if (ai == NULL || m_commandButton == NULL)
+		return UPDATE_SLEEP_FOREVER;
+
+	// Anything but the AI's own command (a script or the player) ends the hunt.
+	if (ai->vslot143() != CMD_FROM_AI)
+	{
+		m_commandButton = NULL;
+		m_commandButtonName.clear();
+		return UPDATE_SLEEP_FOREVER;
+	}
+
+	switch (m_commandButton->m_command)
+	{
+		case 0x17:
+		case 0x1B:
+			return huntWeapon(ai);
+		case 0x18:
+		case 0x26:
+			return huntSpecialPower(ai);
+		default:
+			return UPDATE_SLEEP_FOREVER;
+	}
+}

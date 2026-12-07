@@ -24,6 +24,9 @@ class BuildListInfo : public Snapshot
 {
 	friend class SidesInfo;		// SidesInfo::init 0x0032CDAA deletes its list
 	friend class Player;		// Player::setBuildList 0x002A99D2 deletes the old list
+	friend class AISideBuildList;
+	friend class TAiData;	// AISideBuildList::~AISideBuildList 0x002FE0A5 and TAiData::addFactionBuildList delete entries
+	friend class CastleBehavior;	// CastleBehavior builds the side's castle structures from a local entry
 public:
 	BuildListInfo();									// 0x0032A0CE
 	// The copy constructor (0x00329DE6) and assignment (0x003299AD) are the implicit

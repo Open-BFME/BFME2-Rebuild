@@ -7,6 +7,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <stdio.h>
+#include "Common/INIStatsRecord.h"
+
 // FUNCTION: BFME2 0x0050C2BF size=39 name=?readLittleEndian0013A070@@YAHPBEH@Z evidence=N:ledger tier=B hypothesis:K
 int readLittleEndian0013A070(const unsigned char *bytes, int count)
 {
@@ -37,6 +40,27 @@ int readLittleEndian0013A070(const unsigned char *bytes, int count)
 // FUNCTION: BFME2 0x0050C688 size=21 name=??1INIStatsRecord@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050C69D size=362 name=?bfmeDump1191@INIStatsRecord@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void INIStatsRecord::bfmeDump1191()
+{
+	fprintf(m_file, "%s,", m_name0.str());
+	fprintf(m_file, "%s,", m_name1.str());
+	fprintf(m_file, "%s,", m_name2.str());
+	fprintf(m_file, "%s,", m_name3.str());
+	fprintf(m_file, "%s,", m_name4.str());
+	fprintf(m_file, "%d,", m_count0);
+	fprintf(m_file, "%d,", m_count1);
+	fprintf(m_file, "%s,", m_name5.str());
+	fprintf(m_file, "%s,", m_name6.str());
+	fprintf(m_file, "%d,", m_count2);
+	fprintf(m_file, "%s,", m_name7.str());
+	fprintf(m_file, "%d,", m_count3);
+	fprintf(m_file, "%d,", m_count4);
+	fprintf(m_file, "%d,", m_count5);
+	fprintf(m_file, "%d,", m_count6);
+	fprintf(m_file, "%s,", m_name8.str());
+	fprintf(m_file, "%d,", m_count7);
+	fprintf(m_file, "%s\n", m_name9.str());
+}
 
 // FUNCTION: BFME2 0x0050C807 size=66 name=?rva0050C807@Rva0050C807@@QBE?AVAsciiString@@H@Z evidence=?:placeholder tier=B hypothesis:K
 

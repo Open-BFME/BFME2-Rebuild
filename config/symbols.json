@@ -9093,9 +9093,9 @@
         {
           "rva": "0x009F367C",
           "kind": "named-data",
-          "evidence_class": "H",
-          "proven": false,
-          "why": "old data ledger name; no independently checked reference identity",
+          "evidence_class": "X",
+          "proven": true,
+          "why": "#1191: referenced at 0x00144BD4 in DX8TextureCategoryClass::Add_Render_Task (0x00144BD0)",
           "size": 4
         }
       ]
@@ -80352,7 +80352,7 @@
         }
       ]
     },
-    "_DRAWABLE_FRAMES_PER_FLASH": {
+    "?DRAWABLE_FRAMES_PER_FLASH@@3HB": {
       "candidates": [
         {
           "rva": "0x009DE030",
@@ -85643,7 +85643,7 @@
         }
       ]
     },
-    "_ParameterChangesVer2": {
+    "?ParameterChangesVer2@@3PAHA": {
       "candidates": [
         {
           "rva": "0x009C10DC",
@@ -90275,7 +90275,7 @@
         }
       ]
     },
-    "___gameMemAllocatePtr": {
+    "?__gameMemAllocatePtr@@3P6APAXIW4AllocType@MemoryPool@@I@ZA": {
       "candidates": [
         {
           "rva": "0x009E0404",
@@ -90296,7 +90296,7 @@
         }
       ]
     },
-    "___gameMemFreePtr": {
+    "?__gameMemFreePtr@@3P6AXPAXW4AllocType@MemoryPool@@@ZA": {
       "candidates": [
         {
           "rva": "0x009E03FC",
@@ -99795,7 +99795,7 @@
         }
       ]
     },
-    "__nxt": {
+    "?_nxt@@3PAHA": {
       "candidates": [
         {
           "rva": "0x009DDD60",
@@ -100306,7 +100306,7 @@
         }
       ]
     },
-    "_bfmeNotify1209Callback": {
+    "?bfmeNotify1209Callback@@3P6AXPAX@ZA": {
       "candidates": [
         {
           "rva": "0x00A177A4",
@@ -102723,7 +102723,7 @@
         }
       ]
     },
-    "_g_bfmeD1206": {
+    "?g_bfmeD1206@@3UAptMatrix@@A": {
       "candidates": [
         {
           "rva": "0x00A180C4",
@@ -105745,7 +105745,7 @@
         }
       ]
     },
-    "_pointHitTestCallback": {
+    "?pointHitTestCallback@@3P6AHMMPAX@ZA": {
       "candidates": [
         {
           "rva": "0x00A177B4",
@@ -122995,6 +122995,45 @@
           "confidence": "strong",
           "source": "review",
           "why": "The cell is created and destroyed only through FirewallHelperClass: at 0x005182CB, 0x00519C70, 0x00572500 and 0x005A7335 it receives the return of createFirewallHelper 0x00595143 (?createFirewallHelper@@YAPAVFirewallHelperClass@@XZ) when null; at 0x00518301, 0x0051834F, 0x00519D21, 0x005700FF and 0x00572529 the object is deleted through its vtable slot 0 and the cell is cleared",
+          "size": 4
+        }
+      ]
+    },
+    "_s_reloadNeedsRestart": {
+      "candidates": [
+        {
+          "rva": "0x009FEFFC",
+          "kind": "named-data",
+          "evidence_class": "D",
+          "proven": true,
+          "confidence": "strong",
+          "source": "a source branch",
+          "why": "r7-11 (strong): set by ThingFactory::addTemplate 0x002D0530 when a reload replaces a template; attemptReload 0x002CF17A/0x002CF1AC/0x002CF1BB clears, reads, reports it; role name"
+        }
+      ]
+    },
+    "_s_templatesReloaded": {
+      "candidates": [
+        {
+          "rva": "0x009FF005",
+          "kind": "named-data",
+          "evidence_class": "D",
+          "proven": true,
+          "confidence": "strong",
+          "source": "a source branch",
+          "why": "r7-13 (strong): set by attemptReload 0x002CF193 after the INI reload; attemptRefresh 0x002CEF14 tests, clears and reports it once; role name"
+        }
+      ]
+    },
+    "?CameraShakerSystem@@3PAVCameraShakeSystemClass@@A": {
+      "candidates": [
+        {
+          "rva": "0x009E1E94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "#1190: 4-byte BSS pointer loaded as this by W3DView::Add_Camera_Shake 0x000875F2 and 6 other callers",
           "size": 4
         }
       ]
@@ -163801,6 +163840,17 @@
         "owner_class": "StructureBody",
         "owner_ctor_rvas": "0x004C0951",
         "evidence": "X:binding (R9StructureBodyQualifiedTableKeys-2): Exact 49B StructureBody constructor 0x004C0951 selected ??_7StructureBody@@6BBehaviorModuleInterface@@@, 47 slots, at native 0x0085AD78.",
+        "confidence": "high"
+      }
+    ],
+    "??_7PartitionFilter@@6B@": [
+      {
+        "rva": "0x007C26E0",
+        "slots": "3",
+        "slot_rvas": "0x000421D5|0x0003B810|0x0036CC7A",
+        "owner_class": "PartitionFilter",
+        "owner_ctor_rvas": "0x000421C8",
+        "evidence": "X:vptr-store by 180+ fn at offset(s) 0x0;X:base-store-in-dtor-of-PartitionFilter*;X:slot1 is _purecall 0x0003B810;X:ends at next referenced address 0x007C26EC",
         "confidence": "high"
       }
     ]

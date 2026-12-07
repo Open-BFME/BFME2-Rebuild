@@ -4,31 +4,209 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+#include <math.h>
+#include "Common/FunctionCurve.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include "WWMath/FloatToLong.h"
+
 // FUNCTION: BFME2 0x005046B0 size=111 name=?Rva005046B0ScanTangentAngle@@YANPAVINI@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
+double Rva005046B0ScanTangentAngle(INI *ini, const char *token)
+{
+	float angle = ini->scanReal(token);
+	if (angle > 89.9f)
+		throw INIException(3, "Function curve tangent angle value must be less than 89.9 degrees");
+	else if (angle < -89.9f)
+		throw INIException(3, "Function curve tangent angle value must be greater than -89.9 degrees");
+	return tan(angle * 0.01745329238474369f);
+}
 
 // FUNCTION: BFME2 0x0050471F size=27 name=?Rva0050471F@@YAXPAURva0050471FPair@@PBMPBURva0050471FBlock@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0050471F(Rva0050471FPair *dest, const float *time, const Rva0050471FBlock *block)
+{
+	dest->m_time = *time;
+	dest->m_values = *block;
+}
 
 // FUNCTION: BFME2 0x005047A0 size=14 name=?Rva005047A0Advance@@YAXAAURva005047A0Iterator@@I@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005047A0Advance(Rva005047A0Iterator &iterator, unsigned int count)
+{
+	iterator.m_current += count;
+}
 
 // FUNCTION: BFME2 0x005047AE size=130 name=?rva005047AE@Rva005047AE@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00504830 size=64 name=?__upper_bound@@YAPAURva00504830Item@@PAU1@0PBMEH@Z evidence=N:ledger tier=B hypothesis:K
+Rva00504830Item *__upper_bound(Rva00504830Item *first, Rva00504830Item *last,
+	const float *time, unsigned char, int)
+{
+	int length = last - first;
+	while (length > 0)
+	{
+		int half = length >> 1;
+		Rva00504830Item *middle = first + half;
+		if (middle->m_time > *time)
+			length = half;
+		else
+		{
+			first = middle + 1;
+			length = length - half - 1;
+		}
+	}
+	return first;
+}
 
 // FUNCTION: BFME2 0x00504870 size=64 name=?__lower_bound@@YAPAURva00504830Item@@PAU1@0PBMEH@Z evidence=N:ledger tier=B hypothesis:K
+Rva00504830Item *__lower_bound(Rva00504830Item *first, Rva00504830Item *last,
+	const float *time, unsigned char, int)
+{
+	int length = last - first;
+	while (length > 0)
+	{
+		int half = length >> 1;
+		Rva00504830Item *middle = first + half;
+		if (*time > middle->m_time)
+		{
+			first = middle + 1;
+			length = length - half - 1;
+		}
+		else
+			length = half;
+	}
+	return first;
+}
 
 // FUNCTION: BFME2 0x005048F9 size=27 name=?Rva005048F9Forward@@YAPAURva00504830Item@@PAU1@0PBME@Z evidence=?:placeholder tier=B hypothesis:K
+inline Rva00504830Item *Rva005048F9Forward(Rva00504830Item *first, Rva00504830Item *last,
+	const float *time, unsigned char compare)
+{
+	return __upper_bound(first, last, time, compare, 0);
+}
 
 // FUNCTION: BFME2 0x00504914 size=27 name=?Rva00504914Forward@@YAPAURva00504830Item@@PAU1@0PBME@Z evidence=?:placeholder tier=B hypothesis:K
+Rva00504830Item *Rva00504914Forward(Rva00504830Item *first, Rva00504830Item *last,
+	const float *time, unsigned char compare)
+{
+	return __lower_bound(first, last, time, compare, 0);
+}
 
 // FUNCTION: BFME2 0x0050492F size=117 name=?rva0050492F@Rva0050492F@@QAEXPAU1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005049A4 size=34 name=?rva005049A4@Rva005049A4KeyRange@@QBEPAURva00504AB4Key@@ABM@Z evidence=?:placeholder tier=B hypothesis:K
+Rva00504AB4Key *Rva005049A4KeyRange::rva005049A4(const float &time) const
+{
+	const FunctionCurveKeyCompare *compare = this;
+	Rva00504830Item *found = Rva005048F9Forward(m_begin, m_end, &time, compare->m_compare);
+	return static_cast<Rva00504AB4Key *>(found);
+}
 
 // FUNCTION: BFME2 0x005049C6 size=34 name=?rva005049C6@Rva00504DF8@@QAEPAXPBX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00504AB4 size=245 name=?eval@FCurve@@QBEMM@Z evidence=N:ledger tier=B hypothesis:K
+float FCurve::eval(float time) const
+{
+	Rva00504AB4Key *next = m_cachedKey + 1;
+	Rva00504AB4Key *end = m_keys.m_end;
+	if (m_cachedKey == end || m_cachedKey->m_time > time
+		|| next == end || time >= next->m_time)
+	{
+		next = m_keys.rva005049A4(time);
+		if (next == end)
+			next = end - 1;
+		m_cachedKey = next - 1;
+		float duration = next->m_time - m_cachedKey->m_time;
+		float startValue = m_cachedKey->m_values.m_value;
+		float startTangent = m_cachedKey->m_values.m_outTangent * duration;
+		float endValue = next->m_values.m_value;
+		float endTangent = next->m_values.m_inTangent * duration;
+		m_coefficients[0] = (startValue - endValue) * 2.0f + endTangent + startTangent;
+		m_coefficients[1] = (endValue - startValue) * 3.0f - startTangent * 2.0f - endTangent;
+		m_coefficients[2] = startTangent;
+		m_coefficients[3] = startValue;
+	}
+	float start = m_cachedKey->m_time;
+	time = (time - start) / (next->m_time - start);
+	return ((m_coefficients[0] * time + m_coefficients[1]) * time + m_coefficients[2]) * time + m_coefficients[3];
+}
 
 // FUNCTION: BFME2 0x00504BA9 size=430 name=??RFCurve@@QAEMM@Z evidence=N:ledger tier=B hypothesis:K
+float FCurve::operator()(float time)
+{
+	const Rva00504AB4Key *first = m_keys.m_begin;
+	if (first == m_keys.m_end)
+		return 0.0f;
+	const Rva00504AB4Key *last = m_keys.m_end - 1;
+	float firstTime = first->m_time;
+	if (first == last)
+	{
+		if (firstTime > time)
+		{
+			if (m_preExtrapolation == 1)
+				return (time - firstTime) * first->m_values.m_inTangent + first->m_values.m_value;
+		}
+		else if (time > firstTime)
+		{
+			if (m_postExtrapolation == 1)
+				return (time - firstTime) * first->m_values.m_outTangent + first->m_values.m_value;
+		}
+		return first->m_values.m_value;
+	}
+	float lastTime = last->m_time;
+	if (firstTime > time || time >= lastTime)
+	{
+		float duration = lastTime - firstTime;
+		int cycle = Float_To_Long(floor((time - firstTime) / duration));
+		float offset = (float)cycle * duration;
+		time -= offset;
+		if (cycle < 0)
+		{
+			switch (m_preExtrapolation)
+			{
+			case 0:
+				return first->m_values.m_value;
+			case 1:
+				return (offset + time - firstTime) * first->m_values.m_inTangent
+					+ first->m_values.m_value;
+			case 2:
+				return eval(time);
+			case 3:
+			{
+				float base = first->m_values.m_value;
+				float delta = last->m_values.m_value - base;
+				return eval(time) + (float)cycle * delta + base;
+			}
+			case 4:
+				if (time != firstTime && (cycle & 1))
+					return eval(lastTime - time);
+				break;
+			}
+		}
+		else if (cycle > 0)
+		{
+			switch (m_postExtrapolation)
+			{
+			case 0:
+				return last->m_values.m_value;
+			case 1:
+				return ((cycle - 1) * duration + time - firstTime) * last->m_values.m_outTangent
+					+ last->m_values.m_value;
+			case 2:
+				return eval(time);
+			case 3:
+			{
+				float base = last->m_values.m_value;
+				float delta = base - first->m_values.m_value;
+				return eval(time) + (float)cycle * delta + base;
+			}
+			case 4:
+				if (time != firstTime && (cycle & 1))
+					return eval(lastTime - time);
+				break;
+			}
+		}
+	}
+	return eval(time);
+}
 
 // FUNCTION: BFME2 0x00504DF8 size=64 name=?rva00504DF8@Rva00504DF8Owner@@QAEPAV1@PBV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -39,10 +217,73 @@
 // FUNCTION: BFME2 0x00504EAD size=92 name=?set@Rva00504EADCurve@@QAE_NMMMM@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00504F09 size=307 name=?addKey@Rva00504F09FunctionCurve@@QAEXMMPBM0@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00504F09FunctionCurve::addKey(float time, float value,
+	const float *inTangent, const float *outTangent)
+{
+	if (m_isFirstKey)
+	{
+		m_time = time;
+		m_isFirstKey = false;
+		m_value = value;
+		if (m_hasInTangent = (inTangent != 0))
+			m_inTangent = *inTangent;
+		if (m_hasOutTangent = (outTangent != 0))
+			m_outTangent = *outTangent;
+	}
+	else
+	{
+		if (m_time >= time)
+			throw INIException(3, "Function curve time must be increasing");
+		if (!m_hasOutTangent)
+			m_outTangent = (value - m_value) / (time - m_time);
+		if (!m_hasInTangent)
+			m_inTangent = m_outTangent;
+		m_curve->set(m_time, m_value, m_inTangent, m_outTangent);
+		if (inTangent == 0)
+			m_inTangent = (value - m_value) / (time - m_time);
+		else
+			m_inTangent = *inTangent;
+		m_hasInTangent = true;
+		if (m_hasOutTangent = (outTangent != 0))
+			m_outTangent = *outTangent;
+		m_time = time;
+		m_value = value;
+	}
+}
 
 // FUNCTION: BFME2 0x0050503C size=174 name=?finish@Rva00504F09FunctionCurve@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005050EA size=239 name=?parseKey@Rva0006AF00FunctionCurve@@SAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0006AF00FunctionCurve::parseKey(INI *ini, void *, void *, const void *userData)
+{
+	float time = ini->scanReal(ini->getNextSubToken("T"));
+	float value = ini->scanReal(ini->getNextSubToken("V"));
+	const float *inTangent = 0;
+	const float *outTangent = 0;
+	float inValue;
+	float outValue;
+	for (int i = 0; i < 2; ++i)
+	{
+		const char *token = ini->getNextTokenOrNull(ini->getSepsColon());
+		if (!token)
+			break;
+		if (!inTangent && token[0] == 'I' && token[1] == '\0')
+		{
+			inValue = Rva005046B0ScanTangentAngle(ini, ini->getNextToken(ini->getSepsColon()));
+			inTangent = &inValue;
+		}
+		else if (!outTangent && token[0] == 'O' && token[1] == '\0')
+		{
+			outValue = Rva005046B0ScanTangentAngle(ini, ini->getNextToken(ini->getSepsColon()));
+			outTangent = &outValue;
+		}
+		else
+			throw INIException(3, "'I' or 'O' expected, and only one of them");
+	}
+	const Rva00504F09FunctionCurve *shared = static_cast<const Rva00504F09FunctionCurve *>(userData);
+	Rva00504F09FunctionCurve *builder = const_cast<Rva00504F09FunctionCurve *>(shared);
+	builder->addKey(time, value, inTangent, outTangent);
+}
 
 // FUNCTION: BFME2 0x005051DA size=131 name=?parse@Rva0006AF00FunctionCurve@@QAEXPAVINI@@@Z evidence=?:placeholder tier=B hypothesis:K
 

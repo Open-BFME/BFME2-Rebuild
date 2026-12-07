@@ -15,6 +15,8 @@ class FrameGrabClass;
 class StaticSortListClass;
 class RenderObjClass;
 class RenderInfoClass;
+class SceneClass;
+class CameraClass;
 
 class WW3D
 {
@@ -30,14 +32,18 @@ public:
 		NPATCHES_GAP_FILLING_FORCE
 	};
 
+	static bool Render(SceneClass *scene, CameraClass *camera);		// 0x00118660
+	static bool Render(RenderObjClass &obj, RenderInfoClass &rinfo);
 	static bool Set_Render_Device(int dev = -1, int resx = -1, int resy = -1, int bits = -1, int windowed = -1, bool resize_window = false, bool reset_device = false, bool restore_assets = true);	// 0x00116F10
 	static bool Set_Next_Render_Device(void);					// 0x00116F50
 	static bool Set_Any_Render_Device(void);					// 0x00116F00
 	static void Get_Render_Target_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00116FF0
 	static bool Set_Device_Resolution(int w = -1, int h = -1, int bits = -1, int windowed = -1, bool resize_window = false);	// 0x00116FC0
+	static void Get_Device_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00117000: a jump to DX8Wrapper's function of the same name
 
 	static void Sync(unsigned int sync_time);					// 0x00117490
 	static void Normalize_Coordinates(int x, int y, float &fx, float &fy);	// 0x001184D0: pixel coordinates to 0..1 screen coordinates
+	static void Get_Pixel_Center(float &x, float &y);
 	// 0 = bilinear, 1 = trilinear, 2 = anisotropic
 	static void Set_Texture_Filter(int filter);					// 0x00117280
 	static int Get_Texture_Filter() { return TextureFilter; }
@@ -57,6 +63,9 @@ public:
 	static bool Is_Recording_Next_Frame();						// 0x00117A90
 	static bool Is_Movie_Ready();								// 0x00117AC0
 	static void Capture_Next_Movie_Frame();						// 0x00117A60
+
+	static bool Init(void *hwnd, char *defaultpal, bool lite);	// 0x00118040
+	static bool Shutdown(void);								// 0x001180E0
 
 	static void *Get_Window(void);								// 0x00116F60
 	static void _Invalidate_Mesh_Cache(void);					// 0x001170A0
@@ -91,6 +100,7 @@ public:
 	static bool Are_Static_Sort_Lists_Enabled(void) { return AreStaticSortListsEnabled; }
 	static void Enable_Munge_Sort_On_Load(bool onoff) { MungeSortOnLoad = onoff; }
 	static bool Is_Munge_Sort_On_Load_Enabled(void) { return MungeSortOnLoad; }
+	static bool Is_Currently_Rendering_Shadow_Map(void) { return IsCurrentlyRenderingShadowMap; }
 
 private:
 	static unsigned int SyncTime;							// 0x009EC3CC
@@ -120,6 +130,7 @@ private:
 	static bool IsTexturingEnabled;							// 0x009B5F98
 	static int TextureFilter;								// 0x009B5F9C
 	static int TextureReductionFactor;						// 0x009EC40C (the data ledger's g_Va00DEC40C)
+	static bool Lite;										// 0x009EC411
 };
 
 // Overbright shading switch (defined in ww3d.cpp, set from the command line).

@@ -1,0 +1,20 @@
+// Matrix4D.h: SAGE's 4x4 float matrix, sixteen floats in row-major order.
+// Target facts: the retail constructor (_N) fills the identity when its flag is
+// set and leaves the storage untouched otherwise.
+#pragma once
+#ifndef BFME2_MATRIX4D_H
+#define BFME2_MATRIX4D_H
+
+class Matrix4D
+{
+public:
+	Matrix4D(bool identity);
+
+	Matrix4D &SetIdentity();
+
+	float m[4][4];	// 0x00
+};
+// SIZE 0x40
+typedef char Matrix4DSize[(sizeof(Matrix4D) == 0x40) ? 1 : -1];
+
+#endif

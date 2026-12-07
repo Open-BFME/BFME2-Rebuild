@@ -13,12 +13,50 @@
 // FUNCTION: BFME2 0x002E36B7 size=30 name=?rva002E36B7@PolygonTrigger@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x002E36D5 size=26 name=?Rva002E36D5Find@@YAPAXH@Z evidence=?:placeholder tier=B hypothesis:Z
+PolygonTrigger *PolygonTrigger::getPolygonTriggerByID(Int triggerID)
+{
+	for (PolygonTrigger *trigger = g_Va00DBD0F4->m_first; trigger; trigger = trigger->m_nextLayerArea)
+	{
+		if (trigger->m_triggerID == triggerID)
+			return trigger;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002E36EF size=37 name=?addPolygonTrigger@PolygonTrigger@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:Z
+void PolygonTrigger::addPolygonTrigger(PolygonTrigger *trigger)
+{
+	for (PolygonTrigger *existing = g_Va00DBD0F4->m_first; existing; existing = existing->m_nextLayerArea)
+	{
+		if (existing == trigger)
+			return;
+	}
+	trigger->m_nextLayerArea = g_Va00DBD0F4->m_first;
+	g_Va00DBD0F4->m_first = trigger;
+}
 
 // FUNCTION: BFME2 0x002E3714 size=40 name=?Rva002E3714Unlink@@YAXPAURva002E36D5Node@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void PolygonTrigger::removePolygonTrigger(PolygonTrigger *trigger)
+{
+	PolygonTrigger **link = &g_Va00DFF0B8;
+	while (*link != trigger)
+	{
+		if (*link == NULL)
+			return;
+		link = &(*link)->m_nextLayerArea;
+	}
+	*link = trigger->m_nextLayerArea;
+	trigger->m_nextLayerArea = NULL;
+}
 
 // FUNCTION: BFME2 0x002E373C size=42 name=?Rva002E373CClear@@YAXXZ evidence=?:placeholder tier=A
+void PolygonTrigger::deleteTriggers()
+{
+	PolygonTrigger *list = g_Va00DBD0F4->m_first;
+	g_Va00DBD0F4->m_first = NULL;
+	s_currentID = 1;
+	::delete list;
+}
 
 // FUNCTION: BFME2 0x002E3766 size=17 name=?set@Rva002E3766Holder@@QAEXHH@Z evidence=?:placeholder tier=A
 void PolygonTrigger::set(Int callback, Int userData)
@@ -58,6 +96,10 @@ Rva0030B72CPoint PolygonTrigger::getCenterPoint2D() const
 }
 
 // FUNCTION: BFME2 0x002E3889 size=22 name=?Rva002E3889@@YA_NPBURva002E3889Vector@@@Z evidence=?:placeholder tier=A
+Bool Rva002E3889(const Rva002E3889Vector *vector)
+{
+	return ((vector->m_end - vector->m_begin) & ~7) > 16;
+}
 
 // FUNCTION: BFME2 0x002E38AF size=68 name=?rva002E38AF@PolygonTrigger@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -115,6 +157,10 @@ Bool PolygonTrigger::rva002E3A39(const Coord3D &position)
 }
 
 // FUNCTION: BFME2 0x002E3A67 size=19 name=?rva002E3A67@Rva002E3889Vector@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Rva002E3889Vector::rva002E3A67() const
+{
+	return ((m_end - m_begin) & ~7) > 16;
+}
 
 // FUNCTION: BFME2 0x002E3A7A size=6 name=?take@Rva002E3A7AFields@@QAEIXZ evidence=?:placeholder tier=A
 

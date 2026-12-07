@@ -5,17 +5,72 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/W3DFire.h"
+#include "GameLogic/FireLogicSystem.h"
+
+extern FireLogicSystem *TheFireLogicSystem;
+
 // FUNCTION: BFME2 0x00098565 size=14 name=?rva00098565@Rva00098667Product@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DFire::reset()
+{
+	TerrainFireClient::reset();
+	m_nextScorchFrame = 0;
+}
 
 // FUNCTION: BFME2 0x00098573 size=95 name=?rva00098573@Rva00098573@@QAEPAMPAMHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+RGBColor W3DFire::getTerrainColor(Int x, Int y)
+{
+	RGBColor color(1.0f, 1.0f, 1.0f);
+	if (TheFireLogicSystem)
+	{
+		Int kind = TheFireLogicSystem->getCellKind(x, y);
+		if (kind == 1)
+			color = m_fuelIndicatorColor;
+		else if (kind == 2)
+			color = m_burntTerrainColor;
+	}
+	return color;
+}
 
 // FUNCTION: BFME2 0x000985D2 size=18 name=?unlinkAndClear@Rva000985D2HandlePrefix@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ParticleSystemHandle::unlinkAndClear() throw()
+{
+	if (m_system)
+	{
+		unlink();
+		m_system = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x0009862E size=29 name=?rva0009862E@Rva0009862E@@QAE?AURva00SlotFloat3@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+RGBColor TerrainFireClient::getTerrainColor(Int x, Int y)
+{
+	return RGBColor(1.0f, 1.0f, 1.0f);
+}
 
 // FUNCTION: BFME2 0x00098690 size=87 name=?destroyParticleSystems@Rva00098690@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DFire::destroyParticleSystems()
+{
+	if (m_fireSystem)
+	{
+		m_fireSystem->destroy();
+		if (m_fireSystem)
+		{
+			m_fireSystem.unlink();
+			m_fireSystem.m_system = 0;
+		}
+	}
+	if (m_smokeSystem)
+	{
+		m_smokeSystem->destroy();
+		if (m_smokeSystem)
+		{
+			m_smokeSystem.unlink();
+			m_smokeSystem.m_system = 0;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0009873C size=344 name=?createParticleSystems@Rva00098690@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00098894 size=447 name=?update@Rva00098690@@QAEXXZ evidence=?:placeholder tier=A
-

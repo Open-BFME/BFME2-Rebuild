@@ -10,11 +10,20 @@
 
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
 #include "Common/Vector.h"
 #include "Common/Science.h"
 #include "Common/INIFileTable.h"
 
-enum INILoadType { INI_LOAD_INVALID = 0, INI_LOAD_OVERWRITE = 1, INI_LOAD_CREATE_OVERRIDES = 2, INI_LOAD_RELOAD = 5 /* parser 0x001DAF81 compares the load type with 5 on an existing button; role-inferred name */ };
+enum INILoadType { INI_LOAD_INVALID = 0, INI_LOAD_OVERWRITE = 1, INI_LOAD_CREATE_OVERRIDES = 2, INI_LOAD_MULTIFILE = 3, INI_LOAD_RELOAD = 5 /* parser 0x001DAF81 compares the load type with 5 on an existing button; role-inferred name */ };
+// The store of a translated-label field (INI::Rva0033B938_ParseTranslatedLabel): the game-text label, then its
+// translation (ThingTemplate's DisplayName, Description, ReviveText, ... pairs).
+struct TranslatedLabel
+{
+	AsciiString m_label;
+	UnicodeString m_text;
+};
+
 class INI;
 class File;
 class Xfer;
@@ -44,6 +53,8 @@ public:
     static void parseMouseDefinition(INI *);        // 0x001EE050: initFromINI(TheMouse, TheMouseFieldParseTable)
     static void parseMouseCursorDefinition(INI *);  // 0x001EF2CB: names one CursorInfo of TheMouse and parses its table
     static void Rva001FDD33_ParseResourceModifierValues(INI *ini, void *instance, void *store, const void *userData); // 0x001FDD33: appends every integer on the line to the vector at store
+    static void Rva0033A49B_ParseDecal(INI *ini, void *instance, void *store, const void *userData); // 0x0033A49B: a decal's Texture, Width and Height (ThingTemplate.cpp)
+    static void Rva0033B938_ParseTranslatedLabel(INI *ini, void *instance, void *store, const void *userData); // 0x0033B938: a game-text label and its translation (ThingTemplate.cpp)
     static void parseInGameUIDefinition(INI *); // 0x0029A627: initFromINI(TheInGameUI, TheInGameUI->getInGameUIFieldParse())
     static void parseAnim2DDefinition(INI *); // 0x002D7554
     static void parseDynamicGameLODLevel(INI *, void *, void *, const void *); // 0x002025AC: a LOD name token to its level index
@@ -51,10 +62,12 @@ public:
     static void parseLODPreset(INI *); // 0x00202E23
     static void parseStaticGameLODDefinition(INI *); // 0x00202F05
     static void parseAudioLODDefinition(INI *); // 0x00202F8A
+    static void parseMapCacheDefinition(INI *);
     static void parseLanguageDefinition(INI *); // 0x001EA3F4: initFromINI(TheGlobalLanguageData, GlobalLanguage::m_languageParseTable)
     static void parseMiscEvaData(INI *);
     static void parseWaterSettingDefinition(INI *);
     static void parseWaterTransparencyDefinition(INI *);
+    static void parseWeatherDefinition(INI *);
     static void parseHeaderTemplateDefinition(INI *);
     static void parseDrawGroupNumberDefinition(INI *);
     static void parseOnlineChatColorDefinition(INI *); // 0x001EF471, GameNetwork/GameSpy/Chat.cpp
@@ -125,6 +138,8 @@ public:
 	static Bool isEndOfBlock(char *bufferToCheck);	// 0x0002BDF2: the line is just "End"
 	static Bool isDeclarationOfType(AsciiString blockType, AsciiString blockName, char *bufferToCheck);	// 0x0002C2C7: the line is "<type> <name>"
 	const char *getNextExpandedTokenOrNull(const char *seps, bool *expanded);	// 0x0002E03D (map ?rva0002E03D@INI@@QAEPBDPBDPA_N@Z, placeholder): the token, run through preprocessMacro; *expanded says a macro was expanded; no throw when the line has no token
+	static void Rva002C5E40_ParseAITarget(INI *ini, void *instance, void *store, const void *userData);	// 0x002C5E40: an AI target name to its index
+	static void Rva002C5E8F_ParseAITargetList(INI *ini, void *instance, void *store, const void *userData);	// 0x002C5E8F: every AI target name on the line appended to the vector at store
 	static void parseBool(INI *ini, void *instance, void *store, const void *userData);
 	static void parseColorInt(INI *ini, void *instance, void *store, const void *userData);
 	static void parseByte(INI *ini, void *instance, void *store, const void *userData);
@@ -157,6 +172,8 @@ public:
 	static void parseRGBAColorInt(INI *ini, void *instance, void *store, const void *userData);	// 0x0002F2FF
 	static void parseDurationReal(INI *ini, void *instance, void *store, const void *userData);
 	static void parseDurationUnsignedInt(INI *ini, void *instance, void *store, const void *userData);
+	static void Rva002A8945_ParseCombatChainDefinition(INI *ini, void *instance, void *store, const void *userData);	// 0x002A8945: one CombatChainEntry slot of the skirmish AI data; placeholder name
+	static void Rva002A898A_ParseBrutalDifficultyCheats(INI *ini, void *instance, void *store, const void *userData);	// 0x002A898A: the build time/cost reductions after the chain slots; placeholder name
 	static void Rva00338E52_ParseEnvelope(INI *ini, void *instance, void *store, const void *userData);	// 0x00338E52: the Envelope token of W3DLaserDrawModuleData (+0x4C); placeholder name
 	static void parseDurationUnsignedShort(INI *ini, void *instance, void *store, const void *userData); // 0x00338B76
 	static void Rva00339761_ParseDurationUnsignedByte(INI *ini, void *instance, void *store, const void *userData); // 0x00339761

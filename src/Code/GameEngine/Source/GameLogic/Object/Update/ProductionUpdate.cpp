@@ -16,6 +16,7 @@
 #include "GameLogic/Module/BehaviorModule.h"
 #include "GameLogic/Object.h"
 #include "Common/ThingTemplate.h"
+#include "Common/ThingFactory.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/ProductionUpdateModuleData.h"
@@ -29,6 +30,8 @@
 static const UnsignedInt theOpeningFlags[4] = { 0x15, 0x19, 0x1D, 0x21 };
 static const UnsignedInt theClosingFlags[4] = { 0x16, 0x1A, 0x1E, 0x22 };
 static const UnsignedInt theWaitingOpenFlags[4] = { 0x17, 0x1B, 0x1F, 0x23 };
+static const UnsignedInt activelyConstructing = 73;
+
 // FUNCTION: BFME2 0x0049CB82 size=4 name=?get@Rva0049CB82LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0049CB86 size=4 name=?get@Rva0049CB86LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
@@ -135,14 +138,22 @@ UnsignedInt ProductionUpdate::countUnitTypeInQueue(const ThingTemplate *unitType
 	const ProductionEntry *p = firstProduction();
 	while (p)
 	{
-		if (p->m_unk0x04 == 1 && unitType->isEquivalentTo(p->m_unk0x08))
-			++count;
+		if (p->m_unk0x04 == 1)
+		{
+			const ThingTemplate *produced = p->m_unk0x08;
+			if (unitType->isEquivalentTo(produced))
+				++count;
+		}
 		p = nextProduction(p);
 	}
 	return count;
 }
 
 // FUNCTION: BFME2 0x0049CE63 size=11 name=?rva0049CE63@Rva0049CE63@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void ProductionUpdate::onDie(const DamageInfo * /*damageInfo*/)
+{
+	rva0049DEC8();
+}
 
 // FUNCTION: BFME2 0x0049CE6E size=64 name=?cancelAndRefundAllProduction@ProductionUpdate@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void ProductionUpdate::cancelAndRefundAllProduction()
@@ -209,12 +220,16 @@ ProductionUpdateInterface *ProductionUpdate::getProductionUpdateInterfaceFromObj
 // FUNCTION: BFME2 0x0049CF25 size=121 name=?rva0049CF25@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0049CF9E size=11 name=?get@Rva0049CF9ESub@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool ProductionUpdate::pslot30() const
+{
+	return getProductionUpdateModuleData()->m_secondaryQueue ? true : false;
+}
 
 // FUNCTION: BFME2 0x0049CFA9 size=36 name=?canQueueUpgrade@ProductionUpdate@@UBE?AW4CanMakeType@@PBVUpgradeTemplate@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 // A full queue refuses before a defected (disabled) factory does; the upgrade itself is not consulted.
 CanMakeType ProductionUpdate::canQueueUpgrade(const UpgradeTemplate *upgrade) const
 {
-	const ProductionUpdateModuleData *data = (const ProductionUpdateModuleData *)getModuleData();
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
 	if (m_productionCount >= data->m_maxQueueEntries)
 		return CANMAKE_QUEUE_FULL;
 	return getObject()->testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED) ? CANMAKE_FACTORY_IS_DISABLED : CANMAKE_OK;
@@ -226,7 +241,7 @@ CanMakeType ProductionUpdate::rva0049CFCD() const
 {
 	if (m_unk0x13C)
 		return CANMAKE_FACTORY_IS_DISABLED;
-	const ProductionUpdateModuleData *data = (const ProductionUpdateModuleData *)getModuleData();
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
 	return m_productionCount < data->m_maxQueueEntries ? CANMAKE_OK : CANMAKE_QUEUE_FULL;
 }
 
@@ -260,10 +275,103 @@ UnsignedInt ProductionUpdate::rva0049D0DE(const ProductionIDSet *mask) const
 // FUNCTION: BFME2 0x0049D33D size=127 name=?rva0049D33D@Rva0049D33D@@QAEME@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0049D3BC size=362 name=?rva0049D3BC@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=A
+void ProductionUpdate::updateDoors()
+{
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
+	UnsignedInt now = TheGameLogic->m_frame;
+	for (Int i = 0; i < 4; ++i)
+	{
+		DoorInfo &door = m_doors[i];
+		if (door.m_doorOpenedFrame)
+		{
+			if (now - door.m_doorOpenedFrame > data->m_doorOpeningTime)
+			{
+				door.m_doorOpenedFrame = 0;
+				door.m_doorWaitOpenFrame = now;
+				m_clearFlags.m_bits[theOpeningFlags[i] >> 5] |= (1u << (theOpeningFlags[i] & 31));
+				m_setFlags.m_bits[theOpeningFlags[i] >> 5] &= ~(1u << (theOpeningFlags[i] & 31));
+				m_setFlags.m_bits[theWaitingOpenFlags[i] >> 5] |= (1u << (theWaitingOpenFlags[i] & 31));
+				m_flagsDirty = true;
+			}
+		}
+		else if (door.m_doorWaitOpenFrame)
+		{
+			if (now - door.m_doorWaitOpenFrame > data->m_doorWaitOpenTime && !door.m_holdOpen)
+			{
+				door.m_doorWaitOpenFrame = 0;
+				door.m_doorClosedFrame = now;
+				m_clearFlags.m_bits[theWaitingOpenFlags[i] >> 5] |= (1u << (theWaitingOpenFlags[i] & 31));
+				m_setFlags.m_bits[theWaitingOpenFlags[i] >> 5] &= ~(1u << (theWaitingOpenFlags[i] & 31));
+				m_setFlags.m_bits[theClosingFlags[i] >> 5] |= (1u << (theClosingFlags[i] & 31));
+				m_flagsDirty = true;
+			}
+		}
+		else if (door.m_doorClosedFrame && !door.m_holdOpen)
+		{
+			if (now - door.m_doorClosedFrame > data->m_doorCloseTime)
+			{
+				door.m_doorClosedFrame = 0;
+				m_clearFlags.m_bits[theClosingFlags[i] >> 5] |= (1u << (theClosingFlags[i] & 31));
+				m_setFlags.m_bits[theClosingFlags[i] >> 5] &= ~(1u << (theClosingFlags[i] & 31));
+				m_flagsDirty = true;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0049D526 size=89 name=?rva0049D526@Rva0049D526@@QAEXPAX@Z evidence=?:placeholder tier=A
+void ProductionUpdate::addToProductionQueue(ProductionEntry *production)
+{
+	if (m_productionQueue == NULL)
+		m_productionQueue = production;
+
+	if (m_productionQueueTail)
+	{
+		m_productionQueueTail->m_next = production;
+		production->m_prev = m_productionQueueTail;
+	}
+
+	++m_productionCount;
+	m_productionQueueTail = production;
+	ModelConditionFlags conditions = getObject()->getModelConditionFlags();
+	if (!conditions.testShifted(activelyConstructing))
+	{
+		m_setFlags.m_bits[activelyConstructing >> 5] |= 1u << (activelyConstructing & 31);
+		m_flagsDirty = true;
+	}
+}
+
 
 // FUNCTION: BFME2 0x0049D57F size=152 name=?rva0049D57F@Rva0049D526@@QAEXPAX@Z evidence=?:placeholder tier=A
+void ProductionUpdate::rva0049D57F(ProductionEntry *production)
+{
+	if (production->m_unk0x04 == 1 && production->m_unk0x2C != EXIT_DOOR_NONE)
+	{
+		ExitInterface *exitInterface = getObject()->getObjectExitInterface();
+		if (exitInterface)
+			exitInterface->unreserveDoorForExit(static_cast<ExitDoorType>(production->m_unk0x2C));
+	}
+
+	if (production->m_prev)
+		production->m_prev->m_next = production->m_next;
+	else
+		m_productionQueue = production->m_next;
+
+	if (production->m_next)
+		production->m_next->m_prev = production->m_prev;
+	else
+		m_productionQueueTail = production->m_prev;
+
+	--m_productionCount;
+	ModelConditionFlags conditions = getObject()->getModelConditionFlags();
+	if (m_productionCount == 0 && conditions.testShifted(activelyConstructing))
+	{
+		m_clearFlags.m_bits[activelyConstructing >> 5] |= 1u << (activelyConstructing & 31);
+		m_setFlags.m_bits[activelyConstructing >> 5] &= ~(1u << (activelyConstructing & 31));
+		m_flagsDirty = true;
+	}
+}
+
 
 // FUNCTION: BFME2 0x0049D617 size=104 name=?rva0049D617@Rva0049D617@@QAEXHE@Z evidence=?:placeholder tier=A
 void ProductionUpdate::setHoldDoorOpen(ExitDoorType exitDoor, Bool holdIt)
@@ -379,6 +487,15 @@ NameKeyType ProductionUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x0049E1BF size=181 name=??1ProductionUpdate@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0049E368 size=77 name=?rva0049E368@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=A
+void ProductionUpdate::rva0049E368()
+{
+	for (_STL::vector<AsciiString>::iterator it = m_pendingTypeNames.begin(); it != m_pendingTypeNames.end(); ++it)
+	{
+		const ThingTemplate *unitType = TheThingFactory->findTemplate(*it);
+		rva0049F8A9(unitType, true);
+	}
+	m_pendingTypeNames.clear();
+}
 
 // FUNCTION: BFME2 0x0049E3B5 size=4969 name=?update@ProductionUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=A
 

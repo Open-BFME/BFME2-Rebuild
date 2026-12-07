@@ -11,6 +11,7 @@
 #include "GameLogic/Module/UpdateModule.h"
 
 class Thing;
+class Object;
 class ModuleData;
 class Xfer;
 
@@ -21,12 +22,16 @@ class PickupStuffUpdate : public UpdateModule
 {
 public:
 	PickupStuffUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~PickupStuffUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();
 	// The ledger spells the parameter void *; the body casts it to Object * and starts a temporary state machine that
 	// walks the module's own object to it.
 	void moveToStuff(void *target);
+	void rva00491EE6();
+	void updateInactive();
+	Object *rva00491FA6();
 
 protected:
 	virtual const char *GetSnapshotName() const;

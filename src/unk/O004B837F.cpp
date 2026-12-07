@@ -4,9 +4,74 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/Player.h"
+#include "Common/PlayerTemplate.h"
+#include "Common/Team.h"
+#include "Common/ThingTemplate.h"
+#include "Common/KindOf.h"
+#include "Common/ThingFactory.h"
+#include "Common/UnitRevivalTracker.h"
+#include "GameClient/ControlBar.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/Module/BuildableHeroListUpgrade.h"
 // FUNCTION: BFME2 0x004B837F size=83 name=?upgradeImplementation@BuildableHeroListUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void BuildableHeroListUpgrade::upgradeImplementation()
+{
+	Player *player = getObject()->getControllingPlayer();
+	const _STL::vector<AsciiString> &heroes = player->m_playerTemplate->m_buildableRingHeroesMP;
+	for (_STL::vector<AsciiString>::const_iterator it = heroes.begin(); it != heroes.end(); ++it)
+	{
+		const ThingTemplate *hero = TheThingFactory->findTemplate(*it);
+		player->m_unitRevivalTracker.addInitialBuildUnit(hero, player);
+	}
+	TheControlBar->markUIDirty();
+	UpgradeModule::rva004CE4A0();
+}
 
 // FUNCTION: BFME2 0x004B83D2 size=178 name=?rva004B83D2@BuildableHeroListUpgrade@@IAEXPBVThingTemplate@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
+void BuildableHeroListUpgrade::rva004B83D2(const ThingTemplate *unit)
+{
+	Player *player = getObject()->getControllingPlayer();
+	for (PlayerTeamList::iterator proto = player->m_playerTeamPrototypes.begin(); proto != player->m_playerTeamPrototypes.end(); ++proto)
+	{
+		for (DLINK_ITERATOR<Team> teams = (*proto)->iterate_TeamInstanceList(); !teams.done(); teams.advance())
+		{
+			Team *team = teams.cur();
+			if (team == NULL)
+				continue;
+			for (DLINK_ITERATOR<Object> members = team->iterate_TeamMemberList(); !members.done(); members.advance())
+			{
+				Object *member = members.cur();
+				if (member == NULL)
+					continue;
+				if (!member->getTemplate()->isKindOf(KINDOF_FS_FACTORY))
+					continue;
+				ProductionUpdateInterface *production = member->getProductionUpdateInterface(false);
+				if (production == NULL)
+					continue;
+				UnsignedInt queued = production->pslot17();
+				if (queued > 0)
+					production->rva0049F8A9(unit, false);
+			}
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x004B8484 size=102 name=?upgradeRemovalImplementation@BuildableHeroListUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
+void BuildableHeroListUpgrade::upgradeRemovalImplementation()
+{
+	Player *player = getObject()->getControllingPlayer();
+	const _STL::vector<AsciiString> &heroes = player->m_playerTemplate->m_buildableRingHeroesMP;
+	UnitRevivalTracker &tracker = player->m_unitRevivalTracker;
+	for (_STL::vector<AsciiString>::const_iterator it = heroes.begin(); it != heroes.end(); ++it)
+	{
+		const ThingTemplate *hero = TheThingFactory->findTemplate(*it);
+		rva004B83D2(hero);
+		tracker.removeBuildUnit(hero);
+	}
+	TheControlBar->markUIDirty();
+	UpgradeModule::rva004CE4A8();
+}

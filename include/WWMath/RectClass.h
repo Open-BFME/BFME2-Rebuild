@@ -7,6 +7,8 @@
 #ifndef BFME2_RECTCLASS_H
 #define BFME2_RECTCLASS_H
 
+#include "WWMath/Vector2.h"
+
 class RectClass
 {
 public:
@@ -15,8 +17,12 @@ public:
 	float Right;	// +0x8
 	float Bottom;	// +0xC
 
+	float Width() const { return Right - Left; }
+	float Height() const { return Bottom - Top; }
+
 	RectClass() {}
 	RectClass(float left, float top, float right, float bottom) { Left = left; Top = top; Right = right; Bottom = bottom; }
+	RectClass &operator+=(const Vector2 &offset);
 	RectClass &operator=(const RectClass &rhs);	// 0x0004254E, out of line in retail (copies the four floats and returns this)
 };
 // SIZE 0x10

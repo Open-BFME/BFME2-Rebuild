@@ -37,6 +37,7 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~DestroyEnvironmentUpdate();
+	void rva004AC722();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004AC84B)
 
 protected:

@@ -5,15 +5,38 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "assetmanager/assetmanager.h"
+
 // FUNCTION: BFME2 0x0061F0D0 size=28 name=?Render_Obj_Exists@@YA_NPBD@Z evidence=N:ledger tier=A
+bool Render_Obj_Exists(const char *name)
+{
+	if (name && TheQ1Receiver)
+		return TheQ1Receiver->Render_Obj_Exists_Impl(name);
+	return false;
+}
 
 // FUNCTION: BFME2 0x0061F0F0 size=25 name=?Rva0061F0F0@@YAXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0061F110 size=21 name=?bfmeBeginResourceEnumeration@@YAXI@Z evidence=N:ledger tier=A
+void bfmeBeginResourceEnumeration(unsigned int flags)
+{
+	if (TheQ1Receiver)
+		TheQ1Receiver->Begin(flags);
+}
 
 // FUNCTION: BFME2 0x0061F130 size=21 name=?bfmeSetReceiverFlag@@YAXH@Z evidence=N:ledger tier=A
+void bfmeSetReceiverFlag(int flag)
+{
+	if (TheQ1Receiver)
+		TheQ1Receiver->Enable(flag);
+}
 
 // FUNCTION: BFME2 0x0061F150 size=21 name=?bfmeClearReceiverFlag@@YAXH@Z evidence=N:ledger tier=A
+void bfmeClearReceiverFlag(int flag)
+{
+	if (TheQ1Receiver)
+		TheQ1Receiver->Disable(flag);
+}
 
 // FUNCTION: BFME2 0x0061F170 size=24 name=?bfmeGoEMEa@@YA_NPAX@Z evidence=N:ledger tier=A
 

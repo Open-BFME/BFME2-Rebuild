@@ -1,5 +1,7 @@
 // cl: /O1
 #include "GameClient/GameWindow.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/GadgetTabControl.h"
 #include "GameClient/WinInstanceData.h"
 #include "GameClient/Image.h"
 // Draw-state accessors for the gadget window drawing. get<State><Field><N> returns the colour, border colour or
@@ -219,8 +221,352 @@ unsigned int getHiliteBorderColor8(GameWindow *window)
 // FUNCTION: BFME2 0x000A336D size=6 name=?Rva000A336DGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000A3373 size=1717 name=?W3DGadgetTabControlDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGadgetTabControlDraw(GameWindow *window, WinInstanceData *instData)
+{
+	ICoord2D origin, size;
+	window->winGetScreenPosition(&origin.x, &origin.y);
+	window->winGetSize(&size.x, &size.y);
+	window->winDefaultDraw(instData);
+	if ((window->winGetStatus() & 0x1000) && !(window->winGetStatus() & 0x10000))
+		window->winDrawBorder();
+	TabControlData *tabData = getTabControlData(window);
+	int tabX = origin.x + tabData->m_tabsLeftLimit;
+	int tabY = origin.y + tabData->m_tabsTopLimit;
+	int tabWidth = tabData->m_tabWidth;
+	int tabHeight = tabData->m_tabHeight;
+	int tabDeltaX, tabDeltaY;
+	if (tabData->m_tabEdge == TP_TOP_SIDE || tabData->m_tabEdge == TP_BOTTOM_SIDE)
+	{
+		tabDeltaX = tabWidth;
+		tabDeltaY = 0;
+	}
+	else
+	{
+		tabDeltaX = 0;
+		tabDeltaY = tabHeight;
+	}
+	int color, border;
+	if (tabData->m_tabCount >= 1)
+	{
+		if (tabData->m_subPaneDisabled[0])
+		{
+			color = window->m_instData.m_disabledDrawData[1].color;
+			border = window->m_instData.m_disabledDrawData[1].borderColor;
+		}
+		else if (tabData->m_activeTab == 0)
+		{
+			color = window->m_instData.m_hiliteDrawData[1].color;
+			border = window->m_instData.m_hiliteDrawData[1].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[1].color;
+			border = window->m_instData.m_enabledDrawData[1].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 2)
+	{
+		if (tabData->m_subPaneDisabled[1])
+		{
+			color = window->m_instData.m_disabledDrawData[2].color;
+			border = window->m_instData.m_disabledDrawData[2].borderColor;
+		}
+		else if (tabData->m_activeTab == 1)
+		{
+			color = window->m_instData.m_hiliteDrawData[2].color;
+			border = window->m_instData.m_hiliteDrawData[2].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[2].color;
+			border = window->m_instData.m_enabledDrawData[2].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 3)
+	{
+		if (tabData->m_subPaneDisabled[2])
+		{
+			color = window->m_instData.m_disabledDrawData[3].color;
+			border = window->m_instData.m_disabledDrawData[3].borderColor;
+		}
+		else if (tabData->m_activeTab == 2)
+		{
+			color = window->m_instData.m_hiliteDrawData[3].color;
+			border = window->m_instData.m_hiliteDrawData[3].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[3].color;
+			border = window->m_instData.m_enabledDrawData[3].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 4)
+	{
+		if (tabData->m_subPaneDisabled[3])
+		{
+			color = window->m_instData.m_disabledDrawData[4].color;
+			border = window->m_instData.m_disabledDrawData[4].borderColor;
+		}
+		else if (tabData->m_activeTab == 3)
+		{
+			color = window->m_instData.m_hiliteDrawData[4].color;
+			border = window->m_instData.m_hiliteDrawData[4].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[4].color;
+			border = window->m_instData.m_enabledDrawData[4].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 5)
+	{
+		if (tabData->m_subPaneDisabled[4])
+		{
+			color = window->m_instData.m_disabledDrawData[5].color;
+			border = window->m_instData.m_disabledDrawData[5].borderColor;
+		}
+		else if (tabData->m_activeTab == 4)
+		{
+			color = window->m_instData.m_hiliteDrawData[5].color;
+			border = window->m_instData.m_hiliteDrawData[5].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[5].color;
+			border = window->m_instData.m_enabledDrawData[5].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 6)
+	{
+		if (tabData->m_subPaneDisabled[5])
+		{
+			color = window->m_instData.m_disabledDrawData[6].color;
+			border = window->m_instData.m_disabledDrawData[6].borderColor;
+		}
+		else if (tabData->m_activeTab == 5)
+		{
+			color = window->m_instData.m_hiliteDrawData[6].color;
+			border = window->m_instData.m_hiliteDrawData[6].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[6].color;
+			border = window->m_instData.m_enabledDrawData[6].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 7)
+	{
+		if (tabData->m_subPaneDisabled[6])
+		{
+			color = window->m_instData.m_disabledDrawData[7].color;
+			border = window->m_instData.m_disabledDrawData[7].borderColor;
+		}
+		else if (tabData->m_activeTab == 6)
+		{
+			color = window->m_instData.m_hiliteDrawData[7].color;
+			border = window->m_instData.m_hiliteDrawData[7].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[7].color;
+			border = window->m_instData.m_enabledDrawData[7].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 8)
+	{
+		if (tabData->m_subPaneDisabled[7])
+		{
+			color = window->m_instData.m_disabledDrawData[8].color;
+			border = window->m_instData.m_disabledDrawData[8].borderColor;
+		}
+		else if (tabData->m_activeTab == 7)
+		{
+			color = window->m_instData.m_hiliteDrawData[8].color;
+			border = window->m_instData.m_hiliteDrawData[8].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[8].color;
+			border = window->m_instData.m_enabledDrawData[8].borderColor;
+		}
+		if (border != 0xFFFFFF)
+			TheWindowManager->winOpenRect(border, 1.0f, tabX, tabY, tabX + tabWidth, tabY + tabHeight);
+		if (color != 0xFFFFFF)
+			TheWindowManager->winFillRect(color, 1.0f, tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1);
+	}
+}
 
 // FUNCTION: BFME2 0x000A3A28 size=896 name=?W3DGadgetTabControlImageDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGadgetTabControlImageDraw(GameWindow *window, WinInstanceData *instData)
+{
+	ICoord2D origin, size;
+	window->winGetScreenPosition(&origin.x, &origin.y);
+	window->winGetSize(&size.x, &size.y);
+	window->winDefaultDraw(instData);
+	if ((window->winGetStatus() & 0x1000) && !(window->winGetStatus() & 0x10000))
+		window->winDrawBorder();
+	TabControlData *tabData = getTabControlData(window);
+	int tabX = origin.x + tabData->m_tabsLeftLimit;
+	int tabY = origin.y + tabData->m_tabsTopLimit;
+	int tabWidth = tabData->m_tabWidth;
+	int tabHeight = tabData->m_tabHeight;
+	int tabDeltaX, tabDeltaY;
+	if (tabData->m_tabEdge == TP_TOP_SIDE || tabData->m_tabEdge == TP_BOTTOM_SIDE)
+	{
+		tabDeltaX = tabWidth;
+		tabDeltaY = 0;
+	}
+	else
+	{
+		tabDeltaX = 0;
+		tabDeltaY = tabHeight;
+	}
+	const Image *image = 0;
+	if (tabData->m_tabCount >= 1)
+	{
+		if (tabData->m_subPaneDisabled[0])
+			image = window->m_instData.m_disabledDrawData[1].image;
+		else if (tabData->m_activeTab == 0)
+			image = window->m_instData.m_hiliteDrawData[1].image;
+		else
+			image = window->m_instData.m_enabledDrawData[1].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 2)
+	{
+		if (tabData->m_subPaneDisabled[1])
+			image = window->m_instData.m_disabledDrawData[2].image;
+		else if (tabData->m_activeTab == 1)
+			image = window->m_instData.m_hiliteDrawData[2].image;
+		else
+			image = window->m_instData.m_enabledDrawData[2].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 3)
+	{
+		if (tabData->m_subPaneDisabled[2])
+			image = window->m_instData.m_disabledDrawData[3].image;
+		else if (tabData->m_activeTab == 2)
+			image = window->m_instData.m_hiliteDrawData[3].image;
+		else
+			image = window->m_instData.m_enabledDrawData[3].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 4)
+	{
+		if (tabData->m_subPaneDisabled[3])
+			image = window->m_instData.m_disabledDrawData[4].image;
+		else if (tabData->m_activeTab == 3)
+			image = window->m_instData.m_hiliteDrawData[4].image;
+		else
+			image = window->m_instData.m_enabledDrawData[4].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 5)
+	{
+		if (tabData->m_subPaneDisabled[4])
+			image = window->m_instData.m_disabledDrawData[5].image;
+		else if (tabData->m_activeTab == 4)
+			image = window->m_instData.m_hiliteDrawData[5].image;
+		else
+			image = window->m_instData.m_enabledDrawData[5].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 6)
+	{
+		if (tabData->m_subPaneDisabled[5])
+			image = window->m_instData.m_disabledDrawData[6].image;
+		else if (tabData->m_activeTab == 5)
+			image = window->m_instData.m_hiliteDrawData[6].image;
+		else
+			image = window->m_instData.m_enabledDrawData[6].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 7)
+	{
+		if (tabData->m_subPaneDisabled[6])
+			image = window->m_instData.m_disabledDrawData[7].image;
+		else if (tabData->m_activeTab == 6)
+			image = window->m_instData.m_hiliteDrawData[7].image;
+		else
+			image = window->m_instData.m_enabledDrawData[7].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+	tabX += tabDeltaX;
+	tabY += tabDeltaY;
+	if (tabData->m_tabCount >= 8)
+	{
+		if (tabData->m_subPaneDisabled[7])
+			image = window->m_instData.m_disabledDrawData[8].image;
+		else if (tabData->m_activeTab == 7)
+			image = window->m_instData.m_hiliteDrawData[8].image;
+		else
+			image = window->m_instData.m_enabledDrawData[8].image;
+		if (image)
+			TheWindowManager->winDrawImage(image, tabX, tabY, tabX + tabWidth, tabY + tabHeight, -1);
+	}
+}
 
 // FUNCTION: BFME2 0x000A3DA8 size=18 name=?draw@Rva000A3DA8Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

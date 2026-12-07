@@ -11,6 +11,7 @@
 #include "GameClient/BfmeAptGameWindow.h"
 #include "GameClient/AptOnlineScreen.h"
 #include "Common/AsciiString.h"
+#include "GameNetwork/GameSpy/BuddyDefs.h"
 
 // The online shell screen. The ledger names the Apt callbacks "AptOnline::..." (Options, ShellExit, ShellLoadScreen, ShellUnloadScreen,
 // ExternFunc) and LoadChildScreen "AptOnlineShell::..."; the members below are the screen's, so AptOnline holds them and
@@ -20,10 +21,15 @@ class AptOnline : public _bfme_AptGameWindow
 public:
 	class OnlineQuickMatch;							// the sub-screens the shell hosts
 	class OnlineHome;
+	class Stats;
+	class Login;
 
 	void Options(const char *);						// "AptOnline::Options" opens the options screen
 	void ExternFunc(int query, char *value, bool set);	// The Apt variables "OnlineShellStartScreen" (0, read only) and "OnlineAdvMode" (1, the GameSpy misc preference InAdvMode)
+	void ShellUnloadScreen(const char *name);		// "AptOnline::ShellUnloadScreen" deletes the child screen of that name
 	void ShellExit(const char *);					// "AptOnline::ShellExit" forgets the two pending screen ids and re-enables the window manager
+	void forgetBuddyInvite();						// Resets the pending buddy invite while the shell is open
+	void closeBuddyInviteMessageBox();				// Closes the invite's message box when one is open, then resets the pending invite
 
 	bool m_active;									// +0x27C (set by 0x00516EA7, cleared by 0x005174E4)
 	unsigned char m_pad27D[3];
@@ -31,8 +37,18 @@ public:
 	AsciiString m_pendingScreen;					// +0x28C the name of the sub-screen to load next (LoadChildScreen 0x00517027)
 	AptOnlineScreen *m_current;						// +0x290 the current sub-screen (0x005174E4 releases it through its slot 2)
 	AsciiString m_currentName;						// +0x294 the name of the current sub-screen (ExternFunc 0x00517207 answers it for "OnlineShellStartScreen")
-	unsigned char m_gap298[0x2B4 - 0x298];			// +0x298 not recovered
+	// +0x298 the pending buddy invite and the message box shown for it
+	struct PendingInvite
+	{
+		Rva004160BEInfo m_info;						// +0x00
+		int m_messageBox;							// +0x18 (0x005170CD closes the message box while it is set)
+
+		void clear();								// 0x00516FA0
+	};
+
+	PendingInvite m_pendingInvite;					// +0x298
 	int m_preferredGroupRoom;						// +0x2B4
+	bool m_reloadPending;							// +0x2B8 (set by 0x005174E4, consumed by 0x005170F1)
 };
 
 #endif

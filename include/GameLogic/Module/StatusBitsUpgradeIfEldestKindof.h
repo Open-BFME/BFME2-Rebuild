@@ -22,27 +22,27 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/StatusBitsUpgrade.h"
+#include "GameLogic/Module/CreateObjectDieIfEldestKindof.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
 
-// StatusBitsUpgrade ends at 0x1C; this class's members follow it.
+// StatusBitsUpgrade ends at 0x1C; the StatusBitsEldestFrame base follows it.
 typedef char StatusBitsUpgradeIfEldestKindof_base_size[(sizeof(StatusBitsUpgrade) == 0x1C) ? 1 : -1];
 
-class StatusBitsUpgradeIfEldestKindof : public StatusBitsUpgrade
+class StatusBitsUpgradeIfEldestKindof : public StatusBitsUpgrade, public StatusBitsEldestFrame
 {
 public:
 	StatusBitsUpgradeIfEldestKindof(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual Bool wouldUpgrade(const BitFlags<128> &keyMask) const;	// override: UpgradeMux slot 2 at +0x10: only the eldest of its kind upgrades
 
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
-public:
-	UnsignedByte m_gap0x1C[0x4];
 };
 // SIZE 0x20
 typedef char StatusBitsUpgradeIfEldestKindof_size[(sizeof(StatusBitsUpgradeIfEldestKindof) == 0x20) ? 1 : -1];

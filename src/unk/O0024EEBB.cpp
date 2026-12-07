@@ -1,7 +1,9 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
 #include "Common/INI.h"
+#include "GameLogic/Module/SpawnBehaviorModuleData.h"
+#include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/PorcupineFormationBodyModuleData.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameLogic/Module/SupplyTruckAIUpdate.h"
@@ -13,6 +15,7 @@
 #include "GameLogic/Module/RepairSpecialPowerModuleData.h"
 #include "GameLogic/Module/NotifyTargetsOfImminentProbableCrushingUpdate.h"
 #include "GameLogic/Module/Module.h"
+#include "GameLogic/Module/TerrainResourceClientBehavior.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Module/ToggleHiddenSpecialAbilityUpdate.h"
 #include "GameLogic/Module/ToggleMountedSpecialAbilityUpdateModuleData.h"
@@ -199,6 +202,7 @@
 #include "GameLogic/Module/RadarUpgrade.h"
 #include "GameLogic/Module/SpecialDisguiseUpdate.h"
 #include "GameLogic/Module/RainOfFireUpdate.h"
+#include "GameLogic/Module/TransitionDamageFXModuleData.h"
 #include "GameLogic/Module/WallUpgradeUpdate.h"
 #include "GameLogic/Module/SupplyWarehouseDockUpdate.h"
 #include "GameLogic/Module/MissileUpdate.h"
@@ -249,8 +253,6 @@
 #include "GameLogic/Module/LargeGroupAudioUpdateModuleData.h"
 #include "GameLogic/Module/DeletionUpdateModuleData.h"
 #include "GameLogic/Module/FadeAndDieOrnamentUpdateModuleData.h"
-#include "GameLogic/Module/FadeAndDieOrnamentUpdateModuleData.h"
-#include "GameLogic/Module/ReplaceObjectUpdateModuleData.h"
 #include "GameLogic/Module/CallHelpOnDamage.h"
 #include "GameLogic/Module/EvacuateDamage.h"
 #include "GameLogic/Module/AudioLoopUpgrade.h"
@@ -269,6 +271,7 @@
 #include "GameLogic/Module/MissileUpdateModuleData.h"
 #include "GameLogic/Module/OathbreakersFadeAwayBehaviorModuleData.h"
 #include "GameLogic/Module/StatusBitsUpgradeModuleData.h"
+#include "GameLogic/Module/GarrisonContainModuleData.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
 // allocates the data and, when an INI block is open, fills it from the class's buildFieldParse table. The bodies
@@ -378,6 +381,14 @@ Module *TransportAIUpdate::friend_newModuleInstance(Thing *thing, const ModuleDa
 	return new TransportAIUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024F1CD size=37 name=??0WanderAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+WanderAIUpdateModuleData::WanderAIUpdateModuleData()
+{
+	m_wildBeast = false;
+	m_conditionForEntry = -1;
+	m_selectable = true;
+	m_wanderDistance = 30;
+}
+
 static const FieldParse s_wanderAIUpdateModuleDataFieldParse[] =
 {
 	{ "WildBeast", INI::parseBool, 0, 0x64 },
@@ -1951,6 +1962,10 @@ ModuleData *ModelConditionAudioLoopClientBehaviorModuleData::friend_newModuleDat
 // FUNCTION: BFME2 0x00252DEB size=32 name=??0TerrainResourceClientBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00252E0B size=69 name=?getModuleNameKey@TerrainResourceClientBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00252E50 size=6 name=?name@TerrainResourceClientBehavior@@QBEPBDXZ evidence=N:ledger tier=A
+const char *TerrainResourceClientBehavior::name() const
+{
+	return "TerrainResourceClientBehavior";
+}
 // FUNCTION: BFME2 0x00252E72 size=56 name=?friend_newModuleInstance@TemporarilyDefectUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 Module *TemporarilyDefectUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
@@ -2058,18 +2073,99 @@ const char *UpdateModule::GetSnapshotName() const
 }
 // FUNCTION: BFME2 0x002533FC size=48 name=?ModuleFactoryDataAt002533FC@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025342C size=73 name=??0UpgradeMuxData@@QAE@XZ evidence=X:map request (link / hybrid) tier=A
+UpgradeMuxData::UpgradeMuxData() :
+	m_customAnimAndDuration(-1, 0, 0)
+{
+	m_customAnimAndDuration.m_animType = -1;
+	m_requiresAllTriggers = false;
+	m_requiresAllConflictingTriggers = false;
+	m_customAnimAndDuration.m_frames = 0;
+	m_customAnimAndDuration.m_extra = 0;
+	m_permanent = false;
+}
 // FUNCTION: BFME2 0x00253475 size=18 name=?rva00253475@@YAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002534B1 size=17 name=?buildFieldParse@Rva0025349C@@SAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002534C2 size=60 name=?ModuleFactoryDataAt002534C2@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002534FE size=18 name=?buildFieldParse@DestroyDieModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void DestroyDieModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(DieMuxData::getFieldParse(), 0x8);
+}
+
 // FUNCTION: BFME2 0x00253510 size=50 name=??0DestroyDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+DestroyDieModuleData::DestroyDieModuleData()
+{
+}
+
+// The table retail passes to MultiIniFieldParse::add after the upgrade and death
+// conditions, read back entry by entry from the image.
+static const FieldParse s_spawnBehaviorModuleDataFieldParse[] =
+{
+	{ "SpawnNumber", INI::parseInt, 0, offsetof(SpawnBehaviorModuleData, m_spawnNumber) },
+	{ "SpawnReplaceDelay", INI::parseDurationUnsignedInt, 0, offsetof(SpawnBehaviorModuleData, m_spawnReplaceDelay) },
+	{ "OneShot", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_oneShot) },
+	{ "CanReclaimOrphans", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_canReclaimOrphans) },
+	{ "AggregateHealth", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_aggregateHealth) },
+	{ "ExitByBudding", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_exitByBudding) },
+	{ "SpawnTemplateName", INI::parseAsciiStringVectorAppend, 0, offsetof(SpawnBehaviorModuleData, m_spawnTemplateName) },
+	{ "SpawnedRequireSpawner", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_spawnedRequireSpawner) },
+	{ "PropagateDamageTypesToSlavesWhenExisting", INI::parseDamageTypeFlags, 0, offsetof(SpawnBehaviorModuleData, m_propagateDamageTypesToSlavesWhenExisting) },
+	{ "InitialBurst", INI::parseInt, 0, offsetof(SpawnBehaviorModuleData, m_initialBurst) },
+	{ "RespectCommandLimit", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_respectCommandLimit) },
+	{ "FadeInTime", INI::parseUnsignedInt, 0, offsetof(SpawnBehaviorModuleData, m_fadeInTime) },
+	{ "KillSpawnsBasedOnModelConditionState", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_killSpawnsBasedOnModelConditionState) },
+	{ "ShareUpgrades", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_shareUpgrades) },
+	{ "SpawnInsideBuilding", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_spawnInsideBuilding) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x00253542 size=51 name=?buildFieldParse@SpawnBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void SpawnBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(SpawnBehaviorModuleData, m_upgradeMuxData));
+	parse.add(DieMuxData::getFieldParse(), offsetof(SpawnBehaviorModuleData, m_dieMuxData));
+	parse.add(s_spawnBehaviorModuleDataFieldParse, 0);
+}
+
 // FUNCTION: BFME2 0x00253575 size=48 name=?ModuleFactoryDataAt00253575@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002535A5 size=31 name=?setAll@Rva002535A5Mask@@SAXPAX@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002535C4 size=90 name=?friend_newModuleData@HorseHordeContain@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025363A size=72 name=?parseInitialRoster@GarrisonContainModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void GarrisonContainModuleData::parseInitialRoster(INI *ini, void *instance, void *store, const void *userData)
+{
+	GarrisonContainModuleData *self = static_cast<GarrisonContainModuleData *>(instance);
+	const char *name = ini->getNextToken();
+	const char *countToken = ini->getNextTokenOrNull();
+	Int count = countToken ? ini->scanInt(countToken) : 1;
+	self->m_initialRosterTemplateName.set(name);
+	self->m_initialRosterCount = count;
+}
+
 // FUNCTION: BFME2 0x00253682 size=95 name=??0FireWeaponWhenDamagedBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=A
+// The table retail passes to MultiIniFieldParse::add, read back entry by entry
+// from the image.
+static const FieldParse s_fireWeaponWhenDamagedBehaviorModuleDataFieldParse[] =
+{
+	{ "StartsActive", INI::parseBool, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_startsActive) },
+	{ "ReactionWeaponPristine", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponPristine) },
+	{ "ReactionWeaponDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponDamaged) },
+	{ "ReactionWeaponReallyDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponReallyDamaged) },
+	{ "ReactionWeaponRubble", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_reactionWeaponRubble) },
+	{ "ContinuousWeaponPristine", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponPristine) },
+	{ "ContinuousWeaponDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponDamaged) },
+	{ "ContinuousWeaponReallyDamaged", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponReallyDamaged) },
+	{ "ContinuousWeaponRubble", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_continuousWeaponRubble) },
+	{ "DamageTypes", INI::parseDamageTypeFlags, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_damageTypes) },
+	{ "DamageAmount", INI::parseReal, 0, offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_damageAmount) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x002536E1 size=34 name=?buildFieldParse@FireWeaponWhenDamagedBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void FireWeaponWhenDamagedBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_fireWeaponWhenDamagedBehaviorModuleDataFieldParse, 0);
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(FireWeaponWhenDamagedBehaviorModuleData, m_upgradeMuxData));
+}
 // FUNCTION: BFME2 0x00253703 size=52 name=?friend_newModuleData@FireWeaponWhenDamagedBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *FireWeaponWhenDamagedBehaviorModuleData::friend_newModuleData(INI *ini)
 {
@@ -2080,7 +2176,33 @@ ModuleData *FireWeaponWhenDamagedBehaviorModuleData::friend_newModuleData(INI *i
 }
 
 // FUNCTION: BFME2 0x00253737 size=111 name=??0FireWeaponWhenDeadBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=A
+FireWeaponWhenDeadBehaviorModuleData::FireWeaponWhenDeadBehaviorModuleData()
+{
+	m_startsActive = false;
+	m_activeDuringConstruction = false;
+	m_delayTime = 0;
+	m_deathWeapon = 0;
+	m_weaponOffset.zero();
+}
+
+static const FieldParse s_fireWeaponWhenDeadBehaviorModuleDataFieldParse[] =
+{
+	{ "StartsActive", INI::parseBool, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_startsActive) },
+	{ "ActiveDuringConstruction", INI::parseBool, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_activeDuringConstruction) },
+	{ "DelayTime", INI::parseDurationUnsignedInt, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_delayTime) },
+	{ "DeathWeapon", INI::parseWeaponTemplate, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_deathWeapon) },
+	{ "WeaponOffset", INI::parseCoord3D, 0, offsetof(FireWeaponWhenDeadBehaviorModuleData, m_weaponOffset) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x002537A6 size=54 name=?buildFieldParse@FireWeaponWhenDeadBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void FireWeaponWhenDeadBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_fireWeaponWhenDeadBehaviorModuleDataFieldParse, 0);
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(FireWeaponWhenDeadBehaviorModuleData, m_upgradeMuxData));
+	parse.add(DieMuxData::getFieldParse(), offsetof(FireWeaponWhenDeadBehaviorModuleData, m_dieMuxData));
+}
+
 // FUNCTION: BFME2 0x002537DC size=84 name=?friend_newModuleData@FireWeaponWhenDeadBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *FireWeaponWhenDeadBehaviorModuleData::friend_newModuleData(INI *ini)
 {
@@ -2090,7 +2212,33 @@ ModuleData *FireWeaponWhenDeadBehaviorModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00253830 size=57 name=??0PillageModuleData@@QAE@XZ evidence=N:ledger tier=A
+PillageModuleData::PillageModuleData() :
+	m_pillageAmount(0),
+	m_numDamageEventsPerPillage(0)
+{
+}
+
+// The empty table retail adds ahead of the module's own.
+static const FieldParse s_pillageBaseFieldParse[] =
+{
+	{ 0, 0, 0, 0 }
+};
+
+static const FieldParse s_pillageModuleDataFieldParse[] =
+{
+	{ "PillageAmount", INI::parseUnsignedInt, 0, offsetof(PillageModuleData, m_pillageAmount) },
+	{ "NumDamageEventsPerPillage", INI::parseUnsignedInt, 0, offsetof(PillageModuleData, m_numDamageEventsPerPillage) },
+	{ "PillageFilter", iniParseObjectFilter, 0, offsetof(PillageModuleData, m_pillageFilter) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x00253869 size=33 name=?buildFieldParse@PillageModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void PillageModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_pillageBaseFieldParse, 0);
+	parse.add(s_pillageModuleDataFieldParse, 0);
+}
+
 // FUNCTION: BFME2 0x0025388A size=81 name=?friend_newModuleData@PillageModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *PillageModuleData::friend_newModuleData(INI *ini)
 {
@@ -2100,6 +2248,12 @@ ModuleData *PillageModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x002538DB size=67 name=??0RefundDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+RefundDieModuleData::RefundDieModuleData()
+{
+	m_refundPercent = 0.0f;
+	m_upgradeRequired = 0;
+}
+
 static const FieldParse s_refundDieModuleDataFieldParse[] =
 {
 	{ "UpgradeRequired", INI::parseUpgradeTemplate, 0, 0x38 },
@@ -2137,6 +2291,12 @@ void CreateCrateDieModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x002539B3 size=82 name=??0CrushDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+CrushDieModuleData::CrushDieModuleData()
+{
+	for (Int i = 0; i < 4; ++i)
+		m_crushSoundPercent[i] = 100;
+}
+
 static const FieldParse s_crushDieModuleDataFieldParse[] =
 {
 	{ "TotalCrushSound", INI::parseAudioEventRTS, 0, 0x38 },
@@ -2164,6 +2324,12 @@ ModuleData *CrushDieModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00253A78 size=26 name=??0FXListDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+FXListDieModuleData::FXListDieModuleData()
+{
+	m_deathFX = 0;
+	m_orientToObject = true;
+}
+
 static const FieldParse s_fXListDieModuleDataFieldParse[] =
 {
 	{ "DeathFX", INI::parseFXList, 0, 0x38 },
@@ -2208,6 +2374,12 @@ void UpgradeDieModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x00253B78 size=29 name=??0KeepObjectDieModuleData@@QAE@XZ evidence=N:ledger tier=A
+KeepObjectDieModuleData::KeepObjectDieModuleData()
+{
+	m_collapsingTime = 25;
+	m_stayOnRadar = false;
+}
+
 static const FieldParse s_keepObjectDieModuleDataFieldParse[] =
 {
 	{ "CollapsingTime", INI::parseDurationUnsignedInt, 0, 0x38 },
@@ -2231,6 +2403,14 @@ ModuleData *KeepObjectDieModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00253C08 size=27 name=??0AssistedTargetingUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+AssistedTargetingUpdateModuleData::AssistedTargetingUpdateModuleData()
+{
+	m_assistingClipSize = 1;
+	m_assistingWeaponSlot = 0;
+	m_laserFromAssisted = 0;
+	m_laserToTarget = 0;
+}
+
 // FUNCTION: BFME2 0x00253C23 size=68 name=?friend_newModuleData@AssistedTargetingUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 static const FieldParse s_boneFXUpdateModuleDataFieldParse[] =
 {
@@ -2385,6 +2565,12 @@ HordeNotifyTargetsOfImminentProbableCrushingUpdate::HordeNotifyTargetsOfImminent
 {
 }
 // FUNCTION: BFME2 0x00253DB2 size=69 name=?getModuleNameKey@HordeNotifyTargetsOfImminentProbableCrushingUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+NameKeyType HordeNotifyTargetsOfImminentProbableCrushingUpdate::getModuleNameKey() const
+{
+	static NameKeyType TheHordeNotifyTargetsOfImminentProbableCrushingUpdateNameKey = TheNameKeyGenerator->nameToKey("HordeNotifyTargetsOfImminentProbableCrushingUpdate");
+	return TheHordeNotifyTargetsOfImminentProbableCrushingUpdateNameKey;
+}
+
 // FUNCTION: BFME2 0x00253DF7 size=6 name=?name@Rva00253DF7Named@@QBEPBDXZ evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x00253E64 size=42 name=??0NotifyTargetsOfImminentProbableCrushingUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 NotifyTargetsOfImminentProbableCrushingUpdate::NotifyTargetsOfImminentProbableCrushingUpdate(Thing *thing, const ModuleData *moduleData)
@@ -2392,6 +2578,12 @@ NotifyTargetsOfImminentProbableCrushingUpdate::NotifyTargetsOfImminentProbableCr
 {
 }
 // FUNCTION: BFME2 0x00253E8E size=69 name=?getModuleNameKey@NotifyTargetsOfImminentProbableCrushingUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+NameKeyType NotifyTargetsOfImminentProbableCrushingUpdate::getModuleNameKey() const
+{
+	static NameKeyType TheNotifyTargetsOfImminentProbableCrushingUpdateNameKey = TheNameKeyGenerator->nameToKey("NotifyTargetsOfImminentProbableCrushingUpdate");
+	return TheNotifyTargetsOfImminentProbableCrushingUpdateNameKey;
+}
+
 // FUNCTION: BFME2 0x00253ED3 size=6 name=?name@Rva00253ED3Named@@QBEPBDXZ evidence=?:placeholder tier=A
 static const FieldParse s_gateOpenAndCloseBehaviorModuleDataFieldParse[] =
 {
@@ -2428,6 +2620,12 @@ ModuleData *GateOpenAndCloseBehaviorModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x00253F70 size=65 name=?friend_newModuleInstance@GateProxyBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00253FB1 size=87 name=?friend_newModuleData@GateProxyBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025404A size=65 name=??0SpecialEnemySenseUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+SpecialEnemySenseUpdateModuleData::SpecialEnemySenseUpdateModuleData()
+{
+	m_scanRange = 0.0f;
+	m_scanInterval = 1;
+}
+
 static const FieldParse s_specialEnemySenseUpdateModuleDataFieldParse[] =
 {
 	{ "SpecialEnemyFilter", iniParseObjectFilter, 0, 0x8 },
@@ -2451,6 +2649,17 @@ ModuleData *SpecialEnemySenseUpdateModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x002540ED size=84 name=??0AutoDepositUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+AutoDepositUpdateModuleData::AutoDepositUpdateModuleData() :
+	m_depositTiming(0),
+	m_depositAmount(0),
+	m_initialCaptureBonus(0),
+	m_upgrade(0),
+	m_upgradeBonusPercent(1.0f)
+{
+	m_giveNoXP = false;
+	m_onlyWhenGarrisoned = false;
+}
+
 static const FieldParse s_autoDepositUpdateModuleDataFieldParse[] =
 {
 	{ "DepositTiming", INI::parseDurationUnsignedInt, 0, 0x8 },
@@ -2480,6 +2689,19 @@ ModuleData *AutoDepositUpdateModuleData::friend_newModuleData(INI *ini)
 }
 // FUNCTION: BFME2 0x002541A3 size=87 name=?friend_newModuleData@HordeAIUpdate@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002541FA size=68 name=??0QueueProductionExitUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+QueueProductionExitUpdateModuleData::QueueProductionExitUpdateModuleData()
+{
+	m_unitCreatePoint.zero();
+	m_naturalRallyPoint.zero();
+	m_exitDelay = 0;
+	m_allowAirborneCreation = false;
+	m_initialBurst = 0;
+	m_placementViewAngle = 0.0f;
+	m_noExitPath = false;
+	m_canRallyToSlaughter = false;
+	m_useReturnToFormation = true;
+}
+
 static const FieldParse s_queueProductionExitUpdateModuleDataFieldParse[] =
 {
 	{ "UnitCreatePoint", INI::parseCoord3D, 0, 0x8 },
@@ -2598,8 +2820,36 @@ void FadeAndDieOrnamentUpdateModuleData::buildFieldParse(MultiIniFieldParse &par
 }
 
 // FUNCTION: BFME2 0x0025439D size=42 name=??0DefaultProductionExitUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+DefaultProductionExitUpdateModuleData::DefaultProductionExitUpdateModuleData()
+{
+	m_unitCreatePoint.zero();
+	m_naturalRallyPoint.zero();
+}
+
 // FUNCTION: BFME2 0x002543C7 size=81 name=?friend_newModuleData@DefaultProductionExitUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *DefaultProductionExitUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	DefaultProductionExitUpdateModuleData *data = new DefaultProductionExitUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, DefaultProductionExitUpdateModuleData::buildFieldParse);
+	return data;
+}
 // FUNCTION: BFME2 0x00254434 size=101 name=??0WorkerAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
+WorkerAIUpdateModuleData::WorkerAIUpdateModuleData()
+{
+	m_maxBoxes = 0;
+	m_repairHealthPercentPerSecond = 0.0f;
+	m_boredTime = 0.0f;
+	m_boredRange = 0.0f;
+	m_supplyCenterActionDelay = 0;
+	m_supplyWarehouseActionDelay = 0;
+	m_supplyWarehouseScanDistance = 100.0f;
+	m_harvestTrees = false;
+	m_harvestActivationRange = 50.0f;
+	m_harvestPreparationTime = 1;
+	m_harvestActionTime = 1;
+}
+
 // FUNCTION: BFME2 0x002544F1 size=84 name=?friend_newModuleData@WorkerAIUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *WorkerAIUpdateModuleData::friend_newModuleData(INI *ini)
 {
@@ -2625,6 +2875,12 @@ void rva00254545(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x00254628 size=34 name=?buildFieldParse@ModuleFactory@@SAXAAVMultiIniFieldParse@@@Z evidence=P:provisional (wb-file) tier=A
 // FUNCTION: BFME2 0x0025464A size=52 name=?ModuleFactoryDataAt0025464A@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025467E size=32 name=??0LevelUpUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+LevelUpUpgradeModuleData::LevelUpUpgradeModuleData() throw()
+{
+	m_levelsToGain = 0;
+	m_levelCap = 0;
+}
+
 // FUNCTION: BFME2 0x0025469E size=52 name=?friend_newModuleData@LevelUpUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *LevelUpUpgradeModuleData::friend_newModuleData(INI *ini)
 {
@@ -2639,6 +2895,10 @@ ModuleData *LevelUpUpgradeModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x0025470D size=52 name=?ModuleFactoryDataAt0025470D@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254741 size=52 name=?friend_newModuleData@RadarUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254775 size=40 name=??0StatusBitsUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+StatusBitsUpgradeModuleData::StatusBitsUpgradeModuleData() throw()
+{
+}
+
 // FUNCTION: BFME2 0x0025479D size=52 name=?friend_newModuleData@StatusBitsUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *StatusBitsUpgradeModuleData::friend_newModuleData(INI *ini)
 {
@@ -2651,6 +2911,11 @@ ModuleData *StatusBitsUpgradeModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x0025480B size=58 name=?ModuleFactoryDataAt0025480B@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254857 size=58 name=?ModuleFactoryDataAt00254857@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254891 size=65 name=??0CommandPointsUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+CommandPointsUpgradeModuleData::CommandPointsUpgradeModuleData() :
+	m_commandPoints(0)
+{
+}
+
 // FUNCTION: BFME2 0x002548D2 size=84 name=?friend_newModuleData@CommandPointsUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *CommandPointsUpgradeModuleData::friend_newModuleData(INI *ini)
 {
@@ -2660,6 +2925,157 @@ ModuleData *CommandPointsUpgradeModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00254926 size=16 name=??0OathbreakersFadeAwayBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=A
+OathbreakersFadeAwayBehaviorModuleData::OathbreakersFadeAwayBehaviorModuleData()
+{
+	m_fadeOutTime = 1;
+}
+
 // FUNCTION: BFME2 0x00254936 size=55 name=?friend_newModuleData@OathbreakersFadeAwayBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *OathbreakersFadeAwayBehaviorModuleData::friend_newModuleData(INI *ini)
+{
+	OathbreakersFadeAwayBehaviorModuleData *data = new OathbreakersFadeAwayBehaviorModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, OathbreakersFadeAwayBehaviorModuleData::buildFieldParse);
+	return data;
+}
+
 // FUNCTION: BFME2 0x0025496D size=56 name=?friend_newModuleInstance@SpawnedModelConditionCreate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+// The empty table retail adds ahead of the module's own.
+static const FieldParse s_transitionDamageFXBaseFieldParse[] =
+{
+	{ 0, 0, 0, 0 }
+};
+
+// The table retail passes to MultiIniFieldParse::add, read back entry by entry
+// from the image.
+static const FieldParse s_transitionDamageFXModuleDataFieldParse[] =
+{
+	{ "DamageFXTypes", INI::parseDamageTypeFlags, 0, offsetof(TransitionDamageFXModuleData, m_damageFXTypes) },
+	{ "DamageOCLTypes", INI::parseDamageTypeFlags, 0, offsetof(TransitionDamageFXModuleData, m_damageOCLTypes) },
+	{ "DamageParticleTypes", INI::parseDamageTypeFlags, 0, offsetof(TransitionDamageFXModuleData, m_damageParticleTypes) },
+	{ "DamagedFXList1", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][0]) },
+	{ "DamagedFXList2", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][1]) },
+	{ "DamagedFXList3", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][2]) },
+	{ "DamagedFXList4", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][3]) },
+	{ "DamagedFXList5", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][4]) },
+	{ "DamagedFXList6", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][5]) },
+	{ "DamagedFXList7", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][6]) },
+	{ "DamagedFXList8", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][7]) },
+	{ "DamagedFXList9", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][8]) },
+	{ "DamagedFXList10", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][9]) },
+	{ "DamagedFXList11", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][10]) },
+	{ "DamagedFXList12", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_DAMAGED][11]) },
+	{ "ReallyDamagedFXList1", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][0]) },
+	{ "ReallyDamagedFXList2", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][1]) },
+	{ "ReallyDamagedFXList3", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][2]) },
+	{ "ReallyDamagedFXList4", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][3]) },
+	{ "ReallyDamagedFXList5", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][4]) },
+	{ "ReallyDamagedFXList6", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][5]) },
+	{ "ReallyDamagedFXList7", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][6]) },
+	{ "ReallyDamagedFXList8", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][7]) },
+	{ "ReallyDamagedFXList9", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][8]) },
+	{ "ReallyDamagedFXList10", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][9]) },
+	{ "ReallyDamagedFXList11", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][10]) },
+	{ "ReallyDamagedFXList12", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_REALLYDAMAGED][11]) },
+	{ "RubbleFXList1", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][0]) },
+	{ "RubbleFXList2", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][1]) },
+	{ "RubbleFXList3", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][2]) },
+	{ "RubbleFXList4", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][3]) },
+	{ "RubbleFXList5", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][4]) },
+	{ "RubbleFXList6", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][5]) },
+	{ "RubbleFXList7", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][6]) },
+	{ "RubbleFXList8", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][7]) },
+	{ "RubbleFXList9", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][8]) },
+	{ "RubbleFXList10", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][9]) },
+	{ "RubbleFXList11", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][10]) },
+	{ "RubbleFXList12", TransitionDamageFXModuleData::parseFXList, 0, offsetof(TransitionDamageFXModuleData, m_fxList[BODY_RUBBLE][11]) },
+	{ "DamagedOCL1", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][0]) },
+	{ "DamagedOCL2", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][1]) },
+	{ "DamagedOCL3", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][2]) },
+	{ "DamagedOCL4", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][3]) },
+	{ "DamagedOCL5", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][4]) },
+	{ "DamagedOCL6", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][5]) },
+	{ "DamagedOCL7", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][6]) },
+	{ "DamagedOCL8", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][7]) },
+	{ "DamagedOCL9", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][8]) },
+	{ "DamagedOCL10", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][9]) },
+	{ "DamagedOCL11", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][10]) },
+	{ "DamagedOCL12", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_DAMAGED][11]) },
+	{ "ReallyDamagedOCL1", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][0]) },
+	{ "ReallyDamagedOCL2", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][1]) },
+	{ "ReallyDamagedOCL3", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][2]) },
+	{ "ReallyDamagedOCL4", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][3]) },
+	{ "ReallyDamagedOCL5", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][4]) },
+	{ "ReallyDamagedOCL6", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][5]) },
+	{ "ReallyDamagedOCL7", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][6]) },
+	{ "ReallyDamagedOCL8", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][7]) },
+	{ "ReallyDamagedOCL9", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][8]) },
+	{ "ReallyDamagedOCL10", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][9]) },
+	{ "ReallyDamagedOCL11", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][10]) },
+	{ "ReallyDamagedOCL12", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_REALLYDAMAGED][11]) },
+	{ "RubbleOCL1", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][0]) },
+	{ "RubbleOCL2", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][1]) },
+	{ "RubbleOCL3", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][2]) },
+	{ "RubbleOCL4", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][3]) },
+	{ "RubbleOCL5", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][4]) },
+	{ "RubbleOCL6", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][5]) },
+	{ "RubbleOCL7", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][6]) },
+	{ "RubbleOCL8", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][7]) },
+	{ "RubbleOCL9", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][8]) },
+	{ "RubbleOCL10", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][9]) },
+	{ "RubbleOCL11", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][10]) },
+	{ "RubbleOCL12", TransitionDamageFXModuleData::parseObjectCreationList, 0, offsetof(TransitionDamageFXModuleData, m_OCL[BODY_RUBBLE][11]) },
+	{ "DamagedParticleSystem1", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][0]) },
+	{ "DamagedParticleSystem2", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][1]) },
+	{ "DamagedParticleSystem3", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][2]) },
+	{ "DamagedParticleSystem4", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][3]) },
+	{ "DamagedParticleSystem5", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][4]) },
+	{ "DamagedParticleSystem6", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][5]) },
+	{ "DamagedParticleSystem7", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][6]) },
+	{ "DamagedParticleSystem8", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][7]) },
+	{ "DamagedParticleSystem9", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][8]) },
+	{ "DamagedParticleSystem10", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][9]) },
+	{ "DamagedParticleSystem11", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][10]) },
+	{ "DamagedParticleSystem12", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_DAMAGED][11]) },
+	{ "ReallyDamagedParticleSystem1", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][0]) },
+	{ "ReallyDamagedParticleSystem2", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][1]) },
+	{ "ReallyDamagedParticleSystem3", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][2]) },
+	{ "ReallyDamagedParticleSystem4", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][3]) },
+	{ "ReallyDamagedParticleSystem5", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][4]) },
+	{ "ReallyDamagedParticleSystem6", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][5]) },
+	{ "ReallyDamagedParticleSystem7", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][6]) },
+	{ "ReallyDamagedParticleSystem8", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][7]) },
+	{ "ReallyDamagedParticleSystem9", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][8]) },
+	{ "ReallyDamagedParticleSystem10", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][9]) },
+	{ "ReallyDamagedParticleSystem11", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][10]) },
+	{ "ReallyDamagedParticleSystem12", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_REALLYDAMAGED][11]) },
+	{ "RubbleParticleSystem1", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][0]) },
+	{ "RubbleParticleSystem2", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][1]) },
+	{ "RubbleParticleSystem3", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][2]) },
+	{ "RubbleParticleSystem4", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][3]) },
+	{ "RubbleParticleSystem5", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][4]) },
+	{ "RubbleParticleSystem6", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][5]) },
+	{ "RubbleParticleSystem7", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][6]) },
+	{ "RubbleParticleSystem8", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][7]) },
+	{ "RubbleParticleSystem9", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][8]) },
+	{ "RubbleParticleSystem10", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][9]) },
+	{ "RubbleParticleSystem11", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][10]) },
+	{ "RubbleParticleSystem12", TransitionDamageFXModuleData::parseParticleSystem, 0, offsetof(TransitionDamageFXModuleData, m_particleSystem[BODY_RUBBLE][11]) },
+	{ "RubbleNeighbor", TransitionDamageFXModuleData::NeighborIDSubobjectNameDataAppend, 0, offsetof(TransitionDamageFXModuleData, m_neighbors) },
+	{ "PristineShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_PRISTINE]) },
+	{ "PristineHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_PRISTINE]) },
+	{ "DamagedShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_DAMAGED]) },
+	{ "DamagedHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_DAMAGED]) },
+	{ "ReallyDamagedShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_REALLYDAMAGED]) },
+	{ "ReallyDamagedHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_REALLYDAMAGED]) },
+	{ "RubbleShowSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_showSubObject[BODY_RUBBLE]) },
+	{ "RubbleHideSubObject", INI::parseAsciiStringVectorAppend, 0, offsetof(TransitionDamageFXModuleData, m_hideSubObject[BODY_RUBBLE]) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x002549C1 size=33 name=?buildFieldParse@TransitionDamageFXModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void TransitionDamageFXModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_transitionDamageFXBaseFieldParse, 0);
+	parse.add(s_transitionDamageFXModuleDataFieldParse, 0);
+}

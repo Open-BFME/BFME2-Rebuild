@@ -16,6 +16,7 @@
 #include "Common/AsciiString.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
+#include "WWMath/Matrix3D.h"
 
 class Xfer;
 class Drawable;
@@ -31,6 +32,11 @@ public:
 	void setPosition(const Coord3D *pos);
 	void attachToDrawable(const Drawable *drawable); // 0x001F3C20
 	void attachToObject(const Object *object); // 0x001F3C43
+	void rotateLocalTransformX(Real x);
+	void rotateLocalTransformY(Real y);
+	void rotateLocalTransformZ(Real z);
+	void start();
+	void setSaveable(Bool saveable);
 	void stop(); // 0x001F3852
 	void destroy(); // 0x001F462C (ledger name; ActiveBody::deleteAllParticleSystems 0x004BE3EF calls it)
 
@@ -39,8 +45,12 @@ public:
 	ParticleSystemHandle *m_lastHandle;					// 0xA0
 	UnsignedByte m_unk0xA4[4];
 	ParticleSystemID m_systemID;						// 0xA8
+	UnsignedByte m_unk0xAC[0x10];
+	Matrix3D m_localTransform;							// 0xBC
+	UnsignedByte m_unk0xEC[0xB4];
+	Bool m_isLocalIdentity;								// 0x1A0
 };
-// SIZE 0xAC
+// SIZE at least 0x1A1
 
 ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
 
@@ -53,7 +63,9 @@ public:
 	~ParticleSystemHandle() throw() { if (m_system) unlink(); }
 	ParticleSystemHandle &operator=(const ParticleSystemHandle &that) throw();
 
+	void attach() throw();
 	void unlink() throw();								// 0x0004CBC0
+	void unlinkAndClear() throw();
 
 	operator bool() const { return m_system != 0; }
 	ParticleSystem *operator->() const { return m_system ? m_system : Make001FCBD7(); }
@@ -82,10 +94,12 @@ public:
 	virtual void rva001F9F66();
 
 	ParticleSystemTemplate *findTemplate(const AsciiString &name) const;
+	ParticleSystemTemplate *findTemplate(const AsciiString &name, Int unused) const;	// 0x001F9343: ignores the second argument
 	ParticleSystemHandle createParticleSystem(const ParticleSystemTemplate *sysTemplate, Bool createSlaves = true);
 	ParticleSystemHandle findParticleSystemByID(ParticleSystemID id);
 	int rva001F5AA4(ParticleSystemTemplate *, const Object *, int);
 	void destroyParticleSystemByID(ParticleSystemID id);
+	void destroyAttachedSystems(Object *obj);
 
 protected:
 	virtual void loadPostProcess();

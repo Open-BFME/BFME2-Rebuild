@@ -13,6 +13,8 @@
 #include "Common/SubsystemInterface.h"
 #include "GameLogic/RankInfo.h"
 
+class INI;
+
 class RankInfoStore : public SubsystemInterface
 {
 public:
@@ -22,7 +24,11 @@ public:
 
 	RankInfo *getRankInfo(Int rank) const;					// 0x002000D7: the final override of the 1-based rank, or NULL
 
+	static void friend_parseRankDefinition(INI *ini);		// 0x0020038E
+
 	_STL::vector<RankInfo *> m_rankInfos;					// +0xC
 };
+
+extern RankInfoStore *TheRankInfoStore;
 
 #endif

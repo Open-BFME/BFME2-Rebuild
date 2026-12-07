@@ -16,7 +16,6 @@
 #include "GameLogic/Damage.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
-#include "GameLogic/Module/DemoTrapUpdate.h"
 // FUNCTION: BFME2 0x00495916 size=25 name=??1DemoTrapUpdate@@UAE@XZ evidence=N:ledger
 DemoTrapUpdate::~DemoTrapUpdate()
 {

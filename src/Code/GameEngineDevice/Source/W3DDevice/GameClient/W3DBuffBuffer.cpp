@@ -11,8 +11,15 @@
 #include "WW3D2/MeshMatDescClass.h"
 #include "WW3D2/UVBufferClass.h"
 #include "WW3D2/MeshModelClass.h"
+#include "Common/Xfer.h"
+#include "Common/XferException.h"
+#include "GameClient/TBuff.h"
 
 // FUNCTION: BFME2 0x000D1BA0 size=6 name=?name@Rva000D1BA0Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *TBuff::GetSnapshotName() const
+{
+	return "TBuff";
+}
 
 // FUNCTION: BFME2 0x000D1BEA size=38 name=?rva000D1BEA@Rva000D1BEA@@QAEEH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -21,8 +28,16 @@
 // FUNCTION: BFME2 0x000D1C83 size=158 name=?allocateBuffBuffers@W3DBuffBuffer@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000D1D21 size=5 name=?Rva000D1D21ByteResult@@YGEIIII@Z evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned char __stdcall AlwaysTrue(unsigned int, unsigned int, unsigned int, unsigned int)
+{
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000D1D26 size=5 name=?Rva000D1D26Identity@@YAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int Identity(int value)
+{
+	return value;
+}
 
 // FUNCTION: BFME2 0x000D1D2B size=8 name=?_S_left@@YAPAPAURva000D1D2BNode@@PAU1@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -77,6 +92,24 @@ Vector2 *MeshModelClass::Get_UV_Array(int index)
 // FUNCTION: BFME2 0x000D205F size=11 name=?Get_Color_Array@MeshModelClass@@QAEPAIH_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000D211D size=152 name=?xfer@TBuff@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void TBuff::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 5);
+	*xfer == version;
+	if (version.m_minimum < 5)
+		throw XferException::INVALID_VERSION;
+
+	Int typeIndex = m_typeIndex;
+	*xfer == typeIndex;
+	xfer->XferRawBytes(&m_state, 4);
+	*xfer == m_intensity;
+	*xfer == m_unk0x44;
+	*xfer == m_position;
+	*xfer == m_instanceScale;
+}
 
 // FUNCTION: BFME2 0x000D21B5 size=223 name=?addBuffType@W3DBuffBuffer@@QAEHABVAsciiString@@PBUBuffInfoView@@@Z evidence=N:ledger tier=B hypothesis:K
 

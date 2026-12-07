@@ -25,15 +25,22 @@ public:
 typedef char ProjectedShadowManagerSize[(sizeof(ProjectedShadowManager) == 4) ? 1 : -1];
 extern ProjectedShadowManager *TheProjectedShadowManager; // VA 0x00DEC2D4
 #include "WWMath/Vector3.h"
+#include "Common/GameType.h"
 class Shadow;
+class Drawable;
 class W3DShadowManager
 {
 public:
+	Shadow *addShadow(RenderObjClass *object, Shadow::ShadowTypeInfo *info, Drawable *drawable);	// 0x0009A8D3
 	void removeShadow(Shadow *shadow);	// 0x000518E0 (map: the stdcall placeholder Rva000518E0Thunk; ecx is the manager)
+	void setTimeOfDay(TimeOfDay tod);
 	Vector3 &getLightPosWorld(int lightIndex);	// &m_lightPosWorld[lightIndex]
 
+	UnsignedInt getStencilShadowMask() const { return m_stencilShadowMask; }
+
 protected:
-	unsigned char m_unk00[0x0C];		// +0x00 (a flag byte at +0 is tested by 0x0009A348 / 0x0009A361)
+	unsigned char m_unk00[8];
+	UnsignedInt m_stencilShadowMask;
 	Vector3 m_lightPosWorld[1];		// +0x0C one entry per light (the count is not read by the rows written)
 };
 extern W3DShadowManager *TheW3DShadowManager; // VA 0x00DE5DFC (W3DDebrisDraw dtor 0x000B1CE2 tests it)

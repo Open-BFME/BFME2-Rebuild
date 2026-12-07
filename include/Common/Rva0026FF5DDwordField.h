@@ -1,0 +1,16 @@
+// A field of an owner not yet recovered; the pad stands in for the owner.
+#pragma once
+#ifndef BFME2_RVA0026FF5DDWORDFIELD_H
+#define BFME2_RVA0026FF5DDWORDFIELD_H
+
+class Rva0026FF5DDwordField
+{
+public:
+	int get() const;
+
+private:
+	unsigned char m_unk0x000[0x594];
+	int m_value;
+};
+
+#endif

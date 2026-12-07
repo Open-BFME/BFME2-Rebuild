@@ -23,7 +23,54 @@
 #include "Common/SubsystemInterface.h"
 
 class Xfer;
-class LinearCampaign;
+class LinearCampaignMissionList;
+
+// Cursor over an array of fixed-stride (0xAC byte) records.
+struct GapRecord
+{
+	char data[0xAC];
+};
+
+struct GapRecordCursor
+{
+	GapRecord *position;
+};
+
+void advanceCursor(GapRecordCursor &cursor, Int count);
+Int cursorDistance(const GapRecordCursor &from, const GapRecordCursor &to);
+
+// The campaign the manager owns and transfers through its xfer.
+class LinearCampaign : public Snapshot
+{
+public:
+	void reset();
+	void onMissionComplete();
+	void onMissionCompleteIfStarted();
+	void startMission(Bool advance, Bool fromStart);
+	void onCurrentMissionWon();
+	void addCarryoverStuffToMap();
+	void restartCurrentCampaignMission();
+	Bool isCampaignFinished();
+	Bool isStarted() const { return m_started; }
+	Bool isCurrentMissionWon() const { return m_currentMissionWon; }
+	Bool isUnknownFlagSet() const { return m_unknownC1; }
+
+protected:
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName() const;
+	virtual void xfer(Xfer *xfer);
+
+private:
+	LinearCampaignMissionList *m_missions;
+	Int m_unknown08;
+	Int m_currentMission;
+	char m_unknown10[0xB0];
+	Bool m_currentMissionWon;
+	Bool m_unknownC1;
+	Bool m_started;
+	Bool m_missionCounted;
+};
+// SIZE 0xC4
 
 class LinearCampaignManager : public Snapshot, public SubsystemInterface
 {
@@ -31,7 +78,15 @@ public:
 	LinearCampaignManager();										// 0x001ED3C0
 	virtual ~LinearCampaignManager();								// 0x001ED41B; deleting 0x001ED52D
 
-	void rva001ECEF6();												// (AptCampaignMenu::OnBttnLastMission 0x0052119F calls it with the current campaign)
+	void onMissionComplete();
+	Bool isCampaignFinished();
+	Bool isCampaignStarted();
+	Bool isCurrentMissionWon();
+	Bool isUnknownFlagSet();
+	void onMissionCompleteIfStarted();
+	void onCurrentMissionWon();
+	void addCarryoverStuffToMap();
+	void restartCurrentCampaignMission();							// (AptCampaignMenu::OnBttnLastMission 0x0052119F calls it)
 
 	virtual void init() {}											// SubsystemInterface slot 1: the shared empty body
 	virtual void reset();											// SubsystemInterface slot 9, 0x001EB722
@@ -42,7 +97,7 @@ protected:
 	virtual const char *GetSnapshotName() const;					// Snapshot slot 2, 0x001EAE69
 	virtual void xfer(Xfer *xfer);									// Snapshot slot 3, 0x001EBB73 (the map's DoXfer)
 
-private:
+public:
 	LinearCampaign *m_currentCampaign;								// +0x10 (not proven: the owning-pointer class)
 	unsigned char m_campaigns[0xC];									// +0x14 an STLport vector of the map's Rva001ED0DE (0x00211E58 constructs it)
 };

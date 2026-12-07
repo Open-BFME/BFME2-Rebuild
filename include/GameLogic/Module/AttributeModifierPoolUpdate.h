@@ -15,10 +15,22 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "Common/AsciiString.h"
+#include <vector>
 
+class Object;
 class Thing;
 class ModuleData;
 class Xfer;
+
+// One pooled modifier: 16 bytes; the re-apply loop adds m_name with the frames left until m_frame.
+struct AttributeModifierPoolEntry
+{
+	Int m_unk0x0;
+	AsciiString m_name;		// +0x4
+	UnsignedInt m_frame;	// +0x8
+	Int m_unk0xC;
+};
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char AttributeModifierPoolUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -27,6 +39,7 @@ class AttributeModifierPoolUpdate : public UpdateModule
 {
 public:
 	AttributeModifierPoolUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~AttributeModifierPoolUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00403CA8)
@@ -36,15 +49,19 @@ public:
 	Bool addModifierToPool(const AsciiString &name, Int strength);		// (Object::addAttributeModifierToPool 0x0028EA91)
 	void rva00403744(const AsciiString &name);						// (map placeholder; Object::removeAttributeModifierFromPool 0x0028EB42 calls it)
 	void rva00403415(Int *flags, Int frame);							// (map ?rva00403415@AttributeModifierPoolUpdate@@QAEXPAHH@Z; SpecialPowerModule::ApplyPowerToObject 0x00493EA7 passes the anti-category mask and the frame)
+	void rva0040334B(Object *obj);									// (map placeholder; re-adds every pooled modifier to obj)
+	Int rva004031C9(Int category);									// (map placeholder; reads m_unk0x6C[category], 0 past the end)
+	UnsignedByte isCategoryDisabled(Int category);
 
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x4C];
-	Int m_unk0x6C;                                 // +0x6C; xfer Int
-	UnsignedByte m_gap0x70[0x38];
+	std::vector<AttributeModifierPoolEntry> m_pool;	// +0x20
+	UnsignedByte m_gap0x2C[0x4];
+	UnsignedInt m_categoryDisabledUntilFrame[15];
+	Int m_unk0x6C[15];                             // +0x6C; per-category value
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };

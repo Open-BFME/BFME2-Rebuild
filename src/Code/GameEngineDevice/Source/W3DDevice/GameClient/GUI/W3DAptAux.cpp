@@ -7,28 +7,145 @@
 #include <stdio.h>
 #include "Common/AsciiString.h"
 #include "GameClient/AptDisplayString.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/AptTexturedShape.h"
 #include "GameClient/DisplayString.h"
+#include <math.h>
+#include "Apt/AptListFamily.h"
+#include "Apt/AptRenderingContext.h"
+#include "Common/ICoord2D.h"
+#include "WW3D2/WW3D.h"
+#include "WWMath/Vector2.h"
+
+// Apt hands its matrices in movie units. The host keeps the movie-to-device scale, recomputed whenever the movie
+// size or the device resolution changes, and the current matrix converted to device pixels.
+AptMatrix g_aptDeviceMatrix;
+// The current matrix with only its translation converted, taken before the linear part is scaled.
+AptMatrix g_aptDeviceTranslationMatrix;
+ICoord2D g_aptLastMovieSize;
+ICoord2D g_aptLastDeviceSize;
+// 1: the device matrix has a general linear part; 3: its linear part is the identity, so only the translation applies.
+int g_aptDeviceMatrixKind = 3;
+Vector2 g_aptScale(1.0f, 1.0f);
+Vector2 g_aptInvScale(1.0f, 1.0f);
+
+// Apt matrices carry float noise; within this tolerance an element counts as its exact value.
+static __forceinline bool isFarFromZero(float value)
+{
+	float magnitude = (float)fabs((double)value);
+	return magnitude > 0.0001f;
+}
+
+static __forceinline bool sameSize(const ICoord2D &a, const ICoord2D &b)
+{
+	return a.x == b.x && a.y == b.y;
+}
 
 // FUNCTION: BFME2 0x000A91DD size=20 name=?Rva000A91DDOnCommand@@YAXPBDH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void aptSendCommand(const char *command, int value)
+{
+	g_bfmeAptWindowManager->OnCommand(command, value);
+}
 // FUNCTION: BFME2 0x000A91F1 size=12 name=?Rva000A91F1EmptyValue@@YAPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000A91FD size=20 name=?Rva000A91FDSetExtern@@YAXPBDH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void aptSetExtern(const char *name, int value)
+{
+	g_bfmeAptWindowManager->SetExtern(name, value);
+}
 // FUNCTION: BFME2 0x000A9211 size=45 name=?rva000A9211@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A923E size=31 name=?Rva000A923EReleaseString@@YAXPAVRva000A923EString@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A925D size=69 name=?rva000A925D@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A92A2 size=7 name=?Rva000A92A2Get@@YAMXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+// The width of the reference resolution Apt movies are authored for.
+Real getAptAuthoringWidth()
+{
+	return 1024.0f;
+}
+
 // FUNCTION: BFME2 0x000A92A9 size=7 name=?Rva000A92A9Get@@YAMXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+// The height of the reference resolution Apt movies are authored for.
+Real getAptAuthoringHeight()
+{
+	return 768.0f;
+}
+
 // FUNCTION: BFME2 0x000A92B0 size=585 name=?Rva000A92B0SetMatrix@@YAXPBUAptRenderTransform@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void Rva000A92B0SetMatrix(const AptMatrix *matrix)
+{
+	g_aptDeviceMatrix = *matrix;
+
+	ICoord2D movieSize;
+	aptGetRootAnimationInfo(&movieSize.x, &movieSize.y);
+	ICoord2D deviceSize;
+	int bits;
+	bool windowed;
+	WW3D::Get_Device_Resolution(deviceSize.x, deviceSize.y, bits, windowed);
+
+	if (!sameSize(movieSize, g_aptLastMovieSize) || !sameSize(deviceSize, g_aptLastDeviceSize))
+	{
+		g_aptScale.X = movieSize.x ? (float)deviceSize.x / (float)movieSize.x : 1.0f;
+		g_aptScale.Y = movieSize.y ? (float)deviceSize.y / (float)movieSize.y : 1.0f;
+		g_aptInvScale.X = g_aptScale.X != 0.0f ? 1.0f / g_aptScale.X : 1.0f;
+		g_aptInvScale.Y = g_aptScale.Y != 0.0f ? 1.0f / g_aptScale.Y : 1.0f;
+		g_aptLastMovieSize = movieSize;
+		g_aptLastDeviceSize = deviceSize;
+	}
+
+	float *element = g_aptDeviceMatrix.element;
+	element[4] *= g_aptScale.X;
+	element[5] *= g_aptScale.Y;
+	g_aptDeviceTranslationMatrix = g_aptDeviceMatrix;
+	element[0] *= g_aptScale.X;
+	element[2] *= g_aptScale.X;
+	element[1] *= g_aptScale.Y;
+	element[3] *= g_aptScale.Y;
+
+	if (isFarFromZero(element[0] - 1.0f) || isFarFromZero(element[1])
+		|| isFarFromZero(element[2]) || isFarFromZero(element[3] - 1.0f))
+		g_aptDeviceMatrixKind = 1;
+	else
+		g_aptDeviceMatrixKind = 3;
+}
 // FUNCTION: BFME2 0x000A94F9 size=66 name=?rva000A94F9@@YAXAAVCoord2D@@0ABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A9570 size=569 name=?bfmeTouch982C@BfmeT982@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A97A9 size=32 name=?rva000A97A9@W3DAptDisplayString@@QAEXPAX@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A97EC size=26 name=?rva000A97EC@Rva000A97EC@@QAEPAV1@_N@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A9806 size=28 name=??0BfmeRefVGO@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AptBlockRef::AptBlockRef(const AptBlockRef &other)
+{
+	mpBlock = other.mpBlock;
+	if (mpBlock)
+		AptRefCountAccessor::increment(&mpBlock->mnRefsUnsigned);
+}
 // FUNCTION: BFME2 0x000A9822 size=30 name=??1BfmeRefVGO@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AptBlockRef::~AptBlockRef()
+{
+	if (mpBlock && !AptDecRef(&mpBlock->mnRefs))
+		bfmeDropVGO(mpBlock);
+}
 // FUNCTION: BFME2 0x000A98BA size=34 name=?Rva000A98BACleanup@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A98DC size=112 name=?Rva00783F90StorePackedColor@@YAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A994C size=108 name=?Rva000A994CSetColor@@YAXPBM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A99B8 size=641 name=?getRenderRegion@AptShapeContainer@@QAEXAAVCoord2D@@0@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A9C39 size=142 name=?scaleTransformToTexture@AptTexturedShape@@QAEXPBVTextureBaseClass@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+// Rescales the shape's texture coordinate transform from texel units to normalized units, once.
+void AptTexturedShape::scaleTransformToTexture(const TextureBaseClass *texture)
+{
+	if (m_transformScaled)
+		return;
+	if (!texture->Has_Factory())
+		return;
+
+	float inverseWidth = 1.0f / (float)(unsigned int)texture->Get_Impl_Unk34();
+	float inverseHeight = 1.0f / (float)(unsigned int)texture->Get_Impl_Unk38();
+	m_transformScaled = true;
+	m_transform[0].X *= inverseWidth;
+	m_transform[1].X *= inverseWidth;
+	m_transform[2].X *= inverseWidth;
+	m_transform[0].Y *= inverseHeight;
+	m_transform[1].Y *= inverseHeight;
+	m_transform[2].Y *= inverseHeight;
+}
 // FUNCTION: BFME2 0x000A9D36 size=114 name=?getText@Rva00784900@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
 UnicodeString W3DAptDisplayString::getText()
 {

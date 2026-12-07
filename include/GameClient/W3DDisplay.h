@@ -13,7 +13,9 @@ class DisplayString;
 class Coord3D;
 struct RGBColor;
 class VideoBuffer;
+class RTS2DScene;
 class RTS3DScene;
+class RTS3DInterfaceScene;
 class LightClass;
 
 class W3DDisplay : public Display {
@@ -27,8 +29,10 @@ public:
 	virtual bool setDisplayMode(unsigned int, unsigned int, unsigned int, bool);					// 0x00043240
 	virtual void createLightPulse(const Coord3D *, const RGBColor *, float, float, unsigned int, unsigned int);	// 0x0004423C
 	virtual VideoBuffer *createVideoBuffer(bool);													// 0x00044D7F
-	void rva0004D664(float, float, float, float, float, int);						// 0x0004D664: draws a line (start, end, width, colour); ShellMenuScheme::draw 0x00200506 calls it
+	void rva0004D664(float, float, float, float, float, int);
 	void rva0004D6B3(Image *, float, float, float, float, int, int);								// 0x0004D6B3
+	void drawLine(float, float, float, float, float, int, int);
+	void rva0008EEF0(float, float, float, float, float, int);
 	void takeScreenShot(const char *);																// 0x00049B3A
 	void updateAverageFPS();																		// 0x000437A1
 	void drawAnimStats();																			// 0x00043BF9
@@ -45,7 +49,7 @@ public:
 	virtual void setClipRegion(IRegion2D *);
 	virtual bool isClippingEnabled();
 	virtual void enableClipping(bool);
-	virtual void slot45();
+	virtual void setTimeOfDay(TimeOfDay tod);
 	virtual void slot46();
 	virtual void slot48(float);
 	virtual void slot49(int, float, float, float);
@@ -53,7 +57,7 @@ public:
 	virtual void slot51(float, float, float, float);
 	virtual void slot52(float);
 	virtual void slot53();
-	virtual void slot54();
+	virtual void slot54(float, float, float, float, float, int, int);
 	virtual void slot55();
 	virtual void drawOpenRect(float, float, float, float, float, unsigned int);
 	virtual void drawFillRect(float, float, float, float, unsigned int);
@@ -64,7 +68,7 @@ public:
 	virtual void drawImage(const Image *, float, float, float, float, unsigned int, int);
 	virtual void slot63();
 	virtual void slot64();
-	virtual void slot65(Image *, float, float, float, float, int);
+	virtual void drawVideoBuffer(VideoBuffer *, float, float, float, float, int);
 	virtual void slot76(int, int, int);
 	virtual void slot77();
 	virtual void setBorderShroudLevel(UnsignedByte alpha);
@@ -104,6 +108,8 @@ public:
 	unsigned int m_unk0x27C;													// +0x27C
 	unsigned char m_unk0x280[0x30];												// +0x280..0x2B0 (a 0x24-byte object constructed by 0x00045984 and a 12-byte vector)
 
+	static RTS2DScene *m_2DScene;		// (W3DView::draw renders it last)
+	static RTS3DInterfaceScene *m_3DInterfaceScene;	// VA 0x00DE1B3C (W3DMouse::freeW3DAssets removes the cursor models through it)
 	static RTS3DScene *m_3DScene;																	// VA 0x00DE1B34 (W3DDebrisDraw dtor 0x000B1CE2 removes its render object through it)
 };
 typedef char W3DDisplaySize[(sizeof(W3DDisplay) == 0x2B0) ? 1 : -1];

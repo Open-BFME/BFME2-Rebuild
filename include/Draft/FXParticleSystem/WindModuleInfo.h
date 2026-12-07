@@ -7,10 +7,18 @@ namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class WindModuleInfo {
 public:
+  WindModuleInfo(const WindModuleInfo &);
+  WindModuleInfo &operator=(const WindModuleInfo &);
   virtual ~WindModuleInfo(); // slot=0x0 target=0x001F36C3 mangled=??_EWindModuleInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x001F35D9 mangled=?GetSnapshotName@WindModuleInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x003A547E mangled=?DoXfer@WindModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  int m_windMotion;
+  float m_reals[13];
+  char m_flag;
+  char m_pad[3];
+  float m_extraA;
+  float m_extraB;
 };
 #pragma pack(pop)
 }

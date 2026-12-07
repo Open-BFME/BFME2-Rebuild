@@ -8,6 +8,7 @@
 #include "GameClient/W3DPropBuffer.h"
 #include "GameLogic/PartitionManager.h"
 #include "WW3D2/RenderObjClass.h"
+#include "WWMath/Matrix3D.h"
 // FUNCTION: BFME2 0x000EA1DB size=24 name=?Rva000EA1DBTopple@@YAXPAVRva000EA1DBTarget@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000EA1F3 size=39 name=?rva000EA1F3@Rva000E6FC8@@QAEXXZ evidence=?:placeholder tier=A
@@ -111,8 +112,50 @@ void W3DPropBuffer::notifyShroudChanged()
 // FUNCTION: BFME2 0x000EE15B size=61 name=?rva000EE15B@W3DPropBuffer@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000EE198 size=107 name=?rva000EE198@Rva000EE198Owner@@QAEXXZ evidence=?:placeholder tier=A
+void W3DPropBuffer::clearAllProps()
+{
+	for (Int i = 0; i < m_numProps; i++) {
+		if (m_props[i].m_robj) {
+			m_props[i].m_robj->Release_Ref();
+			m_props[i].m_robj = NULL;
+		}
+	}
+	m_numProps = 0;
+	for (Int i = 0; i < MAX_TYPES; i++) {
+		if (m_propTypes[i].m_robj) {
+			m_propTypes[i].m_robj->Release_Ref();
+			m_propTypes[i].m_robj = NULL;
+		}
+		m_propTypes[i].m_robjName.clear();
+	}
+	m_numPropTypes = 0;
+}
 
 // FUNCTION: BFME2 0x000EE203 size=591 name=?updatePropPosition@W3DPropBuffer@@QAE_NHABVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool W3DPropBuffer::updatePropPosition(Int id, const Coord3D &location, Real angle, Real scale)
+{
+	for (Int i = 0; i < m_numProps; i++) {
+		if (m_props[i].id == id) {
+			if (m_props[i].propType < 0 || m_props[i].propType >= m_numPropTypes) {
+				return false;
+			}
+			Matrix3D mtx(true);
+			mtx.Rotate_Z(angle);
+			mtx.Scale(scale);
+			mtx.Set_Translation(Vector3(location.x, location.y, location.z));
+			m_props[i].location = location;
+			m_props[i].m_robj->Set_Transform(mtx);
+			m_props[i].m_robj->Set_ObjectScale(scale);
+			// Translate the bounding sphere of the model.
+			m_props[i].bounds = m_propTypes[m_props[i].propType].m_bounds;
+			m_props[i].bounds.Center += Vector3(location.x, location.y, location.z);
+			m_anythingChanged = true;
+			return true;
+		}
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x000EE452 size=976 name=?drawProps@W3DPropBuffer@@QAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
 

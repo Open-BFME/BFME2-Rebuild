@@ -6,7 +6,6 @@
 extern "C" void __cdecl free(void *);
 #include <map>
 #include <stdio.h>
-#include <stdlib.h>
 #include <utility>
 #include <wchar.h>
 #include "Common/AsciiString.h"

@@ -4,6 +4,8 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/GiveOrRestoreUpgradeSpecialPowerModuleData.h"
+#include "GameLogic/Module/BehaviorModule.h"
+#include "GameLogic/Object.h"
 static const FieldParse s_giveOrRestoreUpgradeSpecialPowerModuleDataFieldParse[] =
 {
 	{ "CommandButton", INI::parseAsciiString, 0, 0xC8 },
@@ -20,4 +22,17 @@ void GiveOrRestoreUpgradeSpecialPowerModuleData::buildFieldParse(MultiIniFieldPa
 }
 
 // FUNCTION: BFME2 0x004CD07C size=53 name=?Rva004CD07C@@YAPAXPAURva004CD07CObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+BehaviorModule *findBehaviorSlot39Answer(Object *obj)
+{
+	for (BehaviorModule **b = obj->m_behaviors; *b; ++b)
+	{
+		if ((*b)->slot39())
+			return (*b)->slot39();
+	}
+	return NULL;
+}
+
 // FUNCTION: BFME2 0x004CD0B1 size=43 name=??0GiveOrRestoreUpgradeSpecialPowerModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GiveOrRestoreUpgradeSpecialPowerModuleData::GiveOrRestoreUpgradeSpecialPowerModuleData()
+{
+}

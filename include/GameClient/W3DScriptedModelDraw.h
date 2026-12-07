@@ -18,13 +18,19 @@
 #define BFME2_W3DSCRIPTEDMODELDRAW_H
 
 #include "GameClient/DrawModule.h"
+#include <stddef.h>
 
 struct ModelConditionInfo;
+class Shadow;
+class HLodClass;
+class HAnimClass;
 
 class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
 {
 public:
 	W3DScriptedModelDraw(Thing *thing, const ModuleData *moduleData);		// 0x000C0DD8
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	// DrawModule (primary table 0x007CA090)
 	virtual NameKeyType getModuleNameKey() const;							// 4
@@ -146,6 +152,38 @@ protected:
 	virtual void adjustTransformMtx(Matrix3D &mtx) const {}				// 65: the shared `ret 4`; W3DSailModelDraw's override 0x000D08C3 transforms the matrix (Zero Hour's name)
 	virtual Int slot66();													// 66: 0x000C124C returns 100000
 	virtual Int slot67(Int count);											// 67: 0x000B3E96, a client random value in [0, count - 1]
+
+	void doStartOrStopParticleSys();										// 0x000B6EDE
+
+public:
+	// The module's own members. The spans between the known ones are not recovered;
+	// the 4 bytes at 0x10 stand for the one-slot interface's vtable pointer, whose
+	// base class is not declared yet. The object is 0x2E8 bytes in retail. The
+	// setPauseAnimation offsets are interface-relative in its body (the interface
+	// subobject sits at +0x0C), which is why they read 0x44/0x75/0x78 there.
+	UnsignedByte m_unk0x10[4];
+	UnsignedByte m_unk0x14[0x49 - 0x14];
+	Bool m_fullyObscuredByShroud;			// 0x49, the last value setFullyObscuredByShroud stored
+	Bool m_shadowEnabled;					// 0x4A, the last value setShadowsEnabled stored
+	Bool m_unk0x4B;							// 0x4B, blocks the shadow while set
+	UnsignedByte m_unk0x4C[0x50 - 0x4C];
+	RenderObjClass *m_renderObject;			// 0x50, the model's render object
+	UnsignedByte m_unk0x54[0x58 - 0x54];
+	Shadow *m_shadow;						// 0x58
+	Shadow *m_terrainDecal;					// 0x5C, read by setTerrainDecalSize
+	UnsignedByte m_unk0x60[0x81 - 0x60];
+	Bool m_pauseAnimation;					// 0x81
+	UnsignedByte m_unk0x82[0x84 - 0x82];
+	Int m_animationMode;					// 0x84, the mode setPauseAnimation restores
+	UnsignedByte m_unk0x88[0x2E8 - 0x88];
 };
+
+typedef char W3DScriptedModelDraw_size[(sizeof(W3DScriptedModelDraw) == 0x2E8) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_renderObject[(offsetof(W3DScriptedModelDraw, m_renderObject) == 0x50) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_fullyObscuredByShroud[(offsetof(W3DScriptedModelDraw, m_fullyObscuredByShroud) == 0x49) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_shadowEnabled[(offsetof(W3DScriptedModelDraw, m_shadowEnabled) == 0x4A) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_shadow[(offsetof(W3DScriptedModelDraw, m_shadow) == 0x58) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_pauseAnimation[(offsetof(W3DScriptedModelDraw, m_pauseAnimation) == 0x81) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_animationMode[(offsetof(W3DScriptedModelDraw, m_animationMode) == 0x84) ? 1 : -1];
 
 #endif

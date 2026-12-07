@@ -1,6 +1,7 @@
 #pragma once
 #include "Common/SubsystemInterface.h"
 #include "Common/AsciiString.h"
+#include "Common/GameType.h"
 #include "Common/UnicodeString.h"
 #include <stdio.h>
 class View;
@@ -13,6 +14,7 @@ class GameFont;
 class SubTitleManager;
 class Render2DClass;
 struct IRegion2D;
+class Coord2D;
 class Coord3D;
 struct RGBColor;
 enum StaticGameLODLevel;
@@ -59,13 +61,13 @@ public:
     virtual View *getFirstView() { return m_viewList; }
     virtual View *getNextView(View *);
     virtual void rva0025C14D();
-    virtual void rva0025C18B(void *, void *);
+    virtual void rva0025C18B(const Coord2D *origin, const Coord2D *size);
     virtual void rva0025C238();
     virtual VideoBuffer *createVideoBuffer(bool) = 0;
     virtual void setClipRegion(IRegion2D *) = 0;
     virtual bool isClippingEnabled() = 0;
     virtual void enableClipping(bool) = 0;
-    virtual void slot45() = 0;
+    virtual void setTimeOfDay(TimeOfDay tod) = 0;
     virtual void slot46() = 0;
     virtual void createLightPulse(const Coord3D *, const RGBColor *, float, float, unsigned int, unsigned int) = 0;
     virtual void slot48(float) = 0;
@@ -74,7 +76,7 @@ public:
     virtual void slot51(float, float, float, float) = 0;
     virtual void slot52(float) = 0;
     virtual void slot53() = 0;
-    virtual void slot54() = 0;
+    virtual void slot54(float, float, float, float, float, int, int) = 0;
     virtual void slot55() = 0;
     virtual void drawOpenRect(float, float, float, float, float, unsigned int) = 0;
     virtual void drawFillRect(float, float, float, float, unsigned int) = 0;
@@ -85,7 +87,7 @@ public:
     virtual void drawImage(const Image *, float, float, float, float, unsigned int = 0xFFFFFFFF, int = 2) = 0;
     virtual void slot63() = 0;
     virtual void slot64() = 0;
-    virtual void slot65(Image *, float, float, float, float, int) = 0;
+    virtual void drawVideoBuffer(VideoBuffer *, float, float, float, float, int) = 0;
     virtual bool rva0025C97E(AsciiString, int, int, int);
     virtual bool slot67(AsciiString, bool, int);
     virtual void stopMovie();
@@ -95,6 +97,7 @@ public:
     virtual bool rva0025DA8D(AsciiString, int);
     virtual unsigned int rva0025CF2A(int);
     virtual void setDebugDisplayCallback(DebugDisplayCallback *, void * = 0);
+    DebugDisplayInterface *getDebugDisplay() { return m_debugDisplay; }
     virtual DebugDisplayCallback *getDebugDisplayCallback() { return m_debugDisplayCallback; }
     virtual void slot76(int, int, int) = 0;
     virtual void slot77() = 0;
@@ -117,7 +120,7 @@ public:
     virtual void slot94() = 0;
     virtual Render2DClass *slot95() = 0;
     virtual void slot96() = 0;
-    virtual void slot97();
+    virtual void rva0025C0FF();
     virtual void slot98();
     virtual void slot99(int) = 0;
 
@@ -125,6 +128,7 @@ public:
     void StartRenderThread(int);
     void Rva006F2890RegisterVideoBuffer(VideoBuffer *);
     void rva002B2466(float, float, float, float);
+    void rva0004263F(float, float, float, float, int);
     void rva0025C46E();
     void rva0025D9CB(bool);
     void rva0025D10F();
@@ -132,16 +136,19 @@ public:
     void rva0025D2F6();	// 0x0025D2F6: clears the three image slots, the text offsets and the cinematic text (the map spells it with class W3DDisplay; Display::reset 0x0025D9E3 calls it on its own this)
     void rva0025D358(UnicodeString, float, float, int, int, int);
     void rva00049F94(AsciiString);
-    void SetMovieImage(int, int, float, float, float, float);
-    void SetStaticImage(int, int, float, float, float, float);
+    void SetMovieImage(Image *, int, float, float, float, float);
+    void SetStaticImage(Image *, int, float, float, float, float);
     int rva0025C4A4(int);
     void rva0025C776(int, float, float, float, float, int, int);
     void DrawStaticImage(int, int);
     bool rva0025CC7A(bool);
     DisplayString *rva0025D3C8();
+    // The skirmish screen stores the byte at +0x114 inline when it starts a strategic game (reset() then keeps the movie state); not a retail function.
+    void setKeepMovieOnReset(bool value) { field114 = value; }
     void releaseTextString(DisplayString *string);   // 0x0025C7F9 (role name: frees a display string through the manager and zeroes fieldC8/fieldCC)
 
 protected:
+    friend unsigned long bfmeVM0WorkerThread(void *);
     unsigned int m_width;
     unsigned int m_height;
     unsigned int m_bitDepth;
@@ -151,7 +158,7 @@ protected:
     float field20;
     float field24;
     float field28;
-    unsigned int field2C;
+    DebugDisplayInterface * m_debugDisplay;		// +0x2C (Zero Hour's member, in its place before the callback)
     DebugDisplayCallback * m_debugDisplayCallback;
     void * m_debugDisplayUserData;
     VideoStreamInterface *field38;	// the playing movie (VideoStreamInterface slot 7, close, is called by 0x0025D19E)
@@ -173,13 +180,14 @@ protected:
     // Three full-screen image slots (SetMovieImage 0x0025C6E2 and SetStaticImage 0x0025C72C fill one,
     // DrawStaticImage 0x0025D33B draws one through the slot's own method 0x0025C829).
     struct ImageSlot {
-        int image;           // +0x00
+        Image *image;        // +0x00
         float left;          // +0x04
         float top;           // +0x08
         float right;         // +0x0C
         float bottom;        // +0x10
         int kind;            // +0x14 1 = movie, 2 = static
         void draw(Display *display, int mode);   // 0x0025C829 (the map still spells it rva0025C829@Rva0025C6E2Elem with a W3DDisplay parameter)
+        void draw(Display *display, int mode, int color);
     };
     ImageSlot m_imageSlots[3];       // +0x68
     UnicodeString fieldB0;

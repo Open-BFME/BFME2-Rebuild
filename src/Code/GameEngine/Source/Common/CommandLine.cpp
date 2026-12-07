@@ -12,13 +12,15 @@ void Rva003B9E0FInit();	// 0x003B9E0F: the mod cinematics defaults (the row belo
 extern bool ShaderOverbrightEnabled;	// 0x00DB5F84
 extern int NET_CRC_INTERVAL;	// 0x00DBC800
 
-#include <stdlib.h>
 
 extern int TheDebugCRCFromFrame;	// 0x00DC1164
 extern int TheDebugCRCUntilFrame;	// 0x00DC1168
 extern int TheCRCValueA;	// 0x00DC116C (the map names it g_value12A6F38)
 extern int NET_CRC_INTERVAL;	// 0x00DBC800
 extern bool BfmeNatTransportContextOption;	// 0x00E02D8C: set by the NAT transport context switch
+extern bool BfmeOverrideStringsOption;
+extern AsciiString BfmeOverrideStringA;
+extern AsciiString BfmeOverrideStringB;
 
 // Command-line state, defined here (retail .data 0x00DC1164..0x00DC1184 in address order; 0x00E02D78..0x00E02D8A in .bss).
 int TheDebugCRCFromFrame = -1;	// 0x00DC1164
@@ -120,6 +122,18 @@ int parseGlobalIntD48(char *args[], int num)
 }
 
 // FUNCTION: BFME2 0x003B9A62 size=58 name=?Rva003B9A62Parse@@YAHQAPADH@Z evidence=?:placeholder tier=A
+int parseResetBuildNumbers(char *args[], int num)
+{
+	if (TheWritableGlobalData)
+	{
+		Version *exeVersion = &TheWritableGlobalData->m_exeCRC;
+		exeVersion->m_buildNum = 0;
+		exeVersion->m_localBuildNum = 0;
+		TheWritableGlobalData->m_extraCRC = 0xBAADEC4C;
+		TheWritableGlobalData->m_iniCRC = 0xBAADEC4C;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003B9A9C size=9 name=?Rva003B9A9C@@YAHQAPADH@Z evidence=?:placeholder tier=A
 int parseSaveTransferOption(char *args[], int num)
@@ -416,6 +430,13 @@ int parseModCinematics(char *args[], int num)
 }
 
 // FUNCTION: BFME2 0x003B9F8C size=43 name=?Rva003B9F8CParse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:K
+int parseOverrideStrings(char *args[], int num)
+{
+	BfmeOverrideStringsOption = true;
+	BfmeOverrideStringA.set(args[1]);
+	BfmeOverrideStringB.set(args[2]);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003B9FB7 size=28 name=?Rva003B9FB7Parse@@YAHQAPADH@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -12,18 +12,30 @@
 #include "GameLogic/Object.h"
 #include "WW3D2/RenderObjClass.h"
 #include "GameClient/W3DScene.h"
+#include "GameClient/W3DDynamicLight.h"
 #include "WWMath/wwmath.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/WW3D.h"
 #include "Common/GlobalData.h"
 #include "GameClient/WeatherSetting.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "GameClient/W3DShaderManager.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WWMath/Vector2.h"
 
 extern bool bfmeCameraProjectionOverride;
 extern int LODTextureReduction;
+static const ShaderClass PlayerColorShader(0x00105817);
 
 // Three reference bodies in this address range also serve network, object
 // and subsystem calls. They remain here pending evidence of the compiler
 // contributions that supplied the exact copies.
 // FUNCTION: BFME2 0x0006E5A0 size=40 name=?rva0006E5A0@RTS3DScene@@QAEXPAVVector3@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void RTS3DScene::getShadowLightPosition(Vector3 *position)
+{
+	if (TheW3DShadowManager)
+		*position = TheW3DShadowManager->getLightPosWorld(0);
+}
 
 // FUNCTION: BFME2 0x0006E5C8 size=61 name=?rva0006E5C8@RTS3DScene@@QAEXPAVVector3@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -32,8 +44,89 @@ extern int LODTextureReduction;
 // FUNCTION: BFME2 0x0006E716 size=1061 name=?updateFixedLightEnvironments@RTS3DScene@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0006EB3B size=50 name=?Rva0006EB3BReverse@@YAHH@Z evidence=?:placeholder tier=B hypothesis:K
+// Convert a player index to a color index. Color indices are assigned in
+// left-right binary flipped fashion so as not to occupy lower bits unless
+// necessary: the lower stencil bits are free for stencil shadow rendering.
+#define NUMBER_PLAYER_COLOR_BITS 4	// need 4 bits to encode 8 players because indices start at 1 (not 0).
+Int playerIndexToColorIndex(Int playerIndex)
+{
+	Int tmp = playerIndex;
+	Int result = 0;
+	Int flippedPosition;
+
+	// Player index is stored in 4 bits
+	for (Int i = 0; i < NUMBER_PLAYER_COLOR_BITS; i++)
+	{
+		flippedPosition = NUMBER_PLAYER_COLOR_BITS - 1 - i;	// correct position of bit after it's flipped left/right
+
+		if (flippedPosition > i)
+		{	// shifting left
+			result |= (tmp & (1 << i)) << (flippedPosition - i);
+		}
+		else
+		{	// shifting right
+			result |= (tmp & (1 << i)) >> (i - flippedPosition);
+		}
+	}
+	return result;
+}
+
 
 // FUNCTION: BFME2 0x0006EB6D size=444 name=?renderStenciledPlayerColor@@YAXII_NI@Z evidence=N:ledger tier=B hypothesis:K
+void renderStenciledPlayerColor(UnsignedInt color, UnsignedInt stencilRef, Bool clear, UnsignedInt stencilMask)
+{
+	if (!TheW3DShadowManager)
+		return;
+
+	DXWrapper::Set_Shader(PlayerColorShader);
+	VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+	DXWrapper::Set_Material_Inline(material);
+	if (material)
+		material->Release_Ref();
+	DXWrapper::Apply_Render_State_Changes();
+	if (!DXWrapper::_Get_D3D_Device8())
+		return;
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, TRUE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ZENABLE, TRUE);
+
+	if (clear) {
+		const UnsignedInt shadowMask = TheW3DShadowManager->getStencilShadowMask();
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILREF, stencilRef);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILMASK, shadowMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILWRITEMASK, shadowMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_LESS);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILZFAIL, D3DSTENCILOP_REPLACE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_REPLACE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFAIL, D3DSTENCILOP_ZERO);
+		DXWrapper::Set_DX8_Render_State(D3DRS_ZFUNC, D3DCMP_NEVER);
+		DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE, 0);
+	} else {
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILREF, stencilRef);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILMASK, stencilMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILWRITEMASK, ~0u);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, TRUE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	}
+
+	if (DXWrapper::_Is_Triangle_Draw_Enabled()) {
+		Vector2 uvScale(1.0f, 1.0f);
+		W3DShaderManager::drawViewport(static_cast<Int>(color), false, &uvScale);
+	}
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, FALSE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, FALSE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_ONE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+	DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE,
+		D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE | D3DCOLORWRITEENABLE_ALPHA);
+}
 
 // FUNCTION: BFME2 0x0006ED29 size=13 name=?rva0006ED29@Rva0006ED29@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -46,6 +139,12 @@ void RTS3DScene::doRender(CameraClass *camera)
 }
 
 // FUNCTION: BFME2 0x0006ED55 size=26 name=?draw@Rva0006ED55@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void RTS3DScene::draw()
+{
+	if (m_camera) {
+		WW3D::Render(this, m_camera);
+	}
+}
 
 // FUNCTION: BFME2 0x0006EDE3 size=10 name=?setDisconnectSlot@NetDisconnectPlayerCommandMsg@@QAEXE@Z evidence=N:ledger tier=B hypothesis:K
 void NetDisconnectPlayerCommandMsg::setDisconnectSlot(UnsignedByte slot) {
@@ -53,6 +152,11 @@ void NetDisconnectPlayerCommandMsg::setDisconnectSlot(UnsignedByte slot) {
 }
 
 // FUNCTION: BFME2 0x0006EDED size=25 name=?Set_Fog_Range@SceneClass@@UAEXMM@Z evidence=N:ledger tier=B hypothesis:K
+void SceneClass::Set_Fog_Range(float start, float end)
+{
+	FogStart = start;
+	FogEnd = end;
+}
 
 // FUNCTION: BFME2 0x0006EE06 size=21 name=?Get_Fog_Range@SceneClass@@UAEXPAM0@Z evidence=N:ledger tier=B hypothesis:K
 void SceneClass::Get_Fog_Range(float *start, float *end)
@@ -63,8 +167,20 @@ void SceneClass::Get_Fog_Range(float *start, float *end)
 
 
 // FUNCTION: BFME2 0x0006EE27 size=31 name=?doRender@RTS2DScene@@QAEXPAVCameraClass@@@Z evidence=N:ledger tier=B hypothesis:K
+void RTS2DScene::doRender(CameraClass *camera)
+{
+	m_camera = camera;
+	draw();
+	m_camera = NULL;
+}
 
 // FUNCTION: BFME2 0x0006EE46 size=23 name=?rva0006EE46@Rva0006EE46@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void RTS2DScene::draw()
+{
+	if (m_camera) {
+		WW3D::Render(this, m_camera);
+	}
+}
 
 // FUNCTION: BFME2 0x0006EFC8 size=102 name=?rva0006EFC8@Rva0006EFC8@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -92,6 +208,11 @@ bool Spheres_Intersect(const SphereClass &s0, const SphereClass &s1)
 // FUNCTION: BFME2 0x0006F0BB size=235 name=?rva0006F0BB@@YAX_NABVVector3@@MM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006F219 size=38 name=?rva0006F219@Rva0006F219@@QAE_NPAVRenderObjClass@@@Z evidence=?:placeholder tier=A
+Bool RTS3DScene::addDynamicLight(RenderObjClass *light)
+{
+	m_dynamicLightList.Add(light, true);
+	return UpdateList.Add(light, true);
+}
 
 // FUNCTION: BFME2 0x0006F282 size=25 name=?rva0006F282@Rva0006F282@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -125,6 +246,23 @@ void SphereClass::Re_Center(const Vector3 &center)
 // FUNCTION: BFME2 0x0006F470 size=806 name=??0RTS3DScene@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0006F94A size=140 name=?getADynamicLight@RTS3DScene@@QAEPAVW3DDynamicLight@@XZ evidence=N:ledger tier=A
+W3DDynamicLight *RTS3DScene::getADynamicLight()
+{
+	RefMultiListIterator<RenderObjClass> it(&m_dynamicLightList);
+	for (it.First(); !it.Is_Done(); it.Next()) {
+		RenderObjClass *object = it.Peek_Obj();
+		W3DDynamicLight *light = static_cast<W3DDynamicLight *>(object);
+		if (!light->isEnabled()) {
+			light->setEnabled(true);
+			return light;
+		}
+	}
+	W3DDynamicLight *light = new W3DDynamicLight();
+	addDynamicLight(light);
+	light->Release_Ref();
+	light->setEnabled(true);
+	return light;
+}
 
 // FUNCTION: BFME2 0x0006FA70 size=41 name=?rva0006FA70@Rva0006F318@@QAEXXZ evidence=?:placeholder tier=A
 

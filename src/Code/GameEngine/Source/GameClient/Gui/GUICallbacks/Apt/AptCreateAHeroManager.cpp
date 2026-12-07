@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc- /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc-
 // stlport46
 // bfmealloc_alloconly
 #include "GameClient/AptCreateAHero.h"
@@ -12,12 +12,22 @@
 #include "GameClient/Image.h"
 #include <vector>
 #include <algorithm>
-extern "C" int (__cdecl *__imp__isdigit)(int);
-extern "C" int (__cdecl *__imp__atoi)(const char *);
 #include <ctype.h>
 #include <stdlib.h>
 #include "GameClient/AptPlayer.h"
 #include "GameClient/Shell.h"
+// Retail releases the hero list copy's buffer through the game's own
+// deallocator, an out-of-line function, so the vector teardown frees inline.
+void __cdecl GameAllocatorFree(CreateAHeroData **);
+
+namespace _STL
+{
+template <> _Vector_base<CreateAHeroData *, allocator<CreateAHeroData *> >::~_Vector_base()
+{
+	if (_M_start)
+		GameAllocatorFree(_M_start);
+}
+}
 void Rva005B23D7(const CommandButton *, const AsciiString &, const AsciiString &);
 void Rva00513866(void);
 void Rva004E6816Fire(AptPlayer *, void *, const char *, bool *);
@@ -67,9 +77,9 @@ void AptCreateAHero::Manager::OnAcceptHero(const char *)
 // FUNCTION: BFME2 0x005B5B39 size=89 name=?OnMyPowerRollOver@Manager@AptCreateAHero@@QAEXPAD@Z evidence=N:ledger tier=B hypothesis:cohesion
 void AptCreateAHero::Manager::OnMyPowerRollOver(char *name)
 {
-	if (name != 0 && __imp__isdigit(*name))
+	if (name != 0 && isdigit(*name))
 	{
-		int level = __imp__atoi(name) - 1;
+		int level = atoi(name) - 1;
 		if (level >= 0 && level < 10 && level != m_x24)
 		{
 			const CommandButton *button = ((AptMyHero *)m_owner->m_myHero)->GetButtonForLevel(level);
@@ -82,9 +92,9 @@ void AptCreateAHero::Manager::OnMyPowerRollOver(char *name)
 // FUNCTION: BFME2 0x005B5B92 size=74 name=?rva005B5B92@Rva005B5B92@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void AptCreateAHero::Manager::OnMyPowerRollOut(const char *name)
 {
-	if (name != 0 && __imp__isdigit(*name))
+	if (name != 0 && isdigit(*name))
 	{
-		int level = __imp__atoi(name) - 1;
+		int level = atoi(name) - 1;
 		if (level >= 0 && level < 10 && level == m_x24)
 		{
 			Rva005B23D7(0, AsciiString::TheEmptyString, AsciiString::TheEmptyString);

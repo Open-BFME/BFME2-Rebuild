@@ -21,6 +21,7 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "Common/NameKeyGenerator.h"
+void restoreAudioFocus();	// resets the audio volumes of the three volume groups
 void setFPMode();	// 0x00040EA9: resets the floating point control word
 
 // The window transitions handler singleton (retail VA 0x00DFDC14).
@@ -145,6 +146,12 @@ void GameWindowTransitionsHandler::lock()
 
 
 // FUNCTION: BFME2 0x001DBBC8 size=67 name=?unlock@Rva001DBAA4@@QAEXXZ evidence=?:placeholder tier=A
+void GameWindowTransitionsHandler::unlock()
+{
+	ScopedWin32Lock guard((LPCRITICAL_SECTION)m_criticalSectionStorage);
+	if (--m_lockCount <= 0)
+		restoreAudioFocus();
+}
 
 // FUNCTION: BFME2 0x001DBC2D size=52 name=?setTemplateName@BuildListInfo@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
 
@@ -491,6 +498,46 @@ void GameWindowTransitionsHandler::setGroup(AsciiString groupName, bool immediat
 
 
 // FUNCTION: BFME2 0x001DC345 size=231 name=?reverse@GameWindowTransitionsHandler@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
+void GameWindowTransitionsHandler::reverse(AsciiString groupName)
+{
+	ScopedWin32Lock guard((LPCRITICAL_SECTION)m_criticalSectionStorage);
+	m_coord1.x = 0;
+	m_coord1.y = 0;
+	m_coord2.x = TheDisplay->getWidth();
+	m_coord2.y = TheDisplay->getHeight();
+
+	TransitionGroup *g = findGroup(groupName);
+	if (g == NULL)
+		return;
+
+	if (m_currentGroup == g)
+	{
+		m_currentGroup->reverse();
+		return;
+	}
+	if (m_pendingGroup == g)
+	{
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+		return;
+	}
+
+	if (m_currentGroup)
+	{
+		m_currentGroup->skip();
+		m_currentGroup->retire();
+	}
+	if (m_pendingGroup)
+	{
+		m_pendingGroup->skip();
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+	}
+	m_currentGroup = g;
+	m_currentGroup->init();
+	m_currentGroup->skip();
+	m_currentGroup->reverse();
+}
 
 
 // FUNCTION: BFME2 0x001DC42C size=166 name=?remove@GameWindowTransitionsHandler@@QAEXVAsciiString@@_N@Z evidence=N:ledger tier=A
@@ -521,6 +568,19 @@ void GameWindowTransitionsHandler::remove(AsciiString groupName, bool skipPendin
 
 
 // FUNCTION: BFME2 0x001DC4D2 size=170 name=?getNewGroup@GameWindowTransitionsHandler@@QAEPAVTransitionGroup@@VAsciiString@@@Z evidence=N:ledger tier=A
+TransitionGroup *GameWindowTransitionsHandler::getNewGroup(AsciiString groupName)
+{
+	if (groupName.isEmpty())
+		return NULL;
+
+	if (findGroup(groupName))
+		return NULL;
+
+	TransitionGroup *g = new TransitionGroup;
+	g->setName(groupName);
+	m_transitionGroupList.push_back(g);
+	return g;
+}
 
 // FUNCTION: BFME2 0x001DC5EC size=74 name=?rva001DC5EC@GameWindowTransitionsHandler@@QAEXXZ evidence=?:placeholder tier=A
 void GameWindowTransitionsHandler::finishTransitions()
@@ -538,6 +598,41 @@ void GameWindowTransitionsHandler::finishTransitions()
 // FUNCTION: BFME2 0x001DC66F size=112 name=?parseWindowTransitions@INI@@SAXPAV1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001DC6E4 size=225 name=??1GameWindowTransitionsHandler@@UAE@XZ evidence=N:ledger tier=A
+GameWindowTransitionsHandler::~GameWindowTransitionsHandler()
+{
+	if (m_currentGroup)
+	{
+		m_currentGroup->retire();
+		m_currentGroup = NULL;
+	}
+	if (m_pendingGroup)
+	{
+		m_pendingGroup->retire();
+		m_pendingGroup = NULL;
+	}
+	if (m_drawGroup)
+	{
+		m_drawGroup->retire();
+		m_drawGroup = NULL;
+	}
+	if (m_secondaryDrawGroup)
+	{
+		m_secondaryDrawGroup->retire();
+		m_secondaryDrawGroup = NULL;
+	}
+	if (m_lockInitialized)
+	{
+		DeleteCriticalSection((LPCRITICAL_SECTION)m_criticalSectionStorage);
+		m_lockInitialized = false;
+	}
+	_STL::list<TransitionGroup *>::iterator it = m_transitionGroupList.begin();
+	while (it != m_transitionGroupList.end())
+	{
+		TransitionGroup *g = *it;
+		delete g;
+		it = m_transitionGroupList.erase(it);
+	}
+}
 
 // FUNCTION: BFME2 0x001DC7E1 size=780 name=?load@GameWindowTransitionsHandler@@QAEXXZ evidence=N:ledger tier=A
 
@@ -546,4 +641,19 @@ void GameWindowTransitionsHandler::finishTransitions()
 // FUNCTION: BFME2 0x001DCB2F size=53 name=?parseWindow@GameWindowTransitionsHandler@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001DCBC3 size=124 name=??0GameWindowTransitionsHandler@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
+GameWindowTransitionsHandler::GameWindowTransitionsHandler()
+{
+	m_currentGroup = NULL;
+	m_pendingGroup = NULL;
+	m_drawGroup = NULL;
+	m_secondaryDrawGroup = NULL;
+	m_unknown64 = 33;
+	m_groupsHeld = false;
+	m_waiting = false;
+	m_lockInitialized = false;
+	m_unknown51 = false;
+	m_lockCount = 0;
+	m_transitionGroupList.clear();
+}
+
 

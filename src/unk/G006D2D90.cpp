@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /DNDEBUG /MD /D_CRTIMP=
+// cl: /O2 /G6 /DNDEBUG /MD
 // cl-arch: x87
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G006D2D90 name-evidence=invented
@@ -6,7 +6,39 @@
 #include "Apt/Assert.h"
 #include "Apt/EAStringC.h"
 #include "Apt/DogmaAllocator.h"
+#include <string.h>
+
+extern const unsigned char g_aptValueSizeByType[47];
+extern unsigned char snOffsetToNext;
+extern unsigned char snOffsetToStoreSize;
+extern unsigned char snMinValueSize;
+extern unsigned int snMaxValueSize;
+extern unsigned char snOffsetToCapacity;
+
 // FUNCTION: BFME2 0x006D2D90 size=89 name=?initValueSizes@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void initValueSizes()
+{
+    snOffsetToNext = 0;
+    snOffsetToStoreSize = 4;
+    snOffsetToCapacity = 8;
+    unsigned int maxSize = 0;
+    unsigned int minSize = 1000000;
+    int type = 1;
+    do
+    {
+        unsigned int size = g_aptValueSizeByType[type];
+        if (size > maxSize)
+            maxSize = size;
+        if (size < minSize)
+            minSize = size;
+        ++type;
+    } while (type < 47);
+    snMaxValueSize = maxSize;
+    if (minSize < 12)
+        minSize = 12;
+    snMinValueSize = static_cast<unsigned char>(minSize);
+}
+
 // FUNCTION: BFME2 0x006D2DF0 size=7 name=?GetInternalMaxSize@EAStringC@@QBEIXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 unsigned int EAStringC::GetInternalMaxSize() const
 {
@@ -91,6 +123,13 @@ unsigned short EAStringC::GetHashValue() const
 }
 
 // FUNCTION: BFME2 0x006D2FA0 size=18 name=?initializeEmpty_Rva006D2FA0@EAStringC@@QAEPAV1@I@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+EAStringC *EAStringC::initializeEmpty_Rva006D2FA0(unsigned int)
+{
+    data = &g_eaEmptyStringData;
+    g_eaEmptyStringData.m_uRefCount++;
+    return this;
+}
+
 // FUNCTION: BFME2 0x006D2FC0 size=70 name=??0EAStringC@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 EAStringC::EAStringC(const EAStringC &other)
 {
@@ -109,6 +148,11 @@ EAStringC::EAStringC(const EAStringC &other)
 }
 
 // FUNCTION: BFME2 0x006D3010 size=10 name=??1EAStringC@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+EAStringC::~EAStringC()
+{
+    FreeData(data);
+}
+
 // FUNCTION: BFME2 0x006D3020 size=14 name=?GetAt@EAStringC@@QBEHH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int EAStringC::GetAt(int index) const
 {
@@ -117,5 +161,45 @@ int EAStringC::GetAt(int index) const
 }
 
 // FUNCTION: BFME2 0x006D3030 size=85 name=??4EAStringC@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+EAStringC &EAStringC::operator=(const EAStringC &other)
+{
+    const EAStringC *source = &other;
+    if (source->data != &g_eaEmptyStringData)
+    {
+        if (!(source->data->m_uRefCount <= 0xFFFE))
+        {
+            g_bfmeAptAssertAtE17734("m_pData->m_uRefCount <= 0xfffe", ".\\string\\EAString.inl", 0xE1);
+            if (g_bfmeAptBreakOnAssertAtDDC01C)
+                APT_ASSERT_BREAK();
+        }
+    }
+    source->data->m_uRefCount++;
+    FreeData(data);
+    data = source->data;
+    return *this;
+}
+
 // FUNCTION: BFME2 0x006D3090 size=56 name=?IsEqualTo@EAStringC@@QBE_NPBV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+bool EAStringC::IsEqualTo(const EAStringC *other) const
+{
+    unsigned int size = data->m_uSize;
+    if (size != other->data->m_uSize)
+        return false;
+    if (data == other->data)
+        return true;
+    return memcmp(data + 1, other->data + 1, size) == 0;
+}
+
 // FUNCTION: BFME2 0x006D30D0 size=83 name=??9EAStringC@@QBE_NPBV0@@Z evidence=X:map request tier=B hypothesis:mm1-gap-unit
+bool EAStringC::operator!=(const EAStringC *other) const
+{
+    bool equal;
+    unsigned int size = data->m_uSize;
+    if (size != other->data->m_uSize)
+        equal = false;
+    else if (data == other->data)
+        equal = true;
+    else
+        equal = memcmp(data + 1, other->data + 1, size) == 0;
+    return !equal;
+}

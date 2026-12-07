@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Pilot judge: compile TUs of a bfme2-next revision and compare every annotated function to retail.
 
-usage: judge.py REV TU [TU ...] [--diff 0xRVA] [--json]
-       judge.py REV --all [--json]
+usage: judge.py REV TU [TU ...] [--diff 0xRVA] [--json] [--obj-dir DIR]
+       judge.py REV --all [--json] [--obj-dir DIR]
   REV    a branch or commit in the local checker data
   TU     paths under src/
   --all  every src/**/*.cpp and *.c; an empty file list is refused, never read as "every file"
+  --obj-dir  copy each unit's compiled object to DIR (src_path_unit.cpp.obj); a unit that did not compile has none
 Statuses: MATCH (masked bytes equal, same length), PARTIAL n% (best compiled symbol), MISSING, COMPILE_ERROR.
 """
 import hashlib
@@ -36,7 +37,7 @@ IMPORTED_FULL=checker_digest(CODE_ROOT)
 from result_cache import GitInputs,ResultCache,namespace,digest_file,forget_namespaces,remembered_namespace
 from binary_model import COFF,PE
 from relocation_proof import Resolver
-from emission_policy import folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections
+from emission_policy import folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections,select_any_key,extra_blocker,resolve_batch_extras
 from identity_index import map_index,symbol_index,function_span
 import compiler_support
 from upstream_proof import pristine_c
@@ -240,10 +241,12 @@ def existing_include(path):
 
 def compiler_base(text):
     if re.search(r'^// cl-profile: upstream[ \t]*$',text,re.M):return ['-nologo','-c','-Gy']
+    base=BASE
     # `// cl-arch: x87`: retail's object had no /arch:SSE (x87 code and branches where SSE gives cmov); VC7.1 has no
     # flag that turns /arch:SSE off once given, so the file asks for BASE without it.
-    if re.search(r'^// cl-arch: x87[ \t]*$',text,re.M):return [f for f in BASE if f!='-arch:SSE']
-    return BASE
+    if re.search(r'^// cl-arch: x87[ \t]*$',text,re.M):base=[f for f in base if f!='-arch:SSE']
+    if re.search(r'^// cl-runtime: static[ \t]*$',text,re.M):base=['-MT' if f=='-MD' else f for f in base]
+    return base
 
 # Per-process memos for the cache lookup (each check used to verify the STLport overlay and re-hash the toolchain and
 # retail image twice). A tool digest is reused only while size, mtime, inode and ctime are all unchanged; any write
@@ -270,7 +273,13 @@ def tool_digest(path):
 # and a file that says `// msvcstl` (MSVC's own STL). A file with `// stlport46` or `// stlport` keeps its own lines.
 STL_DEFAULT_LINES='\n// stlport46\n// cl: /D_STLP_USE_STATIC_LIB /D_STLP_USE_MALLOC /D_BFME_RETAIL_TREE_INSERT_LAYOUT\n'
 STL_DEFAULT_EXEMPT=('src/zlib-1.1.4/','src/lua-4.0.1/')
+# Libraries retail shows were built without /MD: their _CRTIMP calls (sprintf, atoi and the like) reach msvcr71 only
+# through jmp [import] thunks, never through call [import] (docs/anti-patterns.md). Every unit under these paths
+# compiles as if it ended with STATIC_CRT_LINE. /MT stands in for that runtime: the binary does not show /MT from /ML.
+STATIC_CRT_LIBRARIES=('src/Code/Libraries/Source/Apt/','src/fesl/','src/Code/Libraries/Source/core/')
+STATIC_CRT_LINE='\n// cl-runtime: static\n'
 def effective_source(tu,text):
+    if tu.startswith(STATIC_CRT_LIBRARIES):text+=STATIC_CRT_LINE
     if not tu.startswith('src/') or not tu.lower().endswith('.cpp') or tu.startswith(STL_DEFAULT_EXEMPT):return text
     if any(compiler_support.marker(text,m) for m in ('stlport46','stlport','msvcstl')):return text
     return text+STL_DEFAULT_LINES
@@ -702,7 +711,15 @@ def pilot_judge_tu(job, tu, led):
                         continue
             if n not in used and n not in generated:
                 ranked.append((-reference_agreement(obj, bodies[n], rva, info[rva][0]), position, rva, n))
-    for _score, _position, rva, n in sorted(ranked, key=lambda x: (rows_index[x[2]]['role'] in ('unwind', 'funclet', 'ehhandler'), x[0], x[1])):
+    # Ties between byte-identical $L funclets of one function are broken by their place in the object, the order the
+    # linker keeps in retail and the FuncInfo unwind map follows. VC7.1 lists $L symbols highest number first, so the
+    # symbol-table order of `syms` pairs them backwards.
+    def layout(n_):
+        if not n_.startswith('$L'):
+            return (0, 0)
+        s_ = model_.symbols[model_.index(n_)]
+        return (s_['section'], s_['value'])
+    for _score, _position, rva, n in sorted(ranked, key=lambda x: (rows_index[x[2]]['role'] in ('unwind', 'funclet', 'ehhandler'), x[0], x[1], layout(x[3]))):
         if rva in pair or n in used or n not in same_eh_root(rva, [n]):
             continue
         used.add(n); pair[rva] = ("MATCH", 100.0, n)
@@ -869,8 +886,13 @@ def judge_tu(job,tu,led):
         span=function_span(MAP,rva);row['code_size']=span['code_size'];row['comparison_size']=span['size'];row['jump_tables']=[r['rva'] for r in span['inline_tables']]
         if row['status']=='MATCH' and checker:
             parent=int(m['parent'],16) if m.get('parent') else None
-            check=checker.verify(coff(obj).index(row['symbol']),rva,parent)
+            index=checker.obj.index(row['symbol'])
+            check=checker.verify(index,rva,parent)
             row['relocation_check']=check
+            if check['status']=='MATCH':
+                key=select_any_key(checker,index,rva)
+                if key and key['object']==key['owner']:
+                    res.setdefault('select_any_providers',[]).append(key)
             candidate=folded_identity(row['symbol'],m['accepted_names']) if m['role'] in ('comdat','icf_fold') else None
             if candidate:row['folded_identity_candidate']={**candidate,'rva':'0x%08X'%rva}
             if check['status']=='MATCH':
@@ -905,7 +927,7 @@ def judge_tu(job,tu,led):
         paired_symbols={r['symbol'] for r in owned_out+expected if r.get('symbol')}
         extras=sorted(set(code_symbols(obj))-paired_symbols)
         accepted_extras,rejected_extras=classify_extras(checker,paired_symbols,extras)
-        if rejected_extras:blockers.append('unexpected compiled code symbols: '+', '.join(x['symbol']+' ('+x['why']+')' for x in rejected_extras))
+        if rejected_extras:blockers.append(extra_blocker(rejected_extras))
     else:
         extras=[];accepted_extras=[];rejected_extras=[];blockers.append('no compiled object for order verification')
     manifest=job/'config/header_manifest.json'
@@ -1113,12 +1135,23 @@ def log_run(summary,results):
     with LOG.open('a') as log:log.write(json.dumps({'t':time.time(),**summary,'per_tu':[{'tu':r['tu'],'functions':r['functions'],'compile_s':r['compile_s'],'cache_hit':r['cache_hit']} for r in results]})+'\n')
 
 
+def export_objects(destination,job,results):
+    """Copy the object behind each result: this run's, or the one the result cache verified for a hit."""
+    destination.mkdir(parents=True,exist_ok=True)
+    for result in results:
+        name=result['tu'].replace('/','_')+'.obj';target=destination/name
+        target.unlink(missing_ok=True)
+        source=Path(result['cache_artifact'])/'object.obj' if result.get('cache_hit') else job/'obj'/name
+        if not result.get('error') and source.is_file():shutil.copyfile(source,target)
+
+
 def main(argv):
     global _WORK_JOB,_WORK_LED,_WORK_VIEW,_WORK_REQUESTS,_WORK_USE_CACHE,_WORK_IDENTITY
-    diff=None;as_json=False;args=[];keep_job=False;no_cache=False;cache_only=False;all_files=False
+    diff=None;as_json=False;args=[];keep_job=False;no_cache=False;cache_only=False;all_files=False;obj_dir=None
     i=0
     while i<len(argv):
         if argv[i]=='--diff':diff=argv[i+1];i+=2;continue
+        if argv[i]=='--obj-dir':obj_dir=Path(argv[i+1]);i+=2;continue
         if argv[i]=='--keep-job':keep_job=True;i+=1;continue
         if argv[i]=='--json':as_json=True;i+=1;continue
         if argv[i]=='--cache-only':cache_only=True;i+=1;continue
@@ -1141,7 +1174,7 @@ def main(argv):
         try:
             if use_cache:
                 settings=compile_settings(source);flags,environment,roots=settings
-                group=json.dumps([flags,{k:environment.get(k,'') for k in ('INCLUDE','LIB','WINEPATH','WINEPREFIX','LANG','LC_ALL','WINEDLLOVERRIDES')},list(map(str,roots))],sort_keys=True)
+                group=json.dumps([compiler_base(source),flags,{k:environment.get(k,'') for k in ('INCLUDE','LIB','WINEPATH','WINEPREFIX','LANG','LC_ALL','WINEDLLOVERRIDES')},list(map(str,roots))],sort_keys=True)
                 if group not in contexts:contexts[group]=cache_context(source,settings,walk=remembered_namespace);context_sources[group]=source
                 request=view.request(tu,contexts[group])
             else:request=None
@@ -1165,8 +1198,9 @@ def main(argv):
     lookup_s=time.perf_counter()-lookup_start
     if cache_only:
         if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
+        resolve_batch_extras(found)
         print(json.dumps({'summary':{'rev':rev,'sha':view.sha,'tus':len(tus),'cache_hits':len(found),'wall_s':round(time.perf_counter()-start,4)},'results':[found[t] for t in tus if t in found],'cache_misses':misses}));return 0
-    remote_rc=remote_judge(argv,misses,cache_only,keep_job,diff)
+    remote_rc=remote_judge(argv,misses,cache_only,keep_job or obj_dir is not None,diff)
     if remote_rc is not None:return remote_rc
     job=None;led=None;prepare_wait=0
     try:
@@ -1186,7 +1220,9 @@ def main(argv):
             if keep_job:
                 for tu in tus:
                     if found[tu].get('cache_hit'):cache.materialize(found[tu],job,tu)
+        resolve_batch_extras(found)
         results=[found[tu] for tu in tus]
+        if obj_dir is not None:export_objects(obj_dir,job,results)
         if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
         if diff:show_diff(job,results,diff,led);return 0
         identity=results[0]['identity'] if results else _WORK_IDENTITY

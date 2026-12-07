@@ -25,14 +25,6 @@ SyncObject::~SyncObject()
 	}
 }
 
-bool SyncObject::Lock(int timeout)
-{
-	if (!m_handle)
-		return false;
-	DWORD result = WaitForSingleObject(m_handle, timeout);
-	return result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
-}
-
 Mutex::Mutex(int initiallyUnlocked, const char *name, void *securityAttributes)
 {
 	m_handle = CreateMutexA((LPSECURITY_ATTRIBUTES)securityAttributes, initiallyUnlocked == 0, name);
@@ -64,19 +56,95 @@ CriticalSection::CriticalSection(int initiallyUnlocked)
 }
 
 // FUNCTION: BFME2 0x00041037 size=30 name=?Lock@SingleSyncObjectLock@@QAE_NH@Z evidence=X:map request tier=B hypothesis:mm1-neighbour-class
+bool SingleSyncObjectLock::Lock(int timeout)
+{
+	if (m_locked)
+		return false;
+	m_locked = m_object->Lock(timeout);
+	return m_locked;
+}
+
 // FUNCTION: BFME2 0x00041055 size=35 name=?Unlock@SingleSyncObjectLock@@QAE_NXZ evidence=X:map request tier=B hypothesis:mm1-neighbour-class
+bool SingleSyncObjectLock::Unlock()
+{
+	if (m_locked)
+		m_locked = !m_object->Unlock();
+	return !m_locked;
+}
+
 // FUNCTION: BFME2 0x00041078 size=160 name=?rva00041078@Rva00041078@@QAE_NKHPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
 // FUNCTION: BFME2 0x00041118 size=54 name=?rva00041118@Rva00041078@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool MultiSyncObjectLock::Unlock()
+{
+	for (int i = 0; i < m_count; ++i)
+	{
+		if (m_locked[i])
+			m_locked[i] = !m_objects[i]->Unlock();
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0004114E size=26 name=?rva0004114E@Rva0004114E@@QBEDH@Z evidence=?:placeholder tier=B hypothesis:K
+bool MultiSyncObjectLock::IsLocked(int index) const
+{
+	if (index < 0 || index >= m_count)
+		return false;
+	return m_locked[index];
+}
 
 // FUNCTION: BFME2 0x00041168 size=28 name=?rva00041168@Rva00041168@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void ArrayHolder::Reset(char *data)
+{
+	if (data != m_data)
+	{
+		delete[] m_data;
+		m_data = data;
+	}
+}
 
 // FUNCTION: BFME2 0x0004120E size=33 name=??0MilesMutexGuard@@QAE@PAXH@Z evidence=N:ledger tier=B hypothesis:K
+SingleSyncObjectLock::SingleSyncObjectLock(SyncObject *object, int initiallyUnlocked)
+	: m_object(object), m_locked(false)
+{
+	if (!initiallyUnlocked)
+		Lock(SyncObject::INFINITE_TIMEOUT);
+}
 
 // FUNCTION: BFME2 0x0004122F size=12 name=??1MilesMutexGuard@@QAE@XZ evidence=N:ledger tier=A
+SingleSyncObjectLock::~SingleSyncObjectLock()
+{
+	if (m_locked)
+		Unlock();
+}
 
 // FUNCTION: BFME2 0x0004123B size=83 name=?rva0004123B@Rva00041078@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void MultiSyncObjectLock::setUpObjectArray(int count)
+{
+	m_count = count;
+	if (count <= INLINE_CAPACITY)
+	{
+		m_objects = m_objectStorage;
+		m_locked = m_lockedStorage;
+	}
+	else
+	{
+		m_objectHeap.Reset(new char[count * sizeof(SyncObject *)]);
+		m_objects = m_objectHeap.m_objects;
+		m_lockedHeap.Reset(new char[m_count]);
+		m_locked = m_lockedHeap.m_flags;
+	}
+}
 
 // FUNCTION: BFME2 0x0004128E size=72 name=?rva0004128E@Rva00041078@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
-
+void MultiSyncObjectLock::setUpHandleArray()
+{
+	if (m_count <= INLINE_CAPACITY)
+		m_handles = m_handleStorage;
+	else
+	{
+		m_handleHeap.Reset(new char[m_count * sizeof(void *)]);
+		m_handles = m_handleHeap.m_handles;
+	}
+	for (int i = 0; i < m_count; ++i)
+		m_handles[i] = m_objects[i]->m_handle;
+}
