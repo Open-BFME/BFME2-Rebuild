@@ -19,6 +19,7 @@ extern "C" void __cdecl free(void *);
 #include "Common/UnicodeString.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/AptUtils.h"
 #include "Common/MultiplayerSettings.h"
 #include "Common/MultiplayerColorDefinition.h"
 #include "GameClient/GadgetListBox.h"
@@ -575,6 +576,62 @@ void Rva0043E8F1Tooltip(GameWindow *window, WinInstanceData *instData, unsigned 
 // FUNCTION: BFME2 0x0043EA9C size=45 name=?rva0043EA9C@Rva0043EA9C@@QAEXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0043EB1D size=420 name=?InitGadgets@AptMpGameSetup@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void AptMpGameSetup::InitGadgets(const char *name, void *, GameWindow *window)
+{
+	if (window == 0)
+		return;
+
+	if (strcmp(name, "MapList") == 0)
+	{
+		m_mapList = window;
+		int widths[5] = { 8, 2, 70, 10, 10 };
+		GadgetListBoxSetColumnWidths(window, 5, widths);
+		return;
+	}
+
+	unsigned int index;
+	if (sscanf(name, "%d", &index) != 1 || index > 8)
+		return;
+
+	const char *leaf = bfmePathLeafAfterMarker(name);
+	if (strcmp(leaf, "Player") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_playerCombo[index] = window;
+		GadgetComboBoxGetEditBox(window)->winSetTooltipFunc(&AptMpGameSetup::PlayerTooltip);
+	}
+	else if (strcmp(leaf, "PlayerTemplate") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_templateCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Team") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_teamCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Color") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_colorCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Handicap") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_handicapCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Hero") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_heroCombo[index] = window;
+	}
+	else
+		return;
+
+	if (index >= 6 && m_mapPreview.m_mode == 1)
+		window->winHide(true);
+}
+
 
 // FUNCTION: BFME2 0x0043ECC1 size=243 name=?rva0043ECC1@AptMpGameSetup@@QAE_NH@Z evidence=?:placeholder tier=A
 
