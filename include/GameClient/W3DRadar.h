@@ -19,6 +19,7 @@ class Image;
 class W3DRadarResetSurface : public SurfaceClass
 {
 public:
+	~W3DRadarResetSurface();
 	void clear(bool flag);
 };
 
@@ -27,6 +28,8 @@ class CursorTextureSlot : public BfmeResetTextureRef
 {
 public:
 	W3DRadarResetSurface Get_Surface_Level();
+	W3DRadarResetSurface Get_Surface_Level(int level);
+	void FillLevelSurfaces();
 };
 
 struct RadarPingName
