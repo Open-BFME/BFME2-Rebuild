@@ -22,4 +22,15 @@ public:
 
 typedef char FontCharsGdiStateSize[(sizeof(FontCharsClassGdiState) == 0x14) ? 1 : -1];
 
+class FontGlyphDCSelection
+{
+public:
+	FontGlyphDCSelection(HDC dc, HGDIOBJ font) : m_dc(dc), m_old(::SelectObject(dc, font)) {}
+	~FontGlyphDCSelection() { ::SelectObject(m_dc, m_old); }
+
+private:
+	HDC m_dc;
+	HGDIOBJ m_old;
+};
+
 #endif
