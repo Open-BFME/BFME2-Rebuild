@@ -11,6 +11,12 @@
 // FUNCTION: BFME2 0x005DD7C3 size=56 name=?rva005DD7C3@Rva005DD7C3@@QAEXPAVGameWindow@@PBUWidths@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005DD7FB size=39 name=?isRowDirty@GameStatsTable@@QBE_NI@Z evidence=N:ledger tier=B hypothesis:K
+Bool GameStatsTable::isRowDirty(UnsignedInt index) const
+{
+	if (index >= m_rows.size())
+		return false;
+	return m_rows[index].m_hasValues;
+}
 
 // FUNCTION: BFME2 0x005DD88A size=86 name=?rva005DD88A@Rva005DD88A@@QAEHPAVGameWindow@@HHM@Z evidence=?:placeholder tier=B hypothesis:K
 
