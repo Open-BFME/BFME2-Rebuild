@@ -2,6 +2,7 @@
 // stlport46
 // bfmealloc_alloconly
 #include "Common/INI.h"
+#include "GameLogic/Module/SpawnBehaviorModuleData.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/PorcupineFormationBodyModuleData.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
@@ -2095,7 +2096,36 @@ DestroyDieModuleData::DestroyDieModuleData()
 {
 }
 
+// The table retail passes to MultiIniFieldParse::add after the upgrade and death
+// conditions, read back entry by entry from the image.
+static const FieldParse s_spawnBehaviorModuleDataFieldParse[] =
+{
+	{ "SpawnNumber", INI::parseInt, 0, offsetof(SpawnBehaviorModuleData, m_spawnNumber) },
+	{ "SpawnReplaceDelay", INI::parseDurationUnsignedInt, 0, offsetof(SpawnBehaviorModuleData, m_spawnReplaceDelay) },
+	{ "OneShot", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_oneShot) },
+	{ "CanReclaimOrphans", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_canReclaimOrphans) },
+	{ "AggregateHealth", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_aggregateHealth) },
+	{ "ExitByBudding", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_exitByBudding) },
+	{ "SpawnTemplateName", INI::parseAsciiStringVectorAppend, 0, offsetof(SpawnBehaviorModuleData, m_spawnTemplateName) },
+	{ "SpawnedRequireSpawner", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_spawnedRequireSpawner) },
+	{ "PropagateDamageTypesToSlavesWhenExisting", INI::parseDamageTypeFlags, 0, offsetof(SpawnBehaviorModuleData, m_propagateDamageTypesToSlavesWhenExisting) },
+	{ "InitialBurst", INI::parseInt, 0, offsetof(SpawnBehaviorModuleData, m_initialBurst) },
+	{ "RespectCommandLimit", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_respectCommandLimit) },
+	{ "FadeInTime", INI::parseUnsignedInt, 0, offsetof(SpawnBehaviorModuleData, m_fadeInTime) },
+	{ "KillSpawnsBasedOnModelConditionState", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_killSpawnsBasedOnModelConditionState) },
+	{ "ShareUpgrades", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_shareUpgrades) },
+	{ "SpawnInsideBuilding", INI::parseBool, 0, offsetof(SpawnBehaviorModuleData, m_spawnInsideBuilding) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x00253542 size=51 name=?buildFieldParse@SpawnBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void SpawnBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(SpawnBehaviorModuleData, m_upgradeMuxData));
+	parse.add(DieMuxData::getFieldParse(), offsetof(SpawnBehaviorModuleData, m_dieMuxData));
+	parse.add(s_spawnBehaviorModuleDataFieldParse, 0);
+}
+
 // FUNCTION: BFME2 0x00253575 size=48 name=?ModuleFactoryDataAt00253575@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002535A5 size=31 name=?setAll@Rva002535A5Mask@@SAXPAX@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x002535C4 size=90 name=?friend_newModuleData@HorseHordeContain@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
