@@ -39,6 +39,7 @@ public:
 	Real rva0040C9A4();						// 0x0040C9A4: engagement progress, 0..1
 	Int rva0040C9F4();						// 0x0040C9F4: frames left until the engagement ends
 	void rva0040CA09();						// 0x0040CA09: engaged -> finished once the end frame is reached
+	Int bfmeVal1038();				// 0x0040CF91: command points summed over the held units
 	Int rva0040CA24();						// 0x0040CA24: the night variant of +0x24 when it is night
 	void rva0040CA3A(Int seconds);			// 0x0040CA3A: sets the reinforcement delay in logic frames and resets the state
 

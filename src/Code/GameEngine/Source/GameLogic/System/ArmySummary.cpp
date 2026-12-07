@@ -102,6 +102,13 @@ void ArmySummary::rva0040CA3A(Int seconds)
 // FUNCTION: BFME2 0x0040CF55 size=60 name=?sumUnflagged@Rva0040CF55Owner@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040CF91 size=54 name=?bfmeVal1038@BfmeY1038@@QAEHXZ evidence=N:ledger tier=A
+Int ArmySummary::bfmeVal1038()
+{
+	Int total = 0;
+	for (UnsignedInt i = 0; i < m_entries.size(); ++i)
+		total += m_entries[i].entry.get()->GetCommandPointSize();
+	return total;
+}
 
 // FUNCTION: BFME2 0x0040CFC7 size=56 name=?rva0040CFC7@Rva0040CFC7@@QAEXPAVRva0040CFC7Pred@@@Z evidence=?:placeholder tier=A
 
