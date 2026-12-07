@@ -28,6 +28,9 @@ public:
 		char name[64];
 	};
 
+	const char *getTail();					// the text of the current tag
+	int count();							// the number of slots read from the current element
+	int finish();							// reads on to the end of the element: 0 at the end of the file, 1 for a nested element, 2 when it closed
 	const char *tagAt(int index);
 	const char *nameAt(int index);
 

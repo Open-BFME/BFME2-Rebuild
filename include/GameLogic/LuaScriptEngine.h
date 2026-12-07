@@ -23,6 +23,7 @@
 
 class Drawable;
 class Object;
+class XmlNameSlotList;
 class Xfer;
 struct lua_State;
 
@@ -112,6 +113,10 @@ public:
 	virtual void DoXfer(Xfer *xfer);							// slot 16, 0x00306A9B
 
 	void InitializeInternalEvents();
+	void ProcessInternalEvent(XmlNameSlotList *xml);
+	void ProcessSageElement(XmlNameSlotList *xml);
+	void ProcessEventsElement(XmlNameSlotList *xml);
+	void ProcessEventList(XmlNameSlotList *xml);
 	void UnRegisterObject(Object *obj);							// 0x00333F37 (Object::setTeam 0x00298AE4 unregisters, then registers again)
 	Int *findEvent(NameKeyType key);							// 0x00333918: the event record DispatchEvent takes
 	void DispatchEvent(Int *event, Object *object, void *list);	// 0x00334634 (the ledger spells it ?DispatchEvent@LuaScriptEngine@@QAEXPAHPAVObject@@PAX@Z)
