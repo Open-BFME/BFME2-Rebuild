@@ -39,6 +39,9 @@ public:
 	virtual ~CastleBehavior();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 
+	// BehaviorModuleInterface slot 3: the CreateModuleInterface base (null-checked).
+	virtual CreateModuleInterface *getCreate();
+
 	// CreateModuleInterface at +0x30 (table 0x0081A680).
 	virtual void onCreate();
 	virtual void onBuildComplete();
@@ -47,7 +50,6 @@ public:
 
 	virtual void onCapture(Player *oldPlayer, Player *newPlayer);
 	virtual NameKeyType getModuleNameKey() const;
-	const char *name() const;
 
 	Real getCampDiameter(const Player *player);
 	// The ledger spells the result void *: the army key of the owner's nearest object that has a living world army ID,
@@ -62,6 +64,10 @@ public:
 	// it to the keep and every owned object.
 	virtual void slot46(Int armyID);
 
+protected:
+	virtual const char *GetSnapshotName() const;
+
+public:
 	void registerOwnedObject(Object *object);
 	Object *createOwnedObject(const ThingTemplate *templateToBuild);
 	Int apply(Int (__cdecl *check)(Object *, Int), Int argument);
