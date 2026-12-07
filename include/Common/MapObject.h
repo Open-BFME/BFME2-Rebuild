@@ -24,7 +24,16 @@ class MapObject
 public:
 	static MapObject **TheMapObjectListPtr;
 
+	enum Flag
+	{
+		FLAG_BRIDGE_POINT1 = 0x00000010,
+		FLAG_BRIDGE_POINT2 = 0x00000020
+	};
+
 	virtual ~MapObject();
+
+	const Coord3D *getLocation();
+	const AsciiString &getName() const { return m_objectName; }
 
 	Bool getFlag(Int flag) const { return (m_flags & flag) ? true : false; }
 
