@@ -82,7 +82,7 @@ Bool PathfindCell::SetType_Dirty(Int type)
 // FUNCTION: BFME2 0x0052DA95 size=47 name=?StartPathfind@PathfindCell@@QAE_NH@Z evidence=N:ledger tier=A
 Bool PathfindCell::StartPathfind(Int)
 {
-	m_info->Unlink();
+	m_info->bfmeUnlink();
 	m_info->m_pathParent = NULL;
 	m_info->m_costSoFar = 0;
 	m_info->m_totalCost = 0;
@@ -111,7 +111,7 @@ void PathfindCell::SetOpen(Bool open)
 // FUNCTION: BFME2 0x0052DAFF size=18 name=?RemoveFromClosedList@PathfindCell@@QAEXXZ evidence=N:ledger tier=A
 void PathfindCell::RemoveFromClosedList()
 {
-	m_info->Unlink();
+	m_info->bfmeUnlink();
 	m_info->m_closed = 0;
 }
 
@@ -129,10 +129,10 @@ PathfindCellInfo::PathfindCellInfo()
 }
 
 // FUNCTION: BFME2 0x0052DBA4 size=41 name=?bfmeLinkInto@MixFileInfoBuffer@@AAEXPAPAV1@@Z evidence=N:ledger tier=A
-void PathfindCellInfo::LinkInto(PathfindCellInfo **head)
+void PathfindCellInfo::bfmeLinkInto(PathfindCellInfo **head)
 {
 	if (m_listHead)
-		Unlink();
+		bfmeUnlink();
 	m_listHead = head;
 	m_nextFree = *head;
 	if (m_nextFree)
@@ -148,7 +148,7 @@ void PathfindCell::PutOnClosedList(PathfindCellInfo **head)
 	if (!m_info->m_closed)
 	{
 		m_info->m_closed = 1;
-		m_info->LinkInto(head);
+		m_info->bfmeLinkInto(head);
 	}
 }
 
@@ -206,7 +206,7 @@ Int PathfindCell::ReleaseClosedList(PathfindCellInfo *list)
 		PathfindCellInfo *info = list;
 		list = list->m_nextFree;
 		++count;
-		info->Unlink();
+		info->bfmeUnlink();
 		info->m_closed = 0;
 		if (info->m_cell)
 			info->m_cell->ReleaseInfo();

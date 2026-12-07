@@ -31,6 +31,17 @@ Debug &operator<<(Debug &debug, const Coord3D &coord);
 // Hypothesis rules: hypothesis:init-votes
 // FUNCTION: BFME2 0x002E6BA1 size=65 name=?rva002E6BA1@Rva002E6BA1@@QAEXHPAUIn002E6BA1@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x002E6BE2 size=34 name=?bfmeUnlink@MixFileInfoBuffer@@AAEXXZ evidence=N:ledger tier=A
+void PathfindCellInfo::bfmeUnlink()
+{
+	if (m_listHead)
+	{
+		*m_listHead = m_nextFree;
+		if (m_nextFree)
+			m_nextFree->m_listHead = m_listHead;
+		m_listHead = NULL;
+		m_nextFree = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x002E6C04 size=10 name=?get@Rva002E6C04ShrNMaskField@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -1126,6 +1137,13 @@ template Int Pathfinder::iterateCellsAlongLine<HordeMeleeLinePassableStruct>(con
 // FUNCTION: BFME2 0x002F1BD5 size=80 name=?cellCallback@Rva002F1BD5Info@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002F1C25 size=48 name=?bfmeWrapE6E90@Pathfinder@@QAEEPAX00000@Z evidence=N:ledger tier=A
+Bool Pathfinder::checkDestination(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell)
+{
+	Int numAlliesFound;
+	if (!CheckDestination(obj, cellX, cellY, layer, iRadius, centerInCell, &numAlliesFound, false))
+		return false;
+	return numAlliesFound == 0;
+}
 
 // FUNCTION: BFME2 0x002F1C5F size=42 name=?rva002F1C5F@Rva002F1C5F@@QAEPAV1@HH@Z evidence=?:placeholder tier=A
 
