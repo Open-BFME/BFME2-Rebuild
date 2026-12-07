@@ -54,6 +54,8 @@ public:
 	};
 	enum AirborneState {};
 
+	Int getTurning() const { return m_unk0xA8; }	// the turn direction W3DTankDraw::doDrawModule reads: -1 right, 0 straight, otherwise left
+
 	Locomotor(const LocomotorTemplate *tmpl, Bool flag);	// 0x001E449A
 	Locomotor(const Locomotor &that);						// 0x001E4641
 	Locomotor &operator=(const Locomotor &that);			// 0x001E3CF4

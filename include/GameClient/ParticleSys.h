@@ -39,6 +39,8 @@ public:
 	void setSaveable(Bool saveable);
 	void stop(); // 0x001F3852
 	void destroy(); // 0x001F462C (ledger name; ActiveBody::deleteAllParticleSystems 0x004BE3EF calls it)
+	void setVelocityMultiplier(const Coord3D *coeff) { m_velocityMultiplier = *coeff; }
+	void setBurstCountMultiplier(Real value) { m_burstCountMultiplier = value; }
 
 	UnsignedByte m_unk0x00[0x9C];
 	ParticleSystemHandle *m_firstHandle;					// 0x9C
@@ -47,7 +49,10 @@ public:
 	ParticleSystemID m_systemID;						// 0xA8
 	UnsignedByte m_unk0xAC[0x10];
 	Matrix3D m_localTransform;							// 0xBC
-	UnsignedByte m_unk0xEC[0xB4];
+	UnsignedByte m_unk0xEC[0x44];
+	Coord3D m_velocityMultiplier;						// 0x130
+	Real m_burstCountMultiplier;						// 0x13C
+	UnsignedByte m_unk0x140[0x60];
 	Bool m_isLocalIdentity;								// 0x1A0
 };
 // SIZE at least 0x1A1
