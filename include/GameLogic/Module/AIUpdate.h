@@ -54,6 +54,7 @@ class INI;
 class MultiIniFieldParse;
 extern Int BfmeLogicFramesPerSecond;	// VA 0x00DBA4E4 (GameLogic.h); the constructor below reads it
 class Object;
+struct LuaEventList;
 class LocomotorSet;
 class Locomotor;
 class Waypoint;
@@ -313,6 +314,7 @@ public:
 	void setCurrentVictim(const Object *);	// 0x00268d1f N:ledger
 	Object *getCurrentVictim() const;	// 0x00268d71 N:ledger
 	const Coord3D *getCurrentVictimPos() const;	// 0x00264E93 (Zero Hour's name; the map's placeholder is ?rva00264E93@Rva00264E93@@QAEPAXXZ): the goal position while attacking with no victim object
+	void setEventsList(LuaEventList *events);	// stores the map object's events list (+0x220)
 	void rva0026DE3B(Int attitude);	// 0x0026DE3B stores m_attitude; at -3 drops the current victim (and idles if there was one)
 	void ignoreObstacle(const Object *);	// 0x00268d88 N:ledger
 	void ignoreObstacleID(ObjectID id);	// stores the id at +0x164 (out of line; defined with the other AIUpdateInterface rows)

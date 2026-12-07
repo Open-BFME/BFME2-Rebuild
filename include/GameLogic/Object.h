@@ -208,6 +208,7 @@ public:
     void rva0029A12B();
     void rva0028DA28();
     void onReducedToRubble();	// 0x00298E6A: what the structure-rubble helper 0x004BDA67 tail-jumps to
+    void rva00294759(Int level);	// moves the experience tracker to the level, then the horde along with it
     void rva0028DAB9();	// 0x0028DAB9 (ActiveBody structure-rubble helper 0x004BDA67, template CommandPointBonus > 0)
     const AsciiString *rva00290E67() const;		// 0x00290E67 (?rva00290E67@Object@@QBEPBVAsciiString@@XZ: the object's command-set name; CommandButtonHuntUpdate::xfer 0x004953EE)
     void rva0028CDEB(const Rva00346BC0 &,bool);		// 0x0028CDEB: the mangled name's mask type is Rva00346BC0 (was spelled ObjectStatusMask here, which mangles differently)
