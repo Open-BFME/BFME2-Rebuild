@@ -42,6 +42,7 @@ public:
 	Coord3D *PeekPastClimbPortal(Coord3D *out);							// 0x00363DF9
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);
+	void SpliceAndPrepend(Path *other);
 	void DoXfer(Xfer *xfer);
 	PathNode *getLastNode() const { return m_pathTail; }					// inline (Zero Hour's): AIMoveAwayPanicState::update 0x00347B3D reads +0x08
 
