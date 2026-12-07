@@ -7,6 +7,7 @@
 #include <utility>
 #include "Common/AsciiString.h"
 #include "GameClient/ControlBar.h"
+#include "GameClient/ToggleStancePair.h"
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 // FUNCTION: BFME2 0x00567700 size=32 name=?GetAssociatedMessageType@@YAHH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
@@ -46,6 +47,11 @@ int GetAssociatedMessageType(int stance)
 // FUNCTION: BFME2 0x00567B42 size=11 name=?rva00567B42@Rva00567B42@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00567B59 size=20 name=?makePair@@YAXPAURva00567B59Pair@@PBHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void makePair(Rva00567B59Pair *out, const int *first, int second)
+{
+	out->m_first = *first;
+	out->m_second = second;
+}
 
 // FUNCTION: BFME2 0x00567B6D size=106 name=?Rva00567B6DAdd@@YAXPAVRva005C3F02@@PBUPayload@Rva005677B9@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
