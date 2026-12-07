@@ -281,6 +281,7 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O0024EEBB name-evidence=W
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "GameLogic/Module/RandomSoundSelectorClientBehavior.h"
 // FUNCTION: BFME2 0x0024EE77 size=68 name=??0SupplyTruckAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 SupplyTruckAIUpdateModuleData::SupplyTruckAIUpdateModuleData()
 {
@@ -1950,6 +1951,10 @@ ModuleData *UpgradeSoundSelectorClientBehaviorModuleData::friend_newModuleData(I
 // FUNCTION: BFME2 0x00252CDF size=69 name=?getModuleNameKey@UpgradeSoundSelectorClientBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00252D24 size=6 name=?name@UpgradeSoundSelectorClientBehavior@@QBEPBDXZ evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00252D2A size=56 name=?friend_newModuleInstance@RandomSoundSelectorClientBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *RandomSoundSelectorClientBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new RandomSoundSelectorClientBehavior(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00252D62 size=56 name=?friend_newModuleInstance@ModelConditionAudioLoopClientBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00252D9A size=81 name=?friend_newModuleData@ModelConditionAudioLoopClientBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *ModelConditionAudioLoopClientBehaviorModuleData::friend_newModuleData(INI *ini)
