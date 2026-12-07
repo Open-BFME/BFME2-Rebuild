@@ -40,6 +40,8 @@ enum CellShroudStatus
 	CELLSHROUD_SHROUDED
 };
 
+enum ObjectShroudStatus;
+
 // Zero Hour's PartitionManager::FindPositionOptions. Retail's findPositionAround
 // (0x00285202) reads flags +0, minRadius +4, maxRadius +8, startAngle +0xC,
 // maxZDelta +0x10, ignoreObject +0x14, sourceToPathToDest +0x18 and
@@ -117,6 +119,8 @@ public:
  static Bool findPositionAround(const Coord3D *pos, const FindPositionOptions *options, Coord3D *result);
  // 0x007397F0 (mangled ?getShroudStatusForPlayer@PartitionManager@@QBE?AW4CellShroudStatus@@HPBUCoord3D@@@Z).
  CellShroudStatus getShroudStatusForPlayer(Int playerIndex, const Coord3D *pos) const;
+ // Zero Hour's prop and tree shroud query (W3DTreeBuffer::updateTopplingTree calls it on the shroud manager).
+ ObjectShroudStatus getPropShroudStatusForPlayer(Int playerIndex, const Coord3D *pos) const;
 
  // 0x00739730 (map: ?rva00739730@Rva00739730@@QAEXHH@Z, an 8-byte forwarder): PlayerList::setLocalPlayer 0x002A7B34 calls it on the
  // shroud manager with the new local player index and the callback 0x002D7AE0 (a function pointer; the map types it int).
