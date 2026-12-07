@@ -8,7 +8,9 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DBibBuffer.h"
+#include "Common/GlobalData.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/VertexFormats.h"
 #include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/VertexBufferClass.h"
 
@@ -85,6 +87,111 @@ void W3DBibBuffer::removeBibDrawable(DrawableID id)
 }
 
 // FUNCTION: BFME2 0x000D3DCF size=607 name=?loadBibsInVertexAndIndexBuffers@W3DBibBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DBibBuffer::loadBibsInVertexAndIndexBuffers()
+{
+	if (!m_indexBib || !m_vertexBib || !m_initialized)
+		return;
+	if (!m_anythingChanged)
+		return;
+
+	m_curNumBibVertices = 0;
+	m_curNumBibIndices = 0;
+	m_curNumNormalBibIndices = 0;
+	m_curNumNormalBibVertex = 0;
+
+	if (m_numBibs == 0)
+		return;
+
+	VertexFormatXYZDUV1 *vb;
+	UnsignedShort *ib;
+	DX8IndexBufferClass::WriteLockClass lockIdxBuffer(m_indexBib, D3DLOCK_DISCARD);
+	DX8VertexBufferClass::WriteLockClass lockVtxBuffer(m_vertexBib, D3DLOCK_DISCARD);
+	vb = lockVtxBuffer.Get_Formatted_XYZDUV1_Array();
+	ib = lockIdxBuffer.Get_Index_Array();
+	UnsignedShort *curIb = ib;
+
+	VertexFormatXYZDUV1 *curVb = vb;
+
+	Int curBib;
+
+	Real shadeR, shadeG, shadeB;
+	shadeR = TheWritableGlobalData->m_terrainAmbient[0].red;
+	shadeG = TheWritableGlobalData->m_terrainAmbient[0].green;
+	shadeB = TheWritableGlobalData->m_terrainAmbient[0].blue;
+	shadeR += TheWritableGlobalData->m_terrainDiffuse[0].red;
+	shadeG += TheWritableGlobalData->m_terrainDiffuse[0].green;
+	shadeB += TheWritableGlobalData->m_terrainDiffuse[0].blue;
+	if (shadeR > 1.0f) shadeR = 1.0f;
+	if (shadeG > 1.0f) shadeG = 1.0f;
+	if (shadeB > 1.0f) shadeB = 1.0f;
+	shadeR *= 255.0f;
+	shadeG *= 255.0f;
+	shadeB *= 255.0f;
+
+	Int diffuse = ((Int)shadeB | ((Int)shadeG << 8) | ((Int)shadeR << 16) | (255 << 24));
+	Int doHighlight;
+	for (doHighlight = 0; doHighlight <= 1; doHighlight++)
+	{
+		if (doHighlight == 1)
+		{
+			m_curNumNormalBibIndices = m_curNumBibIndices;
+			m_curNumNormalBibVertex = m_curNumBibVertices;
+		}
+		for (curBib = 0; curBib < m_numBibs; curBib++) {
+			if (m_bibs[curBib].m_unused) continue;
+			if (m_bibs[curBib].m_highlight != (Bool)doHighlight) continue;
+			Int startVertex = m_curNumBibVertices;
+			Int i;
+			Int numVertex = 4;
+			if (m_curNumBibVertices + numVertex + 2 >= m_vertexBibSize) {
+				break;
+			}
+			Int numIndex = 6;
+			if (m_curNumBibIndices + numIndex + 6 >= m_indexBibSize) {
+				break;
+			}
+
+			for (i = 0; i < numVertex; i++) {
+				Real U, V;
+				Vector3 vLoc = m_bibs[curBib].m_corners[i];
+				switch (i) {
+					case 0:
+						U = 0; V = 1;
+						break;
+					case 1:
+						U = 1; V = 1;
+						break;
+					case 2:
+						U = 1; V = 0;
+						break;
+					case 3:
+						U = 0; V = 0;
+						break;
+					default:
+						U = 0; V = 0;
+						break;
+				}
+
+				curVb->u1 = U;
+				curVb->v1 = V;
+				curVb->x = vLoc.X;
+				curVb->y = vLoc.Y;
+				curVb->z = vLoc.Z;
+				curVb->diffuse = diffuse;
+				curVb++;
+				m_curNumBibVertices++;
+			}
+
+			*curIb++ = startVertex + 0;
+			*curIb++ = startVertex + 1;
+			*curIb++ = startVertex + 2;
+			*curIb++ = startVertex + 0;
+			*curIb++ = startVertex + 2;
+			*curIb++ = startVertex + 3;
+			m_curNumBibIndices += 6;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000D402E size=74 name=??1W3DBibBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 W3DBibBuffer::~W3DBibBuffer()
@@ -186,4 +293,3 @@ void W3DBibBuffer::renderBibs()
 }
 
 // FUNCTION: BFME2 0x000D42B3 size=272 name=??0W3DBibBuffer@@QAE@XZ evidence=N:ledger tier=A
-
