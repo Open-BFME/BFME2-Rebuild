@@ -36,7 +36,7 @@ extern "C" __declspec(dllimport) int __cdecl sscanf(const char *,const char *,..
 int scanInt(const char *,int &);
 int scanBool(const char *,bool &);
 GameWindow *peekWindow();
-int scanShort(const char *,short &);
+static int scanShort(const char *,short &);
 extern GameWindowCreationData g_windowScriptCreateRecord;
 
 // The draw-data scratch arrays the script parser fills, in retail address order (.bss VA 0x00E00960..0x00E01260, hilite, disabled, enabled for each widget).
@@ -170,6 +170,14 @@ int scanBool(const char *source, bool &value)
 	return ret;
 }
 // FUNCTION: BFME2 0x00314E6D size=41 name=?scanShort@@YAHPBDAAF@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+static int scanShort(const char *source, short &value)
+{
+	int temp = 0;
+	int ret = sscanf(source, "%d", &temp);
+	value = (short)temp;
+
+	return ret;
+}
 // FUNCTION: BFME2 0x00314E96 size=23 name=?scanInt@@YAHPBDAAH@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
 int scanInt(const char *source, int &value)
 {
