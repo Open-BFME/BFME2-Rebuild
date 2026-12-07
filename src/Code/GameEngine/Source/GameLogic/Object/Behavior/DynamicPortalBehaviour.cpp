@@ -18,6 +18,9 @@
 #include "GameLogic/Module/DynamicPortalBehaviourModuleData.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/Object.h"
+#include "GameClient/Drawable.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
 #include "GameLogic/Module/FoundationAIUpdate.h"
 void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x004608E0 size=108 name=?rva004608E0@DynamicPortalBehaviour@@SAPAVModule@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
@@ -180,6 +183,31 @@ void DynamicPortalBehaviour::mapLoadPostProcess(const Dict *properties)
 }
 
 // FUNCTION: BFME2 0x0046129A size=149 name=?upgradeImplementation@DynamicPortalBehaviour@@UAEXXZ evidence=N:ledger tier=A
+void DynamicPortalBehaviour::upgradeImplementation()
+{
+	rva004CE4A0();
+	Object *obj = getObject();
+	Drawable *draw = obj->getDrawable();
+	if (draw != NULL)
+	{
+		const ModuleData *modData = getModuleData();
+		const DynamicPortalBehaviourModuleData *data = static_cast<const DynamicPortalBehaviourModuleData *>(modData);
+		if (data->m_wallBoundsMesh.getLength() > 0)
+		{
+			const char *meshName = data->m_wallBoundsMesh.str();
+			draw->rva00272C42((Int)meshName);
+			TheAI->pathfinder()->RemoveObjectFromPathfindMap(obj);
+			TheAI->pathfinder()->AddObjectToPathfindMap(obj);
+		}
+	}
+	createWaypoints();
+	if (obj->getAI() != NULL)
+	{
+		FoundationAIUpdateInterface *foundation = obj->rva0028BCF4();
+		if (foundation != NULL)
+			foundation->vslot02(obj->getID());
+	}
+}
 
 // FUNCTION: BFME2 0x0046132F size=12 name=?onBuildComplete@DynamicPortalBehaviour@@UAEXXZ evidence=N:ledger tier=A
 void DynamicPortalBehaviour::onBuildComplete()
