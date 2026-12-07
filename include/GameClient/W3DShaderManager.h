@@ -42,6 +42,9 @@ public:
 	virtual int shutdown(void);
 };
 
+// The out-of-line texture binder the screen filters call; DXWrapper::Set_Texture is its inline sibling.
+void BFME2Set_Texture(unsigned stage, const TextureAsset &texture);
+
 class W3DShaderManager
 {
 public:
