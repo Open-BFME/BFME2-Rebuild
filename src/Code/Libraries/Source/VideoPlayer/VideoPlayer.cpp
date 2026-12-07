@@ -43,8 +43,38 @@ void VideoPlayer::closeAllStreams()
 }
 
 // FUNCTION: BFME2 0x006891E0 size=72 name=?bfmeDropUC@BfmeSubUC@@QAEXPAVBfmeThingUC@@@Z evidence=N:ledger
+void VideoPlayer::remove(VideoStreamInterface *streamToRemove)
+{
+	VideoStreamInterface *last = 0;
+	VideoStreamInterface *stream = firstStream();
+
+	while (stream != 0 && stream != streamToRemove)
+	{
+		last = stream;
+		stream = stream->next();
+	}
+
+	if (stream)
+	{
+		if (last)
+			last->m_next = stream->m_next;
+		else
+			s_firstStream = stream->m_next;
+	}
+}
 
 // FUNCTION: BFME2 0x00689230 size=38 name=?bfmeLinkEQB@@YGPAUBfmeNodeEQB@@PAU1@@Z evidence=N:ledger
+VideoStreamInterface * __stdcall VideoPlayer::addStream(VideoStreamInterface *stream)
+{
+	for (VideoStreamInterface *open = s_firstStream; open != 0; open = open->m_next)
+	{
+		if (open == stream)
+			return stream;
+	}
+	stream->m_next = s_firstStream;
+	s_firstStream = stream;
+	return stream;
+}
 
 // FUNCTION: BFME2 0x006893D0 size=34 name=?Rva0081C5C0Count@@YAHXZ evidence=?:placeholder
 int VideoPlayer::getNumVideos()
