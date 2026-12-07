@@ -5,9 +5,16 @@
 #include "Common/ArmorSetType.h"
 #include "GameLogic/Module/UpgradeModule.h"
 
+class INI;
+class MultiIniFieldParse;
+
 class ArmorUpgradeModuleData : public UpgradeModuleData
 {
 public:
+	ArmorUpgradeModuleData() throw();
+	static void buildFieldParse(MultiIniFieldParse &p);
+	static ModuleData *friend_newModuleData(INI *ini);
+
 	Bool m_killArmorUpgrade;
 	Bool m_ignoreArmorUpgrade;
 	ArmorSetType m_armorSetType;
