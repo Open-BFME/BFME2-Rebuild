@@ -9,6 +9,7 @@
 #include "Common/GameType.h"
 #include <vector>
 #include "Common/AsciiString.h"
+#include "GameLogic/ExperienceLevel.h"
 
 class ExperienceTracker;
 class ExperienceLevelList;
@@ -20,16 +21,19 @@ struct ExperienceLevelNode;
 struct ExperienceLevelHandle
 {
 	ExperienceLevelList *m_list;
-	ExperienceLevelNode *m_node;
+	ExperienceLevelList::iterator m_node;
 
 	ExperienceLevelHandle() {}
 	ExperienceLevelHandle(const ExperienceLevelHandle &other) : m_list(other.m_list), m_node(other.m_node) {}
+	ExperienceLevelHandle(ExperienceLevelList *list, ExperienceLevelList::iterator iter) : m_list(list), m_node(iter) {}
+	explicit ExperienceLevelHandle(ExperienceLevelList *list) : m_list(list) {}
 };
 
 class ExperienceLevelStore
 {
 public:
-	ExperienceLevelHandle FindCurrentLevel(const ExperienceTracker *tracker) const;
+	ExperienceLevelHandle FindCurrentLevel(const ExperienceTracker *tracker) const;	// 0x00288D2F
+	ExperienceLevelHandle GetNextLevel(ExperienceLevelHandle handle) const;	// 0x00288ABC
 	ExperienceScalarTable *FindExperienceScalarTableByName(const AsciiString &name) const;	// 0x00288AF2
 	ExperienceLevelList *FindExperienceLevelList(const ExperienceTracker *tracker) const;	// 0x00288C34
 	// The level after the one with this key in the list, or NULL.
