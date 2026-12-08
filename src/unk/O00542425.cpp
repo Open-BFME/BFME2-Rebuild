@@ -6,12 +6,44 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/XmlNameSlotList.h"
 
+#include <ctype.h>
 #include <string.h>
 
 // FUNCTION: BFME2 0x005423F0 size=53 name=?rva005423F0@XmlNameSlotList@@QAEPADPAD@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-callers
+// Skips whitespace, keeping the line number and line start current.
+char *XmlNameSlotList::rva005423F0(char *text)
+{
+    for (; *text != '\0' && isspace(*text); ++text)
+    {
+        if (*text == '\n')
+        {
+            ++m_line;
+            m_lineStart = text + 1;
+        }
+    }
+    return text;
+}
+
 // FUNCTION: BFME2 0x00542425 size=36 name=?skipIdentifier@@YAPADPAD@Z evidence=N:ledger tier=B hypothesis:name:invented
+static char *skipIdentifier(char *text)
+{
+    while (*text != '\0' && (isalnum(*text) || *text == '_'))
+    {
+        ++text;
+    }
+    return text;
+}
 
 // FUNCTION: BFME2 0x00542449 size=16 name=?findChar@@YAPADPADD@Z evidence=N:ledger tier=B hypothesis:K
+static char *findChar(char *text, char ch)
+{
+    char current;
+    while ((current = *text) != '\0' && current != ch)
+    {
+        ++text;
+    }
+    return text;
+}
 
 // FUNCTION: BFME2 0x00542459 size=107 name=?bfmeFailEAN@BfmeLexEAN@@QAEHH@Z evidence=N:ledger tier=B hypothesis:K
 int BfmeLexEAN::bfmeFailEAN(int result)
@@ -37,11 +69,154 @@ int BfmeLexEAN::bfmeFailEAN(int result)
     m_cursor = 0;
     m_line = 0;
     m_lineStart = 0;
-    m_start = 0;
+    m_depth = 0;
     return result;
 }
 
 // FUNCTION: BFME2 0x005424C4 size=535 name=?scanElement@XmlNameSlotList@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
+// Reads one tag from its opening bracket. Returns 1 for a start tag, 2 for an
+// end tag and -1 on malformed text.
+int XmlNameSlotList::scanElement()
+{
+    int result = 1;
+    m_cursor = rva005423F0(m_cursor) + 1;
+    m_closing = false;
+    if (*m_cursor == '\0')
+    {
+        return bfmeFailEAN(-1);
+    }
+    if (*m_cursor == '/')
+    {
+        result = 2;
+        ++m_cursor;
+        if (*m_cursor == '\0')
+        {
+            return bfmeFailEAN(-1);
+        }
+    }
+    m_cursor = rva005423F0(m_cursor);
+    if (*m_cursor == '\0')
+    {
+        return bfmeFailEAN(-1);
+    }
+
+    m_text = m_cursor;
+    char *textEnd = skipIdentifier(m_cursor);
+    m_cursor = textEnd;
+    if (*m_cursor == '\0')
+    {
+        return bfmeFailEAN(-1);
+    }
+    m_cursor = rva005423F0(m_cursor);
+    if (*m_cursor == '\0')
+    {
+        return bfmeFailEAN(-1);
+    }
+
+    m_slotCount = 0;
+    if (result == 1)
+    {
+        while (isalnum(*m_cursor))
+        {
+            char *tag = m_cursor;
+            char *tagEnd = skipIdentifier(m_cursor);
+            m_cursor = tagEnd;
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+            m_cursor = rva005423F0(m_cursor);
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+            if (*m_cursor != '=')
+            {
+                return bfmeFailEAN(-1);
+            }
+            ++m_cursor;
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+            m_cursor = rva005423F0(m_cursor);
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+
+            char quote = *m_cursor;
+            if (quote != '"' && quote != '\'')
+            {
+                return bfmeFailEAN(-1);
+            }
+            ++m_cursor;
+            char *name = m_cursor;
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+            char *nameEnd = findChar(m_cursor, quote);
+            m_cursor = nameEnd;
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+            ++m_cursor;
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+            m_cursor = rva005423F0(m_cursor);
+            if (*m_cursor == '\0')
+            {
+                return bfmeFailEAN(-1);
+            }
+
+            if (m_slotCount < 4)
+            {
+                char saved = *tagEnd;
+                *tagEnd = '\0';
+                strncpy(m_slots[m_slotCount].tag, tag, sizeof(m_slots[m_slotCount].tag) - 1);
+                m_slots[m_slotCount].tag[sizeof(m_slots[m_slotCount].tag) - 1] = '\0';
+                *tagEnd = saved;
+
+                saved = *nameEnd;
+                *nameEnd = '\0';
+                strncpy(m_slots[m_slotCount].name, name, sizeof(m_slots[m_slotCount].name) - 1);
+                m_slots[m_slotCount].name[sizeof(m_slots[m_slotCount].name) - 1] = '\0';
+                *nameEnd = saved;
+                ++m_slotCount;
+            }
+        }
+    }
+
+    if (*m_cursor == '/')
+    {
+        m_closing = true;
+    }
+    else
+    {
+        if (*m_cursor != '>')
+        {
+            return bfmeFailEAN(-1);
+        }
+        ++m_cursor;
+    }
+
+    m_patchPos = textEnd;
+    m_patchChar = *textEnd;
+    *textEnd = '\0';
+    if (result == 1)
+    {
+        ++m_depth;
+    }
+    else
+    {
+        --m_depth;
+    }
+    return result;
+}
 
 // FUNCTION: BFME2 0x005426DB size=96 name=?rva005426DB@Rva005426DB@@QAE_NPAE@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -50,6 +225,16 @@ int BfmeLexEAN::bfmeFailEAN(int result)
 // FUNCTION: BFME2 0x00542791 size=96 name=?bfmeScanEAN@BfmeLexEAN@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005427F1 size=21 name=?rva005427F1@Rva005427F1@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+// Puts back the character that ended the element name.
+void XmlNameSlotList::rva005427F1()
+{
+    if (m_patchPos != 0)
+    {
+        *m_patchPos = m_patchChar;
+        m_patchPos = 0;
+        m_patchChar = '\0';
+    }
+}
 
 // FUNCTION: BFME2 0x00542806 size=116 name=?rva00542806@Rva00542806@@QAEPAV1@PADHH@Z evidence=?:placeholder tier=B hypothesis:K
 
