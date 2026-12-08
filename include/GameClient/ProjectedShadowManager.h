@@ -36,10 +36,12 @@ public:
 	void setTimeOfDay(TimeOfDay tod);
 	Vector3 &getLightPosWorld(int lightIndex);	// &m_lightPosWorld[lightIndex]
 
+	UnsignedInt getShadowColor() const { return m_shadowColor; }
 	UnsignedInt getStencilShadowMask() const { return m_stencilShadowMask; }
 
 protected:
-	unsigned char m_unk00[8];
+	unsigned char m_unk00[4];
+	UnsignedInt m_shadowColor;
 	UnsignedInt m_stencilShadowMask;
 	Vector3 m_lightPosWorld[1];		// +0x0C one entry per light (the count is not read by the rows written)
 };
