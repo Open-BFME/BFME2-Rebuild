@@ -880,6 +880,12 @@ void W3DProjectedShadowManager::queueDualDecal(W3DDualProjectedShadow *shadow)
 // FUNCTION: BFME2 0x0010C6C4 size=193 name=?bfmeOne928F@BfmeThing928F@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0010C80A size=27 name=?bfmeGo928F@BfmeThing928F@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DProjectedShadowManager::reset()
+{
+	deleteAllShadows();
+	freePooledShadows();
+	m_shadowTextureManager->freeAllTextures();
+}
 
 // FUNCTION: BFME2 0x0010C841 size=4656 name=?rva0010C841@W3DProjectedShadowManager@@QAEXPAUShadowRenderEntry10DF33@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
