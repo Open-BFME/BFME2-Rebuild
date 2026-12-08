@@ -6,6 +6,9 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z
 #include "GameClient/ProjectedShadowManager.h"
+#include "Common/GlobalData.h"
+
+#define SUN_DISTANCE_FROM_GROUND 10000000.0f
 
 // The W3D shadow manager singleton (retail VA 0x00DE5DFC).
 W3DShadowManager *TheW3DShadowManager = 0;
@@ -41,6 +44,17 @@ Vector3 &W3DShadowManager::getLightPosWorld(int lightIndex)
 // FUNCTION: BFME2 0x0009A587 size=198 name=?setLightPosition@W3DGameClientShadowShim@@QAEXHMMM@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0009A64D size=195 name=?setTimeOfDay@W3DGameClientShadowShim@@QAEXW4TimeOfDay@@@Z evidence=N:ledger tier=B hypothesis:Z
+void W3DGameClientShadowShim::setTimeOfDay(TimeOfDay tod)
+{
+	const GlobalData::TerrainLighting *light = &TheWritableGlobalData->m_terrainObjectsLighting[tod][0];
+
+	Vector3 lightRay(-light->lightPos.x, -light->lightPos.y, -light->lightPos.z);
+
+	lightRay.Normalize();
+	lightRay *= SUN_DISTANCE_FROM_GROUND;
+
+	setLightPosition(0, lightRay.X, lightRay.Y, lightRay.Z);
+}
 
 // FUNCTION: BFME2 0x0009A710 size=451 name=??0W3DShadowManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 
