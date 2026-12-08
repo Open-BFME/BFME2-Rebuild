@@ -20,13 +20,16 @@
 #include "GameClient/AptCallbackHost.h"
 #include "Common/AsciiString.h"
 
+class UnicodeString;
+
 // A system message argument: a plain value, the control window a gadget
-// message came from, or for the focus and window queries the address the
-// handler answers through.
+// message came from, the text a set-label message carries, or for the focus
+// and window queries the address the handler answers through.
 union WindowMsgReply
 {
 	unsigned int data;
 	GameWindow *control;
+	const UnicodeString *text;
 	bool *takesFocus;
 	GameWindow **window;
 };

@@ -1,5 +1,6 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "GameClient/GadgetRadioButton.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WinInstanceData.h"
@@ -15,10 +16,9 @@ void doRadioUnselect(GameWindow *window, Int group, Int screen, GameWindow *exce
 	// A radio button of the same group and screen, other than the exception, is deselected.
 	if (window != except && (window->winGetStyle() & 0x2))
 	{
-		// The radio button gadget's user data: screen at +0, group at +4.
-		Int *radioData = (Int *)window->winGetUserData();
+		RadioButtonData *radioData = getRadioButtonData(window);
 
-		if (radioData[1] == group && radioData[0] == screen)
+		if (radioData->m_group == group && radioData->m_unk0x00 == screen)
 		{
 			WinInstanceData *instData = window->winGetInstanceData();
 
