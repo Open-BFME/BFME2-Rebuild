@@ -232,8 +232,8 @@ HAnimComboClass::HAnimComboClass(int num_animations)
 
 
 // FUNCTION: BFME2 0x00196CA0 size=1173 name=?Normalize_Weights@HAnimComboClass@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
-// WWMath::Fabs, forced inline as Zero Hour has it: the header's plain inline would leave a second copy in this file.
-static WWINLINE float Fabs(float val)
+// WWMath::Fabs, file-local: the header's inline would leave a second copy in this file.
+static inline float Fabs(float val)
 {
 	FloatBits value;
 	value.number = val;
