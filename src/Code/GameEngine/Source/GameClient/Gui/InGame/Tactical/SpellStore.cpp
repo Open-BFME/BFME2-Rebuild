@@ -1,7 +1,9 @@
 // cl: /O1
 #include <string.h>
 #include <stdlib.h>
+#include "Common/Xfer.h"
 #include "GameClient/AptSpellStore.h"
+#include "GameClient/SpellStore.h"
 #include "GameClient/InGameUI.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/Player.h"
@@ -22,6 +24,14 @@ extern AptSpellStore *g_Va00A03314;
 // FUNCTION: BFME2 0x0043C712 size=6 name=?name@Rva0043C712Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0043C718 size=60 name=?xfer@SpellStore@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
+void SpellStore::xfer(Xfer *xfer)
+{
+	if (xfer->IsCRC())
+		return;
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_opened;
+}
 
 // FUNCTION: BFME2 0x0043C754 size=30 name=?rva0043C754@Rva0043D16F@@UAEXPAVCreateAHeroData@@PA_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
