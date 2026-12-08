@@ -118,6 +118,12 @@ Image::Image()
 }
 
 // FUNCTION: BFME2 0x002D905E size=47 name=?bfmeSetTexture@Image@@QAEXABVBfmeMapPictureTexture@@@Z evidence=N:ledger tier=B hypothesis:K
+void Image::bfmeSetTexture(const RefCountPtr<TextureClass> &texture)
+{
+	if (!m_texture)
+		m_texture = new RefCountPtr<TextureClass>;
+	*m_texture = texture;
+}
 
 // FUNCTION: BFME2 0x002D908D size=249 name=?load@ImageCollection@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
