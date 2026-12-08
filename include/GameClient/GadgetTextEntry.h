@@ -49,7 +49,7 @@ inline GadgetTextEntryData *getTextEntryData(GameWindow *window) { return (Gadge
 
 void GadgetTextEntrySetText(GameWindow *, UnicodeString);	// 0x002C17EB
 class BfmeKeyLC;
-void GadgetTextEntrySetMaxChars(BfmeKeyLC *, unsigned short);	// 0x00433D07 (the map's spelling)
+void GadgetTextEntrySetMaxChars(GameWindow *, unsigned short);	// 0x00433D07
 void GadgetTextEntrySetValidationFlags(GameWindow *, int);	// 0x0032060D
 void GadgetTextEntrySetFont(GameWindow *, GameFont *);	// 0x00320641
 void GadgetTextEntrySetCursorPosition(GameWindow *, unsigned int);	// 0x00320737

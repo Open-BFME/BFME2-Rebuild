@@ -4,10 +4,20 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameClient/AptPlayer.h"
 #include "GameClient/AptSaveLoad.h"
+#include "GameClient/GadgetTextEntry.h"
 // FUNCTION: BFME2 0x00433C75 size=125 name=?Rva00433C75@@YAXABVAsciiString@@_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00433CF2 size=8 name=?enable@Rva00433CF2ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00433CFA size=13 name=?set@Rva00433CFADwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00433D07 size=27 name=?GadgetTextEntrySetMaxChars@@YAXPAVGameWindow@@G@Z evidence=X:map request (no_map_row, vtable split, 1 refs) tier=B hypothesis:mm1-gap-unit
+void GadgetTextEntrySetMaxChars(GameWindow *window, unsigned short count)
+{
+	if (window)
+	{
+		GadgetTextEntryData *data = getTextEntryData(window);
+		if (data)
+			data->m_maxTextLen = count;
+	}
+}
 // FUNCTION: BFME2 0x00433D22 size=5 name=?enable@Rva00433D22OneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00433D27 size=21 name=?Rva00433D27Enable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void Rva00433D27Enable()

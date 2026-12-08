@@ -168,7 +168,7 @@ void AptScoreScreen::InitGadgets(const char *name, void *argument, GameWindow *w
 	{
 		m_renameEntry = window;
 		GadgetTextEntrySetText(window, UnicodeString::TheEmptyString);
-		GadgetTextEntrySetMaxChars((BfmeKeyLC *)window, 20);
+		GadgetTextEntrySetMaxChars(window, 20);
 	}
 }
 
