@@ -1,9 +1,12 @@
 // cl: /O1
 // stlport46
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <math.h>
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
+#include "Common/Player.h"
 #include "Common/PlayerList.h"
+#include "Common/Radar.h"
 #include "Common/AsciiString.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/GadgetSlider.h"
@@ -53,6 +56,25 @@ void W3DCameoMovieDraw(GameWindow *window, WinInstanceData *instData)
 }
 
 // FUNCTION: BFME2 0x0009DCEE size=248 name=?W3DLeftHUDDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:Z
+void W3DLeftHUDDraw(GameWindow *window, WinInstanceData *instData)
+{
+	Player *player = ThePlayerList->getLocalPlayer();
+	VideoBuffer *video = TheInGameUI->videoBuffer();
+	if (video)
+	{
+		ICoord2D pos, size;
+		window->winGetScreenPosition(&pos.x, &pos.y);
+		window->winGetSize(&size.x, &size.y);
+		TheDisplay->drawVideoBuffer(video, (float)pos.x, (float)pos.y, (float)(pos.x + size.x), (float)(pos.y + size.y), -1);
+	}
+	else if (TheRadar->isRadarForced() || (TheRadar->isRadarHidden() == false && player->hasRadar()))
+	{
+		ICoord2D pos, size;
+		window->winGetScreenPosition(&pos.x, &pos.y);
+		window->winGetSize(&size.x, &size.y);
+		TheRadar->draw(pos.x + 1, pos.y + 1, size.x - 2, size.y - 2, -1);
+	}
+}
 
 // FUNCTION: BFME2 0x0009DDE6 size=27 name=?W3DRightHUDDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:Z
 
