@@ -79,6 +79,12 @@
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
 #include "GameLogic/Module/UnpauseSpecialPowerUpgrade.h"
 
+// Zero Hour's BitFlags::anyIntersectionWith: the other mask is evaluated first and tests this one.
+static inline Bool anyIntersectionWith(const DisabledMaskType &mask, const DisabledMaskType &that)
+{
+	return that.test(&mask);
+}
+
 // setDisabled 0x00291C9B disables until this frame.
 enum { FOREVER = 0x3FFFFFFF };
 // healCompletely 0x0028FF9E heals by this amount (float 0x00BFBC84).
@@ -1775,12 +1781,8 @@ void Object::doSpecialPower(const SpecialPowerTemplate *spt, UnsignedInt command
 	{
 		static NameKeyType key_AutoAbilityBehavior = TheNameKeyGenerator->nameToKey("AutoAbilityBehavior");
 		UpdateModule *autoAbility = findUpdateModule(key_AutoAbilityBehavior);
-		if (isDisabled())
-		{
-			DisabledMaskType processed = autoAbility->getDisabledTypesToProcess();
-			if (!processed.test(&m_disabledMask))
-				return;
-		}
+		if (isDisabled() && !anyIntersectionWith(m_disabledMask, autoAbility->getDisabledTypesToProcess()))
+			return;
 	}
 	else if (isDisabled())
 		return;
