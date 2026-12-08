@@ -804,6 +804,10 @@ Bool GlobalData::attemptReload(Bool *needsRestart)
 // FUNCTION: BFME2 0x0023631C size=5034 name=??0GlobalData@@QAE@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x002376C6 size=6 name=?vslot06@GlobalData@@UAEHXZ evidence=N:ledger
+const FieldParse *GlobalData::getFieldParse() const
+{
+	return s_fieldParseTable;
+}
 
 // FUNCTION: BFME2 0x002376CC size=927 name=??1GlobalData@@UAE@XZ evidence=N:ledger
 
