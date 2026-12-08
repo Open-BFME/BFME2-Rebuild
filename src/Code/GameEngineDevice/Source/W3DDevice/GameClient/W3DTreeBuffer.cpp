@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:cohesion
 #include "GameClient/W3DPropBuffer.h"
 #include "GameLogic/PartitionManager.h"
+#include "WW3D2/HLodClass.h"
 #include "WW3D2/RenderObjClass.h"
 #include "WWMath/Matrix3D.h"
 // FUNCTION: BFME2 0x000EA1DB size=24 name=?Rva000EA1DBTopple@@YAXPAVRva000EA1DBTarget@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -160,6 +161,26 @@ Bool W3DPropBuffer::updatePropPosition(Int id, const Coord3D &location, Real ang
 // FUNCTION: BFME2 0x000EE452 size=976 name=?drawProps@W3DPropBuffer@@QAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000EE822 size=223 name=?addPropType@W3DPropBuffer@@QAEHABVAsciiString@@_N@Z evidence=N:ledger tier=A
+Int W3DPropBuffer::addPropType(const AsciiString &modelName, Bool distanceFog)
+{
+	if (m_numPropTypes >= MAX_TYPES) {
+		return 0;
+	}
+
+	m_propTypes[m_numPropTypes].m_robj = Create_Render_Obj(modelName.str());
+	if (m_propTypes[m_numPropTypes].m_robj == 0) {
+		return -1;
+	}
+	if (!distanceFog) {
+		m_propTypes[m_numPropTypes].m_robj->_bfme_unk_bd = false;
+	}
+	m_propTypes[m_numPropTypes].m_robjName = modelName;
+
+	SphereClass bounds = m_propTypes[m_numPropTypes].m_robj->Get_Bounding_Sphere();
+	m_propTypes[m_numPropTypes].m_bounds = bounds;
+	m_numPropTypes++;
+	return m_numPropTypes - 1;
+}
 
 // FUNCTION: BFME2 0x000EE901 size=758 name=?xfer@W3DPropBuffer@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
