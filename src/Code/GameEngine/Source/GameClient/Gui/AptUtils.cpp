@@ -9,6 +9,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "Common/AsciiString.h"
+#include "Common/CallbackImpl.h"
 #include "Common/AptImageMode.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/Mouse.h"
@@ -229,6 +230,10 @@ void Rva004129DF(const Coord2D *position, const Coord2D *size, const char *name,
 }
 
 // FUNCTION: BFME2 0x00412A3C size=21 name=?bfmeGoCN@BfmeThingCN@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:K
+void CallbackImpl::invoke(Int first, Int second, Int third)
+{
+	m_function(first, second, third);
+}
 
 // FUNCTION: BFME2 0x00412A51 size=162 name=?PlaySound@@YAXPBD@Z evidence=N:ledger tier=B hypothesis:K
 void PlaySound(const char *name)
