@@ -11,6 +11,12 @@
 #include "Common/GlobalData.h"
 #include "GameClient/WorldHeightMap.h"
 #include "Common/TerrainType.h"
+#include "Common/DataChunk.h"
+#include "Common/Dict.h"
+#include "Common/StaticNameKey.h"
+
+extern Dict TheWorldDict;
+extern const StaticNameKey TheKey_weather;
 // FUNCTION: BFME2 0x000ABD00 size=25 name=?rva000ABD00@Rva000ABD00@@QAEHI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD19 size=54 name=?rva000ABD19@Rva000ABD19@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -22,6 +28,16 @@
 // FUNCTION: BFME2 0x000ABD70 size=42 name=?Rva000ABD70Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD9A size=112 name=?ParseWorldDictDataChunk@WorldHeightMap@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:K
+bool WorldHeightMap::ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	Dict d = file.readDict();
+	TheWorldDict = d;
+	Bool exists;
+	Int theWeather = TheWorldDict.getInt(TheKey_weather.key(), &exists);
+	if (exists)
+		TheWritableGlobalData->m_weather = theWeather;
+	return true;
+}
 
 // FUNCTION: BFME2 0x000ABE0A size=150 name=?countTiles@WorldHeightMap@@SAHPAVInputStream@@PA_N@Z evidence=N:ledger tier=B hypothesis:K
 Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
