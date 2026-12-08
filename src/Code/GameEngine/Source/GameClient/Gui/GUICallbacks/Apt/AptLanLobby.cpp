@@ -326,6 +326,37 @@ int AptLanLobby::rva00444826(int message, unsigned int data1, unsigned int data2
 // FUNCTION: BFME2 0x00444AC3 size=205 name=?MpOwnerSelectHandicap@AptLanLobby@@QAE_NPAVGameSlot@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00444B90 size=276 name=?MpOwnerSelectPlayer@AptLanLobby@@QAE_NPAVGameSlot@@W4SlotState@@H@Z evidence=N:ledger tier=A
+bool AptLanLobby::MpOwnerSelectPlayer(GameSlot *slot, SlotState state, const UnicodeString &)
+{
+	if (!TheLAN)
+		return false;
+	LANGameInfo *game = TheLAN->GetMyGame();
+	if (!game)
+		return false;
+
+	GameSlotConnectInfo info;
+	if (slot->m_state == SLOT_PLAYER)
+	{
+		UnicodeString playerName = slot->getName();
+		info.m_ip = 0;
+		info.m_port = 0;
+		slot->setState(state, UnicodeString::TheEmptyString, &info);
+		game->resetAccepted();
+		TheLAN->OnPlayerLeave(playerName);
+	}
+	else if (slot->m_state != state)
+	{
+		bool wasAI = slot->isAI();
+		info.m_ip = 0;
+		info.m_port = 0;
+		slot->setState(state, UnicodeString::TheEmptyString, &info);
+		if (slot->isAI() ^ wasAI)
+			game->resetAccepted();
+		BfmeNetAddress address;
+		TheLAN->RequestGameOptionsPacked(true, &address);
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00444CA4 size=215 name=?MpOwnerSelectStartPosition@AptLanLobby@@QAE_NPAVGameSlot@@H@Z evidence=N:ledger tier=A
 
