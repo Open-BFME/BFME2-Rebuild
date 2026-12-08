@@ -55,6 +55,8 @@ protected:
 
 class MeshGeometryClass : public RefCountClass, public MultiListObjectClass
 {
+	friend class W3DShadowGeometry;
+
 public:
 	MeshGeometryClass(void);								// 0x00168F30
 	MeshGeometryClass(const MeshGeometryClass &that);					// 0x0016A230
