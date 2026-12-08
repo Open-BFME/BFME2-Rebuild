@@ -40,7 +40,7 @@ public:
 	// +0x298 the pending buddy invite and the message box shown for it
 	struct PendingInvite
 	{
-		Rva004160BEInfo m_info;						// +0x00
+		BuddyInviteGameInfo m_info;						// +0x00
 		int m_messageBox;							// +0x18 (0x005170CD closes the message box while it is set)
 
 		void clear();								// 0x00516FA0
