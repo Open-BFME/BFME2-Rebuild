@@ -35,6 +35,8 @@ public:
 	void rva0008EEF0(float, float, float, float, float, int);
 	void takeScreenShot(const char *);																// 0x00049B3A
 	void updateAverageFPS();																		// 0x000437A1
+	void rva0004387E();
+	void rva000438CB();
 	void drawAnimStats();																			// 0x00043BF9
 	void drawSkirmishAIStats();																		// 0x0004A1B8
 
@@ -62,7 +64,7 @@ public:
 	virtual void drawOpenRect(float, float, float, float, float, unsigned int);
 	virtual void drawFillRect(float, float, float, float, unsigned int);
 	virtual void slot58();
-	virtual void slot59();
+	virtual void drawRectClock(float, float, float, float, float, unsigned int);
 	virtual void slot60();
 	virtual void slot61();
 	virtual void drawImage(const Image *, float, float, float, float, unsigned int, int);
@@ -86,6 +88,11 @@ public:
 	virtual Render2DClass *slot95();
 	virtual void slot96();
 	virtual void slot99(int);
+
+protected:
+	void drawCurrentDebugDisplay();
+
+public:
 
 	// The members W3DDisplay adds after Display's 0x144 bytes (retail constructor 0x00049DEA, destructor 0x00049FCB, drawAnimStats
 	// 0x00043BF9, drawLine 0x00044928; names are Zero Hour's where its W3DDisplay has the member):
