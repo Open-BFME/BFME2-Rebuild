@@ -13,6 +13,7 @@
 #include "Common/Coord3D.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
+#include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/Matrix3D.h"
 #include "Lib/trig.h"
@@ -41,6 +42,7 @@ static const Real LAYER_Z_CLOSE_ENOUGH_F = 10.0f;
 // Enough damage to kill anything.
 static const Real HUGE_DAMAGE_AMOUNT = 999999.0f;
 #define PI 3.14159265359f	// a literal, so the shared constant is read
+enum { TRI_RAYCAST_FLAG_HIT_EDGE = 0x01 };	// Zero Hour's tri.h: the test point lies on an edge of the triangle
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
@@ -365,6 +367,114 @@ void TerrainLogic::changeWaterHeightOverTime(const WaterHandle *water, Real fina
 // FUNCTION: BFME2 0x0027E79E size=683 name=?rva0027E79E@Rva0027E79E@@QAEXPAVCoord3D@@MPAVRva0027D35F@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0027EAFC size=704 name=?Point_In_Triangle_2D@@YA_NABVVector3@@000HHAAE@Z evidence=N:ledger tier=A
+Bool Point_In_Triangle_2D(const Vector3 &tri_point0, const Vector3 &tri_point1,
+	const Vector3 &tri_point2, const Vector3 &test_point, Int axis_1, Int axis_2,
+	UnsignedByte &flags)
+{
+	// The function is based on checking signs of determinants, or in a more visually intuitive
+	// sense, checking on which side of a line a point lies. For example, if the points run in
+	// counter-clockwise order, the interior of the triangle is the intersection of the three
+	// half-planes to the left of the directed infinite lines along P0 to P1, P1 to P2, P2 to P0.
+	// Therefore the test point is in the triangle iff it is to the left of all three lines (if
+	// the points are in clockwise order, we check if it is to the right of the lines).
+	Vector2 p0p1(tri_point1[axis_1] - tri_point0[axis_1], tri_point1[axis_2] - tri_point0[axis_2]);
+	Vector2 p1p2(tri_point2[axis_1] - tri_point1[axis_1], tri_point2[axis_2] - tri_point1[axis_2]);
+	Vector2 p2p0(tri_point0[axis_1] - tri_point2[axis_1], tri_point0[axis_2] - tri_point2[axis_2]);
+
+	// Check which side P2 is relative to P0P1. The sign of this test must equal the sign of all
+	// three tests between the lines and the test point for the test point to be inside the
+	// triangle. (this test will also tell us if the three points are colinear - if the triangle
+	// is degenerate).
+	Vector2 p0p2(tri_point2[axis_1] - tri_point0[axis_1], tri_point2[axis_2] - tri_point0[axis_2]);
+	Real p0p1p2 = Vector2::Perp_Dot_Product(p0p1, p0p2);
+	if (p0p1p2 != 0.0f) {
+
+		// The triangle is not degenerate - test three sides
+		Real side_factor = p0p1p2 > 0.0f ? 1.0f : -1.0f;
+		Real factors[3];
+
+		// Now perform tests
+		Vector2 p0pT(test_point[axis_1] - tri_point0[axis_1], test_point[axis_2] - tri_point0[axis_2]);
+		factors[0] = Vector2::Perp_Dot_Product(p0p1, p0pT);
+		if (factors[0] * side_factor < 0.0f) {
+			return false;
+		}
+		Vector2 p1pT(test_point[axis_1] - tri_point1[axis_1], test_point[axis_2] - tri_point1[axis_2]);
+		factors[1] = Vector2::Perp_Dot_Product(p1p2, p1pT);
+		if (factors[1] * side_factor < 0.0f) {
+			return false;
+		}
+		Vector2 p2pT(test_point[axis_1] - tri_point2[axis_1], test_point[axis_2] - tri_point2[axis_2]);
+		factors[2] = Vector2::Perp_Dot_Product(p2p0, p2pT);
+		if (factors[2] * side_factor < 0.0f) {
+			return false;
+		}
+		if ((factors[0] == 0.0f) || (factors[1] == 0.0f) || (factors[2] == 0.0f)) flags |= TRI_RAYCAST_FLAG_HIT_EDGE;
+		return true;
+
+	} else {
+
+		// The triangle is degenerate. This should be a rare case, so it does not matter much if it
+		// is a little slower than the non-colinear case.
+
+		// Find the two outer points along the triangle's line ('start' and 'end' points)
+		Real p0p1dist2 = p0p1.Length2();
+		Real p1p2dist2 = p1p2.Length2();
+		Real p2p0dist2 = p1p2.Length2();
+		Real max_dist2;
+		Vector2 pSpE, pSpT;	// 'end' point, test point - both in 'start' points' frame
+		if (p0p1dist2 > p1p2dist2) {
+			if (p0p1dist2 > p2p0dist2) {
+				// points 0 and 1 are the 'outer' points. 0 is 'start' and 1 is 'end'.
+				pSpE = p0p1;
+				pSpT.Set(test_point[axis_1] - tri_point0[axis_1], test_point[axis_2] - tri_point0[axis_2]);
+				max_dist2 = p0p1dist2;
+			} else {
+				// points 0 and 2 are the 'outer' points. 2 is 'start' and 0 is 'end'.
+				pSpE = p2p0;
+				pSpT.Set(test_point[axis_1] - tri_point2[axis_1], test_point[axis_2] - tri_point2[axis_2]);
+				max_dist2 = p2p0dist2;
+			}
+		} else {
+			if (p1p2dist2 > p2p0dist2) {
+				// points 1 and 2 are the 'outer' points. 1 is 'start' and 2 is 'end'.
+				pSpE = p1p2;
+				pSpT.Set(test_point[axis_1] - tri_point1[axis_1], test_point[axis_2] - tri_point1[axis_2]);
+				max_dist2 = p1p2dist2;
+			} else {
+				// points 0 and 2 are the 'outer' points. 2 is 'start' and 0 is 'end'.
+				pSpE = p2p0;
+				pSpT.Set(test_point[axis_1] - tri_point2[axis_1], test_point[axis_2] - tri_point2[axis_2]);
+				max_dist2 = p2p0dist2;
+			}
+		}
+
+		if (max_dist2 != 0.0f) {
+			// Triangle is line segment, check if test point is colinear with it
+			if (Vector2::Perp_Dot_Product(pSpE, pSpT)) {
+				// Not colinear
+				return false;
+			} else {
+				// Colinear - is test point's distance from start and end <= segment length?
+				Vector2 pEpT = pSpT - pSpE;
+				if (pSpT.Length2() <= max_dist2 && pEpT.Length2() <= max_dist2) {
+					flags |= TRI_RAYCAST_FLAG_HIT_EDGE;
+					return true;
+				} else {
+					return false;
+				}
+			}
+		} else {
+			// All triangle points coincide, check if test point coincides with them
+			if (pSpT.Length2() == 0.0f) {
+				flags |= TRI_RAYCAST_FLAG_HIT_EDGE;
+				return true;
+			} else {
+				return false;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0027EDBC size=241 name=?createTower@Bridge@@QAEPAVObject@@PAVCoord3D@@W4BridgeTowerType@@PBVThingTemplate@@PAV2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Object *Bridge::createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge)
