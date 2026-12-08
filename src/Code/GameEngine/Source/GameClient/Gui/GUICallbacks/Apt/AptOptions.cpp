@@ -34,7 +34,7 @@ extern int g_Va00A04908;
 // FUNCTION: BFME2 0x00518246 size=21 name=?GadgetSliderGetPosition@@YAHPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 int GadgetSliderGetPosition(GameWindow *slider)
 {
-	SliderData *data = (SliderData *)slider->winGetUserData();
+	SliderData *data = getSliderData(slider);
 	if (data)
 		return data->m_position;
 	return -1;
