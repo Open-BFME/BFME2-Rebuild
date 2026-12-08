@@ -9,7 +9,9 @@
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/SupplyTruckAIInterface.h"
+#include "Common/DisabledTypes.h"
 #include "GameLogic/Module/BehaviorModule.h"
+#include "GameLogic/Module/SpawnBehaviorInterface.h"
 #include "GameLogic/Module/CollideModule.h"
 #include "GameLogic/Module/DockUpdate.h"
 #include "GameLogic/Module/SupplyWarehouseDockUpdate.h"
@@ -51,8 +53,9 @@ ActionManager::~ActionManager() {}
 // FUNCTION: BFME2 0x0041B8D2 size=70 name=?Rva0041B8D2Check@ActionManager@@QAEEPAVRva0041B8D2Obj@@0H@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0041B918 size=50 name=?bfmeContainedAttackVisitor@@YAXPAVObject@@PAX@Z evidence=N:ledger
-static void bfmeContainedAttackVisitor(Object *obj, ContainedAttackQuery *query)
+static void bfmeContainedAttackVisitor(Object *obj, void *userData)
 {
+	ContainedAttackQuery *query = static_cast<ContainedAttackQuery *>(userData);
 	// Horde members are not individual attackers.
 	if (obj->isProducedByHorde())
 		return;
@@ -327,7 +330,7 @@ CanAttackResult ActionManager::bfmeGetCanAttackContained(const Object *obj, cons
 	query.victim = victim;
 	query.commandSource = commandSource;
 	query.attackType = (AbleToAttackType)(attackType | 0x10);
-	obj->getContain()->iterateContained((ContainIterateFunc)bfmeContainedAttackVisitor, &query, 1);
+	obj->getContain()->iterateContained(bfmeContainedAttackVisitor, &query, 1);
 	return query.result;
 }
 
@@ -407,6 +410,41 @@ bool ActionManager::canPlayerGarrison(const Player *player, const Object *target
 // FUNCTION: BFME2 0x0041C5F6 size=217 name=?getEnterMessage@ActionManager@@QAE?AW4Type@GameMessage@@PBVObject@@PBVDrawableList@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0041C6CF size=205 name=?getCanAttackObject@ActionManager@@QAE?AW4CanAttackResult@@PBVObject@@0W4CommandSourceType@@W4AbleToAttackType@@@Z evidence=N:ledger
+CanAttackResult ActionManager::getCanAttackObject(const Object *obj, const Object *objectToAttack, CommandSourceType commandSource, AbleToAttackType attackType)
+{
+	if (!obj || !objectToAttack || obj->isEffectivelyDead() || objectToAttack->isEffectivelyDead() || objectToAttack == obj)
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	if (!obj->isAbleToAttack())
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	if (obj->isDisabledByType(DISABLED_PARALYZED) && (attackType == 0 || attackType == 0x10))
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	if (obj->isKindOf(KINDOF_STRUCTURE))
+	{
+		CanAttackResult result = bfmeGetCanAttackContained(obj, objectToAttack, commandSource, attackType);
+		if (result != ATTACKRESULT_NOT_POSSIBLE)
+			return result;
+	}
+
+	if (obj->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS))
+	{
+		SpawnBehaviorInterface *spawn = obj->getSpawnBehaviorInterface();
+		if (spawn)
+		{
+			Object *slave = spawn->getClosestSlave(objectToAttack->getPosition());
+			if (slave)
+			{
+				CanAttackResult result = slave->getAbleToAttackSpecificObject(attackType, objectToAttack, commandSource);
+				if (result != ATTACKRESULT_NOT_POSSIBLE)
+					return result;
+			}
+		}
+	}
+
+	return obj->getAbleToAttackSpecificObject(attackType, objectToAttack, commandSource);
+}
 
 // FUNCTION: BFME2 0x0041C79C size=464 name=?rva0041C79C@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@PAVCapturePowerView@@@Z evidence=?:placeholder
 
