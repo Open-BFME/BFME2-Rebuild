@@ -58,6 +58,29 @@ class Thing;
 class ModuleData;
 class Xfer;
 
+class ThingTemplate;
+
+// The wall hub interface (table at +0x20 of WallHubBehavior). The constructor registers it with
+// its object under the module data's Options (Object::getWallHubInterface); the template
+// getters look the module data's template names up in TheThingFactory.
+class WallHubBehaviorInterface
+{
+public:
+	virtual WallHubBehaviorInterface *getWallHubBehaviorInterface() = 0;
+	virtual const ThingTemplate *getSegmentTemplate(UnsignedInt index) = 0;	// SegmentTemplateName[index modulo count]
+	virtual const ThingTemplate *getHubCapTemplate() = 0;
+	virtual const ThingTemplate *getDefaultSegmentTemplate() = 0;
+	virtual const ThingTemplate *getCliffCapTemplate() = 0;
+	virtual const ThingTemplate *vslot5() = 0;	// returns NULL
+	virtual const ThingTemplate *vslot6() = 0;	// returns NULL
+	virtual const ThingTemplate *vslot7() = 0;	// returns NULL
+	virtual Int getCurrentWallType() = 0;
+	virtual void setCurrentWallType(Int type) = 0;
+	virtual void clearCurrentWallType() = 0;
+	virtual Real getBuilderRadius() = 0;
+	virtual Bool getMaxBuildoutDistance(Real *distance) = 0;	// false when MaxBuildoutDistance is unset
+};
+
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char WallHubBehavior_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
 

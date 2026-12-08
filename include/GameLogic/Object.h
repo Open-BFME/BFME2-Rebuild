@@ -80,6 +80,7 @@ class ProductionUpdateInterface;
 class Module;
 class ObjectSMCHelper;
 class FoundationAIUpdateInterface;
+class WallHubBehaviorInterface;
 class BloodthirstyUpdateInterface;
 class Player;
 class CommandButton;
@@ -327,6 +328,7 @@ public:
 	FoundationAIUpdateInterface *rva0028BCF4() const;							// 0x0028BCF4: the first slot-38 answer
 	void *rva0028BD17() const;							// 0x0028BD17: the first slot-32 answer
 	void *rva0028BD3A() const;							// 0x0028BD3A: the first slot-33 answer
+	WallHubBehaviorInterface *getWallHubInterface(UnsignedInt options);	// the wall hub registered under these Options; options 0 takes the first
 	Bool isSlaved() const;								// 0x0028C4ED (map: placeholder): any slaved-update interface
 	void setWeaponSetFlag(WeaponSetType);
 	// (WeaponSetSpecialAbilityUpdate 0x0049251D, HeroModeSpecialAbilityUpdate 0x00492231/0x0049226C, TeleportSpecialAbilityUpdate 0x00492DAB):
