@@ -32,6 +32,7 @@
 #include <string.h>
 #include "Common/Coord2D.h"
 #include "Common/IRegion2D.h"
+#include "Common/Xfer.h"
 #include "GameClient/TerrainRoadCollection.h"
 
 // The pathfinder's cell size.
@@ -45,6 +46,17 @@ static const Real HUGE_DAMAGE_AMOUNT = 999999.0f;
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
 extern Int TheNextWaypointID;	// the next ID a waypoint created without one takes
+void XferWaypointID(Xfer *xfer, Int *id);
+
+// The ID a saved game stores for a missing waypoint.
+static const Int NO_WAYPOINT_ID = 0x7FFFFFFF;
+
+// A loaded waypoint keeps the IDs of its links in the pointers until the whole list is loaded.
+static inline Waypoint *linkFromID(Int id)
+{
+	return (Waypoint *)id;
+}
+
 extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint list (TerrainLogic::getFirstWaypoint, slot 33, returns it)
 // FUNCTION: BFME2 0x0027C79C size=447 name=?isCellOnEnd@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
@@ -561,6 +573,95 @@ AsciiString Waypoint::getPathLabel3() const
 }
 
 // FUNCTION: BFME2 0x0027F5F7 size=651 name=?xfer@Waypoint@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void Waypoint::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 4);
+	*xfer == version;
+
+	XferWaypointID(xfer, &m_id);
+	*xfer == m_name;
+	*xfer == m_location;
+	if (version.m_minimum >= 2)
+		XferWaypointID(xfer, &TheNextWaypointID);
+
+	if (xfer->IsLoading())
+	{
+		Int numLinks;
+		*xfer == numLinks;
+
+		Int id;
+		Int i;
+		for (i = 0; i < numLinks; ++i)
+		{
+			XferWaypointID(xfer, &id);
+			if (i < 8)
+				m_links[i] = linkFromID(id);
+		}
+		for (; i < 8; ++i)
+			m_links[i] = linkFromID(NO_WAYPOINT_ID);
+
+		XferWaypointID(xfer, &id);
+		m_unk0x44 = linkFromID(id);
+		if (version.m_minimum >= 2)
+		{
+			XferWaypointID(xfer, &id);
+			m_owner = linkFromID(id);
+		}
+		else
+		{
+			m_owner = linkFromID(NO_WAYPOINT_ID);
+		}
+	}
+	else if (xfer->IsStoring())
+	{
+		Int i = 8;
+		*xfer == i;
+
+		Int id;
+		for (i = 0; i < 8; ++i)
+		{
+			if (m_links[i])
+				id = m_links[i]->getID();
+			else
+				id = NO_WAYPOINT_ID;
+			XferWaypointID(xfer, &id);
+		}
+
+		if (m_unk0x44)
+			id = m_unk0x44->getID();
+		else
+			id = NO_WAYPOINT_ID;
+		XferWaypointID(xfer, &id);
+		if (version.m_minimum >= 2)
+		{
+			id = m_owner ? m_owner->getID() : NO_WAYPOINT_ID;
+			XferWaypointID(xfer, &id);
+		}
+	}
+
+	*xfer == m_unk0x48;
+	*xfer == m_numLinks;
+	*xfer == m_pathLabel1;
+	*xfer == m_pathLabel2;
+	*xfer == m_pathLabel3;
+	*xfer == m_biDirectional;
+	xfer->XferRawBytes(&m_pathType, sizeof(m_pathType));
+	*xfer == m_unk0x64;
+	*xfer == m_unk0x68;
+	*xfer == m_unk0x88;
+	*xfer == m_unk0xA8;
+	*xfer == m_unk0xA9;
+	XferObjectID(xfer, &m_unk0xB0);
+	m_unk0x6C.xfer(xfer);
+	m_unk0x8C.xfer(xfer);
+	if (version.m_minimum >= 3)
+		*xfer == m_unk0xB4;
+	if (version.m_minimum >= 4)
+	{
+		m_unk0xBC.DoXfer(xfer);
+		*xfer == m_unk0xB8;
+	}
+}
 
 // FUNCTION: BFME2 0x0027F882 size=810 name=??0Bridge@@QAE@AAVRva0027C36A@@PAVDict@@ABVAsciiString@@PAVPolygonTrigger@@@Z evidence=N:ledger tier=A
 Bridge::Bridge(BridgeInfo &theInfo, Dict *props, const AsciiString &bridgeTemplateName, PolygonTrigger *trigger) :
@@ -845,7 +946,7 @@ AsciiString TerrainRoadType::getTowerObjectName(BridgeTowerType type)
 // FUNCTION: BFME2 0x002811CA size=19 name=?parseWaypointDataChunk@TerrainLogic@@KA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool TerrainLogic::parseWaypointDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
-	TerrainLogic *pThis = (TerrainLogic *)userData;
+	TerrainLogic *pThis = static_cast<TerrainLogic *>(userData);
 	return pThis->parseWaypointData(file, info, userData);
 }
 
@@ -1154,7 +1255,7 @@ Waypoint::Waypoint(UnsignedInt id, AsciiString name, const Coord3D *loc, AsciiSt
 	m_unk0xA8(false),
 	m_unk0xA9(true),
 	m_unk0xAC(0),
-	m_unk0xB0(0)
+	m_unk0xB0(INVALID_ID)
 {
 	m_unk0x6C.clear();
 	m_unk0x8C.clear();

@@ -16,6 +16,8 @@ public:
 		AsciiString label3, Bool biDirectional, Int pathType, AsciiString unk0x64);
 	virtual ~Waypoint();
 
+	void xfer(Xfer *xfer);
+
 	unsigned int getID() const { return m_id; }
 	void addLink(Waypoint *way);
 	Waypoint *getLink(Int index) const
@@ -28,7 +30,7 @@ public:
 	AsciiString getPathLabel2() const;
 	AsciiString getPathLabel3() const;
 
-	unsigned int m_id;
+	Int m_id;
 	AsciiString m_name;
 	Coord3D m_location;
 	Waypoint *m_prev;
@@ -58,8 +60,8 @@ public:
 	Bool m_unk0xA9;
 	unsigned char m_pad0xAA[2];
 	Int m_unk0xAC;
-	Int m_unk0xB0;
-	Int m_unk0xB4;
+	ObjectID m_unk0xB0;
+	UnsignedInt m_unk0xB4;
 	Bool m_unk0xB8;
 	unsigned char m_pad0xB9[3];
 	ObjectFilter m_unk0xBC;
