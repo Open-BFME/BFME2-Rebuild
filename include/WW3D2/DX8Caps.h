@@ -188,6 +188,7 @@ public:
 		return false;
 	}
 	bool Is_Valid_Display_Format(int width, int height, WW3DFormat format);		// 0x0012B330
+	bool Is_Fog_Allowed() const;
 
 private:
 	static VendorIdType Define_Vendor(unsigned vendor_id);						// 0x0012A640
