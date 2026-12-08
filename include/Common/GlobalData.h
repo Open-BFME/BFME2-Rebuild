@@ -303,7 +303,9 @@ public:
 	Bool m_shellMapOn;                                     // +0xAF0 ShellMapOn
 	Bool m_shellMapOffByCommandArgument;                   // +0xAF1 ShellMapOffByCommandArgument
 	Bool m_playIntro;                                      // +0xAF2 PlayIntro
-	unsigned char m_unk0xAF3[0x5];
+	unsigned char m_unk0xAF3;
+	Bool m_unk0xAF4;
+	unsigned char m_unk0xAF5[0x3];
 	Real m_keyboardScrollSpeedFactor;                      // +0xAF8 KeyboardScrollSpeedFactor
 	Real m_keyboardDefaultScrollSpeedFactor;               // +0xAFC KeyboardDefaultScrollSpeedFactor
 	Bool m_animateWindows;                                 // +0xB00 AnimateWindows; the flag Shell's animation calls test
