@@ -15,6 +15,7 @@ public:
 	Matrix4D &operator-=(const Matrix4D &rhs);
 	Matrix4D &operator*=(float scalar);
 	Matrix4D &operator/=(float scalar);
+	Matrix4D &Multiply(const Matrix4D &a, const Matrix4D &b);
 
 	float m[4][4];	// 0x00
 };
