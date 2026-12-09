@@ -260,6 +260,8 @@ public:
  void setFullyObscuredByShroud(Bool fullyObscured);			// 0x00278C29
  void markTransformChanged(UnsignedInt frame);				// 0x0028A7EC
  const Coord3D *getPosition() const;								// 0x002763E6
+ const Coord3D *rva00276470() const;							// the position interpolated linearly between the last two logic frames
+ void rva002775C9(Coord3D *pos);								// the health box anchor: the horde's answer, else the position raised by the template's offset and the geometry
  // Out of line: WeaponFireSpecialAbilityUpdate::startUnpacking (0x0049283E) calls it.
  const Matrix3D *getTransformMatrix() const;
  void setPosition(const Coord3D *pos);

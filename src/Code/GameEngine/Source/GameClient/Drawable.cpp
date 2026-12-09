@@ -1738,6 +1738,25 @@ const Coord3D *Drawable::getPosition() const
 }
 
 // FUNCTION: BFME2 0x00276470 size=202 name=?rva00276470@Rva00276470Drawable@@QBEPBVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+const Coord3D *Drawable::rva00276470() const
+{
+	Drawable *self = const_cast<Drawable *>(this);
+	if (m_object == NULL)
+		return &m_cachedPos;
+	if (m_unk0x43D[7] == 0)
+		self->updateInterpolationHistory(0);
+
+	Real t = TheGameEngine->m_clientFrameRatio;
+	const Coord3D &from = m_interpolation.m_position[1];
+	const Coord3D &to = m_interpolation.m_position[2];
+	if (from.x == to.x)
+		self->m_unk0x238.x = from.x;
+	else
+		self->m_unk0x238.x = (1.0f - t) * from.x + t * to.x;
+	self->m_unk0x238.y = (1.0f - t) * from.y + t * to.y;
+	self->m_unk0x238.z = (1.0f - t) * from.z + t * to.z;
+	return &m_unk0x238;
+}
 
 // FUNCTION: BFME2 0x0027653A size=53 name=?rva0027653A@Rva0027653A@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 UnicodeString Drawable::getCaptionText()
@@ -1819,6 +1838,22 @@ void Drawable::friend_clearSelected()
 // FUNCTION: BFME2 0x0027756D size=92 name=?rva0027756D@Drawable@@QAE?AVRva002390CB@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002775C9 size=160 name=?rva002775C9@Drawable@@QAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Drawable::rva002775C9(Coord3D *pos)
+{
+	Object *obj = getObject();
+	if (getTemplate()->isKindOf0x115() && obj && obj->getContain() && obj->getContain()->getHordeContainInterface()
+		&& obj->getContain()->getHordeContainInterface()->rva0046DF9A(pos))
+		return;
+
+	*pos = *rva00276470();
+	Real height = 10.0f;
+	const ThingTemplate *tmpl = getTemplate();
+	if (tmpl)
+		height = tmpl->m_healthBoxHeightOffset;
+	pos->z += height;
+	if (obj)
+		pos->z += obj->getGeometryInfo()->getHealthBoxMaxHeightAbovePosition();
+}
 
 // FUNCTION: BFME2 0x00277669 size=632 name=?rva00277669@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 
