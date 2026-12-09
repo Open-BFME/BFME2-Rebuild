@@ -32,6 +32,8 @@
 #include "GameLogic/Object.h"
 #include "Common/KindOf.h"
 #include "Common/AsciiString.h"
+#include "Common/RGBAColorInt.h"
+#include "Common/Color.h"
 #include "Common/Xfer.h"
 #include "WWMath/wwmath.h"
 #include <string.h>
@@ -285,13 +287,101 @@ void Drawable::calcPhysicsXformTreads(const Locomotor *locomotor, PhysicsXformIn
 
 // FUNCTION: BFME2 0x00270BA8 size=49 name=?rva00270BA8@Rva00270BA8@@QAEPAVRva00270025@@XZ evidence=?:placeholder tier=A
 
+// The health bar's colour bands, one colour per row of the bar: the four-row bar fades from red
+// through amber to green, the three-row bar likewise with its own colours.
+static const RGBAColorInt s_healthBandRed[4] = { { 223, 3, 32, 255 }, { 255, 183, 108, 255 }, { 255, 42, 25, 255 }, { 209, 1, 13, 255 } };
+static const RGBAColorInt s_healthBandAmber[4] = { { 208, 144, 0, 255 }, { 255, 255, 197, 255 }, { 255, 178, 0, 255 }, { 189, 111, 0, 255 } };
+static const RGBAColorInt s_healthBandGreen[4] = { { 11, 128, 8, 255 }, { 255, 255, 128, 255 }, { 77, 180, 3, 255 }, { 4, 93, 3, 255 } };
+static const RGBAColorInt s_smallHealthBandRed[3] = { { 255, 19, 78, 255 }, { 255, 131, 108, 255 }, { 204, 0, 1, 255 } };
+static const RGBAColorInt s_smallHealthBandAmber[3] = { { 230, 162, 0, 255 }, { 255, 255, 176, 255 }, { 176, 97, 0, 255 } };
+static const RGBAColorInt s_smallHealthBandGreen[3] = { { 12, 156, 36, 255 }, { 221, 245, 142, 255 }, { 5, 113, 22, 255 } };
+
 // FUNCTION: BFME2 0x00270BD9 size=205 name=?rva00270BD9Blend@@YAHABURGBAColorInt@@0M@Z evidence=?:placeholder tier=A
+static Int rva00270BD9Blend(const RGBAColorInt &from, const RGBAColorInt &to, Real t)
+{
+	Real inv = 1.0f - t;
+	Real fromAlpha = from.alpha;
+	Real toAlpha = to.alpha;
+	UnsignedByte alpha = (UnsignedByte)(fromAlpha * inv + toAlpha * t);
+	Real fromRed = from.red;
+	Real toRed = to.red;
+	UnsignedByte red = (UnsignedByte)(fromRed * inv + toRed * t);
+	Real fromGreen = from.green;
+	Real toGreen = to.green;
+	UnsignedByte green = (UnsignedByte)(fromGreen * inv + toGreen * t);
+	Real fromBlue = from.blue;
+	Real toBlue = to.blue;
+	UnsignedByte blue = (UnsignedByte)(fromBlue * inv + toBlue * t);
+	return GameMakeColor(red, green, blue, alpha);
+}
 
 // FUNCTION: BFME2 0x00270CA6 size=62 name=?bfmeColorLookup00411220@@YAXMPAH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00270CE4 size=356 name=?rva00270CE4ColorBands@@YAXMPAH@Z evidence=?:placeholder tier=A
+void rva00270CE4ColorBands(Real value, Int *colors)
+{
+	Int i;
+	if (value >= 0.8f)
+	{
+		for (i = 0; i < 4; ++i)
+			colors[i] = GameMakeColor(s_healthBandGreen[i].red, s_healthBandGreen[i].green, s_healthBandGreen[i].blue, s_healthBandGreen[i].alpha);
+	}
+	else if (value >= 0.6f)
+	{
+		Real t = (value - 0.6f) * 5.0f;
+		for (i = 0; i < 4; ++i)
+			colors[i] = rva00270BD9Blend(s_healthBandAmber[i], s_healthBandGreen[i], t);
+	}
+	else if (value >= 0.4f)
+	{
+		for (i = 0; i < 4; ++i)
+			colors[i] = GameMakeColor(s_healthBandAmber[i].red, s_healthBandAmber[i].green, s_healthBandAmber[i].blue, s_healthBandAmber[i].alpha);
+	}
+	else if (value >= 0.2f)
+	{
+		Real t = (value - 0.2f) * 5.0f;
+		for (i = 0; i < 4; ++i)
+			colors[i] = rva00270BD9Blend(s_healthBandRed[i], s_healthBandAmber[i], t);
+	}
+	else
+	{
+		for (i = 0; i < 4; ++i)
+			colors[i] = GameMakeColor(s_healthBandRed[i].red, s_healthBandRed[i].green, s_healthBandRed[i].blue, s_healthBandRed[i].alpha);
+	}
+}
 
 // FUNCTION: BFME2 0x00270E48 size=356 name=?rva00270E48ColorBands@@YAXMPAH@Z evidence=?:placeholder tier=A
+void rva00270E48ColorBands(Real value, Int *colors)
+{
+	Int i;
+	if (value >= 0.8f)
+	{
+		for (i = 0; i < 3; ++i)
+			colors[i] = GameMakeColor(s_smallHealthBandGreen[i].red, s_smallHealthBandGreen[i].green, s_smallHealthBandGreen[i].blue, s_smallHealthBandGreen[i].alpha);
+	}
+	else if (value >= 0.6f)
+	{
+		Real t = (value - 0.6f) * 5.0f;
+		for (i = 0; i < 3; ++i)
+			colors[i] = rva00270BD9Blend(s_smallHealthBandAmber[i], s_smallHealthBandGreen[i], t);
+	}
+	else if (value >= 0.4f)
+	{
+		for (i = 0; i < 3; ++i)
+			colors[i] = GameMakeColor(s_smallHealthBandAmber[i].red, s_smallHealthBandAmber[i].green, s_smallHealthBandAmber[i].blue, s_smallHealthBandAmber[i].alpha);
+	}
+	else if (value >= 0.2f)
+	{
+		Real t = (value - 0.2f) * 5.0f;
+		for (i = 0; i < 3; ++i)
+			colors[i] = rva00270BD9Blend(s_smallHealthBandRed[i], s_smallHealthBandAmber[i], t);
+	}
+	else
+	{
+		for (i = 0; i < 3; ++i)
+			colors[i] = GameMakeColor(s_smallHealthBandRed[i].red, s_smallHealthBandRed[i].green, s_smallHealthBandRed[i].blue, s_smallHealthBandRed[i].alpha);
+	}
+}
 
 // FUNCTION: BFME2 0x00270FAC size=66 name=?rva00270FAC@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
 void Drawable::rva00270FAC(Bool on)
