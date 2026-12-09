@@ -11,9 +11,13 @@
 #ifndef BFME2_PARTICLESYS_H
 #define BFME2_PARTICLESYS_H
 
+#include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 #include "Common/AsciiString.h"
+#include "Common/StlHashMap.h"
+#include "Common/STLTypedefs.h"
+#include "Common/RTSEqualTo.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
 #include "WWMath/Matrix3D.h"
@@ -79,6 +83,9 @@ public:
 class ParticleSystemManager : public SubsystemInterface, public Snapshot
 {
 public:
+	typedef _STL::hash_map<AsciiString, ParticleSystemTemplate *, rts::hash<AsciiString>,
+		rts::equal_to<AsciiString> > TemplateMap;
+
 	ParticleSystemManager();
 	virtual ~ParticleSystemManager();
 
@@ -105,7 +112,13 @@ protected:
 	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+
+public:
+	unsigned char m_unk0x10[0x78];	// The retail template map starts at +0x88.
+	TemplateMap m_templateMap;
 };
+
+typedef char ParticleSystemManagerTemplateMapOffset[(offsetof(ParticleSystemManager, m_templateMap) == 0x88) ? 1 : -1];
 
 extern ParticleSystemManager *TheParticleSystemManager;
 
