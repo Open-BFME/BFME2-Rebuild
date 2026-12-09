@@ -14,6 +14,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class INI;
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char QueueProductionExitUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -24,6 +25,7 @@ public:
 	virtual ExitInterface *getUpdateExitInterface() { return this; }
 	QueueProductionExitUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+	static ModuleData *friend_newModuleData(INI *ini);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	const char *name() const;   // Non-virtual name getter (QBE)
