@@ -34,6 +34,8 @@ class WaterTracksObj
 
 public:
 	WaterTracksObj(void);
+	~WaterTracksObj(void);
+
 	virtual void Render(void);												// slot 0
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const;
 	virtual void Get_Obj_Space_Bounding_Box(Region3D &region) const;
@@ -89,6 +91,8 @@ public:
 	WaterTracksObj *bindTrack(waveType type);		// Track object to be controlled by owner
 	void flush(RenderInfoClass &rinfo);				// Draw all active tracks
 	void unbindTrack(WaterTracksObj *mod);
+	void releaseTrack(WaterTracksObj *mod) { mod->m_bound = false; unbindTrack(mod); }	// stop rendering mod and return it to the free store
+	void reset(void);								// release all active tracks
 	WaterTracksObj *findTrack(Vector2 &start, Vector2 &end, waveType type);
 	void ReAcquireResources(void);					// Reacquire all resources after device reset
 	void shutdown(void);

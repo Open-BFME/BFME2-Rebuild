@@ -141,6 +141,22 @@ void WaterTracksRenderSystem::ReAcquireResources(void)
 }
 
 // FUNCTION: BFME2 0x000FE188 size=36 name=?rva000FE188@WaterTracksRenderSystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void WaterTracksRenderSystem::reset(void)
+{
+	WaterTracksObj *nextMod, *mod;
+
+	// release unbound tracks that may still be fading out
+	mod = m_usedModules;
+
+	while (mod)
+	{
+		nextMod = mod->m_nextSystem;
+		releaseTrack(mod);
+		mod = nextMod;
+	}
+
+	m_usedModules = NULL;
+}
 
 // FUNCTION: BFME2 0x000FE1AC size=91 name=?rva000FE1AC@WaterTracksRenderSystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -168,6 +184,9 @@ WaterTracksObj *WaterTracksRenderSystem::findTrack(Vector2 &start, Vector2 &end,
 }
 
 // FUNCTION: BFME2 0x000FE290 size=19 name=?bfmeResetSH@BfmeThingSH@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+WaterTracksObj::~WaterTracksObj(void)
+{
+}
 
 // FUNCTION: BFME2 0x000FE2A3 size=182 name=??0BfmeThingSH@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 WaterTracksObj::WaterTracksObj(void)
