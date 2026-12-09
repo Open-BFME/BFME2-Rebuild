@@ -258,6 +258,7 @@
 #include "GameLogic/Module/AudioLoopUpgrade.h"
 #include "GameLogic/Module/AISpecialPowerUpdate.h"
 #include "GameLogic/Module/ExperienceLevelCreate.h"
+#include "GameLogic/Module/ArmorUpgradeModuleData.h"
 #include "GameLogic/Module/CivilianSpawnCollide.h"
 #include "GameLogic/Module/TransitionDamageFX.h"
 #include "GameLogic/Module/ToppleUpdate.h"
@@ -2877,6 +2878,13 @@ void rva00254545(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x00254556 size=42 name=??0ArmorUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254580 size=91 name=?buildFieldParse@ArmorUpgradeModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x002545DB size=52 name=?friend_newModuleData@ArmorUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *ArmorUpgradeModuleData::friend_newModuleData(INI *ini)
+{
+	ArmorUpgradeModuleData *data = new ArmorUpgradeModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, ArmorUpgradeModuleData::buildFieldParse);
+	return data;
+}
 // FUNCTION: BFME2 0x00254628 size=34 name=?buildFieldParse@ModuleFactory@@SAXAAVMultiIniFieldParse@@@Z evidence=P:provisional (wb-file) tier=A
 // FUNCTION: BFME2 0x0025464A size=52 name=?ModuleFactoryDataAt0025464A@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0025467E size=32 name=??0LevelUpUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
