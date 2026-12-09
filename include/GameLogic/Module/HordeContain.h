@@ -12,6 +12,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/TransportContain.h"
 #include "GameLogic/Module/HordeContainInterface.h"
+#include "Common/ModelConditionFlags.h"
 #include "Common/Coord2D.h"
 #include "Common/Coord3D.h"
 #include "GameLogic/Module/HordeMeleeBase.h"
@@ -59,6 +60,7 @@ struct HordeExperienceGrant
 // (0x0046A521) hands back. xfer (Version1, the template, the index) reads them from saves older than version 3.
 struct HordeBannerCarrier
 {
+	HordeBannerCarrier() : m_template(NULL), m_index(-1) {}
 	void xfer(Xfer *xfer);
 
 	const ThingTemplate *m_template;	// +0x0
@@ -69,14 +71,43 @@ struct HordeBannerCarrier
 // stands for (0x00469294 matches it); +0x18 is tested signed by HordeMeleeFormation::canUnitRotate (0x00584F6B).
 struct HordeFormationSlot
 {
+	HordeFormationSlot() : m_rank(0), m_angle(0.0f), m_unk0x18(-1) {}
+
 	Int m_rank;							// +0x00
-	UnsignedByte m_unk0x04[8];
+	Coord2D m_position;					// +0x04; primary slot 37 measures the distance between two slots' positions
 	Coord2D m_rotatingOffset;
-	UnsignedByte m_unk0x14[4];
+	Real m_angle;						// +0x14; rva00472620 hands it out with the slot's rotated position
 	Int m_unk0x18;						// +0x18
 };
 typedef char HordeFormationSlot_size[(sizeof(HordeFormationSlot) == 0x1C) ? 1 : -1];
 typedef char HordeFormationSlot_rotatingOffset[(offsetof(HordeFormationSlot, m_rotatingOffset) == 0xC) ? 1 : -1];
+
+// Where backAwaySomeMembersFrom (interface slot 103) sends one member (the map at +0x1A0, keyed by the
+// member's id; xfer copies entries with the memberwise assignment): the goal and the frames the back-away lasts.
+class HordeBackAwayGoal
+{
+public:
+	HordeBackAwayGoal() : m_frames(0) { m_goal.zero(); }
+	HordeBackAwayGoal &operator=(const HordeBackAwayGoal &that) { m_goal = that.m_goal; m_frames = that.m_frames; return *this; }
+
+	Coord3D m_goal;						// +0x0
+	UnsignedInt m_frames;				// +0xC
+};
+
+// The quarrel instigateQuarrel (interface slot 106) starts and interface slot 107 ends (+0x1AC; the constructor
+// zeroes both ids and builds both condition sets): the two quarrelling members, the conditions set on them and
+// the conditions set on the rest of the horde.
+class HordeQuarrel
+{
+public:
+	HordeQuarrel() : m_instigatorID(INVALID_ID), m_targetID(INVALID_ID) {}
+
+	ObjectID m_instigatorID;					// +0x00 (horde +0x1AC)
+	ObjectID m_targetID;						// +0x04 (+0x1B0)
+	ModelConditionFlags m_quarrelerConditions;	// +0x08 (+0x1B4)
+	ModelConditionFlags m_onlookerConditions;	// +0x54 (+0x200)
+};
+typedef char HordeQuarrel_size[(sizeof(HordeQuarrel) == 0xA0) ? 1 : -1];
 
 class HordeMeleeSwarm;
 
@@ -104,6 +135,7 @@ public:
 	Coord3D rva00472620(Object *unit, Real *angle);	// 0x00472620 (non-virtual; getUnitsIntendedPosition's fallback; the map spells it QAEPAVCoord3D@@PAU2@PAVObject@@H@Z)
 	void notifyContainerOfUnit(Object *unit);	// 0x00469B73 (the map spells the argument void *)
 	void rva0046E740(Int);	// 0x0046E740 (not written yet)
+	void rva0046CF21();	// non-virtual: picks and promotes a new banner carrier (not written yet)
 	Bool isPositionBehindUnit(Object *unit, const Coord3D *position);	// 0x00469012 (the map's class is HorseHordeContain)
 	Bool rva00468CB6(AIUpdateInterface *ai, Object *obj);	// non-virtual, `this` unused: the AI is allowed (slot 111) and its state machine's goal is obj or shares obj's owning object
 	UpdateModule *findBannerCarrierUpdate(Object *unit);	// non-virtual, `this` unused: the unit's BannerCarrierUpdate (not written yet)
@@ -116,6 +148,9 @@ public:
 	HordeContainComboHorde *findComboHorde(AsciiString target);	// non-virtual: the module data's ComboHorde line for the target
 	Bool rva004693AD(Object *unit);	// non-virtual: the unit is one of the two special members (+0x264, +0x26C) or a KINDOF_MACHINE
 	Bool isGoalSpotFree(Object *unit);	// non-virtual: no other unit but the horde's own riders (or the +0x115 KindOf) overlaps the unit's pathfinding goal
+	Int rva00474431(const Coord2D &position, Int rank);	// non-virtual: appends a formation slot of the rank at the position; returns its index
+	void rva00474483(const HordeContainModuleData *data);	// non-virtual: one banner carrier (and a formation slot) per BannerCarrierPosition
+	void rva0046A10D();	// non-virtual: once the horde has idled a while after a move, snaps it to a free spot and sends every rider to its slot
 	void refreshWhenObjectHasAI();	// 0x0046E7C2 (calls 0x0046E740 with 0)
 	// HordeContain's own primary slots 31..38 (retail table 0x00C45050, after TransportContain's 31 slots)
 	virtual Bool dissolveComboHordeIfNeeded();	// 31 0x0046AD8B (the ledger spells it QAE)
@@ -146,6 +181,8 @@ public:
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim);	// override: ContainModuleInterface slot 78 at +0x20 (0x00468D47)
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);	// override: iterateContained slot 68 at +0x20 (0x0046DD67)
 	virtual void onCollide(Object *other, const Coord3D *loc, const Coord3D *normal);	// override: CollideModuleInterface slot 0 at +0x24
+	virtual void containSlot66(Object *obj, Bool wasSelected);	// override: ContainModuleInterface slot 66 at +0x20: every rider and member defects to obj
+	virtual void containSlot67();	// override: ContainModuleInterface slot 67 at +0x20: the same Object call on every rider and member
 
 	// HordeContainInterface at +0x11C (constructor 0x0046F543 stores its pure table 0x00C448B8, then
 	// HordeContain's 0x00C44C58): HordeContain fills all 76 slots.
@@ -309,19 +346,22 @@ public:
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();	// override: primary slot 1
 
 public:
 	Bool m_unk0x120;                               // +0x120; xfer Bool
 	Bool m_unk0x121;                               // +0x121; xfer Bool
-	Coord3D m_unk0x124;                            // +0x124; xfer Coord3D
-	UnsignedByte m_gap0x130[0x40];
+	BitFlags<591> m_unk0x124;                      // +0x124; 591-bit model conditions: the constructor builds them, xfer transfers them through BitFlags<591>::xfer
 	_STL::set<Int> m_memberIDs;							// +0x170; slot42 0x0046B925 inserts through set<int>::insert 0x000BC15D, hasSpotForUnit (slot 6) looks members up in it
 	_STL::map<Int, Int> m_slotIndexByMemberID;						// +0x17C; xfer: a count, then (ObjectID, Int) pairs; maps a member's id to its index in m_formationSlots (operator[] 0x0028932C, find 0x00388F63)
 	_STL::vector<HordeFormationSlot> m_formationSlots;		// +0x188; 0x1C-byte entries, indexed through m_slotIndexByMemberID (the divide by 0x1C in 0x00470B21 is its size())
 	_STL::list<Int> m_unk0x194;							// +0x194; xfer: a count, then Ints (push_back 0x0005548F); 0x0046AF12 picks one at random
-	UnsignedByte m_gap0x198[4];
+	Bool m_unk0x198;                               // +0x198; zero in the constructor
 	UnsignedInt m_unk0x19C;                        // +0x19C; xfer UnsignedInt
-	UnsignedByte m_gap0x1A0[0xC4];
+	_STL::map<Int, HordeBackAwayGoal> m_backAwayGoals;	// +0x1A0; xfer: a count, then (ObjectID, Coord3D, UnsignedInt)
+	HordeQuarrel m_quarrel;                        // +0x1AC; xfer: the two ids, then the two condition sets
+	_STL::map<ObjectID, Int> m_unk0x24C;           // +0x24C; xfer: a count, then (ObjectID, Int)
+	_STL::map<UnsignedShort, Real> m_unk0x258;     // +0x258; xfer: a count, then (UnsignedShort, Real)
 	ObjectID m_unk0x264;                           // +0x264; zero in the constructor; HordeContainInterface slot 97 (0x00468F68) counts it and +0x26C, 0x0046936B clears whichever equals a dying unit's id
 	Int m_unk0x268;                                // +0x268; xfer Int
 	ObjectID m_unk0x26C;								// +0x26C; HordeContainInterface slot 70 (0x0046D372) looks this object up
@@ -350,7 +390,8 @@ public:
 	Bool m_unk0x2C5;                               // +0x2C5; xfer Bool
 	UnsignedByte m_gap0x2C6[2];
 	HordeMeleeBase *m_unk0x2C8;                    // +0x2C8; the constructor stores a HordeMeleeSwarm (0x005843DA) or the template factory's object here; slots 85/89 call its slot 14 (offset 0x38), xfer its slot 15 (0x004751F3)
-	UnsignedByte m_gap0x2CC[0x10];
+	_STL::vector<Real> m_unk0x2CC;                 // +0x2CC; xfer (version 9)
+	Int m_unk0x2D8;                                // +0x2D8; zero in the constructor, xfer Int
 	_STL::map<ObjectID, UnsignedInt> m_unk0x2DC;		// +0x2DC; cleared by rva0046E2BC
 	Bool m_unk0x2E8;                               // +0x2E8; the constructor stores 1; HordeContainInterface slot 149 (0x0046F845) reads it
 	UnsignedByte m_gap0x2E9[3];
@@ -387,5 +428,11 @@ typedef char HordeContain_off_m_unk0x294[(offsetof(HordeContain, m_unk0x294) == 
 typedef char HordeContain_off_m_unk0x2A4[(offsetof(HordeContain, m_unk0x2A4) == 0x2A4) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x2B8[(offsetof(HordeContain, m_unk0x2B8) == 0x2B8) ? 1 : -1];
 typedef char HordeContain_off_m_unk0x2C4[(offsetof(HordeContain, m_unk0x2C4) == 0x2C4) ? 1 : -1];
+typedef char HordeContain_off_m_backAwayGoals[(offsetof(HordeContain, m_backAwayGoals) == 0x1A0) ? 1 : -1];
+typedef char HordeContain_off_m_quarrel[(offsetof(HordeContain, m_quarrel) == 0x1AC) ? 1 : -1];
+typedef char HordeContain_off_m_unk0x24C[(offsetof(HordeContain, m_unk0x24C) == 0x24C) ? 1 : -1];
+typedef char HordeContain_off_m_unk0x258[(offsetof(HordeContain, m_unk0x258) == 0x258) ? 1 : -1];
+typedef char HordeContain_off_m_unk0x2CC[(offsetof(HordeContain, m_unk0x2CC) == 0x2CC) ? 1 : -1];
+typedef char HordeContain_off_m_unk0x2DC[(offsetof(HordeContain, m_unk0x2DC) == 0x2DC) ? 1 : -1];
 
 #endif
