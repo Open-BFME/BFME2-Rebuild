@@ -14,6 +14,8 @@
 #include "GameClient/W3DShaderManager.h"
 #include "WW3D2/W3DRadarResetSurface.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/ShaderClass.h"
+#include "WW3D2/VertexMaterialClass.h"
 
 // Set whenever the glow settings are reset or parsed from INI; the glow filters
 // check it to know when to rebuild what they derive from those settings.
@@ -121,6 +123,24 @@ void W3DScreenSmokeGlowFilter::reset()
 }
 
 // FUNCTION: BFME2 0x000FB10B size=438 name=?set@ScreenHilightFilter@@MAEHW4FilterModes@@@Z evidence=N:ledger tier=A
+Int ScreenHilightFilter::set(FilterModes mode)
+{
+	if (mode > FM_NULL_MODE)
+	{
+		VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+		DXWrapper::Set_Material_Inline(material);
+		if (material)
+			material->Release_Ref();
+		DXWrapper::Set_Shader_Inline(ShaderClass::_PresetOpaqueShader);
+		BFME2Set_Texture(0, TextureAsset());
+		BFME2Set_Texture(1, TextureAsset());
+		DXWrapper::Apply_Render_State_Changes();
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZWRITEENABLE, FALSE);
+		DXWrapper::Apply_Render_State_Changes();
+	}
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x000FB2C1 size=1436 name=?postRender@Rva007D85C0@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=?:placeholder tier=A
 

@@ -17,6 +17,7 @@ public:
 	CarryoverUnit();	// 0x0037DF2C
 	virtual ~CarryoverUnit();	// 0x0037DEE4
 
+	Int GetCommandPointSize();	// 0x0037DCA5
 	Object *createSingleObject(Player *player);	// 0x0037DCE8
 
 	friend Bool operator==(const CarryoverUnit &left, const CarryoverUnit &right);

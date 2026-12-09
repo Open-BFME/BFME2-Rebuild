@@ -6,6 +6,7 @@
 // Edges: left=rests-on:name+veto right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 
+#include "Common/DataChunk.h"
 #include "Common/MapObject.h"
 #include "Common/StaticNameKey.h"
 #include "Common/ThingTemplate.h"
@@ -52,6 +53,29 @@ RenderObjClass *MapObject::getBridgeRenderObject(BridgeTowerType type)
 // FUNCTION: BFME2 0x0030D50C size=26 name=?rva0030D50C@Rva0030D4F2@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030D526 size=196 name=?bfmeWriteObjectsDataChunk@@YAXPAVMapObject@@PAVDataChunkOutput@@PAVMapObjectWriterFilter@@@Z evidence=N:ledger tier=B hypothesis:K
+void bfmeWriteObjectsDataChunk(MapObject *objects, DataChunkOutput *output, MapObjectWriterFilter *filter)
+{
+	output->openDataChunk("ObjectsList", 3);
+
+	for (MapObject *object = objects; object; object = object->m_nextMapObject)
+	{
+		if (!filter->shouldWrite(object))
+			continue;
+
+		output->openDataChunk("Object", 3);
+		Coord3D location = object->m_location;
+		output->writeReal(location.x);
+		output->writeReal(location.y);
+		output->writeReal(location.z);
+		output->writeReal(object->m_angle);
+		output->writeInt(object->m_flags);
+		output->writeAsciiString(object->m_objectName);
+		output->writeDict(object->m_properties);
+		output->closeDataChunk();
+	}
+
+	output->closeDataChunk();
+}
 
 // FUNCTION: BFME2 0x0030D5EA size=4 name=?get@Rva0030D5EAConst@@SAHXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -66,6 +90,11 @@ RenderObjClass *MapObject::getBridgeRenderObject(BridgeTowerType type)
 // FUNCTION: BFME2 0x0030D692 size=31 name=?rva0030D692@BfmeThingEOC@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030D6B1 size=22 name=?bfmeGoBTA@BfmeThingBTA@@QAEXPBUBfmeVecBTA@@@Z evidence=N:ledger tier=B hypothesis:K
+void MapObject::setLocation(const Coord3D *location)
+{
+	m_location = *location;
+	bfmeAfterEOC();
+}
 
 // FUNCTION: BFME2 0x0030D6C7 size=129 name=?verifyValidTeam@MapObject@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 

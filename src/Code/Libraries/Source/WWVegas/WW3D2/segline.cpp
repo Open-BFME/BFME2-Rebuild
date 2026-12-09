@@ -308,7 +308,61 @@ int SegmentedLineClass::Get_Num_Polys() const
 	return 2 * ((1 << LineRenderer.Get_Current_Subdivision_Level()) * (PointLocations.Count() - 1));
 }
 
+// Vector3's operator* is only inline, and in this unit it would also be emitted out of line, which retail's unit is not.
+static __forceinline Vector3 Scale_Vector3(const Vector3 &v, Real k)
+{
+	return Vector3(v.X * k, v.Y * k, v.Z * k);
+}
+
 // FUNCTION: BFME2 0x0015E850 size=1653 name=?Get_Obj_Space_Bounding_Box@SegmentedLineClass@@UBEXAAVAABoxClass@@@Z evidence=N:ledger
+void SegmentedLineClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
+{
+	unsigned int num_points = PointLocations.Count();
+	if (num_points >= 2) {
+		Vector3 max_coords;
+		Vector3 min_coords;
+		unsigned int i;
+		max_coords = PointLocations[0];
+		min_coords = PointLocations[0];
+		for (i = 1; i < num_points; i++) {
+			max_coords.Update_Max(PointLocations[i]);
+			min_coords.Update_Min(PointLocations[i]);
+		}
+		float enlarge_factor = LineRenderer.Get_Width() * 0.5f;
+		Vector3 enlarge_offset;
+		enlarge_offset.Set(enlarge_factor, enlarge_factor, enlarge_factor);
+		max_coords.X += enlarge_offset.X;
+		max_coords.Y += enlarge_offset.Y;
+		max_coords.Z += enlarge_offset.Z;
+		min_coords.X -= enlarge_offset.X;
+		min_coords.Y -= enlarge_offset.Y;
+		min_coords.Z -= enlarge_offset.Z;
+		if (MaxSubdivisionLevels > 0) {
+			Vector3 max_coords2;
+			Vector3 min_coords2;
+			Vector3 midpoint = Scale_Vector3(PointLocations[0] + PointLocations[1], 0.5f);
+			max_coords2 = midpoint;
+			min_coords2 = midpoint;
+			for (i = 1; i < num_points - 1; i++) {
+				midpoint = Scale_Vector3(PointLocations[i] + PointLocations[i + 1], 0.5f);
+				max_coords2.Update_Max(midpoint);
+				min_coords2.Update_Min(midpoint);
+			}
+			enlarge_factor += (2 * LineRenderer.Get_Noise_Amplitude());
+			enlarge_offset.Set(enlarge_factor, enlarge_factor, enlarge_factor);
+			max_coords2 += enlarge_offset;
+			min_coords2.X -= enlarge_offset.X;
+			min_coords2.Y -= enlarge_offset.Y;
+			min_coords2.Z -= enlarge_offset.Z;
+			max_coords.Update_Max(max_coords2);
+			min_coords.Update_Min(min_coords2);
+		}
+		box.Center = Scale_Vector3(min_coords + max_coords, 0.5f);
+		box.Extent = Scale_Vector3(max_coords - min_coords, 0.5f);
+	} else {
+		box.Init(Vector3(0,0,0),Vector3(1,1,1));
+	}
+}
 
 // FUNCTION: BFME2 0x0015EED0 size=78 name=?Render_Seg_Line@SegmentedLineClass@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger
 void SegmentedLineClass::Render_Seg_Line(RenderInfoClass &rinfo)

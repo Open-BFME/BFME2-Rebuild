@@ -40,6 +40,7 @@ private:
 class BattlePromptArmyPanelMovieClip::Impl
 {
 public:
+	void OnClicked(const char *path);
 	void OnUnitIconRollOver(const char *path);
 	void OnUnitIconRollOut(const char *path);
 

@@ -4,6 +4,9 @@
 #include "GameNetwork/NetCommandList.h"
 #include "GameNetwork/NetCommandMsg.h"
 #include "GameNetwork/NetGameCommandMsg.h"
+#include "GameNetwork/GameInfo.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/PlayerList.h"
 #include "GameNetwork/NetHeroCommandMsg.h"
 #include "GameNetwork/NetWrapperCommandMsg.h"
 #include "GameNetwork/NetAckBothCommandMsg.h"
@@ -473,6 +476,59 @@ AsciiString Rva004D67D0::getContentsAsAsciiString()
 }
 
 // FUNCTION: BFME2 0x004D68C6 size=443 name=?constructGameMessage@NetGameCommandMsg@@QAEPAVGameMessage@@XZ evidence=N:ledger tier=B hypothesis:Z
+GameMessage *NetGameCommandMsg::constructGameMessage()
+{
+	if (TheGameInfo == 0)
+		return 0;
+	if (TheGameInfo->getSlot(m_playerID) == 0)
+		return 0;
+
+	GameSlot *slot = TheGameInfo->getSlot(m_playerID);
+	Player *player = ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(slot->m_unk0x34));
+	if (player == 0)
+		return 0;
+
+	GameMessage *retval = new GameMessage(m_gameMessageType);
+	if (retval != 0)
+	{
+		retval->friend_setPlayerIndex(player->getPlayerIndex());
+
+		GameMessageArgument *arg = m_argList;
+		while (arg != 0)
+		{
+			if (arg->m_type == ARGUMENTDATATYPE_INTEGER)
+				retval->appendIntegerArgument(arg->m_data.integer);
+			else if (arg->m_type == ARGUMENTDATATYPE_REAL)
+				retval->appendRealArgument(arg->m_data.real);
+			else if (arg->m_type == ARGUMENTDATATYPE_BOOLEAN)
+				retval->appendBooleanArgument(arg->m_data.boolean);
+			else if (arg->m_type == ARGUMENTDATATYPE_OBJECTID)
+				retval->appendObjectIDArgument(arg->m_data.objectID);
+			else if (arg->m_type == ARGUMENTDATATYPE_DRAWABLEID)
+				retval->appendDrawableIDArgument(arg->m_data.drawableID);
+			else if (arg->m_type == ARGUMENTDATATYPE_TEAMID)
+				retval->appendTeamIDArgument(arg->m_data.teamID);
+			else if (arg->m_type == ARGUMENTDATATYPE_LOCATION)
+			{
+				Coord3D location(arg->m_data.location);
+				retval->appendLocationArgument(location);
+			}
+			else if (arg->m_type == ARGUMENTDATATYPE_PIXEL)
+			{
+				ICoord2D pixel = arg->m_data.pixel;
+				retval->appendPixelArgument(pixel);
+			}
+			else if (arg->m_type == ARGUMENTDATATYPE_PIXELREGION)
+				retval->appendPixelRegionArgument(arg->m_data.pixelRegion);
+			else if (arg->m_type == ARGUMENTDATATYPE_TIMESTAMP)
+				retval->appendTimestampArgument(arg->m_data.timestamp);
+			else if (arg->m_type == ARGUMENTDATATYPE_WIDECHAR)
+				retval->appendWideCharArgument(arg->m_data.wChar);
+			arg = arg->m_next;
+		}
+	}
+	return retval;
+}
 
 // The constructors below carry no FUNCTION row of their own: the map lists them as the COMDAT (special member) rows of this object.
 NetPlayerLeaveCommandMsg::NetPlayerLeaveCommandMsg()

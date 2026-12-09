@@ -36,6 +36,7 @@
 #include "GameLogic/FXList.h"
 #include "GameClient/Drawable.h"
 #include "Common/ThingFactory.h"
+#include "Common/CreateMask.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
 #include "Common/ThingTemplate.h"
@@ -1080,7 +1081,36 @@ returnCachedStatus:
 	}
 }
 
+static inline Object *findLogicObject(GameLogic *logic, ObjectID id)
+{
+	return logic->findObjectByID(id);
+}
+
 // FUNCTION: BFME2 0x002CC4DD size=155 name=?prepareProjectileStreamForFiring@Weapon@@QAEXXZ evidence=N:ledger tier=A
+void Weapon::prepareProjectileStreamForFiring()
+{
+	const WeaponTemplate *tmpl = m_template;
+	if (tmpl->m_projectileStreamName.isEmpty())
+		return;
+
+	GameLogic *logic = TheGameLogic;
+	Object *owner = findLogicObject(logic, m_ownerID);
+	if (owner == NULL)
+	{
+		m_projectileStreamID = INVALID_ID;
+		return;
+	}
+	if (findLogicObject(logic, m_projectileStreamID) != NULL)
+		return;
+
+	m_projectileStreamID = INVALID_ID;
+	const ThingTemplate *streamTemplate = TheThingFactory->findTemplate(tmpl->m_projectileStreamName);
+	CreateMask mask;
+	memset(&mask, 0, sizeof(mask));
+	Object *stream = TheThingFactory->newObject(streamTemplate, owner->getControllingPlayer()->getDefaultTeam(), &mask, INVALID_ID);
+	if (stream != NULL)
+		m_projectileStreamID = stream->getID();
+}
 
 // FUNCTION: BFME2 0x002CC578 size=105 name=?getRemainingAmmo@Weapon@@QBEI_N@Z evidence=N:ledger tier=A
 UnsignedInt Weapon::getRemainingAmmo(Bool hideWhileReloading) const

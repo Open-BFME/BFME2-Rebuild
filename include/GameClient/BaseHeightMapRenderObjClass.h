@@ -26,19 +26,29 @@ class W3DShroud;
 class W3DTaint;
 class W3DBibBuffer;
 class W3DPropBuffer;
+class W3DRoadBuffer;
+class W3DBridgeBuffer;
+class FrustumClass;
 class RefRenderObjListIterator;
 class Vector3;
 enum Scorches;
 
 #define MAX_SCORCH_MARKS 500
 
-struct ScorchMark
+// One scorch mark. Retail's xfer saves each ring slot through Xfer::operator==(Snapshot &),
+// so the slot starts with a Snapshot vptr.
+class TScorch : public Snapshot
 {
+public:
 	Vector3 location;
 	Real radius;
-	Scorches scorchType;
+	Int scorchType;
 	Bool rendered;
-	UnsignedInt reserved;
+
+protected:
+	virtual void loadPostProcess() {}
+	virtual const char *GetSnapshotName() const { return "TScorch"; }
+	virtual void xfer(Xfer *xfer);
 };
 
 class BaseHeightMapRenderObjClass : public RenderObjClass, public DX8_CleanupHook, public Snapshot
@@ -78,6 +88,7 @@ public:
 	void addScorch(Vector3 location, Real radius, Scorches type);	// 0x00067EA3
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
 	Real EstimateMaxHeightAlongLine(const Coord3D &start, const Coord3D &end) const;
+	void CheckCorners(Int x, Int y, Int heightMax, Int heightMin, Int slopeMax, Int slopeMin, Bool *heightIn, Bool *slopeIn);
 	void writeEnvironmentData(DataChunkOutput *chunk);
 	Int getStaticDiffuse(Int x, Int y, Bool flag = true);
 	Bool showAsVisibleCliff(Int x, Int y) const;
@@ -90,6 +101,7 @@ public:
 	Bool evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad);
 	void updateViewImpassableAreas(Bool partial, Int minX, Int maxX, Int minY, Int maxY);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
+	Bool getMaximumVisibleBox(const FrustumClass &frustum, AABoxClass *box, Bool ignoreMaxHeight);
 	void addTerrainBib(Vector3 corners[4], ObjectID id, Bool highlight);
 	void addTerrainBibDrawable(Vector3 corners[4], DrawableID id, Bool highlight);
 	void removeTerrainBib(ObjectID id);
@@ -109,16 +121,19 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_unk0xCC[0x18];
-	ScorchMark m_scorches[MAX_SCORCH_MARKS - 1];	// the last ring slot continues in m_lastScorchData
-	UnsignedByte m_lastScorchData[0x18];
+	UnsignedByte m_unk0xCC[0xC];
+	Int m_unk0xD8;
+	Int m_unk0xDC;
+	TScorch m_scorches[MAX_SCORCH_MARKS];
 	Int m_numScorches;
 	Int m_scorchesInBuffer;
 	Int m_scorchRingHead;
 	Real m_curImpassableSlope;
 	UnsignedByte m_unk0x37A0[0x20];
 	WorldHeightMap *m_map;
-	UnsignedByte m_unk0x37C4[0x14];
+	UnsignedByte m_unk0x37C4[0x10];
+	Bool m_unk0x37D4;
+	UnsignedByte m_unk0x37D5[3];
 	Real m_minHeight;			// lowest height sample (Get_Obj_Space_Bounding_Box)
 	Real m_maxHeight;			// highest height sample (Get_Obj_Space_Bounding_Box)
 	UnsignedByte m_unk0x37E0[4];
@@ -132,16 +147,28 @@ public:
 	AsciiString m_unk0x382C;	// the first string writeEnvironmentData saves
 	UnsignedByte m_unk0x3830[4];
 	Bool m_unk0x3834;		// the byte writeEnvironmentData saves after the water values
-	UnsignedByte m_unk0x3835[0x23];
+	UnsignedByte m_unk0x3835[0x1B];
+	Snapshot *m_treeBuffer;
+	Snapshot *m_unk0x3854;
 	W3DPropBuffer *m_propBuffer;
 	W3DBibBuffer *m_bibBuffer;
-	UnsignedByte m_unk0x3860[0x18];
+	Snapshot *m_unk0x3860;
+	UnsignedByte m_unk0x3864[8];
+	W3DRoadBuffer *m_roadBuffer;
+	W3DBridgeBuffer *m_bridgeBuffer;
+	UnsignedByte m_unk0x3874[4];
 	W3DShroud *m_shroud;
 	W3DTaint *m_taint;
 	Bool m_needFullUpdate;
 };
 
 typedef char BaseHeightMapSize[(sizeof(BaseHeightMapRenderObjClass) == 0x3884) ? 1 : -1];
+typedef char TScorchSize[(sizeof(TScorch) == 0x1C) ? 1 : -1];
+typedef char BaseHeightMapScorchCountOffset[(offsetof(BaseHeightMapRenderObjClass, m_scorchesInBuffer) == 0x3794) ? 1 : -1];
+typedef char BaseHeightMapUnk0xD8Offset[(offsetof(BaseHeightMapRenderObjClass, m_unk0xD8) == 0xD8) ? 1 : -1];
+typedef char BaseHeightMapUnk0xDCOffset[(offsetof(BaseHeightMapRenderObjClass, m_unk0xDC) == 0xDC) ? 1 : -1];
+typedef char BaseHeightMapUnk0x37D4Offset[(offsetof(BaseHeightMapRenderObjClass, m_unk0x37D4) == 0x37D4) ? 1 : -1];
+typedef char BaseHeightMapRoadBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_roadBuffer) == 0x386C) ? 1 : -1];
 typedef char BaseHeightMapMapOffset[(offsetof(BaseHeightMapRenderObjClass, m_map) == 0x37C0) ? 1 : -1];
 typedef char BaseHeightMapMinHeightOffset[(offsetof(BaseHeightMapRenderObjClass, m_minHeight) == 0x37D8) ? 1 : -1];
 typedef char BaseHeightMapMaxHeightOffset[(offsetof(BaseHeightMapRenderObjClass, m_maxHeight) == 0x37DC) ? 1 : -1];

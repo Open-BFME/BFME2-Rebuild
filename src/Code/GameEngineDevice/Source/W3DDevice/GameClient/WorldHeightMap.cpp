@@ -11,6 +11,17 @@
 #include "Common/GlobalData.h"
 #include "GameClient/WorldHeightMap.h"
 #include "Common/TerrainType.h"
+#include "Common/DataChunk.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "WW3D2/WW3D.h"
+#include "Common/Dict.h"
+#include "Common/StaticNameKey.h"
+
+// Three colour triples the GlobalLighting chunk saves after the overbright flag
+// (the fourth word of each entry is not saved).
+extern Real GlobalLightingChunkVectors[3][4];
+extern Dict TheWorldDict;
+extern const StaticNameKey TheKey_weather;
 // FUNCTION: BFME2 0x000ABD00 size=25 name=?rva000ABD00@Rva000ABD00@@QAEHI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD19 size=54 name=?rva000ABD19@Rva000ABD19@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -22,6 +33,16 @@
 // FUNCTION: BFME2 0x000ABD70 size=42 name=?Rva000ABD70Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD9A size=112 name=?ParseWorldDictDataChunk@WorldHeightMap@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:K
+bool WorldHeightMap::ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	Dict d = file.readDict();
+	TheWorldDict = d;
+	Bool exists;
+	Int theWeather = TheWorldDict.getInt(TheKey_weather.key(), &exists);
+	if (exists)
+		TheWritableGlobalData->m_weather = theWeather;
+	return true;
+}
 
 // FUNCTION: BFME2 0x000ABE0A size=150 name=?countTiles@WorldHeightMap@@SAHPAVInputStream@@PA_N@Z evidence=N:ledger tier=B hypothesis:K
 Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
@@ -181,8 +202,227 @@ UnsignedByte *WorldHeightMap::getRGBAlphaDataForWidth(Int width, TBlendTileInfo 
 // FUNCTION: BFME2 0x000AC9DA size=285 name=?Rva00747E80@@YAXPAVDataChunkOutput@@PAVRva00747E80Filter@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000ACAF7 size=1563 name=?ReadGlobalLighting_Rva000ACAF7@@YG_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=?:placeholder tier=A
+bool __stdcall ReadGlobalLighting_Rva000ACAF7(DataChunkInput &file, DataChunkInfo *info)
+{
+	TheWritableGlobalData->m_timeOfDay = file.readInt();
+	Int i;
+	GlobalData::TerrainLighting initLightValues;
+	initLightValues.ambient.red = 0;
+	initLightValues.ambient.green = 0;
+	initLightValues.ambient.blue = 0;
+	initLightValues.diffuse.red = 0;
+	initLightValues.diffuse.green = 0;
+	initLightValues.diffuse.blue = 0;
+	initLightValues.lightPos.x = 0;
+	initLightValues.lightPos.y = 0;
+	initLightValues.lightPos.z = -1.0f;
+
+	// Lights an old map does not list stay disabled.
+	for (i = 0; i < 4; i++) {
+		for (Int j = 0; j < MAX_GLOBAL_LIGHTS; j++) {
+			TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j] = initLightValues;
+			TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j] = initLightValues;
+		}
+	}
+
+	for (i = 0; i < 4; i++) {
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].ambient.red = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].ambient.green = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].ambient.blue = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].diffuse.red = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].diffuse.green = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].diffuse.blue = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].lightPos.x = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].lightPos.y = file.readReal();
+		TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].lightPos.z = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].ambient.red = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].ambient.green = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].ambient.blue = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].diffuse.red = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].diffuse.green = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].diffuse.blue = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].lightPos.x = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].lightPos.y = file.readReal();
+		TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].lightPos.z = file.readReal();
+		if (info->m_version >= 2) {
+			for (Int j = 1; j < MAX_GLOBAL_LIGHTS; j++) {
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].ambient.red = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].ambient.green = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].ambient.blue = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].diffuse.red = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].diffuse.green = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].diffuse.blue = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].lightPos.x = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].lightPos.y = file.readReal();
+				TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].lightPos.z = file.readReal();
+			}
+		}
+		if (info->m_version >= 3) {
+			for (Int j = 1; j < MAX_GLOBAL_LIGHTS; j++) {
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].ambient.red = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].ambient.green = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].ambient.blue = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].diffuse.red = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].diffuse.green = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].diffuse.blue = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].lightPos.x = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].lightPos.y = file.readReal();
+				TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].lightPos.z = file.readReal();
+			}
+		}
+		if (info->m_version >= 4) {
+			for (Int j = 0; j < MAX_GLOBAL_LIGHTS; j++) {
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].ambient.red = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].ambient.green = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].ambient.blue = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].diffuse.red = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].diffuse.green = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].diffuse.blue = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].lightPos.x = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].lightPos.y = file.readReal();
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].lightPos.z = file.readReal();
+			}
+		} else {
+			for (Int j = 0; j < MAX_GLOBAL_LIGHTS; j++) {
+				TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j] = TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j];
+			}
+		}
+	}
+	if (info->m_version >= 5) {
+		Bool overbright = file.readReal() > 1.0f;
+		ShaderOverbrightEnabled = overbright;
+	} else {
+		ShaderOverbrightEnabled = false;
+	}
+	Real x, y, z;
+	if (info->m_version >= 6) {
+		TheWritableGlobalData->m_unk0xD34 = file.readInt() != 0;
+		x = file.readReal();
+		y = file.readReal();
+		z = file.readReal();
+		GlobalLightingChunkVectors[0][0] = x;
+		GlobalLightingChunkVectors[0][1] = y;
+		GlobalLightingChunkVectors[0][2] = z;
+	} else {
+		TheWritableGlobalData->m_unk0xD34 = false;
+	}
+	if (info->m_version >= 7) {
+		x = file.readReal();
+		y = file.readReal();
+		z = file.readReal();
+		GlobalLightingChunkVectors[1][0] = x;
+		GlobalLightingChunkVectors[1][1] = y;
+		GlobalLightingChunkVectors[1][2] = z;
+		x = file.readReal();
+		y = file.readReal();
+		z = file.readReal();
+		GlobalLightingChunkVectors[2][0] = x;
+		GlobalLightingChunkVectors[2][1] = y;
+		GlobalLightingChunkVectors[2][2] = z;
+	}
+	if (!file.atEndOfChunk()) {
+		UnsignedInt shadowColor = file.readInt();
+		if (TheW3DShadowManager) {
+			TheW3DShadowManager->setShadowColor(shadowColor);
+		}
+	}
+	if (info->m_version >= 8) {
+		TheWritableGlobalData->m_unk0x944[0] = file.readReal();
+		TheWritableGlobalData->m_unk0x944[1] = file.readReal();
+		TheWritableGlobalData->m_unk0x944[2] = file.readReal();
+	} else {
+		TheWritableGlobalData->m_unk0x944[0] = 1.0f;
+		TheWritableGlobalData->m_unk0x944[1] = 1.0f;
+		TheWritableGlobalData->m_unk0x944[2] = 1.0f;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x000AD112 size=1494 name=?WriteGlobalLighting_Rva000AD112@@YAXAAVDataChunkOutput@@@Z evidence=?:placeholder tier=A
+void WriteGlobalLighting_Rva000AD112(DataChunkOutput &chunkWriter)
+{
+	Real x, y, z;
+	chunkWriter.openDataChunk("GlobalLighting", 8);
+	chunkWriter.writeInt(TheWritableGlobalData->m_timeOfDay);
+	for (Int i = 0; i < 4; i++) {
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].ambient.red);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].ambient.green);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].ambient.blue);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].diffuse.red);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].diffuse.green);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].diffuse.blue);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].lightPos.x);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].lightPos.y);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][0].lightPos.z);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].ambient.red);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].ambient.green);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].ambient.blue);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].diffuse.red);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].diffuse.green);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].diffuse.blue);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].lightPos.x);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].lightPos.y);
+		chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][0].lightPos.z);
+		for (Int j = 1; j < MAX_GLOBAL_LIGHTS; j++) {
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].ambient.red);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].ambient.green);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].ambient.blue);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].diffuse.red);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].diffuse.green);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].diffuse.blue);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].lightPos.x);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].lightPos.y);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainObjectsLighting[i + TIME_OF_DAY_FIRST][j].lightPos.z);
+		}
+		for (Int j = 1; j < MAX_GLOBAL_LIGHTS; j++) {
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].ambient.red);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].ambient.green);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].ambient.blue);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].diffuse.red);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].diffuse.green);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].diffuse.blue);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].lightPos.x);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].lightPos.y);
+			chunkWriter.writeReal(TheWritableGlobalData->m_terrainLighting[i + TIME_OF_DAY_FIRST][j].lightPos.z);
+		}
+		for (Int j = 0; j < MAX_GLOBAL_LIGHTS; j++) {
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].ambient.red);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].ambient.green);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].ambient.blue);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].diffuse.red);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].diffuse.green);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].diffuse.blue);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].lightPos.x);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].lightPos.y);
+			chunkWriter.writeReal(TheWritableGlobalData->m_unk0x650[i + TIME_OF_DAY_FIRST][j].lightPos.z);
+		}
+	}
+	chunkWriter.writeReal(ShaderOverbrightEnabled ? 2.0f : 1.0f);
+	chunkWriter.writeInt(TheWritableGlobalData->m_unk0xD34 != 0);
+	x = GlobalLightingChunkVectors[0][0];
+	y = GlobalLightingChunkVectors[0][1];
+	z = GlobalLightingChunkVectors[0][2];
+	chunkWriter.writeReal(x);
+	chunkWriter.writeReal(y);
+	chunkWriter.writeReal(z);
+	x = GlobalLightingChunkVectors[1][0];
+	y = GlobalLightingChunkVectors[1][1];
+	z = GlobalLightingChunkVectors[1][2];
+	chunkWriter.writeReal(x);
+	chunkWriter.writeReal(y);
+	chunkWriter.writeReal(z);
+	x = GlobalLightingChunkVectors[2][0];
+	y = GlobalLightingChunkVectors[2][1];
+	z = GlobalLightingChunkVectors[2][2];
+	chunkWriter.writeReal(x);
+	chunkWriter.writeReal(y);
+	chunkWriter.writeReal(z);
+	chunkWriter.writeInt(TheW3DShadowManager->getShadowColor());
+	chunkWriter.writeReal(TheWritableGlobalData->m_unk0x944[0]);
+	chunkWriter.writeReal(TheWritableGlobalData->m_unk0x944[1]);
+	chunkWriter.writeReal(TheWritableGlobalData->m_unk0x944[2]);
+	chunkWriter.closeDataChunk();
+}
 
 // FUNCTION: BFME2 0x000AD6E8 size=12 name=?get@Rva000AD6E8DivAvgField@@QBEHXZ evidence=?:placeholder tier=A
 

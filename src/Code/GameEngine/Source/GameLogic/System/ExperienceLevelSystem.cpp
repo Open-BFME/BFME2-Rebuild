@@ -8,8 +8,18 @@
 #include "GameLogic/ExperienceLevel.h"
 #include "GameLogic/ExperienceLevelStore.h"
 #include "GameLogic/ExperienceScalarTable.h"
+#include "GameLogic/ExperienceTracker.h"
 
 // FUNCTION: BFME2 0x00288621 size=46 name=??MExperienceLevel@@QBE_NABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Bool ExperienceLevel::operator<(const ExperienceLevel &that) const
+{
+	const Overridable *lhs = friend_getFinalOverride();
+	const Overridable *rhs = that.friend_getFinalOverride();
+	if (lhs && rhs)
+		return static_cast<const ExperienceLevel *>(lhs)->m_requiredExperience
+			< static_cast<const ExperienceLevel *>(rhs)->m_requiredExperience;
+	return false;
+}
 // FUNCTION: BFME2 0x0028864F size=46 name=?rva0028864F@Overridable@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0028867D size=37 name=?Rva0028867DCheck@@YA_NPBX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x002886A2 size=5 name=?disable@Rva002886A2ZeroSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
@@ -23,7 +33,7 @@
 // FUNCTION: BFME2 0x0028879C size=28 name=?GetLevelRank@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
 Int ExperienceLevelStore::GetLevelRank(ExperienceLevelHandle handle) const
 {
-	const ExperienceLevel *level = &handle.m_node->m_level;
+	const ExperienceLevel *level = &*handle.m_node;
 	const Overridable *final = level->getFinalOverride();
 	return static_cast<const ExperienceLevel *>(final)->m_rank;
 }
@@ -31,7 +41,7 @@ Int ExperienceLevelStore::GetLevelRank(ExperienceLevelHandle handle) const
 // FUNCTION: BFME2 0x002887B8 size=25 name=?GetRequiredExperience@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
 Int ExperienceLevelStore::GetRequiredExperience(ExperienceLevelHandle handle) const
 {
-	const ExperienceLevel *level = &handle.m_node->m_level;
+	const ExperienceLevel *level = &*handle.m_node;
 	const Overridable *final = level->getFinalOverride();
 	return static_cast<const ExperienceLevel *>(final)->m_requiredExperience;
 }
@@ -39,7 +49,7 @@ Int ExperienceLevelStore::GetRequiredExperience(ExperienceLevelHandle handle) co
 // FUNCTION: BFME2 0x002887D1 size=25 name=?GetExperienceAwardForLevel@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
 Int ExperienceLevelStore::GetExperienceAwardForLevel(ExperienceLevelHandle handle) const
 {
-	const ExperienceLevel *level = &handle.m_node->m_level;
+	const ExperienceLevel *level = &*handle.m_node;
 	const Overridable *final = level->getFinalOverride();
 	return static_cast<const ExperienceLevel *>(final)->m_experienceAward;
 }
@@ -61,6 +71,16 @@ Int ExperienceLevelStore::GetExperienceAwardForLevel(ExperienceLevelHandle handl
 // FUNCTION: BFME2 0x00288A5C size=29 name=?Rva00288A5CAssign@@YAXPAUCameraMarker@@00PAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00288ABC size=54 name=?GetNextLevel@ExperienceLevelStore@@QBE?AUExperienceLevelHandle@@U2@@Z evidence=N:ledger tier=A
+ExperienceLevelHandle ExperienceLevelStore::GetNextLevel(ExperienceLevelHandle handle) const
+{
+	do
+	{
+		++handle.m_node;
+		if (handle.m_node == handle.m_list->end())
+			break;
+	} while (!IsValid(handle));
+	return handle;
+}
 
 // FUNCTION: BFME2 0x00288AF2 size=67 name=?FindExperienceScalarTableByName@ExperienceLevelStore@@QBEPAVExperienceScalarTable@@ABVAsciiString@@@Z evidence=N:ledger tier=A
 ExperienceScalarTable *ExperienceLevelStore::FindExperienceScalarTableByName(const AsciiString &name) const
@@ -83,6 +103,25 @@ ExperienceScalarTable *ExperienceLevelStore::FindExperienceScalarTableByName(con
 // FUNCTION: BFME2 0x00288CFA size=53 name=?rva00288CFA@Rva00288CFA@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00288D2F size=89 name=?FindCurrentLevel@ExperienceLevelStore@@QBE?AUExperienceLevelHandle@@PBVExperienceTracker@@@Z evidence=N:ledger tier=A
+ExperienceLevelHandle ExperienceLevelStore::FindCurrentLevel(const ExperienceTracker *tracker) const
+{
+	if (tracker)
+	{
+		ExperienceLevelList *list = FindExperienceLevelList(tracker);
+		if (list)
+		{
+			NameKeyType key = tracker->m_currentLevelKey;
+			ExperienceLevelList::iterator end = list->end();
+			for (ExperienceLevelList::iterator it = list->begin(); !(it == end); ++it)
+			{
+				Overridable *final = it->friend_getFinalOverride();
+				if (static_cast<ExperienceLevel *>(final)->m_nameKey == key)
+					return ExperienceLevelHandle(list, it);
+			}
+		}
+	}
+	return ExperienceLevelHandle(NULL);
+}
 
 // FUNCTION: BFME2 0x00288D88 size=153 name=?rva00288D88@ExperienceLevelStore@@QAE?AUExperienceLevelHandle@@HH@Z evidence=?:placeholder tier=A
 

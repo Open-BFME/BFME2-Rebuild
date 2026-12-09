@@ -46,6 +46,7 @@ class Locomotor : public Snapshot
 public:
 	enum LocoFlag
 	{
+		IS_BRAKING = 0,							// moveTowardsPositionStep sets it while slowing for the goal (Zero Hour's order)
 		ALLOW_INVALID_POSITION = 1,				// setAllowInvalidPosition 0x00343095 (Zero Hour's order)
 		PRECISE_Z_POS = 3,						// setUsePreciseZPos 0x002638E4 (Zero Hour's order: the flag before NO_SLOW_DOWN_AS_APPROACHING_DEST)
 		NO_SLOW_DOWN_AS_APPROACHING_DEST = 4,	// maintainCurrentPositionWings 0x001E7CDF sets it (Zero Hour's order)
@@ -53,6 +54,8 @@ public:
 		CLOSE_ENOUGH_DIST_3D = 10	// the ctor sets it from the template's CloseEnoughDist3D
 	};
 	enum AirborneState {};
+
+	Int getTurning() const { return m_unk0xA8; }	// the turn direction W3DTankDraw::doDrawModule reads: -1 right, 0 straight, otherwise left
 
 	Locomotor(const LocomotorTemplate *tmpl, Bool flag);	// 0x001E449A
 	Locomotor(const Locomotor &that);						// 0x001E4641
@@ -84,6 +87,7 @@ public:
 	void steerTowardsPosition(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E8C1B (map placeholder class Rva001E8C1B)
 	void clearMovingCondition(Object *obj);							// 0x001E6516: clears MODELCONDITION 61 (MOVING) (map placeholder class Rva001E6516)
 	Bool updateWadeConditions(Object *obj, const Coord3D *pos, Real *ground);	// 0x001E5F1D (map placeholder class Rva001E46E1; provisional name)
+	Real getSurfaceHtAtPt(Real x, Real y);					// the water surface where the point is under water, else the ground
 	Real getMaxBraking(Object *obj);						// 0x001E488A: getMaxSpeed / template Braking, capped by +0x34
 	Bool isShockStunned(Object *obj);							// 0x001E4194: the object is shock-wave stunned (PhysicsBehavior +0x5C, set by 0x003906BF)
 	Real getCurrentMaxSpeed(Object *obj);					// 0x001E48CF: +0x5C until frame +0x60, else getMaxSpeed
@@ -104,6 +108,8 @@ private:
 	void capCurrentSpeed(Real speed);
 	void setMatrixOrientation(Real angle);
 	void setFlag(LocoFlag f, Bool set);						// 0x001E3459
+	Bool getFlag(LocoFlag f) const { return (m_flags >> f) & 1; }
+	void setTransform(const Matrix3D *mtx) { m_unk0x68 = *mtx; }
 	void setUsePreciseZPos(Bool u);							// 0x002638E4: setFlag(PRECISE_Z_POS, u), out of line (no caller in retail)
 	void rva002638CC(Bool b);								// 0x002638CC (the map's name): setFlag(6, b), out of line (no caller in retail)
 

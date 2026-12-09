@@ -14,6 +14,7 @@
 #include "Common/AsciiString.h"
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/TextureAsset.h"
+#include "Common/Region3D.h"
 #include "WWMath/AABoxClass.h"
 #include "WWMath/SphereClass.h"
 #include "WWMath/Vector2.h"
@@ -32,14 +33,15 @@ class WaterTracksObj
 	friend class WaterTracksRenderSystem;
 
 public:
-	virtual void Render(void) {}												// slot 0
+	WaterTracksObj(void);
+	virtual void Render(void);												// slot 0
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const;
-	virtual void Get_Obj_Space_Bounding_Box(AABoxClass &aabox) const;
+	virtual void Get_Obj_Space_Bounding_Box(Region3D &region) const;
 
 protected:
 	TextureAsset m_stageZeroTexture;	// +0x04, 0x000FE8CF assigns through the texture asset operator
 	SphereClass m_boundingSphere;	// +0x08
-	AABoxClass m_boundingBox;		// +0x18
+	Region3D m_boundingBox;			// +0x18
 	waveType m_type;				// +0x30 used for render state sorting
 	int m_x;						// +0x34 vertex count
 	int m_y;						// +0x38 vertex count

@@ -258,7 +258,77 @@ bool HRawAnimClass::Get_Orientation(Quaternion &quaternion, int pivot, float fra
 }
 
 
+static inline void initQuaternion(Quaternion &q, bool init)
+{
+	if (init) {
+		q.X = 0.0f;
+		q.Y = 0.0f;
+		q.Z = 0.0f;
+		q.W = 1.0f;
+	}
+}
+
+static inline void lerpTranslation(const Vector3 &a, const Vector3 &b, float alpha, Vector4 &res)
+{
+	res.X = a.X + (b.X - a.X) * alpha;
+	res.Y = a.Y + (b.Y - a.Y) * alpha;
+	res.Z = a.Z + (b.Z - a.Z) * alpha;
+}
+
 // FUNCTION: BFME2 0x0018DF20 size=1613 name=?Get_Transform@HRawAnimClass@@UBEXAAVMatrix3D@@HM@Z evidence=N:ledger
+void HRawAnimClass::Get_Transform(Matrix3D &mtx, int pividx, float frame) const
+{
+	struct NodeMotionStruct *motion = &NodeMotion[pividx];
+
+	int frame0 = Float_To_Long(frame - 0.499999f);
+	int frame1 = frame0 + 1;
+
+	float ratio = frame - (float)frame0;
+
+	if (frame1 >= NumFrames) {
+		frame1 = 0;
+	}
+
+	float vals[4];
+	Quaternion q0;
+	initQuaternion(q0, true);
+	if (NodeMotion[pividx].Q != NULL) {
+		NodeMotion[pividx].Q->Get_Vector((int)frame0, vals);
+		q0.Set(vals[0], vals[1], vals[2], vals[3]);
+	}
+
+	if (ratio == 0.0f) {
+		mtx[0][0] = q0.X;
+		mtx[0][1] = q0.Y;
+		mtx[0][2] = q0.Z;
+		mtx[0][3] = q0.W;
+		if (motion->X != NULL) motion->X->Get_Vector((int)frame0, &(mtx[1][0]));
+		if (motion->Y != NULL) motion->Y->Get_Vector((int)frame0, &(mtx[1][1]));
+		if (motion->Z != NULL) motion->Z->Get_Vector((int)frame0, &(mtx[1][2]));
+		return;
+	}
+
+	Quaternion q1;
+	initQuaternion(q1, true);
+	if (NodeMotion[pividx].Q != NULL) {
+		NodeMotion[pividx].Q->Get_Vector((int)frame1, vals);
+		q1.Set(vals[0], vals[1], vals[2], vals[3]);
+	}
+
+	BFME2_Nlerp(*new (&mtx.Row[0]) Quaternion, q0, q1, ratio);
+
+	Vector3 trans0(0.0f, 0.0f, 0.0f);
+	if (motion->X != NULL) motion->X->Get_Vector((int)frame0, &(trans0[0]));
+	if (motion->Y != NULL) motion->Y->Get_Vector((int)frame0, &(trans0[1]));
+	if (motion->Z != NULL) motion->Z->Get_Vector((int)frame0, &(trans0[2]));
+
+	Vector3 trans1(0.0f, 0.0f, 0.0f);
+	if (motion->X != NULL) motion->X->Get_Vector((int)frame1, &(trans1[0]));
+	if (motion->Y != NULL) motion->Y->Get_Vector((int)frame1, &(trans1[1]));
+	if (motion->Z != NULL) motion->Z->Get_Vector((int)frame1, &(trans1[2]));
+
+	lerpTranslation(trans0, trans1, ratio, mtx[1]);
+}
 
 // FUNCTION: BFME2 0x0018E570 size=98 name=?Get_Visibility@HRawAnimClass@@UAE_NHM@Z evidence=N:ledger
 bool HRawAnimClass::Get_Visibility(int pivot, float frame)

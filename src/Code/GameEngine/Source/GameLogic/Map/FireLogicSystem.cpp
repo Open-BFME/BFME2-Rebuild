@@ -1,5 +1,7 @@
 // cl: /O1
+#include <math.h>
 #include "Common/INI.h"
+#include "WWMath/FloatToLong.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/FireLogicSystem.h"
 #include "GameLogic/Object.h"
@@ -180,10 +182,84 @@ const char *FireLogicSystem::GetSnapshotName() const
 // FUNCTION: BFME2 0x00287015 size=399 name=?NewMap@FireLogicSystem@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002871A4 size=278 name=?ChangeBurnRateInArea@FireLogicSystem@@QAEXPBVCoord3D@@MH_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void FireLogicSystem::ChangeBurnRateInArea(const Coord3D *pos, Real radius, Int delta, Bool onlyBurning)
+{
+	if (radius <= 0.0f || delta == 0)
+		return;
+	Int cx = Float_To_Long((float)floor(pos->x * 0.1f + 0.5));
+	Int cy = Float_To_Long((float)floor(pos->y * 0.1f + 0.5));
+	Int rad = Float_To_Long((float)ceil(radius * 0.1f));
+	Int y = rad;
+	Int distance = 0;
+	Int err = 2 - 2 * rad;
+	Int right = cx;
+	Int left = cx;
+	while (true)
+	{
+		if (err + y > 0)
+		{
+			if (y == 0 && rad == 1)
+			{
+				distance++;
+				right++;
+				left--;
+			}
+			ChangeBurnRate(left, right, cy + y, delta, onlyBurning);
+			if (y == 0)
+				break;
+			ChangeBurnRate(left, right, cy - y, delta, onlyBurning);
+			y--;
+			err += 1 - 2 * y;
+		}
+		if (distance <= err)
+			continue;
+		distance++;
+		right++;
+		left--;
+		err += 2 * distance + 1;
+	}
+}
 
 // FUNCTION: BFME2 0x002872BA size=293 name=?rva002872BA@FireLogicSystem@@QAEXPBVPolygonTrigger@@H_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002873DF size=314 name=?ChangeBurnRateInArea@FireLogicSystem@@QAEXPBVCoord3D@@M0MH_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void FireLogicSystem::ChangeBurnRateInArea(const Coord3D *pos, Real radius, const Coord3D *dir, Real threshold, Int delta, Bool onlyBurning)
+{
+	if (radius <= 0.0f || delta == 0)
+		return;
+	Int cx = Float_To_Long((float)floor(pos->x * 0.1f + 0.5));
+	Int cy = Float_To_Long((float)floor(pos->y * 0.1f + 0.5));
+	Int rad = Float_To_Long((float)ceil(radius * 0.1f));
+	Int y = rad;
+	Int distance = 0;
+	Int err = 2 - 2 * rad;
+	Int right = cx;
+	Int left = cx;
+	while (true)
+	{
+		if (err + y > 0)
+		{
+			if (y == 0 && rad == 1)
+			{
+				distance++;
+				right++;
+				left--;
+			}
+			ChangeBurnRate(pos, dir, threshold, left, right, cy + y, delta, onlyBurning);
+			if (y == 0)
+				break;
+			ChangeBurnRate(pos, dir, threshold, left, right, cy - y, delta, onlyBurning);
+			y--;
+			err += 1 - 2 * y;
+		}
+		if (distance <= err)
+			continue;
+		distance++;
+		right++;
+		left--;
+		err += 2 * distance + 1;
+	}
+}
 
 // FUNCTION: BFME2 0x00287519 size=57 name=?rva00287519@Rva00287519Host@@QAEXH@Z evidence=?:placeholder tier=A
 

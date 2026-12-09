@@ -24,6 +24,26 @@ class BfmeThingDEC;
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/MiscAudio.h"
+#include "Common/GlobalData.h"
+#include "GameClient/GameWindowCreationData.h"
+
+enum
+{
+	GWS_PUSH_BUTTON = 0x0001,
+	GWS_VERT_SLIDER = 0x0008,
+	GWS_MOUSE_TRACK = 0x0400
+};
+
+enum
+{
+	WIN_STATUS_ACTIVE = 0x0001,
+	WIN_STATUS_ENABLED = 0x0008,
+	WIN_STATUS_IMAGE = 0x0080,
+	WIN_STATUS_NO_INPUT = 0x0200,
+	WIN_STATUS_BORDER = 0x1000
+};
+
+void Rva004BCB20(GameWindow *, int);
 void Rva003249D2(GameWindow *, bool);
 class BfmeObjEBN;
 char bfmeGoEBNb(BfmeObjEBN *);
@@ -333,6 +353,97 @@ void GadgetListBoxSetFont(GameWindow *g, GameFont *font)
 }
 
 // FUNCTION: BFME2 0x0032449E size=677 name=?GadgetListboxCreateScrollbar@@YAXPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:K
+void GadgetListboxCreateScrollbar(GameWindow *listbox)
+{
+	GadgetListBoxData *listData = getListboxData(listbox);
+	WinInstanceData winInstData;
+	_SliderData sData = { 0 };
+	Int fontHeight;
+	Int top;
+	Int bottom;
+	UnsignedInt status = listbox->winGetStatus();
+	Bool title = FALSE;
+	Int width, height;
+
+	listbox->winGetSize(&width, &height);
+
+	// do we have a title
+	if (listbox->winGetTextLength())
+		title = TRUE;
+
+	// remove unwanted status bits.
+	status &= ~(WIN_STATUS_BORDER | WIN_STATUS_HIDDEN | WIN_STATUS_NO_INPUT);
+
+	fontHeight = TheWindowManager->winFontHeight(listbox->winGetFont());
+	top = title ? (fontHeight + 1) : 0;
+	bottom = title ? (height - (fontHeight + 1)) : height;
+
+	winInstData.init();
+
+	// The button size is authored for a 1024x768 screen.
+	GameWindowCreationData buttonData;
+	buttonData.width = 21;
+	buttonData.height = 22;
+	buttonData.width = buttonData.width * TheWritableGlobalData->m_xResolution / 1024;
+	buttonData.height = buttonData.height * TheWritableGlobalData->m_yResolution / 768;
+
+	// Create the top button.
+	status |= WIN_STATUS_IMAGE;
+
+	winInstData.m_owner = listbox;
+	winInstData.m_style = GWS_PUSH_BUTTON;
+
+	// if listbox tracks, so will this sub control
+	if (listbox->winGetStyle() & GWS_MOUSE_TRACK)
+		winInstData.m_style |= GWS_MOUSE_TRACK;
+
+	buttonData.parent = listbox;
+	buttonData.status = status | WIN_STATUS_ACTIVE | WIN_STATUS_ENABLED;
+	buttonData.x = width - buttonData.width - 2;
+	buttonData.y = top + 2;
+	buttonData.instance = &winInstData;
+	listData->m_upButton = TheWindowManager->gogoGadgetPushButton(&buttonData, NULL, TRUE);
+
+	// Create the bottom button.
+	winInstData.init();
+	winInstData.m_style = GWS_PUSH_BUTTON;
+	winInstData.m_owner = listbox;
+
+	// if listbox tracks, so will this sub control
+	if (listbox->winGetStyle() & GWS_MOUSE_TRACK)
+		winInstData.m_style |= GWS_MOUSE_TRACK;
+
+	buttonData.y = top + bottom - buttonData.height - 2;
+	listData->m_downButton = TheWindowManager->gogoGadgetPushButton(&buttonData, NULL, TRUE);
+
+	// Create the slider between the two buttons.
+	GameWindowCreationData sliderData;
+	sliderData.width = buttonData.width;
+	sliderData.height = bottom - (2 * buttonData.height) - 6;
+
+	winInstData.init();
+	winInstData.m_style = GWS_VERT_SLIDER;
+	winInstData.m_owner = listbox;
+
+	// if listbox tracks, so will this sub control
+	if (listbox->winGetStyle() & GWS_MOUSE_TRACK)
+		winInstData.m_style |= GWS_MOUSE_TRACK;
+
+	memset(&sData, 0, sizeof(sData));
+
+	sliderData.parent = listbox;
+	sliderData.status = status | WIN_STATUS_ACTIVE | WIN_STATUS_ENABLED;
+	sliderData.x = width - sliderData.width - 2;
+	sliderData.y = top + buttonData.height + 3;
+	sliderData.instance = &winInstData;
+	listData->m_slider = TheWindowManager->gogoGadgetSlider(&sliderData, &sData, NULL, TRUE);
+
+	Rva004BCB20(listData->m_upButton, 150);
+	Rva004BCB20(listData->m_downButton, 150);
+
+	// we now have all the scrollbar parts, this better be set :)
+	listData->m_scrollBarRequested = TRUE;
+}
 
 // FUNCTION: BFME2 0x00324743 size=23 name=?GadgetListBoxGetListLength@@YAHPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:K
 

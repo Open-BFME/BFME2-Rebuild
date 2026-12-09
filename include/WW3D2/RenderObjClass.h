@@ -291,7 +291,9 @@ protected:
 		};
 	};
 	bool _bfme_unk_bc;							// +0xBC
-	bool _bfme_unk_bd;							// +0xBD
+public:
+	bool _bfme_unk_bd;							// +0xBD (W3DPropBuffer::addPropType clears it for props without distance fog)
+protected:
 	void *_bfme_unk_c0;							// +0xC0
 
 	friend class SceneClass;

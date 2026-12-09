@@ -11,6 +11,7 @@ public:
 	AptMessageBox();
 	virtual ~AptMessageBox();
 
+	static bool isShown();	// 0x00437EDC
 	static void Change(int kind, const UnicodeString &title, const UnicodeString &text);	// retitles the open box
 };
 

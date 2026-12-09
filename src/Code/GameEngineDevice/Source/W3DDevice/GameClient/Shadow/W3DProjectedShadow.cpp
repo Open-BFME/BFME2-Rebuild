@@ -62,6 +62,7 @@ static inline Real maxReal(Real a, Real b)
 	return b;
 }
 
+#include "Common/StringConcat.h"
 // FUNCTION: BFME2 0x00108538 size=39 name=?setReferenced@Rva007AE5E0Owner@@QAEXPAVRva007AE5E0Referenced@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 void W3DProjectedShadow::setRenderObject(RenderObjClass *robj)
 {
@@ -568,6 +569,11 @@ void W3DDualProjectedShadow::releaseTextures()
 // FUNCTION: BFME2 0x00109CB5 size=72 name=?rva00109CB5@Rva00109CB5@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00109D3A size=37 name=?write@WinMainTitlePair@@QAEHPAD@Z evidence=N:ledger tier=B hypothesis:cohesion
+int WinMainTitlePair::write(char *dst)
+{
+	int firstLength = Rva000B3F84Pair::write(dst);
+	return firstLength + m_secondPair.write(dst + firstLength);
+}
 
 // FUNCTION: BFME2 0x00109D64 size=40 name=?rva00109D64@Rva007B1380@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void Shadow::reinitialize()
@@ -880,6 +886,12 @@ void W3DProjectedShadowManager::queueDualDecal(W3DDualProjectedShadow *shadow)
 // FUNCTION: BFME2 0x0010C6C4 size=193 name=?bfmeOne928F@BfmeThing928F@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0010C80A size=27 name=?bfmeGo928F@BfmeThing928F@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DProjectedShadowManager::reset()
+{
+	deleteAllShadows();
+	freePooledShadows();
+	m_shadowTextureManager->freeAllTextures();
+}
 
 // FUNCTION: BFME2 0x0010C841 size=4656 name=?rva0010C841@W3DProjectedShadowManager@@QAEXPAUShadowRenderEntry10DF33@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

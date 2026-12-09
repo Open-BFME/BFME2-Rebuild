@@ -1,7 +1,12 @@
 #pragma once
 class Object;
 class Coord3D;
-struct Rva0045B936Arg;
+class WeaponTemplate;
+struct Rva0045B936Arg
+{
+	int m_00;
+	const WeaponTemplate *m_weapon;	// +4
+};
 class Rva002CBA7C;
 class Matrix3D;
 class ProjectileUpdateInterface

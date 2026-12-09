@@ -11,9 +11,13 @@
 #ifndef BFME2_PARTICLESYS_H
 #define BFME2_PARTICLESYS_H
 
+#include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 #include "Common/AsciiString.h"
+#include "Common/StlHashMap.h"
+#include "Common/STLTypedefs.h"
+#include "Common/RTSEqualTo.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
 #include "WWMath/Matrix3D.h"
@@ -39,18 +43,28 @@ public:
 	void setSaveable(Bool saveable);
 	void stop(); // 0x001F3852
 	void destroy(); // 0x001F462C (ledger name; ActiveBody::deleteAllParticleSystems 0x004BE3EF calls it)
+	void setVelocityMultiplier(const Coord3D *coeff) { m_velocityMultiplier = *coeff; }
+	void setBurstCountMultiplier(Real value) { m_burstCountMultiplier = value; }
 
 	UnsignedByte m_unk0x00[0x9C];
 	ParticleSystemHandle *m_firstHandle;					// 0x9C
 	ParticleSystemHandle *m_lastHandle;					// 0xA0
 	UnsignedByte m_unk0xA4[4];
 	ParticleSystemID m_systemID;						// 0xA8
-	UnsignedByte m_unk0xAC[0x10];
+	UnsignedByte m_unk0xAC[4];
+	DrawableID m_attachedToDrawableID;					// 0xB0
+	ObjectID m_attachedToObjectID;						// 0xB4
+	UnsignedByte m_unk0xB8[4];
 	Matrix3D m_localTransform;							// 0xBC
-	UnsignedByte m_unk0xEC[0xB4];
+	UnsignedByte m_unk0xEC[0x44];
+	Coord3D m_velocityMultiplier;						// 0x130
+	Real m_burstCountMultiplier;						// 0x13C
+	UnsignedByte m_unk0x140[0x60];
 	Bool m_isLocalIdentity;								// 0x1A0
+	UnsignedByte m_unk0x1A1[2];
+	Bool m_isStopped;									// 0x1A3
 };
-// SIZE at least 0x1A1
+// SIZE at least 0x1A4
 
 ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
 
@@ -79,6 +93,9 @@ public:
 class ParticleSystemManager : public SubsystemInterface, public Snapshot
 {
 public:
+	typedef _STL::hash_map<AsciiString, ParticleSystemTemplate *, rts::hash<AsciiString>,
+		rts::equal_to<AsciiString> > TemplateMap;
+
 	ParticleSystemManager();
 	virtual ~ParticleSystemManager();
 
@@ -105,7 +122,13 @@ protected:
 	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+
+public:
+	unsigned char m_unk0x10[0x78];	// The retail template map starts at +0x88.
+	TemplateMap m_templateMap;
 };
+
+typedef char ParticleSystemManagerTemplateMapOffset[(offsetof(ParticleSystemManager, m_templateMap) == 0x88) ? 1 : -1];
 
 extern ParticleSystemManager *TheParticleSystemManager;
 

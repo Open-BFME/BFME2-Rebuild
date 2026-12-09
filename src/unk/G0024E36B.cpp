@@ -45,6 +45,7 @@
 #include "GameLogic/Module/ProductionUpdate.h"
 #include "GameLogic/Module/SpawnPointProductionExitUpdate.h"
 #include "GameLogic/Module/OneRingPenaltyUpdateModuleData.h"
+#include "GameLogic/Module/RubbleRiseUpdate.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
 // allocates the data and, when an INI block is open, fills it from the class's buildFieldParse table. The bodies
@@ -52,6 +53,11 @@
 // buildFieldParse declaration, or did not compile with its current header (the usual cause is a pure virtual that
 // the header does not override yet); its row stays unwritten.
 // FUNCTION: BFME2 0x0024E36B size=56 name=?friend_newModuleInstance@LifetimeUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *LifetimeUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new LifetimeUpdate(thing, moduleData);
+}
+
 // FUNCTION: BFME2 0x0024E3A3 size=81 name=?friend_newModuleData@LifetimeUpdate@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *LifetimeUpdate::friend_newModuleData(INI *ini)
 {
@@ -293,6 +299,11 @@ Module *StructureCollapseUpdate::friend_newModuleInstance(Thing *thing, const Mo
 	return new StructureCollapseUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024EDCF size=56 name=?friend_newModuleInstance@RubbleRiseUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *RubbleRiseUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new RubbleRiseUpdate(thing, moduleData);
+}
+
 // FUNCTION: BFME2 0x0024EE07 size=56 name=?friend_newModuleInstance@StructureToppleUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Module *StructureToppleUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {

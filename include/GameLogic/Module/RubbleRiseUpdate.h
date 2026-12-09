@@ -7,6 +7,7 @@ class RubbleRiseUpdate : public UpdateModule,public DieModuleInterface
 {
 public:
  RubbleRiseUpdate(Thing *,const ModuleData *);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
  virtual ~RubbleRiseUpdate();
  virtual const char *GetSnapshotName() const;
  virtual NameKeyType getModuleNameKey() const;

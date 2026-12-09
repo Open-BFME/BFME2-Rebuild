@@ -15,7 +15,25 @@
 #ifndef BFME2_FXPARTICLESYSTEM_H
 #define BFME2_FXPARTICLESYSTEM_H
 
+#include "Common/GameType.h"
+#include "Common/AsciiString.h"
+#include "Common/Coord3D.h"
+#include "Common/Region2D.h"
+#include "Common/RandomValue.h"
+
 class INI;
+class Xfer;
+
+// The INI name tables of the particle enums (Zero Hour ParticleSys.cpp).
+extern const char *ParticleShaderTypeNames[];
+extern const char *ParticleTypeNames[];
+extern const char *ParticlePriorityNames[];
+
+// The particle enum and random-variable transfers (xferhelp.cpp).
+void XferParticleType(Xfer *xfer, Int *value);
+void XferParticlePriorityType(Xfer *xfer, Int *value);
+void XferParticleShaderType(Xfer *xfer, Int *value);
+Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 
 namespace FXParticleSystem {
 
@@ -100,6 +118,77 @@ private:
 
 template <int Category>
 const CategoryModuleClass<Category> *CategoryModuleClass<Category>::s_first;
+
+// ParticleSystemInfo: the data half of a particle system template. Layout
+// from its constructor, DoXfer and the template parse table (Zero Hour's
+// ParticleSystemInfo supplies the names). Its vtable holds the deleting
+// destructor, LoadPostProcess, GetSnapshotName and DoXfer.
+class ParticleSystemInfo
+{
+public:
+	ParticleSystemInfo();
+	virtual ~ParticleSystemInfo();
+	virtual void LoadPostProcess();
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+
+	Bool m_isOneShot;									// 0x04
+	Int m_shaderType;									// 0x08 (ParticleShaderTypeNames)
+	Int m_particleType;									// 0x0C (ParticleTypeNames)
+	AsciiString m_particleTypeName;						// 0x10
+	GameClientRandomVariable m_lifetime;				// 0x14
+	UnsignedInt m_systemLifetime;						// 0x20
+	UnsignedInt m_sortLevel;							// 0x24
+	GameClientRandomVariable m_startSize;				// 0x28
+	GameClientRandomVariable m_startSizeRate;			// 0x34
+	UnsignedInt m_unk0x40;								// 0x40 (transferred from version 2)
+	GameClientRandomVariable m_burstDelay;				// 0x44
+	GameClientRandomVariable m_burstCount;				// 0x50
+	GameClientRandomVariable m_initialDelay;			// 0x5C
+	AsciiString m_slaveSystemName;						// 0x68
+	Coord3D m_slavePosOffset;							// 0x6C
+	AsciiString m_attachedSystemName;					// 0x78
+	Int m_priority;										// 0x7C (ParticlePriorityNames)
+	Bool m_isGroundAligned;								// 0x80
+	Bool m_isEmitAboveGroundOnly;						// 0x81
+	Bool m_isParticleUpTowardsEmitter;					// 0x82
+	Bool m_useMaximumHeight;							// 0x83
+	Bool m_shroudEmitter;								// 0x84
+	Bool m_unk0x85;										// 0x85 (copied by the implicit assignment only)
+	Region2D m_uv;										// 0x88
+	UnsignedInt m_unk0x98;								// 0x98 (four raw bytes from version 2)
+};
+// SIZE 0x9C
+
+// ParticleSystemTemplateTail: the 0x30-byte member at the end of a template.
+// Its constructors, destructor and assignment are out of line.
+class ParticleSystemTemplateTail
+{
+public:
+	ParticleSystemTemplateTail();
+	ParticleSystemTemplateTail(const ParticleSystemTemplateTail &that);
+	~ParticleSystemTemplateTail();
+	ParticleSystemTemplateTail &operator=(const ParticleSystemTemplateTail &that);
+
+	UnsignedByte m_unk0x00[0x30];
+};
+
+// ParticleSystemTemplate: a named ParticleSystemInfo. Its constructors copy
+// the name to +0x9C and clear the cached slave template at +0xA0;
+// setSlaveSystemName clears that cache too.
+class ParticleSystemTemplate : public ParticleSystemInfo
+{
+public:
+	ParticleSystemTemplate &operator=(const ParticleSystemTemplate &that);
+
+	static void parse(INI *ini, void *instance, void *store, const void *userData);
+	void setSlaveSystemName(const AsciiString &name);
+
+	AsciiString m_name;									// 0x9C
+	ParticleSystemTemplate *m_slaveTemplate;			// 0xA0
+	ParticleSystemTemplateTail m_tail;					// 0xA4
+};
+// SIZE 0xD4
 
 } // namespace FXParticleSystem
 

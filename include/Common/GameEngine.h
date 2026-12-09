@@ -60,6 +60,7 @@ protected:
 public:
 	virtual void _bfme_updateNetworkAndLogic(Int frame);	// 0x0022634F
 	virtual void _bfme_updateClientSubsystems();			// 0x00225C12
+	void startHeadlessClients(Int count);					// 0x00225F81
 
 private:
 	Int m_frameRateLimit;									// +0x0C, used for frame pacing in execute.
@@ -75,7 +76,9 @@ public:
 	Real m_clientFrameRatio;									// +0x3C, used by Drawable's interpolation.
 
 private:
-	UnsignedByte m_unk0x40[0x18];
+	UnsignedByte m_unk0x40[4];
+	Real m_maxClientFrameRate;
+	UnsignedByte m_unk0x48[0x10];
 
 public:
 	Real m_instantNetFPS;									// +0x58, read by StatsCollector::writeStatInfo.
@@ -85,6 +88,7 @@ private:
 
 	void updateClientFrameCounter();						// 0x00225D68
 	void updateClientFrameRatio();							// 0x00225D78
+	Bool _bfme_shouldSkipClientFrame();
 	void stopHeadlessClients();								// 0x002260F7, called by AptLanLobby.
 	friend class AptLanLobby;
 };

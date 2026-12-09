@@ -80,6 +80,11 @@ UnsignedInt SpecialAbilityUpdate::getMaxSpecialObjects() const
 // FUNCTION: BFME2 0x0044E655 size=52 name=?rva0044E655@SpecialAbilityUpdate@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0044E689 size=30 name=?rva0044E689@SpecialAbilityUpdate@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0044E6A7 size=7 name=?get@SpecialAbilityUpdate@@QBEMXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+float SpecialAbilityUpdate::get() const
+{
+	const ModuleData *moduleData = getModuleData();
+	return static_cast<const SpecialAbilityUpdateModuleData *>(moduleData)->m_startAbilityRange;
+}
 // FUNCTION: BFME2 0x0044E6AE size=10 name=?rva0044E6AE@GiveUpgradeUpdate@@QAEXXZ evidence=S:strong (vtable-slot|wb-file) tier=B hypothesis:mm1-held-object-same-path
 void SpecialAbilityUpdate::rva0044E6AE()
 {
