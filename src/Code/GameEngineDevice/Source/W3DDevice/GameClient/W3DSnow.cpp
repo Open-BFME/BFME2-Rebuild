@@ -211,6 +211,42 @@ void W3DSnowManager::reset()
 }
 
 // FUNCTION: BFME2 0x00093B5B size=360 name=?rva00093B5B@W3DSnowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DSnowManager::rva00093B5B()
+{
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (!weather->m_spellEnabled || m_unk0xAC == 0)
+		return;
+
+	Real progress = (Real)(static_cast<const WeatherSetting *>(TheWeatherSetting)->m_spellDuration - m_unk0x58) / (Real)static_cast<const WeatherSetting *>(TheWeatherSetting)->m_spellDuration;
+	if (progress > 1.0f)
+	{
+		rva00093457();
+	}
+	else if (progress > m_unk0x5C[1])
+	{
+		Real t = (progress - m_unk0x5C[1]) / (1.0f - m_unk0x5C[1]);
+		m_unk0xAC = 3;
+		m_unk0x18[9] = m_unk0x5C[3] - (m_unk0x5C[3] - m_unk0x5C[2]) * t;
+		m_unk0x14 = m_unk0x5C[5] - (m_unk0x5C[5] - m_unk0x5C[4]) * t;
+	}
+	else if (progress > m_unk0x5C[0])
+	{
+		m_unk0x18[9] = m_unk0x5C[3];
+		m_unk0xAC = 2;
+		m_unk0x14 = m_unk0x5C[5];
+	}
+	else if (progress > 0.0f)
+	{
+		m_unk0xAC = 1;
+		Real t = m_unk0x5C[0] > 0.00001f ? progress / m_unk0x5C[0] : 1.0f;
+		m_unk0x18[9] = (m_unk0x5C[3] - m_unk0x5C[2]) * t + m_unk0x5C[2];
+		m_unk0x14 = (m_unk0x5C[5] - m_unk0x5C[4]) * t + m_unk0x5C[4];
+	}
+	else
+	{
+		rva00093457();
+	}
+}
 
 // FUNCTION: BFME2 0x00093CC3 size=2403 name=?renderAsQuads@W3DSnowManager@@QAEXAAVRenderInfoClass@@HHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -222,6 +258,39 @@ void W3DSnowManager::init()
 }
 
 // FUNCTION: BFME2 0x00094652 size=189 name=?target_00094652@W3DSnowManager@@AAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DSnowManager::target_00094652()
+{
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (!weather->m_spellEnabled)
+		return;
+
+	if (m_unk0xAC != 0)
+	{
+		if (m_unk0xAC == 1 || m_unk0xAC == 3)
+			m_unk0x58--;
+		rva00093B5B();
+		if (m_unk0xA8 == 2)
+		{
+			Int currentWeather = TheGlobalWeatherSystem->getCurrentWeather();
+			if (currentWeather != 2)
+			{
+				m_unk0xAC = 3;
+				weather = TheWeatherSetting;
+				m_unk0x58 = (Int)((1.0f - m_unk0x5C[1]) * weather->m_spellDuration);
+				m_unk0xA8 = currentWeather;
+			}
+		}
+	}
+	else
+	{
+		Int currentWeather = TheGlobalWeatherSystem->getCurrentWeather();
+		if (currentWeather == 2 && m_unk0xA8 != currentWeather)
+		{
+			m_unk0xA8 = currentWeather;
+			rva00093349();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0009470F size=714 name=?render@W3DSnowManager@@QAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
