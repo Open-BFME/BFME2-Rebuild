@@ -6,6 +6,8 @@
 #include <algorithm>
 
 int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
+int Rva005252CDInvoke(AptPlayer *, int, const char *, const char *, const int &, const char *const &);
+int Rva00525235Fire(AptPlayer *, int, const char *, const char *, int *, int *);
 
 namespace StrategicHUD
 {
@@ -94,10 +96,32 @@ void StrategicHUD::BattlePromptPlayerPageMovieClip::Impl::SetLayout(int layout)
 // FUNCTION: BFME2 0x005FFEE5 size=8 name=?rva005FFEE5@Rva005FFEE5@@QAEHABUTreeHintRef00217D4C@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FFF17 size=75 name=?SetSwapButtonVisibility@Rva005FFF62@@QAEXH_N@Z evidence=?:placeholder tier=A
-
 // FUNCTION: BFME2 0x005FFF62 size=95 name=?Set@Rva005FFF62@@QAEXH_N@Z evidence=?:placeholder tier=A
+void StrategicHUD::BattlePromptPlayerPageMovieClip::Impl::SetSwapButtonState(int index, bool enabled)
+{
+	SwapButtonState &button = m_swapButtons[index];
+	if (enabled != button.m_enabled)
+	{
+		const char *state = enabled ? "_up" : "_disabled";
+		Rva005252CDInvoke(g_bfmeAptWindowManager, m_level, m_name.str(), "SetSwapButtonState", index, state);
+		button.m_enabled = enabled;
+	}
+}
 
 // FUNCTION: BFME2 0x005FFFC1 size=145 name=?Swap@Rva005FFFC1@@QAEXHH@Z evidence=?:placeholder tier=A
+void StrategicHUD::BattlePromptPlayerPageMovieClip::Impl::SwapHeroArmyPanels(int first, int second)
+{
+	if (first != second)
+	{
+		HeroPanelSlot &a = m_heroPanels[first];
+		HeroPanelSlot &b = m_heroPanels[second];
+		Rva00525235Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "SlideHeroArmyPanel", &first, &b.m_index);
+		Rva00525235Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "SlideHeroArmyPanel", &second, &a.m_index);
+		int tmp = a.m_index;
+		a.m_index = b.m_index;
+		b.m_index = tmp;
+	}
+}
 
 // FUNCTION: BFME2 0x00600052 size=8 name=?forward@Rva00600052VisibilityForward@@QAEXH_N@Z evidence=?:placeholder tier=B hypothesis:K
 
