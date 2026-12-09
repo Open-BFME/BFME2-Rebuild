@@ -208,6 +208,7 @@ public:
 	virtual void rva0049DEC8();											// (slot 16)
 	const ProductionUpdateModuleData *getProductionUpdateModuleData() const { return static_cast<const ProductionUpdateModuleData *>(getModuleData()); }
 	void updateDoors();
+	const ProductionEntry *GetEntryToProcess();							// 0x0049CFEB
 	void rva0049E368();										// replays the pending type names through slot 13, then clears them
 	void addToProductionQueue(ProductionEntry *entry);
 	void rva0049D57F(ProductionEntry *entry);							// (map: placeholder): unlinks the entry from the queue (cancelUpgrade 0x0049D9A2 calls it before deleting the entry)
