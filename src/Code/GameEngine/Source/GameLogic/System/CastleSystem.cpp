@@ -154,7 +154,7 @@ CastleMemberBehavior::~CastleMemberBehavior()
 }
 
 // FUNCTION: BFME2 0x003957C0 size=6 name=?name@CastleMemberBehavior@@QBEPBDXZ evidence=N:ledger
-const char *CastleMemberBehavior::name() const
+const char *CastleMemberBehavior::GetSnapshotName() const
 {
 	return "CastleMemberBehavior";
 }
@@ -908,12 +908,16 @@ CastleBehavior::CastleBehavior(Thing *thing, const ModuleData *moduleData)
 }
 
 // FUNCTION: BFME2 0x00398525 size=6 name=?name@CastleBehavior@@QBEPBDXZ evidence=N:ledger
-const char *CastleBehavior::name() const
+const char *CastleBehavior::GetSnapshotName() const
 {
 	return "CastleBehavior";
 }
 
 // FUNCTION: BFME2 0x0039852B size=13 name=?get@Rva0039852BLeaNegSbbField@@QBEHXZ evidence=?:placeholder
+CreateModuleInterface *CastleBehavior::getCreate()
+{
+	return this;
+}
 
 // FUNCTION: BFME2 0x00398538 size=69 name=?getModuleNameKey@CastleBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType CastleBehavior::getModuleNameKey() const

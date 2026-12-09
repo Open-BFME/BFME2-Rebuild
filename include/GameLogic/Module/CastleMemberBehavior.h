@@ -35,7 +35,6 @@ public:
 
 
 	virtual NameKeyType getModuleNameKey() const;
-	const char *name() const;
 	// True when the member's keep is gone or dead or shows one of four model conditions.
 	Bool checkValid();
 	// Starts the BeingBuiltSound when BASE_BUILD is set and stops it when BASE_BUILD is cleared.
@@ -43,6 +42,7 @@ public:
 	const CastleMemberBehaviorModuleData *getCastleMemberBehaviorModuleData() const { return static_cast<const CastleMemberBehaviorModuleData *>(getModuleData()); }
 
 protected:
+	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 	virtual ~CastleMemberBehavior();
 
