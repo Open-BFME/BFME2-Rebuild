@@ -13,7 +13,7 @@ public:
 
 protected:
 	char *m_cursor;
-	char *m_start;
+	int m_depth;
 	char *m_lineStart;
 	int m_line;
 };
@@ -30,16 +30,19 @@ public:
 
 	const char *tagAt(int index);
 	const char *nameAt(int index);
+	char *rva005423F0(char *text);
+	int scanElement();
+	void rva005427F1();
 
 private:
 	bool m_closing;
 	int m_pairFirst;
 	int m_pairSecond;
-	int m_depth;
+	char *m_text;
 	char *m_patchPos;
 	char m_patchChar;
 	int m_slotCount;
-	Slot m_slots[1];
+	Slot m_slots[4];
 };
 
 #endif // BFME2_XMLNAMESLOTLIST_H
