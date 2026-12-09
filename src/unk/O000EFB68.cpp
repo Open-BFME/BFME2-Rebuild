@@ -92,7 +92,7 @@ W3DShadowGeometryMesh::W3DShadowGeometryMesh(void)
 {
 	m_meshIndex = -1;
 	m_mesh = NULL;
-	m_meshRobjIndex = 0;
+	m_vertexBuffer = NULL;
 	m_verts = NULL;
 	m_polygonNormals = NULL;
 	m_numVerts = 0;

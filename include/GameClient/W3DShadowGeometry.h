@@ -61,7 +61,7 @@ protected:
 	PolyNeighbor *GetPolyNeighbor(Int polyIndex);
 
 	ShareBufferClass<TriIndex> *m_mesh;
-	Int m_meshRobjIndex;
+	ShareBufferClass<Vector3> *m_vertexBuffer;
 	const Vector3 *m_verts;
 	Int m_meshIndex;
 	Vector3 *m_polygonNormals;
