@@ -191,6 +191,7 @@ public:
     void animateSpecialPowerShortcut(bool isOn);	// 0x0031AF54 (Zero Hour's name)
     int updateGenStarFlash();	// 0x0031AA86 (role name; always returns 0): flashes the General button's star while purchase points are unspent; ControlBar::update calls it first
     void rva0031AB77SetFlag();
+    int toggleDestroySelectedGroup();
     void rva0031AD14(int, int, int, int, int);
     void rva0031AD48(bool);
     void rva0031AD94();
