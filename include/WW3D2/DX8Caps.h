@@ -172,6 +172,7 @@ public:
 	bool Support_Gamma() const { return SupportGamma; }
 	bool Support_NPatches() const { return SupportNPatches; }
 	bool Support_PointSprites() const { return SupportPointSprites; }
+	bool Support_ModAlphaAddClr() const;
 	int Get_Vendor() const { return VendorId; }
 	unsigned Get_Raw_Device_ID() const { return RawDeviceId; }
 	int Get_Max_Textures_Per_Pass() const { return MaxTexturesPerPass; }	// +0x2B0 (Release_Refs 0x0012D3D0 reads it through the current caps)
