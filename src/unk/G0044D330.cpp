@@ -7,6 +7,9 @@ AsciiString QuotedPrintableToAsciiString(AsciiString original);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0044D330 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+
+AsciiString getDefaultMap(bool multiplayer);
+bool isValidMap(AsciiString mapName, bool isMultiplayer);
 // FUNCTION: BFME2 0x0044D330 size=335 name=?rva0044D330@GameModePreferences@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D47F size=142 name=?setUserName@LanLobbyUserNamePrefs@@QAEXVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D512 size=57 name=?makeKey@GameModePreferences@@ABEABVAsciiString@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -78,6 +81,22 @@ int GameModePreferences::getInt(const AsciiString &key, int defaultValue) const
 // FUNCTION: BFME2 0x0044D88C size=180 name=?rva0044D88C@GameModePreferences@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D940 size=70 name=?rva0044D940@GameModePreferences@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D986 size=290 name=?rva0044D986@GameModePreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+AsciiString GameModePreferences::rva0044D986()
+{
+	AsciiString map;
+	const_iterator it = find(makeKey("Map"));
+	if (it == end())
+	{
+		map = getDefaultMap(true);
+		return map;
+	}
+	map = QuotedPrintableToAsciiString(it->second);
+	map.trim();
+	if (!map.isEmpty() && isValidMap(map, true))
+		return map;
+	map = getDefaultMap(true);
+	return map;
+}
 // FUNCTION: BFME2 0x0044DAA8 size=172 name=?rva0044DAA8@GameModePreferences@@QAE?AVAsciiString@@ABV2@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 AsciiString GameModePreferences::rva0044DAA8(const AsciiString &defaultName)
 {
