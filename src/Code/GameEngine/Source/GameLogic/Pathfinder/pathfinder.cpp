@@ -1065,6 +1065,59 @@ Bool Pathfinder::rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnu
 // FUNCTION: BFME2 0x002EA658 size=1001 name=?rva002EA658@Pathfinder@@QAE_NPAVObject@@AAUTCheckMovementInfo@@PBUICoord2D@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002EAA41 size=302 name=?rva002EAA41@Rva002EC3CEProbes@@QAE_NHHHHH_N@Z evidence=?:placeholder tier=A
+// Whether the object's footprint fits on the cell: every cell exists and is neither impassable bridge nor
+// obstacle (nor flagged with bit 18 for an object that avoids those cells), holds no other heavy melee hitter's
+// goal when the object is one (and otherwise only the object's own goal), and no enemy stands in it.
+Bool Pathfinder::rva002EAA41(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell)
+{
+	Int numCellsAbove = iRadius;
+	if (centerInCell)
+		numCellsAbove++;
+	ObjectID objID = obj->getID();
+	for (Int i = cellX - iRadius; i < cellX + numCellsAbove; i++)
+	{
+		for (Int j = cellY - iRadius; j < cellY + numCellsAbove; j++)
+		{
+			PathfindCell *cell = getCell(layer, i, j);
+			if (cell == NULL)
+				return false;
+			if (cell->getType() == PathfindCell::CELL_BRIDGE_IMPASSABLE)
+				return false;
+			if (cell->getFlag18() && obj->rva0028AFBB())
+				return false;
+			if (cell->getType() == PathfindCell::CELL_OBSTACLE)
+				return false;
+			PathfindCellObjectLink *link;
+			if (obj->isKindOf(KINDOF_HEAVY_MELEE_HITTER))
+			{
+				if (cell->m_info)
+				{
+					for (link = cell->m_info->m_objectLists[0]; link; link = link->m_next)
+					{
+						Object *unit = link->m_object;
+						if (unit->getID() == objID)
+							continue;
+						if (unit->isKindOf(KINDOF_HEAVY_MELEE_HITTER))
+							return false;
+					}
+				}
+			}
+			else if (!cell->rva0052DB73(objID))
+			{
+				return false;
+			}
+			for (link = cell->m_info ? cell->m_info->m_objectLists[3] : NULL; link; link = link->m_next)
+			{
+				Object *unit = link->m_object;
+				if (unit == obj)
+					continue;
+				if (obj->getRelationship(unit) == ENEMIES)
+					return false;
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002EABF3 size=33 name=?hasRoom@PathfindRequestRing@@QBE_NXZ evidence=N:ledger tier=A
 

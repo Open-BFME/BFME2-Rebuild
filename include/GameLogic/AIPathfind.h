@@ -326,6 +326,7 @@ public:
  // Re-settles an object's pathfind layer (PhysicsBehavior::update 0x0039114B).
  void AdjustLayer(Object *obj);
 	PathfindCell *Rva002EDF44(Object *obj);	// (map placeholder name) the cell under the object, centred for its footprint, on its own layer
+	Bool rva002EAA41(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell);	// (map placeholder name) whether the object's footprint fits on the cell
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);
 
 	void * getObstacleID(Int, Int);	// 0x001e4461 N:ledger

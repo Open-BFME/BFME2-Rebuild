@@ -105,6 +105,7 @@ public:
 	Int get() const;								// whether the cell is on the open list (Zero Hour's getOpen)
 	Int rva002E6B06();								// whether the cell is on the closed list (Zero Hour's getClosed)
 	Bool IsObstaclePresent(ObjectID objID) const;			// 0x002E6C23 (Zero Hour's isObstaclePresent)
+	Bool rva0052DB73(Int objID);							// (map placeholder name) whether every goal in the cell is the object's own
 	Bool SetType_Dirty(Int type);
 	Bool setLayer(Int layer);
 	Bool setConnectLayer(Int layer);
