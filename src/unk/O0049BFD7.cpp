@@ -69,6 +69,19 @@ Bool RadiateFearUpdate::requiresAllConflictingUpgrades() const
 }
 
 // FUNCTION: BFME2 0x0049C06C size=120 name=??0RadiateFearUpdateModuleData@@QAE@XZ evidence=N:ledger
+extern KindOfMaskType KINDOFMASK_NONE;
+
+RadiateFearUpdateModuleData::RadiateFearUpdateModuleData()
+	: m_initiallyActive(false),
+	  m_whichSpecialPower(-1),
+	  m_generateTerror(false),
+	  m_generateFear(false),
+	  m_generateUncontrollableFear(false),
+	  m_emotionPulseRadius(0.0f),
+	  m_emotionPulseInterval(0)
+{
+	m_victimFilter.initFromStorages(KindOfMaskType(KINDOFMASK_NONE));
+}
 
 // FUNCTION: BFME2 0x0049C0E4 size=34 name=?buildFieldParse@RadiateFearUpdateModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger
 void RadiateFearUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
