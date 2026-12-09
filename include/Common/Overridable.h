@@ -20,6 +20,7 @@ class Overridable
 {
 public:
 	Overridable() : m_nextOverride(0), m_isOverride(false), m_reloadState(-1) {}
+	Overridable(const Overridable &that);							// 0x003664DD (resets the links; the chain is not copied)
 	virtual ~Overridable();											// 0x001E3624
 	Overridable &operator=(const Overridable &that);					// 0x001FD28E (folded empty body; the chain links are not copied)
 
