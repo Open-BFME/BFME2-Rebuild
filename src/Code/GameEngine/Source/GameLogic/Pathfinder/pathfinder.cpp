@@ -340,7 +340,7 @@ unsigned isGroundLayer(unsigned value)
 }
 
 // FUNCTION: BFME2 0x002E6E8A size=21 name=?Rva002E6E8AGet@@YAHH@Z evidence=?:placeholder tier=A
-Bool isWallLayer(Int layer)
+inline Bool isWallLayer(Int layer)
 {
 	return layer >= 17 && layer <= 64;
 }
@@ -1778,6 +1778,69 @@ template Int Pathfinder::iterateCellsAlongLine<HordeMeleeLinePassableStruct>(con
 // FUNCTION: BFME2 0x002F0F07 size=666 name=?ProcessPathfindQueue@Pathfinder@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002F11A1 size=411 name=?UpdateLayer@Pathfinder@@QAEXPAVObject@@W4PathfindLayerEnum@@@Z evidence=N:ledger tier=A
+// Zero Hour's updateLayer, extended to ramps and walls: the layer the object reports picks how its new layer is
+// chosen, and the object's layer is then settled against the cells under it.
+void Pathfinder::UpdateLayer(Object *obj, PathfindLayerEnum layer)
+{
+	Int oldLayer = obj->rva0028B511();
+	Int newLayer = oldLayer;
+	Int mode = 3;
+	if (Rva001E3679(layer))
+		mode = 0;
+	if (layer == LAYER_RAMP)
+		mode = 1;
+	if (layer == LAYER_GROUND)
+	{
+		mode = 3;
+		if (isWallLayer(oldLayer))
+			mode = 1;
+	}
+	if (isWallLayer(layer))
+	{
+		mode = 2;
+		if (fabs(obj->getPosition()->z - GetWallHeight(layer, obj->getPosition(), NULL)) > 10.0f)
+			mode = 1;
+		if (oldLayer == LAYER_GROUND)
+			mode = 1;
+	}
+	if (mode == 3)
+	{
+		if (oldLayer == LAYER_RAMP && IsPointOnRamp(obj->getPosition()))
+			return;
+		newLayer = LAYER_GROUND;
+	}
+	else if (mode == 0)
+	{
+		if (oldLayer == LAYER_RAMP && IsPointOnRamp(obj->getPosition()))
+			return;
+		Bool onLayer;
+		if (m_layers[layer].m_areas)
+			onLayer = rva002ED236(obj, *obj->getPosition()) == layer;
+		else
+			onLayer = TheTerrainLogic->objectInteractsWithBridgeLayer(obj, layer, true);
+		if (onLayer)
+			newLayer = layer;
+		else
+			newLayer = oldLayer;
+	}
+	else if (mode == 1)
+	{
+		newLayer = oldLayer;
+		if (IsPointOnRamp(obj->getPosition()))
+			newLayer = LAYER_RAMP;
+		else if (oldLayer == LAYER_RAMP)
+			newLayer = LAYER_GROUND;
+	}
+	else if (mode == 2)
+	{
+		if (IsPointOnRamp(obj->getPosition()))
+			newLayer = LAYER_RAMP;
+		else
+			newLayer = layer;
+	}
+	obj->setLayer((PathfindLayerEnum)newLayer);
+	AdjustLayer(obj);
+}
 
 // FUNCTION: BFME2 0x002F133C size=445 name=?_GetAdjacentUnits@Pathfinder@@QAEHPAVObject@@PBVCoord3D@@PAH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
