@@ -257,6 +257,7 @@ public:
 	const GeometryInfo *getGeometryInfo(Int index) const;
  void updateInterpolationHistory(Int snap);					// 0x002747F9
  void setFullyObscuredByShroud(Bool fullyObscured);			// 0x00278C29
+ void markTransformChanged(UnsignedInt frame);				// 0x0028A7EC
  const Coord3D *getPosition() const;								// 0x002763E6
  // Out of line: WeaponFireSpecialAbilityUpdate::startUnpacking (0x0049283E) calls it.
  const Matrix3D *getTransformMatrix() const;
