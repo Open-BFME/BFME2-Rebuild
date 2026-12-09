@@ -8,6 +8,7 @@
 struct ICoord2D;
 class LivingWorldListener;
 class LivingWorldRegion;
+class RenderObjClass;
 class Vector2;
 class Vector3;
 
@@ -64,7 +65,8 @@ public:
 
 	void rva002BF652(LivingWorldRegion *region);	// Centres the view on the region
 	void rva002BED10();	// LivingWorldLogic::reset calls it
-	Bool isActive() const { return m_active; }	// +0x18, the flag setActive writes
+	Bool isActive() const { return m_active; }
+	Bool Cast(RenderObjClass *robj, const Vector3 &origin, const Vector3 &direction, Vector3 *hitPos, Int flags, Bool exact);	// +0x18, the flag setActive writes
 
 protected:
 	virtual void loadPostProcess() {}	// Snapshot slot 1, 0x000B3FD0

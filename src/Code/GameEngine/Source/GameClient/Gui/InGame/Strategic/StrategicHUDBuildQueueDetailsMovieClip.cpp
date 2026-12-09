@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameClient/BattlePromptArmyPanelMovieClip.h"
 #include "GameClient/BuildQueueDetailsMovieClip.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GameText.h"
@@ -15,6 +16,11 @@ int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char 
 // FUNCTION: BFME2 0x005F6892 size=7 name=?rva005F6892@QueuedIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x005F6899 size=101 name=?rva005F6899@InProgressIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPBVCoord2D@@0PAX1@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x005F68FE size=24 name=?OnClicked@Impl@BattlePromptArmyPanelMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers+class
+void StrategicHUD::BattlePromptArmyPanelMovieClip::Impl::OnClicked(const char *)
+{
+	if (!g_bfmeAptWindowManager->getUnk0x318())
+		m_owner->notifyClicked();
+}
 // FUNCTION: BFME2 0x005F6916 size=7 name=?OnBackButtonRollOver@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x005F691D size=7 name=?OnBackButtonRollOut@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x005F697C size=18 name=?rva005F697C@Rva005F697C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
@@ -55,6 +61,20 @@ int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char 
 // FUNCTION: BFME2 0x005F6B74 size=96 name=?Rva005F6B74Format@@YA?AVUnicodeString@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F6BD4 size=186 name=?FormatNumTurnsString@StrategicHUD@@YA?AVUnicodeString@@H@Z evidence=N:ledger tier=B hypothesis:K
+UnicodeString StrategicHUD::FormatNumTurnsString(int turns)
+{
+	UnicodeString text;
+	if (turns != 1)
+	{
+		bool exists;
+		UnicodeString format = TheGameText->fetch("STRATEGICHUD:ConstructionTurnsRemaining", &exists);
+		if (exists)
+			text.format(format.str(), turns);
+	}
+	else
+		text = TheGameText->fetch("STRATEGICHUD:ConstructionOneTurnRemaining");
+	return text;
+}
 
 // FUNCTION: BFME2 0x005F6C8E size=26 name=?Rva005F6C8EFormat@@YA?AVUnicodeString@@HH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -65,6 +85,12 @@ int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char 
 // FUNCTION: BFME2 0x005F6DB0 size=81 name=?DoSetState@InProgressIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@UAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005F6E01 size=132 name=?SetQuantityString@InProgressIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::InProgressIconSlot::SetQuantityString(int quantity)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_InProgressIconSlotQuantity", m_owner->m_level, m_owner->m_name.str());
+	g_bfmeAptWindowManager->bfmeSetText(path, StrategicHUD::Rva005F6B74Format(quantity), true);
+}
 
 // FUNCTION: BFME2 0x005F6E85 size=135 name=?SetProgressString@InProgressIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXHH@Z evidence=N:ledger tier=A
 
@@ -77,6 +103,12 @@ int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char 
 // FUNCTION: BFME2 0x005F7053 size=135 name=?SetQuantityString@QueuedIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005F70DA size=135 name=?SetNumTurnsString@QueuedIconSlot@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::QueuedIconSlot::SetNumTurnsString(int turns)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_QueuedIconSlotTurnsRemaining%d", m_owner->m_level, m_owner->m_name.str(), m_index);
+	g_bfmeAptWindowManager->bfmeSetText(path, FormatNumTurnsString(turns), true);
+}
 
 // FUNCTION: BFME2 0x005F7161 size=60 name=?HideUnitName@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
 void StrategicHUD::BuildQueueDetailsMovieClip::Impl::HideUnitName()

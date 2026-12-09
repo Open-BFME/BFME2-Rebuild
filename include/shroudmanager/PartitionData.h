@@ -27,6 +27,7 @@ public:
 	void bfmeGoCDE();		// the ledger's spelling: unhooks the data from its client, or frees it when it has none
 	void friend_updateCellsTouched();
 	ObjectShroudStatus getShroudedStatus(Int playerIndex);
+	Char EverSeenByPlayer(Int playerIndex);
 
 private:
 	void UpdateCellsTouched();

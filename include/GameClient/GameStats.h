@@ -31,19 +31,23 @@ namespace GameStats
 		Real m_maximum;
 		Bool m_hasValues;
 	};
+}
 
-	class Table
-	{
-	public:
-		Table(UnsignedInt rowCount);
-		virtual ~Table();
+class GameStatsTable
+{
+public:
+	GameStatsTable(UnsignedInt rowCount);
+	virtual ~GameStatsTable();
+	Bool isRowDirty(UnsignedInt index) const;
 
-	protected:
-		std::vector<Row> m_rows;
-		GameWindow *m_listBox;
-	};
+protected:
+	std::vector<GameStats::Row> m_rows;
+	GameWindow *m_listBox;
+};
 
-	class Persistent : public Table
+namespace GameStats
+{
+	class Persistent : public GameStatsTable
 	{
 	public:
 		Persistent(Int columnCount);
@@ -56,6 +60,6 @@ namespace GameStats
 
 	typedef char CellSizeCheck[sizeof(Cell) == 0x8 ? 1 : -1];
 	typedef char RowSizeCheck[sizeof(Row) == 0x18 ? 1 : -1];
-	typedef char TableSizeCheck[sizeof(Table) == 0x14 ? 1 : -1];
 	typedef char PersistentSizeCheck[sizeof(Persistent) == 0x18 ? 1 : -1];
 }
+typedef char GameStatsTableSizeCheck[sizeof(GameStatsTable) == 0x14 ? 1 : -1];

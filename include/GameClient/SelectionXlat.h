@@ -31,6 +31,7 @@ public:
 
 	bool selectFriends(Drawable *draw, GameMessage *createTeamMsg, bool dragSelecting);
 	bool killThemKillThemAll(Drawable *draw, GameMessage *killThemAllMsg);
+	void setLeftMouseButton(bool down);							// the +0x04 setter
 	void setDragSelecting();									// clears +0x04, +0x05 and +0x06: no button held, no drag (InGameUI::setQuitMenuVisible calls it)
 
 	bool m_leftMouseButtonIsDown;								// +0x04

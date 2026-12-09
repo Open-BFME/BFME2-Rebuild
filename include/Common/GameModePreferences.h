@@ -19,6 +19,7 @@
 
 class CustomMatchPreferences;
 class GameSlot;
+class UnicodeString;
 
 class GameModePreferences : public UserPreferences
 {
@@ -48,6 +49,8 @@ public:
 	AsciiString rva0044DBA5();													// 0x0044DBA5 (the custom-match password)
 	// Inline: AptLanLobby::OnLoadScreen 0x0044438A stores the mode through the LANPreferences member directly.
 	void setMode(int mode) { m_mode = mode; }
+	UnicodeString rva0044D330();
+	bool rva0044DB54(int *rules);
 	int getStrategicScenario();													// 0x0044D5A5: the saved strategic scenario, -1 when none
 	void setStrategicScenario(int scenario);									// 0x0044D5EE
 	void rva0044DDFB(int *rules);												// 0x0044DDFB: stores a game's ten rule values

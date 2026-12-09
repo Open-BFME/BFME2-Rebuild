@@ -9,6 +9,7 @@
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion
 #include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/ProductionModifierEntry.h"
 #include "Common/Player.h"
 #include "Common/Money.h"
 #include "Common/ScoreKeeper.h"
@@ -265,6 +266,9 @@ UnsignedInt ProductionUpdate::rva0049D0DE(const ProductionIDSet *mask) const
 // FUNCTION: BFME2 0x0049D114 size=25 name=?rva0049D114@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0049D12D size=53 name=??1ProductionModifierEntry@@QAE@XZ evidence=N:ledger tier=A
+ProductionModifierEntry::~ProductionModifierEntry()
+{
+}
 
 // FUNCTION: BFME2 0x0049D1CA size=122 name=?rva0049D1CA@Rva0049D1CA@@QAEMPBVThingTemplate@@@Z evidence=?:placeholder tier=A
 

@@ -87,8 +87,19 @@ protected:
 	AssetFactoryBase *m_factory;								// +0x0
 };
 
+class SurfaceClass;
+
 class TextureClass : public TextureBaseClass
 {
+public:
+	SurfaceClass Get_Surface_Level();	// level 0 of the render-target texture's surfaces
+};
+
+// The depth texture of a render target: the same handle and level-0 surface getter as TextureClass.
+class ZTextureClass : public TextureBaseClass
+{
+public:
+	SurfaceClass Get_Surface_Level();
 };
 
 #endif

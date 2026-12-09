@@ -1337,6 +1337,27 @@ void Player::removeBattlePlanBonusesForObject(Object *obj) const
 }
 
 // FUNCTION: BFME2 0x002AC9BF size=199 name=?applyBattlePlanBonusesForPlayerObjects@Player@@QAEXPBVRva002AA14DBonuses@@@Z evidence=N:ledger tier=A
+void Player::applyBattlePlanBonusesForPlayerObjects(const BattlePlanBonuses *bonus)
+{
+	if (!m_battlePlanBonuses)
+	{
+		m_battlePlanBonuses = new BattlePlanBonuses;
+		*m_battlePlanBonuses = *bonus;
+	}
+	else
+	{
+		m_battlePlanBonuses->m_armorDamageFactor *= bonus->m_armorDamageFactor;
+		m_battlePlanBonuses->m_sightRangeFactor *= bonus->m_sightRangeFactor;
+		m_battlePlanBonuses->m_bombardmentActive += bonus->m_bombardmentActive;
+		m_battlePlanBonuses->m_bombardmentActive = __max(0, m_battlePlanBonuses->m_bombardmentActive);
+		m_battlePlanBonuses->m_holdLineActive += bonus->m_holdLineActive;
+		m_battlePlanBonuses->m_holdLineActive = __max(0, m_battlePlanBonuses->m_holdLineActive);
+		m_battlePlanBonuses->m_searchActive += bonus->m_searchActive;
+		m_battlePlanBonuses->m_searchActive = __max(0, m_battlePlanBonuses->m_searchActive);
+	}
+
+	iterateObjects(localApplyBattlePlanBonusesToObject, const_cast<BattlePlanBonuses *>(bonus));
+}
 
 // FUNCTION: BFME2 0x002ACA86 size=117 name=?processCreateTeamGameMessage@Player@@QAEXHPBVGameMessage@@@Z evidence=N:ledger tier=A
 void Player::processCreateTeamGameMessage(int hotkeyNum, GameMessage const *msg)

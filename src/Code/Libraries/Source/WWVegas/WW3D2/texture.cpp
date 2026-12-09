@@ -13,6 +13,7 @@
 #include "WW3D2/WW3D.h"
 #include "WW3D2/TextureAsset.h"
 #include "Common/File.h"
+#include "GameClient/W3DRadar.h"
 
 #include "WW3D2/ww3dformat.h"
 
@@ -422,10 +423,57 @@ int TextureBaseClass::Get_Impl_Unk3C() const
 // FUNCTION: BFME2 0x0013289D size=236 name=?Get_Surface_Level@CursorTextureSlot@@QAE?AVW3DRadarResetSurface@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00132989 size=266 name=?FillLevelSurfaces@CursorTextureSlot@@QAEXXZ evidence=N:ledger tier=A
+void CursorTextureSlot::FillLevelSurfaces()
+{
+	TextureAsset::Factory *factory = static_cast<TextureAsset::Factory *>(m_factory);
+	if (factory == NULL || !factory->IsLoaded() || factory->m_impl->D3DTexture == NULL)
+		return;
+	int levels = factory->m_impl->D3DTexture->GetLevelCount();
+	for (int level = 1; level < levels; level++) {
+		float red;
+		float green;
+		float blue;
+		switch (level) {
+		case 1:
+			red = 1.0f;
+			green = 0.0f;
+			blue = 0.0f;
+			break;
+		case 2:
+			red = 0.0f;
+			green = 1.0f;
+			blue = 0.0f;
+			break;
+		case 3:
+			red = 0.0f;
+			green = 0.0f;
+			blue = 1.0f;
+			break;
+		default:
+			red = 1.0f;
+			green = 1.0f;
+			blue = 0.0f;
+			break;
+		}
+		Get_Surface_Level(level).TintSurface(red, green, blue);
+	}
+}
 
 // FUNCTION: BFME2 0x00132A93 size=101 name=?rva00132A93@Rva00132A93@@QAE_NPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00132AF8 size=139 name=?Apply@BfmeApplyTextureRef@@QAEXI@Z evidence=N:ledger tier=A
+void TextureAsset::Apply(unsigned int stage)
+{
+	Factory *factory = static_cast<Factory *>(m_factory);
+	if (factory == NULL) {
+		DXWrapper::Set_Texture(stage, NULL);
+	} else {
+		if (!factory->IsLoaded())
+			factory->LoadNow();
+		factory->m_impl->Apply(stage);
+		factory->Apply_Filter(stage);
+	}
+}
 
 // FUNCTION: BFME2 0x00132BD2 size=86 name=?Register@TextureAsset@@SAXPBD@Z evidence=N:ledger tier=A
 void TextureAsset::Register(const char *name)
@@ -482,6 +530,10 @@ void TextureAsset::Recreate_Device_Resources(void)
 // FUNCTION: BFME2 0x00132D5B size=21 name=?rva00132D5B@BfmeThing937B@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00132D70 size=25 name=?Get_Surface_Level@CursorTextureSlot@@QAE?AVW3DRadarResetSurface@@XZ evidence=N:ledger tier=A
+W3DRadarResetSurface CursorTextureSlot::Get_Surface_Level()
+{
+	return Get_Surface_Level(0);
+}
 
 // FUNCTION: BFME2 0x00132D89 size=237 name=?Get@TextureAsset@@SA?AVBFME2ParticleTextureHandle@@PBDHH@Z evidence=N:ledger tier=A
 

@@ -6,3 +6,177 @@
 // Hypothesis rules: hypothesis:name:Z
 // FUNCTION: BFME2 0x0040FF12 size=741 name=?translateGameMessage@WindowTranslator@@UAE?AW4GameMessageDisposition@@PBVGameMessage@@@Z evidence=N:ledger tier=B hypothesis:name:Z
 
+#include "GameClient/WindowXlat.h"
+#include "Common/GlobalData.h"
+#include "Common/MessageStream.h"
+#include "GameClient/AptMessageBox.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/Display.h"
+#include "GameClient/KeyDefs.h"
+#include "GameClient/Keyboard.h"
+#include "GameClient/GameWindow.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/InGameUI.h"
+#include "GameClient/LivingWorld.h"
+#include "GameClient/Shell.h"
+#include "GameClient/View.h"
+#include "GameLogic/GameLogic.h"
+
+enum WinInputReturnCode { WIN_INPUT_NOT_USED = 0, WIN_INPUT_USED };
+
+GameMessageDisposition WindowTranslator::translateGameMessage(const GameMessage *msg)
+{
+	GameMessageDisposition disp = KEEP_MESSAGE;
+	WinInputReturnCode returnCode = WIN_INPUT_NOT_USED;
+
+	TheWindowManager->setInputMode(m_mode);
+	Bool forceKeepMessage = FALSE;
+	GameWindowMessage gwm = rawMouseToWindowMessage(msg);
+
+	if (m_mode == 1)
+	{
+		if (TheLivingWorld && TheLivingWorld->isActive() && !TheGameLogic->isGamePaused()
+			&& !(TheShell && TheShell->isShellActive()))
+			return KEEP_MESSAGE;
+	}
+	else
+	{
+		if (gwm)
+		{
+			ICoord2D mousePos = msg->getArgument(0)->pixel;
+			g_bfmeAptWindowManager->setMousePosition(&mousePos.x);
+		}
+		if (g_aptInputBlockMask != 0 || AptMessageBox::isShown())
+			return KEEP_MESSAGE;
+	}
+
+	if (TheTacticalView && TheTacticalView->slot106())
+		return KEEP_MESSAGE;
+
+	switch (msg->getType())
+	{
+		case GameMessage::MSG_RAW_MOUSE_LEFT_BUTTON_UP:
+		{
+			if (TheInGameUI && TheInGameUI->isPlacementAnchored())
+			{
+				forceKeepMessage = TRUE;
+			}
+		}
+		case GameMessage::MSG_RAW_MOUSE_POSITION:
+		case GameMessage::MSG_RAW_MOUSE_LEFT_BUTTON_DOWN:
+		case GameMessage::MSG_RAW_MOUSE_LEFT_DOUBLE_CLICK:
+		case GameMessage::MSG_RAW_MOUSE_MIDDLE_BUTTON_DOWN:
+		case GameMessage::MSG_RAW_MOUSE_MIDDLE_DOUBLE_CLICK:
+		case GameMessage::MSG_RAW_MOUSE_MIDDLE_BUTTON_UP:
+		case GameMessage::MSG_RAW_MOUSE_RIGHT_BUTTON_DOWN:
+		case GameMessage::MSG_RAW_MOUSE_RIGHT_DOUBLE_CLICK:
+		case GameMessage::MSG_RAW_MOUSE_RIGHT_BUTTON_UP:
+		{
+			ICoord2D mousePos = msg->getArgument(0)->pixel;
+
+			if (TheWindowManager)
+				returnCode = TheWindowManager->winProcessMouseEvent(gwm, &mousePos, NULL);
+
+			if (m_mode != 0)
+			{
+				if (TheLivingWorld && TheLivingWorld->isActive() && !TheGameLogic->isGamePaused())
+					break;
+
+				if (TheShell && TheShell->isShellActive())
+					returnCode = WIN_INPUT_USED;
+
+				if (TheInGameUI && TheInGameUI->getInputEnabled() == FALSE)
+					returnCode = WIN_INPUT_USED;
+			}
+
+			break;
+		}
+
+		case GameMessage::MSG_RAW_MOUSE_LEFT_DRAG:
+		case GameMessage::MSG_RAW_MOUSE_MIDDLE_DRAG:
+		case GameMessage::MSG_RAW_MOUSE_RIGHT_DRAG:
+		{
+			ICoord2D mousePos = msg->getArgument(0)->pixel;
+			ICoord2D delta = msg->getArgument(1)->pixel;
+
+			GameWindowMessage gwm = rawMouseToWindowMessage(msg);
+			if (TheWindowManager)
+				returnCode = TheWindowManager->winProcessMouseEvent(gwm, &mousePos, &delta);
+
+			if (m_mode == 1)
+			{
+				if (TheShell && TheShell->isShellActive())
+					returnCode = WIN_INPUT_USED;
+
+				if (TheInGameUI && TheInGameUI->getInputEnabled() == FALSE)
+					returnCode = WIN_INPUT_USED;
+			}
+
+			break;
+		}
+
+		case GameMessage::MSG_RAW_MOUSE_WHEEL:
+		{
+			ICoord2D mousePos = msg->getArgument(0)->pixel;
+			Int wheelPos = msg->getArgument(1)->integer;
+
+			GameWindowMessage gwm = rawMouseToWindowMessage(msg);
+			if (TheWindowManager)
+				returnCode = TheWindowManager->winProcessMouseEvent(gwm, &mousePos, &wheelPos);
+
+			if (m_mode == 1)
+			{
+				if (TheShell && TheShell->isShellActive())
+					returnCode = WIN_INPUT_USED;
+
+				if (TheInGameUI && TheInGameUI->getInputEnabled() == FALSE)
+					returnCode = WIN_INPUT_USED;
+			}
+
+			break;
+		}
+
+		case GameMessage::MSG_RAW_KEY_DOWN:
+		case GameMessage::MSG_RAW_KEY_UP:
+		{
+			UnsignedByte key = msg->getArgument(0)->integer;
+			UnsignedByte state = msg->getArgument(1)->integer;
+
+			if (TheWindowManager)
+				returnCode = TheWindowManager->winProcessKey(key, state);
+
+			if (m_mode == 1)
+			{
+				if (returnCode != WIN_INPUT_USED
+					&& (key == KEY_ESC)
+					&& (state & KEY_STATE_UP)
+					&& TheDisplay->isMoviePlaying()
+					&& TheWritableGlobalData->m_unk0xAF4 == TRUE)
+				{
+					TheDisplay->stopMovie();
+					returnCode = WIN_INPUT_USED;
+				}
+
+				if (returnCode != WIN_INPUT_USED
+					&& (key == KEY_ESC)
+					&& (state & KEY_STATE_UP)
+					&& (TheInGameUI && (TheInGameUI->getInputEnabled() == FALSE)))
+				{
+					returnCode = WIN_INPUT_USED;
+				}
+			}
+
+			break;
+		}
+
+		default:
+			break;
+	}
+
+	if (returnCode == WIN_INPUT_USED && !forceKeepMessage)
+	{
+		disp = DESTROY_MESSAGE;
+	}
+
+	return disp;
+}

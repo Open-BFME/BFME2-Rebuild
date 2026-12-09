@@ -1946,7 +1946,7 @@ Bool AIUpdateInterface::computePath(PathfindServicesInterface *pathServices, Coo
 
 	if (m_path)
 	{
-		Rva003642DFResult ahead = m_path->rva00364521(m_curLocomotor);
+		PathPoint ahead = m_path->rva00364521(m_curLocomotor);
 		if (ahead.rva001E3511() != 0x7FFFFFFF)
 		{
 			m_unk0x160 = TheGameLogic->getFrame();

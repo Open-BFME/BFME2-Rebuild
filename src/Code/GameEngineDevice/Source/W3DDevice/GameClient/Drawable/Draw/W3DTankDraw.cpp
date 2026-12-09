@@ -12,6 +12,13 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/W3DTankDrawModuleData.h"
+#include "GameClient/View.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/ParticleSys.h"
+#include "GameLogic/ScriptEngine.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Object/Locomotor.h"
 #include <math.h>
 #include <string.h>
 #include "WW3D2/RenderObjClass.h"
@@ -165,6 +172,108 @@ void W3DTankDraw::onRenderObjRecreated()
 }
 
 // FUNCTION: BFME2 0x000CE3E3 size=771 name=?doDrawModule@W3DTankDraw@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::doDrawModule(const Matrix3D *transformMtx)
+{
+	const Real DEBRIS_THRESHOLD = 0.00001f;
+
+	Bool frozen = TheTacticalView->isTimeFrozen() && !TheTacticalView->isCameraMovementFinished();
+	frozen = frozen || TheScriptEngine->rva0020424FF() || TheScriptEngine->isTimeFrozenScript();
+	if (frozen)
+		return;
+	if (getRenderObject() == NULL)
+		return;
+	if (getRenderObject() != m_prevRenderObj)
+		updateTreadObjects();
+
+	// get object from logic
+	Object *obj = getDrawable()->getObject();
+	if (obj == NULL)
+		return;
+
+	// get object physics state
+	if (obj->m_physics == NULL)
+		return;
+
+	// if tank is moving, kick up dust and debris
+	Real velMag = obj->getLocomotorSpeed();
+
+	if (velMag > DEBRIS_THRESHOLD && !getDrawable()->isDrawableEffectivelyHidden() && !m_fullyObscuredByShroud)
+		rva000CE09E();
+	else
+		rva000CE0EA();
+
+	// kick debris higher the faster we move
+	Coord3D velMult;
+	velMag = sqrt(velMag);
+
+	velMult.x = 0.5f * velMag + 0.1f;
+	if (velMult.x > 1.0f)
+		velMult.x = 1.0f;
+
+	velMult.y = velMult.x;
+
+	velMult.z = velMag + 0.1f;
+	if (velMult.z > 1.0f)
+		velMult.z = 1.0f;
+
+	if (m_treadDebrisLeft)
+	{
+		m_treadDebrisLeft->setVelocityMultiplier(&velMult);
+		m_treadDebrisLeft->setBurstCountMultiplier(velMult.z);
+	}
+	if (m_treadDebrisRight)
+	{
+		m_treadDebrisRight->setVelocityMultiplier(&velMult);
+		m_treadDebrisRight->setBurstCountMultiplier(velMult.z);
+	}
+
+	// Update movement of treads
+	if (m_treadCount)
+	{
+		Locomotor *locomotor = obj->getAIUpdateInterface() ? obj->getAIUpdateInterface()->m_curLocomotor : NULL;
+		if (locomotor == NULL)
+			return;
+		Int turn = locomotor->getTurning();
+		Real offset_u;
+		Real treadScrollSpeed = getW3DTankDrawModuleData()->m_treadAnimationRate;
+		TreadObjectInfo *pTread = m_treads;
+		Real maxSpeed = obj->getAIUpdateInterface()->getCurLocomotorSpeed();
+
+		// For optimization sake, we only do complex tread scrolling when tank
+		// is mostly stationary and turning
+		if (turn != 0 && obj->getLocomotorSpeed() / maxSpeed < getW3DTankDrawModuleData()->m_treadPivotSpeedFraction)
+		{
+			// Check if we have turned enough since last draw to require animation
+			Coord3D dir;
+			obj->getUnitDirectionVector2D(dir);
+			Real angleToGoal = dir.x * m_lastDirection.x + dir.y * m_lastDirection.y;
+
+			if (fabs(1.0f - angleToGoal) > 0.00001f)
+			{
+				if (turn == -1)	// turning right
+					updateTreadPositions(-treadScrollSpeed);
+				else			// turning left
+					updateTreadPositions(treadScrollSpeed);
+			}
+			m_lastDirection = dir;	// update for next frame
+		}
+		else if (obj->getLocomotorSpeed() / maxSpeed >= getW3DTankDrawModuleData()->m_treadDriveSpeedFraction)
+		{
+			// do simple scrolling based only on speed when tank is moving straight at high speed.
+			for (Int i = 0; i < m_treadCount; i++)
+			{
+				offset_u = pTread->m_materialSettings.customUVOffset.X - treadScrollSpeed;
+				// ensure coordinates of offset are in [0, 1] range:
+				offset_u = offset_u - floor(offset_u);
+				pTread->m_materialSettings.customUVOffset.Set(offset_u, 0);
+				pTread++;
+			}
+		}
+	}
+
+	W3DScriptedModelDraw::doDrawModule(transformMtx);
+}
+
 
 // FUNCTION: BFME2 0x000CE6E6 size=126 name=??0W3DTankDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 W3DTankDrawModuleData::W3DTankDrawModuleData() :
@@ -261,4 +370,3 @@ void W3DTankDraw::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x000CEA6C size=192 name=??0W3DTankDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
-

@@ -215,6 +215,40 @@ Path::~Path()
 // FUNCTION: BFME2 0x00365B8A size=614 name=?rva00365B8A@Path@@QAEXPAVObject@@PAVPathNode@@1PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00365DF0 size=168 name=?SpliceAndPrepend@Path@@QAEXPAVRva00263404Product@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Path::SpliceAndPrepend(Path *other)
+{
+	if (!other)
+		return;
+	PathNode *otherTail = other->m_pathTail;
+	if (!otherTail)
+	{
+		delete other;
+		return;
+	}
+	if (!DoAdvanceAlongPath(&otherTail->m_pos, false))
+	{
+		delete other;
+		return;
+	}
+	while (m_path != m_unk0x10)
+	{
+		PathNode *next = m_path->m_nextOpti;
+		if (m_path)
+			FreePooledNode(m_path);
+		m_path = next;
+	}
+	PathNode *next = m_unk0x10->m_nextOpti;
+	other->m_pathTail->m_next = next;
+	other->m_pathTail->m_nextOpti = next;
+	next->m_prev = other->m_pathTail;
+	if (m_path)
+		FreePooledNode(m_path);
+	m_path = other->m_path;
+	other->m_path = NULL;
+	delete other;
+	m_unk0x10 = m_path;
+	m_unk0x14 = 0.0f;
+}
 
 // FUNCTION: BFME2 0x00365E98 size=739 name=?rva00365E98@Path@@QAEXPAVObject@@PBVCoord3D@@H_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 

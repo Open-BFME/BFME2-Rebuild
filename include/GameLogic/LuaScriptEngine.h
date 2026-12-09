@@ -23,6 +23,7 @@
 
 class Drawable;
 class Object;
+class XmlNameSlotList;
 class Xfer;
 struct lua_State;
 
@@ -31,6 +32,14 @@ struct lua_State;
 // 0x000B696B ("EventParameter"), 3 xfer 0x003318F7. The members are xfer's, in its order: version 1,
 // a Real, a Bool, an ObjectID (XferObjectID 0x003060B2), an AsciiString and four raw bytes; the
 // constructor 0x000B694C clears them all. Their roles are not recovered.
+// One of the 20-byte event lists the engine keeps sorted by name; a map object's events list names one
+// (Object::updateObjValuesFromMapProperties hands it to the AI, AIUpdateInterface::xfer saves its name).
+struct LuaEventList
+{
+	AsciiString m_name;
+	UnsignedByte m_unk0x04[0x14 - 0x04];
+};
+
 class EventParameter : public Snapshot
 {
 public:
@@ -112,6 +121,10 @@ public:
 	virtual void DoXfer(Xfer *xfer);							// slot 16, 0x00306A9B
 
 	void InitializeInternalEvents();
+	void ProcessInternalEvent(XmlNameSlotList *xml);
+	void ProcessSageElement(XmlNameSlotList *xml);
+	void ProcessEventsElement(XmlNameSlotList *xml);
+	void ProcessEventList(XmlNameSlotList *xml);
 	void UnRegisterObject(Object *obj);							// 0x00333F37 (Object::setTeam 0x00298AE4 unregisters, then registers again)
 	Int *findEvent(NameKeyType key);							// 0x00333918: the event record DispatchEvent takes
 	void DispatchEvent(Int *event, Object *object, void *list);	// 0x00334634 (the ledger spells it ?DispatchEvent@LuaScriptEngine@@QAEXPAHPAVObject@@PAX@Z)
@@ -121,7 +134,7 @@ public:
 	void RegisterObject(Object *obj);										// 0x00333E5B (WorldBuilder name; AIUpdateInterface::loadPostProcess 0x002686A4 calls it on TheLuaScriptEngine)
 	// 0x00337DEF (the map's placeholder name; it returns a 20-byte record of the sorted list at +0xB0, lower_bound 0x00336283,
 	// whose first member is its AsciiString name): AIUpdateInterface::xfer 0x00267EDD looks its +0x220 record up again by name.
-	void *rva00337DEF(const AsciiString &name);
+	LuaEventList *rva00337DEF(const AsciiString &name);
 	void LoadScripts(const char *filename);									// 0x003345BE
 	static int ObjectModifyUpgrade(lua_State *state, bool grant);				// 0x003354D6
 

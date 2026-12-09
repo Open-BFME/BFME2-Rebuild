@@ -7,6 +7,8 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/GettingBuiltBehaviorModuleData.h"
+#include "GameLogic/Module/GettingBuiltBehavior.h"
+#include "Common/NameKeyGenerator.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C402A0), read back
@@ -130,6 +132,11 @@ UnsignedByte NetAckBothCommandMsg::getOriginalPlayerID() const
 // FUNCTION: BFME2 0x004543DF size=4 name=?get@Rva004543DFByteField@@QBEEXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004543EB size=69 name=?getModuleNameKey@GettingBuiltBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
+NameKeyType GettingBuiltBehavior::getModuleNameKey() const
+{
+	static NameKeyType TheGettingBuiltBehaviorNameKey = TheNameKeyGenerator->nameToKey("GettingBuiltBehavior");
+	return TheGettingBuiltBehaviorNameKey;
+}
 
 // FUNCTION: BFME2 0x00454430 size=66 name=?rva00454430@GettingBuiltBehavior@@UAEXXZ evidence=?:placeholder
 

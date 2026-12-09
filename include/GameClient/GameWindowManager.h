@@ -103,6 +103,7 @@ public:
     void unlinkChildWindow(GameWindow *);
     void insertWindowAheadOf(GameWindow *,GameWindow *);
     void rva002C5761(GameWindow *);
+    void setInputMode(int mode) { m_unknown3C = mode; }
 protected:
     void processDestroyList();
     int drawWindow(GameWindow *); // 0x002C0FC9

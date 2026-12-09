@@ -2,6 +2,8 @@
 // platformsdk
 #include "GameNetwork/GameSpy/BuddyDefs.h"
 #include <windows.h>
+#include <stdio.h>
+#include <string.h>
 #include <mmsystem.h>
 #include "GameClient/AptMessenger.h"
 #include "GameClient/AptOnlineShell.h"
@@ -56,7 +58,7 @@ BfmeStringRecord00415F34::BfmeStringRecord00415F34(const BfmeStringRecord00415F3
 }
 
 // FUNCTION: BFME2 0x004160BE size=133 name=?rva004160BE@Rva004160BEInfo@@QBE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
-AsciiString Rva004160BEInfo::rva004160BE() const
+AsciiString BuddyInviteGameInfo::rva004160BE() const
 {
 	AsciiString ret;
 	ret.format("%d %d %d PW:%s #HOST:%s", m_unk0x04, m_unk0x08, m_unk0x14, m_unk0x10.str(), m_unk0x0C.str());
@@ -64,6 +66,23 @@ AsciiString Rva004160BEInfo::rva004160BE() const
 }
 
 // FUNCTION: BFME2 0x00416143 size=174 name=?LocationFromString@BuddyInviteGameInfo@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+void BuddyInviteGameInfo::LocationFromString(const AsciiString &location)
+{
+	const char *text = location.str();
+	sscanf(location.str(), "%d %d %d", &m_unk0x04, &m_unk0x08, &m_unk0x14);
+	const char *password = strstr(text, " PW:");
+	const char *host = strstr(password, " #HOST:");
+	if (password == 0 || host == 0)
+	{
+		m_unk0x10.clear();
+		m_unk0x0C.clear();
+	}
+	else
+	{
+		m_unk0x10.set(password + strlen(" PW:"), host - password - strlen(" PW:"));
+		m_unk0x0C.set(host + strlen(" #HOST:"));
+	}
+}
 
 // FUNCTION: BFME2 0x004161F1 size=198 name=?Rva004161F1Notify@@YAXVAsciiString@@VUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
 void Rva004161F1Notify(AsciiString nick, UnicodeString message)

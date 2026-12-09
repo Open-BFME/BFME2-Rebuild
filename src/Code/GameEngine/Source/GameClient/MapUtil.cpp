@@ -11,6 +11,9 @@
 #include "GameClient/MapCache.h"
 #include "Common/GlobalData.h"
 MapCache *TheMapCache;	// VA 0x00DFF12C
+#include "GameClient/GameWindow.h"
+#include "GameClient/GadgetPushButton.h"
+#include "GameNetwork/GameSlot.h"
 #include "Common/FileSystem.h"
 #include "Common/INI.h"
 #include "Common/DataChunk.h"
@@ -356,6 +359,57 @@ MapMetaData &MapMetaData::operator=(const MapMetaData &other)
 // FUNCTION: BFME2 0x00303409 size=1503 name=?writeCacheINI@MapCache@@AAEX_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00303AE9 size=642 name=?updateMapStartSpots@@YAXPAVGameInfo@@QAPAVGameWindow@@_N@Z evidence=N:ledger
+void updateMapStartSpots(GameInfo *myGame, GameWindow *buttons[], bool onLoadScreen)
+{
+	AsciiString lowerMap = myGame->getMap();
+	lowerMap.toLower();
+	MapCache::iterator it = TheMapCache->find(lowerMap);
+	if (it == TheMapCache->end())
+	{
+		for (Int i = 0; i < MAX_SLOTS; ++i)
+		{
+			buttons[i]->winHide(true);
+			GadgetButtonSetText(buttons[i], TheGameText->fetch("GUI:Blank"));
+		}
+		return;
+	}
+
+	MapMetaData mmd = it->second;
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		GadgetButtonSetText(buttons[i], UnicodeString::TheEmptyString);
+		if (!onLoadScreen)
+			buttons[i]->winSetTooltip(TheGameText->fetch("TOOLTIP:StartPosition"));
+	}
+
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		GameSlot *slot = myGame->getSlot(i);
+		if (onLoadScreen)
+		{
+			if (slot->getApparentStartPos() >= 0 && slot->getApparentStartPos() < mmd.m_numPlayers && slot->getPlayerTemplate() > -2)
+			{
+				AsciiString displayNumber;
+				displayNumber.format("NUMBER:%d", i + 1);
+				GadgetButtonSetText(buttons[slot->getApparentStartPos()], TheGameText->fetch(displayNumber));
+			}
+		}
+		else
+		{
+			if (slot->getStartPos() >= 0 && slot->getStartPos() < mmd.m_numPlayers && slot->getPlayerTemplate() > -2)
+			{
+				AsciiString displayNumber;
+				displayNumber.format("NUMBER:%d", i + 1);
+				GadgetButtonSetText(buttons[slot->getStartPos()], TheGameText->fetch(displayNumber));
+				UnicodeString temp;
+				temp.format(TheGameText->fetchPtr("TOOLTIP:StartPositionN"), i + 1);
+				buttons[slot->getStartPos()]->winSetTooltip(temp);
+			}
+			else if (slot->getStartPos() >= mmd.m_numPlayers)
+				slot->setStartPos(-1);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00303DA4 size=59 name=?rva00303DA4@Rva00303DA4@@QAEXPAURva00303DA4Node@@@Z evidence=?:placeholder
 

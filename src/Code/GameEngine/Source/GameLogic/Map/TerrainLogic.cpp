@@ -10,12 +10,15 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "Common/DataChunk.h"
+#include "Common/MapObject.h"
 #include "Common/Coord3D.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
+#include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/Matrix3D.h"
 #include "Lib/trig.h"
+#include "WWMath/PlaneClass.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
@@ -23,6 +26,8 @@
 #include "GameLogic/AI.h"
 #include "GameClient/W3DTerrainVisual.h"
 #include "Common/Region2D.h"
+#include "Common/Region3D.h"
+#include "WWMath/FloatToLong.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/BridgeBehavior.h"
@@ -32,6 +37,7 @@
 #include <string.h>
 #include "Common/Coord2D.h"
 #include "Common/IRegion2D.h"
+#include "Common/Xfer.h"
 #include "GameClient/TerrainRoadCollection.h"
 
 // The pathfinder's cell size.
@@ -41,10 +47,22 @@ static const Real LAYER_Z_CLOSE_ENOUGH_F = 10.0f;
 // Enough damage to kill anything.
 static const Real HUGE_DAMAGE_AMOUNT = 999999.0f;
 #define PI 3.14159265359f	// a literal, so the shared constant is read
+enum { TRI_RAYCAST_FLAG_HIT_EDGE = 0x01 };	// Zero Hour's tri.h: the test point lies on an edge of the triangle
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
 extern Int TheNextWaypointID;	// the next ID a waypoint created without one takes
+void XferWaypointID(Xfer *xfer, Int *id);
+
+// The ID a saved game stores for a missing waypoint.
+static const Int NO_WAYPOINT_ID = 0x7FFFFFFF;
+
+// A loaded waypoint keeps the IDs of its links in the pointers until the whole list is loaded.
+static inline Waypoint *linkFromID(Int id)
+{
+	return (Waypoint *)id;
+}
+
 extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint list (TerrainLogic::getFirstWaypoint, slot 33, returns it)
 // FUNCTION: BFME2 0x0027C79C size=447 name=?isCellOnEnd@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
@@ -170,6 +188,26 @@ void alignToTerrain(Real angle, const Coord3D &pos, const Coord3D &normal, Matri
 // FUNCTION: BFME2 0x0027D098 size=62 name=?rva0027D098@Rva0027D098@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027D0D6 size=206 name=?getPartitionBucket@TerrainLogic@@QAEHPAM@Z evidence=N:ledger tier=A
+Int TerrainLogic::getPartitionBucket(Real *pos)
+{
+	Real x = pos[0];
+	Real y = pos[1];
+	Region3D extent;
+	getExtentIncludingBorder(&extent);
+	if (extent.lo.x > x)
+		x = extent.lo.x;
+	if (extent.lo.y > y)
+		y = extent.lo.y;
+	if (x > extent.hi.x)
+		x = extent.hi.x;
+	if (y > extent.hi.y)
+		y = extent.hi.y;
+	x = floor((x - extent.lo.x) / (extent.hi.x - extent.lo.x) * 49.9f);
+	Int cellX = Float_To_Long(x);
+	x = floor((y - extent.lo.y) / (extent.hi.y - extent.lo.y) * 49.9f);
+	Int cellY = Float_To_Long(x);
+	return cellY * 50 + cellX;
+}
 
 // FUNCTION: BFME2 0x0027D1A4 size=34 name=?rva0027D1A4@TerrainLogic@@QAEXPBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -365,6 +403,114 @@ void TerrainLogic::changeWaterHeightOverTime(const WaterHandle *water, Real fina
 // FUNCTION: BFME2 0x0027E79E size=683 name=?rva0027E79E@Rva0027E79E@@QAEXPAVCoord3D@@MPAVRva0027D35F@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0027EAFC size=704 name=?Point_In_Triangle_2D@@YA_NABVVector3@@000HHAAE@Z evidence=N:ledger tier=A
+Bool Point_In_Triangle_2D(const Vector3 &tri_point0, const Vector3 &tri_point1,
+	const Vector3 &tri_point2, const Vector3 &test_point, Int axis_1, Int axis_2,
+	UnsignedByte &flags)
+{
+	// The function is based on checking signs of determinants, or in a more visually intuitive
+	// sense, checking on which side of a line a point lies. For example, if the points run in
+	// counter-clockwise order, the interior of the triangle is the intersection of the three
+	// half-planes to the left of the directed infinite lines along P0 to P1, P1 to P2, P2 to P0.
+	// Therefore the test point is in the triangle iff it is to the left of all three lines (if
+	// the points are in clockwise order, we check if it is to the right of the lines).
+	Vector2 p0p1(tri_point1[axis_1] - tri_point0[axis_1], tri_point1[axis_2] - tri_point0[axis_2]);
+	Vector2 p1p2(tri_point2[axis_1] - tri_point1[axis_1], tri_point2[axis_2] - tri_point1[axis_2]);
+	Vector2 p2p0(tri_point0[axis_1] - tri_point2[axis_1], tri_point0[axis_2] - tri_point2[axis_2]);
+
+	// Check which side P2 is relative to P0P1. The sign of this test must equal the sign of all
+	// three tests between the lines and the test point for the test point to be inside the
+	// triangle. (this test will also tell us if the three points are colinear - if the triangle
+	// is degenerate).
+	Vector2 p0p2(tri_point2[axis_1] - tri_point0[axis_1], tri_point2[axis_2] - tri_point0[axis_2]);
+	Real p0p1p2 = Vector2::Perp_Dot_Product(p0p1, p0p2);
+	if (p0p1p2 != 0.0f) {
+
+		// The triangle is not degenerate - test three sides
+		Real side_factor = p0p1p2 > 0.0f ? 1.0f : -1.0f;
+		Real factors[3];
+
+		// Now perform tests
+		Vector2 p0pT(test_point[axis_1] - tri_point0[axis_1], test_point[axis_2] - tri_point0[axis_2]);
+		factors[0] = Vector2::Perp_Dot_Product(p0p1, p0pT);
+		if (factors[0] * side_factor < 0.0f) {
+			return false;
+		}
+		Vector2 p1pT(test_point[axis_1] - tri_point1[axis_1], test_point[axis_2] - tri_point1[axis_2]);
+		factors[1] = Vector2::Perp_Dot_Product(p1p2, p1pT);
+		if (factors[1] * side_factor < 0.0f) {
+			return false;
+		}
+		Vector2 p2pT(test_point[axis_1] - tri_point2[axis_1], test_point[axis_2] - tri_point2[axis_2]);
+		factors[2] = Vector2::Perp_Dot_Product(p2p0, p2pT);
+		if (factors[2] * side_factor < 0.0f) {
+			return false;
+		}
+		if ((factors[0] == 0.0f) || (factors[1] == 0.0f) || (factors[2] == 0.0f)) flags |= TRI_RAYCAST_FLAG_HIT_EDGE;
+		return true;
+
+	} else {
+
+		// The triangle is degenerate. This should be a rare case, so it does not matter much if it
+		// is a little slower than the non-colinear case.
+
+		// Find the two outer points along the triangle's line ('start' and 'end' points)
+		Real p0p1dist2 = p0p1.Length2();
+		Real p1p2dist2 = p1p2.Length2();
+		Real p2p0dist2 = p1p2.Length2();
+		Real max_dist2;
+		Vector2 pSpE, pSpT;	// 'end' point, test point - both in 'start' points' frame
+		if (p0p1dist2 > p1p2dist2) {
+			if (p0p1dist2 > p2p0dist2) {
+				// points 0 and 1 are the 'outer' points. 0 is 'start' and 1 is 'end'.
+				pSpE = p0p1;
+				pSpT.Set(test_point[axis_1] - tri_point0[axis_1], test_point[axis_2] - tri_point0[axis_2]);
+				max_dist2 = p0p1dist2;
+			} else {
+				// points 0 and 2 are the 'outer' points. 2 is 'start' and 0 is 'end'.
+				pSpE = p2p0;
+				pSpT.Set(test_point[axis_1] - tri_point2[axis_1], test_point[axis_2] - tri_point2[axis_2]);
+				max_dist2 = p2p0dist2;
+			}
+		} else {
+			if (p1p2dist2 > p2p0dist2) {
+				// points 1 and 2 are the 'outer' points. 1 is 'start' and 2 is 'end'.
+				pSpE = p1p2;
+				pSpT.Set(test_point[axis_1] - tri_point1[axis_1], test_point[axis_2] - tri_point1[axis_2]);
+				max_dist2 = p1p2dist2;
+			} else {
+				// points 0 and 2 are the 'outer' points. 2 is 'start' and 0 is 'end'.
+				pSpE = p2p0;
+				pSpT.Set(test_point[axis_1] - tri_point2[axis_1], test_point[axis_2] - tri_point2[axis_2]);
+				max_dist2 = p2p0dist2;
+			}
+		}
+
+		if (max_dist2 != 0.0f) {
+			// Triangle is line segment, check if test point is colinear with it
+			if (Vector2::Perp_Dot_Product(pSpE, pSpT)) {
+				// Not colinear
+				return false;
+			} else {
+				// Colinear - is test point's distance from start and end <= segment length?
+				Vector2 pEpT = pSpT - pSpE;
+				if (pSpT.Length2() <= max_dist2 && pEpT.Length2() <= max_dist2) {
+					flags |= TRI_RAYCAST_FLAG_HIT_EDGE;
+					return true;
+				} else {
+					return false;
+				}
+			}
+		} else {
+			// All triangle points coincide, check if test point coincides with them
+			if (pSpT.Length2() == 0.0f) {
+				flags |= TRI_RAYCAST_FLAG_HIT_EDGE;
+				return true;
+			} else {
+				return false;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0027EDBC size=241 name=?createTower@Bridge@@QAEPAVObject@@PAVCoord3D@@W4BridgeTowerType@@PBVThingTemplate@@PAV2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Object *Bridge::createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge)
@@ -561,6 +707,95 @@ AsciiString Waypoint::getPathLabel3() const
 }
 
 // FUNCTION: BFME2 0x0027F5F7 size=651 name=?xfer@Waypoint@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void Waypoint::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 4);
+	*xfer == version;
+
+	XferWaypointID(xfer, &m_id);
+	*xfer == m_name;
+	*xfer == m_location;
+	if (version.m_minimum >= 2)
+		XferWaypointID(xfer, &TheNextWaypointID);
+
+	if (xfer->IsLoading())
+	{
+		Int numLinks;
+		*xfer == numLinks;
+
+		Int id;
+		Int i;
+		for (i = 0; i < numLinks; ++i)
+		{
+			XferWaypointID(xfer, &id);
+			if (i < 8)
+				m_links[i] = linkFromID(id);
+		}
+		for (; i < 8; ++i)
+			m_links[i] = linkFromID(NO_WAYPOINT_ID);
+
+		XferWaypointID(xfer, &id);
+		m_unk0x44 = linkFromID(id);
+		if (version.m_minimum >= 2)
+		{
+			XferWaypointID(xfer, &id);
+			m_owner = linkFromID(id);
+		}
+		else
+		{
+			m_owner = linkFromID(NO_WAYPOINT_ID);
+		}
+	}
+	else if (xfer->IsStoring())
+	{
+		Int i = 8;
+		*xfer == i;
+
+		Int id;
+		for (i = 0; i < 8; ++i)
+		{
+			if (m_links[i])
+				id = m_links[i]->getID();
+			else
+				id = NO_WAYPOINT_ID;
+			XferWaypointID(xfer, &id);
+		}
+
+		if (m_unk0x44)
+			id = m_unk0x44->getID();
+		else
+			id = NO_WAYPOINT_ID;
+		XferWaypointID(xfer, &id);
+		if (version.m_minimum >= 2)
+		{
+			id = m_owner ? m_owner->getID() : NO_WAYPOINT_ID;
+			XferWaypointID(xfer, &id);
+		}
+	}
+
+	*xfer == m_unk0x48;
+	*xfer == m_numLinks;
+	*xfer == m_pathLabel1;
+	*xfer == m_pathLabel2;
+	*xfer == m_pathLabel3;
+	*xfer == m_biDirectional;
+	xfer->XferRawBytes(&m_pathType, sizeof(m_pathType));
+	*xfer == m_unk0x64;
+	*xfer == m_unk0x68;
+	*xfer == m_unk0x88;
+	*xfer == m_unk0xA8;
+	*xfer == m_unk0xA9;
+	XferObjectID(xfer, &m_unk0xB0);
+	m_unk0x6C.xfer(xfer);
+	m_unk0x8C.xfer(xfer);
+	if (version.m_minimum >= 3)
+		*xfer == m_unk0xB4;
+	if (version.m_minimum >= 4)
+	{
+		m_unk0xBC.DoXfer(xfer);
+		*xfer == m_unk0xB8;
+	}
+}
 
 // FUNCTION: BFME2 0x0027F882 size=810 name=??0Bridge@@QAE@AAVRva0027C36A@@PAVDict@@ABVAsciiString@@PAVPolygonTrigger@@@Z evidence=N:ledger tier=A
 Bridge::Bridge(BridgeInfo &theInfo, Dict *props, const AsciiString &bridgeTemplateName, PolygonTrigger *trigger) :
@@ -653,6 +888,34 @@ Bridge::~Bridge()
 
 
 // FUNCTION: BFME2 0x0027FBFE size=300 name=?pickBridge@Bridge@@QAE_NABVVector3@@0PAV2@@Z evidence=N:ledger tier=A
+Bool Bridge::pickBridge(const Vector3 &from, const Vector3 &to, Vector3 *pos)
+{
+	// intersect the ray with the plane of the bridge deck
+	Vector3 intersectPos;
+	{
+		Vector3 left1(m_bridgeInfo.fromLeft.x, m_bridgeInfo.fromLeft.y, m_bridgeInfo.fromLeft.z);
+		Vector3 right1(m_bridgeInfo.fromRight.x, m_bridgeInfo.fromRight.y, m_bridgeInfo.fromRight.z);
+		Vector3 left2(m_bridgeInfo.toLeft.x, m_bridgeInfo.toLeft.y, m_bridgeInfo.toLeft.z);
+		PlaneClass plane(left1, right1, left2);
+		{
+			Real t;
+			plane.Compute_Intersection(from, to, &t);
+			intersectPos = from + (to - from) * t;
+		}
+	}
+
+	Coord3D loc;
+	loc.x = intersectPos.X;
+	loc.y = intersectPos.Y;
+	loc.z = intersectPos.Z;
+
+	if (isPointOnBridge(&loc))
+	{
+		*pos = intersectPos;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0027FD2A size=713 name=?getBridgeHeight@Bridge@@QAEMPBVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -845,7 +1108,7 @@ AsciiString TerrainRoadType::getTowerObjectName(BridgeTowerType type)
 // FUNCTION: BFME2 0x002811CA size=19 name=?parseWaypointDataChunk@TerrainLogic@@KA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool TerrainLogic::parseWaypointDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
-	TerrainLogic *pThis = (TerrainLogic *)userData;
+	TerrainLogic *pThis = static_cast<TerrainLogic *>(userData);
 	return pThis->parseWaypointData(file, info, userData);
 }
 
@@ -1154,7 +1417,7 @@ Waypoint::Waypoint(UnsignedInt id, AsciiString name, const Coord3D *loc, AsciiSt
 	m_unk0xA8(false),
 	m_unk0xA9(true),
 	m_unk0xAC(0),
-	m_unk0xB0(0)
+	m_unk0xB0(INVALID_ID)
 {
 	m_unk0x6C.clear();
 	m_unk0x8C.clear();
@@ -1253,6 +1516,42 @@ Waypoint::~Waypoint()
 // FUNCTION: BFME2 0x00282B26 size=121 name=?rva00282B26@Rva00282B26@@QAEHPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00282BBB size=320 name=?loadMap@TerrainLogic@@UAE_NABVAsciiString@@PAVChunkInputStream@@_N2@Z evidence=N:ledger tier=A
+Bool TerrainLogic::loadMap(const AsciiString &filename, ChunkInputStream *stream, Bool query, Bool addWaypoints)
+{
+	if (filename.isEmpty())
+		return false;
+
+	m_filenameString = filename;
+
+	if (addWaypoints)
+	{
+		for (MapObject *mapObject = MapObject::getFirstMapObject(); mapObject; mapObject = mapObject->getNext())
+		{
+			if (mapObject->isWaypoint())
+				addWaypoint(mapObject);
+		}
+	}
+
+	try
+	{
+		stream->absoluteSeek(0);
+		DataChunkInput file(stream);
+		if (file.isValidFileType())
+		{
+			file.registerParser(AsciiString("WaypointsList"), AsciiString::TheEmptyString, parseWaypointDataChunk, NULL);
+			if (!file.parse(this))
+				return false;
+		}
+	}
+	catch (...)
+	{
+	}
+
+	if (!query)
+		TheTerrainVisual->load(getSourceFilename(), stream, getStandingWaveAreas(), getRiverAreas(), getWaterWaveAreas());
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x00282CFB size=293 name=?rva00282CFB@TerrainLogic@@QAEXPBVCoord3D@@MI@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1335,6 +1634,15 @@ void TerrainLogic::newMap(Bool saveGame)
 // FUNCTION: BFME2 0x002842CD size=434 name=?bfmeUse1035@BfmeT1035@@QAEXPAVBfmeX1035@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0028447F size=32 name=?bfmeGo1035C@@YGXPAVBfmeX1035@@H@Z evidence=N:ledger tier=A
+void __stdcall bfmeGo1035C(BfmeX1035 *tree, Int flag)
+{
+	if (tree == NULL)
+		return;
+
+	BfmeT1035 cursor;
+	cursor.m_value = 0;
+	cursor.bfmeUse1035(tree, flag);
+}
 
 // FUNCTION: BFME2 0x0028449F size=240 name=?rva0028449F@TerrainLogic@@QAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

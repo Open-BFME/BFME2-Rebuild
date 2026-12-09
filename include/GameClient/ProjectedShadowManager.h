@@ -28,20 +28,31 @@ extern ProjectedShadowManager *TheProjectedShadowManager; // VA 0x00DEC2D4
 #include "Common/GameType.h"
 class Shadow;
 class Drawable;
-class W3DShadowManager
+// The ledger names the owner of the light setters W3DGameClientShadowShim; the shadow manager
+// is built on it and shares its storage.
+class W3DGameClientShadowShim
+{
+public:
+	void setLightPosition(int lightIndex, Real x, Real y, Real z);
+	void setTimeOfDay(TimeOfDay tod);
+
+protected:
+	Bool m_isShadowScene;
+	UnsignedInt m_shadowColor;
+	UnsignedInt m_stencilShadowMask;
+	Vector3 m_lightPosWorld[1];		// one entry per light (the count is not read by the rows written)
+};
+
+class W3DShadowManager : public W3DGameClientShadowShim
 {
 public:
 	Shadow *addShadow(RenderObjClass *object, Shadow::ShadowTypeInfo *info, Drawable *drawable);	// 0x0009A8D3
 	void removeShadow(Shadow *shadow);	// 0x000518E0 (map: the stdcall placeholder Rva000518E0Thunk; ecx is the manager)
-	void setTimeOfDay(TimeOfDay tod);
 	Vector3 &getLightPosWorld(int lightIndex);	// &m_lightPosWorld[lightIndex]
 
 	UnsignedInt getStencilShadowMask() const { return m_stencilShadowMask; }
-
-protected:
-	unsigned char m_unk00[8];
-	UnsignedInt m_stencilShadowMask;
-	Vector3 m_lightPosWorld[1];		// +0x0C one entry per light (the count is not read by the rows written)
+	UnsignedInt getShadowColor() const { return m_shadowColor; }
+	void setShadowColor(UnsignedInt color) { m_shadowColor = color; }
 };
 extern W3DShadowManager *TheW3DShadowManager; // VA 0x00DE5DFC (W3DDebrisDraw dtor 0x000B1CE2 tests it)
 #endif

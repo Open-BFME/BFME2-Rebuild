@@ -57,7 +57,7 @@ void AptOnlineShell::joinPreferredRoom()
 }
 
 // FUNCTION: BFME2 0x00516F3F size=36 name=?rva00516F3F@Rva00516F3F@@QAEXXZ evidence=?:placeholder tier=A
-void Rva004160BEInfo::reset()
+void BuddyInviteGameInfo::reset()
 {
 	m_unk0x00 = -1;
 	m_unk0x04 = -1;
@@ -68,7 +68,7 @@ void Rva004160BEInfo::reset()
 }
 
 // FUNCTION: BFME2 0x00516F63 size=61 name=?rva00516F63@Rva00516F3F@@QAEPAU1@ABU1@@Z evidence=?:placeholder tier=A
-Rva004160BEInfo &Rva004160BEInfo::operator=(const Rva004160BEInfo &other)
+BuddyInviteGameInfo &BuddyInviteGameInfo::operator=(const BuddyInviteGameInfo &other)
 {
 	m_unk0x00 = other.m_unk0x00;
 	m_unk0x08 = other.m_unk0x08;

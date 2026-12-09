@@ -46,6 +46,8 @@ public:
 	Int getColorARGB() const;				// the +0x190 colour, fully opaque
 	Int getBannerColorARGB() const;			// the +0x19C banner colour, fully opaque
 	int rva002E199E(const ThingTemplate *unitTemplate);
+	bool isHuman() const;
+	bool rva0020E301(int playerID);
 	bool rva0020E312(const LivingWorldPlayer *other) const;	// 0x0020E312: the negation of rva002E071E
 	bool rva002E0687() const;				// 0x002E0687: whether this is the campaign's local player
 	bool rva002E071E(const LivingWorldPlayer *other) const;	// 0x002E071E
@@ -65,6 +67,7 @@ public:
 	void OnUnitQueued(SpawnArmy *army);
 	void OnUnitDequeued(SpawnArmy *army);
 	void rva002E10BD(LivingWorldArmy *army);		// 0x002E10BD (LivingWorldLogic::destroyArmy 0x002B5B55 passes the army being destroyed)
+	void deleteArmies();					// removes each army's summary from the game logic, deletes the armies
 
 private:
 	unsigned char m_unk0x00[0x14];				// +0x00 not yet recovered

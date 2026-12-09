@@ -10,6 +10,8 @@
 #include <d3dx9tex.h>
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/W3DRadarResetSurface.h"
+#include "WW3D2/SurfaceClassInline.h"
 #include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/DX8WrapperRenderState.h"
 #include "WW3D2/VertexBufferClass.h"
@@ -1751,6 +1753,20 @@ void DXWrapper::Compute_Caps(WW3DFormat display_format)
 }
 
 // FUNCTION: BFME2 0x00120850 size=228 name=?Set_Render_Target_With_Z@DXWrapper@@SAXPAVTextureClass@@PAVZTextureClass@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Render_Target_With_Z(TextureClass *texture, ZTextureClass *ztexture)
+{
+	SurfaceClass d3d_surf = texture->Get_Surface_Level();
+	if (d3d_surf.Peek_Surface() == 0)
+		return;
+	SurfaceClass d3d_zbuf;
+	if (ztexture->Has_Factory())
+		d3d_zbuf = ztexture->Get_Surface_Level();
+	if (d3d_zbuf.Peek_Surface() != 0)
+		Set_Render_Target(d3d_surf.Peek_Surface(), d3d_zbuf.Peek_Surface());
+	else
+		Set_Render_Target(d3d_surf.Peek_Surface(), true);
+	IsRenderToTexture = true;
+}
 
 // FUNCTION: BFME2 0x00120940 size=64 name=?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain9@@@Z evidence=N:ledger tier=A
 void DXWrapper::Set_Render_Target(IDirect3DSwapChain9 *swap_chain)

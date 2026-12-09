@@ -34,14 +34,15 @@ struct _EntryData
 	unsigned int m_validationFlags;		// +0x0C
 	short m_maxTextLen;					// +0x10
 	bool m_secretText;					// +0x12
-	unsigned char m_gap0x13[2];
+	bool m_textChanged;					// +0x13 (set by every edit, cleared when the edit is reported done)
+	bool m_mouseOver;					// +0x14 (GadgetTextEntryInput 0x00320DA9, mouse entering and leaving)
 	bool m_receivedUnichar;
 	bool m_drawTextFromStart;
 	GameWindow *m_constructList;
-	short m_charPos;		// +0x1C (HasSelection 0x00444016 compares it with the next word)
-	short m_conCharPos;		// +0x1E
-	short m_compositionCharPos;
-	unsigned char m_gap0x22[6];
+	unsigned short m_charPos;		// +0x1C (HasSelection 0x00444016 compares it with the next word; every use is unsigned)
+	unsigned short m_conCharPos;		// +0x1E (the other end of the selection)
+	unsigned short m_compositionCharPos;
+	unsigned int m_firstVisibleChar;	// +0x24 (GadgetTextEntrySetCursorPosition 0x00320737 scrolls the text with it)
 };
 typedef _EntryData GadgetTextEntryData;
 
@@ -49,7 +50,7 @@ inline GadgetTextEntryData *getTextEntryData(GameWindow *window) { return (Gadge
 
 void GadgetTextEntrySetText(GameWindow *, UnicodeString);	// 0x002C17EB
 class BfmeKeyLC;
-void GadgetTextEntrySetMaxChars(BfmeKeyLC *, unsigned short);	// 0x00433D07 (the map's spelling)
+void GadgetTextEntrySetMaxChars(GameWindow *, unsigned short);	// 0x00433D07
 void GadgetTextEntrySetValidationFlags(GameWindow *, int);	// 0x0032060D
 void GadgetTextEntrySetFont(GameWindow *, GameFont *);	// 0x00320641
 void GadgetTextEntrySetCursorPosition(GameWindow *, unsigned int);	// 0x00320737

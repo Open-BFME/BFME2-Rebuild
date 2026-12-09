@@ -30,8 +30,22 @@ struct AptPseudoCIH_t
     // 0x006F6A50 (the map files it under the placeholder class Rva006F6A50): sets the control, builds its
     // AptControlInfo for a placement and links nothing.
     AptPseudoCIH_t(AptControl *pControl, int nFrame, int nDepth, AptCharacter *pCharacter);
+    ~AptPseudoCIH_t()
+    {
+        AptControlInfo *data = pControlInfo;
+        pControl = 0;
+        pNext = 0;
+        pPrev = 0;
+        if (data != 0) {
+            data->pCharacter = 0;
+            data->pMatrix = 0;
+            data->pCxform = 0;
+            g_pDogmaPoolManager->freeBlock(data, 0x1C);
+            pControlInfo = 0;
+        }
+    }
     static void *operator new(unsigned int size) { return g_pDogmaPoolManager->allocBlock(size); }
-    static void operator delete(void *block, unsigned int size); // 0x006D8680 (out of line)
+    static void operator delete(void *block, unsigned int size) { g_pDogmaPoolManager->freeBlock(block, size); }
 
     AptControl *pControl;         // 0x00
     AptControlInfo *pControlInfo; // 0x04

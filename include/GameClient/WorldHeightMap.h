@@ -9,11 +9,9 @@
 #include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "Common/ICoord2D.h"
+#include "GameClient/MapXYFactor.h"
 #include "GameClient/TileData.h"
 #include "WWLib/RefCountClass.h"
-
-// World units per height-map cell along X and Y (Zero Hour keeps it in MapObject.h).
-#define MAP_XY_FACTOR (10.0f)
 
 struct DataChunkInfo;
 struct RGBColor;
@@ -58,6 +56,7 @@ public:
 	WorldHeightMap();
 	virtual ~WorldHeightMap();
 	virtual bool parseBlendTileData(DataChunkInput &file, DataChunkInfo *info);
+	static bool ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 	static Int countTiles(InputStream *stream, Bool *halfTile = 0);
 
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;

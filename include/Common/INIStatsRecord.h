@@ -7,12 +7,10 @@
 #include <stdio.h>
 #include "Common/AsciiString.h"
 
-class INIStatsRecord
+// The record's string and counter fields; retail constructs and destroys them out of line.
+class INIStatsFields
 {
-public:
-	void bfmeDump1191();
-
-private:
+protected:
 	AsciiString m_name0;
 	AsciiString m_name1;
 	AsciiString m_name2;
@@ -31,6 +29,16 @@ private:
 	AsciiString m_name8;
 	int m_count7;
 	AsciiString m_name9;
+};
+
+class INIStatsRecord : public INIStatsFields
+{
+public:
+	INIStatsRecord(const char *filename);
+	void reset();
+	void bfmeDump1191();
+
+private:
 	FILE *m_file;
 };
 

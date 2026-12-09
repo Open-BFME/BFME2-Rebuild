@@ -78,6 +78,24 @@
 #include "GameLogic/Module/DieModule.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
 #include "GameLogic/Module/UnpauseSpecialPowerUpgrade.h"
+#include "GameLogic/Module/StancesBehavior.h"
+#include "Common/WellKnownKeys.h"
+#include "Common/Dict.h"
+#include "Common/GameAudio.h"
+#include "Common/AudioEventInfo.h"
+#include "Common/AudioEventRef.h"
+
+NameKeyType Rva0045EE2CGet();	// the StancesBehavior module name key
+// Reads a map object's ambient sound properties: whether the sound is forced off, the customized info, and
+// whether the sound is enabled.
+void TranslateAudioProperties(Dict *properties, Drawable *drawable, const ThingTemplate *thingTemplate, Bool *forcedOff,
+	AudioEventInfoRef *info, Bool *enabled);
+
+// Zero Hour's BitFlags::anyIntersectionWith: the other mask is evaluated first and tests this one.
+static inline Bool anyIntersectionWith(const DisabledMaskType &mask, const DisabledMaskType &that)
+{
+	return that.test(&mask);
+}
 
 // setDisabled 0x00291C9B disables until this frame.
 enum { FOREVER = 0x3FFFFFFF };
@@ -1775,12 +1793,8 @@ void Object::doSpecialPower(const SpecialPowerTemplate *spt, UnsignedInt command
 	{
 		static NameKeyType key_AutoAbilityBehavior = TheNameKeyGenerator->nameToKey("AutoAbilityBehavior");
 		UpdateModule *autoAbility = findUpdateModule(key_AutoAbilityBehavior);
-		if (isDisabled())
-		{
-			DisabledMaskType processed = autoAbility->getDisabledTypesToProcess();
-			if (!processed.test(&m_disabledMask))
-				return;
-		}
+		if (isDisabled() && !anyIntersectionWith(m_disabledMask, autoAbility->getDisabledTypesToProcess()))
+			return;
 	}
 	else if (isDisabled())
 		return;
@@ -1921,6 +1935,26 @@ Real Object::ShroudGetValueRangeAndMask(Int valueIndex, UnsignedInt *count, Unsi
 }
 
 // FUNCTION: BFME2 0x0028E775 size=131 name=?ShroudHideIfFogged@Object@@UBE_NH@Z evidence=N:ledger tier=A
+Bool Object::ShroudHideIfFogged(Int playerIndex) const
+{
+	if (!m_partitionData)
+		return false;
+	if (getTemplate()->isKindOf((KindOfType)213))
+		return false;
+
+	Player *player = ThePlayerList->getNthPlayer(playerIndex);
+	if (player->getRelationship(m_team) == NEUTRAL)
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	else
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || !m_partitionData->EverSeenByPlayer(playerIndex) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028E7F8 size=82 name=?PartitionGetPlayerIndex@Object@@UBEHXZ evidence=N:ledger tier=A
 Int Object::PartitionGetPlayerIndex() const
@@ -2186,6 +2220,29 @@ UpdateSleepTime ObjectWeaponStatusHelper::update()
 }
 
 // FUNCTION: BFME2 0x0028F982 size=335 name=?DescribeObject@@YA?AVAsciiString@@PBVObject@@@Z evidence=N:ledger tier=A
+AsciiString DescribeObject(const Object *obj)
+{
+	if (!obj)
+		return "<No Object>";
+
+	Player *owner = obj->getControllingPlayer();
+	AsciiString ret;
+	if (obj->m_name.isNotEmpty())
+	{
+		ret.format("Object %d (%s) [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->m_name.str(), obj->getTemplate()->getName().str(),
+			owner ? owner->getPlayerIndex() : 0,
+			owner ? owner->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	else
+	{
+		ret.format("Object %d [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->getTemplate()->getName().str(),
+			owner ? obj->getControllingPlayer()->getPlayerIndex() : 0,
+			owner ? obj->getControllingPlayer()->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0028FAD1 size=158 name=?onContainedBy@Object@@QAEXPAV1@@Z evidence=N:ledger tier=A
 
@@ -2834,6 +2891,18 @@ Bool Object::isMassSelectable() const
 // FUNCTION: BFME2 0x00293003 size=116 name=?rva00293003@Object@@QAEXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002930A9 size=92 name=?rva002930A9@Object@@QAEXPAX@Z evidence=?:placeholder tier=A
+void Object::notifySpawnerOfDeath(DamageInfo *damageInfo)
+{
+	Object *spawner = TheGameLogic->findObjectByID(m_producerID);
+	if (spawner)
+	{
+		SpawnBehaviorInterface *spawnerBehavior = spawner->getSpawnBehaviorInterface();
+		if (spawnerBehavior)
+			spawnerBehavior->onSpawnDeath(getID(), damageInfo);
+		else if (spawner->getContain() && spawner->getContain()->getHordeContainInterface())
+			spawner->getContain()->getHordeContainInterface()->notifyOfMemberDeath(this);
+	}
+}
 
 // FUNCTION: BFME2 0x00293105 size=181 name=?rva00293105@Object@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -3142,7 +3211,226 @@ Bool Object::rva002943B2(const Player *player)
 
 // FUNCTION: BFME2 0x00294F5E size=589 name=?onVeterancyLevelChanged@Object@@QAEXW4VeterancyLevel@@0@Z evidence=N:ledger tier=A
 
+// Zero Hour's inline getter; this unit expands it (other units call the out-of-line copy).
+inline Real Drawable::getInstanceScale() const
+{
+	return m_instanceScale;
+}
+
 // FUNCTION: BFME2 0x002951AB size=1617 name=?updateObjValuesFromMapProperties@Object@@QAEXPAVDict@@@Z evidence=N:ledger tier=A
+void Object::updateObjValuesFromMapProperties(Dict *properties)
+{
+	Bool exists;
+
+	AsciiString valStr;
+	Bool valBool = false;
+	Int valInt = 0;
+	Real valReal = 0.0f;
+
+	valStr = properties->getAsciiString(TheKey_objectName.key(), &exists);
+	if (exists)
+		m_name = valStr;
+
+	valInt = properties->getInt(TheKey_objectMaxHPs.key(), &exists);
+	if (exists && valInt >= 0)
+	{
+		BodyModuleInterface *body = getBodyModule();
+		if (body)
+			body->setMaxHealth(valInt, SAME_CURRENTHEALTH);
+	}
+
+	HordeContainInterface *horde = getHordeContainInterface();
+	if (horde)
+	{
+		horde->hordeSlot102(properties->getInt(TheKey_objectInitialHealth.key(), &exists));
+	}
+	else
+	{
+		valInt = properties->getInt(TheKey_objectInitialHealth.key(), &exists);
+		if (exists)
+		{
+			BodyModuleInterface *body = getBodyModule();
+			if (body)
+				body->setInitialHealth(valInt, false);
+		}
+	}
+
+	valInt = properties->getInt(TheKey_objectExperienceLevel.key(), &exists);
+	if (exists)
+		rva00294759(valInt);
+
+	valInt = properties->getInt(TheKey_objectAggressiveness.key(), &exists);
+	if (exists)
+	{
+		AIUpdateInterface *ai = getAI();
+		if (ai)
+			ai->rva0026DE3B(valInt);
+	}
+
+	valInt = properties->getInt(TheKey_objectInitialStance.key(), &exists);
+	if (exists)
+	{
+		Module *module = findModule(Rva0045EE2CGet());
+		StancesBehavior *stances = static_cast<StancesBehavior *>(module);
+		if (stances)
+			stances->changeStance(valInt);
+	}
+
+	valBool = properties->getBool(TheKey_objectRecruitableAI.key(), &exists);
+	if (exists)
+	{
+		if (getAI())
+			getAI()->m_isRecruitable = valBool;
+	}
+
+	valBool = properties->getBool(TheKey_objectSelectable.key(), &exists);
+	if (exists)
+	{
+		if (valBool != isSelectable())
+			setSelectable(valBool);
+	}
+
+	valReal = properties->getReal(TheKey_objectStoppingDistance.key(), &exists);
+	if (exists && valReal >= 0.5f)
+	{
+		if (getAI() && getAI()->m_curLocomotor)
+			getAI()->m_curLocomotor->m_closeEnoughDist = valReal;
+	}
+
+	valBool = properties->getBool(TheKey_objectEnabled.key(), &exists);
+	if (exists)
+		setScriptStatus((ObjectScriptStatusBit)1, !valBool);
+
+	valBool = properties->getBool(TheKey_objectPowered.key(), &exists);
+	if (exists)
+		setScriptStatus((ObjectScriptStatusBit)2, !valBool);
+
+	valBool = properties->getBool(TheKey_objectIndestructible.key(), &exists);
+	if (exists)
+	{
+		BodyModuleInterface *body = getBodyModule();
+		if (body)
+			body->setIndestructible(valBool);
+	}
+
+	valBool = properties->getBool(TheKey_objectUnsellable.key(), &exists);
+	if (exists)
+		setScriptStatus((ObjectScriptStatusBit)4, valBool);
+
+	valBool = properties->getBool(TheKey_objectTargetable.key(), &exists);
+	if (exists)
+	{
+		setScriptStatus((ObjectScriptStatusBit)0x10, valBool);
+		if (m_drawable)
+			m_drawable->preloadAssets();
+	}
+
+	valInt = properties->getInt(TheKey_objectVisualRange.key(), &exists);
+	if (exists)
+	{
+		if (valInt < 0)
+			valInt = 0;
+		m_visionRange = (Real)valInt;
+	}
+
+	valInt = properties->getInt(TheKey_objectShroudClearingDistance.key(), &exists);
+	if (exists)
+	{
+		if (valInt < 0)
+			valInt = 0;
+		m_shroudClearingRange = (Real)valInt;
+	}
+
+	Int upgradeNum = 0;
+	do
+	{
+		AsciiString keyName;
+		keyName.format("%s%d", TheNameKeyGenerator->keyToName(TheKey_objectGrantUpgrade.key()).str(), upgradeNum);
+		valStr = properties->getAsciiString(TheNameKeyGenerator->nameToKey(keyName), &exists);
+		if (exists)
+		{
+			const UpgradeTemplate *ut = TheUpgradeCenter->findUpgrade(valStr);
+			if (ut)
+				giveUpgrade(ut);
+		}
+		else
+		{
+			valStr.clear();
+		}
+		++upgradeNum;
+	} while (!valStr.isEmpty());
+
+	Drawable *drawable = m_drawable;
+	if (drawable)
+	{
+		Real scale = properties->getReal(TheKey_objectPrototypeScale.key(), &exists);
+		if (exists && scale != 1.0f)
+		{
+			drawable->m_instanceScale = drawable->getInstanceScale() * scale;
+			drawable->rva00274176(true);
+		}
+
+		valInt = properties->getInt(TheKey_objectTime.key(), &exists);
+		if (exists)
+		{
+			switch (valInt)
+			{
+			case 1:
+				clearModelConditionState((ModelConditionFlagType)7);
+				break;
+			case 2:
+				setModelConditionState((ModelConditionFlagType)7);
+				break;
+			}
+		}
+
+		valInt = properties->getInt(TheKey_objectWeather.key(), &exists);
+		if (exists)
+		{
+			switch (valInt)
+			{
+			case 1:
+				clearModelConditionState((ModelConditionFlagType)8);
+				break;
+			case 2:
+				setModelConditionState((ModelConditionFlagType)8);
+				break;
+			}
+		}
+
+		valStr = properties->getAsciiString(TheKey_objectEventsList.key(), &exists);
+		if (exists && !valStr.isEmpty())
+		{
+			AIUpdateInterface *ai = getAI();
+			LuaEventList *events = TheLuaScriptEngine->rva00337DEF(valStr);
+			if (ai)
+				ai->setEventsList(events);
+		}
+
+		Bool forcedOff = false;
+		Bool enabled = false;
+		AudioEventInfoRef info;
+		TranslateAudioProperties(properties, drawable, drawable->getTemplate(), &forcedOff, &info, &enabled);
+		if (forcedOff)
+		{
+			drawable->setCustomSoundAmbientOff();
+		}
+		else
+		{
+			if (!enabled)
+				drawable->enableAmbientSoundFromScript(false);
+			if (info.get())
+			{
+				drawable->rva002781DA(info);
+				const AudioEventInfo *audioInfo = info.get();
+				TheAudio->addUnownedAudioEventInfo(const_cast<AudioEventInfo *>(audioInfo));
+				drawable->setCustomSoundAmbientInfo(info);
+			}
+			if (enabled && !drawable->getAmbientSoundEnabledFromScript())
+				drawable->enableAmbientSoundFromScript(true);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002957FC size=72 name=?rva002957FC@Object@@QAEEXZ evidence=?:placeholder tier=A
 

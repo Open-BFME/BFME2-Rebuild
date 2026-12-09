@@ -7,17 +7,21 @@
 #include "Common/ICoord2D.h"
 #include "Common/AsciiString.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/INI/FieldParse.h"
 class Transition;
 class TransitionGroup;
 class GameWindow;
-typedef Transition *(*WindowTransitionFactory)();
-typedef _STL::hash_map<NameKeyType,WindowTransitionFactory,rts::hash<NameKeyType>,rts::equal_to<NameKeyType> > WindowTransitionMap;
+// A style's INI parser (retail 0x001DCAED calls it with the Transition field's four parse arguments).
+typedef INIFieldParseProc WindowTransitionFactory;
+// Keyed by int with STLport's own hash, like the name key map: load() converts each NameKeyType to an int temporary.
+typedef _STL::hash_map<int,WindowTransitionFactory,_STL::hash<int>,_STL::equal_to<int> > WindowTransitionMap;
 // One window of a transition group (retail allocation 0x18: parseWindow 0x001DCB2F news 0x18 and runs 0x001DBC61).
 // Members from init 0x001DBD24 (name key at +8, window at +0xC, the frame delay copied to +0x14) and update 0x001DBACA
 // (transition at +0x10). Zero Hour's TransitionWindow keeps the style in the object and builds the transition in init;
 // BFME 2 builds the transition while parsing (the Style field's factory stores it through 0x005F69CE), so there is no style member.
 class TransitionWindow {
 public:
+    TransitionWindow();             // 0x001DBC61
     bool init();                    // 0x001DBD24
     void update(int frame);         // 0x001DBACA
     bool isFinished() const;        // 0x001DBAF6
@@ -77,6 +81,10 @@ public:
     virtual void update();
     virtual void draw();
     void load(); //1DC7E1 reads Data/INI/WindowTransitions.ini
+    const FieldParse *getFieldParse() const;
+    bool isIdle() const;
+    static void parseWindow(INI *ini, void *instance, void *store, const void *userData);
+    static const FieldParse m_gameWindowTransitionsFieldParseTable[];
     bool isFinished();
     void remove(AsciiString,bool);
     void reverse(AsciiString);
@@ -94,6 +102,7 @@ public:
     friend class TransitionGroup;
     friend class ScreenFadeTransition;
     friend class SoundFadeTransition;
+    friend class INI;
 private:
     TransitionGroup *findGroup(AsciiString groupName);
     WindowTransitionMap m_transitionMap; //C,14 bytes

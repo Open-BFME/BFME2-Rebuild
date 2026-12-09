@@ -36,6 +36,7 @@ class AsciiStringPlusString
 {
 public:
 	int length() const;
+	int write(char *dst);
 	BFME2WideStringRef m_first;
 	BFME2WideStringRef m_second;
 };
