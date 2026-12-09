@@ -16,14 +16,20 @@
 
 class Matrix3D;
 class Coord3D;
+class INI;
 
 struct ModelConditionInfo
 {
+	static void parseRealRange(INI *ini, void *instance, void *store, const void *userData);
 	// The bone's pristine transform, or NULL when the model has no such bone; the bone
 	// index goes to boneIndex when it is given (0 when the bone is missing).
 	const Matrix3D *findPristineBone(NameKeyType boneName, Int *boneIndex) const;
 	// The bone's pristine position; the origin and false when the model has no such bone.
 	Bool findPristineBonePos(NameKeyType boneName, Coord3D *pos) const;
+
+	UnsignedByte m_leadingFields[0x24];
+	Real m_animMinSpeedFactor;
+	Real m_animMaxSpeedFactor;
 };
 
 struct ModelSMConditionInfo
@@ -44,7 +50,10 @@ struct ModelSMConditionInfo
 
 	UnsignedByte m_unk0x00[0x4C];
 	std::vector<AsciiString> m_modelName;							// 0x4C, the first entry is the model's name
-	UnsignedByte m_unk0x58[0xD0 - 0x58];
+	UnsignedByte m_unk0x58[0x5C - 0x58];
+	AsciiString m_buttonImageName;
+	AsciiString m_portraitImageName;
+	UnsignedByte m_padBeforeTurrets[0xD0 - 0x64];
 	std::vector<TurretInfo> m_turrets;								// 0xD0
 	UnsignedByte m_unk0xDC[0xF5 - 0xDC];
 	Bool m_turretsValid;											// 0xF5
