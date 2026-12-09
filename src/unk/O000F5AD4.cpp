@@ -115,6 +115,81 @@ int ScreenCrossFadeFilter::init(void)
 }
 
 // FUNCTION: BFME2 0x000F6544 size=794 name=?postRender@ScreenCrossFadeFilter@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool ScreenCrossFadeFilter::postRender(FilterModes mode, Coord2D &scrollDelta, bool &doExtraRender, Coord2D *displaySize)
+{
+	if (m_skipRender) {
+		// The scene being faded into has not been drawn yet; present on the next call.
+		m_skipRender = false;
+		doExtraRender = true;
+		W3DShaderManager::endRenderToTexture();
+		return true;
+	}
+
+	IDirect3DTexture9 *tex = W3DShaderManager::getRenderTexture();
+	if (!tex)
+		return false;
+	if (!set(mode))
+		return false;
+
+	IDirect3DDevice9 *dev = DXWrapper::_Get_D3D_Device8();
+
+	TransLitTexVertex vert[4];
+
+	int xpos, ypos;
+	float radius = 0.0f;
+
+	DXWrapper::Set_Texture(0, tex);
+	if (mode == FM_VIEW_CROSSFADE_CIRCLE) {
+		DXWrapper::Set_Texture(1, m_fadePatternTexture.Peek_D3D_Base_Texture());
+		// The mask texture is scaled by the fade level.
+		radius = (1.0f - m_curFadeValue) * 2.0f;
+		if (radius <= 0)
+			radius = 0.01f;
+		radius = 0.5f / radius;
+	}
+
+	TheTacticalView->getOrigin(&xpos, &ypos);
+	int width = TheTacticalView->getWidth();
+	int height = TheTacticalView->getHeight();
+
+	// bottom right
+	vert[0].p = TransLitTexVertex::Position(xpos + width - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+	vert[0].u = (float)(xpos + width) * (1.0f / displaySize->x);
+	vert[0].v = (float)(ypos + height) * (1.0f / displaySize->y);
+	vert[0].u1 = 0.5f + radius;
+	vert[0].v1 = 0.5f + radius;
+	// top right
+	vert[1].p = TransLitTexVertex::Position(xpos + width - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+	vert[1].u = (float)(xpos + width) * (1.0f / displaySize->x);
+	vert[1].v = (float)(ypos) * (1.0f / displaySize->y);
+	vert[1].u1 = 0.5f + radius;
+	vert[1].v1 = 0.5f - radius;
+	// bottom left
+	vert[2].p = TransLitTexVertex::Position(xpos - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+	vert[2].u = (float)(xpos) * (1.0f / displaySize->x);
+	vert[2].v = (float)(ypos + height) * (1.0f / displaySize->y);
+	vert[2].u1 = 0.5f - radius;
+	vert[2].v1 = 0.5f + radius;
+	// top left
+	vert[3].p = TransLitTexVertex::Position(xpos - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+	vert[3].u = (float)(xpos) * (1.0f / displaySize->x);
+	vert[3].v = (float)(ypos) * (1.0f / displaySize->y);
+	vert[3].u1 = 0.5f - radius;
+	vert[3].v1 = 0.5f - radius;
+
+	DWORD diffuse = 0xffffffff;
+	vert[0].color = diffuse;
+	vert[1].color = diffuse;
+	vert[2].color = diffuse;
+	vert[3].color = diffuse;
+
+	DXWrapper::_Get_D3D_Device8()->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+	number_of_DX8_calls++;
+	dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vert, sizeof(TransLitTexVertex));
+
+	reset();
+	return true;
+}
 
 // FUNCTION: BFME2 0x000F685E size=1265 name=?set@ScreenCrossFadeFilter@@MAEHW4FilterModes@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
