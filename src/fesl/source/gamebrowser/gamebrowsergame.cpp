@@ -1,3 +1,4 @@
+// cl: /O2 /G6 /EHsc- /GS
 #include "Apt/AptScriptFunctionByteCodeBlock.h"
 #include "WW3D2/PointGroupClass.h"
 

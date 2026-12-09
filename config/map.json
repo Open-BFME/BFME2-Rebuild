@@ -1651815,7 +1651815,8 @@
       "parent": null,
       "object": "O006B3200",
       "accepted_names": [
-        "?set_request_secs@@YAXXZ"
+        "?set_request_secs@@YAXXZ",
+        "_set_request_secs"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1651864,7 +1651865,8 @@
       "parent": null,
       "object": "O006B3200",
       "accepted_names": [
-        "?getscore@@YANH@Z"
+        "?getscore@@YANH@Z",
+        "_getscore"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1651936,7 +1651938,8 @@
       "parent": null,
       "object": "O006B3200",
       "accepted_names": [
-        "?output_string@@YAXPAD@Z"
+        "?output_string@@YAXPAD@Z",
+        "_output_string"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1651985,7 +1651988,8 @@
       "parent": null,
       "object": "O006B3200",
       "accepted_names": [
-        "?calc_confidence@@YAHQANHPAN11@Z"
+        "?calc_confidence@@YAHQANHPAN11@Z",
+        "_calc_confidence"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652034,7 +1652038,8 @@
       "parent": null,
       "object": "O006B3200",
       "accepted_names": [
-        "?bench_with_confidence@@YAHHPAN0PAK@Z"
+        "?bench_with_confidence@@YAHHPAN0PAK@Z",
+        "_bench_with_confidence"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652132,7 +1652137,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?LoadNumArrayWithRand@@YAXPAJKI@Z"
+        "?LoadNumArrayWithRand@@YAXPAJKI@Z",
+        "_LoadNumArrayWithRand"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652181,7 +1652187,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?NumSift@@YAXPAJKK@Z"
+        "?NumSift@@YAXPAJKK@Z",
+        "_NumSift"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652230,7 +1652237,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?LoadStringArray@@YAPAKPAEIPAKK@Z"
+        "?LoadStringArray@@YAPAKPAEIPAKK@Z",
+        "_LoadStringArray"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652279,7 +1652287,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?stradjust@@YAXPAKPAEKKE@Z"
+        "?stradjust@@YAXPAKPAEKKE@Z",
+        "_stradjust"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652328,7 +1652337,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?str_is_less@@YAHPAKPAEKKK@Z"
+        "?str_is_less@@YAHPAKPAEKKK@Z",
+        "_str_is_less"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652377,7 +1652387,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?strsift@@YAXPAKPAEKKK@Z"
+        "?strsift@@YAXPAKPAEKKK@Z",
+        "_strsift"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652426,7 +1652437,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?ToggleBitRun@@YAXPAKKKI@Z"
+        "?ToggleBitRun@@YAXPAKKKI@Z",
+        "_ToggleBitRun"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652475,7 +1652487,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?FlipBitRun@@YAXPAKKK@Z"
+        "?FlipBitRun@@YAXPAKKK@Z",
+        "_FlipBitRun"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652524,7 +1652537,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoEmFloat@@YAXXZ"
+        "?DoEmFloat@@YAXXZ",
+        "_DoEmFloat"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652573,7 +1652587,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?thefunction@@YANNNH@Z"
+        "?thefunction@@YANNNH@Z",
+        "_thefunction"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652622,7 +1652637,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?fillRandom008747F0@@YAXPAH@Z"
+        "?fillRandom008747F0@@YAXPAH@Z",
+        "_fillRandom008747F0"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652671,7 +1652687,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?CopyToAssign@@YAXQAY0GF@J0@Z"
+        "?CopyToAssign@@YAXQAY0GF@J0@Z",
+        "_CopyToAssign"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652720,7 +1652737,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?reduceMatrix@@YAXPAY0GF@H@Z"
+        "?reduceMatrix@@YAXPAY0GF@H@Z",
+        "_reduceMatrix"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652769,7 +1652787,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?first_assignments@@YAHQAY0GF@JQAY0GF@F@Z"
+        "?first_assignments@@YAHQAY0GF@JQAY0GF@F@Z",
+        "_first_assignments"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652818,7 +1652837,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?second_assignments@@YAXQAY0GF@JQAY0GF@F@Z"
+        "?second_assignments@@YAXQAY0GF@JQAY0GF@F@Z",
+        "_second_assignments"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652867,7 +1652887,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?mul@@YAGGG@Z"
+        "?mul@@YAGGG@Z",
+        "_mul"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652916,7 +1652937,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?inv@@YAGG@Z"
+        "?inv@@YAGG@Z",
+        "_inv"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1652965,7 +1652987,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?en_key_idea@@YAXQAG0@Z"
+        "?en_key_idea@@YAXQAG0@Z",
+        "_en_key_idea"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653014,7 +1653037,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?de_key_idea@@YAXQAG0@Z"
+        "?de_key_idea@@YAXQAG0@Z",
+        "_de_key_idea"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653063,7 +1653087,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?cipher_idea@@YAXQAG00@Z"
+        "?cipher_idea@@YAXQAG00@Z",
+        "_cipher_idea"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653112,7 +1653137,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?create_text_line@@YAXPADJ@Z"
+        "?create_text_line@@YAXPADJ@Z",
+        "_create_text_line"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653161,7 +1653187,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?create_text_block@@YAXPADKG@Z"
+        "?create_text_block@@YAXPADKG@Z",
+        "_create_text_block"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653210,7 +1653237,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?SetCompBit@@YAXPAEKD@Z"
+        "?SetCompBit@@YAXPAEKD@Z",
+        "_SetCompBit"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653259,7 +1653287,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?GetCompBit@@YAHPAEK@Z"
+        "?GetCompBit@@YAHPAEK@Z",
+        "_GetCompBit"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653308,7 +1653337,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?do_mid_forward@@YAXH@Z"
+        "?do_mid_forward@@YAXH@Z",
+        "_do_mid_forward"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653357,7 +1653387,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?do_out_forward@@YAXXZ"
+        "?do_out_forward@@YAXXZ",
+        "_do_out_forward"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653406,7 +1653437,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?do_forward_pass@@YAXH@Z"
+        "?do_forward_pass@@YAXH@Z",
+        "_do_forward_pass"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653455,7 +1653487,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?do_out_error@@YAXH@Z"
+        "?do_out_error@@YAXH@Z",
+        "_do_out_error"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653504,7 +1653537,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?worst_pass_error@@YAXXZ"
+        "?worst_pass_error@@YAXXZ",
+        "_worst_pass_error"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653553,7 +1653587,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?do_mid_error@@YAXXZ"
+        "?do_mid_error@@YAXXZ",
+        "_do_mid_error"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653602,7 +1653637,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?adjust_out_wts@@YAXXZ"
+        "?adjust_out_wts@@YAXXZ",
+        "_adjust_out_wts"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653651,7 +1653687,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?adjust_mid_wts@@YAXH@Z"
+        "?adjust_mid_wts@@YAXH@Z",
+        "_adjust_mid_wts"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653700,7 +1653737,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?do_back_pass@@YAXH@Z"
+        "?do_back_pass@@YAXH@Z",
+        "_do_back_pass"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653749,7 +1653787,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?move_wt_changes@@YAXXZ"
+        "?move_wt_changes@@YAXXZ",
+        "_move_wt_changes"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653798,7 +1653837,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?check_out_error@@YAHXZ"
+        "?check_out_error@@YAHXZ",
+        "_check_out_error"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653847,7 +1653887,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?bfmeClearAll@@YAXXZ"
+        "?bfmeClearAll@@YAXXZ",
+        "_bfmeClearAll"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653896,7 +1653937,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?randomize_wts@@YAXXZ"
+        "?randomize_wts@@YAXXZ",
+        "_randomize_wts"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653945,7 +1653987,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?bfme_skip_line@@YAPADPAD@Z"
+        "?bfme_skip_line@@YAPADPAD@Z",
+        "_bfme_skip_line"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1653994,7 +1654037,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?read_data_file@@YAHXZ"
+        "?read_data_file@@YAHXZ",
+        "_read_data_file"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654043,7 +1654087,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?LUFreeMem@@YAXPAN000@Z"
+        "?LUFreeMem@@YAXPAN000@Z",
+        "_LUFreeMem"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654092,7 +1654137,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?build_problem@@YAXQAY0GF@NHQAN@Z"
+        "?build_problem@@YAXQAY0GF@NHQAN@Z",
+        "_build_problem"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654141,7 +1654187,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?ludcmp@@YAHQAY0GF@NHQAHPAH@Z"
+        "?ludcmp@@YAHQAY0GF@NHQAHPAH@Z",
+        "_ludcmp"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654190,7 +1654237,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?lubksb@@YAXQAY0GF@NHQAHQAN@Z"
+        "?lubksb@@YAXQAY0GF@NHQAHQAN@Z",
+        "_lubksb"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654239,7 +1654287,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?lusolve@@YAHQAY0GF@NHQAN@Z"
+        "?lusolve@@YAHQAY0GF@NHQAN@Z",
+        "_lusolve"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654288,7 +1654337,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?NumHeapSort@@YAXPAJKK@Z"
+        "?NumHeapSort@@YAXPAJKK@Z",
+        "_NumHeapSort"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654337,7 +1654387,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?StrHeapSort@@YAXPAKPAEKKK@Z"
+        "?StrHeapSort@@YAXPAKPAEKKK@Z",
+        "_StrHeapSort"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654386,7 +1654437,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoBitfieldIteration@@YAKPAK0J0@Z"
+        "?DoBitfieldIteration@@YAKPAK0J0@Z",
+        "_DoBitfieldIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654435,7 +1654487,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?TrapezoidIntegrate@@YANNNHNH@Z"
+        "?TrapezoidIntegrate@@YANNNHNH@Z",
+        "_TrapezoidIntegrate"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654484,7 +1654537,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?LoadAssignArrayWithRand@@YAXPAJK@Z"
+        "?LoadAssignArrayWithRand@@YAXPAJK@Z",
+        "_LoadAssignArrayWithRand"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654533,7 +1654587,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?Assignment@@YAXQAY0GF@J@Z"
+        "?Assignment@@YAXQAY0GF@J@Z",
+        "_Assignment"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654559,7 +1654614,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoIDEAIteration@@YAKPAE00KKQAG1@Z"
+        "?DoIDEAIteration@@YAKPAE00KKQAG1@Z",
+        "_DoIDEAIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654608,7 +1654664,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoHuffIteration@@YAKPAD00KKPAUhuff_node@@@Z"
+        "?DoHuffIteration@@YAKPAD00KKPAUhuff_node@@@Z",
+        "_DoHuffIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654634,7 +1654691,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoNNetIteration@@YAKK@Z"
+        "?DoNNetIteration@@YAKK@Z",
+        "_DoNNetIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654683,7 +1654741,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoLUIteration@@YAKPAN000K@Z"
+        "?DoLUIteration@@YAKPAN000K@Z",
+        "_DoLUIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654732,7 +1654791,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoNumSortIteration@@YAKPAJKI@Z"
+        "?DoNumSortIteration@@YAKPAJKI@Z",
+        "_DoNumSortIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654781,7 +1654841,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoStringSortIteration@@YAKPAEIK@Z"
+        "?DoStringSortIteration@@YAKPAEIK@Z",
+        "_DoStringSortIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654830,7 +1654891,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoBitops@@YAXXZ"
+        "?DoBitops@@YAXXZ",
+        "_DoBitops"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654879,7 +1654941,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoFPUTransIteration@@YAKPAN0K@Z"
+        "?DoFPUTransIteration@@YAKPAN0K@Z",
+        "_DoFPUTransIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654928,7 +1654991,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoAssignIteration@@YAKPAJK@Z"
+        "?DoAssignIteration@@YAKPAJK@Z",
+        "_DoAssignIteration"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1654977,7 +1655041,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoIDEA@@YAXXZ"
+        "?DoIDEA@@YAXXZ",
+        "_DoIDEA"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1655026,7 +1655091,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoHuffman@@YAXXZ"
+        "?DoHuffman@@YAXXZ",
+        "_DoHuffman"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1655075,7 +1655141,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoNNET@@YAXXZ"
+        "?DoNNET@@YAXXZ",
+        "_DoNNET"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1655124,7 +1655191,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoLU@@YAXXZ"
+        "?DoLU@@YAXXZ",
+        "_DoLU"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1655173,7 +1655241,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoNumSort@@YAXXZ"
+        "?DoNumSort@@YAXXZ",
+        "_DoNumSort"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1655222,7 +1655291,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoStringSort@@YAXXZ"
+        "?DoStringSort@@YAXXZ",
+        "_DoStringSort"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1655271,7 +1655341,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoFourier@@YAXXZ"
+        "?DoFourier@@YAXXZ",
+        "_DoFourier"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",
@@ -1655320,7 +1655391,8 @@
       "parent": null,
       "object": "O006B38F0",
       "accepted_names": [
-        "?DoAssign@@YAXXZ"
+        "?DoAssign@@YAXXZ",
+        "_DoAssign"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:mm1-libs-upstream-path",

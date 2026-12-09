@@ -50,7 +50,7 @@ VC = build.vc71_root()
 CL = str(VC / "Vc7" / "bin" / "cl.exe")
 WINE = shutil.which("wine")
 BASE = ["-nologo", "-c", "-O2", "-GR-", "-EHsc-", "-O1", "-arch:SSE", "-G7", "-DNDEBUG", "-MD", "-EHsc", "-Gy"]
-ALLOWED = re.compile(r"^[-/](O[12bdgistxy][0-9-]*|Ob[0-2]|Oy-?|G[3-7BRSdrsyFfhz]-?|GS-?|Gy-?|EH[sca-]+|arch:SSE2?|Zc:[a-zA-Z]+-?|D[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_]*)?|U[A-Za-z_]+|Zp[1248]?|J|vmg|vm[bsmv]|GX-?|GF|Gm-?|MD|MT|ML)$")
+ALLOWED = re.compile(r"^[-/](O[12bdgistxy][0-9-]*|Ob[0-2]|Oy-?|G[3-7BRSZdrsyFfhz]-?|GS-?|Gy-?|EH[sca-]+|arch:SSE2?|Zc:[a-zA-Z]+-?|D[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_]*)?|U[A-Za-z_]+|Zp[1248]?|J|vmg|vm[bsmv]|GX-?|GF|Gm-?|MD|MT|ML)$")
 def wine_path(path):
     # This private prefix has a verified Z: mapping to /. Avoid a Wine process for pure path conversion.
     if (WINE_PREFIX/'dosdevices/z:').resolve()!=Path('/'):raise ValueError('gen Wine Z: mapping changed')

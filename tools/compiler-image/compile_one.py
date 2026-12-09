@@ -38,7 +38,7 @@ BASE = [
     "-arch:SSE", "-G7", "-DNDEBUG", "-MD", "-EHsc", "-Gy",
 ]
 ALLOWED = re.compile(
-    r"^[-/](O[12bdgistxy][0-9-]*|Ob[0-2]|Oy-?|G[3-7BRSdrsyFfhz]-?|GS-?|Gy-?|"
+    r"^[-/](O[12bdgistxy][0-9-]*|Ob[0-2]|Oy-?|G[3-7BRSZdrsyFfhz]-?|GS-?|Gy-?|"
     r"EH[sca-]+|arch:SSE2?|Zc:[a-zA-Z]+-?|"
     r"D[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_]*)?|U[A-Za-z_]+|Zp[1248]?|"
     r"J|vmg|vm[bsmv]|GX-?|GF|Gm-?|MD|MT|ML)$"
