@@ -22,4 +22,25 @@ public:
 
 typedef char FontCharsGdiStateSize[(sizeof(FontCharsClassGdiState) == 0x14) ? 1 : -1];
 
+// Selects an object into a device context for the lifetime of the selection
+// and restores the previous selection when it goes out of scope.
+class FontGlyphDCSelection
+{
+public:
+	FontGlyphDCSelection(HDC dc, HGDIOBJ object) :
+		DeviceContext(dc),
+		PreviousObject(SelectObject(dc, object))
+	{
+	}
+
+	~FontGlyphDCSelection()
+	{
+		SelectObject(DeviceContext, PreviousObject);
+	}
+
+private:
+	HDC DeviceContext;
+	HGDIOBJ PreviousObject;
+};
+
 #endif
