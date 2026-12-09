@@ -55,7 +55,7 @@ public:
 	virtual void rva00091E64(const Coord3D *, const GeometryInfo *, float);	// slot 19
 	virtual void addProp(const ThingTemplate *, const Coord3D *, float, float);	// slot 20
 	virtual void rva00091E83();	// slot 21: forwards its arguments to the render object's addTree
-	virtual void rva00091EDD();	// slot 22
+	virtual void rva00091EDD(Int id);	// slot 22: forwards a tree id to the render object (it returns with ret 4)
 	virtual void rva00091EEC(Vector3, float);	// slot 23
 	virtual void rva00091F2A();	// slot 24
 	virtual void rva00091F3B();	// slot 25

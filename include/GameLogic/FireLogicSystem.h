@@ -65,6 +65,7 @@ public:
 	void setWeatherFireSetting(Int setting) { m_weatherFireSetting = setting; }
 	Int getCellKind(Int x, Int y);	// kind of the cell under a world position, 0 when out of range
 	void rva00287519(Int burnRate);	// walks every grid cell
+	void rva0028641F(UnsignedInt id, const Coord3D *pos);	// TerrainLogic hands it each tree it removes
 
 private:
 	void setObjectRegistered(Object *obj, Bool registered);
