@@ -4,7 +4,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/Module/WeaponSetUpgrade.h"
+#include "GameLogic/Module/WeaponSetUpgradeModuleData.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x004B5765 size=30 name=?upgradeImplementation@WeaponSetUpgradeSecondary@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void WeaponSetUpgrade::upgradeImplementation()
+{
+	rva004CE4A0();
+	const ModuleData *moduleData = getModuleData();
+	const WeaponSetUpgradeModuleData *data = static_cast<const WeaponSetUpgradeModuleData *>(moduleData);
+	getObject()->setWeaponSetFlags(data->m_weaponCondition);
+}
 
 // FUNCTION: BFME2 0x004B5783 size=39 name=?upgradeRemovalImplementation@WeaponSetUpgradeSecondary@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
-
+void WeaponSetUpgrade::upgradeRemovalImplementation()
+{
+	const ModuleData *moduleData = getModuleData();
+	const WeaponSetUpgradeModuleData *data = static_cast<const WeaponSetUpgradeModuleData *>(moduleData);
+	getObject()->clearWeaponSetFlags(data->m_weaponCondition);
+	rva004CE4A8();
+	setUpgradeExecuted(false);
+}
