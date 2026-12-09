@@ -17,6 +17,7 @@ class DelayedEventModule;
 class LivingWorldArmy;
 class LivingWorldMessage;
 struct LivingWorldMovieBeacon;
+class LivingWorldBattle;
 class LivingWorldPlayer;
 class LivingWorldRegion;
 class LivingWorldBuilding;
@@ -164,6 +165,7 @@ public:
 
 	void stopAlertTimer();
 	void startAlertTimer();
+	void AutoResolveBattle(LivingWorldBattle *battle);
 
 	unsigned char m_unk0x10[0x8C - 0x10]; // Includes the observer state and its embedded records.
 	_STL::vector<LivingWorldPlayer *> m_players;				// +0x8C

@@ -3,7 +3,9 @@
 // the observer in the LivingWorldLogic list. The allocation is 0x40 bytes.
 #pragma once
 
+#include "Common/AsciiString.h"
 #include "Common/Coord2D.h"
+#include "Common/UnicodeString.h"
 #include "Common/Snapshot.h"
 #include "Common/Vector.h"
 #include "GameLogic/LivingWorldTurnObserver.h"
@@ -13,6 +15,9 @@ class LivingWorldLogic;
 class LivingWorldRegion;
 class LivingWorldBattle;
 class LivingWorldBuilding;
+class LivingWorldPlayer;
+class RenderObjClass;
+class Vector3;
 class AsciiString;
 class Coord2D;
 class UnicodeString;
@@ -25,10 +30,19 @@ public:
 };
 // The table at +0x8 of the manager; its region vector is at +0x2C. Its own name is not recovered.
 struct RegionOwnershipTable {
-	unsigned char m_unk0x00[0x20];
+	AsciiString m_name;
+	AsciiString m_regionBonusArmy;
+	AsciiString m_regionBonusResource;
+	AsciiString m_regionBonusLegendary;
+	Int m_heroOnlyArmyCommandPoints;
+	Int m_smallArmyCommandPoints;
+	Int m_mediumArmyCommandPoints;
+	unsigned char m_unk0x1C[4];
 	_STL::vector<Coord2D> m_armyPlacementPositions; // +0x20
 	_STL::vector<LivingWorldRegion *> m_regions; // +0x2C
+	void rva0020E9A1();
 	void rva0020F5B3();
+	LivingWorldRegion *rva00210390(const AsciiString *name);
 	LivingWorldRegion *findRegionByID(Int regionID); // The search starts at the index equal to the ID
 };
 class LivingWorldRegionManager : public Snapshot, public LivingWorldTurnObserver
@@ -58,12 +72,35 @@ public:
 	LivingWorldBattle *rva0020E6B7(); // The pending battle for the active ID
 	void rva0020F483();
 	void rva0020F685();
+	bool rva0020E72A(LivingWorldPlayer *player);
 	LivingWorldBattle *getSelectedBattle(); // 0x0020E6C0: the +0x10 key, pending first
 	LivingWorldBattle *SelectPendingBattle(); // The first pending battle whose rva003F4831 is positive
 	LivingWorldRegion *rva0020EAF6(int index); // (LivingWorldLogic::getBattleRegion 0x002B2B2D passes the battle region index)
 	void UpdateBattleMarkers();
 	void SetRegionReinforcements(Int regionIndex, Int a, Int b, Int c, Int d, Int e, Int f); // 0x0020EEC8
 	void CheckForBattles();
+	void rva0020E9F2();
+	void rva0020EA22(int id);
+	void rva0020EB41();
+	void rva0020ED8E(LivingWorldRegion *region, LivingWorldPlayer *player);
+	void rva0020EE29();
+	void rva0020EE5C();
+	bool rva0020E354(RenderObjClass *robj, const Vector3 &origin, const Vector3 &direction);
+	void rva0020E374(LivingWorldRegion *region, bool active);
+	int rva0020E384();
+	int rva0020E3AD(int commandPoints);
+	void rva0020E3D6(ObjectID id);
+	int bfmeHasAny() const;
+	bool rva0020E4C8();
+	bool rva0060EF3E(int id);
+	bool rva0020F27E(int regionID, Coord2D *out);
+	void rva0020F2F1(LivingWorldRegion *region, LivingWorldPlayer *player);
+	void rva0020F309(LivingWorldRegion *region, LivingWorldPlayer *player);
+	RegionOwnershipTable *rva0020F442(const AsciiString &name);
+	void rva0020F774();
+	LivingWorldRegion *rva0020F9F6(const Vector3 *origin, const Vector3 *direction, LivingWorldRegion *hint);
+	void rva002100E6(Xfer *xfer, _STL::vector<LivingWorldBattle *> *battles);
+	void rva002101C6(Xfer *xfer);
 	LivingWorldRegion *rva002104B6(const AsciiString *name); // The region with this name, or none
 	LivingWorldRegion *rva0020FAEA(float *pos, LivingWorldRegion *hint); // (LivingWorldArmy::getRegion 0x00318C32: the region at a position, given the last one)
 	LivingWorldBuilding *findBuildingByID(int id); // 0x0020EEF4: the first building with this ID in a region that has an owner (LivingWorldLogic::getBuildingByID forwards a non-zero id)
@@ -76,8 +113,8 @@ public:
 
 private:
 	Int m_unk0x2C;
-	Int m_unk0x30;
-	UnsignedByte m_unk0x34[0xC]; // Vector initialized by 0x00211E58, element type unresolved.
+	Int m_nextBattleKey;
+	_STL::vector<RegionOwnershipTable *> m_campaigns;
 };
 
 typedef char LivingWorldRegionManagerSize[(sizeof(LivingWorldRegionManager) == 0x40) ? 1 : -1];

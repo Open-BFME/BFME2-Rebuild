@@ -12,12 +12,38 @@
 #include "GameLogic/LivingWorldBattle.h"
 #include "GameLogic/LivingWorldRegion.h"
 #include "GameLogic/LivingWorldPlayer.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameClient/GameText.h"
+#include "GameClient/LivingWorld.h"
+#include "WWMath/Vector3.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0020E27B size=105 name=?rva0020E27B@LivingWorldRegionManager@@QAEXM@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0020E2E4 size=7 name=?get@Rva0020E2E4ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+bool LivingWorldRegion::hasCenterPoint() const
+{
+	return m_data.m_hasCenterPoint;
+}
+
 // FUNCTION: BFME2 0x0020E2EB size=7 name=?get@Rva0020E2EBByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+bool LivingWorldRegion::hasUiPopupPoint() const
+{
+	return m_data.m_hasUiPopupPoint;
+}
+
 // FUNCTION: BFME2 0x0020E2F2 size=6 name=?Rva0020E2F2Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0020E2F8 size=9 name=?get@Rva0020E2F8CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+bool LivingWorldPlayer::isHuman() const
+{
+	return m_kind == 0;
+}
+
 // FUNCTION: BFME2 0x0020E301 size=17 name=?rva0020E301@LivingWorldPlayer@@QAE_NH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-shared-data
+bool LivingWorldPlayer::rva0020E301(int playerID)
+{
+	unsigned char found = rva002E0BC0(playerID);
+	return !found;
+}
+
 // FUNCTION: BFME2 0x0020E312 size=17 name=?rva0020E312@LivingWorldPlayer@@QBE_NPBV1@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-shared-data
 bool LivingWorldPlayer::rva0020E312(const LivingWorldPlayer *other) const
 {
@@ -27,25 +53,78 @@ bool LivingWorldPlayer::rva0020E312(const LivingWorldPlayer *other) const
 // FUNCTION: BFME2 0x0020E323 size=7 name=?get@Rva0020E323DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0020E34F size=5 name=?clear@AITargetHeuristicExpansionBase@@UAEXXZ evidence=X:proven (vtable) tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0020E354 size=32 name=?rva0020E354@LivingWorldRegionManager@@QAE_NPAVRenderObjClass@@ABVVector3@@1@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
+bool LivingWorldRegionManager::rva0020E354(RenderObjClass *robj, const Vector3 &origin, const Vector3 &direction)
+{
+	return TheLivingWorld->Cast(robj, origin, direction, 0, 1, true);
+}
+
 // FUNCTION: BFME2 0x0020E374 size=16 name=?rva0020E374@Rva002104C7@@QAEXPAX0@Z evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020E374(LivingWorldRegion *region, bool active)
+{
+	region->rva003EFDF5(active);
+}
+
 
 // FUNCTION: BFME2 0x0020E384 size=7 name=?rva0020E384@Rva0020E384@@QAEHXZ evidence=?:placeholder tier=A
+int LivingWorldRegionManager::rva0020E384()
+{
+	return ++m_nextBattleKey;
+}
+
 
 // FUNCTION: BFME2 0x0020E39D size=16 name=?rva0020E39D@Rva0020E394@@UAE_NPAVRva003F409F@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020E3AD size=41 name=?rva0020E3AD@Rva0020E3AD@@QAEHH@Z evidence=?:placeholder tier=A
+int LivingWorldRegionManager::rva0020E3AD(int commandPoints)
+{
+	if (commandPoints <= m_table->m_heroOnlyArmyCommandPoints)
+		return 0;
+	if (commandPoints <= m_table->m_smallArmyCommandPoints)
+		return 1;
+	if (commandPoints <= m_table->m_mediumArmyCommandPoints)
+		return 2;
+	return 3;
+}
+
 
 // FUNCTION: BFME2 0x0020E3D6 size=25 name=?rva0020E3D6@Rva0020E3D6@@QAEXPAX@Z evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020E3D6(ObjectID id)
+{
+	LivingWorldRegion *region = TheLivingWorldLogic->getBattleRegion();
+	if (region)
+		region->rva003F15A1(id);
+}
+
 
 // FUNCTION: BFME2 0x0020E3EF size=17 name=?get@Rva0020E3EFNullAdjustGlobalField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020E41F size=13 name=?get@Rva0020E41FDivAvgField@@QBEHXZ evidence=?:placeholder tier=A
+int LivingWorldBattle::getNumSides() const
+{
+	return m_sides.size();
+}
+
 
 // FUNCTION: BFME2 0x0020E47C size=23 name=?rva0020E47C@Rva0020E47C@@QAE?AURva0020E47CVal@@XZ evidence=?:placeholder tier=A
+Coord2D LivingWorldRegion::rva0020E47C() const
+{
+	return m_data.m_centerPoint;
+}
+
 
 // FUNCTION: BFME2 0x0020E493 size=23 name=?rva0020E493@Rva0020E493@@QAEPAUOut0020E493@@PAU2@@Z evidence=?:placeholder tier=A
+Coord2D LivingWorldRegion::rva0020E493() const
+{
+	return m_data.m_uiPopupPoint;
+}
+
 
 // FUNCTION: BFME2 0x0020E4AA size=18 name=?bfmeHasAny@Gen_003BD6A0@@QBEHXZ evidence=N:ledger tier=A
+int LivingWorldRegionManager::bfmeHasAny() const
+{
+	return m_pendingBattles.size() > 0;
+}
+
 
 // FUNCTION: BFME2 0x0020E4BC size=12 name=?getNextRuleID@LivingWorldRegionBonusRule@@CAHXZ evidence=N:ledger tier=A
 Int LivingWorldRegionBonusRule::s_ruleCount;
@@ -56,6 +135,28 @@ Int LivingWorldRegionBonusRule::getNextRuleID()
 }
 
 // FUNCTION: BFME2 0x0020E4C8 size=57 name=?rva0020E4C8@LivingWorldRegionManager@@QAE_NXZ evidence=?:placeholder tier=A
+bool LivingWorldRegionManager::rva0020E4C8()
+{
+	bool resolved = false;
+	bool checkAgain = true;
+	while (checkAgain)
+	{
+		checkAgain = false;
+		for (LivingWorldBattle **it = m_pendingBattles.begin(); it != m_pendingBattles.end(); ++it)
+		{
+			LivingWorldBattle *battle = *it;
+			if (battle->rva003F4831() == 0)
+			{
+				TheLivingWorldLogic->AutoResolveBattle(battle);
+				resolved = true;
+				checkAgain = true;
+				break;
+			}
+		}
+	}
+	return resolved;
+}
+
 
 // FUNCTION: BFME2 0x0020E501 size=60 name=?rva0020E501@LivingWorldRegionManager@@QAEPAVLivingWorldPendingBattle@@H@Z evidence=?:placeholder tier=A
 LivingWorldBattle *LivingWorldRegionManager::findPendingBattleByID(int id)
@@ -143,6 +244,16 @@ LivingWorldBattle *LivingWorldRegionManager::getSelectedBattle()
 // FUNCTION: BFME2 0x0020E6FB size=47 name=?Compare@Rva0020E205@@UAE_NPAX0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020E72A size=61 name=?rva0020E72A@Rva0020E72A@@QAE_NPAX@Z evidence=?:placeholder tier=A
+bool LivingWorldRegionManager::rva0020E72A(LivingWorldPlayer *player)
+{
+	for (unsigned int i = 0; i < m_pendingBattles.size(); ++i)
+	{
+		if (m_pendingBattles[i]->rva003F48EF(player))
+			return true;
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x0020E779 size=27 name=?call@Rva0020E767@@UAE_NPAVRva003F409F@@@Z evidence=?:placeholder tier=A
 
@@ -191,6 +302,13 @@ Bool ArmySwapView::hasName() const
 }
 
 // FUNCTION: BFME2 0x0020E89C size=63 name=?rva0020E89C@Rva0020E89C@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
+UnicodeString LivingWorldRegion::rva0020E89C()
+{
+	if (m_data.m_unk0x24.isEmpty())
+		return UnicodeString::TheEmptyString;
+	return TheGameText->fetch(m_data.m_unk0x24, 0);
+}
+
 
 // FUNCTION: BFME2 0x0020E8DB size=52 name=?rva0020E8DB@Rva0020E8DB@@QAEPAURva0020E8DBEntry@@H@Z evidence=?:placeholder tier=A
 
@@ -217,12 +335,38 @@ LivingWorldRegion *RegionOwnershipTable::findRegionByID(Int regionID)
 
 
 // FUNCTION: BFME2 0x0020E9A1 size=47 name=?rva0020E9A1@Rva0020E9A1Inner@@QAEXXZ evidence=?:placeholder tier=A
+void RegionOwnershipTable::rva0020E9A1()
+{
+	for (unsigned int i = 0; i < m_regions.size(); ++i)
+	{
+		m_regions[i]->rva003EFDF5(true);
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020E9D0 size=34 name=?rva0020E9D0@Rva0020E9D0@@QAE_NPAVCreateAHeroData@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020E9F2 size=48 name=?rva0020E9F2@Rva0020E9F2Outer@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020E9F2()
+{
+	const _STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+	for (unsigned int i = 0; i < regions.size(); ++i)
+	{
+		regions[i]->SetupRegionOwnership();
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020EA22 size=54 name=?rva0020EA22@Rva0020EA22Outer@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020EA22(int id)
+{
+	const _STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+	for (unsigned int i = 0; i < regions.size(); ++i)
+	{
+		regions[i]->rva003F3708(id);
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020EA58 size=158 name=?GetRegionCenterPoint@LivingWorldRegionManager@@QAE_NPAVRva0020E89C@@PAVCoord2D@@@Z evidence=N:ledger tier=A
 
@@ -245,6 +389,12 @@ void LivingWorldRegionManager::BeginTurn(Int turn, Int phase)
 
 
 // FUNCTION: BFME2 0x0020EB41 size=13 name=?rva0020EB41@Rva0020EB41@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020EB41()
+{
+	if (m_table)
+		m_table->rva0020E9A1();
+}
+
 
 // FUNCTION: BFME2 0x0020EB4E size=82 name=?rva0020EB4E@Rva0020EB4EOuter@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -253,14 +403,74 @@ void LivingWorldRegionManager::BeginTurn(Int turn, Int phase)
 // FUNCTION: BFME2 0x0020EC99 size=184 name=?ValidateArmyRegionEntry@LivingWorldRegionManager@@QAEHPAVLivingWorldArmy@@PAVRva00318C32Ret@@1HH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020ED51 size=61 name=?rva0020ED51@@YGXPAXHH@Z evidence=?:placeholder tier=A
+void __stdcall rva0020ED51(const _STL::vector<UpgradeTemplate *> *upgrades, LivingWorldPlayer *player, bool persistentOnly)
+{
+	for (unsigned int i = 0; i < upgrades->size(); ++i)
+	{
+		UpgradeTemplate *upgrade = (*upgrades)[i];
+		if (upgrade)
+			player->AddUpgrade(upgrade, persistentOnly);
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020ED8E size=71 name=?rva0020ED8E@Rva0020EE29@@QAEXPAX0@Z evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020ED8E(LivingWorldRegion *region, LivingWorldPlayer *player)
+{
+	const _STL::vector<UpgradeTemplate *> &upgrades = region->getModuleData().m_removeUpgrades;
+	for (unsigned int i = 0; i < upgrades.size(); ++i)
+	{
+		UpgradeTemplate *upgrade = upgrades[i];
+		if (upgrade)
+			player->RemoveUpgrade(upgrade);
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020EDD5 size=84 name=?rva0020EDD5@Rva0020EDD5@@QAE?AVUnicodeString@@H@Z evidence=?:placeholder tier=A
+UnicodeString LivingWorldRegionManager::rva0020EDD5(int bonusType)
+{
+	switch (bonusType)
+	{
+	case 1:
+		return TheGameText->fetch(m_table->m_regionBonusResource, 0);
+	case 2:
+		return TheGameText->fetch(m_table->m_regionBonusArmy, 0);
+	case 3:
+		return TheGameText->fetch(m_table->m_regionBonusLegendary, 0);
+	default:
+		return UnicodeString::TheEmptyString;
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020EE29 size=51 name=?rva0020EE29@Rva0020EE29@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020EE29()
+{
+	if (m_table)
+	{
+		const _STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+		for (unsigned int i = 0; i < regions.size(); ++i)
+		{
+			regions[i]->rva003F209C();
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020EE5C size=51 name=?rva0020EE5C@Rva0020EE5C@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020EE5C()
+{
+	if (m_table)
+	{
+		const _STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+		for (unsigned int i = 0; i < regions.size(); ++i)
+		{
+			regions[i]->rva003F20B0();
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x0020EE8F size=57 name=?GetDefaultArmyPlacementPos@LivingWorldRegionManager@@QAE_NHPAUPair8@@@Z evidence=N:ledger tier=A
 Bool LivingWorldRegionManager::GetDefaultArmyPlacementPos(Int index, Coord2D *out)
@@ -308,6 +518,28 @@ LivingWorldBuilding *LivingWorldRegionManager::findBuildingByID(int id)
 }
 
 // FUNCTION: BFME2 0x0020EF3E size=98 name=?rva0060EF3E@Rva0060EF3E@@QAE_NH@Z evidence=?:placeholder tier=A
+bool LivingWorldRegionManager::rva0060EF3E(int id)
+{
+	if (m_table)
+	{
+		const _STL::vector<LivingWorldRegion *> &regions = m_table->m_regions;
+		for (unsigned int i = 0; i < regions.size(); ++i)
+		{
+			LivingWorldRegion *region = regions[i];
+			if (region->m_ownerPlayerID != -1)
+			{
+				LivingWorldBuildPlot *plot = region->rva003F083A(id);
+				if (plot && plot->m_building != NULL)
+				{
+					regions[i]->rva003F1CA2(plot, false);
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x0020EFA0 size=280 name=?XferRegions@LivingWorldRegionManager@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
@@ -318,12 +550,30 @@ LivingWorldBuilding *LivingWorldRegionManager::findBuildingByID(int id)
 // FUNCTION: BFME2 0x0020F143 size=176 name=?IsRuleSatisfied@LivingWorldRegionBonusRule@@QAE_NPAVRva002E071E@@PAM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020F27E size=36 name=?rva0020F27E@Rva0020F27EHost@@QAE_NHH@Z evidence=?:placeholder tier=A
+bool LivingWorldRegionManager::rva0020F27E(int regionID, Coord2D *out)
+{
+	LivingWorldRegion *region = rva0020EAF6(regionID);
+	if (!region)
+		return false;
+	return GetRegionCenterPoint(region, out);
+}
+
 
 // FUNCTION: BFME2 0x0020F2A2 size=79 name=?GetRegionUiPopupPoint@LivingWorldRegionManager@@QAE_NHPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020F2F1 size=24 name=?rva0020F2F1@@YGXPAXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020F2F1(LivingWorldRegion *region, LivingWorldPlayer *player)
+{
+	rva0020ED51(&region->getModuleData().m_tempUpgrades, player, false);
+}
+
 
 // FUNCTION: BFME2 0x0020F309 size=24 name=?rva0020F309@Rva0020EE29@@QAEXPAXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020F309(LivingWorldRegion *region, LivingWorldPlayer *player)
+{
+	rva0020ED51(&region->getModuleData().m_permanentUpgrades, player, true);
+}
+
 
 // FUNCTION: BFME2 0x0020F321 size=45 name=?Rva0020F321Construct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 
@@ -332,6 +582,16 @@ LivingWorldBuilding *LivingWorldRegionManager::findBuildingByID(int id)
 // FUNCTION: BFME2 0x0020F3E8 size=90 name=?rva0020F3E8@LivingWorldRegionCampaign@@QAEXPAVLivingWorldRegionManager@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020F442 size=65 name=?rva0020F442@Rva0020F442@@QAEPAVAsciiString@@ABV2@@Z evidence=?:placeholder tier=A
+RegionOwnershipTable *LivingWorldRegionManager::rva0020F442(const AsciiString &name)
+{
+	for (unsigned int i = 0; i < m_campaigns.size(); ++i)
+	{
+		if (m_campaigns[i]->m_name.compare(name) == 0)
+			return m_campaigns[i];
+	}
+	return 0;
+}
+
 
 // FUNCTION: BFME2 0x0020F483 size=230 name=?rva0020F483@Rva0020EE29@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -340,10 +600,25 @@ LivingWorldBuilding *LivingWorldRegionManager::findBuildingByID(int id)
 // FUNCTION: BFME2 0x0020F5B3 size=210 name=?rva0020F5B3@Rva0020EE29Inner@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020F685 size=141 name=?rva0020F685@Rva0020F685@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020F685()
+{
+	for (unsigned int i = 0; i < m_pendingBattles.size(); ++i)
+		::delete m_pendingBattles[i];
+	m_pendingBattles.clear();
+	for (unsigned int j = 0; j < m_completedBattles.size(); ++j)
+		::delete m_completedBattles[j];
+	m_completedBattles.clear();
+}
+
 
 // FUNCTION: BFME2 0x0020F712 size=98 name=??BRva0020F58E@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020F774 size=8 name=?rva0020F774@Rva0020F774@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva0020F774()
+{
+	m_table->rva0020F5B3();
+}
+
 
 // FUNCTION: BFME2 0x0020F77C size=25 name=?rva0020F77C@Rva0020F77C@@QAEXPAVObjectCreationNugget@@@Z evidence=?:placeholder tier=A
 
@@ -358,6 +633,13 @@ LivingWorldBuilding *LivingWorldRegionManager::findBuildingByID(int id)
 // FUNCTION: BFME2 0x0020FAB4 size=54 name=?rva0020FAB4@Rva0020EE29@@QAEPAXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020FAEA size=87 name=?rva0020FAEA@Rva0020EE29@@QAEPAXPAMPAX@Z evidence=?:placeholder tier=A
+LivingWorldRegion *LivingWorldRegionManager::rva0020FAEA(float *pos, LivingWorldRegion *hint)
+{
+	Vector3 origin(pos[0], pos[1], 10000.0f);
+	Vector3 direction(0.0f, 0.0f, -1.0f);
+	return rva0020F9F6(&origin, &direction, hint);
+}
+
 
 // FUNCTION: BFME2 0x0020FB41 size=74 name=?OnTurnEnding@LivingWorldRegionManager@@UAEXHH@Z evidence=N:ledger tier=A
 void LivingWorldRegionManager::OnTurnEnding(Int turn, Int phase)
@@ -380,6 +662,14 @@ void LivingWorldRegionManager::OnTurnEnding(Int turn, Int phase)
 // FUNCTION: BFME2 0x002100E6 size=224 name=?rva002100E6@Rva0020EE29@@QAEXPAX0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002101C6 size=60 name=?rva002101C6@Rva0020EE29@@QAEXPAX@Z evidence=?:placeholder tier=A
+void LivingWorldRegionManager::rva002101C6(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	rva002100E6(xfer, &m_pendingBattles);
+	rva002100E6(xfer, &m_completedBattles);
+}
+
 
 // FUNCTION: BFME2 0x00210202 size=200 name=?xfer@LivingWorldRegionManager@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
@@ -407,6 +697,13 @@ const char *LivingWorldRegionManager::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x002104B6 size=17 name=?rva002104B6@Rva002104B6@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+LivingWorldRegion *LivingWorldRegionManager::rva002104B6(const AsciiString *name)
+{
+	if (!m_table)
+		return 0;
+	return m_table->rva00210390(name);
+}
+
 
 // FUNCTION: BFME2 0x002104C7 size=38 name=?ActivateRegion@Rva002104C7@@QAE_NPAX0@Z evidence=?:placeholder tier=A
 
