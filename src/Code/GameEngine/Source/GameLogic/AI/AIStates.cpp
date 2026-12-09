@@ -43,6 +43,7 @@ extern bool BfmeAIExitDoorFlag;		// 0x00A03624: set around ExitInterface::exitOb
 #include "GameLogic/Path.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
+#include "GameLogic/AIGroup.h"
 #include "GameLogic/PathNode.h"
 #include "Common/ActionManager.h"
 #include "Common/GlobalData.h"
@@ -2457,6 +2458,91 @@ const char *AIAttackMoveToState::GetSnapshotName() const
 
 
 // FUNCTION: BFME2 0x00345D00 size=545 name=?computeGoal@AIFollowWaypointPathState@@QAEX_N@Z evidence=N:ledger tier=A
+void AIFollowWaypointPathState::computeGoal(Bool useGroupOffsets)
+{
+	if (m_currentWaypoint == NULL)
+		return;
+
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	Coord3D dest = m_currentWaypoint->m_location;
+
+	m_goalLayer = LAYER_GROUND;	// waypoints are always on the ground
+
+	ai->setPathExtraDistance(calcExtraPathDistance());
+	if (m_currentWaypoint->m_numLinks > 0)
+	{
+		// in the middle of a path, so the final goal is not set yet
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: setAdjustDestination(FALSE) 51");
+		}
+		m_adjustDestinations = false;
+	}
+	else
+	{
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: setAdjustDestination(TRUE) 52");
+		}
+		m_adjustDestinations = true;
+		// a projectile on the last segment turns on precise z positioning
+		if (obj->getTemplate()->isKindOf(KINDOF_PROJECTILE))
+		{
+			if (ai)
+			{
+				Locomotor *locomotor = ai->m_curLocomotor;
+				if (locomotor)
+					locomotor->m_flags |= 8;
+			}
+		}
+	}
+
+	// a unit moving in formation turns its offset to the heading of this leg
+	Coord2D offset = m_groupOffset;
+	if (obj->m_formationID != 0)
+	{
+		Coord3D to = dest;
+		Coord3D from = dest;
+		from.x -= 1.0f;
+		if (m_priorWaypoint)
+		{
+			from = m_priorWaypoint->m_location;
+		}
+		else if (m_currentWaypoint->m_next != NULL)
+		{
+			from = to;
+			const Waypoint *next = m_currentWaypoint->m_next;
+			to = next->m_location;
+		}
+		AIGroup::rotateOffset(&from, &to, &offset);
+	}
+
+	m_goalPosition = dest;
+	m_goalPosition.x += offset.x;
+	m_goalPosition.y += offset.y;
+	m_goalPosition.z = TheTerrainLogic->getGroundHeight(m_goalPosition.x, m_goalPosition.y);
+
+	Region3D extent;
+	TheTerrainLogic->getMaximumPathfindExtent(&extent);
+	if (!extent.isInRegionNoZ(&m_goalPosition))
+	{
+		// the goal is off the map: path to the last on-map point, then append the goal
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: setAdjustDestination(FALSE) 53");
+		}
+		m_adjustDestinations = false;
+		ai->m_curLocomotor->m_flags |= 2;
+		m_appendGoalPosition = true;
+	}
+}
 
 // FUNCTION: BFME2 0x00345F70 size=6 name=?name@Rva00345F70Named@@QBEPBDXZ evidence=?:placeholder tier=A
 const char *AIAttackFollowWaypointPathState::GetSnapshotName() const
