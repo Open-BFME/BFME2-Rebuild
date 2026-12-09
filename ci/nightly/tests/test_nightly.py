@@ -397,7 +397,11 @@ class Package(unittest.TestCase):
         self.assertNotIn("contents: write", compile_job)
         self.assertIn("timeout-minutes: 40", compile_job)
         shards = re.search(r"shard: \[([\d, ]+)\]", compile_job).group(1)
-        self.assertEqual([int(x) for x in shards.split(",")], list(range(int(re.search(r"SHARDS: '(\d+)'", text).group(1)))))
+        n_shards = int(re.search(r"SHARDS: '(\d+)'", text).group(1))
+        self.assertEqual([int(x) for x in shards.split(",")], list(range(n_shards)))
+        self.assertNotIn("0 to 15", compile_job)
+        self.assertNotIn("1[0-5]", compile_job)
+        self.assertIn("SHARD >= SHARDS", compile_job)
 
     def test_manifest_matches(self):
         m = NIGHTLY / "files.sha256"
