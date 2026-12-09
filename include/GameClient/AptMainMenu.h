@@ -44,6 +44,7 @@ public:
 	void ContinueCampaign(const char *);			// Stays on the menu when the campaign autosave exists
 	void BattleSchool(const char *);
 	void ExitGame(const char *);
+	void Credits(const char *);
 	void ResetResolution(const char *);
 	void RenderCredits(void *, void *, void *, void *);
 	void rva00514DC0(int);
