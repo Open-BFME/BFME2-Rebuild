@@ -9,6 +9,8 @@ static const FieldParse s_deflectSpecialPowerModuleDataFieldParse[] =
 	{ 0, 0, 0, 0 }
 };
 
+#include "GameLogic/Module/DeflectSpecialPower.h"
+
 // FUNCTION: BFME2 0x004C5442 size=27 name=?buildFieldParse@DeflectSpecialPowerModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void DeflectSpecialPowerModuleData::buildFieldParse(MultiIniFieldParse &parse)
 {
@@ -17,3 +19,9 @@ void DeflectSpecialPowerModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004C545D size=78 name=??0DeflectSpecialPower@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+DeflectSpecialPower::DeflectSpecialPower(Thing *thing, const ModuleData *moduleData)
+	: SpecialPowerUpdateModule(thing, moduleData)
+{
+	m_unk0x3C = false;
+	m_unk0x3D = false;
+}
