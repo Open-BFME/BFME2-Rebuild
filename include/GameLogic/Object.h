@@ -413,6 +413,7 @@ public:
 	void addSkillPointsForDamage(Object *victim, Real ratio);	// 0x0028B749 (forwards to the controlling player)
 	void notifyDamageDealt(DamageInfo *damageInfo, Object *victim) const;	// 0x0028B1D4
 	void clearStatus(ObjectStatusTypes bit);
+	void Get2DCenterVectorTo(Coord3D *direction, const Coord3D *position) const;
 	Coord3D *getPlanarDirectionTo(Coord3D *direction, const Object *other) const;	// ?getPlanarDirectionTo@Object@@QBEPAUCoord3D@@PAU2@PBV1@@Z
 	// Inline: the out-of-line copy 0x0023D394 (`add ecx,0x1C8; jmp
 	// BitFlags<11>::any 0x0023C58B`) has no callers, and SpecialPowerModule's
