@@ -37,6 +37,7 @@
 #include "GameClient/Drawable.h"
 #include "Common/DisabledTypes.h"
 #include "Common/Coord3D.h"
+#include "WWMath/Matrix3D.h"
 
 extern DisabledMaskType DISABLEDMASK_ALL;
 
@@ -198,6 +199,27 @@ Int SlowDeathBehavior::getProbabilityModifier(const DamageInfo *damageInfo) cons
 }
 
 // FUNCTION: BFME2 0x0045D636 size=426 name=?calcRandomForceRva0045D636@@YAXMMMMPAUCoord3D@@@Z evidence=N:ledger
+void calcRandomForce(Real minMag, Real maxMag, Real minPitch, Real maxPitch, Coord3D *force)
+{
+	char *const file = "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Behavior\\SlowDeathBehavior.cpp";
+	const Real kPi = 3.14159265359f;
+	Real angle = GetGameLogicRandomValueReal(-kPi, kPi, file, 312);
+	Real pitch = GetGameLogicRandomValueReal(minPitch, maxPitch, file, 313);
+	Real mag = GetGameLogicRandomValueReal(minMag, maxMag, file, 314);
+
+	Matrix3D mtx(1);
+	mtx.Scale(mag);
+	mtx.Rotate_Z(angle);
+	mtx.Rotate_Y(-pitch);
+
+	Vector3 v = mtx.Get_X_Vector();
+
+	Coord3D result;
+	result.x = v.X;
+	result.y = v.Y;
+	result.z = v.Z;
+	*force = result;
+}
 
 // FUNCTION: BFME2 0x0045D7E0 size=121 name=?Rva0045D7E0Notify@@YAXPAXHH@Z evidence=?:placeholder
 

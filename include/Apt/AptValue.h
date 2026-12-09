@@ -98,8 +98,8 @@ public:
     bool isCharacterInst() const; // 0x006E0200 (the map says int, but its caller 0x006E44F0 tests al: bool)
     bool isLevelInst() const;     // 0x006E03A0 (the donor calls it IsLevelInst)
     // 0x006E01A0 and 0x006CBEE0 (the map files both under placeholder names): the sprite-instance and animation-instance tests TypeOf uses on a CIH.
-    int rva006E01A0(bool bUndefOK) const;
-    int rva006CBEE0(bool bUndefOK) const;
+    bool rva006E01A0(bool bUndefOK) const;
+    bool rva006CBEE0(bool bUndefOK) const;
     int rva006DCC60(bool bUndefOK) const; // 0x006DCC60 (the map files it under the placeholder name): the button-instance test, true for type 0xE (AptCIH.h line 0xb5 asserts this)
     bool rva006D9780(AptValue *pContext, EAStringC *pKey, AptValue *pValue); // 0x006D9780 (the map files it under the placeholder name): stores pValue at the array index a numeric key names
     // 0x006E02B0: asserts this != NULL (AptCIH.h line 0xc4), then true for a defined value of type 0xF.

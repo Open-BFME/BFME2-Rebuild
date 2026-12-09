@@ -76,6 +76,8 @@ public:
     static void parseTerrainRoadDefinition(INI *);
     static void parseTerrainBridgeDefinition(INI *);
     static void parseControlBarSchemeDefinition(INI *);
+    static void Rva001DCAED_ParseTransition(INI *ini, void *instance, void *store, const void *userData);
+    static void parseWindowTransitions(INI *);
     static void parseMiscAudio(INI *);
     static void parseVideoDefinition(INI *); // 0x0075A4DC
     static void parseTerrainDefinition(INI *); // 0x00200A65

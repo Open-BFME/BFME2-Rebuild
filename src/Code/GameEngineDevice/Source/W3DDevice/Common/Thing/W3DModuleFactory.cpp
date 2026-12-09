@@ -1,4 +1,5 @@
 #include "GameClient/W3DHordeModelDraw.h"
+#include "GameClient/W3DHordeModelDrawModuleData.h"
 #include "GameClient/W3DStreakDraw.h"
 #include "GameClient/W3DSailModelDraw.h"
 #include "GameClient/W3DBoatWakeModelDraw.h"
@@ -180,6 +181,13 @@ Module *W3DHordeModelDraw::friend_newModuleInstance(Thing *thing, const ModuleDa
 	return new W3DHordeModelDraw(thing, moduleData);
 }
 // FUNCTION: BFME2 0x00064EBB size=84 name=?friend_newModuleData@W3DHordeModelDrawModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+ModuleData *W3DHordeModelDrawModuleData::friend_newModuleData(INI *ini)
+{
+	W3DHordeModelDrawModuleData *data = new W3DHordeModelDrawModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, W3DHordeModelDrawModuleData::buildFieldParse);
+	return data;
+}
 // FUNCTION: BFME2 0x00064F0F size=56 name=?friend_newModuleInstance@W3DStreakDraw@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 Module *W3DStreakDraw::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {

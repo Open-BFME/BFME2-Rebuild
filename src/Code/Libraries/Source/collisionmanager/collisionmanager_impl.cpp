@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "collisionmanager/BfmeListZT.h"
+
 // FUNCTION: BFME2 0x007589F0 size=59 name=?collectAll@Rva007589F0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00758A30 size=19 name=?rva00758A30@Rva009A2A20Table@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
@@ -12,6 +14,19 @@
 // FUNCTION: BFME2 0x00758A50 size=68 name=?nextNode@Rva009A2AB0Iter@@QAEPAURva009A2AB0Node@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00758AA0 size=71 name=?bfmeFreeZT@BfmeListZT@@QAEXPAUBfmeNodeZT@@@Z evidence=N:ledger tier=B hypothesis:K
+void BfmeListZT::bfmeFreeZT(BfmeNodeZT *node)
+{
+	if (m_at == node)
+		m_at = m_at->m_next;
+
+	if (node->m_next != 0)
+		node->m_next->m_prevLink = node->m_prevLink;
+
+	*node->m_prevLink = node->m_next;
+	node->m_prevLink = 0;
+	node->m_next = m_spare;
+	m_spare = node;
+}
 
 // FUNCTION: BFME2 0x00758B20 size=59 name=?collectAll@Rva00758B20@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

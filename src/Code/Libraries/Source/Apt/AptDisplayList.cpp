@@ -616,6 +616,16 @@ AptDisplayListState::~AptDisplayListState()
 }
 
 // FUNCTION: BFME2 0x006F7C10 size=83 name=?rva006F7C10@Rva006F7C10@@QAEXXZ evidence=?:placeholder tier=A
+void AptPseudoDisplayList::Clear()
+{
+    AptPseudoCIH_t *pItem = pHead->pNext;
+    while (pItem != 0) {
+        AptPseudoCIH_t *pNext = pItem->pNext;
+        delete pItem;
+        pItem = pNext;
+    }
+}
+
 // FUNCTION: BFME2 0x006F7C70 size=215 name=?Rva006F7C70Free@@YGXPAURva006F7C70Item@@@Z evidence=?:placeholder tier=A
 void AptPseudoDisplayList::Remove(AptPseudoCIH_t *pItem)
 {

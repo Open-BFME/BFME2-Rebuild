@@ -294,16 +294,14 @@ int AptCIH::getHasClass() const
 }
 
 // FUNCTION: BFME2 0x006CBEE0 size=87 name=?rva006CBEE0@BfmeAptValue006DCD20@@QBEH_N@Z evidence=?:placeholder tier=A
-int AptValue::rva006CBEE0(bool bUndefOK) const
+bool AptValue::rva006CBEE0(bool bUndefOK) const
 {
     if (!this) {
         g_bfmeAptAssertAtE17734("this", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptCIH.h", 0xD3);
         if (g_bfmeAptBreakOnAssertAtDDC01C)
             APT_ASSERT_BREAK();
     }
-    if (getVtblIndex() == 0x12 && (bUndefOK || !isUndefined()))
-        return 1;
-    return 0;
+    return getVtblIndex() == 0x12 && (bUndefOK || !isUndefined());
 }
 
 // FUNCTION: BFME2 0x006CBF70 size=94 name=?SetString@AptValue@@QAEXPBD@Z evidence=N:ledger tier=A

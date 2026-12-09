@@ -10,6 +10,7 @@
 #include "Win32Device/Common/Win32GameEngine.h"
 #include "GameNetwork/LANAPI.h"
 #include "GameLogic/GameLogic.h"
+#include "GameClient/W3DThingFactory.h"
 // FUNCTION: BFME2 0x00041D03 size=31 name=?rva00041D03@Rva00041D03@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00041D22 size=31 name=?rva00041D22@Rva00041D03@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00041D41 size=29 name=??0Win32GameEngine@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
@@ -52,6 +53,11 @@
 Win32GameEngine::Win32GameEngine()
 {
 	m_previousErrorMode = SetErrorMode(SEM_FAILCRITICALERRORS);
+}
+
+ThingFactory *Win32GameEngine::createThingFactory()
+{
+	return new W3DThingFactory;
 }
 
 Win32GameEngine::~Win32GameEngine()

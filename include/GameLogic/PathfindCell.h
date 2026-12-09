@@ -66,9 +66,12 @@ public:
 	static PathfindCellInfo *s_freeList;			// the pool's free list head
 
 	PathfindCellInfo();
-	void LinkInto(PathfindCellInfo **head);
-	void Unlink();
 	void ReleaseInto(PathfindCellInfo **head);
+
+private:
+	friend class PathfindCell;
+	void bfmeLinkInto(PathfindCellInfo **head);
+	void bfmeUnlink();
 };
 
 class PathfindCell

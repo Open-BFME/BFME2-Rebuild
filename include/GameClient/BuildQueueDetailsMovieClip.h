@@ -61,6 +61,38 @@ public:
 	bool m_backButtonRolledOver;						// +0x67, set by the back button's roll-over handlers
 };
 
+// The slot showing the unit being built.
+class BuildQueueDetailsMovieClip::Impl::InProgressIconSlot
+{
+public:
+	virtual void DoSetState(int state);
+
+	void SetQuantityString(int quantity);
+
+private:
+	unsigned char m_unk0x04[0x18];
+	Impl *m_owner;	// +0x1C
+};
+
+// One queued unit's icon; the slot's text setters build the Apt path from the owning Impl.
+class BuildQueueDetailsMovieClip::Impl::QueuedIconSlot
+{
+public:
+	virtual void DoSetState(int state);
+
+	void SetNumTurnsString(int turns);
+
+private:
+	unsigned char m_unk0x04[0x18];
+	Impl *m_owner;	// +0x1C
+	int m_index;	// +0x20
+};
+
+UnicodeString Rva005F6B74Format(int quantity);
+
+// The remaining-turns text: the singular line for one turn, else the formatted plural line.
+UnicodeString FormatNumTurnsString(int turns);
+
 typedef char BuildQueueDetailsMovieClip_size[(sizeof(BuildQueueDetailsMovieClip) == 8) ? 1 : -1];
 typedef char BuildQueueDetailsMovieClip_Impl_size[(sizeof(BuildQueueDetailsMovieClip::Impl) == 0x68) ? 1 : -1];
 }

@@ -1,5 +1,5 @@
 // WellKnownKeys.h: the StaticNameKey globals for the well-known Dict keys (Zero Hour's
-// Common/WellKnownKeys.h). Only the team keys this tree reads are declared; the definitions
+// Common/WellKnownKeys.h). Only the team and object keys this tree reads are declared; the definitions
 // are retail data symbols, not source.
 #pragma once
 #ifndef BFME2_WELLKNOWNKEYS_H
@@ -73,5 +73,28 @@ extern const StaticNameKey TheKey_teamTransportsReturn;
 extern const StaticNameKey TheKey_teamAvoidThreats;
 extern const StaticNameKey TheKey_teamAttackCommonTarget;
 extern const StaticNameKey TheKey_teamMaxInstances;
+
+// The map object keys Object::updateObjValuesFromMapProperties reads.
+extern const StaticNameKey TheKey_objectName;
+extern const StaticNameKey TheKey_objectMaxHPs;
+extern const StaticNameKey TheKey_objectInitialHealth;
+extern const StaticNameKey TheKey_objectExperienceLevel;
+extern const StaticNameKey TheKey_objectAggressiveness;
+extern const StaticNameKey TheKey_objectInitialStance;
+extern const StaticNameKey TheKey_objectRecruitableAI;
+extern const StaticNameKey TheKey_objectSelectable;
+extern const StaticNameKey TheKey_objectStoppingDistance;
+extern const StaticNameKey TheKey_objectEnabled;
+extern const StaticNameKey TheKey_objectPowered;
+extern const StaticNameKey TheKey_objectIndestructible;
+extern const StaticNameKey TheKey_objectUnsellable;
+extern const StaticNameKey TheKey_objectTargetable;
+extern const StaticNameKey TheKey_objectVisualRange;
+extern const StaticNameKey TheKey_objectShroudClearingDistance;
+extern const StaticNameKey TheKey_objectGrantUpgrade;
+extern const StaticNameKey TheKey_objectPrototypeScale;
+extern const StaticNameKey TheKey_objectTime;
+extern const StaticNameKey TheKey_objectWeather;
+extern const StaticNameKey TheKey_objectEventsList;
 
 #endif // BFME2_WELLKNOWNKEYS_H

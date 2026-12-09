@@ -1,3 +1,4 @@
+// platformsdk
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 
@@ -8,6 +9,7 @@
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include <stdio.h>
+#include <windows.h>
 #include "Common/INIStatsRecord.h"
 
 // FUNCTION: BFME2 0x0050C2BF size=39 name=?readLittleEndian0013A070@@YAHPBEH@Z evidence=N:ledger tier=B hypothesis:K
@@ -36,6 +38,13 @@ int readLittleEndian0013A070(const unsigned char *bytes, int count)
 // FUNCTION: BFME2 0x0050C45A size=108 name=?reset@Rva0013A820@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050C62D size=91 name=??0INIStatsRecord@@QAE@PBD@Z evidence=N:ledger tier=A
+INIStatsRecord::INIStatsRecord(const char *filename)
+{
+	reset();
+	m_file = fopen(filename, "w+");
+	GetLastError();
+	fprintf(m_file, "Thing,Class,Draw,Tag,Model,Verts,Polys,Skel,Anim,Frames,Texture,Width,Height,Depth,TexTotl,File,Line,Desc\n");
+}
 
 // FUNCTION: BFME2 0x0050C688 size=21 name=??1INIStatsRecord@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 

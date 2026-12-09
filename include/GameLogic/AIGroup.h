@@ -141,6 +141,7 @@ public:
 	void groupAttackObject(Object *victim, Int maxShotsToFire, CommandSourceType cmdSource) { groupAttackObjectPrivate(false, victim, maxShotsToFire, cmdSource); }
 	void groupForceAttackObject(Object *victim, Int maxShotsToFire, CommandSourceType cmdSource);
 	void groupAttackMoveToPosition(const Coord3D *pos, Int maxShotsToFire, CommandSourceType cmdSource);	// 0x00372B09
+	Bool privateGatherAndMoveInFormationToPosition(const Coord3D *pos, CommandSourceType cmdSource, Int count, Object *leader, Bool flag);
 
 protected:
 	friend class AI;

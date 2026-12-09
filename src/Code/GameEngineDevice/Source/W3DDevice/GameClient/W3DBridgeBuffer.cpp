@@ -1,6 +1,8 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DBridgeBuffer.h"
+#include "Common/MapObject.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/W3DTerrainLogic.h"
 #include "WW3D2/IndexBufferClass.h"
@@ -172,3 +174,32 @@ void W3DBridgeBuffer::addBridge(Vector3 fromLoc, Vector3 toLoc, AsciiString name
 
 // FUNCTION: BFME2 0x000DFB3C size=371 name=?loadBridges@W3DBridgeBuffer@@QAEXPAVW3DTerrainLogic@@_N@Z evidence=N:ledger tier=B hypothesis:K
 
+void W3DBridgeBuffer::loadBridges(W3DTerrainLogic *pTerrainLogic, Bool saveGame)
+{
+	clearAllBridges();
+	MapObject *pMapObj;
+	MapObject *pMapObj2;
+	for (pMapObj = MapObject::getFirstMapObject(); pMapObj; pMapObj = pMapObj->getNext()) {
+		if (pMapObj->getFlag(MapObject::FLAG_BRIDGE_POINT1)) {
+			pMapObj2 = pMapObj->getNext();
+			if (pMapObj2 == NULL)
+				break;
+			if (!pMapObj2->getFlag(MapObject::FLAG_BRIDGE_POINT2))
+				continue;
+			Real fz = pMapObj->getLocation()->z;
+			Real fy = pMapObj->getLocation()->y;
+			Real fx = pMapObj->getLocation()->x;
+			Vector3 from(fx, fy, fz);
+			from.Z = TheTerrainRenderObject->getHeightMapHeight(from.X, from.Y, NULL) + from.Z + 0.25f;
+			Real tz = pMapObj2->getLocation()->z;
+			Real ty = pMapObj2->getLocation()->y;
+			Real tx = pMapObj2->getLocation()->x;
+			Vector3 to(tx, ty, tz);
+			to.Z = TheTerrainRenderObject->getHeightMapHeight(to.X, to.Y, NULL) + to.Z + 0.25f;
+			addBridge(from, to, pMapObj->getName(), pTerrainLogic, pMapObj->getProperties());
+			pMapObj = pMapObj2;
+		}
+	}
+	if (pTerrainLogic)
+		pTerrainLogic->updateBridgeDamageStates();
+}

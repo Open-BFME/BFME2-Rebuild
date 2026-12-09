@@ -39,6 +39,8 @@ public:
 	int GetTeamNumberForSide(int side);
 	int GetRetreatedPlayerCount(int side);
 	int GetRetreatedPlayerID(int side, int index);	// (-1 when index is out of range)
+	int getNumSides() const;
+	bool rva003F48EF(LivingWorldPlayer *player);
 	int rva003F4831();	// (the map's name; SelectPendingBattle takes a battle whose value is positive)
 	BattleSide *findSideForPlayer(const LivingWorldPlayer *player);	// 0x003F4634: the side record whose team number is the player's team, NULL when none
 	BattlePlayer *findPlayerRecord(const LivingWorldPlayer *player);	// 0x003F4DEE: the player's record on the player's side, NULL when none

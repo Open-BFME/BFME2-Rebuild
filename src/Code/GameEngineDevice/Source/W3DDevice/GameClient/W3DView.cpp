@@ -3073,3 +3073,7 @@ Bool W3DView::screenToTerrain(const ICoord2D *screen, Coord3D *world, Bool flag)
 
 
 // FUNCTION: BFME2 0x0008E10E size=4 name=?get@Rva0008E10EFloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+Real View::getZoom()
+{
+	return m_zoom;
+}

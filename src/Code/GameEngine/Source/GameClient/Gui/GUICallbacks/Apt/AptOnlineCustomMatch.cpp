@@ -569,6 +569,36 @@ void AptOnlineCustomMatch::OnOpenCreateDialog(const char *)
 }
 
 // FUNCTION: BFME2 0x005A0F4B size=399 name=?MpOwnerSelectColor@AptOnlineCustomMatch@@UAE_NPAVGameSlot@@H@Z evidence=N:ledger tier=A
+bool AptOnlineCustomMatch::MpOwnerSelectColor(GameSlot *slot, int color)
+{
+	if (TheGameSpyInfo == 0)
+		return false;
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (room == 0)
+		return false;
+	slot->m_color = color;
+	if (TheGameSpyInfo->amIHost())
+		TheGameSpyInfo->setGameOptions();
+	else
+	{
+		if (!slot->isPlayer(TheGameSpyInfo->getLocalName()))
+			return false;
+		AsciiString options;
+		options.format("Color=%d", color);
+		AsciiString hostName;
+		hostName.translate(room->getSlot(0)->getName());
+		PeerRequest request;
+		request.peerRequestType = 0xD;
+		request.UTM.isStagingRoom = true;
+		request.id = "REQ/";
+		request.nick = hostName.str();
+		request.options = options.str();
+		TheGameSpyPeerMessageQueue->addRequest(request);
+	}
+	if (slot->getName().compare(room->getSlot(room->getLocalSlotNum())->getName()) == 0)
+		saveSlotPreferences();
+	return true;
+}
 
 // FUNCTION: BFME2 0x005A10DA size=423 name=?MpOwnerSelectPlayerTemplate@AptOnlineCustomMatch@@UAE_NPAVGameSlot@@H@Z evidence=N:ledger tier=A
 bool AptOnlineCustomMatch::MpOwnerSelectPlayerTemplate(GameSlot *slot, int playerTemplate)

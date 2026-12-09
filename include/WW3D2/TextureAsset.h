@@ -127,6 +127,7 @@ public:
 	void SetFactoryField34(int value);						// 0x00132C8D (the factory's +0x34, copied to the Impl's +0x4C; role name)
 	void SetQualityLevel(int level);						// 0x00132C9D
 	void SetQualityEnabled(bool enabled);						// 0x00132FE9 (forwards 1 or 0 to SetQualityLevel; role name)
+	void Apply(unsigned int stage);						// binds the texture to a stage, or clears the stage for an empty handle
 	void Release_Device_Resources(void);						// 0x00132CAD
 	void Recreate_Device_Resources(void);						// 0x00132CD9
 	StringClass Get_Texture_Name(void) const;

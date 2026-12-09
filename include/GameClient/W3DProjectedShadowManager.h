@@ -34,6 +34,8 @@ public:
 	void ReleaseResources();
 	void invalidateCachedLightPositions();
 	void removeAllShadows();
+	void deleteAllShadows();
+	void reset();
 	void freePooledShadows();
 	void disableAllShadows();
 	void enableAllShadows();

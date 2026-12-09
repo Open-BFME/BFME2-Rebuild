@@ -80,6 +80,7 @@ class ProductionUpdateInterface;
 class Module;
 class ObjectSMCHelper;
 class FoundationAIUpdateInterface;
+class WallHubBehaviorInterface;
 class BloodthirstyUpdateInterface;
 class Player;
 class CommandButton;
@@ -208,6 +209,7 @@ public:
     void rva0029A12B();
     void rva0028DA28();
     void onReducedToRubble();	// 0x00298E6A: what the structure-rubble helper 0x004BDA67 tail-jumps to
+    void rva00294759(Int level);	// moves the experience tracker to the level, then the horde along with it
     void rva0028DAB9();	// 0x0028DAB9 (ActiveBody structure-rubble helper 0x004BDA67, template CommandPointBonus > 0)
     const AsciiString *rva00290E67() const;		// 0x00290E67 (?rva00290E67@Object@@QBEPBVAsciiString@@XZ: the object's command-set name; CommandButtonHuntUpdate::xfer 0x004953EE)
     void rva0028CDEB(const Rva00346BC0 &,bool);		// 0x0028CDEB: the mangled name's mask type is Rva00346BC0 (was spelled ObjectStatusMask here, which mangles differently)
@@ -222,6 +224,8 @@ public:
     Real GetRelativeAngle(const Coord3D *) const;
     Real GetRelativeAngle(const Object *other) const;	// 0x0028F8A3: toward the other object's position
     void rva0028D412(const Matrix3D *);
+    void rva0028D680();	// after the drawable's rva00270FAC (GameLogic::rva0023D68E)
+    void rva0028B31A(PolygonTrigger *trigger);	// forgets the trigger in its entered/exited trigger list (GameLogic::onPolygonTriggerDeleted)
     Real rva002C97E8(const Coord3D *, const Coord3D *) const;
 	// Weapon.cpp rows over 0x002C97E8 / 0x002636F6: from this object's position to a point
 	// (0x002C9846), and from a point to another object (0x002C9856).
@@ -327,6 +331,7 @@ public:
 	FoundationAIUpdateInterface *rva0028BCF4() const;							// 0x0028BCF4: the first slot-38 answer
 	void *rva0028BD17() const;							// 0x0028BD17: the first slot-32 answer
 	void *rva0028BD3A() const;							// 0x0028BD3A: the first slot-33 answer
+	WallHubBehaviorInterface *getWallHubInterface(UnsignedInt options);	// the wall hub registered under these Options; options 0 takes the first
 	Bool isSlaved() const;								// 0x0028C4ED (map: placeholder): any slaved-update interface
 	void setWeaponSetFlag(WeaponSetType);
 	// (WeaponSetSpecialAbilityUpdate 0x0049251D, HeroModeSpecialAbilityUpdate 0x00492231/0x0049226C, TeleportSpecialAbilityUpdate 0x00492DAB):
@@ -413,6 +418,7 @@ public:
 	void addSkillPointsForDamage(Object *victim, Real ratio);	// 0x0028B749 (forwards to the controlling player)
 	void notifyDamageDealt(DamageInfo *damageInfo, Object *victim) const;	// 0x0028B1D4
 	void clearStatus(ObjectStatusTypes bit);
+	void Get2DCenterVectorTo(Coord3D *direction, const Coord3D *position) const;
 	Coord3D *getPlanarDirectionTo(Coord3D *direction, const Object *other) const;	// ?getPlanarDirectionTo@Object@@QBEPAUCoord3D@@PAU2@PBV1@@Z
 	// Inline: the out-of-line copy 0x0023D394 (`add ecx,0x1C8; jmp
 	// BitFlags<11>::any 0x0023C58B`) has no callers, and SpecialPowerModule's
@@ -554,6 +560,7 @@ public:
 	// PropagandaTowerBehavior::effectLogic 0x00481A9E calls it on the target.
 	Bool hasAnyDamageWeapon() const;
 	Real rva0028B842() const;	// 0x0028B842 (Locomotor::getMaxSpeed 0x001E46E1: the crew-powered speed factor)
+	void notifySpawnerOfDeath(DamageInfo *damageInfo);	// the producer's spawn behaviour (or its horde contain) hears of this object's death
 	Bool rva00293926(KindOfType kind);	// 0x00293926 (Locomotor 0x001E468F)
 	void rva0028FCD9(Int state, Int side);	// 0x0028FCD9 (ActiveBody slots 36 0x004BDC03 and 23 0x004BDB37)
 	Bool isVisibleToPlayer(void *player, Int flag);	// 0x00294471 (EmotionTrackerUpdate::TauntPointFilter::Allow 0x004B0FEB)
@@ -599,6 +606,7 @@ public:
 	void setWeaponSetFlagForHorde(WeaponSetType flag);	// sets the flag on the horde leader and on every member of its horde
 	void clearWeaponSetFlagForHorde(WeaponSetType flag);	// clears it the same way
 	void rva0028CFB2(const int *clear, const int *set);
+	void rva0028CFB2(const ModelConditionFlags &clear, const ModelConditionFlags &set);	// the same call with Zero Hour's typed flag sets
 	void rva0028AE6D();
 	// Ends every disabled type whose timer has run out, and clears the model condition the first type sets.
 	void checkDisabledStatus();
@@ -635,6 +643,7 @@ public:
 	DamageModule *findDamageModule(NameKeyType key) const;
 	void setNextPosition(const Coord3D &pos);
 	void setNextPosition(const Coord3D *pos) { m_hasNextPosition=true; m_nextPosition=*pos; }
+	const Coord3D *rva001E434A() const { return m_hasNextPosition ? &m_nextPosition : getPosition(); }	// the next path position while one is set, else the position
 	// Rowed methods with unrecovered names.
 	void rva00293105();										// 0x00293105
 	Bool rva0023D39F() const;								// 0x0023D39F

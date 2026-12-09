@@ -76,4 +76,8 @@ NameKeyType MoveToGroupOrder::getClassKey()
 // FUNCTION: BFME2 0x00547A18 size=95 name=??0MoveToGroupOrder@@QAE@ABV0@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00547A77 size=55 name=?clone@MoveToGroupOrder@@UAEPAVGroupOrder@@XZ evidence=N:ledger tier=A
+GroupOrder *MoveToGroupOrder::clone()
+{
+	return new MoveToGroupOrder(*this);
+}
 

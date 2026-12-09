@@ -40,6 +40,7 @@
 enum DrawableStatus;
 class ClientUpdateModule;
 class Image;
+class AudioEventInfoRef;
 class ModelConditionFlags;
 enum TerrainDecalType;
 class DrawModule;
@@ -257,6 +258,7 @@ public:
 	const GeometryInfo *getGeometryInfo(Int index) const;
  void updateInterpolationHistory(Int snap);					// 0x002747F9
  void setFullyObscuredByShroud(Bool fullyObscured);			// 0x00278C29
+ void markTransformChanged(UnsignedInt frame);				// 0x0028A7EC
  const Coord3D *getPosition() const;								// 0x002763E6
  // Out of line: WeaponFireSpecialAbilityUpdate::startUnpacking (0x0049283E) calls it.
  const Matrix3D *getTransformMatrix() const;
@@ -304,6 +306,10 @@ public:
 	void inheritSlaverFlags(const Object *slaver, SlavedUpdateInterface *slave);	// 0x002710AE (map: placeholder ?rva002710AE@Rva002710AE@@QAEXPAVBuildListInfo@@PAVArg2@@@Z): the slave's drawable takes the slaver's flag bytes +0x445/+0x446
 	void applyDrawValueAndClearConditions(Real value);						// each object-draw slot 20, then both condition masks cleared
 	void enableAmbientSoundFromScript(Bool enable);		// Zero Hour's: the script-enabled flag
+	Bool getAmbientSoundEnabledFromScript() const { return m_unk0x43D[11]; }	// Zero Hour's
+	void setCustomSoundAmbientOff();		// Zero Hour's: clears the custom sound, then installs the no-sound marker
+	void rva002781DA(AudioEventInfoRef info);	// renames the info's event after this drawable, then registers it
+	void setCustomSoundAmbientInfo(const AudioEventInfoRef &customAmbientInfo);	// the map object's customized ambient sound
 	void updateScriptAmbientSound();
 	void startAmbientSoundIfFlagged();									// starts the ambient sound when its flag is set
 	void rva00271547();									// 0x00271547: re-evaluates the hidden flags (setDrawableHidden calls it)
@@ -487,7 +493,7 @@ public:
 	Bool m_unk0x3A8[4];					// +0x3A8
 	DrawableInterpolationHistory m_interpolation;	// +0x3AC (0x90 bytes; ctor 0x002701F4)
 	UnsignedByte m_selected;			// +0x43C
-	Bool m_unk0x43D[15];				// +0x43D flags the ctor sets (+0x43F, +0x442, +0x443, +0x447..+0x44B to 1)
+	Bool m_unk0x43D[15];				// +0x43D flags the ctor sets (+0x43F, +0x442, +0x443, +0x447..+0x44B to 1); +0x448 is the script's ambient sound flag
 	Int m_44C;							// +0x44C (rva0027290C stores its non-zero argument)
 	BuffManager *m_buffManager;			// +0x450 (turnOffBuff 0x00271BCC forwards to BuffManager::TurnOffBuff)
 	Int m_indicatorColor;				// +0x454 Zero Hour's (setIndicatorColor 0x002741DE stores it, rva00270FAC passes it on)

@@ -12,18 +12,49 @@
 //    from DrawModule's table 0x007C9690. Slots 62-67 are this class's own virtuals.
 //  - The +0x10 base is a one-slot interface (slot 0 0x000BFB76 takes a const ModelConditionFlags &);
 //    slots 9 and 10 (0x000CF155) hand it out. Its class name is not recovered, so it is not
-//    declared yet, and neither are the data members.
+//    declared yet.
+//  - Data members are named where a written body reads or writes them; the spans between stay bytes.
 #pragma once
 #ifndef BFME2_W3DSCRIPTEDMODELDRAW_H
 #define BFME2_W3DSCRIPTEDMODELDRAW_H
 
 #include "GameClient/DrawModule.h"
+#include "GameClient/ModelConditionInfo.h"
+#include "Common/RadiusDecal.h"
+#include "WWMath/Matrix3D.h"
 #include <stddef.h>
+#include <vector>
 
-struct ModelConditionInfo;
+struct BfmePod248;
 class Shadow;
 class HLodClass;
 class HAnimClass;
+class RenderObjClass;
+class INI;
+
+// One of the three animations the model draw plays on its render object (0x1C bytes, an array at +0x110); the
+// ledger's placeholder for the slot-completion test names the struct. The draw holds a reference on the animation,
+// and slot 0 blends from slot 1 while a blend runs.
+struct AnimSlot
+{
+	HAnimClass *m_anim;			// 0x00
+	Real m_frame;				// 0x04: the frame Set_Animation is given
+	Real m_prevFrame;			// 0x08: the frame before the last step
+	Real m_blendTime;			// 0x0C: the blend time buildPlayingAnimationStringInfo prints
+	Int m_mode;					// 0x10: the HLod animation mode (an index into the mode names)
+	Int m_unk0x14;				// 0x14: 1 once the slot is cleared
+	Bool m_unk0x18;				// 0x18
+	Bool m_unk0x19;				// 0x19: a third animation waits in slot 2 while slot 1 has it set
+};
+
+// One entry of the sub object show/hide and fade lists (updateSubObjects walks them 0x18 bytes apart): the sub
+// object name, which may end in a wildcard, and the hide flag (Zero Hour's HideShowSubObjInfo).
+struct SubObjectVisibility
+{
+	AsciiString m_name;		// 0x00
+	Bool m_hide;			// 0x04
+	Byte m_unk0x05[0x13];	// 0x05
+};
 
 class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
 {
@@ -154,15 +185,38 @@ protected:
 	virtual Int slot67(Int count);											// 67: 0x000B3E96, a client random value in [0, count - 1]
 
 	void doStartOrStopParticleSys();										// 0x000B6EDE
+	void handleClientTurretPositioning();
 
 public:
+	// The animation slots (the playing-animation queries compare an index against this count unsigned).
+	static const UnsignedInt MAX_ANIMATION_SLOTS = 3;
+
+	Real getCurrentAnimFraction() const;									// Zero Hour's name and body
+	Bool setCurAnimDurationInMsec(Real desiredDurationInMsec);				// Zero Hour's name and body
+	void rva000B2FBB(Real fraction, const Matrix3D *transform);				// starts a transform blend
+	UnsignedByte rva000B3A68();												// animation slots 0 and 1 both hold one
+	void applyBlendedAnimation(RenderObjClass *robj);						// slot 0 blended with slot 1
+	void applyAnimationFrame(RenderObjClass *robj);							// slot 0 at its frame
+	void setAnimationSlot(Int slot, HAnimClass *anim, Bool a, Int mode, Real blendTime, Real frame, Real prevFrame,
+		Bool c, Int d);
+	void rva000B3C61(Int slot);												// clears a slot
+	void rva000B3CCF(Int to, Int from);										// moves a slot
+	void rva000B3E82(UnsignedByte flag);									// the render object's flag behind slot 107
+	void rva000B5D7F(HAnimClass *anim, Bool a, Int mode, Real blendTime, Real frame, Real prevFrame, Bool c,
+		Real speed);														// starts an animation, blended when it can be
+	void rva000B5FE6();														// preloadAssets' work on the render object
+	void rva000C0386();														// processes the animations once per display sync time
+	void applySubObjectVisibility(SubObjectVisibility *info, RenderObjClass *subObject, Int subObjectIndex);	// one show/hide entry
+
 	// The module's own members. The spans between the known ones are not recovered;
 	// the 4 bytes at 0x10 stand for the one-slot interface's vtable pointer, whose
 	// base class is not declared yet. The object is 0x2E8 bytes in retail. The
 	// setPauseAnimation offsets are interface-relative in its body (the interface
 	// subobject sits at +0x0C), which is why they read 0x44/0x75/0x78 there.
 	UnsignedByte m_unk0x10[4];
-	UnsignedByte m_unk0x14[0x49 - 0x14];
+	const ModelSMConditionInfo *m_curState;	// Zero Hour's member; getButtonImage reads the state's image names
+	const BfmePod248 *m_curAnimState;		// the animation state getCurrentAnimFraction requires
+	UnsignedByte m_padBeforeShroud[0x49 - 0x1C];
 	Bool m_fullyObscuredByShroud;			// 0x49, the last value setFullyObscuredByShroud stored
 	Bool m_shadowEnabled;					// 0x4A, the last value setShadowsEnabled stored
 	Bool m_unk0x4B;							// 0x4B, blocks the shadow while set
@@ -175,7 +229,34 @@ public:
 	Bool m_pauseAnimation;					// 0x81
 	UnsignedByte m_unk0x82[0x84 - 0x82];
 	Int m_animationMode;					// 0x84, the mode setPauseAnimation restores
-	UnsignedByte m_unk0x88[0x2E8 - 0x88];
+	UnsignedByte m_unk0x88[0x90 - 0x88];
+	Real m_blendFramesLeft;					// 0x90: frames left of the blend from slot 1 into slot 0
+	Real m_blendFrames;						// 0x94: the blend's length in frames (1 when none runs)
+	Real m_unk0x98;							// 0x98: the speed rva000B5D7F was last given
+	Real m_animFrameRateMultiplier;			// 0x9C: Zero Hour's member, set by setCurAnimDurationInMsec
+	Bool m_unk0xA0;							// 0xA0: set by notifyDrawModuleDependencyCleared and vslot20
+	UnsignedByte m_unk0xA1[0xA4 - 0xA1];
+	DrawableID m_parentDrawableID;			// 0xA4: vslot20 clears it with the bone name below
+	UnsignedByte m_unk0xA8[0xB4 - 0xA8];
+	AsciiString m_parentBoneName;			// 0xB4
+	UnsignedByte m_unk0xB8[0x110 - 0xB8];
+	AnimSlot m_animSlots[MAX_ANIMATION_SLOTS];	// 0x110
+	UnsignedByte m_unk0x164[0x214 - 0x164];
+	Int m_selectable;						// 0x214: what setSelectable stored
+	RadiusDecal m_deathDecal;				// 0x218: vslot31 turns its decal
+	UnsignedByte m_unk0x228[0x260 - 0x228];
+	AsciiString m_unk0x260;					// 0x260: vslot55 answers whether it is set
+	UnsignedByte m_unk0x264[0x290 - 0x264];
+	Matrix3D m_blendMatrix;					// 0x290: the transform rva000B2FBB blends from
+	Real m_blendFraction;					// 0x2C0
+	UnsignedInt m_blendFrame;				// 0x2C4: the client frame rva000B2FBB stored
+	Real m_prevTurretAngle;					// 0x2C8: the turret angles the client draw interpolates between
+	Real m_prevTurretPitch;					// 0x2CC   (below -1000 until the first one is set)
+	Real m_newTurretAngle;					// 0x2D0
+	Real m_newTurretPitch;					// 0x2D4
+	UnsignedByte m_unk0x2D8[0x2E0 - 0x2D8];
+	const Image *m_buttonImage;				// 0x2E0: the current model state's ButtonImageName, looked up
+	AsciiString m_buttonImageName;			// 0x2E4: the name m_buttonImage was looked up for
 };
 
 typedef char W3DScriptedModelDraw_size[(sizeof(W3DScriptedModelDraw) == 0x2E8) ? 1 : -1];
@@ -185,5 +266,7 @@ typedef char W3DScriptedModelDraw_off_m_shadowEnabled[(offsetof(W3DScriptedModel
 typedef char W3DScriptedModelDraw_off_m_shadow[(offsetof(W3DScriptedModelDraw, m_shadow) == 0x58) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_pauseAnimation[(offsetof(W3DScriptedModelDraw, m_pauseAnimation) == 0x81) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_animationMode[(offsetof(W3DScriptedModelDraw, m_animationMode) == 0x84) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_animSlots[(offsetof(W3DScriptedModelDraw, m_animSlots) == 0x110) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_blendMatrix[(offsetof(W3DScriptedModelDraw, m_blendMatrix) == 0x290) ? 1 : -1];
 
 #endif

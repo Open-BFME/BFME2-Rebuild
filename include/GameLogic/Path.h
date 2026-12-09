@@ -25,6 +25,15 @@ enum PathfindLayerEnum;
 
 class Xfer;
 
+// The point a path lookup answers (returned in memory): the node it falls in and the position.
+struct PathPoint
+{
+	PathNode *node;
+	Coord3D pos;
+};
+
+class Locomotor;
+
 class Path
 {
 public:
@@ -33,6 +42,7 @@ public:
 	void prependNode(const Coord3D *pos, PathfindLayerEnum layer, Int id);
 	void appendNode(const Coord3D *pos, PathfindLayerEnum layer, Int id);
 	Bool DoAdvanceAlongPath(const Coord3D *pos, Bool flag);
+	PathPoint rva00364521(const Locomotor *loco);							// the point the locomotor's close-enough distance ahead (40 without a locomotor)
 	void skipNonPortalNodes();												// 0x00363A78 (provisional name): +0x10 moves along +8 links until the next node has a portal id
 	Int GetNextPortalID();
 	Bool hasPortalNode();													// Caches whether any node carries a portal id
@@ -42,6 +52,7 @@ public:
 	Coord3D *PeekPastClimbPortal(Coord3D *out);							// 0x00363DF9
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);
+	void SpliceAndPrepend(Path *other);
 	void DoXfer(Xfer *xfer);
 	PathNode *getLastNode() const { return m_pathTail; }					// inline (Zero Hour's): AIMoveAwayPanicState::update 0x00347B3D reads +0x08
 

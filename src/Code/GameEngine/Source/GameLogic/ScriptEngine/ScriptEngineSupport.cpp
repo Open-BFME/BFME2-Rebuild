@@ -274,6 +274,51 @@ ObjectTypes *ScriptEngine::getObjectTypes(const AsciiString &listName)
 }
 
 // FUNCTION: BFME2 0x0035768D size=333 name=?getQualifiedTriggerAreaByName@ScriptEngine@@QAEPAVPolygonTrigger@@VAsciiString@@@Z evidence=N:ledger tier=A
+PolygonTrigger *ScriptEngine::getQualifiedTriggerAreaByName(AsciiString name)
+{
+	if (name.compare("[Skirmish]MyInnerPerimeter") == 0 || name.compare("[Skirmish]MyOuterPerimeter") == 0)
+	{
+		if (m_currentPlayer)
+		{
+			Int startIndex = m_currentPlayer->m_mpStartIndex;
+			Int ndx = startIndex + 1;
+			if (name.compare("[Skirmish]MyInnerPerimeter") == 0)
+				name.format("%s%d", "InnerPerimeter", ndx);
+			else
+				name.format("%s%d", "OuterPerimeter", ndx);
+		}
+		else
+		{
+			return NULL;
+		}
+	}
+	else if (name.compare("[Skirmish]EnemyInnerPerimeter") == 0 || name.compare("[Skirmish]EnemyOuterPerimeter") == 0)
+	{
+		Int mpNdx = -1;
+		if (m_currentPlayer)
+		{
+			Player *enemy = getCurrentPlayer()->getCurrentEnemy();
+			if (enemy)
+			{
+				Int startIndex = enemy->m_mpStartIndex;
+				mpNdx = startIndex + 1;
+			}
+		}
+		if (name.compare("[Skirmish]EnemyInnerPerimeter") == 0)
+			name.format("%s%d", "InnerPerimeter", mpNdx);
+		else
+			name.format("%s%d", "OuterPerimeter", mpNdx);
+	}
+	PolygonTrigger *trig = TheTerrainLogic->getTriggerAreaByName(name);
+	if (trig == NULL)
+	{
+		AsciiString msg = "!!!WARNING!!! Trigger area '";
+		msg.concat(name);
+		msg.concat("' not found.");
+		AppendDebugMessage(msg, TRUE);
+	}
+	return trig;
+}
 
 // FUNCTION: BFME2 0x003577DA size=195 name=?doNamedMapReveal@ScriptEngine@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
 void ScriptEngine::doNamedMapReveal(const AsciiString &revealName)
