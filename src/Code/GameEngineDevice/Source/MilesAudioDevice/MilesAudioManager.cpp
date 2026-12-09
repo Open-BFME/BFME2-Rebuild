@@ -222,6 +222,10 @@ void MilesAudioManager::invalidateListenerPosition()
 }
 
 // FUNCTION: BFME2 0x00051173 size=8 name=?reset@MilesAudioManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void MilesAudioManager::reset()
+{
+	resetForViews(1);
+}
 
 // FUNCTION: BFME2 0x0005117B size=72 name=?rva0005117B@Rva0005117B@@QAEMM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -282,6 +286,10 @@ void MilesAudioManager::setMaxAmbientStreams()
 }
 
 // FUNCTION: BFME2 0x000515A4 size=7 name=?rva000515A4@MilesAudioManager@@UBEEXZ evidence=?:placeholder tier=A
+bool MilesAudioManager::isHeadphonesForced() const
+{
+	return m_headphonesForced;
+}
 
 // FUNCTION: BFME2 0x000515AB size=8 name=?rva000515AB@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
 void MilesAudioManager::beginDeferredAudioStarts()
@@ -303,6 +311,18 @@ void MilesAudioManager::endDeferredAudioStarts(int skipFade)
 // FUNCTION: BFME2 0x0005160F size=64 name=?Rva0005160FGet@MilesAudioManager@@QAE?AUBfmeEventPositionView@@PAVAudioEventRTS@@AA_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0005164F size=61 name=?rva0005164F@MilesAudioManager@@UAEEE@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isOn(int affect) const
+{
+	if (affect & 1)
+		return m_musicOn;
+	if (affect & 2)
+		return m_soundOn;
+	if (affect & 4)
+		return m_sound3DOn;
+	if (affect & 0x10)
+		return m_extraAffectOn;
+	return m_speechOn;
+}
 
 // FUNCTION: BFME2 0x0005168C size=99 name=?rva0005168C@MilesAudioManager@@UAEXEE@Z evidence=?:placeholder tier=A
 
@@ -325,10 +345,22 @@ void MilesAudioManager::endDeferredAudioStarts(int skipFade)
 // FUNCTION: BFME2 0x00051888 size=14 name=?rva00051888@Rva00051888@@QAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00051896 size=7 name=?rva00051896@MilesAudioManager@@UBEEXZ evidence=?:placeholder tier=A
+bool MilesAudioManager::isMusicPlayingFromCD() const
+{
+	return m_musicPlayingFromCD;
+}
 
 // FUNCTION: BFME2 0x0005189D size=7 name=?rva0005189D@MilesAudioManager@@UBEHXZ evidence=?:placeholder tier=A
+int MilesAudioManager::getViewFocus() const
+{
+	return m_viewFocus;
+}
 
 // FUNCTION: BFME2 0x000518A4 size=14 name=?rva000518A4@MilesAudioManager@@UAEHH@Z evidence=?:placeholder tier=A
+int MilesAudioManager::getActiveMusicSystem(int viewType)
+{
+	return m_activeMusicSystem[viewType];
+}
 
 // FUNCTION: BFME2 0x000518B2 size=6 name=?name@MilesAudioManager@@QBEPBDXZ evidence=N:ledger tier=A
 const char *MilesAudioManager::name() const
