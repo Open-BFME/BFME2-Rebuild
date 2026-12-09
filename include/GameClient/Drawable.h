@@ -319,6 +319,7 @@ public:
 	void updateScriptAmbientSound();
 	void startAmbientSoundIfFlagged();									// starts the ambient sound when its flag is set
 	void rva00271547();									// 0x00271547: re-evaluates the hidden flags (setDrawableHidden calls it)
+	void rva00272DEE();									// the opacity update: the parent's opacity, else the pulse between +0xB8 and +0xBC, else the fade up to full
 	void rva0027167F(Int value);						// 0x0027167F, object-draw slot 16
 	void notifyDrawableDependencyCleared();				// 0x002716AC (map: placeholder), object-draw slot 18
 	void rva002716D3(Int value);						// 0x002716D3, object-draw slot 19
@@ -426,7 +427,7 @@ public:
 	Real m_unk0xC8;						// +0xC8
 	Real m_unk0xCC;						// +0xCC
 	Real m_unk0xD0;						// +0xD0
-	Int m_unk0xD4;						// +0xD4 (10 in the ctor)
+	UnsignedInt m_unk0xD4;				// +0xD4 (10 in the ctor); frames left in the opacity fade, converted and counted down unsigned
 	Real m_unk0xD8;						// +0xD8
 	Real m_unk0xDC;						// +0xDC
 	Real m_unk0xE0;						// +0xE0

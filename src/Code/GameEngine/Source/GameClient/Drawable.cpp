@@ -36,6 +36,7 @@
 #include "Common/Color.h"
 #include "Common/Xfer.h"
 #include "WWMath/wwmath.h"
+#include "Lib/trig.h"
 #include <string.h>
 #include "GameClient/DrawableLocoInfo.h"
 #include "GameLogic/Object/Locomotor.h"
@@ -286,6 +287,8 @@ void Drawable::calcPhysicsXformTreads(const Locomotor *locomotor, PhysicsXformIn
 // FUNCTION: BFME2 0x00270B0F size=153 name=?rva00270B0F@Drawable@@IAEXPBVLocomotor@@AAUPhysicsXformInfo@1@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00270BA8 size=49 name=?rva00270BA8@Rva00270BA8@@QAEPAVRva00270025@@XZ evidence=?:placeholder tier=A
+
+extern Real SECONDS_PER_CLIENTFRAME_REAL;	// GameCommon.cpp
 
 // The health bar's colour bands, one colour per row of the bar: the four-row bar fades from red
 // through amber to green, the three-row bar likewise with its own colours.
@@ -1394,6 +1397,40 @@ void Drawable::rva00272DBB(Object *obj)
 }
 
 // FUNCTION: BFME2 0x00272DEE size=456 name=?rva00272DEE@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::rva00272DEE()
+{
+	Object *parent = m_object ? m_object->rva002931F5(false) : NULL;
+	if (parent && m_object != parent)
+	{
+		Drawable *parentDrawable = parent->getDrawable();
+		if (!parentDrawable)
+			return;
+		m_unk0xB4[0] = parentDrawable->m_unk0xB4[0];
+		Bool wasHidden = m_unk0x43D[1];
+		m_unk0x43D[1] = parentDrawable->m_unk0x43D[1];
+		m_unk0x164 = parentDrawable->m_unk0x164;
+		if (wasHidden != m_unk0x43D[1])
+			rva00271547();
+	}
+	else if (m_unk0xB4[1] != m_unk0xB4[2])
+	{
+		Real pulse = m_unk0xB4[4] + m_unk0xC8 * Sin(m_unk0xCC);
+		Real frames = BfmeClientFramesPerSecond * m_unk0xB4[3];
+		Real blend = (frames - m_unk0xD4) / frames;
+		if (m_unk0xD4 > 0)
+			--m_unk0xD4;
+		m_unk0xB4[0] = (1.0f - blend) * m_unk0xD0 + blend * pulse;
+		m_unk0xCC += SECONDS_PER_CLIENTFRAME_REAL / m_unk0xB4[3] * WWMATH_PI;
+	}
+	else if ((m_unk0xB4[1] == m_unk0xB4[2]) == 1.0f && m_unk0xB4[0] < 1.0f)
+	{
+		Real frames = BfmeClientFramesPerSecond * m_unk0xB4[3];
+		Real blend = (frames - m_unk0xD4) / frames;
+		if (m_unk0xD4 > 0)
+			--m_unk0xD4;
+		m_unk0xB4[0] = (1.0f - blend) * m_unk0xD0 + blend;
+	}
+}
 
 // FUNCTION: BFME2 0x00272FB6 size=1682 name=?rva00272FB6@Drawable@@IAEXPBVLocomotor@@AAUPhysicsXformInfo@1@@Z evidence=?:placeholder tier=A
 
