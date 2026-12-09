@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameLogic/LivingWorldCampaignManager.h"
+
 // FUNCTION: BFME2 0x003B8B61 size=26 name=?Rva003B8B61Destroy@@YAXPAURva003B8B61Elem@@0H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003B8B7B size=10 name=?rva003B8B7B@Rva003B0C9F@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
@@ -36,6 +38,12 @@
 // FUNCTION: BFME2 0x003B8E2B size=65 name=?rva003B8E2B@LivingWorldCampaignManager@@AAEHABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003B8E6C size=29 name=?StartNewCampaign@LivingWorldCampaignManager@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void LivingWorldCampaignManager::StartNewCampaign(const AsciiString &name)
+{
+	Int index = rva003B8E2B(name);
+	if (index != -1)
+		StartNewCampaign(index);
+}
 
 // FUNCTION: BFME2 0x003B8E89 size=83 name=?rva003B8E89@Rva003B8E89@@QAEPAXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
