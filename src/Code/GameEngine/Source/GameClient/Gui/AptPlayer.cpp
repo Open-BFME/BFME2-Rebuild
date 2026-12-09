@@ -36,9 +36,21 @@ int __stdcall Rva00222B19AptCall(void *, const char *, const char *, int, const 
 // The Apt window manager global (retail VA 0x00DFE4CC, .bss): this unit's constructor installs it (0x00224F35) and its
 // .bss follows at 0x00DFE4D8; nothing else between InGameNotificationType's cell 0x00DFE4C4 and here writes it.
 AptPlayer *g_bfmeAptWindowManager = 0;
+// Apt input is held back from the movies while any bit of this mask is set.
+unsigned int g_aptInputBlockMask = 0;
 // FUNCTION: BFME2 0x002223FE size=55 name=?Rva002223FECreateLayout@@YGPAVAptWindowLayout@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+shared-data
 // FUNCTION: BFME2 0x00222435 size=11 name=?rva00222435@@YAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+shared-data
+void blockAptInput(unsigned int bits)
+{
+	g_aptInputBlockMask |= bits;
+}
+
 // FUNCTION: BFME2 0x00222440 size=13 name=?rva00222440@@YAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+shared-data
+void unblockAptInput(unsigned int bits)
+{
+	g_aptInputBlockMask &= ~bits;
+}
+
 // FUNCTION: BFME2 0x0022244D size=36 name=?rva0022244D@Rva0022244D@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void AptPlayer::draw()
 {
