@@ -219,6 +219,7 @@ public:
     void rva0053E4B1();
     void rva0053E6E1();
     Object *rva0053E754(GameWindow *);
+    void rva0053B914();
 
     void markUIDirty() { m_uiDirty = true; }
     void setObserverLookAtPlayer(Player *player) { m_observerLookAtPlayer = player; }
