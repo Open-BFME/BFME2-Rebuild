@@ -1906,6 +1906,27 @@ void W3DView::setupWaypointPath(Int milliseconds, Bool orient, Real easeIn, Real
 }
 
 // FUNCTION: BFME2 0x00089E2A size=170 name=?moveCameraOrLocatorAlongSplinePathInit@W3DView@@QAEXPAVWaypoint@@HHMMM_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DView::moveCameraOrLocatorAlongSplinePathInit(Waypoint *way, Int milliseconds, Int unused, Real easeIn, Real easeOut, Real extra, Bool locator)
+{
+	if (way == 0 || way->m_pathType != 6)
+		return;
+	W3DViewMotionState *info = locator ? &m_motionStateB : &m_motionStateA;
+	info->setWaypoint(way);
+	info->start(m_timeMultiplier, milliseconds, easeIn, easeOut, (Int)extra, 1);
+	if (locator)
+	{
+		m_unk0x23C8 = true;
+	}
+	else
+	{
+		m_cameraMovementMode = 2;
+		if (info->m_nodes.size() > 3)
+			slot28(info->m_nodes[1].waypoint.id);
+		else
+			slot28(0);
+	}
+	info->generateSamples();
+}
 
 // FUNCTION: BFME2 0x00089ED4 size=529 name=?moveCameraOrLocatorAlongSplinePath@W3DView@@AAEXH_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DView::moveCameraOrLocatorAlongSplinePath(Int milliseconds, Bool locator)
