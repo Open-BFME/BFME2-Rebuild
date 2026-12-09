@@ -6,6 +6,8 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/CarryoverUnit.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
 #include "Common/Xfer.h"
 
 void xferUpgradeMask(Xfer *xfer, UpgradeMaskType *mask);
@@ -15,6 +17,13 @@ void xferUpgradeMask(Xfer *xfer, UpgradeMaskType *mask);
 // FUNCTION: BFME2 0x0037DC8A size=27 name=?Rva0037DC8AEqual@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0037DCA5 size=39 name=?GetCommandPointSize@Rva0037DCA5@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int CarryoverUnit::GetCommandPointSize()
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_unitTemplateName);
+	if (!tmpl)
+		return 0;
+	return tmpl->m_commandPoints * m_unk0x90;
+}
 
 // FUNCTION: BFME2 0x0037DCCC size=28 name=?rva0037DCCC@@YAXPAVObject@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
