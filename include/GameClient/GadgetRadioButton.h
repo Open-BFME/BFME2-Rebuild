@@ -19,6 +19,8 @@ struct _RadioButtonData
 };
 typedef struct _RadioButtonData RadioButtonData;
 
+inline RadioButtonData *getRadioButtonData(GameWindow *window) { return (RadioButtonData *)window->winGetUserData(); }
+
 class AsciiString;
 class UnicodeString;
 class GameFont;
