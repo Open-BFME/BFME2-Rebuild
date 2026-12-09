@@ -50,6 +50,7 @@ public:
 	virtual Int slot7() const { return 3; }
 	const LANGameSlot *getLANSlot(Int slotNum) const;
 	const BfmeNetAddress *getSlotAddress(Int slot) const;	// 0x00248D21
+	Bool amIHost() const;
 	Bool amIHost();									// 0x004477C7
 	Int getSlotNum(UnicodeString userName);					// 0x004483BC
 	void setSlot(Int slotNum, LANGameSlot slotInfo);		// 0x00448352

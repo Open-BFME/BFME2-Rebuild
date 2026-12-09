@@ -11,13 +11,17 @@
 #define BFME2_GAMESORTER_H
 
 class GameModePreferences;
+class LANGameInfo;
 
 class GameSorter
 {
 public:
 	void rva00580263(GameModePreferences *);	// Reads the sort columns back from the preferences
 	void rva00580316(GameModePreferences *);	// Stores the sort columns in the preferences
-	bool rva00580172();							// Whether the sort changed since the last list refresh (reads and clears the byte at +0x14)
+	bool rva00580172();
+	void clear();
+	void addGame(LANGameInfo *game);
+	LANGameInfo *getGame(unsigned int index);							// Whether the sort changed since the last list refresh (reads and clears the byte at +0x14)
 
 	void rva00580182(int column);				// Selects a sort column (selecting the current one again flips its direction)
 	void OnSortName(const char *);
