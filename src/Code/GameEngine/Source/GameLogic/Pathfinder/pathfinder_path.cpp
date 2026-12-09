@@ -179,6 +179,17 @@ Int Path::computeSegmentCount(Real a, Real b)
 }
 
 // FUNCTION: BFME2 0x003641F2 size=124 name=?rva003641F2@Path@@QBE?AVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Coord3D Path::rva003641F2() const
+{
+	PathNode *node = m_unk0x10;
+	while (node)
+	{
+		if (node->m_id == 0x7FFFFFFF || TheTerrainLogic->getWaypointByID(node->m_id))
+			break;
+		node = node->m_prev;
+	}
+	return node ? node->m_pos : m_path ? m_path->m_pos : Coord3D(0.0f, 0.0f, 0.0f);
+}
 
 // FUNCTION: BFME2 0x0036426E size=45 name=?rva0036426E@Rva0036426E@@QAEXPAUFreeNode@@@Z evidence=?:placeholder tier=A
 
