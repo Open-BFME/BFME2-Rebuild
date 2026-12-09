@@ -5,9 +5,68 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/SlaveAttackNugget.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include "GameLogic/Module/SlaveWatcherBehavior.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Weapon.h"
+#include "Common/NameKeyGenerator.h"
+
 // FUNCTION: BFME2 0x0050AB37 size=192 name=?rva0050AB37@Made002CC971@@QAE_NPBURva0050ACE0Arg@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0050AC09 size=215 name=?rva0050AC09@Made002CC971@@QAEXPAURva0050ACE0Arg@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void SlaveAttackNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (source)
+	{
+		static NameKeyType TheSlaveWatcherBehaviorNameKey = TheNameKeyGenerator->nameToKey("SlaveWatcherBehavior");
+		UpdateModule *module = source->findUpdateModule(TheSlaveWatcherBehaviorNameKey);
+		SlaveWatcherBehavior *watcher = static_cast<SlaveWatcherBehavior *>(module);
+		if (watcher && source->getAI())
+		{
+			Object *target = source->getAI()->getCurrentVictim();
+			if (target)
+			{
+				Object *master = TheGameLogic->findObjectByID(watcher->getWatchedObjectID());
+				if (master && master->getAI())
+				{
+					AIUpdateInterface *masterAI = master->getAI();
+					if (!masterAI->rva00262D8F())
+					{
+						master->setWeaponLock(PRIMARY_WEAPON, LOCKED_TEMPORARILY);
+						masterAI->getAICommandInterface()->rva0026C2D9(target, 1, CMD_FROM_AI);
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0050ACE0 size=183 name=?rva0050ACE0@Made002CC971@@QAEXPAURva0050ACE0Arg@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void SlaveAttackNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (source)
+	{
+		static NameKeyType TheSlaveWatcherBehaviorNameKey = TheNameKeyGenerator->nameToKey("SlaveWatcherBehavior");
+		UpdateModule *module = source->findUpdateModule(TheSlaveWatcherBehaviorNameKey);
+		SlaveWatcherBehavior *watcher = static_cast<SlaveWatcherBehavior *>(module);
+		if (watcher && source->getAI())
+		{
+			Object *master = TheGameLogic->findObjectByID(watcher->getWatchedObjectID());
+			if (master)
+			{
+				AIUpdateInterface *masterAI = master->getAI();
+				if (masterAI)
+				{
+					master->setWeaponLock(PRIMARY_WEAPON, LOCKED_TEMPORARILY);
+					masterAI->getAICommandInterface()->aiAttackPosition(pos, 1, CMD_FROM_AI);
+				}
+			}
+		}
+	}
+}
 

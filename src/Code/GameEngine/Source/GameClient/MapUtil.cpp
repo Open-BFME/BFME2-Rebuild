@@ -6,6 +6,7 @@
 #include <list>
 #include <new>
 #include <vector>
+#include <algorithm>
 #include "GameClient/MapUtil.h"
 #include "GameClient/GameText.h"
 #include "GameClient/MapCache.h"
@@ -15,10 +16,15 @@ MapCache *TheMapCache;	// VA 0x00DFF12C
 #include "GameClient/GadgetPushButton.h"
 #include "GameNetwork/GameSlot.h"
 #include "Common/FileSystem.h"
+#include "Common/File.h"
 #include "Common/INI.h"
 #include "Common/DataChunk.h"
+#include "Common/NameKeyGenerator.h"
 
 bool __stdcall Rva00600695Get(const char *path);
+UnsignedInt ComputeCRC(const UnsignedByte *data, UnsignedInt length, UnsignedInt seed);
+
+extern const StaticNameKey TheKey_InitialCameraPosition;
 
 DataChunkParser ParseObjectDataChunk;
 
@@ -50,6 +56,32 @@ AsciiString MapCache::getMapExtension() const
 // FUNCTION: BFME2 0x003004DC size=11 name=?rva003004DC@Rva003004DC@@QBE?AURva003004DCWord@@XZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0030050E size=286 name=?calcCRC@@YAIVAsciiString@@0@Z evidence=N:ledger
+UnsignedInt calcCRC(AsciiString dirName, AsciiString fname)
+{
+	AsciiString asciiFile;
+	char tempBuf[_MAX_PATH];
+	char filenameBuf[_MAX_PATH];
+	strcpy(tempBuf, fname.str());
+	int length = strlen(tempBuf);
+	if (length >= 4)
+	{
+		memset(filenameBuf, '\0', _MAX_PATH);
+		strncpy(filenameBuf, tempBuf, length - 4);
+	}
+
+	asciiFile = fname;
+	File *fp = TheFileSystem->openFile(asciiFile.str(), File::READ);
+	UnsignedInt crc = 0;
+	if (!fp)
+		return crc;
+
+	UnsignedByte buf[4096];
+	Int num;
+	while ((num = fp->read(buf, 4096)) > 0)
+		crc = ComputeCRC(buf, num, crc);
+	fp->close();
+	return crc;
+}
 
 // FUNCTION: BFME2 0x0030062C size=76 name=?Rva0030062CGet@@YAPAVAsciiString@@XZ evidence=?:placeholder
 AsciiString *Rva0030062CGet()
@@ -271,6 +303,37 @@ bool ParseObjectsDataChunk(DataChunkInput &file, DataChunkInfo *info, void *user
 }
 
 // FUNCTION: BFME2 0x00302B7D size=260 name=?update@WaypointMap@@QAEXXZ evidence=N:ledger
+void WaypointMap::update()
+{
+	if (!m_waypoints)
+	{
+		m_numStartSpots = 1;
+		return;
+	}
+
+	clear();
+
+	AsciiString startingCamName = TheNameKeyGenerator->keyToName(TheKey_InitialCameraPosition.key());
+	WaypointMap::const_iterator it = m_waypoints->find(startingCamName);
+	if (it != m_waypoints->end())
+		(*this)[startingCamName] = it->second;
+
+	m_numStartSpots = 0;
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		startingCamName.format("Player_%d_Start", i + 1);
+		it = m_waypoints->find(startingCamName);
+		if (it != m_waypoints->end())
+		{
+			(*this)[startingCamName] = it->second;
+			++m_numStartSpots;
+		}
+		else
+			break;
+	}
+
+	m_numStartSpots = _STL::max(m_numStartSpots, 1);
+}
 
 // FUNCTION: BFME2 0x00302E87 size=148 name=?ParseSizeOnly@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=N:ledger
 static bool ParseSizeOnly(DataChunkInput &file, DataChunkInfo *info)

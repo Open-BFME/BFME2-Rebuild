@@ -1,6 +1,8 @@
 // cl: /O1
 #include "GameClient/AptPlayer.h"
 #include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
+#include <stdio.h>
 extern void *TheRva009C1A0COwner;
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G003FEA42 name-evidence=invented
@@ -68,6 +70,14 @@ void deleteButtonFlash(const AsciiString &name)
 	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "DeleteButtonFlash", 1, name.str(), 0, 0, 0, 0);
 }
 // FUNCTION: BFME2 0x003FED66 size=117 name=?Rva003FED66MoveButtonFlash@@YAXPAPAXMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void moveButtonFlash(const AsciiString &name, float x, float y)
+{
+	char xText[16];
+	char yText[16];
+	_snprintf(xText, 16, "%g", x);
+	_snprintf(yText, 16, "%g", y);
+	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "MoveButtonFlash", 3, name.str(), xText, yText, 0, 0);
+}
 // FUNCTION: BFME2 0x003FEDDB size=52 name=?Rva003FEDDBShowButtonFlash@@YAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void showButtonFlash(const AsciiString &name)
 {
@@ -79,6 +89,37 @@ void hideButtonFlash(const AsciiString &name)
 	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "HideButtonFlash", 1, name.str(), 0, 0, 0, 0);
 }
 // FUNCTION: BFME2 0x003FEE43 size=136 name=?Rva003FEE43SetPlayerRank@@YA_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool setPlayerRank(int rank)
+{
+	static AsciiString name("APT:PlayerRank");
+	UnicodeString text;
+	text.format(L"%d", rank);
+	g_bfmeAptWindowManager->bfmeSetText(name, text, false);
+	return true;
+}
 // FUNCTION: BFME2 0x003FEECB size=181 name=?Rva003FEECBSetPalantirCommandPoints@@YA_NHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool setPalantirCommandPoints(int maximum, int current)
+{
+	static AsciiString name("APT:PalantirCommandPoints");
+	UnicodeString text;
+	if (maximum >= 0)
+	{
+		if (current >= 0)
+			text.format(L"%d/%d", current, maximum);
+		else
+			text.format(L"%d", maximum);
+	}
+	else
+		text = L" ";
+	g_bfmeAptWindowManager->bfmeSetText(name, text, false);
+	return true;
+}
 // FUNCTION: BFME2 0x003FEF80 size=174 name=?Rva003FEF80SetPalantirMultiplier@@YA_NM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003FF02E size=134 name=?Rva003FF02EPowerCap@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void setPowerCap(int value)
+{
+	static AsciiString name("APT:PlayerPowerCap");
+	UnicodeString text;
+	text.format(L"%d", value);
+	g_bfmeAptWindowManager->bfmeSetText(name, text, false);
+}
