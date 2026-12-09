@@ -11,4 +11,9 @@ bool DX8Caps::Support_ModAlphaAddClr() const
 }
 
 // FUNCTION: BFME2 0x00137520 size=7 name=?Is_Fog_Allowed@DX8Caps@@QBE_NXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+bool DX8Caps::Is_Fog_Allowed() const
+{
+	return IsFogAllowed;
+}
+
 // FUNCTION: BFME2 0x00137530 size=7 name=?Get_Vendor@DX8Caps@@QBEIXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
