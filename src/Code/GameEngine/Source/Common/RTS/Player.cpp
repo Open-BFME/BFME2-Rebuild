@@ -69,6 +69,18 @@ typedef _STL::list<TeamPrototype *> ProtoList;
 // VA 0x00BFDC0C (map: _ScienceAvailabilityNames).
 const char *ScienceAvailabilityNames[] = { "Available", "Disabled", "Hidden", NULL };
 
+#include "GameLogic/Module/BodyModule.h"
+#include "Common/ThingFactory.h"
+#include "GameLogic/RankInfoStore.h"
+#include "GameLogic/SidesList.h"
+#include "GameClient/CommandSet.h"
+#include "GameClient/CommandButton.h"
+#include "GameLogic/Module/SpecialPowerModule.h"
+#include <float.h>
+
+extern RankInfoStore *TheRankInfoStore;
+extern const StaticNameKey TheKey_playerFaction;
+
 // FUNCTION: BFME2 0x002A9994 size=62 name=?accumulateRTSBattleStatsIntoLivingWorldScoreKeeper@Player@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void Player::accumulateRTSBattleStatsIntoLivingWorldScoreKeeper()
 {
@@ -692,6 +704,15 @@ void Player::deleteUpgradeList()
 // FUNCTION: BFME2 0x002AA842 size=21 name=?rva002AA842@Rva002AA842@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002AA857 size=104 name=?rva002AA857@Player@@QAEPBVThingTemplate@@H@Z evidence=?:placeholder tier=A
+const ThingTemplate *Player::rva002AA857(Int index)
+{
+	if ((UnsignedInt)index < m_playerTemplate->m_buildableRingHeroesMP.size())
+		return TheThingFactory->findTemplate(m_playerTemplate->m_buildableRingHeroesMP[index]);
+	UnsignedInt heroIndex = index - m_playerTemplate->m_buildableRingHeroesMP.size();
+	if (heroIndex < m_playerTemplate->m_buildableHeroesMP.size())
+		return TheThingFactory->findTemplate(m_playerTemplate->m_buildableHeroesMP[heroIndex]);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002AA8BF size=37 name=?testBit@Rva002AA8BF@@QBE_NH@Z evidence=?:placeholder tier=A
 Bool Player::testBit(Int maskIndex) const
@@ -1009,6 +1030,55 @@ void Player::onPowerBrownOutChange(Bool lowPower)
 }
 
 // FUNCTION: BFME2 0x002AB8FB size=322 name=?rva002AB8FB@Player@@QAEXPAVObject@@_N@Z evidence=?:placeholder tier=A
+void Player::rva002AB8FB(Object *obj, Bool enable)
+{
+	if (enable && obj && !obj->rva0028AFBB()
+		&& obj->getControllingPlayer()
+		&& obj->getControllingPlayer()->getPlayerTemplate()
+		&& obj->getControllingPlayer()->getPlayerTemplate()->m_playableSide)
+	{
+		AsciiString upgradeName;
+		if (TheGameLogic->rva0023C6FD() && m_ai)
+		{
+			switch (m_ai->getAIDifficulty())
+			{
+				case 0:
+					upgradeName.set("Upgrade_EasyAIMultiPlayer");
+					break;
+				case 1:
+					upgradeName.set("Upgrade_MediumAIMultiPlayer");
+					break;
+				case 2:
+					upgradeName.set("Upgrade_HardAIMultiPlayer");
+					break;
+				case 3:
+					upgradeName.set("Upgrade_BrutalAIMultiPlayer");
+					break;
+			}
+		}
+		else
+		{
+			switch (TheGameLogic->m_unk0xA4)
+			{
+				case 0:
+					upgradeName.set("Upgrade_EasyAISinglePlayer");
+					break;
+				case 1:
+					upgradeName.set("Upgrade_MediumAISinglePlayer");
+					break;
+				case 2:
+					upgradeName.set("Upgrade_HardAISinglePlayer");
+					break;
+				case 3:
+					upgradeName.set("Upgrade_BrutalAISinglePlayer");
+					break;
+			}
+		}
+		const UpgradeTemplate *ut = TheUpgradeCenter->findUpgradeByKey(TheNameKeyGenerator->nameToKey(upgradeName.str()));
+		if (ut)
+			obj->giveUpgrade(ut);
+	}
+}
 
 // FUNCTION: BFME2 0x002ABA3D size=94 name=?setUnitsVisionSpied@Player@@QAEX_NH@Z evidence=N:ledger tier=A
 // Command & Conquer Generals' text (Zero Hour moved vision spying onto the units).
@@ -1207,8 +1277,41 @@ Relationship Player::getRelationship(const Player *other) const
 }
 
 // FUNCTION: BFME2 0x002AC43F size=149 name=?rva002AC43F@Player@@QAE_NPAH@Z evidence=?:placeholder tier=A
+Bool Player::rva002AC43F(Int *outIndex)
+{
+	Int count = TheSidesList->m_numSkirmishSides;
+	*outIndex = 0;
+	for (Int i = 0; i < count; ++i)
+	{
+		Dict *d = &TheSidesList->getSkirmishSideInfo(i)->m_dict;
+		AsciiString name = d->getAsciiString(TheKey_playerName.key());
+		if (name.compare(m_playerName) == 0)
+		{
+			*outIndex = i;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002AC4D4 size=216 name=?rva002AC4D4@Player@@QAE_NPAH@Z evidence=?:placeholder tier=A
+Bool Player::rva002AC4D4(Int *outIndex)
+{
+	Int count = TheSidesList->m_numSkirmishSides;
+	AsciiString mySide = m_side;
+	for (Int i = 0; i < count; ++i)
+	{
+		Dict *d = &TheSidesList->getSkirmishSideInfo(i)->m_dict;
+		AsciiString factionName = d->getAsciiString(TheKey_playerFaction.key());
+		const PlayerTemplate *tmpl = ThePlayerTemplateStore->findPlayerTemplate(TheNameKeyGenerator->nameToKey(factionName));
+		if (tmpl && tmpl->m_side.compare(mySide) == 0)
+		{
+			*outIndex = i;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002AC5AC size=94 name=?doFindCommandCenter@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=A
 // iterateObjects callback for findNaturalCommandCenter: userData is { Player *, Object *found }.
@@ -1463,6 +1566,10 @@ void Player::addAIGroupToCurrentSelection(AIGroup *group)
 // FUNCTION: BFME2 0x002ACE2B size=161 name=?getProductionCostChangeByObjectFilterID@Player@@QAEHPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002ACECC size=19 name=?rva002ACECC@Rva002ACECC@@QAEXH@Z evidence=?:placeholder tier=A
+void Player::removePhantomStructureID(ObjectID objectID)
+{
+	m_phantomStructureIDs.remove(objectID);
+}
 
 // FUNCTION: BFME2 0x002ACEDF size=35 name=?rva002ACEDF@Rva002ABFA0@@QAEXPAX@Z evidence=?:placeholder tier=A
 void Player::forbidToBuild(const ThingTemplate *tmpl)
@@ -1492,6 +1599,10 @@ Real Rva002ACF02::rva002ACF02(const AsciiString &templateName)
 // FUNCTION: BFME2 0x002ACFD6 size=37 name=?Rva002ACFD6NewNode@@YGPAXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002AD078 size=72 name=??1PlayerRelationMap@@MAE@XZ evidence=N:ledger tier=A
+PlayerRelationMap::~PlayerRelationMap()
+{
+	m_map.clear();
+}
 
 // FUNCTION: BFME2 0x002AD0C0 size=6 name=?GetSnapshotName@PlayerRelationMap@@MBEPBDXZ evidence=N:ledger tier=A
 const char *PlayerRelationMap::GetSnapshotName() const
@@ -1549,6 +1660,24 @@ Bool Player::removeTeamRelationship(const Team *that)
 }
 
 // FUNCTION: BFME2 0x002AD1FD size=94 name=?rva002AD1FD@Player@@QAEXXZ evidence=?:placeholder tier=A
+void Player::rva002AD1FD()
+{
+	Object *spellBook = rva002AC629();
+	if (spellBook && TheControlBar)
+	{
+		const CommandSet *commandSet = TheControlBar->findCommandSet(*spellBook->rva00290E67());
+		for (Int i = 0; i < 32; ++i)
+		{
+			const CommandButton *button = commandSet->getCommandButton(i);
+			if (button && button->getSpecialPowerTemplate())
+			{
+				SpecialPowerModuleInterface *sp = spellBook->getSpecialPowerModule(button->getSpecialPowerTemplate());
+				if (sp)
+					sp->specialPowerSlot22();
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002AD25B size=657 name=?rva002AD25B@Player@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -1609,6 +1738,54 @@ int Player::rva002AD629(AsciiString const &name)
 }
 
 // FUNCTION: BFME2 0x002AD661 size=392 name=?addScience@Player@@AAE_NW4ScienceType@@@Z evidence=N:ledger tier=A
+Bool Player::addScience(ScienceType science)
+{
+	if (hasScience(science))
+		return false;
+
+	m_sciences.push_back(science);
+
+	for (ProtoList::iterator it = m_playerTeamPrototypes.begin(); it != m_playerTeamPrototypes.end(); ++it)
+	{
+		for (DLINK_ITERATOR<Team> iter = (*it)->iterate_TeamInstanceList(); !iter.done(); iter.advance())
+		{
+			Team *team = iter.cur();
+			if (!team)
+				continue;
+
+			for (DLINK_ITERATOR<Object> iterObj = team->iterate_TeamMemberList(); !iterObj.done(); iterObj.advance())
+			{
+				Object *obj = iterObj.cur();
+				if (!obj)
+					continue;
+				for (BehaviorModule **m = obj->getBehaviorModules(); *m; ++m)
+				{
+					SpecialPowerModuleInterface *sp = (*m)->getSpecialPower();
+					if (!sp)
+						continue;
+
+					const SpecialPowerTemplate *spTemplate = sp->getSpecialPowerTemplate();
+					_STL::vector<ScienceType> reqSciences = spTemplate->rva0029FCB4();
+					if (!reqSciences.empty() && _STL::find(reqSciences.begin(), reqSciences.end(), science) != reqSciences.end())
+					{
+						sp->onSpecialPowerCreation();
+						if (TheGameLogic->m_unk0x114 != 3)
+							sp->startPowerRecharge(1.0f);
+						else
+							sp->setReadyFrame(TheGameLogic->getFrame());
+					}
+				}
+			}
+		}
+
+		TheControlBar->markUIDirty();
+	}
+
+	if (TheScriptEngine)
+		TheScriptEngine->notifyOfAcquiredScience(getPlayerIndex(), science);
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x002AD7E9 size=61 name=?rva002AD7E9@Rva002AD7E9Interface@@QAEXPBURva002AD7E9Record@@@Z evidence=?:placeholder tier=A
 void Player::grantRankBonuses(const RankInfo *rank)
@@ -1875,6 +2052,10 @@ Real Player::getProductionCostChangeBasedOnUpgradeDiscount(AsciiString templateN
 // FUNCTION: BFME2 0x002ADD31 size=68 name=?rva002ADD31@Rva002ADD31@@QAEPAXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002ADD75 size=61 name=?Rva002ADD75Equal@@YAHPBUAsciiRange002ADD75@@0@Z evidence=?:placeholder tier=A
+Int equalFilterNameLists(const _STL::vector<AsciiString> *left, const _STL::vector<AsciiString> *right)
+{
+	return left->size() == right->size() && _STL::equal(left->begin(), left->end(), right->begin());
+}
 
 // FUNCTION: BFME2 0x002ADDD9 size=124 name=?rva002ADDD9@Rva002AE71D@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 
@@ -1944,6 +2125,31 @@ void Player::addTeamToList(TeamPrototype *proto)
 }
 
 // FUNCTION: BFME2 0x002AE252 size=155 name=?rva002AE252@Player@@QAEXXZ evidence=?:placeholder tier=A
+void Player::rva002AE252()
+{
+	rva002AC673();
+
+	if (m_playerTemplate)
+	{
+		if (TheGameLogic->rva0023C6FD())
+			m_sciences = m_playerTemplate->m_intrinsicSciencesMP;
+		else
+			m_sciences = m_playerTemplate->m_intrinsicSciences;
+	}
+
+	for (Int i = 1; i <= getRankLevel(); ++i)
+	{
+		const RankInfo *rank = TheRankInfoStore->getRankInfo(i);
+		if (rank)
+		{
+			for (_STL::vector<Int>::const_iterator it = rank->m_sciencesGranted.begin(); it != rank->m_sciencesGranted.end(); ++it)
+				addScience((ScienceType)*it);
+		}
+	}
+
+	for (_STL::vector<ScienceType>::const_iterator it = m_sciences.begin(); it != m_sciences.end(); ++it)
+		TheScriptEngine->notifyOfAcquiredScience(getPlayerIndex(), *it);
+}
 
 // FUNCTION: BFME2 0x002AE2ED size=43 name=?rva002AE2ED@Player@@QAEXPAV1@@Z evidence=?:placeholder tier=A
 void Player::rva002AE2ED(Player *other)
