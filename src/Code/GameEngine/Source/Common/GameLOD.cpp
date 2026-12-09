@@ -3,6 +3,7 @@
 #include "Common/GameAudio.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
+#include "Common/OptionPreferences.h"
 #include "debug/Debug.h"
 #include <string.h>
 
@@ -134,6 +135,25 @@ LODPresetInfo *GameLODManager::newLODPreset(StaticGameLODLevel index) { if (m_nu
 // FUNCTION: BFME2 0x00202058 size=492 name=?rva00202058@Rva00202058@@QAEXPAVOptionPreferences@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00202244 size=165 name=?rva00202244@Rva00DFE144Globals@@QAEXHPAVOptionPreferences@@@Z evidence=?:placeholder
+void GameLODManager::rva00202244(int level, OptionPreferences *out)
+{
+	const StaticInfo &info = m_staticInfo[level];
+	out->setSetting(0, info.m_modelLOD);
+	out->setSetting(1, info.m_animationDetail);
+	out->setSetting(2, info.m_effectsLOD);
+	out->setSetting(3, info.m_shadowLOD);
+	out->setSetting(4, info.m_useTerrainNormalMap ? 2 : (info.m_useDistanceDependantTerrainTextures != 0));
+	out->setSetting(5, info.m_waterLOD);
+	int reduction = info.m_textureReductionFactor;
+	int textureSetting;
+	if (reduction == 2)
+		textureSetting = 0;
+	else
+		textureSetting = (reduction != 1) + 1;
+	out->setSetting(6, textureSetting);
+	out->setSetting(7, info.m_shaderLOD);
+	out->setSetting(8, info.m_decalLOD);
+}
 
 // FUNCTION: BFME2 0x002022E9 size=707 name=?rva002022E9@Rva00DFE144Globals@@QAEXH@Z evidence=?:placeholder
 

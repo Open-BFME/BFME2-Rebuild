@@ -1,3 +1,4 @@
+// platformsdk
 // cl: /O2
 #include <stdio.h>
 #include <float.h>
@@ -43,6 +44,9 @@ static inline bool Check_Is_Transform_Identity(const Matrix3D &m)
 		((unsigned &)m[2][3] ^ (unsigned &)zero);
 	return !d;
 }
+
+#include <windows.h>
+#include "WWLib/wwstring.h"
 
 // FUNCTION: BFME2 0x0013B3A0 size=130 name=?Check_Is_Transform_Identity@@YA_NABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+libfile
 // FUNCTION: BFME2 0x0013B430 size=427 name=??0RenderObjClass@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:Z
@@ -467,6 +471,24 @@ void RenderObjClass::Update_Cached_Bounding_Volumes(void) const
 }
 
 // FUNCTION: BFME2 0x0013C2D0 size=210 name=?Filename_From_Asset_Name@@YA?AVStringClass@@PBD@Z evidence=N:ledger tier=L hypothesis:name:L
+StringClass Filename_From_Asset_Name(const char *asset_name)
+{
+	StringClass filename;
+	if (asset_name != NULL) {
+		// Copy the asset name into a buffer with room for the extension
+		::lstrcpy(filename.Get_Buffer(::lstrlen(asset_name) + 5), asset_name);
+
+		// Strip off the asset's suffix, if it has one
+		char *suffix = ::strchr(filename, '.');
+		if (suffix != NULL) {
+			suffix[0] = 0;
+		}
+
+		filename += ".w3d";
+	}
+
+	return filename;
+}
 
 // FUNCTION: BFME2 0x0013C3B0 size=519 name=?Intersect@RenderObjClass@@UAE_NPAVIntersectionClass@@PAVIntersectionResultClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 bool RenderObjClass::Intersect(IntersectionClass *Intersection, IntersectionResultClass *Final_Result)
