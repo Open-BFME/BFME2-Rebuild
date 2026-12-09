@@ -52,6 +52,10 @@ public:
 
 	Int shutdown();
 
+protected:
+	virtual Int set(FilterModes mode);
+
+public:
 	IDirect3DPixelShader9 *m_pixelShader;
 	IDirect3DVertexShader9 *m_vertexShader;
 	Int m_textureSize;
