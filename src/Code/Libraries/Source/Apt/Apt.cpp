@@ -59,6 +59,7 @@ AptLinker *g_pAptLinker = 0;               // 0x00E176F8: created by Apt's first
 int g_nAptInputActionArgument = 0;         // 0x00E17704 (between g_bAptInitialized 0x00E17700 and g_nAptRecordFlag 0x00E17708)
 AptValueVector *g_releaseVectorAtE17710 = 0;   // 0x00E17710
 AptValueVector *g_pAptZombieVector = 0;    // 0x00E17714: the sprites that were released while still referenced
+bool g_bAptFlagAtE1771C = 0;               // 0x00E1771C: set by Initialize (name not evidenced)
 void Rva006CD230Path(AptValue *value, char **out); // 0x006CD230 (the map's name takes a placeholder node type): writes the value's path text through the pointer
 bool g_bAptFlag = 0;                     // 0x00E1770C
 int g_nAptSetting = 0;                   // 0x00E17724
