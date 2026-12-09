@@ -46,6 +46,12 @@ bool StrategicHUD::RegionStatsTrayMovieClip::IsVisible() const
 // FUNCTION: BFME2 0x005D2F96 size=58 name=?Rva005D2F96Build@@YA?AURva005D2F96S24@@ABURva005D2F96S16@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D2FD0 size=106 name=?SetString@StrategicHUD@@YAXIABVAsciiString@@PBDABVUnicodeString@@@Z evidence=N:ledger tier=A
+void StrategicHUD::SetString(unsigned int level, const AsciiString &name, const char *field, const UnicodeString &text)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_%s", level, name.str(), field);
+	g_bfmeAptWindowManager->bfmeSetText(path, text, true);
+}
 
 // FUNCTION: BFME2 0x005D303A size=99 name=?Rva005D303AFormat@@YA?AVUnicodeString@@HH@Z evidence=?:placeholder tier=B hypothesis:K
 UnicodeString StrategicHUD::FormatStatText(int count, int max)

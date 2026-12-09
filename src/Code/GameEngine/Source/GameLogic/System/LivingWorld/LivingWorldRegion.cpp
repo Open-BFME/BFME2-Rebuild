@@ -454,6 +454,21 @@ void LivingWorldRegion::GetGarrisonArmyPlacementSpot(Coord2D *out)
 }
 
 // FUNCTION: BFME2 0x003F0F48 size=91 name=?rva003F0F48@LivingWorldRegion@@QAEXPAUPlacementRange@@PAX@Z evidence=?:placeholder
+void LivingWorldRegion::rva003F0F48(PlacementRange *list, void *request)
+{
+	for (UnsignedInt slot = 0; slot < list->m_slots.size(); ++slot)
+	{
+		_STL::vector<LivingWorldArmy *> &armies = list->m_slots[slot];
+		for (UnsignedInt i = 0; i < armies.size(); ++i)
+		{
+			if (armies[i] == request)
+			{
+				armies.erase(armies.begin() + i);
+				return;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003F0FA3 size=46 name=?rva003F0FA3@LivingWorldRegion@@QAEXPAX@Z evidence=?:placeholder
 void LivingWorldRegion::rva003F0FA3(void *request)
@@ -590,6 +605,10 @@ void LivingWorldRegion::rva003F1CFE(Int buildingID, Bool flag)
 // FUNCTION: BFME2 0x003F2033 size=105 name=?Rva003F2033_ParseOnVictoryGiveUpgrade@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003F209C size=20 name=?rva003F209C@Rva003F209C@@QAEXXZ evidence=?:placeholder
+void LivingWorldRegion::rva003F209C()
+{
+	m_unk0x164.clear();
+}
 
 // FUNCTION: BFME2 0x003F20B0 size=53 name=?rva003F20B0@Rva003F20B0@@QAEXXZ evidence=?:placeholder
 
