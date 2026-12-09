@@ -36,7 +36,7 @@ struct TPropType
 	SphereClass m_bounds;					// +0x08
 };
 
-class W3DPropBuffer : private Snapshot
+class W3DPropBuffer : public Snapshot
 {
 public:
 	W3DPropBuffer();
