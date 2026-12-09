@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <map>
 #include "Common/GameEngine.h"
+#include "Common/GameMemory.h"
 #include "Common/GameState.h"
 #include "GameClient/GameClient.h"
 #include "GameLogic/GameLogic.h"
@@ -59,6 +60,62 @@ bool GameEngine::isMultiplayerSession()
 }
 
 // FUNCTION: BFME2 0x00225F81 size=374 name=?startHeadlessClients@GameEngine@@QAEXH@Z evidence=N:ledger tier=A
+void GameEngine::startHeadlessClients(Int count)
+{
+	if (m_headlessClientCount > 0 || count < 1)
+		return;
+	if (count > 7)
+		count = 7;
+
+	char exePath[512];
+	GetModuleFileNameA(NULL, exePath, 512);
+
+	char *environment = GetEnvironmentStrings();
+	char *entry = environment;
+	Int environmentSize = 0;
+	while (*entry)
+	{
+		Int length = strlen(entry);
+		entry += length + 1;
+		environmentSize += length + 1;
+	}
+
+	char *commandLine = GetCommandLineA();
+	LPVOID memory = allocateBlock(environmentSize + 1000, 0);
+	char *block = static_cast<char *>(memory);
+
+	Int i;
+	for (i = 0; i < count; ++i)
+	{
+		char *p = block;
+		p += sprintf(p, "_EA_RTS_HEADLESS=%i", i + 1) + 1;
+		p += sprintf(p, "_EA_RTS_FILENAME=");
+		GetModuleFileNameA(NULL, p, 256);
+		char *extension = strrchr(p, '.');
+		p = extension + sprintf(extension, "-%i.exe", i + 1) + 1;
+
+		const char *source = environment;
+		while (*source)
+		{
+			do
+			{
+				*p++ = *source++;
+			} while (p[-1] != 0);
+		}
+		*p = 0;
+
+		STARTUPINFOA startupInfo;
+		memset(&startupInfo, 0, sizeof(startupInfo));
+		startupInfo.cb = sizeof(startupInfo);
+		PROCESS_INFORMATION processInfo;
+		CreateProcessA(exePath, commandLine, NULL, NULL, FALSE, DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
+			block, NULL, &startupInfo, &processInfo);
+		m_headlessClients[i] = processInfo.hProcess;
+	}
+
+	m_headlessClientCount = i;
+	freeBlock(block);
+}
 
 // FUNCTION: BFME2 0x002260F7 size=42 name=?stopHeadlessClients@GameEngine@@AAEXXZ evidence=N:ledger tier=A
 void GameEngine::stopHeadlessClients()
