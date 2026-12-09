@@ -328,6 +328,7 @@ public:
 	PathfindCell *Rva002EDF44(Object *obj);	// (map placeholder name) the cell under the object, centred for its footprint, on its own layer
 	Bool rva002EAA41(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell);	// (map placeholder name) whether the object's footprint fits on the cell
 	Bool rva002ED313(Object *obj);	// (map placeholder name) whether the object's footprint at its own position is free
+	Bool rva002F57E6(Object *obj, const LocomotorSet &locomotorSet, Bool isHuman, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool center, Coord3D *dest, Real originalZ, Int *allyCount);	// (map placeholder name) Zero Hour's checkForAdjust
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);
 
 	void * getObstacleID(Int, Int);	// 0x001e4461 N:ledger
@@ -478,7 +479,7 @@ public:
 	PathfindCell *m_blockOfMapCells;			// +0x0C (donor name; NewMap's cell block)
 	PathfindCell **m_map;					// +0x10 (donor name; column pointers into the block)
 	IRegion2D m_extent;					// +0x14 cell bounds, inclusive (getCell)
-	UnsignedByte m_unk0x24[0x10];				// +0x24
+	IRegion2D m_logicalExtent;				// +0x24 (donor name) cell bounds of the logical map, inclusive
 	void *m_unk0x34;					// +0x34 zeroed by the ctor
 	UnsignedByte m_unk0x38[0x10];				// +0x38
 	ObjectID m_ignoreObstacleID;				// +0x48 (donor name; IsValidObjectMovement 0x002EE64A saves and restores it)

@@ -1734,6 +1734,45 @@ bool Pathfinder::isAttackViewBlockedByObstacle(const Object *source, const Coord
 // FUNCTION: BFME2 0x002F52A7 size=1343 name=?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAVCoord3D@@PBU5@MPAHH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002F57E6 size=319 name=?rva002F57E6@Rva002F57E6Query@@QAE_NIIEIHIIEPAURva002F70E5Coord@@MPAH@Z evidence=?:placeholder tier=A
+// The adjustment test for a candidate cell (Zero Hour's checkForAdjust): the cell exists, is no cliff, lies in the
+// logical map for a human player and passes rva002E9EA7. The destination then moves to the cell's centre, except
+// that for an object other than an aircraft the centre must lie within 50 of the original height (when one is
+// given) and a path must reach it, from the object or from the old destination when that is unreachable.
+Bool Pathfinder::rva002F57E6(Object *obj, const LocomotorSet &locomotorSet, Bool isHuman, Int cellX, Int cellY,
+	PathfindLayerEnum layer, Int iRadius, Bool center, Coord3D *dest, Real originalZ, Int *allyCount)
+{
+	Coord3D adjustDest;
+	PathfindCell *cellP = getCell(layer, cellX, cellY);
+	if (cellP == NULL)
+		return false;
+	if (cellP->getType() == PathfindCell::CELL_CLIFF)
+		return false;
+	if (isHuman)
+	{
+		if (cellX < m_logicalExtent.lo.x || cellY < m_logicalExtent.lo.y || cellX > m_logicalExtent.hi.x || cellY > m_logicalExtent.hi.y)
+			return false;
+	}
+	if (!rva002E9EA7(obj, cellX, cellY, layer, iRadius, center, allyCount))
+		return false;
+	Int cellLayer = cellP->getLayer();
+	adjustDest = cellToWorldForObject(obj, cellX, cellY, (PathfindLayerEnum)cellLayer);
+	if (!obj->isKindOf(KINDOF_AIRCRAFT))
+	{
+		if (originalZ > 0.0f && fabs(adjustDest.z - originalZ) > 50.0f)
+			return false;
+		Bool adjustedPathExists = QuickDoesPathExist(obj, obj->getPosition(), &adjustDest, NULL);
+		Bool pathExists = QuickDoesPathExist(obj, obj->getPosition(), dest, NULL);
+		if (!pathExists)
+		{
+			if (QuickDoesPathExist(obj, dest, &adjustDest, NULL))
+				adjustedPathExists = true;
+		}
+		if (!adjustedPathExists)
+			return false;
+	}
+	*dest = adjustDest;
+	return true;
+}
 
 // FUNCTION: BFME2 0x002F5925 size=853 name=?cellCallback@Rva002F5925Info@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
 
