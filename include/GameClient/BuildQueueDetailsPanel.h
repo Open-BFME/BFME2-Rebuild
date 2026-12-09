@@ -6,6 +6,19 @@
 
 class BuildQueueIconListener;
 
+namespace StrategicInGameUI {
+namespace BuildQueueDetailsPanel {
+
+// The queue owner the panel is showing; only its identifier is read here.
+struct QueueOwner
+{
+	char m_pad00[0x18];
+	int m_id;
+};
+
+}
+}
+
 namespace StrategicHUD {
 
 class BuildQueueIconSlot
@@ -59,7 +72,9 @@ public:
 	void ShowUnitStats(int index);
 	Icon *GetIcon(int index);
 
-	char m_pad00[0x20];
+	char m_pad00[0x18];
+	QueueOwner *m_queueOwner;
+	char m_pad1C[4];
 	Icon *m_headIcon;
 	Icon **m_icons;
 	char m_pad28[8];
