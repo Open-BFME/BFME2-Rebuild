@@ -15,6 +15,36 @@ extern Eva *TheEva;
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x001DCDAF size=143 name=?rva001DCDAF@EvaEventStatus@@QAE_NPBUEvaEvent@@PBUCoord3D@@1@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-held-object-same-path
+bool EvaEventStatus::rva001DCDAF(const EvaEvent *info, const Coord3D *position, const Coord3D *secondPosition)
+{
+	if (m_blockedTime > 0.0f)
+	{
+		float quietTime = (float)info->m_quietTime;
+		if (quietTime > m_blockedTime)
+			m_blockedTime = quietTime;
+		return false;
+	}
+
+	m_aboutToPlayTime = (float)info->m_expirationTime;
+
+	if (position == NULL)
+		m_hasPosition = false;
+	else
+	{
+		m_hasPosition = true;
+		m_position = *position;
+	}
+
+	if (secondPosition == NULL)
+		m_hasSecondPosition = false;
+	else
+	{
+		m_hasSecondPosition = true;
+		m_secondPosition = *secondPosition;
+	}
+	return true;
+}
+
 // FUNCTION: BFME2 0x001DCE3E size=14 name=?rva001DCE3E@EvaEventStatus@@QAEXXZ evidence=P:provisional (wb-assert) tier=B hypothesis:mm1-held-object-same-path
 void EvaEventStatus::clearAboutToPlay()
 {
