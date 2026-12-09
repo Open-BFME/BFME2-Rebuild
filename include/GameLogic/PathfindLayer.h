@@ -53,6 +53,7 @@ public:
 	void AddWallConnectCell(const ICoord2D *cell);
 	void ClassifyWallCells();
 	void ClassifyBridgeCells();
+	void doDebugIcons();											// Zero Hour's name; retail's body is empty and folded
 	Bool setDestroyed(Bool destroyed);								// 0x0036736E (provisional name): reclassifies the layer's cells when the flag at +0x30 changes
 
 	PathfindCell *m_blockOfMapCells;			// +0x00

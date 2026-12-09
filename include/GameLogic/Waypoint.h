@@ -29,6 +29,8 @@ public:
 	AsciiString getPathLabel1() const;
 	AsciiString getPathLabel2() const;
 	AsciiString getPathLabel3() const;
+	// (map placeholder name) whether the flag at +0x48 is set and the path type is 1, 2, 3, 4, 7 or 8.
+	Bool get() const;
 
 	Int m_id;
 	AsciiString m_name;
