@@ -1923,6 +1923,26 @@ Real Object::ShroudGetValueRangeAndMask(Int valueIndex, UnsignedInt *count, Unsi
 }
 
 // FUNCTION: BFME2 0x0028E775 size=131 name=?ShroudHideIfFogged@Object@@UBE_NH@Z evidence=N:ledger tier=A
+Bool Object::ShroudHideIfFogged(Int playerIndex) const
+{
+	if (!m_partitionData)
+		return false;
+	if (getTemplate()->isKindOf((KindOfType)213))
+		return false;
+
+	Player *player = ThePlayerList->getNthPlayer(playerIndex);
+	if (player->getRelationship(m_team) == NEUTRAL)
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	else
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || !m_partitionData->EverSeenByPlayer(playerIndex) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028E7F8 size=82 name=?PartitionGetPlayerIndex@Object@@UBEHXZ evidence=N:ledger tier=A
 Int Object::PartitionGetPlayerIndex() const
@@ -2188,6 +2208,29 @@ UpdateSleepTime ObjectWeaponStatusHelper::update()
 }
 
 // FUNCTION: BFME2 0x0028F982 size=335 name=?DescribeObject@@YA?AVAsciiString@@PBVObject@@@Z evidence=N:ledger tier=A
+AsciiString DescribeObject(const Object *obj)
+{
+	if (!obj)
+		return "<No Object>";
+
+	Player *owner = obj->getControllingPlayer();
+	AsciiString ret;
+	if (obj->m_name.isNotEmpty())
+	{
+		ret.format("Object %d (%s) [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->m_name.str(), obj->getTemplate()->getName().str(),
+			owner ? owner->getPlayerIndex() : 0,
+			owner ? owner->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	else
+	{
+		ret.format("Object %d [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->getTemplate()->getName().str(),
+			owner ? obj->getControllingPlayer()->getPlayerIndex() : 0,
+			owner ? obj->getControllingPlayer()->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0028FAD1 size=158 name=?onContainedBy@Object@@QAEXPAV1@@Z evidence=N:ledger tier=A
 
@@ -2836,6 +2879,18 @@ Bool Object::isMassSelectable() const
 // FUNCTION: BFME2 0x00293003 size=116 name=?rva00293003@Object@@QAEXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002930A9 size=92 name=?rva002930A9@Object@@QAEXPAX@Z evidence=?:placeholder tier=A
+void Object::notifySpawnerOfDeath(DamageInfo *damageInfo)
+{
+	Object *spawner = TheGameLogic->findObjectByID(m_producerID);
+	if (spawner)
+	{
+		SpawnBehaviorInterface *spawnerBehavior = spawner->getSpawnBehaviorInterface();
+		if (spawnerBehavior)
+			spawnerBehavior->onSpawnDeath(getID(), damageInfo);
+		else if (spawner->getContain() && spawner->getContain()->getHordeContainInterface())
+			spawner->getContain()->getHordeContainInterface()->notifyOfMemberDeath(this);
+	}
+}
 
 // FUNCTION: BFME2 0x00293105 size=181 name=?rva00293105@Object@@QAEXXZ evidence=?:placeholder tier=A
 
