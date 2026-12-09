@@ -327,6 +327,7 @@ public:
  void AdjustLayer(Object *obj);
 	PathfindCell *Rva002EDF44(Object *obj);	// (map placeholder name) the cell under the object, centred for its footprint, on its own layer
 	Bool rva002EAA41(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell);	// (map placeholder name) whether the object's footprint fits on the cell
+	Bool rva002ED313(Object *obj);	// (map placeholder name) whether the object's footprint at its own position is free
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);
 
 	void * getObstacleID(Int, Int);	// 0x001e4461 N:ledger

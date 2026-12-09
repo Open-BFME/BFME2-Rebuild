@@ -1304,6 +1304,65 @@ Bool Pathfinder::IsGroundLineOnly(const Coord3D *start, const Coord3D *end)
 // FUNCTION: BFME2 0x002ED236 size=221 name=?rva002ED236@Pathfinder@@QAE?AW4PathfindLayerEnum@@PAVObject@@URva002ED236Pos@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002ED313 size=369 name=?rva002ED313@Pathfinder@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=A
+// Whether the object's footprint at its own position is free: no cell is missing, an impassable bridge, an
+// obstacle or (for an object rva0028AFBB answers true for) flagged with bit 18, and a cell that holds units
+// holds no other heavy melee hitter standing and bound there when the object is one (otherwise
+// PathfindCell::rva0052DB11 decides).
+Bool Pathfinder::rva002ED313(Object *obj)
+{
+	ICoord2D cell = worldToCellInExtentForObject(obj, obj->getPosition());
+	if (cell.x < 0)
+		return false;
+	PathfindLayerEnum layer = TheTerrainLogic->getLayerForDestination(obj, obj->getPosition());
+	Int radiusLow, radiusHigh;
+	getRadiusLowAndHigh(obj, &radiusLow, &radiusHigh);
+	ObjectID objID = obj->getID();
+	for (Int i = cell.x - radiusLow; i < cell.x + radiusHigh; i++)
+	{
+		for (Int j = cell.y - radiusLow; j < cell.y + radiusHigh; j++)
+		{
+			PathfindCell *theCell = getCell(layer, i, j);
+			if (theCell == NULL)
+				return false;
+			if (theCell->getType() == PathfindCell::CELL_BRIDGE_IMPASSABLE)
+				return false;
+			if (theCell->getFlag18() && obj->rva0028AFBB())
+				return false;
+			if (theCell->getType() == PathfindCell::CELL_OBSTACLE)
+				return false;
+			if (theCell->hasObjectsInList3() || theCell->hasObjectsInList0())
+			{
+				PathfindCellInfo *info = theCell->m_info;
+				if (obj->isKindOf(KINDOF_HEAVY_MELEE_HITTER))
+				{
+					if (info)
+					{
+						for (PathfindCellObjectLink *link = info->m_objectLists[3]; link; link = link->m_next)
+						{
+							Object *unit = link->m_object;
+							if (unit->getID() == objID)
+								continue;
+							for (PathfindCellObjectLink *goal = info->m_objectLists[0]; goal; goal = goal->m_next)
+							{
+								if (goal->m_object == unit)
+								{
+									if (goal->m_object->isKindOf(KINDOF_HEAVY_MELEE_HITTER))
+										return false;
+									break;
+								}
+							}
+						}
+					}
+				}
+				else if (theCell->rva0052DB11(objID))
+				{
+					return false;
+				}
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002ED535 size=502 name=?rva002ED535@Pathfinder@@QAE_NPAVObject@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
