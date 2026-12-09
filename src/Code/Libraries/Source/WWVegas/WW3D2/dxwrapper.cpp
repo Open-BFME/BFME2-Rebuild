@@ -1415,6 +1415,13 @@ void Log_DX8_ErrorCode(unsigned res)
 }
 
 // FUNCTION: BFME2 0x0011F4B0 size=73 name=?BFME2Set_Texture@@YAXIABUBFME2TextureRef@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Texture(unsigned int stage, const TextureBaseClass &texture)
+{
+	if (texture != render_state.Textures[stage]) {
+		render_state.Textures[stage].Assign(texture);
+		render_state_changed |= (TEXTURE0_CHANGED << stage);
+	}
+}
 
 // FUNCTION: BFME2 0x0011F500 size=31 name=?Rva0011F500@@YAHXZ evidence=?:placeholder tier=A
 // Whether the calling thread may use the device without waiting: it owns the mutex, or nobody does.
