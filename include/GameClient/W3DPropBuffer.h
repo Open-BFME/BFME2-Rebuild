@@ -48,6 +48,7 @@ public:
 	void notifyShroudChanged();
 	void drawProps(RenderInfoClass &rinfo);
 	void removePropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
+	Int addPropType(const AsciiString &modelName, Bool distanceFog);
 
 protected:
 	virtual void loadPostProcess();
@@ -56,7 +57,6 @@ protected:
 
 private:
 	void clearAllProps();
-	Int addPropType(const AsciiString &modelName, Bool flag);
 
 	enum { MAX_PROPS = 4000, MAX_TYPES = 96 };
 
