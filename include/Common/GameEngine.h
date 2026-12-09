@@ -60,6 +60,7 @@ protected:
 public:
 	virtual void _bfme_updateNetworkAndLogic(Int frame);	// 0x0022634F
 	virtual void _bfme_updateClientSubsystems();			// 0x00225C12
+	void startHeadlessClients(Int count);					// 0x00225F81
 
 private:
 	Int m_frameRateLimit;									// +0x0C, used for frame pacing in execute.
