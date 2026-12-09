@@ -303,6 +303,7 @@ public:
 	void ForceMapRecalculation();	// 0x002e7133 N:ledger
 	void AddObjectToPathfindMap(Object *);	// 0x002e7178 N:ledger
 	void rva00530212(Object *obj, Bool insert, Bool keepGateFlags, Bool goalOnly);	// 0x00530212 (map placeholder name; the four PathfindMap wrappers call it)
+	ObjectID FindBrokenBridge(const LocomotorSet *locomotorSet, const Coord3D &from, const Coord3D *to);	// 0x002e99f9
 	void RemoveObjectFromPathfindMap(Object *);	// 0x002e718a N:ledger
 	void RemoveObjectGoalFromPathfindMap(Object *);	// 0x002e719b N:ledger
 	void RemoveObjectFromPathfindMapKeepingGateFlags(Object *);	// 0x002e71ad N:ledger

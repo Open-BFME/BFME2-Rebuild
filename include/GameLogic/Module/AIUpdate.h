@@ -306,6 +306,7 @@ public:
 	Bool computeAttackPath(PathfindServicesInterface *, const Object *, const Coord3D *);	// 0x00266aa2 N:ledger
 	Bool findNearestLabeledContactPointOnTarget(Object *, Coord3D *, const Coord3D *, Bool);	// 0x0026872b N:ledger
 	void requestPath(Coord3D *, Bool);	// 0x0026893f N:ledger
+	LocomotorSet &getLocomotorSet() { return m_locomotorSet; }
 	Bool chooseLocomotorSetExplicit(Int);	// 0x00268a37 N:ledger
 	void setCompletedWaypoint(const Waypoint *);	// 0x00268aaa N:ledger
 	Object *checkForCrateToPickup();	// 0x00268b79 N:ledger
