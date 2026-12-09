@@ -31,6 +31,8 @@ public:
 	void addLocomotor(const LocomotorTemplate *lt, Bool flag);
 	void xferSelfAndCurLocoPtr(Xfer *xfer, Locomotor **loco);
 	void setLocomotorAndBaseSpeed(INI *ini, ThingTemplate *tt);
+	// Resets the Locomotor and Condition strings and the Speed, reads them from the INI block, then applies them.
+	void rva001EA3AE(INI *ini, ThingTemplate *tt);
 
 protected:
 	virtual void loadPostProcess() {}
