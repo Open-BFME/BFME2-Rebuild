@@ -2050,4 +2050,24 @@ void Drawable::setCustomSoundAmbientInfo(const OpaqueRefElement4 &customAmbientI
 // FUNCTION: BFME2 0x0027BED0 size=647 name=?rva0027BED0@BfmeDrawableDrawTransform@@QAEXPAVMatrix3D@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027C157 size=155 name=?draw@Drawable@@QAEXPAVView@@@Z evidence=N:ledger tier=A
+void Drawable::draw(View *view)
+{
+	if ((m_tintStatus & 8) == 0)
+	{
+		if (getObject() && getObject()->isEffectivelyDead())
+			m_secondMaterialPassOpacity = 0.0f;
+		else if (m_secondMaterialPassOpacity > 0.001f)
+			m_secondMaterialPassOpacity *= 0.8f;
+		else
+			m_secondMaterialPassOpacity = 0.0f;
+	}
+
+	if (m_unk0x43D[0] || m_unk0x43D[1] || m_unk0x43D[3])
+		return;
+
+	Matrix3D transformMtx;
+	rva0027BED0(&transformMtx);
+	for (DrawModule **dm = drawModuleList(); *dm; ++dm)
+		(*dm)->doDrawModule(&transformMtx);
+}
 

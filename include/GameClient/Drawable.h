@@ -178,6 +178,10 @@ public:
 	void calcPhysicsXformHugeFourLegs(const Locomotor *locomotor, PhysicsXformInfo &info);	// 0x0027B47F
 	Bool calcPhysicsXform(PhysicsXformInfo &info);					// 0x0027BA95
 	void applyPhysicsXform(Matrix3D *mtx);							// 0x0027BB65
+	// Zero Hour's draw transform: the transform, times the instance matrix unless it
+	// is the identity, then applyPhysicsXform. draw calls it.
+	void rva0027BED0(Matrix3D *transformMtx);
+	Matrix3D *rva00271423();										// the instance matrix, interpolated per client frame
 
 protected:
 	void calcPhysicsXformTreads(const Locomotor *locomotor, PhysicsXformInfo &info);	// 0x00270817
