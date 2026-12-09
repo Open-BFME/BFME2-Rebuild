@@ -24,6 +24,12 @@ public:
 	virtual void OnRegionFortressTypeRollOver();
 	virtual void OnRegionFortressTypeRollOut();
 
+	int GetIconSlotCount() const;
+	bool IsBuildingNameShown() const;
+	bool IsRegionFortressIconVisible() const;
+	const Image *GetRegionFortressPortrait() const;
+	const Image *GetRegionFortressTypeImage() const;
+
 	void HideBuildingName();
 	void SetRegionFortressIconVisibility(bool visible);
 	void SetRegionFortressPortrait(const Image *image);
