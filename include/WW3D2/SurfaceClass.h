@@ -24,6 +24,7 @@ public:
 	IDirect3DSurface9 *Peek_Surface() const { return m_surface; }
 	unsigned GetSurfaceMemoryUsage() const;
 	void DrawPixel(unsigned x, unsigned y, unsigned color);
+	void TintSurface(float red, float green, float blue);
 
 private:
 	IDirect3DSurface9 *m_surface;
