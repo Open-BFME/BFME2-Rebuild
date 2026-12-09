@@ -77,6 +77,7 @@ class GiantBirdAIUpdate : public AIUpdateInterface
 public:
 	// The follow-through state's exit writes the +0x558 flag and the +0x55C word directly.
 	friend class AIGiantBirdFollowThruState;
+	friend class AIGiantBirdAttackState;
 	// The swoop machine's attack test reads the flag word and the +0x534 Bool directly.
 	friend class AIAttackSwoopThenIdleStateMachine;
 	// The path state exit clears flag bit 7 in place.
@@ -100,6 +101,7 @@ public:
 	virtual Bool isIdle() const;								// slot 110, 0x003681DC: busy while flag bit 0 of +0x4B8 is set
 	Bool isUnk0x558Clear() const;								// 0x00368594, returns !m_unk0x558 (role name)
 	void clearUnk0x558();										// 0x0036859F (role name)
+	Bool getUnk0x4B8Bit3() const { return (static_cast<UnsignedInt>(m_unk0x4B8) >> 3) & 1; }	// flag bit 3 of +0x4B8, expanded at its callers (role name)
 	Int getUnk0x4B8Bit6() const;								// 0x003685A7, flag bit 6 of +0x4B8 (role name)
 	Int getUnk0x4B8Bit8() const;								// 0x003685B4, flag bit 8 of +0x4B8 (role name)
 	Bool testUnk0x4B8Bit(Int bit) const { return (static_cast<UnsignedInt>(m_unk0x4B8) >> bit) & 1; }	// inline flag test (AIAttackSwoopThenIdleStateMachine::isInAttackState shifts in place)
@@ -193,6 +195,7 @@ public:
 	virtual StateReturnType onEnter();			// 0x00368798
 	virtual void onExit(StateExitType status);	// 0x00369590
 	virtual StateReturnType update();			// 0x003694B2
+	Bool followToNextPointNow();					// 0x003687DD
 
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x0036766F
@@ -212,12 +215,6 @@ class GiantBirdGuardInnerState : public State
 {
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00368A0D
-};
-
-class GiantBirdGuardAttackAggressorState : public State
-{
-protected:
-	virtual const char *GetSnapshotName() const;	// 0x003680E3
 };
 
 class GiantBirdDieState : public State
@@ -282,6 +279,22 @@ public:
 	UnsignedInt m_attackGiveUpFrame;			// +0x18
 };
 // SIZE 0x1C
+
+class GiantBirdGuardAttackAggressorState : public State
+{
+public:
+	virtual StateReturnType onEnter();			// 0x0036AA74
+
+protected:
+	virtual const char *GetSnapshotName() const;	// 0x003680E3
+
+	AIGuardMachine *getGuardMachine() const { return static_cast<AIGuardMachine *>(m_machine); }
+
+	GiantBirdExitConditions m_exitConditions;	// +0x20
+	AIAttackState *m_attackState;				// +0x3C
+	Bool m_scanForEnemy;						// +0x40 (restart flag: onEnter clears it and re-enters)
+};
+// SIZE 0x44
 
 class GiantBirdNormalFlightState : public State
 {
