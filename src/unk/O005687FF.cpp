@@ -6,12 +6,13 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/LargeGroupAudioSoundKeyPair.h"
+#include "HostClass005C815B.h"
 
 // FUNCTION: BFME2 0x005686C1 size=24 name=?getGrid@LargeGroupAudioSoundKeyPair@@QAEHH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 int LargeGroupAudioSoundKeyPair::getGrid(int index)
 {
   if (index >= 0 && index < NUM_GRIDS)
-    return m_grids[index];
+    return (int)m_grids[index];
   return 0;
 }
 
@@ -44,6 +45,26 @@ bool LargeGroupAudioSoundKeyPair::rva00568920() const
   return true;
 }
 // FUNCTION: BFME2 0x00568939 size=88 name=?rva00568939@LargeGroupAudioSoundKeyPair@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void LargeGroupAudioSoundKeyPair::rva00568939(int id)
+{
+  if (!rva00568920())
+    return;
+  for (DuckingEntry *entry = m_entriesBegin; entry != m_entriesEnd; ++entry)
+  {
+    if (entry->m_id != id)
+      continue;
+    if (!entry->m_applied)
+    {
+      for (int i = 0; i < NUM_GRIDS; ++i)
+      {
+        if (m_grids[i])
+          m_grids[i]->method_005C836F(id, entry->m_weight);
+      }
+      entry->m_applied = true;
+    }
+    return;
+  }
+}
 
 // FUNCTION: BFME2 0x00568991 size=116 name=?rva00568991@Rva005688D2@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
