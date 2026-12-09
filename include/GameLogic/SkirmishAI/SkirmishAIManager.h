@@ -23,7 +23,8 @@ struct Rva002A8B59Data
 {
     unsigned char m_unk0x00[0x7C];
     float m_targetChance[1];    // +0x7C, indexed by the target's +0x2C value
-    unsigned char m_unk0x80[0x24];
+    unsigned char m_unk0x80[0x18];
+    _STL::vector<AsciiString> m_structureCreepTemplates;    // +0x98 the structure names AIStructureCreepTactic builds, in the order it cycles them
     float m_firstPhaseSeconds;  // +0xA4 SkirmishAI::updatePhase leaves phase 0 once this many seconds have passed
     float m_secondPhaseSeconds; // +0xA8 phase 1 lasts this long after the first phase
 };

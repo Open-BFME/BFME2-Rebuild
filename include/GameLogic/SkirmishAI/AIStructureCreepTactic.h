@@ -5,6 +5,7 @@
 
 #include "GameLogic/SkirmishAI/AITacticKinds.h"
 
+class Object;
 class Rva00573B23;
 
 class AIStructureCreepTactic : public Rva005DCC24
@@ -19,6 +20,9 @@ public:
 	virtual void update();
 	virtual ~AIStructureCreepTactic();
 	virtual AITactic *create();							// Slot 9
+
+	Bool isOffensiveBuilding(Object *object);			// whether the object's template is one the army builds as a creep structure
+	AsciiString getBuildTemplateName();					// the next creep structure name, picked at random the first time
 
 	ObjectID m_unk0x58; // 0x005AB843 transfers it through XferObjectID
 	UnsignedInt m_unk0x5C;
