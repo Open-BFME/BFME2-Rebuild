@@ -13,6 +13,7 @@
 #include "GameClient/W3DScriptedModelDraw.h"
 #include "GameClient/ParticleSys.h"
 #include "WWMath/Vector2.h"
+#include "GameLogic/Module/W3DTankDrawModuleData.h"
 
 class RenderObjClass;
 
@@ -25,6 +26,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;							// 4: 0x000CE9EE
 	virtual void doDrawModule(const Matrix3D *transformMtx);				// 11: 0x000CE3E3
 	virtual void setHidden(Bool hidden);									// 16: 0x000CE129
+	void rva000CE09E();
 	void rva000CE0EA();
 	virtual void setFullyObscuredByShroud(Bool fullyObscured);				// 35: 0x000CE147
 	virtual void onRenderObjRecreated();									// 63: 0x000CE3DE, a jump to updateTreadObjects
@@ -55,6 +57,7 @@ protected:
 	void tossEmitters();
 	void createEmitters();
 	void updateTreadPositions(Real uvDelta);								// 0x000CDFC8
+	const W3DTankDrawModuleData *getW3DTankDrawModuleData() const { const ModuleData *data = getModuleData(); return static_cast<const W3DTankDrawModuleData *>(data); }
 
 	ParticleSystemHandle m_treadDebrisLeft;									// 0x2E8
 	ParticleSystemHandle m_treadDebrisRight;								// 0x2F4
