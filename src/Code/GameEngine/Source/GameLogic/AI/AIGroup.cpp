@@ -1597,6 +1597,27 @@ void AIGroup::groupOneRing()
 // FUNCTION: BFME2 0x00372571 size=1432 name=?groupMoveToPosition@AIGroup@@QAEXPAURva00372571Params@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00372B09 size=176 name=?groupAttackMoveToPosition@AIGroup@@QAEXPBVCoord3D@@HW4CommandSourceType@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AIGroup::groupAttackMoveToPosition(const Coord3D *pos, Int maxShotsToFire, CommandSourceType cmdSource)
+{
+	if (m_memberList.size() > 1.0f && TheAI->getAiData()->m_attackMoveUsesFormations && cmdSource == CMD_FROM_PLAYER && TheAI->getAiData()->m_useFormations)
+	{
+		if (privateGatherAndMoveInFormationToPosition(pos, CMD_FROM_PLAYER, 1, NULL, true))
+			return;
+	}
+
+	_STL::list<Object *>::iterator i;
+	for (i = m_memberList.begin(); i != m_memberList.end(); ++i)
+	{
+		AIUpdateInterface *ai = (*i)->getAIUpdateInterface();
+		if (ai)
+		{
+			if ((*i)->isAbleToAttack())
+				ai->aiAttackMoveToPosition(pos, maxShotsToFire, cmdSource);
+			else
+				ai->aiMoveToPosition(pos, cmdSource);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00372BB9 size=76 name=?rva00372BB9@AIGroup@@QAEXPBXH@Z evidence=?:placeholder tier=A
 
