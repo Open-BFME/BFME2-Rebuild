@@ -114,7 +114,7 @@ void AptCreateAHero::Appearance::ShowHeroName()
 	if (m_window != 0)
 	{
 		GadgetTextEntrySetText(m_window, ((AptMyHero *)m_owner->m_myHero)->getName());
-		GadgetTextEntrySetMaxChars((BfmeKeyLC *)m_window, 0x16);
+		GadgetTextEntrySetMaxChars(m_window, 0x16);
 	}
 }
 
