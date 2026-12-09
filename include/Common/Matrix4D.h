@@ -9,6 +9,7 @@ class Matrix4D
 {
 public:
 	Matrix4D(bool identity);
+	float Determinant() const;
 
 	Matrix4D &SetIdentity();
 	Matrix4D &operator+=(const Matrix4D &rhs);

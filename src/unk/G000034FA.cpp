@@ -311,6 +311,24 @@ Matrix4D &Matrix4D::SetIdentity()
 
 // FUNCTION: BFME2 0x000041DE size=111 name=?Transpose@Matrix4D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0000424D size=188 name=?Determinant@Matrix4D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+float Matrix4D::Determinant() const
+{
+	float a0 = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+	float a1 = m[0][0] * m[1][2] - m[0][2] * m[1][0];
+	float a2 = m[0][1] * m[1][2] - m[0][2] * m[1][1];
+	float a3 = m[0][0] * m[1][3] - m[0][3] * m[1][0];
+	float a4 = m[0][1] * m[1][3] - m[0][3] * m[1][1];
+	float a5 = m[0][2] * m[1][3] - m[0][3] * m[1][2];
+
+	float b0 = m[2][2] * m[3][3] - m[2][3] * m[3][2];
+	float b1 = m[2][1] * m[3][3] - m[2][3] * m[3][1];
+	float b2 = m[2][0] * m[3][3] - m[2][3] * m[3][0];
+	float b3 = m[2][1] * m[3][2] - m[2][2] * m[3][1];
+	float b4 = m[2][0] * m[3][2] - m[2][2] * m[3][0];
+	float b5 = m[2][0] * m[3][1] - m[2][1] * m[3][0];
+
+	return a0 * b0 - a1 * b1 + a2 * b2 + a3 * b3 - a4 * b4 + a5 * b5;
+}
 // FUNCTION: BFME2 0x00004309 size=246 name=??YMatrix4D@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Matrix4D &Matrix4D::operator+=(const Matrix4D &rhs)
 {
