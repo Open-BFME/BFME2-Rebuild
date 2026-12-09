@@ -43,6 +43,29 @@ void MouseThreadClass::Thread_Function()
 }
 
 // FUNCTION: BFME2 0x00098E69 size=218 name=??0W3DMouse@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
+W3DMouse::W3DMouse()
+{
+	m_lastAnimTime = 0;
+
+	for (int i = 0; i < NUM_MOUSE_CURSORS; i++)
+	{
+		for (int j = 0; j < MAX_2D_CURSOR_ANIM_FRAMES; j++)
+			cursorTextures[i][j].clear();
+		cursorModels[i] = NULL;
+		cursorAnims[i] = NULL;
+	}
+
+	m_currentD3DCursor = NONE;
+	m_currentW3DCursor = NONE;
+	m_currentPolygonCursor = NONE;
+	m_currentAnimFrame = 0;
+	m_currentD3DFrame = 0;
+	m_currentFrames = 0;
+	m_currentFMS = 1.0f / 1000.0f;
+
+	m_camera = NULL;
+	m_drawing = false;
+}
 
 // FUNCTION: BFME2 0x00098F43 size=15 name=?freePolygonAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void W3DMouse::freePolygonAssets()
@@ -56,6 +79,15 @@ void W3DMouse::freePolygonAssets()
 // FUNCTION: BFME2 0x00098FC1 size=48 name=?initD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00098FF1 size=102 name=?freeD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DMouse::freeD3DAssets()
+{
+	for (int i = 0; i < MAX_2D_CURSOR_ANIM_FRAMES; i++)
+		m_currentD3DSurface[i] = SurfaceClass();
+
+	for (int cursor = 0; cursor < NUM_MOUSE_CURSORS; cursor++)
+		for (int frame = 0; frame < MAX_2D_CURSOR_ANIM_FRAMES; frame++)
+			cursorTextures[cursor][frame].clear();
+}
 
 // FUNCTION: BFME2 0x00099057 size=120 name=?freeW3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DMouse::freeW3DAssets()
