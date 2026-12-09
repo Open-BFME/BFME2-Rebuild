@@ -75,7 +75,9 @@ public:
 	Real m_clientFrameRatio;									// +0x3C, used by Drawable's interpolation.
 
 private:
-	UnsignedByte m_unk0x40[0x18];
+	UnsignedByte m_unk0x40[4];
+	Real m_maxClientFrameRate;
+	UnsignedByte m_unk0x48[0x10];
 
 public:
 	Real m_instantNetFPS;									// +0x58, read by StatsCollector::writeStatInfo.
@@ -85,6 +87,7 @@ private:
 
 	void updateClientFrameCounter();						// 0x00225D68
 	void updateClientFrameRatio();							// 0x00225D78
+	Bool _bfme_shouldSkipClientFrame();
 	void stopHeadlessClients();								// 0x002260F7, called by AptLanLobby.
 	friend class AptLanLobby;
 };
