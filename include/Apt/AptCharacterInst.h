@@ -84,14 +84,18 @@ struct AptTextCharacterDefinition
     int field20;               // 
     float fontSize;            // 12 for a created field
     int field28;               // 
-    int field2C;               // 
-    int field30;               // 
+    int bMultiline;            // TextField.multiline
+    int bWordWrap;             // TextField.wordWrap
     const char *pDefaultText;  // 
     int field38;               // 
     int field3C;               // 
 };
 
 typedef char AptTextCharacterDefinitionSize[(sizeof(AptTextCharacterDefinition) == 0x40) ? 1 : -1];
+
+struct R4Word;
+// The gperf lookup of the TextField property names (autoSize, background, ...); the map names it Rva008ABF40.
+const R4Word *Rva008ABF40(const char *str, unsigned int len);
 
 struct AptTextInst
 {
@@ -108,10 +112,11 @@ struct AptTextInst
     EAStringC mVariable; // 0x1C: the bound variable name
     char *pText;    // the text buffer (the shared empty buffer is a char)
     int color;      // TextField.getTextFormat reports it when the field's own format has none
-    char reserved28[8];
-    int field30;    // -1 for a created field
-    unsigned int field34; // opaque black for a created field
-    char reserved38[4];
+    int maxScroll;  // the largest line TextField.scroll accepts
+    int scroll;     // the first visible line (TextField.scroll keeps it in 1..maxScroll)
+    unsigned int backgroundColor; // opaque, white (-1) for a created field
+    unsigned int borderColor;     // opaque, black for a created field
+    int autoSize;   // TextField.autoSize: 0 left (also "true"), 1 right, 2 center, 3 none (also "false")
     int align;      // set by TextField.setTextFormat, reported by getTextFormat
     char reserved40[4];
     int field44;    // 
@@ -123,5 +128,15 @@ struct AptTextInst
     struct AptTextFormatData *pFormat; // the field's own format state, made on first use by setTextFormat/getTextFormat
     int field6C;    // 0x6C
     char reserved70[4];
-    unsigned int field74; // flag bits (a created field sets bit 0 and clears bits 1 and 2)
+    // Flag bits (a created field sets bit 0 and clears bits 1 and 2); TextField's border, background and mouseWheelEnabled
+    // properties store bits 1, 2 and 3 as bit-fields.
+    union {
+        unsigned int field74;
+        struct {
+            unsigned int mFlag0 : 1;
+            unsigned int mbBorder : 1;
+            unsigned int mbBackground : 1;
+            unsigned int mbMouseWheelEnabled : 1;
+        };
+    };
 };

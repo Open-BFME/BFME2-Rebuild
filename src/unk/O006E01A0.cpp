@@ -8,7 +8,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x006E01A0 size=87 name=?rva006E01A0@BfmeAptValue006DCD20@@QBEH_N@Z evidence=?:placeholder tier=B hypothesis:name:invented
-int AptValue::rva006E01A0(bool bUndefOK) const
+bool AptValue::rva006E01A0(bool bUndefOK) const
 {
     if (!(this != 0)) {
         g_bfmeAptAssertAtE17734("this", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptCIH.h", 0xab);
