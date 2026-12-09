@@ -9,7 +9,7 @@ import tempfile
 
 from common import HEX40, PIN, REPO, REPO_ID, digest, policy, read, write
 from gitrepo import Git, GitFailure, Refusal, safe_path
-from intake import affected, blob, tu
+from intake import MAX_AFFECTED, affected, blob, tu
 from pool_compare import projection
 from pool_protocol import compiler_source_problem, encode
 
@@ -17,7 +17,7 @@ QUEUE_REF = re.compile(r"^refs/heads/gh-readonly-queue/main/[A-Za-z0-9._-]+$")
 MAX_CHANGED = 60
 MAX_FILE_BYTES = 1024 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
-MAX_AFFECTED_TUS = 192
+MAX_AFFECTED_TUS = MAX_AFFECTED
 SHARD_SIZE = 8
 
 

@@ -196,11 +196,36 @@ class MergeQueuePlanTests(unittest.TestCase):
             self.assertEqual(outputs["has_shards"], "no")
             self.assertEqual(outputs["shards"], "[]")
 
+    def test_plans_wide_merge_group_between_193_and_512_tus(self):
+        for n_tus, expected_shards in ((200, 25), (512, 64)):
+            with self.subTest(n_tus=n_tus), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                base_files = {"include/Big.h": "int big();\n"}
+                for i in range(n_tus):
+                    base_files[f"src/U{i:03d}.cpp"] = f'#include "Big.h"\nint u{i}() {{ return 0; }}\n'
+                    base_files[f"expected/U{i:03d}.cpp.json"] = "{}\n"
+                work, remote, base_sha = make_repo(root, base_files)
+                head_sha = commit_queue(work, remote, {"include/Big.h": "int big(); // change\n"})
+                out = root / "plans"
+                env = mq_env(root, base_sha, head_sha)
+                env["BFME_MQ_SHARD_SIZE"] = "4"
+                manifest = mq_plan.plan_merge_group(out, env=env, repo_dir=remote, remote=str(remote))
+                self.assertEqual(manifest["status"], "planned")
+                self.assertEqual(manifest["total_tus"], n_tus)
+                self.assertEqual(len(manifest["shards"]), expected_shards)
+                self.assertLessEqual(len(manifest["shards"]), 64)
+                seen = []
+                for idx in manifest["shards"]:
+                    plan = common.read(out / f"shard-{idx}/plan.json")
+                    self.assertLessEqual(len(plan["request_paths"]), mq_plan.SHARD_SIZE)
+                    seen.extend(plan["request_paths"])
+                self.assertEqual(sorted(seen), [f"src/U{i:03d}.cpp" for i in range(n_tus)])
+
     def test_refuses_too_many_affected_tus(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             base_files = {"include/Big.h": "int big();\n"}
-            for i in range(193):
+            for i in range(intake.MAX_AFFECTED + 1):
                 base_files[f"src/U{i:03d}.cpp"] = f'#include "Big.h"\nint u{i}() {{ return 0; }}\n'
                 base_files[f"expected/U{i:03d}.cpp.json"] = "{}\n"
             work, remote, base_sha = make_repo(root, base_files)
@@ -209,7 +234,7 @@ class MergeQueuePlanTests(unittest.TestCase):
             env = mq_env(root, base_sha, head_sha)
             manifest = mq_plan.plan_merge_group(out, env=env, repo_dir=remote, remote=str(remote))
             self.assertEqual(manifest["status"], "refused")
-            self.assertIn(">192", manifest["reason"])
+            self.assertIn(f">{intake.MAX_AFFECTED}", manifest["reason"])
             self.assertEqual(read_outputs(env["GITHUB_OUTPUT"])["has_shards"], "no")
 
     def test_g1_defense_in_depth_refusals(self):
