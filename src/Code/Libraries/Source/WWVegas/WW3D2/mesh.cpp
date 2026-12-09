@@ -24,6 +24,10 @@
 static unsigned int MeshDebugIdCount = 0;
 
 // FUNCTION: BFME2 0x00149540 size=43 name=?bfmeGoAUZA@BfmeThingAUZA@@QBE?AUBfmeHandleUZA@@HH@Z evidence=N:ledger tier=B hypothesis:K
+TextureAsset MeshModelClass::Get_Single_Texture(int pass, int stage) const
+{
+	return CurMatDesc->Get_Single_Texture(pass, stage);
+}
 
 // FUNCTION: BFME2 0x00149570 size=10 name=?Rva00149570Set@@YAXH@Z evidence=?:placeholder tier=B hypothesis:K
 

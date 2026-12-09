@@ -76,6 +76,7 @@ public:
 	VertexMaterialClass *Peek_Single_Material(int pass = 0) const { return CurMatDesc->Peek_Single_Material(pass); }
 	void Set_Single_Material(VertexMaterialClass *vmat, int pass = 0) { CurMatDesc->Set_Single_Material(vmat, pass); }
 	void Set_Material(int vidx, VertexMaterialClass *vmat, int pass = 0) { CurMatDesc->Set_Material(vidx, vmat, pass); }
+	TextureAsset Get_Single_Texture(int pass = 0, int stage = 0) const;		// 0x00149540
 	void Set_Single_Texture(const TextureAsset &tex, int pass = 0, int stage = 0) { CurMatDesc->Set_Single_Texture(tex, pass, stage); }
 	void Set_Texture(int pidx, const TextureAsset &tex, int pass = 0, int stage = 0) { CurMatDesc->Set_Texture(pidx, tex, pass, stage); }
 	void Set_Single_Shader(ShaderClass shader, int pass = 0) { CurMatDesc->Set_Single_Shader(shader, pass); }
