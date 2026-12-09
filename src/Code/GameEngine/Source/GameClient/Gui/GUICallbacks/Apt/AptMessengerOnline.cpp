@@ -89,6 +89,18 @@ void AptMessenger::OnBttn_1(const char *)
 // FUNCTION: BFME2 0x005AEF6B size=428 name=??0AptMessengerOnline@@QAE@PAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AF117 size=24 name=?rva005AF117@AptMessenger@@UAEXXZ evidence=?:placeholder tier=A
+void AptMessengerOnline::vslot14()
+{
+	switch (g_Va00E046BC)
+	{
+	case 0:
+		rva005AEBD3();
+		break;
+	case 1:
+		UpdatePlayerTabButtons();
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x005AF12F size=2200 name=?ProcessGameSpyResponse@AptMessengerOnline@@SA_NPAX@Z evidence=N:ledger tier=A
 
