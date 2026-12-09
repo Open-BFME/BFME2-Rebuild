@@ -118,6 +118,9 @@ class W3DVolumetricShadowManager
 public:
 	void reset(void);
 
+protected:
+	void renderStencilShadows(void);
+
 private:
 	W3DVolumetricShadow *m_shadowList;
 	W3DVolumetricShadowRenderTask *m_dynamicShadowVolumesToRender;
