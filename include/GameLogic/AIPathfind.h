@@ -250,9 +250,15 @@ struct GroundPathPositionStruct			// cellCallback 0x002E7B29; AdjustGroundPathPo
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
 };
+// MoveAlliesAwayFromDestination's walk block (Zero Hour's MADStruct, without its pathfinder pointer and with
+// the destination).
 struct MADStruct				// cellCallback 0x002F3F7D; MoveAlliesAwayFromDestination 0x002F714B
 {
+	MADStruct *init(Object *obj, const Coord3D *dest, ObjectID ignoreID);	// fills the block and returns it for the walk
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Object *m_obj;					// +0x00 (Zero Hour's MADStruct::obj)
+	ObjectID m_ignoreID;				// +0x04 (Zero Hour's MADStruct::ignoreID: the object's AI ignored obstacle)
+	Coord3D m_dest;					// +0x08
 };
 struct GroundCellsStruct			// cellCallback 0x002F4491; FindGroundPath 0x002F95F6
 {
@@ -261,6 +267,13 @@ struct GroundCellsStruct			// cellCallback 0x002F4491; FindGroundPath 0x002F95F6
 struct ExamineCellsStruct			// cellCallback 0x002F5925; the neighbour examination 0x002F83F5
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+};
+
+// AdjustToNearestGroundCell's spiral test: the cell at (x, y) exists and lies on the ground layer.
+struct NearestGroundCellTest
+{
+	Bool test(Int x, Int y);
+	Pathfinder *m_pathfinder;
 };
 
 // Pathfinder. SIZE 0x1D200: AI's ctor 0x002FEA85 allocates 0x1D200 before
@@ -312,6 +325,7 @@ public:
 	void SetBridgeStateRepaired(Int, Bool);	// 0x002e7205 N:ledger
 	Bool IsValidMovementTerrain(PathfindLayerEnum, const Locomotor *, const Coord3D *);	// 0x002e7296 N:ledger
 	void SetDebugPathPosition(const Coord3D *);	// 0x002e74b5 N:ledger
+	Locomotor *ChooseBestLocomotorForPosition(PathfindLayerEnum layer, LocomotorSet *locomotorSet, const Coord3D *pos);	// (Zero Hour's chooseBestLocomotorForPosition) the set's first locomotor that can enter the cell's type
 	Path *getDebugPath();	// (Zero Hour's name; folded): returns +0x58
 	const Coord3D *getDebugPathPosition();	// (Zero Hour's name; folded): the address of +0x4C
 	Bool IsPointOnRamp(const Coord3D *);	// 0x002e757d N:ledger
@@ -413,6 +427,10 @@ public:
 	static ICoord2D *worldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
 	ICoord2D worldToClampedCell(Bool centerInCell, const Coord3D *pos);	// worldToCell clamped to m_extent
 	PathfindCell *getClampedCell(PathfindLayerEnum layer, const Coord3D *pos);	// getCell at the clamped cell
+	ICoord2D worldToCellInExtent(Bool centerInCell, const Coord3D *pos);	// the cell under pos; x is -1 when it lies outside m_extent
+	ICoord2D worldToCellInExtentForObject(const Object *obj, const Coord3D *pos);	// the same, centred for the object's footprint
+	Int getOverlapUnits(Object *obj, Int *units);	// _GetOverlapUnits at the object's own position
+	Int getAdjacentUnits(Object *obj, Int *units);	// _GetAdjacentUnits at the object's own position
 	Bool validMovementPosition(const PathfindMoveCheck *check, PathfindCell *cell);	// 0x002E6DC4 (Zero Hour's role; the map files it under a placeholder class, but every caller passes the Pathfinder in ecx)
 
 	// Line walks (Zero Hour names; see the callback structs above). The
@@ -424,6 +442,12 @@ public:
 	Int iterateCellsAlongLine(const Coord3D *startWorld, const Coord3D *endWorld, PathfindLayerEnum layer, Callback *callback);
 	template <class Callback>
 	Int iterateCellsAlongLine(const ICoord2D *start, const ICoord2D *end, PathfindLayerEnum layer, Callback *callback);
+
+	// Spiral search (retail logs it as "IterateCircular1"): tests the centre, then square rings around it
+	// until maxCells cells were visited, keeping the passing cell nearest the centre; the test object's
+	// test(x, y) decides. Each instantiation calls its test out of line.
+	template <class Func>
+	Bool iterateCircular1(const ICoord2D *center, Int maxCells, ICoord2D *found, Func *func);
 
 protected:
 	virtual void loadPostProcess() {}			// Snapshot slot 1 (folded 0x000B3FD0)
