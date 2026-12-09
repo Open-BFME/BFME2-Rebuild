@@ -26,6 +26,8 @@ class MapObject
 	friend void bfmeWriteObjectsDataChunk(MapObject *objects, DataChunkOutput *output, MapObjectWriterFilter *filter);
 
 public:
+	enum { MO_SELECTED = 0x1, MO_LIGHT = 0x2, MO_WAYPOINT = 0x4, MO_SCORCH = 0x8 };
+
 	static MapObject **TheMapObjectListPtr;
 
 	enum Flag
@@ -40,6 +42,7 @@ public:
 	const AsciiString &getName() const { return m_objectName; }
 
 	Bool getFlag(Int flag) const { return (m_flags & flag) ? true : false; }
+	Bool isWaypoint() const { return (m_runtimeFlags & MO_WAYPOINT) != 0; }
 
 	const ThingTemplate *getThingTemplate(void) const;
 	void setLocation(const Coord3D *location);	// stores the position, then runs bfmeAfterEOC
