@@ -13,7 +13,9 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/UnicodeString.h"
 
+class ArmySummary;
 class DelayedEventModule;
+class Rva004E0632;
 class LivingWorldArmy;
 class LivingWorldMessage;
 struct LivingWorldMovieBeacon;
@@ -106,6 +108,8 @@ public:
 	void rva002B2A0A();
 	void GameLogic_tacticalBattleComplete();
 	void AutoMarkUnitsForUpgrades();
+	void MarkTroopForUpgrades(int entryID, LivingWorldArmy *army, const Rva004E0632 *upgrades);	// 0x002B3FD3
+	void CancelTroopUpgrades(int entryID, LivingWorldArmy *army);	// 0x002B4026
 	void rva002B2BEC(LivingWorldPlayer *player); // Shows the player's capital region
 	void rva002B3B66();
 	void rva002B3D0E();

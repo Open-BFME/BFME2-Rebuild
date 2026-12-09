@@ -10,6 +10,7 @@
 #include "Common/Snapshot.h"
 #include "GameLogic/LivingWorldTurnObserver.h"
 
+class ArmySummary;
 class LivingWorldArmyIcon;
 class LivingWorldRegion;
 class LivingWorldPlayer;
@@ -66,7 +67,11 @@ public:
 	unsigned char m_unk0x65[0x70 - 0x65];
 	Int m_iconValue;							// +0x70, 0x00318BC6 forwards changes to the icon
 	unsigned char m_unk0x74[0x78 - 0x74];
-	Int m_unk0x78;								// +0x78, passed to 0x0023D007 by removeArmy
+	union
+	{
+		Int m_unk0x78;							// +0x78, passed to 0x0023D007 by removeArmy (the map spells its argument int)
+		ArmySummary *m_summary;					// the same field: the army's summary, whose entries the troop rows look up
+	};
 	unsigned char m_unk0x7C[0x88 - 0x7C];
 	LivingWorldArmyIcon *m_icon;						// +0x88
 	LivingWorldRegion *m_region;						// +0x8C, cached by getRegion 0x00318C32

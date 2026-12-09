@@ -4,6 +4,7 @@
 #include "GameLogic/CarryoverUnit.h"
 
 class INI;
+class Rva004E0632;
 
 // 0x0040C351 builds CarryoverUnit at +0 and AptRefTarget at +0xAC.
 // The secondary deleting thunk 0x0040C5D3 adjusts this by -0xAC.
@@ -14,6 +15,8 @@ public:
 	ArmySummaryEntry();	// 0x0040C351
 	virtual ~ArmySummaryEntry();	// 0x0040C39E
 
+	void MarkForUpgrades(const Rva004E0632 *upgrades);	// 0x0040C430
+	void CancelUpgrades();	// 0x0040C45C
 	Bool getUnk0xC5() const;	// 0x0040C34A
 	Bool isEqual(const ArmySummaryEntry *other) const;	// 0x0040C3BB
 	Object *createObject(Player *player, Int value);	// 0x0040C495

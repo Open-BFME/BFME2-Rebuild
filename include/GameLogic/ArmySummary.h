@@ -15,7 +15,11 @@ class UnicodeString;
 UnicodeString GetArmySummaryName(ArmySummary *summary);
 
 // Native copies increment entry +0xB0 and release the +0xAC base.
-typedef AptRef<ArmySummaryEntry> ArmySummaryEntryRef;
+struct ArmySummaryEntryRef : public AptRef<ArmySummaryEntry>
+{
+	ArmySummaryEntryRef() {}
+	ArmySummaryEntryRef(ArmySummaryEntry *entry) : AptRef<ArmySummaryEntry>(entry) {}
+};
 
 // The listener registry at ArmySummary +0x04.
 class ArmySummaryListenerList
@@ -38,6 +42,7 @@ public:
 	ArmySummary &operator=(const ArmySummary &other);	// 0x0040EAED
 	virtual ~ArmySummary();
 	virtual const char *GetSnapshotName() const;
+	ArmySummaryEntryRef GetEntry(Int id);	// 0x0040CBD7
 
 	// The reinforcement and engagement timers (the names are the ledger's placeholders).
 	void rva0040C985(Int frame);			// 0x0040C985: start engaging at the frame, due after the reinforcement delay
