@@ -27,6 +27,8 @@ class W3DTaint;
 class W3DBibBuffer;
 class W3DPropBuffer;
 class W3DRoadBuffer;
+class W3DBridgeBuffer;
+class FrustumClass;
 class RefRenderObjListIterator;
 class Vector3;
 enum Scorches;
@@ -35,16 +37,17 @@ enum Scorches;
 
 // One scorch mark. Retail's xfer saves each ring slot through Xfer::operator==(Snapshot &),
 // so the slot starts with a Snapshot vptr.
-struct ScorchMark : public Snapshot
+class TScorch : public Snapshot
 {
+public:
 	Vector3 location;
 	Real radius;
-	Scorches scorchType;
+	Int scorchType;
 	Bool rendered;
 
 protected:
-	virtual void loadPostProcess();
-	virtual const char *GetSnapshotName() const;
+	virtual void loadPostProcess() {}
+	virtual const char *GetSnapshotName() const { return "TScorch"; }
 	virtual void xfer(Xfer *xfer);
 };
 
@@ -98,6 +101,7 @@ public:
 	Bool evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad);
 	void updateViewImpassableAreas(Bool partial, Int minX, Int maxX, Int minY, Int maxY);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
+	Bool getMaximumVisibleBox(const FrustumClass &frustum, AABoxClass *box, Bool ignoreMaxHeight);
 	void addTerrainBib(Vector3 corners[4], ObjectID id, Bool highlight);
 	void addTerrainBibDrawable(Vector3 corners[4], DrawableID id, Bool highlight);
 	void removeTerrainBib(ObjectID id);
@@ -120,7 +124,7 @@ public:
 	UnsignedByte m_unk0xCC[0xC];
 	Int m_unk0xD8;
 	Int m_unk0xDC;
-	ScorchMark m_scorches[MAX_SCORCH_MARKS];
+	TScorch m_scorches[MAX_SCORCH_MARKS];
 	Int m_numScorches;
 	Int m_scorchesInBuffer;
 	Int m_scorchRingHead;
@@ -151,13 +155,15 @@ public:
 	Snapshot *m_unk0x3860;
 	UnsignedByte m_unk0x3864[8];
 	W3DRoadBuffer *m_roadBuffer;
-	UnsignedByte m_unk0x3870[8];
+	W3DBridgeBuffer *m_bridgeBuffer;
+	UnsignedByte m_unk0x3874[4];
 	W3DShroud *m_shroud;
 	W3DTaint *m_taint;
 	Bool m_needFullUpdate;
 };
 
 typedef char BaseHeightMapSize[(sizeof(BaseHeightMapRenderObjClass) == 0x3884) ? 1 : -1];
+typedef char TScorchSize[(sizeof(TScorch) == 0x1C) ? 1 : -1];
 typedef char BaseHeightMapScorchCountOffset[(offsetof(BaseHeightMapRenderObjClass, m_scorchesInBuffer) == 0x3794) ? 1 : -1];
 typedef char BaseHeightMapUnk0xD8Offset[(offsetof(BaseHeightMapRenderObjClass, m_unk0xD8) == 0xD8) ? 1 : -1];
 typedef char BaseHeightMapUnk0xDCOffset[(offsetof(BaseHeightMapRenderObjClass, m_unk0xDC) == 0xDC) ? 1 : -1];
