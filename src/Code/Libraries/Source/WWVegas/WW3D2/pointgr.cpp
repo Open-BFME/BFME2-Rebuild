@@ -181,6 +181,29 @@ int PointGroupClass::Get_Polygon_Count()
 }
 
 // FUNCTION: BFME2 0x00179180 size=108 name=?prepare_shader@PointGroupClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void PointGroupClass::prepare_shader()
+{
+	Shader.ShaderBits &= ~ShaderClass::MASK_CULLMODE;
+
+	float opaque_white = 0.9961f;
+	bool default_white_opaque = (DefaultPointColor.X > opaque_white &&
+		DefaultPointColor.Y > opaque_white &&
+		DefaultPointColor.Z > opaque_white &&
+		DefaultPointAlpha > opaque_white);
+
+	if (!PointDiffuse && default_white_opaque && Texture.Has_Factory()) {
+		Shader.Set_Field(ShaderClass::MASK_PRIGRADIENT, ShaderClass::SHIFT_PRIGRADIENT, ShaderClass::GRADIENT_DISABLE);
+	} else {
+		unsigned long &shader_bits = Shader.ShaderBits;
+		shader_bits = (shader_bits & ~0x400u) | 0x1800u;
+	}
+
+	if (Texture.Has_Factory()) {
+		Shader.ShaderBits |= ShaderClass::MASK_TEXTURING;
+	} else {
+		Shader.ShaderBits &= ~ShaderClass::MASK_TEXTURING;
+	}
+}
 
 // FUNCTION: BFME2 0x00179950 size=194 name=?Fast_Cos@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:K
 

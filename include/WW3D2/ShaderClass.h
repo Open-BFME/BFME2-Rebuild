@@ -153,6 +153,7 @@ private:
 	friend class W3dUtilityClass;
 	friend class MeshMatDescClass;
 	friend class MeshModelClass;
+	friend class PointGroupClass;	// prepare_shader edits the bits in place
 	void Set_Field(unsigned long mask, unsigned int shift, unsigned int value)
 	{
 		ShaderBits &= ~mask;

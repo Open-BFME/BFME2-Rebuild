@@ -55,6 +55,7 @@ public:
 	unsigned char Get_Frame_Row_Column_Count_Log2();
 	void Set_Frame_Row_Column_Count_Log2(unsigned char frccl2);
 	int Get_Polygon_Count();
+	void prepare_shader();
 
 	void Set_Texture(const TextureAsset &texture);
 	TextureAsset Get_Texture() const;
