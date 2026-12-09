@@ -113,6 +113,7 @@ public:
     const UpgradeTemplate *findVeterancyUpgrade(VeterancyLevel) const;
     UpgradeTemplate *newUpgrade(const AsciiString &,bool);
     void linkUpgrade(UpgradeTemplate *);
+    bool canAffordUpgrade(Player *player, const UpgradeTemplate *upgrade, Object *object, bool reason); // 0x0026F11A: whether the player can pay for the upgrade
     const UpgradeTemplate *findFirstUpgradeInMask(const UpgradeMaskType *mask) const; // 0x0026F0F0 (first template whose m_maskIndex bit is set in the mask)
     void rva0026F93C(); // native post-load sub-upgrade resolution walk; reset26FBBC
     static void parseUpgradeDefinition(INI *);
