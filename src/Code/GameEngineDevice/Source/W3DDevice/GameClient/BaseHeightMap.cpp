@@ -30,6 +30,9 @@
 #include "Common/XferException.h"
 #include <stdlib.h>
 #include <math.h>
+#include "GameClient/W3DShaderManager.h"
+
+void bfmeSetProjectionDepthBias(float bias);
 // FUNCTION: BFME2 0x000664BE size=49 name=?Rva006C5BE0@@YANNH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000664EF size=5 name=?enable@Rva000664EFOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x000664F4 size=21 name=?rva000664F4@BaseHeightMap@@QAEXPBUGapQuad@@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-callers
@@ -564,8 +567,8 @@ void BaseHeightMapRenderObjClass::vslot137(Int value)
 {
 	m_unk0x37D4 = true;
 	m_scorchesInBuffer = 0;
-	m_unk0xD8 = 0;
-	m_unk0xDC = 0;
+	m_curNumScorchVertices = 0;
+	m_curNumScorchIndices = 0;
 	m_roadBuffer->updateLighting();
 }
 
@@ -711,6 +714,34 @@ bool PlaneClass::Compute_Intersection(const Vector3 &p0, const Vector3 &p1, floa
 // FUNCTION: BFME2 0x0006933D size=113 name=?rva0006933D@BaseHeightMapRenderObjClass@@UAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000693AE size=245 name=?drawScorches@BaseHeightMapRenderObjClass@@QAEXXZ evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::drawScorches(void)
+{
+	updateScorches();
+	if (m_curNumScorchIndices == 0 || Is_Hidden())
+		return;
+
+	ShaderClass shader = ShaderClass::_PresetAlphaShader;
+	if (DXWrapper::FogEnable)
+		shader.Enable_Fog("HardwareFog");
+	DXWrapper::Set_Shader(shader);
+	DXWrapper::Set_Index_Buffer(m_indexScorch, 0);
+	DXWrapper::Set_Vertex_Buffer(m_vertexScorch);
+	BFME2Set_Texture(0, m_scorchTexture);
+
+	// Lift the scorch decals off the terrain they share depth with.
+	bfmeSetProjectionDepthBias(1.0f);
+	DXWrapper::Apply_Render_State_Changes();
+
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+
+	DXWrapper::Draw_Triangles(0, m_curNumScorchIndices / 3, 0, m_curNumScorchVertices);
+	bfmeSetProjectionDepthBias(0.0f);
+}
 
 // FUNCTION: BFME2 0x00069AF5 size=215 name=?Get_Obj_Space_Bounding_Sphere@BaseHeightMapRenderObjClass@@UBEXAAVSphereClass@@@Z evidence=N:ledger tier=A
 void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const
