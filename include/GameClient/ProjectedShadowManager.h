@@ -37,7 +37,8 @@ public:
 	void setTimeOfDay(TimeOfDay tod);
 
 protected:
-	unsigned char m_unk00[8];
+	Bool m_isShadowScene;
+	UnsignedInt m_shadowColor;
 	UnsignedInt m_stencilShadowMask;
 	Vector3 m_lightPosWorld[1];		// one entry per light (the count is not read by the rows written)
 };
@@ -50,6 +51,8 @@ public:
 	Vector3 &getLightPosWorld(int lightIndex);	// &m_lightPosWorld[lightIndex]
 
 	UnsignedInt getStencilShadowMask() const { return m_stencilShadowMask; }
+	UnsignedInt getShadowColor() const { return m_shadowColor; }
+	void setShadowColor(UnsignedInt color) { m_shadowColor = color; }
 };
 extern W3DShadowManager *TheW3DShadowManager; // VA 0x00DE5DFC (W3DDebrisDraw dtor 0x000B1CE2 tests it)
 #endif
