@@ -243,6 +243,13 @@ struct HordeMeleeLinePassableStruct		// cellCallback 0x002ED15A; IsHordeMeleeLin
 struct ViewAttackBlockedStruct			// cellCallback 0x002F18D4; isAttackViewBlockedByObstacle 0x002F314A
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	const Object *obj;				// +0x00 (Zero Hour name) the attacker
+	const Object *victim;				// +0x04 (Zero Hour name)
+	const PathfindCell *victimCell;			// +0x08 (Zero Hour name)
+	Int skipCount;					// +0x0C (Zero Hour name) cells to pass before testing
+	Bool crossedWall;				// +0x10 set on the first wall-layer cell
+	Int wallCells;					// +0x14 wall-layer cells walked
+	Int groundCells;				// +0x18 cells off the walls since the last wall cell
 };
 struct segmentIntersectsStruct			// cellCallback 0x002F1BD5; the tall-building segment test 0x002F3392
 {
