@@ -111,6 +111,7 @@ public:
     const UpgradeTemplate *findUpgrade(const AsciiString &) const;
     const UpgradeTemplate *findUpgradeByMaskIndex(int maskIndex) const; // 0x0026EEA0: the template whose m_maskIndex (+0x38) is maskIndex
     const UpgradeTemplate *findVeterancyUpgrade(VeterancyLevel) const;
+    bool canAffordUpgrade(Player *player, const UpgradeTemplate *upgradeTemplate, Object *obj, bool displayReason) const;
     UpgradeTemplate *newUpgrade(const AsciiString &,bool);
     void linkUpgrade(UpgradeTemplate *);
     const UpgradeTemplate *findFirstUpgradeInMask(const UpgradeMaskType *mask) const; // 0x0026F0F0 (first template whose m_maskIndex bit is set in the mask)
