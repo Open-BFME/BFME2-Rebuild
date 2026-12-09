@@ -18,6 +18,11 @@
 #include "GameClient/Keyboard.h"
 #include "GameClient/KeyDefs.h"
 
+static inline GadgetComboBoxData *getComboBoxData(GameWindow *window)
+{
+	return static_cast<GadgetComboBoxData *>(window->winGetUserData());
+}
+
 // FUNCTION: BFME2 0x00322430 size=51 name=?GadgetTextEntrySetTextColor@@YAXPAVGameWindow@@H@Z evidence=N:ledger tier=B hypothesis:K
 void GadgetTextEntrySetTextColor(GameWindow *g, int color)
 {
@@ -82,7 +87,7 @@ void GadgetComboBoxSetColors(GameWindow *comboBox, int enabledColor, int enabled
 
 void GadgetComboBoxSetIsEditable(GameWindow *window, bool isEditable)
 {
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	GameWindow *editBox = GadgetComboBoxGetEditBox(window);
 	if (editBox)
 	{
@@ -100,7 +105,7 @@ void GadgetComboBoxSetValidationFlags(GameWindow *window, int flags)
 {
 	if (window)
 	{
-		GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+		GadgetComboBoxData *data = getComboBoxData(window);
 		if (data)
 		{
 			data->m_validationFlags |= flags;
@@ -118,7 +123,7 @@ void bfmeGoLD(BfmeKeyLC *key, unsigned int flags)
 	if (key == 0)
 		return;
 	GameWindow *window = (GameWindow *)key;
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	if (data == 0)
 		return;
 	data->m_validationFlags &= ~flags;
@@ -133,7 +138,7 @@ void GadgetComboBoxSetMaxChars(GameWindow *window, int maxChars)
 {
 	if (window)
 	{
-		GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+		GadgetComboBoxData *data = getComboBoxData(window);
 		data->m_maxChars = maxChars;
 		data->m_field->m_maxTextLen = (Short)maxChars;
 	}
@@ -143,7 +148,7 @@ void GadgetComboBoxSetMaxChars(GameWindow *window, int maxChars)
 
 void GadgetComboBoxSetMaxDisplay(GameWindow *window, int maxDisplay)
 {
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	data->m_maxDisplay = maxDisplay;
 }
 
@@ -211,7 +216,7 @@ void GadgetComboBoxSetEnabledTextColors(GameWindow *window, int color, int borde
 {
 	if (!window)
 		return;
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	if (data->m_listBox)
 		data->m_listBox->winSetEnabledTextColors(color, borderColor);
 	if (data->m_editBox)
@@ -222,7 +227,7 @@ void GadgetComboBoxSetEnabledTextColors(GameWindow *window, int color, int borde
 
 void GadgetComboBoxSetDisabledTextColors(GameWindow *window, int color, int borderColor)
 {
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	if (!window)
 		return;
 	if (data->m_listBox)
@@ -237,7 +242,7 @@ void GadgetComboBoxSetHiliteTextColors(GameWindow *window, int color, int border
 {
 	if (!window)
 		return;
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	if (data->m_listBox)
 		data->m_listBox->winSetHiliteTextColors(color, borderColor);
 	if (data->m_editBox)
@@ -250,7 +255,7 @@ void GadgetComboBoxSetIMECompositeTextColors(GameWindow *window, int color, int 
 {
 	if (!window)
 		return;
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	if (data->m_listBox)
 		data->m_listBox->winSetIMECompositeTextColors(color, borderColor);
 	if (data->m_editBox)
@@ -305,7 +310,7 @@ void *GadgetComboBoxGetItemData(GameWindow *window, int index)
 
 int GadgetComboBoxGetLength(GameWindow *window)
 {
-	GadgetComboBoxData *data = (GadgetComboBoxData *)window->winGetUserData();
+	GadgetComboBoxData *data = getComboBoxData(window);
 	if (data)
 		return data->m_length;
 	else
