@@ -8,6 +8,7 @@
 #include "Draft/W3DShrubBuffer.h"
 #include "GameLogic/PartitionManager.h"
 #include "WWMath/FloatToLong.h"
+#include "WW3D2/RenderObjClass.h"
 #include <math.h>
 
 #define REAL_TO_INT_FLOOR(x) (Float_To_Long(floorf(x)))
@@ -91,6 +92,38 @@ Bool W3DShrubBuffer::getShrubInfo(Int index, Vector3 *location, Real *radius, Co
 }
 
 // FUNCTION: BFME2 0x000E75F5 size=195 name=?rva000E75F5@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DShrubBuffer::finishMorph(Int index)
+{
+	if (index >= m_numShrubs)
+		return;
+	if (m_shrubs[index].shrubType < 0)
+		return;
+	if (m_shrubs[index].m_robj == 1) {
+		if (m_shrubs[index].m_fadeInRobj)
+			m_shrubs[index].shrubType = m_shrubs[index].m_unk0x8C;
+	} else {
+		m_shrubs[index].shrubType = m_shrubs[index].m_unk0x88;
+	}
+	if (m_shrubs[index].m_fadeOutRobj) {
+		m_shrubs[index].m_fadeOutRobj->Remove();
+		if (m_shrubs[index].m_fadeOutRobj) {
+			m_shrubs[index].m_fadeOutRobj->Release_Ref();
+			m_shrubs[index].m_fadeOutRobj = NULL;
+		}
+	}
+	if (m_shrubs[index].m_fadeInRobj) {
+		m_shrubs[index].m_fadeInRobj->Remove();
+		if (m_shrubs[index].m_fadeInRobj) {
+			m_shrubs[index].m_fadeInRobj->Release_Ref();
+			m_shrubs[index].m_fadeInRobj = NULL;
+		}
+	} else {
+		removeShrub(m_shrubs[index].id);
+	}
+	m_shrubs[index].m_robj = 0;
+	m_anythingChanged = true;
+}
+
 
 // FUNCTION: BFME2 0x000E76B8 size=99 name=?rva000E76B8@W3DShrubBuffer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -37,10 +37,12 @@ struct TShrub
 	SphereClass bounds;					// +0x48
 	Int id;							// +0x58
 	UnsignedByte m_unk0x5C[0x84 - 0x5C];
-	RenderObjClass *m_robj;					// +0x84
-	UnsignedByte m_unk0x88[0x90 - 0x88];
+	Int m_robj;						// +0x84 morph state
+	Int m_unk0x88;						// +0x88 shrub type once the morph ends without a model
+	Int m_unk0x8C;						// +0x8C shrub type once the morph ends with a model
 	UnsignedInt fadeCount;					// +0x90
-	UnsignedByte m_unk0x94[0x9C - 0x94];
+	RenderObjClass *m_fadeOutRobj;				// +0x94
+	RenderObjClass *m_fadeInRobj;				// +0x98
 	Int shroudStatus;					// +0x9C
 };
 
@@ -58,6 +60,7 @@ public:
   void notifyShroudChanged();
   void updateShrubFades();
   void updateShrubFade(Int index);
+  void finishMorph(Int index);
   void removeShrub(Int id);
   Bool getShrubInfo(Int index, Vector3 *location, Real *radius, Coord2D *extentLo, Coord2D *extentHi);
   Bool startMorphForShrub(UnsignedInt id, Int morphType);
