@@ -49,6 +49,7 @@ public:
 	~W3DShadowTextureManager();
 
 	void invalidateCachedLightPositions();
+	void freeAllTextures();
 
 private:
 	HashTableClass *m_texturePtrTable;
