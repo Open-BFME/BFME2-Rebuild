@@ -11,6 +11,10 @@ public:
 	Matrix4D(bool identity);
 
 	Matrix4D &SetIdentity();
+	Matrix4D &operator+=(const Matrix4D &rhs);
+	Matrix4D &operator-=(const Matrix4D &rhs);
+	Matrix4D &operator*=(float scalar);
+	Matrix4D &operator/=(float scalar);
 
 	float m[4][4];	// 0x00
 };
