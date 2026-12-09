@@ -149,6 +149,43 @@ void FireLogicSystem::ChangeCellToObjectFlammability(Int x, Int y, const ThingTe
 // FUNCTION: BFME2 0x0028641F size=199 name=?rva0028641F@FireLogicSystem@@QAEXIPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002864E6 size=310 name=?ChangeFuelInArea@FireLogicSystem@@QAEXPAMMHHHH_N@Z evidence=N:ledger tier=A
+void FireLogicSystem::ChangeFuelInArea(Real *pos, Real radius, Int fuel, Int burnLimit, Int field8, Int field12, Bool onlyBurning)
+{
+	if (radius <= 0.0f || fuel == 0)
+		return;
+	Int cx = Float_To_Long((float)floor(pos[0] * 0.1f + 0.5));
+	Int cy = Float_To_Long((float)floor(pos[1] * 0.1f + 0.5));
+	Int rad = Float_To_Long((float)ceil(radius * 0.1f));
+	Int y = rad;
+	Int distance = 0;
+	Int err = 2 - 2 * rad;
+	Int right = cx;
+	Int left = cx;
+	while (true)
+	{
+		if (err + y > 0)
+		{
+			if (y == 0 && rad == 1)
+			{
+				distance++;
+				right++;
+				left--;
+			}
+			rva00285DC5(left, right, cy + y, fuel, burnLimit, field8, field12, onlyBurning);
+			if (y == 0)
+				break;
+			rva00285DC5(left, right, cy - y, fuel, burnLimit, field8, field12, onlyBurning);
+			y--;
+			err += 1 - 2 * y;
+		}
+		if (distance <= err)
+			continue;
+		distance++;
+		right++;
+		left--;
+		err += 2 * distance + 1;
+	}
+}
 
 // FUNCTION: BFME2 0x0028661C size=17 name=?erase@Rva00286214@@QAEXURva002860CFIterator@@@Z evidence=?:placeholder tier=A
 

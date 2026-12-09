@@ -59,6 +59,8 @@ public:
 
 	void ChangeBurnRate(Int left, Int right, Int y, Int delta, Bool onlyBurning);
 	void ChangeBurnRate(const Coord3D *pos, const Coord3D *dir, Real threshold, Int left, Int right, Int y, Int delta, Bool onlyBurning);
+	void ChangeFuelInArea(Real *pos, Real radius, Int fuel, Int burnLimit, Int field8, Int field12, Bool onlyBurning);
+	void rva00285DC5(Int left, Int right, Int y, Int fuel, Int burnLimit, Int field8, Int field12, Bool onlyBurning);
 	void ChangeBurnRateInArea(const Coord3D *pos, Real radius, Int delta, Bool onlyBurning);
 	void ChangeBurnRateInArea(const Coord3D *pos, Real radius, const Coord3D *dir, Real threshold, Int delta, Bool onlyBurning);
 
