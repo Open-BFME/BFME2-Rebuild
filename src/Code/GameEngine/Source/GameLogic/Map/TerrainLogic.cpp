@@ -230,6 +230,10 @@ Int TerrainLogic::getPartitionBucket(Real *pos)
 // FUNCTION: BFME2 0x0027D3CB size=14 name=?rva0027D3CB@Rva0027D3CB@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027D3D9 size=50 name=?rva0027D3D9@TerrainLogic@@QAEXPBVThingTemplate@@PBVCoord3D@@PBVMatrix3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void TerrainLogic::rva0027D3D9(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale)
+{
+	TheTerrainVisual->addProp(tmpl, pos, mtx->Get_Z_Rotation(), scale);
+}
 
 // FUNCTION: BFME2 0x0027D40B size=60 name=?isBridgeRepaired@TerrainLogic@@QAE_NPBVObject@@@Z evidence=N:ledger tier=A
 Bool TerrainLogic::isBridgeRepaired(const Object *bridge)
