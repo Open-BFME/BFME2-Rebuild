@@ -8,6 +8,7 @@
 // Hypothesis rules: hypothesis:cohesion, hypothesis:padding
 #include "Common/AsciiString.h"
 #include "Common/File.h"
+#include "Common/FileSystem.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "Common/GameLOD.h"
@@ -369,6 +370,13 @@ const char *MilesAudioManager::name() const
 }
 
 // FUNCTION: BFME2 0x000518B8 size=40 name=?streamingFileOpen@@YGIPBDPAI@Z evidence=N:ledger tier=A
+// Miles stream open callback: the opened File becomes the Miles file handle.
+unsigned int __stdcall streamingFileOpen(const char *fileName, unsigned int *fileHandle)
+{
+	File *file = TheFileSystem->openFile(fileName, File::READ | File::BINARY | File::STREAMING);
+	*fileHandle = (unsigned int)file;
+	return file != NULL;
+}
 
 // FUNCTION: BFME2 0x000518E0 size=12 name=?Rva000518E0Thunk@@YGXPAX@Z evidence=?:placeholder tier=A
 void W3DShadowManager::removeShadow(Shadow *shadow)
