@@ -229,6 +229,7 @@ public:
  DrawableAudioEvent rva00274CD8(const AsciiString &);
  Bool isDrawableEffectivelyHidden() const; // 0x00270260
  void drawIconUI();
+ void drawVeterancy(Bool evil, Int level);				// the rank marks above the health box: a large mark per five levels, a dot per level left
  void draw(View *view);
  ClientUpdateModule *findClientUpdateModule(NameKeyType key); // 0x0027449C (the client update module with that name key, or NULL)
  void rva002791E7(const ModelConditionFlags &flags, UnsignedInt a, UnsignedInt b);	// 0x002791E7 (Object::rva0028AE6D hands it the object's conditions, 0, 0)

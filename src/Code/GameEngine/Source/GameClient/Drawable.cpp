@@ -37,6 +37,9 @@
 #include "Common/Xfer.h"
 #include "WWMath/wwmath.h"
 #include "Lib/trig.h"
+#include "GameClient/Display.h"
+#include "GameClient/View.h"
+#include "GameClient/Image.h"
 #include <string.h>
 #include "GameClient/DrawableLocoInfo.h"
 #include "GameLogic/Object/Locomotor.h"
@@ -289,6 +292,11 @@ void Drawable::calcPhysicsXformTreads(const Locomotor *locomotor, PhysicsXformIn
 // FUNCTION: BFME2 0x00270BA8 size=49 name=?rva00270BA8@Rva00270BA8@@QAEPAVRva00270025@@XZ evidence=?:placeholder tier=A
 
 extern Real SECONDS_PER_CLIENTFRAME_REAL;	// GameCommon.cpp
+
+// The rank marks drawVeterancy draws, loaded by name with the other static images: the
+// good side's "Good_Vet" and "Good_Vet_Dot", the evil side's "Evil_Vet" and "Evil_Vet_Dot".
+static const Image *s_goodVeterancyImages[2];
+static const Image *s_evilVeterancyImages[2];
 
 // The health bar's colour bands, one colour per row of the bar: the four-row bar fades from red
 // through amber to green, the three-row bar likewise with its own colours.
@@ -1991,6 +1999,58 @@ void Drawable::rva002775C9(Coord3D *pos)
 // FUNCTION: BFME2 0x00277C42 size=370 name=?rva00277C42@Rva00277C42Host@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00277DB4 size=688 name=?drawVeterancy@Drawable@@QAEX_NH@Z evidence=N:ledger tier=A
+void Drawable::drawVeterancy(Bool evil, Int level)
+{
+	if (level <= 0)
+		return;
+	Real scaleX = TheDisplay->getWidth() / 1024.0f;
+	scaleX *= 0.5f;
+	Real scaleY = TheDisplay->getHeight() / 768.0f;
+	scaleY *= 0.5f;
+	Real zoom = 1.0f / TheTacticalView->getZoom();
+	scaleX *= zoom;
+	scaleY *= zoom;
+	Real spacingY = scaleY * 2.0f;
+	Real spacingX = scaleX * 2.0f;
+	Coord3D pos;
+	ICoord2D screen;
+	rva002775C9(&pos);
+	if (TheTacticalView->worldToScreenTriReturn(&pos, &screen) != 0)
+		return;
+	Coord2D anchor;
+	anchor.x = screen.x;
+	anchor.y = screen.y;
+	anchor.y -= 7.0f;
+	const Image **images = evil ? s_evilVeterancyImages : s_goodVeterancyImages;
+	Int numMarks = level / 5;
+	Int numDots = level % 5;
+	Real dotHeight = images[1]->getImageHeight() * scaleY;
+	anchor.y -= dotHeight;
+	if (numDots > 0)
+	{
+		Real dotWidth = images[1]->getImageWidth() * scaleX;
+		Real width = numDots * dotWidth + (numDots - 1) * spacingX;
+		Real x = anchor.x - width * 0.5f;
+		do
+		{
+			TheDisplay->drawImage(images[1], x, anchor.y, x + dotWidth, anchor.y + dotHeight);
+			x += dotWidth + spacingX;
+		} while (--numDots > 0);
+	}
+	if (numMarks > 0)
+	{
+		Real markHeight = images[0]->getImageHeight() * scaleY;
+		anchor.y -= markHeight + spacingY;
+		Real markWidth = images[0]->getImageWidth() * scaleX;
+		Real width = numMarks * markWidth + (numMarks - 1) * spacingX;
+		Real x = anchor.x - width * 0.5f;
+		do
+		{
+			TheDisplay->drawImage(images[0], x, anchor.y, x + markWidth, anchor.y + markHeight);
+			x += markWidth + spacingX;
+		} while (--numMarks > 0);
+	}
+}
 
 // FUNCTION: BFME2 0x00278064 size=300 name=?setCaptionText@Drawable@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=A
 
