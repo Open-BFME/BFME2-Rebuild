@@ -5,13 +5,56 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/SkirmishAI/AIBuildableStructure.h"
+#include "Common/BuildAssistant.h"
+#include "Common/Player.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x00573A35 size=102 name=?Rva00573A35@Rva00573B23@@UAEXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00573B5E size=258 name=?rva00573B5E@AIBuildableStructure@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00573C7C size=127 name=?build@AIBuildableStructure@@UAE_NPAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool AIBuildableStructure::build(Player *player)
+{
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+	AIUpdateInterface *ai = builder->getAI();
+	Object *structure = ai->construct(tmpl, &getLocation(), vslot17(), player, false, 0);
+	if (structure)
+	{
+		m_unk0x24 = structure->getID();
+		return true;
+	}
+	failBuild((Int)player);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00573CFB size=210 name=?canMake@AIBuildableStructure@@UAEHPAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+Int AIBuildableStructure::canMake(Player *player)
+{
+	// Retail answers values past the CanMakeType entries known so far: 8 for an unusable
+	// builder, 9 when the placement search fails and 10 when the location is not legal.
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	if (!builder || !builder->getAI()->isIdle())
+		return 8;
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+	Int result = TheBuildAssistant->canMakeUnit(builder, tmpl, -1);
+	if (result == CANMAKE_OK)
+	{
+		if (rva00573B5E())
+			return 9;
+		tmpl = TheThingFactory->findTemplate(m_templateName);
+		if (TheBuildAssistant->isLocationLegalToBuild(&getLocation(), tmpl, vslot17(), 0x85, TheGameLogic->findObjectByID(m_unk0x08), player) != 0)
+			return 10;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x00573DCD size=77 name=?rva00573DCD@Rva00573B23@@QAEMH@Z evidence=?:placeholder tier=B hypothesis:K
 
