@@ -8,6 +8,8 @@
 #include "GameClient/AptMessenger.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GadgetListBox.h"
+#include "GameClient/GadgetTextEntry.h"
+#include "GameClient/GameWindowManager.h"
 #include "WWLib/systimer.h"
 
 static inline GadgetListBoxData *getListboxData(GameWindow *window)
@@ -106,6 +108,16 @@ bool ChatWindowsInGame::rva005AFD2E()
 }
 
 // FUNCTION: BFME2 0x005AFD43 size=70 name=?rva005AFD43@ChatWindowsInGame@@QAEXPAVGameWindow@@ABVUnicodeString@@@Z evidence=X:map request (standalone ca6e45a3dd) tier=B hypothesis:mm1-contiguity-pointers-mixed
+void ChatWindowsInGame::rva005AFD43(GameWindow *entry, const UnicodeString &text)
+{
+	m_tabButton = entry;
+	if (entry)
+	{
+		TheWindowManager->winSetFocus(entry);
+		GadgetTextEntrySetMaxChars(m_tabButton, 110);
+		GadgetTextEntrySetText(m_tabButton, text);
+	}
+}
 
 // FUNCTION: BFME2 0x005AFD89 size=60 name=?rva005AFD89@Rva005AFE3F@@UAEXHPBURva005AFD89Param@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 void ChatWindowsInGame::vslot00(int tab, const ChatWindowsInGameParam *param)
