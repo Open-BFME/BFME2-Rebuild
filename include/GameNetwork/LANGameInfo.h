@@ -25,6 +25,8 @@ public:
 	// The destructor is implicit and virtual (retail's 0x00447B0E releases m_serial, runs ~LANPlayer 0x00447ACA on m_user and ~GameSlot 0x002294FD
 	// without storing a vtable, which is how MSVC 7.1 compiles an implicit destructor); slot 0 is its deleting copy 0x0044818B.
 	Bool isLocalPlayer() const;
+	UnsignedInt getLastHeard() const;						// 0x004476E0 (the map holds it as get on a placeholder class)
+	Bool isPlayer(const LANPlayer *player) const;			// 0x004476E7 (a human slot whose address is the player's; the map holds it as matchesPeerAddress on a placeholder class)
 	Bool isPlayer(UnicodeString userName) const;				// 0x004481A7 (the map holds it as isPlayer on a placeholder class: GameSlot::isPlayer(UnicodeString) with the compare's operands swapped)
 	LANPlayer *getUser();									// 0x004479B1 (Zero Hour's LANGameSlot::getUser: fills m_user from the slot and returns it for a human slot; the map holds it as rva004479B1 on GameSlot)
 	LANGameSlot &operator=(const LANGameSlot &that);		// 0x00447B58 (the map holds it as rva00447B58 on a placeholder class)
