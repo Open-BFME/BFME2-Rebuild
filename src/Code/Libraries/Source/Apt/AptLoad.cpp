@@ -350,6 +350,10 @@ int AptFile::contains(AptFileKey key)
 }
 
 // FUNCTION: BFME2 0x006D0770 size=27 name=?bfmeGet@Gen_00895650@@QBE?AVBfmeHolderDB@@XZ evidence=N:ledger tier=A
+AptFileKey AptSharedRef::get() const
+{
+    return AptFileKey(mpBlock);
+}
 
 // FUNCTION: BFME2 0x006D07E0 size=123 name=?find@Rva006D07E0List@@QAE?AURva006D07E0Iterator@@VRva006D07E0Key@@@Z evidence=?:placeholder tier=A
 AptKeyIterator AptKeyList::find(AptFileKey key)

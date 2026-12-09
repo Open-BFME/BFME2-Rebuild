@@ -285,6 +285,7 @@ struct AptSharedRef
     int reserved0;
     AptSharedBlock *mpBlock; // 0x4
     void release(); // 0x006D0F20
+    AptFileKey get() const; // 0x006D0770: the held block, counted
 };
 // The 0x10-byte handle AptDestroyShared (0x006D1210) tears down: a shared reference at +0 and 8 bytes of payload; from the DOGMA pool.
 struct AptSharedRef16
