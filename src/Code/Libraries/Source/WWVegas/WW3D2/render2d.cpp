@@ -155,6 +155,22 @@ void Render2DClass::Clear_Stencil_Mask()
 }
 
 // FUNCTION: BFME2 0x00118B50 size=68 name=?Rva00118B50@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Disable_Mask()
+{
+	if (DXWrapper::Has_Stencil()) {
+		s_depthCompare = ShaderClass::PASS_ALWAYS;
+		s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+	} else {
+		s_depthCompare = ShaderClass::PASS_ALWAYS;
+		s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+		ZValue = 0.0f;
+	}
+	s_stencilMode = 0;
+	s_alphaTest = 0;
+	s_depthWrite = 0;
+}
 
 // FUNCTION: BFME2 0x00118BA0 size=118 name=?Rva00118BA0@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
 
