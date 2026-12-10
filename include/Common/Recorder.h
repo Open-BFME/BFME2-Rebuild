@@ -32,7 +32,7 @@ struct BFME2WideStringRef
 	int copyPayloadTo(unsigned short *dst) const;
 };
 
-class AsciiStringPlusString
+struct AsciiStringPlusString
 {
 public:
 	int length() const;
