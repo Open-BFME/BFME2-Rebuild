@@ -14,6 +14,7 @@
 #include "GameClient/Image.h"
 #include "GameClient/View.h"
 #include "WW3D2/DX8DeviceLock.h"
+#include "WW3D2/dxwrapper.h"
 // FUNCTION: BFME2 0x0004D729 size=43 name=?rva0004D729@Rva0004D729@@QAEPAV1@PAXPAPAXPAHHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0004D75B size=19 name=?clear@BfmeResetTextureRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
 void BfmeResetTextureRef::clear()
@@ -34,6 +35,17 @@ Int modulateRadarColor(Int color, Int tint)
 	return GameMakeColor(red * tintRed / 255, green * tintGreen / 255, blue * tintBlue / 255, alpha * tintAlpha / 255);
 }
 // FUNCTION: BFME2 0x0004D803 size=50 name=?findFormat@@YA?AW4WW3DFormat@@QBW41@@Z evidence=N:ledger tier=B hypothesis:K
+static WW3DFormat findFormat(const WW3DFormat formats[])
+{
+	const DX8Caps *caps = DXWrapper::Get_Current_Caps();
+	for (Int i = 0; formats[i] != WW3D_FORMAT_UNKNOWN; ++i)
+	{
+		if (caps->Support_Texture_Format(formats[i]))
+			return formats[i];
+	}
+
+	return WW3D_FORMAT_UNKNOWN;
+}
 
 // FUNCTION: BFME2 0x0004D835 size=32 name=?Rva0004D835PingName@@YAPBDH@Z evidence=?:placeholder tier=B hypothesis:K
 const char *getRadarPingName(Int event)
@@ -56,6 +68,40 @@ const char *getRadarPingName(Int event)
 }
 
 // FUNCTION: BFME2 0x0004D855 size=136 name=?initializeTextureFormats@W3DRadar@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRadar::initializeTextureFormats()
+{
+	const WW3DFormat terrainFormats[] =
+	{
+		WW3D_FORMAT_R8G8B8,
+		WW3D_FORMAT_X8R8G8B8,
+		WW3D_FORMAT_R5G6B5,
+		WW3D_FORMAT_X1R5G5B5,
+		WW3D_FORMAT_UNKNOWN
+	};
+	const WW3DFormat overlayFormats[] =
+	{
+		WW3D_FORMAT_A8R8G8B8,
+		WW3D_FORMAT_A4R4G4B4,
+		WW3D_FORMAT_UNKNOWN
+	};
+	const WW3DFormat shroudFormats[] =
+	{
+		WW3D_FORMAT_A8R8G8B8,
+		WW3D_FORMAT_A4R4G4B4,
+		WW3D_FORMAT_UNKNOWN
+	};
+	const WW3DFormat borderShroudFormats[] =
+	{
+		WW3D_FORMAT_A8R8G8B8,
+		WW3D_FORMAT_A4R4G4B4,
+		WW3D_FORMAT_UNKNOWN
+	};
+
+	m_terrainTextureFormat = findFormat(terrainFormats);
+	m_overlayTextureFormat = findFormat(overlayFormats);
+	m_shroudTextureFormat = findFormat(shroudFormats);
+	m_borderShroudTextureFormat = findFormat(borderShroudFormats);
+}
 
 // FUNCTION: BFME2 0x0004D8DD size=217 name=?deleteResources@W3DRadar@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DRadar::deleteResources()

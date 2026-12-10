@@ -57,6 +57,7 @@ public:
 	void reconstructViewBox();
 
 protected:
+	void initializeTextureFormats();
 	void buildTerrainTexture(TerrainLogic *terrain);	// 0x0004FAFF
 
 
