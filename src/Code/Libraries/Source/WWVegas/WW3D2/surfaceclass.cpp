@@ -3,6 +3,8 @@
 #include <d3d9.h>
 #include <string.h>
 #include "WW3D2/SurfaceClass.h"
+#include "WW3D2/DXT1ColorBlock.h"
+#include "WW3D2/W3DRadarResetSurface.h"
 
 void Log_DX8_ErrorCode(unsigned result);
 
@@ -68,6 +70,62 @@ void SurfaceClass::Get_Description(SurfaceDescription &description)
 
 // FUNCTION: BFME2 0x00116780 size=396 name=?clear@W3DRadarResetSurface@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:Z
 
+void W3DRadarResetSurface::clear(bool white)
+{
+	if (!Peek_Surface())
+		return;
+
+	SurfaceDescription desc;
+	Get_Description(desc);
+	unsigned size = PixelSize(desc) * desc.Width;
+	D3DLOCKED_RECT lock;
+	memset(&lock, 0, sizeof(lock));
+	HRESULT result = Peek_Surface()->LockRect(&lock, 0, 0);
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+
+	unsigned char *bits = static_cast<unsigned char *>(lock.pBits);
+	unsigned fill = white ? 255 : 0;
+	if (size == 0 && (desc.Format == D3DFMT_DXT1 || desc.Format == D3DFMT_DXT2
+		|| desc.Format == D3DFMT_DXT3 || desc.Format == D3DFMT_DXT4 || desc.Format == D3DFMT_DXT5)) {
+		size = lock.Pitch;
+		desc.Height >>= 2;
+		if (white) {
+			unsigned count = size >> 3;
+			DXT1ColorBlock packed;
+			unsigned short opaque = static_cast<unsigned short>(fill);
+			opaque |= 255;
+			packed.Colors[0] = static_cast<unsigned char>(opaque);
+			packed.Colors[1] = 254;
+			packed.Colors[2] = static_cast<unsigned char>(opaque);
+			packed.Colors[3] = static_cast<unsigned char>(opaque);
+			packed.Indices[0] = 85;
+			packed.Indices[1] = 85;
+			packed.Indices[2] = 85;
+			packed.Indices[3] = 85;
+			for (unsigned i = 0; i < desc.Height; ++i) {
+				unsigned char *row = bits;
+				for (int j = 0; j < static_cast<int>(count); ++j) {
+					memcpy(row, &packed, sizeof(packed));
+					row += 8;
+				}
+				bits += lock.Pitch;
+			}
+			result = Peek_Surface()->UnlockRect();
+			if (result != D3D_OK)
+				Log_DX8_ErrorCode(result);
+			return;
+		}
+	}
+	for (unsigned i = 0; i < desc.Height; ++i) {
+		memset(bits, fill, size);
+		bits += lock.Pitch;
+	}
+	result = Peek_Surface()->UnlockRect();
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+}
+
 // FUNCTION: BFME2 0x00116910 size=119 name=?GetSurfaceMemoryUsage@SurfaceClass@@QBEIXZ evidence=N:ledger tier=B hypothesis:Z
 unsigned SurfaceClass::GetSurfaceMemoryUsage() const
 {
@@ -92,6 +150,81 @@ unsigned SurfaceClass::GetSurfaceMemoryUsage() const
 }
 
 // FUNCTION: BFME2 0x00116990 size=662 name=?TintSurface@SurfaceClass@@QAEXMMM@Z evidence=N:ledger tier=B hypothesis:Z
+void SurfaceClass::TintSurface(float red, float green, float blue)
+{
+	if (!m_surface)
+		return;
+
+	SurfaceDescription sd;
+	Get_Description(sd);
+	unsigned size = PixelSize(sd);
+	D3DLOCKED_RECT lock;
+	memset(&lock, 0, sizeof(lock));
+	HRESULT result = m_surface->LockRect(&lock, 0, 0);
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+
+	D3DLOCKED_RECT row;
+	row.pBits = lock.pBits;
+	if (sd.Format == D3DFMT_DXT1 || sd.Format == D3DFMT_DXT2 || sd.Format == D3DFMT_DXT3
+		|| sd.Format == D3DFMT_DXT4 || sd.Format == D3DFMT_DXT5) {
+		sd.Height >>= 2;
+		sd.Width = static_cast<unsigned>(lock.Pitch) >> 3;
+		int width = sd.Width;
+		unsigned height = sd.Height;
+		for (unsigned y = height; y > 0; --y) {
+			for (int x = 0; x < width; ++x) {
+				if (sd.Format == D3DFMT_DXT1 || (x & 1)) {
+					short *pixel = static_cast<short *>(row.pBits) + x * 4;
+					short c = pixel[0];
+					{
+						int r = static_cast<unsigned short>(c) >> 11;
+						int g = (c >> 5) & 63;
+						int b = c & 31;
+						r = static_cast<int>(r * red);
+						g = static_cast<int>(g * green);
+						b = static_cast<int>(b * blue);
+						pixel[0] = static_cast<short>((r * 64 + g) * 32 + b);
+					}
+
+					c = pixel[1];
+					{
+						int r = static_cast<unsigned short>(c) >> 11;
+						int g = (c >> 5) & 63;
+						int b = c & 31;
+						r = static_cast<int>(r * red);
+						g = static_cast<int>(g * green);
+						b = static_cast<int>(b * blue);
+						pixel[1] = static_cast<short>((r * 64 + g) * 32 + b);
+					}
+				}
+			}
+			row.pBits = static_cast<unsigned char *>(row.pBits) + lock.Pitch;
+		}
+	} else if (size == 4 && (sd.Format == D3DFMT_A8R8G8B8 || sd.Format == D3DFMT_X8R8G8B8)) {
+		for (unsigned y = sd.Height; y > 0; --y) {
+			for (unsigned x = 0; x < sd.Width; ++x) {
+				int *pixel = static_cast<int *>(row.pBits);
+				int c = pixel[x];
+				int r = (c >> 16) & 255;
+				int g = (c >> 8) & 255;
+				int b = c & 255;
+				if (r < 127) r = 127;
+				if (g < 127) g = 127;
+				if (b < 127) b = 127;
+				r = static_cast<int>(r * red);
+				g = static_cast<int>(g * green);
+				b = static_cast<int>(b * blue);
+				pixel[x] = ((r * 256 + g) * 256 + b) + (c & 0xFF000000);
+			}
+			row.pBits = static_cast<unsigned char *>(row.pBits) + lock.Pitch;
+		}
+	}
+
+	result = m_surface->UnlockRect();
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+}
 
 // FUNCTION: BFME2 0x00116C30 size=210 name=?DrawPixel@SurfaceClass@@QAEXIII@Z evidence=N:ledger tier=B hypothesis:Z
 void SurfaceClass::DrawPixel(unsigned x, unsigned y, unsigned color)
