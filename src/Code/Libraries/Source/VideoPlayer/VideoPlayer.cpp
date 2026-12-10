@@ -97,6 +97,11 @@ const Video *VideoPlayer::getVideo(int index)
 // FUNCTION: BFME2 0x006894D0 size=14 name=?open@VideoPlayer@@UAEPAVVideoStreamInterface@@VAsciiString@@I@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00689580 size=114 name=?rva00689580@VideoPlayer@@QAEXAAVAsciiString@@@Z evidence=?:placeholder
+void VideoPlayer::rva00689580(AsciiString &path)
+{
+	if (m_movieName)
+		path.format("Data/%s/Movies/", m_movieName().str());
+}
 
 // FUNCTION: BFME2 0x00689750 size=45 name=?rva00689750CopyWalk@@YAPAUElem28@@PAU1@00@Z evidence=?:placeholder
 
