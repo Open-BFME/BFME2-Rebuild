@@ -144,4 +144,9 @@ void StrategicHUD::BattlePromptPlayerPageMovieClip::Impl::SwapHeroArmyPanels(int
 // FUNCTION: BFME2 0x0060052C size=77 name=?copyVirtualValue@Rva0060052C@@QAE?AVRva005F8F96@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00600579 size=82 name=?CreateArmyPanel@AbstractBattlePromptArmyPanelFactory@StrategicHUD@@QAE?AUTreeHintRef00217D4C@@HABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+TreeHintRef00217D4C StrategicHUD::AbstractBattlePromptArmyPanelFactory::CreateArmyPanel(int level, const AsciiString &name)
+{
+	TreeHintRef00217D4C panel = CreateArmyPanelMovieClip(level, name);
+	return panel;
+}
 
