@@ -615,6 +615,13 @@ void OpenContain::containSlot36()
 }
 
 // FUNCTION: BFME2 0x00463191 size=56 name=?onContaining@TransportContain@@UAEXPAVObject@@_N@Z evidence=N:ledger tier=A
+void TransportContain::onContaining(Object *obj, Bool)
+{
+	ContainmentListView view = getList();
+	const ContainmentList &objects = view.objects();
+	for (ContainmentList::const_iterator it = objects.begin(); it != objects.end(); ++it)
+		(*it)->defect(obj, false);
+}
 
 // FUNCTION: BFME2 0x004631C9 size=49 name=?rva004631C9@SlaughterHordeContain@@UAEXXZ evidence=?:placeholder tier=A
 void OpenContain::containSlot67()
