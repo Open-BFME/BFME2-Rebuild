@@ -40,7 +40,7 @@ public:
 // One bitmap's worth of terrain tiles; readTexClass fills these in.
 struct TXTextureClass
 {
-	char m_unrecovered00[4];
+	Int m_globalTextureClass;
 	Int m_firstTile;
 	Int m_numTiles;
 	char m_unrecovered0C[0x14 - 0x0C];
@@ -68,6 +68,7 @@ public:
 	void getUVForNdx(Int tileNdx, Real *minU, Real *minV, Real *maxU, Real *maxV, Bool fullTile);
 	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
 	AsciiString getTerrainNameAt(Real x, Real y);
+	Int rva000AC4C6(Int tileNdx);
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
