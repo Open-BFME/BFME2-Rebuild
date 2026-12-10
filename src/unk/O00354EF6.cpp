@@ -5,7 +5,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/Coord3D.h"
+
 // FUNCTION: BFME2 0x00354EB9 size=61 name=?Rva00354EB9@@YA_NPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-neighbour-callers
+Bool Rva00354EB9(const Coord3D *position, const Coord3D *destination)
+{
+	Real dx = position->x - destination->x;
+	Real dy = position->y - destination->y;
+	return dy * dy + dx * dx < 200.0f;
+}
+
 // FUNCTION: BFME2 0x00354EF6 size=6 name=?name@Rva00354EF6Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00354EFC size=410 name=?Rva00354EFCXfer@@YAPAVXfer@@PAV1@PAPAVGroupOrder@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
