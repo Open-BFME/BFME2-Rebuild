@@ -135,9 +135,9 @@ Object *CommandButtonHuntUpdate::scanClosestTarget()
 	PartitionFilterAlive aliveFilter;
 	PartitionFilterRelationship filterTeam(me, 1, false);
 	PartitionFilterSameMapStatus filterNotMe(me);
-	aliveFilter.link(&filterNotMe);
+	aliveFilter.And(filterNotMe);
 	if (!isCaptureBuilding)
-		aliveFilter.link(&filterTeam);
+		aliveFilter.And(filterTeam);
 
 	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(me->getPosition(), data->m_scanRange, 0, &aliveFilter, 1);
 
@@ -170,7 +170,7 @@ Object *CommandButtonHuntUpdate::scanClosestTarget()
 					{
 						PartitionFilterSamePlayer filterPlayer(me->getControllingPlayer());
 						mine = ThePartitionManager->getClosestObject(other->getPosition(), range, 1,
-							PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_MINE), KINDOFMASK_NONE).link(&filterPlayer));
+							&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_MINE), KINDOFMASK_NONE).And(filterPlayer));
 					}
 					if (mine)
 						continue;
