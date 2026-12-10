@@ -1,6 +1,7 @@
 // cl: /O1 /G7 /arch:SSE
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WWMath/Matrix3x3.h"
+#include "WWMath/Matrix3.h"
 #include "GameClient/LivingWorldVisual.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "Common/GlobalData.h"
@@ -27,10 +28,34 @@ void Matrix3x3::Rotate_Z(float s, float c) {
 }
 
 // FUNCTION: BFME2 0x003FBFF3 size=342 name=?rva003FBFF3@LivingWorldVisual@@QAEXABVMatrix3D@@@Z evidence=?:placeholder
+void LivingWorldVisual::rva003FBFF3(const Matrix3D &transform) {
+    if (m_renderObj) {
+        Matrix3 rotation(transform);
+        Matrix3D tm = m_renderObj->Get_Transform();
+        tm.Set_Rotation(rotation);
+        tm.Scale(m_renderObj->Get_ObjectScale());
+        m_renderObj->Set_Transform(tm);
+        if (m_pickbox)
+            m_pickbox->Set_Transform(tm);
+    }
+}
 
 // FUNCTION: BFME2 0x003FC149 size=328 name=?hand@U4Target0060C2C0@@QAEXPAX@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003FC291 size=339 name=?rva003FC291@LivingWorldVisual@@QAEXM@Z evidence=?:placeholder
+void LivingWorldVisual::rva003FC291(float scale) {
+    if (m_renderObj) {
+        m_unk7C = scale;
+        Matrix3D tm = m_renderObj->Get_Transform();
+        tm.Scale(scale / m_renderObj->Get_ObjectScale());
+        m_renderObj->Set_ObjectScale(scale);
+        m_renderObj->Set_Transform(tm);
+        if (m_pickbox) {
+            m_pickbox->Set_ObjectScale(scale);
+            m_pickbox->Set_Transform(tm);
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x003FC3E4 size=68 name=?rva003FC3E4@Rva003FC3E4@@QAEXXZ evidence=?:placeholder
 
