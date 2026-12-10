@@ -670,10 +670,10 @@ bool AptAnimationPoolData::HandleFocusButton(int event, int transition, void **o
         AptValue *result = g_aptNativeInterpreter.stack.At(0);
         if (result->isCIH(false)) {
             result->AddRef();
-            g_aptNativeInterpreter.stack.rva006FE920();
+            g_aptNativeInterpreter.stack.Pop();
             value = result;
         } else {
-            g_aptNativeInterpreter.stack.rva006FE920();
+            g_aptNativeInterpreter.stack.Pop();
             return true;
         }
     } else
