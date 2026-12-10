@@ -43,9 +43,29 @@ NameKeyType ThingStat::getSecondaryThingName(Int index) const
 }
 
 // FUNCTION: BFME2 0x0040A82D size=13 name=?get@Rva0040A82DDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Int AwardSystemManager::getAwardCount() const
+{
+	return m_awards.size();
+}
 // FUNCTION: BFME2 0x0040A83A size=37 name=?rva0040A83A@Rva0040A83A@@QAEPAURva0040A83AElement@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+ObjectAward *AwardSystemManager::getAward(UnsignedInt index)
+{
+	if (index < m_awards.size())
+		return &m_awards[index];
+	return 0;
+}
 // FUNCTION: BFME2 0x0040A85F size=13 name=?get@Rva0040A85FDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Int AwardSystemManager::getThingStatCount() const
+{
+	return m_thingStats.size();
+}
 // FUNCTION: BFME2 0x0040A86C size=37 name=?rva0040A86C@Rva0040A86C@@QAEPAURva0040A86CElement@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+ThingStat *AwardSystemManager::getThingStat(UnsignedInt index)
+{
+	if (index < m_thingStats.size())
+		return &m_thingStats[index];
+	return 0;
+}
 // FUNCTION: BFME2 0x0040A937 size=98 name=?Rva0040A937Equal@@YA_NPBVRva0040A7D5@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040A99A size=141 name=?rva0040A99A@Rva0040A99AElem@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040AA27 size=76 name=?rva0040AA27@CreateAHeroAward@@QBE_NPBVCreateAHeroHero@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
