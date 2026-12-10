@@ -1,9 +1,4 @@
-// DRAFT: LivingWorldSound from retail's field-parse table (VA 0x00C37938+0x0).
-// Offsets are compile-checked below; no function matches against it yet, so it stays
-// in Draft until one does. Types are what each entry's parse function stores; names are
-// the INI tokens.
-// SIZE not established: members reach 0x2C; Snapshot supplies the vptr, +0x4 is unresolved.
-// Unresolved members: m_sound (+0x14, INI::parseAudioEventRTS), m_flags (+0x18, Rva003FB508::parseFromINI).
+// DRAFT: Sound state and assignment layout verified against retail.
 #pragma once
 #ifndef BFME2_LIVING_WORLD_SOUND_H
 #define BFME2_LIVING_WORLD_SOUND_H
@@ -11,9 +6,11 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
-#include "Common/Coord2D.h"
+#include "Common/Region2D.h"
+#include "Common/AsciiString.h"
+#include "Common/OpaqueRefElement4.h"
+#include "Common/BitFlags.h"
 #include "Common/Snapshot.h"
-
 
 class LivingWorldSound : public Snapshot
 {
@@ -23,17 +20,29 @@ protected:
 
 public:
 
-	UnsignedByte m_unk0x4[0x4];
-	Coord3D m_position;                                    // +0x8 Position
-	UnsignedByte m_sound[0x4];                             // +0x14 Sound; unresolved: INI::parseAudioEventRTS
-	UnsignedByte m_flags[0x4];                             // +0x18 Flags; unresolved: Rva003FB508::parseFromINI
-	Coord2D m_zoomRegionLow;                               // +0x1C ZoomRegionLow
-	Coord2D m_zoomRegionHigh;                              // +0x24 ZoomRegionHigh
+	LivingWorldSound &operator=(const LivingWorldSound &that);
+	void stop();
+	void play();
+
+	AsciiString m_name;
+	Coord3D m_position;
+	OpaqueRefElement4 m_sound;
+	BitFlags<7> m_flags;
+	Region2D m_zoomRegion;
+	UnsignedInt m_playingHandle;
+	Bool m_startedPlaying;
+	Bool m_wasVisible;
+	Bool m_wasZoomedIn;
 };
+typedef char LivingWorldSound_off_m_name[(offsetof(LivingWorldSound, m_name) == 0x4) ? 1 : -1];
 typedef char LivingWorldSound_off_m_position[(offsetof(LivingWorldSound, m_position) == 0x8) ? 1 : -1];
 typedef char LivingWorldSound_off_m_sound[(offsetof(LivingWorldSound, m_sound) == 0x14) ? 1 : -1];
 typedef char LivingWorldSound_off_m_flags[(offsetof(LivingWorldSound, m_flags) == 0x18) ? 1 : -1];
-typedef char LivingWorldSound_off_m_zoomRegionLow[(offsetof(LivingWorldSound, m_zoomRegionLow) == 0x1C) ? 1 : -1];
-typedef char LivingWorldSound_off_m_zoomRegionHigh[(offsetof(LivingWorldSound, m_zoomRegionHigh) == 0x24) ? 1 : -1];
+typedef char LivingWorldSound_off_m_zoomRegion[(offsetof(LivingWorldSound, m_zoomRegion) == 0x1C) ? 1 : -1];
+
+typedef char LivingWorldSound_off_m_playingHandle[(offsetof(LivingWorldSound, m_playingHandle) == 0x2C) ? 1 : -1];
+typedef char LivingWorldSound_off_m_startedPlaying[(offsetof(LivingWorldSound, m_startedPlaying) == 0x30) ? 1 : -1];
+typedef char LivingWorldSound_off_m_wasVisible[(offsetof(LivingWorldSound, m_wasVisible) == 0x31) ? 1 : -1];
+typedef char LivingWorldSound_off_m_wasZoomedIn[(offsetof(LivingWorldSound, m_wasZoomedIn) == 0x32) ? 1 : -1];
 
 #endif
