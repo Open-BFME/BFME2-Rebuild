@@ -16,6 +16,7 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Object.h"
 #include "Common/Player.h"
+#include "Common/BuildAssistant.h"
 // stlport46
 #include "GameLogic/Path.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -430,6 +431,21 @@ void AIGroup::setSpecialModelConditionOnMembers(ModelConditionFlagType flag, Uns
 }
 
 // FUNCTION: BFME2 0x0036DC46 size=41 name=?rva0036DC46@Rva0036ListOwner@@QAEXH@Z evidence=?:placeholder tier=A
+void AIGroup::groupSell(CommandSourceType cmdSource)
+{
+	_STL::list<Object *>::iterator i, thisIterator;
+	Object *obj;
+
+	for (i = m_memberList.begin(); i != m_memberList.end(); )
+	{
+		// work off of 'thisIterator' as selling may change the contents of this list
+		thisIterator = i;
+		++i;
+
+		obj = *thisIterator;
+		TheBuildAssistant->sellObject(obj);
+	}
+}
 
 // FUNCTION: BFME2 0x0036DC6F size=30 name=?rva0036DC6F@AIGroup@@QAEXHH@Z evidence=?:placeholder tier=A
 void AIGroup::sacrificeHordeWithFirstMember(Object *victim, CommandSourceType cmdSource)
