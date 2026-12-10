@@ -5,9 +5,62 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/AttributeModifierStore.h"
+#include "Common/INI.h"
+
 // FUNCTION: BFME2 0x00214ACC size=16 name=?rva00214ACC@Rva00214ACC@@QAEXURva004DFCB0Element@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AttributeModifierStore::addModifier(AttributeModifierEntry *entry)
+{
+	m_modifiers.push_back(entry);
+}
 
 // FUNCTION: BFME2 0x00214BB0 size=158 name=?replaceModifier@AttributeModifierStore@@QAEPAVRva0040450E@@H@Z evidence=N:ledger tier=B hypothesis:K
+AttributeModifierEntry *AttributeModifierStore::replaceModifier(Int index)
+{
+	if (index == -1)
+		return 0;
+
+	AttributeModifierEntry *oldEntry = m_modifiers[index];
+	m_replacedModifiers.push_back(oldEntry);
+	oldEntry->m_isReplaced = true;
+
+	AttributeModifierEntry *newEntry = new AttributeModifierEntry;
+	newEntry->setName(oldEntry->m_name);
+	newEntry->m_nameKey = oldEntry->m_nameKey;
+	m_modifiers[index] = newEntry;
+	return newEntry;
+}
 
 // FUNCTION: BFME2 0x00214C4E size=252 name=?parseModifierListDefinition@AttributeModifierStore@@SAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
+void AttributeModifierStore::parseModifierListDefinition(INI *ini)
+{
+	const char *name = ini->getNextToken();
+	Bool isNew = true;
+	NameKeyType nameKey = TheNameKeyGenerator->nameToKey(name);
+	AttributeModifierStore *store = TheAttributeModifierStore;
+	Int index = store->rva00214713(nameKey);
+	AttributeModifierEntry *entry;
+
+	if (index == -1)
+	{
+		entry = new AttributeModifierEntry;
+	}
+	else if (ini->getLoadType() == INI_LOAD_RELOAD)
+	{
+		entry = store->replaceModifier(index);
+		isNew = false;
+	}
+	else
+	{
+		AttributeModifierEntry discarded;
+		ini->initFromINI(&discarded, AttributeModifierEntry::getFieldParse());
+		return;
+	}
+
+	entry->setName(AsciiString(name));
+	entry->m_nameKey = nameKey;
+	ini->initFromINI(entry, AttributeModifierEntry::getFieldParse());
+	if (isNew)
+		TheAttributeModifierStore->addModifier(entry);
+}
 

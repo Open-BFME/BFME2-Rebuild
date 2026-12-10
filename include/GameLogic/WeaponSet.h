@@ -38,6 +38,8 @@ enum WeaponLockType
 
 class WeaponSet : public Snapshot
 {
+	friend class Object;
+
 public:
 	enum { WEAPONSLOT_COUNT = 6 };
 

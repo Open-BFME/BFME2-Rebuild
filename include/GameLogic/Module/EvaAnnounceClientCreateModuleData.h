@@ -14,6 +14,7 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "GameClient/EvaEvent.h"
 #include "GameLogic/Module/ModuleData.h"
 
 class INI;
@@ -26,9 +27,9 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_announcementEventEnemy[0x4];            // +0x8 AnnouncementEventEnemy; unresolved: Rva001DEE74Parse
-	UnsignedByte m_announcementEventAlly[0x4];             // +0xC AnnouncementEventAlly; unresolved: Rva001DEE74Parse
-	UnsignedByte m_announcementEventOwner[0x4];            // +0x10 AnnouncementEventOwner; unresolved: Rva001DEE74Parse
+	EvaEventID m_announcementEventEnemy;
+	EvaEventID m_announcementEventAlly;
+	EvaEventID m_announcementEventOwner;
 	UnsignedInt m_delayBeforeAnnouncementMS;               // +0x14 DelayBeforeAnnouncementMS; duration, frames
 	Bool m_onlyIfVisible;                                  // +0x18 OnlyIfVisible
 	Bool m_countAsFirstSightedAnnoucement;                 // +0x19 CountAsFirstSightedAnnoucement

@@ -5,15 +5,57 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/WeaponEffectNugget.h"
+#include "Common/Upgrade.h"
+#include "Common/INI.h"
+#include "GameLogic/WeaponEffects/DamageNugget.h"
+
+Int equalFilterKindMasks(const KindOfMaskType *left, const KindOfMaskType *right);
 // FUNCTION: BFME2 0x00507877 size=163 name=?friend_postProcessLoad@WeaponEffectNugget@@UAEXXZ evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-neighbour-pointers-mixed
+void WeaponEffectNugget::friend_postProcessLoad()
+{
+	_STL::vector<AsciiString>::iterator it;
+	for (it = m_requiredUpgradeNames.begin(); it != m_requiredUpgradeNames.end(); ++it)
+	{
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(*it);
+		if (upgrade)
+		{
+			UnsignedInt bit = upgrade->getMaskIndex();
+			m_requiredUpgradeMask.m_bits[bit >> 5] |= 1u << (bit & 31);
+		}
+	}
+	for (it = m_forbiddenUpgradeNames.begin(); it != m_forbiddenUpgradeNames.end(); ++it)
+	{
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(*it);
+		if (upgrade)
+		{
+			UnsignedInt bit = upgrade->getMaskIndex();
+			m_forbiddenUpgradeMask.m_bits[bit >> 5] |= 1u << (bit & 31);
+		}
+	}
+	m_requiredUpgradeNames.clear();
+	m_forbiddenUpgradeNames.clear();
+}
+
 // FUNCTION: BFME2 0x0050791A size=7 name=?get@Rva0050791AByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507921 size=8 name=?get@Rva00507921MovzxByteField@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507929 size=7 name=?get@Rva00507929ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507930 size=7 name=?get@Rva00507930ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00507943 size=21 name=?rva00507943@DamageNugget@@UAE_NPBXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+Bool DamageNugget::slot02(const ProjectileNuggetFireInfo *info, Int arg)
+{
+	return (WeaponEffectNugget::slot02(info, arg) ? true : false);
+}
 // FUNCTION: BFME2 0x0050797D size=20 name=?rva0050797D@DamageNugget@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x00507991 size=94 name=?rva00507991@DamageNugget@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x005079EF size=21 name=?isNotEqual@@YAHPBX0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+int isNotEqual(const void *a, const void *b)
+{
+	UnsignedByte eq = equalFilterKindMasks(
+		static_cast<const KindOfMaskType *>(a),
+		static_cast<const KindOfMaskType *>(b));
+	return !eq;
+}
 // FUNCTION: BFME2 0x00507A04 size=435 name=?v4@DamageNugget@@UAEXPAX0@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x00507C2D size=343 name=??0DamageNugget@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
@@ -29,3 +71,10 @@
 
 // FUNCTION: BFME2 0x00508862 size=102 name=?parseDamageScalar@DamageNugget@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:K
 
+void DamageNugget::parseDamageScalar(INI *ini, void *instance, void *store, const void *)
+{
+	Made002CC5E1DamageScalar entry;
+	entry.scalar = ini->dup_002EE10(ini->getNextToken());
+	iniParseObjectFilter(ini, instance, &entry.filter, 0);
+	static_cast<_STL::vector<Made002CC5E1DamageScalar> *>(store)->push_back(entry);
+}

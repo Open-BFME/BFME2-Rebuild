@@ -5,19 +5,67 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Map/WaterArea.h"
+
 // FUNCTION: BFME2 0x00537E7C size=20 name=?rva00537E7C@WaterArea@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void WaterArea::setFlag(Bool flag)
+{
+	if (flag != m_flag)
+	{
+		m_flag = flag;
+		onFlagChanged();
+	}
+}
 
 // FUNCTION: BFME2 0x00537E90 size=29 name=?rva00537E90@WaterArea@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
+void WaterArea::setValue(Real value)
+{
+	if (value != m_value)
+	{
+		m_value = value;
+		onValueChanged();
+	}
+}
 
 // FUNCTION: BFME2 0x00537EAD size=60 name=?rva00537EAD@Rva00537EAD@@QAEXPAVDataChunkOutput@@@Z evidence=?:placeholder tier=B hypothesis:K
+void WaterArea::write(DataChunkOutput *output)
+{
+	output->writeAsciiString(m_textureName);
+	output->writeAsciiString(m_secondaryTextureName);
+	output->writeReal(m_value);
+	output->writeByte(m_flag);
+}
 
 // FUNCTION: BFME2 0x00537EE9 size=109 name=?apply@Rva00537F56List@@QAEXABURva00537EE9Call@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00537F56 size=30 name=?forEach@Rva00537F56List@@QAEXP8Rva0053805DListener@@AEXPAVRva0053805DBase@@@Z0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00537F74 size=44 name=?rva00537F74@WaterArea@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void WaterArea::setTextureName(const AsciiString &name)
+{
+	if (name != m_textureName)
+	{
+		m_textureName.set(name);
+		onTextureNameChanged();
+	}
+}
 
 // FUNCTION: BFME2 0x00537FA0 size=44 name=?rva00537FA0@WaterArea@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void WaterArea::setSecondaryTextureName(const AsciiString &name)
+{
+	if (name != m_secondaryTextureName)
+	{
+		m_secondaryTextureName.set(name);
+		onSecondaryTextureNameChanged();
+	}
+}
 
 // FUNCTION: BFME2 0x00537FCC size=145 name=?parse@WaterArea@@QAEXAAVDataChunkInput@@PAX@Z evidence=N:ledger tier=B hypothesis:name:invented
+void WaterArea::parse(DataChunkInput &input, DataChunkInfo *info)
+{
+	setTextureName(input.readAsciiString());
+	setSecondaryTextureName(input.readAsciiString());
+	setValue(input.readReal());
+	setFlag(input.readByte() != 0);
+}
 

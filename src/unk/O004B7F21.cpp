@@ -22,6 +22,10 @@ static const FieldParse s_removeUpgradeUpgradeModuleDataFieldParse[] =
 };
 
 // FUNCTION: BFME2 0x004B7F01 size=32 name=??1RemoveUpgradeUpgrade@@MAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+RemoveUpgradeUpgrade::~RemoveUpgradeUpgrade()
+{
+}
+
 // FUNCTION: BFME2 0x004B7F21 size=6 name=?GetSnapshotName@RemoveUpgradeUpgrade@@MBEPBDXZ evidence=N:ledger
 const char *RemoveUpgradeUpgrade::GetSnapshotName() const
 {
@@ -50,6 +54,10 @@ void RemoveUpgradeUpgradeModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004B7FF1 size=67 name=??0RemoveUpgradeUpgradeModuleData@@QAE@XZ evidence=N:ledger
+RemoveUpgradeUpgradeModuleData::RemoveUpgradeUpgradeModuleData() throw()
+	: m_suppressEvaEventForRemoval(false), m_removeFromAllPlayerObjects(false)
+{
+}
 
 // FUNCTION: BFME2 0x004B8050 size=69 name=??1RemoveUpgradeUpgradeModuleData@@UAE@XZ evidence=N:ledger
 

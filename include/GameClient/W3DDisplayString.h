@@ -47,6 +47,8 @@ public:
 
 protected:
 	void computeExtents();
+	bool prepareToDraw();														// 0x00106277
+	void usingResources(unsigned int frame) { m_lastResourceFrame = frame; }
 
 public:
 

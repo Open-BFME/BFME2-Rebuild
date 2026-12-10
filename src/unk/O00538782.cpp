@@ -4,7 +4,29 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/QuadStrip2D.h"
+
 // FUNCTION: BFME2 0x005388C2 size=53 name=??0QuadStrip2D@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
+QuadStrip2D::QuadStrip2D(const QuadStrip2D &other) :
+	m_quads(other.m_quads)
+{
+	m_boundsDirty = other.m_boundsDirty;
+	if (!other.m_boundsDirty)
+	{
+		m_bounds = other.m_bounds;
+		m_radius = other.m_radius;
+	}
+}
 
 // FUNCTION: BFME2 0x005388F7 size=53 name=?rva005388F7@QuadStrip2D@@QAEAAV1@ABV1@@Z evidence=?:placeholder tier=B hypothesis:K
-
+QuadStrip2D &QuadStrip2D::operator=(const QuadStrip2D &other)
+{
+	m_quads = other.m_quads;
+	m_boundsDirty = other.m_boundsDirty;
+	if (other.m_boundsDirty)
+	{
+		m_bounds = other.m_bounds;
+		m_radius = other.m_radius;
+	}
+	return *this;
+}

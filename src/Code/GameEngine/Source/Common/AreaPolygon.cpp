@@ -4,14 +4,100 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <float.h>
+#include <math.h>
 #include "Common/AreaPolygon.h"
 // FUNCTION: BFME2 0x0030B395 size=60 name=?Rva0030B395Equal@@YA_NPBM00@Z evidence=?:placeholder tier=B hypothesis:K
+Bool Rva0030B395Equal(const Real *first, const Real *last, const Real *other)
+{
+	for (; first != last; first += 2, other += 2)
+	{
+		if (first[0] != other[0] || first[1] != other[1])
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0030B3D1 size=478 name=?rva0030B3D1@AreaPolygonBase@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AreaPolygonBase::rva0030B3D1()
+{
+	m_bounds.lo.y = FLT_MAX;
+	m_bounds.lo.x = FLT_MAX;
+	m_bounds.hi.y = -FLT_MAX;
+	m_bounds.hi.x = -FLT_MAX;
+	const BfmeE8 *end = m_points.end();
+	for (const BfmeE8 *point = m_points.begin(); point != end; ++point)
+	{
+		if (m_bounds.lo.x > point->x)
+			m_bounds.lo.x = point->x;
+		if (m_bounds.lo.y > point->y)
+			m_bounds.lo.y = point->y;
+		if (point->x > m_bounds.hi.x)
+			m_bounds.hi.x = point->x;
+		if (point->y > m_bounds.hi.y)
+			m_bounds.hi.y = point->y;
+	}
+	Real halfWidth = (m_bounds.hi.x - m_bounds.lo.x) * 0.5f;
+	Real halfHeight = (m_bounds.hi.y - m_bounds.lo.y) * 0.5f;
+	m_radius = sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
+	Real nearest = FLT_MAX;
+	Coord2D center((m_bounds.hi.x + m_bounds.lo.x) * 0.5f, (m_bounds.hi.y + m_bounds.lo.y) * 0.5f);
+	const BfmeE8 *previous = m_points.end() - 1;
+	for (const BfmeE8 *point = m_points.begin(); point != end; previous = point, ++point)
+	{
+		Coord2D offset = center - *point;
+		Real distance = offset.x * offset.x + offset.y * offset.y;
+		if (nearest > distance)
+			nearest = distance;
+		Real edgeX = previous->x - point->x;
+		Real edgeY = previous->y - point->y;
+		sqrt(edgeX * edgeX + edgeY * edgeY);
+		distance = offset.x * offset.x + offset.y * offset.y;
+		if (nearest > distance)
+			nearest = distance;
+	}
+	m_unk0x1C = sqrt(nearest) - 0.1f;
+	if (m_unk0x1C < 0.0f)
+		m_unk0x1C = 0.0f;
+	m_boundsDirty = false;
+}
 
 // FUNCTION: BFME2 0x0030B5AF size=233 name=?rva0030B5AF@@YA_NPBURva0030B7C2Point@@PAVAreaPolygonBase@@@Z evidence=?:placeholder tier=B hypothesis:K
+Bool rva0030B5AF(const Rva0030B7C2Point *point, AreaPolygonBase *polygon)
+{
+	const BfmeE8 *points = &polygon->m_points[0];
+	Int count = polygon->m_points.size();
+	Bool inside = false;
+	for (Int i = 0; i < count; ++i)
+	{
+		Rva0030D111Point current;
+		Rva0030D111Point previous;
+		current.x = points[i].x;
+		current.y = points[i].y;
+		Int previousIndex = i > 0 ? i - 1 : count - 1;
+		previous.x = points[previousIndex].x;
+		previous.y = points[previousIndex].y;
+		if (current.y == previous.y)
+			continue;
+		if (point->x > current.x && point->x > previous.x)
+			continue;
+		if (current.y > previous.y)
+			swapPoints(current, previous);
+		if (point->y > previous.y || point->y <= current.y)
+			continue;
+		if ((previous.x - current.x) * (point->y - current.y) >= (point->x - current.x) * (previous.y - current.y))
+			inside = !inside;
+	}
+	return inside;
+}
 
 // FUNCTION: BFME2 0x0030B6A6 size=61 name=?Rva0030B6A6Equal@@YAHPBURva0030B6A6Range@@0@Z evidence=?:placeholder tier=B hypothesis:K
+Int Rva0030B6A6Equal(const Rva0030B6A6Range *left, const Rva0030B6A6Range *right)
+{
+	if ((left->end - left->begin) == (right->end - right->begin) && Rva0030B395Equal(&left->begin->x, &left->end->x, &right->begin->x))
+		return 1;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0030B6E3 size=35 name=?rva0030B6E3@AreaPolygonBase@@QAE?AURegion2D@@XZ evidence=?:placeholder tier=A
 Region2D AreaPolygonBase::rva0030B6E3()

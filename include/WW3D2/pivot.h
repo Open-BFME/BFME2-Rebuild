@@ -45,9 +45,48 @@ struct PivotTransform
 		Rotation.PostMultiply(t.Rotation);
 	}
 
+	// The transform as a matrix: the rotation's matrix and the translation (HTreeClass::Simple_Evaluate_Pivot
+	// expands it).
+	void Get_Matrix3D(Matrix3D &matrix) const
+	{
+		const float xx = Rotation.X * Rotation.X * 2.0f;
+		const float xy = Rotation.X * Rotation.Y * 2.0f;
+		const float xz = Rotation.X * Rotation.Z * 2.0f;
+		const float wx = Rotation.W * Rotation.X * 2.0f;
+		const float yy = Rotation.Y * Rotation.Y * 2.0f;
+		const float yz = Rotation.Y * Rotation.Z * 2.0f;
+		const float wy = Rotation.W * Rotation.Y * 2.0f;
+		const float zz = Rotation.Z * Rotation.Z * 2.0f;
+		const float wz = Rotation.W * Rotation.Z * 2.0f;
+
+		matrix[0][0] = 1.0f - yy - zz;
+		matrix[0][1] = xy - wz;
+		matrix[0][2] = xz + wy;
+		matrix[1][0] = xy + wz;
+		matrix[1][1] = 1.0f - zz - xx;
+		matrix[1][2] = yz - wx;
+		matrix[2][0] = xz - wy;
+		matrix[2][1] = yz + wx;
+		matrix[2][2] = 1.0f - yy - xx;
+		matrix[0][3] = Translation.X;
+		matrix[1][3] = Translation.Y;
+		matrix[2][3] = Translation.Z;
+	}
+
 	// The identity transform: HTreeClass::Init_Default 0x001666D0 and read_pivots 0x001614F0 store
 	// (0, 0, 0, 1) and a zero translation into each of a root pivot's two transforms.
 	void Make_Identity(void) { Rotation.Make_Identity(); Translation.Set(0.0f, 0.0f, 0.0f); }
+
+	Quaternion Rotation;			// +0x00
+	Vector3 Translation;			// +0x10
+};
+// SIZE 0x1C
+
+// A bone's transform, kept as a rotation and a translation like PivotTransform.
+class BoneTransform
+{
+public:
+	void Set(const Matrix3D &m);
 
 	Quaternion Rotation;			// +0x00
 	Vector3 Translation;			// +0x10

@@ -32,6 +32,7 @@ public:
 	UnicodeString &operator=(const unsigned short *s) { set(s); return *this; }
 	UnicodeString &operator+=(const UnicodeString &that) { concat(that); return *this; }
 	UnicodeString &operator+=(const unsigned short *s) { concat(s); return *this; }
+	UnicodeString &operator+=(unsigned short c);			// 0x000066C0
 
 	void translate(const AsciiString &that);
 	void translate(const char *s);

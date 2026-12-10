@@ -1,6 +1,9 @@
 // cl: /O1
 #include "WW3D2/MaterialInfoClass.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/MeshClass.h"
+#include "WW3D2/MeshModelClass.h"
+#include "WW3D2/RenderObjClass.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0010E482 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -17,4 +20,33 @@ void MaterialInfoClass::Make_Vertex_Materials_Unique(void)
 	}
 }
 
+static const int CLASSID_MESH = 0;
+
 // FUNCTION: BFME2 0x0010E4F6 size=172 name=?rva0010E4F6@@YAXPAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Make_Unique(RenderObjClass *robj, bool geometry)
+{
+	if (robj != NULL) {
+		if (robj->Class_ID() == CLASSID_MESH) {
+			MeshClass *mesh = static_cast<MeshClass *>(robj);
+			mesh->Make_Unique();
+			MaterialInfoClass *material = mesh->Get_Material_Info();
+			material->Make_Vertex_Materials_Unique();
+			if (material != NULL)
+				material->Release_Ref();
+			if (geometry) {
+				MeshModelClass *model = mesh->Get_Model();
+				model->Make_Geometry_Unique();
+				if (model != NULL)
+					model->Release_Ref();
+			}
+		} else {
+			int count = robj->Get_Num_Sub_Objects();
+			for (int i = 0; i < count; i++) {
+				RenderObjClass *sub_obj = robj->Get_Sub_Object(i);
+				Make_Unique(sub_obj, geometry);
+				if (sub_obj != NULL)
+					sub_obj->Release_Ref();
+			}
+		}
+	}
+}

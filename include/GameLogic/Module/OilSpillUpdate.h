@@ -13,6 +13,8 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "Common/Coord3D.h"
+#include "Common/Vector.h"
 #include "GameLogic/Module/FireWeaponUpdate.h"
 
 class Thing;
@@ -35,8 +37,8 @@ protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
-public:
-	UnsignedByte m_gap0x2C[0xC];
+private:
+	_STL::vector<Coord3D> m_points; // +0x2C
 };
 // SIZE 0x38
 typedef char OilSpillUpdate_size[(sizeof(OilSpillUpdate) == 0x38) ? 1 : -1];

@@ -237,7 +237,7 @@ Dict::DictPair *Dict::ensureUnique(Int numPairsNeeded, Bool preserveData, DictPa
 	{
 		Int minBytes = (Int)sizeof(DictPayload) - (Int)sizeof(DictPair) + numPairsNeeded * (Int)sizeof(DictPair) + 3;
 		Int actualBytes = minBytes / 4 * 4;
-		newData = (DictPayload *)_STL::allocator<char>::allocate(actualBytes, 0);
+		newData = (DictPayload *)_STL::allocator<char>().allocate(actualBytes, 0);
 		memset(newData, 0, actualBytes);
 		newData->m_used = 0;
 		newData->m_refCount = 1;

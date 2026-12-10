@@ -13,6 +13,15 @@
 // buildFieldParse declaration, or did not compile with its current header (the usual cause is a pure virtual that
 // the header does not override yet); its row stays unwritten.
 // FUNCTION: BFME2 0x002555AC size=85 name=??0FadeAndDieOrnamentUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+FadeAndDieOrnamentUpdateModuleData::FadeAndDieOrnamentUpdateModuleData()
+{
+	OrnamentData *e = &m_envelope;
+	e->init();
+	e->m_unk0x0C = 0;
+	e->m_state = 0;
+	m_attachToTargetBone.clear();
+	m_followTarget[0] = 1;
+}
 // FUNCTION: BFME2 0x00255601 size=81 name=?friend_newModuleData@FadeAndDieOrnamentUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *FadeAndDieOrnamentUpdateModuleData::friend_newModuleData(INI *ini)
 {
@@ -22,6 +31,10 @@ ModuleData *FadeAndDieOrnamentUpdateModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00255652 size=70 name=??0CommandSetUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+CommandSetUpgradeModuleData::CommandSetUpgradeModuleData()
+{
+	m_commandSet = AsciiString::TheEmptyString;
+}
 // FUNCTION: BFME2 0x00255698 size=84 name=?friend_newModuleData@CommandSetUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *CommandSetUpgradeModuleData::friend_newModuleData(INI *ini)
 {

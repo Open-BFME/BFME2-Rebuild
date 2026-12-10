@@ -5,6 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+
+#include <math.h>
+#include "GameLogic/PartitionManager.h"
+#include "shroudmanager/PartitionData.h"
+#include "shroudmanager/ShroudManagerImpl.h"
+#include "shroudmanager/ShroudClient.h"
+#include "WWMath/FloatToLong.h"
+
 // FUNCTION: BFME2 0x00739730 size=8 name=?rva00739730@Rva00739730@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00739740 size=8 name=?setRegion@PartitionManager@@QAEXPBURegion3D@@M@Z evidence=N:ledger tier=B hypothesis:K
@@ -16,20 +24,40 @@
 // FUNCTION: BFME2 0x00739770 size=8 name=?rva00739770@Rva00739770@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00739780 size=8 name=?rva00739780@Rva00739780@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void PartitionManager::rva00739780(Int playerIndex)
+{
+	m_shroudImpl->RevealMapForPlayer(playerIndex);
+}
 
 // FUNCTION: BFME2 0x00739790 size=8 name=?revealMapForPlayerPermanently@PartitionManager@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void PartitionManager::revealMapForPlayerPermanently(Int playerIndex)
+{
+	m_shroudImpl->RevealMapForPlayerPermanently(playerIndex);
+}
 
 // FUNCTION: BFME2 0x007397A0 size=8 name=?rva007397A0@PartitionManager@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x007397B0 size=8 name=?undoRevealMapForPlayerPermanently@PartitionManager@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void PartitionManager::undoRevealMapForPlayerPermanently(Int playerIndex)
+{
+	m_shroudManager->undoRevealMapForPlayerPermanently(playerIndex);
+}
 
 // FUNCTION: BFME2 0x007397C0 size=8 name=?rva007397C0@Rva007397C0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x007397D0 size=8 name=?rva007397D0@Rva007397D0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void PartitionManager::rva007397D0()
+{
+	m_shroudImpl->notify();
+}
 
 // FUNCTION: BFME2 0x007397E0 size=8 name=?rva007397E0@Rva007397E0@@QBEHHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x007397F0 size=8 name=?getShroudStatusForPlayer@PartitionManager@@QBE?AW4CellShroudStatus@@HPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
+CellShroudStatus PartitionManager::getShroudStatusForPlayer(Int playerIndex, const Coord3D *pos) const
+{
+	return m_shroudImpl->GetShroudStatusForPlayer(playerIndex, pos);
+}
 
 // FUNCTION: BFME2 0x00739800 size=8 name=?rva00739800@Rva00739800@@QBE?AW4ObjectShroudStatus@@HPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
@@ -40,10 +68,25 @@
 // FUNCTION: BFME2 0x00739830 size=8 name=?rva00739830@Rva00739830@@QBEHPBUBfmePointFD@@HI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00739840 size=44 name=?bfmeCellX@Gen_008F7CD0@@QBEHM@Z evidence=N:ledger tier=B hypothesis:K
+Int ShroudManagerImpl::bfmeCellX(Real x) const
+{
+	const Real cell = floor(static_cast<double>((x - m_region.lo.x) * m_inverseCellSize));
+	return Float_To_Long(cell);
+}
 
 // FUNCTION: BFME2 0x00739870 size=44 name=?bfmeCellY@Gen_008F7CD0@@QBEHM@Z evidence=N:ledger tier=B hypothesis:K
+Int ShroudManagerImpl::bfmeCellY(Real y) const
+{
+	const Real cell = floor(static_cast<double>((y - m_region.lo.y) * m_inverseCellSize));
+	return Float_To_Long(cell);
+}
 
 // FUNCTION: BFME2 0x007398A0 size=41 name=?bfmeCellExtent8F74E0@Gen_008F7CD0@@QBEHM@Z evidence=N:ledger tier=B hypothesis:K
+Int ShroudManagerImpl::bfmeCellExtent(Real extent) const
+{
+	const Real cells = floor(static_cast<double>(extent * m_inverseCellSize));
+	return Float_To_Long(cells);
+}
 
 // FUNCTION: BFME2 0x007398D0 size=143 name=??0Open2Store8F75D0@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
@@ -70,8 +113,21 @@
 // FUNCTION: BFME2 0x00739FE0 size=188 name=?KeepAsGhost@Data@ShroudManager@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073A0A0 size=29 name=?bfmeUnlink@Gen_008F7AC0@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void Gen_008F7AC0::bfmeUnlink()
+{
+	*m_prevLink = m_next;
+	if (m_next != 0)
+		m_next->m_prevLink = m_prevLink;
+	m_prevLink = 0;
+}
 
 // FUNCTION: BFME2 0x0073A0C0 size=28 name=?EverSeenByPlayer@Data@ShroudManager@@QAEDH@Z evidence=N:ledger tier=B hypothesis:K
+char ShroudManager::Data::EverSeenByPlayer(Int playerIndex)
+{
+	if (playerIndex < 0 || playerIndex >= 20)
+		return 0;
+	return m_everSeen[playerIndex];
+}
 
 // FUNCTION: BFME2 0x0073A0E0 size=16 name=?maybePrepend@PartitionData@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -80,14 +136,51 @@
 // FUNCTION: BFME2 0x0073A110 size=17 name=?bfmeForward@Gen_008F7B50@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073A130 size=36 name=?state@Rva0073A130Table@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:K
+CellShroudStatus ShroudManagerCell::getShroudStatus(Int playerIndex) const
+{
+	const UnsignedShort lookers = m_players[playerIndex].lookers;
+	if (lookers == 0xFFFF)
+		return CELLSHROUD_SHROUDED;
+	return lookers == 0 ? CELLSHROUD_FOGGED : CELLSHROUD_CLEAR;
+}
 
 // FUNCTION: BFME2 0x0073A160 size=28 name=?set@Rva0073A160Field@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
+bool Rva0073A160Field::set(Int value)
+{
+	if (value != m_value)
+	{
+		m_value = value;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0073A180 size=30 name=?linkTo@Gen_008F7BE0@@QAEXPAV1@@Z evidence=N:ledger tier=B hypothesis:K
+void Gen_008F7BE0::linkTo(Gen_008F7BE0 *head)
+{
+	m_first = head;
+	Gen_008F7BE0 *first = head->m_first;
+	m_next = first;
+	if (first)
+		first->m_prevLink = &m_next;
+	m_prevLink = &head->m_first;
+	head->m_first = this;
+}
 
 // FUNCTION: BFME2 0x0073A1A0 size=28 name=?unlink@Gen_008F7BE0@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void Gen_008F7BE0::unlink()
+{
+	m_first = 0;
+	if (m_next)
+		m_next->m_prevLink = m_prevLink;
+	*m_prevLink = m_next;
+}
 
 // FUNCTION: BFME2 0x0073A1C0 size=4 name=?get@Rva0073A1C0FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:K
+Real Rva0073A1C0FloatField::get() const
+{
+	return m_value;
+}
 
 // FUNCTION: BFME2 0x0073A1D0 size=138 name=?elementAtByCoord_Rva0073A1D0@ShroudManagerImpl@@ABEPAUShroudManagerImpl008FBA40ElementLayout@@MM@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -122,10 +215,35 @@
 // FUNCTION: BFME2 0x0073B220 size=38 name=?bfmeGoCDE@BfmeThingCDE@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B250 size=37 name=?friend_updateCellsTouched@PartitionData@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void PartitionData::friend_updateCellsTouched()
+{
+	if (m_prevDirtyLink)
+	{
+		*m_prevDirtyLink = m_nextDirty;
+		if (m_nextDirty)
+			m_nextDirty->m_prevDirtyLink = m_prevDirtyLink;
+		m_prevDirtyLink = 0;
+	}
+	UpdateCellsTouched();
+}
 
 // FUNCTION: BFME2 0x0073B280 size=17 name=?set@Rva008F8C30@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva008F8C30::set(Int a, Int b)
+{
+	m_a = a;
+	m_b = b;
+}
 
 // FUNCTION: BFME2 0x0073B2A0 size=31 name=?prependDirtyModule@PartitionDirtyListOwner@@QAEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:K
+void PartitionDirtyListOwner::prependDirtyModule(PartitionData *node)
+{
+	PartitionData *oldHead = m_dirtyHead;
+	node->m_nextDirty = oldHead;
+	if (oldHead)
+		oldHead->m_prevDirtyLink = &node->m_nextDirty;
+	node->m_prevDirtyLink = &m_dirtyHead;
+	m_dirtyHead = node;
+}
 
 // FUNCTION: BFME2 0x0073B2C0 size=136 name=?rva008F8C70@ShroudManagerImpl@@QAEXPAVCDEProvider@@0@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -136,4 +254,8 @@
 // FUNCTION: BFME2 0x0073B410 size=74 name=?RevealMapForPlayerPermanently@ShroudManagerImpl@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B460 size=10 name=?setEnabled_Rva0073B460@ShroudManagerImpl@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void ShroudManagerImpl::setEnabled(Bool enabled)
+{
+	m_fogEnabled = enabled;
+}
 

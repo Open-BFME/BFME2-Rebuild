@@ -5,7 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/Mouse.h"
+#include "GameClient/InGameUI.h"
 // FUNCTION: BFME2 0x004318A8 size=30 name=?AreBothButtonsUp@@YAHXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+int AreBothButtonsUp(void)
+{
+	if (TheMouse->m_currMouse.leftState == MBS_Up && TheMouse->m_currMouse.rightState == MBS_Up)
+		return 1;
+	return 0;
+}
 // FUNCTION: BFME2 0x00431955 size=35 name=?IsFirstButtonStillDown@WaitForSecondButtonDownStateHandler@FormationTranslator@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00431978 size=55 name=?rva00431978@Rva00431978@@QAEHPAUICoord2D@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -13,8 +21,24 @@
 // FUNCTION: BFME2 0x004319AF size=19 name=?rva004319AF@Rva004319AF@@QBE_NI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004319D4 size=30 name=?AreBothButtonsStillDown@@YAHXZ evidence=N:ledger tier=B hypothesis:K
+int AreBothButtonsStillDown(void)
+{
+	if (TheMouse->m_currMouse.leftState != MBS_Up && TheMouse->m_currMouse.rightState != MBS_Up)
+		return 1;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004319F2 size=66 name=?Rva004319F2Update@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
+void FinishPendingInGameUIActions(void)
+{
+	if (TheInGameUI->isFormationPreviewActive())
+		TheInGameUI->finishFormationPreview();
+	if (TheInGameUI->m_firingArcTargetValid)
+	{
+		TheInGameUI->postFiringArcRotation();
+		TheInGameUI->setFiringArcTarget(NULL);
+	}
+}
 
 // FUNCTION: BFME2 0x00431A4D size=23 name=?EatNextClickMessage@Rva00431A4D@@QAEXPAVGameMessage@@@Z evidence=?:placeholder tier=B hypothesis:K
 

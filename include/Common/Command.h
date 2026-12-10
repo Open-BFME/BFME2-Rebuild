@@ -30,10 +30,14 @@
 #include "GameLogic/ObjectFilter.h"
 
 class Xfer;
+class Object;
+class ThingTemplate;
 
 // One bonus entry (12 bytes; its constructor is 0x002A7400).
 struct CommandPointsBonus
 {
+	CommandPointsBonus();
+
 	Int m_points;				// +0x00
 	ObjectID m_source;			// +0x04
 	ObjectFilter m_filter;		// +0x08
@@ -47,9 +51,18 @@ public:
 	virtual ~Command();			// 0x002AE627 (deleting 0x002AF53E)
 
 	void Init(Int playerIndex, Bool flag);					// 0x002A71BC
+	void set(Int total, Int max);				// 0x002A738F
+	void rva002A73A4(Int points);				// 0x002A73A4: adds to the bonus (+0xC)
+	void rva002A73AE(Int points);				// 0x002A73AE: removes from the bonus (+0xC)
 	Int rva002A7461();							// 0x002A7461: the cap
 	Int getCommandPointsInUse(Int unused);	// 0x002A7389: returns m_pointsInUse (+8) and ignores its argument (ScriptActions 0x003C2CD8)
+	void addObjectBonusPoints(Object *obj);		// 0x002A7500
+	void removeObjectBonusPoints(Object *obj);	// 0x002A7513
+	void addObjectPointsInUse(Object *obj);		// 0x002A75B8
+	void removeObjectPointsInUse(Object *obj);	// 0x002A75C9
 	Int rva002A7548(Int);							// 0x002A7548: cap less the points in use
+	// True when the template costs no command points, is an army of the dead, or fits under the cap.
+	Bool canAffordCommandPoints(const ThingTemplate *tmpl, Int unused);
 	void RemoveUpgradableCommandPointsFromBonus(Int points, ObjectID source);	// 0x002A7611
 	void AddUpgradableCommandPointsToBonus(Int points, ObjectID source, const void *filter);	// 0x002A77C1
 

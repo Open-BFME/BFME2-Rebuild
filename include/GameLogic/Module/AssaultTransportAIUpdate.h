@@ -52,8 +52,10 @@ public:
 	virtual UpdateSleepTime update();
 
 	Bool isAttackPointless() const;
+	Bool isMemberHealthy(Object *member) const;					// 0x0048F472: health equals max health (Zero Hour's name)
 	Bool isMemberWounded(const Object *member) const;			// 0x0048F64E: health ratio below MembersGetHealedAtLifeRatio (Zero Hour's name)
 	void retrieveMembers();										// 0x0048F690: orders every member outside back in (aiEnter) (Zero Hour's name)
+	void giveFinalOrders();										// 0x0048F6EE: hands the original attack order to the members outside
 	void reset();												// 0x0048F365, the constructor calls it after setting 10 members
 
 protected:

@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ActiveBody.h"
+#include "Common/UpgradeMaskType.h"
 
 class Thing;
 class ModuleData;
@@ -26,11 +27,12 @@ protected:
 	virtual void xfer(Xfer *xfer);
 	virtual void loadPostProcess();	// override: loadPostProcess slot 1 at +0x0 (0x004C1170)
 	virtual void mapLoadPostProcess(const Dict *properties);
-	virtual void hostSlot23(Int);
+	virtual void hostSlot23(UpgradeMaskType mask);
 	virtual Real getHostHealth();
 
 
 	// BodyModuleInterface overrides (+0x10): each connects to the host body and forwards to it, or answers zero.
+	virtual Coord2D getGrabOffset();										// 31 (zero without a host)
 	virtual void attemptHealing(DamageInfo *damageInfo);					// 1, 0x004C0DD1
 	virtual BodyDamageType getDamageState() const;						// 8, 0x004C0E68 (BODY_RUBBLE without a host)
 	virtual const DamageInfo *getLastDamageInfo() const;				// 15, 0x004C0E46

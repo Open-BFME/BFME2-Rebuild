@@ -118,4 +118,33 @@ void Matrix4x4::Get_Inverse(Matrix4x4 &inv) const
 }
 
 // FUNCTION: BFME2 0x00715EB0 size=2071 name=?Inverse@Matrix4x4@@QBEXPAV1@@Z evidence=N:ledger tier=B hypothesis:Z
+void Matrix4x4::Inverse(Matrix4x4 *set_inverse) const
+{
+	Matrix4x4 a;
+	a = *this;
+	Matrix4x4 &b = *set_inverse;
+	b.Make_Identity();
+	int i, j, i1;
 
+	for (j = 0; j < 4; j++) {
+		i1 = j;
+		for (i = j + 1; i < 4; i++) {
+			if (WWMath::Fabs(a[i][j]) > WWMath::Fabs(a[i1][j])) {
+				i1 = i;
+			}
+		}
+
+		Swap(a.Row[i1], a.Row[j]);
+		Swap(b.Row[i1], b.Row[j]);
+
+		b.Row[j] /= a.Row[j][j];
+		a.Row[j] /= a.Row[j][j];
+
+		for (i = 0; i < 4; i++) {
+			if (i != j) {
+				b.Row[i] -= a[i][j] * b.Row[j];
+				a.Row[i] -= a[i][j] * a.Row[j];
+			}
+		}
+	}
+}

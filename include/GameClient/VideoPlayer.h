@@ -62,6 +62,8 @@ public:
     virtual SubtitleManager *getSubTitleMgrForVideo(const AsciiString &);
     virtual void preserveStreamsOnNextReset();
 protected:
+    void remove(VideoStreamInterface *stream);
+    static VideoStreamInterface * __stdcall addStream(VideoStreamInterface *stream);
     AsciiString (__cdecl *m_movieName)(); //C, invoked689596
     int m_provider; //10
     VideoPlayerSubtitleFactory m_createSubtitleEntry; //14, call689A34

@@ -5,6 +5,7 @@
 
 #include "GameLogic/SkirmishAI/AITacticKinds.h"
 
+class Object;
 class Rva00573B23;
 
 class AIStructureCreepTactic : public Rva005DCC24
@@ -20,12 +21,20 @@ public:
 	virtual ~AIStructureCreepTactic();
 	virtual AITactic *create();							// Slot 9
 
+	Bool isOffensiveBuilding(Object *object);			// whether the object's template is one the army builds as a creep structure
+	AsciiString getBuildTemplateName();					// the next creep structure name, picked at random the first time
+
 	ObjectID m_unk0x58; // 0x005AB843 transfers it through XferObjectID
 	UnsignedInt m_unk0x5C;
 	Rva00573B23 *m_buildRequest; // xfer load constructs this request via 0x00573A9B
 	UnsignedInt m_unk0x64;
 	UnsignedInt m_unk0x68;						// +0x68: create (0x005AB9AF) copies the creator's dword here after the constructor
-	unsigned char m_unk0x6C[0x14];					// +0x6C..+0x80: not shown
+	Int m_unk0x6C;
+	Int m_unk0x70;
+	Int m_unk0x74;
+	Bool m_unk0x78;
+	Bool m_unk0x79;
+	Int m_unk0x7C;
 };
 // SIZE 0x80
 typedef char AIStructureCreepTactic_size[(sizeof(AIStructureCreepTactic) == 0x80) ? 1 : -1];

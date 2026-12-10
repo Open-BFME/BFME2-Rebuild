@@ -24,6 +24,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/SlowDeathBehavior.h"
 #include "Common/Coord3D.h"
+#include "GameLogic/Module/GiantBirdSlowDeathBehaviorModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -41,6 +42,8 @@ public:
 	virtual const char *GetSnapshotName() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00461F12)
 	virtual void beginSlowDeath(const DamageInfo *damageInfo);	// override: beginSlowDeath slot 0 at +0x24 (0x0046200E)
+
+	const GiantBirdSlowDeathBehaviorModuleData *getGiantBirdSlowDeathBehaviorModuleData() const { return static_cast<const GiantBirdSlowDeathBehaviorModuleData *>(m_moduleData); }
 
 protected:
 	virtual void xfer(Xfer *xfer);

@@ -2,15 +2,21 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
-class Xfer;
+#include "Common/Xfer.h"
+#include "Common/AsciiString.h"
 namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class GpuDrawModuleInfo {
 public:
+  GpuDrawModuleInfo();
   virtual ~GpuDrawModuleInfo(); // slot=0x0 target=0x003A9DDE mangled=??_EGpuDrawModuleInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x003A615D mangled=?GetSnapshotName@GpuDrawModuleInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0056390A mangled=?DoXfer@GpuDrawModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  int m_first; // 0x4
+  int m_second; // 0x8
+  AsciiString m_name; // 0xC
+  float m_scale; // 0x10
 };
 #pragma pack(pop)
 }

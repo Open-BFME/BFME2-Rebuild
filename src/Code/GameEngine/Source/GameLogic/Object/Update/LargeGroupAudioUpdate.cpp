@@ -4,5 +4,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
-// FUNCTION: BFME2 0x004AB7C8 size=35 name=?rva004AB7C8@LargeGroupAudioUpdate@@QBEHXZ evidence=?:placeholder tier=A
+#include "GameLogic/Module/LargeGroupAudioUpdateModuleData.h"
+#include "Common/RandomValue.h"
 
+static char s_sourceFile[] = "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\LargeGroupAudioUpdate.cpp";
+
+// FUNCTION: BFME2 0x004AB7C8 size=35 name=?rva004AB7C8@LargeGroupAudioUpdate@@QBEHXZ evidence=?:placeholder tier=A
+Int LargeGroupAudioUpdateModuleData::getNextUpdateDelay() const
+{
+	// The random call reports the original source file and line.
+	return GetGameLogicRandomValue(0, m_timeBetweenUpdatesVariation, s_sourceFile, 167) + m_timeBetweenUpdatesMin + 1;
+}

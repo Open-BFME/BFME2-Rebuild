@@ -9,9 +9,9 @@
 #define BFME2_GADGETLISTBOX_H
 
 #include "GameClient/GameWindow.h"
+#include "Common/UnicodeString.h"
 
 class AsciiString;
-class UnicodeString;
 class GameFont;
 class Image;
 
@@ -66,7 +66,8 @@ struct _ListboxData
 	Int m_selectPos;		// +0x34 (SetListLength 0x00326E21)
 	Int *m_selections;		// +0x38 (GadgetListBoxAddMultiSelect 0x00325199 allocates it)
 	short m_clientHeight;	// +0x3C (IsFull)
-	unsigned char m_gap0x3E[0x6];
+	unsigned char m_gap0x3E[0x2];
+	Int m_doubleClickTime;	// +0x40 (gogoGadgetListBox clears it with the other scroll state)
 	short m_scrollTop;		// +0x44 (IsFull, the first-visible-entry search)
 	unsigned char m_gap0x46[0x2];
 	Int m_gap0x48;		// +0x48 (bfmeGoBHF 0x00324968 returns it)
@@ -78,8 +79,9 @@ struct _ListboxData
 };
 typedef _ListboxData GadgetListBoxData;
 
-GameWindow * GadgetListBoxGetDownButton(GameWindow *);	// 0x002C02D0
-GameWindow * GadgetListBoxGetSlider(GameWindow *);	// 0x002C02E7
+GameWindow * GadgetListBoxGetUpButton(GameWindow *);	// 0x002C02D0
+GameWindow * GadgetListBoxGetDownButton(GameWindow *);	// 0x002C02E7
+GameWindow * GadgetListBoxGetSlider(GameWindow *);	// 0x002C02FE
 int GadgetListBoxGetEntryBasedOnXY(GameWindow *, int, int, int &, int &);	// 0x00323F6F
 void GadgetListBoxSetColors(GameWindow *, int, int, int, int, int, int, int, int, int, int, int, int);	// 0x003240A6
 void GadgetListBoxDisableEntry(GameWindow *, int, unsigned char);	// 0x0032431F
@@ -133,6 +135,13 @@ WindowMsgHandledType GadgetListBoxInput(GameWindow *, unsigned int, unsigned int
 WindowMsgHandledType GadgetListBoxSystem(GameWindow *, unsigned int, unsigned int, unsigned int);	// 0x00325FBF
 int GadgetListBoxAddEntryText(GameWindow *, UnicodeString, int, int, int, bool);	// 0x00326BEC
 void GadgetListBoxSetListLength(GameWindow *, int);	// 0x00326E21
+// The record the get-text message (0x401A) fills in by address: the cell's string and its color.
+struct TextAndColor
+{
+	UnicodeString string;	// +0x0
+	int color;				// +0x4
+};
+
 UnicodeString GadgetListBoxGetTextAndColor(GameWindow *, int *, int, int);	// 0x00326FBC
 UnicodeString GadgetListBoxGetText(GameWindow *, int, int);	// 0x00327074
 

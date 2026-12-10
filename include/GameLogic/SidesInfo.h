@@ -36,6 +36,7 @@ public:
 	void addToBuildList(BuildListInfo *info, Int position);
 	Int removeFromBuildList(BuildListInfo *info);
 	void reorderInBuildList(BuildListInfo *info, Int position);
+	Bool isNeutral() const;									// the player name is empty
 
 	BuildListInfo *m_pBuildList;								// +0x00
 	Dict m_dict;												// +0x04
@@ -82,6 +83,10 @@ public:
 	void removeFromIndex(Int index);					// Unlinks the slot from its index entry's override chain
 	void removeTeam(Int index);							// removeFromIndex, clear the Dict, move the slot to the free list
 	void removeOverriddenTeams();						// 0x0032C2C4: removeTeam on every active slot that another overrides
+	void addToIndex(Int index);
+	Int addTeam(const Dict *dict);
+	TeamsInfo *getTeam(Int index);
+	void renameTeam(Int index, const AsciiString &owner, const AsciiString &name);
 
 	TeamIndex m_index;					// +0x00
 	_STL::vector<TeamsInfo> m_teams;	// +0x0C

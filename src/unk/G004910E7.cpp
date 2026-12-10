@@ -20,4 +20,10 @@ void DamageFieldUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x00491102 size=76 name=??0DamageFieldUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+DamageFieldUpdateModuleData::DamageFieldUpdateModuleData()
+	: m_radius(0)
+	, m_requiredUpgrade("")
+{
+}
+
 // FUNCTION: BFME2 0x0049116A size=68 name=??1DamageFieldUpdateModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit

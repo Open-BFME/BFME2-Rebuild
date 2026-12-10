@@ -74,7 +74,7 @@ class TrustedPaths:
         raise ProtocolError("Compiler path is outside the approved toolchain.")
 
     def plan(self, judge, tu, raw, dl):
-        text = judge.effective_source(tu, raw.decode("utf-8-sig", "replace"))
+        text = judge.effective_source(tu, raw.decode("utf-8-sig", "replace").replace("\r\n", "\n").replace("\r", "\n"))
         flags, env, _roots = judge.compile_settings(text)
         base = judge.compiler_base(text)
         plan_flags = [f"-I@{self.portable(arg[2:])}" if arg.startswith("-I") and WIN.fullmatch(arg[2:])

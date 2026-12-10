@@ -5,10 +5,12 @@
 #include <math.h>
 #include "Common/StringBase.h"
 #include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
 #include "Common/Coord2D.h"
 #include "Common/Region2D.h"
 #include "Common/Region3D.h"
 #include "Common/Coord3D.h"
+#include "Common/Matrix4D.h"
 #include "Common/RealRange.h"
 #include "Common/IntRange.h"
 #include "Common/PooledString.h"
@@ -231,6 +233,16 @@ float Coord3D::Normalize2D()
 }
 
 // FUNCTION: BFME2 0x00005AE7 size=102 name=??0Matrix4D@@QAE@_N@Z evidence=N:ledger tier=B hypothesis:K
+Matrix4D::Matrix4D(bool identity)
+{
+	if (identity)
+	{
+		m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+		m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+		m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+		m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+	}
+}
 
 // FUNCTION: BFME2 0x00005CD4 size=1497 name=?Inverse@Matrix4D@@QAEMXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -352,13 +364,6 @@ void Region3D::expandBy(const Coord3D &point)
 
 // FUNCTION: BFME2 0x0000659E size=26 name=??0AsciiString@@QAE@PBDHH@Z evidence=N:ledger tier=B hypothesis:K
 
-// FUNCTION: BFME2 0x000065B8 size=18 name=??4AsciiString@@QAEAAV0@PBD@Z evidence=N:ledger tier=B hypothesis:K
-AsciiString &AsciiString::operator=(const char *s)
-{
-	set(s);
-	return *this;
-}
-
 // FUNCTION: BFME2 0x000065CA size=30 name=??4AsciiString@@QAEAAV0@D@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000065E8 size=18 name=??YAsciiString@@QAEAAV0@PBD@Z evidence=N:ledger tier=B hypothesis:K
@@ -392,6 +397,11 @@ AsciiString &AsciiString::operator+=(char c)
 // FUNCTION: BFME2 0x000066AE size=18 name=??YUnicodeString@@QAEAAV0@PBG@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000066C0 size=30 name=??YUnicodeString@@QAEAAV0@G@Z evidence=N:ledger tier=B hypothesis:K
+UnicodeString &UnicodeString::operator+=(unsigned short c)
+{
+	concat(c);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0000682F size=13 name=?rva0000682F@_ATL_WIN_MODULE70@ATL@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -435,7 +445,7 @@ void StringBase<unsigned short>::concat(const unsigned short *str)
 }
 
 template <>
-int StringBase<char>::compare(const char *str) const
+int StringBase<char>::compare(const char *str) const throw()
 {
 	return compare(str, str ? (int)strlen(str) : 0);
 }

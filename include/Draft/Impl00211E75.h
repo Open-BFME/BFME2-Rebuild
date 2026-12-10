@@ -7,6 +7,9 @@ class Impl00211E75 {
 public:
   virtual void vfunc_0x00(); // slot=0x0 target=0x005FAA31 mangled=??_GRva004E84A4@@QAEPAXI@Z
   virtual unsigned int invoke(float, bool); // slot=0x4 target=0x00211216 mangled=?invoke@LoadGameFadeWrapper@@UAEIM_N@Z
+  typedef unsigned int (*FadeFunction)(float, bool);
+  int m_refCount; // +0x4
+  FadeFunction m_function; // +0x8
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

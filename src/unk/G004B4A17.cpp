@@ -18,3 +18,8 @@ void StatusBitsUpgradeIfEldestKindofModuleData::buildFieldParse(MultiIniFieldPar
 }
 
 // FUNCTION: BFME2 0x004B4A32 size=84 name=??0StatusBitsUpgradeIfEldestKindof@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "GameLogic/Module/StatusBitsUpgradeIfEldestKindof.h"
+StatusBitsUpgradeIfEldestKindof::StatusBitsUpgradeIfEldestKindof(Thing *thing, const ModuleData *moduleData)
+	: StatusBitsUpgrade(thing, moduleData)
+{
+}

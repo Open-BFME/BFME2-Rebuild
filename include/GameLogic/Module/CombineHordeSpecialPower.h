@@ -40,6 +40,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
+#include "GameLogic/Module/CombineHordeSpecialPowerModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -64,6 +65,7 @@ protected:
 	virtual ~CombineHordeSpecialPower();
 
 public:
+	const CombineHordeSpecialPowerModuleData *getCombineHordeSpecialPowerModuleData() const { return static_cast<const CombineHordeSpecialPowerModuleData *>(m_moduleData); }
 protected:
 	virtual void loadPostProcess() { SpecialPowerModule::loadPostProcess(); }	// retail slot 0x004C8A2F: a jmp to SpecialPowerModule's, ICF-folded across classes
 };

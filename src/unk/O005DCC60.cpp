@@ -4,9 +4,87 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/BuildAssistant.h"
+#include "Common/ThingFactory.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/SkirmishAI/BuildPhase.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+
 // FUNCTION: BFME2 0x005DCC60 size=38 name=?rva005DCC60@BuildPhase@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
+void BuildPhase::rva005DCC60()
+{
+	for (BuildableList::iterator it = m_buildables.begin(); it != m_buildables.end(); ++it)
+	{
+		if ((*it)->getState() == 0)
+			(*it)->registerWithBuilder(m_player, false);
+	}
+}
 
 // FUNCTION: BFME2 0x005DCC86 size=117 name=?rva005DCC86@Rva005DCE08@@QAEPAVRva005AD9C0Hit@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
+Rva005AD9C0Hit *Rva005DCE08::rva005DCC86(void *thingName)
+{
+	Rva005AD9C0Hit *found = 0;
+	for (BuildableList::iterator it = m_buildables.begin(); it != m_buildables.end(); ++it)
+	{
+		Rva005AD9C0Hit *buildable = *it;
+		if (!buildable->rva004E9378())
+		{
+			const ThingTemplate *builder = TheThingFactory->findTemplate(buildable->getTemplateName());
+			const ThingTemplate *thing = TheThingFactory->findTemplate(*static_cast<const AsciiString *>(thingName));
+			if (builder && thing && TheBuildAssistant->offersBuildCommand(builder, thing))
+				found = buildable;
+		}
+	}
+	return found;
+}
 
 // FUNCTION: BFME2 0x005DCCFB size=222 name=?update@BuildPhase@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void BuildPhase::update()
+{
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(m_player);
+	if (m_phase > brain->m_phase)
+		return;
+
+	if (!m_registered)
+	{
+		rva005DCC60();
+		m_registered = true;
+	}
+
+	if (m_phase < brain->m_phase && !m_done && !m_prioritiesCached)
+	{
+		BuildableList::iterator end = m_buildables.end();
+		for (BuildableList::iterator it = m_buildables.begin(); it != end; ++it)
+		{
+			if ((*it)->getState() == 0)
+				(*it)->setPriorityCache((*it)->getPriority());
+		}
+		m_prioritiesCached = true;
+	}
+
+	BuildableList::iterator end = m_buildables.end();
+	for (BuildableList::iterator it = m_buildables.begin(); it != end; ++it)
+	{
+		if ((*it)->getState() == 3 && (*it)->m_registerCount < 10
+			&& TheGameLogic->getFrame() >= (*it)->m_retryFrame)
+		{
+			(*it)->vslot7(0);
+			(*it)->clearUnk0x08();
+			(*it)->registerWithBuilder(m_player, false);
+		}
+	}
+
+	if (!m_done)
+	{
+		if (!m_buildables.empty())
+		{
+			for (BuildableList::iterator it = m_buildables.begin(); it != end; ++it)
+			{
+				if ((*it)->m_unk0x54 && !(*it)->rva004E9378())
+					return;
+			}
+		}
+		m_done = true;
+	}
+}
 

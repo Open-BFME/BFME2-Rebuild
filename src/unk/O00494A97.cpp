@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/WeaponModeSpecialPowerUpdate.h"
 #include "GameLogic/Module/WeaponModeSpecialPowerUpdateModuleData.h"
+#include "GameLogic/Module/FiringTracker.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/WeaponSet.h"
 #include "Common/NameKeyGenerator.h"
@@ -45,7 +46,12 @@ NameKeyType WeaponModeSpecialPowerUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00494B38 size=102 name=??0WeaponModeSpecialPowerUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
-
+WeaponModeSpecialPowerUpdate::WeaponModeSpecialPowerUpdate(Thing *thing, const ModuleData *moduleData)
+	: SpecialPowerUpdateModule(thing, moduleData)
+{
+	m_active = false;
+	setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+}
 
 // FUNCTION: BFME2 0x00494BBA size=42 name=?xfer@Rva00494A97@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void WeaponModeSpecialPowerUpdate::xfer(Xfer *xfer)
@@ -65,13 +71,13 @@ UpdateSleepTime WeaponModeSpecialPowerUpdate::update()
 	for (Int flag = 0; flag < weaponSetFlagCount; ++flag)
 	{
 		const WeaponModeSpecialPowerUpdateModuleData *data =
-			static_cast<const WeaponModeSpecialPowerUpdateModuleData *>(getModuleData());
+			getWeaponModeData();
 		if (data->m_weaponSetFlags.test(flag))
 			object->clearWeaponSetFlag(static_cast<WeaponSetType>(flag));
 	}
 
 	const WeaponModeSpecialPowerUpdateModuleData *data =
-		static_cast<const WeaponModeSpecialPowerUpdateModuleData *>(getModuleData());
+		getWeaponModeData();
 	if (!data->m_attributeModifier.isEmpty())
 		object->removeAttributeModifierFromPool(data->m_attributeModifier);
 	m_active = false;
@@ -81,3 +87,31 @@ UpdateSleepTime WeaponModeSpecialPowerUpdate::update()
 
 
 // FUNCTION: BFME2 0x00494C81 size=165 name=?rva00494C81@WeaponModeSpecialPowerUpdate@@UAEXHHHHH@Z evidence=X:proven (vtable) tier=B hypothesis:mm1-neighbour-pointers-mixed
+void WeaponModeSpecialPowerUpdate::initiateIntentToDoSpecialPower(const SpecialPowerTemplate *specialPowerTemplate,
+	const Object *targetObj, const Coord3D *targetPos, unsigned int commandOptions, const Waypoint *way)
+{
+	typedef WeaponModeSpecialPowerUpdateModuleData Data;
+	const WeaponSlotType noWeaponSlot = static_cast<WeaponSlotType>(5);
+	Object *object = getObject();
+	if (getWeaponModeData()->m_lockWeaponSlot != noWeaponSlot)
+	{
+		object->setWeaponLock(getWeaponModeData()->m_lockWeaponSlot, LOCKED_PERMANENTLY);
+	}
+	else if (getWeaponModeData()->m_weaponSetFlags.count())
+	{
+		const Int weaponSetFlagCount = 104;
+		for (Int flag = 0; flag < weaponSetFlagCount; ++flag)
+		{
+			if (getWeaponModeData()->m_weaponSetFlags.test(flag))
+				object->setWeaponSetFlag(static_cast<WeaponSetType>(flag));
+		}
+	}
+
+	const Data *data = getWeaponModeData();
+	if (!data->m_attributeModifier.isEmpty())
+		object->addAttributeModifierToPool(data->m_attributeModifier, data->m_duration);
+	setWakeFrame(object, static_cast<UpdateSleepTime>(getWeaponModeData()->m_duration));
+	m_active = true;
+	startPowerRecharge(1.0f);
+	object->m_firingTracker->coolDown(true);
+}

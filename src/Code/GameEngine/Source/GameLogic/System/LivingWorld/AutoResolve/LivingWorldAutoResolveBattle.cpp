@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/LivingWorldAutoResolveBattle.h"
 // FUNCTION: BFME2 0x004F60AA size=66 name=?rva004F60AA@Rva004F60AA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004F60EC size=62 name=?Rva004F60ECMedian@@YAPAURva004F6352@@PAU1@00@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004F612A size=7 name=?get@Rva004F612ADwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -16,7 +17,24 @@
 // FUNCTION: BFME2 0x004F6187 size=42 name=?rva004F6187@LivingWorldAutoResolveBattle@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x004F61B1 size=110 name=?determineWinner@LivingWorldAutoResolveBattle@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x004F621F size=21 name=?rva004F621F@Rva004F621F@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+class
+
+Int Rva004F621F::rva004F621F(Int side) const
+{
+	return m_unitLists[side + 1].size();
+}
 // FUNCTION: BFME2 0x004F6234 size=52 name=?enumerateCurrentUnits@LivingWorldAutoResolveBattle@@QAEXHPAUPred004F6234@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+
+void LivingWorldAutoResolveBattle::enumerateCurrentUnits(Int side, Pred004F6234 *visitor)
+{
+	std::vector<LivingWorldAutoResolveUnit *>::iterator end = m_currentUnits[side].end();
+	for (std::vector<LivingWorldAutoResolveUnit *>::iterator it = m_currentUnits[side].begin(); it != end; ++it)
+	{
+		LivingWorldAutoResolveUnit *unit = *it;
+		if (!(*visitor)(unit))
+			break;
+	}
+}
+
 // FUNCTION: BFME2 0x004F62FE size=26 name=?set@Rva00468520@@QAEPAV1@PBV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004F651D size=37 name=?Rva004F651DFill@@YAPAUTreeHintRef00217D4C@@PAU1@HPBU1@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -46,6 +64,23 @@
 // FUNCTION: BFME2 0x004F7308 size=166 name=?Rva004F7308Merge@@YAPAUTreeHintRef00217D4C@@PAU1@0000@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004F76EA size=71 name=?enumerateReinforcementUnits@LivingWorldAutoResolveBattle@@QAEXHHPAVRva004F76EAPred@@@Z evidence=N:ledger tier=B hypothesis:K
+
+void LivingWorldAutoResolveBattle::enumerateReinforcementUnits(Int side, Int round, Rva004F76EAPred *visitor)
+{
+	ReinforcementMap &reinforcements = m_reinforcements[side];
+	ReinforcementMap::iterator found = reinforcements.find(round);
+	if (found == reinforcements.end())
+		return;
+
+	std::vector<LivingWorldAutoResolveUnit *> &units = found->second.m_units;
+	std::vector<LivingWorldAutoResolveUnit *>::iterator end = units.end();
+	for (std::vector<LivingWorldAutoResolveUnit *>::iterator it = units.begin(); it != end; ++it)
+	{
+		LivingWorldAutoResolveUnit *unit = *it;
+		if (!(*visitor)(unit))
+			break;
+	}
+}
 
 // FUNCTION: BFME2 0x004F775B size=12 name=?rva004F775B@Rva004F775B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

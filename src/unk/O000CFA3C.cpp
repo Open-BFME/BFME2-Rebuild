@@ -6,11 +6,12 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "Common/NameKeyGenerator.h"
+#include "GameClient/Drawable.h"
 #include "GameClient/W3DLightDraw.h"
 #include "GameClient/W3DDynamicLight.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
-#include "Draft/W3DLightDrawModuleData.h"
+#include "GameClient/W3DLightDrawModuleData.h"
 // FUNCTION: BFME2 0x000CF91D size=287 name=??0W3DLightDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x000CFA3C size=6 name=?name@W3DLightDraw@@QBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *W3DLightDraw::GetSnapshotName() const
@@ -54,8 +55,23 @@ NameKeyType W3DLightDraw::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x000CFB3E size=107 name=??0W3DLightDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DLightDrawModuleData::W3DLightDrawModuleData()
+{
+	Ambient.red = Ambient.green = Ambient.blue = 0.0f;
+	Diffuse.red = Diffuse.green = Diffuse.blue = 0.0f;
+	Specular.red = Specular.green = Specular.blue = 0.0f;
+	Radius = 20.0f;
+	Intensity = 1.0f;
+	FlickerAmplitude = 0.0f;
+	FlickerFrequency = 0.0f;
+	PulseAmplitude = 0.0f;
+	PulseFrequency = 0.0f;
+}
 
 // FUNCTION: BFME2 0x000CFBA9 size=54 name=??1W3DLightDrawModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DLightDrawModuleData::~W3DLightDrawModuleData()
+{
+}
 
 static const FieldParse s_w3DLightDrawModuleDataFieldParse[] =
 {
@@ -81,4 +97,21 @@ void W3DLightDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x000CFC0C size=467 name=?doDrawModule@W3DLightDraw@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000CFDFB size=337 name=?reactToTransformChange@W3DLightDraw@@UAEXPBVMatrix3D@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DLightDraw::reactToTransformChange(const Matrix3D *oldTransform, const Coord3D *oldPosition, Real oldAngle)
+{
+	if (!m_light)
+		return;
+
+	Matrix3D transform;
+	transform = *getDrawable()->getTransformMatrix();
+	const ModuleData *moduleData = getModuleData();
+	const W3DLightDrawModuleData *data = static_cast<const W3DLightDrawModuleData *>(moduleData);
+	if (!data->AttachToBoneInAnotherModule.isEmpty())
+	{
+		Matrix3D boneTransform;
+		if (getDrawable()->getCurrentWorldspaceClientBonePositions(data->AttachToBoneInAnotherModule.str(), boneTransform))
+			transform = boneTransform;
+	}
+	m_light->Set_Transform(transform);
+}
 

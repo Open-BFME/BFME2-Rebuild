@@ -26,6 +26,7 @@ class MotionChannelClass
 {
 public:
 	MotionChannelClass();
+	~MotionChannelClass() { Free(); }
 	bool Load_W3D(ChunkLoadClass &cload);
 	int Get_Channel_Memory_Usage();					// 0x00195BC0
 	int Get_Pivot() const { return PivotIdx; }
@@ -89,12 +90,13 @@ class BitChannelClass
 {
 public:
 	BitChannelClass();
+	~BitChannelClass() { Free(); }
 	bool Load_W3D(ChunkLoadClass &cload);
 	int Get_Channel_Memory_Usage();					// 0x00195CC0
 	int Get_Pivot() const { return PivotIdx; }
 	void Set_Pivot(int pivot) { PivotIdx = pivot; }
 	int Get_Type() const { return Type; }
-	void Free() { delete[] Bits; Bits = 0; }
+	void Free();							// folded with MotionChannelClass::Free at 0x001960C0
 	int Get_Bit(int frame);
 
 	// The out-of-line overload and the inline reader share this predicate.
@@ -121,6 +123,7 @@ private:
 
 class TimeCodedMotionChannelClass
 {
+	friend class HCompressedAnimClass;
 public:
 	TimeCodedMotionChannelClass();
 	~TimeCodedMotionChannelClass() { Free(); }
@@ -192,6 +195,7 @@ typedef char AdaptiveDeltaQuaternionCacheSize[(sizeof(AdaptiveDeltaCacheStruct<4
 // per vector component (VectorLen, +8) and the packed delta byte count (+0x10) to the object's own size.
 class AdaptiveDeltaMotionChannelClass
 {
+	friend class HCompressedAnimClass;
 public:
 	AdaptiveDeltaMotionChannelClass();
 	~AdaptiveDeltaMotionChannelClass() { Free(); }

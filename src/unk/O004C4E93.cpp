@@ -4,8 +4,31 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/ElvenWoodSpecialPower.h"
+#include "GameLogic/Module/DarknessSpecialPower.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/FireLogicSystem.h"
+
+extern FireLogicSystem *TheFireLogicSystem;
+
 // FUNCTION: BFME2 0x004C4E63 size=48 name=?doSpecialPowerAtObject@ElvenWoodSpecialPower@@UAEXPAVObject@@I@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
+void ElvenWoodSpecialPower::doSpecialPowerAtObject(Object *object, unsigned int commandOptions)
+{
+	if (m_object->getDisabledFlags().any())
+		return;
+	if (object == 0)
+		return;
+	doSpecialPowerAtLocation(object->getPosition(), commandOptions);
+}
 // FUNCTION: BFME2 0x004C4E93 size=137 name=?rva004C4E93@DarknessSpecialPower@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x004C4F1C size=71 name=?doSpecialPowerAtLocation@DarknessSpecialPower@@UAEXPBVCoord3D@@I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
-
+void DarknessSpecialPower::doSpecialPowerAtLocation(const Coord3D *location, unsigned int commandOptions)
+{
+	if (!m_object->m_disabledMask.any() && location)
+	{
+		SpecialPowerModule::doSpecialPowerAtLocation(location, commandOptions);
+		rva004C4E93(location);
+		TheFireLogicSystem->setWeatherFireSetting(0);
+	}
+}

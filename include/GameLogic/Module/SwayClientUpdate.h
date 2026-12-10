@@ -32,33 +32,34 @@ public:
 	virtual void clientUpdate();	// override: Rva00362EC7 slot 12 (0x004C923B)
 
 protected:
+	void updateSway();
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 	virtual void loadPostProcess();	// override: loadPostProcess slot 1 at +0x0 (0x004C9593)
 
 public:
-	Real m_unk0xC;                                 // +0xC; xfer Real
-	Real m_unk0x10;                                // +0x10; xfer Real
-	Real m_unk0x14;                                // +0x14; xfer Real
-	Real m_unk0x18;                                // +0x18; xfer Real
-	Real m_unk0x1C;                                // +0x1C; xfer Real
-	Short m_unk0x20;                               // +0x20; xfer Short
-	Bool m_unk0x22;                                // +0x22; xfer Bool
-	Bool m_unk0x23;                                // +0x23; the constructor clears it, xfer does not transfer it
-	Real m_unk0x24;                                // +0x24; xfer Real
-	Real m_unk0x28;                                // +0x28; xfer Real
+	Real m_curValue;                                 // +0xC; xfer Real
+	Real m_curAngle;                                // +0x10; xfer Real
+	Real m_curDelta;                                // +0x14; xfer Real
+	Real m_curAngleLimit;                                // +0x18; xfer Real
+	Real m_leanAngle;                                // +0x1C; xfer Real
+	Short m_curVersion;                               // +0x20; xfer Short
+	Bool m_swaying;                                // +0x22; xfer Bool
+	Bool m_unused;                                // +0x23; the constructor clears it, xfer does not transfer it
+	Real m_directionX;                                // +0x24; xfer Real
+	Real m_directionY;                                // +0x28; xfer Real
 };
 // SIZE 0x2C
 typedef char SwayClientUpdate_size[(sizeof(SwayClientUpdate) == 0x2C) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0xC[(offsetof(SwayClientUpdate, m_unk0xC) == 0xC) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x10[(offsetof(SwayClientUpdate, m_unk0x10) == 0x10) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x14[(offsetof(SwayClientUpdate, m_unk0x14) == 0x14) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x18[(offsetof(SwayClientUpdate, m_unk0x18) == 0x18) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x1C[(offsetof(SwayClientUpdate, m_unk0x1C) == 0x1C) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x20[(offsetof(SwayClientUpdate, m_unk0x20) == 0x20) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x22[(offsetof(SwayClientUpdate, m_unk0x22) == 0x22) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x23[(offsetof(SwayClientUpdate, m_unk0x23) == 0x23) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x24[(offsetof(SwayClientUpdate, m_unk0x24) == 0x24) ? 1 : -1];
-typedef char SwayClientUpdate_off_m_unk0x28[(offsetof(SwayClientUpdate, m_unk0x28) == 0x28) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0xC[(offsetof(SwayClientUpdate, m_curValue) == 0xC) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x10[(offsetof(SwayClientUpdate, m_curAngle) == 0x10) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x14[(offsetof(SwayClientUpdate, m_curDelta) == 0x14) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x18[(offsetof(SwayClientUpdate, m_curAngleLimit) == 0x18) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x1C[(offsetof(SwayClientUpdate, m_leanAngle) == 0x1C) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x20[(offsetof(SwayClientUpdate, m_curVersion) == 0x20) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x22[(offsetof(SwayClientUpdate, m_swaying) == 0x22) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x23[(offsetof(SwayClientUpdate, m_unused) == 0x23) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x24[(offsetof(SwayClientUpdate, m_directionX) == 0x24) ? 1 : -1];
+typedef char SwayClientUpdate_off_m_unk0x28[(offsetof(SwayClientUpdate, m_directionY) == 0x28) ? 1 : -1];
 
 #endif

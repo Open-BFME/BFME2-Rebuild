@@ -16,7 +16,7 @@ class DebugIOOds : public DebugIOInterface
 {
 public:
 	DebugIOOds();
-	virtual ~DebugIOOds();														// slot 0: 0x0003F430 (deleting), body 0x0003F460
+	// No destructor is declared, as in Zero Hour: slot 0 holds the implicit virtual destructor.
 
 	virtual int Read(char *buf, int maxchar);									// slot 1: 0x0003FD80 (defined in debug_io_flat.cpp, the unit that holds the shared stub)
 	virtual void Write(StringType type, const char *src, const char *str);		// slot 3: 0x0003F360

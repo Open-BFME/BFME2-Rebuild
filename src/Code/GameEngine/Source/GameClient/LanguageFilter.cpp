@@ -18,7 +18,6 @@ extern "C" void __cdecl free(void *);
 // The profanity filter singleton (retail VA 0x00E0233C, .bss: between PeerDefs.cpp's last cell 0x00E02338 and PeerThread.cpp's
 // first; this unit sits between them in link order, and Zero Hour defines it in LanguageFilter.cpp).
 LanguageFilter *TheLanguageFilter = 0;
-#include "GameClient/LanguageFilter.h"
 
 // FUNCTION: BFME2 0x00387AC3 size=149 name=?readWord@LanguageFilter@@IAE_NPAVFile@@PAG@Z evidence=N:ledger tier=B hypothesis:name:Z
 Bool LanguageFilter::readWord(File *file, UnsignedShort *buf)

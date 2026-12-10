@@ -259,7 +259,7 @@ class Delivery(unittest.TestCase):
         result, markdown = self.evaluate(env)
         self.assertEqual(result["base"], self.base)
         self.assertEqual(result["head"], self.head)
-        self.assertEqual(result["policy_sha256"], "9942227a1c0fee8a71acca9efea5c70a7a36324dbb39659951c078edfc8ad8f3")
+        self.assertEqual(result["policy_sha256"], "ce720ee2b442d3c0faea60d8a4e77f404989bbfe2093db391a021c4b1fe5e347")
         self.assertIn("| G1 Paths | Pass |", markdown)
         self.assertEqual(self.publish(env, result), 0)
         self.assert_statuses(self.head)

@@ -11,6 +11,8 @@
 #include "GameClient/W3DPropDraw.h"
 #include "Common/Xfer.h"
 #include "GameClient/W3DPropDrawModuleData.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
 
 // FUNCTION: BFME2 0x000CEEC0 size=32 name=??0W3DPropDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:name:Z
 W3DPropDraw::W3DPropDraw(Thing *thing, const ModuleData *moduleData) : DrawModule(thing, moduleData), m_propAdded(false)
@@ -56,3 +58,19 @@ void W3DPropDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
 
 // FUNCTION: BFME2 0x000CEF9F size=185 name=?reactToTransformChange@W3DPropDraw@@UAEXPBVMatrix3D@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
+void W3DPropDraw::reactToTransformChange(const Matrix3D *oldMtx, const Coord3D *oldPos, Real oldAngle)
+{
+	Drawable *draw = getDrawable();
+	if (m_propAdded)
+		return;
+	if (draw->getPosition()->x == 0.0f && draw->getPosition()->y == 0.0f)
+		return;
+	m_propAdded = true;
+	const ModuleData *baseData = getModuleData();
+	const W3DPropDrawModuleData *moduleData = static_cast<const W3DPropDrawModuleData *>(baseData);
+	if (!moduleData)
+		return;
+	Real scale = draw->getInstanceScale();
+	TheTerrainRenderObject->addProp(draw->getID(), *draw->getPosition(), draw->getOrientation(), scale,
+		moduleData->ModelName, moduleData->DistanceFog);
+}

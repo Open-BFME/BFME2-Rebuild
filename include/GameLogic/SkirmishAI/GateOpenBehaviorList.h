@@ -9,14 +9,17 @@
 #ifndef BFME2_GATEOPENBEHAVIORLIST_H
 #define BFME2_GATEOPENBEHAVIORLIST_H
 
+#include <vector>
+
+class GateOpenAndCloseBehavior;
+
 class GateOpenBehaviorList
 {
 public:
 	void rva004E908C(void *item);	// Erases the entry equal to item, if any
 	void appendOnce(void *item);	// Pushes item back unless it is already listed
 private:
-	void **m_begin;					// +0x00
-	void **m_end;					// +0x04
+	std::vector<GateOpenAndCloseBehavior *> m_gates;	// +0x00
 };
 
 #endif

@@ -51,9 +51,25 @@ struct AptButtonSound
     void *sound;       // 0x8: the host's sound, the cell AptCharacter::sound holds; both go to g_pfnAptSound
 };
 
+struct AptMeshVertex
+{
+    float x; // 0x0
+    float y; // 0x4
+};
+
+// Three vertex indices of one hit-mesh triangle.
+struct AptMeshTriangle
+{
+    short index[3];
+};
+
 struct AptButtonDescriptor
 {
-    char reserved00[0x24];                   // 0x00..0x23 (character +0x08..+0x2B)
+    char reserved00[0x14];                   // 0x00..0x13
+    int nMeshTriangles;                      // 0x14: the triangles of the hit mesh
+    int reserved18;                          // 0x18
+    AptMeshVertex *aMeshVertices;            // 0x1C
+    AptMeshTriangle *aMeshTriangles;         // 0x20
     int nHitRecords;                         // 0x24 (character +0x2C)
     AptButtonHitRecord *aHitRecords;         // 0x28
     int nActionRecords;                      // 0x2C

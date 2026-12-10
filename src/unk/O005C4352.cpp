@@ -5,15 +5,60 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/LivingWorldBuildingNuggetIncreaseCommandPoints.h"
+#include "GameLogic/LivingWorldBuilding.h"
+#include "GameLogic/LivingWorldBuildingTemplate.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldPlayer.h"
+#include "GameLogic/LivingWorldRegion.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
+
 // FUNCTION: BFME2 0x005C4352 size=28 name=?rva005C4352@Rva005C44A3@@UAEXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C436E size=65 name=?adjustCommandPoints@Rva005C436E@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldBuildingNuggetIncreaseCommandPoints::adjustCommandPoints(Int delta)
+{
+	Int playerID = m_building->getRegion()->m_ownerPlayerID;
+	LivingWorldPlayer *player = TheLivingWorldLogic->findPlayer(playerID, 0);
+	if (player)
+	{
+		switch (m_nuggetTemplate->getBonusKind())
+		{
+		case 0:
+			player->addCommandPointBonus(delta);
+			break;
+		case 1:
+			player->addCommandPointCap(delta);
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005C43AF size=26 name=?activate@Rva005C436E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldBuildingNuggetIncreaseCommandPoints::activate()
+{
+	if (!m_activated)
+	{
+		adjustCommandPoints(m_nuggetTemplate->getCommandPoints());
+		m_activated = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005C43C9 size=6 name=?name@Rva005C43C9Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *LivingWorldBuildingNuggetIncreaseCommandPoints::getNuggetName() const
+{
+	return "LivingWorldBuildingNuggetIncreaseCommandPoints";
+}
 
 // FUNCTION: BFME2 0x005C4469 size=58 name=?rva005C4469@Rva005C4469@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldBuildingNuggetIncreaseCommandPoints::xferNugget(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	rva004CE6E4(xfer);
+	*xfer == m_activated;
+}
 
 // FUNCTION: BFME2 0x005C44C3 size=28 name=?getName@Rva005C44A3@@UBE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
 

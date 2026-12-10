@@ -7,3 +7,10 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x001E32D3 size=179 name=??1BuffNuggetFXNugget@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "GameClient/FXNuggets/BuffNuggetFXNugget.h"
+
+// Constructing a local nugget makes the compiler emit the implicit destructor in this unit.
+void constructBuffNugget()
+{
+	BuffNuggetFXNugget nugget;
+}

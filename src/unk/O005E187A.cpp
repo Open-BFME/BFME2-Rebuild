@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldPlayer.h"
+
 // FUNCTION: BFME2 0x005E187A size=33 name=?rva005E187A@Rva005E187A@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E189B size=12 name=?OnRegionDetailsArmiesIconSlotLeftClicked@ArmyIcon@Impl@RegionDetailsArmiesPage@StrategicInGameUI@@UAEXAAVRva005EEF2F@@@Z evidence=N:ledger tier=B hypothesis:cohesion
@@ -20,6 +23,10 @@
 // FUNCTION: BFME2 0x005E18DC size=14 name=?tail005E18DC@Rva005E18DCForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005E18EA size=28 name=?getPlayerColor@@YAHXZ evidence=N:ledger tier=B hypothesis:cohesion
+int getPlayerColor()
+{
+	return TheLivingWorldLogic->m_localPlayer->m_mapColor.getAsInt() | 0xFF000000;
+}
 
 // FUNCTION: BFME2 0x005E1906 size=17 name=?rva005E1906@Rva005E1906@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

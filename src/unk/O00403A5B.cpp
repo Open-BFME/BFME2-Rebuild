@@ -4,28 +4,78 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/AttributeModifierPoolUpdate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
 #include "Common/NameKeyGenerator.h"
 // FUNCTION: BFME2 0x004030EF size=58 name=?rva004030EF@Rva0022B46BSubsystem@@QAEHPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403129 size=7 name=?get@Rva00403129@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403130 size=7 name=?get@Rva00403130ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403137 size=19 name=?rva00403137@Rva00403137@@QAEXABURva00403137Block@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0040314A size=20 name=?rva0040314A@Rva0040314A@@QAEIXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+UnsignedInt AttributeModifierPoolEntry::getNextEventFrame()
+{
+	if (m_unk0xC > 0)
+		return m_frame < m_unk0xC ? m_frame : m_unk0xC;
+	return m_frame;
+}
+
 // FUNCTION: BFME2 0x0040315E size=18 name=?rva0040315E@Rva0040315E@@QAE_NIPBURva0040315ERecord@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403170 size=89 name=?rva00403170@AttributeModifierPoolUpdate@@QAE_NIPBXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004031C9 size=20 name=?rva004031C9@AttributeModifierPoolUpdate@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+Int AttributeModifierPoolUpdate::rva004031C9(Int category)
+{
+	if (category < 15)
+		return m_unk0x6C[category];
+	return 0;
+}
+
 // FUNCTION: BFME2 0x004031DD size=22 name=?isCategoryDisabled@AttributeModifierPoolUpdate@@QAEEH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+UnsignedByte AttributeModifierPoolUpdate::isCategoryDisabled(Int category)
+{
+	return TheGameLogic->getFrame() < m_categoryDisabledUntilFrame[category];
+}
 // FUNCTION: BFME2 0x004031F3 size=64 name=?rva004031F3@Rva004031F3@@QAEXPAUObj@@PAUInfo@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AttributeModifierPoolEntry::xfer(Xfer *xfer, Xfer::Version *version)
+{
+	*xfer == m_unk0x0;
+	if (version->m_minimum >= 3)
+		*xfer == m_name;
+	*xfer == m_frame;
+	*xfer == m_unk0xC;
+}
+
 // FUNCTION: BFME2 0x00403233 size=71 name=?Rva00403233Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0040327B size=88 name=?rva0040327B@Rva0040327B@@QAEPAXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004032D3 size=88 name=?rva004032D3@Rva0040327B@@QAEPAXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0040332B size=32 name=?rva0040332B@Rva0040332B@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0040334B size=55 name=?rva0040334B@AttributeModifierPoolUpdate@@QAEXPAVObject@@@Z evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AttributeModifierPoolUpdate::rva0040334B(Object *obj)
+{
+	if (obj == NULL)
+		return;
+	for (std::vector<AttributeModifierPoolEntry>::iterator it = m_pool.begin(); it != m_pool.end(); ++it)
+		obj->addAttributeModifierToPool(it->m_name, it->m_frame - TheGameLogic->getFrame());
+}
+
 // FUNCTION: BFME2 0x00403382 size=147 name=?rva00403382@AttributeModifierPoolUpdate@@QAE_NHPAMH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403415 size=51 name=?rva00403415@AttributeModifierPoolUpdate@@QAEXPAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AttributeModifierPoolUpdate::rva00403415(Int *flags, Int frame)
+{
+	for (UnsignedInt i = 0; i < 15; ++i)
+	{
+		if (flags[i >> 5] & (1 << (i & 31)))
+			m_categoryDisabledUntilFrame[i] = frame;
+	}
+}
+
 // FUNCTION: BFME2 0x00403448 size=141 name=?rva00403448@AttributeModifierPoolUpdate@@QAE_NHPAMHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0040351C size=242 name=?parseDelayedUpgradeTemplate@AttributeModifierContainer@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403744 size=483 name=?rva00403744@AttributeModifierPoolUpdate@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00403A12 size=73 name=??1AttributeModifierPoolUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AttributeModifierPoolUpdate::~AttributeModifierPoolUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x00403A5B size=6 name=?GetSnapshotName@AttributeModifierPoolUpdate@@MBEPBDXZ evidence=N:ledger
 const char *AttributeModifierPoolUpdate::GetSnapshotName() const
 {
@@ -40,7 +90,6 @@ NameKeyType AttributeModifierPoolUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00403BEF size=157 name=??0AttributeModifierPoolUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
-
 // FUNCTION: BFME2 0x00403CA8 size=403 name=?update@AttributeModifierPoolUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00403E72 size=1019 name=?addModifierToPool@AttributeModifierPoolUpdate@@QAE_NABVAsciiString@@H@Z evidence=N:ledger

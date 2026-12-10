@@ -21,6 +21,7 @@ public:
 	virtual AsciiString getContentsAsAsciiString();				// slot 3, 0x004D6661 (table 0x00C60530)
 	AsciiString getFirst() const;								// 0x002D9BA6 (folded)
 	AsciiString getSecond() const;								// 0x002D9BC1 (folded)
+	void setFirst(AsciiString text);
 	void setSecond(AsciiString text);	// 0x004D662D (stores +0x20; the second string is printed as authToken, the first as authKey)
 
 	AsciiString m_first;										// +0x1C

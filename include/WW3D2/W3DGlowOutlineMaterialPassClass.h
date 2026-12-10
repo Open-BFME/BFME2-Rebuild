@@ -17,6 +17,7 @@ public:
 
 	int UpdateFadeState();
 	void SetFadeState(int state) { m_fadeState = state; }
+	int GetFadeState() const { return m_fadeState; }
 
 private:
 	int m_color;			// +0x38 packed color

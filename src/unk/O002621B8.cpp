@@ -10,7 +10,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
-#include "Common/StateMachine.h"
 // FUNCTION: BFME2 0x002621B8 size=17 name=?isInAttackState@StateMachine@@UBE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x002621C9 size=17 name=?isInGuardIdleState@StateMachine@@QBE_NXZ evidence=N:ledger tier=B hypothesis:Z

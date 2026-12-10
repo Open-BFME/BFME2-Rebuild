@@ -21,6 +21,7 @@ public:
 	SiegeDeployHordeSpecialPower(Thing *thing, const ModuleData *moduleData);	// 0x004C6386
 	virtual ~SiegeDeployHordeSpecialPower();
 	virtual NameKeyType getModuleNameKey() const;
+	virtual UpdateSleepTime update();
 	virtual void setTargetID(ObjectID id);										// slot 13, 0x003B23AF (shared with AIUpdateInterface::setLastCommandSource): stores +0x38
 	virtual void setTargetPosition(const Coord3D &position);					// slot 14, 0x004C63DE: stores +0x3C
 

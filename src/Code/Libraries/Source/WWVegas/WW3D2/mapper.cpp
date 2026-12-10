@@ -2,13 +2,11 @@
 // dxsdk
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 #include "WW3D2/WW3D.h"
 #include "WW3D2/mapper.h"
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-#include <math.h>
-#include "WW3D2/mapper.h"
 #include "WW3D2/dxwrapper.h"
-#include "WW3D2/WW3D.h"
 #include "WWLib/ini.h"
 #include "WWLib/random.h"
 #include "WWMath/Matrix4.h"
@@ -33,6 +31,63 @@ extern Debug *theDebug;
 
 // The random mapper uses one shared generator, initially seeded with 4357.
 Random4Class rand4;
+
+const int SIN_TABLE_SIZE = 1024;
+extern float _FastSinTable[SIN_TABLE_SIZE];
+
+// Decode the scaled angle to obtain the table index used by the interpolator.
+static WWINLINE int Float_To_Int_Floor(const float &f)
+{
+	int a;
+	memcpy(&a, &f, sizeof(a));
+	int sign = (a >> 31);
+	a &= 0x7fffffff;
+
+	int exponent = (a >> 23) - 127;
+	int expsign = ~(exponent >> 31);
+	int imask = ((1 << (31 - (exponent)))) - 1;
+	int mantissa = (a & ((1 << 23) - 1));
+	int r = ((unsigned int)(mantissa | (1 << 23)) << 8) >> (31 - exponent);
+
+	r = ((r & expsign) ^ (sign)) + ((!((mantissa << 8) & imask) & (expsign ^ ((a - 1) >> 31))) & sign);
+	return r;
+}
+
+static WWINLINE float Fast_Sin(float val)
+{
+	val *= float(SIN_TABLE_SIZE) / (2.0f * WWMATH_PI);
+
+	int idx0 = Float_To_Int_Floor(val);
+	int idx1 = idx0 + 1;
+	float frac = val - (float)idx0;
+
+	idx0 = ((unsigned)idx0) & (SIN_TABLE_SIZE - 1);
+	idx1 = ((unsigned)idx1) & (SIN_TABLE_SIZE - 1);
+
+	return (1.0f - frac) * _FastSinTable[idx0] + frac * _FastSinTable[idx1];
+}
+
+static WWINLINE float Fast_Cos(float val)
+{
+	val += (WWMATH_PI * 0.5f);
+	val *= float(SIN_TABLE_SIZE) / (2.0f * WWMATH_PI);
+
+	int idx0 = Float_To_Int_Floor(val);
+	int idx1 = idx0 + 1;
+	float frac = val - (float)idx0;
+
+	idx0 = ((unsigned)idx0) & (SIN_TABLE_SIZE - 1);
+	idx1 = ((unsigned)idx1) & (SIN_TABLE_SIZE - 1);
+
+	return (1.0f - frac) * _FastSinTable[idx0] + frac * _FastSinTable[idx1];
+}
+
+static inline DWORD F2DW(float f)
+{
+	DWORD bits;
+	memcpy(&bits, &f, sizeof(bits));
+	return bits;
+}
 
 // FUNCTION: BFME2 0x00182120 size=34 name=??0TextureMapperClass@@QAE@I@Z evidence=N:ledger tier=L hypothesis:name:L
 TextureMapperClass::TextureMapperClass(unsigned int stage) :
@@ -611,6 +666,18 @@ void RandomTextureMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
 
 
 // FUNCTION: BFME2 0x00183B00 size=1028 name=??D@YA?AVMatrix4x4@@ABV0@0@Z evidence=N:ledger tier=L hypothesis:name:L
+Matrix4x4 operator*(const Matrix4x4 &a, const Matrix4x4 &b)
+{
+	#define ROWCOL(i, j) a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] + a[i][3] * b[3][j]
+
+	return Matrix4x4(
+		Vector4(ROWCOL(0, 0), ROWCOL(0, 1), ROWCOL(0, 2), ROWCOL(0, 3)),
+		Vector4(ROWCOL(1, 0), ROWCOL(1, 1), ROWCOL(1, 2), ROWCOL(1, 3)),
+		Vector4(ROWCOL(2, 0), ROWCOL(2, 1), ROWCOL(2, 2), ROWCOL(2, 3)),
+		Vector4(ROWCOL(3, 0), ROWCOL(3, 1), ROWCOL(3, 2), ROWCOL(3, 3)));
+
+	#undef ROWCOL
+}
 
 // FUNCTION: BFME2 0x00183F10 size=60 name=?Clone@ScaleTextureMapperClass@@UBEPAVTextureMapperClass@@XZ evidence=N:ledger tier=L hypothesis:name:L
 TextureMapperClass *ScaleTextureMapperClass::Clone(void) const
@@ -835,6 +902,20 @@ void EdgeMapperClass::Apply(int uv_array_index)
 	DXWrapper::Set_DX8_Texture_Stage_State(Stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
 }
 
+static WWINLINE Matrix4x4 Multiply_Texture_Matrices(const Matrix4x4 &a, const Matrix4x4 &b)
+{
+	#define ROWCOL(i, j) a[i][0]*b[0][j] + a[i][1]*b[1][j] + a[i][2]*b[2][j] + a[i][3]*b[3][j]
+
+	return Matrix4x4(
+		Vector4(ROWCOL(0,0), ROWCOL(0,1), ROWCOL(0,2), ROWCOL(0,3)),
+		Vector4(ROWCOL(1,0), ROWCOL(1,1), ROWCOL(1,2), ROWCOL(1,3)),
+		Vector4(ROWCOL(2,0), ROWCOL(2,1), ROWCOL(2,2), ROWCOL(2,3)),
+		Vector4(ROWCOL(3,0), ROWCOL(3,1), ROWCOL(3,2), ROWCOL(3,3))
+	);
+
+	#undef ROWCOL
+}
+
 // FUNCTION: BFME2 0x001854E0 size=1174 name=?Calculate_Texture_Matrix@WSEnvMapperClass@@UAEXAAVMatrix4x4@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00185980 size=1266 name=?Apply@GridWSEnvironmentMapperClass@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
@@ -868,6 +949,39 @@ void ScreenMapperClass::Apply(int uv_array_index)
 }
 
 // FUNCTION: BFME2 0x00186380 size=823 name=?Calculate_Texture_Matrix@ScreenMapperClass@@UAEXAAVMatrix4x4@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void ScreenMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
+{
+	unsigned int delta = WW3D::Get_Sync_Time() - LastUsedSyncTime;
+	float del = (float)delta;
+	float offset_u = CurrentUVOffset.X + UVOffsetDeltaPerMS.X * del;
+	float offset_v = CurrentUVOffset.Y + UVOffsetDeltaPerMS.Y * del;
+
+	// Clamp the offsets to a range the hardware accepts: wrap them into 0..1 for tiled
+	// textures, or clamp them to -Scale..+Scale for clamped textures.
+	if (!ClampFix) {
+		offset_u = offset_u - WWMath::Floor(offset_u);
+		offset_v = offset_v - WWMath::Floor(offset_v);
+	} else {
+		offset_u = WWMath::Clamp(offset_u, -Scale.X, Scale.X);
+		offset_v = WWMath::Clamp(offset_v, -Scale.Y, Scale.Y);
+	}
+
+	// Multiply by the projection matrix, followed by scale and translation.
+	DXWrapper::Get_Transform_Inline(D3DTS_PROJECTION, tex_matrix);
+	tex_matrix[0] *= Scale.X; // entire row since we're pre-multiplying
+	tex_matrix[1] *= Scale.Y;
+	Vector4 last(tex_matrix[3]); // this gets the w
+	last *= offset_u; // multiply by w because the projected flag will divide by w
+	tex_matrix[0] += last;
+	last = tex_matrix[3];
+	last *= offset_v;
+	tex_matrix[1] += last;
+
+	// Update state
+	CurrentUVOffset.X = offset_u;
+	CurrentUVOffset.Y = offset_v;
+	LastUsedSyncTime = WW3D::Get_Sync_Time();
+}
 
 // FUNCTION: BFME2 0x001866C0 size=203 name=??0RandomTextureMapperClass@@QAE@MABVVector2@@I@Z evidence=N:ledger tier=B hypothesis:cohesion
 RandomTextureMapperClass::RandomTextureMapperClass(float fps, const Vector2 &scale, unsigned int stage) :
@@ -936,6 +1050,27 @@ BumpEnvTextureMapperClass::BumpEnvTextureMapperClass(const BumpEnvTextureMapperC
 }
 
 // FUNCTION: BFME2 0x00186A90 size=602 name=?Apply@BumpEnvTextureMapperClass@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void BumpEnvTextureMapperClass::Apply(int uv_array_index)
+{
+	LinearOffsetTextureMapperClass::Apply(uv_array_index);
+
+	unsigned int now = WW3D::Get_Sync_Time();
+	unsigned int delta = now - LastUsedSyncTime;
+	LastUsedSyncTime = now;
+
+	CurrentAngle += RadiansPerSecond * delta * 0.001f;
+	CurrentAngle = fmodf(CurrentAngle, 2 * WWMATH_PI);
+
+	float cosine = ScaleFactor * Fast_Cos(CurrentAngle);
+	float sine = ScaleFactor * Fast_Sin(CurrentAngle);
+
+	// Set the Bump Environment Matrix
+	DXWrapper::Set_DX8_Texture_Stage_State(Stage, D3DTSS_BUMPENVMAT00, F2DW(cosine));
+	DXWrapper::Set_DX8_Texture_Stage_State(Stage, D3DTSS_BUMPENVMAT01, F2DW(-sine));
+	DXWrapper::Set_DX8_Texture_Stage_State(Stage, D3DTSS_BUMPENVMAT10, F2DW(sine));
+	DXWrapper::Set_DX8_Texture_Stage_State(Stage, D3DTSS_BUMPENVMAT11, F2DW(cosine));
+}
+
 
 // FUNCTION: BFME2 0x00186CF0 size=165 name=?Reset_All_Texture_Mappers@@YAXPAVRenderObjClass@@_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 void Reset_All_Texture_Mappers(RenderObjClass *robj, bool make_unique)
@@ -1007,6 +1142,54 @@ GridWSEnvMapperClass::GridWSEnvMapperClass(const INIClass &ini, const char *sect
 }
 
 // FUNCTION: BFME2 0x00186F10 size=1166 name=?Calculate_Texture_Matrix@GridWSEnvMapperClass@@UAEXAAVMatrix4x4@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void GridWSEnvMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
+{
+	// multiply by inverse of view transform
+	Matrix4x4 mat;
+	DXWrapper::Get_Transform_Inline(D3DTS_VIEW,mat);
+	Matrix4x4 mv;
+	mv.Init(	mat[0].X, mat[1].X, mat[2].X, 0.0f,
+						mat[0].Y, mat[1].Y, mat[2].Y, 0.0f,
+						mat[0].Z, mat[1].Z, mat[2].Z, 0.0f,
+						0.0f, 0.0f, 0.0f, 1.0f );
+
+	update_temporal_state();
+
+	float u_offset, v_offset;
+	calculate_uv_offset(&u_offset, &v_offset);
+
+	float del=0.5f * OOGridWidth;
+	// Set up the offset matrix
+	Matrix4x4 md;
+
+	switch (Axis) {
+		case AXISTYPE_X:
+			md.Init(				0.0f, del, 0.0f, u_offset + del,
+									0.0f, 0.0f, del, v_offset + del,
+									0.0f, 0.0f, 1.0f, 0.0f,
+									0.0f, 0.0f, 0.0f, 1.0f );
+			break;
+		case AXISTYPE_Y:
+			md.Init(				del, 0.0f, 0.0f, u_offset + del,
+									0.0f, 0.0f, del, v_offset + del,
+									0.0f, 0.0f, 1.0f, 0.0f,
+									0.0f, 0.0f, 0.0f, 1.0f );
+			break;
+		case AXISTYPE_Z:
+		default:
+			md.Init(				del, 0.0f, 0.0f, u_offset + del,
+									0.0f, del, 0.0f, v_offset + del,
+									0.0f, 0.0f, 1.0f, 0.0f,
+									0.0f, 0.0f, 0.0f, 1.0f );
+			break;
+	}
+	// multiply by inverse of view transform, then
+	// change the world space reflection vector to a UV coordinate
+	// then offset by the grid coordinate
+
+	tex_matrix = Multiply_Texture_Matrices(md, mv);
+}
+
 
 // FUNCTION: BFME2 0x001873A0 size=88 name=??0GridWSClassicEnvironmentMapperClass@@QAE@MIIIW4AxisType@GridWSEnvMapperClass@@I@Z evidence=N:ledger tier=B hypothesis:cohesion
 GridWSClassicEnvironmentMapperClass::GridWSClassicEnvironmentMapperClass(float fps, unsigned int gridwidth_log2, unsigned int last_frame, unsigned int offset, AxisType axis, unsigned int stage) :
@@ -1079,5 +1262,122 @@ TextureMapperClass *BumpEnvTextureMapperClass::Clone(void) const
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // FUNCTION: BFME2 0x00187660 size=44 name=?Clone@GridWSEnvironmentMapperClass@@UBEPAVTextureMapperClass@@XZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x00187690 size=433 name=?Convert_To_FXShader@ScaleTextureMapperClass@@UAE_NPAVFXShaderParameterList@@@Z evidence=X:map request tier=B hypothesis:mm1-fragment-path-elsewhere
+bool ScaleTextureMapperClass::Convert_To_FXShader(FXShaderParameterList *parameters)
+{
+	if (Mapper_ID() != MAPPER_ID_SCALE) {
+		return false;
+	}
+	if ((int)Stage > 1) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Scale texture mapper supported in stage 0 or 1 only").CrashDone(2);
+		}
+		return false;
+	}
+
+	{
+		AsciiString name;
+		name.format("TexCoordMapper_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 6);
+		parameter.IntValue = 1;
+		parameters->Append(parameter);
+	}
+	{
+		AsciiString name;
+		name.format("TexCoordTransform_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 5);
+		parameter.Value.X = Scale.X;
+		parameter.Value.Y = Scale.Y;
+		parameter.Value.Z = 0.0f;
+		parameter.Value.W = 0.0f;
+		parameters->Append(parameter);
+	}
+	return true;
+}
+
 // FUNCTION: BFME2 0x00187850 size=634 name=?Convert_To_FXShader@LinearOffsetTextureMapperClass@@UAE_NPAVFXShaderParameterList@@@Z evidence=X:map request tier=B hypothesis:mm1-fragment-path-elsewhere
+bool LinearOffsetTextureMapperClass::Convert_To_FXShader(FXShaderParameterList *parameters)
+{
+	if (Mapper_ID() != MAPPER_ID_LINEAR_OFFSET) {
+		return false;
+	}
+	if ((int)Stage > 1) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: LinearOffset texture mapper supported in stage 0 or 1 only").CrashDone(2);
+		}
+		return false;
+	}
+	if (fabs(StartingUVOffset.X) > 0.001 || fabs(StartingUVOffset.Y) > 0.001) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Can't convert LinearOffset texture mapper due to non-zero UOffset or VOffset value").CrashDone(2);
+		}
+		return false;
+	}
+	if (ClampFix) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Can't convert LinearOffset texture mapper due to usage of ClampFix option").CrashDone(2);
+		}
+		return false;
+	}
+
+	{
+		AsciiString name;
+		name.format("TexCoordMapper_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 6);
+		parameter.IntValue = 1;
+		parameters->Append(parameter);
+	}
+	{
+		AsciiString name;
+		name.format("TexCoordTransform_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 5);
+		parameter.Value.X = Scale.X;
+		parameter.Value.Y = Scale.Y;
+		parameter.Value.Z = UVOffsetDeltaPerMS.X * 1000.0f;
+		parameter.Value.W = UVOffsetDeltaPerMS.Y * 1000.0f;
+		parameters->Append(parameter);
+	}
+	return true;
+}
+
 // FUNCTION: BFME2 0x00187AD0 size=475 name=?Convert_To_FXShader@GridTextureMapperClass@@UAE_NPAVFXShaderParameterList@@@Z evidence=X:map request tier=B hypothesis:mm1-fragment-path-elsewhere
+bool GridTextureMapperClass::Convert_To_FXShader(FXShaderParameterList *parameters)
+{
+	if (Mapper_ID() != MAPPER_ID_GRID) {
+		return false;
+	}
+	if ((int)Stage > 0) {
+		if (bfmeRva000387C0()) {
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << "FXShader conversion: Grid texture mapper supported in stage 0 only").CrashDone(2);
+		}
+		return false;
+	}
+
+	{
+		AsciiString name;
+		name.format("TexCoordMapper_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 6);
+		parameter.IntValue = 2;
+		parameters->Append(parameter);
+	}
+	{
+		AsciiString name;
+		name.format("TextureAnimation_FPS_NumPerRow_LastFrame_FrameOffset_%d", Get_Stage());
+		FXShaderParameter parameter(name.str(), 5);
+		parameter.Value.X = FPS;
+		parameter.Value.Y = (float)(1 << GridWidthLog2);
+		parameter.Value.Z = (float)LastFrame;
+		parameter.Value.W = (float)Offset;
+		parameters->Append(parameter);
+	}
+	return true;
+}

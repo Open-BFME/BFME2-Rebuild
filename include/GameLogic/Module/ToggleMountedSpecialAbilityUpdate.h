@@ -21,6 +21,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
+#include "GameLogic/Module/CreateModule.h"
 
 class Thing;
 class ModuleData;
@@ -29,23 +30,33 @@ class Xfer;
 // SpecialAbilityUpdate ends at 0x88; this class's members follow it.
 typedef char ToggleMountedSpecialAbilityUpdate_base_size[(sizeof(SpecialAbilityUpdate) == 0x88) ? 1 : -1];
 
-class ToggleMountedSpecialAbilityUpdate : public SpecialAbilityUpdate
+class ToggleMountedSpecialAbilityUpdate : public SpecialAbilityUpdate, public CreateModuleInterface
 {
 public:
 	ToggleMountedSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void initiateIntentToDoSpecialPower(const SpecialPowerTemplate *, const Object *,
+		const Coord3D *, unsigned int, const Waypoint *);
 	virtual const char *GetSnapshotName() const;
 	virtual void triggerAbilityEffect();	// override: triggerAbilityEffect slot 17 at +0x0 (0x004ADF0B)
 	virtual void finishAbility();	// slot 19, 0x004ADC88
+	virtual bool handlePackingProcessing();
 	void removeAndDestroyObject();	// 0x004AD9E0 (map: placeholder rva004AD9E0): the unit leaves its group and the pathfind map, its drawable is hidden, and it is destroyed
+	void synchronizeSpecialPowerTimers(const Object *other);	// copies the listed powers' timers to the other object
+	void createMountedTemplate();
+
+	// CreateModuleInterface at +0x88.
+	virtual void onCreate() {}
+	virtual void onBuildComplete();
+	virtual void vslot02() {}
+	virtual Bool shouldDoOnBuildComplete() const { return true; }
 
 protected:
 	virtual void onExit(bool, bool);	// 0x004ADBF2
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x88[0x4];
 	Bool m_unk0x8C;                                // +0x8C; xfer Bool
 protected:
 	virtual void loadPostProcess() { SpecialAbilityUpdate::loadPostProcess(); }	// retail slot 1 0x00483CEF: a jmp to SpecialAbilityUpdate's

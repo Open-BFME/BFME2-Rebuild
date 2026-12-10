@@ -9,7 +9,6 @@
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
-#include "GameLogic/Module/UpdateModule.h"
 
 // FUNCTION: BFME2 0x0044DF28 size=51 name=?frameToSleepTime@UpdateModule@@IAE?AW4UpdateSleepTime@@IIII@Z evidence=N:ledger tier=B hypothesis:name:Z
 UpdateSleepTime UpdateModule::frameToSleepTime(UnsignedInt frame1, UnsignedInt frame2,

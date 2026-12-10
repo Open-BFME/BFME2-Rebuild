@@ -21,9 +21,9 @@ public:
 	Bool enemyHasRingHeroUpgrade();
 
 	ObjectID m_unk0x58; // resolved through GameLogic::findObjectByID in 0x005ACBFF
-	UnsignedInt m_unk0x5C;
+	Player *m_enemyPlayer;	// the enemy found by enemyHasRingHeroUpgrade
 	Bool m_unk0x60; // byte flag set when the requested action is recorded in 0x005ACBFF
-	UnsignedInt m_unk0x64;
+	Object *m_unk0x64;
 };
 // SIZE 0x68
 typedef char AIRingHeroTactic_size[(sizeof(AIRingHeroTactic) == 0x68) ? 1 : -1];

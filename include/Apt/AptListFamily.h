@@ -187,7 +187,11 @@ struct AptSharedBlock
     // 0x006CFD50: a fresh record counted 0 with the name, kind 1 and the object and buffer words null (the data word is left alone); retail keeps one out-of-line copy and
     // the registry rows expand it. The layout is AptFile's (the loaded-file record).
     AptSharedBlock(const EAStringC *pName) : mnRefs(0), mName(*pName), mnKind(1), mpObject(0), mpBuffer(0) {}
-    int mnRefs;
+    union
+    {
+        int mnRefs;
+        unsigned int mnRefsUnsigned; // the same word, as the out-of-line increment takes it
+    };
     int reserved04;
     EAStringC mName;     // 0x08
     int mnKind;          // 0x0C: 0x006CE180 notes whether it is 4 (the loaded-file state AptFile keeps at the same offset)
@@ -281,6 +285,7 @@ struct AptSharedRef
     int reserved0;
     AptSharedBlock *mpBlock; // 0x4
     void release(); // 0x006D0F20
+    AptFileKey get() const; // 0x006D0770: the held block, counted
 };
 // The 0x10-byte handle AptDestroyShared (0x006D1210) tears down: a shared reference at +0 and 8 bytes of payload; from the DOGMA pool.
 struct AptSharedRef16
@@ -296,6 +301,8 @@ bool aptReleaseSharedBlock(AptSharedBlock *pBlock); // 0x006CE180: drops one ref
 struct AptBlockRef
 {
     AptSharedBlock *mpBlock;
+    AptBlockRef(const AptBlockRef &other); // takes the block and counts it
+    ~AptBlockRef(); // drops the count, freeing the block at zero
     AptBlockRef &assign(const AptBlockRef &other); // 0x006CDB10: the out-of-line assignment the vector rows call (it counts through 0x006CFDF0 / 0x006CFDE0 and drops the block at zero; the copy helpers inline their own)
     AptBlockRef &operator=(const AptBlockRef &other)
     {
@@ -369,6 +376,7 @@ struct AptChainCursor
     AptChainCursor(const AptChainCursor &other) : mpNode(other.mpNode) {}
     AptChainNode *mpNode;
 };
+class AptCIH;
 struct AptChainList
 {
     AptChainNode *mpHead;
@@ -377,6 +385,7 @@ struct AptChainList
     void eraseAfter(const AptChainCursor &at);     // 0x006CFFB0
     void erase(const AptChainCursor &at);          // 0x006CFFE0
     void remove(void *pValue);                     // 0x006D01D0
+    AptChainCursor find(AptCIH *pTarget);          // 0x006D0190: the node whose link record belongs to the clip, or null
 };
 
 // The range/iterator pair the playback list hands out (class names from the map; the three words are the cursor, the first and

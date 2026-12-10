@@ -5,9 +5,68 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+
+#include "GameClient/FXParticleSystem/StorageModule.h"
 // FUNCTION: BFME2 0x003AFD22 size=58 name=?rva003AFD22@ParticleSystemStorageModule@@QAEXPAURva003AFD22Node@@@Z evidence=P:provisional (vtable-slot-shared) tier=B hypothesis:mm1-neighbour-callers+pointers-mixed
+// Appends a particle to the tail of the list unless it is already linked.
+void ParticleSystemStorageModule::rva003AFD22(Rva003AFD22Node *node)
+{
+	if (node->m_inList) {
+		return;
+	}
+	if (m_head == NULL) {
+		m_head = node;
+	}
+	if (m_tail != NULL) {
+		m_tail->m_next = node;
+		node->m_prev = m_tail;
+	} else {
+		node->m_prev = NULL;
+	}
+	m_tail = node;
+	node->m_next = NULL;
+	node->m_inList = true;
+	++m_count;
+}
+
 // FUNCTION: BFME2 0x003AFD5C size=78 name=?rva003AFD5C@ParticleSystemStorageModule@@QAEXPAURva003AFD22Node@@@Z evidence=P:provisional (vtable-slot-shared) tier=B hypothesis:mm1-neighbour-pointers-mixed
+// Unlinks a particle from the list if it is linked.
+void ParticleSystemStorageModule::rva003AFD5C(Rva003AFD22Node *node)
+{
+	if (!node->m_inList) {
+		return;
+	}
+	if (node->m_next != NULL) {
+		node->m_next->m_prev = node->m_prev;
+	}
+	if (node->m_prev != NULL) {
+		node->m_prev->m_next = node->m_next;
+	}
+	if (node == m_head) {
+		m_head = node->m_next;
+	}
+	if (node == m_tail) {
+		m_tail = node->m_prev;
+	}
+	node->m_prev = NULL;
+	node->m_next = NULL;
+	node->m_inList = false;
+	--m_count;
+}
+
 // FUNCTION: BFME2 0x003AFDAA size=71 name=?xfer@CPUParticleSystemStorageModule@@UAEXPAVXfer@@@Z evidence=S:strong (vtable-slot|vtable-slot-shared) tier=B hypothesis:mm1-neighbour-pointers-mixed
+void CPUParticleSystemStorageModule::xfer(Xfer *xfer)
+{
+	if (xfer->IsCRC()) {
+		return;
+	}
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	UnsignedInt count = m_count;
+	*xfer == count;
+	xfer->IsStoring();
+}
+
 // FUNCTION: BFME2 0x003AFDF1 size=51 name=?rva003AFDF1@Rva003AFDAA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003AFE24 size=18 name=?rva003AFE24@Rva003AFE24@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
@@ -35,6 +94,11 @@ int Rva003B014CGet()
 // FUNCTION: BFME2 0x003B03ED size=6 name=?name@Rva003B03EDNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003B03F3 size=14 name=?rva003B03F3@Rva003B03F3@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool Rva003B03F3::rva003B03F3()
+{
+	return m_begin != m_end;
+}
+
 
 // FUNCTION: BFME2 0x003B040C size=6 name=?name@Rva003B040CNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

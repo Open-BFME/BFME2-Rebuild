@@ -10,6 +10,7 @@
 #include "Common/Overridable.h"
 #include "Common/AsciiString.h"
 #include "Common/ModelConditionFlags.h"
+#include "Common/UpgradeMaskType.h"
 #include "Common/Vector.h"
 #include <stddef.h>
 
@@ -19,6 +20,7 @@ class Object;
 class Player;
 class Coord3D;
 class Drawable;
+class GameWindow;
 class Image;
 class ThingTemplate;
 class UpgradeTemplate;
@@ -37,6 +39,7 @@ class CommandButton : public Overridable
 public:
     CommandButton();
     virtual ~CommandButton();
+    CommandButton &operator=(const CommandButton &);
 
     static void parseCommand(INI *, void *, void *, const void *);
     // Parse table 0x00815468: 54 entries, every offset below is one of its targets.
@@ -64,6 +67,7 @@ public:
     void rva0035B6FA(ObjectID, bool);
     void cacheButtonImage();
     void setButtonImage(const Image *image);	// 0x0035B750 (Zero Hour's name; ControlBar::updateSlotExitImage 0x0031BE58 calls it)
+    void copyImagesFrom(const CommandButton *button, bool markUIDirtyFlag);
 
     const AsciiString &getName() const { return m_name; }
     GUICommandType getCommandType() const { return (GUICommandType)m_command; }
@@ -116,7 +120,7 @@ public:
     int m_commandButtonBorder;                               // +0xB0
     _STL::vector<AsciiString> m_imageNames; // +0xB4
     int fieldC0;                                             // +0xC0
-    unsigned int fieldC4;                                    // +0xC4
+    GameWindow *m_window;                                    // +0xC4
     unsigned char fieldC8[0x24];                             // +0xC8
     _STL::vector<const Image *> m_images; // +0xEC
     mutable int m_flashCount;                                // +0xF8
@@ -149,7 +153,7 @@ public:
     AsciiString m_createAHeroUIPrerequisiteButtonName;        // +0x240
     int m_createAHeroUIMinimumLevel;                          // +0x244
     AsciiString m_createAHeroUIIconImageName;                 // +0x248
-    unsigned char m_createAHeroUIAllowableUpgrades[128];      // +0x24C
+    UpgradeMaskType m_createAHeroUIAllowableUpgrades;         // the constructor runs UpgradeMaskType's constructor here
 };
 
 typedef char CommandButtonOptionOffset[(offsetof(CommandButton,m_options)==0x1C)?1:-1];

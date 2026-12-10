@@ -7,10 +7,15 @@ namespace LivingWorldScoreKeeper {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class PerTurnStats {
 public:
+  PerTurnStats();
+  PerTurnStats(const PerTurnStats &other);
   virtual ~PerTurnStats(); // slot=0x0 target=0x004A10FD mangled=??_GObjectModule@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void) const; // slot=0x8 target=0x004EE155 mangled=?GetSnapshotName@PerTurnStats@LivingWorldScoreKeeper@@UBEPBDXZ
   virtual void xfer(Xfer *); // slot=0xC target=0x004EE15B mangled=?xfer@PerTurnStats@LivingWorldScoreKeeper@@UAEXPAVXfer@@@Z
+  short m_stat0; // +0x4
+  short m_stat1; // +0x6
+  short m_stat2; // +0x8
 };
 #pragma pack(pop)
 }

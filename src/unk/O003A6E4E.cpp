@@ -5,9 +5,28 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/FXParticleSystem/TerrainFireEmissionInfo.h"
+
 // FUNCTION: BFME2 0x003A6D5F size=175 name=??0TerrainFireEmissionInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+FXParticleSystem::TerrainFireEmissionInfo::TerrainFireEmissionInfo()
+{
+  m_first.setRange(0.0f, 0.0f);
+  m_second.setRange(0.0f, 0.0f);
+  m_third.setRange(0.0f, 0.0f);
+  m_scale = 0.7f;
+}
+
 // FUNCTION: BFME2 0x003A6E0E size=64 name=??0TerrainFireEmissionInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x003A6E4E size=52 name=??4TerrainFireEmissionInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+FXParticleSystem::TerrainFireEmissionInfo &FXParticleSystem::TerrainFireEmissionInfo::operator=(const TerrainFireEmissionInfo &other)
+{
+  m_isHollow = other.m_isHollow;
+  m_first = other.m_first;
+  m_second = other.m_second;
+  m_third = other.m_third;
+  m_scale = other.m_scale;
+  return *this;
+}
 
 // FUNCTION: BFME2 0x003A6ECD size=87 name=??0TerrainFireEmissionModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 

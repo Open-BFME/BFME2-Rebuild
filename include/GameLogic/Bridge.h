@@ -17,6 +17,7 @@
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 #include "Common/AsciiString.h"
+#include "Common/Region2D.h"
 
 enum PathfindLayerEnum;
 
@@ -46,19 +47,31 @@ typedef char BridgeInfo_off_bridgeObjectID[(offsetof(BridgeInfo, bridgeObjectID)
 typedef char BridgeInfo_off_damageStateChanged[(offsetof(BridgeInfo, damageStateChanged) == 0x68) ? 1 : -1];
 typedef char BridgeInfo_size[(sizeof(BridgeInfo) == 0xA8) ? 1 : -1];
 
+class Dict;
 class Drawable;
+class Object;
 class PolygonTrigger;
+class ThingTemplate;
 class Vector3;
+enum BridgeTowerType;
 class Bridge
 {
 public:
+	Bridge(BridgeInfo &info, Dict *props, const AsciiString &templateName, PolygonTrigger *trigger);
+	Bridge(Object *bridgeObj);
 	virtual ~Bridge();							// slot 0, 0x00280C05 (deleting)
 	Bool isPointOnBridge(const Coord3D *pos);
+	Bool pickBridge(const Vector3 &from, const Vector3 &to, Vector3 *pos);
+	Bool isCellOnEnd(const Region2D *cell);
+	Object *createTower(Coord3D *worldPos, BridgeTowerType towerType, const ThingTemplate *towerTemplate, Object *bridge);
+	Real getBridgeHeight(const Coord3D *pos, Coord3D *normal);	// 0x0027FD2A
 	Drawable *getDrawable();
 	void updateDamageState();
+	void setLayer(Int layer) { m_layer = (PathfindLayerEnum)layer; }	// takes the Int Pathfinder::AddBridge returns
 
 	Bridge *getNext() const { return m_next; }
 	void setNext(Bridge *next) { m_next = next; }
+	const Region2D &getBounds() const { return m_bounds; }
 	const BridgeInfo *peekBridgeInfo() const { return &m_bridgeInfo; }
 	PathfindLayerEnum getLayer() const { return m_layer; }
 	AsciiString getBridgeTemplateName() const;	// 0x000AF1DD (27 B: the template name at +0x08; the map spells it Anim2DTemplate::getName)
@@ -66,18 +79,15 @@ public:
 	void setTowerObjectID(ObjectID id, Int which) { m_bridgeInfo.towerObjectID[which] = id; }
 
 	Bridge *m_next;								// +0x04
-	unsigned char m_unk0x08[4];					// +0x08
+	AsciiString m_templateName;					// the template name
 	BridgeInfo m_bridgeInfo;					// +0x0C
-	Real m_boundsLoX;							// +0xB4 the 2D bounds isPointOnBridge tests first (lo x, lo y, hi x, hi y)
-	Real m_boundsLoY;							// +0xB8
-	Real m_boundsHiX;							// +0xBC
-	Real m_boundsHiY;							// +0xC0
+	Region2D m_bounds;							// +0xB4 the 2D bounds isPointOnBridge tests first (lo x, lo y, hi x, hi y)
 	PathfindLayerEnum m_layer;					// +0xC4
 	PolygonTrigger *m_polygonTrigger;			// +0xC8 isPointOnBridge 0x0027EEAD asks it first when it is set (a bridge placed by a polygon trigger)
 };
 typedef char Bridge_off_m_next[(offsetof(Bridge, m_next) == 0x04) ? 1 : -1];
 typedef char Bridge_off_m_bridgeInfo[(offsetof(Bridge, m_bridgeInfo) == 0x0C) ? 1 : -1];
-typedef char Bridge_off_m_boundsLoX[(offsetof(Bridge, m_boundsLoX) == 0xB4) ? 1 : -1];
+typedef char Bridge_off_m_bounds[(offsetof(Bridge, m_bounds) == 0xB4) ? 1 : -1];
 typedef char Bridge_off_m_layer[(offsetof(Bridge, m_layer) == 0xC4) ? 1 : -1];
 typedef char Bridge_off_m_polygonTrigger[(offsetof(Bridge, m_polygonTrigger) == 0xC8) ? 1 : -1];
 // 0x0027EAFC: the 2D point-in-triangle test (Zero Hour's Point_In_Triangle_2D); the last argument receives the edge flags.

@@ -4,7 +4,7 @@
 class AutoPickUpEatObjectEntryVector : public AutoPickUpEatObjectEntryVectorBase
 {
 public:
- AutoPickUpEatObjectEntryVector() : AutoPickUpEatObjectEntryVectorBase(AutoPickUpEntryAllocator()) {}
+ __forceinline AutoPickUpEatObjectEntryVector() : AutoPickUpEatObjectEntryVectorBase(AutoPickUpEntryAllocator()) {}
  ~AutoPickUpEatObjectEntryVector();
  unsigned size() const { return m_finish-m_start; }
  void clearStorage();

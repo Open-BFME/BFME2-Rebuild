@@ -37,7 +37,7 @@ protected:
 
 public:
 	ObjectID m_unk0x20;                            // +0x20; xfer ObjectID
-	UnsignedByte m_gap0x24[0x4];
+	Int m_unk0x24;                                 // +0x24; Eva event ID (Eva::xferEvaEventID)
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };

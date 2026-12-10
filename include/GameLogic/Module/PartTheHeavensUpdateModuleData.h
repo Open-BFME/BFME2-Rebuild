@@ -5,10 +5,7 @@
 // (INI::parseReal -> Real, parseDurationUnsignedInt -> UnsignedInt, ...);
 // names are the INI tokens. Byte gaps are bytes no table entry writes.
 // Unresolved (byte storage up to the next member, named after the token):
-//   m_color +0xC: INI::parseColorInt 0x0002F3FE
-//   m_radius +0x10: Rva00339D74ParseCurve 0x00339D74
-//   m_opacity +0x3C: Rva00339D74ParseCurve 0x00339D74
-//   m_angle +0x68: Rva00339D74ParseCurve 0x00339D74
+// The constructor builds each curve and gives it one key; the curve class name is the ledger's.
 #pragma once
 #ifndef BFME2_PART_THE_HEAVENS_UPDATE_MODULE_DATA_H
 #define BFME2_PART_THE_HEAVENS_UPDATE_MODULE_DATA_H
@@ -17,9 +14,17 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/AsciiString.h"
+#include "Common/FunctionCurve.h"
 
 class INI;
 class MultiIniFieldParse;
+
+class Rva002BF807 : public Rva00504EADCurve
+{
+public:
+	Rva002BF807() throw();
+	~Rva002BF807() { if (m_keys.m_begin) delete m_keys.m_begin; }
+};
 
 class PartTheHeavensUpdateModuleData : public ModuleData
 {
@@ -29,10 +34,10 @@ public:
 	static ModuleData *friend_newModuleData(INI *ini);
 
 	AsciiString m_texture;                                 // +0x8 Texture
-	UnsignedByte m_color[0x4];                             // +0xC Color; unresolved: INI::parseColorInt
-	UnsignedByte m_radius[0x2C];                           // +0x10 Radius; unresolved: Rva00339D74ParseCurve
-	UnsignedByte m_opacity[0x2C];                          // +0x3C Opacity; unresolved: Rva00339D74ParseCurve
-	UnsignedByte m_angle[0x2C];                            // +0x68 Angle; unresolved: Rva00339D74ParseCurve
+	Int m_color;                                           // +0xC Color
+	Rva002BF807 m_radius;                                  // +0x10 Radius
+	Rva002BF807 m_opacity;                                 // +0x3C Opacity
+	Rva002BF807 m_angle;                                   // +0x68 Angle
 };
 // SIZE 0x94
 typedef char PartTheHeavensUpdateModuleData_size[(sizeof(PartTheHeavensUpdateModuleData) == 0x94) ? 1 : -1];

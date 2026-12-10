@@ -14,6 +14,11 @@
 // FUNCTION: BFME2 0x005EA0C0 size=47 name=?rva005EA0C0@Rva005EA183@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005EA0EF size=7 name=?decrementWord@@YAPAIPAI@Z evidence=N:ledger tier=B hypothesis:cohesion
+unsigned int *decrementWord(unsigned int *word)
+{
+	--*word;
+	return word;
+}
 
 // FUNCTION: BFME2 0x005EA0F6 size=47 name=?rva005EA0F6@Rva005EA183@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

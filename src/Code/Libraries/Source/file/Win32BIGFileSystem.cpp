@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <stdio.h>
+#include "Common/Win32BIGFileSystem.h"
+
+extern char TheLangName[8];
+
 // FUNCTION: BFME2 0x006038EF size=35 name=?Rva009CC290Swap@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00603912 size=9 name=?rva00603912@Rva00603912@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0060391B size=10 name=?rva0060391B@Rva00603912@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -15,6 +20,20 @@
 // FUNCTION: BFME2 0x0060393E size=6 name=?rva0060393E@Rva0060393E@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00603944 size=188 name=?init@Win32BIGFileSystem@@UAEX_N@Z evidence=N:ledger tier=A
+void Win32BIGFileSystem::init(bool loadAll)
+{
+	if (TheArchiveFileSystem && loadAll)
+	{
+		char path[260];
+		sprintf(path, "%s*.big", TheLangName);
+		loadBigFilesFromDirectory("lang\\", path, 1);
+		sprintf(path, "lang\\%sAudio.big", TheLangName);
+		if (!TheArchiveFileSystem->doesFileExist(path))
+			loadBigFilesFromDirectory("lang\\", "EnglishAudio.big", 0);
+		loadBigFilesFromDirectory("", "*.big", 0);
+		loadBigFilesFromDirectory("apt\\", "*.big", 0);
+	}
+}
 
 // FUNCTION: BFME2 0x00603B0A size=146 name=?rva00603B0A@Rva00603E50@@QAEPAPAXPAPAXPAX1PBX1@Z evidence=?:placeholder tier=A
 

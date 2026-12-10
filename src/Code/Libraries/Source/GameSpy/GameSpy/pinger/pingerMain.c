@@ -271,7 +271,7 @@ static PINGERBool piSocketInit(const char * localAddress,
 	int rcode;
 	SOCKADDR_IN sockaddr;
 	int bFlag;
-	//int iLastError;
+	int iLastError;
 
 	assert(localPort != 0);
 
@@ -327,7 +327,7 @@ static PINGERBool piSocketInit(const char * localAddress,
 	piSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 	if(piSocket == INVALID_SOCKET)
 	{
-//		iLastError = GOAGetLastError(piSocket);
+		iLastError = GOAGetLastError(piSocket);
 		assert(0);
 		return PINGERFalse;
 	}
@@ -348,9 +348,9 @@ static PINGERBool piSocketInit(const char * localAddress,
 	// Bind the socket.
 	///////////////////
 	rcode = bind(piSocket, (SOCKADDR *)&sockaddr, sizeof(SOCKADDR_IN));
-	if (gsiSocketIsError(rcode))
+	if (rcode == SOCKET_ERROR)
 	{
-//		iLastError = GOAGetLastError(piSocket);
+		iLastError = GOAGetLastError(piSocket);
 		assert(0);
 		return PINGERFalse;
 	}
@@ -827,7 +827,7 @@ static void piProcessIncoming(void)
 
 		// Check for an error.
 		//////////////////////
-		if (gsiSocketIsError(rcode))
+		if (rcode == SOCKET_ERROR)
 		{
 			if(GOAGetLastError(piSocket) == WSAEMSGSIZE)
 			{

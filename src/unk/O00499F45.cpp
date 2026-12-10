@@ -8,6 +8,14 @@
 #include "GameLogic/Module/SpecialEnemySenseUpdate.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterRelationship.h"
+#include "GameLogic/Rva002614ECFilter.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/Module/SpecialEnemySenseUpdateModuleData.h"
 // FUNCTION: BFME2 0x00499F5E size=6 name=?name@Rva00499F5ENamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *SpecialEnemySenseUpdate::GetSnapshotName() const
 {
@@ -22,6 +30,11 @@ NameKeyType SpecialEnemySenseUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00499FA9 size=81 name=??0SpecialEnemySenseUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+SpecialEnemySenseUpdate::SpecialEnemySenseUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+}
 
 // FUNCTION: BFME2 0x0049A016 size=33 name=?xfer@Rva00499F45@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void SpecialEnemySenseUpdate::xfer(Xfer *xfer)
@@ -35,3 +48,41 @@ void SpecialEnemySenseUpdate::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x0049A037 size=372 name=?update@SpecialEnemySenseUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+UpdateSleepTime SpecialEnemySenseUpdate::update()
+{
+	Object *object = getObject();
+	const ModuleData *moduleData = getModuleData();
+	const SpecialEnemySenseUpdateModuleData *data = static_cast<const SpecialEnemySenseUpdateModuleData *>(moduleData);
+
+	Object *enemy = ThePartitionManager->getClosestObject(object->getPosition(), data->m_scanRange, 0,
+		&PartitionFilterAlive().And(Rva002614ECFilter(&data->m_specialEnemyFilter, object->getControllingPlayer(), true)).And(
+			PartitionFilterRelationship(object, PartitionFilterRelationship::ALLOW_ENEMIES, false)));
+
+	if (enemy)
+	{
+		ContainModuleInterface *contain = object->getContain();
+		HordeContainInterface *horde = contain ? contain->getHordeContainInterface() : NULL;
+		if (horde)
+		{
+			ContainmentListView members = horde->hordeSlot66();
+			for (ContainmentList::const_iterator it = members.objects().begin(); it != members.objects().end(); ++it)
+				(*it)->setModelConditionState((UnsignedInt)258);
+		}
+		else
+			object->setModelConditionState((UnsignedInt)258);
+	}
+	else
+	{
+		ContainModuleInterface *contain = object->getContain();
+		HordeContainInterface *horde = contain ? contain->getHordeContainInterface() : NULL;
+		if (horde)
+		{
+			ContainmentListView members = horde->hordeSlot66();
+			for (ContainmentList::const_iterator it = members.objects().begin(); it != members.objects().end(); ++it)
+				(*it)->clearModelConditionState((UnsignedInt)258);
+		}
+		else
+			object->clearModelConditionState((UnsignedInt)258);
+	}
+	return UPDATE_SLEEP(data->m_scanInterval);
+}

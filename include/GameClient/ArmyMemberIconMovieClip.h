@@ -9,7 +9,36 @@ class Image;
 
 namespace StrategicHUD
 {
-class ArmyMemberIconObserver;
+class ArmyMemberIconMovieClip;
+
+// notifyClicked, notifyRollOut and notifyRollOver pass the icon to the
+// observer's first, second and third virtual slots through vcall thunks.
+class ArmyMemberIconObserver
+{
+public:
+	virtual void onClicked(ArmyMemberIconMovieClip *icon) = 0;
+	virtual void onRollOut(ArmyMemberIconMovieClip *icon) = 0;
+	virtual void onRollOver(ArmyMemberIconMovieClip *icon) = 0;
+};
+
+struct ArmyMemberIconNotifyCall
+{
+	void (ArmyMemberIconObserver::*notify)(ArmyMemberIconMovieClip *);
+	ArmyMemberIconMovieClip *icon;
+};
+
+// The 16-byte observer list at +0x08: apply walks the pointers while the
+// saved index at +0x0C is latched, so an observer may unregister itself.
+struct ArmyMemberIconObserverList
+{
+	void apply(const ArmyMemberIconNotifyCall &call);
+	void forEach(void (ArmyMemberIconObserver::*notify)(ArmyMemberIconMovieClip *), ArmyMemberIconMovieClip *icon);
+
+	ArmyMemberIconObserver **m_items; // +0x00
+	ArmyMemberIconObserver **m_end;   // +0x04
+	ArmyMemberIconObserver **m_cap;   // +0x08
+	UnsignedInt m_index;              // +0x0C
+};
 
 // The constructor 0x5FCEA9 allocates its 0x38-byte Impl and installs the
 // five-slot table at RVA 0x87A1BC. The destructor restores AptRefTarget's
@@ -27,10 +56,8 @@ public:
 	virtual void notifyRollOver();
 
 private:
-	// 0x5FCA00 walks the observer pointers while updating the saved index.
-	_STL::vector<ArmyMemberIconObserver *> m_observers; // +0x08
-	int m_nextObserver;                               // +0x14
-	Impl *m_impl;                                     // +0x18
+	ArmyMemberIconObserverList m_observers; // +0x08
+	Impl *m_impl;                           // +0x18
 };
 
 class ArmyMemberIconMovieClip::Impl

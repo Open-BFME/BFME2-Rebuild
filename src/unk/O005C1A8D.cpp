@@ -5,9 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/AptSkirmishStats.h"
+#include "Common/ProfilePreferences.h"
+#include "GameNetwork/RankPointValue.h"
+
+extern Rva00559AC1 g_defaultRankPoints;	// the table the stats screen falls back on
+
 // FUNCTION: BFME2 0x005C1A8D size=17 name=?GetRankPointValue@AptSkirmishStats@@QAEPADXZ evidence=N:ledger tier=B hypothesis:cohesion
+Rva00559AC1 *Rva005C1A36::statsSlot1()
+{
+	if (m_host == 0)
+		return &g_defaultRankPoints;
+	return m_host->m_rankPoints;
+}
 
 // FUNCTION: BFME2 0x005C1ABA size=42 name=?rva005C1ABA@Rva005C1A36@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005C1A36::rva005C1ABA(const UnicodeString &profileName)
+{
+	m_host->getPreferences()->loadProfileStats(profileName);
+	m_host->attach(this);
+	rva005DD48C();
+}
 
 // FUNCTION: BFME2 0x005C1AE4 size=73 name=?rva005C1AE4@Rva005C1A36@@UAEHH@Z evidence=?:placeholder tier=B hypothesis:name:invented
-

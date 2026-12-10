@@ -46,6 +46,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 
 protected:
+	virtual ~RemoveUpgradeUpgrade();
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 	virtual void upgradeRemovalImplementation();	// override: upgradeRemovalImplementation slot 8 at +0x10 (0x004B7F27)

@@ -2,15 +2,23 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/RandomValue.h"
 class Xfer;
 namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class DefaultAlphaModuleInfo {
 public:
+  struct Keyframe {
+    Keyframe() : time(0) { alpha.setRange(0.0f, 0.0f, GameClientRandomVariable::UNIFORM); }
+    GameClientRandomVariable alpha; // +0x0
+    unsigned int time;              // +0xC
+  };
+  DefaultAlphaModuleInfo &operator=(const DefaultAlphaModuleInfo &);
   virtual ~DefaultAlphaModuleInfo(); // slot=0x0 target=0x003A61B3 mangled=??_EDefaultAlphaModuleInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x003A611B mangled=?GetSnapshotName@DefaultAlphaModuleInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0055B266 mangled=?DoXfer@DefaultAlphaModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  Keyframe m_keyframes[8]; // +0x4
 };
 #pragma pack(pop)
 }

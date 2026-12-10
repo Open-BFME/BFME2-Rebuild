@@ -5,19 +5,35 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/OldPolygonTriggerRecord.h"
+
 // FUNCTION: BFME2 0x00328A8A size=272 name=?Rva00328A8AParse@@YAXAAVDataChunkInput@@HPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00328CC5 size=7 name=?rva00328CC5@Rva00328CC5Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva00328CC5Forwarder::rva00328CC5()
+{
+	m_handler->onFirst();
+}
 
 // FUNCTION: BFME2 0x00328CCC size=8 name=?rva00328CCC@Rva00328CCCForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva00328CCCForwarder::rva00328CCC()
+{
+	m_handler->onSecond();
+}
 
 // FUNCTION: BFME2 0x00328DE4 size=178 name=?Rva00328DE4Add@@YAXPAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00328E96 size=663 name=?rva00328E96@@YAXAAVDataChunkInput@@HPAURva00328E96WaterRecord@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0032912D size=85 name=??0Out@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+Out::Out() : m_points(0)
+{
+}
 
 // FUNCTION: BFME2 0x00329182 size=97 name=??1Out@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+Out::~Out()
+{
+}
 
 // FUNCTION: BFME2 0x003291F4 size=134 name=?rva003291F4@Rva003291F4@@QAEHUAreaRefValueView@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -26,6 +42,13 @@
 // FUNCTION: BFME2 0x00329339 size=378 name=?rva00329339@@YAXPAURva003294B3Obj@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003294B3 size=35 name=?rva003294B3@@YAXPAURva003294B3Obj@@HH@Z evidence=?:placeholder tier=B hypothesis:K
+void rva003294B3(Rva003294B3Obj *obj, Int closedArg, Int openArg)
+{
+	if (obj->m_isWater)
+		rva00329339(obj, openArg);
+	else
+		rva0032927A(obj, closedArg);
+}
 
 // FUNCTION: BFME2 0x003294D6 size=222 name=?parsePolygonTriggersChunkImpl@Impl@OldPolygonTriggerDataChunkParserBase@@QAE_NAAVDataChunkInput@@PBUDataChunkInfo@@@Z evidence=N:ledger tier=B hypothesis:K
 

@@ -20,6 +20,7 @@ struct ICoord2D;
 struct TCheckMovementInfo;
 class Weapon;
 class Pathfinder;
+class Vector3;
 class Bridge;
 class Xfer;
 #include <stddef.h>
@@ -38,7 +39,8 @@ enum PathfindLayerEnum
 {
 	LAYER_INVALID = 0,
 	LAYER_GROUND = 1,
-	LAYER_LAST = 15
+	LAYER_LAST = 15,
+	LAYER_RAMP = 16	// TerrainLogic::getLayerForDestination answers it for a point Pathfinder::IsPointOnRamp accepts
 };
 
 // PathfindServicesInterface: Pathfinder's primary base. The table at VA
@@ -93,6 +95,8 @@ public:
 		}
 		return false;
 	}
+	// Takes the oldest request off the ring (out of line: ProcessPathfindQueue calls it).
+	ObjectID pop();
 	void rva002EAC9F(Xfer *xfer);					// 0x002EAC9F (map placeholder name: the ring's xfer)
 
 	static UnsignedInt next(UnsignedInt index) { return Rva002E7FC7(index); }
@@ -106,10 +110,14 @@ typedef char PathfindRequestRingSize[(sizeof(PathfindRequestRing) == 0x808) ? 1 
 // Wall layers: 17..64 (0x002E6E8A; IsPointOnWall 0x002E940F treats any layer
 // above 16 as a wall and GetWallHeight 0x002EF68C calls this).
 Bool isWallLayer(Int layer);
+Bool Rva001E3679(Int layer);
+ICoord2D *Rva002E7875WorldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
 
 // A cell's world position (0x002E79A8): the cell's centre (or near corner when
 // centerInCell is false) at the terrain or layer height.
 Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum layer);
+// The same for a cell that holds an info block: its coordinates and its own layer.
+Coord3D cellToWorld(Bool centerInCell, const PathfindCell *cell);
 
 // Line-walk callback objects. Zero Hour's iterateCellsAlongLine calls a
 // CellAlongLineProc with a void* user block; BFME 2 makes the walk a member
@@ -159,6 +167,37 @@ struct PathfindMoveCheck
 };
 typedef char PathfindMoveCheckSize[(sizeof(PathfindMoveCheck) == 0x10) ? 1 : -1];
 
+// Zero Hour's movement-check block: the cell and the mover's footprint going
+// in, what checkForMovement found coming out. BFME 2 adds the ignored
+// obstacle and a copy of the mover's PathfindMoveCheck.
+struct TCheckMovementInfo
+{
+	TCheckMovementInfo();
+	// Input
+	ICoord2D cell;
+	PathfindLayerEnum layer;
+	Int radius;
+	Bool centerInCell;
+	Bool considerTransient;
+	UnsignedInt acceptableSurfaces;
+	ObjectID ignoreObstacleID;
+	PathfindMoveCheck moveCheck;
+	// Output
+	Int allyFixedCount;
+	Bool enemyFixed;
+	Bool allyMoving;
+	Bool allyGoal;
+	Int blocked;					// nonzero refuses the cell outright
+};
+typedef char TCheckMovementInfoSize[(sizeof(TCheckMovementInfo) == 0x38) ? 1 : -1];
+typedef char TCheckMovementInfoMoveCheck[(offsetof(TCheckMovementInfo, moveCheck) == 0x1C) ? 1 : -1];
+
+// Zero Hour's getRadiusAndCenter: the mover's footprint in cells, halved, and
+// whether it is centred in a cell (an odd footprint).
+void getRadiusAndCenter(const Object *obj, Int *iRadius, Bool *center);
+// The mover's footprint in cells (at least one).
+Int getCellDiameter(const Object *obj);
+
 // AdjustFlingDestination's walk block (the wrapper 0x002EB4A0, the walk
 // 0x002E85AD with the test inline; retail keeps the out-of-line test 0x002E7D6D
 // and constructor 0x002E7D3F as well, so both are ordinary out-of-line members): stops on an impassable cell, a cell the
@@ -173,6 +212,14 @@ struct FlingStruct
 	Bool m_checkMovement;			// +0x1C
 	FlingStruct(Pathfinder *pathfinder, Coord3D *dest, Int layer, const PathfindMoveCheck &check, Bool checkMovement);	// 0x002E7D3F
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);	// 0x002E7D6D (out of line, and inlined into the walk 0x002E85AD)
+};
+
+// AdjustToNearestValidCell's spiral test: no cell at (x, y), or a ground cell that is not flagged
+// with bit 18 and is neither cliff, impassable bridge, obstacle nor water.
+struct NearestValidCellTest
+{
+	Bool test(Int x, Int y);
+	Pathfinder *m_pathfinder;
 };
 
 struct LinePassableStruct			// cellCallback 0x002ECE6A; IsLinePassable 0x002F1AF4, IsLinePassableForOptimize 0x002F1B66
@@ -194,6 +241,8 @@ struct ViewAttackBlockedStruct			// cellCallback 0x002F18D4; isAttackViewBlocked
 struct segmentIntersectsStruct			// cellCallback 0x002F1BD5; the tall-building segment test 0x002F3392
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Object *theTallBuilding;			// +0x00 (Zero Hour name) the building the walk stopped on
+	ObjectID ignoreBuilding;			// +0x04 (Zero Hour name)
 };
 struct ApproachToTargetStruct			// cellCallback 0x002F4D8B; CanApproachToTarget 0x002FA2DC
 {
@@ -206,14 +255,26 @@ struct TightenPathStruct			// cellCallback 0x002F600C; TightenPath 0x002FC95E
 struct GroundPathPassableStruct			// cellCallback 0x002E93A7; IsGroundPathPassable 0x002EF663
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Pathfinder *m_pathfinder;		// +0x00
+	Int m_diameter;				// +0x04 the footprint the walked cells must keep fitting
 };
 struct GroundPathPositionStruct			// cellCallback 0x002E7B29; AdjustGroundPathPosition 0x002EDFBD
 {
+	GroundPathPositionStruct(Pathfinder *pathfinder, Int pathDiameter, const Coord3D &pos);	// out of line
+	Pathfinder *m_pathfinder;			// +0x00
+	Int m_pathDiameter;				// +0x04 the walk stops on the first cell not clear for this diameter
+	Coord3D m_pos;					// +0x08 the centre of the last clear cell
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
 };
+// MoveAlliesAwayFromDestination's walk block (Zero Hour's MADStruct, without its pathfinder pointer and with
+// the destination).
 struct MADStruct				// cellCallback 0x002F3F7D; MoveAlliesAwayFromDestination 0x002F714B
 {
+	MADStruct *init(Object *obj, const Coord3D *dest, ObjectID ignoreID);	// fills the block and returns it for the walk
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+	Object *m_obj;					// +0x00 (Zero Hour's MADStruct::obj)
+	ObjectID m_ignoreID;				// +0x04 (Zero Hour's MADStruct::ignoreID: the object's AI ignored obstacle)
+	Coord3D m_dest;					// +0x08
 };
 struct GroundCellsStruct			// cellCallback 0x002F4491; FindGroundPath 0x002F95F6
 {
@@ -222,6 +283,13 @@ struct GroundCellsStruct			// cellCallback 0x002F4491; FindGroundPath 0x002F95F6
 struct ExamineCellsStruct			// cellCallback 0x002F5925; the neighbour examination 0x002F83F5
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
+};
+
+// AdjustToNearestGroundCell's spiral test: the cell at (x, y) exists and lies on the ground layer.
+struct NearestGroundCellTest
+{
+	Bool test(Int x, Int y);
+	Pathfinder *m_pathfinder;
 };
 
 // Pathfinder. SIZE 0x1D200: AI's ctor 0x002FEA85 allocates 0x1D200 before
@@ -248,10 +316,13 @@ public:
  void reset(); // 0x002F462C (Zero Hour name; AI::reset calls it first)
  int GetGroundLayer(const Coord3D *);
  bool rva002EDFF9(Object *,Coord3D *);
+	// (map placeholder name; Zero Hour's checkDestination, counting) whether the object's footprint fits on the cell,
+	// counting in allyCount the allies whose goal is in it and, three each, the allies present.
+	Bool rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell, Int *allyCount);
 	Int moveToFirstGroundCellOffWall(Coord3D *position, const Coord3D *towards);	// 0x002EE96B: walks the ground cells from *position towards *towards (0x002EB675, GroundCellCenterStruct) and on success stores the first cell centre off the wall layers into position x and y; map row ?rva002EE96B@Pathfinder@@QAEHPAVCoord3D@@PBU2@@Z (an address spelling)
  bool AdjustDestination(Object *,const LocomotorSet &,Coord3D *,const Coord3D * = 0);
  // Reachability test FlammableUpdate's flee scan asks (0x0023E1D0 family).
- bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,int);
+ bool QuickDoesPathExist(Object *,const Coord3D *,const Coord3D *,const LocomotorSet *);
  // Re-settles an object's pathfind layer (PhysicsBehavior::update 0x0039114B).
  void AdjustLayer(Object *obj);
  void AdjustFlingDestination(Object *obj, const Coord3D *from, Coord3D *dest);
@@ -261,14 +332,21 @@ public:
 	void ForceMapRecalculation();	// 0x002e7133 N:ledger
 	void AddObjectToPathfindMap(Object *);	// 0x002e7178 N:ledger
 	void rva00530212(Object *obj, Bool insert, Bool keepGateFlags, Bool goalOnly);	// 0x00530212 (map placeholder name; the four PathfindMap wrappers call it)
+	ObjectID FindBrokenBridge(const LocomotorSet *locomotorSet, const Coord3D &from, const Coord3D *to);	// 0x002e99f9
 	void RemoveObjectFromPathfindMap(Object *);	// 0x002e718a N:ledger
 	void RemoveObjectGoalFromPathfindMap(Object *);	// 0x002e719b N:ledger
 	void RemoveObjectFromPathfindMapKeepingGateFlags(Object *);	// 0x002e71ad N:ledger
 	Int AddBridge(Int);	// 0x002e71bf N:ledger
+	void AddPortal(void *portal);
 	void SetBridgeStateRepaired(Int, Bool);	// 0x002e7205 N:ledger
 	Bool IsValidMovementTerrain(PathfindLayerEnum, const Locomotor *, const Coord3D *);	// 0x002e7296 N:ledger
 	void SetDebugPathPosition(const Coord3D *);	// 0x002e74b5 N:ledger
+	Locomotor *ChooseBestLocomotorForPosition(PathfindLayerEnum layer, LocomotorSet *locomotorSet, const Coord3D *pos);	// (Zero Hour's chooseBestLocomotorForPosition) the set's first locomotor that can enter the cell's type
+	Path *getDebugPath();	// (Zero Hour's name; folded): returns +0x58
+	const Coord3D *getDebugPathPosition();	// (Zero Hour's name; folded): the address of +0x4C
 	Bool IsPointOnRamp(const Coord3D *);	// 0x002e757d N:ledger
+	Bool rva002E9442(const Vector3 &from, const Vector3 &to, Vector3 *pos);	// map placeholder name; TerrainLogic::pickBridge falls back to it
+	PathfindLayerEnum rva002ED236(Object *obj, Coord3D pos);	// map placeholder name; TerrainLogic::getLayerForDestination asks it for a ground destination
 	void clip(Coord3D *, Coord3D *);	// 0x002e75a3 N:ledger
 	void AdjustMeleeOffset(Object *, Object *, Coord3D *);	// 0x002e8c6e N:ledger
 	void NewMap();	// 0x002e8daa N:ledger
@@ -308,7 +386,7 @@ public:
 	Bool IsLineBlocked(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1b32 N:ledger
 	Int IsLinePassableForOptimize(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *, void *);	// 0x002f1b66 N:ledger
 	Bool IsHordeMeleeLinePassable(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1ba2 N:ledger
-	unsigned char bfmeWrapE6E90(void *, void *, void *, void *, void *, void *);	// 0x002f1c25 N:ledger
+	Bool checkDestination(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell);	// CheckDestination without the ally count: true when no ally stands in the way
 	Bool adjustToPossibleDestination(Object *, const LocomotorSet &, Coord3D *);	// 0x002f287a N:ledger
 	void SnapClosestGoalPosition(Object *, Coord3D *);	// 0x002f2b88 N:ledger
 	Bool isAttackViewBlockedByObstacle(const Object *, const Coord3D &, const Object *, const Coord3D &);	// 0x002f314a N:ledger
@@ -335,6 +413,14 @@ public:
 	void TightenPath(Object *, const LocomotorSet &, Coord3D *, const Coord3D *);	// 0x002fc95e N:ledger
 	Path * FindPath(Object *, const LocomotorSet &, const Coord3D *, const Coord3D *, Bool *);	// 0x002fd344 N:ledger
 	static void classifyMapCell(Int, Int, PathfindCell *);	// 0x0052e11a N:ledger
+	void setTriggerAreaFlag18(PolygonTrigger *area, Bool set);
+	void classifyFence(Object *fenceObject, Bool insertFence);
+	Bool classifyWallMapCell(Int x, Int y, PathfindCell *cell, PolygonTrigger *polygon, Int layer, Bool insert);
+	void rva0052E914(Int i, Int j, PathfindCell *cell, Bridge *bridge, Bool update, PathfindCell *otherCell, Real otherHeight);
+	void updateBridge(Bridge *bridge, Bool update);
+	void updateLayersAndBridges();
+	void updateZones();					// reclassifies the bridge and wall layers when either is dirty, then lets the zone manager update
+	PathfindLayerEnum getLayerForPosition(Object *obj, Coord3D pos);
 	void ClassifyWall(Object *, Bool);	// 0x0052f63f N:ledger
 
 protected:
@@ -355,6 +441,12 @@ public:
 	// World position to grid cell (0x002E7875, cdecl: every line walk's
 	// Coord3D form calls it with centerInCell true and passes the result on).
 	static ICoord2D *worldToCell(ICoord2D *cell, Bool centerInCell, const Coord3D *pos);
+	ICoord2D worldToClampedCell(Bool centerInCell, const Coord3D *pos);	// worldToCell clamped to m_extent
+	PathfindCell *getClampedCell(PathfindLayerEnum layer, const Coord3D *pos);	// getCell at the clamped cell
+	ICoord2D worldToCellInExtent(Bool centerInCell, const Coord3D *pos);	// the cell under pos; x is -1 when it lies outside m_extent
+	ICoord2D worldToCellInExtentForObject(const Object *obj, const Coord3D *pos);	// the same, centred for the object's footprint
+	Int getOverlapUnits(Object *obj, Int *units);	// _GetOverlapUnits at the object's own position
+	Int getAdjacentUnits(Object *obj, Int *units);	// _GetAdjacentUnits at the object's own position
 	Bool validMovementPosition(const PathfindMoveCheck *check, PathfindCell *cell);	// 0x002E6DC4 (Zero Hour's role; the map files it under a placeholder class, but every caller passes the Pathfinder in ecx)
 
 	// Line walks (Zero Hour names; see the callback structs above). The
@@ -366,6 +458,12 @@ public:
 	Int iterateCellsAlongLine(const Coord3D *startWorld, const Coord3D *endWorld, PathfindLayerEnum layer, Callback *callback);
 	template <class Callback>
 	Int iterateCellsAlongLine(const ICoord2D *start, const ICoord2D *end, PathfindLayerEnum layer, Callback *callback);
+
+	// Spiral search (retail logs it as "IterateCircular1"): tests the centre, then square rings around it
+	// until maxCells cells were visited, keeping the passing cell nearest the centre; the test object's
+	// test(x, y) decides. Each instantiation calls its test out of line.
+	template <class Func>
+	Bool iterateCircular1(const ICoord2D *center, Int maxCells, ICoord2D *found, Func *func);
 
 protected:
 	virtual void loadPostProcess() {}			// Snapshot slot 1 (folded 0x000B3FD0)
@@ -386,7 +484,11 @@ public:
 	Bridge *m_bridgeList;					// +0x5C (provisional; IsPointOnRamp walks it)
 	PathfindLayer m_layers[LAYER_LAST + 1];			// +0x60
 	PathfindZoneManager m_zoneManager;			// +0x460
-	UnsignedByte m_unk0x1BEA4[0x1BFBC - (0x460 + sizeof(PathfindZoneManager))];	// zone manager tail and gap
+	UnsignedByte m_unk0x1BEA4[0x10];
+	Bool m_bridgesDirty;
+	Bool m_wallsDirty;
+	UnsignedByte m_unk0x1BEB6[6];
+	Real m_wallLayerHeights[64];
 	AsciiString m_unk0x1BFBC[64];				// +0x1BFBC
 	Int m_unk0x1C0BC[64];					// +0x1C0BC cleared by the ctor
 	UnsignedInt m_unk0x1C1BC;				// +0x1C1BC

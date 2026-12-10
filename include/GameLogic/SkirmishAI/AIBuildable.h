@@ -25,9 +25,11 @@
 #define BFME2_AIBUILDABLE_H
 
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 
+class Player;
 class Xfer;
 
 class AIBuildable
@@ -40,22 +42,29 @@ public:
 	virtual void addNeed(Int need);					// slot 3, 0x0055B146
 	virtual Bool vslot4() const;					// slot 4, folded `return false` 0x0047A699
 	virtual void vslot5();						// slot 5, 0x0055B228
-	virtual void registerWithBuilder(void *builder, Bool);		// slot 6, 0x0055AD91
+	virtual void registerWithBuilder(Player *owner, Bool);		// slot 6, 0x0055AD91
 	virtual void vslot7(Int value);					// slot 7, 0x005F69CE (stores +0x10)
 	virtual Real vslot8(Int);					// slot 8, 0x003A36D3
-	virtual Real vslot9(Int);					// slot 9, 0x003A36F7
+	virtual Real vslot9(Player *);					// slot 9, 0x003A36F7
 	virtual Real vslot10(Int);					// slot 10, 0x003A3700
 	virtual Bool vslot11() const;					// slot 11, folded `return false` 0x0047A699
-	virtual void vslot12(Xfer *xfer, void *);			// slot 12, 0x0055AED6
+	virtual void Rva0055AED6(Xfer *xfer, void *);		// slot 12, 0x0055AED6
 	virtual Coord3D getLocation() const = 0;			// slot 13 (Team's override has the map name)
 	virtual Bool vslot14() const = 0;				// slot 14
-	virtual Bool vslot15(Int) = 0;					// slot 15
-	virtual Int vslot16(Int) = 0;					// slot 16
+	virtual Bool vslot15(Player *) = 0;					// slot 15
+	virtual Int vslot16(Player *) = 0;					// slot 16
+
+	friend class AIUnitBuilder;
+
+	void unRegisterWithBuilder(Player *owner);
+	void failBuild(Int reason);
+	Bool doBuild(Player *player);
+	Int doCanMake(Player *player);
 
 protected:
 	Real m_unk0x04;					// +0x04 slot 5 copies it to +0x18
-	Int m_unk0x08;					// +0x08
-	Int m_unk0x0C;					// +0x0C
+	ObjectID m_unk0x08;				// +0x08 xfer 0x0055AED6 transfers it as an ObjectID
+	AsciiString m_templateName;			// +0x0C the destructor releases it
 	Int m_unk0x10;					// +0x10 slot 7 sets it
 	UnsignedByte m_unk0x14[4];			// +0x14 STLport container (ctor 0x004EC36C); addNeed inserts here
 	Real m_unk0x18;					// +0x18

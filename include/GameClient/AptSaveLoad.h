@@ -17,14 +17,16 @@
 #define BFME2_APTSAVELOAD_H
 
 #include "GameClient/BfmeAptGameWindow.h"
+#include "Common/UnicodeString.h"
 
-// One entry of the save list (0xDF4 bytes: the list node is 0xDFC = 8 + 0xDF4; copy constructor 0x0022D106). Only the two
-// fields the screen reads are typed: the kind at +0x28 (6 = a game in progress, 7 = a replay, ...) and the byte at +0xDE4.
+// One entry of the save list. Only the three fields the screen reads are typed: the file name at the start (the replay loader and
+// the delete pass it on), the kind (6 = a game in progress, 7 = a replay, ...) and a flag byte near the end.
 class GameSpyGameSlot;
 class AptSaveLoadPending
 {
 public:
-	unsigned char m_head[0x28];			// +0x00..+0x27 not recovered
+	UnicodeString m_fileName;			// file name
+	unsigned char m_head[0x24];			// not recovered
 	int m_kind;							// +0x28
 	unsigned char m_body[0xDB8];			// +0x2C..+0xDE3 not recovered
 	bool m_flagDE4;						// +0xDE4
@@ -43,6 +45,7 @@ public:
 	void rva00433D71(int);
 	static GameSpyGameSlot *GetOpponentSlotData();	// The first human opponent's slot of the current game
 	static bool PromptAddFriend();
+	static void AddFriendConfirmationHandler(int button);	// The add-friend prompt's answer (2 = yes)
 	int rva00434132(int, unsigned char, unsigned char);	// The key handler (primary slot 1; the map spells its owner Rva00434132)
 	void Externs(int, char *, bool);
 	void SetDefaultFileName();
@@ -53,16 +56,22 @@ public:
 	void OnClosed(const char *);
 	void Cancel(const char *);
 	void rva00433DF1(const char *);
-	int rva00433F7F();					// The selected list item (a pointer)
+	AptSaveLoadPending *rva00433F7F();	// The selected list item
 	void rva00433FDD();
 	void rva004340AC();
+	void MultiplayerSaveGameDenied(int reason);	// Swaps the save progress box's text for the refusal (1 no space, 2 denied, 3 auto-denied)
 	void Delete(const char *);
+	void rva00434337(int button);		// The save prompts' answer (the map spells its owner Rva00434337)
 	void rva00434432();					// Enables the lists, then 0x004340AC
 	void rva0043448C();
 	void Load(const char *);
 	void ConfirmationOk(const char *);
+	void rva00434A2F();
 	void rva00434B8A();
 	void rva00435224();
+	void rva00435819();					// Starts saving: replays are copied, games go through GameState
+	void OnButtonSave(const char *);
+	int rva00435BB3(int message, GameWindow *window, int data);	// The screen's message handler: list picks and the file name entry
 
 	int m_state;						// +0x27C
 	AptSaveLoadPending *m_pending;		// +0x280

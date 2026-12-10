@@ -6,11 +6,13 @@
 #ifndef BFME2_SYSTEMTIME_H
 #define BFME2_SYSTEMTIME_H
 
+#ifndef _WINBASE_
 struct SYSTEMTIME
 {
 	unsigned short wYear, wMonth, wDayOfWeek, wDay, wHour, wMinute, wSecond, wMilliseconds;
 };
 
 extern "C" __declspec(dllimport) void __stdcall GetLocalTime(SYSTEMTIME *time);
+#endif
 
 #endif

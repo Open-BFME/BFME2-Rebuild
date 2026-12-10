@@ -38,8 +38,24 @@ void Rva00513866(void)
 }
 
 // FUNCTION: BFME2 0x00513888 size=48 name=?rva00513888@Rva00513888Owner@@QAEXHHH@Z evidence=?:placeholder tier=A
+WindowMsgHandledType AptCreateAHero::input(unsigned int message, unsigned int data1, unsigned int data2)
+{
+	int result = _bfme_AptGameWindow::input(message, data1, data2);
+	if (m_page != 0 && result == 0)
+		result = m_page->slot5(message, data1, data2);
+	return (WindowMsgHandledType)result;
+}
+
 
 // FUNCTION: BFME2 0x005138B8 size=48 name=?rva005138B8@Rva00513888Owner@@QAEXHHH@Z evidence=?:placeholder tier=A
+WindowMsgHandledType AptCreateAHero::system(unsigned int message, unsigned int data1, unsigned int data2)
+{
+	int result = rva0051274F(message, data1, data2);
+	if (m_page != 0 && result == 0)
+		result = m_page->slot6(message, data1, data2);
+	return (WindowMsgHandledType)result;
+}
+
 
 // FUNCTION: BFME2 0x005138E8 size=160 name=?rva005138E8@Rva00513988@@QAEHXZ evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x00513988 size=40 name=?rva00513988@Rva00513988@@QAEXXZ evidence=?:placeholder tier=A

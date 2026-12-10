@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/GameWindow.h"
+
 // FUNCTION: BFME2 0x0008FC63 size=58 name=?Rva0008FC63Create@@YGPAVRva0078D310Host@@PAX@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0008FC9D size=6 name=?Rva0008FC9DGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
@@ -34,6 +36,10 @@
 // FUNCTION: BFME2 0x0008FF12 size=16 name=?rva0008FF12@Rva0008FF12Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0008FF78 size=12 name=?vslot9@GameWindow@@UBE_NXZ evidence=N:ledger tier=B hypothesis:cohesion
+bool GameWindow::hasTooltip() const
+{
+    return m_tooltipFunc != 0;
+}
 
 // FUNCTION: BFME2 0x0008FF84 size=58 name=?Rva0008FF84Create@@YGPAVRva0008FF3E@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

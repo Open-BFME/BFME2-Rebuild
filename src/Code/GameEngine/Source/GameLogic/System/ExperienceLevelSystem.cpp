@@ -5,7 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/ExperienceLevel.h"
+#include "GameLogic/ExperienceLevelStore.h"
+#include "GameLogic/ExperienceScalarTable.h"
+#include "GameLogic/ExperienceTracker.h"
+
 // FUNCTION: BFME2 0x00288621 size=46 name=??MExperienceLevel@@QBE_NABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+Bool ExperienceLevel::operator<(const ExperienceLevel &that) const
+{
+	const Overridable *lhs = friend_getFinalOverride();
+	const Overridable *rhs = that.friend_getFinalOverride();
+	if (lhs && rhs)
+		return static_cast<const ExperienceLevel *>(lhs)->m_requiredExperience
+			< static_cast<const ExperienceLevel *>(rhs)->m_requiredExperience;
+	return false;
+}
 // FUNCTION: BFME2 0x0028864F size=46 name=?rva0028864F@Overridable@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0028867D size=37 name=?Rva0028867DCheck@@YA_NPBX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x002886A2 size=5 name=?disable@Rva002886A2ZeroSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
@@ -17,10 +31,28 @@
 // FUNCTION: BFME2 0x00288739 size=23 name=?Rva00288739Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x0028878C size=16 name=?rva0028878C@Rva00285A16@@QAE_NPBVExperienceLevel@@ABV2@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x0028879C size=28 name=?GetLevelRank@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
+Int ExperienceLevelStore::GetLevelRank(ExperienceLevelHandle handle) const
+{
+	const ExperienceLevel *level = &*handle.m_node;
+	const Overridable *final = level->getFinalOverride();
+	return static_cast<const ExperienceLevel *>(final)->m_rank;
+}
 
 // FUNCTION: BFME2 0x002887B8 size=25 name=?GetRequiredExperience@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
+Int ExperienceLevelStore::GetRequiredExperience(ExperienceLevelHandle handle) const
+{
+	const ExperienceLevel *level = &*handle.m_node;
+	const Overridable *final = level->getFinalOverride();
+	return static_cast<const ExperienceLevel *>(final)->m_requiredExperience;
+}
 
 // FUNCTION: BFME2 0x002887D1 size=25 name=?GetExperienceAwardForLevel@ExperienceLevelStore@@QBEHUExperienceLevelHandle@@@Z evidence=N:ledger tier=A
+Int ExperienceLevelStore::GetExperienceAwardForLevel(ExperienceLevelHandle handle) const
+{
+	const ExperienceLevel *level = &*handle.m_node;
+	const Overridable *final = level->getFinalOverride();
+	return static_cast<const ExperienceLevel *>(final)->m_experienceAward;
+}
 
 // FUNCTION: BFME2 0x0028881C size=45 name=?rva0028881C@Rva0028881C@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -39,8 +71,28 @@
 // FUNCTION: BFME2 0x00288A5C size=29 name=?Rva00288A5CAssign@@YAXPAUCameraMarker@@00PAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00288ABC size=54 name=?GetNextLevel@ExperienceLevelStore@@QBE?AUExperienceLevelHandle@@U2@@Z evidence=N:ledger tier=A
+ExperienceLevelHandle ExperienceLevelStore::GetNextLevel(ExperienceLevelHandle handle) const
+{
+	do
+	{
+		++handle.m_node;
+		if (handle.m_node == handle.m_list->end())
+			break;
+	} while (!IsValid(handle));
+	return handle;
+}
 
 // FUNCTION: BFME2 0x00288AF2 size=67 name=?FindExperienceScalarTableByName@ExperienceLevelStore@@QBEPAVExperienceScalarTable@@ABVAsciiString@@@Z evidence=N:ledger tier=A
+ExperienceScalarTable *ExperienceLevelStore::FindExperienceScalarTableByName(const AsciiString &name) const
+{
+	for (UnsignedInt i = 0; i < m_scalarTables.size(); ++i)
+	{
+		ExperienceScalarTable *table = m_scalarTables[i];
+		if (table->m_name.compare(name) == 0)
+			return table;
+	}
+	return m_defaultScalarTable;
+}
 
 // FUNCTION: BFME2 0x00288C34 size=52 name=?FindExperienceLevelList@ExperienceLevelStore@@QBEPAVExperienceLevelList@@PBVExperienceTracker@@@Z evidence=N:ledger tier=A
 
@@ -48,9 +100,54 @@
 
 // FUNCTION: BFME2 0x00288CA6 size=84 name=?rva00288CA6@ExperienceLevelStore@@QBEHPBVExperienceTracker@@HPAH@Z evidence=?:placeholder tier=A
 
+Int ExperienceLevelStore::ExperienceShortfall(const ExperienceTracker *tracker, Int rank, Int *pastEnd) const
+{
+	ExperienceLevelList *list = FindExperienceLevelList(tracker);
+	if (pastEnd)
+		*pastEnd = 0;
+	if (!list)
+		return 0;
+	const ExperienceLevel *level = NULL;
+	ExperienceLevelList::iterator end = list->end();
+	for (ExperienceLevelList::iterator it = list->begin(); !(it == end); ++it)
+	{
+		const Overridable *entry = &*it;
+		const Overridable *final = entry->friend_getFinalOverride();
+		level = static_cast<const ExperienceLevel *>(final);
+		if (level->m_rank == rank)
+			return level->m_requiredExperience;
+	}
+	if (level)
+	{
+		if (pastEnd)
+			*pastEnd = 1;
+		return level->m_requiredExperience;
+	}
+	return 0;
+}
+
 // FUNCTION: BFME2 0x00288CFA size=53 name=?rva00288CFA@Rva00288CFA@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00288D2F size=89 name=?FindCurrentLevel@ExperienceLevelStore@@QBE?AUExperienceLevelHandle@@PBVExperienceTracker@@@Z evidence=N:ledger tier=A
+ExperienceLevelHandle ExperienceLevelStore::FindCurrentLevel(const ExperienceTracker *tracker) const
+{
+	if (tracker)
+	{
+		ExperienceLevelList *list = FindExperienceLevelList(tracker);
+		if (list)
+		{
+			NameKeyType key = tracker->m_currentLevelKey;
+			ExperienceLevelList::iterator end = list->end();
+			for (ExperienceLevelList::iterator it = list->begin(); !(it == end); ++it)
+			{
+				Overridable *final = it->friend_getFinalOverride();
+				if (static_cast<ExperienceLevel *>(final)->m_nameKey == key)
+					return ExperienceLevelHandle(list, it);
+			}
+		}
+	}
+	return ExperienceLevelHandle(NULL);
+}
 
 // FUNCTION: BFME2 0x00288D88 size=153 name=?rva00288D88@ExperienceLevelStore@@QAE?AUExperienceLevelHandle@@HH@Z evidence=?:placeholder tier=A
 

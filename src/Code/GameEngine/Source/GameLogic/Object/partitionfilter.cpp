@@ -33,6 +33,10 @@ Bool PointInsideArea2D(const Coord3D *point, const Coord3D *polygon, Int count);
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z
 #include "GameLogic/PartitionFilterSamePlayer.h"
+#include "GameLogic/PartitionFilterSkirmishAI.h"
+#include "GameLogic/SkirmishAI/SkirmishAI.h"
+#include "GameLogic/SkirmishAI/TacticalAI.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/PartitionFilterAlive.h"
 #include "GameLogic/PartitionFilterSameMapStatus.h"
 #include "GameLogic/Rva002614DFFilter.h"
@@ -359,6 +363,16 @@ bool Rva00261513Filter::allow(Object *object)
 }
 
 // FUNCTION: BFME2 0x00261535 size=55 name=?allow@PartitionFilterSkirmishAI@@UAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:Z
+bool PartitionFilterSkirmishAI::allow(Object *other)
+{
+	Object *object = m_object;
+	if (object->getAI() && object->getAI()->rva00260DED() == 0x21)
+	{
+		TacticalAI *tactical = m_brain->m_tacticalAI;
+		return tactical->checkEnemyForAttackMove(object, other);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0026156C size=18 name=?allow@Rva0026156C@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:Z
 

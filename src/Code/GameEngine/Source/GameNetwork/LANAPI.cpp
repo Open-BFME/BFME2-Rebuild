@@ -38,6 +38,12 @@ enum
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion
 // FUNCTION: BFME2 0x00449522 size=43 name=?rva00449522@Rva00447773@@QAEPAXH@Z evidence=?:placeholder tier=B hypothesis:K
+UnsignedInt LANGameInfo::getPlayerLastHeard(Int who)
+{
+	if (m_LANSlot[who].isHuman())
+		return m_LANSlot[who].m_lastHeard;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004495A2 size=186 name=?Rva004495A2@LANAPI@@QAEXPAULANMessage@@I@Z evidence=?:placeholder tier=B hypothesis:K
 void LANAPI::sendMessage(LANMessage *message, const BfmeNetAddress *to)
@@ -433,6 +439,33 @@ void LANAPI::RequestGameJoinDirectConnect(void *data)
 }
 
 // FUNCTION: BFME2 0x0044A0CF size=325 name=?RequestGameLeave@LANAPI@@UAEXXZ evidence=N:ledger tier=A
+void LANAPI::RequestGameLeave()
+{
+	LANMessage message;
+	if (m_currentGame != 0 && m_currentGame->getHostAddress()->Rva00248CBF(GetLocalAddress()))
+		message.LANMessageType = LANMessage::MSG_REQUEST_HOST_LEAVE;
+	else
+		message.LANMessageType = LANMessage::MSG_REQUEST_GAME_LEAVE;
+	fillInLANMessage(&message);
+	wcsncpy(message.GameToLeave.gameName, m_currentGame != 0 ? m_currentGame->getName().str() : L"\0", LAN_GAME_NAME_LENGTH);
+	message.GameToLeave.gameName[LAN_GAME_NAME_LENGTH] = 0;
+	sendMessage(&message, 0);
+	m_transport->update(0);
+
+	if (m_currentGame != 0 && m_currentGame->getHostAddress()->Rva00248CBF(GetLocalAddress()))
+	{
+		OnPlayerLeave(m_name);
+		removeGame(m_currentGame);
+		::delete m_currentGame;
+		m_currentGame = 0;
+		m_inLobby = true;
+	}
+	else
+	{
+		m_pendingAction = ACT_LEAVE;
+		m_expiration = timeGetTime() + m_actionTimeout;
+	}
+}
 
 // FUNCTION: BFME2 0x0044A214 size=283 name=?RequestGameAnnounce@LANAPI@@UAEXXZ evidence=N:ledger tier=A
 void LANAPI::RequestGameAnnounce()
@@ -512,8 +545,33 @@ void LANAPI::RequestHasMap()
 }
 
 // FUNCTION: BFME2 0x0044A652 size=267 name=?RequestChat@LANAPI@@UAEXVUnicodeString@@W4ChatType@LANAPIInterface@@H@Z evidence=N:ledger tier=A
+void LANAPI::RequestChat(UnicodeString message, ChatType format, Int unused)
+{
+	LANMessage msg;
+	fillInLANMessage(&msg);
+	wcsncpy(msg.Chat.gameName, m_currentGame != 0 ? m_currentGame->getName().str() : L"\0", LAN_GAME_NAME_LENGTH);
+	msg.Chat.gameName[LAN_GAME_NAME_LENGTH] = 0;
+	msg.LANMessageType = LANMessage::MSG_CHAT;
+	msg.Chat.chatType = format;
+	wcsncpy(msg.Chat.message, message.str(), 100);
+	msg.Chat.message[100] = 0;
+	sendMessage(&msg, 0);
+
+	OnChat(m_name, GetLocalAddress(), message, format);
+}
 
 // FUNCTION: BFME2 0x0044A75D size=171 name=?RequestEnableMPSetupUI@LANAPI@@UAEX_N@Z evidence=N:ledger tier=A
+void LANAPI::RequestEnableMPSetupUI(Bool enable)
+{
+	LANMessage message;
+	message.LANMessageType = LANMessage::MSG_ENABLE_MPSETUP_UI;
+	fillInLANMessage(&message);
+	wcsncpy(message.EnableMPSetupUI.gameName, m_currentGame != 0 ? m_currentGame->getName().str() : L"\0", LAN_GAME_NAME_LENGTH);
+	message.EnableMPSetupUI.gameName[LAN_GAME_NAME_LENGTH] = 0;
+	message.EnableMPSetupUI.enable = enable;
+	sendMessage(&message, 0);
+	m_transport->update(0);
+}
 
 // FUNCTION: BFME2 0x0044A808 size=249 name=?RequestGameOptions@LANAPI@@UAEXVAsciiString@@HI@Z evidence=N:ledger tier=A
 void LANAPI::RequestGameOptions(AsciiString gameOptions, Int isPublic, UnsignedInt ip)

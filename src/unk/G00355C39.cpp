@@ -4,3 +4,17 @@
 // FUNCTION: BFME2 0x00355C39 size=39 name=?Rva00355C39Interpolate@@YAHHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00355C60 size=23 name=??0ProgressIndicator@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00355C77 size=23 name=??1ProgressIndicator@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "GameClient/LoadScreen.h"
+
+ProgressIndicator::ProgressIndicator()
+{
+    m_next = TheProgressIndicator;
+    TheProgressIndicator = this;
+}
+
+ProgressIndicator::~ProgressIndicator()
+{
+    if (TheProgressIndicator == this)
+        TheProgressIndicator = m_next;
+}

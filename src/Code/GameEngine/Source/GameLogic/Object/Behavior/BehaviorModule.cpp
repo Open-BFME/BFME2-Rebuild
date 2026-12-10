@@ -31,6 +31,10 @@ void RadarMarkerClientUpdateModuleData::buildFieldParse(MultiIniFieldParse &pars
 }
 
 // FUNCTION: BFME2 0x004C9BCD size=32 name=??0RadarMarkerClientUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
+RadarMarkerClientUpdate::RadarMarkerClientUpdate(Thing *thing, const ModuleData *moduleData)
+	: Rva00362EC7(thing, moduleData)
+{
+}
 
 // FUNCTION: BFME2 0x004C9BED size=6 name=?Rva004C9BEDGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *RadarMarkerClientUpdate::GetSnapshotName() const
@@ -46,6 +50,9 @@ NameKeyType RadarMarkerClientUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C9C38 size=69 name=??1RadarMarkerClientUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+RadarMarkerClientUpdate::~RadarMarkerClientUpdate()
+{
+}
 
 // FUNCTION: BFME2 0x004C9C7D size=27 name=?xfer@BehaviorModule@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:name:Z
 void BehaviorModule::xfer(Xfer *xfer)
@@ -61,6 +68,9 @@ RadarMarkerClientUpdateModuleData::RadarMarkerClientUpdateModuleData()
 }
 
 // FUNCTION: BFME2 0x004C9CA5 size=54 name=??1RadarMarkerClientUpdateModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+RadarMarkerClientUpdateModuleData::~RadarMarkerClientUpdateModuleData()
+{
+}
 
 // FUNCTION: BFME2 0x004C9CF7 size=128 name=?clientUpdate@RadarMarkerClientUpdate@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

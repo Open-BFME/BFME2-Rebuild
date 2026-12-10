@@ -5,7 +5,7 @@
 // (INI::parseReal -> Real, parseDurationUnsignedInt -> UnsignedInt, ...);
 // names are the INI tokens. Byte gaps are bytes no table entry writes.
 // Unresolved (byte storage up to the next member, named after the token):
-//   m_query +0x2C: INI::Rva0045A22E_ParseQuery 0x0045A22E
+//   m_query +0x2C: parsed by INI::Rva0045A22E_ParseQuery 0x0045A22E
 #pragma once
 #ifndef BFME2_AUTO_ABILITY_BEHAVIOR_MODULE_DATA_H
 #define BFME2_AUTO_ABILITY_BEHAVIOR_MODULE_DATA_H
@@ -15,9 +15,21 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/AsciiString.h"
 #include "Common/BitFlags.h"
+#include "GameLogic/ObjectFilter.h"
 
 class INI;
 class MultiIniFieldParse;
+
+// One entry of the Query list: a relationship word and the object filter it applies to. SIZE 0x8.
+class AutoAbilityQueryEntry
+{
+public:
+	AutoAbilityQueryEntry();
+
+	Int m_relationship;                                    // +0x0, -1 until parsed
+	ObjectFilter m_filter;                                 // +0x4
+};
+typedef char AutoAbilityQueryEntry_size[(sizeof(AutoAbilityQueryEntry) == 0x8) ? 1 : -1];
 
 class AutoAbilityBehaviorModuleData : public ModuleData
 {
@@ -32,7 +44,7 @@ public:
 	Real m_idleTimeSeconds;                                // +0x14 IdleTimeSeconds
 	AsciiString m_specialAbility;                          // +0x18 SpecialAbility
 	ObjectStatusMaskType m_forbiddenStatus;                // +0x1C ForbiddenStatus; BitFlags<101>
-	UnsignedByte m_query[0x30];                            // +0x2C Query; unresolved: INI::Rva0045A22E_ParseQuery
+	AutoAbilityQueryEntry m_query[6];                      // +0x2C Query; INI::Rva0045A22E_ParseQuery
 	Bool m_startsActive;                                   // +0x5C StartsActive
 	Bool m_baseMaxRangeFromStartPos;                       // +0x5D BaseMaxRangeFromStartPos
 	Bool m_adjustAttackMeleePosition;                      // +0x5E AdjustAttackMeleePosition

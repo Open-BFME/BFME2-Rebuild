@@ -15,40 +15,36 @@ class UnicodeString;
 class GameFont;
 class Image;
 
-// The edit field behind GadgetComboBoxData::m_field: the validation flags at +0xC and the
-// maximum character count (16-bit) at +0x10, both mirrored from the combo box data.
-struct GadgetComboBoxField
-{
-	UnsignedByte m_gap0x0[0xC];
-	Int m_validationFlags;	// +0xC
-	Short m_maxChars;		// +0x10
-};
+struct _ListboxData;
+struct _EntryData;
+typedef _EntryData GadgetComboBoxField;
 
-// The combo box user data (GameWindow::winGetUserData). Only +0x0, +0x4, +0x20 to +0x2C are
-// recovered so far; the rest is not established.
-struct GadgetComboBoxData
+// The combo box user data and the script parser's template.
+struct _ComboBoxData
 {
 	Bool m_isEditable;	// +0x0
 	Int m_maxDisplay;	// +0x4 (SetMaxDisplay writes it)
 	Int m_maxChars;		// +0x8 (SetMaxChars writes it)
 	Int m_validationFlags;	// +0xC (SetValidationFlags ORs into it)
-	UnsignedByte m_gap0x10[0x4];
+	_ListboxData *m_listboxData;
 	GadgetComboBoxField *m_field;	// +0x14 (the edit field mirrors the two values above)
-	UnsignedByte m_gap0x18[0x8];
+	UnsignedByte m_gap0x18[4];
+	Bool m_dontHide;
 	Int m_length;		// +0x20 (GetLength reads it)
-	GameWindow *m_editBox;		// +0x24 (GetEditBox reads it)
-	GameWindow *m_dropDownButton;	// +0x28 (a second child; name not yet confirmed)
+	GameWindow *m_dropDownButton;	// +0x24 (GetDropDownButton reads it)
+	GameWindow *m_editBox;		// +0x28 (GetEditBox reads it)
 	GameWindow *m_listBox;		// +0x2C (GetListBox reads it)
+	UnsignedByte m_gap0x30[0x4];	// the struct is 0x34 bytes (the script parser template)
 };
+typedef _ComboBoxData GadgetComboBoxData;
 
-class BfmeKeyLC;
-void * bfmeGo925A(BfmeKeyLC *);	// 0x002C0315 (the map's spelling): the combo box's list box child, data +0x2C
-void GadgetComboDisableEntry(BfmeKeyLC *, int, unsigned char);	// 0x00322714
+void GadgetComboDisableEntry(GameWindow *, int, unsigned char);	// 0x00322714
 int Rva00322910(GameWindow *);	// 0x00322910: the selected position, or -1 without a window
 void Rva003229C5Hide(GameWindow *);	// 0x003229C5: hides the drop-down list and restores the combo box height
 int Rva00322E19Add(GameWindow *, UnicodeString, int);	// 0x00322E19: GCM message 0x4023 (the sibling of AddEntry)
-GameWindow * GadgetComboBoxGetEditBox(GameWindow *);	// 0x002C02FE
-GameWindow * GadgetComboBoxGetListBox(GameWindow *);	// 0x002C032C
+GameWindow * GadgetComboBoxGetDropDownButton(GameWindow *);	// 0x002C02FE
+GameWindow * GadgetComboBoxGetListBox(GameWindow *);	// 0x002C0315
+GameWindow * GadgetComboBoxGetEditBox(GameWindow *);	// 0x002C032C
 void GadgetComboBoxSetColors(GameWindow *, int, int, int, int, int, int, int, int, int, int, int, int);	// 0x00322463
 void GadgetComboBoxSetIsEditable(GameWindow *, bool);	// 0x00322660
 void GadgetComboBoxSetValidationFlags(GameWindow *, int);	// 0x00322699

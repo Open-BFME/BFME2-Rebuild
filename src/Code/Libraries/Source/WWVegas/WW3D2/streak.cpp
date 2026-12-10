@@ -249,6 +249,72 @@ int StreakLineClass::Get_Num_Polys() const
 }
 
 // FUNCTION: BFME2 0x00741D10 size=1653 name=?Get_Obj_Space_Bounding_Box@StreakLineClass@@UBEXAAVAABoxClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StreakLineClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
+{
+	unsigned int num_points = PointLocations.Count();
+
+	// Line must have at least two points to be valid
+	if (num_points >= 2)
+	{
+		// Find object-space axis-aligned bounding box
+		unsigned int i;
+
+		// First box covers the points; when random noise subdivision is possible a second box
+		// is built from the midpoints with the noise amplitude factored in, then the two are combined.
+		Vector3 max_coords = PointLocations[0];
+		Vector3 min_coords = PointLocations[0];
+		for (i = 1; i < num_points; i++)
+		{
+			max_coords.Update_Max(PointLocations[i]);
+			min_coords.Update_Min(PointLocations[i]);
+		}
+
+		// Enlarge bounding box by half the width
+		float enlarge_factor = LineRenderer.Get_Width() * 0.5f;
+		Vector3 enlarge_offset;
+		enlarge_offset.Set(enlarge_factor, enlarge_factor, enlarge_factor);
+		max_coords.X += enlarge_offset.X;
+		max_coords.Y += enlarge_offset.Y;
+		max_coords.Z += enlarge_offset.Z;
+		min_coords.X -= enlarge_offset.X;
+		min_coords.Y -= enlarge_offset.Y;
+		min_coords.Z -= enlarge_offset.Z;
+
+		if (MaxSubdivisionLevels > 0)
+		{
+			Vector3 max_coords2;
+			Vector3 min_coords2;
+			Vector3 midpoint = (PointLocations[0] + PointLocations[1]) * 0.5f;
+			max_coords2 = midpoint;
+			min_coords2 = midpoint;
+			for (i = 1; i < num_points - 1; i++)
+			{
+				midpoint = (PointLocations[i] + PointLocations[i + 1]) * 0.5f;
+				max_coords2.Update_Max(midpoint);
+				min_coords2.Update_Min(midpoint);
+			}
+
+			// Twice the noise amplitude is the limit as the subdivision level count grows
+			enlarge_factor += (2 * LineRenderer.Get_Noise_Amplitude());
+			enlarge_offset.Set(enlarge_factor, enlarge_factor, enlarge_factor);
+			max_coords2 += enlarge_offset;
+			min_coords2.X -= enlarge_offset.X;
+			min_coords2.Y -= enlarge_offset.Y;
+			min_coords2.Z -= enlarge_offset.Z;
+
+			max_coords.Update_Max(max_coords2);
+			min_coords.Update_Min(min_coords2);
+		}
+
+		box.Center = (min_coords + max_coords) * 0.5f;
+		box.Extent = (max_coords - min_coords) * 0.5f;
+	}
+	else
+	{
+		// Invalid line - return something
+		box.Init(Vector3(0, 0, 0), Vector3(1, 1, 1));
+	}
+}
 
 // FUNCTION: BFME2 0x00742390 size=78 name=?Render_Seg_Line@StreakLineClass@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void StreakLineClass::Render_Seg_Line(RenderInfoClass &rinfo)

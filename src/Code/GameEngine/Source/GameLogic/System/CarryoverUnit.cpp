@@ -6,12 +6,31 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/CarryoverUnit.h"
+#include "Common/Xfer.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include <string.h>
+
+void xferUpgradeMask(Xfer *xfer, UpgradeMaskType *mask);
 
 // FUNCTION: BFME2 0x0037DC62 size=34 name=?IterateTemplates@@YAHPAVRva002206F9Sink@@PAXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0037DC8A size=27 name=?Rva0037DC8AEqual@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:K
+Bool operator==(const UpgradeMaskType &left, const UpgradeMaskType &right)
+{
+	return memcmp(&left, &right, sizeof(left)) == 0;
+}
+
 
 // FUNCTION: BFME2 0x0037DCA5 size=39 name=?GetCommandPointSize@Rva0037DCA5@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int CarryoverUnit::GetCommandPointSize()
+{
+	const ThingTemplate *unitTemplate = TheThingFactory->findTemplate(m_unitTemplateName);
+	if (!unitTemplate)
+		return 0;
+	return unitTemplate->m_commandPoints * m_unk0x90;
+}
+
 
 // FUNCTION: BFME2 0x0037DCCC size=28 name=?rva0037DCCC@@YAXPAVObject@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -22,10 +41,31 @@
 // FUNCTION: BFME2 0x0037DE70 size=9 name=?rva0037DE70@Rva0037DE70@@UAEHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0037DE79 size=107 name=?xfer@CarryoverUnit@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
+void CarryoverUnit::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_unitTemplateName;
+	*xfer == m_unk0x90;
+	*xfer == m_unk0x08;
+	m_unitState.xfer(xfer);
+	xferUpgradeMask(xfer, &m_upgrades);
+	*xfer == m_unk0x0C;
+}
 
 // FUNCTION: BFME2 0x0037DEE4 size=72 name=??1CarryoverUnit@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+CarryoverUnit::~CarryoverUnit()
+{
+}
 
 // FUNCTION: BFME2 0x0037DF2C size=97 name=??0CarryoverUnit@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+CarryoverUnit::CarryoverUnit() :
+	m_unitTemplateName(""),
+	m_unk0x08(0.0f),
+	m_unk0x0C(0),
+	m_unk0x90(0)
+{
+}
 
 // FUNCTION: BFME2 0x0037DF8D size=239 name=?rva0037DF8D@Rva0037DCA5@@QAEHPAVRva002206F9Sink@@@Z evidence=?:placeholder tier=B hypothesis:K
 

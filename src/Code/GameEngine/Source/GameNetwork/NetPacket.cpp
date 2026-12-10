@@ -143,6 +143,11 @@ Int Rva0058C471()
 }
 
 // FUNCTION: BFME2 0x0058C475 size=11 name=?Rva0058C475@@YAHPBURva0058C475Arg@@@Z evidence=?:placeholder tier=B hypothesis:Z
+// The packet size of a hero command: its fixed fields and the hero data that follows them.
+Int GetHeroCommandSize(const NetHeroCommandMsg *msg)
+{
+	return msg->m_dataLength + 0x19;
+}
 
 // FUNCTION: BFME2 0x0058C480 size=4 name=?Rva0058C480@@YAHXZ evidence=?:placeholder tier=B hypothesis:Z
 // The packet size of one command type's entry (the map has no better name for it).
@@ -152,6 +157,11 @@ Int Rva0058C480()
 }
 
 // FUNCTION: BFME2 0x0058C484 size=4 name=?rva0058C484@Rva0058C484@@QAEHXZ evidence=?:placeholder tier=B hypothesis:Z
+// The packet size of a request-player-leave command (the frame-data request has the same size).
+Int GetRequestPlayerLeaveCommandSize()
+{
+	return 0x1C;
+}
 
 // FUNCTION: BFME2 0x0058C488 size=696 name=?FillBufferWithGameCommand@NetPacket@@KAXPAEPAVNetCommandRef@@@Z evidence=N:ledger tier=B hypothesis:Z
 void NetPacket::FillBufferWithGameCommand(UnsignedByte *buffer, NetCommandRef *ref)
@@ -3151,6 +3161,75 @@ Bool NetPacket::isRoomForGameSpyStatsAuthKeyMessage(NetCommandRef *ref)
 
 
 // FUNCTION: BFME2 0x00591EA6 size=438 name=?readGameMessage@NetPacket@@SAPAVNetCommandMsg@@PAEAAH@Z evidence=N:ledger tier=B hypothesis:K
+NetCommandMsg *NetPacket::readGameMessage(UnsignedByte *data, Int &offset)
+{
+	NetGameCommandMsg *msg = new NetGameCommandMsg();
+
+	GameMessage::Type newType;
+	memcpy(&newType, data + offset, sizeof(GameMessage::Type));
+	offset += sizeof(GameMessage::Type);
+
+	// Refuse a type outside the range of known game messages.
+	if (newType <= GameMessage::MSG_INVALID || newType >= GameMessage::MSG_0x7ED + 1)
+	{
+		::delete msg;
+		return 0;
+	}
+	msg->setGameMessageType(newType);
+
+	UnsignedByte numArgTypes = 0;
+	memcpy(&numArgTypes, data + offset, sizeof(numArgTypes));
+	offset += sizeof(numArgTypes);
+
+	// Read the argument types and the number of arguments of each.
+	Int totalArgCount = 0;
+	GameMessageParser *parser = new GameMessageParser();
+	Int j;
+	for (j = 0; j < numArgTypes; ++j)
+	{
+		UnsignedByte type = (UnsignedByte)ARGUMENTDATATYPE_UNKNOWN;
+		memcpy(&type, data + offset, sizeof(type));
+		offset += sizeof(type);
+
+		UnsignedByte argCount = 0;
+		memcpy(&argCount, data + offset, sizeof(argCount));
+		offset += sizeof(argCount);
+
+		parser->addArgType((GameMessageArgumentDataType)type, argCount);
+		totalArgCount += argCount;
+	}
+
+	GameMessageParserArgumentType *parserArgType = parser->getFirstArgumentType();
+	GameMessageArgumentDataType lastType = ARGUMENTDATATYPE_UNKNOWN;
+	Int argsLeftForType = 0;
+	if (parserArgType != 0)
+	{
+		lastType = parserArgType->getType();
+		argsLeftForType = parserArgType->getArgCount();
+	}
+	for (j = 0; j < totalArgCount; ++j)
+	{
+		Rva00590D19Add(lastType, msg, data, &offset, newType);
+
+		--argsLeftForType;
+		if (argsLeftForType == 0)
+		{
+			if (parserArgType == 0)
+				return 0;
+
+			parserArgType = parserArgType->getNext();
+			if (parserArgType != 0)
+			{
+				argsLeftForType = parserArgType->getArgCount();
+				lastType = parserArgType->getType();
+			}
+		}
+	}
+
+	::delete parser;
+	parser = 0;
+	return msg;
+}
 
 // FUNCTION: BFME2 0x0059205C size=199 name=?readDisconnectChatMessage@NetPacket@@SAPAVNetCommandMsg@@PAEAAH@Z evidence=N:ledger tier=B hypothesis:K
 NetCommandMsg *NetPacket::readDisconnectChatMessage(UnsignedByte *data, Int &offset)
@@ -3301,6 +3380,32 @@ NetCommandMsg *NetPacket::readRequestGameSpyStatsAuthKeyMessage(UnsignedByte *da
 
 
 // FUNCTION: BFME2 0x00592520 size=194 name=?Rva00592520Read@@YAPAVRva004D65DC@@HPAI@Z evidence=?:placeholder tier=B hypothesis:K
+NetCommandMsg *NetPacket::readGameSpyStatsAuthKeyMessage(UnsignedByte *data, Int &offset)
+{
+	NetGameSpyStatsAuthKeyCommandMsg *msg = new NetGameSpyStatsAuthKeyCommandMsg();
+
+	char text[256];
+	char *c = text;
+	while (data[offset] != 0) {
+		*c = data[offset];
+		++c;
+		++offset;
+	}
+	*c = 0;
+	++offset;
+	msg->setFirst(AsciiString(text));
+
+	c = text;
+	while (data[offset] != 0) {
+		*c = data[offset];
+		++c;
+		++offset;
+	}
+	*c = 0;
+	++offset;
+	msg->setSecond(AsciiString(text));
+	return msg;
+}
 
 // FUNCTION: BFME2 0x00592607 size=917 name=?ConstructNetCommandMsgFromRawData@NetPacket@@SAPAVNetCommandRef@@PAEG@Z evidence=N:ledger tier=B hypothesis:K
 NetCommandRef *NetPacket::ConstructNetCommandMsgFromRawData(UnsignedByte *data, UnsignedShort dataLength)

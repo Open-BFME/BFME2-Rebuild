@@ -10,8 +10,6 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include <stddef.h>
-#include "Common/INI.h"
-#include "GameLogic/Module/AnimalAIUpdateModuleData.h"
 #include "GameLogic/Module/AnimalAIUpdate.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00BEEB88), read back

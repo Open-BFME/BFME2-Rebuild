@@ -20,17 +20,16 @@ class MultiIniFieldParse;
 // this class's members follow it.
 typedef char CreateObjectDieIfEldestKindofModuleData_base_size[(sizeof(CreateObjectDieModuleData) == 0x4C) ? 1 : -1];
 
-class CreateObjectDieIfEldestKindofModuleData : public CreateObjectDieModuleData
+class CreateObjectDieIfEldestKindofModuleData : public CreateObjectDieModuleData, public ObjectFilter
 {
 public:
 	CreateObjectDieIfEldestKindofModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	ObjectFilter m_objectFilter;                           // +0x4C ObjectFilter
+	// +0x4C ObjectFilter base (ObjectFilter parsed by buildFieldParse)
 };
 // SIZE 0x50
 typedef char CreateObjectDieIfEldestKindofModuleData_size[(sizeof(CreateObjectDieIfEldestKindofModuleData) == 0x50) ? 1 : -1];
-typedef char CreateObjectDieIfEldestKindofModuleData_off_m_objectFilter[(offsetof(CreateObjectDieIfEldestKindofModuleData, m_objectFilter) == 0x4C) ? 1 : -1];
 
 #endif

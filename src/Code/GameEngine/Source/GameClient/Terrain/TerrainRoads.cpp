@@ -224,6 +224,20 @@ void TerrainRoadType::parseTransitionToFX(INI *ini, void *instance, void *store,
 }
 
 // FUNCTION: BFME2 0x002DB1CA size=327 name=??0TerrainRoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
+TerrainRoadType::TerrainRoadType()
+{
+	m_isBridge = false;
+	m_id = 0;
+	m_next = 0;
+	m_roadWidth = 0.0f;
+	m_roadWidthInTexture = 0.0f;
+	m_bridgeScale = 1.0f;
+	m_radarColor.red = 0.0f;
+	m_radarColor.green = 0.0f;
+	m_radarColor.blue = 0.0f;
+	m_transitionEffectsHeight = 0.0f;
+	m_numFXPerType = 0;
+}
 
 // FUNCTION: BFME2 0x002DB311 size=318 name=??1TerrainRoadType@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 TerrainRoadType::~TerrainRoadType()
@@ -308,4 +322,46 @@ TerrainRoadType *TerrainRoadCollection::newRoad( AsciiString name )
 }
 
 // FUNCTION: BFME2 0x002DB64E size=564 name=?newBridge@TerrainRoadCollection@@QAEPAVTerrainRoadType@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+TerrainRoadType *TerrainRoadCollection::newBridge( AsciiString name )
+{
+	TerrainRoadType *bridge = new TerrainRoadType;
+
+	bridge->friend_setName( name );
+	bridge->friend_setID( m_idCounter++ );
+	bridge->friend_setBridge( true );
+	TerrainRoadType *defaultBridge = findBridge( AsciiString( "DefaultBridge" ) );
+	if( defaultBridge )
+	{
+		bridge->friend_setTexture( defaultBridge->getTexture() );
+		bridge->friend_setBridgeScale( defaultBridge->getBridgeScale() );
+		bridge->friend_setBridgeModelName( defaultBridge->getBridgeModel() );
+		bridge->friend_setBridgeModelNameDamaged( defaultBridge->getBridgeModelNameDamaged() );
+		bridge->friend_setBridgeModelNameReallyDamaged( defaultBridge->getBridgeModelNameReallyDamaged() );
+		bridge->friend_setBridgeModelNameBroken( defaultBridge->getBridgeModelNameBroken() );
+		bridge->friend_setTextureDamaged( defaultBridge->getTextureDamaged() );
+		bridge->friend_setTextureReallyDamaged( defaultBridge->getTextureReallyDamaged() );
+		bridge->friend_setTextureBroken( defaultBridge->getTextureBroken() );
+
+		bridge->friend_setTransitionEffectsHeight( defaultBridge->getTransitionEffectsHeight() );
+		bridge->friend_setNumFXPerType( defaultBridge->getNumFXPerType() );
+		for( Int state = 0; state < 4; state++ )
+		{
+			bridge->friend_setDamageToSoundString( (BodyDamageType)state, defaultBridge->getDamageToSoundString( (BodyDamageType)state ) );
+			bridge->friend_setRepairedToSoundString( (BodyDamageType)state, defaultBridge->getRepairedToSoundString( (BodyDamageType)state ) );
+
+			for( Int i = 0; i < MAX_BRIDGE_BODY_FX; i++ )
+			{
+				bridge->friend_setDamageToOCLString( (BodyDamageType)state, i, defaultBridge->getDamageToOCLString( (BodyDamageType)state, i ) );
+				bridge->friend_setDamageToFXString( (BodyDamageType)state, i, defaultBridge->getDamageToOCLString( (BodyDamageType)state, i ) );
+				bridge->friend_setRepairedToOCLString( (BodyDamageType)state, i, defaultBridge->getDamageToOCLString( (BodyDamageType)state, i ) );
+				bridge->friend_setRepairedToFXString( (BodyDamageType)state, i, defaultBridge->getDamageToOCLString( (BodyDamageType)state, i ) );
+			}
+		}
+	}
+
+	bridge->friend_setNext( m_bridgeList );
+	m_bridgeList = bridge;
+
+	return bridge;
+}
 

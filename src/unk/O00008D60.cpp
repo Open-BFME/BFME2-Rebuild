@@ -5,7 +5,31 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
+#include <upstream/stlport-4.6/locale_impl.h>
+
+namespace _STL
+{
+extern locale _Stl_loc_classic_locale;
+extern string _Nameless;
+}
+
+// Retail releases string storage through the game's own deallocator.
+void __cdecl Rva00030830GameFree(char *buffer);
+
+namespace _STL
+{
+template <> _String_base<char, allocator<char> >::~_String_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+}
+
 // FUNCTION: BFME2 0x000071B0 size=6 name=?classic@locale@_STL@@SAABV12@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+const _STL::locale & _STLP_CALL _STL::locale::classic()
+{
+	return _STL::_Stl_loc_classic_locale;
+}
 // FUNCTION: BFME2 0x00007450 size=6 name=?Rva00007450Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // No retail code or data refers to this function. What the constant -2 means to its caller is not evidenced, so the row keeps its ledger name.
 int Rva00007450Get()
@@ -16,14 +40,24 @@ int Rva00007450Get()
 // FUNCTION: BFME2 0x00007920 size=212 name=??0_Time_Info@_STL@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x00007A00 size=243 name=??1_Time_Info@_STL@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00008D60 size=21 name=??1_Locale_impl@_STL@@UAE@XZ evidence=L:vendored=stlport-4.5.3 tier=B hypothesis:K
+_STL::_Locale_impl::~_Locale_impl()
+{
+}
 
 // FUNCTION: BFME2 0x0000B6E0 size=33 name=??0_Locale_impl@_STL@@QAE@PBD@Z evidence=N:ledger tier=B hypothesis:name:invented
+_STL::_Locale_impl::_Locale_impl(const char *s) : name(s)
+{
+}
 
 // FUNCTION: BFME2 0x0000B730 size=908 name=?make_classic_locale@_Locale_impl@_STL@@SAPAV12@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0000BAC0 size=31 name=?_S_initialize@locale@_STL@@SAXXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0000BB10 size=295 name=??8locale@_STL@@QBE_NABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+bool _STL::locale::operator==(const locale &L) const
+{
+	return this->_M_impl == L._M_impl || (this->name() == L.name() && this->name() != _STL::_Nameless);
+}
 
 // FUNCTION: BFME2 0x0000BC40 size=18 name=??9locale@_STL@@QBE_NABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
 

@@ -24,12 +24,16 @@ class BuildListInfo : public Snapshot
 {
 	friend class SidesInfo;		// SidesInfo::init 0x0032CDAA deletes its list
 	friend class Player;		// Player::setBuildList 0x002A99D2 deletes the old list
+	friend class AISideBuildList;
+	friend class TAiData;	// AISideBuildList::~AISideBuildList 0x002FE0A5 and TAiData::addFactionBuildList delete entries
+	friend class CastleBehavior;	// CastleBehavior builds the side's castle structures from a local entry
 public:
 	BuildListInfo();									// 0x0032A0CE
 	// The copy constructor (0x00329DE6) and assignment (0x003299AD) are the implicit
 	// memberwise ones: the ten dwords at +0x50 are copied in member order (rep movs).
 	BuildListInfo *duplicate();
 	AsciiString getScript() const;
+	AsciiString getTemplateName() const;				// out of line in retail (the shared 27-byte copy of the +0x08 string, folded with Bridge::getBridgeTemplateName)
 	void setBuildingName(AsciiString name);				// 0x0032A438 (m_buildingName = name; the map spells it ?rva0032A438@Rva0032A438@@QAEXVAsciiString@@@Z; callers 0x0032CF16, 0x0032F22D, 0x0032F6BC are the build list parsers)
 	void setScript(AsciiString script);					// 0x0032A46C (m_script = script; the map spells it ?rva0032A46C@Rva0032A46C@@QAEXVAsciiString@@@Z; callers 0x0032CFAA, 0x0032F2B9)
 	void setSupplyBuilding(Bool isSupplyBuilding);

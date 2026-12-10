@@ -5,7 +5,56 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/Upgrade.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/Rva003959FA.h"
+#include "GameLogic/Module/CastleBehavior.h"
+#include "GameLogic/Module/CastleMemberBehavior.h"
+#include "GameLogic/Module/CastleUpgrade.h"
+#include "GameLogic/Module/CastleUpgradeModuleData.h"
 // FUNCTION: BFME2 0x004B68B6 size=212 name=?rva004B68B6@CastleUpgrade@@AAEXPBVUpgradeTemplate@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void CastleUpgrade::rva004B68B6(const UpgradeTemplate *upgrade)
+{
+	Object *object = getObject();
+	if (!object)
+		return;
+	const CastleUpgradeModuleData *data = getCastleUpgradeModuleData();
+	if (!data)
+		return;
+
+	const KindOfMaskType mask(KindOfMaskType::kInit, 0xBD, 0x9C, 0x96, 0x3D);
+	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(object->getPosition(), data->m_wallUpgradeRadius, FROM_CENTER_2D, &Rva003959FA(mask), 0);
+	for (Object *other = iter.next(); other; other = iter.next())
+	{
+		if (object->getControllingPlayer() == other->getControllingPlayer())
+			other->giveUpgrade(upgrade);
+	}
+}
 
 // FUNCTION: BFME2 0x004B698A size=178 name=?upgradeImplementation@CastleUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:K
 
+void CastleUpgrade::upgradeImplementation()
+{
+	const CastleUpgradeModuleData *data = getCastleUpgradeModuleData();
+	Object *object = getObject();
+	static NameKeyType memberKey = TheNameKeyGenerator->nameToKey("CastleMemberBehavior");
+	BehaviorModule *module = object->findUpdateModule(memberKey);
+	CastleMemberBehavior *member = static_cast<CastleMemberBehavior *>(module);
+	const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(data->m_upgrade);
+	if (member)
+	{
+		Object *keep = TheGameLogic->findObjectByID(member->m_castleID);
+		if (keep)
+		{
+			BehaviorModule *castleModule = keep->findUpdateModule(CastleBehavior::rva0003955DA());
+			CastleBehavior *castle = static_cast<CastleBehavior *>(castleModule);
+			castle->rva00397357(upgrade);
+			keep->rva00293003(upgrade);
+		}
+	}
+	rva004B68B6(upgrade);
+}

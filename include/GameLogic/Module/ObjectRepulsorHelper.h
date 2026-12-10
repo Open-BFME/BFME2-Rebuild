@@ -21,6 +21,7 @@ class ObjectRepulsorHelper : public ObjectHelper
 {
 public:
 	ObjectRepulsorHelper(Thing *thing, const ModuleData *moduleData);
+	virtual ~ObjectRepulsorHelper();							// 0x004DF863
 	virtual NameKeyType getModuleNameKey() const;				// slot 4, 0x0028CADE
 	virtual UpdateSleepTime update();
 

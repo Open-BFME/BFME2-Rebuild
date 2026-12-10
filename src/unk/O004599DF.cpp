@@ -26,6 +26,14 @@ NameKeyType SiegeDockingBehavior::getModuleNameKey() const
 // FUNCTION: BFME2 0x00459B68 size=191 name=?rva00459B68@SiegeDockingBehavior@@ABEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00459C27 size=49 name=?stopDocking@SiegeDockingBehavior@@AAEXXZ evidence=N:ledger
+void SiegeDockingBehavior::stopDocking()
+{
+	for (std::vector<Coord3D *>::iterator it = m_unk0x24.begin(); it != m_unk0x24.end(); ++it)
+	{
+		delete *it;
+	}
+	m_unk0x24.clear();
+}
 
 // FUNCTION: BFME2 0x00459C58 size=104 name=?rva00459C58@SiegeDockingBehavior@@UAE_NW4ObjectID@@@Z evidence=?:placeholder
 

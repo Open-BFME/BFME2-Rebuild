@@ -6,7 +6,6 @@
 // names are the INI tokens. Byte gaps are bytes no table entry writes.
 // Unresolved (byte storage up to the next member, named after the token):
 //   m_key +0x8: Rva003D4920::parseAudioKeyTokens 0x003EDBAE
-//   m_unitWeight +0x1C: INI::parseUnsignedShort 0x0002EF09
 #pragma once
 #ifndef BFME2_LARGE_GROUP_AUDIO_UPDATE_MODULE_DATA_H
 #define BFME2_LARGE_GROUP_AUDIO_UPDATE_MODULE_DATA_H
@@ -34,10 +33,14 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
+	// Frames until the next update: the minimum plus a random part of the variation.
+	Int getNextUpdateDelay() const;
+
 	UnsignedByte m_key[0xC];                               // +0x8 Key; unresolved: Rva003D4920::parseAudioKeyTokens
 	UnsignedInt m_timeBetweenUpdatesMin;                   // +0x14 TimeBetweenUpdatesMin; duration, frames
 	UnsignedInt m_timeBetweenUpdatesVariation;             // +0x18 TimeBetweenUpdatesVariation; duration, frames
-	UnsignedByte m_unitWeight[0x4];                        // +0x1C UnitWeight; unresolved: INI::parseUnsignedShort
+	UnsignedShort m_unitWeight;                            // +0x1C UnitWeight; INI::parseUnsignedShort
+	UnsignedByte m_unitWeightPad[0x2];                     // +0x1E not written by the table
 };
 // SIZE 0x20
 typedef char LargeGroupAudioUpdateModuleData_size[(sizeof(LargeGroupAudioUpdateModuleData) == 0x20) ? 1 : -1];

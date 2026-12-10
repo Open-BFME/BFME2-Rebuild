@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Common/SubsystemInterface.h"
+#include "sys_util/Synchronization.h"
 
 class AptPlayer;
 class AudioManager;
@@ -59,12 +60,15 @@ protected:
 public:
 	virtual void _bfme_updateNetworkAndLogic(Int frame);	// 0x0022634F
 	virtual void _bfme_updateClientSubsystems();			// 0x00225C12
+	void startHeadlessClients(Int count);					// 0x00225F81
 
 private:
 	Int m_frameRateLimit;									// +0x0C, used for frame pacing in execute.
 	Bool m_quitting;										// +0x10, tested at 0x0022D45E.
 	Bool m_isActive;											// +0x11, Win32 focus flag (same accessors as Zero Hour).
-	UnsignedByte m_unk0x12[0x34 - 0x12];
+	UnsignedByte m_unk0x12[0x14 - 0x12];
+	Int m_headlessClientCount;								// +0x14, live entries in m_headlessClients.
+	HANDLE m_headlessClients[7];							// +0x18, headless client process handles.
 
 public:
 	Int m_clientFrameInLogicFrame;							// +0x34, numerator in updateClientFrameRatio.
@@ -72,10 +76,19 @@ public:
 	Real m_clientFrameRatio;									// +0x3C, used by Drawable's interpolation.
 
 private:
-	UnsignedByte m_unk0x40[0x20];
+	UnsignedByte m_unk0x40[4];
+	Real m_maxClientFrameRate;
+	UnsignedByte m_unk0x48[0x10];
+
+public:
+	Real m_instantNetFPS;									// +0x58, read by StatsCollector::writeStatInfo.
+
+private:
+	UnsignedByte m_unk0x5C[4];
 
 	void updateClientFrameCounter();						// 0x00225D68
 	void updateClientFrameRatio();							// 0x00225D78
+	Bool _bfme_shouldSkipClientFrame();
 	void stopHeadlessClients();								// 0x002260F7, called by AptLanLobby.
 	friend class AptLanLobby;
 };

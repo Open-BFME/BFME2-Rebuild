@@ -102,6 +102,8 @@ public:
     void unlinkWindow(GameWindow *);
     void unlinkChildWindow(GameWindow *);
     void insertWindowAheadOf(GameWindow *,GameWindow *);
+    void rva002C5761(GameWindow *);
+    void setInputMode(int mode) { m_unknown3C = mode; }
 protected:
     void processDestroyList();
     int drawWindow(GameWindow *); // 0x002C0FC9
@@ -119,3 +121,4 @@ protected:
 };
 typedef char GameWindowManagerSizeCheck[sizeof(GameWindowManager)==0x40 ? 1 : -1];
 extern GameWindowManager *TheWindowManager;
+WindowMsgHandledType PassSelectedButtonsToParentSystem(GameWindow *, unsigned int, unsigned int, unsigned int);	// 0x002C0978

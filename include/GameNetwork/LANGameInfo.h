@@ -25,6 +25,8 @@ public:
 	// The destructor is implicit and virtual (retail's 0x00447B0E releases m_serial, runs ~LANPlayer 0x00447ACA on m_user and ~GameSlot 0x002294FD
 	// without storing a vtable, which is how MSVC 7.1 compiles an implicit destructor); slot 0 is its deleting copy 0x0044818B.
 	Bool isLocalPlayer() const;
+	UnsignedInt getLastHeard() const;						// 0x004476E0 (the map holds it as get on a placeholder class)
+	Bool isPlayer(const LANPlayer *player) const;			// 0x004476E7 (a human slot whose address is the player's; the map holds it as matchesPeerAddress on a placeholder class)
 	Bool isPlayer(UnicodeString userName) const;				// 0x004481A7 (the map holds it as isPlayer on a placeholder class: GameSlot::isPlayer(UnicodeString) with the compare's operands swapped)
 	LANPlayer *getUser();									// 0x004479B1 (Zero Hour's LANGameSlot::getUser: fills m_user from the slot and returns it for a human slot; the map holds it as rva004479B1 on GameSlot)
 	LANGameSlot &operator=(const LANGameSlot &that);		// 0x00447B58 (the map holds it as rva00447B58 on a placeholder class)
@@ -49,9 +51,12 @@ public:
 	virtual LANGameInfo *slot4() { return this; }
 	virtual Int slot7() const { return 3; }
 	const LANGameSlot *getLANSlot(Int slotNum) const;
-	Bool amIHost() const;									// 0x004477C7
+	const BfmeNetAddress *getSlotAddress(Int slot) const;	// 0x00248D21
+	Bool amIHost() const;
+	Bool amIHost();									// 0x004477C7
 	Int getSlotNum(UnicodeString userName);					// 0x004483BC
 	void setSlot(Int slotNum, LANGameSlot slotInfo);		// 0x00448352
+	UnsignedInt getPlayerLastHeard(Int who);				// the last-heard time of a human slot, else zero
 	void setSlotLastHeard(Int slotNum, UnsignedInt time);	// 0x00248D35 (stamps a slot's last-heard time; the map has no better name)
 	virtual const char *GetSnapshotName() const;			// slot 2, 0x00448276 (the class name; the map holds it as name@Rva00448276Named)
 	virtual const Image *rva00401015(Int kind);			// slot 6, 0x00447BE0 (the lobby status image of a column: the lock for a game in progress, the base class's otherwise)

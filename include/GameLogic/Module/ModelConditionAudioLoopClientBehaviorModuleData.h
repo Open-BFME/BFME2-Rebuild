@@ -13,6 +13,8 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
+#include "Common/AudioEventInfo.h"
+#include <vector>
 
 class INI;
 class MultiIniFieldParse;
@@ -21,10 +23,11 @@ class ModelConditionAudioLoopClientBehaviorModuleData : public ModuleData
 {
 public:
 	ModelConditionAudioLoopClientBehaviorModuleData();
+	virtual ~ModelConditionAudioLoopClientBehaviorModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_modelCondition[0xC];                    // +0x8 ModelCondition; unresolved: Rva004CC371Parse
+	_STL::vector<AudioSubsoundWeight> m_modelCondition;  // +0x8 ModelCondition; unresolved: Rva004CC371Parse
 };
 // SIZE 0x14
 typedef char ModelConditionAudioLoopClientBehaviorModuleData_size[(sizeof(ModelConditionAudioLoopClientBehaviorModuleData) == 0x14) ? 1 : -1];

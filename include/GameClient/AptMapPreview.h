@@ -12,6 +12,7 @@
 #ifndef BFME2_APTMAPPREVIEW_H
 #define BFME2_APTMAPPREVIEW_H
 
+class AsciiString;
 class GameWindow;
 class GameInfoTarget;
 class MapMetaData;
@@ -37,18 +38,20 @@ public:
 	const PlayerPosition *GetStartPositionInfoForSlot(int slot);								// 0x0057C71F: the start-position record of a slot (its team at +4), or null
 	void UpdateMapTitle(MapMetaData *map);									// 0x0057C8D1: shows the map's display name in the title field (a blank for no map)
 	void bfmeSetMapDescription(MapMetaData *map);						// 0x0057C892: refills the description list with the map's first line
+	void UpdateMapStartSpots(MapMetaData *map);							// lays the start-position buttons over the map picture
 	void rva0057E058();													// 0x0057E058
 	void setMode(int mode);												// 0x0057C7BA (the map spells its owner Rva0057E3DB): stores the mode and retitles the lobby map label
 	int getViewerSlot();												// 0x0057CB06 (the map spells its owner Rva0057CB06): the local slot, or for an observing host the first AI slot
 	GameSlot *rva0057C688(int startPos);								// 0x0057C688: the slot (of the first eight) holding a start position, or null
 	void UpdateStrategicStartSpots();									// 0x0057DB97
-	bool UpdateStartSpots(bool);										// 0x0057DFFB (the map spells its owner Rva0057DFFB): mode 0 refreshes the buttons from the game, mode 1 the strategic spots
+	bool UpdateStartSpots(bool);
+	MapMetaData *rva0057D922(const AsciiString &mapName);										// 0x0057DFFB (the map spells its owner Rva0057DFFB): mode 0 refreshes the buttons from the game, mode 1 the strategic spots
 
 	unsigned char m_x00[0x0C];											// +0x00: two table pointers and the self link
 	unsigned char m_x0C[0x0C];											// +0x0C: a container
 	GameInfoTarget *m_target;											// +0x18
 	int m_mode;															// +0x1C
-	int m_x20;															// +0x20
+	GameWindow *m_currentMapWindow;										// the "CurrentMap" gadget the start spots are laid over
 	int m_x24;															// +0x24
 	int m_x28;															// +0x28
 	GameWindow *m_descriptionList;										// +0x2C

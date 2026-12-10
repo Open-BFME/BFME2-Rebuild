@@ -5,6 +5,12 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z
+#include "GameClient/W3DTerrainTracks.h"
+#include "Common/GlobalData.h"
+#include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/VertexFormats.h"
+
 // FUNCTION: BFME2 0x00083CB2 size=37 name=?rva00083CB2@Rva00083CB2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00083CD7 size=18 name=?rva00083CD7@Rva00083CD7Owner@@QAEXPAVRva00083CB2@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -13,7 +19,50 @@
 
 // FUNCTION: BFME2 0x00083D54 size=264 name=?ReAcquireResources@TerrainTracksRenderObjClassSystem@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 
+void TerrainTracksRenderObjClassSystem::ReAcquireResources()
+{
+	const Int numModules = TheWritableGlobalData->m_maxTerrainTracks;
+
+	if (m_indexBuffer) {
+		m_indexBuffer->Release_Ref();
+		m_indexBuffer = NULL;
+	}
+	if (m_vertexBuffer) {
+		m_vertexBuffer->Release_Ref();
+		m_vertexBuffer = NULL;
+	}
+
+	m_indexBuffer = new DX8IndexBufferClass((m_edgesToFlush - 1) * 6);
+
+	{
+		IndexBufferClass::WriteLockClass lockIdxBuffer(m_indexBuffer);
+		UnsignedShort *ib = lockIdxBuffer.Get_Index_Array();
+
+		for (Int i = 0; i < (m_edgesToFlush - 1); i++) {
+			ib[3] = ib[0] = i * 2;
+			ib[1] = i * 2 + 1;
+			ib[4] = ib[2] = (i + 1) * 2 + 1;
+			ib[5] = (i + 1) * 2;
+			ib += 6;
+		}
+	}
+
+	m_vertexBuffer = new DX8VertexBufferClass(DX8_FVF_XYZDUV1, numModules * m_edgesToFlush * 2, DX8VertexBufferClass::USAGE_DYNAMIC);
+}
+
 // FUNCTION: BFME2 0x00083E5C size=43 name=?rva00083E5C@Rva00083E5C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+
+void TerrainTracksRenderObjClassSystem::ReleaseResources()
+{
+	if (m_indexBuffer) {
+		m_indexBuffer->Release_Ref();
+		m_indexBuffer = NULL;
+	}
+	if (m_vertexBuffer) {
+		m_vertexBuffer->Release_Ref();
+		m_vertexBuffer = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00083E87 size=136 name=?rva00083E87@Rva00083CE9Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

@@ -5,8 +5,43 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "GameLogic/SkirmishAI/AIUpgrade.h"
+#include "GameLogic/SkirmishAI/AIUpgradeHeuristic.h"
+
 // FUNCTION: BFME2 0x00597123 size=36 name=?rva00597123@Rva005970ED@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void Rva005970ED::rva00597123()
+{
+	if (m_heuristic && m_heuristicType != -1 && m_heuristicType != 0)
+		::delete m_heuristic;
+}
+
 // FUNCTION: BFME2 0x0059717F size=272 name=?rva0059717F@Rva005970ED@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void Rva005970ED::rva0059717F(int heuristicType)
+{
+	static Rva005DAA5A fallback(0);
+	static Rva005DAA48 none(0);
+
+	rva00597123();
+	switch (heuristicType)
+	{
+	case 0:
+		m_heuristic = &none;
+		break;
+	case 1:
+		m_heuristic = new Rva005DA64B(this);
+		break;
+	case 2:
+		m_heuristic = new AIUpgradeHeuristicFactoryUnlock(this);
+		break;
+	case 3:
+		m_heuristic = new Rva005DA831(this);
+		break;
+	default:
+		m_heuristic = &fallback;
+		break;
+	}
+	m_heuristicType = heuristicType;
+}
 
 // FUNCTION: BFME2 0x0059728F size=134 name=?rva0059728F@Rva005970ED@@QAEXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
-

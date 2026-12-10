@@ -4,14 +4,58 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <string.h>
+
+#include "GameLogic/CombatChainEntry.h"
+#include "GameLogic/BrutalDifficultyCheats.h"
+#include "Common/INI.h"
+
+extern const FieldParse CombatChainEntryFieldParse[];
+extern const FieldParse BrutalDifficultyCheatsFieldParse[];
+
 // FUNCTION: BFME2 0x002A88C7 size=39 name=??0CombatChainEntry@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+CombatChainEntry::CombatChainEntry()
+{
+	m_id = -1;
+	memset(m_slotsA, -1, sizeof(m_slotsA));
+	memset(m_slotsB, 0, sizeof(m_slotsB));
+}
+
 // FUNCTION: BFME2 0x002A88EE size=52 name=??4CombatChainEntry@@QAEAAU0@ABU0@@Z evidence=N:ledger tier=B hypothesis:name:invented
+CombatChainEntry &CombatChainEntry::operator=(const CombatChainEntry &other)
+{
+	m_id = other.m_id;
+	memcpy(m_slotsA, other.m_slotsA, sizeof(m_slotsA));
+	memcpy(m_slotsB, other.m_slotsB, sizeof(m_slotsB));
+	return *this;
+}
 
 // FUNCTION: BFME2 0x002A8922 size=6 name=?Rva002A8922Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva002A8922Get()
+{
+	return (int)CombatChainEntryFieldParse;
+}
 
 // FUNCTION: BFME2 0x002A893F size=6 name=?Rva002A893FGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva002A893FGet()
+{
+	return (int)BrutalDifficultyCheatsFieldParse;
+}
 
 // FUNCTION: BFME2 0x002A8945 size=69 name=?Rva002A8945_ParseCombatChainDefinition@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
-
+void INI::Rva002A8945_ParseCombatChainDefinition(INI *ini, void *instance, void *, const void *)
+{
+	CombatChainEntry entry;
+	ini->initFromINI(&entry, CombatChainEntryFieldParse);
+	static_cast<CombatChainTable *>(instance)->m_chains[entry.m_id] = entry;
+}
 
 // FUNCTION: BFME2 0x002A898A size=72 name=?Rva002A898A_ParseBrutalDifficultyCheats@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void INI::Rva002A898A_ParseBrutalDifficultyCheats(INI *ini, void *instance, void *, const void *)
+{
+	BrutalDifficultyCheats cheats;
+	ini->initFromINI(&cheats, BrutalDifficultyCheatsFieldParse);
+	BrutalDifficultyCheats *dest = &static_cast<CombatChainTable *>(instance)->m_brutalCheats;
+	dest->m_buildCostReduction = cheats.m_buildCostReduction;
+	dest->m_buildTimeReduction = cheats.m_buildTimeReduction;
+}

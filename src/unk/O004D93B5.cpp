@@ -4,7 +4,17 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+struct Rva004D9367Key;
+unsigned char Rva004D9367Less(const Rva004D9367Key* a, const Rva004D9367Key* b);
+
 // FUNCTION: BFME2 0x004D93B5 size=45 name=?bfmeEitherQP@@YAHPAX0@Z evidence=N:ledger tier=B hypothesis:name:invented
+int bfmeEitherQP(void* a, void* b)
+{
+	const Rva004D9367Key* left = static_cast<const Rva004D9367Key*>(a);
+	const Rva004D9367Key* right = static_cast<const Rva004D9367Key*>(b);
+	if (Rva004D9367Less(left, right) || Rva004D9367Less(right, left))
+		return 1;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004D93E2 size=21 name=?Rva004D93E2Equal@@YAHPBURva004D9367Key@@0@Z evidence=?:placeholder tier=B hypothesis:K
-

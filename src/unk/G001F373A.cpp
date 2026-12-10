@@ -3,3 +3,5 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x001F373A size=10 name=?Rva001F373A@@YA_N_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001F3744 size=42 name=?Rva001F3744IsZero@@YA_NPBUS001F3744@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+bool Rva001F373A(bool value) { return !value; }

@@ -4,5 +4,33 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include <math.h>
+#include "WWMath/wwmath.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/WorldHeightMap.h"
+
 // FUNCTION: BFME2 0x0006DBB2 size=220 name=?updateViewImpassableAreas@BaseHeightMapRenderObjClass@@QAEX_NHHHH@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+
+void BaseHeightMapRenderObjClass::updateViewImpassableAreas(Bool partial, Int minX, Int maxX, Int minY, Int maxY)
+{
+	Int xSize = m_map->getXExtent();
+	Int ySize = m_map->getYExtent();
+	if (m_showAsVisibleCliff.size() != (size_t)(xSize * ySize)) {
+		m_showAsVisibleCliff.resize(xSize * ySize);
+	}
+
+	if (!partial) {
+		minX = 0;
+		minY = 0;
+		maxX = xSize;
+		maxY = ySize;
+	}
+
+	Real tanImpassableRad = tan(m_curImpassableSlope * (WWMATH_PI / 180.0f));
+	for (Int j = minY; j < maxY; ++j) {
+		for (Int i = minX; i < maxX; ++i) {
+			m_showAsVisibleCliff[i + j * xSize] = evaluateAsVisibleCliff(i, j, tanImpassableRad);
+		}
+	}
+}

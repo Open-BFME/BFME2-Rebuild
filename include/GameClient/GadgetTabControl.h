@@ -15,12 +15,24 @@ class UnicodeString;
 class GameFont;
 class Image;
 
+// Where the tabs sit: the first three values place them along their edge, the last four name that edge.
+enum
+{
+	TP_CENTER,
+	TP_TOPLEFT,
+	TP_BOTTOMRIGHT,
+	TP_TOP_SIDE,
+	TP_RIGHT_SIDE,
+	TP_LEFT_SIDE,
+	TP_BOTTOM_SIDE
+};
+
 // The tab control's own data (what the window's user data points at). The sub-pane table is recovered:
 // GadgetTabControlResizeSubPanes 0x00327287 walks eight pane pointers starting at +0x14, and
 // GadgetTabControlFixupSubPaneList 0x003272E2 fills that table from the window's children. The script parser
 // (0x00315367) writes the five tab settings, the eight disabled flags and the pane border in the order of the
 // window block's keys. The rest of the struct and its SIZE are not recovered here.
-struct TabControlData
+struct _TabControlData
 {
 	int m_tabOrientation;				// +0x00 TABORIENTATION
 	int m_tabEdge;						// +0x04 TABEDGE
@@ -30,7 +42,15 @@ struct TabControlData
 	GameWindow *m_subPanes[8];			// +0x14
 	bool m_subPaneDisabled[8];			// +0x34 PANEDISABLED
 	int m_paneBorder;					// +0x3C PANEBORDER
+	int m_activeTab;					// +0x40
+	int m_tabsLeftLimit;				// +0x44 (GadgetTabControlComputeTabRegion writes the four limits)
+	int m_tabsRightLimit;				// +0x48
+	int m_tabsTopLimit;					// +0x4C
+	int m_tabsBottomLimit;				// +0x50
 };
+typedef struct _TabControlData TabControlData;
+
+inline TabControlData *getTabControlData(GameWindow *window) { return (TabControlData *)window->winGetUserData(); }
 
 void GadgetTabControlComputeTabRegion(GameWindow *);	// 0x00327099
 void GadgetTabControlComputeSubPaneSize(GameWindow *, int *, int *, int *, int *);	// 0x003271D9

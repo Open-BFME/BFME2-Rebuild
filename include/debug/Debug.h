@@ -291,6 +291,14 @@ private:
 // SIZE 0x9F68
 typedef char DebugSize[(sizeof(Debug) == 0x9F68) ? 1 : -1];
 
+// One entry of the latest-typed-dump table behind DebugLogTyped (0x00039660): the tag, a heap copy of the dump and its length.
+struct DebugTypedLogEntry
+{
+	unsigned int tag;
+	unsigned char *data;
+	unsigned int size;
+};
+
 extern Debug *theDebug;								// RVA 0x009E0880
 
 // Streams a string's text: retail's out-of-line COMDAT 0x000028E8 (??$?6D@@YAAAVDebug@@AAV0@ABV?$StringBase@D@@@Z)

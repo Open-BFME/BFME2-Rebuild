@@ -5,5 +5,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-// FUNCTION: BFME2 0x005D7E98 size=197 name=?rva005D7E98@Rva005D7E98@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
+#include "GameLogic/Rva005D7E98.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/Waypoint.h"
+#include "Common/AsciiString.h"
 
+// FUNCTION: BFME2 0x005D7E98 size=197 name=?rva005D7E98@Rva005D7E98@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
+static inline Waypoint *findStartWaypoint(AsciiString name)
+{
+	for (Waypoint *way = TheTerrainLogic->getFirstWaypoint(); way; way = way->m_next)
+	{
+		if (way->m_name.compare(name) == 0)
+			return way;
+	}
+	return NULL;
+}
+
+void Rva005D7E98::rva005D7E98()
+{
+	int i = 0;
+	unsigned int *slot = m_startWaypointIds;
+	for (; i < MAX_START_SLOTS; ++i, ++slot)
+	{
+		AsciiString name;
+		name.format("Player_%d_Start", i + 1);
+		Waypoint *way = findStartWaypoint(name);
+		if (!way)
+			break;
+		*slot = way->m_id;
+		++m_numStartSpots;
+	}
+}

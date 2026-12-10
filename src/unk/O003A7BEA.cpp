@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/FXParticleSystem/ModuleInfos.h"
+
 // FUNCTION: BFME2 0x003A7BF5 size=87 name=??0QuadDrawModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003A7C4C size=64 name=??0QuadDrawModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
@@ -14,18 +16,77 @@
 // FUNCTION: BFME2 0x003A7CEE size=64 name=??0ButterflyDrawModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003A7DCA size=58 name=??0LightningDrawModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LightningDrawModuleInfo::LightningDrawModuleInfo(const LightningDrawModuleInfo &that)
+	: m_offsetX(that.m_offsetX), m_offsetY(that.m_offsetY), m_offsetZ(that.m_offsetZ), m_multiChance(that.m_multiChance),
+	  m_tileTexture(that.m_tileTexture)
+{
+}
 
 // FUNCTION: BFME2 0x003A7E04 size=52 name=??4LightningDrawModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LightningDrawModuleInfo &FXParticleSystem::LightningDrawModuleInfo::operator=(const LightningDrawModuleInfo &that)
+{
+	m_offsetX = that.m_offsetX;
+	m_offsetY = that.m_offsetY;
+	m_offsetZ = that.m_offsetZ;
+	m_multiChance = that.m_multiChance;
+	m_tileTexture = that.m_tileTexture;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x003A7E38 size=87 name=??0LightningDrawModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LightningDrawModuleTemplate::LightningDrawModuleTemplate()
+{
+}
 
 // FUNCTION: BFME2 0x003A7E8F size=64 name=??0LightningDrawModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LightningDrawModuleTemplate::LightningDrawModuleTemplate(const LightningDrawModuleTemplate &that)
+	: CategoryModuleTemplate<6>(that), LightningDrawModuleInfo(that)
+{
+}
 
 // FUNCTION: BFME2 0x003A7ECF size=33 name=??4LightningDrawModuleTemplate@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LightningDrawModuleTemplate &FXParticleSystem::LightningDrawModuleTemplate::operator=(const LightningDrawModuleTemplate &that)
+{
+	LightningDrawModuleInfo::operator=(that);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x003A7F3E size=145 name=??0RenderObjectUpdateModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::RenderObjectUpdateModuleInfo::RenderObjectUpdateModuleInfo(const RenderObjectUpdateModuleInfo &that)
+	: m_startSizeX(that.m_startSizeX),
+	  m_startSizeY(that.m_startSizeY),
+	  m_startSizeZ(that.m_startSizeZ),
+	  m_sizeRateX(that.m_sizeRateX),
+	  m_sizeRateY(that.m_sizeRateY),
+	  m_sizeRateZ(that.m_sizeRateZ),
+	  m_sizeDampingX(that.m_sizeDampingX),
+	  m_sizeDampingY(that.m_sizeDampingY),
+	  m_sizeDampingZ(that.m_sizeDampingZ),
+	  m_angleZ(that.m_angleZ),
+	  m_angularRateZ(that.m_angularRateZ),
+	  m_angularDamping(that.m_angularDamping),
+	  m_rotation(that.m_rotation)
+{
+}
 
 // FUNCTION: BFME2 0x003A7FCF size=139 name=??4RenderObjectUpdateModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::RenderObjectUpdateModuleInfo &FXParticleSystem::RenderObjectUpdateModuleInfo::operator=(const RenderObjectUpdateModuleInfo &that)
+{
+	m_startSizeX = that.m_startSizeX;
+	m_startSizeY = that.m_startSizeY;
+	m_startSizeZ = that.m_startSizeZ;
+	m_sizeRateX = that.m_sizeRateX;
+	m_sizeRateY = that.m_sizeRateY;
+	m_sizeRateZ = that.m_sizeRateZ;
+	m_sizeDampingX = that.m_sizeDampingX;
+	m_sizeDampingY = that.m_sizeDampingY;
+	m_sizeDampingZ = that.m_sizeDampingZ;
+	m_angleZ = that.m_angleZ;
+	m_angularRateZ = that.m_angularRateZ;
+	m_angularDamping = that.m_angularDamping;
+	m_rotation = that.m_rotation;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x003A80A8 size=87 name=??0RenderObjectUpdateModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 

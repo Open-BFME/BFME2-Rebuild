@@ -5,6 +5,7 @@
 #include "GameClient/WindowLayout.h"
 
 class _bfme_AptGameWindow;
+class WindowLayoutUserData;
 
 class AptWindowLayout : public WindowLayout
 {
@@ -12,7 +13,7 @@ public:
 	explicit AptWindowLayout(GameWindow *parent);
 	virtual ~AptWindowLayout();
 
-	virtual void runInit(void *data);
+	virtual void reservedSlot0(WindowLayoutUserData *data);	// slot 0: the Apt layout's init (the ledger holds it as rva0040FB9C)
 	virtual void runUpdate(void *data);
 	virtual void runShutdown(void *data);
 

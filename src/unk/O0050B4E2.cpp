@@ -5,8 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/EmotionWeaponNugget.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+
 // FUNCTION: BFME2 0x0050B479 size=105 name=?rva0050B479@EmotionWeaponNugget@@QAEXPAXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0050B4E2 size=55 name=?rva0050B4E2@Made002CCB04@@QAEXPAXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void EmotionWeaponNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	applyEmotion(info, victim);
+	if (m_radius > 0.0f)
+		doEffectPosition(info, victim->getPosition());
+}
 
 // FUNCTION: BFME2 0x0050B519 size=130 name=?rva0050B519@Made002CCB04@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:name:invented
-
+void EmotionWeaponNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	Real radius = m_radius > 1.0f ? m_radius : 1.0f;
+	ObjectIterator iter = ThePartitionManager->rva006255D0(pos, radius, 3, 0);
+	for (Object *victim = iter.next(); victim != NULL; victim = iter.next())
+		applyEmotion(info, victim);
+}

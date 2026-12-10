@@ -13,12 +13,10 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/OathbreakersFadeAwayBehaviorModuleData.h"
-#include "GameLogic/Module/OathbreakersFadeAwayBehavior.h"
 #include "Common/NameKeyGenerator.h"
 
 
 
-#include "GameLogic/Module/OathbreakersFadeAwayBehavior.h"
 #include "Common/Xfer.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C592CC), read back

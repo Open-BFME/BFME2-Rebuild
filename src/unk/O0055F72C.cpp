@@ -5,9 +5,48 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/FXParticleSystem/DefaultUpdateModuleInfo.h"
+#include "Common/Xfer.h"
+
+Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
+void XferRotationType(Xfer *xfer, int *value);
+
 // FUNCTION: BFME2 0x0055F4CE size=91 name=?update@Rva0055F4CE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0055F529 size=339 name=??0DefaultUpdateModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
+FXParticleSystem::DefaultUpdateModuleInfo::DefaultUpdateModuleInfo()
+{
+  m_var0.setRange(0.0f, 0.0f);
+  m_var1.setRange(1.0f, 1.0f);
+  m_var2.setRange(0.0f, 0.0f);
+  m_var3.setRange(0.0f, 0.0f);
+  m_var4.setRange(1.0f, 1.0f);
+  m_rotationType = 1;
+  m_var5.setRange(0.0f, 0.0f);
+  m_var6.setRange(0.0f, 0.0f);
+  m_var7.setRange(1.0f, 1.0f);
+}
+
 // FUNCTION: BFME2 0x0055F67C size=148 name=?DoXfer@DefaultUpdateModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
+void FXParticleSystem::DefaultUpdateModuleInfo::DoXfer(Xfer &xfer)
+{
+  if (xfer.IsLightCRC())
+    return;
+  Xfer::Version version(1, 2);
+  xfer == version;
+  xferRandomVariable(xfer, m_var0);
+  xferRandomVariable(xfer, m_var1);
+  xferRandomVariable(xfer, m_var2);
+  xferRandomVariable(xfer, m_var3);
+  xferRandomVariable(xfer, m_var4);
+  XferRotationType(&xfer, &m_rotationType);
+  if (version.m_minimum >= 2)
+  {
+    xferRandomVariable(xfer, m_var5);
+    xferRandomVariable(xfer, m_var6);
+    xferRandomVariable(xfer, m_var7);
+  }
+}
+
 // FUNCTION: BFME2 0x0055F76C size=153 name=?xfer@Rva0055F76C@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0055F805 size=28 name=?rva0055F805@Rva0055F805@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K

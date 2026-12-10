@@ -54,6 +54,7 @@ class INI;
 class MultiIniFieldParse;
 extern Int BfmeLogicFramesPerSecond;	// VA 0x00DBA4E4 (GameLogic.h); the constructor below reads it
 class Object;
+struct LuaEventList;
 class LocomotorSet;
 class Locomotor;
 class Waypoint;
@@ -214,6 +215,8 @@ class AIUpdateInterface : public UpdateModule, public AICommandInterface, public
 {
 	friend class Object;	// Object::rva0028AE6D 0x0028AE6D tail-calls the protected wakeUpNow 0x00262871 (Zero Hour's AIUpdateInterface names Object a friend)
 	friend class ScriptTracker;	// ScriptTracker::update 0x0026249D reads the owner object (Team) of the tracker's AIUpdateInterface
+	friend class HordeMeleeSwarm;	// HordeMeleeSwarm::startMeleeAttack reads the protected +0x1FC
+	friend class AIHuntState;	// AIHuntState::update plays the protected attack voice response for a new victim
 	friend class AIGroup;	// AIGroup::groupIdle 0x0036FC23 sets +0x3CC on a player's idle order
 public:
 	// Zero Hour's inline accessors over the module data (+0x1C AutoAcquireEnemiesWhenIdle, bit 1 while stealthed):
@@ -231,6 +234,7 @@ public:
 	void rva002632E1();						// 0x002632E1
 	int getCurrentStateID() const;			// 0x00262FC3
 	void rva0026331C();						// 0x0026331C
+	Int rva00265143();						// the goal path's point count in two particular machine states, else 0
 	void setLocomotorUpgrade(Bool set);	// 0x00262804 (Zero Hour's name; placeholder row): stores m_upgradedLocomotors and re-chooses the normal set (slot 142) when the normal or upgraded set is current
 	Bool isMoving() const;					// 0x00264688
 	void restartWaypointPath();				// 0x0026293E
@@ -247,6 +251,7 @@ public:
 	void rva0026D3FB(Object *victim);	// 0x0026D3FB (the map's name): attack the victim, or make it the goal while guarding idle or in states 0x21/0x3D (Object 0x00295A84 and HordeMeleeAmoeba::AttackUnit 0x00587253 call it)
 	Int rva00262552(const Coord3D *destination);	// 0x00262552 (the map's name): the layer transition from the owner's layer to the destination's (0..5)
 	ObjectID getCrateID() const { return m_crateCreated; }
+	void setAllowedToChase(Bool allowed) { m_unk0x3C1 = allowed; }	// inline: a byte store at +0x3C1 (AssaultTransportAIUpdate sets it on its members)
 
 	// The map's other evidenced non-virtual members, with their decorated signatures.
 	static Module *friend_newModuleInstance(Thing *, const ModuleData *);	// 0x0024bdb7 N:ledger
@@ -270,10 +275,12 @@ public:
 	void markAsDead();	// 0x0026296d N:ledger
 	Int rva00260DED() const;	// 0x00260DED (RespawnUpdate::update 0x004AF92F compares it with 0x10)
 	Bool canComputeQuickPath();	// 0x00262a64 N:ledger
+	Bool rva00262BEC();	// 0x00262BEC, ?:placeholder: true while following a path (state 1 or 4) that has a portal node
 	void destroyPath();	// 0x00262a8a N:ledger
 	void friend_setPath(Path *);	// 0x00262af9 N:ledger
 	Bool isPathAvailable(const Coord3D *) const;	// 0x00262b53 N:ledger
 	Bool isAircraftThatAdjustsDestination() const;	// 0x00262cbe N:ledger
+	Bool findMeACrashSite(Real radius, const Coord3D *from, Coord3D *site, KindOfMaskType avoidKindOfs);	// 0x0026B088
 	void BeginTemporaryStateMachine();	// 0x002632ee N:ledger
 	void BeginDefectedStateMachine();	// 0x0026336d N:ledger
 	void setPathExtraDistance(Real);	// 0x002633f3 N:ledger
@@ -300,6 +307,7 @@ public:
 	Bool computeAttackPath(PathfindServicesInterface *, const Object *, const Coord3D *);	// 0x00266aa2 N:ledger
 	Bool findNearestLabeledContactPointOnTarget(Object *, Coord3D *, const Coord3D *, Bool);	// 0x0026872b N:ledger
 	void requestPath(Coord3D *, Bool);	// 0x0026893f N:ledger
+	LocomotorSet &getLocomotorSet() { return m_locomotorSet; }
 	Bool chooseLocomotorSetExplicit(Int);	// 0x00268a37 N:ledger
 	void setCompletedWaypoint(const Waypoint *);	// 0x00268aaa N:ledger
 	Object *checkForCrateToPickup();	// 0x00268b79 N:ledger
@@ -307,6 +315,7 @@ public:
 	void setCurrentVictim(const Object *);	// 0x00268d1f N:ledger
 	Object *getCurrentVictim() const;	// 0x00268d71 N:ledger
 	const Coord3D *getCurrentVictimPos() const;	// 0x00264E93 (Zero Hour's name; the map's placeholder is ?rva00264E93@Rva00264E93@@QAEPAXXZ): the goal position while attacking with no victim object
+	void setEventsList(LuaEventList *events);	// stores the map object's events list (+0x220)
 	void rva0026DE3B(Int attitude);	// 0x0026DE3B stores m_attitude; at -3 drops the current victim (and idles if there was one)
 	void ignoreObstacle(const Object *);	// 0x00268d88 N:ledger
 	void ignoreObstacleID(ObjectID id);	// stores the id at +0x164 (out of line; defined with the other AIUpdateInterface rows)

@@ -4,15 +4,15 @@
 #include <map>
 #include "Common/AsciiString.h"
 #include "Common/SkirmishPreferences.h"
+#include "Common/RealTimeStatsPreferences.h"
+#include "Common/StrategicStatsPreferences.h"
 AsciiString QuotedPrintableToAsciiString(AsciiString);
 AsciiString getDefaultMap(bool);
 bool isValidMap(AsciiString,bool);
 // stlport46
 #include <list>
-#include <map>
 #include <stdlib.h>
-#include "Common/AsciiString.h"
-#include "Common/SkirmishPreferences.h"
+#include <string.h>
 #include "Common/UnicodeString.h"
 AsciiString UnicodeStringToQuotedPrintable(UnicodeString original);
 UnicodeString QuotedPrintableToUnicodeString(AsciiString original);
@@ -35,7 +35,16 @@ bool SkirmishPreferences::Rva0043B9E8()
 
 // FUNCTION: BFME2 0x0043B9F5 size=160 name=?Rva0043B9F5@SkirmishPreferences@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
 
-#include "Common/SkirmishPreferences.h"
+UnicodeString SkirmishPreferences::Rva0043B9F5()
+{
+	UnicodeString name;
+	name = QuotedPrintableToUnicodeString(m_currentUserName);
+	name.trim();
+	if (name.isEmpty())
+		name = L"";
+	return name;
+}
+
 AsciiString UnicodeStringToQuotedPrintable(UnicodeString user);
 // FUNCTION: BFME2 0x0043BA95 size=115 name=?formatProfileKey@SkirmishPreferences@@QAE?AVAsciiString@@PBV2@PBD@Z evidence=N:ledger
 
@@ -69,6 +78,17 @@ UnicodeString SkirmishPreferences::Rva0043BB88()
 }
 
 // FUNCTION: BFME2 0x0043BBB6 size=84 name=?Rva0043BBB6@SkirmishPreferences@@QAEHVUnicodeString@@@Z evidence=?:placeholder
+
+int SkirmishPreferences::Rva0043BBB6(UnicodeString user)
+{
+	int index = 0;
+	for (_STL::list<UnicodeString>::iterator it = m_userNames.begin(); it != m_userNames.end(); ++it, ++index)
+	{
+		if (user == *it)
+			return index;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x0043BC0A size=300 name=?getGameInfo@SkirmishPreferences@@QAE_NXZ evidence=N:ledger
 
@@ -125,7 +145,26 @@ SkirmishPreferences::~SkirmishPreferences()
 
 // FUNCTION: BFME2 0x0043C2EB size=63 name=?Rva0043C2EB@SkirmishPreferences@@QAEXABVUnicodeString@@@Z evidence=?:placeholder
 
+void SkirmishPreferences::Rva0043C2EB(const UnicodeString &user)
+{
+	m_userNames.remove(user);
+	write();
+	Rva0043BFDB(user, 0);
+	RealTimeStatsPreferences::deleteStatsFile(user);
+	Rva0043BFDB(user, 1);
+	StrategicStatsPreferences::deleteStatsFile(user);
+}
+
 // FUNCTION: BFME2 0x0043C32A size=90 name=?usesSystemMapDir@LANPreferences@@QAE_NXZ evidence=N:ledger
+bool SkirmishPreferences::usesSystemMapDir()
+{
+	PreferenceMap::iterator entry = find(buildProfileKey("UseSystemMapDir"));
+	if (entry == end())
+		return true;
+	if (_strcmpi(entry->second.str(), "yes") == 0)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x0043C384 size=306 name=?getPreferredMap@SkirmishPreferences@@QAE?AVAsciiString@@XZ evidence=N:ledger
 AsciiString SkirmishPreferences::getPreferredMap() {

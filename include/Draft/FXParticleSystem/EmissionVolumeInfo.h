@@ -4,13 +4,15 @@
 #include <stddef.h>
 class Xfer;
 namespace FXParticleSystem {
-#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
+#pragma pack(push,4) // natural member alignment confirmed by retail offsets
 class EmissionVolumeInfo {
 public:
+  EmissionVolumeInfo() : m_isHollow(false) {}
   virtual ~EmissionVolumeInfo(); // slot=0x0 target=0x001F3574 mangled=??_EEmissionVolumeInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x001F354A mangled=?GetSnapshotName@EmissionVolumeInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0047A69C mangled=?DoXfer@EmissionVelocityInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  bool m_isHollow;
 };
 #pragma pack(pop)
 }

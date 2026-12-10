@@ -34,6 +34,12 @@ public:
 		SPOT
 	};
 
+	enum FlagsType
+	{
+		NEAR_ATTENUATION = 0,
+		FAR_ATTENUATION
+	};
+
 	LightClass(LightType type = POINT);								// 0x00130AC0
 	LightClass(const LightClass &src);								// 0x00130C00
 	LightClass &operator=(const LightClass &src);							// 0x00130D40
@@ -64,6 +70,8 @@ public:
 	float Get_Attenuation_Range(void) const { return FarAttenEnd; }
 	float Get_Spot_Exponent(void) const { return SpotExponent; }
 	float Get_Spot_Angle(void) const { return SpotAngle; }
+	float Get_Spot_Angle_Cos(void) const;
+	int Get_Flag(FlagsType flag) const;
 
 protected:
 	LightType Type;			// +0x0C4

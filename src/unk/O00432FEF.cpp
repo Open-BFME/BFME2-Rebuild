@@ -4,14 +4,49 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <float.h>
+#include "GameClient/AnimationSoundModuleManager.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+
+AnimationSoundModuleManager *TheAnimationSoundModuleManager = NULL;
+
+AnimationSoundClientBehaviorGlobalSetting TheAnimationSoundClientBehaviorGlobalSetting = { 50.0f };
+
+static const FieldParse TheAnimationSoundClientBehaviorGlobalSettingFieldParse[] =
+{
+	{ "MinMicrophoneDistanceToDirty", &INI::parseReal, 0, 0 },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x00432E5D size=99 name=?rva00432E5D@AnimationSoundModuleManager@@QAEXPAVRva00432F23Node@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00432EC0 size=99 name=?rva00432EC0@AnimationSoundModuleManager@@QAEXPAVRva00432F23Node@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00432F23 size=90 name=?remove@AnimationSoundModuleManager@@QAEXPAVRva00432F23Node@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00432F7D size=42 name=?rva00432F7D@AnimationSoundModuleManager@@QAEXPAVRva00432F23Node@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00432FA7 size=72 name=??0AnimationSoundModuleManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+AnimationSoundModuleManager::AnimationSoundModuleManager()
+{
+	m_dirtyHead = NULL;
+	m_dirtyTail = NULL;
+	m_cleanHead = NULL;
+	m_cleanTail = NULL;
+	m_behaviorCount = 0;
+	m_lastMicrophonePosition.x = FLT_MAX;
+	m_lastMicrophonePosition.y = FLT_MAX;
+	m_lastMicrophonePosition.z = FLT_MAX;
+	if (TheAnimationSoundModuleManager == NULL)
+		TheAnimationSoundModuleManager = this;
+}
+
 // FUNCTION: BFME2 0x00432FEF size=54 name=??1AnimationSoundModuleManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00433025 size=201 name=?update@AnimationSoundModuleManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004330EE size=64 name=?parseAnimationSoundClientBehaviorGlobalSetting@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
+void parseAnimationSoundClientBehaviorGlobalSetting(INI *ini)
+{
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+		throw INIException(3, "Cannot override AnimationSoundClientBehaviorGlobalSetting in map.ini");
+	ini->initFromINI(&TheAnimationSoundClientBehaviorGlobalSetting, TheAnimationSoundClientBehaviorGlobalSettingFieldParse);
+}
 

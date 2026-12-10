@@ -80,6 +80,9 @@
 #include "GameLogic/Module/EnragedBehavior.h"
 #include "GameLogic/Module/WallHubBehavior.h"
 #include "GameLogic/Module/InstantDeathBehaviorModuleData.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/CastleBehavior.h"
+#include "GameLogic/Module/CastleMemberBehavior.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
 // allocates the data and, when an INI block is open, fills it from the class's buildFieldParse table. The bodies
@@ -156,6 +159,10 @@ Module *FoundationAIUpdate::friend_newModuleInstance(Thing *thing, const ModuleD
 	return new FoundationAIUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024AA5E size=59 name=?friend_newModuleInstance@CastleBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *CastleBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new CastleBehavior(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024AA99 size=81 name=?friend_newModuleData@CastleBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *CastleBehaviorModuleData::friend_newModuleData(INI *ini)
 {
@@ -166,6 +173,10 @@ ModuleData *CastleBehaviorModuleData::friend_newModuleData(INI *ini)
 }
 // FUNCTION: BFME2 0x0024AAEA size=4 name=?get@Rva0024AAEAConst@@SAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0024AAEE size=56 name=?friend_newModuleInstance@CastleMemberBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *CastleMemberBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new CastleMemberBehavior(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024AB26 size=81 name=?friend_newModuleData@CastleMemberBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *CastleMemberBehaviorModuleData::friend_newModuleData(INI *ini)
 {
@@ -639,4 +650,15 @@ ModuleData *RiderChangeContainModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x0024BDB7 size=59 name=?friend_newModuleInstance@AIUpdateInterface@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *AIUpdateInterface::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new AIUpdateInterface(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024BDF2 size=81 name=?friend_newModuleData@TransportAIUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ModuleData *AIUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	AIUpdateModuleData *data = new AIUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, AIUpdateModuleData::buildFieldParse);
+	return data;
+}

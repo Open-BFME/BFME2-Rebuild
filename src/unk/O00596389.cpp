@@ -4,14 +4,54 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/AIEconomyStats.h"
+#include "Common/Player.h"
+#include "Common/Xfer.h"
+
 // FUNCTION: BFME2 0x00596366 size=35 name=??0AIEconomyStats@@QAE@H@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+AIEconomyStats::AIEconomyStats(Player *player)
+{
+	m_player = player;
+	m_savedAmount = 0;
+	m_field18 = -1;
+}
 // FUNCTION: BFME2 0x00596389 size=11 name=??1AIEconomyStats@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+AIEconomyStats::~AIEconomyStats()
+{
+}
 
 // FUNCTION: BFME2 0x00596394 size=13 name=?getTotalMoney@AIEconomyStats@@QBEHXZ evidence=N:ledger tier=B hypothesis:K
+int AIEconomyStats::getTotalMoney() const
+{
+	return m_player->getMoney()->countMoney() + m_savedAmount;
+}
 
 // FUNCTION: BFME2 0x005963A1 size=39 name=?rva005963A1@AIEconomyStats@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void AIEconomyStats::deposit(unsigned int amount)
+{
+	if (amount > 0)
+	{
+		m_player->getMoney()->deposit(amount, NULL, true);
+		m_savedAmount += amount;
+	}
+}
 
 // FUNCTION: BFME2 0x005963C8 size=40 name=?withdrawSavedAmount@AIEconomyStats@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void AIEconomyStats::withdrawSavedAmount(unsigned int amount)
+{
+	if (amount <= m_savedAmount)
+	{
+		m_player->getMoney()->withdraw(amount, NULL, true);
+		m_savedAmount -= amount;
+	}
+}
 
 
 // FUNCTION: BFME2 0x0059640C size=58 name=?rva0059640C@AIEconomyStats@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+void AIEconomyStats::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_savedAmount;
+	*xfer == m_field18;
+}

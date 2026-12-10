@@ -7,8 +7,6 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // Tier B; object=O00486B6F evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=proven:name
-#include "Common/NameKeyGenerator.h"
-#include "GameLogic/Module/UpgradeDie.h"
 #include "GameLogic/Module/UpgradeDieModuleData.h"
 #include "Common/Upgrade.h"
 #include "Common/Player.h"

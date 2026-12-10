@@ -36,6 +36,8 @@ class Rva003ECB13Array
 {
 public:
 	void clear();
+
+	ThreatInfo m_elems[20];
 };
 
 // The relationship helpers the mode switch selects between (retail 0x0030...).

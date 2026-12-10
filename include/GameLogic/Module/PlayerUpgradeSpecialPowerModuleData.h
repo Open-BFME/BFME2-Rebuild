@@ -4,13 +4,15 @@
 // Offsets are the table entries'; each type is what the entry's parse function stores
 // (INI::parseReal -> Real, parseDurationUnsignedInt -> UnsignedInt, ...);
 // names are the INI tokens. Byte gaps are bytes no table entry writes.
-// Unresolved (byte storage up to the next member, named after the token):
-//   m_upgradeName +0x7C: Rva004C7E09_ParseUpgradeName 0x004C7E09
+// m_upgradeName +0x7C is a vector<AsciiString> (the constructor builds a _Vector_base 0x00211E58 and clears it through
+// vector<AsciiString>::erase 0x0002CCFC; the entry's parse function is Rva004C7E09_ParseUpgradeName 0x004C7E09).
 #pragma once
 #ifndef BFME2_PLAYER_UPGRADE_SPECIAL_POWER_MODULE_DATA_H
 #define BFME2_PLAYER_UPGRADE_SPECIAL_POWER_MODULE_DATA_H
 
 #include <stddef.h>
+#include <vector>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialPowerModuleData.h"
 
@@ -28,7 +30,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_upgradeName[0xC];                       // +0x7C UpgradeName; unresolved: Rva004C7E09_ParseUpgradeName
+	_STL::vector<AsciiString> m_upgradeName;                // +0x7C UpgradeName
 };
 // SIZE 0x88
 typedef char PlayerUpgradeSpecialPowerModuleData_size[(sizeof(PlayerUpgradeSpecialPowerModuleData) == 0x88) ? 1 : -1];

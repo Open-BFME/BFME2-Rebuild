@@ -18,7 +18,6 @@ public:
 	void OnBttnInvite();
 	void UpdatePlayerTabButtons();
 
-private:
 	bool m_unk0x2A0;
 };
 

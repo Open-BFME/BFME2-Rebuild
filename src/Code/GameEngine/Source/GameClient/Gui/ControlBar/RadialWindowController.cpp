@@ -5,10 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameClient/CommandButton.h"
+#include "GameClient/GadgetPushButton.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/RadialWindowController.h"
+#include "GameLogic/Module/PhysicsBehavior.h"
+#include "GameLogic/Object.h"
 
 // FUNCTION: BFME2 0x0053EC42 size=21 name=?setIgnoreCollisionsWith@PhysicsBehavior@@QAEXPBVObject@@@Z evidence=N:ledger tier=A
+void PhysicsBehavior::setIgnoreCollisionsWith(const Object *obj)
+{
+	m_bfme58 = obj ? obj->getID() : INVALID_ID;
+}
 
 // FUNCTION: BFME2 0x0053EC7D size=47 name=?PositionButton@RadialWindowController@@UAEXHPBURva0053EC7DPair@@0@Z evidence=N:ledger tier=A
 
@@ -24,6 +32,17 @@ void RadialWindowController::EnableButtonInput(Int index, Bool enable)
 }
 
 // FUNCTION: BFME2 0x0053ECD1 size=52 name=?ShouldButtonFlash@RadialWindowController@@UAE_NH@Z evidence=N:ledger tier=A
+Bool RadialWindowController::ShouldButtonFlash(Int index)
+{
+	GameWindow *button = m_windows[index];
+	if (!button->winIsHidden())
+	{
+		CommandButton *command = GadgetButtonGetCommandButton(button);
+		if (command && command->m_flashCount > 0)
+			return TRUE;
+	}
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x0053EDD2 size=34 name=?rva0053EDD2@Rva0053ED1A@@UAEXXZ evidence=?:placeholder tier=A
 

@@ -4,11 +4,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/GameLOD.h"
+#include "Common/INI.h"
+
+extern const char *StaticGameLODNames[];
+
 // FUNCTION: BFME2 0x00201D9D size=13 name=?set@Rva00201D9DDwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00201DAA size=26 name=?parseStaticGameLODLevel@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:K
+void parseStaticGameLODLevel(INI *ini, void *instance, void *store, const void *)
+{
+	INI::parseIndexList(ini, instance, store, StaticGameLODNames);
+}
 
 // FUNCTION: BFME2 0x00201E56 size=43 name=?parseReallyLowMHz@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
+void parseReallyLowMHz(INI *ini)
+{
+	int mhz;
+	INI::parseInt(ini, NULL, &mhz, NULL);
+	if (TheGameLODManager)
+		TheGameLODManager->m_reallyLowMHz = mhz;
+}
 
 // FUNCTION: BFME2 0x00201E81 size=43 name=?parseAudioLowMHz@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
+void parseAudioLowMHz(INI *ini)
+{
+	int mhz;
+	INI::parseInt(ini, NULL, &mhz, NULL);
+	if (TheGameLODManager)
+		TheGameLODManager->m_audioLowMHz = mhz;
+}
 

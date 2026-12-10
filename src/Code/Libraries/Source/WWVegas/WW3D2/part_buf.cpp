@@ -14,6 +14,7 @@
 #include "WW3D2/WW3D.h"
 #include "WW3D2/RenderInfoClass.h"
 #include "WWMath/SphereClass.h"
+#include "WWLib/simplevec.h"
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define WWMATH_EPSILON 0.0001f
@@ -26,6 +27,9 @@
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:padding
 // ParticleBufferClass statics (Zero Hour's part_buf.cpp definitions): the per-LOD maximum screen sizes, all
 // NO_MAX_SCREEN_SIZE (FLT_MAX) in game.dat (.data 0x00DB6BE0, 17 floats), and the active-buffer count (.bss 0x00DFCEE8).
+const unsigned int ParticleBufferClass::PermutationArray[16] = {
+	11, 3, 7, 14, 0, 13, 1, 2, 5, 12, 15, 6, 9, 8, 4, 10
+};
 float ParticleBufferClass::LODMaxScreenSizes[17] = { 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F };
 unsigned int ParticleBufferClass::TotalActiveCount = 0;
 
@@ -412,6 +416,15 @@ TextureAsset ParticleBufferClass::Get_Texture() const
 }
 
 // FUNCTION: BFME2 0x001A7AD0 size=52 name=?Set_Texture@ParticleBufferClass@@QAEXPAVTextureClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void ParticleBufferClass::Set_Texture(const TextureAsset &texture)
+{
+	if (PointGroup)
+		PointGroup->Set_Texture(texture);
+	else if (LineGroup)
+		LineGroup->Set_Texture(texture);
+	else if (LineRenderer)
+		LineRenderer->Set_Texture(texture);
+}
 
 // FUNCTION: BFME2 0x001A7B10 size=94 name=?Get_Shader@ParticleBufferClass@@QBE?AVShaderClass@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 ShaderClass ParticleBufferClass::Get_Shader(void) const
@@ -496,6 +509,47 @@ void ParticleBufferClass::Set_LOD_Bias(float bias)
 bool ParticleBufferClass::Is_Complete()
 {
 	return IsEmitterDead && !NonNewNum && !NewNum;
+}
+
+void ParticleBufferClass::Generate_APT(ShareBufferClass<unsigned int> **apt, unsigned int &active_point_count)
+{
+	if (NonNewNum < (int)MaxNum || DecimationThreshold > 0) {
+		// In the general case, a range in a circular buffer can be composed of up
+		// to two subranges. Find the Start - End subranges.
+		// This differs from other similar code segments because we want to access
+		// the subranges in memory order (rather than in queue order) this time.
+		unsigned int sub1_start;	// Start of subrange 1.
+		unsigned int sub1_end;		// End of subrange 1.
+		unsigned int sub2_start;	// Start of subrange 2.
+		unsigned int sub2_end;		// End of subrange 2.
+		unsigned int i;				// Loop index.
+		if ((Start < End) || ((Start == End) && NonNewNum == 0)) {
+			sub1_start = Start;
+			sub1_end = End;
+			sub2_start = End;
+			sub2_end = End;
+		} else {
+			sub1_start = 0;
+			sub1_end = End;
+			sub2_start = Start;
+			sub2_end = MaxNum;
+		}
+		// Generate APT:
+		unsigned int *apt_ptr = APT->Get_Array();
+		for (i = sub1_start; i < sub1_end; i++) {
+			if (PermutationArray[i & 0xF] >= DecimationThreshold) {
+				apt_ptr[active_point_count++] = i;
+			}
+		}
+		for (i = sub2_start; i < sub2_end; i++) {
+			if (PermutationArray[i & 0xF] >= DecimationThreshold) {
+				apt_ptr[active_point_count++] = i;
+			}
+		}
+		*apt = APT;
+	} else {
+		active_point_count = NonNewNum;
+	}
 }
 
 // FUNCTION: BFME2 0x001A8630 size=357 name=?Combine_Color_And_Alpha@ParticleBufferClass@@IAEXXZ evidence=N:ledger tier=A
@@ -896,7 +950,80 @@ void ParticleBufferClass::Get_New_Particles(void)
 	}
 }
 
+static inline Vector3 scaleVec3(const Vector3 &a, float k)
+{
+	return Vector3((a.X * k), (a.Y * k), (a.Z * k));
+}
+
 // FUNCTION: BFME2 0x001AB670 size=3923 name=?Update_Non_New_Particles@ParticleBufferClass@@IAEXI@Z evidence=N:ledger tier=A
+void ParticleBufferClass::Update_Non_New_Particles(unsigned int elapsed)
+{
+	// In the general case, a range in a circular buffer can be composed of up
+	// to two subranges. Find the Start - End subranges.
+	unsigned int sub1_end;		// End of subrange 1.
+	unsigned int sub2_start;	// Start of subrange 2.
+	unsigned int i;				// Loop index.
+	if ((Start < End) || ((Start == End) && NonNewNum == 0)) {
+		sub1_end = End;
+		sub2_start = End;
+	} else {
+		sub1_end = MaxNum;
+		sub2_start = 0;
+	}
+
+	float fp_elapsed_time = (float)elapsed;
+
+	// Update position and velocity for all particles.
+	if (PingPongPosition) {
+
+		int pingpong = WW3D::Get_Frame_Count() & 0x1;
+		Vector3 *position = Position[pingpong]->Get_Array();
+		Vector3 *prev_pos = Position[pingpong ^ 0x1]->Get_Array();
+
+		if (HasAccel) {
+			Vector3 delta_v = scaleVec3(Accel, fp_elapsed_time);
+			Vector3 accel_p = scaleVec3(Accel, (0.5f * fp_elapsed_time * fp_elapsed_time));
+			for (i = Start; i < sub1_end; i++) {
+				position[i] = prev_pos[i] + scaleVec3(Velocity[i], fp_elapsed_time) + accel_p;
+				Velocity[i] += delta_v;
+			}
+			for (i = sub2_start; i < End; i++) {
+				position[i] = prev_pos[i] + scaleVec3(Velocity[i], fp_elapsed_time) + accel_p;
+				Velocity[i] += delta_v;
+			}
+		} else {
+			for (i = Start; i < sub1_end; i++) {
+				position[i] += scaleVec3(Velocity[i], fp_elapsed_time);
+			}
+			for (i = sub2_start; i < End; i++) {
+				position[i] += scaleVec3(Velocity[i], fp_elapsed_time);
+			}
+		}
+	} else {
+
+		Vector3 *position = Position[0]->Get_Array();
+
+		if (HasAccel) {
+			Vector3 delta_v = scaleVec3(Accel, fp_elapsed_time);
+			Vector3 accel_p = scaleVec3(Accel, (0.5f * fp_elapsed_time * fp_elapsed_time));
+			for (i = Start; i < sub1_end; i++) {
+				position[i] += scaleVec3(Velocity[i], fp_elapsed_time) + accel_p;
+				Velocity[i] += delta_v;
+			}
+			for (i = sub2_start; i < End; i++) {
+				position[i] += scaleVec3(Velocity[i], fp_elapsed_time) + accel_p;
+				Velocity[i] += delta_v;
+			}
+		} else {
+			for (i = Start; i < sub1_end; i++) {
+				position[i] += scaleVec3(Velocity[i], fp_elapsed_time);
+			}
+			for (i = sub2_start; i < End; i++) {
+				position[i] += scaleVec3(Velocity[i], fp_elapsed_time);
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001AC5D0 size=170 name=?Determine_Tail_Diffuse@ParticleBufferClass@@IAE?AW4TailDiffuseTypeEnum@1@XZ evidence=N:ledger tier=A
 ParticleBufferClass::TailDiffuseTypeEnum ParticleBufferClass::Determine_Tail_Diffuse()
@@ -933,6 +1060,110 @@ RenderObjClass *ParticleBufferClass::Clone() const
 }
 
 // FUNCTION: BFME2 0x001AE4D0 size=1883 name=?Render_Line@ParticleBufferClass@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
+void ParticleBufferClass::Render_Line(RenderInfoClass & rinfo)
+{
+
+	LineRenderer->Set_Freeze_Random(Is_Freeze_Random());
+
+	// Look up the array to use
+	int pingpong = 0;
+	if (PingPongPosition) {
+		pingpong = WW3D::Get_Frame_Count() & 0x1;
+	}
+
+	// Unroll the circular buffer while skipping LOD'd particles
+	static SimpleDynVecClass<Vector3> tmp_points;
+	static SimpleDynVecClass<Vector4> tmp_diffuse;
+	static SimpleDynVecClass<unsigned char> tmp_id;
+
+	Vector3 * positions = Position[pingpong]->Get_Array();
+	Vector4 * diffuse = 0;
+	Vector4 default_diffuse(0, 0, 0, 0);
+	unsigned char *ids = GroupID->Get_Array();
+	Combine_Color_And_Alpha();
+	if (Diffuse) {		
+		diffuse = Diffuse->Get_Array();
+	} else {
+		default_diffuse.Set(ColorKeyFrameValues[0].X, ColorKeyFrameValues[0].Y, ColorKeyFrameValues[0].Z,
+								  AlphaKeyFrameValues[0]);
+	}
+
+	unsigned int sub1_end;		// End of subrange 1.
+	unsigned int sub2_start;	// Start of subrange 2.
+	unsigned int i;				// Loop index.
+
+	if ((Start < End) || ((Start == End) && NonNewNum ==0)) {
+		sub1_end = End;
+		sub2_start = End;
+	} else {
+		sub1_end = MaxNum;
+		sub2_start = 0;
+	}
+
+	tmp_points.Delete_All(false);
+	tmp_diffuse.Delete_All(false);
+	tmp_id.Delete_All(false);
+
+	Vector4 *last_color = &default_diffuse;
+	unsigned char last_id = 0;
+
+	for (i = Start; i < sub1_end; i++) {
+		if (PermutationArray[i & 0xF] >= DecimationThreshold) {
+			tmp_points.Add(positions[i]);
+			last_color = diffuse ? &diffuse[i] : &default_diffuse;
+			tmp_diffuse.Add(*last_color);
+			last_id = ids[i];
+			tmp_id.Add(last_id);
+		}
+	}
+	
+	for (i = sub2_start; i < End; i++) {
+		if (PermutationArray[i & 0xF] >= DecimationThreshold) {
+			tmp_points.Add(positions[i]);
+			last_color = diffuse ? &diffuse[i] : &default_diffuse;
+			tmp_diffuse.Add(*last_color);
+			last_id = ids[i];
+			tmp_id.Add(last_id);
+		}
+	}
+
+	// add in the emitter's position too for the source	
+	if (Emitter && !Emitter->Is_Stopped() && (last_id == CurrentGroupID)) {
+		tmp_points.Add(Emitter->Get_Position());
+		// it has the color of the last point
+		tmp_diffuse.Add(*last_color);
+		tmp_id.Add(last_id);
+	}	
+
+	// If we got any points, render them
+	if (tmp_points.Count() > 0) {
+		SphereClass bounding_sphere;
+		Get_Obj_Space_Bounding_Sphere(bounding_sphere);
+
+		// Draw line segments only if they are in the same group
+		int count = tmp_points.Count();
+		int start = 0;
+		int end = 0;		
+
+		while (end < count) {
+			// detect contiguous runs of IDs
+			while ( (end < count) && (tmp_id[start] == tmp_id[end])) {
+				end++;
+			}
+
+			// render from start, excluding end
+			if (end - start > 1) {
+				LineRenderer->Render(rinfo,
+											Transform,
+											end - start,
+											&(tmp_points[start]),
+											bounding_sphere,
+											&(tmp_diffuse[start]));
+			}
+			start = end;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001AEC30 size=101 name=?Update_Kinematic_Particle_State@ParticleBufferClass@@IAEXXZ evidence=N:ledger tier=A
 void ParticleBufferClass::Update_Kinematic_Particle_State()

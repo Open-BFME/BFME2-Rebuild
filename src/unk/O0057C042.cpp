@@ -5,7 +5,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/TurnNumberAnimation.h"
+#include "Common/UnicodeString.h"
+#include "GameClient/AptPlayer.h"
+
+int Rva00524EF4AptCall(AptPlayer *player, unsigned int level, const char *clip, const char *function);
+
 // FUNCTION: BFME2 0x0057C042 size=13 name=?OnDone@Rva0057C04F@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void TurnNumberAnimation::OnDone(const char *path)
+{
+	if (m_playing)
+		m_playing = false;
+}
 
 // FUNCTION: BFME2 0x0057C094 size=190 name=?DoPlay@Rva0057C04F@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:K
-
+void TurnNumberAnimation::DoPlay(int turn)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_TurnNumber", m_level, m_clipName.str());
+	UnicodeString text;
+	text.format(L"%d", turn);
+	g_bfmeAptWindowManager->bfmeSetText(path, text, false);
+	Rva00524EF4AptCall(g_bfmeAptWindowManager, m_level, m_clipName.str(), "Go");
+	m_playing = true;
+}

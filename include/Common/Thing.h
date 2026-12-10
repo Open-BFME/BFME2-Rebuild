@@ -43,6 +43,7 @@ public:
 	void getUnitDirectionVector3D(Coord3D &dir) const;
 	const Matrix3D *getTransformMatrix() const { return &m_transform; }
 	void setTransformMatrix(const Matrix3D *mx);
+	void _setTransformMatrix(const Matrix3D *mx);	// calls slot 6, not reactToTransformChange, and only when the pose changed
 	Real getHeightAboveTerrain() const;
 	Real getHeightAboveTerrainOrWater() const;
 	// 0x0030AD8B: Zero Hour's isSignificantlyAboveTerrain with BFME 2's extra height and a

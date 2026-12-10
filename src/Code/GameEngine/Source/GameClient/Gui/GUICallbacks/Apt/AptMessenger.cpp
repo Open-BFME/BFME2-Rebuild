@@ -80,10 +80,10 @@ void AptMessenger::OpenScreen()
 		{
 			if (logic->getGameMode() == 3)
 				return;
-			if (*(Int *)TheWritableGlobalData->m_unk0xA44 == 0)
+			if (TheWritableGlobalData->m_unk0xA44 == 0)
 				return;
 		}
-		TheWindowManager->winCreateLayout(AsciiString("Messenger.apt"))->runInit(0);
+		TheWindowManager->winCreateLayout(AsciiString("Messenger.apt"))->reservedSlot0(0);
 	}
 }
 
@@ -132,6 +132,15 @@ void AptMessenger::OnMessengerBttn(const char *)
 // FUNCTION: BFME2 0x00511826 size=140 name=?rva00511826@AptMessenger@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005118B2 size=65 name=?rva005118B2@AptMessenger@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AptMessenger::destroyChatWindows()
+{
+	for (int i = 0; i < 2; ++i)
+	{
+		::delete m_lists[i];
+		m_lists[i] = 0;
+	}
+	m_textEntry = 0;
+}
 
 // FUNCTION: BFME2 0x005118F3 size=157 name=?Rva005118F3Show@@YAXH_N@Z evidence=?:placeholder tier=A
 void Rva005118F3Show(int tab, bool clear)
@@ -157,6 +166,21 @@ void Rva005118F3Show(int tab, bool clear)
 }
 
 // FUNCTION: BFME2 0x00511990 size=84 name=?rva00511990@AptMessenger@@QAEHHII@Z evidence=?:placeholder tier=A
+int AptMessenger::rva00511990(int message, unsigned int data1, unsigned int data2)
+{
+	int result = rva0051274F(message, data1, data2);
+	for (int i = 0; i < 2; ++i)
+	{
+		ChatWindowsInGame *list = m_lists[i];
+		if (list && list->rva005B00C8(message, data1, data2))
+		{
+			result = 0;
+			m_refresh = true;
+			++result;
+		}
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x005119E4 size=27 name=?OnButtonSend@AptMessenger@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptMessenger::OnButtonSend(const char *)
@@ -167,6 +191,40 @@ void AptMessenger::OnButtonSend(const char *)
 }
 
 // FUNCTION: BFME2 0x005119FF size=213 name=?InitGadgets@AptMessenger@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void AptMessenger::InitGadgets(const char *name, void *, GameWindow *window)
+{
+	if (strcmp(name, "Messenger::ChatEntry") == 0)
+	{
+		m_textEntry = window;
+		ChatWindowsInGame *list = m_lists[g_Va00E046BC];
+		if (list)
+			list->rva005AFD43(window, g_Va00E048C0);
+	}
+	else if (strcmp(name, "Messenger::PlayersTab_0") == 0)
+	{
+		ChatWindowsInGame *list = m_lists[0];
+		if (list)
+			list->rva005AFC4C(window);
+	}
+	else if (strcmp(name, "Messenger::PlayersTab_1") == 0)
+	{
+		ChatWindowsInGame *list = m_lists[1];
+		if (list)
+			list->rva005AFC4C(window);
+	}
+	else if (strcmp(name, "Messenger::ChatTab_0") == 0)
+	{
+		ChatWindowsInGame *list = m_lists[0];
+		if (list)
+			list->rva005AFC21(window);
+	}
+	else if (strcmp(name, "Messenger::ChatTab_1") == 0)
+	{
+		ChatWindowsInGame *list = m_lists[1];
+		if (list)
+			list->rva005AFC21(window);
+	}
+}
 
 // FUNCTION: BFME2 0x00511AD4 size=325 name=?rva00511AD4@AptMessenger@@QAEXHPAD_N@Z evidence=?:placeholder tier=A
 

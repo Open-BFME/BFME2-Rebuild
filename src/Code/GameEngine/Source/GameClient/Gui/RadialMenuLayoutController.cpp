@@ -5,13 +5,43 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <stdlib.h>
+#include "GameClient/RadialMenuLayoutController.h"
+
 // FUNCTION: BFME2 0x005C6599 size=88 name=?rva005C6599@Rva005C6599@@QAEXMM@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C65F1 size=75 name=?rva005C65F1@Rva005C65F1@@QAEXXZ evidence=?:placeholder tier=A
 
+void RadialMenuLayoutController::refreshCenterPos()
+{
+	ICoord2D center = getCenterScreenPos();
+	if (abs(m_centerPos.x - center.x) + abs(m_centerPos.y - center.y) > 2)
+	{
+		m_centerPos = center;
+		m_unk0x04 = TRUE;
+	}
+}
+
+
 // FUNCTION: BFME2 0x005C674A size=758 name=?rva005C674A@Rva005C6D4D@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005C6C89 size=62 name=?reset@Rva005C6C7B@@QAEXXZ evidence=?:placeholder tier=A
+
+void RadialMenuLayoutController::reset()
+{
+	m_unk0x04 = FALSE;
+	m_buttonCount = 0;
+	m_slotMap.clear();
+	m_unk0x18 = 0;
+	m_unk0x14 = 0;
+	m_unk0x1C = 0;
+	m_unk0x20 = 0;
+	m_unk0x24 = 0;
+	m_centerPos.y = -500;
+	m_centerPos.x = -500;
+	m_unk0x28 = 0.0f;
+	m_unk0x2C = 0.0f;
+}
 
 // FUNCTION: BFME2 0x005C6D9C size=513 name=?rva005C6D9C@Rva005C6D4D@@QAEXXZ evidence=?:placeholder tier=A
 

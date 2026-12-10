@@ -58,8 +58,16 @@ bool Render2DSentenceClass::Set_Word_Wrap_Centered(bool centered)
 }
 
 // FUNCTION: BFME2 0x00105D7C size=13 name=?set@Rva00105D7CByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:Z
+void Render2DSentenceClass::Set_Hot_Key_Parse(bool parseHotKey)
+{
+	m_parseHotKey = parseHotKey;
+}
 
 // FUNCTION: BFME2 0x00105D89 size=13 name=?set@Rva00105D89ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:Z
+void Render2DSentenceClass::Set_Use_Hard_Word_Wrap(bool useHardWrap)
+{
+	m_useHardWordWrap = useHardWrap;
+}
 
 // FUNCTION: BFME2 0x00105D96 size=29 name=?Set_Clipping_Rect@Render2DSentenceClass@@QAEXABVRectClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 void Render2DSentenceClass::Set_Clipping_Rect(const RectClass &rect)

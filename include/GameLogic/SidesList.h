@@ -34,6 +34,15 @@ public:
 	SidesInfo *findSkirmishSideInfo(AsciiString name, Int *index = 0);
 	Bool validateAllyEnemyList(const AsciiString &teamName, AsciiString &allies);
 	void clear();
+	Bool rva0032BD25(Int side, Int index, BuildListInfo *info);	// Copies the side's index-th build list entry; false past the end
+	void discardOverriddenScriptsAndTeams();
+	void writeLibraryMapLists(DataChunkOutput &chunkWriter);
+	void removeSide(Int index);
+	void removeSideAndTeams(Int index);
+	void copyTeams(const SidesList &other);
+	void removeLibraryMapContent(Int index);				// the side's skipped scripts and its library map teams
+	Int addSide(const Dict *dict);
+	Int addPlayerByTemplate(const AsciiString &playerTemplateName);
 
 private:
 	virtual void loadPostProcess() {}			// Snapshot slot 1: bare ret at 0x000B3FD0.

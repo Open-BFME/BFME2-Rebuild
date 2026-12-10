@@ -4,7 +4,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
+#include "WWMath/AABoxClass.h"
+
 // FUNCTION: BFME2 0x0019AFC0 size=94 name=?Init@MinMaxAABoxClass@@QAEXABVAABoxClass@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+void MinMaxAABoxClass::Init(const AABoxClass &box)
+{
+	MinCorner = box.Center - box.Extent;
+	MaxCorner = box.Center + box.Extent;
+}
 
 // FUNCTION: BFME2 0x0019B020 size=96 name=?Transform@MinMaxAABoxClass@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:Z
 

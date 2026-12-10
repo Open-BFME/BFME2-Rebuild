@@ -2,7 +2,6 @@
 // stlport46
 #include "Common/INI.h"
 #include "GameLogic/Module/InvisibilityUpdateModuleData.h"
-void Rva0026F28BParse(INI *ini, void *instance, void *store, const void *userData);
 void Rva00438176Parse(INI *ini, void *instance, void *store, const void *userData);
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc

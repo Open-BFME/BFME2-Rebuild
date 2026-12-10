@@ -41,7 +41,7 @@ private:
 	// The node used while building; it is much more wasteful than AABTreeClass's streamlined node (Zero Hour's remark).
 	struct CullNodeStruct
 	{
-		CullNodeStruct(void) : Index(0), Min(0, 0, 0), Max(0, 0, 0), Front(NULL), Back(NULL), PolyCount(0), PolyIndices(NULL) {}
+		CullNodeStruct(void);
 		~CullNodeStruct(void)
 		{
 			if (Front) {

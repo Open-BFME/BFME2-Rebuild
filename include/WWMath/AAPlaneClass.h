@@ -10,7 +10,7 @@
 class AAPlaneClass
 {
 public:
-	enum AxisType
+	enum AxisEnum
 	{
 		XNORMAL = 0,
 		YNORMAL = 1,
@@ -18,7 +18,8 @@ public:
 	};
 
 	AAPlaneClass(void) {}
-	AAPlaneClass(AxisType normal, Real dist) : Normal(normal), Dist(dist) {}
+	AAPlaneClass(AxisEnum normal, Real dist);
+	void Set(AxisEnum normal, Real dist);
 
 	int Normal;		// +0x00: axis index
 	Real Dist;		// +0x04

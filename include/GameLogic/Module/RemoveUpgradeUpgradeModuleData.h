@@ -16,6 +16,8 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "GameLogic/Module/UpgradeModule.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
+#include "Common/AsciiString.h"
+#include "Common/Vector.h"
 
 class INI;
 class MultiIniFieldParse;
@@ -23,12 +25,12 @@ class MultiIniFieldParse;
 class RemoveUpgradeUpgradeModuleData : public UpgradeModuleData
 {
 public:
-	RemoveUpgradeUpgradeModuleData();
+	RemoveUpgradeUpgradeModuleData() throw();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_upgradeToRemove[0xC];                   // +0x118 UpgradeToRemove; unresolved: INI::parseAsciiStringVectorAppend
-	UnsignedByte m_upgradeGroupsToRemove[0xC];             // +0x124 UpgradeGroupsToRemove; unresolved: INI::parseAsciiStringVectorAppend
+	_STL::vector<AsciiString> m_upgradeToRemove;           // +0x118 UpgradeToRemove
+	_STL::vector<AsciiString> m_upgradeGroupsToRemove;     // +0x124 UpgradeGroupsToRemove
 	Bool m_suppressEvaEventForRemoval;                     // +0x130 SuppressEvaEventForRemoval
 	Bool m_removeFromAllPlayerObjects;                     // +0x131 RemoveFromAllPlayerObjects
 };

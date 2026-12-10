@@ -33,6 +33,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~UnleashSpecialPower();
 	virtual void triggerAbilityEffect();	// override: triggerAbilityEffect slot 17 at +0x0 (0x004CE18A)
+	virtual bool vslot07(int);
 
 protected:
 	virtual const char *GetSnapshotName() const;

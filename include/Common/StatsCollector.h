@@ -16,6 +16,8 @@ public:
 	void collectMsgStats(const GameMessage *msg);
 	void incrementMoveCount() { m_moveCommands++; }		// inline in retail: `inc [eax+0x10]` (CommandTranslator::issueMoveToLocationCommand 0x004292F6)
 	void incrementAttackCount() { m_attackCommands++; }	// inline in retail: `inc [eax+0x14]` (issueAttackCommand 0x004297F0)
+	void addMoneyWithdrawn(UnsignedInt amount) { m_moneyWithdrawn += amount; }	// inline in retail: `add [eax+4]` (Money::withdraw)
+	void addMoneyDeposited(UnsignedInt amount) { m_moneyDeposited += amount; }	// inline in retail: `add [eax+8]` (Money::deposit)
 	void startScrollTime();
 	void endScrollTime();
 	void writeFileEnd();

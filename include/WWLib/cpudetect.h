@@ -120,6 +120,7 @@ public:
 
 	static bool Has_CPUID_Instruction();
 	static bool Has_RDTSC_Instruction();
+	static bool Has_CMOV_Instruction();
 	static bool Has_MMX_Instruction_Set();
 	static bool Has_SSE_Instruction_Set();
 	static bool Has_SSE2_Instruction_Set();

@@ -1,10 +1,8 @@
-// cl: /O1 /EHsc /D_CRTIMP=
+// cl: /O1 /EHsc
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
-namespace Msvcr71 {
-	extern "C" __declspec(dllimport) __declspec(nothrow) int __cdecl isalnum(int);
-}
+#include <ctype.h>
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00535403 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -32,11 +30,12 @@ static int hexDigitToInt(char c)
 AsciiString UnicodeStringToQuotedPrintable(UnicodeString original)
 {
 	static char dest[1024];
-	const char *src = (const char *)original.str();
+	const unsigned short *text = original.str();
+	const char *src = (const char *)text;
 	int i = 0;
 	while (!(src[0] == '\0' && src[1] == '\0') && i < 1021)
 	{
-		if (!Msvcr71::isalnum(*src))
+		if (!isalnum(*src))
 		{
 			dest[i++] = '_';
 			dest[i++] = intToHexDigit(((unsigned char)*src) >> 4);
@@ -47,7 +46,7 @@ AsciiString UnicodeStringToQuotedPrintable(UnicodeString original)
 			dest[i++] = *src;
 		}
 		src++;
-		if (!Msvcr71::isalnum(*src))
+		if (!isalnum(*src))
 		{
 			dest[i++] = '_';
 			dest[i++] = intToHexDigit(((unsigned char)*src) >> 4);
@@ -70,7 +69,7 @@ AsciiString AsciiStringToQuotedPrintable(AsciiString original)
 	int i = 0;
 	while (*src != '\0' && i < 1021)
 	{
-		if (!Msvcr71::isalnum(*src))
+		if (!isalnum(*src))
 		{
 			dest[i++] = '_';
 			dest[i++] = intToHexDigit(((unsigned char)*src) >> 4);
@@ -86,4 +85,72 @@ AsciiString AsciiStringToQuotedPrintable(AsciiString original)
 	return dest;
 }
 // FUNCTION: BFME2 0x005355F2 size=205 name=?QuotedPrintableToUnicodeString@@YA?AVUnicodeString@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+UnicodeString QuotedPrintableToUnicodeString(AsciiString original)
+{
+	static unsigned short dest[1024];
+	unsigned char *begin = static_cast<unsigned char *>(static_cast<void *>(dest));
+	unsigned char *c = begin;
+	const char *src = original.str();
+	while (*src)
+	{
+		if (*src == '_')
+		{
+			if (src[1] == '\0')
+				break;
+			*c = hexDigitToInt(src[1]);
+			src++;
+			if (src[1] != '\0')
+			{
+				*c = *c << 4;
+				*c = *c | hexDigitToInt(src[1]);
+				src++;
+			}
+		}
+		else
+		{
+			*c = *src;
+		}
+		src++;
+		c++;
+	}
+	if ((c - begin) % 2 == 0)
+	{
+		*c = '\0';
+		c++;
+	}
+	*c = 0;
+	UnicodeString out(dest);
+	return out;
+}
 // FUNCTION: BFME2 0x005356BF size=163 name=?QuotedPrintableToAsciiString@@YA?AVAsciiString@@V1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+AsciiString QuotedPrintableToAsciiString(AsciiString original)
+{
+	static char dest[1024];
+	int i = 0;
+	char *c = dest;
+	const char *src = original.str();
+	while (*src && i < 1023)
+	{
+		if (*src == '_')
+		{
+			if (src[1] == '\0')
+				break;
+			*c = hexDigitToInt(src[1]);
+			src++;
+			if (src[1] != '\0')
+			{
+				*c = *c << 4;
+				*c = *c | hexDigitToInt(src[1]);
+				src++;
+			}
+		}
+		else
+		{
+			*c = *src;
+		}
+		src++;
+		c++;
+	}
+	*c = 0;
+	return AsciiString(dest);
+}

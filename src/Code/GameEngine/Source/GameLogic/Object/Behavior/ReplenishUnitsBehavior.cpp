@@ -13,6 +13,16 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/FXList.h"
 #include "GameLogic/Module/DetachableRiderUpdate.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterHordeMember.h"
+#include "GameLogic/PartitionFilterRelationship.h"
+#include "GameLogic/PartitionFilterSameMapStatus.h"
+#include "GameLogic/PartitionFilterSamePlayer.h"
+#include "GameLogic/PartitionFilterStatus.h"
+#include "GameLogic/Rva00261058.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
 // FUNCTION: BFME2 0x00484161 size=32 name=??1ReplenishUnitsBehavior@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 ReplenishUnitsBehavior::~ReplenishUnitsBehavior()
 {
@@ -83,4 +93,32 @@ void ReplenishUnitsBehavior::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x0048438A size=526 name=?update@ReplenishUnitsBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
+UpdateSleepTime ReplenishUnitsBehavior::update()
+{
+	Object *object = getObject();
+	const ModuleData *moduleData = getModuleData();
+	const ReplenishUnitsBehaviorModuleData *data = static_cast<const ReplenishUnitsBehaviorModuleData *>(moduleData);
+	ReplenishUnitsBehavior *self = this;
+	if (!self->isAlreadyUpgraded() || object->isEffectivelyDead())
+		return UPDATE_SLEEP_FOREVER;
 
+	HordeContainInterface *horde = NULL;
+	if (data->m_replenishHordeMembersOnly)
+	{
+		ContainModuleInterface *contain = object->getContain();
+		horde = contain ? contain->getHordeContainInterface() : NULL;
+		if (horde == NULL)
+			return UPDATE_SLEEP_FOREVER;
+	}
+
+	if (data->m_noReplenishIfEnemyWithinRadius == 0.0f
+		|| ThePartitionManager->getClosestObject(object->getPosition(), data->m_noReplenishIfEnemyWithinRadius, 0,
+			&PartitionFilterRelationship(object, 1, false).And(PartitionFilterAlive().And(PartitionFilterSameMapStatus(object).And(Rva00261058(object, false))))) == NULL)
+	{
+		Object *target = ThePartitionManager->getClosestObject(object->getPosition(), data->m_replenishRadius, 0,
+			&PartitionFilterSamePlayer(object->getControllingPlayer()).And(PartitionFilterStatus((const ObjectStatusMask &)data->m_replenishStatii, *ObjectStatusMask().init(0, OBJECT_STATUS_FLEE_OFF_MAP)).And(PartitionFilterAlive().And(PartitionFilterSameMapStatus(object).And(PartitionFilterHordeMember(horde, true))))));
+		if (target != NULL)
+			rva004842DD(target);
+	}
+	return UPDATE_SLEEP(data->m_replenishDelay);
+}

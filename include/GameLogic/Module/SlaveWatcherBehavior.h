@@ -21,6 +21,8 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "Common/UpgradeMaskType.h"
+#include "GameLogic/Module/SlaveWatcherBehaviorModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -33,9 +35,15 @@ class SlaveWatcherBehavior : public UpdateModule
 {
 public:
 	SlaveWatcherBehavior(Thing *thing, const ModuleData *moduleData);
+	virtual ~SlaveWatcherBehavior();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004847A9)
+	const SlaveWatcherBehaviorModuleData *getSlaveWatcherBehaviorModuleData() const
+	{
+		return static_cast<const SlaveWatcherBehaviorModuleData *>(m_moduleData);
+	}
+	void setSlave(ObjectID slaveID);	// records the slave, shares the upgrades and wakes the module
 	ObjectID getWatchedObjectID() const;	// 0x0030D377: the 4-byte getter of the first member at +0x20, folded with other classes' (the map spells it ?getDataLength@NetWrapperCommandMsg@@QAEIXZ); ObjectCreationUpgrade 0x004B463C reads the object it names
 
 protected:
@@ -43,7 +51,8 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x84];
+	ObjectID m_slaveID;						// +0x20
+	UpgradeMaskType m_sharedUpgrades;		// +0x24 the master's upgrades last copied onto the slave
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };

@@ -5,10 +5,51 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x00102404 size=318 name=?Set@Matrix3D@@QAEXABVVector3@@MM@Z evidence=N:ledger tier=B hypothesis:name:invented
+#include "WWMath/Matrix3D.h"
+
+void Matrix3D::Set(const Vector3 &axis, float s, float c)
+{
+	Row[0].Set(
+		(float)(axis[0] * axis[0] + c * (1.0f - axis[0] * axis[0])),
+		(float)(axis[0] * axis[1] * (1.0f - c) - axis[2] * s),
+		(float)(axis[2] * axis[0] * (1.0f - c) + axis[1] * s),
+		0.0f);
+	Row[1].Set(
+		(float)(axis[0] * axis[1] * (1.0f - c) + axis[2] * s),
+		(float)(axis[1] * axis[1] + c * (1.0f - axis[1] * axis[1])),
+		(float)(axis[1] * axis[2] * (1.0f - c) - axis[0] * s),
+		0.0f);
+	Row[2].Set(
+		(float)(axis[2] * axis[0] * (1.0f - c) - axis[1] * s),
+		(float)(axis[1] * axis[2] * (1.0f - c) + axis[0] * s),
+		(float)(axis[2] * axis[2] + c * (1 - axis[2] * axis[2])),
+		0.0f);
+}
 
 // FUNCTION: BFME2 0x00102542 size=23 name=?rva00102542@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00102559 size=146 name=?mulVector3@Matrix3D@@QBEXAAVVector3@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x001025EB size=356 name=?Set@Matrix3D@@QAEXABVVector3@@M@Z evidence=N:ledger tier=B hypothesis:Z
+void Matrix3D::Set(const Vector3 &axis, float angle)
+{
+	float c = cosf(angle);
+	float s = sinf(angle);
+
+	Row[0].Set(
+		(float)(axis[0] * axis[0] + c * (1.0f - axis[0] * axis[0])),
+		(float)(axis[0] * axis[1] * (1.0f - c) - axis[2] * s),
+		(float)(axis[2] * axis[0] * (1.0f - c) + axis[1] * s),
+		0.0f);
+	Row[1].Set(
+		(float)(axis[0] * axis[1] * (1.0f - c) + axis[2] * s),
+		(float)(axis[1] * axis[1] + c * (1.0f - axis[1] * axis[1])),
+		(float)(axis[1] * axis[2] * (1.0f - c) - axis[0] * s),
+		0.0f);
+	Row[2].Set(
+		(float)(axis[2] * axis[0] * (1.0f - c) - axis[1] * s),
+		(float)(axis[1] * axis[2] * (1.0f - c) + axis[0] * s),
+		(float)(axis[2] * axis[2] + c * (1 - axis[2] * axis[2])),
+		0.0f);
+}
 

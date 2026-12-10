@@ -47,6 +47,7 @@ public:
     void setClearBackground(bool value) { m_clearBackground = value; }
     // AptCampaignReview::Continue 0x00512823 stores Shell+0x5D inline.
     void setShellMapOn(bool value) { m_shellMapOn = value; }
+    bool isShellMapOn() const { return m_shellMapOn; }
 protected:
     void linkScreen(WindowLayout *);
     void unlinkScreen(WindowLayout *);

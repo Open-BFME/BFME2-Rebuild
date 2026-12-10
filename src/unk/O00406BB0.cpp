@@ -5,8 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+
+#include "GameClient/BfmeUnicodeTextTag.h"
+
 // FUNCTION: BFME2 0x00406B39 size=38 name=?rva00406B39@Rva00406B39@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+int Rva00406B39::rva00406B39()
+{
+	static int kindId = TheNextContentKindId++;
+	return kindId;
+}
+
 // FUNCTION: BFME2 0x00406BF3 size=196 name=?rva00406BF3@Rva00406BB0@@UAE?AUTreeHintRef00217D4C@@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00406D1E size=44 name=?matches@BfmeUnicodeTextTag@@QBE_NPBV1@@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool BfmeUnicodeTextTag::matches(const BfmeUnicodeTextTag *other) const
+{
+	return m_text.compare(other->m_text) == 0 && m_tag == other->m_tag;
+}
 

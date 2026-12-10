@@ -1,4 +1,4 @@
-// cl: /O1 /EHs /EHc- /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /EHs /EHc- /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/INI.h"
@@ -43,6 +43,11 @@ void NameKeyGenerator::freeSockets()
 }
 
 // FUNCTION: BFME2 0x00148BC2 size=127 name=??1NameKeyGenerator@@UAE@XZ evidence=N:ledger
+NameKeyGenerator::~NameKeyGenerator()
+{
+	ScopedCriticalSection lock(&m_lock);
+	freeSockets();
+}
 // FUNCTION: BFME2 0x00148C95 size=107 name=?keyToName@NameKeyGenerator@@QAEABVAsciiString@@W4NameKeyType@@@Z evidence=N:ledger
 const AsciiString &NameKeyGenerator::keyToName(NameKeyType key)
 {
@@ -118,3 +123,10 @@ Xfer &XferNameKey(Xfer &xfer, NameKeyType &key)
 }
 
 // FUNCTION: BFME2 0x001491AC size=114 name=??0NameKeyGenerator@@QAE@XZ evidence=N:ledger
+NameKeyGenerator::NameKeyGenerator() : m_lock(0)
+{
+	m_nextID = 0;
+	for (Int i = 0; i < SOCKET_COUNT; ++i)
+		m_sockets[i] = NULL;
+	m_lock.exit();
+}

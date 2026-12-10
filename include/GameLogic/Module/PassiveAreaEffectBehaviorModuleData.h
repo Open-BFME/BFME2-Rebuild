@@ -11,6 +11,7 @@
 #define BFME2_PASSIVE_AREA_EFFECT_BEHAVIOR_MODULE_DATA_H
 
 #include <stddef.h>
+#include <vector>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "GameLogic/ObjectFilter.h"
@@ -31,7 +32,7 @@ public:
 	Real m_effectRadius;                                   // +0x8 EffectRadius
 	Real m_healPercentPerSecond;                           // +0xC HealPercentPerSecond; percent
 	UnsignedInt m_pingDelay;                               // +0x10 PingDelay; duration, frames
-	UnsignedByte m_modifierName[0xC];                      // +0x14 ModifierName; unresolved: INI::parseAsciiStringVectorAppend
+	std::vector<AsciiString> m_modifierName;               // +0x14 ModifierName
 	ObjectFilter m_allowFilter;                            // +0x20 AllowFilter
 	AsciiString m_upgradeRequired;                         // +0x24 UpgradeRequired
 	Bool m_nonStackable;                                   // +0x28 NonStackable

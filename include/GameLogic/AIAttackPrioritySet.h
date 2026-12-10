@@ -20,7 +20,7 @@ typedef char AIAttackPriorityEntry_size[(sizeof(AIAttackPriorityEntry) == 8) ? 1
 
 struct AIAttackPrioritySet
 {
-	Int m_unk0x00;						// +0x00
+	virtual ~AIAttackPrioritySet();				// +0x00 vptr; TAiData's destructor deletes the chain through it
 	AsciiString m_name;					// +0x04
 	Int m_defaultPriority;					// +0x08
 	_STL::list<AIAttackPriorityEntry> m_entries;		// +0x0C (by value: one pointer to the sentinel node)

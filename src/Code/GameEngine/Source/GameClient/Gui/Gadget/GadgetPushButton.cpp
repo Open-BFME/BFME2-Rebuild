@@ -89,29 +89,65 @@ void GadgetButtonEnableCheckLike(GameWindow *window, bool enable, bool checked)
 }
 
 // FUNCTION: BFME2 0x00327CFE size=29 name=?bfmeGoEHAa@@YAPAXPAVBfmeObjEHA@@@Z evidence=N:ledger tier=B hypothesis:K
+int GadgetButtonGetClockPercentOrZero(GameWindow *window)
+{
+	if (window) {
+		_PushButtonData *data = getPushButtonData(window);
+		if (data && data->m_drawClock)
+			return data->m_clockPercent;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00327D1B size=30 name=?bfmeGo924B@@YAHPAVBfmeKeyLC@@@Z evidence=N:ledger tier=B hypothesis:K
+int GadgetButtonGetClockPercentOrFull(GameWindow *window)
+{
+	if (window) {
+		_PushButtonData *data = getPushButtonData(window);
+		if (data && data->m_drawClock)
+			return data->m_clockPercent;
+	}
+	return 100;
+}
 
 // FUNCTION: BFME2 0x00327D39 size=29 name=?bfmeGoEHAb@@YAPAXPAVBfmeObjEHA@@@Z evidence=N:ledger tier=B hypothesis:K
+int GadgetButtonGetClockColor(GameWindow *window)
+{
+	if (window) {
+		_PushButtonData *data = getPushButtonData(window);
+		if (data && data->m_drawClock)
+			return data->m_clockColor;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00327D56 size=24 name=?GadgetButtonGetData@@YAPAXPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:K
 void *GadgetButtonGetData(GameWindow *window)
 {
 	if (!window)
 		return 0;
-	_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+	_PushButtonData *data = getPushButtonData(window);
 	if (!data)
 		return 0;
 	return data->m_userData;
 }
 
 // FUNCTION: BFME2 0x00327D6E size=24 name=?bfmeGoEBNa@@YAPAXPAVBfmeObjEBN@@@Z evidence=N:ledger tier=B hypothesis:K
+int GadgetButtonGetField24(GameWindow *window)
+{
+	if (!window)
+		return 0;
+	_PushButtonData *data = getPushButtonData(window);
+	if (!data)
+		return 0;
+	return data->m_field24;
+}
 
 // FUNCTION: BFME2 0x00327D86 size=82 name=?Rva00327D86Update@@YAXPAVGameWindow@@_N@Z evidence=?:placeholder tier=B hypothesis:K
 void Rva00327D86Update(GameWindow *window, bool show)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (data) {
 			data->m_field2C = 0;
 			data->m_showDisplayString = show;
@@ -130,7 +166,7 @@ void Rva00327D86Update(GameWindow *window, bool show)
 void *Rva00327DD8Get(GameWindow *window)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (data && data->m_showDisplayString)
 			return (void *)data->m_field2C;
 	}
@@ -138,11 +174,20 @@ void *Rva00327DD8Get(GameWindow *window)
 }
 
 // FUNCTION: BFME2 0x00327DF6 size=24 name=?bfmeGoEBNb@@YADPAVBfmeObjEBN@@@Z evidence=N:ledger tier=B hypothesis:K
+char GadgetButtonGetField20(GameWindow *window)
+{
+	if (!window)
+		return 0;
+	_PushButtonData *data = getPushButtonData(window);
+	if (!data)
+		return 0;
+	return data->m_field20;
+}
 
 // FUNCTION: BFME2 0x00327E0E size=20 name=?Rva00327E0EGet@@YADPAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:K
 char Rva00327E0EGet(GameWindow *window)
 {
-	_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+	_PushButtonData *data = getPushButtonData(window);
 	if (data)
 		return data->m_disallowed;
 	return 0;
@@ -169,7 +214,7 @@ _PushButtonData *getNewPushButtonData()
 void GadgetButtonSetBorder(GameWindow *window, unsigned int color, bool drawBorder)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (!data)
 			data = getNewPushButtonData();
 		data->m_drawBorder = drawBorder;
@@ -182,7 +227,7 @@ void GadgetButtonSetBorder(GameWindow *window, unsigned int color, bool drawBord
 void GadgetButtonDrawClock(GameWindow *window, int percent, unsigned int color)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (!data)
 			data = getNewPushButtonData();
 		data->m_clockPercent = percent;
@@ -196,7 +241,7 @@ void GadgetButtonDrawClock(GameWindow *window, int percent, unsigned int color)
 void Rva003284B9(GameWindow *window, int percent, int color)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (!data)
 			data = getNewPushButtonData();
 		data->m_clockPercent = percent;
@@ -210,7 +255,7 @@ void Rva003284B9(GameWindow *window, int percent, int color)
 void Rva003284ED(GameWindow *window, const Image *value)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (!data)
 			data = getNewPushButtonData();
 		data->m_overlayImage = value;
@@ -222,7 +267,7 @@ void Rva003284ED(GameWindow *window, const Image *value)
 void Rva00328518(GameWindow *window, int value)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (!data)
 			data = getNewPushButtonData();
 		data->m_userData = (void *)value;
@@ -234,7 +279,7 @@ void Rva00328518(GameWindow *window, int value)
 void Rva004BCB20(GameWindow *window, int value)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (!data) {
 			data = getNewPushButtonData();
 			window->winSetUserData(data);
@@ -248,7 +293,7 @@ void Rva004BCB20(GameWindow *window, int value)
 void Rva0032857F(GameWindow *window, int value)
 {
 	if (window) {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (!data)
 			data = getNewPushButtonData();
 		data->m_field20 = (unsigned char)value;
@@ -259,7 +304,7 @@ void Rva0032857F(GameWindow *window, int value)
 // FUNCTION: BFME2 0x003285AA size=42 name=?GadgetButtonSetDisallowed@@YAXPAVGameWindow@@H@Z evidence=N:ledger tier=B hypothesis:K
 void GadgetButtonSetDisallowed(GameWindow *window, int value)
 {
-	_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+	_PushButtonData *data = getPushButtonData(window);
 	if (!data) {
 		data = getNewPushButtonData();
 		window->winSetUserData(data);
@@ -277,7 +322,7 @@ WindowMsgHandledType GadgetPushButtonSystem(GameWindow *window, unsigned int msg
 	case 1:
 		break;
 	case 2: {
-		_PushButtonData *data = (_PushButtonData *)window->winGetUserData();
+		_PushButtonData *data = getPushButtonData(window);
 		if (data) {
 			TheDisplayStringManager->freeDisplayString(data->m_displayString);
 			delete data;

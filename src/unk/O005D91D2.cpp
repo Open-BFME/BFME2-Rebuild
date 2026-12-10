@@ -5,7 +5,54 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/AISpellBookPower.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionManager.h"
+#include "Common/ThingTemplate.h"
+#include "Common/KindOf.h"
+
 // FUNCTION: BFME2 0x005D91D2 size=568 name=?rva005D91D2@Rva005EE816@@QAEIPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+UnsignedInt Rva005EE816::rva005D91D2(Object *object)
+{
+	const Coord3D origin = *object->getPosition();
+	Real range = m_range;
+
+	Coord3D points[4];
+	Coord3D diagonal(1.0f, 1.0f, 0.0f);
+	points[0] = diagonal;
+	points[0].normalize();
+	points[0].scale(range);
+	points[1] = Coord3D(-points[0].x, points[0].y, 0.0f);
+	points[2] = Coord3D(-points[0].x, -points[0].y, 0.0f);
+	points[3] = Coord3D(points[0].x, -points[0].y, 0.0f);
+
+	UnsignedInt best = 0;
+	for (Int i = 0; i < 4; ++i)
+	{
+		points[i].add(&origin);
+
+		ObjectIterator units = ThePartitionManager->iterateObjectsInRange(&points[i], range, FROM_CENTER_3D,
+			&PartitionFilterAlive().And(PartitionFilterPlayerAffiliation(object->getControllingPlayer(), ALLOW_ALLIES, true)), 1);
+		UnsignedInt archers = 0;
+		while (Object *unit = units.next())
+		{
+			if (unit->isKindOf(KINDOF_ARCHER))
+				++archers;
+		}
+		if (archers > best && rva005EE8DD(&points[i], object))
+			best = archers;
+	}
+	return best;
+}
 
 // FUNCTION: BFME2 0x005D940A size=46 name=?shouldActivate@Rva005D91AB@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
+bool Rva005D91AB::shouldActivate(Object *object)
+{
+	if (object->getAI()->getCurrentVictim() == NULL && rva005D91D2(object) != 0)
+		return true;
+	return false;
+}
 

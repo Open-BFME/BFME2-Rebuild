@@ -112,6 +112,10 @@ Xfer &XferObjectID(Xfer *xfer, ObjectID *objectID);
 // Free helper 0x00305C32: transfers a Relationship held in an int (PlayerRelationMap::xfer 0x002ADEBE and TeamRelationMap::xfer 0x003A2AA6 call it for each entry).
 void XferRelationship(Xfer *xfer, Int *relationship);
 
+// Labelled-enum helpers Weapon::xfer calls for its slot and status (each wraps XferEnum on an int).
+void XferWeaponSlotType(Xfer *xfer, Int *value);
+void XferWeaponStatus(Xfer *xfer, Int *value);
+
 // ID helpers: the particle-system transfer is 0x0030600A and the drawable one
 // 0x003060CA; both take the Xfer first and the ID's storage second.
 void XferParticleSystemID(Xfer *xfer, int *value);

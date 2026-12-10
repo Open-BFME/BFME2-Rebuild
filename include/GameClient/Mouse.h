@@ -96,6 +96,8 @@ public:
     void rva001EEA6D(UnicodeString tooltip, int delay = -1, const RGBColor *color = 0, float width = 1.0f);
     void drawCursorText();
     void drawTooltip();
+    UnicodeString *getTooltipString();
+    const char *getCursorName(int index) const;
     void _bfme_setEngineVisibility(bool visible);
     void setVisibility(bool visible);
     bool rva001EDD80(const ICoord2D *lhs, const ICoord2D *rhs);
@@ -142,7 +144,7 @@ public:
 	UnicodeString m_str12F8;
 	UnicodeString m_tooltipString;			// 0x12FC
 	UnicodeString m_str1300;
-	DisplayString *m_tooltipDisplayString;			// 0x1304
+	int m_tooltipHoldFrames;			// 0x1304
 	bool m_displayTooltip;					// 0x1308
 	bool m_isTooltipEmpty;					// 0x1309
 	MouseIO m_mouseEvents[256];				// 0x130C

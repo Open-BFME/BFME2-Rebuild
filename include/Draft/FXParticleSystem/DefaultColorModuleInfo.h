@@ -2,15 +2,26 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/RandomValue.h"
+#include "Common/RGBColor.h"
 class Xfer;
 namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class DefaultColorModuleInfo {
 public:
+  DefaultColorModuleInfo &operator=(const DefaultColorModuleInfo &);
+  void tintAllColors(int color);
+  struct Keyframe {
+    Keyframe() : time(0) { color.red = 0.0f; color.green = 0.0f; color.blue = 0.0f; }
+    RGBColor color;     // +0x0
+    unsigned int time;  // +0xC
+  };
   virtual ~DefaultColorModuleInfo(); // slot=0x0 target=0x003A633F mangled=??_EDefaultColorModuleInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x003A6121 mangled=?GetSnapshotName@DefaultColorModuleInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0055B8CD mangled=?DoXfer@DefaultColorModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  Keyframe m_keyframes[8]; // +0x4
+  GameClientRandomVariable m_randomTint; // +0x84
 };
 #pragma pack(pop)
 }

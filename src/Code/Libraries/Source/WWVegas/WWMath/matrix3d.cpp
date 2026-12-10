@@ -442,5 +442,49 @@ void Matrix3D::Re_Orthogonalize(void)
 	Row[2][2] = z.Z;
 }
 
+// Retail expands Vector3::Lerp here; its out-of-line copy is in another file.
+static __forceinline void Lerp_Vector(const Vector3 &a, const Vector3 &b, float alpha, Vector3 *set_result)
+{
+	set_result->X = a.X + (b.X - a.X) * alpha;
+	set_result->Y = a.Y + (b.Y - a.Y) * alpha;
+	set_result->Z = a.Z + (b.Z - a.Z) * alpha;
+}
+
 // FUNCTION: BFME2 0x00713AB0 size=1049 name=?Lerp@Matrix3D@@SAXABV1@0MAAV1@@Z evidence=N:ledger tier=B hypothesis:Z
+void Matrix3D::Lerp(const Matrix3D &A, const Matrix3D &B, float factor, Matrix3D &result)
+{
+	Vector3 pos;
+	Lerp_Vector(Vector3(A[0][3], A[1][3], A[2][3]), Vector3(B[0][3], B[1][3], B[2][3]), factor, &pos);
+
+	// A scaled transform would bend the slerp, so the rotations are taken from unit-scale
+	// copies and the scale (the length of A's third row) is put back afterwards.
+	Vector3 row;
+	row.Z = A[2][2];
+	row.Y = A[2][1];
+	row.X = A[2][0];
+	float scale = row.Length();
+	if (fabs(scale - 1.0f) > 0.000001f)
+	{
+		Matrix3D a;
+		Matrix3D b;
+		a = A;
+		b = B;
+		a.Scale(1.0f / scale);
+		b.Scale(1.0f / scale);
+
+		Quaternion rot;
+		Slerp(rot, Build_Quaternion(a), Build_Quaternion(b), factor);
+		result.Set_Rotation(rot);
+		result.Set_Translation(pos);
+		Matrix3D &r = result;
+		r.Scale(scale);
+	}
+	else
+	{
+		Quaternion rot;
+		Slerp(rot, Build_Quaternion(A), Build_Quaternion(B), factor);
+		result.Set_Rotation(rot);
+		result.Set_Translation(pos);
+	}
+}
 

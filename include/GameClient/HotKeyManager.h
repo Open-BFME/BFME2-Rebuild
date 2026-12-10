@@ -33,6 +33,7 @@
 #include "Apt/AptRef.h"
 
 class GameMessage;
+class GameWindow;
 class UnicodeString;
 
 // The object a hot key runs. Its virtual order is retail's (0x00C6CEA4 is one
@@ -44,7 +45,17 @@ class HotKeyAction : public AptRefTarget
 public:
 	virtual bool tryExecute(bool shift) = 0;				// slot 1 (+0x04): tried first
 	virtual bool tryExecuteAlternate(bool shift) = 0;		// slot 2 (+0x08): tried when slot 1 fails
-	virtual bool afterExecute(bool shift) = 0;				// slot 3 (+0x0C): run once a key took effect; true plays the feedback
+	virtual bool doInvoke(bool shift) = 0;					// slot 3 (+0x0C): run once a key took effect; true plays the feedback
+};
+
+// A hot key bound to a gadget window: invoking it clicks the window as its owner sees it.
+class SelectGameWindowHotKeyAction : public HotKeyAction
+{
+public:
+	virtual bool doInvoke(bool shift);
+
+protected:
+	GameWindow *m_window; // +0x08
 };
 
 typedef _STL::map<AsciiString, AptRef<HotKeyAction> > HotKeyMap;					// +0x0C and +0x18
@@ -63,7 +74,7 @@ public:
 	AsciiString searchHotKey(const AsciiString &name);							// 0x00358CCD
 	AsciiString searchHotKey(const UnicodeString &name);						// 0x00358B9E
 	GameMessageDisposition translate(const GameMessage *message);
-	void rva00358A53();															// Feedback when a key took effect and afterExecute asked for it (role-inferred; map name rva00358A53@HotKeyManager)
+	void rva00358A53();															// Feedback when a key took effect and doInvoke asked for it (role-inferred; map name rva00358A53@HotKeyManager)
 	void rva00358ACB();															// Feedback when a key failed (role-inferred)
 	unsigned int removeMessageAction(int messageType);
 	void addMessageAction(const AptRef<HotKeyAction> &action, int messageType);

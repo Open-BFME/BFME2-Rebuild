@@ -20,6 +20,12 @@ AISimpleExpansionTactic::~AISimpleExpansionTactic()
 // FUNCTION: BFME2 0x005AA90D size=206 name=?xfer@AISimpleExpansionTactic@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AA9DB size=89 name=??0AISimpleExpansionTactic@@QAE@XZ evidence=N:ledger tier=A
+AISimpleExpansionTactic::AISimpleExpansionTactic()
+	: Rva005DCBE3(AsciiString("SimpleExpansion"), false)
+	, m_buildRequest(NULL)
+	, m_constructionState(0)
+{
+}
 
 // FUNCTION: BFME2 0x005AAA34 size=162 name=?startConstruction@AISimpleExpansionTactic@@QAEXXZ evidence=N:ledger tier=A
 

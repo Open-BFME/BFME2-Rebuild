@@ -196,6 +196,30 @@ Bool aiGuardAttackedByEnemy(State *thisState, void *userData)
 }
 
 // FUNCTION: BFME2 0x00543163 size=451 name=??0AIGuardMachine@@QAE@PAVObject@@I@Z evidence=N:ledger tier=A
+AIGuardMachine::AIGuardMachine(Object *owner, UnsignedInt name) : StateMachine(owner, name, false),
+	m_targetToGuard(INVALID_ID),
+	m_teamToGuard(0),
+	m_areaToGuard(NULL)
+{
+	m_positionToGuard.zero();
+	m_unk0x54.zero();
+	m_unk0x60 = false;
+	m_unk0x64 = 0.0f;
+	m_nemesisToAttack = INVALID_ID;
+	m_guardMode = GUARDMODE_NORMAL;
+	m_unk0x70 = 0;
+	static const StateConditionInfo returnConditions[] =
+	{
+		{ aiGuardAttackedByEnemy, AI_GUARD_ATTACK_AGGRESSOR, NULL },
+		{ NULL, 0, NULL }
+	};
+	defineState(AI_GUARD_RETURN, new AIGuardReturnState(this), AI_GUARD_IDLE, AI_GUARD_INNER, returnConditions);
+	defineState(AI_GUARD_IDLE, new AIGuardIdleState(this), AI_GUARD_INNER, AI_GUARD_RETURN, returnConditions);
+	defineState(AI_GUARD_INNER, new AIGuardInnerState(this), AI_GUARD_OUTER, AI_GUARD_OUTER);
+	defineState(AI_GUARD_OUTER, new AIGuardOuterState(this), AI_GUARD_GET_CRATE, AI_GUARD_GET_CRATE);
+	defineState(AI_GUARD_GET_CRATE, new AIGuardPickUpCrateState(this), AI_GUARD_RETURN, AI_GUARD_RETURN);
+	defineState(AI_GUARD_ATTACK_AGGRESSOR, new AIGuardAttackAggressorState(this), AI_GUARD_RETURN, AI_GUARD_RETURN);
+}
 
 // FUNCTION: BFME2 0x00543326 size=212 name=?rva00543326@AIGuardMachine@@QBE?AVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Coord3D AIGuardMachine::findPositionToGuard() const
@@ -230,6 +254,40 @@ Coord3D AIGuardMachine::findPositionToGuard() const
 // FUNCTION: BFME2 0x005433FA size=929 name=?lookForInnerTarget@AIGuardMachine@@QAE_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0054379B size=315 name=?onEnter@AIGuardInnerState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIGuardInnerState::onEnter()
+{
+	AIGuardMachine *guard = getGuardMachine();
+	Object *targetToGuard = TheGameLogic->findObjectByID(guard->getTargetToGuardID());
+	Team *teamToGuard = TheTeamFactory->findTeamByID(guard->getTeamToGuardID());
+	Coord3D pos;
+	if (targetToGuard)
+		pos = *targetToGuard->getPosition();
+	else if (teamToGuard)
+		teamToGuard->rva0039E5B9(&pos);
+	else
+		pos = *getGuardMachine()->getPositionToGuard();
+
+	Object *nemesis = TheGameLogic->findObjectByID(getGuardMachine()->getNemesisID());
+	if (nemesis == NULL)
+		return STATE_SUCCESS;
+
+	m_exitConditions.m_center = pos;
+	Real range = AIGuardMachine::getStdGuardRange(getMachineOwner());
+	m_exitConditions.m_radiusSqr = range * range;
+	m_exitConditions.m_conditionsToConsider = (ExitConditions::ATTACK_ExitIfOutsideRadius | ExitConditions::ATTACK_ExitIfNoUnitFound);
+
+	const PolygonTrigger *area = getGuardMachine()->getAreaToGuard();
+	if (area)
+	{
+		m_exitConditions.m_radiusSqr = area->m_polygon.getRadius() * area->m_polygon.getRadius();
+		area->getCenterPoint(&m_exitConditions.m_center);
+	}
+
+	m_attackState = new AIAttackState(getMachine(), false, true, false, &m_exitConditions);
+	m_attackState->getMachine()->setGoalObject(nemesis);
+	m_unk0x44 = TheGameLogic->getFrame() + 3 * BfmeLogicFramesPerSecond;
+	return m_attackState->onEnter() ? STATE_SUCCESS : STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x005438D6 size=284 name=?update@AIGuardInnerState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIGuardInnerState::update()

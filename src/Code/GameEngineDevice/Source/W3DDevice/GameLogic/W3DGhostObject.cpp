@@ -6,6 +6,7 @@
 #include "WW3D2/HLodClass.h"
 #include "GameClient/W3DDisplay.h"
 #include "GameClient/W3DScene.h"
+#include "GameClient/W3DDynamicLight.h"
 #include "GameLogic/Object.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/DrawModule.h"
@@ -41,6 +42,21 @@ void W3DGhostObject::removeParentObject()
 }
 
 // FUNCTION: BFME2 0x00063467 size=89 name=?restoreParentObject@W3DGhostObject@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::restoreParentObject()
+{
+	Drawable *draw = m_parentObject->getDrawable();
+	if (!draw)
+		return;
+
+	draw->setFullyObscuredByShroud(false);
+
+	for (DrawModule **dm = draw->getDrawModules(); *dm; ++dm)
+	{
+		RenderObjClass *robj = (*dm)->getRenderObject();
+		if (robj && robj->Peek_Scene() == 0)
+			W3DDisplay::m_3DScene->Add_Render_Object(robj);
+	}
+}
 
 // FUNCTION: BFME2 0x000634C0 size=33 name=?removeFromScene@W3DGhostObject@@IAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGhostObject::removeFromScene(Int playerIndex)
@@ -123,6 +139,10 @@ void W3DGhostObjectManager::setLocalPlayerIndex(Int index)
 // FUNCTION: BFME2 0x00063693 size=11 name=?ShroudSetData@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006369E size=10 name=?ShroudSetData@GhostObject@@UAEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void GhostObject::ShroudSetData(PartitionData *data)
+{
+	m_partitionData = data;
+}
 
 // FUNCTION: BFME2 0x000636A8 size=11 name=?ShroudGetData@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -190,28 +210,219 @@ W3DRenderObjectSnapshot::~W3DRenderObjectSnapshot()
 }
 
 // FUNCTION: BFME2 0x00063912 size=162 name=??0W3DGhostObject@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DGhostObject::W3DGhostObject()
+{
+	for (Int i = 0; i < MAX_PLAYER_COUNT; i++)
+		m_parentSnapshots[i] = 0;
+
+	m_drawableInfo.m_drawable = 0;
+	m_drawableInfo.m_flags = 0;
+	m_drawableInfo.m_ghostObject = 0;
+	m_drawableInfo.m_shroudStatusObjectID = INVALID_ID;
+
+	m_nextSystem = 0;
+	m_prevSystem = 0;
+}
 
 // FUNCTION: BFME2 0x000639D0 size=77 name=?freeAllSnapShots@W3DGhostObject@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::freeAllSnapShots()
+{
+	// Snapshots are only kept for the local player.
+	Int playerIndex = TheGhostObjectManager->getLocalPlayerIndex();
+
+	if (m_parentSnapshots[playerIndex])
+	{
+		removeFromScene(playerIndex);
+
+		if (m_parentObject)
+			restoreParentObject();
+
+		W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
+		W3DRenderObjectSnapshot *nextSnap;
+		while (snap)
+		{
+			nextSnap = snap->m_next;
+			::delete snap;
+			snap = nextSnap;
+		}
+		m_parentSnapshots[playerIndex] = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00063A1D size=90 name=?freeSnapShot@W3DGhostObject@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::freeSnapShot(Int playerIndex)
+{
+	// Snapshots are only kept for the local player.
+	if (playerIndex != TheGhostObjectManager->getLocalPlayerIndex())
+		return;
+
+	if (m_parentSnapshots[playerIndex])
+	{
+		removeFromScene(playerIndex);
+
+		if (m_parentObject)
+			restoreParentObject();
+
+		W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
+		W3DRenderObjectSnapshot *nextSnap;
+		while (snap)
+		{
+			nextSnap = snap->m_next;
+			::delete snap;
+			snap = nextSnap;
+		}
+		m_parentSnapshots[playerIndex] = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00063A77 size=167 name=?removeGhostObject@W3DGhostObjectManager@@QAEXPAVGhostObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObjectManager::removeGhostObject(GhostObject *ghost)
+{
+	if (!ghost)
+		return;
+
+	W3DGhostObject *mod = static_cast<W3DGhostObject *>(ghost);
+
+	mod->freeAllSnapShots();
+
+	// Verify the object is on the used list and not already on the free list.
+	W3DGhostObject *cur = m_usedModules;
+	while (cur && cur != mod)
+		cur = cur->m_nextSystem;
+	if (!cur)
+		return;
+
+	cur = m_freeModules;
+	while (cur && cur != mod)
+		cur = cur->m_nextSystem;
+	if (cur)
+		return;
+
+	if (mod->m_nextSystem)
+		mod->m_nextSystem->m_prevSystem = mod->m_prevSystem;
+	if (mod->m_prevSystem)
+		mod->m_prevSystem->m_nextSystem = mod->m_nextSystem;
+	else
+		m_usedModules = mod->m_nextSystem;
+
+	mod->m_prevSystem = 0;
+	mod->m_nextSystem = m_freeModules;
+	if (m_freeModules)
+		m_freeModules->m_prevSystem = mod;
+	m_freeModules = mod;
+}
 
 // FUNCTION: BFME2 0x00063B1E size=148 name=?addGhostObject@W3DGhostObjectManager@@UAEPAVGhostObject@@PAVObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+GhostObject *W3DGhostObjectManager::addGhostObject(Object *object)
+{
+	if (m_lockGhostObjects || m_saveLockGhostObjects)
+		return 0;
+
+	W3DGhostObject *mod = m_freeModules;
+	if (mod)
+		m_freeModules = mod->m_nextSystem;
+	else
+		mod = new W3DGhostObject;
+
+	mod->m_prevSystem = 0;
+	mod->m_nextSystem = m_usedModules;
+	if (m_usedModules)
+		m_usedModules->m_prevSystem = mod;
+	m_usedModules = mod;
+
+	mod->m_parentObject = object;
+	mod->m_drawableInfo.m_drawable = 0;
+	mod->m_drawableInfo.m_ghostObject = mod;
+
+	return mod;
+}
 
 // FUNCTION: BFME2 0x00063C33 size=21 name=?detach@Rva006BD6C0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00063C48 size=42 name=?reset@W3DGhostObjectManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObjectManager::reset()
+{
+	// A ghost whose object is gone leaves the list when its shroud data lets go of it; the others are removed here.
+	while (m_usedModules)
+	{
+		W3DGhostObject *mod = m_usedModules;
+		if (!mod->m_parentObject && mod->m_partitionData)
+			mod->m_partitionData->bfmeGoCDE();
+		else
+			removeGhostObject(mod);
+	}
+}
 
 // FUNCTION: BFME2 0x00063CE9 size=655 name=?xfer@W3DRenderObjectSnapshot@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00063F78 size=694 name=?xfer@W3DGhostObject@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006422F size=90 name=??1W3DGhostObjectManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DGhostObjectManager::~W3DGhostObjectManager()
+{
+	reset();
+
+	W3DGhostObject *mod = m_freeModules;
+	while (mod)
+	{
+		W3DGhostObject *nextmod = mod->m_nextSystem;
+		::delete mod;
+		mod = nextmod;
+	}
+}
 
 // FUNCTION: BFME2 0x000642F1 size=276 name=?xfer@W3DGhostObjectManager@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00064605 size=112 name=?bfmeAssign@BfmeCopyElementA@@QAEPAU1@PAU1@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00064675 size=320 name=?snapShot@W3DGhostObject@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DGhostObject::snapShot(Int playerIndex)
+{
+	// Snapshots are only kept for the local player.
+	if (playerIndex != TheGhostObjectManager->getLocalPlayerIndex())
+		return;
+
+	Drawable *draw = m_parentObject->getDrawable();
+	if (draw->isDrawableEffectivelyHidden())
+		return;
+
+	W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
+	W3DRenderObjectSnapshot *prevSnap = 0;
+
+	for (DrawModule **dm = draw->getDrawModules(); *dm; ++dm)
+	{
+		RenderObjClass *robj = (*dm)->getRenderObject();
+		if (robj)
+		{
+			if (snap == 0)
+			{
+				snap = new W3DRenderObjectSnapshot(robj, &m_drawableInfo, true);
+				if (prevSnap)
+					prevSnap->m_next = snap;
+				else
+					m_parentSnapshots[playerIndex] = snap;
+			}
+			else
+				m_parentSnapshots[playerIndex]->update(robj, &m_drawableInfo, true);
+
+			if (playerIndex == TheGhostObjectManager->getLocalPlayerIndex())
+			{
+				robj->Remove();
+				if (!(*dm)->vslot17())
+					W3DDisplay::m_3DScene->Add_Render_Object(snap->m_robj);
+			}
+
+			prevSnap = snap;
+			snap = snap->m_next;
+		}
+	}
+
+	// Remember what is needed to describe the parent after it is destroyed.
+	if (snap != m_parentSnapshots[playerIndex])
+	{
+		m_parentGeometry = *m_parentObject->getGeometryInfo();
+		m_parentPosition = *m_parentObject->getPosition();
+		m_parentAngle = m_parentObject->getOrientation();
+	}
+}
 

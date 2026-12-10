@@ -1,5 +1,6 @@
 // cl: /O1
 #include "GameClient/AptPlayer.h"
+#include "Common/AsciiString.h"
 extern void *TheRva009C1A0COwner;
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G003FEA42 name-evidence=invented
@@ -52,11 +53,31 @@ void setFlashObjectivesButton(bool state)
 // FUNCTION: BFME2 0x003FEBAA size=91 name=?rva00565170@@YAHH_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003FEC05 size=197 name=?Rva003FEC05FadeScreenRegionToMapBlack@@YAHH_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003FECCA size=52 name=?Rva003FECCASetPlayerFaction@@YAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void setPlayerFaction(const AsciiString &name)
+{
+	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "SetPlayerFaction", 1, name.str(), 0, 0, 0, 0);
+}
 // FUNCTION: BFME2 0x003FECFE size=52 name=?Rva003FECFECreateButtonFlash@@YAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void createButtonFlash(const AsciiString &name)
+{
+	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "CreateButtonFlash", 1, name.str(), 0, 0, 0, 0);
+}
 // FUNCTION: BFME2 0x003FED32 size=52 name=?Rva003FED32DeleteButtonFlash@@YAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void deleteButtonFlash(const AsciiString &name)
+{
+	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "DeleteButtonFlash", 1, name.str(), 0, 0, 0, 0);
+}
 // FUNCTION: BFME2 0x003FED66 size=117 name=?Rva003FED66MoveButtonFlash@@YAXPAPAXMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003FEDDB size=52 name=?Rva003FEDDBShowButtonFlash@@YAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void showButtonFlash(const AsciiString &name)
+{
+	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "ShowButtonFlash", 1, name.str(), 0, 0, 0, 0);
+}
 // FUNCTION: BFME2 0x003FEE0F size=52 name=?hideButtonFlash@@YAXABURva003FEE0FName@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void hideButtonFlash(const AsciiString &name)
+{
+	g_bfmeAptWindowManager->invoke(TheRva009C1A0COwner, "HideButtonFlash", 1, name.str(), 0, 0, 0, 0);
+}
 // FUNCTION: BFME2 0x003FEE43 size=136 name=?Rva003FEE43SetPlayerRank@@YA_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003FEECB size=181 name=?Rva003FEECBSetPalantirCommandPoints@@YA_NHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003FEF80 size=174 name=?Rva003FEF80SetPalantirMultiplier@@YA_NM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

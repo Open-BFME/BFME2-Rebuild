@@ -53,6 +53,7 @@ public:
 	int Get_Polygon_Count();
 	void Render(RenderInfoClass &rinfo);
 
+	void Set_Texture(const TextureAsset &texture);	// shares 0x001790A0 with PointGroupClass
 	TextureAsset Get_Texture() const;					// shares 0x001790E0 with PointGroupClass
 	ShaderClass Get_Shader();
 

@@ -9,6 +9,7 @@
 #define BFME2_SIEGE_ENGINE_CONTAIN_MODULE_DATA_H
 
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/BitFlags.h"
 #include "Common/GameType.h"
 #include "GameLogic/Module/TransportContainModuleData.h"
@@ -21,6 +22,14 @@ class MultiIniFieldParse;
 // this class's members follow it.
 typedef char SiegeEngineContainModuleData_base_size[(sizeof(TransportContainModuleData) == 0x18C) ? 1 : -1];
 
+// The crew template created with the engine and how many of them.
+struct SiegeEngineInitialCrew
+{
+	AsciiString m_templateName;
+	Int m_count;
+	SiegeEngineInitialCrew() : m_count(0) {}
+};
+
 class SiegeEngineContainModuleData : public TransportContainModuleData
 {
 public:
@@ -32,7 +41,7 @@ public:
 
 	ObjectFilter m_crewFilter;                             // +0x18C CrewFilter
 	Int m_crewMax;                                         // +0x190 CrewMax
-	UnsignedByte m_unk0x194[0x8];
+	SiegeEngineInitialCrew m_initialCrew;                  // +0x194 InitialCrew
 	Real m_speedPercentPerCrew;                            // +0x19C SpeedPercentPerCrew; percent
 	Bool m_crewAllowedToFire;                              // +0x1A0 CrewAllowedToFire
 	UnsignedByte m_unk0x1A1[0x3];
@@ -43,6 +52,7 @@ public:
 typedef char SiegeEngineContainModuleData_size[(sizeof(SiegeEngineContainModuleData) == 0x1B8) ? 1 : -1];
 typedef char SiegeEngineContainModuleData_off_m_crewFilter[(offsetof(SiegeEngineContainModuleData, m_crewFilter) == 0x18C) ? 1 : -1];
 typedef char SiegeEngineContainModuleData_off_m_crewMax[(offsetof(SiegeEngineContainModuleData, m_crewMax) == 0x190) ? 1 : -1];
+typedef char SiegeEngineContainModuleData_off_m_initialCrew[(offsetof(SiegeEngineContainModuleData, m_initialCrew) == 0x194) ? 1 : -1];
 typedef char SiegeEngineContainModuleData_off_m_speedPercentPerCrew[(offsetof(SiegeEngineContainModuleData, m_speedPercentPerCrew) == 0x19C) ? 1 : -1];
 typedef char SiegeEngineContainModuleData_off_m_crewAllowedToFire[(offsetof(SiegeEngineContainModuleData, m_crewAllowedToFire) == 0x1A0) ? 1 : -1];
 typedef char SiegeEngineContainModuleData_off_m_objectStatusOfCrew[(offsetof(SiegeEngineContainModuleData, m_objectStatusOfCrew) == 0x1A4) ? 1 : -1];

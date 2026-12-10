@@ -27,6 +27,7 @@ public:
 
 	void Resize(int newsize);
 	T *Get_Array(void) { return Array; }
+	T &Get_Element(int index) const { return Array[index]; }
 	void Clear(void) { memset(Array, 0, Count * sizeof(T)); }
 	// MatBufferClass::Set_Element 0x0015A060 and Peek_Element 0x0015A0E0 index the allocation at +0x08, not the view at +0x0C.
 	T *Get_Raw_Array(void) { return (T *)RawBuffer; }

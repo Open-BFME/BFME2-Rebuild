@@ -10,6 +10,7 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/W3DBoatWakeModelDrawModuleData.h"
 #include "GameClient/W3DBoatWakeModelDraw.h"
+#include "WWMath/Matrix3D.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00BCDEE4), read back
 // entry by entry from the image.
@@ -21,6 +22,15 @@ static const FieldParse s_w3DBoatWakeModelDrawModuleDataFieldParse[] =
 };
 
 // FUNCTION: BFME2 0x000D0B34 size=47 name=??0W3DBoatWakeModelDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+W3DBoatWakeModelDraw::W3DBoatWakeModelDraw(Thing *thing, const ModuleData *moduleData)
+	: DrawModule(thing, moduleData)
+{
+	m_unk0x0C = 0.0f;
+	m_unk0x10 = 0;
+	m_unk0x14 = 0;
+	m_unk0x18 = 0;
+}
+
 // FUNCTION: BFME2 0x000D0B63 size=6 name=?name@Rva000D0B63Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *W3DBoatWakeModelDraw::GetSnapshotName() const
 {
@@ -30,8 +40,23 @@ const char *W3DBoatWakeModelDraw::GetSnapshotName() const
 // FUNCTION: BFME2 0x000D0B69 size=90 name=??1W3DBoatWakeModelDraw@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x000D0BC3 size=58 name=?xfer@W3DBoatWakeModelDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DBoatWakeModelDraw::xfer(Xfer *xfer)
+{
+	DrawModule::xfer(xfer);
+
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	if (version.m_minimum >= 2)
+		*xfer == m_unk0x0C;
+}
 
 // FUNCTION: BFME2 0x000D0BFD size=150 name=?Translate@Matrix3D@@QAEXMMM@Z evidence=N:ledger tier=B hypothesis:cohesion
+void Matrix3D::Translate(float x, float y, float z)
+{
+	Row[0][3] += Row[0][0] * x + Row[0][1] * y + Row[0][2] * z;
+	Row[1][3] += Row[1][0] * x + Row[1][1] * y + Row[1][2] * z;
+	Row[2][3] += Row[2][0] * x + Row[2][1] * y + Row[2][2] * z;
+}
 
 // FUNCTION: BFME2 0x000D0C93 size=69 name=?getModuleNameKey@W3DBoatWakeModelDraw@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 NameKeyType W3DBoatWakeModelDraw::getModuleNameKey() const
@@ -41,6 +66,10 @@ NameKeyType W3DBoatWakeModelDraw::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x000D0CD8 size=31 name=??0W3DBoatWakeModelDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+W3DBoatWakeModelDrawModuleData::W3DBoatWakeModelDrawModuleData()
+	: m_modelName(), m_offset(0.0f, 0.0f, 0.0f)
+{
+}
 
 // FUNCTION: BFME2 0x000D0CF7 size=17 name=?buildFieldParse@W3DBoatWakeModelDrawModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DBoatWakeModelDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)

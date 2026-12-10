@@ -35,6 +35,7 @@
 #include "GameLogic/ContainmentListView.h"
 
 class Object;
+class ObjectFilter;
 class OpenContain;
 class TunnelContain;
 class Player;
@@ -121,25 +122,25 @@ public:
 	virtual void containSlot63(Bool enabled) = 0;				// 63: OpenContain 0x00464810 stores the enabled flag slot 64 resets from the data
 	virtual void containSlot64() = 0;
 	virtual Bool containSlot65() const = 0;					// 65: OpenContain 0x00462CD3 returns its data's +0x86 flag (set when ObjectStatusOfContained is parsed)
-	virtual void containSlot66() = 0;
+	virtual void containSlot66(Object *obj, Bool wasSelected) = 0;
 	virtual void containSlot67() = 0;
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags) = 0;	// 68
-	// 69: the contained count. Unsigned: ScriptConditions::evaluateIsBuildingEmpty
+	// 69: the contained count, optionally restricted to objects that pass the filter. Unsigned: ScriptConditions::evaluateIsBuildingEmpty
 	// 0x003E4079 tests it with `xor ecx,ecx; cmp ecx,eax; sbb` (0 < count, unsigned).
-	virtual UnsignedInt getCount(bool) = 0;
+	virtual UnsignedInt getCount(const ObjectFilter *filter) = 0;
 	virtual ContainmentListView getList() = 0;								// 70
 	virtual ContainmentListView containSlot71() = 0;
 	virtual const Object *friend_getRider() const = 0;	// 72: RiderChangeContain 0x0047EA26 (ledger name); Object::clearDisabled / setDisabledUntil use the result as the rider; OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
 	virtual int getStealthUnitsContained() = 0;								// 73
 	virtual void *containSlot74() = 0;					// 74: OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
-	virtual void *containSlot75() = 0;					// 75: OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
+	virtual Int containSlot75() = 0;					// 75: OpenContain's is the shared `xor eax,eax; ret` 0x000D43D0
 	virtual Bool calcBestGarrisonPosition(Coord3D *sourcePos, const Coord3D *targetPos) = 0;	// 76
 	// 77/78: GarrisonContain 0x004788CE (position) and 0x00478850 (victim), HordeContain 0x00468D47 (victim);
 	// OpenContain's are the shared `xor al,al; ret 0xC` 0x0041BA5C. Declared in Zero Hour's order (victim
 	// first): MSVC 7.1 lays same-name overloads out in reverse, position at 77, victim at 78.
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, Object *victim) = 0;
 	virtual Bool attemptBestFirePointPosition(Object *source, Weapon *weapon, const Coord3D *targetPos) = 0;
-	virtual void containSlot79() = 0;
+	virtual Object *containSlot79(Int) = 0;
 	virtual Bool containSlot80() = 0;					// 80: OpenContain's is the shared `xor al,al; ret` 0x0047A699
 	virtual UnsignedInt getPlayerWhoEntered() const = 0;				// 81
 	virtual void containSlot82() = 0;

@@ -55,9 +55,12 @@ enum CommandSourceType;
 #include <list>
 typedef _STL::list<Object *> HordeObjectList;
 typedef _STL::list<const Object *> HordeConstObjectList;
+#include <vector>
+typedef _STL::vector<Int> HordeIntList;
 #else
 struct HordeObjectList;
 struct HordeConstObjectList;
+struct HordeIntList;
 #endif
 
 class HordeContainInterface
@@ -106,7 +109,7 @@ public:
 	virtual Bool rva0046C71E() = 0;	// 40 0x0046C71E
 	virtual Bool rva0046C6E7() = 0;	// 41 0x0046C6E7
 	virtual void slot42(const Object *obj) = 0;	// 42 0x0046B925
-	virtual Bool rva0046B9DC(Int arg) = 0;	// 43 0x0046B9DC
+	virtual Bool rva0046B9DC(const UpgradeTemplate *upgrade) = 0;	// 43 0x0046B9DC
 	virtual Bool rva0046B95E(Int arg) = 0;	// 44 0x0046B95E
 	virtual Bool hordeSlot45(const UpgradeTemplate *upgrade) = 0;	// 45 0x00468CA3: returns slot 44 for the upgrade's mask index (+0x38); ScriptActions::doUnitReceiveUpgrade 0x003BE26D tests the Bool
 	virtual void rva0046E7E3(const UpgradeTemplate *upgrade, Bool flag) = 0;	// 46 0x0046E7E3
@@ -176,7 +179,7 @@ public:
 	virtual void rva0046A78F(const Matrix3D *) = 0;	// 109 0x0046A78F
 	virtual void rva0046A712(const Coord3D *) = 0;	// 110 0x0046A712: Object::teleportTo 0x0029660C passes its const Coord3D * (push [esp+8]; call [edx+0x1B8]); the body (ret 4) never reads it
 	virtual void hordeSlot111() = 0;	// 111 0x0046ECDE
-	virtual void hordeSlot112() = 0;	// 112 0x005CB9FA
+	virtual Bool hordeSlot112(Real angle) = 0;	// 112 0x005CB9FA (the folded `mov al,1; ret 4`)
 	virtual Bool rva0046D80B() = 0;	// 113 0x0046D80B
 	virtual Bool rva0046A6C1() = 0;	// 114 0x0046A6C1
 	virtual Bool rva0046A677() = 0;	// 115 0x0046A677
@@ -190,7 +193,7 @@ public:
 	virtual void rva0046DE2D(const FXList *) = 0;	// 123 0x0046DE2D
 	virtual void hordeSlot124() = 0;	// 124 0x0046DA6B
 	virtual Bool rva0046992C() = 0;	// 125 0x0046992C
-	virtual void hordeSlot126() = 0;	// 126 0x00475F61
+	virtual void hordeSlot126(HordeIntList &out) = 0;	// 126 0x00475F61
 	virtual Bool rva004698BC() = 0;	// 127 0x004698BC
 	virtual const void *rva004698D6() = 0;	// 128 0x004698D6
 	virtual const void *rva004698E2() = 0;	// 129 0x004698E2

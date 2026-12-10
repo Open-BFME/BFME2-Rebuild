@@ -46,6 +46,7 @@ class Player;
 class ThingTemplate;
 class Xfer;
 class AudioEventRTS;
+struct OpaqueRefElement4;
 class Snapshot;
 class StateMachine;
 
@@ -115,7 +116,7 @@ public:
 	virtual Bool canAcceptNewRepair(Object *obj) = 0;							// 20, 0x00489895
 	virtual void createBridgeScaffolding(Object *bridgeTower) = 0;				// 21, 0x004AAB73 (shared by DozerAIUpdate's and WorkerAIUpdate's tables; the map spells it DozerAIUpdate's)
 	virtual void removeBridgeScaffolding(Object *bridgeTower) = 0;				// 22, 0x004897BF
-	virtual void startBuildingSound(const AudioEventRTS *sound, Int constructionSiteID) = 0;	// 23, 0x004891DE (Worker's 0x004A9E3E takes (const AudioEventRTS *, Int))
+	virtual void startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID) = 0;	// 23, 0x004891DE (Worker's 0x004A9E3E takes (const AudioEventRTS *, Int))
 	virtual void finishBuildingSound() = 0;										// 24, 0x004550DE
 	virtual void createPhantomStructure(const ThingTemplate *what, Player *owningPlayer,
 		const Coord3D *pos, Real angle) = 0;									// 25, 0x00489F7D
@@ -143,6 +144,7 @@ public:
 	virtual DozerAIInterface *getDozerAIInterface() { return this; }
 
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void aiDoCommand(const AICommandParms *parms);						// AICommandInterface slot 0
 	virtual UpdateSleepTime update();
 	virtual void onDelete();													// (shared with DozerAIInterface slot 0)
 	virtual Object *construct(const ThingTemplate *what, const Coord3D *pos, Real angle,
@@ -176,7 +178,7 @@ public:
 	virtual void setBuildSubTask(DozerBuildSubTask subTask);					// 0x0048962F
 	virtual DozerBuildSubTask getBuildSubTask();								// 0x0052AF70 (shared body)
 	virtual void createBridgeScaffolding(Object *bridgeTower);
-	virtual void startBuildingSound(const AudioEventRTS *sound, Int constructionSiteID);	// 0x004891DE
+	virtual void startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID);	// 0x004891DE
 	virtual void finishBuildingSound();											// 0x004550DE (shared body)
 	virtual Object *getPhantomStructure();										// 0x00489DD1
 	virtual Object *getPhantomStructure2();										// 0x00489DD1 (folded with the above)

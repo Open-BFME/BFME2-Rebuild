@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/GameWindow.h"
@@ -7,14 +7,58 @@
 #include "GameClient/ModalWindow.h"
 #include "GameClient/GameWindowTransitionsHandler.h"
 #include "GameClient/DisplayString.h"
+#include "GameClient/DisplayStringManager.h"
 #include "GameClient/WindowMessageBoxData.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/GadgetPushButton.h"
+#include "GameClient/GadgetCheckBox.h"
+#include "GameClient/GadgetRadioButton.h"
+#include "GameClient/GadgetListBox.h"
+#include "GameClient/GadgetComboBox.h"
+#include "GameClient/GadgetTabControl.h"
 #include "GameClient/WindowLayout.h"
 #include "GameClient/GameWindowCreationData.h"
 #include "Common/GlobalLanguage.h"
+#include "GameClient/LanguageID.h"
+#include "GameClient/SliderData.h"
+
+static inline int getTooltipDelay(GameWindow *window) { return window->m_instData.m_tooltipDelay; }
+static inline void setTooltipDelay(GameWindow *window, int delay) { window->m_instData.m_tooltipDelay = delay; }
+
+enum
+{
+	GWS_PUSH_BUTTON = 0x0001,
+	GWS_RADIO_BUTTON = 0x0002,
+	GWS_CHECK_BOX = 0x0004,
+	GWS_VERT_SLIDER = 0x0008,
+	GWS_HORZ_SLIDER = 0x0010,
+	GWS_SCROLL_LISTBOX = 0x0020,
+	GWS_ENTRY_FIELD = 0x0040,
+	GWS_STATIC_TEXT = 0x0080,
+	GWS_PROGRESS_BAR = 0x0100,
+	GWS_MOUSE_TRACK = 0x0400,
+	GWS_COMBO_BOX = 0x8000,
+};
+
+enum
+{
+	WIN_STATUS_ACTIVE = 0x0001,
+	WIN_STATUS_DRAGABLE = 0x0004,
+	WIN_STATUS_ENABLED = 0x0008,
+	WIN_STATUS_ABOVE = 0x0020,
+	WIN_STATUS_IMAGE = 0x0080,
+	WIN_STATUS_NO_INPUT = 0x0200,
+	WIN_STATUS_NO_FOCUS = 0x0400,
+	WIN_STATUS_BORDER = 0x1000,
+	WIN_STATUS_ONE_LINE = 0x4000,
+	HORIZONTAL_SLIDER_THUMB_WIDTH = 13,
+	HORIZONTAL_SLIDER_THUMB_HEIGHT = 16,
+	SLIDER_GADGET_SIZE = 16,
+	ENTRY_TEXT_LEN = 256,
+	COMBO_BOX_BUTTON_WIDTH = 21,
+};
 
 // The window manager singleton (retail VA 0x00DFEF1C).
 GameWindowManager *TheWindowManager = NULL;
@@ -23,6 +67,151 @@ extern GameWindowTransitionsHandler *TheTransitionHandler;
 // Tier B; object=O002C08EF evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
+static inline GadgetListBoxData *getListBoxData(GameWindow *window)
+{
+	return static_cast<GadgetListBoxData *>(window->winGetUserData());
+}
+static inline GadgetComboBoxData *getComboBoxData(GameWindow *window)
+{
+	return static_cast<GadgetComboBoxData *>(window->winGetUserData());
+}
+// FUNCTION: BFME2 0x002C02A0 size=16 name=?Rva002C02A0@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C02A0(GameWindow *window, const Image *image)
+{
+	return window->winSetEnabledImage(4, image);
+}
+// FUNCTION: BFME2 0x002C02B0 size=16 name=?Rva002C02B0@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C02B0(GameWindow *window, const Image *image)
+{
+	return window->winSetDisabledImage(4, image);
+}
+// FUNCTION: BFME2 0x002C02C0 size=16 name=?Rva002C02C0@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C02C0(GameWindow *window, const Image *image)
+{
+	return window->winSetHiliteImage(4, image);
+}
+// FUNCTION: BFME2 0x002C02D0 size=23 name=?GadgetListBoxGetUpButton@@YAPAVGameWindow@@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GameWindow *GadgetListBoxGetUpButton(GameWindow *listBox)
+{
+	GadgetListBoxData *data = getListBoxData(listBox);
+	if (data && data->m_upButton)
+		return data->m_upButton;
+	return 0;
+}
+// FUNCTION: BFME2 0x002C02E7 size=23 name=?GadgetListBoxGetDownButton@@YAPAVGameWindow@@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GameWindow *GadgetListBoxGetDownButton(GameWindow *listBox)
+{
+	GadgetListBoxData *data = getListBoxData(listBox);
+	if (data && data->m_downButton)
+		return data->m_downButton;
+	return 0;
+}
+// FUNCTION: BFME2 0x002C02FE size=23 name=?GadgetComboBoxGetDropDownButton@@YAPAVGameWindow@@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GameWindow *GadgetComboBoxGetDropDownButton(GameWindow *comboBox)
+{
+	GadgetComboBoxData *data = getComboBoxData(comboBox);
+	if (data && data->m_dropDownButton)
+		return data->m_dropDownButton;
+	return 0;
+}
+// FUNCTION: BFME2 0x002C0315 size=23 name=?GadgetComboBoxGetListBox@@YAPAVGameWindow@@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GameWindow *GadgetComboBoxGetListBox(GameWindow *comboBox)
+{
+	GadgetComboBoxData *data = getComboBoxData(comboBox);
+	if (data && data->m_listBox)
+		return data->m_listBox;
+	return 0;
+}
+// FUNCTION: BFME2 0x002C032C size=23 name=?GadgetComboBoxGetEditBox@@YAPAVGameWindow@@PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GameWindow *GadgetComboBoxGetEditBox(GameWindow *comboBox)
+{
+	GadgetComboBoxData *data = getComboBoxData(comboBox);
+	if (data && data->m_editBox)
+		return data->m_editBox;
+	return 0;
+}
+// FUNCTION: BFME2 0x002C0343 size=16 name=?Rva002C0343@@YAHPAVGameWindow@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0343(GameWindow *window, int color)
+{
+	return window->winSetEnabledColor(4, color);
+}
+// FUNCTION: BFME2 0x002C0353 size=16 name=?Rva002C0353@@YAHPAVGameWindow@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0353(GameWindow *window, int color)
+{
+	return window->winSetEnabledBorderColor(4, color);
+}
+// FUNCTION: BFME2 0x002C0363 size=16 name=?Rva002C0363@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0363(GameWindow *window, const Image *image)
+{
+	return window->winSetEnabledImage(5, image);
+}
+// FUNCTION: BFME2 0x002C0373 size=16 name=?Rva002C0373@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0373(GameWindow *window, const Image *image)
+{
+	return window->winSetEnabledImage(6, image);
+}
+// FUNCTION: BFME2 0x002C0383 size=16 name=?Rva002C0383@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0383(GameWindow *window, const Image *image)
+{
+	return window->winSetEnabledImage(7, image);
+}
+// FUNCTION: BFME2 0x002C0393 size=16 name=?Rva002C0393@@YAHPAVGameWindow@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0393(GameWindow *window, int color)
+{
+	return window->winSetDisabledColor(4, color);
+}
+// FUNCTION: BFME2 0x002C03A3 size=16 name=?Rva002C03A3@@YAHPAVGameWindow@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C03A3(GameWindow *window, int color)
+{
+	return window->winSetDisabledBorderColor(4, color);
+}
+// FUNCTION: BFME2 0x002C03B3 size=16 name=?Rva002C03B3@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C03B3(GameWindow *window, const Image *image)
+{
+	return window->winSetDisabledImage(5, image);
+}
+// FUNCTION: BFME2 0x002C03C3 size=16 name=?Rva002C03C3@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C03C3(GameWindow *window, const Image *image)
+{
+	return window->winSetDisabledImage(6, image);
+}
+// FUNCTION: BFME2 0x002C03D3 size=16 name=?Rva002C03D3@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C03D3(GameWindow *window, const Image *image)
+{
+	return window->winSetDisabledImage(7, image);
+}
+// FUNCTION: BFME2 0x002C03E3 size=16 name=?Rva002C03E3@@YAHPAVGameWindow@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C03E3(GameWindow *window, int color)
+{
+	return window->winSetHiliteColor(4, color);
+}
+// FUNCTION: BFME2 0x002C03F3 size=16 name=?Rva002C03F3@@YAHPAVGameWindow@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C03F3(GameWindow *window, int color)
+{
+	return window->winSetHiliteBorderColor(4, color);
+}
+// FUNCTION: BFME2 0x002C0403 size=16 name=?Rva002C0403@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0403(GameWindow *window, const Image *image)
+{
+	return window->winSetHiliteImage(5, image);
+}
+// FUNCTION: BFME2 0x002C0413 size=16 name=?Rva002C0413@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0413(GameWindow *window, const Image *image)
+{
+	return window->winSetHiliteImage(6, image);
+}
+// FUNCTION: BFME2 0x002C0423 size=16 name=?Rva002C0423@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva002C0423(GameWindow *window, const Image *image)
+{
+	return window->winSetHiliteImage(7, image);
+}
+// FUNCTION: BFME2 0x002C0433 size=42 name=?GadgetButtonSetEnabledImage_Rva002C0433@@YAXPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GadgetButtonSetEnabledImage_Rva002C0433(GameWindow *window, const Image *image)
+{
+	window->winSetEnabledImage(0, image);
+	window->winSetEnabledImage(5, 0);
+	window->winSetEnabledImage(6, 0);
+}
 // FUNCTION: BFME2 0x002C045D size=42 name=?GadgetButtonSetEnabledImage123_Rva002C045D@@YAXPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 void GadgetButtonSetEnabledImage123_Rva002C045D(GameWindow *g, const Image *image)
 {
@@ -77,23 +266,131 @@ int Rva002C054F(GameWindow *window, const Image *image)
 	return window->winSetHiliteImage(3, image);
 }
 // FUNCTION: BFME2 0x002C055F size=26 name=?Rva002C055FSet@@YAXPAVRva003140C8DwordField@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetEnabledThumbImage(GameWindow *g, const Image *image)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		GadgetButtonSetEnabledImage_Rva002C0433(thumb, image);
+}
 // FUNCTION: BFME2 0x002C0579 size=27 name=?Rva002C0579Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetEnabledThumbColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetEnabledColor(0, color);
+}
 // FUNCTION: BFME2 0x002C0594 size=27 name=?Rva002C0594Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetEnabledThumbBorderColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetEnabledBorderColor(0, color);
+}
 // FUNCTION: BFME2 0x002C05AF size=26 name=?Rva002C05AFSet@@YAXPAVRva003140C8DwordField@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetEnabledSelectedThumbImage(GameWindow *g, const Image *image)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		GadgetButtonSetEnabledImage123_Rva002C045D(thumb, image);
+}
 // FUNCTION: BFME2 0x002C05C9 size=27 name=?Rva002C05C9Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetEnabledSelectedThumbColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetEnabledColor(1, color);
+}
 // FUNCTION: BFME2 0x002C05E4 size=27 name=?Rva002C05E4Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetEnabledSelectedThumbBorderColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetEnabledBorderColor(1, color);
+}
 // FUNCTION: BFME2 0x002C05FF size=26 name=?Rva002C05FFSet@@YAXPAVRva003140C8DwordField@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetDisabledThumbImage(GameWindow *g, const Image *image)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		GadgetButtonSetDisabledImage_Rva002C0487(thumb, image);
+}
 // FUNCTION: BFME2 0x002C0619 size=27 name=?Rva002C0619Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetDisabledThumbColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetDisabledColor(0, color);
+}
 // FUNCTION: BFME2 0x002C0634 size=27 name=?Rva002C0634Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetDisabledThumbBorderColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetDisabledBorderColor(0, color);
+}
 // FUNCTION: BFME2 0x002C064F size=26 name=?Rva002C064FSet@@YAXPAVRva003140C8DwordField@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetDisabledSelectedThumbImage(GameWindow *g, const Image *image)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		GadgetButtonSetDisabledImage123_Rva002C04B1(thumb, image);
+}
 // FUNCTION: BFME2 0x002C0669 size=27 name=?Rva002C0669Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetDisabledSelectedThumbColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetDisabledColor(1, color);
+}
 // FUNCTION: BFME2 0x002C0684 size=27 name=?Rva002C0684Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetDisabledSelectedThumbBorderColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetDisabledBorderColor(1, color);
+}
 // FUNCTION: BFME2 0x002C069F size=26 name=?Rva002C069FSet@@YAXPAVRva003140C8DwordField@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetHiliteThumbImage(GameWindow *g, const Image *image)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		GadgetButtonSetHiliteImage_Rva002C04DB(thumb, image);
+}
 // FUNCTION: BFME2 0x002C06B9 size=27 name=?Rva002C06B9Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetHiliteThumbColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetHiliteColor(0, color);
+}
 // FUNCTION: BFME2 0x002C06D4 size=27 name=?Rva002C06D4Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetHiliteThumbBorderColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetHiliteBorderColor(0, color);
+}
 // FUNCTION: BFME2 0x002C06EF size=26 name=?Rva002C06EFSet@@YAXPAVRva003140C8DwordField@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetHiliteSelectedThumbImage(GameWindow *g, const Image *image)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		GadgetButtonSetHiliteImage123_Rva002C0505(thumb, image);
+}
 // FUNCTION: BFME2 0x002C0709 size=27 name=?Rva002C0709Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetHiliteSelectedThumbColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetHiliteColor(1, color);
+}
 // FUNCTION: BFME2 0x002C0724 size=27 name=?Rva002C0724Set@@YAXPAVRva003140C8DwordField@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void GadgetSliderSetHiliteSelectedThumbBorderColor(GameWindow *g, int color)
+{
+	GameWindow *thumb = g->winGetChild();
+	if (thumb)
+		thumb->winSetHiliteBorderColor(1, color);
+}
 // FUNCTION: BFME2 0x002C073F size=16 name=?Rva002C073F@@YAHPAVGameWindow@@PBVImage@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 int Rva002C073F(GameWindow *window, const Image *image)
 {
@@ -374,6 +671,15 @@ void GameWindowManager::unlinkChildWindow(GameWindow *window)
 }
 
 // FUNCTION: BFME2 0x002C0C45 size=44 name=?bfmeLess@@YA_NPBVBfmeItemEG@@0@Z evidence=N:ledger
+// Tab ordering: windows sort top-to-bottom, then left-to-right.
+bool bfmeLess(const GameWindow *a, const GameWindow *b)
+{
+	if (a->m_regionLoY < b->m_regionLoY)
+		return true;
+	if (a->m_regionLoY > b->m_regionLoY)
+		return false;
+	return a->m_regionLoX < b->m_regionLoX;
+}
 
 // FUNCTION: BFME2 0x002C0C71 size=33 name=?isEnabled@GameWindowManager@@UAE_NPAVGameWindow@@@Z evidence=N:ledger
 bool GameWindowManager::isEnabled(GameWindow *window)
@@ -574,6 +880,40 @@ int GameWindowManager::drawWindow(GameWindow *window)
 }
 
 // FUNCTION: BFME2 0x002C108F size=185 name=?rva002C108F@Rva0008FF12Host@@QAEXXZ evidence=?:placeholder
+void GameWindowManager::winRepaint()
+{
+	GameWindow *window, *next;
+
+	// draw below windows
+	for (window = m_windowTail; window; window = next)
+	{
+		next = window->m_prev;
+		if (window->m_callbackExtra == m_unknown3C && !(window->m_status & 0x8000000) &&
+			(window->m_status & 0x40))
+			drawWindow(window);
+	}
+
+	// draw non-above and non-below windows
+	for (window = m_windowTail; window; window = next)
+	{
+		next = window->m_prev;
+		if (window->m_callbackExtra == m_unknown3C && !(window->m_status & 0x8000000) &&
+			!(window->m_status & (0x20 | 0x40)))
+			drawWindow(window);
+	}
+
+	// draw above windows
+	for (window = m_windowTail; window; window = next)
+	{
+		next = window->m_prev;
+		if (window->m_callbackExtra == m_unknown3C && !(window->m_status & 0x8000000) &&
+			(window->m_status & 0x20))
+			drawWindow(window);
+	}
+
+	if (m_unknown3C == 1 && TheTransitionHandler)
+		TheTransitionHandler->draw();
+}
 
 // FUNCTION: BFME2 0x002C1148 size=43 name=?dumpWindow@GameWindowManager@@IAEXPAVGameWindow@@@Z evidence=N:ledger
 void GameWindowManager::dumpWindow(GameWindow *window)
@@ -649,14 +989,209 @@ void GameWindowManager::winSetLoneWindow(GameWindow *window)
 }
 
 // FUNCTION: BFME2 0x002C130F size=134 name=?gogoGadgetTabControl@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUTabControlDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetTabControl(GameWindowCreationData *createData, _TabControlData *tabDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	// The tab control style bit.
+	if (!(createData->instance->m_style & 0x2000))
+		return NULL;
+
+	GameWindow *tabControl = TheWindowManager->winCreate(createData);
+	if (tabControl == NULL)
+		return NULL;
+
+	_TabControlData *tabData = new _TabControlData;
+	memcpy(tabData, tabDataTemplate, sizeof(_TabControlData));
+	tabControl->winSetUserData(tabData);
+
+	GadgetTabControlComputeTabRegion(tabControl);
+	GadgetTabControlCreateSubPanes(tabControl);
+	GadgetTabControlShowSubPane(tabControl, 0);
+
+	tabControl->winSetOwner(createData->parent);
+	assignDefaultGadgetLook(tabControl, defaultFont, defaultVisual);
+
+	return tabControl;
+}
 
 // FUNCTION: BFME2 0x002C1395 size=240 name=?gogoGadgetListBox@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_ListboxData@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetListBox(GameWindowCreationData *createData, _ListboxData *listboxDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	GameWindow *listbox;
+	_ListboxData *listboxData;
+	bool title = false;
+
+	// Style 0x20 is the scrolling list box.
+	if (!(createData->instance->m_style & 0x20))
+		return NULL;
+
+	listboxData = new _ListboxData;
+	memcpy(listboxData, listboxDataTemplate, sizeof(_ListboxData));
+
+	listbox = winCreate(createData);
+	if (listbox == NULL)
+		return NULL;
+
+	listbox->winSetUserData(listboxData);
+	listbox->winSetOwner(createData->parent);
+
+	// A list title takes a line of the display height.
+	if (createData->instance->getTextLength())
+		title = true;
+
+	// Setting the length allocates the entries, so it starts from zero.
+	int length = listboxData->m_listLength;
+	listboxData->m_listLength = 0;
+	GadgetListBoxSetListLength(listbox, length);
+
+	listboxData->m_clientHeight = createData->height;
+	if (title)
+		listboxData->m_clientHeight -= winFontHeight(createData->instance->getFont());
+
+	listboxData->m_scrollTop = 0;
+	listboxData->m_selectPos = -1;
+	listboxData->m_doubleClickTime = 0;
+	listboxData->m_insertPos = 0;
+	listboxData->m_numEntries = 0;
+	listboxData->m_totalHeight = 0;
+
+	if (listboxData->m_scrollBarRequested)
+		GadgetListboxCreateScrollbar(listbox);
+	GadgetListBoxUpdateColumnWidths(listbox);
+
+	assignDefaultGadgetLook(listbox, defaultFont, defaultVisual);
+
+	return listbox;
+}
 
 // FUNCTION: BFME2 0x002C1485 size=344 name=?gogoGadgetSlider@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUSliderDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetSlider(GameWindowCreationData *createData, _SliderData *sliderData, GameFont *defaultFont, bool defaultVisual)
+{
+	createData->status |= WIN_STATUS_TAB_STOP;
+	GameWindow *slider = winCreate(createData);
+	if (slider == NULL)
+		return slider;
+
+	slider->winSetOwner(createData->parent);
+	WinInstanceData buttonInstance;
+	GameWindowCreationData buttonData;
+	buttonData.parent = slider;
+	buttonData.status = createData->status | WIN_STATUS_ENABLED | WIN_STATUS_DRAGABLE;
+	buttonData.instance = &buttonInstance;
+	buttonInstance.init();
+	buttonData.status &= ~WIN_STATUS_HIDDEN;
+	buttonInstance.m_owner = slider;
+	buttonInstance.m_style = GWS_PUSH_BUTTON;
+	if (createData->instance->m_style & GWS_MOUSE_TRACK)
+		buttonInstance.m_style |= GWS_MOUSE_TRACK;
+
+	unsigned int style = createData->instance->m_style;
+	if (style & GWS_HORZ_SLIDER)
+	{
+		buttonData.y = 0;
+		buttonData.width = HORIZONTAL_SLIDER_THUMB_WIDTH;
+		buttonData.height = HORIZONTAL_SLIDER_THUMB_HEIGHT;
+		gogoGadgetPushButton(&buttonData, NULL, true);
+	}
+	else
+	{
+		buttonData.y = 0;
+		buttonData.width = createData->width;
+		buttonData.height = createData->width + 1;
+		gogoGadgetPushButton(&buttonData, NULL, true);
+	}
+
+	if (sliderData->m_maxVal == sliderData->m_minVal)
+		sliderData->m_maxVal = sliderData->m_minVal + 1;
+
+	if (createData->instance->m_style & GWS_HORZ_SLIDER)
+		sliderData->m_numTicks = (float)(createData->width - HORIZONTAL_SLIDER_THUMB_WIDTH) / (float)(sliderData->m_maxVal - sliderData->m_minVal);
+	else
+		sliderData->m_numTicks = (float)(createData->height - SLIDER_GADGET_SIZE) / (float)(sliderData->m_maxVal - sliderData->m_minVal);
+
+	_SliderData *data = new _SliderData;
+	memcpy(data, sliderData, sizeof(_SliderData));
+	slider->winSetUserData(data);
+	assignDefaultGadgetLook(slider, defaultFont, defaultVisual);
+	return slider;
+}
 
 // FUNCTION: BFME2 0x002C15DD size=76 name=?gogoGadgetProgressBar@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAVGameFont@@_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x002C1629 size=323 name=?getWindowUnderCursor@CursorManagerView@@QAEPAVRva003141BCWindowView@@HH_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::getWindowUnderCursor(int x, int y, bool ignoreEnabled)
+{
+	if (m_mouseCaptor)
+		return m_mouseCaptor->winPointInChild(x, y, ignoreEnabled);
+
+	if (m_grabWindow)
+		return m_grabWindow->winPointInChild(x, y, ignoreEnabled);
+
+	if (m_modalHead && m_modalHead->window)
+		return m_modalHead->window->winPointInChild(x, y, ignoreEnabled);
+
+	GameWindow *window;
+
+	// Windows above the others (0x20) first; 8 is enabled.
+	for (window = m_windowList; window; window = window->m_next)
+	{
+		if ((window->m_status & 0x20) && !(window->m_status & WIN_STATUS_HIDDEN) &&
+			x >= window->m_regionLoX && x <= window->m_regionHiX &&
+			y >= window->m_regionLoY && y <= window->m_regionHiY)
+		{
+			if ((window->m_status & 8) || ignoreEnabled)
+			{
+				window = window->winPointInChild(x, y, ignoreEnabled);
+				break;
+			}
+		}
+	}
+
+	// Then the windows that are neither above, below (0x40) nor hidden.
+	if (window == NULL)
+	{
+		for (window = m_windowList; window; window = window->m_next)
+		{
+			if (!(window->m_status & (0x20 | 0x40 | WIN_STATUS_HIDDEN)) &&
+				x >= window->m_regionLoX && x <= window->m_regionHiX &&
+				y >= window->m_regionLoY && y <= window->m_regionHiY)
+			{
+				if ((window->m_status & 8) || ignoreEnabled)
+				{
+					window = window->winPointInChild(x, y, ignoreEnabled);
+					break;
+				}
+			}
+		}
+	}
+
+	// Then the ones below.
+	if (window == NULL)
+	{
+		for (window = m_windowList; window; window = window->m_next)
+		{
+			if ((window->m_status & 0x40) && !(window->m_status & WIN_STATUS_HIDDEN) &&
+				x >= window->m_regionLoX && x <= window->m_regionHiX &&
+				y >= window->m_regionLoY && y <= window->m_regionHiY)
+			{
+				if ((window->m_status & 8) || ignoreEnabled)
+				{
+					window = window->winPointInChild(x, y, ignoreEnabled);
+					break;
+				}
+			}
+		}
+	}
+
+	if (window)
+	{
+		if (window->m_status & 0x200)	// takes no input
+			window = NULL;
+		else if (ignoreEnabled && !(window->m_status & 8))
+			window = NULL;
+	}
+
+	return window;
+}
 
 // FUNCTION: BFME2 0x002C176C size=11 name=?rva002C176C@@YAIII@Z evidence=?:placeholder
 unsigned int testGrab(unsigned int, unsigned int message)
@@ -692,14 +1227,175 @@ GameWindow *GameWindowManager::gogoMessageBox(int x, int y, int width, int heigh
 }
 
 // FUNCTION: BFME2 0x002C1906 size=195 name=?gogoGadgetPushButton@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetPushButton(GameWindowCreationData *createData, GameFont *defaultFont, bool defaultVisual)
+{
+	// Style bit 1 is the push button.
+	if (!(createData->instance->m_style & 1))
+		return NULL;
+
+	GameWindow *button = TheWindowManager->winCreate(createData);
+	if (button == NULL)
+		return NULL;
+
+	button->winSetOwner(createData->parent);
+	button->winSetUserData(NULL);
+	assignDefaultGadgetLook(button, defaultFont, defaultVisual);
+
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetButtonSetText(button, text);
+
+	return button;
+}
 
 // FUNCTION: BFME2 0x002C19CE size=186 name=?gogoGadgetCheckBox@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetCheckbox(GameWindowCreationData *createData, GameFont *defaultFont, bool defaultVisual)
+{
+	// Style bit 4 is the check box.
+	if (!(createData->instance->m_style & 4))
+		return NULL;
+
+	GameWindow *checkBox = TheWindowManager->winCreate(createData);
+	if (checkBox == NULL)
+		return NULL;
+
+	checkBox->winSetOwner(createData->parent);
+	assignDefaultGadgetLook(checkBox, defaultFont, defaultVisual);
+
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetCheckBoxSetText(checkBox, text);
+
+	return checkBox;
+}
 
 // FUNCTION: BFME2 0x002C1A88 size=224 name=?gogoGadgetRadioButton@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAURadioButtonDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetRadioButton(GameWindowCreationData *createData, _RadioButtonData *radioDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	// Style bit 2 is the radio button.
+	if (!(createData->instance->m_style & 2))
+		return NULL;
+
+	GameWindow *radio = TheWindowManager->winCreate(createData);
+	if (radio == NULL)
+		return NULL;
+
+	_RadioButtonData *radioData = new _RadioButtonData;
+	memcpy(radioData, radioDataTemplate, sizeof(_RadioButtonData));
+	radio->winSetUserData(radioData);
+	radio->winSetOwner(createData->parent);
+	assignDefaultGadgetLook(radio, defaultFont, defaultVisual);
+
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetRadioSetText(radio, text);
+
+	return radio;
+}
 
 // FUNCTION: BFME2 0x002C1B68 size=268 name=?gogoGadgetStaticText@TabWindowManagerView@@QAEPAVGameWindow@@PAVGadgetCreateView@@PAUStaticTextDataView@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetStaticText(GameWindowCreationData *createData, TextData *textData, GameFont *defaultFont, bool defaultVisual)
+{
+	GameWindow *textWin;
+
+	// Static text is never a tab stop (style 0x1000); style 0x80 is static text.
+	createData->instance->m_style &= ~0x1000;
+	if (createData->instance->m_style & 0x80)
+		textWin = winCreate(createData);
+	else
+		return NULL;
+
+	if (textWin != NULL)
+	{
+		textWin->winSetOwner(createData->parent);
+
+		TextData *data = new TextData;
+		memcpy(data, textData, sizeof(TextData));
+
+		// Status 0x40000 centres the wrapped text.
+		data->m_text = TheDisplayStringManager->newDisplayString();
+		data->m_text->setWordWrapCentered((createData->instance->m_status & 0x40000) != 0);
+		textWin->winSetUserData(data);
+
+		assignDefaultGadgetLook(textWin, defaultFont, defaultVisual);
+
+		UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+		if (text.getLength())
+			GadgetStaticTextSetText(textWin, text);
+	}
+
+	return textWin;
+}
 
 // FUNCTION: BFME2 0x002C1C74 size=633 name=?gogoGadgetTextEntry@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_EntryData@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetTextEntry(GameWindowCreationData *createData, _EntryData *entryData, GameFont *defaultFont, bool defaultVisual)
+{
+	if (!(createData->instance->m_style & GWS_ENTRY_FIELD))
+		return NULL;
+
+	GameWindow *entry = winCreate(createData);
+	if (entry == NULL)
+		return NULL;
+
+	entry->winSetOwner(createData->parent);
+	if (entryData->m_text)
+		entryData->m_charPos = entryData->m_text->getTextLength();
+	else
+		entryData->m_charPos = 0;
+	entryData->m_compositionCharPos = 0;
+	entryData->m_receivedUnichar = false;
+	if (entryData->m_maxTextLen >= ENTRY_TEXT_LEN)
+		entryData->m_maxTextLen = ENTRY_TEXT_LEN;
+
+	_EntryData *data = new _EntryData;
+	memcpy(data, entryData, sizeof(_EntryData));
+	data->m_text = TheDisplayStringManager->newDisplayString();
+	data->m_sText = TheDisplayStringManager->newDisplayString();
+	data->m_constructText = TheDisplayStringManager->newDisplayString();
+
+	if (entryData->m_text)
+		data->m_text->setText(entryData->m_text->getText());
+	if (entryData->m_sText)
+		data->m_sText->setText(entryData->m_sText->getText());
+
+	entry->winSetUserData(data);
+	data->m_constructList = NULL;
+	if (OurLanguage == LANGUAGE_ID_KOREAN || OurLanguage == LANGUAGE_ID_JAPANESE)
+	{
+		WinInstanceData boxInstance;
+		_ListboxData listData;
+		boxInstance.init();
+		memset(&listData, 0, sizeof(listData));
+		listData.m_listLength = 128;
+		listData.m_autoScroll = false;
+		listData.m_scrollIfAtEnd = false;
+		listData.m_autoPurge = true;
+		listData.m_scrollBarRequested = true;
+		listData.m_multiSelect = false;
+		listData.m_numColumns = 1;
+		listData.m_columnWidths = NULL;
+		boxInstance.m_style = GWS_SCROLL_LISTBOX | GWS_MOUSE_TRACK;
+
+		GameWindowCreationData boxData;
+		boxData.y = createData->height;
+		boxData.instance = &boxInstance;
+		boxData.status = WIN_STATUS_ONE_LINE | WIN_STATUS_NO_FOCUS | WIN_STATUS_ABOVE | WIN_STATUS_HIDDEN;
+		boxData.width = 110;
+		boxData.height = 119;
+		data->m_constructList = gogoGadgetListBox(&boxData, &listData, NULL, true);
+		if (!data->m_constructList)
+		{
+			winDestroy(entry);
+			return NULL;
+		}
+	}
+
+	assignDefaultGadgetLook(entry, defaultFont, defaultVisual);
+	UnicodeString text = winTextLabelToText(createData->instance->m_textLabelString);
+	if (text.getLength())
+		GadgetTextEntrySetText(entry, text);
+	return entry;
+}
 
 // FUNCTION: BFME2 0x002C1EED size=130 name=?winTextLabelToText@GameWindowManager@@QAE?AVUnicodeString@@VAsciiString@@@Z evidence=N:ledger
 UnicodeString GameWindowManager::winTextLabelToText(AsciiString label)
@@ -918,8 +1614,796 @@ GameWindow *GameWindowManager::gogoMessageBox(Int x, Int y, Int width, Int heigh
 }
 
 // FUNCTION: BFME2 0x002C2AF8 size=999 name=?gogoGadgetComboBox@GameWindowManager@@UAEPAVGameWindow@@PAVGadgetCreateView@@PAU_ComboBoxData@@PAVGameFont@@_N@Z evidence=N:ledger
+GameWindow *GameWindowManager::gogoGadgetComboBox(GameWindowCreationData *createData, _ComboBoxData *comboBoxDataTemplate, GameFont *defaultFont, bool defaultVisual)
+{
+	if (!(createData->instance->m_style & GWS_COMBO_BOX))
+		return NULL;
+
+	GameWindow *comboBox = winCreate(createData);
+	if (comboBox == NULL)
+		return NULL;
+
+	_ComboBoxData *comboBoxData = new _ComboBoxData;
+	memcpy(comboBoxData, comboBoxDataTemplate, sizeof(_ComboBoxData));
+	comboBox->winSetUserData(comboBoxData);
+	comboBox->winSetOwner(createData->parent);
+
+	// These queries are retained from the title layout calculation.
+	createData->instance->getTextLength();
+	WinInstanceData childInstance;
+	comboBox->winGetTextLength();
+	createData->status &= ~(WIN_STATUS_BORDER | WIN_STATUS_HIDDEN);
+	TheWindowManager->winFontHeight(comboBox->winGetFont());
+
+	childInstance.init();
+	childInstance.m_owner = comboBox;
+	childInstance.m_style = GWS_PUSH_BUTTON;
+	if (comboBox->winGetStyle() & GWS_MOUSE_TRACK)
+		childInstance.m_style |= GWS_MOUSE_TRACK;
+
+	GameWindowCreationData buttonData;
+	buttonData.parent = comboBox;
+	buttonData.status = createData->status | WIN_STATUS_ACTIVE | WIN_STATUS_ENABLED;
+	buttonData.width = COMBO_BOX_BUTTON_WIDTH;
+	buttonData.x = createData->width - COMBO_BOX_BUTTON_WIDTH;
+	buttonData.height = createData->height;
+	buttonData.instance = &childInstance;
+	comboBoxData->m_dropDownButton = TheWindowManager->gogoGadgetPushButton(&buttonData, NULL, true);
+	comboBoxData->m_dropDownButton->winSetTooltip(createData->instance->getTooltipText());
+	setTooltipDelay(comboBoxData->m_dropDownButton, getTooltipDelay(comboBox));
+
+	childInstance.init();
+	childInstance.m_owner = comboBox;
+	childInstance.m_style |= GWS_ENTRY_FIELD;
+	childInstance.m_textLabelString = " ";
+	if (comboBox->winGetStyle() & GWS_MOUSE_TRACK)
+		childInstance.m_style |= GWS_MOUSE_TRACK;
+
+	unsigned int entryStatus;
+	if (comboBoxData->m_isEditable)
+		entryStatus = createData->status;
+	else
+	{
+		entryStatus = createData->status | WIN_STATUS_NO_INPUT;
+		comboBoxData->m_field->m_drawTextFromStart = true;
+	}
+
+	GameWindowCreationData entryData;
+	entryData.status = entryStatus;
+	entryData.width = createData->width - COMBO_BOX_BUTTON_WIDTH;
+	entryData.height = createData->height;
+	entryData.parent = comboBox;
+	entryData.instance = &childInstance;
+	comboBoxData->m_editBox = TheWindowManager->gogoGadgetTextEntry(&entryData, comboBoxData->m_field, childInstance.m_font, false);
+	comboBoxData->m_editBox->winSetTooltip(createData->instance->getTooltipText());
+	setTooltipDelay(comboBoxData->m_editBox, getTooltipDelay(comboBox));
+	delete comboBoxData->m_field;
+	comboBoxData->m_field = getTextEntryData(comboBoxData->m_editBox);
+
+	childInstance.init();
+	childInstance.m_owner = comboBox;
+	if (comboBox->winGetStyle() & GWS_MOUSE_TRACK)
+		childInstance.m_style |= GWS_MOUSE_TRACK;
+	childInstance.m_style |= WIN_STATUS_HIDDEN | GWS_SCROLL_LISTBOX;
+	createData->status &= ~WIN_STATUS_IMAGE;
+	unsigned int listStatus = createData->status;
+
+	GameWindowCreationData listData;
+	unsigned int status = listStatus | WIN_STATUS_ABOVE | WIN_STATUS_ONE_LINE;
+	int listWidth = createData->width;
+	listData.width = listWidth;
+	listData.parent = comboBox;
+	listData.status = status;
+	listData.y = createData->height;
+	listData.height = createData->height;
+	listData.instance = &childInstance;
+	comboBoxData->m_listBox = TheWindowManager->gogoGadgetListBox(&listData, comboBoxData->m_listboxData, childInstance.m_font, false);
+	comboBoxData->m_listBox->winHide(true);
+	delete comboBoxData->m_listboxData;
+	comboBoxData->m_listboxData = getListBoxData(comboBoxData->m_listBox);
+	comboBoxData->m_listBox->winSetTooltip(createData->instance->getTooltipText());
+	setTooltipDelay(comboBoxData->m_listBox, getTooltipDelay(comboBox));
+	GadgetListBoxSetAudioFeedback(comboBoxData->m_listBox, true);
+
+	GadgetComboBoxSetIsEditable(comboBox, comboBoxData->m_isEditable);
+	GadgetComboBoxSetMaxChars(comboBox, comboBoxData->m_maxChars);
+	GadgetComboBoxSetMaxDisplay(comboBox, comboBoxData->m_maxDisplay);
+
+	int color = comboBox->winGetEnabledTextColor();
+	int border = comboBox->winGetEnabledTextBorderColor();
+	if (comboBoxData->m_listBox)
+		comboBoxData->m_listBox->winSetEnabledTextColors(color, border);
+	if (comboBoxData->m_editBox)
+		comboBoxData->m_editBox->winSetEnabledTextColors(color, border);
+
+	color = comboBox->winGetDisabledTextColor();
+	border = comboBox->winGetDisabledTextBorderColor();
+	if (comboBoxData->m_listBox)
+		comboBoxData->m_listBox->winSetDisabledTextColors(color, border);
+	if (comboBoxData->m_editBox)
+		comboBoxData->m_editBox->winSetDisabledTextColors(color, border);
+
+	color = comboBox->winGetHiliteTextColor();
+	border = comboBox->winGetHiliteTextBorderColor();
+	if (comboBoxData->m_listBox)
+		comboBoxData->m_listBox->winSetHiliteTextColors(color, border);
+	if (comboBoxData->m_editBox)
+		comboBoxData->m_editBox->winSetHiliteTextColors(color, border);
+
+	comboBoxData->m_dontHide = false;
+	assignDefaultGadgetLook(comboBox, defaultFont, defaultVisual);
+	return comboBox;
+}
 
 // FUNCTION: BFME2 0x002C2EDF size=9094 name=?assignDefaultGadgetLook@GameWindowManager@@UAEXPAVGameWindow@@PAVGameFont@@_N@Z evidence=N:ledger
+static inline void GadgetButtonSetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
+static inline void GadgetButtonSetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
+static inline void GadgetButtonSetDisabledSelectedBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 1, color ); }
+static inline void GadgetButtonSetDisabledSelectedColor( GameWindow *g, int color ) { g->winSetDisabledColor( 1, color ); }
+static inline void GadgetButtonSetEnabledBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 0, color ); }
+static inline void GadgetButtonSetEnabledColor_( GameWindow *g, int color ) { g->winSetEnabledColor( 0, color ); }
+static inline void GadgetButtonSetEnabledSelectedBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 1, color ); }
+static inline void GadgetButtonSetEnabledSelectedColor( GameWindow *g, int color ) { g->winSetEnabledColor( 1, color ); }
+static inline void GadgetButtonSetHiliteBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 0, color ); }
+static inline void GadgetButtonSetHiliteColor( GameWindow *g, int color ) { g->winSetHiliteColor( 0, color ); }
+static inline void GadgetButtonSetHiliteSelectedBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 1, color ); }
+static inline void GadgetButtonSetHiliteSelectedColor( GameWindow *g, int color ) { g->winSetHiliteColor( 1, color ); }
+static inline void GadgetCheckBoxSetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
+static inline void GadgetCheckBoxSetDisabledCheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 2, color ); }
+static inline void GadgetCheckBoxSetDisabledCheckedBoxColor( GameWindow *g, int color ) { g->winSetDisabledColor( 2, color ); }
+static inline void GadgetCheckBoxSetDisabledCheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 2, image ); }
+static inline void GadgetCheckBoxSetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
+static inline void GadgetCheckBoxSetDisabledImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetCheckBoxSetDisabledUncheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 1, color ); }
+static inline void GadgetCheckBoxSetDisabledUncheckedBoxColor( GameWindow *g, int color ) { g->winSetDisabledColor( 1, color ); }
+static inline void GadgetCheckBoxSetDisabledUncheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetCheckBoxSetEnabledBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 0, color ); }
+static inline void GadgetCheckBoxSetEnabledCheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 2, color ); }
+static inline void GadgetCheckBoxSetEnabledCheckedBoxColor( GameWindow *g, int color ) { g->winSetEnabledColor( 2, color ); }
+static inline void GadgetCheckBoxSetEnabledCheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 2, image ); }
+static inline void GadgetCheckBoxSetEnabledColor( GameWindow *g, int color ) { g->winSetEnabledColor( 0, color ); }
+static inline void GadgetCheckBoxSetEnabledImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetCheckBoxSetEnabledUncheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 1, color ); }
+static inline void GadgetCheckBoxSetEnabledUncheckedBoxColor( GameWindow *g, int color ) { g->winSetEnabledColor( 1, color ); }
+static inline void GadgetCheckBoxSetEnabledUncheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetCheckBoxSetHiliteBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 0, color ); }
+static inline void GadgetCheckBoxSetHiliteCheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 2, color ); }
+static inline void GadgetCheckBoxSetHiliteCheckedBoxColor( GameWindow *g, int color ) { g->winSetHiliteColor( 2, color ); }
+static inline void GadgetCheckBoxSetHiliteCheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 2, image ); }
+static inline void GadgetCheckBoxSetHiliteColor( GameWindow *g, int color ) { g->winSetHiliteColor( 0, color ); }
+static inline void GadgetCheckBoxSetHiliteImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetCheckBoxSetHiliteUncheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 1, color ); }
+static inline void GadgetCheckBoxSetHiliteUncheckedBoxColor( GameWindow *g, int color ) { g->winSetHiliteColor( 1, color ); }
+static inline void GadgetCheckBoxSetHiliteUncheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetComboBoxSetDisabledImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetComboBoxSetDisabledSelectedItemImageCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 3, image ); }
+static inline void GadgetComboBoxSetDisabledSelectedItemImageLeft( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetComboBoxSetDisabledSelectedItemImageRight( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 2, image ); }
+static inline void GadgetComboBoxSetDisabledSelectedItemImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 4, image ); }
+static inline void GadgetComboBoxSetEnabledImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetComboBoxSetEnabledSelectedItemImageCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 3, image ); }
+static inline void GadgetComboBoxSetEnabledSelectedItemImageLeft( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetComboBoxSetEnabledSelectedItemImageRight( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 2, image ); }
+static inline void GadgetComboBoxSetEnabledSelectedItemImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 4, image ); }
+static inline void GadgetComboBoxSetHiliteImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetComboBoxSetHiliteSelectedItemImageCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 3, image ); }
+static inline void GadgetComboBoxSetHiliteSelectedItemImageLeft( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetComboBoxSetHiliteSelectedItemImageRight( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 2, image ); }
+static inline void GadgetComboBoxSetHiliteSelectedItemImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 4, image ); }
+static inline void GadgetListBoxSetDisabledImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetListBoxSetDisabledSelectedItemImageCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 3, image ); }
+static inline void GadgetListBoxSetDisabledSelectedItemImageLeft( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetListBoxSetDisabledSelectedItemImageRight( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 2, image ); }
+static inline void GadgetListBoxSetDisabledSelectedItemImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 4, image ); }
+static inline void GadgetListBoxSetEnabledImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetListBoxSetEnabledSelectedItemImageCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 3, image ); }
+static inline void GadgetListBoxSetEnabledSelectedItemImageLeft( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetListBoxSetEnabledSelectedItemImageRight( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 2, image ); }
+static inline void GadgetListBoxSetEnabledSelectedItemImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 4, image ); }
+static inline void GadgetListBoxSetHiliteImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetListBoxSetHiliteSelectedItemImageCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 3, image ); }
+static inline void GadgetListBoxSetHiliteSelectedItemImageLeft( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetListBoxSetHiliteSelectedItemImageRight( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 2, image ); }
+static inline void GadgetListBoxSetHiliteSelectedItemImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 4, image ); }
+static inline void GadgetProgressBarSetDisabledBarBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 4, color ); }
+static inline void GadgetProgressBarSetDisabledBarColor( GameWindow *g, int color ) { g->winSetDisabledColor( 4, color ); }
+static inline void GadgetProgressBarSetDisabledBarImageCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 6, image ); }
+static inline void GadgetProgressBarSetDisabledBarImageLeft( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 4, image ); }
+static inline void GadgetProgressBarSetDisabledBarImageRight( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 5, image ); }
+static inline void GadgetProgressBarSetDisabledBarImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 7, image ); }
+static inline void GadgetProgressBarSetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
+static inline void GadgetProgressBarSetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
+static inline void GadgetProgressBarSetDisabledImageCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 2, image ); }
+static inline void GadgetProgressBarSetDisabledImageLeft( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetProgressBarSetDisabledImageRight( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetProgressBarSetDisabledImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 3, image ); }
+static inline void GadgetProgressBarSetEnabledBarBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 4, color ); }
+static inline void GadgetProgressBarSetEnabledBarColor( GameWindow *g, int color ) { g->winSetEnabledColor( 4, color ); }
+static inline void GadgetProgressBarSetEnabledBarImageCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 6, image ); }
+static inline void GadgetProgressBarSetEnabledBarImageLeft( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 4, image ); }
+static inline void GadgetProgressBarSetEnabledBarImageRight( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 5, image ); }
+static inline void GadgetProgressBarSetEnabledBarImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 7, image ); }
+static inline void GadgetProgressBarSetEnabledBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 0, color ); }
+static inline void GadgetProgressBarSetEnabledColor( GameWindow *g, int color ) { g->winSetEnabledColor( 0, color ); }
+static inline void GadgetProgressBarSetEnabledImageCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 2, image ); }
+static inline void GadgetProgressBarSetEnabledImageLeft( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetProgressBarSetEnabledImageRight( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetProgressBarSetEnabledImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 3, image ); }
+static inline void GadgetProgressBarSetHiliteBarBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 4, color ); }
+static inline void GadgetProgressBarSetHiliteBarColor( GameWindow *g, int color ) { g->winSetHiliteColor( 4, color ); }
+static inline void GadgetProgressBarSetHiliteBarImageCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 6, image ); }
+static inline void GadgetProgressBarSetHiliteBarImageLeft( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 4, image ); }
+static inline void GadgetProgressBarSetHiliteBarImageRight( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 5, image ); }
+static inline void GadgetProgressBarSetHiliteBarImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 7, image ); }
+static inline void GadgetProgressBarSetHiliteBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 0, color ); }
+static inline void GadgetProgressBarSetHiliteColor( GameWindow *g, int color ) { g->winSetHiliteColor( 0, color ); }
+static inline void GadgetProgressBarSetHiliteImageCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 2, image ); }
+static inline void GadgetProgressBarSetHiliteImageLeft( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetProgressBarSetHiliteImageRight( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetProgressBarSetHiliteImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 3, image ); }
+static inline void GadgetRadioSetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
+static inline void GadgetRadioSetDisabledCheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 2, color ); }
+static inline void GadgetRadioSetDisabledCheckedBoxColor( GameWindow *g, int color ) { g->winSetDisabledColor( 2, color ); }
+static inline void GadgetRadioSetDisabledCheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 2, image ); }
+static inline void GadgetRadioSetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
+static inline void GadgetRadioSetDisabledImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetRadioSetDisabledUncheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 1, color ); }
+static inline void GadgetRadioSetDisabledUncheckedBoxColor( GameWindow *g, int color ) { g->winSetDisabledColor( 1, color ); }
+static inline void GadgetRadioSetDisabledUncheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetRadioSetEnabledBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 0, color ); }
+static inline void GadgetRadioSetEnabledCheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 2, color ); }
+static inline void GadgetRadioSetEnabledCheckedBoxColor( GameWindow *g, int color ) { g->winSetEnabledColor( 2, color ); }
+static inline void GadgetRadioSetEnabledCheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 2, image ); }
+static inline void GadgetRadioSetEnabledColor( GameWindow *g, int color ) { g->winSetEnabledColor( 0, color ); }
+static inline void GadgetRadioSetEnabledImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetRadioSetEnabledUncheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 1, color ); }
+static inline void GadgetRadioSetEnabledUncheckedBoxColor( GameWindow *g, int color ) { g->winSetEnabledColor( 1, color ); }
+static inline void GadgetRadioSetEnabledUncheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetRadioSetHiliteBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 0, color ); }
+static inline void GadgetRadioSetHiliteCheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 2, color ); }
+static inline void GadgetRadioSetHiliteCheckedBoxColor( GameWindow *g, int color ) { g->winSetHiliteColor( 2, color ); }
+static inline void GadgetRadioSetHiliteCheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 2, image ); }
+static inline void GadgetRadioSetHiliteColor( GameWindow *g, int color ) { g->winSetHiliteColor( 0, color ); }
+static inline void GadgetRadioSetHiliteImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetRadioSetHiliteUncheckedBoxBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 1, color ); }
+static inline void GadgetRadioSetHiliteUncheckedBoxColor( GameWindow *g, int color ) { g->winSetHiliteColor( 1, color ); }
+static inline void GadgetRadioSetHiliteUncheckedBoxImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetSliderSetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
+static inline void GadgetSliderSetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
+static inline void GadgetSliderSetDisabledImageBottom( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetSliderSetDisabledImageCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 2, image ); }
+static inline void GadgetSliderSetDisabledImageLeft( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetSliderSetDisabledImageRight( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetSliderSetDisabledImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 3, image ); }
+static inline void GadgetSliderSetDisabledImageTop( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetSliderSetEnabledBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 0, color ); }
+static inline void GadgetSliderSetEnabledColor( GameWindow *g, int color ) { g->winSetEnabledColor( 0, color ); }
+static inline void GadgetSliderSetEnabledImageBottom( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetSliderSetEnabledImageCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 2, image ); }
+static inline void GadgetSliderSetEnabledImageLeft( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetSliderSetEnabledImageRight( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetSliderSetEnabledImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 3, image ); }
+static inline void GadgetSliderSetEnabledImageTop( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetSliderSetHiliteBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 0, color ); }
+static inline void GadgetSliderSetHiliteColor( GameWindow *g, int color ) { g->winSetHiliteColor( 0, color ); }
+static inline void GadgetSliderSetHiliteImageBottom( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetSliderSetHiliteImageCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 2, image ); }
+static inline void GadgetSliderSetHiliteImageLeft( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetSliderSetHiliteImageRight( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetSliderSetHiliteImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 3, image ); }
+static inline void GadgetSliderSetHiliteImageTop( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetStaticTextSetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
+static inline void GadgetStaticTextSetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
+static inline void GadgetStaticTextSetDisabledImage( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetStaticTextSetEnabledBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 0, color ); }
+static inline void GadgetStaticTextSetEnabledColor( GameWindow *g, int color ) { g->winSetEnabledColor( 0, color ); }
+static inline void GadgetStaticTextSetEnabledImage( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetStaticTextSetHiliteBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 0, color ); }
+static inline void GadgetStaticTextSetHiliteColor( GameWindow *g, int color ) { g->winSetHiliteColor( 0, color ); }
+static inline void GadgetStaticTextSetHiliteImage( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetTextEntrySetDisabledBorderColor( GameWindow *g, int color ) { g->winSetDisabledBorderColor( 0, color ); }
+static inline void GadgetTextEntrySetDisabledColor( GameWindow *g, int color ) { g->winSetDisabledColor( 0, color ); }
+static inline void GadgetTextEntrySetDisabledImageCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 2, image ); }
+static inline void GadgetTextEntrySetDisabledImageLeft( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 0, image ); }
+static inline void GadgetTextEntrySetDisabledImageRight( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 1, image ); }
+static inline void GadgetTextEntrySetDisabledImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetDisabledImage( 3, image ); }
+static inline void GadgetTextEntrySetEnabledBorderColor( GameWindow *g, int color ) { g->winSetEnabledBorderColor( 0, color ); }
+static inline void GadgetTextEntrySetEnabledColor( GameWindow *g, int color ) { g->winSetEnabledColor( 0, color ); }
+static inline void GadgetTextEntrySetEnabledImageCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 2, image ); }
+static inline void GadgetTextEntrySetEnabledImageLeft( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 0, image ); }
+static inline void GadgetTextEntrySetEnabledImageRight( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 1, image ); }
+static inline void GadgetTextEntrySetEnabledImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetEnabledImage( 3, image ); }
+static inline void GadgetTextEntrySetHiliteBorderColor( GameWindow *g, int color ) { g->winSetHiliteBorderColor( 0, color ); }
+static inline void GadgetTextEntrySetHiliteColor( GameWindow *g, int color ) { g->winSetHiliteColor( 0, color ); }
+static inline void GadgetTextEntrySetHiliteImageCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 2, image ); }
+static inline void GadgetTextEntrySetHiliteImageLeft( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 0, image ); }
+static inline void GadgetTextEntrySetHiliteImageRight( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 1, image ); }
+static inline void GadgetTextEntrySetHiliteImageSmallCenter( GameWindow *g, const Image *image ) { g->winSetHiliteImage( 3, image ); }
+
+void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget, GameFont *defaultFont,
+															 bool assignVisual )
+{
+	UnsignedByte alpha = 255;
+	static int red = TheWindowManager->winMakeColor( 255, 0, 0, alpha );
+	static int darkRed = TheWindowManager->winMakeColor( 128, 0, 0, alpha );
+	static int lightRed = TheWindowManager->winMakeColor( 255, 128, 128, alpha );
+	static int green = TheWindowManager->winMakeColor( 0, 255, 0, alpha );
+	static int darkGreen = TheWindowManager->winMakeColor( 0, 128, 0, alpha );
+	static int lightGreen = TheWindowManager->winMakeColor( 128, 255, 128, alpha );
+	static int blue = TheWindowManager->winMakeColor( 0, 0, 255, alpha );
+	static int darkBlue = TheWindowManager->winMakeColor( 0, 0, 128, alpha );
+	static int lightBlue = TheWindowManager->winMakeColor( 128, 128, 255, alpha );
+	static int purple = TheWindowManager->winMakeColor( 255, 0, 255, alpha );
+	static int darkPurple = TheWindowManager->winMakeColor( 128, 0, 128, alpha );
+	static int lightPurple = TheWindowManager->winMakeColor( 255, 128, 255, alpha );
+	static int yellow = TheWindowManager->winMakeColor( 255, 255, 0, alpha );
+	static int darkYellow = TheWindowManager->winMakeColor( 128, 128, 0, alpha );
+	static int lightYellow = TheWindowManager->winMakeColor( 255, 255, 128, alpha );
+	static int cyan = TheWindowManager->winMakeColor( 0, 255, 255, alpha );
+	static int darkCyan = TheWindowManager->winMakeColor( 64, 128, 128, alpha );
+	static int lightCyan = TheWindowManager->winMakeColor( 128, 255, 255, alpha );
+	static int gray = TheWindowManager->winMakeColor( 128, 128, 128, alpha );
+	static int darkGray = TheWindowManager->winMakeColor( 64, 64, 64, alpha );
+	static int lightGray = TheWindowManager->winMakeColor( 192, 192, 192, alpha );
+	static int black = TheWindowManager->winMakeColor( 0, 0, 0, alpha );
+	static int white = TheWindowManager->winMakeColor( 254, 254, 254, alpha );
+	static int enabledText = white;
+	static int enabledTextBorder = darkGray;
+	static int disabledText = darkGray;
+	static int disabledTextBorder = black;
+	static int hiliteText = lightBlue;
+	static int hiliteTextBorder = blue;
+	static int imeCompositeText = TheWindowManager->winMakeColor( 255, 255, 255, alpha );
+	static int imeCompositeTextBorder = TheWindowManager->winMakeColor( 205, 136, 60, alpha );
+	WinInstanceData *instData;
+	
+	// sanity
+	if( gadget == NULL )
+		return;
+	
+	// get the instance data
+	instData = gadget->winGetInstanceData();
+	
+	// set the default font
+	if( defaultFont )
+		gadget->winSetFont( defaultFont );
+	else
+	{
+		if( TheGlobalLanguageData && !TheGlobalLanguageData->m_defaultWindowFont.name.isEmpty() )
+			gadget->winSetFont( TheWindowManager->winFindFont(
+				TheGlobalLanguageData->m_defaultWindowFont.name,
+				TheGlobalLanguageData->m_defaultWindowFont.size,
+				TheGlobalLanguageData->m_defaultWindowFont.bold ) );
+		else
+			gadget->winSetFont( TheWindowManager->winFindFont( AsciiString( "Times New Roman" ), 14, FALSE ) );
+	}
+	
+	gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+	
+	// if we don't want to assign the default look, get out of here
+	if( assignVisual == FALSE )
+		return;
+	
+	if( instData->m_style & GWS_PUSH_BUTTON )
+	{
+		GadgetButtonSetEnabledImage_Rva002C0433( gadget, winFindImage( "PushButtonEnabled" ) );
+		GadgetButtonSetEnabledColor_( gadget, red );
+		GadgetButtonSetEnabledBorderColor( gadget, lightRed );
+		GadgetButtonSetEnabledImage123_Rva002C045D( gadget, winFindImage( "PushButtonEnabledSelected" ) );
+		GadgetButtonSetEnabledSelectedColor( gadget, yellow );
+		GadgetButtonSetEnabledSelectedBorderColor( gadget, white );
+		GadgetButtonSetDisabledImage_Rva002C0487( gadget, winFindImage( "PushButtonDisabled" ) );
+		GadgetButtonSetDisabledColor( gadget, gray );
+		GadgetButtonSetDisabledBorderColor( gadget, lightGray );
+		GadgetButtonSetDisabledImage123_Rva002C04B1( gadget, winFindImage( "PushButtonDisabledSelected" ) );
+		GadgetButtonSetDisabledSelectedColor( gadget, lightGray );
+		GadgetButtonSetDisabledSelectedBorderColor( gadget, gray );
+		GadgetButtonSetHiliteImage_Rva002C04DB( gadget, winFindImage( "PushButtonHilite" ) );
+		GadgetButtonSetHiliteColor( gadget, green );
+		GadgetButtonSetHiliteBorderColor( gadget, darkGreen );
+		GadgetButtonSetHiliteImage123_Rva002C0505( gadget, winFindImage( "PushButtonHiliteSelected" ) );
+		GadgetButtonSetHiliteSelectedColor( gadget, yellow );
+		GadgetButtonSetHiliteSelectedBorderColor( gadget, white );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+	}
+	else if( instData->m_style & GWS_CHECK_BOX )
+	{
+		GadgetCheckBoxSetEnabledImage( gadget, winFindImage( "CheckBoxEnabled" ) );
+		GadgetCheckBoxSetEnabledColor( gadget, red );
+		GadgetCheckBoxSetEnabledBorderColor( gadget, lightRed );
+		GadgetCheckBoxSetEnabledUncheckedBoxImage( gadget, winFindImage( "CheckBoxEnabledBoxUnselected" ) );
+		GadgetCheckBoxSetEnabledUncheckedBoxColor( gadget, 0xFFFFFF );
+		GadgetCheckBoxSetEnabledUncheckedBoxBorderColor( gadget, lightBlue );
+		GadgetCheckBoxSetEnabledCheckedBoxImage( gadget, winFindImage( "CheckBoxEnabledBoxSelected" ) );
+		GadgetCheckBoxSetEnabledCheckedBoxColor( gadget, blue );
+		GadgetCheckBoxSetEnabledCheckedBoxBorderColor( gadget, lightBlue );
+		GadgetCheckBoxSetDisabledImage( gadget, winFindImage( "CheckBoxDisabled" ) );
+		GadgetCheckBoxSetDisabledColor( gadget, gray );
+		GadgetCheckBoxSetDisabledBorderColor( gadget, lightGray );
+		GadgetCheckBoxSetDisabledUncheckedBoxImage( gadget, winFindImage( "CheckBoxDisabledBoxUnselected" ) );
+		GadgetCheckBoxSetDisabledUncheckedBoxColor( gadget, 0xFFFFFF );
+		GadgetCheckBoxSetDisabledUncheckedBoxBorderColor( gadget, lightGray );
+		GadgetCheckBoxSetDisabledCheckedBoxImage( gadget, winFindImage( "CheckBoxDisabledBoxSelected" ) );
+		GadgetCheckBoxSetDisabledCheckedBoxColor( gadget, darkGray );
+		GadgetCheckBoxSetDisabledCheckedBoxBorderColor( gadget, white );
+		GadgetCheckBoxSetHiliteImage( gadget, winFindImage( "CheckBoxHilite" ) );
+		GadgetCheckBoxSetHiliteColor( gadget, green );
+		GadgetCheckBoxSetHiliteBorderColor( gadget, lightGreen );
+		GadgetCheckBoxSetHiliteUncheckedBoxImage( gadget, winFindImage( "CheckBoxHiliteBoxUnselected" ) );
+		GadgetCheckBoxSetHiliteUncheckedBoxColor( gadget, 0xFFFFFF );
+		GadgetCheckBoxSetHiliteUncheckedBoxBorderColor( gadget, lightBlue );
+		GadgetCheckBoxSetHiliteCheckedBoxImage( gadget, winFindImage( "CheckBoxHiliteBoxSelected" ) );
+		GadgetCheckBoxSetHiliteCheckedBoxColor( gadget, yellow );
+		GadgetCheckBoxSetHiliteCheckedBoxBorderColor( gadget, white );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+	}
+	else if( instData->m_style & GWS_RADIO_BUTTON )
+	{
+		GadgetRadioSetEnabledImage( gadget, winFindImage( "RadioButtonEnabled" ) );
+		GadgetRadioSetEnabledColor( gadget, red );
+		GadgetRadioSetEnabledBorderColor( gadget, lightRed );
+		GadgetRadioSetEnabledUncheckedBoxImage( gadget, winFindImage( "RadioButtonEnabledBoxUnselected" ) );
+		GadgetRadioSetEnabledUncheckedBoxColor( gadget, darkRed );
+		GadgetRadioSetEnabledUncheckedBoxBorderColor( gadget, black );
+		GadgetRadioSetEnabledCheckedBoxImage( gadget, winFindImage( "RadioButtonEnabledBoxSelected" ) );
+		GadgetRadioSetEnabledCheckedBoxColor( gadget, blue );
+		GadgetRadioSetEnabledCheckedBoxBorderColor( gadget, lightBlue );
+		GadgetRadioSetDisabledImage( gadget, winFindImage( "RadioButtonDisabled" ) );
+		GadgetRadioSetDisabledColor( gadget, gray );
+		GadgetRadioSetDisabledBorderColor( gadget, lightGray );
+		GadgetRadioSetDisabledUncheckedBoxImage( gadget, winFindImage( "RadioButtonDisabledBoxUnselected" ) );
+		GadgetRadioSetDisabledUncheckedBoxColor( gadget, gray );
+		GadgetRadioSetDisabledUncheckedBoxBorderColor( gadget, lightGray );
+		GadgetRadioSetDisabledCheckedBoxImage( gadget, winFindImage( "RadioButtonDisabledBoxSelected" ) );
+		GadgetRadioSetDisabledCheckedBoxColor( gadget, darkGray );
+		GadgetRadioSetDisabledCheckedBoxBorderColor( gadget, white );
+		GadgetRadioSetHiliteImage( gadget, winFindImage( "RadioButtonHilite" ) );
+		GadgetRadioSetHiliteColor( gadget, green );
+		GadgetRadioSetHiliteBorderColor( gadget, lightGreen );
+		GadgetRadioSetHiliteUncheckedBoxImage( gadget, winFindImage( "RadioButtonHiliteBoxUnselected" ) );
+		GadgetRadioSetHiliteUncheckedBoxColor( gadget, darkGreen );
+		GadgetRadioSetHiliteUncheckedBoxBorderColor( gadget, lightGreen );
+		GadgetRadioSetHiliteCheckedBoxImage( gadget, winFindImage( "RadioButtonHiliteBoxSelected" ) );
+		GadgetRadioSetHiliteCheckedBoxColor( gadget, yellow );
+		GadgetRadioSetHiliteCheckedBoxBorderColor( gadget, white );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+	}
+	else if( instData->m_style & GWS_HORZ_SLIDER )
+	{
+		GadgetSliderSetEnabledImageLeft( gadget, winFindImage( "HSliderEnabledLeftEnd" ) );
+		GadgetSliderSetEnabledImageRight( gadget, winFindImage( "HSliderEnabledRightEnd" ) );
+		GadgetSliderSetEnabledImageCenter( gadget, winFindImage( "HSliderEnabledRepeatingCenter" ) );
+		GadgetSliderSetEnabledImageSmallCenter( gadget, winFindImage( "HSliderEnabledSmallRepeatingCenter" ) );
+		GadgetSliderSetEnabledColor( gadget, red );
+		GadgetSliderSetEnabledBorderColor( gadget, lightRed );
+		GadgetSliderSetDisabledImageLeft( gadget, winFindImage( "HSliderDisabledLeftEnd" ) );
+		GadgetSliderSetDisabledImageRight( gadget, winFindImage( "HSliderDisabledRightEnd" ) );
+		GadgetSliderSetDisabledImageCenter( gadget, winFindImage( "HSliderDisabledRepeatingCenter" ) );
+		GadgetSliderSetDisabledImageSmallCenter( gadget, winFindImage( "HSliderDisabledSmallRepeatingCenter" ) );
+		GadgetSliderSetDisabledColor( gadget, red );
+		GadgetSliderSetDisabledBorderColor( gadget, lightRed );
+		GadgetSliderSetHiliteImageLeft( gadget, winFindImage( "HSliderHiliteLeftEnd" ) );
+		GadgetSliderSetHiliteImageRight( gadget, winFindImage( "HSliderHiliteRightEnd" ) );
+		GadgetSliderSetHiliteImageCenter( gadget, winFindImage( "HSliderHiliteRepeatingCenter" ) );
+		GadgetSliderSetHiliteImageSmallCenter( gadget, winFindImage( "HSliderHiliteSmallRepeatingCenter" ) );
+		GadgetSliderSetHiliteColor( gadget, red );
+		GadgetSliderSetHiliteBorderColor( gadget, lightRed );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+		GadgetSliderSetEnabledThumbImage( gadget, winFindImage( "HSliderThumbEnabled" ) );
+		GadgetSliderSetEnabledThumbColor( gadget, gadget->m_instData.m_enabledDrawData[0].color );
+		GadgetSliderSetEnabledThumbBorderColor( gadget, gadget->m_instData.m_enabledDrawData[0].borderColor );
+		GadgetSliderSetEnabledSelectedThumbImage( gadget, winFindImage( "HSliderThumbEnabled" ) );
+		GadgetSliderSetEnabledSelectedThumbColor( gadget, gadget->m_instData.m_enabledDrawData[0].borderColor );
+		GadgetSliderSetEnabledSelectedThumbBorderColor( gadget, gadget->m_instData.m_enabledDrawData[0].color );
+		GadgetSliderSetDisabledThumbImage( gadget, winFindImage( "HSliderThumbDisabled" ) );
+		GadgetSliderSetDisabledThumbColor( gadget, gadget->m_instData.m_disabledDrawData[0].color );
+		GadgetSliderSetDisabledThumbBorderColor( gadget, gadget->m_instData.m_disabledDrawData[0].borderColor );
+		GadgetSliderSetDisabledSelectedThumbImage( gadget, winFindImage( "HSliderThumbDisabled" ) );
+		GadgetSliderSetDisabledSelectedThumbColor( gadget, gadget->m_instData.m_disabledDrawData[0].borderColor );
+		GadgetSliderSetDisabledSelectedThumbBorderColor( gadget, gadget->m_instData.m_disabledDrawData[0].color );
+		GadgetSliderSetHiliteThumbImage( gadget, winFindImage( "HSliderThumbHilite" ) );
+		GadgetSliderSetHiliteThumbColor( gadget, gadget->m_instData.m_hiliteDrawData[0].color );
+		GadgetSliderSetHiliteThumbBorderColor( gadget, gadget->m_instData.m_hiliteDrawData[0].borderColor );
+		GadgetSliderSetHiliteSelectedThumbImage( gadget, winFindImage( "HSliderThumbHiliteSelected" ) );
+		GadgetSliderSetHiliteSelectedThumbColor( gadget, gadget->m_instData.m_hiliteDrawData[0].borderColor );
+		GadgetSliderSetHiliteSelectedThumbBorderColor( gadget, gadget->m_instData.m_hiliteDrawData[0].color );
+	}
+	else if( instData->m_style & GWS_VERT_SLIDER )
+	{
+		GadgetSliderSetEnabledImageTop( gadget, winFindImage( "VSliderEnabledTopEnd" ) );
+		GadgetSliderSetEnabledImageBottom( gadget, winFindImage( "VSliderEnabledBottomEnd" ) );
+		GadgetSliderSetEnabledImageCenter( gadget, winFindImage( "VSliderEnabledRepeatingCenter" ) );
+		GadgetSliderSetEnabledImageSmallCenter( gadget, winFindImage( "VSliderEnabledSmallRepeatingCenter" ) );
+		GadgetSliderSetEnabledColor( gadget, red );
+		GadgetSliderSetEnabledBorderColor( gadget, lightRed );
+		GadgetSliderSetDisabledImageTop( gadget, winFindImage( "VSliderDisabledTopEnd" ) );
+		GadgetSliderSetDisabledImageBottom( gadget, winFindImage( "VSliderDisabledBottomEnd" ) );
+		GadgetSliderSetDisabledImageCenter( gadget, winFindImage( "VSliderDisabledRepeatingCenter" ) );
+		GadgetSliderSetDisabledImageSmallCenter( gadget, winFindImage( "VSliderDisabledSmallRepeatingCenter" ) );
+		GadgetSliderSetDisabledColor( gadget, red );
+		GadgetSliderSetDisabledBorderColor( gadget, lightRed );
+		GadgetSliderSetHiliteImageTop( gadget, winFindImage( "VSliderHiliteTopEnd" ) );
+		GadgetSliderSetHiliteImageBottom( gadget, winFindImage( "VSliderHiliteBottomEnd" ) );
+		GadgetSliderSetHiliteImageCenter( gadget, winFindImage( "VSliderHiliteRepeatingCenter" ) );
+		GadgetSliderSetHiliteImageSmallCenter( gadget, winFindImage( "VSliderHiliteSmallRepeatingCenter" ) );
+		GadgetSliderSetHiliteColor( gadget, red );
+		GadgetSliderSetHiliteBorderColor( gadget, lightRed );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+		GadgetSliderSetEnabledThumbImage( gadget, winFindImage( "VSliderThumbEnabled" ) );
+		GadgetSliderSetEnabledThumbColor( gadget, gadget->m_instData.m_enabledDrawData[0].color );
+		GadgetSliderSetEnabledThumbBorderColor( gadget, gadget->m_instData.m_enabledDrawData[0].borderColor );
+		GadgetSliderSetEnabledSelectedThumbImage( gadget, winFindImage( "VSliderThumbEnabled" ) );
+		GadgetSliderSetEnabledSelectedThumbColor( gadget, gadget->m_instData.m_enabledDrawData[0].borderColor );
+		GadgetSliderSetEnabledSelectedThumbBorderColor( gadget, gadget->m_instData.m_enabledDrawData[0].color );
+		GadgetSliderSetDisabledThumbImage( gadget, winFindImage( "VSliderThumbDisabled" ) );
+		GadgetSliderSetDisabledThumbColor( gadget, gadget->m_instData.m_disabledDrawData[0].color );
+		GadgetSliderSetDisabledThumbBorderColor( gadget, gadget->m_instData.m_disabledDrawData[0].borderColor );
+		GadgetSliderSetDisabledSelectedThumbImage( gadget, winFindImage( "VSliderThumbDisabled" ) );
+		GadgetSliderSetDisabledSelectedThumbColor( gadget, gadget->m_instData.m_disabledDrawData[0].borderColor );
+		GadgetSliderSetDisabledSelectedThumbBorderColor( gadget, gadget->m_instData.m_disabledDrawData[0].color );
+		GadgetSliderSetHiliteThumbImage( gadget, winFindImage( "VSliderThumbHilite" ) );
+		GadgetSliderSetHiliteThumbColor( gadget, gadget->m_instData.m_hiliteDrawData[0].color );
+		GadgetSliderSetHiliteThumbBorderColor( gadget, gadget->m_instData.m_hiliteDrawData[0].borderColor );
+		GadgetSliderSetHiliteSelectedThumbImage( gadget, winFindImage( "VSliderThumbHiliteSelected" ) );
+		GadgetSliderSetHiliteSelectedThumbColor( gadget, gadget->m_instData.m_hiliteDrawData[0].borderColor );
+		GadgetSliderSetHiliteSelectedThumbBorderColor( gadget, gadget->m_instData.m_hiliteDrawData[0].color );
+	}
+	else if( instData->m_style & GWS_SCROLL_LISTBOX )
+	{
+		GadgetListBoxData *listboxData = getListBoxData( gadget );
+		GadgetListBoxSetColors( gadget, red, lightRed, yellow, white, gray, lightGray, lightGray, white, green, darkGreen, white, darkGreen );
+		GadgetListBoxSetEnabledImage( gadget, winFindImage( "ListBoxEnabled" ) );
+		GadgetListBoxSetEnabledSelectedItemImageLeft( gadget, winFindImage( "ListBoxEnabledSelectedItemLeftEnd" ) );
+		GadgetListBoxSetEnabledSelectedItemImageRight( gadget, winFindImage( "ListBoxEnabledSelectedItemRightEnd" ) );
+		GadgetListBoxSetEnabledSelectedItemImageCenter( gadget, winFindImage( "ListBoxEnabledSelectedItemRepeatingCenter" ) );
+		GadgetListBoxSetEnabledSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxEnabledSelectedItemSmallRepeatingCenter" ) );
+		GadgetListBoxSetDisabledImage( gadget, winFindImage( "ListBoxDisabled" ) );
+		GadgetListBoxSetDisabledSelectedItemImageLeft( gadget, winFindImage( "ListBoxDisabledSelectedItemLeftEnd" ) );
+		GadgetListBoxSetDisabledSelectedItemImageRight( gadget, winFindImage( "ListBoxDisabledSelectedItemRightEnd" ) );
+		GadgetListBoxSetDisabledSelectedItemImageCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemRepeatingCenter" ) );
+		GadgetListBoxSetDisabledSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemSmallRepeatingCenter" ) );
+		GadgetListBoxSetHiliteImage( gadget, winFindImage( "ListBoxHilite" ) );
+		GadgetListBoxSetHiliteSelectedItemImageLeft( gadget, winFindImage( "ListBoxHiliteSelectedItemLeftEnd" ) );
+		GadgetListBoxSetHiliteSelectedItemImageRight( gadget, winFindImage( "ListBoxHiliteSelectedItemRightEnd" ) );
+		GadgetListBoxSetHiliteSelectedItemImageCenter( gadget, winFindImage( "ListBoxHiliteSelectedItemRepeatingCenter" ) );
+		GadgetListBoxSetHiliteSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxHiliteSelectedItemSmallRepeatingCenter" ) );
+		GameWindow *slider = listboxData->m_slider;
+		if( slider == NULL )
+			return;
+		GameWindow *upButton = listboxData->m_upButton;
+		GameWindow *downButton = listboxData->m_downButton;
+		GadgetSliderSetEnabledImageTop( slider, winFindImage( "VSliderLargeEnabledTopEnd" ) );
+		GadgetSliderSetEnabledImageBottom( slider, winFindImage( "VSliderLargeEnabledBottomEnd" ) );
+		GadgetSliderSetEnabledImageCenter( slider, winFindImage( "VSliderLargeEnabledRepeatingCenter" ) );
+		GadgetSliderSetEnabledImageSmallCenter( slider, winFindImage( "VSliderLargeEnabledSmallRepeatingCenter" ) );
+		GadgetSliderSetEnabledThumbImage( slider, winFindImage( "VSliderLargeThumbEnabled" ) );
+		GadgetSliderSetEnabledSelectedThumbImage( slider, winFindImage( "VSliderLargeThumbEnabled" ) );
+		GadgetSliderSetDisabledImageTop( slider, winFindImage( "VSliderLargeDisabledTopEnd" ) );
+		GadgetSliderSetDisabledImageBottom( slider, winFindImage( "VSliderLargeDisabledBottomEnd" ) );
+		GadgetSliderSetDisabledImageCenter( slider, winFindImage( "VSliderLargeDisabledRepeatingCenter" ) );
+		GadgetSliderSetDisabledImageSmallCenter( slider, winFindImage( "VSliderLargeDisabledSmallRepeatingCenter" ) );
+		GadgetSliderSetDisabledThumbImage( slider, winFindImage( "VSliderLargeThumbDisabled" ) );
+		GadgetSliderSetDisabledSelectedThumbImage( slider, winFindImage( "VSliderLargeThumbDisabled" ) );
+		GadgetSliderSetHiliteImageTop( slider, winFindImage( "VSliderLargeHiliteTopEnd" ) );
+		GadgetSliderSetHiliteImageBottom( slider, winFindImage( "VSliderLargeHiliteBottomEnd" ) );
+		GadgetSliderSetHiliteImageCenter( slider, winFindImage( "VSliderLargeHiliteRepeatingCenter" ) );
+		GadgetSliderSetHiliteImageSmallCenter( slider, winFindImage( "VSliderLargeHiliteSmallRepeatingCenter" ) );
+		GadgetSliderSetHiliteThumbImage( slider, winFindImage( "VSliderLargeThumbHilite" ) );
+		GadgetSliderSetHiliteSelectedThumbImage( slider, winFindImage( "VSliderLargeThumbHilite" ) );
+		GadgetButtonSetEnabledImage_Rva002C0433( upButton, winFindImage( "VSliderLargeUpButtonEnabled" ) );
+		GadgetButtonSetEnabledImage123_Rva002C045D( upButton, winFindImage( "VSliderLargeUpButtonEnabled" ) );
+		GadgetButtonSetDisabledImage_Rva002C0487( upButton, winFindImage( "VSliderLargeUpButtonDisabled" ) );
+		GadgetButtonSetDisabledImage123_Rva002C04B1( upButton, winFindImage( "VSliderLargeUpButtonDisabled" ) );
+		GadgetButtonSetHiliteImage_Rva002C04DB( upButton, winFindImage( "VSliderLargeUpButtonHilite" ) );
+		GadgetButtonSetHiliteImage123_Rva002C0505( upButton, winFindImage( "VSliderLargeUpButtonHiliteSelected" ) );
+		GadgetButtonSetEnabledImage_Rva002C0433( downButton, winFindImage( "VSliderLargeDownButtonEnabled" ) );
+		GadgetButtonSetEnabledImage123_Rva002C045D( downButton, winFindImage( "VSliderLargeDownButtonEnabled" ) );
+		GadgetButtonSetDisabledImage_Rva002C0487( downButton, winFindImage( "VSliderLargeDownButtonDisabled" ) );
+		GadgetButtonSetDisabledImage123_Rva002C04B1( downButton, winFindImage( "VSliderLargeDownButtonDisabled" ) );
+		GadgetButtonSetHiliteImage_Rva002C04DB( downButton, winFindImage( "VSliderLargeDownButtonHilite" ) );
+		GadgetButtonSetHiliteImage123_Rva002C0505( downButton, winFindImage( "VSliderLargeDownButtonHiliteSelected" ) );
+	}
+	else if( instData->m_style & GWS_COMBO_BOX )
+	{
+		GadgetComboBoxSetColors( gadget, red, lightRed, yellow, white, gray, lightGray, lightGray, white, green, darkGreen, white, darkGreen );
+		GadgetComboBoxSetEnabledImage( gadget, winFindImage( "ListBoxEnabled" ) );
+		GadgetComboBoxSetEnabledSelectedItemImageLeft( gadget, winFindImage( "ListBoxEnabledSelectedItemLeftEnd" ) );
+		GadgetComboBoxSetEnabledSelectedItemImageRight( gadget, winFindImage( "ListBoxEnabledSelectedItemRightEnd" ) );
+		GadgetComboBoxSetEnabledSelectedItemImageCenter( gadget, winFindImage( "ListBoxEnabledSelectedItemRepeatingCenter" ) );
+		GadgetComboBoxSetEnabledSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxEnabledSelectedItemSmallRepeatingCenter" ) );
+		GadgetComboBoxSetDisabledImage( gadget, winFindImage( "ListBoxDisabled" ) );
+		GadgetComboBoxSetDisabledSelectedItemImageLeft( gadget, winFindImage( "ListBoxDisabledSelectedItemLeftEnd" ) );
+		GadgetComboBoxSetDisabledSelectedItemImageRight( gadget, winFindImage( "ListBoxDisabledSelectedItemRightEnd" ) );
+		GadgetComboBoxSetDisabledSelectedItemImageCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemRepeatingCenter" ) );
+		GadgetComboBoxSetDisabledSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemSmallRepeatingCenter" ) );
+		GadgetComboBoxSetHiliteImage( gadget, winFindImage( "ListBoxHilite" ) );
+		GadgetComboBoxSetHiliteSelectedItemImageLeft( gadget, winFindImage( "ListBoxHiliteSelectedItemLeftEnd" ) );
+		GadgetComboBoxSetHiliteSelectedItemImageRight( gadget, winFindImage( "ListBoxHiliteSelectedItemRightEnd" ) );
+		GadgetComboBoxSetHiliteSelectedItemImageCenter( gadget, winFindImage( "ListBoxHiliteSelectedItemRepeatingCenter" ) );
+		GadgetComboBoxSetHiliteSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxHiliteSelectedItemSmallRepeatingCenter" ) );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+		GameWindow *dropDownButton = GadgetComboBoxGetDropDownButton( gadget );
+		if( dropDownButton )
+		{
+			GadgetButtonSetEnabledImage_Rva002C0433( dropDownButton, winFindImage( "PushButtonEnabled" ) );
+			GadgetButtonSetEnabledImage123_Rva002C045D( dropDownButton, winFindImage( "PushButtonEnabledSelected" ) );
+			GadgetButtonSetDisabledImage_Rva002C0487( dropDownButton, winFindImage( "PushButtonDisabled" ) );
+			GadgetButtonSetDisabledImage123_Rva002C04B1( dropDownButton, winFindImage( "PushButtonDisabledSelected" ) );
+			GadgetButtonSetHiliteImage_Rva002C04DB( dropDownButton, winFindImage( "PushButtonHilite" ) );
+			GadgetButtonSetHiliteImage123_Rva002C0505( dropDownButton, winFindImage( "PushButtonHiliteSelected" ) );
+		}
+		GameWindow *editBox = GadgetComboBoxGetEditBox( gadget );
+		if( editBox )
+		{
+			GadgetTextEntrySetEnabledImageLeft( editBox, winFindImage( "TextEntryEnabledLeftEnd" ) );
+			GadgetTextEntrySetEnabledImageRight( editBox, winFindImage( "TextEntryEnabledRightEnd" ) );
+			GadgetTextEntrySetEnabledImageCenter( editBox, winFindImage( "TextEntryEnabledRepeatingCenter" ) );
+			GadgetTextEntrySetEnabledImageSmallCenter( editBox, winFindImage( "TextEntryEnabledSmallRepeatingCenter" ) );
+			GadgetTextEntrySetDisabledImageLeft( editBox, winFindImage( "TextEntryDisabledLeftEnd" ) );
+			GadgetTextEntrySetDisabledImageRight( editBox, winFindImage( "TextEntryDisabledRightEnd" ) );
+			GadgetTextEntrySetDisabledImageCenter( editBox, winFindImage( "TextEntryDisabledRepeatingCenter" ) );
+			GadgetTextEntrySetDisabledImageSmallCenter( editBox, winFindImage( "TextEntryDisabledSmallRepeatingCenter" ) );
+			GadgetTextEntrySetHiliteImageLeft( editBox, winFindImage( "TextEntryHiliteLeftEnd" ) );
+			GadgetTextEntrySetHiliteImageRight( editBox, winFindImage( "TextEntryHiliteRightEnd" ) );
+			GadgetTextEntrySetHiliteImageCenter( editBox, winFindImage( "TextEntryHiliteRepeatingCenter" ) );
+			GadgetTextEntrySetHiliteImageSmallCenter( editBox, winFindImage( "TextEntryHiliteSmallRepeatingCenter" ) );
+		}
+		GameWindow *listBox = GadgetComboBoxGetListBox( gadget );
+		if( listBox )
+		{
+			GadgetListBoxSetEnabledImage( listBox, winFindImage( "ListBoxEnabled" ) );
+			GadgetListBoxSetEnabledSelectedItemImageLeft( listBox, winFindImage( "ListBoxEnabledSelectedItemLeftEnd" ) );
+			GadgetListBoxSetEnabledSelectedItemImageRight( listBox, winFindImage( "ListBoxEnabledSelectedItemRightEnd" ) );
+			GadgetListBoxSetEnabledSelectedItemImageCenter( listBox, winFindImage( "ListBoxEnabledSelectedItemRepeatingCenter" ) );
+			GadgetListBoxSetEnabledSelectedItemImageSmallCenter( listBox, winFindImage( "ListBoxEnabledSelectedItemSmallRepeatingCenter" ) );
+			GadgetListBoxSetDisabledImage( listBox, winFindImage( "ListBoxDisabled" ) );
+			GadgetListBoxSetDisabledSelectedItemImageLeft( listBox, winFindImage( "ListBoxDisabledSelectedItemLeftEnd" ) );
+			GadgetListBoxSetDisabledSelectedItemImageRight( listBox, winFindImage( "ListBoxDisabledSelectedItemRightEnd" ) );
+			GadgetListBoxSetDisabledSelectedItemImageCenter( listBox, winFindImage( "ListBoxDisabledSelectedItemRepeatingCenter" ) );
+			GadgetListBoxSetDisabledSelectedItemImageSmallCenter( listBox, winFindImage( "ListBoxDisabledSelectedItemSmallRepeatingCenter" ) );
+			GadgetListBoxSetHiliteImage( listBox, winFindImage( "ListBoxHilite" ) );
+			GadgetListBoxSetHiliteSelectedItemImageLeft( listBox, winFindImage( "ListBoxHiliteSelectedItemLeftEnd" ) );
+			GadgetListBoxSetHiliteSelectedItemImageRight( listBox, winFindImage( "ListBoxHiliteSelectedItemRightEnd" ) );
+			GadgetListBoxSetHiliteSelectedItemImageCenter( listBox, winFindImage( "ListBoxHiliteSelectedItemRepeatingCenter" ) );
+			GadgetListBoxSetHiliteSelectedItemImageSmallCenter( listBox, winFindImage( "ListBoxHiliteSelectedItemSmallRepeatingCenter" ) );
+			GameWindow *slider = GadgetListBoxGetSlider( listBox );
+			if( slider )
+			{
+				GameWindow *upButton = GadgetListBoxGetUpButton( listBox );
+				GameWindow *downButton = GadgetListBoxGetDownButton( listBox );
+				GadgetComboBoxSetEnabledImage( slider, winFindImage( "VSliderLargeEnabledTopEnd" ) );
+				GadgetComboBoxSetEnabledSelectedItemImageLeft( slider, winFindImage( "VSliderLargeEnabledBottomEnd" ) );
+				GadgetComboBoxSetEnabledSelectedItemImageRight( slider, winFindImage( "VSliderLargeEnabledRepeatingCenter" ) );
+				GadgetComboBoxSetEnabledSelectedItemImageCenter( slider, winFindImage( "VSliderLargeEnabledSmallRepeatingCenter" ) );
+				GadgetSliderSetEnabledThumbImage( slider, winFindImage( "VSliderLargeThumbEnabled" ) );
+				GadgetSliderSetEnabledSelectedThumbImage( slider, winFindImage( "VSliderLargeThumbEnabled" ) );
+				GadgetComboBoxSetDisabledImage( slider, winFindImage( "VSliderLargeDisabledTopEnd" ) );
+				GadgetComboBoxSetDisabledSelectedItemImageLeft( slider, winFindImage( "VSliderLargeDisabledBottomEnd" ) );
+				GadgetComboBoxSetDisabledSelectedItemImageRight( slider, winFindImage( "VSliderLargeDisabledRepeatingCenter" ) );
+				GadgetComboBoxSetDisabledSelectedItemImageCenter( slider, winFindImage( "VSliderLargeDisabledSmallRepeatingCenter" ) );
+				GadgetSliderSetDisabledThumbImage( slider, winFindImage( "VSliderLargeThumbDisabled" ) );
+				GadgetSliderSetDisabledSelectedThumbImage( slider, winFindImage( "VSliderLargeThumbDisabled" ) );
+				GadgetComboBoxSetHiliteImage( slider, winFindImage( "VSliderLargeHiliteTopEnd" ) );
+				GadgetComboBoxSetHiliteSelectedItemImageLeft( slider, winFindImage( "VSliderLargeHiliteBottomEnd" ) );
+				GadgetComboBoxSetHiliteSelectedItemImageRight( slider, winFindImage( "VSliderLargeHiliteRepeatingCenter" ) );
+				GadgetComboBoxSetHiliteSelectedItemImageCenter( slider, winFindImage( "VSliderLargeHiliteSmallRepeatingCenter" ) );
+				GadgetSliderSetHiliteThumbImage( slider, winFindImage( "VSliderLargeThumbHilite" ) );
+				GadgetSliderSetHiliteSelectedThumbImage( slider, winFindImage( "VSliderLargeThumbHilite" ) );
+				GadgetButtonSetEnabledImage_Rva002C0433( upButton, winFindImage( "VSliderLargeUpButtonEnabled" ) );
+				GadgetButtonSetEnabledImage123_Rva002C045D( upButton, winFindImage( "VSliderLargeUpButtonEnabled" ) );
+				GadgetButtonSetDisabledImage_Rva002C0487( upButton, winFindImage( "VSliderLargeUpButtonDisabled" ) );
+				GadgetButtonSetDisabledImage123_Rva002C04B1( upButton, winFindImage( "VSliderLargeUpButtonDisabled" ) );
+				GadgetButtonSetHiliteImage_Rva002C04DB( upButton, winFindImage( "VSliderLargeUpButtonHilite" ) );
+				GadgetButtonSetHiliteImage123_Rva002C0505( upButton, winFindImage( "VSliderLargeUpButtonHiliteSelected" ) );
+				GadgetButtonSetEnabledImage_Rva002C0433( downButton, winFindImage( "VSliderLargeDownButtonEnabled" ) );
+				GadgetButtonSetEnabledImage123_Rva002C045D( downButton, winFindImage( "VSliderLargeDownButtonEnabled" ) );
+				GadgetButtonSetDisabledImage_Rva002C0487( downButton, winFindImage( "VSliderLargeDownButtonDisabled" ) );
+				GadgetButtonSetDisabledImage123_Rva002C04B1( downButton, winFindImage( "VSliderLargeDownButtonDisabled" ) );
+				GadgetButtonSetHiliteImage_Rva002C04DB( downButton, winFindImage( "VSliderLargeDownButtonHilite" ) );
+				GadgetButtonSetHiliteImage123_Rva002C0505( downButton, winFindImage( "VSliderLargeDownButtonHiliteSelected" ) );
+			}
+		}
+	}
+	else if( instData->m_style & GWS_PROGRESS_BAR )
+	{
+		GadgetProgressBarSetEnabledColor( gadget, red );
+		GadgetProgressBarSetEnabledBorderColor( gadget, lightRed );
+		GadgetProgressBarSetEnabledImageLeft( gadget, winFindImage( "ProgressBarEnabledLeftEnd" ) );
+		GadgetProgressBarSetEnabledImageRight( gadget, winFindImage( "ProgressBarEnabledRightEnd" ) );
+		GadgetProgressBarSetEnabledImageCenter( gadget, winFindImage( "ProgressBarEnabledRepeatingCenter" ) );
+		GadgetProgressBarSetEnabledImageSmallCenter( gadget, winFindImage( "ProgressBarEnabledSmallRepeatingCenter" ) );
+		GadgetProgressBarSetEnabledBarColor( gadget, yellow );
+		GadgetProgressBarSetEnabledBarBorderColor( gadget, white );
+		GadgetProgressBarSetEnabledBarImageLeft( gadget, winFindImage( "ProgressBarEnabledBarLeftEnd" ) );
+		GadgetProgressBarSetEnabledBarImageRight( gadget, winFindImage( "ProgressBarEnabledBarRightEnd" ) );
+		GadgetProgressBarSetEnabledBarImageCenter( gadget, winFindImage( "ProgressBarEnabledBarRepeatingCenter" ) );
+		GadgetProgressBarSetEnabledBarImageSmallCenter( gadget, winFindImage( "ProgressBarEnabledBarSmallRepeatingCenter" ) );
+		GadgetProgressBarSetDisabledColor( gadget, darkGray );
+		GadgetProgressBarSetDisabledBorderColor( gadget, lightGray );
+		GadgetProgressBarSetDisabledImageLeft( gadget, winFindImage( "ProgressBarDisabledLeftEnd" ) );
+		GadgetProgressBarSetDisabledImageRight( gadget, winFindImage( "ProgressBarDisabledRightEnd" ) );
+		GadgetProgressBarSetDisabledImageCenter( gadget, winFindImage( "ProgressBarDisabledRepeatingCenter" ) );
+		GadgetProgressBarSetDisabledImageSmallCenter( gadget, winFindImage( "ProgressBarDisabledSmallRepeatingCenter" ) );
+		GadgetProgressBarSetDisabledBarColor( gadget, lightGray );
+		GadgetProgressBarSetDisabledBarBorderColor( gadget, white );
+		GadgetProgressBarSetDisabledBarImageLeft( gadget, winFindImage( "ProgressBarDisabledBarLeftEnd" ) );
+		GadgetProgressBarSetDisabledBarImageRight( gadget, winFindImage( "ProgressBarDisabledBarRightEnd" ) );
+		GadgetProgressBarSetDisabledBarImageCenter( gadget, winFindImage( "ProgressBarDisabledBarRepeatingCenter" ) );
+		GadgetProgressBarSetDisabledBarImageSmallCenter( gadget, winFindImage( "ProgressBarDisabledBarSmallRepeatingCenter" ) );
+		GadgetProgressBarSetHiliteColor( gadget, green );
+		GadgetProgressBarSetHiliteBorderColor( gadget, darkGreen );
+		GadgetProgressBarSetHiliteImageLeft( gadget, winFindImage( "ProgressBarHiliteLeftEnd" ) );
+		GadgetProgressBarSetHiliteImageRight( gadget, winFindImage( "ProgressBarHiliteRightEnd" ) );
+		GadgetProgressBarSetHiliteImageCenter( gadget, winFindImage( "ProgressBarHiliteRepeatingCenter" ) );
+		GadgetProgressBarSetHiliteImageSmallCenter( gadget, winFindImage( "ProgressBarHiliteSmallRepeatingCenter" ) );
+		GadgetProgressBarSetHiliteBarColor( gadget, yellow );
+		GadgetProgressBarSetHiliteBarBorderColor( gadget, white );
+		GadgetProgressBarSetHiliteBarImageLeft( gadget, winFindImage( "ProgressBarHiliteBarLeftEnd" ) );
+		GadgetProgressBarSetHiliteBarImageRight( gadget, winFindImage( "ProgressBarHiliteBarRightEnd" ) );
+		GadgetProgressBarSetHiliteBarImageCenter( gadget, winFindImage( "ProgressBarHiliteBarRepeatingCenter" ) );
+		GadgetProgressBarSetHiliteBarImageSmallCenter( gadget, winFindImage( "ProgressBarHiliteBarSmallRepeatingCenter" ) );
+	}
+	else if( instData->m_style & GWS_STATIC_TEXT )
+	{
+		GadgetStaticTextSetEnabledImage( gadget, winFindImage( "StaticTextEnabled" ) );
+		GadgetStaticTextSetEnabledColor( gadget, red );
+		GadgetStaticTextSetEnabledBorderColor( gadget, lightRed );
+		GadgetStaticTextSetDisabledImage( gadget, winFindImage( "StaticTextDisabled" ) );
+		GadgetStaticTextSetDisabledColor( gadget, darkGray );
+		GadgetStaticTextSetDisabledBorderColor( gadget, lightGray );
+		GadgetStaticTextSetHiliteImage( gadget, winFindImage( "StaticTextHilite" ) );
+		GadgetStaticTextSetHiliteColor( gadget, darkGreen );
+		GadgetStaticTextSetHiliteBorderColor( gadget, lightGreen );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+	}
+	else if( instData->m_style & GWS_ENTRY_FIELD )
+	{
+		GadgetTextEntrySetEnabledImageLeft( gadget, winFindImage( "TextEntryEnabledLeftEnd" ) );
+		GadgetTextEntrySetEnabledImageRight( gadget, winFindImage( "TextEntryEnabledRightEnd" ) );
+		GadgetTextEntrySetEnabledImageCenter( gadget, winFindImage( "TextEntryEnabledRepeatingCenter" ) );
+		GadgetTextEntrySetEnabledImageSmallCenter( gadget, winFindImage( "TextEntryEnabledSmallRepeatingCenter" ) );
+		GadgetTextEntrySetEnabledColor( gadget, red );
+		GadgetTextEntrySetEnabledBorderColor( gadget, lightRed );
+		GadgetTextEntrySetDisabledImageLeft( gadget, winFindImage( "TextEntryDisabledLeftEnd" ) );
+		GadgetTextEntrySetDisabledImageRight( gadget, winFindImage( "TextEntryDisabledRightEnd" ) );
+		GadgetTextEntrySetDisabledImageCenter( gadget, winFindImage( "TextEntryDisabledRepeatingCenter" ) );
+		GadgetTextEntrySetDisabledImageSmallCenter( gadget, winFindImage( "TextEntryDisabledSmallRepeatingCenter" ) );
+		GadgetTextEntrySetDisabledColor( gadget, gray );
+		GadgetTextEntrySetDisabledBorderColor( gadget, black );
+		GadgetTextEntrySetHiliteImageLeft( gadget, winFindImage( "TextEntryHiliteLeftEnd" ) );
+		GadgetTextEntrySetHiliteImageRight( gadget, winFindImage( "TextEntryHiliteRightEnd" ) );
+		GadgetTextEntrySetHiliteImageCenter( gadget, winFindImage( "TextEntryHiliteRepeatingCenter" ) );
+		GadgetTextEntrySetHiliteImageSmallCenter( gadget, winFindImage( "TextEntryHiliteSmallRepeatingCenter" ) );
+		GadgetTextEntrySetHiliteColor( gadget, green );
+		GadgetTextEntrySetHiliteBorderColor( gadget, darkGreen );
+		gadget->winSetEnabledTextColors( enabledText, enabledTextBorder );
+		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
+		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
+		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
+	}
+}
+
 
 // FUNCTION: BFME2 0x002C52E0 size=41 name=?Rva002C52E0PopHeap@@YAXPAPAX00PAXP6A_N11@Z@Z evidence=?:placeholder
 

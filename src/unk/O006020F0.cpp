@@ -4,7 +4,43 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include <string.h>
+#include "Draft/MemoryReadFile.h"
+
 // FUNCTION: BFME2 0x006020F0 size=70 name=?read@MemoryReadFile@@UAEHPAXH@Z evidence=N:ledger tier=B hypothesis:name:invented
+int MemoryReadFile::read(void *buffer, int bytes)
+{
+	if (bytes < 0)
+	{
+		return -1;
+	}
+
+	int bytesLeft = m_size - m_pos;
+	if ((unsigned int)bytes > (unsigned int)bytesLeft)
+	{
+		bytes = bytesLeft;
+	}
+
+	if (bytes != 0 && buffer != 0)
+	{
+		memcpy(buffer, m_data + m_pos, bytes);
+	}
+
+	m_pos += bytes;
+	return bytes;
+}
 
 // FUNCTION: BFME2 0x00602167 size=61 name=?readEntireAndClose@MemoryReadFile@@UAEPADXZ evidence=N:ledger tier=B hypothesis:cohesion
+char *MemoryReadFile::readEntireAndClose()
+{
+	if (m_size == 0)
+	{
+		close();
+		return new char[1];
+	}
 
+	char *copy = new char[m_size];
+	memcpy(copy, m_data, m_size);
+	close();
+	return copy;
+}

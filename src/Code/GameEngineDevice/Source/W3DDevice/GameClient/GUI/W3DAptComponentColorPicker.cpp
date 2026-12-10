@@ -6,6 +6,14 @@
 // Edges: left=unknown-rows right=rests-on:profile; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x00740EA1 size=77 name=?Rva00740EA1DistanceSquared@@YAHPBE0@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva00740EA1DistanceSquared(const unsigned char *a, const unsigned char *b)
+{
+  int d0 = b[0] - a[0];
+  int d1 = b[1] - a[1];
+  int d2 = b[2] - a[2];
+  int d3 = b[3] - a[3];
+  return d3 * d3 + d2 * d2 + d1 * d1 + d0 * d0;
+}
 
 // FUNCTION: BFME2 0x00740EEE size=235 name=?ExternFunc@W3DAptComponentColorPicker@@QAEXHPAD_N@Z evidence=N:ledger tier=A
 

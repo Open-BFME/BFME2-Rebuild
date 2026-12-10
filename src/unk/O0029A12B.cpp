@@ -5,5 +5,38 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
-// FUNCTION: BFME2 0x0029A12B size=218 name=?rva0029A12B@Object@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
+#include "Common/GameType.h"
+#include "Common/NameKeyGenerator.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/TemporarilyDefectUpdate.h"
 
+// FUNCTION: BFME2 0x0029A12B size=218 name=?rva0029A12B@Object@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
+void Object::rva0029A12B()
+{
+	if (testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED))
+	{
+		ContainModuleInterface *contain = m_contain;
+		setStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED, false);
+		restoreOriginalTeam();
+		static NameKeyType defectKey = TheNameKeyGenerator->nameToKey("TemporarilyDefectUpdate");
+		Module *module = findModule(defectKey);
+		static_cast<TemporarilyDefectUpdate *>(module)->m_unk0x2C = true;
+		if (contain)
+			contain->containSlot67();
+		if (!testStatus(OBJECT_STATUS_HORDE_MEMBER))
+		{
+			AIUpdateInterface *ai = m_ai;
+			if (ai)
+			{
+				if (testStatus(OBJECT_STATUS_SPECIAL_ABILITY_PACKING_UNPACKING_OR_USING))
+					rva00293105();
+				ai->rva0026331C();
+				ai->EndDefectedStateMachine();
+			}
+		}
+		setStatus(OBJECT_STATUS_END_FIRE_STATE, true);
+		updateUpgradeModules();
+	}
+}

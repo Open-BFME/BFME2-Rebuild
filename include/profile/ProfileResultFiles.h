@@ -8,6 +8,9 @@
 #ifndef BFME2_PROFILERESULTFILES_H
 #define BFME2_PROFILERESULTFILES_H
 
+#include <stdio.h>
+
+#include "profile/ProfileFuncLevel.h"
 #include "profile/ProfileResultInterface.h"
 
 void *ProfileAllocMemory(unsigned int numBytes);	// 0x006C5460
@@ -23,6 +26,8 @@ public:
 	virtual const char *GetName() const;							// slot 2: 0x006C75F0
 
 private:
+	void WriteThread(ProfileFuncLevel::Thread &thread);			// one CSV file per profiled thread
+
 	char *m_fileName;												// +0x04
 };
 
@@ -52,6 +57,10 @@ public:
 	virtual const char *GetName() const;							// slot 2: 0x006C7590
 
 private:
+	// writes the call graph below one root function
+	void WriteGraph(ProfileFuncLevel::Thread &thread, FILE *f, unsigned int rootIndex, unsigned __int64 rootCalls,
+		unsigned int frame);
+
 	char *m_fileName;												// +0x04
 	char *m_frameName;												// +0x08
 	int m_foldThreshold;											// +0x0C

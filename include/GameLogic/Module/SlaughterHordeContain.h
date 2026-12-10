@@ -100,6 +100,9 @@ public:
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);	// override: isValidContainerFor slot 38 at +0x20 (0x00480661)
 	virtual void addToContain(Object *obj);	// override: addToContain slot 39 at +0x20 (0x00480471)
 	virtual void onRemoving(Object *obj);	// override: onRemoving slot 23 at +0x20 (0x004806D3; the map spells it rva00464D02)
+	// New primary-table slots 32 and 33; the defaults are shared one-instruction bodies.
+	virtual void slaughterSlot32(Object *obj) {}							// 32
+	virtual Bool slaughterSlot33(Object *obj) { return true; }			// 33: no entry scoring when it is false
 
 protected:
 	virtual const char *GetSnapshotName() const;

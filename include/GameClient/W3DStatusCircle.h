@@ -29,14 +29,20 @@ public:
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const;					// slot 67: 0x0008E5B0
 	virtual void Get_Obj_Space_Bounding_Box(AABoxClass &aabox) const;						// slot 68: 0x0008E5F4
 
+	int updateCircleVB(void);																// 0x0008E623
+	int updateScreenVB(int diffuse);														// 0x0008E335
+
+	int freeMapResources(void);
+	int initData(void);
+
 	static void setColor(int r, int g, int b) { m_needUpdate = true; m_diffuse = (b) + (g << 8) + (r << 16); }
 
 protected:
 	int m_numTriangles;			// +0xC4 dimensions of list
-	DX8IndexBufferClass *m_indexBuffer;		// +0xC8 DX8 index buffer (Zero Hour's position is after the counters; BFME 2 keeps it here)
+	int m_unk0xC8;				// +0xC8 cleared by the constructor
 	float m_unk0xCC;			// +0xCC set by the constructor next to +0xD0 (a pair of floats; role not recovered)
 	float m_unk0xD0;			// +0xD0
-	int m_unk0xD4;				// +0xD4 cleared by the constructor
+	DX8IndexBufferClass *m_indexBuffer;		// +0xD4 DX8 index buffer
 	ShaderClass m_shaderClass;	// +0xD8 shader or rendering state
 	VertexMaterialClass *m_vertexMaterialClass;	// +0xDC
 	DX8VertexBufferClass *m_vertexBufferCircle;	// +0xE0 collection of vertexes that make the circle.

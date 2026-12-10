@@ -21,6 +21,7 @@ class AptCallbackHost
 public:
 	AptCallbackHost();					// 0x002D2C34 (the map names the class Rva005248D0)
 	virtual ~AptCallbackHost();			// 0x005248D0 body, slot 0
+	void rva0052493F();					// 0x0052493F: releases each registry
 
 	AptCommandMapAdder m_commands;  // +0x04, destroyed via 0x52413E
 	AptExternHandlerAdder m_externalHandlers;  // +0x10, 0x5241B0

@@ -5,12 +5,45 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <string.h>
+#include "GameClient/RegionDetailsMovieClip.h"
+#include "GameClient/AptPlayer.h"
+
+int Rva0054C83FAptCall(AptPlayer *player, int level, const char *target, const char *method, const char **arg, bool *flag);
+
+using StrategicHUD::PageNameEntry;
+using StrategicHUD::s_pageNames;
+
 // FUNCTION: BFME2 0x005E2CFA size=44 name=?PageIDToSlot@@YAPAXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
+int PageIDToSlot(const char *name)
+{
+	for (unsigned int i = 0; i < 3; ++i)
+	{
+		if (strcmp(name, s_pageNames[i].name) == 0)
+			return s_pageNames[i].page;
+	}
+	return 0;
+}
 // FUNCTION: BFME2 0x005E2D26 size=32 name=?Rva005E2D26Get@@YAPBDH@Z evidence=?:placeholder tier=A
+const char *Rva005E2D26Get(int page)
+{
+	for (unsigned int i = 0; i < 3; ++i)
+	{
+		if (page == s_pageNames[i].page)
+			return s_pageNames[i].name;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x005E2D46 size=5 name=?rva005E2D46@Rva005E2D46@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005E2D4B size=27 name=?OnTabClicked@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsMovieClip::Impl::OnTabClicked(const char *path)
+{
+	int page = PageIDToSlot(path);
+	if (m_pages[page].get())
+		m_requestedPage = page;
+}
 
 // FUNCTION: BFME2 0x005E2D66 size=14 name=?rva005E2D66@Rva005E2D66@@QBE_NH@Z evidence=?:placeholder tier=A
 
@@ -21,8 +54,30 @@
 // FUNCTION: BFME2 0x005E2E3A size=87 name=?SetPageEnabled@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005E2E91 size=92 name=?ShowPage@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsMovieClip::Impl::ShowPage(int page)
+{
+	Page *target = m_pages[page].get();
+	if (target)
+	{
+		bool visible = true;
+		const char *pageName = Rva005E2D26Get(page);
+		Rva0054C83FAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetPageVisibility", &pageName, &visible);
+		target->Show();
+	}
+}
 
 // FUNCTION: BFME2 0x005E2EED size=92 name=?HidePage@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsMovieClip::Impl::HidePage(int page)
+{
+	Page *target = m_pages[page].get();
+	if (target)
+	{
+		bool visible = false;
+		const char *pageName = Rva005E2D26Get(page);
+		Rva0054C83FAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetPageVisibility", &pageName, &visible);
+		target->Hide();
+	}
+}
 
 // FUNCTION: BFME2 0x005E2F49 size=256 name=?OnPageLoaded@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
 
@@ -37,6 +92,19 @@
 // FUNCTION: BFME2 0x005E314B size=95 name=?SetTabsState@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005E31AA size=68 name=?SetCurrentPage@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::RegionDetailsMovieClip::Impl::SetCurrentPage(int page)
+{
+	if (page != m_currentPage)
+	{
+		if (m_currentPage != -1)
+			HidePage(m_currentPage);
+		m_currentPage = page;
+		SetTabsState(page);
+		if (m_currentPage != -1)
+			ShowPage(m_currentPage);
+		m_owner->OnCurrentPageChanged(m_currentPage);
+	}
+}
 
 // FUNCTION: BFME2 0x005E31EE size=48 name=?rva005E31EE@Rva005E31EE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

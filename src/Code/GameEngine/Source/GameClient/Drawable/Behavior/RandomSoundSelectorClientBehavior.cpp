@@ -5,7 +5,23 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
+#include "GameLogic/Module/RandomSoundSelectorClientBehavior.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/RandomValue.h"
+#include "Common/Xfer.h"
+#include "GameClient/GameClient.h"
+
 // FUNCTION: BFME2 0x004CBC2B size=124 name=??0RandomSoundSelectorClientBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+RandomSoundSelectorClientBehavior::RandomSoundSelectorClientBehavior(Thing *thing, const ModuleData *moduleData)
+	: ClientBehaviorModule(thing, moduleData)
+{
+	m_roll = GetGameClientRandomValueReal(0.0f, 1.0f,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameClient\\Drawable\\Behavior\\RandomSoundSelectorClientBehavior.cpp", 98);
+	if (TheGameClient)
+		m_rollFrame = TheGameClient->getFrame();
+	else
+		m_rollFrame = 0;
+}
 
 // FUNCTION: BFME2 0x004CBCA7 size=6 name=?Rva004CBCA7Get@@YAHXZ evidence=?:placeholder tier=A
 // Returns the address of a string literal (the ledger types the row as int).
@@ -15,12 +31,43 @@ int Rva004CBCA7Get()
 }
 
 // FUNCTION: BFME2 0x004CBCAD size=69 name=?getModuleNameKey@RandomSoundSelectorClientBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+NameKeyType RandomSoundSelectorClientBehavior::getModuleNameKey() const
+{
+	static NameKeyType TheRandomSoundSelectorClientBehaviorNameKey = TheNameKeyGenerator->nameToKey("RandomSoundSelectorClientBehavior");
+	return TheRandomSoundSelectorClientBehaviorNameKey;
+}
 
 // FUNCTION: BFME2 0x004CBCF2 size=82 name=?reroll@RandomSoundSelectorClientBehavior@@AAEXXZ evidence=N:ledger tier=A
+void RandomSoundSelectorClientBehavior::reroll()
+{
+	if (getRandomSoundSelectorClientBehaviorModuleData()->m_rerollOnEveryFrame && TheGameClient
+		&& TheGameClient->getFrame() != m_rollFrame)
+	{
+		m_roll = GetGameClientRandomValueReal(0.0f, 1.0f,
+			"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameClient\\Drawable\\Behavior\\RandomSoundSelectorClientBehavior.cpp", 116);
+		m_rollFrame = TheGameClient->getFrame();
+	}
+}
 
 // FUNCTION: BFME2 0x004CBD44 size=56 name=?getSelectedValue@RandomSoundSelectorClientBehavior@@UAE_NPAI@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool RandomSoundSelectorClientBehavior::getSelectedValue(UnsignedInt *value)
+{
+	const RandomSoundSelectorClientBehaviorModuleData *data = getRandomSoundSelectorClientBehaviorModuleData();
+	reroll();
+	if (m_roll >= data->m_chance)
+		return false;
+	*value = data->m_voicePriority;
+	return data->m_unk0x1DC;
+}
 
 // FUNCTION: BFME2 0x004CBD7C size=48 name=?xfer@RandomSoundSelectorClientBehavior@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void RandomSoundSelectorClientBehavior::xfer(Xfer *xfer)
+{
+	ClientBehaviorModule::xfer(xfer);
+	xfer->Version1();
+	*xfer == m_roll;
+	*xfer == m_rollFrame;
+}
 
 // FUNCTION: BFME2 0x004CBDAC size=35 name=?rva004CBDAC@Rva004CBDAC@@QAE_NHPAURva002C99FB@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

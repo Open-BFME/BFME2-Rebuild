@@ -27,9 +27,12 @@
 #include "Common/AsciiString.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/GameWindowManager.h"
+#include "GameClient/WindowLayout.h"
 #include "GameClient/AnimateWindowManager.h"
 // VA 0x00E01D0C (no map name; role name): set when a reloaded CommandSet or CommandButton block replaced an existing object, read by attemptReload 0x0031E7F0 to ask for a restart.
 extern bool ControlBarReloadNeedsRestart;
+// The override-copy guard byte, set around every override copy (shared with SpecialPower.cpp and INIWater.cpp).
+extern unsigned char g_00E01EA8;
 #include "GameClient/GameWindowTransitionsHandler.h"
 extern GameWindowManager *TheWindowManager;
 extern NameKeyGenerator *TheNameKeyGenerator;
@@ -42,6 +45,7 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 #include "Common/Recorder.h"
 #include "GameLogic/ScriptEngine.h"
 #include "Common/INI.h"
+#include "Common/INIException.h"
 #include "GameLogic/GameLogic.h"
 #include "GameClient/InGameUI.h"
 #include "GameNetwork/GameInfo.h"
@@ -50,8 +54,14 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // The control bar singleton (retail VA 0x00E01CFC).
 ControlBar *TheControlBar = NULL;
 void Rva0043C96FEnable();	// 0x0043C96F (SpellStore.cpp)
+bool Rva0043C99AGet();	// 0x0043C99A (SpellStore.cpp)
 void finishShowPurchaseScience();	// SpellStore.cpp
 // FUNCTION: BFME2 0x0031A9EC size=6 name=?getCommandSetFieldParseTable@@YAPBUFieldParse@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+const FieldParse *getCommandSetFieldParseTable()
+{
+	return CommandSet::m_commandSetFieldParseTable;
+}
+
 // FUNCTION: BFME2 0x0031A9F2 size=14 name=?rva0031A9F2@Rva0031A9F2@@QAEXPAPAV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0031AA00 size=6 name=?Rva0031AA00Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0031AA06 size=18 name=?commandButtonTooltip@@YAXPAVGameWindow@@PAVWinInstanceData@@I@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
@@ -60,6 +70,12 @@ void commandButtonTooltip(GameWindow *window, WinInstanceData *instData, Unsigne
 	TheControlBar->rva004C1B60(window, 0);
 }
 // FUNCTION: BFME2 0x0031AA34 size=23 name=?rva0031AA34@ControlBar@@QAEXH@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-class
+void ControlBar::onDrawableSelected(Drawable *draw)
+{
+	markUIDirty();
+	TheInGameUI->setGUICommand(0);
+}
+
 // FUNCTION: BFME2 0x0031AA4B size=59 name=?rva0031AA4B@BfmeWorldRV@@QAEXH@Z evidence=?:placeholder tier=A
 void ControlBar::onDrawableDeselected(Drawable *draw)
 {
@@ -208,6 +224,13 @@ void ControlBar::showPurchaseScience()
 }
 
 // FUNCTION: BFME2 0x0031AD94 size=26 name=?rva0031AD94@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
+void ControlBar::rva0031AD94()
+{
+	if (!Rva0043C99AGet())
+		showPurchaseScience();
+	else
+		Rva0043C96FEnable();
+}
 
 // FUNCTION: BFME2 0x0031ADAE size=83 name=?rva0031ADAE@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 void ControlBar::rva0031ADAE()
@@ -325,8 +348,38 @@ void ControlBar::hideSpecialPowerShortcut( void )
 }
 
 // FUNCTION: BFME2 0x0031AFDE size=83 name=?rva0031AFDE@Rva0031AFDE@@QAEHXZ evidence=?:placeholder tier=A
+int ControlBar::toggleDestroySelectedGroup()
+{
+	switch (field29C)
+	{
+	case 0:
+		field29C = 1;
+		break;
+	case 1:
+		field29C = 0;
+		break;
+	}
+
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_DESTROY_SELECTED_GROUP);
+	msg->appendBooleanArgument(true);
+	TheInGameUI->deselectAllDrawables();
+	return field29C;
+}
 
 // FUNCTION: BFME2 0x0031B05B size=115 name=?rva0031B05B@ControlBar@@QAEPAVCommandSet@@PAV2@@Z evidence=?:placeholder tier=A
+CommandSet *ControlBar::newCommandSetOverride(CommandSet *commandSet)
+{
+	if (!commandSet)
+		return NULL;
+
+	CommandSet *override = new CommandSet(commandSet->getName(), 0);
+	g_00E01EA8 = 1;
+	*override = *commandSet;
+	g_00E01EA8 = 0;
+	override->markAsOverride();
+	commandSet->setNextOverride(override);
+	return override;
+}
 
 // FUNCTION: BFME2 0x0031B0CE size=102 name=?setDefaultControlBarConfig@ControlBar@@IAEXXZ evidence=N:ledger tier=A
 void ControlBar::setDefaultControlBarConfig()
@@ -493,6 +546,58 @@ void ControlBar::rva0031BAB1()
 }
 
 // FUNCTION: BFME2 0x0031BAC3 size=658 name=?rva0031BAC3@ControlBar@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
+void ControlBar::rva0031BAC3(Player *player)
+{
+	int i;
+	for (i = 0; i < 5; ++i)
+	{
+		m_specialPowerShortcutButtonParents[i] = 0;
+		m_specialPowerShortcutButtons[i] = 0;
+	}
+
+	if (m_specialPowerLayout)
+	{
+		m_specialPowerLayout->destroyWindows();
+		::delete m_specialPowerLayout;
+		m_specialPowerLayout = 0;
+	}
+	m_specialPowerShortcutParent = 0;
+	m_currentlyUsedSpecialPowersButtons = 0;
+	const PlayerTemplate *pt = player->getPlayerTemplate();
+
+	if (!pt || !player->isLocalPlayer()
+		|| pt->m_specialPowerShortcutButtonCount == 0
+		|| pt->m_specialPowerShortcutWinName.isEmpty()
+		|| !player->isPlayerActive())
+		return;
+	m_currentlyUsedSpecialPowersButtons = pt->m_specialPowerShortcutButtonCount;
+	AsciiString layoutName, tempName, windowName, parentName;
+	layoutName = pt->m_specialPowerShortcutWinName;
+	m_specialPowerLayout = TheWindowManager->winCreateLayout(layoutName);
+	m_specialPowerLayout->hide(true);
+
+	tempName = layoutName;
+	tempName.concat(":GenPowersShortcutBarParent");
+	NameKeyType id = TheNameKeyGenerator->nameToKey(tempName);
+	m_specialPowerShortcutParent = TheWindowManager->winGetWindowFromId(0, id);
+
+	tempName = layoutName;
+	tempName.concat(":ButtonCommand%d");
+	parentName = layoutName;
+	parentName.concat(":ButtonParent%d");
+	m_currentlyUsedSpecialPowersButtons = pt->m_specialPowerShortcutButtonCount < 5 ? pt->m_specialPowerShortcutButtonCount : 5;
+	for (i = 0; i < m_currentlyUsedSpecialPowersButtons; i++)
+	{
+		windowName.format(&tempName, i + 1);
+		id = TheNameKeyGenerator->nameToKey(windowName.str());
+		m_specialPowerShortcutButtons[i] = TheWindowManager->winGetWindowFromId(m_specialPowerShortcutParent, id);
+		m_specialPowerShortcutButtons[i]->winSetStatus(0x200000);
+
+		windowName.format(&parentName, i + 1);
+		id = TheNameKeyGenerator->nameToKey(windowName.str());
+		m_specialPowerShortcutButtonParents[i] = TheWindowManager->winGetWindowFromId(m_specialPowerShortcutParent, id);
+	}
+}
 
 // FUNCTION: BFME2 0x0031BDC1 size=45 name=?Rva0031BDC1Construct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 
@@ -531,6 +636,27 @@ void ControlBar::updateSlotExitImage(const Image *image)
 }
 
 // FUNCTION: BFME2 0x0031BF1B size=73 name=?rva0031BF1B@Rva0031BF1B@@QAEXPAVModuleData@@@Z evidence=?:placeholder tier=A
+void ControlBar::removeCommandButton(CommandButton *button)
+{
+	if (!button)
+		return;
+
+	CommandButton *previous = NULL;
+	for (CommandButton *current = m_commandButtons; current; current = current->m_next)
+	{
+		if (current == button)
+		{
+			if (previous)
+				previous->m_next = current->m_next;
+			else
+				m_commandButtons = current->m_next;
+			m_retiredCommandButtons.push_back(button);
+			button->setReloadState(1);
+			return;
+		}
+		previous = current;
+	}
+}
 
 // FUNCTION: BFME2 0x0031BF64 size=1150 name=?switchToContext@ControlBar@@QAEXHPAX@Z evidence=N:ledger tier=A
 
@@ -631,8 +757,28 @@ void ControlBar::setControlBarSchemeByPlayerTemplate(const PlayerTemplate *pt)
 // FUNCTION: BFME2 0x0031D230 size=968 name=?rva0031D230@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0031D5F8 size=38 name=?rva0031D5F8@Rva0031D5F8@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+const CommandSet *ControlBar::findCommandSet(const AsciiString &name)
+{
+	CommandSetHashMap::iterator it = m_commandSetMap.find(name);
+	if (it != m_commandSetMap.end())
+		return (*it).second;
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0031D61E size=49 name=?rva0031D61E@ControlBar@@QAEXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+void ControlBar::cacheCommandSetImages(const AsciiString *name)
+{
+	const CommandSet *commandSet = findCommandSet(*name);
+	if (!commandSet)
+		return;
+	for (int i = 0; i < 32; ++i)
+	{
+		const CommandButton *found = commandSet->getCommandButton(i);
+		CommandButton *button = const_cast<CommandButton *>(found);
+		if (button)
+			button->cacheButtonImage();
+	}
+}
 
 // FUNCTION: BFME2 0x0031D64F size=526 name=?rva0031D64F@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -728,14 +874,73 @@ bool ControlBar::rva0031E068(Player *player, int science)
 // FUNCTION: BFME2 0x0031E7F0 size=137 name=?rva0031E7F0@Rva0031DCF0@@QAE_NPA_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0031E879 size=92 name=?forgetStaleCommandSet@ControlBar@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void ControlBar::forgetStaleCommandSet(const AsciiString &name)
+{
+	CommandSetHashMap::iterator it = m_commandSetMap.find(name);
+	if (it == m_commandSetMap.end())
+		return;
+
+	CommandSet *stale = (*it).second;
+	m_commandSetMap.erase(it);
+	if (stale)
+	{
+		m_retiredCommandSets.push_back(stale);
+		stale->setReloadState(1);
+	}
+}
 
 // FUNCTION: BFME2 0x0031E8D5 size=88 name=?rva0031E8D5@ControlBar@@QAEPAVCommandSet@@ABVAsciiString@@H@Z evidence=?:placeholder tier=A
+CommandSet *ControlBar::newCommandSet(const AsciiString &name, int mode)
+{
+	CommandSet *commandSet = new CommandSet(name, mode);
+	m_commandSetMap[name] = commandSet;
+	return commandSet;
+}
 
 // FUNCTION: BFME2 0x0031E94C size=558 name=??0ControlBar@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0031EB96 size=109 name=?rva0031EB96@Rva0031EB96@@QAEPAVRva0031AB1ENode@@PAV2@@Z evidence=?:placeholder tier=A
+CommandButton *ControlBar::newCommandButtonOverride(CommandButton *buttonToOverride)
+{
+	if (!buttonToOverride)
+		return NULL;
+
+	CommandButton *override = new CommandButton;
+	g_00E01EA8 = 1;
+	*override = *buttonToOverride;
+	g_00E01EA8 = 0;
+	override->markAsOverride();
+	buttonToOverride->setNextOverride(override);
+	return override;
+}
 
 // FUNCTION: BFME2 0x0031EC03 size=253 name=?parseCommandSetDefinition@ControlBar@@SAXPAVINI@@@Z evidence=N:ledger tier=A
+void ControlBar::parseCommandSetDefinition(INI *ini)
+{
+	AsciiString name;
+	name.set(ini->getNextToken());
+	const CommandSet *existing = TheControlBar->findCommandSet(name);
+	CommandSet *commandSet = const_cast<CommandSet *>(existing);
+
+	if (!commandSet) {
+		commandSet = TheControlBar->newCommandSet(name, 0);
+		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+			commandSet->markAsOverride();
+	} else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) {
+		commandSet = TheControlBar->newCommandSetOverride(commandSet);
+	} else if (ini->getLoadType() == INI_LOAD_RELOAD) {
+		// a reload replaces the set: retire the old one, start a fresh one
+		if (commandSet->isOverride())
+			ControlBarReloadNeedsRestart = true;
+		TheControlBar->forgetStaleCommandSet(name);
+		commandSet = TheControlBar->newCommandSet(name, 0);
+		commandSet->setReloadState(0);
+	} else {
+		throw INIException(3, "Duplicate commandset %s found!", name.str());
+	}
+
+	ini->initFromINI(commandSet, CommandSet::m_commandSetFieldParseTable);
+}
 
 
 // Retail's two context-sensitive button entry points (0x0031ABCF, 0x0031ABD4) are five-byte jmp thunks (no row of their own).

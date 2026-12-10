@@ -8,7 +8,6 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/AssistedTargetingUpdateModuleData.h"
-#include "GameLogic/Weapon.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "GameLogic/Module/ObjectModule.h"
 #include "GameLogic/Module/UpdateModule.h"
@@ -23,9 +22,7 @@
 // Tier B; object=O00486E31 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
-#include "GameLogic/Module/AssistedTargetingUpdate.h"
 #include "Common/NameKeyGenerator.h"
-#include "GameLogic/Module/AssistedTargetingUpdateModuleData.h"
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/WeaponSet.h"

@@ -29,10 +29,12 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpgradeModule.h"
+#include "GameLogic/Module/CastleUpgradeModuleData.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
+class UpgradeTemplate;
 
 // UpgradeModule ends at 0x1C; this class's members follow it.
 typedef char CastleUpgrade_base_size[(sizeof(UpgradeModule) == 0x1C) ? 1 : -1];
@@ -50,7 +52,9 @@ protected:
 	virtual void xfer(Xfer *xfer);
 	virtual void upgradeImplementation();	// override: upgradeImplementation slot 10 at +0x10 (0x004B698A)
 
-public:
+	const CastleUpgradeModuleData *getCastleUpgradeModuleData() const { const ModuleData *data = getModuleData(); return static_cast<const CastleUpgradeModuleData *>(data); }
+private:
+	void rva004B68B6(const UpgradeTemplate *upgrade);	// grants the upgrade to the controlling player's objects around the wall
 protected:
 	virtual void upgradeRemovalImplementation() {}	// UpgradeMux slot 8: retail's is the shared empty body 0x000B3FD0
 protected:

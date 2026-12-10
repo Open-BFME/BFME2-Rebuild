@@ -14,15 +14,10 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // Tier B; object=O0053E17E evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=proven:name right=proven:name
-#include "GameClient/ControlBar.h"
-#include "GameClient/GameWindowManager.h"
 #include "GameClient/GameText.h"
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GadgetProgressBar.h"
-#include "Common/NameKeyGenerator.h"
-#include "Common/NameKeyGenerator.h"
 #include "GameLogic/GameLogic.h"
-#include "GameLogic/Object.h"
 #include "GameClient/Drawable.h"
 #include "GameLogic/Module/OCLUpdate.h"
 

@@ -5,9 +5,29 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/CameraSplinePath.h"
+
 // FUNCTION: BFME2 0x00311431 size=98 name=?rva00311431@Rva003A35A0Element@@QAEPAU1@PBURva00311431Arg@@@Z evidence=?:placeholder tier=B hypothesis:K
+Rva003A35A0Element *Rva003A35A0Element::rva00311431(const Rva00311431Arg *way)
+{
+	m_name.set(way->m_name);
+	m_position = way->m_location;
+	m_waypointID = way->m_id;
+	m_length = 0.0f;
+	for (Int i = 0; i < SAMPLE_COUNT; ++i)
+	{
+		m_sampleLengths[i] = 0.0f;
+		m_samples[i].zero();
+	}
+	return this;
+}
 
 // FUNCTION: BFME2 0x00311493 size=20 name=?set@Rva003A1030BlockAssign@@QAEXABUBlockRva003A1030BlockAssign@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva003A1030BlockAssign::set(const BlockRva003A1030BlockAssign &position)
+{
+	Coord3DBase &dest = m_position;
+	dest = position;
+}
 
 // FUNCTION: BFME2 0x003114A7 size=144 name=?rva00086B2C@Rva008B77D@@UAEXHHMMHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -20,6 +40,24 @@
 // FUNCTION: BFME2 0x00311DD9 size=365 name=?draw@Rva00311DD9@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00311F46 size=156 name=?find@Rva00311F46@@QAE_NABVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+bool Rva00311F46::find(const Coord3D &position, Real radius)
+{
+	for (std::vector<Rva003A35A0Element>::iterator it = m_points.begin() + 2; it != m_points.end(); ++it)
+	{
+		if (it == &m_points[m_points.size() - 2])
+			break;
+		Coord3D delta(it->m_position);
+		delta.x -= position.x;
+		delta.y -= position.y;
+		delta.z = 0.0f;
+		if (delta.length() < radius)
+		{
+			it->m_position = position;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003120FB size=29 name=_Rva003120FBCopyDispatch evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/Image.h"
+#include "GameLogic/SpawnArmy.h"
+
 // FUNCTION: BFME2 0x005F88F4 size=44 name=?Rva005F88F4Get@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x005F8920 size=102 name=?OnLeftClicked@QueueUnitButton@StrategicInGameUI@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -21,6 +24,19 @@
 // FUNCTION: BFME2 0x005F8B1C size=184 name=?OnRightClicked@QueueUnitButton@StrategicInGameUI@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005F8BD4 size=116 name=?GetButtonImage@StrategicInGameUI@@YAPBVImage@@HPAVSpawnArmy@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+namespace StrategicInGameUI {
+
+const Image *GetButtonImage(Int size, SpawnArmy *army)
+{
+    static const Image *noArtImage = TheMappedImageCollection->findImageByName("BuildingNoArt");
+
+    const Image *image = army->GetButtonImage(size);
+    if (!image)
+        image = noArtImage;
+    return image;
+}
+
+}
 
 // FUNCTION: BFME2 0x005F8D07 size=85 name=?CreateHelp@QueueUnitButton@StrategicInGameUI@@UAE?AUTreeHintRef00217D4C@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -10,7 +10,6 @@
 #include "GameLogic/Module/RunOffMapBehaviorModuleData.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/RunOffMapBehavior.h"
-#include "GameLogic/Module/RunOffMapBehaviorModuleData.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C42F70), read back
 // entry by entry from the image.

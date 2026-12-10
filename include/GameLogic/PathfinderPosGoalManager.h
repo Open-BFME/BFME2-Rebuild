@@ -11,6 +11,16 @@
 #include "Common/GameType.h"
 
 class Coord3D;
+class Object;
+
+struct Rva004DD843Slot
+{
+	Int m_key;
+	Int m_unk0x04[2];
+	Int m_layer;
+	Int m_state;			// +0x10 which object list of a cell's info the slot's links join (LoadPostProcess sets 3 or 4 for the first slot, 0 or 2 for the second)
+	Int m_unk0x14;
+};
 
 class PathfinderPosGoalManager
 {
@@ -21,14 +31,20 @@ public:
 	Bool rva004DD84D(Coord3D *pos);						// (Object::GetPathfinderPos)
 	void rva004DDD6E();
 	void rva004DDD80();
+	void rva004DDD92();
+	void RemoveObjPtr(Rva004DD843Slot *slot);
 	void SetGoal(Int a, Real angle, Int b);
 	void rva004DE24B(Int a);
 	Bool rva004DE2ED();
+	void LoadPostProcess();
+	void AddObjPtr(Rva004DD843Slot *slot);
 	void rva004DE4E2(Int a);
 	void rva004DE511(Int a, Int b);
 
-	unsigned char m_unk0x00[0x28];
-	Int m_goalLayer;									// +0x28 (Object::GetGoalLayer 0x0028AD6C)
+	Object *m_object;									// +0x00 the owner (LoadPostProcess reads its template and AI)
+	Rva004DD843Slot m_slot04;
+	Rva004DD843Slot m_slot1C;							// m_layer is +0x28 (Object::GetGoalLayer 0x0028AD6C)
+	Rva004DD843Slot m_slot34;
 };
 
 #endif

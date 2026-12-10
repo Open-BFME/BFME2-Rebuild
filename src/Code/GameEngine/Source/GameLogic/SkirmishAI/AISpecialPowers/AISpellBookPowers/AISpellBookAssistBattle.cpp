@@ -4,7 +4,17 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+#include "GameClient/AptMyHero.h"
+
+// The assist-battle cooldown records shared by the spell-book assist-battle powers.
+extern _STL::vector<BfmePod8> TheAssistBattleCooldowns;
+
 // FUNCTION: BFME2 0x005D833E size=28 name=?clearAssistBattleCooldowns@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+void clearAssistBattleCooldowns()
+{
+	if (TheAssistBattleCooldowns.begin() != TheAssistBattleCooldowns.end())
+		TheAssistBattleCooldowns.erase(TheAssistBattleCooldowns.begin(), TheAssistBattleCooldowns.end());
+}
 // FUNCTION: BFME2 0x005D839B size=168 name=?Rva005D839BCheck@@YI_NHPAURva005D839BParam@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005D8443 size=179 name=?rva005D8443@Rva005D8317@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K

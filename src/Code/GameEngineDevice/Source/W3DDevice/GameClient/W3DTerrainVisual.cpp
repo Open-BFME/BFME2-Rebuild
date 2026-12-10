@@ -6,7 +6,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:Z
+#include "Common/GlobalData.h"
+#include "Common/TerrainTypeCollection.h"
+#include "Common/ThingTemplate.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/W3DTerrainVisual.h"
+#include "GameClient/W3DPropDrawModuleData.h"
 #include "GameClient/WorldHeightMap.h"
+
+extern TerrainTypeCollection *TheTerrainTypes;
+
+// The two model conditions and the weather value that addProp tests.
+static const Int MODELCONDITION_NIGHT = 7;
+static const Int MODELCONDITION_SNOW = 8;
+static const Int WEATHER_SNOWY = 1;
+
 // FUNCTION: BFME2 0x00091A5A size=38 name=?setHeight@WorldHeightMap@@QAEXHHG@Z evidence=N:ledger tier=B hypothesis:K
 // Zero Hour's setRawHeight, with the 16-bit height samples BFME 2 stores.
 void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
@@ -27,6 +41,11 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091D32 size=11 name=?rva00091D32@Rva00091D32Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091D3D size=36 name=?getTerrainColorAt@W3DTerrainVisual@@UAEXMMPAURGBColor@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTerrainVisual::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
+{
+	if (m_logicHeightMap)
+		m_logicHeightMap->getTerrainColorAt(x, y, pColor);
+}
 
 // FUNCTION: BFME2 0x00091D61 size=81 name=?rva00091D61@Rva00091D61@@QAEXPAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -37,6 +56,11 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091DE3 size=24 name=?rva00091DE3@Rva00091DC4@@QAEXPAVRva00091DE3Arg@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091DFB size=15 name=?removeAllBibs@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeAllBibs()
+{
+	if (m_logicHeightMap)
+		m_terrainRenderObject->removeAllTerrainBibs();
+}
 
 // FUNCTION: BFME2 0x00091E0A size=15 name=?rva00091E0A@Rva00091DC4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -45,6 +69,11 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091E38 size=13 name=?rva00091E38@Rva00091E38NullForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091E45 size=31 name=?removeTreesAndPropsForConstruction@W3DTerrainVisual@@UAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeTreesAndPropsForConstruction(pos, geom, angle);
+}
 
 // FUNCTION: BFME2 0x00091E64 size=31 name=?rva00091E64@W3DTerrainVisual@@UAEXPBVCoord3D@@PBVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
@@ -79,8 +108,49 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x0009203A size=233 name=??1W3DTerrainVisual@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00092512 size=104 name=?getTerrainTile@W3DTerrainVisual@@UAEPAVTerrainType@@MM@Z evidence=N:ledger tier=B hypothesis:cohesion
+TerrainType *W3DTerrainVisual::getTerrainTile(Real x, Real y)
+{
+	TerrainType *tile = NULL;
+	if (m_logicHeightMap)
+	{
+		AsciiString tileName = m_logicHeightMap->getTerrainNameAt(x, y);
+		tile = TheTerrainTypes->findTerrain(tileName);
+	}
+	return tile;
+}
 
 // FUNCTION: BFME2 0x0009257A size=306 name=?addProp@W3DTerrainVisual@@UAEXPBVThingTemplate@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::addProp(const ThingTemplate *tTemplate, const Coord3D *pos, Real angle, Real scale)
+{
+	ModelConditionFlags state;
+	state.clear();
+	if (TheWritableGlobalData->m_weather == WEATHER_SNOWY)
+		state.set(static_cast<UnsignedInt>(MODELCONDITION_SNOW));
+	if (TheWritableGlobalData->m_timeOfDay == TIME_OF_DAY_NIGHT)
+		state.set(static_cast<UnsignedInt>(MODELCONDITION_NIGHT));
+	AsciiString modelName;
+	Bool distanceFog = true;
+	const ModuleInfo &mi = tTemplate->m_drawModuleInfo;
+	if (mi.getCount() > 0)
+	{
+		const ModuleData *mdd = mi.getNthData(0);
+		const W3DPropDrawModuleData *md;
+		if (mdd)
+		{
+			modelName = mdd->getBestModelNameForWB(state);
+			md = mdd->getAsW3DPropDrawModuleData();
+		}
+		else
+			md = NULL;
+		if (md)
+		{
+			modelName = md->ModelName;
+			distanceFog = md->DistanceFog;
+		}
+	}
+	if (m_terrainRenderObject && modelName.isNotEmpty())
+		m_terrainRenderObject->addProp(1, *pos, angle, scale, modelName, distanceFog);
+}
 
 // FUNCTION: BFME2 0x000926AC size=64 name=?rva000926AC@W3DTerrainVisual@@UAEXABVAsciiString@@_N0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -6,6 +6,9 @@
 #include "GameLogic/Module/EvacuateDamage.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
+#include "GameLogic/Module/EvacuateDamageModuleData.h"
 // FUNCTION: BFME2 0x004BAC83 size=44 name=?xfer@EvacuateDamage@@MAEXPAVXfer@@@Z evidence=N:ledger
 void EvacuateDamage::xfer(Xfer *xfer)
 {
@@ -16,9 +19,28 @@ void EvacuateDamage::xfer(Xfer *xfer)
 
 // FUNCTION: BFME2 0x004BACAF size=97 name=?Rva004BACAF_ParseWeaponName@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder
 
+static const FieldParse s_evacuateDamageModuleDataFieldParse[] =
+{
+	{ "DamageTypeToTrack", INI::parseIndexList, 0, 0xC },
+	{ "DamageToPanicThreshold", INI::parsePercentToReal, 0, 0x10 },
+	{ "TrackingTimeSpan", INI::parseDurationUnsignedInt, 0, 0x14 },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x004BAD10 size=84 name=??0EvacuateDamageModuleData@@QAE@XZ evidence=N:ledger
+EvacuateDamageModuleData::EvacuateDamageModuleData()
+{
+	m_unk0x8.clear();
+	m_damageTypeToTrack = 3;
+	m_damageToPanicThreshold = 0.1f;
+	m_trackingTimeSpan = 6;
+}
 
 // FUNCTION: BFME2 0x004BAD64 size=17 name=?buildFieldParse@EvacuateDamageModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger
+void EvacuateDamageModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(s_evacuateDamageModuleDataFieldParse, 0);
+}
 
 // FUNCTION: BFME2 0x004BAD91 size=48 name=??1EvacuateDamageModuleData@@UAE@XZ evidence=N:ledger
 

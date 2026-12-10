@@ -10,3 +10,7 @@
 // FUNCTION: BFME2 0x006BD490 size=25 name=?Rva006BD490DispatchRaw@@YAXPAVRva006BD490Receiver@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006BD4C0 size=7 name=?get@Rva006BD4C0SubDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006BD4D0 size=9 name=?Rva006BD4D0Square@@YANN@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+double Square(double x)
+{
+	return x * x;
+}

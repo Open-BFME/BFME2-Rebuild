@@ -5,7 +5,38 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/DamageContainedNugget.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/ContainModule.h"
 // FUNCTION: BFME2 0x0050ADEE size=189 name=?rva0050ADEE@Rva0050AEE4Nugget@@QAE_NPAUSourceRecord@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool DamageContainedNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (!WeaponEffectNugget::canAffectObject(info, victim))
+		return false;
+	if (!victim)
+		return false;
+	if (!TheGameLogic->findObjectByID(info->m_sourceID))
+		return false;
+	ContainModuleInterface *contain = victim->m_contain;
+	if (!contain)
+		return false;
+	if (contain->getCount(false) <= 0)
+		return false;
+	if (!contain->isGarrisonable())
+		return false;
+	if (contain->isImmuneToClearBuildingAttacks())
+		return false;
+	ContainmentListView view = contain->getList();
+	for (ContainmentList::const_iterator it = view.objects().begin(); it != view.objects().end();)
+	{
+		Object *rider = *it++;
+		if (!(rider->m_privateStatus & 1) && rider->isKindOfMulti(m_kindOfRequired, m_kindOfForbidden))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0050AEE4 size=547 name=?rva0050AEE4@Rva0050AEE4Nugget@@QAEXPAUSourceRecord@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 

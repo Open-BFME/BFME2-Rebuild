@@ -12,7 +12,8 @@ IDENT = r"[A-Za-z_]\w*"
 QIDENT = r"(?:::)?[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*"
 TYPE = rf"{QIDENT}(?:[ \t]+{QIDENT})*(?:[ \t]*[*&][ \t]*(?:const\b|volatile\b)?)*"
 DECL_SEPARATOR = r"(?:[ \t]+|(?<=[*&]))"
-ARG = rf"{TYPE}(?:{DECL_SEPARATOR}{IDENT})?"
+ARRAY = r"\s*\[\s*(?:0[xX][0-9a-fA-F]+|[0-9]+|[()+-]|\s)*\s*\]"
+ARG = rf"{TYPE}(?:{DECL_SEPARATOR}{IDENT})?(?:{ARRAY})*"
 MOD = r"(?:(?:static|virtual|inline|explicit)\s+)*"
 CALL = r"(?:__(?:cdecl|stdcall|fastcall|thiscall)\s+)?"
 MEMBER = re.compile(
@@ -20,7 +21,6 @@ MEMBER = re.compile(
     rf"\((?P<args>[^()]*)\)(?P<qual>(?:\s+(?:const|volatile))*)\s*(?:=\s*0\s*)?;",
     re.ASCII,
 )
-ARRAY = r"\s*\[\s*(?:0[xX][0-9a-fA-F]+|[0-9]+|[()+-]|\s)*\s*\]"
 FIELD = re.compile(rf"(?P<static>static\s+)?(?P<type>{TYPE}){DECL_SEPARATOR}(?P<name>{IDENT})(?P<array>{ARRAY})?;", re.ASCII)
 FORWARD_TYPE = re.compile(rf"(?:class|struct|union)\s+{IDENT}\s*;",re.ASCII)
 FRIEND_TYPE = re.compile(rf"friend\s+(?:class|struct|union)\s+{QIDENT}\s*;",re.ASCII)

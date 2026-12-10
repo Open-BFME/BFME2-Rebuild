@@ -2,14 +2,25 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WW3D2/DX8DeviceLock.h"
 #include "GameClient/W3DRoadBuffer.h"
+#include "GameClient/WorldHeightMap.h"
 #include <string.h>
 #include <new>
 #include "Common/Region2D.h"
 #include "WWMath/LineSegClass.h"
+#include "WWMath/Vector3.h"
+#include "WW3D2/VertexFormats.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
 #include <math.h>
+#include <stdlib.h>
 
 static const Real PI = 3.14159265359f;
 static const Real TEE_WIDTH_ADJUSTMENT = 1.03f;
+#define MAP_XY_FACTOR (10.0f)
+#define MAP_HEIGHT_SCALE (MAP_XY_FACTOR / 16.0f)
+#define MAX_TERRAIN_HEIGHT (65535.0f / 16.0f * MAP_HEIGHT_SCALE)
+#define TIGHT_CORNER_RADIUS (0.5f)
 
 static Bool warnSegments = true;
 #define CHECK_SEGMENTS {if (m_numRoads >= m_maxRoadSegments) { warnSegments = false; return;}}
@@ -88,6 +99,18 @@ int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int o
 }
 
 // FUNCTION: BFME2 0x000D4613 size=187 name=?updateSegLighting@RoadSegment@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void RoadSegment::updateSegLighting()
+{
+	if (!TheTerrainRenderObject || !TheTerrainRenderObject->getMap())
+		return;
+	for (Int i = 0; i < m_numVertex; i++) {
+		Int x = m_vb[i].x / MAP_XY_FACTOR + 0.5;
+		x += TheTerrainRenderObject->getMap()->getBorderSize();
+		Int y = m_vb[i].y / MAP_XY_FACTOR + 0.5;
+		y += TheTerrainRenderObject->getMap()->getBorderSize();
+		m_vb[i].diffuse = (255 << 24) | TheTerrainRenderObject->getStaticDiffuse(x, y);
+	}
+}
 
 // FUNCTION: BFME2 0x000D46CE size=21 name=?Cross_Product_Z@Vector3@@SAMABV1@0@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -162,6 +185,14 @@ void W3DRoadBuffer::adjustStacking(int topUniqueID, int bottomUniqueID)
 }
 
 // FUNCTION: BFME2 0x000D4A24 size=39 name=?setMap@W3DRoadBuffer@@QAEXPAVWorldHeightMap@@@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::setMap(WorldHeightMap *pMap)
+{
+	if (pMap)
+		pMap->Add_Ref();
+	if (m_map)
+		m_map->Release_Ref();
+	m_map = pMap;
+}
 
 // FUNCTION: BFME2 0x000D4A4B size=49 name=?updateLighting@W3DRoadBuffer@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DRoadBuffer::updateLighting()
@@ -177,8 +208,29 @@ void W3DRoadBuffer::updateLighting()
 // FUNCTION: BFME2 0x000D4A7C size=5 name=?enable@Rva000D4A7COneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000D4F2F size=32 name=??0RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::RoadType() :
+	m_vertexRoad(NULL),
+	m_indexRoad(NULL),
+	m_numRoadVertices(0),
+	m_numRoadIndices(0),
+	m_uniqueID(-1),
+	m_isAutoLoaded(false),
+	m_stackingOrder(0)
+{
+}
 
 // FUNCTION: BFME2 0x000D4F4F size=108 name=??1RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::~RoadType()
+{
+	if (m_vertexRoad) {
+		m_vertexRoad->Release_Ref();
+		m_vertexRoad = NULL;
+	}
+	if (m_indexRoad) {
+		m_indexRoad->Release_Ref();
+		m_indexRoad = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000D4FBB size=275 name=?loadRoadsInVertexAndIndexBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -681,6 +733,125 @@ RoadSegment::RoadSegment() :
 {
 }
 
+// SphereClass's vertex-array constructor is a header inline in WWMath, but the
+// road segment is the object that emits its out-of-line copy.
+SphereClass::SphereClass(const Vector3 *Position, const int VertCount)
+{
+	int i;
+	double dx,dy,dz;
+
+	// bounding sphere
+	// Using the algorithm described in Graphics Gems I page 301.
+	// This algorithm supposedly generates a bounding sphere within
+	// 5% of the optimal one but is much faster and simpler to implement.
+	Vector3 xmin(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 xmax(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 ymin(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 ymax(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 zmin(Position[0].X,Position[0].Y,Position[0].Z);
+	Vector3 zmax(Position[0].X,Position[0].Y,Position[0].Z);
+
+	// FIRST PASS:
+	// finding the 6 minima and maxima points
+	for (i=1; i<VertCount; i++) {
+		if (Position[i].X < xmin.X) {
+			xmin.X = Position[i].X; xmin.Y = Position[i].Y; xmin.Z = Position[i].Z;
+		}
+		if (Position[i].X > xmax.X) {
+			xmax.X = Position[i].X; xmax.Y = Position[i].Y; xmax.Z = Position[i].Z;
+		}
+		if (Position[i].Y < ymin.Y) {
+			ymin.X = Position[i].X; ymin.Y = Position[i].Y; ymin.Z = Position[i].Z;
+		}
+		if (Position[i].Y > ymax.Y) {
+			ymax.X = Position[i].X; ymax.Y = Position[i].Y; ymax.Z = Position[i].Z;
+		}
+		if (Position[i].Z < zmin.Z) {
+			zmin.X = Position[i].X; zmin.Y = Position[i].Y; zmin.Z = Position[i].Z;
+		}
+		if (Position[i].Z > zmax.Z) {
+			zmax.X = Position[i].X; zmax.Y = Position[i].Y; zmax.Z = Position[i].Z;
+		}
+	}
+
+	// xspan = distance between the 2 points xmin and xmax squared.
+	// same goes for yspan and zspan.
+	dx = xmax.X - xmin.X;
+	dy = xmax.Y - xmin.Y;
+	dz = xmax.Z - xmin.Z;
+	double xspan = dx*dx + dy*dy + dz*dz;
+
+	dx = ymax.X - ymin.X;
+	dy = ymax.Y - ymin.Y;
+	dz = ymax.Z - ymin.Z;
+	double yspan = dx*dx + dy*dy + dz*dz;
+
+	dx = zmax.X - zmin.X;
+	dy = zmax.Y - zmin.Y;
+	dz = zmax.Z - zmin.Z;
+	double zspan = dx*dx + dy*dy + dz*dz;
+
+	// Set points dia1 and dia2 to the maximally separated pair
+	// This will be the diameter of the initial sphere
+	Vector3 dia1 = xmin;
+	Vector3 dia2 = xmax;
+	double maxspan = xspan;
+
+	if (yspan > maxspan) {
+		maxspan = yspan;
+		dia1 = ymin;
+		dia2 = ymax;
+	}
+	if (zspan > maxspan) {
+		maxspan = zspan;
+		dia1 = zmin;
+		dia2 = zmax;
+	}
+
+	// Compute initial center and radius and radius squared
+	Vector3 center;
+	center.X = (dia1.X + dia2.X) / 2.0f;
+	center.Y = (dia1.Y + dia2.Y) / 2.0f;
+	center.Z = (dia1.Z + dia2.Z) / 2.0f;
+
+	dx = dia2.X - center.X;
+	dy = dia2.Y - center.Y;
+	dz = dia2.Z - center.Z;
+
+	double radsqr = dx*dx + dy*dy + dz*dz;
+	double radius = sqrt(radsqr);
+
+	// SECOND PASS:
+	// Increment current sphere if any points fall outside of it.
+	for (i=0; i<VertCount; i++) {
+
+		dx = Position[i].X - center.X;
+		dy = Position[i].Y - center.Y;
+		dz = Position[i].Z - center.Z;
+
+		double testrad2 = dx*dx + dy*dy + dz*dz;
+
+		if (testrad2 > radsqr) {
+
+			// this point was outside the old sphere, compute a new
+			// center point and radius which contains this point
+			double testrad = sqrt(testrad2);
+
+			// adjust center and radius
+			radius = (radius + testrad) / 2.0;
+			radsqr = radius * radius;
+
+			double oldtonew = testrad - radius;
+			center.X = (radius * center.X + oldtonew * Position[i].X) / testrad;
+			center.Y = (radius * center.Y + oldtonew * Position[i].Y) / testrad;
+			center.Z = (radius * center.Z + oldtonew * Position[i].Z) / testrad;
+		}
+	}
+
+	Center = center;
+	Radius = radius;
+}
+
 // FUNCTION: BFME2 0x000D6CE2 size=207 name=?SetVertexBuffer@RoadSegment@@QAEXPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000D6DB1 size=123 name=??4RoadSegment@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
@@ -889,6 +1060,20 @@ Bool W3DRoadBuffer::insertY(Vector2 loc, Int index1, Real scale)
 }
 
 // FUNCTION: BFME2 0x000D7753 size=91 name=?freeRoadBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::freeRoadBuffers(void)
+{
+	DX8DeviceLock device_lock;
+	if (m_roads) {
+		delete[] m_roads;
+		m_roads = NULL;
+	}
+	if (m_roadTypes) {
+		delete[] m_roadTypes;
+		m_roadTypes = NULL;
+	}
+	m_roadTexture.Clear();
+	m_initialized = false;
+}
 
 // FUNCTION: BFME2 0x000D77AE size=404 name=?allocateRoadBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -921,10 +1106,296 @@ void RoadSegment::GetRoadSegInfo(TRoadSegInfo *pInfo)
 // FUNCTION: BFME2 0x000D7D9E size=48 name=?flipTheRoad@W3DRoadBuffer@@IAEXPAVRoadSegment@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000D7DCE size=2254 name=?loadFloat4PtSection@W3DRoadBuffer@@IAEXPAVRoadSegment@@VVector2@@11PAV3@MMMM@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc, Vector2 roadNormal, Vector2 roadVector, Vector2 *cornersP, Real uOffset, Real vOffset, Real uScale, Real vScale)
+{
+	const Real FLOAT_AMOUNT = MAP_HEIGHT_SCALE / 8;
+	const Real MAX_ERROR = MAP_HEIGHT_SCALE * 1.1f;
+	UnsignedShort ib[MAX_SEG_INDEX];
+	VertexFormatXYZNDUV1 vb[MAX_SEG_VERTEX];
+	Int numRoadVertices = 0;
+	Int numRoadIndices = 0;
+
+	TRoadSegInfo info;
+	info.loc = loc;
+	info.roadNormal = roadNormal;
+	info.roadVector = roadVector;
+	info.corners[bottomLeft] = cornersP[bottomLeft];
+	info.corners[bottomRight] = cornersP[bottomRight];
+	info.corners[topLeft] = cornersP[topLeft];
+	info.corners[topRight] = cornersP[topRight];
+	info.uOffset = uOffset;
+	info.vOffset = vOffset;
+	info.scale = uScale;
+	pRoad->SetRoadSegInfo(&info);
+
+	Real roadLen = roadVector.Length();
+	Real halfHeight = roadNormal.Length();
+	roadNormal.Normalize();
+	roadVector.Normalize();
+	Vector2 curVector;
+	Int uCount = (roadLen / MAP_XY_FACTOR) + 1;
+	if (uCount < 2) uCount = 2;
+	Int vCount = (2 * halfHeight / MAP_XY_FACTOR) + 1;
+	if (vCount < 2) vCount = 2;
+
+	const int maxRows = MAX_COLUMN_ROWS;
+	const Int DIFFUSE_LIMIT = 25;	// if more than that, we tesselate.
+
+	if (vCount > maxRows) vCount = maxRows;
+	TColumn prevColumn, curColumn, nextColumn;
+
+	prevColumn.deleted = true;
+	curColumn.deleted = true;
+	Int i, j, k;
+	Vector2 v2 = cornersP[bottomLeft];
+	Vector3 origin(v2.X, v2.Y, 0);
+	v2 = cornersP[bottomRight] - cornersP[bottomLeft];
+	Vector3 uVector1(v2.X, v2.Y, 0);
+	v2 = cornersP[topRight] - cornersP[topLeft];
+	Vector3 uVector2(v2.X, v2.Y, 0);
+	v2 = cornersP[topLeft];
+	Vector3 origin2(v2.X, v2.Y, 0);
+	v2 = cornersP[topLeft] - cornersP[bottomLeft];
+	Vector3 vVector1(v2.X, v2.Y, 0);
+	v2 = cornersP[topRight] - cornersP[bottomRight];
+	Vector3 vVector2(v2.X, v2.Y, 0);
+	uVector2 += (vVector1 - vVector2);
+	for (i = 0; i <= uCount; i++) {
+		Real iFactor = ((Real)i / (uCount - 1));
+		Real iBarFactor = 1.0f - iFactor;
+		if (i < uCount) {
+			nextColumn.collapsed = false;
+			nextColumn.deleted = false;
+			nextColumn.lightGradient = false;
+			nextColumn.uIndex = i;
+
+			Real minHeight = MAX_TERRAIN_HEIGHT;
+			Real maxHeight = 0;
+			for (j = 0; j < vCount; j++) {
+				Real jFactor = ((Real)j / (vCount - 1));
+				Real jBarFactor = 1.0f - jFactor;
+				nextColumn.vtx[j] = origin + (uVector1 * jBarFactor * iFactor) + (uVector2 * jFactor * iFactor) +
+					(vVector1 * iBarFactor * jFactor) + (vVector2 * iFactor * jFactor);
+				Real z = TheTerrainRenderObject->getMaxCellHeight(nextColumn.vtx[j].X, nextColumn.vtx[j].Y);
+				if (z < minHeight) minHeight = z;
+				if (z > maxHeight) maxHeight = z;
+				nextColumn.vertexIndex[j] = -1;
+				nextColumn.vtx[j].Z = z;
+				Int diffuse = 0;
+				if (j == 0) {
+					nextColumn.diffuseRed = (diffuse & 0x00ff);
+				} else {
+					Int red = diffuse & 0x00ff;
+					if (abs(red - nextColumn.diffuseRed) > DIFFUSE_LIMIT) {
+						nextColumn.lightGradient = true;
+					}
+				}
+			}
+
+			if (true) {
+				nextColumn.collapsed = true;
+				nextColumn.vtx[0].Z = maxHeight;
+				nextColumn.vtx[1] = nextColumn.vtx[vCount - 1];
+				nextColumn.vtx[1].Z = maxHeight;
+			} else {
+				for (j = 0; j < vCount; j++) {
+					nextColumn.vtx[j].Z = maxHeight;
+				}
+			}
+			if (i < 2) {
+				curColumn = nextColumn;
+			} else {
+				if (prevColumn.collapsed && curColumn.collapsed && nextColumn.collapsed) {
+					Bool okToDelete = false;
+
+					Real pu = prevColumn.uIndex;
+					Real theZ = (curColumn.uIndex - pu) * prevColumn.vtx[0].Z +
+						nextColumn.vtx[0].Z * (nextColumn.uIndex - curColumn.uIndex);
+					theZ /= nextColumn.uIndex - pu;
+					if (theZ >= curColumn.vtx[0].Z && theZ < curColumn.vtx[0].Z + MAX_ERROR) {
+						theZ = (curColumn.uIndex - pu) * prevColumn.vtx[1].Z +
+							nextColumn.vtx[1].Z * (nextColumn.uIndex - curColumn.uIndex);
+						theZ /= nextColumn.uIndex - pu;
+						if (theZ >= curColumn.vtx[1].Z && theZ < curColumn.vtx[1].Z + MAX_ERROR) {
+							okToDelete = true;
+						}
+					}
+					if (okToDelete) {
+						curColumn.deleted = true;
+					}
+				}
+			}
+		}
+		if (!curColumn.deleted && i != 1) {
+			// Write out the vertices.
+			for (j = 0; j < vCount; j++) {
+				Real U, V;
+				if (numRoadVertices >= MAX_SEG_INDEX) {
+					break;
+				}
+				curVector.Set(curColumn.vtx[j].X - loc.X, curColumn.vtx[j].Y - loc.Y);
+				V = Vector2::Dot_Product(roadNormal, curVector);
+				U = Vector2::Dot_Product(roadVector, curVector);
+				Int diffuse = 0;
+				vb[numRoadVertices].u1 = uOffset + U / (uScale * 4);
+				vb[numRoadVertices].v1 = vOffset - V / (vScale * 4);
+				vb[numRoadVertices].x = curColumn.vtx[j].X;
+				vb[numRoadVertices].y = curColumn.vtx[j].Y;
+				vb[numRoadVertices].z = curColumn.vtx[j].Z + FLOAT_AMOUNT;
+				vb[numRoadVertices].nx = 0;
+				vb[numRoadVertices].ny = 0;
+				vb[numRoadVertices].nz = 1;
+				vb[numRoadVertices].diffuse = diffuse;
+				curColumn.vertexIndex[j] = numRoadVertices;
+				numRoadVertices++;
+				if (j == 1 && curColumn.collapsed) {
+					break;
+				}
+			}
+			if (numRoadVertices >= MAX_SEG_INDEX) {
+				break;
+			}
+			if (i > 1) {
+				// Write out the triangles.
+				j = 0;
+				k = 0;
+				while (j < vCount - 1 && k < vCount - 1) {
+					if (numRoadIndices >= MAX_SEG_INDEX) {
+						break;
+					}
+					UnsignedShort *curIb = ib + numRoadIndices;
+					if (k == 0 || !prevColumn.collapsed) {
+						*curIb++ = prevColumn.vertexIndex[j + 1];
+						*curIb++ = prevColumn.vertexIndex[j];
+						*curIb++ = curColumn.vertexIndex[k];
+						numRoadIndices += 3;
+					}
+					if (j == 0 || !curColumn.collapsed) {
+						Int offset = 1;
+						if (curColumn.collapsed && !prevColumn.collapsed) {
+							offset = vCount - 1;
+						}
+						*curIb++ = prevColumn.vertexIndex[j + offset];
+						*curIb++ = curColumn.vertexIndex[k];
+						*curIb++ = curColumn.vertexIndex[k + 1];
+						numRoadIndices += 3;
+					}
+					if (prevColumn.collapsed && curColumn.collapsed) {
+						break;
+					}
+					if (!prevColumn.collapsed) {
+						j++;
+					}
+					if (!curColumn.collapsed) {
+						k++;
+					}
+				}
+				prevColumn = curColumn;
+			} else if (i == 0) {
+				prevColumn = curColumn;
+			}
+			if (numRoadIndices >= MAX_SEG_INDEX) {
+				break;
+			}
+		}
+		curColumn = nextColumn;
+	}
+	pRoad->SetVertexBuffer(vb, numRoadVertices);
+	pRoad->SetIndexBuffer(ib, numRoadIndices);
+}
 
 // FUNCTION: BFME2 0x000D943F size=1222 name=?loadCurve@W3DRoadBuffer@@IAEXPAVRoadSegment@@VVector2@@1M@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::loadCurve(RoadSegment *pRoad, Vector2 loc1, Vector2 loc2, Real scale)
+{
+	Real uOffset = (4.0f / 512.0f);
+	Real vOffset = (255.0f / 512.0f);	// CORNER_RADIUS radius 1.5 curve.
+	if (pRoad->m_curveRadius == TIGHT_CORNER_RADIUS) {
+		vOffset = (425.0f / 512.0f);
+	}
+
+	Vector2 roadVector(loc2.X - loc1.X, loc2.Y - loc1.Y);
+	Vector2 roadNormal(-roadVector.Y, roadVector.X);
+	Real roadLen = scale;
+
+	Real curveHeight = pRoad->m_widthInTexture * scale / 2.0f;
+
+	roadVector.Normalize();
+	roadVector *= roadLen;
+
+	roadNormal.Normalize();
+	roadNormal *= fabs(curveHeight);
+
+	Vector2 corners[NUM_CORNERS];
+
+	corners[bottomLeft] = loc1 - roadNormal;
+	corners[bottomRight] = corners[bottomLeft];
+	corners[bottomRight] += roadVector;
+	corners[topRight] = corners[bottomRight];
+	corners[topRight] += 2 * roadNormal;
+	corners[topLeft] = corners[bottomLeft];
+	corners[topLeft] += 2 * roadNormal;
+
+	// Tweak a little
+	if (pRoad->m_curveRadius == TIGHT_CORNER_RADIUS) {
+		corners[bottomLeft] = loc1 - roadNormal;
+		corners[bottomRight] = corners[bottomLeft];
+		corners[bottomRight] += roadVector * 0.5f;
+		corners[topRight] = corners[bottomRight];
+		corners[topRight] += 2 * roadNormal;
+		corners[topLeft] = corners[bottomLeft];
+		corners[topLeft] += 2 * roadNormal;
+
+		corners[bottomRight] += roadVector * 0.1f;
+		corners[bottomRight] += roadNormal * 0.2f;
+		corners[bottomLeft] -= roadNormal * 0.1f;
+		corners[bottomLeft] -= roadVector * 0.02f;
+		corners[topLeft] -= roadVector * 0.02f;
+
+		corners[topRight] -= roadVector * 0.4f;
+		corners[topRight] += roadNormal * 0.2f;
+	} else {
+		corners[bottomLeft] = loc1 - roadNormal;
+		corners[bottomRight] = corners[bottomLeft];
+		corners[bottomRight] += roadVector;
+		corners[topRight] = corners[bottomRight];
+		corners[topRight] += 2 * roadNormal;
+		corners[topLeft] = corners[bottomLeft];
+		corners[topLeft] += 2 * roadNormal;
+
+		corners[bottomRight] += roadVector * 0.1f;
+		corners[bottomRight] += roadNormal * 0.4f;
+		corners[bottomLeft] -= roadNormal * 0.2f;
+		corners[bottomLeft] -= roadVector * 0.02f;
+		corners[topLeft] -= roadVector * 0.02f;
+
+		corners[topRight] -= roadVector * 0.4f;
+		corners[topRight] += roadNormal * 0.4f;
+	}
+
+	loadFloat4PtSection(pRoad, loc1, roadNormal, roadVector, corners, uOffset, vOffset, scale, scale);
+}
 
 // FUNCTION: BFME2 0x000D9905 size=344 name=?preloadRoadSegment@W3DRoadBuffer@@IAEXPAVRoadSegment@@@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::preloadRoadSegment(RoadSegment *pRoad)
+{
+	Vector2 roadVector = pRoad->m_pt2.loc - pRoad->m_pt1.loc;
+	Vector2 roadNormal(-roadVector.Y, roadVector.X);
+
+	Real uOffset = 0.0f;
+	Real vOffset = (85.0f / 512.0f);
+
+	Real roadHeight = pRoad->m_widthInTexture * pRoad->m_scale / 2.0f;
+	roadNormal.Normalize();
+	roadNormal *= roadHeight;
+
+	Vector2 corners[NUM_CORNERS];
+	corners[bottomLeft] = pRoad->m_pt1.bottom;
+	corners[topLeft] = pRoad->m_pt1.top;
+	corners[bottomRight] = pRoad->m_pt2.bottom;
+	corners[topRight] = pRoad->m_pt2.top;
+	loadFloat4PtSection(pRoad, pRoad->m_pt1.loc, roadNormal, roadVector, corners, uOffset, vOffset,
+		pRoad->m_scale, pRoad->m_scale);
+}
 
 // FUNCTION: BFME2 0x000D9B48 size=218 name=?moveRoadSegTo@W3DRoadBuffer@@IAEXHH@Z evidence=N:ledger tier=B hypothesis:K
 void W3DRoadBuffer::moveRoadSegTo(Int fromNdx, Int toNdx)
@@ -1310,6 +1781,95 @@ Int W3DRoadBuffer::findCrossTypeJoinVector(Vector2 loc, Vector2 *joinVector, Int
 }
 
 // FUNCTION: BFME2 0x000DB0EE size=1461 name=?insertCrossTypeJoins@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::insertCrossTypeJoins(void)
+{
+	if (!m_initialized) {
+		return;
+	}
+	// Insert the curve segments.
+	Int numRoadSegments = m_numRoads;
+	Int i;
+	for (i = 0; i < numRoadSegments; i++) {
+		Vector2 loc1, loc2;
+		Bool isPt1 = false;
+		if ((m_roads[i].m_pt2.count == 0 && m_roads[i].m_pt2.isJoin)) {
+			loc1 = m_roads[i].m_pt2.loc;
+			loc2 = m_roads[i].m_pt1.loc;
+		} else if ((m_roads[i].m_pt1.count == 0 && m_roads[i].m_pt1.isJoin)) {
+			loc1 = m_roads[i].m_pt1.loc;
+			loc2 = m_roads[i].m_pt2.loc;
+			isPt1 = true;
+		} else {
+			continue;
+		}
+		Vector2 joinVector(1, 0);
+
+		Vector2 roadVector(loc2.X - loc1.X, loc2.Y - loc1.Y);
+		roadVector.Normalize();
+		joinVector = roadVector;
+		Int otherID = findCrossTypeJoinVector(loc1, &joinVector, m_roads[i].m_uniqueID);
+		if (!otherID) {
+			joinVector *= 100;
+		}
+		Vector2 roadNormal(-roadVector.Y, roadVector.X);
+		Vector2 joinNormal(-joinVector.Y, joinVector.X);
+
+		Vector2 p1 = loc1 + roadNormal * m_roads[i].m_scale * m_roads[i].m_widthInTexture / 2;
+		Vector2 p2 = loc2 + roadNormal * m_roads[i].m_scale * m_roads[i].m_widthInTexture / 2;
+
+		Vector3 v1 = Vector3(p1.X, p1.Y, 0);
+		Vector3 v2 = Vector3(p2.X, p2.Y, 0);
+		LineSegClass roadLine(v1, v2);
+		Vector3 vLoc1(loc1.X, loc1.Y, 0);
+		v1 = Vector3(joinNormal.X, joinNormal.Y, 0) + vLoc1;
+		LineSegClass joinLine(vLoc1, v1);
+		Vector3 pInt1, pInt2;
+
+		Real nu;	// not used.
+		Vector2 top = m_roads[i].m_pt1.top;
+		if (joinLine.Find_Intersection(roadLine, &pInt1, &nu, &pInt2, &nu)) {
+			if (isPt1) {
+				m_roads[i].m_pt1.top.Set(pInt1.X, pInt1.Y);
+				top = m_roads[i].m_pt1.top;
+			} else {
+				m_roads[i].m_pt2.bottom.Set(pInt1.X, pInt1.Y);
+				top = m_roads[i].m_pt2.bottom;
+			}
+		}
+		p1 = loc1 - roadNormal * m_roads[i].m_scale * m_roads[i].m_widthInTexture / 2;
+		p2 = loc2 - roadNormal * m_roads[i].m_scale * m_roads[i].m_widthInTexture / 2;
+		v1.Set(p1.X, p1.Y, 0);
+		v2.Set(p2.X, p2.Y, 0);
+		roadLine.Set(v1, v2);
+		Vector2 bottom = m_roads[i].m_pt1.bottom;
+		if (joinLine.Find_Intersection(roadLine, &pInt1, &nu, &pInt2, &nu)) {
+			if (isPt1) {
+				m_roads[i].m_pt1.bottom.Set(pInt1.X, pInt1.Y);
+				bottom = m_roads[i].m_pt1.bottom;
+			} else {
+				m_roads[i].m_pt2.top.Set(pInt1.X, pInt1.Y);
+				bottom = m_roads[i].m_pt2.top;
+			}
+		}
+
+		bottom = bottom - top;
+		Real scaleAdjustment = bottom.Length() / (m_roads[i].m_scale * m_roads[i].m_widthInTexture);
+		if (otherID) {
+			adjustStacking(m_roads[i].m_uniqueID, otherID);
+		}
+		CHECK_SEGMENTS;
+		m_roads[m_numRoads].m_pt1.loc.Set(loc1);
+		m_roads[m_numRoads].m_pt2.loc.Set(loc1 + joinVector);
+		m_roads[m_numRoads].m_pt1.last = true;	// if not, that one will clear flag in prior loop.
+		m_roads[m_numRoads].m_pt2.last = true;	// if not, that one will clear flag in prior loop.
+		m_roads[m_numRoads].m_scale = m_roads[i].m_scale;
+		m_roads[m_numRoads].m_widthInTexture = m_roads[i].m_scale * scaleAdjustment;
+		m_roads[m_numRoads].m_pt1.count = 0;
+		m_roads[m_numRoads].m_type = ALPHA_JOIN;
+		m_roads[m_numRoads].m_uniqueID = m_roads[i].m_uniqueID;
+		m_numRoads++;
+	}
+}
 
 // FUNCTION: BFME2 0x000DB6A3 size=567 name=?miter@W3DRoadBuffer@@IAEXHH@Z evidence=N:ledger tier=B hypothesis:K
 void W3DRoadBuffer::miter(Int ndx1, Int ndx2)
@@ -1349,16 +1909,168 @@ void W3DRoadBuffer::miter(Int ndx1, Int ndx2)
 // FUNCTION: BFME2 0x000DB8DA size=3139 name=?insertCurveSegmentAt@W3DRoadBuffer@@IAEXHH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000DC51D size=75 name=??1W3DRoadBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DRoadBuffer::~W3DRoadBuffer(void)
+{
+	freeRoadBuffers();
+	if (m_map) {
+		m_map->Release_Ref();
+		m_map = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000DC568 size=99 name=??0W3DRoadBuffer@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+W3DRoadBuffer::W3DRoadBuffer(void) :
+	m_roads(NULL),
+	m_numRoads(0),
+	m_initialized(false),
+	m_map(NULL),
+	m_lightsIterator(NULL),
+	m_unk0x30(0),
+	m_maxRoadSegments(500),
+	m_maxRoadVertex(1000),
+	m_maxRoadIndex(2000),
+	m_maxRoadTypes(8),
+	m_updateBuffers(true),
+	m_unk0x4D(true)
+{
+	allocateRoadBuffers();
+}
 
 // FUNCTION: BFME2 0x000DC5CB size=593 name=?loadAlphaJoin@W3DRoadBuffer@@IAEXPAVRoadSegment@@VVector2@@1M@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::loadAlphaJoin(RoadSegment *pRoad, Vector2 loc1, Vector2 loc2, Real scale)
+{
+	Vector2 roadVector(loc2.X - loc1.X, loc2.Y - loc1.Y);
+	Vector2 roadNormal(-roadVector.Y, roadVector.X);
+	if (fabs(roadVector.X) < MIN_ROAD_SEGMENT && fabs(roadVector.Y) < MIN_ROAD_SEGMENT) {
+		roadVector.Set(1.0f, 0.0f);
+		roadNormal.Set(0.0f, 1.0f);
+	} else {
+		roadVector.Normalize();
+		roadNormal.Normalize();
+	}
+
+	Real uOffset = (106.0f / 512.0f);
+	Real vOffset = (425.0f / 512.0f);
+
+	Real roadwidth = scale;
+	Real uScale = pRoad->m_widthInTexture;
+
+	roadVector *= roadwidth * 48 / 128;	// we just want 48 pixels.
+	roadNormal *= uScale * (1 + 8.0f / 128);	// we want 8 extra pixels.
+
+	Vector2 corners[NUM_CORNERS];
+
+	corners[topLeft] = loc1 + roadNormal * 0.5f - roadVector * 0.65f;
+	corners[bottomLeft] = corners[topLeft] - roadNormal;
+	corners[bottomRight] = corners[bottomLeft] + roadVector;
+	corners[topRight] = corners[topLeft] + roadVector;
+	loadFloat4PtSection(pRoad, loc1, roadNormal, roadVector, corners, uOffset, vOffset, scale, uScale);
+}
 
 // FUNCTION: BFME2 0x000DC81C size=623 name=?loadY@W3DRoadBuffer@@IAEXPAVRoadSegment@@VVector2@@1M@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::loadY(RoadSegment *pRoad, Vector2 loc1, Vector2 loc2, Real scale)
+{
+	Vector2 roadVector(loc2.X - loc1.X, loc2.Y - loc1.Y);
+	Vector2 roadNormal(-roadVector.Y, roadVector.X);
+	if (fabs(roadVector.X) < MIN_ROAD_SEGMENT && fabs(roadVector.Y) < MIN_ROAD_SEGMENT) {
+		roadVector.Set(1.0f, 0.0f);
+		roadNormal.Set(0.0f, 1.0f);
+	} else {
+		roadVector.Normalize();
+		roadNormal.Normalize();
+	}
+
+	Real uOffset = (255.0f / 512.0f);
+	Real vOffset = (226.0f / 512.0f);
+
+	Real roadwidth = scale;
+
+	roadVector *= roadwidth;
+	roadNormal *= roadwidth;
+
+	Vector2 corners[NUM_CORNERS];
+
+	roadVector *= 1.59f;
+	corners[topLeft] = loc1 + roadNormal * 0.29f - roadVector * 0.5f;
+	corners[bottomLeft] = corners[topLeft] - roadNormal * 1.08f;
+	corners[bottomRight] = corners[bottomLeft] + roadVector;
+	corners[topRight] = corners[topLeft] + roadVector;
+	loadFloat4PtSection(pRoad, loc1, roadNormal, roadVector, corners, uOffset, vOffset, scale, scale);
+}
 
 // FUNCTION: BFME2 0x000DCA8B size=726 name=?loadH@W3DRoadBuffer@@IAEXPAVRoadSegment@@VVector2@@1_NM@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::loadH(RoadSegment *pRoad, Vector2 loc1, Vector2 loc2, Bool flip, Real scale)
+{
+	Vector2 roadVector(loc2.X - loc1.X, loc2.Y - loc1.Y);
+	Vector2 roadNormal(-roadVector.Y, roadVector.X);
+	if (fabs(roadVector.X) < MIN_ROAD_SEGMENT && fabs(roadVector.Y) < MIN_ROAD_SEGMENT) {
+		roadVector.Set(1.0f, 0.0f);
+		roadNormal.Set(0.0f, 1.0f);
+	} else {
+		roadVector.Normalize();
+		roadNormal.Normalize();
+	}
+
+	Real uOffset = (202.0f / 512.0f);
+	Real vOffset = (364.0f / 512.0f);
+
+	Real roadwidth = scale;
+
+	roadVector *= roadwidth;
+	roadNormal *= roadwidth;
+
+	Vector2 corners[NUM_CORNERS];
+	Vector2 width;
+
+	roadNormal *= 1.35f;
+	if (flip) {
+		corners[bottomLeft] = loc1 - roadNormal * 0.20f - roadVector * pRoad->m_widthInTexture / 2;
+	} else {
+		corners[bottomLeft] = loc1 - roadNormal * 0.8f - roadVector * pRoad->m_widthInTexture / 2;
+	}
+	width = roadVector * pRoad->m_widthInTexture / 2;
+	width = width + roadVector * 1.2f;
+	corners[bottomRight] = corners[bottomLeft] + width;
+	corners[topRight] = corners[bottomRight] + roadNormal;
+	corners[topLeft] = corners[bottomLeft] + roadNormal;
+	if (flip) roadNormal = -roadNormal;
+	loadFloat4PtSection(pRoad, loc1, roadNormal, roadVector, corners, uOffset, vOffset, scale, scale);
+}
 
 // FUNCTION: BFME2 0x000DCD61 size=627 name=?loadFloatSection@W3DRoadBuffer@@IAEXPAVRoadSegment@@VVector2@@1MMMMMM@Z evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::loadFloatSection(RoadSegment *pRoad, Vector2 loc, Vector2 roadVector, Real halfHeight, Real left, Real right, Real uOffset, Real vOffset, Real scale)
+{
+	if (m_map == NULL) {
+		return;
+	}
+
+	Vector2 roadNormal(-roadVector.Y, roadVector.X);
+	roadVector.Normalize();
+	roadVector *= right;
+
+	roadNormal.Normalize();
+	if (halfHeight < 0) halfHeight = -halfHeight;
+	roadNormal *= halfHeight;
+
+	Vector2 roadLeft = roadVector;
+	roadLeft.Normalize();
+	roadLeft *= left;
+	roadVector += roadLeft;
+	Vector2 leftCenter = loc;
+	leftCenter -= roadLeft;
+
+	Vector2 corners[NUM_CORNERS];
+
+	corners[bottomLeft] = leftCenter - roadNormal;
+	corners[bottomRight] = corners[bottomLeft];
+	corners[bottomRight] += roadVector;
+	corners[topRight] = corners[bottomRight];
+	corners[topRight] += 2 * roadNormal;
+	corners[topLeft] = corners[bottomLeft];
+	corners[topLeft] += 2 * roadNormal;
+
+	loadFloat4PtSection(pRoad, loc, roadNormal, roadVector, corners, uOffset, vOffset, scale, scale);
+}
 
 // FUNCTION: BFME2 0x000DCFD4 size=300 name=?insertCurveSegments@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DRoadBuffer::insertCurveSegments(void)

@@ -17,6 +17,10 @@ class SphereClass
 public:
 	SphereClass() {}
 	SphereClass(const Vector3 &center, float radius) { Init(center, radius); }
+	// Bounding sphere of a vertex array (Graphics Gems I page 301): the maximally
+	// separated axis pair seeds the sphere, then a second pass grows it to contain
+	// the remaining vertices. RoadSegment::SetVertexBuffer builds its bounds with it.
+	SphereClass(const Vector3 *Position, const int VertCount);
 
 	void Init(const Vector3 &pos, float radius) { Center = pos; Radius = radius; }
 	void Add_Sphere(const SphereClass &s);							// 0x0019BE00 (inline; retail's callers expand it)

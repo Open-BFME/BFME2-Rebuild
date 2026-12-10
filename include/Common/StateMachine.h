@@ -77,7 +77,8 @@ enum StateExitType
 };
 
 // A transition test (AIDockMachine::ableToAdvance 0x005440F6 is one).
-typedef Bool (*StateTransFuncPtr)(State *state, void *userData);
+typedef Bool StateTransFunc(State *state, void *userData);
+typedef StateTransFunc *StateTransFuncPtr;
 
 // SIZE 0xC: rva004D7127 walks the array in 12-byte steps until test is null.
 struct StateConditionInfo
@@ -165,6 +166,7 @@ public:
 	void rva004D73AD(const void *obj);							// 0x004D73AD
 	void rva004D7427(const void *obj);							// 0x004D7427
 	Bool isGoalObjectDestroyed() const;							// 0x004D7ADD
+	Bool getCurrentStateUnk0x1C() const { if (m_currentState) return m_currentState->m_unk0x1C; return true; }	// the current state's byte +0x1C; inline in retail (AIHuntState::update reads it in place)
 	Bool isInIdleState() const { if (m_currentState) return m_currentState->isAttack(); return true; }	// Zero Hour's isInIdleState: inline in retail (AIUpdateInterface::isIdle 0x002645FF reads +4 twice and tail-calls slot 8); no out-of-line copy
 	Bool isInGuardIdleState() const { if (m_currentState) return m_currentState->isGuardIdle(); return true; }	// 0x002621C9: inline in retail (AIUpdateInterface slot 111 0x00262D8F); the out-of-line copy is the COMDAT
 	Bool rva002621DA() const { if (m_currentState) return m_currentState->unknownQuery11(); return true; }	// 0x002621DA: inline (AIUpdateInterface slot 114 0x00262DAB)
@@ -174,6 +176,8 @@ public:
 	void lock(const char *msg) { m_locked = true; }			// inline: AIStates.cpp stores the byte in place (AITunnelNetworkGuardState::update 0x00346487); 0x0026221D is an out-of-line copy
 	State *getCurrentState() const { return m_currentState; }	// AIGuardState::isAttack 0x00341D81 reads +4 in place
 	void unlock() { m_locked = false; }
+	// The current state's slot-15 query, or the constructor's flag when there is no state.
+	UnsignedByte bfmeQuery932C();
 	void setFlag(Bool flag) { m_flag = flag; }		// +0x3A (the constructor's Bool argument): AIChargeTargetState::onExit 0x0034BEC3 clears it in place
 	Bool isLocked() const { return m_locked; }
 	Object *getGoalObject();

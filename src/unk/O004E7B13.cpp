@@ -5,9 +5,20 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/ResourceEntryOwner.h"
+#include "GameClient/Rva004E7A76.h"
+#include "GameClient/Rva004E7B0CHolder.h"
+#include "GameClient/Rva004E7F22Owner.h"
+#include "GameClient/Rva004E7F29.h"
+#include "GameClient/Rva004E7F43.h"
+
 // FUNCTION: BFME2 0x004E7B13 size=45 name=?rva004E7B13@Rva004E7B13@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E7B40 size=9 name=?Rva004E7B40@@YAXPAVRva004E7A76@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004E7B40(Rva004E7A76 *entry)
+{
+	entry->rva004E7A76();
+}
 
 // FUNCTION: BFME2 0x004E7BAF size=41 name=?rva004E7BAF@Rva004E7B13@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -18,16 +29,39 @@
 // FUNCTION: BFME2 0x004E7CEF size=39 name=?release@ResourceEntryOwner@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E7D16 size=7 name=?rva004E7D16@Rva004E7B0CHolder@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004E7B0CHolder::rva004E7D16(const AsciiString &name)
+{
+	m_owner->setName(name);
+}
 
 // FUNCTION: BFME2 0x004E7D1D size=7 name=?rva004E7D1D@Rva004E7B0CHolder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva004E7B0CHolder::rva004E7D1D()
+{
+	m_owner->release();
+}
 
 // FUNCTION: BFME2 0x004E7D29 size=73 name=?rva004E7D29@Rva004E7B13@@QAEIABH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E7E3A size=232 name=?rva004E7E3A@ResourceEntryOwner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x004E7F22 size=7 name=?rva004E7F22@Rva004E7F22Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva004E7F22Owner::rva004E7F22()
+{
+	m_owner->rva004E7E3A();
+}
 
 // FUNCTION: BFME2 0x004E7F29 size=26 name=?clear@Rva004E7F29@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva004E7F29::clear()
+{
+	ResourceEntryOwner *owner = m_owner;
+	m_owner = 0;
+	delete owner;
+}
 
 // FUNCTION: BFME2 0x004E7F43 size=59 name=?rva004E7F43@Rva004E7F43@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:K
+Rva004E7F43 *Rva004E7F43::rva004E7F43()
+{
+	m_owner = new ResourceEntryOwner(this);
+	return this;
+}
 

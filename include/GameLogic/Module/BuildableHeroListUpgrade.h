@@ -38,6 +38,7 @@
 #include "GameLogic/Module/UpgradeModule.h"
 
 class Thing;
+class ThingTemplate;
 class ModuleData;
 class Xfer;
 
@@ -56,6 +57,7 @@ protected:
 	virtual void xfer(Xfer *xfer);
 	virtual void upgradeRemovalImplementation();	// override: upgradeRemovalImplementation slot 8 at +0x10 (0x004B8484)
 	virtual void upgradeImplementation();	// override: upgradeImplementation slot 10 at +0x10 (0x004B837F)
+	void rva004B83D2(const ThingTemplate *unit);	// 0x004B83D2
 
 public:
 protected:

@@ -66,6 +66,8 @@ public:
 	// Zero Hour's two-bit form; emitted out of line for BitFlags<218> at 0x0006EE7A (28 bytes: memset 0x1C, two ors;
 	// Drawable::setIndicatorColor 0x002741DE calls it).
 	BitFlags(BogusInitType k, Int idx1, Int idx2) { memset(m_bits, 0, sizeof(m_bits)); set(idx1); set(idx2); }
+	// Zero Hour's four-bit form; out of line for BitFlags<218> at 0x0006EEBC (CastleUpgrade wall scan's kind mask).
+	BitFlags(BogusInitType k, Int idx1, Int idx2, Int idx3, Int idx4) { memset(m_bits, 0, sizeof(m_bits)); set(idx1); set(idx2); set(idx3); set(idx4); }
 
 	// One form for every instantiation (BitFlags11.h's too): Zero Hour's test is STLport's
 	// bitset<N>::test(size_t), so the index is unsigned at the call. Judged on all 272

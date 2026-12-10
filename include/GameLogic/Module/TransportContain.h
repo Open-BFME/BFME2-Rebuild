@@ -23,6 +23,7 @@
 #include <vector>
 #include "Common/AsciiString.h"
 #include "GameLogic/Module/OpenContain.h"
+#include "GameLogic/Module/TransportContainModuleData.h"
 
 class ThingTemplate;
 class Object;
@@ -55,6 +56,7 @@ public:
 
 	// ExitInterface
 	virtual Bool isExitBusy() const;									// 0x00466DA9
+	const TransportContainModuleData *getTransportContainModuleData() const { return static_cast<const TransportContainModuleData *>(getModuleData()); }
 	const char *name() const;									// 0x00467F26
 
 	// TransportPayloadInterface

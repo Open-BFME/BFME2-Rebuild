@@ -4,13 +4,28 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
+#include "WW3D2/StreakLineClass.h"
+
 // FUNCTION: BFME2 0x00741730 size=26 name=?Reset_Line@StreakLineClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void StreakLineClass::Reset_Line()
+{
+	LineRenderer.Reset_Line();
+	StreakRenderer.Reset_Line();
+}
 
 // FUNCTION: BFME2 0x00741750 size=33 name=?Get_Texture@StreakLineClass@@QAE?AVTextureHandleClass@ParticleBufferClass@@XZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00741780 size=15 name=?Get_Shader@StreakLineClass@@QAE?AVShaderClass@@XZ evidence=N:ledger tier=B hypothesis:Z
+ShaderClass StreakLineClass::Get_Shader()
+{
+	return LineRenderer.Get_Shader();
+}
 
 // FUNCTION: BFME2 0x00741790 size=33 name=?Get_Color@StreakLineClass@@QAEXAAVVector3@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x007417C0 size=7 name=?Get_Opacity@StreakLineClass@@QAEMXZ evidence=N:ledger tier=B hypothesis:Z
+float StreakLineClass::Get_Opacity()
+{
+	return LineRenderer.Get_Opacity();
+}
 

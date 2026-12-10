@@ -70,6 +70,10 @@ void PointGroupClass::Set_Point_Size(float size)
 }
 
 // FUNCTION: BFME2 0x00178FB0 size=4 name=?get@Rva00178FB0FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:K
+float PointGroupClass::Get_Point_Size()
+{
+	return DefaultPointSize;
+}
 
 // FUNCTION: BFME2 0x00178FC0 size=36 name=?Set_Point_Color@PointGroupClass@@QAEXVVector3@@@Z evidence=N:ledger tier=B hypothesis:K
 void PointGroupClass::Set_Point_Color(Vector3 color)
@@ -90,6 +94,10 @@ void PointGroupClass::Set_Point_Orientation(unsigned char orientation)
 }
 
 // FUNCTION: BFME2 0x00179030 size=4 name=?get@Rva00179030ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+unsigned char PointGroupClass::Get_Point_Orientation()
+{
+	return DefaultPointOrientation;
+}
 
 // FUNCTION: BFME2 0x00179040 size=10 name=?Set_Point_Frame@PointGroupClass@@QAEXE@Z evidence=N:ledger tier=B hypothesis:K
 void PointGroupClass::Set_Point_Frame(unsigned char frame)
@@ -98,6 +106,10 @@ void PointGroupClass::Set_Point_Frame(unsigned char frame)
 }
 
 // FUNCTION: BFME2 0x00179050 size=4 name=?get@Rva00179050ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+unsigned char PointGroupClass::Get_Point_Frame()
+{
+	return DefaultPointFrame;
+}
 
 // FUNCTION: BFME2 0x00179060 size=34 name=?Set_Flag@PointGroupClass@@QAEXW4FlagsType@1@_N@Z evidence=N:ledger tier=B hypothesis:K
 void PointGroupClass::Set_Flag(FlagsType flag, bool onoff)
@@ -127,8 +139,19 @@ TextureAsset PointGroupClass::Get_Texture() const
 }
 
 // FUNCTION: BFME2 0x00179100 size=21 name=?SetFlag@Rva00179100@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void PointGroupClass::Set_Billboard(bool onoff)
+{
+	if (onoff)
+		Flags |= (1 << BILLBOARD);
+	else
+		Flags &= ~(1 << BILLBOARD);
+}
 
 // FUNCTION: BFME2 0x00179120 size=9 name=?get@Rva00179120ShrAndField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int PointGroupClass::Get_Billboard()
+{
+	return (Flags >> BILLBOARD) & 0x1;
+}
 
 // FUNCTION: BFME2 0x00179130 size=4 name=?Get_Frame_Row_Column_Count_Log2@PointGroupClass@@QAEEXZ evidence=N:ledger tier=B hypothesis:K
 unsigned char PointGroupClass::Get_Frame_Row_Column_Count_Log2()
@@ -158,6 +181,29 @@ int PointGroupClass::Get_Polygon_Count()
 }
 
 // FUNCTION: BFME2 0x00179180 size=108 name=?prepare_shader@PointGroupClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void PointGroupClass::prepare_shader()
+{
+	Shader.ShaderBits &= ~ShaderClass::MASK_CULLMODE;
+
+	float opaque_white = 0.9961f;
+	bool default_white_opaque = (DefaultPointColor.X > opaque_white &&
+		DefaultPointColor.Y > opaque_white &&
+		DefaultPointColor.Z > opaque_white &&
+		DefaultPointAlpha > opaque_white);
+
+	if (!PointDiffuse && default_white_opaque && Texture.Has_Factory()) {
+		Shader.Set_Field(ShaderClass::MASK_PRIGRADIENT, ShaderClass::SHIFT_PRIGRADIENT, ShaderClass::GRADIENT_DISABLE);
+	} else {
+		unsigned long &shader_bits = Shader.ShaderBits;
+		shader_bits = (shader_bits & ~0x400u) | 0x1800u;
+	}
+
+	if (Texture.Has_Factory()) {
+		Shader.ShaderBits |= ShaderClass::MASK_TEXTURING;
+	} else {
+		Shader.ShaderBits &= ~ShaderClass::MASK_TEXTURING;
+	}
+}
 
 // FUNCTION: BFME2 0x00179950 size=194 name=?Fast_Cos@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:K
 

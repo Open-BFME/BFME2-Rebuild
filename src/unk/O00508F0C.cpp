@@ -5,6 +5,7 @@
 // Edges: left=unknown-rows right=unproven
 #include "GameLogic/WeaponEffects/ParalyzeNugget.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
 // FUNCTION: BFME2 0x00508F0C size=18 name=?rva00508F0C@Rva00508F0C@@QAEXHH@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00508F1E size=51 name=?rva00508F1E@Rva00508F1E@@QAE_NPBXPAVObject@@@Z evidence=?:placeholder
@@ -20,6 +21,23 @@ Bool ParalyzeNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Objec
 // FUNCTION: BFME2 0x00508FA8 size=558 name=?rva00508FA8@Made002CC711@@QAEXPBUParalyzeContext@@PAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x005091D6 size=71 name=?rva005091D6@Made002CC711@@UAEXPBUParalyzeContext@@PAVObject@@@Z evidence=?:placeholder
+void ParalyzeNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (canAffectObject(info, victim))
+		paralyze(info, victim);
+	if (m_radius > 0.0f)
+		doEffectPosition(info, victim->getPosition());
+}
 
 // FUNCTION: BFME2 0x0050921D size=149 name=?rva0050921D@Made002CC711@@UAEXPBUParalyzeContext@@PBUCoord3D@@@Z evidence=?:placeholder
+void ParalyzeNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	Real radius = m_radius > 1.0f ? m_radius : 1.0f;
+	ObjectIterator iter = ThePartitionManager->rva006255D0(pos, radius, 3, 0);
+	for (Object *victim = iter.next(); victim != NULL; victim = iter.next())
+	{
+		if (canAffectObject(info, victim))
+			paralyze(info, victim);
+	}
+}
 

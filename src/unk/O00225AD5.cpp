@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
+#include "Common/GameEngine.h"
+#include "GameNetwork/Network.h"
+
+extern float g_Va00DBA2F8;
+
 // FUNCTION: BFME2 0x00225AD5 size=42 name=?rva00225AD5@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00225AFF size=75 name=?rva00225AFF@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
@@ -12,8 +17,32 @@
 // FUNCTION: BFME2 0x00225B4A size=25 name=?shutdownGameEngine@@YIXPAVGameEngine@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00225B9B size=11 name=??1GameEngine@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
+GameEngine::~GameEngine()
+{
+}
 
 // FUNCTION: BFME2 0x00225BA6 size=108 name=?_bfme_shouldSkipClientFrame@GameEngine@@AAE_NXZ evidence=N:ledger tier=B hypothesis:K
+Bool GameEngine::_bfme_shouldSkipClientFrame()
+{
+	if (!TheNetwork || g_Va00DBA2F8 < 1.0f || m_clientFrameInLogicFrame == 1)
+		return false;
+
+	if (m_clientFrameInLogicFrame > m_maxFPS)
+	{
+		if (TheNetwork->getFramePacingStatus() > 1)
+			return true;
+		++m_maxFPS;
+		if ((Real)m_maxFPS > m_maxClientFrameRate)
+			m_maxClientFrameRate = (Real)m_maxFPS;
+		return false;
+	}
+
+	if (TheNetwork->getFramePacingStatus() <= 3)
+		return false;
+	if (m_maxClientFrameRate > (Real)m_clientFrameInLogicFrame)
+		m_maxClientFrameRate = (Real)m_clientFrameInLogicFrame;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00225C12 size=294 name=?_bfme_updateClientSubsystems@GameEngine@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 

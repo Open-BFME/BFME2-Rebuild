@@ -23,11 +23,15 @@
 #include "Common/Snapshot.h"
 class PartitionFilter;
 class PartitionManagerImpl;
+class ShroudManagerImpl;
+class ShroudManager;
 class Xfer;
 class Object;
 class Coord3D;
 class Coord2D;
 struct Region2D;
+struct Region3D;
+struct PartitionDistanceRange;
 
 enum CellShroudStatus
 {
@@ -35,6 +39,8 @@ enum CellShroudStatus
 	CELLSHROUD_FOGGED,
 	CELLSHROUD_SHROUDED
 };
+
+enum ObjectShroudStatus;
 
 // Zero Hour's PartitionManager::FindPositionOptions. Retail's findPositionAround
 // (0x00285202) reads flags +0, minRadius +4, maxRadius +8, startAngle +0xC,
@@ -98,7 +104,14 @@ protected:
  virtual const char *GetSnapshotName() const;	// Snapshot slot 2, 0x006254A0
  virtual void xfer(Xfer *xfer);			// Snapshot slot 3, 0x00625530
 public:
+ void defineExtent(const Region3D *extent);	// forwards to the implementation
+ void setTreeDepth(UnsignedInt depth);
+ void registerObject(Object *object);
+ void unregisterObject(Object *object);
+ Object *getClosestObject(const Coord3D *,float,int);
  Object *getClosestObject(const Coord3D *,float,int,PartitionFilter *);
+ Object *getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType);
+ Object *getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType, PartitionFilter *filter);
  ObjectIterator iterateObjectsInRange(const Coord3D *,float,int,PartitionFilter *,int);
  ObjectIterator rva006255D0(const Coord3D *,float,int,int);	// 0x006255D0 (iterateObjectsInRange without a filter list; DemoTrapUpdate::update 0x00495ABA)
  // 0x00285202 takes no receiver: its callers push the three arguments and call
@@ -106,6 +119,8 @@ public:
  static Bool findPositionAround(const Coord3D *pos, const FindPositionOptions *options, Coord3D *result);
  // 0x007397F0 (mangled ?getShroudStatusForPlayer@PartitionManager@@QBE?AW4CellShroudStatus@@HPBUCoord3D@@@Z).
  CellShroudStatus getShroudStatusForPlayer(Int playerIndex, const Coord3D *pos) const;
+ // Zero Hour's prop and tree shroud query (W3DTreeBuffer::updateTopplingTree calls it on the shroud manager).
+ ObjectShroudStatus getPropShroudStatusForPlayer(Int playerIndex, const Coord3D *pos) const;
 
  // 0x00739730 (map: ?rva00739730@Rva00739730@@QAEXHH@Z, an 8-byte forwarder): PlayerList::setLocalPlayer 0x002A7B34 calls it on the
  // shroud manager with the new local player index and the callback 0x002D7AE0 (a function pointer; the map types it int).
@@ -128,7 +143,13 @@ public:
  // 0x007397D0 (map: ?rva007397D0@Rva007397D0@@QAEXXZ): PlayerList::refreshObservedPlayerView 0x002A7E42 calls it on the shroud manager (when set) before it refreshes the control bar.
  void rva007397D0();
 
- PartitionManagerImpl *m_impl;			// 0x10
+ // The two singleton facades use the same slot for their respective implementations.
+ union
+ {
+  PartitionManagerImpl *m_impl;
+  ShroudManagerImpl *m_shroudImpl;
+  ShroudManager *m_shroudManager;
+ };
 };
 // SIZE 0x14
 extern PartitionManager *ThePartitionManager;

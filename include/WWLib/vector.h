@@ -9,7 +9,8 @@
 //   4 ID(const T &), 5 ID(const T *) (the later declaration comes first).
 //   ID(const T *) divides an unsigned byte distance by sizeof(T) (retail's
 //   0x001298B0 multiplies by the reciprocal of 12).
-//   There is no virtual operator=; copies are memberwise.
+//   There is no virtual operator=; the plain one clears the
+//   target, then copies the length and reallocates and copies the elements.
 // - DynamicVectorClass<T> adds ActiveCount +0x10 and GrowthStep +0x14 (size
 //   0x18) and overrides slots 2, 3 and 4 (Resize, Clear, ID); slot 5 stays the
 //   base ID(const T *), whose result is an index by pointer difference.
@@ -61,6 +62,29 @@ public:
 	virtual ~VectorClass()
 	{
 		Clear();
+	}
+
+	VectorClass<T> &operator=(const VectorClass<T> &that)
+	{
+		if (this != &that) {
+			Clear();
+			IsValid = false;
+			VectorMax = that.VectorMax;
+			if (VectorMax != 0) {
+				Vector = new T[VectorMax];
+				if (Vector != 0) {
+					IsAllocated = true;
+					IsValid = true;
+					for (int slot = 0; slot < VectorMax; slot++)
+						Vector[slot] = that.Vector[slot];
+				}
+			} else {
+				Vector = 0;
+				IsAllocated = false;
+				IsValid = true;
+			}
+		}
+		return *this;
 	}
 
 	virtual bool operator==(const VectorClass<T> &that) const

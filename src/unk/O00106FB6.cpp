@@ -6,3 +6,16 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x00106FB6 size=144 name=?bfmeIntersectsVisibleBounds@W3DVolumetricShadow@@QBEHABVAABoxClass@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "Draft/W3DVolumetricShadow.h"
+#include "WW3D2/RenderObjClass.h"
+
+int W3DVolumetricShadow::bfmeIntersectsVisibleBounds(const AABoxClass &box) const
+{
+	Vector3 pos = m_robj->Get_Position();
+	if (pos.X + m_robjExtent > box.Center.X - box.Extent.X
+		&& pos.X - m_robjExtent < box.Extent.X + box.Center.X
+		&& pos.Y + m_robjExtent > box.Center.Y - box.Extent.Y
+		&& pos.Y - m_robjExtent < box.Extent.Y + box.Center.Y)
+		return 1;
+	return 0;
+}

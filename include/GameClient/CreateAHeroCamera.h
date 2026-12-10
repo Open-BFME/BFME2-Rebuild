@@ -23,6 +23,8 @@ public:
 	float m_end[5];							// +0x18
 	unsigned char m_gap0x2C[0x34];			// +0x2C
 	float m_defaultFraction;				// +0x60
+	unsigned char m_gap0x64[0x4];			// +0x64
+	int m_locationIndex;					// +0x68 (AptMyHero::SwitchToPendingHero looks up its object-info record)
 };
 
 #endif

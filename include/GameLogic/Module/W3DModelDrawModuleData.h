@@ -30,6 +30,9 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 	static void parseEmbedPortal(INI *ini, void *instance, void *store, const void *userData);
+	// The LodOptions field's callback: picks Low, Medium or High and parses that block into the horde draw's matching
+	// W3DHordeModelDrawModuleData::m_lodOptions entry, which it finds through the instance rather than the store.
+	static void parseLodOptions(INI *ini, void *instance, void *store, const void *userData);
 	// The AttachModel field's callback: reads one AttachModel block into an AttachModelStruct and appends it to the
 	// list at +0x08. The weights of the block's Model lines may not total more than 100.
 	static void parseAttachModel(INI *ini, void *instance, void *store, const void *userData);

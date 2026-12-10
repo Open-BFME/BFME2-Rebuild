@@ -34,11 +34,16 @@ public:
 	};
 
 	Int getCount() const { return m_info.size(); }			// Zero Hour's
+	AsciiString getNthName(Int i) const;					// 0x001F12DF
 	const ModuleData *getNthData(Int i) const;				// 0x0033ACE8
 	void setCopiedFromDefault(Bool copied);					// 0x0033B18A
 	const Nugget *getNuggetWithTag(const AsciiString &tag) const;	// 0x0033C21C
 	Bool clearModuleDataWithTag(const AsciiString &tagToClear, AsciiString &clearedModuleNameOut);	// 0x0033C807
+	// Zero Hour's clearCopiedFromDefaultEntries: drops the copied, non-inheritable nuggets of these interfaces.
+	Bool rva0033C84A(Int interfaceMask);						// 0x0033C84A
 	Bool clearAiModuleInfo();								// 0x0033C882
+	// clearAiModuleInfo's walk on ModuleData slot 7 (ActiveBodyModuleData answers true).
+	Bool rva0033C8B5();										// 0x0033C8B5
 
 private:
 	_STL::vector<Nugget> m_info;

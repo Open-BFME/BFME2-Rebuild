@@ -71,6 +71,17 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class Object;
+class ObjectFilter;
+
+// The running total of objects an ObjectFilter accepts, threaded through an object iteration.
+struct ObjectFilterTally
+{
+	const ObjectFilter *m_filter;
+	Int m_count;
+};
+
+Int countMatchingObjects(Object *object, ObjectFilterTally *tally);
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char TerrainResourceBehavior_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];

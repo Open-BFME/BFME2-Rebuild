@@ -60,6 +60,19 @@ protected:
 	virtual const char *GetSnapshotName() const;						// 0x004A6996
 };
 
+// The two idle/busy states; their names are the strings behind the class CRCs their constructors store.
+class SupplyTruckBusyState : public State
+{
+public:
+	virtual StateReturnType onEnter();									// 0x004A6BE7
+};
+
+class SupplyTruckIdleState : public State
+{
+public:
+	virtual StateReturnType onEnter();									// 0x004A6C30
+};
+
 class HarvestingState : public State
 {
 protected:

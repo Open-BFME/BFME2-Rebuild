@@ -4,9 +4,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/FXParticleSystem/CylinderEmissionVolumeModuleTemplate.h"
+
 // FUNCTION: BFME2 0x003A69FF size=74 name=??0CylinderEmissionVolumeModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::CylinderEmissionVolumeModuleTemplate::CylinderEmissionVolumeModuleTemplate()
+{
+}
 
 // FUNCTION: BFME2 0x003A6A49 size=64 name=??0CylinderEmissionVolumeModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::CylinderEmissionVolumeModuleTemplate::CylinderEmissionVolumeModuleTemplate(
+	const CylinderEmissionVolumeModuleTemplate &that)
+	: CategoryModuleTemplate<5>(that), CylinderEmissionVolumeInfo(that)
+{
+}
 
 // FUNCTION: BFME2 0x003A6A89 size=33 name=??4CylinderEmissionVolumeModuleTemplate@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
-
+FXParticleSystem::CylinderEmissionVolumeModuleTemplate &
+FXParticleSystem::CylinderEmissionVolumeModuleTemplate::operator=(const CylinderEmissionVolumeModuleTemplate &that)
+{
+	CylinderEmissionVolumeInfo::operator=(that);
+	return *this;
+}

@@ -5,27 +5,115 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/ExperienceTracker.h"
 #include "Common/ThingTemplate.h"
+#include "Common/MinMax.h"
+#include "GameLogic/ExperienceLevelStore.h"
+#include "GameLogic/ExperienceLevel.h"
+#include "GameLogic/ExperienceScalarTable.h"
+#include "GameLogic/DelayedExperienceLevelGrantSystem.h"
+#include "Common/KindOf.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
+#include "Common/ScoreKeeper.h"
+#include "Common/Xfer.h"
+#include "GameClient/Drawable.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+
+Xfer &XferNameKey(Xfer &xfer, NameKeyType &key);
+
 // FUNCTION: BFME2 0x0039ABFF size=13 name=?rva0039ABFF@ExperienceTracker@@QBE_NXZ evidence=?:placeholder
+Bool ExperienceTracker::isBelowLevelRequirement() const
+{
+	return TheExperienceLevelStore->NeedsMoreExperience(this);
+}
 
 // FUNCTION: BFME2 0x0039AC0C size=23 name=?rva0039AC0C@ExperienceTracker@@QBE?AUExperienceLevelHandle@@XZ evidence=?:placeholder
+ExperienceLevelHandle ExperienceTracker::getCurrentLevelHandle() const
+{
+	return TheExperienceLevelStore->FindCurrentLevel(this);
+}
 
 // FUNCTION: BFME2 0x0039AC23 size=121 name=?rva0039AC23@ExperienceTracker@@QAEH_N@Z evidence=?:placeholder
+Int ExperienceTracker::gainLevelsForExperience(Bool showEffects)
+{
+	const ExperienceLevelList *levels = TheExperienceLevelStore->FindExperienceLevelList(this);
+	if (!levels)
+		return 0;
+
+	Int experience = (Int)m_currentExperience;
+	Bool canGainMore = true;
+	const ExperienceLevel *reached = NULL;
+	do
+	{
+		const ExperienceLevel *next = TheExperienceLevelStore->FindNextLevelInList(levels, m_currentLevelKey);
+		if (!next)
+			break;
+		if (experience >= next->m_requiredExperience)
+		{
+			applyLevel(next, showEffects);
+			reached = next;
+		}
+		else
+			canGainMore = false;
+	} while (canGainMore);
+
+	return reached ? reached->m_rank : m_unk0x24;
+}
 
 // FUNCTION: BFME2 0x0039AC9C size=8 name=?rva0039AC9C@Rva0039AC9CForwarder@@QAEXXZ evidence=?:placeholder
+void ExperienceTracker::loadPostProcess()
+{
+	m_helper->loadPostProcess();
+}
 
 // FUNCTION: BFME2 0x0039ACA4 size=25 name=?rva0039ACA4@Rva0039ACA4@@QAEXPBV1@@Z evidence=?:placeholder
+void ExperienceTracker::copyExperienceFrom(const Object *object)
+{
+	const ExperienceTracker *tracker = object->getExperienceTracker();
+	m_experienceScalar = tracker->m_experienceScalar;
+	m_currentExperience = tracker->m_currentExperience;
+}
 
 // FUNCTION: BFME2 0x0039ACBD size=38 name=?rva0039ACBD@Rva0039ACBD@@QAEHPBVObject@@_N@Z evidence=?:placeholder
+Int ExperienceTracker::getExperienceAward(const Object *killer, Bool ignoreRelationship) const
+{
+	const ExperienceTrackerObject *tracker = static_cast<const ExperienceTrackerObject *>(this);
+	if (killer->getRelationship(tracker->m_object) == ALLIES && !ignoreRelationship)
+		return 0;
+
+	return tracker->m_unk0x14;
+}
 
 // FUNCTION: BFME2 0x0039ACE3 size=40 name=?rva0039ACE3@Rva0039ACBD@@QAEHPBVObject@@@Z evidence=?:placeholder
+Int ExperienceTracker::getOwnGuysDieAward(const Object *killer) const
+{
+	const ExperienceTrackerObject *tracker = static_cast<const ExperienceTrackerObject *>(this);
+	if (killer->getRelationship(tracker->m_object) == ALLIES)
+		return 0;
+
+	return tracker->m_unk0x18 != -1 ? tracker->m_unk0x18 : 0;
+}
 
 // FUNCTION: BFME2 0x0039AD0B size=58 name=?xfer@Rva0039AE75@@MAEXPAVXfer@@@Z evidence=?:placeholder
+void ExperienceTrackerScalar::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_scalar;
+	*xfer == m_baseRank;
+}
 
 // FUNCTION: BFME2 0x0039AD45 size=17 name=?rva0039AD45@ExperienceTracker@@QAEXXZ evidence=?:placeholder
 void ExperienceTracker::resetCurrentLevel()
 {
 	m_currentLevelName.clear();
 	m_currentLevelKey = (NameKeyType)0;
+}
+
+ExperienceTracker::~ExperienceTracker()
+{
+	::delete m_helper;
+	m_helper = NULL;
 }
 
 // FUNCTION: BFME2 0x0039ADAF size=10 name=?isTrainable@ExperienceTracker@@QBE_NXZ evidence=N:ledger
@@ -35,62 +123,366 @@ Bool ExperienceTracker::isTrainable() const
 }
 
 // FUNCTION: BFME2 0x0039ADB9 size=51 name=?rva0039ADB9@ExperienceTracker@@QBEMMH@Z evidence=?:placeholder
+Real ExperienceTracker::getExperienceShortfall(Real limit, Int level) const
+{
+	Real shortfall = TheExperienceLevelStore->ExperienceShortfall(this, level, NULL);
+	const Real &result = minOf(shortfall, limit);
+	return result;
+}
 
 // FUNCTION: BFME2 0x0039ADEC size=7 name=?rva0039ADEC@Rva0039ADEC@@QBEMM@Z evidence=?:placeholder
+Real ExperienceTracker::getUnscaledExperience(Real amount) const
+{
+	return amount;
+}
+
+ExperienceTrackerObject::~ExperienceTrackerObject()
+{
+}
 
 // FUNCTION: BFME2 0x0039ADFE size=6 name=?name@Rva0039ADFENamed@@QBEPBDXZ evidence=?:placeholder
+const char *ExperienceTrackerObject::GetSnapshotName() const
+{
+	return "ExperienceTrackerObject";
+}
 
 // FUNCTION: BFME2 0x0039AE04 size=44 name=?rva0039AE04@Rva0039ADF3@@QBE_NXZ evidence=?:placeholder
+Bool ExperienceTracker::rva0039AE04() const
+{
+	const ExperienceTrackerObject *tracker = static_cast<const ExperienceTrackerObject *>(this);
+	if (tracker->m_object->testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED))
+		return false;
+
+	return isTrainable() || tracker->m_experienceSink != INVALID_ID;
+}
+
+ExperienceTrackerScalar::ExperienceTrackerScalar(const ExperienceTracker *tracker) :
+	m_tracker(tracker),
+	m_scalar(1.0f),
+	m_baseRank(1),
+	m_scalarTable(NULL)
+{
+	m_scalarTable = TheExperienceLevelStore->FindExperienceScalarTableByName(tracker->m_thingTemplate->m_experienceScalarTable);
+}
 
 // FUNCTION: BFME2 0x0039AE92 size=42 name=?indexFor@Rva0039AE75@@ABEHH@Z evidence=?:placeholder
+Int ExperienceTrackerScalar::indexFor(Int rank) const
+{
+	Int index = rank - m_baseRank;
+	if (index <= 0)
+		return 0;
+	Int count = m_scalarTable->m_scalars.size();
+	if (index >= count)
+		return m_scalarTable->m_scalars.size() - 1;
+	return index;
+}
 
 // FUNCTION: BFME2 0x0039AEBC size=158 name=??0ExperienceTracker@@QAE@PBVThingTemplate@@@Z evidence=N:ledger
+ExperienceTracker::ExperienceTracker(const ThingTemplate *thingTemplate) :
+	m_thingTemplate(thingTemplate),
+	m_currentLevelKey((NameKeyType)0),
+	m_currentExperience(0.0f),
+	m_unk0x14(0),
+	m_unk0x18(-1),
+	m_experienceScalar(1.0f),
+	m_unk0x20(false),
+	m_unk0x24(0),
+	m_unk0x28(0),
+	m_helper(NULL),
+	m_templateNameKey((NameKeyType)0)
+{
+	m_templateNameKey = TheNameKeyGenerator->nameToKey(thingTemplate->getName());
+	m_helper = new ExperienceTrackerScalar(this);
+}
 
 // FUNCTION: BFME2 0x0039AF76 size=37 name=?rva0039AF76@Rva0039AF76@@QAEXABVAsciiString@@@Z evidence=?:placeholder
+void ExperienceTracker::setCurrentLevelName(const AsciiString &levelName)
+{
+	m_currentLevelName = levelName;
+	m_currentLevelKey = TheNameKeyGenerator->nameToKey(levelName);
+}
 
 // FUNCTION: BFME2 0x0039AF9B size=45 name=?rva0039AF9B@Rva0039AF9B@@QAEMM@Z evidence=?:placeholder
+Real ExperienceTracker::scaleByRankScalar(Real amount)
+{
+	if (TheGameLogic->m_unk0x114 != 3 && !m_thingTemplate->isKindOf(KINDOF_STRUCTURE))
+		return m_helper->m_scalar * amount;
+
+	return amount;
+}
 
 // FUNCTION: BFME2 0x0039AFC8 size=257 name=?xfer@ExperienceTracker@@MAEXPAVXfer@@@Z evidence=N:ledger
+void ExperienceTracker::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 5);
+	*xfer == version;
+	if (version.m_minimum >= 2)
+		*xfer == m_currentExperience;
+	else if (xfer->IsLoading())
+	{
+		Int experience = 0;
+		*xfer == experience;
+		m_currentExperience = (Real)experience;
+	}
+	*xfer == m_currentLevelName;
+	if (xfer->IsLoading())
+		m_currentLevelKey = TheNameKeyGenerator->nameToKey(m_currentLevelName);
+	*xfer == m_experienceScalar;
+	*xfer == m_unk0x14;
+	if (version.m_minimum < 4)
+	{
+		Int unused = 0;
+		*xfer == unused;
+	}
+	*xfer == m_unk0x24;
+	*xfer == m_unk0x20;
+	*xfer == m_unk0x18;
+	if (version.m_minimum >= 2)
+		m_helper->xfer(xfer);
+	if (version.m_minimum >= 3)
+		XferNameKey(*xfer, m_templateNameKey);
+	if (version.m_minimum >= 5)
+		*xfer == m_unk0x28;
+}
+
+ExperienceTrackerObject::ExperienceTrackerObject(Object *object) :
+	ExperienceTracker(object->getTemplate()),
+	m_object(object),
+	m_experienceSink(INVALID_ID),
+	m_showLevelEffects(true)
+{
+}
 
 // FUNCTION: BFME2 0x0039B10D size=56 name=?xfer@Rva0039ADF3@@MAEXPAVXfer@@@Z evidence=?:placeholder
+void ExperienceTrackerObject::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	ExperienceTracker::xfer(xfer);
+	XferObjectID(xfer, &m_experienceSink);
+}
 
 // FUNCTION: BFME2 0x0039B145 size=42 name=?bfmeAt@Rva0039AE75@@QBEMH@Z evidence=?:placeholder
+Real ExperienceTrackerScalar::getScalarForRank(Int rank) const
+{
+	if (m_scalarTable->m_scalars.size() == 0)
+		return 1.0f;
+
+	return m_scalarTable->m_scalars[indexFor(rank)];
+}
 
 // FUNCTION: BFME2 0x0039B16F size=115 name=?rva0039B16F@ExperienceTracker@@QAEXM_N000M@Z evidence=?:placeholder
+void ExperienceTracker::addExperience(Real amount, Bool useRankScalar, Bool useScalar, Bool showEffects, Bool unused, Real multiplier)
+{
+	if (!isTrainable())
+		return;
+	if (m_unk0x28 > 0 && m_unk0x24 >= m_unk0x28)
+		return;
+
+	Real gain = amount;
+	if (useScalar)
+		gain = m_experienceScalar * amount * multiplier;
+	if (useRankScalar)
+		gain = scaleByRankScalar(gain);
+	m_currentExperience += gain;
+	gainLevelsForExperience(showEffects);
+}
 
 // FUNCTION: BFME2 0x0039B1E2 size=23 name=?bfmeUpdate@BfmeThingEFC@@QAEXH@Z evidence=N:ledger
+void ExperienceTrackerScalar::setBaseRank(Int rank)
+{
+	m_baseRank = rank;
+	m_scalar = getScalarForRank(rank);
+}
 
 // FUNCTION: BFME2 0x0039B1F9 size=19 name=?rva0039B1F9@BfmeThingEFC@@QAEXXZ evidence=?:placeholder
+void ExperienceTrackerScalar::updateScalarFromRank()
+{
+	m_scalar = getScalarForRank(m_tracker->m_unk0x24);
+}
 
 // FUNCTION: BFME2 0x0039B20C size=27 name=?rva0039B20C@Rva0039B20C@@QAEXPAX@Z evidence=?:placeholder
+void ExperienceTracker::setRank(Int rank)
+{
+	if (rank != 0 && m_unk0x24 != rank)
+	{
+		m_unk0x24 = rank;
+		m_helper->updateScalarFromRank();
+	}
+}
 
 // FUNCTION: BFME2 0x0039B227 size=31 name=?rva0039B227@Rva0039B20C@@QAEXH@Z evidence=?:placeholder
+void ExperienceTracker::setScalarBaseRank(Int rank)
+{
+	m_helper->setBaseRank(rank);
+	if (m_unk0x24 == rank)
+		m_unk0x20 = false;
+}
 
 // FUNCTION: BFME2 0x0039B246 size=9 name=?rva0039B246@Rva0039B20C@@QAEXXZ evidence=?:placeholder
+void ExperienceTracker::resetScalarBaseRank()
+{
+	setScalarBaseRank(m_unk0x24);
+}
 
 // FUNCTION: BFME2 0x0039B24F size=64 name=?rva0039B24F@Rva0039B24F@@QAEXPAURva0039B24FInput@@_N1@Z evidence=?:placeholder
+void ExperienceTracker::grantLevel(const ExperienceLevel *level, Bool showEffects, Bool updateBaseRank)
+{
+	applyLevel(level, showEffects);
+	m_currentExperience = (Real)level->m_requiredExperience;
+	setRank(level->m_rank);
+	if (updateBaseRank)
+		setScalarBaseRank(level->m_rank);
+}
 
 // FUNCTION: BFME2 0x0039B28F size=56 name=?rva0039B28F@Rva003BD306Target@@QAEX_N@Z evidence=?:placeholder
+void ExperienceTracker::grantNextLevel(Bool showEffects)
+{
+	const ExperienceLevelList *levels = TheExperienceLevelStore->FindExperienceLevelList(this);
+	if (levels)
+	{
+		const ExperienceLevel *next = TheExperienceLevelStore->FindNextLevelInList(levels, m_currentLevelKey);
+		if (next)
+			grantLevel(next, showEffects, false);
+	}
+}
 
 // FUNCTION: BFME2 0x0039B2C7 size=31 name=?rva0039B2C7@Rva003BD306Target@@QAEXH_N@Z evidence=?:placeholder
+void ExperienceTracker::rva0039B2C7(Int levels, Bool showEffects)
+{
+	for (Int i = 0; i < levels; ++i)
+		grantNextLevel(showEffects);
+}
 
 // FUNCTION: BFME2 0x0039B2E6 size=47 name=?rva0039B2E6@Rva0039B2E6@@QAEXABURva0039B2E6Input@@@Z evidence=?:placeholder
+void ExperienceTracker::takeLevelProperties(const ExperienceLevel &level)
+{
+	setCurrentLevelName(level.m_name);
+	m_unk0x14 = level.m_experienceAward;
+	m_unk0x18 = level.m_experienceAwardOwnGuysDie;
+	setRank(level.m_rank);
+}
 
 // FUNCTION: BFME2 0x0039B315 size=188 name=?rva0039B315@ExperienceTracker@@QAEXM_N000@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0039B3D1 size=98 name=?rva0039B3D1@Rva003BD306Target@@QAEXM_N@Z evidence=?:placeholder
+void ExperienceTracker::rva0039B3D1(Real experience, Bool updateBaseRank)
+{
+	ExperienceTrackerObject *tracker = static_cast<ExperienceTrackerObject *>(this);
+	if (tracker->m_experienceSink != INVALID_ID)
+	{
+		Object *sink = TheGameLogic->findObjectByID(tracker->m_experienceSink);
+		if (sink)
+		{
+			sink->getExperienceTracker()->rva0039B3D1(experience, updateBaseRank);
+			return;
+		}
+	}
+
+	if (!isTrainable())
+		return;
+
+	m_currentExperience = experience;
+	Int rank = gainLevelsForExperience(tracker->m_showLevelEffects);
+	if (updateBaseRank && rank != 0 && rank != m_helper->m_baseRank)
+		m_helper->setBaseRank(rank);
+}
 
 // FUNCTION: BFME2 0x0039B438 size=128 name=?rva0039B438@ExperienceTracker@@QAEXABVAsciiString@@_N@Z evidence=?:placeholder
+void ExperienceTracker::grantLevelsUpTo(const AsciiString &levelName, Bool updateBaseRank)
+{
+	ExperienceLevelList *levels = TheExperienceLevelStore->FindExperienceLevelList(this);
+	if (!levels)
+		return;
+
+	for (ExperienceLevelList::iterator it = levels->begin(); !(it == levels->end()); ++it)
+	{
+		const ExperienceLevel *level = static_cast<ExperienceLevel *>((*it).friend_getFinalOverride());
+		if (level->m_name != levelName)
+			grantNextLevel(false);
+		if (level->m_name == levelName)
+		{
+			grantLevel(level, false, updateBaseRank);
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0039B4B8 size=52 name=?rva0039B4B8@Rva0039B24F@@QAEXABVAsciiString@@_N@Z evidence=?:placeholder
+void ExperienceTracker::grantNamedLevel(const AsciiString &levelName, Bool updateBaseRank)
+{
+	const ExperienceLevel *level = TheExperienceLevelStore->FindFinalLevelByKey(TheNameKeyGenerator->nameToKey(levelName));
+	if (level)
+		grantLevel(level, true, updateBaseRank);
+}
 
 // FUNCTION: BFME2 0x0039B4EC size=92 name=?rva0039B4EC@ExperienceTracker@@QAE_NH_N0@Z evidence=?:placeholder
+Bool ExperienceTracker::rva0039B4EC(Int levels, Bool a, Bool b)
+{
+	if (levels <= 0)
+		return FALSE;
+
+	Bool gained = FALSE;
+	for (Int i = 0; i < levels; ++i)
+	{
+		Int needed = TheExperienceLevelStore->ExperienceUntilNextLevel(this, NULL);
+		if (needed <= 0)
+			break;
+		rva0039B315((Real)needed, FALSE, FALSE, a, b);
+		gained = TRUE;
+	}
+	return gained;
+}
 
 // FUNCTION: BFME2 0x0039B548 size=55 name=?rva0039B548@Rva003BD306Target@@QAEXXZ evidence=?:placeholder
+void ExperienceTracker::reset()
+{
+	ExperienceTrackerObject *tracker = static_cast<ExperienceTrackerObject *>(this);
+	tracker->m_experienceSink = INVALID_ID;
+	m_currentExperience = 0.0f;
+	m_experienceScalar = 1.0f;
+	m_currentLevelName.clear();
+	m_currentLevelKey = (NameKeyType)0;
+	m_unk0x20 = false;
+	grantNextLevel(true);
+}
 
 // FUNCTION: BFME2 0x0039B57F size=179 name=?rva0039B57F@Rva0039ADF3@@QAEXPAURva0039B57FData@@H@Z evidence=?:placeholder
+void ExperienceTrackerObject::applyLevel(const ExperienceLevel *level, Bool showEffects)
+{
+	TheDelayedExperienceLevelGrantSystem->append(level, m_object, showEffects);
+	Drawable *drawable = m_object->getDrawable();
+	if (drawable)
+		drawable->rva0027290C((Int)level->m_selectionDecal);
+
+	setCurrentLevelName(level->m_name);
+	setRank(level->m_rank);
+	if (level->m_rank > 1 && !m_unk0x20)
+	{
+		const Object *object = m_object;
+		if (!object->isKindOf(KINDOF_STRUCTURE))
+		{
+			m_unk0x20 = true;
+			if (object->isKindOf(KINDOF_HERO))
+				object->getControllingPlayer()->getScoreKeeper()->addHeroLevelUp(1);
+			else if (!object->testStatus(OBJECT_STATUS_HORDE_MEMBER))
+				object->getControllingPlayer()->getScoreKeeper()->addUnitLevelUp(1);
+		}
+	}
+}
 
 
 // FUNCTION: BFME2 0x0039B632 size=27 name=?rva0039B632@ScoreKeeper@@QAEXH@Z evidence=S:strong (caller-field) tier=B hypothesis:mm1-held-object-same-path
+void ScoreKeeper::addHeroLevelUp(Int amount)
+{
+	if (TheGameLogic->m_isScoringEnabled)
+		m_unk0xD0 += amount;
+}
 
 // FUNCTION: BFME2 0x0039B64D size=27 name=?rva0039B64D@ScoreKeeper@@QAEXH@Z evidence=S:strong (caller-field) tier=B hypothesis:mm1-held-object-same-path
+void ScoreKeeper::addUnitLevelUp(Int amount)
+{
+	if (TheGameLogic->m_isScoringEnabled)
+		m_unk0xD4 += amount;
+}
+

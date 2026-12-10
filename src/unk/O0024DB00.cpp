@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 #include <list>
 #include "GameLogic/Module/WeaponFireSpecialAbilityUpdate.h"
@@ -36,4 +36,10 @@ Module *WeaponFireSpecialAbilityUpdate::friend_newModuleInstance(Thing *thing, c
 }
 
 // FUNCTION: BFME2 0x0024DB56 size=84 name=?friend_newModuleData@WeaponFireSpecialAbilityUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
-
+ModuleData *WeaponFireSpecialAbilityUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	WeaponFireSpecialAbilityUpdateModuleData *data = new WeaponFireSpecialAbilityUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, WeaponFireSpecialAbilityUpdateModuleData::buildFieldParse);
+	return data;
+}

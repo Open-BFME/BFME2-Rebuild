@@ -5,5 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-// FUNCTION: BFME2 0x00402FD8 size=125 name=?copyItems@Rva00403055@@QAEXABV1@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+#include "Rva00402F28Item.h"
+#include "Rva00403055.h"
 
+// FUNCTION: BFME2 0x00402FD8 size=125 name=?copyItems@Rva00403055@@QAEXABV1@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void Rva00403055::copyItems(const Rva00403055 &other)
+{
+	clearItems();
+	m_items.reserve(other.m_items.size());
+	for (std::vector<Rva00402F28Item *>::const_iterator it = other.m_items.begin(), end = other.m_items.end(); it != end; ++it)
+		m_items.push_back(new Rva00402F28Item(**it));
+}

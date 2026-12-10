@@ -56,6 +56,7 @@ protected:
 class MoveOntoWallStateMachine : public StateMachine
 {
 public:
+	MoveOntoWallStateMachine(Object *owner, UnsignedInt name);	// 0x00343BC9 (COMDAT)
 	virtual ~MoveOntoWallStateMachine() {}		// 0x0033FC0A (COMDAT)
 
 protected:
@@ -67,6 +68,7 @@ protected:
 class AIAttackMoveStateMachine : public StateMachine
 {
 public:
+	AIAttackMoveStateMachine(Object *owner, UnsignedInt name);	// 0x0034C6EF (COMDAT)
 	virtual ~AIAttackMoveStateMachine() {}		// 0x0034004C (COMDAT)
 
 protected:

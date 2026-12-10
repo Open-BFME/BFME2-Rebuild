@@ -4,9 +4,56 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameLogic/SkirmishAI/AIBuildable.h"
+#include "GameLogic/SkirmishAI/SkirmishAI.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "Common/Player.h"
+
 // FUNCTION: BFME2 0x0055AD91 size=41 name=?registerWithBuilder@AIBuildable@@UAEXPAX_N@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void AIBuildable::registerWithBuilder(Player *owner, Bool keepProgress)
+{
+	SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(owner);
+	if (!keepProgress)
+		m_unk0x10 = 0;
+	ai->registerBuildable(this);
+}
+
 // FUNCTION: BFME2 0x0055ADBA size=30 name=?unRegisterWithBuilder@AIBuildable@@QAEXPAX@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-contiguity-class
+void AIBuildable::unRegisterWithBuilder(Player *owner)
+{
+	SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(owner);
+	ai->unRegisterBuildable(this);
+}
+
 // FUNCTION: BFME2 0x0055ADD8 size=10 name=?failBuild@AIBuildable@@QAEXH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-contiguity-class
+void AIBuildable::failBuild(Int reason)
+{
+	vslot7(3);
+}
+
 // FUNCTION: BFME2 0x0055ADE2 size=147 name=?doBuild@AIBuildable@@QAE_NPAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+Bool AIBuildable::doBuild(Player *player)
+{
+	Rva002A8F24Record *record = TheSkirmishAIManager->rva002A8F24(player);
+	Int shortfall = (Int)(vslot9(player) - player->getMoney()->countMoney());
+	if (m_unk0x21 && vslot9(player) > player->getMoney()->countMoney())
+	{
+		if (record->m_scoreMoneySource->m_moneyForScore >= (UnsignedInt)shortfall)
+			record->m_scoreMoneySource->withdrawSavedAmount(shortfall);
+	}
+	return vslot15(player);
+}
+
 // FUNCTION: BFME2 0x0055AE75 size=97 name=?doCanMake@AIBuildable@@QAEHPAVPlayer@@@Z evidence=N:ledger tier=A
+Int AIBuildable::doCanMake(Player *player)
+{
+	Rva002A8F24Record *record = TheSkirmishAIManager->rva002A8F24(player);
+	if (m_unk0x21)
+		player->getMoney()->deposit(record->m_scoreMoneySource->m_moneyForScore, 0, false);
+	Int result = vslot16(player);
+	if (m_unk0x21)
+		player->getMoney()->withdraw(record->m_scoreMoneySource->m_moneyForScore, 0, false);
+	return result;
+}
+
 

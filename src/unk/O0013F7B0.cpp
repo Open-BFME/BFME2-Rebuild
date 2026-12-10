@@ -26,6 +26,28 @@ float LightEnvironmentClass::Get_Lighting_LOD_Cutoff(void)
 }
 
 // FUNCTION: BFME2 0x0013F7E0 size=230 name=?Add_Fill_Light@LightEnvironmentClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void LightEnvironmentClass::Add_Fill_Light(void)
+{
+	if (FillLight.Diffuse[0] < 0.05f && FillLight.Diffuse[1] < 0.05f && FillLight.Diffuse[2] < 0.05f)
+	{
+		OutputAmbient += FillLight.Ambient;
+		return;
+	}
+
+	int slot;
+	if (LightCount == MAX_LIGHTS)
+	{
+		slot = MAX_LIGHTS - 1;
+	}
+	else
+	{
+		slot = LightCount;
+		++LightCount;
+	}
+
+	OutputAmbient += FillLight.Ambient;
+	InputLights[slot] = FillLight;
+}
 
 // FUNCTION: BFME2 0x0013F8D0 size=629 name=?rva0013F8D0@Rva0013F8D0@@QBE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -49,6 +71,51 @@ void LightEnvironmentClass::InputLightStruct::Init(const LightClass &light, cons
 }
 
 // FUNCTION: BFME2 0x00140770 size=673 name=?Add_Light@LightEnvironmentClass@@QAEXABVLightClass@@@Z evidence=N:ledger tier=B hypothesis:K
+void LightEnvironmentClass::Add_Light(const LightClass &light)
+{
+	Vector3 diff;
+	light.Get_Diffuse(&diff);
+	if (diff[0] < 0.05f && diff[1] < 0.05f && diff[2] < 0.05f)
+	{
+		return;
+	}
+
+	InputLightStruct new_light;
+	new_light.Init(light, ObjectCenter);
+
+	if (FillIntensity)
+	{
+		new_light.Diffuse *= light.Get_Intensity();
+	}
+
+	OutputAmbient += new_light.Ambient;
+
+	if (new_light.Flag24 == false || new_light.IsPointLight)
+	{
+		for (int light_index = 0; light_index < LightCount; light_index++)
+		{
+			if (new_light.Diffuse.Length2() > InputLights[light_index].Diffuse.Length2())
+			{
+				for (int i = LightCount; i > light_index; --i)
+				{
+					if (i < MAX_LIGHTS)
+					{
+						InputLights[i] = InputLights[i - 1];
+					}
+				}
+				InputLights[light_index] = new_light;
+				LightCount = LightCount + 1 < MAX_LIGHTS ? LightCount + 1 : MAX_LIGHTS;
+				return;
+			}
+		}
+
+		if (LightCount < MAX_LIGHTS)
+		{
+			InputLights[LightCount] = new_light;
+			++LightCount;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00140A20 size=436 name=?Pre_Render_Update@LightEnvironmentClass@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
 

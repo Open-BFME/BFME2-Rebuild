@@ -5,6 +5,10 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/ManTheWallsSpecialPower.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIGroup.h"
+#include "GameLogic/Object.h"
+#include <algorithm>
 // FUNCTION: BFME2 0x004C6F71 size=6 name=?Rva004C6F71Get@@YAHXZ evidence=?:placeholder
 const char *ManTheWallsSpecialPower::GetSnapshotName() const
 {
@@ -26,8 +30,32 @@ NameKeyType ManTheWallsSpecialPower::getModuleNameKey() const
 
 
 // FUNCTION: BFME2 0x004C70AD size=34 name=?rva004C70AD@ManTheWallsSpecialPower@@QAEXPAVBfmeVecAV@@PAVAIGroup@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void ManTheWallsSpecialPower::addUnitsToGroup(const _STL::vector<Object *> &units, AIGroup *group)
+{
+	for (_STL::vector<Object *>::const_iterator it = units.begin(); it != units.end(); ++it)
+		group->add(*it);
+}
 
 // FUNCTION: BFME2 0x004C7167 size=108 name=?rva004C7167@ManTheWallsSpecialPower@@QAEXPAURva004C734DElement@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void ManTheWallsSpecialPower::moveUnitsToWall(const ManTheWallsAssignment &assignment)
+{
+	AIGroup *group = TheAI->createGroup();
+	if (group != NULL)
+	{
+		addUnitsToGroup(assignment.m_units, group);
+		Rva00372571Params params;
+		params.m_position = assignment.m_wall->getPosition();
+		params.m_unk0x04 = false;
+		params.m_unk0x08 = 0;
+		params.m_unk0x0C = 0;
+		params.m_unk0x10 = 0;
+		params.m_unk0x14 = -1;
+		params.m_unk0x18 = 0;
+		params.m_unk0x1C = false;
+		group->groupMoveToPosition(&params, 0);
+		TheAI->destroyGroup(group);
+	}
+}
 
 // FUNCTION: BFME2 0x004C73C5 size=74 name=?Rva004C73C5Insert@@YAXPAX0URva004C6FD0Val@@P6A_N00@Z@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 
@@ -36,5 +64,16 @@ NameKeyType ManTheWallsSpecialPower::getModuleNameKey() const
 // FUNCTION: BFME2 0x004C76AC size=136 name=?rva004C76AC@ManTheWallsSpecialPower@@QAEPAVBfmeVecAV@@PAURva004C7621Range@@PBURva004C7621Pos@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 
 // FUNCTION: BFME2 0x004C7734 size=51 name=?rva004C7734@ManTheWallsSpecialPower@@QAEXPAURva004C7621Range@@PAUBfmeWideResult@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
-
 // FUNCTION: BFME2 0x004C799B size=336 name=?doSpecialPower@ManTheWallsSpecialPowerSlotView@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+
+// Walls are ranked by a distance key; the sort helpers below are the instantiations
+// the special power's wall selection uses.
+static bool isCloserWall(const ManTheWallsCandidate &a, const ManTheWallsCandidate &b)
+{
+	return a.m_distance < b.m_distance;
+}
+
+void sortWallCandidates(ManTheWallsCandidate *first, ManTheWallsCandidate *last)
+{
+	_STL::sort(first, last, isCloserWall);
+}

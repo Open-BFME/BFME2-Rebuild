@@ -4,7 +4,14 @@
 #include "Common/AudioEventRef.h"
 class INI;
 struct FieldParse;
-enum BridgeTowerType;
+enum BridgeTowerType
+{
+	BRIDGE_TOWER_FROM_LEFT = 0,
+	BRIDGE_TOWER_FROM_RIGHT = 1,
+	BRIDGE_TOWER_TO_LEFT = 2,
+	BRIDGE_TOWER_TO_RIGHT = 3,
+	BRIDGE_MAX_TOWERS = 4
+};
 // Target newRoad2DB57F/newBridge2DB64E allocate14C; ctor2DB1CA and dtor2DB311
 // establish no base and the sole destructor slot in table803E24. Field tables
 // 8039E8/803A28 supply the named offsets; ZH TerrainRoads.h supplies names.
@@ -23,7 +30,10 @@ public:
     RGBColor getRadarColor() { return m_radarColor; }
     AsciiString getBridgeModel();
     AsciiString getBridgeModelNameDamaged();
+    AsciiString getBridgeModelNameReallyDamaged();
     AsciiString getBridgeModelNameBroken();
+    AsciiString getTextureDamaged();
+    AsciiString getTextureBroken();
     AsciiString getTextureReallyDamaged();
     AsciiString getTowerObjectName(BridgeTowerType);
     const AudioEventInfoRef &getDamageToSoundString(BodyDamageType state) const { return m_damageToSoundString[state]; }
@@ -38,6 +48,9 @@ public:
     void friend_setNext(TerrainRoadType *next) { m_next=next; }
     void friend_setID(unsigned int id) { m_id=id; }
     void friend_setBridge(bool isBridge) { m_isBridge=isBridge; }
+    void friend_setBridgeScale(float scale) { m_bridgeScale=scale; }
+    void friend_setTransitionEffectsHeight(float height) { m_transitionEffectsHeight=height; }
+    void friend_setNumFXPerType(int num) { m_numFXPerType=num; }
     void friend_setRoadWidth(float width) { m_roadWidth=width; }
     void friend_setRoadWidthInTexture(float width) { m_roadWidthInTexture=width; }
     void friend_setName(AsciiString);

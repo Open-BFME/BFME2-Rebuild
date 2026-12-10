@@ -4,5 +4,17 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/GameAudio.h"
+
+float LookupFocusChannelVolume(int view);
+
 // FUNCTION: BFME2 0x0035D2F7 size=47 name=?regainFocus@AudioManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void AudioManager::regainFocus()
+{
+	for (int view = 0; view < 3; ++view)
+	{
+		float volume = LookupFocusChannelVolume(view);
+		TheAudio->setVolume(volume, 1 << view);
+	}
+}
 

@@ -18,7 +18,11 @@ struct AudioSubsoundWeight
     AudioEventInfoRef info;
     int weight;
 };
-struct AudioEventChannelVolume { int channel; float volume; };
+struct AudioEventChannelVolume
+{
+    AudioEventChannelVolume *initialize(); //1D976E
+    int channel; float volume;
+};
 // Target table7DA270: deleting dtor1DA757, name getter5C4AD5. Constructor
 // and newOwnedAudioEventInfo5AC80 prove sizeC4. The parser table7D9D68
 // establishes the offsets.
@@ -31,14 +35,18 @@ public:
     // Native xfer4331C6 calls these base setters directly (folded bodies).
     void setControl(int); //1D96FF
     void clearControl(int); //1D9709
+    void setType(unsigned int); //1D9715
+    void clearType(unsigned int); //1D971F
     void setVolume(float); //fold: stores10
     void setMinVolume(float); //fold: stores1C
     void setMinRange(float); //1D972B
     void setMaxRange(float); //210C91
+    void setAudioName(const AsciiString &);
     void setPriority(AudioPriority); //41FDEE, enum rather than float
     int getVolumeSlider();
     bool isTightlyCoupledSound() const;
     // Native recursive predicates; original method spellings remain unresolved.
+    bool isTypedSound() const; //1D97D9
     bool rva001D98BD(int type);
     bool rva001D990C(int type);
     bool rva001D9A00();

@@ -5,5 +5,13 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/CitadelSlaughterHordeContainModuleData.h"
+
 // FUNCTION: BFME2 0x004811E6 size=74 name=??1CitadelSlaughterHordeContainModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+// The destructor is compiler-generated (no vtable reset); constructing the module data
+// here instantiates its vtable so the destructor is emitted.
+void constructCitadelSlaughterHordeContainModuleData()
+{
+	CitadelSlaughterHordeContainModuleData data;
+}

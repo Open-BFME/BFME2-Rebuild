@@ -8,6 +8,7 @@
 #define BFME2_ANIMALAIUPDATE_H
 
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ObjectModule.h"
 
 class AnimalAIInterface
 {
@@ -15,6 +16,12 @@ public:
 	virtual Bool isAfraidOfCastles() const = 0;	// slot 0
 };
 // SIZE 0x4
+
+class AnimalAIUpdateDestinationLayer : public ObjectModule
+{
+public:
+	UnsignedByte isReachableLayer(const Coord3D *destination) const;
+};
 
 class AnimalAIUpdate : public AIUpdateInterface, public AnimalAIInterface
 {

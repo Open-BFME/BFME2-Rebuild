@@ -14,6 +14,7 @@
 
 #include "GameClient/BfmeAptGameWindow.h"
 #include "Common/AsciiString.h"
+#include "Common/Vector.h"
 
 class AptOptions : public _bfme_AptGameWindow
 {
@@ -23,6 +24,8 @@ public:
 
 	void AdvancedOptionNum(int, char *, bool);		// Formats the enum row's count into the text unless quiet
 	static void OpenScreen(bool, bool, bool, bool);
+	void Reset(const char *);
+	void RefreshNat(const char *);					// Runs the firewall behavior detection to the end when the flag at +0x283 is set
 	void EnterAdvancedSettings(const char *);		// Shows the advanced settings with the values of the chosen detail level
 	void updateHealthBarsBox();						// 0x005183FA: the health bars box follows the preferences while the detail level is custom
 	void rva0051890E(int message);					// Applies the pending detail level, advanced settings text and entry once the message is 1
@@ -31,6 +34,7 @@ public:
 
 	void rva00518FEA(int level, int kind);					// Warns when a high graphics level is chosen
 	void rva00518B05(const AsciiString &, int);
+	void ExternsLODTemplate(int query, char *result, bool set);	// The LOD template query (5): reads or sets the template name, warning for a name that sorts below the stored one
 	void Externs(int query, char *result, bool set);		// The options Apt queries (0 count, 1 detail level, 2 top level, 3..6 flags)
 	bool rva005183A0();								// Whether the stored detail level is a usable choice (custom, 5, asks the preferences)
 	void rva0051847B(int);
@@ -44,15 +48,27 @@ public:
 	bool m_flag283;									// +0x283
 	bool m_flag284;									// +0x284
 	unsigned char m_pad285[3];
-	unsigned char m_x288[0x14];						// +0x288: a container
+	_STL::vector<bool> m_warnings;
 	unsigned char m_x29C[0x10];						// +0x29C
 	GameWindow *m_detailCombo2;						// +0x2AC (rva0051890E 0x0051890E reselects its entry)
 	GameWindow *m_detailCombo;						// +0x2B0 (the detail level combo box; rva00518359 clears it while it reselects the entry)
-	unsigned char m_x2B4[8];						// +0x2B4..+0x2BB
+	unsigned char m_x2B4[4];
+	GameWindow *m_firewallPortEntry;
 	GameWindow *m_healthBarsBox;					// +0x2BC (the "show all health bars" check box)
-	unsigned char m_x2C0[0x38];						// +0x2C0..+0x2F7
+	GameWindow *m_sendDelayBox;
+	GameWindow *m_languageFilterBox;
+	GameWindow *m_messengerBox;
+	GameWindow *m_refreshNetBox;
+	unsigned char m_mouseOptions[4];
+	GameWindow *m_eaxBox;
+	GameWindow *m_audioDetailBox;
+	GameWindow *m_volumeSliders[5];
+	GameWindow *m_scrollSlider;
+	GameWindow *m_gammaSlider;
 	bool m_flag2F8;									// +0x2F8
-	unsigned char m_x2F9[0x13];						// +0x2F9..+0x30B
+	unsigned char m_x2F9[11];
+	int m_defaultResolution;
+	AsciiString m_lodTemplate;						// +0x308 (the LOD template name; ExternsLODTemplate reads and sets it)
 	int m_x30C;										// +0x30C
 	int m_detailLevel;								// +0x310
 	AsciiString m_settingsText;						// +0x314

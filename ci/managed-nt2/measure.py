@@ -144,10 +144,21 @@ def make_compile_wire(profile_sha256, packed_sources, rows):
     return wire
 
 
+RPC_ATTEMPTS = 3
+RPC_BACKOFF_S = (2.0, 4.0)
+
+
 def execute_compile_rpc(profile_sha256, packed_sources, rows):
     """Run one isolated sealed-compiler RPC and verify its exact reply envelope."""
     wire = make_compile_wire(profile_sha256, packed_sources, rows)
-    reply = request("compile", wire)
+    for attempt in range(RPC_ATTEMPTS):
+        try:
+            reply = request("compile", wire)
+            break
+        except RuntimeError as exc:
+            if str(exc) != "The sealed compiler job was unavailable." or attempt + 1 >= RPC_ATTEMPTS:
+                raise
+            time.sleep(RPC_BACKOFF_S[min(attempt, len(RPC_BACKOFF_S) - 1)])
     if (reply["version"] != 1 or reply["request"] != digest(wire)
             or reply["profile"] != profile_sha256 or len(reply["results"]) != len(rows)):
         raise ValueError("The compiler response is incompatible with the exact source plan.")

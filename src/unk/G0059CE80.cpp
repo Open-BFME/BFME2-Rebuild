@@ -5,3 +5,10 @@
 // FUNCTION: BFME2 0x0059CEB3 size=17 name=?naturalLog@@YANM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0059CEC4 size=16 name=?rva0059CEC4@Rva0059CEC4@@QAEHPBURva0059CEC4Arg@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0059CED4 size=16 name=?rva0059CED4@Rva0059CEC4@@QAEHPBURva0059CEC4Arg@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+
+#include <math.h>
+
+double naturalLog(float value)
+{
+	return log(value);
+}

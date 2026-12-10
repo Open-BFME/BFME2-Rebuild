@@ -5,19 +5,65 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/DynamicAudioEventInfo.h"
+
 // FUNCTION: BFME2 0x00433403 size=49 name=?rva00433403@Rva004EC166@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void DynamicAudioEventInfo::overrideAudioName(const AsciiString &name)
+{
+    if(!m_overriddenFields.testMask(0x1)) {
+        m_originalName = m_audioName;
+        m_overriddenFields.setMask(0x1);
+    }
+    setAudioName(name);
+}
 
 // FUNCTION: BFME2 0x00433434 size=31 name=?rva00433434@Rva00433434@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 
+void DynamicAudioEventInfo::overrideLoopFlag(bool loop)
+{
+    m_overriddenFields.setMask(0x2);
+    if(loop) setControl(1); else clearControl(1);
+}
+
 // FUNCTION: BFME2 0x00433453 size=23 name=?rva00433453@Rva00433453@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
+
+void DynamicAudioEventInfo::overrideVolume(float volume)
+{
+    m_overriddenFields.setMask(0x8);
+    setVolume(volume);
+}
 
 // FUNCTION: BFME2 0x0043346A size=23 name=?rva0043346A@Rva0043346A@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
 
+void DynamicAudioEventInfo::overrideMinVolume(float volume)
+{
+    m_overriddenFields.setMask(0x10);
+    setMinVolume(volume);
+}
+
 // FUNCTION: BFME2 0x00433481 size=23 name=?rva00433481@Rva00433481@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
+
+void DynamicAudioEventInfo::overrideMinRange(float range)
+{
+    m_overriddenFields.setMask(0x20);
+    setMinRange(range);
+}
 
 // FUNCTION: BFME2 0x00433498 size=23 name=?rva00433498@Rva00433498@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
 
+void DynamicAudioEventInfo::overrideMaxRange(float range)
+{
+    m_overriddenFields.setMask(0x40);
+    setMaxRange(range);
+}
+
 // FUNCTION: BFME2 0x004334AF size=12 name=?rva004334AF@Rva004334AF@@QAEXW4AudioPriority@@@Z evidence=?:placeholder tier=B hypothesis:K
+
+void DynamicAudioEventInfo::overridePriority(AudioPriority priority)
+{
+    m_overriddenFields.setMask(0x80);
+    setPriority(priority);
+}
 
 // FUNCTION: BFME2 0x00433796 size=898 name=?TranslateAudioProperties@@YAXPAVDict@@PAVDrawable@@PAVThingTemplate@@PA_NPAVRva000A8C9B@@3@Z evidence=N:ledger tier=B hypothesis:name:invented
 

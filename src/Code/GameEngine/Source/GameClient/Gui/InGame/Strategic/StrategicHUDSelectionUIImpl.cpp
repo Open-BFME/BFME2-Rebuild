@@ -5,16 +5,67 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameClient/SelectionUIImpl.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/GameText.h"
+
+int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char *);
+
+namespace StrategicHUD
+{
+UnicodeString FormatCommandPointsString(int used, int available);
+}
+
 // FUNCTION: BFME2 0x005D3882 size=9 name=?rva005D3882@Rva005D3882AbstractBase@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x005D388B size=61 name=?invoke@Rva005D388BRef@@QAE?AURva005D388BValue@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D38C8 size=158 name=?FormatCommandPointsString@StrategicHUD@@YA?AVUnicodeString@@HH@Z evidence=N:ledger tier=B hypothesis:K
+UnicodeString StrategicHUD::FormatCommandPointsString(int used, int available)
+{
+	UnicodeString text;
+	if (available >= 0)
+	{
+		bool exists;
+		UnicodeString format = TheGameText->fetch("STRATEGICHUD:ArmyUnitSwapperCP", &exists);
+		if (exists)
+			text.format(format.str(), used, available);
+	}
+	return text;
+}
 
 // FUNCTION: BFME2 0x005D3966 size=132 name=?SetCommandPointsString@StrategicHUD@@YAXHPAURva005D2FD0Outer@@HH@Z evidence=N:ledger tier=A
+void StrategicHUD::SetSelectionCommandPointsString(int level, AsciiString *name, int used, int available)
+{
+	AsciiString label;
+	label.format("APT:_level%u.%s_CP", level, name->str());
+	g_bfmeAptWindowManager->bfmeSetText(label, StrategicHUD::FormatCommandPointsString(used, available), true);
+}
 
 // FUNCTION: BFME2 0x005D39EA size=107 name=?ShowCommandPoints@SelectionUIImpl@StrategicHUD@@QAEXHH@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::SelectionUIImpl::ShowCommandPoints(int used, int available)
+{
+	if (used != m_usedCommandPoints || available != m_availableCommandPoints)
+	{
+		SetSelectionCommandPointsString(m_level, &m_name, used, available);
+		m_usedCommandPoints = used;
+		m_availableCommandPoints = available;
+	}
+	if (!m_commandPointsShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetCPState", "_show");
+		m_commandPointsShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005D3A55 size=60 name=?HideCommandPoints@SelectionUIImpl@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::SelectionUIImpl::HideCommandPoints()
+{
+	if (m_commandPointsShown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetCPState", "_hide");
+		m_commandPointsShown = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005D3A91 size=97 name=?rva005D3A91@Rva005D3A91@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -33,8 +84,30 @@
 // FUNCTION: BFME2 0x005D3CCD size=45 name=?rva005D3CCD@Rva005D3B9A@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D3CFA size=81 name=?Show@SelectionUIImpl@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::SelectionUIImpl::Show()
+{
+	if (!m_shown)
+	{
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetState", "_show");
+		m_shown = true;
+		if (m_highlighted)
+			PlayHighlight();
+		ShowContents();
+	}
+}
 
 // FUNCTION: BFME2 0x005D3D4B size=76 name=?Hide@SelectionUIImpl@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::SelectionUIImpl::Hide()
+{
+	if (m_shown)
+	{
+		StopHighlightAnimation();
+		HideContents();
+		Rva005FB5E6AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetState", "_hide");
+		m_shown = false;
+		m_highlighted = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005D3D97 size=62 name=?rva005D3D97@SelectionUIImpl@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

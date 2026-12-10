@@ -5,7 +5,16 @@
 #include "Common/GameSpyLoginPreferences.h"
 #include "GameClient/AptOnlineScreen.h"
 
-class AptOnline;
+#include "GameClient/AptOnline.h"
+
+class AptOnline::Login : public AptOnlineScreen
+{
+public:
+	void OfficialSite(const char *);
+	void GameSpy(const char *);
+	void ServiceTerms(const char *);
+	void CancelLogin(const char *);
+};
 
 class AptOnlineLogin : public AptOnlineScreen
 {
@@ -25,6 +34,11 @@ public:
 	void OnAccountDeleted(bool success);
 
 private:
+	UnicodeString GetNickname();
+	bool SetEmail(const UnicodeString &email);
+	UnicodeString GetPassword();
+	bool SetPassword(const UnicodeString &password, bool remember);
+
 	GameSpyLoginPreferences m_preferences;
 	GameWindow *m_emailCombo;
 	GameWindow *m_nicknameCombo;

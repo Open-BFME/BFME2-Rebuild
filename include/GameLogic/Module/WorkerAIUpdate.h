@@ -50,6 +50,7 @@ class WorkerAIUpdate : public AIUpdateInterface, public DozerAIInterface, public
 {
 public:
 	WorkerAIUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~WorkerAIUpdate();
 
 	// The primary table 0x00854190 returns the dozer, supply and worker interfaces
 	// at +0x3E4, +0x3E8 and +0x3EC (slots 92-95 and 99-100).
@@ -74,10 +75,13 @@ public:
 	virtual void internalTaskCompleteOrCancelled(DozerTask task);
 	virtual const Coord3D *getDockPoint(DozerTask task, DozerDockPoint point);
 	virtual Bool canAcceptNewRepair(Object *obj);
+	virtual void setBuildSubTask(DozerBuildSubTask subTask);						// DozerAIInterface slot 18
 	virtual void aiDoCommand(const AICommandParms *parms);						// (AICommandInterface slot 0, at +0x20)
 
 	// SupplyTruckAIInterface (+0x3E8; bodies take the interface as this)
+	virtual Int getMaxBoxes() const;										// SupplyTruckAIInterface slot 1
 	virtual Bool loseOneBox();
+	virtual Bool gainOneBox(Int remainingStock);								// SupplyTruckAIInterface slot 3
 	virtual Bool isForcedIntoWantingState() const;
 	virtual Bool getHarvestTrees() const;										// 0x004A973B
 	virtual Real getHarvestActivationRange() const;								// 0x004A9748
@@ -94,8 +98,11 @@ public:
 	virtual void setForceWantingState(Bool settingVal);							// SupplyTruckAIInterface slot 11, 0x004A9BA3
 	virtual void setForceBusyState(Bool settingVal);							// SupplyTruckAIInterface slot 13, 0x004A9B8F
 	virtual Bool isForcedIntoBusyState() const;									// SupplyTruckAIInterface slot 14, 0x004A9B9C
+	virtual Bool getUnknownPosition(Coord3D *pos) const;						// SupplyTruckAIInterface slot 16, 0x004A9BB7
 	virtual void unknownNotify17(Int arg);										// SupplyTruckAIInterface slot 17, 0x004A9BD1 (stores +0x4B8)
 	virtual UnsignedInt getActionDelayForDock(Object *dock);					// SupplyTruckAIInterface slot 19, 0x004A9660
+	virtual void startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID);	// DozerAIInterface slot 23, 0x004A9E3E
+	virtual void vslot0();														// WorkerAIInterface slot 0, 0x004AAD69
 	virtual void finishBuildingSound();											// DozerAIInterface slot 24, 0x004A99F6
 
 protected:
@@ -121,7 +128,7 @@ public:
 	DozerTaskRecord m_tasks[3];													// +0x3F0, +0x3F8, +0x400 (interface +0xC)
 	DozerTask m_currentTask;													// +0x408, -1 in the constructor
 	DozerDockPointRecord m_dockPoints[3][3];									// +0x40C, [task][point]
-	Int m_unk0x49C;																// +0x49C, four raw bytes in xfer
+	Int m_buildSubTask;																// +0x49C, four raw bytes in xfer
 	Int m_carriedSupplyBoxes;																// +0x4A0; removeSupplyBox decrements this and updates the drawable box count
 	ObjectID m_unk0x4A4;														// +0x4A4, xfer'd through XferObjectID
 	Coord3D m_playerHarvestPosition;		// Last harvest location requested by the player.

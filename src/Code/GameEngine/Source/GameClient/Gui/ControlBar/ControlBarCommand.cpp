@@ -11,6 +11,17 @@
 #include "GameClient/GadgetPushButton.h"
 #include "GameLogic/Object.h"
 #include "Common/ThingTemplate.h"
+#include "GameClient/CommandSet.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/OpenContain.h"
+#include "Common/DisabledTypes.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/CommandButton.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
 const Image *getButtonImage(ThingTemplate *thingTemplate, Object *object);	// 0x0033B634
 // FUNCTION: BFME2 0x0053B946 size=32 name=?Rva0053B946@@YAHPAVObject@@PAUCommandCastleKindFilter@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -27,7 +38,8 @@ void ControlBar::populateInvDataCallback(Object *obj, void *userData)
 	if (data->currIndex > data->maxIndex)
 		return;
 
-	const Image *image = getButtonImage((ThingTemplate *)obj->getTemplate(), obj);
+	const ThingTemplate *thingTemplate = obj->getTemplate();
+	const Image *image = getButtonImage(const_cast<ThingTemplate *>(thingTemplate), obj);
 
 	int transportCount = obj->getTransportSlotCount();
 	int i = 0;
@@ -65,12 +77,245 @@ void ControlBar::populateInvDataCallback(Object *obj, void *userData)
 // FUNCTION: BFME2 0x0053BA87 size=90 name=?rva0053BA87@ControlBar@@QBEHPBVCommandButton@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053BB16 size=360 name=?doTransportInventoryUI@ControlBar@@QAEXPAVObject@@PAVCommandSet@@@Z evidence=N:ledger tier=A
+void ControlBar::doTransportInventoryUI(Object *transport, CommandSet *commandSet)
+{
+	// sanity
+	if (transport == NULL || commandSet == NULL)
+		return;
+
+	// get the transport contain module
+	ContainModuleInterface *contain = transport->getContain();
+	if (contain == NULL)
+		return;
+
+	// a disabled contain shows no inventory
+	OpenContain *openContain = contain->asOpenContain();
+	if (openContain && !openContain->m_enabled)
+		return;
+
+	contain->getContainMax();
+	contain->containSlot51();
+
+	Int firstInventoryIndex = -1;
+	Int lastInventoryIndex = -1;
+
+	for (Int i = 0; i < 32; i++)
+	{
+		const CommandButton *commandButton = commandSet->getCommandButton(i);
+
+		// is this an inventory exit command
+		if (commandButton && commandButton->getCommandType() == 16)
+		{
+			if (firstInventoryIndex == -1)
+				firstInventoryIndex = i;
+			lastInventoryIndex = i;
+
+			// our implementation doesn't necessarily make use of the max possible command buttons
+			if (!m_commandWindows[i])
+				continue;
+
+			// show the window, but disable by default unless something is actually loaded in there
+			m_commandWindows[i]->winHide(FALSE);
+			m_commandWindows[i]->winEnable(FALSE);
+			m_commandWindows[i]->winClearStatus(0x200);
+
+			// clear any potential veterancy rank, or else we'll see it when it's empty
+			Rva003284ED(m_commandWindows[i], NULL);
+
+			// unmanned vehicles don't have any commands available
+			if (transport->isDisabledByType(DISABLED_UNMANNED))
+				m_commandWindows[i]->winHide(TRUE);
+
+			setControlCommand(m_commandWindows[i], commandButton);
+
+			if (commandButton->m_radial)
+				m_commandWindows[i]->winSetStatus(0x4000000);
+			else
+				m_commandWindows[i]->winClearStatus(0x4000000);
+		}
+	}
+
+	// populate the inventory buttons from the contained objects
+	if (lastInventoryIndex >= 0)
+	{
+		PopulateInvButtonData data;
+
+		data.currIndex = firstInventoryIndex;
+		data.maxIndex = lastInventoryIndex;
+		data.controls = m_commandWindows;
+		data.transport = transport;
+		contain->iterateContained(populateInvDataCallback, &data, TRUE);
+	}
+
+	// remember the inventory count so we know when to redo the gui
+	m_lastRecordedInventoryCount = contain->getCount(false);
+}
 
 // FUNCTION: BFME2 0x0053BC7E size=70 name=?getRappellerCount@@YAHPAVObject@@@Z evidence=N:ledger tier=A
+static Int getRappellerCount(Object *obj)
+{
+	Int num = 0;
+	ContainModuleInterface *contain = obj->getContain();
+	if (contain)
+	{
+		ContainmentListView view = contain->getList();
+		const ContainmentList &items = view.objects();
+		for (ContainmentList::const_iterator it = items.begin(); it != items.end(); ++it)
+		{
+			if ((*it)->isKindOf(KINDOF_CAN_RAPPEL))
+				++num;
+		}
+	}
+	return num;
+}
 
 // FUNCTION: BFME2 0x0053BD66 size=4431 name=?getCommandAvailability@ControlBar@@QBE?AW4CommandAvailability@@PBVCommandButton@@PAVGameWindow@@PAVObject@@PAM_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0053CF65 size=968 name=?updateContextCommand@ControlBar@@IAEXXZ evidence=N:ledger tier=A
+
+void ControlBar::updateContextCommand()
+{
+	Object *obj = NULL;
+	int i;
+	if (m_currentSelectedDrawable)
+		obj = m_currentSelectedDrawable->getObject();
+	ContainModuleInterface *contain = obj ? obj->getContain() : NULL;
+	if (contain && contain->getContainMax() > 0 && m_lastRecordedInventoryCount != contain->getCount(false))
+	{
+		m_lastRecordedInventoryCount = contain->getCount(false);
+		rva0031D230();
+	}
+
+	ProductionUpdateInterface *pu = obj ? obj->getProductionUpdateInterface(false) : NULL;
+	if (m_contextParent[2]->winIsHidden() == false)
+	{
+		setPortraitByObject(NULL);
+		if (pu)
+		{
+			const ProductionEntry *produce = pu->firstProduction();
+			if (produce)
+			{
+				static NameKeyType winID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonQueue01");
+				GameWindow *win = TheWindowManager->winGetWindowFromId(m_contextParent[2], winID);
+				Rva003284B9(win, (int)produce->m_unk0x14, m_buildUpClockColor);
+			}
+		}
+	}
+
+	bool local = obj ? obj->isLocallyControlled() : false;
+	for (i = 0; i < 32; ++i)
+	{
+		GameWindow *win = m_commandWindows[i];
+		if (!win)
+			continue;
+		const CommandButton *command = static_cast<const CommandButton *>(GadgetButtonGetData(win));
+		if (!command)
+			continue;
+		float percent = 0.0f;
+		int availability = getCommandAvailability(command, win, obj, &percent, false);
+		bool observer = false;
+		bool forceEnabled = false;
+		bool enemy = false;
+		if (!local)
+		{
+			if (ThePlayerList->getLocalPlayer()->isPlayerActive())
+			{
+				enemy = true;
+				if (availability != 0 && availability != 3 && availability != 4)
+				{
+					forceEnabled = true;
+					availability = 0;
+				}
+			}
+			else
+				observer = true;
+		}
+		if (availability == 3 && win->winIsHidden())
+			continue;
+		if (availability == 0 && (command->getOptions() & 0x400000) && !forceEnabled)
+			availability = 3;
+
+		win->winClearStatus(0x400000);
+		win->winClearStatus(0x1000000);
+		win->winClearStatus(0x40000000);
+		win->winClearStatus(0x80000000);
+		GadgetButtonSetDisallowed(win, false);
+		if (command->getCommandType() == 16 && (local || observer))
+		{
+			if (obj && obj->isKindOf(KINDOF_SHIP) && availability == 0)
+			{
+				win->winEnable(false);
+				win->winClearStatus(8);
+				win->winSetStatus(0x80000000);
+			}
+			else
+			{
+				win->winSetStatus(8);
+				win->winSetStatus(0x1000000);
+				if (availability == 3)
+					win->winHide(true);
+			}
+		}
+		else
+		{
+			int color = 0;
+			bool hidden = false;
+			switch (availability)
+			{
+			case 3:
+				hidden = true;
+				break;
+			case 0:
+			case 4:
+			case 8:
+				win->winEnable(false);
+				win->winSetStatus(0x80000000);
+				if (availability == 4)
+					GadgetButtonSetDisallowed(win, true);
+				if (availability == 8)
+					win->winSetStatus(0x1000000);
+				break;
+			case 5:
+				color = m_buildUpClockColor;
+				win->winEnable(false);
+				win->winSetStatus(0x400000);
+				break;
+			case 6:
+			case 7:
+				win->winEnable(false);
+				win->winSetStatus(0x1000000);
+				break;
+			case 9:
+				color = m_buildUpClockColor;
+				win->winEnable(true);
+				win->winSetStatus(0x400000);
+				break;
+			default:
+				win->winEnable(true);
+				break;
+			}
+			if (color < 1.0f && !enemy)
+				Rva003284B9(win, (int)(percent * 100.0f), color);
+			if (observer && (win->winGetStatus() & 8))
+			{
+				win->winEnable(false);
+				win->winSetStatus(0x40000000);
+			}
+			win->winHide(hidden);
+			if (!command->m_isClickable)
+				win->winEnable(false);
+			command->rva0035B570();
+			Rva003284ED(win, NULL);
+			if (command->getOptions() & 0x400)
+			{
+				if (availability == 2)
+					GadgetCheckLikeButtonSetVisualCheck(win, true);
+				else
+					GadgetCheckLikeButtonSetVisualCheck(win, false);
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0053D355 size=1790 name=?populateCommand@ControlBar@@QAEXPAVObject@@_N@Z evidence=N:ledger tier=B hypothesis:K
 

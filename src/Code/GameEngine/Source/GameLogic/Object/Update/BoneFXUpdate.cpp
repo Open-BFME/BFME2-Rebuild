@@ -38,13 +38,7 @@
 #include "GameLogic/FXList.h"
 #include "GameLogic/ObjectCreationList.h"
 #include "Common/INIException.h"
-#ifdef _CRTIMP
-#undef _CRTIMP
-#endif
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 namespace BoneFXCRT { extern "C" __declspec(dllimport) int __cdecl _strcmpi(const char *,const char *); }
 #include "GameLogic/Module/BoneFXUpdate.h"
 #include "GameLogic/Object.h"
@@ -67,7 +61,6 @@ void BoneFXUpdate::onObjectCreated()
 		throw INIException(3, "BoneFXUpdate requires BoneFXDamage");
 	}
 }
-
 
 void parseGameClientRandomDelay(INI *ini, void *instance, GameClientRandomVariable *delay)
 {
@@ -157,7 +150,6 @@ void BoneFXUpdateModuleData::parseParticleSystem(INI *ini, void *instance, void 
 	INI::parseParticleSystemTemplate(ini, instance, (void *)&info->particleSysTemplate, NULL);
 }
 
-
 void BoneFXUpdate::doFXListAtBone(const FXList *fxList, const Coord3D *bonePosition)
 {
 	if (m_bonesResolved[m_curBodyState] == FALSE)
@@ -189,7 +181,6 @@ void BoneFXUpdate::doOCLAtBone(const ObjectCreationList *ocl, const Coord3D *bon
 	building->convertBonePosToWorldPos(bonePosition, NULL, &newPos, NULL);
 	ObjectCreationList::create(ocl, building, &newPos, NULL);
 }
-
 
 Rva004874F4::Rva004874F4() : m_unk0x00(0), m_unk0x04(0), m_unk0x08(0.0f), m_unk0x0c(0.0f) {}
 
@@ -247,7 +238,6 @@ void BoneFXUpdate::resolveBoneLocations()
 	m_bonesResolved[m_curBodyState] = true;
 }
 
-
 BoneFXUpdateModuleData::BoneFXUpdateModuleData()
 {
 	Int i, j;
@@ -267,8 +257,6 @@ BoneFXUpdateModuleData::BoneFXUpdateModuleData()
 	m_damageOCLTypes = 0xFFFFFFFF;
 	m_damageParticleTypes = 0xFFFFFFFF;
 }
-
-
 
 BoneFXUpdate::BoneFXUpdate(Thing *thing, const ModuleData *moduleData)
 	: UpdateModule(thing, moduleData)
@@ -332,14 +320,12 @@ BoneFXUpdate::~BoneFXUpdate()
 	killRunningParticleSystems();
 }
 
-
 void BoneFXUpdate::changeBodyDamageState(BodyDamageType oldState, BodyDamageType newState)
 {
 	m_curBodyState = newState;
 	killRunningParticleSystems();
 	initTimes();
 }
-
 
 void BoneFXUpdate::doParticleSystemAtBone(const ParticleSystemTemplate *particleSystemTemplate, const Coord3D *bonePosition)
 {
@@ -369,7 +355,6 @@ void BoneFXUpdate::doParticleSystemAtBone(const ParticleSystemTemplate *particle
 		}
 	}
 }
-
 
 void BoneFXUpdate::xfer(Xfer *xfer)
 {
@@ -412,8 +397,6 @@ void BoneFXUpdate::xfer(Xfer *xfer)
 	*xfer == m_active;
 }
 
-
-
 UpdateSleepTime BoneFXUpdate::update()
 {
 	const BoneFXUpdateModuleData *boneFXUpdateModuleData = getBoneFXUpdateModuleData();
@@ -444,10 +427,4 @@ UpdateSleepTime BoneFXUpdate::update()
 	}
 	return UPDATE_SLEEP_NONE;
 }
-
-
-
-
-
-
 

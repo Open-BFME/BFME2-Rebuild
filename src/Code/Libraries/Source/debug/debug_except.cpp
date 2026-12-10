@@ -4,9 +4,11 @@
 #define NO_STRICT
 #include <windows.h>
 #include <tlhelp32.h>
+#include <commctrl.h>
 #include <string.h>
 #include "debug/Debug.h"
 #include "debug/DebugExceptionhandler.h"
+#include "debug/DebugAssertDialog.h"
 extern Debug *theDebug;
 void *DebugAllocMemory(unsigned int);
 void DebugFreeMemory(void *);
@@ -16,6 +18,20 @@ extern const char *assertDialogTitle;
 extern const char *assertDialogMessage;
 // Seconds the assert dialog's timer has ticked; the deadlock watchdog compares against it.
 extern int assertDialogHeartbeat;
+// Set once the assert dialog has been dismissed; the watchdog stops waiting on it.
+extern bool assertDialogClosed;
+// Counts the dialogs shown so far; lets a watchdog tell its own dialog from a later one.
+extern int assertDialogGeneration;
+// Serializes the debug output; the dialog gives it up while it is on screen.
+extern CRITICAL_SECTION debugCriticalSection;
+// Dialog template of the assert dialog.
+extern const char assertDialogTemplate[];
+// State shared by the exception filter and its dialog.
+static struct _EXCEPTION_POINTERS *exceptionPointers;
+static char exceptionVersionInfo[256];
+static char exceptionRegisterInfo[1024];
+static char *exceptionReportText;
+static DebugStackwalk::Signature exceptionSignature;
 bool DebugIsDebuggerAttached();
 void DebugCopyDialogReport();
 extern "C" {
@@ -31,6 +47,25 @@ __declspec(dllimport) int __stdcall EndDialog(void *, int);
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x0003C730 size=112 name=?DebugCopyToClipboard@@YAXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+void DebugCopyToClipboard(const char *text)
+{
+	if (!text)
+		return;
+	if (!OpenClipboard(NULL))
+		return;
+
+	HGLOBAL memory = GlobalAlloc(GMEM_DDESHARE | GMEM_MOVEABLE | GMEM_ZEROINIT, strlen(text) + 1);
+	if (memory)
+	{
+		LPVOID locked = GlobalLock(memory);
+		strcpy(static_cast<char *>(locked), text);
+		GlobalUnlock(memory);
+		EmptyClipboard();
+		SetClipboardData(CF_TEXT, memory);
+	}
+	CloseClipboard();
+}
+
 // FUNCTION: BFME2 0x0003C7A0 size=848 name=?GetExceptionType@DebugExceptionhandler@@SAPBDPAU_EXCEPTION_POINTERS@@PAD@Z evidence=N:ledger
 const char *DebugExceptionhandler::GetExceptionType(struct _EXCEPTION_POINTERS *exptr, char *explanation)
 {
@@ -105,6 +140,13 @@ const char *DebugExceptionhandler::GetExceptionType(struct _EXCEPTION_POINTERS *
 
 
 // FUNCTION: BFME2 0x0003CBC0 size=85 name=?bfmeGoSZA@@YAXPAVBfmeStreamSZA@@PAUBfmeCtxSZA@@@Z evidence=N:ledger
+// Logs the faulting instruction's symbol (the ledger name for this row is a placeholder).
+void LogExceptionLocation(Debug &dbg, struct _EXCEPTION_POINTERS *exptr)
+{
+	char location[512];
+	DebugStackwalk::Signature::GetSymbol(exptr->ContextRecord->Eip, location, sizeof(location));
+	dbg << "Exception occured at\n" << location << ".";
+}
 
 // FUNCTION: BFME2 0x0003CC20 size=39 name=?initialize@Rva0088D8B0Owner@@QAEPAV1@PAXIIEE@Z evidence=?:placeholder
 
@@ -123,8 +165,160 @@ const char *DebugExceptionhandler::GetExceptionType(struct _EXCEPTION_POINTERS *
 // FUNCTION: BFME2 0x0003CD30 size=635 name=?LogFPURegisters@DebugExceptionhandler@@CAXAAVDebug@@PAU_EXCEPTION_POINTERS@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0003CFB0 size=957 name=?ExceptionDlgProc@@YGHPAXIIJ@Z evidence=N:ledger
+// The font handle travels in the message's WPARAM; creating it inside the call keeps the argument evaluation order.
+#define WPARAM_OF_HANDLE(handle) ((unsigned int)(handle))
+
+int __stdcall ExceptionDlgProc(HWND dialog, UINT message, WPARAM wParam, LPARAM)
+{
+	switch (message)
+	{
+	case WM_INITDIALOG:
+		break;
+	case WM_COMMAND:
+		{
+			unsigned short id = (unsigned short)wParam;
+			if (id == IDOK || id == IDRETRY)
+				EndDialog(dialog, id);
+			else if (id == 9)
+			{
+				DebugCopyToClipboard(exceptionReportText);
+				return 0;
+			}
+		}
+	default:
+		return 0;
+	}
+
+	HMODULE kernel = LoadLibraryA("kernel32");
+	if (kernel)
+	{
+		typedef BOOL (WINAPI *IsDebuggerPresentFn)(void);
+		FARPROC entry = GetProcAddress(kernel, "IsDebuggerPresent");
+		IsDebuggerPresentFn isDebuggerPresent = (IsDebuggerPresentFn)entry;
+		if (isDebuggerPresent && !isDebuggerPresent())
+			ShowWindow(GetDlgItem(dialog, 4), 0);
+	}
+
+	SendDlgItemMessageA(dialog, 103, WM_SETTEXT, 0, (long)exceptionVersionInfo);
+
+	char *p = exceptionRegisterInfo;
+	for (char *q = p;; q++)
+	{
+		if (!*q || *q == '\n')
+		{
+			bool quit = !*q;
+			*q = 0;
+			SendDlgItemMessageA(dialog, 105, LB_ADDSTRING, 0, (long)p);
+			if (quit)
+				break;
+			p = q + 1;
+		}
+		else if (*q == '\r')
+			*q = 0;
+	}
+
+	// the font leaks, but the process is about to die anyway
+	SendDlgItemMessageA(dialog, 105, WM_SETFONT, WPARAM_OF_HANDLE(CreateFontA(13, 0, 0, 0, FW_NORMAL,
+		FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+		DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, NULL)), MAKELPARAM(TRUE, 0));
+
+	const char *exceptionType = DebugExceptionhandler::GetExceptionType(exceptionPointers, exceptionRegisterInfo);
+	SendDlgItemMessageA(dialog, 100, WM_SETTEXT, 0, (long)exceptionType);
+	SendDlgItemMessageA(dialog, 101, WM_SETTEXT, 0, (long)exceptionRegisterInfo);
+
+	struct _CONTEXT &ctx = *exceptionPointers->ContextRecord;
+	DebugStackwalk::Signature::GetSymbol(ctx.Eip, exceptionRegisterInfo, sizeof(exceptionRegisterInfo));
+	SendDlgItemMessageA(dialog, 102, WM_SETTEXT, 0, (long)exceptionRegisterInfo);
+
+	HWND list = GetDlgItem(dialog, 104);
+	if (!exceptionSignature.Size())
+	{
+		LVCOLUMN c;
+		c.mask = LVCF_TEXT | LVCF_WIDTH;
+		c.pszText = "";
+		c.cx = 690;
+		ListView_InsertColumn(list, 0, &c);
+
+		LVITEM item;
+		item.iItem = 0;
+		item.iSubItem = 0;
+		item.mask = LVIF_TEXT;
+		item.pszText = "No stack data available - check for dbghelp.dll";
+		ListView_InsertItem(list, &item);
+	}
+	else
+	{
+		LVCOLUMN c;
+		c.mask = LVCF_TEXT | LVCF_WIDTH;
+		c.pszText = "";
+		c.cx = 0;
+		ListView_InsertColumn(list, 0, &c);
+
+		c.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
+		c.pszText = "Address";
+		c.cx = 60;
+		c.fmt = LVCFMT_RIGHT;
+		ListView_InsertColumn(list, 1, &c);
+
+		c.mask = LVCF_TEXT | LVCF_WIDTH;
+		c.pszText = "Module";
+		c.cx = 120;
+		ListView_InsertColumn(list, 2, &c);
+
+		c.pszText = "Symbol";
+		c.cx = 300;
+		ListView_InsertColumn(list, 3, &c);
+
+		c.pszText = "File";
+		c.cx = 130;
+		ListView_InsertColumn(list, 4, &c);
+
+		c.pszText = "Line";
+		c.cx = 80;
+		ListView_InsertColumn(list, 5, &c);
+
+		for (unsigned k = 0; k < exceptionSignature.Size(); k++)
+		{
+			DebugStackwalk::Signature::GetSymbol(exceptionSignature.GetAddress(k), exceptionRegisterInfo,
+				sizeof(exceptionRegisterInfo));
+
+			LVITEM item;
+			item.iItem = k;
+			item.iSubItem = 0;
+			item.mask = 0;
+			item.iItem = ListView_InsertItem(list, &item);
+			item.mask = LVIF_TEXT;
+
+			item.iSubItem++;
+			item.pszText = strtok(exceptionRegisterInfo, " ");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, ",");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, ",");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, ":");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, "");
+			ListView_SetItem(list, &item);
+		}
+	}
+
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0003D370 size=14 name=?rva0003D370@@YAPAXXZ evidence=?:placeholder
+const char *DebugGetBuildDate()
+{
+	return theDebug->GetBuildDate();
+}
 
 // FUNCTION: BFME2 0x0003D380 size=17 name=?EnumThreadWndProc@@YGHPAXJ@Z evidence=N:ledger
 int __stdcall EnumThreadWndProc(void *window, long param)
@@ -222,9 +416,9 @@ int __stdcall AssertCrashDialogProc(void *dialog, unsigned int message, unsigned
 
 
 
-// FUNCTION: BFME2 0x0003D770 size=107 name=_Rva0088E090ResumeOtherThreads evidence=?:placeholder
+// FUNCTION: BFME2 0x0003D770 size=107 name=?Rva0088E090ResumeOtherThreads@@YAXP6GPAXKHK@ZPAXKK@Z evidence=?:placeholder
 // Resumes every thread of the process except the asserting one (the assert dialog suspends them while it is up).
-extern "C" void Rva0088E090ResumeOtherThreads(HANDLE (WINAPI *openThread)(DWORD, BOOL, DWORD), HANDLE snapshot,
+void Rva0088E090ResumeOtherThreads(HANDLE (WINAPI *openThread)(DWORD, BOOL, DWORD), HANDLE snapshot,
 											   DWORD processId, DWORD threadId)
 {
 	THREADENTRY32 entry;
@@ -245,15 +439,88 @@ extern "C" void Rva0088E090ResumeOtherThreads(HANDLE (WINAPI *openThread)(DWORD,
 }
 
 // FUNCTION: BFME2 0x0003D7E0 size=139 name=_Rva0088E100WatchdogThread@4 evidence=?:placeholder
+// Waits for the assert dialog's timer to stop ticking; if the dialog thread is deadlocked, resumes the other threads.
+DWORD WINAPI AssertDialogWatchdog(AssertDialogThreads *threads)
+{
+	Sleep(3000);
+	int generation = assertDialogGeneration;
+	for (int seconds = 3; !assertDialogClosed; ++seconds)
+	{
+		if (seconds - assertDialogHeartbeat >= 3)
+		{
+			if (assertDialogClosed || generation != assertDialogGeneration)
+				break;
+			Rva0088E090ResumeOtherThreads(threads->openThread, threads->snapshot, threads->processId, threads->threadId);
+			return 1;
+		}
+		Sleep(1000);
+	}
+	return 0;
+}
 
-// FUNCTION: BFME2 0x0003D870 size=9 name=_Rva0088E190TimerTick@16 evidence=?:placeholder
+// FUNCTION: BFME2 0x0003D870 size=9 name=?Rva0088E190TimerTick@@YGXPAXIIK@Z evidence=?:placeholder
 // The assert dialog's one-second timer: proves to the watchdog that the dialog thread still pumps messages.
-extern "C" void CALLBACK Rva0088E190TimerTick(HWND, UINT, UINT_PTR, DWORD)
+void CALLBACK Rva0088E190TimerTick(HWND, UINT, UINT_PTR, DWORD)
 {
 	assertDialogHeartbeat++;
 }
 
 // FUNCTION: BFME2 0x0003D880 size=410 name=_Rva0088E1A0ShowAssertCrashDialog evidence=?:placeholder
+// Shows the assert dialog with every other thread suspended; the watchdog and the timer detect a deadlocked dialog thread.
+int ShowAssertCrashDialog(const char *title, const char *message)
+{
+	HMODULE kernel = LoadLibraryA("kernel32");
+	HANDLE (WINAPI *openThread)(DWORD, BOOL, DWORD) = (HANDLE (WINAPI *)(DWORD, BOOL, DWORD))GetProcAddress(kernel, "OpenThread");
+	HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+	THREADENTRY32 entry;
+	entry.dwSize = sizeof(entry);
+	DWORD processId = GetCurrentProcessId();
+	DWORD threadId = GetCurrentThreadId();
+
+	if (openThread && Thread32First(snapshot, &entry))
+	{
+		do
+		{
+			if (entry.th32OwnerProcessID == processId && entry.th32ThreadID != threadId)
+			{
+				HANDLE thread = openThread(THREAD_SUSPEND_RESUME, FALSE, entry.th32ThreadID);
+				SuspendThread(thread);
+				CloseHandle(thread);
+			}
+		} while (Thread32Next(snapshot, &entry));
+	}
+
+	assertDialogGeneration++;
+	assertDialogHeartbeat = 0;
+	assertDialogClosed = false;
+	AssertDialogThreads threads;
+	threads.processId = processId;
+	threads.threadId = threadId;
+	threads.snapshot = snapshot;
+	threads.openThread = openThread;
+	DWORD watchdogId;
+	HANDLE watchdog = CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)AssertDialogWatchdog, &threads, 0, &watchdogId);
+	UINT_PTR timer = SetTimer(NULL, 0, 1000, (TIMERPROC)Rva0088E190TimerTick);
+
+	LeaveCriticalSection(&debugCriticalSection);
+	assertDialogTitle = title;
+	assertDialogMessage = message;
+	int result = DialogBoxIndirectParamA(NULL, (LPCDLGTEMPLATE)assertDialogTemplate, NULL, (DLGPROC)AssertCrashDialogProc, 0);
+
+	bool watchdogResumed = false;
+	DWORD exitCode;
+	if (GetExitCodeThread(watchdog, &exitCode) && exitCode == 1)
+		watchdogResumed = true;
+	assertDialogClosed = true;
+	if (timer)
+		KillTimer(NULL, timer);
+	EnterCriticalSection(&debugCriticalSection);
+
+	if (openThread && !watchdogResumed)
+		Rva0088E090ResumeOtherThreads(openThread, snapshot, processId, threadId);
+	CloseHandle(snapshot);
+	return result;
+}
 
 // FUNCTION: BFME2 0x0003DA20 size=678 name=?LogRegisters@DebugExceptionhandler@@CAXAAVDebug@@PAU_EXCEPTION_POINTERS@@@Z evidence=N:ledger
 void DebugExceptionhandler::LogRegisters(Debug &dbg, struct _EXCEPTION_POINTERS *exptr)

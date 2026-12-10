@@ -15,13 +15,15 @@
 // and the file is ...\Apt\DogmaAllocator.cpp.
 // One pool chunk as GetTotalBytesUsed 0x006DB140 reads it: the next chunk at +0 and two counters whose
 // difference it sums (+4 minus +8). Their meaning is not evidenced, so they carry no names.
-struct DogmaChunk
+struct _DOGMA_MemPool
 {
-    DogmaChunk *mpNext;   // 0x0
-    unsigned int field04; // 0x4
-    unsigned int field08; // 0x8
+    _DOGMA_MemPool *mpNext; // 0x0
+    unsigned int field04;   // 0x4: payload capacity, the chunk size minus 15
+    unsigned int field08;   // 0x8: payload bytes still free
     // The payload starts after the 12-byte header; field04 - field08 is the used byte count (GetTotalBytesUsed 0x006DB140
     // sums it). AptValueGC_PoolManager's walks (0x006D2B70, 0x006D2CB0) test every block address against that range.
+    void Init(_DOGMA_MemPool *next, unsigned int size);
+    bool CanFitBytes(unsigned int size) const;
     inline bool contains(const void *p) const
     {
         return (unsigned int)p >= (unsigned int)(this + 1) && (unsigned int)p < (unsigned int)(this + 1) + field04 - field08;
@@ -44,7 +46,7 @@ public:
     void rva006DB090(void *block, unsigned int nSize);
 
     unsigned int **mpFreeLists;   // 0x0: one free-list head per size / 4
-    DogmaChunk *mpChunks;         // 0x4: the chunk list
+    _DOGMA_MemPool *mpChunks;         // 0x4: the chunk list
     unsigned int mnChunkSize;     // 0x8
     unsigned int mnMaxPoolSize;   // 0xC: larger requests go to the system allocator
     // 0x10: the layout of a free block and the debug features. The retail asserts name the offsets

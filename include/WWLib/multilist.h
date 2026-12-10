@@ -178,6 +178,8 @@ public:
 	}
 	void First(void) { CurNode = List->Head.Next; }
 	void Next(void) { CurNode = CurNode->Next; }
+	// Next for callers whose object must not carry Next's out-of-line copy (it differs from retail's).
+	void Step(void) { CurNode = CurNode->Next; }
 	bool Is_Done(void) { return CurNode == &List->Head; }
 
 protected:

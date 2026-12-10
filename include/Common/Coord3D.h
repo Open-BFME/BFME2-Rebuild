@@ -14,6 +14,8 @@
 
 #include "Common/Coord3DBase.h"
 
+class Coord2D;
+
 class Coord3D : public Coord3DBase
 {
 public:
@@ -44,6 +46,26 @@ public:
 	float GetLength2D() const;		// 0x0000599F
 	float GetLengthSqrd2D() const;		// 0x000059BF
 	float GetLengthEstimate() const;	// 0x00003ACE (map ?GetLengthEstimate@Coord3D@@QBEMXZ, N:ledger; AIGuardReturnState::onEnter 0x00543CC4)
+	// Out of line in retail; the mutators return *this.
+	float operator*(const Coord3DBase &that) const;
+	Coord3D &Add(const Coord3DBase &a, const Coord3DBase &b);
+	Coord3D &Sub(const Coord3DBase &a, const Coord3DBase &b);
+	Coord3D &Scale(float s);
+	Coord3D &Scale(const Coord3DBase &a, float s);
+	Coord3D &Negate();
+	Coord3D &Add2D(const Coord3DBase &a, const Coord3DBase &b);
+	Coord3D &Sub2D(const Coord3DBase &a, const Coord3DBase &b);
+	Coord3D &Scale2D(const Coord3DBase &a, float s);
+	Coord3D &Add(const Coord2D &a, const Coord3DBase &b);
+	Coord3D &Add(const Coord3DBase &a, const Coord2D &b);
+	Coord3D &Sub(const Coord2D &a, const Coord3DBase &b);
+	Coord3D &Sub(const Coord3DBase &a, const Coord2D &b);
+	Coord3D &SetXAxis();
+	Coord3D &SetYAxis();
+	Coord3D &SetZAxis();
+	Coord3D &SetMinVect();
+	Coord3D &SetMaxVect();
+	Coord3D &SetZero();
 	void sub(const Coord3DBase *a) { x -= a->x; y -= a->y; z -= a->z; }
 
 	void zero() { x = 0.0f; y = 0.0f; z = 0.0f; }

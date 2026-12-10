@@ -107,6 +107,12 @@ int RandomClass::operator()(int minval, int maxval)
 	return Pick_Random_Number(*this, minval, maxval);
 }
 
+Random3Class::Random3Class(unsigned seed1, unsigned seed2) :
+	Seed(seed1),
+	Index(seed2)
+{
+}
+
 // FUNCTION: BFME2 0x006197D0 size=78 name=??0Random2Class@@QAE@I@Z evidence=N:ledger
 Random2Class::Random2Class(unsigned seed) :
 	Index1(0),

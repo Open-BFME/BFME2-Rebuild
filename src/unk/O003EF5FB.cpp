@@ -5,21 +5,90 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/Rva003EF8E1.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldPlayer.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
+
 // FUNCTION: BFME2 0x003EF5FB size=57 name=?rva003EF5FB@Rva003EF5FBNode@@QAEEH@Z evidence=?:placeholder tier=B hypothesis:K
+unsigned char Rva003EF5FBNode::rva003EF5FB(int playerID)
+{
+	if (!m_hasOwner)
+		return 0;
+	if (m_playerID == -1 || playerID == -1)
+		return 1;
+	return TheLivingWorldLogic->findPlayer(m_playerID, 0)->rva002E0BC0(playerID);
+}
 
 // FUNCTION: BFME2 0x003EF634 size=20 name=?Rva003EF634Count@Rva003EF8E1@@QAEHPAURva003EF634Node@@@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva003EF8E1::Rva003EF634Count(Rva003EF634Node *node)
+{
+	int count = -1;
+	while (node) {
+		node = node->m_parent;
+		++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x003EF648 size=46 name=?Rva003EF648Index@@YGHPAURva003EF648Span@@H@Z evidence=?:placeholder tier=B hypothesis:K
+int __stdcall Rva003EF648Index(Rva003EF648Span *span, int id)
+{
+	Rva003EF6D6Entry **it = span->m_begin;
+	unsigned int i = 0;
+	unsigned int count = span->m_end - span->m_begin;
+	for (; i < count; ++i, ++it) {
+		if (id == (*it)->m_id)
+			return i;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x003EF676 size=42 name=?indexOf@@YGHPAURva003C4CF0Span@@H@Z evidence=N:ledger tier=B hypothesis:K
+int __stdcall indexOf(Rva003C4CF0Span *span, int value)
+{
+	int *it = span->m_begin;
+	unsigned int i = 0;
+	unsigned int count = span->m_end - span->m_begin;
+	for (; i < count; ++i, ++it) {
+		if (value == *it)
+			return i;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x003EF6A0 size=54 name=?rva003EF6A0@Rva003EF8E1@@QAEPAURva003EF6A0Entry@@PAURva003EF6A0Span@@H@Z evidence=?:placeholder tier=B hypothesis:K
-
 // FUNCTION: BFME2 0x003EF6D6 size=45 name=?contains@Rva003EF8E1@@QAE_NPAURva003EF6D6Span@@PAURva003EF6D6Entry@@@Z evidence=?:placeholder tier=B hypothesis:K
+bool Rva003EF8E1::contains(Rva003EF6D6Span *span, Rva003EF6D6Entry *entry)
+{
+	Rva003EF6D6Entry **it = span->m_begin;
+	unsigned int i = 0;
+	unsigned int count = span->m_end - span->m_begin;
+	for (; i < count; ++i, ++it) {
+		if (*it == entry)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003EF703 size=37 name=?remove@Rva003EF8E1@@QAEXPAURva003C4CF0Span@@H@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva003EF8E1::remove(Rva003C4CF0Span *span, int value)
+{
+	int index = indexOf(span, value);
+	if (index != -1)
+		span->erase(span->m_begin + index);
+}
 
 // FUNCTION: BFME2 0x003EF7DF size=48 name=?rva003EF7DF@Rva003EF7DF@@QAEXPAURva003EF7DFDest@@H@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva003EF7DF::rva003EF7DF(Rva003EF7DFDest *dest, int id)
+{
+	int index = Rva003EF648Index(this, id);
+	if (index != -1) {
+		Rva003EF6D6Entry *entry = m_begin[index];
+		dest->m_list.add(&entry);
+	}
+}
 
 // FUNCTION: BFME2 0x003EF8E1 size=251 name=?rva003EF8E1@Rva003EF8E1@@QAEXPAURva003EF5FBNode@@H_N@Z evidence=?:placeholder tier=B hypothesis:K
 

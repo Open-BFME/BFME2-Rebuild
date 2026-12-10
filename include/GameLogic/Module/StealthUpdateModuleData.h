@@ -19,6 +19,7 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/BitFlags.h"
 #include "Common/Vector.h"
+#include "Common/Rva002390CB.h"
 
 class INI;
 class MultiIniFieldParse;
@@ -55,8 +56,8 @@ public:
 	Real m_detectedByAnyoneRange;                          // +0x60 DetectedByAnyoneRange
 	WeaponSetFlags m_revealWeaponSets;                     // +0x64 RevealWeaponSets; BitFlags<104>
 	_STL::vector<AsciiString> m_removeTerrainRestrictionOnUpgrade;// +0x74 RemoveTerrainRestrictionOnUpgrade
-	UnsignedByte m_voiceMoveToStealthyArea[0x8];           // +0x80 VoiceMoveToStealthyArea; unresolved: Rva003393DFParse
-	UnsignedByte m_voiceEnterStateMoveToStealthyArea[0x8]; // +0x88 VoiceEnterStateMoveToStealthyArea; unresolved: Rva003393DFParse
+	Rva002390CB m_voiceMoveToStealthyArea;                 // +0x80 VoiceMoveToStealthyArea; unresolved: Rva003393DFParse
+	Rva002390CB m_voiceEnterStateMoveToStealthyArea;       // +0x88 VoiceEnterStateMoveToStealthyArea; unresolved: Rva003393DFParse
 	UnsignedInt m_oneRingDelayOn;                          // +0x90 OneRingDelayOn; duration, frames
 	UnsignedInt m_oneRingDelayOff;                         // +0x94 OneRingDelayOff; duration, frames
 	UnsignedInt m_ringAnimTimeOn;                          // +0x98 RingAnimTimeOn; duration, frames

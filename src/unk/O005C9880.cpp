@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x005C9880 size=6 name=?Rva005C9880Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva005C9880Get(void) { return 0x9c9886; }
 
 // FUNCTION: BFME2 0x005C9886 size=58 name=?rva005C9886@Rva005C9886@@QBEPAVRva005C96EB@@PAX@Z evidence=?:placeholder tier=B hypothesis:name:invented
 

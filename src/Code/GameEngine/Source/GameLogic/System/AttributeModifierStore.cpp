@@ -8,9 +8,22 @@
 // Hypothesis rules: hypothesis:cohesion
 // FUNCTION: BFME2 0x002146E1 size=22 name=?rva002146E1@Rva0022CA95@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 #include "GameLogic/AttributeModifierStore.h"
+#include "GameClient/InGameUI.h"
 
 // The attribute modifier store singleton (retail VA 0x00DFE1D4).
 AttributeModifierStore *TheAttributeModifierStore = 0;
+// Set by AttributeModifierStore::attemptReload, reported once by attemptRefresh.
+Bool g_attributeModifiersReloaded = FALSE;
+
+Bool AttributeModifierStore::attemptRefresh()
+{
+	if (g_attributeModifiersReloaded)
+	{
+		g_attributeModifiersReloaded = FALSE;
+		return TRUE;
+	}
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x00214713 size=37 name=?rva00214713@AttributeModifierStore@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 Int AttributeModifierStore::rva00214713(NameKeyType nameKey)
@@ -61,12 +74,59 @@ const FXList *AttributeModifierStore::getEndFX(Int index, Object *object)
 }
 
 // FUNCTION: BFME2 0x00214801 size=97 name=?rva00214801@AttributeModifierStore@@QAEPAXPAXH@Z evidence=?:placeholder tier=A
+ModelConditionFlags AttributeModifierStore::getConditions(Int index)
+{
+	ModelConditionFlags none;
+	none.clear();
+	if (index < 0 || (UnsignedInt)index > m_modifiers.size() - 1)
+		return none;
+	AttributeModifierEntry *entry = m_modifiers[index];
+	if (!entry)
+		return none;
+	return entry->m_conditions;
+}
 
 // FUNCTION: BFME2 0x00214862 size=97 name=?rva00214862@AttributeModifierStore@@QAEPAXPAXH@Z evidence=?:placeholder tier=A
+ModelConditionFlags AttributeModifierStore::getEndConditions(Int index)
+{
+	ModelConditionFlags none;
+	none.clear();
+	if (index < 0 || (UnsignedInt)index > m_modifiers.size() - 1)
+		return none;
+	AttributeModifierEntry *entry = m_modifiers[index];
+	if (!entry)
+		return none;
+	return entry->m_endConditions;
+}
 
 // FUNCTION: BFME2 0x002148C3 size=84 name=?getDelayedUpgrade@AttributeModifierStore@@QAEPAXH@Z evidence=N:ledger tier=A
+const UpgradeTemplate * AttributeModifierStore::getDelayedUpgrade(Int index)
+{
+	ModelConditionFlags none;
+	none.clear();
+	if (index >= 0 && (UnsignedInt)index <= m_modifiers.size() - 1)
+	{
+		AttributeModifierEntry *entry = m_modifiers[index];
+		if (entry)
+			return entry->m_delayedUpgrade;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00214917 size=52 name=?rva00214917@Rva0040450E@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
+void AttributeModifierEntry::setName(AsciiString name)
+{
+	m_name = name;
+}
 
 // FUNCTION: BFME2 0x0021494B size=56 name=?rva0021494B@Rva0022CA95@@UAE_NH@Z evidence=?:placeholder tier=A
+Bool AttributeModifierStore::attemptReload(Bool *needsRestart)
+{
+	if (loadIniFilesFromLegend())
+	{
+		TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: AttributeModifier reloaded (requires map restart if any entries reordered)"));
+		g_attributeModifiersReloaded = TRUE;
+	}
+	return g_attributeModifiersReloaded;
+}
 

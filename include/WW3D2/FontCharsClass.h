@@ -32,6 +32,7 @@
 #ifndef BFME2_WW3D2_FONTCHARSCLASS_H
 #define BFME2_WW3D2_FONTCHARSCLASS_H
 
+#include <string.h>
 #include "Common/StlMap.h"
 #include "WWLib/RefCountClass.h"
 #include "WWLib/wwstring.h"
@@ -42,6 +43,15 @@
 class FontCharsBuffer
 {
 public:
+	FontCharsBuffer(int capacity) :
+		PixelCapacity(capacity),
+		m_unk0x08(0)
+	{
+		Pixels = new unsigned short[capacity];
+		if (Pixels)
+			memset(Pixels, 0, capacity * sizeof(unsigned short));
+	}
+
 	unsigned short *Pixels;
 	int PixelCapacity;
 
@@ -74,13 +84,19 @@ public:
 	int Get_Char_Width(unsigned short c);
 	int Get_Char_Metric(unsigned short c);
 	int Get_Char_Spacing(unsigned short c);
+	int Get_Thai_Char_Width(unsigned short glyph);
+	int Get_Thai_Char_Spacing(unsigned short glyph);
 	void Blit_Char(unsigned short c, unsigned short *dest, int dest_stride, int x, int y);
 	void Blit_Char_Thai(unsigned short c, unsigned short *dest, int dest_stride, int x, int y);
 	const FontCharsClassCharDataStruct *loadCharacterData(unsigned short c);
+	void bfmeGoDWE();										// deletes the GDI font and clears the handle (the ledger's name)
 
 	FontCharsClass *AlternateUnicodeFont;					// +0x08 (public: W3DFontLibrary::loadFontData stores it)
 
 private:
+	// The glyph tables' "known missing" marker (all bits set).
+	static FontCharsClassCharDataStruct *Missing_Glyph() { return (FontCharsClassCharDataStruct *)-1; }
+
 	void Create_GDI_Font(const char *face);
 	void Free_Character_Arrays();
 	const FontCharsClassCharDataStruct *Get_Char_Data(unsigned short c);

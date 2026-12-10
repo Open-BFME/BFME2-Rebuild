@@ -55,3 +55,8 @@ void ShareExperienceBehaviorModuleData::buildFieldParse(MultiIniFieldParse &pars
 
 // FUNCTION: BFME2 0x0047FEED size=98 name=??0ShareExperienceBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
 
+ShareExperienceBehavior::ShareExperienceBehavior(Thing *thing, const ModuleData *moduleData) :
+	UpdateModule(thing, moduleData)
+{
+	setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+}

@@ -6,3 +6,52 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x0048AF0B size=307 name=?aiDoCommand@DozerAIUpdate@@UAEXPBUAICommandParms@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "GameLogic/Module/DozerAIUpdate.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/AICommandParms.h"
+#include "GameLogic/AICommandInterface.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/DozerStates.h"
+
+void DozerAIUpdate::aiDoCommand(const AICommandParms *parms)
+{
+	getObject()->clearModelConditionState(73);
+
+	if (!isAllowedToRespondToAiCommands(parms))
+		return;
+
+	createMachines();
+
+	switch (parms->m_type)
+	{
+	case AICMD_MOVE_AWAY_FROM_UNIT:
+	{
+		Object *otherObj = parms->m_object;
+		Bool otherIsDozer = false;
+		if (otherObj)
+			otherIsDozer = otherObj->getTemplate()->isKindOf(KINDOF_DOZER);
+		if (!otherIsDozer && getCurrentTask() != DOZER_TASK_INVALID)
+			return;
+		AIUpdateInterface::aiDoCommand(parms);
+		break;
+	}
+	case AICMD_RESUME_CONSTRUCTION:
+		if (getCurrentTask() == DOZER_TASK_INVALID)
+			aiIdle(CMD_FROM_AI);
+		privateResumeConstruction(parms->m_object, parms->m_cmdSource);
+		break;
+	case 0x13:
+		if (getCurrentTask() == DOZER_TASK_INVALID)
+			aiIdle(CMD_FROM_AI);
+		privateRepair(parms->m_object, parms->m_cmdSource);
+		break;
+	default:
+		if (parms->m_cmdSource == CMD_FROM_PLAYER && getCurrentTask() != DOZER_TASK_INVALID)
+			cancelTask(getCurrentTask());
+		AIUpdateInterface::aiDoCommand(parms);
+		if (parms->m_cmdSource == CMD_FROM_PLAYER)
+			m_dozerMachine->resetToDefaultState();
+		break;
+	}
+}

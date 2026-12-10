@@ -5,11 +5,63 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include "Common/NameKeyGenerator.h"
+#include "GameLogic/AutoResolveArmorEntry.h"
+#include "GameLogic/AutoResolveArmorStore.h"
+
+void parseAutoResolveArmorCoefficient(INI *ini, AutoResolveArmor *armor);
+
+LivingWorldAutoResolveArmorStore *TheLivingWorldAutoResolveArmorStore = NULL;
+
 // FUNCTION: BFME2 0x00427217 size=54 name=?find@LivingWorldAutoResolveArmorStore@@QAEPBVRva00427157@@ABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+const AutoResolveArmor *LivingWorldAutoResolveArmorStore::find(const AsciiString &name)
+{
+	_STL::hash_map<NameKeyType, AutoResolveArmor *, rts::hash<NameKeyType>, _STL::equal_to<NameKeyType> >::const_iterator it =
+		m_armors.find(TheNameKeyGenerator->nameToKey(name));
+	return it == m_armors.end() ? NULL : it->second;
+}
 
 // FUNCTION: BFME2 0x0042724D size=71 name=?getDefault@LivingWorldAutoResolveArmorStore@@QAEPBVRva00427157@@XZ evidence=N:ledger tier=A
+const AutoResolveArmor *LivingWorldAutoResolveArmorStore::getDefault()
+{
+	return find(AsciiString("AutoResolve_DefaultArmor"));
+}
 
 // FUNCTION: BFME2 0x00427294 size=125 name=?Rva00427294Parse@@YAXPAVINI@@PAX11@Z evidence=?:placeholder tier=A
+void Rva00427294Parse(INI *ini, void *instance, void *store, void *userData)
+{
+	const char *name = ini->getNextToken(0);
+	const AutoResolveArmor **armor = static_cast<const AutoResolveArmor **>(store);
+	*armor = TheLivingWorldAutoResolveArmorStore->find(AsciiString(name));
+	if (*armor == NULL)
+		throw INIException(1, "Unknown LivingWorldAutoResolveArmor %s", name);
+}
 
 // FUNCTION: BFME2 0x00427392 size=281 name=?parseArmorDefinition@LivingWorldAutoResolveArmorStore@@SAXPAVINI@@@Z evidence=N:ledger tier=A
+void LivingWorldAutoResolveArmorStore::parseArmorDefinition(INI *ini)
+{
+	static const FieldParse myFieldParse[] =
+	{
+		{ "Armor", (INIFieldParseProc)parseAutoResolveArmorCoefficient, 0, 0 },
+		{ 0, 0, 0, 0 }
+	};
 
+	const char *name = ini->getNextToken(0);
+	NameKeyType key = TheNameKeyGenerator->nameToKey(name);
+	const AutoResolveArmor *defaultArmor = TheLivingWorldAutoResolveArmorStore->getDefault();
+	_STL::hash_map<NameKeyType, AutoResolveArmor *, rts::hash<NameKeyType>, _STL::equal_to<NameKeyType> >::const_iterator it =
+		TheLivingWorldAutoResolveArmorStore->m_armors.find(key);
+	if (it != TheLivingWorldAutoResolveArmorStore->m_armors.end())
+	{
+		AutoResolveArmor scratch(AsciiString(name), defaultArmor);
+		ini->initFromINI(&scratch, myFieldParse);
+	}
+	else
+	{
+		AutoResolveArmor *armor = new AutoResolveArmor(AsciiString(name), defaultArmor);
+		TheLivingWorldAutoResolveArmorStore->m_armors[key] = armor;
+		ini->initFromINI(armor, myFieldParse);
+	}
+}

@@ -21,6 +21,7 @@
 #include "GameLogic/Module/DamageModule.h"
 #include "Common/BitFlags.h"
 #include "Common/BitFlags11.h"
+#include "GameLogic/ContainmentList.h"
 
 class Thing;
 class Object;
@@ -37,7 +38,7 @@ struct AutoHealPlayerScanHelper
 {
 	KindOfMaskType m_kindOf;											// +0x00 the data's KindOf
 	Object *m_healer;													// +0x1C the module's object
-	void *m_targets;													// +0x20 a pointer to the _STL::list<Object *> the callback fills (the header cannot see STLport's list in every unit)
+	ContainmentList *m_targets;										// +0x20 the list the callback fills
 	Bool m_healOnlyIfNotUnderAttack;									// +0x24
 	Bool m_healOnlyIfNotInCombat;										// +0x25
 	Bool m_healOnlyOthers;												// +0x26

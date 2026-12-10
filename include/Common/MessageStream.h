@@ -395,19 +395,10 @@ public:
     // Retail getArgument/getArgumentDataType prove head at +0x1C,
     // count at +0x18; constructors prove links/type/player at +4..+0x14.
     // Native 0x0030F47A reads local player +0x10, then index +0x54,
-    // and initializes only scalar/link fields. The shared headers expose
-    // those exact members; keeping this definition visible also models the
-    // non-throwing construction seen by the stream allocation wrappers.
-    GameMessage(Type type) {
-        m_playerIndex = ThePlayerList->getLocalPlayer()->getPlayerIndex();
-        m_type = type;
-        m_argList = 0;
-        m_argTail = 0;
-        m_argCount = 0;
-        m_list = 0;
-        m_next = 0;
-        m_prev = 0;
-    }
+    // and initializes only scalar/link fields. It is out of line: callers
+    // outside MessageStream.cpp (Network::ProcessDestroyPlayerCommand) guard
+    // the allocation with an EH cleanup state around the constructor call.
+    GameMessage(Type type);                                     // 0x0030F47A
     GameMessage(const GameMessage &source);
     void copyFrom(const GameMessage &source);
     virtual ~GameMessage();

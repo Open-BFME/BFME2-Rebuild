@@ -4,9 +4,20 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
+#include "GameClient/AnimateWindowManager.h"
+#include "WW3D2/MaterialPassClass.h"
+
 // FUNCTION: BFME2 0x003B239B size=10 name=?setFinished@AnimateWindow@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x003B23A5 size=10 name=?Set_Cull_Volume@MaterialPassClass@@QAEXPAVOBBoxClass@@@Z evidence=N:ledger tier=B hypothesis:Z
+void MaterialPassClass::Set_Cull_Volume(OBBoxClass *volume)
+{
+	CullVolume = volume;
+}
 
 // FUNCTION: BFME2 0x003B23B9 size=10 name=?setAnimType@AnimateWindow@@QAEXW4AnimTypes@@@Z evidence=N:ledger tier=B hypothesis:Z
+void AnimateWindow::setAnimType(AnimTypes animType)
+{
+	m_animType = animType;
+}
 

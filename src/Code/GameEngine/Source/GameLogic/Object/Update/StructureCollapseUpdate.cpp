@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -20,7 +20,6 @@
 #include "Common/KindOf.h"
 #include "GameLogic/Module/BoneFXUpdate.h"
 #include "GameLogic/Object.h"
-#include "GameLogic/Module/DieMuxData.h"
 #include "GameLogic/Module/StructureCollapseUpdate.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/Drawable.h"
@@ -33,6 +32,8 @@
 #include "Common/ModelConditionFlags.h"
 #include "GameClient/FXListStore.h"
 #include "GameLogic/ObjectCreationListStore.h"
+
+struct AssetLoadMode;
 
 // The phase names the OCL and FXList lines index (retail VA 0x00DCBC8C).
 static const char *TheStructureCollapsePhaseNames[] =
@@ -184,6 +185,22 @@ void StructureCollapseUpdate::doCollapseDoneStuff()
 }
 
 // FUNCTION: BFME2 0x004A452B size=85 name=?Rva004A452BUpdate@@YAXPAX00@Z evidence=?:placeholder
+void GetStructureCollapseAssetList(const StructureCollapseUpdateModuleData *data, AssetList &assets, AssetLoadMode *context)
+{
+	for (Int phase = 0; phase < COLLAPSE_PHASE_COUNT; ++phase)
+	{
+		for (OCLVec::const_iterator it = data->m_ocls[phase].begin(); it != data->m_ocls[phase].end(); ++it)
+		{
+			if (*it)
+				(*it)->rva001F0410(assets, context);
+		}
+		for (FXVec::const_iterator it = data->m_fxs[phase].begin(); it != data->m_fxs[phase].end(); ++it)
+		{
+			if (*it)
+				(*it)->rva001E11F8(assets, (Int)context);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004A4580 size=27 name=?rva004A4580@Rva004A4580@@QAEPAXPAX@Z evidence=?:placeholder
 DisabledMaskType StructureCollapseUpdate::getDisabledTypesToProcess() const

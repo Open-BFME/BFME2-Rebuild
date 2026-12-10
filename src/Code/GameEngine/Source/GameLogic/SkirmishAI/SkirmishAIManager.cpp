@@ -6,17 +6,78 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "GameLogic/SkirmishAI/AIGameTeam.h"
+#include "GameLogic/SkirmishAI/AIStatCollector.h"
+#include <algorithm>
+#include "Common/Player.h"
+#include "Common/Team.h"
+#include "Common/DLinkIterator.h"
+#include "Common/PlayerList.h"
+#include "Common/ThingTemplate.h"
+#include "Common/KindOf.h"
+#include "GameLogic/Object.h"
+#include "Common/Xfer.h"
+#include "Common/INI.h"
+#include "Common/NameKeyGenerator.h"
+#include "Draft/AIDozerAssignment.h"
 
 // The skirmish AI manager singleton (retail VA 0x00DFEEF8).
 SkirmishAIManager *TheSkirmishAIManager = 0;
 
 // FUNCTION: BFME2 0x002A8AB1 size=51 name=?rva002A8AB1@SkirmishAIManager@@QAEPAURva002A8AB1Record@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+Rva002A8AB1Record *SkirmishAIManager::rva002A8AB1(Player *player)
+{
+	SkirmishAI *result = NULL;
+	if (player != NULL)
+	{
+		for (_STL::vector<AIGameTeam *>::iterator it = m_gameTeams.begin(); result == NULL && it != m_gameTeams.end(); ++it)
+		{
+			result = (*it)->getSkirmishAIForPlayer(player);
+			if (result != NULL)
+				break;
+		}
+	}
+	return result;
+}
+
 // FUNCTION: BFME2 0x002A8AE4 size=64 name=?rva002A8AE4@SkirmishAIManager@@QAEPAURva002A8AE4Record@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+SkirmishAI *SkirmishAIManager::rva002A8AE4(Player *player)
+{
+	SkirmishAI *ai = rva002A8AB1(player);
+	if (ai != NULL && !ai->isMaster())
+		return rva002A8AB1(ThePlayerList->getNthPlayer(ai->m_masterPlayerIndex));
+	return ai;
+}
+
 // FUNCTION: BFME2 0x002A8B24 size=53 name=?rva002A8B24@Rva002A8F24@@QAEPAVRva004E9600@@PAX@Z evidence=?:placeholder tier=A
+AIGameTeam *SkirmishAIManager::rva002A8B24(Player *player)
+{
+	AIGameTeam *result = NULL;
+	for (_STL::vector<AIGameTeam *>::iterator it = m_gameTeams.begin(); result == NULL && it != m_gameTeams.end(); ++it)
+	{
+		if ((*it)->hasPlayer(player))
+			result = *it;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x002A8B59 size=26 name=?rva002A8B59@Rva002A8F24@@QAEPAURva002A8B59Data@@PAX@Z evidence=?:placeholder tier=A
+Rva002A8B59Data *SkirmishAIManager::rva002A8B59(Player *player)
+{
+	SkirmishAI *ai = rva002A8AB1(player);
+	if (ai != NULL)
+		return static_cast<Rva002A8B59Data *>(ai->m_armyDefinition);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002A8B73 size=25 name=?rva002A8B73@Rva002A8F24@@QAEPAXPAXH@Z evidence=?:placeholder tier=A
+void *Rva002A8F24::rva002A8B73(void *player, int index)
+{
+	AIGameTeam *team = rva002A8B24(static_cast<Player *>(player));
+	if (team != NULL)
+		return team->getTargetByIndexForPlayer((int)player, index);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002A8B8C size=45 name=?rva002A8B8C@Rva002A8B8C@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -25,6 +86,20 @@ SkirmishAIManager *TheSkirmishAIManager = 0;
 // FUNCTION: BFME2 0x002A8C17 size=45 name=?Rva002A8C17Construct@@YAXPAUTreeKey00242F5E@@ABU1@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A8C44 size=135 name=?xfer@Rva002A8F24@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+void SkirmishAIManager::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	AIEconomyBuilder::DoXferFarmLibrary(xfer);
+	Rva004E99F1Xfer(xfer);
+	for (_STL::vector<AIGameTeam *>::iterator it = m_gameTeams.begin(); it != m_gameTeams.end(); ++it)
+		(*it)->DoXfer(xfer);
+	_STL::map<Int, AIStatCollector *>::iterator statEnd = m_statCollectors.end();
+	for (_STL::map<Int, AIStatCollector *>::iterator it = m_statCollectors.begin(); it != statEnd; ++it)
+		it->second->DoXfer(xfer, &version);
+}
 
 // FUNCTION: BFME2 0x002A8D08 size=37 name=?Rva002A8D08Create@@YGPAXPAX@Z evidence=?:placeholder tier=A
 
@@ -33,20 +108,89 @@ SkirmishAIManager *TheSkirmishAIManager = 0;
 // FUNCTION: BFME2 0x002A8E7B size=169 name=?update@Rva002A8F24@@UAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A8F24 size=50 name=?rva002A8F24@Rva002A8F24@@QAEPAXPAVPlayer@@@Z evidence=?:placeholder tier=A
+Rva002A8F24Record *SkirmishAIManager::rva002A8F24(Player *player)
+{
+	if (player != NULL)
+	{
+		_STL::map<Int, AIStatCollector *>::iterator it = m_statCollectors.find(player->getPlayerIndex());
+		if (it != m_statCollectors.end())
+			return it->second;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002A8F56 size=138 name=?UnRegister@Rva002A8F24@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void SkirmishAIManager::UnRegister(Object *object)
+{
+	if (object->m_isPhantomStructureInert)
+		return;
+	SkirmishAI *ai = rva002A8AB1(object->getControllingPlayer());
+	if (ai != NULL)
+		ai->unRegisterProducedObject(object);
+	Rva002A8F24Record *collector = rva002A8F24(object->getControllingPlayer());
+	if (collector != NULL)
+		static_cast<AIStatCollector *>(collector)->UnRegister(object);
+	if (object->getTemplate()->isKindOf(KINDOF_LINKED_TO_FLAG))
+	{
+		ObjectID id = object->getID();
+		_STL::vector<ObjectID>::iterator it = _STL::find(m_flagObjectIDs.begin(), m_flagObjectIDs.end(), id);
+		if (it != m_flagObjectIDs.end())
+			m_flagObjectIDs.erase(it);
+	}
+}
 
 // FUNCTION: BFME2 0x002A8FE0 size=73 name=?rva002A8FE0@Rva002A8FE0@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A9140 size=152 name=?rva002A9140@Rva002A9140@@QAEAAVAsciiString@@ABH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002A92F2 size=115 name=?parseAIDozerAssignmentDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=A
+void parseAIDozerAssignmentDefinition(INI *ini)
+{
+	static const FieldParse s_dozerAssignmentFieldParse[] =
+	{
+		{ "Side", INI::parseAsciiString, 0, offsetof(AIDozerAssignment, m_side) },
+		{ "Unit", INI::parseAsciiString, 0, offsetof(AIDozerAssignment, m_unit) },
+		{ 0, 0, 0, 0 }
+	};
+
+	AIDozerAssignment assignment;
+	ini->initFromINI(&assignment, s_dozerAssignmentFieldParse);
+	Int side = TheNameKeyGenerator->nameToKey(assignment.m_side);
+	TheSkirmishAIManager->m_dozerAssignments[side] = assignment.m_unit;
+}
 
 // FUNCTION: BFME2 0x002A9365 size=144 name=?rva002A9365@Rva002A8F24@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void SkirmishAIManager::rva002A9365(Object *object)
+{
+	if (object->m_isPhantomStructureInert)
+		return;
+	SkirmishAI *ai = rva002A8AB1(object->getControllingPlayer());
+	if (ai != NULL)
+		ai->registerProducedObject(object);
+	Rva002A8F24Record *collector = rva002A8F24(object->getControllingPlayer());
+	if (collector != NULL)
+		static_cast<AIStatCollector *>(collector)->Register(object);
+	if (object->getTemplate()->isKindOf(KINDOF_CAPTUREFLAG))
+	{
+		if (_STL::find(m_flagObjectIDs.begin(), m_flagObjectIDs.end(), object->getID()) == m_flagObjectIDs.end())
+			m_flagObjectIDs.push_back(object->getID());
+	}
+}
 
 // FUNCTION: BFME2 0x002A9411 size=101 name=?findPreSpawnedObjects@Rva002A8F24@@QAEXXZ evidence=?:placeholder tier=A
+void SkirmishAIManager::findPreSpawnedObjects()
+{
+	for (Int i = 0; i < ThePlayerList->getPlayerCount(); ++i)
+	{
+		Player *player = ThePlayerList->getNthPlayer(i);
+		if (player->rva002AA245())
+		{
+			for (DLINK_ITERATOR<Object> iterObj = player->m_defaultTeam->iterate_TeamMemberList(); !iterObj.done(); iterObj.advance())
+				rva002A9365(iterObj.cur());
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002A9476 size=323 name=?addNewAIForPlayer@Rva002A8F24@@QAEPAXPAVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x002A95F9 size=269 name=?rva002A95F9@Rva002A8F24@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
-

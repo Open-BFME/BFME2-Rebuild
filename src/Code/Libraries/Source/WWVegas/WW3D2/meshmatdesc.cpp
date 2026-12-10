@@ -333,9 +333,10 @@ bool MeshMatDescClass::Do_Mappers_Need_Normals(void)
 MatBufferClass::MatBufferClass(const MatBufferClass &that) :
 	ShareBufferClass<VertexMaterialClass *>(that)
 {
-	for (int i = 0; i < Count; i++) {
-		if (Get_Raw_Array()[i] != NULL) {
-			Get_Raw_Array()[i]->Add_Ref();
+	for (int i = 0; i < Get_Count(); i++) {
+		VertexMaterialClass *element = Get_Raw_Array()[i];
+		if (element != NULL) {
+			element->Add_Ref();
 		}
 	}
 }
@@ -355,9 +356,10 @@ MatBufferClass::~MatBufferClass(void)
 OpaqueRefBuffer::OpaqueRefBuffer(const OpaqueRefBuffer &that) :
 	ShareBufferClass<RefCountClass *>(that)
 {
-	for (int i = 0; i < Count; i++) {
-		if (Get_Raw_Array()[i] != NULL) {
-			Get_Raw_Array()[i]->Add_Ref();
+	for (int i = 0; i < Get_Count(); i++) {
+		RefCountClass *element = Get_Raw_Array()[i];
+		if (element != NULL) {
+			element->Add_Ref();
 		}
 	}
 }
@@ -483,6 +485,11 @@ void MeshMatDescClass::Install_UV_Array(int pass, int stage, Vector2 *uvs, int c
 // FUNCTION: BFME2 0x0015CAE0 size=430 name=?Compute_Ram_Size@MeshMatDescClass@@QAEHXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0015D080 size=62 name=??0TexBufferClass@@QAE@HPBD@Z evidence=N:ledger tier=A
+TexBufferClass::TexBufferClass(int count, const char *msg) :
+	ShareBufferClass<TextureAsset>(count, msg, 0)
+{
+	Clear();
+}
 
 
 // FUNCTION: BFME2 0x0015D0C0 size=25 name=??0TexBufferClass@@QAE@ABV0@@Z evidence=N:ledger tier=A
@@ -600,6 +607,84 @@ void MeshMatDescClass::Make_UV_Array_Unique(int pass, int stage)
 // FUNCTION: BFME2 0x0015D5B0 size=549 name=?Store_Pass0_State@MeshMatDescClass@@QAEX_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0015D800 size=1082 name=??4MeshMatDescClass@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
+MeshMatDescClass &MeshMatDescClass::operator=(const MeshMatDescClass &that)
+{
+	if (this != &that) {
+		PassCount = that.PassCount;
+		VertexCount = that.VertexCount;
+		PolyCount = that.PolyCount;
+
+		for (int array = 0; array < MAX_COLOR_ARRAYS; array++) {
+			if (that.ColorArray[array]) that.ColorArray[array]->Add_Ref();
+			if (ColorArray[array]) ColorArray[array]->Release_Ref();
+			ColorArray[array] = that.ColorArray[array];
+		}
+
+		for (int uvarray = 0; uvarray < MAX_UV_ARRAYS; uvarray++) {
+			if (that.UV[uvarray]) that.UV[uvarray]->Add_Ref();
+			if (UV[uvarray]) UV[uvarray]->Release_Ref();
+			UV[uvarray] = that.UV[uvarray];
+		}
+
+		for (int pass = 0; pass < MAX_PASSES; pass++) {
+			for (int stage = 0; stage < MAX_TEX_STAGES; stage++) {
+				UVSource[pass][stage] = that.UVSource[pass][stage];
+				Texture[pass][stage] = that.Texture[pass][stage];
+
+				// make our own array of texture handles.
+				if (TextureArray[pass][stage]) {
+					TextureArray[pass][stage]->Release_Ref();
+					TextureArray[pass][stage] = NULL;
+				}
+				if (that.TextureArray[pass][stage]) {
+					TextureArray[pass][stage] = new TexBufferClass(*that.TextureArray[pass][stage]);
+				}
+			}
+
+			DCGSource[pass] = that.DCGSource[pass];
+			DIGSource[pass] = that.DIGSource[pass];
+
+			Shader[pass] = that.Shader[pass];
+			if (that.Material[pass]) that.Material[pass]->Add_Ref();
+			if (Material[pass]) Material[pass]->Release_Ref();
+			Material[pass] = that.Material[pass];
+			if (that.Field_B8[pass]) that.Field_B8[pass]->Add_Ref();
+			if (Field_B8[pass]) Field_B8[pass]->Release_Ref();
+			Field_B8[pass] = that.Field_B8[pass];
+
+			// make our own arrays of vertex materials, shaders and FX shaders.
+			if (MaterialArray[pass]) {
+				MaterialArray[pass]->Release_Ref();
+				MaterialArray[pass] = NULL;
+			}
+			if (that.MaterialArray[pass]) {
+				MaterialArray[pass] = new MatBufferClass(*that.MaterialArray[pass]);
+			}
+			if (ShaderArray[pass]) {
+				ShaderArray[pass]->Release_Ref();
+				ShaderArray[pass] = NULL;
+			}
+			if (that.ShaderArray[pass]) {
+				ShaderArray[pass] = new ShareBufferClass<ShaderClass>(*that.ShaderArray[pass]);
+			}
+			if (Field_108[pass]) {
+				Field_108[pass]->Release_Ref();
+				Field_108[pass] = NULL;
+			}
+			if (that.Field_108[pass]) {
+				Field_108[pass] = new OpaqueRefBuffer(*that.Field_108[pass]);
+			}
+		}
+
+		delete RendererState;
+		RendererState = NULL;
+		if (that.RendererState) {
+			RendererState = new MeshMatDescRendererState;
+			*RendererState = *that.RendererState;
+		}
+	}
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0015DC40 size=90 name=??1MeshMatDescClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 MeshMatDescClass::~MeshMatDescClass(void)

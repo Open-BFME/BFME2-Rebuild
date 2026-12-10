@@ -5,9 +5,30 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include <map>
+
+typedef _STL::map<Int, Real> LevelValueMap;
 // FUNCTION: BFME2 0x004185E4 size=123 name=?Rva004185E4HitpointsAtLevel@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004185E4HitpointsAtLevel(INI *ini, void *, void *store, const void *)
+{
+	Real value = ini->scanReal(ini->getNextSubToken("Hitpoints"));
+	Int level = ini->scanInt(ini->getNextSubToken("Level"));
+	LevelValueMap *values = static_cast<LevelValueMap *>(store);
+	if (!values->insert(LevelValueMap::value_type(level, value)).second)
+		throw INIException(1, "Duplicate hitpoint entries for level %d", level);
+}
 
 // FUNCTION: BFME2 0x0041865F size=123 name=?Rva0041865FRegenerateAtLevel@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0041865FRegenerateAtLevel(INI *ini, void *, void *store, const void *)
+{
+	Real value = ini->scanReal(ini->getNextSubToken("Regenerate"));
+	Int level = ini->scanInt(ini->getNextSubToken("Level"));
+	LevelValueMap *values = static_cast<LevelValueMap *>(store);
+	if (!values->insert(LevelValueMap::value_type(level, value)).second)
+		throw INIException(1, "Duplicate regenerate rate entries for level %d", level);
+}
 
 // FUNCTION: BFME2 0x004186DA size=6 name=?Rva004186DAGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 

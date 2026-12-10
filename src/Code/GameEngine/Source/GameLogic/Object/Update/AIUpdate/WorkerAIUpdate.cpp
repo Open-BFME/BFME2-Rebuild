@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <list>
@@ -21,6 +21,8 @@
 #include "GameLogic/Module/BridgeBehavior.h"
 #include "GameLogic/Module/BridgeTowerBehavior.h"
 #include "Common/Player.h"
+#include "Common/ResourceGatheringManager.h"
+#include "Common/AudioEventRTS.h"
 #include "Common/KindOf.h"
 #include "GameLogic/PartitionManager.h"
 #include "WWMath/Vector3.h"
@@ -261,6 +263,16 @@ void WorkerAIUpdate::finishBuildingSound()
 }
 
 // FUNCTION: BFME2 0x004A9A12 size=244 name=??1WorkerAIUpdate@@MAE@XZ evidence=N:ledger tier=A
+WorkerAIUpdate::~WorkerAIUpdate()
+{
+	finishBuildingSound();
+	::delete m_dozerMachine;
+	m_dozerMachine = 0;
+	::delete m_supplyMachine;
+	m_supplyMachine = 0;
+	::delete m_workerMachine;
+	m_workerMachine = 0;
+}
 
 // FUNCTION: BFME2 0x004A9B06 size=69 name=?getModuleNameKey@WorkerAIUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
 NameKeyType WorkerAIUpdate::getModuleNameKey() const
@@ -286,6 +298,10 @@ Bool WorkerAIUpdate::getUnknownFlag() const
 }
 
 // FUNCTION: BFME2 0x004A9B85 size=10 name=?get@Rva004A9B85PtrChaseField@@QBEHXZ evidence=?:placeholder tier=A
+Int WorkerAIUpdate::getMaxBoxes() const
+{
+	return getWorkerAIUpdateModuleData()->m_maxBoxes;
+}
 
 // FUNCTION: BFME2 0x004A9B8F size=13 name=?set@Rva004A9B8FByteSlot@@QAEXE@Z evidence=?:placeholder tier=A
 void WorkerAIUpdate::setForceBusyState(Bool settingVal)
@@ -312,6 +328,11 @@ Bool WorkerAIUpdate::isForcedIntoWantingState() const
 }
 
 // FUNCTION: BFME2 0x004A9BB7 size=26 name=?get@Rva002C7DE0@@QAEEPAURva002C7DE0Blk@@@Z evidence=?:placeholder tier=A
+Bool WorkerAIUpdate::getUnknownPosition(Coord3D *pos) const
+{
+	*pos = m_playerHarvestPosition;
+	return m_unk0x4B4;
+}
 
 // FUNCTION: BFME2 0x004A9BD1 size=13 name=?set@Rva004A9BD1DwordSlot@@QAEXH@Z evidence=?:placeholder tier=A
 void WorkerAIUpdate::unknownNotify17(Int arg)
@@ -338,8 +359,58 @@ void WorkerAIUpdate::privateRepair(Object *obj, CommandSourceType source)
 
 
 // FUNCTION: BFME2 0x004A9C3F size=314 name=?gainOneBox@WorkerAIUpdate@@UAE_NH@Z evidence=N:ledger tier=A
+Bool WorkerAIUpdate::gainOneBox(Int remainingStock)
+{
+	if (getWorkerAIUpdateModuleData() && m_carriedSupplyBoxes >= getWorkerAIUpdateModuleData()->m_maxBoxes)
+		return false;
+
+	++m_carriedSupplyBoxes;
+
+	// Taking the last box announces that this supply source is now empty.
+	if (remainingStock == 0)
+	{
+		Object *worker = m_object;
+		ResourceGatheringManager *manager = worker->getControllingPlayer()->m_resourceGatheringManager;
+		Object *bestWarehouse = manager->findBestSupplyWarehouse(worker);
+
+		Bool playDepleted = false;
+		if (bestWarehouse)
+		{
+			// Only when the best remaining warehouse is considerably far from this one.
+			Real dx = m_object->getPosition()->x - bestWarehouse->getPosition()->x;
+			Real dy = m_object->getPosition()->y - bestWarehouse->getPosition()->y;
+			Real dz = m_object->getPosition()->z - bestWarehouse->getPosition()->z;
+			Coord3D delta(dx, dy, dz);
+			if (delta.length() > getWarehouseScanDistance() / 4)
+				playDepleted = true;
+		}
+		else
+			playDepleted = true;
+
+		if (playDepleted && getWorkerAIUpdateModuleData()->m_suppliesDepletedVoice.referent != 0)
+		{
+			AudioEventRTS soundToPlay(getWorkerAIUpdateModuleData()->m_suppliesDepletedVoice, 0);
+			soundToPlay.setObjectID(m_object->getID());
+			TheAudio->addAudioEvent(&soundToPlay);
+		}
+	}
+
+	m_object->rva00290758(getWorkerAIUpdateModuleData()->m_maxBoxes, m_carriedSupplyBoxes);
+	return true;
+}
 
 // FUNCTION: BFME2 0x004A9E3E size=123 name=?rva004A9E3E@Rva004A9E3E@@QAEXPBUAudioEventRTS@@H@Z evidence=?:placeholder tier=A
+void WorkerAIUpdate::startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID)
+{
+	const OpaqueRefElement4 &sound = sounds[1];
+	if (sound.referent != 0)
+	{
+		finishBuildingSound();
+		AudioEventRTS event(sound, 0);
+		event.setObjectID((ObjectID)constructionSiteID);
+		m_buildingSoundHandle = TheAudio->addAudioEvent(&event);
+	}
+}
 
 // FUNCTION: BFME2 0x004A9ED5 size=218 name=?createMachines@WorkerAIUpdate@@AAEXXZ evidence=N:ledger tier=A
 void WorkerAIUpdate::createMachines()
@@ -397,7 +468,7 @@ void WorkerAIUpdate::xfer(Xfer *xfer)
 			*xfer == m_dockPoints[task][point].m_position;
 		}
 	}
-	xfer->XferRawBytes(&m_unk0x49C, 4);
+	xfer->XferRawBytes(&m_buildSubTask, 4);
 	*xfer == *m_supplyMachine;
 	XferObjectID(xfer, &m_unk0x4A4);
 	*xfer == m_playerHarvestPosition;
@@ -413,6 +484,36 @@ void WorkerAIUpdate::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004AA3AB size=339 name=??0WorkerAIUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+WorkerAIUpdate::WorkerAIUpdate(Thing *thing, const ModuleData *moduleData) :
+	AIUpdateInterface(thing, moduleData)
+{
+	m_unk0x4B8 = 0;
+	m_unk0x4BD = false;
+	m_dozerMachine = 0;
+	Int i, j;
+	for (i = 0; i < 3; i++)
+	{
+		m_tasks[i].m_targetObjectID = (ObjectID)0;
+		m_tasks[i].m_startFrame = 0;
+		for (j = 0; j < 3; j++)
+		{
+			m_dockPoints[i][j].m_valid = false;
+			m_dockPoints[i][j].m_position.zero();
+		}
+	}
+	m_currentTask = DOZER_TASK_INVALID;
+	m_buildSubTask = 0;
+	m_supplyMachine = 0;
+	m_unk0x4A4 = (ObjectID)0;
+	m_playerHarvestPosition.zero();
+	m_unk0x4B4 = false;
+	m_carriedSupplyBoxes = 0;
+	m_unk0x4BC = false;
+	m_unk0x4BE = false;
+	m_workerMachine = 0;
+	m_buildingSoundHandle = 1;
+	createMachines();
+}
 
 // FUNCTION: BFME2 0x004AA4FE size=1069 name=?findGoodBuildOrRepairPosition@WorkerAIUpdate@@IAE_NPBVObject@@0AAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool WorkerAIUpdate::findGoodBuildOrRepairPosition(const Object *me, const Object *target, Coord3D &positionOut)
@@ -660,6 +761,18 @@ Object *WorkerAIUpdate::findGoodBuildOrRepairPositionAndTarget(Object *me, Objec
 }
 
 // FUNCTION: BFME2 0x004AAD69 size=72 name=?rva004AAD69@Rva004AAD69@@QAEXXZ evidence=?:placeholder tier=A
+void WorkerAIUpdate::vslot0()
+{
+	State *state = m_workerMachine->getCurrentState();
+	StateID stateID = state ? state->getID() : 999999;
+	if (stateID == 1)
+	{
+		AIUpdateInterface *ai = m_object->getAI();
+		if (ai)
+			ai->aiIdle(CMD_FROM_AI);
+		m_workerMachine->setState(0);
+	}
+}
 
 // FUNCTION: BFME2 0x004AADB1 size=671 name=?newTask@WorkerAIUpdate@@UAEXW4DozerTask@@PAVObject@@@Z evidence=N:ledger tier=A
 void WorkerAIUpdate::newTask(DozerTask task, Object *target)

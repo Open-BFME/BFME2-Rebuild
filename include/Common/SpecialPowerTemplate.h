@@ -45,6 +45,7 @@ public:
 	const UnsignedByte *getInitiateSound() const;						// 0x004932EF (+0x34 of the final override)
 	const UnsignedByte *getInitiateAtLocationSound() const;			// 0x004932F8 (+0x38 of the final override)
 	Real getRadius() const;											// 0x0029B6E2 (+0x54 of the final override)
+	Bool isSharedSyncedTimer() const;								// 0x0029B6D9 (+0x59 of the final override)
 	Int getViewObjectDuration() const;								// 0x0049330A (+0x4C of the final override)
 	AsciiString getPalantirMovie() const;							// 0x00493313 (+0x5C of the final override, copied out)
 

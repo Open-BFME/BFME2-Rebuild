@@ -4,8 +4,6 @@
 // Offsets are the table entries'; each type is what the entry's parse function stores
 // (INI::parseReal -> Real, parseDurationUnsignedInt -> UnsignedInt, ...);
 // names are the INI tokens. Byte gaps are bytes no table entry writes.
-// Unresolved (byte storage up to the next member, named after the token):
-//   m_soundToPlay +0x8: INI::parseAudioEventRTS 0x00339900
 #pragma once
 #ifndef BFME2_AUDIO_LOOP_UPGRADE_MODULE_DATA_H
 #define BFME2_AUDIO_LOOP_UPGRADE_MODULE_DATA_H
@@ -15,6 +13,7 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/Module/DieMuxData.h"
+#include "Common/OpaqueRefElement4.h"
 
 class INI;
 class MultiIniFieldParse;
@@ -23,10 +22,11 @@ class AudioLoopUpgradeModuleData : public ModuleData
 {
 public:
 	AudioLoopUpgradeModuleData();
+	virtual ~AudioLoopUpgradeModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_soundToPlay[0x4];                       // +0x8 SoundToPlay; unresolved: INI::parseAudioEventRTS
+	OpaqueRefElement4 m_soundToPlay;                       // +0x8 SoundToPlay (INI::parseAudioEventRTS); the destructor releases it
 	UnsignedInt m_killAfterMS;                             // +0xC KillAfterMS; duration, frames
 	Bool m_killOnDeath;                                    // +0x10 KillOnDeath
 	UpgradeMuxData m_upgradeMuxData;                       // +0x14; added by buildFieldParse at +0x14

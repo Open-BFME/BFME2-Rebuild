@@ -4,7 +4,50 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/Module/GarrisonUpgrade.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/FoundationAIUpdate.h"
 // FUNCTION: BFME2 0x004B5886 size=121 name=?upgradeImplementation@GarrisonUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void GarrisonUpgrade::upgradeImplementation()
+{
+	Object *obj = getObject();
+	for (BehaviorModule **module = obj->getBehaviorModules(); *module; ++module)
+	{
+		ContainModuleInterface *contain = (*module)->getContain();
+		if (contain && contain->isGarrisonable())
+		{
+			obj->setModelConditionState(8 * 32 + 7);
+			contain->containSlot63(true);
+		}
+	}
+	if (obj->getAI() != NULL)
+	{
+		FoundationAIUpdateInterface *foundation = obj->rva0028BCF4();
+		if (foundation != NULL)
+			foundation->vslot02(obj->getID());
+	}
+}
 
 // FUNCTION: BFME2 0x004B58FF size=131 name=?upgradeRemovalImplementation@GarrisonUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void GarrisonUpgrade::upgradeRemovalImplementation()
+{
+	Object *obj = getObject();
+	for (BehaviorModule **module = obj->getBehaviorModules(); *module; ++module)
+	{
+		ContainModuleInterface *contain = (*module)->getContain();
+		if (contain && contain->isGarrisonable())
+		{
+			obj->clearModelConditionState(8 * 32 + 7);
+			contain->containSlot64();
+		}
+	}
+	if (obj->getAI() != NULL)
+	{
+		FoundationAIUpdateInterface *foundation = obj->rva0028BCF4();
+		if (foundation != NULL)
+			foundation->vslot02(INVALID_ID);
+	}
+	setUpgradeExecuted(false);
+}
 

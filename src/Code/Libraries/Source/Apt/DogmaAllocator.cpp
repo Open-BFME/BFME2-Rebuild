@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6
 // cl-arch: x87
 #include "Apt/DogmaAllocator.h"
 #include "Apt/Assert.h"
@@ -35,9 +35,9 @@ void Rva006DAE80ArrayFree(void *block)
 void DOGMA_PoolManager::rva006DAFA0()
 {
     g_pfnMemFreeSize(mpFreeLists, mnMaxPoolSize + 4);
-    DogmaChunk *pChunk = mpChunks;
+    _DOGMA_MemPool *pChunk = mpChunks;
     do {
-        DogmaChunk *pNext = pChunk->mpNext;
+        _DOGMA_MemPool *pNext = pChunk->mpNext;
         g_pfnMemFree(pChunk);
         pChunk = pNext;
     } while (pChunk);
@@ -101,7 +101,7 @@ unsigned int DOGMA_PoolManager::roundSize(unsigned int size) const
 unsigned int DOGMA_PoolManager::GetTotalBytesUsed()
 {
     unsigned int total = 0;
-    DogmaChunk *chunk = mpChunks;
+    _DOGMA_MemPool *chunk = mpChunks;
     do {
         total += chunk->field04 - chunk->field08;
         chunk = chunk->mpNext;
@@ -122,7 +122,7 @@ void *DOGMA_PoolManager::allocBlock(int size)
     mnAllocations++;
     if (mpFreeLists[nSize / 4])
         return rva006DAFE0(nSize);
-    DogmaChunk *pPool = mpChunks;
+    _DOGMA_MemPool *pPool = mpChunks;
     do {
         if (pPool->field08 >= nSize) {
             unsigned int nAvailable = pPool->field08;
@@ -131,9 +131,9 @@ void *DOGMA_PoolManager::allocBlock(int size)
         }
         pPool = pPool->mpNext;
     } while (pPool);
-    pPool = (DogmaChunk *)g_pfnMemAlloc(mnChunkSize);
+    pPool = (_DOGMA_MemPool *)g_pfnMemAlloc(mnChunkSize);
     memset(pPool, 0x0d, mnChunkSize);
-    DogmaChunk *pFirst = mpChunks;
+    _DOGMA_MemPool *pFirst = mpChunks;
     pPool->field08 = pPool->field04 = mnChunkSize - 15;
     pPool->mpNext = pFirst;
     mpChunks = pPool;
@@ -163,7 +163,7 @@ void DOGMA_PoolManager::freeBlock(void *pNowFree, int size)
         return;
     }
     bool bFound = false;
-    DogmaChunk *pPool = mpChunks;
+    _DOGMA_MemPool *pPool = mpChunks;
     do {
         if ((char *)pNowFree >= (char *)pPool + 0xc && (char *)pNowFree < (char *)pPool + 0xc + (pPool->field04 - pPool->field08)) {
             bFound = true;

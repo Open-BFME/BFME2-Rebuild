@@ -5,13 +5,77 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/INI.h"
+#include "GameLogic/StanceTemplate.h"
+#include "Common/INI/FieldParse.h"
+#include "Common/INIException.h"
+#include "Common/NameKeyGenerator.h"
+#include "GameLogic/Module/HordeContainModuleData.h"
+
+static const char *const s_stanceNames[] =
+{
+	"Uninitialized",
+	"Battle",
+	"Aggressive",
+	"HoldGround",
+	"Porcupine",
+	"HoldGroundMoving",
+	0
+};
+
 // FUNCTION: BFME2 0x00425DDD size=111 name=?parseStance@@YAXPAVINI@@PAX@Z evidence=N:ledger tier=B hypothesis:K
+void parseStance(INI *ini, void *instance)
+{
+	int stance = ini->scanIndexList(ini->getNextToken(), s_stanceNames);
+	StanceTemplateData *data = static_cast<StanceTemplateData *>(instance);
+	const FieldParse fields[] =
+	{
+		{ "AttributeModifier", NameKeyGenerator::parseStringAsNameKeyType, 0, 0 },
+		{ "MeleeBehavior", HordeContainModuleData::parseMeleeBehavior, 0, 4 },
+		{ 0, 0, 0, 0 }
+	};
+	ini->initFromINI(&data->m_stances[stance], fields);
+}
 
 // FUNCTION: BFME2 0x00425ED3 size=29 name=?Rva00425ED3@@YAXPAURva00425ED3Pair@@PBHPBURva00425ED3Block@@@Z evidence=?:placeholder tier=B hypothesis:K
+void setStanceTemplatePair(StanceTemplatePair *pair, const NameKeyType *key, const StanceTemplateData *data)
+{
+	pair->m_key = *key;
+	pair->m_data = *data;
+}
 
 // FUNCTION: BFME2 0x00425F10 size=89 name=?init@Rva00425F10@@UAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
+void StanceTemplateStore::init()
+{
+	INI ini;
+	ini.loadFile(AsciiString("Data\\INI\\Stances.ini"), INI_LOAD_OVERWRITE, NULL);
+}
 
 // FUNCTION: BFME2 0x004260DE size=31 name=?rva004260DE@Rva004260DE@@QAEPAHH@Z evidence=?:placeholder tier=B hypothesis:K
+StanceTemplateData *StanceTemplateStore::findStanceTemplate(NameKeyType key)
+{
+	_STL::map<NameKeyType, StanceTemplateData>::iterator it = m_templates.find(key);
+	if (it == m_templates.end())
+		return NULL;
+	return &it->second;
+}
 
 // FUNCTION: BFME2 0x00426203 size=259 name=?parseStanceTemplateDefinition@Rva00425F10@@SAXPAVINI@@@Z evidence=?:placeholder tier=B hypothesis:K
+void StanceTemplateStore::parseStanceTemplateDefinition(INI *ini)
+{
+	NameKeyType key = TheNameKeyGenerator->nameToKey(ini->getNextToken(0));
 
+	_STL::map<NameKeyType, StanceTemplateData>::iterator found = TheStanceTemplateStore->m_templates.find(key);
+	if (found != TheStanceTemplateStore->m_templates.end())
+		throw INIException(3, "%s(%d) : Stance %s already defined", ini->getFilename(), ini->getLineNum(), TheNameKeyGenerator->keyToName(key));
+
+	std::pair<NameKeyType, StanceTemplateData> entry(key, StanceTemplateData(key));
+	_STL::map<NameKeyType, StanceTemplateData>::iterator it = TheStanceTemplateStore->m_templates.insert(entry).first;
+
+	const FieldParse fields[] =
+	{
+		{ "Stance", (INIFieldParseProc)parseStance, 0, 0 },
+		{ 0, 0, 0, 0 }
+	};
+	ini->initFromINI(&it->second, fields);
+}

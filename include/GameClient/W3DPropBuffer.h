@@ -36,7 +36,7 @@ struct TPropType
 	SphereClass m_bounds;					// +0x08
 };
 
-class W3DPropBuffer : private Snapshot
+class W3DPropBuffer : public Snapshot
 {
 public:
 	W3DPropBuffer();
@@ -44,9 +44,12 @@ public:
 
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 	void removeProp(Int id);
+	void removePropsInRadius(const Coord3D *pos, Real radius);
+	Bool updatePropPosition(Int id, const Coord3D &location, Real angle, Real scale);
 	void notifyShroudChanged();
 	void drawProps(RenderInfoClass &rinfo);
 	void removePropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
+	Int addPropType(const AsciiString &modelName, Bool distanceFog);
 
 protected:
 	virtual void loadPostProcess();
@@ -54,6 +57,8 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 private:
+	void clearAllProps();
+
 	enum { MAX_PROPS = 4000, MAX_TYPES = 96 };
 
 	TProp m_props[MAX_PROPS];				// +0x00004

@@ -199,7 +199,7 @@ void ControlBar::updateContextMultiSelect()
 				continue;
 
 			// get the command
-			command = (const CommandButton *)GadgetButtonGetData(win);
+			command = GadgetButtonGetCommandButton(win);
 			if (command == 0)
 				continue;
 

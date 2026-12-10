@@ -85,6 +85,7 @@ public:
 class BoneFXUpdate : public UpdateModule
 {
 public:
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	BoneFXUpdate(Thing *thing, const ModuleData *moduleData);
 
 	virtual NameKeyType getModuleNameKey() const;

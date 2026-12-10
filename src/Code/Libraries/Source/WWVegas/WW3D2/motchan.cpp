@@ -331,6 +331,12 @@ void MotionChannelClass::Free()
 	Data = 0;
 }
 
+void BitChannelClass::Free()
+{
+	delete[] Bits;
+	Bits = 0;
+}
+
 void TimeCodedBitChannelClass::Free()
 {
 	delete[] Bits;

@@ -25,6 +25,7 @@ public:
 
 	void setIPstring(AsciiString ip);							// 0x0050BFFD
 	EnumeratedIP *getNext() const { return m_next; }
+	AsciiString getIPstring() const;							// 0x002E4336: a copy of the string (shares its body with MultiplayerColorDefinition::getTooltipName)
 
 	AsciiString m_IPstring;										// +0x00
 	UnsignedInt m_IP;											// +0x04
@@ -35,6 +36,7 @@ public:
 class IPEnumeration
 {
 public:
+	IPEnumeration();								// 0x00318329: shared zeroing body
 	~IPEnumeration();
 
 	EnumeratedIP *getAddresses();

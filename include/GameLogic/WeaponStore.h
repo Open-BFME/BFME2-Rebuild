@@ -47,6 +47,7 @@ public:
 	Weapon *allocateNewWeapon(const WeaponTemplate *tmpl, WeaponSlotType wslot) const;	// 0x0028AA81
 	void createAndFireTempWeapon(const WeaponTemplate *tmpl, const Object *source, const Coord3D *pos);	// 0x002CE904
 	void rva002CE964(const WeaponTemplate *, const Object *, const Object *);
+	void rva002CE9C8(const WeaponTemplate *, const Object *, const Object *);
 	// 0x002CDB0E: moves the template from the live vector to the retired one, marking its +0x174.
 	void rva002CDB0E(WeaponTemplate *tmpl);
 	void handleProjectileDetonation(const WeaponTemplate *tmpl, const Coord3D *pos, const Object *source,

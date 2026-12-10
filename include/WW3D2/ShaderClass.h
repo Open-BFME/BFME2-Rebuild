@@ -139,6 +139,7 @@ public:
 
 	static ShaderClass _PresetOpaqueSolidShader;		// RVA 0x009B6258
 	static ShaderClass _PresetOpaqueShader;				// RVA 0x009B6228 (ParticleBufferClass::Get_Shader 0x001A7B10)
+	static ShaderClass _PresetAdditiveShader;			// RVA 0x009B622C (W3DWaypointBuffer constructor)
 	static ShaderClass _PresetAlphaSolidShader;			// RVA 0x009B6260
 	static ShaderClass _PresetAdditiveSolidShader;		// RVA 0x009B625C
 	static ShaderClass _PresetAdditive2DShader;			// RVA 0x009B6244
@@ -150,6 +151,9 @@ public:
 
 private:
 	friend class W3dUtilityClass;
+	friend class MeshMatDescClass;
+	friend class MeshModelClass;
+	friend class PointGroupClass;	// prepare_shader edits the bits in place
 	void Set_Field(unsigned long mask, unsigned int shift, unsigned int value)
 	{
 		ShaderBits &= ~mask;

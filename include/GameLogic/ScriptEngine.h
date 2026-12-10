@@ -102,6 +102,19 @@ struct ScopedNameLess
 	}
 };
 
+// The breeze the sway modules read (Zero Hour's BreezeInfo, in its member order).
+struct BreezeInfo
+{
+	Real m_direction;		// +0x0
+	Real m_directionX;		// +0x4 Sin of the direction
+	Real m_directionY;		// +0x8 Cos of the direction
+	Real m_intensity;		// +0xC
+	Real m_lean;			// +0x10
+	Real m_randomness;		// +0x14
+	short m_breezePeriod;	// +0x18
+	short m_breezeVersion;	// +0x1A
+};
+
 class ScriptEngine : public SubsystemInterface, public Snapshot
 {
 public:
@@ -112,6 +125,8 @@ public:
 	virtual void init();			// slot 1, 0x00205AFD
 	virtual void reset();			// slot 9, 0x00209ABE
 	virtual void update();			// slot 10, 0x0020D065
+	void initActionTemplates();		// fills the action template table (Zero Hour fills it inside init)
+	void initConditionTemplates();
 
 	enum FadeType { FADE_NONE = 0, FADE_SUBTRACT = 1, FADE_ADD = 2, FADE_SATURATE = 3, FADE_MULTIPLY = 4 };	// setFade 0x00203777
 
@@ -173,6 +188,7 @@ public:
 	void rva00208BCD(const AsciiString &name, AsciiString other);	// 0x00208BCD (the team counterpart of rva00208A09)
 	Int *rva00208CF0(AsciiString name);	// 0x00208CF0 (the scoped Int that starts at -1, created on first use)
 	AsciiString *rva00208DB8(AsciiString name);	// 0x00208DB8 (the scoped string, created empty)
+	void rva00209811(const AsciiString &name, unsigned char value);	// 0x00209811 (sets the keyed byte flag, adding the key when it is new)
 	Int *rva00208E99(AsciiString name);	// 0x00208E99 (the scoped Int that starts at 0)
 	void addObjectToCache(Object *obj, const AsciiString &name);	// map: ?addObjectToCache@ScriptEngine@@QAEXPAVObject@@ABVAsciiString@@@Z
 	void setSequentialTimer(Object *obj, Int frames);	// 0x00203FCF
@@ -180,6 +196,7 @@ public:
 	void appendSequentialScript(const SequentialScript *scriptToSequence);	// 0x00207557 (queues a copy behind the script already running on the same object or team)
 	void removeSequentialScriptsOf(Script *script);	// 0x00205140 (when the script's record is flagged, drops every sequential script that was started from it)
 	void notifyOfTeamDestruction(Team *teamDestroyed);	// 0x002051B7 (Zero Hour's name: drops the team's sequential scripts and forgets it as the calling/condition team)
+	const AttackPriorityInfo *getDefaultAttackInfo() const;	// slot 0 of m_attackInfo
 	const AttackPriorityInfo *getAttackInfo(const AsciiString &setName);	// 0x00205DDD (AIUpdateInterface::m_attackInfo takes its result)
 	AttackPriorityInfo *findAttackInfo(const AsciiString &setName, Bool create);	// 0x00205D5D
 	void setPriorityDefault(ScriptAction *action);	// 0x002061D7
@@ -356,14 +373,7 @@ public:
 	_STL::list<ToppleRecord> m_toppleDirections;	// +0x1A498
 	_STL::vector<NamedMapRevealRecord> m_namedMapReveals;	// +0x1A49C doNamedMapReveal 0x003577DA appends, rva00357D52 drops one by name
 	// The breeze (Zero Hour's BreezeInfo, in its member order; setSway 0x0020385F writes all of them).
-	Real m_breezeDirection;		// +0x1A4A8
-	Real m_breezeDirectionX;	// +0x1A4AC Sin of the direction
-	Real m_breezeDirectionY;	// +0x1A4B0 Cos of the direction
-	Real m_breezeIntensity;		// +0x1A4B4
-	Real m_breezeLean;		// +0x1A4B8
-	Real m_breezeRandomness;	// +0x1A4BC
-	short m_breezePeriod;		// +0x1A4C0
-	short m_breezeVersion;		// +0x1A4C2
+	BreezeInfo m_breeze;	// +0x1A4A8 (size 0x1C)
 	// +0x1A4C4: the difficulty OptionPreferences::getCampaignDifficulty 0x002E4573 returns when
 	// the preference is absent (an int read straight off TheScriptEngine).
 	Int m_globalDifficulty;

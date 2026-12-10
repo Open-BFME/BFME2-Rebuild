@@ -11,9 +11,51 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
+#include "Common/ModelConditionFlags.h"
+#include "Common/Rva002390CB.h"
+#include <set>
+#include <vector>
 
 class INI;
 class MultiIniFieldParse;
+
+class BfmeOwnedRecordArray56
+{
+public:
+	BfmeOwnedRecordArray56(const BfmeOwnedRecordArray56 &other);
+	Rva002390CB m_records[56];
+};
+
+struct BfmeStringRecord002CF550
+{
+	~BfmeStringRecord002CF550();
+	AsciiString m_text;
+	Rva002390CB m_sound;
+};
+
+typedef _STL::_Rb_tree<BfmeStringRecord002CF550, BfmeStringRecord002CF550,
+	_STL::_Identity<BfmeStringRecord002CF550>, _STL::less<BfmeStringRecord002CF550>,
+	_STL::allocator<BfmeStringRecord002CF550> > ModelConditionSoundTree;
+
+extern template ModelConditionSoundTree::_Rb_tree(const ModelConditionSoundTree &);
+extern template ModelConditionSoundTree::~_Rb_tree();
+
+// One sound state owns a condition set, indexed sound records and named sounds.
+struct BfmeObject544
+{
+	BfmeObject544();
+	BfmeObject544(const BfmeObject544 &);
+	~BfmeObject544();
+
+	ModelConditionFlags m_conditions;
+	BfmeOwnedRecordArray56 m_sounds;
+	ModelConditionSoundTree m_extraSounds;
+	UnsignedInt m_unk0x218;
+	Bool m_unk0x21c;
+	UnsignedByte m_pad0x21d[3];
+};
+// SIZE 0x220
+typedef char BfmeObject544_size[(sizeof(BfmeObject544) == 0x220) ? 1 : -1];
 
 class ModelConditionSoundSelectorClientBehaviorModuleData : public ModuleData
 {
@@ -22,7 +64,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_unk0x8[0xC];
+	_STL::vector<BfmeObject544> m_soundStates;	// +0x8 SoundState; unresolved: Rva004CB047Parse
 };
 // SIZE 0x14
 typedef char ModelConditionSoundSelectorClientBehaviorModuleData_size[(sizeof(ModelConditionSoundSelectorClientBehaviorModuleData) == 0x14) ? 1 : -1];

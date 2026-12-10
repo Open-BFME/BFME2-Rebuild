@@ -36,6 +36,10 @@ class Resolver:
   # kept-elsewhere rule below.
   self.unit=unit;self.paired=paired or {};self.obj=obj;self.pe=pe;self.map=mapdoc;self.symbols=symbols;self.identity=identity
   index=map_index(mapdoc);self.rows=index['rows'];self.names=index['names'];self.extra_name_index=index['normalized_names'];self.bindings={};self.reverse={};self.done=set();self.active=set();self.proofs=[];self.nodes=0;self.code_frames=[];self.unproven=[];self._alias_slots=None;self.block_notes={}
+  # SOFT: symbols whose binding comes from a walk that ended unproven (verify()). The extras rules still read it, but
+  # a later walk may bind the symbol elsewhere: an unproven walk leaves no binding that later checks must agree with.
+  # REPLACED: the soft bindings the current walk replaced; they come back if this walk ends unproven too.
+  self.soft=set();self.touched=set();self.replaced={}
   self.named=symbols.get('symbols',{});self.tables=symbols.get('vtables',{});self.data_items=symbol_index(symbols)['data_items']
   # Retail vtables by address (any name): their listed slot counts and names, for the content proof in vtable().
   self.table_sizes={};self.table_names={}
@@ -139,8 +143,10 @@ class Resolver:
   try:self.pe.section(rva,1);return True
   except ValueError:return False
  def bind(self,index,rva):
-  if index in self.bindings and self.bindings[index]!=rva:self.fail('inconsistent relocation binding for '+self.obj.symbols[index]['name'],True)
-  self.bindings[index]=rva
+  if index in self.bindings and self.bindings[index]!=rva:
+   if index not in self.soft:self.fail('inconsistent relocation binding for '+self.obj.symbols[index]['name'],True)
+   self.replaced.setdefault(index,self.bindings[index])
+  self.bindings[index]=rva;self.soft.discard(index);self.touched.add(index)
  def named_data(self,index,rva,n,parent,name):
   """A defined data item whose address the name proves (map row or proven symbol evidence): the reference is proven
   as it would be with the item left external. Its contents are still compared: contents proven wrong fail the
@@ -599,7 +605,7 @@ class Resolver:
  def funcinfo(self,index,rva,parent):
   if parent is None:self.fail('FuncInfo has no identified parent')
   loc=self.obj.loc(index)
-  if self.obj.root(loc[0])!=self.parent_root(parent):self.fail('FuncInfo belongs to a different COFF parent',True)
+  if self.obj.root(loc[0])!=self.folded_frame_root(parent):self.fail('FuncInfo belongs to a different COFF parent',True)
   cb=self.obj.bytes(loc,28);tb=self.pe.read(rva,28)
   if U(cb)!=0x19930520 or U(tb)!=0x19930520:self.fail('wrong/unsupported VC7.1 FuncInfo magic',True)
   for off in (0,4,12,20):
@@ -619,7 +625,7 @@ class Resolver:
   self.proofs.append({'kind':'funcinfo','rva':'0x%08X'%rva,'states':states,'try_blocks':tries,'parent':'0x%08X'%parent})
  def table(self,index,addend,rva,count,width,kind,parent):
   self.bind(index,rva-addend);loc=self.obj.loc(index,addend)
-  if self.obj.root(loc[0])!=self.parent_root(parent):self.fail(kind+' belongs to wrong COFF parent',True)
+  if self.obj.root(loc[0])!=self.folded_frame_root(parent):self.fail(kind+' belongs to wrong COFF parent',True)
   if kind in ('unwind-map','handler-array'):
    for k in range(count):
     at=(loc[0],loc[1]+k*width);rel=[(o,t,j) for o,t,j in self.obj.relocs(at,width) if t!=0]
@@ -643,7 +649,7 @@ class Resolver:
     self.table(rel[0][2],U(cb,16),U(tb,16)-self.pe.base,catches,16,'handler-array',parent)
    elif rel or cb[16:]!=tb[16:]:self.fail('empty try block has different handler pointer',True)
  def verify(self,index,rva,parent=None,kind='code',size=None):
-  start=len(self.proofs);saved=(dict(self.bindings),dict(self.reverse),set(self.done),self.nodes);mark=len(self.unproven)
+  start=len(self.proofs);saved=(dict(self.bindings),dict(self.reverse),set(self.done),self.nodes,set(self.soft));mark=len(self.unproven);self.touched=set();self.replaced={}
   try:
    if kind=='code':self.code(index,rva,parent)
    elif kind=='fold-member':self.code(index,rva,parent,member=True)
@@ -651,9 +657,12 @@ class Resolver:
    elif kind=='vtable':self.vtable(index,rva,parent)
    else:self.block(self.obj.loc(index),rva,size or self.obj.extent(index),parent,kind)
    notes=self.unproven[mark:];del self.unproven[mark:]
-   if notes:return {'status':'UNVERIFIED_RELOCATION','why':notes[0]+('' if len(notes)==1 else ' (+%d more unproven)'%(len(notes)-1)),'unproven':notes[:20],'proofs':self.proofs[start:]}
+   if notes:
+    self.soft|=self.touched             # this walk's bindings stay for the extras rules but bind no later walk
+    self.bindings.update(self.replaced) # and replace no earlier unproven one
+    return {'status':'UNVERIFIED_RELOCATION','why':notes[0]+('' if len(notes)==1 else ' (+%d more unproven)'%(len(notes)-1)),'unproven':notes[:20],'proofs':self.proofs[start:]}
    return {'status':'MATCH','proofs':self.proofs[start:]}
   except (Unverified,Mismatch,ValueError,struct.error,KeyError,IndexError) as exc:
    del self.unproven[mark:]
-   self.bindings,self.reverse,self.done,self.nodes=saved
+   self.bindings,self.reverse,self.done,self.nodes,self.soft=saved
    return {'status':'WRONG_RELOCATION' if isinstance(exc,Mismatch) else 'UNVERIFIED_RELOCATION','why':str(exc),'proofs':self.proofs[start:]}

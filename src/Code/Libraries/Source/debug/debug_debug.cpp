@@ -1,38 +1,32 @@
 // cl: /O2 /G6 /EHa /Oy-
 // cl-arch: x87
+// platformsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#define NO_STRICT
+#include <windows.h>
 #include "debug/Debug.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
-#include "debug/DebugWin32.h"
-extern "C" __declspec(dllimport) int __stdcall wvsprintfA(char *out, const char *format, char *args);
 #include "debug/DebugIOInterface.h"
 #include "debug/DebugExceptionhandler.h"
 #include "debug/DebugCmdInterface.h"
-#include "Common/SystemTime.h"
 #include <new>
 #include <eh.h>
 void LocalSETranslator(unsigned int code, struct _EXCEPTION_POINTERS *exptr);
-extern "C" __declspec(dllimport) int __stdcall GetTimeFormatA(unsigned long locale, unsigned long flags, const void *time, const char *format, char *out, int count);
-extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *handle, unsigned long milliseconds);
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
-extern "C" __declspec(dllimport) int __stdcall IsBadReadPtr(const void *pointer, unsigned int bytes);
 bool DebugIsDebuggerAttached();
-typedef long (__stdcall *DebugTopLevelFilter)(struct _EXCEPTION_POINTERS *);
-extern "C" __declspec(dllimport) void *__stdcall CreateMutexA(void *attributes, int initialOwner, const char *name);
-extern "C" __declspec(dllimport) DebugTopLevelFilter __stdcall SetUnhandledExceptionFilter(DebugTopLevelFilter filter);
-extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void *module, char *buffer, unsigned long size);
-extern "C" __declspec(dllimport) int __stdcall DeleteFileA(const char *name);
+BOOL CALLBACK EnumThreadWndProc(HWND window, LPARAM param);
 void *DebugReAllocMemory(void *oldPtr, unsigned int newSize);
 void DebugFreeMemory(void *ptr);
 void *DebugAllocMemory(unsigned int numBytes);
 // A typed view of the untyped allocator.
 #define DEBUG_ALLOC(type, numBytes) ((type *)DebugAllocMemory(numBytes))
+#define DEBUG_REALLOC(type, oldPtr, numBytes) ((type *)DebugReAllocMemory(oldPtr, numBytes))
 
 // The debug singleton (retail VA 0x00DE0880).
 Debug *theDebug = 0;
+static bool debugSkipNextFlag = false;
 extern Debug *theDebug;
 // Debug::Format 0x000386E0: formats into the 0x200-byte buffer with the limit 0x1FF (cdecl, `this` pushed).
 Debug::Format::Format(const char *format, ...)
@@ -73,8 +67,18 @@ bool DebugSkipNext()
 // FUNCTION: BFME2 0x00038390 size=27 name=?rva00038390@@YAXHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000383B0 size=8 name=?rva000383B0@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void DebugSetSkipNextFlag()
+{
+	debugSkipNextFlag = true;
+}
 
 // FUNCTION: BFME2 0x000383C0 size=13 name=?rva000383C0@@YA_NXZ evidence=?:placeholder tier=B hypothesis:Z
+bool DebugTakeSkipNextFlag()
+{
+	bool previous = debugSkipNextFlag;
+	debugSkipNextFlag = false;
+	return previous;
+}
 
 // FUNCTION: BFME2 0x000383D0 size=30 name=?rva002E27F0@@YAXPAX00@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -146,6 +150,9 @@ Debug *Debug::PreStaticInit()
 }
 
 // FUNCTION: BFME2 0x00038710 size=66 name=??1Debug@@UAE@XZ evidence=N:ledger tier=A
+Debug::~Debug()
+{
+}
 
 // FUNCTION: BFME2 0x00038760 size=14 name=?LocalSETranslator@@YAXIPAU_EXCEPTION_POINTERS@@@Z evidence=N:ledger tier=A
 void LocalSETranslator(unsigned int, struct _EXCEPTION_POINTERS *exptr)
@@ -335,7 +342,7 @@ void Debug::AddHResultTranslator(unsigned int prio, HResultTranslator func, void
 			if (hrTranslators[i].prio < prio)
 				break;
 
-		hrTranslators = (HResultTranslatorEntry *)DebugReAllocMemory(hrTranslators, (numHrTranslators + 1) * sizeof(HResultTranslatorEntry));
+		hrTranslators = DEBUG_REALLOC(HResultTranslatorEntry, hrTranslators, (numHrTranslators + 1) * sizeof(HResultTranslatorEntry));
 		memmove(hrTranslators + i + 1, hrTranslators + i, (numHrTranslators - i) * sizeof(HResultTranslator));
 		numHrTranslators++;
 		hrTranslators[i].prio = prio;
@@ -354,7 +361,7 @@ void Debug::RemoveHResultTranslator(HResultTranslator func, void *user)
 			if (hrTranslators[i].func == func && hrTranslators[i].user == user)
 			{
 				memmove(hrTranslators + i, hrTranslators + i + 1, (numHrTranslators - i - 1) * sizeof(HResultTranslator));
-				hrTranslators = (HResultTranslatorEntry *)DebugReAllocMemory(--hrTranslators, numHrTranslators * sizeof(HResultTranslatorEntry));
+				hrTranslators = DEBUG_REALLOC(HResultTranslatorEntry, --hrTranslators, numHrTranslators * sizeof(HResultTranslatorEntry));
 			}
 		}
 	}
@@ -652,23 +659,26 @@ bool Debug::SimpleMatch(const char *str, const char *pattern)
 	while (*str && *pattern)
 	{
 		if (*pattern == '*')
-		{
-			pattern++;
-			while (*str)
-				if (SimpleMatch(str++, pattern))
-					return true;
-			return *str == *pattern;
-		}
+			break;
+		// upper case letters in the string match their lower case pattern
+		bool same;
+		if (*str >= 'A' && *str <= 'Z')
+			same = *str++ + 'a' - 'A' == *pattern++;
 		else
-		{
-			char c = *str++;
-			if (c >= 'A' && c <= 'Z')
-				c += 'a' - 'A';
-			if (c != *pattern++)
-				return false;
-		}
+			same = *str++ == *pattern++;
+		if (same)
+			continue;
+		return false;
 	}
 
+	if (*pattern == '*')
+	{
+		pattern++;
+		while (*str)
+			if (SimpleMatch(str++, pattern))
+				return true;
+		return *str == *pattern;
+	}
 	return *str == *pattern;
 }
 
@@ -723,7 +733,29 @@ void Debug::WriteBuildInfo()
 		(*this) << " build " << m_buildDate;
 }
 
+DebugTypedLogEntry *typedLogEntries;
+unsigned int numTypedLogEntries;
+
 // FUNCTION: BFME2 0x00039660 size=186 name=?DebugLogTyped@@YAXIPAXI@Z evidence=N:ledger tier=A
+void DebugLogTyped(unsigned int tag, void *data, unsigned int size)
+{
+	unsigned int index = 0;
+	while (index < numTypedLogEntries && typedLogEntries[index].tag != tag)
+		++index;
+
+	if (index == numTypedLogEntries)
+	{
+		++numTypedLogEntries;
+		typedLogEntries = DEBUG_REALLOC(DebugTypedLogEntry, typedLogEntries, numTypedLogEntries * sizeof(DebugTypedLogEntry));
+		typedLogEntries[index].tag = tag;
+		typedLogEntries[index].data = NULL;
+		typedLogEntries[index].size = 0;
+	}
+
+	typedLogEntries[index].data = DEBUG_REALLOC(unsigned char, typedLogEntries[index].data, size);
+	memcpy(typedLogEntries[index].data, data, size);
+	typedLogEntries[index].size = size;
+}
 
 // FUNCTION: BFME2 0x00039720 size=173 name=?ScheduleFrameCommand@Debug@@AAEIHPBD@Z evidence=N:ledger tier=A
 unsigned int Debug::ScheduleFrameCommand(int frame, const char *command)
@@ -749,6 +781,32 @@ unsigned int Debug::ScheduleFrameCommand(int frame, const char *command)
 }
 
 // FUNCTION: BFME2 0x000397D0 size=169 name=?bfmeProbeAAS@BfmeHostAAS@@QAE_NXZ evidence=N:ledger tier=A
+bool Debug::IsWindowed()
+{
+	// use cached result if possible
+	if (m_windowed)
+		return m_windowed > 0;
+
+	// find the main application window
+	HWND appWindow = NULL;
+	EnumThreadWindows(GetCurrentThreadId(), (WNDENUMPROC)EnumThreadWndProc, (LPARAM)&appWindow);
+	if (!appWindow)
+	{
+		// no main window found, assume windowed anyway
+		return true;
+	}
+
+	// full screen if there is no caption
+	m_windowed = -1;
+	if (GetWindowLongA(appWindow, GWL_STYLE) & WS_CAPTION)
+		m_windowed = 1;
+
+	// a window that is taller than wide counts as windowed too
+	RECT rect;
+	if (GetWindowRect(appWindow, &rect) && rect.right - rect.left < rect.bottom - rect.top)
+		m_windowed = 1;
+	return m_windowed > 0;
+}
 
 // FUNCTION: BFME2 0x00039880 size=25 name=?bfmeSetSign@Gen_0088A5D0@@QAEXE@Z evidence=N:ledger tier=A
 void Debug::SetWindowed(bool windowed)
@@ -759,8 +817,38 @@ void Debug::SetWindowed(bool windowed)
 // FUNCTION: BFME2 0x000398A0 size=80 name=__heap_abort evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000398F0 size=42 name=?bfmeFormatToBuffer88A640@@YAXPBDZZ evidence=N:ledger tier=A
+void bfmeFormatToBuffer88A640(const char *format, ...)
+{
+	char buffer[512];
+	va_list args;
+
+	va_start(args, format);
+	_vsnprintf(buffer, sizeof(buffer) - 1, format, args);
+	va_end(args);
+}
 
 // FUNCTION: BFME2 0x00039A60 size=194 name=?UpdateFrameStatus@Rva0088A7E0Debug@@QAEXAAURva0088A7E0FrameHashEntry@@@Z evidence=?:placeholder tier=A
+void Debug::UpdateFrameStatus(FrameHashEntry &entry)
+{
+	// build pattern match entry
+	char help[512];
+	if (entry.frameType == FrameTypeAssert || entry.frameType == FrameTypeCheck)
+		wsprintfA(help, "%s(%i)", entry.fileOrGroup, entry.line);
+	else
+		strcpy(help, entry.fileOrGroup);
+
+	// update frame status
+	bool active = entry.frameType != FrameTypeLog;
+	for (PatternListEntry *cur = firstPatternEntry; cur; cur = cur->next)
+	{
+		if (!(cur->frameTypes & entry.frameType))
+			continue;
+		if (SimpleMatch(help, cur->pattern))
+			active = cur->isActive;
+	}
+	if (entry.status == Unknown || (entry.status == Skip) == active)
+		entry.status = active ? NoSkip : Skip;
+}
 
 // FUNCTION: BFME2 0x00039B30 size=58 name=?StartOutput@Debug@@EAAXW4StringType@DebugIOInterface@@PBDZZ evidence=N:ledger tier=A
 void Debug::StartOutput(DebugIOInterface::StringType type, const char *fmt, ...)

@@ -10,10 +10,12 @@
 #ifndef BFME2_POLYRENDERTASKCLASS_H
 #define BFME2_POLYRENDERTASKCLASS_H
 
+#include "WWLib/mempool.h"
+
 class DX8PolygonRendererClass;
 class MeshClass;
 
-class PolyRenderTaskClass
+class PolyRenderTaskClass : public AutoPoolClass<PolyRenderTaskClass, 256>
 {
 public:
 	PolyRenderTaskClass(DX8PolygonRendererClass *renderer, MeshClass *mesh);	// 0x00143890

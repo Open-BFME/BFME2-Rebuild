@@ -41,7 +41,7 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 8
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
     steps:
@@ -128,9 +128,9 @@ jobs:
         run: |
           set -euo pipefail
           test -z "${GITHUB_TOKEN:-}"
-          if ! [[ "$SHARD" =~ ^([0-9]|1[0-5])$ ]]; then echo "::error::expected a shard number 0 to 15; found '$SHARD'"; exit 1; fi
+          if ! [[ "$SHARD" =~ ^[0-9]+$ ]] || (( SHARD < 0 || SHARD >= SHARDS )); then echo "::error::expected a shard number 0 to $((SHARDS - 1)); found '$SHARD'"; exit 1; fi
           env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
+            GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS=1 \
             python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
       - name: Save this shard's objects and verdicts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

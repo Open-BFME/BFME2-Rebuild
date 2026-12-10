@@ -5,6 +5,12 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/WeaponChangeSpecialPowerModule.h"
+#include "GameLogic/Module/WeaponChangeSpecialPowerModuleData.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/GameLogic.h"
+#include "Common/BitFlags.h"
+#include "Common/DisabledTypes.h"
+#include "Common/BitFlagsIO.h"
 // FUNCTION: BFME2 0x004C3FF8 size=42 name=??0WeaponChangeSpecialPowerModule@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 WeaponChangeSpecialPowerModule::WeaponChangeSpecialPowerModule(Thing *thing, const ModuleData *moduleData)
 	: SpecialPowerModule(thing, moduleData)
@@ -28,6 +34,10 @@ void WeaponChangeSpecialPowerModule::doSpecialPowerAtObject(Object *object, unsi
 }
 
 // FUNCTION: BFME2 0x004C4069 size=12 name=?doSpecialPowerUsingWaypoints@WeaponChangeSpecialPowerModule@@UAEXPAXMH@Z evidence=N:ledger
+void WeaponChangeSpecialPowerModule::doSpecialPowerUsingWaypoints(const Coord3D *location, const Waypoint *waypoint, unsigned int commandOptions)
+{
+	doSpecialPower(commandOptions);
+}
 
 // FUNCTION: BFME2 0x004C4075 size=69 name=?getModuleNameKey@WeaponChangeSpecialPowerModule@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType WeaponChangeSpecialPowerModule::getModuleNameKey() const
@@ -37,4 +47,59 @@ NameKeyType WeaponChangeSpecialPowerModule::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C40BA size=413 name=?doSpecialPower@WeaponChangeSpecialPowerModule@@UAEXI@Z evidence=N:ledger
+void WeaponChangeSpecialPowerModule::doSpecialPower(unsigned int commandOptions)
+{
+	Object *object = getObject();
+	if (object != NULL)
+	{
+		const ModuleData *baseData = getModuleData();
+		const WeaponChangeSpecialPowerModuleData *data = static_cast<const WeaponChangeSpecialPowerModuleData *>(baseData);
+		static BitFlags<591> s_toggleConditions;
+		s_toggleConditions.clear();
+		s_toggleConditions.setBitByName("MOVING");
+		s_toggleConditions.setBitByName("ATTACKING");
+		s_toggleConditions.setBitByName("FIRING_OR_PREATTACK_A");
+		s_toggleConditions.setBitByName("FIRING_OR_PREATTACK_B");
+		if (data == NULL)
+			return;
+
+		WeaponSetFlags toggleFlags = data->m_flagsUsedForToggle;
+		Bool toggledOn = false;
+		for (Int bit = 0; bit < 104; ++bit)
+		{
+			if (!toggleFlags.test(bit))
+				continue;
+			if (object->testBit(bit))
+			{
+				object->clearWeaponSetFlag((WeaponSetType)bit);
+			}
+			else
+			{
+				object->setWeaponSetFlag((WeaponSetType)bit);
+				object->clearModelConditionFlags((const ModelConditionFlags &)s_toggleConditions);
+				toggledOn = true;
+				object->clearModelConditionFlags((const ModelConditionFlags &)s_toggleConditions);
+			}
+		}
+
+		if (toggledOn)
+		{
+			const AsciiString &modifier = data->m_toggleOnAttributeModifier;
+			if (!modifier.isEmpty() && data->m_toggleOnSleepFrames != 0)
+				object->addAttributeModifierToPool(modifier, data->m_toggleOnSleepFrames);
+			if (data->m_toggleOnSleepFrames > 0)
+				object->setDisabledUntil(DISABLED_PARALYZED, TheGameLogic->getFrame() + data->m_toggleOnSleepFrames);
+			object->setSpecialModelConditionState((ModelConditionFlagType)329, data->m_toggleOnSleepFrames);
+		}
+		else
+		{
+			const AsciiString &modifier = data->m_toggleOffAttributeModifier;
+			if (!modifier.isEmpty() && data->m_toggleOffSleepFrames != 0)
+				object->addAttributeModifierToPool(modifier, data->m_toggleOffSleepFrames);
+			if (data->m_toggleOffSleepFrames > 0)
+				object->setDisabledUntil(DISABLED_PARALYZED, TheGameLogic->getFrame() + data->m_toggleOffSleepFrames);
+		}
+	}
+	SpecialPowerModule::doSpecialPower(commandOptions);
+}
 

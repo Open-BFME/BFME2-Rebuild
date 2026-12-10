@@ -9,7 +9,43 @@
 #include "Common/XferException.h"
 #include "Common/File.h"
 // FUNCTION: BFME2 0x0060C3C3 size=155 name=?Open@XferLoad@@QAE_NPAURva0060C3C3Stream@@PAH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+bool XferLoad::Open(File *stream, Int *version)
+{
+	UnsignedInt magic;
+	UnsignedInt format;
+	UnsignedInt stringTable;
+	File *file = stream;
+
+	if (m_file)
+		return false;
+	if (file->read(&magic, 4) != 4)
+		return false;
+	if (file->read(&format, 4) != 4)
+		return false;
+	if (magic != 0x45414C41)
+		return false;
+	if (format != 0x52545331 && format != 0x52545332)
+		return false;
+	*version = 0;
+	if (format != 0x52545331)
+		file->read(version, 4);
+	if (file->read(&stringTable, 4) == 4)
+	{
+		m_file = file;
+		m_stringTableMode = stringTable != 0;
+		m_blockDepth = 0;
+		return true;
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x0060C45E size=11 name=?clear@Rva0060C45E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
+void XferLoad::Detach()
+{
+	if (m_file)
+		m_file = 0;
+}
+
 // FUNCTION: BFME2 0x0060C469 size=129 name=?endBlock@Xfer@@UAEXXZ evidence=N:ledger tier=A
 void XferLoad::EndBlock()
 {

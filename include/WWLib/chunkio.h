@@ -131,6 +131,7 @@ public:
 
 	unsigned long Seek(unsigned long nbytes);		// 0x006150C0
 	unsigned long Read(void *buf, unsigned long nbytes);	// 0x006151A0
+	unsigned long rva00615230(void *buf);
 
 private:
 	enum { MAX_DEPTH = 256 };

@@ -7,7 +7,6 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/Xfer.h"
-#include "GameLogic/Module/GeometryUpgrade.h"
 
 // FUNCTION: BFME2 0x004B6AB9 size=6 name=?Rva004B6AB9Get@@YAHXZ evidence=?:placeholder
 const char *GeometryUpgrade::GetSnapshotName() const

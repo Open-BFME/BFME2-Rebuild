@@ -30,9 +30,11 @@ class TeamPrototype;
 // One team record of the AI tactic: 0x14 bytes.
 struct AITacticTeamRecord
 {
-	Int m_teamID;					// +0x00
-	unsigned char m_unk0x04[0x0C];	// +0x04
+	UnsignedInt m_teamID;			// +0x00
+	Coord3D m_position;				// +0x04
 	Int m_value;					// +0x10
+
+	void xfer(Xfer *xfer);			// 0x004ECDC8
 };
 
 // The map spells the record type Rva004ECECDNode (rows 0x004ECECD, 0x004ECF05).
@@ -55,6 +57,8 @@ public:
 	void end(Bool first, Bool second);	// 0x008ED748
 	Bool anyTeamMembersInCombat();		// 0x004ECF41: true when a member of any of the tactic's teams has a victim
 	void cohereTeams();				// 0x004ED08A: runs each team through a temporary AI group
+	Team *rva004ECECD(Int index);
+	Bool hasNoTeam();				// 0x005ACDA9: no team at index 0
 	Rva004ECECDNode *rva004ECF05(Int teamID);	// 0x004ECF05 (map: placeholder returning a Rva004ECECDNode *): the record of the team that owns that player id
 	Bool isTeamIdle(Int index);		// 0x004ED134
 	void teamAttackObject(Int id, Object *victim);	// 0x004ED1A1
@@ -63,6 +67,13 @@ public:
 	void teamForceMove(Int id, const Coord3D *point);	// 0x004ED257 (the map's name; rva004ED372 calls it per team)
 	void rva004ED342(void *point);		// 0x004ED342 (the map name)
 	void rva004ED372(const Coord3D *point);	// 0x004ED372 (the map name): rva004ED342's twin, teamForceMove for every team
+	void rva004EDA60();				// 0x004EDA60: once, force-moves every team to +0x44 and ends the tactic
+	void NotifyTeamCancelled(Team *team);	// 0x004EDD4D
+	void NotifyTeamCreated(Team *team);	// 0x004ED6D2
+	void updateTeamInfos();				// 0x004ECF9C
+	void calcLastTeamPos();				// 0x004EDDD3
+	void preUpdate();						// 0x004EDF03
+	void startOrUpdate();					// 0x004ECE1C: starts the tactic once the delay has elapsed, then updates it
 	virtual void vslot08();							// slot 8, row 0x004EDDAA
 
 	_STL::vector<TeamPrototype *> m_prototypes;	// +0x04

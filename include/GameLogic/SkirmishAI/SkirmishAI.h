@@ -37,6 +37,7 @@ public:
 	void UnRegister(Team *team);
 	void onUnitCreated(Object *factory, Object *unit);
 	void onHordeCreated(Object *factory, Object *unit);
+	Player *rva002C6ACB();	// the master player of this AI's team
 	void transferUnitsToPlayer(Player *player);
 	void doSpecialMasterAIDying();
 	void doSpecialSlaveAIDying();

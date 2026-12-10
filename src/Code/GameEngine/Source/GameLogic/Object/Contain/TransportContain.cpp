@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 #include "Common/INI.h"
 #include "GameLogic/Module/OpenContainModuleData.h"
@@ -26,6 +26,7 @@ void rva00467DE6(INI *ini, void *instance, void *store, const void *userData);
 #include "GameLogic/AIPathfind.h"
 #include "Common/ThingTemplate.h"
 #include "Common/KindOf.h"
+#include "Common/DisabledTypes.h"
 // FUNCTION: BFME2 0x00466D50 size=67 name=?rva00466D50@Rva00466D50@@QAE_NI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00466D93 size=22 name=?rva00466D93@Rva00466D93@@UAEHPBVThingTemplate@@PAVObject@@@Z evidence=?:placeholder tier=A
@@ -51,9 +52,7 @@ void TransportContain::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x00466E58 size=12 name=?rva00466E58@Rva00466E58@@QBEEH@Z evidence=?:placeholder tier=A
 Bool TransportContain::vslot14(Int)
 {
-	const TransportContainModuleData *data =
-		static_cast<const TransportContainModuleData *>(getModuleData());
-	return data->m_forceOrientationContainer;
+	return getTransportContainModuleData()->m_forceOrientationContainer;
 }
 
 // FUNCTION: BFME2 0x00466EDE size=258 name=?slot38@TransportContain@@UAE_NPAVObject@@HH@Z evidence=N:ledger tier=A
@@ -93,6 +92,19 @@ Bool TransportContain::isSpecificRiderFreeToExit(Object *rider)
 }
 
 // FUNCTION: BFME2 0x004672B7 size=99 name=?onCapture@TransportContain@@UAEXHH@Z evidence=N:ledger tier=A
+void TransportContain::onCapture(Player *oldOwner, Player *newOwner)
+{
+	if (oldOwner == newOwner)
+		return;
+	if (m_object->isDisabledByType(DISABLED_UNMANNED))
+	{
+		removeAllContained(false);
+		return;
+	}
+	orderAllPassengersToExit(CMD_FROM_AI);
+	if (containSlot54() && containSlot56() != newOwner)
+		containSlot35(CMD_FROM_AI);
+}
 
 // FUNCTION: BFME2 0x0046731A size=166 name=?rva0046731A@Rva0046731A@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 
@@ -103,6 +115,37 @@ Bool TransportContain::isSpecificRiderFreeToExit(Object *rider)
 // FUNCTION: BFME2 0x00467564 size=169 name=?ModuleFactoryHookAt00467564@@YAXPAXH0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0046760D size=222 name=?letRidersUpgradeWeaponSet@TransportContain@@MAEXXZ evidence=N:ledger tier=A
+extern KindOfMaskType KINDOFMASK_NONE;
+void TransportContain::letRidersUpgradeWeaponSet()
+{
+	Object *object = m_object;
+	const TransportContainModuleData *data = getTransportContainModuleData();
+	ContainmentListView riders = getContainList();
+	Bool typeOneFound = false;
+	Bool typeTwoFound = false;
+	for (_STL::list<Object *>::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+	{
+		Object *rider = *it;
+		if (rider->isKindOfMulti(data->m_typeOneForWeaponSet, KINDOFMASK_NONE))
+			typeOneFound = true;
+		else if (rider->isKindOfMulti(data->m_typeTwoForWeaponSet, KINDOFMASK_NONE))
+			typeTwoFound = true;
+	}
+	if (typeOneFound)
+	{
+		if (!object->getWeaponSetFlags().test(4))
+			object->setWeaponSetFlag((WeaponSetType)4);
+	}
+	else if (object->getWeaponSetFlags().test(4))
+		object->clearWeaponSetFlag((WeaponSetType)4);
+	if (typeTwoFound)
+	{
+		if (!object->getWeaponSetFlags().test(5))
+			object->setWeaponSetFlag((WeaponSetType)5);
+	}
+	else if (object->getWeaponSetFlags().test(5))
+		object->clearWeaponSetFlag((WeaponSetType)5);
+}
 
 // FUNCTION: BFME2 0x00467763 size=45 name=?Rva00467763Construct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 

@@ -2,3 +2,6 @@
 // object=G0019AF20 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0019AF20 size=146 name=?Transform@SphereClass@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "WWMath/SphereClass.h"
+
+void (SphereClass::*SphereTransform)(const Matrix3D &) = &SphereClass::Transform;

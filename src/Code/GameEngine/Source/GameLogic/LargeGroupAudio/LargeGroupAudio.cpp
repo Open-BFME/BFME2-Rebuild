@@ -5,7 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+#include "GameLogic/LargeGroupAudio.h"
+
 // FUNCTION: BFME2 0x0020D7AC size=16 name=?vslot05@LargeGroupAudio@@UAE_NXZ evidence=N:ledger tier=A
+Bool LargeGroupAudio::attemptRefresh()
+{
+	if (m_refreshRequested)
+	{
+		m_refreshRequested = false;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0020D7F9 size=59 name=?rva0020D7F9@Rva0020DXXX@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -38,6 +49,10 @@
 // FUNCTION: BFME2 0x0020DD59 size=156 name=??0LargeGroupAudio@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020DDF5 size=6 name=?GetSnapshotName@LargeGroupAudio@@MBEPBDXZ evidence=N:ledger tier=A
+const char *LargeGroupAudio::GetSnapshotName() const
+{
+	return "LargeGroupAudio";
+}
 
 // FUNCTION: BFME2 0x0020DE03 size=173 name=?parseLargeGroupAudioUnusedKnownKeysDefinition@LargeGroupAudio@@SAXPAVINI@@@Z evidence=N:ledger tier=A
 

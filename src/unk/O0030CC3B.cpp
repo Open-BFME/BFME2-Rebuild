@@ -5,7 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Map/StandingWaveAreaSet.h"
+
 // FUNCTION: BFME2 0x0030CAD9 size=31 name=?rva0030CAD9@Rva0030CAA9Owner@@UAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void StandingWaveAreaSetModel::onRemoved()
+{
+	notifyRemoved();
+	m_removalListeners.forEach(&StandingWaveAreaSetListener::onSetRemoved, this);
+}
+
 // FUNCTION: BFME2 0x0030CAF8 size=323 name=?saveStandingWaveAreas@@YAXPAVRva0030CAF8Collection@@PAVDataChunkOutput@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x0030CD7D size=11 name=?slot0@Rva00330C50@@$4PPPPPPPM@DM@BEHXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -22,6 +30,13 @@
 // FUNCTION: BFME2 0x0030CDBF size=11 name=?slot6@Rva00330C50@@$4PPPPPPPM@DM@BE?AURva0030B72CPoint@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030CE66 size=135 name=?insert@StandingWaveAreaSetView@@QAEXHUAreaRefValueView@@@Z evidence=N:ledger tier=B hypothesis:K
+void StandingWaveAreaSetView::insert(int id, StandingWaveAreaRef area)
+{
+	if (id >= m_nextId)
+		m_nextId = id + 1;
+	m_entries.push_back(StandingWaveAreaEntry(id, area));
+	m_observers.forEach(&StandingWaveAreaSetObserver::onAreaAdded, this, area.get());
+}
 
 // FUNCTION: BFME2 0x0030CEED size=510 name=?parse@StandingWaveAreasDataChunkParser@@UAE_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=N:ledger tier=B hypothesis:K
 

@@ -7,6 +7,8 @@
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/StatusBitsUpgradeIfEldestKindof.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/Module/StatusBitsUpgradeIfEldestKindofModuleData.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x004B4A86 size=6 name=?Rva004B4A86Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *StatusBitsUpgradeIfEldestKindof::GetSnapshotName() const
 {
@@ -21,6 +23,23 @@ NameKeyType StatusBitsUpgradeIfEldestKindof::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004B4AFF size=125 name=?rva004CE2B0@StatusBitsUpgradeIfEldestKindof@@UAE_NPAVRva00406F9C@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool StatusBitsUpgradeIfEldestKindof::wouldUpgrade(const BitFlags<128> &keyMask) const
+{
+	static NameKeyType TheStatusBitsUpgradeIfEldestKindofKey = TheNameKeyGenerator->nameToKey("StatusBitsUpgradeIfEldestKindof");
+	const ModuleData *moduleData = getModuleData();
+	const StatusBitsUpgradeIfEldestKindofModuleData *data = static_cast<const StatusBitsUpgradeIfEldestKindofModuleData *>(moduleData);
+	const Rva00485C19Data *filter = data ? static_cast<const Rva00485C19Data *>(&data->m_objectFilter) : 0;
+	StatusBitsUpgradeIfEldestKindof *self = const_cast<StatusBitsUpgradeIfEldestKindof *>(this);
+	if (self->StatusBitsEldestFrame::rva00485C19(self->getObject(), filter, &TheStatusBitsUpgradeIfEldestKindofKey))
+		return UpgradeMux::wouldUpgrade(keyMask);
+	return false;
+}
 
 // FUNCTION: BFME2 0x004B4B7C size=37 name=?xfer@StatusBitsUpgradeIfEldestKindof@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StatusBitsUpgradeIfEldestKindof::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	StatusBitsUpgrade::xfer(xfer);
+	StatusBitsEldestFrame::xfer(xfer);
+}
 

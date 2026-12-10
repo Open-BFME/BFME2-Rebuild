@@ -22,6 +22,8 @@
 #include "GameClient/AptMpGameSetup.h"
 #include "Common/SkirmishPreferences.h"
 #include "Common/UnicodeString.h"
+#include "GameClient/AptSkirmishStats.h"
+#include "GameClient/AptWindowLink.h"
 
 class GameInfo;
 class GameWindow;
@@ -69,10 +71,13 @@ public:
 	void rva00522A91();
 	UnicodeString GetListboxProfileSelectedName();
 	int rva00523178(int, unsigned int, unsigned int);	// The screen's key handler
+	void ReleaseGadgets();							// 0x00521658: saves the settings and drops the screen's gadgets
+	void InitGadgets(const char *, void *, GameWindow *);	// Binds the profile name entry and the profile list
+	bool InitTheGame();
 	static void OpenScreen(int mode);				// Pushes "Skirmish.apt" unless the screen is open
 
 	AptMpGameSetup m_setup;							// +0x288
-	unsigned char m_helper[0x30];					// +0x668
+	Rva005C1A36 m_stats;							// +0x668
 	SkirmishPreferences m_preferences;				// +0x698
 	int m_state;									// +0x6B8
 	int m_x6BC;										// +0x6BC
@@ -81,9 +86,8 @@ public:
 	bool m_flag6C2;									// +0x6C2
 	unsigned char m_pad6C3;
 	GameWindow *m_profileList;						// +0x6C4: the "Skirmish::SelectProfile" list box (rva00522556 refills it)
-	unsigned char m_linkHead[8];					// +0x6C8: a window link (0x10 bytes: 0x6C8..0x6D7)
-	GameWindow *m_profileNameEntry;					// +0x6D0: the profile name text entry (OnNewProfileMenu 0x00521E76 focuses it and clears its text)
-	unsigned char m_linkTail[4];					// +0x6D4
+	AptWindowLink m_profileNameEntry;				// +0x6C8: the link to the profile name text entry (its target at +0x6D0; OnNewProfileMenu 0x00521E76 focuses it and clears its text)
+	int m_profileNameMaxChars;						// +0x6D4: the link's own word (10 at construction)
 	UnicodeString m_text;							// +0x6D8
 };
 typedef char AptSkirmishSizeCheck[sizeof(AptSkirmish)==0x6DC ? 1 : -1];

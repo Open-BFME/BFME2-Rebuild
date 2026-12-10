@@ -5,7 +5,9 @@
 
 namespace StrategicHUD
 {
-class RegionArmyIconSlot;
+class RegionArmyIconSlot : public AptRefTarget
+{
+};
 
 // Constructor 0x5EFD8F installs the single deleting-destructor table at
 // RVA 0x878964 and allocates the distinct 0x40-byte Impl.
@@ -17,12 +19,20 @@ public:
 	RegionDetailsArmiesMovieClip(int level, const AsciiString &name, unsigned int playerColor);
 	virtual ~RegionDetailsArmiesMovieClip();
 
+	void ShowArmyName(const UnicodeString &name);
+	void HideArmyName();
+	void ShowCommandPoints(int used, int available);
+	void HideCommandPoints();
+	RegionArmyIconSlot *GetIconSlot(int index);
+
 private:
 	Impl *m_impl;
 };
 
 class RegionDetailsArmiesMovieClip::Impl
 {
+	friend class RegionDetailsArmiesMovieClip;
+
 public:
 	Impl(int level, const AsciiString &name, unsigned int playerColor);
 	~Impl();

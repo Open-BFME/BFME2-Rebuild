@@ -4,9 +4,98 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+
+#include "Common/Coord2D.h"
+#include "Common/Coord3D.h"
+
+void ShortestDistancePointToSegment2D(const Coord2D *a, const Coord2D *b, const Coord2D *pt,
+	float *outDistance, Coord2D *outPosition, float *outU);
+bool PointInsideRect2D(const Coord2D *bl, const Coord2D *tl, const Coord2D *br, const Coord2D *tr,
+	const Coord2D *inputPoint);
+bool PointInsideRect3D(const Coord3D *bl, const Coord3D *tl, const Coord3D *br, const Coord3D *tr,
+	const Coord3D *inputPoint);
+
 // FUNCTION: BFME2 0x0025F916 size=347 name=?ShortestDistancePointToSegment2D@@YAXPBVCoord2D@@00PAMPAV1@1@Z evidence=N:ledger tier=B hypothesis:name:invented
+void ShortestDistancePointToSegment2D(const Coord2D *a, const Coord2D *b, const Coord2D *pt,
+	float *outDistance, Coord2D *outPosition, float *outU)
+{
+	if (!a || !b || !pt) {
+		return;
+	}
+
+	Coord2D seg;
+
+	if (a->x == b->x && a->y == b->y) {
+		seg.x = pt->x - a->x;
+		seg.y = pt->y - a->y;
+		if (outDistance) {
+			*outDistance = seg.length();
+		}
+		if (outPosition) {
+			outPosition->x = a->x;
+			outPosition->y = a->y;
+		}
+		if (outU) {
+			*outU = 0.5f;
+		}
+		return;
+	}
+
+	seg.x = b->x - a->x;
+	seg.y = b->y - a->y;
+
+	float len = seg.length();
+	float u = ((pt->x - a->x) * (b->x - a->x) + (pt->y - a->y) * (b->y - a->y)) / (len * len);
+
+	seg.x = a->x + u * (b->x - a->x);
+	seg.y = a->y + u * (b->y - a->y);
+
+	if (outPosition) {
+		*outPosition = seg;
+	}
+	if (outDistance) {
+		*outDistance = seg.length();
+	}
+	if (outU) {
+		*outU = u;
+	}
+}
 
 // FUNCTION: BFME2 0x0025FA71 size=141 name=?PointInsideRect2D@@YA_NPBVCoord2D@@0000@Z evidence=N:ledger tier=B hypothesis:K
+bool PointInsideRect2D(const Coord2D *bl, const Coord2D *tl, const Coord2D *br, const Coord2D *tr,
+	const Coord2D *inputPoint)
+{
+	if (!(bl && br && tl && tr && inputPoint)) {
+		return false;
+	}
+
+	float uVal;
+	ShortestDistancePointToSegment2D(bl, tl, inputPoint, 0, 0, &uVal);
+	if (uVal <= 0.0f || uVal >= 1.0f) {
+		return false;
+	}
+
+	ShortestDistancePointToSegment2D(bl, br, inputPoint, 0, 0, &uVal);
+	return uVal > 0.0f && uVal < 1.0f;
+}
 
 // FUNCTION: BFME2 0x0025FAFE size=124 name=?PointInsideRect3D@@YA_NPBVCoord3D@@0000@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
+bool PointInsideRect3D(const Coord3D *bl, const Coord3D *tl, const Coord3D *br, const Coord3D *tr,
+	const Coord3D *inputPoint)
+{
+	Coord2D bl2d, tl2d, br2d, tr2d, pt;
+	bl2d.x = bl->x;
+	bl2d.y = bl->y;
+	tl2d.x = tl->x;
+	tl2d.y = tl->y;
+	br2d.x = br->x;
+	br2d.y = br->y;
+	tr2d.x = tr->x;
+	tr2d.y = tr->y;
+
+	pt.x = inputPoint->x;
+	pt.y = inputPoint->y;
+
+	return PointInsideRect2D(&bl2d, &br2d, &tl2d, &tr2d, &pt);
+}
 

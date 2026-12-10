@@ -25,21 +25,17 @@
 //  - The body shapes are the WWLib ini.cpp the binary's own strings name
 //    ("Duplicate CRC in INI file.", "INIClass::Put_String"), built /O2 with the
 //    asserts stripped.
-#include "WWLib/ini.h"
 #include "WWLib/inisup.h"
 #include "WWLib/listnode.h"
 #include "WWLib/index.h"
 #include "WWLib/crc.h"
 #include "WWLib/trim.h"
 #include "WWLib/nstrdup.h"
-#include "WWLib/pipe.h"
 #include "WWLib/ffactory.h"
 #include "WWLib/straw.h"
 #include "WWLib/pk.h"
 #include "WWLib/b64straw.h"
 int Read_Line(Straw &straw, char *buffer, int length, bool &eof);
-#include "WWLib/b64pipe.h"
-#include <malloc.h>
 #include "WWLib/wwstring.h"
 #include "WWLib/widestring.h"
 // Retail copies and frees the entry, value and section strings with the game's own
@@ -47,10 +43,8 @@ int Read_Line(Straw &straw, char *buffer, int length, bool &eof);
 #include "Common/GameMemory.h"
 #include <string.h>
 #include <stdlib.h>
-#include <stdio.h>
 extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char *);
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(void *, const char *, const char *, unsigned int);
-#include <ctype.h>
 #include <wchar.h>
 
 
@@ -620,6 +614,120 @@ INIClass::~INIClass()
 
 
 // FUNCTION: BFME2 0x00617B10 size=1827 name=?Load@INIClass@@QAEHAAVStraw@@@Z evidence=N:ledger
+int INIClass::Load(Straw & ffile)
+{
+	bool end_of_file = false;
+	char buffer[MAX_LINE_LENGTH];
+
+	bool merge = false;
+	if (SectionIndex->Count() > 0) {
+		merge = true;
+	}
+
+	CacheStraw file;
+	file.Get_From(ffile);
+
+	// Skip everything up to the first section header.
+	while (!end_of_file) {
+		Read_Line(file, buffer, sizeof(buffer), end_of_file);
+		if (end_of_file) return(false);
+		if (buffer[0] == '[' && strchr(buffer, ']') != NULL) break;
+	}
+
+	if (merge) {
+		while (!end_of_file) {
+			buffer[0] = ' ';
+			char * ptr = strchr(buffer, ']');
+			if (ptr != NULL) *ptr = '\0';
+			strtrim(buffer);
+			char section[64];
+			strcpy(section, buffer);
+
+			while (!end_of_file) {
+				int len = Read_Line(file, buffer, sizeof(buffer), end_of_file);
+				if (buffer[0] == '[' && strchr(buffer, ']') != NULL) break;
+
+				Strip_Comments(buffer);
+				if (len == 0 || buffer[0] == ';' || buffer[0] == '=') continue;
+
+				char * divider = strchr(buffer, '=');
+				if (!divider) continue;
+
+				*divider++ = '\0';
+				strtrim(buffer);
+				if (!strlen(buffer)) continue;
+
+				strtrim(divider);
+				if (!strlen(divider)) {
+					if (!KeepBlankEntries) continue;
+					divider = " ";
+				}
+
+				if (Put_String(section, buffer, divider) == false) {
+					return(false);
+				}
+			}
+		}
+	} else {
+		while (!end_of_file) {
+			buffer[0] = ' ';
+			char * ptr = strchr(buffer, ']');
+			if (ptr != NULL) *ptr = '\0';
+			strtrim(buffer);
+			INISection * secptr = new INISection(duplicateString(buffer));
+			if (secptr == NULL) {
+				Clear();
+				return(false);
+			}
+
+			while (!end_of_file) {
+				int len = Read_Line(file, buffer, sizeof(buffer), end_of_file);
+				if (buffer[0] == '[' && strchr(buffer, ']') != NULL) break;
+
+				Strip_Comments(buffer);
+				if (len == 0 || buffer[0] == ';' || buffer[0] == '=') continue;
+
+				char * divider = strchr(buffer, '=');
+				if (!divider) continue;
+
+				*divider++ = '\0';
+				strtrim(buffer);
+				if (!strlen(buffer)) continue;
+
+				strtrim(divider);
+				if (!strlen(divider)) {
+					if (!KeepBlankEntries) continue;
+					divider = " ";
+				}
+
+				INIEntry * entryptr = new INIEntry(duplicateString(buffer), duplicateString(divider));
+				if (entryptr == NULL) {
+					::delete secptr;
+					Clear();
+					return(false);
+				}
+
+				if (secptr->EntryIndex.Is_Present(entryptr->Index_ID())) {
+					DuplicateCRCError("INIClass::Load", secptr->Section, buffer);
+					::delete entryptr;
+					continue;
+				}
+
+				secptr->EntryIndex.Add_Index(entryptr->Index_ID(), entryptr);
+				secptr->EntryList.Add_Tail(entryptr);
+			}
+
+			if (secptr->EntryList.Is_Empty()) {
+				::delete secptr;
+			} else {
+				SectionIndex->Add_Index(secptr->Index_ID(), secptr);
+				SectionList->Add_Tail(secptr);
+			}
+		}
+	}
+	return(true);
+}
+
 
 // FUNCTION: BFME2 0x00618240 size=367 name=?Enumerate_Entries@INIClass@@QAEIPBD0II@Z evidence=N:ledger
 

@@ -5,7 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/GameText.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/CommandButton.h"
+#include "Common/AsciiString.h"
 // FUNCTION: BFME2 0x005B2446 size=135 name=?Rva005B2446Describe@@YA?AVUnicodeString@@PAX@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
-// FUNCTION: BFME2 0x005B24CD size=114 name=?Rva005B24CDHeroPowerText@@YAXPAXPBDH@Z evidence=?:placeholder tier=B hypothesis:K
+UnicodeString Rva005B2446Describe(CommandButton *button)
+{
+	if (button == 0)
+		return UnicodeString(L"");
+	AsciiString key("CAH:");
+	key.concat(button->getName());
+	key.concat("_Name");
+	return TheGameText->fetch(key, 0);
+}
 
+// FUNCTION: BFME2 0x005B24CD size=114 name=?Rva005B24CDHeroPowerText@@YAXPAXPBDH@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005B24CDHeroPowerText(CommandButton *button, const char *name, int level)
+{
+	AsciiString key;
+	key.format("APT:%s_%d", name, level + 1);
+	g_bfmeAptWindowManager->bfmeSetText(key, Rva005B2446Describe(button), false);
+}

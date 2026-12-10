@@ -10,13 +10,9 @@
 #include "Common/GameType.h"
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
+#include "upstream/gamespy-sdk/Presence.h"
 
 enum { MAX_BUDDY_CHAT_LEN = 128 };
-
-typedef int GPProfile;
-typedef int GPEnum;
-typedef int GPResult;
-typedef int GPErrorCode;
 
 class BuddyRequest
 {
@@ -86,6 +82,7 @@ public:
 		BUDDYRESPONSE_MESSAGE,
 		BUDDYRESPONSE_REQUEST,
 		BUDDYRESPONSE_STATUS,
+		BUDDYRESPONSE_GAME_INVITE = 7,
 		BUDDYRESPONSE_MAX
 	} buddyResponseType;
 
@@ -126,6 +123,12 @@ public:
 			GPEnum status;
 			char statusString[256];
 		} status;
+
+		struct
+		{
+			Int productID;
+			char location[GP_LOCATION_STRING_LEN];
+		} gameInvite;
 	} arg;
 };
 typedef char BuddyResponseSize[(sizeof(BuddyResponse) == 0x864) ? 1 : -1];
@@ -201,6 +204,12 @@ public:
 	virtual void Thread_Function();
 
 	void waitForThreadReady();
+	void connectCallback(GPConnection *connection, GPConnectResponseArg *arg);
+	void errorCallback(GPConnection *connection, GPErrorArg *arg);
+	void statusCallback(GPConnection *connection, GPRecvBuddyStatusArg *arg);
+	void gameInviteCallback(GPConnection *connection, GPRecvGameInviteArg *arg);
+	void messageCallback(GPConnection *connection, GPRecvBuddyMessageArg *arg);
+	void requestCallback(GPConnection *connection, GPRecvBuddyRequestArg *arg);
 
 	Bool m_isNewAccount;													// +0x50
 	Bool m_isConnecting;													// +0x51

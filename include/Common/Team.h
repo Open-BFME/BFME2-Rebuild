@@ -66,8 +66,8 @@ protected:
 public:
 	virtual Coord3D getLocation() const;		// slot 13, 0x0039D7DB
 	virtual Bool vslot14() const { return false; }	// slot 14, folded 0x0047A699
-	virtual Bool vslot15(Int) { return true; }	// slot 15, folded 0x005CB9FA
-	virtual Int vslot16(Int) { return 0; }		// slot 16, folded 0x005DAA6C
+	virtual Bool vslot15(Player *) { return true; }	// slot 15, folded 0x005CB9FA
+	virtual Int vslot16(Player *) { return 0; }		// slot 16, folded 0x005DAA6C
 
 public:
 	DLINK_ITERATOR<Object> iterate_TeamMemberList() const;	// 0x00263864 (COMDAT)
@@ -132,6 +132,7 @@ public:
 	bool someInsideSomeOutside(PolygonTrigger *, unsigned int);	// 0x0039E50D
 	void rva0039E5B9(Coord3D *);	// 0x0039E5B9
 	void transferUnitsTo(Team *);	// 0x0039E660
+	void transferKindOfUnitsTo(Team *destTeam, const KindOfMaskType &kindOf);
 	bool damageTeamMembers(float);	// 0x0039E76C
 	void moveTeamTo(Coord3D);	// 0x0039E7F2
 	bool hasAnyBuildFacility();	// 0x0039E815
@@ -372,10 +373,12 @@ protected:
 
 public:
 	Script *getGenericScript(Int scriptToRetrieve, AsciiString *nameOut);	// 0x0039EC1E
+	void clear();
 	void setRecruitPosition(const Coord3D *position);	// 0x0039D7A6 (sets +0x324 and copies the position to +0x328)
 	void addUnitInfo(const TCreateUnitsInfo &info);	// 0x003A0D62 (finds the unit line by name and the int at +0x14, adds the counts and the minimum, or appends below MAX_UNIT_TYPES)
 	void removeUnitInfo(const TCreateUnitsInfo &info);	// 0x003A0E08 (role name: the inverse of addUnitInfo on a hit; Zero Hour has none)
 	void addToLists();				// 0x003A2BD4
+	void setControllingPlayer(Player *newController);
 	void rva003A2C0D(Player *owner, const AsciiString &name, Bool isSingleton, Dict *dict);	// 0x003A2C0D re-initialises the prototype for a new owner
 	void increaseAIPriorityForSuccess();		// 0x0039D72D
 	void decreaseAIPriorityForFailure();		// 0x0039D73A

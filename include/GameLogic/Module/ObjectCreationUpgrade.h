@@ -64,6 +64,11 @@ public:
 	// plays the data's death animation as a special model condition on it.
 	void rva004B463C();
 
+	// Runs the data's UpgradeObject creation list on the object, when the data names one (the map spells it a non-virtual update).
+	void createUpgradeObject();
+
+	const ObjectCreationUpgradeModuleData *getObjectCreationUpgradeModuleData() const { return static_cast<const ObjectCreationUpgradeModuleData *>(getModuleData()); }
+
 	UnsignedInt m_createFrame;												// +0x28; the frame the object is created on
 	Bool m_createPending;													// +0x2C
 };

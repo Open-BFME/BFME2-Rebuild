@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
+#include "GameLogic/Module/FlingPassengerSpecialAbilityUpdateModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -28,6 +29,12 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	FlingPassengerSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void triggerAbilityEffect();
+
+	const FlingPassengerSpecialAbilityUpdateModuleData *getFlingPassengerSpecialAbilityUpdateModuleData() const
+	{
+		return static_cast<const FlingPassengerSpecialAbilityUpdateModuleData *>(m_moduleData);
+	}
 
 protected:
 	virtual const char *GetSnapshotName() const;

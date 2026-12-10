@@ -57,6 +57,10 @@ public:
     // 0x006F9410 (the ledger name): merges the state a pseudo display list built for a frame into the live list (the hash is the instance's; the flag
     // says whether the target frame is ahead of the current one).
     void mergeState(AptPseudoDisplayList *pseudo, AptNativeHash *hash, bool ahead);
+    // 0x006F7E00 (the map files it as rva006F7E00 on a placeholder class; `this` is unused): registers a freshly placed instance with the pool by character kind.
+    // Kind 4 joins the pool's first set, a sprite (kind 5) folds its onClipEvent masks into its flag word, joins the input set when one needs the pointer and, when asked,
+    // queues the load and initialize clip events; kind 2 joins the mouse listeners and the input set while the host flag is on.
+    void registerInstance(AptCIH *cih, int queueLoadEvents);
     void rva006F76B0(); // 0x006F76B0 (map name kept); Apt.cpp 0x006CD080 forwards to it
     // 0x006F91F0 (the map name is kept): creates the CIH a pseudo node describes (its name, clip depth, colour pair, matrix and actions through 0x006F8E10) and stamps
     // the node's creation counter into it; 0x006F92D0 runs the character's init actions first, binds the name in the parent's hash and queues the new CIH on the pool;

@@ -1,10 +1,6 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include "GameLogic/ObjectFilter.h"
 #include "GameLogic/ObjectFilterRecord.h"
 #include "GameLogic/Object.h"
@@ -12,7 +8,6 @@
 #include "Common/AsciiString.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
-#include <string.h>
 #include <vector>
 
 extern std::vector<ObjectFilterRecord> TheObjectFilterRecords; // VA 0x00E01E68
@@ -20,9 +15,9 @@ extern std::vector<ObjectFilterRecord> TheObjectFilterRecords; // VA 0x00E01E68
 static const Int INVALID_FILTER_RECORD = -1;
 void releaseObjectFilterRecord(Int *indexHolder);
 Int internObjectFilterRecord(ObjectFilterRecord *entry);
+void resolveObjectFilterRecordNames(ObjectFilterRecord *record);
 Int equalFilterKindMasks(const KindOfMaskType *left, const KindOfMaskType *right);
 Int equalFilterNameLists(const std::vector<AsciiString> *left, const std::vector<AsciiString> *right);
-
 
 ObjectFilter::ObjectFilter()
 {
@@ -45,6 +40,19 @@ ObjectFilter::~ObjectFilter()
 // FUNCTION: BFME2 0x00360C64 size=15 name=?rva00360C64@Rva00360C64@@QAEPAURva00360C64Record@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00360CB0 size=61 name=?Rva00360CB0Release@@YAXPAH@Z evidence=?:placeholder tier=B hypothesis:K
+void releaseObjectFilterRecord(Int *indexHolder)
+{
+    Int index = *indexHolder;
+    if (index != INVALID_FILTER_RECORD)
+    {
+        UnsignedInt count = TheObjectFilterRecords.size();
+        if (static_cast<UnsignedInt>(index) <= count)
+        {
+            --TheObjectFilterRecords[index].m_useCount;
+            *indexHolder = INVALID_FILTER_RECORD;
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x00360CED size=57 name=?isValid@ObjectFilter@@QBE_NXZ evidence=N:ledger tier=B hypothesis:K
 Bool ObjectFilter::isValid() const
@@ -87,6 +95,12 @@ Bool ObjectFilterRecord::equals(const ObjectFilterRecord &other)
 // FUNCTION: BFME2 0x003611EF size=585 name=?rva003611EFResolveNames@ObjectFilter@@SAXPAV1@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00361439 size=55 name=?Rva00361439Resolve@@YAXXZ evidence=?:placeholder tier=A
+void resolveAllObjectFilterRecordNames()
+{
+	Int count = TheObjectFilterRecords.end() - TheObjectFilterRecords.begin();
+	for (Int index = 0; index < count; ++index)
+		resolveObjectFilterRecordNames(&TheObjectFilterRecords[index]);
+}
 
 // FUNCTION: BFME2 0x003614F4 size=54 name=?Rva003614F4Copy@@YAPAVRva0036105B@@PAV1@00Urandom_access_iterator_tag@_STL@@PAH@Z evidence=?:placeholder tier=A
 
@@ -97,6 +111,10 @@ Bool ObjectFilterRecord::equals(const ObjectFilterRecord &other)
 // FUNCTION: BFME2 0x00361675 size=11 name=?rva00361675@Rva00361624@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0036173F size=23 name=?bfmeGoEBL@@YAXXZ evidence=N:ledger tier=A
+void bfmeGoEBL()
+{
+	TheObjectFilterRecords.clear();
+}
 
 // FUNCTION: BFME2 0x00361790 size=135 name=?Rva00361790@@YAHPAVRva00360F55@@@Z evidence=?:placeholder tier=A
 Int internObjectFilterRecord(ObjectFilterRecord *entry)
@@ -116,8 +134,18 @@ Int internObjectFilterRecord(ObjectFilterRecord *entry)
     return static_cast<Int>(TheObjectFilterRecords.size()) - 1;
 }
 
-
 // FUNCTION: BFME2 0x00361817 size=162 name=?isForbidden@ObjectFilter@@QAE_NW4KindOfType@@@Z evidence=N:ledger tier=A
+Bool ObjectFilter::isForbidden(KindOfType kind)
+{
+	if (m_recordIndex >= TheObjectFilterRecords.end() - TheObjectFilterRecords.begin())
+		return true;
+
+	if (m_recordIndex == INVALID_FILTER_RECORD)
+		m_recordIndex = internObjectFilterRecord(&ObjectFilterRecord());
+
+	KindOfMaskType excluded = TheObjectFilterRecords[m_recordIndex].m_excludedKinds;
+	return excluded.test(kind);
+}
 
 // FUNCTION: BFME2 0x003618B9 size=601 name=?testTemplate@ObjectFilter@@QAE_NPBVThingTemplate@@PBVPlayer@@1@Z evidence=N:ledger tier=A
 
@@ -251,7 +279,6 @@ void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *)
 	index = internObjectFilterRecord(&entry);
 }
 
-
 // FUNCTION: BFME2 0x00362087 size=153 name=?initFromStorages@Rva003623E5Member@@QAEXVBfmeFixedStorage0004543D@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00362120 size=114 name=?applyFilter@Rva003623E5Filter@@QAEXVBfmeFixedStorage0004543D@@@Z evidence=?:placeholder tier=A
@@ -265,7 +292,6 @@ Bool ObjectFilter::accepts(Object *obj, Player *player) const
 {
 	if (obj == NULL)
 		return false;
-	return testTemplate(obj->getTemplate(), obj->getControllingPlayer(), player);
+	return const_cast<ObjectFilter *>(this)->testTemplate(obj->getTemplate(), obj->getControllingPlayer(), player);
 }
-
 

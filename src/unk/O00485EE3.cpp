@@ -27,6 +27,10 @@ static const FieldParse s_damageFilteredCreateObjectDieModuleDataFieldParse[] =
 	{ 0, 0, 0, 0 }
 };
 // FUNCTION: BFME2 0x00485EC3 size=32 name=??1DamageFilteredCreateObjectDie@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+DamageFilteredCreateObjectDie::~DamageFilteredCreateObjectDie()
+{
+}
+
 // FUNCTION: BFME2 0x00485EE3 size=6 name=?name@DamageFilteredCreateObjectDie@@QBEPBDXZ evidence=N:ledger
 const char *DamageFilteredCreateObjectDie::name() const
 {
@@ -34,6 +38,10 @@ const char *DamageFilteredCreateObjectDie::name() const
 }
 
 // FUNCTION: BFME2 0x00485EF6 size=7 name=?onHealing@DamageFilteredCreateObjectDie@@UAEXPAX@Z evidence=N:ledger
+void DamageFilteredCreateObjectDie::onHealing(DamageInfo *damageInfo)
+{
+	m_unk0x18 = 0;
+}
 
 // FUNCTION: BFME2 0x00485EFD size=69 name=?getModuleNameKey@DamageFilteredCreateObjectDie@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType DamageFilteredCreateObjectDie::getModuleNameKey() const

@@ -116,6 +116,7 @@ public:
 	void Copy(const HAnimComboDataClass *src);						// 0x00196220
 	void Clear();										// 0x001962B0
 	void Set_Pivot_Map(PivotMapClass *map);							// 0x00196310
+	void Set_HAnim(HAnimClass *motion);
 
 	HAnimClass *HAnim;									// +0x00
 	float Frame;										// +0x04
@@ -153,4 +154,14 @@ protected:
 	DynamicVectorClass<HAnimComboDataClass *> HAnimComboData;
 };
 
+#endif
+
+#ifndef BFME2_ANIMATIONASSET_DECL
+#define BFME2_ANIMATIONASSET_DECL
+class AnimationAsset
+{
+public:
+	static bool HasAnim(const char *name);		// 0x0014CE16
+	static HAnimClass *GetAnim(const char *name);	// 0x0014CF5F
+};
 #endif

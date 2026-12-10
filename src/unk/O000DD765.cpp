@@ -6,3 +6,9 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x000DD765 size=177 name=?Rotate_Vector@Matrix3D@@SAXABV1@ABVVector3@@PAV2@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+
+#include "WWMath/Matrix3D.h"
+
+typedef void (*RotateVectorFn)(const Matrix3D &, const Vector3 &, Vector3 *);
+
+RotateVectorFn Matrix3D_Rotate_Vector_Entry = &Matrix3D::Rotate_Vector;

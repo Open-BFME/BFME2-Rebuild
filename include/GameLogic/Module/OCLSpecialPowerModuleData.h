@@ -48,6 +48,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 	virtual ~OCLSpecialPowerModuleData();
+	static void parseUpgradeOCL(INI *ini, OCLSpecialPowerModuleData *data, _STL::vector<OCLUpgradeEntry> *store, const OCLUpgradeEntry *userData);	// 0x004C381C (map: placeholder INI::Rva004C381C_ParseUpgradeOCL)
 	static void parseUpgradeName(INI *ini, void *instance, void *store, const void *userData);	// 0x004C3859 (map: placeholder INI::Rva004C3859_ParseUpgradeName)
 
 	_STL::vector<OCLUpgradeEntry> m_upgradeOCL;            // +0x7C UpgradeOCL (INI::Rva004C381C_ParseUpgradeOCL); findOCL 0x004C31A8 reads begin +0x7C, end +0x80

@@ -24,6 +24,9 @@
 #include "WW3D2/RenderInfoClass.h"
 #include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/statistics.h"
+#include "WW3D2/CameraClass.h"
+#include "WW3D2/FXShaderRenderer.h"
+#include <mmsystem.h>
 
 // The render window handle (the data ledger's g_WW3D_Hwnd, 0x009EC408).
 void *g_WW3D_Hwnd = 0;	// .bss 0x009EC408, this unit (data_rows C: only WW3D code reads it)
@@ -62,6 +65,7 @@ StaticSortListClass *WW3D::CurrentStaticSortLists = 0;						// 0x00DEC3F4
 bool WW3D::SnapshotActivated = false;										// 0x00DEC3FD
 bool WW3D::IsColoringEnabled = false;										// 0x00DEC405
 int WW3D::TextureReductionFactor = 0;										// 0x00DEC40C
+bool WW3D::Lite = false;												// 0x00DEC411
 
 // FUNCTION: BFME2 0x00116E10 size=10 name=?Activate_Snapshot@WW3D@@SAX_N@Z evidence=N:ledger tier=B hypothesis:Z
 void WW3D::Activate_Snapshot(bool b)
@@ -363,14 +367,82 @@ void DXWrapper::Set_Ambient(const Vector3 &color)
 
 
 // FUNCTION: BFME2 0x00118040 size=158 name=?Init@WW3D@@SA_NPAXPAD_N@Z evidence=N:ledger tier=B hypothesis:K
+bool WW3D::Init(void *hwnd, char *defaultpal, bool lite)
+{
+	g_WW3D_Hwnd = hwnd;
+	Lite = lite;
+
+	// Initialize d3d, this also enumerates the available devices and resolutions.
+	if (!DXWrapper::Init(g_WW3D_Hwnd, lite)) {
+		return false;
+	}
+
+	timeBeginPeriod(1);
+
+	// Initialize the default static sort lists.
+	DefaultStaticSortLists = new DefaultStaticSortListClass();
+	Reset_Current_Static_Sort_Lists_To_Default();
+
+	if (!lite) {
+		IsInitted = true;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x001180E0 size=134 name=?Shutdown@WW3D@@SA_NXZ evidence=N:ledger tier=B hypothesis:K
+bool WW3D::Shutdown(void)
+{
+	if (IsCapturing) {
+		Stop_Movie_Capture();
+	}
+
+	// Restore the previous timer resolution.
+	timeEndPeriod(1);
+
+	if (!Lite) {
+		DX8DeviceLock lock;
+		DXWrapper::Shutdown();
+	}
+
+	// Clear the default static sort lists.
+	::delete DefaultStaticSortLists;
+
+	IsInitted = false;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00118170 size=294 name=?Begin_Render@WW3D@@SA_N_N0ABVVector3@@M@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001182A0 size=399 name=?Rva001182A0@@YA_NPAXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00118430 size=156 name=?Render@WW3D@@SA_NAAVRenderObjClass@@AAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:Z
+bool WW3D::Render(RenderObjClass &obj, RenderInfoClass &rinfo)
+{
+	if (!IsInitted) {
+		return true;
+	}
+
+	rinfo.Camera.On_Frame_Update();
+	rinfo.Camera.Apply();
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_FILLMODE, D3DFILL_SOLID);
+
+	if (rinfo.light_environment) {
+		DXWrapper::Set_Light_Environment(rinfo.light_environment);
+	}
+
+	TheDX8MeshRenderer->Set_Camera(&rinfo.Camera);
+	obj.Render(rinfo);
+
+	TheDX8MeshRenderer->Flush();
+	TheFXShaderRenderer->Flush();
+	Render_And_Clear_Static_Sort_Lists(rinfo);
+	SortingRendererClass::Flush();
+	TheDX8MeshRenderer->Clear_Pending_Delete_Lists();
+
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x001184D0 size=95 name=?Normalize_Coordinates@WW3D@@SAXHHAAM0@Z evidence=N:ledger tier=B hypothesis:Z
 void WW3D::Normalize_Coordinates(int x, int y, float &fx, float &fy)

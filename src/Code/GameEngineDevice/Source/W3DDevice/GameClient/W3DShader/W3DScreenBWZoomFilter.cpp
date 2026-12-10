@@ -6,9 +6,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes
+// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "GameClient/W3DShaderManager.h"
+#include "WW3D2/dxwrapper.h"
+#include "WW3D2/ShaderClass.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include <d3d9.h>
+
 // FUNCTION: BFME2 0x000FB9D4 size=59 name=?init@ScreenBWFilter@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000FBA0F size=17 name=?rva000FBA0F@Rva000FBA0F@@QAE_NPA_NH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ScreenBWFilter::preRender(Bool &skipRender, CustomScenePassModes &scenePassMode)
+{
+	skipRender = false;
+	W3DShaderManager::startRenderToTexture();
+	return true;
+}
 
 // FUNCTION: BFME2 0x000FBA20 size=42 name=?init@ScreenBWFilterDOT3@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
 
@@ -27,6 +40,13 @@
 // FUNCTION: BFME2 0x000FC8B4 size=79 name=?reset@Rva000FC63DFilter@@MAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000FC903 size=25 name=?bfmeDropDF@BfmeThingDF@@QAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+Int ScreenBWFilter::shutdown(void)
+{
+	if (m_pixelShader)
+		m_pixelShader->Release();
+	m_pixelShader = NULL;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x000FC91C size=42 name=?init@Rva000FCF54Filter@@UAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -37,14 +57,79 @@
 // FUNCTION: BFME2 0x000FD257 size=590 name=?set@Rva000FCF54Filter@@MAEHW4FilterModes@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000FD4B3 size=27 name=?rva000FD4B3@Rva000FD4B3@@QAEHXZ evidence=?:placeholder tier=B hypothesis:Z
+Int ScreenMotionBlurFilter::init(void)
+{
+	if (!W3DShaderManager::canRenderToTexture())
+		return FALSE;
+	W3DFilters[FT_VIEW_MOTION_BLUR_FILTER] = this;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x000FD4CE size=19 name=?preRender@ScreenMotionBlurFilter@@UAE_NAA_NAAW4CustomScenePassModes@@@Z evidence=N:ledger tier=B hypothesis:Z
+Bool ScreenMotionBlurFilter::preRender(Bool &skipRender, CustomScenePassModes &scenePassMode)
+{
+	skipRender = m_skipRender;
+	W3DShaderManager::startRenderToTexture();
+	return true;
+}
 
 // FUNCTION: BFME2 0x000FD4E1 size=112 name=?setup@ScreenMotionBlurFilter@@UAE_NW4FilterModes@@@Z evidence=N:ledger tier=B hypothesis:Z
+Bool ScreenMotionBlurFilter::setup(FilterModes mode)
+{
+	m_additive = false;
+	if (mode == FM_VIEW_MB_IN_AND_OUT_SATURATE || mode == FM_VIEW_MB_IN_SATURATE || mode == FM_VIEW_MB_OUT_SATURATE) {
+		m_additive = true;
+	}
+
+	m_doZoomTo = false;
+	if (mode == FM_VIEW_MB_IN_AND_OUT_SATURATE || mode == FM_VIEW_MB_IN_AND_OUT_ALPHA) {
+		m_doZoomTo = true;
+	}
+	if (mode >= FM_VIEW_MB_PAN_ALPHA) {
+		m_panFactor = (Int)mode - FM_VIEW_MB_PAN_ALPHA;
+		if (m_panFactor < 1)
+			m_panFactor = DEFAULT_PAN_FACTOR;
+	}
+	m_skipRender = false;
+	if (mode != FM_VIEW_MB_END_PAN_ALPHA)
+		m_maxCount = 0;
+	m_decrement = false;
+	m_skipRender = false;
+	switch (mode) {
+		case FM_VIEW_MB_OUT_SATURATE:
+		case FM_VIEW_MB_OUT_ALPHA:
+			m_maxCount = MAX_COUNT;
+			m_decrement = TRUE;
+			break;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x000FD551 size=57 name=?reset@Rva000FBA4ASecondary@@UAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void ScreenMotionBlurFilter::reset(void)
+{
+	DXWrapper::Set_Texture(0, 0);
+	DXWrapper::Invalidate_Cached_Render_States();
+}
 
 // FUNCTION: BFME2 0x000FD5B7 size=1386 name=?postRender@ScreenMotionBlurFilter@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000FDB21 size=438 name=?set@ScreenMotionBlurFilter@@UAEHW4FilterModes@@@Z evidence=N:ledger tier=B hypothesis:Z
+Int ScreenMotionBlurFilter::set(FilterModes mode)
+{
+	if (mode > FM_NULL_MODE) {
+		VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+		DXWrapper::Set_Material_Inline(material);
+		if (material)
+			material->Release_Ref();
+		DXWrapper::Set_Shader_Inline(ShaderClass::_PresetOpaqueShader);
+		DXWrapper::Set_Texture(0, TextureBaseClass());
+		DXWrapper::Set_Texture(1, TextureBaseClass());
+		DXWrapper::Apply_Render_State_Changes();
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZWRITEENABLE, FALSE);
+		DXWrapper::Apply_Render_State_Changes();
+	}
+	return TRUE;
+}
 

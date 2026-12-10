@@ -25,11 +25,22 @@
 #define BFME2_SCIENCEPURCHASEPOINTTRACKER_H
 
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "Common/Science.h"
 
 class ExperienceScalarTable;
 class RankInfo;
+class Xfer;
+
+// What the tracker reads its faction name and intrinsic purchase points from (role name).
+struct SciencePurchasePointSource
+{
+	AsciiString m_factionName;		// +0x00
+	Int m_intrinsicPoints;			// +0x04
+	Int m_unk0x08;					// +0x08
+	Int m_unk0x0C;					// +0x0C
+};
 
 class SciencePurchasePointTracker
 {
@@ -46,9 +57,13 @@ public:
 	Int getSciencePurchasePoints() const { return m_sciencePurchasePoints; }
 	Real getSkillPoints() const { return m_skillPoints; }
 	Int getRankLevel() const { return m_rankLevel; }
+	void xfer(Xfer *xfer);						// 0x00380499
+	void refreshRankLimits();					// 0x0038020D: refills +0x20 and +0x24 from the current rank's tables
+	Int getRankLevelForSciencePoints(Int points);	// 0x00380459: the lowest rank whose cumulative grants reach points, or 0
+	AsciiString *getFactionName();			// 0x00380200: the source's name, or the shared empty string
 	Int getRankLevelLimit();	// 0x003802DF (the map spells it ?getRankLevelLimit@SciencePurchasePointTracker@@QAEHXZ, non-const; ScriptConditions 0x003E4519 compares the rank level with it)
 
-	void *m_unk0x04;							// +0x04 resetRank takes the intrinsic points from its +4
+	SciencePurchasePointSource *m_source;		// +0x04 resetRank takes the intrinsic points from it
 	ExperienceScalarTable *m_skillPointsScalarTable;	// +0x08 found by name in the ctor
 	Real m_skillPoints;							// +0x0C
 	Real m_skillPointsModifier;					// +0x10 (the ctor's constant)

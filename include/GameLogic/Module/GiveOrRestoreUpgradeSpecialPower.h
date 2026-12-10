@@ -14,6 +14,7 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "Common/AsciiString.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
 
 class Thing;
@@ -38,7 +39,7 @@ protected:
 
 public:
 	Bool m_unk0x88;                                // +0x88; constructor store
-	Int m_unk0x8C;                                 // +0x8C; constructor store
+	AsciiString m_unk0x8C;                         // +0x8C; the destructor releases it
 protected:
 	virtual void loadPostProcess() { SpecialAbilityUpdate::loadPostProcess(); }	// retail slot 1 0x00483CEF: a jmp to SpecialAbilityUpdate's
 };

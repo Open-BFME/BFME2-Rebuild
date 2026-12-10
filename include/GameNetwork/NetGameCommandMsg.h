@@ -29,6 +29,7 @@ public:
 
 	void addArgument(GameMessageArgumentDataType type, GameMessageArgumentType argument);
 	GameMessage *constructGameMessage();
+	void setGameMessageType(GameMessage::Type type);
 
 	UnsignedInt m_unk0x1C;								// +0x1C
 	UnsignedInt m_unk0x20;								// +0x20

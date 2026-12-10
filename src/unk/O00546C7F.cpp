@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "Common/NameKeyGenerator.h"
+#include "Draft/GarrisonObjectGroupOrder.h"
+
+static StaticNameKey s_garrisonObjectGroupOrderKey("GarrisonObjectGroupOrder");
+
 // FUNCTION: BFME2 0x00546C26 size=49 name=??0GarrisonObjectGroupOrder@@QAE@PAVRva0036E346@@H@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x00546C57 size=40 name=??0GarrisonObjectGroupOrder@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x00546C7F size=46 name=??0GarrisonObjectGroupOrder@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
@@ -14,10 +19,18 @@
 // FUNCTION: BFME2 0x00546CB8 size=55 name=?rva00546CB8@GarrisonObjectGroupOrder@@UAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00546CEF size=10 name=?getClassKey@GarrisonObjectGroupOrder@@UAE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+NameKeyType GarrisonObjectGroupOrder::getClassKey()
+{
+	return s_garrisonObjectGroupOrderKey.key();
+}
 
 // FUNCTION: BFME2 0x00546D15 size=65 name=?xfer@GarrisonObjectGroupOrder@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00546D56 size=38 name=?getClassName@GarrisonObjectGroupOrder@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
+const char *GarrisonObjectGroupOrder::getClassName()
+{
+	return TheNameKeyGenerator->keyToName(s_garrisonObjectGroupOrderKey.key()).str();
+}
 
 // FUNCTION: BFME2 0x00546D7C size=41 name=?rva00546D7C@GarrisonObjectGroupOrder@@UAEPAVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 

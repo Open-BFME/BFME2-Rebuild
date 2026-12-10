@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/Rva00362EC7.h"
+#include "Common/Radar.h"
 
 class Thing;
 class ModuleData;
@@ -35,12 +36,12 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	Int m_unk0xC;                                  // +0xC; constructor store
+	RadarMarkerHandle m_marker;                    // +0xC; constructor store
 public:
 	virtual void clientUpdate();	// override: ClientUpdateModule (Rva00362EC7) slot 12 (0x004C9CF7)
 };
 // SIZE 0x10
 typedef char RadarMarkerClientUpdate_size[(sizeof(RadarMarkerClientUpdate) == 0x10) ? 1 : -1];
-typedef char RadarMarkerClientUpdate_off_m_unk0xC[(offsetof(RadarMarkerClientUpdate, m_unk0xC) == 0xC) ? 1 : -1];
+typedef char RadarMarkerClientUpdate_off_m_marker[(offsetof(RadarMarkerClientUpdate, m_marker) == 0xC) ? 1 : -1];
 
 #endif

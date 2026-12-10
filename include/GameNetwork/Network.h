@@ -25,14 +25,16 @@
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
 #include "Common/SubsystemInterface.h"
+#include "GameNetwork/BfmeNetAddress.h"
 
 class ConnectionManager;
 class CreateAHeroData;
 class NetDestroyPlayerCommandMsg;
-struct NetLocalAddress
+// The address the network binds to: the staging rooms hand it their BfmeNetAddress (8 bytes, the port word followed by two
+// padding bytes).
+struct NetLocalAddress : BfmeNetAddress
 {
-	UnsignedInt m_ip;											// +0
-	UnsignedInt m_port;											// +4
+	NetLocalAddress(const BfmeNetAddress &address) : BfmeNetAddress(address) {}
 };
 
 class NetworkInterface : public SubsystemInterface
@@ -160,8 +162,8 @@ public:
 	virtual void vslot108(Int slot, Int frame, const UnicodeString &text);     // slot 0x108, 0x0025DEDD: forwards to ConnectionManager 0x004D0E93
 
 	void ProcessDestroyPlayerCommand(NetDestroyPlayerCommandMsg *msg);		// 0x0025E539
-	void rva0025E5F4();													// 0x0025E5F4 (relays frame commands to TheCommandList)
-	void rva0025E75F();													// 0x0025E75F (reads local messages from TheCommandList)
+	void RelayCommandsToCommandList();							// 0x0025E5F4 (puts the next frame's commands on TheCommandList)
+	void GetCommandsFromCommandList();							// 0x0025E75F (hands TheCommandList's messages to the connection manager)
 
 	ConnectionManager *m_conMgr;								// +0x0C
 	Int m_state;												// +0x10 (0 idle, 1 running, 2 and 3 set by the quit path)

@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "Common/NameKeyGenerator.h"
+#include "Draft/AttackObjectGroupOrder.h"
+
+static StaticNameKey s_attackObjectGroupOrderKey("AttackObjectGroupOrder");
+
 // FUNCTION: BFME2 0x00546ECE size=53 name=??0AttackObjectGroupOrder@@QAE@PAVRva0036E346@@H@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x00546F03 size=44 name=??0AttackObjectGroupOrder@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x00546F2F size=50 name=??0AttackObjectGroupOrder@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
@@ -14,10 +19,18 @@
 // FUNCTION: BFME2 0x00546F6C size=55 name=?rva00546F6C@AttackObjectGroupOrder@@UAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00546FA3 size=10 name=?getClassKey@AttackObjectGroupOrder@@UAE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+NameKeyType AttackObjectGroupOrder::getClassKey()
+{
+	return s_attackObjectGroupOrderKey.key();
+}
 
 // FUNCTION: BFME2 0x00546FC9 size=79 name=?xfer@AttackObjectGroupOrder@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00547018 size=38 name=?getClassName@AttackObjectGroupOrder@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
+const char *AttackObjectGroupOrder::getClassName()
+{
+	return TheNameKeyGenerator->keyToName(s_attackObjectGroupOrderKey.key()).str();
+}
 
 // FUNCTION: BFME2 0x0054703E size=50 name=?Rva0054703E@AttackObjectGroupOrder@@UAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

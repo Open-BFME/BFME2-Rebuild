@@ -1,4 +1,4 @@
-// cl: /O2 /G6 /MD /D_CRTIMP=
+// cl: /O2 /G6
 // cl-arch: x87
 #include "Apt/AptValueVector.h"
 #include "Apt/AptStringObject.h"
@@ -18,6 +18,7 @@ extern bool g_bAptGCDestroying; // VA 0x00E180EC (AptGC.cpp): set while the swee
 #include "Apt/AptDate.h"
 #include "Apt/AptNativeFunction.h"
 #include "Apt/AptError.h"
+#include "Apt/AptRenderingContext.h"
 #include <stdio.h>
 #include <math.h>
 extern AptNativeHash *g_pAptRootHash;             // VA 0x00E180E4 (Apt.cpp): the global object's hash
@@ -26,7 +27,22 @@ extern AptNativeHash *g_pAptRootHash;             // VA 0x00E180E4 (Apt.cpp): th
 extern AptValue *gpUndefinedValue; // VA 0x00E18078
 extern AptValue *gpNoneValue;      // VA 0x00E180DC: the singleton of the None type (built by _constructBuiltInObjects 0x006DE8E0 through the constructor 0x006DE390)
 extern AptValue *gpGlobalGlobalObject; // VA 0x00E18650: the one AptGlobal
-extern "C" double Rva006CD070Atof(const char *text);
+extern AptValue *g_shutdownAtE18360; // VA 0x00E18360
+extern AptValue *g_shutdownAtE18070; // VA 0x00E18070
+extern AptValue *g_shutdownAtE180B8; // VA 0x00E180B8
+extern AptValue *g_shutdownAtE18068; // VA 0x00E18068
+extern AptValue *g_shutdownAtE180BC; // VA 0x00E180BC
+extern AptValue *g_shutdownAtE180AC; // VA 0x00E180AC
+extern AptValue *g_shutdownAtE180A8; // VA 0x00E180A8
+extern AptValue *g_shutdownAtE18080; // VA 0x00E18080
+extern AptValue *g_shutdownAtE18084; // VA 0x00E18084
+extern AptValue *g_shutdownAtE180B4; // VA 0x00E180B4
+extern AptValue *g_shutdownAtE18074; // VA 0x00E18074
+extern AptValue *g_shutdownAtE1806C; // VA 0x00E1806C
+extern AptValue *g_shutdownAtE180E8; // VA 0x00E180E8
+extern AptValue *g_aptRegisterClassFunction; // VA 0x00E18064 (AptObject.cpp)
+extern AptRenderingContext *g_pAptRenderingContext; // VA 0x00E180C0 (Apt.cpp)
+double Rva006CD070Atof(const char *text);
 int Rva006CD220Get();
 
 // The assert expansion every AptValue.inl body writes out (see Apt/Assert.h).
@@ -398,6 +414,60 @@ bool AptValue::isStage() const
 
 
 // FUNCTION: BFME2 0x006DC7C0 size=501 name=?AptValueShutdown@@YAXH@Z evidence=N:ledger tier=B hypothesis:K
+void AptValueShutdown(int)
+{
+    if (g_pAptRootHash) {
+        g_pAptRootHash->DestroyGCPointers();
+        delete g_pAptRootHash;
+        g_pAptRootHash = 0;
+    }
+    g_shutdownAtE18360->DestroyGCPointers();
+    g_shutdownAtE18360->Release();
+    g_shutdownAtE18360 = 0;
+    gpGlobalGlobalObject->DestroyGCPointers();
+    gpGlobalGlobalObject->Release();
+    gpGlobalGlobalObject = 0;
+    g_shutdownAtE18070->DestroyGCPointers();
+    g_shutdownAtE18070->Release();
+    g_shutdownAtE18070 = 0;
+    g_shutdownAtE180B8->DestroyGCPointers();
+    g_shutdownAtE180B8->Release();
+    g_shutdownAtE180B8 = 0;
+    g_shutdownAtE18068->DestroyGCPointers();
+    g_shutdownAtE18068->Release();
+    g_shutdownAtE18068 = 0;
+    g_shutdownAtE180BC->DestroyGCPointers();
+    g_shutdownAtE180BC->Release();
+    g_shutdownAtE180BC = 0;
+    g_shutdownAtE180AC->DestroyGCPointers();
+    g_shutdownAtE180AC->Release();
+    g_shutdownAtE180AC = 0;
+    g_pDogmaPoolManager->freeBlock(g_pAptRenderingContext, 0x3C0);
+    g_shutdownAtE180A8->DestroyGCPointers();
+    g_shutdownAtE180A8->Release();
+    g_shutdownAtE180A8 = 0;
+    g_shutdownAtE18080->DestroyGCPointers();
+    g_shutdownAtE18080->Release();
+    g_shutdownAtE18080 = 0;
+    g_shutdownAtE18084->DestroyGCPointers();
+    g_shutdownAtE18084->Release();
+    g_shutdownAtE18084 = 0;
+    g_shutdownAtE180B4->DestroyGCPointers();
+    g_shutdownAtE180B4->Release();
+    g_shutdownAtE180B4 = 0;
+    g_shutdownAtE18074->DestroyGCPointers();
+    g_shutdownAtE18074->Release();
+    g_shutdownAtE18074 = 0;
+    g_shutdownAtE1806C->DestroyGCPointers();
+    g_shutdownAtE1806C->Release();
+    g_shutdownAtE1806C = 0;
+    g_shutdownAtE180E8->DestroyGCPointers();
+    g_shutdownAtE180E8->Release();
+    g_shutdownAtE180E8 = 0;
+    g_aptRegisterClassFunction->DestroyGCPointers();
+    g_aptRegisterClassFunction->Release();
+    g_aptRegisterClassFunction = 0;
+}
 
 // FUNCTION: BFME2 0x006DC9C0 size=22 name=?Rva00898D60Invoke@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 void aptValueForceDeleteSingletons()
@@ -1107,6 +1177,14 @@ bool AptPrototype::objectMemberSet(AptValue *const self, const EAStringC *const 
 }
 
 // FUNCTION: BFME2 0x006DE400 size=114 name=?rva006DE400@Rva006DE400Native@@QAE_NPAXPAVEAStringC@@PAVAptValue@@@Z evidence=?:placeholder tier=A
+extern void (__cdecl *g_pfnSetExtern)(const char *name, const char *value);
+bool __stdcall externObjectMemberSet(AptValue *self, const EAStringC *name, AptValue *value)
+{
+    EAStringC text;
+    value->toString(text);
+    g_pfnSetExtern(name->c_str(), text.c_str());
+    return true;
+}
 
 // FUNCTION: BFME2 0x006DE870 size=111 name=?rva006DE870@AptValue@@QBEXPAD@Z evidence=?:placeholder tier=A
 void AptValue::rva006DE870(char *buffer) const

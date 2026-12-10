@@ -22,6 +22,7 @@ class ObjectRecoveryHelper : public ObjectHelper
 {
 public:
 	ObjectRecoveryHelper(Thing *thing, const ModuleData *moduleData);
+	virtual ~ObjectRecoveryHelper();							// 0x004DF836
 	virtual NameKeyType getModuleNameKey() const;				// slot 4, 0x0028CA4D
 	virtual UpdateSleepTime update();
 

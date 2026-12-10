@@ -10,10 +10,10 @@
 // MilitaryCaptionSpeed +0x28, twenty-two FontDesc entries from +0x2C (stride 0xC, each parsed
 // by parseFontDesc 0x0037691C) and ResolutionFontAdjustment at +0x134. FontDesc's constructor
 // 0x00376900 stores the string "Arial"-style default name, size 12 and bold false; its
-// assignment 0x002216DD copies the string, the size and the bold byte. +0x1C is a second
-// string-sized slot the constructor clears and +0x138 the LocalFontFile list head (parsed
-// by 0x001EAD69); both stay untyped. Names are Zero Hour's (donor) where the INI token
-// agrees with them, the INI token otherwise.
+// assignment 0x002216DD copies the string, the size and the bold byte. +0x1C is the
+// unicode font file name the constructor clears and +0x138 the LocalFontFile list (each
+// entry a file name and its installed path). Names are Zero Hour's (donor) where the INI
+// token agrees with them, the INI token otherwise.
 #pragma once
 #ifndef BFME2_GLOBALLANGUAGE_H
 #define BFME2_GLOBALLANGUAGE_H
@@ -21,6 +21,7 @@
 #include <stddef.h>
 #include "Common/SubsystemInterface.h"
 #include "Common/AsciiString.h"
+#include <list>
 
 class INI;
 struct FieldParse;
@@ -35,6 +36,15 @@ struct FontDesc
 	bool bold;									// +0x08
 };
 // SIZE 0x0C
+
+// One LocalFontFile entry: the file named in the INI and, once installed, the
+// path the font resource was added from.
+struct LocalFontFile
+{
+	AsciiString fileName;						// +0x00
+	AsciiString installedPath;					// +0x04
+};
+// SIZE 0x08
 
 class GlobalLanguage : public SubsystemInterface
 {
@@ -54,7 +64,7 @@ public:
 	AsciiString m_thousandSeparator;			// +0x10
 	AsciiString m_timeMinuteToSecondSeparator;	// +0x14
 	AsciiString m_unicodeFontName;				// +0x18
-	unsigned char m_unk0x1C[0x4];
+	AsciiString m_unicodeFontFileName;			// +0x1C
 	AsciiString m_audioLanguage;				// +0x20
 	bool m_useHardWordWrap;						// +0x24
 	unsigned char m_pad25[3];
@@ -82,7 +92,7 @@ public:
 	FontDesc m_helpBoxShortcutFont;				// +0x11C
 	FontDesc m_helpBoxDescriptionFont;			// +0x128
 	float m_resolutionFontAdjustment;			// +0x134
-	unsigned char m_unk0x138[0x4];
+	std::list<LocalFontFile> m_localFonts;		// +0x138
 };
 // SIZE 0x13C
 

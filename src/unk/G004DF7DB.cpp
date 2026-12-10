@@ -8,6 +8,9 @@
 #include "GameLogic/Module/ObjectRepulsorHelper.h"
 // FUNCTION: BFME2 0x004DF7DB size=64 name=?rva004DF7DB@Rva004DF7DB@@QAEXW4UpdateSleepTime@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004DF836 size=25 name=??1ObjectRecoveryHelper@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ObjectRecoveryHelper::~ObjectRecoveryHelper()
+{
+}
 // FUNCTION: BFME2 0x004DF84F size=20 name=?update@ObjectRecoveryHelper@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 UpdateSleepTime ObjectRecoveryHelper::update()
 {
@@ -15,6 +18,9 @@ UpdateSleepTime ObjectRecoveryHelper::update()
 	return UPDATE_SLEEP_FOREVER;
 }
 // FUNCTION: BFME2 0x004DF863 size=25 name=??1ObjectRepulsorHelper@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ObjectRepulsorHelper::~ObjectRepulsorHelper()
+{
+}
 // FUNCTION: BFME2 0x004DF897 size=18 name=?update@ObjectRepulsorHelper@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 UpdateSleepTime ObjectRepulsorHelper::update()
 {

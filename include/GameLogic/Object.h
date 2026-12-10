@@ -29,6 +29,7 @@
 #include "Common/GameType.h"
 #include "Common/Thing.h"
 #include "Common/Snapshot.h"
+#include "shroudmanager/PartitionData.h"
 #include "shroudmanager/ShroudObjectClient.h"
 #include "partitionmanager/PartitionClient.h"
 #include "collisionmanager/CollisionClient.h"
@@ -50,6 +51,7 @@ class Xfer;
 class UpgradeTemplate;
 class ObjectGuardingHelper;
 class SpecialPowerModuleInterface;
+class UnpauseSpecialPowerUpgrade;
 enum SpecialPowerType;
 enum ObjectScriptStatusBit;
 class ObjectStatusMask;
@@ -76,24 +78,15 @@ class FiringTracker;
 class Coord2D;
 class ProductionUpdateInterface;
 class Module;
-// The shroud manager's per-object data (WorldBuilder's ShroudManager::Data;
-// the map spells it PartitionData). Only the call Object makes is declared.
-enum ObjectShroudStatus;
-enum CellShroudStatus;
-class PartitionData
-{
-public:
-	void makeDirty();						// 0x0073A0F0
-	void friend_updateCellsTouched();		// 0x0073B250 (Object::updateShroudNow 0x0028C11A)
-	ObjectShroudStatus getShroudedStatus(Int playerIndex);	// 0x0073A6D0
-};
 class ObjectSMCHelper;
 class FoundationAIUpdateInterface;
+class WallHubBehaviorInterface;
 class BloodthirstyUpdateInterface;
 class Player;
 class CommandButton;
 class PolygonTrigger;
 class Team;
+class Dict;
 class UpdateModule;
 class Weapon;
 class AttributeModifierPoolUpdate;
@@ -117,6 +110,35 @@ enum WeaponSetType;
 enum ArmorSetType;
 enum ObjectStatusTypes;
 enum WeaponSlotType;
+
+// Condition bit index into Object's weapon bonus mask; names match TheWeaponBonusNames in Weapon.h.
+enum WeaponBonusConditionType
+{
+	WEAPONBONUSCONDITION_GARRISONED = 0,
+	WEAPONBONUSCONDITION_HORDE,
+	WEAPONBONUSCONDITION_CONTINUOUS_FIRE_MEAN,
+	WEAPONBONUSCONDITION_CONTINUOUS_FIRE_FAST,
+	WEAPONBONUSCONDITION_NATIONALISM,
+	WEAPONBONUSCONDITION_PLAYER_UPGRADE,
+	WEAPONBONUSCONDITION_DRONE_SPOTTING,
+	WEAPONBONUSCONDITION_DEMORALIZED_OBSOLETE,
+	WEAPONBONUSCONDITION_ENTHUSIASTIC,
+	WEAPONBONUSCONDITION_VETERAN,
+	WEAPONBONUSCONDITION_ELITE,
+	WEAPONBONUSCONDITION_HERO,
+	WEAPONBONUSCONDITION_BATTLEPLAN_BOMBARDMENT,
+	WEAPONBONUSCONDITION_BATTLEPLAN_HOLDTHELINE,
+	WEAPONBONUSCONDITION_BATTLEPLAN_SEARCHANDDESTROY,
+	WEAPONBONUSCONDITION_SUBLIMINAL,
+	WEAPONBONUSCONDITION_SOLO_HUMAN_EASY,
+	WEAPONBONUSCONDITION_SOLO_HUMAN_NORMAL,
+	WEAPONBONUSCONDITION_SOLO_HUMAN_HARD,
+	WEAPONBONUSCONDITION_SOLO_AI_EASY,
+	WEAPONBONUSCONDITION_SOLO_AI_NORMAL,
+	WEAPONBONUSCONDITION_SOLO_AI_HARD,
+
+	WEAPONBONUSCONDITION_COUNT
+};
 
 class Object : public Thing, public Snapshot, public ShroudObjectClient,
 	public PartitionClient, public CollisionClient
@@ -183,8 +205,11 @@ public:
     BehaviorModule *rva0028F2C4(int key) const;	// 0x0028F2C4 (Object.cpp); ActivateModuleSpecialPower::SetWakeState looks up a module by key
     void rva0028C2DD(Coord3D *) const;
     void rva0029660C(const Coord3D *,int);
+    void restoreOriginalTeam();	// 0x0029A0A6
+    void rva0029A12B();
     void rva0028DA28();
     void onReducedToRubble();	// 0x00298E6A: what the structure-rubble helper 0x004BDA67 tail-jumps to
+    void rva00294759(Int level);	// moves the experience tracker to the level, then the horde along with it
     void rva0028DAB9();	// 0x0028DAB9 (ActiveBody structure-rubble helper 0x004BDA67, template CommandPointBonus > 0)
     const AsciiString *rva00290E67() const;		// 0x00290E67 (?rva00290E67@Object@@QBEPBVAsciiString@@XZ: the object's command-set name; CommandButtonHuntUpdate::xfer 0x004953EE)
     void rva0028CDEB(const Rva00346BC0 &,bool);		// 0x0028CDEB: the mangled name's mask type is Rva00346BC0 (was spelled ObjectStatusMask here, which mangles differently)
@@ -195,8 +220,12 @@ public:
 	Bool hasSpecialPower(SpecialPowerType type) const;	// 0x0028D8EB (Zero Hour's name): the bit test 0x001E4426 on m_specialPowerBits (+0x3A4); ScriptConditions 0x003E73E7, 0x003E9062 call it
 	SpecialPowerCompletionDie *findSpecialPowerCompletionDie() const;	// 0x0028BE2B
     SpecialPowerModuleInterface *findSpecialPowerModuleInterface(SpecialPowerType) const;
+    void goDownOnCorpse(Object *corpse);	// uses the object's special power 0x8B at the corpse's position
     Real GetRelativeAngle(const Coord3D *) const;
+    Real GetRelativeAngle(const Object *other) const;	// 0x0028F8A3: toward the other object's position
     void rva0028D412(const Matrix3D *);
+    void rva0028D680();	// after the drawable's rva00270FAC (GameLogic::rva0023D68E)
+    void rva0028B31A(PolygonTrigger *trigger);	// forgets the trigger in its entered/exited trigger list (GameLogic::onPolygonTriggerDeleted)
     Real rva002C97E8(const Coord3D *, const Coord3D *) const;
 	// Weapon.cpp rows over 0x002C97E8 / 0x002636F6: from this object's position to a point
 	// (0x002C9846), and from a point to another object (0x002C9856).
@@ -217,6 +246,7 @@ public:
 	// to the helper 0x002636F6 and returns its Real.
 	Real rva00263763(const void *other) const;
 	Real getDistanceSquaredToObject(const Object *other) const;	// 0x0044E6B8 (this+0x38, other and other+0x38 go to the geometry-aware distance 0x0028ED19; SpecialAbilityUpdate::isWithinStartAbilityRange 0x0044F28E)
+	char rva00294815();	// the object's crusher level; PorcupineFormationBodyModule's body query compares it with CrusherLevelResisted
 	Object *getCurrentVictim() const;	// 0x0028ACA0: m_ai's current victim (AIUpdateInterface::getCurrentVictim 0x00268D71) when m_ai slot 111 (+0x1BC) answers true, else NULL; map row ?rva0028ACA0@Object@@QBEPAV1@XZ (?:placeholder)
 	// 0x0028DCC4 (map placeholder name): registers the object with the
 	// partition and collision managers (the counterpart of 0x0028BAC0).
@@ -228,6 +258,7 @@ public:
 	// (the counterpart of 0x0028DCC4); DozerAIUpdate::makePhantomStructureInert 0x00489DE3 calls it
 	// when +0x454 is set.
 	void rva0028BAC0();
+	void rva0028FC18();	// the map's name; ScriptActions::doCreateObject calls it once the new object is placed
 	ObjectID getID() const { return m_id; }
 	ObjectID getProducerID() const { return m_producerID; }
 	Team *getTeam() { return m_team; }
@@ -245,6 +276,7 @@ public:
 	void addSkillPointsForDamage(const Object *victim, Real damage);
 	const WeaponSetFlags &getWeaponSetFlags() const;	// 0x0028B7AE `lea eax,[ecx+0x370]; ret` (map: placeholder ?get@Rva0028B7AELeaGetter)
 	void setTeam(Team *team);				// 0x00298AE4 (TaintSpecialPower::addObject 0x004C4940 calls it)
+	void rva00298AAD(Team *team);				// 0x00298AAD (TemporarilyDefectUpdate::defectNow 0x004CC795 hands it the defector's team)
 	void friend_bindToDrawable(Drawable *draw);				// 0x0029080C (GameLogic::bindObjectAndDrawable 0x0023CD4A, sendObjectDestroyed 0x0023CD67)
 	Relationship getRelationship(const Object *that) const;
 	Bool hasUpgrade(const UpgradeTemplate *) const;
@@ -252,8 +284,10 @@ public:
 	void friend_adjustPowerForPlayer(Bool incoming);	// 0x0028D99A (Player::becomingTeamMember 0x002AD4EC calls it; Zero Hour's name)
 	void topple(const Coord3D *toppleDirection, Real toppleSpeed, UnsignedInt options);	// 0x0028CF37 (Zero Hour's)
 	Int getLastVictimID() const;	// 0x0028AF86 (the map spells the result int: ?getLastVictimID@Object@@QBEHXZ)
+	Int getFiringTrackerLastFrame() const;	// 0x0028AF76: the firing tracker's +0x44 frame, 0 without a tracker
 	void onCapture(Player *oldOwner, Player *newOwner);	// 0x002966A0 (Zero Hour's)
 	void updateUpgradeModules();	// 0x00292EEA (Player::onUpgradeCompleted 0x002AD93A calls it for every member; Zero Hour's name)
+	void rva00293003(const UpgradeTemplate *upgrade);	// 0x00293003 (CastleUpgrade::upgradeImplementation calls it on the keep)
 	void giveUpgrade(const UpgradeTemplate *upgrade);	// 0x00293077 (GrantUpgradeCreate::onBuildComplete 0x004B9093 calls it)
 	Bool affectedByUpgrade(const UpgradeTemplate *upgrade) const;	// 0x002940B9 (Team::rva0039E8FF 0x0039E8FF calls it on every member without a horde interface; Zero Hour's name)
 	Bool isProducedByHorde();	// 0x002931BA (role name; the map row ?rva002931BA@Object@@QAE_NXZ is a placeholder on Object: the object was spawned by a horde, Team::getTeamAsAIGroup 0x003A0F62 skips such members)
@@ -277,6 +311,7 @@ public:
 	Bool didEnter(PolygonTrigger *trigger);		// 0x0028D718
 	Bool didExit(PolygonTrigger *trigger);		// 0x0028D757
 	Real rva002972B1(Real range);			// 0x002972B1 the threat a unit poses within range
+	void AddCreateAHeroSpecialPowerUpgrade(UnpauseSpecialPowerUpgrade *upgrade);	// records the upgrade module's tag once
 	// 0x0006F039 (COMDAT in W3DScene.cpp, 17 link referrers): the masked one-bit test of the model
 	// conditions (`and eax,[esi+edx*4+0x10C]; neg; sbb`). Out of line in retail; the map's name
 	// is a rename of the ledger's isKindOf spelling.
@@ -289,21 +324,27 @@ public:
 	// Walkers over the behavior modules (+0x244) through BehaviorModuleInterface slots.
 	void rva0028AB4E() const;							// 0x0028AB4E: each create interface's slot 2
 	void rva0028B72A() const;							// 0x0028B72A: each behavior's slot 44
+	void setBehaviorsCurseFraction(Real fraction);		// each behavior's slot 43
 	ProductionUpdateInterface *getProductionUpdateInterface();	// 0x0028BC94 (map: placeholder): the first slot-28 answer
 	// 0x0028BC58 optionally checks the answer through ProductionUpdateInterface slot 30.
 	ProductionUpdateInterface *getProductionUpdateInterface(Bool checkProductionState);
 	FoundationAIUpdateInterface *rva0028BCF4() const;							// 0x0028BCF4: the first slot-38 answer
 	void *rva0028BD17() const;							// 0x0028BD17: the first slot-32 answer
 	void *rva0028BD3A() const;							// 0x0028BD3A: the first slot-33 answer
+	WallHubBehaviorInterface *getWallHubInterface(UnsignedInt options);	// the wall hub registered under these Options; options 0 takes the first
 	Bool isSlaved() const;								// 0x0028C4ED (map: placeholder): any slaved-update interface
 	void setWeaponSetFlag(WeaponSetType);
 	// (WeaponSetSpecialAbilityUpdate 0x0049251D, HeroModeSpecialAbilityUpdate 0x00492231/0x0049226C, TeleportSpecialAbilityUpdate 0x00492DAB):
 	void clearWeaponSetFlag(WeaponSetType);	// 0x00290A10
+	void setWeaponSetFlags(const WeaponSetFlags &flags);
+	void clearWeaponSetFlags(const WeaponSetFlags &flags);
 	Bool hasWeaponTemplateSetFor(WeaponSetType flag) const;	// 0x0029091E: builds a one-bit WeaponSetFlags and returns findWeaponTemplateSet(mask) != 0
 	void setBusyUntilFrame(Int frame);	// 0x002900E0: setStatus(0x4A, true), stores the frame at +0x42C
+	void setNoCollisionsUntilFrame(Int frame);
 	void setArmorSetFlag(ArmorSetType);			// 0x0028B78A: forwards to the body (slot 12)
 	void makeDirty();							// 0x0028BB44: the shroud data at +0x4C4
 	// Map placeholder names; bodies in Object.cpp say what they touch.
+	ObjectID getLastDamageSourceID() const;	// 0x0028B85B: the source of the body's last damage, or INVALID_ID
 	void rva0028AE9B(Int value);				// 0x0028AE9B: the drawable's +0x360
 	void setReceivingDifficultyBonus(Bool receive);	// 0x0028B238: +0x43C, then the controller
 	Bool isInside(PolygonTrigger *trigger);	// 0x0028B411
@@ -366,6 +407,7 @@ public:
 	void reloadAllAmmo(Bool now);				// 0x0028ADC2: the weapon set at +0x330
 	Bool hasAnyWeapon() const;					// 0x0028ADE0
 	Bool testStatus(ObjectStatusTypes bit) const;
+	Bool rva0028B7C8() const;	// 0x0028B7C8: 1 when rva0028AC7D() is above the global threshold (DeflectSpecialPower::update 0x004C55FC)
 	Bool testBit(Int bit) const;	// 0x0028D891 (map ?testBit@Object@@QBE_NH@Z; ScriptConditions::evaluateUnitHasToggledWeapon 0x003E89A9 calls it with 0x18, 0x19, 0x1A)
 	void setStatus(ObjectStatusTypes bit, Bool set);
 	void setScriptStatus(ObjectScriptStatusBit bit, Bool set);	// 0x00292969 (ScriptActions 0x003C058A, 0x003C05DE, 0x003BBD39, 0x003BBD61)
@@ -376,6 +418,7 @@ public:
 	void addSkillPointsForDamage(Object *victim, Real ratio);	// 0x0028B749 (forwards to the controlling player)
 	void notifyDamageDealt(DamageInfo *damageInfo, Object *victim) const;	// 0x0028B1D4
 	void clearStatus(ObjectStatusTypes bit);
+	void Get2DCenterVectorTo(Coord3D *direction, const Coord3D *position) const;
 	Coord3D *getPlanarDirectionTo(Coord3D *direction, const Object *other) const;	// ?getPlanarDirectionTo@Object@@QBEPAUCoord3D@@PAU2@PBV1@@Z
 	// Inline: the out-of-line copy 0x0023D394 (`add ecx,0x1C8; jmp
 	// BitFlags<11>::any 0x0023C58B`) has no callers, and SpecialPowerModule's
@@ -413,14 +456,18 @@ public:
 	Bool testWeaponBonusCondition(Int bit) const { return ((m_weaponBonusCondition >> bit) & 1) != 0; }	// retail tests the shifted form (PropagandaTowerBehavior 0x00481A9E)
 	void setWeaponBonusCondition(Int bit) { m_weaponBonusCondition |= (1u << bit); }
 	void clearWeaponBonusCondition(Int bit) { m_weaponBonusCondition &= ~(1u << bit); }
+	void setWeaponBonusCondition(WeaponBonusConditionType condition);
+	void clearWeaponBonusCondition(WeaponBonusConditionType condition);
     bool rva00298893();
     // 0x001E42F2 and 0x001E431E pass the complete 19-word mask to 0x0028CFB2.
     void clearModelConditionFlags(const ModelConditionFlags &flags);
     void setModelConditionFlags(const ModelConditionFlags &flags);
     HordeContainInterface *getHordeContainInterface() { ContainModuleInterface *contain=m_contain; return contain ? contain->getHordeContainInterface() : 0; }
 	Bool isUsingAirborneLocomotor() const;
+	void updateObjValuesFromMapProperties(Dict *properties);	// Bridge's constructor applies the map object's properties
 	void initObject();									// 0x002934E7 (ThingFactory::newObject runs it last)
 	Real getMajorRadius() const { return m_geometryInfo.getMajorRadius(); }	// 0xB8
+	void setConstructionPercent(Real percent) { m_constructionPercent = percent; }
 	Real getConstructionPercent() const { return m_constructionPercent; }	// +0x280; ControlBar::updateConstructionTextDisplay 0x0053E3E6 reads it through the accessor (a float return is moved in xmm0)
 	GeometryInfo *getGeometryInfo() { return &m_geometryInfo; }		// 0x0A8
 	const GeometryInfo *getGeometryInfo() const { return &m_geometryInfo; }
@@ -487,6 +534,7 @@ public:
 	void kill(DamageType damageType, DeathType deathType);
 	void forceEmotion(Int index, Real value, Int flag);	// 0x0028ECA8 (map: ?forceEmotion@Object@@QAEXHMH@Z; the script emotion actions call it)
 	void setEmotion(Int index, void *p);			// 0x0028EC48: the outermost container's emotion tracker
+	void clearEmotionFlag(Int index);				// 0x0028EC88: the outermost container's emotion tracker
 	void setDisabledCounted(DisabledType type);			// 0x00292EB3: counted setDisabled (+0x1F8 per type)
 	void startDefectionTimer(UnsignedInt timeToDetect);		// 0x0028BFF9: undetected defector while the timer runs
 	void rva0028C0F2(UnsignedInt milliseconds);		// 0x0028C0F2: +0x448 = now + the time in logic frames
@@ -494,11 +542,13 @@ public:
 	Bool isImmuneToShockwave(Bool checkShip) const;			// 0x0028DB0F: ShockwaveResistance >= 100 (ships excepted when asked)
 	Bool clearDisabledCounted(DisabledType type);			// 0x00292ED0: counted clearDisabled
 	void attemptDamage(DamageInfo *damageInfo);
+	const SpecialPowerTemplate *GetCreateAHeroSpecialPower(UnsignedInt index);	// the special power of the recorded create-a-hero upgrade module, NULL past the end
 	HordeContainInterface *rva0029439D();
 	Bool rva002943B2(const Player *player);					// 0x002943B2
 	void teleportTo(const Coord3D *pos, Bool flag);			// 0x0029660C
 	void restoreObjectToWorldInternal();						// 0x00291C20
 	void restoreObjectToWorld(const Coord3D *pos);			// 0x0029766B
+	void restoreObjectToWorld(const Matrix3D *transform);
 	HordeContainInterface *rva0028C197() const;				// 0x0028C197
 	Bool rva0028AFBB() const;								// 0x0028AFBB
 	Bool rva0028C149(int attrKind, float *value, int flag);	// 0x0028C149
@@ -510,11 +560,14 @@ public:
 	// PropagandaTowerBehavior::effectLogic 0x00481A9E calls it on the target.
 	Bool hasAnyDamageWeapon() const;
 	Real rva0028B842() const;	// 0x0028B842 (Locomotor::getMaxSpeed 0x001E46E1: the crew-powered speed factor)
+	void notifySpawnerOfDeath(DamageInfo *damageInfo);	// the producer's spawn behaviour (or its horde contain) hears of this object's death
 	Bool rva00293926(KindOfType kind);	// 0x00293926 (Locomotor 0x001E468F)
 	void rva0028FCD9(Int state, Int side);	// 0x0028FCD9 (ActiveBody slots 36 0x004BDC03 and 23 0x004BDB37)
 	Bool isVisibleToPlayer(void *player, Int flag);	// 0x00294471 (EmotionTrackerUpdate::TauntPointFilter::Allow 0x004B0FEB)
 	Bool rva0028F44C(const Object *source) const;	// 0x0028F44C (Armor::adjustDamage 0x001D90A1: the source flanks this object)
 	Real getLocomotorSpeed() const;	// 0x0028AC7D (StealthUpdate::rva00373F59 0x00373F59)
+	signed char getCrushableLevel() const;	// 0x0028CE7B (ToppleUpdate::onCollide compares it with the other object's crusher level)
+	char getCrusherLevel();	// 0x00294815 (ToppleUpdate::onCollide)
 	void replaceModelConditionFlags(const Int *flags, Bool forceDrawableUpdate);	// 0x0028CFF5 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	void forceRefreshSubObjectUpgradeStatus() const;	// 0x0028B3D7 (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	// (ActiveBody::setCorrectDamageState 0x004BE8BD, loadPostProcess 0x004BF40F):
@@ -525,11 +578,15 @@ public:
 	void onRemovedFrom(Object *container);
 	// 0x0028ADD5: true when the object has no ammunition left.
 	Bool isOutOfAmmo() const;
+	void defect(Object *other, Bool flag);	// 0x00298979
+	void defectToObject(Object *other);	// 0x00462457: defect(other, false)
 	void defect(Team *newTeam, UnsignedInt detectionTime);	// 0x00298C76 (CaveContain 0x00466848 changeTeamOnAllConnectedCaves)
 	Int getTransportSlotCount();	// 0x0028FBBE (ControlBar::populateInvDataCallback 0x0053B98C)
+	Int takeFiringTrackerUnk0x38();	// 0x0028AF97: the firing tracker's takeUnk0x38, or 0 without a tracker
 	// 0x0028C1CC: true while the current weapon is not ready and, when it is, while
 	// the firing tracker's last frame (+0x240 -> +0x44) is recent.
 	Bool rva0028C1CC() const;
+	Int queryAISlot90() const;	// 0x0028B38D: the AI's slot 90 answer, 0 without an AI
 	void updateShroudNow();									// 0x0028C11A
 	Bool isLocallyControlled() const;						// 0x0028B07A
 	Drawable *getDrawable() const;							// 0x005508E2: reads +0x84 (an ICF fold; the map spells the shared body BuildListInfo::getDesiredGatherers); callers call it out of line
@@ -540,13 +597,16 @@ public:
 	void removeAttributeModifierFromPool(const AsciiString &name);	// 0x0028EB42
 	void setCommandSetStringOverride(const AsciiString &name);	// 0x0029336F: the command-set override the upgrade applies
 	Bool hasCommandButton(const CommandButton *button);	// 0x002922D9: whether the button is one of this object's own (its special power's module, then the command set named by rva00290E67); map row ?rva002922D9@Object@@QAE_NPBVCommandButton@@@Z (?:placeholder)
+	Bool hasCommandOfType22();	// 0x00391994: whether any button of the object's command set has command type 22; BuildAssistant::sellObject gates on it
 	void doCommandButton(const CommandButton *button, Int arg, Bool flag);	// 0x00296749
+	Int rva00294ADD(const CommandButton *button);	// the CanMakeType answer for one of this object's command buttons
 	void doCommandButtonAtPosition(const CommandButton *button, const Coord3D *pos, Int arg, Int flag);	// 0x00297149
 	void rva00297000(const CommandButton *button, Object *obj, Int arg, Int flag);	// 0x00297000
 	void clearAndSetModelConditionFlagsForHorde(const int *clear, const int *set);
 	void setWeaponSetFlagForHorde(WeaponSetType flag);	// sets the flag on the horde leader and on every member of its horde
 	void clearWeaponSetFlagForHorde(WeaponSetType flag);	// clears it the same way
 	void rva0028CFB2(const int *clear, const int *set);
+	void rva0028CFB2(const ModelConditionFlags &clear, const ModelConditionFlags &set);	// the same call with Zero Hour's typed flag sets
 	void rva0028AE6D();
 	// Ends every disabled type whose timer has run out, and clears the model condition the first type sets.
 	void checkDisabledStatus();
@@ -569,9 +629,11 @@ public:
 	const ExperienceTracker *getExperienceTracker() const { return m_experienceTracker; }
 	UpdateModule *findUpdateModule(NameKeyType key) const { return (UpdateModule *)findModule(key); }
 	const Weapon *getCurrentWeapon(WeaponSlotType *slot = 0) const;	// 0x0028AEBD
+	void rva0028CDB6();	// 0x0028CDB6 (the map's name; HordeMeleeAmoeba::AttackUnit calls it)
 	void setFiringConditionForCurrentWeapon();	// 0x0028FC8F
 	void fireCurrentWeapon(const Coord3D *pos);	// 0x00291916 (fires the current weapon at pos; AIRampageState helper 0x0034BE57)
-	Bool isMobile() const;						// 0x002907A1 (AIUpdateInterface::privateFacePosition 0x00267D65, privateTightenToPosition 0x00267DAD)
+	Bool isMoving() const;						// the locomotor speed is above the movement threshold
+	Bool isMobile() const;					// 0x002907A1 (AIUpdateInterface::privateFacePosition 0x00267D65, privateTightenToPosition 0x00267DAD)
 	Weapon *getWeaponInWeaponSlot(WeaponSlotType slot) const { return m_weaponSet.getWeaponInSlot(slot); }
 	Real getVisionRange() const;
 	void setVisionRange(Real range);
@@ -581,10 +643,14 @@ public:
 	DamageModule *findDamageModule(NameKeyType key) const;
 	void setNextPosition(const Coord3D &pos);
 	void setNextPosition(const Coord3D *pos) { m_hasNextPosition=true; m_nextPosition=*pos; }
+	const Coord3D *rva001E434A() const { return m_hasNextPosition ? &m_nextPosition : getPosition(); }	// the next path position while one is set, else the position
 	// Rowed methods with unrecovered names.
 	void rva00293105();										// 0x00293105
+	Bool rva0023D39F() const;								// 0x0023D39F
+	Bool rva0023D3A7() const;								// 0x0023D3A7
 	void rva0023D3AF(void *arg);								// 0x0023D3AF
 	void rva00346C53(ObjectStatusTypes bit, Bool set);			// 0x00346C53
+	void rva0037710C(ObjectStatusTypes bit);			// 0x0037710C: rva00346C53(bit, false)
 	void rva00294C1A(Object *victim, Bool flag, Real amount);	// 0x00294C1A
 	void setModelConditionStateForHorde(ModelConditionFlagType flag);
 	void clearModelConditionStateForHorde(ModelConditionFlagType flag);
@@ -594,6 +660,8 @@ public:
 	void replaceModelConditionFlagsForHorde(const int *flags, Bool forceDrawableUpdate);
 	Bool rva0028C264(Int *out, Int value);					// 0x0028C264
 	Object *rva002931F5(Bool checkProducer);					// 0x002931F5
+	void rva0029130C(Int value);
+	Real rva00375AE7(const Object *other) const;		// 0x00375AE7: Get3DCenterDistanceSquared to the other object's position
 	Real rva002615E3(const Coord3D *pos);				// 0x002615E3 (map: placeholder owner Rva000CBA20): squared distance in x and y from the position (+0x38) to pos
 	CanAttackResult getAbleToUseWeaponAgainstTarget(AbleToAttackType t, const Object *victim, const Coord3D *pos, CommandSourceType cmdSource) const;	// 0x0028AF2B
 	UnsignedByte rva0028F326(UnsignedInt arg, Real range);	// 0x0028F326 (map: placeholder owner Rva0028F326Owner; ecx is the object); StealthUpdate setWakeupIfInRange 0x00373DBE calls it
@@ -639,8 +707,8 @@ public:
 	const _STL::vector<GeometryInfo> *m_additionalGeometry;	// 0x108 indexed by getAdditionalGeometryInfo 0x00290EAB (0x5C elements)
 	ModelConditionFlags m_modelConditions;			// 0x10C, 0x4C bytes
 	Matrix3D m_158;									// 0x158
-	int m_188;										// 0x188
-	unsigned char m_18c[0x0C];						// 0x18C
+	int m_188;       										// 0x188
+	Vector3 m_18c;							// 0x18C
 	Coord3D m_nextPosition; // 0x198, PhysicsBehavior next path position
 	Bool m_1a4;										// 0x1A4
 	Bool m_1a5;										// 0x1A5
@@ -758,7 +826,7 @@ public:
 	int m_498;										// 0x498
 	int m_49c;										// 0x49C
 	int m_4a0;										// 0x4A0
-	void *m_4a4[3];								// 0x4A4 _STL::vector<int>
+	_STL::vector<NameKeyType> m_createAHeroSpecialPowerUpgradeKeys;	// 0x4A4 the module tags of the object's create-a-hero special power upgrades
 	Bool m_isPhantomStructureInert;	// 0x4B0 DozerAIUpdate sets this when making a phantom structure inert and clears it when reactivating it.
 	_STL::vector<StealthUpdate *> m_stealthUpdates;	// 0x4B4 rva0028F4BC 0x0028F4BC walks [+0x4B4, +0x4B8) and calls StealthUpdate::hasRequiredUpgrades 0x00373EC6 on each non-null element
 	unsigned int m_4c0;								// 0x4C0

@@ -6,24 +6,62 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z, hypothesis:padding
 #include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionManagerImpl.h"
+#include "Common/Xfer.h"
 
 // FUNCTION: BFME2 0x006252F0 size=8 name=?rva006252F0@Rva006252F0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void PartitionManager::update()
+{
+	m_impl->handle();
+}
 
 // FUNCTION: BFME2 0x00625300 size=8 name=?rva00625300@PartitionManager@@QAEXPBURegion3D@@@Z evidence=?:placeholder tier=B hypothesis:name:Z
+void PartitionManager::defineExtent(const Region3D *extent)
+{
+	m_impl->setExtent(extent);
+}
 
 // FUNCTION: BFME2 0x00625310 size=8 name=?rva00625310@PartitionManager@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void PartitionManager::setTreeDepth(UnsignedInt depth)
+{
+	m_impl->SetTreeDepth(depth);
+}
 
 // FUNCTION: BFME2 0x00625320 size=8 name=?rva00625320@PartitionManager@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void PartitionManager::registerObject(Object *object)
+{
+	m_impl->registerObject(object);
+}
 
 // FUNCTION: BFME2 0x00625330 size=8 name=?rva00625330@PartitionManager@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void PartitionManager::unregisterObject(Object *object)
+{
+	m_impl->unregisterObject(object);
+}
 
 // FUNCTION: BFME2 0x00625340 size=30 name=?rva00625340@PartitionManager@@QAEPAVObject@@PBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Object *PartitionManager::getClosestObject(const Coord3D *pos, float maxDist, int distanceType)
+{
+	return m_impl->getClosestObject(pos, maxDist, 0, distanceType, 0);
+}
 
 // FUNCTION: BFME2 0x00625360 size=33 name=?getClosestObject@PartitionManager@@QAEPAVObject@@PBVCoord3D@@MHPAVRva000421C8@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Object *PartitionManager::getClosestObject(const Coord3D *pos, float maxDist, int distanceType, PartitionFilter *filter)
+{
+	return m_impl->getClosestObject(pos, maxDist, 0, distanceType, filter);
+}
 
 // FUNCTION: BFME2 0x00625390 size=33 name=?bfmeGo009F26D0@BfmeC1050@@QAEXHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+Object *PartitionManager::getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType)
+{
+	return m_impl->getClosestObject(pos, maxDist, range, distanceType, 0);
+}
 
 // FUNCTION: BFME2 0x006253C0 size=36 name=?bfmeGo1050C@BfmeC1050@@QAEXHHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+Object *PartitionManager::getClosestObject(const Coord3D *pos, const PartitionDistanceRange *range, float maxDist, int distanceType, PartitionFilter *filter)
+{
+	return m_impl->getClosestObject(pos, maxDist, range, distanceType, filter);
+}
 
 // FUNCTION: BFME2 0x006254A0 size=6 name=?name@Rva006254A0Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *PartitionManager::GetSnapshotName() const
@@ -32,10 +70,25 @@ const char *PartitionManager::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x00625530 size=46 name=?bfmeDescribe@Gen_00881040@@QAEXPAVBfmeFlagTarget@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void PartitionManager::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	m_impl->xfer(xfer);
+}
 
 // FUNCTION: BFME2 0x00625560 size=67 name=?init@Open2Store880FC0@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x006255D0 size=54 name=?rva006255D0@PartitionManager@@QAE?AUBfmeWideResult@@PBVCoord3D@@MHH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+ObjectIterator PartitionManager::rva006255D0(const Coord3D *pos, float maxDist, int distanceType, int order)
+{
+	return m_impl->getObjectsInRange(pos, maxDist, 0, distanceType, 0, order);
+}
 
 // FUNCTION: BFME2 0x00625610 size=57 name=?iterateObjectsInRange@PartitionManager@@QAE?AUBfmeWideResult@@PBVCoord3D@@MHPAVRva000421C8@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+ObjectIterator PartitionManager::iterateObjectsInRange(const Coord3D *pos, float maxDist, int distanceType,
+	PartitionFilter *filter, int order)
+{
+	return m_impl->getObjectsInRange(pos, maxDist, 0, distanceType, filter, order);
+}
 

@@ -1,4 +1,4 @@
-// cl: /O1 /Oi /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /Oi /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -29,7 +29,6 @@
 #include "Common/RandomValue.h"
 #include "GameLogic/PartitionManager.h"
 #include "Common/Coord2D.h"
-#include "Common/ThingTemplate.h"
 Bool PointInsideArea2D(const Coord3D *point, const Coord3D *polygon, Int count);	// 0x0025F86D
 #include "Common/Radar.h"
 #include "Common/AudioEventRTS.h"

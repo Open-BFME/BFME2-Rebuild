@@ -14,15 +14,40 @@
 #include "GameLogic/LivingWorldRegionManager.h"
 #include "GameLogic/LivingWorldRegion.h"
 #include "GameLogic/LivingWorldArmy.h"
+#include "GameLogic/SpawnArmy.h"
 #include "GameLogic/GameLogic.h"
+#include "Common/MultiplayerSettings.h"
+#include "Common/GlobalData.h"
 #include <algorithm>
 
 // The campaign logic singleton (its symbol is ?TheLivingWorldLogic@@3PAVLivingWorldLogic@@A).
 extern LivingWorldLogic *TheLivingWorldLogic;
 // FUNCTION: BFME2 0x002E074E size=22 name=?rva002E074E@LivingWorldPlayer@@QAEXPAVSpawnArmy@@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void LivingWorldPlayer::OnUnitQueued(SpawnArmy *army)
+{
+	m_queuedUnitCost += army->rva004E1755();
+}
+
 // FUNCTION: BFME2 0x002E0764 size=27 name=?OnUnitDequeued@LivingWorldPlayer@@QAEXPAVSpawnArmy@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+void LivingWorldPlayer::OnUnitDequeued(SpawnArmy *army)
+{
+	m_queuedUnitCost -= army->rva004E1755();
+	if (m_queuedUnitCost < 0)
+		m_queuedUnitCost = 0;
+}
+
 // FUNCTION: BFME2 0x002E07AC size=13 name=?add@Rva002E07AC@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void LivingWorldPlayer::addCommandPointBonus(int amount)
+{
+	m_commandPointBonus += amount;
+}
+
 // FUNCTION: BFME2 0x002E07B9 size=13 name=?add@Rva002E07B9@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void LivingWorldPlayer::addCommandPointCap(int amount)
+{
+	m_commandPointCap += amount;
+}
+
 // FUNCTION: BFME2 0x002E07C6 size=6 name=?GetSnapshotName@Rva002E2AAE@@UBEPBDXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E07CC size=34 name=?loadPostProcess@Rva002E2AAE@@UAEXXZ evidence=?:placeholder
@@ -72,18 +97,55 @@ bool LivingWorldPlayer::rva002E0B30()
 }
 
 // FUNCTION: BFME2 0x002E0B76 size=74 name=?rva002E0B76@LivingWorldPlayer@@QAE_NPAVRva00318C32Ret@@@Z evidence=?:placeholder
+bool LivingWorldPlayer::hasArmyInRegion(LivingWorldRegion *region)
+{
+	for (unsigned int i = 0; i < m_armies.size(); ++i)
+		if (m_armies[i]->getRegion() == region)
+			return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E0BC0 size=43 name=?rva002E0BC0@Rva002E071E@@QAEHH@Z evidence=?:placeholder
+int LivingWorldPlayer::rva002E0BC0(int playerID)
+{
+	LivingWorldPlayer *other = TheLivingWorldLogic->findPlayer(playerID, 0);
+	return other != 0 ? rva002E071E(other) : 0;
+}
 
 // FUNCTION: BFME2 0x002E0BEB size=64 name=?rva002E0BEB@Rva002E0BEB@@QAEXPAX@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0C2B size=61 name=?rva002E0C2B@Rva002E0C2B@@QAEHXZ evidence=?:placeholder
+int LivingWorldPlayer::rva002E0C2B()
+{
+	const int level = m_moneyLevel;
+	const int limit = -100 - (int)(TheWritableGlobalData->m_resourceMultiplierLimit * 100.0f);
+	return _STL::min(limit, level);
+}
 
 // FUNCTION: BFME2 0x002E0C68 size=68 name=?rva002E0C68@Rva002E0C68@@QAEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getArmyCommandPoints()
+{
+	int total = 0;
+	for (unsigned int i = 0; i < m_armies.size(); ++i)
+		total += m_armies[i]->rva00318FBE();
+	return total;
+}
 
 // FUNCTION: BFME2 0x002E0CAC size=40 name=?rva002E0CAC@Rva002E0CD4@@QBEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getCommandPoints() const
+{
+	const int points = m_template->m_commandPointBase + m_commandPointBonus;
+	const int maximum = m_template->m_commandPointMax;
+	return _STL::min(maximum, points);
+}
 
 // FUNCTION: BFME2 0x002E0CD4 size=46 name=?get@Rva002E0CD4@@QBEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getCommandPointCap() const
+{
+	const int cap = m_template->m_commandPointCapBase + m_commandPointCap + m_commandPointCapBonus;
+	const int maximum = m_template->m_commandPointCapMax;
+	return _STL::min(maximum, cap);
+}
 
 // FUNCTION: BFME2 0x002E0D02 size=100 name=?CountOwnedUnits@@YAHPAURva002E0D02Arg@@@Z evidence=N:ledger
 
@@ -94,8 +156,29 @@ bool LivingWorldPlayer::rva002E0B30()
 // FUNCTION: BFME2 0x002E0E9D size=90 name=?Rva002E0E9DAdjustHeap@@YAXPAPAXHHPAX1@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E0F81 size=16 name=?rva002E0F81@Rva002E0C68@@QAEHXZ evidence=?:placeholder
+int LivingWorldPlayer::getUsedCommandPoints()
+{
+	const int queued = m_queuedUnitCost;
+	return queued + getArmyCommandPoints();
+}
 
 // FUNCTION: BFME2 0x002E0F91 size=112 name=?SetColorIndex@LivingWorldPlayer@@QAEXH@Z evidence=N:ledger
+void LivingWorldPlayer::SetColorIndex(int index)
+{
+	if (m_colorIndex == index)
+		return;
+	if (TheMultiplayerSettings != 0 && index >= 0 && index < TheMultiplayerSettings->getNumColors())
+	{
+		m_colorIndex = index;
+		MultiplayerColorDefinition *color = TheMultiplayerSettings->getColor(index);
+		if (color != 0)
+		{
+			m_mapColor = color->m_livingWorldColor;
+			m_color = color->m_rgbColor;
+			m_bannerColor = color->m_livingWorldBannerColor;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002E1001 size=69 name=?GetNumRegionsOwned@LivingWorldPlayer@@QAEHXZ evidence=N:ledger
 int LivingWorldPlayer::GetNumRegionsOwned()
@@ -235,6 +318,19 @@ int LivingWorldPlayer::rva002E199E(const ThingTemplate *unitTemplate)
 // FUNCTION: BFME2 0x002E21D1 size=84 name=?rva002E21D1@Rva002E21D1@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x002E2225 size=96 name=?RemoveRevivalUnit@LivingWorldPlayer@@QAEXH@Z evidence=N:ledger
+void LivingWorldPlayer::RemoveRevivalUnit(int id)
+{
+	if (id == 0)
+		return;
+	for (unsigned int i = 0; i < m_revivalUnits.size(); ++i)
+	{
+		if (m_revivalUnits[i].m_id == id)
+		{
+			m_revivalUnits.erase(m_revivalUnits.begin() + i);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002E2285 size=102 name=?rva002E2285@Rva002E2285@@QAEXPAHABVRva0020E449@@@Z evidence=?:placeholder
 

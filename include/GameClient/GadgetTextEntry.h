@@ -14,6 +14,7 @@ class AsciiString;
 class UnicodeString;
 class GameFont;
 class Image;
+class DisplayString;
 
 // The validation flags the script parser sets for a text entry (GadgetTextEntrySetValidationFlags 0x0032060D
 // writes the same word): the order of the NUMERICALONLY, ALPHANUMERICALONLY and ASCIIONLY keys in a window block.
@@ -24,22 +25,32 @@ enum
 	GADGET_ENTRY_ALPHANUMERICAL_ONLY = 0x40
 };
 
-// The text entry's user data (GameWindow::winGetUserData): the validation flags, the maximum length, the secret text
-// flag and the cursor and the anchor of the selection are established; the rest is not recovered.
-struct GadgetTextEntryData
+// The text entry's user data and the script parser's template.
+struct _EntryData
 {
-	unsigned char m_gap0x0[0xC];
+	DisplayString *m_text;				// +0x00 (GadgetTextEntrySetFont)
+	DisplayString *m_sText;				// +0x04
+	DisplayString *m_constructText;
 	unsigned int m_validationFlags;		// +0x0C
 	short m_maxTextLen;					// +0x10
 	bool m_secretText;					// +0x12
-	unsigned char m_gap0x13[0x1C - 0x13];
-	short m_charPos;		// +0x1C (HasSelection 0x00444016 compares it with the next word)
-	short m_conCharPos;		// +0x1E
+	bool m_textChanged;					// +0x13 (set by every edit, cleared when the edit is reported done)
+	bool m_mouseOver;					// +0x14 (GadgetTextEntryInput 0x00320DA9, mouse entering and leaving)
+	bool m_receivedUnichar;
+	bool m_drawTextFromStart;
+	GameWindow *m_constructList;
+	unsigned short m_charPos;		// +0x1C (HasSelection 0x00444016 compares it with the next word; every use is unsigned)
+	unsigned short m_conCharPos;		// +0x1E (the other end of the selection)
+	unsigned short m_compositionCharPos;
+	unsigned int m_firstVisibleChar;	// +0x24 (GadgetTextEntrySetCursorPosition 0x00320737 scrolls the text with it)
 };
+typedef _EntryData GadgetTextEntryData;
+
+inline GadgetTextEntryData *getTextEntryData(GameWindow *window) { return (GadgetTextEntryData *)window->winGetUserData(); }
 
 void GadgetTextEntrySetText(GameWindow *, UnicodeString);	// 0x002C17EB
 class BfmeKeyLC;
-void GadgetTextEntrySetMaxChars(BfmeKeyLC *, unsigned short);	// 0x00433D07 (the map's spelling)
+void GadgetTextEntrySetMaxChars(GameWindow *, unsigned short);	// 0x00433D07
 void GadgetTextEntrySetValidationFlags(GameWindow *, int);	// 0x0032060D
 void GadgetTextEntrySetFont(GameWindow *, GameFont *);	// 0x00320641
 void GadgetTextEntrySetCursorPosition(GameWindow *, unsigned int);	// 0x00320737

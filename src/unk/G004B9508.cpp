@@ -3,8 +3,14 @@
 // object=G004B9508 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameLogic/Module/InheritUpgradeCreate.h"
+#include "GameLogic/Module/InheritUpgradeCreateModuleData.h"
 
 // FUNCTION: BFME2 0x004B9508 size=69 name=??0InheritUpgradeCreateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+InheritUpgradeCreateModuleData::InheritUpgradeCreateModuleData()
+	: m_radius(0.0f)
+{
+}
+
 // FUNCTION: BFME2 0x004B9569 size=51 name=??1InheritUpgradeCreateModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004B959C size=269 name=?rva004B959C@InheritUpgradeCreate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004B96A9 size=27 name=?onBuildComplete@InheritUpgradeCreate@@UAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit

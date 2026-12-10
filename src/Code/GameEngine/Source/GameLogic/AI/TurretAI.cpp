@@ -7,6 +7,7 @@
 #define DEFINE_WEAPONSLOTTYPE_NAMES
 #include "GameLogic/WeaponTemplateSet.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/AIStates.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/Team.h"
@@ -106,6 +107,10 @@ Real TurretAI::getMaxIdleScanAngle() const
 }
 
 // FUNCTION: BFME2 0x004D7C96 size=7 name=?Get_Name@AggregatePrototypeClass@@UBEPBDXZ evidence=N:ledger tier=A
+UnsignedInt TurretAI::getMinIdleScanInterval() const
+{
+	return m_data->m_minIdleScanInterval;
+}
 
 // FUNCTION: BFME2 0x004D7C9D size=7 name=?get@Rva000004D7C9DPtrChaseField@@QBEHXZ evidence=?:placeholder tier=A
 UnsignedInt TurretAI::getMaxIdleScanInterval() const
@@ -147,7 +152,23 @@ static StateReturnType frameToSleepTime(UnsignedInt a, UnsignedInt b, UnsignedIn
 	return STATE_CONTINUE;
 }
 
+StateTransFunc outOfWeaponRangeObject;
+
 // FUNCTION: BFME2 0x004D7CE6 size=373 name=??0TurretStateMachine@@QAE@PAVTurretAI@@PAVObject@@I@Z evidence=N:ledger tier=A
+TurretStateMachine::TurretStateMachine(TurretAI *tai, Object *owner, UnsignedInt name) : StateMachine(owner, name, false), m_turretAI(tai)
+{
+	static const StateConditionInfo fireConditions[] =
+	{
+		{ outOfWeaponRangeObject, TURRETAI_AIM, NULL },
+		{ NULL, 0, NULL }
+	};
+	defineState(TURRETAI_IDLE, new TurretAIIdleState(this), TURRETAI_IDLE, TURRETAI_IDLESCAN);
+	defineState(TURRETAI_IDLESCAN, new TurretAIIdleScanState(this), TURRETAI_HOLD, TURRETAI_HOLD);
+	defineState(TURRETAI_AIM, new TurretAIAimTurretState(this), TURRETAI_FIRE, TURRETAI_HOLD);
+	defineState(TURRETAI_FIRE, new AIAttackFireWeaponState(this, tai), TURRETAI_AIM, TURRETAI_AIM, fireConditions);
+	defineState(TURRETAI_RECENTER, new TurretAIRecenterTurretState(this), TURRETAI_IDLE, TURRETAI_IDLE);
+	defineState(TURRETAI_HOLD, new TurretAIHoldTurretState(this), TURRETAI_RECENTER, TURRETAI_RECENTER);
+}
 
 // FUNCTION: BFME2 0x004D7E5B size=6 name=?Rva004D7E5BGet@@YAHXZ evidence=?:placeholder tier=A
 const char *TurretStateMachine::GetSnapshotName() const

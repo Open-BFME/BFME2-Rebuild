@@ -16,6 +16,7 @@ class DefaultProductionExitUpdateModuleData : public ModuleData
 public:
 	DefaultProductionExitUpdateModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	Coord3D m_unitCreatePoint;                             // +0x8 UnitCreatePoint
 	Coord3D m_naturalRallyPoint;                           // +0x14 NaturalRallyPoint

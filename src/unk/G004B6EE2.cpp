@@ -3,3 +3,10 @@
 // object=G004B6EE2 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x004B6EE2 size=131 name=??0GeometryUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "GameLogic/Module/GeometryUpgradeModuleData.h"
+GeometryUpgradeModuleData::GeometryUpgradeModuleData()
+{
+	m_wallBoundsMesh.clear();
+	m_rampMesh1.clear();
+	m_rampMesh2.clear();
+}

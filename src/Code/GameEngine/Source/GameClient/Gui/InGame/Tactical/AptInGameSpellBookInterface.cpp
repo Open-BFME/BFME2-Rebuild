@@ -5,6 +5,19 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameClient/AptInGameSpellBookInterface.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/ControlBar.h"
+
+#include <stdlib.h>
+
+int Rva005252CDInvoke(AptPlayer *, int, const char *, const char *, const int &, const char *const &);
+
+namespace
+{
+const char *const s_buttonStates[] = { "_unused", "_disabled", "_cantAfford", "_static", "_notReady", "_up", "_visuallyEnabled" };
+}
+
 // FUNCTION: BFME2 0x0052A295 size=34 name=?Rva0052A295@@YAPBURva0052A295Step@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0052A2B7 size=75 name=?Rva0052A2B7@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0052A302 size=31 name=?findScaleStep@@YAMH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
@@ -14,8 +27,25 @@
 // FUNCTION: BFME2 0x0052A387 size=35 name=?rva0052A387@Rva0052A36A@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0052A3AA size=71 name=?OnButtonPressed@Impl@AptInGameSpellBookInterface@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptInGameSpellBookInterface::Impl::OnButtonPressed(const char *name)
+{
+	int index = atoi(name);
+	if (index >= 0 && index < BUTTON_COUNT)
+	{
+		const CommandButton *command = m_buttons[index].m_command;
+		if (command)
+			TheControlBar->processCommandUI(command, g_bfmeAptWindowManager->getUnk0x318() != 2, false);
+	}
+}
+
 
 // FUNCTION: BFME2 0x0052A414 size=92 name=?GetButtonImageTargetName@Impl@AptInGameSpellBookInterface@@SA?AVAsciiString@@H@Z evidence=N:ledger tier=A
+AsciiString AptInGameSpellBookInterface::Impl::GetButtonImageTargetName(int index)
+{
+	AsciiString name;
+	name.format("InGameSpellBookSpell%dImage", index + 1);
+	return name;
+}
 
 // FUNCTION: BFME2 0x0052A4B5 size=134 name=?rva0052A4B5@Rva0052A470@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -40,6 +70,17 @@
 // FUNCTION: BFME2 0x0052A7FC size=8 name=?OnClipUnloaded@Impl@AptInGameSpellBookInterface@@QAEXPBD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0052A804 size=89 name=?SetButtonState@Impl@AptInGameSpellBookInterface@@QAEXHH@Z evidence=N:ledger tier=A
+void AptInGameSpellBookInterface::Impl::SetButtonState(int index, int state)
+{
+	Button &button = m_buttons[index];
+	if (button.m_state != state)
+	{
+		int slot = index + 1;
+		Rva005252CDInvoke(g_bfmeAptWindowManager, m_level, m_name.str(), "SetButtonState", slot, s_buttonStates[state]);
+		button.m_state = state;
+	}
+}
+
 
 // FUNCTION: BFME2 0x0052A85D size=941 name=?Update@Impl@AptInGameSpellBookInterface@@QAEXXZ evidence=N:ledger tier=A
 

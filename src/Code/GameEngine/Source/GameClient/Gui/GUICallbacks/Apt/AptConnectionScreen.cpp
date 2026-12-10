@@ -23,13 +23,22 @@ void AptConnectionScreen::OnRetryConnections(const char *)
 }
 
 // FUNCTION: BFME2 0x005DB37C size=55 name=?GetPingImageEnum@AptConnectionScreen@@SAHPAUElem005DB98E@@@Z evidence=N:ledger tier=B hypothesis:K
+int AptConnectionScreen::GetPingImageEnum(PortNegotiationPing *ping)
+{
+	if (TheGameSpyConfig == 0)
+		return 0;
+	else if (ping->hasSamples() == 0.0f)
+		return 0;
+	else
+		return Rva005DB335Get(ping->getLatency());
+}
 
 // FUNCTION: BFME2 0x005DB3B3 size=351 name=?UpdateSlotName@AptConnectionScreen@@QAEXH@Z evidence=N:ledger tier=A
 void AptConnectionScreen::UpdateSlotName(int slot)
 {
 	if (TheGameSpyInfo == 0)
 		return;
-	GameInfo *game = (GameInfo *)TheGameSpyInfo->getCurrentStagingRoom();
+	GameInfo *game = TheGameSpyInfo->getCurrentStagingRoom();
 	if (game == 0)
 		return;
 	GameSlot *gameSlot = game->getSlot(slot);
@@ -53,6 +62,48 @@ void AptConnectionScreen::UpdateSlotName(int slot)
 }
 
 // FUNCTION: BFME2 0x005DB512 size=224 name=?UpdateGrid@AptConnectionScreen@@QAEXPAVPortNegotiationSchema@@HH@Z evidence=N:ledger tier=A
+void AptConnectionScreen::UpdateGrid(PortNegotiationSchema *schema, int row, int column)
+{
+	AsciiString name;
+	name.format("UpdateConnection_%d_%d", row, column);
+	const char *state = "_empty";
+	switch (schema->GetConnectionState(row, column))
+	{
+	case 1:
+		state = "_waiting";
+		break;
+	case 2:
+		state = "_connecting";
+		break;
+	case 3:
+	{
+		PortNegotiationPing *ping = (PortNegotiationPing *)schema->peekPing(row, column);
+		if (ping)
+		{
+			switch (GetPingImageEnum(ping))
+			{
+			case 0:
+				state = "_connecting";
+				break;
+			case 1:
+				state = "_good";
+				break;
+			case 2:
+				state = "_warning";
+				break;
+			case 3:
+				state = "_bad";
+				break;
+			}
+		}
+		break;
+	}
+	case 4:
+		state = "_failed";
+		break;
+	}
+	g_bfmeAptWindowManager->invoke(m_level, name.str(), 1, state, 0, 0, 0, 0);
+}
 
 // FUNCTION: BFME2 0x005DB5F2 size=54 name=?rva005DB5F2@Rva005DB5F2@@QAEXHHH@Z evidence=?:placeholder tier=A
 

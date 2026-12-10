@@ -5,10 +5,28 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes
+#include "GameLogic/SkirmishAI/AITeamBuilder.h"
+#include "Common/KindOf.h"
+#include "Common/Team.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x00599F74 size=54 name=?rva00599F74@AITeamBuilder@@QAEPAVTeam@@PAVTeamPrototype@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x00599FAA size=45 name=?rva00599FAA@Rva00599FAA@@QAEXPAUNode00599FAA@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00599FD7 size=69 name=?getCurNumUnits@AITeamBuilder@@QAEHPAVTeam@@@Z evidence=N:ledger tier=B hypothesis:K
+Int AITeamBuilder::getCurNumUnits(Team *team)
+{
+	Int count = 0;
+	for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		const ThingTemplate *tmpl = iter.cur()->getTemplate();
+		if ((tmpl->m_kindof.m_bits[KINDOF_CAN_ATTACK >> 5] & (1u << (KINDOF_CAN_ATTACK & 31)))
+			|| (tmpl->m_kindof.m_bits[KINDOF_HERO >> 5] & (1u << (KINDOF_HERO & 31))))
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x0059A01C size=311 name=?rva0059A01C@AITeamBuilder@@QAE_NPAVObject@@PBUAITeamRequirementView@@PBUAITargetView@@@Z evidence=?:placeholder tier=B hypothesis:K
 

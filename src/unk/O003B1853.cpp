@@ -4,7 +4,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/Water.h"
+
 // FUNCTION: BFME2 0x003B1853 size=38 name=?rva003B1853@Rva003B1853@@QAEXPBDH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void Rva003B1853::rva003B1853(const char *name, int type)
+{
+	m_textures.clear();
+	m_name.set(name);
+	m_reserved = type;
+}
 
 // FUNCTION: BFME2 0x003B1879 size=123 name=?rva003B1879@Rva003B1820@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
-
+void Rva003B1820::rva003B1879()
+{
+	WaterTextureTypeName types[6] = {
+		{ 0, "RiverTextures" },
+		{ 1, "WaterBumpMapTextures" },
+		{ 2, "RiverAlphaEdgeTextures" },
+		{ 3, "WaterSkyTextures" },
+		{ 5, "RiverSparkleTextures" },
+		{ 4, "RiverNoiseTextures" },
+	};
+	for (int i = 0; i < 6; ++i)
+		m_entries[types[i].type].rva003B1853(types[i].name, types[i].type);
+}

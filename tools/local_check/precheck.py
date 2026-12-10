@@ -6,11 +6,13 @@ usage:
               [--compile-only] [--skip-gate] [--image NAME] [--build-image] [--config FILE] [--json FILE]
 
 Steps, mirroring the hosted BFME II / Boat check:
-  1. tools/gates/gate.py on merge-base(base, head)..head; any G1-G8 / H1-H10 failure stops here.
+  1. tools/gates/gate.py (G1-G8) on merge-base(base, head)..head, plus tools/gates/header_source_preview.py
+     (source-checkable H3/H4/H6/H7/H8 preview) whenever include/ files change; any failure stops here.
   2. The affected translation units: the changed sources plus every includer, computed with
      ci/managed-check/intake.py's own include-closure and refusal rules.
   3. tools/judge/bin/judge.py on the base and the head for those units (backend host, wsl or docker),
-     compared with ci/managed-check/compare.py's own regression reduction.
+     compared with ci/managed-check/compare.py's own structural blockers (read from both sides'
+     COFF objects, kept in a temporary directory) and regression reduction.
      --compile-only instead compiles each unit with cl.exe (native on Windows, wine on Linux) and
      reports only compile errors; it cannot prove a MATCH.
 
@@ -21,6 +23,7 @@ import argparse
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -32,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import backends  # noqa: E402
+import setup_toolchain  # noqa: E402
 import verify_toolchain  # noqa: E402
 
 CI_PATHS = [REPO_ROOT / "ci" / "managed-check", REPO_ROOT / "ci" / "managed-nt2", REPO_ROOT / "tools" / "gates"]
@@ -85,6 +89,61 @@ def run_gate(repo, base, head, *, run=subprocess.run):
         except (OSError, ValueError, KeyError):
             return "error", "The gate wrote no result."
     return status, report
+
+
+def has_changed_headers(repo, base, head):
+    """True when any path under include/ differs between base and head."""
+    raw = git(repo, "diff", "--no-renames", "--name-only", "-z", base, head)
+    return any(path.startswith("include/") for path in raw.split("\0") if path)
+
+
+def run_header_preview(repo, base, head):
+    """Run tools/gates/header_source_preview.py on base..head. Returns (status, text report)."""
+    gates_dir = REPO_ROOT / "tools" / "gates"
+    if str(gates_dir) not in sys.path:
+        sys.path.insert(0, str(gates_dir))
+    from gate import policy_at, policy_digest  # noqa: E402
+    from git_objects import Git, ObjectError  # noqa: E402
+    from header_inventory import Binding  # noqa: E402
+    from header_source_preview import source_preview  # noqa: E402
+
+    config = gates_dir / "config.json"
+    try:
+        with Git(repo) as objects:
+            tree = objects.tree_oid(head)
+            binding = Binding("Open-BFME/BFME2-Rebuild", base, head, tree,
+                              policy_digest(config), "0" * 64, 1, 1)
+            data = source_preview(objects, policy_at(config), binding)
+    except (ObjectError, ValueError, OSError) as exc:
+        return "error", f"Header preview error: {exc}"
+
+    rules = data.get("preview") or []
+    failed = [rule for rule in rules if rule.get("state") == "fail"]
+    held = [rule for rule in rules if rule.get("state") == "held"]
+    candidates = (data.get("declaration_review") or {}).get("candidates") or []
+
+    lines = []
+    if failed:
+        lines.append("Header source preview failures:")
+        for rule in failed:
+            for finding in rule.get("findings") or ():
+                lines.append(
+                    f"  {finding['path']}:{finding['line']} [{finding['rule']}] "
+                    f"{finding['message']} {finding['remedy']}"
+                )
+    if held:
+        names = ", ".join(rule["rule"] for rule in held)
+        lines.append(f"Header preview: {'fail' if failed else 'pass'} (held pending hosted Boat evidence: {names})")
+    elif not failed:
+        names = ", ".join(rule["rule"] for rule in rules)
+        lines.append(f"Header preview: pass ({names})")
+    if candidates:
+        lines.append("Header preview note: apparent removed declaration(s) without Removed-Declaration trailer:")
+        for item in candidates[:20]:
+            lines.append(f"  {item['path']}:{item['line']} {item['declaration']}")
+        if len(candidates) > 20:
+            lines.append(f"  ... and {len(candidates) - 20} more")
+    return ("fail" if failed else "pass"), "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -184,16 +243,18 @@ class JudgeRunner:
         self.git_dir = git_common_dir(repo)
         self.retail = self.repo / "baseline" / "game.dat"
 
-    def command(self, revision, tus):
+    def command(self, revision, tus, objects=None):
         if self.backend == "host":
-            return backends.host_judge_command(revision, tus, repo_root=self.repo), self._host_env()
+            return (backends.host_judge_command(revision, tus, repo_root=self.repo, objects=objects),
+                    self._host_env())
         if self.backend == "wsl":
             env = backends.judge_environment(self.config, repo_git_dir=self.git_dir, retail=self.retail,
                                              convert=backends.wsl_path)
-            return backends.wsl_judge_command(revision, tus, env, repo_root=self.repo), None
+            return backends.wsl_judge_command(revision, tus, env, repo_root=self.repo, objects=objects), None
         if self.backend == "docker":
             return backends.docker_judge_command(revision, tus, self.config, repo_root=self.repo,
-                                                 git_common_dir=self.git_dir, image=self.image), None
+                                                 git_common_dir=self.git_dir, image=self.image,
+                                                 objects=objects), None
         raise SetupError(f"backend {self.backend!r} cannot run the judge")
 
     def _host_env(self):
@@ -210,8 +271,9 @@ class JudgeRunner:
             self.run(["wineserver", "-w"], env={**env, "WINEPREFIX": str(prefix)}, capture_output=True)
         return env
 
-    def __call__(self, revision, tus):
-        argv, env = self.command(revision, tus)
+    def __call__(self, revision, tus, objects=None):
+        """Judge TUS; OBJECTS, when given, is an existing directory that receives their COFF objects."""
+        argv, env = self.command(revision, tus, objects)
         done = self.run(argv, env=env, capture_output=True, text=True, cwd=str(self.repo))
         if done.returncode:
             tail = "\n".join((done.stderr or done.stdout or "").strip().splitlines()[-15:])
@@ -256,16 +318,35 @@ def function_rows(old, new, changed):
     return lines
 
 
-def judge_verdict(old_doc, new_doc, changed, *, modules=None):
+def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None):
+    """Reduce both judge documents as compare.py's main does.
+
+    WORK holds base/obj and head/obj. Without a unit's object, compare.py keeps its raw $L<n> names."""
     _intake, compare, *_ = modules or ci_modules()
     old, new = results_table(old_doc), results_table(new_doc)
     missing = sorted(set(old) ^ set(new))
     if missing:
         raise SetupError("judge results cover different units on base and head: " + ", ".join(missing))
+    if work is not None:
+        reader = backends.ObjectReader()
+        compare.attach_blockers(reader, work / "base", old, include_symbols=False)
+        compare.attach_blockers(reader, work / "head", new, baseline=old, include_symbols=True)
     counts, rules, hints = compare.reduction(compare.index(old), compare.index(new))
     return {"counts": counts, "rules": sorted(rules), "hints": list(dict.fromkeys(hints))[:8],
             "functions": function_rows(old, new, set(changed)),
             "errors": {tu: item["error"] for tu, item in new.items() if item.get("error")}}
+
+
+def judge_sides(judge, base, head, plan):
+    """Judge both revisions and compare them; their objects live only as long as the comparison."""
+    with tempfile.TemporaryDirectory(prefix="bfme2-precheck-") as scratch:
+        work = Path(scratch).resolve()  # WSL cannot follow a Windows 8.3 short name
+        documents = []
+        for side, revision in (("base", base), ("head", head)):
+            objects = work / side / "obj"
+            objects.mkdir(parents=True)
+            documents.append(judge(revision, plan.affected, objects))
+        return judge_verdict(*documents, plan.changed, work=work)
 
 
 # ---------------------------------------------------------------------------
@@ -298,13 +379,34 @@ def compile_verdict(backend, repo, plan, *, compile_unit=backends.compile_unit, 
 # Orchestration
 
 
-def load_toolchain(config_file):
-    """The saved configuration, with cl.exe and its DLLs re-verified against the manifest."""
+def load_toolchain(config_file, *, auto_setup=True, force_setup=False):
+    """The saved configuration, with cl.exe and its DLLs re-verified against the manifest.
+
+    When no per-user configuration exists yet (and no explicit --config path was
+    requested), automatically fetches and verifies the pinned VC++ 7.1 toolchain
+    from Open-BFME/Open-BFME-1 and Open-BFME/Open-BFME-2 unless disabled with
+    --no-auto-setup.
+    """
     path = Path(config_file) if config_file else verify_toolchain.config_path()
+    should_setup = force_setup or (auto_setup and not path.is_file() and config_file is None)
+    if should_setup:
+        try:
+            setup_toolchain.setup(config_file=path)
+        except (setup_toolchain.ToolchainSetupError, verify_toolchain.ManifestError, OSError, ValueError) as error:
+            raise SetupError(
+                f"automatic VC++ 7.1 toolchain setup failed: {error}\n"
+                "Run `python3 tools/local_check/setup_toolchain.py` to retry, or configure an existing copy with:\n"
+                "  python3 tools/local_check/verify_toolchain.py --vc71-root <Microsoft Visual Studio .NET 2003> "
+                "--runner-root <Open-BFME-2 support checkout>"
+            ) from error
     if not path.is_file():
-        raise SetupError(f"no toolchain configuration at {path}. Run first:\n"
-                         "  python tools/local_check/verify_toolchain.py --vc71-root <Microsoft Visual Studio "
-                         ".NET 2003> --runner-root <Open-BFME-2 support checkout>")
+        raise SetupError(
+            f"no toolchain configuration at {path}. Run first:\n"
+            "  python3 tools/local_check/setup_toolchain.py\n"
+            "Or verify an existing copy with:\n"
+            "  python3 tools/local_check/verify_toolchain.py --vc71-root <Microsoft Visual Studio "
+            ".NET 2003> --runner-root <Open-BFME-2 support checkout>"
+        )
     config = verify_toolchain.load_config(path)
     report = verify_toolchain.verify(verify_toolchain.roots_from_config(config), verify_toolchain.load_manifest(),
                                      binaries_only=True)
@@ -356,6 +458,9 @@ def print_report(plan, verdict, compile_only):
             print("  - " + hint)
     if verdict["rules"]:
         print("REGRESSION: " + ", ".join(verdict["rules"]))
+        if not compile_only and plan.changed:
+            sample_tu = next((p for p in plan.changed if p.startswith("src/")), plan.affected[0])
+            print(f"Tip: inspect exact byte/asm diffs locally before pushing (e.g. judge.py --diff HEAD {sample_tu}).")
     else:
         print("PASS: no regression against the base.")
 
@@ -366,7 +471,11 @@ def build_parser():
     parser.add_argument("--head", default="HEAD", help="committed revision to check (default HEAD)")
     parser.add_argument("--backend", default="auto", choices=("auto", "host", "wsl", "docker", "native", "wine"))
     parser.add_argument("--compile-only", action="store_true", help="compile errors only, no judge")
-    parser.add_argument("--skip-gate", action="store_true", help="skip tools/gates/gate.py (not recommended)")
+    parser.add_argument("--skip-gate", action="store_true",
+                        help="skip tools/gates/gate.py and header_source_preview.py (not recommended)")
+    parser.add_argument("--setup", action="store_true", help="fetch/verify the VC++ 7.1 toolchain before checking")
+    parser.add_argument("--no-auto-setup", action="store_true",
+                        help="fail instead of auto-fetching the toolchain if toolchain.json is missing")
     parser.add_argument("--image", default=backends.DEFAULT_IMAGE, help="docker image name")
     parser.add_argument("--build-image", action="store_true", help="rebuild the docker image first")
     parser.add_argument("--config", type=Path, help="toolchain configuration (default: per-user location)")
@@ -374,8 +483,15 @@ def build_parser():
     return parser
 
 
-def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, planner=plan_changes, judge_factory=JudgeRunner,
-         compiler_factory=compiler_backend, toolchain=load_toolchain, run=subprocess.run):
+def _has_local_demangler(config, repo):
+    configured = config.get("demangler")
+    if configured and Path(configured).is_file():
+        return True
+    return (Path(repo) / "tools" / "judge" / "bin" / "demangle").is_file()
+
+
+def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_preview, planner=plan_changes,
+         judge_factory=JudgeRunner, compiler_factory=compiler_backend, toolchain=load_toolchain, run=subprocess.run):
     args = build_parser().parse_args(argv)
     try:
         head = git(repo, "rev-parse", "--verify", args.head + "^{commit}")
@@ -387,6 +503,13 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, planner=plan_changes, judg
                 print(f"GATE {status.upper()}: fix the source rules before spending a Boat run.")
                 return 1
             print("Gate: pass")
+            if has_changed_headers(repo, base, head):
+                hp_status, hp_report = header_preview(repo, base, head)
+                if hp_report:
+                    print(hp_report)
+                if hp_status != "pass":
+                    print(f"HEADER PREVIEW {hp_status.upper()}: fix the header source rules before spending a Boat run.")
+                    return 1
         plan = planner(repo, base, head)
         if plan.refusals:
             for rule, location in plan.refusals:
@@ -399,7 +522,12 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, planner=plan_changes, judg
         if backend == "auto":
             backend = backends.default_backend(compile_only=args.compile_only)
         compile_only = args.compile_only or backend in ("native", "wine")
-        config = toolchain(args.config)
+        if toolchain is load_toolchain:
+            config = toolchain(args.config, auto_setup=not args.no_auto_setup, force_setup=args.setup)
+        else:
+            config = toolchain(args.config)
+        if args.backend == "auto" and backend == "host" and not _has_local_demangler(config, repo) and shutil.which("docker"):
+            backend = "docker"
         if compile_only:
             verdict = compile_verdict(compiler_factory(backend, config), repo, plan)
         else:
@@ -407,7 +535,7 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, planner=plan_changes, judg
             if backend == "docker":
                 ensure_image(args.image, run=run, build=args.build_image)
             judge = judge_factory(backend, config, repo, image=args.image)
-            verdict = judge_verdict(judge(base, plan.affected), judge(head, plan.affected), plan.changed)
+            verdict = judge_sides(judge, base, head, plan)
     except SetupError as error:
         print(f"precheck: {error}", file=sys.stderr)
         return 2

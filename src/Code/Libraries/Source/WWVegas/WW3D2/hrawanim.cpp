@@ -2,12 +2,15 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <new>
 #include "WW3D2/hrawanim.h"
+#include "WW3D2/htree.h"
+#include "WW3D2/w3d_file.h"
 #include "WWLib/chunkio.h"
 #include "WWMath/FloatToLong.h"
 #include "WWMath/Matrix3D.h"
 #include "WWMath/Quaternion.h"
 #include "Common/NameKeyGenerator.h"
 #include <string.h>
+#include <ctype.h>
 // Tier B; object=O0018D2A0 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
@@ -255,7 +258,77 @@ bool HRawAnimClass::Get_Orientation(Quaternion &quaternion, int pivot, float fra
 }
 
 
+static inline void initQuaternion(Quaternion &q, bool init)
+{
+	if (init) {
+		q.X = 0.0f;
+		q.Y = 0.0f;
+		q.Z = 0.0f;
+		q.W = 1.0f;
+	}
+}
+
+static inline void lerpTranslation(const Vector3 &a, const Vector3 &b, float alpha, Vector4 &res)
+{
+	res.X = a.X + (b.X - a.X) * alpha;
+	res.Y = a.Y + (b.Y - a.Y) * alpha;
+	res.Z = a.Z + (b.Z - a.Z) * alpha;
+}
+
 // FUNCTION: BFME2 0x0018DF20 size=1613 name=?Get_Transform@HRawAnimClass@@UBEXAAVMatrix3D@@HM@Z evidence=N:ledger
+void HRawAnimClass::Get_Transform(Matrix3D &mtx, int pividx, float frame) const
+{
+	struct NodeMotionStruct *motion = &NodeMotion[pividx];
+
+	int frame0 = Float_To_Long(frame - 0.499999f);
+	int frame1 = frame0 + 1;
+
+	float ratio = frame - (float)frame0;
+
+	if (frame1 >= NumFrames) {
+		frame1 = 0;
+	}
+
+	float vals[4];
+	Quaternion q0;
+	initQuaternion(q0, true);
+	if (NodeMotion[pividx].Q != NULL) {
+		NodeMotion[pividx].Q->Get_Vector((int)frame0, vals);
+		q0.Set(vals[0], vals[1], vals[2], vals[3]);
+	}
+
+	if (ratio == 0.0f) {
+		mtx[0][0] = q0.X;
+		mtx[0][1] = q0.Y;
+		mtx[0][2] = q0.Z;
+		mtx[0][3] = q0.W;
+		if (motion->X != NULL) motion->X->Get_Vector((int)frame0, &(mtx[1][0]));
+		if (motion->Y != NULL) motion->Y->Get_Vector((int)frame0, &(mtx[1][1]));
+		if (motion->Z != NULL) motion->Z->Get_Vector((int)frame0, &(mtx[1][2]));
+		return;
+	}
+
+	Quaternion q1;
+	initQuaternion(q1, true);
+	if (NodeMotion[pividx].Q != NULL) {
+		NodeMotion[pividx].Q->Get_Vector((int)frame1, vals);
+		q1.Set(vals[0], vals[1], vals[2], vals[3]);
+	}
+
+	BFME2_Nlerp(*new (&mtx.Row[0]) Quaternion, q0, q1, ratio);
+
+	Vector3 trans0(0.0f, 0.0f, 0.0f);
+	if (motion->X != NULL) motion->X->Get_Vector((int)frame0, &(trans0[0]));
+	if (motion->Y != NULL) motion->Y->Get_Vector((int)frame0, &(trans0[1]));
+	if (motion->Z != NULL) motion->Z->Get_Vector((int)frame0, &(trans0[2]));
+
+	Vector3 trans1(0.0f, 0.0f, 0.0f);
+	if (motion->X != NULL) motion->X->Get_Vector((int)frame1, &(trans1[0]));
+	if (motion->Y != NULL) motion->Y->Get_Vector((int)frame1, &(trans1[1]));
+	if (motion->Z != NULL) motion->Z->Get_Vector((int)frame1, &(trans1[2]));
+
+	lerpTranslation(trans0, trans1, ratio, mtx[1]);
+}
 
 // FUNCTION: BFME2 0x0018E570 size=98 name=?Get_Visibility@HRawAnimClass@@UAE_NHM@Z evidence=N:ledger
 bool HRawAnimClass::Get_Visibility(int pivot, float frame)
@@ -349,6 +422,99 @@ void HRawAnimClass::Free(void)
 }
 
 // FUNCTION: BFME2 0x0018E8D0 size=750 name=?Load_W3D@HRawAnimClass@@QAEHAAVChunkLoadClass@@@Z evidence=N:ledger
+int HRawAnimClass::Load_W3D(ChunkLoadClass &cload)
+{
+	bool pre30 = false;
+
+	Free();
+
+	if (!cload.Open_Chunk()) return LOAD_ERROR;
+
+	if (cload.Cur_Chunk_ID() != W3D_CHUNK_ANIMATION_HEADER) {
+		return LOAD_ERROR;
+	}
+
+	W3dAnimHeaderStruct aheader;
+	if (cload.Read(&aheader, sizeof(W3dAnimHeaderStruct)) != sizeof(W3dAnimHeaderStruct)) {
+		return LOAD_ERROR;
+	}
+
+	cload.Close_Chunk();
+
+	// Pre-3.0 files have no root pivot, so every bone index moves up by one.
+	if (aheader.Version < W3D_HANIM_VERSION_3_0) {
+		pre30 = true;
+	}
+
+	strcpy(Name, aheader.HierarchyName);
+	strcat(Name, ".");
+	strcat(Name, aheader.Name);
+	for (char *c = Name; *c != 0; c++) {
+		*c = toupper(*c);
+	}
+	NameKey = TheNameKeyGenerator->nameToKey(Name);
+
+	strncpy(HTreeName, aheader.HierarchyName, sizeof(HTreeName));
+
+	HTreeClass *base_pose = Get_HTree(HTreeName);
+	if (base_pose == NULL) {
+		goto Error;
+	}
+	NumNodes = base_pose->Num_Pivots();
+
+	NumFrames = aheader.NumFrames;
+	FrameRate = aheader.FrameRate;
+
+	NodeMotion = new NodeMotionStruct[NumNodes];
+	if (NodeMotion == NULL) {
+		goto Error;
+	}
+
+	MotionChannelClass *newchan;
+	BitChannelClass *newbitchan;
+
+	while (cload.Open_Chunk()) {
+
+		switch (cload.Cur_Chunk_ID()) {
+
+			case W3D_CHUNK_ANIMATION_CHANNEL:
+				if (!read_channel(cload, &newchan, pre30)) {
+					goto Error;
+				}
+
+				// A channel for a node outside the range is thrown away.
+				if (newchan->Get_Pivot() < NumNodes) {
+					add_channel(newchan);
+				} else {
+					delete newchan;
+				}
+				break;
+
+			case W3D_CHUNK_BIT_CHANNEL:
+				if (!read_bit_channel(cload, &newbitchan, pre30)) {
+					goto Error;
+				}
+
+				if (newbitchan->Get_Pivot() < NumNodes) {
+					add_bit_channel(newbitchan);
+				} else {
+					delete newbitchan;
+				}
+				break;
+
+			default:
+				break;
+		}
+		cload.Close_Chunk();
+	}
+
+	return OK;
+
+Error:
+
+	Free();
+	return LOAD_ERROR;
+}
 
 // FUNCTION: BFME2 0x0018EBC0 size=126 name=??1HRawAnimClass@@UAE@XZ evidence=N:ledger
 HRawAnimClass::~HRawAnimClass(void)

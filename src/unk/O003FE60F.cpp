@@ -5,19 +5,115 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+// platformsdk
+#include "Common/TimedOp.h"
+#include <windows.h>
+#include <mmsystem.h>
+
+TimedOp *TheTimedOps = NULL;
+int TheNextTimedOpId = 1234;
+
 // FUNCTION: BFME2 0x003FE60F size=21 name=?append@Rva003FE792@@QAEXPAV1@@Z evidence=?:placeholder tier=B hypothesis:K
+void TimedOp::append(TimedOp *op)
+{
+	if (m_next)
+		m_next->append(op);
+	else
+		m_next = op;
+}
 
 // FUNCTION: BFME2 0x003FE624 size=24 name=?bfmeFind@@YAPAVBfmeEntryCK@@PAX@Z evidence=N:ledger tier=B hypothesis:K
+TimedOp *findTimedOp(int id)
+{
+	TimedOp *op;
+	for (op = TheTimedOps; op; op = op->m_next)
+		if (op->m_id == id)
+			break;
+	return op;
+}
 
 // FUNCTION: BFME2 0x003FE63C size=48 name=?remove@Rva003FE792@@QAEXPAV1@@Z evidence=?:placeholder tier=B hypothesis:K
+void TimedOp::remove(TimedOp *op)
+{
+	TimedOp *found;
+	for (found = m_next; found; found = found->m_next)
+		if (found == op)
+			break;
+	if (found)
+	{
+		m_next = found->m_next;
+		::delete found;
+	}
+}
 
 // FUNCTION: BFME2 0x003FE66C size=52 name=?Rva003FE66C@@YAHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+bool removeTimedOp(int id)
+{
+	TimedOp *op = findTimedOp(id);
+	if (op)
+	{
+		if (op == TheTimedOps)
+			TheTimedOps = op->m_next;
+		else
+			TheTimedOps->remove(op);
+	}
+	return op != NULL;
+}
 
 // FUNCTION: BFME2 0x003FE6A0 size=53 name=?update@TimedOperationRef@@QAEIM_N@Z evidence=N:ledger tier=B hypothesis:K
+unsigned int TimedOperationRef::update(float elapsed, bool first)
+{
+	if (!m_ptr)
+		throw FunctorNotSet();
+	return m_ptr->update(elapsed, first);
+}
 
 // FUNCTION: BFME2 0x003FE6E8 size=99 name=?update@TimedOp@@QAEIXZ evidence=N:ledger tier=B hypothesis:K
+unsigned int TimedOp::update()
+{
+	bool first = false;
+	unsigned int now = timeGetTime();
+	if (!m_started)
+	{
+		m_startTime = now;
+		first = true;
+		m_started = true;
+	}
+	float elapsed = now * 0.001f - m_startTime * 0.001f;
+	return m_op.update(elapsed, first);
+}
 
 // FUNCTION: BFME2 0x003FE74B size=71 name=?_bfme_updateTimedOps@@YAIXZ evidence=N:ledger tier=B hypothesis:K
+unsigned int _bfme_updateTimedOps()
+{
+	unsigned int result = 0;
+	if (TheTimedOps)
+	{
+		result = TheTimedOps->update();
+		if (result & 2)
+		{
+			TimedOp *done = TheTimedOps;
+			TheTimedOps = done->m_next;
+			::delete done;
+			if (!TheTimedOps)
+				result &= 4;
+		}
+	}
+	return result & 5;
+}
 
 // FUNCTION: BFME2 0x003FE7E6 size=155 name=?Rva003FE7E6@@YA_NVRva00211E75Callback@@PAH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+bool addTimedOp(AptRef<TimedOperation> op, int *id)
+{
+	*id = TheNextTimedOpId++;
+	TimedOp *node = new TimedOp(op, *id);
+	if (node)
+	{
+		if (TheTimedOps)
+			TheTimedOps->append(node);
+		else
+			TheTimedOps = node;
+	}
+	return node != NULL;
+}
 

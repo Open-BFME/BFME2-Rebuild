@@ -3,3 +3,16 @@
 // object=G00484DF4 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00484DF4 size=153 name=??0PassiveAreaEffectBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "GameLogic/Module/PassiveAreaEffectBehaviorModuleData.h"
+PassiveAreaEffectBehaviorModuleData::PassiveAreaEffectBehaviorModuleData()
+	: m_effectRadius(200.0f),
+	  m_healPercentPerSecond(0.0f),
+	  m_pingDelay(15),
+	  m_upgradeRequired(),
+	  m_nonStackable(false),
+	  m_antiFX(NULL),
+	  m_healFX(NULL)
+{
+	m_modifierName.clear();
+	m_antiCategories.clear();
+}

@@ -8,6 +8,10 @@ struct IRegion3D
 {
     ICoord3D lo; // 0x0
     ICoord3D hi; // 0xC
+
+    Int width() const;
+    Int height() const;
+    Int depth() const;
 };
 typedef char IRegion3DSize[(sizeof(IRegion3D) == 0x18) ? 1 : -1];
 typedef char IRegion3DHiOffset[(offsetof(IRegion3D,hi) == 0xC) ? 1 : -1];

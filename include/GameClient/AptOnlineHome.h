@@ -4,6 +4,11 @@
 #include "Common/UnicodeString.h"
 #include "GameClient/AptOnline.h"
 
+struct Rva005B9717Block
+{
+	unsigned int words[8];
+};
+
 class AptOnline::OnlineHome : public AptOnlineScreen
 {
 public:
@@ -18,6 +23,10 @@ public:
 	void NumTickerFields(int query, char *result, bool set);
 	void OfficialSite(const char *);
 	void InitGadgets(const char *name, void *, GameWindow *window);
+	void rva005B9378(int index, const UnicodeString &value);
+	void rva005B942A(int index, int value);
+	void rva005B947D(int index, int numerator, int denominator);
+	void rva005B95B8();
 	void rva005B98E9();
 	void OnOpened(const char *);
 	void rva005B977B();

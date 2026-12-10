@@ -1,5 +1,74 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0058A5C7 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "Common/AsciiString.h"
+#include "Common/INI.h"
+
+static const char *const s_specialPowerAITypeNames[] =
+{
+	"AI_SPECIAL_POWER_BASIC_SELF_BUFF",
+	"AI_SPECIAL_POWER_CAPTURE_BUILDING",
+	"AI_SPECIAL_POWER_ELENDIL",
+	"AI_SPECIAL_POWER_ENEMY_TYPE_KILLER",
+	"AI_SPECIAL_POWER_ENEMY_TYPE_KILLER_RANGED",
+	"AI_SPECIAL_POWER_ENEMY_TYPE_KILLER_STRUCTURES",
+	"AI_SPECIAL_POWER_GANDALF_WIZARD_BLAST",
+	"AI_SPECIAL_POWER_GIVEXP_AOE",
+	"AI_SPECIAL_POWER_RANGED_AOE_ATTACK",
+	"AI_SPECIAL_POWER_TOGGLE_MOUNTED",
+	"AI_SPECIAL_POWER_SELFAOEHEALHEROS",
+	"AI_SPECIAL_POWER_TARGETAOE_SUMMON",
+	"AI_SPECIAL_POWER_LEGOLAS_ARROWWIND",
+	"AI_SPECIAL_POWER_LEGOLAS_TRAINARCHERS",
+	"AI_SPECIAL_POWER_GOBLINKING_BATTLEFRENZY",
+	"AI_SPECIAL_POWER_GOBLINKING_CALLOFTHEDEEP",
+	"AI_SPECIAL_POWER_GOBLINKING_MOUNTED",
+	"AI_SPECIAL_POWER_HEAL_AOE",
+	"AI_SPECIAL_POWER_TOGGLE_MELEE_AND_RANGE",
+	"AI_SPECIAL_POWER_TOGGLE_SIEGE",
+	"AI_SPECIAL_POWER_CHARGE",
+	"AI_SPELLBOOK_ALWAYS_FIRE",
+	"AI_SPELLBOOK_ASSIST_BATTLE_BUFF",
+	"AI_SPELLBOOK_ASSIST_BATTLE_DEBUFF",
+	"AI_SPELLBOOK_ARMY_BREAKER",
+	"AI_SPELLBOOK_CAPTURE_CREEP",
+	"AI_SPELLBOOK_HEAL",
+	"AI_SPELLBOOK_STRUCTURE_BREAKER",
+	"AI_SPELLBOOK_STRUCTURE_BREAKER_PREF_WALLS",
+	"AI_SPELLBOOK_ENSHROUDINGMIST",
+	"AI_SPELLBOOK_BUFFTERRAIN",
+	"AI_SPELLBOOK_REBUILD",
+	"AI_SPELLBOOK_BUFFECONOMYBUILDING",
+	"AI_SPELLBOOK_CALLTHEHORDE",
+	"AI_SPELLBOOK_SHROUD_REVEAL",
+	"AI_SPELLBOOK_TREE_KILLER",
+	"AI_SPELLBOOK_STRUCTURE_BASEKILL",
+	"AI_SPELLBOOK_CITADEL",
+	"AI_SPECIAL_POWER_STANCEBATTLE",
+	"AI_SPECIAL_POWER_STANCEAGGRESSIVE",
+	"AI_SPECIAL_POWER_STANCEHOLDGROUND",
+};
+
 // FUNCTION: BFME2 0x0058A5C7 size=80 name=?parseToken@@YAHPBD@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+__forceinline int parseToken(const char *token)
+{
+	int index = -1;
+	if (token)
+	{
+		for (int i = 0; i < 41; ++i)
+		{
+			if (AsciiString(s_specialPowerAITypeNames[i]).compare(token) == 0)
+			{
+				index = i;
+				break;
+			}
+		}
+	}
+	return index;
+}
+
 // FUNCTION: BFME2 0x0058A617 size=145 name=?parseSpecialPowerAIType@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void parseSpecialPowerAIType(INI *ini, void *instance, void *store, const void *userData)
+{
+	*static_cast<int *>(store) = parseToken(ini->getNextAsciiString().str());
+}

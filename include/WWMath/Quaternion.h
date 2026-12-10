@@ -30,10 +30,11 @@ public:
 	float &operator[](int i) { return (&X)[i]; }
 	const float &operator[](int i) const { return (&X)[i]; }
 
-	void Make_Identity(void) { Set(0.0f, 0.0f, 0.0f, 1.0f); }
 	void Set(float a, float b, float c, float d) { X = a; Y = b; Z = c; W = d; }
+	void Make_Identity(void) { Set(0.0f, 0.0f, 0.0f, 1.0f); }
 
 	void Normalize(void);								// 0x00717460
+	void Scale(float scale);								// 0x00717390
 	// Zero Hour's Rotate_Vector / Post_Multiply (retail expands both in HTreeClass::Base_Update 0x001628A0 and Capture_Update 0x001622B0).
 	void Rotate_Vector(const Vector3 &v, Vector3 *result) const
 	{

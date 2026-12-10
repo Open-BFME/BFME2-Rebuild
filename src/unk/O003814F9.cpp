@@ -5,9 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes, hypothesis:name:invented
+#include "GameClient/GameStats.h"
+#include <new>
+
+void Rva003814A6Construct(BfmeStringRecord005DDD40 *dest, const BfmeStringRecord005DDD40 &src);
+
 // FUNCTION: BFME2 0x00381452 size=6 name=?Rva00381452Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00381458 size=78 name=?Rva00381458@@YA_NHABVUnicodeString@@PAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x003814A6 size=45 name=?Rva003814A6Construct@@YAXPAUBfmeStringRecord005DDD40@@ABU1@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void Rva003814A6Construct(BfmeStringRecord005DDD40 *dest, const BfmeStringRecord005DDD40 &src)
+{
+	new (dest) BfmeStringRecord005DDD40(src);
+}
 // FUNCTION: BFME2 0x003814D3 size=38 name=?Rva003814D3UninitializedCopy@@YAPAUBfmeStringRecord005DDD40@@PBU1@0PAU1@ABU__false_type@_STL@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x003814F9 size=37 name=?Rva003814F9UninitializedFill@@YAPAUBfmeStringRecord005DDD40@@PAU1@IABU1@ABU__false_type@_STL@@@Z evidence=?:placeholder tier=B hypothesis:K
 

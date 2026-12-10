@@ -2,16 +2,52 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
-#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
-class FadeInTextRender {
+#include "Common/AsciiString.h"
+#include "Common/IRegion2D.h"
+
+class GameFont;
+class Anim2D;
+
+// Abstract text renderer interface: a virtual destructor followed by four pure slots.
+class TextRenderInterface {
 public:
-  virtual ~FadeInTextRender(); // slot=0x0 target=0x00596AE9 mangled=??_GFadeInTextRender@@UAEPAXI@Z
-  virtual void LoadAssets(void); // slot=0x4 target=0x005967B3 mangled=?LoadAssets@FadeInTextRender@@UAEXXZ
-  virtual void vfunc_0x08(); // slot=0x8 target=0x00596908 mangled=?rva00596908@FadeInTextRender@@UAEXPAVText004721F0@@PBUICoord2D@@I@Z
-  virtual int vslot125(void) const; // slot=0xC target=0x002A98A7 mangled=?vslot125@AIUpdateInterface@@UBEHXZ
-  virtual void * winGetUserData(void); // slot=0x10 target=0x005C4ACD mangled=?winGetUserData@GameWindow@@QAEPAXXZ
+  virtual ~TextRenderInterface() {}
+  virtual void LoadAssets(void) = 0;
+  virtual void renderSlot2(void) = 0;
+  virtual int getWidth(void) const = 0;
+  virtual int getFadeFrames(void) = 0;
+};
+
+#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
+class FadeInTextRender : public TextRenderInterface {
+public:
+  FadeInTextRender();
+  virtual ~FadeInTextRender();
+  virtual void LoadAssets(void);
+  virtual void renderSlot2(void);
+  virtual int getWidth(void) const { return m_width; }
+  virtual int getFadeFrames(void) { return m_fadeFrames; }
+
+  void bfmeExtend(int x0, int y0, int x1, int y1);
+
+  GameFont *m_font;
+  IRegion2D m_region;
+  int m_unk18;
+  Anim2D *m_anim;
+  float m_scale;
+  AsciiString m_fontName;
+  int m_color;
+  int m_fadeFrames;
+  int m_fontSize;
+  int m_frameStart[3];
+  int m_frameEnd[3];
+  int m_width;
+  int m_animHeight;
 };
 #pragma pack(pop)
+typedef char FadeInTextRenderSize[(sizeof(FadeInTextRender) == 0x54) ? 1 : -1];
+typedef char FadeInTextRenderAnimOffset[(offsetof(FadeInTextRender, m_anim) == 0x1C) ? 1 : -1];
+typedef char FadeInTextRenderStartOffset[(offsetof(FadeInTextRender, m_frameStart) == 0x34) ? 1 : -1];
 // DRAFT STILL NEEDS:
 // - binary allocation size unknown
-// - slot 0x8 target 0x00596908: no real translatable mangled signature
+// - slot 0x8 target: no real translatable mangled signature

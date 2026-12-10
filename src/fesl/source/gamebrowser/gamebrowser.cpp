@@ -1,18 +1,53 @@
+// cl: /O2 /G6 /EHsc- /GS
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O00661A80 name-evidence=F
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "fesl/gamebrowser.h"
+
 // FUNCTION: BFME2 0x00661B00 size=4 name=?get@Rva00661B00LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+void *Rva00661B00LeaField::get() const
+{
+	return &m_field;
+}
 // FUNCTION: BFME2 0x00661B70 size=7 name=?get@Rva00661B70DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+int Rva00661B70DwordField::get() const
+{
+	return m_value;
+}
 // FUNCTION: BFME2 0x00661B80 size=7 name=?get@Rva00661B80DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+int Rva00661B80DwordField::get() const
+{
+	return m_value;
+}
 // FUNCTION: BFME2 0x00661C40 size=7 name=?get@Rva00661C40LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+void *Rva00661C40LeaGetter::get() const
+{
+	return &m_field;
+}
 // FUNCTION: BFME2 0x00661C50 size=7 name=?get@Rva00661C50LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+void *Rva00661C50LeaGetter::get() const
+{
+	return &m_field;
+}
 // FUNCTION: BFME2 0x00661C60 size=7 name=?get@Rva00661C60LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+void *Rva00661C60LeaGetter::get() const
+{
+	return &m_field;
+}
 // FUNCTION: BFME2 0x00661C70 size=15 name=?rva00661C70@Rva00661C70ByteView@@QAEPAEXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661C80 size=7 name=?get@Rva00661C80LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+void *Rva00661C80LeaGetter::get() const
+{
+	return &m_field;
+}
 // FUNCTION: BFME2 0x00661C90 size=55 name=?bfmeInitVHC@BfmeThingVHC@@QAEPAV1@PAVBfmeMsgVHC@@@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661CD0 size=59 name=?bfmeInitVHD@BfmeThingVHD@@QAEPAV1@PAVBfmeMsgVHC@@@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661D10 size=27 name=?rva00661D10@Rva00661D10@@QAEPAV1@PAVBfmeOtherDFC@@@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661D30 size=4 name=?get@Rva00661D30ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+unsigned char Rva00661D30ByteField::get() const
+{
+	return m_value;
+}
 // FUNCTION: BFME2 0x00661D40 size=11 name=?get@Rva00661D40@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661D50 size=10 name=?setMaxShotCount@Weapon@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661D80 size=92 name=?bfmeParseYA@BfmeOwnerYA@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
@@ -20,7 +55,15 @@
 // FUNCTION: BFME2 0x00661E40 size=12 name=?copyWord24@Rva007F6D60Child@@QBEPAIPAI@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661E50 size=12 name=?copyWord18@Rva007F6D60Child@@QBEPAIPAI@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661E60 size=4 name=?get@Rva00661E60DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+int Rva00661E60DwordField::get() const
+{
+	return m_value;
+}
 // FUNCTION: BFME2 0x00661E70 size=4 name=?get@Rva00661E70LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+void *Rva00661E70LeaField::get() const
+{
+	return &m_field;
+}
 // FUNCTION: BFME2 0x00661EB0 size=17 name=?setValue@Rva007F5700ValueAndState@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661ED0 size=110 name=?handleLoginReply@Rva007F5720GameBrowser@@QAEXPAVRva007E8810Message@@@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661F40 size=15 name=_loginReplyCallback evidence=N:ledger tier=B hypothesis:mm1-file-string-path
@@ -29,6 +72,10 @@
 // FUNCTION: BFME2 0x00661F90 size=22 name=?bfmeIsThree@Gen_007F57E0@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661FB0 size=22 name=?bfmeIsFive@Gen_007F57E0@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00661FD0 size=4 name=?get@Rva00661FD0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
+int Rva00661FD0DwordField::get() const
+{
+	return m_value;
+}
 // FUNCTION: BFME2 0x00661FE0 size=181 name=?handleQueueReply@Rva007F5840Owner@@QAEXPAVRva007E8810Message@@PAVBfmeOwnerYA@@@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x006620A0 size=19 name=?rva007F5900QueueCallback@@YAXPAVRva007E8810Message@@PAURva007F5900Context@@@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x006620C0 size=322 name=?handleHostedGameReply@Rva007F5920Owner@@QAEXPAVRva007E8810Message@@@Z evidence=?:placeholder tier=B hypothesis:mm1-file-string-path

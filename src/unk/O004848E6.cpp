@@ -7,8 +7,10 @@
 #include "Common/NameKeyGenerator.h"
 #include <stddef.h>
 #include "Common/INI.h"
+#include "Common/Xfer.h"
 #include "GameLogic/Module/PassiveAreaEffectBehaviorModuleData.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
+Xfer *Rva0036ABAFXfer(Xfer *xfer, _STL::list<ObjectID> *list);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C4A388), read back
 // entry by entry from the image.
@@ -40,6 +42,12 @@ void PassiveAreaEffectBehaviorModuleData::buildFieldParse(MultiIniFieldParse &pa
 // FUNCTION: BFME2 0x00484A08 size=95 name=?rva00484A08@PassiveAreaEffectBehavior@@UAEXPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00484A67 size=112 name=??0PassiveAreaEffectBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+PassiveAreaEffectBehavior::PassiveAreaEffectBehavior(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData), m_unk0x20(0)
+{
+	m_unk0x24.clear();
+	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+}
 
 // FUNCTION: BFME2 0x00484AD7 size=6 name=?Rva00484AD7Get@@YAHXZ evidence=?:placeholder
 const char *PassiveAreaEffectBehavior::GetSnapshotName() const
@@ -59,6 +67,13 @@ NameKeyType PassiveAreaEffectBehavior::getModuleNameKey() const
 // FUNCTION: BFME2 0x00484B6B size=209 name=?update@PassiveAreaEffectBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00484C58 size=51 name=?xfer@PassiveAreaEffectBehavior@@MAEXPAVXfer@@@Z evidence=N:ledger
+void PassiveAreaEffectBehavior::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	UpdateModule::xfer(xfer);
+	*xfer == m_unk0x20;
+	Rva0036ABAFXfer(xfer, &m_unk0x24);
+}
 
 // FUNCTION: BFME2 0x00484C8B size=361 name=?rva00484C8B@PassiveAreaEffectBehavior@@UAEXXZ evidence=?:placeholder
 

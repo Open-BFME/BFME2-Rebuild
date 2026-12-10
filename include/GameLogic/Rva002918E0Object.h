@@ -13,6 +13,13 @@ class Rva002918E0Object
 public:
 	void rva004B239A(UnsignedByte a, UnsignedByte b);
 	void set(UnsignedByte value);
+
+private:
+	UnsignedByte m_unk0x00[0x2D];
+	UnsignedByte m_unk0x2D;
+	UnsignedByte m_unk0x2E;
+	UnsignedByte m_unk0x2F;
+	UnsignedByte m_unk0x30;
 };
 
 #endif

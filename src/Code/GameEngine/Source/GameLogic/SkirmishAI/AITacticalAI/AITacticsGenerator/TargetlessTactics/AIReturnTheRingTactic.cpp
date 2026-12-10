@@ -1,5 +1,10 @@
 // cl: /O1
 #include "Common/Xfer.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/Team.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 extern AsciiString AIReturnTheRingTactic_IsRunning;
 #include "GameLogic/SkirmishAI/AIReturnTheRingTactic.h"
@@ -10,6 +15,9 @@ extern AsciiString AIReturnTheRingTactic_IsRunning;
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 // FUNCTION: BFME2 0x005AB309 size=11 name=??1AIReturnTheRingTactic@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+AIReturnTheRingTactic::~AIReturnTheRingTactic()
+{
+}
 
 // FUNCTION: BFME2 0x005AB314 size=36 name=?cleanUp@AIReturnTheRingTactic@@UAEXXZ evidence=N:ledger tier=A
 void AIReturnTheRingTactic::cleanUp()
@@ -35,6 +43,15 @@ void AIReturnTheRingTactic::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x005AB3BE size=97 name=??0AIReturnTheRingTactic@@QAE@XZ evidence=N:ledger tier=A
+AIReturnTheRingTactic::AIReturnTheRingTactic()
+	: Rva005DCC24(AsciiString("ReturnTheRing"))
+{
+	m_unk0x58 = 0;
+	m_ringBearerID = INVALID_ID;
+	m_fortressID = INVALID_ID;
+	m_garrisonAttempted = false;
+	m_flag65 = false;
+}
 
 // FUNCTION: BFME2 0x005AB41F size=60 name=?create@AIReturnTheRingTactic@@UAEPAVAITactic@@XZ evidence=N:ledger tier=A
 AITactic *AIReturnTheRingTactic::create()
@@ -46,12 +63,65 @@ AITactic *AIReturnTheRingTactic::create()
 }
 
 // FUNCTION: BFME2 0x005AB45B size=94 name=?findRingBearer@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
+Bool AIReturnTheRingTactic::findRingBearer()
+{
+	ObjectID *const *ids = TheSkirmishAIManager->rva002A8F24(m_player)->m_objectList->begin();
+	ObjectID *end = ids[1];
+	for (ObjectID *it = ids[0]; it != end; ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(*it);
+		if (object != NULL && !object->isEffectivelyDead() && object->testStatus(OBJECT_STATUS_HOLDING_THE_RING))
+		{
+			m_ringBearerID = *it;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005AB4B9 size=254 name=?buildReturnTeam@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AB5B7 size=179 name=?findClosestFortress@AIReturnTheRingTactic@@QAEPAVObject@@XZ evidence=N:ledger tier=A
+Object *AIReturnTheRingTactic::findClosestFortress()
+{
+	AIPlayerObjectList *fortresses = TheSkirmishAIManager->rva002A8F24(m_player)->m_fortressList;
+	Object *closest = NULL;
+	Coord3D origin;
+	Real closestDistance = 0.0f;
+	rva004ECECD(0)->rva0039E5B9(&origin);
+	ObjectID *const *ids = fortresses->begin();
+	ObjectID *end = ids[1];
+	for (ObjectID *it = ids[0]; it != end; ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(*it);
+		if (object != NULL && !object->isEffectivelyDead() && object->isKindOf(KINDOF_DOZER_FACTORY))
+		{
+			Real dx = object->getPosition()->x - origin.x;
+			Real dy = object->getPosition()->y - origin.y;
+			Real distance = dx * dx + dy * dy;
+			if (closest == NULL || closestDistance > distance)
+			{
+				closest = object;
+				closestDistance = distance;
+			}
+		}
+	}
+	return closest;
+}
 
 // FUNCTION: BFME2 0x005AB66A size=59 name=?garrisonFortress@AIReturnTheRingTactic@@QAE_NXZ evidence=N:ledger tier=A
+Bool AIReturnTheRingTactic::garrisonFortress()
+{
+	Object *fortress = TheGameLogic->findObjectByID(m_fortressID);
+	if (fortress == NULL || fortress->isEffectivelyDead())
+		fortress = findClosestFortress();
+	if (fortress != NULL)
+	{
+		teamGarrisonObject(0, fortress);
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005AB6A5 size=55 name=?canRun@AIReturnTheRingTactic@@UAE_NPAX@Z evidence=N:ledger tier=A
 Bool AIReturnTheRingTactic::canRun(void *request)
@@ -63,6 +133,20 @@ Bool AIReturnTheRingTactic::canRun(void *request)
 }
 
 // FUNCTION: BFME2 0x005AB6DC size=65 name=?moveToFortress@AIReturnTheRingTactic@@QAEXXZ evidence=N:ledger tier=A
+void AIReturnTheRingTactic::moveToFortress()
+{
+	Object *fortress = findClosestFortress();
+	if (fortress != NULL)
+	{
+		m_fortressID = fortress->getID();
+		rva004ED372(fortress->getPosition());
+	}
+	else
+	{
+		SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
+		rva004ED372(&ai->getBasePosition());
+	}
+}
 
 // FUNCTION: BFME2 0x005AB71D size=52 name=?update@AIReturnTheRingTactic@@UAEXXZ evidence=N:ledger tier=A
 void AIReturnTheRingTactic::update()
@@ -77,4 +161,20 @@ void AIReturnTheRingTactic::update()
 }
 
 // FUNCTION: BFME2 0x005AB751 size=105 name=?run@AIReturnTheRingTactic@@UAEXXZ evidence=N:ledger tier=A
+void AIReturnTheRingTactic::run()
+{
+	Player *player = m_player;
+	if (TheSkirmishAIManager->rva002A8AB1(player)->getNamedValue(AIReturnTheRingTactic_IsRunning) == 0)
+	{
+		SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
+		if (buildReturnTeam())
+		{
+			ai->setNamedValue(AIReturnTheRingTactic_IsRunning, 1);
+			moveToFortress();
+			m_flag65 = true;
+		}
+	}
+	if (!m_flag65)
+		end(false, false);
+}
 
