@@ -93,6 +93,10 @@ void BezierProjectileBehavior::projectileLaunchAtObjectOrPosition(Object *victim
 // FUNCTION: BFME2 0x0045B9FB size=336 name=?rva0045B9FB@BezierProjectileBehavior@@QAEXPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0045BB4B size=29 name=?bfmeCost@BezierProjectileBehavior@@QBEHXZ evidence=N:ledger
+Int BezierProjectileBehavior::bfmeCost() const
+{
+	return m_flightPath.size() > 0 ? UPDATE_SLEEP_NONE : UPDATE_SLEEP_FOREVER;
+}
 
 // FUNCTION: BFME2 0x0045BB68 size=34 name=?bfmeIsNew@Gen_001EFD20@@QBE_NPBVBfmeThingDI@@@Z evidence=N:ledger
 
