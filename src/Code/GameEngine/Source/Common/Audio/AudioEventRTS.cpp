@@ -3,6 +3,7 @@
 extern float GetGameAudioRandomValueReal(float lo, float hi, char *file, int line);
 extern int GetGameAudioRandomValue(int lo, int hi, char *file, int line);
 #include "Common/AudioEventRTS.h"
+#include "Common/Xfer.h"
 #include "Common/AudioEventInfo.h"
 #include "Common/AudioSettings.h"
 #include "GameClient/Drawable.h"
@@ -362,6 +363,15 @@ unsigned int AudioEventRTS::getSoundClass() const
 // FUNCTION: BFME2 0x002D9D7C size=547 name=?internalXfer@AudioEventRTS@@QAEXPAVXfer@@PBX@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x002D9F9F size=58 name=?rva002D9F9F@Rva002D9F9FOwner@@QAEXPAVRva002D9F9FArg@@@Z evidence=?:placeholder
+void AudioEventRTS::xfer(Xfer *xfer)
+{
+    if (!xfer->IsCRC())
+    {
+        Xfer::Version version(1, 6);
+        *xfer == version;
+        internalXfer(xfer, &version);
+    }
+}
 
 // FUNCTION: BFME2 0x002D9FD9 size=151 name=?rva002D9FD9@Rva002D9FD9Owner@@QAEXPAVRva002D9FD9Arg@@@Z evidence=?:placeholder
 
