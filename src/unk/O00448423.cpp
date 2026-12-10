@@ -5,9 +5,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/UnicodeString.h"
+
 // FUNCTION: BFME2 0x00448423 size=2275 name=?ByteBufferToGameInfo@@YA_NPAVGameInfo@@PBXH@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00448D3C size=23 name=??M@YA_NABUBfmeStringRecord00448113@@0@Z evidence=N:ledger tier=B hypothesis:K
+
+bool operator<(const UnicodeString &left, const UnicodeString &right)
+{
+	return left.compare(right) < 0;
+}
 
 // FUNCTION: BFME2 0x00448D96 size=53 name=?rva00448D96@Rva00448D96@@QAEXPAURva00448D96Node@@@Z evidence=?:placeholder tier=B hypothesis:K
 
