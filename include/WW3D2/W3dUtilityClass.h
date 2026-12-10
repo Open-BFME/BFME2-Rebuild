@@ -14,13 +14,7 @@ struct W3dShaderStruct;
 class W3dUtilityClass
 {
 public:
-	// Zero Hour's w3d_util.cpp bodies; retail expands them in place (vertmaterial.cpp, boxrobj.cpp).
-	static void Convert_Color(const W3dRGBStruct &rgb, Vector3 *set)
-	{
-		set->X = rgb.R * (1.0f / 255.0f);
-		set->Y = rgb.G * (1.0f / 255.0f);
-		set->Z = rgb.B * (1.0f / 255.0f);
-	}
+	static void Convert_Color(const W3dRGBStruct &rgb, Vector3 *set);
 	static void Convert_Vector(const W3dVectorStruct &v, Vector3 *set)
 	{
 		set->X = v.X;
