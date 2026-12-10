@@ -1562,6 +1562,15 @@ template Int Pathfinder::iterateCellsAlongLine<MADStruct>(const Coord3D *, const
 // FUNCTION: BFME2 0x002F70E5 size=102 name=?rva002F70E5@Rva002F70E5Context@@QAE_NIH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002F714B size=91 name=?MoveAlliesAwayFromDestination@Pathfinder@@QAEHPAVObject@@PBVCoord3D@@1@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Int Pathfinder::MoveAlliesAwayFromDestination(Object *obj, const Coord3D *from, const Coord3D *to)
+{
+	Int layer = obj->rva0028B511();
+	if (layer == LAYER_GROUND)
+		layer = TheTerrainLogic->getLayerForDestination(obj, to);
+
+	MADStruct data;
+	return iterateCellsAlongLine(from, to, (PathfindLayerEnum)layer, data.init(obj, to, obj->getAI()->getIgnoredObstacleID()));
+}
 
 // FUNCTION: BFME2 0x002F71A6 size=4605 name=?internal_findHierarchicalPath@Pathfinder@@IAEPAVPath@@_NHPAVObject@@PBVCoord3D@@200PAU4@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
