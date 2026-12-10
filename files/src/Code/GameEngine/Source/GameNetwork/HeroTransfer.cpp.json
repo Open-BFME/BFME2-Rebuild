@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0044C205":["MATCH",100,true],"0x0044C277":["MATCH",100,true],"0x0044C2C6":["MATCH",100,true],"0x0044C3D4":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameNetwork/HeroTransfer.cpp","verified":false}
+{"error":false,"functions":{"0x0044C205":["MATCH",100,true],"0x0044C277":["MATCH",100,true],"0x0044C2C6":["PARTIAL",95.7,false],"0x0044C3D4":["MATCH",100,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameNetwork/HeroTransfer.cpp","verified":false}

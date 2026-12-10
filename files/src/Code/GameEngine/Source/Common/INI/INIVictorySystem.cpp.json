@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x00215C4E":["MISSING",0,false],"0x00215C54":["MISSING",0,false],"0x00215D0B":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/Common/INI/INIVictorySystem.cpp","verified":false}
+{"error":false,"functions":{"0x00215C4E":["MATCH",100,false],"0x00215C54":["MATCH",100,false],"0x00215D0B":["MATCH",100,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/Common/INI/INIVictorySystem.cpp","verified":false}

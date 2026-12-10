@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0070E220":["MATCH",100,false],"0x0070E290":["MATCH",100,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/Libraries/Source/Apt/AptObject/AptGlobalObject.cpp","verified":false}
+{"error":false,"functions":{"0x0070E220":["MATCH",100,true],"0x0070E290":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/Libraries/Source/Apt/AptObject/AptGlobalObject.cpp","verified":true}

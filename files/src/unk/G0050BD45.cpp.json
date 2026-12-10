@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0050BD45":["MISSING",0,false],"0x0050BD7C":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0050BD45.cpp","verified":false}
+{"error":false,"functions":{"0x0050BD45":["MATCH",100,false],"0x0050BD7C":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0050BD45.cpp","verified":false}

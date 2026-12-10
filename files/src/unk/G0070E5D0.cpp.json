@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0070E5D0":["MISSING",0,false],"0x0070E6C0":["MATCH",100,false],"0x0070E6E0":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0070E5D0.cpp","verified":false}
+{"error":false,"functions":{"0x0070E5D0":["MATCH",100,true],"0x0070E6C0":["MATCH",100,false],"0x0070E6E0":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0070E5D0.cpp","verified":false}

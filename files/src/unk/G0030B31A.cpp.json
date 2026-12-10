@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0030B31A":["MISSING",0,false],"0x0030B343":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0030B31A.cpp","verified":false}
+{"error":false,"functions":{"0x0030B31A":["MATCH",100,true],"0x0030B343":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0030B31A.cpp","verified":true}

@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x000EF2A0":["MATCH",100,true],"0x000EF2C1":["MISSING",0,false],"0x000EF4A3":["MISSING",0,false],"0x000EF63F":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngineDevice/Source/W3DDevice/GameClient/TerrainTex.cpp","verified":false}
+{"error":false,"functions":{"0x000EF2A0":["MATCH",100,true],"0x000EF2C1":["MISSING",0,false],"0x000EF4A3":["MATCH",100,false],"0x000EF63F":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngineDevice/Source/W3DDevice/GameClient/TerrainTex.cpp","verified":false}

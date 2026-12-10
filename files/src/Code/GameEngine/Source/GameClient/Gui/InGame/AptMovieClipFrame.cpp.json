@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x005C3209":["MISSING",0,false],"0x005C3240":["MISSING",0,false],"0x005C329B":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/Gui/InGame/AptMovieClipFrame.cpp","verified":false}
+{"error":false,"functions":{"0x005C3209":["MATCH",100,false],"0x005C3240":["MISSING",0,false],"0x005C329B":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/Gui/InGame/AptMovieClipFrame.cpp","verified":false}

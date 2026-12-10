@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0055D3F5":["MISSING",0,false],"0x0055D422":["MISSING",0,false],"0x0055D48C":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/System/FXParticleSystem/fxpsemitterspherevolumemodule.cpp","verified":false}
+{"error":false,"functions":{"0x0055D3F5":["MATCH",100,true],"0x0055D422":["MATCH",100,true],"0x0055D48C":["MATCH",100,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/System/FXParticleSystem/fxpsemitterspherevolumemodule.cpp","verified":false}

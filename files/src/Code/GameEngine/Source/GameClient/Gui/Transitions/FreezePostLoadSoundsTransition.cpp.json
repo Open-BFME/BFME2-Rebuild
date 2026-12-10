@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0035D35D":["MISSING",0,false],"0x0035D3B4":["MISSING",0,false],"0x0035D3C7":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/Gui/Transitions/FreezePostLoadSoundsTransition.cpp","verified":false}
+{"error":false,"functions":{"0x0035D35D":["MISNAMED",0,false],"0x0035D3B4":["MISNAMED",0,false],"0x0035D3C7":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/Gui/Transitions/FreezePostLoadSoundsTransition.cpp","verified":false}

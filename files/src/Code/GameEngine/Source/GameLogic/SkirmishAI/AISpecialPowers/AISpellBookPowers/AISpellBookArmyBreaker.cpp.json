@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x005D851D":["MISSING",0,false],"0x005D8571":["MISSING",0,false],"0x005D8619":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookArmyBreaker.cpp","verified":false}
+{"error":false,"functions":{"0x005D851D":["MATCH",100,false],"0x005D8571":["MISSING",0,false],"0x005D8619":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookArmyBreaker.cpp","verified":false}

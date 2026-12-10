@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0070DFB0":["MATCH",100,false],"0x0070DFF0":["MATCH",100,true],"0x0070E060":["MATCH",100,true],"0x0070E100":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/Libraries/Source/Apt/AptObject/AptObject.cpp","verified":false}
+{"error":false,"functions":{"0x0070DFB0":["MATCH",100,true],"0x0070DFF0":["MATCH",100,true],"0x0070E060":["MATCH",100,true],"0x0070E100":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/Libraries/Source/Apt/AptObject/AptObject.cpp","verified":false}

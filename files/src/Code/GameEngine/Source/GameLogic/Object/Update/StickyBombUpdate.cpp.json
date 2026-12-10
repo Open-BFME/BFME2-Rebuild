@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x005EEDB5":["MISSING",0,false],"0x005EEDE6":["MISSING",0,false],"0x005EEDF5":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/Object/Update/StickyBombUpdate.cpp","verified":false}
+{"error":false,"functions":{"0x005EEDB5":["MATCH",100,true],"0x005EEDE6":["MATCH",100,true],"0x005EEDF5":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/Object/Update/StickyBombUpdate.cpp","verified":false}

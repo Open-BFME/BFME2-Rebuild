@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x00326F9B":["MISSING",0,false],"0x00326FBC":["MISSING",0,false],"0x00327074":["MISSING",0,false],"0x00327099":["MISSING",0,false],"0x003271D9":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G00326F9B.cpp","verified":false}
+{"error":false,"functions":{"0x00326F9B":["MATCH",100,true],"0x00326FBC":["WRONG_REFERENCE",0,false],"0x00327074":["WRONG_REFERENCE",0,false],"0x00327099":["MATCH",100,true],"0x003271D9":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/unk/G00326F9B.cpp","verified":false}

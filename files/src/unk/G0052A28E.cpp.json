@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0052A28E":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0052A28E.cpp","verified":false}
+{"error":false,"functions":{"0x0052A28E":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/unk/G0052A28E.cpp","verified":true}

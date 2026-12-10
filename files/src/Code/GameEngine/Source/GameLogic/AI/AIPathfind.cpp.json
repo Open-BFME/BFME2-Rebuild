@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x00265596":["MISSING",0,false],"0x002655E3":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/AI/AIPathfind.cpp","verified":false}
+{"error":false,"functions":{"0x00265596":["MATCH",100,false],"0x002655E3":["MATCH",100,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/AI/AIPathfind.cpp","verified":false}

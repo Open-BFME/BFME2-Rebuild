@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x005DCB0D":["MISSING",0,false],"0x005DCB27":["MISSING",0,false],"0x005DCB32":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITacticDefensive.cpp","verified":false}
+{"error":false,"functions":{"0x005DCB0D":["MATCH",100,false],"0x005DCB27":["MATCH",100,false],"0x005DCB32":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITacticDefensive.cpp","verified":false}

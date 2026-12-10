@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x003AE336":["MISSING",0,false],"0x003AE381":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G003AE336.cpp","verified":false}
+{"error":false,"functions":{"0x003AE336":["MATCH",100,true],"0x003AE381":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/G003AE336.cpp","verified":false}

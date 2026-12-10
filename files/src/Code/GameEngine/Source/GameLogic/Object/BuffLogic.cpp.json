@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x00306782":["MISSING",0,false],"0x003067C4":["MATCH",100,true],"0x003067D2":["MATCH",100,false],"0x0030682A":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/Object/BuffLogic.cpp","verified":false}
+{"error":false,"functions":{"0x00306782":["MISNAMED",0,false],"0x003067C4":["MATCH",100,true],"0x003067D2":["MATCH",100,false],"0x0030682A":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameLogic/Object/BuffLogic.cpp","verified":false}

@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0035FF85":["MISSING",0,false],"0x003600D6":["MISSING",0,false],"0x0036012D":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/Gui/Transitions/ScreenFadeTransition.cpp","verified":false}
+{"error":false,"functions":{"0x0035FF85":["MATCH",100,true],"0x003600D6":["MISSING",0,false],"0x0036012D":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/Code/GameEngine/Source/GameClient/Gui/Transitions/ScreenFadeTransition.cpp","verified":false}

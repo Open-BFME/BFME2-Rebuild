@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x0054C770":["MISSING",0,false],"0x0054C7C7":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/O0054C770.cpp","verified":false}
+{"error":false,"functions":{"0x0054C770":["WRONG_REFERENCE",0,false],"0x0054C7C7":["WRONG_REFERENCE",0,false]},"gate_sha256":[],"schema":1,"tu":"src/unk/O0054C770.cpp","verified":false}
