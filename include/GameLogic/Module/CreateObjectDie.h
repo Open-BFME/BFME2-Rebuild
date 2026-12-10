@@ -13,7 +13,9 @@ class CreateObjectDie : public DieModule
 {
 public:
 	CreateObjectDie(Thing *thing, const ModuleData *moduleData);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 
+	virtual NameKeyType getModuleNameKey() const;
 	virtual void onDie(const DamageInfo *damageInfo);
 	virtual const char *GetSnapshotName() const;   // 0x00485956 (literal class-name getter)
 
