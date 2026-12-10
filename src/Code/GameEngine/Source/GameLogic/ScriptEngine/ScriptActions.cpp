@@ -1902,6 +1902,14 @@ void ScriptActions::doSelectBuilderButtonFlash(Int seconds)
 }
 
 // FUNCTION: BFME2 0x003BD2A6 size=40 name=?rva003BD2A6@ScriptActions@@QAEX_N@Z evidence=?:placeholder tier=A
+void ScriptActions::rva003BD2A6(Bool on)
+{
+	if (TheGameLogic->m_unk0x11C != on)
+	{
+		TheGameLogic->rva0023D68E(on);
+		TheGameLogic->m_unk0x11C = on;
+	}
+}
 
 // FUNCTION: BFME2 0x003BD2CE size=56 name=?doUnitForceEmotion@ScriptActions@@IAEXPAVParameter@@HM@Z evidence=N:ledger tier=A
 void ScriptActions::doUnitForceEmotion(Parameter *pUnit, int index, float value)
