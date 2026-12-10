@@ -47,6 +47,28 @@ void bfmeCopySecond()
 // FUNCTION: BFME2 0x00309E7F size=6 name=?Rva00309E7FGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309E85 size=158 name=?rva00309E85@RingEffect@@QAEPAU1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00309F23 size=144 name=?initDefaults@FireEffect@@QAEPAU1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+FireEffect *FireEffect::initDefaults()
+{
+	m_a = 4.0f;
+	m_b = 0.7f;
+	m_c[0] = 1.0f;
+	m_c[1] = 1.0f;
+	m_c[2] = 1.0f;
+	m_c[3] = 1.0f;
+	m_c[4] = 1.0f;
+	m_c[5] = 1.0f;
+	m_d[1] = 1.0f;
+	m_d[0] = 1.0f;
+	m_vecA.x = 0.5f;
+	m_vecA.y = 0.5f;
+	m_vecA.z = 0.5f;
+	m_vecC = m_vecA;
+	m_vecB = m_vecA;
+	m_e[0] = 1.0f;
+	m_e[1] = 1.0f;
+	m_f = 5.0f;
+	return this;
+}
 // FUNCTION: BFME2 0x00309FB3 size=74 name=?parseGlowEffect@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void parseGlowEffect(INI *ini)
 {
