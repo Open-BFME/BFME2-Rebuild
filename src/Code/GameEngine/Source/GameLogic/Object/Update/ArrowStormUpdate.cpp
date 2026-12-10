@@ -148,7 +148,7 @@ void ArrowStormUpdate::rva00490AC5()
 	Object *obj = m_object;
 	const ArrowStormUpdateModuleData *data = (const ArrowStormUpdateModuleData *)m_moduleData;
 	ObjectIterator hits = ThePartitionManager->iterateObjectsInRange(&m_targetPos, data->m_targetRadius, 0,
-		PartitionFilterRelationship(obj, 1, false).link(PartitionFilterAlive().link(&PartitionFilterSameMapStatus(obj))), 1);
+		&PartitionFilterRelationship(obj, 1, false).And(PartitionFilterAlive().And(PartitionFilterSameMapStatus(obj))), 1);
 	ObjectIDList extra;
 	Object *other;
 	while ((other = hits.next()) != 0) {

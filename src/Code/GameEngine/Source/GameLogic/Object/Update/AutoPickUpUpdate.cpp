@@ -153,10 +153,10 @@ UpdateSleepTime AutoPickUpUpdate::update()
 		Coord3D position = *object->getPosition();
 		Object *found = ThePartitionManager->getClosestObject(&position,
 			object->getVisionRange(), 0,
-			PartitionFilterPlayerAffiliation(object->getControllingPlayer(), ALLOW_ENEMIES, true).link(
-				PartitionFilterAlive().link(
-					Rva00261513Filter(object, true, -1.0f).link(
-						&Rva00261058(object->getControllingPlayer(), false)))));
+			&PartitionFilterPlayerAffiliation(object->getControllingPlayer(), ALLOW_ENEMIES, true).And(
+				PartitionFilterAlive().And(
+					Rva00261513Filter(object, true, -1.0f).And(
+						Rva00261058(object->getControllingPlayer(), false)))));
 		if (found)
 		{
 			object->fireCurrentWeapon(found, found->getID());
@@ -170,8 +170,8 @@ UpdateSleepTime AutoPickUpUpdate::update()
 		const KindOfMaskType mask(KindOfMaskType::kInit, 0x6C);
 		Object *found = ThePartitionManager->getClosestObject(&position,
 			getAutoPickUpUpdateModuleData()->m_scanDistance, 0,
-			Rva002614ECFilter(&data->m_pickUpFilter, object->getControllingPlayer(), true).link(
-				&Rva003959FA(mask)));
+			&Rva002614ECFilter(&data->m_pickUpFilter, object->getControllingPlayer(), true).And(
+				Rva003959FA(mask)));
 		if (found)
 		{
 			SpecialPowerModuleInterface *power = object->findSpecialPowerModuleInterface((SpecialPowerType)0x27);
@@ -198,8 +198,8 @@ UpdateSleepTime AutoPickUpUpdate::update()
 				{
 					Object *found = ThePartitionManager->getClosestObject(object->getPosition(),
 						data->m_scanDistance, 0,
-						Rva002614ECFilter(entry, object->getControllingPlayer(), true).link(
-							&PartitionFilterAlive()));
+						&Rva002614ECFilter(entry, object->getControllingPlayer(), true).And(
+							PartitionFilterAlive()));
 					if (found && found->getBodyModule()->getHealthRatio() <= entry->m_targetHealth)
 					{
 						SpecialPowerModuleInterface *power = object->findSpecialPowerModuleInterface((SpecialPowerType)0x27);
