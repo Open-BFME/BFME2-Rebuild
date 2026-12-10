@@ -11,4 +11,19 @@ struct Rva00567B59Pair
 
 void makePair(Rva00567B59Pair *out, const int *first, int second);
 
+namespace InGameToggleStanceCommandButton
+{
+class Impl;
+}
+
+class Gen_004b2190
+{
+public:
+	int bfmeEquals(const Gen_004b2190 *other) const;
+
+	char m_reserved[4];
+	InGameToggleStanceCommandButton::Impl *m_owner;
+	int m_stance;
+};
+
 #endif
