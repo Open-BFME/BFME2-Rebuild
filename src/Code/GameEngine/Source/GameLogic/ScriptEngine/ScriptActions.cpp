@@ -1213,7 +1213,7 @@ void ScriptActions::doUnitStopSequentialScript(Parameter *unit)
 	Object *obj = TheScriptEngine->getUnitNamed(unit);
 	if (obj == 0)
 		return;
-	TheScriptEngine->rva0020517D(obj);
+	TheScriptEngine->removeAllSequentialScripts(obj);
 }
 
 // FUNCTION: BFME2 0x003BC27B size=105 name=?helper@Rva002EFB20@@YAXPAX_N@Z evidence=?:placeholder tier=A
