@@ -5,6 +5,7 @@
 #include <math.h>
 #include "Common/StringBase.h"
 #include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
 #include "Common/Coord2D.h"
 #include "Common/Region2D.h"
 #include "Common/Region3D.h"
@@ -396,6 +397,11 @@ AsciiString &AsciiString::operator+=(char c)
 // FUNCTION: BFME2 0x000066AE size=18 name=??YUnicodeString@@QAEAAV0@PBG@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000066C0 size=30 name=??YUnicodeString@@QAEAAV0@G@Z evidence=N:ledger tier=B hypothesis:K
+UnicodeString &UnicodeString::operator+=(unsigned short c)
+{
+	concat(c);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0000682F size=13 name=?rva0000682F@_ATL_WIN_MODULE70@ATL@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

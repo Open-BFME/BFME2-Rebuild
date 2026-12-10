@@ -36,16 +36,36 @@ void StrategicHUD::RegionDetailsStructuresMovieClip::Impl::OnRegionFortressRollO
 // FUNCTION: BFME2 0x005F057A size=10 name=?OnRollOut@Impl@ArmyMemberIconMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F05D7 size=15 name=?rva005F05D7@Rva005ED291@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int StrategicHUD::RegionDetailsStructuresMovieClip::GetIconSlotCount() const
+{
+	return m_impl->m_iconSlots.size();
+}
 
 // FUNCTION: BFME2 0x005F05E6 size=16 name=?GetBuildPlotByIndex@Rva005F05E6@@QAEPAXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F05F6 size=7 name=?get@Rva005F05F6ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool StrategicHUD::RegionDetailsStructuresMovieClip::IsBuildingNameShown() const
+{
+	return m_impl->m_buildingNameShown;
+}
 
 // FUNCTION: BFME2 0x005F05FD size=7 name=?get@Rva005F05FDByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool StrategicHUD::RegionDetailsStructuresMovieClip::IsRegionFortressIconVisible() const
+{
+	return m_impl->m_regionFortressIconVisible;
+}
 
 // FUNCTION: BFME2 0x005F0604 size=7 name=?get@Rva00005F0604PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+const Image *StrategicHUD::RegionDetailsStructuresMovieClip::GetRegionFortressPortrait() const
+{
+	return m_impl->m_regionFortressPortrait;
+}
 
 // FUNCTION: BFME2 0x005F060B size=7 name=?get@Rva005F060BPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+const Image *StrategicHUD::RegionDetailsStructuresMovieClip::GetRegionFortressTypeImage() const
+{
+	return m_impl->m_regionFortressTypeImage;
+}
 
 // FUNCTION: BFME2 0x005F0647 size=37 name=?rva005F0647@Rva005F0647@@QAEPAXI@Z evidence=?:placeholder tier=B hypothesis:K
 

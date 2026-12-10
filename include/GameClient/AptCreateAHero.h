@@ -26,6 +26,7 @@
 
 class GameWindow;
 class CreateAHeroData;
+class CommandButton;
 
 // The hero list's sort order (the map spells it Rva005B61B3): two columns, the first tried then the second; the column values are 0/1 default hero
 // ascending/descending, 2/3 name, 4/5 class and subclass (rva005B61B3 0x005B61B3 switches on them).
@@ -73,10 +74,11 @@ public:
 		// One power's slot in the grid: its row and column (negative while unplaced) and whether it is available.
 		struct PowerCell
 		{
-			unsigned char m_unrecovered00[4];
+			const CommandButton *m_button;		// +0x00
 			int m_row;							// +0x04
 			int m_column;						// +0x08
-			unsigned char m_unrecovered0C[8];
+			int m_slot;							// +0x0C (the palantir button index, counted after the required buttons)
+			unsigned char m_unrecovered10[4];
 			bool m_available;					// +0x14
 		};
 		struct PowerRow
@@ -85,6 +87,7 @@ public:
 			PowerCell *m_cells[4];
 		};
 
+		void UpdatePalantirButtons();
 		PowerCell *GetPowerData(unsigned int row, unsigned int column);
 		PowerCell *FindPreviousCell(PowerCell *cell);
 		PowerCell *FindNextCell(PowerCell *cell);

@@ -62,6 +62,9 @@ SymbioticStructuresBody::SymbioticStructuresBody(Thing *thing, const ModuleData 
 }
 
 // FUNCTION: BFME2 0x004C0B60 size=3 name=?rva004C0B60@SymbioticStructuresBody@@UAEXURva004C0B60Arg@@@Z evidence=?:placeholder tier=A
+void SymbioticStructuresBody::hostSlot23(UpgradeMaskType)
+{
+}
 
 // FUNCTION: BFME2 0x004C0B63 size=239 name=?rva004C0B63@SymbioticStructuresBody@@QAEXXZ evidence=?:placeholder tier=A
 void SymbioticStructuresBody::synchronizeHostDamageState()

@@ -247,6 +247,31 @@ CanMakeType ProductionUpdate::rva0049CFCD() const
 }
 
 // FUNCTION: BFME2 0x0049CFEB size=143 name=?GetEntryToProcess@ProductionUpdate@@QAEPBVRva0049D1B1@@XZ evidence=N:ledger tier=A
+const ProductionEntry *ProductionUpdate::GetEntryToProcess()
+{
+	// A queued dozer is always served first.
+	for (const ProductionEntry *p = m_productionQueue; p; p = nextProduction(p))
+	{
+		if (p->getProductionObject() && (p->m_unk0x08->m_kindof.m_bits[KINDOF_DOZER >> 5] & (1u << (KINDOF_DOZER & 31))))
+			return p;
+	}
+
+	// Otherwise the first revival-tracked unit whose build has finished, else the queue head.
+	for (const ProductionEntry *p = m_productionQueue; p; p = nextProduction(p))
+	{
+		if (p->m_unk0x04 == 3)
+		{
+			Player *player = getObject()->getControllingPlayer();
+			UnitRevivalTracker *tracker = &player->m_unitRevivalTracker;
+			Int id = p->m_unk0x10;
+			const ThingTemplate *tmpl = p->m_unk0x08;
+			Int index = tracker->findEntryIndex(tmpl, id, 0);
+			if (tracker->getBuildProgress(index, getObject()) >= 1.0f)
+				return p;
+		}
+	}
+	return m_productionQueue;
+}
 
 // FUNCTION: BFME2 0x0049D07A size=100 name=?Rva0049D07A@@YAXPAVObject@@ABURva0049DF81Context@@@Z evidence=?:placeholder tier=A
 

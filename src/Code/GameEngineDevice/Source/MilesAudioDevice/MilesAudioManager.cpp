@@ -103,6 +103,10 @@ void XferMusicSystem(Xfer *xfer, void *value)
 // FUNCTION: BFME2 0x00050D18 size=9 name=?get@Rva0050D18CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00050D21 size=9 name=?atLeastFive_Rva00050D21@@YAII@Z evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned int isAtLeastFive(unsigned int value)
+{
+	return value >= 5;
+}
 
 // FUNCTION: BFME2 0x00050D2A size=10 name=?rva00050D2A@Rva00050D2A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -133,6 +137,10 @@ void XferMusicSystem(Xfer *xfer, void *value)
 // FUNCTION: BFME2 0x00050E1C size=41 name=?Rva00050E1CEqual@@YG_NPBX0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00050E45 size=13 name=?Rva00050E45OrInto@@YAXPAIPBI@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void orBitsInto(unsigned int *destination, const unsigned int *source)
+{
+	*destination |= *source;
+}
 
 // FUNCTION: BFME2 0x00050E6E size=19 name=?bfmeGoDWH@BfmeThingDWH@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -29,7 +29,7 @@ int Rva00432858()
 }
 
 // FUNCTION: BFME2 0x0043287E size=31 name=?rva0043287E@AptTranslator@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
-bool AptTranslator::rva0043287E()
+int AptTranslator::rva0043287E()
 {
 	if (m_captureFrames > 0 || g_bfmeAptWindowManager->isActive())
 		return true;
@@ -148,7 +148,7 @@ int AptTranslator::setCursorMode(int mode)
 {
 	int previous = m_cursorMode;
 	m_cursorMode = mode;
-	if (rva0043287E())
+	if (rva0043287E() & 0xFF)
 		TheMouse->setCursor((Mouse::MouseCursor)m_cursorMode);
 	return previous;
 }

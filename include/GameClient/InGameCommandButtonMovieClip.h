@@ -2,6 +2,8 @@
 
 #include "Common/AsciiString.h"
 
+class Image;
+
 // The button's owner receives the clip's mouse callbacks.
 class InGameCommandButtonMovieClipListener
 {
@@ -31,7 +33,9 @@ public:
 	void OnOverButton(const char *);
 	void SetAutoAbilityOverlayVisibility(bool visible);
 	void SetFlashEffectVisibility(bool visible);
+	void SetProductionCount(int count);
 	void SetState(int state);
+	void SetImage(const Image *image);
 
 	InGameCommandButtonMovieClipListener *m_listener;
 	char m_pad04[0x08 - 0x04];
@@ -43,4 +47,7 @@ public:
 	int m_state;
 	bool m_autoAbilityOverlayVisible;
 	bool m_flashEffectVisible;
+	char m_pad56[0x58 - 0x56];
+	int m_productionCount;
+	const Image *m_image;
 };

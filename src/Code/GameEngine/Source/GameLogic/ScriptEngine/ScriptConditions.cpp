@@ -75,6 +75,12 @@ extern Real g_parseDurationMsecScale;
 // FUNCTION: BFME2 0x003E3C19 size=9 name=?get@Rva003E3C19CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x003E3C22 size=23 name=??0Rva003E3C22@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x003E3C39 size=27 name=??1Rva003E3C39@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+shared-data
+TransportStatus::~TransportStatus()
+{
+	if (m_nextStatus)
+		::delete m_nextStatus;
+}
+
 // FUNCTION: BFME2 0x003E3C54 size=18 name=??0ScriptConditionsInterface@@QAE@XZ evidence=X:proven (vptr-store) tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x003E3C66 size=35 name=?reset@ScriptConditions@@UAEXXZ evidence=N:ledger
 void ScriptConditions::reset()

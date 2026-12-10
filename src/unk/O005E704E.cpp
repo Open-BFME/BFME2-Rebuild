@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
 
 #include "GameClient/BuildQueueDetailsPanel.h"
+#include "Common/MessageStream.h"
 
 // FUNCTION: BFME2 0x005E704E size=95 name=?GetPortraitImage@StrategicInGameUI@@YAPBVImage@@PAURva005E76AEContext@@PAVRva005E72B4Queue@@H@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -37,6 +38,13 @@ void StrategicInGameUI::BuildQueueDetailsPanel::Impl::Icon::Deselect()
 }
 
 // FUNCTION: BFME2 0x005E712A size=53 name=?OnBuildQueueIconSlotRightClicked@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@UAEXPAVBuildQueueIconSlot@StrategicHUD@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+
+void StrategicInGameUI::BuildQueueDetailsPanel::Impl::Icon::OnBuildQueueIconSlotRightClicked(StrategicHUD::BuildQueueIconSlot *)
+{
+	GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_LW_DEQUEUE_UNIT_AT_INDEX);
+	message->appendIntegerArgument(m_owner->m_queueOwner->m_id);
+	message->appendIntegerArgument(m_index);
+}
 
 // FUNCTION: BFME2 0x005E715F size=7 name=?rva005E715F@Icon@Impl@BuildQueueDetailsPanel@StrategicInGameUI@@UAEXPAVBuildQueueIconSlot@StrategicHUD@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

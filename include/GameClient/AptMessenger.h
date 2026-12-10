@@ -65,6 +65,7 @@ public:
 	void rva005AE990();
 	void rva005AE90F();
 	void rva005AEA3E();
+	void rva005AEBD3();
 	void rva00511CE6();
 	int rva00511990(int message, unsigned int data1, unsigned int data2);
 	void OnBttn_0(const char *);

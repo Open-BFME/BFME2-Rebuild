@@ -257,6 +257,10 @@ Int PortNegotiationSchema::getActionID(UnsignedShort first, UnsignedShort second
 
 
 // FUNCTION: BFME2 0x005DBD29 size=20 name=?invoke@Rva005DBD10@@QAEXPAVGapReceiver@@@Z evidence=?:placeholder tier=B hypothesis:K
+void PortNegotiationNotifyCall::invoke(PortNegotiationListener *listener) const
+{
+	(listener->*notify)(arg, value, extra);
+}
 
 // FUNCTION: BFME2 0x005DBD4F size=41 name=?Rva005DBD4FUninitCopy@@YAPAVRva005DBCD1@@PAV1@00ABU__false_type@_STL@@@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -7,3 +7,10 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x003AEB65 size=55 name=?clone@Rva003AEB9C@@QBEPAV1@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 
+
+#include "GameClient/FXParticleSystem/Rva003AEB9C.h"
+
+Rva003AEB9C *Rva003AEB9C::clone() const
+{
+	return new Rva003AEB9C(*this);
+}

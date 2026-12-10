@@ -100,6 +100,15 @@
 // FUNCTION: BFME2 0x0073EA40 size=12 name=?getPlayerStatus_Rva0073EA40@ShroudManagerCell@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073EA50 size=55 name=?adjustPlayerCounter008FC1F0@ShroudManagerCell@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:K
+void ShroudManagerCell::adjustPlayerCounter008FC1F0(Int playerIndex, Int counterIndex, Int delta)
+{
+	delta += m_players[playerIndex].counters[counterIndex];
+	if (delta < 0)
+		delta = 0;
+	else if (delta > 0xFFFF)
+		delta = 0xFFFF;
+	m_players[playerIndex].counters[counterIndex] = delta;
+}
 
 // FUNCTION: BFME2 0x0073EA90 size=106 name=?rva0073ea90@@YAPAVXfer@@PAV1@PAG@Z evidence=?:placeholder tier=B hypothesis:K
 

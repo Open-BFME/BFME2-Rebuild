@@ -41,6 +41,7 @@ public:
 
 struct PortNegotiationNotifyCall
 {
+	void invoke(PortNegotiationListener *listener) const;	// 0x005DBD29
 	void (PortNegotiationListener::*notify)(void *, int, int);
 	void *arg;
 	int value;

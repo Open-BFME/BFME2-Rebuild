@@ -80,6 +80,7 @@ public:
 	virtual void onDelete();	// slot 8
 	virtual void createPayload();	// slot 28
 	virtual void removeFromContainList(Object *obj);	// slot 13
+	virtual void containSlot67();	// +0x20 slot 67
 	virtual void containSlot66(Object *obj, Bool wasSelected);	// +0x20 slot 66, 0x0047CF67
 	virtual void addToContainList(Object *obj);	// +0x20 slot 40, 0x0047D0E7
 	virtual Bool containSlot58(Int object);	// slot 58

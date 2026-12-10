@@ -205,6 +205,7 @@ public:
 	virtual ~W3DViewMotionState();
 	virtual void setWaypoint(Waypoint *way);
 	virtual void start(Int multiplier, Int milliseconds, Real easeIn, Real easeOut, Int wait, Int unk);
+	void generateSamples();	// fills in the samples of every node once the path has started
 
 	std::vector<TCameraSplineNode> m_nodes;	// +0x2C
 	Real m_totalDistance;		// +0x38
@@ -415,6 +416,7 @@ public:
 	virtual void draw();
 
 	// Non-virtual members; Zero Hour's W3DView keeps them private and the map's names carry that (AAE).
+	void moveCameraOrLocatorAlongSplinePathInit(Waypoint *way, Int milliseconds, Int unused, Real easeIn, Real easeOut, Real extra, Bool locator);
 private:
 	void setCameraTransform();
 	void constrainPosition(Coord3D *position);	// 0x000860AF

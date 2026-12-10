@@ -35,14 +35,30 @@ void UpgradeMaskType::clear()
 }
 
 // FUNCTION: BFME2 0x001EAE97 size=15 name=?rva001EAE97@Rva001E35BD@@QAEPAURva001E35BDRecord@@H@Z evidence=?:placeholder tier=A
+GapRecord *GapRecordVector::elementAt(Int index)
+{
+	return m_begin + index;
+}
 
 // FUNCTION: BFME2 0x001EAEA6 size=9 name=?get@Rva001EAEA6SubImm32Field@@QBEHXZ evidence=?:placeholder tier=A
+GapRecord *GapRecordVector::lastElement()
+{
+	return m_end - 1;
+}
 
 // FUNCTION: BFME2 0x001EAEAF size=14 name=?get@Rva001EAEAFDivMovField@@QBEHXZ evidence=?:placeholder tier=A
+Int GapRecordVector::size() const
+{
+	return m_end - m_begin;
+}
 
 // FUNCTION: BFME2 0x001EAEDC size=15 name=?rva001EAEDC@Rva001E35BD@@QAEXPAURva001EAEDCNode@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001EAEEB size=14 name=?get@Rva001EAEEBDivMovField@@QBEHXZ evidence=?:placeholder tier=A
+Int GapRecordVector::capacity() const
+{
+	return m_capacityEnd - m_begin;
+}
 
 // FUNCTION: BFME2 0x001EAEF9 size=101 name=?grow@FreelistPool@@AAE_NHH@Z evidence=N:ledger tier=A
 bool FreelistPool::grow(Int chunk, Int size)
@@ -116,6 +132,11 @@ Bool LinearCampaignManager::isCampaignStarted()
 }
 
 // FUNCTION: BFME2 0x001EB0CA size=15 name=?rva001EB0CA@Rva001EB0CAHolder@@QAEXXZ evidence=?:placeholder tier=A
+void LinearCampaignManager::setUnknownFlag()
+{
+	if (m_currentCampaign)
+		m_currentCampaign->setUnknownFlag();
+}
 
 // FUNCTION: BFME2 0x001EB0D9 size=17 name=?rva001EB0D9@Rva001EB0CAHolder@@QAEEXZ evidence=?:placeholder tier=A
 Bool LinearCampaignManager::isCurrentMissionWon()

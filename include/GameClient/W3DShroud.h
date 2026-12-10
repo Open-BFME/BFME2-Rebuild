@@ -28,6 +28,7 @@ class W3DShroud
 public:
 	UnsignedByte getShroudLevel(Int x, Int y);
 	void fillShroudData(UnsignedByte level);
+	Int getObjectShroudStatus() const { return m_objectShroudStatus; }
 
 protected:
 	Int m_numCellsX;							// +0x00
@@ -36,6 +37,8 @@ protected:
 	UnsignedShort *m_finalFogData;				// +0x18
 	Byte m_unk1C[0x1C];							// +0x1C
 	UnsignedByte *m_currentFogData;				// +0x38
+	Byte m_unk3C[8];							// +0x3C
+	Int m_objectShroudStatus;					// +0x44
 };
 
 // BFME 2's taint overlay: the shroud's layout with 32-bit texels (retail 0x00073816..0x000743C2).

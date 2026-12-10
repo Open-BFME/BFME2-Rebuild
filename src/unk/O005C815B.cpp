@@ -10,6 +10,7 @@
 #include "HostClass005C815B.h"
 #include "Rva005C83C0DivAvgField.h"
 #include "LargeGroupAudioGridCell.h"
+#include "HostClass005C8E0A.h"
 
 // FUNCTION: BFME2 0x005C815B size=27 name=?method_005C815B@HostClass005C815B@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void HostClass005C815B::method_005C815B()
@@ -110,6 +111,11 @@ void LargeGroupAudioGridCell::addToWeight(unsigned short amount)
 // FUNCTION: BFME2 0x005C8DBF size=75 name=?method_005C8DBF@TargetObj005C8DBF@@QAEXM@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C8E0A size=34 name=?method_005C8E0A@HostClass005C8E0A@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HostClass005C8E0A::method_005C8E0A()
+{
+	for (HostClass005C8E0AEntry *it = m_begin; it != m_end; ++it)
+		it->target->method_005C8DBF(it->value);
+}
 
 // FUNCTION: BFME2 0x005C8E2C size=135 name=?rva005C8E2C@HostClass005C8E0A@@QAE?AVBfmePoolRef10@@XZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -122,6 +128,11 @@ void LargeGroupAudioGridCell::addToWeight(unsigned short amount)
 // FUNCTION: BFME2 0x005C902A size=63 name=?method_005C902A@TargetObj005C8DBF@@QAEXM@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005C9069 size=34 name=?method_005C9069@HostClass005C8E0A@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HostClass005C8E0A::method_005C9069()
+{
+	for (HostClass005C8E0AEntry *it = m_begin; it != m_end; ++it)
+		it->target->method_005C902A(it->value);
+}
 
 // FUNCTION: BFME2 0x005C908B size=102 name=?method_005C908B@HostClass005C8E0A@@QAEXVBfmePoolRef10@@E@Z evidence=N:ledger tier=B hypothesis:K
 

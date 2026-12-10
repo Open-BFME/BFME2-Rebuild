@@ -14,6 +14,7 @@ class ShroudManagerImpl;
 class ShroudManagerCell
 {
 public:
+	void adjustPlayerCounter008FC1F0(Int playerIndex, Int counterIndex, Int delta);
 	void ShroudIfFogged(ShroudManagerImpl *manager, Int playerIndex);
 	CellShroudStatus getShroudStatus(Int playerIndex) const;
 

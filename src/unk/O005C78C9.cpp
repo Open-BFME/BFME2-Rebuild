@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameClient/AptPlayer.h"
 #include "GameClient/InGameCommandButtonMovieClip.h"
+#include "Common/UnicodeString.h"
 
 int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
 
@@ -86,6 +87,21 @@ void InGameCommandButtonMovieClip::Impl::SetFlashEffectVisibility(bool visible)
 }
 
 // FUNCTION: BFME2 0x005C7AE1 size=181 name=?SetProductionCount@Impl@InGameCommandButtonMovieClip@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void InGameCommandButtonMovieClip::Impl::SetProductionCount(int count)
+{
+	if (count != m_productionCount)
+	{
+		UnicodeString text;
+		if (count > 0)
+			text.format(L"%d", count);
+		else
+			text = L" ";
+		AsciiString label;
+		label.format("APT:_level%u.%s_ProductionCount", m_level, m_name.str());
+		g_bfmeAptWindowManager->bfmeSetText(label, text, false);
+		m_productionCount = count;
+	}
+}
 
 // FUNCTION: BFME2 0x005C7B96 size=75 name=?SetState@Impl@InGameCommandButtonMovieClip@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 void InGameCommandButtonMovieClip::Impl::SetState(int state)

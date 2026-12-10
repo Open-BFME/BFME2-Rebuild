@@ -5,6 +5,8 @@
 #include <map>
 
 #include "Apt/AptRef.h"
+#include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
 
 class ArmyDetailsPanelContext;
 
@@ -238,4 +240,16 @@ public:
 
 	char m_unk0x00[0x10];
 	Rva005E4E1B *m_impl;
+};
+
+// A panel entry that looks up its display text from a game text label.
+class Rva005E3DE8
+{
+public:
+	virtual void slot0();
+	virtual void slot1();
+	UnicodeString rva005E3E1D();
+
+	char m_unk0x04[4];
+	AsciiString m_label;
 };

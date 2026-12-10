@@ -24,6 +24,31 @@ const char *TBuff::GetSnapshotName() const
 // FUNCTION: BFME2 0x000D1BEA size=38 name=?rva000D1BEA@Rva000D1BEA@@QAEEH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000D1C10 size=115 name=?rva000D1C10@Rva000D1C10@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void TBuff::updateFade()
+{
+	switch (m_state) {
+	case FADING_IN:
+		m_intensity += 1.0f / 12.0f;
+		if (m_intensity >= 1.0f) {
+			m_state = ACTIVE;
+			m_intensity = 1.0f;
+		}
+		break;
+	case ACTIVE:
+		m_intensity = 1.0f;
+		break;
+	case FADING_OUT:
+		m_intensity -= 1.0f / 12.0f;
+		if (m_intensity <= 0.0f) {
+			m_state = INACTIVE;
+			m_intensity = 0.0f;
+		}
+		break;
+	case INACTIVE:
+		m_intensity = 0.0f;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x000D1C83 size=158 name=?allocateBuffBuffers@W3DBuffBuffer@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

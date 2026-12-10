@@ -63,4 +63,10 @@ void HordeSiegeEngineContain::iterateContained(ContainIterateFunc func, void *us
 }
 
 // FUNCTION: BFME2 0x0047CF38 size=47 name=?rva0047CF38@HordeSiegeEngineContain@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void HordeSiegeEngineContain::containSlot67()
+{
+	for (std::list<Object *>::reverse_iterator it = m_units.rbegin(); it != m_units.rend(); ++it)
+		(*it)->rva0029A12B();
+	OpenContain::containSlot67();
+}
 

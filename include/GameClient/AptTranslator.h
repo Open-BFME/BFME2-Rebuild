@@ -14,7 +14,7 @@ public:
 	virtual ~AptTranslator();
 	void rva00432AA2();
 	void rva00432AC5();
-	bool rva0043287E();
+	int rva0043287E();
 	int setCursorMode(int mode);
 
 private:

@@ -94,6 +94,13 @@ void setIsResourceTextureEnabled(ID3DXEffect *effect, D3DXHANDLE parameter)
 // FUNCTION: BFME2 0x000E2409 size=148 name=?Rva000E2409ScaleOffset@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000E249D size=40 name=?Rva000E249DObjectShroudStatus@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
+void Rva000E249DObjectShroudStatus(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	int status = 0;
+	if (TheTerrainRenderObject && TheTerrainRenderObject->m_shroud)
+		status = TheTerrainRenderObject->m_shroud->getObjectShroudStatus();
+	effect->SetInt(parameter, status);
+}
 
 // FUNCTION: BFME2 0x000E24C5 size=281 name=?Rva000E24C5ShroudTexture@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
 

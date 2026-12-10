@@ -7,3 +7,9 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x003AE5C2 size=55 name=?clone@Rva003AE5F9@@QBEPAV1@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 
+#include "Common/Rva003AE5F9.h"
+
+Rva003AE5F9 *Rva003AE5F9::clone() const
+{
+  return new Rva003AE5F9(*this);
+}

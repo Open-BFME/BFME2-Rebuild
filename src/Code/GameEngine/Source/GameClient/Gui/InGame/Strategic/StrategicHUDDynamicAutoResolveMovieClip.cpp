@@ -3,7 +3,16 @@
 #include <ctype.h>
 #include <stdlib.h>
 
+#include "GameClient/AptPlayer.h"
+
 bool __cdecl Rva004128F0GetParam(const char *input, const char *key, AsciiString &value);
+int Rva0050E9FEAptCall(AptPlayer *, int, const char *, const char *, const char **);
+
+namespace StrategicHUD
+{
+// "_win" and "_lose", indexed by result.
+extern const char *s_autoResolveResultStates[];
+}
 
 namespace AptUtils
 {
@@ -61,6 +70,14 @@ void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnEnemyPanelUnloaded(const
 }
 
 // FUNCTION: BFME2 0x005FBFE5 size=69 name=?SetResult@Impl@DynamicAutoResolveMovieClip@StrategicHUD@@QAEXH@Z evidence=N:ledger tier=A
+void StrategicHUD::DynamicAutoResolveMovieClip::Impl::SetResult(int result)
+{
+	if (result != m_result)
+	{
+		Rva0050E9FEAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetResultState", &s_autoResolveResultStates[result]);
+		m_result = result;
+	}
+}
 
 // FUNCTION: BFME2 0x005FC02A size=58 name=?rva005FC02A@Rva005FC02A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
