@@ -17,6 +17,7 @@
 #include "GameLogic/Damage.h"
 #include "GameLogic/AIGroup.h"
 #include "Common/ThingTemplate.h"
+#include "Common/DisabledTypes.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/ObjectFilter.h"
 #include "GameLogic/Module/ContainModule.h"
@@ -1486,8 +1487,71 @@ bool Team::rva003A10DF(int playerIndex) const
 // FUNCTION: BFME2 0x003A10FE size=259 name=?deleteTeam@Team@@QAEX_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003A1201 size=59 name=?isInBuildVariations@@YA_NPBVThingTemplate@@0@Z evidence=N:ledger tier=A
+static Bool isInBuildVariations(const ThingTemplate *thingTemplate, const ThingTemplate *ttWithVariations)
+{
+	const _STL::vector<AsciiString> &variations = ttWithVariations->m_buildVariations;
+	if (variations.empty())
+		return false;
+
+	for (_STL::vector<AsciiString>::const_iterator it = variations.begin(); it != variations.end(); ++it)
+	{
+		if (thingTemplate->getName() == *it)
+			return true;
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x003A123C size=287 name=?recruitUnit@Team@@QAE_NPAPAVObject@@PAMPAV2@PBVThingTemplate@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Team::recruitUnit(Object **recruit, Real *distSqr, Object *obj, const ThingTemplate *tTemplate, const Coord3D *teamHome)
+{
+	Player *myPlayer = getControllingPlayer();
+	if (!obj->getTemplate()->isEquivalentTo(tTemplate))
+	{
+		if (!isInBuildVariations(obj->getTemplate(), tTemplate))
+			return false;
+	}
+	if (obj->getControllingPlayer() != myPlayer)
+		return false;
+
+	Team *team = obj->m_team;
+	Bool isDefaultTeam = false;
+	if (team == myPlayer->getDefaultTeam())
+		isDefaultTeam = true;
+	if (!team->isActive())
+		return false;
+	if (!isDefaultTeam && team->getPrototype()->getTemplateInfo()->m_productionPriority >= getPrototype()->getTemplateInfo()->m_productionPriority)
+		return false;
+
+	Bool teamIsRecruitable = isDefaultTeam;
+	if (team->getPrototype()->getTemplateInfo()->m_isAIRecruitable)
+		teamIsRecruitable = true;
+	else if (team->m_unk0x110[0])
+		teamIsRecruitable = team->m_unk0x110[1];
+	if (!teamIsRecruitable)
+		return false;
+
+	if (obj->getAI() && !obj->getAI()->m_isRecruitable)
+		return false;
+	if (obj->isDisabledByType(DISABLED_HELD))
+		return false;
+
+	Real dx = teamHome->x - obj->getPosition()->x;
+	Real dy = teamHome->y - obj->getPosition()->y;
+	if (isDefaultTeam && *recruit == NULL)
+	{
+		*distSqr = dx * dx + dy * dy;
+	}
+	else
+	{
+		if (dx * dx + dy * dy > *distSqr)
+			return false;
+		*distSqr = dx * dx + dy * dy;
+	}
+	*recruit = obj;
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x003A135B size=487 name=?tryToRecruit@Team@@QAEPAVObject@@PBVThingTemplate@@PBVCoord3D@@MHHH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
