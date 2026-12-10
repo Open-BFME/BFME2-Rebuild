@@ -7,12 +7,15 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:padding
 #include "GameLogic/BuildListInfo.h"
+#include "GameLogic/AISideBuildList.h"
 #include "GameLogic/SidesInfo.h"
 #include "GameLogic/SidesList.h"
+#include "Common/INI.h"
 #include "Common/Xfer.h"
 #include "Common/StaticNameKey.h"
 #include "Common/DataChunk.h"
 #include "Common/UnicodeString.h"
+#include <stddef.h>
 
 extern const StaticNameKey TheKey_teamName;
 extern const StaticNameKey TheKey_teamOwner;
@@ -284,6 +287,26 @@ AsciiString BuildListInfo::getScript() const
 // FUNCTION: BFME2 0x0032A5FC size=838 name=?rva0032A5FC@SidesList@@QAEXAAVDataChunkOutput@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0032A942 size=145 name=?parseStructure@BuildListInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void BuildListInfo::parseStructure(INI *ini, void *instance, void *, const void *)
+{
+	AsciiString templateName(ini->getNextToken());
+	static const FieldParse fields[] =
+	{
+		{ "Name", INI::parseAsciiString, 0, offsetof(BuildListInfo, m_buildingName) },
+		{ "Location", INI::parseCoord2D, 0, offsetof(BuildListInfo, m_location) },
+		{ "Rebuilds", INI::parseInt, 0, offsetof(BuildListInfo, m_numRebuilds) },
+		{ "Angle", INI::parseAngleReal, 0, offsetof(BuildListInfo, m_angle) },
+		{ "InitiallyBuilt", INI::parseBool, 0, offsetof(BuildListInfo, m_isInitiallyBuilt) },
+		{ "RallyPointOffset", INI::parseCoord2D, 0, offsetof(BuildListInfo, m_rallyPointOffset) },
+		{ "AutomaticallyBuild", INI::parseBool, 0, offsetof(BuildListInfo, m_automaticallyBuild) },
+		{ 0, 0, 0, 0 }
+	};
+
+	BuildListInfo *buildInfo = new BuildListInfo;
+	buildInfo->m_templateName = templateName;
+	ini->initFromINI(buildInfo, fields);
+	static_cast<AISideBuildList *>(instance)->addInfo(buildInfo);
+}
 
 // FUNCTION: BFME2 0x0032A9D3 size=141 name=?Rva0032A9D3Split@@YA?AVAsciiString@@AAV1@ABV1@@Z evidence=?:placeholder tier=A
 
