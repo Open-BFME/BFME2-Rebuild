@@ -27,6 +27,8 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~FakePathfindPortalBehaviour();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00461DC7)
+	void rva00461C1F();
+	void rva00461DB5();
 
 protected:
 	virtual const char *GetSnapshotName() const;
