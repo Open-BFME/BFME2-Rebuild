@@ -142,6 +142,7 @@ public:
 protected:
 public:
   void doTeamGuardObject(const AsciiString &, Parameter *);	// 0x003BF7AC
+  void rva003C7914(const AsciiString &teamName, Parameter *unit);
 public:
   void doNamedHunt(Parameter *);	// 0x003C8A95
   void doUnitExitBuilding(Parameter *);	// 0x003C90B1

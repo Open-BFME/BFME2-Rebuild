@@ -5041,6 +5041,37 @@ void AICommandInterface::rva003C78AF(Waypoint const *waypoint, CommandSourceType
 }
 
 // FUNCTION: BFME2 0x003C7914 size=284 name=?rva003C7914@ScriptActions@@QAEXABVAsciiString@@PAVParameter@@@Z evidence=?:placeholder tier=A
+void ScriptActions::rva003C7914(const AsciiString &teamName, Parameter *unit)
+{
+	Team *team = TheScriptEngine->getTeamNamed(teamName, false);
+	if (team)
+	{
+		Object *victim = TheScriptEngine->getUnitNamed(unit);
+		if (victim)
+		{
+			for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+			{
+				AIUpdateInterface *ai = iter.cur()->getAI();
+				if (ai)
+					ai->rva003C7653(victim, CMD_FROM_SCRIPT);
+			}
+		}
+		else
+		{
+			AsciiString msg("WARNING - Unit (");
+			msg.concat(unit->getString());
+			msg.concat(") not found during execution of script.");
+			TheScriptEngine->AppendDebugMessage(msg, false);
+		}
+	}
+	else
+	{
+		AsciiString msg("WARNING - Team (");
+		msg.concat(teamName);
+		msg.concat(") not found during execution of script.");
+		TheScriptEngine->AppendDebugMessage(msg, false);
+	}
+}
 
 // FUNCTION: BFME2 0x003C7A30 size=195 name=?Rva003C7A30Do@ScriptActions@@QAEXPAVParameter@@H@Z evidence=?:placeholder tier=A
 
