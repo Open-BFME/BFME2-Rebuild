@@ -7,6 +7,7 @@
 #include "Common/GameType.h"
 
 class Object;
+class CommandButton;
 class Xfer;
 
 class Rva005EE816
@@ -20,15 +21,21 @@ public:
 	virtual void activate(Object *object);		// slot 5
 	virtual bool shouldActivate(Object *object) = 0;	// slot 6
 
+	bool checkTargetLocation(Object *source, const Coord3D *position);
 	bool rva005EE8DD(const Coord3D *position, Object *object);
 	// A random unit vector on the ground plane.
 	void getRandomDirection(Coord3D *direction);
 	// Counts the largest cluster of allied archers around the four diagonal points at the power's range from the object.
 	UnsignedInt rva005D91D2(Object *object);
 
-	unsigned char m_unk0x04[0x10];	// +0x04
+	unsigned char m_unk0x04[4];
+	const CommandButton *m_commandButton;
+	unsigned char m_unk0x0C[8];
 	Real m_range;					// +0x14
-	unsigned char m_unk0x18[0x10];	// +0x18
+	Bool m_unk0x18;
+	Bool m_allowSearch;
+	Bool m_avoidStructures;
+	Coord3D m_target;
 };
 // SIZE 0x28
 
