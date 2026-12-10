@@ -386,7 +386,7 @@ void FireWeaponNugget::parse(INI *ini, void *instance, void *store, const void *
 	};
 	FireWeaponNugget *nugget = new FireWeaponNugget;
 	ini->initFromINI(nugget, myFieldParse);
-	((ObjectCreationList *)instance)->addObjectCreationNugget(nugget);
+	static_cast<ObjectCreationList *>(instance)->addObjectCreationNugget(nugget);
 }
 
 // FUNCTION: BFME2 0x001F0D96 size=81 name=?parse@AttackNugget@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
@@ -540,6 +540,18 @@ Bool GenericObjectCreationNugget::rva001F1513(const Object *obj) const
 // FUNCTION: BFME2 0x001F22A8 size=3075 name=?doStuffToObj@GenericObjectCreationNugget@@IBEXPAVObject@@ABVAsciiString@@PBVCoord3D@@PBVMatrix3D@@MPBV2@IH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001F2EAB size=99 name=?adjustVector@@YAXPAVCoord3D@@PBVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void adjustVector(Coord3D *vec, const Matrix3D *mtx)
+{
+	if (mtx)
+	{
+		Vector3 vectmp;
+		vectmp.X = vec->x;
+		vectmp.Y = vec->y;
+		vectmp.Z = vec->z;
+		vectmp = mtx->Rotate_Vector(vectmp);
+		*vec = *(const Coord3D *)&vectmp;
+	}
+}
 
 // FUNCTION: BFME2 0x001F2F0E size=525 name=?create@GenericObjectCreationNugget@@QBEXPBVObject@@PBVCoord3D@@1I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
