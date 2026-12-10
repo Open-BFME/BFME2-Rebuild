@@ -101,6 +101,7 @@ public:
 	void onMissionCompleteIfStarted();
 	void onCurrentMissionWon();
 	void addCarryoverStuffToMap();
+	void releaseCurrentCampaign();									// 0x001EB0B1: deletes and clears the pointer at +0x10
 	void restartCurrentCampaignMission();							// (AptCampaignMenu::OnBttnLastMission 0x0052119F calls it)
 
 	virtual void init() {}											// SubsystemInterface slot 1: the shared empty body
