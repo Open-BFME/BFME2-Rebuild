@@ -47,6 +47,14 @@ static Int recorderSavedGlobalValue;
 static Bool recorderSavedGlobalFlag;
 static time_t startTime;
 
+static BFME2WideConcatPair operator+(const UnicodeString &left, const UnicodeString &right)
+{
+	BFME2WideConcatPair pair;
+	pair.m_first.m_ptr = &left;
+	pair.m_second.m_ptr = &right;
+	return pair;
+}
+
 // FUNCTION: BFME2 0x0037ADB6 size=152 name=?logCRCMismatch@RecorderClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void RecorderClass::logCRCMismatch()
 {
@@ -792,6 +800,21 @@ void RecorderClass::updateRecord()
 }
 
 // FUNCTION: BFME2 0x0037D55E size=394 name=?Rva0037D55EGet@@YA?AVUnicodeString@@XZ evidence=?:placeholder tier=A
+UnicodeString RecorderClass::getUnusedReplayName()
+{
+	UnicodeString nameFormat(L"%d");
+	if (TheGameText)
+		nameFormat = TheGameText->fetch("GUI:DefaultReplayFileName", 0);
+	for (int index = 1; index < 99999999; ++index)
+	{
+		UnicodeString number;
+		number.format(&nameFormat, index);
+		UnicodeString path = getReplayDir() + number + getReplayExtention();
+		if (!TheFileSystem->doesWideFileExist(path.str()))
+			return number;
+	}
+	return UnicodeString(L"0");
+}
 
 // FUNCTION: BFME2 0x0037D6E8 size=643 name=?copyCurrentRecordingToFile@RecorderClass@@QAE_NPAVUnicodeString@@0@Z evidence=N:ledger tier=B hypothesis:cohesion
 
