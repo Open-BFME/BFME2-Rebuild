@@ -1204,6 +1204,15 @@ void Drawable::allocateShadows()
 // FUNCTION: BFME2 0x00272AD5 size=214 name=?rva00272AD5@Drawable@@QAEPAVObject@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00272BAB size=60 name=?rva00272BAB@Drawable@@QAEXHH@Z evidence=?:placeholder tier=A
+void Drawable::rva00272BAB(Int a, Int b)
+{
+	DrawModule **dm = drawModuleList();
+	if (*dm)
+		(*dm)->vslot27(a, b);
+
+	for (Module **cb = getModuleList(2); cb && *cb; ++cb)
+		static_cast<ClientBehaviorModule *>(*cb)->vslot17();
+}
 
 // FUNCTION: BFME2 0x00272BE7 size=55 name=?rva00272BE7@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 void Drawable::rva00272BE7()

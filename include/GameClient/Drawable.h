@@ -220,6 +220,7 @@ public:
  void rva00271A80(Real t);			// 0x00271A80: +0xF4 = t; +0xF0 the +0xE8 range at t when +0xE4 is set
  void rva002752F8();				// 0x002752F8: rva00270644(0, -0.03), rva00272BE7, then +0x445 -> +0x446
  void rva00272BE7();				// 0x00272BE7: draw-module slot 28, then the third list's slot 18
+ void rva00272BAB(Int a, Int b);	// draw-module slot 27 with both values, then the third list's slot 17
  void setOrientation(Real);
  void rva00275DCE(Int,Real,Real,Real);
  DrawableAudioEvent rva00274CD8(const AsciiString &);
