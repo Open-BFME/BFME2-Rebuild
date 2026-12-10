@@ -9,6 +9,7 @@
 
 class ArmySummaryListener;
 class ArmySummary;
+class ObjectTypes;
 class UnicodeString;
 
 // Looks up the localized name of the army summary's label.
@@ -38,6 +39,9 @@ public:
 	ArmySummary &operator=(const ArmySummary &other);	// 0x0040EAED
 	virtual ~ArmySummary();
 	virtual const char *GetSnapshotName() const;
+
+	ArmySummaryEntry *findEntry(Int id) const;
+	Bool HasDelayedCarryoverUnitOfTypes(ObjectTypes *types);
 
 	// The reinforcement and engagement timers (the names are the ledger's placeholders).
 	void rva0040C985(Int frame);			// 0x0040C985: start engaging at the frame, due after the reinforcement delay

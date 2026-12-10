@@ -45,7 +45,10 @@ private:
 		Bool operator==(const UnitState &other) const;
 	};
 
+public:
 	AsciiString m_unitTemplateName;	// +0x04, compared in 0x0037E10C and passed to the template lookup path at 0x0037DF8D
+
+private:
 	Real m_unk0x08;	// Xfer Real at 0x0037DEB8
 	Int m_unk0x0C;	// Xfer Int at 0x0037DEDB
 	UpgradeMaskType m_upgrades;	// +0x10, initialized at 0x0037DF67 and transferred at 0x0037DECC

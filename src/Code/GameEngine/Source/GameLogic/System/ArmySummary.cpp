@@ -9,6 +9,7 @@
 #include "Common/Xfer.h"
 #include "Common/GlobalData.h"
 #include "GameLogic/GameLogic.h"
+#include "GameLogic/ObjectTypes.h"
 
 // Logic frames per second as a real (VA 0x00DBA4F4, after the msec-per-frame factor).
 extern Real LOGICFRAMES_PER_SECONDS_REAL;
@@ -104,6 +105,20 @@ void ArmySummary::rva0040CA3A(Int seconds)
 // FUNCTION: BFME2 0x0040CC1B size=33 name=?findBySecond@Rva0040CC1BIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040CC3C size=83 name=?HasDelayedCarryoverUnitOfTypes@ArmySummary@@QAE_NPAVObjectTypes@@@Z evidence=N:ledger tier=A
+Bool ArmySummary::HasDelayedCarryoverUnitOfTypes(ObjectTypes *types)
+{
+	if (types->getListSize() == 0)
+		return FALSE;
+
+	_STL::vector<ScienceType>::const_iterator end = m_sciences.end();
+	for (_STL::vector<ScienceType>::const_iterator it = m_sciences.begin(); it != end; ++it)
+	{
+		ArmySummaryEntry *entry = findEntry(*it);
+		if (entry && types->isInSet(entry->m_unitTemplateName))
+			return TRUE;
+	}
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x0040CC8F size=55 name=?rva0040CC8F@ArmySummary@@QAEXXZ evidence=?:placeholder tier=A
 
