@@ -4,6 +4,9 @@
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldBuilding.h"
+#include "GameLogic/LivingWorldBuildingNuggetUpgradeTroops.h"
 
 extern const FieldParse carryoverUnitFieldParse[];
 extern const FieldParse armySummaryEntryFieldParse[];
@@ -49,6 +52,19 @@ Bool ArmySummaryEntry::isEqual(const ArmySummaryEntry *other) const
 // FUNCTION: BFME2 0x0040C430 size=44 name=?MarkForUpgrades@ArmySummaryEntry@@QAEXPBVRva004E0632@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0040C45C size=57 name=?CancelUpgrades@ArmySummaryEntry@@QAEXXZ evidence=N:ledger tier=A
+void ArmySummaryEntry::CancelUpgrades()
+{
+	if (m_upgradeBuildingID == 0)
+		return;
+	LivingWorldBuilding *building = TheLivingWorldLogic->getBuildingByID(m_upgradeBuildingID);
+	if (building)
+	{
+		UpgradeTroopsCounter *upgrades = building->getNuggetSlot10Value();
+		if (upgrades)
+			upgrades->cancelUpgrade(this);
+	}
+	m_upgradeBuildingID = 0;
+}
 
 // FUNCTION: BFME2 0x0040C495 size=54 name=?rva0040C495@ArmySummaryEntry@@QAEPAVObject@@PAVPlayer@@H@Z evidence=?:placeholder tier=A
 Object *ArmySummaryEntry::createObject(Player *player, Int value)
