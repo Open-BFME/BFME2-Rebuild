@@ -64,10 +64,25 @@ void W3DHordeModelDraw::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x00078BF4 size=6 name=?Rva00078BF4Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00078BFA size=22 name=?rva00078BFA@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int GetHordeLODStep(void)
+{
+	Int step = 3;
+	if (TheGameLODManager->m_unk0x1788 == 0)
+		step = 1;
+	return step;
+}
 
 // FUNCTION: BFME2 0x00078C10 size=114 name=?rva00078C10@Rva00078C10@@QAE_NPBV1@PAH1@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00078C82 size=26 name=?Rva0007C680Clamp@@YAHHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int ClampInt(Int low, Int value, Int high)
+{
+	if (value < low)
+		return low;
+	if (value > high)
+		return high;
+	return value;
+}
 
 // FUNCTION: BFME2 0x00078CE0 size=408 name=?rva00078CE0@W3DHordeModelDrawHandle@@QBE_NPBU1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
