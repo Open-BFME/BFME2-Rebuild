@@ -39,6 +39,10 @@ public:
 	virtual const char *GetSnapshotName() const;
 	virtual ~RousingSpeechUpdate();
 	virtual void startPreparation();
+	virtual UpdateSleepTime update();
+	virtual void triggerAbilityEffect();
+	void rva004ACF1D();
+	void rva004AD176();
 
 protected:
 	virtual void xfer(Xfer *xfer);
