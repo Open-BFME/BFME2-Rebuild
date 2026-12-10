@@ -88,6 +88,11 @@ void W3DLeftHUDDraw(GameWindow *window, WinInstanceData *instData)
 }
 
 // FUNCTION: BFME2 0x0009DDE6 size=27 name=?W3DRightHUDDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:Z
+void W3DRightHUDDraw(GameWindow *window, WinInstanceData *instData)
+{
+	if (window->winGetStatus() & WIN_STATUS_IMAGE)
+		window->winDefaultDraw(instData);
+}
 
 // FUNCTION: BFME2 0x0009DE01 size=37 name=?logN@@YAMMM@Z evidence=N:ledger tier=B hypothesis:Z
 float logN(float a, float base)
