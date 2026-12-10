@@ -106,6 +106,7 @@ protected:
   void doResumeSupplyTruckingForIdleUnits(const AsciiString &name);
   void doSetUnitReferenceToHomeBaseOfPlayer(const AsciiString &playerName, const AsciiString &unitReference, bool flag);
   void doSetCounterToPlayerOwnershipOfUnitsWithModelCondition(const AsciiString &playerName, const AsciiString &kindName, const AsciiString &counterName);
+  void rva003C606C(Parameter *playerParameter, Bool allowBuilding);	// clears the player's forbidden list; when not allowed, forbids every structure of its side
   void doUnitStandGround(Parameter *unit, Parameter *standGround);	// (IAE; the unit, and for a horde each member)
   void doTeamStandGround(Parameter *team, Parameter *standGround);
 public:
