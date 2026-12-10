@@ -43,6 +43,8 @@ public:
   void UpdatePings();
 
   // The MpGameSetupOwner overrides (table VA 0x008713B8).
+  virtual bool isHost(); // slot 1
+  virtual void saveRules(); // slot 2
   virtual bool MpOwnerOnReadyChecked(bool); // slot 3, 0x005A1DCE
   virtual bool MpOwnerSelectColor(GameSlot *, int); // slot 4, 0x005A0F4B
   virtual bool MpOwnerSelectHandicap(GameSlot *, int); // slot 5, 0x005A152F
