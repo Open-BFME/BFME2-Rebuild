@@ -25,6 +25,7 @@ struct LODPresetInfo {
 };
 class GameLODManager {
 public:
+    void rva00202058(OptionPreferences *prefs);	// Loads the custom static level from the preferences
     void rva00202244(int level, OptionPreferences *out);	// Fills the preferences with the settings of a static detail level (AptOptions 0x0051889D)
     LODPresetInfo *newLODPreset(StaticGameLODLevel);
     const char *getDynamicGameLODLevelName(DynamicGameLODLevel);
