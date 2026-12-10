@@ -688,6 +688,10 @@ void GameLogic::setBuildableStatusOverride(const ThingTemplate *tmpl, BuildableS
 // FUNCTION: BFME2 0x00247378 size=1463 name=?bfmePopulateGameReport@GameLogic@@QAEXPAVGameInfo@@PAH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0024792F size=79 name=?setControlBarOverride@GameLogic@@QAEXABVAsciiString@@HPBVCommandButton@@@Z evidence=N:ledger tier=A
+void GameLogic::setControlBarOverride(const AsciiString &templateName, Int slot, const CommandButton *button)
+{
+	m_controlBarOverrides[_STL::make_pair(slot, templateName)] = button;
+}
 
 // FUNCTION: BFME2 0x0024797E size=2195 name=?DoXfer@GameLogicSnapshot@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
