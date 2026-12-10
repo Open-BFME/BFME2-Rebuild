@@ -550,6 +550,7 @@ public:
 	void restoreObjectToWorld(const Coord3D *pos);			// 0x0029766B
 	void restoreObjectToWorld(const Matrix3D *transform);
 	HordeContainInterface *rva0028C197() const;				// 0x0028C197
+	Int rva0028C173() const;								// 0x0028C173
 	Bool rva0028AFBB() const;								// 0x0028AFBB
 	Bool rva0028C149(int attrKind, float *value, int flag);	// 0x0028C149
 	// 0x0028C15E: forwards its four arguments to the object's attribute-modifier
