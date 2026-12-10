@@ -758,6 +758,16 @@ void SidesList::copyTeams(const SidesList &other)
 // FUNCTION: BFME2 0x0032E02B size=1097 name=?validateSides@SidesList@@QAE_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0032E474 size=86 name=?rva0032E474@SidesList@@QAEXPAVSidesInfo@@PAVScriptList@@PAVTeamsInfoRec@@@Z evidence=?:placeholder tier=A
+void SidesList::mergeScriptsAndTeams(SidesInfo *side, ScriptList *scripts, TeamsInfoRec *teams)
+{
+	side->m_scripts.mergeFrom(scripts);
+	if (teams->m_numActive > 0)
+	{
+		m_teamRec.swap(teams);
+		for (Int id = teams->m_teams[0].m_next; id; id = teams->m_teams[id].m_next)
+			m_teamRec.addTeam(&teams->m_teams[id].m_dict);
+	}
+}
 
 // FUNCTION: BFME2 0x0032E542 size=434 name=?writeSidesDataChunk@SidesList@@QAEXAAVDataChunkOutput@@@Z evidence=N:ledger tier=A
 
