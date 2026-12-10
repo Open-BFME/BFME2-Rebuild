@@ -1,30 +1,22 @@
 // cl: /O2 /G6 /EHa /Oy-
 // cl-arch: x87
+// platformsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#define NO_STRICT
+#include <windows.h>
 #include "debug/Debug.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
-#include "debug/DebugWin32.h"
-extern "C" __declspec(dllimport) int __stdcall wvsprintfA(char *out, const char *format, char *args);
 #include "debug/DebugIOInterface.h"
 #include "debug/DebugExceptionhandler.h"
 #include "debug/DebugCmdInterface.h"
-#include "Common/SystemTime.h"
 #include <new>
 #include <eh.h>
 void LocalSETranslator(unsigned int code, struct _EXCEPTION_POINTERS *exptr);
-extern "C" __declspec(dllimport) int __stdcall GetTimeFormatA(unsigned long locale, unsigned long flags, const void *time, const char *format, char *out, int count);
-extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *handle, unsigned long milliseconds);
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
-extern "C" __declspec(dllimport) int __stdcall IsBadReadPtr(const void *pointer, unsigned int bytes);
 bool DebugIsDebuggerAttached();
-typedef long (__stdcall *DebugTopLevelFilter)(struct _EXCEPTION_POINTERS *);
-extern "C" __declspec(dllimport) void *__stdcall CreateMutexA(void *attributes, int initialOwner, const char *name);
-extern "C" __declspec(dllimport) DebugTopLevelFilter __stdcall SetUnhandledExceptionFilter(DebugTopLevelFilter filter);
-extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void *module, char *buffer, unsigned long size);
-extern "C" __declspec(dllimport) int __stdcall DeleteFileA(const char *name);
+BOOL CALLBACK EnumThreadWndProc(HWND window, LPARAM param);
 void *DebugReAllocMemory(void *oldPtr, unsigned int newSize);
 void DebugFreeMemory(void *ptr);
 void *DebugAllocMemory(unsigned int numBytes);
@@ -789,6 +781,32 @@ unsigned int Debug::ScheduleFrameCommand(int frame, const char *command)
 }
 
 // FUNCTION: BFME2 0x000397D0 size=169 name=?bfmeProbeAAS@BfmeHostAAS@@QAE_NXZ evidence=N:ledger tier=A
+bool Debug::IsWindowed()
+{
+	// use cached result if possible
+	if (m_windowed)
+		return m_windowed > 0;
+
+	// find the main application window
+	HWND appWindow = NULL;
+	EnumThreadWindows(GetCurrentThreadId(), (WNDENUMPROC)EnumThreadWndProc, (LPARAM)&appWindow);
+	if (!appWindow)
+	{
+		// no main window found, assume windowed anyway
+		return true;
+	}
+
+	// full screen if there is no caption
+	m_windowed = -1;
+	if (GetWindowLongA(appWindow, GWL_STYLE) & WS_CAPTION)
+		m_windowed = 1;
+
+	// a window that is taller than wide counts as windowed too
+	RECT rect;
+	if (GetWindowRect(appWindow, &rect) && rect.right - rect.left < rect.bottom - rect.top)
+		m_windowed = 1;
+	return m_windowed > 0;
+}
 
 // FUNCTION: BFME2 0x00039880 size=25 name=?bfmeSetSign@Gen_0088A5D0@@QAEXE@Z evidence=N:ledger tier=A
 void Debug::SetWindowed(bool windowed)
