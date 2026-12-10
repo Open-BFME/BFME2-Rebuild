@@ -147,6 +147,26 @@ void AptInGameChat::InitGadgets(const char *name, void *, GameWindow *window)
 }
 
 // FUNCTION: BFME2 0x004E855C size=196 name=?Rva004E855CClose@@YAXXZ evidence=?:placeholder tier=A
+void Rva004E855CClose()
+{
+	if (g_Va00E04478 == 0)
+		return;
+	if (g_Va00E04478->m_step == 3 || g_Va00E04478->m_step == 4)
+		return;
+	if (g_Va00E04478->m_step == 0)
+	{
+		g_Va00E04478->m_step = 4;
+		return;
+	}
+	if (g_Va00E04478->m_entry != 0)
+		g_00E0447C.set(GadgetTextEntryGetText(g_Va00E04478->m_entry));
+	else
+		g_00E0447C.set(UnicodeString::TheEmptyString);
+	g_bfmeAptWindowManager->invoke(g_Va00E04478->m_callbackOwner, "CloseChat", 0, 0, 0, 0, 0, 0);
+	g_Va00E04478->m_step = 3;
+	Rva004E84ABRun();
+}
+
 // FUNCTION: BFME2 0x004E8620 size=80 name=?rva004E8620@AptInGameChat@@UAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E8670 size=432 name=?rva004E8670@AptInGameChat@@QAE_NVUnicodeString@@@Z evidence=?:placeholder tier=A
