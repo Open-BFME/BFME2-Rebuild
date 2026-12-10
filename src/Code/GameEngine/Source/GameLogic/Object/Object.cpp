@@ -38,6 +38,7 @@
 #include "GameLogic/AIGroup.h"
 #include "Common/Player.h"
 #include "GameLogic/Module/SpawnBehaviorInterface.h"
+#include "GameLogic/Module/SlavedUpdateInterface.h"
 #include "GameLogic/WeaponTemplate.h"
 #include "GameClient/ControlBar.h"
 #include "GameLogic/LuaScriptEngine.h"
@@ -746,6 +747,11 @@ Module *Object::findModule(NameKeyType wanted) const
 }
 
 // FUNCTION: BFME2 0x0028B701 size=41 name=?rva0028B701@Object@@QAEXM@Z evidence=?:placeholder tier=A
+void Object::setBehaviorsCurseFraction(Real fraction)
+{
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+		(*b)->slot43(fraction);
+}
 
 // FUNCTION: BFME2 0x0028B72A size=31 name=?rva0028B72A@Object@@QBEXXZ evidence=?:placeholder tier=A
 void Object::rva0028B72A() const
@@ -1263,6 +1269,16 @@ Bool Object::isSlaved() const
 }
 
 // FUNCTION: BFME2 0x0028C513 size=39 name=?rva0028C513@Object@@QBE?AW4ObjectID@@XZ evidence=?:placeholder tier=A
+ObjectID Object::rva0028C513() const
+{
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+	{
+		SlavedUpdateInterface *slaved = (*b)->getSlavedUpdateInterface();
+		if (slaved)
+			return slaved->getSlaverID();
+	}
+	return INVALID_ID;
+}
 
 // FUNCTION: BFME2 0x0028C53A size=4 name=?get@Rva0028C53AConst@@SAHXZ evidence=?:placeholder tier=A
 
