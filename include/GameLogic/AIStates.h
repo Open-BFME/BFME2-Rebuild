@@ -1479,6 +1479,9 @@ protected:
 	Int m_unk0x50;											// +0x50
 	Bool m_unk0x54;											// +0x54
 	Bool m_unk0x55;											// +0x55
+
+private:
+	void rva0034BFFF(Object *obj);
 };
 
 #endif

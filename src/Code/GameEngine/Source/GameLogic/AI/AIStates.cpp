@@ -3806,6 +3806,15 @@ void AIChargeTargetState::onExit(StateExitType status)
 // FUNCTION: BFME2 0x0034BF20 size=223 name=?rva0034BF20@AIChargeTargetState@@AAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0034BFFF size=54 name=?rva0034BFFF@AIChargeTargetState@@AAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void AIChargeTargetState::rva0034BFFF(Object *obj)
+{
+	WeaponSlotType slot = PRIMARY_WEAPON;
+	if (obj->getCurrentWeapon(&slot))
+	{
+		obj->setStatus(OBJECT_STATUS_IS_FIRING_WEAPON, true);
+		obj->fireCurrentWeapon(obj->getPosition());
+	}
+}
 
 // FUNCTION: BFME2 0x0034C035 size=99 name=?onExit@AIMoveToPositionAndEnterState@@UAEXW4StateExitType@@@Z evidence=N:ledger tier=A
 void AIMoveToPositionAndEnterState::onExit(StateExitType status)
