@@ -3378,7 +3378,7 @@ void AIUpdateInterface::privateAttackPosition(const Coord3D *pos, Int maxShotsTo
 		{
 			PartitionFilterSameMapStatus filterMapStatus(getObject());
 			PartitionFilterPossibleToAttack filterAttack(getObject(), cmdSource, 0);
-			victim = ThePartitionManager->getClosestObject(&localPos, continueRange, FROM_CENTER_3D, filterAttack.link(&filterMapStatus));
+			victim = ThePartitionManager->getClosestObject(&localPos, continueRange, FROM_CENTER_3D, &filterAttack.And(filterMapStatus));
 		}
 		getObject()->setStatus((ObjectStatusTypes)0x1B, false);
 		if (victim)

@@ -929,7 +929,7 @@ void AptCIH::ClearCIH(int flags)
             if (child && child->getIsDefined() && child->isScriptFunction()) {
                 AptValue *function = child->checkedScriptFunction();
                 g_aptNativeInterpreter.callFunction(this, function, 0);
-                g_aptNativeInterpreter.stack.rva006FE920();
+                g_aptNativeInterpreter.stack.Pop();
             }
         }
         if (!g_00E18348 && (int)(mFlags & 0xFFFF) > 0 && (unsigned char)rva006CBEE0(false) && this != _AptGetAnimationAtLevel(0)) {

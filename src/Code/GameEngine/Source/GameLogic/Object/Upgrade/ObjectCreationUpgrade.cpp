@@ -175,7 +175,7 @@ void ObjectCreationUpgrade::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x004B42DB size=753 name=?update@ObjectCreationUpgrade@@MAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004B463C size=189 name=?rva004B463C@ObjectCreationUpgrade@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-void ObjectCreationUpgrade::rva004B463C()
+void ObjectCreationUpgrade::upgradeRemovalImplementation()
 {
 	setUpgradeExecuted(false);
 	m_createFrame = UPDATE_SLEEP_FOREVER;
