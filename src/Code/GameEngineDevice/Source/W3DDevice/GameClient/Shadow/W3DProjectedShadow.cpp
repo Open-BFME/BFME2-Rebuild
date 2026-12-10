@@ -111,6 +111,10 @@ void W3DShadowTexture::Set_Name(const char *name)
 }
 
 // FUNCTION: BFME2 0x001085B4 size=27 name=?rva001085B4@Rva001085B4@@QAE?AVAssetReference@@XZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+TextureAsset W3DShadowTexture::getTexture()
+{
+	return m_texture;
+}
 
 // FUNCTION: BFME2 0x001085D7 size=24 name=?setLightPosHistory@W3DShadowTexture@@QAEXAAVVector3@@@Z evidence=N:ledger tier=B hypothesis:name:Z
 void W3DShadowTexture::setLightPosHistory(Vector3 &pos)
