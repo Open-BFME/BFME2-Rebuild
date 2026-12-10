@@ -5,11 +5,37 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameClient/ChatWindowsOnline.h"
+#include "GameNetwork/GameSpy/PeerDefs.h"
 // FUNCTION: BFME2 0x005D57EB size=23 name=?vslot04@Rva005D583C@@UAE_NABVUnicodeString@@PAVGameWindow@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x005D5816 size=18 name=?writeBits@Rva005D5816@@QAEPAV1@IE@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x005D5853 size=35 name=?Rva005D5853Swap@@YAXPAURva005D5853@@0@Z evidence=?:placeholder tier=B hypothesis:K
+void SwapBuddyListEntries(BuddyListEntry *first, BuddyListEntry *second)
+{
+    BuddyListEntry saved = *first;
+    first->m_buddy = second->m_buddy;
+    first->m_request = second->m_request;
+    second->m_buddy = saved.m_buddy;
+    second->m_request = saved.m_request;
+}
 
 // FUNCTION: BFME2 0x005D5876 size=50 name=?Rva005D5876CopyBackward@@YAPAURva005D5853@@PAU1@00@Z evidence=?:placeholder tier=B hypothesis:K
+BuddyListEntry *CopyBuddyListEntriesBackward(BuddyListEntry *first, BuddyListEntry *last, BuddyListEntry *destination)
+{
+    int count = last - first;
+    if (count > 0)
+    {
+        int remaining = count;
+        do
+        {
+            --last;
+            --destination;
+            destination->m_buddy = last->m_buddy;
+            destination->m_request = last->m_request;
+        } while (--remaining != 0);
+    }
+    return destination;
+}
 
 // FUNCTION: BFME2 0x005D58E6 size=266 name=?InsertPlayer@ChatWindowsOnline@@QAEHPAURva005D58E6Player@@H@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -18,6 +44,18 @@
 // FUNCTION: BFME2 0x005D5A7E size=53 name=?rva005D5A7E@Rva005D5A7E@@QBE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005D5AB3 size=78 name=??MRva005D5853@@QBE_NABU0@@Z evidence=N:ledger tier=B hypothesis:K
+bool BuddyListEntry::operator<(const BuddyListEntry &other) const
+{
+    if (m_request != other.m_request)
+        return other.m_request;
+    if (!m_buddy)
+        return true;
+    if (!other.m_buddy)
+        return false;
+    if ((m_buddy->m_status == 0) ^ (other.m_buddy->m_status == 0))
+        return other.m_buddy->m_status == 0;
+    return m_buddy->m_name.compareNoCase(other.m_buddy->m_name) < 0;
+}
 
 // FUNCTION: BFME2 0x005D5B21 size=47 name=?Rva005D5B21Insert@@YAXPAVRva005D5A7E@@V1@H@Z evidence=?:placeholder tier=B hypothesis:K
 
