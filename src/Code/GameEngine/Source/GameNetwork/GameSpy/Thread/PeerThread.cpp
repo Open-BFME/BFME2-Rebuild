@@ -129,6 +129,10 @@ Int PeerThreadClass::getQMGroupRoom()
 
 
 // FUNCTION: BFME2 0x00388981 size=7 name=?get@Rva00388981DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:Z
+Int PeerThreadClass::getQMLadder()
+{
+	return m_qmInfo.quickMatch.ladder;
+}
 
 // FUNCTION: BFME2 0x00388988 size=13 name=?set@Rva00388988ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:Z
 void PeerThreadClass::setUnk0x8C(Bool value)

@@ -79,6 +79,11 @@ public:
 		{
 			Bool isAction;
 		} message;
+		struct
+		{
+			unsigned char reserved[16];
+			Int ladder;
+		} quickMatch;
 		unsigned char m_unionBytes[0xD4];
 	};
 };
@@ -372,6 +377,7 @@ public:
 	QMStatus getQMStatus();												// 0x00388973 (+0x294)
 	_STL::string getQMBotName() { return m_matchbotName; }
 	void markAsDisconnected() { m_isConnecting = m_isConnected = false; }
+	Int getQMLadder();
 	Int getQMGroupRoom();												// 0x0038897A (+0x488)
 	Int getUnk0x270();													// 0x0038894A (m_unk0x23C[13])
 	void setUnk0x8C(Bool value);										// 0x00388988
