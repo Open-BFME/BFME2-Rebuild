@@ -9,6 +9,16 @@
 
 #include "GameClient/BfmeAptGameWindow.h"
 
+class Rva0050F0AB
+{
+public:
+	void rva0050F0AB();
+	void InitTextEntry(const char *, void *, GameWindow *window);
+private:
+	char m_unknown[0x7c];
+	GameWindow *m_textEntry;
+};
+
 class AptPlayerTribute : public _bfme_AptGameWindow
 {
 public:
