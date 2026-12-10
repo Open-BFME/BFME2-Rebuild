@@ -11,6 +11,7 @@
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/VertexFormats.h"
 #include "WW3D2/WW3D.h"
+#include "WWMath/CollisionMath.h"
 #include "WWMath/PlaneClass.h"
 #include "WWMath/Vector2.h"
 #include <d3d9.h>
@@ -20,6 +21,17 @@
 void Rva00075A23Draw(int width, int height);
 
 // FUNCTION: BFME2 0x0007B638 size=86 name=?Overlap_Test@CollisionMath@@SA?AW4OverlapType@1@ABVPlaneClass@@ABVVector3@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+CollisionMath::OverlapType CollisionMath::Overlap_Test(const PlaneClass &plane, const Vector3 &point)
+{
+	float delta = Vector3::Dot_Product(point, plane.N) - plane.D;
+	if (delta > COINCIDENCE_EPSILON) {
+		return POS;
+	}
+	if (delta < -COINCIDENCE_EPSILON) {
+		return NEG;
+	}
+	return ON;
+}
 // FUNCTION: BFME2 0x0007B68E size=94 name=?rva0007B68E@@YA_NPBVPlaneClass@@PBVRva0007B68EObj@@@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0007B6EC size=7 name=?rva0007B6EC@Rva0007B6EC@@QAEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0007B6F3 size=14 name=?rva0007B6F3@W3DShadowMapManager@@QAEXXZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-contiguity-callers
