@@ -229,5 +229,24 @@ void AptMpGameRules::SetRuleSet(int ruleSet)
 }
 
 // FUNCTION: BFME2 0x0057F036 size=116 name=?InitGadgets@AptMpGameRules@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void AptMpGameRules::InitGadgets(const char *name, void *, GameWindow *window)
+{
+	const char *index = strchr(name, '_');
+	if (index)
+	{
+		index++;
+		if (strstr(name, "RuleComboBox_"))
+			rva0057EF46(&m_vector64, index, window);
+		else if (strstr(name, "RuleCheckBox_"))
+			rva0057EF46(&m_vector70, index, window);
+		else
+			return;
+		if (m_populated)
+			rva0057EF18();
+		else
+			rva0057ED2B();
+	}
+}
+
 // FUNCTION: BFME2 0x0057F0AA size=564 name=?rva0057F0AA@AptMpGameRules@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
