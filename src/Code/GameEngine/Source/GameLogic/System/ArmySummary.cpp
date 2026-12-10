@@ -33,6 +33,18 @@ void ArmySummary::rva0040C985(Int frame)
 }
 
 // FUNCTION: BFME2 0x0040C9A4 size=80 name=?rva0040C9A4@ArmySummary@@QAEMXZ evidence=?:placeholder tier=A
+Real ArmySummary::rva0040C9A4()
+{
+	Int duration = m_engageEndFrame - m_engageStartFrame;
+	if (duration <= 0)
+		duration = 1;
+	Real elapsed = TheGameLogic->m_frame - m_engageStartFrame;
+	Real total = duration;
+	Real progress = elapsed / total;
+	if (progress > 1.0)
+		return 1.0f;
+	return progress;
+}
 
 // FUNCTION: BFME2 0x0040C9F4 size=21 name=?rva0040C9F4@ArmySummary@@QAEHXZ evidence=?:placeholder tier=A
 Int ArmySummary::rva0040C9F4()
