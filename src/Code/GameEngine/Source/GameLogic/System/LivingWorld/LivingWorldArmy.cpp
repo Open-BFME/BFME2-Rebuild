@@ -302,6 +302,12 @@ const char *LivingWorldArmy::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x00319E7C size=39 name=?rva00319E7C@Rva003195C9Owner@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldArmy::rva00319E7C()
+{
+	Coord2D *target = &m_targetPos;
+	if (target->x != m_posX || target->y != m_posY)
+		rva00319AA0(target);
+}
 
 // FUNCTION: BFME2 0x00319EA3 size=86 name=?rva00319EA3@LivingWorldArmy@@QAEXPAU1@PAVArmySummaryEntry@@@Z evidence=?:placeholder tier=A
 
