@@ -6,6 +6,7 @@
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/Object.h"
+#include "GameClient/FXParticleSystem/WindModuleInfo.h"
 
 // FUNCTION: BFME2 0x003A4F21 size=185 name=?rva003A4F21@StrafeAreaUpdate@@QAE_NPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
 Bool StrafeAreaUpdate::rva003A4F21(const Coord3D *from, const Coord3D *to)
@@ -35,3 +36,23 @@ Bool StrafeAreaUpdate::rva003A4F21(const Coord3D *from, const Coord3D *to)
 
 // FUNCTION: BFME2 0x003A4FDA size=948 name=?update@StrafeAreaUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003A53C4 size=186 name=??0WindModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+FXParticleSystem::WindModuleInfo::WindModuleInfo()
+{
+	m_windMotion = 1;
+	m_reals[0] = DEFAULT_STRENGTH;
+	m_reals[1] = DEFAULT_FULL_STRENGTH_DIST;
+	m_reals[2] = DEFAULT_ZERO_STRENGTH_DIST;
+	m_reals[3] = 0.0f;
+	m_reals[4] = DEFAULT_ANGLE_CHANGE;
+	m_reals[5] = DEFAULT_ANGLE_CHANGE;
+	m_reals[6] = DEFAULT_ANGLE_CHANGE_MAX;
+	m_reals[8] = 0.0f;
+	m_reals[9] = DEFAULT_MOTION_START_ANGLE_MAX;
+	m_reals[7] = DEFAULT_MOTION_START_ANGLE;
+	m_reals[11] = DEFAULT_MOTION_END_ANGLE_MIN;
+	m_reals[12] = DEFAULT_MOTION_END_ANGLE_MAX;
+	m_reals[10] = DEFAULT_MOTION_END_ANGLE;
+	m_flag = true;
+	m_extraA = 0.0f;
+	m_extraB = 0.0f;
+}

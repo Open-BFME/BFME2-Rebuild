@@ -6,7 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
 #include "Common/Xfer.h"
-#include "Draft/FXParticleSystem/WindModuleInfo.h"
+#include "GameClient/FXParticleSystem/WindModuleInfo.h"
 
 // FUNCTION: BFME2 0x003A547E size=226 name=?DoXfer@WindModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 
