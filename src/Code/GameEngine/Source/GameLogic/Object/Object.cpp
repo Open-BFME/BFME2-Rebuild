@@ -3727,7 +3727,7 @@ void Object::restoreOriginalTeam()
 
 	setTeam(originalTeam);
 
-	if (getControllingPlayer() && getControllingPlayer()->getIsPlayerDeadByte())
+	if (getControllingPlayer() && getControllingPlayer()->isPlayerDead())
 		kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
 }
 
