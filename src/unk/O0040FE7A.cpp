@@ -4,5 +4,62 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+
+#include "Common/MessageStream.h"
+#include "GameClient/GameWindow.h"
+#include "GameClient/WindowXlat.h"
+
 // FUNCTION: BFME2 0x0040FE7A size=84 name=?rawMouseToWindowMessage@@YA?AW4GameWindowMessage@@PBVGameMessage@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+GameWindowMessage rawMouseToWindowMessage(const GameMessage *msg)
+{
+	const GameWindowMessage noMessage = static_cast<GameWindowMessage>(0);
+	const GameWindowMessage mousePosition = static_cast<GameWindowMessage>(24);
+	const GameWindowMessage wheelUp = static_cast<GameWindowMessage>(19);
+	const GameWindowMessage wheelDown = static_cast<GameWindowMessage>(20);
+	GameWindowMessage result = noMessage;
+	switch (msg->getType())
+	{
+	case GameMessage::MSG_RAW_MOUSE_POSITION:
+		result = mousePosition;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_LEFT_DOUBLE_CLICK:
+	case GameMessage::MSG_RAW_MOUSE_LEFT_BUTTON_DOWN:
+		result = GWM_LEFT_DOWN;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_LEFT_BUTTON_UP:
+		result = GWM_LEFT_UP;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_LEFT_DRAG:
+		result = GWM_LEFT_DRAG;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_MIDDLE_DOUBLE_CLICK:
+	case GameMessage::MSG_RAW_MOUSE_MIDDLE_BUTTON_DOWN:
+		result = GWM_MIDDLE_DOWN;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_MIDDLE_BUTTON_UP:
+		result = GWM_MIDDLE_UP;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_MIDDLE_DRAG:
+		result = GWM_MIDDLE_DRAG;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_RIGHT_DOUBLE_CLICK:
+	case GameMessage::MSG_RAW_MOUSE_RIGHT_BUTTON_DOWN:
+		result = GWM_RIGHT_DOWN;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_RIGHT_BUTTON_UP:
+		result = GWM_RIGHT_UP;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_RIGHT_DRAG:
+		result = GWM_RIGHT_DRAG;
+		break;
+	case GameMessage::MSG_RAW_MOUSE_WHEEL:
+		if (msg->getArgument(1)->integer > 0)
+			result = wheelUp;
+		else
+			result = wheelDown;
+		break;
+	}
+	return result;
+}
 
