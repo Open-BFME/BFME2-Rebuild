@@ -9,6 +9,7 @@
 
 #include "Common/GameLOD.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/RandomValue.h"
 #include "GameClient/W3DHordeModelDraw.h"
 #include "GameClient/W3DHordeModelDrawModuleData.h"
 #include "Common/Xfer.h"
@@ -111,6 +112,12 @@ Real W3DHordeModelDrawModuleData::getMaxAnimFrameDelta()
 }
 
 // FUNCTION: BFME2 0x00079186 size=59 name=?rva00079186@W3DHordeModelDrawModuleData@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int W3DHordeModelDrawModuleData::rva00079186(Int frameCount)
+{
+	return GetGameClientRandomValue(0, frameCount - 1,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngineDevice\\Source\\W3DDevice\\GameClient\\Drawable\\W3DHordeModelDraw.cpp", 726)
+		* m_lodOptions[GetLODIndex()].m_randomStartFramePercent / 100;
+}
 
 // FUNCTION: BFME2 0x000791DD size=8 name=?rva000791DD@Rva000791DDForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

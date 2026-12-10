@@ -32,6 +32,7 @@ public:
 	Int getMaxRandomTextures();				// 0x00079157
 	Int getMaxRandomAnimations();			// 0x00079167
 	Real getMaxAnimFrameDelta();			// 0x00079176
+	Int rva00079186(Int frameCount);
 	static void buildFieldParse(MultiIniFieldParse &parse);	// 0x000793E5
 
 	HordeModelLodOptions m_lodOptions[3];	// +0x188 Low, Medium, High
