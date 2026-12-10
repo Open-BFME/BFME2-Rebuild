@@ -2409,7 +2409,7 @@ ModuleData *KeepObjectDieModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00253C08 size=27 name=??0AssistedTargetingUpdateModuleData@@QAE@XZ evidence=N:ledger tier=A
-AssistedTargetingUpdateModuleData::AssistedTargetingUpdateModuleData()
+inline AssistedTargetingUpdateModuleData::AssistedTargetingUpdateModuleData()
 {
 	m_assistingClipSize = 1;
 	m_assistingWeaponSlot = 0;
@@ -2418,6 +2418,14 @@ AssistedTargetingUpdateModuleData::AssistedTargetingUpdateModuleData()
 }
 
 // FUNCTION: BFME2 0x00253C23 size=68 name=?friend_newModuleData@AssistedTargetingUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *AssistedTargetingUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	AssistedTargetingUpdateModuleData *data = new AssistedTargetingUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, AssistedTargetingUpdateModuleData::buildFieldParse);
+	return data;
+}
+
 static const FieldParse s_boneFXUpdateModuleDataFieldParse[] =
 {
 	{ "DamageFXTypes", INI::parseDamageTypeFlags, 0, 0x8 },

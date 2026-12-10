@@ -23,6 +23,7 @@ class AssistedTargetingUpdateModuleData : public ModuleData
 public:
 	AssistedTargetingUpdateModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	Int m_assistingClipSize;                               // +0x8 AssistingClipSize
 	Int m_assistingWeaponSlot;                             // +0xC AssistingWeaponSlot; lookup-list value (enum)
