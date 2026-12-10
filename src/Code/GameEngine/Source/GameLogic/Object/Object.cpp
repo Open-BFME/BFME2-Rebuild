@@ -580,6 +580,18 @@ Bool Object::rva0028B3A6() const
 }
 
 // FUNCTION: BFME2 0x0028B3D7 size=58 name=?rva0028B3D7@Object@@QBEXXZ evidence=?:placeholder tier=A
+void Object::rva0028B3D7() const
+{
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+	{
+		UpgradeModuleInterface *upgrade = (*b)->getUpgrade();
+		if (!upgrade)
+			continue;
+
+		if (upgrade->isSubObjectsUpgrade())
+			upgrade->forceRefreshUpgrade();
+	}
+}
 
 // FUNCTION: BFME2 0x0028B411 size=52 name=?isInside@Object@@QAE_NPAVPolygonTrigger@@@Z evidence=N:ledger tier=A
 Bool Object::isInside(PolygonTrigger *trigger)
@@ -1379,6 +1391,16 @@ const char *ObjectWeaponStatusHelper::GetSnapshotName() const
 // FUNCTION: BFME2 0x0028CBFD size=127 name=?rva0028CBFD@Rva0028CBFD@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028CC7C size=61 name=?rva0028CC7C@Object@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool Object::rva0028CC7C(Int value)
+{
+	if (m_containedBy)
+	{
+		HordeContainInterface *horde = m_containedBy->getHordeContainInterface();
+		if (horde && !horde->canEngageInMelee(this, value))
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0028CCB9 size=253 name=?adjustVictim@Object@@QAEPAV1@PAV1@_NH@Z evidence=N:ledger tier=A
 
@@ -2692,6 +2714,21 @@ const SpecialPowerTemplate *Object::GetCreateAHeroSpecialPower(UnsignedInt index
 // FUNCTION: BFME2 0x002917E8 size=79 name=?rva002917E8@Rva002917E8@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00291837 size=60 name=?rva00291837@Object@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Object::rva00291837() const
+{
+	const CommandSet *commandSet = TheControlBar->findCommandSet(*rva00290E67());
+	if (commandSet)
+	{
+		for (Int i = 0; i < 32; i++)
+		{
+			// The button's ALLOW_ROCK_TARGET option, bit 21 of TheCommandOptionNames.
+			const CommandButton *button = commandSet->getCommandButton(i);
+			if (button && (button->getOptions() & 0x200000))
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00291873 size=163 name=?fireCurrentWeapon@Object@@QAEXPAV1@H@Z evidence=N:ledger tier=A
 void Object::fireCurrentWeapon(Object *target, Int victimID)

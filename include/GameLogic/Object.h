@@ -212,6 +212,7 @@ public:
     void rva00294759(Int level);	// moves the experience tracker to the level, then the horde along with it
     void rva0028DAB9();	// 0x0028DAB9 (ActiveBody structure-rubble helper 0x004BDA67, template CommandPointBonus > 0)
     const AsciiString *rva00290E67() const;		// 0x00290E67 (?rva00290E67@Object@@QBEPBVAsciiString@@XZ: the object's command-set name; CommandButtonHuntUpdate::xfer 0x004953EE)
+    Bool rva00291837() const;						// whether a button of the command set allows rock targets
     void rva0028CDEB(const Rva00346BC0 &,bool);		// 0x0028CDEB: the mangled name's mask type is Rva00346BC0 (was spelled ObjectStatusMask here, which mangles differently)
     void clearMask(const Rva00346BC0 &mask) { rva0028CDEB(mask, false); }	// inline in retail; the out-of-line copy is 0x0044E5AA
     void fireCurrentWeapon(Object *,int);
@@ -331,6 +332,7 @@ public:
 	FoundationAIUpdateInterface *rva0028BCF4() const;							// 0x0028BCF4: the first slot-38 answer
 	void *rva0028BD17() const;							// 0x0028BD17: the first slot-32 answer
 	void *rva0028BD3A() const;							// 0x0028BD3A: the first slot-33 answer
+	void rva0028B3D7() const;							// refreshes each upgrade interface that upgrades sub-objects
 	WallHubBehaviorInterface *getWallHubInterface(UnsignedInt options);	// the wall hub registered under these Options; options 0 takes the first
 	Bool isSlaved() const;								// 0x0028C4ED (map: placeholder): any slaved-update interface
 	void setWeaponSetFlag(WeaponSetType);
@@ -463,6 +465,7 @@ public:
     void clearModelConditionFlags(const ModelConditionFlags &flags);
     void setModelConditionFlags(const ModelConditionFlags &flags);
     HordeContainInterface *getHordeContainInterface() { ContainModuleInterface *contain=m_contain; return contain ? contain->getHordeContainInterface() : 0; }
+	Bool rva0028CC7C(Int value);						// false when the containing horde refuses this member a melee engagement
 	Bool isUsingAirborneLocomotor() const;
 	void updateObjValuesFromMapProperties(Dict *properties);	// Bridge's constructor applies the map object's properties
 	void initObject();									// 0x002934E7 (ThingFactory::newObject runs it last)
