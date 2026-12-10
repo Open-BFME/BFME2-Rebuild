@@ -6,6 +6,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:Z, hypothesis:padding
+#include <new>
 #include "WW3D2/DX8WebBrowser.h"
 
 static IFEBrowserEngine2Ptr pBrowser = 0;
