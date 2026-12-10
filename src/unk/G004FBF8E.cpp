@@ -1,5 +1,7 @@
 // cl: /O1
 #include "Common/Xfer.h"
+#include "GameLogic/LivingWorldBuildPlot.h"
+#include "GameLogic/LivingWorldBuilding.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G004FBF8E name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -13,3 +15,8 @@ void XferLivingWorldBuildPlotID(Xfer *xfer, void *value)
 }
 // FUNCTION: BFME2 0x004FC163 size=19 name=?Rva004FC163@@YAHI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004FC176 size=15 name=?rva004FC176@LivingWorldBuildPlot@@QAEXH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
+void LivingWorldBuildPlot::rva004FC176(Int arg)
+{
+	if (m_building)
+		m_building->rva004E0D19(arg);
+}
