@@ -17,6 +17,11 @@ public:
 	virtual void vslot3(Object *builder) = 0;
 	virtual void vslot4(Bool flag) = 0;
 	virtual void vslot5() = 0;
+	virtual UnsignedByte vslot6() const = 0;
+	virtual Bool vslot7(Object *builder) = 0;
+	virtual Bool vslot8() = 0;
+	virtual Bool vslot9() = 0;
+	virtual void setRebuildFromHole(Bool rebuilding) = 0;
 };
 
 #endif

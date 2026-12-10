@@ -504,7 +504,7 @@ void GateOpenAndCloseBehavior::onObjectCreated()
 		TheSkirmishAIManager->m_gateList->rva004E908C(this);
 	}
 
-	const GateOpenAndCloseBehaviorModuleData *data = static_cast<const GateOpenAndCloseBehaviorModuleData *>(getModuleData());
+	const GateOpenAndCloseBehaviorModuleData *data = static_cast<const GateOpenAndCloseBehaviorModuleData *>(m_moduleData);
 	if (data->m_proxy.isEmpty())
 		return;
 
