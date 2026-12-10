@@ -9,7 +9,23 @@
 #include "Common/Rva004D94EEDivMovField.h"
 #include "Common/Rva004D9645SubImm32Field.h"
 #include "Common/Rva004D99F4.h"
+#include "Common/GameAudio.h"
+#include "Common/AudioSettings.h"
+#include "GameLogic/PartitionManager.h"
 // FUNCTION: BFME2 0x004D93F7 size=92 name=?countsAsMoveIntoCamp@@YAEIPBUBfmePointFD@@0@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+UnsignedByte countsAsMoveIntoCamp(UnsignedInt playerMask, const Coord3D *start, const Coord3D *end)
+{
+	if (!TheAudio)
+		return false;
+	const AudioSettings *settings = TheAudio->getAudioSettings();
+	if (!settings)
+		return false;
+	if (!TheShroudManager)
+		return false;
+	if (UnsignedInt(TheShroudManager->sumCellValueForPlayers(start, 2, playerMask)) > settings->m_voiceMoveToCampMaxCampnessAtStartPoint)
+		return false;
+	return UnsignedInt(TheShroudManager->sumCellValueForPlayers(end, 2, playerMask)) >= settings->m_voiceMoveToCampMinCampnessAtEndPoint;
+}
 // FUNCTION: BFME2 0x004D9453 size=76 name=?getVictimAndEnterMessage@@YAXPBVDrawableList@@W4Type@GameMessage@@PAVPickAndPlayInfo@@PAPAVObject@@PAW423@PA_N@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004D949F size=6 name=?Rva004D949FGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // No retail code or data refers to this function. What the constant 0x80000000 means to its caller is not evidenced, so the row keeps its ledger name.
