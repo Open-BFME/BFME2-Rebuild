@@ -15,10 +15,12 @@
 #include "Common/SubsystemInterface.h"
 
 class LargeGroupAudioAudioMap;
+class INI;
 
 class LargeGroupAudio : public SubsystemInterface, public Snapshot
 {
 public:
+	UnsignedByte rva0020DA21(INI *ini);
 	virtual void init();									// slot 1
 	virtual Bool attemptRefresh();							// slot 5: reports the INI refresh latch once
 	virtual void reset();									// slot 9
