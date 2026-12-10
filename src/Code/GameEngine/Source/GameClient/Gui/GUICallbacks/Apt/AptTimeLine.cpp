@@ -173,6 +173,16 @@ void AptTimeLine::PlayerColor(int index, char *buffer, bool query)
 }
 
 // FUNCTION: BFME2 0x0051E939 size=50 name=?Rva0051E939Copy@@YAPAVRva0051E437@@PAV1@00@Z evidence=?:placeholder tier=A
+AptTimeLineTurnSample *CopyTurnSamples(AptTimeLineTurnSample *first, AptTimeLineTurnSample *last, AptTimeLineTurnSample *result)
+{
+	for (int count = last - first; count > 0; --count)
+	{
+		*result = *first;
+		++first;
+		++result;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0051E96B size=103 name=?value@Rva0051E716@@UAEMH@Z evidence=?:placeholder tier=A
 float AptTimeLineScoreSeries::value(int index)
