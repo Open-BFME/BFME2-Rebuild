@@ -114,9 +114,9 @@ UpdateSleepTime BoredUpdate::update()
 				if (data->m_boredFilter.isValid())
 				{
 					Object *found = ThePartitionManager->getClosestObject(object->getPosition(), data->m_scanDistance, 0,
-						Rva002614ECFilter(&data->m_boredFilter, object->getControllingPlayer(), true).link(
-							&PartitionFilterRelationship(object, 4, false))->link(
-							&Rva002614DFFilter(object)));
+						&Rva002614ECFilter(&data->m_boredFilter, object->getControllingPlayer(), true).And(
+							PartitionFilterRelationship(object, 4, false)).And(
+							Rva002614DFFilter(object)));
 					if (found)
 					{
 						if (TheActionManager->canDoSpecialPowerAtObject(getObject(), found, CMD_FROM_AI, data->m_specialPowerTemplate, 2, true))
