@@ -2650,6 +2650,11 @@ AsciiString Object::ShroudGetName()
 // FUNCTION: BFME2 0x002911B7 size=225 name=?rva002911B7@Object@@QAEPAVThingTemplate@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00291298 size=68 name=?rva00291298@Object@@QAEXVAsciiString@@H@Z evidence=?:placeholder tier=A
+void Object::rva00291298(AsciiString name, Int value)
+{
+	m_494 = name;
+	m_498 = value;
+}
 
 // FUNCTION: BFME2 0x002912DC size=48 name=?GetCreateAHeroSpecialPower@Object@@QAEPBVSpecialPowerTemplate@@I@Z evidence=N:ledger tier=A
 const SpecialPowerTemplate *Object::GetCreateAHeroSpecialPower(UnsignedInt index)
