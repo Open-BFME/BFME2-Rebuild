@@ -86,7 +86,48 @@ class BaseCacheTests(unittest.TestCase):
             # Adding a shadowing header beside the TU MUST miss even if all recorded hashes match.
             hashes_shadow = dict(hashes, **{"src/Foo.h": "e" * 64})
             self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes_shadow, tools))
+            # Case-insensitive basename collision in another directory MUST also miss.
+            hashes_shadow_case = dict(hashes, **{"include/Sub/FOO.H": "e" * 64})
+            self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes_shadow_case, tools))
+            # Adding a repo header sharing a sealed dependency's basename (stddef.h) MUST miss.
+            hashes_shadow_sealed = dict(hashes, **{"include/STDDEF.H": "e" * 64})
+            self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes_shadow_sealed, tools))
             sealed_hdr.write_bytes(b"typedef long size_t;\n")
+            self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes, tools))
+
+    def test_unrelated_draft_promotion_preserves_cache_hit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, job, row, plan, sources, hashes, tools, obj_sha, _ = self._fixture(tmp)
+            cache = root / "cache"
+            hashes_with_draft = dict(hashes, **{"include/Draft/Unrelated.h": "1" * 64})
+            self.assertTrue(base_cache.store(cache, row, plan, job, tools, hashes_with_draft))
+            # Adding a new unrelated Draft header stays a hit.
+            hashes_added = dict(hashes_with_draft, **{"include/Draft/Another.h": "2" * 64})
+            hit = base_cache.verify_hit(cache, row, plan, sources, hashes_added, tools)
+            self.assertIsNotNone(hit)
+            self.assertEqual(hit["object_sha256"], obj_sha)
+            # Promoting include/Draft/Unrelated.h -> include/Common/Unrelated.h (delete + add) stays a hit.
+            hashes_promoted = dict(hashes, **{"include/Common/Unrelated.h": "1" * 64})
+            hit2 = base_cache.verify_hit(cache, row, plan, sources, hashes_promoted, tools,
+                                         index=base_cache.basename_index(hashes_promoted))
+            self.assertIsNotNone(hit2)
+            # Deleting the unrelated header altogether stays a hit.
+            self.assertIsNotNone(base_cache.verify_hit(cache, row, plan, sources, hashes, tools))
+
+    def test_legacy_schema_v1_entry_misses_cleanly(self):
+        import gzip
+        with tempfile.TemporaryDirectory() as tmp:
+            root, job, row, plan, sources, hashes, tools, _, _ = self._fixture(tmp)
+            cache = root / "cache"
+            self.assertTrue(base_cache.store(cache, row, plan, job, tools, hashes))
+            key = base_cache.entry_key(row, plan)
+            entry_path = cache / key[:2] / f"{key}.json.gz"
+            with gzip.open(entry_path, "rb") as stream:
+                payload = json.loads(stream.read().decode("ascii"))
+            self.assertEqual(payload["version"], base_cache.SCHEMA)
+            payload["version"] = 1
+            with gzip.open(entry_path, "wb") as stream:
+                stream.write(json.dumps(payload).encode("ascii"))
             self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes, tools))
 
     def test_corrupted_entry_fails_closed(self):

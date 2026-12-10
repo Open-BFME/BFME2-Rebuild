@@ -6,7 +6,8 @@ usage:
               [--compile-only] [--skip-gate] [--image NAME] [--build-image] [--config FILE] [--json FILE]
 
 Steps, mirroring the hosted BFME II / Boat check:
-  1. tools/gates/gate.py on merge-base(base, head)..head; any G1-G8 / H1-H10 failure stops here.
+  1. tools/gates/gate.py (G1-G8) on merge-base(base, head)..head, plus tools/gates/header_source_preview.py
+     (source-checkable H3/H4/H6/H7/H8 preview) whenever include/ files change; any failure stops here.
   2. The affected translation units: the changed sources plus every includer, computed with
      ci/managed-check/intake.py's own include-closure and refusal rules.
   3. tools/judge/bin/judge.py on the base and the head for those units (backend host, wsl or docker),
@@ -88,6 +89,61 @@ def run_gate(repo, base, head, *, run=subprocess.run):
         except (OSError, ValueError, KeyError):
             return "error", "The gate wrote no result."
     return status, report
+
+
+def has_changed_headers(repo, base, head):
+    """True when any path under include/ differs between base and head."""
+    raw = git(repo, "diff", "--no-renames", "--name-only", "-z", base, head)
+    return any(path.startswith("include/") for path in raw.split("\0") if path)
+
+
+def run_header_preview(repo, base, head):
+    """Run tools/gates/header_source_preview.py on base..head. Returns (status, text report)."""
+    gates_dir = REPO_ROOT / "tools" / "gates"
+    if str(gates_dir) not in sys.path:
+        sys.path.insert(0, str(gates_dir))
+    from gate import policy_at, policy_digest  # noqa: E402
+    from git_objects import Git, ObjectError  # noqa: E402
+    from header_inventory import Binding  # noqa: E402
+    from header_source_preview import source_preview  # noqa: E402
+
+    config = gates_dir / "config.json"
+    try:
+        with Git(repo) as objects:
+            tree = objects.tree_oid(head)
+            binding = Binding("Open-BFME/BFME2-Rebuild", base, head, tree,
+                              policy_digest(config), "0" * 64, 1, 1)
+            data = source_preview(objects, policy_at(config), binding)
+    except (ObjectError, ValueError, OSError) as exc:
+        return "error", f"Header preview error: {exc}"
+
+    rules = data.get("preview") or []
+    failed = [rule for rule in rules if rule.get("state") == "fail"]
+    held = [rule for rule in rules if rule.get("state") == "held"]
+    candidates = (data.get("declaration_review") or {}).get("candidates") or []
+
+    lines = []
+    if failed:
+        lines.append("Header source preview failures:")
+        for rule in failed:
+            for finding in rule.get("findings") or ():
+                lines.append(
+                    f"  {finding['path']}:{finding['line']} [{finding['rule']}] "
+                    f"{finding['message']} {finding['remedy']}"
+                )
+    if held:
+        names = ", ".join(rule["rule"] for rule in held)
+        lines.append(f"Header preview: {'fail' if failed else 'pass'} (held pending hosted Boat evidence: {names})")
+    elif not failed:
+        names = ", ".join(rule["rule"] for rule in rules)
+        lines.append(f"Header preview: pass ({names})")
+    if candidates:
+        lines.append("Header preview note: apparent removed declaration(s) without Removed-Declaration trailer:")
+        for item in candidates[:20]:
+            lines.append(f"  {item['path']}:{item['line']} {item['declaration']}")
+        if len(candidates) > 20:
+            lines.append(f"  ... and {len(candidates) - 20} more")
+    return ("fail" if failed else "pass"), "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -415,7 +471,8 @@ def build_parser():
     parser.add_argument("--head", default="HEAD", help="committed revision to check (default HEAD)")
     parser.add_argument("--backend", default="auto", choices=("auto", "host", "wsl", "docker", "native", "wine"))
     parser.add_argument("--compile-only", action="store_true", help="compile errors only, no judge")
-    parser.add_argument("--skip-gate", action="store_true", help="skip tools/gates/gate.py (not recommended)")
+    parser.add_argument("--skip-gate", action="store_true",
+                        help="skip tools/gates/gate.py and header_source_preview.py (not recommended)")
     parser.add_argument("--setup", action="store_true", help="fetch/verify the VC++ 7.1 toolchain before checking")
     parser.add_argument("--no-auto-setup", action="store_true",
                         help="fail instead of auto-fetching the toolchain if toolchain.json is missing")
@@ -433,8 +490,8 @@ def _has_local_demangler(config, repo):
     return (Path(repo) / "tools" / "judge" / "bin" / "demangle").is_file()
 
 
-def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, planner=plan_changes, judge_factory=JudgeRunner,
-         compiler_factory=compiler_backend, toolchain=load_toolchain, run=subprocess.run):
+def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_preview, planner=plan_changes,
+         judge_factory=JudgeRunner, compiler_factory=compiler_backend, toolchain=load_toolchain, run=subprocess.run):
     args = build_parser().parse_args(argv)
     try:
         head = git(repo, "rev-parse", "--verify", args.head + "^{commit}")
@@ -446,6 +503,13 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, planner=plan_changes, judg
                 print(f"GATE {status.upper()}: fix the source rules before spending a Boat run.")
                 return 1
             print("Gate: pass")
+            if has_changed_headers(repo, base, head):
+                hp_status, hp_report = header_preview(repo, base, head)
+                if hp_report:
+                    print(hp_report)
+                if hp_status != "pass":
+                    print(f"HEADER PREVIEW {hp_status.upper()}: fix the header source rules before spending a Boat run.")
+                    return 1
         plan = planner(repo, base, head)
         if plan.refusals:
             for rule, location in plan.refusals:

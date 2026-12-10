@@ -425,6 +425,78 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(calls, [])
 
+    def test_header_preview_failure_stops_before_judging(self):
+        calls = []
+        plan = precheck.Plan("b", "h", changed=["include/a.h"], affected=["src/a.cpp"])
+        with mock.patch.object(precheck, "has_changed_headers", return_value=True), \
+                mock.patch.object(precheck, "check_local_main"), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            code = precheck.main(["--backend", "host", "--base", "HEAD"],
+                                 gate=lambda *a: ("pass", ""),
+                                 header_preview=lambda *a: ("fail", "include/a.h:1 [H8] bad"),
+                                 planner=lambda *a: plan,
+                                 judge_factory=lambda *a, **k: calls.append("judge"),
+                                 toolchain=lambda path: {"roots": {"vc71": "/vc"}})
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+        self.assertIn("HEADER PREVIEW FAIL", out.getvalue())
+
+    def test_header_preview_pass_with_held_continues_to_judging(self):
+        preview_calls = []
+        judge_calls = []
+        plan = precheck.Plan("b", "h", changed=["include/a.h"], affected=["src/a.cpp"])
+        rows = [{"rva": "0x401000", "status": "MATCH", "name": "A::f"}]
+
+        def judge_factory(backend, config, repo, image):
+            def judge(revision, tus, objects):
+                judge_calls.append(revision)
+                return judge_doc(rows)
+            return judge
+
+        with mock.patch.object(precheck, "has_changed_headers", return_value=True), \
+                mock.patch.object(precheck, "check_local_main"), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            code = precheck.main(["--backend", "host", "--base", "HEAD"],
+                                 gate=lambda *a: ("pass", ""),
+                                 header_preview=lambda *a: (preview_calls.append(a) or ("pass", "Header preview: pass (held pending hosted Boat evidence: H4)")),
+                                 planner=lambda *a: plan,
+                                 judge_factory=judge_factory,
+                                 toolchain=lambda path: {"roots": {"vc71": "/vc"}})
+        self.assertEqual(code, 0)
+        self.assertEqual(len(preview_calls), 1)
+        self.assertEqual(len(judge_calls), 2)
+        self.assertIn("held pending hosted Boat evidence: H4", out.getvalue())
+
+    def test_skip_gate_skips_header_preview_and_src_only_skips_header_preview(self):
+        preview_calls = []
+        plan = precheck.Plan("b", "h", changed=["include/a.h"], affected=["src/a.cpp"])
+        rows = [{"rva": "0x401000", "status": "MATCH", "name": "A::f"}]
+        judge_factory = lambda *a, **k: (lambda rev, tus, obj: judge_doc(rows))
+        with mock.patch.object(precheck, "has_changed_headers", return_value=True), \
+                mock.patch.object(precheck, "check_local_main"), \
+                mock.patch("sys.stdout", new_callable=io.StringIO):
+            code = precheck.main(["--backend", "host", "--base", "HEAD", "--skip-gate"],
+                                 gate=lambda *a: ("fail", "should not run"),
+                                 header_preview=lambda *a: (preview_calls.append(a) or ("fail", "should not run")),
+                                 planner=lambda *a: plan,
+                                 judge_factory=judge_factory,
+                                 toolchain=lambda path: {"roots": {"vc71": "/vc"}})
+        self.assertEqual(code, 0)
+        self.assertEqual(preview_calls, [])
+
+        # Without --skip-gate on a src/-only change (has_changed_headers == False), header_preview is not called.
+        with mock.patch.object(precheck, "has_changed_headers", return_value=False), \
+                mock.patch.object(precheck, "check_local_main"), \
+                mock.patch("sys.stdout", new_callable=io.StringIO):
+            code2 = precheck.main(["--backend", "host", "--base", "HEAD"],
+                                  gate=lambda *a: ("pass", ""),
+                                  header_preview=lambda *a: (preview_calls.append(a) or ("fail", "should not run")),
+                                  planner=lambda *a: plan,
+                                  judge_factory=judge_factory,
+                                  toolchain=lambda path: {"roots": {"vc71": "/vc"}})
+        self.assertEqual(code2, 0)
+        self.assertEqual(preview_calls, [])
+
     def test_intake_refusal_stops_before_judging(self):
         code, calls = self.run_main(refusals=[("new_tu", "src/b.cpp")])
         self.assertEqual(code, 1)
@@ -667,6 +739,35 @@ class PlanTests(unittest.TestCase):
         write(self.repo / "docs/note.md", b"x\n")
         plan = precheck.plan_changes(self.repo, self.base, self.commit("head"))
         self.assertEqual((plan.changed, plan.affected), ([], []))
+
+    def test_run_header_preview_catches_h8_noinline_and_reports_held_candidates(self):
+        # Src-only edit does not trigger header preview.
+        write(self.repo / "src/b.cpp", b"int b = 1;\n")
+        src_head = self.commit("src-only")
+        self.assertFalse(precheck.has_changed_headers(self.repo, self.base, src_head))
+
+        # H8 __declspec(noinline) violation in include/ fails header preview.
+        write(self.repo / "include/x.h", b"struct Foo { __declspec(noinline) int x(); };\n")
+        bad_head = self.commit("bad-header")
+        self.assertTrue(precheck.has_changed_headers(self.repo, self.base, bad_head))
+        status, report = precheck.run_header_preview(self.repo, self.base, bad_head)
+        self.assertEqual(status, "fail")
+        self.assertIn("[H8]", report)
+        self.assertIn("include/x.h:1", report)
+
+        # Removing a declaration without Removed-Declaration stays pass (held pending hosted Boat) with note.
+        write(self.repo / "include/x.h", b"// removed x\n")
+        held_head = self.commit("removed-decl")
+        status2, report2 = precheck.run_header_preview(self.repo, self.base, held_head)
+        self.assertEqual(status2, "pass")
+        self.assertIn("held pending hosted Boat evidence", report2)
+        self.assertIn("Removed-Declaration", report2)
+
+    def test_fork_precheck_workflow_syncs_main_and_skips_duplicate_gate(self):
+        wf = (precheck.REPO_ROOT / ".github" / "workflows" / "fork-precheck.yml").read_text(encoding="utf-8")
+        self.assertIn("git branch -f main upstream/main", wf)
+        self.assertIn("git merge-base upstream/main HEAD", wf)
+        self.assertIn("--skip-gate", wf)
 
 
 class SetupToolchainTests(unittest.TestCase):
