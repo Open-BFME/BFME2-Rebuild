@@ -15,6 +15,14 @@
 class INI;
 class MultiIniFieldParse;
 
+struct Made002CC5E1DamageScalar
+{
+	ObjectFilter filter;
+	Real scalar;
+};
+
+template <> void _STL::vector<Made002CC5E1DamageScalar>::push_back(const Made002CC5E1DamageScalar &entry);
+
 class DamageNugget : public WeaponEffectNugget
 {
 public:
@@ -35,6 +43,7 @@ public:
 	static const FieldParse *getFieldParse();
 	static void buildFieldParse(MultiIniFieldParse &p);
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
+	static void parseDamageScalar(INI *ini, void *instance, void *store, const void *userData);
 
 	UnsignedByte m_unk0x128[0x7C];					// 0x128
 };

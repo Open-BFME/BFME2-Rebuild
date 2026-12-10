@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "GameLogic/WeaponEffects/WeaponEffectNugget.h"
 #include "Common/Upgrade.h"
+#include "Common/INI.h"
 #include "GameLogic/WeaponEffects/DamageNugget.h"
 
 Int equalFilterKindMasks(const KindOfMaskType *left, const KindOfMaskType *right);
@@ -70,3 +71,10 @@ int isNotEqual(const void *a, const void *b)
 
 // FUNCTION: BFME2 0x00508862 size=102 name=?parseDamageScalar@DamageNugget@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:K
 
+void DamageNugget::parseDamageScalar(INI *ini, void *instance, void *store, const void *)
+{
+	Made002CC5E1DamageScalar entry;
+	entry.scalar = ini->dup_002EE10(ini->getNextToken());
+	iniParseObjectFilter(ini, instance, &entry.filter, 0);
+	static_cast<_STL::vector<Made002CC5E1DamageScalar> *>(store)->push_back(entry);
+}
