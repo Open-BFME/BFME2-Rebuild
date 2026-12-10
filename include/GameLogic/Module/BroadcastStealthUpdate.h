@@ -19,6 +19,9 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/Module/UpgradeModule.h"
+#include "GameLogic/Module/BroadcastStealthUpdateModuleData.h"
+#include "Common/StlList.h"
 
 class Thing;
 class ModuleData;
@@ -27,9 +30,10 @@ class Xfer;
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char BroadcastStealthUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
 
-class BroadcastStealthUpdate : public UpdateModule
+class BroadcastStealthUpdate : public UpdateModule, public UpgradeMux
 {
 public:
+	virtual UpgradeModuleInterface *getUpgrade() { return this; }
 	BroadcastStealthUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
@@ -40,14 +44,24 @@ protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
+	const BroadcastStealthUpdateModuleData *getBroadcastStealthUpdateModuleData() const { return static_cast<const BroadcastStealthUpdateModuleData *>(m_moduleData); }
+
+	// UpgradeMux (table 0x00C52310 at +0x20)
+	virtual void upgradeRemovalImplementation();						// slot 8 (folded body 0x004B471F)
+	virtual void upgradeImplementation();								// slot 10 (folded body 0x004A33E0)
+	virtual void getUpgradeActivationMasks(UpgradeMaskType &activation, UpgradeMaskType &conflicting) const;	// slot 11, 0x004A350B
+	virtual void performUpgradeFX();									// slot 12, 0x004A3532
+	virtual Bool requiresAllActivationUpgrades() const;					// slot 13, 0x004A3541
+	virtual Bool requiresAllConflictingUpgrades() const;				// slot 14, 0x004A354B
+	virtual void processUpgradeRemoval() { getBroadcastStealthUpdateModuleData()->m_upgradeMuxData.muxDataProcessUpgradeRemoval(getObject()); }	// slot 15: retail 0x004A3532, ICF-folded with performUpgradeFX
+
 public:
-	UnsignedInt m_unk0x20;                         // +0x20; xfer UnsignedInt
-	UnsignedByte m_gap0x24[0x8];
+	_STL::list<ObjectID> m_affectedObjects;                // +0x28; xfer saves its count and each ID
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };
 // SIZE 0x2C
 typedef char BroadcastStealthUpdate_size[(sizeof(BroadcastStealthUpdate) == 0x2C) ? 1 : -1];
-typedef char BroadcastStealthUpdate_off_m_unk0x20[(offsetof(BroadcastStealthUpdate, m_unk0x20) == 0x20) ? 1 : -1];
+typedef char BroadcastStealthUpdate_off_m_affectedObjects[(offsetof(BroadcastStealthUpdate, m_affectedObjects) == 0x28) ? 1 : -1];
 
 #endif
