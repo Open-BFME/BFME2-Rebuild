@@ -19,7 +19,7 @@
 // The objectives summary objectiveChecked 0x0051BFF4 reads: a count at +0x04 and one checked byte per objective from +0x28.
 struct AptScoreObjectives
 {
-	unsigned char m_pad00[4];
+	AsciiString m_faction;
 	int m_count;										// +0x04
 	unsigned char m_pad08[0x20];
 	unsigned char m_checked[8];							// +0x28
@@ -58,6 +58,8 @@ public:
 	int rva0051C139();								// Runs the pending step (transition reset, close, or campaign review) and clears it
 	static bool OpenScreen(int mode, AptScoreObjectives *objectives);
 	void CollectGameData();
+	void Externs(int query, char *value, bool set);
+	AsciiString formatNumber(AsciiString text);
 
 	int m_step;										// +0x27C
 	int m_mode;										// +0x280
