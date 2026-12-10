@@ -8,6 +8,8 @@
 #include "Common/PlayerTemplate.h"
 #include "GameClient/AptPalantir.h"
 #include "GameClient/LivingWorld.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldCampaignManager.h"
 #include "GameClient/RadarWindowOverrideSource.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/AptPlayerTribute.h"
@@ -51,6 +53,22 @@ int Rva002D2CED(const char *left, const char *right)
 // FUNCTION: BFME2 0x002D2E30 size=39 name=?rva002D2E30@Rva002D2E30@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D2E57 size=101 name=?ComputeFrameState@@YAHXZ evidence=N:ledger tier=A
+int ComputeFrameState()
+{
+	if (TheLivingWorldLogic && TheLivingWorldLogic->isSelectionLocked())
+		return TheCampaignManager->m_isEvil ? 4 : 2;
+	if (TheGameLogic && TheGameLogic->rva0042219())
+	{
+		Player *player = ThePlayerList->bfmePickRV();
+		if (player)
+		{
+			const PlayerTemplate *playerTemplate = player->getPlayerTemplate();
+			if (playerTemplate)
+				return playerTemplate->m_evil ? 3 : 1;
+		}
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002D2EBC size=51 name=?Rva002D2EBCProgress@@YAHPBUPalantirPlayerView@@@Z evidence=?:placeholder tier=A
 
