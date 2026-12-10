@@ -9,6 +9,18 @@
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 
 class Object;
+class Coord3D;
+class AIStructureCluster;
+
+class AIStructureClusterSet
+{
+public:
+	Coord3D *getClusterCenter(Coord3D *center, Int index);
+	Int getClusterObjectCount(Int index);
+
+	unsigned char m_unk0x00[0x10];
+	_STL::vector<AIStructureCluster *> m_clusters;
+};
 
 // One listener notified by the collector when objects it tracks change.
 class AIStatReceiver
@@ -33,7 +45,8 @@ public:
 	void addInfoReceiver(AIStatReceiver *receiver);
 	void removeInfoReceiver(AIStatReceiver *receiver);
 
-	unsigned char m_unk0x10[0x1C];
+	AIStructureClusterSet *m_structureClusters;
+	unsigned char m_unk0x14[0x18];
 	_STL::vector<AIStatReceiver *> m_infoReceivers;
 };
 
