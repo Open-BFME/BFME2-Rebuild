@@ -15,6 +15,8 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/GameLogic.h"
+#include "GameLogic/TerrainLogic.h"
+#include "Common/ModelConditionFlags.h"
 static const FieldParse s_monsterDockFields[] =
 {
 	{ "DockableObjectFilter", iniParseObjectFilter, 0, offsetof(MonsterDockUpdateModuleData, m_dockableObjectFilter) },
@@ -132,6 +134,44 @@ void MonsterDockUpdate::onDockReached(Object *docker)
 }
 
 // FUNCTION: BFME2 0x004A1659 size=360 name=?action@MonsterDockUpdate@@UAE_NPAVObject@@0@Z evidence=N:ledger
+Bool MonsterDockUpdate::action(Object *docker, Object *drone)
+{
+	if (docker == NULL)
+		return false;
+	if (!m_unk0x89)
+	{
+		const MonsterDockUpdateModuleData *data = static_cast<const MonsterDockUpdateModuleData *>(m_moduleData);
+		m_unk0x89 = true;
+		m_unk0x8C = data->m_dockedAnimationTime + TheGameLogic->getFrame();
+		// DOCKING_PRE_DOCK: dropped once the dock proper starts
+		getObject()->clearModelConditionState((ModelConditionFlagType)305);
+		getObject()->clearAndSetCondition(82, 83);
+		docker->clearModelConditionState((ModelConditionFlagType)305);
+		docker->clearAndSetCondition(82, 83);
+	}
+	else if (TheGameLogic->getFrame() >= m_unk0x8C)
+	{
+		Coord3D position;
+		position.x = 0.0f;
+		position.y = 0.0f;
+		position.z = 0.0f;
+		getObject()->convertBonePosToWorldPos(&m_exitPosition, NULL, &position, NULL);
+		docker->teleportTo(&position, true);
+		// retail feeds the third component to the layer query's second coordinate
+		position.z = TheTerrainLogic->getLayerHeight(position.x, position.z, PathfindLayerEnum(docker->rva0028B511()), NULL, true);
+		docker->setPosition(&position);
+		ModelConditionFlags flags;
+		flags.set(81);
+		flags.set(82);
+		flags.set(83);
+		flags.set(84);
+		docker->clearModelConditionFlags(flags);
+		Drawable *drawable = docker->getDrawable();
+		drawable->setDrawableHidden(false);
+		return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x004A17C1 size=103 name=?onExitReached@MonsterDockUpdate@@UAEXPAVObject@@@Z evidence=N:ledger
 void MonsterDockUpdate::onExitReached(Object *docker)
