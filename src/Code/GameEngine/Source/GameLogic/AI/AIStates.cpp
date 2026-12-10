@@ -7,6 +7,7 @@
 #include "GameLogic/Module/StancesBehavior.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/Module/RebuildHoleStatusMask.h"
 #include "Common/ThingTemplate.h"
 #include "Common/Team.h"
 #include "GameLogic/AI.h"
@@ -2855,6 +2856,10 @@ void AIBurningDeathState::onExit(StateExitType status)
 }
 
 // FUNCTION: BFME2 0x00346C53 size=38 name=?rva00346C53@Object@@QAEXW4ObjectStatusTypes@@_N@Z evidence=?:placeholder tier=A
+void Object::rva00346C53(ObjectStatusTypes bit, Bool set)
+{
+	setStatusForHorde(Rva00346BC0(0, bit), set);
+}
 
 // FUNCTION: BFME2 0x00346C79 size=25 name=?rva00346C79@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
 

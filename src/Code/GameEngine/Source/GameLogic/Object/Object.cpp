@@ -3103,6 +3103,25 @@ void Object::replaceModelConditionFlagsForHorde(const int *flags, Bool forceDraw
 }
 
 // FUNCTION: BFME2 0x00293D3B size=113 name=?setStatusForHorde@Object@@QAEXABVRva00346BC0@@_N@Z evidence=N:ledger tier=A
+void Object::setStatusForHorde(const Rva00346BC0 &mask, Bool set)
+{
+	if (m_455)
+		return;
+	Object *leader = rva002931F5(false);
+	if (leader)
+	{
+		HordeContainInterface *horde = leader->rva0028C197();
+		if (horde)
+		{
+			ContainmentListView members = horde->hordeSlot66();
+			for (ContainmentList::const_iterator it = members.objects().begin(); it != members.objects().end(); ++it)
+				(*it)->rva0028CDEB(mask, set);
+			leader->rva0028CDEB(mask, set);
+		}
+	}
+	else
+		rva0028CDEB(mask, set);
+}
 
 // FUNCTION: BFME2 0x00293DAC size=92 name=?setWeaponSetFlagForHorde@Object@@QAEXW4WeaponSetType@@@Z evidence=N:ledger tier=A
 void Object::setWeaponSetFlagForHorde(WeaponSetType flag)
