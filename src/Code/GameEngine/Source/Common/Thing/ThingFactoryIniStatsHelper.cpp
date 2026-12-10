@@ -36,6 +36,20 @@ int readLittleEndian0013A070(const unsigned char *bytes, int count)
 // FUNCTION: BFME2 0x0050C44E size=12 name=?Rva0050C44EGet@@YAHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050C45A size=108 name=?reset@Rva0013A820@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void INIStatsRecord::reset()
+{
+	m_name0.clear();
+	m_name1.clear();
+	m_name2.clear();
+	m_name3.clear();
+	m_name4.clear();
+	m_name5.clear();
+	m_name6.clear();
+	m_name7.clear();
+	m_name8.clear();
+	m_name9.clear();
+	m_count0 = m_count1 = m_count2 = m_count3 = m_count4 = m_count5 = m_count6 = m_count7 = 0;
+}
 
 // FUNCTION: BFME2 0x0050C62D size=91 name=??0INIStatsRecord@@QAE@PBD@Z evidence=N:ledger tier=A
 INIStatsRecord::INIStatsRecord(const char *filename)
