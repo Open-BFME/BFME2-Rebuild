@@ -93,7 +93,7 @@ Bool SkirmishAI::isAPartialBrain()
 	for (Int i = 0; i < ThePlayerList->getPlayerCount(); ++i)
 	{
 		Player *other = ThePlayerList->getNthPlayer(i);
-		if (((const Rva002AA22AByteField *)other)->get())
+		if (other->isPlayerDead())
 			continue;
 		SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(other);
 		if (brain != NULL && brain->m_masterPlayerIndex == m_player->getPlayerIndex())
