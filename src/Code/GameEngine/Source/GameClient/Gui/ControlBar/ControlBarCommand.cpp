@@ -67,6 +67,14 @@ void ControlBar::populateInvDataCallback(Object *obj, void *userData)
 // FUNCTION: BFME2 0x0053BA4D size=58 name=?Rva0053BA4D@@YAXPAVObject@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053BA87 size=90 name=?rva0053BA87@ControlBar@@QBEHPBVCommandButton@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
+int ControlBar::rva0053BA87(const CommandButton *button, Object *obj) const
+{
+	if (button->m_disableOnModelCondition.rva000B3EB3() && obj->getModelConditionFlags().rva00263546(&button->m_disableOnModelCondition))
+		return 3;
+	if (button->m_enableOnModelCondition.rva000B3EB3() && !obj->getModelConditionFlags().rva00263546(&button->m_enableOnModelCondition))
+		return 3;
+	return 2;
+}
 
 // FUNCTION: BFME2 0x0053BB16 size=360 name=?doTransportInventoryUI@ControlBar@@QAEXPAVObject@@PAVCommandSet@@@Z evidence=N:ledger tier=A
 void ControlBar::doTransportInventoryUI(Object *transport, CommandSet *commandSet)

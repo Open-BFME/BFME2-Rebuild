@@ -54,6 +54,8 @@ public:
 	ModelConditionFlags complement() const;
 	// 0x000B3EB3, ?rva000B3EB3@ModelConditionFlags@@QBE_NXZ (out of line): true when any condition is set (ModelConditionUpgrade 0x004B6532 tests both of its sets with it)
 	Bool rva000B3EB3() const;
+	// True when this set and other share a condition (ControlBar's command-button model-condition test).
+	Bool rva00263546(const ModelConditionFlags *other) const;
 	// The 591-name set's parser (0x000B937E): tokens to the end of the line, set by name;
 	// WeaponTemplateSet's OnlyInCondition (0x002C883E) calls it with no name list.
 	void parse(INI *ini, AsciiString *str);
