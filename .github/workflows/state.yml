@@ -132,7 +132,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 8
       matrix:
         batch: '${{ fromJSON(needs.plan.outputs.batches) }}'
     permissions:
@@ -218,7 +218,7 @@ jobs:
           set -Eeuo pipefail
           trap 'rc=$?; printf "Expected the protected state step to finish. Found exit %s at line %s.\n" "$rc" "$LINENO" >&2' ERR
           test -z "${BFME_STATE_TOKEN:-}${GITHUB_TOKEN:-}"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C             GITHUB_SHA="$GITHUB_SHA" TMPDIR="$RUNNER_TEMP" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}"             python3 -B ci/managed-state/compare_main.py "$RUNNER_TEMP/state-input/state-plan.json"               "$BATCH" "$RUNNER_TEMP/state-shard-$BATCH.json" "$RUNNER_TEMP/base-shard-$BATCH.json"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C             GITHUB_SHA="$GITHUB_SHA" TMPDIR="$RUNNER_TEMP" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS=1             python3 -B ci/managed-state/compare_main.py "$RUNNER_TEMP/state-input/state-plan.json"               "$BATCH" "$RUNNER_TEMP/state-shard-$BATCH.json" "$RUNNER_TEMP/base-shard-$BATCH.json"
       - name: Check current main before retaining shard results
         env:
           BFME_READ_TOKEN: '${{ github.token }}'
