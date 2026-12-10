@@ -100,6 +100,32 @@ ExperienceScalarTable *ExperienceLevelStore::FindExperienceScalarTableByName(con
 
 // FUNCTION: BFME2 0x00288CA6 size=84 name=?rva00288CA6@ExperienceLevelStore@@QBEHPBVExperienceTracker@@HPAH@Z evidence=?:placeholder tier=A
 
+Int ExperienceLevelStore::ExperienceShortfall(const ExperienceTracker *tracker, Int rank, Int *pastEnd) const
+{
+	ExperienceLevelList *list = FindExperienceLevelList(tracker);
+	if (pastEnd)
+		*pastEnd = 0;
+	if (!list)
+		return 0;
+	const ExperienceLevel *level = NULL;
+	ExperienceLevelList::iterator end = list->end();
+	for (ExperienceLevelList::iterator it = list->begin(); !(it == end); ++it)
+	{
+		const Overridable *entry = &*it;
+		const Overridable *final = entry->friend_getFinalOverride();
+		level = static_cast<const ExperienceLevel *>(final);
+		if (level->m_rank == rank)
+			return level->m_requiredExperience;
+	}
+	if (level)
+	{
+		if (pastEnd)
+			*pastEnd = 1;
+		return level->m_requiredExperience;
+	}
+	return 0;
+}
+
 // FUNCTION: BFME2 0x00288CFA size=53 name=?rva00288CFA@Rva00288CFA@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00288D2F size=89 name=?FindCurrentLevel@ExperienceLevelStore@@QBE?AUExperienceLevelHandle@@PBVExperienceTracker@@@Z evidence=N:ledger tier=A
