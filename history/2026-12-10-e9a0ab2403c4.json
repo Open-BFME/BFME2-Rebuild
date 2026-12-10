@@ -1,0 +1,83 @@
+{
+ "checks": {
+  "control": "not run",
+  "maps": "not run",
+  "menu": "not run",
+  "save_load": "not run",
+  "starts": "not run"
+ },
+ "commit": "e9a0ab2403c41d6736a238fed35339156218e936",
+ "compile": {
+  "compile_errors": 0,
+  "compiled": 0,
+  "expected_shards": 32,
+  "fastest_shard_s": null,
+  "files": 0,
+  "fully_matching": 0,
+  "per_shard": [],
+  "problem": "expected 32 compile shard summaries from this run; found none",
+  "shards": 0,
+  "slowest_shard_s": null
+ },
+ "compile_ok": false,
+ "control_caught": null,
+ "date": "2026-12-10",
+ "equal_frames": null,
+ "event": "workflow_dispatch",
+ "files_substituted": null,
+ "frames": {
+  "compared": 0,
+  "equal": 0,
+  "first_divergent": {}
+ },
+ "functions": null,
+ "games_skipped": false,
+ "headline": "compile stage failed: expected 32 compile shard summaries from this run; found none",
+ "image_manifest_sha256": null,
+ "image_sha256": null,
+ "link": null,
+ "link_census": null,
+ "linking_headline": "referenced",
+ "linking_measured": {
+  "date": "2026-12-09",
+  "reason": "this run measured no linking figure",
+  "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/48210723914",
+  "sha": "62b2a3f6437f856a87b5949b3b1d85b6ccbe30a8",
+  "this_run": false
+ },
+ "linking_unit": "names",
+ "menu": null,
+ "plan": null,
+ "provided_required_symbols": [
+  1826,
+  5485
+ ],
+ "result": "fail",
+ "run_id": "48485016209",
+ "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/48485016209",
+ "save_load": null,
+ "schema": "bfme2-nightly/1",
+ "sha": "e9a0ab2403c41d6736a238fed35339156218e936",
+ "simulation_equal": null,
+ "size_check": null,
+ "skirmish": null,
+ "stages": {
+  "compile": "failure",
+  "link_and_play": "not live"
+ },
+ "starts": null,
+ "stopped": null,
+ "tests": {},
+ "timings": {
+  "compile_slowest_shard_s": null,
+  "link_and_play": null,
+  "run": {
+   "jobs": 34,
+   "runner_minutes": {
+    "compile": 143.3,
+    "publish": 0.0
+   },
+   "wall_minutes": 5.4
+  }
+ }
+}
