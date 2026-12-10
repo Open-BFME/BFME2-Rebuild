@@ -773,6 +773,105 @@ void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) co
 // FUNCTION: BFME2 0x0006A3D1 size=350 name=?Transpose@Matrix4x4@@QBE?AV1@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0006A553 size=1042 name=?Set_Transform@DXWrapper@@SAXW4_D3DTRANSFORMSTATETYPE@@ABVMatrix3D@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Transform(D3DTRANSFORMSTATETYPE transform, const Matrix3D &m)
+{
+	Matrix4x4 matrix;
+	matrix[0] = m[0];
+	matrix[1] = m[1];
+	matrix[2] = m[2];
+	matrix[3].Set(0.0f, 0.0f, 0.0f, 1.0f);
+	switch (transform) {
+	case D3DTS_WORLD:
+		render_state.world[0][0] = matrix[0][0];
+		render_state.world[0][1] = matrix[1][0];
+		render_state.world[0][2] = matrix[2][0];
+		render_state.world[0][3] = matrix[3][0];
+		render_state.world[1][0] = matrix[0][1];
+		render_state.world[1][1] = matrix[1][1];
+		render_state.world[1][2] = matrix[2][1];
+		render_state.world[1][3] = matrix[3][1];
+		render_state.world[2][0] = matrix[0][2];
+		render_state.world[2][1] = matrix[1][2];
+		render_state.world[2][2] = matrix[2][2];
+		render_state.world[2][3] = matrix[3][2];
+		render_state.world[3][0] = matrix[0][3];
+		render_state.world[3][1] = matrix[1][3];
+		render_state.world[3][2] = matrix[2][3];
+		render_state.world[3][3] = matrix[3][3];
+		render_state_changed &= ~(1 << 18);
+		render_state_changed |= WORLD_CHANGED;
+		break;
+	case D3DTS_VIEW:
+		render_state.view[0][0] = matrix[0][0];
+		render_state.view[0][1] = matrix[1][0];
+		render_state.view[0][2] = matrix[2][0];
+		render_state.view[0][3] = matrix[3][0];
+		render_state.view[1][0] = matrix[0][1];
+		render_state.view[1][1] = matrix[1][1];
+		render_state.view[1][2] = matrix[2][1];
+		render_state.view[1][3] = matrix[3][1];
+		render_state.view[2][0] = matrix[0][2];
+		render_state.view[2][1] = matrix[1][2];
+		render_state.view[2][2] = matrix[2][2];
+		render_state.view[2][3] = matrix[3][2];
+		render_state.view[3][0] = matrix[0][3];
+		render_state.view[3][1] = matrix[1][3];
+		render_state.view[3][2] = matrix[2][3];
+		render_state.view[3][3] = matrix[3][3];
+		render_state_changed &= ~(1 << 19);
+		render_state_changed |= VIEW_CHANGED;
+		break;
+	case D3DTS_PROJECTION:
+		ProjectionMatrix[0][0] = matrix[0][0];
+		ProjectionMatrix[0][1] = matrix[1][0];
+		ProjectionMatrix[0][2] = matrix[2][0];
+		ProjectionMatrix[0][3] = matrix[3][0];
+		ProjectionMatrix[1][0] = matrix[0][1];
+		ProjectionMatrix[1][1] = matrix[1][1];
+		ProjectionMatrix[1][2] = matrix[2][1];
+		ProjectionMatrix[1][3] = matrix[3][1];
+		ProjectionMatrix[2][0] = matrix[0][2];
+		ProjectionMatrix[2][1] = matrix[1][2];
+		ProjectionMatrix[2][2] = matrix[2][2];
+		ProjectionMatrix[2][3] = matrix[3][2];
+		ProjectionMatrix[3][0] = matrix[0][3];
+		ProjectionMatrix[3][1] = matrix[1][3];
+		ProjectionMatrix[3][2] = matrix[2][3];
+		ProjectionMatrix[3][3] = matrix[3][3];
+		DeviceProjectionMatrix = ProjectionMatrix;
+		ZFar = 0.0f;
+		ZNear = 0.0f;
+		DX8_SET_TRANSFORM(D3DDevice, D3DTS_PROJECTION, &DeviceProjectionMatrix);
+		++number_of_DX8_calls;
+		break;
+	default:
+		++matrix_changes;
+		{
+			Matrix4x4 transposed;
+			transposed[0][0] = matrix[0][0];
+			transposed[0][1] = matrix[1][0];
+			transposed[0][2] = matrix[2][0];
+			transposed[0][3] = matrix[3][0];
+			transposed[1][0] = matrix[0][1];
+			transposed[1][1] = matrix[1][1];
+			transposed[1][2] = matrix[2][1];
+			transposed[1][3] = matrix[3][1];
+			transposed[2][0] = matrix[0][2];
+			transposed[2][1] = matrix[1][2];
+			transposed[2][2] = matrix[2][2];
+			transposed[2][3] = matrix[3][2];
+			transposed[3][0] = matrix[0][3];
+			transposed[3][1] = matrix[1][3];
+			transposed[3][2] = matrix[2][3];
+			transposed[3][3] = matrix[3][3];
+			matrix = transposed;
+		}
+		DX8_SET_TRANSFORM(D3DDevice, transform, &matrix);
+		++number_of_DX8_calls;
+		break;
+	}
+}
+
 
 // FUNCTION: BFME2 0x0006A965 size=183 name=?Normalized_Cross_Product@Vector3@@SAXABV1@0PAV1@@Z evidence=N:ledger tier=A
 
