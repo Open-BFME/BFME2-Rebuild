@@ -15,6 +15,11 @@ extern float g_Va00DBA2F8;
 // FUNCTION: BFME2 0x00225AFF size=75 name=?rva00225AFF@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00225B4A size=25 name=?shutdownGameEngine@@YIXPAVGameEngine@@@Z evidence=N:ledger tier=B hypothesis:Z
+void __fastcall shutdownGameEngine(GameEngine *engine)
+{
+	engine->shutdown();
+	::delete engine;
+}
 
 // FUNCTION: BFME2 0x00225B9B size=11 name=??1GameEngine@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 GameEngine::~GameEngine()
