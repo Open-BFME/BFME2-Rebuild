@@ -50,5 +50,11 @@ void bfmeClearReceiverFlag(int flag)
 
 
 // FUNCTION: BFME2 0x0061F3E0 size=45 name=?bfmeGo1025F@@YADPAUBfmeR1025@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-shared-data
+char bfmeGo1025F(BfmeR1025 *asset)
+{
+	if (TheQ1Receiver)
+		return TheQ1Receiver->Render_Obj_Exists_Impl(asset->name.str());
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0061F410 size=196 name=?Rva009EBEC0@@YA?AVAssetReference@@ABVAssetName@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data

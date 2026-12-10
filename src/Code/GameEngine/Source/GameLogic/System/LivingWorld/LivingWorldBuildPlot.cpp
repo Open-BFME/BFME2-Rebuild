@@ -5,11 +5,33 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
+#include "GameLogic/LivingWorldBuildPlot.h"
+#include "GameLogic/LivingWorldBuilding.h"
+
 // FUNCTION: BFME2 0x004FC185 size=130 name=?CreateIcon@LivingWorldBuildPlot@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004FC207 size=19 name=?rva004FC207@Rva004FC21AOwner@@QAEHXZ evidence=?:placeholder tier=A
+Int LivingWorldBuildPlot::rva004FC207()
+{
+    if (m_hidden && m_building != NULL)
+        return m_unk0x30;
+    return 0;
+}
 
 // FUNCTION: BFME2 0x004FC21A size=36 name=?rva004FC21A@Rva004FC21AOwner@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldBuildPlot::rva004FC21A()
+{
+    if (m_hidden && m_building != NULL)
+    {
+        --m_unk0x30;
+        if (m_unk0x30 <= 0)
+        {
+            m_hidden = false;
+            m_unk0x30 = 0;
+            m_building->rva004E0CA3();
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x004FC23E size=55 name=?BeginTurn@LivingWorldBuildPlot@@UAEXHH@Z evidence=N:ledger tier=A
 

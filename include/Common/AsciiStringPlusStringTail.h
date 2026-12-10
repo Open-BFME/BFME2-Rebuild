@@ -5,7 +5,7 @@
 
 // The registry path builders append one more piece to a two-string concatenation: a single
 // character or a text fragment.
-class AsciiStringPlusStringChar : public AsciiStringPlusString
+struct AsciiStringPlusStringChar : public AsciiStringPlusString
 {
 public:
 	int write(char *dst);
@@ -16,6 +16,7 @@ public:
 class AsciiStringPlusStringText : public AsciiStringPlusString
 {
 public:
+	operator AsciiString();
 	int write(char *dst);
 
 	Rva000B3F84Pair m_text;

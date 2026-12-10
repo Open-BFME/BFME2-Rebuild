@@ -2,16 +2,21 @@
 // stlport46
 // bfmealloc_alloconly
 #include <stdlib.h>
-extern "C" void __cdecl free(void *);
 #include <stdio.h>
 #include "Common/OptionPreferences.h"
 #include "GameClient/AptOptions.h"
+#include "GameClient/GadgetTextEntry.h"
+#include "GameLogic/GameLogic.h"
+#include "Common/AudioSettings.h"
+
+extern template void _STL::vector<bool>::_M_fill_insert(_STL::vector<bool>::iterator, size_t, bool);
+
+int Rva0050E776Send(GameWindow *, int);
 #include "GameClient/GadgetSlider.h"
 #include "GameClient/Shell.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GadgetComboBox.h"
 #include "GameClient/GadgetCheckBox.h"
-#include "stdlib.h"
 #include "Common/GameLOD.h"
 #include "GameClient/GameText.h"
 #include "GameClient/Display.h"
@@ -317,6 +322,79 @@ void AptOptions::ExternsLODTemplate(int query, char *result, bool set)
 }
 
 // FUNCTION: BFME2 0x00518D2B size=703 name=?Reset@AptOptions@@QAEXPBD@Z evidence=N:ledger tier=A
+
+void AptOptions::Reset(const char *)
+{
+	m_warnings.clear();
+	m_warnings.resize(4, false);
+	if (m_x27C == 1)
+	{
+		if (m_detailCombo2 != 0 && m_flag280 && !TheGameLogic->rva0042219())
+		{
+			GadgetComboBoxSetSelectedPos(m_detailCombo2, m_defaultResolution, false);
+			m_x30C = m_defaultResolution;
+		}
+		if (m_gammaSlider != 0)
+		{
+			SliderData *data = getSliderData(m_gammaSlider);
+			Rva0050E776Send(m_gammaSlider, data->m_minVal + (data->m_maxVal - data->m_minVal) / 2);
+			int position = GadgetSliderGetPosition(m_gammaSlider);
+			if (position != -1)
+			{
+				float gamma = 1.0f;
+				if (position < 50)
+				{
+					if (position <= 0)
+						gamma = 0.6f;
+					else
+						gamma = 1.0f - (50 - position) * 0.008f;
+				}
+				else if (position > 50)
+					gamma = (position - 50) * 0.02f + 1.0f;
+				TheDisplay->setGamma(gamma, 0.0f, 1.0f, false);
+			}
+		}
+		if (m_scrollSlider != 0)
+			Rva0050E776Send(m_scrollSlider, (int)(TheWritableGlobalData->m_keyboardDefaultScrollSpeedFactor * 50.0f));
+		if (m_sendDelayBox != 0)
+			GadgetCheckBoxSetChecked(m_sendDelayBox, false);
+		if (m_firewallPortEntry != 0)
+			GadgetTextEntrySetText(m_firewallPortEntry, UnicodeString(L""));
+		if (m_languageFilterBox != 0)
+			GadgetCheckBoxSetChecked(m_languageFilterBox, false);
+		if (m_refreshNetBox != 0)
+			GadgetCheckBoxSetChecked(m_refreshNetBox, false);
+		if (m_messengerBox != 0)
+			GadgetCheckBoxSetChecked(m_messengerBox, false);
+		if (m_eaxBox != 0)
+		{
+			TheAudio->setUseEAX(false);
+			GadgetCheckBoxSetChecked(m_eaxBox, false);
+		}
+		if (m_audioDetailBox != 0)
+		{
+			if (TheGameLODManager->findAudioLODLevel() == 1)
+				GadgetCheckBoxSetChecked(m_audioDetailBox, true);
+			else
+				GadgetCheckBoxSetChecked(m_audioDetailBox, false);
+		}
+		for (int i = 0; i < 5; ++i)
+		{
+			if (m_volumeSliders[i] != 0)
+			{
+				int volume = (int)(TheAudio->getAudioSettings()->m_defaultVolumes[i] * 100.0f);
+				Rva0050E776Send(m_volumeSliders[i], volume);
+				TheAudio->setGlobalSystemVolume(i, (float)volume * 0.01f);
+			}
+		}
+		updateHealthBarsBox();
+	}
+	if (m_flag281 && !TheGameLogic->rva0042219())
+	{
+		m_detailLevel = TheGameLODManager->m_idealDetailLevel;
+		rva00518359();
+	}
+}
 
 // FUNCTION: BFME2 0x00518FEA size=101 name=?rva00518FEA@AptOptions@@QAEXHH@Z evidence=?:placeholder tier=A
 void AptOptions::rva00518FEA(int level, int kind)

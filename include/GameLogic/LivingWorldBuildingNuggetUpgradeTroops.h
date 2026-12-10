@@ -9,6 +9,7 @@
 #include "Common/AsciiString.h"
 #include "Common/Xfer.h"
 
+class ArmySummaryEntry;
 class BuildingNuggetView;
 class LivingWorldBuilding;
 
@@ -17,6 +18,10 @@ class UpgradeTroopsCounter
 {
 public:
 	virtual Int getLimit() const = 0;
+	virtual Bool canUpgrade(ArmySummaryEntry *entry);
+	virtual Int getRemaining();
+	virtual void markForUpgrade(ArmySummaryEntry *entry);
+	virtual void cancelUpgrade(ArmySummaryEntry *entry);
 
 	UnsignedByte m_unknown04[0x10];
 	Int m_count;

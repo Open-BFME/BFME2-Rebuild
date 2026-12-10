@@ -4,6 +4,9 @@
 #include "GameClient/AptCallbackAdders.h"
 
 class Image;
+class AptPlayer;
+
+int CallAptMovieClipMethod(AptPlayer *player, unsigned int level, const char *clip, const char *method, const int &arg);
 
 namespace StrategicHUD
 {
@@ -13,6 +16,16 @@ struct BattlePromptArmyPanelUnitIcon
 	const Image *m_image;
 	int m_count;
 };
+}
+
+namespace _STL
+{
+// The army panel calls the shared resize specialization out of line.
+template <> void vector<StrategicHUD::BattlePromptArmyPanelUnitIcon>::resize(size_type count, StrategicHUD::BattlePromptArmyPanelUnitIcon value);
+}
+
+namespace StrategicHUD
+{
 
 class BattlePromptArmyPanelMovieClip
 {
@@ -51,6 +64,7 @@ public:
 	void SetArmyNameString(const UnicodeString &text);
 	void SetUnitIconString(int index, const char *field, const UnicodeString &text);
 	void SetUnitIconProperties(int index, const Image *image, int count);
+	void SetUnitIconCount(int count);
 	void SetArmyName(const UnicodeString &name);
 
 private:

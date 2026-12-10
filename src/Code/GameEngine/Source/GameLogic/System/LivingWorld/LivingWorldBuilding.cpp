@@ -15,7 +15,7 @@ Int LivingWorldBuilding::getNuggetSlot8Value() const
 	return m_nuggetSlot8Value;
 }
 // FUNCTION: BFME2 0x004E0632 size=13 name=?rva004E0632@LivingWorldBuilding@@QBEHXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-class
-Int LivingWorldBuilding::getNuggetSlot10Value() const
+UpgradeTroopsCounter *LivingWorldBuilding::getNuggetSlot10Value() const
 {
 	if (m_unk0x20 == -1)
 		return 0;

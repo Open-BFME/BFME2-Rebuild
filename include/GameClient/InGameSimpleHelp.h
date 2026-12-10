@@ -14,6 +14,7 @@ public:
 
 	InGameSimpleHelp(const UnicodeString &title, const UnicodeString &text);
 	virtual ~InGameSimpleHelp();
+	int MeasureWidth(int sample);	// a shared vcall thunk dispatches to virtual slot 1
 
 private:
 	Impl *m_impl;	// +0x08

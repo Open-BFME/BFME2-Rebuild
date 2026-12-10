@@ -11,6 +11,7 @@
 #include "GameLogic/Module/ProductionUpdate.h"
 #include "GameClient/CommandButton.h"
 #include "Common/Player.h"
+#include "Common/Upgrade.h"
 
 // FUNCTION: BFME2 0x00597331 size=26 name=??0AIUpgrade@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 AIUpgrade::AIUpgrade()
@@ -52,6 +53,14 @@ Int AIUpgrade::vslot16(Player *player)
 }
 
 // FUNCTION: BFME2 0x00597476 size=86 name=?getCostPerTick@AIUpgrade@@UAEMPAX@Z evidence=N:ledger tier=B hypothesis:K
+float AIUpgrade::getCostPerTick(void *context)
+{
+	const UpgradeTemplate *upgrade = m_commandButton->getUpgradeTemplate();
+	Object *producer = TheGameLogic->findObjectByID(m_unk0x08);
+	Int cost = upgrade->calcCostToBuild(static_cast<Player *>(context), (UnsignedInt)producer);
+	Int time = upgrade->calcTimeToBuild(static_cast<Player *>(context), TheGameLogic->findObjectByID(m_unk0x08));
+	return cost / time;
+}
 
 // FUNCTION: BFME2 0x005974CC size=244 name=?DoXfer@AIUpgrade@@UAEXPAVXfer@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 

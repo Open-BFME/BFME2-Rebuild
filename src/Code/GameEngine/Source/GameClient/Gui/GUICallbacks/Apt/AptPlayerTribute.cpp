@@ -77,6 +77,13 @@ void AptPlayerTribute::CloseScreen()
 // FUNCTION: BFME2 0x0050EC24 size=251 name=?OpenScreen@AptPlayerTribute@@SAXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0050EDD5 size=43 name=??H@YA?AUAsciiStringPlusStringChar@@ABUAsciiStringPlusString@@D@Z evidence=N:ledger tier=A
+AsciiStringPlusStringChar operator+(const AsciiStringPlusString &left, char ch)
+{
+	AsciiStringPlusStringChar result;
+	static_cast<AsciiStringPlusString &>(result) = left;
+	result.m_char = ch;
+	return result;
+}
 
 // FUNCTION: BFME2 0x0050EE1C size=7 name=?rva0050EE1C@Rva0050EE1C@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -156,6 +163,12 @@ int AsciiStringPlusStringText::write(char *dst)
 // FUNCTION: BFME2 0x0050F702 size=20 name=?Rva0050F702@@YAHPAVRva0050EE23@@PAPBDUCharCompare@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0050F74B size=105 name=??BAsciiStringPlusStringText@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=A
+AsciiStringPlusStringText::operator AsciiString()
+{
+	AsciiString result;
+	write(result.getBufferForRead(length() + m_text.length()));
+	return result;
+}
 
 // FUNCTION: BFME2 0x0050F7B4 size=107 name=??BRva0050F23E@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=A
 

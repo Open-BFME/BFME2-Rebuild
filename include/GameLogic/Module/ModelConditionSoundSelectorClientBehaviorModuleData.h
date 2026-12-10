@@ -12,14 +12,35 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/ModelConditionFlags.h"
+#include "Common/Rva002390CB.h"
+#include <set>
 #include <vector>
 
 class INI;
 class MultiIniFieldParse;
 
-// One SoundState entry. SIZE 0x220: copy 0x004CAD61, default 0x004CAD17, destructor 0x004CACB8.
-// Byte storage is left unresolved past the condition set: an array of eight 0x38-byte records at +0x4C,
-// a 0xC-byte container at +0x20C, a value at +0x218 and a flag at +0x21C (what Rva004CABE5Store::find reads).
+class BfmeOwnedRecordArray56
+{
+public:
+	BfmeOwnedRecordArray56(const BfmeOwnedRecordArray56 &other);
+	Rva002390CB m_records[56];
+};
+
+struct BfmeStringRecord002CF550
+{
+	~BfmeStringRecord002CF550();
+	AsciiString m_text;
+	Rva002390CB m_sound;
+};
+
+typedef _STL::_Rb_tree<BfmeStringRecord002CF550, BfmeStringRecord002CF550,
+	_STL::_Identity<BfmeStringRecord002CF550>, _STL::less<BfmeStringRecord002CF550>,
+	_STL::allocator<BfmeStringRecord002CF550> > ModelConditionSoundTree;
+
+extern template ModelConditionSoundTree::_Rb_tree(const ModelConditionSoundTree &);
+extern template ModelConditionSoundTree::~_Rb_tree();
+
+// One sound state owns a condition set, indexed sound records and named sounds.
 struct BfmeObject544
 {
 	BfmeObject544();
@@ -27,8 +48,8 @@ struct BfmeObject544
 	~BfmeObject544();
 
 	ModelConditionFlags m_conditions;
-	UnsignedByte m_unk0x4c[0x1C0];
-	UnsignedByte m_unk0x20c[0xC];
+	BfmeOwnedRecordArray56 m_sounds;
+	ModelConditionSoundTree m_extraSounds;
 	UnsignedInt m_unk0x218;
 	Bool m_unk0x21c;
 	UnsignedByte m_pad0x21d[3];

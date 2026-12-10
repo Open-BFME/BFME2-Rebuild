@@ -820,6 +820,55 @@ void NAT::sendAProbeToTarget()
 }
 
 // FUNCTION: BFME2 0x005A8405 size=327 name=?findMyMangledPort@NAT@@QAEXXZ evidence=N:ledger tier=A
+void NAT::findMyMangledPort()
+{
+	UnsignedInt sourcePort = get(m_localSlot);
+	UnsignedInt behavior = m_slotList[m_localSlot]->m_unk0x40;
+	GameSlot *targetSlot = m_slotList[m_targetSlot];
+	if (targetSlot == 0)
+	{
+		setCurrentConnectionState(5);
+		return;
+	}
+	GameSlot *localSlot = m_slotList[m_localSlot];
+	if (localSlot == 0)
+	{
+		setCurrentConnectionState(5);
+		return;
+	}
+	setCurrentConnectionState(2);
+	if (m_addresses[m_targetSlot]->m_ip == m_addresses[m_localSlot]->m_ip)
+	{
+		while (!SetUDPSocketForSlot(sourcePort, m_targetSlot, &BfmeNetAddress()))
+			++sourcePort;
+		rva005A7974(sourcePort, targetSlot);
+		return;
+	}
+	if (behavior != 0 && (behavior & 1) == 0)
+	{
+		char name[256];
+		FirewallHelperClass::getManglerName(1, name);
+		hostent *host = gethostbyname(name);
+		if (host == 0)
+		{
+			rva005A7974(sourcePort, targetSlot);
+			return;
+		}
+		memcpy(&m_manglerAddress, host->h_addr_list[0], 4);
+		m_manglerAddress = ntohl(m_manglerAddress);
+		m_manglerRetryTime = timeGetTime() + g_00DD35BC;
+		m_manglerRetries = 0;
+		if (TheFirewallHelper != 0)
+			probeMangler();
+	}
+	else
+	{
+		while (!SetUDPSocketForSlot(sourcePort, m_targetSlot, &BfmeNetAddress()))
+			++sourcePort;
+		rva005A7974(sourcePort, targetSlot);
+		m_previousSourcePort = sourcePort;
+	}
+}
 
 // FUNCTION: BFME2 0x005A854C size=282 name=?processManglerResponse@NAT@@QAEXG@Z evidence=N:ledger tier=A
 void NAT::processManglerResponse(UnsignedShort mangledPort)

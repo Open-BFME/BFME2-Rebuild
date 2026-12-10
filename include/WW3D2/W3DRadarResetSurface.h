@@ -10,6 +10,7 @@ class W3DRadarResetSurface : public SurfaceClass
 {
 public:
 	~W3DRadarResetSurface();
+	void clear(bool white);
 };
 
 W3DRadarResetSurface getBackBufferSurface006e(int index);

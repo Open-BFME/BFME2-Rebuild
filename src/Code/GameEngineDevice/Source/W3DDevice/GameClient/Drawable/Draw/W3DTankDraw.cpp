@@ -76,8 +76,24 @@ void W3DTankDraw::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x000CE068 size=54 name=?Set_UV_Offset_Delta@LinearOffsetTextureMapperClass@@QAEXABVVector2@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000CE09E size=76 name=?rva000CE09E@W3DTankDraw@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTankDraw::rva000CE09E()
+{
+	if (getDrawable()->isDrawableEffectivelyHidden())
+		return;
+	if (m_treadDebrisLeft)
+		m_treadDebrisLeft->start();
+	if (m_treadDebrisRight)
+		m_treadDebrisRight->start();
+}
 
 // FUNCTION: BFME2 0x000CE0EA size=63 name=?rva000CE0EA@W3DTankDraw@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTankDraw::rva000CE0EA()
+{
+	if (m_treadDebrisLeft)
+		m_treadDebrisLeft->stop();
+	if (m_treadDebrisRight)
+		m_treadDebrisRight->stop();
+}
 
 // FUNCTION: BFME2 0x000CE129 size=30 name=?setHidden@W3DTankDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTankDraw::setHidden(Bool hidden)

@@ -7,6 +7,7 @@
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/Module/GettingBuiltBehaviorInterface.h"
 #include "Common/Xfer.h"
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
@@ -155,7 +156,7 @@ GateOpenAndCloseBehavior::GateOpenAndCloseBehavior(Thing *thing, const ModuleDat
 // the percent) is at or above the level; other states are not.
 bool GateOpenAndCloseBehavior::rva00498980()
 {
-	const GateOpenAndCloseBehaviorModuleData *md = static_cast<const GateOpenAndCloseBehaviorModuleData *>(getModuleData());
+	const GateOpenAndCloseBehaviorModuleData *md = static_cast<const GateOpenAndCloseBehaviorModuleData *>(m_moduleData);
 	bool result = false;
 	switch (m_state)
 	{
@@ -529,3 +530,83 @@ void GateOpenAndCloseBehavior::onObjectCreated()
 
 // FUNCTION: BFME2 0x0049947A size=1210 name=?update@GateOpenAndCloseBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
 
+UpdateSleepTime GateOpenAndCloseBehavior::update()
+{
+	Object *object = m_object;
+	if (object == NULL)
+		return UPDATE_SLEEP_NONE;
+	if (object->rva0028BD17() != NULL)
+		static_cast<GettingBuiltBehaviorInterface *>(object->rva0028BD17())->updateConstructionTime();
+	if (object->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		m_30 = false;
+	if (object->isEffectivelyDead())
+	{
+		if (m_state != 1)
+		{
+			m_state = 0;
+			m_transitionProgress = 100.0f;
+		}
+		rva004992D5(false, true);
+		TheAudio->removeAudioEvent(m_soundHandle);
+		TheSkirmishAIManager->m_gateList->rva004E908C(this);
+		m_30 = false;
+		return UPDATE_SLEEP_NONE;
+	}
+	const GateOpenAndCloseBehaviorModuleData *data = static_cast<const GateOpenAndCloseBehaviorModuleData *>(m_moduleData);
+	if (m_wantOpenCount >= 0 && slot10())
+	{
+		if (slot6() != (m_wantOpenCount > 0))
+		{
+			rva00498806();
+			if (m_wantOpenCount == 0)
+				m_wantOpenCount = -1;
+		}
+	}
+	switch (m_state)
+	{
+	case 0:
+	{
+		UnsignedInt elapsed = TheGameLogic->getFrame() - m_stateFrame;
+		Real elapsedFrames = (Real)(Int)elapsed;
+		m_transitionProgress = elapsedFrames / (Real)data->m_resetTimeInMilliseconds * 100.0f;
+		if (m_transitionProgress >= 100.0f)
+			setOpenCloseState(1);
+		if (m_transitionProgress > (Real)data->m_percentOpenForPathing)
+			rva004992D5(false, true);
+		if (elapsed > data->getTimeBeforePlayingOpenSound() && !m_soundPlayed)
+			rva004989F5();
+		m_30 = false;
+		object->clearAndSetCondition(22, 21);
+		break;
+	}
+	case 1:
+		m_transitionProgress = 100.0f;
+		m_30 = true;
+		object->clearAndSetCondition(22, 21);
+		rva004992D5(false, true);
+		break;
+	case 2:
+	{
+		UnsignedInt elapsed = TheGameLogic->getFrame() - m_stateFrame;
+		m_transitionProgress = (Real)(Int)elapsed / (Real)data->m_resetTimeInMilliseconds * 100.0f;
+		if (m_transitionProgress >= 100.0f)
+			setOpenCloseState(3);
+		if (m_transitionProgress > (Real)(100 - data->m_percentOpenForPathing))
+			rva0049924B(true);
+		if (elapsed > data->getTimeBeforePlayingClosedSound() && !m_soundPlayed)
+			rva004989F5();
+		m_30 = false;
+		object->clearAndSetCondition(21, 22);
+		break;
+	}
+	case 3:
+		m_transitionProgress = 100.0f;
+		m_30 = true;
+		object->clearAndSetCondition(21, 22);
+		rva0049924B(true);
+		break;
+	}
+	if (object->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		m_30 = false;
+	return UPDATE_SLEEP_NONE;
+}

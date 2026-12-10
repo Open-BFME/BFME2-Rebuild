@@ -17,6 +17,7 @@ public:
 	virtual ~AIUpgrade();
 
 	virtual void vslot5() {}
+	virtual float getCostPerTick(void *context);
 	virtual Coord3D getLocation() const;
 	virtual Bool vslot14() const { return false; }
 	virtual Bool vslot15(Player *player);

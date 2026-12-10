@@ -32,7 +32,7 @@ struct BFME2WideStringRef
 	int copyPayloadTo(unsigned short *dst) const;
 };
 
-class AsciiStringPlusString
+struct AsciiStringPlusString
 {
 public:
 	int length() const;
@@ -56,6 +56,9 @@ public:
 	int copyPayloads(unsigned short *dst) const;
 	BFME2WideStringRef m_third;
 };
+
+// Appends a third piece to a two-string concatenation; the shared out-of-line builder.
+BFME2WideConcatTriple operator+(const BFME2WideConcatPair &pair, const UnicodeString &third);
 
 class CRCInfo
 {
@@ -127,6 +130,7 @@ public:
 	UnicodeString readUnicodeString();			// 0x0037BCA8: reads the next 0-terminated wide string from the replay file (forwards m_file to the file-level readUnicodeString 0x0037B648)
 	void handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool fromPlayback, UnsignedInt frame);
 	static UnicodeString getReplayDir();		// 0x0037B9D4 (Zero Hour's name; map class-less Rva0037B9D4Get): the user data path plus "Replays\\"
+	static UnicodeString getUnusedReplayName();	// 0x0037D55E (map class-less Rva0037D55EGet)
 	static UnicodeString getReplayExtention();	// 0x0037BA48 (Zero Hour's name; map class-less Rva0037BA48Get): ".BfME2Replay"
 
 protected:

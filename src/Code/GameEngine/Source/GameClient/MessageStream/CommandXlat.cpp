@@ -239,6 +239,25 @@ static int canObjectForceAttack(Object *obj, const Object *victim, const Coord3D
 
 // FUNCTION: BFME2 0x00429276 size=48 name=?Rva00429276@@YAHPAURva00429276Entry@@PAURva00429276Holder@@@Z evidence=?:placeholder
 
+int findNextHero(Object *object, Object **selection)
+{
+    // The first slot receives the next hero after the hero in the second slot.
+    if (object)
+    {
+        if (selection[1])
+        {
+            if (object == selection[1])
+                selection[1] = 0;
+        }
+        else if (object->getTemplate()->m_kindof.m_bits[KINDOF_HERO / 32] & (1u << (KINDOF_HERO % 32)))
+        {
+            selection[0] = object;
+            return 0;
+        }
+    }
+    return 1;
+}
+
 // FUNCTION: BFME2 0x004292A6 size=80 name=?Rva004292A6@@YAPAURva00429276Entry@@PAU1@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004292F6 size=248 name=?issueMoveToLocationCommand@CommandTranslator@@AAEHPBUCoord3D@@PAVDrawable@@H@Z evidence=N:ledger

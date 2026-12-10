@@ -41,8 +41,11 @@ FPModeScope::FPModeScope()
 // FUNCTION: BFME2 0x00042292 size=7 name=?get@Rva00042292DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042299 size=7 name=?get@Rva00042299LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000422A0 size=27 name=?Rva000422A0Atan2@@YANMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "WWMath/Vector2.h"
 // FUNCTION: BFME2 0x000422BB size=18 name=?Rva000422BBCeil@@YANM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000422CD size=25 name=?atan2@@YAMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retain the runtime header's inline overload until its original caller is recovered.
+float (*const Atan2Float)(float, float) = &atan2;
 // FUNCTION: BFME2 0x000422E6 size=13 name=?Float_To_Long@WWMath@@SAJM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000422F3 size=6 name=?rva000422F3@Rva000422F3@@SA_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000422F9 size=10 name=?rva000422F9@Rva000422F3@@SAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -53,3 +56,5 @@ FPModeScope::FPModeScope()
 // FUNCTION: BFME2 0x00042328 size=7 name=?get@Rva00042328DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004233A size=82 name=?Inv_Sqrt@WWMath@@SIMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004238C size=20 name=?Length2@Vector2@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retain the header's inline copy until its original caller is recovered.
+Real (Vector2::*Vector2LengthSquared)() const = &Vector2::Length2;

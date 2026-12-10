@@ -4,20 +4,39 @@
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
+#include "Common/NameKeyGenerator.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/Radar.h"
+#include "GameClient/BfmeAptGameWindow.h"
 #include "GameClient/CommandButton.h"
 #include "GameClient/CommandXlat.h"
+#include "GameClient/ControlBar.h"
 #include "GameClient/DrawableList.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/GameWindow.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/GadgetTextEntry.h"
 #include "GameClient/InGameUI.h"
+#include "GameClient/LanguageFilter.h"
 #include "GameClient/Mouse.h"
 #include "GameClient/View.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/ScriptEngine.h"
+
+void Rva0051B11CEnable();
+void Rva0051B8EA();
 
 // Window messages GameWindow.h does not name yet (Zero Hour's names).
 enum { GWM_NONE = 0, GWM_MOUSE_ENTERING = 17, GWM_MOUSE_LEAVING = 18, GWM_MOUSE_POS = 24 };
+
+// Gadget messages used by the control bar callback.
+enum
+{
+	GBM_MOUSE_ENTERING = 0x4006, GBM_MOUSE_LEAVING = 0x4007,
+	GBM_SELECTED = 0x4008, GBM_SELECTED_RIGHT = 0x4009,
+	GSM_SLIDER_TRACK = 0x400B, GEM_EDIT_DONE = 0x4031
+};
 
 // Indices into TheGuiCommandNames, and the NEED_TARGET_POS bit of TheCommandOptionNames.
 enum
@@ -197,6 +216,112 @@ WindowMsgHandledType LeftHUDInput(GameWindow *window, UnsignedInt msg, UnsignedI
 }
 
 // FUNCTION: BFME2 0x00402455 size=1291 name=?ControlBarSystem@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+WindowMsgHandledType ControlBarSystem(GameWindow *window, UnsignedInt msg, UnsignedInt mData1, UnsignedInt mData2)
+{
+	static NameKeyType buttonCommunicator = NAMEKEY_INVALID;
+	if (TheScriptEngine && TheScriptEngine->isGameEnding())
+		return MSG_IGNORED;
+
+	switch (msg)
+	{
+	case GWM_CREATE:
+		buttonCommunicator = TheNameKeyGenerator->nameToKey(AsciiString("ControlBar.wnd:PopupCommunicator"));
+		break;
+	case GBM_MOUSE_ENTERING:
+	case GBM_MOUSE_LEAVING:
+		{
+			WindowMsgReply data;
+			data.data = mData1;
+			TheControlBar->processContextSensitiveButtonTransition(data.control, (GadgetGameMessage)msg);
+			break;
+		}
+	case GBM_SELECTED:
+	case GBM_SELECTED_RIGHT:
+	case GSM_SLIDER_TRACK:
+		{
+			WindowMsgReply data;
+			data.data = mData1;
+			GameWindow *control = data.control;
+			static NameKeyType beaconPlacementButtonID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonPlaceBeacon");
+			static NameKeyType beaconDeleteButtonID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonDeleteBeacon");
+			static NameKeyType beaconClearTextButtonID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonClearBeaconText");
+			static NameKeyType beaconGeneralButtonID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonGeneral");
+			static NameKeyType buttonLargeID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonLarge");
+			static NameKeyType buttonOptions = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonOptions");
+			static NameKeyType buttonIdleWorker = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonIdleWorker");
+			Int controlID = control->winGetWindowId();
+			if (msg == GSM_SLIDER_TRACK)
+			{
+				if (controlID == buttonCommunicator || controlID == beaconPlacementButtonID
+					|| controlID == beaconDeleteButtonID || controlID == beaconGeneralButtonID
+					|| controlID == beaconClearTextButtonID || controlID == buttonLargeID
+					|| controlID == buttonOptions || controlID == buttonIdleWorker)
+					break;
+				if (!TheControlBar->processContextSensitiveButtonClick(control, (GadgetGameMessage)msg))
+					return MSG_IGNORED;
+				break;
+			}
+			if (controlID == buttonCommunicator)
+			{
+			}
+			else if (controlID == beaconPlacementButtonID && TheGameLogic->isInMultiplayerGame()
+				&& ThePlayerList->getLocalPlayer()->isPlayerActive())
+			{
+				const CommandButton *commandButton = TheControlBar->findCommandButton("Command_PlaceBeacon");
+				TheInGameUI->setGUICommand(commandButton);
+			}
+			else if (controlID == beaconDeleteButtonID && TheGameLogic->isInMultiplayerGame())
+				TheMessageStream->appendMessage(GameMessage::MSG_REMOVE_BEACON);
+			else if (controlID == beaconClearTextButtonID && TheGameLogic->isInMultiplayerGame())
+			{
+				static NameKeyType textID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:EditBeaconText");
+				GameWindow *win = TheWindowManager->winGetWindowFromId(NULL, textID);
+				if (win)
+					GadgetTextEntrySetText(win, UnicodeString::TheEmptyString);
+			}
+			else if (controlID == beaconGeneralButtonID)
+			{
+				Rva0051B11CEnable();
+				TheControlBar->rva0031AD94();
+			}
+			else if (controlID == buttonLargeID)
+				TheControlBar->rva0031BAB1();
+			else if (controlID == buttonOptions)
+				Rva0051B8EA();
+			else if (controlID == buttonIdleWorker)
+			{
+				Rva0051B11CEnable();
+				TheInGameUI->selectNextIdleWorker();
+			}
+			else
+				TheControlBar->processContextSensitiveButtonClick(control, (GadgetGameMessage)msg);
+			break;
+		}
+	case GEM_EDIT_DONE:
+		{
+			WindowMsgReply data;
+			data.data = mData1;
+			GameWindow *control = data.control;
+			Int controlID = control->winGetWindowId();
+			static NameKeyType textID = TheNameKeyGenerator->nameToKey("ControlBar.wnd:EditBeaconText");
+			if (controlID == textID && TheInGameUI->getSelectCount() == 1)
+			{
+				GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_SET_BEACON_TEXT);
+				UnicodeString newText = GadgetTextEntryGetText(control);
+				TheLanguageFilter->filterLine(newText);
+				const WideChar *c = newText.str();
+				while (c && *c)
+					message->appendWideCharArgument(*c++);
+				message->appendWideCharArgument(L'\0');
+			}
+			break;
+		}
+	default:
+		return MSG_IGNORED;
+	}
+	return MSG_HANDLED;
+}
+
 // FUNCTION: BFME2 0x00402960 size=299 name=?HideControlBar@@YAX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00402A8B size=102 name=?ShowControlBar@@YAX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00402AF1 size=40 name=?ToggleControlBar@@YAX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

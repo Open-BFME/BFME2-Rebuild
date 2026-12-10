@@ -141,6 +141,22 @@ void WaterTracksRenderSystem::ReAcquireResources(void)
 }
 
 // FUNCTION: BFME2 0x000FE188 size=36 name=?rva000FE188@WaterTracksRenderSystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void WaterTracksRenderSystem::reset(void)
+{
+	WaterTracksObj *nextMod, *mod;
+
+	// release unbound tracks that may still be fading out
+	mod = m_usedModules;
+
+	while (mod)
+	{
+		nextMod = mod->m_nextSystem;
+		mod->m_bound = false;
+		unbindTrack(mod);
+		mod = nextMod;
+	}
+	m_usedModules = NULL;
+}
 
 // FUNCTION: BFME2 0x000FE1AC size=91 name=?rva000FE1AC@WaterTracksRenderSystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -214,6 +230,11 @@ void WaterTracksObj::Get_Obj_Space_Bounding_Box(Region3D &region) const
 // FUNCTION: BFME2 0x000FE379 size=1411 name=?init@WaterTracksObj@@QAEXMMAAVVector2@@0PADHPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000FE8FC size=17 name=?rva000FE8FC@WaterTracksRenderSystem@@QAEXPAUFeNode@@@Z evidence=?:placeholder tier=A
+void WaterTracksRenderSystem::releaseTrack(WaterTracksObj *mod)
+{
+	mod->m_bound = false;
+	unbindTrack(mod);
+}
 
 // FUNCTION: BFME2 0x000FE90D size=46 name=??0WaterTracksRenderSystem@@QAE@XZ evidence=N:ledger tier=A
 WaterTracksRenderSystem::WaterTracksRenderSystem(void)

@@ -5,6 +5,13 @@
 #ifndef BFME2_ASSETMANAGER_H
 #define BFME2_ASSETMANAGER_H
 
+#include "Common/AsciiString.h"
+
+struct BfmeR1025
+{
+	AsciiString name;
+};
+
 class AssetRegistry
 {
 public:
@@ -17,6 +24,7 @@ public:
 extern AssetRegistry *TheQ1Receiver;
 
 bool Render_Obj_Exists(const char *name);
+char bfmeGo1025F(BfmeR1025 *asset);
 void bfmeBeginResourceEnumeration(unsigned int flags);
 void bfmeSetReceiverFlag(int flag);
 void bfmeClearReceiverFlag(int flag);

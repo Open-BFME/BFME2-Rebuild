@@ -23,6 +23,14 @@
 // FUNCTION: BFME2 0x004CAD17 size=74 name=??0BfmeObject544@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004CAD61 size=103 name=??0BfmeObject544@@QAE@ABU0@@Z evidence=N:ledger tier=B hypothesis:K
+BfmeObject544::BfmeObject544(const BfmeObject544 &other)
+	: m_conditions(other.m_conditions),
+	  m_sounds(other.m_sounds),
+	  m_extraSounds(other.m_extraSounds),
+	  m_unk0x218(other.m_unk0x218),
+	  m_unk0x21c(other.m_unk0x21c)
+{
+}
 
 // FUNCTION: BFME2 0x004CAEE6 size=28 name=??0ModelConditionSoundSelectorClientBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 ModelConditionSoundSelectorClientBehaviorModuleData::ModelConditionSoundSelectorClientBehaviorModuleData()

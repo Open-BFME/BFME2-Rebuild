@@ -19,6 +19,7 @@ public:
 
 	virtual void BeginTurn(Int turn, Int phase);
 
+	Int rva004FC207();
 	void rva004FC21A();
 	void ConstructBuildingImmediately(const LivingWorldBuildingTemplate *buildingTemplate);
 

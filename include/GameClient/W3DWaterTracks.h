@@ -89,6 +89,8 @@ public:
 	WaterTracksObj *bindTrack(waveType type);		// Track object to be controlled by owner
 	void flush(RenderInfoClass &rinfo);				// Draw all active tracks
 	void unbindTrack(WaterTracksObj *mod);
+	void releaseTrack(WaterTracksObj *mod);			// 0x000FE8FC: stop the track and free its module
+	void reset(void);								// 0x000FE188
 	WaterTracksObj *findTrack(Vector2 &start, Vector2 &end, waveType type);
 	void ReAcquireResources(void);					// Reacquire all resources after device reset
 	void shutdown(void);

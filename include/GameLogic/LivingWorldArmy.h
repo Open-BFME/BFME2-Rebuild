@@ -45,6 +45,7 @@ public:
 	void rva003190E7(bool flag);
 	void rva003192B1();
 	void rva00319E7C();
+	void rva00319AA0(const Coord2D *position);
 	void rva00319610();
 	void rva003193D1();
 
@@ -54,7 +55,7 @@ public:
 	Int m_trackedRegionID;							// +0x2C, compared against getRegionID
 	Int m_turnsInRegion;							// +0x30
 	Coord2D m_trackedPos;							// +0x34
-	unsigned char m_unk0x3C[0x44 - 0x3C];
+	Coord2D m_targetPos;							// +0x3C, compared against the current position
 	Real m_posX;								// +0x44, getRegion 0x00318C32
 	Real m_posY;								// +0x48
 	unsigned char m_unk0x4C[0x54 - 0x4C];

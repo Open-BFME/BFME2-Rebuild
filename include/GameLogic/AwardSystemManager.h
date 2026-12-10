@@ -5,6 +5,7 @@
 #define BFME2_AWARDSYSTEMMANAGER_H
 
 #include "Common/GameType.h"
+#include "GameLogic/AwardSystem.h"
 #include "Common/SubsystemInterface.h"
 
 class AwardSystemManager : public SubsystemInterface
@@ -15,9 +16,14 @@ public:
 	virtual void init();
 	virtual void reset();
 	virtual void update();
+	Int getAwardCount() const;
+	ObjectAward *getAward(UnsignedInt index);
+	Int getThingStatCount() const;
+	ThingStat *getThingStat(UnsignedInt index);
 
 private:
-	UnsignedByte m_unk0x0C[0x24 - 0x0C];	// two vectors (+0x0C, +0x18), built by the constructor
+	std::vector<ObjectAward> m_awards;
+	std::vector<ThingStat> m_thingStats;
 	static AwardSystemManager *s_instance;
 };
 

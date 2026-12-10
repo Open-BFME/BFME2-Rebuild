@@ -30,7 +30,8 @@ static int hexDigitToInt(char c)
 AsciiString UnicodeStringToQuotedPrintable(UnicodeString original)
 {
 	static char dest[1024];
-	const char *src = (const char *)original.str();
+	const unsigned short *text = original.str();
+	const char *src = (const char *)text;
 	int i = 0;
 	while (!(src[0] == '\0' && src[1] == '\0') && i < 1021)
 	{
@@ -84,6 +85,43 @@ AsciiString AsciiStringToQuotedPrintable(AsciiString original)
 	return dest;
 }
 // FUNCTION: BFME2 0x005355F2 size=205 name=?QuotedPrintableToUnicodeString@@YA?AVUnicodeString@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+UnicodeString QuotedPrintableToUnicodeString(AsciiString original)
+{
+	static unsigned short dest[1024];
+	unsigned char *begin = static_cast<unsigned char *>(static_cast<void *>(dest));
+	unsigned char *c = begin;
+	const char *src = original.str();
+	while (*src)
+	{
+		if (*src == '_')
+		{
+			if (src[1] == '\0')
+				break;
+			*c = hexDigitToInt(src[1]);
+			src++;
+			if (src[1] != '\0')
+			{
+				*c = *c << 4;
+				*c = *c | hexDigitToInt(src[1]);
+				src++;
+			}
+		}
+		else
+		{
+			*c = *src;
+		}
+		src++;
+		c++;
+	}
+	if ((c - begin) % 2 == 0)
+	{
+		*c = '\0';
+		c++;
+	}
+	*c = 0;
+	UnicodeString out(dest);
+	return out;
+}
 // FUNCTION: BFME2 0x005356BF size=163 name=?QuotedPrintableToAsciiString@@YA?AVAsciiString@@V1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 AsciiString QuotedPrintableToAsciiString(AsciiString original)
 {
