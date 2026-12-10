@@ -25,6 +25,7 @@ public:
 	unsigned GetSurfaceMemoryUsage() const;
 	void DrawPixel(unsigned x, unsigned y, unsigned color);
 	void TintSurface(float red, float green, float blue);
+	void rva00116D10(unsigned x, unsigned y, unsigned char alpha);
 
 private:
 	IDirect3DSurface9 *m_surface;
