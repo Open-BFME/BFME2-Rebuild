@@ -12,6 +12,11 @@ const char *FXParticleSystem::ParticleSystemInfo::GetSnapshotName()
 }
 
 // FUNCTION: BFME2 0x00001278 size=25 name=?setUV@ParticleSystemTemplate@FXParticleSystem@@QAEXPBURegion2D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::ParticleSystemTemplate::setUV(const Region2D *uv)
+{
+	if (uv)
+		m_uv = *uv;
+}
 // FUNCTION: BFME2 0x00001291 size=18 name=?SetStatus@Graphics@Gdiplus@@IBE?AW4Status@2@W432@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000012A3 size=15 name=??1Image@Gdiplus@@UAE@XZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000012B2 size=36 name=?GetWidth@Image@Gdiplus@@QAEIXZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit

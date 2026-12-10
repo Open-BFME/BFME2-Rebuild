@@ -183,6 +183,7 @@ public:
 
 	static void parse(INI *ini, void *instance, void *store, const void *userData);
 	void setSlaveSystemName(const AsciiString &name);
+	void setUV(const Region2D *uv);
 
 	AsciiString m_name;									// 0x9C
 	ParticleSystemTemplate *m_slaveTemplate;			// 0xA0
