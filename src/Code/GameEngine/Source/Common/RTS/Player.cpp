@@ -1059,6 +1059,21 @@ void Player::rva002ABAB3()
 }
 
 // FUNCTION: BFME2 0x002ABAC0 size=36 name=?Rva002ABAC0Free@@YGXPAPAXPAUPoolNode002ABAC0@@@Z evidence=?:placeholder tier=A
+namespace _STL
+{
+template <>
+inline PlayerTeamList::iterator PlayerTeamList::erase(iterator position)
+{
+	_List_node_base *prevNode = position._M_node->_M_prev;
+	_List_node_base *nextNode = position._M_node->_M_next;
+	_Node *node = static_cast<_Node *>(position._M_node);
+	prevNode->_M_next = nextNode;
+	nextNode->_M_prev = prevNode;
+	_Destroy(&node->_M_data);
+	this->_M_node.deallocate(node, 1);
+	return iterator(static_cast<_Node *>(nextNode));
+}
+}
 
 // FUNCTION: BFME2 0x002ABB44 size=29 name=?destroy@Rva002AAC74PoolList@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -1099,6 +1114,24 @@ Int Player::rva002ABD1D(Int kindOf, Int limit)
 }
 
 // FUNCTION: BFME2 0x002ABD48 size=75 name=?removeTeamFromList@Player@@QAEXPAVTeamPrototype@@@Z evidence=N:ledger tier=A
+void Player::removeTeamFromList(TeamPrototype *team)
+{
+	// Retail retains empty list traversals before and after erasing (from stripped debug checks).
+	for (PlayerTeamList::const_iterator checkIt = m_playerTeamPrototypes.begin(); checkIt != m_playerTeamPrototypes.end(); ++checkIt)
+	{
+	}
+	for (PlayerTeamList::iterator it = m_playerTeamPrototypes.begin(); it != m_playerTeamPrototypes.end(); ++it)
+	{
+		if (team == *it)
+		{
+			m_playerTeamPrototypes.erase(it);
+			break;
+		}
+	}
+	for (PlayerTeamList::const_iterator afterIt = m_playerTeamPrototypes.begin(); afterIt != m_playerTeamPrototypes.end(); ++afterIt)
+	{
+	}
+}
 
 // FUNCTION: BFME2 0x002ABD93 size=145 name=?setObjectsEnabled@Player@@QAEXABVAsciiString@@_N@Z evidence=N:ledger tier=A
 
