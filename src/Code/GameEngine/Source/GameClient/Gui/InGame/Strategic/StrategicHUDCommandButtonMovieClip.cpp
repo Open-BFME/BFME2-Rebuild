@@ -8,6 +8,8 @@
 #include "GameClient/CommandButtonMovieClip.h"
 #include "Common/UnicodeString.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/InGameHelpBox.h"
+#include "GameClient/InGameSimpleHelp.h"
 
 void Rva005277D9Fire(AptPlayer *player, int level, const char *target, const char *method, bool *arg);
 
@@ -237,6 +239,12 @@ void StrategicHUD::CommandButtonMovieClip::HideTimerOverlay()
 }
 
 // FUNCTION: BFME2 0x005E1193 size=85 name=?OnRollOver@CommandButtonMovieClipWithHelp@StrategicHUD@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::CommandButtonMovieClipWithHelp::OnRollOver()
+{
+	if (!m_help.m_ptr)
+		m_help = CreateHelp();
+	m_helpBox->showHelp(m_help);
+}
 
 // FUNCTION: BFME2 0x005E1222 size=36 name=?invoke@Rva005E1222@@QAE?AURva005E1222Value@@XZ evidence=?:placeholder tier=B hypothesis:K
 

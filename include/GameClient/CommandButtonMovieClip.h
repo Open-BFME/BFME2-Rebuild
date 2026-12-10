@@ -7,6 +7,8 @@
 
 class AptMovieClipFrame;
 class Image;
+class InGameHelpBox;
+class InGameSimpleHelp;
 
 namespace StrategicHUD
 {
@@ -43,6 +45,17 @@ public:
 
 private:
 	Impl *m_impl;	// +0x08, owned
+};
+
+class CommandButtonMovieClipWithHelp : public CommandButtonMovieClip
+{
+public:
+	virtual void OnRollOver();
+	virtual AptRef<InGameSimpleHelp> CreateHelp() = 0;
+
+private:
+	InGameHelpBox *m_helpBox;
+	AptRef<InGameSimpleHelp> m_help;
 };
 
 class CommandButtonMovieClip::Impl
