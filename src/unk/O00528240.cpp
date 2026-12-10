@@ -39,6 +39,11 @@ void AptInGameSideCommandBar::Impl::OnFadeOutComplete(const char*)
 // FUNCTION: BFME2 0x00528389 size=64 name=?fadeOut@Rva00528349@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005283C9 size=26 name=?OnLoaded@Impl@AptInGameSideCommandBar@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptInGameSideCommandBar::Impl::OnLoaded(const char* movieName)
+{
+	m_movieName.set(movieName);
+	m_state = 1;
+}
 
 // FUNCTION: BFME2 0x005283E3 size=21 name=?reset@Rva00528309@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

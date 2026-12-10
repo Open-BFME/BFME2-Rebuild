@@ -4,6 +4,7 @@
 #define NO_STRICT
 #include <windows.h>
 #include <tlhelp32.h>
+#include <commctrl.h>
 #include <string.h>
 #include "debug/Debug.h"
 #include "debug/DebugExceptionhandler.h"
@@ -25,6 +26,12 @@ extern int assertDialogGeneration;
 extern CRITICAL_SECTION debugCriticalSection;
 // Dialog template of the assert dialog.
 extern const char assertDialogTemplate[];
+// State shared by the exception filter and its dialog.
+static struct _EXCEPTION_POINTERS *exceptionPointers;
+static char exceptionVersionInfo[256];
+static char exceptionRegisterInfo[1024];
+static char *exceptionReportText;
+static DebugStackwalk::Signature exceptionSignature;
 bool DebugIsDebuggerAttached();
 void DebugCopyDialogReport();
 extern "C" {
@@ -158,6 +165,154 @@ void LogExceptionLocation(Debug &dbg, struct _EXCEPTION_POINTERS *exptr)
 // FUNCTION: BFME2 0x0003CD30 size=635 name=?LogFPURegisters@DebugExceptionhandler@@CAXAAVDebug@@PAU_EXCEPTION_POINTERS@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0003CFB0 size=957 name=?ExceptionDlgProc@@YGHPAXIIJ@Z evidence=N:ledger
+// The font handle travels in the message's WPARAM; creating it inside the call keeps the argument evaluation order.
+#define WPARAM_OF_HANDLE(handle) ((unsigned int)(handle))
+
+int __stdcall ExceptionDlgProc(HWND dialog, UINT message, WPARAM wParam, LPARAM)
+{
+	switch (message)
+	{
+	case WM_INITDIALOG:
+		break;
+	case WM_COMMAND:
+		{
+			unsigned short id = (unsigned short)wParam;
+			if (id == IDOK || id == IDRETRY)
+				EndDialog(dialog, id);
+			else if (id == 9)
+			{
+				DebugCopyToClipboard(exceptionReportText);
+				return 0;
+			}
+		}
+	default:
+		return 0;
+	}
+
+	HMODULE kernel = LoadLibraryA("kernel32");
+	if (kernel)
+	{
+		typedef BOOL (WINAPI *IsDebuggerPresentFn)(void);
+		FARPROC entry = GetProcAddress(kernel, "IsDebuggerPresent");
+		IsDebuggerPresentFn isDebuggerPresent = (IsDebuggerPresentFn)entry;
+		if (isDebuggerPresent && !isDebuggerPresent())
+			ShowWindow(GetDlgItem(dialog, 4), 0);
+	}
+
+	SendDlgItemMessageA(dialog, 103, WM_SETTEXT, 0, (long)exceptionVersionInfo);
+
+	char *p = exceptionRegisterInfo;
+	for (char *q = p;; q++)
+	{
+		if (!*q || *q == '\n')
+		{
+			bool quit = !*q;
+			*q = 0;
+			SendDlgItemMessageA(dialog, 105, LB_ADDSTRING, 0, (long)p);
+			if (quit)
+				break;
+			p = q + 1;
+		}
+		else if (*q == '\r')
+			*q = 0;
+	}
+
+	// the font leaks, but the process is about to die anyway
+	SendDlgItemMessageA(dialog, 105, WM_SETFONT, WPARAM_OF_HANDLE(CreateFontA(13, 0, 0, 0, FW_NORMAL,
+		FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+		DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, NULL)), MAKELPARAM(TRUE, 0));
+
+	const char *exceptionType = DebugExceptionhandler::GetExceptionType(exceptionPointers, exceptionRegisterInfo);
+	SendDlgItemMessageA(dialog, 100, WM_SETTEXT, 0, (long)exceptionType);
+	SendDlgItemMessageA(dialog, 101, WM_SETTEXT, 0, (long)exceptionRegisterInfo);
+
+	struct _CONTEXT &ctx = *exceptionPointers->ContextRecord;
+	DebugStackwalk::Signature::GetSymbol(ctx.Eip, exceptionRegisterInfo, sizeof(exceptionRegisterInfo));
+	SendDlgItemMessageA(dialog, 102, WM_SETTEXT, 0, (long)exceptionRegisterInfo);
+
+	HWND list = GetDlgItem(dialog, 104);
+	if (!exceptionSignature.Size())
+	{
+		LVCOLUMN c;
+		c.mask = LVCF_TEXT | LVCF_WIDTH;
+		c.pszText = "";
+		c.cx = 690;
+		ListView_InsertColumn(list, 0, &c);
+
+		LVITEM item;
+		item.iItem = 0;
+		item.iSubItem = 0;
+		item.mask = LVIF_TEXT;
+		item.pszText = "No stack data available - check for dbghelp.dll";
+		ListView_InsertItem(list, &item);
+	}
+	else
+	{
+		LVCOLUMN c;
+		c.mask = LVCF_TEXT | LVCF_WIDTH;
+		c.pszText = "";
+		c.cx = 0;
+		ListView_InsertColumn(list, 0, &c);
+
+		c.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
+		c.pszText = "Address";
+		c.cx = 60;
+		c.fmt = LVCFMT_RIGHT;
+		ListView_InsertColumn(list, 1, &c);
+
+		c.mask = LVCF_TEXT | LVCF_WIDTH;
+		c.pszText = "Module";
+		c.cx = 120;
+		ListView_InsertColumn(list, 2, &c);
+
+		c.pszText = "Symbol";
+		c.cx = 300;
+		ListView_InsertColumn(list, 3, &c);
+
+		c.pszText = "File";
+		c.cx = 130;
+		ListView_InsertColumn(list, 4, &c);
+
+		c.pszText = "Line";
+		c.cx = 80;
+		ListView_InsertColumn(list, 5, &c);
+
+		for (unsigned k = 0; k < exceptionSignature.Size(); k++)
+		{
+			DebugStackwalk::Signature::GetSymbol(exceptionSignature.GetAddress(k), exceptionRegisterInfo,
+				sizeof(exceptionRegisterInfo));
+
+			LVITEM item;
+			item.iItem = k;
+			item.iSubItem = 0;
+			item.mask = 0;
+			item.iItem = ListView_InsertItem(list, &item);
+			item.mask = LVIF_TEXT;
+
+			item.iSubItem++;
+			item.pszText = strtok(exceptionRegisterInfo, " ");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, ",");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, ",");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, ":");
+			ListView_SetItem(list, &item);
+
+			item.iSubItem++;
+			item.pszText = strtok(NULL, "");
+			ListView_SetItem(list, &item);
+		}
+	}
+
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0003D370 size=14 name=?rva0003D370@@YAPAXXZ evidence=?:placeholder
 const char *DebugGetBuildDate()

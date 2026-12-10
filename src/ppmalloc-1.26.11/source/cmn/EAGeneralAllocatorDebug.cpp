@@ -1,5 +1,7 @@
 // platformsdk
 #include <windows.h>
+#include <string.h>
+#include "PPMalloc/EAGeneralAllocatorDebug.h"
 
 // cl: /O2
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
@@ -27,12 +29,63 @@ unsigned int GetPPMallocDebugTime()
 // FUNCTION: BFME2 0x006C19F0 size=94 name=?Init@GeneralAllocatorDebug@@QAE_NPAXI_N000@Z evidence=N:ledger tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1A50 size=35 name=?rva006C1A50@GeneralAllocatorDebug@@QAEXH@Z evidence=S:strong (caller-this+position+layout) tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1A80 size=26 name=?SetAllocator@GeneralAllocatorDebug@Allocator@EA@@QAEXPAVGeneralAllocator@23@@Z evidence=X:map request tier=B hypothesis:K
+namespace EA
+{
+namespace Allocator
+{
+
+void GeneralAllocatorDebug::SetAllocator(GeneralAllocator *allocator)
+{
+    if (allocator)
+        mpDebugAllocator = allocator;
+    else
+        mpDebugAllocator = this;
+}
+
+}
+}
+
 // FUNCTION: BFME2 0x006C1AA0 size=168 name=?GetMetrics@GeneralAllocatorDebug@Allocator@EA@@QAEABUMetrics@123@W4MetricType@123@@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1B50 size=13 name=?GetAllocationCount@GeneralAllocatorDebug@Allocator@EA@@QBE_KXZ evidence=X:map request tier=B hypothesis:K
+namespace EA
+{
+namespace Allocator
+{
+
+unsigned __int64 GeneralAllocatorDebug::GetAllocationCount() const
+{
+    return mnAllocationCount;
+}
+
+}
+}
+
 // FUNCTION: BFME2 0x006C1B60 size=114 name=?SetOption@GeneralAllocatorDebug@Allocator@EA@@QAEXHH@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1BE0 size=219 name=?FormatPlace@GeneralAllocatorDebug@Allocator@EA@@IBEIPADIPBDH1@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1CC0 size=71 name=?MallocInternal@GeneralAllocatorDebug@Allocator@EA@@IAEPAXIH@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1D10 size=59 name=?GetUsableSize@GeneralAllocatorDebug@Allocator@EA@@QAEIPBX@Z evidence=X:map request tier=B hypothesis:K
+unsigned int EA::Allocator::GeneralAllocatorDebug::GetUsableSize(const void *data)
+{
+    const char *bytes = static_cast<const char *>(data);
+    unsigned int flags;
+    memcpy(&flags, bytes - 4, sizeof(flags));
+    if (!(flags & 0x80000000))
+    {
+        unsigned int size;
+        if (!(flags & 2))
+            size = (flags & 0x7ffffff8) + 4;
+        else
+            size = flags & 0x7ffffff8;
+        const char *trailer = bytes + size - 10;
+        unsigned short debugSize;
+        memcpy(&debugSize, trailer, sizeof(debugSize));
+        const char *end = trailer - debugSize;
+        if (end >= bytes)
+            return end - bytes;
+    }
+    return GeneralAllocator::GetUsableSize(data);
+}
+
 // FUNCTION: BFME2 0x006C1D60 size=93 name=?rva006C1D60@GeneralAllocatorDebug@@QAE_NI_N@Z evidence=S:strong (caller-this) tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1DC0 size=84 name=?rva006C1DC0@GeneralAllocatorDebug@@QAEHI@Z evidence=S:strong (caller-this) tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C1E20 size=139 name=?ValidateAddress@GeneralAllocatorDebug@Allocator@EA@@QBE_NPBX_N@Z evidence=X:map request tier=B hypothesis:K
