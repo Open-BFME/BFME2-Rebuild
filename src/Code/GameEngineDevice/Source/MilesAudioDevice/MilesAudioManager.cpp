@@ -14,6 +14,10 @@
 #include "Common/GameLOD.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "MilesAudioDevice/MilesAudioManager.h"
+#include "GameClient/View.h"
+#include "GameClient/LivingWorld.h"
+#include "GameClient/Display.h"
+#include "Common/ICoord2D.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
 
 // The reverb room types by name, indexed by their type value.
@@ -559,6 +563,61 @@ int __fastcall getAppropriateStreamLoopCount(void *, const AudioEventRTS *event)
 // FUNCTION: BFME2 0x00052917 size=51 name=?rva00052917@MilesAudioManager@@UAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0005294A size=499 name=?getScreenToTerrainPositions@MilesAudioManager@@UAEXPAVScreenToTerrainSet@@@Z evidence=N:ledger tier=A
+void MilesAudioManager::getScreenToTerrainPositions(ScreenToTerrainSet *positions)
+{
+	ICoord2D screen;
+	switch (m_viewFocus)
+	{
+	case 1:
+		if (TheLivingWorld && TheDisplay)
+		{
+			screen.x = TheDisplay->getWidth() / 2;
+			screen.y = TheDisplay->getHeight() / 2;
+			positions->m_points[0].m_valid = true;
+			TheLivingWorld->screenToTerrain(&screen, &positions->m_points[0].m_position);
+			screen.x = 0;
+			screen.y = 0;
+			positions->m_points[1].m_valid = true;
+			TheLivingWorld->screenToTerrain(&screen, &positions->m_points[1].m_position);
+			screen.y = TheDisplay->getHeight() - 1;
+			positions->m_points[2].m_valid = true;
+			TheLivingWorld->screenToTerrain(&screen, &positions->m_points[2].m_position);
+			screen.x = TheDisplay->getWidth() - 1;
+			positions->m_points[3].m_valid = true;
+			TheLivingWorld->screenToTerrain(&screen, &positions->m_points[3].m_position);
+			screen.y = 0;
+			positions->m_points[4].m_valid = true;
+			TheLivingWorld->screenToTerrain(&screen, &positions->m_points[4].m_position);
+			return;
+		}
+		break;
+	case 0:
+		if (TheTacticalView)
+		{
+			screen.x = TheTacticalView->getWidth() / 2;
+			screen.y = TheTacticalView->getHeight() / 2;
+			positions->m_points[0].m_valid = TheTacticalView->screenToTerrain(&screen, &positions->m_points[0].m_position, false);
+			screen.x = 0;
+			screen.y = 0;
+			positions->m_points[1].m_valid = TheTacticalView->screenToTerrain(&screen, &positions->m_points[1].m_position, false);
+			screen.y = TheTacticalView->getHeight() - 1;
+			positions->m_points[2].m_valid = TheTacticalView->screenToTerrain(&screen, &positions->m_points[2].m_position, false);
+			screen.x = TheTacticalView->getWidth() - 1;
+			positions->m_points[3].m_valid = TheTacticalView->screenToTerrain(&screen, &positions->m_points[3].m_position, false);
+			screen.y = 0;
+			positions->m_points[4].m_valid = TheTacticalView->screenToTerrain(&screen, &positions->m_points[4].m_position, false);
+			return;
+		}
+		break;
+	}
+	for (int i = 0; i < 5; ++i)
+	{
+		positions->m_points[i].m_valid = false;
+		positions->m_points[i].m_position.x = 0.0f;
+		positions->m_points[i].m_position.y = 0.0f;
+		positions->m_points[i].m_position.z = 0.0f;
+	}
+}
 
 // FUNCTION: BFME2 0x00052B53 size=971 name=?recalculateMicrophone@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
 

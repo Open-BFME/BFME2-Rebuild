@@ -2,6 +2,7 @@
 #pragma once
 #include "Common/AsciiString.h"
 #include "Common/GameAudio.h"
+#include "Common/Coord3D.h"
 
 // One Miles 3D provider as enumerated at startup: its name, its handle and
 // whether it opened successfully.
@@ -13,6 +14,18 @@ struct ProviderInfo
 };
 
 enum { MAX_HW_PROVIDERS = 64, PROVIDER_ERROR = 0xFFFFFFFF };
+
+struct AudioAreaCorner
+{
+	Coord3D m_position;
+	bool m_valid;
+};
+
+class ScreenToTerrainSet
+{
+public:
+	AudioAreaCorner m_points[5];
+};
 
 // Only the members the functions written here touch; the leading block holds
 // the vtable and the AudioManager base, the gaps fields not yet recovered.
@@ -34,6 +47,9 @@ public:
 	virtual void endDeferredAudioStarts(int skipFade);
 	virtual bool isHeadphonesForced() const;
 	virtual bool isMusicPlayingFromCD() const;
+
+	virtual void getCameraPosition(Coord3D *position);
+	virtual void getScreenToTerrainPositions(ScreenToTerrainSet *positions);
 
 private:
 	char m_baseAndEarlyFields[0x678 - 0x10];
