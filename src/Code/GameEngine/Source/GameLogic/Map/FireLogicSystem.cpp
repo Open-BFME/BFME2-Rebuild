@@ -6,6 +6,7 @@
 #include "GameLogic/FireLogicSystem.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/TerrainLogic.h"
+#include "Common/Region3D.h"
 
 extern TerrainLogic *TheTerrainLogic;
 extern FireLogicSystem *TheFireLogicSystem;
@@ -148,6 +149,43 @@ void FireLogicSystem::ChangeCellToObjectFlammability(Int x, Int y, const ThingTe
 // FUNCTION: BFME2 0x0028641F size=199 name=?rva0028641F@FireLogicSystem@@QAEXIPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002864E6 size=310 name=?ChangeFuelInArea@FireLogicSystem@@QAEXPAMMHHHH_N@Z evidence=N:ledger tier=A
+void FireLogicSystem::ChangeFuelInArea(Real *pos, Real radius, Int fuel, Int burnLimit, Int field8, Int field12, Bool onlyBurning)
+{
+	if (radius <= 0.0f || fuel == 0)
+		return;
+	Int cx = Float_To_Long((float)floor(pos[0] * 0.1f + 0.5));
+	Int cy = Float_To_Long((float)floor(pos[1] * 0.1f + 0.5));
+	Int rad = Float_To_Long((float)ceil(radius * 0.1f));
+	Int y = rad;
+	Int distance = 0;
+	Int err = 2 - 2 * rad;
+	Int right = cx;
+	Int left = cx;
+	while (true)
+	{
+		if (err + y > 0)
+		{
+			if (y == 0 && rad == 1)
+			{
+				distance++;
+				right++;
+				left--;
+			}
+			rva00285DC5(left, right, cy + y, fuel, burnLimit, field8, field12, onlyBurning);
+			if (y == 0)
+				break;
+			rva00285DC5(left, right, cy - y, fuel, burnLimit, field8, field12, onlyBurning);
+			y--;
+			err += 1 - 2 * y;
+		}
+		if (distance <= err)
+			continue;
+		distance++;
+		right++;
+		left--;
+		err += 2 * distance + 1;
+	}
+}
 
 // FUNCTION: BFME2 0x0028661C size=17 name=?erase@Rva00286214@@QAEXURva002860CFIterator@@@Z evidence=?:placeholder tier=A
 
@@ -180,6 +218,43 @@ const char *FireLogicSystem::GetSnapshotName() const
 // FUNCTION: BFME2 0x00286F8F size=129 name=??1FireLogicSystem@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00287015 size=399 name=?NewMap@FireLogicSystem@@QAEXXZ evidence=N:ledger tier=A
+void FireLogicSystem::NewMap()
+{
+	rva00286CC4();
+	Region3D extent;
+	TheTerrainLogic->getMaximumPathfindExtent(&extent);
+	m_numRows = Float_To_Long((float)floor(extent.hi.x * 0.1f)) + 1;
+	m_numCols = Float_To_Long((float)floor(extent.hi.y * 0.1f)) + 1;
+	m_storage = new FireCell[m_numRows * m_numCols];
+	m_cells = new FireCell *[m_numRows];
+	for (Int x = 0; x < m_numRows; ++x)
+	{
+		m_cells[x] = &m_storage[m_numCols * x];
+		for (Int y = 0; y < m_numCols; ++y)
+		{
+			FireCell &cell = m_cells[x][y];
+			cell.m_unk0 = 0;
+			cell.m_fuel = 0;
+			cell.m_unk6 = 0;
+			cell.m_burnLimit = 0;
+			cell.m_field8 = 0;
+			cell.m_field12 = 0;
+			cell.m_flag30 = 0;
+			cell.m_flag31 = 0;
+			cell.m_unkC[0] = 0;
+			cell.m_unkC[1] = 0;
+			Int kind = TheTerrainLogic->rva00062E10((x + 0.5) * 10.0, (y + 0.5) * 10.0);
+			if (kind != 0 && kind < 4)
+			{
+				const FireCellLimits &limits = m_limits[kind];
+				cell.m_fuel = (UnsignedShort)limits.m_fuel;
+				cell.m_field12 = limits.m_field12;
+				cell.m_burnLimit = limits.m_burnLimit;
+				cell.m_field8 = limits.m_field8;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002871A4 size=278 name=?ChangeBurnRateInArea@FireLogicSystem@@QAEXPBVCoord3D@@MH_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 void FireLogicSystem::ChangeBurnRateInArea(const Coord3D *pos, Real radius, Int delta, Bool onlyBurning)

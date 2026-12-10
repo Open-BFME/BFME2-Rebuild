@@ -56,6 +56,8 @@ public:
 		void Load(void);							// 0x0013132D (the file contents; role name)
 		unsigned int GetMemorySize(void);					// 0x00131B1F (the texture's memory size; role name)
 		void PostLoad(const char *name);					// 0x00131E6E
+		void LoadVolume(void);							// 0x00131965 (role name)
+		void LoadCube(void);							// 0x00131A04 (role name)
 		void CreateTexture(int width, int height, int format, int mipLevels, int poolKind, int usageKind, int qualityLevel);	// 0x001310E3 (the *Kind arguments are 0..2 codes; role name)
 
 		bool m_unk04;					// +0x04

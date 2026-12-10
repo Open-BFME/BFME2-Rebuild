@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <d3d9.h>
+#include <d3dx9tex.h>
 #include <vector>
 #include "sys_util/Synchronization.h"
 #include "WW3D2/DX8DeviceLock.h"
@@ -177,8 +178,38 @@ void TextureAsset::Impl::Load(void)
 // FUNCTION: BFME2 0x00131821 size=324 name=?loadVolumeSlices@Rva0013107A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00131965 size=159 name=?loadVolume@Rva0013107A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void TextureAsset::Impl::LoadVolume(void)
+{
+	DX8DeviceLock deviceLock;
+	IDirect3DVolumeTexture9 *texture = NULL;
+	if (FAILED(D3DXCreateVolumeTextureFromFileInMemoryEx(DXWrapper::D3DDevice, m_fileData, m_fileSize, m_unk28[0], m_unk28[1], m_unk28[2], m_unk44, 0, static_cast<D3DFORMAT>(m_unk4C), D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL, &texture)))
+		texture = NULL;
+	if (texture != NULL) {
+		D3DVOLUME_DESC desc;
+		texture->GetLevelDesc(0, &desc);
+		m_unk4C = desc.Format;
+		texture->QueryInterface(IID_IDirect3DBaseTexture9, static_cast<LPVOID *>((LPVOID)&D3DTexture));
+		texture->Release();
+		texture = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00131A04 size=153 name=?loadCube@Rva0013107A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void TextureAsset::Impl::LoadCube(void)
+{
+	DX8DeviceLock deviceLock;
+	IDirect3DCubeTexture9 *texture = NULL;
+	if (FAILED(D3DXCreateCubeTextureFromFileInMemoryEx(DXWrapper::D3DDevice, m_fileData, m_fileSize, m_unk28[0], m_unk44, 0, static_cast<D3DFORMAT>(m_unk4C), D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL, &texture)))
+		texture = NULL;
+	if (texture != NULL) {
+		D3DSURFACE_DESC desc;
+		texture->GetLevelDesc(0, &desc);
+		m_unk4C = desc.Format;
+		texture->QueryInterface(IID_IDirect3DBaseTexture9, static_cast<LPVOID *>((LPVOID)&D3DTexture));
+		texture->Release();
+		texture = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00131A9D size=88 name=?Get_Bits_Per_Pixel@@YIIW4WW3DFormat@@@Z evidence=N:ledger tier=B hypothesis:K
 unsigned __fastcall Get_Bits_Per_Pixel(WW3DFormat format)

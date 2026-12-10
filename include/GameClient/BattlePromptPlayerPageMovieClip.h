@@ -37,6 +37,8 @@ public:
 	void OnSwapButtonRollOut(const char *path);
 	void OnArmyPanelLoaded(const char *path);
 	void SetLayout(int layout);
+	void SetSwapButtonState(int index, bool enabled);
+	void SwapHeroArmyPanels(int first, int second);
 
 	struct SwapButtonState
 	{

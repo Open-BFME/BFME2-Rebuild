@@ -106,6 +106,7 @@ enum CustomScenePassModes
 enum FilterModes
 {
 	FM_NULL_MODE = 0,
+	FM_VIEW_CROSSFADE_CIRCLE = 4,
 	FM_VIEW_MB_IN_AND_OUT_ALPHA = 7,
 	FM_VIEW_MB_IN_AND_OUT_SATURATE,
 	FM_VIEW_MB_IN_ALPHA,
@@ -194,6 +195,27 @@ public:
 	static Int m_curFadeFrame;
 
 protected:
+	// The screen-space quad's vertex (FVF XYZRHW | DIFFUSE | TEX2), 0x24 bytes.
+	struct TransLitTexVertex
+	{
+		// Screen-space position (x, y, z, rhw), laid out like a four-float vector.
+		struct Position
+		{
+			float x;
+			float y;
+			float z;
+			float rhw;
+
+			Position() {}
+			Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
+		} p;
+		unsigned long color;
+		float u;
+		float v;
+		float u1;
+		float v1;
+	};
+
 	virtual Int set(FilterModes mode);
 	Bool updateFadeLevel(void);
 

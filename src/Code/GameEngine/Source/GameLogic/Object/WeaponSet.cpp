@@ -225,6 +225,10 @@ const char *WeaponSet::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x002C751E size=17 name=?Rva002C751E@@YAXPAURva002C74CBRecord@@@Z evidence=?:placeholder
+void clearKindOfMask(KindOfMaskType *mask)
+{
+	memset(mask, 0, sizeof(*mask));
+}
 
 // FUNCTION: BFME2 0x002C752F size=134 name=?clear@Rva002C752F@@QAEXXZ evidence=?:placeholder
 void WeaponTemplateSet::clear()

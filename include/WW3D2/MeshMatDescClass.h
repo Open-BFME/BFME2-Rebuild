@@ -103,6 +103,7 @@ public:
 	{
 		return Texture[pass][stage].Has_Factory() || TextureArray[pass][stage] != NULL;
 	}
+	TextureAsset Get_Single_Texture(int pass = 0, int stage = 0) const;		// 0x0015A180
 	void Set_Single_Texture(const TextureAsset &texture, int pass = 0, int stage = 0);
 	void Set_Texture(int polygon, const TextureAsset &texture, int pass = 0, int stage = 0);
 	bool Has_Material_Data(int pass) const { return Material[pass] != 0 || MaterialArray[pass] != 0; }

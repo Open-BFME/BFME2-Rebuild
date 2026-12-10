@@ -59,11 +59,15 @@ public:
 
 	void ChangeBurnRate(Int left, Int right, Int y, Int delta, Bool onlyBurning);
 	void ChangeBurnRate(const Coord3D *pos, const Coord3D *dir, Real threshold, Int left, Int right, Int y, Int delta, Bool onlyBurning);
+	void ChangeFuelInArea(Real *pos, Real radius, Int fuel, Int burnLimit, Int field8, Int field12, Bool onlyBurning);
+	void rva00285DC5(Int left, Int right, Int y, Int fuel, Int burnLimit, Int field8, Int field12, Bool onlyBurning);
 	void ChangeBurnRateInArea(const Coord3D *pos, Real radius, Int delta, Bool onlyBurning);
 	void ChangeBurnRateInArea(const Coord3D *pos, Real radius, const Coord3D *dir, Real threshold, Int delta, Bool onlyBurning);
 
 	void setWeatherFireSetting(Int setting) { m_weatherFireSetting = setting; }
 	Int getCellKind(Int x, Int y);	// kind of the cell under a world position, 0 when out of range
+	void rva00286CC4();	// frees the grid
+	void NewMap();
 	void rva00287519(Int burnRate);	// walks every grid cell
 
 private:
@@ -71,7 +75,10 @@ private:
 
 	FireCellLimits m_limits[4];		// +0x10
 	FireCell **m_cells;			// +0x70
-	UnsignedByte m_unk74[0x24];		// +0x74
+	FireCell *m_storage;			// +0x74 the rows' shared cell block
+	Int m_numRows;				// +0x78
+	Int m_numCols;				// +0x7C
+	UnsignedByte m_unk80[0x18];		// +0x80
 	Int m_weatherFireSetting;		// +0x98 written by GlobalWeatherSystem::setWeather
 	UnsignedByte m_unk9C[8];		// +0x9C
 };

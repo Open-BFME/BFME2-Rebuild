@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameClient/W3DFire.h"
+#include "Common/GameLOD.h"
 #include "GameLogic/FireLogicSystem.h"
 
 extern FireLogicSystem *TheFireLogicSystem;
@@ -72,5 +73,36 @@ void W3DFire::destroyParticleSystems()
 }
 
 // FUNCTION: BFME2 0x0009873C size=344 name=?createParticleSystems@Rva00098690@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool W3DFire::createParticleSystems()
+{
+	destroyParticleSystems();
+	if (TheParticleSystemManager)
+	{
+		AsciiString fireName = getTerrainFireSystem();
+		if (ParticleSystemTemplate *fireTemplate = TheParticleSystemManager->findTemplate(fireName))
+		{
+			if (!m_fireSystem)
+			{
+				m_fireSystem = TheParticleSystemManager->createParticleSystem(fireTemplate, true);
+				m_fireSystem->setSaveable(false);
+				(m_fireSystem.m_system == 0 ? Make001FCBD7() : m_fireSystem.m_system)->start();
+			}
+		}
+		if (TheGameLODManager && TheGameLODManager->m_unk0x1778 > 1)
+		{
+			AsciiString smokeName = getTerrainSmokeSystem();
+			if (ParticleSystemTemplate *smokeTemplate = TheParticleSystemManager->findTemplate(smokeName))
+			{
+				if (!m_smokeSystem)
+				{
+					m_smokeSystem = TheParticleSystemManager->createParticleSystem(smokeTemplate, true);
+					m_smokeSystem->setSaveable(false);
+					(m_smokeSystem.m_system == 0 ? Make001FCBD7() : m_smokeSystem.m_system)->start();
+				}
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00098894 size=447 name=?update@Rva00098690@@QAEXXZ evidence=?:placeholder tier=A

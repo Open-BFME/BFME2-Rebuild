@@ -1,4 +1,6 @@
 // cl: /O1
+// platformsdk
+#include <windows.h>
 #include "GameClient/ChecklistUIImpl.h"
 #include "Common/Coord2D.h"
 #include "GameClient/AptPlayer.h"
@@ -27,6 +29,21 @@ void SetPhaseTitleString(int level, AsciiString *name, int phase);
 // FUNCTION: BFME2 0x0057A260 size=18 name=?rva0057A260@Rva0057A260@@UAEXPAVINI@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0057A272 size=62 name=?Rva0057A272Get@@YAPAGXZ evidence=?:placeholder tier=A
+unsigned short *GetTimeSeparator()
+{
+	static unsigned short s_separator[5];
+	static bool s_loaded;
+	if (!s_loaded)
+	{
+		if (!GetLocaleInfoW(LOCALE_SYSTEM_DEFAULT, LOCALE_STIME, s_separator, 5))
+		{
+			s_separator[1] = 0;
+			s_separator[0] = ':';
+		}
+		s_loaded = true;
+	}
+	return s_separator;
+}
 
 // FUNCTION: BFME2 0x0057A304 size=15 name=?rva0057A304@Rva0057A304@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -98,6 +115,17 @@ void StrategicHUD::SetTurnNumberString(int level, AsciiString *name, int turn)
 }
 
 // FUNCTION: BFME2 0x0057A5A8 size=221 name=?SetTimeRemainingString@StrategicHUD@@YAXHPAPAURva0057A5A8Team@@H@Z evidence=N:ledger tier=A
+void StrategicHUD::SetTimeRemainingString(int level, AsciiString *name, int seconds)
+{
+	AsciiString key;
+	key.format("APT:_level%u.%s_TimeRemaining", level, name->str());
+	UnicodeString text;
+	bool exists;
+	UnicodeString format = TheGameText->fetch("STRATEGICHUD:TurnTimeRemaining", &exists);
+	if (exists)
+		text.format(format.str(), seconds / 60, GetTimeSeparator(), seconds % 60);
+	g_bfmeAptWindowManager->bfmeSetText(key, text, false);
+}
 
 // FUNCTION: BFME2 0x0057A685 size=195 name=?SetPhaseTitleString@StrategicHUD@@YAXHPAPAURva0057A685Team@@H@Z evidence=N:ledger tier=A
 void StrategicHUD::SetPhaseTitleString(int level, AsciiString *name, int phase)
