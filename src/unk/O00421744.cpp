@@ -11,6 +11,11 @@
 #include "GameLogic/Object.h"
 #include "Common/INI.h"
 #include "Common/ModuleInfo.h"
+#include "GameLogic/Rva0022AD10Subsystem.h"
+
+INIFieldParseFunction<INIFieldParseProc>::Type rva00423FD8;
+INIFieldParseFunction<INIFieldParseProc>::Type rva00425842;
+INIFieldParseFunction<INIFieldParseProc>::Type parseFormationSelectionCriteriaRva00424185;
 
 // FUNCTION: BFME2 0x004216A2 size=49 name=?rva004216A2@@YAXPAMPBM1@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 void offsetPoint(float *out, const float *base, const float *item)
@@ -231,3 +236,23 @@ bool FormationTemplateOrder::operator()(const FormationObjectRef *first, const F
 
 // FUNCTION: BFME2 0x00425B90 size=302 name=?parseFormationAssistantDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
 
+void parseFormationAssistantDefinition(INI *ini)
+{
+	FieldParse fields[] =
+	{
+		{ "DefaultPreviewObject", INI::parseThingTemplate, NULL, 12 },
+		{ "RowPadding", INI::parseReal, NULL, 36 },
+		{ "ColumnPadding", INI::parseReal, NULL, 40 },
+		{ "FacingArrowHeadTemplate", INI::parseThingTemplate, NULL, 16 },
+		{ "FacingArrowBodyTemplate", INI::parseThingTemplate, NULL, 20 },
+		{ "FacingArrowBaseTemplate", INI::parseThingTemplate, NULL, 24 },
+		{ "ActivationDragDistance", INI::parseReal, NULL, 44 },
+		{ "ActivationTime", INI::parseReal, NULL, 48 },
+		{ "UnitDefinition", rva00423FD8, NULL, 0 },
+		{ "FormationTemplate", rva00425842, NULL, 0 },
+		{ "FormationSelection", parseFormationSelectionCriteriaRva00424185, NULL, 0 },
+		{ "ValidObjectFilter", iniParseObjectFilter, NULL, 32 },
+		{ NULL, NULL, NULL, 0 }
+	};
+	ini->initFromINI(TheFormationAssistant, fields);
+}
