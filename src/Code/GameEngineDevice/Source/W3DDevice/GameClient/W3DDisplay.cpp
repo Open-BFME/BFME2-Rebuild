@@ -18,6 +18,7 @@
 #include "Common/BitFlagsIO.h"
 #include "Common/Coord3D.h"
 #include "Common/RGBColor.h"
+#include "Common/Color.h"
 #include "GameClient/W3DScene.h"
 #include "GameClient/DebugDisplay.h"
 #include "Common/GlobalData.h"
@@ -147,6 +148,21 @@ void W3DDisplay::updateAverageFPS()
 
 
 // FUNCTION: BFME2 0x0004387E size=77 name=?rva0004387E@W3DDisplay@@QAEXXZ evidence=?:placeholder tier=A
+void W3DDisplay::rva0004387E()
+{
+	Int x = 3;
+	Int y = 3;
+	Int textColor = GameMakeColor(255, 255, 255, 255);
+	Int dropColor = GameMakeColor(0, 0, 0, 255);
+	Int w, h;
+	for (Int i = 0; i < 16; i++)
+	{
+		m_displayStrings[i]->setColors(textColor, dropColor);
+		m_displayStrings[i]->draw(x, y, 1, 1);
+		m_displayStrings[i]->getSize(&w, &h);
+		y += h;
+	}
+}
 
 // FUNCTION: BFME2 0x000438CB size=738 name=?rva000438CB@W3DDisplay@@QAEXXZ evidence=?:placeholder tier=A
 
