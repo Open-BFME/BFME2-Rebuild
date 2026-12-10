@@ -362,6 +362,24 @@ bool DX8Caps::Is_Valid_Display_Format(int width, int height, WW3DFormat format)
 }
 
 // FUNCTION: BFME2 0x0012B360 size=36 name=?rva0091B6A0@DX8Caps@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
+// True for the depth-stencil formats Check_Depth_Stencil_Support probes.
+bool DX8Caps::rva0091B6A0(int format)
+{
+	switch (format) {
+	case D3DFMT_D16_LOCKABLE:
+	case D3DFMT_D32:
+	case D3DFMT_D15S1:
+	case D3DFMT_D24S8:
+	case D3DFMT_D24X8:
+	case D3DFMT_D24X4S4:
+	case D3DFMT_D16:
+	// Direct3D 9's D3DFMT_D32F_LOCKABLE and D3DFMT_D24FS8, which the Direct3D 8 headers do not name.
+	case 82:
+	case 83:
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0012B3A0 size=146 name=?Check_Depth_Stencil_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z evidence=N:ledger tier=B hypothesis:K
 void DX8Caps::Check_Depth_Stencil_Support(WW3DFormat display_format, const D3DCAPS9 &caps)
