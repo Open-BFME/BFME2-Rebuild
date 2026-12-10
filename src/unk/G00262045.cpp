@@ -1,3 +1,5 @@
+#include "GameClient/DisplayStringManager.h"
+#include "GameClient/DisplayString.h"
 #include "Common/Rva002620ADIntGetter.h"
 #include "Common/Rva002620B6IntFloatField.h"
 #include "Common/Rva002620C7DwordSlot.h"
@@ -17,6 +19,18 @@
 // object=G00262045 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00262045 size=50 name=?unLink@W3DDisplayStringManager@@QAEXPAUNode00262045@@@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
+void DisplayStringManager::unLink(DisplayString *string)
+{
+	if (string && m_stringList)
+	{
+		if (string->m_next)
+			string->m_next->m_prev = string->m_prev;
+		if (string->m_prev)
+			string->m_prev->m_next = string->m_next;
+		else
+			m_stringList = string->m_next;
+	}
+}
 // FUNCTION: BFME2 0x002620AD size=9 name=?get@Rva002620ADIntGetter@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva002620ADIntGetter::get() const
 {
