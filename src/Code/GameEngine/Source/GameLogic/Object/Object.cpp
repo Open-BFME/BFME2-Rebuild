@@ -1168,6 +1168,17 @@ Bool Object::rva0028C15E(Int a, Real *value, Int b, Int c)
 }
 
 // FUNCTION: BFME2 0x0028C173 size=36 name=?rva0028C173@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::rva0028C173() const
+{
+	ContainModuleInterface *contain = m_contain;
+	if (contain != NULL)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (horde != NULL)
+			return horde->rva0046D3FC(NULL);
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0028C197 size=18 name=?rva0028C197@Object@@QBEPAXXZ evidence=?:placeholder tier=A
 HordeContainInterface *Object::rva0028C197() const
