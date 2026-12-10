@@ -2,15 +2,37 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/AsciiString.h"
+#include "Common/Coord2D.h"
+#include "GameClient/AptCallbackHost.h"
+#include "GameClient/AptColorPicker.h"
+
 class AsciiString;
-#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
-class W3DAptComponentColorPicker {
+class Image;
+
+const Coord2D *Rva000A8F58Get();
+const Coord2D *Rva000A8F5EGet();
+
+class W3DAptComponentColorPicker : public AptColorPicker, public AptCallbackHost {
 public:
+  W3DAptComponentColorPicker();
+  void ExternFunc(int, char *, bool);
   virtual ~W3DAptComponentColorPicker(); // slot=0x0 target=0x007410D0 mangled=??_GW3DAptComponentColorPicker@@UAEPAXI@Z
   virtual void Init(AsciiString const &, char const *); // slot=0x4 target=0x0074159E mangled=?Init@W3DAptComponentColorPicker@@UAEXABVAsciiString@@PBD@Z
   virtual void Render(int, int, int, int); // slot=0x8 target=0x00741152 mangled=?Render@W3DAptComponentColorPicker@@UAEXHHHH@Z
+
+  const Image *m_image;
+  AsciiString m_owner;
+  float m_cursorX;
+  float m_cursorY;
+  unsigned int m_color;
+  bool m_sample;
+  bool m_seek;
+  int m_width;
+  int m_height;
 };
-#pragma pack(pop)
+typedef char ColorPickerSize[sizeof(W3DAptComponentColorPicker) == 128 ? 1 : -1];
+typedef char ColorPickerImageOffset[offsetof(W3DAptComponentColorPicker, m_image) == 96 ? 1 : -1];
+typedef char ColorPickerColorOffset[offsetof(W3DAptComponentColorPicker, m_color) == 112 ? 1 : -1];
 // DRAFT STILL NEEDS:
-// - binary allocation size unknown
-// - multiple distinct vtables; primary/secondary relationship unresolved
+// - primary interface base destructor chain remains to be recovered
