@@ -65,6 +65,7 @@ class BooleanBitmapSet
 public:
 	BooleanBitmapSet(int numBits);
 
+	void rva00530FC5();
 	void SetBit(int bit);
 	bool DoEnum(int *out);
 
@@ -110,6 +111,7 @@ public:
 	static Int GetCollapseIndex(const PathfindZoneParams &par);
 	Bool CouldBeInEquivSet(UnsignedInt equivalent, UnsignedInt zone);
 	Bool InEquivSet(UnsignedInt equivalent, UnsignedInt first, UnsignedInt second);
+	UnsignedByte rva005316E0(UnsignedShort first, UnsignedShort second);
 
 	enum { ZONE_BLOCK_SIZE = 16 };	// cells per block side
 

@@ -8,8 +8,25 @@ void rva_53229d_copy_unsigned_short(unsigned short *dst, unsigned short *src);
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 #include "GameLogic/PathfindZoneManager.h"
 #include "Common/Xfer.h"
+#include <string.h>
 // FUNCTION: BFME2 0x00530FAE size=23 name=?rva00530FAE@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00530FC5 size=67 name=?rva00530FC5@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void BooleanBitmapSet::rva00530FC5()
+{
+	unsigned int *bits = m_bits + m_numBitsDiv32;
+	unsigned int *summary = m_summaryBits + (m_numBitsDiv32 >> 5);
+	while (summary != m_summaryBits)
+	{
+		--summary;
+		bits -= 32;
+		if (*summary != 0)
+		{
+			memset(bits, 0, 32 * sizeof(unsigned int));
+			*summary = 0;
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x00531008 size=57 name=?SetBit@BooleanBitmapSet@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 void BooleanBitmapSet::SetBit(int bit)
 {
@@ -262,6 +279,18 @@ Int PathfindZoneManager::GetPortal(Int cellX, Int cellY, Int index)
 // FUNCTION: BFME2 0x0053166D size=115 name=?Rva0053166DEqual@@YA_NPBVPathfindCell@@0@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x005316E0 size=64 name=?rva005316E0@PathfindZoneManager@@QAEEGG@Z evidence=?:placeholder tier=B hypothesis:Z
+UnsignedByte PathfindZoneManager::rva005316E0(UnsignedShort first, UnsignedShort second)
+{
+	if (first == second)
+		return false;
+	CellType *firstCell = &m_cells[first];
+	CellType *secondCell = &m_cells[second];
+	if (firstCell->id == secondCell->id)
+		return true;
+	if (firstCell->type == secondCell->type)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x00531720 size=55 name=?rva00531720@PathfindZoneManager@@QAEEII@Z evidence=?:placeholder tier=B hypothesis:Z
 
