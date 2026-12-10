@@ -29,6 +29,12 @@ void SnowManager::init()
 
 // FUNCTION: BFME2 0x00201085 size=16 name=?rva00201085@WeatherSetting@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
+void WeatherSetting::onFieldsEdited()
+{
+	if (TheSnowManager)
+		TheSnowManager->updateIniSettings();
+}
+
 // FUNCTION: BFME2 0x00201095 size=6 name=?getFieldParse@WeatherSetting@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0020109B size=153 name=??0SnowManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion

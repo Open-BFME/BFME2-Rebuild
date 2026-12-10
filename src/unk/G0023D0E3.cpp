@@ -5,8 +5,27 @@
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
 #include "GameNetwork/Network.h"
+#include "GameNetwork/GameInfo.h"
+#include "GameLogic/LinearCampaignManager.h"
+#include "GameClient/LivingWorld.h"
+#include "GameClient/InGameUI.h"
 
 // FUNCTION: BFME2 0x0023D0E3 size=154 name=?DoExitMap@GameLogic@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void GameLogic::DoExitMap(Bool selfDestruct)
+{
+	if (selfDestruct && isInMultiplayerGame() && m_gameMode != 2 && TheGameInfo && !TheGameInfo->isSandbox())
+	{
+		GameMessage *selfDestructMsg = TheMessageStream->appendMessage(GameMessage::MSG_SELF_DESTRUCT);
+		selfDestructMsg->appendBooleanArgument(true);
+	}
+	TheLinearCampaignManager->releaseCurrentCampaign();
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_CLEAR_GAME_DATA);
+	if (TheLivingWorld)
+		msg->appendIntegerArgument(2);
+	if (!isInMultiplayerGame())
+		rva0023CD9E(false, 0, true);
+	TheInGameUI->m_8C5 = 1;
+}
 // FUNCTION: BFME2 0x0023D17D size=40 name=?rva0023D17D@GameLogic@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void GameLogic::rva0023D17D()
 {
