@@ -454,6 +454,29 @@ void ProductionUpdate::cancelUpgrade(const UpgradeTemplate *upgrade)
 // FUNCTION: BFME2 0x0049DA34 size=540 name=?queueCreateUnit@ProductionUpdate@@UAE_NPBVThingTemplate@@HW4ProductionID@@H_NABVAsciiString@@2@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0049DC50 size=187 name=?rva0049DC50@Rva0049DC50@@QAEXH@Z evidence=?:placeholder tier=A
+void ProductionUpdate::pslot10(Int id)
+{
+	ProductionEntry *production;
+	Bool completed;
+	for (production = m_productionQueue; ; production = production->m_next)
+	{
+		if (!production)
+			return;
+		completed = production->m_unk0x14 >= 100.0f && m_spawnedObjectID != INVALID_ID;
+		if (production->m_unk0x10 == id && (m_unk0x11D || !completed))
+			break;
+	}
+	Player *player = getObject()->getControllingPlayer();
+	if (!completed)
+	{
+		player->getMoney()->deposit(production->m_unk0x28, player->getScoreKeeper(), true);
+		player->getScoreKeeper()->addScoredAmount(production->m_unk0x08, -production->m_unk0x28);
+	}
+	if (production->m_unk0x04 == 3)
+		player->m_unitRevivalTracker.productionSystemCancelUnitCreate(production->m_unk0x10);
+	rva0049D57F(production);
+	::delete production;
+}
 
 // FUNCTION: BFME2 0x0049DD0B size=45 name=?Rva0049DD0BConstruct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 

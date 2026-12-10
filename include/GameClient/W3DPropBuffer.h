@@ -44,6 +44,7 @@ public:
 
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 	void removeProp(Int id);
+	void removePropsInRadius(const Coord3D *pos, Real radius);
 	Bool updatePropPosition(Int id, const Coord3D &location, Real angle, Real scale);
 	void notifyShroudChanged();
 	void drawProps(RenderInfoClass &rinfo);

@@ -1,10 +1,13 @@
 // cl: /O1
+// platformsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DWaterTracks.h"
 #include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/VertexFormats.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include <windows.h>
+#include <mmsystem.h>
 
 #define REF_PTR_RELEASE(x) { if (x) { (x)->Release_Ref(); (x) = NULL; } }
 #define WATER_VB_PAGES	1000
@@ -159,6 +162,23 @@ void WaterTracksRenderSystem::reset(void)
 }
 
 // FUNCTION: BFME2 0x000FE1AC size=91 name=?rva000FE1AC@WaterTracksRenderSystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+
+void WaterTracksRenderSystem::update(void)
+{
+	static int lastTime = timeGetTime();
+	WaterTracksObj *mod = m_usedModules;
+	int timeDiff = timeGetTime() - lastTime;
+	lastTime += timeDiff;
+	while (mod)
+	{
+		WaterTracksObj *nextMod = mod->m_nextSystem;
+		if (mod->m_bound)
+			mod->m_elapsedMs += 33;
+		else
+			unbindTrack(mod);
+		mod = nextMod;
+	}
+}
 
 static inline bool equalVector2(const Vector2 &a, const Vector2 &b)
 {

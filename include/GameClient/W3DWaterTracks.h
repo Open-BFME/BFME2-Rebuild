@@ -94,6 +94,7 @@ public:
 	WaterTracksObj *findTrack(Vector2 &start, Vector2 &end, waveType type);
 	void ReAcquireResources(void);					// Reacquire all resources after device reset
 	void shutdown(void);
+	void update(void);
 
 protected:
 	VertexBufferClass *m_vertexBuffer;				// +0x00 vertex buffer used to draw all tracks

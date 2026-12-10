@@ -192,6 +192,30 @@ void W3DPropBuffer::removeProp(Int id)
 }
 
 // FUNCTION: BFME2 0x000EE04A size=232 name=?rva000EE04A@W3DPropBuffer@@QAEXPBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void W3DPropBuffer::removePropsInRadius(const Coord3D *pos, Real radius)
+{
+	for (Int i = 0; i < m_numProps; ++i) {
+		if (!m_props[i].m_robj)
+			continue;
+		Coord3D center(*pos);
+		Coord3D location(m_props[i].location);
+		Real dx = location.x - center.x;
+		Real dy = location.y - center.y;
+		Real dz = location.z - center.z;
+		Real distanceSquared = dz * dz + dy * dy + dx * dx;
+		if (!(distanceSquared < radius * radius))
+			continue;
+		m_props[i].location.set(0, 0, 0);
+		m_props[i].propType = -1;
+		if (m_props[i].m_robj) {
+			m_props[i].m_robj->Release_Ref();
+			m_props[i].m_robj = NULL;
+		}
+		m_props[i].bounds.Center.Set(0, 0, 0);
+		m_props[i].bounds.Radius = 1.0f;
+		m_anythingChanged = true;
+	}
+}
 
 // FUNCTION: BFME2 0x000EE132 size=41 name=?notifyShroudChanged@W3DPropBuffer@@QAEXXZ evidence=N:ledger tier=A
 // Marks every prop for a shroud recompute. Retail tests TheShroudManager where Zero Hour
