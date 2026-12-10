@@ -28,6 +28,11 @@ int OldSchoolHelpBoxContentSource::get()
 }
 
 // FUNCTION: BFME2 0x004059CF size=30 name=?bfmeEquals@OldSchoolHelpBoxContentSource@@UBEHPBVBfmeThingGX@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool OldSchoolHelpBoxContentSource::bfmeEquals(const BfmeThingGX *other) const
+{
+	const OldSchoolHelpBoxContentSource *source = static_cast<const OldSchoolHelpBoxContentSource *>(other);
+	return m_window == source->m_window && m_data == source->m_data;
+}
 
 // FUNCTION: BFME2 0x004059F6 size=38 name=?rva004059F6@Rva00405A45@@UAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
