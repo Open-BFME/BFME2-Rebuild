@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T04:57:45Z revision=0157190b2d484ff84943aeaf572e4064f00168a2
+# measured_utc=2026-12-11T07:53:59Z revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -138,7 +138,10 @@ include/GameClient/AptLanLobby.h	84	InitGadgets	parameter
 include/GameClient/AptLoadScreen.h	12	AptLoadScreen	parameter
 include/GameClient/AptMainMenu.h	24	AptMainMenu	parameter
 include/GameClient/AptMainMenu.h	49	RenderCredits	parameter
-include/GameClient/AptMapPreview.h	33	GetStrategicScenarioComboBoxSelectedCampaign	return
+include/GameClient/AptMapPreview.h	32	v04	parameter
+include/GameClient/AptMapPreview.h	34	v0C	parameter
+include/GameClient/AptMapPreview.h	41	GetStrategicScenarioComboBoxSelectedCampaign	return
+include/GameClient/AptMapPreview.h	67	MapGadgetInit	parameter
 include/GameClient/AptMessenger.h	34	rva005AFEF7	parameter
 include/GameClient/AptMessenger.h	45	AptMessenger	parameter
 include/GameClient/AptMessenger.h	74	GameWindowSize	parameter
@@ -235,7 +238,7 @@ include/GameClient/W3DScriptedModelDraw.h	155	vslot33	parameter
 include/GameClient/W3DScriptedModelDraw.h	166	vslot44	parameter
 include/GameClient/W3DScriptedModelDraw.h	169	vslot47	parameter
 include/GameClient/W3DScriptedModelDraw.h	183	setModelState	parameter
-include/GameClient/W3DShaderManager.h	73	createGaussianVector	parameter
+include/GameClient/W3DShaderManager.h	111	createGaussianVector	parameter
 include/GameClient/W3DTerrainBackground.h	37	rva00113399	parameter
 include/GameClient/W3DTerrainBackground.h	38	rva00113C07	parameter
 include/GameClient/Water.h	63	getEditableInstance	return
@@ -390,9 +393,9 @@ include/GameLogic/Object.h	247	rva00263763	parameter
 include/GameLogic/Object.h	295	rva0028BBE1	parameter
 include/GameLogic/Object.h	332	rva0028BD17	return
 include/GameLogic/Object.h	333	rva0028BD3A	return
-include/GameLogic/Object.h	539	setEmotion	parameter
-include/GameLogic/Object.h	569	isVisibleToPlayer	parameter
-include/GameLogic/Object.h	654	rva0023D3AF	parameter
+include/GameLogic/Object.h	541	setEmotion	parameter
+include/GameLogic/Object.h	571	isVisibleToPlayer	parameter
+include/GameLogic/Object.h	656	rva0023D3AF	parameter
 include/GameLogic/ObjectCreation/ApplyRandomForceNugget.h	31	GetAssetList	parameter
 include/GameLogic/ObjectCreation/AttackNugget.h	31	GetAssetList	parameter
 include/GameLogic/ObjectCreation/FireWeaponNugget.h	28	GetAssetList	parameter
@@ -401,7 +404,7 @@ include/GameLogic/ObjectCreationList.h	57	GetAssetList	parameter
 include/GameLogic/ObjectCreationList.h	71	create	parameter
 include/GameLogic/ObjectCreationList.h	72	create	parameter
 include/GameLogic/ObjectCreationList.h	82	rva001F0410	parameter
-include/GameLogic/PathfindLayer.h	47	AddArea	parameter
+include/GameLogic/PathfindLayer.h	48	AddArea	parameter
 include/GameLogic/Rva002614ECFilter.h	7	Rva002614ECFilter	parameter
 include/GameLogic/Rva004CD45C.h	37	rva004CD45C	return
 include/GameLogic/ScriptAction.h	624	rva003B3D75	parameter
@@ -454,8 +457,8 @@ include/GameLogic/SkirmishAI/Rva005DAAB6.h	41	Rva005DAAC1	parameter
 include/GameLogic/SkirmishAI/SkirmishAI.h	29	SkirmishAI	parameter
 include/GameLogic/SkirmishAI/SkirmishAIManager.h	86	rva002A8B73	return+parameter
 include/GameLogic/TerrainLogic.h	192	rva0027F108	parameter
-include/GameLogic/Weapon.h	228	rva002C969D	parameter
-include/GameLogic/Weapon.h	259	isWithinAttackRange	parameter
+include/GameLogic/Weapon.h	229	rva002C969D	parameter
+include/GameLogic/Weapon.h	260	isWithinAttackRange	parameter
 include/GameLogic/WeaponEffects/DamageFieldNugget.h	28	GetAssetList	parameter
 include/GameLogic/WeaponEffects/DamageNugget.h	33	slot03	parameter
 include/GameLogic/WeaponEffects/DamageNugget.h	34	slot04	parameter
@@ -498,8 +501,8 @@ include/WW3D2/TexturePacker.h	69	previousPayload	return
 include/WW3D2/TexturePacker.h	89	rva00170AE4	parameter
 include/WW3D2/VertexBufferClass.h	64	Get_Vertex_Array	return
 include/WW3D2/VertexBufferClass.h	77	Get_Vertex_Array	return
-include/WW3D2/WW3D.h	67	Init	parameter
-include/WW3D2/WW3D.h	70	Get_Window	return
+include/WW3D2/WW3D.h	69	Init	parameter
+include/WW3D2/WW3D.h	72	Get_Window	return
 include/WW3D2/dxwrapper.h	138	Init	parameter
 include/WW3D2/dxwrapper.h	262	Create_Additional_Swap_Chain	parameter
 include/WW3D2/dxwrapper.h	271	Set_Vertex_Shader_Constant	parameter

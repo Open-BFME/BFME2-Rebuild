@@ -1,4 +1,4 @@
-# measured_utc=2026-12-10 revision=f37e3db6f25c75809d8a917b601c4b38e49d2f29 body_checked_against=0157190b2d left_out_written=59
+# measured_utc=2026-12-10 revision=f37e3db6f25c75809d8a917b601c4b38e49d2f29 body_checked_against=b7ad5f397f left_out_written=78
 referrers	state	rva	file	symbol	first_referrer	body_check
 87	owned:MISSING	0x00253390	src/unk/O0024EEBB.cpp	??0UpdateModule@@QAE@PAVThing@@PBVModuleData@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Behavior/AutoHealBehavior.cpp	none-found
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
@@ -115,7 +115,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 3	owned:MISSING	0x0036FD64	src/Code/GameEngine/Source/GameLogic/AI/AIGroup.cpp	?groupAttackObjectPrivate@AIGroup@@AAEX_NPAVObject@@HW4CommandSourceType@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
 3	owned:MISSING	0x00400AF8	src/Code/GameEngine/Source/GameNetwork/GameInfo.cpp	?GameInfoToAsciiString@@YA?AVAsciiString@@PBVGameInfo@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/SkirmishGameOptionsMenu.cpp	none-found
 3	owned:MISSING	0x00402960	src/unk/G004020CE.cpp	?HideControlBar@@YAX_N@Z	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	none-found
-3	owned:MISSING	0x0041CFCC	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	?canDoSpecialPowerAtObject@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@PBVSpecialPowerTemplate@@I_N@Z	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GrabPassengerSpecialPower.cpp	none-found
 3	owned:MISSING	0x00439E0C	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	?detected@InvisibilityManager@@QAE_NPAVObject@@0HH@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/OpenContain.cpp	none-found
 3	owned:MISSING	0x00440BDF	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	?OnHostStartGame@AptMpGameSetup@@QAE_N_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp	none-found
 3	owned:MISSING	0x00447CA9	src/Code/GameEngine/Source/GameNetwork/LANGameInfo.cpp	?GameInfoToByteBuffer@@YAXPAVLANGameInfo@@PADH@Z	src/Code/GameEngine/Source/GameNetwork/LANAPI.cpp	none-found
@@ -144,7 +143,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MATCH	0x0006EDE3	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	?setPercentage@NetProgressCommandMsg@@QAEXE@Z	src/Code/GameEngine/Source/GameNetwork/ConnectionManager.cpp	none-found
 2	owned:MATCH	0x0006EDE3	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	?setSlot@NetDisconnectVoteCommandMsg@@QAEXE@Z	src/Code/GameEngine/Source/GameNetwork/DisconnectManager.cpp	none-found
 2	owned:MISSING	0x00075746	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?drawViewport@W3DShaderManager@@SAXH_NPBVVector2@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	none-found
-2	owned:MISSING	0x00075BD8	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?startRenderToTexture@W3DShaderManager@@SAXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenBWZoomFilter.cpp	none-found
 2	owned:MISSING	0x00085124	src/unk/G00085117.cpp	?rva00085124@GameLogic@@QAE_NXZ	src/Code/GameEngine/Source/Common/Recorder.cpp	none-found
 2	owned:MISSING	0x0009A8D3	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DShadow.cpp	?addShadow@W3DShadowManager@@QAEPAVShadow@@PAVRenderObjClass@@PAUShadowTypeInfo@2@PAVDrawable@@@Z	src/Code/Libraries/Source/WWVegas/WWMath/matrix3.cpp	none-found
 2	owned:MISSING	0x000B3A2D	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	?loadPostProcess@W3DScriptedModelDraw@@MAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DTankDraw.cpp	none-found
@@ -224,7 +222,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MISSING	0x0035B5C2	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/CommandButton.cpp	?rva0035B5C2@CommandButton@@QAEXPAVObject@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/CommandButton.cpp	none-found
 2	owned:MISSING	0x0035D20C	src/Code/GameEngine/Source/GameClient/Gui/Transitions/SoundFadeTransition.cpp	?LookupFocusChannelVolume@@YAMH@Z	src/Code/GameEngine/Source/GameClient/Gui/Transitions/SoundFadeTransition.cpp	none-found
 2	owned:MISSING	0x003618B9	src/Code/GameEngine/Source/GameLogic/System/ObjectFilter.cpp	?testTemplate@ObjectFilter@@QAE_NPBVThingTemplate@@PBVPlayer@@1@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/OpenContain.cpp	none-found
-2	owned:MISSING	0x00363930	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_path.cpp	?DoAdvanceAlongPath@Path@@QAE_NPBVCoord3D@@_N@Z	src/Code/GameEngine/Source/GameLogic/Object/Locomotor.cpp	none-found
 2	owned:MISSING	0x00366B77	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_path.cpp	?ClassifyWallCells@PathfindLayer@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_classify.cpp	none-found
 2	owned:MISSING	0x00366E2E	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_layer.cpp	?ClassifyBridgeCells@PathfindLayer@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_classify.cpp	none-found
 2	owned:MISSING	0x00372571	src/Code/GameEngine/Source/GameLogic/AI/AIGroup.cpp	?groupMoveToPosition@AIGroup@@QAEXPAURva00372571Params@@H@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITactic.cpp	none-found
@@ -240,8 +237,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MATCH	0x003FF0E7	src/Code/GameEngine/Source/GameNetwork/GameInfo.cpp	?set@Rva003FF0E7DwordSlot@@QAEXH@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	none-found
 2	owned:MISSING	0x00402A8B	src/unk/G004020CE.cpp	?ShowControlBar@@YAX_N@Z	src/Code/GameEngine/Source/Common/RTS/PlayerList.cpp	none-found
 2	owned:MISSING	0x0040E499	src/Code/GameEngine/Source/GameLogic/System/ArmySummary.cpp	??1ArmySummary@@UAE@XZ	src/Code/GameEngine/Source/GameLogic/System/ArmySummary.cpp	none-found
-2	owned:MISSING	0x0041C2D0	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	?canEnterObject@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@W4CanEnterType@@_NPA_N@Z	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
-2	owned:MISSING	0x0041CE99	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	?canRepairObject@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DozerAIUpdate.cpp	none-found
 2	owned:MISSING	0x00438176	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	?Rva00438176Parse@@YAXPAVINI@@PAX1PBX@Z	src/unk/G004A381C.cpp	none-found
 2	owned:MISSING	0x0043FA68	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	?rva0043FA68@AptMpGameSetup@@QAEXPAVGameInfo@@@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp	none-found
 2	owned:MISSING	0x0044303D	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	?rva0044303D@AptMpGameSetup@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp	none-found
@@ -316,7 +311,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MATCH	0x004D6187	src/Code/GameEngine/Source/GameNetwork/NetCommandMsg.cpp	?setText@NetDisconnectChatCommandMsg@@QAEXVUnicodeString@@@Z	src/Code/GameEngine/Source/GameNetwork/ConnectionManager.cpp	none-found
 2	owned:MISSING	0x004DE109	src/Code/GameEngine/Source/GameLogic/Pathfinder/PathfinderPosGoalManager.cpp	?SetGoal@PathfinderPosGoalManager@@QAEXHMH@Z	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
 2	owned:MISSING	0x004DEECB	src/Code/GameEngine/Source/GameLogic/Object/FiringTracker.cpp	?shotFired@FiringTracker@@QAEXPBVWeapon@@W4ObjectID@@PBVCoord3D@@_N@Z	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
-2	owned:MISSING	0x004E12D7	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignObjects.cpp	?XferLivingWorldSpawnArmyID@@YAXPAVXfer@@PAH@Z	src/Code/GameEngine/Source/GameLogic/System/ArmySummaryEntry.cpp	none-found
 2	owned:MISSING	0x004E1755	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignObjects.cpp	?rva004E1755@SpawnArmy@@QAEHXZ	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldPlayer.cpp	none-found
 2	owned:MISSING	0x004ED3D1	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITactic.cpp	??0AITactic@@QAE@ABVAsciiString@@_N@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITacticDefensive.cpp	none-found
 2	owned:MISSING	0x004F1138	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?isSupplySourceAttacked@AIPlayer@@QAE_NXZ	src/Code/GameEngine/Source/Common/RTS/Player.cpp	none-found
@@ -334,7 +328,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MISSING	0x005398CD	src/unk/O005394F0.cpp	??0InGameSimpleHelp@@QAE@ABVUnicodeString@@0@Z	src/unk/G005E16B9.cpp	none-found
 2	owned:MISSING	0x00539A65	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarCommandProcessing.cpp	?processCommandUI@ControlBar@@QAE?AW4CBCommandStatus@@PBVCommandButton@@_N1@Z	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/AptInGameSpellBookInterface.cpp	none-found
 2	owned:MISSING	0x00559FAC	src/Code/GameEngine/Source/Common/RTS/MpGameRules.cpp	?GetDefaults@MpGameRules@@SAXHPAX@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameRules.cpp	none-found
-2	owned:MISSING	0x0057E058	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?rva0057E058@AptMapPreview@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	none-found
 2	owned:MISSING	0x0057F5ED	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpClans.cpp	?OnGameInfoChange@AptMpClans@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpClans.cpp	none-found
 2	owned:MISSING	0x005B000C	src/Code/GameEngine/Source/GameClient/Gui/ChatWindowsInGame.cpp	?rva005B000C@ChatWindowsInGame@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessenger.cpp	none-found
 2	owned:MISSING	0x005B00C8	src/Code/GameEngine/Source/GameClient/Gui/ChatWindowsInGame.cpp	?rva005B00C8@ChatWindowsInGame@@QAE_NHII@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessenger.cpp	none-found
@@ -412,9 +405,9 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x0006B4CC	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	?getStaticDiffuse@BaseHeightMapRenderObjClass@@QAEHHH_N@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DRoadBuffer.cpp	none-found
 1	owned:MISSING	0x0006E716	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	?updateFixedLightEnvironments@RTS3DScene@@IAEXAAVRenderInfoClass@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	none-found
 1	owned:MISSING	0x00071606	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	?Flush@RTS3DScene@@QAEXAAVRenderInfoClass@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	none-found
-1	owned:MISSING	0x00075725	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?Rva00075725Check@@YA_NHH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	none-found
+1	owned:MATCH	0x00075725	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?Rva00075725Check@@YA_NHH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	none-found
 1	owned:MISSING	0x00075A23	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?Rva00075A23Draw@@YAXHH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DShadowMapManager.cpp	none-found
-1	owned:MISSING	0x00077C19	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?Rva00077C19Load@@YAJPBDPAI@Z	src/unk/O0073F895.cpp	none-found
+1	owned:MATCH	0x00077C19	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?Rva00077C19Load@@YAJPBDPAI@Z	src/unk/O0073F895.cpp	none-found
 1	owned:MISSING	0x000780BC	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	?createGaussianVector@W3DShaderManager@@SAXPAXPAUBfmeGaussianParams@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenGlowFilter.cpp	none-found
 1	owned:MISSING	0x00078A82	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DHordeModelDraw.cpp	??0W3DHordeModelDraw@@QAE@PAVThing@@PBVModuleData@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/Common/Thing/W3DModuleFactory.cpp	none-found
 1	owned:MISSING	0x00086F56	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	?moveAlongWaypointPath@W3DView@@AAEXH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	none-found
@@ -503,7 +496,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00146BA0	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	?Generate_Texture_Categories@DX8FVFCategoryContainer@@IAEXAAVVertex_Split_Table@@I@Z	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	none-found
 1	owned:MISSING	0x00146F50	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	?Render@DX8TextureCategoryClass@@QAEXXZ	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	none-found
 1	owned:MISSING	0x00148180	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	?Add_Mesh@DX8RigidFVFCategoryContainer@@UAEXPAVMeshModelClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	none-found
-1	owned:MISSING	0x00149580	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	?GetByteCodeSize@AptScriptFunctionByteCodeBlock@@UAEIXZ	src/Code/Libraries/Source/Apt/AptObject/AptScriptFunction.cpp	none-found
 1	owned:MISNAMED	0x00149F20	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	?get@MeshClass@@QBEHXZ	src/unk/O0018021C.cpp	none-found
 1	owned:MISSING	0x0014B240	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	?Cast_Ray@MeshClass@@UAE_NAAVRayCollisionTestClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	none-found
 1	owned:MISSING	0x0014B8C0	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	?Recolor_Prototype@MeshClass@@UAEXABVRecolorColor@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	none-found
@@ -571,7 +563,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x001F5AA4	src/Code/GameEngine/Source/GameClient/System/FXParticleSystem.cpp	?rva001F5AA4@ParticleSystemManager@@QAEHPAVParticleSystemTemplate@@PBVObject@@H@Z	src/unk/O004A750A.cpp	none-found
 1	owned:MISSING	0x001FC404	src/Code/GameEngine/Source/GameClient/System/FXParticleSystem.cpp	??4ParticleSystemTemplateTail@FXParticleSystem@@QAEAAV01@ABV01@@Z	src/Code/GameEngine/Source/GameClient/System/FXParticleSystem.cpp	unclear
 1	owned:MISSING	0x00200084	src/unk/G00200084.cpp	?rva00200084@GameLogic@@QAE_NXZ	src/Code/GameEngine/Source/GameLogic/System/RankInfo.cpp	none-found
-1	owned:MISSING	0x00200BBA	src/unk/O00200BBA.cpp	?getEditableFieldParse@WaterTransparencySetting@@UAEPBUFieldParse@@XZ	src/Code/GameEngine/Source/Common/INI/INIWater.cpp	none-found
 1	owned:MISSING	0x00200BD9	src/unk/O00200BBA.cpp	?getEditableInstance@WaterTransparencySetting@@UAEPAXXZ	src/Code/GameEngine/Source/Common/INI/INIWater.cpp	none-found
 1	owned:MATCH	0x0020182B	src/Code/GameEngine/Source/GameClient/Snow.cpp	??1WeatherSetting@@UAE@XZ	src/Code/GameEngine/Source/GameClient/Snow.cpp	none-found
 1	owned:MISSING	0x002022E9	src/Code/GameEngine/Source/Common/GameLOD.cpp	?rva002022E9@GameLODManager@@QAEXH@Z	src/Code/GameEngine/Source/Common/GameLOD.cpp	none-found
@@ -833,7 +824,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MATCH	0x0033FB8F	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?GetSnapshotName@AttackContesterStateMachine@@MBEPBDXZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MATCH	0x0033FBA0	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?GetSnapshotName@AttackFireWhileChargingMachine@@MBEPBDXZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MATCH	0x0033FBB1	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?GetSnapshotName@AttackPositionStateMachine@@MBEPBDXZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
-1	owned:MISSING	0x0033FCC8	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?rva0033FCC8@AIStateMachine@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate.cpp	none-found
 1	owned:MATCH	0x003402DB	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?GetSnapshotName@BackAwayAndCowerStateMachine@@MBEPBDXZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x003417F1	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?xfer@AIHarvestState@@MAEXPAVXfer@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x00341891	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onEnter@AIHarvestState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
@@ -962,7 +952,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x003A4182	src/Code/GameEngine/Source/Common/RTS/Team.cpp	?initFromSides@TeamFactory@@QAEXPAVSidesList@@@Z	src/Code/GameEngine/Source/Common/RTS/PlayerList.cpp	none-found
 1	owned:MISSING	0x003A9D43	src/unk/G003A999C.cpp	??1GpuDrawModuleInfo@FXParticleSystem@@UAE@XZ	src/unk/G005625C5.cpp	none-found
 1	owned:MISSING	0x003B5994	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	?WriteScriptDataChunk@@YAXAAVDataChunkOutput@@PAVScriptList@@PAVScript@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	none-found
-1	owned:MISSING	0x003B5EA5	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	?ParseAction@ScriptAction@@KAPAV1@AAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	none-found
 1	owned:MISSING	0x003B89C9	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	?doTakeGroup@ScriptList@@QAEXPAV1@PAPAUScriptGroupLink@@1@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	none-found
 1	owned:MISSING	0x003B8E2B	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignManager.cpp	?rva003B8E2B@LivingWorldCampaignManager@@AAEHABVAsciiString@@@Z	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignManager.cpp	none-found
 1	owned:MISSING	0x003B9E0F	src/Code/GameEngine/Source/Common/CommandLine.cpp	?Rva003B9E0FInit@@YAXXZ	src/Code/GameEngine/Source/Common/CommandLine.cpp	none-found
@@ -1031,9 +1020,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x004162B7	src/Code/GameEngine/Source/GameNetwork/GameSpy/BuddyDefs.cpp	?Rva004162B7Notify@@YAXVAsciiString@@VUnicodeString@@@Z	src/Code/GameEngine/Source/GameNetwork/GameSpy/BuddyDefs.cpp	none-found
 1	owned:MISSING	0x004178C1	src/Code/GameEngine/Source/GameNetwork/GameSpy/BuddyDefs.cpp	?Rva004178C1@@YAXHABVAsciiString@@@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	none-found
 1	owned:MISSING	0x0041AFDA	src/Code/GameEngine/Source/Common/System/SaveGame/GameStateMap.cpp	?xfer@GameStateMap@@MAEXPAVXfer@@@Z	src/Code/GameEngine/Source/Common/System/SaveGame/GameStateMap.cpp	none-found
-1	owned:MISSING	0x0041BAD2	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	?rva0041BAD2@ActionManager@@QAE_NPBVObject@@0W4CommandSourceType@@W4WeaponSlotType@@@Z	src/Code/GameEngine/Source/GameClient/InGameUI.cpp	none-found
-1	owned:MISSING	0x0041C085	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	?canFireWeaponAtLocation@ActionManager@@QAE_NPBVObject@@PBVCoord3D@@W4CommandSourceType@@W4WeaponSlotType@@0@Z	src/Code/GameEngine/Source/GameClient/InGameUI.cpp	none-found
-1	owned:MISSING	0x0041CCD5	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	?canDoSpecialPower@ActionManager@@QAE_NPBVObject@@PBVSpecialPowerTemplate@@W4CommandSourceType@@I_N@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/BoredUpdate.cpp	none-found
 1	owned:MISSING	0x0041D60B	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	?canDoSpecialPowerAtLocation@ActionManager@@QAE_NPBVObject@@PBVCoord3D@@W4CommandSourceType@@PBVSpecialPowerTemplate@@0I_N@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
 1	owned:MISSING	0x0041F474	src/unk/O0041F369.cpp	?find@ThreatFinderManager@@QAEPAVThreatFinder@@ABVAsciiString@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptEngine.cpp	none-found
 1	owned:MISSING	0x0041FEEB	src/Code/GameEngine/Source/GameLogic/ScriptEngine/VictoryConditions.cpp	?hasAchievedVictory@VictoryConditions@@UAE_NPAVPlayer@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/VictoryConditions.cpp	none-found
@@ -1056,7 +1042,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00436259	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	??0AptSaveLoad@@QAE@PAX@Z	src/unk/G002D1E55.cpp	none-found
 1	owned:MISSING	0x0043684C	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	?rva0043684C@AptSaveLoad@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	none-found
 1	owned:MISSING	0x00437421	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	?Rva00437421@@YAXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp	none-found
-1	owned:MISSING	0x0043813D	src/unk/G00437F61.cpp	?getInternalIP@GameSpyInfo@@UAEIXZ	src/Code/GameEngine/Source/GameNetwork/GameSpy/PeerDefs.cpp	none-found
 1	owned:MISSING	0x004389DB	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	?rva004389DB@InvisibilityManager@@QAEXPAVObject@@PAURva004389DBInfo@@H@Z	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	none-found
 1	owned:MISSING	0x00438E5B	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	?rva00438E5B@InvisibilityManager@@QAE_NPAVObject@@HPAURva004393D6@@PAURva004389DBInfo@@I@Z	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	none-found
 1	owned:MISSING	0x00439428	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	?rva00439428@InvisibilityManager@@QAE_NPAVObject@@PBVCoord3D@@PAURva004393D6Entry@@HHPAW4ObjectID@@@Z	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	none-found
@@ -1323,7 +1308,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x004DE2ED	src/Code/GameEngine/Source/GameLogic/Pathfinder/PathfinderPosGoalManager.cpp	?rva004DE2ED@PathfinderPosGoalManager@@QAE_NXZ	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
 1	owned:MISSING	0x004DE4E2	src/Code/GameEngine/Source/GameLogic/Pathfinder/PathfinderPosGoalManager.cpp	?rva004DE4E2@PathfinderPosGoalManager@@QAEXH@Z	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
 1	owned:MISSING	0x004DE767	src/Code/GameEngine/Source/GameLogic/Object/Helper/ObjectSMCHelper.cpp	??1ObjectSMCHelper@@UAE@XZ	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
-1	owned:MISSING	0x004E075F	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldBuilding.cpp	?XferLivingWorldBuildingID@@YAXPAVXfer@@PAH@Z	src/Code/GameEngine/Source/GameLogic/System/ArmySummaryEntry.cpp	none-found
 1	owned:MISSING	0x004E0845	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldBuilding.cpp	?rva004E0845@LivingWorldBuilding@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldRegion.cpp	none-found
 1	owned:MISSING	0x004E0CA3	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldBuilding.cpp	?rva004E0CA3@LivingWorldBuilding@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldBuildPlot.cpp	none-found
 1	owned:MISSING	0x004E240C	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignObjects.cpp	?GetButtonImage@SpawnArmy@@QAEPBVImage@@H@Z	src/unk/O005F8920.cpp	none-found
@@ -1452,9 +1436,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00573B5E	src/unk/O00573A35.cpp	?rva00573B5E@AIBuildableStructure@@QAE_NXZ	src/unk/O00573A35.cpp	none-found
 1	owned:MISSING	0x00577D93	src/unk/O005778B6.cpp	?EnableInput@ButtonShell@Impl@AptRadialMenu@@QAEX_N@Z	src/unk/O005778B6.cpp	none-found
 1	owned:MISSING	0x0057C621	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?GetCurrentStrategicScenario@AptMapPreview@@QAEHXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	none-found
-1	owned:MISSING	0x0057C71F	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?GetStartPositionInfoForSlot@AptMapPreview@@QAEPBUPlayerPosition@@H@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	none-found
-1	owned:MISSING	0x0057CA2D	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?SelectCampaign@AptMapPreview@@QAEXH@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	none-found
-1	owned:MISSING	0x0057D922	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?rva0057D922@AptMapPreview@@QAEPAVMapMetaData@@ABVAsciiString@@@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp	none-found
 1	owned:MISSING	0x0057DB97	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?UpdateStrategicStartSpots@AptMapPreview@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	none-found
 1	owned:MISSING	0x0057E7A1	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameRules.cpp	?PopulateCheckBoxes@AptMpGameRules@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameRules.cpp	none-found
 1	owned:MISSING	0x0057EA0F	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameRules.cpp	?rva0057EA0F@Rva0057EE5C@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	none-found

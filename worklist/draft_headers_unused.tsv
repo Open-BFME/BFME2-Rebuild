@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T04:57:45Z revision=0157190b2d484ff84943aeaf572e4064f00168a2 left_out_duplicates=10
+# measured_utc=2026-12-11T07:53:59Z revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 left_out_duplicates=10
 header	classes_defined
 include/Draft/AABTreeLinkClass.h	AABTreeLinkClass
 include/Draft/AIAttackApproachTargetState00C12678.h	AIAttackApproachTargetState00C12678
@@ -117,7 +117,6 @@ include/Draft/LivingWorldPlayerArmy.h	LivingWorldPlayerArmy
 include/Draft/LivingWorldPlayerObserver.h	LivingWorldPlayerObserver
 include/Draft/LivingWorldRegionCampaign.h	LivingWorldRegionCampaign
 include/Draft/LivingWorldRegionEffects.h	LivingWorldRegionEffects
-include/Draft/LivingWorldRegionEffectsManager.h	LivingWorldRegionEffectsManager
 include/Draft/LivingWorldRegionObserver.h	LivingWorldRegionObserver
 include/Draft/LookupTablePostEffect.h	LookupTablePostEffect
 include/Draft/Made002CC64B.h	Made002CC64B
