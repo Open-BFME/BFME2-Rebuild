@@ -672,6 +672,10 @@ void ButtonFlashTransition::update(int frame)
 }
 
 // FUNCTION: BFME2 0x0035E603 size=8 name=?rva0035E603@Rva0035D781Self@@QAEXXZ evidence=?:placeholder
+void ButtonFlashTransition::skip()
+{
+    update(17);
+}
 
 // FUNCTION: BFME2 0x0035E650 size=81 name=?Rva0035E650Parse@@YAXPAVINI@@PAVRva0035E650Holder@@@Z evidence=?:placeholder
 
