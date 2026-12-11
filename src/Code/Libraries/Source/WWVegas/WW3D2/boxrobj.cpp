@@ -307,7 +307,9 @@ OBBoxClass &OBBoxRenderObjClass::Get_Box()
 BoxRenderObjClass::BoxRenderObjClass(const W3dBoxStruct &def)
 {
 	Set_Name(def.Name);
-	W3dUtilityClass::Convert_Color(def.Color, &Color);
+	Color.X = def.Color.R * (1.0f / 255.0f);
+	Color.Y = def.Color.G * (1.0f / 255.0f);
+	Color.Z = def.Color.B * (1.0f / 255.0f);
 	W3dUtilityClass::Convert_Vector(def.Center, &ObjSpaceCenter);
 	W3dUtilityClass::Convert_Vector(def.Extent, &ObjSpaceExtent);
 	int col_bits = (def.Attributes & W3D_BOX_ATTRIBUTE_COLLISION_TYPE_MASK) >> W3D_BOX_ATTRIBUTE_COLLISION_TYPE_SHIFT;

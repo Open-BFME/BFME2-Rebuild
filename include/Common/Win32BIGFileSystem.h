@@ -5,6 +5,19 @@
 
 #include "Common/ArchiveFileSystem.h"
 
+unsigned int byteSwapArchiveWord(unsigned int value);
+
+struct BigArchiveDirectoryEntry
+{
+	unsigned int offset;
+	unsigned int size;
+	char filename[1];
+
+	unsigned int getOffset() const;
+	unsigned int getSize() const;
+	char *next();
+};
+
 class Win32BIGFileSystem : public ArchiveFileSystem
 {
 public:

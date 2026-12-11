@@ -5,7 +5,44 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/AptMessengerLan.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/GameText.h"
+#include "GameNetwork/LANAPI.h"
+#include "GameNetwork/LANGameInfo.h"
+
 // FUNCTION: BFME2 0x005AE31F size=96 name=?CreateChatWindow@AptMessengerLan@@UAEPAXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005AE4E5 size=259 name=?OnUpdateData@AptMessengerLan@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+int AptMessengerLan::OnUpdateData()
+{
+	int result = AptMessenger::rva00511E6D();
+	if (!TheLAN)
+		return result;
+
+	GameInfo *game = TheLAN->GetMyGame();
+	if (game)
+	{
+		if (m_showLobby)
+		{
+			const GameSlot *host = game->getConstSlot(0);
+			if (!host)
+				return result;
+			{
+				AsciiString name("APT:CurrentLobbyName");
+				g_bfmeAptWindowManager->bfmeSetText(name, host->getName(), false);
+			}
+			m_showLobby = false;
+		}
+	}
+	else if (!m_showLobby)
+	{
+		{
+			AsciiString name("APT:CurrentLobbyName");
+			g_bfmeAptWindowManager->bfmeSetText(name, TheGameText->fetch("APT:LobbyRoom", 0), false);
+		}
+		m_showLobby = true;
+	}
+	return result;
+}
 
