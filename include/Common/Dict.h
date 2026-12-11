@@ -60,6 +60,7 @@ public:
 	~Dict() { releaseData(); }
 	Dict &operator=(const Dict &that);	// 0x003133E1
 	void clear();						// 0x00313574
+	void Rva00329CF0(const Dict *that);	// clears, then copies that when it is given
 	Bool getBool(Int key, Bool *exists = 0) const;		// 0x00313198
 	AsciiString getAsciiString(Int key, Bool *exists = 0) const;	// 0x0031359F
 	Int getInt(Int key, Bool *exists = 0) const;		// 0x003131CA
