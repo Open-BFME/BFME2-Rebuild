@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T21:00:42Z revision=32a6a1f5e78871c7849625c869eb053990f92229
+# measured_utc=2026-12-11T21:58:07Z revision=e842a98b2e68744522948f22328e619eff369d2d
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -535,7 +535,7 @@ include/WWLib/straw.h	54	Get	parameter
 include/WWLib/straw.h	67	Get	parameter
 include/WWMath/BezierSegment.h	12	rva0055A7DB	parameter
 include/assetmanager/AssetFactoryBase.h	98	Add_Prototype	parameter
-include/assetmanager/assetmanager.h	31	Add_Prototype	parameter
+include/assetmanager/assetmanager.h	24	Add_Prototype	parameter
 include/debug/Debug.h	55	Char	parameter
 include/debug/Debug.h	122	AddHResultTranslator	parameter
 include/debug/Debug.h	123	RemoveHResultTranslator	parameter

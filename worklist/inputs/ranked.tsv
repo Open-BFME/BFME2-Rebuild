@@ -649,7 +649,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x005F2A32	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyDetailsMovieClip.cpp	?HideMemberName@Rva005F2A32@@QAEXXZ	src/unk/O005E39F3.cpp
 1	owned:MISSING	0x004422DD	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	?HostValidateColors@AptMpGameSetup@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp
 1	owned:MISSING	0x002A71BC	src/unk/G002A71B1.cpp	?Init@Command@@QAEXH_N@Z	src/Code/GameEngine/Source/Common/RTS/Player.cpp
-1	owned:MISSING	0x00125620	src/Code/Libraries/Source/WWVegas/WW3D2/dxwrapper.cpp	?Init@DXWrapper@@SA_NPAX_N@Z	src/Code/Libraries/Source/WWVegas/WW3D2/ww3d.cpp
+1	owned:MATCH	0x00125620	src/Code/Libraries/Source/WWVegas/WW3D2/dxwrapper.cpp	?Init@DXWrapper@@SA_NPAX_N@Z	src/Code/Libraries/Source/WWVegas/WW3D2/ww3d.cpp
 1	owned:MISSING	0x0018C84E	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadergeometry.cpp	?Init@FXShaderGeometry@@QAE_NPAVMeshModelClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderrenderer.cpp
 1	owned:MISSING	0x00153F08	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderparameterbinder.cpp	?Init@FXShaderParameterBinder@@QAEXPAUID3DXEffect@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderparameterbinder.cpp
 1	owned:MATCH	0x0071E050	src/unk/O0071E050.cpp	?Init@FrustumClass@@QAEXABVMatrix3D@@ABVVector2@@1MM_N@Z	src/Code/Libraries/Source/WWVegas/WW3D2/camera.cpp
@@ -1289,7 +1289,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x00283CB3	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp	?rva00283CB3@Rva00283CB3@@QAEXPAVRva0027D098@@@Z	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp
 1	owned:MISSING	0x00283D70	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp	?rva00283D70@TerrainLogic@@QAEPAVObject@@PBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/FireSpreadUpdate.cpp
 1	owned:MISSING	0x0028449F	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp	?rva0028449F@TerrainLogic@@QAEXPBVCoord3D@@ABVGeometryInfo@@M@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DozerAIUpdate.cpp
-1	owned:MISSING	0x00285B66	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp	?rva00285B66@@YA_NPBX0@Z	src/Code/GameEngine/Source/GameLogic/Map/PolygonTrigger.cpp
+1	owned:MATCH	0x00285B66	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp	?rva00285B66@@YA_NPBX0@Z	src/Code/GameEngine/Source/GameLogic/Map/PolygonTrigger.cpp
 1	owned:MATCH	0x00285DC5	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp	?rva00285DC5@FireLogicSystem@@QAEXHHHHHHH_N@Z	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp
 1	owned:MISSING	0x0028641F	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp	?rva0028641F@FireLogicSystem@@QAEXIPBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp
 1	owned:MISSING	0x00286CC4	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp	?rva00286CC4@FireLogicSystem@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp
