@@ -21,6 +21,7 @@
 #include "Common/GlobalData.h"
 #include "GameLogic/Object/LocomotorStore.h"
 #include "GameLogic/Object/LocomotorSet.h"
+#include "GameLogic/PathNode.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/INI.h"
 #include "Common/Xfer.h"
@@ -99,6 +100,19 @@ static Real calcSlowDownDist(Real curSpeed, Real minSpeed, Real maxBraking)
 
 // FUNCTION: BFME2 0x001E3557 size=58 name=?rva001E3557@Locomotor@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x001E3591 size=37 name=?rva001E3591@Path@@QAE_NXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-contiguity-callers
+Bool Path::rva001E3591()
+{
+	PathNode *node = NULL;
+	if (m_path)
+		node = m_unk0x10;
+	if (!node)
+		return false;
+	PathNode *next = node->m_next;
+	if (!next)
+		next = node;
+	return next->m_id != 0x7FFFFFFF;
+}
+
 // FUNCTION: BFME2 0x001E35B6 size=7 name=?get@Rva001E35B6MaskedDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x001E35BD size=13 name=?rva001E35BD@Rva001E35BD@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x001E35CA size=21 name=??0Overridable@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
