@@ -45,6 +45,7 @@ public:
 	void BattleSchool(const char *);
 	void ExitGame(const char *);
 	void Credits(const char *);
+	void CreditsExit(const char *);
 	void ResetResolution(const char *);
 	void RenderCredits(void *, void *, void *, void *);
 	void rva00514DC0(int);

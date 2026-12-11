@@ -2,6 +2,9 @@
 #include "GameClient/ArmyDetailsMovieClip.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GameText.h"
+#include <algorithm>
+#include <math.h>
+#include "WWMath/FloatToLong.h"
 
 int Rva005FB5E6AptCall(AptPlayer *, int, const char *, const char *, const char *);
 int Rva00527925Fire(AptPlayer *, int, const char *, const char *, const float *);
@@ -176,6 +179,21 @@ void StrategicHUD::ArmyDetailsMovieClip::Impl::ShowCommandPoints(int value)
 
 // FUNCTION: BFME2 0x005F2E85 size=188 name=?rva005F2E85@Impl@ArmyDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=?:placeholder tier=A
 
+void StrategicHUD::ArmyDetailsMovieClip::Impl::rva005F2E85()
+{
+	float target = 0.0f - m_scrollPosition * m_contentWidth;
+	if (target != m_listOffset)
+	{
+		float offset = (target - m_listOffset) * 0.2f + m_listOffset;
+		if (target < m_listOffset)
+			offset = (_STL::max)(offset - m_contentWidth * 0.2f, target);
+		else
+			offset = (_STL::min)(m_contentWidth * 0.2f + offset, target);
+		Rva00527925Fire(g_bfmeAptWindowManager, m_level, m_name.str(), "SetUnitIconStageY", &offset);
+		m_listOffset = offset;
+	}
+}
+
 // FUNCTION: BFME2 0x005F2F41 size=8 name=?rva005F2F41@Rva005F2A32@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005F2F49 size=19 name=?rva005F2F49@Rva005F2A32@@QAEXM@Z evidence=?:placeholder tier=A
@@ -200,6 +218,45 @@ void StrategicHUD::ArmyDetailsMovieClip::Impl::ShowMemberName(const UnicodeStrin
 }
 
 // FUNCTION: BFME2 0x005F30AE size=452 name=?Update@Impl@ArmyDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=A
+
+void StrategicHUD::ArmyDetailsMovieClip::Impl::Update()
+{
+	if (m_iconSlots.empty())
+		return;
+	rva005F2E85();
+	int columns = Float_To_Long((float)floor(m_iconWidth / m_listWidth));
+	int count = m_iconSlots.size();
+	float x = 0.0f;
+	float y = 0.0f;
+	int column = 0;
+	float top = 1.0f - m_listOffset;
+	float bottom = m_contentWidth + y;
+	bool visible = bottom > top && m_iconHeight - m_listOffset - 1.0f > y;
+	for (int i = 0; i < count; ++i)
+	{
+		IconSlot *slot = m_iconSlots[i];
+		if (slot->m_x != x || slot->m_y != y)
+		{
+			Rva005F2A52AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "MoveUnitIconSlot", &slot->m_slotId, &x, &y);
+			slot->m_x = x;
+			slot->m_y = y;
+		}
+		if (slot->m_visible != visible)
+		{
+			Rva00577C23AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetUnitIconSlotVisibility", &slot->m_slotId, &visible);
+			slot->m_visible = visible;
+		}
+		if (++column >= columns)
+		{
+			column = 0;
+			x = 0.0f;
+			y += m_contentWidth;
+			visible = m_contentWidth + y > 1.0f - m_listOffset && m_iconHeight - m_listOffset - 1.0f > y;
+		}
+		else
+			x += m_listWidth;
+	}
+}
 
 // FUNCTION: BFME2 0x005F3272 size=8 name=?rva005F3272@Rva005F2A32@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=A
 

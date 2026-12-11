@@ -5,9 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "Draft/AINavyUnitBattleShip.h"
+#include "GameLogic/GameLogic.h"
+
 // FUNCTION: BFME2 0x005AD6C3 size=39 name=??0AINavyUnitBattleShip@@QAE@PBURva005DCC4BSource@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+AINavyUnitBattleShip::AINavyUnitBattleShip(const Rva005DCC4BSource *source)
+	: Rva005DCC4B(source)
+{
+	m_targetID = INVALID_ID;
+	m_retargetFrame = TheGameLogic->getFrame();
+}
+
 // FUNCTION: BFME2 0x005AD6EA size=11 name=??1AINavyUnitBattleShip@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x005AD6F5 size=273 name=?patrol@AINavyUnitBattleShip@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005AD806 size=291 name=?update@AINavyUnitBattleShip@@UAEXXZ evidence=N:ledger tier=A
-

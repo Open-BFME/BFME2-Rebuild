@@ -80,6 +80,8 @@ public:
 
 protected:
 	virtual void xfer(Xfer *xfer);
+	void stopWorking();	// 0x0049ADB7 (map: ?rva0049ADB7@Rva0049AE5E@@QAEXXZ)
+	void updateWorkingFlag();	// 0x0049AE5E (map: ?rva0049AE5E@Rva0049AE5E@@QAEXXZ)
 
 	ObjectID m_unk0x3E8;										// +0x3E8
 	ObjectID m_unk0x3EC;										// +0x3EC

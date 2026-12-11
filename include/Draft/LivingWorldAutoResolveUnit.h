@@ -5,6 +5,7 @@
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class LivingWorldAutoResolveUnit {
 public:
+  bool canDecideBattle();
   virtual ~LivingWorldAutoResolveUnit(); // slot=0x0 target=0x0059B132 mangled=??_GLivingWorldAutoResolveUnit@@UAEPAXI@Z
 };
 #pragma pack(pop)

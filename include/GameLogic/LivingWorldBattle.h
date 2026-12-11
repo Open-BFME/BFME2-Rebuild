@@ -40,6 +40,7 @@ public:
 	int GetRetreatedPlayerCount(int side);
 	int GetRetreatedPlayerID(int side, int index);	// (-1 when index is out of range)
 	int getNumSides() const;
+	int getSide() const { return m_unk0x38; }
 	bool rva003F48EF(LivingWorldPlayer *player);
 	int rva003F4831();	// (the map's name; SelectPendingBattle takes a battle whose value is positive)
 	BattleSide *findSideForPlayer(const LivingWorldPlayer *player);	// 0x003F4634: the side record whose team number is the player's team, NULL when none

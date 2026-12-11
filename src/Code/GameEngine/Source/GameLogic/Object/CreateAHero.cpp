@@ -15,6 +15,7 @@
 #include "GameLogic/CreateAHeroHero.h"
 #include "GameLogic/CreateAHeroData.h"
 #include "GameLogic/CreateAHeroManager.h"
+#include "GameClient/CreateAHeroCamera.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/CommandSet.h"
 #include "Common/INI.h"
@@ -425,6 +426,18 @@ Int CreateAHeroManager::GetAwardNameKey(UnsignedInt classIndex, UnsignedInt subC
 }
 
 // FUNCTION: BFME2 0x00219F36 size=88 name=?GetViewInfo@CreateAHeroManager@@QAEPBVRva002195E6@@II@Z evidence=N:ledger tier=A
+// The camera of a sub-class, or a default camera for a bad index.
+const CreateAHeroCamera *CreateAHeroManager::GetViewInfo(UnsignedInt heroClass, UnsignedInt subClass)
+{
+	static CreateAHeroCamera defaultCamera;
+	if (heroClass >= m_classes.size())
+		return &defaultCamera;
+	CreateAHeroClass *classes = m_classes.first;
+	const CreateAHeroSubClass *sub = classes[heroClass].rva00219B9E(subClass);
+	if (sub == 0)
+		return &defaultCamera;
+	return &sub->m_camera;
+}
 
 // FUNCTION: BFME2 0x00219F8E size=85 name=?GetFactionMaskType@CreateAHeroManager@@QAEPAXII@Z evidence=N:ledger tier=A
 void *CreateAHeroManager::GetFactionMaskType(UnsignedInt classIndex, UnsignedInt subClassIndex)
