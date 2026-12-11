@@ -21,6 +21,7 @@ public:
 	static void setVerified(bool verified);
 	static bool isVerified();
 private:
+	static int s_verified;
 	static void *s_protectedData;		// VA 0x00DFE724 (?s_protectedData@CopyProtect@@0PAXA): the launcher's mapped message
 };
 

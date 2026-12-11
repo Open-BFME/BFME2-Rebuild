@@ -2,6 +2,7 @@
 // object=G003BA233 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/GlobalData.h"
+#include "GameLogic/Module/ProductionUpdate.h"
 
 void ConvertShortMapPathToLongMapPath(AsciiString &shortPath, AsciiString &longPath);
 
@@ -60,5 +61,10 @@ int Rva003BA30AParse(char *args[], int num)
 // FUNCTION: BFME2 0x003BA5B6 size=13 name=?set@Rva003BA5B6ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003BA5C3 size=13 name=?set@Rva003BA5C3ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003BA5D0 size=13 name=?set@ProductionUpdate@@UAEXE@Z evidence=X:proven (vtable) tier=B hypothesis:mm1-gap-unit
+void ProductionUpdate::set(UnsignedByte value)
+{
+	m_unk0x13C = value;
+}
+
 // FUNCTION: BFME2 0x003BA5DD size=21 name=?rva003BA5DD@GameLogic@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003BA5F2 size=7 name=?get@Rva003BA5F2DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
