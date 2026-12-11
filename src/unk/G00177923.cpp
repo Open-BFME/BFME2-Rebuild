@@ -82,14 +82,6 @@ void StridedFill(StridedCursor out, int stride, int value, int count)
 	}
 }
 
-void copyPairsStrided(StridedCursor out, int dstStride, const Vector2 *src, int count)
-{
-	while (count--) {
-		*out.pair = *src++;
-		out.bytes += dstStride;
-	}
-}
-
 void FillVec3Strided(StridedCursor out, int stride, float x, float y, float z, int count)
 {
 	while (count--) {
@@ -97,5 +89,25 @@ void FillVec3Strided(StridedCursor out, int stride, float x, float y, float z, i
 		out.real[1] = y;
 		out.real[2] = z;
 		out.bytes += stride;
+	}
+}
+
+void FlipV(Vector2 *out, Vector2 &uv)
+{
+	out->X = uv.X;
+	out->Y = uv.Y;
+	if (uv.X != 0.0f) {
+		uv.X = 0.0f;
+		uv.Y = 1.0f - uv.Y;
+	} else {
+		uv.X = 1.0f;
+	}
+}
+
+void copyPairsStrided(StridedCursor out, int dstStride, const Vector2 *src, int count)
+{
+	while (count--) {
+		*out.pair = *src++;
+		out.bytes += dstStride;
 	}
 }
