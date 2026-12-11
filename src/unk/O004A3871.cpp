@@ -61,6 +61,13 @@ void InvisibilityUpdate::onObjectCreated()
 }
 
 // FUNCTION: BFME2 0x004A393C size=69 name=?rva0004A393C@InvisibilityUpdate@@SA?AW4NameKeyType@@XZ evidence=?:placeholder
+NameKeyType InvisibilityUpdate::rva0004A393C()
+{
+	static NameKeyType TheInvisibilityUpdatePoolKey =
+		TheNameKeyGenerator->nameToKey("InvisibilityUpdate");
+	return TheInvisibilityUpdatePoolKey;
+}
+
 
 // FUNCTION: BFME2 0x004A3981 size=61 name=?xfer@InvisibilityUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
 void InvisibilityUpdate::xfer(Xfer *xfer)
