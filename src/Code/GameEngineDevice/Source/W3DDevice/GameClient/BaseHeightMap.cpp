@@ -28,6 +28,11 @@
 #include "Common/DataChunk.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
+#include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/VertexFormats.h"
+#include "WW3D2/WW3D.h"
+#include "Common/GlobalData.h"
 #include <stdlib.h>
 #include <math.h>
 #include "GameClient/W3DShaderManager.h"
@@ -45,7 +50,7 @@ void bfmeSetProjectionDepthBias(float bias);
 // FUNCTION: BFME2 0x00066534 size=7 name=?get@Rva00066534DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0006653B size=64 name=?rva0006653B@Rva0006653B@@QAEGHH@Z evidence=?:placeholder tier=A
 // The terrain queries in this file share the same clamped sample lookup.
-UnsignedShort WorldHeightMap::getClippedHeight(Int x, Int y)
+inline UnsignedShort WorldHeightMap::getClippedHeight(Int x, Int y)
 {
 	if (x < 0)
 		x = 0;
@@ -432,6 +437,139 @@ void BaseHeightMapRenderObjClass::loadRoadsAndBridges(W3DTerrainLogic *terrain, 
 // FUNCTION: BFME2 0x00067878 size=67 name=?rva00067878@BaseHeightMapRenderObjClass@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000678BB size=1491 name=?updateScorches@BaseHeightMapRenderObjClass@@QAEXXZ evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::updateScorches()
+{
+	if (m_scorchesInBuffer > 1) {
+		return;
+	}
+	if (m_numScorches == 0) {
+		return;
+	}
+	if (!m_indexScorch || !m_vertexScorch) {
+		return;
+	}
+	m_scorchesInBuffer = 0;
+	m_curNumScorchVertices = 0;
+	m_curNumScorchIndices = 0;
+
+	Real shadeR, shadeG, shadeB;
+	shadeR = TheWritableGlobalData->m_unk0x944[0] * TheWritableGlobalData->m_terrainDiffuse[0].red;
+	shadeG = TheWritableGlobalData->m_unk0x944[1] * TheWritableGlobalData->m_terrainDiffuse[0].green;
+	shadeB = TheWritableGlobalData->m_unk0x944[2] * TheWritableGlobalData->m_terrainDiffuse[0].blue;
+	shadeR = shadeR * 0.5f + TheWritableGlobalData->m_terrainAmbient[0].red;
+	shadeG = shadeG * 0.5f + TheWritableGlobalData->m_terrainAmbient[0].green;
+	shadeB = shadeB * 0.5f + TheWritableGlobalData->m_terrainAmbient[0].blue;
+	Real scale = 1.0f;
+	if (ShaderOverbrightEnabled) scale = 2.0f;
+	shadeR = scale * shadeR;
+	if (shadeR > 1.0f) shadeR = 1.0f;
+	shadeG = scale * shadeG;
+	if (shadeG > 1.0f) shadeG = 1.0f;
+	shadeB = scale * shadeB;
+	if (shadeB > 1.0f) shadeB = 1.0f;
+	shadeR *= 255.0f;
+	shadeG *= 255.0f;
+	shadeB *= 255.0f;
+	Int diffuse = static_cast<Int>(shadeR);
+	diffuse |= 0xffffff00;
+	diffuse <<= 8;
+	diffuse |= static_cast<Int>(shadeG);
+	diffuse <<= 8;
+	diffuse |= static_cast<Int>(shadeB);
+
+	Int borderSize = m_map->getBorderSize();
+	IndexBufferClass::WriteLockClass lockIdxBuffer(m_indexScorch, 0);
+	UnsignedShort *indexCursor = lockIdxBuffer.Get_Index_Array();
+	VertexBufferClass::WriteLockClass lockVtxBuffer(m_vertexScorch, 0);
+	VertexFormatXYZDUV1 *vertexCursor = lockVtxBuffer.Get_Formatted_XYZDUV1_Array();
+
+	Int scorchIndex;
+	for (scorchIndex = m_numScorches - 1; scorchIndex >= 0; scorchIndex--) {
+		UnsignedByte flag = m_scorches[scorchIndex].rendered;
+		if (flag) {
+			continue;
+		}
+		m_scorchesInBuffer++;
+		Int type = m_scorches[scorchIndex].scorchType;
+		if (type < 0 || type >= 9) {
+			type = 0;
+		}
+		Real uOffset = (type % 3) * (1.0f / 3);
+		Real vOffset = (type / 3) * (1.0f / 3);
+		Real radius = m_scorches[scorchIndex].radius;
+		Vector3 scorchPosition = m_scorches[scorchIndex].location;
+		Int minX = Float_To_Long(floorf((scorchPosition.X - radius) * (1.0f / MAP_XY_FACTOR)));
+		minX--;
+		Int minY = Float_To_Long(floorf((scorchPosition.Y - radius) * (1.0f / MAP_XY_FACTOR)));
+		minY--;
+		if (minX < -borderSize) minX = -borderSize;
+		if (minY < -borderSize) minY = -borderSize;
+		Int maxX = Float_To_Long(ceilf((scorchPosition.X + radius) * (1.0f / MAP_XY_FACTOR)));
+		maxX++;
+		Int maxY = Float_To_Long(ceilf((scorchPosition.Y + radius) * (1.0f / MAP_XY_FACTOR)));
+		maxY++;
+		if (maxX > m_map->getXExtent() - borderSize) {
+			Int extent = m_map->getXExtent();
+			maxX = extent - borderSize;
+		}
+		if (maxY > m_map->getYExtent() - borderSize) {
+			Int extent = m_map->getYExtent();
+			maxY = extent - borderSize;
+		}
+
+		Int firstScorchVertex = m_curNumScorchVertices;
+		Real width = (maxX - minX - 1) * MAP_XY_FACTOR;
+		Real height = (maxY - minY - 1) * MAP_XY_FACTOR;
+		Real worldLeft = minX * MAP_XY_FACTOR;
+		Real worldTop = minY * MAP_XY_FACTOR;
+		Int verticesPerRow = maxX - minX;
+		Int columnIndex, j;
+		for (j = minY; j < maxY; j++) {
+			Real Y = j * MAP_XY_FACTOR;
+			for (columnIndex = minX; columnIndex < maxX; columnIndex++) {
+				if (m_curNumScorchVertices >= 8194) {
+					m_curNumScorchVertices = firstScorchVertex;
+					return;
+				}
+				Real X = columnIndex * MAP_XY_FACTOR;
+				vertexCursor->diffuse = diffuse;
+				vertexCursor->u1 = (X - worldLeft) / width * (1.0f / 3) + uOffset;
+				vertexCursor->v1 = (Y - worldTop) / height * (1.0f / 3) + vOffset;
+				vertexCursor->x = X;
+				vertexCursor->y = Y;
+				vertexCursor->z = m_map->getClippedHeight(columnIndex + borderSize, j + borderSize) * 0.0390625f + 1.0f;
+				vertexCursor++;
+				m_curNumScorchVertices++;
+			}
+		}
+
+		for (j = 0; j < maxY - minY - 1; j++) {
+			Int mapRow = j + minY + borderSize;
+			for (columnIndex = 0; columnIndex < maxX - minX - 1; columnIndex++) {
+				if (m_curNumScorchIndices + 6 > 49164) return;
+				Int mapColumn = columnIndex + minX + borderSize;
+				Bool flipForBlend = m_map->getFlipState(mapColumn, mapRow);
+				if (flipForBlend) {
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1 + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + verticesPerRow;
+				}
+				else {
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1 + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1 + verticesPerRow;
+				}
+				m_curNumScorchIndices += 6;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00067E8E size=21 name=?rva00067E8E@Rva000664F4@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -666,6 +804,21 @@ void CastResultStruct::Reset(void)
 }
 
 // FUNCTION: BFME2 0x00068E76 size=242 name=?Init@AABoxClass@@QAEXPAVVector3@@H@Z evidence=N:ledger tier=A
+void AABoxClass::Init(Vector3 *points, int num)
+{
+	Vector3 min = points[0];
+	Vector3 max = points[0];
+	for (int i = 1; i < num; ++i) {
+		if (min.X > points[i].X) min.X = points[i].X;
+		if (min.Y > points[i].Y) min.Y = points[i].Y;
+		if (min.Z > points[i].Z) min.Z = points[i].Z;
+		if (max.X < points[i].X) max.X = points[i].X;
+		if (max.Y < points[i].Y) max.Y = points[i].Y;
+		if (max.Z < points[i].Z) max.Z = points[i].Z;
+	}
+	Center = (max + min) * 0.5f;
+	Extent = (max - min) * 0.5f;
+}
 
 // FUNCTION: BFME2 0x00068F68 size=126 name=?Init@AABoxClass@@QAEXABVMinMaxAABoxClass@@@Z evidence=N:ledger tier=A
 

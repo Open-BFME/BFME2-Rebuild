@@ -32,6 +32,7 @@ public:
 		Extent = extent;
 	}
 
+	void Init(Vector3 *points, int num);
 	void Init(const MinMaxAABoxClass &minmaxbox);
 	void Init_Min_Max(const Vector3 &min, const Vector3 &max);	// 0x0007E561
 	void Init_Random(float min_center, float max_center, float min_extent, float max_extent);	// 0x00719730
