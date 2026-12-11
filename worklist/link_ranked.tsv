@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=957627be47 left_out_written=127
+# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=33f6fc9df0 left_out_written=129
 referrers	state	rva	file	symbol	first_referrer	body_check
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
 26	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -669,12 +669,10 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x002A71BC	src/unk/G002A71B1.cpp	?Init@Command@@QAEXH_N@Z	src/Code/GameEngine/Source/Common/RTS/Player.cpp	none-found
 1	owned:MISSING	0x002A8306	src/Code/GameEngine/Source/Common/RTS/PlayerList.cpp	?rva002A8306@PlayerList@@QAEX_N@Z	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	none-found
 1	owned:MISSING	0x002A9ED9	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?rva002A9ED9@Player@@QAE_NPBVSpecialPowerTemplate@@@Z	src/Code/GameEngine/Source/Common/RTS/SpecialPower.cpp	none-found
-1	owned:MISSING	0x002AA497	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?Rva002AA497Compare@@YAHPBVObject@@0@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
 1	owned:MISSING	0x002AA559	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?onStructureCreated@Player@@QAEXPAVObject@@0@Z	src/unk/G004B37CA.cpp	none-found
 1	owned:MISSING	0x002AA5E1	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?addSkillPointsForDamage@Player@@QAE_NPAVObject@@PBV2@M@Z	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
 1	owned:MISSING	0x002AA756	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?rva002AA756@Player@@QAEXH@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
 1	owned:MISSING	0x002AB44A	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?killPlayer@Player@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
-1	owned:MISSING	0x002ABCF0	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?rva002ABCF0@Player@@QAEHEPAH@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
 1	owned:MISSING	0x002ABD93	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?setObjectsEnabled@Player@@QAEXABVAsciiString@@_N@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
 1	owned:MISSING	0x002ACD09	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?rva002ACD09@Player@@QAEXPAXH@Z	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/CostModifierUpgrade.cpp	none-found
 1	owned:MISSING	0x002ACECC	src/Code/GameEngine/Source/Common/RTS/Player.cpp	?removePhantomStructureID@Player@@QAEXW4ObjectID@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DozerAIUpdate.cpp	none-found

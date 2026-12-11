@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T22:32:08Z revision=957627be47c22ae69ed410611c7e430071b692f6
+# measured_utc=2026-12-11T22:56:21Z revision=33f6fc9df0658fb41f3a5f1d5ca37daf2777521e
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -51,7 +51,7 @@ include/Common/AudioEventRTS.h	69	internalXfer	parameter
 include/Common/BfmeTargetCW.h	15	bfmeDoCW	parameter
 include/Common/BitFlags.h	82	test	parameter
 include/Common/BitFlags11.h	53	test	parameter
-include/Common/BuildAssistant.h	132	countInProduction	parameter
+include/Common/BuildAssistant.h	151	countInProduction	parameter
 include/Common/Command.h	67	AddUpgradableCommandPointsToBonus	parameter
 include/Common/DataChunk.h	132	parse	parameter
 include/Common/DataChunk.h	137	registerParser	parameter
@@ -228,6 +228,7 @@ include/GameClient/W3DFloorDraw.h	24	vslot10	return
 include/GameClient/W3DGameClient.h	16	rva0004C45D	return
 include/GameClient/W3DHordeModelDraw.h	26	setModelState	parameter
 include/GameClient/W3DProjectedShadowManager.h	30	forwardIf	parameter
+include/GameClient/W3DProjectedShadowManager.h	49	create	parameter
 include/GameClient/W3DQuadrupedDraw.h	19	vslot47	parameter
 include/GameClient/W3DScriptedModelDraw.h	71	vslot09	return
 include/GameClient/W3DScriptedModelDraw.h	72	vslot10	return
