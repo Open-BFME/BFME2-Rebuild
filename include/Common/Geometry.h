@@ -16,6 +16,7 @@
 
 class INI;
 class Coord3D;
+struct Region3D;
 
 // Zero Hour's GeometryType: the shape of one geometry record (retail's GeometryInfo::set takes it as W4GeometryType).
 enum GeometryType
@@ -48,6 +49,8 @@ public:
 
 	// The footprint radius around the owner's center, offset included (calcBoundingStuff calls it per shape).
 	Real rva0087ED00() const;
+	// The radius of the sphere around the owner's center that holds the shape, offset included.
+	Real getBoundingSphereRadius() const;
 
 	// Zero Hour's GeometryInfo::getMaxHeightBelowPosition, per shape (0x006BD8A0 inlines it into its loop).
 	Real getMaxHeightBelowPosition() const
@@ -141,12 +144,10 @@ public:
 	// back() through a second load of end, which compiles to retail's bytes only with a real vector.
 	_STL::vector<GeometryShape> m_shapes;
 	_STL::vector<GeometryRecord> m_records;				// 0x38 (begin +0x38, end +0x3C, capacity end +0x40)
-	Real m_unk0x44;										// 0x44 .. 0x58 cleared by the constructor, except 0x4C which takes half the height
-	Real m_unk0x48;
-	Real m_unk0x4C;
-	Real m_unk0x50;
-	Real m_unk0x54;
-	Real m_unk0x58;
+	// Both points are cleared by the constructor, except the first one's z, which takes half the height. The height
+	// parser copies whole points: it sets the innermost point and raises the first one to it when that sits lower.
+	Coord3DBase m_unk0x44;
+	Coord3DBase m_innermostContactPoint;				// getBestContactPoint's trace prints it under this name
 
 	// Role names; applyCrushingDamage 0x004A5EAC, beginStructureTopple 0x004A5C8C. Retail copies each into
 	// a stack temporary before the sin/cos call, which the inline accessor reproduces.
@@ -158,6 +159,8 @@ protected:
 	virtual void xfer(Xfer *xfer);					// slot 3
 
 private:
+	// The box around the enabled shapes relative to the owner's position (calcBoundingStuff takes its middle and extents).
+	void getLocalBounds(Region3D *bounds);
 	// 0x006BE700 (map ?calcBoundingStuff@GeometryInfo@@AAEXXZ): recomputes +0x10 .. +0x28 from the shapes.
 	void calcBoundingStuff();
 };
