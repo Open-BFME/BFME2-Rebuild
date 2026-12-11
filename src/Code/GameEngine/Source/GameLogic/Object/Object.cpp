@@ -2397,8 +2397,24 @@ void Object::checkDisabledStatus()
 }
 
 // FUNCTION: BFME2 0x002903C3 size=44 name=?rva002903C3@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva002903C3()
+{
+	if (m_42c > 0 && TheGameLogic->getFrame() > m_42c)
+	{
+		setStatus(OBJECT_STATUS_IGNORE_AI_COMMAND, false);
+		m_42c = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x002903EF size=44 name=?rva002903EF@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva002903EF()
+{
+	if (m_430 > 0 && TheGameLogic->getFrame() > m_430)
+	{
+		setStatus(OBJECT_STATUS_NO_COLLISIONS, false);
+		m_430 = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x0029041B size=123 name=?rva0029041B@Object@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
 
