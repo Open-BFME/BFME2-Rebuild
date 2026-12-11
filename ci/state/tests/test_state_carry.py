@@ -58,8 +58,14 @@ class AutoSeedMigrationTest(unittest.TestCase):
         self.assertEqual(pair[1], state_delta.SEED_YAML_FIX_MIGRATION[0])
         pair2 = state_delta.SEED_YAML_FIX_MIGRATION
         self.assertIn(pair2, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair2[1], state_delta.SEED_PARALLEL_8_MIGRATION[0])
+        pair3 = state_delta.SEED_PARALLEL_8_MIGRATION
+        self.assertIn(pair3, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair3[1], state_delta.HYDRATION_240S_MIGRATION[0])
+        pair4 = state_delta.HYDRATION_240S_MIGRATION
+        self.assertIn(pair4, state_delta.STATE_FLOW_MIGRATIONS)
         text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_bytes()
-        self.assertEqual(hashlib.sha256(text).hexdigest(), pair2[1])
+        self.assertEqual(hashlib.sha256(text).hexdigest(), pair4[1])
 
 
 class ArtifactFirstLookupTest(unittest.TestCase):
