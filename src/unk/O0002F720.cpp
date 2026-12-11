@@ -23,25 +23,25 @@ extern char g_registryBlockDir[];
 // FUNCTION: BFME2 0x0002F720 size=288 name=?Rva0002F720@@YAXPBD0@Z evidence=?:placeholder tier=B hypothesis:name:invented
 void SetRegistryValue(const char *key, const char *value)
 {
-	if (stricmp(key, "SkuName") == 0)
+	if (_strcmpi(key, "SkuName") == 0)
 		g_SkuNameValue = value;
-	else if (stricmp(key, "GameName") == 0)
+	else if (_strcmpi(key, "GameName") == 0)
 		g_GameNameValue = value;
-	else if (stricmp(key, "GameRegPath") == 0)
+	else if (_strcmpi(key, "GameRegPath") == 0)
 		g_GameRegPathValue = value;
-	else if (stricmp(key, "InstallerRegPath") == 0)
+	else if (_strcmpi(key, "InstallerRegPath") == 0)
 		g_InstallerRegPathValue = value;
-	else if (stricmp(key, "OnlineServer") == 0)
+	else if (_strcmpi(key, "OnlineServer") == 0)
 		g_OnlineServerValue = value;
-	else if (stricmp(key, "UserDataLeafName") == 0)
+	else if (_strcmpi(key, "UserDataLeafName") == 0)
 		g_UserDataLeafNameValue = value;
-	else if (stricmp(key, "G1") == 0)
+	else if (_strcmpi(key, "G1") == 0)
 		g_G1Value = value;
-	else if (stricmp(key, "G2") == 0)
+	else if (_strcmpi(key, "G2") == 0)
 		g_G2Value = value;
-	else if (stricmp(key, "G3") == 0)
+	else if (_strcmpi(key, "G3") == 0)
 		g_G3Value = value;
-	else if (stricmp(key, "G4") == 0)
+	else if (_strcmpi(key, "G4") == 0)
 		g_G4Value = value;
 }
 
