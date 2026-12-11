@@ -96,5 +96,10 @@ void FakePathfindPortalBehaviour::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x00461C1F size=406 name=?rva00461C1F@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 
 // FUNCTION: BFME2 0x00461DB5 size=18 name=?rva00461DB5@FakePathfindPortalBehaviour@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-encloses-unk-file
+void FakePathfindPortalBehaviour::rva00461DB5()
+{
+	if (!m_unk0x31 && !m_unk0x30)
+		rva00461C1F();
+}
 
 // FUNCTION: BFME2 0x00461DC7 size=118 name=?update@FakePathfindPortalBehaviour@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
