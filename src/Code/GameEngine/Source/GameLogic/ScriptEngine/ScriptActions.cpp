@@ -4787,6 +4787,27 @@ void ScriptActions::doAffectObjectPanelFlagsTeam(const AsciiString& teamName, co
 // FUNCTION: BFME2 0x003C5F1B size=337 name=?rva003C5F1B@ScriptActions@@IAEXPAVScriptAction@@PAVParameter@@11_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C606C size=124 name=?rva003C606C@ScriptActions@@IAEXPAVParameter@@_N@Z evidence=?:placeholder tier=A
+void ScriptActions::rva003C606C(Parameter *playerParameter, Bool allowBuilding)
+{
+	Int mask = TheScriptEngine->rva00357475(playerParameter->getString(), NULL);
+	if (!mask)
+		return;
+	Player *player = ThePlayerList->getPlayerFromMask(mask);
+	if (!player)
+		return;
+	if (allowBuilding)
+	{
+		player->rva002ABA9B();
+		return;
+	}
+	ThingTemplate *tmpl = TheThingFactory->firstTemplate();
+	player->rva002ABA9B();
+	for (; tmpl; tmpl = tmpl->friend_getNextTemplate())
+	{
+		if (tmpl->isKindOf(KINDOF_STRUCTURE) && tmpl->m_side == player->getSide())
+			player->forbidToBuild(tmpl);
+	}
+}
 
 // FUNCTION: BFME2 0x003C60E8 size=169 name=?doUnitStandGround@ScriptActions@@IAEXPAVParameter@@0@Z evidence=N:ledger tier=A
 void ScriptActions::doUnitStandGround(Parameter *unit, Parameter *standGround)
