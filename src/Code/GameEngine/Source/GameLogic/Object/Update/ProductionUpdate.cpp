@@ -24,6 +24,11 @@
 #include "GameLogic/Module/ExitInterface.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
+#include "Common/UpgradeInstance.h"
+#include "Common/BuildAssistant.h"
+#include "Common/UnitRevivalTracker.h"
+#include "GameLogic/Module/CastleBehavior.h"
+#include "GameLogic/Module/CastleMemberBehavior.h"
 
 // The model-condition bits of each exit door's opening, closing and waiting-open states (retail .rdata
 // 0x00C51304, 0x00C51314, 0x00C51324 in this object, four words each: DOOR_1..4; Zero Hour's file statics of
@@ -32,6 +37,8 @@ static const UnsignedInt theOpeningFlags[4] = { 0x15, 0x19, 0x1D, 0x21 };
 static const UnsignedInt theClosingFlags[4] = { 0x16, 0x1A, 0x1E, 0x22 };
 static const UnsignedInt theWaitingOpenFlags[4] = { 0x17, 0x1B, 0x1F, 0x23 };
 static const UnsignedInt activelyConstructing = 73;
+
+extern KindOfMaskType KINDOFMASK_NONE;
 
 // FUNCTION: BFME2 0x0049CB82 size=4 name=?get@Rva0049CB82LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -422,8 +429,60 @@ void ProductionUpdate::setHoldDoorOpen(ExitDoorType exitDoor, Bool holdIt)
 // FUNCTION: BFME2 0x0049D67F size=308 name=?rva0049D67F@Rva0049D67F@@QAE_NPBDPA_N1@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0049D7B3 size=124 name=??0ProductionModifierEntry@@QAE@XZ evidence=N:ledger tier=A
+ProductionModifierEntry::ProductionModifierEntry()
+{
+	m_filter.initFromStorages(KINDOFMASK_NONE, KINDOFMASK_NONE);
+	m_unk0x08 = 1.0f;
+	m_unk0x0C = 1.0f;
+	m_unk0x10 = false;
+	m_unk0x11 = false;
+}
 
 // FUNCTION: BFME2 0x0049D867 size=315 name=?queueUpgrade@ProductionUpdate@@UAE_NPBVUpgradeTemplate@@@Z evidence=N:ledger tier=A
+Bool ProductionUpdate::queueUpgrade(const UpgradeTemplate *upgrade)
+{
+	if (upgrade == NULL)
+		return false;
+
+	Player *player = getObject()->getControllingPlayer();
+
+	if (upgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER &&
+		TheUpgradeCenter->canAffordUpgrade(player, upgrade, getObject(), false) == false)
+		return false;
+	else if (upgrade->getUpgradeType() == UPGRADE_TYPE_OBJECT &&
+		(getObject()->hasUpgrade(upgrade) == true || getObject()->affectedByUpgrade(upgrade) == false))
+		return false;
+
+	// An upgrade is queued once here, and a player upgrade once anywhere.
+	if (isUpgradeInQueue(upgrade) == true)
+		return false;
+
+	if (upgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER &&
+		(player->rva002AB87D(upgrade) || player->hasUpgradeInProduction(upgrade)))
+		return false;
+
+	if (m_productionCount >= getProductionUpdateModuleData()->m_maxQueueEntries)
+		return false;
+
+	ProductionEntry *production = new ProductionEntry;
+	production->m_unk0x10 = 0;
+	production->m_unk0x04 = 2;
+	production->m_unk0x0C = upgrade;
+	production->m_buttonImage = upgrade->getButtonImage();
+
+	production->m_unk0x28 = upgrade->calcCostToBuild(player, (UnsignedInt)m_object);
+	player->getMoney()->withdraw(production->m_unk0x28, player->getScoreKeeper(), true);
+
+	// A castle member that stores upgrade prices remembers what this one cost.
+	Object *obj = getObject();
+	Module *module = CastleBehavior::rva000395708(obj);
+	if (module && static_cast<CastleMemberBehavior *>(module)->getCastleMemberBehaviorModuleData()->m_storeUpgradePrice)
+		obj->m_paidBuildCost = (Real)production->m_unk0x28;
+
+	addToProductionQueue(production);
+	player->addUpgrade(upgrade, UPGRADE_STATUS_IN_PRODUCTION, 0);
+	return true;
+}
 
 // FUNCTION: BFME2 0x0049D9A2 size=146 name=?cancelUpgrade@ProductionUpdate@@UAEXPBVUpgradeTemplate@@@Z evidence=N:ledger tier=A
 void ProductionUpdate::cancelUpgrade(const UpgradeTemplate *upgrade)
@@ -452,6 +511,94 @@ void ProductionUpdate::cancelUpgrade(const UpgradeTemplate *upgrade)
 }
 
 // FUNCTION: BFME2 0x0049DA34 size=540 name=?queueCreateUnit@ProductionUpdate@@UAE_NPBVThingTemplate@@HW4ProductionID@@H_NABVAsciiString@@2@Z evidence=N:ledger tier=A
+Bool ProductionUpdate::queueCreateUnit(const ThingTemplate *unitType, Int revivalIndex, ProductionID productionID, Int slot,
+	Bool five, const AsciiString &name, Bool flag)
+{
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
+	Bool revival = revivalIndex != -1;
+	if (revival)
+		unitType = NULL;
+
+	if (TheBuildAssistant->canMakeUnit(getObject(), unitType, revivalIndex) != CANMAKE_OK)
+		return false;
+
+	if (m_productionCount >= getProductionUpdateModuleData()->m_maxQueueEntries)
+		return false;
+
+	UnsignedInt cost = 0;
+	Player *player = getObject()->getControllingPlayer();
+	if (revival)
+		cost = player->m_unitRevivalTracker.getDiscountedCostToBuild(revivalIndex, getObject());
+	else if (!(unitType->m_kindof.m_bits[KINDOF_BUILD_FOR_FREE >> 5] & (1u << (KINDOF_BUILD_FOR_FREE & 31))))
+	{
+		Object *producer = getObject();
+		cost = unitType->calcCostToBuild(player, (Int)producer, -1);
+	}
+
+	Money *money = player->getMoney();
+	Int count = five ? 5 : 1;
+	Bool first = true;
+	while (count)
+	{
+		if (m_productionCount >= getProductionUpdateModuleData()->m_maxQueueEntries)
+			break;
+
+		money->withdraw(cost, player->getScoreKeeper(), true);
+		player->getScoreKeeper()->addScoredAmount(unitType, cost);
+
+		ProductionEntry *production = new ProductionEntry;
+
+		if (first)
+		{
+			production->m_unk0x10 = productionID;
+			first = false;
+		}
+		else
+		{
+			production->m_unk0x10 = requestUniqueUnitID();
+		}
+		production->m_unk0x24 = 0;
+		production->m_unk0x20 = 1;
+		if (!revival)
+		{
+			for (_STL::vector<QuantityModifier>::const_iterator it = data->m_quantityModifiers.begin(); it != data->m_quantityModifiers.end(); ++it)
+			{
+				const ThingTemplate *productionTemplate = TheThingFactory->findTemplate(it->m_templateName);
+				if (productionTemplate && productionTemplate->isEquivalentTo(unitType))
+				{
+					production->m_unk0x20 = it->m_quantity;
+					break;
+				}
+			}
+			production->m_unk0x04 = 1;
+			production->m_unk0x08 = unitType;
+			production->m_buttonImage = const_cast<ThingTemplate *>(unitType)->getButtonImage();
+		}
+		else
+		{
+			production->m_unk0x04 = 3;
+			if (!player->m_unitRevivalTracker.productionSystemQueueCreateUnit(revivalIndex, production->m_unk0x10, &production->m_buttonImage))
+			{
+				::delete production;
+				return false;
+			}
+			production->m_unk0x08 = static_cast<const ThingTemplate *>(player->m_unitRevivalTracker.getEntryThingTemplate(revivalIndex));
+		}
+
+		production->m_unk0x2C = -1;
+		production->m_unk0x30 = slot;
+		production->m_unk0x28 = cost;
+		production->m_name = name;
+		production->m_unk0x44 = flag;
+		addToProductionQueue(production);
+
+		--count;
+		if (money->countMoney() < cost)
+			break;
+	}
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x0049DC50 size=187 name=?rva0049DC50@Rva0049DC50@@QAEXH@Z evidence=?:placeholder tier=A
 void ProductionUpdate::pslot10(Int id)
