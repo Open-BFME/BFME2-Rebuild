@@ -302,7 +302,7 @@ void rva002D7AE0(int x, int y, int status)
 	if (TheDisplay)
 		TheDisplay->slot76(x, y, status);
 	if (TheRadar)
-		TheRadar->setShroudLevel(x, y, status);
+		TheRadar->setShroudLevel(x, y, static_cast<CellShroudStatus>(status));
 }
 
 // FUNCTION: BFME2 0x002D7B18 size=56 name=?rva002D7B18@@YAXHHH@Z evidence=?:placeholder tier=A
@@ -474,7 +474,7 @@ void Radar::rva002D7E68(void *terrainArg)
             radar.y = y;
             Coord3D world;
             radarToWorld(&radar, &world);
-            int z = (int)terrain->getGroundHeight(world.x, world.y, 0);
+            int z = terrain->getGroundHeight(world.x, world.y, 0);
             Real waterZ;
             if (terrain->isUnderwater(world.x, world.y, &waterZ, 0, 0)) {
                 m_waterAverageZ += z;
@@ -667,7 +667,7 @@ void Radar::internalCreateEvent(const Coord3D *world, RadarEventType type, Real 
 	m_events[m_nextFreeRadarEvent].m_type = type;
 	m_events[m_nextFreeRadarEvent].m_active = true;
 	m_events[m_nextFreeRadarEvent].m_createFrame = TheGameClient->getFrame();
-	m_events[m_nextFreeRadarEvent].m_dieFrame = (UnsignedInt)((Real)TheGameClient->getFrame() + (Real)BfmeClientFramesPerSecond * secondsToLive);
+	m_events[m_nextFreeRadarEvent].m_dieFrame = (UnsignedInt)(TheGameClient->getFrame() + (Real)BfmeClientFramesPerSecond * secondsToLive);
 	m_events[m_nextFreeRadarEvent].m_fadeFrame = (UnsignedInt)((Real)m_events[m_nextFreeRadarEvent].m_dieFrame - (Real)BfmeClientFramesPerSecond * s_radarEventFadeSeconds);
 	m_events[m_nextFreeRadarEvent].m_color1 = *color1;
 	m_events[m_nextFreeRadarEvent].m_color2 = *color2;

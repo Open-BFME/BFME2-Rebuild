@@ -29,11 +29,15 @@ public:
 	UnsignedByte getShroudLevel(Int x, Int y);
 	void fillShroudData(UnsignedByte level);
 	Int getObjectShroudStatus() const { return m_objectShroudStatus; }
+	Real getCellWidth() const { return m_cellWidth; }		// world-space width (x) of each shroud cell
+	Real getCellHeight() const { return m_cellHeight; }	// world-space height (y) of each shroud cell
 
 protected:
 	Int m_numCellsX;							// +0x00
 	Int m_numCellsY;							// +0x04
-	Byte m_unk08[0x10];							// +0x08
+	Byte m_unk08[8];							// +0x08
+	Real m_cellWidth;							// +0x10 init 0x00072B72 stores its worldCellSizeX here
+	Real m_cellHeight;							// +0x14 and worldCellSizeY here
 	UnsignedShort *m_finalFogData;				// +0x18
 	Byte m_unk1C[0x1C];							// +0x1C
 	UnsignedByte *m_currentFogData;				// +0x38
