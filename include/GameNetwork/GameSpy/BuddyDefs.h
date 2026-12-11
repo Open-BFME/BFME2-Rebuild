@@ -46,6 +46,7 @@ struct BuddyInviteGameInfo
 	AsciiString rva004160BE() const;
 	void LocationFromString(const AsciiString &location);
 	void reset();										// 0x00516F3F: the ints back to -1, both strings emptied
+	void set(UnsignedInt ip, UnsignedInt port, const AsciiString &password, const AsciiString &host, UnsignedInt rules);	// Stores the five invite fields
 	BuddyInviteGameInfo &operator=(const BuddyInviteGameInfo &other);	// 0x00516F63
 };
 // SIZE 0x18
