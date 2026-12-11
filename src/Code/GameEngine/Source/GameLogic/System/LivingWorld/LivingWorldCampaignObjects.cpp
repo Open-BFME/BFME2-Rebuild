@@ -44,6 +44,10 @@ void parseSpawnArmy(INI *ini, void *, void *store, const void *)
 	ini->initFromINI(store, s_spawnArmyFieldParse);
 }
 // FUNCTION: BFME2 0x004E12D7 size=24 name=?Rva004E12D7Parse@@YAXPAX0@Z evidence=?:placeholder tier=A
+void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID)
+{
+	xfer->XferEnum("LivingWorldSpawnArmyID", spawnArmyID, sizeof(*spawnArmyID));
+}
 
 // FUNCTION: BFME2 0x004E12EF size=19 name=?rva004E12EF@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
