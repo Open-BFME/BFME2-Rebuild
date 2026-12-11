@@ -54,6 +54,7 @@ public:
 	static bool Collide(const AABoxClass &box, const Vector3 &move, const TriClass &tri, CastResultStruct *result);	// 0x00726790
 	static bool Intersection_Test(const AABoxClass &box, const TriClass &tri);	// 0x00725330
 	static bool Intersection_Test(const OBBoxClass &box, const TriClass &tri);	// 0x007221D0 (MeshGeometryClass::intersect_obbox_brute_force 0x0016CD30)
+	static bool Intersection_Test(const OBBoxClass &box0, const OBBoxClass &box1);
 
 	static OverlapType Overlap_Test(const AABoxClass &box, const Vector3 &point);			// 0x0071AB30
 	static OverlapType Overlap_Test(const AABoxClass &box, const AABoxClass &box2);			// 0x0071ABB0
