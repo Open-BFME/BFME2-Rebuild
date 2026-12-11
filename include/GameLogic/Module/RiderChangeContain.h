@@ -115,6 +115,7 @@ public:
 	virtual Bool containSlot09() { return true; }
 	virtual NameKeyType getModuleNameKey() const;
 	virtual Object *containSlot10();
+	virtual void onContaining(Object *obj, Bool wasSelected);
 	virtual const char *GetSnapshotName() const;
 	virtual const Object *friend_getRider() const;
 	const char *name() const;						// (non-virtual, the literal)

@@ -162,7 +162,9 @@ public:
 	AITNGuardMachine *getGuardMachine() { return (AITNGuardMachine *)getMachine(); }
 
 protected:
+	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName() const;	// 0x00545EAC
+	virtual void xfer(Xfer *xfer);
 	TunnelNetworkExitConditions m_exitConditions;	// +0x20
 	AIAttackState *m_attackState;				// +0x28
 };
