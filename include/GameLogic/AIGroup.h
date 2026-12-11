@@ -91,6 +91,7 @@ public:
 	Bool removeAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CFA4
 	AIGroup();											// 0x0036E4C7
 	void groupChangeStance(Int stance);				// 0x0036E269: every member's StancesBehavior::changeStance 0x0045F084
+	Int rva0036E346();
 	void clearGroundPath();							// 0x0036CE87: deletes the ground path and resets the cached path state (the destructor runs it)
 
 	// Group wrappers: each sends one command to every member's AI command interface (retail
