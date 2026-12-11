@@ -172,7 +172,9 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "??0Rva002E73D4@@QAE@HHH@Z"
+        "??0Rva002E73D4@@QAE@HHH@Z",
+        "??0ViewAttackBlockedStruct@@QAE@PBVObject@@0PAVPathfindCell@@@Z",
+        "??0ViewAttackBlockedStruct@@QAE@PBVObject@@0PBVPathfindCell@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
