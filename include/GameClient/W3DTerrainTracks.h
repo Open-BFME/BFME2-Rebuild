@@ -32,9 +32,9 @@ public:
 	DX8VertexBufferClass *m_vertexBuffer;
 	DX8IndexBufferClass *m_indexBuffer;
 	VertexMaterialClass *m_vertexMaterialClass;
+	Int m_unk0x0C;
 	TerrainTracksRenderObjClass *m_usedModules;
 	TerrainTracksRenderObjClass *m_freeModules;
-	Int m_unk0x14;
 	Int m_unk0x18;
 	Int m_edgesToFlush;
 	Int m_maxTankTrackOpaqueEdges;
@@ -44,7 +44,7 @@ public:
 extern TerrainTracksRenderObjClassSystem *TheTerrainTracksRenderObjClassSystem;
 
 typedef char TerrainTracksSystemSize[(sizeof(TerrainTracksRenderObjClassSystem) == 0x28) ? 1 : -1];
-typedef char TerrainTracksSystemUsedOffset[(offsetof(TerrainTracksRenderObjClassSystem, m_usedModules) == 0x0C) ? 1 : -1];
+typedef char TerrainTracksSystemUsedOffset[(offsetof(TerrainTracksRenderObjClassSystem, m_usedModules) == 0x10) ? 1 : -1];
 typedef char TerrainTracksSystemEdgesOffset[(offsetof(TerrainTracksRenderObjClassSystem, m_edgesToFlush) == 0x1C) ? 1 : -1];
 typedef char TerrainTracksSystemFadeOffset[(offsetof(TerrainTracksRenderObjClassSystem, m_maxTankTrackFadeDelay) == 0x24) ? 1 : -1];
 
