@@ -124,6 +124,7 @@ public:
   void doEnableScoring(Bool);	// 0x003BB700
   void doSetClientViewLimitFlag0(Bool);	// 0x003BCFD4
   void doSetClientViewLimitFlag1(Bool);	// 0x003BD01F
+  void rva003BD2A6(Bool on);
 public:
   void doEnableAudioEvent(const AsciiString &);	// 0x003BC4D1
   void doDisableAudioEvent(const AsciiString &);	// 0x003BC4E8
