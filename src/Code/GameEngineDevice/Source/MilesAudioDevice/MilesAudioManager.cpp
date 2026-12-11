@@ -970,6 +970,11 @@ unsigned int MilesAudioManager::getProviderIndex(const AsciiString &providerName
 // FUNCTION: BFME2 0x0005A812 size=246 name=?putPlayingMusicOnStack@MilesAudioManager@@QAEXHH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0005A908 size=34 name=?moveUpMusicSystems@MilesAudioManager@@QAEXHHH@Z evidence=N:ledger tier=A
+void MilesAudioManager::moveUpMusicSystems(int musicSystem, int viewType, int transition)
+{
+	putPlayingMusicOnStack(viewType, transition);
+	m_activeMusicSystem[viewType] = musicSystem;
+}
 
 // FUNCTION: BFME2 0x0005A9F8 size=122 name=?rva0005A9F8@MilesAudioManager@@QAEMPAXHH@Z evidence=?:placeholder tier=A
 
@@ -978,6 +983,11 @@ unsigned int MilesAudioManager::getProviderIndex(const AsciiString &providerName
 // FUNCTION: BFME2 0x0005AADD size=388 name=?playAndStoreStream@MilesAudioManager@@QAEXAAVPlayingAudioRef@@PBURva0010FFA2Packet@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0005AC61 size=31 name=?rva0005AC61@MilesAudioManager@@QAEXHHH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::rva0005AC61(int viewType, int musicSystem, int transition)
+{
+	if (musicSystem > m_activeMusicSystem[viewType])
+		moveUpMusicSystems(musicSystem, viewType, transition);
+}
 
 // FUNCTION: BFME2 0x0005AC80 size=291 name=?newOwnedAudioEventInfo@MilesAudioManager@@UAE?AURva0010F149Handle@@ABVAsciiString@@H@Z evidence=N:ledger tier=A
 

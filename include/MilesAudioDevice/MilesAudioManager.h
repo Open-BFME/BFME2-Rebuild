@@ -37,6 +37,9 @@ public:
 	const char *name() const;
 	void setMaxAmbientStreams();
 	unsigned int getProviderIndex(const AsciiString &providerName) const;
+	void putPlayingMusicOnStack(int viewType, int transition);
+	void moveUpMusicSystems(int musicSystem, int viewType, int transition);
+	void rva0005AC61(int viewType, int musicSystem, int transition);
 	// AudioManager virtual overrides
 	virtual void reset();
 	virtual int getViewFocus() const;
