@@ -7,15 +7,24 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "WWMath/FloatToLong.h"
 #include "Common/GlobalData.h"
 #include "GameClient/WorldHeightMap.h"
 #include "Common/TerrainType.h"
+#include "Common/TerrainTypeCollection.h"
 #include "Common/DataChunk.h"
+#include "Common/File.h"
+#include "Common/FileSystem.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/GDIFileStream.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "WW3D2/WW3D.h"
 #include "Common/Dict.h"
 #include "Common/StaticNameKey.h"
+
+#define TERRAIN_TGA_DIR_PATH "Art/Terrain/"
 
 // Three colour triples the GlobalLighting chunk saves after the overbright flag
 // (the fourth word of each entry is not saved).
@@ -466,6 +475,17 @@ void WriteGlobalLighting_Rva000AD112(DataChunkOutput &chunkWriter)
 // FUNCTION: BFME2 0x000ADC41 size=64 name=?rva000ADC41@Rva000AD9AB@@QAEXHHE@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000ADC93 size=80 name=?rva000ADC93@WorldHeightMap@@QAEHHH_N@Z evidence=?:placeholder tier=A
+// Zero Hour's getTextureClass: a cell's texture class, or -1 off the map or (unless baseClass) on a blended cell.
+Int WorldHeightMap::rva000ADC93(Int xIndex, Int yIndex, Bool baseClass)
+{
+	Int ndx = m_width * yIndex + xIndex;
+	if (ndx >= 0 && ndx < m_dataSize) {
+		Int textureNdx = m_tileNdxes[ndx];
+		if (baseClass || (m_blendTileNdxes[ndx] == 0 && m_extraBlendTileNdxes[ndx] == 0))
+			return rva000AC4C6(textureNdx);
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x000ADCE3 size=235 name=?rva000ADCE3@Rva000AD9AB@@QAEXHH@Z evidence=?:placeholder tier=A
 
@@ -526,10 +546,57 @@ Bool Gen_0074BB30::bfmeBitA(Int xIndex, Int yIndex) const
 // FUNCTION: BFME2 0x000AE234 size=65 name=?rva000AE234@Rva000AE234@@QAEDHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AE275 size=265 name=?ParseEnvironmentDataChunk@WorldHeightMap@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:K
+bool WorldHeightMap::ParseEnvironmentDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	Real transparentWaterDepth = TheTerrainRenderObject->getTransparentWaterDepth();
+	Real minWaterOpacity = TheTerrainRenderObject->getMinWaterOpacity();
+	Bool flag = false;
+	if (info->m_version >= 3) {
+		transparentWaterDepth = file.readReal();
+		minWaterOpacity = file.readReal();
+	}
+	TheTerrainRenderObject->setTransparentWaterDepth(transparentWaterDepth);
+	TheTerrainRenderObject->setMinWaterOpacity(minWaterOpacity);
+	if (info->m_version >= 2)
+		flag = file.readByte() != 0;
+	AsciiString textureName = file.readAsciiString();
+	TheTerrainRenderObject->rva0006ABE7(textureName, flag);
+	textureName = file.readAsciiString();
+	TheTerrainRenderObject->rva0006ACBD(textureName);
+	return true;
+}
 
 // FUNCTION: BFME2 0x000AE37E size=205 name=?rva000AE37E@WorldHeightMap@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
+// True unless the cell's cliff mapping uses a tile of the same texture class as the cell's own tile.
+Bool WorldHeightMap::rva000AE37E(Int xIndex, Int yIndex)
+{
+	Bool tilesMatch = false;
+	Int ndx = (m_drawOriginY + yIndex) * m_width + m_drawOriginX + xIndex;
+	if (ndx >= 0 && ndx < m_dataSize) {
+		TCliffInfo info = m_cliffInfo[m_cliffInfoNdxes[ndx]];
+		Int ndx1 = m_tileNdxes[ndx] >> 2;
+		Int ndx2 = info.tileIndex >> 2;
+		Int i;
+		for (i = 0; i < m_numTextureClasses; i++) {
+			if (ndx1 >= m_textureClasses[i].m_firstTile && ndx1 < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles) {
+				tilesMatch = ndx2 >= m_textureClasses[i].m_firstTile && ndx2 < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles;
+				break;
+			}
+		}
+	}
+	return !tilesMatch;
+}
 
 // FUNCTION: BFME2 0x000AE44B size=69 name=?rva000AE44B@WorldHeightMap@@QAEXHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+// Copy out a drawn cell's cliff mapping record.
+void WorldHeightMap::rva000AE44B(Int xIndex, Int yIndex, TCliffInfo *info)
+{
+	Int ndx = (m_drawOriginY + yIndex) * m_width + m_drawOriginX + xIndex;
+	if (ndx < 0 || ndx >= m_dataSize)
+		return;
+	Int cliffNdx = m_cliffInfoNdxes[ndx];
+	*info = m_cliffInfo[cliffNdx];
+}
 
 // FUNCTION: BFME2 0x000AE490 size=541 name=?getUVForTileIndex@Rva000AE490@@QAE_NHFQAM0_N@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -538,6 +605,16 @@ Bool Gen_0074BB30::bfmeBitA(Int xIndex, Int yIndex) const
 // FUNCTION: BFME2 0x000AE84A size=319 name=?rva000AE84A@Rva000AE84A@@QAEXHHPAEH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AEBC7 size=56 name=?walk@BfmeGridWM@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+// Zero Hour's initCliffFlagsFromHeights: derive every cell's cliff flag from its corner heights.
+void WorldHeightMap::walk()
+{
+	Int xIndex, yIndex;
+	for (xIndex = 0; xIndex < m_width - 1; xIndex++) {
+		for (yIndex = 0; yIndex < m_height - 1; yIndex++) {
+			setCellCliffFlagFromHeights(xIndex, yIndex);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000AEC4E size=224 name=?getTerrainNameAt@WorldHeightMap@@QAE?AVAsciiString@@MM@Z evidence=N:ledger tier=B hypothesis:K
 AsciiString WorldHeightMap::getTerrainNameAt(Real x, Real y)
@@ -588,6 +665,38 @@ AsciiString TerrainType::getNrmTexture() const
 // FUNCTION: BFME2 0x000AF841 size=214 name=?rva000AF841@Rva000ABD19@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AF917 size=379 name=?readTexClass@WorldHeightMap@@IAEXPAUTXTextureClass@@PAPAVTileData@@@Z evidence=N:ledger tier=B hypothesis:K
+void WorldHeightMap::readTexClass(TXTextureClass *texClass, TileData **tileData)
+{
+	File *normalFile = NULL;
+	TerrainType *terrain = TheTerrainTypes->findTerrain(texClass->m_name);
+	if (!terrain) return;
+	char texturePath[_MAX_PATH];
+	sprintf(texturePath, "%s%s", TERRAIN_TGA_DIR_PATH, terrain->getTexture().str());
+	File *theFile = TheFileSystem->openFile(texturePath, File::READ | File::BINARY);
+	if (TheWritableGlobalData->m_unk0x49[0]) {
+		sprintf(texturePath, "%s%s", TERRAIN_TGA_DIR_PATH, terrain->getNrmTexture().str());
+		normalFile = TheFileSystem->openFile(texturePath, File::READ | File::BINARY);
+	}
+	if (theFile != NULL) {
+		GDIFileStream theStream(theFile), normalStream(normalFile);
+		Int numTiles = WorldHeightMap::countTiles(&theStream);
+		theFile->seek(0, File::START);
+		if (numTiles >= texClass->m_numTiles) {
+			numTiles = texClass->m_numTiles;
+			Int width;
+			for (width = 16; width >= 1; width--) {
+				if (numTiles >= width * width) {
+					numTiles = width * width;
+					break;
+				}
+			}
+			WorldHeightMap::readTiles(&theStream, normalFile ? &normalStream : NULL, tileData + texClass->m_firstTile, width);
+		}
+		theFile->close();
+	}
+	if (normalFile)
+		normalFile->close();
+}
 
 // FUNCTION: BFME2 0x000AFA92 size=68 name=?rva000AFA92@Rva000AFA92@@QAE_NHHHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
