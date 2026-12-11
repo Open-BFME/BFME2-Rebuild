@@ -26,6 +26,7 @@ class PolygonTrigger;
 class Team;
 class Waypoint;
 class SequentialScript;
+class UpgradeTemplate;
 enum WeaponLockType;
 enum SpecialPowerType;
 class Rva003427DD;	// the map's spelling of the DamageInfo record aiGoProne takes (AICommandInterface.h)
@@ -81,6 +82,7 @@ public:
 	Bool rva0036E357();						// 0x0036E357 (the map's name): walks the members' AIs; groupFollowWaypointPathInFormation and 0x003724B8 call it before forming up
 	void createFormation(Int cmdSource, Int mode);	// 0x005494A0 (map ?createFormation@AIGroup@@QAEXHH@Z, 1997 B)
 	void setWeaponSetFlag(WeaponSetType wst);	// 0x0036DE17
+	void queueUpgrade(const UpgradeTemplate *upgrade);
 	void rva0036E2E2(Bool waiting);	// 0x0036E2E2 (the map's name): setWaiting on the script tracker of every member that has an AI
 	void setSequentialScriptOnMembers(SequentialScript *script, Int flag);	// 0x0036E2A7 (public: runs setCurScript(script, true, flag) on the script tracker of every member whose object has an AI update)
 	void setSpecialModelConditionOnMembers(ModelConditionFlagType flag, UnsignedInt frames);	// 0x0036DC1D: every member's Object::setSpecialModelConditionState
