@@ -12,6 +12,7 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/AIUpdate.h"
 Real normalizeAngle(Real angle);
+Xfer *XferPathfindLayerEnum(Xfer *xfer, Int *layer);
 
 // FUNCTION: BFME2 0x004DD619 size=30 name=?Rva004DD619Footprint@@YAPAVXfer@@PAV1@PAH@Z evidence=?:placeholder tier=A
 Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
@@ -23,6 +24,12 @@ Xfer *XferPathfinderFootprintAngle(Xfer *xfer, Int *value)
 // FUNCTION: BFME2 0x004DD637 size=33 name=?rva004DD637@PathfinderPosGoalManager@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004DD658 size=90 name=?rva004DD658@PathfinderPosGoalManager@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+void PathfinderPosGoalManager::rva004DD658(Xfer *xfer)
+{
+	xfer->Version1();
+	xfer = XferPathfindLayerEnum(XferPathfinderFootprintAngle(&(*xfer == m_slot04.m_cell), &m_slot04.m_angle), &m_slot04.m_layer);
+	XferPathfindLayerEnum(XferPathfinderFootprintAngle(&(*xfer == m_slot1C.m_cell), &m_slot1C.m_angle), &m_slot1C.m_layer);
+}
 
 // FUNCTION: BFME2 0x004DD6CF size=83 name=?Rva004DD6CFGet@@YAHM@Z evidence=?:placeholder tier=A
 Int GetFootprintDirection(Real angle)
@@ -52,7 +59,7 @@ Real GetFootprintAngle(Int direction)
 // FUNCTION: BFME2 0x004DD843 size=10 name=?rva004DD843@PathfinderPosGoalManager@@QAEMXZ evidence=?:placeholder tier=A
 Real PathfinderPosGoalManager::rva004DD843()
 {
-	return GetFootprintAngle(m_slot1C.m_unk0x04[1]);
+	return GetFootprintAngle(m_slot1C.m_angle);
 }
 
 // FUNCTION: BFME2 0x004DD84D size=57 name=?rva004DD84D@PathfinderPosGoalManager@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
@@ -72,7 +79,7 @@ Real PathfinderPosGoalManager::rva004DD843()
 // FUNCTION: BFME2 0x004DDD6E size=18 name=?rva004DDD6E@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
 void PathfinderPosGoalManager::rva004DDD6E()
 {
-	if (m_slot1C.m_key != -0xA2C2A)
+	if (m_slot1C.m_cell.x != -0xA2C2A)
 	{
 		RemoveObjPtr(&m_slot1C);
 	}
@@ -81,7 +88,7 @@ void PathfinderPosGoalManager::rva004DDD6E()
 // FUNCTION: BFME2 0x004DDD80 size=18 name=?rva004DDD80@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
 void PathfinderPosGoalManager::rva004DDD80()
 {
-	if (m_slot34.m_key != -0xA2C2A)
+	if (m_slot34.m_cell.x != -0xA2C2A)
 	{
 		RemoveObjPtr(&m_slot34);
 	}
@@ -90,7 +97,7 @@ void PathfinderPosGoalManager::rva004DDD80()
 // FUNCTION: BFME2 0x004DDD92 size=18 name=?rva004DDD92@PathfinderPosGoalManager@@QAEXXZ evidence=?:placeholder tier=A
 void PathfinderPosGoalManager::rva004DDD92()
 {
-	if (m_slot04.m_key != -0xA2C2A)
+	if (m_slot04.m_cell.x != -0xA2C2A)
 	{
 		RemoveObjPtr(&m_slot04);
 	}
@@ -112,12 +119,12 @@ void PathfinderPosGoalManager::rva004DDD92()
 // second list 0 while the AI moves on the ground and 2 otherwise.
 void PathfinderPosGoalManager::LoadPostProcess()
 {
-	if (m_slot04.m_key != -0xA2C2A)
+	if (m_slot04.m_cell.x != -0xA2C2A)
 	{
 		m_slot04.m_state = m_object->isKindOf(KINDOF_HORDE) ? 4 : 3;
 		AddObjPtr(&m_slot04);
 	}
-	if (m_slot1C.m_key != -0xA2C2A)
+	if (m_slot1C.m_cell.x != -0xA2C2A)
 	{
 		m_slot1C.m_state = m_object->getAI()->isDoingGroundMovement() ? 0 : 2;
 		AddObjPtr(&m_slot1C);
@@ -129,5 +136,5 @@ void PathfinderPosGoalManager::LoadPostProcess()
 // FUNCTION: BFME2 0x004DE511 size=27 name=?rva004DE511@PathfinderPosGoalManager@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 void PathfinderPosGoalManager::rva004DE511(Int a, Int b)
 {
-	SetGoal(a, GetFootprintAngle(m_slot1C.m_unk0x04[1]), b);
+	SetGoal(a, GetFootprintAngle(m_slot1C.m_angle), b);
 }
