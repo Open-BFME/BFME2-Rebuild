@@ -7,6 +7,13 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/RefundDie.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/Module/RefundDieModuleData.h"
+#include "GameLogic/Object.h"
+#include "Common/Player.h"
+#include "GameClient/GameText.h"
+#include "GameClient/InGameUI.h"
+#include "WWMath/FloatToLong.h"
+#include <math.h>
 // FUNCTION: BFME2 0x004851FE size=25 name=??1RefundDie@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 RefundDie::~RefundDie()
 {
@@ -33,3 +40,36 @@ RefundDie::RefundDie(Thing *thing, const ModuleData *moduleData) :
 
 
 // FUNCTION: BFME2 0x004852A8 size=368 name=?onDie@RefundDie@@UAEXPBVDamageInfo@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void RefundDie::onDie(const DamageInfo *damageInfo)
+{
+	if (!isDieApplicable(damageInfo))
+		return;
+	Object *object = getObject();
+	if (!object || object->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION) || object->testStatus(OBJECT_STATUS_SOLD))
+		return;
+	const ModuleData *moduleData = getModuleData();
+	const RefundDieModuleData *data = static_cast<const RefundDieModuleData *>(moduleData);
+	if (!data)
+		return;
+	Player *player = object->getControllingPlayer();
+	if (!player)
+		return;
+	if (data->m_upgradeRequired && !player->rva002AB87D(data->m_upgradeRequired))
+		return;
+	if (data->m_buildingRequired.isValid() && !player->rva002AB2D9((BfmeTab1026 *)&data->m_buildingRequired, false))
+		return;
+	double cost = object->m_paidBuildCost;
+	Real factor = data->m_refundPercent;
+	Int refund = Float_To_Long(ceil(cost * (double)factor));
+	if (refund)
+	{
+		player->getMoney()->deposit(refund, player->getScoreKeeper(), true);
+		UnicodeString text;
+		text.format(TheGameText->fetchPtr("GUI:AddCash", 0), refund);
+		Coord3D pos;
+		pos.x = object->getPosition()->x;
+		pos.y = object->getPosition()->y;
+		pos.z = object->getPosition()->z + 10.0f;
+		TheInGameUI->addFloatingText(text, &pos, 0xffffff00);
+	}
+}

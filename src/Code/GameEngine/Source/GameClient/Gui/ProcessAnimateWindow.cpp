@@ -34,7 +34,7 @@ void ProcessAnimateWindowSlideFromRight::initReverseAnimateWindow(AnimateWindow 
 	Coord2D vel = animWin->getVel();
 	vel.x *= -1.0f;
 	vel.y *= -1.0f;
-	animWin->setVel(vel);
+	animWin->m_vel = Coord2D(vel);
 	animWin->setFinished(false);
 }
 
@@ -96,7 +96,7 @@ bool ProcessAnimateWindowSlideFromRight::reverseAnimateWindow(AnimateWindow *ani
 	// Slide back toward the start position, speeding up once past the
 	// slow-down distance from the end.
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D startPos = animWin->getStartPos();
+	ICoord2D startPos = animWin->m_startPos;
 	Coord2D vel = animWin->getVel();
 	curPos.x += (Int)vel.x;
 	if (curPos.x > startPos.x)
@@ -108,7 +108,7 @@ bool ProcessAnimateWindowSlideFromRight::reverseAnimateWindow(AnimateWindow *ani
 	win->winSetPosition(curPos.x, curPos.y);
 	animWin->setCurPos(curPos);
 
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	Real speed;
 	if (curPos.x - endPos.x <= m_slowDownThreshold)
 		speed = vel.x * m_speedUpRatio;
@@ -119,7 +119,7 @@ bool ProcessAnimateWindowSlideFromRight::reverseAnimateWindow(AnimateWindow *ani
 	Coord2D newVel;
 	newVel.x = speed;
 	newVel.y = vel.y;
-	animWin->setVel(newVel);
+	animWin->m_vel = Coord2D(newVel);
 	return false;
 }
 
@@ -194,7 +194,7 @@ Bool ProcessAnimateWindowSlideFromLeft::updateAnimateWindow( AnimateWindow *anim
 	Int endX;
 	{
 		// The end position's lifetime closes before getVel fills the same stack home.
-		ICoord2D endPos = animWin->getEndPos();
+		ICoord2D endPos = animWin->m_endPos;
 		endX = endPos.x;
 	}
 	{
@@ -220,7 +220,7 @@ Bool ProcessAnimateWindowSlideFromLeft::updateAnimateWindow( AnimateWindow *anim
 		Coord2D slowedVel;
 		slowedVel.x = velX;
 		slowedVel.y = vel.y;
-		animWin->setVel(slowedVel);
+		animWin->m_vel = Coord2D(slowedVel);
 	}
 	return FALSE;
 }
@@ -244,7 +244,7 @@ Bool ProcessAnimateWindowSlideFromLeft::reverseAnimateWindow( AnimateWindow *ani
 		return TRUE;
 	}
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D startPos = animWin->getStartPos();
+	ICoord2D startPos = animWin->m_startPos;
 	Coord2D vel = animWin->getVel();
 	curPos.x += (Int)vel.x;
 	if(curPos.x < startPos.x)
@@ -256,7 +256,7 @@ Bool ProcessAnimateWindowSlideFromLeft::reverseAnimateWindow( AnimateWindow *ani
 	win->winSetPosition(curPos.x, curPos.y);
 	animWin->setCurPos(curPos);
 
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	Real slowedX;
 	if( endPos.x - curPos.x <= m_slowDownThreshold )
 		slowedX = (curPos.x ? (vel.x * m_speedUpRatio) : (vel.x * m_speedUpRatio));
@@ -267,7 +267,7 @@ Bool ProcessAnimateWindowSlideFromLeft::reverseAnimateWindow( AnimateWindow *ani
 	Coord2D slowedVel;
 	slowedVel.x = slowedX;
 	slowedVel.y = vel.y;
-	animWin->setVel(slowedVel);
+	animWin->m_vel = Coord2D(slowedVel);
 	return FALSE;
 }
 
@@ -399,7 +399,7 @@ Bool ProcessAnimateWindowSlideFromBottom::updateAnimateWindow( AnimateWindow *an
 	}
 
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	Coord2D vel = animWin->getVel();
 	curPos.y += (Int)vel.y;
 
@@ -425,7 +425,7 @@ Bool ProcessAnimateWindowSlideFromBottom::updateAnimateWindow( AnimateWindow *an
     Coord2D slowedVel;
     slowedVel.x = vel.x;
     slowedVel.y = slowedY;
-    animWin->setVel(slowedVel);
+    animWin->m_vel = Coord2D(slowedVel);
     return FALSE;
 }
 
@@ -447,7 +447,7 @@ bool ProcessAnimateWindowSlideFromBottom::reverseAnimateWindow(AnimateWindow *an
 
 	// Slide back down to the start position.
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D startPos = animWin->getStartPos();
+	ICoord2D startPos = animWin->m_startPos;
 	Coord2D vel = animWin->getVel();
 	curPos.y += (Int)vel.y;
 	if (curPos.y > startPos.y)
@@ -460,14 +460,14 @@ bool ProcessAnimateWindowSlideFromBottom::reverseAnimateWindow(AnimateWindow *an
 	win->winSetPosition(curPos.x, curPos.y);
 	animWin->setCurPos(curPos);
 
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	if (curPos.y - endPos.y <= m_slowDownThreshold)
 		vel.y *= m_speedUpRatio;
 	else
 		vel.y = -m_maxVel.y;
 	if (vel.y > -m_maxVel.y)
 		vel.y = -m_maxVel.y;
-	animWin->setVel(vel);
+	animWin->m_vel = Coord2D(vel);
 	return false;
 }
 
@@ -568,9 +568,9 @@ Bool ProcessAnimateWindowSlideFromBottomTimed::updateAnimateWindow( AnimateWindo
 		return TRUE;
 	}
 
-	ICoord2D startPos = animWin->getStartPos();
+	ICoord2D startPos = animWin->m_startPos;
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 
 	UnsignedInt now = timeGetTime();
 	UnsignedInt startTime = animWin->getStartTime();
@@ -609,7 +609,7 @@ void ProcessAnimateWindowSpiral::initReverseAnimateWindow(AnimateWindow *animWin
 	Coord2D vel = animWin->getVel();
 	vel.x = 0;
 	vel.y = 0;
-	animWin->setVel(vel);
+	animWin->m_vel = Coord2D(vel);
 }
 
 // FUNCTION: BFME2 0x005C5C31 size=258 name=?initAnimateWindow@ProcessAnimateWindowSpiral@@UAEXPAVAnimateWindow@@@Z evidence=N:ledger
@@ -677,7 +677,7 @@ Bool ProcessAnimateWindowSpiral::updateAnimateWindow( AnimateWindow *animWin )
 	}
 
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	Coord2D vel = animWin->getVel();
 
 	curPos.x = (vel.y * cos(vel.x)) + endPos.x;
@@ -701,7 +701,7 @@ Bool ProcessAnimateWindowSpiral::updateAnimateWindow( AnimateWindow *animWin )
 	}
 	win->winSetPosition(curPos.x, curPos.y);
 	animWin->setCurPos(curPos);
-	animWin->setVel(vel);
+	animWin->m_vel = Coord2D(vel);
 	return FALSE;
 }
 
@@ -729,7 +729,7 @@ Bool ProcessAnimateWindowSpiral::reverseAnimateWindow( AnimateWindow *animWin )
 	}
 
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	Coord2D vel = animWin->getVel();
 	
 	curPos.x = (vel.y * cos(vel.x)) + endPos.x; 
@@ -751,7 +751,7 @@ Bool ProcessAnimateWindowSpiral::reverseAnimateWindow( AnimateWindow *animWin )
 	}
 	win->winSetPosition(curPos.x, curPos.y);
 	animWin->setCurPos(curPos);
-	animWin->setVel(vel);
+	animWin->m_vel = Coord2D(vel);
 	return FALSE;
 }
 
@@ -778,7 +778,7 @@ void ProcessAnimateWindowSlideFromTopFast::initReverseAnimateWindow(AnimateWindo
 	Coord2D vel = animWin->getVel();
 	vel.x *= -1.0f;
 	vel.y *= -1.0f;
-	animWin->setVel(vel);
+	animWin->m_vel = Coord2D(vel);
 }
 
 // FUNCTION: BFME2 0x005C602A size=220 name=?initAnimateWindow@ProcessAnimateWindowSlideFromTopFast@@UAEXPAVAnimateWindow@@@Z evidence=N:ledger
@@ -844,7 +844,7 @@ Bool ProcessAnimateWindowSlideFromTop::updateAnimateWindow( AnimateWindow *animW
 	Int endY;
 	{
 		// The end position's lifetime closes before getVel fills the same stack home.
-		ICoord2D endPos = animWin->getEndPos();
+		ICoord2D endPos = animWin->m_endPos;
 		endY = endPos.y;
 	}
 	{
@@ -871,7 +871,7 @@ Bool ProcessAnimateWindowSlideFromTop::updateAnimateWindow( AnimateWindow *animW
 		Coord2D slowedVel;
 		slowedVel.x = vel.x;
 		slowedVel.y = velY;
-		animWin->setVel(slowedVel);
+		animWin->m_vel = Coord2D(slowedVel);
 	}
 	return FALSE;
 }
@@ -895,7 +895,7 @@ Bool ProcessAnimateWindowSlideFromTopFast::reverseAnimateWindow( AnimateWindow *
 		return TRUE;
 	}
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D startPos = animWin->getStartPos();
+	ICoord2D startPos = animWin->m_startPos;
 	Coord2D vel = animWin->getVel();
 	curPos.y += (Int)vel.y;
 	if(curPos.y < startPos.y)
@@ -907,7 +907,7 @@ Bool ProcessAnimateWindowSlideFromTopFast::reverseAnimateWindow( AnimateWindow *
 	win->winSetPosition(curPos.x, curPos.y);
 	animWin->setCurPos(curPos);
 
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	Real slowedY;
 	if( endPos.y - curPos.y <= m_slowDownThreshold )
 		slowedY = (curPos.y ? (vel.y * m_speedUpRatio) : (vel.y * m_speedUpRatio));
@@ -918,7 +918,7 @@ Bool ProcessAnimateWindowSlideFromTopFast::reverseAnimateWindow( AnimateWindow *
 	Coord2D slowedVel;
 	slowedVel.x = vel.x;
 	slowedVel.y = slowedY;
-	animWin->setVel(slowedVel);
+	animWin->m_vel = Coord2D(slowedVel);
 	return FALSE;
 }
 
@@ -948,7 +948,7 @@ void ProcessAnimateWindowSlideFromRightFast::initReverseAnimateWindow(AnimateWin
 		Coord2D vel = animWin->getVel();
 		vel.x *= -1;
 		vel.y *= -1;
-		animWin->setVel( vel );
+		animWin->m_vel = Coord2D(vel);
 	}
 	animWin->setFinished( false );
 	GameWindow * win = animWin->getGameWindow();
@@ -958,13 +958,13 @@ void ProcessAnimateWindowSlideFromRightFast::initReverseAnimateWindow(AnimateWin
 	tempPos.y = pos.y;
 	animWin->setCurPos(tempPos);
 
-	tempPos = animWin->getEndPos();
+	tempPos = animWin->m_endPos;
 	tempPos.y = pos.y;
-	animWin->setEndPos(tempPos);
+	animWin->m_endPos = tempPos;
 
-	tempPos = animWin->getStartPos();
+	tempPos = animWin->m_startPos;
 	tempPos.y = pos.y;
-	animWin->setStartPos(tempPos);
+	animWin->m_startPos = tempPos;
 }
 
 // FUNCTION: BFME2 0x005C63CD size=241 name=?initAnimateWindow@ProcessAnimateWindowSlideFromRightFast@@UAEXPAVAnimateWindow@@@Z evidence=N:ledger
@@ -1035,7 +1035,7 @@ Bool ProcessAnimateWindowSlideFromRight::updateAnimateWindow( AnimateWindow *ani
 	}
 
 	ICoord2D curPos = animWin->getCurPos();
-	ICoord2D endPos = animWin->getEndPos();
+	ICoord2D endPos = animWin->m_endPos;
 	Coord2D vel = animWin->getVel();
 	curPos.x += (Int)vel.x;
 
@@ -1062,7 +1062,7 @@ Bool ProcessAnimateWindowSlideFromRight::updateAnimateWindow( AnimateWindow *ani
 	Coord2D slowedVel;
 	slowedVel.x = slowedX;
 	slowedVel.y = vel.y;
-	animWin->setVel(slowedVel);
+	animWin->m_vel = Coord2D(slowedVel);
 	return FALSE;
 }
 

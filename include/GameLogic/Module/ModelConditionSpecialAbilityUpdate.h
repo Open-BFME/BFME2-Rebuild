@@ -32,6 +32,7 @@ public:
 	ModelConditionSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void startUnpacking();
+	virtual void triggerAbilityEffect();
 
 protected:
 	virtual void onExit(bool, bool);

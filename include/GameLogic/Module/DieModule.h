@@ -36,7 +36,7 @@ public:
 
 	virtual DieModuleInterface *getDie() { return this; }				// 0x002533D3
 
-	const DieModuleData *getDieModuleData() const { return (const DieModuleData *)getModuleData(); }
+	const DieModuleData *getDieModuleData() const { return static_cast<const DieModuleData *>(m_moduleData); }
 
 protected:
 	// Out of line in retail (0x0085CEA7, DieModule::isDieApplicable): whether the damage counts for this die module.

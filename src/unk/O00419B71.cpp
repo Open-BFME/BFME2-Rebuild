@@ -4,6 +4,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/GameDebugCommands.h"
+#include "debug/Debug.h"
+#include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
+#include <string.h>
+#include <stdlib.h>
+
 // FUNCTION: BFME2 0x00419AB8 size=176 name=?vfunc_0x04@Rva00419BFA_Cmd@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-neighbour-pointers-mixed
+bool GameDebugCommands::Execute(Debug &debug, const char *command,
+    CommandMode mode, unsigned int count, const char *const *args)
+{
+    if (strcmp(command, "help") == 0) {
+        if (mode != DebugCmdInterface::Normal)
+            return true;
+        if (count == 0)
+            debug << "game group help:\n  die\n";
+        else if (strcmp(args[0], "die") == 0)
+            debug << "die\n\nQuits to desktop NOW!\n";
+        else
+            return false;
+    } else if (strcmp(command, "die") == 0) {
+        TheGameEngine->setQuitting(true);
+    } else if (strcmp(command, "fastgameplay") == 0 && count > 0) {
+        TheWritableGlobalData->m_unk0x1100 = atoi(args[0]) != 0;
+    } else {
+        return false;
+    }
+    return true;
+}
 // FUNCTION: BFME2 0x00419B8D size=7 name=?apply@Rva000419B8DDwordImmSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

@@ -84,6 +84,8 @@ protected:
 	Impl *m_impl;
 };
 
+void Rva005EC135Delete(StrategicVeterancy::Data **slot);
+
 // The units the window lists; the Apt image bindings follow them.
 class StrategicVeterancy::Data
 {

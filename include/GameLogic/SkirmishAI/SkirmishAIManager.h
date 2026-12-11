@@ -39,6 +39,9 @@ struct AIPlayerObjectList
     unsigned int m_unk0x00;
     _STL::vector<ObjectID> m_objectIDs;
 
+    unsigned char m_unclassifiedLists[136];
+    _STL::vector<ObjectID> m_dozerObjectIDs;
+
     // Out of line in retail: the folded vector size and begin-field accessors.
     UnsignedInt size() const;
     ObjectID *const *begin() const;
@@ -96,7 +99,9 @@ public:
     float m_tacticTeamMoveDistance;
     // AITactic::isTeamIdle counts a team idle once its record has waited this many seconds of logic frames.
     float m_tacticTeamIdleSeconds;
-    unsigned char m_unk0x878[0x90];
+    unsigned char m_unk0x878[0xC];
+    float m_enemyDozerTargetRadius;
+    unsigned char m_unk0x888[0x80];
     _STL::map<Int, AIStatCollector *> m_statCollectors;
     _STL::vector<AIGameTeam *> m_gameTeams;
     // Side name key to the unit each side's AI uses as its dozer.
