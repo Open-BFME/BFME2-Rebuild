@@ -23,6 +23,7 @@ class Pathfinder;
 class Vector3;
 class Bridge;
 class Xfer;
+struct RGBColor;
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
@@ -106,6 +107,10 @@ public:
 	UnsignedInt m_tail;						// +0x804 where the next request goes
 };
 typedef char PathfindRequestRingSize[(sizeof(PathfindRequestRing) == 0x808) ? 1 : -1];
+
+// Zero Hour's debug icon hook (W3DDebugIcons.cpp; its AI files declare it where they use it). Retail's body is
+// empty and folded onto the shared one-byte return.
+void addIcon(const Coord3D *pos, Real width, Int numFramesDuration, RGBColor color);
 
 // Wall layers: 17..64 (0x002E6E8A; IsPointOnWall 0x002E940F treats any layer
 // above 16 as a wall and GetWallHeight 0x002EF68C calls this).
@@ -351,6 +356,7 @@ public:
 	Path *getDebugPath();	// (Zero Hour's name; folded): returns +0x58
 	const Coord3D *getDebugPathPosition();	// (Zero Hour's name; folded): the address of +0x4C
 	Bool IsPointOnRamp(const Coord3D *);	// 0x002e757d N:ledger
+	void rva002EFB3A();	// map placeholder name; Zero Hour's doDebugIcons
 	Bool rva002E9442(const Vector3 &from, const Vector3 &to, Vector3 *pos);	// map placeholder name; TerrainLogic::pickBridge falls back to it
 	PathfindLayerEnum rva002ED236(Object *obj, Coord3D pos);	// map placeholder name; TerrainLogic::getLayerForDestination asks it for a ground destination
 	void clip(Coord3D *, Coord3D *);	// 0x002e75a3 N:ledger

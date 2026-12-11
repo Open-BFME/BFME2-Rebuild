@@ -28,6 +28,8 @@
 #include "Common/GlobalData.h"
 #include "Common/CRCDebug.h"
 #include "GameLogic/DockingDesyncLog.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/Waypoint.h"
 
 extern Bool ClipLine2D(ICoord2D *p1, ICoord2D *p2, ICoord2D *c1, ICoord2D *c2, IRegion2D *clipRegion);
 
@@ -1560,6 +1562,193 @@ Bool Pathfinder::IsGroundPathPassable(const Coord3D *start, PathfindLayerEnum la
 // FUNCTION: BFME2 0x002EF908 size=562 name=?BuildGroundPath@Pathfinder@@QAEPAVPath@@PBVCoord3D@@PAVPathfindCell@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002EFB3A size=1423 name=?rva002EFB3A@Pathfinder@@QAEXXZ evidence=?:placeholder tier=A
+// Zero Hour's doDebugIcons: with DebugAI set to a cell or waypoint mode, shows the waypoints, or every ground cell's type
+// and state, as debug icons.
+void Pathfinder::rva002EFB3A()
+{
+	Int x, y;
+	PathfindCell *cell;
+	Int framesToShow = BfmeLogicFramesPerSecond * 3;
+	if (TheWritableGlobalData->m_debugAI != 3 && TheWritableGlobalData->m_debugAI != 2 &&
+		TheWritableGlobalData->m_debugAI != 7 && TheWritableGlobalData->m_debugAI != 5)
+		return;
+
+	RGBColor color;
+	color.red = color.green = color.blue = 0;
+	addIcon(NULL, 0, 0, color);	// clear
+	if (TheWritableGlobalData->m_debugAI == 7)
+	{
+		for (Waypoint *way = TheTerrainLogic->getFirstWaypoint(); way; way = way->m_next)
+		{
+			color.red = color.green = color.blue = 0;
+			if (way->get())
+				color.green = 1;
+			else if (way->m_unk0x44)
+				color.blue = 1;
+			else
+				color.red = 1;
+			addIcon(&way->m_location, 5.0f, BfmeLogicFramesPerSecond * 3, color);
+		}
+		return;
+	}
+
+	Coord3D topLeftCorner;
+	Bool showCells = TheWritableGlobalData->m_debugAI == 3 || TheWritableGlobalData->m_debugAI == 5;
+	Int i;
+	for (i = 0; i <= LAYER_LAST; i++)
+		m_layers[i].doDebugIcons();
+	for (x = 0; x < m_extent.hi.x; x++)
+	{
+		for (y = 0; y < m_extent.hi.y; y++)
+		{
+			topLeftCorner.x = (Real)x * 10.0f;
+			topLeftCorner.y = (Real)y * 10.0f;
+			color.red = color.green = color.blue = 0;
+			Bool empty = true;
+			cell = TheAI->pathfinder()->getCell(LAYER_GROUND, x, y);
+			if (cell)
+			{
+				switch (cell->getType())
+				{
+					case PathfindCell::CELL_CLIFF:
+						color.red = 1;
+						empty = false;
+						break;
+					case PathfindCell::CELL_IMPASSABLE:
+						color.blue = 1;
+						color.red = 1;
+						empty = false;
+						break;
+					case PathfindCell::CELL_BRIDGE_IMPASSABLE:
+						color.green = 1;
+						empty = false;
+						break;
+					case PathfindCell::CELL_WATER:
+						color.blue = 1;
+						color.green = 0.3f;
+						color.red = 0.3f;
+						empty = false;
+						break;
+					case PathfindCell::CELL_WATER_7:
+						color.blue = 0.8f;
+						empty = false;
+						if (cell->getFlag23())
+							color.green = 0.2f;
+						break;
+					case PathfindCell::CELL_WALL_EDGE:
+						color.blue = Rva002E7BB8Get();
+						color.red = Rva002E7BB8Get();
+						color.green = Rva002E7BB8Get();
+						empty = false;
+						break;
+					case PathfindCell::CELL_RUBBLE:
+						color.red = 1;
+						color.green = 0.5f;
+						empty = false;
+						break;
+					case PathfindCell::CELL_OBSTACLE:
+						color.green = 1;
+						color.red = 1;
+						empty = false;
+						break;
+					default:
+						if (cell->getPinched())
+						{
+							color.green = 0.7f;
+							color.blue = 0.7f;
+							empty = false;
+						}
+						if (cell->getLayer() == LAYER_RAMP)
+						{
+							color.blue = 0.5f;
+							empty = false;
+						}
+						else if (cell->getLayer() != LAYER_GROUND || cell->m_connectLayer == LAYER_RAMP)
+						{
+							color.blue = 0.7f;
+							color.red = 0.7f;
+							empty = false;
+						}
+						break;
+				}
+			}
+			if (empty && cell->getFlag18())
+			{
+				color.red = 0.3f;
+				empty = false;
+			}
+			Coord3D position;
+			position.x = topLeftCorner.x + 5.0f;
+			position.y = topLeftCorner.y + 5.0f;
+			position.z = 0;
+			if (cell->getLayer() != LAYER_GROUND)
+				position.z = GetWallHeight((PathfindLayerEnum)cell->m_layer, &position, NULL);
+			else
+				position.z = TheTerrainLogic->getGroundHeight(position.x, position.y);
+			if (showCells)
+			{
+				empty = true;
+				color.red = color.green = color.blue = 0;
+				if (cell->hasObjectsInList0())
+				{
+					empty = false;
+					color.red = 1;
+				}
+				if (cell->hasObjectsInList3())
+				{
+					empty = false;
+					color.green = 1;
+				}
+				if (cell->hasObjectsInList4())
+				{
+					empty = false;
+					color.blue = 1;
+				}
+				if (cell->rva0052DB4D(0))
+				{
+					empty = false;
+					color.red = 0;
+					color.blue = 1;
+					color.green = 1;
+				}
+				if (empty && cell->getFlag17())
+				{
+					empty = false;
+					color.red = color.green = color.blue = 0;
+				}
+			}
+			if (!empty)
+			{
+				addIcon(&position, 8.0f, framesToShow - 1, color);
+				if (cell->m_connectLayer != 0)
+				{
+					color.red = color.green = color.blue = 1;
+					addIcon(&position, 3.0f, framesToShow - 1, color);
+				}
+			}
+			if (cell->getFlag17())
+			{
+				color.red = color.green = color.blue = 0;
+				addIcon(&position, 3.0f, framesToShow - 1, color);
+			}
+			Int grade = cell->m_slopeGrade;
+			if (grade > 0)
+			{
+				color.red = (Real)grade * 0.5f;
+				color.blue = 0;
+				color.green = 0;
+				addIcon(&position, 1.5f, framesToShow - 1, color);
+			}
+			if (cell->getFlag21())
+			{
+				color.red = 0;
+				color.green = 0.5f;
+				color.blue = 0;
+				addIcon(&position, 10.0f, framesToShow - 1, color);
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002F00E9 size=1197 name=?CheckDestination@Pathfinder@@QAE_NPAVObject@@HHW4PathfindLayerEnum@@H_NPAH2@Z evidence=N:ledger tier=A
 

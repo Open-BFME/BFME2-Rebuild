@@ -98,7 +98,9 @@ public:
 	UnsignedInt getType() const { return m_type; }
 	UnsignedInt getLayer() const { return m_layer; }
 	Bool getPinched() const { return m_pinched; }
+	Bool getFlag17() const { return m_flag17; }
 	Bool getFlag18() const { return m_flag18; }
+	Bool getFlag21() const { return m_flag21; }
 	Bool getFlag22() const { return m_flag22; }
 	Bool getFlag23() const { return m_flag23; }
 	ObjectID getObstacleID() const { return m_info ? m_info->m_obstacleID : INVALID_ID; }
@@ -134,6 +136,7 @@ public:
 	static Int ReleaseClosedList(PathfindCellInfo *list);
 	void DoXfer(Xfer *xfer);								// 0x0052D84C
 	Int CalcCostToHierGoal(PathfindCell *goal);			// 0x0052DC3F (Zero Hour's costToHierGoal)
+	Bool rva0052DB4D(Int value);								// (map placeholder name) whether an object in the third list holds value at +0x74
 	void SetParentCell(PathfindCell *parent);				// the parent's info becomes the info's path parent
 
 	PathfindCellInfo *m_info;						// +0x00
