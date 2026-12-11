@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x004C7CAD":["MISSING",0,false],"0x004C7D68":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/unk/G004C7CAD.cpp","verified":false}
+{"error":false,"functions":{"0x004C7CAD":["MATCH",100,true],"0x004C7D68":["MATCH",100,true]},"gate_sha256":[],"schema":1,"tu":"src/unk/G004C7CAD.cpp","verified":false}

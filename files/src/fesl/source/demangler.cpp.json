@@ -1,1 +1,1 @@
-{"error":false,"functions":{"0x00664E10":["MISSING",0,false],"0x00664EC0":["MISSING",0,false],"0x00664FC0":["MISSING",0,false],"0x00664FF0":["MISSING",0,false],"0x00665050":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/fesl/source/demangler.cpp","verified":false}
+{"error":false,"functions":{"0x00664E10":["MISSING",0,false],"0x00664EC0":["MISSING",0,false],"0x00664FC0":["MATCH",100,true],"0x00664FF0":["MISSING",0,false],"0x00665050":["MISSING",0,false]},"gate_sha256":[],"schema":1,"tu":"src/fesl/source/demangler.cpp","verified":false}
