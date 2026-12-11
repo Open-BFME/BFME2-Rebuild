@@ -122,6 +122,13 @@ ArmySummaryEntry *ArmySummary::findEntry(Int id) const
 }
 
 // FUNCTION: BFME2 0x0040CBD7 size=55 name=?GetEntry@ArmySummary@@QAE?AUArmySummaryEntryRef@@H@Z evidence=N:ledger tier=A
+ArmySummaryEntryRef ArmySummary::GetEntry(Int id)
+{
+	Int index = find(id);
+	if (index < 0)
+		return ArmySummaryEntryRef();
+	return m_entries[index].entry;
+}
 
 // FUNCTION: BFME2 0x0040CC0E size=13 name=?get@Rva0040CC0EIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
 
@@ -248,6 +255,16 @@ Int ArmySummarySystem::GetArmyCurFramesToReinforceByID(Int id)
 
 
 // FUNCTION: BFME2 0x0040D3FF size=64 name=?GetArmyIDOfFirstWalkOnArmy@ArmySummarySystem@@QAEHXZ evidence=N:ledger tier=A
+Int ArmySummarySystem::GetArmyIDOfFirstWalkOnArmy()
+{
+	for (UnsignedInt i = 0; i < m_armyIDs.size(); ++i)
+	{
+		ArmySummary *summary = findArmySummary(m_armyIDs[i]);
+		if (summary && summary->m_unk0x14)
+			return summary->m_livingWorldArmyID;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0040D43F size=48 name=?rva0040D43F@ArmySummarySystem@@QAEXPAVRva003F468D@@@Z evidence=?:placeholder tier=A
 
