@@ -76,6 +76,7 @@ enum GameDifficulty;
 class TeamPrototype;
 class TeamRelationMap;
 class ThingTemplate;
+class ObjectFilter;
 class TunnelTracker;
 class Upgrade;
 class UpgradeTemplate;
@@ -130,6 +131,16 @@ public:
 
 // Zero Hour's PlayerTeamList, on the TeamPrototype * pool in BFME 2 (see m_playerTeamPrototypes).
 typedef _STL::list<TeamPrototype *, FreelistAllocator<TeamPrototype *> > PlayerTeamList;
+
+// One entry of the player's production cost modifier list: the object that granted it, the filter
+// it applies to and the per-count changes.
+struct ProductionCostModifier
+{
+	ObjectFilter *m_filter;			// +0x00
+	_STL::vector<Real> m_changes;		// +0x04
+	ObjectID m_objectID;			// +0x10
+	Bool m_appliesToAll;			// +0x14
+};
 
 struct SpecialPowerReadyTimerType
 {
@@ -468,7 +479,7 @@ public:
 	Int m_livingWorldPlayerID;		// +0x3AC -1 in the ctor; ScaleMoney 0x002A9E36 passes it to TheLivingWorldLogic->findPlayer, PlayerList 0x002A7A6F looks players up by it
 	_STL::vector<Rva002ACF02> m_productionCostDiscounts;	// +0x3B0
 	ScoreKeeper m_scoreKeeper;		// +0x3BC
-	unsigned char m_unk0x6F4[0x4];		// +0x6F4 a list
+	_STL::list<ProductionCostModifier *> m_productionCostModifiers;	// +0x6F4 getProductionCostChangeBasedOnTemplate walks it
 	// SpellRechargeModifierUpgrade's player state: upgradeImplementation 0x004B5F9F counts up
 	// (0x002AA0BF) and sets the modifier from its table by the count (0x002AA0CD);
 	// upgradeRemovalImplementation 0x004B5E46 counts down (0x002AA0C6); SpecialPowerModule::

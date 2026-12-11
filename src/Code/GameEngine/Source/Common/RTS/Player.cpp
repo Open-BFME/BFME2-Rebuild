@@ -56,6 +56,7 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "Common/ScienceStore.h"
 #include "GameLogic/ScriptEngine.h"
 #include "Common/BattlePlanBonuses.h"
+#include "GameLogic/ObjectFilter.h"
 #include "Common/BitFlagsIO.h"
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/VictoryConditions.h"
@@ -1492,6 +1493,29 @@ void Player::addAIGroupToCurrentSelection(AIGroup *group)
 // FUNCTION: BFME2 0x002ACD09 size=98 name=?rva002ACD09@Player@@QAEXPAXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002ACD6B size=192 name=?getProductionCostChangeBasedOnTemplate@Player@@QAEMPBVThingTemplate@@_N@Z evidence=N:ledger tier=A
+float Player::getProductionCostChangeBasedOnTemplate(const ThingTemplate *thingTemplate, bool all)
+{
+	if (!thingTemplate)
+		return 1.0f;
+
+	UnsignedInt count = 0;
+	Real change = 0.0f;
+	for (_STL::list<ProductionCostModifier *>::iterator it = m_productionCostModifiers.begin(); it != m_productionCostModifiers.end(); ++it)
+	{
+		ProductionCostModifier *modifier = *it;
+		Object *owner = TheGameLogic->findObjectByID(modifier->m_objectID);
+		if (owner && !owner->testModelConditionState((ModelConditionFlagType)0x44) && !owner->testStatus(OBJECT_STATUS_SOLD))
+		{
+			if ((all && modifier->m_appliesToAll) || modifier->m_filter->testTemplate(thingTemplate, 0, 0))
+			{
+				if (count < modifier->m_changes.size())
+					change = modifier->m_changes[count];
+				++count;
+			}
+		}
+	}
+	return change + 1.0f;
+}
 
 // FUNCTION: BFME2 0x002ACE2B size=161 name=?getProductionCostChangeByObjectFilterID@Player@@QAEHPAX@Z evidence=N:ledger tier=A
 
