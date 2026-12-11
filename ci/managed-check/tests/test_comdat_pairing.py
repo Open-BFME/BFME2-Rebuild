@@ -1455,6 +1455,113 @@ class ComdatPairingTests(unittest.TestCase):
                 self.assertEqual(owned["proof"], "unproven")
                 self.assertEqual(exp["status"], "UNVERIFIED_RELOCATION", exp)
                 self.assertIn("exclusive parent-reference evidence", exp["why"])
+    def _issue_2193_fixture(self):
+        # The unit calls a select-any inline with its own EH handler. Every handler stub is byte-identical once its
+        # FuncInfo operand is masked, so the inline's live handler matches the handler rows of the unit's unwritten
+        # functions P and Q by bytes (part_buf.cpp: ShareBufferClass's handler onto ParticleBufferClass's).
+        tu = "src/Test/Issue2193.cpp"
+        oid = "O00021930"
+        base = 0x00400000
+        rva_caller, rva_inline, rva_p, rva_q, rva_hp, rva_hq = 0x1000, 0x1100, 0x1200, 0x1280, 0x1300, 0x1340
+        caller = "?Render@Issue2193Buffer@@QAEXXZ"
+        inline = "??1Issue2193ModuleData@@UAE@XZ"
+        p_name = "??0Issue2193Buffer@@QAE@ABV0@@Z"
+        q_name = "??0Issue2193Buffer@@QAE@H@Z"
+        rows = [
+            make_row(rva_caller, 6, "owned", caller, oid),
+            make_row(rva_inline, 1, "comdat", inline, "OOTHER"),
+            make_row(rva_p, 6, "owned", p_name, oid),
+            make_row(rva_q, 6, "owned", q_name, oid),
+            make_row(rva_hp, 6, "ehhandler", "__ehhandler$" + p_name, oid, parent=rva_p, parent_rvas=f"0x{rva_p:08X}"),
+            make_row(rva_hq, 6, "ehhandler", "__ehhandler$" + q_name, oid, parent=rva_q, parent_rvas=f"0x{rva_q:08X}"),
+        ]
+        pe = make_pe_layout(0x1000, [
+            (rva_caller, b"\xE8" + struct.pack("<i", rva_inline - (rva_caller + 5)) + b"\xC3"),
+            (rva_inline, b"\xC3"),
+            (rva_p, b"\x68" + struct.pack("<I", base + rva_hp) + b"\xC3"),
+            (rva_q, b"\x68" + struct.pack("<I", base + rva_hq) + b"\xC3"),
+            (rva_hp, b"\xB8" + struct.pack("<I", base + 0x1400) + b"\xC3"),
+            (rva_hq, b"\xB8" + struct.pack("<I", base + 0x1420) + b"\xC3"),
+            (0x1400, struct.pack("<7I", 0x19930520, 0, 0, 0, 0, 0, 0)),
+        ])
+        source = "".join(f"// FUNCTION: BFME2 0x{rva:08X} size=6 name={name}\n"
+                         for rva, name in ((rva_caller, caller), (rva_p, p_name), (rva_q, q_name)))
+        unit = [
+            {"symbol": caller, "data": b"\xE8\x00\x00\x00\x00\xC3", "selection": 1, "relocs": [(1, 20, inline)]},
+            {"symbol": inline, "data": b"\xC3", "selection": 2},
+            {"name": ".text$x", "symbol": "__ehhandler$" + inline, "data": b"\xB8\x00\x00\x00\x00\xC3",
+             "selection": 5, "assoc_section": 2, "storage": 3, "relocs": [(1, 6, "$T200")]},
+        ]
+        written_p = [
+            {"symbol": p_name, "data": b"\x68\x00\x00\x00\x00\xC3", "selection": 1,
+             "relocs": [(1, 6, "__ehhandler$" + p_name)]},
+            {"name": ".text$x", "symbol": "__ehhandler$" + p_name, "data": b"\xB8\x00\x00\x00\x00\xC3",
+             "selection": 5, "assoc_section": 4, "storage": 3, "relocs": [(1, 6, "$T300")]},
+            {"name": ".xdata$x", "symbol": "$T300", "data": struct.pack("<7I", 0x19930520, 0, 0, 0, 0, 0, 0),
+             "selection": 5, "assoc_section": 4, "storage": 3, "symbol_type": 0, "characteristics": 0x40300040},
+        ]
+        return {"tu": tu, "oid": oid, "pe": pe, "rows": rows, "source": source, "inline": inline,
+                "p_name": p_name, "rva_hp": rva_hp, "rva_hq": rva_hq,
+                "base_obj": build_coff_obj(unit, externs=["$T200"]),
+                "head_obj": build_coff_obj(unit + written_p, externs=["$T200"])}
+
+    def test_issue_2193_live_comdat_handler_not_paired_onto_unwritten_parents_handler(self):
+        fx = self._issue_2193_fixture()
+        stray = "__ehhandler$" + fx["inline"]
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=fx["rows"],
+                                        pe_bytes=fx["pe"], obj_bytes=fx["base_obj"], source_text=fx["source"])
+                exp_by_rva = {int(r["rva"], 16): r for r in res["expected"]}
+                for rva in (fx["rva_hp"], fx["rva_hq"]):
+                    self.assertEqual(exp_by_rva[rva]["status"], "MISSING", exp_by_rva[rva])
+                self.assertNotIn(stray, {r.get("symbol") for r in res["expected"] + res["rows"]})
+
+    def test_issue_2193_writing_a_parent_does_not_rotate_the_stray_handler(self):
+        # Writing P gives P's handler row to P's own handler. The inline's handler must not move on to Q's row and
+        # surface there as a new emitted-row failure (GiantBirdAIUpdate.cpp: onEnter, then lookForInnerTarget).
+        fx = self._issue_2193_fixture()
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=fx["rows"],
+                                             pe_bytes=fx["pe"], obj_bytes=fx["base_obj"], source_text=fx["source"])
+                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=fx["rows"],
+                                             pe_bytes=fx["pe"], obj_bytes=fx["head_obj"], source_text=fx["source"])
+                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
+                self.assertEqual(exp_by_rva[fx["rva_hp"]]["status"], "MATCH")
+                self.assertEqual(exp_by_rva[fx["rva_hp"]]["symbol"], "__ehhandler$" + fx["p_name"])
+                self.assertEqual(exp_by_rva[fx["rva_hq"]]["status"], "MISSING", exp_by_rva[fx["rva_hq"]])
+                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}),
+                                                    compare.index({fx["tu"]: head_res}))
+                self.assertNotIn("emitted-row", rules, hints)
+
+    def test_issue_2193_comdat_handler_does_not_steal_placeholder_owned_handler(self):
+        # Even when an unwritten owned parent still carries a placeholder name (GiantBirdAIUpdate 0x0077E50C
+        # lookForInnerTarget@Rva00369FDFGuardMachine), a select-any COMDAT handler from another object must not
+        # take its handler row and fail with WRONG_RELOCATION or rotate onto the next free row.
+        fx = self._issue_2193_fixture()
+        rows = copy.deepcopy(fx["rows"])
+        ph_parent = "?lookForInnerTarget@Rva00001280Guard@@QAE_NXZ"
+        for r in rows:
+            if int(r["rva"], 16) == 0x1280:
+                r["name"] = ph_parent
+                r["accepted_names"] = [ph_parent]
+            elif int(r["rva"], 16) == fx["rva_hq"]:
+                r["name"] = "__ehhandler$" + ph_parent
+                r["accepted_names"] = ["__ehhandler$" + ph_parent]
+        source = fx["source"].replace("??0Issue2193Buffer@@QAE@H@Z", ph_parent)
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=rows,
+                                             pe_bytes=fx["pe"], obj_bytes=fx["base_obj"], source_text=source)
+                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=rows,
+                                             pe_bytes=fx["pe"], obj_bytes=fx["head_obj"], source_text=source)
+                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
+                self.assertEqual(exp_by_rva[fx["rva_hp"]]["status"], "MATCH")
+                self.assertEqual(exp_by_rva[fx["rva_hq"]]["status"], "MISSING", exp_by_rva[fx["rva_hq"]])
+                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}),
+                                                    compare.index({fx["tu"]: head_res}))
+                self.assertNotIn("emitted-row", rules, hints)
 
 
 if __name__ == "__main__":
