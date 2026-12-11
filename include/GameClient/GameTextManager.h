@@ -14,8 +14,8 @@ struct StringLookUp {
     StringInfo *info;
 };
 struct LabelCompare {
-    bool operator()(const StringLookUp &entry, const char *label) const { return stricmp(entry.label->str(), label) < 0; }
-    bool operator()(const char *label, const StringLookUp &entry) const { return stricmp(label, entry.label->str()) < 0; }
+    bool operator()(const StringLookUp &entry, const char *label) const { return _strcmpi(entry.label->str(), label) < 0; }
+    bool operator()(const char *label, const StringLookUp &entry) const { return _strcmpi(label, entry.label->str()) < 0; }
 };
 // Missing-string entries are an eight-byte singly linked list (fetchPtr2E65B1).
 struct NoString {
