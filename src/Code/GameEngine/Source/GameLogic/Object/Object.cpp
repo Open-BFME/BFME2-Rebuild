@@ -3099,6 +3099,21 @@ void Object::clearModelConditionFlagsForHorde(const int *flags)
 }
 
 // FUNCTION: BFME2 0x00293C1B size=92 name=?setModelConditionFlagsForHorde@Object@@QAEXPBH@Z evidence=N:ledger tier=A
+void Object::setModelConditionFlagsForHorde(const int *flags)
+{
+	Object *leader = rva002931F5(false);
+	if (leader)
+	{
+		HordeContainInterface *horde = leader->rva0028C197();
+		if (horde)
+		{
+			ContainmentListView members = horde->hordeSlot66();
+			for (ContainmentList::const_iterator it = members.objects().begin(); it != members.objects().end(); ++it)
+				(*it)->setModelConditionFlags((const ModelConditionFlags &)*flags);
+			leader->setModelConditionFlags((const ModelConditionFlags &)*flags);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00293C77 size=98 name=?clearAndSetModelConditionFlagsForHorde@Object@@QAEXPBH0@Z evidence=N:ledger tier=A
 void Object::clearAndSetModelConditionFlagsForHorde(const int *clear, const int *set)
