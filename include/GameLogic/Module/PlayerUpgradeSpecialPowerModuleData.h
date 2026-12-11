@@ -19,6 +19,9 @@
 class INI;
 class MultiIniFieldParse;
 
+extern template _STL::vector<AsciiString>::vector(const _STL::vector<AsciiString> &);
+extern template _STL::vector<AsciiString>::~vector();
+
 // Base SpecialPowerModuleData: the constructor calls its constructor on this. It ends at 0x7C (its own operator-new size);
 // this class's members follow it.
 typedef char PlayerUpgradeSpecialPowerModuleData_base_size[(sizeof(SpecialPowerModuleData) == 0x7C) ? 1 : -1];
@@ -27,6 +30,7 @@ class PlayerUpgradeSpecialPowerModuleData : public SpecialPowerModuleData
 {
 public:
 	PlayerUpgradeSpecialPowerModuleData();
+	virtual ~PlayerUpgradeSpecialPowerModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 

@@ -45,7 +45,12 @@ public:
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 	static void parseDamageScalar(INI *ini, void *instance, void *store, const void *userData);
 
-	UnsignedByte m_unk0x128[0x7C];					// 0x128
+	Real m_amount;
+	UnsignedByte m_damageReservedA[4];
+	Real m_radius;
+	UnsignedByte m_damageReservedB[4];
+	Real m_damageArc;
+	UnsignedByte m_damageReservedTail[0x68];
 };
 // SIZE 0x1A4
 typedef char DamageNugget_size[(sizeof(DamageNugget) == 0x1A4) ? 1 : -1];

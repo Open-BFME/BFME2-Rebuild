@@ -7,6 +7,11 @@
 #include "GameLogic/SkirmishAI/AIFlankAttackTacticImp.h"
 
 class Xfer;
+class GameSlot;
+class Waypoint;
+
+GameSlot *findSlotForPlayer(const Player *player);
+Waypoint *findWaypointByName(const AsciiString &name);
 
 class AIFlankAttackTactic : public AITacticOffensive
 {

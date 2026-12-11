@@ -9,6 +9,10 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/ModelConditionSpecialAbilityUpdateModuleData.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionFilterSameMapStatus.h"
+#include "GameLogic/Rva002614ECFilter.h"
 // FUNCTION: BFME2 0x00490D70 size=6 name=?Rva00490D70Get@@YAHXZ evidence=?:placeholder
 const char *ModelConditionSpecialAbilityUpdate::GetSnapshotName() const
 {
@@ -86,4 +90,26 @@ void ModelConditionSpecialAbilityUpdate::onExit(bool a, bool b)
 }
 
 // FUNCTION: BFME2 0x00490FAE size=313 name=?triggerAbilityEffect@ModelConditionSpecialAbilityUpdate@@UAEXXZ evidence=N:ledger
+void ModelConditionSpecialAbilityUpdate::triggerAbilityEffect()
+{
+	SpecialAbilityUpdate::triggerAbilityEffect();
+	const ModelConditionSpecialAbilityUpdateModuleData *data =
+		static_cast<const ModelConditionSpecialAbilityUpdateModuleData *>(m_moduleData);
+	if (data && (data->m_generateTerror || data->m_generateUncontrollableFear))
+	{
+		ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(getObject()->getPosition(),
+			data->m_emotionPulseRadius, 0,
+			&PartitionFilterPlayerAffiliation(getObject()->getControllingPlayer(), ALLOW_ENEMIES, true).And(
+				PartitionFilterSameMapStatus(getObject()).And(
+					Rva002614ECFilter(&data->m_objectFilter, getObject()->getControllingPlayer(), true))), 0);
+		Object *other;
+		while ((other = iter.next()) != 0)
+		{
+			if (data->m_generateTerror)
+				other->rva0028EC68(6, getObject(), 1);
+			if (data->m_generateUncontrollableFear)
+				other->rva0028EC68(5, getObject(), 1);
+		}
+	}
+}
 
