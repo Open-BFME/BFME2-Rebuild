@@ -18,6 +18,10 @@
 #include "GameClient/LivingWorld.h"
 #include "GameClient/Display.h"
 #include "Common/ICoord2D.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/Drawable.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
 
 // The reverb room types by name, indexed by their type value.
@@ -253,8 +257,16 @@ void MilesAudioManager::reset()
 // FUNCTION: BFME2 0x000514BB size=34 name=?rva000514BB@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000514DD size=7 name=?inc@Rva000514DDDwordCounter@@QAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::notifyOf2DSampleStart()
+{
+	++m_num2DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x000514E4 size=7 name=?inc@Rva000514E4DwordCounter@@QAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::notifyOf3DSampleStart()
+{
+	++m_num3DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x000514EB size=16 name=?notifyOf2DSampleCompletion@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
 // A 2D sample finished; the count never drops below zero.
@@ -273,12 +285,24 @@ void MilesAudioManager::notifyOf3DSampleCompletion()
 }
 
 // FUNCTION: BFME2 0x0005150B size=13 name=?rva0005150B@Rva0005150B@@QBEHXZ evidence=?:placeholder tier=A
+int MilesAudioManager::getAvailable2DSamples() const
+{
+	return m_num2DSamples - m_num2DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x00051518 size=13 name=?rva00051518@Rva0005150B@@QBEHXZ evidence=?:placeholder tier=A
+int MilesAudioManager::getAvailable3DSamples() const
+{
+	return m_num3DSamples - m_num3DSamplesPlaying;
+}
 
 // FUNCTION: BFME2 0x00051525 size=57 name=?shouldUseDolbyProvider@MilesAudioManager@@QAE_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0005155E size=7 name=?get@Rva0005155EDwordField@@QBEHXZ evidence=?:placeholder tier=A
+unsigned int MilesAudioManager::getSelectedProvider() const
+{
+	return m_selectedProvider;
+}
 
 // FUNCTION: BFME2 0x00051565 size=63 name=?setMaxAmbientStreams@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
 // The ambient stream limit follows the audio detail level and never exceeds two.
@@ -338,6 +362,20 @@ bool MilesAudioManager::isOn(int affect) const
 }
 
 // FUNCTION: BFME2 0x0005168C size=99 name=?rva0005168C@MilesAudioManager@@UAEXEE@Z evidence=?:placeholder tier=A
+void MilesAudioManager::setOn(bool on, int affect)
+{
+	SingleSyncObjectLock lock(&m_mutex, 0);
+	if (affect & 1)
+		m_musicOn = on;
+	if (affect & 0x10)
+		m_extraAffectOn = on;
+	if (affect & 2)
+		m_soundOn = on;
+	if (affect & 4)
+		m_sound3DOn = on;
+	if (affect & 8)
+		m_speechOn = on;
+}
 
 // FUNCTION: BFME2 0x000516EF size=85 name=?rva000516EF@MilesAudioManager@@UAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -346,6 +384,10 @@ bool MilesAudioManager::isOn(int affect) const
 // FUNCTION: BFME2 0x0005178D size=83 name=?initDelayFilter@MilesAudioManager@@IAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000517E0 size=17 name=?rva000517E0@Rva000517E0@@QBE_NXZ evidence=?:placeholder tier=A
+bool MilesAudioManager::isProviderSelected() const
+{
+	return m_selectedProvider < m_providerCount;
+}
 
 // FUNCTION: BFME2 0x000517F1 size=42 name=?rva000517F1@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
 
@@ -356,6 +398,10 @@ bool MilesAudioManager::isOn(int affect) const
 // FUNCTION: BFME2 0x0005185E size=42 name=?rva0005185E@MilesAudioManager@@UAEXPAH00@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00051888 size=14 name=?rva00051888@Rva00051888@@QAEHXZ evidence=?:placeholder tier=A
+AudioHandle MilesAudioManager::nextHandle()
+{
+	return m_nextHandle++;
+}
 
 // FUNCTION: BFME2 0x00051896 size=7 name=?rva00051896@MilesAudioManager@@UBEEXZ evidence=?:placeholder tier=A
 bool MilesAudioManager::isMusicPlayingFromCD() const
@@ -456,10 +502,27 @@ PooledAudioEventRTSRef &PooledAudioEventRTSRef::operator=(const PooledAudioEvent
 // FUNCTION: BFME2 0x00051C89 size=17 name=?advance@Rva00051C89Iterator@@QAEAAU1@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00051CBA size=38 name=?rva00051CBA@Rva00051CBA@@QAEHABV1@@Z evidence=?:placeholder tier=A
+bool AudioAreaCorner::operator==(const AudioAreaCorner &that) const
+{
+	return m_position == that.m_position && m_valid == that.m_valid;
+}
 
 // FUNCTION: BFME2 0x00051CE0 size=17 name=?rva00051CE0@Rva00051CBA@@QAEHABV1@@Z evidence=?:placeholder tier=A
+bool AudioAreaCorner::operator!=(const AudioAreaCorner &that) const
+{
+	return !(*this == that);
+}
 
 // FUNCTION: BFME2 0x00051CF1 size=49 name=?rva00051CF1@Rva00051CF1@@QAE_NAAV1@@Z evidence=?:placeholder tier=A
+bool ScreenToTerrainSet::isSameAs(ScreenToTerrainSet &other)
+{
+	for (int i = 0; i < 5; ++i)
+	{
+		if (!(other.m_points[i] == m_points[i]))
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00051E6A size=19 name=?rva00051E6A@Rva00051E6A@@QBE_NXZ evidence=?:placeholder tier=A
 
@@ -494,11 +557,64 @@ int __fastcall getAppropriateStreamLoopCount(void *, const AudioEventRTS *event)
 
 // FUNCTION: BFME2 0x00051EC2 size=20 name=?rva00051EC2@@YAHABVBfmePoolRef10@@@Z evidence=?:placeholder tier=A
 
+// The per-channel system volumes shared by every view, and whether any sound
+// may be heard at all.
+static float systemVolumes[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+static bool volumesEnabled = true;
+
 // FUNCTION: BFME2 0x00051ED6 size=296 name=?refreshPair@GlobalVolumeData@MilesAudioManager@@QAEXHH@Z evidence=N:ledger tier=A
+// Recomputes the four volumes of one channel and placement; any that moved is
+// flagged as changed for the next two frames.
+void MilesAudioManager::GlobalVolumeData::refreshPair(int channel, int placement)
+{
+	ChannelVolumes &volumes = m_cachedVolumes[channel][placement];
+	ChannelVolumes previous = volumes;
+	if (channel == 5)
+	{
+		volumes.m_values[0] = 1.0f;
+		volumes.m_values[1] = 1.0f;
+		volumes.m_values[2] = 1.0f;
+		volumes.m_values[3] = 1.0f;
+	}
+	else if (volumesEnabled)
+	{
+		volumes.m_values[0] = m_volumes[channel][placement] * systemVolumes[channel] * m_masterVolume;
+		if (placement == 1)
+			volumes.m_values[0] = m_distanceAttenuation * volumes.m_values[0];
+		volumes.m_values[1] = m_envelopeVolume * volumes.m_values[0];
+		volumes.m_values[2] = m_channelProducts[channel] * volumes.m_values[0];
+		volumes.m_values[3] = m_envelopeVolume * volumes.m_values[2];
+		for (int i = 0; i < 4; ++i)
+		{
+			float value = volumes.m_values[i];
+			volumes.m_values[i] = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
+		}
+	}
+	else
+	{
+		for (int i = 0; i < 4; ++i)
+			volumes.m_values[i] = 0.0f;
+	}
+	for (int i = 0; i < 4; ++i)
+	{
+		if (volumes.m_values[i] != previous.m_values[i])
+			m_changed[channel][placement][i] = 2;
+	}
+}
 
 // FUNCTION: BFME2 0x00051FFE size=23 name=?rva00051FFE@GlobalVolumeData@MilesAudioManager@@QAEXH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::refreshChannel(int channel)
+{
+	for (int placement = 0; placement < 2; ++placement)
+		refreshPair(channel, placement);
+}
 
 // FUNCTION: BFME2 0x00052015 size=23 name=?rva00052015@GlobalVolumeData@MilesAudioManager@@QAEXH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::refreshPlacement(int placement)
+{
+	for (int channel = 0; channel < 6; ++channel)
+		refreshPair(channel, placement);
+}
 
 // FUNCTION: BFME2 0x0005202C size=28 name=?refreshAll@GlobalVolumeData@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
 
@@ -507,6 +623,13 @@ int __fastcall getAppropriateStreamLoopCount(void *, const AudioEventRTS *event)
 // FUNCTION: BFME2 0x00052098 size=27 name=?rva00052098@GlobalVolumeData@MilesAudioManager@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000520B3 size=19 name=?initializeTable@Rva006994F0Owner@@QAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::markAllChanged()
+{
+	for (int channel = 0; channel < 6; ++channel)
+		for (int placement = 0; placement < 2; ++placement)
+			for (int i = 0; i < 4; ++i)
+				m_changed[channel][placement][i] = 2;
+}
 
 // FUNCTION: BFME2 0x000520C6 size=46 name=?rva000520C6@GlobalVolumeData@MilesAudioManager@@QAEXXZ evidence=?:placeholder tier=A
 void MilesAudioManager::GlobalVolumeData::ageChanges()
@@ -519,8 +642,43 @@ void MilesAudioManager::GlobalVolumeData::ageChanges()
 }
 
 // FUNCTION: BFME2 0x000520F4 size=74 name=?rva000520F4@GlobalVolumeData@MilesAudioManager@@QAEEABVAudioEventInfoRef@@H@Z evidence=?:placeholder tier=A
+// Whether a sound of this event's channel and placement must pick up a
+// volume change; events with their own channel volumes read the second pair.
+unsigned char MilesAudioManager::GlobalVolumeData::hasVolumeChanged(const AudioEventInfoRef &info, int placement)
+{
+	const AudioEventInfo *constInfo = info.get();
+	AudioEventInfo *audioInfo = const_cast<AudioEventInfo *>(constInfo);
+	int column = 0;
+	if (audioInfo->m_channelVolumes.empty())
+		column = 2;
+	int channel = audioInfo->getVolumeSlider();
+	if (m_changed[channel][placement][column])
+		return 1;
+	return m_changed[channel][placement][column | 1] != 0;
+}
 
 // FUNCTION: BFME2 0x0005213E size=182 name=?rva0005213E@GlobalVolumeData@MilesAudioManager@@QAEXPBUMicrophoneSettings@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Attenuates 3D sounds as the camera moves away from the microphone.
+void MilesAudioManager::GlobalVolumeData::updateDistanceAttenuation(const MicrophoneSettings *settings, const Coord3D *offset)
+{
+	float maxAttenuation = settings->m_maxAttenuation;
+	float endSquared = settings->m_falloffEndSquared;
+	if (maxAttenuation > 0.0f)
+	{
+		float distanceSquared = offset->GetLengthSqrd();
+		if (settings->m_falloffStartSquared > distanceSquared)
+			m_distanceAttenuation = 1.0f;
+		else if (endSquared > distanceSquared)
+		{
+			float distance = (float)sqrt(distanceSquared);
+			float start = settings->m_falloffStart;
+			m_distanceAttenuation = 1.0f - (distance - start) / (settings->m_falloffEnd - start) * maxAttenuation;
+		}
+		else
+			m_distanceAttenuation = 1.0f - maxAttenuation;
+	}
+	refreshPlacement(1);
+}
 
 // FUNCTION: BFME2 0x000521F4 size=235 name=?rva000521F4@GlobalVolumeData@MilesAudioManager@@QAEXM@Z evidence=?:placeholder tier=A
 void MilesAudioManager::GlobalVolumeData::updateEnvelope(float milliseconds)
@@ -561,22 +719,116 @@ void MilesAudioManager::GlobalVolumeData::setMasterVolume(float volume)
 }
 
 // FUNCTION: BFME2 0x0005230D size=147 name=?rva0005230D@Rva0005230D@@QAEXMMMMM@Z evidence=?:placeholder tier=A
+// Starts a volume envelope: ramp from the start to the end level over the
+// attack, hold it, then ramp back over the release.
+void MilesAudioManager::GlobalVolumeData::startEnvelope(float start, float end, float attack, float hold, float release)
+{
+	m_envelopeStart = start < 0.0f ? 0.0f : (start > 1.0f ? 1.0f : start);
+	m_envelopeEnd = end < 0.0f ? 0.0f : (end > 1.0f ? 1.0f : end);
+	m_attackTime = attack;
+	m_holdTime = hold;
+	m_releaseTime = release;
+	m_envelopeTime = 0.0f;
+	m_envelopeActive = true;
+	m_envelopeVolume = m_envelopeStart;
+	refreshAll();
+}
 
 // FUNCTION: BFME2 0x000523A0 size=137 name=?setVolumes@GlobalVolumeData@MilesAudioManager@@QAEXME@Z evidence=N:ledger tier=A
+// Sets the volume of every channel the affect bits name: music, 2D and 3D
+// sound, speech (both voice channels) and ambient.
+void MilesAudioManager::GlobalVolumeData::setVolumes(float volume, unsigned char affect)
+{
+	int placement;
+	if (affect & 1)
+	{
+		for (placement = 0; placement < 2; ++placement)
+			m_volumes[2][placement] = volume;
+		refreshChannel(2);
+	}
+	if (affect & 2)
+	{
+		m_volumes[0][0] = volume;
+		refreshPair(0, 0);
+	}
+	if (affect & 4)
+	{
+		m_volumes[0][1] = volume;
+		refreshPair(0, 1);
+	}
+	if (affect & 8)
+	{
+		for (placement = 0; placement < 2; ++placement)
+		{
+			m_volumes[1][placement] = volume;
+			m_volumes[4][placement] = volume;
+		}
+		refreshChannel(1);
+		refreshChannel(4);
+	}
+	if (affect & 0x10)
+	{
+		for (placement = 0; placement < 2; ++placement)
+			m_volumes[3][placement] = volume;
+		refreshChannel(3);
+	}
+}
 
 // FUNCTION: BFME2 0x00052429 size=33 name=?bfmeRepeatAT@@YAXPAX0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0005244A size=48 name=?Rva0005244ALoop@@YAXH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::refreshChannelInAllViews(int channel)
+{
+	if (TheAudio != NULL)
+	{
+		for (int view = 0; view < 3; ++view)
+			static_cast<MilesAudioManager *>(TheAudio)->m_volumeData[view].refreshChannel(channel);
+	}
+}
 
 // FUNCTION: BFME2 0x0005247A size=48 name=?rva0005247A@@YAXH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::refreshPlacementInAllViews(int placement)
+{
+	if (TheAudio != NULL)
+	{
+		for (int view = 0; view < 3; ++view)
+			static_cast<MilesAudioManager *>(TheAudio)->m_volumeData[view].refreshPlacement(placement);
+	}
+}
 
 // FUNCTION: BFME2 0x000524AA size=44 name=?Rva000524AALoop@@YAXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::refreshAllViews()
+{
+	if (TheAudio != NULL)
+	{
+		for (int view = 0; view < 3; ++view)
+			static_cast<MilesAudioManager *>(TheAudio)->m_volumeData[view].refreshAll();
+	}
+}
 
 // FUNCTION: BFME2 0x000524D6 size=12 name=?rva000524D6@@YAXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::disableAllVolumes()
+{
+	volumesEnabled = false;
+	refreshAllViews();
+}
 
 // FUNCTION: BFME2 0x000524E2 size=12 name=?rva000524E2@@YAXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::enableAllVolumes()
+{
+	volumesEnabled = true;
+	refreshAllViews();
+}
 
 // FUNCTION: BFME2 0x000524EE size=36 name=?setGlobalSystemVolume@GlobalVolumeData@MilesAudioManager@@SAXHM@Z evidence=N:ledger tier=A
+void MilesAudioManager::GlobalVolumeData::setGlobalSystemVolume(int channel, float volume)
+{
+	if (channel >= 0 && channel < 6)
+	{
+		systemVolumes[channel] = volume;
+		refreshChannelInAllViews(channel);
+	}
+}
 
 // FUNCTION: BFME2 0x00052568 size=125 name=??0LoopBuffer@MilesAudioManager@@QAE@XZ evidence=N:ledger tier=A
 
@@ -595,6 +847,12 @@ void MilesAudioManager::GlobalVolumeData::setMasterVolume(float volume)
 // FUNCTION: BFME2 0x000527C7 size=27 name=?deleteAudioRequest@MilesAudioManager@@QAEXPAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000527E2 size=25 name=?rva000527E2@MilesAudioManager@@UAE_NPBURva000527E2Event@@@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isValidAudioEvent(const AudioEventRTS *event) const
+{
+	if (event == NULL)
+		return false;
+	return event->getAudioEventInfo() != NULL;
+}
 
 // FUNCTION: BFME2 0x000527FB size=92 name=?slot108@MilesAudioManager@@UAEEPAUBfmeAudioEventPrefix136@@@Z evidence=N:ledger tier=A
 
@@ -603,6 +861,11 @@ void MilesAudioManager::GlobalVolumeData::setMasterVolume(float volume)
 // FUNCTION: BFME2 0x0005286A size=173 name=?rva0005286A@MilesAudioManager@@QAE?AVBfmePoolRef10@@PAVAudioEventRTS@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00052917 size=51 name=?rva00052917@MilesAudioManager@@UAEHXZ evidence=?:placeholder tier=A
+AudioHandle MilesAudioManager::allocateNewHandle()
+{
+	SingleSyncObjectLock lock(&m_mutex, 0);
+	return m_nextHandle++;
+}
 
 // FUNCTION: BFME2 0x0005294A size=499 name=?getScreenToTerrainPositions@MilesAudioManager@@UAEXPAVScreenToTerrainSet@@@Z evidence=N:ledger tier=A
 void MilesAudioManager::getScreenToTerrainPositions(ScreenToTerrainSet *positions)
@@ -712,6 +975,11 @@ void MilesAudioManager::getScreenToTerrainPositions(ScreenToTerrainSet *position
 // FUNCTION: BFME2 0x00053BA1 size=320 name=?shouldPlayLocally@MilesAudioManager@@QAE_NPBVAudioEventRTS@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00053CE1 size=69 name=?rva00053CE1@MilesAudioManager@@UAEXMHH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::setVolumeForView(float volume, int affect, int viewType)
+{
+	SingleSyncObjectLock lock(&m_mutex, 0);
+	m_volumeData[viewType].setVolumes(volume, affect);
+}
 
 // FUNCTION: BFME2 0x00053D26 size=41 name=?rva00053D26@BfmePoolRef10@@QAEXPAUBfmePoolHolder88@@@Z evidence=?:placeholder tier=A
 
@@ -730,6 +998,13 @@ void MilesAudioManager::getScreenToTerrainPositions(ScreenToTerrainSet *position
 // FUNCTION: BFME2 0x00054120 size=187 name=?rva00054120@MilesAudioManager@@QAEEPAVINI@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000541DB size=104 name=?rva000541DB@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::loadAudioINIFiles()
+{
+	INI ini;
+	loadAudioSettings(&ini);
+	loadDefaultAudioDefinitions(&ini);
+	loadAudioDefinitions(&ini);
+}
 
 // FUNCTION: BFME2 0x00054243 size=65 name=?rva00054243@MilesAudioManager@@UBE?AVAsciiString@@XZ evidence=?:placeholder tier=A
 
@@ -800,6 +1075,20 @@ int getEnvironmentTypeFromName(const AsciiString &name)
 // FUNCTION: BFME2 0x0005538C size=154 name=?rva0005538C@MilesAudioManager@@UAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00055426 size=61 name=?rva00055426@MilesAudioManager@@QAE_NH@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isDrawableSpeaking(DrawableID drawableID)
+{
+	if (drawableID == INVALID_DRAWABLE_ID)
+		return false;
+	Drawable *drawable = TheGameClient->findDrawableByID(drawableID);
+	ObjectID objectID = INVALID_ID;
+	if (drawable != NULL)
+	{
+		Object *object = drawable->getObject();
+		if (object != NULL)
+			objectID = object->getID();
+	}
+	return isVoicePlayingFor(objectID, drawableID);
+}
 
 // FUNCTION: BFME2 0x000554A9 size=61 name=?rva000554A9@Rva000554A9@@QAEPAXPAX@Z evidence=?:placeholder tier=A
 
@@ -860,6 +1149,20 @@ unsigned int MilesAudioManager::getProviderIndex(const AsciiString &providerName
 }
 
 // FUNCTION: BFME2 0x00056670 size=70 name=?rva00056670@MilesAudioManager@@QAE_NW4ObjectID@@@Z evidence=?:placeholder tier=A
+bool MilesAudioManager::isObjectSpeaking(ObjectID objectID)
+{
+	if (objectID == INVALID_ID)
+		return false;
+	Object *object = TheGameLogic->findObjectByID(objectID);
+	DrawableID drawableID = INVALID_DRAWABLE_ID;
+	if (object != NULL)
+	{
+		Drawable *drawable = object->getDrawable();
+		if (drawable != NULL)
+			drawableID = drawable->getID();
+	}
+	return isVoicePlayingFor(objectID, drawableID);
+}
 
 // FUNCTION: BFME2 0x000566B6 size=144 name=?init3DSamplePools@MilesAudioManager@@QAEXXZ evidence=N:ledger tier=A
 
@@ -892,6 +1195,15 @@ unsigned int MilesAudioManager::getProviderIndex(const AsciiString &providerName
 // FUNCTION: BFME2 0x00056FD9 size=239 name=?removeAllAudioRequests@MilesAudioManager@@QAEXI@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000570C8 size=71 name=?rva000570C8@MilesAudioManager@@QAE_NPAVAudioEventRTS@@@Z evidence=?:placeholder tier=A
+// A voice event whose owner, as an object or as a drawable, is already
+// speaking.
+bool MilesAudioManager::isOwnerSpeaking(AudioEventRTS *event)
+{
+	enum { SOUND_TYPE_VOICE = 0x10 };
+	if (event->getAudioEventInfo()->m_type & SOUND_TYPE_VOICE)
+		return isObjectSpeaking(event->getObjectID()) || isDrawableSpeaking(event->getDrawableID());
+	return false;
+}
 
 // FUNCTION: BFME2 0x0005710F size=66 name=?rva0005710F@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
 
@@ -1062,8 +1374,16 @@ void MilesAudioManager::rva0005AC61(int viewType, int musicSystem, int transitio
 // FUNCTION: BFME2 0x0005BBE2 size=318 name=?rva0005BBE2@MilesAudioManager@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0005BD20 size=8 name=?rva0005BD20@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::nextMusicTrack()
+{
+	advanceMusicTrack(0);
+}
 
 // FUNCTION: BFME2 0x0005BD28 size=8 name=?rva0005BD28@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::prevMusicTrack()
+{
+	advanceMusicTrack(1);
+}
 
 // FUNCTION: BFME2 0x0005BD30 size=162 name=?findLowestPrioritySound@MilesAudioManager@@QAEPAVAudioEventRTS@@PAV2@@Z evidence=N:ledger tier=A
 
