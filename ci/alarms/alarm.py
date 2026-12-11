@@ -4,7 +4,8 @@
     python3 -B ci/alarms/alarm.py clear KIND [--run-url URL]
     python3 -B ci/alarms/alarm.py set KIND --failed true|false --detail ... [--run-url URL]
 
-The token is read from ALARM_TOKEN (it needs `issues: write` and nothing else).
+The token is read from BFME_ALARM_TOKEN, ALARM_TOKEN, or GITHUB_TOKEN (it needs
+`issues: write` and nothing else).
 Issues carry the label `alarm` and a hidden marker naming the kind, so a renamed
 title still finds its issue. Raising an open alarm edits its body (no new
 notification); raising a closed one reopens it with a comment; clearing an open
@@ -14,6 +15,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -44,27 +46,108 @@ KINDS = {
 }
 LABEL = "alarm"
 MARK = "<!-- alarm-kind: {} -->"
+USER_AGENT = "bfme2-rebuild-alarms"
+RETRYABLE_HTTP_CODES = frozenset({403, 429})
+RATE_LIMIT_HEADERS = (
+    "X-RateLimit-Limit",
+    "X-RateLimit-Remaining",
+    "X-RateLimit-Reset",
+    "Retry-After",
+    "X-GitHub-Request-Id",
+)
+
+
+def _is_retryable_http(code):
+    return code in RETRYABLE_HTTP_CODES or 500 <= code < 600
+
+
+def _retry_delay(headers, attempt, max_wait, now):
+    if headers is not None:
+        retry_after = headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(1.0, min(float(retry_after), max_wait))
+            except ValueError:
+                pass
+        remaining = headers.get("X-RateLimit-Remaining")
+        reset = headers.get("X-RateLimit-Reset")
+        if remaining == "0" and reset:
+            try:
+                wait = float(reset) - now + 1.0
+                if wait > 0:
+                    return max(1.0, min(wait, max_wait))
+            except ValueError:
+                pass
+    return min(float(2 ** attempt), max_wait)
+
+
+def _format_http_error(method, path, error, body_text, attempt, max_attempts):
+    headers = getattr(error, "headers", None)
+    meta = []
+    if headers is not None:
+        for name in RATE_LIMIT_HEADERS:
+            value = headers.get(name)
+            if value is not None:
+                meta.append(f"{name}={value}")
+    meta_text = ", ".join(meta) if meta else "none"
+    snippet = " ".join(body_text.split())[:500] or "(empty)"
+    return (
+        f"alarm: HTTP {error.code} on {method} {path} "
+        f"(attempt {attempt}/{max_attempts}); headers=[{meta_text}]; body={snippet}"
+    )
 
 
 class GitHub:
-    def __init__(self, repository, token):
+    def __init__(self, repository, token, *, max_attempts=4, max_wait=45.0,
+                 sleep=time.sleep, clock=time.time, err=None):
         self.base = f"https://api.github.com/repos/{repository}/"
         self.token = token
+        self.max_attempts = max(1, int(max_attempts))
+        self.max_wait = float(max_wait)
+        self.sleep = sleep
+        self.clock = clock
+        self.err = err if err is not None else (lambda msg: print(msg, file=sys.stderr))
 
     def call(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
-        request = urllib.request.Request(self.base + path, data=data, method=method, headers={
-            "Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            raw = response.read(4 * 1024**2)
-        return json.loads(raw) if raw else None
+        headers = {
+            "Authorization": "Bearer " + self.token,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+        }
+        for attempt in range(1, self.max_attempts + 1):
+            request = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    raw = response.read(4 * 1024**2)
+                return json.loads(raw) if raw else None
+            except urllib.error.HTTPError as error:
+                if error.code == 404:
+                    raise
+                try:
+                    raw_err = error.read(4096) if error.fp is not None else b""
+                except Exception:
+                    raw_err = b""
+                err_text = raw_err.decode("utf-8", errors="replace") if isinstance(raw_err, (bytes, bytearray)) else str(raw_err)
+                self.err(_format_http_error(method, path, error, err_text, attempt, self.max_attempts))
+                if _is_retryable_http(error.code) and attempt < self.max_attempts:
+                    delay = _retry_delay(getattr(error, "headers", None), attempt, self.max_wait, self.clock())
+                    try:
+                        error.close()
+                    except Exception:
+                        pass
+                    self.err(f"alarm: retrying {method} {path} in {delay:.1f}s")
+                    self.sleep(delay)
+                    continue
+                raise
 
 
-def find(api, kind):
+def find(api, kind, state="all"):
     mark = MARK.format(kind)
     for page in range(1, 11):
-        query = urllib.parse.urlencode({"labels": LABEL, "state": "all", "per_page": 100, "page": page,
+        query = urllib.parse.urlencode({"labels": LABEL, "state": state, "per_page": 100, "page": page,
                                         "sort": "created", "direction": "asc"})
         items = api.call("GET", "issues?" + query)
         for item in items:
@@ -116,7 +199,7 @@ def raise_alarm(api, kind, detail, run_url, out=print):
 
 
 def clear_alarm(api, kind, run_url, out=print):
-    issue = find(api, kind)
+    issue = find(api, kind, state="open")
     if issue is None or issue["state"] != "open":
         out(f"Alarm {kind}: clear, nothing open.")
         return "none"
@@ -141,9 +224,12 @@ def main(argv=None, api=None):
         with open(args.detail_file, encoding="utf-8", errors="replace") as stream:
             detail = (detail + "\n" + stream.read(16384)).strip()
     if api is None:
-        token = os.environ.pop("ALARM_TOKEN", "")
+        bfme_token = os.environ.pop("BFME_ALARM_TOKEN", "").strip()
+        alarm_token = os.environ.pop("ALARM_TOKEN", "").strip()
+        github_token = os.environ.pop("GITHUB_TOKEN", "").strip()
+        token = bfme_token or alarm_token or github_token
         if not token:
-            print("::error::alarm: expected ALARM_TOKEN with issues: write, found none")
+            print("::error::alarm: expected BFME_ALARM_TOKEN, ALARM_TOKEN, or GITHUB_TOKEN with issues: write, found none")
             return 1
         api = GitHub(os.environ["GITHUB_REPOSITORY"], token)
     mode = args.mode
