@@ -512,6 +512,11 @@ const char *AIMoveOntoWallState::GetSnapshotName() const
 // FUNCTION: BFME2 0x0033FC9D size=43 name=?update@Rva0033FC42@@QAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0033FCC8 size=20 name=?rva0033FCC8@Rva0033FCC8@@QAEXXZ evidence=?:placeholder tier=A
+void AIStateMachine::rva0033FCC8()
+{
+	m_unk0x58 = m_goalObjectID;
+	m_unk0x5C = m_goalPosition;
+}
 
 // FUNCTION: BFME2 0x0033FCE1 size=150 name=?setTemporaryState@AIStateMachine@@QAE?AW4StateReturnType@@IH@Z evidence=N:ledger tier=A
 StateReturnType AIStateMachine::setTemporaryState(StateID newStateID, Int frameLimit)
@@ -2292,6 +2297,30 @@ Int inWeaponRangeObject(void *thisState, void *userData)
 // FUNCTION: BFME2 0x00343FB0 size=173 name=?rva00343FB0@@YA_NPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0034405D size=219 name=?doInitIdleState@AIIdleState@@AAEXXZ evidence=N:ledger tier=A
+void AIIdleState::doInitIdleState()
+{
+	if (!m_shouldLookForTargets)
+		return;
+	m_shouldLookForTargets = false;
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	Bool containerIdle = true;
+	if (obj->testStatus((ObjectStatusTypes)0x26))
+	{
+		containerIdle = false;
+		Object *container = obj->getContainedBy();
+		if (container != NULL && container->getAI() != NULL)
+			containerIdle = container->getAI()->isIdle();
+	}
+	if (ai->isIdle() && ai->isDoingGroundMovement() && containerIdle)
+	{
+		Coord3D goalPos = *obj->getPosition();
+		if (goalPos.x || goalPos.y || goalPos.z)
+			obj->rva0028ACEE((Int)&goalPos, obj->rva0028B511());
+	}
+	ai->setLocomotorGoalNone();
+	ai->setCurrentVictim(NULL);
+}
 
 // FUNCTION: BFME2 0x00344138 size=191 name=?getAdjustsDestination@AIInternalMoveToState@@IBE_NXZ evidence=N:ledger tier=A
 Bool AIInternalMoveToState::getAdjustsDestination() const
@@ -2609,6 +2638,35 @@ void AIAttackState::loadPostProcess()
 // FUNCTION: BFME2 0x003460DB size=81 name=?rva003460DB@@YA_NPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0034612C size=232 name=?internalUpdate@AICombineState@@QAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AICombineState::internalUpdate()
+{
+	Object *owner = getMachineOwner();
+	Object *goal = getMachineGoalObject();
+	if (owner->isEffectivelyDead() || goal == NULL || goal->isEffectivelyDead())
+		return STATE_FAILURE;
+	if (!TheActionManager->Rva0041B94AGet(owner, goal, owner->getAI()->vslot143()))
+		return STATE_FAILURE;
+	m_goalPosition = *goal->getPosition();
+	if (owner->rva00263763(goal) < 2500.0f && fabs(goal->getPosition()->z - owner->getPosition()->z) < 10.0f)
+	{
+		Object *other = goal;
+		HordeContainInterface *horde = NULL;
+		if (owner->getContain() != NULL)
+			horde = owner->getContain()->getHordeContainInterface();
+		if (horde == NULL && goal->getContain() != NULL)
+		{
+			horde = goal->getContain()->getHordeContainInterface();
+			other = owner;
+		}
+		if (horde != NULL)
+		{
+			Object *leader = horde->rva0046D27A();
+			if (leader != NULL)
+				horde->rva00473212(other, leader, false);
+		}
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x00346214 size=154 name=?onEnter@AIHordeEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIHordeEnterState::onEnter()
@@ -4370,6 +4428,23 @@ StateReturnType AIEnterState::onEnter()
 }
 
 // FUNCTION: BFME2 0x0034FCAC size=97 name=?onEnter@AICombineState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AICombineState::onEnter()
+{
+	StateReturnType status = internalUpdate();
+	if (status != STATE_CONTINUE)
+		return status;
+	HordeContainInterface *horde = getMachineOwner()->rva0028C197();
+	if (horde != NULL && horde->rva0046F8CD())
+		horde->rva004696E5();
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: setAdjustDestination(FALSE) 58");
+	}
+	m_adjustDestinations = false;
+	return AIInternalMoveToState::onEnter();
+}
 
 // FUNCTION: BFME2 0x0034FD0D size=259 name=?onEnter@AIEnterAndAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIEnterAndAttackState::onEnter()
