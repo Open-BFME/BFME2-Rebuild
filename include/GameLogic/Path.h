@@ -59,6 +59,7 @@ public:
 	void SpliceAndPrepend(Path *other);
 	void appendNodeCopy(const PathNode *node);
 	void DoXfer(Xfer *xfer);
+	bool rva001E3549(const Coord3D *pos);
 	PathNode *getLastNode() const { return m_pathTail; }					// inline (Zero Hour's): AIMoveAwayPanicState::update 0x00347B3D reads +0x08
 
 	UnsignedInt m_unk0x00;						// +0x00
