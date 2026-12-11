@@ -21,6 +21,7 @@ class AIEnemyManager
 public:
 	void DoXfer(Xfer *xfer);
 	void buildEnemyList();
+	Player *rva005A910E();
 
 private:
 	Player *m_player;						// 0x00 the player this manager picks enemies for
