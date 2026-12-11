@@ -38,6 +38,10 @@
 #include "Common/DisabledTypes.h"
 #include "Common/Coord3D.h"
 #include "WWMath/Matrix3D.h"
+#include "Common/AssetList.h"
+#include "GameLogic/Script.h"
+#include "GameLogic/Weapon.h"
+#include "WWMath/wwmath.h"
 
 extern DisabledMaskType DISABLEDMASK_ALL;
 
@@ -222,6 +226,28 @@ void calcRandomForce(Real minMag, Real maxMag, Real minPitch, Real maxPitch, Coo
 }
 
 // FUNCTION: BFME2 0x0045D7E0 size=121 name=?Rva0045D7E0Notify@@YAXPAXHH@Z evidence=?:placeholder
+// Hands the asset list to every OCL, FX list and weapon of the four phases.
+void getSlowDeathAssetList(const SlowDeathBehaviorModuleData *data, AssetList &assets, AssetLoadMode *context)
+{
+	for (Int phase = 0; phase < SD_PHASE_COUNT; ++phase)
+	{
+		for (_STL::vector<const ObjectCreationList *>::const_iterator ocl = data->m_ocl[phase].begin(); ocl != data->m_ocl[phase].end(); ++ocl)
+		{
+			if (*ocl)
+				(*ocl)->rva001F0410(assets, context);
+		}
+		for (_STL::vector<const FXList *>::const_iterator fx = data->m_fx[phase].begin(); fx != data->m_fx[phase].end(); ++fx)
+		{
+			if (*fx)
+				(*fx)->rva001E11F8(assets, (Int)context);
+		}
+		for (_STL::vector<const WeaponTemplate *>::const_iterator weapon = data->m_weapons[phase].begin(); weapon != data->m_weapons[phase].end(); ++weapon)
+		{
+			if (*weapon)
+				(*weapon)->rva002CAC6E(assets, context);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0045D859 size=46 name=?rva0045D859@WeaponTemplateSetHead@@QAE?AV1@XZ evidence=?:placeholder
 // Copies the set, flips all 19 words and returns the copy.
