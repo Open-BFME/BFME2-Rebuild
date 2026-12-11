@@ -12,6 +12,7 @@ class ScriptAction;
 class Xfer;
 class ContainModuleInterface;
 class HordeContainInterface;
+class Team;
 
 // The destination container and the source horde interface of a scripted transfer.
 struct ContainTransfer
@@ -496,4 +497,13 @@ protected:
   void doTeamPartialUseCommandButton(float percentage, const AsciiString &teamName, const AsciiString &commandAbility);
 public:
   void doSkirmishCommandButtonOnMostValuable(const AsciiString &teamName, const AsciiString &ability, float range, bool allTeamMembers);
+  void doTeamRepairNearestDamagedStructure(const AsciiString &teamName, Real range);
+  void doRecruitTeam(const AsciiString &teamName, Real recruitRadius, const AsciiString &nearTeamName);
+  void doSetTerrainLogicFlag(Bool value);
+  void doPlayerSetCommandPoints(Parameter *playerParm, Int total, Int max);
+  Team *getTeamForAction(const AsciiString &unused, const AsciiString &teamName);
+  void doChangeBurnRateAtWaypoint(const AsciiString &waypointName, Real radius, Int delta);
+  void doNamedUseCommandButtonAbility(Parameter *unit, const AsciiString &ability);
+  void doNamedUseCommandButtonAbilityOnNamed(Parameter *unit, const AsciiString &ability, const AsciiString &target);
+  void doNamedUseCommandButtonAbilityAtWaypoint(Parameter *unit, const AsciiString &ability, const AsciiString &waypoint);
 };
