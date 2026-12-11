@@ -85,6 +85,9 @@
 #include "Common/GameAudio.h"
 #include "Common/AudioEventInfo.h"
 #include "Common/AudioEventRef.h"
+#include "GameLogic/FireLogicSystem.h"
+
+extern FireLogicSystem *TheFireLogicSystem;
 
 NameKeyType Rva0045EE2CGet();	// the StancesBehavior module name key
 // Reads a map object's ambient sound properties: whether the sound is forced off, the customized info, and
@@ -115,6 +118,31 @@ void Object::rva0028AB4E() const
 }
 
 // FUNCTION: BFME2 0x0028AB75 size=135 name=?rva0028AB75@Object@@QAEX_N@Z evidence=?:placeholder tier=A
+void Object::rva0028AB75(Bool flag)
+{
+	// The geometry changed: every spatial manager has to recompute this object.
+	if (m_partitionData)
+		m_partitionData->makeDirty();
+	if (m_collisionManagerData)
+		m_collisionManagerData->makeDirty();
+	if (m_partitionManagerData)
+		m_partitionManagerData->makeDirty();
+
+	if (m_drawable)
+		m_drawable->reactToGeometryChange();
+
+	if (flag)
+	{
+		TheAI->pathfinder()->RemoveObjectFromPathfindMap(this);
+		TheAI->pathfinder()->AddObjectToPathfindMap(this);
+	}
+
+	if (m_49c >= 0)
+	{
+		TheFireLogicSystem->UnregisterObject(this);
+		TheFireLogicSystem->RegisterObject(this);
+	}
+}
 
 // FUNCTION: BFME2 0x0028ABFC size=56 name=?setGeometryInfoZ@Object@@QAEXM@Z evidence=N:ledger tier=A
 void Object::setGeometryInfoZ(Real newZ)
