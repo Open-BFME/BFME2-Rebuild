@@ -108,6 +108,7 @@ public:
 	Bool rva003FF457() const;					// 0x003FF457 (true when every occupied slot with a hero kind has its hero data)
 	void setGameRulesPreset(Int preset);						// stores the selector at +0x5C and refills the rules block when it changes
 	Bool hasSavedGameId() const;					// true when the 16-byte saved-game id at +0xCC is non-zero
+	void setSavedGameId(const UnsignedByte *id);
 	Bool isHeroDataReadyForSlot(UnsignedShort slotNum) const;	// 0x003FF496
 	Bool isColorTaken(Int colorIndex, Int slotToIgnore) const;	// 0x003FF34A
 	Bool isStartPositionTaken(Int positionIndex, Int slotToIgnore) const;	// 0x003FF374
