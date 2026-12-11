@@ -68,7 +68,7 @@ struct Rva00523DB7
 	AsciiString m_name;
 };
 
-int Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right);
+bool Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right);
 
 // Name registry cleared through AptPlayer; the class identity is unconfirmed.
 class Rva0052416D
