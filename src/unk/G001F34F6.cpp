@@ -9,7 +9,7 @@
 // FUNCTION: BFME2 0x001F3521 size=10 name=?rva001F3521@Rva001E35BD@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001F352B size=11 name=?rva001F352B@Rva001F352BOwner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001F3536 size=7 name=?get@Rva001F3536Float@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
-#include "Draft/FXParticleSystem/EmissionVolumeInfo.h"
+#include "GameClient/FXParticleSystem/EmissionVolumeInfo.h"
 #include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
 
 // FUNCTION: BFME2 0x001F353D size=13 name=??0EmissionVolumeInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit

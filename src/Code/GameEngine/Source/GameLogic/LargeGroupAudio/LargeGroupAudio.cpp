@@ -6,6 +6,8 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "GameLogic/LargeGroupAudio.h"
+#include "Common/INI.h"
+#include "Common/SubsystemInterfaceList.h"
 
 // FUNCTION: BFME2 0x0020D7AC size=16 name=?vslot05@LargeGroupAudio@@UAE_NXZ evidence=N:ledger tier=A
 Bool LargeGroupAudio::attemptRefresh()
@@ -35,6 +37,13 @@ Bool LargeGroupAudio::attemptRefresh()
 // FUNCTION: BFME2 0x0020DA21 size=40 name=?rva0020DA21@LargeGroupAudio@@QAEEPAVINI@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0020DA49 size=92 name=?init@LargeGroupAudio@@UAEXXZ evidence=N:ledger tier=A
+void LargeGroupAudio::init()
+{
+	INI ini;
+	rva0020DA21(&ini);
+	m_dirty = true;
+	TheSubsystemList->queueForReload(this);
+}
 
 // FUNCTION: BFME2 0x0020DAA5 size=59 name=?update@LargeGroupAudio@@UAEXXZ evidence=N:ledger tier=A
 
