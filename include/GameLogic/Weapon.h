@@ -215,6 +215,7 @@ public:
 	Bool isShowsAmmoPips() const { return m_template->isShowsAmmoPips(); }
 	Real getContinueAttackRange() const { return m_template->getContinueAttackRange(); }	// inline
 	Bool isCapableOfFollowingWaypoints() const { return m_template->isCapableOfFollowingWaypoints(); }
+	Bool rva002CCED3(const Object *source, const Object *target);
 	WeaponStatus getStatus() const;							// 0x002CCFC7
 	Bool rva002CE74B(const Object *source, const Object *victim);	// 0x002CE74B (map placeholder; Object::fireCurrentWeapon 0x00291873 fires through it under object status 37)
 	// Placeholder names (the map has no names; roles in Weapon.cpp).
