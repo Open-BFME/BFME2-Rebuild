@@ -6,20 +6,59 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "Common/AsciiString.h"
+#include "Common/Money.h"
+#include "Common/Player.h"
 #include "Common/ThingTemplate.h"
+#include "GameLogic/SkirmishAI/AIBuildable.h"
+#include "GameLogic/SkirmishAI/AIBuilder.h"
+#include "GameLogic/SkirmishAI/AIGameTeam.h"
 #include "GameLogic/SkirmishAI/AIWallHelpers.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 
 extern AsciiString g_Va00E04490;
 
 // FUNCTION: BFME2 0x004EA046 size=222 name=?needMoreFarms@AIEconomyBuilder@@QAE_NPAH@Z evidence=N:ledger tier=B hypothesis:K
+// Wants a farm while the player is below the army's minimum; in the first phase, with nothing pending, also while
+// the farms stay affordable or once forty seconds have passed since the last request.
+Bool AIEconomyBuilder::needMoreFarms(Int *priority)
+{
+	SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
+	UnsignedInt elapsed = TheGameLogic->getFrame() - m_lastFarmFrame;
+	if (ai->m_phase > 0 || m_lastFarmFrame == -1
+		|| elapsed > BfmeLogicFramesPerSecond * static_cast<Rva002A8B59Data *>(ai->m_armyDefinition)->m_farmDelaySeconds)
+	{
+		Rva002A8B59Data *army = static_cast<Rva002A8B59Data *>(ai->m_armyDefinition);
+		UnsignedInt minimumFarms = army->m_minimumFarms;
+		UnsignedInt moneyLimit = army->m_farmMoneyLimit;
+		UnsignedInt farmCost = army->m_farmCost;
+		*priority = 2000;
+		UnsignedInt farms = m_farmCount + m_pendingFarmCount;
+		if (farms < minimumFarms)
+			return true;
+		if (ai->m_phase > 0 && m_pendingFarmCount == 0)
+		{
+			*priority = 1;
+			if (farms * farmCost + m_player->getMoney()->countMoney() <= moneyLimit)
+				return true;
+			if (elapsed > BfmeLogicFramesPerSecond * 40.0f)
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004EA124 size=37 name=?Rva004EA124Find@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EA149 size=45 name=?rva004EA149@Rva004EA149@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EA176 size=47 name=?getFarmTemplateName@AIEconomyBuilder@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:K
+AsciiString AIEconomyBuilder::getFarmTemplateName()
+{
+	SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
+	return static_cast<Rva002A8B59Data *>(ai->m_armyDefinition)->m_farmTemplateName;
+}
 
 // FUNCTION: BFME2 0x004EA1A5 size=191 name=?rva004EA1A5@Rva004EA1A5@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -122,6 +161,25 @@ void Rva004EAC8C::rva004EAC8C(Real value)
 // FUNCTION: BFME2 0x004EC30E size=94 name=?rva004EC30E@Rva002A8AB1Record@@QAEXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EC3AC size=132 name=?onUnitCreated@AIBuilder@@QAEXPAVObject@@0_N@Z evidence=N:ledger tier=B hypothesis:K
+// Tells the first active buildable waiting on this factory for this unit's template that its unit is out.
+void AIBuilder::onUnitCreated(Object *factory, Object *unit, Bool isHorde)
+{
+	if (factory == NULL)
+		return;
+	for (std::list<AIBuildable *>::iterator it = m_activeBuildables.begin(); it != m_activeBuildables.end(); ++it)
+	{
+		AIBuildable *buildable = *it;
+		if (!isHorde && unit->getTemplate()->isKindOf0x115())
+			continue;
+		if (buildable->m_unk0x10 == 1 && buildable->m_unk0x08 == factory->getID()
+			&& !unit->testStatus(OBJECT_STATUS_PENDING_CONSTRUCTION)
+			&& buildable->m_templateName.compare(unit->getTemplate()->getName()) == 0)
+		{
+			buildable->vslot7(2);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004EC430 size=239 name=??0AIBuilder@@QAE@PAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:K
 
