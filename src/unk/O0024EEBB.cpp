@@ -200,6 +200,7 @@
 #include "GameLogic/Module/GrantUpgradeCreate.h"
 #include "GameLogic/Module/GeometryUpgrade.h"
 #include "GameLogic/Module/RadarUpgrade.h"
+#include "GameLogic/Module/RadarUpgradeModuleData.h"
 #include "GameLogic/Module/SpecialDisguiseUpdate.h"
 #include "GameLogic/Module/RainOfFireUpdate.h"
 #include "GameLogic/Module/TransitionDamageFXModuleData.h"
@@ -2915,6 +2916,14 @@ ModuleData *LevelUpUpgradeModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x002546EB size=34 name=?buildFieldParse@Rva002546EBModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x0025470D size=52 name=?ModuleFactoryDataAt0025470D@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00254741 size=52 name=?friend_newModuleData@RadarUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *RadarUpgradeModuleData::friend_newModuleData(INI *ini)
+{
+	RadarUpgradeModuleData *data = new RadarUpgradeModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, RadarUpgradeModuleData::buildFieldParse);
+	return data;
+}
+
 // FUNCTION: BFME2 0x00254775 size=40 name=??0StatusBitsUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
 StatusBitsUpgradeModuleData::StatusBitsUpgradeModuleData() throw()
 {
