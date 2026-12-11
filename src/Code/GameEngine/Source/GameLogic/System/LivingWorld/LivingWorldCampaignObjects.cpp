@@ -8,7 +8,7 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
-#include "Draft/LivingWorldManager.h"
+#include "GameLogic/LivingWorldManager.h"
 #include "GameLogic/SpawnArmy.h"
 
 void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID);

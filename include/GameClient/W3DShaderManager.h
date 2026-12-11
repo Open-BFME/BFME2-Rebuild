@@ -20,9 +20,13 @@
 struct IDirect3DTexture9;
 struct IDirect3DSurface9;
 struct IDirect3DPixelShader9;
+struct IDirect3DVertexShader9;
+struct IDirect3DVertexDeclaration9;
+struct GlowSampleVector;
 struct BfmeGaussianParams;
 class Coord3D;
 class Vector2;
+class Vector3;
 class TextureClass;
 
 // Retail assigns a texture handle through one out-of-line copy of the reference-counted pointer's assignment.
@@ -41,7 +45,38 @@ enum FilterTypes
 	FT_VIEW_BW_FILTER,
 	FT_VIEW_MOTION_BLUR_FILTER,
 	FT_VIEW_CROSSFADE,
+	FT_VIEW_DEFAULT,
 	FT_MAX
+};
+
+// Zero Hour's GameLOD.h CPU and video chipset classifications.
+enum CpuType
+{
+	XX,
+	P3,
+	P4,
+	K7
+};
+
+enum ChipsetType
+{
+	DC_UNKNOWN,
+	DC_VOODOO2,
+	DC_VOODOO3,
+	DC_VOODOO4,
+	DC_VOODOO5,
+	DC_TNT,
+	DC_TNT2,
+	DC_GEFORCE2,
+	DC_RADEON,
+	DC_GENERIC_PIXEL_SHADER_1_1,
+	DC_GEFORCE3,
+	DC_GEFORCE4,
+	DC_GENERIC_PIXEL_SHADER_1_4,
+	DC_RADEON_8500,
+	DC_GENERIC_PIXEL_SHADER_2_0,
+	DC_RADEON_9700,
+	DC_MAX
 };
 
 // Custom shader dispatch table. ShroudTextureShader installs these four slots in 0x000F5B56.
@@ -70,13 +105,21 @@ public:
 	};
 
 	W3DShaderManager(void);
+	static void init(void);
+	static void createDependentResources(void);
+	static void releaseDependentResources(void);
 	static void createGaussianVector(void *samples, BfmeGaussianParams *params);
 	static void shutdown(void);
+	static ChipsetType getChipset(void);
+	static void determineChipset(void);
 	static int getShaderPasses(ShaderTypes shader);
+	static int setShader(ShaderTypes shader, int pass);
 	// Zero Hour's names. The map spells both as free functions by address; they call slots 2 and 3 of the filter.
 	static bool filterPreRender(int filter, bool &skipRender, int &scenePassMode);
 	static bool filterPostRender(int filter, int mode, Coord2D &scrollDelta, bool &doExtraRender, Coord2D &displaySize);
+	static bool filterSetup(int filter, int mode);
 	static void drawViewport(Int color, Bool useTexture, const Vector2 *uvScale);
+	static void drawQuad(int width, int height);
 	static void resetShader(ShaderTypes shader);		// 0x00075695
 	static void setTexture(int stage, const TextureHandle &texture);	// 0x00072B25
 	static void startRenderToTexture(void);
@@ -84,6 +127,11 @@ public:
 	static IDirect3DTexture9 *getRenderTexture(void);
 	static bool isRenderingToTexture(void) { return m_renderingToTexture; }		// out-of-line copy 0x000A60EA
 	static bool canRenderToTexture(void) { return m_oldRenderSurface && m_newRenderSurface; }	// out-of-line copy 0x000F630C
+	static bool testMinimumRequirements(ChipsetType *videoChipType, CpuType *cpuType, int *cpuFreq, unsigned __int64 *numRAM, float *intBenchIndex, float *floatBenchIndex, float *memBenchIndex);
+	static void performGlow(float weightScale, const GlowSampleVector *samples, int textureSize, IDirect3DTexture9 *sourceTexture, IDirect3DSurface9 *tempSurface, IDirect3DTexture9 *tempTexture, IDirect3DSurface9 *destSurface);
+	static long loadAndCreateVertexShader(const char *strFilePath, IDirect3DVertexShader9 **pHandle);
+	static long loadAndCreatePixelShader(const char *strFilePath, IDirect3DPixelShader9 **pHandle);
+	static long loadAndAssemblePixelShader(const char *strFilePath, IDirect3DPixelShader9 **pHandle);
 
 protected:
 	static ShaderTypes m_currentShader;					// 0x00DE1F54
@@ -93,6 +141,9 @@ protected:
 	static IDirect3DTexture9 *m_renderTexture;			// 0x00DE1F68
 	static IDirect3DSurface9 *m_newRenderSurface;		// 0x00DE1F6C
 	static IDirect3DSurface9 *m_oldDepthSurface;		// 0x00DE1F70
+	static IDirect3DPixelShader9 *m_dwGlowPixelShader;
+	static IDirect3DVertexShader9 *m_dwGlowVertexShader;
+	static ChipsetType m_currentChipset;
 };
 
 // Screen filters (Zero Hour w3dshadermanager.h). BFME 2 adds a trailing Coord2D pointer to postRender.
