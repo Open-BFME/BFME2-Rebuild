@@ -11,6 +11,7 @@
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameLogic/LivingWorldPlayer.h"
 #include "GameLogic/LivingWorldArmy.h"
+#include "GameLogic/ArmySummary.h"
 #include "GameLogic/LivingWorldRegionManager.h"
 #include "GameLogic/LivingWorldRegion.h"
 #include "GameLogic/RegionAwardDispute.h"
@@ -585,8 +586,24 @@ UnsignedInt LivingWorldLogic::getPhaseSecondsLeft()
 // FUNCTION: BFME2 0x002B3F9F size=52 name=?rva002B3F9F@@YAXPAXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B3FD3 size=83 name=?MarkTroopForUpgrades@LivingWorldLogic@@QAEXHPAVLivingWorldArmy@@PBVRva004E0632@@@Z evidence=N:ledger tier=A
+void LivingWorldLogic::MarkTroopForUpgrades(int entryID, LivingWorldArmy *army, const Rva004E0632 *upgrades)
+{
+	ArmySummary *summary = army->m_summary;
+	ArmySummaryEntryRef entry = summary->GetEntry(entryID);
+	if (entry.get() == 0)
+		return;
+	entry.get()->MarkForUpgrades(upgrades);
+}
 
 // FUNCTION: BFME2 0x002B4026 size=80 name=?CancelTroopUpgrades@LivingWorldLogic@@QAEXHPAVLivingWorldArmy@@@Z evidence=N:ledger tier=A
+void LivingWorldLogic::CancelTroopUpgrades(int entryID, LivingWorldArmy *army)
+{
+	ArmySummary *summary = army->m_summary;
+	ArmySummaryEntryRef entry = summary->GetEntry(entryID);
+	if (entry.get() == 0)
+		return;
+	entry.get()->CancelUpgrades();
+}
 
 // FUNCTION: BFME2 0x002B408F size=32 name=?validateBattleSideIndex@@YA_NHABVLivingWorldBattle@@@Z evidence=N:ledger tier=A
 
