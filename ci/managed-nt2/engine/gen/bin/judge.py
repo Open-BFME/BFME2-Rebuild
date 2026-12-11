@@ -877,6 +877,7 @@ def judge_tu(job,tu,led):
     obj=job/'obj'/(tu.replace('/','_')+'.obj')
     expected=[];owned_out=[]
     checker=relocation_checker(job,obj,paired,object_for(tu)) if obj.exists() else None
+    if checker is not None:checker.source_text=source.read_text(errors='replace')
     for row in res['rows']:
         rva=int(row['rva'],16);m=meta[rva];row['role']=m['role'];row['credited']=False
         span=function_span(MAP,rva);row['code_size']=span['code_size'];row['comparison_size']=span['size'];row['jump_tables']=[r['rva'] for r in span['inline_tables']]

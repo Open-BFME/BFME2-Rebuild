@@ -1221,6 +1221,98 @@ class ComdatPairingTests(unittest.TestCase):
                 self.assertIn("funcinfo", kinds)
                 self.assertIn("unwind-map", kinds)
 
+    def test_issue_1747_unreferenced_o2_comdat_kept_in_earlier_o1_unit(self):
+        # Issue #1747: an /O2 unit that inlines an external SELECT_ANY COMDAT whose unique retail copy sits strictly
+        # earlier in an /O1 unit emits an unreferenced /O2 copy with different bytes/extent. Accept it uncredited,
+        # while failing closed on default /O1 units, referenced copies, later owners, align=A (/O2) owners,
+        # non-SELECT_ANY/static copies, and icf_fold/unknown owners.
+        tu = "src/Test/Issue1747Mesh.cpp"
+        oid = "O0015A040"
+        owner_tu = "src/Test/Issue1747Tree.cpp"
+        owner_oid = "O000EA1DB"
+        rva_owner_early = 0x1000
+        rva_owned = 0x2000
+        rva_owner_late = 0x3000
+        sym_color = "?Convert_Color@DXWrapper@@SA?AVVector4@@I@Z"
+        sym_owned = "?Post_Load_Process@MeshMatDescClass@@QAEX_NPAVMeshModelClass@@@Z"
+        owned_bytes = b"\x55\x8B\xEC\x5D\xC3"
+        owned_calling_color = b"\xE8\x00\x00\x00\x00\xC3"
+        retail_o1_copy = b"\x55\x8B\xEC\x33\xC0\x5D\xC3"
+        compiled_o2_copy = b"\x33\xC0\x90\x90\xC3"
+
+        pe = make_pe_layout(0x1000, [
+            (rva_owner_early, retail_o1_copy),
+            (rva_owned, owned_bytes),
+            (rva_owner_late, retail_o1_copy),
+        ])
+        base_obj = build_coff_obj([])
+
+        cases = [
+            # (label, cl_line, owner_rva, owner_fp, owner_role, owner_id, referenced, selection, storage, expect_accept)
+            ("o2_unref_earlier_o1_align_u", "// cl: /O2\n", rva_owner_early, "align=U;ehform=EH_prolog", "owned", owner_oid, False, 2, 2, True),
+            ("o2_sse_unref_earlier_empty_fp", "// cl: /O2 /G7 /arch:SSE\n", rva_owner_early, "", "owned", owner_oid, False, 2, 2, True),
+            ("default_o1_rejected", "", rva_owner_early, "align=U", "owned", owner_oid, False, 2, 2, False),
+            ("explicit_o1_rejected", "// cl: /O1 /G7 /arch:SSE\n", rva_owner_early, "align=U", "owned", owner_oid, False, 2, 2, False),
+            ("referenced_in_o2_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "owned", owner_oid, True, 2, 2, False),
+            ("same_o2_align_a_owner_rejected", "// cl: /O2\n", rva_owner_early, "align=A;ehform=inline", "owned", owner_oid, False, 2, 2, False),
+            ("later_owner_rejected", "// cl: /O2\n", rva_owner_late, "align=U", "owned", owner_oid, False, 2, 2, False),
+            ("noduplicates_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "owned", owner_oid, False, 1, 2, False),
+            ("static_storage_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "owned", owner_oid, False, 2, 3, False),
+            ("icf_fold_unknown_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "icf_fold", "unknown", False, 2, 2, False),
+        ]
+
+        for variant, judge in self.judges.items():
+            for label, cl_line, o_rva, o_fp, o_role, o_id, referenced, sel, stor, expect_accept in cases:
+                with self.subTest(variant=variant, case=label):
+                    if referenced:
+                        pe_case = make_pe_layout(0x1000, [
+                            (rva_owner_early, retail_o1_copy),
+                            (rva_owned, b"\xE8" + struct.pack("<i", o_rva - (rva_owned + 5)) + b"\xC3"),
+                            (rva_owner_late, retail_o1_copy),
+                        ])
+                        owned_spec = {"symbol": sym_owned, "data": owned_calling_color, "selection": 1,
+                                      "relocs": [(1, 20, sym_color)]}
+                        owned_len = len(owned_calling_color)
+                    else:
+                        pe_case = pe
+                        owned_spec = {"symbol": sym_owned, "data": owned_bytes, "selection": 1}
+                        owned_len = len(owned_bytes)
+
+                    rows = [
+                        make_row(o_rva, len(retail_o1_copy), o_role, sym_color, o_id),
+                        make_row(rva_owned, owned_len, "owned", sym_owned, oid),
+                    ]
+                    objects = [
+                        {"object_id": owner_oid, "tu": owner_tu, "flag_profile": o_fp,
+                         "text_ranges": f"0x{o_rva:08X}-0x{o_rva + len(retail_o1_copy):08X}"},
+                        {"object_id": oid, "tu": tu, "flag_profile": "align=A;ehform=inline",
+                         "text_ranges": f"0x{rva_owned:08X}-0x{rva_owned + owned_len:08X}"},
+                    ]
+                    source = f"{cl_line}// FUNCTION: BFME2 0x{rva_owned:08X} size={owned_len} name={sym_owned}\n"
+                    head_obj = build_coff_obj([
+                        owned_spec,
+                        {"symbol": sym_color, "data": compiled_o2_copy, "selection": sel, "storage": stor},
+                    ])
+                    base_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
+                                                 pe_bytes=pe_case, obj_bytes=base_obj, source_text=source,
+                                                 objects=objects)
+                    head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
+                                                 pe_bytes=pe_case, obj_bytes=head_obj, source_text=source,
+                                                 objects=objects)
+                    counts, rules, hints = compare.reduction(compare.index({tu: base_res}),
+                                                             compare.index({tu: head_res}))
+                    self.assertEqual(counts["gained"], 1)
+                    if expect_accept:
+                        self.assertEqual(head_res["rejected_extras"], [], f"{label}: {head_res['rejected_extras']}")
+                        self.assertTrue(head_res["object_verified"])
+                        acc = {e["symbol"]: e for e in head_res["accepted_extras"]}
+                        self.assertEqual(acc[sym_color]["classification"], "extra_unreferenced_kept_elsewhere")
+                        self.assertIs(acc[sym_color]["credited"], False)
+                        self.assertEqual(rules, set(), f"{label}: rules={rules}, hints={hints}")
+                    else:
+                        self.assertEqual([e["symbol"] for e in head_res["rejected_extras"]], [sym_color])
+                        self.assertIn("unexpected-code", rules)
+
 
 if __name__ == "__main__":
     unittest.main()
