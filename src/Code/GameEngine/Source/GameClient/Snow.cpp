@@ -186,6 +186,7 @@ WeatherSetting::WeatherSetting()
 }
 
 // FUNCTION: BFME2 0x0020182B size=79 name=??1WeatherSetting@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
+// Candidate: implicit virtual destructor.
 
 // FUNCTION: BFME2 0x0020187A size=279 name=?parseWeatherDefinition@INI@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:Z
 void INI::parseWeatherDefinition(INI *ini)
