@@ -21,12 +21,8 @@ class TeamPrototype;
 // The army definition the skirmish brain holds (SkirmishAI::m_armyDefinition); only the per-target chances are modeled.
 struct Rva002A8B59Data
 {
-    unsigned char m_unk0x00[0x24];
-    AsciiString m_farmTemplateName;     // +0x24 the structure AIEconomyBuilder builds as a farm
-    unsigned char m_unk0x28[0x18];
-    UnsignedInt m_minimumFarms;         // +0x40 below this many farms the economy builder always wants one more
-    UnsignedInt m_farmMoneyLimit;       // +0x44 in the first phase, a farm is wanted while money plus farm costs stay within this
-    UnsignedInt m_farmCost;             // +0x48 the money counted per farm against m_farmMoneyLimit
+    unsigned char m_unk0x00[0x40];
+    UnsignedInt m_farmLimits[3];        // +0x40 minimum farms, money cap while farming in the first phase, money counted per farm
     unsigned char m_unk0x4C[0x4];
     float m_farmDelaySeconds;           // +0x50 how long the economy builder waits after a farm before it wants another
     unsigned char m_unk0x54[0x28];

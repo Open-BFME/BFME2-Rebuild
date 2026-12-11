@@ -31,9 +31,9 @@ Bool AIEconomyBuilder::needMoreFarms(Int *priority)
 		|| elapsed > BfmeLogicFramesPerSecond * static_cast<Rva002A8B59Data *>(ai->m_armyDefinition)->m_farmDelaySeconds)
 	{
 		Rva002A8B59Data *army = static_cast<Rva002A8B59Data *>(ai->m_armyDefinition);
-		UnsignedInt minimumFarms = army->m_minimumFarms;
-		UnsignedInt moneyLimit = army->m_farmMoneyLimit;
-		UnsignedInt farmCost = army->m_farmCost;
+		UnsignedInt minimumFarms = army->m_farmLimits[0];
+		UnsignedInt moneyLimit = army->m_farmLimits[1];
+		UnsignedInt farmCost = army->m_farmLimits[2];
 		*priority = 2000;
 		UnsignedInt farms = m_farmCount + m_pendingFarmCount;
 		if (farms < minimumFarms)
