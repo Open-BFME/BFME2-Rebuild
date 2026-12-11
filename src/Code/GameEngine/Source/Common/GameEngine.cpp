@@ -280,6 +280,10 @@ void GameEngine::reset()
 }
 
 // FUNCTION: BFME2 0x00229902 size=6 name=?name@Rva00229902Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *LobbyGameInfo::GetSnapshotName() const
+{
+	return "LobbyGameInfo";
+}
 
 // FUNCTION: BFME2 0x0022994D size=41 name=?clear@Rva00226829@@QAEXXZ evidence=?:placeholder tier=A
 
