@@ -48,7 +48,8 @@
       "object": "O004A2BD1",
       "accepted_names": [
         "?getDisabledTypesToProcess@AIUpdateInterface@@UBE?AV?$BitFlags@$0L@@@XZ",
-        "?getDisabledTypesToProcess@AIUpdateInterface@@UBE?AV?$BitFlags@$0L@W4DisabledType@@@@XZ"
+        "?getDisabledTypesToProcess@AIUpdateInterface@@UBE?AV?$BitFlags@$0L@W4DisabledType@@@@XZ",
+        "?getDisabledTypesToProcess@SpecialAbilityUpdate@@UBE?AV?$BitFlags@$0L@@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"

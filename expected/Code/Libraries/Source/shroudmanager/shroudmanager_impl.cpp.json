@@ -47,7 +47,8 @@
       "parent": null,
       "object": "O0073B600",
       "accepted_names": [
-        "?Needs_Normals@TextureMapperClass@@UAE_NXZ"
+        "?Needs_Normals@TextureMapperClass@@UAE_NXZ",
+        "?CanRead@DebugIOInterface@@UAE_NXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

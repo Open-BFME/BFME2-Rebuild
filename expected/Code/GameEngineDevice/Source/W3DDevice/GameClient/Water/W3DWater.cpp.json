@@ -363,7 +363,8 @@
         "??1PingRequest@@QAE@XZ",
         "??1PingResponse@@QAE@XZ",
         "??1?$vector@PAVUpgradeTemplate@@V?$allocator@PAVUpgradeTemplate@@@_STL@@@_STL@@QAE@XZ",
-        "??1SidesListNotifier@@QAE@XZ"
+        "??1SidesListNotifier@@QAE@XZ",
+        "??1?$vector@W4ObjectID@@V?$allocator@W4ObjectID@@@_STL@@@_STL@@QAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K",

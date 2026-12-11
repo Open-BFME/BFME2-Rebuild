@@ -149,7 +149,8 @@
       "object": "O002CEFCD",
       "accepted_names": [
         "??0BfmeFixedStorage002CF0F0@@QAE@ABV0@@Z",
-        "??0ScriptPhaseMask@@QAE@ABV0@@Z"
+        "??0ScriptPhaseMask@@QAE@ABV0@@Z",
+        "??0?$BitFlags@$0L@@@QAE@ABV0@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

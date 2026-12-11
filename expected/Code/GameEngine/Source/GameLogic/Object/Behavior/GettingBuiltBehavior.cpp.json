@@ -223,7 +223,10 @@
         "?getBridgeBehaviorInterface@BridgeBehavior@@UAEPAVBridgeBehaviorInterface@@XZ",
         "?slot37@BloodthirstyUpdate@@UAEPAVBloodthirstyUpdateInterface@@XZ",
         "?getCreate@DynamicPortalBehaviour@@UAEPAVCreateModuleInterface@@XZ",
-        "?getCollide@CritterEmitterUpdate@@UAEPAVCollideModuleInterface@@XZ"
+        "?getCollide@CritterEmitterUpdate@@UAEPAVCollideModuleInterface@@XZ",
+        "?getSpecialPowerUpdateInterface@SpecialAbilityUpdate@@UAEPAVSpecialPowerUpdateInterface@@XZ",
+        "?getContain@OpenContain@@UAEPAVContainModuleInterface@@XZ",
+        "?getDie@SlowDeathBehavior@@UAEPAVDieModuleInterface@@XZ"
       ],
       "parent": null,
       "object": "retained:O0045314E",

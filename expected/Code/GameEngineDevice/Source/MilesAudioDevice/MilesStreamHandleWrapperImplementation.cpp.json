@@ -473,7 +473,8 @@
       "object": "O0010EE29",
       "accepted_names": [
         "??1BfmeStringTailRecord156@@QAE@XZ",
-        "??1AudioEventInfoRef@@QAE@XZ"
+        "??1AudioEventInfoRef@@QAE@XZ",
+        "??1OpaqueRefElement4@@QAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

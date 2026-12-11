@@ -280,7 +280,8 @@
         "?getUpdate@UpdateModule@@UAEPAVUpdateModuleInterface@@XZ",
         "?getDamage@DamageModule@@UAEPAVDamageModuleInterface@@XZ",
         "?getSpecialPower@SpecialPowerModule@@UAEPAVSpecialPowerModuleInterface@@XZ",
-        "?getUpgrade@UpgradeModule@@UAEPAVUpgradeModuleInterface@@XZ"
+        "?getUpgrade@UpgradeModule@@UAEPAVUpgradeModuleInterface@@XZ",
+        "?getBody@BodyModule@@UAEPAVBodyModuleInterface@@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null

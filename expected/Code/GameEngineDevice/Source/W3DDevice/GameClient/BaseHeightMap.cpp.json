@@ -322,7 +322,9 @@
       "parent": null,
       "object": "O0006653B",
       "accepted_names": [
-        "?allocate@?$allocator@PAVLivingWorldArmy@@@_STL@@QAEPAPAVLivingWorldArmy@@IPBX@Z"
+        "?allocate@?$allocator@PAVLivingWorldArmy@@@_STL@@QAEPAPAVLivingWorldArmy@@IPBX@Z",
+        "?allocate@?$allocator@VAsciiString@@@_STL@@QAEPAVAsciiString@@IPBX@Z",
+        "?allocate@?$allocator@I@_STL@@QAEPAIIPBX@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
