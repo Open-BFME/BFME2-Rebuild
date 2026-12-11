@@ -259,6 +259,10 @@ void W3DVolumetricShadow::buildSilhouette(Int meshIndex, Vector3 *lightPosWorld)
 // FUNCTION: BFME2 0x000F4017 size=736 name=?Update@W3DVolumetricShadow@@QAEX_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000F42F7 size=8 name=?rva000F42F7@Rva000F42F7Host@@QAEXXZ evidence=?:placeholder tier=A
+void W3DVolumetricShadow::slot01()
+{
+	Update(true);
+}
 
 // FUNCTION: BFME2 0x000F42FF size=1745 name=?RenderDynamicMeshVolume@W3DVolumetricShadow@@IAEXHHPBVMatrix3D@@@Z evidence=N:ledger tier=A
 

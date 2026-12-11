@@ -18,6 +18,9 @@ protected:
   void addSilhouetteIndices(int meshIndex, short edgeStart, short edgeEnd);
   void buildSilhouette(int meshIndex, Vector3 *lightPosWorld);
 public:
+  void Update(bool forceUpdate);
+  virtual void slot01(); // retail vtable slot 1
+
   W3DVolumetricShadow *m_next;
   W3DShadowGeometry *m_geometry;
   char m_unknownRenderState[4];
