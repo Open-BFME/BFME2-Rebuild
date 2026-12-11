@@ -855293,7 +855293,10 @@
       "parent": null,
       "object": "O0039D40F",
       "accepted_names": [
-        "?rva003A2CEB@Team@@QAEXHPAVObject@@@Z"
+        "?rva003A2CEB@Team@@QAEXHPAVObject@@@Z",
+        "?setOverrideTeamRelationship@Team@@QAEXHW4Relationship@@@Z",
+        "?setOverrideTeamRelationship@Team@@QAEXIW4Relationship@@@Z",
+        "?rva003A2CEB@Team@@QAEXHW4Relationship@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -855318,7 +855321,9 @@
       "parent": null,
       "object": "O0039D40F",
       "accepted_names": [
-        "?rva003A2D53@Team@@QAEXHPAVObject@@@Z"
+        "?rva003A2D53@Team@@QAEXHPAVObject@@@Z",
+        "?setOverridePlayerRelationship@Team@@QAEXHW4Relationship@@@Z",
+        "?rva003A2D53@Team@@QAEXHW4Relationship@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -897423,7 +897428,9 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?bfmeLinkObjectsA70@ScriptActions@@QAEXPAX0@Z"
+        "?bfmeLinkObjectsA70@ScriptActions@@QAEXPAX0@Z",
+        "?bfmeLinkObjectsA70@ScriptActions@@QAEXABVAsciiString@@0@Z",
+        "?doPlayerTransferAssetsToPlayer@ScriptActions@@QAEXABVAsciiString@@0@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -897527,7 +897534,10 @@
       "object": "O003BA8AC",
       "accepted_names": [
         "?Rva003BB76EDo@ScriptActions@@QAEXPAVCoord3D@@PAX@Z",
-        "?Rva003BB76EDo@ScriptActions@@QAEXPAUCoord3D@@PAX@Z"
+        "?Rva003BB76EDo@ScriptActions@@QAEXPAUCoord3D@@PAX@Z",
+        "?doRadarCreateEvent@ScriptActions@@QAEXPAVCoord3D@@PAX@Z",
+        "?doRadarCreateEvent@ScriptActions@@QAEXPAVCoord3D@@H@Z",
+        "?Rva003BB76EDo@ScriptActions@@QAEXPAVCoord3D@@H@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion",
@@ -897560,7 +897570,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doObjectRadarCreateEvent@ScriptActions@@QAEXPAVParameter@@PAX@Z"
+        "?doObjectRadarCreateEvent@ScriptActions@@QAEXPAVParameter@@PAX@Z",
+        "?doObjectRadarCreateEvent@ScriptActions@@QAEXPAVParameter@@H@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -898825,7 +898836,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doWaterChangeHeight@ScriptActions@@QAEXPAVParameter@@M@Z"
+        "?doWaterChangeHeight@ScriptActions@@QAEXPAVParameter@@M@Z",
+        "?doWaterChangeHeight@ScriptActions@@QAEXABVAsciiString@@M@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -898850,7 +898862,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doWaterChangeHeightOverTime@ScriptActions@@QAEXPAVParameter@@MMM@Z"
+        "?doWaterChangeHeightOverTime@ScriptActions@@QAEXPAVParameter@@MMM@Z",
+        "?doWaterChangeHeightOverTime@ScriptActions@@QAEXABVAsciiString@@MMM@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -900788,7 +900801,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?Rva003BD153Set@ScriptActions@@QAEXPAXHH@Z"
+        "?Rva003BD153Set@ScriptActions@@QAEXPAXHH@Z",
+        "?Rva003BD153Set@ScriptActions@@QAEXPAVParameter@@HH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -903121,7 +903135,9 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doTeamRadarCreateEvent@ScriptActions@@QAEXPBVAsciiString@@PAX@Z"
+        "?doTeamRadarCreateEvent@ScriptActions@@QAEXPBVAsciiString@@PAX@Z",
+        "?doTeamRadarCreateEvent@ScriptActions@@QAEXABVAsciiString@@H@Z",
+        "?doTeamRadarCreateEvent@ScriptActions@@QAEXPBVAsciiString@@H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -903511,7 +903527,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doTeamSetOverrideRelationToTeam@ScriptActions@@IAEXABVAsciiString@@0PAVObject@@@Z"
+        "?doTeamSetOverrideRelationToTeam@ScriptActions@@IAEXABVAsciiString@@0PAVObject@@@Z",
+        "?doTeamSetOverrideRelationToTeam@ScriptActions@@IAEXABVAsciiString@@0H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -905327,7 +905344,9 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?bfmeGoFGE@ScriptActions@@QAEXPAX0_N@Z"
+        "?bfmeGoFGE@ScriptActions@@QAEXPAX0_N@Z",
+        "?bfmeGoFGE@ScriptActions@@QAEXPAVParameter@@H_N@Z",
+        "?bfmeGoFGE@ScriptActions@@QAEXPAVParameter@@W4ObjectStatusTypes@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -905353,7 +905372,8 @@
       "object": "O003BA8AC",
       "accepted_names": [
         "?doTeamSetObjectStatus@ScriptActions@@IAEXPAVParameter@@W4ObjectStatusTypes@@_N@Z",
-        "?rva003C38EF@ScriptActions@@IAEXPAVParameter@@W4ObjectStatusTypes@@_N@Z"
+        "?rva003C38EF@ScriptActions@@IAEXPAVParameter@@W4ObjectStatusTypes@@_N@Z",
+        "?doTeamSetObjectStatus@ScriptActions@@IAEXPAVParameter@@H_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -905655,7 +905675,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doNamedStopSpecialPowerCountdown@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@PAX@Z"
+        "?doNamedStopSpecialPowerCountdown@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@PAX@Z",
+        "?doNamedStopSpecialPowerCountdown@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@_N@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -905755,7 +905776,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doNamedFireSpecialPowerAtWaypoint@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@PAX@Z"
+        "?doNamedFireSpecialPowerAtWaypoint@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@PAX@Z",
+        "?doNamedFireSpecialPowerAtWaypoint@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@1@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -905931,7 +905953,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doPlayerSetOverrideRelationToTeam@ScriptActions@@QAEXABVAsciiString@@0PAVObject@@@Z"
+        "?doPlayerSetOverrideRelationToTeam@ScriptActions@@QAEXABVAsciiString@@0PAVObject@@@Z",
+        "?doPlayerSetOverrideRelationToTeam@ScriptActions@@QAEXABVAsciiString@@0H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -905981,7 +906004,8 @@
       "parent": null,
       "object": "O003BA8AC",
       "accepted_names": [
-        "?doTeamSetOverrideRelationToPlayer@ScriptActions@@QAEXABVAsciiString@@0PAVObject@@@Z"
+        "?doTeamSetOverrideRelationToPlayer@ScriptActions@@QAEXABVAsciiString@@0PAVObject@@@Z",
+        "?doTeamSetOverrideRelationToPlayer@ScriptActions@@QAEXABVAsciiString@@0H@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
