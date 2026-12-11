@@ -67,6 +67,7 @@ extern const StaticNameKey TheKey_playerFaction;
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameClient/CommandSet.h"
 #include "GameClient/CommandButton.h"
+#include "Common/ThingFactory.h"
 
 Int localApplyBattlePlanBonusesToObject(Object *obj, void *userData);	// 0x002AC7E6, below
 
@@ -623,6 +624,15 @@ int Rva002AA2C9Get()
 template const char *BitFlags<218>::getBitNameIfSet(UnsignedInt bit) const;
 
 // FUNCTION: BFME2 0x002AA32F size=45 name=?Rva002AA32FEqual@@YA_NPBM00@Z evidence=?:placeholder tier=A
+bool Rva002AA32FEqual(const float *first1, const float *last1, const float *first2)
+{
+	for (; first1 != last1; ++first1, ++first2)
+	{
+		if (!(*first1 == *first2))
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002AA35C size=63 name=?init@FreelistPool@@QAE_NHHHP6APAXHH@ZHH@Z evidence=N:ledger tier=A
 
@@ -656,8 +666,34 @@ int Rva002AA41A(Object *obj, void *userData)
 }
 
 // FUNCTION: BFME2 0x002AA45A size=61 name=?doFindRva002AC629@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=A
+int doFindRva002AC629(Object *obj, void *userData)
+{
+	if (!obj)
+		return 1;
+	_STL::pair<Player *, Object *> *search = static_cast<_STL::pair<Player *, Object *> *>(userData);
+	if (search->second == NULL && obj->getTemplate()->isKindOf(KINDOF_SPELL_BOOK) && obj->getControllingPlayer() == search->first)
+	{
+		search->second = obj;
+		return 0;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002AA497 size=132 name=?Rva002AA497Compare@@YAHPBVObject@@0@Z evidence=?:placeholder tier=A
+int Rva002AA497Compare(const Object *a, const Object *b)
+{
+	if (a->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+	{
+		if (b->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+			return b->getID() - a->getID();
+		return 1;
+	}
+	if (b->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+		return -1;
+	Int costA = a->getTemplate() ? a->getTemplate()->calcCostToBuild(a->getControllingPlayer(), 0, -1) : 0;
+	Int costB = b->getTemplate() ? b->getTemplate()->calcCostToBuild(b->getControllingPlayer(), 0, -1) : 0;
+	return costA - costB;
+}
 
 // FUNCTION: BFME2 0x002AA51B size=22 name=?set@Rva000CBDA0@@QAEAAV1@H@Z evidence=?:placeholder tier=A
 
@@ -699,6 +735,16 @@ void Player::deleteUpgradeList()
 // FUNCTION: BFME2 0x002AA842 size=21 name=?rva002AA842@Rva002AA842@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002AA857 size=104 name=?rva002AA857@Player@@QAEPBVThingTemplate@@H@Z evidence=?:placeholder tier=A
+const ThingTemplate *Player::rva002AA857(Int index)
+{
+	UnsignedInt slot = index;
+	if (slot < m_playerTemplate->m_buildableRingHeroesMP.size())
+		return TheThingFactory->findTemplate(m_playerTemplate->m_buildableRingHeroesMP[slot]);
+	slot -= m_playerTemplate->m_buildableRingHeroesMP.size();
+	if (slot < m_playerTemplate->m_buildableHeroesMP.size())
+		return TheThingFactory->findTemplate(m_playerTemplate->m_buildableHeroesMP[slot]);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002AA8BF size=37 name=?testBit@Rva002AA8BF@@QBE_NH@Z evidence=?:placeholder tier=A
 Bool Player::testBit(Int maskIndex) const
@@ -858,6 +904,19 @@ void Player::addToPriorityBuildList(const AsciiString &templateName, Coord3D *po
 }
 
 // FUNCTION: BFME2 0x002AB01C size=78 name=?Rva002AB01C@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=A
+int Rva002AB01C(Object *obj, void *userData)
+{
+	if (obj)
+	{
+		_STL::pair<UnsignedByte, Object *> *search = static_cast<_STL::pair<UnsignedByte, Object *> *>(userData);
+		if ((!search->first || !obj->isOffMap()) && obj->getTemplate()->isKindOf(KINDOF_STRUCTURE) && !obj->isEffectivelyDead())
+		{
+			if (!search->second || Rva002AA497Compare(obj, search->second) > 0)
+				search->second = obj;
+		}
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002AB06A size=33 name=?healAllObjects@Player@@QAEXXZ evidence=N:ledger tier=A
 void Player::healAllObjects()
@@ -1181,6 +1240,14 @@ void Player::setDefaultTeam()
 }
 
 // FUNCTION: BFME2 0x002ABCF0 size=45 name=?rva002ABCF0@Player@@QAEHEPAH@Z evidence=?:placeholder tier=A
+int Player::rva002ABCF0(unsigned char flag, int *result)
+{
+	_STL::pair<UnsignedByte, Object *> search(flag, NULL);
+	iterateObjects(Rva002AB01C, &search);
+	if (result)
+		*result = (int)search.second;
+	return (int)search.second;
+}
 
 // FUNCTION: BFME2 0x002ABD1D size=43 name=?rva002ABD1D@Player@@QAEHHH@Z evidence=?:placeholder tier=A
 Int Player::rva002ABD1D(Int kindOf, Int limit)
