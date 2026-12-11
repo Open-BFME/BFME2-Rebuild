@@ -17,7 +17,7 @@
 #include "GameNetwork/Network.h"
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
-#include "Draft/LivingWorldManager.h"
+#include "GameLogic/LivingWorldManager.h"
 extern "C" void __cdecl FreeGame(statsgame_s *game);
 extern int g_currentAptOnlineCustomMatch;
 extern LivingWorldManager *TheLivingWorldManager;
