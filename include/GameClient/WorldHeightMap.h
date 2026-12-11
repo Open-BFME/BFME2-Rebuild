@@ -117,6 +117,20 @@ public:
 	std::vector<UnsignedByte> m_cellFlipState;
 };
 
+class Gen_0074BB30
+{
+public:
+	Bool bfmeBitA(Int xIndex, Int yIndex) const;
+
+	char m_pad[0x08];
+	Int m_width;
+	Int m_height;
+	char m_pad2[0x34 - 0x10];
+	Int m_flipStateWidth;
+	char m_pad3[0x80 - 0x38];
+	std::vector<UnsignedByte> m_cellFlipState;
+};
+
 typedef char WorldHeightMapWidthOffset[(offsetof(WorldHeightMap, m_width) == 0x08) ? 1 : -1];
 typedef char WorldHeightMapBorderOffset[(offsetof(WorldHeightMap, m_borderSize) == 0x10) ? 1 : -1];
 typedef char WorldHeightMapDataSizeOffset[(offsetof(WorldHeightMap, m_dataSize) == 0x20) ? 1 : -1];

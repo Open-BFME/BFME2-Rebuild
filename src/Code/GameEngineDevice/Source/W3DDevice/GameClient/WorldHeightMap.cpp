@@ -498,6 +498,19 @@ Bool Gen_0074BA50::bfmeBitA(Int xIndex, Int yIndex) const
 // FUNCTION: BFME2 0x000AE18D size=79 name=?rva000AE18D@BfmeGridWM@@QAEEHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AE1DC size=88 name=?bfmeBitA@Gen_0074BB30@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:K
+Bool Gen_0074BB30::bfmeBitA(Int xIndex, Int yIndex) const
+{
+	if (xIndex < 0 || yIndex < 0)
+		return false;
+	if (yIndex >= m_height)
+		return false;
+	if (xIndex >= m_width)
+		return false;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellFlipState.size())
+		return false;
+	return m_cellFlipState[index] & (1 << (xIndex & 7));
+}
 
 // FUNCTION: BFME2 0x000AE234 size=65 name=?rva000AE234@Rva000AE234@@QAEDHH@Z evidence=?:placeholder tier=B hypothesis:K
 

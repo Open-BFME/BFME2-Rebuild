@@ -5,7 +5,13 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "WW3D2/RingRenderObjClass.h"
+
 // FUNCTION: BFME2 0x00167F48 size=17 name=?Get_Cost@RingRenderObjClass@@UBEMXZ evidence=N:ledger tier=B hypothesis:cohesion
+float RingRenderObjClass::Get_Cost() const
+{
+	return (float)Get_Num_Polys();
+}
 
 // FUNCTION: BFME2 0x0016809F size=7 name=?getNumSkirmishSides@SidesList@@QAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
 

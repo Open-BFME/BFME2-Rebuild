@@ -1,5 +1,7 @@
 // cl: /O1
 #include <string.h>
+#include <stdlib.h>
+#include "GameClient/Mouse.h"
 #include "GameClient/AptMainMenu.h"
 #include "GameClient/Credits.h"
 #include "GameClient/Shell.h"
@@ -44,6 +46,66 @@ void AptMainMenu::rva00514878()
 // FUNCTION: BFME2 0x005148FD size=83 name=?Rva005148FD@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00514950 size=331 name=?rva00514950@AptMainMenu@@UAEHHHH@Z evidence=?:placeholder tier=A
+int AptMainMenu::rva00514950(int message, int data1, int data2)
+{
+	if (m_action == 8)
+		return 0;
+	if (m_flag27D)
+	{
+		switch (message)
+		{
+		case 21:
+			switch ((unsigned char)data1)
+			{
+			case 1:
+				if ((unsigned char)data2 & 1)
+				{
+					if (m_action == 1 || m_action == 2)
+						return 1;
+					if (m_action == 4)
+					{
+						g_bfmeAptWindowManager->invoke(m_callbackOwner, "HideCredits", 0, 0, 0, 0, 0, 0);
+						return 1;
+					}
+					return 1;
+				}
+				else
+					return 1;
+			}
+			break;
+		}
+		return 0;
+	}
+	if (m_flag27E)
+		m_flag27D = true;
+	switch (message)
+	{
+	case 21:
+		if (m_action != 4)
+			m_flag27D = true;
+		break;
+	case 24:
+	{
+		int x = data1 & 65535;
+		int y = (unsigned int)data1 >> 16;
+		if (x != 0 || y != 0)
+		{
+			static int firstX = x;
+			static int firstY = y;
+			if (abs(x - firstX) > 20 || abs(y - firstY) > 20)
+				m_flag27D = true;
+		}
+		break;
+	}
+	}
+	if (m_flag27D)
+	{
+		TheMouse->_bfme_setEngineVisibility(true);
+		m_flag27D = true;
+		g_bfmeAptWindowManager->invoke(m_callbackOwner, "ShowMainMenu", 0, 0, 0, 0, 0, 0);
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00514A9B size=23 name=?LoadGame@AptMainMenu@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptMainMenu::LoadGame(const char *)

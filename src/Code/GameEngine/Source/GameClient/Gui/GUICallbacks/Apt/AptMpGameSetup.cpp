@@ -746,6 +746,13 @@ void AptMpGameSetup::OnReadyPress(const char *slotText)
 }
 
 // FUNCTION: BFME2 0x0043F103 size=33 name=?rva0043F103@Rva0043F103@@QAEPAUTargetRef00217D4C@@H@Z evidence=?:placeholder tier=A
+AptRefTarget *MpGameSetupOwner::getTarget(int index)
+{
+	AptRef<AptRefTarget> &target = m_targets[index];
+	if (!target.get())
+		target.set(slot20());
+	return target.get();
+}
 
 // FUNCTION: BFME2 0x0043F124 size=41 name=?rva0043F124@Rva0043EA9C@@QAEXXZ evidence=?:placeholder tier=A
 

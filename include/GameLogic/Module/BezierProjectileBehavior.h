@@ -3,6 +3,7 @@
 #include "GameLogic/Module/ProjectileUpdateInterface.h"
 #include "GameLogic/Module/CollideModule.h"
 #include "Common/Coord3D.h"
+#include "Common/Vector.h"
 class BezierProjectileBehavior : public UpdateModule,public ProjectileUpdateInterface,public CollideModuleInterface
 {
 public:
@@ -23,6 +24,7 @@ public:
  virtual Bool isSalvageCrateCollide() const { return false; }
  virtual void projectileFireAtObjectOrPosition(Object *,const Coord3D *);
  void rva0045C026();
+ Int bfmeCost() const;
 protected:
  virtual const char *GetSnapshotName() const;
  virtual void xfer(Xfer *);
@@ -31,7 +33,8 @@ protected:
  ObjectID m_victimID;							// 0x38
  const WeaponTemplate *m_weapon;				// 0x3C
  Rva002CBA7C *m_40;				// 0x40 the detonation weapon helper
- unsigned char m_unk0x44[0x30];					// 0x44 the flight path vector and its endpoints
+ _STL::vector<Coord3D> m_flightPath;
+ unsigned char m_flightPathState[36];
  UnsignedInt m_extraBonusFlags;				// 0x74 the launcher's weapon bonus condition
  Int m_bounceCount;							// 0x78
  unsigned char m_unk0x7C[0xC];					// 0x7C

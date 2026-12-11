@@ -20,6 +20,13 @@ void parseStatString(INI *ini, void *instance, void *store, const void *userData
 }
 
 // FUNCTION: BFME2 0x00579674 size=2 name=?GetBonusRowNum@StrategicHUD@@YAHH@Z evidence=N:ledger tier=B hypothesis:K
+namespace StrategicHUD
+{
+static int GetBonusRowNum(int index)
+{
+	return index + 1;
+}
+}
 
 // FUNCTION: BFME2 0x00579676 size=32 name=?ParseRowNum@StrategicHUD@@YA_NPBDPAH@Z evidence=N:ledger tier=B hypothesis:K
 namespace StrategicHUD
@@ -155,7 +162,7 @@ void StrategicHUD::StatsDisplayImpl::SetBonus(int index, int bonus)
 {
 	if (bonus != m_bonuses[index])
 	{
-		SetRowText(index + 1, FormatBonusText(bonus));
+		SetRowText(GetBonusRowNum(index), FormatBonusText(bonus));
 		m_bonuses[index] = bonus;
 	}
 }

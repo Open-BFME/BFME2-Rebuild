@@ -24,6 +24,7 @@ class OwnedPanel
 public:
 	T *get() const { return m_panel; }
 	void clear();
+	void reset(T *panel);
 
 private:
 	T *m_panel;

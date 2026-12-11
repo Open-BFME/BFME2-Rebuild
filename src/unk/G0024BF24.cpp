@@ -10,6 +10,7 @@
 #include "GameLogic/Module/SlaughterHordeContainModuleData.h"
 #include "GameLogic/Module/SlaughterHordeContain.h"
 #include "GameLogic/Module/ShareExperienceBehaviorModuleData.h"
+#include "GameLogic/Module/ShareExperienceBehavior.h"
 #include "GameLogic/Module/CivilianSpawnUpdateModuleData.h"
 #include "GameLogic/Module/CivilianSpawnUpdate.h"
 #include "GameLogic/Module/SupplyWarehouseCripplingBehavior.h"
@@ -40,6 +41,7 @@
 #include "GameLogic/Module/DamageFilteredCreateObjectDie.h"
 #include "GameLogic/Module/CreateObjectDieIfEldestKindofModuleData.h"
 #include "GameLogic/Module/CreateObjectDieModuleData.h"
+#include "GameLogic/Module/CreateObjectDie.h"
 #include "GameLogic/Module/CreateCrateDie.h"
 #include "GameLogic/Module/RefundDie.h"
 #include "GameLogic/Module/SpecialPowerCompletionDie.h"
@@ -94,6 +96,10 @@ ModuleData *CivilianSpawnUpdateModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x0024BFAD size=56 name=?friend_newModuleInstance@ShareExperienceBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *ShareExperienceBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new ShareExperienceBehavior(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024BFE5 size=81 name=?friend_newModuleData@ShareExperienceBehaviorModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *ShareExperienceBehaviorModuleData::friend_newModuleData(INI *ini)
 {
@@ -307,6 +313,10 @@ Module *CreateCrateDie::friend_newModuleInstance(Thing *thing, const ModuleData 
 	return new CreateCrateDie(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024C889 size=56 name=?friend_newModuleInstance@CreateObjectDie@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *CreateObjectDie::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new CreateObjectDie(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024C8C1 size=81 name=?friend_newModuleData@CreateObjectDieModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *CreateObjectDieModuleData::friend_newModuleData(INI *ini)
 {

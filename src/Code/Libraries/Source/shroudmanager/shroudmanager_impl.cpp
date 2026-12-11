@@ -24,10 +24,31 @@
 // FUNCTION: BFME2 0x0073B7E0 size=166 name=?notify@ShroudManagerImpl@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0073B890 size=61 name=?GetLookerCount@ShroudManagerImpl@@QBEHHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Int ShroudManagerImpl::GetLookerCount(Int playerIndex, const Coord3D *position) const
+{
+	if (playerIndex < 0 || playerIndex >= MAX_PLAYER_COUNT)
+		return CELLSHROUD_SHROUDED;
+	ShroudManagerCell *cell = elementAtByCoord_Rva0073A1D0(position->x, position->y);
+	if (cell)
+		return cell->getPlayerStatus_Rva0073EA40(playerIndex);
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0073B8D0 size=99 name=?GetShroudStatusForPlayer@ShroudManagerImpl@@QBE?AW4CellShroudStatus@@HHH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0073B940 size=68 name=?GetShroudStatusForPlayer@ShroudManagerImpl@@QBE?AW4CellShroudStatus@@HPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+CellShroudStatus ShroudManagerImpl::GetShroudStatusForPlayer(Int playerIndex, const Coord3D *position) const
+{
+	if (playerIndex < 0 || playerIndex >= MAX_PLAYER_COUNT)
+		return CELLSHROUD_SHROUDED;
+	ShroudManagerCell *cell = elementAtByCoord_Rva0073A1D0(position->x, position->y);
+	if (cell)
+	{
+		UnsignedShort lookers = cell->m_players[playerIndex].lookers;
+		return lookers == 0xFFFF ? CELLSHROUD_SHROUDED : static_cast<CellShroudStatus>(lookers == 0);
+	}
+	return CELLSHROUD_SHROUDED;
+}
 
 // FUNCTION: BFME2 0x0073B990 size=270 name=?GetPropShroudStatusForPlayer@ShroudManagerImpl@@QBE?AW4ObjectShroudStatus@@HPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

@@ -25,6 +25,7 @@ extern "C" unsigned char *__cdecl _mbscat(unsigned char *, const unsigned char *
 void Rva00437E9C(int);
 bool Rva0037D96B(const UnicodeString &, const UnicodeString &, const UnicodeString &);
 UnicodeString GetLastReplayDisplayName(void);
+unsigned int bfmeHash00010AFA(unsigned int, unsigned int);
 
 static inline BFME2WideConcatPair operator+(const UnicodeString &left, const UnicodeString &right)
 {
@@ -602,6 +603,12 @@ void AptSaveLoad::rva00435819()
 }
 
 // FUNCTION: BFME2 0x00435B4F size=34 name=?bfmeDiffers@Gen_0056E190@@QBE_NABV1@@Z evidence=N:ledger tier=A
+bool Gen_0056E190::bfmeDiffers(const Gen_0056E190 &other) const
+{
+	unsigned int theirs = other.m_encodedValue;
+	unsigned int mine = m_encodedValue;
+	return bfmeHash00010AFA(mine, theirs) != 0x993BA311;
+}
 
 // FUNCTION: BFME2 0x00435B71 size=17 name=?rva00435B71@Rva00435B71@@QAEHF@Z evidence=?:placeholder tier=A
 

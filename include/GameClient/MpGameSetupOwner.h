@@ -21,6 +21,7 @@
 #define BFME2_MPGAMESETUPOWNER_H
 
 #include "GameNetwork/GameSlot.h"
+#include "Apt/AptRef.h"
 class AsciiString;
 class UnicodeString;
 class AptRefTarget;
@@ -49,13 +50,13 @@ public:
 	virtual void MpOwnerPrintMessage(const UnicodeString &, int);					// slot 17
 	virtual void slot18(bool, int);												// slot 18
 	virtual int slot19(GameSlot *);											// slot 19 (PlayerTooltip 0x0043DF71 passes the slot under the mouse)
-	virtual void *slot20();														// slot 20
+	virtual AptRefTarget *slot20();														// slot 20
 	virtual void *getOwnerId();												// slot 21
 	virtual void slot22();														// slot 22
 
 	AptRefTarget *getTarget(int index);											// 0x0043F103: m_targets[index]
 
-	AptRefTarget *m_targets[2];													// +0x04
+	AptRef<AptRefTarget> m_targets[2];													// +0x04
 };
 typedef char MpGameSetupOwnerSizeCheck[sizeof(MpGameSetupOwner)==0xC ? 1 : -1];
 

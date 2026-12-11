@@ -83,6 +83,13 @@ void RoadSegment::SetIndexBuffer(UnsignedShort *ib, Int numIndex)
 }
 
 // FUNCTION: BFME2 0x000D45A3 size=51 name=?GetVertices@RoadSegment@@QAEHPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K
+Int RoadSegment::GetVertices(VertexFormatXYZDUV1 *destination_vb, Int numToCopy)
+{
+	if (m_vb == NULL || numToCopy < 1) return 0;
+	if (numToCopy > m_numVertex) return 0;
+	memcpy(destination_vb, m_vb, numToCopy * sizeof(VertexFormatXYZNDUV1));
+	return numToCopy;
+}
 
 // FUNCTION: BFME2 0x000D45D6 size=61 name=?GetIndices@RoadSegment@@QAEHPAGHH@Z evidence=N:ledger tier=B hypothesis:K
 int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int offset)
@@ -853,6 +860,27 @@ SphereClass::SphereClass(const Vector3 *Position, const int VertCount)
 }
 
 // FUNCTION: BFME2 0x000D6CE2 size=207 name=?SetVertexBuffer@RoadSegment@@QAEXPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K
+void RoadSegment::SetVertexBuffer(VertexFormatXYZDUV1 *vb, Int numVertex)
+{
+	if (m_vb) {
+		delete[] m_vb;
+		m_vb = NULL;
+		m_numVertex = 0;
+	}
+	Vector3 verts[MAX_SEG_VERTEX];
+	if (numVertex < 1 || numVertex > MAX_SEG_VERTEX) return;
+	m_vb = new VertexFormatXYZNDUV1[numVertex];
+	if (!m_vb) return;
+	m_numVertex = numVertex;
+	memcpy(m_vb, vb, numVertex * sizeof(VertexFormatXYZNDUV1));
+	for (Int i = 0; i < numVertex; i++) {
+		verts[i].X = m_vb[i].x;
+		verts[i].Y = m_vb[i].y;
+		verts[i].Z = m_vb[i].z;
+	}
+	SphereClass bounds(verts, numVertex);
+	m_bounds = bounds;
+}
 
 // FUNCTION: BFME2 0x000D6DB1 size=123 name=??4RoadSegment@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -1085,7 +1113,7 @@ void W3DRoadBuffer::clearAllRoads(void)
 		int i;
 		for (i = 0; i < m_numRoads; i++) {
 			m_roads[i].SetIndexBuffer(NULL, 0);
-			m_roads[i].SetVertexBuffer(NULL, 0);
+			m_roads[i].SetVertexBuffer(static_cast<VertexFormatXYZNDUV1 *>(NULL), 0);
 		}
 	}
 	m_numRoads = 0;

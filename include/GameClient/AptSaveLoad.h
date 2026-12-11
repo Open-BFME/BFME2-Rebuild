@@ -19,6 +19,15 @@
 #include "GameClient/BfmeAptGameWindow.h"
 #include "Common/UnicodeString.h"
 
+class Gen_0056E190
+{
+public:
+	bool bfmeDiffers(const Gen_0056E190 &other) const;
+
+	unsigned char m_unknown[4];
+	unsigned int m_encodedValue;
+};
+
 // One entry of the save list. Only the three fields the screen reads are typed: the file name at the start (the replay loader and
 // the delete pass it on), the kind (6 = a game in progress, 7 = a replay, ...) and a flag byte near the end.
 class GameSpyGameSlot;

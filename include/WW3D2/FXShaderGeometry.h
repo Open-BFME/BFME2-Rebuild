@@ -9,6 +9,7 @@ struct IDirect3DVertexDeclaration9;
 class VertexBufferClass;
 class IndexBufferClass;
 class MeshModelClass;
+class FXShaderInstancingManager;
 
 class FXShaderGeometry
 {
@@ -18,6 +19,7 @@ public:
 
 	bool Init(MeshModelClass *mesh);
 	void Begin_Rendering(unsigned short vertex_offset);
+	static void RegisterInstancingManager(void *manager);
 
 private:
 	bool Skin;

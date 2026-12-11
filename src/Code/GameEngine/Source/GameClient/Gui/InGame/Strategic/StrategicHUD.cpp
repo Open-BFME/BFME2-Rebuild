@@ -8,6 +8,8 @@
 
 #include "GameClient/AptPlayer.h"
 #include "GameClient/StrategicHUD.h"
+#include "GameClient/EndTurnButtonImpl.h"
+#include "GameClient/SelectionDetailsUIImpl.h"
 
 using namespace StrategicHUD;
 
@@ -173,8 +175,25 @@ StatsDisplayImpl *HUD::GetStatsDisplay() const
 // FUNCTION: BFME2 0x0042D766 size=35 name=?reset@Rva0042D766@@QAEXPAVRva00578C43@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D7A3 size=35 name=?rva0042D7A3@Rva0042D7A3@@QAEXPAVEndTurnButtonImpl@StrategicHUD@@@Z evidence=?:placeholder tier=B hypothesis:K
+template <>
+void OwnedPanel<EndTurnButtonImpl>::reset(EndTurnButtonImpl *panel)
+{
+	EndTurnButtonImpl *previous = m_panel;
+	if (panel != previous)
+	{
+		m_panel = panel;
+		delete previous;
+	}
+}
 
 // FUNCTION: BFME2 0x0042D7C6 size=26 name=?rva0042D7C6@Rva0042D7A3@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+template <>
+void OwnedPanel<EndTurnButtonImpl>::clear()
+{
+	EndTurnButtonImpl *previous = m_panel;
+	m_panel = 0;
+	delete previous;
+}
 
 // FUNCTION: BFME2 0x0042D7E0 size=35 name=?rva0042D7E0@Rva0042D7E0@@QAEXPAVStatsDisplayImpl@StrategicHUD@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -185,6 +204,16 @@ StatsDisplayImpl *HUD::GetStatsDisplay() const
 // FUNCTION: BFME2 0x0042D840 size=26 name=?rva0042D840@Rva0042D81D@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042D85A size=35 name=?reset@Rva0042D85A@@QAEXPAVRva0057BD01@@@Z evidence=?:placeholder tier=B hypothesis:K
+template <>
+void OwnedPanel<SelectionDetailsUIImpl>::reset(SelectionDetailsUIImpl *panel)
+{
+	SelectionDetailsUIImpl *previous = m_panel;
+	if (panel != previous)
+	{
+		m_panel = panel;
+		delete previous;
+	}
+}
 
 // FUNCTION: BFME2 0x0042D897 size=35 name=?rva0042D897@Rva0042D897@@QAEXPAVRva0057C04F@@@Z evidence=?:placeholder tier=B hypothesis:K
 

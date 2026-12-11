@@ -14,6 +14,7 @@ class ShroudManagerImpl;
 class ShroudManagerCell
 {
 public:
+	Int getPlayerStatus_Rva0073EA40(Int playerIndex);
 	void adjustPlayerCounter008FC1F0(Int playerIndex, Int counterIndex, Int delta);
 	void ShroudIfFogged(ShroudManagerImpl *manager, Int playerIndex);
 	CellShroudStatus getShroudStatus(Int playerIndex) const;
@@ -43,12 +44,14 @@ public:
 	void notify();
 	void setEnabled(Bool enabled);
 	CellShroudStatus GetShroudStatusForPlayer(Int playerIndex, const Coord3D *position) const;
+	Int GetLookerCount(Int playerIndex, const Coord3D *position) const;
 	Int bfmeCellX(Real x) const;
 	Int bfmeCellY(Real y) const;
 	Int bfmeCellExtent(Real extent) const;
 
 private:
 	friend class ShroudManagerCell;
+	ShroudManagerCell *elementAtByCoord_Rva0073A1D0(Real x, Real y) const;
 
 	Int m_mode;
 	Region3D m_region;
