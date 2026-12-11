@@ -3,6 +3,7 @@
 #include "GameClient/W3DBridgeBuffer.h"
 #include "Common/MapObject.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/TerrainRoadType.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/W3DTerrainLogic.h"
 #include "WW3D2/IndexBufferClass.h"
@@ -123,8 +124,16 @@ W3DBridgeBuffer::W3DBridgeBuffer(void)
 }
 
 // FUNCTION: BFME2 0x000DE59C size=27 name=?rva000DE59C@Rva000DE59C@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
+AsciiString TerrainRoadType::getBridgeModel()
+{
+	return m_bridgeModelName;
+}
 
 // FUNCTION: BFME2 0x000DE5B7 size=27 name=?rva000DE5B7@Rva000DE5B7@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
+AsciiString TerrainRoadType::getTextureReallyDamaged()
+{
+	return m_textureReallyDamaged;
+}
 
 // FUNCTION: BFME2 0x000DE5D2 size=118 name=?getModelIndices@W3DBridge@@IAEHPAGHHPAVMeshClass@@@Z evidence=N:ledger tier=B hypothesis:K
 Int W3DBridge::getModelIndices(UnsignedShort *destination_ib, Int curIndex, Int vertexOffset, MeshClass *pMesh)
