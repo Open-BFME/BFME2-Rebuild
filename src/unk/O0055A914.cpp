@@ -91,7 +91,7 @@ void ScoredKillTracker::friend_update()
 }
 
 // FUNCTION: BFME2 0x0055AA68 size=217 name=?DoXfer@ScoredKillTracker@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
-void ScoredKillTracker::DoXfer(Xfer *xfer)
+void ScoredKillTracker::xfer(Xfer *xfer)
 {
 	if (xfer->IsCRC())
 		return;
