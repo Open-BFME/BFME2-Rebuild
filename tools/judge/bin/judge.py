@@ -719,10 +719,63 @@ def pilot_judge_tu(job, tu, led):
             return (0, 0)
         s_ = model_.symbols[model_.index(n_)]
         return (s_['section'], s_['value'])
+    # A select-any COMDAT placed by bytes alone onto a row the ledger names for real must carry that name, live or
+    # not: every __ehhandler$ stub (mov eax, FuncInfo; jmp __CxxFrameHandler) is byte-identical once masked, so a
+    # live template's or inline's handler would otherwise take the handler row of any parent this unit has not
+    # written and end MISNAMED, and every row it takes is refused to that row's real handler later (#2193). The test
+    # is the final identity() verdict, so only a pairing that would end MISNAMED is skipped: a handler whose parent
+    # is the row's parent, a caller-bound target, an ICF fold and a $L funclet pair as before. Non-EH rows sort
+    # first, so a handler row is tested against the symbols its parents already paired as. A skipped symbol is
+    # left to classify_extras, where its own name decides.
+    names_at_ = ledger_names()
+    parent_sym_ = {}
+    def note_pair(rva_, s_):
+        for n_ in names_at_.get(rva_, ()):
+            parent_sym_[n_] = s_
+    for rva_, (_st, _p, s_) in pair.items():
+        note_pair(rva_, s_)
+    def misnamed_by_bytes(rva, n_):
+        if rva in elsewhere.get(n_, ()):
+            return False
+        meta_ = rows_index[rva]
+        role_ = meta_['role']
+        if role_ in ('unwind', 'funclet'):
+            return False
+        if own_body(n_) and role_ != 'ehhandler':
+            return False
+        names_ = names_at_.get(rva, frozenset([info[rva][1]]))
+        why_ = identity(n_, names_, parent_sym_)
+        if why_ and role_ in ('comdat', 'icf_fold') and folded_identity(n_, names_):
+            why_ = None
+        if why_:
+            return True
+        if role_ == 'ehhandler' and not own_body(n_) and n_.startswith('__ehhandler$'):
+            known_h_ = {a for a in norm_names_index.get(ANON.sub('?A0xHASH', n_), ())
+                        if rows_index[a]['role'] == 'ehhandler'}
+            if known_h_ and rva not in known_h_:
+                return True
+            row_parents_ = set()
+            if meta_.get('parent'):
+                row_parents_.add(int(meta_['parent'], 16))
+            for tok_ in str(meta_.get('parent_rvas') or '').split(';'):
+                tok_ = tok_.strip()
+                if tok_:
+                    row_parents_.add(int(tok_, 16))
+            if row_parents_:
+                p_sym_ = n_[len('__ehhandler$'):]
+                known_p_ = {a for a in norm_names_index.get(ANON.sub('?A0xHASH', p_sym_), ())
+                            if rows_index[a]['role'] in EXTRA_ROLES}
+                if known_p_ and known_p_.isdisjoint(row_parents_):
+                    return True
+                if all(rows_index.get(p_, {}).get('role') == 'owned' for p_ in row_parents_):
+                    return True
+        return False
     for _score, _position, rva, n in sorted(ranked, key=lambda x: (rows_index[x[2]]['role'] in ('unwind', 'funclet', 'ehhandler'), x[0], x[1], layout(x[3]))):
         if rva in pair or n in used or n not in same_eh_root(rva, [n]):
             continue
-        used.add(n); pair[rva] = ("MATCH", 100.0, n)
+        if misnamed_by_bytes(rva, n):
+            continue
+        used.add(n); pair[rva] = ("MATCH", 100.0, n); note_pair(rva, n)
     # 0, continued) Terminators: retail's operand where an exactly paired body registers one (an initializer's atexit
     #    argument, a function's local static). Byte-identical bodies have their relocations at the same offsets.
     for rva, (st, _pct, s) in list(pair.items()):
