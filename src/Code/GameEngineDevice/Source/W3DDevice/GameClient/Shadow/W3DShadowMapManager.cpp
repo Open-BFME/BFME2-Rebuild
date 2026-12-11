@@ -16,6 +16,7 @@
 #include "WWMath/Vector2.h"
 #include <d3d9.h>
 #include <string.h>
+#include "Common/AreaPolygon.h"
 
 // The shader-driven fullscreen quad draw that RenderPostProcess issues for the bound texture.
 void Rva00075A23Draw(int width, int height);
@@ -36,6 +37,11 @@ CollisionMath::OverlapType CollisionMath::Overlap_Test(const PlaneClass &plane, 
 // FUNCTION: BFME2 0x0007B6EC size=7 name=?rva0007B6EC@Rva0007B6EC@@QAEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0007B6F3 size=14 name=?rva0007B6F3@W3DShadowMapManager@@QAEXXZ evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0007B701 size=24 name=?Rva0007B701Cmp@@YA_NABUBfmeE8@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+bool Rva0007B701Cmp(const BfmeE8 &a, const BfmeE8 &b)
+{
+	return a.x < b.x;
+}
+
 // FUNCTION: BFME2 0x0007B734 size=47 name=?Rva0007B734Find@@YAPAURva0007B734Item@@PAU1@0P6A_NPBU1@1@Z@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0007B763 size=19 name=?Rva0007B763SelectFloatAddress@@YAPBMPBM0@Z evidence=?:placeholder tier=B hypothesis:K
