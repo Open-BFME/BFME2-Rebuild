@@ -509,14 +509,56 @@ int __fastcall getAppropriateStreamLoopCount(void *, const AudioEventRTS *event)
 // FUNCTION: BFME2 0x000520B3 size=19 name=?initializeTable@Rva006994F0Owner@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000520C6 size=46 name=?rva000520C6@GlobalVolumeData@MilesAudioManager@@QAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::ageChanges()
+{
+	for (int channel = 0; channel < 6; ++channel)
+		for (int spatial = 0; spatial < 2; ++spatial)
+			for (int i = 0; i < 4; ++i)
+				if (m_changed[channel][spatial][i] > 0)
+					--m_changed[channel][spatial][i];
+}
 
 // FUNCTION: BFME2 0x000520F4 size=74 name=?rva000520F4@GlobalVolumeData@MilesAudioManager@@QAEEABVAudioEventInfoRef@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0005213E size=182 name=?rva0005213E@GlobalVolumeData@MilesAudioManager@@QAEXPBUMicrophoneSettings@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x000521F4 size=235 name=?rva000521F4@GlobalVolumeData@MilesAudioManager@@QAEXM@Z evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::updateEnvelope(float milliseconds)
+{
+	if (!m_envelopeActive)
+		return;
+	m_envelopeTime += milliseconds * 0.001f;
+	float time = m_envelopeTime;
+	if (time <= m_attackTime)
+		m_envelopeVolume = (m_envelopeEnd - m_envelopeStart) * (time / m_attackTime) + m_envelopeStart;
+	else
+	{
+		time -= m_attackTime;
+		if (time <= m_holdTime)
+			m_envelopeVolume = m_envelopeEnd;
+		else
+		{
+			time -= m_holdTime;
+			if (time <= m_releaseTime)
+				m_envelopeVolume = (m_envelopeStart - m_envelopeEnd) * (time / m_releaseTime) + m_envelopeEnd;
+			else
+			{
+				m_envelopeVolume = m_envelopeStart;
+				m_envelopeActive = false;
+			}
+		}
+	}
+	float volume = m_envelopeVolume;
+	m_envelopeVolume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume);
+	refreshAll();
+}
 
 // FUNCTION: BFME2 0x000522DF size=46 name=?rva000522DF@GlobalVolumeData@MilesAudioManager@@QAEXM@Z evidence=?:placeholder tier=A
+void MilesAudioManager::GlobalVolumeData::setMasterVolume(float volume)
+{
+	m_masterVolume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume);
+	refreshAll();
+}
 
 // FUNCTION: BFME2 0x0005230D size=147 name=?rva0005230D@Rva0005230D@@QAEXMMMMM@Z evidence=?:placeholder tier=A
 
