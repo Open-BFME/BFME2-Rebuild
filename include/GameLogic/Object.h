@@ -333,6 +333,7 @@ public:
 	void *rva0028BD3A() const;							// 0x0028BD3A: the first slot-33 answer
 	WallHubBehaviorInterface *getWallHubInterface(UnsignedInt options);	// the wall hub registered under these Options; options 0 takes the first
 	Bool isSlaved() const;								// 0x0028C4ED (map: placeholder): any slaved-update interface
+	ObjectID rva0028C513() const;						// the first slaved-update interface's slaver
 	void setWeaponSetFlag(WeaponSetType);
 	// (WeaponSetSpecialAbilityUpdate 0x0049251D, HeroModeSpecialAbilityUpdate 0x00492231/0x0049226C, TeleportSpecialAbilityUpdate 0x00492DAB):
 	void clearWeaponSetFlag(WeaponSetType);	// 0x00290A10
