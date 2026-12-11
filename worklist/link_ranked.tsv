@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=fa7cfdac74 left_out_written=119
+# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=32a6a1f5e7 left_out_written=121
 referrers	state	rva	file	symbol	first_referrer	body_check
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
 26	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -495,7 +495,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00153F08	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderparameterbinder.cpp	?Init@FXShaderParameterBinder@@QAEXPAUID3DXEffect@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderparameterbinder.cpp	none-found
 1	owned:MISSING	0x00159700	src/Code/Libraries/Source/WWVegas/WW3D2/render2dsentence.cpp	?Build_Sentence_Not_Centered@Render2DSentenceClass@@QAE?AVVector2@@PBGPAH1_N@Z	src/Code/Libraries/Source/WWVegas/WW3D2/render2dsentence.cpp	none-found
 1	owned:MISSING	0x0015B8C0	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	?rva0015B8C0@MeshMatDescClass@@QAEXXZ	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdl.cpp	none-found
-1	owned:MISSING	0x0015BB00	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	?Post_Load_Process@MeshMatDescClass@@QAEX_NPAVMeshModelClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdlio.cpp	none-found
 1	owned:MISSING	0x0015D5B0	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	?Store_Pass0_State@MeshMatDescClass@@QAEX_N@Z	src/unk/G00199FA5.cpp	none-found
 1	owned:MISSING	0x0015DD10	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	??0MeshMatDescClass@@QAE@ABV0@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdl.cpp	none-found
 1	owned:MISSING	0x00162BB0	src/Code/Libraries/Source/WWVegas/WW3D2/htree.cpp	?Anim_Update@HTreeClass@@QAEXABVMatrix3D@@PAVHAnimClass@@M@Z	src/Code/Libraries/Source/WWVegas/WW3D2/animobj.cpp	none-found
@@ -1532,7 +1531,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x006AA030	src/unk/G006A9ED0.cpp	_gs_crypt	src/Code/Libraries/Source/GameSpy/GameSpy/chat/chatSocket.c	none-found
 1	owned:MISSING	0x006AA100	src/unk/G006A9ED0.cpp	_gs_xcode_buf	src/Code/Libraries/Source/GameSpy/GameSpy/chat/chatHandlers.c	none-found
 1	owned:MISSING	0x006B3640	src/nbench/Benchmark/nbench0.c	_RunBenchmark	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	none-found
-1	owned:MISSING	0x006BD470	src/unk/G006BD360.cpp	?getLocalCenter@GeometryInfo@@QAEXPAUCoord3DBase@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/SpecialAbilityUpdate.cpp	none-found
 1	owned:MISSING	0x006BE450	src/Code/Libraries/Source/geometry/Geometry.cpp	?bfmeApplyEB@@YAXPAVBfmeObjEB@@@Z	src/Code/Libraries/Source/geometry/Geometry.cpp	none-found
 1	owned:PARTIAL	0x006BFF50	src/Code/Libraries/Source/geometry/Geometry.cpp	?set@GeometryInfo@@QAEXW4GeometryType@@_NMMM@Z	src/unk/O00050B2A.cpp	none-found
 1	owned:MISSING	0x006C1150	src/Code/Libraries/Source/taintmanager/taintmanager_impl.cpp	?bfmeRasterCircleFC@@YAXHHHVBfmeRangeUpdaterFC@@@Z	src/Code/Libraries/Source/taintmanager/taintmanager_impl.cpp	none-found

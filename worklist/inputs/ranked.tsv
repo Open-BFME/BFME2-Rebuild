@@ -695,7 +695,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x0043F483	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	?PopulatePlayerCombo@AptMpGameSetup@@QAEXH@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp
 1	owned:MISSING	0x004424E7	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	?PopulatePlayerTemplateCombo@AptMpGameSetup@@QAEXH@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp
 1	owned:MISSING	0x0057D4F3	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?PopulateStrategicScenario@AptMapPreview@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp
-1	owned:MISSING	0x0015BB00	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	?Post_Load_Process@MeshMatDescClass@@QAEX_NPAVMeshModelClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdlio.cpp
+1	owned:MATCH	0x0015BB00	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	?Post_Load_Process@MeshMatDescClass@@QAEX_NPAVMeshModelClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdlio.cpp
 1	owned:MISSING	0x00241529	src/Code/GameEngine/Source/GameLogic/System/GameLogic.cpp	?ProcessCRC@GameLogic@@QAEXIHIPAVGameMessage@@_NPAVMemoryReadFile@@@Z	src/Code/GameEngine/Source/Common/Recorder.cpp
 1	owned:MISSING	0x002F0F07	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder.cpp	?ProcessPathfindQueue@Pathfinder@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/AI/ai.cpp
 1	owned:MISSING	0x00240866	src/Code/GameEngine/Source/GameLogic/System/GameLogic.cpp	?ProcessSaveGameCommand@GameLogic@@QAEXPAVRva0023E928@@_N@Z	src/Code/GameEngine/Source/GameNetwork/Network.cpp
@@ -1045,7 +1045,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x00200BD9	src/unk/O00200BBA.cpp	?getEditableInstance@WaterTransparencySetting@@UAEPAXXZ	src/Code/GameEngine/Source/Common/INI/INIWater.cpp
 1	owned:MISSING	0x004BD8A2	src/Code/GameEngine/Source/GameLogic/Object/Body/InactiveBody.cpp	?getGrabOffset@InactiveBody@@UAE?AVCoord2D@@XZ	src/Code/GameEngine/Source/GameLogic/Object/Body/InactiveBody.cpp
 1	owned:MISSING	0x00062C95	src/Code/GameEngineDevice/Source/W3DDevice/GameLogic/W3DTerrainLogic.cpp	?getLayerHeight@W3DTerrainLogic@@UBEMMMW4PathfindLayerEnum@@PAVCoord3D@@_N@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameLogic/W3DTerrainLogic.cpp
-1	owned:MISSING	0x006BD470	src/unk/G006BD360.cpp	?getLocalCenter@GeometryInfo@@QAEXPAUCoord3DBase@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/SpecialAbilityUpdate.cpp
+1	owned:MATCH	0x006BD470	src/unk/G006BD360.cpp	?getLocalCenter@GeometryInfo@@QAEXPAUCoord3DBase@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/SpecialAbilityUpdate.cpp
 1	owned:MISSING	0x0026435E	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate.cpp	?getLocomotorDistanceToGoal@AIUpdateInterface@@QAEMXZ	src/Code/GameEngine/Source/GameLogic/AI/AIGuard.cpp
 1	owned:MATCH	0x004A027A	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/QueueProductionExitUpdate.cpp	?getNaturalRallyPoint@SupplyCenterProductionExitUpdate@@UBE_NAAVCoord3D@@_N@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/SupplyCenterProductionExitUpdate.cpp
 1	owned:MISSING	0x0073EA40	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	?getPlayerStatus_Rva0073EA40@ShroudManagerCell@@QAEHH@Z	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp
