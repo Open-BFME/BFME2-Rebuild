@@ -21,6 +21,9 @@
 // The particle system manager singleton (retail VA 0x00DFDD04).
 ParticleSystemManager *TheParticleSystemManager = NULL;
 
+// Constructs a particle system and returns a handle to it.
+ParticleSystemHandle newParticleSystem(const ParticleSystemTemplate *sysTemplate, ParticleSystemID id, Bool createSlaves);
+
 namespace FXParticleSystem {
 
 // The category registries. Retail keeps their getFirst/getDefault and the
@@ -336,10 +339,28 @@ void FXParticleSystem::ParticleSystemInfo::DoXfer(Xfer &xfer)
 // FUNCTION: BFME2 0x001F5923 size=327 name=?rva001F5923@Rva001F5923@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F5A6A size=58 name=?createParticleSystem@ParticleSystemManager@@QAE?AVBfmeParticleSystemHandle@@PBVParticleSystemTemplate@@_N@Z evidence=N:ledger tier=A
+ParticleSystemHandle ParticleSystemManager::createParticleSystem(const ParticleSystemTemplate *sysTemplate, Bool createSlaves)
+{
+	if (sysTemplate == NULL)
+		return ParticleSystemHandle();
+	m_lastSystemID++;
+	return newParticleSystem(sysTemplate, (ParticleSystemID)m_lastSystemID, createSlaves);
+}
 
 // FUNCTION: BFME2 0x001F5AA4 size=102 name=?rva001F5AA4@ParticleSystemManager@@QAEHPBVParticleSystemTemplate@@PBVObject@@_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F5B0A size=111 name=?findParticleSystemByID@ParticleSystemManager@@AAE?AVBfmeParticleSystemHandle@@W4ParticleSystemID@@@Z evidence=N:ledger tier=A
+ParticleSystemHandle ParticleSystemManager::findParticleSystemByID(ParticleSystemID id)
+{
+	if (id == 0)
+		return ParticleSystemHandle();
+	for (_STL::list<ParticleSystemHandle>::iterator it = m_systems.begin(); it._M_node != m_systems.end()._M_node; ++it)
+	{
+		if (*it && (*it)->m_systemID == id)
+			return *it;
+	}
+	return ParticleSystemHandle();
+}
 
 // FUNCTION: BFME2 0x001F5B79 size=69 name=?destroyParticleSystemByID@ParticleSystemManager@@QAEXW4ParticleSystemID@@@Z evidence=N:ledger tier=A
 

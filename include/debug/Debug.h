@@ -136,6 +136,8 @@ public:
 	virtual void SetWindowed(bool windowed);					// 44: 0x00039880 stores 1/-1 at +0x9F55; name: structural
 	virtual const char *AddLogGroup(const char *fileOrGroup, const char *descr);	// 45: 0x000390D0
 
+	void broadcast();
+
 	Debug &operator<<(const Format &value) { return operator<<(value.m_buffer); }
 
 	// Zero Hour's stream manipulators (debug_debug.h): each is an inline operator<< that sets the radix, the width or the fill character.

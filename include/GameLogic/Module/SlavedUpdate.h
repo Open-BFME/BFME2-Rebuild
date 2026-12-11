@@ -63,6 +63,17 @@ class Xfer;
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char SlavedUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
 
+enum RepairStates
+{
+	REPAIRSTATE_NONE,
+	REPAIRSTATE_UNPACKING,
+	REPAIRSTATE_PACKING,
+	REPAIRSTATE_READY,
+	REPAIRSTATE_EXTENDING,
+	REPAIRSTATE_RETRACTING,
+	REPAIRSTATE_WELDING
+};
+
 class SlavedUpdate : public UpdateModule, public SlavedUpdateInterface
 {
 public:
@@ -87,6 +98,7 @@ public:
 	void startSlavedEffects(const Object *slaver);
 	void stopSlavedEffects();
 	void endRepair();
+	void setRepairState(RepairStates state);
 	void setRepairModelConditionStates(ModelConditionFlagType flag);
 	void moveToNewRepairSpot();							// (Zero Hour's name): a new spot within the repair range of the master
 
