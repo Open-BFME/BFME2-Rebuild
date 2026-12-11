@@ -79,6 +79,7 @@ typedef char W3DShadowGeometryMeshSizeCheck[(sizeof(W3DShadowGeometryMesh) == 0x
 
 class W3DShadowGeometry : public RefCountClass, public HashableClass
 {
+	friend class W3DVolumetricShadow;
 public:
 	W3DShadowGeometry(void);
 	~W3DShadowGeometry(void);

@@ -5,9 +5,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/Science.h"
+#include "GameLogic/Module/CashHackSpecialPower.h"
+
 // FUNCTION: BFME2 0x003FA38C size=35 name=??0Upgrades@CashHackSpecialPowerModuleData@@QAE@HABH@Z evidence=N:ledger tier=B hypothesis:name:invented
+CashHackSpecialPowerModuleData::Upgrades::Upgrades(int science, const int &amount)
+    : m_science(static_cast<ScienceType>(science))
+{
+    m_amountToSteal.m_bits[0] |= amount;
+}
 
 // FUNCTION: BFME2 0x003FA3AF size=36 name=??0Upgrades@CashHackSpecialPowerModuleData@@QAE@ABU01@@Z evidence=N:ledger tier=B hypothesis:K
+CashHackSpecialPowerModuleData::Upgrades::Upgrades(const Upgrades &that)
+    : m_science(that.m_science)
+{
+    m_amountToSteal.m_bits[0] |= that.m_amountToSteal.m_bits[0];
+}
 
 // FUNCTION: BFME2 0x003FA430 size=52 name=?rva003FA430@Rva003FA430@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 

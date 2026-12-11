@@ -5,7 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/AiOrdersManager.h"
+#include "GameLogic/GroupOrder.h"
+
+// The map subscript is instantiated out of line in the retail build.
+extern template GroupOrder *&_STL::hash_map<Int, GroupOrder *, _STL::hash<Int>, _STL::equal_to<Int> >::operator[](const Int &);
+
 // FUNCTION: BFME2 0x003557B7 size=236 name=?addOrderToObjectQueues@AiOrdersManager@@QAEXHPAVGroupOrder@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x003558A3 size=51 name=?registerOrder@AiOrdersManager@@QAEXHPAVGroupOrder@@@Z evidence=N:ledger tier=B hypothesis:K
-
+void AiOrdersManager::registerOrder(Int mode, GroupOrder *order)
+{
+	if (order)
+	{
+		Int orderID = order->m_orderID;
+		m_orders[orderID] = order;
+		addOrderToObjectQueues(mode, order);
+	}
+}

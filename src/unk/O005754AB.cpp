@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/StrategicPhaseBehavior.h"
+
 // FUNCTION: BFME2 0x005753E2 size=7 name=?apply@Rva005753E2DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+shared-data
 // FUNCTION: BFME2 0x0057544B size=41 name=?rva0057544B@Rva005753E9@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x00575474 size=11 name=?rva00575474@Rva00575474@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
@@ -49,6 +51,15 @@
 // FUNCTION: BFME2 0x00575B7B size=154 name=?rva00575B7B@Rva00575A3F@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00575C15 size=72 name=?translateGameMessage@Impl@PlanningPhaseBehavior@StrategicInGameUI@@UAE?AW4GameMessageDisposition@@PBVGameMessage@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+GameMessageDisposition StrategicInGameUI::PlanningPhaseBehavior::Impl::translateGameMessage(const GameMessage *message)
+{
+	SelectionBehavior *selection;
+	if (((selection = m_selection) != 0 && selection->Translate(message) == DESTROY_MESSAGE)
+		|| m_phaseEnder.Translate(message) == DESTROY_MESSAGE
+		|| m_statusDisplayer.rva005CD690(message) == DESTROY_MESSAGE)
+		return DESTROY_MESSAGE;
+	return UserInputTranslator::translateGameMessage(message);
+}
 
 // FUNCTION: BFME2 0x00575C5D size=73 name=?OnMouseLeftClick@Impl@PlanningPhaseBehavior@StrategicInGameUI@@UAEHABUIRegion2D@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
 

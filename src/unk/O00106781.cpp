@@ -4,9 +4,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/File.h"
+#include "GameNetwork/BfmeB996Range.h"
+
 // FUNCTION: BFME2 0x00106781 size=145 name=?rva00106781@BfmeB996Range@@QAE_NPAPAXPAHPAIPAD_N@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00106812 size=98 name=?movePair@BfmeB996@@QAEDPAH0PAII@Z evidence=N:ledger tier=B hypothesis:K
+char BfmeB996::movePair(int *buffer, int *tag, unsigned int *length, unsigned int capacity)
+{
+    char error = 0;
+    if (checkRange(tag, length, &error) && !error && *length <= capacity) {
+        buffer[0] = *tag;
+        buffer[1] = *length;
+        return m_file->read(buffer + 2, *length - 8) == *length - 8;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x00106874 size=27 name=?rva00106874@Rva00106874Host@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
 
