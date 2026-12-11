@@ -762,7 +762,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x003E4B83	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?Rva003E4B83Get@@YG_NPAVParameter@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp
 1	owned:MISSING	0x003E4E6A	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?Rva003E4E6AGet@@YG_NPAVParameter@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp
 1	owned:MISSING	0x003E8FEE	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?Rva003E8FEE@@YG_NPAVParameter@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp
-1	owned:MISSING	0x003E9029	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?Rva003E9029@@YG_NPBVAsciiString@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp
+1	owned:MATCH	0x003E9029	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?Rva003E9029@@YG_NPBVAsciiString@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp
 1	owned:MISSING	0x004097AF	src/Code/GameEngine/Source/GameLogic/Object/CreateAHeroHero.cpp	?Rva004097AFWorker@@YAPAVFile@@ABVAsciiString@@_NH1@Z	src/Code/GameEngine/Source/GameLogic/Object/CreateAHeroHero.cpp
 1	owned:MATCH	0x00411523	src/Code/GameEngine/Source/GameClient/Gui/AptComponents.cpp	?Rva00411523@@YAXXZ	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp
 1	owned:MISSING	0x00411B52	src/Code/GameEngine/Source/GameClient/Gui/AptComponents.cpp	?Rva00411B52@@YAXXZ	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp
@@ -1133,7 +1133,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x002FFDC3	src/Code/GameEngine/Source/GameLogic/AI/ai.cpp	?newOverride@AI@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/AI/ai.cpp
 1	owned:MISSING	0x00411084	src/Code/GameEngine/Source/GameClient/Gui/AptComponents.cpp	?next@Rva000411084@@QAEPAXXZ	src/Code/GameEngine/Source/GameClient/Gui/AptComponents.cpp
 1	owned:MISSING	0x00233B31	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp	?nextKeyboardLayout@@YAPAUHKL__@@PAU1@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp
-1	owned:MISSING	0x0073B7E0	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	?notify@ShroudManagerImpl@@QAEXXZ	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp
+1	owned:MATCH	0x0073B7E0	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	?notify@ShroudManagerImpl@@QAEXXZ	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp
 1	owned:MISSING	0x0029F954	src/Code/GameEngine/Source/GameClient/InGameUI.cpp	?notifyOfHeroSpawnEvent@InGameUI@@QAEXPAVObject@@PBDPBHM@Z	src/Code/GameEngine/Source/GameClient/InGameUI.cpp
 1	owned:MISSING	0x00587912	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeAmoeba.cpp	?notifyOfMemberDeath@HordeMeleeAmoeba@@UAEXPAVObject@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeAmoeba.cpp
 1	owned:MISSING	0x00619880	src/unk/G00619880.cpp	?nstrdup@@YAPADPBD@Z	src/Code/Libraries/Source/WWVegas/WWLib/ini.cpp
@@ -1217,8 +1217,8 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x00598A3D	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUnitBuilder/AIUnitBuilder.cpp	?rebuildArmyPercentages@AIUnitBuilder@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUnitBuilder/AIUnitBuilder.cpp
 1	owned:MISSING	0x0043C559	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/SkirmishGameOptionsMenu.cpp	?rebuildUserNamesEntry@SkirmishPreferences@@AAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/SkirmishGameOptionsMenu.cpp
 1	owned:MISSING	0x0035164E	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?reconstitute@AIStoredCommand@@QBEXAAUAICommandParms@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DeployStyleAIUpdate.cpp
-1	owned:MISSING	0x004F437E	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?recruitSpecificAITeam@AIPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp
-1	owned:MISSING	0x004EFFC9	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?recruitSpecificAITeam@AISkirmishPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AISkirmishPlayer.cpp
+1	owned:MATCH	0x004F437E	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?recruitSpecificAITeam@AIPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp
+1	owned:MATCH	0x004EFFC9	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?recruitSpecificAITeam@AISkirmishPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AISkirmishPlayer.cpp
 1	owned:MATCH	0x004EC83F	src/unk/G004EC83F.cpp	?registerBuildable@AIBuilder@@QAEXPAVAIBuildable@@@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIBuildable.cpp
 1	owned:MISSING	0x004E7CEF	src/unk/O004E7B13.cpp	?release@ResourceEntryOwner@@QAEXXZ	src/unk/O004E7B13.cpp
 1	owned:MISSING	0x0047E0CE	src/Code/GameEngine/Source/GameLogic/Object/Contain/TunnelContain.cpp	?removeAllContained@TunnelContain@@UAEX_N@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/TunnelContain.cpp

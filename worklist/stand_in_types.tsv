@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T21:58:07Z revision=e842a98b2e68744522948f22328e619eff369d2d
+# measured_utc=2026-12-11T22:32:08Z revision=957627be47c22ae69ed410611c7e430071b692f6
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -155,8 +155,9 @@ include/GameClient/AptMpGameSetup.h	81	InitGadgets	parameter
 include/GameClient/AptMpGameSetup.h	122	rva00381CED	parameter
 include/GameClient/AptMpGameSetup.h	210	InitGadgets	parameter
 include/GameClient/AptMyHero.h	71	rva005B045D	return
-include/GameClient/AptOnlineCustomMatch.h	41	onNegotiationChanged	parameter
-include/GameClient/AptOnlineCustomMatch.h	42	onPairChanged	parameter
+include/GameClient/AptOnlineCustomMatch.h	42	onNegotiationChanged	parameter
+include/GameClient/AptOnlineCustomMatch.h	43	onPairChanged	parameter
+include/GameClient/AptOnlineCustomMatch.h	99	DoRefresh	parameter
 include/GameClient/AptOnlineHome.h	25	InitGadgets	parameter
 include/GameClient/AptOnlineLogin.h	32	InitGadgets	parameter
 include/GameClient/AptOnlineQuickMatch.h	41	InitGadgets	parameter
@@ -410,13 +411,13 @@ include/GameLogic/Rva002614ECFilter.h	7	Rva002614ECFilter	parameter
 include/GameLogic/Rva004CD45C.h	37	rva004CD45C	return
 include/GameLogic/ScriptAction.h	624	rva003B3D75	parameter
 include/GameLogic/ScriptAction.h	650	ParseAction	parameter
-include/GameLogic/ScriptActions.h	39	doRadarCreateEvent	parameter
-include/GameLogic/ScriptActions.h	296	bfmeGoFGE	parameter
-include/GameLogic/ScriptActions.h	298	doNamedStopSpecialPowerCountdown	parameter
-include/GameLogic/ScriptActions.h	299	doNamedFireSpecialPowerAtWaypoint	parameter
-include/GameLogic/ScriptActions.h	366	bfmeLinkObjectsA70	parameter
-include/GameLogic/ScriptActions.h	412	doObjectRadarCreateEvent	parameter
-include/GameLogic/ScriptActions.h	413	doTeamRadarCreateEvent	parameter
+include/GameLogic/ScriptActions.h	40	doRadarCreateEvent	parameter
+include/GameLogic/ScriptActions.h	297	bfmeGoFGE	parameter
+include/GameLogic/ScriptActions.h	299	doNamedStopSpecialPowerCountdown	parameter
+include/GameLogic/ScriptActions.h	300	doNamedFireSpecialPowerAtWaypoint	parameter
+include/GameLogic/ScriptActions.h	367	bfmeLinkObjectsA70	parameter
+include/GameLogic/ScriptActions.h	413	doObjectRadarCreateEvent	parameter
+include/GameLogic/ScriptActions.h	414	doTeamRadarCreateEvent	parameter
 include/GameLogic/ScriptEngine.h	138	executeActions	parameter
 include/GameLogic/ScriptEngine.h	215	rva0020A586	parameter
 include/GameLogic/ScriptEngine.h	279	rva002086C5	return

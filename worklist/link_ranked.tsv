@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=e842a98b2e left_out_written=123
+# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=957627be47 left_out_written=127
 referrers	state	rva	file	symbol	first_referrer	body_check
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
 26	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -949,7 +949,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x003E8C24	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?rva003E8C24@ScriptConditions@@IAE_NPAVParameter@@0@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
 1	owned:MISSING	0x003E8E23	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?rva003E8E23@ScriptConditions@@IAE_NPAVParameter@@000@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
 1	owned:MISSING	0x003E8FEE	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?Rva003E8FEE@@YG_NPAVParameter@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
-1	owned:MISSING	0x003E9029	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?Rva003E9029@@YG_NPBVAsciiString@@@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
 1	owned:MISSING	0x003E9062	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?evaluateSkirmishSpecialPowerIsReady@ScriptConditions@@IAE_NPAVParameter@@0@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
 1	owned:MISSING	0x003E977E	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?evaluateBuiltByPlayer@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@1@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
 1	owned:MISSING	0x003E9C3B	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	?evaluatePlayerUnitCondition@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@111@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	none-found
@@ -1308,9 +1307,7 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x004EDDD3	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITactic.cpp	?calcLastTeamPos@AITactic@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITactic.cpp	none-found
 1	owned:MISSING	0x004EE950	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldScoreKeeper.cpp	?rva004EE950@LivingWorldScoreKeeper@@QAEXPAVScoreKeeper@@@Z	src/Code/GameEngine/Source/Common/RTS/Player.cpp	none-found
 1	owned:MISSING	0x004EFDDC	src/Code/GameEngine/Source/GameLogic/AI/AISkirmishPlayer.cpp	?computeSuperweaponTarget@AISkirmishPlayer@@UAEXPBVSpecialPowerTemplate@@PAVCoord3D@@HM@Z	src/Code/GameEngine/Source/GameLogic/AI/AISkirmishPlayer.cpp	none-found
-1	owned:MISSING	0x004EFFC9	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?recruitSpecificAITeam@AISkirmishPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AISkirmishPlayer.cpp	none-found
 1	owned:MISSING	0x004F1D38	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?computeSuperweaponTarget@AIPlayer@@UAEXPBVSpecialPowerTemplate@@PAVCoord3D@@HM@Z	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	none-found
-1	owned:MISSING	0x004F437E	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	?recruitSpecificAITeam@AIPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	none-found
 1	owned:MISSING	0x004FC05C	src/unk/G004FBF8E.cpp	??1RegionAwardDispute@@UAE@XZ	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldLogic.cpp	none-found
 1	owned:MISSING	0x004FED35	src/Code/GameEngine/Source/GameNetwork/GameSpy/StagingRoomGameInfo.cpp	?launchGame@GameSpyStagingRoom@@QAEXXZ	src/Code/GameEngine/Source/GameNetwork/GameSpy/StagingRoomGameInfo.cpp	none-found
 1	owned:MISNAMED	0x00507943	src/unk/O00507C0F.cpp	?slot02@MetaImpactNugget@@UAE_NPBUProjectileNuggetFireInfo@@H@Z	src/Code/GameEngine/Source/GameLogic/Object/WeaponEffects/MetaImpactNugget.cpp	none-found
@@ -1581,7 +1578,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x0073A0F0	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	?makeDirty@PartitionData@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
 1	owned:MISSING	0x0073B3B0	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	?RevealMapForPlayer@ShroudManagerImpl@@QAEXH@Z	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	none-found
 1	owned:MISSING	0x0073B410	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	?RevealMapForPlayerPermanently@ShroudManagerImpl@@QAEXH@Z	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	none-found
-1	owned:MISSING	0x0073B7E0	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	?notify@ShroudManagerImpl@@QAEXXZ	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	none-found
 1	owned:MISSING	0x0073D810	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	?undoRevealMapForPlayerPermanently@ShroudManager@@QAEXH@Z	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	none-found
 1	owned:MISSING	0x0073EA40	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	?getPlayerStatus_Rva0073EA40@ShroudManagerCell@@QAEHH@Z	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	none-found
 1	owned:MISSING	0x007402C0	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptComponentView3D.cpp	?rva007402C0@W3DAptComponentView3D@@UAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptComponentView3D.cpp	none-found
