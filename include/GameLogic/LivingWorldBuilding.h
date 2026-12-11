@@ -25,6 +25,7 @@ public:
     virtual void BeginTurn(Int turn, Int phase);
     void createIcon();
     void rva004E0CA3();
+    void rva004E0D19(Int arg);
     void createGhostObject();
     UnsignedByte get() const;
     void rva004E0845();
