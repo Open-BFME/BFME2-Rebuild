@@ -1318,7 +1318,8 @@
         "?insert@W3DWater@@QAEXPAVCoord3D@@IABU2@@Z",
         "?insert@Rva00082719Vector@@QAEXPAVCoord3D@@IABU2@@Z",
         "?insert@Rva00082719Vector@@QAEXPAUCoord3D@@IABU2@@Z",
-        "?insert@W3DWater@@QAEXPAUCoord3D@@IABU2@@Z"
+        "?insert@W3DWater@@QAEXPAUCoord3D@@IABU2@@Z",
+        "?insert@W3DWater@@QAEXPAVCoord3D@@IABV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
