@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // psdk
+#include <new>
 #include <windows.h>
 #include "sys_util/Synchronization.h"
 

@@ -1,6 +1,7 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
+#include <new>
 #include "Common/GameSpyLoginPreferences.h"
 
 AsciiString AsciiStringToQuotedPrintable(AsciiString original);
@@ -28,7 +29,7 @@ AsciiString obfuscate(AsciiString in)
 			c++, c2++;
 	}
 	AsciiString out = buf;
-	delete buf;
+	delete[] buf;
 	return out;
 }
 // FUNCTION: BFME2 0x005C9FC4 size=185 name=?rva005C9FC4@GameSpyLoginPreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:name:Z
