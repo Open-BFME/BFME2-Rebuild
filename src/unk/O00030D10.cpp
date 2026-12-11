@@ -9,6 +9,11 @@
 // FUNCTION: BFME2 0x000309D0 size=12 name=?GetIsMinAligned@GeneralAllocator@Allocator@EA@@KA_NPAX@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x000309E0 size=17 name=?PPM_IsAligned@Allocator@EA@@YA_NPBXI@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A00 size=18 name=?AlignUp@@YAIII@Z evidence=N:ledger tier=B hypothesis:legacy-membership
+unsigned int AlignUp(unsigned int unalignedValue, unsigned int requiredAlignment)
+{
+	return (unalignedValue + requiredAlignment - 1) & ~(requiredAlignment - 1);
+}
+
 // FUNCTION: BFME2 0x00030A20 size=8 name=?GetChunkPtrFromDataPtr@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBX@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A30 size=22 name=?GetChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A50 size=15 name=?GetMMapChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
