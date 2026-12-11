@@ -59,12 +59,18 @@ public:
 	UnsignedByte m_unk0xEC[0x44];
 	Coord3D m_velocityMultiplier;						// 0x130
 	Real m_burstCountMultiplier;						// 0x13C
-	UnsignedByte m_unk0x140[0x60];
+	UnsignedByte m_unk0x140[0x1C];
+	ParticleSystem *m_slaveSystem;
+	UnsignedByte m_unk0x160[0x40];
 	Bool m_isLocalIdentity;								// 0x1A0
 	UnsignedByte m_unk0x1A1[2];
 	Bool m_isStopped;									// 0x1A3
+	Bool m_isDestroyed;
 };
 // SIZE at least 0x1A4
+
+typedef char ParticleSystem_slave_offset[(offsetof(ParticleSystem, m_slaveSystem) == 0x15C) ? 1 : -1];
+typedef char ParticleSystem_destroyed_offset[(offsetof(ParticleSystem, m_isDestroyed) == 0x1A4) ? 1 : -1];
 
 ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
 

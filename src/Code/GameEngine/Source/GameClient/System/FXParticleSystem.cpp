@@ -185,6 +185,17 @@ void FXParticleSystem::ParticleSystemTemplate::setSlaveSystemName(const AsciiStr
 // FUNCTION: BFME2 0x001F45F4 size=56 name=?rva001F45F4@ParticleSystem@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F462C size=50 name=?destroy@ParticleSystem@@QAEXXZ evidence=N:ledger tier=A
+void ParticleSystem::destroy()
+{
+	m_isDestroyed = TRUE;
+
+	ParticleSystem *slave = m_slaveSystem;
+	while (slave)
+	{
+		slave->m_isDestroyed = TRUE;
+		slave = slave->m_slaveSystem;
+	}
+}
 
 // FUNCTION: BFME2 0x001F465E size=56 name=?rva001F465E@ParticleSystem@@QAEXPAX@Z evidence=?:placeholder tier=A
 
