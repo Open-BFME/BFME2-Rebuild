@@ -31,7 +31,10 @@ extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *
 extern "C" unsigned char *__cdecl _mbscat(unsigned char *, const unsigned char *);
 void setFPMode();	// 0x00040EA9: resets the floating point control word
 extern Xfer *TheINILoadXfer;	// 0x00DDF57C: the Xfer of the file being loaded (role name; the map has none)
-void Rva0002C237Get(INI *ini);	// 0x0002C237: reports the INI position before a throw
+void Rva0002C237Get(INI *ini);
+extern int BfmeINIMacroGeneration;
+extern int BfmeINISavedMacroGeneration;
+extern SaveDate BfmeINIReadTimestamp;	// 0x0002C237: reports the INI position before a throw
 // Degrees to radians; retail pools the product as the constant 0.017453292f (VA 0x00BBB8D0).
 static const float RADS_PER_DEGREE = 0.017453292f;
 #include "Common/AsciiString.h"
@@ -117,8 +120,17 @@ Bool INI::isValidINIFilename(const char *filename)
 }
 
 // FUNCTION: BFME2 0x0002BBC3 size=6 name=?Rva0002BBC3Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:Z
+SaveDate *getINIReadTimestamp()
+{
+	return &BfmeINIReadTimestamp;
+}
 
 // FUNCTION: BFME2 0x0002BBC9 size=21 name=?Rva0002BBC9Update@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void markINIFilesRead()
+{
+	BfmeINIReadTimestamp.setToCurrentTime();
+	BfmeINISavedMacroGeneration = BfmeINIMacroGeneration;
+}
 
 // FUNCTION: BFME2 0x0002BBDE size=15 name=?rva0002BBDE@INI@@QBEHXZ evidence=?:placeholder tier=B hypothesis:Z
 int INI::getPreviousLineNum() const
@@ -372,6 +384,14 @@ void INI::parseLine(AsciiString &filename)
 }
 
 // FUNCTION: BFME2 0x0002C237 size=144 name=?Rva0002C237Get@@YAXPAVINI@@@Z evidence=?:placeholder tier=A
+void Rva0002C237Get(INI *ini)
+{
+	char currentDirectory[MAX_PATH];
+	GetCurrentDirectoryA(MAX_PATH, currentDirectory);
+	AsciiString message;
+	message.format("\nINI ERROR:\n===================================================================\n%s\\%s(%d):\n",
+		currentDirectory, ini->getPreviousFilename().str(), ini->getPreviousLineNum());
+}
 
 // FUNCTION: BFME2 0x0002C2C7 size=360 name=?isDeclarationOfType@INI@@SA_NVAsciiString@@0PAD@Z evidence=N:ledger tier=A
 Bool INI::isDeclarationOfType(AsciiString blockType, AsciiString blockName, char *bufferToCheck)
