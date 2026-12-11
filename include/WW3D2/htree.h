@@ -24,6 +24,7 @@
 class Matrix3D;
 class ChunkLoadClass;
 class HAnimClass;
+class HCompressedAnimClass;
 class HRawAnimClass;
 class HAnimComboClass;
 
@@ -75,6 +76,8 @@ public:
 	void Combo_Update(const Matrix3D &root, HAnimComboClass *anim);
 
 	int Capture_Update(int pivot_index);				// (applies the capture of one pivot, returns the next captured pivot or -1)
+	// Sizes the channel cache for a compressed animation, filling it with all-ones bytes, whenever the animation changes.
+	void Update_Channel_Cache(HCompressedAnimClass *motion);
 private:
 	bool read_pivots(ChunkLoadClass &loader, bool pre30);
 
@@ -83,9 +86,9 @@ private:
 	PivotClass *Pivot;						// +0x14
 	float ScaleFactor;						// +0x18
 	_STL::vector<HTreeCapture> CaptureList;				// +0x1C
-	int Unrecovered28;						// +0x28
-	unsigned char *Unrecovered2C;					// +0x2C
-	int Unrecovered30;						// +0x30
+	HCompressedAnimClass *CachedMotion;				// +0x28 (the animation the channel cache was sized for)
+	unsigned char *ChannelCache;					// +0x2C (the compressed channels' evaluation cursors)
+	unsigned int ChannelCacheSize;					// +0x30
 };
 // SIZE 0x34
 
