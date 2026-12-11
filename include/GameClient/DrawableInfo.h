@@ -10,6 +10,18 @@ class GhostObject;
 
 struct DrawableInfo
 {
+	// Render flags kept in m_flags (Zero Hour's DrawableInfo).
+	enum ExtraRenderFlags
+	{
+		ERF_IS_NORMAL = 0,
+		ERF_IS_OCCLUDED = 0x00000001,
+		ERF_POTENTIAL_OCCLUDER = 0x00000002,
+		ERF_POTENTIAL_OCCLUDEE = 0x00000004,
+		ERF_IS_TRANSLUCENT = 0x00000008,
+		ERF_IS_NON_OCCLUDER_OR_OCCLUDEE = 0x00000010,
+		ERF_DELAYED_RENDER = ERF_IS_TRANSLUCENT | ERF_POTENTIAL_OCCLUDEE
+	};
+
 	DrawableInfo() : m_shroudStatusObjectID(INVALID_ID), m_drawable(0), m_ghostObject(0), m_flags(0) {}
 
 	ObjectID m_shroudStatusObjectID;
