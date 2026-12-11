@@ -67,7 +67,6 @@
 #include "GameLogic/Module/SpecialPowerUpdateInterface.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/BitFlagsIO.h"
-#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/SkirmishAI/AIStatCollector.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
@@ -82,10 +81,11 @@
 #include "GameLogic/Module/StancesBehavior.h"
 #include "Common/WellKnownKeys.h"
 #include "Common/Dict.h"
-#include "Common/GameAudio.h"
 #include "Common/AudioEventInfo.h"
 #include "Common/AudioEventRef.h"
 #include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/InvisibilityManager.h"
+#include "Common/BuildAssistant.h"
 
 extern FireLogicSystem *TheFireLogicSystem;
 
@@ -2538,7 +2538,45 @@ Bool Object::isMobile() const
 	return true;
 }
 
+extern const ModelConditionFlagType TheWeaponSetTypeToModelConditionTypeMap[];
+
 // FUNCTION: BFME2 0x0029080C size=274 name=?friend_bindToDrawable@Object@@QAEXPAVDrawable@@@Z evidence=N:ledger tier=A
+// Zero Hour's friend_bindToDrawable: the drawable takes the weapon-set conditions and, when the
+// global data asks for it, the time-of-day and weather conditions.
+void Object::friend_bindToDrawable(Drawable *draw)
+{
+	m_drawable = draw;
+	if (m_drawable)
+	{
+		ModelConditionFlags setFlags;
+		ModelConditionFlags clearFlags;
+		for (Int i = 0; i < 104; ++i)
+		{
+			ModelConditionFlagType mc = TheWeaponSetTypeToModelConditionTypeMap[i];
+			if (mc == (ModelConditionFlagType)-1)
+				continue;
+			if (m_weaponSetFlags.test(i))
+				setFlags.set(mc);
+			else
+				clearFlags.set(mc);
+		}
+
+		const GlobalData *globalData = TheWritableGlobalData;
+		if (globalData)
+		{
+			if (globalData->m_forceModelsToFollowTimeOfDay)
+				setFlags.set(7, globalData->m_timeOfDay == TIME_OF_DAY_NIGHT);
+			if (globalData->m_forceModelsToFollowWeather)
+				setFlags.set(8, globalData->m_weather == 1);
+		}
+
+		rva0028CFB2(clearFlags, setFlags);
+		TheGameLogic->m_manager178->rva0043846D(this);
+	}
+
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+		(*b)->onDrawableBoundToObject();
+}
 
 // FUNCTION: BFME2 0x0029091E size=69 name=?rva0029091E@Object@@QBE_NI@Z evidence=?:placeholder tier=A
 Bool Object::hasWeaponTemplateSetFor(WeaponSetType flag) const
@@ -2549,8 +2587,6 @@ Bool Object::hasWeaponTemplateSetFor(WeaponSetType flag) const
 }
 
 // FUNCTION: BFME2 0x00290963 size=173 name=?setWeaponSetFlag@Object@@QAEXW4WeaponSetType@@@Z evidence=N:ledger tier=A
-extern const ModelConditionFlagType TheWeaponSetTypeToModelConditionTypeMap[];
-
 void Object::setWeaponSetFlag(WeaponSetType flag)
 {
 	m_weaponSetFlags.set(flag);
@@ -3637,6 +3673,47 @@ void Object::onCapture(Player *oldOwner, Player *newOwner)
 // FUNCTION: BFME2 0x00297000 size=329 name=?rva00297000@Object@@QAEXPBVCommandButton@@PAV1@HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00297149 size=274 name=?doCommandButtonAtPosition@Object@@QAEXPBVCommandButton@@PBVCoord3D@@HH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Zero Hour's doCommandButtonAtPosition over BFME 2's command numbers.
+void Object::doCommandButtonAtPosition(const CommandButton *commandButton, const Coord3D *pos, Int cmdSource, Int flag)
+{
+	if (isDisabled())
+		return;
+
+	AIUpdateInterface *ai = getAI();
+	if (commandButton)
+	{
+		switch (commandButton->m_command)
+		{
+			case 10:
+				if (ai)
+					ai->aiAttackMoveToPosition(pos, commandButton->m_maxShotsToFire, (CommandSourceType)cmdSource);
+				break;
+			case 14:
+				if (ai)
+					ai->aiIdle((CommandSourceType)cmdSource);
+				break;
+			case 23:
+				rva0028C24C();
+				setWeaponLock((WeaponSlotType)commandButton->m_weaponSlot, LOCKED_TEMPORARILY);
+				if (ai)
+					ai->aiAttackPosition(pos, 1, (CommandSourceType)cmdSource);
+				break;
+			case 24:
+			case 38:
+				if (commandButton->m_specialPower)
+				{
+					UnsignedInt opts = commandButton->m_options | 0x40000;
+					if ((Bool)(UnsignedByte)flag)
+						opts |= 0x20000000;
+					doSpecialPowerAtLocation(commandButton->m_specialPower, pos, opts, cmdSource == 1);
+				}
+				break;
+			case 53:
+				TheBuildAssistant->buildObjectNow(this, commandButton->rva0035B570(), pos, 0.0f, getControllingPlayer());
+				break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0029725B size=86 name=?bfmeApplyABG@BfmeK1094@@QAEXPAX0@Z evidence=N:ledger tier=A
 

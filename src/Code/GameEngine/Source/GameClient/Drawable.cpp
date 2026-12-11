@@ -33,6 +33,8 @@
 #include "Common/KindOf.h"
 #include "Common/AsciiString.h"
 #include "Common/RGBAColorInt.h"
+#include "Common/ICoord2D.h"
+#include "Common/IRegion2D.h"
 #include "Common/Color.h"
 #include "Common/Xfer.h"
 #include "WWMath/wwmath.h"
@@ -298,6 +300,15 @@ extern Real SECONDS_PER_CLIENTFRAME_REAL;	// GameCommon.cpp
 static const Image *s_goodVeterancyImages[2];
 static const Image *s_evilVeterancyImages[2];
 
+static const RGBAColorInt s_chargeBarLowColors[4] =
+{
+	{ 0x15, 0x56, 0xad, 0xff }, { 0x6b, 0xe0, 0xf5, 0xff }, { 0x12, 0x9a, 0xdc, 0xff }, { 0x08, 0x27, 0x75, 0xff }
+};
+static const RGBAColorInt s_chargeBarHighColors[4] =
+{
+	{ 0x1c, 0xcf, 0xfb, 0xff }, { 0xac, 0xff, 0xfe, 0xff }, { 0x10, 0xdf, 0xe5, 0xff }, { 0x03, 0xa5, 0xba, 0xff }
+};
+
 // The health bar's colour bands, one colour per row of the bar: the four-row bar fades from red
 // through amber to green, the three-row bar likewise with its own colours.
 static const RGBAColorInt s_healthBandRed[4] = { { 223, 3, 32, 255 }, { 255, 183, 108, 255 }, { 255, 42, 25, 255 }, { 209, 1, 13, 255 } };
@@ -327,6 +338,11 @@ static Int rva00270BD9Blend(const RGBAColorInt &from, const RGBAColorInt &to, Re
 }
 
 // FUNCTION: BFME2 0x00270CA6 size=62 name=?bfmeColorLookup00411220@@YAXMPAH@Z evidence=N:ledger tier=A
+void bfmeColorLookup00411220(Real value, Int *colors)
+{
+	for (Int i = 0; i < 4; ++i)
+		colors[i] = rva00270BD9Blend(s_chargeBarLowColors[i], s_chargeBarHighColors[i], value);
+}
 
 // FUNCTION: BFME2 0x00270CE4 size=356 name=?rva00270CE4ColorBands@@YAXMPAH@Z evidence=?:placeholder tier=A
 void rva00270CE4ColorBands(Real value, Int *colors)
@@ -527,6 +543,17 @@ void Drawable::setInstanceMatrix(const Matrix3D *instance, bool snap)
 }
 
 // FUNCTION: BFME2 0x00271423 size=115 name=?rva00271423@Rva00271423@@QAEPAVMatrix3D@@XZ evidence=?:placeholder tier=A
+Matrix3D *Drawable::rva00271423()
+{
+	if ((UnsignedInt)m_unk0x378 <= TheGameClient->getFrame())
+		return &m_instance;
+	if ((UnsignedInt)m_unk0x204 != TheGameClient->getFrame())
+	{
+		Matrix3D::Lerp(m_unk0x170, m_instance, TheGameEngine->m_clientFrameRatio, m_unk0x1D0);
+		m_unk0x204 = TheGameClient->getFrame();
+	}
+	return &m_unk0x1D0;
+}
 
 // FUNCTION: BFME2 0x00271496 size=30 name=?rva00271496@Rva00271496@@QAEXXZ evidence=?:placeholder tier=A
 void Drawable::clearCaptionText()
@@ -857,10 +884,64 @@ void Drawable::rva00271C79(Int type)
 // FUNCTION: BFME2 0x00271C8A size=44 name=?rva00271C8A@Rva00271C8A@@QAEXPBH0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00271CB6 size=503 name=?Rva00271CB6@@YAXPAX0M@Z evidence=?:placeholder tier=A
+// Draws a four-pixel charge bar at the top of the region, filled to the ratio.
+void drawChargeBar(const IRegion2D *region, const ICoord2D *offset, Real ratio)
+{
+	Real width = (Real)(region->hi.x - region->lo.x);
+	Int numBands = 4;
+	Real height = (Real)numBands;
+	Int colors[4];
+	bfmeColorLookup00411220(ratio, colors);
+	static const Int shadowColor = GameMakeColor(0x00, 0x00, 0x00, 0x7f);
+	static const Int borderColor = GameMakeColor(0xba, 0x92, 0x52, 0xff);
+	static const Int backColor = GameMakeColor(0x00, 0x00, 0x00, 0xff);
+	TheDisplay->drawOpenRect(region->lo.x + offset->x - 3, region->lo.y + offset->y - 3, width + 6.0f, height + 6.0f, 1.0f, shadowColor);
+	TheDisplay->drawOpenRect(region->lo.x + offset->x - 2, region->lo.y + offset->y - 2, width + 4.0f, height + 4.0f, 1.0f, borderColor);
+	TheDisplay->drawFillRect(region->lo.x + offset->x - 1, region->lo.y + offset->y - 1, width + 2.0f, height + 2.0f, backColor);
+	Int i;
+	for (i = 0, width *= ratio; i < numBands; ++i)
+		TheDisplay->drawFillRect(region->lo.x + offset->x, region->lo.y + offset->y + i, width, 1.0f, colors[i]);
+}
 
 // FUNCTION: BFME2 0x00271EAD size=503 name=?Rva00271EAD@@YAXPAX0M@Z evidence=?:placeholder tier=A
+// The four-pixel green, amber and red bar.
+void drawTallBar(const IRegion2D *region, const ICoord2D *offset, Real ratio)
+{
+	Real width = (Real)(region->hi.x - region->lo.x);
+	Int numBands = 4;
+	Real height = (Real)numBands;
+	Int colors[4];
+	rva00270CE4ColorBands(ratio, colors);
+	static const Int shadowColor = GameMakeColor(0x00, 0x00, 0x00, 0x7f);
+	static const Int borderColor = GameMakeColor(0xba, 0x92, 0x52, 0xff);
+	static const Int backColor = GameMakeColor(0x00, 0x00, 0x00, 0xff);
+	TheDisplay->drawOpenRect(region->lo.x + offset->x - 3, region->lo.y + offset->y - 3, width + 6.0f, height + 6.0f, 1.0f, shadowColor);
+	TheDisplay->drawOpenRect(region->lo.x + offset->x - 2, region->lo.y + offset->y - 2, width + 4.0f, height + 4.0f, 1.0f, borderColor);
+	TheDisplay->drawFillRect(region->lo.x + offset->x - 1, region->lo.y + offset->y - 1, width + 2.0f, height + 2.0f, backColor);
+	Int i;
+	for (i = 0, width *= ratio; i < numBands; ++i)
+		TheDisplay->drawFillRect(region->lo.x + offset->x, region->lo.y + offset->y + i, width, 1.0f, colors[i]);
+}
 
 // FUNCTION: BFME2 0x002720A4 size=503 name=?Rva002720A4@@YAXPAX0M@Z evidence=?:placeholder tier=A
+// The three-pixel green, amber and red bar.
+void drawShortBar(const IRegion2D *region, const ICoord2D *offset, Real ratio)
+{
+	Real width = (Real)(region->hi.x - region->lo.x);
+	Int numBands = 3;
+	Real height = (Real)numBands;
+	Int colors[3];
+	rva00270E48ColorBands(ratio, colors);
+	static const Int shadowColor = GameMakeColor(0x00, 0x00, 0x00, 0x7f);
+	static const Int borderColor = GameMakeColor(0xba, 0x92, 0x52, 0xff);
+	static const Int backColor = GameMakeColor(0x00, 0x00, 0x00, 0xff);
+	TheDisplay->drawOpenRect(region->lo.x + offset->x - 3, region->lo.y + offset->y - 3, width + 6.0f, height + 6.0f, 1.0f, shadowColor);
+	TheDisplay->drawOpenRect(region->lo.x + offset->x - 2, region->lo.y + offset->y - 2, width + 4.0f, height + 4.0f, 1.0f, borderColor);
+	TheDisplay->drawFillRect(region->lo.x + offset->x - 1, region->lo.y + offset->y - 1, width + 2.0f, height + 2.0f, backColor);
+	Int i;
+	for (i = 0, width *= ratio; i < numBands; ++i)
+		TheDisplay->drawFillRect(region->lo.x + offset->x, region->lo.y + offset->y + i, width, 1.0f, colors[i]);
+}
 
 // FUNCTION: BFME2 0x0027229B size=15 name=?rva0027229B@Rva0027229B@@QBE_NXZ evidence=?:placeholder tier=A
 
