@@ -1,34 +1,38 @@
 // FXParticleSystem/LineEmissionVolumeModuleTemplate.h: the template for the
 // line-shaped emission volume module of BFME 2's particle system.
 //
-// Retail facts (game.dat 1.06):
-// - The INI field table names IsHollow, a Bool at +0x0C, StartPoint, a Coord3D
-//   at +0x10, and EndPoint, a Coord3D at +0x1C.
-// - The data between the vtable pointer and +0x0C is not recovered, and only
-//   the destructor slot is declared; the later virtual slots are not recovered
-//   here.
+// The category template precedes the emission volume info base, which holds
+// the hollow flag and the two endpoints.
 #pragma once
 #ifndef BFME2_FXPARTICLESYSTEM_LINEEMISSIONVOLUMEMODULETEMPLATE_H
 #define BFME2_FXPARTICLESYSTEM_LINEEMISSIONVOLUMEMODULETEMPLATE_H
 
 #include "Common/Coord3D.h"
+#include "GameClient/FXParticleSystem/EmissionVolumeInfo.h"
+#include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
 
 class INI;
 
 namespace FXParticleSystem {
 
-class LineEmissionVolumeModuleTemplate
+class LineEmissionVolumeInfo : public EmissionVolumeInfo
 {
 public:
-	virtual ~LineEmissionVolumeModuleTemplate();
+	LineEmissionVolumeInfo &operator=(const LineEmissionVolumeInfo &that);
+	virtual ~LineEmissionVolumeInfo();
 
-	void parse(INI *ini);
-
-protected:
-	unsigned char m_unknown04[0x8];
-	bool m_isHollow;
 	Coord3D m_startPoint;
 	Coord3D m_endPoint;
+};
+
+class LineEmissionVolumeModuleTemplate : public CategoryModuleTemplate<5>, public LineEmissionVolumeInfo
+{
+public:
+	LineEmissionVolumeModuleTemplate &operator=(const LineEmissionVolumeModuleTemplate &that);
+	virtual ~LineEmissionVolumeModuleTemplate();
+	virtual void writeINI(File &file, unsigned int indent) const;
+
+	void parse(INI *ini);
 };
 
 } // namespace FXParticleSystem

@@ -9,6 +9,7 @@
 #include "GameLogic/Module/DieMuxData.h"
 #include "GameLogic/Module/SquishCollide.h"
 #include "GameLogic/Module/DelayedLuaEventUpdateModuleData.h"
+#include "GameLogic/Module/SpecialPowerTimerRefreshSpecialPower.h"
 // FUNCTION: BFME2 0x00254AAB size=81 name=?friend_newModuleData@SquishCollide@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *SquishCollide::friend_newModuleData(INI *ini)
 {
@@ -32,4 +33,9 @@ void SpecialPowerCompletionDieModuleData::buildFieldParse(MultiIniFieldParse &p)
 }
 
 // FUNCTION: BFME2 0x00254B1E size=56 name=?friend_newModuleInstance@SpecialPowerTimerRefreshSpecialPower@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *SpecialPowerTimerRefreshSpecialPower::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new SpecialPowerTimerRefreshSpecialPower(thing, moduleData);
+}
+
 // FUNCTION: BFME2 0x00254B82 size=42 name=??0ModelConditionSoundSelectorClientBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

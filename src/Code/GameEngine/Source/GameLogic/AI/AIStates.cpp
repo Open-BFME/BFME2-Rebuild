@@ -45,6 +45,10 @@ extern bool BfmeAIExitDoorFlag;		// 0x00A03624: set around ExitInterface::exitOb
 #include "GameLogic/Waypoint.h"
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/PathNode.h"
+#include "GameLogic/AIHarvest.h"
+#include "GameLogic/AICommandParms.h"
+#include "GameLogic/CanAttackResult.h"
+extern Int IDLE_COUNTDOWN_DELAY;
 #include "Common/ActionManager.h"
 #include "Common/GlobalData.h"
 // cl: /O1
@@ -57,6 +61,86 @@ Real normalizeAngle(Real angle);	// 0x00238954 (GameCommon.cpp)
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes
 #include "GameLogic/AIStateMachines.h"
+
+// The states AIStateMachine defines (Zero Hour's names where it has the state).
+enum AIStateType
+{
+	AI_IDLE,
+	AI_MOVE_TO,
+	AI_FOLLOW_WAYPOINT_PATH_AS_TEAM,
+	AI_FOLLOW_WAYPOINT_PATH_AS_INDIVIDUALS,
+	AI_FOLLOW_WAYPOINT_PATH_AS_TEAM_EXACT,
+	AI_FOLLOW_WAYPOINT_PATH_AS_INDIVIDUALS_EXACT,
+	AI_FOLLOW_PATH,
+	AI_FOLLOW_EXITPRODUCTION_PATH,
+	AI_WAIT,
+	AI_ATTACK_POSITION,
+	AI_ATTACK_OBJECT,
+	AI_FORCE_ATTACK_OBJECT,
+	AI_ATTACK_AND_FOLLOW_OBJECT,
+	AI_DEAD,
+	AI_DOCK,
+	AI_ENTER,
+	AI_GUARD,
+	AI_HUNT,
+	AI_WANDER,
+	AI_PANIC,
+	AI_MOVE_AWAY_PANIC,
+	AI_FEAR,
+	AI_MOVE_AWAY_AND_COWER,
+	AI_ATTACK_SQUAD,
+	AI_GUARD_TUNNEL_NETWORK,
+	AI_MOVE_OUT_OF_THE_WAY = 26,
+	AI_MOVE_AND_TIGHTEN,
+	AI_MOVE_AND_EVACUATE,
+	AI_MOVE_AND_EVACUATE_AND_EXIT,
+	AI_MOVE_AND_DELETE,
+	AI_ATTACK_AREA,
+	AI_BACK_AWAY_AND_COWER,
+	AI_ATTACK_MOVE_TO,
+	AI_ATTACKFOLLOW_WAYPOINT_PATH_AS_INDIVIDUALS,
+	AI_ATTACKFOLLOW_WAYPOINT_PATH_AS_TEAM,
+	AI_FACE_OBJECT,
+	AI_FACE_POSITION,
+	AI_EXIT,
+	AI_PICK_UP_CRATE,
+	AI_MOVE_AWAY_FROM_REPULSORS,
+	AI_WANDER_IN_PLACE,
+	AI_BUSY,
+	AI_MOVE_ONTO_WALL,
+	AI_RAMPAGE = 45,
+	AI_HARVEST = 47,
+	AI_COWER,
+	AI_ENTER_AND_ATTACK,
+	AI_ATTACK_OBJECT_STARTED,
+	AI_FORCE_ATTACK_OBJECT_STARTED,
+	AI_HORDE_ENTER,
+	AI_HORDE_EXIT,
+	AI_FOLLOW_PATH_AS_TEAM,
+	AI_MOVE_TO_POSITION_AND_DIE,
+	AI_MOVE_TO_POSITION_AND_ENTER,
+	AI_UNCONTROLLABLE_COWER,
+	AI_QUARREL,
+	AI_FACE_OTHER,
+	AI_COMBINE,
+	AI_ATTACK_FOLLOW_PATH_AS_TEAM,
+	AI_GUARD_RETALIATE,
+	AI_MOVE_TO_SA,
+	AI_MOVE_TO_AND_EVACUATE,
+	AI_HORDE_EXIT_AND_MOVE_TO,
+	AI_EXIT_AND_MOVE_TO,
+	AI_FOLLOW_PATH_AND_EVACUATE,
+	AI_EXIT_AND_FOLLOW_PATH,
+	AI_HORDE_EXIT_AND_FOLLOW_PATH,
+	AI_PREPARE_FOR_BOARDING,
+	AI_MOVE_FOR_BOARDING,
+	AI_ROTATE_FIRING_ARC,
+	AI_FOLLOW_WAYPOINT_PATH_AND_EVACUATE,
+	AI_BURNING_DEATH,
+	AI_HORDE_EXIT_INSTANTLY,
+	AI_ATTACK_MOVE_TO_AND_EVACUATE = 77,
+	AI_GOING_IDLE,
+};
 // FUNCTION: BFME2 0x0033F2D7 size=5 name=?disable@Rva0033F2D7ByteSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0033F2DC size=10 name=?rva0033F2DC@Rva0033F14C@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x0033F2E6 size=17 name=?rva0033F2E6@Rva0033F14C@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-contiguity-pointers-mixed
@@ -2891,6 +2975,45 @@ StateReturnType AIHuntState::update()
 }
 
 // FUNCTION: BFME2 0x0034680D size=232 name=?update@AIAttackAreaState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIAttackAreaState::update()
+{
+	// look around for better victims every so often
+	UnsignedInt now = TheGameLogic->getFrame();
+	if (now >= m_nextEnemyScanTime)
+	{
+		Object *owner = getMachineOwner();
+
+		// if all of our weapons are out of ammo, can't hunt.
+		if (owner->isOutOfAmmo() && !owner->isKindOf(KINDOF_PROJECTILE))
+			return STATE_FAILURE;
+
+		m_nextEnemyScanTime = now + BfmeLogicFramesPerSecond;
+
+		AIUpdateInterface *ai = owner->getAI();
+		if (ai->vslot121() == NULL)
+			return STATE_FAILURE;
+
+		Object *victim = TheAI->rva002FF8DD(ai->vslot121(), owner, ai->m_attackInfo);
+		if (victim && victim->isKindOf(KINDOF_HORDE))
+			victim = victim->adjustVictim(owner, true, 0);
+		m_attackMachine->setGoalObject(victim);
+
+		if (m_attackMachine->getCurrentStateID() == AI_IDLE && victim)
+			m_attackMachine->setState(AI_ATTACK_OBJECT);
+		if (victim == NULL)
+			return STATE_SUCCESS;
+	}
+
+	// The idle state in the sub machine can sometimes acquire targets.
+	// It is important to not switch out of this state via a sub machine call.
+	getMachine()->lock("AIAttackAreaState::update");
+	// Even if the sub-machine sleeps, we still need to be called every frame.
+	StateReturnType ret = m_attackMachine->updateStateMachine();
+	if (ret > STATE_CONTINUE)
+		ret = STATE_CONTINUE;
+	getMachine()->unlock();
+	return ret;
+}
 
 // FUNCTION: BFME2 0x003468F5 size=48 name=?rva003468F5@AIChargeTargetState@@AAE_NXZ evidence=?:placeholder tier=A
 
@@ -3102,6 +3225,66 @@ StateReturnType AIBackAwayAndCowerState::onEnter()
 }
 
 // FUNCTION: BFME2 0x00347CA3 size=359 name=?update@AIFearState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIFearState::update()
+{
+	Object *obj = getMachineOwner();
+	if (obj == NULL)
+		return STATE_FAILURE;
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai == NULL)
+		return STATE_FAILURE;
+
+	if (m_isCowering)
+	{
+		Object *goal = getMachine()->getGoalObject();
+		if (goal == NULL)
+			return STATE_SUCCESS;
+		if (goal->isEffectivelyDead())
+			return STATE_SUCCESS;
+		if (TheGameLogic->getFrame() > m_unk0x58)
+			return STATE_SUCCESS;
+		ai->setLocomotorGoalNone();
+		obj->clearModelConditionState(61);
+		// keep facing whatever scared us
+		Real angle = obj->GetRelativeAngle(goal->getPosition());
+		angle += obj->getOrientation();
+		obj->setOrientation(angle);
+		return STATE_CONTINUE;
+	}
+
+	if (m_checkForPath && ai->getPath() && !ai->isWaitingForPath())
+	{
+		m_goalPosition = *ai->getPath()->getLastNode()->getPosition();
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: setAdjustDestination(FALSE) 14");
+		}
+		m_adjustDestinations = false;
+		m_checkForPath = false;
+	}
+
+	StateReturnType status = AIInternalMoveToState::update();
+	if (status != STATE_CONTINUE)
+	{
+		m_isCowering = true;
+		ai->setLocomotorGoalNone();
+		ai->friend_endingMove();
+		ai->m_unk0x180 = m_goalPosition;
+		ai->m_unk0x3B0 = false;
+		if (ai->m_unk0x3C4)
+			m_unk0x58 = TheGameLogic->getFrame() + (ai->getAIUpdateModuleData()->m_minCowerTime >> 2);
+		else
+		{
+			UnsignedInt now = TheGameLogic->getFrame();
+			Int maxCowerTime = ai->getAIUpdateModuleData()->m_maxCowerTime;
+			Int minCowerTime = ai->getAIUpdateModuleData()->m_minCowerTime;
+			m_unk0x58 = now + GetGameLogicRandomValue(minCowerTime, maxCowerTime, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\AI\\AIStates.cpp", 0xFDA);
+		}
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x00347E0A size=66 name=?onExit@AIFearState@@UAEXW4StateExitType@@@Z evidence=N:ledger tier=A
 void AIFearState::onExit(StateExitType status)
@@ -4129,6 +4312,106 @@ StateReturnType AIFollowPathState::onEnter()
 }
 
 // FUNCTION: BFME2 0x0034E084 size=643 name=?update@AIFollowPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIFollowPathState::update()
+{
+	getMachine()->setGoalPosition(&m_goalPosition);
+	// do movement
+	StateReturnType status = AIInternalMoveToState::update();
+	// if move to has finished, move to next point on path
+	if (status == STATE_SUCCESS || status == STATE_FAILURE)
+	{
+		Object *obj = getMachineOwner();
+		AIUpdateInterface *ai = obj->getAI();
+		if (status == STATE_FAILURE && m_unk0x54 > 0)
+		{
+			// If we failed, & haven't reached retry limit, try again.
+			m_unk0x54--;
+		}
+		else
+		{
+			++m_unk0x4C;
+		}
+		const Coord3D *pos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C);
+
+		Bool tooClose = true;
+		while (pos && tooClose)
+		{
+			Real dx = pos->x - obj->getPosition()->x;
+			Real dy = pos->y - obj->getPosition()->y;
+			tooClose = false;
+			if (dx * dx + dy * dy < 100.0f)
+				tooClose = true;
+			if (tooClose)
+			{
+				m_unk0x4C++;
+				pos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C);
+			}
+		}
+
+		ai->m_unk0x194 = m_unk0x4C;
+		if (pos == NULL)
+		{
+			// reached the end of the path
+			return STATE_SUCCESS;
+		}
+
+		ai->rva00262ACE();
+		// set next movement goal
+		m_goalPosition = *pos;
+		const Coord3D *nextPos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C + 1);
+		if (nextPos)
+		{
+			Coord2D delta;
+			delta.x = nextPos->x - pos->x;
+			delta.y = nextPos->y - pos->y;
+			Real offset = delta.length();
+			const Coord3D *followingPos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C + 2);
+			if (followingPos)
+				offset += 40.0f;
+			ai->setPathExtraDistance(offset);
+			// We are in the middle of a path, so don't set the final goal location yet.
+			if (g_bfmeCritterDesyncLog)
+			{
+				Rva002CEC0A *log = theLogicRandomLogFile;
+				if (log)
+					log->addLine("CritterDesync: setAdjustDestination(FALSE) 42");
+			}
+			m_adjustDestinations = false;
+		}
+		else
+		{
+			if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync: setAdjustDestination(m_adjustFinal=%s && (m_adjustFinalOverride=%s || ai->isDoingGroundMovement()=%s) 43", m_unk0x50 ? "TRUE" : "FALSE", m_unk0x51 ? "TRUE" : "FALSE", ai->isDoingGroundMovement() ? "TRUE" : "FALSE");
+			Bool adjust = m_unk0x50 && (m_unk0x51 || ai->isDoingGroundMovement());
+			m_adjustDestinations = adjust;
+			if (getAdjustsDestination())
+			{
+				if (!TheAI->pathfinder()->AdjustDestination(getMachineOwner(), ai->m_locomotorSet, &m_goalPosition, NULL))
+					return STATE_FAILURE;
+				getMachineOwner()->rva0028ACDC((Int)&m_goalPosition);
+			}
+
+			// if we are a projectile on the last segment, turn on precise z-pos.
+			if (obj->isKindOf(KINDOF_PROJECTILE))
+			{
+				Locomotor *locomotor = ai->m_curLocomotor;
+				if (locomotor)
+					locomotor->m_flags |= 8;
+			}
+		}
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: ComputePath32");
+		}
+		computePath();
+		return STATE_CONTINUE;
+	}
+
+	return status;
+}
+
 
 // FUNCTION: BFME2 0x0034E307 size=158 name=??0AIFollowPathAsTeamState@@QAE@PAVStateMachine@@_NI@Z evidence=N:ledger tier=A
 AIFollowPathAsTeamState::AIFollowPathAsTeamState(StateMachine *machine, Bool unk, UnsignedInt name)
@@ -4143,6 +4426,87 @@ AIFollowPathAsTeamState::AIFollowPathAsTeamState(StateMachine *machine, Bool unk
 }
 
 // FUNCTION: BFME2 0x0034E3A5 size=528 name=?onEnter@AIFollowPathAsTeamState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIFollowPathAsTeamState::onEnter()
+{
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+
+	m_unk0x4C = 0;
+	if (m_subMachine)
+	{
+		m_subMachine->clear();
+		m_subMachine->setState(0);
+	}
+	m_commandSource = ai->vslot143();
+	m_unk0x64 = false;
+	m_unk0x57 = false;
+	const Coord3D *pos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C);
+	if (pos == NULL)
+		return STATE_FAILURE;
+
+	m_unk0x60 = ai->m_unk0x1A0;
+
+	// set initial movement goal, skipping the points that are already behind us
+	m_goalPosition = *pos;
+	const Coord3D *nextPos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C + 1);
+	m_unk0x54 = true;
+	while (nextPos)
+	{
+		Coord3D toGoal = m_goalPosition;
+		Coord3D toNext = *nextPos;
+		toGoal.sub(obj->getPosition());
+		toNext.sub(&m_goalPosition);
+		Real dot = toGoal.x * toNext.x + toGoal.y * toNext.y;
+		if (!(dot < 0.0f))
+			break;
+		m_unk0x4C++;
+		m_goalPosition = *nextPos;
+		nextPos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C + 1);
+	}
+	ai->m_unk0x194 = m_unk0x4C;
+
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: setAdjustDestination(nextPos=%s) 44", nextPos ? "VALID" : "NULL");
+	}
+	m_adjustDestinations = nextPos != NULL;
+	m_unk0x54 = true;
+	StateReturnType ret = AIInternalMoveToState::onEnter();
+	if (nextPos)
+	{
+		Coord2D delta;
+		delta.x = nextPos->x - pos->x;
+		delta.y = nextPos->y - pos->y;
+		Real offset = delta.length();
+		const Coord3D *followingPos = ai->getStateMachine()->getGoalPathPosition(m_unk0x4C + 2);
+		if (followingPos)
+			offset += 40.0f;
+		ai->setPathExtraDistance(offset);
+		// We are in the middle of a path, so don't set the final goal location yet.
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: setAdjustDestination(FALSE) 45");
+		}
+		m_adjustDestinations = false;
+	}
+	else
+	{
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: setAdjustDestination(m_adjustFinal=%s) 46", m_unk0x54 ? "TRUE" : "FALSE");
+		}
+		m_adjustDestinations = m_unk0x54;
+		ai->setPathExtraDistance(0);
+	}
+	return ret;
+}
+
 
 // FUNCTION: BFME2 0x0034E5B5 size=1481 name=?update@AIFollowPathAsTeamState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
@@ -4242,6 +4606,51 @@ StateReturnType AIFollowWaypointPathStateAndEvacuate::onEnter()
 }
 
 // FUNCTION: BFME2 0x0034F01B size=312 name=?onEnter@AIFollowWaypointPathExactState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIFollowWaypointPathExactState::onEnter()
+{
+	StateMachine *machine = getMachine();
+	const Waypoint *waypoint = static_cast<AIStateMachine *>(machine)->getGoalWaypoint();
+	AIUpdateInterface *ai = getMachine()->getOwner()->getAI();
+	if (waypoint == NULL)
+		return STATE_FAILURE;
+	if (ai->m_curLocomotor == NULL)
+		return STATE_FAILURE;
+
+	getMachine()->setGoalPosition(&waypoint->m_location);
+	Coord2D offset;
+	offset.x = offset.y = 0;
+	Real speed = 999999.0f;
+	Object *obj = getMachine()->getOwner();
+	if (m_moveAsGroup)
+	{
+		AIGroup *group = ai->getGroup();
+		if (group)
+		{
+			speed = group->getSpeed();
+			Coord3D center;
+			group->getCenter(&center);
+			offset.x = obj->getPosition()->x - center.x;
+			offset.y = obj->getPosition()->y - center.y;
+		}
+	}
+	ai->setCanPathThroughUnits(true);
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: setAdjustDestination(FALSE) 56");
+	}
+	m_adjustDestinations = false;
+	m_goalPosition = waypoint->m_location;
+	StateReturnType ret = AIInternalMoveToState::onEnter();
+	ai->setPathFromWaypoint(waypoint, &offset);
+	if (ai->getPath() && ai->getPath()->getLastNode())
+		m_goalPosition = *ai->getPath()->getLastNode()->getPosition();
+	m_lastWaypoint = waypoint;
+	ai->m_curLocomotor->m_flags |= 2;
+	ai->setDesiredSpeed(speed);
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0034F153 size=113 name=??0AIAttackFollowWaypointPathState@@QAE@PAVStateMachine@@_N@Z evidence=N:ledger tier=A
 AIAttackFollowWaypointPathState::AIAttackFollowWaypointPathState(StateMachine *machine, Bool asGroup)
@@ -4379,6 +4788,174 @@ StateReturnType AIPanicState::onEnter()
 // FUNCTION: BFME2 0x0034F62A size=274 name=?onEnter@AIAttackPositionAimAtTargetState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034F758 size=1055 name=?update@AIAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIAttackState::update()
+{
+	Object *source = getMachineOwner();
+	Object *victim = getMachine()->getGoalObject();
+
+	// if we've met the conditions specified by m_attackParameters, we consider ourselves "successful."
+	if (m_attackParameters && m_attackParameters->shouldExit(getMachine()))
+		return STATE_SUCCESS;
+
+	if (source->testModelConditionState((ModelConditionFlagType)0x81))
+		return STATE_FAILURE;
+	if (victim && victim->testStatus((ObjectStatusTypes)0x3C))
+	{
+		StateMachine *machine = getMachine();
+		if (machine)
+			machine->setGoalObject(NULL);
+		return STATE_FAILURE;
+	}
+
+	AIUpdateInterface *ai = source->getAI();
+	if (ai && ai->rva002697FC())
+		return STATE_CONTINUE;
+
+	// if all of our weapons are out of ammo, can't attack.
+	if (source->isOutOfAmmo() && !source->isKindOf(KINDOF_PROJECTILE))
+		return STATE_FAILURE;
+
+	if (m_isAttackingObject)
+	{
+		if (victim == NULL || victim->isEffectivelyDead() || victim->testStatus((ObjectStatusTypes)0x32))
+		{
+			source->getAI()->vslot144();
+			if (source->isKindOf(KINDOF_ARMY_OF_DEAD))
+				return STATE_SUCCESS;
+			StateReturnType status = m_attackMachine->updateStateMachine();
+			if (status > STATE_CONTINUE)
+				status = STATE_CONTINUE;
+			return status;
+		}
+
+		AIUpdateInterface *sourceAI = source->getAI();
+		CommandSourceType commandSource = sourceAI->vslot143();
+		Bool ignoringStealth = source->testStatus((ObjectStatusTypes)0x1C);
+		Bool isEnemy = source->getRelationship(victim) == ENEMIES;
+		if (!isEnemy && m_unk0x49 != isEnemy && (commandSource & 2) && !ignoringStealth && !victim->isKindOf(KINDOF_TREE))
+		{
+			sourceAI->friend_setGoalObject(NULL);
+			if (victim == source->getTeam()->getTeamTargetObject())
+				source->getTeam()->setTeamTargetObject(NULL);
+			sourceAI->vslot144();
+			return STATE_FAILURE;
+		}
+
+		source->getAI()->setCurrentVictim(victim);
+
+		if (victim->getTeam() != m_victimTeam)
+		{
+			// If the victim has lost its ability to attack while we were attacking it
+			// (a recently de-garrisoned building), bail here.
+			if (ai)
+			{
+				if (!victim->testStatus((ObjectStatusTypes)1))
+				{
+					if (victim->getContain() != NULL)
+					{
+						if (victim->getContain()->isGarrisonable() && victim->getContain()->getCount(false) == 0)
+						{
+							if (source->getRelationship(victim) == NEUTRAL)
+							{
+								ai->friend_setGoalObject(NULL);
+								if (victim == source->getTeam()->getTeamTargetObject())
+									source->getTeam()->setTeamTargetObject(NULL);
+								ai->vslot144();	// well, not "dead", but no longer attackable
+								return STATE_FAILURE;
+							}
+						}
+					}
+				}
+			}
+			// The team of the victim has changed since we began attacking it. Evaluate
+			// whether or not we should keep attacking it.
+			// order matters: we want to know if I consider it to be an enemy, not vice versa
+			if (source->getRelationship(victim) != ENEMIES)
+			{
+				ai->friend_setGoalObject(NULL);
+				if (victim == source->getTeam()->getTeamTargetObject())
+					source->getTeam()->setTeamTargetObject(NULL);
+				ai->vslot144();	// well, not "dead", but no longer attackable
+				return STATE_FAILURE;
+			}
+		}
+
+		if (victim != m_attackMachine->getGoalObject())
+		{
+			// Our parent machine has changed the goal. We need to reset to the new goal.
+			m_attackMachine->setGoalObject(victim);
+		}
+	}
+
+	Object *container = source->getContainedBy();
+	if (container)
+	{
+		ContainModuleInterface *contain = container->getContain();
+		if (contain && contain->containSlot48(source, victim))
+			return STATE_FAILURE;
+	}
+
+	// re-evaluate our weapon choice every frame, so the sub-states don't have to.
+	if (!chooseWeapon())
+		return STATE_FAILURE;
+
+	const Weapon *curWeapon = source->getCurrentWeapon();
+
+	// if we entered with a locked weapon (ie, a special weapon), then we will
+	// only keep attacking as long as that weapon remains the cur weapon...
+	if (!m_weaponTemplateName.isEmpty())
+	{
+		if (curWeapon == NULL)
+			return STATE_FAILURE;
+		if (m_weaponTemplateName.compare(curWeapon->getTemplate()->m_name.str()) != 0
+			&& source->getTemplate()->getName().compare("GondorTrebuchet") != 0)
+			return STATE_FAILURE;
+	}
+
+	// we've shot as many times as we are allowed to
+	if (curWeapon == NULL || curWeapon->m_maxShotCount <= 0)
+		return STATE_FAILURE;
+
+	// The weapon changed between melee and ranged: start the attack over.
+	if (curWeapon->getTemplate()->isMeleeWeapon() != m_unk0x48)
+	{
+		onExit(EXIT_NORMAL);
+		if (ai)
+		{
+			ai->setCurrentVictim(victim);
+			ai->friend_setGoalObject(victim);
+			getMachine()->setGoalObject(victim);
+		}
+		return onEnter();
+	}
+
+	if (m_attackMachine->getCurrentStateID() == 0xE4)
+	{
+		source->clearModelConditionState(37);
+		source->clearModelConditionState(38);
+		source->clearModelConditionState(39);
+	}
+	else
+	{
+		source->setModelConditionState(37);
+		if (victim && victim->isKindOf(KINDOF_STRUCTURE))
+			source->setModelConditionState(38);
+		if (!m_isAttackingObject)
+			source->setModelConditionState(39);
+	}
+
+	if (m_attackMachine->getCurrentStateUnk0x1C())
+	{
+		if (m_attackMachine->setState(m_attackMachine->getDefaultStateID()) == STATE_FAILURE)
+			return STATE_FAILURE;
+	}
+
+	// Even if the sub-machine sleeps, we still need to be called every frame.
+	StateReturnType status = m_attackMachine->updateStateMachine();
+	if (status > STATE_CONTINUE)
+		status = STATE_CONTINUE;
+	return status;
+}
 
 // FUNCTION: BFME2 0x0034FB77 size=309 name=?onEnter@AIEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIEnterState::onEnter()
@@ -4541,6 +5118,31 @@ StateReturnType AIMoveToPositionAndDieState::onEnter()
 
 
 // FUNCTION: BFME2 0x00350020 size=198 name=?onEnter@AIMoveToPositionAndEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIMoveToPositionAndEnterState::onEnter()
+{
+	if (g_bfmeCritterDesyncLog)
+	{
+		Rva002CEC0A *log = theLogicRandomLogFile;
+		if (log)
+			log->addLine("CritterDesync: setAdjustDestination(FALSE) 61");
+	}
+	m_adjustDestinations = false;
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	Object *goal = getMachine()->getGoalObject();
+	m_goalPosition = *goal->getContain()->containSlot87();
+	if (goal->isKindOf(KINDOF_SHIP))
+		TheAI->pathfinder()->AdjustDestination(obj, ai->m_locomotorSet, &m_goalPosition, NULL);
+	StateReturnType ret = AIInternalMoveToState::onEnter();
+	if (obj->m_formationID != 0)
+	{
+		AIGroup *group = ai->getGroup();
+		if (group)
+			ai->setDesiredSpeed(group->getSpeed());
+	}
+	return ret;
+}
+
 
 // FUNCTION: BFME2 0x003500E6 size=103 name=?onEnter@AIMoveToAndEvacuateState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x0035014D size=23 name=?onEnter@AIFollowPathAndEvacuateState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
@@ -4808,6 +5410,7 @@ const char *AIStateMachine::GetSnapshotName() const
 // FUNCTION: BFME2 0x003519F3 size=466 name=?update@AIAttackSquadState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00351C48 size=3805 name=??0AIStateMachine@@QAE@PAVObject@@I@Z evidence=N:ledger tier=A
+
 // FUNCTION: BFME2 0x00352B41 size=92 name=?clear@AIStateMachine@@UAEXXZ evidence=N:ledger tier=A
 void AIStateMachine::clear()
 {
@@ -4931,8 +5534,156 @@ void AIStateMachine::addToGoalPath(const Coord3D *pathPoint)
 	}
 }
 // FUNCTION: BFME2 0x0035389E size=455 name=?update@AIIdleState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIIdleState::update()
+{
+	Object *obj = getMachineOwner();
+	const Weapon *weapon = obj->getCurrentWeapon();
+	if (weapon && const_cast<Weapon *>(weapon)->rva002C9586())
+		return STATE_CONTINUE;
+
+	doInitIdleState();
+
+	if (!obj->testStatus((ObjectStatusTypes)0x3A) && obj->getAI()->m_unk0x34 == NULL)
+	{
+		m_unk0x22--;
+		if (m_unk0x22 <= 0)
+		{
+			m_unk0x22 = 5;
+			if (obj->findUpdateModule(Rva0045EE2CGet()) && getMachine()->hasState(AI_GOING_IDLE))
+				return STATE_FAILURE;
+		}
+	}
+
+	UnsignedInt timeToSleep = IDLE_COUNTDOWN_DELAY + m_initialSleepOffset;
+	UnsignedInt oldSleepOffset = m_initialSleepOffset;
+	m_initialSleepOffset = 0;
+
+	if (m_inited && !getMachine()->isLocked())
+	{
+		// if we are here, it's time to check again
+		AIUpdateInterface *ai = obj->getAI();
+		if (obj->testStatus((ObjectStatusTypes)0x49))
+		{
+			ai->aiHunt(CMD_FROM_AI);
+			return STATE_CONTINUE;
+		}
+		if (obj->testStatus((ObjectStatusTypes)0x26) && weapon && weapon->getTemplate()->isMeleeWeapon())
+			return STATE_CONTINUE;
+
+		// do repulsor logic
+		if (obj->isKindOf(KINDOF_CAN_BE_REPULSED) && ai->isIdle())
+		{
+			Object *enemy = TheAI->findClosestRepulsor(obj, obj->getVisionRange());
+			if (enemy)
+			{
+				getMachine()->setState(AI_MOVE_AWAY_FROM_REPULSORS);
+				// since we just changed the state, it doesn't really matter what we return here.
+				return STATE_CONTINUE;
+			}
+		}
+
+		// Check to see if we have created a crate we need to pick up.
+		Object *crate = ai->checkForCrateToPickup();
+		if (crate)
+		{
+			ai->aiMoveToObject(crate, CMD_FROM_AI);
+			return STATE_CONTINUE;
+		}
+
+		if (!obj->isDisabledByType((DisabledType)2) && !obj->isDisabledByType((DisabledType)4) && !obj->isDisabledByType((DisabledType)8))
+		{
+			// mood targeting
+			UnsignedInt moodAdjust = ai->getMoodMatrixActionAdjustment((MoodMatrixAction)0);
+			if ((moodAdjust & 0x10) == 0)
+			{
+				// If we're supposed to attack based on mood, etc, then we will do so.
+				Object *enemy = ai->getNextMoodTarget(true, true);
+				if (enemy)
+				{
+					ai->rva0026C2D9(enemy, 0x7FFFFFFF, CMD_FROM_AI);
+					ai->m_unk0x3C7 = true;
+					return STATE_CONTINUE;
+				}
+			}
+		}
+
+		UnsignedInt now = TheGameLogic->getFrame();
+		UnsignedInt nextMoodCheckTime = ai->friend_getNextMoodCheckTime();
+		if (nextMoodCheckTime > now)
+		{
+			// if we need to look for targets, might need to sleep less.
+			UnsignedInt moodSleep = nextMoodCheckTime - now;
+			if (moodSleep < timeToSleep)
+			{
+				timeToSleep = moodSleep;
+				// if we do this, save the random sleep offset for next time.
+				m_initialSleepOffset = oldSleepOffset;
+			}
+		}
+	}
+
+	return (StateReturnType)timeToSleep;
+}
 
 // FUNCTION: BFME2 0x00353A65 size=450 name=?update@AIMoveToState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIMoveToState::update()
+{
+	AIUpdateInterface *ai = getMachineOwner()->getAI();
+
+	UnsignedInt adjustment = ai->getMoodMatrixActionAdjustment((MoodMatrixAction)1);
+	if (m_unk0x4C && (adjustment & 4))
+		ai->aiAttackMoveToPosition(&m_goalPosition, 0x7FFFFFFF, CMD_FROM_AI);
+
+	// if we have a goal object, move to it, as it may have moved
+	Object *goalObj = getMachine()->getGoalObject();
+	Object *obj = getMachineOwner();
+	if (goalObj)
+	{
+		m_goalPosition = *goalObj->getPosition();
+		Bool isMissile = obj->isKindOf(KINDOF_PROJECTILE);
+		if (isMissile)
+		{
+			Real halfHeight = getMachine()->getGoalObject()->getGeometryInfo()->getMaxHeightAbovePosition() / 2.0f;
+			m_goalPosition.z += halfHeight;
+			Real zDelta = m_goalPosition.z - obj->getPosition()->z;
+			if (zDelta > 0)
+				m_goalPosition.z += zDelta;
+		}
+		if (isMissile && !goalObj->isKindOf(KINDOF_IMMOBILE))
+		{
+			// lead the target
+			Coord3D ourPos = *obj->getPosition();
+			Coord3D delta;
+			delta.x = m_goalPosition.x - ourPos.x;
+			delta.y = m_goalPosition.y - ourPos.y;
+			delta.z = m_goalPosition.z - ourPos.z;
+			Real mySpeed = obj->getLocomotorSpeed();
+			Real goalSpeed = goalObj->getLocomotorSpeed();
+			if (mySpeed < 5.0f)
+				mySpeed = 5.0f;	// avoid divide by 0.
+			Real leadDistance = (0.5 * delta.length()) * goalSpeed / mySpeed;
+			Coord3D dir;
+			goalObj->getUnitDirectionVector3D(dir);
+			m_goalPosition.x += dir.x * leadDistance;
+			m_goalPosition.y += dir.y * leadDistance;
+			m_goalPosition.z += dir.z * leadDistance;
+		}
+	}
+	else
+	{
+		Bool isMissile = obj->isKindOf(KINDOF_PROJECTILE);
+		if (isMissile)
+		{
+			// When missiles are moving uphill, they need to start up quickly to clear hills.
+			m_goalPosition = *getMachine()->getGoalPosition();
+			Real zDelta = m_goalPosition.z - obj->getPosition()->z;
+			if (zDelta > 0)
+				m_goalPosition.z += zDelta;
+		}
+	}
+
+	return AIInternalMoveToState::update();
+}
 
 // FUNCTION: BFME2 0x00353C27 size=100 name=?update@AIMoveAndEvacuateState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIMoveAndEvacuateState::update()
@@ -4953,18 +5704,433 @@ StateReturnType AIMoveAndEvacuateState::update()
 }
 
 // FUNCTION: BFME2 0x00353C8B size=648 name=?update@AIAttackMoveToState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIAttackMoveToState::update()
+{
+	Object *owner = getMachineOwner();
+	AIUpdateInterface *ai = owner->getAI();
+
+	Bool forceRetargetThisFrame = false;
+	Bool shouldRepathThisFrame = false;
+
+	if (!m_attackMoveMachine->isInIdleState())
+	{
+		Object *goal = getMachine()->getGoalObject();
+		if (goal && goal != m_attackMoveMachine->getGoalObject())
+			m_attackMoveMachine->setGoalObject(goal);
+		m_attackMoveMachine->updateStateMachine();
+
+		// if the machine is now idling, then we need to attempt to get a new target
+		if (m_attackMoveMachine && m_attackMoveMachine->isInIdleState())
+		{
+			forceRetargetThisFrame = true;
+			shouldRepathThisFrame = true;
+			ai->m_lastCommandSource = (CommandSourceType)m_unk0x50;
+		}
+		else
+		{
+			return STATE_CONTINUE;
+		}
+	}
+
+	if (m_attackMoveMachine->isInIdleState())
+	{
+		// Check to see if we have created a crate we need to pick up.
+		Object *crate = ai->checkForCrateToPickup();
+		if (crate)
+		{
+			m_attackMoveMachine->setGoalObject(crate);
+			m_attackMoveMachine->setState(AI_PICK_UP_CRATE);
+			return STATE_CONTINUE;
+		}
+
+		Object *nextObjectToAttack = ai->getNextMoodTarget(!forceRetargetThisFrame, false);
+		if (nextObjectToAttack != NULL)
+		{
+			ai->friend_endingMove();
+			m_attackMoveMachine->setGoalObject(nextObjectToAttack);
+			m_attackMoveMachine->setState(AI_ATTACK_OBJECT);
+			// Note that we picked up this command from the ai.
+			ai->m_lastCommandSource = CMD_FROM_AI;
+			ai->m_unk0x3C7 = true;
+			// we don't want an update to take place 'till next frame.
+			return STATE_CONTINUE;
+		}
+	}
+
+	// Follow the goal if it has moved away from where the machine is heading.
+	Coord3D machineGoal = *getMachine()->getGoalPosition();
+	ObjectID goalID = m_unk0x6C;
+	Object *goal = TheGameLogic->findObjectByID(goalID);
+	Coord3D delta;
+	if (goal)
+		delta = *goal->getPosition();
+	else if (goalID != INVALID_ID)
+		return STATE_SUCCESS;
+	else
+		delta = m_unk0x60;
+	delta.x -= machineGoal.x;
+	delta.y -= machineGoal.y;
+	delta.z -= machineGoal.z;
+	if (delta.GetLengthEstimate() > 5.0f)
+	{
+		if (goal)
+			getMachine()->setGoalObject(goal);
+		else
+			getMachine()->setGoalPosition(&m_unk0x60);
+		shouldRepathThisFrame = true;
+	}
+
+	if (m_unk0x58 > TheGameLogic->getFrame())
+		return STATE_CONTINUE;
+	else if (m_unk0x58 == TheGameLogic->getFrame())
+		shouldRepathThisFrame = true;
+
+	if (shouldRepathThisFrame)
+	{
+		AIMoveToState::onEnter();
+		forceRepath();
+	}
+
+	StateReturnType ret = AIMoveToState::update();
+	if (ret != STATE_CONTINUE)
+	{
+		if (m_unk0x5C < 1)
+			return ret;
+		// check for close enough.
+		Real dx = owner->getPosition()->x - m_pathGoalPosition.x;
+		Real dy = owner->getPosition()->y - m_pathGoalPosition.y;
+		if (dx * dx + dy * dy < 6400.0f)
+			return ret;
+
+		ret = STATE_CONTINUE;
+		m_unk0x5C--;
+		// Sleep 3 seconds. We can attack during these frames, just not move.
+		m_unk0x58 = TheGameLogic->getFrame() + 3 * BfmeLogicFramesPerSecond;
+	}
+	return ret;
+}
 
 // FUNCTION: BFME2 0x00353F13 size=737 name=?update@AIFollowWaypointPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIFollowWaypointPathState::update()
+{
+	if (m_framesSleeping > 0)
+	{
+		m_framesSleeping--;
+		return STATE_CONTINUE;
+	}
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+
+	getMachine()->setGoalPosition(&m_currentWaypoint->m_location);
+
+	UnsignedInt adjustment = ai->getMoodMatrixActionAdjustment((MoodMatrixAction)1);
+	if (m_isFollowWaypointPathState && (adjustment & 4))
+	{
+		if (m_moveAsGroup)
+			ai->aiAttackFollowWaypointPathAsTeam(m_currentWaypoint, 0x7FFFFFFF, CMD_FROM_AI);
+		else
+			ai->aiAttackFollowWaypointPath(m_currentWaypoint, 0x7FFFFFFF, CMD_FROM_AI);
+	}
+
+	if (m_appendGoalPosition)
+	{
+		if (!ai->isWaitingForPath() && ai->getPath())
+		{
+			ai->getPath()->appendNode(&m_goalPosition, LAYER_GROUND, 0x7FFFFFFF);	// waypoints are always on the ground.
+			m_appendGoalPosition = false;	// just did it.
+		}
+	}
+	if (m_moveAsGroup && m_currentWaypoint != obj->getTeam()->m_currentWaypoint)
+	{
+		m_priorWaypoint = m_currentWaypoint;
+		m_currentWaypoint = obj->getTeam()->m_currentWaypoint;
+		if (m_currentWaypoint == NULL)
+			return STATE_SUCCESS;
+		computeGoal(false);
+		if (getAdjustsDestination() && ai->isDoingGroundMovement())
+		{
+			if (!TheAI->pathfinder()->AdjustDestination(obj, ai->m_locomotorSet, &m_goalPosition, NULL))
+				return STATE_FAILURE;
+		}
+		ai->rva00262ACE();
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: ComputePath36");
+		}
+		computePath();
+		if (getAdjustsDestination())
+			obj->rva0028ACEE((Int)&m_goalPosition, m_goalLayer);
+	}
+
+	// do movement
+	StateReturnType status = AIInternalMoveToState::update();
+
+	// We may want to bail out of this one early: a group owned by a skirmish AI player
+	// is done once its center is close enough to the goal.
+	if (m_moveAsGroup)
+	{
+		if (obj->getControllingPlayer()->isSkirmishAIPlayer())
+		{
+			Team *team = obj->getTeam();
+			AIGroup *group = TheAI->createGroup();
+			team->getTeamAsAIGroup(group);
+
+			Coord3D pos;
+			group->getCenter(&pos);
+			pos.x -= m_goalPosition.x;
+			pos.y -= m_goalPosition.y;
+			pos.z = 0;
+
+			Int numInGroup = group->rva0036E346();
+			if (pos.length() <= numInGroup * TheAI->getAiData()->m_skirmishGroupFudgeDistance)
+			{
+				// Consider ourselves close enough.
+				status = STATE_SUCCESS;
+			}
+		}
+	}
+
+	// if move to has finished, move to next point on waypoint path
+	if (status != STATE_CONTINUE)
+	{
+		m_currentWaypoint = getNextWaypoint();
+
+		Object *owner = getMachineOwner();
+		AIUpdateInterface *ownerAI = owner->getAI();
+		if (m_priorWaypoint)
+			ownerAI->m_priorWaypointID = m_priorWaypoint->getID();
+		if (m_currentWaypoint)
+			ownerAI->m_currentWaypointID = m_currentWaypoint->getID();
+
+		// if there are no links from this waypoint, we're done
+		if (m_currentWaypoint == NULL)
+		{
+			// Trigger "end of waypoint path" scripts
+			ownerAI->setCompletedWaypoint(m_priorWaypoint);
+			return STATE_SUCCESS;
+		}
+		if (m_moveAsGroup)
+			owner->getTeam()->m_currentWaypoint = m_currentWaypoint;
+
+		computeGoal(false);
+		if (getAdjustsDestination() && ownerAI->isDoingGroundMovement())
+		{
+			if (!TheAI->pathfinder()->AdjustDestination(owner, ownerAI->m_locomotorSet, &m_goalPosition, NULL))
+				return STATE_FAILURE;
+		}
+		ownerAI->rva00262ACE();
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: ComputePath37");
+		}
+		computePath();
+		if (getAdjustsDestination())
+			owner->rva0028ACEE((Int)&m_goalPosition, m_goalLayer);
+
+		return STATE_CONTINUE;
+	}
+	return status;
+}
 
 // FUNCTION: BFME2 0x003541F4 size=119 name=?update@AIFollowWaypointPathStateAndEvacuate@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0035426B size=340 name=?update@AIAttackFollowWaypointPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIAttackFollowWaypointPathState::update()
+{
+	Object *owner = getMachineOwner();
+	AIUpdateInterface *ai = owner->getAI();
+
+	Bool forceRetargetThisFrame = false;
+	Bool shouldRepathThisFrame = false;
+
+	if (!m_attackFollowMachine->isInIdleState())
+	{
+		ai->setLocomotorGoalNone();
+		owner->clearModelConditionState(61);
+		owner->clearModelConditionState(156);
+		m_attackFollowMachine->updateStateMachine();
+
+		// if the machine is now idling, then we need to attempt to get a new target
+		if (m_attackFollowMachine && m_attackFollowMachine->isInIdleState())
+		{
+			forceRetargetThisFrame = true;
+			shouldRepathThisFrame = true;
+		}
+		else
+		{
+			return STATE_CONTINUE;
+		}
+	}
+
+	if (m_attackFollowMachine->isInIdleState())
+	{
+		// Check to see if we have created a crate we need to pick up.
+		Object *crate = ai->checkForCrateToPickup();
+		if (crate)
+		{
+			m_attackFollowMachine->setGoalObject(crate);
+			m_attackFollowMachine->setState(AI_PICK_UP_CRATE);
+			return STATE_CONTINUE;
+		}
+
+		Object *nextObjectToAttack = ai->getNextMoodTarget(!forceRetargetThisFrame, false);
+		if (nextObjectToAttack != NULL)
+		{
+			m_attackFollowMachine->setGoalObject(nextObjectToAttack);
+			m_attackFollowMachine->setState(AI_ATTACK_OBJECT);
+			ai->m_unk0x3C7 = true;
+			// we don't want an update to take place 'till next frame.
+			return STATE_CONTINUE;
+		}
+	}
+
+	if (shouldRepathThisFrame)
+	{
+		// Update the goal waypoint if we've moved along the path.
+		computeGoal(m_moveAsGroup);
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: ComputePath38");
+		}
+		computePath();
+	}
+
+	return AIFollowWaypointPathState::update();
+}
 
 // FUNCTION: BFME2 0x003543BF size=411 name=?rva003543BF@Rva003543BF@@QAE_NPAVObject@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0035455A size=419 name=?update@AIEnterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIEnterState::update()
+{
+	// update the goal position to coincide with the goal object
+	Object *obj = getMachineOwner();
+	Object *goal = getMachine()->getGoalObject();
+	if (goal)
+	{
+		// if our goal is contained by something else, give up.
+		if (goal->getContainedBy() != NULL && goal->isAboveTerrain() && !obj->isAboveTerrain())
+			return STATE_FAILURE;
+
+		ContainModuleInterface *goalContain = goal->getContain();
+		if (goalContain)
+			m_goalPosition = *goalContain->containSlot86();
+		else
+			m_goalPosition = *goal->getPosition();
+		obj->getAI()->friend_setGoalObject(goal);
+		if (!TheActionManager->canEnterObject(obj, goal, obj->getAI()->vslot143(), (CanEnterType)0, false, NULL))
+		{
+			// special-case: if it's an enemy, try attacking it instead.
+			if (obj->getRelationship(goal) == ENEMIES && obj->getAI())
+			{
+				CanAttackResult result = TheActionManager->getCanAttackObject(obj, goal, obj->getAI()->vslot143(), (AbleToAttackType)0);
+				if (result == ATTACKRESULT_POSSIBLE || result == ATTACKRESULT_POSSIBLE_AFTER_MOVING)
+				{
+					obj->getAI()->rva0026C2D9(goal, 0x7FFFFFFF, obj->getAI()->vslot143());
+					return STATE_CONTINUE;
+				}
+				return STATE_FAILURE;
+			}
+			return STATE_FAILURE;
+		}
+
+		// If we are held, then we must have entered the goal.
+		if (getMachineOwner()->isDisabledByType((DisabledType)3))
+			return STATE_SUCCESS;
+	}
+	else
+	{
+		return STATE_FAILURE;
+	}
+
+	StateReturnType code = AIInternalMoveToState::update();
+	if (code != STATE_CONTINUE)
+	{
+		ContainModuleInterface *contain = goal->getContain();
+		if (contain)
+		{
+			// we didn't enter. See if we're close, or have waited long enough to be forced in.
+			const Coord3D *enterPos = contain->containSlot86();
+			Real dx = obj->getPosition()->x - enterPos->x;
+			Real dy = obj->getPosition()->y - enterPos->y;
+			Real radius = goal->getMajorRadius();
+			if (dx * dx + dy * dy < radius * radius || TheGameLogic->getFrame() > m_unk0x50)
+			{
+				contain->addToContain(obj);
+				code = STATE_SUCCESS;
+			}
+		}
+	}
+	return code;
+}
 
 // FUNCTION: BFME2 0x003546FD size=385 name=?update@AIEnterAndAttackState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIEnterAndAttackState::update()
+{
+	// update the goal position to coincide with the goal object
+	Object *obj = getMachineOwner();
+	Object *goal = getMachine()->getGoalObject();
+	if (goal)
+	{
+		// if our goal is contained by something else, give up.
+		if (goal->getContainedBy() != NULL && goal->isAboveTerrain() && !obj->isAboveTerrain())
+			return STATE_FAILURE;
+
+		m_goalPosition = *goal->getPosition();
+		obj->getAI()->friend_setGoalObject(goal);
+		if (!TheActionManager->canEnterObject(obj, goal, obj->getAI()->vslot143(), (CanEnterType)0, false, NULL))
+		{
+			// special-case: if it's an enemy, try attacking it instead.
+			if (obj->getRelationship(goal) == ENEMIES && obj->getAI())
+			{
+				CanAttackResult result = TheActionManager->getCanAttackObject(obj, goal, obj->getAI()->vslot143(), (AbleToAttackType)0);
+				if (result == ATTACKRESULT_POSSIBLE || result == ATTACKRESULT_POSSIBLE_AFTER_MOVING)
+				{
+					obj->getAI()->rva0026C2D9(goal, 0x7FFFFFFF, obj->getAI()->vslot143());
+					return STATE_CONTINUE;
+				}
+				return STATE_FAILURE;
+			}
+			return STATE_FAILURE;
+		}
+
+		// If we are held, then we must have entered the goal.
+		if (getMachineOwner()->isDisabledByType((DisabledType)3))
+			return STATE_SUCCESS;
+	}
+	else
+	{
+		return STATE_FAILURE;
+	}
+
+	StateReturnType code = AIInternalMoveToState::update();
+
+	// if it's airborne, wait for it to land
+	if (code == STATE_SUCCESS && goal->isAboveTerrain() && !obj->isAboveTerrain())
+		code = STATE_CONTINUE;
+
+	if (code == STATE_SUCCESS)
+	{
+		// we didn't enter. See if we're close.
+		Real dx = obj->getPosition()->x - goal->getPosition()->x;
+		Real dy = obj->getPosition()->y - goal->getPosition()->y;
+		Real radius = goal->getMajorRadius();
+		if (dx * dx + dy * dy < radius * radius)
+		{
+			// Grab the container and force ourselves into it.
+			ContainModuleInterface *contain = goal->getContain();
+			if (contain)
+				contain->addToContain(obj);
+		}
+	}
+	return code;
+}
 
 // FUNCTION: BFME2 0x0035487E size=199 name=?update@AIFaceState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIFaceState::update()

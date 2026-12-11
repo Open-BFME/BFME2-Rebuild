@@ -33,6 +33,7 @@ enum AICommandType
 {
 	AICMD_NO_COMMAND = -1,
 	AICMD_MOVE_TO_POSITION = 0x00,	// aiMoveToPosition
+	AICMD_MOVE_TO_OBJECT = 0x01,	// aiMoveToObject
 	AICMD_TIGHTEN_TO_POSITION = 0x02,	// aiTightenToPosition
 	AICMD_MOVE_TO_AND_EVACUATE = 0x03,	// aiMoveToAndEvacuate
 	AICMD_MOVE_TO_AND_EVACUATE_AND_EXIT = 0x04,	// aiMoveToAndEvacuateAndExit

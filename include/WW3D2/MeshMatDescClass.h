@@ -65,6 +65,7 @@ public:
 	bool Is_Empty(void);								// 0x0015A6C0
 	void Init_Alternate(MeshMatDescClass &default_materials, MeshMatDescClass &alternate_materials);	// 0x0015A1B0
 	void Post_Load_Process(bool lighting_enabled, MeshModelClass *parent);
+	int Compute_Ram_Size(void);							// 0x0015CAE0
 	void Disable_Backface_Culling(void);						// 0x00188670
 	void Reset(int polycount, int vertcount, int passcount);
 	void Store_Pass0_State(bool store);

@@ -5,8 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WW3D2/LightEnvironmentClass.h"
 #include "WW3D2/LightClass.h"
+#include "WWMath/Matrix3D.h"
 
 // LightEnvironmentClass's LOD cutoffs (.bss 0x009F3408 / 0x009F340C, zero in retail; Set_Lighting_LOD_Cutoff writes both).
 int LightEnvironmentClass::_LightingLODCutoff = 0;
@@ -117,5 +119,45 @@ void LightEnvironmentClass::Add_Light(const LightClass &light)
 	}
 }
 
+// Zero Hour's static Matrix3D::Inverse_Rotate_Vector (aliasing-safe); retail inlines it here.
+static void Inverse_Rotate_Vector(const Matrix3D &tm, const Vector3 &in, Vector3 *out)
+{
+	Vector3 tmp;
+	const Vector3 *v;
+	if (out == &in)
+	{
+		tmp = in;
+		v = &tmp;
+	}
+	else
+	{
+		v = &in;
+	}
+	out->X = (tm[0][0] * v->X + tm[1][0] * v->Y + tm[2][0] * v->Z);
+	out->Y = (tm[0][1] * v->X + tm[1][1] * v->Y + tm[2][1] * v->Z);
+	out->Z = (tm[0][2] * v->X + tm[1][2] * v->Y + tm[2][2] * v->Z);
+}
+
 // FUNCTION: BFME2 0x00140A20 size=436 name=?Pre_Render_Update@LightEnvironmentClass@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
+void LightEnvironmentClass::Pre_Render_Update(const Matrix3D &camera_tm)
+{
+	Calculate_Fill_Light();
+
+	for (int light_index = 0; light_index < LightCount; light_index++)
+	{
+		const InputLightStruct &input = InputLights[light_index];
+		OutputLightStruct &output = OutputLights[light_index];
+		output.Diffuse = input.Diffuse;
+		Inverse_Rotate_Vector(camera_tm, input.Direction, &output.Direction);
+		// BFME: a zero direction would light nothing, so point it down X.
+		if (output.Direction.Length2() == 0.0f)
+		{
+			output.Direction.X = 1.0f;
+		}
+	}
+
+	OutputAmbient.X = WWMath::Clamp(OutputAmbient.X, 0.0f, 1.0f);
+	OutputAmbient.Y = WWMath::Clamp(OutputAmbient.Y, 0.0f, 1.0f);
+	OutputAmbient.Z = WWMath::Clamp(OutputAmbient.Z, 0.0f, 1.0f);
+}
 

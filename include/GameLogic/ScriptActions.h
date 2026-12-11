@@ -87,6 +87,7 @@ public:
   void doFreezeTime();
   void doUnfreezeTime();
 protected:
+  void doTeamMoveToSkirmishApproachPath(const AsciiString &teamName, const AsciiString &waypointPathLabel);
   void doNamedCustomColor(Parameter *unit, int color);
   void doTeamExitAll(const AsciiString &team);
   void doUnitForceEmotion(Parameter *unit, int index, float value);

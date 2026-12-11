@@ -21,6 +21,7 @@ struct GroupOrderCommand
 
 class GroupOrder : public Snapshot
 {
+	friend class AiOrdersManager;
 public:
 	GroupOrder();
 	GroupOrder(const GroupOrder &that);

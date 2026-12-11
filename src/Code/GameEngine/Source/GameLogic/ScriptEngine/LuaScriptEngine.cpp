@@ -49,6 +49,10 @@ AsciiString DescribeObject(const Object *obj);
 extern "C" {
 #include "lua.h"
 #include "luadebug.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterSameMapStatus.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterRelationship.h"
 }
 
 // The Lua script engine singleton (retail VA 0x00E01DBC).
@@ -940,6 +944,26 @@ void LuaScriptEngine::DispatchEvent(Int eventIndex, Object *object, void *list)
 // FUNCTION: BFME2 0x003360F6 size=11 name=?rva003360F6@Rva00335C88@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003362FE size=310 name=?ObjectCountNearbyEnemies@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectCountNearbyEnemies(lua_State *state)
+{
+	ObjectID objectID = lua_tablesizehint(state, 1);
+	if (objectID == INVALID_ID && lua_type(state, 1) != LUA_TNIL) {
+		lua_pushnil(state);
+		return 0;
+	}
+	Int radius = lua_tonumber(state, 2);
+	Object *object = TheGameLogic->findObjectByID(objectID);
+	if (object) {
+		ObjectIterator hits = ThePartitionManager->iterateObjectsInRange(object->getPosition(),
+			(Real)radius, 0,
+			&PartitionFilterRelationship(object, 1, false).And(PartitionFilterAlive().And(PartitionFilterSameMapStatus(object))), 1);
+		Int count = hits.count();
+		lua_pushnumber(state, count);
+		return 1;
+	}
+	lua_pushnumber(state, 0.0);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x00336434 size=520 name=?ObjectBroadcastEventToEnemies@@YAHPAUlua_State@@@Z evidence=N:ledger
 

@@ -93,10 +93,33 @@ void ArmySummary::rva0040CA3A(Int seconds)
 // FUNCTION: BFME2 0x0040CB2C size=14 name=?get@Rva0040CB2CIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040CB3A size=63 name=?find@Rva0040CB3AIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
+Int ArmySummary::find(Int id) const
+{
+	const IndexedEntry *first = m_entries.begin();
+	const IndexedEntry *end = m_entries.end();
+	while (first != end)
+	{
+		const IndexedEntry *middle = first + (end - first) / 2;
+		if (id == middle->id)
+			return middle - m_entries.begin();
+		if (id > middle->id)
+			first = middle + 1;
+		else
+			end = middle;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x0040CB79 size=63 name=?rva0040CB79@Rva0040CB3AIndexedField@@QBEHPAVArmySummaryEntry@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040CBB8 size=31 name=?get@Rva0040CB3AIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
+ArmySummaryEntry *ArmySummary::findEntry(Int id) const
+{
+	Int index = find(id);
+	if (index < 0)
+		return 0;
+	return m_entries[index].entry.get();
+}
 
 // FUNCTION: BFME2 0x0040CBD7 size=55 name=?GetEntry@ArmySummary@@QAE?AUArmySummaryEntryRef@@H@Z evidence=N:ledger tier=A
 

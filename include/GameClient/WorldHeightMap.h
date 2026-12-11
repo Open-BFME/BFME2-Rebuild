@@ -48,6 +48,18 @@ struct TXTextureClass
 	char m_unrecovered18[0x28 - 0x18];
 };
 
+struct TCliffInfo
+{
+	TCliffInfo() : u0(0.0f), v0(0.0f), u1(0.0f), v1(0.0f), u2(0.0f), v2(0.0f), u3(0.0f), v3(0.0f), flip(false), mutant(false), tileIndex(0) {}
+	Real u0, v0;
+	Real u1, v1;
+	Real u2, v2;
+	Real u3, v3;
+	Bool flip;
+	Bool mutant;
+	Short tileIndex;
+};
+
 enum { NUM_TEXTURE_CLASSES = 0x200, NUM_SOURCE_TILES = 0x2000 };
 
 class WorldHeightMap : public RefCountClass
@@ -56,8 +68,10 @@ public:
 	WorldHeightMap();
 	virtual ~WorldHeightMap();
 	virtual bool parseBlendTileData(DataChunkInput &file, DataChunkInfo *info);
+	static bool ParseEnvironmentDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 	static bool ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 	static Int countTiles(InputStream *stream, Bool *halfTile = 0);
+	static Bool readTiles(InputStream *pStr, InputStream *pNormalStr, TileData **tiles, Int numRows);
 
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
 	UnsignedShort getClippedHeight(Int x, Int y);
@@ -69,6 +83,11 @@ public:
 	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
 	AsciiString getTerrainNameAt(Real x, Real y);
 	Int rva000AC4C6(Int tileNdx);
+	Int rva000ADC93(Int xIndex, Int yIndex, Bool baseClass);
+	Bool rva000AE37E(Int xIndex, Int yIndex);
+	void rva000AE44B(Int xIndex, Int yIndex, TCliffInfo *info);
+	void walk();
+	void setCellCliffFlagFromHeights(Int xIndex, Int yIndex);
 
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
@@ -86,9 +105,14 @@ public:
 	Int m_flipStateWidth;
 	char m_unrecovered38[0x98 - 0x38];
 	Short *m_tileNdxes;
-	char m_unrecovered9C[0xB0 - 0x9C];
+	Int *m_blendTileNdxes;
+	Int *m_cliffInfoNdxes;
+	Int *m_extraBlendTileNdxes;
+	Int m_numBitmapTiles;
+	Int m_numEdgeTiles;
 	TileData *m_sourceTiles[NUM_SOURCE_TILES];
-	char m_unrecovered80B0[0x80C8 - 0x80B0];
+	std::vector<TBlendTileInfo> m_blendedTiles;
+	std::vector<TCliffInfo> m_cliffInfo;
 	Int m_numTextureClasses;
 	TXTextureClass m_textureClasses[NUM_TEXTURE_CLASSES];
 	char m_unrecoveredD0CC[0x120D4 - 0xD0CC];
@@ -103,6 +127,9 @@ public:
 
 	UnsignedByte *getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend);
 	UnsignedByte *getPointerToTileData(Int xIndex, Int yIndex, Int width, Int lodBias, UnsignedByte *dest, Int destPitch);
+
+protected:
+	void readTexClass(TXTextureClass *texClass, TileData **tileData);
 };
 
 class Gen_0074BA50

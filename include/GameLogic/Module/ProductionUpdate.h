@@ -133,7 +133,7 @@ public:
 	virtual const ProductionEntry *firstProduction() const = 0;										// 21 folded getter (queue head +0x28); isUpgradeInQueue 0x0049CDF9 starts its walk with it
 	virtual const ProductionEntry *nextProduction(const ProductionEntry *p) const = 0;						// 22
 	virtual void setHoldDoorOpen(ExitDoorType exitDoor, Bool holdIt) = 0;										// 23 0x0049D617 (the map spells it Rva0049D617::rva0049D617(int, unsigned char); Zero Hour's name)
-	virtual void pslot24(UnsignedByte) = 0;																	// 24 0x003BA5D0 (folded byte setter)
+	virtual void set(UnsignedByte) = 0;																	// 24 0x003BA5D0 (folded byte setter)
 	virtual UnsignedByte pslot25() const = 0;																// 25 0x002C8E83 (folded byte getter)
 	virtual Real pslot26(const ThingTemplate *) = 0;														// 26 0x0049D1CA
 	virtual Real pslot27(const ThingTemplate *) = 0;														// 27 0x0049D244
@@ -167,7 +167,7 @@ public:
 	virtual Bool queueCreateUnit(const ThingTemplate *unitType, Int, ProductionID productionID, Int, Bool, const AsciiString &, Bool);	// ProductionUpdateInterface slot 8
 	virtual void pslot12(Int);	// ProductionUpdateInterface slot 12, retail word 0x0049CCF0
 	virtual Int pslot17();	// ProductionUpdateInterface slot 17
-	virtual void pslot24(UnsignedByte);	// ProductionUpdateInterface slot 24, retail word 0x003BA5D0
+	virtual void set(UnsignedByte);	// ProductionUpdateInterface slot 24, retail word 0x003BA5D0
 	virtual UnsignedByte pslot25() const;	// ProductionUpdateInterface slot 25, retail word 0x002C8E83
 	virtual Real pslot26(const ThingTemplate *);	// ProductionUpdateInterface slot 26, retail word 0x0049D1CA
 	virtual Real pslot27(const ThingTemplate *);	// ProductionUpdateInterface slot 27, retail word 0x0049D244
@@ -235,7 +235,7 @@ public:
 	UnsignedInt m_unk0x128;												// 0x128 xfer UnsignedInt
 	Int m_unk0x12C;														// 0x12C = 1
 	_STL::vector<AsciiString> m_pendingTypeNames;						// 0x130 slot 13 push_back (0x0049F8A9), dtor 0x0049E1BF destroys it, 0x0049E368 walks and erases it
-	Bool m_unk0x13C;													// 0x13C xfer Bool
+	UnsignedByte m_unk0x13C;													// 0x13C xfer Bool
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };

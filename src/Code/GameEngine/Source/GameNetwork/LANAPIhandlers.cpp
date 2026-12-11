@@ -16,6 +16,9 @@
 extern NetworkInterface *TheNetwork;	// VA 0x00DFEA28
 UnsignedInt ComputeCRC(const UnsignedByte *data, UnsignedInt length, UnsignedInt seed);	// 0x003EC8F7
 void Rva00446A77Enable();	// 0x00446A77
+struct TreeHintOpaque0043671B;
+TreeHintOpaque0043671B *Rva004360B3(AsciiString name);
+extern "C" void MD5Print(unsigned char digest[16], char output[33]);
 
 // Steps from one LAN slot's address to the next slot's address.
 static inline const BfmeNetAddress *nextSlotAddress(const BfmeNetAddress *slotAddress)
@@ -188,6 +191,80 @@ void LANAPI::handleRequestLocations(LANMessage *message, const BfmeNetAddress *a
 }
 
 // FUNCTION: BFME2 0x00581984 size=714 name=?handleGameAnnounce@LANAPI@@IAEXPAULANMessage@@PBUBfmeNetAddress@@@Z evidence=N:ledger tier=B hypothesis:K
+void LANAPI::handleGameAnnounce(LANMessage *message, const BfmeNetAddress *address)
+{
+	if (address->Rva00248CBF(GetLocalAddress()))
+	{
+		return;
+	}
+	LANGameInfo *game = m_currentGame;
+	if (game != 0 && game->isGameInProgress())
+	{
+		return;
+	}
+	else if (address->Rva00248CBF(&m_directConnectAddress))
+	{
+		if (game == 0)
+		{
+			game = LookupGame(UnicodeString(message->GameInfo.gameName));
+			if (game == 0)
+			{
+				game = new LANGameInfo;
+				game->setName(UnicodeString(message->GameInfo.gameName));
+				addGame(game);
+			}
+			Bool success = ParseGameOptionsString(game, AsciiString(""), message->GameInfo.options, LAN_MAX_OPTIONS_LENGTH);
+			if (success)
+			{
+				char digest[33];
+				MD5Print(message->GameInfo.tail, digest);
+				if (strcmp("00000000000000000000000000000000", digest) != 0 && Rva004360B3(AsciiString(digest)) == 0)
+					success = false;
+			}
+			if (!success)
+			{
+				removeGame(game);
+				::delete game;
+				game = 0;
+				return;
+			}
+			game->m_inProgress = message->GameInfo.inProgress;
+			game->m_isDirectConnect = message->GameInfo.isDirectConnect;
+			game->setLastHeard(timeGetTime());
+			game->setSavedGameId(message->GameInfo.tail);
+			RequestGameJoin(game, m_directConnectAddress);
+		}
+	}
+	else
+	{
+		game = LookupGame(UnicodeString(message->GameInfo.gameName));
+		if (game == 0)
+		{
+			game = new LANGameInfo;
+			game->setName(UnicodeString(message->GameInfo.gameName));
+			addGame(game);
+		}
+		Bool success = ParseGameOptionsString(game, AsciiString(""), message->GameInfo.options, LAN_MAX_OPTIONS_LENGTH);
+		char digest[33];
+		MD5Print(message->GameInfo.tail, digest);
+		if (strcmp("00000000000000000000000000000000", digest) != 0 && Rva004360B3(AsciiString(digest)) == 0)
+			success = false;
+		if (!success)
+		{
+			removeGame(game);
+			::delete game;
+			game = 0;
+		}
+		else
+		{
+			game->m_inProgress = message->GameInfo.inProgress;
+			game->m_isDirectConnect = message->GameInfo.isDirectConnect;
+			game->setLastHeard(timeGetTime());
+			game->setSavedGameId(message->GameInfo.tail);
+		}
+		OnGameList(m_games);
+	}
+}
 
 // FUNCTION: BFME2 0x00581C4E size=223 name=?handleLobbyAnnounce@LANAPI@@IAEXPAULANMessage@@PBUBfmeNetAddress@@@Z evidence=N:ledger tier=B hypothesis:K
 void LANAPI::handleLobbyAnnounce(LANMessage *message, const BfmeNetAddress *address)

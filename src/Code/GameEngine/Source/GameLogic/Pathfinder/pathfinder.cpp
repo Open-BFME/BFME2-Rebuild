@@ -1394,6 +1394,25 @@ Bool Pathfinder::AdjustToNearestGroundCell(Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002EDDA9 size=178 name=?AdjustToNearestValidCell@Pathfinder@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::AdjustToNearestValidCell(Coord3D *pos)
+{
+	ICoord2D found;
+	{
+		ICoord2D cell = worldToCellInExtent(true, pos);
+		if (cell.x < 0)
+			return false;
+		found.x = 0;
+		found.y = 0;
+		NearestValidCellTest test;
+		test.m_pathfinder = this;
+		if (!iterateCircular1(&cell, TheWritableGlobalData->m_maxCellsAdjustToNearestValidCell, &found, &test))
+			return false;
+	}
+	pos->x = found.x * 10 + 1.0f;
+	pos->y = found.y * 10 + 1.0f;
+	pos->z = TheTerrainLogic->getLayerHeight(pos->x, pos->y, LAYER_GROUND, NULL, true);
+	return true;
+}
 
 // FUNCTION: BFME2 0x002EDE5B size=80 name=?Rva002EDE5B@@YAHPAXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

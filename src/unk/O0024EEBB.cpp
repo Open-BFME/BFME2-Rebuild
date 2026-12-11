@@ -2074,6 +2074,14 @@ ModuleData *UnleashSpecialPowerModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x002532CE size=6 name=?Rva002532CEGet@@YAHXZ evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x0025330B size=29 name=?clear@?$BitFlags@$0CEP@W4ModelConditionFlagType@@@@QAEXI@Z evidence=X:map request tier=A
 // FUNCTION: BFME2 0x00253390 size=61 name=??0UpdateModule@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+UpdateModule::UpdateModule(Thing *thing, const ModuleData *moduleData) :
+	BehaviorModule(thing, moduleData),
+	m_nextCallFrameAndPhase(0),
+	m_indexInLogic(-1),
+	m_unk0x1C(-1)
+{
+}
+
 // FUNCTION: BFME2 0x002533CD size=6 name=?GetSnapshotName@UpdateModule@@MBEPBDXZ evidence=N:ledger tier=A
 const char *UpdateModule::GetSnapshotName() const
 {
@@ -2894,7 +2902,54 @@ void rva00254545(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x00254556 size=42 name=??0ArmorUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+static const char *const armorSetNames[] =
+{
+	"VETERAN",
+	"ELITE",
+	"HERO",
+	"PLAYER_UPGRADE",
+	"WEAK_VERSUS_BASEDEFENSES",
+	"ALTERNATE_FORMATION",
+	"MOUNTED",
+	"PLAYER_UPGRADE_2",
+	"PLAYER_UPGRADE_3",
+	"UNBESIEGEABLE",
+	"AS_TOWER",
+	"CREATE_A_HERO_01",
+	"CREATE_A_HERO_02",
+	"CREATE_A_HERO_03",
+	"CREATE_A_HERO_04",
+	"CREATE_A_HERO_05",
+	"CREATE_A_HERO_06",
+	"CREATE_A_HERO_07",
+	"CREATE_A_HERO_08",
+	"CREATE_A_HERO_09",
+	"CREATE_A_HERO_10",
+	0
+};
+
 // FUNCTION: BFME2 0x00254580 size=91 name=?buildFieldParse@ArmorUpgradeModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void ArmorUpgradeModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(ArmorUpgradeModuleData, m_upgradeMuxData));
+	static FieldParse fields[] =
+	{
+		{ "KillArmorUpgrade", INI::parseBool, 0, offsetof(ArmorUpgradeModuleData, m_killArmorUpgrade) },
+		{ "IgnoreArmorUpgrade", INI::parseBool, 0, offsetof(ArmorUpgradeModuleData, m_ignoreArmorUpgrade) },
+		{ "ArmorSetFlag", INI::parseIndexList, 0, 0 },
+		{ 0, 0, 0, 0 }
+	};
+	static UnsignedInt initialized = 0;
+	if (!(initialized & 1))
+	{
+		initialized |= 1;
+		fields[2].userData = armorSetNames;
+		fields[2].offset = offsetof(ArmorUpgradeModuleData, m_armorSetType);
+		fields[3].set(0, 0, 0, 0);
+	}
+	parse.add(fields, 0);
+}
+
 // FUNCTION: BFME2 0x002545DB size=52 name=?friend_newModuleData@ArmorUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *ArmorUpgradeModuleData::friend_newModuleData(INI *ini)
 {

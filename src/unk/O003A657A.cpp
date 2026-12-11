@@ -4,9 +4,17 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/FXParticleSystem/LineEmissionVolumeModuleTemplate.h"
+
 // FUNCTION: BFME2 0x003A659F size=74 name=??0LineEmissionVolumeModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003A65E9 size=64 name=??0LineEmissionVolumeModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003A6629 size=33 name=??4LineEmissionVolumeModuleTemplate@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LineEmissionVolumeModuleTemplate &
+FXParticleSystem::LineEmissionVolumeModuleTemplate::operator=(const LineEmissionVolumeModuleTemplate &that)
+{
+	LineEmissionVolumeInfo::operator=(that);
+	return *this;
+}
 

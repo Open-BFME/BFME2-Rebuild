@@ -14,6 +14,7 @@ class FunctorNotSet : public std::exception
 {
 public:
 	FunctorNotSet();
+	FunctorNotSet(const FunctorNotSet &other);
 };
 
 // The callback a timed operation drives: it is advanced by the seconds elapsed

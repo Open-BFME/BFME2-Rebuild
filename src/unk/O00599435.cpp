@@ -35,6 +35,26 @@ void AIDozerManager::buildDozer(Object *factory)
 }
 
 // FUNCTION: BFME2 0x005996FF size=85 name=?unRegisterDozer@Rva005996FF@@QAEXPAURva005996FFArg@@_N@Z evidence=?:placeholder tier=B hypothesis:K
+void AIDozerManager::unRegisterDozer(Object *object, Bool dead)
+{
+	std::list<ObjectID>::iterator it = m_unk0x00.begin();
+	if (it != m_unk0x00.end())
+	{
+		ObjectID id = object->getID();
+		while (it != m_unk0x00.end())
+		{
+			if (*it == id)
+			{
+				m_unk0x00.erase(it);
+				break;
+			}
+			++it;
+		}
+	}
+	if (dead && object->getTemplate()->getName() == m_dozerTemplateName)
+		m_buildBeforeFirstPhase = true;
+}
+
 
 // FUNCTION: BFME2 0x00599825 size=75 name=?rva00599825@AIDozerManager@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

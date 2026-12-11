@@ -5,29 +5,65 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "Common/StringConcat.h"
+
 // FUNCTION: BFME2 0x0059AEBC size=22 name=?rva0059AEBC@LivingWorldAutoResolveUnit@@QAEMXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0059AED2 size=23 name=?rva0059AED2@Rva0059AED2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+class
 // FUNCTION: BFME2 0x0059AEFF size=49 name=?rva0059AEFF@Rva0059AEFF@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+class
 // FUNCTION: BFME2 0x0059AF30 size=146 name=?rva0059AF30@Rva0059AF30@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+class
 // FUNCTION: BFME2 0x0059AFFB size=59 name=?Rva0059AFFBCopy@@YAPAURva0059AFFBOut@@PAU1@PAURva0059AFFBIn@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
+AsciiStringPlusThreeTexts *AppendStringText(AsciiStringPlusThreeTexts *out,
+	const AsciiStringPlusTwoTexts *left, const char *right)
+{
+	Rva000B3F84Pair suffix;
+	suffix.init(right);
+	AsciiStringPlusThreeTexts result = { *left, suffix };
+	*out = result;
+	return out;
+}
 
 // FUNCTION: BFME2 0x0059B072 size=107 name=??1LivingWorldAutoResolveUnit@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0059B115 size=13 name=?rva0059B115@Rva0059B115@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int AsciiStringPlusTwoTexts::length() const
+{
+	return m_head.length() + m_suffix.m_len;
+}
 
 // FUNCTION: BFME2 0x0059B122 size=16 name=?total@Rva0059B122Prefix@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int AsciiStringPlusThreeTexts::total() const
+{
+	return m_head.m_head.length() + m_tail.m_len + m_head.m_suffix.m_len;
+}
 
 // FUNCTION: BFME2 0x0059B14E size=76 name=?add@Rva0059AEE9@@UAEHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0059B19A size=8 name=?rva0059B19A@Rva0059B060@@UBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0059B1A2 size=37 name=?copyToBuffer@Rva0059B1A2@@QAEHPAD@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int AsciiStringPlusTwoTexts::copyToBuffer(char *dst)
+{
+	int first = m_head.write(dst);
+	return first + m_suffix.write(dst + first);
+}
 
 // FUNCTION: BFME2 0x0059B1C7 size=37 name=?copyToBuffer@Rva0059B1C7@@QAEHPAD@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int AsciiStringPlusThreeTexts::copyToBuffer(char *dst)
+{
+	int first = m_head.copyToBuffer(dst);
+	return first + m_tail.write(dst + first);
+}
 
 // FUNCTION: BFME2 0x0059B1EC size=256 name=??0LivingWorldAutoResolveUnit@@QAE@ABURva0040DC56Element@@IPAVArmySummary@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0059B2EC size=105 name=??BRva0059B2EC@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+AsciiStringPlusTwoTexts::operator AsciiString()
+{
+	AsciiString result;
+	int suffixLength = m_suffix.m_len;
+	copyToBuffer(result.getBufferForRead(suffixLength + m_head.length()));
+	return result;
+}
 
 // FUNCTION: BFME2 0x0059B3C1 size=40 name=?rva0059B3C1@Rva0059B060@@UAEHPAD@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

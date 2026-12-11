@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/StrategicInGameUIChecklist.h"
+
 // FUNCTION: BFME2 0x005CCC8F size=9 name=?rva005CCC8F@Rva005CCFD1ListHead@@QBEPAVRva005CCC74Record@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005CCCD0 size=44 name=?rva005CCCD0@Rva005CCCD0@@QAEXPAUVisitor005CCCD0@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -34,4 +36,8 @@
 // FUNCTION: BFME2 0x005CD049 size=121 name=?AddItem@Impl@Checklist@StrategicInGameUI@@QAEXABUChecklistItemRef@3@PAV1ChecklistItem@3@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005CD0C2 size=21 name=?AddItem@Checklist@StrategicInGameUI@@QAEXABUChecklistItemRef@2@@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicInGameUI::Checklist::AddItem(const ChecklistItemRef &item)
+{
+	m_impl->AddItem(item, item.m_ptr->m_impl);
+}
 

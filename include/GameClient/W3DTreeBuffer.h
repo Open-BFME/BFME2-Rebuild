@@ -89,6 +89,7 @@ public:
 	void rva000EA21A(Bool visible);
 	void rva000EA24D();
 	void rva000EA2C0(DrawableID drawableID);
+	Bool updateTreePosition(DrawableID drawableID, Vector3 position, const Matrix3D *transform);
 	bool rva000EA48D(DrawableID drawableID, const Coord3D *direction, float speed);
 	bool rva000EA644(DrawableID drawableID);
 	bool rva000EA6A7(DrawableID drawableID);

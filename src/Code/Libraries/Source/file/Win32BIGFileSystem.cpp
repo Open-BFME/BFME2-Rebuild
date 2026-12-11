@@ -6,14 +6,37 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include <stdio.h>
+#include <string.h>
 #include "Common/Win32BIGFileSystem.h"
 
 extern char TheLangName[8];
 
 // FUNCTION: BFME2 0x006038EF size=35 name=?Rva009CC290Swap@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+unsigned int byteSwapArchiveWord(unsigned int value)
+{
+	unsigned int low = (value & 0xFF00) + (value << 16);
+	low <<= 8;
+	unsigned int high = value >> 16;
+	high &= 0xFF;
+	high <<= 8;
+	return low + high + (value >> 24);
+}
+
 // FUNCTION: BFME2 0x00603912 size=9 name=?rva00603912@Rva00603912@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+unsigned int BigArchiveDirectoryEntry::getOffset() const
+{
+	return byteSwapArchiveWord(offset);
+}
 // FUNCTION: BFME2 0x0060391B size=10 name=?rva0060391B@Rva00603912@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+unsigned int BigArchiveDirectoryEntry::getSize() const
+{
+	return byteSwapArchiveWord(size);
+}
 // FUNCTION: BFME2 0x00603925 size=19 name=?rva00603925@Rva00603925@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+char *BigArchiveDirectoryEntry::next()
+{
+	return filename + strlen(filename) + 1;
+}
 
 // FUNCTION: BFME2 0x00603938 size=6 name=?name@Rva00603938Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
 

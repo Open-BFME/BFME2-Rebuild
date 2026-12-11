@@ -955,7 +955,8 @@ def resolve_extras(judge, plan, results, *, git=None):
 
 
 def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
-                 cache_dir=None, base_timing=None, head_timing=None):
+                 cache_dir=None, base_timing=None, head_timing=None,
+                 base_cache_stats=None, base_basename_index=None):
     """Compile uncached base and head sides concurrently across host vCPUs, then judge across vCPUs."""
     if cache_dir is None:
         cache_dir = os.environ.get("BFME_BASE_CACHE")
@@ -964,14 +965,17 @@ def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
         if cache_dir:
             import base_cache
             cache_root, base_sources, base_hashes, hit_payloads, missed_rows = base_cache.plan_base_cache(
-                git, plan, tools, cache_dir,
+                git, plan, tools, cache_dir, index=base_basename_index,
             )
-            base_cache_state = (base_cache, cache_root, base_sources, base_hashes, hit_payloads, missed_rows)
-            base_plan = (
-                dict(plan, request_paths=[r["tu"] for r in missed_rows],
-                     compile=dict(plan["compile"], base=missed_rows))
-                if missed_rows else None
-            )
+            if cache_root is not None:
+                base_cache_state = (base_cache, cache_root, base_sources, base_hashes, hit_payloads, missed_rows)
+                base_plan = (
+                    dict(plan, request_paths=[r["tu"] for r in missed_rows],
+                         compile=dict(plan["compile"], base=missed_rows))
+                    if missed_rows else None
+                )
+            else:
+                base_plan = plan
         else:
             base_plan = plan
         head_plan = plan
@@ -984,6 +988,7 @@ def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
             old = base_cache_mod.finish_base_cache(
                 git, judge, plan, tools, base_job, cache_root, base_sources, base_hashes,
                 hit_payloads, missed_rows, {}, timing=base_timing,
+                index=base_basename_index, stats=base_cache_stats,
             )
             new = _measure_fast(git, judge, "head", head_plan, tools, head_job, timing=head_timing)
             return old, new
@@ -1003,6 +1008,7 @@ def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
                     hit_payloads, missed_rows, miss_results, timing=base_timing,
                     compile_s=(miss_timing or {}).get("compile", 0.0),
                     compare_s=(miss_timing or {}).get("compare", 0.0),
+                    index=base_basename_index, stats=base_cache_stats,
                 )
             else:
                 old = _measure_fast(git, judge, "base", base_plan, tools, base_job, timing=base_timing)
@@ -1058,6 +1064,7 @@ def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
                 hit_payloads, missed_rows, miss_results, timing=base_timing,
                 compile_s=(miss_timing or {}).get("compile", 0.0),
                 compare_s=(miss_timing or {}).get("compare", 0.0),
+                index=base_basename_index, stats=base_cache_stats,
             )
         else:
             old = judge_compiled_fast(

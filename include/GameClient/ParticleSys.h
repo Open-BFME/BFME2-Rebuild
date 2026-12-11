@@ -16,6 +16,7 @@
 #include "Common/Coord3D.h"
 #include "Common/AsciiString.h"
 #include "Common/StlHashMap.h"
+#include "Common/StlList.h"
 #include "Common/STLTypedefs.h"
 #include "Common/RTSEqualTo.h"
 #include "Common/SubsystemInterface.h"
@@ -34,6 +35,7 @@ class ParticleSystem
 {
 public:
 	void setPosition(const Coord3D *pos);
+	void setLifetimeRange(Real minimum, Real maximum);
 	void attachToDrawable(const Drawable *drawable); // 0x001F3C20
 	void attachToObject(const Object *object); // 0x001F3C43
 	void rotateLocalTransformX(Real x);
@@ -124,7 +126,10 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	unsigned char m_unk0x10[0x78];	// The retail template map starts at +0x88.
+	unsigned char m_unk0x10[0x38];
+	Int m_lastSystemID;										// 0x48
+	_STL::list<ParticleSystemHandle> m_systems;				// 0x4C
+	unsigned char m_unk0x50[0x38];	// The retail template map starts at +0x88.
 	TemplateMap m_templateMap;
 };
 

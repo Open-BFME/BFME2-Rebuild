@@ -7,6 +7,12 @@
 #include "GameLogic/Module/InvisibilityUpdate.h"
 #include "GameLogic/Module/InvisibilityUpdateModuleData.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/InvisibilityManager.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/ObjectIterator.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/Rva002614ECFilter.h"
 // FUNCTION: BFME2 0x004A382D size=68 name=??0InvisibilityUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 InvisibilityUpdate::InvisibilityUpdate(Thing *thing, const ModuleData *moduleData)
 	: UpdateModule(thing, moduleData)
@@ -108,3 +114,28 @@ Bool InvisibilityUpdate::getStartsActive() const
 
 
 // FUNCTION: BFME2 0x004A3A20 size=277 name=?update@InvisibilityUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+UpdateSleepTime InvisibilityUpdate::update()
+{
+	const InvisibilityUpdateModuleData *data = getInvisibilityUpdateModuleData();
+	Object *object = getObject();
+	if (!m_unk0x24)
+		return UPDATE_SLEEP_FOREVER;
+	if (!object)
+		return UPDATE_SLEEP_FOREVER;
+	UpgradeMaskType *upgrades = &object->m_upgrades;
+	if (upgrades->satisfies(&data->m_requiredUpgrades, &data->m_forbiddenUpgrades))
+	{
+		if (data->m_broadcast)
+		{
+			Rva002614ECFilter filter(&data->m_broadcastObjectFilter, object->getControllingPlayer(), true);
+			ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(object->getPosition(), data->m_broadcastRange, 0, &filter, 1);
+			while (Object *other = iter.next())
+				TheGameLogic->getManager178()->rva00439CF7(other, data->m_updatePeriod, data->m_invisibilityNugget);
+		}
+		else
+		{
+			TheGameLogic->getManager178()->rva00439CF7(object, data->m_updatePeriod, data->m_invisibilityNugget);
+		}
+	}
+	return (UpdateSleepTime)data->m_updatePeriod;
+}

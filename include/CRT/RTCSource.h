@@ -17,4 +17,6 @@ struct ImageInfo
 
 ImageInfo *GetImageInfo(unsigned long address);
 
+int __stdcall Win95IsDebuggerPresent();
+
 #endif

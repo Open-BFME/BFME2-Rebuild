@@ -773,6 +773,19 @@ IDirect3DSurface9 *DXWrapper::_Get_DX8_Front_Buffer()
 }
 
 // FUNCTION: BFME2 0x0011E050 size=195 name=?getBackBufferSurface006e@@YA?AVW3DRadarResetSurface@@H@Z evidence=N:ledger tier=A
+W3DRadarResetSurface getBackBufferSurface006e(int index)
+{
+	IDirect3DSurface9 *surface = NULL;
+	DXWrapper::_Get_D3D_Device8()->GetBackBuffer(0, index, D3DBACKBUFFER_TYPE_MONO, &surface);
+	number_of_DX8_calls++;
+	if (surface) {
+		W3DRadarResetSurface result(surface);
+		surface->Release();
+		surface = NULL;
+		return result;
+	}
+	return W3DRadarResetSurface(64, 64, WW3D_FORMAT_X8R8G8B8, D3DPOOL_SYSTEMMEM);
+}
 
 // FUNCTION: BFME2 0x0011E250 size=400 name=?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface9@@_N@Z evidence=N:ledger tier=A
 // The device's SetRenderTarget is slot 37 (+0x94), GetRenderTarget slot 38 (+0x98), SetDepthStencilSurface slot 39 (+0x9C),

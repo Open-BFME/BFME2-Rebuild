@@ -22,7 +22,7 @@ int CashHackSpecialPower::findAmountToSteal() const
     Player *owner=getObject()->getControllingPlayer();
     if(owner) {
         for(const CashHackSpecialPowerModuleData::Upgrades *p=data->m_upgrades.begin();p!=data->m_upgrades.end();++p)
-            if(owner->hasScience(p->m_science)) return p->m_amountToSteal;
+            if(owner->hasScience(p->m_science)) return p->m_amountToSteal.m_bits[0];
     }
     return data->m_defaultAmountToSteal;
 }

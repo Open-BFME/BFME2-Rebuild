@@ -2,11 +2,27 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
-#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
-class AINavyUnitBattleShip {
+#include "Common/GameType.h"
+
+struct Rva005DCC4BSource;
+
+// The base the navy battleship behavior hangs off: its constructor keeps the ID of the object it was built for.
+class Rva005DCC4B
+{
 public:
-  virtual void update(void); // slot=0x0 target=0x005AD806 mangled=?update@AINavyUnitBattleShip@@UAEXXZ
+  Rva005DCC4B(const Rva005DCC4BSource *source);
+  ~Rva005DCC4B();
+  virtual void update(void);
+
+  ObjectID m_shipID;
 };
-#pragma pack(pop)
-// DRAFT STILL NEEDS:
-// - binary allocation size unknown
+
+class AINavyUnitBattleShip : public Rva005DCC4B
+{
+public:
+  AINavyUnitBattleShip(const Rva005DCC4BSource *source);
+  virtual void update(void); // slot=0x0 target=0x005AD806 mangled=?update@AINavyUnitBattleShip@@UAEXXZ
+
+  ObjectID m_targetID;
+  UnsignedInt m_retargetFrame;
+};

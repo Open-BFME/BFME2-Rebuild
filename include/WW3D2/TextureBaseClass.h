@@ -92,8 +92,13 @@ class SurfaceClass;
 class TextureClass : public TextureBaseClass
 {
 public:
+	TextureClass();
+	~TextureClass();
 	SurfaceClass Get_Surface_Level();	// level 0 of the render-target texture's surfaces
 };
+
+inline TextureClass::TextureClass() {}
+inline TextureClass::~TextureClass() {}
 
 // The depth texture of a render target: the same handle and level-0 surface getter as TextureClass.
 class ZTextureClass : public TextureBaseClass

@@ -35,6 +35,20 @@ void BfmeListZT::bfmeFreeZT(BfmeNodeZT *node)
 // FUNCTION: BFME2 0x00758B80 size=68 name=?nextNode@Rva009A2BE0Iter@@QAEPAURva009A2BE0Node@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00758BD0 size=71 name=?releaseNode@Rva009A2C30Table@@QAEXPAURva009A2C30Node@@@Z evidence=?:placeholder tier=B hypothesis:K
+void CollisionContactTable::releaseNode(BfmeNodeZT *node)
+{
+	if (m_at == node)
+		m_at = m_at->m_next;
+
+	if (node->m_next != 0)
+		node->m_next->m_prevLink = node->m_prevLink;
+
+	*node->m_prevLink = node->m_next;
+	node->m_prevLink = 0;
+	node->m_next = m_spare;
+	m_spare = node;
+}
+
 
 // FUNCTION: BFME2 0x00758C20 size=38 name=?Rva00758C20Walk@Rva00758C20Owner@@SGXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -59,6 +73,27 @@ void BfmeListZT::bfmeFreeZT(BfmeNodeZT *node)
 // FUNCTION: BFME2 0x00758FC0 size=106 name=?insertNode@Rva009A3290Owner@@QAEPAXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00759030 size=127 name=?remove@Rva009A3300HashTable@@QAEXPAURva009A3300Node@@@Z evidence=?:placeholder tier=A
+void CollisionContactTable::remove(BfmeNodeZT *entry)
+{
+	unsigned int first = entry->m_firstID;
+	unsigned int second = entry->m_secondID;
+	unsigned int hash = (first << 16) + second;
+	BfmeNodeZT *node = m_buckets[hash % 1171];
+	while (node != 0 && (node->m_firstID != first || node->m_secondID != second))
+		node = node->m_next;
+	if (node == 0)
+		return;
+	BfmeNodeZT *cursor = m_at;
+	if (cursor == node)
+		m_at = cursor->m_next;
+	if (node->m_next != 0)
+		node->m_next->m_prevLink = node->m_prevLink;
+	*node->m_prevLink = node->m_next;
+	node->m_prevLink = 0;
+	node->m_next = m_spare;
+	m_spare = node;
+}
+
 
 // FUNCTION: BFME2 0x007590B0 size=51 name=?rva007590B0@Rva007590B0@@QAEXPAURva007590B0Node@@@Z evidence=?:placeholder tier=A
 

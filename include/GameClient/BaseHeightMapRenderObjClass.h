@@ -103,6 +103,8 @@ public:
 	UnsignedByte rva00067225(Real x, Real y);
 	Bool rva00067298(Real x, Real y);
 	UnsignedByte rva0006730B(Real x, Real y);
+	void rva0006ABE7(AsciiString textureName, Bool flag);
+	void rva0006ACBD(AsciiString textureName);
 	Bool evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad);
 	void updateViewImpassableAreas(Bool partial, Int minX, Int maxX, Int minY, Int maxY);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
@@ -120,6 +122,8 @@ public:
 	WorldHeightMap *getMap() const { return m_map; }
 	Real getTransparentWaterDepth() const { return m_transparentWaterDepth; }
 	Real getMinWaterOpacity() const { return m_minWaterOpacity; }
+	void setTransparentWaterDepth(Real depth) { m_transparentWaterDepth = depth; }
+	void setMinWaterOpacity(Real opacity) { m_minWaterOpacity = opacity; }
 
 protected:
 	virtual void loadPostProcess() {}

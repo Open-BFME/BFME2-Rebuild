@@ -10,6 +10,7 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 
 #include "Common/Geometry.h"
+#include "Common/GeometryCollision.h"
 #include "Common/Coord3D.h"
 #include "Common/INI.h"
 #include <math.h>
@@ -547,6 +548,32 @@ void GeometryInfo::setShapesActiveExcept(const AsciiString &name, Bool active)
 
 // FUNCTION: BFME2 0x006C0440 size=187 name=?contains@BfmeBoxF0@@QBE_NPBUBfmePointF0@@M@Z evidence=N:ledger tier=B hypothesis:K
 
+Bool OrientedBox2D::isWithinDistance(const Coord3D *point, Real radius) const
+{
+	Real dx = point->x - m_center.x;
+	Real dy = point->y - m_center.y;
+	Coord2D local;
+	local.x = dx * m_axisX.x + dy * m_axisX.y;
+	local.y = dx * m_axisY.x + dy * m_axisY.y;
+	Real along = local.x;
+	Real across = local.y;
+
+	Real distSqr = 0.0f;
+	if (along < -m_halfExtentX)
+		distSqr += (along + m_halfExtentX) * (along + m_halfExtentX);
+	else if (along > m_halfExtentX)
+		distSqr += (along - m_halfExtentX) * (along - m_halfExtentX);
+
+	if (across < -m_halfExtentY)
+		distSqr += (across + m_halfExtentY) * (across + m_halfExtentY);
+	else if (across > m_halfExtentY)
+		distSqr += (across - m_halfExtentY) * (across - m_halfExtentY);
+
+	if (distSqr > radius * radius)
+		return false;
+	return true;
+}
+
 // FUNCTION: BFME2 0x006C0500 size=296 name=?rva006C0500@BfmeBoxF0@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0630 size=221 name=?rva006C0630@@YA_NPAURva00880D10Info@@0@Z evidence=?:placeholder tier=B hypothesis:K
@@ -554,4 +581,16 @@ void GeometryInfo::setShapesActiveExcept(const AsciiString &name, Bool active)
 // FUNCTION: BFME2 0x006C0710 size=127 name=?circleIntersectsBox@@YA_NPAURva00880D10Subject@@PAURva00880D10Info@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0790 size=61 name=?bfmeSphereOverlap@@YA_NPBUBfmeCollisionShape@@0@Z evidence=N:ledger tier=B hypothesis:K
+
+Bool circleIntersectsCircle(const ShapeCollisionInfo *a, const ShapeCollisionInfo *b)
+{
+	const Coord3D *from = &a->m_position;
+	const Coord3D *to = &b->m_position;
+	Real dx = to->x - from->x;
+	Real dy = to->y - from->y;
+	Real radius = a->m_shape.m_majorRadius + b->m_shape.m_majorRadius;
+	if (radius * radius < dx * dx + dy * dy)
+		return false;
+	return true;
+}
 

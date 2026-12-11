@@ -10,7 +10,7 @@ Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](do
 | `src/` | Game TUs (`src/unk/O<addr>.cpp` = unconfirmed filename; **`src/Code/Tools/` is exporter code, banned by G1**) |
 | `include/` | Shared headers (`include/Draft/` = temporary layouts awaiting promotion); unified names: `Matrix4x4` (`WWMath/Matrix4.h`), `DXWrapper` (`WW3D2/dxwrapper.h`), `BitChannelClass` (`WW3D2/motchan.h`) |
 | `baseline/game.dat` | Retail 1.06 binary (**ground truth**, `VA = RVA + 0x400000`) |
-| `reference/` | Zero Hour source (names/structure reference only; never compiled; follow `baseline/game.dat` on any conflict) |
+| `reference/` | Zero Hour source (names/structure reference only; never compiled; ~60% of remaining bytes are BFME2-only with no Zero Hour counterpart — always follow `baseline/game.dat`) |
 | `worklist/` | Priority queues: `unwritten_with_zero_hour_counterpart.tsv`, `files.tsv`, `draft_headers_in_use.tsv` |
 | `config/`, `expected/`, `tools/`, `ci/` | Ledger (`config/map.json`), check records, local precheck (`tools/local_check/precheck.py`), local gate (`tools/gates/gate.py`), local judge (`tools/judge/bin/judge.py`), CI — **never edit in contributor PRs** |
 
@@ -18,8 +18,14 @@ Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](do
 
 - **Merge Queue:** passing Ready fork PRs are **automatically enqueued into GitHub's Merge Queue** — batched and squash-merged after `BFME II / source rules` and `BFME II / Boat` pass (plus `Header rules` on wide PRs).
 - **Narrow (`src/` only, fastest):** 1–8 files (`<= 3` substantive per G6), `<= 8` affected TUs, configured via `BFME_ADMISSION_DAILY_*` (same-day per-commit dedup). Auto-enqueues on `source rules` + `Boat` pass (`Inline virtual` pending can land; fresh failure blocks).
-- **Wide (`include/`):** up to 60 `src/`+`include/` paths, configured via `BFME_ADMISSION_WIDE_DAILY_*` (H10). Auto-enqueues on `Boat` + `Header rules` (H1–H10) pass: H2 ledger-matched methods, access updates, H5 plain non-inline/non-pure virtual overrides (no default args/private-base errors), non-virtual-base abstract classes, and H5 typed-access member witnesses. Anything outside H5's subset (`> 4` classes, unproved layout/base edits, virtual-base abstract, H9 ledger requests) holds safely for a maintainer.
+- **Wide (`include/`):** up to 60 `src/`+`include/` paths and up to **`512` affected TUs**, configured via `BFME_ADMISSION_WIDE_DAILY_*` (H10), with dependency-verified hosted wide base-object caching (`#2425`) and isolated `state.yml` Seed concurrency (`#2421`). Auto-enqueues on `Boat` + `Header rules` (H1–H10) pass: H2 ledger-matched methods, access updates, H5 plain non-inline/non-pure virtual overrides (no default args/private-base errors), non-virtual-base abstract classes, and H5 typed-access member witnesses. Anything outside H5's subset (`> 4` classes, unproved layout/base edits, virtual-base abstract, H9 ledger requests) holds safely for a maintainer.
+- **Opt-in maintainer `trusted-batch` lane (`#2432`):** gated behind `BFME_TRUSTED_BATCH_LANE=yes` (off by default) for same-repo maintainer (`OWNER`/`MEMBER`/`COLLABORATOR`) PRs labeled `trusted-batch`; waives only G6 multi-file count (up to `60` paths / `512` affected TUs) while enforcing `G1–G5`/`G7–G8`, `Header rules`, and full paired `Boat` on the exact final composed tree. **Public-fork rules and limits are unchanged.**
 - **Never touch canary PRs** (`#3`, `#4`, `#21`, `#27`, `#29` — intentional permanent refusal controls).
+
+## High-impact strategy (TU-first & BFME2-only subsystems)
+
+- **Top-250 TU-First / Whole-Class Header-First (`gencher` pattern):** prioritize high-byte TUs (`>= 257 B` functions; the Top-250 TUs hold ~71% of remaining unmatched bytes). Freeze the owning class/header layout first in one clean header PR, then match multiple functions in that TU in a single G6-clean PR (`<= 3` substantive files) rather than nibbling single ~50 B stubs across many PRs.
+- **BFME2-only subsystems (~60% of remaining bytes):** `reference/` (Zero Hour) does **not** cover BFME2-only subsystems — Apt UI, Living World, Horde, Hero/Ring, Fortress, SkirmishAI, BFME2 shaders, and `src/unk/`. Do not guess Zero Hour names; derive types and logic from `baseline/game.dat` disassembly, RTTI/vtable slots, typed member-offset witnesses, and Ghidra pseudo-C verified byte-for-byte against `baseline/game.dat`.
 
 ## Workflow (local VC++ 7.1 pre-check first — do NOT submit blind PRs)
 

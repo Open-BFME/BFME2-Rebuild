@@ -28,12 +28,12 @@ struct Rva00498DF3Arg;
 class GatePrimary
 {
 public:
-	virtual void gap0() = 0;							// slot 0, not identified
+	virtual void gap0();							// slot 0, not identified
 	virtual bool rva00498BAF(Object *object) = 0;		// slot 1, 0x00498BAF
-	virtual void gap2() = 0;							// slot 2, not identified
-	virtual void gap3() = 0;							// slot 3, not identified
-	virtual void gap4() = 0;							// slot 4, not identified
-	virtual void gap5() = 0;							// slot 5, not identified
+	virtual void gap2();							// slot 2, not identified
+	virtual void gap3();							// slot 3, not identified
+	virtual void gap4();							// slot 4, not identified
+	virtual void gap5();							// slot 5, not identified
 	virtual bool slot6() const = 0;						// slot 6 (+0x18), open and close test it
 	virtual void open() = 0;							// slot 7 (+0x1C), 0x004991CB
 	virtual void close() = 0;							// slot 8 (+0x20), 0x0049920B
@@ -44,6 +44,7 @@ public:
 class GateOpenAndCloseBehavior : public GatePrimary, public UpdateModule
 {
 public:
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	GateOpenAndCloseBehavior(Thing *thing, const ModuleData *moduleData);	// 0x0049889C
 	virtual ~GateOpenAndCloseBehavior();
 	virtual NameKeyType getModuleNameKey() const;

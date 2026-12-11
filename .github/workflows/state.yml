@@ -1,6 +1,6 @@
 name: Measure protected main state
 run-name: >-
-  ${{ github.event_name == 'workflow_dispatch' && inputs.seed &&
+  ${{ github.event_name == 'workflow_dispatch' && (inputs.seed == true || github.event.inputs.seed == 'true') &&
       format('Seed protected main state {0}', github.sha) ||
       format('Measure protected main state {0}', github.sha) }}
 
@@ -26,17 +26,18 @@ permissions: {}
 
 concurrency:
   group: >-
-    ${{ github.event_name == 'workflow_dispatch' && inputs.seed && 'bfme-protected-main-seed' ||
+    ${{ github.event_name == 'workflow_dispatch' && (inputs.seed == true || github.event.inputs.seed == 'true') && 'bfme-protected-main-seed' ||
+        github.event_name == 'workflow_dispatch' && (inputs.recover_bootstrap == true || github.event.inputs.recover_bootstrap == 'true') && 'bfme-protected-main-recover' ||
         github.event_name == 'repository_dispatch' &&
         (github.actor_id != '41898282' || github.event.client_payload.commit != github.sha ||
          github.event.client_payload.parent == '' || github.event.client_payload.head == '' ||
          github.event.client_payload.tree == '' || github.event.client_payload.number <= 0) &&
         format('bfme-state-unbound-dispatch-{0}', github.run_id) ||
         'bfme-protected-main-state' }}
-  cancel-in-progress: '${{ github.event_name != ''workflow_dispatch'' || !inputs.seed }}'
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
-  BFME_STATE_SEED: '${{ github.event_name == ''workflow_dispatch'' && inputs.seed }}'
+  BFME_STATE_SEED: '${{ github.event_name == ''workflow_dispatch'' && (inputs.seed == true || github.event.inputs.seed == ''true'') }}'
   # Which sealed compiler runner measures main; it selects the image pin in ci/managed-check/common.py.
   BFME_PR_RUNNER: '${{ vars.BFME_PR_RUNNER || '''' }}'
 
@@ -298,7 +299,9 @@ jobs:
 
   recover:
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.recover_bootstrap && !inputs.seed &&
+      github.event_name == 'workflow_dispatch' &&
+      (inputs.recover_bootstrap == true || github.event.inputs.recover_bootstrap == 'true') &&
+      inputs.seed != true && github.event.inputs.seed != 'true' &&
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.repository_id == '1464323350' &&
       github.ref == 'refs/heads/main' && vars.BFME_STATE_WORKFLOW_ENABLED == 'yes'
     runs-on: '${{ vars.BFME_STATE_RECOVERY_RUNNER || ''ubuntu-24.04'' }}'
@@ -403,7 +406,7 @@ jobs:
     if: >-
       always() && !cancelled() && github.repository_id == '1464323350' &&
       github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.seed &&
+      github.event_name == 'workflow_dispatch' && (inputs.seed == true || github.event.inputs.seed == 'true') &&
       needs.assemble.result == 'success' &&
       (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: '${{ vars.BFME_STATE_CONTROL_RUNNER || ''ubuntu-24.04'' }}'

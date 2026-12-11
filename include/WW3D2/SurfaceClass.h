@@ -2,7 +2,10 @@
 // Get_Description 0x00116620 calls the Direct3D 9 surface's byte slot 0x30.
 #pragma once
 
+#include "WW3D2/ww3dformat.h"
+
 struct IDirect3DSurface9;
+enum _D3DPOOL;
 
 class SurfaceClass
 {
@@ -15,6 +18,7 @@ public:
 	};
 
 	SurfaceClass() : m_surface(0) {}	// the trivial constructor is shared with other one-pointer classes
+	SurfaceClass(unsigned width, unsigned height, WW3DFormat format, _D3DPOOL pool);
 	explicit SurfaceClass(IDirect3DSurface9 *surface);
 	SurfaceClass(const SurfaceClass &other);
 	~SurfaceClass();

@@ -21,3 +21,18 @@ public:
 
 	Rva000B3F84Pair m_text;
 };
+
+// Wide string concatenation keeps references to both strings and inserts one character.
+struct UnicodeStringRefWithChar : public BFME2WideStringRef
+{
+	unsigned short m_char;
+};
+
+class UnicodeStringCharPlusString
+{
+public:
+	int length();
+
+	UnicodeStringRefWithChar m_first;
+	BFME2WideStringRef m_second;
+};

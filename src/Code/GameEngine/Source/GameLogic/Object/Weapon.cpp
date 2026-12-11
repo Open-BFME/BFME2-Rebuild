@@ -80,7 +80,7 @@ void WeaponTemplate::parseShotDelay(INI *ini, void *instance, void *store, const
 	static const char *MIN_LABEL = "Min";
 	static const char *MAX_LABEL = "Max";
 
-	WeaponTemplate *self = (WeaponTemplate *)instance;
+	WeaponTemplate *self = static_cast<WeaponTemplate *>(instance);
 	const char *token = ini->getNextTokenOrNull(ini->getSepsColon());
 	if (_strcmpi(token, MIN_LABEL) == 0)
 	{
@@ -107,7 +107,7 @@ void WeaponTemplate::parseClipReloadTime(INI *ini, void *instance, void *store, 
 	static const char *MIN_LABEL = "Min";
 	static const char *MAX_LABEL = "Max";
 
-	WeaponTemplate *self = (WeaponTemplate *)instance;
+	WeaponTemplate *self = static_cast<WeaponTemplate *>(instance);
 	const char *token = ini->getNextTokenOrNull(ini->getSepsColon());
 	if (_strcmpi(token, MIN_LABEL) == 0)
 	{
@@ -668,7 +668,7 @@ void WeaponBonusSet::parseWeaponBonusSetPtr(INI *ini, void * /*instance*/, void 
 // The ExtraBonus field parser: the template's own WeaponBonusSet (+0xE0), made on first use.
 void parseWeaponTemplateExtraBonus(INI *ini, void *instance, void *store, const void *userData)
 {
-	WeaponTemplate *self = (WeaponTemplate *)instance;
+	WeaponTemplate *self = static_cast<WeaponTemplate *>(instance);
 	if (self->m_extraBonus == NULL)
 		self->m_extraBonus = new WeaponBonusSet;
 	self->m_extraBonus->parseWeaponBonusSet(ini);
@@ -699,6 +699,16 @@ void WeaponTemplate::postProcessLoad()
 }
 
 // FUNCTION: BFME2 0x002CA970 size=90 name=?rva002CA970@Rva002CA9CA@@QAEXHHPBXH@Z evidence=?:placeholder tier=A
+void WeaponTemplate::rva002CA970(Weapon *weapon, const Object *source, const Object *victim, const Coord3D *pos) const
+{
+	for (std::list<WeaponEffectNugget *>::const_iterator it = m_nuggets.begin(); it != m_nuggets.end(); ++it)
+	{
+		WeaponEffectNugget *nugget = *it;
+		if (victim != NULL && victim->isKindOf(KINDOF_NOTIFY_OF_PREATTACK) &&
+			nugget->canAffectObject((const ProjectileNuggetFireInfo *)weapon, const_cast<Object *>(victim)))
+			nugget->slot03(weapon, const_cast<Object *>(victim));
+	}
+}
 
 // FUNCTION: BFME2 0x002CA9CA size=143 name=?rva002CA9CA@Rva002CA9CA@@QAE_NHPBX@Z evidence=?:placeholder tier=A
 

@@ -184,6 +184,7 @@ public:
 	Object *getSecondGoalObject();						// 0x004D7735: the object whose ID is at +0x34 (set by rva004D73AD/rva004D7427); the map files it under the placeholder class TurretStateMachine
 	Object *getOwner() const { return m_owner; }
 	StateID getCurrentStateID() const { return m_currentState ? m_currentState->getID() : INVALID_STATE_ID; }
+	StateID getDefaultStateID() const { return m_defaultStateID; }
 	const Coord3D *getGoalPosition() const { return &m_goalPosition; }
 	ObjectID getGoalObjectID() const { return m_goalObjectID; }	// +0x20; AIAttackMoveToState::onEnter 0x0034EC7B tests it in place
 

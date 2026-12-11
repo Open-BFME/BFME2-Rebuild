@@ -30,6 +30,10 @@ bool InGameHeroSelectInterface::Impl::IsBuilderOnScreen(const Object *builder)
 // FUNCTION: BFME2 0x00525162 size=44 name=?Rva00525162Check@@YGEPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0052518E size=15 name=?rva0052518E@Rva0052518E@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void InGameHeroSelectInterface::flashSelectBuilderButton(int frames)
+{
+	m_impl->m_data->m_builderFlashFrames = frames;
+}
 
 // FUNCTION: BFME2 0x0052519D size=102 name=?Rva0052519DFire@@YAHPAX0PBD1PAH@Z evidence=?:placeholder tier=B hypothesis:K
 

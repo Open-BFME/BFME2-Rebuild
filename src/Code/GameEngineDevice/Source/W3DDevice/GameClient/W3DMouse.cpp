@@ -79,6 +79,25 @@ void W3DMouse::freePolygonAssets()
 // FUNCTION: BFME2 0x00098F52 size=111 name=?releaseD3DCursorTextures@W3DMouse@@AAE_NW4MouseCursor@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00098FC1 size=48 name=?initD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DMouse::initD3DAssets()
+{
+	CriticalSectionClass::LockClass lock(assetMutex);
+
+	if (isThread)
+		return;
+
+	if (m_currentRedrawMode == RM_DX8 && cursorTextures[1] == NULL)
+	{
+		for (int i = 0; i < NUM_MOUSE_CURSORS; i++)
+		{
+			for (int j = 0; j < MAX_2D_CURSOR_ANIM_FRAMES; j++)
+			{
+				cursorTextures[i][j].clear();
+				m_currentD3DSurface[i] = SurfaceClass();
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00098FF1 size=102 name=?freeD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DMouse::freeD3DAssets()

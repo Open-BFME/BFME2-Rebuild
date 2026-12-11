@@ -312,14 +312,24 @@ def store(cache_dir, row, plan, job, tools, hashes, *, outcome=None, expected_ju
         return False
 
 
-def plan_base_cache(git, plan, tools, cache_dir):
-    """Partition `plan['compile']['base']` into verified cache hits and misses."""
-    cache_root = Path(cache_dir)
-    cache_root.mkdir(parents=True, exist_ok=True)
+def plan_base_cache(git, plan, tools, cache_dir, *, index=None):
+    """Partition `plan['compile']['base']` into verified cache hits and misses.
+
+    Fails closed: if `cache_dir` is unusable or unreadable, returns `cache_root=None`
+    and treats every base TU as a cache miss so normal compilation proceeds.
+    """
     base = plan["historical_base"]
     sources, hashes = projection(git, base)
-    index = basename_index(hashes)
     rows = plan["compile"]["base"]
+    try:
+        cache_root = Path(cache_dir)
+        cache_root.mkdir(parents=True, exist_ok=True)
+        if not cache_root.is_dir():
+            return None, sources, hashes, {}, list(rows)
+    except OSError:
+        return None, sources, hashes, {}, list(rows)
+    if index is None:
+        index = basename_index(hashes)
     cfg_files = canary_measure.CONFIG if CONFIG is None else CONFIG
     hit_payloads, missed_rows = {}, []
     for row in rows:
@@ -333,24 +343,27 @@ def plan_base_cache(git, plan, tools, cache_dir):
 
 
 def finish_base_cache(git, judge, plan, tools, job, cache_root, sources, hashes, hit_payloads,
-                      missed_rows, miss_results, *, timing=None, compile_s=0.0, compare_s=0.0):
+                      missed_rows, miss_results, *, timing=None, compile_s=0.0, compare_s=0.0,
+                      index=None, stats=None):
     """Store newly compiled misses, materialize & judge hits, and return ordered results."""
     base = plan["historical_base"]
     rows = plan["compile"]["base"]
     cfg_files = canary_measure.CONFIG if CONFIG is None else CONFIG
-    index = basename_index(hashes)
+    if index is None:
+        index = basename_index(hashes)
     results = {}
-    stored_any = False
+    stored_count = 0
     if missed_rows:
         results.update(miss_results)
-        for row in missed_rows:
-            tu = row["tu"]
-            outcome = miss_results.get(tu)
-            if not (outcome or {}).get("error"):
-                jkey = judge_key(git, plan, tu, cfg_files)
-                if store(cache_root, row, plan, job, tools, hashes, outcome=outcome,
-                         expected_judge_key=jkey, index=index):
-                    stored_any = True
+        if cache_root is not None:
+            for row in missed_rows:
+                tu = row["tu"]
+                outcome = miss_results.get(tu)
+                if not (outcome or {}).get("error"):
+                    jkey = judge_key(git, plan, tu, cfg_files)
+                    if store(cache_root, row, plan, job, tools, hashes, outcome=outcome,
+                             expected_judge_key=jkey, index=index):
+                        stored_count += 1
 
     judged_hits = 0
     if hit_payloads:
@@ -374,6 +387,8 @@ def finish_base_cache(git, judge, plan, tools, job, cache_root, sources, hashes,
                 raw = (work / name).read_text(encoding="utf-8-sig", errors="replace")
                 return unjudged[name], "", judge.effective_source(name, raw)
 
+            had_compile_tu = hasattr(judge, "compile_tu")
+            prev_compile_tu = getattr(judge, "compile_tu", None)
             judge.compile_tu = precompiled_hit
             started = time.monotonic()
             try:
@@ -386,23 +401,34 @@ def finish_base_cache(git, judge, plan, tools, job, cache_root, sources, hashes,
                     for tu in ordered_unjudged:
                         results[tu] = judge.judge_tu(job, tu, ledger)
             finally:
+                if had_compile_tu:
+                    judge.compile_tu = prev_compile_tu
+                elif hasattr(judge, "compile_tu"):
+                    delattr(judge, "compile_tu")
                 compare_s += time.monotonic() - started
             # Upgrade object-only hits in place with their verified judge outcome for future runs.
-            row_by_tu = {row["tu"]: row for row in rows}
-            for tu in unjudged:
-                outcome = results.get(tu)
-                if not (outcome or {}).get("error"):
-                    jkey = judge_key(git, plan, tu, cfg_files)
-                    if jkey and store(cache_root, row_by_tu[tu], plan, job, tools, hashes,
-                                      outcome=outcome, expected_judge_key=jkey, index=index):
-                        stored_any = True
+            if cache_root is not None:
+                row_by_tu = {row["tu"]: row for row in rows}
+                for tu in unjudged:
+                    outcome = results.get(tu)
+                    if not (outcome or {}).get("error"):
+                        jkey = judge_key(git, plan, tu, cfg_files)
+                        if jkey and store(cache_root, row_by_tu[tu], plan, job, tools, hashes,
+                                          outcome=outcome, expected_judge_key=jkey, index=index):
+                            stored_count += 1
 
-    if stored_any:
+    if cache_root is not None and stored_count > 0:
         prune(cache_root)
         try:
             (cache_root / ".updated").write_text(f"{int(time.time())}\n")
         except OSError:
             pass
+
+    if stats is not None:
+        stats["hits"] = stats.get("hits", 0) + len(hit_payloads)
+        stats["judged_hits"] = stats.get("judged_hits", 0) + judged_hits
+        stats["misses"] = stats.get("misses", 0) + len(missed_rows)
+        stats["stored"] = stats.get("stored", 0) + stored_count
 
     if timing is not None:
         timing["compile"] = compile_s

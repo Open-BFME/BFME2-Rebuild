@@ -4,6 +4,9 @@
 #include "Common/Coord3D.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/MapMetaData.h"
+#include "Common/DataChunk.h"
+
+extern Dict worldDict;
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0030000C name-evidence=invented
@@ -13,6 +16,12 @@
 // FUNCTION: BFME2 0x00300015 size=12 name=?elementAddressBits@Rva00300015@@QBEII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00300021 size=84 name=?test@Rva00300021Flags@@QBE_NPBURva00300021Argument@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00300075 size=64 name=?ParseWorldDictDataChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+bool ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	worldDict = file.readDict();
+	return true;
+}
+
 // FUNCTION: BFME2 0x003000B5 size=65 name=?getExtent@@YAXPAURegion3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003000F6 size=23 name=?Rva003000F6Get@@YAH_N0@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0030010D size=192 name=?findDrawPositions@@YAXHHHHURegion3D@@PAUICoord2D@@1@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

@@ -19,6 +19,7 @@
 #include "WW3D2/Render2DClass.h"
 #include "WWMath/Vector3.h"
 #include "WW3D2/FontCharsClassGdiState.h"
+#include <math.h>
 
 FontCharsClassGdiState *g_fontCharsGdiState = 0;
 
@@ -106,6 +107,40 @@ FontCharsClassGdiState::~FontCharsClassGdiState()
 // FUNCTION: BFME2 0x00154580 size=172 name=?Check@Rva0093C4A0Target@@QAE_NPBGPAGH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00154630 size=488 name=?Create_GDI_Font@FontCharsClass@@AAEXPBD@Z evidence=N:ledger tier=A
+void FontCharsClass::Create_GDI_Font(const char *face)
+{
+	bool isGenerals = false;
+	if (strcmp(face, "Generals") == 0) {
+		face = "Arial";
+		isGenerals = true;
+	}
+
+	float pointSize = PointSize;
+	float widthScale = 0.0f;
+	if (isGenerals)
+		widthScale = pointSize * 0.4f;
+
+	PixelOverlap = floor(pointSize * 0.125f + 0.5f);
+	if (PixelOverlap < 0)
+		PixelOverlap = 0;
+	if (PixelOverlap > 4)
+		PixelOverlap = 4;
+
+	int weight = IsBold ? FW_BOLD : FW_NORMAL;
+	float width = (float)Grid * widthScale + 0.5f;
+	float height = (float)Grid * pointSize + 0.5f;
+	float flooredHeight = floor(height);
+	GDIFont = CreateFontA((int)-flooredHeight, floor(width), 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, face);
+
+	HDC dc = g_fontCharsGdiState->DeviceContext;
+	FontGlyphDCSelection selection(dc, GDIFont);
+	TEXTMETRIC metrics = { 0 };
+	GetTextMetrics(g_fontCharsGdiState->DeviceContext, &metrics);
+
+	CharHeight = (Grid + metrics.tmExternalLeading + metrics.tmHeight - 1) / Grid;
+	CharAscent = metrics.tmExternalLeading / Grid;
+	CharOverhang = (Grid + metrics.tmOverhang - 1) / Grid;
+}
 
 // FUNCTION: BFME2 0x00154820 size=26 name=?bfmeGoDWE@BfmeThingDWE@@QAEXXZ evidence=N:ledger tier=A
 void FontCharsClass::bfmeGoDWE()

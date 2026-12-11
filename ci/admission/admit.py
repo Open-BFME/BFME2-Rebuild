@@ -63,6 +63,9 @@ ADMITTED = "Admitted by rule: source files only"
 ADMITTED_TRUSTED = "Admitted by rule: trusted source files only"
 ADMITTED_WIDE = "Admitted by rule: header change, wide check"
 ADMITTED_TRUSTED_WIDE = "Admitted by rule: trusted header change, wide check"
+ADMITTED_TRUSTED_BATCH = "Admitted by rule: trusted final-composition batch"
+BATCH_LABEL = "trusted-batch"
+TRUSTED_KINDS = ("trusted-narrow", "trusted-wide", "trusted-batch")
 DAILY_LIMIT = "Held: daily limit, retried automatically"
 LEDGER_BUSY = "Held: admission ledger busy; retried automatically"
 SOURCE_HOLD = "Held: current source rules have not passed, retried automatically"
@@ -129,6 +132,7 @@ def admitted_text(base, kind="narrow"):
         "trusted-narrow": ADMITTED_TRUSTED,
         "wide": ADMITTED_WIDE,
         "trusted-wide": ADMITTED_TRUSTED_WIDE,
+        "trusted-batch": ADMITTED_TRUSTED_BATCH,
     }
     return f"{texts[kind]} (main {base[:12]})"
 
@@ -375,11 +379,28 @@ def trusted_source(pr):
     return repo.get("id") == REPO_ID or pr.get("author_association") in MEMBER_ROLES
 
 
-def decide(pr, files, config, auto_headers=False):
-    """Return (verdict, state, description). verdict: skip | never | wait | draft | admit | admit-wide.
+def trusted_batch_eligible(pr):
+    """Fail-closed predicate for the owner/maintainer final-composition batch lane.
+
+    Requires ALL THREE: same-repository head branch, allowlisted maintainer/collaborator
+    author_association, and explicit maintainer `trusted-batch` label. External forks can
+    never qualify, even if labeled.
+    """
+    repo = (pr.get("head") or {}).get("repo") or {}
+    if repo.get("id") != REPO_ID or pr.get("author_association") not in MEMBER_ROLES:
+        return False
+    labels = pr.get("labels") or ()
+    return any(isinstance(label, dict) and label.get("name") == BATCH_LABEL for label in labels)
+
+
+def decide(pr, files, config, auto_headers=False, *, trusted_batch=False):
+    """Return (verdict, state, description). verdict: skip | never | wait | draft | admit | admit-wide | admit-trusted-batch.
 
     With auto_headers (BFME_AUTO_HEADERS=yes), changes under include/ (with or without src/) are admitted to the
     wide check under the wide budget; the header rules (H1-H8) then decide whether it may land.
+    With trusted_batch (BFME_TRUSTED_BATCH_LANE=yes), same-repo maintainer PRs carrying the `trusted-batch` label
+    may compose multi-TU src/ and/or include/ batches up to config['max_paths'] (60) files and 512 affected TUs,
+    strictly keeping public-fork G6/H10/8-path defenses untouched.
     """
     head_repo = (pr.get("head") or {}).get("repo") or {}
     if pr.get("state") != "open" or (pr.get("base") or {}).get("ref") != "main" \
@@ -389,8 +410,10 @@ def decide(pr, files, config, auto_headers=False):
         return "never", "failure", "The source repository was deleted; open a new pull request from a fork"
     if any(name.startswith(NEVER_PATHS) for name in files):
         return "never", "failure", "Changes under .github/ are merged by a maintainer by hand"
-    allowed = (config["source_prefix"], "include/") if auto_headers else (config["source_prefix"],)
-    waiting = tuple(path for path in MAINTAINER_PATHS if not (auto_headers and path == "include/"))
+    is_batch = bool(trusted_batch) and trusted_batch_eligible(pr)
+    allow_include = bool(auto_headers) or is_batch
+    allowed = (config["source_prefix"], "include/") if allow_include else (config["source_prefix"],)
+    waiting = tuple(path for path in MAINTAINER_PATHS if not (allow_include and path == "include/"))
     outside = sorted({name.split("/", 1)[0] + "/" for name in files
                       if not name.startswith(allowed) or name.startswith(waiting)})
     if outside:
@@ -399,12 +422,14 @@ def decide(pr, files, config, auto_headers=False):
         return "wait", "pending", f"Waiting for a maintainer: more than {config['max_paths']} files"
     if pr.get("draft") is not False:
         return "draft", "pending", "Waiting: the pull request is a draft"
+    if not files:
+        return "wait", "pending", "Waiting: no source changes to compare"
+    if is_batch:
+        return "admit-trusted-batch", "success", ADMITTED_TRUSTED_BATCH
     if any(name.startswith("include/") for name in files):
         if trusted_source(pr):
             return "admit-trusted-wide", "success", ADMITTED_TRUSTED_WIDE
         return "admit-wide", "success", ADMITTED_WIDE
-    if not files:
-        return "wait", "pending", "Waiting: no source changes to compare"
     if len(set(files)) > 8:
         return "wait", "pending", "Held: source-only admission covers at most eight paths"
     if trusted_source(pr):
@@ -536,6 +561,7 @@ def still_current(api, number, pr, head, base):
                 or (latest.get("base") or {}).get("ref") != "main" or latest.get("draft") is not False
                 or ((latest.get("base") or {}).get("repo") or {}).get("id") != REPO_ID
                 or trusted_source(latest) != trusted_source(pr)
+                or trusted_batch_eligible(latest) != trusted_batch_eligible(pr)
                 or api.call("git/ref/heads/main")["object"]["sha"] != base)
 
 
@@ -659,7 +685,8 @@ def _recently_dispatched(prior, text, clock, refresh):
 def handle(api, number, config, base, budget, clock=None, sleep=time.sleep,
            auto_headers=False, wide_budget=None, *, source_proof=None,
            source_attempts=1, owner_origin=False, expected_head=None, refresh=False, find_tree=None,
-           refresh_attempts=1, prefetched=None, compare_cache=None, allow_ancestor_skip=False):
+           refresh_attempts=1, prefetched=None, compare_cache=None, allow_ancestor_skip=False,
+           trusted_batch=False):
     """Decide for one pull request against main commit `base`. The ledger reservation is the authority.
 
     refresh: when GitHub's preview is of another main, use the protected source receipt (and request one) instead
@@ -674,7 +701,7 @@ def handle(api, number, config, base, budget, clock=None, sleep=time.sleep,
         files = prefetched["files"]
     else:
         files = changed_files(api, number)
-    verdict, state, description = decide(pr, files, config, auto_headers)
+    verdict, state, description = decide(pr, files, config, auto_headers, trusted_batch=trusted_batch)
     if verdict == "skip":
         return f"#{number}: no eligible pull request targeting main"
     pf_bot = prefetched["bot_statuses"] if prefetched is not None else None
@@ -689,16 +716,17 @@ def handle(api, number, config, base, budget, clock=None, sleep=time.sleep,
         "admit-wide": "wide",
         "admit-trusted": "trusted-narrow",
         "admit-trusted-wide": "trusted-wide",
+        "admit-trusted-batch": "trusted-batch",
     }.get(verdict, "narrow")
     if kind == "wide":
         budget = wide_budget
-    if verdict not in ("admit", "admit-wide", "admit-trusted", "admit-trusted-wide"):
+    if verdict not in ("admit", "admit-wide", "admit-trusted", "admit-trusted-wide", "admit-trusted-batch"):
         if not (prior and prior.get("state") == state and prior.get("description") == description):
             post(api, head, state, description)
         return f"#{number}: {description}"
     if owner_origin and trusted_source(pr):
         return f"#{number}: owner-started protected direct comparison"
-    if kind in ("trusted-narrow", "trusted-wide"):
+    if kind in TRUSTED_KINDS:
         if pf_boat is not None:
             btxt = pf_boat.get("description") or ""
             bpref = {"success": "BFME II comparison passed", "failure": "BFME II check refused this patch"}.get(pf_boat.get("state"))
@@ -721,7 +749,7 @@ def handle(api, number, config, base, budget, clock=None, sleep=time.sleep,
                             "landing handles hosted source-only recheck")
     if not api.live:
         return f"#{number}: would check source receipts and reserve {kind} commit {head[:12]} on main {base[:12]}"
-    if kind not in ("trusted-narrow", "trusted-wide") and budget is None:
+    if kind not in TRUSTED_KINDS and budget is None:
         post(api, head, "pending", DAILY_LIMIT)
         return f"#{number}: held, the daily limits are not configured"
     tree = merge_preview(api, number, head, base, sleep)
@@ -891,6 +919,7 @@ ADMIT_OPEN_PULLS_QUERY = """query($owner: String!, $name: String!, $cursor: Stri
         author { login ... on User { databaseId } ... on Bot { databaseId } }
         headRepository { databaseId }
         baseRepository { databaseId }
+        labels(first: 20) { nodes { name } }
         files(first: 100) { totalCount nodes { path changeType } }
         commits(last: 1) {
           nodes {
@@ -930,6 +959,11 @@ def _gql_to_admit_prefetched(node):
         "user": {"login": author.get("login"), "id": author.get("databaseId")},
         "base": {"ref": node.get("baseRefName") or "", "repo": {"id": base_repo_id} if base_repo_id else {}},
         "head": {"sha": node.get("headRefOid") or "", "repo": {"id": head_repo_id} if head_repo_id else None},
+        "labels": [
+            {"name": lbl["name"]}
+            for lbl in ((node.get("labels") or {}).get("nodes") or ())
+            if isinstance(lbl, dict) and isinstance(lbl.get("name"), str)
+        ],
     }
     statuses, bot_statuses = {}, {}
     commit_nodes = (node.get("commits") or {}).get("nodes") or ()
@@ -1056,6 +1090,7 @@ def run(argv, env, api=None, config=None, clock=None):
     if mode != "retry":
         prefetched_batch = None
     auto_headers = env.get("BFME_AUTO_HEADERS") == "yes"
+    trusted_batch = env.get("BFME_TRUSTED_BATCH_LANE") == "yes"
     wide_budget = limits(env, "wide")
     owner_origin = mode == "event" and env.get("GITHUB_ACTOR_ID") == "1760627" \
         and env.get("GITHUB_TRIGGERING_ACTOR") == "Ancalgonn"
@@ -1082,7 +1117,8 @@ def run(argv, env, api=None, config=None, clock=None):
                           wide_budget=wide_budget, source_attempts=1,
                           owner_origin=owner_origin, expected_head=expected_head, refresh=True,
                           refresh_attempts=1, prefetched=pf_by_num.get(number),
-                          compare_cache=compare_cache, allow_ancestor_skip=True)
+                          compare_cache=compare_cache, allow_ancestor_skip=True,
+                          trusted_batch=trusted_batch)
             lines.append(line)
             for write_rec in getattr(api, "writes", ())[writes_before:]:
                 if (len(write_rec) >= 3 and write_rec[1] == "dispatches"
@@ -1094,7 +1130,8 @@ def run(argv, env, api=None, config=None, clock=None):
                         wide_budget=wide_budget, source_attempts=25 if mode == "event" else 1,
                         owner_origin=owner_origin, expected_head=expected_head, refresh=mode != "event",
                         refresh_attempts=1, prefetched=pf_by_num.get(number),
-                        compare_cache=compare_cache, allow_ancestor_skip=False)
+                        compare_cache=compare_cache, allow_ancestor_skip=False,
+                        trusted_batch=trusted_batch)
                  for number in numbers]
     if mode == "retry" and api.live and any("Boat already passed on disjoint ancestor" in line for line in lines):
         try:

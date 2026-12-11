@@ -14,11 +14,14 @@ class Object;
 class Player;
 class Xfer;
 
+extern template std::list<ObjectID>::iterator std::list<ObjectID>::erase(std::list<ObjectID>::iterator);
+
 class AIDozerManager
 {
 public:
 	void buildDozer(Object *factory);	// queues the dozer template on a factory whose queue is empty or holds only a non-unit/hero entry
 	void DoXfer(Xfer *xfer);
+	void unRegisterDozer(Object *object, Bool dead);
 
 	std::list<ObjectID> m_unk0x00;	// the dozers; the only list DoXfer saves
 	std::list<ObjectID> m_unk0x04;

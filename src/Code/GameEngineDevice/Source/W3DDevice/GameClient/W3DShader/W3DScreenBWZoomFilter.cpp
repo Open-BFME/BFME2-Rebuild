@@ -11,7 +11,12 @@
 #include "WW3D2/dxwrapper.h"
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include "GameClient/View.h"
+#include "GameLogic/GameLogic.h"
 #include <d3d9.h>
+#include <d3dx9math.h>
+#include <string.h>
+#include <math.h>
 
 // FUNCTION: BFME2 0x000FB9D4 size=59 name=?init@ScreenBWFilter@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
 
@@ -28,6 +33,106 @@ Bool ScreenBWFilter::preRender(Bool &skipRender, CustomScenePassModes &scenePass
 // FUNCTION: BFME2 0x000FBA57 size=528 name=?rva000FBA57@Rva000FBA4A@@UAE_NHHHPAVCoord2D@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000FBC67 size=997 name=?set@ScreenBWFilter@@MAEHW4FilterModes@@@Z evidence=N:ledger tier=B hypothesis:Z
+Int ScreenBWFilter::set(FilterModes mode)
+{
+	if (mode > FM_NULL_MODE)
+	{
+		if (m_fadeDirection > 0)
+		{
+			m_curFadeFrame++;
+			Int fade = m_curFadeFrame;
+
+			if (fade < m_fadeFrames)
+			{
+				m_curFadeValue = (Real)fade / (Real)m_fadeFrames;
+			}
+			else
+			{
+				m_curFadeFrame = 0;
+				m_curFadeValue = 1.0f;
+				m_fadeDirection = 0;
+			}
+		}
+		else if (m_fadeDirection < 0)
+		{
+			m_curFadeFrame++;
+			Int fade = m_curFadeFrame;
+			if (fade < m_fadeFrames)
+			{
+				m_curFadeValue = 1.0f - (Real)fade / (Real)m_fadeFrames;
+			}
+			else
+			{
+				m_curFadeValue = 0.0f;
+				TheTacticalView->setViewFilterMode(FM_NULL_MODE);
+				TheTacticalView->setViewFilter(FT_NULL_FILTER);
+				m_curFadeFrame = 0;
+				m_fadeDirection = 0;
+			}
+		}
+
+		VertexMaterialClass *vmat = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+		DXWrapper::Set_Material_Inline(vmat);
+		if (vmat)
+			vmat->Release_Ref();
+		DXWrapper::Set_Shader_Inline(ShaderClass::_PresetOpaqueShader);
+		DXWrapper::Set_Texture(0, TextureClass());
+		DXWrapper::Apply_Render_State_Changes();
+
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+		DXWrapper::Set_DX8_Render_State_Inline(D3DRS_ZWRITEENABLE, FALSE);
+		DXWrapper::Apply_Render_State_Changes();
+
+		DXWrapper::_Get_D3D_Device8()->SetPixelShader(m_pixelShader);
+		++number_of_DX8_calls;
+		{
+			D3DXVECTOR4 luminance(0.3f, 0.59f, 0.11f, 1.0f);
+			if (memcmp(&luminance, &DXWrapper::Pixel_Shader_Constants[0], sizeof(luminance))) {
+				memcpy(&DXWrapper::Pixel_Shader_Constants[0], &luminance, sizeof(luminance));
+				DXWrapper::_Get_D3D_Device8()->SetPixelShaderConstantF(0, luminance, 1);
+				++number_of_DX8_calls;
+			}
+		}
+
+		D3DXVECTOR4 color(1.0f, 1.0f, 1.0f, 1.0f);
+
+		if (mode == FM_VIEW_BW_BLACK_AND_WHITE)
+		{
+			color.x = 1.0f;
+			color.y = 1.0f;
+			color.z = 1.0f;
+		}
+		if (mode == FM_VIEW_BW_RED_AND_WHITE)
+		{
+			color.x = 1.0f;
+			color.y = 0.0f;
+			color.z = 0.0f;
+		}
+		if (mode == FM_VIEW_BW_GREEN_AND_WHITE)
+		{
+			color.x = 0.0f;
+			color.y = 1.0f;
+			color.z = 0.0f;
+		}
+
+		if (memcmp(&color, &DXWrapper::Pixel_Shader_Constants[1], sizeof(color))) {
+			memcpy(&DXWrapper::Pixel_Shader_Constants[1], &color, sizeof(color));
+			DXWrapper::_Get_D3D_Device8()->SetPixelShaderConstantF(1, color, 1);
+			++number_of_DX8_calls;
+		}
+		{
+			D3DXVECTOR4 fade(m_curFadeValue, m_curFadeValue, m_curFadeValue, 1.0f);
+			if (memcmp(&fade, &DXWrapper::Pixel_Shader_Constants[2], sizeof(fade))) {
+				memcpy(&DXWrapper::Pixel_Shader_Constants[2], &fade, sizeof(fade));
+				DXWrapper::_Get_D3D_Device8()->SetPixelShaderConstantF(2, fade, 1);
+				++number_of_DX8_calls;
+			}
+		}
+		return true;
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x000FC04C size=771 name=?postRender@Rva000FC34FFilter@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -113,6 +218,163 @@ void ScreenMotionBlurFilter::reset(void)
 }
 
 // FUNCTION: BFME2 0x000FD5B7 size=1386 name=?postRender@ScreenMotionBlurFilter@@UAE_NW4FilterModes@@AAVCoord2D@@AA_NPAV3@@Z evidence=N:ledger tier=B hypothesis:Z
+Bool ScreenMotionBlurFilter::postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *displaySize)
+{
+	IDirect3DTexture9 *tex = W3DShaderManager::endRenderToTexture();
+	if (!tex)
+		return false;
+	if (!set(mode))
+		return false;
+
+	IDirect3DDevice9 *pDev = DXWrapper::_Get_D3D_Device8();
+
+	Bool continueEffect = true;
+	TransLitTexVertex v[4];
+
+	Int xpos, ypos, width, height;
+
+	DXWrapper::Set_Texture(0, tex);
+	TheTacticalView->getOrigin(&xpos, &ypos);
+	width = TheTacticalView->getWidth();
+	height = TheTacticalView->getHeight();
+
+	v[0].p = TransLitTexVertex::Position(xpos + width - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+	v[0].u = (Real)(xpos + width) / displaySize->x;
+	v[0].v = (Real)(ypos + height) / displaySize->y;
+	v[1].p = TransLitTexVertex::Position(xpos + width - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+	v[1].u = (Real)(xpos + width) / displaySize->x;
+	v[1].v = (Real)(ypos) / displaySize->y;
+	v[2].p = TransLitTexVertex::Position(xpos - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+	v[2].u = (Real)(xpos) / displaySize->x;
+	v[2].v = (Real)(ypos + height) / displaySize->y;
+	v[3].p = TransLitTexVertex::Position(xpos - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+	v[3].u = (Real)(xpos) / displaySize->x;
+	v[3].v = (Real)(ypos) / displaySize->y;
+	v[0].color = 0xffffffff;
+	v[1].color = 0xffffffff;
+	v[2].color = 0xffffffff;
+	v[3].color = 0xffffffff;
+
+	if (m_additive) {
+		DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_ONE);
+	} else {
+		DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	}
+	DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, false);
+	DXWrapper::Apply_Render_State_Changes();
+	DXWrapper::_Get_D3D_Device8()->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+	++number_of_DX8_calls;
+
+	Coord2D center;
+	center.x = 0.5f;
+	center.y = 0.5f;
+	Bool pan = false;
+	if (mode >= FM_VIEW_MB_PAN_ALPHA) {
+		Real len = sqrt(scrollDelta.x * scrollDelta.x + scrollDelta.y * scrollDelta.y);
+		center.y -= 0.5f;
+		m_decrement = false;
+		m_maxCount = (len * 200 * m_panFactor / (Real)DEFAULT_PAN_FACTOR);
+		if (m_maxCount < m_panFactor / 2)
+			m_maxCount = m_panFactor / 2;
+		if (m_maxCount > m_panFactor)
+			m_maxCount = m_panFactor;
+		pan = true;
+		m_priorDelta = scrollDelta;
+	} else if (mode == FM_VIEW_MB_END_PAN_ALPHA) {
+		Real len = sqrt(m_priorDelta.x * m_priorDelta.x + m_priorDelta.y * m_priorDelta.y);
+		center.x = 0.5f * (1.0f + m_priorDelta.x / len);
+		center.y -= 0.5f * (m_priorDelta.y / len);
+		m_decrement = false;
+		m_maxCount--;
+		if (m_maxCount < 2) {
+			continueEffect = false;
+		}
+		pan = true;
+	}
+
+	m_skipRender = false;
+	if (!pan && m_lastFrame != TheGameLogic->getFrame()) {
+		if (m_decrement) {
+			m_maxCount -= 5;
+			if (m_maxCount < 1) {
+				m_decrement = false;
+				continueEffect = false;
+			} else {
+				m_skipRender = true;
+			}
+		} else {
+			m_maxCount += 5;
+			if (m_maxCount >= MAX_COUNT) {
+				m_decrement = true;
+				if (m_doZoomTo && m_zoomToValid) {
+					TheTacticalView->lookAt(&m_zoomToPos);
+				} else {
+					continueEffect = false;
+				}
+			} else {
+				m_skipRender = true;
+			}
+		}
+	}
+	Int i, j;
+	if (!pan) {
+		for (i = 0; i < 4; i++) {
+			Real factor = 1.0f - (m_maxCount / (Real)MAX_COUNT) * 0.90f;
+			factor = sqrt(factor);
+			v[i].u = ((v[i].u - center.x) * factor) + center.x;
+			v[i].v = ((v[i].v - center.y) * factor) + center.y;
+		}
+	}
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+	pDev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, v, sizeof(TransLitTexVertex));
+	DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, true);
+
+	DXWrapper::Apply_Render_State_Changes();
+	{
+		Int limit = m_maxCount;
+		if (m_maxCount > 30)
+			limit = 30;
+		for (j = 0; j < limit; j++) {
+			for (i = 0; i < 4; i++) {
+				Real factor = 0.99f;
+				if (m_additive)
+					factor = 0.98f;
+				Int alpha = 0x15;
+				if (m_additive) {
+					alpha = 0x09;
+					if (m_maxCount > limit) {
+						alpha += (m_maxCount - limit) / 5;
+					}
+					if (m_maxCount == MAX_COUNT)
+						alpha += 60;
+				}
+				v[i].color = (alpha << 24) | 0x00ffffff;
+				if (pan) {
+					v[i].u = ((v[i].u - center.x) * (factor + .006)) + center.x;
+					v[i].v = ((v[i].v - center.y) * factor) + center.y;
+				} else {
+					v[i].u = ((v[i].u - center.x) * factor) + center.x;
+					v[i].v = ((v[i].v - center.y) * factor) + center.y;
+				}
+			}
+			pDev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, v, sizeof(TransLitTexVertex));
+
+		}
+	}
+	m_lastFrame = TheGameLogic->getFrame();
+	if (pan) {
+		m_skipRender = false;
+	}
+	reset();
+	if (!continueEffect) {
+		m_zoomToValid = false;
+	}
+	return continueEffect;
+}
 
 // FUNCTION: BFME2 0x000FDB21 size=438 name=?set@ScreenMotionBlurFilter@@UAEHW4FilterModes@@@Z evidence=N:ledger tier=B hypothesis:Z
 Int ScreenMotionBlurFilter::set(FilterModes mode)

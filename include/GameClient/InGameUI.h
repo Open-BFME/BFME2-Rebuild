@@ -40,7 +40,7 @@ class Anim2D;
 // Unknown spans and slot names remain explicit; no include-dependent layout.
 class GameClientRandomVariable;
 // A help box font setting: the font description and its colour. Size 0x10 (the getters 0x0029F8B8, 0x0029D844, 0x0029D8C6 and 0x0029D948 return one by value: a 16-byte frame slot).
-struct HelpBoxFontDesc : public FontDesc { int color; };
+struct HelpBoxFontDesc : public FontDesc { ~HelpBoxFontDesc() {} int color; };
 class InGameUI : public SubsystemInterface, public Snapshot, public InGameNotificationBox {
 public:
     enum SelectionRules { SELECTION_ANY = 0, SELECTION_ALL = 1 };

@@ -35,7 +35,6 @@ extern LivingWorldManager *TheLivingWorldManager;
 extern LivingWorldLogic *TheLivingWorldLogic;
 extern AptMpGameSetup *g_Va00E0333C;									// the open setup panel
 extern Int LANGameOptionsRetries;									// RVA 0x009FE95C
-Bool ParseGameOptionsString(LANGameInfo *game, AsciiString options, const void *data, Int length);	// 0x00449258
 Bool DoAnyHeroTransfer();											// 0x0044C3D4
 Bool DoAnyMapTransfers(GameInfo *game);								// 0x0044D06D
 void MessageBoxOk(UnicodeString title, UnicodeString message, void (*okFunc)());	// 0x0044C0A8

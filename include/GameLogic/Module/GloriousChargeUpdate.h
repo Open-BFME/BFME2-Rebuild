@@ -38,6 +38,11 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	virtual ~GloriousChargeUpdate();
+	virtual void startPreparation();
+	virtual UpdateSleepTime update();
+	virtual void triggerAbilityEffect();
+	void rva004AD613();
+	void rva004AD7B6();
 
 protected:
 	virtual void xfer(Xfer *xfer);

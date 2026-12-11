@@ -13,6 +13,7 @@
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "GameLogic/CreateAHeroDataList.h"
+#include "GameClient/CreateAHeroCamera.h"
 
 // Records the manager's bling and binder arrays hold (0x10 and 0x14 bytes). The map names the bling record CreateAHeroBlingEntry.
 struct CreateAHeroBlingEntry
@@ -143,7 +144,7 @@ public:
 		unsigned char m_unk0x60[0x04];		// +0x60..+0x63
 		Int m_preferedFaction;				// +0x64 (GetPreferedFaction)
 		UnsignedInt m_factionMask;			// +0x68 the factions the sub-class allows, one bit each (allowsFaction 0x002196A9, GetFactionMaskType 0x00219C5D returns its address)
-		unsigned char m_unk0x6C[0xD8 - 0x6C];	// +0x6C..+0xD7
+		CreateAHeroCamera m_camera;				// +0x6C..+0xD7 (GetViewInfo 0x00219F36 returns its address)
 
 		Int GetAwardNameKey(UnsignedInt index) const;	// 0x00219B62
 		Int allowsFaction(UnsignedInt faction);	// 0x002196A9: whether the faction's bit is set in m_factionMask

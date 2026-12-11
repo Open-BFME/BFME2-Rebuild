@@ -5,11 +5,78 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <math.h>
+#include "WWMath/Quaternion.h"
+#include "WWMath/wwmath.h"
+
+static inline float project_to_sphere(float r, float x, float y)
+{
+	const float SQRT2 = 1.41421356f;
+	float t, z;
+	float d = WWMath::Sqrt(x * x + y * y);
+
+	if (d < r * (SQRT2 / 2.0f)) {
+		z = WWMath::Sqrt(r * r - d * d);
+	} else {
+		t = r / SQRT2;
+		z = t * t / d;
+	}
+
+	return z;
+}
+
 // FUNCTION: BFME2 0x00718690 size=275 name=?Axis_To_Quat@@YA?AVQuaternion@@ABVVector3@@M@Z evidence=N:ledger tier=B hypothesis:name:invented
+Quaternion Axis_To_Quat(const Vector3 &a, float phi)
+{
+	Quaternion q;
+	Vector3 tmp = a;
+
+	tmp.Normalize();
+	float s = WWMath::Sin(phi / 2.0f);
+	q[0] = tmp[0] * s;
+	q[1] = tmp[1] * s;
+	q[2] = tmp[2] * s;
+	q[3] = WWMath::Cos(phi / 2.0f);
+
+	return q;
+}
 
 // FUNCTION: BFME2 0x007187B0 size=1080 name=?Fast_Slerp@@YAXAAVQuaternion@@ABV1@1M@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00718BF0 size=305 name=?Build_Matrix3@@YA?AVMatrix3@@ABVQuaternion@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00718D30 size=562 name=?Trackball@@YA?AVQuaternion@@MMMMM@Z evidence=N:ledger tier=B hypothesis:K
+Quaternion Trackball(float x0, float y0, float x1, float y1, float sphsize)
+{
+	Vector3 a;
+	Vector3 p1;
+	Vector3 p2;
+	Vector3 d;
+
+	float phi, t;
+
+	if ((x0 == x1) && (y0 == y1)) {
+		return Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
+	}
+
+	p1[0] = x0;
+	p1[1] = y0;
+	p1[2] = project_to_sphere(sphsize, x0, y0);
+
+	p2[0] = x1;
+	p2[1] = y1;
+	p2[2] = project_to_sphere(sphsize, x1, y1);
+
+	Vector3::Cross_Product(p2, p1, &a);
+
+	d = p1 - p2;
+	t = d.Length() / (2.0f * sphsize);
+
+	if (t > 1.0f) t = 1.0f;
+	if (t < -1.0f) t = -1.0f;
+	phi = 2.0f * asin(t);
+
+	return Axis_To_Quat(a, phi);
+}
 
