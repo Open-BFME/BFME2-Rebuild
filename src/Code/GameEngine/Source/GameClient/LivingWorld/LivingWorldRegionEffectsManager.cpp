@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+#include "GameClient/LivingWorldRegionEffectsManager.h"
 // FUNCTION: BFME2 0x003EE72E size=6 name=?Rva003EE72EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x003EE746 size=124 name=?color@LivingWorldRegionEffectsManager@@UAE?AURva003EE746Color@@PBURva003EE746Region@@@Z evidence=X:proven (vtable) tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x003EE7CA size=23 name=?rva003EE7CA@LivingWorldRegionEffectsManager@@QAEHHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
@@ -73,6 +74,10 @@
 // FUNCTION: BFME2 0x003EF08B size=179 name=?SyncRegion@LivingWorldRegionEffectsManager@@QAEXH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003EF13E size=12 name=?rva003EF13E@LivingWorldRegionEffectsManager@@UAEXHHH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::rva003EF13E(int regionId, int, int)
+{
+	SyncRegion(regionId);
+}
 
 // FUNCTION: BFME2 0x003EF1B8 size=33 name=?rva003EF1B8@Rva003EF14A@@QAEXXZ evidence=?:placeholder tier=A
 
