@@ -16,6 +16,7 @@
 #include "Common/Snapshot.h"
 #include "WW3D2/RenderObjClass.h"
 #include "WW3D2/DX8CleanupHook.h"
+#include "WW3D2/TextureAsset.h"
 #include "WWMath/Vector3.h"
 
 class W3DTerrainLogic;
@@ -30,6 +31,8 @@ class W3DRoadBuffer;
 class W3DBridgeBuffer;
 class FrustumClass;
 class RefRenderObjListIterator;
+class VertexBufferClass;
+class IndexBufferClass;
 class Vector3;
 enum Scorches;
 
@@ -85,7 +88,9 @@ public:
 	virtual Real getMaxCellHeight(Real x, Real y) const;
 	virtual Int vslot147() = 0;
 
+	void updateScorches(void);	// 0x000678BB
 	void addScorch(Vector3 location, Real radius, Scorches type);	// 0x00067EA3
+	void drawScorches(void);	// 0x000693AE
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
 	Real EstimateMaxHeightAlongLine(const Coord3D &start, const Coord3D &end) const;
 	void CheckCorners(Int x, Int y, Int heightMax, Int heightMin, Int slopeMax, Int slopeMin, Bool *heightIn, Bool *slopeIn);
@@ -121,9 +126,11 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_unk0xCC[0xC];
-	Int m_unk0xD8;
-	Int m_unk0xDC;
+	VertexBufferClass *m_vertexScorch;
+	IndexBufferClass *m_indexScorch;
+	TextureAsset m_scorchTexture;
+	Int m_curNumScorchVertices;
+	Int m_curNumScorchIndices;
 	TScorch m_scorches[MAX_SCORCH_MARKS];
 	Int m_numScorches;
 	Int m_scorchesInBuffer;
@@ -165,8 +172,9 @@ public:
 typedef char BaseHeightMapSize[(sizeof(BaseHeightMapRenderObjClass) == 0x3884) ? 1 : -1];
 typedef char TScorchSize[(sizeof(TScorch) == 0x1C) ? 1 : -1];
 typedef char BaseHeightMapScorchCountOffset[(offsetof(BaseHeightMapRenderObjClass, m_scorchesInBuffer) == 0x3794) ? 1 : -1];
-typedef char BaseHeightMapUnk0xD8Offset[(offsetof(BaseHeightMapRenderObjClass, m_unk0xD8) == 0xD8) ? 1 : -1];
-typedef char BaseHeightMapUnk0xDCOffset[(offsetof(BaseHeightMapRenderObjClass, m_unk0xDC) == 0xDC) ? 1 : -1];
+typedef char BaseHeightMapScorchTextureOffset[(offsetof(BaseHeightMapRenderObjClass, m_scorchTexture) == 0xD4) ? 1 : -1];
+typedef char BaseHeightMapScorchVertexCountOffset[(offsetof(BaseHeightMapRenderObjClass, m_curNumScorchVertices) == 0xD8) ? 1 : -1];
+typedef char BaseHeightMapScorchIndexCountOffset[(offsetof(BaseHeightMapRenderObjClass, m_curNumScorchIndices) == 0xDC) ? 1 : -1];
 typedef char BaseHeightMapUnk0x37D4Offset[(offsetof(BaseHeightMapRenderObjClass, m_unk0x37D4) == 0x37D4) ? 1 : -1];
 typedef char BaseHeightMapRoadBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_roadBuffer) == 0x386C) ? 1 : -1];
 typedef char BaseHeightMapMapOffset[(offsetof(BaseHeightMapRenderObjClass, m_map) == 0x37C0) ? 1 : -1];
