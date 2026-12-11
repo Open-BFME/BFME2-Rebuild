@@ -32,11 +32,11 @@ void LivingWorldAutoResolveBattleBonusTable::iniAppendBonusToTable(INI *ini, voi
 
 	for (const char *token = ini->getNextTokenOrNull(ini->getSepsColon()); token != NULL; token = ini->getNextTokenOrNull(ini->getSepsColon()))
 	{
-		if (stricmp("Weapon", token) == 0)
+		if (_strcmpi("Weapon", token) == 0)
 			row.m_weaponMultiplier = ini->dup_002EE10(ini->getNextToken(ini->getSepsColon()));
-		else if (stricmp("Armor", token) == 0)
+		else if (_strcmpi("Armor", token) == 0)
 			row.m_armorMultiplier = ini->dup_002EE10(ini->getNextToken(ini->getSepsColon()));
-		else if (stricmp("Experience", token) == 0)
+		else if (_strcmpi("Experience", token) == 0)
 			row.m_experienceMultiplier = ini->dup_002EE10(ini->getNextToken(ini->getSepsColon()));
 		else
 			throw INIException(5, "Unknown Living World Autio Resolve Battle Bonus type %s", token);
