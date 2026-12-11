@@ -109,6 +109,14 @@ void TransportContain::onCapture(Player *oldOwner, Player *newOwner)
 // FUNCTION: BFME2 0x0046731A size=166 name=?rva0046731A@Rva0046731A@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004673C0 size=76 name=?rva004673C0@TransportContain@@UAEXXZ evidence=?:placeholder tier=A
+void TransportContain::containSlot60()
+{
+	// WEAPONSTATE_ONE, _TWO and _THREE in the game's model-condition name table
+	Object *object = getObject();
+	object->clearModelConditionState((UnsignedInt)18);
+	object->clearModelConditionState((UnsignedInt)19);
+	object->clearModelConditionState((UnsignedInt)20);
+}
 
 // FUNCTION: BFME2 0x0046740C size=344 name=?rva0046740C@TransportContain@@MAEXXZ evidence=?:placeholder tier=A
 
