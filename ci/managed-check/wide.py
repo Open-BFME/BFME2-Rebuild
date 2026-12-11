@@ -176,17 +176,34 @@ def clean_difference(value, listing):
     }.items() if field is not None}
 
 
-def compile_shard(source, matrix, expected, index, out):
+def resolve_base_cache(cache_dir=None):
+    """Return a validated base COFF cache directory, or None to fail closed to normal base compiles."""
+    raw = os.environ.get("BFME_BASE_CACHE") if cache_dir is None else cache_dir
+    if not raw:
+        return None
+    try:
+        path = Path(raw)
+        path.mkdir(parents=True, exist_ok=True)
+        if not path.is_dir():
+            return None
+        return path
+    except OSError:
+        return None
+
+
+def compile_shard(source, matrix, expected, index, out, *, cache_dir=None):
     plan, _ = admission(source)
     doc = load_matrix(matrix, expected, plan)
-    compile_assigned(plan, doc, expected, index, out, label=str(index))
+    compile_assigned(plan, doc, expected, index, out, label=str(index), cache_dir=cache_dir)
 
 
-def compile_assigned(plan, doc, expected, index, out, *, label):
+def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
     commands_by_side = assignment(doc, index, expected=expected)
     started = monotonic()
     total = {stage: 0.0 for stage in ("compile", "compare")}
     units = len(commands_by_side[SIDES["base"]])
+    active_cache = resolve_base_cache(cache_dir)
+    cache_stats = {"hits": 0, "judged_hits": 0, "misses": 0, "stored": 0} if active_cache is not None else None
     print(f"Wide shard {label}: {units} translation units / {2 * units} paired sides planned.", flush=True)
     records, reports, details, inline_objects = [], {side: {} for side in SIDES}, {}, {}
     with comparison_inputs(plan) as (work, git, tip, judge, tools):
@@ -206,6 +223,16 @@ def compile_assigned(plan, doc, expected, index, out, *, label):
                 raise ValueError("A shard command differs from the protected native compiler settings.")
         job = None
         with memoized_projection():
+            base_index = None
+            if active_cache is not None:
+                import base_cache
+                try:
+                    _, base_hashes = base_cache.projection(git, plan["base"])
+                    base_index = base_cache.basename_index(base_hashes)
+                except Exception:
+                    active_cache = None
+                    cache_stats = None
+            cache_arg = str(active_cache) if active_cache is not None else ""
             for chunk_index, (begin, end) in enumerate(balanced_chunks(len(base_paths), BATCH), start=1):
                 b_batch = base_commands[begin:end]
                 h_batch = head_commands[begin:end]
@@ -218,7 +245,10 @@ def compile_assigned(plan, doc, expected, index, out, *, label):
                 try:
                     b_results, h_results = measure_pair(
                         git, judge, native, tools, b_job, h_job,
+                        cache_dir=cache_arg,
                         base_timing=b_spans, head_timing=h_spans,
+                        base_cache_stats=cache_stats,
+                        base_basename_index=base_index,
                     )
                 finally:
                     batch_compile = b_spans.get("compile", 0.0) + h_spans.get("compile", 0.0)
@@ -278,6 +308,10 @@ def compile_assigned(plan, doc, expected, index, out, *, label):
             inline = None
             print("Inline virtual advisory evidence is unavailable for this shard.", file=sys.stderr)
         print(f"Wide shard {label}: virtual extraction {monotonic() - atom_started:.2f} s.", flush=True)
+    if cache_stats is not None:
+        print(f"Wide shard {label}: base cache {cache_stats['hits']}/{units} hits "
+              f"({cache_stats['judged_hits']} judged), {cache_stats['misses']} compiled "
+              f"({cache_stats['stored']} stored).", flush=True)
     print(f"Wide shard {label}: {units} paired files, compiler RPC {total['compile']:.2f} s, "
           f"native comparison {total['compare']:.2f} s, elapsed {monotonic() - started:.2f} s.", flush=True)
     receipt = make_compact(doc, expected=expected, run=os.environ["GITHUB_RUN_ID"],
