@@ -509,6 +509,7 @@ public:
 	Int m_unk0x458;						// +0x458
 	Int m_unk0x45C;						// +0x45C
 	unsigned char m_unk0x460[0x10];		// +0x460
+	Rva002390CB rva003743A2();
 };
 // SIZE 0x470
 typedef char DrawableSize[(sizeof(Drawable) == 0x470) ? 1 : -1];

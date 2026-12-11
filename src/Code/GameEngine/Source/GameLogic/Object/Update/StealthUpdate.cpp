@@ -295,6 +295,11 @@ Rva002390CB Drawable::rva00374389()
 }
 
 // FUNCTION: BFME2 0x003743A2 size=25 name=?rva003743A2@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
+Rva002390CB Drawable::rva003743A2()
+{
+	return rva0027675F(0x2B);
+}
+
 
 // FUNCTION: BFME2 0x003743BB size=20 name=?setStatusCallback@@YAXPAVObject@@PAX@Z evidence=N:ledger tier=A
 
