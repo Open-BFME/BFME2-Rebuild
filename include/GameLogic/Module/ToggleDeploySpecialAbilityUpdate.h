@@ -30,6 +30,7 @@ class ToggleDeploySpecialAbilityUpdate : public SpecialAbilityUpdate
 {
 public:
 	ToggleDeploySpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void triggerAbilityEffect();	// override: triggerAbilityEffect slot 17 at +0x0 (0x004AE634)
 	virtual bool vslot08(const Coord3D *location);	// override: vslot08 slot 8 at +0x20 (0x004AE583)
