@@ -1,4 +1,4 @@
-# measured_utc=2026-12-10 revision=f37e3db6f25c75809d8a917b601c4b38e49d2f29 body_checked_against=b7ad5f397f left_out_written=78
+# measured_utc=2026-12-10 revision=f37e3db6f25c75809d8a917b601c4b38e49d2f29 body_checked_against=2e33550c98 left_out_written=79
 referrers	state	rva	file	symbol	first_referrer	body_check
 87	owned:MISSING	0x00253390	src/unk/O0024EEBB.cpp	??0UpdateModule@@QAE@PAVThing@@PBVModuleData@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Behavior/AutoHealBehavior.cpp	none-found
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
@@ -1569,7 +1569,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x006C1490	src/Code/Libraries/Source/taintmanager/taintmanager_impl.cpp	??0TaintManagerImpl@@QAE@XZ	src/Code/Libraries/Source/taintmanager/taintmanager_impl.cpp	none-found
 1	owned:MISSING	0x006C5EF0	src/Code/Libraries/Source/profile/profile_highlevel.cpp	?ThreadSafeSetFlag@ProfileFastCS@@AAEXXZ	src/Code/Libraries/Source/profile/profile_highlevel.cpp	none-found
 1	owned:MISSING	0x006C6F70	src/Code/Libraries/Source/profile/profile_result.cpp	?WriteResults@ProfileResultFileDOT@@UAEXXZ	src/Code/Libraries/Source/profile/profile_result.cpp	none-found
-1	owned:MISSING	0x006C87A0	src/unk/G006C83B0.cpp	?GetCaller@Id@ProfileFuncLevel@@QBE?AVIdList@2@I@Z	src/Code/Libraries/Source/profile/profile_result.cpp	none-found
 1	owned:MISSING	0x006CB730	src/unk/G006CB730.cpp	?multiByteToWideChar@@YAHPBDHPAGH@Z	src/Code/GameEngine/Source/Common/GlobalData.cpp	none-found
 1	owned:MISSING	0x006CDF60	src/Code/Libraries/Source/Apt/Apt.cpp	?Rva006CDF60@@YAXXZ	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	none-found
 1	owned:MISSING	0x006CE1C0	src/Code/Libraries/Source/Apt/Apt.cpp	?rva006CE1C0@@YAXH@Z	src/Code/Libraries/Source/Apt/AptCIH.cpp	none-found

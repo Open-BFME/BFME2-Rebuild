@@ -608,7 +608,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x001F131F	src/Code/GameEngine/Source/GameLogic/Object/ObjectCreationList.cpp	?GetAssetList@GenericObjectCreationNugget@@UBEXAAVAssetList@@PAX@Z	src/Code/GameEngine/Source/GameLogic/Object/ObjectCreationList.cpp
 1	owned:MISSING	0x004E240C	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignObjects.cpp	?GetButtonImage@SpawnArmy@@QAEPBVImage@@H@Z	src/unk/O005F8920.cpp
 1	owned:MATCH	0x00149580	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	?GetByteCodeSize@AptScriptFunctionByteCodeBlock@@UAEIXZ	src/Code/Libraries/Source/Apt/AptObject/AptScriptFunction.cpp
-1	owned:MISSING	0x006C87A0	src/unk/G006C83B0.cpp	?GetCaller@Id@ProfileFuncLevel@@QBE?AVIdList@2@I@Z	src/Code/Libraries/Source/profile/profile_result.cpp
+1	owned:MATCH	0x006C87A0	src/unk/G006C83B0.cpp	?GetCaller@Id@ProfileFuncLevel@@QBE?AVIdList@2@I@Z	src/Code/Libraries/Source/profile/profile_result.cpp
 1	owned:MISSING	0x0057C621	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	?GetCurrentStrategicScenario@AptMapPreview@@QAEHXZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp
 1	owned:MISSING	0x0021BC53	src/Code/GameEngine/Source/GameLogic/Object/CreateAHero.cpp	?GetDefaultBlingId@CreateAHeroSubClass@CreateAHeroManager@@QBEHH@Z	src/Code/GameEngine/Source/GameLogic/Object/CreateAHero.cpp
 1	owned:MISSING	0x0049C73A	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GiveUpgradeUpdate.cpp	?GetDeliveryTarget@GiveUpgradeUpdate@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GiveUpgradeUpdate.cpp

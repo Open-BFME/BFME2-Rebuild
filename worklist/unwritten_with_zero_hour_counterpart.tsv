@@ -1,4 +1,4 @@
-# measured_utc=2026-11-21T08:51:16Z revision=3c9a31dc201b3cf9bc7c4554c387e9f633d96c7e body_checked_against=b7ad5f397f left_out_written=727
+# measured_utc=2026-11-21T08:51:16Z revision=3c9a31dc201b3cf9bc7c4554c387e9f633d96c7e body_checked_against=2e33550c98 left_out_written=728
 rva	function	owner_file	size_bytes	zero_hour_file	zero_hour_line	zero_hour_function	reference_kind	link_referrers	ready_at_snapshot	body_check
 0x000EFB4C	RenderObjClass::Set_Native_Screen_Size	src/unk/O000EFB3E.cpp	14	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/Libraries/Source/WWVegas/WW3D2/rendobj.h	489	RenderObjClass::Set_Native_Screen_Size	decl	0	no	none-found
 0x00191C10	SegLineRendererClass::Render	src/unk/O00191140.cpp	16018	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/Libraries/Source/WWVegas/WW3D2/seglinerenderer.h	119	SegLineRendererClass::Render	decl	2	no	none-found
@@ -742,7 +742,6 @@ rva	function	owner_file	size_bytes	zero_hour_file	zero_hour_line	zero_hour_funct
 0x002376CC	GlobalData::~GlobalData	src/Code/GameEngine/Source/Common/GlobalData.cpp	927	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/GameEngine/Include/Common/GlobalData.h	71	GlobalData::~GlobalData	decl	0	no	none-found
 0x0018D170	HAnimClass::HAnimClass	src/unk/G0018D170.cpp	37	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/Libraries/Source/WWVegas/WW3D2/hanim.h	85	HAnimClass::HAnimClass	decl	0	no	none-found
 0x00004D95	ICoord3D::length	src/unk/G00004D95.cpp	58	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/Libraries/Include/Lib/BaseType.h	418	ICoord3D::length	decl	0	no	none-found
-0x006C87A0	Id::GetCaller	src/unk/G006C83B0.cpp	13	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/Libraries/Source/profile/profile_funclevel.cpp	664	Id::GetCaller	def	0	no	none-found
 0x0016F220	MaterialRemapperClass::Remap_Mesh	src/Code/Libraries/Source/WWVegas/WW3D2/matinfo.cpp	573	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/Libraries/Source/WWVegas/WW3D2/matinfo.cpp	216	MaterialRemapperClass::Remap_Mesh	def	1	no	none-found
 0x0033D553	ModuleInfo::addModuleInfo	src/Code/GameEngine/Source/Common/Thing/ThingTemplate.cpp	785	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/GameEngine/Source/Common/Thing/ThingTemplate.cpp	299	ModuleInfo::addModuleInfo	def	0	no	none-found
 0x00532361	PathfindZoneManager::PathfindZoneManager	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_zonemanager.cpp	190	reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/GameEngine/Include/GameLogic/AIPathfind.h	506	PathfindZoneManager::PathfindZoneManager	decl	0	no	none-found
