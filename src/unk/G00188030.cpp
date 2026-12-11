@@ -17,7 +17,7 @@ int MeshModelClass::Compute_Ram_Size(void)
 	int size = MeshGeometryClass::Compute_Ram_Size();
 	if (DefMatDesc != NULL) size += DefMatDesc->Compute_Ram_Size();
 	if (AlternateMatDesc != NULL) size += AlternateMatDesc->Compute_Ram_Size();
-	if (MatInfo != NULL) size += MatInfo->Compute_Ram_Size();
+	if (MatInfo != NULL) size += MatInfo->bfmeTotalVNQ();
 	return size;
 }
 // FUNCTION: BFME2 0x00188130 size=52 name=?readBlock@Rva0096D2C0Owner@@QAE_NPAVBfmeChunkVFC@@PAURva0096D2C0Record@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
