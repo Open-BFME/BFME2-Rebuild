@@ -4,7 +4,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-// FUNCTION: BFME2 0x000F0E8D size=68 name=??4StringClass@@QAEABV0@PBD@Z evidence=N:ledger tier=B hypothesis:K
 #include "WWLib/wwstring.h"
 const StringClass &StringClass::operator=(const char *string)
 {

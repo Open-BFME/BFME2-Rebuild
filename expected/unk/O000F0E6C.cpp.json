@@ -28,6 +28,31 @@
       "membership_hypothesis": "hypothesis:name:invented"
     },
     {
+      "rva": "0x000F0E8D",
+      "size": 68,
+      "section": ".text",
+      "role": "comdat",
+      "parent_rva": "",
+      "fold_group": "",
+      "name": "??4StringClass@@QAEABV0@PBD@Z",
+      "name_evidence": "N:ledger",
+      "confidence": "medium",
+      "evidence": "?:no-compiler-generated-signal;N:special-member(may be implicit);O:placed-with-own-class",
+      "object_id": "O000F0E6C",
+      "object_evidence": "X:closure",
+      "parent_rvas": "",
+      "parent_evidence": "",
+      "depends_on": "L3:+K-callers",
+      "weakest_link": "K",
+      "parent": null,
+      "object": "O000F0E6C",
+      "accepted_names": [
+        "??4StringClass@@QAEABV0@PBD@Z"
+      ],
+      "seed_tier": "B",
+      "membership_hypothesis": "hypothesis:K"
+    },
+    {
       "rva": "0x000F0F19",
       "size": 18,
       "section": ".text",

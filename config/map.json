@@ -233527,7 +233527,7 @@
       "rva": "0x000F0E8D",
       "size": 68,
       "section": ".text",
-      "role": "owned",
+      "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
       "name": "??4StringClass@@QAEABV0@PBD@Z",
