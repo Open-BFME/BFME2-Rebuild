@@ -24,16 +24,16 @@ text{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
 <rect class="box" x="452" y="92" width="400" height="150" rx="10"/>
 <text class="muted" x="476" y="122" font-size="12" font-weight="600" letter-spacing="1.4">LINKING</text>
 <text class="strong" x="476" y="178" font-size="54" font-weight="700">65.2%</text>
-<text class="muted" x="476" y="204" font-size="13">of the names a full game needs: 8,098 of 12,425</text>
+<text class="muted" x="476" y="204" font-size="13">of the names a full game needs: 8,173 of 12,536</text>
 <rect class="track" x="476" y="216" width="352" height="10" rx="5"/>
-<rect class="blue" x="476" y="216" width="229.4" height="10" rx="5"/>
+<rect class="blue" x="476" y="216" width="229.5" height="10" rx="5"/>
 <text class="strong" x="28" y="286" font-size="24" font-weight="700">13,572</text>
 <text class="muted" x="28" y="306" font-size="12">functions finished,</text>
 <text class="muted" x="28" y="322" font-size="12">of 41,563</text>
 <text class="strong" x="310" y="286" font-size="24" font-weight="700">—</text>
 <text class="muted" x="310" y="306" font-size="12">rebuilt files play identically</text>
 <text class="muted" x="310" y="322" font-size="12">inside the original game (not run yet)</text>
-<text class="strong" x="592" y="286" font-size="24" font-weight="700">3,241</text>
+<text class="strong" x="592" y="286" font-size="24" font-weight="700">3,242</text>
 <text class="muted" x="592" y="306" font-size="12">source files compiled and</text>
 <text class="muted" x="592" y="322" font-size="12">compared with the game every day</text>
 </svg>
