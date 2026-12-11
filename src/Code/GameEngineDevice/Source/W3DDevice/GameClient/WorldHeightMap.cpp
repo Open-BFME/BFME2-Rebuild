@@ -158,6 +158,17 @@ Bool WorldHeightMap::setDrawOrg(Int xOrg, Int yOrg)
 }
 
 // FUNCTION: BFME2 0x000AC4C6 size=78 name=?rva000AC4C6@WorldHeightMap@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
+Int WorldHeightMap::rva000AC4C6(Int tileNdx)
+{
+	tileNdx = tileNdx >> 2;
+	for (Int i = 0; i < m_numTextureClasses; i++) {
+		if (m_textureClasses[i].m_firstTile < 0)
+			continue;
+		if (tileNdx >= m_textureClasses[i].m_firstTile && tileNdx < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles)
+			return m_textureClasses[i].m_globalTextureClass;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x000AC514 size=299 name=?getTerrainColorAt@WorldHeightMap@@QAEXMMPAURGBColor@@@Z evidence=N:ledger tier=B hypothesis:K
 
