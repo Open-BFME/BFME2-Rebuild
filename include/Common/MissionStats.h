@@ -15,6 +15,8 @@ public:
 	Int m_buildingsKilled[MISSION_STATS_PLAYER_COUNT];	// +0x58
 	Int m_buildingsLost;								// +0xA8
 
+	void rva004F597F();
+
 protected:
 	virtual void loadPostProcess() {}
 	virtual const char *GetSnapshotName() const;
