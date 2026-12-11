@@ -33,6 +33,8 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Path.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -1469,6 +1471,84 @@ void LocomotorSet::clear()
 // FUNCTION: BFME2 0x001E7ECA size=1527 name=?rva001E7ECA@Locomotor@@QAE_NPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E84E5 size=455 name=?locoUpdate_maintainCurrentPosition@Locomotor@@QAE_NPAVObject@@@Z evidence=N:ledger tier=A
+// Zero Hour's locoUpdate_maintainCurrentPosition without the physics argument: remember where to
+// stay, drop the turn and walk conditions of a unit that stopped moving, then hold position the
+// way the appearance does (wings circle). Answers whether it must be called again next frame.
+Bool Locomotor::locoUpdate_maintainCurrentPosition(Object *obj)
+{
+	if (obj == NULL)
+		return false;
+
+	m_unk0x68 = *obj->getTransformMatrix();
+	if (!getFlag(MAINTAIN_POS_IS_VALID))
+	{
+		m_unk0x08 = *obj->getPosition();
+		m_flags |= (1 << MAINTAIN_POS_IS_VALID);
+	}
+
+	if (!obj->getModelConditionFlags().testShifted((ModelConditionFlagType)61))
+	{
+		obj->clearModelConditionState(133);
+		obj->clearModelConditionState(134);
+		obj->clearModelConditionState(137);
+		obj->clearModelConditionState(138);
+		obj->clearModelConditionState(135);
+		obj->clearModelConditionState(136);
+		obj->clearModelConditionState(131);
+	}
+
+	m_flags &= ~(1 << IS_BRAKING);
+	m_unk0x98 = false;
+	if (obj->m_physics == NULL)
+		return true;
+
+	Bool requiresConstantCalling = true;	// assume the worst.
+	switch (m_template->m_appearance)
+	{
+		case 0:
+		case 4:
+		case 7:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 1:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 6:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 8:
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 2:
+		case 5:
+			m_currentSpeed = 0.0f;
+			requiresConstantCalling = true;
+			break;
+		case 3:
+			maintainCurrentPositionWings(obj);
+			requiresConstantCalling = true;
+			break;
+		default:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = true;
+			break;
+	}
+
+	// but we do need to do this even if not moving, for hovering things.
+	if (rva001E7ECA(obj, &m_unk0x08))
+		requiresConstantCalling = true;
+
+	obj->setTransformMatrix(&m_unk0x68);
+	return requiresConstantCalling;
+}
 
 // FUNCTION: BFME2 0x001E8730 size=413 name=?DoXfer@LocomotorSet@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x001E88CE size=92 name=?addLocomotor@LocomotorSet@@QAEXPBVLocomotorTemplate@@_N@Z evidence=N:ledger tier=A
@@ -1511,6 +1591,58 @@ void Locomotor::moveTowardsPositionSteered(Object *obj, const Coord3D &goalPos, 
 // FUNCTION: BFME2 0x001E9A00 size=1627 name=?rva001E9A00@Locomotor@@QAE_NPAVObject@@MPAMPAVRva00375A73Context@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001EA0F4 size=475 name=?locoUpdate_moveTowardsAngle@Locomotor@@QAEXPAVObject@@M@Z evidence=N:ledger tier=A
+// Zero Hour's locoUpdate_moveTowardsAngle without physics. A turn sharper than MaxTurnWithoutReform
+// reforms the horde the object leads around the new heading first. Without a minimum speed the
+// object turns in place toward a point far along the angle.
+void Locomotor::locoUpdate_moveTowardsAngle(Object *obj, Real goalAngle)
+{
+	m_flags &= ~(1 << MAINTAIN_POS_IS_VALID);
+
+	if (obj == NULL || m_template == NULL)
+		return;
+
+	// skip moveTowardsAngle if physics say you're stunned
+	if (isShockStunned(obj))
+		return;
+
+	m_unk0x68 = *obj->getTransformMatrix();
+	Real relAngle = normalizeAngle(goalAngle - obj->getOrientation());
+	Real maxTurn = m_template->m_maxTurnWithoutReform;
+	if (Cos(relAngle) < Cos(maxTurn))
+	{
+		ContainModuleInterface *contain = obj->getContain();
+		HordeContainInterface *horde = contain ? contain->getHordeContainInterface() : NULL;
+		if (horde)
+		{
+			horde->hordeSlot15();
+			setMatrixOrientation(goalAngle);
+			obj->_setTransformMatrix(&m_unk0x68);
+			horde->performReform();
+		}
+	}
+
+	Real minSpeed = getMinSpeed(obj);
+	if (minSpeed > 0.0f)
+	{
+		// can't stay in one place; move in the desired direction at min speed.
+		Coord3D desiredPos = *obj->getPosition();
+		desiredPos.x += Cos(goalAngle) * minSpeed * 2;
+		desiredPos.y += Sin(goalAngle) * minSpeed * 2;
+
+		// pass a huge num for "dist to goal", so that we don't think we're nearing
+		// the destination and thus slow down...
+		const Real onPathDistToGoal = 99999.0f;
+		rva001E9083(obj, &desiredPos, onPathDistToGoal, minSpeed);
+	}
+	else
+	{
+		Coord3D desiredPos = *obj->getPosition();
+		desiredPos.x += Cos(goalAngle) * 1000.0f;
+		desiredPos.y += Sin(goalAngle) * 1000.0f;
+		rotateObjTowardsPosition(obj, &desiredPos, NULL);
+		rva001E7ECA(obj, obj->getPosition());
+	}
+}
 
 // FUNCTION: BFME2 0x001EA2CF size=223 name=?setLocomotorAndBaseSpeed@LocomotorSet@@QAEXPAVINI@@PAVThingTemplate@@@Z evidence=N:ledger tier=A
 

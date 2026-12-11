@@ -48,6 +48,7 @@ public:
 	{
 		IS_BRAKING = 0,							// moveTowardsPositionStep sets it while slowing for the goal (Zero Hour's order)
 		ALLOW_INVALID_POSITION = 1,				// setAllowInvalidPosition 0x00343095 (Zero Hour's order)
+		MAINTAIN_POS_IS_VALID = 2,				// locoUpdate_maintainCurrentPosition sets it with the maintain position +0x08 (Zero Hour's order)
 		PRECISE_Z_POS = 3,						// setUsePreciseZPos 0x002638E4 (Zero Hour's order: the flag before NO_SLOW_DOWN_AS_APPROACHING_DEST)
 		NO_SLOW_DOWN_AS_APPROACHING_DEST = 4,	// maintainCurrentPositionWings 0x001E7CDF sets it (Zero Hour's order)
 		ULTRA_ACCURATE = 6,						// Zero Hour's order (the flag before MOVING_BACKWARDS)
@@ -96,6 +97,10 @@ public:
 	Bool isMovingBackwards() const;
 	Bool isUltraAccurate() const { return getFlag(ULTRA_ACCURATE); }
 	void updateCurrentSpeed(Real targetSpeed, Object *obj);	// 0x001E53D8: +0x40 steps toward the target by getMaxAcceleration, then 0..getMaxSpeed
+	Bool locoUpdate_maintainCurrentPosition(Object *obj);
+	Bool rva001E7ECA(Object *obj, const Coord3D *pos);		// Zero Hour's handleBehaviorZ (true while the height still has to change)
+	void rva001E9083(Object *obj, const Coord3D *goalPos, Real onPathDistToGoal, Real desiredSpeed);	// Zero Hour's locoUpdate_moveTowardsPosition
+	void locoUpdate_moveTowardsAngle(Object *obj, Real goalAngle);
 
 protected:
 	virtual void loadPostProcess() {}						// shared empty body
