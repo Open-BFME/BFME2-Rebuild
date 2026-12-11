@@ -13,6 +13,7 @@
 class ProductionModifierEntry
 {
 public:
+	ProductionModifierEntry();
 	~ProductionModifierEntry();
 
 	AsciiString m_name;			// +0x00

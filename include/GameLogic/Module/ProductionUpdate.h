@@ -43,6 +43,7 @@ class UpgradeTemplate;
 class ModuleData;
 class Object;
 class Xfer;
+class Image;
 // CanMakeType: what a factory or the build assistant answers when asked whether something can be
 // made. Values from retail's returns: ProductionUpdate::canQueueUpgrade 0x0049CFA9 returns 4 when
 // the queue count (+0x34) reaches MaxQueueEntries (data +0x28), 3 when the object has
@@ -77,8 +78,33 @@ class ProductionEntry
 {
 public:
 	Bool getProductionObject() const;											// True for entry types 1 and 3 (units)
-	ProductionEntry();													// 0x0049D162
-	virtual ~ProductionEntry();											// deleting 0x0049D84B
+	ProductionEntry() :
+		m_unk0x04(0),
+		m_unk0x08(NULL),
+		m_unk0x0C(NULL),
+		m_unk0x10(1),
+		m_unk0x14(0.0f),
+		m_unk0x18(0.0f),
+		m_unk0x1C(0),
+		m_unk0x20(0),
+		m_unk0x24(0),
+		m_unk0x28(0),
+		m_unk0x2C(0),
+		m_unk0x30(0),
+		m_unk0x34(false),
+		m_buttonImage(NULL),
+		m_unk0x3C(0),
+		m_unk0x44(false),
+		m_next(NULL),
+		m_prev(NULL)
+	{
+	}
+	virtual ~ProductionEntry()
+	{
+		m_next = NULL;
+		m_prev = NULL;
+		m_buttonImage = NULL;
+	}
 
 	Int m_unk0x04;														// 0x04
 	const ThingTemplate *m_unk0x08;										// 0x08
@@ -93,9 +119,9 @@ public:
 	Int m_unk0x2C;														// 0x2C
 	Int m_unk0x30;														// 0x30
 	Bool m_unk0x34;														// 0x34
-	Int m_unk0x38;														// 0x38
+	const Image *m_buttonImage;											// 0x38 queueUpgrade copies the upgrade's button image; the revival tracker fills it for type 3
 	Int m_unk0x3C;														// 0x3C
-	Int m_unk0x40;														// 0x40
+	AsciiString m_name;													// 0x40 queueCreateUnit copies its name argument
 	Bool m_unk0x44;														// 0x44
 	ProductionEntry *m_next;											// 0x48
 	ProductionEntry *m_prev;											// 0x4C
@@ -206,7 +232,7 @@ public:
 	virtual UnsignedInt rva0049D0DE(const ProductionIDSet *mask) const;	// (slot 20)
 	virtual void rva0049F8A9(const ThingTemplate *typeName, Bool cancelNow);	// (slot 13): records a type name for later, or cancels the type's unfinished units
 	virtual void rva0049DEC8();											// (slot 16)
-	const ProductionUpdateModuleData *getProductionUpdateModuleData() const { return static_cast<const ProductionUpdateModuleData *>(getModuleData()); }
+	const ProductionUpdateModuleData *getProductionUpdateModuleData() const { return static_cast<const ProductionUpdateModuleData *>(m_moduleData); }
 	void updateDoors();
 	const ProductionEntry *GetEntryToProcess();							// 0x0049CFEB
 	void rva0049E368();										// replays the pending type names through slot 13, then clears them
