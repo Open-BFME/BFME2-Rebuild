@@ -267,10 +267,28 @@ UnicodeString MapMetaData::bfme_getDescriptionFirstLine()
 // FUNCTION: BFME2 0x00301B24 size=48 name=?Rva00452FE0Same@@YAHABURva00452FE0Key@@0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00301E3B size=64 name=?bfmeEqualSX@@YAHABUBfmeKeySX@@0@Z evidence=N:ledger
+bool operator==(const PlayerPosition &a, const PlayerPosition &b)
+{
+	return a.m_allowHuman == b.m_allowHuman && a.m_allowComputer == b.m_allowComputer && a.m_loadAIScripts == b.m_loadAIScripts
+		&& a.m_forceTeam == b.m_forceTeam && a.m_factions == b.m_factions;
+}
 
 // FUNCTION: BFME2 0x00301E7B size=21 name=?Rva00301E7BNotEqual@@YAHABUBfmeKeySX@@0@Z evidence=?:placeholder
+bool operator!=(const PlayerPosition &a, const PlayerPosition &b)
+{
+	return !(a == b);
+}
 
 // FUNCTION: BFME2 0x00301E90 size=50 name=?Rva00301E90@@YA_NPBUBfmeKeySX@@0@Z evidence=?:placeholder
+bool operator==(const MapPlayers &a, const MapPlayers &b)
+{
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		if (a.m_slot[i] != b.m_slot[i])
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x003023B8 size=114 name=?rva003023B8@PlayerPosition@@QAEXABVAsciiString@@@Z evidence=?:placeholder
 void PlayerPosition::rva003023B8(const AsciiString &name)
