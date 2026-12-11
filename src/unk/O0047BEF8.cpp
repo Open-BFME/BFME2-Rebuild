@@ -170,6 +170,10 @@ void HordeSiegeEngineContainModuleData::buildFieldParse(MultiIniFieldParse &pars
 // FUNCTION: BFME2 0x0047CA4D size=142 name=?rva0047CA4D@Rva0047CA4D@@QAE_NPAVObject@@HH@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0047CADB size=16 name=?rva0047CADB@HordeSiegeEngineContain@@UAEMXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Real HordeSiegeEngineContain::containSlot53()
+{
+	return static_cast<Int>(m_unitCount) * getHordeSiegeEngineContainModuleData()->m_speedPercentPerCrew;
+}
 
 // FUNCTION: BFME2 0x0047CAEB size=84 name=?rva0047CAEB@Rva0047CAEBOwner@@QAEPAVBfmeObject872Header@@PAV2@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 

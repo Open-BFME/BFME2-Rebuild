@@ -1397,6 +1397,46 @@ const char *ObjectWeaponStatusHelper::GetSnapshotName() const
 // FUNCTION: BFME2 0x0028CC7C size=61 name=?rva0028CC7C@Object@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028CCB9 size=253 name=?adjustVictim@Object@@QAEPAV1@PAV1@_NH@Z evidence=N:ledger tier=A
+// The horde that holds this object picks the unit that answers an attack by owner; the object itself when it is in no horde.
+Object *Object::adjustVictim(Object *owner, Bool flag, Int arg)
+{
+	Object *outermost = this;
+	if (!owner)
+		return NULL;
+
+	while (outermost->m_containedBy && outermost->m_containedBy->rva0028C197())
+		outermost = outermost->m_containedBy;
+
+	ContainModuleInterface *contain = outermost->m_contain;
+	if (contain)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (horde)
+		{
+			Real range = 0.0f;
+			if (!flag)
+			{
+				range = 99999.0f;
+			}
+			else if (!owner->getTemplate()->isKindOf0x115())
+			{
+				const Weapon *weapon = owner->getCurrentWeapon();
+				if (weapon && !weapon->getTemplate()->isMeleeWeapon())
+					range = weapon->getAttackRange(owner);
+			}
+
+			Object *victim = NULL;
+			if (horde->rva0046D3FC(NULL) > 0)
+			{
+				victim = horde->rva0046C7A4(false, owner->getPosition(), range, owner, arg);
+				if (!victim)
+					victim = horde->rva0046C7A4(false, NULL, 0.0f, NULL, arg);
+			}
+			return victim;
+		}
+	}
+	return this;
+}
 
 // FUNCTION: BFME2 0x0028CDB6 size=53 name=?rva0028CDB6@Object@@QAEXXZ evidence=?:placeholder tier=A
 

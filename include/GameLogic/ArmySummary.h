@@ -40,6 +40,7 @@ public:
 	virtual ~ArmySummary();
 	virtual const char *GetSnapshotName() const;
 
+	Int find(Int id) const;
 	ArmySummaryEntry *findEntry(Int id) const;
 	Bool HasDelayedCarryoverUnitOfTypes(ObjectTypes *types);
 

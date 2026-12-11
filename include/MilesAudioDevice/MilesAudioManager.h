@@ -32,6 +32,29 @@ public:
 class MilesAudioManager : public AudioManager
 {
 public:
+	class GlobalVolumeData
+	{
+	public:
+		void refreshAll();
+		void ageChanges();
+		void updateEnvelope(float milliseconds);
+		void setMasterVolume(float volume);
+	private:
+		char m_earlyFields[152];
+		float m_masterVolume;
+		float m_envelopeVolume;
+		char m_exclusions[12];
+		float m_envelopeStart;
+		float m_envelopeEnd;
+		float m_attackTime;
+		float m_holdTime;
+		float m_releaseTime;
+		float m_envelopeTime;
+		bool m_envelopeActive;
+		char m_cachedVolumes[195];
+		signed char m_changed[6][2][4];
+		char m_trailingFields[12];
+	};
 	void notifyOf2DSampleCompletion();
 	void notifyOf3DSampleCompletion();
 	const char *name() const;

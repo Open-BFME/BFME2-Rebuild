@@ -72,6 +72,7 @@ public:
 	{
 		return getHordeSiegeEngineContainModuleData()->m_crewAllowedToFire != false;
 	}
+	virtual Real containSlot53();
 	virtual ContainmentListView containSlot71();
 	virtual Bool containSlot80() { return m_mineState; }
 	virtual NameKeyType getModuleNameKey() const;
