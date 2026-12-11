@@ -55,6 +55,9 @@ public:
 	virtual void notifyRollOut();
 	virtual void notifyRollOver();
 
+	int GetMovieLevel() const;
+	const AsciiString &GetMovieName() const;
+
 private:
 	ArmyMemberIconObserverList m_observers; // +0x08
 	Impl *m_impl;                           // +0x18
@@ -62,6 +65,8 @@ private:
 
 class ArmyMemberIconMovieClip::Impl
 {
+	friend class ArmyMemberIconMovieClip;
+
 public:
 	Impl(ArmyMemberIconMovieClip *owner, AptMovieClipFrame *frame, const AsciiString &type);
 	~Impl();

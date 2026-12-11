@@ -7,6 +7,7 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
+#include "Common/INIException.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/AutoAbilityBehaviorModuleData.h"
 #include "GameClient/CommandButton.h"
@@ -24,6 +25,21 @@ AutoAbilityQueryEntry::AutoAbilityQueryEntry()
 // FUNCTION: BFME2 0x0045A218 size=7 name=?Get_Name@RingRenderObjClass@@UBEPBDXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0045A21F size=7 name=?get@Rva0045A21FLeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0045A22E size=99 name=?Rva0045A22E_ParseQuery@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void INI::Rva0045A22E_ParseQuery(INI *ini, void *instance, void *store, const void *userData)
+{
+	AutoAbilityQueryEntry *query = static_cast<AutoAbilityQueryEntry *>(store);
+	for (int i = 0; i < 6; ++i, ++query)
+	{
+		if (query->m_relationship < 0)
+		{
+			INI::parseInt(ini, instance, &query->m_relationship, userData);
+			iniParseObjectFilter(ini, instance, &query->m_filter, userData);
+			return;
+		}
+	}
+	throw INIException(1, "iniParseQuery: Too many queries, can only have %d.", 6);
+}
+
 // FUNCTION: BFME2 0x0045A291 size=86 name=?xfer@AutoAbilityBehavior@@MAEXPAVXfer@@@Z evidence=N:ledger
 void AutoAbilityBehavior::xfer(Xfer *xfer)
 {
@@ -95,8 +111,18 @@ NameKeyType AutoAbilityBehavior::getModuleNameKey() const
 
 
 // FUNCTION: BFME2 0x0045A413 size=14 name=?rva0045A413@AutoAbilityBehavior@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AutoAbilityBehavior::rva0045A413()
+{
+	m_unk0x20 = "";
+}
 
 // FUNCTION: BFME2 0x0045A421 size=38 name=?rva0045A421@AutoAbilityBehavior@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AutoAbilityBehavior::rva0045A421(const CommandButton *button)
+{
+	Object *obj = getObject();
+	m_unk0x20 = button->getName();
+	setWakeFrame(obj, static_cast<UpdateSleepTime>(1));
+}
 
 // FUNCTION: BFME2 0x0045A447 size=180 name=?rva0045A447@AutoAbilityBehavior@@QAEPAVObject@@PAUBfmeWideResult@@PBVCommandButton@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 
@@ -111,8 +137,30 @@ int AutoAbilityBehavior::isAutoAbilityCommand(const CommandButton *button)
 }
 
 // FUNCTION: BFME2 0x0045A6FE size=74 name=?rva0045A6FE@AutoAbilityBehavior@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AutoAbilityBehavior::rva0045A6FE(const CommandButton *button)
+{
+	if (button && button->m_autoAbility && button->getName().compare(m_unk0x20) != 0)
+	{
+		rva0045A421(button);
+	}
+	else
+	{
+		rva0045A413();
+		setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+	}
+}
 
 // FUNCTION: BFME2 0x0045A748 size=71 name=?rva0045A748@AutoAbilityBehavior@@QAEXPAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AutoAbilityBehavior::rva0045A748(const CommandButton *button, Bool flag)
+{
+	if (!button || button->getName().compare(m_unk0x20) != 0 || flag)
+		rva0045A421(button);
+	else
+	{
+		rva0045A413();
+		setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+	}
+}
 
 // FUNCTION: BFME2 0x0045A78F size=307 name=??0AutoAbilityBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 
