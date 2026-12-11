@@ -17,6 +17,13 @@
 #include "GameLogic/ObjectCreationList.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/Module/SlaveWatcherBehavior.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/Module/SlavedUpdateInterface.h"
+#include "Common/BuildAssistant.h"
+#include "Common/ThingFactory.h"
+#include "Common/Upgrade.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/Drawable.h"
 // FUNCTION: BFME2 0x004B3F90 size=36 name=??1ObjectCreationUpgrade@@MAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 ObjectCreationUpgrade::~ObjectCreationUpgrade()
 {
@@ -173,6 +180,61 @@ void ObjectCreationUpgrade::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004B42DB size=753 name=?update@ObjectCreationUpgrade@@MAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+UpdateSleepTime ObjectCreationUpgrade::update()
+{
+	if (m_createPending && TheGameLogic->getFrame() > m_createFrame)
+	{
+		const ObjectCreationUpgradeModuleData *data = getObjectCreationUpgradeModuleData();
+		if (data && !data->m_thingToSpawn.isEmpty())
+		{
+			const ThingTemplate *thing = TheThingFactory->findTemplate(data->m_thingToSpawn);
+			if (data->m_useBuildingProduction)
+			{
+				ProductionUpdateInterface *production = getObject()->getProductionUpdateInterface(false);
+				if (production && !production->queueCreateUnit(thing, -1, production->requestUniqueUnitID(), -1, false, AsciiString::TheEmptyString, true))
+					return UPDATE_SLEEP_NONE;
+			}
+			else
+			{
+				Coord3D position = *getObject()->getPosition();
+				Vector3 offset(data->m_offset.x, data->m_offset.y, data->m_offset.z);
+				Vector3 transformed;
+				getObject()->getTransformMatrix()->mulVector3(offset, transformed);
+				Coord3D spawnPosition(transformed.X, transformed.Y, transformed.Z);
+				position = spawnPosition;
+				Object *created = TheBuildAssistant->buildObjectNow(getObject(), thing, &position,
+					getObject()->getOrientation() + data->m_angle, getObject()->getControllingPlayer());
+				if (!created)
+					return UPDATE_SLEEP_FOREVER;
+				if (created->getDrawable())
+					created->getDrawable()->fadeIn((UnsignedInt)(data->m_fadeInTime * BfmeClientFramesPerMillisecond));
+				Real orientation = data->m_angle;
+				orientation += getObject()->getOrientation();
+				created->m_firingArcOrientation = orientation;
+				created->setPosition(&position);
+				static NameKeyType TheSlaveWatcherBehaviorNameKey = TheNameKeyGenerator->nameToKey("SlaveWatcherBehavior");
+				UpdateModule *watcherModule = getObject()->findUpdateModule(TheSlaveWatcherBehaviorNameKey);
+				SlaveWatcherBehavior *watcher = static_cast<SlaveWatcherBehavior *>(watcherModule);
+				if (watcher)
+					watcher->setSlave(created->getID());
+				for (BehaviorModule **module = created->getBehaviorModules(); *module; ++module)
+				{
+					SlavedUpdateInterface *slaved = (*module)->getSlavedUpdateInterface();
+					if (slaved && getObject())
+						slaved->onEnslave(getObject());
+				}
+			}
+		}
+		const UpgradeTemplate *grant = TheUpgradeCenter->findUpgrade(data->m_grantUpgrade);
+		if (grant)
+			getObject()->giveUpgrade(grant);
+		const UpgradeTemplate *remove = TheUpgradeCenter->findUpgrade(data->m_removeUpgrade);
+		if (remove)
+			getObject()->removeUpgrade(remove);
+		return UPDATE_SLEEP_FOREVER;
+	}
+	return UPDATE_SLEEP_NONE;
+}
 
 // FUNCTION: BFME2 0x004B463C size=189 name=?rva004B463C@ObjectCreationUpgrade@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::upgradeRemovalImplementation()
