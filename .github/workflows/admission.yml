@@ -6,7 +6,7 @@ name: BFME II admission
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, labeled]
   # The landing workflow asks for a new admission before re-measuring a fork pull request on a newer main.
   repository_dispatch:
     types: [bfme-admit-request]
@@ -21,7 +21,12 @@ permissions: {}
 
 jobs:
   admit:
-    if: github.repository == 'Open-BFME/BFME2-Rebuild'
+    if: >-
+      github.repository == 'Open-BFME/BFME2-Rebuild' &&
+      (github.event_name != 'pull_request_target' || github.event.action != 'labeled' ||
+       (github.event.label.name == 'trusted-batch' && vars.BFME_TRUSTED_BATCH_LANE == 'yes' &&
+        github.event.pull_request.head.repo.id == 1464323350 &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # One retry at a time (schedule, by hand, or after a push via admission-push.yml). A newer retry waits and replaces any older waiting one; a running
@@ -43,6 +48,7 @@ jobs:
       BFME_ADMISSION_DAILY_TOTAL: ${{ vars.BFME_ADMISSION_DAILY_TOTAL }}
       BFME_ADMISSION_DAILY_PER_AUTHOR: ${{ vars.BFME_ADMISSION_DAILY_PER_AUTHOR }}
       BFME_AUTO_HEADERS: ${{ vars.BFME_AUTO_HEADERS }}
+      BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
       BFME_ADMISSION_WIDE_DAILY_TOTAL: ${{ vars.BFME_ADMISSION_WIDE_DAILY_TOTAL }}
       BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR: ${{ vars.BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR }}
       BFME_ADMISSION_RETRY_MAX_DISPATCHES: ${{ vars.BFME_ADMISSION_RETRY_MAX_DISPATCHES }}
