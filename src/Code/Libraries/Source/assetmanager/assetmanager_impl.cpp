@@ -1,4 +1,4 @@
-// cl: /O2
+// cl: /O2 /G6
 // platformsdk
 #include "Apt/EAStringC.h"
 #include "assetmanager/AssetManagerImpl.h"
