@@ -32,8 +32,14 @@
 #include "GameLogic/Object.h"
 #include "Common/KindOf.h"
 #include "Common/AsciiString.h"
+#include "Common/RGBAColorInt.h"
+#include "Common/Color.h"
 #include "Common/Xfer.h"
 #include "WWMath/wwmath.h"
+#include "Lib/trig.h"
+#include "GameClient/Display.h"
+#include "GameClient/View.h"
+#include "GameClient/Image.h"
 #include <string.h>
 #include "GameClient/DrawableLocoInfo.h"
 #include "GameLogic/Object/Locomotor.h"
@@ -285,13 +291,108 @@ void Drawable::calcPhysicsXformTreads(const Locomotor *locomotor, PhysicsXformIn
 
 // FUNCTION: BFME2 0x00270BA8 size=49 name=?rva00270BA8@Rva00270BA8@@QAEPAVRva00270025@@XZ evidence=?:placeholder tier=A
 
+extern Real SECONDS_PER_CLIENTFRAME_REAL;	// GameCommon.cpp
+
+// The rank marks drawVeterancy draws, loaded by name with the other static images: the
+// good side's "Good_Vet" and "Good_Vet_Dot", the evil side's "Evil_Vet" and "Evil_Vet_Dot".
+static const Image *s_goodVeterancyImages[2];
+static const Image *s_evilVeterancyImages[2];
+
+// The health bar's colour bands, one colour per row of the bar: the four-row bar fades from red
+// through amber to green, the three-row bar likewise with its own colours.
+static const RGBAColorInt s_healthBandRed[4] = { { 223, 3, 32, 255 }, { 255, 183, 108, 255 }, { 255, 42, 25, 255 }, { 209, 1, 13, 255 } };
+static const RGBAColorInt s_healthBandAmber[4] = { { 208, 144, 0, 255 }, { 255, 255, 197, 255 }, { 255, 178, 0, 255 }, { 189, 111, 0, 255 } };
+static const RGBAColorInt s_healthBandGreen[4] = { { 11, 128, 8, 255 }, { 255, 255, 128, 255 }, { 77, 180, 3, 255 }, { 4, 93, 3, 255 } };
+static const RGBAColorInt s_smallHealthBandRed[3] = { { 255, 19, 78, 255 }, { 255, 131, 108, 255 }, { 204, 0, 1, 255 } };
+static const RGBAColorInt s_smallHealthBandAmber[3] = { { 230, 162, 0, 255 }, { 255, 255, 176, 255 }, { 176, 97, 0, 255 } };
+static const RGBAColorInt s_smallHealthBandGreen[3] = { { 12, 156, 36, 255 }, { 221, 245, 142, 255 }, { 5, 113, 22, 255 } };
+
 // FUNCTION: BFME2 0x00270BD9 size=205 name=?rva00270BD9Blend@@YAHABURGBAColorInt@@0M@Z evidence=?:placeholder tier=A
+static Int rva00270BD9Blend(const RGBAColorInt &from, const RGBAColorInt &to, Real t)
+{
+	Real inv = 1.0f - t;
+	Real fromAlpha = from.alpha;
+	Real toAlpha = to.alpha;
+	UnsignedByte alpha = (UnsignedByte)(fromAlpha * inv + toAlpha * t);
+	Real fromRed = from.red;
+	Real toRed = to.red;
+	UnsignedByte red = (UnsignedByte)(fromRed * inv + toRed * t);
+	Real fromGreen = from.green;
+	Real toGreen = to.green;
+	UnsignedByte green = (UnsignedByte)(fromGreen * inv + toGreen * t);
+	Real fromBlue = from.blue;
+	Real toBlue = to.blue;
+	UnsignedByte blue = (UnsignedByte)(fromBlue * inv + toBlue * t);
+	return GameMakeColor(red, green, blue, alpha);
+}
 
 // FUNCTION: BFME2 0x00270CA6 size=62 name=?bfmeColorLookup00411220@@YAXMPAH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00270CE4 size=356 name=?rva00270CE4ColorBands@@YAXMPAH@Z evidence=?:placeholder tier=A
+void rva00270CE4ColorBands(Real value, Int *colors)
+{
+	Int i;
+	if (value >= 0.8f)
+	{
+		for (i = 0; i < 4; ++i)
+			colors[i] = GameMakeColor(s_healthBandGreen[i].red, s_healthBandGreen[i].green, s_healthBandGreen[i].blue, s_healthBandGreen[i].alpha);
+	}
+	else if (value >= 0.6f)
+	{
+		Real t = (value - 0.6f) * 5.0f;
+		for (i = 0; i < 4; ++i)
+			colors[i] = rva00270BD9Blend(s_healthBandAmber[i], s_healthBandGreen[i], t);
+	}
+	else if (value >= 0.4f)
+	{
+		for (i = 0; i < 4; ++i)
+			colors[i] = GameMakeColor(s_healthBandAmber[i].red, s_healthBandAmber[i].green, s_healthBandAmber[i].blue, s_healthBandAmber[i].alpha);
+	}
+	else if (value >= 0.2f)
+	{
+		Real t = (value - 0.2f) * 5.0f;
+		for (i = 0; i < 4; ++i)
+			colors[i] = rva00270BD9Blend(s_healthBandRed[i], s_healthBandAmber[i], t);
+	}
+	else
+	{
+		for (i = 0; i < 4; ++i)
+			colors[i] = GameMakeColor(s_healthBandRed[i].red, s_healthBandRed[i].green, s_healthBandRed[i].blue, s_healthBandRed[i].alpha);
+	}
+}
 
 // FUNCTION: BFME2 0x00270E48 size=356 name=?rva00270E48ColorBands@@YAXMPAH@Z evidence=?:placeholder tier=A
+void rva00270E48ColorBands(Real value, Int *colors)
+{
+	Int i;
+	if (value >= 0.8f)
+	{
+		for (i = 0; i < 3; ++i)
+			colors[i] = GameMakeColor(s_smallHealthBandGreen[i].red, s_smallHealthBandGreen[i].green, s_smallHealthBandGreen[i].blue, s_smallHealthBandGreen[i].alpha);
+	}
+	else if (value >= 0.6f)
+	{
+		Real t = (value - 0.6f) * 5.0f;
+		for (i = 0; i < 3; ++i)
+			colors[i] = rva00270BD9Blend(s_smallHealthBandAmber[i], s_smallHealthBandGreen[i], t);
+	}
+	else if (value >= 0.4f)
+	{
+		for (i = 0; i < 3; ++i)
+			colors[i] = GameMakeColor(s_smallHealthBandAmber[i].red, s_smallHealthBandAmber[i].green, s_smallHealthBandAmber[i].blue, s_smallHealthBandAmber[i].alpha);
+	}
+	else if (value >= 0.2f)
+	{
+		Real t = (value - 0.2f) * 5.0f;
+		for (i = 0; i < 3; ++i)
+			colors[i] = rva00270BD9Blend(s_smallHealthBandRed[i], s_smallHealthBandAmber[i], t);
+	}
+	else
+	{
+		for (i = 0; i < 3; ++i)
+			colors[i] = GameMakeColor(s_smallHealthBandRed[i].red, s_smallHealthBandRed[i].green, s_smallHealthBandRed[i].blue, s_smallHealthBandRed[i].alpha);
+	}
+}
 
 // FUNCTION: BFME2 0x00270FAC size=66 name=?rva00270FAC@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
 void Drawable::rva00270FAC(Bool on)
@@ -1304,6 +1405,40 @@ void Drawable::rva00272DBB(Object *obj)
 }
 
 // FUNCTION: BFME2 0x00272DEE size=456 name=?rva00272DEE@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::rva00272DEE()
+{
+	Object *parent = m_object ? m_object->rva002931F5(false) : NULL;
+	if (parent && m_object != parent)
+	{
+		Drawable *parentDrawable = parent->getDrawable();
+		if (!parentDrawable)
+			return;
+		m_unk0xB4[0] = parentDrawable->m_unk0xB4[0];
+		Bool wasHidden = m_unk0x43D[1];
+		m_unk0x43D[1] = parentDrawable->m_unk0x43D[1];
+		m_unk0x164 = parentDrawable->m_unk0x164;
+		if (wasHidden != m_unk0x43D[1])
+			rva00271547();
+	}
+	else if (m_unk0xB4[1] != m_unk0xB4[2])
+	{
+		Real pulse = m_unk0xB4[4] + m_unk0xC8 * Sin(m_unk0xCC);
+		Real frames = BfmeClientFramesPerSecond * m_unk0xB4[3];
+		Real blend = (frames - m_unk0xD4) / frames;
+		if (m_unk0xD4 > 0)
+			--m_unk0xD4;
+		m_unk0xB4[0] = (1.0f - blend) * m_unk0xD0 + blend * pulse;
+		m_unk0xCC += SECONDS_PER_CLIENTFRAME_REAL / m_unk0xB4[3] * WWMATH_PI;
+	}
+	else if ((m_unk0xB4[1] == m_unk0xB4[2]) == 1.0f && m_unk0xB4[0] < 1.0f)
+	{
+		Real frames = BfmeClientFramesPerSecond * m_unk0xB4[3];
+		Real blend = (frames - m_unk0xD4) / frames;
+		if (m_unk0xD4 > 0)
+			--m_unk0xD4;
+		m_unk0xB4[0] = (1.0f - blend) * m_unk0xD0 + blend;
+	}
+}
 
 // FUNCTION: BFME2 0x00272FB6 size=1682 name=?rva00272FB6@Drawable@@IAEXPBVLocomotor@@AAUPhysicsXformInfo@1@@Z evidence=?:placeholder tier=A
 
@@ -1738,6 +1873,25 @@ const Coord3D *Drawable::getPosition() const
 }
 
 // FUNCTION: BFME2 0x00276470 size=202 name=?rva00276470@Rva00276470Drawable@@QBEPBVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+const Coord3D *Drawable::rva00276470() const
+{
+	Drawable *self = const_cast<Drawable *>(this);
+	if (m_object == NULL)
+		return &m_cachedPos;
+	if (m_unk0x43D[7] == 0)
+		self->updateInterpolationHistory(0);
+
+	Real t = TheGameEngine->m_clientFrameRatio;
+	const Coord3D &from = m_interpolation.m_position[1];
+	const Coord3D &to = m_interpolation.m_position[2];
+	if (from.x == to.x)
+		self->m_unk0x238.x = from.x;
+	else
+		self->m_unk0x238.x = (1.0f - t) * from.x + t * to.x;
+	self->m_unk0x238.y = (1.0f - t) * from.y + t * to.y;
+	self->m_unk0x238.z = (1.0f - t) * from.z + t * to.z;
+	return &m_unk0x238;
+}
 
 // FUNCTION: BFME2 0x0027653A size=53 name=?rva0027653A@Rva0027653A@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 UnicodeString Drawable::getCaptionText()
@@ -1819,6 +1973,22 @@ void Drawable::friend_clearSelected()
 // FUNCTION: BFME2 0x0027756D size=92 name=?rva0027756D@Drawable@@QAE?AVRva002390CB@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002775C9 size=160 name=?rva002775C9@Drawable@@QAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Drawable::rva002775C9(Coord3D *pos)
+{
+	Object *obj = getObject();
+	if (getTemplate()->isKindOf0x115() && obj && obj->getContain() && obj->getContain()->getHordeContainInterface()
+		&& obj->getContain()->getHordeContainInterface()->rva0046DF9A(pos))
+		return;
+
+	*pos = *rva00276470();
+	Real height = 10.0f;
+	const ThingTemplate *tmpl = getTemplate();
+	if (tmpl)
+		height = tmpl->m_healthBoxHeightOffset;
+	pos->z += height;
+	if (obj)
+		pos->z += obj->getGeometryInfo()->getHealthBoxMaxHeightAbovePosition();
+}
 
 // FUNCTION: BFME2 0x00277669 size=632 name=?rva00277669@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -1829,6 +1999,58 @@ void Drawable::friend_clearSelected()
 // FUNCTION: BFME2 0x00277C42 size=370 name=?rva00277C42@Rva00277C42Host@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00277DB4 size=688 name=?drawVeterancy@Drawable@@QAEX_NH@Z evidence=N:ledger tier=A
+void Drawable::drawVeterancy(Bool evil, Int level)
+{
+	if (level <= 0)
+		return;
+	Real scaleX = TheDisplay->getWidth() / 1024.0f;
+	scaleX *= 0.5f;
+	Real scaleY = TheDisplay->getHeight() / 768.0f;
+	scaleY *= 0.5f;
+	Real zoom = 1.0f / TheTacticalView->getZoom();
+	scaleX *= zoom;
+	scaleY *= zoom;
+	Real spacingY = scaleY * 2.0f;
+	Real spacingX = scaleX * 2.0f;
+	Coord3D pos;
+	ICoord2D screen;
+	rva002775C9(&pos);
+	if (TheTacticalView->worldToScreenTriReturn(&pos, &screen) != 0)
+		return;
+	Coord2D anchor;
+	anchor.x = screen.x;
+	anchor.y = screen.y;
+	anchor.y -= 7.0f;
+	const Image **images = evil ? s_evilVeterancyImages : s_goodVeterancyImages;
+	Int numMarks = level / 5;
+	Int numDots = level % 5;
+	Real dotHeight = images[1]->getImageHeight() * scaleY;
+	anchor.y -= dotHeight;
+	if (numDots > 0)
+	{
+		Real dotWidth = images[1]->getImageWidth() * scaleX;
+		Real width = numDots * dotWidth + (numDots - 1) * spacingX;
+		Real x = anchor.x - width * 0.5f;
+		do
+		{
+			TheDisplay->drawImage(images[1], x, anchor.y, x + dotWidth, anchor.y + dotHeight);
+			x += dotWidth + spacingX;
+		} while (--numDots > 0);
+	}
+	if (numMarks > 0)
+	{
+		Real markHeight = images[0]->getImageHeight() * scaleY;
+		anchor.y -= markHeight + spacingY;
+		Real markWidth = images[0]->getImageWidth() * scaleX;
+		Real width = numMarks * markWidth + (numMarks - 1) * spacingX;
+		Real x = anchor.x - width * 0.5f;
+		do
+		{
+			TheDisplay->drawImage(images[0], x, anchor.y, x + markWidth, anchor.y + markHeight);
+			x += markWidth + spacingX;
+		} while (--numMarks > 0);
+	}
+}
 
 // FUNCTION: BFME2 0x00278064 size=300 name=?setCaptionText@Drawable@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=A
 
@@ -2015,4 +2237,24 @@ void Drawable::setCustomSoundAmbientInfo(const OpaqueRefElement4 &customAmbientI
 // FUNCTION: BFME2 0x0027BED0 size=647 name=?rva0027BED0@BfmeDrawableDrawTransform@@QAEXPAVMatrix3D@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027C157 size=155 name=?draw@Drawable@@QAEXPAVView@@@Z evidence=N:ledger tier=A
+void Drawable::draw(View *view)
+{
+	if ((m_tintStatus & 8) == 0)
+	{
+		if (getObject() && getObject()->isEffectivelyDead())
+			m_secondMaterialPassOpacity = 0.0f;
+		else if (m_secondMaterialPassOpacity > 0.001f)
+			m_secondMaterialPassOpacity *= 0.8f;
+		else
+			m_secondMaterialPassOpacity = 0.0f;
+	}
+
+	if (m_unk0x43D[0] || m_unk0x43D[1] || m_unk0x43D[3])
+		return;
+
+	Matrix3D transformMtx;
+	rva0027BED0(&transformMtx);
+	for (DrawModule **dm = drawModuleList(); *dm; ++dm)
+		(*dm)->doDrawModule(&transformMtx);
+}
 
