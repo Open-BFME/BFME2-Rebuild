@@ -19,3 +19,6 @@ Real WWMath::Lerp(Real a, Real b, Real factor)
 // FUNCTION: BFME2 0x000852F7 size=32 name=?Find_X_At_Z@Vector3@@SAMMABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00085317 size=35 name=?Find_Y_At_Z@Vector3@@SAMMABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0008533A size=202 name=?Rotate_Y@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "WWMath/Matrix3D.h"
+// Retain the shared inline's out-of-line copy in this unit.
+static void (Matrix3D::*const RotateYEntry)(float) = &Matrix3D::Rotate_Y;

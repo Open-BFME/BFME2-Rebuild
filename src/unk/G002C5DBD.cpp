@@ -9,6 +9,15 @@
 
 int getAITargetTypeFromName(const char *name);
 
+static const char *const targetTypeNames[] = {
+	"ENEMY_STRUCTURE",
+	"DEFENSIVE",
+	"OPPORTUNITY",
+	"EXPANSION",
+	"TARGETLESS",
+	0
+};
+
 // FUNCTION: BFME2 0x002C5DBD size=19 name=?Rva002C5DBD@@YAHPBDPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva002C5DBD(const char *text, const AsciiString *name)
 {
@@ -16,6 +25,22 @@ int Rva002C5DBD(const char *text, const AsciiString *name)
 }
 
 // FUNCTION: BFME2 0x002C5DD0 size=112 name=?getAITargetTypeFromName@@YAHPBD@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int getAITargetTypeFromName(const char *name)
+{
+	int type = -1;
+	if (name) {
+		for (int i = 0; i < 5; ++i) {
+			if (AsciiString(targetTypeNames[i]).compare(name) == 0) {
+				type = i;
+				break;
+			}
+		}
+	}
+	if (type == -1) {
+		throw INIException(2, "invalid AITARGET\n");
+	}
+	return type;
+}
 
 // FUNCTION: BFME2 0x002C5E40 size=79 name=?Rva002C5E40_ParseAITarget@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void INI::Rva002C5E40_ParseAITarget(INI *ini, void *instance, void *store, const void *userData)
