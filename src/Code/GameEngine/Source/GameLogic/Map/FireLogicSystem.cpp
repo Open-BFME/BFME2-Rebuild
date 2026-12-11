@@ -108,6 +108,45 @@ int Rva00285B60Get()
 // FUNCTION: BFME2 0x00285D34 size=145 name=?rva00285D34@Rva00285D34@@QAEHHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00285DC5 size=382 name=?rva00285DC5@FireLogicSystem@@QAEXHHHHHHH_N@Z evidence=?:placeholder tier=A
+void FireLogicSystem::rva00285DC5(Int left, Int right, Int y, Int fuel, Int field12, Int burnLimit, Int field8, Bool onlyBurning)
+{
+	if (y < 0 || y >= m_numCols)
+		return;
+	if (left >= m_numRows || right < 0)
+		return;
+	if (left < 0)
+		left = 0;
+	if (right >= m_numRows)
+		right = m_numRows - 1;
+	if (field12 > 0xFFF)
+		field12 = 0xFFF;
+	if (burnLimit > 0x3FF)
+		burnLimit = 0x3FF;
+	if (field8 < 0)
+		field8 = 0;
+	for (; left <= right; ++left)
+	{
+		if (TheTerrainLogic->isUnderwater((left + 0.5) * 10.0, (y + 0.5) * 10.0, 0, 0, 0))
+			continue;
+		FireCell &cell = m_cells[left][y];
+		if (onlyBurning && cell.m_unk6 < 1)
+			continue;
+		Int newFuel = cell.m_fuel + fuel;
+		if (newFuel < 0)
+			cell.m_fuel = 0;
+		else if (newFuel > 0xFFFF)
+			cell.m_fuel = 0xFFFF;
+		else
+			cell.m_fuel = (UnsignedShort)newFuel;
+		if (cell.m_field12 < (UnsignedInt)field12)
+			cell.m_field12 = field12;
+		if (cell.m_burnLimit < (UnsignedInt)burnLimit)
+			cell.m_burnLimit = burnLimit;
+		if (cell.m_field8 > (UnsignedInt)field8)
+			cell.m_field8 = field8;
+		cell.m_unk0 = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x00285F43 size=102 name=?ChangeCellToObjectFlammability@FireLogicSystem@@QAEXHHPBVThingTemplate@@@Z evidence=N:ledger tier=A
 void FireLogicSystem::ChangeCellToObjectFlammability(Int x, Int y, const ThingTemplate *tmpl)
@@ -337,6 +376,14 @@ void FireLogicSystem::ChangeBurnRateInArea(const Coord3D *pos, Real radius, cons
 }
 
 // FUNCTION: BFME2 0x00287519 size=57 name=?rva00287519@Rva00287519Host@@QAEXH@Z evidence=?:placeholder tier=A
+void FireLogicSystem::rva00287519(Int burnRate)
+{
+	for (Int x = 0; x < m_numRows; ++x)
+	{
+		for (Int y = 0; y < m_numCols; ++y)
+			ChangeBurnRate(x, x, y, burnRate, false);
+	}
+}
 
 // FUNCTION: BFME2 0x00287552 size=1496 name=?rva00287552@FireLogicSystem@@QAEXPAURva00287C21Other@@H@Z evidence=?:placeholder tier=A
 

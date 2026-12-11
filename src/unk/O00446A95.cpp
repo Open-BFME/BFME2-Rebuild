@@ -8,6 +8,9 @@
 // FUNCTION: BFME2 0x00446A67 size=10 name=?Rva00446A67Set@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00446A71 size=6 name=?Rva00446A71Get@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00446A77 size=30 name=?Rva00446A77Enable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "Common/NameKeyGenerator.h"
+#include "GameClient/GameWindowManager.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GadgetComboBox.h"
 #include "GameNetwork/GameInfo.h"
@@ -81,7 +84,43 @@ void EnableAcceptControls(bool enabled, GameInfo *myGame, GameWindow *comboPlaye
 
 // FUNCTION: BFME2 0x00446D5A size=367 name=?ShowUnderlyingGUIElements@@YAX_NPBD1PAPBD2@Z evidence=N:ledger tier=B hypothesis:K
 
+void ShowUnderlyingGUIElements(Bool show, const char *layoutFilename, const char *parentName,
+	const char **gadgetsToHide, const char **perPlayerGadgetsToHide)
+{
+	AsciiString parentNameStr;
+	parentNameStr.format("%s:%s", layoutFilename, parentName);
+	NameKeyType parentID = TheNameKeyGenerator->nameToKey(parentNameStr);
+	GameWindow *parent = TheWindowManager->winGetWindowFromId(0, parentID);
+	if (!parent)
+		return;
+	GameWindow *win;
+	Int player;
+	const char **text;
+	text = gadgetsToHide;
+	while (*text)
+	{
+		AsciiString gadgetName;
+		gadgetName.format("%s:%s", layoutFilename, *text);
+		win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey(gadgetName));
+		if (win)
+			win->winHide(!show);
+		++text;
+	}
+	text = perPlayerGadgetsToHide;
+	while (*text)
+	{
+		for (player = 0; player < MAX_SLOTS; ++player)
+		{
+			AsciiString gadgetName;
+			gadgetName.format("%s:%s%d", layoutFilename, *text, player);
+			win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey(gadgetName));
+			if (win)
+				win->winHide(!show);
+		}
+		++text;
+	}
+}
+
 // FUNCTION: BFME2 0x00446EC9 size=614 name=?PopulateColorComboBox@@YAXHQAPAVGameWindow@@PAVGameInfo@@_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0044712F size=920 name=?UpdateSlotList@@YAXPAVGameInfo@@QAPAVGameWindow@@1111PAV2@1@Z evidence=N:ledger tier=B hypothesis:K
-

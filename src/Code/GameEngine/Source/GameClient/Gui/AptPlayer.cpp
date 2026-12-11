@@ -676,3 +676,9 @@ void AptPlayer::update()
 
 
 // FUNCTION: BFME2 0x00225375 size=77 name=?rva00225375@BfmeAptWindowManager@@QAEXABVAsciiString@@0_N@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+void AptPlayer::rva00225375(const AsciiString &name, const AsciiString &text, bool visible)
+{
+	UnicodeString translated;
+	translated.translate(text);
+	bfmeSetText(name, translated, visible);
+}

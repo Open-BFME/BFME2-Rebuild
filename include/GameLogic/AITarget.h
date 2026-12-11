@@ -19,6 +19,7 @@ class Object;
 class AITarget
 {
 public:
+	int getNumberOfRunningAI();
 	void setNumberOfRunningAI(int count);
 	void rva002C5843(bool value);
 	void setTarget(Object *target, float radius);

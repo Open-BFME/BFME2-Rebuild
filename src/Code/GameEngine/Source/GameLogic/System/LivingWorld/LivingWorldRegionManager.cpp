@@ -560,6 +560,19 @@ bool LivingWorldRegionManager::rva0020F27E(int regionID, Coord2D *out)
 
 
 // FUNCTION: BFME2 0x0020F2A2 size=79 name=?GetRegionUiPopupPoint@LivingWorldRegionManager@@QAE_NHPAX@Z evidence=N:ledger tier=A
+bool LivingWorldRegionManager::GetRegionUiPopupPoint(int regionID, void *out)
+{
+	Coord2D *point = static_cast<Coord2D *>(out);
+	LivingWorldRegion *region = rva0020EAF6(regionID);
+	if (!region)
+		return false;
+	if (region->hasUiPopupPoint())
+	{
+		*point = region->rva0020E493();
+		return true;
+	}
+	return rva0020F27E(regionID, point);
+}
 
 // FUNCTION: BFME2 0x0020F2F1 size=24 name=?rva0020F2F1@@YGXPAXH@Z evidence=?:placeholder tier=A
 void LivingWorldRegionManager::rva0020F2F1(LivingWorldRegion *region, LivingWorldPlayer *player)

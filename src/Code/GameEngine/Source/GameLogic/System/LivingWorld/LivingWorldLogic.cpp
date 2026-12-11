@@ -423,6 +423,13 @@ AptRef<LivingWorldMessage> LivingWorldLogic::peekMessage()
 }
 
 // FUNCTION: BFME2 0x002B3669 size=19 name=?rva002B3669@Rva002BA8F1Logic@@QAE_NXZ evidence=?:placeholder tier=A
+bool LivingWorldLogic::rva002B3669()
+{
+	LivingWorldRegion *region = getBattleRegion();
+	if (!region)
+		return false;
+	return region->getModuleData().m_loseCampaignIfLoseMap;
+}
 
 // FUNCTION: BFME2 0x002B367C size=66 name=??RRva002BBC1CCmp@@QBE_NABVRva004F6093Holder@@0@Z evidence=N:ledger tier=A
 
@@ -431,6 +438,13 @@ AptRef<LivingWorldMessage> LivingWorldLogic::peekMessage()
 // FUNCTION: BFME2 0x002B36F3 size=77 name=?rva002B36F3@Rva002BA8F1Logic@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B3740 size=19 name=?rva002B3740@Rva002BA8F1Logic@@QAE_NXZ evidence=?:placeholder tier=A
+bool LivingWorldLogic::rva002B3740()
+{
+	LivingWorldRegion *region = getBattleRegion();
+	if (region)
+		return region->getModuleData().m_endOfCampaign;
+	return false;
+}
 
 // FUNCTION: BFME2 0x002B3753 size=22 name=?rva002B3753@Rva002B3753@@QAEHXZ evidence=?:placeholder tier=A
 Bool LivingWorldLogic::hasNoPlayers()
