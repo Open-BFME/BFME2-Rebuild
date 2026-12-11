@@ -30,6 +30,7 @@ public:
     bool getFileInfo(const char *, FileInfo *) const;
     bool getFileInfo(const AsciiString &, FileInfo *) const;
     void getFileListInDirectory(const AsciiString &dir, const AsciiString &search, FilenameList &list, bool searchSubdirectories) const;
+	File *rva0002BA86(const char *filename, int access);
 };
 typedef char FileSystemSize[sizeof(FileSystem)==4 ? 1 : -1];
 extern FileSystem *TheFileSystem;
