@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T15:12:19Z revision=2e752ef4fdacee1c274fa940af614f10c8e2329e
+# measured_utc=2026-12-11T16:49:07Z revision=867015df46f8ae7e53061135468ee4574bfdd6fc
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -47,7 +47,7 @@ include/Apt/DogmaAllocator.h	44	rva006DAFE0	return
 include/Apt/DogmaAllocator.h	46	rva006DB090	parameter
 include/Apt/EAStringC.h	152	rva006D5FE0	parameter
 include/Common/AnimationSoundTree.h	37	rva004CA167	parameter
-include/Common/AudioEventRTS.h	68	internalXfer	parameter
+include/Common/AudioEventRTS.h	69	internalXfer	parameter
 include/Common/BfmeTargetCW.h	15	bfmeDoCW	parameter
 include/Common/BitFlags.h	82	test	parameter
 include/Common/BitFlags11.h	53	test	parameter
@@ -125,10 +125,10 @@ include/GameClient/AptComponents.h	23	next	return
 include/GameClient/AptConnectionScreen.h	15	AptConnectionScreen	parameter
 include/GameClient/AptConnectionScreen.h	17	onNegotiationChanged	parameter
 include/GameClient/AptConnectionScreen.h	18	onPairChanged	parameter
-include/GameClient/AptCreateAHero.h	172	rva005B6A31	parameter
-include/GameClient/AptCreateAHero.h	173	rva005B6A40	parameter
-include/GameClient/AptCreateAHero.h	174	rva005B6A4F	parameter
-include/GameClient/AptCreateAHero.h	212	RenderPictureGuard	parameter
+include/GameClient/AptCreateAHero.h	173	rva005B6A31	parameter
+include/GameClient/AptCreateAHero.h	174	rva005B6A40	parameter
+include/GameClient/AptCreateAHero.h	175	rva005B6A4F	parameter
+include/GameClient/AptCreateAHero.h	214	RenderPictureGuard	parameter
 include/GameClient/AptDisconnectScreen.h	23	AptDisconnectScreen	parameter
 include/GameClient/AptDisconnectScreen.h	27	InitGadgets	parameter
 include/GameClient/AptInGameChat.h	19	AptInGameChat	parameter
@@ -251,10 +251,10 @@ include/GameLogic/AIDock.h	42	ableToAdvance	parameter
 include/GameLogic/AIGuardRetaliate.h	63	shouldAttackAggressor	parameter
 include/GameLogic/AIPathfind.h	340	getObstacleID	return
 include/GameLogic/AIPathfind.h	350	AddPortal	parameter
-include/GameLogic/AIPathfind.h	373	GetCellType	parameter
-include/GameLogic/AIPathfind.h	399	IsLinePassableForOptimize	parameter
-include/GameLogic/AIPathfind.h	400	IsHordeMeleeLinePassable	parameter
-include/GameLogic/AIPathfind.h	420	AdjustHordeMeleeDestination	parameter
+include/GameLogic/AIPathfind.h	374	GetCellType	parameter
+include/GameLogic/AIPathfind.h	400	IsLinePassableForOptimize	parameter
+include/GameLogic/AIPathfind.h	401	IsHordeMeleeLinePassable	parameter
+include/GameLogic/AIPathfind.h	421	AdjustHordeMeleeDestination	parameter
 include/GameLogic/AutoResolveArmorEntry.h	16	Rva00427294Parse	parameter
 include/GameLogic/CreateAHeroManager.h	71	GetBling	return
 include/GameLogic/CreateAHeroManager.h	101	GetFactionMaskType	return
@@ -471,7 +471,7 @@ include/GameLogic/WeaponEffects/WeaponEffectNugget.h	48	slot03	parameter
 include/GameLogic/WeaponEffects/WeaponEffectNugget.h	49	slot04	parameter
 include/GameLogic/WeaponEffects/WeaponEffectNugget.h	54	GetAssetList	parameter
 include/GameLogic/WeaponEffects/WeaponOCLNugget.h	30	GetAssetList	parameter
-include/GameLogic/WeaponTemplate.h	111	rva002CAC6E	parameter
+include/GameLogic/WeaponTemplate.h	112	rva002CAC6E	parameter
 include/GameNetwork/Connection.h	46	rva0058BD4F	parameter
 include/GameNetwork/ConnectionManager.h	132	relayCommand	parameter
 include/GameNetwork/ConnectionManager.h	153	processAckCommand	parameter
@@ -503,8 +503,8 @@ include/WW3D2/TexturePacker.h	69	previousPayload	return
 include/WW3D2/TexturePacker.h	89	rva00170AE4	parameter
 include/WW3D2/VertexBufferClass.h	64	Get_Vertex_Array	return
 include/WW3D2/VertexBufferClass.h	77	Get_Vertex_Array	return
-include/WW3D2/WW3D.h	69	Init	parameter
-include/WW3D2/WW3D.h	72	Get_Window	return
+include/WW3D2/WW3D.h	72	Init	parameter
+include/WW3D2/WW3D.h	75	Get_Window	return
 include/WW3D2/dxwrapper.h	138	Init	parameter
 include/WW3D2/dxwrapper.h	262	Create_Additional_Swap_Chain	parameter
 include/WW3D2/dxwrapper.h	271	Set_Vertex_Shader_Constant	parameter

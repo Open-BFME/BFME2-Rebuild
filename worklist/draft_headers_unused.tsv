@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T15:12:19Z revision=2e752ef4fdacee1c274fa940af614f10c8e2329e left_out_duplicates=6
+# measured_utc=2026-12-11T16:49:07Z revision=867015df46f8ae7e53061135468ee4574bfdd6fc left_out_duplicates=6
 header	classes_defined
 include/Draft/AABTreeLinkClass.h	AABTreeLinkClass
 include/Draft/AIAttackApproachTargetState00C12678.h	AIAttackApproachTargetState00C12678
@@ -18,7 +18,6 @@ include/Draft/BaseA.h	BaseA
 include/Draft/BezierProjectileBehaviorData.h	BezierProjectileBehaviorData
 include/Draft/Bfme5RefHolderA.h	Bfme5RefHolderA
 include/Draft/BfmeA1187.h	BfmeA1187
-include/Draft/BfmeB1137.h	BfmeB1137
 include/Draft/BfmeBaseVNH.h	BfmeBaseVNH
 include/Draft/BfmeCacheBZA.h	BfmeCacheBZA
 include/Draft/BfmeCtor001B3A20.h	BfmeCtor001B3A20
