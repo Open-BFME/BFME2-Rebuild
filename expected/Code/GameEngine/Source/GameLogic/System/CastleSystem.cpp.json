@@ -109,7 +109,8 @@
         "??_GPartitionFilterPossibleToAttack@@UAEPAXI@Z",
         "??_GPartitionFilterRelationship@@UAEPAXI@Z",
         "??_GPartitionFilterSameMapStatus@@UAEPAXI@Z",
-        "??_GRva00261513Filter@@UAEPAXI@Z"
+        "??_GRva00261513Filter@@UAEPAXI@Z",
+        "??_GRva00261058@@UAEPAXI@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",

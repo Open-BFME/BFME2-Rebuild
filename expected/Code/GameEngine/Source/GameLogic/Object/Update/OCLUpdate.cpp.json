@@ -141,7 +141,9 @@
         "??1SphericalEmissionVelocityInfo@FXParticleSystem@@UAE@XZ",
         "??1StreakDrawModuleInfo@FXParticleSystem@@UAE@XZ",
         "??1TerrainFireEmissionInfo@FXParticleSystem@@UAE@XZ",
-        "??1WindModuleInfo@FXParticleSystem@@UAE@XZ"
+        "??1WindModuleInfo@FXParticleSystem@@UAE@XZ",
+        "??1OathbreakersFadeAwayBehaviorModuleData@@UAE@XZ",
+        "??1UpgradeModuleData@@UAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

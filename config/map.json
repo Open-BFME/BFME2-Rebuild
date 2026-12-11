@@ -136403,7 +136403,9 @@
       "parent": null,
       "object": "O0006653B",
       "accepted_names": [
-        "?allocate@?$allocator@PAVLivingWorldArmy@@@_STL@@QAEPAPAVLivingWorldArmy@@IPBX@Z"
+        "?allocate@?$allocator@PAVLivingWorldArmy@@@_STL@@QAEPAPAVLivingWorldArmy@@IPBX@Z",
+        "?allocate@?$allocator@VAsciiString@@@_STL@@QAEPAVAsciiString@@IPBX@Z",
+        "?allocate@?$allocator@I@_STL@@QAEPAIIPBX@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -154600,7 +154602,11 @@
       "object": "unknown",
       "accepted_names": [
         "??$fill_n@PAPAVLivingWorldArmy@@IPAV1@@_STL@@YAPAPAVLivingWorldArmy@@PAPAV1@IABQAV1@@Z",
-        "??$fill_n@PAPAVWeaponTemplate@@IPAV1@@_STL@@YAPAPAVWeaponTemplate@@PAPAV1@IABQAV1@@Z"
+        "??$fill_n@PAPAVWeaponTemplate@@IPAV1@@_STL@@YAPAPAVWeaponTemplate@@PAPAV1@IABQAV1@@Z",
+        "??$fill_n@PAPAXIPAX@_STL@@YAPAPAXPAPAXIABQAX@Z",
+        "??$fill_n@PAPBVObjectCreationList@@IPBV1@@_STL@@YAPAPBVObjectCreationList@@PAPBV1@IABQBV1@@Z",
+        "??$fill_n@PAPAVObjectCreationList@@IPAV1@@_STL@@YAPAPAVObjectCreationList@@PAPAV1@IABQAV1@@Z",
+        "??$fill_n@PAPAVEmotionTrackerUpdateEntry@@IPAV1@@_STL@@YAPAPAVEmotionTrackerUpdateEntry@@PAPAV1@IABQAV1@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -156088,7 +156094,8 @@
         "??1PingRequest@@QAE@XZ",
         "??1PingResponse@@QAE@XZ",
         "??1?$vector@PAVUpgradeTemplate@@V?$allocator@PAVUpgradeTemplate@@@_STL@@@_STL@@QAE@XZ",
-        "??1SidesListNotifier@@QAE@XZ"
+        "??1SidesListNotifier@@QAE@XZ",
+        "??1?$vector@W4ObjectID@@V?$allocator@W4ObjectID@@@_STL@@@_STL@@QAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K",
@@ -198187,7 +198194,38 @@
         "?Release_Device_Resources@Impl@TextureAsset@@UAEXXZ",
         "?onCreate@DynamicPortalBehaviour@@UAEXXZ",
         "?loadPostProcess@BuffInstance@@MAEXXZ",
-        "?cleanUpReplayFile@RecorderClass@@QAEXXZ"
+        "?cleanUpReplayFile@RecorderClass@@QAEXXZ",
+        "?notifyProductionBurstFinished@OpenContain@@UAEXXZ",
+        "?vslot25@OpenContain@@UAEXXZ",
+        "?vslot23@OpenContain@@UAEXXZ",
+        "?containSlot60@OpenContain@@UAEXXZ",
+        "?containSlot37@OpenContain@@UAEXXZ",
+        "?containSlot15@OpenContain@@UAEXXZ",
+        "?containSlot62@OpenContain@@UAEXXZ",
+        "?vslot147@AIUpdateInterface@@UAEXXZ",
+        "?vslot144@AIUpdateInterface@@UAEXXZ",
+        "?vslot089@AIUpdateInterface@@UAEXXZ",
+        "?vslot088@AIUpdateInterface@@UAEXXZ",
+        "?loadPostProcess@GameInfo@@MAEXXZ",
+        "?specialPowerSlot22@SpecialPowerUpdateModule@@UAEXXZ",
+        "?onSpecialPowerCreation@SpecialPowerUpdateModule@@UAEXXZ",
+        "?clearWaitingForPath@State@@UAEXXZ",
+        "?vslot61@DrawModule@@UAEXXZ",
+        "?vslot57@DrawModule@@UAEXXZ",
+        "?vslot36@DrawModule@@UAEXXZ",
+        "?vslot34@DrawModule@@UAEXXZ",
+        "?vslot28@DrawModule@@UAEXXZ",
+        "?vslot15@DrawModule@@UAEXXZ",
+        "?releaseShadows@W3DPropDraw@@UAEXXZ",
+        "?reactToGeometryChange@W3DPropDraw@@UAEXXZ",
+        "?notifyConstructionComplete@DozerAIInterface@@UAEXXZ",
+        "?allocateShadows@W3DPropDraw@@UAEXXZ",
+        "?Update_Obj_Space_Bounding_Volumes@RenderObjClass@@UAEXXZ",
+        "?Recalculate_Static_LOD_Factors@RenderObjClass@@UAEXXZ",
+        "?Increment_LOD@RenderObjClass@@UAEXXZ",
+        "?Decrement_LOD@RenderObjClass@@UAEXXZ",
+        "??1DozerDockPointRecord@@QAE@XZ",
+        "??1Coord3D@@QAE@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -218665,7 +218703,12 @@
         "?Set_Animation@RenderObjClass@@UAEXPAVHAnimClass@@MH@Z",
         "?XferData@XferSaveAsText@@MAEXIPAXI@Z",
         "?onBodyDamageStateChange@HordeTransportContainDamage@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z",
-        "?onBodyDamageStateChange@UpgradeModule@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z"
+        "?onBodyDamageStateChange@UpgradeModule@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z",
+        "?onBodyDamageStateChange@OpenContain@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z",
+        "?vslot074@AIUpdateInterface@@UAEXPAX00@Z",
+        "?createDeathDecal@DrawModule@@UAEXHMH@Z",
+        "?Scale@RenderObjClass@@UAEXMMM@Z",
+        "?Control_Bone@RenderObjClass@@UAEXHABVMatrix3D@@_N@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -221185,7 +221228,40 @@
         "?getAssaultTransportAIInterface@AIUpdateInterface@@UAEPAVAssaultTransportAIInterface@@XZ",
         "?slot39@BehaviorModule@@UAEPAV1@XZ",
         "?slot21@BehaviorModule@@UAEPAVDelayedUpgradeUpdateInterface@@XZ",
-        "?getDelayedUpgradeUpdateInterface@BehaviorModule@@UAEPAVDelayedUpgradeUpdateInterface@@XZ"
+        "?getDelayedUpgradeUpdateInterface@BehaviorModule@@UAEPAVDelayedUpgradeUpdateInterface@@XZ",
+        "?getCommandOption@SpecialAbilityUpdate@@UBE?AW4CommandOption@@XZ",
+        "?containSlot75@OpenContain@@UAEHXZ",
+        "?containSlot74@OpenContain@@UAEPAXXZ",
+        "?containSlot56@OpenContain@@UAEPAXXZ",
+        "?friend_getRider@OpenContain@@UBEPBVObject@@XZ",
+        "?containSlot10@OpenContain@@UAEPAVObject@@XZ",
+        "?asTunnelContain@OpenContain@@UAEPAVTunnelContain@@XZ",
+        "?vslot109@AIUpdateInterface@@UAEHXZ",
+        "?vslot098@AIUpdateInterface@@UAEPAV1@XZ",
+        "?vslot097@AIUpdateInterface@@UAEPAVGiantBirdAIUpdate@@XZ",
+        "?getAnimalAIInterface@AIUpdateInterface@@UAEPAVAnimalAIInterface@@XZ",
+        "?specialPowerSlot24@SpecialPowerUpdateModule@@UAEPAXXZ",
+        "?specialPowerSlot23@SpecialPowerUpdateModule@@UAEPAVSpecialPowerModule@@XZ",
+        "?slot5@GameInfo@@UAEPAVGameSpyStagingRoom@@XZ",
+        "?slot21@GameInfo@@UAEHXZ",
+        "?getCommandOption@SpecialPowerUpdateModule@@UBE?AW4CommandOption@@XZ",
+        "?containSlot51@OpenContain@@UBEHXZ",
+        "?getRopeDrawInterface@DrawModule@@UBEPBVRopeDrawInterface@@XZ",
+        "?getRopeDrawInterface@DrawModule@@UAEPAVRopeDrawInterface@@XZ",
+        "?getRenderObject@DrawModule@@UAEPAVRenderObjClass@@XZ",
+        "?getPortraitImage@DrawModule@@UAEPBVImage@@XZ",
+        "?getObjectDrawInterface@DrawModule@@UBEPBVObjectDrawInterface@@XZ",
+        "?getObjectDrawInterface@DrawModule@@UAEPAVObjectDrawInterface@@XZ",
+        "?getLaserDrawInterface@DrawModule@@UBEPBVLaserDrawInterface@@XZ",
+        "?getLaserDrawInterface@DrawModule@@UAEPAVLaserDrawInterface@@XZ",
+        "?getDebrisDrawInterface@DrawModule@@UBEPBVDebrisDrawInterface@@XZ",
+        "?getDebrisDrawInterface@DrawModule@@UAEPAVDebrisDrawInterface@@XZ",
+        "?getButtonImage@DrawModule@@UAEPBVImage@@XZ",
+        "?Get_Sort_Level@RenderObjClass@@UBEHXZ",
+        "?Get_Num_Snap_Points@RenderObjClass@@UAEHXZ",
+        "?Get_Material_Info@RenderObjClass@@UAEPAVMaterialInfoClass@@XZ",
+        "?Get_LOD_Level@RenderObjClass@@UBEHXZ",
+        "?Get_HTree@RenderObjClass@@UBEPBVHTreeClass@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -247269,7 +247345,8 @@
       "object": "O0010EE29",
       "accepted_names": [
         "??1BfmeStringTailRecord156@@QAE@XZ",
-        "??1AudioEventInfoRef@@QAE@XZ"
+        "??1AudioEventInfoRef@@QAE@XZ",
+        "??1OpaqueRefElement4@@QAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -312573,7 +312650,26 @@
         "??0?$_STLP_alloc_proxy@PAU?$_List_node@PAVDrawable@@@_STL@@U12@V?$allocator@U?$_List_node@PAVDrawable@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_List_node@PAVDrawable@@@_STL@@@1@PAU?$_List_node@PAVDrawable@@@1@@Z",
         "??0?$_STLP_alloc_proxy@PAUBfmeE8@@U1@V?$allocator@UBfmeE8@@@_STL@@@_STL@@QAE@ABV?$allocator@UBfmeE8@@@1@PAUBfmeE8@@@Z",
         "??0?$_STLP_alloc_proxy@PAU?$_List_node@PAVObject@@@_STL@@U12@V?$FreelistAllocator@U?$_List_node@PAVObject@@@_STL@@@@@_STL@@QAE@ABV?$FreelistAllocator@U?$_List_node@PAVObject@@@_STL@@@@PAU?$_List_node@PAVObject@@@1@@Z",
-        "??0?$_STLP_alloc_proxy@PAU?$_List_node@PAVObject@@@_STL@@U12@V?$allocator@U?$_List_node@PAVObject@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_List_node@PAVObject@@@_STL@@@1@PAU?$_List_node@PAVObject@@@1@@Z"
+        "??0?$_STLP_alloc_proxy@PAU?$_List_node@PAVObject@@@_STL@@U12@V?$allocator@U?$_List_node@PAVObject@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_List_node@PAVObject@@@_STL@@@1@PAU?$_List_node@PAVObject@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAVAsciiString@@V1@V?$allocator@VAsciiString@@@_STL@@@_STL@@QAE@ABV?$allocator@VAsciiString@@@1@PAVAsciiString@@@Z",
+        "??0?$_STLP_alloc_proxy@PAW4ObjectID@@W41@V?$allocator@W4ObjectID@@@_STL@@@_STL@@QAE@ABV?$allocator@W4ObjectID@@@1@PAW4ObjectID@@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_List_node@W4ObjectID@@@_STL@@U12@V?$allocator@U?$_List_node@W4ObjectID@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_List_node@W4ObjectID@@@_STL@@@1@PAU?$_List_node@W4ObjectID@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_Rb_tree_node@VAsciiString@@@_STL@@U12@V?$allocator@U?$_Rb_tree_node@VAsciiString@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_Rb_tree_node@VAsciiString@@@_STL@@@1@PAU?$_Rb_tree_node@VAsciiString@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_Rb_tree_node@H@_STL@@U12@V?$allocator@U?$_Rb_tree_node@H@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_Rb_tree_node@H@_STL@@@1@PAU?$_Rb_tree_node@H@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_List_node@W4ObjectID@@@_STL@@U12@V?$FreelistAllocator@U?$_List_node@W4ObjectID@@@_STL@@@@@_STL@@QAE@ABV?$FreelistAllocator@U?$_List_node@W4ObjectID@@@_STL@@@@PAU?$_List_node@W4ObjectID@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAW4ScienceType@@W41@V?$allocator@W4ScienceType@@@_STL@@@_STL@@QAE@ABV?$allocator@W4ScienceType@@@1@PAW4ScienceType@@@Z",
+        "??0?$_STLP_alloc_proxy@PAUSubObjectTexturePair@@U1@V?$allocator@USubObjectTexturePair@@@_STL@@@_STL@@QAE@ABV?$allocator@USubObjectTexturePair@@@1@PAUSubObjectTexturePair@@@Z",
+        "??0?$_STLP_alloc_proxy@PAUPrereqUnitRec@ProductionPrerequisite@@U12@V?$allocator@UPrereqUnitRec@ProductionPrerequisite@@@_STL@@@_STL@@QAE@ABV?$allocator@UPrereqUnitRec@ProductionPrerequisite@@@1@PAUPrereqUnitRec@ProductionPrerequisite@@@Z",
+        "??0?$_STLP_alloc_proxy@PAUOpaqueRefElement4@@U1@V?$allocator@UOpaqueRefElement4@@@_STL@@@_STL@@QAE@ABV?$allocator@UOpaqueRefElement4@@@1@PAUOpaqueRefElement4@@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_Rb_tree_node@U?$pair@$$CBVAsciiString@@V1@@_STL@@@_STL@@U12@V?$allocator@U?$_Rb_tree_node@U?$pair@$$CBVAsciiString@@V1@@_STL@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_Rb_tree_node@U?$pair@$$CBVAsciiString@@V1@@_STL@@@_STL@@@1@PAU?$_Rb_tree_node@U?$pair@$$CBVAsciiString@@V1@@_STL@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_Rb_tree_node@U?$pair@$$CBIH@_STL@@@_STL@@U12@V?$allocator@U?$_Rb_tree_node@U?$pair@$$CBIH@_STL@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_Rb_tree_node@U?$pair@$$CBIH@_STL@@@_STL@@@1@PAU?$_Rb_tree_node@U?$pair@$$CBIH@_STL@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_List_node@VQueuedDownload@@@_STL@@U12@V?$allocator@U?$_List_node@VQueuedDownload@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_List_node@VQueuedDownload@@@_STL@@@1@PAU?$_List_node@VQueuedDownload@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_List_node@VAsciiString@@@_STL@@U12@V?$allocator@U?$_List_node@VAsciiString@@@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_List_node@VAsciiString@@@_STL@@@1@PAU?$_List_node@VAsciiString@@@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAU?$_List_node@H@_STL@@U12@V?$allocator@U?$_List_node@H@_STL@@@2@@_STL@@QAE@ABV?$allocator@U?$_List_node@H@_STL@@@1@PAU?$_List_node@H@1@@Z",
+        "??0?$_STLP_alloc_proxy@PAPBVWeaponTemplate@@PBV1@V?$allocator@PBVWeaponTemplate@@@_STL@@@_STL@@QAE@ABV?$allocator@PBVWeaponTemplate@@@1@PAPBVWeaponTemplate@@@Z",
+        "??0?$_STLP_alloc_proxy@PAPBVUpgradeTemplate@@PBV1@V?$allocator@PBVUpgradeTemplate@@@_STL@@@_STL@@QAE@ABV?$allocator@PBVUpgradeTemplate@@@1@PAPBVUpgradeTemplate@@@Z",
+        "??0?$_STLP_alloc_proxy@PAPAVObject@@PAV1@V?$allocator@PAVObject@@@_STL@@@_STL@@QAE@ABV?$allocator@PAVObject@@@1@PAPAVObject@@@Z",
+        "??0?$_STLP_alloc_proxy@PAIIV?$allocator@I@_STL@@@_STL@@QAE@ABV?$allocator@I@1@PAI@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -435193,7 +435289,8 @@
       "object_evidence": "X:closure",
       "accepted_names": [
         "??$__uninitialized_copy@PAW4NameKeyType@@PAW41@@_STL@@YAPAW4NameKeyType@@PAW41@00ABU__false_type@0@@Z",
-        "??$__uninitialized_copy@PAW4ObjectID@@PAW41@@_STL@@YAPAW4ObjectID@@PAW41@00ABU__false_type@0@@Z"
+        "??$__uninitialized_copy@PAW4ObjectID@@PAW41@@_STL@@YAPAW4ObjectID@@PAW41@00ABU__false_type@0@@Z",
+        "??$__uninitialized_copy@PBW4ScienceType@@PAW41@@_STL@@YAPAW4ScienceType@@PBW41@0PAW41@ABU__false_type@0@@Z"
       ],
       "parent": null,
       "object": "retained:O001DCFC9",
@@ -471490,7 +471587,8 @@
       "object": "unknown",
       "accepted_names": [
         "?vslot119@AIUpdateInterface@@UBE?AW4ObjectID@@XZ",
-        "?vslot40@GameSpyInfo@@UAEHXZ"
+        "?vslot40@GameSpyInfo@@UAEHXZ",
+        "?getMinimumRequiredGameLOD@W3DModelDrawModuleData@@UBEHXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -561464,7 +561562,8 @@
         "?getUpdate@UpdateModule@@UAEPAVUpdateModuleInterface@@XZ",
         "?getDamage@DamageModule@@UAEPAVDamageModuleInterface@@XZ",
         "?getSpecialPower@SpecialPowerModule@@UAEPAVSpecialPowerModuleInterface@@XZ",
-        "?getUpgrade@UpgradeModule@@UAEPAVUpgradeModuleInterface@@XZ"
+        "?getUpgrade@UpgradeModule@@UAEPAVUpgradeModuleInterface@@XZ",
+        "?getBody@BodyModule@@UAEPAVBodyModuleInterface@@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -647621,7 +647720,8 @@
       "object": "O002B2275",
       "accepted_names": [
         "?setMaxDuration@ProcessAnimateWindowSlideFromBottomTimed@@UAEXI@Z",
-        "?setSacrificeTargetID@BloodthirstyUpdate@@UAEXW4ObjectID@@@Z"
+        "?setSacrificeTargetID@BloodthirstyUpdate@@UAEXW4ObjectID@@@Z",
+        "?setReadyFrame@SpecialPowerUpdateModule@@UAEXI@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -677521,7 +677621,8 @@
       "object": "O002CEFCD",
       "accepted_names": [
         "??0BfmeFixedStorage002CF0F0@@QAE@ABV0@@Z",
-        "??0ScriptPhaseMask@@QAE@ABV0@@Z"
+        "??0ScriptPhaseMask@@QAE@ABV0@@Z",
+        "??0?$BitFlags@$0L@@@QAE@ABV0@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -745109,7 +745210,8 @@
       "accepted_names": [
         "??$__copy@PBW4ScienceType@@PAW41@H@_STL@@YAPAW4ScienceType@@PBW41@0PAW41@ABUrandom_access_iterator_tag@0@PAH@Z",
         "??$__copy@PAW4ParticleSystemID@@PAW41@H@_STL@@YAPAW4ParticleSystemID@@PAW41@00ABUrandom_access_iterator_tag@0@PAH@Z",
-        "??$__copy@PAW4ScienceType@@PAW41@H@_STL@@YAPAW4ScienceType@@PAW41@00ABUrandom_access_iterator_tag@0@PAH@Z"
+        "??$__copy@PAW4ScienceType@@PAW41@H@_STL@@YAPAW4ScienceType@@PAW41@00ABUrandom_access_iterator_tag@0@PAH@Z",
+        "??$__copy@PAW4ObjectID@@PAW41@H@_STL@@YAPAW4ObjectID@@PAW41@00ABUrandom_access_iterator_tag@0@PAH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -745649,7 +745751,8 @@
       "accepted_names": [
         "?erase@?$vector@PAXV?$allocator@PAX@_STL@@@_STL@@QAEPAPAXPAPAX0@Z",
         "?erase@?$vector@HV?$allocator@H@_STL@@@_STL@@QAEPAHPAH0@Z",
-        "?erase@?$vector@PAVUpgradeTemplate@@V?$allocator@PAVUpgradeTemplate@@@_STL@@@_STL@@QAEPAPAVUpgradeTemplate@@PAPAV3@0@Z"
+        "?erase@?$vector@PAVUpgradeTemplate@@V?$allocator@PAVUpgradeTemplate@@@_STL@@@_STL@@QAEPAPAVUpgradeTemplate@@PAPAV3@0@Z",
+        "?erase@?$vector@PAVObject@@V?$allocator@PAVObject@@@_STL@@@_STL@@QAEPAPAVObject@@PAPAV3@0@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -750860,7 +750963,9 @@
         "??0CLockVolume@D3DXTex@@QAE@XZ",
         "??0PooledAudioEventRTSRef@@QAE@XZ",
         "??0TextureAsset@@QAE@XZ",
-        "??0TextureBaseClass@@QAE@XZ"
+        "??0TextureBaseClass@@QAE@XZ",
+        "??0UnicodeString@@QAE@XZ",
+        "??0AsciiString@@QAE@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -808376,7 +808481,8 @@
       "parent": null,
       "object": "unknown",
       "accepted_names": [
-        "??1Rva00362EE3@@UAE@XZ"
+        "??1Rva00362EE3@@UAE@XZ",
+        "??1Rva00362EC7@@UAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -808502,7 +808608,8 @@
       "object_id": "retained:O00362EEE",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "??_GRva00362EE3@@UAEPAXI@Z"
+        "??_GRva00362EE3@@UAEPAXI@Z",
+        "??_GRva00362EC7@@UAEPAXI@Z"
       ],
       "parent": null,
       "object": "retained:O00362EEE",
@@ -811230,7 +811337,8 @@
       "object": "unknown",
       "accepted_names": [
         "?getSerialAuthResult@GameSpyPeerMessageQueue@@UAE?AW4SerialAuthResult@@XZ",
-        "?vslot48@GameSpyInfo@@UAEHXZ"
+        "?vslot48@GameSpyInfo@@UAEHXZ",
+        "?vslot120@AIUpdateInterface@@UBEHXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -819400,7 +819508,9 @@
       "object": "O00372CEC",
       "accepted_names": [
         "?getCollide@AIUpdateInterface@@UAEPAVCollideModuleInterface@@XZ",
-        "?getDamage@BridgeBehavior@@UAEPAVDamageModuleInterface@@XZ"
+        "?getDamage@BridgeBehavior@@UAEPAVDamageModuleInterface@@XZ",
+        "?getCollide@OpenContain@@UAEPAVCollideModuleInterface@@XZ",
+        "?getSlowDeathBehaviorInterface@SlowDeathBehavior@@UAEPAVSlowDeathBehaviorInterface@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -844383,7 +844493,8 @@
         "??_GPartitionFilterPossibleToAttack@@UAEPAXI@Z",
         "??_GPartitionFilterRelationship@@UAEPAXI@Z",
         "??_GPartitionFilterSameMapStatus@@UAEPAXI@Z",
-        "??_GRva00261513Filter@@UAEPAXI@Z"
+        "??_GRva00261513Filter@@UAEPAXI@Z",
+        "??_GRva00261058@@UAEPAXI@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -1012943,7 +1013054,8 @@
       "parent": null,
       "object": "O0045235E",
       "accepted_names": [
-        "?getDie@BridgeBehavior@@UAEPAVDieModuleInterface@@XZ"
+        "?getDie@BridgeBehavior@@UAEPAVDieModuleInterface@@XZ",
+        "?getDie@OpenContain@@UAEPAVDieModuleInterface@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -1014916,7 +1015028,10 @@
         "?getBridgeBehaviorInterface@BridgeBehavior@@UAEPAVBridgeBehaviorInterface@@XZ",
         "?slot37@BloodthirstyUpdate@@UAEPAVBloodthirstyUpdateInterface@@XZ",
         "?getCreate@DynamicPortalBehaviour@@UAEPAVCreateModuleInterface@@XZ",
-        "?getCollide@CritterEmitterUpdate@@UAEPAVCollideModuleInterface@@XZ"
+        "?getCollide@CritterEmitterUpdate@@UAEPAVCollideModuleInterface@@XZ",
+        "?getSpecialPowerUpdateInterface@SpecialAbilityUpdate@@UAEPAVSpecialPowerUpdateInterface@@XZ",
+        "?getContain@OpenContain@@UAEPAVContainModuleInterface@@XZ",
+        "?getDie@SlowDeathBehavior@@UAEPAVDieModuleInterface@@XZ"
       ],
       "parent": null,
       "object": "retained:O0045314E",
@@ -1044915,7 +1045030,37 @@
         "?isHijackedVehicleCrateCollide@CritterEmitterUpdate@@UBE_NXZ",
         "?isCarBombCrateCollide@CritterEmitterUpdate@@UBE_NXZ",
         "?isRailroad@CritterEmitterUpdate@@UBE_NXZ",
-        "?isSalvageCrateCollide@CritterEmitterUpdate@@UBE_NXZ"
+        "?isSalvageCrateCollide@CritterEmitterUpdate@@UBE_NXZ",
+        "?doesSpecialPowerHaveOverridableDestinationActive@SpecialAbilityUpdate@@UBE_NXZ",
+        "?useSpawnRallyPoint@OpenContain@@UBE_NXZ",
+        "?containSlot54@OpenContain@@UAE_NXZ",
+        "?containSlot13@OpenContain@@UAE_NXZ",
+        "?containSlot12@OpenContain@@UAE_NXZ",
+        "?containSlot08@OpenContain@@UAE_NXZ",
+        "?containSlot06@OpenContain@@UAE_NXZ",
+        "?containSlot05@OpenContain@@UAE_NXZ",
+        "?containSlot09@OpenContain@@UAE_NXZ",
+        "?containSlot11@OpenContain@@UAE_NXZ",
+        "?containSlot80@OpenContain@@UAE_NXZ",
+        "?containSlot46@OpenContain@@UAE_NXZ",
+        "?vslot130@AIUpdateInterface@@UAE_NXZ",
+        "?vslot090@AIUpdateInterface@@UAE_NXZ",
+        "?specialPowerSlot21@SpecialPowerUpdateModule@@UBE_NXZ",
+        "?isSpecialAbility@SpecialPowerUpdateModule@@UBE_NXZ",
+        "?isExitBusy@OpenContain@@UBE_NXZ",
+        "?doesSpecialPowerHaveOverridableDestinationActive@SpecialPowerUpdateModule@@UBE_NXZ",
+        "?containSlot50@OpenContain@@UAE_NXZ",
+        "?vslot55@DrawModule@@UAE_NXZ",
+        "?vslot17@DrawModule@@UAE_NXZ",
+        "?vslot10@Rva005DCC24@@UBE_NXZ",
+        "?unknownQuery14@State@@UBE_NXZ",
+        "?unknownQuery13@State@@UBE_NXZ",
+        "?unknownQuery12@State@@UBE_NXZ",
+        "?unknownQuery11@State@@UBE_NXZ",
+        "?isLaser@DrawModule@@UBE_NXZ",
+        "?isGuardIdle@State@@UBE_NXZ",
+        "?isBusy@State@@UBE_NXZ",
+        "?Is_Complete@RenderObjClass@@UAE_NXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1044973,7 +1045118,43 @@
         "?mapLoadPostProcess@BehaviorModule@@UAEXPBVDict@@@Z",
         "?slot46@BehaviorModule@@UAEXH@Z",
         "?onDamage@UpgradeModule@@UAEXPAVDamageInfo@@@Z",
-        "?onHealing@UpgradeModule@@UAEXPAVDamageInfo@@@Z"
+        "?onHealing@UpgradeModule@@UAEXPAVDamageInfo@@@Z",
+        "?setSpecialPowerOverridableDestination@SpecialAbilityUpdate@@UAEXPBVCoord3D@@@Z",
+        "?unreserveDoorForExit@OpenContain@@UAEXW4ExitDoorType@@@Z",
+        "?onHealing@OpenContain@@UAEXPAVDamageInfo@@@Z",
+        "?onDamage@OpenContain@@UAEXPAVDamageInfo@@@Z",
+        "?containSlot59@OpenContain@@UAEXPAVObject@@@Z",
+        "?containSlot49@OpenContain@@UAEXH@Z",
+        "?containSlot35@OpenContain@@UAEXW4CommandSourceType@@@Z",
+        "?containSlot21@OpenContain@@UAEXPAVTeam@@@Z",
+        "?containSlot34@OpenContain@@UAEXH@Z",
+        "?setSpecialPowerOverridableDestination@SpecialPowerUpdateModule@@UAEXPBVCoord3D@@@Z",
+        "?rva004C15F7@BodyModule@@UAEXE@Z",
+        "?markSpecialPowerTriggered@SpecialPowerUpdateModule@@UAEXPBVCoord3D@@@Z",
+        "?rvaSlot39@BodyModule@@UAEXW4BodyDamageType@@@Z",
+        "?vslot59@DrawModule@@UAEXPAX@Z",
+        "?vslot58@DrawModule@@UAEX_N@Z",
+        "?vslot53@DrawModule@@UAEXH@Z",
+        "?vslot32@DrawModule@@UAEXH@Z",
+        "?vslot31@DrawModule@@UAEXM@Z",
+        "?vslot29@DrawModule@@UAEXH@Z",
+        "?vslot26@DrawModule@@UAEXPAX@Z",
+        "?vslot24@DrawModule@@UAEXH@Z",
+        "?vslot23@DrawModule@@UAEXH@Z",
+        "?vslot19@DrawModule@@UAEXABVAsciiString@@@Z",
+        "?setTerrainDecalOpacity@DrawModule@@UAEXM@Z",
+        "?setTerrainDecal@DrawModule@@UAEXW4TerrainDecalType@@@Z",
+        "?setShadowsEnabled@W3DPropDraw@@UAEX_N@Z",
+        "?setFullyObscuredByShroud@W3DPropDraw@@UAEX_N@Z",
+        "?setDeathDecalPosition@DrawModule@@UAEXH@Z",
+        "?_bfme_ro_v56@RenderObjClass@@UAEXPAV1@@Z",
+        "?Set_Sort_Level@RenderObjClass@@UAEXH@Z",
+        "?Set_LOD_Level@RenderObjClass@@UAEXH@Z",
+        "?Set_LOD_Bias@RenderObjClass@@UAEXM@Z",
+        "?Scale@RenderObjClass@@UAEXM@Z",
+        "?Release_Bone@RenderObjClass@@UAEXH@Z",
+        "?Recolor_Prototype@RenderObjClass@@UAEXABVRecolorColor@@@Z",
+        "?Capture_Bone@RenderObjClass@@UAEXH@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1045053,7 +1045234,11 @@
         "?convertToRAMFile@RAMFile@@UAEPAVFile@@XZ",
         "?slot29@ProductionQueueHordeContainModuleData@@UBEPBXXZ",
         "??0Vector3@@QAE@XZ",
-        "??0Rva005897FBCoordLifetime@@QAE@XZ"
+        "??0Rva005897FBCoordLifetime@@QAE@XZ",
+        "?slot29@HordeGarrisonContainModuleData@@UBEPBV1@XZ",
+        "?getAsW3DModelDrawModuleData@W3DModelDrawModuleData@@UBEPBV1@XZ",
+        "??0DozerDockPointRecord@@QAE@XZ",
+        "??0Coord3D@@QAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1062834,7 +1063019,8 @@
         "??1ElvenWoodKeyCount@@QAE@XZ",
         "??1crateCreationEntry@@QAE@XZ",
         "??1CastlePreBuiltEntry@@QAE@XZ",
-        "??1CastleUnpackForFaction@@QAE@XZ"
+        "??1CastleUnpackForFaction@@QAE@XZ",
+        "??1?$pair@VAsciiString@@H@_STL@@QAE@XZ"
       ],
       "parent": "0x00036410",
       "object": "retained:O0048B9D0",
@@ -1078291,7 +1078477,8 @@
         "??1StreakDrawModuleInfo@FXParticleSystem@@UAE@XZ",
         "??1TerrainFireEmissionInfo@FXParticleSystem@@UAE@XZ",
         "??1WindModuleInfo@FXParticleSystem@@UAE@XZ",
-        "??1OathbreakersFadeAwayBehaviorModuleData@@UAE@XZ"
+        "??1OathbreakersFadeAwayBehaviorModuleData@@UAE@XZ",
+        "??1UpgradeModuleData@@UAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1079303,7 +1079490,11 @@
         "??1PartitionFilterSameMapStatus@@UAE@XZ",
         "??1Rva00261058@@UAE@XZ",
         "??1Rva002614DFFilter@@UAE@XZ",
-        "??1Rva00261513Filter@@UAE@XZ"
+        "??1Rva00261513Filter@@UAE@XZ",
+        "??1Rva002614ECFilter@@UAE@XZ",
+        "??1Rva003959FA@@UAE@XZ",
+        "??1PartitionFilterSamePlayer@@UAE@XZ",
+        "??1PartitionFilterPlayerAffiliation@@UAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1084850,7 +1085041,8 @@
       "object": "O004A2BD1",
       "accepted_names": [
         "?getDisabledTypesToProcess@AIUpdateInterface@@UBE?AV?$BitFlags@$0L@@@XZ",
-        "?getDisabledTypesToProcess@AIUpdateInterface@@UBE?AV?$BitFlags@$0L@W4DisabledType@@@@XZ"
+        "?getDisabledTypesToProcess@AIUpdateInterface@@UBE?AV?$BitFlags@$0L@W4DisabledType@@@@XZ",
+        "?getDisabledTypesToProcess@SpecialAbilityUpdate@@UBE?AV?$BitFlags@$0L@@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -1173231,7 +1173423,8 @@
       "accepted_names": [
         "??0?$_List_base@HV?$allocator@H@_STL@@@_STL@@QAE@ABV?$allocator@H@1@@Z",
         "??0?$_List_base@PAVHeaderTemplate@@V?$allocator@PAVHeaderTemplate@@@_STL@@@_STL@@QAE@ABV?$allocator@PAVHeaderTemplate@@@1@@Z",
-        "??0?$_List_base@PAVObject@@V?$allocator@PAVObject@@@_STL@@@_STL@@QAE@ABV?$allocator@PAVObject@@@1@@Z"
+        "??0?$_List_base@PAVObject@@V?$allocator@PAVObject@@@_STL@@@_STL@@QAE@ABV?$allocator@PAVObject@@@1@@Z",
+        "??0?$_List_base@W4ObjectID@@V?$allocator@W4ObjectID@@@_STL@@@_STL@@QAE@ABV?$allocator@W4ObjectID@@@1@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1203877,7 +1204070,22 @@
         "?nextLine@StreamingArchiveFile@@UAEXPADH@Z",
         "?privateRepair@AIUpdateInterface@@MAEXPAVObject@@W4CommandSourceType@@@Z",
         "?privateResumeConstruction@AIUpdateInterface@@MAEXPAVObject@@W4CommandSourceType@@@Z",
-        "?doSpecialPowerAtLocation@CashHackSpecialPower@@UAEXPBVCoord3D@@I@Z"
+        "?doSpecialPowerAtLocation@CashHackSpecialPower@@UAEXPBVCoord3D@@I@Z",
+        "?exitObjectByBudding@OpenContain@@UAEXPAVObject@@0@Z",
+        "?containSlot27@OpenContain@@UAEXHH@Z",
+        "?vslot15@OpenContain@@UAEXPAXH@Z",
+        "?vslot129@AIUpdateInterface@@UAEXW4ObjectID@@H@Z",
+        "?vslot037@AIUpdateInterface@@UAEXPAX0@Z",
+        "?vslot036@AIUpdateInterface@@UAEXPAX0@Z",
+        "?rvaSlot40@BodyModule@@UAEXM_N@Z",
+        "?vslot56@DrawModule@@UAEXPAVAsciiString@@H@Z",
+        "?vslot54@DrawModule@@UAEXPBDH@Z",
+        "?vslot27@DrawModule@@UAEXHH@Z",
+        "?vslot25@DrawModule@@UAEXPBVCoord3D@@0@Z",
+        "?setTerrainDecalSize@DrawModule@@UAEXMM@Z",
+        "?Replace_Texture@RenderObjClass@@UAEXABVTextureAsset@@0@Z",
+        "?RecolorHouseColor@RenderObjClass@@UAEXABVRecolorColor@@PBD@Z",
+        "?Get_Snap_Point@RenderObjClass@@UAEXHPAVVector3@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1204220,7 +1204428,21 @@
         "?isAttack@AIIdleState@@UBE_NXZ",
         "?unknownQuery14@AIAttackAreaState@@UBE_NXZ",
         "?unknownQuery14@AIHuntState@@UBE_NXZ",
-        "?shouldDoOnBuildComplete@DynamicPortalBehaviour@@UBE_NXZ"
+        "?shouldDoOnBuildComplete@DynamicPortalBehaviour@@UBE_NXZ",
+        "?isSpecialAbility@SpecialAbilityUpdate@@UBE_NXZ",
+        "?isImmuneToClearBuildingAttacks@OpenContain@@UBE_NXZ",
+        "?containSlot52@OpenContain@@UAE_NXZ",
+        "?slot10@UpgradeModuleData@@UBE_NXZ",
+        "?vslot146@AIUpdateInterface@@UAE_NXZ",
+        "?vslot108@AIUpdateInterface@@UAE_NXZ",
+        "?rva0050B5C6@BodyModule@@UAE_NXZ",
+        "?vslot60@DrawModule@@UAE_NXZ",
+        "?vslot11@Rva00362EC7@@UAE_NXZ",
+        "?vslot10@AITacticSiege@@UBE_NXZ",
+        "?vslot03@SlowDeathBehavior@@UBE_NXZ",
+        "?isVisible@DrawModule@@UBE_NXZ",
+        "?isAiModuleData@AIUpdateModuleData@@UBE_NXZ",
+        "?containSlot50@GarrisonContain@@UAE_NXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1222414,7 +1222636,8 @@
       "object": "O00523D5A",
       "accepted_names": [
         "?allocate@?$allocator@UBfmeE8@@@_STL@@QBEPAUBfmeE8@@IPBX@Z",
-        "?allocate@?$allocator@URva0048D48FRecord@@@_STL@@QAEPAURva0048D48FRecord@@IPBX@Z"
+        "?allocate@?$allocator@URva0048D48FRecord@@@_STL@@QAEPAURva0048D48FRecord@@IPBX@Z",
+        "?allocate@?$allocator@UBfmeE8@@@_STL@@QAEPAUBfmeE8@@IPBX@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1325823,7 +1326046,8 @@
         "?loadPostProcess@CollideModule@@MAEXXZ",
         "?loadPostProcess@CreateModule@@MAEXXZ",
         "?loadPostProcess@DamageModule@@MAEXXZ",
-        "?loadPostProcess@BodyModule@@MAEXXZ"
+        "?loadPostProcess@BodyModule@@MAEXXZ",
+        "?loadPostProcess@W3DPropDraw@@MAEXXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1373077,7 +1373301,10 @@
         "?_bfme_ro_v50@RenderObjClass@@UAE_NH@Z",
         "?open@StreamingArchiveFile@@UAE_NPAVFile@@@Z",
         "?vslot08@BattlePlanUpdate@@UAE_NPBVCoord3D@@@Z",
-        "?vslot08@SpecialPowerUpdateModule@@UAE_NPBVCoord3D@@@Z"
+        "?vslot08@SpecialPowerUpdateModule@@UAE_NPBVCoord3D@@@Z",
+        "?vslot14@OpenContain@@UAE_NH@Z",
+        "?rva0049466D@SpecialPowerUpdateModule@@UAE_NPBVCoord3D@@@Z",
+        "?rva004C2127@BodyModule@@UAE_NPAVObject@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1373114,7 +1373341,14 @@
         "?getSneakyTargetingOffset@AIUpdateInterface@@UBE_NPAUCoord3D@@@Z",
         "?getSneakyTargetingOffset@AIUpdateInterface@@UBE_NPAVCoord3D@@@Z",
         "?wouldLikeToCollideWith@AIUpdateInterface@@UBE_NPBVObject@@@Z",
-        "?wouldLikeToCollideWith@CritterEmitterUpdate@@UBE_NPBVObject@@@Z"
+        "?wouldLikeToCollideWith@CritterEmitterUpdate@@UBE_NPBVObject@@@Z",
+        "?vslot20@OpenContain@@UAE_NPAVObject@@@Z",
+        "?vslot16@OpenContain@@UAE_NH@Z",
+        "?containSlot57@OpenContain@@UAE_NH@Z",
+        "?dockSlot16@DockUpdate@@UAE_NPAVObject@@@Z",
+        "?Is_Bone_Captured@RenderObjClass@@UBE_NH@Z",
+        "?Intersect_AABox@RenderObjClass@@UAE_NAAVAABoxIntersectionTestClass@@@Z",
+        "?Cast_Ray@RenderObjClass@@UAE_NAAVRayCollisionTestClass@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1395990,7 +1396224,8 @@
         "?Get_Sub_Object@RenderObjClass@@UBEPAV1@H@Z",
         "?Get_Sub_Object_Bone_Index@RenderObjClass@@UBEHPAV1@@Z",
         "?getAiFreeToExit@AIUpdateInterface@@UBE?AW4AIFreeToExitType@@PBVObject@@@Z",
-        "?getApparentControllingPlayer@OpenContain@@UBEPBVPlayer@@PBV2@@Z"
+        "?getApparentControllingPlayer@OpenContain@@UBEPBVPlayer@@PBV2@@Z",
+        "?Get_Bone_Index@RenderObjClass@@UAEHPBD@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -1774313,7 +1774548,8 @@
       "parent": null,
       "object": "O0073B600",
       "accepted_names": [
-        "?Needs_Normals@TextureMapperClass@@UAE_NXZ"
+        "?Needs_Normals@TextureMapperClass@@UAE_NXZ",
+        "?CanRead@DebugIOInterface@@UAE_NXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

@@ -22,7 +22,8 @@
       "parent": null,
       "object": "O0045235E",
       "accepted_names": [
-        "?getDie@BridgeBehavior@@UAEPAVDieModuleInterface@@XZ"
+        "?getDie@BridgeBehavior@@UAEPAVDieModuleInterface@@XZ",
+        "?getDie@OpenContain@@UAEPAVDieModuleInterface@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"

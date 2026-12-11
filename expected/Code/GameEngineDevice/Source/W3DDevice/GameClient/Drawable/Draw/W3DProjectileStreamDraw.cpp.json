@@ -50,7 +50,12 @@
         "?Set_Animation@RenderObjClass@@UAEXPAVHAnimClass@@MH@Z",
         "?XferData@XferSaveAsText@@MAEXIPAXI@Z",
         "?onBodyDamageStateChange@HordeTransportContainDamage@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z",
-        "?onBodyDamageStateChange@UpgradeModule@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z"
+        "?onBodyDamageStateChange@UpgradeModule@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z",
+        "?onBodyDamageStateChange@OpenContain@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z",
+        "?vslot074@AIUpdateInterface@@UAEXPAX00@Z",
+        "?createDeathDecal@DrawModule@@UAEXHMH@Z",
+        "?Scale@RenderObjClass@@UAEXMMM@Z",
+        "?Control_Bone@RenderObjClass@@UAEXHABVMatrix3D@@_N@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
