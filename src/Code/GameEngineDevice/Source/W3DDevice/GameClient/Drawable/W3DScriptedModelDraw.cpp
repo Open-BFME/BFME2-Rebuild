@@ -43,6 +43,9 @@ Bool Rva000B2CBDGet();
 #include <math.h>
 #include <stdio.h>
 #include "Common/RandomValue.h"
+#include "GameClient/AnimConditionInfo.h"
+#include "GameClient/ScriptedModelRecords.h"
+#include "GameClient/W3DTerrainTracks.h"
 
 #define PI 3.14159265359f
 #define TWO_PI 6.28318530718f
@@ -514,6 +517,13 @@ Rva000B3F84Pair *Rva000B3F84Pair::init(const char *src)
 // FUNCTION: BFME2 0x000B40BD size=14 name=?get@Rva000B40BDDivMovField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B41EF size=122 name=??0BfmeFixedObject60@@QAE@ABU0@@Z evidence=N:ledger tier=A
+BfmeFixedObject60::BfmeFixedObject60(const BfmeFixedObject60 &src) :
+	m_unk0x00(src.m_unk0x00),
+	m_unk0x04(src.m_unk0x04),
+	m_unk0x08(src.m_unk0x08),
+	m_transform(src.m_transform)
+{
+}
 
 // FUNCTION: BFME2 0x000B4269 size=9 name=?get@Rva000B4269SarAvgField@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -522,6 +532,14 @@ Rva000B3F84Pair *Rva000B3F84Pair::init(const char *src)
 // FUNCTION: BFME2 0x000B4299 size=20 name=?rva000B4299@Rva000B4299@@QAEPAV1@ABUGapWords7@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B4384 size=97 name=??4BfmeFixedObject60@@QAEAAU0@ABU0@@Z evidence=N:ledger tier=A
+BfmeFixedObject60 &BfmeFixedObject60::operator=(const BfmeFixedObject60 &src)
+{
+	m_unk0x00 = src.m_unk0x00;
+	m_unk0x04 = src.m_unk0x04;
+	m_unk0x08 = src.m_unk0x08;
+	m_transform = src.m_transform;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x000B44F0 size=27 name=?write@Rva000B3F84Pair@@QAEHPAD@Z evidence=?:placeholder tier=A
 int Rva000B3F84Pair::write(char *dst)
@@ -590,6 +608,34 @@ VertexMaterialClass *MaterialInfoClass::Get_Vertex_Material(int index)
 // FUNCTION: BFME2 0x000B49F9 size=35 name=?rva000B49F9@Rva000B49F9@@QAEEXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B4A1C size=131 name=?pickRandomAnimation@AnimConditionInfo@@QAEHHH@Z evidence=N:ledger tier=A
+Int AnimConditionInfo::pickRandomAnimation(Int avoid, Int maximum)
+{
+	Int count = m_animations.size();
+	if (count > maximum)
+		count = maximum;
+	if (count < 2)
+		return 0;
+	Int total = 0;
+	for (Int i = 0; i < count; ++i)
+	{
+		Int weight = m_animations[i].m_weight;
+		if (i == avoid)
+			--weight;
+		total += weight;
+	}
+	Int pick = GetGameClientRandomValue(0, total - 1,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngineDevice\\Source\\W3DDevice\\GameClient\\Drawable\\W3DScriptedModelDraw.cpp", 1118);
+	for (Int j = 0; j < count; ++j)
+	{
+		Int weight = m_animations[j].m_weight;
+		if (j == avoid)
+			--weight;
+		pick -= weight;
+		if (pick < 0)
+			return j;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x000B4A9F size=22 name=?rva000B4A9F@Rva000B4A9F@@QAEPBDXZ evidence=?:placeholder tier=A
 const AsciiString &ModelSMConditionInfo::getModelName() const
@@ -727,6 +773,10 @@ void W3DScriptedModelDraw::rva000B5D7F(HAnimClass *anim, Bool a, Int mode, Real 
 }
 
 // FUNCTION: BFME2 0x000B5FBE size=23 name=?SetRampMeshOverload@W3DScriptedModelDraw@@UAEXPBDH@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::SetRampMeshOverload(const char *name, Int index)
+{
+	m_rampMeshOverload[index].set(name);
+}
 
 // FUNCTION: BFME2 0x000B5FD5 size=17 name=?rva000B5FD5@W3DScriptedModelDraw@@UAEHXZ evidence=?:placeholder tier=A
 Bool W3DScriptedModelDraw::vslot55()
@@ -811,6 +861,16 @@ AsciiString Rva000B69EAGet(const AsciiString &name, Int variant)
 // FUNCTION: BFME2 0x000B6BF0 size=257 name=?findSingleSubObj@@YA_NPAVRenderObjClass@@ABVAsciiString@@AAVMatrix3D@@AAH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B6D4B size=64 name=?bfmeInitVKE@BfmeThingVKE@@QAEPAV1@ABV1@@Z evidence=N:ledger tier=A
+BfmeThingVKE::BfmeThingVKE(const BfmeThingVKE &other) :
+	m_name(other.m_name),
+	m_unk0x04(other.m_unk0x04),
+	m_unk0x08(other.m_unk0x08),
+	m_unk0x0C(other.m_unk0x0C),
+	m_unk0x10(other.m_unk0x10),
+	m_unk0x14(other.m_unk0x14),
+	m_block(other.m_block)
+{
+}
 
 // FUNCTION: BFME2 0x000B6D8B size=65 name=??0DelayedLuaEventList@@QAE@XZ evidence=N:ledger tier=A
 DelayedLuaEventList::DelayedLuaEventList()
@@ -842,6 +902,34 @@ void parseTurretArtPitch(INI *ini, char **fields, char *store, const FieldParse 
 // FUNCTION: BFME2 0x000B6EDE size=143 name=?doStartOrStopParticleSys@W3DModelDraw@@AAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B6F6D size=145 name=?setHidden@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setHidden(Bool hidden)
+{
+	if (!hidden && m_unk0x4D)
+		return;
+	if (m_unk0x28E && !static_cast<const W3DModelDrawModuleData *>(m_moduleData)->m_affectedByStealth)
+		return;
+
+	m_hidden = hidden;
+
+	if (m_renderObject)
+		m_renderObject->Set_Hidden(hidden);
+
+	if (m_shadow)
+		m_shadow->m_enabled = !hidden;
+
+	m_shadowEnabled = !hidden;
+
+	if (m_terrainDecal)
+		m_terrainDecal->m_enabled = !hidden;
+
+	if (m_trackRenderObject && hidden)
+	{
+		const Coord3D *pos = getDrawable()->getPosition();
+		m_trackRenderObject->addCapEdgeToTrack(pos->x, pos->y);
+	}
+
+	doStartOrStopParticleSys();
+}
 
 // FUNCTION: BFME2 0x000B6FFE size=43 name=?setFullyObscuredByShroud@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
 void W3DScriptedModelDraw::setFullyObscuredByShroud(Bool fullyObscured)
@@ -1094,6 +1182,11 @@ const Image *W3DScriptedModelDraw::getButtonImage()
 // FUNCTION: BFME2 0x000BBD1C size=37 name=?write@AsciiStringPlusString@@QAEHPAD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000BBD41 size=37 name=?write@AsciiStringPlusText@@QAEHPAD@Z evidence=N:ledger tier=A
+int AsciiStringPlusText::write(char *dst)
+{
+	int n = AsciiStringRef::write(dst);
+	return n + m_right.write(dst + n);
+}
 
 // FUNCTION: BFME2 0x000BBD66 size=25 name=?rva000BBD66@Rva000BBD66@@QAEHPAD@Z evidence=?:placeholder tier=A
 
