@@ -4,5 +4,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "GameNetwork/LANGameInfo.h"
+#include "GameNetwork/LANAPI.h"
+
+static inline Bool matchesGamePortAddress(BfmeNetAddress localAddress, const BfmeNetAddress *slotAddress)
+{
+	localAddress.m_port += 8;
+	return localAddress.Rva00248CBF(slotAddress);
+}
+
 // FUNCTION: BFME2 0x0044770F size=100 name=?isLocalPlayer@LANGameSlot@@QBE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
+Bool LANGameSlot::isLocalPlayer() const
+{
+	if (isHuman() && TheLAN)
+	{
+		if (TheLAN->GetLocalAddress()->Rva00248CBF(&m_address))
+			return true;
+
+		return matchesGamePortAddress(*TheLAN->GetLocalAddress(), &m_address);
+	}
+	return false;
+}
 
