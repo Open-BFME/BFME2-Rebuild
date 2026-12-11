@@ -35,7 +35,7 @@ void RandomSoundSelectorClientBehaviorModuleData::parseVoicePriority(INI *ini, v
 {
 	RandomSoundSelectorClientBehaviorModuleData *data = static_cast<RandomSoundSelectorClientBehaviorModuleData *>(instance);
 	data->m_unk0x1DC = true;
-	INI::parseUnsignedInt(ini, instance, store, userData);
+	INI::parseInt(ini, instance, store, userData);
 }
 // FUNCTION: BFME2 0x004CBBF4 size=21 name=?rva004CBBF4@Rva004CBBF4@@QBE_NPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004CBC09 size=34 name=?buildFieldParse@RandomSoundSelectorClientBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
