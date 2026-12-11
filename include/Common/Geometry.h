@@ -46,6 +46,9 @@ public:
 	Bool m_usedForHealthBox;								// 0x21 (0x006BD830 additionally requires it)
 	UnsignedByte m_unk0x22[2];
 
+	// The footprint radius around the owner's center, offset included (calcBoundingStuff calls it per shape).
+	Real rva0087ED00() const;
+
 	// Zero Hour's GeometryInfo::getMaxHeightBelowPosition, per shape (0x006BD8A0 inlines it into its loop).
 	Real getMaxHeightBelowPosition() const
 	{

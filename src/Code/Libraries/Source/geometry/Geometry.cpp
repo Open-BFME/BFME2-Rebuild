@@ -335,6 +335,31 @@ void GeometryInfo::setFlag(Int index, char flag)
 }
 
 // FUNCTION: BFME2 0x006BE5A0 size=101 name=?rva0087ED00@GeometryShape@@QBEMXZ evidence=?:placeholder tier=A
+Real GeometryShape::rva0087ED00() const
+{
+	Real radius = 0.0f;
+	Coord3D offset;
+	setCoord(offset, m_offsetX, m_offsetY, m_offsetZ);
+	switch (m_type)
+	{
+		case GEOMETRY_SPHERE:
+			radius = sqrt(offset.x * offset.x + offset.y * offset.y) + m_majorRadius;
+			break;
+
+		case GEOMETRY_CYLINDER:
+			radius = sqrt(offset.x * offset.x + offset.y * offset.y) + m_majorRadius;
+			break;
+
+		case GEOMETRY_BOX:
+		{
+			Real dx = fabs(offset.x) + m_majorRadius;
+			Real dy = fabs(offset.y) + m_minorRadius;
+			radius = sqrt(dx * dx + dy * dy);
+			break;
+		}
+	}
+	return radius;
+}
 
 // FUNCTION: BFME2 0x006BE610 size=228 name=?rva0087ED70@GeometryShape@@QBEMXZ evidence=?:placeholder tier=A
 
