@@ -224,7 +224,8 @@
       "object": "O0024EEBB",
       "accepted_names": [
         "??_GWargBehavior@@UAEPAXI@Z",
-        "??_GRva004607E1@@UAEPAXI@Z"
+        "??_GRva004607E1@@UAEPAXI@Z",
+        "??_GBehaviorModule@@MAEPAXI@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null

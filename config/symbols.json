@@ -13325,6 +13325,13 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x00A030CC",
+          "kind": "named-data",
+          "evidence_class": "R",
+          "proven": true,
+          "why": "retail proof (#2220): referenced by UpdateModule::getDisabledTypesToProcess (0x00253376) and cleared by CRT initializer 0x007B00F1 immediately before 0x007B0103 clearing 0x00A030D0 (DISABLEDMASK_ALL), matching DisabledTypes.cpp order"
         }
       ]
     },
@@ -133298,17 +133305,6 @@
         "confidence": "high"
       }
     ],
-    "??_7UpdateModule@@6B@": [
-      {
-        "rva": "0x007F004C",
-        "slots": "13",
-        "slot_rvas": "0x002533E0|0x0058B03E|0x002533CD|0x0044DF9F|0x0003B810|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x0050B238|0x000D43D0|0x000D43D0|0x0022C4CB",
-        "owner_class": "UpdateModule",
-        "owner_ctor_rvas": "0x00253390",
-        "evidence": "X:vptr-store by 1 fn at offset(s) 0x0;X:own-vptr-store by UpdateModulex1;X:ends at next referenced address 0x007F0080;N:slot0 ??_G agrees;N:class_contracts UpdateModule@0x0",
-        "confidence": "high"
-      }
-    ],
     "??_7PillageModuleData@@6B@": [
       {
         "rva": "0x007F0568",
@@ -143984,26 +143980,6 @@
         "owner_ctor_rvas": "0x00460804",
         "evidence": "X:vptr-store by 1 fn at offset(s) 0x0;X:own-vptr-store by WargBehaviorx1;X:ends at non-code dword;N:slot0 ??_G names Rva004607E1 (disagrees)",
         "confidence": "medium"
-      }
-    ],
-    "??_7UpgradeModule@@6B@": [
-      {
-        "rva": "0x00842720",
-        "slots": "18",
-        "slot_rvas": "0x00098CBC|0x004CE27C|0x004CE2B0|0x004CE4B0|0x0047A699|0x004CE270|0x000B3FD0|0x00460AE2|0x0003B810|0x00452354|0x0003B810|0x00460AAC|0x00460AD3|0x00460A98|0x00460AA2|0x00460AD3|0x004CE397|0x000B3FD0",
-        "owner_class": "UpgradeModule",
-        "owner_ctor_rvas": "0x0046089D",
-        "evidence": "X:vptr-store by 2 fn at offset(s) 0x0,0x10;X:base-store-in-ctor-of-UpgradeModule;X:own-vptr-store by UpgradeModulex1;X:ends at next vtable 0x00842768",
-        "confidence": "high"
-      },
-      {
-        "rva": "0x00842768",
-        "slots": "12",
-        "slot_rvas": "0x00460B50|0x0058B03E|0x00460B4A|0x004CE3F9|0x0003B810|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x0050B238|0x000D43D0|0x000D43D0",
-        "owner_class": "UpgradeModule",
-        "owner_ctor_rvas": "0x00460AEC",
-        "evidence": "X:vptr-store by 1 fn at offset(s) 0x0;X:own-vptr-store by UpgradeModulex1;X:ends at next referenced address 0x00842798;N:slot0 ??_G agrees;N:class_contracts UpgradeModule@0x0",
-        "confidence": "high"
       }
     ],
     "??_7DynamicPortalBehaviour@@6B@": [
@@ -167407,6 +167383,94 @@
         "owner_class": "PartitionFilter",
         "owner_ctor_rvas": "0x000421C8",
         "evidence": "X:vptr-store by 180+ fn at offset(s) 0x0;X:base-store-in-dtor-of-PartitionFilter*;X:slot1 is _purecall 0x0003B810;X:ends at next referenced address 0x007C26EC",
+        "confidence": "high"
+      }
+    ],
+    "??_7BehaviorModule@@6BObjectModule@@@": [
+      {
+        "rva": "0x007EEA7C",
+        "slots": "12",
+        "slot_rvas": "0x0025335A|0x000B3FD0|0x0024A791|0x004C9C7D|0x0003B810|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x0050B238|0x000D43D0|0x000D43D0",
+        "owner_class": "BehaviorModule",
+        "owner_ctor_rvas": "0x00253330",
+        "evidence": "X:vptr-store at offset 0x0 by BehaviorModule ctor 0x00253330 and dtor 0x004607E1;X:slot0 is 0x0025335A ??_GBehaviorModule;X:12 slots matching ObjectModule primary table",
+        "confidence": "high"
+      }
+    ],
+    "??_7BehaviorModule@@6BBehaviorModuleInterface@@@": [
+      {
+        "rva": "0x007EE9C0",
+        "slots": "47",
+        "slot_rvas": "0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x0047A69C|0x000B3FD0|0x0047A69C|0x0047A69C",
+        "owner_class": "BehaviorModule",
+        "owner_ctor_rvas": "0x00253330",
+        "evidence": "X:vptr-store at offset 0xc by BehaviorModule ctor 0x00253330 and dtor 0x004607E1;X:47 slots matching BehaviorModuleInterface table",
+        "confidence": "high"
+      }
+    ],
+    "??_7UpdateModule@@6BObjectModule@@@": [
+      {
+        "rva": "0x007F004C",
+        "slots": "13",
+        "slot_rvas": "0x002533E0|0x0058B03E|0x002533CD|0x0044DF9F|0x0003B810|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x0050B238|0x000D43D0|0x000D43D0|0x0022C4CB",
+        "owner_class": "UpdateModule",
+        "owner_ctor_rvas": "0x00253390",
+        "evidence": "X:vptr-store by 1 fn at offset(s) 0x0;X:own-vptr-store by UpdateModulex1;X:ends at next referenced address 0x007F0080;N:slot0 ??_G agrees;N:class_contracts UpdateModule@0x0",
+        "confidence": "high"
+      }
+    ],
+    "??_7UpdateModule@@6B@": [
+      {
+        "rva": "0x007FBCE4",
+        "slots": "3",
+        "slot_rvas": "0x0003B810|0x00253376|0x0044DF8D",
+        "owner_class": "UpdateModule",
+        "owner_ctor_rvas": "0x00253390|0x0024A797",
+        "evidence": "X:vptr-store at offset 0x10 by UpdateModule ctor 0x00253390 and dtor 0x0024A797;X:slot0=_purecall 0x0003B810, slot1=getDisabledTypesToProcess 0x00253376",
+        "confidence": "high"
+      }
+    ],
+    "??_7UpdateModule@@6BBehaviorModuleInterface@@@": [
+      {
+        "rva": "0x007EFF90",
+        "slots": "47",
+        "slot_rvas": "0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x002533D3|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x000D43D0|0x0047A69C|0x000B3FD0|0x0047A69C|0x0047A69C",
+        "owner_class": "UpdateModule",
+        "owner_ctor_rvas": "0x00253390",
+        "evidence": "X:vptr-store at offset 0xc by UpdateModule ctor 0x00253390;X:47 slots matching UpdateModule BehaviorModuleInterface table",
+        "confidence": "high"
+      }
+    ],
+    "??_7UpgradeModule@@6BUpgradeMux@@@": [
+      {
+        "rva": "0x00842720",
+        "slots": "18",
+        "slot_rvas": "0x00098CBC|0x004CE27C|0x004CE2B0|0x004CE4B0|0x0047A699|0x004CE270|0x000B3FD0|0x00460AE2|0x0003B810|0x00452354|0x0003B810|0x00460AAC|0x00460AD3|0x00460A98|0x00460AA2|0x00460AD3|0x004CE397|0x000B3FD0",
+        "owner_class": "UpgradeModule",
+        "owner_ctor_rvas": "0x0046089D",
+        "evidence": "X:vptr-store by 2 fn at offset(s) 0x0,0x10;X:base-store-in-ctor-of-UpgradeModule;X:own-vptr-store by UpgradeModulex1;X:ends at next vtable 0x00842768",
+        "confidence": "high"
+      }
+    ],
+    "??_7UpgradeModule@@6BObjectModule@@@": [
+      {
+        "rva": "0x00842768",
+        "slots": "12",
+        "slot_rvas": "0x00460B50|0x0058B03E|0x00460B4A|0x004CE3F9|0x0003B810|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x000B3FD0|0x0050B238|0x000D43D0|0x000D43D0",
+        "owner_class": "UpgradeModule",
+        "owner_ctor_rvas": "0x00460AEC",
+        "evidence": "X:vptr-store by 1 fn at offset(s) 0x0;X:own-vptr-store by UpgradeModulex1;X:ends at next referenced address 0x00842798;N:slot0 ??_G agrees;N:class_contracts UpgradeModule@0x0",
+        "confidence": "high"
+      }
+    ],
+    "??_7UpgradeModule@@6BDamageModuleInterface@@@": [
+      {
+        "rva": "0x00858790",
+        "slots": "3",
+        "slot_rvas": "0x0047A69C|0x0047A69C|0x000D1407",
+        "owner_class": "UpgradeModule",
+        "owner_ctor_rvas": "0x00460AEC|0x0046089D",
+        "evidence": "X:vptr-store at offset 0x18 by UpgradeModule ctor 0x00460AEC and dtor 0x0046089D;X:3-slot DamageModuleInterface table shared with DynamicPortalBehaviour",
         "confidence": "high"
       }
     ]
