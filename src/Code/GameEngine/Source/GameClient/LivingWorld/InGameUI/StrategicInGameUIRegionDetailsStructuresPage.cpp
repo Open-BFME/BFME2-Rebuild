@@ -5,11 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/StrategicRegionDetailsPages.h"
+
 // FUNCTION: BFME2 0x005E2144 size=26 name=?rva005E2144@Rva005E2138@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E215E size=12 name=?OnRegionDetailsStructuresIconSlotLeftClicked@Icon@Impl@RegionDetailsStructuresPage@StrategicInGameUI@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicInGameUI::RegionDetailsStructuresPage::Impl::Icon::OnRegionDetailsStructuresIconSlotLeftClicked(int)
+{
+	m_owner->m_pendingIconIndex = m_index;
+}
 
 // FUNCTION: BFME2 0x005E216A size=7 name=?OnRegionDetailsStructuresIconSlotTypeRollOut@Icon@Impl@RegionDetailsStructuresPage@StrategicInGameUI@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicInGameUI::RegionDetailsStructuresPage::Impl::Icon::OnRegionDetailsStructuresIconSlotTypeRollOut(int)
+{
+	m_typeHovered = false;
+}
 
 // FUNCTION: BFME2 0x005E2171 size=7 name=?rva005E2171@Rva005E2171@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -48,7 +48,7 @@
 //   +0x20 slot 2 -> 0x00253376 ?getDisabledTypesToProcess@UpdateModule@@UBE?AV?$BitFlags@$0L@@@XZ
 //   +0x20 slot 3 -> 0x0044DF8D ?rva0044DF8D@UpdateModule@@UAEXW4UpdateSleepTime@@@Z
 // Not established: transfers xfer makes that this view cannot place: ?xfer@UpdateModule@@UAEXPAVXfer@@@Z ?.
-// Interfaces after the base (own table -> class): +0x20 DieModuleInterface.
+// The interface after UpdateModule returns the configured unit name by value.
 #pragma once
 #ifndef BFME2_SPAWN_UNIT_BEHAVIOR_H
 #define BFME2_SPAWN_UNIT_BEHAVIOR_H
@@ -56,7 +56,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
-#include "GameLogic/Module/DieModuleInterface.h"
+#include "Common/AsciiString.h"
 
 class Thing;
 class ModuleData;
@@ -65,12 +65,19 @@ class Xfer;
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char SpawnUnitBehavior_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
 
-class SpawnUnitBehavior : public UpdateModule, public DieModuleInterface
+class SpawnUnitBehaviorInterface
+{
+public:
+	virtual AsciiString getUnitName() const = 0;
+};
+
+class SpawnUnitBehavior : public UpdateModule, public SpawnUnitBehaviorInterface
 {
 public:
 	SpawnUnitBehavior(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004B886F)
+	virtual AsciiString getUnitName() const;
 
 protected:
 	virtual const char *GetSnapshotName() const;
