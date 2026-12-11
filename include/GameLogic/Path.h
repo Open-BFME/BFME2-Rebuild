@@ -52,6 +52,7 @@ public:
 	void SetLastNodePortal(Int id);
 	Int computeSegmentCount(Real a, Real b);								// 0x003641AE (provisional name)
 	Coord3D *PeekPastClimbPortal(Coord3D *out);							// 0x00363DF9
+	Coord3D rva003641F2() const;											// position of the last node that is unclaimed or names a waypoint, else the head, else zero
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);
 	void SpliceAndPrepend(Path *other);
