@@ -105086,7 +105086,8 @@
       "accepted_names": [
         "??0?$BitFlags@$0NK@W4KindOfType@@@@QAE@ABV0@@Z",
         "??0KindOfMask@@QAE@ABV0@@Z",
-        "??0BfmeFixedStorage0004543D@@QAE@ABV0@@Z"
+        "??0BfmeFixedStorage0004543D@@QAE@ABV0@@Z",
+        "??0?$BitFlags@$0NK@@@QAE@ABV0@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -221181,7 +221182,10 @@
         "?getWorkerAIInterface@AIUpdateInterface@@UBEPBVWorkerAIInterface@@XZ",
         "?getWorkerAIInterface@AIUpdateInterface@@UAEPAVWorkerAIInterface@@XZ",
         "?getAssaultTransportAIInterface@AIUpdateInterface@@UBEPBVAssaultTransportAIInterface@@XZ",
-        "?getAssaultTransportAIInterface@AIUpdateInterface@@UAEPAVAssaultTransportAIInterface@@XZ"
+        "?getAssaultTransportAIInterface@AIUpdateInterface@@UAEPAVAssaultTransportAIInterface@@XZ",
+        "?slot39@BehaviorModule@@UAEPAV1@XZ",
+        "?slot21@BehaviorModule@@UAEPAVDelayedUpgradeUpdateInterface@@XZ",
+        "?getDelayedUpgradeUpdateInterface@BehaviorModule@@UAEPAVDelayedUpgradeUpdateInterface@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
@@ -561354,7 +561358,8 @@
       "object": "O0024EEBB",
       "accepted_names": [
         "??_GWargBehavior@@UAEPAXI@Z",
-        "??_GRva004607E1@@UAEPAXI@Z"
+        "??_GRva004607E1@@UAEPAXI@Z",
+        "??_GBehaviorModule@@MAEPAXI@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -996507,7 +996512,7 @@
       "parent": null,
       "object": "O0043A09D",
       "accepted_names": [
-        "?getTeam@Object@@QAEPAVTeam@@XZ"
+        "?rva0043A09D@Rva0043A09D@@QAEPAXXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:name:invented"
@@ -1024401,7 +1024406,8 @@
       "parent": null,
       "object": "unknown",
       "accepted_names": [
-        "??1Rva004607E1@@UAE@XZ"
+        "??1Rva004607E1@@UAE@XZ",
+        "??1BehaviorModule@@MAE@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"
