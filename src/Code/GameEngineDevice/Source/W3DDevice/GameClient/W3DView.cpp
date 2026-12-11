@@ -1092,6 +1092,17 @@ void W3DView::slot159(Int value)
 }
 
 // FUNCTION: BFME2 0x00087952 size=33 name=?bfmeSet@@YGX_N@Z evidence=N:ledger tier=A
+void __stdcall bfmeSet(bool value)
+{
+	if (value)
+	{
+		g_bfmeFlagEC = true;
+		return;
+	}
+
+	if (g_bfmeFlagEC)
+		g_bfmeFlagEC = false;
+}
 
 // FUNCTION: BFME2 0x00087973 size=54 name=?rva00087973@W3DView@@QAEXH@Z evidence=?:placeholder tier=A
 void W3DView::slot28(Int value)
