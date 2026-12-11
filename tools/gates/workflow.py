@@ -26,6 +26,8 @@ LABELS = (
 )
 RULES = dict(zip((f"G{i}" for i in range(1, 9)), LABELS, strict=True))
 SOURCE_CONTEXT = "BFME II / source rules"
+TRUSTED_BATCH_LABEL = "trusted-batch"
+TRUSTED_ROLES = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 # A pull request check may still publish for its checked main when main only moved ahead of it by a few commits that
 # changed none of the pull request's paths and none of the source rules' own inputs (its status names that main).
 MAX_MAIN_AHEAD = 32
@@ -482,13 +484,34 @@ def verified_tools(binding):
         raise CheckUnavailable("tools-unavailable")
 
 
+def trusted_batch_pr(pr, binding, env):
+    """Fail-closed gate for the owner/maintainer final-composition batch lane.
+
+    Requires BFME_TRUSTED_BATCH_LANE=yes, non-queue PR, same-repository head branch,
+    allowlisted maintainer/collaborator role, and explicit `trusted-batch` label.
+    """
+    if binding.queue_ref or env.get("BFME_TRUSTED_BATCH_LANE") != "yes" or not isinstance(pr, dict):
+        return False
+    head_repo = (pr.get("head") or {}).get("repo") or {}
+    if head_repo.get("id") != binding.repo_id or pr.get("author_association") not in TRUSTED_ROLES:
+        return False
+    labels = pr.get("labels") or ()
+    return any(isinstance(label, dict) and label.get("name") == TRUSTED_BATCH_LABEL for label in labels)
+
+
 def authorize(env):
     """Check only GitHub metadata and select the least-privileged transfer."""
     try:
         binding = event(env)
         verified_tools(binding)
         api = GitHub(binding, env.pop("GH_TOKEN", None))
-        output(env, "transport", api.transport(api.current(allow_disjoint=True)))
+        pr = api.current(allow_disjoint=True)
+        if trusted_batch_pr(pr, binding, env):
+            pr = api.current(allow_disjoint=False)
+            if not trusted_batch_pr(pr, binding, env):
+                raise CheckUnavailable("pull-request-moved")
+            output(env, "trusted_batch", "yes")
+        output(env, "transport", api.transport(pr))
     except CheckUnavailable as exc:
         output(env, "reason", exc.reason)
     except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
@@ -554,7 +577,7 @@ def append_advisory(report, repo, base, tree, scratch):
     return "\n".join(lines) + "\n"
 
 
-def evaluate_bound(binding, scratch):
+def evaluate_bound(binding, scratch, *, trusted_batch=False):
     repo = Git(scratch / "objects.git")
     verify_received(repo, binding)
     tree, projection = compose(repo, binding)
@@ -578,7 +601,7 @@ def evaluate_bound(binding, scratch):
             or not DIGEST.fullmatch(result["policy_sha256"])):
         raise CheckUnavailable("check-unavailable")
 
-    if binding.queue_ref and statuses["G1"] == "pass" and statuses["G6"] != "pass":
+    if (binding.queue_ref or trusted_batch) and statuses["G1"] == "pass" and statuses["G6"] != "pass":
         SCOPE_MSG = "source files contain real changes beyond Draft include/use updates"
         g6_item = next(item for item in items if item["id"] == "G6")
         kept = [f for f in g6_item["findings"] if SCOPE_MSG not in f.get("message", "")]
@@ -607,7 +630,10 @@ def evaluate(env):
             raise CheckUnavailable(reason)
         if not env.get("SOURCE_OBJECTS"):
             raise CheckUnavailable("fetch-unavailable")
-        receipt, report = evaluate_bound(binding, Path(env["SOURCE_OBJECTS"]))
+        receipt, report = evaluate_bound(
+            binding, Path(env["SOURCE_OBJECTS"]),
+            trusted_batch=(env.get("SOURCE_TRUSTED_BATCH") == "yes"),
+        )
     except CheckUnavailable as exc:
         receipt, report = pending(binding, exc.reason), error_table(exc.reason)
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
@@ -667,7 +693,13 @@ def publish(env):
             raise CheckUnavailable("check-unavailable") from None
         api = GitHub(binding, env.pop("GH_TOKEN", None))
         # One freshness check right before the one status this run writes.
-        api.current(allow_disjoint=True)
+        # Trusted-batch receipts always revalidate exact current main + live maintainer label.
+        if env.get("SOURCE_TRUSTED_BATCH") == "yes":
+            pr = api.current(allow_disjoint=False)
+            if not trusted_batch_pr(pr, binding, env):
+                raise CheckUnavailable("pull-request-moved")
+        else:
+            api.current(allow_disjoint=True)
         api.status(receipt["overall"], env["GITHUB_RUN_ID"], outcome(receipt))
     except CheckUnavailable as exc:
         if exc.reason != prior_reason:

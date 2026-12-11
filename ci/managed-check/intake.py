@@ -7,7 +7,7 @@ import sys
 
 from common import PIN, REPO_ID, digest, policy, read, validate_binding, write
 from gitrepo import Change, Git, Refusal, safe_path
-from fork_admission import narrow, wide_eligible
+from fork_admission import TRUSTED_BATCH_KIND, narrow, trusted_batch_eligible, wide_eligible
 from pool_compare import projection
 from pool_protocol import DIRECTIVE, INCLUDE, compiler_source_problem, decode, encode
 from cpp import SPLICE, TOKEN, TRIGRAPH
@@ -205,9 +205,10 @@ def main(work, out):
               | {"version": 1, "repo": REPO_ID, "kind": "gate", "rules": [rejected.rule]}
               | ({"location": rejected.location} if rejected.location else {}))
         return
-    is_narrow = narrow(plan)
-    is_wide_auto = (not is_narrow) and wide_eligible(plan) and bool(event.get("automatic_wide_allowed"))
-    auto_eligible = is_narrow or is_wide_auto
+    is_batch_auto = bool(event.get("automatic_batch_allowed")) and trusted_batch_eligible(plan)
+    is_narrow = (not is_batch_auto) and narrow(plan)
+    is_wide_auto = (not is_batch_auto) and (not is_narrow) and wide_eligible(plan) and bool(event.get("automatic_wide_allowed"))
+    auto_eligible = is_batch_auto or is_narrow or is_wide_auto
     automatic = event.get("automatic_author") if auto_eligible else None
     if not event["approved"] and automatic is None:
         kind = "awaiting-automatic" if auto_eligible and event.get("automatic_pending") else "awaiting-approval"
@@ -221,7 +222,9 @@ def main(work, out):
     extra_auto = {}
     if automatic is not None:
         extra_auto["automatic_author"] = automatic
-        if is_wide_auto:
+        if is_batch_auto:
+            extra_auto["automatic_kind"] = TRUSTED_BATCH_KIND
+        elif is_wide_auto:
             extra_auto["automatic_kind"] = "wide"
     write(out / "decision.json", {key: plan[key] for key in ("number", "head", "base", "tree")}
           | {"version": 1, "repo": REPO_ID, "kind": route, "plan": digest((out / "plan.json").read_bytes())}

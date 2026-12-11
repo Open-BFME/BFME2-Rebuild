@@ -13,6 +13,9 @@ OWNER_ID = 1760627
 OWNER_LOGIN = "Ancalgonn"
 TRUSTED_KIND = "trusted-narrow"
 TRUSTED_WIDE_KIND = "trusted-wide"
+TRUSTED_BATCH_KIND = "trusted-batch"
+TRUSTED_BATCH_LABEL = "trusted-batch"
+MAX_BATCH_AFFECTED = 512
 BOT_ID = 41898282
 BOT_LOGIN = "github-actions[bot]"
 WORKFLOW = ".github/workflows/admission.yml"
@@ -26,6 +29,19 @@ def enabled(env):
 
 def wide_enabled(env):
     return enabled(env) and env.get("BFME_AUTO_HEADERS") == "yes"
+
+
+def trusted_batch_enabled(env):
+    return enabled(env) and env.get("BFME_TRUSTED_BATCH_LANE") == "yes"
+
+
+def trusted_batch_pr(pr):
+    """True only for same-repo, allowlisted-role PRs explicitly carrying the maintainer trusted-batch label."""
+    repo = (pr.get("head") or {}).get("repo") or {}
+    if repo.get("id") != REPO_ID or pr.get("author_association") not in TRUSTED_ROLES:
+        return False
+    labels = pr.get("labels") or ()
+    return any(isinstance(label, dict) and label.get("name") == TRUSTED_BATCH_LABEL for label in labels)
 
 
 def budget_configured(env, kind="narrow"):
@@ -89,6 +105,8 @@ def authority(pr, binding, env):
     decision = {"approved": False, "automatic_pending": True}
     if wide_enabled(env):
         decision["automatic_wide_allowed"] = True
+    if trusted_batch_enabled(env) and trusted_batch_pr(pr):
+        decision["automatic_batch_allowed"] = True
     if pr.get("draft") is False and type(author) is int and author > 0 and bot_dispatch(env):
         decision["automatic_author"] = author
     return decision
@@ -103,6 +121,15 @@ def wide_eligible(plan):
     changed = plan.get("changed_paths") or ()
     return (0 < len(changed) <= 60
             and any(path.startswith("include/") for path in changed)
+            and all(path.startswith(("src/", "include/")) for path in changed))
+
+
+def trusted_batch_eligible(plan):
+    """Up to 60 src/ and/or include/ paths and 512 affected TUs for a verified trusted-batch PR."""
+    changed = plan.get("changed_paths") or ()
+    request_paths = plan.get("request_paths") or ()
+    return (0 < len(changed) <= 60
+            and 0 < len(request_paths) <= MAX_BATCH_AFFECTED
             and all(path.startswith(("src/", "include/")) for path in changed))
 
 
@@ -134,7 +161,7 @@ def decision_matches(decision, binding):
     if keys == base_keys:
         kind_ok = decision["kind"] == "compile"
     elif keys == base_keys | {"automatic_kind"}:
-        kind_ok = decision["automatic_kind"] == "wide" and decision["kind"] in {"compile", "wide"}
+        kind_ok = decision["automatic_kind"] in {"wide", TRUSTED_BATCH_KIND} and decision["kind"] in {"compile", "wide"}
     else:
         return False
     return (kind_ok and decision["version"] == 1 and decision["repo"] == REPO_ID
@@ -170,7 +197,11 @@ def claim_compiler(api, book, ledger, binding, decision, env):
     author = decision["automatic_author"]
     pr = api.current(binding)
     pr_kind = reservation_kind(pr)
-    if decision.get("automatic_kind") == "wide":
+    if decision.get("automatic_kind") == TRUSTED_BATCH_KIND:
+        if not (trusted_batch_enabled(env) and pr_kind == TRUSTED_KIND and trusted_batch_pr(pr)):
+            return False
+        kind = TRUSTED_BATCH_KIND
+    elif decision.get("automatic_kind") == "wide":
         if not wide_enabled(env):
             return False
         if pr_kind == "narrow":
@@ -197,6 +228,8 @@ def claim_compiler(api, book, ledger, binding, decision, env):
     if claim not in {"claimed", "already-claimed-by-this-run"}:
         return False
     latest = api.current(binding)
+    if kind == TRUSTED_BATCH_KIND and not trusted_batch_pr(latest):
+        return False
     return (reservation_kind(latest) == pr_kind and latest.get("draft") is False
             and (latest.get("user") or {}).get("id") == author)
 
