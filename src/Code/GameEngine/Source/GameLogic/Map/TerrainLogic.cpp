@@ -8,6 +8,7 @@
 // Hypothesis rules: none; hard membership, hypothetical extent
 #include <math.h>
 #include "GameLogic/TerrainLogic.h"
+#include "GameLogic/W3DTerrainLogic.h"
 #include "GameLogic/Waypoint.h"
 #include "Common/DataChunk.h"
 #include "Common/MapObject.h"
@@ -39,6 +40,7 @@
 #include "Common/IRegion2D.h"
 #include "Common/Xfer.h"
 #include "GameClient/TerrainRoadCollection.h"
+#include "GameLogic/FireLogicSystem.h"
 
 // The pathfinder's cell size.
 static const Real PATHFIND_CELL_SIZE_F = 10.0f;
@@ -48,6 +50,8 @@ static const Real LAYER_Z_CLOSE_ENOUGH_F = 10.0f;
 static const Real HUGE_DAMAGE_AMOUNT = 999999.0f;
 #define PI 3.14159265359f	// a literal, so the shared constant is read
 enum { TRI_RAYCAST_FLAG_HIT_EDGE = 0x01 };	// Zero Hour's tri.h: the test point lies on an edge of the triangle
+
+extern FireLogicSystem *TheFireLogicSystem;
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
@@ -393,6 +397,51 @@ void TerrainLogic::changeWaterHeightOverTime(const WaterHandle *water, Real fina
 // FUNCTION: BFME2 0x0027DA58 size=18 name=?Rva0027DA58@W3DTerrainLogic@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027DA6A size=507 name=?rva0027DA6A@W3DTerrainLogic@@QAE_NPBMPAM@Z evidence=?:placeholder tier=A
+// The ambient lightmap's colour at a world point: the point is clamped to the map, scaled to
+// pixels and blended between the four nearest pixels. The pixels are stored blue first, so the
+// three bytes go to color[2], color[1] and color[0], each scaled to 0..1.
+bool W3DTerrainLogic::rva0027DA6A(const float *pos, float *color)
+{
+	if (m_unk0x24 == NULL || m_unk0x18[1] < 1 || m_unk0x18[2] < 1)
+		return false;
+
+	Real border = rva00062E4F();
+	Real x = border + pos[0];
+	Real y = border + pos[1];
+	if (x < 0.0f)
+		x = 0.0f;
+	else if (m_unk0x18[1] * 10.0f < x)
+		x = m_unk0x18[1] * 10.0f;
+	if (y < 0.0f)
+		y = 0.0f;
+	else if (m_unk0x18[2] * 10.0f < y)
+		y = m_unk0x18[2] * 10.0f;
+
+	x *= (Real)m_unk0x28 / (m_unk0x18[1] * 10.0f);
+	y *= (Real)m_unk0x2C / (m_unk0x18[2] * 10.0f);
+	Int ix = Float_To_Long(floor(x));
+	Int iy = Float_To_Long(floor(y));
+	if (ix >= m_unk0x28 - 1)
+		ix = m_unk0x28 - 2;
+	if (iy >= m_unk0x2C - 1)
+		iy = m_unk0x2C - 2;
+	x -= ix;
+	y -= iy;
+	if (x > 1.0f)
+		x = 1.0f;
+	if (y > 1.0f)
+		y = 1.0f;
+
+	unsigned char *row0 = m_unk0x24 + ix * 3 + iy * 3 * m_unk0x28;
+	unsigned char *row1 = row0 + m_unk0x28 * 3;
+	for (Int i = 0; i < 3; ++i, ++row0, ++row1)
+	{
+		Real &dst = (i == 0) ? color[2] : ((i == 1) ? color[1] : color[0]);
+		dst = ((row0[0] * (1.0f - x) + row0[3] * x) * (1.0f - y) + (row1[0] * (1.0f - x) + row1[3] * x) * y) * (1.0f / 255.0f);
+	}
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x0027DC65 size=141 name=?Rva0027DC65Check@@YA_NPAM@Z evidence=?:placeholder tier=A
 
@@ -1612,6 +1661,31 @@ Waypoint *TerrainLogic::getWaypointByID(UnsignedInt id)
 // FUNCTION: BFME2 0x00283CB3 size=52 name=?rva00283CB3@Rva00283CB3@@QAEXPAVRva0027D098@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00283CE7 size=137 name=?rva00283CE7@TerrainLogic@@QAEXI@Z evidence=?:placeholder tier=A
+void TerrainLogic::rva00283CE7(UnsignedInt id)
+{
+	m_unk0x1910 = TheGameLogic->getFrame();
+	std::vector<Rva0027D098 *>::iterator it;
+	for (it = m_unk0x578.begin(); it != m_unk0x578.end(); ++it)
+	{
+		if ((*it)->m_id == id)
+		{
+			if (TheFireLogicSystem)
+				TheFireLogicSystem->rva0028641F(id, &(*it)->m_pos);
+			(*it)->rva0027D098();
+			break;
+		}
+	}
+	TheTerrainVisual->rva00091EDD(id);
+	std::vector<Rva0027D098 *>::iterator end = m_unk0x578.end();
+	for (it = m_unk0x578.begin(); it != end; ++it)
+	{
+		if ((*it)->m_id == id)
+		{
+			m_unk0x584->rva00283CB3(*it);
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00283D70 size=295 name=?rva00283D70@TerrainLogic@@QAEPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

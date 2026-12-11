@@ -69,6 +69,7 @@ public:
 	void rva00286CC4();	// frees the grid
 	void NewMap();
 	void rva00287519(Int burnRate);	// walks every grid cell
+	void rva0028641F(UnsignedInt id, const Coord3D *pos);	// TerrainLogic hands it each tree it removes
 
 private:
 	void setObjectRegistered(Object *obj, Bool registered);

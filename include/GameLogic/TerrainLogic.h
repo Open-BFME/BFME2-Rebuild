@@ -27,6 +27,7 @@
 
 #include <stddef.h>
 #include <map>
+#include <vector>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/Snapshot.h"
@@ -59,6 +60,32 @@ class MapObject;
 class Coord3D;
 struct Region3D;
 enum PathfindLayerEnum;
+
+// A tree the terrain logic tracks, in the vector at +0x578. Its reset clears the position,
+// the id and the words after it, sets +0x28 to 1 and sets both flags at +0x2C.
+class Rva0027D098
+{
+public:
+	void rva0027D098();			// the reset
+
+	Coord3D m_pos;				// +0x00
+	UnsignedInt m_id;			// +0x0C, 0 while the record is unused
+	Int m_unk0x10;				// +0x10
+	Int m_unk0x14;				// +0x14
+	Bool m_unk0x18;				// +0x18
+	Coord3D m_unk0x1C;			// +0x1C
+	Int m_unk0x28;				// +0x28
+	Bool m_unk0x2C;				// +0x2C
+	Bool m_unk0x2D;				// +0x2D
+	Short m_next;				// +0x2E, the next record in the same partition cell, -1 at the end
+};
+
+// The object at TerrainLogic +0x584; rva00283CE7 passes it the tree it removes.
+class Rva00283CB3
+{
+public:
+	void rva00283CB3(Rva0027D098 *tree);
+};
 
 // The two places on a bridge that can be attacked (Zero Hour's name).
 struct TBridgeAttackInfo
@@ -167,6 +194,7 @@ public:
 	Object *rva00283D70(const Coord3D *position);	// 0x00283D70 (FireSpreadUpdate::update 0x0048B7FD: the object a forest-fire position belongs to)
 	void rva0027F28E(const Coord3D *pos, float radius, int arg);	// 0x0027F28E (ElvenWoodSpecialPower::rva004C3B17, TaintSpecialPower::rva004C49AE)
 	void rva0027D1A4(const Coord3D *pos, float radius, int arg);	// 0x0027D1A4
+	void rva00283CE7(UnsignedInt id);				// removes the tree with this id
 	Bool rva002814EF(const Vector3 *from, const Vector3 *to, Vector3 *hit);	// (W3DView::screenToTerrain: where the ray meets the water)
 	void addTree(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00283642
 	void rva00280176(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00280176
@@ -186,7 +214,9 @@ public:
 	Bool anyBridgesDamageStatesChanged() const { return m_bridgeDamageStatesChanged; }
 
 	Int m_unk0x18[3];							// +0x18 (W3DTerrainLogic's ctor clears +0x18 again)
-	Int m_unk0x24[3];							// +0x24
+	unsigned char *m_unk0x24;					// +0x24 the ambient lightmap's RGB pixels, 3 bytes each (blue first)
+	UnsignedInt m_unk0x28;						// +0x28 its width
+	UnsignedInt m_unk0x2C;						// +0x2C its height
 	unsigned char m_unk0x30[0xC];				// +0x30 a vector
 	Int m_unk0x3C;								// +0x3C
 	Bridge *m_bridgeListHead;					// +0x40 (Zero Hour name; getFirstBridge, slot 40)
@@ -212,8 +242,8 @@ public:
 	} m_waterToUpdate[MAX_DYNAMIC_WATER];		// +0x68
 	Int m_numWaterToUpdate;						// +0x568
 	std::map<UnsignedInt, Waypoint *> m_waypointMap;	// getWaypointByID's cache (Waypoint's constructor and destructor clear it)
-	unsigned char m_unk0x578[0xC];				// +0x578 a vector
-	void *m_unk0x584;							// +0x584 (new 0x00283081(Real, Int))
+	std::vector<Rva0027D098 *> m_unk0x578;		// +0x578 the tree records
+	Rva00283CB3 *m_unk0x584;					// +0x584, built from a Real and an Int
 	unsigned char m_unk0x588[0x1388];			// +0x588 (an array the ctor fills from here)
 	Int m_unk0x1910;							// +0x1910
 	Bool m_unk0x1914;							// +0x1914

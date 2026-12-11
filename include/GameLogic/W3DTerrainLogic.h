@@ -37,6 +37,8 @@ public:
 	virtual UnsignedByte rva00062E10(Real x, Real y) const;
 	virtual Bool rva00063082(const Coord3D *pos) const;
 
+	bool rva0027DA6A(const float *pos, float *color);	// the ambient lightmap's colour at a world point
+
 protected:
 	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName() const;
