@@ -19,6 +19,7 @@
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/AudioEventRef.h"
+#include "Common/GlobalData.h"
 extern "C" __declspec(dllimport) int __cdecl _strcmpi(const char *, const char *);
 
 // The byte flag at VA 0x00E0302C (the data ledger's name; the map has not proven it).
@@ -45,6 +46,20 @@ void CloseWindow(const char *)
 }
 
 // FUNCTION: BFME2 0x0041273C size=75 name=?Rva0041273C@@YAXHPAD_N@Z evidence=?:placeholder tier=B hypothesis:K
+void QueryDemoStatus(int query, char *result, bool quiet)
+{
+	if (result == 0 || quiet)
+		return;
+	switch (query)
+	{
+	case 1:
+		strcpy(result, TheWritableGlobalData->m_unk0x9D4 == 1 ? "1" : "0");
+		break;
+	case 2:
+		strcpy(result, TheWritableGlobalData->m_unk0x9D4 == 2 ? "1" : "0");
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x00412787 size=31 name=?InGame@@YAXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
 void InGame(int, char *text, bool quiet)
