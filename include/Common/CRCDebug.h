@@ -34,6 +34,8 @@ public:
 	// text to m_lines. A null format adds nothing. The callers are the logic random draws,
 	// ThingFactory::newObject and the AI desync traces.
 	void addLine(const char *format, ...);
+	// Erases every line (GameEngine::reset calls it).
+	void rva002CEC34();
 
 	friend void AppendInLogicUpdateOnly(Rva002CEC0A *target, const char *format, ...);
 
