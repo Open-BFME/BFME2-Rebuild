@@ -13,7 +13,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion
-class GameSpyPSMessageQueueInterface;
 // .bss 0x00A05FC8, after BuddyThread.cpp's cells 0x00A05FBC..C7 (Zero Hour's PersistentStorageThread.cpp global).
 GameSpyPSMessageQueueInterface *TheGameSpyPSMessageQueue = 0;
 
