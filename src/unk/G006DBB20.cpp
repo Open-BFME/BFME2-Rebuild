@@ -21,6 +21,10 @@ unsigned int AptValue::getGCRootCount() const
 // FUNCTION: BFME2 0x006DBB70 size=75 name=?setRefCount@AptValue@@AAEXI@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBBC0 size=106 name=?setVtblIndex@AptValue@@AAEXW4AptVirtualFunctionTable_Indices@@@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBC30 size=30 name=?setIsDefined@AptValue@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void AptValue::setIsDefined(bool defined)
+{
+	mValueBitfield.mIsDefined = defined ? 1 : 0;
+}
 // FUNCTION: BFME2 0x006DBC50 size=29 name=?setGCMark@AptValue@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void AptValue::setGCMark(bool mark)
 {
