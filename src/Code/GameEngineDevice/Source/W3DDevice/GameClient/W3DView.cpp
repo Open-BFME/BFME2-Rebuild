@@ -106,22 +106,33 @@ static inline const Coord3D &toCoord3D(const Vector3 &v)
 	return *(const Coord3D *)&v;
 }
 
-// FUNCTION: BFME2 0x00085553 size=44 name=?Rva00085553Get@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
-
-// FUNCTION: BFME2 0x0008557F size=26 name=?rva0008557F@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
-void ScreenBWFilter::setFadeParameters(Int fadeFrames, Int direction)
+// Only this file sets the fade parameters of the two filters, and W3DView::setFadeParameters expands them in place.
+inline void ScreenBWFilter::setFadeParameters(Int fadeFrames, Int direction)
 {
 	m_curFadeFrame = 0;
 	m_fadeFrames = fadeFrames;
 	m_fadeDirection = direction;
 }
-
-// FUNCTION: BFME2 0x00085599 size=26 name=?rva00085599@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
-void ScreenCrossFadeFilter::setFadeParameters(Int fadeFrames, Int direction)
+inline void ScreenCrossFadeFilter::setFadeParameters(Int fadeFrames, Int direction)
 {
 	m_curFadeFrame = 0;
 	m_fadeFrames = fadeFrames;
 	m_fadeDirection = direction;
+}
+void Rva00085553Get(int fadeFrames, int direction);	// (the map's spelling): starts BFME 2's screen transition fade
+
+// FUNCTION: BFME2 0x00085553 size=44 name=?Rva00085553Get@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
+
+// FUNCTION: BFME2 0x0008557F size=26 name=?rva0008557F@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void setScreenBWFadeParameters(Int fadeFrames, Int direction)
+{
+	ScreenBWFilter::setFadeParameters(fadeFrames, direction);
+}
+
+// FUNCTION: BFME2 0x00085599 size=26 name=?rva00085599@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void setScreenCrossFadeParameters(Int fadeFrames, Int direction)
+{
+	ScreenCrossFadeFilter::setFadeParameters(fadeFrames, direction);
 }
 
 // FUNCTION: BFME2 0x000855B3 size=7 name=?rva000855B3@Rva00085299@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
@@ -187,6 +198,11 @@ Real W3DView::getZoom()
 }
 
 // FUNCTION: BFME2 0x000858EE size=89 name=?Rva000858EE@@YG?AURva00SlotFloat3Copy@@U1@0@Z evidence=?:placeholder tier=B hypothesis:cohesion
+// A sixteenth of the way from one point toward another.
+Vector3 __stdcall stepTowardPoint(Vector3 from, Vector3 to)
+{
+	return from + (to - from) * 0.0625f;
+}
 
 // FUNCTION: BFME2 0x00085947 size=174 name=?rva00085947@Rva00085947@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void W3DView::reset()
@@ -304,6 +320,12 @@ void W3DView::getAxisAlignedViewRegion(Region3D &axisAlignedRegion)
 // FUNCTION: BFME2 0x00085CBD size=522 name=?rva00085CBD@W3DView@@QAEXAAURegion3D@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00085EC7 size=62 name=?setFadeParameters@W3DView@@UAEXHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DView::setFadeParameters(Int fadeFrames, Int direction)
+{
+	ScreenBWFilter::setFadeParameters(fadeFrames, direction);
+	Rva00085553Get(fadeFrames, direction);
+	ScreenCrossFadeFilter::setFadeParameters(fadeFrames, direction);
+}
 
 // FUNCTION: BFME2 0x00085F05 size=13 name=?set@Rva00085F05ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void W3DView::set3DWireFrameMode(Bool enable)
