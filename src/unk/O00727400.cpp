@@ -5,7 +5,37 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "WWMath/OBBoxClass.h"
+
+static inline void rotateVector(const Matrix3 &A, const Vector3 &in, Vector3 *out)
+{
+	Vector3 tmp;
+	const Vector3 *v;
+
+	if (out == &in) {
+		tmp = in;
+		v = &tmp;
+	} else {
+		v = &in;
+	}
+
+	out->X = (A[0][0] * v->X + A[0][1] * v->Y + A[0][2] * v->Z);
+	out->Y = (A[1][0] * v->X + A[1][1] * v->Y + A[1][2] * v->Z);
+	out->Z = (A[2][0] * v->X + A[2][1] * v->Y + A[2][2] * v->Z);
+}
+
 // FUNCTION: BFME2 0x00727400 size=276 name=?Compute_Point@OBBoxClass@@QBEXQAMPAVVector3@@@Z evidence=N:ledger tier=B hypothesis:K
+void OBBoxClass::Compute_Point(float params[3], Vector3 *set_point) const
+{
+	Vector3 point = Extent;
+	point.X *= params[0];
+	point.Y *= params[1];
+	point.Z *= params[2];
+
+	rotateVector(Basis, point, set_point);
+	Vector3::Add(Center, *set_point, set_point);
+}
 
 // FUNCTION: BFME2 0x00727600 size=180 name=?obb_intersect_box0_basis@@YA_NAAUObbIntersectionStruct@@H@Z evidence=N:ledger tier=B hypothesis:K
 

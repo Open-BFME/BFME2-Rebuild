@@ -19,6 +19,7 @@ public:
 	OBBoxClass() {}
 	OBBoxClass(const Vector3 &center, const Vector3 &extent);		// 0x000B29D3
 	static void Transform(const Matrix3D &tm, const OBBoxClass &in, OBBoxClass *out);	// 0x000B2A4C
+	void Compute_Point(float params[3], Vector3 *set_point) const;
 	inline void Compute_Axis_Aligned_Extent(Vector3 *set_extent) const;	// 0x00719D10
 
 	// Matrix3 (WWMath's 3x3): Collide(LineSegClass, OBBoxClass) 0x00714860 calls Matrix3::Transpose 0x00713ED0 on it.
