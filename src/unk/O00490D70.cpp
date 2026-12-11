@@ -113,3 +113,22 @@ void ModelConditionSpecialAbilityUpdate::triggerAbilityEffect()
 	}
 }
 
+void ModelConditionSpecialAbilityUpdate::triggerAbilityEffect()
+{
+	SpecialAbilityUpdate::triggerAbilityEffect();
+	const ModelConditionSpecialAbilityUpdateModuleData *data = static_cast<const ModelConditionSpecialAbilityUpdateModuleData *>(m_moduleData);
+	if (data && (data->m_generateTerror || data->m_generateUncontrollableFear))
+	{
+		ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(getObject()->getPosition(), data->m_emotionPulseRadius, 0,
+			&PartitionFilterPlayerAffiliation(getObject()->getControllingPlayer(), ALLOW_ENEMIES, true).And(
+				PartitionFilterSameMapStatus(getObject()).And(Rva002614ECFilter(&data->m_objectFilter, getObject()->getControllingPlayer(), true))), 0);
+		Object *target;
+		while ((target = iter.next()) != 0)
+		{
+			if (data->m_generateTerror)
+				target->rva0028EC68(6, getObject(), 1);
+			if (data->m_generateUncontrollableFear)
+				target->rva0028EC68(5, getObject(), 1);
+		}
+	}
+}
