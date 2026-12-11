@@ -131,6 +131,7 @@ public:
 	int Get_Channel_Memory_Usage();
 
 private:
+	unsigned long get_index(unsigned long timecode, unsigned long &cachedIdx);
 	void set_identity(float *setvec);
 	void Free();
 

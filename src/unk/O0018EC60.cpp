@@ -5,7 +5,56 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
+#include "WW3D2/motchan.h"
+
 // FUNCTION: BFME2 0x0018EC60 size=230 name=?get_index@TimeCodedMotionChannelClass@@AAEKKAAK@Z evidence=N:ledger tier=B hypothesis:name:invented
+unsigned long TimeCodedMotionChannelClass::get_index(unsigned long timecode, unsigned long &cachedIdx)
+{
+	const unsigned long mask = 0x7FFFFFFF;
+	unsigned long idx = cachedIdx;
+	if (idx + PacketSize * 2 <= LastTimeCodeIdx)
+	{
+		unsigned long *ptr = &Data[idx];
+		if (timecode >= (ptr[0] & mask))
+		{
+			if (timecode < (ptr[PacketSize] & mask))
+				return idx;
+			if (timecode < (ptr[PacketSize * 2] & mask))
+			{
+				idx += PacketSize;
+				cachedIdx = idx;
+				return idx;
+			}
+		}
+	}
+	unsigned long *data = Data;
+	if (timecode >= (data[LastTimeCodeIdx] & mask))
+	{
+		cachedIdx = LastTimeCodeIdx;
+		return LastTimeCodeIdx;
+	}
+	int lo = 0;
+	int hi = NumTimeCodes - 2;
+	for (;;)
+	{
+		int mid = (lo + hi) / 2;
+		unsigned long *ptr = &data[PacketSize * mid];
+		if (timecode < (ptr[0] & mask))
+		{
+			hi = mid;
+			continue;
+		}
+		if (timecode < (ptr[PacketSize] & mask))
+		{
+			cachedIdx = ptr - data;
+			return cachedIdx;
+		}
+		if (mid ^ lo)
+			lo = mid;
+		else
+			lo = lo + 1;
+	}
+}
 
 // FUNCTION: BFME2 0x0018ED50 size=408 name=?Get_Vector@TimeCodedMotionChannelClass@@QAEXMPAMAAK@Z evidence=N:ledger tier=B hypothesis:Z
 
