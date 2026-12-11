@@ -82,6 +82,7 @@ public:
 	void setLocalName(AsciiString name);					// 0x00382234 (stores the string at +0xFE8, the one the constructor sets to the empty string; the map holds it as rva00382234 on a placeholder class)
 	void assign(UnicodeString name);						// 0x003821E2 (the map's name; stores the game name at +4 of the GameInfo)
 	void rva0059F2EB(AsciiString value);					// 0x0059F2EB: stores the string at +0xFFC (the map holds it on a placeholder class)
+	AsciiString getRoomName() const;						// The room name at +0xFDC
 	AsciiString rva0059F322() const;						// 0x0059F322: the string at +0xFFC (the map holds it as get@Rva0059F322AsciiField)
 	GameSpyGameSlot *getGameSpySlot(Int slotNum);			// 0x004FDA3D: a five-byte `jmp` to GameInfo::getSlot
 	virtual void reset();									// slot 10, 0x004FDC73: a five-byte `jmp` to GameInfo::reset
