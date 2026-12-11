@@ -5,6 +5,7 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/AsciiString.h"
 #include "Common/Coord3D.h"
+#include "Common/Region3D.h"
 
 enum CanMakeType;
 enum LegalBuildCode;
@@ -83,6 +84,24 @@ public:
 	bool m_unk0x0D;
 	int m_unk0x10;
 	int m_unk0x14;
+};
+
+// Passed to checkSampleBuildLocation while iterating the footprint of an area, to decide
+// whether the whole location is a legal place to build. Ports straddle the shore, so the
+// samples on water and on land are counted and summed apart.
+struct SampleBuildData
+{
+	const ThingTemplate *build;
+	Bool requireWaterOrLand;
+	Region3D mapRegion;
+	Bool terrainRestricted;		// one of the terrain cells prevents building
+	Real hiZ;					// highest sample point used
+	Real loZ;					// lowest sample point used
+	Real waterSamples;
+	Real landSamples;
+	Coord3D waterSum;
+	Coord3D landSum;
+	Int playerIndex;
 };
 
 // The constructor initializes SubsystemInterface, then the sell list at +0xC.
