@@ -108,4 +108,114 @@ private:
 
 typedef char EncodedValueSizeCheck[(sizeof(Rva00077710Value) == 8) ? 1 : -1];
 
+// The online login screen's copy of the layer: three hook slots, each keyed by its own fallback table, guard the
+// lengths and indices the screen checks while the player types an account.
+extern BigObfSlot g_ObfSlot00DC28BC;
+extern BigObfSlot g_ObfSlot00DC2D48;
+extern BigObfSlot g_ObfSlot00DC4B98;
+
+void Rva0056ECAEPick(Int *seed, Int *multiplier);
+void Rva0056ECDAPick(Int *seed, Int *multiplier);
+void Rva0056ED06Pick(Int *seed, Int *multiplier);
+void Rva0056ED34Pick(Int *seed, Int *multiplier);
+void Rva0056ED60Pick(Int *seed, Int *multiplier);
+void Rva0056ED8CPick(Int *seed, Int *multiplier);
+void Rva0056EDBAPick(Int *seed, Int *multiplier);
+void Rva0056EDE8Pick(Int *seed, Int *multiplier);
+UnsignedInt Rva0056DE2BFallback(UnsignedInt value, UnsignedInt key);
+UnsignedInt Rva0056DF04Fallback(UnsignedInt value, UnsignedInt key);
+Int Rva0056DFD9Fallback(Int value, Int key);
+Int Rva0056E0AEFallback(Int value, Int key);
+Int Rva0056E187Fallback(Int value, Int key);
+Int Rva0056E261Fallback(Int value, Int key);
+Int Rva0056E336Fallback(Int value, Int key);
+Int Rva0056E40CFallback(Int value, Int key);
+Int Rva0056E4E2Fallback(Int value, Int key);
+Int Rva0056E5BCFallback(Int value, Int key);
+UnsignedInt bfmeHash0002BB70(UnsignedInt value, UnsignedInt key);
+UnsignedInt bfmeHash00013412(UnsignedInt value, UnsignedInt key);
+Int Rva0056F5DEHook(Int value, Int key);
+Int Rva0056F637Hook(Int value, Int key);
+Int Rva0056F690Hook(Int value, Int key);
+Int Rva0056F6E9Hook(Int value, Int key);
+Int Rva0056F742Hook(Int value, Int key);
+Int Rva0056F79BHook(Int value, Int key);
+Int Rva0056F7F4Hook(Int value, Int key);
+Int Rva0056F84DHook(Int value, Int key);
+
+// The keyed contexts the login hooks hand to the protection layer, one keying per hook.
+struct BigObfLoginContext
+{
+	BigObfLoginContext *rva0056EED8(UnsignedInt *first, UnsignedInt *second);
+	BigObfLoginContext *rva0056EF65(UnsignedInt *first, UnsignedInt *second);
+	BigObfLoginContext *rva0056EFF2(Int *first, Int *second);
+	BigObfLoginContext *rva0056F07F(Int *first, Int *second);
+	BigObfLoginContext *rva0056F10C(Int *first, Int *second);
+	BigObfLoginContext *rva0056F192(Int *first, Int *second);
+	BigObfLoginContext *rva0056F21F(Int *first, Int *second);
+	BigObfLoginContext *rva0056F2A5(Int *first, Int *second);
+	BigObfLoginContext *rva0056F32B(Int *first, Int *second);
+	BigObfLoginContext *rva0056F3B1(Int *first, Int *second);
+	Int m_words[8];
+};
+
+// The encoded length of the e-mail address being typed (a short kept through the first login slot).
+class Gen_0054EC50
+{
+public:
+	Bool bfmeDiffers(const Gen_0054EC50 &other) const;
+	Int rva0056FA94(Short value);
+	void rva0056FCDB(Short value);
+	Gen_0054EC50 &rva0056FD88(Int mode, Short value, Int encoded);
+	Gen_0054EC50 *rva00570405(const Short &value);
+
+private:
+	Int m_key;
+	Int m_encoded;
+};
+
+// The encoded index of the nickname character being checked (an int kept through the second login slot).
+class Gen_0054EC80
+{
+public:
+	Gen_0054EC80() {}
+
+	Bool bfmeDiffers(const Gen_0054EC80 &other) const;
+	Gen_0054EC80 operator+(const Gen_0054EC80 &other) const;
+	Int rva0056FAC4(Int value);
+	Int rva0056FAF9(Int value);
+	Gen_0054EC80 &operator+=(const Gen_0054EC80 &other);
+	void rva0056FD14(Int value);
+	Int rva0056FD7B();
+	Gen_0054EC80 &rva0056FDB1(Int mode, Int value, Int encoded);
+	Gen_0054EC80 *rva0057041B(const Int &value);
+	Gen_0054EC80 *rva0057042F(Gen_0054EC80 &result);
+
+private:
+	explicit Gen_0054EC80(Int encoded) : m_encoded(encoded) {}
+
+	Int m_key;
+	Int m_encoded;
+};
+
+// The encoded length of a login field (kept through the third login slot as an int or as a short).
+class LoginFieldLength
+{
+public:
+	Bool rva0056FA50(const LoginFieldLength &other) const;
+	Bool rva0056FA72(const LoginFieldLength &other) const;
+	Int rva0056FAD6(Int value);
+	Int rva0056FAE8(Short value);
+	void rva0056FD2D(Int value);
+	void rva0056FD46(Short value);
+	LoginFieldLength &rva0056FDDA(Int mode, Int value, Int encoded);
+	LoginFieldLength &rva0056FE03(Int mode, Short value, Int encoded);
+	LoginFieldLength *rva00570455(const Int &value);
+	LoginFieldLength *rva00570469(const Short &value);
+
+private:
+	Int m_key;
+	Int m_encoded;
+};
+
 #endif
