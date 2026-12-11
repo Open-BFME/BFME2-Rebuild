@@ -44,6 +44,8 @@
 
 class OpaqueRefCounted;
 
+const FieldParse *Rva003B0E57Get();
+
 class PlayerTemplate : public Overridable
 {
 public:
@@ -51,6 +53,9 @@ public:
 	PlayerTemplate(const PlayerTemplate &);							// 0x001FE352 (map: ??0BfmeObject476, copy)
 	virtual ~PlayerTemplate();										// 0x001FE06A (map: ??1BfmeObject476)
 	PlayerTemplate &operator=(const PlayerTemplate &);				// 0x001FE78E (map: ??4BfmeObject476)
+
+	void initFromINI(INI *ini);
+	static const FieldParse m_fieldParseTable[];
 
 	static void parseStartMoney(INI *ini, void *instance, void *store, const void *userData);		// 0x001FD1B7
 

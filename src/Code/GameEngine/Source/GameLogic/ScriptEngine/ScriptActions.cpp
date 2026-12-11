@@ -2444,6 +2444,57 @@ void ScriptActions::doTeamFollowSkirmishApproachPath(const AsciiString &teamName
 }
 
 // FUNCTION: BFME2 0x003BF1FF size=416 name=?doTeamMoveToSkirmishApproachPath@ScriptActions@@IAEXABVAsciiString@@0@Z evidence=N:ledger tier=A
+void ScriptActions::doTeamMoveToSkirmishApproachPath(const AsciiString &teamName, const AsciiString &waypointPathLabel)
+{
+	Team *team = TheScriptEngine->getTeamNamed(teamName, false);
+	if (!team)
+		return;
+	AIGroup *group = TheAI->createGroup();
+	if (!group)
+		return;
+	team->getTeamAsAIGroup(group);
+	Int count = 0;
+	Coord3D pos;
+	pos.x = pos.y = pos.z = 0;
+	for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		Object *obj = iter.cur();
+		const Coord3D *p = obj->getPosition();
+		Coord3D objPos;
+		objPos.x = p->x;
+		objPos.y = p->y;
+		objPos.z = p->z;
+		pos.x += objPos.x;
+		pos.y += objPos.y;
+		pos.z += objPos.z;
+		count++;
+	}
+	if (count == 0)
+		return;
+	pos.x /= count;
+	pos.y /= count;
+	pos.z /= count;
+	Player *enemyPlayer = TheScriptEngine->getSkirmishEnemyPlayer();
+	if (!enemyPlayer)
+		return;
+	Int mpStartIndex = enemyPlayer->m_mpStartIndex;
+	Int mpNdx = mpStartIndex + 1;
+	AsciiString pathLabel;
+	pathLabel.format("%s%d", waypointPathLabel.str(), mpNdx);
+	Waypoint *way = TheTerrainLogic->getClosestWaypointOnPath(&pos, pathLabel);
+	if (!way)
+		return;
+	Rva00372571Params params;
+	params.m_unk0x14 = -1;
+	params.m_position = &way->m_location;
+	params.m_unk0x04 = false;
+	params.m_unk0x08 = 0;
+	params.m_unk0x0C = 0;
+	params.m_unk0x10 = 0;
+	params.m_unk0x18 = 0;
+	params.m_unk0x1C = false;
+	group->groupMoveToPosition(&params, CMD_FROM_SCRIPT);
+}
 
 // FUNCTION: BFME2 0x003BF39F size=304 name=?doTeamFollowWaypoints@ScriptActions@@IAEXABVAsciiString@@0_N1@Z evidence=N:ledger tier=A
 void ScriptActions::doTeamFollowWaypoints(const AsciiString &teamName, const AsciiString &waypointPathLabel, Bool asTeam, Bool inFormation)
