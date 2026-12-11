@@ -87,7 +87,7 @@ class BoatHydrationWorkflowShapeTest(unittest.TestCase):
                 self.assertIn("/proc/self/mountinfo", run_text, f"{rel}:{job_name} must read /proc/self/mountinfo")
                 self.assertIn("ascii-lazyfs", run_text, f"{rel}:{job_name} must check ascii-lazyfs mounts")
                 self.assertIn(r"\/var\/lib\/ascii-lazy\/retired", run_text, f"{rel}:{job_name} must ignore retired mounts")
-                self.assertIn("deadline=$((SECONDS + 90))", run_text, f"{rel}:{job_name} must enforce a 90s bound")
+                self.assertIn("deadline=$((SECONDS + 240))", run_text, f"{rel}:{job_name} must enforce a 240s bound")
                 self.assertIn("exit 1", run_text, f"{rel}:{job_name} must fail closed on timeout")
                 for forbidden in ("github.token", "secrets.", "sudo", "curl", "wget", "git ", "python"):
                     self.assertNotIn(forbidden, run_text, f"{rel}:{job_name} wait step must not use {forbidden!r}")
@@ -101,7 +101,7 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
     def _run_wait(self, mountinfo_path, *, timeout_s=None, fake_sleep=None):
         script = extract_wait_script().replace("/proc/self/mountinfo", str(mountinfo_path))
         if timeout_s is not None:
-            script = script.replace("deadline=$((SECONDS + 90))", f"deadline=$((SECONDS + {timeout_s}))")
+            script = script.replace("deadline=$((SECONDS + 240))", f"deadline=$((SECONDS + {timeout_s}))")
             script = script.replace("runner_grace=$((SECONDS + 15))", f"runner_grace=$((SECONDS + {min(timeout_s, 1)}))")
         env = dict(os.environ)
         env["HOME"] = "/runner-home"
@@ -198,7 +198,7 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
             mp.write_text(stuck, encoding="utf-8")
             proc = self._run_wait(mp, timeout_s=0)
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("Expected lazy runner mounts to retire within 90s; still mounted:", proc.stderr)
+        self.assertIn("Expected lazy runner mounts to retire within 240s; still mounted:", proc.stderr)
         self.assertIn("/workspace", proc.stderr)
         self.assertIn("/opt/boat-compiler", proc.stderr)
 
@@ -245,7 +245,7 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
                 encoding="utf-8",
             )
             script = extract_wait_script().replace("/proc/self/mountinfo", str(mountinfo))
-            script = script.replace("deadline=$((SECONDS + 90))", "deadline=$((SECONDS + 2))")
+            script = script.replace("deadline=$((SECONDS + 240))", "deadline=$((SECONDS + 2))")
             script = script.replace("runner_grace=$((SECONDS + 15))", "runner_grace=$((SECONDS + 1))")
             env = dict(os.environ)
             env["HOME"] = "/opt/boat-compiler"
