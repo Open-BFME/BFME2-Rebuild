@@ -25,6 +25,7 @@
 #include "GameClient/BfmeAptGameWindow.h"
 
 class GameWindow;
+class AptMyHero;
 class CreateAHeroData;
 class CommandButton;
 
@@ -204,6 +205,7 @@ public:
 	virtual WindowMsgHandledType input(unsigned int, unsigned int, unsigned int);	// 0x00513888 (slot 1)
 	virtual WindowMsgHandledType system(unsigned int, unsigned int, unsigned int);	// 0x005138B8 (slot 2)
 
+	AptMyHero *getHero() { return (AptMyHero *)m_myHero; }
 	int FrameUpdate();								// 0x005138E8 (slot 5 of the primary table): applies the held camera keys, updates the hero and tells every page whether it is current
 	void OnShowScreen(const char *);				// 0x005139B0
 	static void OpenScreen(int mode);				// 0x00513CDF: pushes CreateAHero.apt, starts the create-a-hero map and hands the screen its hero slot

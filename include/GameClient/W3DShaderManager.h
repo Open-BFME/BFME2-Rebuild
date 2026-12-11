@@ -157,6 +157,9 @@ enum CustomScenePassModes
 enum FilterModes
 {
 	FM_NULL_MODE = 0,
+	FM_VIEW_BW_BLACK_AND_WHITE,
+	FM_VIEW_BW_RED_AND_WHITE,
+	FM_VIEW_BW_GREEN_AND_WHITE,
 	FM_VIEW_CROSSFADE_CIRCLE = 4,
 	FM_VIEW_MB_IN_AND_OUT_ALPHA = 7,
 	FM_VIEW_MB_IN_AND_OUT_SATURATE,
@@ -194,8 +197,10 @@ public:
 	static Int m_fadeDirection;
 	static Int m_fadeFrames;
 	static Int m_curFadeFrame;
+	static Real m_curFadeValue;
 
 protected:
+	virtual Int set(FilterModes mode);
 	IDirect3DPixelShader9 *m_pixelShader;
 };
 
@@ -206,6 +211,7 @@ class ScreenMotionBlurFilter : public W3DFilterInterface
 public:
 	virtual Int init(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *displaySize);
 	virtual Bool setup(FilterModes mode);
 	virtual Int set(FilterModes mode);
 	virtual void reset(void);
@@ -213,6 +219,19 @@ public:
 	static void setZoomToPos(const Coord3D *pos);
 
 protected:
+	struct TransLitTexVertex
+	{
+		TransLitTexVertex();
+		struct Position
+		{
+			float x, y, z, rhw;
+			Position() {}
+			Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
+		} p;
+		unsigned long color;
+		float u, v;
+	};
+
 	enum
 	{
 		MAX_COUNT = 60,
@@ -229,6 +248,8 @@ protected:
 	static Coord3D m_zoomToPos;
 	static Bool m_zoomToValid;
 };
+
+inline ScreenMotionBlurFilter::TransLitTexVertex::TransLitTexVertex() {}
 
 // Fades from the previous view to the current one through a mask texture. All state is static.
 class ScreenCrossFadeFilter : public W3DFilterInterface
