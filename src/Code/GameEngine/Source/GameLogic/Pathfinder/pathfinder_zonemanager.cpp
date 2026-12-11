@@ -8,6 +8,7 @@ void rva_53229d_copy_unsigned_short(unsigned short *dst, unsigned short *src);
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 #include "GameLogic/PathfindZoneManager.h"
 #include "Common/Xfer.h"
+#include "Common/Rva002620DBIntPairField.h"
 #include <string.h>
 // FUNCTION: BFME2 0x00530FAE size=23 name=?rva00530FAE@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00530FC5 size=67 name=?rva00530FC5@BooleanBitmapSet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
@@ -251,6 +252,11 @@ void PathfindZoneManager::setPortal(Int cellX, Int cellY, Bool add, Int portalID
 }
 
 // FUNCTION: BFME2 0x005315B0 size=24 name=?get@Rva005315B0IntPairField@@QAEXAAUDisp32IntPair@@@Z evidence=?:placeholder tier=B hypothesis:K
+void PathfindZoneManager::get(Disp32IntPair &out)
+{
+	out.first = m_zoneBlockExtent.x;
+	out.second = m_zoneBlockExtent.y;
+}
 
 // FUNCTION: BFME2 0x005315C8 size=82 name=?rva005315C8@PathfindZoneManager@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
 Bool PathfindZoneManager::hasPortals(Int cellX, Int cellY)
@@ -420,16 +426,56 @@ void PathfindZoneManager::CellType::DoXfer(Xfer *xfer)
 // FUNCTION: BFME2 0x00531D40 size=18 name=?rva00531D40@Rva00531D40@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531D52 size=75 name=?GetAndUseNew@Rva00531E14@@QAEGXZ evidence=?:placeholder tier=B hypothesis:Z
+UnsignedShort PathfindZoneManager::GetAndUseNew()
+{
+	UnsignedShort zone = m_firstFreeZoneId;
+	if (zone < m_numZoneIds)
+	{
+		UnsignedShort *link = &m_zoneIdLinks[zone];
+		m_firstFreeZoneId = *link;
+		*link = 1;
+		return zone;
+	}
+	if (m_numZoneIds >= m_zoneIdCapacity)
+		return m_zoneIdCapacity - 1;
+	m_zoneIdLinks[m_numZoneIds] = 1;
+	++m_numZoneIds;
+	return m_firstFreeZoneId++;
+}
 
 // FUNCTION: BFME2 0x00531D9D size=17 name=?rva00531D9D@Rva00531CF9@@QAEXG@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531DAE size=51 name=?ReleaseUse@Rva00531E14@@QAEEG@Z evidence=?:placeholder tier=B hypothesis:Z
+UnsignedByte PathfindZoneManager::ReleaseUse(UnsignedShort zone)
+{
+	--m_zoneIdLinks[zone];
+	if (m_zoneIdLinks[zone] > 0)
+		return false;
+	m_zoneIdLinks[zone] = m_releasedZoneIds;
+	m_releasedZoneIds = zone;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00531DE1 size=46 name=?rva00531DE1@Rva00531E14@@QAEGXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531E0F size=5 name=?get@Rva00531E0FWordField@@QBEGXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00531E14 size=71 name=?IsUsed_SlowMethod@Rva00531E14@@QAEEG@Z evidence=?:placeholder tier=B hypothesis:Z
+UnsignedByte PathfindZoneManager::IsUsed_SlowMethod(UnsignedShort zone)
+{
+	UnsignedShort id;
+	for (id = m_firstFreeZoneId; id < m_numZoneIds; id = m_zoneIdLinks[id])
+	{
+		if (id == zone)
+			return false;
+	}
+	for (id = m_releasedZoneIds; id < m_numZoneIds; id = m_zoneIdLinks[id])
+	{
+		if (id == zone)
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00531E74 size=49 name=?rva00531E74@Rva00531E74@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
