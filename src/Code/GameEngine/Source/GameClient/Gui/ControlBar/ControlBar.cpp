@@ -419,6 +419,103 @@ void ControlBar::rva0031B1BC(const Image *a, const Image *b, const Image *c, con
 }
 
 // FUNCTION: BFME2 0x0031B210 size=664 name=?rva0031B210@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
+void ControlBar::updateSpecialPowerShortcut()
+{
+	if (!m_specialPowerShortcutParent || !m_specialPowerShortcutButtons || !ThePlayerList || !ThePlayerList->getLocalPlayer())
+		return;
+
+	if (ThePlayerList->getLocalPlayer()->findNaturalCommandCenter() && m_specialPowerShortcutParent->winIsHidden()
+		&& m_contextParent[0] && !m_contextParent[0]->winIsHidden())
+	{
+		showSpecialPowerShortcut();
+		animateSpecialPowerShortcut(true);
+	}
+	else if (!ThePlayerList->getLocalPlayer()->findNaturalCommandCenter() && !m_specialPowerShortcutParent->winIsHidden()
+		&& m_animateWindowManagerForGenShortcuts->isFinished())
+	{
+		animateSpecialPowerShortcut(false);
+	}
+
+	if (m_specialPowerShortcutParent->winIsHidden())
+		return;
+
+	if (!ThePlayerList->getLocalPlayer()->isPlayerActive())
+	{
+		hideSpecialPowerShortcut();
+		return;
+	}
+	if (m_contextParent[0] && !m_contextParent[0]->winIsHidden() && m_specialPowerShortcutParent->winIsHidden())
+		showSpecialPowerShortcut();
+
+	for (int i = 0; i < m_currentlyUsedSpecialPowersButtons; ++i)
+	{
+		GameWindow *win = m_specialPowerShortcutButtons[i];
+		if (win->winIsHidden() == true)
+			continue;
+
+		CommandButton *command = GadgetButtonGetCommandButton(win);
+		if (command == NULL)
+			continue;
+
+		win->winClearStatus(0x00400000);
+		win->winClearStatus(0x01000000);
+		win->winClearStatus(0x40000000);
+		win->winClearStatus(0x80000000);
+		GadgetButtonSetDisallowed(win, false);
+
+		float percent = 0.0f;
+		int availability = 0;
+		if (ThePlayerList->getLocalPlayer()->findNaturalCommandCenter())
+		{
+			availability = getCommandAvailability(command, win, ThePlayerList->getLocalPlayer()->findNaturalCommandCenter(), &percent, false);
+			if (availability == 0 || availability == 7 || availability == 4)
+			{
+				if (command->getOptions() & 0x00400000)
+					availability = 3;
+			}
+		}
+		else if (command->getOptions() & 0x00400000)
+			availability = 3;
+
+		int color = 0;
+		switch (availability)
+		{
+			case 3:
+				win->winHide(true);
+				break;
+
+			case 0:
+			case 4:
+			case 8:
+				win->winEnable(false);
+				win->winSetStatus(0x80000000);
+				if (availability == 4)
+					GadgetButtonSetDisallowed(win, true);
+				if (availability == 8)
+					win->winSetStatus(0x01000000);
+				break;
+
+			case 5:
+				color = m_buildUpClockColor;
+				win->winEnable(false);
+				win->winSetStatus(0x00400000);
+				break;
+
+			case 6:
+			case 7:
+				win->winEnable(false);
+				win->winSetStatus(0x01000000);
+				break;
+
+			default:
+				win->winEnable(true);
+				break;
+		}
+
+		if (percent < 1.0f)
+			Rva003284B9(win, (int)(percent * 100.0f), color);
+	}
+}
 
 // FUNCTION: BFME2 0x0031B4D6 size=103 name=?rva0031B4D6@Rva0031B53D@@QAEEPAVINI@@H@Z evidence=?:placeholder tier=A
 unsigned char ControlBar::loadCommandIniFiles(INI *ini, int loadType)
