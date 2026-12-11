@@ -282,6 +282,62 @@ def icf_member(checker,obj,index,name,sym,root,selection,candidates,verify=True)
  if pm[1] not in unit_scopes(checker):return None
  return target,(checker.verify(index,target,kind='fold-member') if verify else None)
 
+def _codegen_profile(source_text):
+ """(eff_opt, eff_arch, eff_tune, extra_codegen) from a TU's // cl* lines relative to BASE (-O1 -arch:SSE -G7)."""
+ if not source_text:return ('-o1','-arch:sse','-g7',False)
+ x87=re.search(r'^// cl-arch:[ \t]+x87[ \t]*$',source_text,re.M) is not None
+ upstream=re.search(r'^// cl-profile:[ \t]+upstream[ \t]*$',source_text,re.M) is not None
+ eff_opt='-o1';eff_arch='x87' if x87 else '-arch:sse';eff_tune='-g7';extra=upstream
+ for line in source_text.splitlines():
+  if not line.startswith('// cl:'):continue
+  for tok in line[6:].split():
+   low=(('-'+tok[1:]) if tok.startswith('/') else tok).lower()
+   if low in ('-o1','-o2','-od','-ox','-os','-ot','-og'):eff_opt=low
+   elif low.startswith('-arch:'):eff_arch=low
+   elif low in ('-g3','-g4','-g5','-g6','-g7'):eff_tune=low
+   elif low in ('-ob0','-ob2','-oi','-oy','-oy-'):extra=True
+ return (eff_opt,eff_arch,eff_tune,extra)
+
+def _unit_min_rva(unit,rows):
+ ranges=(unit or {}).get('text_ranges') or ''
+ los=[int(p.split('-',1)[0],16) for p in ranges.split(';') if '-' in p]
+ if los:return min(los)
+ oid=(unit or {}).get('object_id')
+ if oid:
+  own=[a for a,r in rows.items() if (r.get('object') or r.get('object_id'))==oid and r.get('section','.text')=='.text']
+  if own:return min(own)
+ return None
+
+def unreferenced_profile_mismatch(checker,obj,index,name,sym,root,selection,target,live,notes):
+ """An unreferenced external SELECT_ANY COMDAT whose unique retail copy sits strictly earlier in another object
+ compiled under a different optimization/codegen profile (Issue #1747: e.g. an /O2 unit inlining DXWrapper::Convert_Color
+ or Vector3::Normalize whose retail copy comes from an earlier /O1 unit). Because nothing in this unit references the
+ COMDAT and retail kept the earlier object's copy, the linker discards this unit's copy. Only applies when this unit
+ overrides the default -O1/-arch:SSE/-G7 codegen profile and the owner's map flag_profile does not contradict a profile
+ difference (for a pure /O2 override, the owner must not be align=A)."""
+ if notes or root in live:return None
+ if sym.get('storage')!=2 or selection!=2 or obj.root(sym['section'])!=sym['section']:return None
+ if not selectable_copy(obj,sym,root,2):return None
+ if sum(x.get('storage')==2 and x.get('section')==root for x in obj.symbols)!=1:return None
+ if compiler_local(name) or ANON.search(name) or PLACEHOLDER.search(name):return None
+ row=checker.rows.get(target) or {}
+ if row.get('role') not in ('owned','comdat'):return None
+ accepted_names=row.get('accepted_names') or ([row['name']] if row.get('name') else ())
+ if name not in accepted_names:return None
+ owner=(row.get('object') or row.get('object_id') or 'unknown').split(':')[-1]
+ if not owner or owner=='unknown' or not checker.kept_elsewhere(index,target):return None
+ unit_min=_unit_min_rva(checker.unit,checker.rows)
+ if unit_min is None or target>=unit_min:return None
+ eff_opt,eff_arch,eff_tune,extra=_codegen_profile(getattr(checker,'source_text',''))
+ if eff_opt=='-o1' and eff_arch=='-arch:sse' and eff_tune=='-g7' and not extra:return None
+ if not hasattr(checker,'_objects_by_id'):
+  checker._objects_by_id={o.get('object_id'):o for o in checker.map.get('objects',()) if o.get('object_id')}
+ owner_unit=checker._objects_by_id.get(owner) or {}
+ owner_fields=dict(x.split('=',1) for x in (owner_unit.get('flag_profile') or '').split(';') if '=' in x)
+ if eff_opt in ('-o2','-ox','-ot','-og') and eff_arch=='-arch:sse' and eff_tune=='-g7' and not extra:
+  if owner_fields.get('align')=='A':return None
+ return {'owner_object':owner,'unit_profile':eff_opt,'owner_flag_profile':owner_unit.get('flag_profile') or ''}
+
 NO_IDENTITY='extra is reachable from kept code/data, an associative parent or a linker root; no retail identity'
 def classify_extras(checker,kept,extras):
  """order-independent. A pass that accepts an extra may bind (through its verified walk) another extra's
@@ -317,6 +373,11 @@ def _classify_extras_once(checker,kept,extras):
     target=next(iter(candidates));check=checker.verify(index,target)
     record.update(retail_rva='0x%08X'%target,retail_names=checker.rows[target]['accepted_names'],relocation_check=check)
     if check['status']!='MATCH':
+     unreferenced=unreferenced_profile_mismatch(checker,obj,index,name,sym,root,selection,target,live,notes)
+     if unreferenced is not None:
+      record.pop('relocation_check',None)
+      record.update(classification='extra_unreferenced_kept_elsewhere',credited=False,**unreferenced)
+      accepted.append(record);continue
      key=select_any_key(checker,index,target)
      if key and key['owner']!=key['object'] and checker.kept_elsewhere(index,target):
       record['select_any_candidate']=key
