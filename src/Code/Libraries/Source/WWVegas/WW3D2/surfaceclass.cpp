@@ -270,4 +270,33 @@ void SurfaceClass::DrawPixel(unsigned x, unsigned y, unsigned color)
 }
 
 // FUNCTION: BFME2 0x00116D10 size=162 name=?rva00116D10@SurfaceClass@@QAEXIIE@Z evidence=?:placeholder tier=B hypothesis:Z
+void SurfaceClass::rva00116D10(unsigned x, unsigned y, unsigned char alpha)
+{
+	if (!m_surface)
+		return;
+
+	SurfaceDescription sd;
+	Get_Description(sd);
+
+	D3DLOCKED_RECT lock_rect;
+	memset(&lock_rect, 0, sizeof(lock_rect));
+	RECT rect;
+	memset(&rect, 0, sizeof(rect));
+	rect.bottom = y + 1;
+	rect.top = y;
+	rect.left = x;
+	rect.right = x + 1;
+
+	HRESULT result = m_surface->LockRect(&lock_rect, &rect, 0);
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+
+	// Only a 32-bit ARGB surface has an alpha byte to set.
+	if (sd.Format == D3DFMT_A8R8G8B8)
+		static_cast<unsigned char *>(lock_rect.pBits)[3] = alpha;
+
+	result = m_surface->UnlockRect();
+	if (result != D3D_OK)
+		Log_DX8_ErrorCode(result);
+}
 
