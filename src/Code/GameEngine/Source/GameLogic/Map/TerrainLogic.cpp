@@ -41,6 +41,9 @@
 #include "Common/Xfer.h"
 #include "GameClient/TerrainRoadCollection.h"
 #include "GameLogic/FireLogicSystem.h"
+#include "Common/FileSystem.h"
+#include "Common/File.h"
+#include "debug/Debug.h"
 
 // The pathfinder's cell size.
 static const Real PATHFIND_CELL_SIZE_F = 10.0f;
@@ -52,6 +55,8 @@ static const Real HUGE_DAMAGE_AMOUNT = 999999.0f;
 enum { TRI_RAYCAST_FLAG_HIT_EDGE = 0x01 };	// Zero Hour's tri.h: the test point lies on an edge of the triangle
 
 extern FireLogicSystem *TheFireLogicSystem;
+bool bfmeRva000387C0();
+void _bfme_debugRecordCallsite(int kind);
 
 // The singleton (retail VA 0x00DFEC50).
 TerrainLogic *TheTerrainLogic = NULL;
@@ -1246,6 +1251,60 @@ Waypoint *TerrainLogic::getWaypointByPath(const AsciiString &label)
 // FUNCTION: BFME2 0x0028170E size=228 name=?rva0028170E@Rva0028170EHost@@QAEPAURva0028170EArea@@MMM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002817F2 size=443 name=?LoadAmbientLightmap@TerrainLogic@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void TerrainLogic::LoadAmbientLightmap(const AsciiString &name)
+{
+	Rva0027DA58();
+	File *file = TheFileSystem->openFile(name.str(), File::READ | File::BINARY, 0);
+	if (file == NULL)
+		return;
+
+	AmbientLightmapHeader header;
+	if (file->read(&header, sizeof(header)) != sizeof(header))
+	{
+		if (bfmeRva000387C0())
+		{
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << name << " is damaged").CrashDone(2);
+		}
+		file->close();
+		return;
+	}
+
+	if (header.idLength == 0 && header.colorMapType == 0 && header.imageType == 2 && header.bitsPerPixel == 24)
+	{
+		m_unk0x28 = header.width;
+		m_unk0x2C = header.height;
+		m_unk0x24 = new unsigned char[m_unk0x28 * m_unk0x2C * 3];
+		file->read(m_unk0x24, m_unk0x28 * m_unk0x2C * 3);
+		file->close();
+		// A top-left origin: flip the rows so the first row is the bottom one.
+		if (header.descriptor & 0x20)
+		{
+			for (UnsignedInt i = 0; i < m_unk0x2C / 2; ++i)
+			{
+				unsigned char *top = m_unk0x24 + i * m_unk0x28 * 3;
+				unsigned char *bottom = m_unk0x24 + (m_unk0x2C - i - 1) * m_unk0x28 * 3;
+				for (UnsignedInt count = m_unk0x28 * 3; count != 0; --count)
+				{
+					unsigned char temp = *top;
+					*top++ = *bottom;
+					*bottom++ = temp;
+				}
+			}
+		}
+	}
+	else
+	{
+		file->close();
+		if (bfmeRva000387C0())
+		{
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << name << " is no valid 24 bit RGB TGA").CrashDone(2);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00281A15 size=30 name=?forEach@Rva00281A15List@@QAEXP8Rva00281A15Listener@@AEXPAX@Z0@Z evidence=?:placeholder tier=A
 
