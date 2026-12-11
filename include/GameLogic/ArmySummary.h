@@ -53,6 +53,10 @@ public:
 	void rva0040CA3A(Int seconds);			// 0x0040CA3A: sets the reinforcement delay in logic frames and resets the state
 
 	friend UnicodeString GetArmySummaryName(ArmySummary *summary);
+	void Load(Bool, Bool, Int);
+	void CallReinforcementIntoBattle();	// a finished engagement is reinforced once
+
+	friend class ArmySummarySystem;
 
 protected:
 	virtual void loadPostProcess() {}	// slot 1, empty 0x000B3FD0
@@ -84,3 +88,27 @@ private:
 };
 
 typedef char ArmySummary_size[(sizeof(ArmySummary) == 0x68) ? 1 : -1];
+
+// GameLogic owns one at +0x184. The constructor at 0x0040E039 clears both
+// vectors and zeroes the two floats.
+class ArmySummarySystem : public Snapshot
+{
+public:
+	const AsciiString *GetArmyNameByID(Int id);
+	const AsciiString *GetArmyBannerByID(Int id);
+	Int GetArmyReinforcementStateByID(Int id);
+	void CallArmyToEngageInBattleByID(Int id);
+	Real GetArmyEngageProgressByID(Int id);
+	Int GetArmyReinforcementDelayByID(Int id);
+	Int GetArmyCurFramesToReinforceByID(Int id);
+	void CallArmyReinforcementIntoBattleByID(Int id);
+
+private:
+	ArmySummary *findArmySummary(Int id);	// the summary held by the living-world army with this ID
+
+	Real m_unk0x04;
+	Real m_unk0x08;
+	Bool m_unk0x0C;
+	Int m_unk0x10;
+	_STL::vector<Int> m_armyIDs;	// +0x14
+};
