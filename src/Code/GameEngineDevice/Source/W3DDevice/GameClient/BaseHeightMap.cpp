@@ -523,6 +523,12 @@ void BaseHeightMapRenderObjClass::addProp(Int id, Coord3D location, Real angle, 
 // FUNCTION: BFME2 0x00068395 size=23 name=?rva00068395@BaseHeightMapRenderObjClass@@QAEXHPAVAsciiString@@0_N1@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000683AC size=48 name=?rva000683AC@BaseHeightMapRenderObjClass@@QAE_NHVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool BaseHeightMapRenderObjClass::rva000683AC(Int id, Coord3D location, Real angle, Real scale)
+{
+	if (m_propBuffer)
+		return m_propBuffer->updatePropPosition(id, location, angle, scale);
+	return false;
+}
 
 // FUNCTION: BFME2 0x000683DC size=35 name=?rva000683DC@Rva000683DC@@QAEXXZ evidence=?:placeholder tier=A
 
