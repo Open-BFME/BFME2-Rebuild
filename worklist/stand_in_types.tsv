@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T16:49:07Z revision=867015df46f8ae7e53061135468ee4574bfdd6fc
+# measured_utc=2026-12-11T17:28:40Z revision=fa7cfdac74da2a9c04df98fa981f1afaf888167a
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -93,9 +93,9 @@ include/Common/StateMachine.h	80	StateTransFunc	parameter
 include/Common/StateMachine.h	166	rva004D73AD	parameter
 include/Common/StateMachine.h	167	rva004D7427	parameter
 include/Common/SubsystemInterfaceList.h	39	initSubsystem	parameter
-include/Common/Team.h	111	rva0039DB31	parameter
-include/Common/Team.h	115	rva0039DD12	parameter
-include/Common/Team.h	391	rva0039ED9C	parameter
+include/Common/Team.h	112	rva0039DB31	parameter
+include/Common/Team.h	116	rva0039DD12	parameter
+include/Common/Team.h	392	rva0039ED9C	parameter
 include/Common/TunnelTracker.h	60	iterateContained	parameter
 include/Common/TunnelTracker.h	68	healObject	parameter
 include/Common/UnitRevivalEntry.h	25	getThingTemplate	return
@@ -278,18 +278,18 @@ include/GameLogic/LivingWorldScoreKeeper.h	13	event7_3	parameter
 include/GameLogic/LuaScriptEngine.h	135	DispatchEvent	parameter
 include/GameLogic/LuaScriptEngine.h	136	DispatchEvent	parameter
 include/GameLogic/Map/PolygonTrigger.h	35	rva00285B66	parameter
-include/GameLogic/Module/AIUpdate.h	273	processSpies	parameter
-include/GameLogic/Module/AIUpdate.h	410	vslot036	parameter
-include/GameLogic/Module/AIUpdate.h	411	vslot037	parameter
-include/GameLogic/Module/AIUpdate.h	465	rva00262EFF	parameter
-include/GameLogic/Module/AIUpdate.h	470	vslot074	parameter
-include/GameLogic/Module/AIUpdate.h	471	bfmeGoCSG	parameter
-include/GameLogic/Module/AIUpdate.h	472	bfmeGoCSA	parameter
-include/GameLogic/Module/AIUpdate.h	476	bfmeGoCSH	parameter
-include/GameLogic/Module/AIUpdate.h	477	bfmeGoCSD	parameter
-include/GameLogic/Module/AIUpdate.h	483	bfmeGoCSE	parameter
-include/GameLogic/Module/AIUpdate.h	487	bfmeGoCSF	parameter
-include/GameLogic/Module/AIUpdate.h	489	rva0026316B	parameter
+include/GameLogic/Module/AIUpdate.h	274	processSpies	parameter
+include/GameLogic/Module/AIUpdate.h	412	vslot036	parameter
+include/GameLogic/Module/AIUpdate.h	413	vslot037	parameter
+include/GameLogic/Module/AIUpdate.h	467	rva00262EFF	parameter
+include/GameLogic/Module/AIUpdate.h	472	vslot074	parameter
+include/GameLogic/Module/AIUpdate.h	473	bfmeGoCSG	parameter
+include/GameLogic/Module/AIUpdate.h	474	bfmeGoCSA	parameter
+include/GameLogic/Module/AIUpdate.h	478	bfmeGoCSH	parameter
+include/GameLogic/Module/AIUpdate.h	479	bfmeGoCSD	parameter
+include/GameLogic/Module/AIUpdate.h	485	bfmeGoCSE	parameter
+include/GameLogic/Module/AIUpdate.h	489	bfmeGoCSF	parameter
+include/GameLogic/Module/AIUpdate.h	491	rva0026316B	parameter
 include/GameLogic/Module/AutoPickUpUpdate.h	56	slot27	return
 include/GameLogic/Module/BehaviorModule.h	72	slot05	return
 include/GameLogic/Module/BehaviorModule.h	73	slot06	return
@@ -443,7 +443,7 @@ include/GameLogic/SkirmishAI/AIStartWoTRBattleTactic.h	15	canRun	parameter
 include/GameLogic/SkirmishAI/AIStructureCreepTactic.h	15	canRun	parameter
 include/GameLogic/SkirmishAI/AITactic.h	48	canRun	parameter
 include/GameLogic/SkirmishAI/AITactic.h	50	initializeTeamTemplate	parameter
-include/GameLogic/SkirmishAI/AITactic.h	68	rva004ED342	parameter
+include/GameLogic/SkirmishAI/AITactic.h	69	rva004ED342	parameter
 include/GameLogic/SkirmishAI/AITacticKinds.h	16	checkTarget	parameter
 include/GameLogic/SkirmishAI/AITacticKinds.h	44	initializeTeamTemplate	parameter
 include/GameLogic/SkirmishAI/AITargetHeuristicEnemyDozer.h	10	isValidTarget	parameter
@@ -489,6 +489,7 @@ include/GameNetwork/LANAPI.h	69	RequestGameJoinDirectConnect	parameter
 include/GameNetwork/LANAPI.h	98	OnGameOptionsPacked	parameter
 include/GameNetwork/LANAPI.h	263	RequestGameJoinDirectConnect	parameter
 include/GameNetwork/LANAPI.h	292	OnGameOptionsPacked	parameter
+include/GameNetwork/LANAPI.h	372	ParseGameOptionsString	parameter
 include/GameNetwork/NAT.h	59	rva005A7974	parameter
 include/GameNetwork/NAT.h	61	notifyTargetOfProbe	parameter
 include/GameNetwork/PortNegotiationListener.h	14	onNegotiationChanged	parameter
@@ -503,8 +504,8 @@ include/WW3D2/TexturePacker.h	69	previousPayload	return
 include/WW3D2/TexturePacker.h	89	rva00170AE4	parameter
 include/WW3D2/VertexBufferClass.h	64	Get_Vertex_Array	return
 include/WW3D2/VertexBufferClass.h	77	Get_Vertex_Array	return
-include/WW3D2/WW3D.h	72	Init	parameter
-include/WW3D2/WW3D.h	75	Get_Window	return
+include/WW3D2/WW3D.h	74	Init	parameter
+include/WW3D2/WW3D.h	77	Get_Window	return
 include/WW3D2/dxwrapper.h	138	Init	parameter
 include/WW3D2/dxwrapper.h	262	Create_Additional_Swap_Chain	parameter
 include/WW3D2/dxwrapper.h	271	Set_Vertex_Shader_Constant	parameter

@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=867015df46 left_out_written=110
+# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=fa7cfdac74 left_out_written=119
 referrers	state	rva	file	symbol	first_referrer	body_check
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
 26	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -156,7 +156,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MISSING	0x002239E2	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?rva002239E2@AptPlayer@@QAEXABVAsciiString@@PBVImage@@@Z	src/Code/GameEngine/Source/GameClient/Gui/AptCallbackAdders.cpp	none-found
 2	owned:MISSING	0x002256C0	src/Code/GameEngine/Source/Common/System/WatchdogThread.cpp	?Execute@Watchdog@@UAEXXZ	src/Code/GameEngine/Source/Common/System/WatchdogThread.cpp	none-found
 2	owned:MISSING	0x00225C12	src/unk/O00225AD5.cpp	?_bfme_updateClientSubsystems@GameEngine@@UAEXXZ	src/Code/GameEngineDevice/Source/Win32Device/Common/Win32GameEngine.cpp	none-found
-2	owned:MISSING	0x00225DA9	src/Code/GameEngine/Source/Common/GameEngine.cpp	?update@GameEngine@@UAEXXZ	src/Code/GameEngineDevice/Source/Win32Device/Common/Win32GameEngine.cpp	none-found
 2	owned:MISSING	0x0022634F	src/Code/GameEngine/Source/Common/GameEngine.cpp	?_bfme_updateNetworkAndLogic@GameEngine@@UAEXH@Z	src/Code/GameEngineDevice/Source/Win32Device/Common/Win32GameEngine.cpp	none-found
 2	owned:MISSING	0x0022D290	src/Code/GameEngine/Source/Common/GameEngine.cpp	?execute@GameEngine@@UAEXXZ	src/Code/GameEngineDevice/Source/Win32Device/Common/Win32GameEngine.cpp	none-found
 2	owned:MISSING	0x0023870E	src/Code/GameEngine/Source/Common/version.cpp	?initializeBuildMetadata@Version@@QAEXXZ	src/Code/GameEngine/Source/Common/version.cpp	none-found
@@ -209,7 +208,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MISSING	0x00339184	src/Code/GameEngine/Source/Common/INI/inihelp.cpp	?Rva00339184@@YAXPBDPAX@Z	src/Code/GameEngine/Source/Common/INI/inihelp.cpp	none-found
 2	owned:MISSING	0x00346FD0	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onEnter@AIIdleState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 2	owned:MISSING	0x00352F2F	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?aiAttackFollowWaypointPath@AICommandInterface@@QAEXPBVWaypoint@@HW4CommandSourceType@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIGroup.cpp	none-found
-2	owned:MISSING	0x0035389E	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?update@AIIdleState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 2	owned:MISSING	0x00355183	src/unk/O00354EF6.cpp	?clearOrders@AiOrdersManager@@QAEXHH@Z	src/Code/GameEngine/Source/Common/RTS/Player.cpp	none-found
 2	owned:MISSING	0x0035B5C2	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/CommandButton.cpp	?rva0035B5C2@CommandButton@@QAEXPAVObject@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/CommandButton.cpp	none-found
 2	owned:MISSING	0x0035D20C	src/Code/GameEngine/Source/GameClient/Gui/Transitions/SoundFadeTransition.cpp	?LookupFocusChannelVolume@@YAMH@Z	src/Code/GameEngine/Source/GameClient/Gui/Transitions/SoundFadeTransition.cpp	none-found
@@ -376,7 +374,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x0003DCD0	src/Code/Libraries/Source/debug/debug_except.cpp	?ExceptionFilter@DebugExceptionhandler@@SGJPAU_EXCEPTION_POINTERS@@@Z	src/Code/Libraries/Source/debug/debug_debug.cpp	none-found
 1	owned:MISSING	0x00042A4D	src/unk/O0004268C.cpp	?Add_Line@Render2DClass@@QAEXABVVector2@@0MK@Z	src/Code/Libraries/Source/WWVegas/WW3D2/render2d.cpp	none-found
 1	owned:MISSING	0x000438CB	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	?rva000438CB@W3DDisplay@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	none-found
-1	owned:MISSING	0x00043DC3	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	?calculateTerrainLOD@W3DDisplay@@IAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	none-found
 1	owned:MISSING	0x00045473	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	?Rva00045473Equal@@YA_NPBX0@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/OpenContain.cpp	none-found
 1	owned:MISSING	0x0004A1B8	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	?drawSkirmishAIStats@W3DDisplay@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	none-found
 1	owned:MISSING	0x0004FAFF	src/Code/GameEngineDevice/Source/W3DDevice/Common/System/W3DRadar.cpp	?buildTerrainTexture@W3DRadar@@IAEXPAVTerrainLogic@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/Common/System/W3DRadar.cpp	none-found
@@ -572,7 +569,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00223D4C	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?OnCommand@AptPlayer@@QAEXPBDH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptAux.cpp	none-found
 1	owned:MISSING	0x00223DD7	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?SetExtern@AptPlayer@@QAEXPBDH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptAux.cpp	none-found
 1	owned:MISSING	0x00224F6C	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?HandleOverButtons@AptPlayer@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	none-found
-1	owned:MISSING	0x00229708	src/Code/GameEngine/Source/Common/GameEngine.cpp	?reset@GameEngine@@UAEXXZ	src/unk/O00225AD5.cpp	none-found
 1	owned:MISSING	0x00229902	src/Code/GameEngine/Source/Common/GameEngine.cpp	?GetSnapshotName@LobbyGameInfo@@MBEPBDXZ	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	none-found
 1	owned:MISSING	0x00232B7B	src/Code/GameEngine/Source/GameClient/Input/Keyboard.cpp	?rva00232B7B@Keyboard@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Input/Keyboard.cpp	none-found
 1	owned:MISSING	0x00233B31	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp	?nextKeyboardLayout@@YAPAUHKL__@@PAU1@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp	none-found
@@ -735,8 +731,7 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x002D1C01	src/Code/GameEngine/Source/Common/Thing/ThingFactory.cpp	?parseObjectDefinition@ThingFactory@@SAXPAVINI@@ABVAsciiString@@11@Z	src/Code/GameEngine/Source/Common/INI/INIObject.cpp	none-found
 1	owned:MATCH	0x002D2ACA	src/unk/G002D2A9F.cpp	?Rva002D2ACAGet@@YAXHPAM000@Z	src/Code/GameEngine/Source/Common/System/Radar.cpp	none-found
 1	owned:MISSING	0x002D36AE	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	?flashHeroSelectButton@RadarWindowOverrideSource@@QAEXHH@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
-1	owned:MISSING	0x002D36C3	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	?flashSelectBuilderButton@RadarWindowOverrideSource@@QAEXH@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	none-found
-1	owned:MISSING	0x002D3850	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	?GetRadarViewBoxCorner@Rva002D3850@@QAEPAMH@Z	src/unk/O0010416E.cpp	none-found
+1	owned:MATCH	0x002D3850	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	?GetRadarViewBoxCorner@Rva002D3850@@QAEPAMH@Z	src/unk/O0010416E.cpp	none-found
 1	owned:MISSING	0x002D96D3	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	?rva002D96D3@AudioEventRTS@@QAEXABUOpaqueRefElement4@@@Z	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	none-found
 1	owned:MISSING	0x002D9D7C	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	?internalXfer@AudioEventRTS@@QAEXPAVXfer@@PBX@Z	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	none-found
 1	owned:MISSING	0x002DC081	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?Rva002DC081@@YA?AVUnicodeString@@USYSTEMTIME@@H@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineHome.cpp	none-found
@@ -823,7 +818,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00344598	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onEnter@AICowerState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x00344EB2	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?rva00344EB2Gate@@YA_NPAVObject@@PAVThing@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate.cpp	none-found
 1	owned:MISSING	0x00344F57	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onEnter@AIAttackMeleeHordeWaitState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
-1	owned:MISSING	0x0034680D	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?update@AIAttackAreaState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x00348356	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?updateInternal@AIAttackApproachTargetState@@IAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x003492BD	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?update@AIAttackMeleeHordeWaitState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x0034939E	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?updateInternal@AIAttackPursueTargetState@@IAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
@@ -836,14 +830,11 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x0034B889	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onExit@AIAttackState@@UAEXW4StateExitType@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x0034C7BD	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onEnter@AIMoveToState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x0034ED7B	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onEnter@AIFollowWaypointPathState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
-1	owned:MISSING	0x0034F758	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?update@AIAttackState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x00351570	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?store@AIStoredCommand@@QAEXABUAICommandParms@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DeployStyleAIUpdate.cpp	none-found
 1	owned:MISSING	0x0035164E	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?reconstitute@AIStoredCommand@@QBEXAAUAICommandParms@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DeployStyleAIUpdate.cpp	none-found
 1	owned:MISSING	0x00351951	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?onEnter@AIAttackSquadState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x003519F3	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?update@AIAttackSquadState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
 1	owned:MISSING	0x00352F9D	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?aiAttackFollowWaypointPathAsTeam@AICommandInterface@@QAEXPBVWaypoint@@HW4CommandSourceType@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIGroup.cpp	none-found
-1	owned:MISSING	0x00353A65	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?update@AIMoveToState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	none-found
-1	owned:MISSING	0x0035455A	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	?update@AIEnterState@@UAE?AW4StateReturnType@@XZ	src/Code/GameEngine/Source/GameLogic/AI/AITNGuard.cpp	none-found
 1	owned:MISSING	0x0035519E	src/unk/O00354EF6.cpp	?rva0035519E@AiOrdersManager@@QAEXH@Z	src/Code/GameEngine/Source/Common/RTS/Player.cpp	none-found
 1	owned:MISSING	0x00357025	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptEngineSupport.cpp	?doModPriorityByCombatChain@AttackPriorityInfo@@QBEMMPBVObject@@0@Z	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptEngineSupport.cpp	none-found
 1	owned:MISSING	0x0035A4A3	src/Code/GameEngine/Source/GameLogic/System/TerrainResourceManager.cpp	?isCellClaimable@TerrainResourceManager@@QAE_NHHHH_NH@Z	src/Code/GameEngine/Source/GameLogic/System/TerrainResourceManager.cpp	none-found
