@@ -6,6 +6,8 @@ struct ICoord2D
 {
     int x; // 0x0
     int y; // 0x4
+
+    ICoord2D &MoveBy(int dx);
 };
 typedef char ICoord2DSize[(sizeof(ICoord2D) == 8) ? 1 : -1];
 typedef char ICoord2DYOffset[(offsetof(ICoord2D,y) == 4) ? 1 : -1];

@@ -459,6 +459,12 @@ Bool Region2D::IsExactlyEqualTo(const Region2D &that) const
 // FUNCTION: BFME2 0x00004D0B size=25 name=??XICoord2D@@QAEAAU0@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004D24 size=25 name=??_0ICoord2D@@QAEAAU0@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004D3D size=14 name=?MoveBy@ICoord2D@@QAEAAU1@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ICoord2D &ICoord2D::MoveBy(int dx)
+{
+	x += dx;
+	y += dx;
+	return *this;
+}
 // FUNCTION: BFME2 0x00004D4B size=6 name=?width@IRegion2D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int IRegion2D::width() const
 {
