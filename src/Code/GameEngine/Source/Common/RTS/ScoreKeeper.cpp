@@ -9,6 +9,7 @@
 #include "Common/PlayerList.h"
 #include "Common/ThingTemplate.h"
 #include "Common/Xfer.h"
+#include "Common/XferException.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "Common/ScoredKillTracker.h"
 #include "GameLogic/GameLogic.h"
@@ -490,6 +491,108 @@ void ScoreKeeper::reset(int playerIndex)
 
 // FUNCTION: BFME2 0x0039C7A5 size=19 name=?add@Rva0039C7A5Holder@@QAEXPBVModuleData@@@Z evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x0039C7B8 size=804 name=?DoXfer@ScoreKeeper@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void ScoreKeeper::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 12);
+	*xfer == version;
+
+	if (version.m_minimum < 8)
+	{
+		*xfer == m_totalMoneyEarned;
+		*xfer == m_totalMoneySpent;
+		for (Int i = 0; i < 20; ++i)
+		{
+			*xfer == m_totalUnitsDestroyed[i];
+			*xfer == m_totalBuildingsDestroyed[i];
+		}
+		*xfer == m_totalUnitsBuilt;
+		*xfer == m_totalUnitsLost;
+		*xfer == m_totalBuildingsBuilt;
+		*xfer == m_totalBuildingsLost;
+	}
+	else if (version.m_minimum < 9)
+	{
+		*xfer == m_unk0x108;
+		*xfer == m_unk0x10C;
+	}
+	else
+	{
+		*xfer == m_totalMoneyEarned;
+		*xfer == m_totalMoneySpent;
+		for (Int i = 0; i < 20; ++i)
+		{
+			*xfer == m_totalUnitsDestroyed[i];
+			*xfer == m_totalBuildingsDestroyed[i];
+		}
+		*xfer == m_totalUnitsBuilt;
+		*xfer == m_totalUnitsLost;
+		*xfer == m_totalBuildingsBuilt;
+		*xfer == m_totalBuildingsLost;
+		*xfer == m_unk0x108;
+		*xfer == m_unk0x10C;
+	}
+	*xfer == m_unk0xDC;
+	*xfer == m_unk0xEC;
+	*xfer == m_myPlayerIndex;
+
+	if (version.m_minimum >= 2)
+	{
+		Int unused = 0;
+		*xfer == m_unk0xD0;
+		*xfer == m_unk0xD4;
+		*xfer == unused;
+		*xfer == m_unk0xD8;
+	}
+	if (version.m_minimum >= 3)
+	{
+		*xfer == m_unk0xE0;
+		*xfer == m_unk0xE4;
+		*xfer == m_unk0xE8;
+	}
+	if (version.m_minimum >= 4)
+		*xfer == m_unk0xF0;
+
+	if (xfer->IsCRC())
+		return;
+
+	xferThingTemplateCountMap(xfer, &m_objectsBuilt);
+	UnsignedShort destroyedArraySize = 20;
+	*xfer == destroyedArraySize;
+	if (destroyedArraySize != 20)
+		throw XferException(5, 0);
+	for (UnsignedShort i = 0; i < destroyedArraySize; ++i)
+		xferThingTemplateCountMap(xfer, &m_objectsDestroyed[i]);
+	xferThingTemplateCountMap(xfer, &m_objectsLost);
+	xferThingTemplateCountMap(xfer, &m_objectsCaptured);
+
+	if (version.m_minimum >= 5)
+		Rva0039C4F7XferSnapshotVector(xfer, &m_frameStats);
+	if (version.m_minimum >= 6)
+		*xfer == m_unk0xF8;
+	if (version.m_minimum >= 7)
+	{
+		*xfer == m_unk0xF4;
+		*xfer == m_unk0x0C;
+		*xfer == m_unk0x10;
+	}
+	if (version.m_minimum >= 10)
+		xferThingTemplateCountMap(xfer, &m_unk0x1E4);
+	if (version.m_minimum >= 11)
+	{
+		*xfer == m_unk0x104;
+		*xfer == m_unk0xFC;
+	}
+	if (version.m_minimum >= 12)
+	{
+		*xfer == m_unk0x14;
+		*xfer == m_unk0x18;
+		*xfer == m_unk0x1C;
+	}
+}
+
 
 // FUNCTION: BFME2 0x0039CAE1 size=237 name=??0ScoreKeeper@@QAE@XZ evidence=N:ledger tier=A
 ScoreKeeper::ScoreKeeper()
