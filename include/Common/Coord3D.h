@@ -46,6 +46,7 @@ public:
 	float GetLength2D() const;		// 0x0000599F
 	float GetLengthSqrd2D() const;		// 0x000059BF
 	float GetLengthEstimate() const;	// 0x00003ACE (map ?GetLengthEstimate@Coord3D@@QBEMXZ, N:ledger; AIGuardReturnState::onEnter 0x00543CC4)
+	float GetLengthEstimate2D() const;
 	// Out of line in retail; the mutators return *this.
 	float operator*(const Coord3DBase &that) const;
 	Coord3D &Add(const Coord3DBase &a, const Coord3DBase &b);

@@ -305,6 +305,6 @@ extern Debug *theDebug;								// RVA 0x009E0880
 // is `mov eax, [s]; ... debug << s.str()` through slot 14 (operator<<(const char *)); KeepObjectDie's
 // constructor 0x00486D73 calls it with the template name.
 template <class CharT> class StringBase;
-template <class CharT> Debug &operator<<(Debug &debug, const StringBase<CharT> &text) { return debug << text.str(); }
+template <class CharT> Debug &operator<<(Debug &debug, const StringBase<CharT> &text) { debug << text.str(); return debug; }
 
 #endif

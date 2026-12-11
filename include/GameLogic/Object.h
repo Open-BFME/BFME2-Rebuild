@@ -462,6 +462,8 @@ public:
 	void setWeaponBonusCondition(WeaponBonusConditionType condition);
 	void clearWeaponBonusCondition(WeaponBonusConditionType condition);
     bool rva00298893();
+    Bool canCrushOrSquishNoAlly(Object *otherObj, Int testType);
+    Bool rva002E6B89();
     // 0x001E42F2 and 0x001E431E pass the complete 19-word mask to 0x0028CFB2.
     void clearModelConditionFlags(const ModelConditionFlags &flags);
     void setModelConditionFlags(const ModelConditionFlags &flags);
