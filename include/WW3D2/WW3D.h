@@ -13,6 +13,7 @@
 
 class FrameGrabClass;
 class StaticSortListClass;
+class Vector3;
 class RenderObjClass;
 class RenderInfoClass;
 class SceneClass;
@@ -57,6 +58,7 @@ public:
 	// DX8MeshRendererClass::Request_Log_Statistics 0x00143D00 reads it.
 	static int Get_Frame_Count(void) { return FrameCount; }
 	static bool Is_Rendering(void) { return IsRendering; }
+	static bool Begin_Render(bool clear, bool clearz, const Vector3 &color, float dest_alpha = 0.0f);
 	static bool End_Render(bool flip_frame = true);				// 0x00117410
 	static void Make_Screen_Shot(const char *filename_base, float gamma, ScreenShotFormatEnum format);
 

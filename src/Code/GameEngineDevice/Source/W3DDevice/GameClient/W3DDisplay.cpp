@@ -9,6 +9,7 @@
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes
 #include <windows.h>
 #include <stdio.h>
+#include <math.h>
 #include "GameLogic/GameLogic.h"
 #include "GameClient/Display.h"
 #include "GameClient/W3DDisplay.h"
@@ -334,6 +335,91 @@ void NetworkDebugDisplay(DebugDisplayInterface *, void *, FILE *fp)
 }
 
 // FUNCTION: BFME2 0x00043DC3 size=465 name=?calculateTerrainLOD@W3DDisplay@@IAEXXZ evidence=N:ledger tier=A
+void W3DDisplay::calculateTerrainLOD()
+{
+	// Terrain detail levels (Zero Hour's TerrainLOD values).
+	enum
+	{
+		TERRAIN_LOD_MIN = 1,
+		TERRAIN_LOD_HALF_CLOUDS = 3,
+		TERRAIN_LOD_NO_WATER = 6,
+		TERRAIN_LOD_MAX = 7,
+		TERRAIN_LOD_AUTOMATIC = 8,
+		TERRAIN_LOD_DISABLE = 9
+	};
+	const Int NUM_SAMPLES = 20;
+	const Int NUM_TO_DISCARD = 5;
+
+	__int64 freq64 = Rva00043024Get();
+
+	float frameTime = 0;
+	float maxTimeLimit = TheWritableGlobalData->m_terrainLODTargetTimeMS / 1000.0f;
+	Int goodLOD = TERRAIN_LOD_MIN;
+	Int curLOD = TERRAIN_LOD_AUTOMATIC;
+	Int count = 0;
+	do
+	{
+		Int i;
+		float timeForFrame = 0;
+		frameTime = 0;
+		switch (curLOD)
+		{
+		default:
+			curLOD = TERRAIN_LOD_DISABLE;
+			break;
+		case TERRAIN_LOD_AUTOMATIC:
+			curLOD = TERRAIN_LOD_MAX;
+			break;
+		case TERRAIN_LOD_MAX:
+			curLOD = TERRAIN_LOD_NO_WATER;
+			break;
+		case TERRAIN_LOD_HALF_CLOUDS:
+			curLOD = TERRAIN_LOD_DISABLE;
+			break;
+		case TERRAIN_LOD_NO_WATER:
+			curLOD = TERRAIN_LOD_HALF_CLOUDS;
+			break;
+		}
+		if (curLOD == TERRAIN_LOD_DISABLE)
+			break;
+
+		TheWritableGlobalData->m_terrainLOD = curLOD;
+		m_3DScene->drawTerrainOnly(true);
+		TheTerrainRenderObject->adjustTerrainLOD(0);
+		for (i = 0; i < NUM_SAMPLES; i++)
+		{
+			__int64 startTime64 = Rva0004300DGet();
+			rva0025C238();
+			DX8DeviceLock lock;
+			if (WW3D::Begin_Render(true, true, Vector3(0.0f, 0.0f, 0.0f)) == true)
+			{
+				rva0025C14D();
+				WW3D::End_Render();
+			}
+			__int64 time64 = Rva0004300DGet();
+			timeForFrame = (float)((double)(time64 - startTime64) / (double)freq64);
+			if (i >= NUM_TO_DISCARD)
+			{
+				frameTime += timeForFrame;
+				if (i > NUM_TO_DISCARD + 1 && (timeForFrame / ((i + 1) - NUM_TO_DISCARD)) > 2 * maxTimeLimit)
+				{
+					i++;
+					break;
+				}
+			}
+		}
+		frameTime /= (i - NUM_TO_DISCARD);
+		count++;
+		if (frameTime < maxTimeLimit && goodLOD < curLOD)
+			goodLOD = curLOD;
+		if (frameTime < maxTimeLimit)
+			break;
+	} while (count < 10);
+
+	TheWritableGlobalData->m_terrainLOD = goodLOD;
+	m_3DScene->drawTerrainOnly(false);
+	TheTerrainRenderObject->adjustTerrainLOD(0);
+}
 
 // FUNCTION: BFME2 0x00043F99 size=32 name=?Rva006E9160Init@@YGXPAUGen_006e9160_Triple@@@Z evidence=?:placeholder tier=A
 
@@ -445,6 +531,30 @@ void W3DDisplay::drawOpenRect(Real startX, Real startY, Real width, Real height,
 }
 
 // FUNCTION: BFME2 0x00044C9A size=229 name=?rva00044C9A@Rva00044C9A@@UAEXMMMMK@Z evidence=?:placeholder tier=A
+void W3DDisplay::drawFillRect(float startX, float startY, float width, float height, unsigned int color)
+{
+	m_2DRender->Enable_Texturing(false);
+	if (m_isClippedEnabled)
+	{
+		float endX = startX + width - 1.0f;
+		float endY = startY + height - 1.0f;
+		if (m_clipRegion.lo.x > startX)
+			startX = m_clipRegion.lo.x;
+		if (m_clipRegion.lo.y > startY)
+			startY = m_clipRegion.lo.y;
+		if (endX > m_clipRegion.hi.x)
+			endX = m_clipRegion.hi.x;
+		if (endY > m_clipRegion.hi.y)
+			endY = m_clipRegion.hi.y;
+		if (startX > endX || startY > endY)
+			return;
+		m_2DRender->Add_Quad(RectClass(startX, startY, endX, endY), color);
+	}
+	else
+	{
+		m_2DRender->Add_Quad(RectClass(startX, startY, startX + width, startY + height), color);
+	}
+}
 
 // FUNCTION: BFME2 0x00044D7F size=248 name=?createVideoBuffer@W3DDisplay@@UAEPAVVideoBuffer@@_N@Z evidence=N:ledger tier=A
 
@@ -792,6 +902,30 @@ UnsignedInt SubTitleManager::GetColor(Int index)
 // FUNCTION: BFME2 0x00049271 size=2249 name=?gatherNetworkStats@W3DDisplay@@UAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00049B3A size=174 name=?takeScreenShot@W3DDisplay@@QAEXPBD@Z evidence=N:ledger tier=A
+void W3DDisplay::takeScreenShot(const char *filename)
+{
+	// The client area in screen coordinates.
+	RECT rect;
+	GetClientRect(static_cast<HWND>(ApplicationHWnd), &rect);
+	POINT point;
+	point.x = rect.left;
+	point.y = rect.top;
+	ClientToScreen(static_cast<HWND>(ApplicationHWnd), &point);
+	rect.left = point.x;
+	rect.top = point.y;
+	point.x = rect.right;
+	point.y = rect.bottom;
+	ClientToScreen(static_cast<HWND>(ApplicationHWnd), &point);
+	rect.right = point.x;
+	rect.bottom = point.y;
+
+	int width = rect.right - rect.left;
+	int height = rect.bottom - rect.top;
+	char *buffer = new char[width * height * 3];
+	rva00045213(buffer, width * 3);
+	rva00047BC0(buffer, width, height, filename);
+	delete[] buffer;
+}
 
 // FUNCTION: BFME2 0x00049BE8 size=296 name=?buildDescription@Rva00049BE8@@QBEXPAVAsciiString@@ABV1@_NH@Z evidence=?:placeholder tier=A
 
