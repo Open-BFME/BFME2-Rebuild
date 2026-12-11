@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=33f6fc9df0 left_out_written=129
+# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=9b0c6fa274 left_out_written=129
 referrers	state	rva	file	symbol	first_referrer	body_check
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
 26	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -186,7 +186,7 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MISSING	0x002CF5FF	src/Code/GameEngine/Source/Common/Thing/ThingFactory.cpp	?postProcessLoad@ThingFactory@@UAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/Common/Thing/W3DThingFactory.cpp	none-found
 2	owned:MISSING	0x002D05CF	src/Code/GameEngine/Source/Common/Thing/ThingFactory.cpp	?reset@ThingFactory@@UAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/Common/Thing/W3DThingFactory.cpp	none-found
 2	owned:MATCH	0x002D9BC1	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	?getSecond@NetGameSpyStatsAuthKeyCommandMsg@@QBE?AVAsciiString@@XZ	src/Code/GameEngine/Source/GameNetwork/ConnectionManager.cpp	none-found
-2	owned:MISSING	0x002DBFAD	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?Rva002DBFAD@@YA?AVUnicodeString@@USYSTEMTIME@@@Z	src/Code/GameEngine/Source/Common/UserPreferences.cpp	none-found
+2	owned:MATCH	0x002DBFAD	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?Rva002DBFAD@@YA?AVUnicodeString@@USYSTEMTIME@@@Z	src/Code/GameEngine/Source/Common/UserPreferences.cpp	none-found
 2	owned:MISSING	0x00300E42	src/Code/GameEngine/Source/GameClient/MapUtil.cpp	?Rva00300E42Check@@YA_NPAVGameInfo@@@Z	src/Code/GameEngine/Source/GameNetwork/LANAPI.cpp	none-found
 2	owned:MISSING	0x0030582D	src/unk/G0030582D.cpp	?getDefaultMap@@YA?AVAsciiString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/SkirmishGameOptionsMenu.cpp	none-found
 2	owned:MATCH	0x003063A9	src/Code/GameEngine/Source/Common/System/xferhelp.cpp	?Rva003063A9XferThingTemplate@@YAXPAVXfer@@PAPBVThingTemplate@@@Z	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	none-found
@@ -729,7 +729,7 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MATCH	0x002D3850	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	?GetRadarViewBoxCorner@Rva002D3850@@QAEPAMH@Z	src/unk/O0010416E.cpp	none-found
 1	owned:MISSING	0x002D96D3	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	?rva002D96D3@AudioEventRTS@@QAEXABUOpaqueRefElement4@@@Z	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	none-found
 1	owned:MISSING	0x002D9D7C	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	?internalXfer@AudioEventRTS@@QAEXPAVXfer@@PBX@Z	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	none-found
-1	owned:MISSING	0x002DC081	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?Rva002DC081@@YA?AVUnicodeString@@USYSTEMTIME@@H@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineHome.cpp	none-found
+1	owned:MATCH	0x002DC081	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?Rva002DC081@@YA?AVUnicodeString@@USYSTEMTIME@@H@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineHome.cpp	none-found
 1	owned:MISSING	0x002DD282	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?rva002DD282@GameState@@QAE?AVUnicodeString@@H@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	none-found
 1	owned:MISSING	0x002DD38D	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?saveGame@GameState@@QAEHVUnicodeString@@ABV2@H_NH@Z	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	none-found
 1	owned:MISSING	0x002DD91A	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	?doLoadGame@GameState@@QAEHUSaveGameEntry@@@Z	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	none-found
