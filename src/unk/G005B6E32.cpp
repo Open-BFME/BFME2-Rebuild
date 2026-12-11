@@ -11,6 +11,7 @@
 // FUNCTION: BFME2 0x005B7107 size=307 name=?init@Rva00690CB0Owner@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005B723A size=101 name=?Run@Rva005B723ABox@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 
+#include <new>
 #include "Common/BfmeThingTTD.h"
 
 BfmeThingTTD::BfmeThingTTD()
@@ -22,9 +23,9 @@ BfmeThingTTD::BfmeThingTTD()
 BfmeThingTTD::~BfmeThingTTD()
 {
 	if (m_first)
-		::operator delete(m_first);
+		::operator delete[](m_first);
 	if (m_second)
-		::operator delete(m_second);
+		::operator delete[](m_second);
 }
 
 bool BfmeThingTTD::applicationIsEnabled()
