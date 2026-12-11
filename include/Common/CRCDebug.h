@@ -12,6 +12,18 @@
 #include <vector>
 #include "Common/AsciiString.h"
 
+class BFMEDesyncCheck
+{
+public:
+	BFMEDesyncCheck();
+	void writeReportIfMismatched();
+
+private:
+	UnsignedInt m_crcBeforeClientUpdate;
+};
+
+extern UnsignedByte BfmeClientCRCCheckEnabled;
+
 class Rva002CEC0A
 {
 public:

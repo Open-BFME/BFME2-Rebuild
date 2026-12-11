@@ -47,6 +47,8 @@ public:
 	MeshModelClass &operator=(const MeshModelClass &that);				// 0x00171E60
 	void Reset(int polycount, int vertcount, int passcount, bool keep_skin = false);
 
+	void Init_For_NPatch_Rendering(void);
+	void Register_For_Rendering(void);
 	void Unregister_For_Rendering(void);							// 0x001716E0
 
 	virtual bool Load_W3D(ChunkLoadClass &cload);					// 2: 0x0018BA10
