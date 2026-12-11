@@ -24,11 +24,22 @@ public:
 
 typedef char AIGameTeamSizeCheck[(sizeof(AIGameTeam) == 0x28) ? 1 : -1];
 
+// The skirmish AI's farm planner, embedded in AIBuilder at +0xB4.
 class AIEconomyBuilder
 {
 public:
 	static void DoXferFarmLibrary(Xfer *xfer);
+	Bool needMoreFarms(Int *priority);	// stores the priority to request the next farm with
+
+	unsigned char m_unk0x00[0x14];
+	Player *m_player;	// +0x14
+	UnsignedInt m_farmCount;	// +0x18
+	UnsignedInt m_pendingFarmCount;	// +0x1C farms requested but not yet built
+	Int m_lastFarmFrame;	// +0x20 the logic frame of the last request, -1 before the first
+	unsigned char m_unk0x24[0xC];
 };
+
+typedef char AIEconomyBuilderSizeCheck[(sizeof(AIEconomyBuilder) == 0x30) ? 1 : -1];
 
 void Rva004E99F1Xfer(Xfer *xfer);
 
