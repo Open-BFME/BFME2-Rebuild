@@ -34,6 +34,7 @@
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/TextureAsset.h"
 #include "WW3D2/ShareBufferClass.h"
+#include "WW3D2/VertexMaterialClass.h"
 
 class UVBufferClass;
 class Vector2;
@@ -87,6 +88,7 @@ public:
 	// Per-vertex materials (+0xE8) override the single material (+0xA8).
 	bool Has_Material_Array(int pass) const { return MaterialArray[pass] != 0; }
 	VertexMaterialClass *Peek_Single_Material(int pass = 0) const { return Material[pass]; }
+	VertexMaterialClass *Get_Single_Material(int pass = 0) const;
 	VertexMaterialClass *Peek_Material(int vidx, int pass = 0) const;		// 0x0015A8E0
 	void Set_Material(int vidx, VertexMaterialClass *vmat, int pass = 0);		// 0x0015D2A0
 	void Set_Single_Material(VertexMaterialClass *vmat, int pass = 0);		// 0x0015A760
@@ -177,6 +179,15 @@ public:
 	ShaderClass Shader;
 	VertexMaterialClass *Material;
 };
+
+// The reference is added.
+inline VertexMaterialClass *MeshMatDescClass::Get_Single_Material(int pass) const
+{
+	if (Material[pass] != NULL) {
+		Material[pass]->Add_Ref();
+	}
+	return Material[pass];
+}
 
 typedef char MeshMatDescRendererStateSize[(sizeof(MeshMatDescRendererState) == 0x10) ? 1 : -1];
 
