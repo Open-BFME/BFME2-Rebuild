@@ -19,6 +19,7 @@
 #include "WW3D2/MaterialPassClass.h"
 #include "WW3D2/VertexMaterialClass.h"
 #include "WW3D2/DX8PolygonRendererClass.h"
+#include "Apt/AptScriptFunctionByteCodeBlock.h"
 
 // Running id handed to each new mesh (0x009F36A8).
 static unsigned int MeshDebugIdCount = 0;
@@ -32,6 +33,10 @@ TextureAsset MeshModelClass::Get_Single_Texture(int pass, int stage) const
 // FUNCTION: BFME2 0x00149570 size=10 name=?Rva00149570Set@@YAXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00149580 size=4 name=?get@Rva00149580DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+unsigned int AptScriptFunctionByteCodeBlock::GetByteCodeSize()
+{
+	return mnByteCodeSize;
+}
 
 // FUNCTION: BFME2 0x00149590 size=4 name=?get@Rva00149590ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
 
