@@ -29,6 +29,8 @@
 #include "WWMath/wwmath.h"
 #include "WWMath/FloatToLong.h"
 #include "WW3D2/DX8DeviceLock.h"
+#include "Common/GameLOD.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
 
 extern Bool ClipLine2D(ICoord2D *p1, ICoord2D *p2, ICoord2D *c1, ICoord2D *c2, IRegion2D *clipRegion);
 
@@ -87,6 +89,38 @@ void clipCursorToClient()
 }
 
 // FUNCTION: BFME2 0x0004312A size=278 name=?Reset_D3D_Device@@YAX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void Reset_D3D_Device(bool active)
+{
+	if (TheDisplay && WW3D::Is_Initted() && !TheDisplay->getWindowed())
+	{
+		DX8DeviceLock lock;
+
+		if (active)
+		{
+			// switch back to the desired mode when the user alt-tabs back into the game
+			if (WW3D::Set_Render_Device(WW3D::Get_Render_Device(), TheDisplay->getWidth(), TheDisplay->getHeight(), TheDisplay->getBitDepth(), TheDisplay->getWindowed(), true, true, true))
+			{
+				OSVERSIONINFO osvi;
+				osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
+				if (GetVersionEx(&osvi))
+				{
+					// Win9x may need its textures reloaded
+					if (osvi.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS)
+					{
+						WW3D::_Invalidate_Textures();
+					}
+				}
+
+				clipCursorToClient();
+			}
+		}
+		else
+		{
+			// leaving the game: reset without restoring assets, which happens on the way back
+			WW3D::Set_Render_Device(WW3D::Get_Render_Device(), TheDisplay->getWidth(), TheDisplay->getHeight(), TheDisplay->getBitDepth(), TheDisplay->getWindowed(), true, true, false);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00043240 size=256 name=?setDisplayMode@W3DDisplay@@UAE_NIII_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 bool W3DDisplay::setDisplayMode(UnsignedInt xres, UnsignedInt yres, UnsignedInt bitdepth, Bool windowed)
@@ -304,6 +338,16 @@ void NetworkDebugDisplay(DebugDisplayInterface *, void *, FILE *fp)
 // FUNCTION: BFME2 0x00043F99 size=32 name=?Rva006E9160Init@@YGXPAUGen_006e9160_Triple@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00043FB9 size=95 name=?rva00043FB9@W3DDisplay@@QAEXXZ evidence=?:placeholder tier=A
+void W3DDisplay::rva00043FB9()
+{
+	if (TheWritableGlobalData->m_unk0x54 && TheGameLogic->m_showDynamicLOD)
+		TheGameLODManager->rva0020276C(TheGameLODManager->rva00202613(m_averageFPS));
+	else
+		TheGameLODManager->rva0020276C(DYNAMIC_GAME_LOD_VERY_HIGH);	// dynamic LOD off: force the highest level
+
+	if (TheWritableGlobalData->m_terrainLOD == TERRAIN_LOD_AUTOMATIC && TheTerrainRenderObject)
+		calculateTerrainLOD();
+}
 
 // FUNCTION: BFME2 0x00044018 size=479 name=?rva00044018@Rva00044018@@QAEXI@Z evidence=?:placeholder tier=A
 
