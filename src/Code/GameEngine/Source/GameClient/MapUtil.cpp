@@ -15,12 +15,15 @@ MapCache *TheMapCache;	// VA 0x00DFF12C
 #include "GameClient/GadgetPushButton.h"
 #include "GameNetwork/GameSlot.h"
 #include "Common/FileSystem.h"
+#include "Common/File.h"
 #include "Common/INI.h"
 #include "Common/DataChunk.h"
 
 bool __stdcall Rva00600695Get(const char *path);
 
 DataChunkParser ParseObjectDataChunk;
+
+UnsignedInt ComputeCRC(const UnsignedByte *data, UnsignedInt length, UnsignedInt seed);	// 0x003EC8F7
 
 void setFPMode();				// 0x00040EA9: the global that resets the floating point control word
 
@@ -50,6 +53,31 @@ AsciiString MapCache::getMapExtension() const
 // FUNCTION: BFME2 0x003004DC size=11 name=?rva003004DC@Rva003004DC@@QBE?AURva003004DCWord@@XZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0030050E size=286 name=?calcCRC@@YAIVAsciiString@@0@Z evidence=N:ledger
+UnsignedInt calcCRC(AsciiString a, AsciiString fileName)
+{
+	char buf1[260];
+	char buf2[260];
+	UnsignedByte filebuf[4096];
+	AsciiString path;
+	strcpy(buf1, fileName.str());
+	size_t len = strlen(buf1);
+	if ((Int)len >= 4)
+	{
+		memset(buf2, 0, 260);
+		strncpy(buf2, buf1, len - 4);
+	}
+	path = fileName;
+	File *file = TheFileSystem->openFile(path.str(), File::READ, 0);
+	UnsignedInt crc = 0;
+	if (file)
+	{
+		Int bytesRead;
+		while ((bytesRead = file->read(filebuf, 4096)) > 0)
+			crc = ComputeCRC(filebuf, bytesRead, crc);
+		file->close();
+	}
+	return crc;
+}
 
 // FUNCTION: BFME2 0x0030062C size=76 name=?Rva0030062CGet@@YAPAVAsciiString@@XZ evidence=?:placeholder
 AsciiString *Rva0030062CGet()
