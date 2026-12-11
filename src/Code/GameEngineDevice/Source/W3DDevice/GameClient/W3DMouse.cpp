@@ -77,6 +77,18 @@ void W3DMouse::freePolygonAssets()
 }
 
 // FUNCTION: BFME2 0x00098F52 size=111 name=?releaseD3DCursorTextures@W3DMouse@@AAE_NW4MouseCursor@@@Z evidence=N:ledger tier=B hypothesis:K
+bool W3DMouse::releaseD3DCursorTextures(::MouseCursor cursor)
+{
+	if (cursor == NONE || !cursorTextures[cursor][0].Has_Factory())
+		return true;
+
+	for (int i = 0; i < MAX_2D_CURSOR_ANIM_FRAMES; i++)
+	{
+		m_currentD3DSurface[i] = SurfaceClass();
+		cursorTextures[cursor][i].clear();
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00098FC1 size=48 name=?initD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DMouse::initD3DAssets()
