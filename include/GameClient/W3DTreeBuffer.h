@@ -86,6 +86,20 @@ public:
 	W3DTreeBuffer();
 	virtual ~W3DTreeBuffer();
 
+	void rva000EA21A(Bool visible);
+	void rva000EA24D();
+	void rva000EA2C0(DrawableID drawableID);
+	bool rva000EA48D(DrawableID drawableID, const Coord3D *direction, float speed);
+	bool rva000EA644(DrawableID drawableID);
+	bool rva000EA6A7(DrawableID drawableID);
+	Bool rva000EAFA4(Int treeIndex, Coord3D *outPos, Real *outRadius, Coord2D *outUVScale, Coord2D *outUVOffset);
+	void rva000EB08C(Int treeIndex, Bool fade);
+	void rva000EB0E6(Int treeIndex);
+	Bool rva000EB2AC(DrawableID drawableID, Bool fade);
+	void rva000EB2EF(Int treeIndex);
+	void startMorph(Int treeIndex, Int morphMode);
+	Bool rva000ECF2A(DrawableID drawableID, Int morphMode);
+
 protected:
 	virtual void xfer(Xfer *xfer);
 

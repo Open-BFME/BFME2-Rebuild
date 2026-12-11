@@ -31,6 +31,8 @@ public:
 	W3DVegetationBufferBase();
 	virtual ~W3DVegetationBufferBase();
 
+	void rva000E65B1();
+
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
