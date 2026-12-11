@@ -55,6 +55,7 @@ public:
 	virtual Int vslot16(Player *) = 0;					// slot 16
 
 	friend class AIUnitBuilder;
+	friend class AIBuilder;
 
 	void unRegisterWithBuilder(Player *owner);
 	void failBuild(Int reason);

@@ -5,6 +5,7 @@
 #include "GameClient/CommandButton.h"
 #include "GameLogic/PartitionFilterGarrisonable.h"
 #include "GameLogic/PartitionFilterGarrisonableByPlayer.h"
+#include "GameLogic/PartitionFilterContainment.h"
 #include "GameLogic/PartitionFilterPolygonTrigger.h"
 #include "GameLogic/PartitionFilterOnMap.h"
 #include "GameLogic/PartitionFilterHasAI.h"
@@ -242,6 +243,12 @@ bool PartitionFilterInsignificantBuildings::allow(Object *other)
 }
 
 // FUNCTION: BFME2 0x002612AC size=26 name=?iterRel001DCF20@@YAXPAVObject@@PAX@Z evidence=N:ledger tier=B hypothesis:Z
+void iterRel001DCF20(Object *contained, void *userData)
+{
+	GarrisonRelationshipCheck *check = static_cast<GarrisonRelationshipCheck *>(userData);
+	if (check->object->getRelationship(contained) == ENEMIES)
+		check->hasEnemy = true;
+}
 
 // FUNCTION: BFME2 0x002612C6 size=141 name=?allow@Rva002612C6Filter@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:Z
 

@@ -74,6 +74,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void onCreate();	// override: onCreate slot 0 at +0x10 (0x004851AD)
 	virtual void onDie(const DamageInfo *);	// override: onDie slot 0 at +0x18 (0x004851C7)
+	virtual DieModuleInterface *getDie() { return this; }
 
 protected:
 	virtual const char *GetSnapshotName() const;
