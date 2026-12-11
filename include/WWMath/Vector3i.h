@@ -37,4 +37,14 @@ public:
 	int K;
 };
 
+// Plain 12-byte integer triple that the retail binary orders lexicographically (the ledger names the type Gen_p12pod).
+struct Gen_p12pod
+{
+	int First;
+	int Second;
+	int Third;
+};
+
+bool operator<(const Gen_p12pod &a, const Gen_p12pod &b);	// 0x0016CBB0
+
 #endif

@@ -15,6 +15,9 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/BehaviorModule.h"
 #include "GameLogic/Module/CreateModule.h"
+#include "GameLogic/Module/ClientBehaviorModule.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/Drawable.h"
 #include <stdio.h>
 #include "Common/CRCDebug.h"
 
@@ -85,6 +88,27 @@ const ThingTemplate *ThingFactory::findByTemplateID(UnsignedShort id)
 }
 
 // FUNCTION: BFME2 0x002CF21B size=99 name=?newDrawable@ThingFactory@@QAEPAXPAXHH@Z evidence=N:ledger tier=A
+Drawable *ThingFactory::newDrawable(const ThingTemplate *thingTemplate, Int statusBits, Int value)
+{
+	if (thingTemplate == 0)
+		return 0;
+
+	Drawable *draw = TheGameClient->friend_createDrawable(thingTemplate, (DrawableStatus)statusBits, value);
+
+	Module **module = draw->getModuleList(2);
+	if (module)
+	{
+		for (; *module; ++module)
+		{
+			if (isLoadingMap)
+				Sleep(0);
+			ClientCreateModuleInterface *create = static_cast<ClientBehaviorModule *>(*module)->getClientCreate();
+			if (create)
+				create->onClientCreate();
+		}
+	}
+	return draw;
+}
 
 // FUNCTION: BFME2 0x002CF2D5 size=45 name=?_M_erase@Rva002CF2D5@@QAEXPAURva002CF2D5Node@@@Z evidence=?:placeholder tier=A
 
