@@ -16,6 +16,7 @@
 #include "Common/Coord3D.h"
 #include "WWLib/mempool.h"
 
+class Coord2D;
 enum PathfindLayerEnum;
 
 class PathNode : public AutoPoolClass<PathNode, 128>
@@ -24,6 +25,7 @@ public:
   const Coord3D *getPosition() const { return &m_pos; } // inline (Zero Hour's): the move-away states copy +0x0C
 	PathNode(const Coord3D *pos, PathfindLayerEnum layer) throw();	// Never throws, so pooled new needs no unwind state
 	PathNode *prependToList(PathNode *list);				// 0x00262161
+	PathNode *getNextOptimized(Coord2D *dir, Real *length);
 
 	PathNode *m_nextOpti;						// +0x00
 	PathNode *m_prev;							// +0x04
