@@ -25,6 +25,7 @@ public:
 	virtual void setRedrawMode(RedrawMode mode);
 
 private:
+	void initD3DAssets();
 	void initPolygonAssets();
 	void freeD3DAssets();
 	void freePolygonAssets();
