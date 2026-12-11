@@ -23,10 +23,10 @@ struct TargaHeader
 	UnsignedByte colorMapType;
 	UnsignedByte imageType;
 	UnsignedByte colorMapSpecification[5];
-	UnsignedShort xOrigin;
-	UnsignedShort yOrigin;
-	UnsignedShort width;
-	UnsignedShort height;
+	Short xOrigin;
+	Short yOrigin;
+	Short width;
+	Short height;
 	UnsignedByte pixelDepth;
 	UnsignedByte descriptor;
 };
