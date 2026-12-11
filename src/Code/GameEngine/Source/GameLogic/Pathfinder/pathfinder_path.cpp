@@ -264,6 +264,43 @@ Coord3D *Path::PeekPastClimbPortal(Coord3D *out)
 }
 
 // FUNCTION: BFME2 0x00363EC0 size=228 name=?computeFlightDistToGoal@Path@@QAEMPBVCoord3D@@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Real Path::computeFlightDistToGoal(const Coord3D *pos, Coord3D &goalPos)
+{
+	if (m_path == NULL)
+	{
+		goalPos.zero();
+		return 0.0f;
+	}
+
+	const PathNode *curNode = m_path;
+	const PathNode *nextNode = curNode->m_next;
+	goalPos = *curNode->getPosition();
+	Real distance = 0.0f;
+	Bool useNext = true;
+	for (; nextNode != NULL; curNode = nextNode, nextNode = curNode->m_next)
+	{
+		if (useNext)
+			goalPos = *nextNode->getPosition();
+
+		Coord2D posToGoalVector;
+		posToGoalVector.x = nextNode->getPosition()->x - pos->x;
+		posToGoalVector.y = nextNode->getPosition()->y - pos->y;
+
+		Coord2D pathVector;
+		pathVector.x = nextNode->getPosition()->x - curNode->getPosition()->x;
+		pathVector.y = nextNode->getPosition()->y - curNode->getPosition()->y;
+
+		pathVector.normalize();
+
+		Real dotProduct = posToGoalVector.x * pathVector.x + posToGoalVector.y * pathVector.y;
+		if (dotProduct >= 0.0f)
+		{
+			distance += dotProduct;
+			useNext = false;
+		}
+	}
+	return distance;
+}
 
 // FUNCTION: BFME2 0x00363FA4 size=522 name=?optimizeGroundPath@Path@@QAEXH@Z evidence=N:ledger tier=A
 void Path::optimizeGroundPath(Int pathDiameter)
