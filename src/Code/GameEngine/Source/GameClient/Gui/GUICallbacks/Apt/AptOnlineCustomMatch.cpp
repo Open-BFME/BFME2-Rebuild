@@ -64,7 +64,30 @@ void AptOnlineCustomMatch::MpOwnerGetLocalPlayerName(UnicodeString &name)
 }
 
 // FUNCTION: BFME2 0x0059EBDE size=32 name=?rva0059EBDE@AptOnlineCustomMatch@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+bool AptOnlineCustomMatch::isHost()
+{
+	if (TheGameSpyInfo == NULL)
+		return false;
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (room == NULL)
+		return false;
+	return room->amIHost();
+}
+
 // FUNCTION: BFME2 0x0059EBFE size=82 name=?rva0059EBFE@AptOnlineCustomMatch@@UAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void AptOnlineCustomMatch::saveRules()
+{
+	if (TheGameSpyInfo == NULL)
+		return;
+	TheGameSpyInfo->setGameOptions();
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (room != NULL && room->amIHost())
+	{
+		m_prefs.rva0044DDFB(room->m_gameRules);
+		m_prefs.write();
+	}
+}
+
 // FUNCTION: BFME2 0x0059EC50 size=21 name=?rva0059EC50@AptOnlineCustomMatch@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x0059EC65 size=13 name=?PlayGame@AptOnlineCustomMatch@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 void AptOnlineCustomMatch::PlayGame(const char *)
