@@ -21,6 +21,7 @@ class Quaternion
 {
 public:
 	Quaternion(void) {}
+	explicit Quaternion(bool init);
 	Quaternion(float a, float b, float c, float d) { X = a; Y = b; Z = c; W = d; }
 	Quaternion(const Vector3 &axis, float angle);					// 0x007173E0
 	// Memberwise like Vector3's: HTreeClass::Control_Bone 0x00162060 copies a Build_Quaternion result into a capture
