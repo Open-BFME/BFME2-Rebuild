@@ -102,9 +102,15 @@ public:
 	Bool getFlag22() const { return m_flag22; }
 	Bool getFlag23() const { return m_flag23; }
 	ObjectID getObstacleID() const { return m_info ? m_info->m_obstacleID : INVALID_ID; }
+	// Whether the first, fourth and fifth object lists hold an object (the debug icons show each in its own colour).
+	Bool hasObjectsInList0() const { return m_info ? m_info->m_objectLists[0] != NULL : false; }
+	Bool hasObjectsInList3() const { return m_info ? m_info->m_objectLists[3] != NULL : false; }
+	Bool hasObjectsInList4() const { return m_info ? m_info->m_objectLists[4] != NULL : false; }
 	Int get() const;								// whether the cell is on the open list (Zero Hour's getOpen)
 	Int rva002E6B06();								// whether the cell is on the closed list (Zero Hour's getClosed)
 	Bool IsObstaclePresent(ObjectID objID) const;			// 0x002E6C23 (Zero Hour's isObstaclePresent)
+	Bool rva0052DB11(Int objID);							// (map placeholder name) whether a unit other than the object stands and is bound in the cell
+	Bool rva0052DB73(Int objID);							// (map placeholder name) whether every goal in the cell is the object's own
 	Bool SetType_Dirty(Int type);
 	Bool setLayer(Int layer);
 	Bool setConnectLayer(Int layer);
