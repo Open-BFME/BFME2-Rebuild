@@ -189,6 +189,7 @@ public:
 		return false;
 	}
 	bool Is_Valid_Display_Format(int width, int height, WW3DFormat format);		// 0x0012B330
+	bool rva0091B6A0(int format);
 	bool Is_Fog_Allowed() const;
 
 private:
