@@ -36136,9 +36136,11 @@
         {
           "rva": "0x00A01D48",
           "kind": "named-data",
-          "evidence_class": "H",
-          "proven": false,
-          "why": "old data ledger name; no independently checked reference identity",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "#2211: GadgetListBox.cpp file static set from GetDoubleClickTime; written only by its initializer _$E1 (0x007AE9E6, call [USER32 GetDoubleClickTime IAT 0x00BBA840]; mov [0x00E01D48],eax) and read only by GadgetListBoxInput (0x00325635, add ecx,[0x00E01D48] after timeGetTime in the double-click test); no other .text reference",
+          "scope": "O00323D86",
           "size": 4
         }
       ]
