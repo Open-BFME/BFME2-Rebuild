@@ -16,6 +16,32 @@
 // FUNCTION: BFME2 0x006B4090 size=65 name=?fillRandom008747F0@@YAXPAH@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B40E0 size=38 name=?CopyToAssign@@YAXQAY0GF@J0@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B4110 size=149 name=?reduceMatrix@@YAXPAY0GF@H@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+void reduceMatrix(int (*costMatrix)[101])
+{
+	int row;
+	int column;
+	for (row = 0; row < 101; ++row) {
+		int lowest = 0x7fffffff;
+		for (column = 0; column < 101; ++column) {
+			if (costMatrix[row][column] < lowest)
+				lowest = costMatrix[row][column];
+		}
+		for (column = 0; column < 101; ++column)
+			costMatrix[row][column] -= lowest;
+	}
+	for (column = 0; column < 101; ++column) {
+		int lowest = 0x7fffffff;
+		for (row = 0; row < 101; ++row) {
+			if (costMatrix[row][column] < lowest)
+				lowest = costMatrix[row][column];
+		}
+		if (lowest) {
+			for (row = 0; row < 101; ++row)
+				costMatrix[row][column] -= lowest;
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x006B41B0 size=711 name=?first_assignments@@YAHQAY0GF@JQAY0GF@F@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B4480 size=485 name=?second_assignments@@YAXQAY0GF@JQAY0GF@F@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B4670 size=52 name=?mul@@YAGGG@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
