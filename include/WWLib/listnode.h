@@ -95,7 +95,6 @@ class List : public GenericList
 public:
 	T First() const { return (T)(Node<T> *)GenericList::First(); }
 	T Last() const { return (T)(Node<T> *)GenericList::Last(); }
-	void Add_Tail(Node<T> *node) { GenericList::Add_Tail(node); }
 	void Delete()							// 0x00615CB0
 	{
 		while (GenericList::First()->Is_Valid()) delete GenericList::First();
