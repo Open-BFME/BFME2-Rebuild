@@ -410,6 +410,32 @@ void Rva0059F9E9(void)
 }
 
 // FUNCTION: BFME2 0x0059F9FB size=340 name=?setPlayerStatus@Rva0059F9FB@@QAEXHH_N0@Z evidence=?:placeholder tier=A
+void AptOnlineCustomMatch::setPlayerStatus(int slot, int state, bool gotManglerResponse, bool gotMangledPort)
+{
+	UnicodeString text;
+	if (state == 2)
+	{
+		if (!gotManglerResponse)
+			text = TheGameText->fetch("GUI:WaitingForManglerResponse");
+		else if (!gotMangledPort)
+			text = TheGameText->fetch("GUI:WaitingForMangledPort");
+		else
+			text = TheGameText->fetch("GUI:ReceivedPorts");
+	}
+	else if (state == 3)
+		text = TheGameText->fetch("GUI:WaitingForResponse");
+	else if (state == 4)
+		text = TheGameText->fetch("GUI:ConnectionDone");
+	else if (state == 5)
+		text = TheGameText->fetch("GUI:ConnectionFailed");
+	else if (state == 1)
+		text = TheGameText->fetch("GUI:WaitingToBeginConnection");
+	else if (state == 0)
+		text = L" ";
+	else
+		text = TheGameText->fetch("GUI:UnknownConnectionState");
+	Rva0059F296Set(slot, text);
+}
 
 // FUNCTION: BFME2 0x0059FB4F size=246 name=?FillBuddyInviteGameInfo@AptOnlineCustomMatch@@QAE_NPAVRva0059EF62@@@Z evidence=N:ledger tier=A
 

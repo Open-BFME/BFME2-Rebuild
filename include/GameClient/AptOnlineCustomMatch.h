@@ -41,6 +41,7 @@ public:
   virtual void onNegotiationChanged(void *schema, int row, int column);
   virtual void onPairChanged(void *schema, int row, int column);
   void UpdatePings();
+  void setPlayerStatus(int slot, int state, bool gotManglerResponse, bool gotMangledPort); // Shows a NAT connection state in the connecting pop-up
 
   // The MpGameSetupOwner overrides (table VA 0x008713B8).
   virtual bool isHost(); // slot 1
