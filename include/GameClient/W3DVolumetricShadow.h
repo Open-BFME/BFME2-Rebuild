@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include "WWMath/AABoxClass.h"
 #include "WW3D2/Shadow.h"
+#include "GameClient/W3DShadowGeometry.h"
 class RenderObjClass;
 class W3DShadowGeometry;
 struct PolyNeighbor;
@@ -15,14 +16,24 @@ public:
   void addNeighborlessEdges(int meshIndex, PolyNeighbor *us);
 protected:
   void addSilhouetteIndices(int meshIndex, short edgeStart, short edgeEnd);
+  void buildSilhouette(int meshIndex, Vector3 *lightPosWorld);
 public:
+  void Update(bool forceUpdate);
+  virtual void slot01(); // retail vtable slot 1
+
   W3DVolumetricShadow *m_next;
   W3DShadowGeometry *m_geometry;
   char m_unknownRenderState[4];
   RenderObjClass *m_robj; // 0x74
   char m_unknown_0x78[0x08];
   float m_robjExtent; // 0x80
+  char m_unknownVolumeData[0x4400 - 0x84];
+  short m_numSilhouetteIndices[MAX_SHADOW_CASTER_MESHES];
+  short m_maxSilhouetteEntries[MAX_SHADOW_CASTER_MESHES];
+  int m_numIndicesPerMesh[MAX_SHADOW_CASTER_MESHES];
 };
 #pragma pack(pop)
 
 typedef char W3DVolumetricShadowGeometryOffset[(offsetof(W3DVolumetricShadow, m_geometry) == 108) ? 1 : -1];
+typedef char W3DVolumetricShadowSilhouetteOffset[(offsetof(W3DVolumetricShadow, m_numSilhouetteIndices) == 17408) ? 1 : -1];
+typedef char W3DVolumetricShadowIndicesOffset[(offsetof(W3DVolumetricShadow, m_numIndicesPerMesh) == 18048) ? 1 : -1];

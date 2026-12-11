@@ -23,8 +23,15 @@ struct W3DVolumetricShadowRenderTask;
 
 enum
 {
+	NO_NEIGHBOR = -1,
 	MAX_POLYGON_NEIGHBORS = 3,
 	MAX_SHADOW_CASTER_MESHES = 160
+};
+
+enum
+{
+	POLY_VISIBLE = 0x01,
+	POLY_PROCESSED = 0x02
 };
 
 struct NeighborEdge
@@ -51,6 +58,7 @@ public:
 	W3DShadowGeometryMesh(void);
 	~W3DShadowGeometryMesh(void);
 
+	void buildPolygonNormals(void);
 	void buildPolygonNeighbors(void);
 
 protected:
