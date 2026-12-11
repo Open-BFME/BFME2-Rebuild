@@ -48,6 +48,9 @@ Bool Rva000B2CBDGet();
 #include "GameClient/W3DTerrainTracks.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "Common/ThingTemplate.h"
+#include "Common/PlayerList.h"
+#include "Common/Player.h"
+#include "Common/KindOf.h"
 
 #define PI 3.14159265359f
 #define TWO_PI 6.28318530718f
@@ -786,7 +789,90 @@ Bool W3DScriptedModelDraw::vslot55()
 	return !m_unk0x260.isEmpty();
 }
 
+// The render object collision type bits the picking code tests (Zero Hour's PICK_TYPE_ values where it has them;
+// the BFME 2 additions are named by what sets them below).
+static const Int PICK_TYPE_SELECTABLE = 0x04;
+static const Int PICK_TYPE_SHRUBBERY = 0x08;
+static const Int PICK_TYPE_ENEMY = 0x10;
+static const Int PICK_TYPE_FORCEATTACKABLE = 0x20;
+static const Int PICK_TYPE_SCRIPT_TARGETABLE = 0x40;
+static const Int PICK_TYPE_HERO = 0x80;
+static const Int PICK_TYPE_LOCALLY_CONTROLLED = 0x100;
+static const Int PICK_TYPE_ROCK = 0x200;
+
+// Zero Hour's OBJECT_STATUS_SCRIPT_TARGETABLE bit of the object's script status.
+static const UnsignedByte SCRIPT_STATUS_TARGETABLE = 0x10;
+
+// The object's team (Object::getTeam's body; its out-of-line copy is another unit's).
+static inline Team *teamOf(Object *obj)
+{
+	return obj->m_team;
+}
+
+// Zero Hour's MODELCONDITION_RUBBLE.
+static const UnsignedInt MODELCONDITION_RUBBLE = 5;
+
 // FUNCTION: BFME2 0x000B5FE6 size=453 name=?rva000B5FE6@W3DScriptedModelDraw@@QAEXXZ evidence=?:placeholder tier=A
+void W3DScriptedModelDraw::rva000B5FE6()
+{
+	Drawable *draw = getDrawable();
+	const ThingTemplate *tmplate = draw->getTemplate();
+	if (!tmplate)
+		return;
+
+	if (m_selectable == -1)
+	{
+		if (tmplate->isKindOf(KINDOF_SELECTABLE) || tmplate->isKindOf(KINDOF_WALK_ON_TOP_OF_WALL))
+			m_renderObject->Set_Collision_Type(PICK_TYPE_SELECTABLE, true);
+	}
+	else if (m_selectable == 1)
+		m_renderObject->Set_Collision_Type(PICK_TYPE_SELECTABLE, true);
+
+	if (tmplate->isKindOf(KINDOF_SHRUBBERY))
+		m_renderObject->Set_Collision_Type(PICK_TYPE_SHRUBBERY, true);
+	else if (tmplate->isKindOf(KINDOF_ROCK) || tmplate->isKindOf(KINDOF_ROCK_VENDOR))
+		m_renderObject->Set_Collision_Type(PICK_TYPE_ROCK, true);
+
+	Object *obj = draw->getObject();
+	if (m_renderObject->Get_Collision_Type() & PICK_TYPE_SELECTABLE)
+	{
+		Int type = PICK_TYPE_SELECTABLE;
+		if (tmplate->isKindOf(KINDOF_HERO) || tmplate->isKindOf(KINDOF_MONSTER) || tmplate->isKindOf(KINDOF_DEPLOYED_MINE))
+			type = PICK_TYPE_SELECTABLE | PICK_TYPE_HERO;
+		if (obj)
+		{
+			Relationship relationship = ThePlayerList->getLocalPlayer()->getRelationship(teamOf(obj));
+			if (obj->isLocallyControlled())
+				type |= PICK_TYPE_LOCALLY_CONTROLLED;
+			else if (relationship == ENEMIES && !obj->getTemplate()->isKindOf(KINDOF_WALK_ON_TOP_OF_WALL))
+				type |= PICK_TYPE_ENEMY;
+		}
+		m_renderObject->Set_Collision_Type(type, true);
+	}
+
+	if (tmplate->isKindOf(KINDOF_FORCEATTACKABLE))
+		m_renderObject->Set_Collision_Type(PICK_TYPE_FORCEATTACKABLE, true);
+	if (tmplate->isKindOf(KINDOF_CLICK_THROUGH))
+		m_renderObject->Set_Collision_Type(0, true);
+
+	if (obj)
+	{
+		if (obj->m_scriptStatus & SCRIPT_STATUS_TARGETABLE)
+			m_renderObject->Set_Collision_Type(PICK_TYPE_SCRIPT_TARGETABLE, true);
+
+		// For non bridge objects, the dead are not picked (Zero Hour's rule), unless the template keeps them selectable.
+		if (!obj->getTemplate()->isKindOf(KINDOF_BRIDGE) && !obj->getTemplate()->isKindOf(KINDOF_BRIDGE_TOWER) && !obj->getTemplate()->m_keepSelectableWhenDead)
+		{
+			if (obj->getTemplate()->isKindOf(KINDOF_STRUCTURE) && draw->m_conditionFlags.test(MODELCONDITION_RUBBLE))
+				m_renderObject->Set_Collision_Type(0, true);
+			else if (obj->isEffectivelyDead())
+				m_renderObject->Set_Collision_Type(0, true);
+		}
+	}
+
+	if (static_cast<const W3DModelDrawModuleData *>(m_moduleData)->m_useFiringArcRotation)
+		m_renderObject->Set_Collision_Type(0, true);
+}
 
 // FUNCTION: BFME2 0x000B61AB size=168 name=?rva000B61AB@W3DScriptedModelDraw@@UAEMXZ evidence=?:placeholder tier=A
 
