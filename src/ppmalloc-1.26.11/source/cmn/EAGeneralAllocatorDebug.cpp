@@ -107,6 +107,14 @@ unsigned int EA::Allocator::GeneralAllocatorDebug::GetUsableSize(const void *dat
 // FUNCTION: BFME2 0x006C3020 size=156 name=?VerifyGuardFill@GeneralAllocatorDebug@Allocator@EA@@IBE_NPBUChunk@GeneralAllocator@23@_N1@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C30C0 size=155 name=?VerifyDelayedFreeFill@GeneralAllocatorDebug@Allocator@EA@@IAE_NPBUChunk@GeneralAllocator@23@@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C3160 size=28 name=?CheckDelayedFreeChunk@GeneralAllocatorDebug@Allocator@EA@@IAEHPBUChunk@GeneralAllocator@23@@Z evidence=X:map request tier=B hypothesis:K
+int EA::Allocator::GeneralAllocatorDebug::CheckDelayedFreeChunk(const Chunk *chunk)
+{
+    int errors = 0;
+    if (!VerifyDelayedFreeFill(chunk))
+        ++errors;
+    return errors;
+}
+
 // FUNCTION: BFME2 0x006C3180 size=150 name=?FreeDelayedFreeChunk@GeneralAllocatorDebug@Allocator@EA@@IAEXPBUChunk@GeneralAllocator@23@@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C3220 size=429 name=?ValidateHeap@GeneralAllocatorDebug@Allocator@EA@@QAE_NW4HeapValidationLevel@GeneralAllocator@23@@Z evidence=X:map request tier=B hypothesis:K
 // FUNCTION: BFME2 0x006C33D0 size=643 name=?rva006C33D0@GeneralAllocatorDebug@@QAEXHH@Z evidence=X:proven (caller-this+position+layout) tier=B hypothesis:K

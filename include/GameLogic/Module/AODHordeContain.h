@@ -58,6 +58,8 @@ protected:
 
 public:
 	void refreshTrackedLargeUnit();
+	Int rva0047A6ED() const;
+	void rva0047A729(const Coord3D *position);
 	_STL::vector<AODHordeTrackRecord> m_unk0x30C;
 	ObjectID m_unk0x318;
 	UnsignedInt m_unk0x31C;                        // +0x31C; xfer UnsignedInt

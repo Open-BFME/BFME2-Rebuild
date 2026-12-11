@@ -5,15 +5,70 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/InGameSimpleHelp.h"
+#include "GameClient/DisplayString.h"
+#include "Common/Coord2D.h"
+#include "WWMath/FloatToLong.h"
+#include <math.h>
+
 // FUNCTION: BFME2 0x005394F0 size=289 name=?drawLines@Rva005394F0@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void InGameSimpleHelp::Impl::Draw(const Coord2D &position, const Coord2D &size)
+{
+	float y = position.y;
+	if (!m_title.isEmpty())
+	{
+		int width, height;
+		m_titleString->getSize(&width, &height);
+		float x = position.x + (size.x - width) * 0.5f;
+		m_titleString->draw(Float_To_Long((float)floor(x + 0.5f)), Float_To_Long((float)floor(y + 0.5f)));
+		y += height;
+	}
+	if (!m_text.isEmpty())
+	{
+		int width, height;
+		m_textString->getSize(&width, &height);
+		float x = position.x + (size.x - width) * 0.5f;
+		m_textString->draw(Float_To_Long((float)floor(x + 0.5f)), Float_To_Long((float)floor(y + 0.5f)));
+	}
+}
 
 // FUNCTION: BFME2 0x00539611 size=8 name=?rva00539611@Rva00539611@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void InGameSimpleHelp::Draw(const Coord2D &position, const Coord2D &size)
+{
+	m_impl->Draw(position, size);
+}
 
 // FUNCTION: BFME2 0x00539619 size=205 name=?Rva00539619@@YA?AVUnicodeString@@ABV1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0053973F size=148 name=?rva0053973F@Impl@InGameSimpleHelp@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int InGameSimpleHelp::Impl::SetWidthAndComputeHeight(int width)
+{
+	m_titleString->setWordWrap(width);
+	m_textString->setWordWrap(width);
+	int total = 0;
+	int textWidth;
+	if (!m_title.isEmpty())
+	{
+		m_titleString->setText(m_title);
+		int textHeight;
+		m_titleString->getSize(&textWidth, &textHeight);
+		total = textHeight;
+	}
+	if (!m_text.isEmpty())
+	{
+		m_textString->setText(m_text);
+		int textHeight;
+		m_textString->getSize(&textWidth, &textHeight);
+		total += textHeight;
+	}
+	return total;
+}
 
 // FUNCTION: BFME2 0x005397D3 size=8 name=?rva005397D3@Rva005397D3@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int InGameSimpleHelp::SetWidthAndComputeHeight(int width)
+{
+	return m_impl->SetWidthAndComputeHeight(width);
+}
 
 // FUNCTION: BFME2 0x005398B3 size=26 name=?reset@Rva005398B3@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

@@ -63,6 +63,7 @@ static Bool s_warnedUnitNotFoundRankLevel = 0;	// 0x00E02E34 (the map spells it 
 #include "GameClient/Eva.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/CommandButton.h"
+#include "GameClient/CommandSet.h"
 #include "Common/SpecialPowerTemplate.h"
 #include <math.h>
 #include "WWMath/FloatToLong.h"
@@ -512,6 +513,38 @@ Bool ScriptConditions::evaluatePlayerIsAtRankLevelLimit(Parameter *pPlayerParm)
 }
 
 // FUNCTION: BFME2 0x003E4565 size=276 name=?evaluateNamedBaseUnpackableForPlayer@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
+Bool ScriptConditions::evaluateNamedBaseUnpackableForPlayer(Parameter *baseParm, Parameter *playerParm)
+{
+	Object *base = TheScriptEngine->getUnitNamed(baseParm);
+	if (!base)
+		return false;
+	Int mask = TheScriptEngine->rva00357B82(playerParm);
+	if (!mask)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(mask);
+	if (!player || base->getControllingPlayer() != player)
+		return false;
+	const NameKeyType key = CastleBehavior::rva0003955DA();
+	UpdateModule *module = base->findUpdateModule(key);
+	CastleBehavior *castle = static_cast<CastleBehavior *>(module);
+	if (castle && castle->canUnpack(true) && castle->isPlayerAllowedToPackOrUnpack(player, 1) && castle->canPlayerAffordUnpack(player))
+		return true;
+	const CommandSet *commands = TheControlBar->findCommandSet(*base->rva00290E67());
+	if (commands)
+	{
+		for (Int i = 0; i < 32; ++i)
+		{
+			const CommandButton *button = commands->getCommandButton(i);
+			if (button && button->m_command == 50)
+			{
+				const ThingTemplate *thing = button->rva0035B570();
+				if (thing && castle && castle->canUnpack(true) && castle->isPlayerAllowedToPackOrUnpack(player, 1) && castle->canPlayerUnpackTemplate(player, thing))
+					return true;
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E4679 size=11 name=?evaluateMultiplayerAlliedVictory@@YA_NXZ evidence=N:ledger
 Bool evaluateMultiplayerAlliedVictory()

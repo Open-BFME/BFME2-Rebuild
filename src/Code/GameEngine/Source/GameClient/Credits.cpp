@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "GameClient/Credits.h"
+#include "GameClient/GameText.h"
+#include "Common/INI.h"
+
 // FUNCTION: BFME2 0x005B729F size=6 name=?Rva005B729FGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x005B72A5 size=25 name=?parseCredits@INI@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -17,6 +22,17 @@
 // FUNCTION: BFME2 0x005B7454 size=600 name=?bfmeDoBOE@BfmeSinkBOE@@QAEXPAX0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005B76AC size=194 name=?getUnicodeString@CreditsManager@@AAE?AVUnicodeString@@VAsciiString@@@Z evidence=N:ledger tier=A
+UnicodeString CreditsManager::getUnicodeString(AsciiString str)
+{
+    UnicodeString uStr;
+    if (str.compare("<BLANK>") == 0)
+        return UnicodeString::TheEmptyString;
+    if (str.find(':'))
+        uStr = TheGameText->fetch(str);
+    else
+        uStr.translate(str);
+    return uStr;
+}
 
 // FUNCTION: BFME2 0x005B78A4 size=1311 name=?update@CreditsManager@@UAEXXZ evidence=N:ledger tier=A
 
@@ -27,4 +43,9 @@
 // FUNCTION: BFME2 0x005B7E02 size=343 name=?addText@CreditsManager@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005B7F59 size=75 name=?bfmeParseD780@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void bfmeParseD780(INI *ini, void *instance, void *, const void *)
+{
+    AsciiString text = ini->getNextQuotedAsciiString();
+    static_cast<CreditsManager *>(instance)->addText(text);
+}
 

@@ -7,6 +7,11 @@
 #include "GameClient/AptCallbackAdders.h"
 #include "GameClient/AptScrollBar.h"
 
+class AptPlayer;
+
+int Rva005F2A52AptCall(AptPlayer *, int, const char *, const char *, int *, float *, float *);
+int Rva00577C23AptCall(AptPlayer *, int, const char *, const char *, int *, bool *);
+
 namespace StrategicHUD
 {
 // The panel owns its Impl and is told, through its first two slots after the
@@ -48,6 +53,8 @@ public:
 	void ShowMemberRankProgress(float progress);
 	void ShowCommandPoints(int points);
 	void UpdateIconSlotPositions();
+	void Update();
+	void rva005F2E85();
 
 private:
 	ArmyDetailsMovieClip *m_owner;			// +0x04
@@ -74,17 +81,22 @@ private:
 	unsigned char m_backButtonHighlighted : 1;	// +0x58 bit 4: set on roll-over, cleared on roll-out
 };
 
-// One member icon in the list; only the position index is known so far.
+// One member icon in the list, with its Apt slot identifier and cached placement.
 class ArmyDetailsMovieClip::Impl::IconSlot
 {
+	friend class Impl;
 public:
 	virtual void Dispose();
 	virtual void DoMoveTo(int index);
 
 private:
-	int m_unk04[3];
+	int m_unk04[2];
+	int m_slotId;
 public:
 	int m_index;	// +0x10, slot's position in the icon list
+	float m_x;
+	float m_y;
+	bool m_visible;
 };
 
 typedef char ArmyDetailsMovieClip_size[(sizeof(ArmyDetailsMovieClip) == 8) ? 1 : -1];

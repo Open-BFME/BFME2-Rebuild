@@ -22,6 +22,7 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/Module/FoundationAIUpdate.h"
+#include <math.h>
 void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x004608E0 size=108 name=?rva004608E0@DynamicPortalBehaviour@@SAPAVModule@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 Module *DynamicPortalBehaviour::rva004608E0(Object *obj)
@@ -151,6 +152,37 @@ void DynamicPortalBehaviour::upgradeRemovalImplementation()
 }
 
 // FUNCTION: BFME2 0x00460CBA size=288 name=?rva00460CBA@DynamicPortalBehaviour@@QAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void DynamicPortalBehaviour::rva00460CBA(Coord3D *out)
+{
+	Coord3D direction;
+	Coord3D local;
+	Coord3D position;
+	local.x = 1.0f;
+	local.y = 0.0f;
+	local.z = 0.0f;
+	const ModuleData *moduleData = getModuleData();
+	const DynamicPortalBehaviourModuleData *data = static_cast<const DynamicPortalBehaviourModuleData *>(moduleData);
+	getObject()->transformPoint(&local, &direction);
+	const Coord3D *origin = getObject()->getPosition();
+	direction.x -= origin->x;
+	direction.y -= origin->y;
+	direction.z -= origin->z;
+	Real dy = fabs(direction.y);
+	Real dx = fabs(direction.x);
+	const Real *largest = dx > dy ? &dx : &dy;
+	Real scale = 1.0f / *largest;
+	direction.x = scale * direction.x;
+	direction.y = scale * direction.y;
+	direction.z = scale * 0.0f;
+	double length = direction.length();
+	local = data->m_topAttackPos;
+	local.x *= length;
+	local.y *= length;
+	getObject()->transformPoint(&local, &position);
+	out->x = position.x;
+	out->y = position.y;
+	out->z = position.z;
+}
 
 // FUNCTION: BFME2 0x00460DF6 size=290 name=?IsEndPortalAboveWall@DynamicPortalBehaviour@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
