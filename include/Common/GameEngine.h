@@ -76,15 +76,18 @@ public:
 	Real m_clientFrameRatio;									// +0x3C, used by Drawable's interpolation.
 
 private:
-	UnsignedByte m_unk0x40[4];
+	Bool m_refreshMaxFPS;
 	Real m_maxClientFrameRate;
-	UnsignedByte m_unk0x48[0x10];
+	Real m_unk0x48;
+	Int m_unk0x4C;
+	Int m_sampleLogicFrames;
+	UnsignedInt m_sampleStartTime;
 
 public:
 	Real m_instantNetFPS;									// +0x58, read by StatsCollector::writeStatInfo.
 
 private:
-	UnsignedByte m_unk0x5C[4];
+	Int m_sampleClientFrames;
 
 	void updateClientFrameCounter();						// 0x00225D68
 	void updateClientFrameRatio();							// 0x00225D78
