@@ -10,12 +10,24 @@ class BfmeLexEAN
 {
 public:
 	int bfmeFailEAN(int result);
+	int bfmeScanEAN();
+	bool scanEntity(char *character);
+
+	struct Entity
+	{
+		const char *name;
+		char character;
+	};
 
 protected:
 	char *m_cursor;
 	int m_depth;
 	char *m_lineStart;
 	int m_line;
+	bool m_closing;
+	char *m_buffer;
+	int m_bufferCapacity;
+	char *m_text;
 };
 
 class XmlNameSlotList : public BfmeLexEAN
@@ -35,13 +47,10 @@ public:
 	const char *nameAt(int index);
 	char *rva005423F0(char *text);
 	int scanElement();
+	bool skipComment();
 	void rva005427F1();
 
 private:
-	bool m_closing;
-	int m_pairFirst;
-	int m_pairSecond;
-	char *m_text;
 	char *m_patchPos;
 	char m_patchChar;
 	int m_slotCount;

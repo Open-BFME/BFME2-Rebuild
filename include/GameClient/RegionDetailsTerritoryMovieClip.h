@@ -25,6 +25,8 @@ public:
 	Impl(unsigned int level, const AsciiString &name);
 	~Impl();
 
+	void rva005F191E(const Image *image);
+
 	void SetTerritoryName(const UnicodeString &name);
 	void SetTerritoryDescription(const UnicodeString &description);
 
