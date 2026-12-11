@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=9b0c6fa274 left_out_written=129
+# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=7e8871a11e left_out_written=130
 referrers	state	rva	file	symbol	first_referrer	body_check
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
 26	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -1297,7 +1297,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x004E99F1	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWallBuilder.cpp	?Rva004E99F1Xfer@@YAXPAVXfer@@@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAIManager.cpp	none-found
 1	owned:MISSING	0x004EAA4B	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWall.cpp	?DoXferFarmLibrary@AIEconomyBuilder@@SAXPAVXfer@@@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAIManager.cpp	none-found
 1	owned:MISSING	0x004EC2D4	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWall.cpp	?rva004EC2D4@AIBuilder@@QAEXW4ObjectID@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DozerAIUpdate.cpp	none-found
-1	owned:MISSING	0x004EC3AC	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWall.cpp	?onUnitCreated@AIBuilder@@QAEXPAVObject@@0_N@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	none-found
 1	owned:MISSING	0x004EC430	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWall.cpp	??0AIBuilder@@QAE@PAVPlayer@@@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	none-found
 1	owned:MISSING	0x004EC59A	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWall.cpp	??1AIBuilder@@QAE@XZ	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	none-found
 1	owned:MISSING	0x004EC8F4	src/unk/O004EC869.cpp	?unRegisterProducedObject@AIBuilder@@QAEXPAVObject@@@Z	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	none-found

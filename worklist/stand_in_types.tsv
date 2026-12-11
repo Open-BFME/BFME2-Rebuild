@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11T23:12:50Z revision=9b0c6fa274fb78fe30376c8b8f164834abbc2cd9
+# measured_utc=2026-12-11T23:30:57Z revision=7e8871a11e73e6cb4499a05d903a7f5a405a3842
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -459,7 +459,7 @@ include/GameLogic/SkirmishAI/GateOpenBehaviorList.h	19	rva004E908C	parameter
 include/GameLogic/SkirmishAI/GateOpenBehaviorList.h	20	appendOnce	parameter
 include/GameLogic/SkirmishAI/Rva005DAAB6.h	41	Rva005DAAC1	parameter
 include/GameLogic/SkirmishAI/SkirmishAI.h	29	SkirmishAI	parameter
-include/GameLogic/SkirmishAI/SkirmishAIManager.h	89	rva002A8B73	return+parameter
+include/GameLogic/SkirmishAI/SkirmishAIManager.h	93	rva002A8B73	return+parameter
 include/GameLogic/TerrainLogic.h	192	rva0027F108	parameter
 include/GameLogic/Weapon.h	229	rva002C969D	parameter
 include/GameLogic/Weapon.h	260	isWithinAttackRange	parameter
