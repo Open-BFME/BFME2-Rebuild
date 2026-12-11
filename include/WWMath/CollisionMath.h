@@ -71,6 +71,7 @@ public:
 private:
 	static const float COINCIDENCE_EPSILON;	// ?COINCIDENCE_EPSILON@CollisionMath@@0MB, RVA 0x008EFC94
 	static OverlapType eval_overlap_mask(int mask);						// 0x00714BD0
+	static OverlapType eval_overlap_collision(const CastResultStruct &result);	// 0x007236C0
 };
 
 #endif
