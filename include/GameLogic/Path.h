@@ -30,6 +30,8 @@ struct PathPoint
 {
 	PathNode *node;
 	Coord3D pos;
+
+	Int rva001E3511();							// the portal id of the node's successor (or of the node), 0x7FFFFFFF without a node
 };
 
 class Locomotor;
