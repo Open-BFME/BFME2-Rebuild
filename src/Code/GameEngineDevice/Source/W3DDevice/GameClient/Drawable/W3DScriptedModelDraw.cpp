@@ -46,6 +46,8 @@ Bool Rva000B2CBDGet();
 #include "GameClient/AnimConditionInfo.h"
 #include "GameClient/ScriptedModelRecords.h"
 #include "GameClient/W3DTerrainTracks.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "Common/ThingTemplate.h"
 
 #define PI 3.14159265359f
 #define TWO_PI 6.28318530718f
@@ -789,8 +791,31 @@ Bool W3DScriptedModelDraw::vslot55()
 // FUNCTION: BFME2 0x000B61AB size=168 name=?rva000B61AB@W3DScriptedModelDraw@@UAEMXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B6253 size=129 name=?rva000B6253@Rva000B6253@@QAEPAV1@HIIIII@Z evidence=?:placeholder tier=A
+ModelConditionFlags::ModelConditionFlags(InitType, UnsignedInt a, UnsignedInt b, UnsignedInt c, UnsignedInt d, UnsignedInt e)
+{
+	clear();
+	set(a);
+	set(b);
+	set(c);
+	set(d);
+	set(e);
+}
 
 // FUNCTION: BFME2 0x000B62D4 size=157 name=?parseModelConditionFlags@@YAXPAVINI@@PAVWeaponTemplateSetHead@@1@Z evidence=N:ledger tier=A
+// Reads condition names to the end of the line into a mask and the values the masked conditions must have:
+// a NOT_ prefix asks for the condition to be clear.
+void parseModelConditionFlags(INI *ini, ModelConditionFlags *mask, ModelConditionFlags *values)
+{
+	mask->clear();
+	values->clear();
+	for (const char *token = ini->getNextTokenOrNull(); token != NULL; token = ini->getNextTokenOrNull())
+	{
+		Bool isNot = _strnicmp(token, "NOT_", 4) == 0;
+		Int bit = ini->scanIndexList(token + (isNot ? 4 : 0), BitFlags<591>::s_bitNameList);
+		mask->set(bit);
+		values->set(bit, !isNot);
+	}
+}
 
 // FUNCTION: BFME2 0x000B6371 size=7 name=?get@Rva000B6371SubDwordField@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -1153,7 +1178,58 @@ const Image *W3DScriptedModelDraw::getButtonImage()
 	return m_buttonImage;
 }
 
+// Zero Hour's Shadow::enableShadowInvisible and enableShadowRender.
+static inline void enableShadowInvisible(Shadow *shadow, Bool isEnabled)
+{
+	shadow->m_invisible = isEnabled;
+}
+
+static inline void enableShadowRender(Shadow *shadow, Bool isEnabled)
+{
+	shadow->m_enabled = isEnabled;
+}
+
+// The terrain decal types are not recovered by name: TerrainDecalTextureName holds one texture for each of the
+// seven types, and Drawable's constructor defaults to the value after them, which means no decal.
+static const Int TERRAIN_DECAL_NONE = 7;
+static const Int TERRAIN_DECAL_MAX = 7;
+
+// Zero Hour's shadow type of a terrain decal.
+static const Int SHADOW_ALPHA_DECAL = 0x20;
+
+// The decal texture of each terrain decal type (Zero Hour's table).
+extern const char *TerrainDecalTextureName[];
+
 // FUNCTION: BFME2 0x000B9CE8 size=241 name=?setTerrainDecal@W3DModelDraw@@UAEXW4TerrainDecalType@@@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setTerrainDecal(TerrainDecalType type)
+{
+	if (m_terrainDecal)
+		m_terrainDecal->release();
+
+	m_terrainDecal = NULL;
+
+	if (type == TERRAIN_DECAL_NONE || type >= TERRAIN_DECAL_MAX)
+		return;
+
+	const ThingTemplate *tmplate = getDrawable()->getTemplate();
+
+	Shadow::ShadowTypeInfo decalInfo;
+	decalInfo.m_allowUpdates = FALSE;
+	decalInfo.m_allowWorldAlign = TRUE;
+	decalInfo.m_type = SHADOW_ALPHA_DECAL;
+	decalInfo.m_texture.set(TerrainDecalTextureName[type]);
+	decalInfo.m_sizeX = tmplate->m_shadowSizeX;
+	decalInfo.m_sizeY = tmplate->m_shadowSizeY;
+	decalInfo.m_offsetX = tmplate->m_shadowOffsetX;
+	decalInfo.m_offsetY = tmplate->m_shadowOffsetY;
+	if (TheProjectedShadowManager)
+		m_terrainDecal = TheProjectedShadowManager->addObjectDecal(m_renderObject, &decalInfo, false, false);
+	if (m_terrainDecal)
+	{
+		enableShadowInvisible(m_terrainDecal, m_fullyObscuredByShroud);
+		enableShadowRender(m_terrainDecal, m_shadowEnabled && !m_unk0x4B);
+	}
+}
 
 // FUNCTION: BFME2 0x000B9DD9 size=233 name=?rva000B9DD9@Rva000B9DD9@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -1264,6 +1340,12 @@ void ModelSMConditionInfo::validateTurretInfo(const ModelConditionInfo *bones)
 // FUNCTION: BFME2 0x000BC495 size=98 name=??BAsciiStringPlusString@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000BC4F7 size=98 name=??BAsciiStringPlusText@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=A
+AsciiStringPlusText::operator AsciiString()
+{
+	AsciiString result;
+	write(result.getBufferForRead(length()));
+	return result;
+}
 
 // FUNCTION: BFME2 0x000BC834 size=37 name=?write@Rva000BC834@@QAEHPAD@Z evidence=?:placeholder tier=A
 
