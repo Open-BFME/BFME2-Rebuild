@@ -2212,6 +2212,68 @@ Bool Drawable::rva00278689(const AsciiString &name, Bool show, Bool flag)
 }
 
 // FUNCTION: BFME2 0x002786D9 size=400 name=?xferDrawableModules@Drawable@@QAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void Drawable::xferDrawableModules(Xfer *xfer)
+{
+	xfer->Version1();
+
+	// Zero Hour refreshes dirty modules here when saving; only the mode query remains.
+	xfer->IsStoring();
+
+	UnsignedShort moduleTypes = 3;
+	*xfer == moduleTypes;
+
+	AsciiString moduleIdentifier;
+	for (UnsignedShort curModuleType = 0; curModuleType < moduleTypes; ++curModuleType)
+	{
+		Module **m;
+		UnsignedShort moduleCount = 0;
+		for (m = m_modules[curModuleType]; m && *m; ++m)
+			moduleCount++;
+		*xfer == moduleCount;
+
+		if (xfer->IsStoring())
+		{
+			for (m = m_modules[curModuleType]; m && *m; ++m)
+			{
+				moduleIdentifier = TheNameKeyGenerator->keyToName((*m)->getModuleTagNameKey());
+				*xfer == moduleIdentifier;
+				xfer->BeginBlock("DrawableModule");
+				*xfer == **m;
+				xfer->EndBlock();
+			}
+		}
+		else
+		{
+			for (UnsignedShort j = 0; j < moduleCount; ++j)
+			{
+				*xfer == moduleIdentifier;
+				NameKeyType moduleIdentifierKey = TheNameKeyGenerator->nameToKey(moduleIdentifier);
+
+				Module *module = NULL;
+				for (m = m_modules[curModuleType]; m && *m; ++m)
+				{
+					if (moduleIdentifierKey == (*m)->getModuleTagNameKey())
+					{
+						module = *m;
+						break;
+					}
+				}
+
+				// a module dropped from the template since the save: skip its data
+				if (module == NULL)
+				{
+					xfer->SkipBlock("DrawableModule");
+				}
+				else
+				{
+					xfer->BeginBlock("DrawableModule");
+					*xfer == *module;
+					xfer->EndBlock();
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002788C7 size=119 name=?rva002788C7@Drawable@@QAE_NHH@Z evidence=?:placeholder tier=A
 
