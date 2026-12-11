@@ -1,4 +1,4 @@
-# measured_utc=2026-12-10T08:12:08Z revision=065e822d115ace0511d618781a7186459b9b6d7c
+# measured_utc=2026-12-11T04:57:45Z revision=0157190b2d484ff84943aeaf572e4064f00168a2
 header	direct_including_files
 include/Draft/FXParticleSystem/EmissionVolumeInfo.h	6
 include/Draft/LivingWorldManager.h	4
@@ -46,8 +46,8 @@ include/Draft/Rva0053FADE.h	1
 include/Draft/Rva005D8883.h	1
 include/Draft/Rva005D9CD5.h	1
 include/Draft/StrategicHUD/PlayerPageFrame.h	1
-include/Draft/SubtitleEntry.h	1
 include/Draft/SynchronizeGroupOrder.h	1
+include/Draft/W3DAptComponentColorPicker.h	1
 include/Draft/W3DFloorDrawModuleData.h	1
 include/Draft/W3DShrubBuffer.h	1
 include/Draft/W3DVolumetricShadow.h	1

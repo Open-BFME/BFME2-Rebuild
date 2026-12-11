@@ -1,4 +1,4 @@
-# measured_utc=2026-12-10T08:12:08Z revision=065e822d115ace0511d618781a7186459b9b6d7c left_out_duplicates=10
+# measured_utc=2026-12-11T04:57:45Z revision=0157190b2d484ff84943aeaf572e4064f00168a2 left_out_duplicates=10
 header	classes_defined
 include/Draft/AABTreeLinkClass.h	AABTreeLinkClass
 include/Draft/AIAttackApproachTargetState00C12678.h	AIAttackApproachTargetState00C12678
@@ -1327,7 +1327,6 @@ include/Draft/Rva0073BAA0Base.h	Rva0073BAA0Base
 include/Draft/Rva0073BB40.h	Rva0073BB40
 include/Draft/Rva0073EE21.h	Rva0073EE21
 include/Draft/Rva00740555.h	Rva00740555
-include/Draft/Rva00740E78.h	Rva00740E78
 include/Draft/Rva00782CB0.h	Rva00782CB0
 include/Draft/Rva00785140Handle.h	Rva00785140Handle
 include/Draft/Rva0078D310Host.h	Rva0078D310Host
@@ -1393,11 +1392,9 @@ include/Draft/StrategicInGameUI/PlanningPhaseBuildingSelection.h	PlanningPhaseBu
 include/Draft/StrategicVeterancy/Data/AutoResolve.h	AutoResolve
 include/Draft/SubsystemSlotBase.h	SubsystemSlotBase
 include/Draft/T1Base_005F3750.h	T1Base_005F3750
-include/Draft/TerrainFXShaderParameterSourceNamespace.h	TerrainFXShaderParameterSourceNamespace
 include/Draft/TurretAIUpdateModuleData.h	TurretAIUpdateModuleData
 include/Draft/UpgradeSoundSelectorClientBehavior.h	UpgradeSoundSelectorClientBehavior
 include/Draft/UpgradeSoundSelectorClientBehaviorData.h	UpgradeSoundSelectorClientBehaviorData
-include/Draft/W3DAptComponentColorPicker.h	W3DAptComponentColorPicker
 include/Draft/W3DGameLogic.h	W3DGameLogic
 include/Draft/W3DModuleFactory.h	W3DModuleFactory
 include/Draft/W3DVolumetricShadowV2.h	W3DVolumetricShadowV2
