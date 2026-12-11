@@ -42,8 +42,8 @@ class Shards(unittest.TestCase):
         class G:
             def value(self, *a):
                 return ("100644 blob 1111 120\tsrc/a.cpp\n100644 blob 2222 30\tsrc/b.c\n"
-                        "100644 blob 3333 9\tsrc/c.h\n100644 blob 4444 9\tsrc/d.CPP")
-        self.assertEqual(plan_shards.source_files(G(), SHA), {"src/a.cpp": 120, "src/b.c": 30})
+                        "100644 blob 3333 9\tsrc/c.h\n100644 blob 4444 9\tsrc/d.CPP\n100644 blob 5555 7\tsrc/e.txt")
+        self.assertEqual(plan_shards.source_files(G(), SHA), {"src/a.cpp": 120, "src/b.c": 30, "src/d.CPP": 9})
 
     def test_zero_shards_refused(self):
         with self.assertRaises(ValueError):

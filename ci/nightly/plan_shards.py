@@ -7,7 +7,7 @@ def source_files(git, sha):
     for line in git.value("ls-tree", "-r", "-l", sha, "--", "src").splitlines():
         meta, path = line.split("\t", 1)
         kind, size = meta.split()[1], meta.split()[3]
-        if kind == "blob" and path.endswith((".cpp", ".c")):
+        if kind == "blob" and path.lower().endswith((".cpp", ".c")):
             out[path] = int(size)
     return out
 
