@@ -13313,6 +13313,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x00A030D0",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour DisabledTypes.cpp global immediately following proven DISABLEDMASK_NONE (0x00A030CC); cleared by CRT init 0x007B0103 (right after 0x007B00F1) and returned by LargeGroupAudioUpdate::getDisabledTypesToProcess (0x004AB9D5) and FireWeaponWhenDeadBehavior::getDisabledTypesToProcess (0x004DF396)",
+          "size": 4
         }
       ]
     },
@@ -13343,6 +13352,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 1
+        },
+        {
+          "rva": "0x009B5FCC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour DX8Wrapper_IsWindowed = true (retail .data byte = 1); referenced exclusively by DXWrapper::Set_Render_Device (0x00124FF0) and DXWrapper::Init (0x00125620)",
           "size": 1
         }
       ]
@@ -13562,6 +13580,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 12
+        },
+        {
+          "rva": "0x009EDA08",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour DX8Wrapper::DisplayFormat (.bss); referenced exclusively by DXWrapper::Do_Onetime_Device_Dependent_Inits (0x001245A0) and DXWrapper::Set_Render_Device (0x00124FF0)",
+          "size": 4
         }
       ]
     },
@@ -13728,6 +13755,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 48
+        },
+        {
+          "rva": "0x009BA9C8",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data pointer table at 0x009BA9C8 literally contains the 12 null-terminated emotion enum names ('TAUNT'..'CHEER_FOR_ABOUT_TO_CRUSH', NULL)",
+          "size": 52
         }
       ]
     },
@@ -19177,6 +19213,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x009B5F84",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data bool = 1 at 0x009B5F84; set by parseShaderOverbright (0x003B9A20) and read by 15 retail functions across ShaderClass::Apply (0x00137590), BaseHeightMapRenderObjClass::updateScorches (0x000678BB), and Rva0018BD89IsRenderingOverbright (0x0018BD89)",
+          "size": 1
         }
       ]
     },
@@ -23516,6 +23561,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDC84",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC84 holds {0, 0x0080911C -> 'GenericAIObjectType'}",
+          "size": 8
         }
       ]
     },
@@ -23528,6 +23582,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 72
+        },
+        {
+          "rva": "0x009BDF24",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDF24 holds {0, 0x008097A8 -> 'InitialCameraPosition'}",
+          "size": 8
         }
       ]
     },
@@ -23539,6 +23602,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDE04",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE04 holds {0, 0x00809500 -> 'alignToTerrain'}",
           "size": 8
         }
       ]
@@ -23552,6 +23624,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDF04",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDF04 holds {0, 0x00809744 -> 'isScenarioMultiplayer'}",
+          "size": 8
         }
       ]
     },
@@ -23563,6 +23644,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDC54",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC54 holds {0, 0x008090B0 -> 'lightAmbientColor'}",
           "size": 8
         }
       ]
@@ -23576,6 +23666,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDC5C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC5C holds {0, 0x008090C4 -> 'lightDiffuseColor'}",
+          "size": 8
         }
       ]
     },
@@ -23587,6 +23686,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDC3C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC3C holds {0, 0x00809070 -> 'lightHeightAboveTerrain'}",
           "size": 8
         }
       ]
@@ -23600,6 +23708,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDC4C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC4C holds {0, 0x0080909C -> 'lightInnerRadius'}",
+          "size": 8
         }
       ]
     },
@@ -23611,6 +23728,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDC44",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC44 holds {0, 0x00809088 -> 'lightOuterRadius'}",
           "size": 8
         }
       ]
@@ -23624,6 +23750,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDEAC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEAC holds {0, 0x00809688 -> 'livingWorldPlayerID'}",
+          "size": 8
         }
       ]
     },
@@ -23636,6 +23771,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 16
+        },
+        {
+          "rva": "0x009BDEC4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEC4 holds {0, 0x008096AC -> 'mapDescription'}",
+          "size": 8
         }
       ]
     },
@@ -23647,6 +23791,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDEBC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEBC holds {0, 0x008096A4 -> 'mapName'}",
           "size": 8
         }
       ]
@@ -23660,6 +23813,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDE8C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE8C holds {0, 0x0080963C -> 'multiplayerIsLocal'}",
+          "size": 8
         }
       ]
     },
@@ -23671,6 +23833,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDE7C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE7C holds {0, 0x00809610 -> 'multiplayerStartIndex'}",
           "size": 8
         }
       ]
@@ -23696,6 +23867,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDD14",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD14 holds {0, 0x00809288 -> 'objectBaseName'}",
+          "size": 8
         }
       ]
     },
@@ -23707,6 +23887,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDD8C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD8C holds {0, 0x008093A8 -> 'objectBasePhase'}",
           "size": 8
         }
       ]
@@ -23720,6 +23909,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDD84",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD84 holds {0, 0x00809394 -> 'objectBasePriority'}",
+          "size": 8
         }
       ]
     },
@@ -23731,6 +23929,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDCEC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCEC holds {0, 0x00809228 -> 'objectEnabled'}",
           "size": 8
         }
       ]
@@ -23780,6 +23987,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDCF4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCF4 holds {0, 0x00809238 -> 'objectIndestructible'}",
+          "size": 8
         }
       ]
     },
@@ -23791,6 +24007,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDCD4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCD4 holds {0, 0x008091EC -> 'objectInitialHealth'}",
           "size": 8
         }
       ]
@@ -23816,6 +24041,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDD0C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD0C holds {0, 0x00809278 -> 'objectIsABase'}",
+          "size": 8
         }
       ]
     },
@@ -23840,6 +24074,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 16
+        },
+        {
+          "rva": "0x009BDCC4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCC4 holds {0, 0x008091CC -> 'objectName'}",
+          "size": 8
         }
       ]
     },
@@ -23851,6 +24094,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDD1C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD1C holds {0, 0x00809298 -> 'objectPowered'}",
           "size": 8
         }
       ]
@@ -23876,6 +24128,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDD7C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD7C holds {0, 0x00809384 -> 'objectRadius'}",
+          "size": 8
         }
       ]
     },
@@ -23887,6 +24148,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDD54",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD54 holds {0, 0x00809330 -> 'objectRecruitableAI'}",
           "size": 8
         }
       ]
@@ -23924,6 +24194,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDDBC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDBC holds {0, 0x00809408 -> 'objectSoundAmbient'}",
+          "size": 8
         }
       ]
     },
@@ -23935,6 +24214,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDDC4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDC4 holds {0, 0x0080941C -> 'objectSoundAmbientCustomized'}",
           "size": 8
         }
       ]
@@ -23948,6 +24236,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDDCC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDCC holds {0, 0x0080943C -> 'objectSoundAmbientEnabled'}",
+          "size": 8
         }
       ]
     },
@@ -23959,6 +24256,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDDD4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDD4 holds {0, 0x00809458 -> 'objectSoundAmbientLooping'}",
           "size": 8
         }
       ]
@@ -23972,6 +24278,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDDF4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDF4 holds {0, 0x008094C8 -> 'objectSoundAmbientMaxRange'}",
+          "size": 8
         }
       ]
     },
@@ -23983,6 +24298,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDDEC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDEC holds {0, 0x008094AC -> 'objectSoundAmbientMinRange'}",
           "size": 8
         }
       ]
@@ -23996,6 +24320,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDDDC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDDC holds {0, 0x00809474 -> 'objectSoundAmbientMinVolume'}",
+          "size": 8
         }
       ]
     },
@@ -24008,6 +24341,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDDFC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDFC holds {0, 0x008094E4 -> 'objectSoundAmbientPriority'}",
+          "size": 8
         }
       ]
     },
@@ -24019,6 +24361,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDDE4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDE4 holds {0, 0x00809490 -> 'objectSoundAmbientVolume'}",
           "size": 8
         }
       ]
@@ -24044,6 +24395,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDD04",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD04 holds {0, 0x00809264 -> 'objectTargetable'}",
+          "size": 8
         }
       ]
     },
@@ -24067,6 +24427,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDCFC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCFC holds {0, 0x00809250 -> 'objectUnsellable'}",
           "size": 8
         }
       ]
@@ -24116,6 +24485,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDC34",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC34 holds {0, 0x00809060 -> 'originalOwner'}",
+          "size": 8
         }
       ]
     },
@@ -24151,6 +24529,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDE64",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE64 holds {0, 0x008095E0 -> 'playerColor'}",
           "size": 8
         }
       ]
@@ -24200,6 +24587,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDEA4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEA4 holds {0, 0x00809674 -> 'playerFactionIcon'}",
+          "size": 8
         }
       ]
     },
@@ -24211,6 +24607,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDE74",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE74 holds {0, 0x00809600 -> 'playerHandicap'}",
           "size": 8
         }
       ]
@@ -24236,6 +24641,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDE94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE94 holds {0, 0x00809650 -> 'playerIsPreorder'}",
+          "size": 8
         }
       ]
     },
@@ -24247,6 +24661,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDE34",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE34 holds {0, 0x00809574 -> 'playerIsSkirmish'}",
           "size": 8
         }
       ]
@@ -24279,6 +24702,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDE6C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE6C holds {0, 0x008095EC -> 'playerNightColor'}",
+          "size": 8
         }
       ]
     },
@@ -24290,6 +24722,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDE5C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE5C holds {0, 0x008095CC -> 'playerStartMoney'}",
           "size": 8
         }
       ]
@@ -24303,6 +24744,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDD94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD94 holds {0, 0x008093B8 -> 'scorchType'}",
+          "size": 8
         }
       ]
     },
@@ -24314,6 +24764,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDE84",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE84 holds {0, 0x00809628 -> 'skirmishDifficulty'}",
           "size": 8
         }
       ]
@@ -24327,6 +24786,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB94 holds {0, 0x00808E98 -> 'teamAggressiveness'}",
+          "size": 8
         }
       ]
     },
@@ -24338,6 +24806,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB6C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB6C holds {0, 0x00808E30 -> 'teamAllClearScript'}",
           "size": 8
         }
       ]
@@ -24351,6 +24828,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDBAC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBAC holds {0, 0x00808ED8 -> 'teamAttackCommonTarget'}",
+          "size": 8
         }
       ]
     },
@@ -24362,6 +24848,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB74",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB74 holds {0, 0x00808E44 -> 'teamAutoReinforce'}",
           "size": 8
         }
       ]
@@ -24375,6 +24870,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDBA4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBA4 holds {0, 0x00808EC4 -> 'teamAvoidThreats'}",
+          "size": 8
         }
       ]
     },
@@ -24386,6 +24890,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB5C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB5C holds {0, 0x00808E00 -> 'teamDestroyedThreshold'}",
           "size": 8
         }
       ]
@@ -24399,6 +24912,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB64",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB64 holds {0, 0x00808E18 -> 'teamEnemySightedScript'}",
+          "size": 8
         }
       ]
     },
@@ -24410,6 +24932,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB3C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB3C holds {0, 0x00808DA4 -> 'teamEventsList'}",
           "size": 8
         }
       ]
@@ -24423,6 +24954,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDC0C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC0C holds {0, 0x00808FF0 -> 'teamExecutesActionsOnCreate'}",
+          "size": 8
         }
       ]
     },
@@ -24434,6 +24974,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDC14",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC14 holds {0, 0x0080900C -> 'teamGenericScriptHook'}",
           "size": 8
         }
       ]
@@ -24447,6 +24996,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA0C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA0C holds {0, 0x00808A7C -> 'teamHome'}",
+          "size": 8
         }
       ]
     },
@@ -24458,6 +25016,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB44",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB44 holds {0, 0x00808DB4 -> 'teamInitialIdleSeconds'}",
           "size": 8
         }
       ]
@@ -24471,6 +25038,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB7C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB7C holds {0, 0x00808E58 -> 'teamIsAIRecruitable'}",
+          "size": 8
         }
       ]
     },
@@ -24483,6 +25059,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB84",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB84 holds {0, 0x00808E6C -> 'teamIsBaseDefense'}",
+          "size": 8
         }
       ]
     },
@@ -24494,6 +25079,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB8C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB8C holds {0, 0x00808E80 -> 'teamIsPerimeterDefense'}",
           "size": 8
         }
       ]
@@ -24519,6 +25113,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDC1C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC1C holds {0, 0x00809024 -> 'teamLibraryMapName'}",
+          "size": 8
         }
       ]
     },
@@ -24531,6 +25134,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 16
+        },
+        {
+          "rva": "0x009BDBB4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBB4 holds {0, 0x00808EF0 -> 'teamMaxInstances'}",
+          "size": 8
         }
       ]
     },
@@ -24562,6 +25174,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB2C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB2C holds {0, 0x00808D7C -> 'teamOnCreateScript'}",
+          "size": 8
         }
       ]
     },
@@ -24573,6 +25194,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB54",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB54 holds {0, 0x00808DE8 -> 'teamOnDestroyedScript'}",
           "size": 8
         }
       ]
@@ -24586,6 +25216,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB34",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB34 holds {0, 0x00808D90 -> 'teamOnIdleScript'}",
+          "size": 8
         }
       ]
     },
@@ -24597,6 +25236,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB4C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB4C holds {0, 0x00808DCC -> 'teamOnUnitDestroyedScript'}",
           "size": 8
         }
       ]
@@ -24629,6 +25277,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDBC4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBC4 holds {0, 0x00808F14 -> 'teamProductionCondition'}",
+          "size": 8
         }
       ]
     },
@@ -24640,6 +25297,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDBCC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBCC holds {0, 0x00808F2C -> 'teamProductionPriority'}",
           "size": 8
         }
       ]
@@ -24653,6 +25319,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDBDC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBDC holds {0, 0x00808F6C -> 'teamProductionPriorityFailureDecrease'}",
+          "size": 8
         }
       ]
     },
@@ -24664,6 +25339,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDBD4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBD4 holds {0, 0x00808F44 -> 'teamProductionPrioritySuccessIncrease'}",
           "size": 8
         }
       ]
@@ -24677,6 +25361,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDBEC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBEC holds {0, 0x00808FA4 -> 'teamReinforcementOrigin'}",
+          "size": 8
         }
       ]
     },
@@ -24688,6 +25381,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDBF4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBF4 holds {0, 0x00808FBC -> 'teamStartsFull'}",
           "size": 8
         }
       ]
@@ -24701,6 +25403,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDBE4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBE4 holds {0, 0x00808F94 -> 'teamTransport'}",
+          "size": 8
         }
       ]
     },
@@ -24712,6 +25423,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDBFC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDBFC holds {0, 0x00808FCC -> 'teamTransportsExit'}",
           "size": 8
         }
       ]
@@ -24725,6 +25445,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB9C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB9C holds {0, 0x00808EAC -> 'teamTransportsReturn'}",
+          "size": 8
         }
       ]
     },
@@ -24736,6 +25465,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDC2C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC2C holds {0, 0x00809054 -> 'teamType'}",
           "size": 8
         }
       ]
@@ -24749,6 +25487,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA2C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA2C holds {0, 0x00808AC0 -> 'teamUnitExperienceLevel1'}",
+          "size": 8
         }
       ]
     },
@@ -24760,6 +25507,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA54",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA54 holds {0, 0x00808B2C -> 'teamUnitExperienceLevel2'}",
           "size": 8
         }
       ]
@@ -24773,6 +25529,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA7C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA7C holds {0, 0x00808B98 -> 'teamUnitExperienceLevel3'}",
+          "size": 8
         }
       ]
     },
@@ -24784,6 +25549,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDAA4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAA4 holds {0, 0x00808C04 -> 'teamUnitExperienceLevel4'}",
           "size": 8
         }
       ]
@@ -24797,6 +25571,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDACC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDACC holds {0, 0x00808C70 -> 'teamUnitExperienceLevel5'}",
+          "size": 8
         }
       ]
     },
@@ -24808,6 +25591,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDAF4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAF4 holds {0, 0x00808CDC -> 'teamUnitExperienceLevel6'}",
           "size": 8
         }
       ]
@@ -24821,6 +25613,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB1C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB1C holds {0, 0x00808D48 -> 'teamUnitExperienceLevel7'}",
+          "size": 8
         }
       ]
     },
@@ -24832,6 +25633,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA24",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA24 holds {0, 0x00808AAC -> 'teamUnitMaxCount1'}",
           "size": 8
         }
       ]
@@ -24845,6 +25655,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA4C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA4C holds {0, 0x00808B18 -> 'teamUnitMaxCount2'}",
+          "size": 8
         }
       ]
     },
@@ -24856,6 +25675,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA74",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA74 holds {0, 0x00808B84 -> 'teamUnitMaxCount3'}",
           "size": 8
         }
       ]
@@ -24869,6 +25697,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA9C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA9C holds {0, 0x00808BF0 -> 'teamUnitMaxCount4'}",
+          "size": 8
         }
       ]
     },
@@ -24880,6 +25717,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDAC4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAC4 holds {0, 0x00808C5C -> 'teamUnitMaxCount5'}",
           "size": 8
         }
       ]
@@ -24893,6 +25739,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDAEC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAEC holds {0, 0x00808CC8 -> 'teamUnitMaxCount6'}",
+          "size": 8
         }
       ]
     },
@@ -24904,6 +25759,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB14",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB14 holds {0, 0x00808D34 -> 'teamUnitMaxCount7'}",
           "size": 8
         }
       ]
@@ -24917,6 +25781,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA1C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA1C holds {0, 0x00808A98 -> 'teamUnitMinCount1'}",
+          "size": 8
         }
       ]
     },
@@ -24928,6 +25801,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA44",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA44 holds {0, 0x00808B04 -> 'teamUnitMinCount2'}",
           "size": 8
         }
       ]
@@ -24941,6 +25823,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA6C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA6C holds {0, 0x00808B70 -> 'teamUnitMinCount3'}",
+          "size": 8
         }
       ]
     },
@@ -24952,6 +25843,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA94 holds {0, 0x00808BDC -> 'teamUnitMinCount4'}",
           "size": 8
         }
       ]
@@ -24965,6 +25865,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDABC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDABC holds {0, 0x00808C48 -> 'teamUnitMinCount5'}",
+          "size": 8
         }
       ]
     },
@@ -24976,6 +25885,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDAE4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAE4 holds {0, 0x00808CB4 -> 'teamUnitMinCount6'}",
           "size": 8
         }
       ]
@@ -24989,6 +25907,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB0C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB0C holds {0, 0x00808D20 -> 'teamUnitMinCount7'}",
+          "size": 8
         }
       ]
     },
@@ -25000,6 +25927,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA14",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA14 holds {0, 0x00808A88 -> 'teamUnitType1'}",
           "size": 8
         }
       ]
@@ -25013,6 +25949,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA3C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA3C holds {0, 0x00808AF4 -> 'teamUnitType2'}",
+          "size": 8
         }
       ]
     },
@@ -25024,6 +25969,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA64",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA64 holds {0, 0x00808B60 -> 'teamUnitType3'}",
           "size": 8
         }
       ]
@@ -25037,6 +25991,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA8C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA8C holds {0, 0x00808BCC -> 'teamUnitType4'}",
+          "size": 8
         }
       ]
     },
@@ -25048,6 +26011,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDAB4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAB4 holds {0, 0x00808C38 -> 'teamUnitType5'}",
           "size": 8
         }
       ]
@@ -25061,6 +26033,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDADC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDADC holds {0, 0x00808CA4 -> 'teamUnitType6'}",
+          "size": 8
         }
       ]
     },
@@ -25072,6 +26053,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDB04",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB04 holds {0, 0x00808D10 -> 'teamUnitType7'}",
           "size": 8
         }
       ]
@@ -25085,6 +26075,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA34",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA34 holds {0, 0x00808ADC -> 'teamUnitUpgradeList1'}",
+          "size": 8
         }
       ]
     },
@@ -25096,6 +26095,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDA5C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA5C holds {0, 0x00808B48 -> 'teamUnitUpgradeList2'}",
           "size": 8
         }
       ]
@@ -25109,6 +26117,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDA84",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA84 holds {0, 0x00808BB4 -> 'teamUnitUpgradeList3'}",
+          "size": 8
         }
       ]
     },
@@ -25120,6 +26137,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDAAC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAAC holds {0, 0x00808C20 -> 'teamUnitUpgradeList4'}",
           "size": 8
         }
       ]
@@ -25133,6 +26159,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDAD4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAD4 holds {0, 0x00808C8C -> 'teamUnitUpgradeList5'}",
+          "size": 8
         }
       ]
     },
@@ -25144,6 +26179,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDAFC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDAFC holds {0, 0x00808CF8 -> 'teamUnitUpgradeList6'}",
           "size": 8
         }
       ]
@@ -25157,6 +26201,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDB24",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDB24 holds {0, 0x00808D64 -> 'teamUnitUpgradeList7'}",
+          "size": 8
         }
       ]
     },
@@ -25168,6 +26221,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDC04",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC04 holds {0, 0x00808FE0 -> 'teamVeterancy'}",
           "size": 8
         }
       ]
@@ -25181,6 +26243,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDDB4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDB4 holds {0, 0x008093FC -> 'uniqueID'}",
+          "size": 8
         }
       ]
     },
@@ -25192,6 +26263,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDCAC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCAC holds {0, 0x0080918C -> 'waypointPathBiDirectional'}",
           "size": 8
         }
       ]
@@ -25205,6 +26285,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDC94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC94 holds {0, 0x00809150 -> 'waypointPathLabel1'}",
+          "size": 8
         }
       ]
     },
@@ -25216,6 +26305,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDC9C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC9C holds {0, 0x00809164 -> 'waypointPathLabel2'}",
           "size": 8
         }
       ]
@@ -25229,6 +26327,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDCA4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCA4 holds {0, 0x00809178 -> 'waypointPathLabel3'}",
+          "size": 8
         }
       ]
     },
@@ -25240,6 +26347,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDCB4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCB4 holds {0, 0x008091A8 -> 'waypointType'}",
           "size": 8
         }
       ]
@@ -25253,6 +26369,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 8
+        },
+        {
+          "rva": "0x009BDCBC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCBC holds {0, 0x008091B8 -> 'waypointTypeOption'}",
+          "size": 8
         }
       ]
     },
@@ -25264,6 +26389,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 8
+        },
+        {
+          "rva": "0x009BDEB4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEB4 holds {0, 0x0080969C -> 'weather'}",
           "size": 8
         }
       ]
@@ -30857,6 +31991,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x009EDA1C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour DX8Wrapper::Vertex_Processing_Behavior (.bss); referenced exclusively by DXWrapper::Create_Device (0x001246C0)",
+          "size": 4
         }
       ]
     },
@@ -31222,6 +32365,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x009EDA94",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour _DX8SingleThreaded (.bss); referenced exclusively by DXWrapper::Create_Device (0x001246C0)",
+          "size": 1
         }
       ]
     },
@@ -31280,6 +32432,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x009B61F4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour SortingRendererClass::_EnableTriangleDraw = true (retail .data byte = 1); referenced exclusively by SortingRendererClass::Flush (0x0012F190)",
+          "size": 1
         }
       ]
     },
@@ -53912,11 +55073,11 @@
     "?g_bfmeCritterDesyncLog@@3_NA": {
       "candidates": [
         {
-          "rva": "0x00A03744",
+          "rva": "0x00A03745",
           "kind": "named-data",
-          "evidence_class": "H",
-          "proven": false,
-          "why": "old data ledger name; no independently checked reference identity",
+          "evidence_class": "X",
+          "proven": true,
+          "why": "restores #1545 (64c6061b4, accidentally reverted by b9e7f618b): corroborated by 99 retail .text refs across matched AI/Pathfinder functions (AIUpdateInterface, AIDock, AIGuard, AIStates)",
           "size": 1
         }
       ]
@@ -67154,6 +68315,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 1484
+        },
+        {
+          "rva": "0x009DC980",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data AptActionInterpreter opcode dispatch table at 0x009DC980 ([0]={0, _FunctionAptActionEnd 0x006FD850}, [4]={4, _FunctionAptActionNextFrame 0x00700560}, ...); referenced by AptActionInterpreter::runStream (0x007002C0)",
+          "size": 1480
         }
       ]
     },
@@ -81272,6 +82442,15 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x009B61FC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour sortingrenderer.cpp static unsigned DEFAULT_SORTING_VERTEX_COUNT = 32768 (retail .data u32 = 32768); referenced exclusively by SortingRendererClass::SetMinVertexBufferSize (0x0012D2D0) and SortingRendererClass::Flush_Sorting_Pool (0x0012E8C0)",
+          "size": 4
         }
       ]
     },
@@ -84069,6 +85248,15 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 64
+        },
+        {
+          "rva": "0x009DDDC0",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data at 0x009DDDC0 literally contains 'gpsp.gamespy.com'; vendored GameSpy GP SDK global char GPSearchManagerHostname[64] in gpiSearch.c (ref 0x00730180)",
           "size": 64
         }
       ]
@@ -102540,6 +103728,16 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x009EC2DC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour W3DProjectedShadow.cpp file-static drawEdgeX (.bss); referenced exclusively by the 4 W3DProjectedShadowManager render functions (0x0010A736, 0x0010C841, 0x0010DA71, 0x0010DF33) in O001085D7",
+          "scope": "O001085D7",
+          "size": 4
         }
       ]
     },
@@ -102551,6 +103749,16 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 4
+        },
+        {
+          "rva": "0x009EC2E0",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour W3DProjectedShadow.cpp file-static drawEdgeY (.bss); referenced exclusively by the 4 W3DProjectedShadowManager render functions (0x0010A736, 0x0010C841, 0x0010DA71, 0x0010DF33) in O001085D7",
+          "scope": "O001085D7",
           "size": 4
         }
       ]
@@ -102564,6 +103772,16 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 4
+        },
+        {
+          "rva": "0x009EC2E4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour W3DProjectedShadow.cpp file-static drawStartX (.bss); referenced exclusively by the 4 W3DProjectedShadowManager render functions (0x0010A736, 0x0010C841, 0x0010DA71, 0x0010DF33) in O001085D7",
+          "scope": "O001085D7",
+          "size": 4
         }
       ]
     },
@@ -102575,6 +103793,16 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 4
+        },
+        {
+          "rva": "0x009EC2E8",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour W3DProjectedShadow.cpp file-static drawStartY (.bss); referenced exclusively by the 4 W3DProjectedShadowManager render functions (0x0010A736, 0x0010C841, 0x0010DA71, 0x0010DF33) in O001085D7",
+          "scope": "O001085D7",
           "size": 4
         }
       ]
@@ -105844,6 +107072,16 @@
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
           "size": 24
+        },
+        {
+          "rva": "0x00A0ABC8",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "vendored GameSpy QR2 SDK qr2.c file-static local_ip_list (.bss); referenced exclusively by _enum_local_ips (0x006969D0), _qr2_init_socketA (0x00697850), and _send_heartbeat (0x00697EC0) in O00696860",
+          "scope": "O00696860",
+          "size": 20
         }
       ]
     },
@@ -106569,6 +107807,16 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 4
+        },
+        {
+          "rva": "0x00A0ACE0",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "vendored GameSpy QR2 SDK qr2.c file-static num_local_ips (.bss); referenced exclusively by _enum_local_ips (0x006969D0), _qr2_init_socketA (0x00697850), and _send_heartbeat (0x00697EC0) in O00696860",
+          "scope": "O00696860",
           "size": 4
         }
       ]
@@ -112556,6 +113804,16 @@
           "evidence_class": "H",
           "proven": false,
           "why": "old data ledger name; no independently checked reference identity",
+          "size": 4
+        },
+        {
+          "rva": "0x009F2954",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour sortingrenderer.cpp file-static total_sorting_vertices (.bss); referenced exclusively by SortingRendererClass::Flush (0x0012F190) in O0012E840",
+          "scope": "O0012E840",
           "size": 4
         }
       ]
@@ -126600,6 +127858,577 @@
           "why": "rebuilt evidence (cached-obj relocation harvest, Tier 3 scoped static O0025DB6D): 2 distinct matched named funcs, 0 conflicts (e.g. ?getFrameAdvanceCount@Network@@UAEHXZ, ?init@Network@@UAEXXZ)",
           "defined_in": "src/Code/GameEngine/Source/GameNetwork/Network.cpp",
           "scope": "O0025DB6D"
+        }
+      ]
+    },
+    "?g_00E03744@@3_NA": {
+      "candidates": [
+        {
+          "rva": "0x00A03744",
+          "kind": "named-data",
+          "evidence_class": "H",
+          "proven": false,
+          "why": "old data ledger name; no independently checked reference identity (#1545 split from 0x00A03745)",
+          "size": 1
+        }
+      ]
+    },
+    "?BuildableStatusNames@@3PAPBDA": {
+      "candidates": [
+        {
+          "rva": "0x009BEB20",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour ThingTemplate.cpp BuildableStatusNames; retail .data pointer table at 0x009BEB20 literally contains {'Yes', 'Ignore_Prerequisites', 'No', 'Only_By_AI', NULL}",
+          "size": 20
+        }
+      ]
+    },
+    "?ProcessorLog@CPUDetectClass@@2VStringClass@@A": {
+      "candidates": [
+        {
+          "rva": "0x00A08D40",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour CPUDetectClass::ProcessorLog; constructed by ??__EProcessorLog@CPUDetectClass@@YAXXZ (0x007B5420), destroyed by ??__FProcessorLog@CPUDetectClass@@YAXXZ (0x007B9A80), populated by CPUDetectClass::Init_Processor_Log (0x00612770)",
+          "size": 4
+        }
+      ]
+    },
+    "?CompactLog@CPUDetectClass@@2VStringClass@@A": {
+      "candidates": [
+        {
+          "rva": "0x00A08D34",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour CPUDetectClass::CompactLog; constructed by ??__ECompactLog@CPUDetectClass@@YAXXZ (0x007B5460), destroyed by ??__FCompactLog@CPUDetectClass@@YAXXZ (0x007B9A90), populated by CPUDetectClass::Init_Compact_Log (0x00612ED0)",
+          "size": 4
+        }
+      ]
+    },
+    "?OSVersionExtraInfo@CPUDetectClass@@2VStringClass@@A": {
+      "candidates": [
+        {
+          "rva": "0x00A08D3C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "Zero Hour CPUDetectClass::OSVersionExtraInfo; populated from GetVersionExA szCSDVersion in CPUDetectClass::Init_OS (0x006123F0) and appended in CPUDetectClass::Init_Processor_Log (0x00612770)",
+          "size": 4
+        }
+      ]
+    },
+    "?g_nAptInputActionArgument@@3HA": {
+      "candidates": [
+        {
+          "rva": "0x00A17704",
+          "kind": "named-data",
+          "evidence_class": "R",
+          "proven": true,
+          "why": "rebuilt evidence: 6 distinct matched named Apt funcs across AptCIH (0x006E2010), AptDisplayList (0x006F7E00), AptAnimationPoolData (0x006FA100, 0x006FB120), AptMovie (0x0070F680), 0 conflicts",
+          "defined_in": "src/Code/Libraries/Source/Apt/Apt.cpp",
+          "size": 4
+        }
+      ]
+    },
+    "?TheKey_teamIsSingleton@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDA04",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDA04 holds {0, 0x00808A6C -> 'teamIsSingleton'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_waypointName@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDC64",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC64 holds {0, 0x008090D8 -> 'waypointName'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_GenericAIObjectName@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDC6C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC6C holds {0, 0x008090E8 -> 'GenericAIObjectName'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_waypointID@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDC74",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC74 holds {0, 0x008090FC -> 'waypointID'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_GenericAIObjectID@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDC7C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC7C holds {0, 0x00809108 -> 'GenericAIObjectID'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_GenericAIObjectWallHubNumber@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDC8C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDC8C holds {0, 0x00809130 -> 'GenericAIObjectWallHubNumber'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectPrototypeScale@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDCDC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCDC holds {0, 0x00809200 -> 'objectPrototypeScale'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectMaxHPs@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDCE4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDCE4 holds {0, 0x00809218 -> 'objectMaxHPs'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectEventsList@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD24",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD24 holds {0, 0x008092A8 -> 'objectEventsList'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectAggressiveness@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD2C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD2C holds {0, 0x008092BC -> 'objectAggressiveness'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectInitialStance@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD34",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD34 holds {0, 0x008092D4 -> 'objectInitialStance'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectVisualRange@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD3C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD3C holds {0, 0x008092E8 -> 'objectVisualRange'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectShroudClearingDistance@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD44",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD44 holds {0, 0x008092FC -> 'objectShroudClearingDistance'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectSelectable@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD5C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD5C holds {0, 0x00809344 -> 'objectSelectable'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectTime@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD6C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD6C holds {0, 0x00809368 -> 'objectTime'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectWeather@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD74",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD74 holds {0, 0x00809374 -> 'objectWeather'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectStoppingDistance@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDD9C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDD9C holds {0, 0x008093C4 -> 'objectStoppingDistance'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectGrantUpgrade@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDDAC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDDAC holds {0, 0x008093E8 -> 'objectGrantUpgrade'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_alignToTerrain@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE04",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE04 holds {0, 0x00809500 -> 'alignToTerrain'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectExperienceLevel@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE0C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE0C holds {0, 0x00809510 -> 'objectExperienceLevel'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectUpgradesList@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE14",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE14 holds {0, 0x00809528 -> 'objectUpgradesList'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_objectThreatFinderRadius@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE1C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE1C holds {0, 0x0080953C -> 'objectThreatFinderRadius'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_playerIsHuman@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE2C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE2C holds {0, 0x00809564 -> 'playerIsHuman'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_playerDisplayName@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE3C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE3C holds {0, 0x00809588 -> 'playerDisplayName'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_playerFaction@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE44",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE44 holds {0, 0x0080959C -> 'playerFaction'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_playerEnemies@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE4C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE4C holds {0, 0x008095AC -> 'playerEnemies'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_playerAllies@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE54",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE54 holds {0, 0x008095BC -> 'playerAllies'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_playerAIType@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDE9C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDE9C holds {0, 0x00809664 -> 'playerAIType'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_weather@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDEB4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEB4 holds {0, 0x0080969C -> 'weather'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraMinHeight@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDED4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDED4 holds {0, 0x008096C8 -> 'cameraMinHeight'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraMaxHeight@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDEDC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEDC holds {0, 0x008096D8 -> 'cameraMaxHeight'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraPitchAngle@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDEE4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEE4 holds {0, 0x008096E8 -> 'cameraPitchAngle'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraYawAngle@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDEEC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEEC holds {0, 0x008096FC -> 'cameraYawAngle'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraScrollSpeedScalar@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDEF4",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEF4 holds {0, 0x0080970C -> 'cameraScrollSpeedScalar'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraMapHeightSmoothnessScalar@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDEFC",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDEFC holds {0, 0x00809724 -> 'cameraMapHeightSmoothnessScalar'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraGroundMinHeight@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDF0C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDF0C holds {0, 0x0080975C -> 'cameraGroundMinHeight'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_cameraGroundMaxHeight@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDF14",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDF14 holds {0, 0x00809774 -> 'cameraGroundMaxHeight'}",
+          "size": 8
+        }
+      ]
+    },
+    "?TheKey_isLivingWorldScriptHolder@@3VStaticNameKey@@B": {
+      "candidates": [
+        {
+          "rva": "0x009BDF1C",
+          "kind": "named-data",
+          "evidence_class": "X",
+          "proven": true,
+          "confidence": "strong",
+          "why": "retail .data StaticNameKey at 0x009BDF1C holds {0, 0x0080978C -> 'isLivingWorldScriptHolder'}",
+          "size": 8
         }
       ]
     }
@@ -167473,6 +169302,314 @@
         "owner_class": "UpgradeModule",
         "owner_ctor_rvas": "0x00460AEC|0x0046089D",
         "evidence": "X:vptr-store at offset 0x18 by UpgradeModule ctor 0x00460AEC and dtor 0x0046089D;X:3-slot DamageModuleInterface table shared with DynamicPortalBehaviour",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$VectorClass@VModelNodeClass@HLodClass@@@@6B@": [
+      {
+        "rva": "0x007D6720",
+        "slots": "6",
+        "slot_rvas": "0x0019EB20|0x0019E6A0|0x0019E700|0x00154A30|0x0019BDC0|0x0019E9C0",
+        "owner_class": "VectorClass<HLodClass::ModelNodeClass>",
+        "owner_ctor_rvas": "0x0019EF70",
+        "evidence": "X:vptr-store in ??1HLodClass@@UAE@XZ;X:ends at non-code dword 0x4E554F42;N:slot0 ??_G?$VectorClass@VModelNodeClass@HLodClass@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7ModelArrayClass@HLodClass@@6B@": [
+      {
+        "rva": "0x007D69C8",
+        "slots": "6",
+        "slot_rvas": "0x0019EF10|0x0019E6A0|0x0019E9F0|0x0016FED0|0x0019E980|0x0019E9C0",
+        "owner_class": "HLodClass::ModelArrayClass",
+        "owner_ctor_rvas": "0x0019F8C0",
+        "evidence": "X:vptr-store in ??0HLodClass@@IAE@XZ;X:ends at non-code dword 0x74726150;N:slot0 ??_EModelArrayClass@HLodClass@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$SimpleVecClass@VVector3@@@@6B@": [
+      {
+        "rva": "0x007C6F44",
+        "slots": "3",
+        "slot_rvas": "0x0007E320|0x0007E1CF|0x0007E26F",
+        "owner_class": "SimpleVecClass<Vector3>",
+        "owner_ctor_rvas": "0x0007E320",
+        "evidence": "X:3-slot SimpleVecClass table ending at SimpleDynVecClass<Vector3> vtable 0x007C6F50;N:slot0 ??_G?$SimpleVecClass@VVector3@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$SimpleDynVecClass@VVector3@@@@6B@": [
+      {
+        "rva": "0x007C6F50",
+        "slots": "3",
+        "slot_rvas": "0x0007E33C|0x0007E9BA|0x0007E26F",
+        "owner_class": "SimpleDynVecClass<Vector3>",
+        "owner_ctor_rvas": "0x001AE4D0",
+        "evidence": "X:vptr-store in ParticleBufferClass::Render_Line;X:3-slot table ending at 0x007C6F5C;N:slot0 ??_G?$SimpleDynVecClass@VVector3@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$SimpleVecClass@VVector4@@@@6B@": [
+      {
+        "rva": "0x007D71C8",
+        "slots": "3",
+        "slot_rvas": "0x001A7FB0|0x001A7C80|0x001A7D60",
+        "owner_class": "SimpleVecClass<Vector4>",
+        "owner_ctor_rvas": "0x001A7FB0",
+        "evidence": "X:3-slot SimpleVecClass table ending at SimpleDynVecClass<Vector4> vtable 0x007D71D4;N:slot0 ??_G?$SimpleVecClass@VVector4@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$SimpleDynVecClass@VVector4@@@@6B@": [
+      {
+        "rva": "0x007D71D4",
+        "slots": "3",
+        "slot_rvas": "0x001A7FF0|0x001AC6C0|0x001A7D60",
+        "owner_class": "SimpleDynVecClass<Vector4>",
+        "owner_ctor_rvas": "0x001AE4D0",
+        "evidence": "X:vptr-store in ParticleBufferClass::Render_Line;X:3-slot table ending at SimpleVecClass<E> vtable 0x007D71E0;N:slot0 ??_G?$SimpleDynVecClass@VVector4@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$SimpleVecClass@E@@6B@": [
+      {
+        "rva": "0x007D71E0",
+        "slots": "3",
+        "slot_rvas": "0x001A8010|0x001A7E60|0x001A7EF0",
+        "owner_class": "SimpleVecClass<unsigned char>",
+        "owner_ctor_rvas": "0x001A8010",
+        "evidence": "X:3-slot SimpleVecClass table ending at SimpleDynVecClass<E> vtable 0x007D71EC;N:slot0 ??_G?$SimpleVecClass@E@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$SimpleDynVecClass@E@@6B@": [
+      {
+        "rva": "0x007D71EC",
+        "slots": "3",
+        "slot_rvas": "0x001A8050|0x001AC7A0|0x001A7EF0",
+        "owner_class": "SimpleDynVecClass<unsigned char>",
+        "owner_ctor_rvas": "0x001A8050",
+        "evidence": "X:3-slot SimpleDynVecClass table in ParticleBufferClass .rdata block;N:slot0 ??_G?$SimpleDynVecClass@E@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$SimpleVecClass@VVector2@@@@6B@": [
+      {
+        "rva": "0x007D5B0C",
+        "slots": "3",
+        "slot_rvas": "0x00188540|0x001883F0|0x001884C0",
+        "owner_class": "SimpleVecClass<Vector2>",
+        "owner_ctor_rvas": "0x00188540",
+        "evidence": "X:3-slot SimpleVecClass table ending at next vtable 0x007D5B18;N:slot0 ??_G?$SimpleVecClass@VVector2@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@VVector3i16@@@@6B@": [
+      {
+        "rva": "0x007D43E8",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x00169CC0",
+        "owner_class": "ShareBufferClass<Vector3i16>",
+        "owner_ctor_rvas": "0x00169CC0",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshGeometry .rdata block;N:slot1 ??_G?$ShareBufferClass@VVector3i16@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@VVector3@@@@6B@": [
+      {
+        "rva": "0x007D43F0",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x00169D00",
+        "owner_class": "ShareBufferClass<Vector3>",
+        "owner_ctor_rvas": "0x00169D00",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshGeometry .rdata block;N:slot1 ??_G?$ShareBufferClass@VVector3@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@E@@6B@": [
+      {
+        "rva": "0x007D43F8",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x00169D40",
+        "owner_class": "ShareBufferClass<unsigned char>",
+        "owner_ctor_rvas": "0x00169D40",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshGeometry .rdata block;N:slot1 ??_G?$ShareBufferClass@E@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@K@@6B@": [
+      {
+        "rva": "0x007D4400",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x00169D80",
+        "owner_class": "ShareBufferClass<unsigned long>",
+        "owner_ctor_rvas": "0x00169D80",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshGeometry .rdata block;N:slot1 ??_G?$ShareBufferClass@K@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@G@@6B@": [
+      {
+        "rva": "0x007D4408",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x00169DC0",
+        "owner_class": "ShareBufferClass<unsigned short>",
+        "owner_ctor_rvas": "0x00169DC0",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshGeometry .rdata block;N:slot1 ??_G?$ShareBufferClass@G@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@D@@6B@": [
+      {
+        "rva": "0x007D4410",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x00169E00",
+        "owner_class": "ShareBufferClass<char>",
+        "owner_ctor_rvas": "0x00169E00",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshGeometry .rdata block;N:slot1 ??_G?$ShareBufferClass@D@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@VVector4@@@@6B@": [
+      {
+        "rva": "0x007D4420",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x00169E80",
+        "owner_class": "ShareBufferClass<Vector4>",
+        "owner_ctor_rvas": "0x00169E80",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) ending at non-code dword 0x6873654D;N:slot1 ??_G?$ShareBufferClass@VVector4@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@PAVVertexMaterialClass@@@@6B@": [
+      {
+        "rva": "0x007D3C84",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x0015B0D0",
+        "owner_class": "ShareBufferClass<VertexMaterialClass*>",
+        "owner_ctor_rvas": "0x0015B0D0",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshMatDesc .rdata block;N:slot1 ??_G?$ShareBufferClass@PAVVertexMaterialClass@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@PAVRefCountClass@@@@6B@": [
+      {
+        "rva": "0x007D3C8C",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x0015B0F0",
+        "owner_class": "ShareBufferClass<RefCountClass*>",
+        "owner_ctor_rvas": "0x0015B0F0",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshMatDesc .rdata block;N:slot1 ??_G?$ShareBufferClass@PAVRefCountClass@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$ShareBufferClass@VShaderClass@@@@6B@": [
+      {
+        "rva": "0x007D3CEC",
+        "slots": "2",
+        "slot_rvas": "0x0006CE57|0x0015CEF0",
+        "owner_class": "ShareBufferClass<ShaderClass>",
+        "owner_ctor_rvas": "0x0015CEF0",
+        "evidence": "X:2-slot RefCountClass subclass table (Delete_This + ??_G) in MeshMatDesc .rdata block;N:slot1 ??_G?$ShareBufferClass@VShaderClass@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7GenericNode@@6B@": [
+      {
+        "rva": "0x0087C284",
+        "slots": "1",
+        "slot_rvas": "0x006162E0",
+        "owner_class": "GenericNode",
+        "owner_ctor_rvas": "0x00616330",
+        "evidence": "X:vptr-store in ??0GenericList@@QAE@XZ and ??1GenericList@@UAE@XZ;X:ends at non-code dword 0x6C707544;N:slot0 ??_GGenericNode@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$LatchRestore@I@@6B@": [
+      {
+        "rva": "0x007FB1CC",
+        "slots": "1",
+        "slot_rvas": "0x0027EA91",
+        "owner_class": "LatchRestore<unsigned int>",
+        "owner_ctor_rvas": "0x0045EE57",
+        "evidence": "X:vptr-store in StanceListenerList::apply;X:ends at non-code dword 0x656E6547;N:slot0 ??_G?$LatchRestore@I@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$LatchRestore@PAVTeam@@@@6B@": [
+      {
+        "rva": "0x007E39EC",
+        "slots": "1",
+        "slot_rvas": "0x00203D04",
+        "owner_class": "LatchRestore<Team*>",
+        "owner_ctor_rvas": "0x00203D04",
+        "evidence": "X:1-slot table ending at LatchRestore<Player*> vtable 0x007E39F0;N:slot0 ??_G?$LatchRestore@PAVTeam@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$LatchRestore@PAVPlayer@@@@6B@": [
+      {
+        "rva": "0x007E39F0",
+        "slots": "1",
+        "slot_rvas": "0x00203D29",
+        "owner_class": "LatchRestore<Player*>",
+        "owner_ctor_rvas": "0x00203D29",
+        "evidence": "X:1-slot table ending at 0x007E39F4;N:slot0 ??_G?$LatchRestore@PAVPlayer@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7DamageModuleInterface@@6B@": [
+      {
+        "rva": "0x007E2B78",
+        "slots": "3",
+        "slot_rvas": "0x0003B810|0x0003B810|0x0003B810",
+        "owner_class": "DamageModuleInterface",
+        "owner_ctor_rvas": "0x00452592",
+        "evidence": "X:vptr-store in AutoHealBehavior/BridgeBehavior/UpgradeModule ctors;X:3 purecall slots ending at non-code dword 0x61575754",
+        "confidence": "high"
+      }
+    ],
+    "??_7DebugIOInterface@@6B@": [
+      {
+        "rva": "0x007C0990",
+        "slots": "7",
+        "slot_rvas": "0x0003F340|0x0003B810|0x0073B660|0x0003B810|0x0003B810|0x0003B810|0x0003B810",
+        "owner_class": "DebugIOInterface",
+        "owner_ctor_rvas": "0x0003F4A0",
+        "evidence": "X:vptr-store in DebugIONet ctor/dtor;X:7 slots matching DebugIONet and ending at DebugIOOds vtable 0x007C09AC;N:slot0 ??_GDebugIOInterface@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7NetCommandMsg@@6B@": [
+      {
+        "rva": "0x00860130",
+        "slots": "4",
+        "slot_rvas": "0x004CEEA6|0x004CEEA1|0x0047A699|0x004D5B4C",
+        "owner_class": "NetCommandMsg",
+        "owner_ctor_rvas": "0x004D5593",
+        "evidence": "X:vptr-store in ??0NetCommandMsg@@QAE@XZ and ??1NetGameCommandMsg@@UAE@XZ;X:4 slots matching NetGameCommandMsg and ending at NetKeepAliveCommandMsg vtable 0x00860140;N:slot0 ??_GNetCommandMsg@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$DynamicVectorClass@PAVRenderObjClass@@@@6B@": [
+      {
+        "rva": "0x007D6C54",
+        "slots": "6",
+        "slot_rvas": "0x001A3EB0|0x00196920|0x00121380|0x0016FED0|0x001969C0|0x00154BE0",
+        "owner_class": "DynamicVectorClass<RenderObjClass*>",
+        "owner_ctor_rvas": "0x001A3EB0",
+        "evidence": "X:6-slot DynamicVectorClass table ending at 0x00000000;N:slot0 ??_G?$DynamicVectorClass@PAVRenderObjClass@@@@ agrees",
+        "confidence": "high"
+      }
+    ],
+    "??_7?$DynamicVectorClass@VShaderClass@@@@6B@": [
+      {
+        "rva": "0x007D46A0",
+        "slots": "6",
+        "slot_rvas": "0x0016FFB0|0x00196920|0x0016FF00|0x0016FED0|0x001969C0|0x00154BE0",
+        "owner_class": "DynamicVectorClass<ShaderClass>",
+        "owner_ctor_rvas": "0x0016FFB0",
+        "evidence": "X:6-slot DynamicVectorClass table ending at MaterialInfoClass vtable 0x007D46B8;N:slot0 ??_G?$DynamicVectorClass@VShaderClass@@@@ agrees",
         "confidence": "high"
       }
     ]
