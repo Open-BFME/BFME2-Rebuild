@@ -69,6 +69,8 @@ public:
 	virtual bool Simple_Evaluate_Bone(int boneindex, Matrix3D *tm) const;		// 133: 0x001A5A60
 	virtual bool Simple_Evaluate_Bone(int boneindex, float frame, Matrix3D *tm) const;	// 132: 0x001A4F50
 
+	void Friend_Set_Hierarchy_Valid(bool onoff) const { IsTreeValid = onoff; }
+
 protected:
 	virtual void Update_Sub_Object_Transforms(void);				// 42: 0x001A5900
 
