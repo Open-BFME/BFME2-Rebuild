@@ -56,6 +56,7 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "GameClient/SelectionXlat.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "WWMath/FloatToLong.h"
+#include "Lib/trig.h"
 
 // The in-game UI singleton (retail VA 0x00DFEDF0).
 InGameUI *TheInGameUI = NULL;
@@ -673,6 +674,26 @@ void InGameUI::freeMessageResource(int index)
 }
 
 // FUNCTION: BFME2 0x0029B3C1 size=155 name=?rva0029B3C1@InGameUI@@QBEMPBVObject@@@Z evidence=?:placeholder tier=A
+float InGameUI::rva0029B3C1(const Object *obj) const
+{
+	// The angle the object's firing arc should face: towards the pending firing arc target when one
+	// is set and at least one unit away in the ground plane, otherwise the arc's saved orientation.
+	if (!m_firingArcTargetValid) {
+		return obj->m_firingArcOrientation;
+	} else {
+		Coord3D dir = m_firingArcTarget;
+		dir.sub(obj->getPosition());
+		if (dir.y * dir.y + dir.x * dir.x < 1.0f) {
+			return obj->m_firingArcOrientation;
+		} else {
+			dir.Normalize2D();
+			if (dir.y < 0.0f)
+				return -ACos(dir.x);
+			else
+				return ACos(dir.x);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0029B45C size=104 name=?getPlacementPoints@InGameUI@@UAEXPAUICoord2D@@0@Z evidence=N:ledger tier=A
 void InGameUI::getPlacementPoints(ICoord2D *start, ICoord2D *end)
