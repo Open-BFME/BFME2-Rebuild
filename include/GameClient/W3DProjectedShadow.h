@@ -19,6 +19,7 @@ public:
 	virtual void release();
 
 	void init();
+	void reset();
 	void update();
 	void updateTexture(Vector3 &lightPos);
 	void releaseReferences();
