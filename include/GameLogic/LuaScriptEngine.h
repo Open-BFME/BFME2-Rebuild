@@ -142,6 +142,7 @@ public:
 	LuaEventList *rva00337DEF(const AsciiString &name);
 	void LoadScripts(const char *filename);									// 0x003345BE
 	static int ObjectModifyUpgrade(lua_State *state, bool grant);				// 0x003354D6
+	static int ObjectDescription(lua_State *state);
 
 	lua_State *m_luaState;						// 0x0C
 	lua_State *m_luaStateShared;				// 0x10

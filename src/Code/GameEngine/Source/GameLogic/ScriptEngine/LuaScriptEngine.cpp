@@ -43,6 +43,10 @@ extern FileSystem *TheFileSystem;
 #include "GameLogic/Scripts.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/BodyModule.h"
+#include "Common/GameAudio.h"
+#include "Common/SpecialPowerTemplate.h"
+#include "Common/SpecialPowerStore.h"
+#include "GameLogic/Module/SpecialPowerModule.h"
 
 Real normalizeAngle(Real angle);
 AsciiString DescribeObject(const Object *obj);
@@ -590,6 +594,19 @@ int CurDrawableIsCurrentTargetKindof(lua_State *state)
 }
 
 // FUNCTION: BFME2 0x00334DDF size=114 name=?ObjectDescription@LuaScriptEngine@@SAHPAUlua_State@@@Z evidence=N:ledger
+int LuaScriptEngine::ObjectDescription(lua_State *state)
+{
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+	{
+		lua_pushnil(state);
+		return 1;
+	}
+	Object *obj = TheGameLogic->findObjectByID(id);
+	AsciiString text = DescribeObject(obj);
+	lua_pushstring(state, text.str());
+	return 1;
+}
 
 // FUNCTION: BFME2 0x00334E51 size=115 name=?Rva00334E51@@YAHPAUlua_State@@@Z evidence=?:placeholder
 // Registered as the Lua global ObjectTeamName.
@@ -785,6 +802,26 @@ int ObjectEnterUncontrollableCowerState(lua_State *state)
 }
 
 // FUNCTION: BFME2 0x003352F7 size=178 name=?ObjectDoSpecialPower@@YAHPAUlua_State@@@Z evidence=N:ledger
+int ObjectDoSpecialPower(lua_State *state)
+{
+	if (lua_gettop(state) < 2 || TheAudio == 0)
+		return 0;
+	ObjectID id = lua_tablesizehint(state, 1);
+	if (id == INVALID_ID && lua_type(state, 1) != LUA_TNIL)
+		return 0;
+	Object *obj = TheGameLogic->findObjectByID(id);
+	if (obj == 0)
+		return 0;
+	const SpecialPowerTemplate *power = TheSpecialPowerStore->findSpecialPowerTemplate(AsciiString(lua_tostring(state, 2)));
+	if (power == 0)
+		return 0;
+	SpecialPowerModuleInterface *module = obj->findSpecialPowerModuleInterface(power->getFO()->m_type);
+	if (module == 0)
+		return 0;
+	if (module->isReady())
+		module->doSpecialPower(0);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003353A9 size=115 name=?ObjectSetDelayedDeath@@YAHPAUlua_State@@@Z evidence=N:ledger
 int ObjectSetDelayedDeath(lua_State *state)
