@@ -253,9 +253,9 @@ def load_judge_module(tmp_root, variant):
         sys.modules.update(saved_mods)
 
 
-def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, source_text, objects=None, eh_parents=None):
+def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, source_text, objects=None, eh_parents=None, symbols=None, data_items=None):
     """Stage a minimal job directory and run judge.judge_tu against prebuilt COFF + PE bytes."""
-    job = tmpdir / f"job_{hashlib.sha256(obj_bytes + source_text.encode()).hexdigest()[:10]}"
+    job = tmpdir / f"job_{hashlib.sha256(obj_bytes + source_text.encode() + json.dumps(symbols or {}).encode() + json.dumps(data_items or []).encode()).hexdigest()[:10]}"
     (job / "obj").mkdir(parents=True, exist_ok=True)
     src_path = job / tu
     src_path.parent.mkdir(parents=True, exist_ok=True)
@@ -273,8 +273,10 @@ def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, s
     sym_doc = {
         "map_snapshot": "test-snapshot-1",
         "retail_sha256": pe_sha,
-        "data_items": [],
+        "data_items": list(data_items) if data_items is not None else [],
     }
+    if symbols is not None:
+        sym_doc["symbols"] = symbols
     if eh_parents is not None:
         sym_doc["eh_parents"] = eh_parents
     (job / "config").mkdir(parents=True, exist_ok=True)
@@ -310,7 +312,7 @@ def run_judge_case(judge, tmpdir, *, tu, object_id, rows, pe_bytes, obj_bytes, s
     return judge.judge_tu(job, tu, led), obj_path
 
 
-def make_row(rva, size, role, name, obj_id, *, accepted=None, fold_group="", parent=None, parent_rvas=""):
+def make_row(rva, size, role, name, obj_id, *, accepted=None, fold_group="", parent=None, parent_rvas="", evidence=""):
     return {
         "rva": f"0x{rva:08X}",
         "size": size,
@@ -323,6 +325,7 @@ def make_row(rva, size, role, name, obj_id, *, accepted=None, fold_group="", par
         "fold_group": fold_group,
         "parent": f"0x{parent:08X}" if parent is not None else None,
         "parent_rvas": parent_rvas,
+        "evidence": evidence,
     }
 
 
@@ -1312,6 +1315,146 @@ class ComdatPairingTests(unittest.TestCase):
                     else:
                         self.assertEqual([e["symbol"] for e in head_res["rejected_extras"]], [sym_color])
                         self.assertIn("unexpected-code", rules)
+    def test_issue_2208_initializer_proves_when_global_parent_is_proven(self):
+        # File-scope static initializer (_$E1 in .CRT$XCU, e.g. GadgetListBox doubleClickTime) must reach MATCH when
+        # its global parent is proven in symbols.json, and stay UNVERIFIED_RELOCATION when that global is unproven.
+        tu = "src/Test/Issue2208Init.cpp"
+        oid = "O00022080"
+        base = 0x00400000
+        rva_fn = 0x1000
+        rva_init = 0x1100
+        rva_xcu = 0x1200
+        rva_global = 0x1300
+        fn_name = "?GadgetInput@Issue2208@@YAXH@Z"
+        glob_name = "?doubleClickTime@@3IA"
+        # fn: mov eax, [global]; ret (6 bytes)
+        fn_retail = b"\xA1" + struct.pack("<I", base + rva_global) + b"\xC3"
+        fn_obj = b"\xA1\x00\x00\x00\x00\xC3"
+        # init: mov [global], eax; ret (6 bytes)
+        init_retail = b"\xA3" + struct.pack("<I", base + rva_global) + b"\xC3"
+        init_obj = b"\xA3\x00\x00\x00\x00\xC3"
+        pe = make_pe_layout(0x1000, [
+            (rva_fn, fn_retail),
+            (rva_init, init_retail),
+            (rva_xcu, struct.pack("<I", base + rva_init)),
+            (rva_global, b"\x00\x00\x00\x00"),
+        ])
+        rows = [
+            make_row(rva_fn, len(fn_retail), "owned", fn_name, oid),
+            make_row(rva_init, len(init_retail), "initializer", "_$E1", oid, parent=rva_global,
+                     evidence=f"X:.CRT$XC slot 0x{rva_xcu:08X};X:global-by-store"),
+        ]
+        objects = [{"object_id": oid, "tu": tu, "xcu_slots": f"0x{rva_xcu:08X}"}]
+        source = f"// FUNCTION: BFME2 0x{rva_fn:08X} size={len(fn_retail)} name={fn_name}\n"
+        base_obj = build_coff_obj([])
+        head_obj = build_coff_obj([
+            {"symbol": fn_name, "data": fn_obj, "selection": 1, "relocs": [(1, 6, glob_name)]},
+            {"symbol": "_$E1", "data": init_obj, "selection": 1, "storage": 3, "relocs": [(1, 6, glob_name)]},
+            {"name": ".CRT$XCU", "symbol": "$S1", "data": b"\x00\x00\x00\x00", "selection": 0, "storage": 3,
+             "symbol_type": 0, "characteristics": 0x40300040, "relocs": [(0, 6, "_$E1")]},
+            {"name": ".bss", "symbol": glob_name, "data": b"\x00\x00\x00\x00", "selection": 0, "storage": 3,
+             "symbol_type": 0, "characteristics": 0xC0300080},
+        ])
+        proven_syms = {glob_name: {"candidates": [{"rva": f"0x{rva_global:08X}", "kind": "data", "proven": True, "evidence_class": "R", "scope": oid}]}}
+        unproven_syms = {glob_name: {"candidates": [{"rva": f"0x{rva_global:08X}", "kind": "data", "proven": False, "evidence_class": "H"}]}}
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant, case="proven"):
+                base_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                             obj_bytes=base_obj, source_text=source, objects=objects, symbols=proven_syms)
+                head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                             obj_bytes=head_obj, source_text=source, objects=objects, symbols=proven_syms)
+                exp = next(r for r in head_res["expected"] if int(r["rva"], 16) == rva_init)
+                self.assertEqual(exp["status"], "MATCH", exp)
+                self.assertIn("global-parent", {p["kind"] for p in exp["relocation_check"]["proofs"]})
+                _, rules, hints = compare.reduction(compare.index({tu: base_res}), compare.index({tu: head_res}))
+                self.assertEqual(rules, set(), f"Unexpected refusing rules: {rules}, hints={hints}")
+            with self.subTest(variant=variant, case="unproven"):
+                head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                             obj_bytes=head_obj, source_text=source, objects=objects, symbols=unproven_syms)
+                exp = next(r for r in head_res["expected"] if int(r["rva"], 16) == rva_init)
+                self.assertEqual(exp["status"], "UNVERIFIED_RELOCATION", exp)
+                self.assertIn("named data has no proven identity", exp["why"])
+
+    def test_issue_2208_local_static_terminator_proves_exclusively(self):
+        # Function-local static with an atexit terminator (W3DVolumetricShadow::RenderDynamicMeshVolume): when the
+        # local static is referenced only by its owning function and its atexit terminator, both the function and
+        # terminator prove; an extra foreign referrer keeps both fail-closed (UNVERIFIED_RELOCATION).
+        tu = "src/Test/Issue2208Term.cpp"
+        oid = "O00022081"
+        base = 0x00400000
+        rva_fn = 0x1000
+        rva_atexit = 0x1080
+        rva_dtor = 0x10C0
+        rva_term = 0x1100
+        rva_local = 0x1200
+        fn_name = "?RenderDynamic@Issue2208Shadow@@QAEXXZ"
+        local_name = f"?mySet@?1?{fn_name}@4HA"
+        atexit_name = "_atexit"
+        dtor_name = "??1Issue2208Set@@QAE@XZ"
+        # fn: mov ecx, local; push term; call atexit; pop ecx; ret (17 bytes)
+        fn_retail = (
+            b"\xB9" + struct.pack("<I", base + rva_local) +
+            b"\x68" + struct.pack("<I", base + rva_term) +
+            b"\xE8" + struct.pack("<i", rva_atexit - (rva_fn + 15)) +
+            b"\x59\xC3"
+        )
+        fn_obj = b"\xB9\x00\x00\x00\x00\x68\x00\x00\x00\x00\xE8\x00\x00\x00\x00\x59\xC3"
+        # term: mov ecx, local; jmp dtor (10 bytes)
+        term_retail = b"\xB9" + struct.pack("<I", base + rva_local) + b"\xE9" + struct.pack("<i", rva_dtor - (rva_term + 10))
+        term_obj = b"\xB9\x00\x00\x00\x00\xE9\x00\x00\x00\x00"
+        pe = make_pe_layout(0x1000, [
+            (rva_fn, fn_retail),
+            (rva_atexit, b"\xC3"),
+            (rva_dtor, b"\xC3"),
+            (rva_term, term_retail),
+            (rva_local, b"\x00\x00\x00\x00"),
+        ])
+        rows = [
+            make_row(rva_fn, len(fn_retail), "owned", fn_name, oid),
+            make_row(rva_atexit, 1, "owned", atexit_name, "OCRT"),
+            make_row(rva_dtor, 1, "owned", dtor_name, "OOTHER"),
+            make_row(rva_term, len(term_retail), "terminator", f"?rva{rva_term:08X}@@YAXXZ", oid,
+                     parent=rva_local, evidence=f"X:atexit-registered-by 0x{rva_fn:08X};X:global-by-this"),
+        ]
+        source = f"// FUNCTION: BFME2 0x{rva_fn:08X} size={len(fn_retail)} name={fn_name}\n"
+        base_obj = build_coff_obj([])
+        head_obj = build_coff_obj(
+            [
+                {"symbol": fn_name, "data": fn_obj, "selection": 1,
+                 "relocs": [(1, 6, local_name), (6, 6, "_$E3"), (11, 20, atexit_name)]},
+                {"symbol": "_$E3", "data": term_obj, "selection": 1, "storage": 3,
+                 "relocs": [(1, 6, local_name), (6, 20, dtor_name)]},
+                {"name": ".bss", "symbol": local_name, "data": b"\x00\x00\x00\x00", "selection": 0, "storage": 3,
+                 "symbol_type": 0, "characteristics": 0xC0300080},
+            ],
+            externs=[atexit_name, dtor_name],
+        )
+        exclusive_di = [{"rva": f"0x{rva_local:08X}", "size": "4", "section": ".bss",
+                         "referenced_by_rvas": f"0x{rva_fn:08X},0x{rva_term:08X}"}]
+        shared_di = [{"rva": f"0x{rva_local:08X}", "size": "4", "section": ".bss",
+                      "referenced_by_rvas": f"0x{rva_fn:08X},0x{rva_term:08X},0x00009999"}]
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant, case="exclusive"):
+                base_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                             obj_bytes=base_obj, source_text=source, data_items=exclusive_di)
+                head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                             obj_bytes=head_obj, source_text=source, data_items=exclusive_di)
+                owned = next(r for r in head_res["rows"] if int(r["rva"], 16) == rva_fn)
+                exp = next(r for r in head_res["expected"] if int(r["rva"], 16) == rva_term)
+                self.assertEqual(owned["status"], "MATCH")
+                self.assertEqual(owned["proof"], "proven", owned)
+                self.assertEqual(exp["status"], "MATCH", exp)
+                self.assertIn("global-parent", {p["kind"] for p in exp["relocation_check"]["proofs"]})
+                _, rules, hints = compare.reduction(compare.index({tu: base_res}), compare.index({tu: head_res}))
+                self.assertEqual(rules, set(), f"Unexpected refusing rules: {rules}, hints={hints}")
+            with self.subTest(variant=variant, case="foreign_ref_rejected"):
+                head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
+                                             obj_bytes=head_obj, source_text=source, data_items=shared_di)
+                owned = next(r for r in head_res["rows"] if int(r["rva"], 16) == rva_fn)
+                exp = next(r for r in head_res["expected"] if int(r["rva"], 16) == rva_term)
+                self.assertEqual(owned["proof"], "unproven")
+                self.assertEqual(exp["status"], "UNVERIFIED_RELOCATION", exp)
+                self.assertIn("exclusive parent-reference evidence", exp["why"])
 
 
 if __name__ == "__main__":

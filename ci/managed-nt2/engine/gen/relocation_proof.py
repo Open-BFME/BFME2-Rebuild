@@ -337,8 +337,8 @@ class Resolver:
   # Alignment bytes may end a section; never strip an instruction or the beginning of another function.
   if n>size and all(b==0xcc for b in blob[size:]):n=size
   if n!=size:self.fail(('dependency: callee ' if self.code_frames else '')+'code extent %d != retail %d at 0x%X'%(n,size,rva),not self.code_frames)
-  if row['role'] in ('initializer','terminator'):self.fail('initializer/terminator global-parent write association is not proven')
-  context=parent if row['role'] in ('unwind','funclet','ehhandler','thunk') else rva
+  reg=self.terminator_registrar(row) if row['role']=='terminator' else None
+  context=parent if row['role'] in ('unwind','funclet','ehhandler','thunk') else reg if reg is not None and self.rows[reg]['role'] not in ('initializer','terminator') else rva
   if row['role']=='thunk':
    raw=self.obj.bytes(self.obj.loc(index),size);ret=self.pe.read(rva,size)
    tail=[(o,k,j) for o,k,j in self.obj.relocs(self.obj.loc(index),size) if k==20 and o+4==size and o>0 and raw[o-1]==0xe9]
@@ -346,12 +346,36 @@ class Resolver:
    off=tail[0][0];target=(rva+off+4+struct.unpack('<i',ret[off:off+4])[0])&MASK
    if expected is not None and expected!=target:self.fail('map thunk parent differs from retail tail-jump target',True)
    self.proofs.append({'kind':'thunk-target','rva':'0x%08X'%rva,'target':'0x%08X'%target})
-  frame={'index':index,'rva':rva,**span};self.code_frames.append(frame)
+  frame={'index':index,'rva':rva,**span};self.code_frames.append(frame);mark=len(self.unproven)
   try:self.block(self.obj.loc(index),rva,size,context,'code')
   finally:self.code_frames.pop()
+  if row['role'] in ('initializer','terminator'):self.global_parent(index,rva,row,size,mark)
   if span['inline_tables']:self.proofs.append({'kind':'function-jump-table-extent','rva':'0x%08X'%rva,'code_size':span['code_size'],'comparison_size':size,'tables':[r['rva'] for r in span['inline_tables']]})
   if fold:self.proofs.append({**fold,'rva':'0x%08X'%rva})
   if unmapped_fold:self.unproven.append(unmapped_fold)
+ def terminator_registrar(self,row):
+  """The mapped code row that registers this terminator with atexit, from map evidence, or None."""
+  m=re.search(r'X:atexit-registered-by (0x[0-9A-Fa-f]+)',(row or {}).get('evidence') or '')
+  if not m:return None
+  reg=int(m.group(1),16)
+  return reg if reg in self.rows else None
+ def global_parent(self,index,rva,row,size,mark):
+  """An initializer or terminator is placed by position (.CRT$XCU slot or atexit operand) and has no name to prove.
+  What ties it to the object it constructs or destroys is the global the map gives as its parent: a non-code relocation
+  in its own body, compared above, must be bound to that global's address (store target, constructor `this`, or
+  destructor `this`). The binding comes from reference(), so the global's own identity is proven too; an unproven
+  reference binds nothing and the row stays unproven with that reason."""
+  if not row.get('parent'):self.fail('initializer/terminator has no global parent in the map')
+  parent=int(row['parent'],16)
+  for _off,typ,j in self.obj.relocs(self.obj.loc(index),size):
+   if typ==0:continue
+   name=self.obj.symbols[j]['name']
+   for k in [j]+[i for i in self.obj.names.get(name,[]) if self.obj.symbols[i]['section']>0]:
+    if self.bindings.get(k)==parent and not self.code_loc(k):
+     self.proofs.append({'kind':'global-parent','rva':'0x%08X'%rva,'role':row['role'],'global':'0x%08X'%parent,'name':name});return
+  why='initializer/terminator global-parent write association is not proven: no reference in its body is bound to 0x%X'%parent
+  if len(self.unproven)>mark:self.unproven.append(why)
+  else:self.fail(why)
  def block(self,loc,rva,size,parent=None,kind='data'):
   key=(loc,rva,size,parent,kind)
   if key in self.done:self.unproven.extend(self.block_notes.get(key,()));return
@@ -534,9 +558,10 @@ class Resolver:
    content_readonly=True
   if not (literal or local_readonly or local_static or content_readonly):self.fail('named data has no proven identity: '+name)
   if local_static:
-   # A parent-encoded compiler local must have only that parent's references (including its funclets).
+   # A parent-encoded compiler local must have only that parent's references (including its funclets and any
+   # atexit terminator the parent registers for this local).
    item=self.data_items.get(rva)
-   allowed={parent}|{a for a,r in self.rows.items() if r.get('parent') and int(r['parent'],16)==parent}
+   allowed={parent}|{a for a,r in self.rows.items() if (r.get('parent') and int(r['parent'],16)==parent) or (r.get('role')=='terminator' and r.get('parent') and int(r['parent'],16)==rva and self.terminator_registrar(r)==parent)}
    refs=set(int(x,16) for x in re.findall(r'0x[0-9A-Fa-f]+',item.get('referenced_by_rvas',''))) if item else set()
    if not refs or not refs<=allowed:self.fail('mutable local has no exclusive parent-reference evidence: '+name)
   self.bind(index,rva)
