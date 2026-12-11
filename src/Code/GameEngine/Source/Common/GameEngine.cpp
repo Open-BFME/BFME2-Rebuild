@@ -15,6 +15,7 @@
 #include "GameNetwork/SkirmishGameInfo.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/HouseColorSystem.h"
+#include "Common/BigObfuscation.h"
 #include <mmsystem.h>
 #include "Common/CRCDebug.h"
 #include "Common/SubsystemInterfaceList.h"
@@ -321,14 +322,111 @@ const char *SkirmishGameInfo::name() const
 // FUNCTION: BFME2 0x0022C516 size=69 name=??1SkirmishGameInfo@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0022C682 size=10 name=?initialize@Rva0022C682WordStore@@QAEPAV1@XZ evidence=?:placeholder tier=A
+Rva0022C682WordStore *Rva0022C682WordStore::initialize()
+{
+	m_word = 0xA590217B;
+	return this;
+}
 
 // FUNCTION: BFME2 0x0022C6B6 size=141 name=?rva0022C6B6@Rva0022C6B6@@QAEPAU1@PAX0@Z evidence=?:placeholder tier=A
+Rva0022C6B6 *Rva0022C6B6::rva0022C6B6(Int *first, Int *second)
+{
+	Int seed;
+	Int multiplier;
+	Rva00229A18Pick(&seed, &multiplier);
+	m_words[0] = seed;
+	m_words[1] = 0x008C0A84;
+	m_words[2] = 0x008C0A80;
+	m_words[3] = 0x1C0C404F;
+	m_words[4] = *first;
+	m_words[5] = *second;
+	Int mixed = multiplier * multiplier ^ 0x008C0A84;
+	m_words[1] = mixed;
+	mixed = mixed * multiplier ^ 0x008C0A80;
+	m_words[2] = mixed;
+	mixed = mixed * multiplier ^ 0x1C0C404F;
+	m_words[3] = mixed;
+	m_words[4] ^= mixed * multiplier;
+	m_words[5] ^= m_words[4] * multiplier;
+	m_words[6] ^= m_words[5] * multiplier;
+	m_words[7] ^= m_words[6] * multiplier;
+	return this;
+}
 
 // FUNCTION: BFME2 0x0022C743 size=134 name=?rva0022C743@Rva0022C743@@QAEPAU1@PAX0@Z evidence=?:placeholder tier=A
+Rva0022C743 *Rva0022C743::rva0022C743(Int *first, Int *second)
+{
+	Int seed;
+	Int multiplier;
+	Rva00229A44Pick(&seed, &multiplier);
+	m_words[0] = seed;
+	m_words[1] = 0x008C0A84;
+	m_words[2] = 0x008C0A80;
+	m_words[3] = 0x008C0A84;
+	m_words[4] = *first;
+	m_words[5] = *second;
+	Int mixed = multiplier * multiplier ^ 0x008C0A84;
+	m_words[1] = mixed;
+	mixed = mixed * multiplier ^ 0x008C0A80;
+	m_words[2] = mixed;
+	mixed = mixed * multiplier ^ 0x008C0A84;
+	m_words[3] = mixed;
+	m_words[4] ^= mixed * multiplier;
+	m_words[5] ^= m_words[4] * multiplier;
+	m_words[6] ^= m_words[5] * multiplier;
+	m_words[7] ^= m_words[6] * multiplier;
+	return this;
+}
 
 // FUNCTION: BFME2 0x0022C7C9 size=141 name=?rva0022C7C9@Rva0022C7C9@@QAEPAU1@PAX0@Z evidence=?:placeholder tier=A
+Rva0022C7C9 *Rva0022C7C9::rva0022C7C9(Int *first, Int *second)
+{
+	Int seed;
+	Int multiplier;
+	Rva00229A70Pick(&seed, &multiplier);
+	m_words[0] = seed;
+	m_words[1] = 0x008C0A84;
+	m_words[2] = 0x008C0A80;
+	m_words[3] = 0x0C844203;
+	m_words[4] = *first;
+	m_words[5] = *second;
+	Int mixed = multiplier * multiplier ^ 0x008C0A84;
+	m_words[1] = mixed;
+	mixed = mixed * multiplier ^ 0x008C0A80;
+	m_words[2] = mixed;
+	mixed = mixed * multiplier ^ 0x0C844203;
+	m_words[3] = mixed;
+	m_words[4] ^= mixed * multiplier;
+	m_words[5] ^= m_words[4] * multiplier;
+	m_words[6] ^= m_words[5] * multiplier;
+	m_words[7] ^= m_words[6] * multiplier;
+	return this;
+}
 
 // FUNCTION: BFME2 0x0022C856 size=141 name=?rva0022C856@Rva0022C856@@QAEPAU1@PAX0@Z evidence=?:placeholder tier=A
+Rva0022C856 *Rva0022C856::rva0022C856(Int *first, Int *second)
+{
+	Int seed;
+	Int multiplier;
+	Rva00229A9CPick(&seed, &multiplier);
+	m_words[0] = seed;
+	m_words[1] = 0x008C0A84;
+	m_words[2] = 0x008C0A80;
+	m_words[3] = 0x502808C8;
+	m_words[4] = *first;
+	m_words[5] = *second;
+	Int mixed = multiplier * multiplier ^ 0x008C0A84;
+	m_words[1] = mixed;
+	mixed = mixed * multiplier ^ 0x008C0A80;
+	m_words[2] = mixed;
+	mixed = mixed * multiplier ^ 0x502808C8;
+	m_words[3] = mixed;
+	m_words[4] ^= mixed * multiplier;
+	m_words[5] ^= m_words[4] * multiplier;
+	m_words[6] ^= m_words[5] * multiplier;
+	m_words[7] ^= m_words[6] * multiplier;
+	return this;
+}
 
 // FUNCTION: BFME2 0x0022C8E3 size=24 name=?Rva0022C8E3DestroyRange@@YAXPAURva0052BF9BElem@@0@Z evidence=?:placeholder tier=A
 
@@ -339,12 +437,64 @@ const char *SkirmishGameInfo::name() const
 // FUNCTION: BFME2 0x0022C9F6 size=59 name=??1AerialPathfinder@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0022CB03 size=89 name=?Rva00077140@@YAHHH@Z evidence=?:placeholder tier=A
+Int Rva00077140(Int value, Int key)
+{
+	if (g_ObfSlot00DC22AC.installed())
+	{
+		Int key0 = g_ObfSlot00DC22AC.key0;
+		Int key1 = g_ObfSlot00DC22AC.key1;
+		Int (*function)(Int, Int, __int64) = g_ObfSlot00DC22AC.function;
+		Rva0022C6B6 context;
+		context.rva0022C6B6(&value, &key);
+		return function(key0, key1, (Int)&context);
+	}
+	return Rva002264B3Fallback(value, key);
+}
 
 // FUNCTION: BFME2 0x0022CB5C size=89 name=?Rva0022CB5CHook@@YAHHH@Z evidence=?:placeholder tier=A
+Int Rva0022CB5CHook(Int value, Int key)
+{
+	if (g_ObfSlot00DC22AC.installed())
+	{
+		Int key0 = g_ObfSlot00DC22AC.key0;
+		Int key1 = g_ObfSlot00DC22AC.key1;
+		Int (*function)(Int, Int, __int64) = g_ObfSlot00DC22AC.function;
+		Rva0022C743 context;
+		context.rva0022C743(&value, &key);
+		return function(key0, key1, (Int)&context);
+	}
+	return Rva00226588Fallback(value, key);
+}
 
 // FUNCTION: BFME2 0x0022CBB5 size=89 name=?Rva0022CBB5Hook@@YAHHH@Z evidence=?:placeholder tier=A
+Int Rva0022CBB5Hook(Int value, Int key)
+{
+	if (g_ObfSlot00DC22AC.installed())
+	{
+		Int key0 = g_ObfSlot00DC22AC.key0;
+		Int key1 = g_ObfSlot00DC22AC.key1;
+		Int (*function)(Int, Int, __int64) = g_ObfSlot00DC22AC.function;
+		Rva0022C7C9 context;
+		context.rva0022C7C9(&value, &key);
+		return function(key0, key1, (Int)&context);
+	}
+	return Rva0022665EFallback(value, key);
+}
 
 // FUNCTION: BFME2 0x0022CC0E size=89 name=?Rva0022CC0EHook@@YAHHH@Z evidence=?:placeholder tier=A
+Int Rva0022CC0EHook(Int value, Int key)
+{
+	if (g_ObfSlot00DC22AC.installed())
+	{
+		Int key0 = g_ObfSlot00DC22AC.key0;
+		Int key1 = g_ObfSlot00DC22AC.key1;
+		Int (*function)(Int, Int, __int64) = g_ObfSlot00DC22AC.function;
+		Rva0022C856 context;
+		context.rva0022C856(&value, &key);
+		return function(key0, key1, (Int)&context);
+	}
+	return Rva00226733Fallback(value, key);
+}
 
 // FUNCTION: BFME2 0x0022CC67 size=73 name=?rva0022CC67@Rva0022CC67@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -355,16 +505,41 @@ const char *SaveGameInfo::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0022CF4C size=34 name=??9Rva00077710Value@@QBE_NABV0@@Z evidence=N:ledger tier=A
+Bool Rva00077710Value::operator!=(const Rva00077710Value &other) const
+{
+	return m_codec.compare(m_encoded, other.m_encoded) != 0xA590217B;
+}
 
 // FUNCTION: BFME2 0x0022CF6E size=18 name=?rva0022CF6E@Rva0022CF6E@@QAEHH@Z evidence=?:placeholder tier=A
+Int Rva0022CF6E::rva0022CF6E(Int value)
+{
+	return Rva0022CB5CHook(value, value);
+}
 
 // FUNCTION: BFME2 0x0022CF80 size=31 name=??HRva00077710Value@@QBE?AV0@ABV0@@Z evidence=N:ledger tier=A
+Rva00077710Value Rva00077710Value::operator+(const Rva00077710Value &other) const
+{
+	return Rva00077710Value(m_codec.add(m_encoded, other.m_encoded));
+}
 
 // FUNCTION: BFME2 0x0022CF9F size=18 name=?rva0022CF9F@Rva0022CF6E@@QAEHH@Z evidence=?:placeholder tier=A
+Int Rva0022CF6E::rva0022CF9F(Int value)
+{
+	return Rva0022CC0EHook(value, value);
+}
 
 // FUNCTION: BFME2 0x0022D189 size=25 name=?rva0022D189@Rva00077710Value@@QAEXH@Z evidence=?:placeholder tier=A
+void Rva00077710Value::rva0022D189(Int value)
+{
+	m_encoded = Rva0022CB5CHook(value, value);
+}
 
 // FUNCTION: BFME2 0x0022D1A2 size=33 name=??YRva00077710Value@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
+Rva00077710Value &Rva00077710Value::operator+=(const Rva00077710Value &other)
+{
+	m_encoded = (*this + other).m_encoded;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0022D27E size=9 name=?Rva0022D27EDestroy@@YAXPAVBfmeNarrowRecord00427F75@@@Z evidence=?:placeholder tier=A
 
@@ -373,16 +548,49 @@ const char *SaveGameInfo::GetSnapshotName() const
 // FUNCTION: BFME2 0x0022D290 size=1388 name=?rva0022D290@GameEngine@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0022D834 size=41 name=?rva0022D834@Rva00077710Value@@QAEPAV1@HHH@Z evidence=?:placeholder tier=A
+Rva00077710Value *Rva00077710Value::rva0022D834(Int mode, Int value, Int encoded)
+{
+	if (mode == 2)
+		m_encoded = encoded;
+	if (mode == 1)
+		rva0022D189(value);
+	return this;
+}
 
 // FUNCTION: BFME2 0x0022D89D size=38 name=?rva0022D89D@Rva00077710Value@@QAEPAV1@AAV1@@Z evidence=?:placeholder tier=A
+Rva00077710Value *Rva00077710Value::rva0022D89D(Rva00077710Value &result)
+{
+	Rva00077710Value one;
+	one.m_encoded = 0x0790A442;
+	*this += one;
+	result.m_encoded = m_encoded;
+	return &result;
+}
 
 // FUNCTION: BFME2 0x0022D941 size=25 name=?Rva0022D941Destroy@@YAXPAURva0022CD2A@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0022D979 size=20 name=?rva0022D979@Rva00077710Value@@QAEAAV1@ABH@Z evidence=?:placeholder tier=A
+Rva00077710Value &Rva00077710Value::rva0022D979(const Int &value)
+{
+	rva0022D189(value);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0022D98D size=13 name=?rva0022D98D@Rva00077710Value@@QAEHXZ evidence=?:placeholder tier=A
+Int Rva00077710Value::rva0022D98D()
+{
+	return Rva0022CC0EHook(m_encoded, m_encoded);
+}
 
 // FUNCTION: BFME2 0x0022D99A size=29 name=?rva0022D99A@Rva00077710Value@@QAEPAV1@AAV1@H@Z evidence=?:placeholder tier=A
+Rva00077710Value *Rva00077710Value::rva0022D99A(Rva00077710Value &result, Int)
+{
+	Int previous = m_encoded;
+	Rva00077710Value next;
+	rva0022D89D(next);
+	result.m_encoded = previous;
+	return &result;
+}
 
 // FUNCTION: BFME2 0x0022D9B7 size=28 name=?rva0022D9B7@Rva0022DB29@@QAEXPAURva0022D9B7Node@@@Z evidence=?:placeholder tier=A
 
