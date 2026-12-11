@@ -20,6 +20,8 @@ BOOL CALLBACK EnumThreadWndProc(HWND window, LPARAM param);
 void *DebugReAllocMemory(void *oldPtr, unsigned int newSize);
 void DebugFreeMemory(void *ptr);
 void *DebugAllocMemory(unsigned int numBytes);
+int ShowAssertCrashDialog(const char *title, const char *message);
+Debug &operator<<(Debug &debug, const DebugStackwalk::Signature &sig);
 // A typed view of the untyped allocator.
 #define DEBUG_ALLOC(type, numBytes) ((type *)DebugAllocMemory(numBytes))
 #define DEBUG_REALLOC(type, oldPtr, numBytes) ((type *)DebugReAllocMemory(oldPtr, numBytes))
@@ -1294,6 +1296,128 @@ Debug &Debug::CrashBegin(const char *file, int line, int reserved)
 }
 
 // FUNCTION: BFME2 0x0003AED0 size=1104 name=?CrashDone@Debug@@UAE_NH@Z evidence=N:ledger tier=A
+bool Debug::CrashDone(int mode)
+{
+	// did we have an active crash?
+	if (curType == DebugIOInterface::Crash)
+	{
+		// hit info?
+		if (curFrameEntry->hits > 1 && mode != 2)
+			(*this) << " (hit #" << curFrameEntry->hits << ")";
+
+		// need CR?
+		if (!ioBuffer[curType].lastWasCR)
+			operator<<("\n");
+
+		const char *addInfo = mode == 1 ? "\nBecause of the severity of this error the game will now exit." : "";
+
+		if ((!noStackWalk && mode != 2) || mode == 1)
+		{
+			DebugStackwalk::Signature sig;
+			if (DebugStackwalk::StackWalk(sig, NULL, mode == 1))
+				(*this) << sig;
+		}
+
+		// duplicate the message
+		char *help = DEBUG_ALLOC(char, ioBuffer[curType].used + strlen(addInfo) + 1);
+		strcpy(help, ioBuffer[curType].buffer + 84);
+		strcat(help, addInfo);
+
+		// ... and flush out
+		operator<<("\n\n");
+		Debug::FlushOutput(true);
+
+		if (mode == 0)
+		{
+			if (theDebug->IsWindowed() && curFrameEntry->status != 3 && !noAssertDialog)
+			{
+				inAssertDialog = true;
+				int result = ShowAssertCrashDialog("Error hit", help);
+				inAssertDialog = false;
+
+				switch (result)
+				{
+				case 1:
+					debugSkipNextFlag = true;
+					break;
+				case 2:
+					debugSkipNextFlag = true;
+					__debugbreak();
+					break;
+				case 3:
+					curFrameEntry = NULL;
+					LeaveCriticalSection(&debugCriticalSection);
+					exit(1);
+				case 5:
+					{
+						debugSkipNextFlag = true;
+						char pattern[200];
+						wsprintfA(pattern, "%s(%i)", curFrameEntry->fileOrGroup, curFrameEntry->line);
+						AddPatternEntry(FrameTypeAssert, false, pattern);
+						curFrameEntry->status = Skip;
+					}
+					break;
+				case 7:
+					{
+						debugSkipNextFlag = true;
+						char pattern[200];
+						wsprintfA(pattern, "%s(%i)", curFrameEntry->fileOrGroup, curFrameEntry->line);
+						AddPatternEntry(FrameTypeAssert, false, pattern);
+						curFrameEntry->status = 3;
+					}
+					break;
+				}
+			}
+			else if (curFrameEntry->hits == MAX_CHECK_HITS)
+			{
+				// hit too often, turn it off then
+				Debug::StartOutput(DebugIOInterface::Other, "");
+				(*this) << "Error hit too often - turning check off.\n";
+				Debug::FlushOutput(true);
+
+				char pattern[200];
+				wsprintfA(pattern, "%s(%i)", curFrameEntry->fileOrGroup, curFrameEntry->line);
+				AddPatternEntry(FrameTypeCheck, false, pattern);
+				curFrameEntry->status = Skip;
+			}
+		}
+		else if (mode == 2)
+		{
+			// append the message to the error file
+			if (logErrorsToFile)
+			{
+				HANDLE file = CreateFileA("errors.txt", GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+				SetFilePointer(file, 0, NULL, FILE_END);
+				unsigned long written;
+				const char *separator = "\r\n---------------------------------------------------------------\r\n\r\n";
+				WriteFile(file, separator, strlen(separator), &written, NULL);
+				WriteFile(file, help, strlen(help), &written, NULL);
+				CloseHandle(file);
+			}
+		}
+		else
+		{
+			broadcast();
+
+			HWND window = NULL;
+			EnumThreadWindows(GetCurrentThreadId(), (WNDENUMPROC)EnumThreadWndProc, (LPARAM)&window);
+			if (window)
+				ShowWindow(window, SW_MINIMIZE);
+			MessageBoxA(NULL, help, "Game crash", MB_OK | MB_ICONSTOP | MB_SYSTEMMODAL | MB_SETFOREGROUND);
+
+			curFrameEntry = NULL;
+			LeaveCriticalSection(&debugCriticalSection);
+			broadcast();
+			RaiseException(0x04560123, 0, 0, NULL);
+			_exit(1);
+		}
+	}
+
+	curFrameEntry = NULL;
+	LeaveCriticalSection(&debugCriticalSection);
+	InterlockedDecrement(&disableAssertsEtc);
+	return false;
+}
 
 // FUNCTION: BFME2 0x0003B340 size=137 name=??6Debug@@UAEAAV0@PBD@Z evidence=N:ledger tier=A
 Debug &Debug::operator<<(const char *str)

@@ -243,7 +243,7 @@ public:
 	IOBuffer ioBuffer[7];							// +0x9C84
 	int curType;									// +0x9CF4 7 (no string type) when idle
 	char curSource[256];							// +0x9CF8
-	int disableAssertsEtc;							// +0x9DF8
+	long disableAssertsEtc;							// +0x9DF8
 	FrameHashEntry *curFrameEntry;					// +0x9DFC
 	PatternListEntry *firstPatternEntry;			// +0x9E00
 	PatternListEntry *lastPatternEntry;				// +0x9E04
