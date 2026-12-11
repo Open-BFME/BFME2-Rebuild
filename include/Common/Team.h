@@ -33,6 +33,7 @@
 #include "Common/StlHashMap.h"
 
 class Xfer;
+class Waypoint;
 class AIGroup;
 class Dict;
 class Script;
@@ -193,7 +194,7 @@ public:
 	Bool m_unk0x5C[8];			// +0x5C bytes the ctor clears (+0x60 is set when the prototype's two strings are not both empty)
 	Int m_unk0x64;				// +0x64
 	Int m_unk0x68;				// +0x68
-	Int m_unk0x6C;				// +0x6C
+	const Waypoint *m_currentWaypoint;
 	unsigned char m_unk0x70[0xA0];		// +0x70 a byte array at +0x70 and a word array at +0x90 the ctor fills in one loop
 	Bool m_unk0x110[4];			// +0x110
 	ObjectID m_teamTargetID;		// +0x114 setTeamTargetObject 0x0039D84A stores the target's ID; getTeamTargetObject 0x003A105B clears it once the target is gone

@@ -216,6 +216,7 @@ class AIUpdateInterface : public UpdateModule, public AICommandInterface, public
 	friend class Object;	// Object::rva0028AE6D 0x0028AE6D tail-calls the protected wakeUpNow 0x00262871 (Zero Hour's AIUpdateInterface names Object a friend)
 	friend class ScriptTracker;	// ScriptTracker::update 0x0026249D reads the owner object (Team) of the tracker's AIUpdateInterface
 	friend class HordeMeleeSwarm;	// HordeMeleeSwarm::startMeleeAttack reads the protected +0x1FC
+	friend class AIAttackState;
 	friend class AIHuntState;	// AIHuntState::update plays the protected attack voice response for a new victim
 	friend class AIGroup;	// AIGroup::groupIdle 0x0036FC23 sets +0x3CC on a player's idle order
 public:
@@ -324,6 +325,7 @@ public:
 	Bool hasDesiredAngle() const;	// 0x0033F8D4: m_unk0x1A0 != FLT_MAX (AIFaceDirectionState::onEnter 0x00342572; map ?rva0033F8D4@AIUpdateInterface@@QBE_NXZ, ?:placeholder)
 	Path *getPath() { return m_path; }		// inline (Zero Hour's): AIMoveAwayPanicState::update 0x00347B3D reads +0x140 in place
 	AIStateMachine *getStateMachine() { return m_stateMachine; }	// inline (AIGuardRetaliateState::onEnter 0x003463DA reads +0x30)	// inline in AIInternalMoveToState::computePath
+	AIGroup *getGroup();
 	void clearWaypointPath();				// 0x0026295E (role name, placeholder row): empties m_waypointCount and clears +0x3BF; ScriptActions' face and move rows call it
 	void friend_endingMove();				// 0x00262AEA (Zero Hour name; placeholder row): sets +0x3B6, clears +0x3B7; AIInternalMoveToState::onExit 0x003473A4 calls it
 	void rva00262ACE();						// 0x00262ACE: clears +0x3B6/+0x16C/+0x3B8, sets +0x3B7 (computePath calls it after a request)	// inline in AIDockState's update/onExit
