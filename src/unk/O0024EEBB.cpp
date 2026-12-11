@@ -187,6 +187,7 @@
 #include "GameLogic/Module/UnleashSpecialPower.h"
 #include "GameLogic/Module/FXListDie.h"
 #include "GameLogic/Module/FXListDieModuleData.h"
+#include "GameLogic/Module/QueueProductionExitUpdate.h"
 #include "GameLogic/Module/QueueProductionExitUpdateModuleData.h"
 #include "GameLogic/Module/TeleportToCasterSpecialPowerModuleData.h"
 #include "GameLogic/Module/TeleportToCasterSpecialPower.h"
@@ -2738,6 +2739,14 @@ void QueueProductionExitUpdateModuleData::buildFieldParse(MultiIniFieldParse &pa
 }
 
 // FUNCTION: BFME2 0x0025424F size=49 name=?friend_newModuleData@QueueProductionExitUpdate@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *QueueProductionExitUpdate::friend_newModuleData(INI *ini)
+{
+	QueueProductionExitUpdateModuleData *data = new QueueProductionExitUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, QueueProductionExitUpdateModuleData::buildFieldParse);
+	return data;
+}
+
 static const FieldParse s_radarUpdateModuleDataFieldParse[] =
 {
 	{ "RadarExtendTime", INI::parseDurationReal, 0, 0x8 },
