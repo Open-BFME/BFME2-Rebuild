@@ -80,6 +80,7 @@ protected:
 	virtual ~TransportContain();
 	virtual const char *GetSnapshotName() const;						// 0x00467F26
 	virtual void xfer(Xfer *xfer);										// 0x00466DBC
+	virtual void loadPostProcess();	// table slot 1 (the 5-byte jump to OpenContain's that GarrisonContain's identical override folds into)
 
 public:
 	Int m_unk0x100;														// 0x100 xferInt

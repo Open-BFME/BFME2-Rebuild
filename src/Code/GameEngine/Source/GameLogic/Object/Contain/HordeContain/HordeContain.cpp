@@ -321,11 +321,11 @@ Xfer &xferIDUnsignedEntry(Xfer *xfer, _STL::pair<ObjectID, UnsignedInt> *entry)
 // FUNCTION: BFME2 0x004691B7 size=221 name=?parseMeleeBehavior@HordeContainModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00469294 size=38 name=?rva00469294@Rva00469294@@QAEPAXH@Z evidence=?:placeholder tier=A
-HordeRankInfo *HordeContainModuleData::rva00469294(Int rank) const
+HordeContainRankInfo *HordeContainModuleData::rva00469294(Int rank) const
 {
-	for (_STL::vector<HordeRankInfo *>::const_iterator it = RankInfos.begin(); it != RankInfos.end(); ++it)
+	for (_STL::vector<HordeContainRankInfo *>::const_iterator it = RankInfos.begin(); it != RankInfos.end(); ++it)
 	{
-		HordeRankInfo *info = *it;
+		HordeContainRankInfo *info = *it;
 		if (rank == info->m_rank)
 			return info;
 	}
@@ -471,6 +471,15 @@ UnsignedInt HordeContain::rva004697CD()
 }
 
 // FUNCTION: BFME2 0x004697E1 size=59 name=?rva004697E1@Rva004697E1Contain@@QAEXXZ evidence=?:placeholder tier=A
+// After a load: rebuilds the formation slots, lets the base finish, and changes to the alternate formation when the
+// saved flag disagrees with ThisFormationIsTheMainFormation.
+void HordeContain::loadPostProcess()
+{
+	rva00474519(0);
+	TransportContain::loadPostProcess();
+	if (m_unk0x2C5 != !getHordeContainModuleData()->ThisFormationIsTheMainFormation)
+		rva004696E5();
+}
 
 // FUNCTION: BFME2 0x0046981C size=53 name=?rva0046981C@HordeContain@@UAEXXZ evidence=?:placeholder tier=A
 void HordeContain::rva0046981C()
@@ -656,6 +665,45 @@ void HordeContain::endMove()
 }
 
 // FUNCTION: BFME2 0x0046A10D size=410 name=?rva0046A10D@HordeContain@@QAEXXZ evidence=?:placeholder tier=A
+void HordeContain::rva0046A10D()
+{
+	Object *obj = getObject();
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai->rva00262D8F())
+	{
+		m_unk0x290 = TheGameLogic->getFrame();
+		return;
+	}
+	if (!m_unk0x294)
+		return;
+	if (m_unk0x290 + BfmeLogicFramesPerSecond * 3 >= TheGameLogic->getFrame())
+		return;
+	m_unk0x294 = false;
+	m_unk0x121 = true;
+	if (ai->isMoving())
+		return;
+	m_unk0x120 = true;
+	Coord3D destination = *obj->getPosition();
+	ContainmentListView riders = getContainList();
+	for (ContainedItemsList::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+		(*it)->rva0028AD32();
+	TheAI->pathfinder()->AdjustDestination(obj, ai->getLocomotorSet(), &destination, NULL);
+	{
+		Coord3D delta(*obj->getPosition());
+		delta.x -= destination.x;
+		delta.y -= destination.y;
+		delta.z -= destination.z;
+		if (delta.length() > 10.0f && delta.length() < 150.0f)
+			obj->setPosition(&destination);
+	}
+	for (ContainedItemsList::const_iterator it2 = riders.objects().begin(); it2 != riders.objects().end(); ++it2)
+	{
+		Object *rider = *it2;
+		Real angle = 0.0f;
+		Coord3D position = getUnitsIntendedPosition(rider, &angle);
+		rider->rva0028ACEE((Int)&position, obj->rva0028B511());
+	}
+}
 
 // FUNCTION: BFME2 0x0046A2A7 size=69 name=?rva0046A2A7@HordeContain@@UAE_NXZ evidence=?:placeholder tier=A
 Bool HordeContain::rva0046A2A7()
@@ -980,7 +1028,7 @@ const ThingTemplate *HordeContain::pickRandomRankTemplate()
 	_STL::list<Int>::iterator it = m_unk0x194.begin();
 	for (Int i = 0; i < skip; ++i)
 		++it;
-	const HordeRankInfo *info = getHordeContainModuleData()->rva00469294(m_formationSlots[*it].m_rank);
+	const HordeContainRankInfo *info = getHordeContainModuleData()->rva00469294(m_formationSlots[*it].m_rank);
 	if (info)
 		return TheThingFactory->findTemplate(info->m_unitType);
 	return NULL;
@@ -1101,8 +1149,32 @@ Bool HordeContain::rva0046B9DC(const UpgradeTemplate *upgrade)
 }
 
 // FUNCTION: BFME2 0x0046BA56 size=119 name=?rva0046BA56@HordeContain@@UAEXPAVObject@@H@Z evidence=?:placeholder tier=A
+void HordeContain::containSlot66(Object *obj, Bool wasSelected)
+{
+	ContainmentListView riders = getContainList();
+	for (ContainedItemsList::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+		(*it)->defect(obj, false);
+	for (_STL::set<Int>::const_iterator it2 = m_memberIDs.begin(); it2 != m_memberIDs.end(); ++it2)
+	{
+		Object *member = TheGameLogic->findObjectByID((ObjectID)*it2);
+		if (member)
+			member->defect(obj, false);
+	}
+}
 
 // FUNCTION: BFME2 0x0046BACD size=107 name=?rva0046BACD@HordeContain@@QAEXXZ evidence=?:placeholder tier=A
+void HordeContain::containSlot67()
+{
+	ContainmentListView riders = getContainList();
+	for (ContainedItemsList::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+		(*it)->rva0029A12B();
+	for (_STL::set<Int>::const_iterator it2 = m_memberIDs.begin(); it2 != m_memberIDs.end(); ++it2)
+	{
+		Object *member = TheGameLogic->findObjectByID((ObjectID)*it2);
+		if (member)
+			member->rva0029A12B();
+	}
+}
 
 // FUNCTION: BFME2 0x0046BB38 size=55 name=?rva0046BB38@HordeContain@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=A
 Bool HordeContain::hasSpotForUnit(const Object *unit)
@@ -2038,13 +2110,13 @@ void HordeContain::setMemberSlotIndex(Int memberID, Int slotIndex)
 // FUNCTION: BFME2 0x00470D09 size=184 name=?assignSpotToUnit@HordeContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
 void HordeContain::assignSpotToUnit(Object *unit)
 {
-	if (!m_gap0x198[0])
+	if (!m_unk0x198)
 		rva00474519(1);
 	for (_STL::list<Int>::iterator it = m_unk0x194.begin(); it != m_unk0x194.end(); ++it)
 	{
 		Int slot = *it;
 		Int rank = m_formationSlots[slot].m_rank;
-		HordeRankInfo *info = static_cast<const HordeContainModuleData *>(m_moduleData)->rva00469294(rank);
+		HordeContainRankInfo *info = static_cast<const HordeContainModuleData *>(m_moduleData)->rva00469294(rank);
 		if (!info)
 			continue;
 		const ThingTemplate *wanted = TheThingFactory->findTemplate(info->m_unitType);
@@ -2120,7 +2192,7 @@ void HordeContain::rva00472329(const Coord3D *pos, Int)
 Bool HordeContain::rankUnitTypeMatches(Object *unit, const AsciiString &unitType)
 {
 	Int memberID = unit->getID();
-	const HordeRankInfo *info = getHordeContainModuleData()->rva00469294(m_formationSlots[m_slotIndexByMemberID[memberID]].m_rank);
+	const HordeContainRankInfo *info = getHordeContainModuleData()->rva00469294(m_formationSlots[m_slotIndexByMemberID[memberID]].m_rank);
 	if (info && info->m_unitType.compare(unitType) == 0)
 		return true;
 	return false;
