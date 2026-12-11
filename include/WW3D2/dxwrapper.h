@@ -447,6 +447,7 @@ protected:
 	friend void bfmeStepTDB(void);
 	friend class WW3D;
 	friend class W3DGlowOutlineMaterialPassClass;
+	friend class BfmeB1137;
 	friend class Render2DClass;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
 
