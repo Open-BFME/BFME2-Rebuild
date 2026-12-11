@@ -243,7 +243,10 @@ public:
 	DrawableID m_parentDrawableID;			// 0xA4: vslot20 clears it with the bone name below
 	UnsignedByte m_unk0xA8[0xB4 - 0xA8];
 	AsciiString m_parentBoneName;			// 0xB4
-	UnsignedByte m_unk0xB8[0x110 - 0xB8];
+	UnsignedByte m_unk0xB8[0xBC - 0xB8];
+	Int m_curLOD;							// 0xBC: the LOD level slot62 last gave the render object
+	Int m_requestedLOD;						// 0xC0: the LOD level slot62 last asked the drawable to change to
+	UnsignedByte m_unk0xC4[0x110 - 0xC4];
 	AnimSlot m_animSlots[MAX_ANIMATION_SLOTS];	// 0x110
 	UnsignedByte m_unk0x164[0x214 - 0x164];
 	Int m_selectable;						// 0x214: what setSelectable stored
@@ -277,6 +280,7 @@ typedef char W3DScriptedModelDraw_off_m_hidden[(offsetof(W3DScriptedModelDraw, m
 typedef char W3DScriptedModelDraw_off_m_trackRenderObject[(offsetof(W3DScriptedModelDraw, m_trackRenderObject) == 0x60) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_unk0x28E[(offsetof(W3DScriptedModelDraw, m_unk0x28E) == 0x28E) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_animationMode[(offsetof(W3DScriptedModelDraw, m_animationMode) == 0x84) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_curLOD[(offsetof(W3DScriptedModelDraw, m_curLOD) == 0xBC) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_animSlots[(offsetof(W3DScriptedModelDraw, m_animSlots) == 0x110) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_blendMatrix[(offsetof(W3DScriptedModelDraw, m_blendMatrix) == 0x290) ? 1 : -1];
 

@@ -46,6 +46,13 @@ Bool Rva000B2CBDGet();
 #include "GameClient/AnimConditionInfo.h"
 #include "GameClient/ScriptedModelRecords.h"
 #include "GameClient/W3DTerrainTracks.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "Common/ThingTemplate.h"
+#include "Common/PlayerList.h"
+#include "Common/Player.h"
+#include "Common/KindOf.h"
+#include "GameClient/View.h"
+#include "Common/GameLOD.h"
 
 #define PI 3.14159265359f
 #define TWO_PI 6.28318530718f
@@ -75,8 +82,42 @@ Real millisecondsToSeconds(Real milliseconds)
 }
 // FUNCTION: BFME2 0x000B2B87 size=14 name=?Rva000B2B87FloatMin@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x000B2B95 size=14 name=?Rva000B2B95FloatMax@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+// The drawable status bit that forces a drawable's model to its lowest detail.
+static const UnsignedInt DRAWABLE_STATUS_LOWEST_MODEL_DETAIL = 0x20;
+
 // FUNCTION: BFME2 0x000B2BA3 size=66 name=?Rva000B2BA3Get@@YAHPBURva000B2BE5Src@@PA_N@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+// The render LOD level for the game's model detail (0 lowest to 2 highest, 3 leaves it to each model's distance):
+// 2 at the lowest detail, 1 at the middle one and 0 otherwise. A drawable whose status forces the lowest detail
+// gets it unless the detail is left to distance, and forced (when given) is set then.
+Int getModelLODLevel(const Drawable *draw, Bool *forced)
+{
+	Int detail = TheGameLODManager->m_modelDetailLevel;
+	if (detail != 3 && draw && (draw->m_status & DRAWABLE_STATUS_LOWEST_MODEL_DETAIL))
+	{
+		if (forced)
+			*forced = true;
+		detail = 0;
+	}
+	switch (detail)
+	{
+		case 0:
+			return 2;
+		case 1:
+			return 1;
+		case 2:
+		case 3:
+			return 0;
+	}
+	return 0;
+}
 // FUNCTION: BFME2 0x000B2BE5 size=26 name=?Rva000B2BE5Get@@YAHPBURva000B2BE5Src@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+// A level for the drawable: the lowest detail when its status forces that, else the level given.
+Int getDrawableLODLevel(const Drawable *draw, Int level)
+{
+	if (draw && (draw->m_status & DRAWABLE_STATUS_LOWEST_MODEL_DETAIL))
+		return 2;
+	return level;
+}
 // FUNCTION: BFME2 0x000B2BFF size=190 name=?Rva000B2BFFClamp@@YAXPAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 void Rva000B2BFFClamp(Real *angle, Real target)
 {
@@ -463,6 +504,58 @@ void W3DScriptedModelDraw::rva000B3CCF(Int to, Int from)
 }
 
 // FUNCTION: BFME2 0x000B3D39 size=329 name=?rva000B3D39@W3DModelDraw@@UAEXXZ evidence=?:placeholder tier=A
+void W3DScriptedModelDraw::slot62()
+{
+	if (rva000B3A68())
+		return;
+
+	Drawable *draw = getDrawable();
+	if (!draw || !m_renderObject)
+		return;
+
+	const W3DModelDrawModuleData *data = static_cast<const W3DModelDrawModuleData *>(m_moduleData);
+	Int lodCount = m_renderObject->Get_LOD_Count();
+	if (data->m_staticModelLODMode)
+	{
+		Int level = getModelLODLevel(getDrawable(), NULL);
+		if (level != m_requestedLOD)
+		{
+			m_requestedLOD = level;
+			draw->rva00274176(true);
+		}
+		return;
+	}
+
+	if (lodCount != 3 && !data->m_switchModelLODMode)
+		return;
+
+	Coord3D delta = *TheTacticalView->slot71();
+	const Coord3D *pos = draw->getPosition();
+	delta.x -= pos->x;
+	delta.y -= pos->y;
+	delta.z -= pos->z;
+	Real dist = delta.GetLengthEstimate();
+
+	Int level;
+	if (dist < data->m_highDetailLODThreshold)
+		level = 0;
+	else if (dist > data->m_lowDetailLODThreshold)
+		level = 2;
+	else
+		level = 1;
+
+	if (lodCount == 3)
+	{
+		m_renderObject->Set_LOD_Level(level);
+		m_curLOD = level;
+		m_requestedLOD = level;
+	}
+	else if (level != m_curLOD)
+	{
+		m_requestedLOD = level;
+		draw->rva00274176(false);
+	}
+}
 
 // FUNCTION: BFME2 0x000B3E82 size=20 name=?rva000B3E82@Rva000B3E82@@QAEXE@Z evidence=?:placeholder tier=A
 void W3DScriptedModelDraw::rva000B3E82(UnsignedByte flag)
@@ -784,13 +877,119 @@ Bool W3DScriptedModelDraw::vslot55()
 	return !m_unk0x260.isEmpty();
 }
 
+// The render object collision type bits the picking code tests (Zero Hour's PICK_TYPE_ values where it has them;
+// the BFME 2 additions are named by what sets them below).
+static const Int PICK_TYPE_SELECTABLE = 0x04;
+static const Int PICK_TYPE_SHRUBBERY = 0x08;
+static const Int PICK_TYPE_ENEMY = 0x10;
+static const Int PICK_TYPE_FORCEATTACKABLE = 0x20;
+static const Int PICK_TYPE_SCRIPT_TARGETABLE = 0x40;
+static const Int PICK_TYPE_HERO = 0x80;
+static const Int PICK_TYPE_LOCALLY_CONTROLLED = 0x100;
+static const Int PICK_TYPE_ROCK = 0x200;
+
+// Zero Hour's OBJECT_STATUS_SCRIPT_TARGETABLE bit of the object's script status.
+static const UnsignedByte SCRIPT_STATUS_TARGETABLE = 0x10;
+
+// The object's team (Object::getTeam's body; its out-of-line copy is another unit's).
+static inline Team *teamOf(Object *obj)
+{
+	return obj->m_team;
+}
+
+// Zero Hour's MODELCONDITION_RUBBLE.
+static const UnsignedInt MODELCONDITION_RUBBLE = 5;
+
 // FUNCTION: BFME2 0x000B5FE6 size=453 name=?rva000B5FE6@W3DScriptedModelDraw@@QAEXXZ evidence=?:placeholder tier=A
+void W3DScriptedModelDraw::rva000B5FE6()
+{
+	Drawable *draw = getDrawable();
+	const ThingTemplate *tmplate = draw->getTemplate();
+	if (!tmplate)
+		return;
+
+	if (m_selectable == -1)
+	{
+		if (tmplate->isKindOf(KINDOF_SELECTABLE) || tmplate->isKindOf(KINDOF_WALK_ON_TOP_OF_WALL))
+			m_renderObject->Set_Collision_Type(PICK_TYPE_SELECTABLE, true);
+	}
+	else if (m_selectable == 1)
+		m_renderObject->Set_Collision_Type(PICK_TYPE_SELECTABLE, true);
+
+	if (tmplate->isKindOf(KINDOF_SHRUBBERY))
+		m_renderObject->Set_Collision_Type(PICK_TYPE_SHRUBBERY, true);
+	else if (tmplate->isKindOf(KINDOF_ROCK) || tmplate->isKindOf(KINDOF_ROCK_VENDOR))
+		m_renderObject->Set_Collision_Type(PICK_TYPE_ROCK, true);
+
+	Object *obj = draw->getObject();
+	if (m_renderObject->Get_Collision_Type() & PICK_TYPE_SELECTABLE)
+	{
+		Int type = PICK_TYPE_SELECTABLE;
+		if (tmplate->isKindOf(KINDOF_HERO) || tmplate->isKindOf(KINDOF_MONSTER) || tmplate->isKindOf(KINDOF_DEPLOYED_MINE))
+			type = PICK_TYPE_SELECTABLE | PICK_TYPE_HERO;
+		if (obj)
+		{
+			Relationship relationship = ThePlayerList->getLocalPlayer()->getRelationship(teamOf(obj));
+			if (obj->isLocallyControlled())
+				type |= PICK_TYPE_LOCALLY_CONTROLLED;
+			else if (relationship == ENEMIES && !obj->getTemplate()->isKindOf(KINDOF_WALK_ON_TOP_OF_WALL))
+				type |= PICK_TYPE_ENEMY;
+		}
+		m_renderObject->Set_Collision_Type(type, true);
+	}
+
+	if (tmplate->isKindOf(KINDOF_FORCEATTACKABLE))
+		m_renderObject->Set_Collision_Type(PICK_TYPE_FORCEATTACKABLE, true);
+	if (tmplate->isKindOf(KINDOF_CLICK_THROUGH))
+		m_renderObject->Set_Collision_Type(0, true);
+
+	if (obj)
+	{
+		if (obj->m_scriptStatus & SCRIPT_STATUS_TARGETABLE)
+			m_renderObject->Set_Collision_Type(PICK_TYPE_SCRIPT_TARGETABLE, true);
+
+		// For non bridge objects, the dead are not picked (Zero Hour's rule), unless the template keeps them selectable.
+		if (!obj->getTemplate()->isKindOf(KINDOF_BRIDGE) && !obj->getTemplate()->isKindOf(KINDOF_BRIDGE_TOWER) && !obj->getTemplate()->m_keepSelectableWhenDead)
+		{
+			if (obj->getTemplate()->isKindOf(KINDOF_STRUCTURE) && draw->m_conditionFlags.test(MODELCONDITION_RUBBLE))
+				m_renderObject->Set_Collision_Type(0, true);
+			else if (obj->isEffectivelyDead())
+				m_renderObject->Set_Collision_Type(0, true);
+		}
+	}
+
+	if (static_cast<const W3DModelDrawModuleData *>(m_moduleData)->m_useFiringArcRotation)
+		m_renderObject->Set_Collision_Type(0, true);
+}
 
 // FUNCTION: BFME2 0x000B61AB size=168 name=?rva000B61AB@W3DScriptedModelDraw@@UAEMXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B6253 size=129 name=?rva000B6253@Rva000B6253@@QAEPAV1@HIIIII@Z evidence=?:placeholder tier=A
+ModelConditionFlags::ModelConditionFlags(InitType, UnsignedInt a, UnsignedInt b, UnsignedInt c, UnsignedInt d, UnsignedInt e)
+{
+	clear();
+	set(a);
+	set(b);
+	set(c);
+	set(d);
+	set(e);
+}
 
 // FUNCTION: BFME2 0x000B62D4 size=157 name=?parseModelConditionFlags@@YAXPAVINI@@PAVWeaponTemplateSetHead@@1@Z evidence=N:ledger tier=A
+// Reads condition names to the end of the line into a mask and the values the masked conditions must have:
+// a NOT_ prefix asks for the condition to be clear.
+void parseModelConditionFlags(INI *ini, ModelConditionFlags *mask, ModelConditionFlags *values)
+{
+	mask->clear();
+	values->clear();
+	for (const char *token = ini->getNextTokenOrNull(); token != NULL; token = ini->getNextTokenOrNull())
+	{
+		Bool isNot = _strnicmp(token, "NOT_", 4) == 0;
+		Int bit = ini->scanIndexList(token + (isNot ? 4 : 0), BitFlags<591>::s_bitNameList);
+		mask->set(bit);
+		values->set(bit, !isNot);
+	}
+}
 
 // FUNCTION: BFME2 0x000B6371 size=7 name=?get@Rva000B6371SubDwordField@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -1153,7 +1352,58 @@ const Image *W3DScriptedModelDraw::getButtonImage()
 	return m_buttonImage;
 }
 
+// Zero Hour's Shadow::enableShadowInvisible and enableShadowRender.
+static inline void enableShadowInvisible(Shadow *shadow, Bool isEnabled)
+{
+	shadow->m_invisible = isEnabled;
+}
+
+static inline void enableShadowRender(Shadow *shadow, Bool isEnabled)
+{
+	shadow->m_enabled = isEnabled;
+}
+
+// The terrain decal types are not recovered by name: TerrainDecalTextureName holds one texture for each of the
+// seven types, and Drawable's constructor defaults to the value after them, which means no decal.
+static const Int TERRAIN_DECAL_NONE = 7;
+static const Int TERRAIN_DECAL_MAX = 7;
+
+// Zero Hour's shadow type of a terrain decal.
+static const Int SHADOW_ALPHA_DECAL = 0x20;
+
+// The decal texture of each terrain decal type (Zero Hour's table).
+extern const char *TerrainDecalTextureName[];
+
 // FUNCTION: BFME2 0x000B9CE8 size=241 name=?setTerrainDecal@W3DModelDraw@@UAEXW4TerrainDecalType@@@Z evidence=N:ledger tier=A
+void W3DScriptedModelDraw::setTerrainDecal(TerrainDecalType type)
+{
+	if (m_terrainDecal)
+		m_terrainDecal->release();
+
+	m_terrainDecal = NULL;
+
+	if (type == TERRAIN_DECAL_NONE || type >= TERRAIN_DECAL_MAX)
+		return;
+
+	const ThingTemplate *tmplate = getDrawable()->getTemplate();
+
+	Shadow::ShadowTypeInfo decalInfo;
+	decalInfo.m_allowUpdates = FALSE;
+	decalInfo.m_allowWorldAlign = TRUE;
+	decalInfo.m_type = SHADOW_ALPHA_DECAL;
+	decalInfo.m_texture.set(TerrainDecalTextureName[type]);
+	decalInfo.m_sizeX = tmplate->m_shadowSizeX;
+	decalInfo.m_sizeY = tmplate->m_shadowSizeY;
+	decalInfo.m_offsetX = tmplate->m_shadowOffsetX;
+	decalInfo.m_offsetY = tmplate->m_shadowOffsetY;
+	if (TheProjectedShadowManager)
+		m_terrainDecal = TheProjectedShadowManager->addObjectDecal(m_renderObject, &decalInfo, false, false);
+	if (m_terrainDecal)
+	{
+		enableShadowInvisible(m_terrainDecal, m_fullyObscuredByShroud);
+		enableShadowRender(m_terrainDecal, m_shadowEnabled && !m_unk0x4B);
+	}
+}
 
 // FUNCTION: BFME2 0x000B9DD9 size=233 name=?rva000B9DD9@Rva000B9DD9@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -1264,6 +1514,12 @@ void ModelSMConditionInfo::validateTurretInfo(const ModelConditionInfo *bones)
 // FUNCTION: BFME2 0x000BC495 size=98 name=??BAsciiStringPlusString@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000BC4F7 size=98 name=??BAsciiStringPlusText@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=A
+AsciiStringPlusText::operator AsciiString()
+{
+	AsciiString result;
+	write(result.getBufferForRead(length()));
+	return result;
+}
 
 // FUNCTION: BFME2 0x000BC834 size=37 name=?write@Rva000BC834@@QAEHPAD@Z evidence=?:placeholder tier=A
 
