@@ -1,14 +1,11 @@
-# measured_utc=2026-12-11T08:23:01Z revision=2e33550c98ce4a21f92a1776ca4d11514e4dfa0b left_out_duplicates=10
+# measured_utc=2026-12-11T15:12:19Z revision=2e752ef4fdacee1c274fa940af614f10c8e2329e left_out_duplicates=6
 header	classes_defined
 include/Draft/AABTreeLinkClass.h	AABTreeLinkClass
 include/Draft/AIAttackApproachTargetState00C12678.h	AIAttackApproachTargetState00C12678
 include/Draft/AIBase.h	AIBase
 include/Draft/AIBaseBuilder.h	AIBaseBuilder
-include/Draft/AINavyUnitBattleShip.h	AINavyUnitBattleShip
 include/Draft/AISpellBookTreeKiller.h	AISpellBookTreeKiller
 include/Draft/AITargetHeuristicBaseDefense.h	AITargetHeuristicBaseDefense
-include/Draft/AIUpgradeScienceBuilder.h	AIUpgradeScienceBuilder
-include/Draft/ATL/CImage.h	CImage
 include/Draft/AnimationSoundClientBehaviorData.h	AnimationSoundClientBehaviorData
 include/Draft/ArmySummaryDescriptionVisitor.h	ArmySummaryDescriptionVisitor
 include/Draft/AudioLOD.h	AudioLOD
@@ -63,10 +60,8 @@ include/Draft/FXParticleSystem/HemisphericalEmissionVelocityModuleTemplate.h	Hem
 include/Draft/FXParticleSystem/LifeEventModuleTemplate.h	LifeEventModuleTemplate
 include/Draft/FXParticleSystem/LightningDrawModule.h	LightningDrawModule
 include/Draft/FXParticleSystem/LightningEmissionModule.h	LightningEmissionModule
-include/Draft/FXParticleSystem/OrthoEmissionVelocityModule.h	OrthoEmissionVelocityModule
 include/Draft/FXParticleSystem/PointEmissionVolumeModule.h	PointEmissionVolumeModule
 include/Draft/FXParticleSystem/RenderObjectDrawModuleTemplate.h	RenderObjectDrawModuleTemplate
-include/Draft/FXParticleSystem/RenderObjectUpdateModuleTemplate.h	RenderObjectUpdateModuleTemplate
 include/Draft/FXParticleSystem/Rva003AA228.h	Rva003AA228
 include/Draft/FXParticleSystem/Rva003AC297Module.h	Rva003AC297Module
 include/Draft/FXParticleSystem/Rva005FEA50Base.h	Rva005FEA50Base
@@ -109,7 +104,6 @@ include/Draft/LibraryMapsParser.h	LibraryMapsParser
 include/Draft/Listener00576C4B.h	Listener00576C4B
 include/Draft/LivingWorldAITemplate.h	LivingWorldAITemplate
 include/Draft/LivingWorldAutoResolveEventObserver.h	LivingWorldAutoResolveEventObserver
-include/Draft/LivingWorldAutoResolveUnit.h	LivingWorldAutoResolveUnit
 include/Draft/LivingWorldBuildPlotIcon.h	LivingWorldBuildPlotIcon
 include/Draft/LivingWorldBuildPlotIconSubObject.h	LivingWorldBuildPlotIconSubObject
 include/Draft/LivingWorldMapInfo.h	LivingWorldMapInfo
@@ -137,7 +131,6 @@ include/Draft/Made002CCBCA.h	Made002CCBCA
 include/Draft/Made002CCC2D.h	Made002CCC2D
 include/Draft/Made002CCC90.h	Made002CCC90
 include/Draft/Made002CCCF3.h	Made002CCCF3
-include/Draft/MappedImageCache.h	MappedImageCache
 include/Draft/Mem04.h	Mem04
 include/Draft/MeshNameMatches.h	MeshNameMatches
 include/Draft/MetaEventTranslator.h	MetaEventTranslator
@@ -150,8 +143,6 @@ include/Draft/MultiplayerColor.h	MultiplayerColor
 include/Draft/Open2Store880FC0.h	Open2Store880FC0
 include/Draft/Open2Store8F75D0.h	Open2Store8F75D0
 include/Draft/PalantirBase0.h	PalantirBase0
-include/Draft/PillageModule.h	PillageModule
-include/Draft/PlayerAITypeSet.h	PlayerAITypeSet
 include/Draft/PlayingAudio.h	PlayingAudio
 include/Draft/PolyRemover.h	PolyRemover
 include/Draft/RadiusDecalUpdateModuleData.h	RadiusDecalUpdateModuleData
@@ -671,7 +662,6 @@ include/Draft/Rva004134AE.h	Rva004134AE
 include/Draft/Rva004147CF.h	Rva004147CF
 include/Draft/Rva0041497D.h	Rva0041497D
 include/Draft/Rva00419BCD_IO.h	Rva00419BCD_IO
-include/Draft/Rva00419BFA_Cmd.h	Rva00419BFA_Cmd
 include/Draft/Rva00419CFB.h	Rva00419CFB
 include/Draft/Rva0041A644.h	Rva0041A644
 include/Draft/Rva0041E4A3.h	Rva0041E4A3
@@ -745,7 +735,6 @@ include/Draft/Rva004A6BCA.h	Rva004A6BCA
 include/Draft/Rva004A6C13.h	Rva004A6C13
 include/Draft/Rva004A992A.h	Rva004A992A
 include/Draft/Rva004ABE53Dtor.h	Rva004ABE53Dtor
-include/Draft/Rva004ACDACFilter.h	Rva004ACDACFilter
 include/Draft/Rva004AD9B0.h	Rva004AD9B0
 include/Draft/Rva004B0164.h	Rva004B0164
 include/Draft/Rva004B236E.h	Rva004B236E
@@ -911,7 +900,6 @@ include/Draft/Rva00572C6E.h	Rva00572C6E
 include/Draft/Rva00572DE8.h	Rva00572DE8
 include/Draft/Rva00572ED8.h	Rva00572ED8
 include/Draft/Rva005734EB.h	Rva005734EB
-include/Draft/Rva00573B23.h	Rva00573B23
 include/Draft/Rva00573F03.h	Rva00573F03
 include/Draft/Rva00574338.h	Rva00574338
 include/Draft/Rva00574479.h	Rva00574479
@@ -1392,7 +1380,6 @@ include/Draft/StrategicVeterancy/Data/AutoResolve.h	AutoResolve
 include/Draft/SubsystemSlotBase.h	SubsystemSlotBase
 include/Draft/T1Base_005F3750.h	T1Base_005F3750
 include/Draft/TurretAIUpdateModuleData.h	TurretAIUpdateModuleData
-include/Draft/UpgradeSoundSelectorClientBehavior.h	UpgradeSoundSelectorClientBehavior
 include/Draft/UpgradeSoundSelectorClientBehaviorData.h	UpgradeSoundSelectorClientBehaviorData
 include/Draft/W3DGameLogic.h	W3DGameLogic
 include/Draft/W3DModuleFactory.h	W3DModuleFactory

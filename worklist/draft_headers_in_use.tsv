@@ -1,6 +1,5 @@
-# measured_utc=2026-12-11T08:23:01Z revision=2e33550c98ce4a21f92a1776ca4d11514e4dfa0b
+# measured_utc=2026-12-11T15:12:19Z revision=2e752ef4fdacee1c274fa940af614f10c8e2329e
 header	direct_including_files
-include/Draft/FXParticleSystem/EmissionVolumeInfo.h	6
 include/Draft/FXParticleSystem/DefaultAlphaModuleInfo.h	3
 include/Draft/FXParticleSystem/DefaultColorModuleInfo.h	3
 include/Draft/FXParticleSystem/DefaultUpdateModuleInfo.h	3
@@ -14,13 +13,13 @@ include/Draft/LivingWorldSound.h	2
 include/Draft/Rva0056616B.h	2
 include/Draft/AIDozerAssignment.h	1
 include/Draft/AIEconomyStats.h	1
+include/Draft/AINavyUnitBattleShip.h	1
 include/Draft/AnimationSoundClientBehavior.h	1
 include/Draft/AttackObjectGroupOrder.h	1
 include/Draft/ExperienceTrackerAutoResolve.h	1
 include/Draft/FXParticleSystem/BoxEmissionVolumeInfo.h	1
 include/Draft/FXParticleSystem/ButterflyDrawModuleInfo.h	1
 include/Draft/FXParticleSystem/DefaultDrawModuleInfo.h	1
-include/Draft/FXParticleSystem/DefaultPhysicsModuleInfo.h	1
 include/Draft/FXParticleSystem/LightningEmissionInfo.h	1
 include/Draft/FXParticleSystem/LightningEmissionModuleTemplate.h	1
 include/Draft/FXParticleSystem/QuadDrawModuleInfo.h	1
@@ -33,8 +32,8 @@ include/Draft/GarrisonObjectGroupOrder.h	1
 include/Draft/GateProxyBehavior.h	1
 include/Draft/Impl00211E75.h	1
 include/Draft/LWPlayerDef.h	1
+include/Draft/LivingWorldAutoResolveUnit.h	1
 include/Draft/LivingWorldScoreKeeper/PerTurnStats.h	1
-include/Draft/MemoryReadFile.h	1
 include/Draft/MemoryWriteFile.h	1
 include/Draft/ModelConditionSoundSelectorClientBehavior.h	1
 include/Draft/PartitionFilterLiveMapEnemies.h	1
@@ -49,4 +48,3 @@ include/Draft/SynchronizeGroupOrder.h	1
 include/Draft/W3DAptComponentColorPicker.h	1
 include/Draft/W3DFloorDrawModuleData.h	1
 include/Draft/W3DShrubBuffer.h	1
-include/Draft/W3DVolumetricShadow.h	1
