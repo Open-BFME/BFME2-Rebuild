@@ -5,7 +5,6 @@
 #ifndef BFME2_AIGAMETEAM_H
 #define BFME2_AIGAMETEAM_H
 
-#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 
 class Player;
@@ -31,7 +30,6 @@ class AIEconomyBuilder
 public:
 	static void DoXferFarmLibrary(Xfer *xfer);
 	Bool needMoreFarms(Int *priority);	// stores the priority to request the next farm with
-	AsciiString getFarmTemplateName();
 
 	unsigned char m_unk0x00[0x14];
 	Player *m_player;	// +0x14

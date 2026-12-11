@@ -12,6 +12,7 @@
 #include "GameLogic/SkirmishAI/AIBuildable.h"
 #include "GameLogic/SkirmishAI/AIBuilder.h"
 #include "GameLogic/SkirmishAI/AIGameTeam.h"
+#include "GameLogic/SkirmishAI/AIWall.h"
 #include "GameLogic/SkirmishAI/AIWallHelpers.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/GameLogic.h"
@@ -54,11 +55,6 @@ Bool AIEconomyBuilder::needMoreFarms(Int *priority)
 // FUNCTION: BFME2 0x004EA149 size=45 name=?rva004EA149@Rva004EA149@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EA176 size=47 name=?getFarmTemplateName@AIEconomyBuilder@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:K
-AsciiString AIEconomyBuilder::getFarmTemplateName()
-{
-	SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
-	return static_cast<Rva002A8B59Data *>(ai->m_armyDefinition)->m_farmTemplateName;
-}
 
 // FUNCTION: BFME2 0x004EA1A5 size=191 name=?rva004EA1A5@Rva004EA1A5@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -127,6 +123,61 @@ void Rva004EAC8C::rva004EAC8C(Real value)
 // FUNCTION: BFME2 0x004EB092 size=568 name=?DoXfer@AIWall@@QAEXPAVXfer@@_N@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EB405 size=279 name=?updateState@AIWall@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+// Advances one side of the wall: once the gate piece is under way, each finished piece hands its object to the next
+// piece outwards and registers that piece with the builder, until the side runs off the end of the wall.
+void AIWall::updateState(Bool left)
+{
+	Int &state = left ? m_leftState : m_rightState;
+	Int &index = left ? m_leftIndex : m_rightIndex;
+	switch (state)
+	{
+		case 1:
+			if (m_selected->getState() == 1)
+				state = 2;
+			else if (m_selected->getState() == 3)
+				state = 4;
+			break;
+		case 2:
+		{
+			Rva004EBE74Item *piece = index < 0 ? m_selected : m_positions[index];
+			Int pieceState = piece->getState();
+			if (pieceState == 3)
+			{
+				state = 4;
+				break;
+			}
+			if (pieceState == 0)
+				break;
+			Object *built = TheGameLogic->findObjectByID(piece->getBuiltObjectID());
+			if (built != NULL)
+			{
+				if (built->getConstructionPercent() != -1.0f)
+					break;
+				piece->vslot7(2);
+				if (left)
+					--index;
+				else
+					++index;
+				if (index >= 0 && (UnsignedInt)index < m_positions.size())
+				{
+					Rva004EBE74Item *next = m_positions[index];
+					next->m_startNode = built->getID();
+					next->registerWithBuilder(m_owner, false);
+				}
+				else
+				{
+					state = 4;
+				}
+			}
+			else
+			{
+				piece->unRegisterWithBuilder(m_owner);
+				piece->registerWithBuilder(m_owner, false);
+			}
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004EB794 size=56 name=?rva004EB794@Rva004EB794@@QAE_NPBVModuleData@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -166,7 +217,7 @@ void AIBuilder::onUnitCreated(Object *factory, Object *unit, Bool isHorde)
 {
 	if (factory == NULL)
 		return;
-	for (std::list<AIBuildable *>::iterator it = m_activeBuildables.begin(); it != m_activeBuildables.end(); ++it)
+	for (std::list<AIBuildable *>::iterator it = m_activeBuildables.begin(); !(it == m_activeBuildables.end()); ++it)
 	{
 		AIBuildable *buildable = *it;
 		if (!isHorde && unit->getTemplate()->isKindOf0x115())
