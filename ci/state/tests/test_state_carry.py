@@ -64,8 +64,26 @@ class AutoSeedMigrationTest(unittest.TestCase):
         self.assertEqual(pair3[1], state_delta.HYDRATION_240S_MIGRATION[0])
         pair4 = state_delta.HYDRATION_240S_MIGRATION
         self.assertIn(pair4, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair4[1], state_delta.SEED_CONCURRENCY_MIGRATION[0])
+        pair5 = state_delta.SEED_CONCURRENCY_MIGRATION
+        self.assertIn(pair5, state_delta.STATE_FLOW_MIGRATIONS)
         text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_bytes()
-        self.assertEqual(hashlib.sha256(text).hexdigest(), pair4[1])
+        self.assertEqual(hashlib.sha256(text).hexdigest(), pair5[1])
+
+    def test_state_workflow_isolates_seed_and_coalesces_push_only(self):
+        text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_text(encoding="utf-8")
+        concurrency = text.split("\nconcurrency:\n", 1)[1].split("\nenv:\n", 1)[0]
+        self.assertIn("(inputs.seed == true || github.event.inputs.seed == 'true') && 'bfme-protected-main-seed'",
+                      concurrency)
+        self.assertIn(
+            "(inputs.recover_bootstrap == true || github.event.inputs.recover_bootstrap == 'true') "
+            "&& 'bfme-protected-main-recover'",
+            concurrency,
+        )
+        self.assertIn("'bfme-protected-main-state'", concurrency)
+        self.assertIn("cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}", concurrency)
+        self.assertNotIn("!inputs.seed", concurrency)
+        self.assertNotIn("!inputs.seed", text)
 
 
 class ArtifactFirstLookupTest(unittest.TestCase):
