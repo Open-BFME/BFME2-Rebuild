@@ -4,5 +4,153 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "GameClient/UserInputTranslator.h"
+#include "Common/PixelRegion.h"
+
 // FUNCTION: BFME2 0x005CBC95 size=1291 name=?translateGameMessage@UserInputTranslator@@UAE?AW4GameMessageDisposition@@PBVGameMessage@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+GameMessageDisposition UserInputTranslator::translateGameMessage(const GameMessage *message)
+{
+    int disposition;
+    switch (message->getType())
+    {
+    case GameMessage::MSG_RAW_MOUSE_POSITION:
+        disposition = OnMouseMove(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_LEFT_BUTTON_DOWN:
+        disposition = OnRawMouseLeftButtonDown(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_LEFT_DOUBLE_CLICK:
+        disposition = OnRawMouseLeftDoubleClick(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_LEFT_BUTTON_UP:
+        disposition = OnRawMouseLeftButtonUp(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_LEFT_DRAG:
+        disposition = OnRawMouseLeftDrag(
+            ICoord2D(message->getArgument(0)->pixel),
+            ICoord2D(message->getArgument(1)->pixel),
+            message->getArgument(2)->integer);
+        break;
+    case 9:
+        disposition = OnRawMouseMiddleClick(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_MIDDLE_BUTTON_DOWN:
+        disposition = OnRawMouseMiddleButtonDown(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_MIDDLE_DOUBLE_CLICK:
+        disposition = OnRawMouseMiddleDoubleClick(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_MIDDLE_BUTTON_UP:
+        disposition = OnRawMouseMiddleButtonUp(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_MIDDLE_DRAG:
+        disposition = OnRawMouseMiddleDrag(
+            ICoord2D(message->getArgument(0)->pixel),
+            ICoord2D(message->getArgument(1)->pixel),
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_RIGHT_BUTTON_DOWN:
+        disposition = OnRawMouseRightButtonDown(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_RIGHT_DOUBLE_CLICK:
+        disposition = OnRawMouseRightDoubleClick(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_RIGHT_BUTTON_UP:
+        disposition = OnRawMouseRightButtonUp(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_RIGHT_DRAG:
+        disposition = OnRawMouseRightDrag(
+            ICoord2D(message->getArgument(0)->pixel),
+            ICoord2D(message->getArgument(1)->pixel),
+            message->getArgument(2)->integer);
+        break;
+    case 17:
+        disposition = OnRawMouseRightClick(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_RAW_MOUSE_WHEEL:
+        disposition = OnMouseWheel(
+            ICoord2D(message->getArgument(0)->pixel),
+            message->getArgument(1)->integer,
+            message->getArgument(2)->integer);
+        break;
+    case GameMessage::MSG_MOUSE_LEFT_CLICK:
+        disposition = OnMouseLeftClick(
+            message->getArgument(0)->pixelRegion,
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_MOUSE_LEFT_DOUBLE_CLICK:
+        disposition = OnMouseLeftDoubleClick(
+            message->getArgument(0)->pixelRegion,
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_MOUSE_MIDDLE_CLICK:
+        disposition = OnMouseMiddleClick(
+            message->getArgument(0)->pixelRegion,
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_MOUSE_MIDDLE_DOUBLE_CLICK:
+        disposition = OnMouseMiddleDoubleClick(
+            message->getArgument(0)->pixelRegion,
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_MOUSE_RIGHT_CLICK:
+        disposition = OnMouseRightClick(
+            message->getArgument(0)->pixelRegion,
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_MOUSE_RIGHT_DOUBLE_CLICK:
+        disposition = OnMouseRightDoubleClick(
+            message->getArgument(0)->pixelRegion,
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_RAW_KEY_DOWN:
+        disposition = OnKeyDown(
+            message->getArgument(0)->integer,
+            message->getArgument(1)->integer);
+        break;
+    case GameMessage::MSG_RAW_KEY_UP:
+        disposition = OnKeyUp(
+            message->getArgument(0)->integer,
+            message->getArgument(1)->integer);
+        break;
+    default:
+        return KEEP_MESSAGE;
+    }
+    return static_cast<GameMessageDisposition>(disposition);
+}
