@@ -24,6 +24,8 @@
 #include "GameLogic/Module/GateOpenAndCloseBehavior.h"
 #include "GameLogic/Module/FoundationAIUpdate.h"
 #include "GameLogic/Module/DualWeaponBehavior.h"
+#include "GameClient/CommandSet.h"
+#include "GameLogic/FireLogicSystem.h"
 #include "math.h"
 #include "GameLogic/SequentialScript.h"
 #include "Common/ScoreKeeper.h"
@@ -91,6 +93,7 @@ float normalizeAngle(float a);	// 0x00238954 (GameCommon.cpp)
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/FlammableUpdate.h"
 extern KindOfMaskType KINDOFMASK_NONE;	// 0x00DFEFA4
+extern FireLogicSystem *TheFireLogicSystem;
 extern const char *TheObjectFlagsNames[];	// 0x009C10FC: Enabled, Powered, Indestructible, Unsellable, Selectable, AI Recruitable, Player Targetable (defined by this file in retail)
 #include "GameClient/GameText.h"
 #include "Common/KindOf.h"
@@ -1253,6 +1256,11 @@ void ScriptActions::doWaterChangeHeightOverTime(Parameter *waterName, Real newHe
 // FUNCTION: BFME2 0x003BC37C size=22 name=?set@Rva003BC37CHolder@@QAEXM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003BC392 size=22 name=?set@Rva003BC392Holder@@QAEX_N@Z evidence=?:placeholder tier=A
+void ScriptActions::doSetTerrainLogicFlag(Bool value)
+{
+	if (TheTerrainLogic)
+		TheTerrainLogic->m_unk0x1914 = value;
+}
 
 // FUNCTION: BFME2 0x003BC3A8 size=101 name=?doBorderSwitch@ScriptActions@@IAEXH@Z evidence=N:ledger tier=A
 void ScriptActions::doBorderSwitch(Int borderToUse)
@@ -1861,6 +1869,16 @@ void ScriptActions::doTeleportToWaypoint(Parameter *unit, const AsciiString &way
 }
 
 // FUNCTION: BFME2 0x003BD153 size=73 name=?Rva003BD153Set@ScriptActions@@QAEXPAXHH@Z evidence=?:placeholder tier=A
+void ScriptActions::doPlayerSetCommandPoints(Parameter *playerParm, Int total, Int max)
+{
+	Int mask = TheScriptEngine->rva00357475(playerParm->getString(), NULL);
+	while (mask)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+		if (player)
+			player->getCommandPoints()->set(total, max);
+	}
+}
 
 // FUNCTION: BFME2 0x003BD19C size=212 name=?Rva003BD19CSet@ScriptActions@@QAEXPAXPAVParameter@@@Z evidence=?:placeholder tier=A
 void ScriptActions::doPlayerSelectUnit(Parameter *playerParameter, Parameter *unitParameter)
@@ -1935,6 +1953,12 @@ void ScriptActions::doUnitForceEmotion(Parameter *pUnit, int index, float value)
 // FUNCTION: BFME2 0x003BD3B3 size=24 name=??RRva003C3AB0Cmp@@QBE_NPBURva003C3AB0Item@@0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003BD3CB size=58 name=?rva003BD3CB@ScriptActions@@QAEXPAXMH@Z evidence=?:placeholder tier=A
+void ScriptActions::doChangeBurnRateAtWaypoint(const AsciiString &waypointName, Real radius, Int delta)
+{
+	Waypoint *way = TheTerrainLogic->getWaypointByName(waypointName);
+	if (way && TheFireLogicSystem)
+		TheFireLogicSystem->ChangeBurnRateInArea(&way->m_location, radius, delta, false);
+}
 
 // FUNCTION: BFME2 0x003BD405 size=13 name=?Rva003BD405Set@ScriptActions@@QAEXE@Z evidence=?:placeholder tier=A
 
@@ -2720,6 +2744,31 @@ void ScriptActions::doPlayerRepairStructure(const AsciiString &playerName, const
 // FUNCTION: BFME2 0x003BF9C8 size=50 name=?Rva003BF9C8Do@ScriptActions@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003BF9FA size=125 name=?Rva003BF9FADo@ScriptActions@@QAEXABVAsciiString@@M0@Z evidence=?:placeholder tier=A
+void ScriptActions::doRecruitTeam(const AsciiString &teamName, Real recruitRadius, const AsciiString &nearTeamName)
+{
+	TeamPrototype *theTeamProto = TheScriptEngine->rva003570D1(teamName);
+	if (theTeamProto)
+	{
+		Player *player = theTeamProto->getControllingPlayer();
+		if (player)
+		{
+			if (nearTeamName.isEmpty())
+			{
+				player->recruitSpecificTeam(theTeamProto, recruitRadius, NULL);
+			}
+			else
+			{
+				Team *nearTeam = TheScriptEngine->getTeamNamed(nearTeamName, false);
+				if (nearTeam)
+				{
+					Coord3D pos;
+					nearTeam->rva0039DA2A(&pos);
+					player->recruitSpecificTeam(theTeamProto, recruitRadius, &pos);
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003BFA77 size=76 name=?doNamedDamage@ScriptActions@@QAEXABVParameter@@H@Z evidence=N:ledger tier=A
 void ScriptActions::doNamedDamage(const Parameter &unit, Int amount)
@@ -3721,6 +3770,10 @@ void ScriptActions::doTeamCaptureNearestUnownedFactionUnit(const AsciiString &te
 }
 
 // FUNCTION: BFME2 0x003C1E69 size=35 name=?rva003C1E69@Rva003C1E69@@QAEPAVTeam@@ABVAsciiString@@0@Z evidence=?:placeholder tier=A
+Team *ScriptActions::getTeamForAction(const AsciiString &unused, const AsciiString &teamName)
+{
+	return TheScriptEngine->getTeamNamed(teamName, false);
+}
 
 // FUNCTION: BFME2 0x003C1E8C size=54 name=?Rva003C1E8CSet@ScriptActions@@QAEXABVAsciiString@@H@Z evidence=?:placeholder tier=A
 
@@ -4768,10 +4821,87 @@ void ScriptActions::doDisplayCountdownTimer(AsciiString timerName, const AsciiSt
 // FUNCTION: BFME2 0x003C56D6 size=211 name=?rva003C56D6@ScriptActions@@QAEXPAXABVAsciiString@@11@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C57A9 size=124 name=?Rva003C57A9Do@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@@Z evidence=?:placeholder tier=A
+void ScriptActions::doNamedUseCommandButtonAbility(Parameter *unit, const AsciiString &ability)
+{
+	Object *theObj = TheScriptEngine->getUnitNamed(unit);
+	if (theObj)
+	{
+		const CommandSet *commandSet = TheControlBar->findCommandSet(*theObj->rva00290E67());
+		if (commandSet)
+		{
+			for (Int i = 0; i < 32; i++)
+			{
+				const CommandButton *commandButton = commandSet->getCommandButton(i);
+				if (commandButton)
+				{
+					if (!commandButton->getName().isEmpty())
+					{
+						if (commandButton->getName().compare(ability) == 0)
+						{
+							theObj->doCommandButton(commandButton, CMD_FROM_SCRIPT, false);
+						}
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C5825 size=164 name=?Rva003C5825Do@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@1@Z evidence=?:placeholder tier=A
+void ScriptActions::doNamedUseCommandButtonAbilityOnNamed(Parameter *unit, const AsciiString &ability, const AsciiString &target)
+{
+	Object *theObj = TheScriptEngine->getUnitNamed(unit);
+	Object *theTarget = TheScriptEngine->getUnitNamed(target);
+	if (theObj && theTarget)
+	{
+		const CommandSet *commandSet = TheControlBar->findCommandSet(*theObj->rva00290E67());
+		if (commandSet)
+		{
+			for (Int i = 0; i < 32; i++)
+			{
+				const CommandButton *commandButton = commandSet->getCommandButton(i);
+				if (commandButton)
+				{
+					if (!commandButton->getName().isEmpty())
+					{
+						if (commandButton->getName().compare(ability) == 0)
+						{
+							theObj->rva00297000(commandButton, theTarget, CMD_FROM_SCRIPT, 0);
+						}
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C58C9 size=161 name=?Rva003C58C9Do@ScriptActions@@QAEXPAVParameter@@ABVAsciiString@@H@Z evidence=?:placeholder tier=A
+void ScriptActions::doNamedUseCommandButtonAbilityAtWaypoint(Parameter *unit, const AsciiString &ability, const AsciiString &waypoint)
+{
+	Object *theObj = TheScriptEngine->getUnitNamed(unit);
+	Waypoint *way = TheTerrainLogic->getWaypointByName(waypoint);
+	if (theObj && way)
+	{
+		const CommandSet *commandSet = TheControlBar->findCommandSet(*theObj->rva00290E67());
+		if (commandSet)
+		{
+			for (Int i = 0; i < 32; i++)
+			{
+				const CommandButton *commandButton = commandSet->getCommandButton(i);
+				if (commandButton)
+				{
+					if (!commandButton->getName().isEmpty())
+					{
+						if (commandButton->getName().compare(ability) == 0)
+						{
+							theObj->doCommandButtonAtPosition(commandButton, &way->m_location, CMD_FROM_SCRIPT, 0);
+						}
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C596A size=150 name=?rva003C596A@ScriptActions@@IAEXABVAsciiString@@0MM@Z evidence=?:placeholder tier=A
 
@@ -5921,6 +6051,31 @@ void ScriptActions::doTeamGuardInTunnelNetwork(const AsciiString &teamName)
 // FUNCTION: BFME2 0x003C9C0A size=259 name=?Rva003C9C0AAttack@ScriptActions@@QAEXPAVParameter@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003C9D0D size=321 name=?rva003C9D0D@ScriptActions@@QAEXABVAsciiString@@M@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void ScriptActions::doTeamRepairNearestDamagedStructure(const AsciiString &teamName, Real range)
+{
+	Team *team = TheScriptEngine->getTeamNamed(teamName, false);
+	if (!team)
+		return;
+
+	Coord3D pos;
+	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(team->rva0039DA2A(&pos), range, FROM_CENTER_3D,
+		&PartitionFilterPlayerAffiliation(team->getControllingPlayer(), ALLOW_ALLIES, true).And(
+			PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_STRUCTURE), KINDOFMASK_NONE)), 1);
+	for (Object *structure = iter.next(); structure; structure = iter.next())
+	{
+		BodyModuleInterface *body = structure->getBodyModule();
+		if (body && body->getHealthRatio() < 1.0f)
+		{
+			for (DLINK_ITERATOR<Object> member = team->iterate_TeamMemberList(); !member.done(); member.advance())
+			{
+				Object *obj = member.cur();
+				if (obj->isKindOf(KINDOF_DOZER) && obj->m_ai)
+					obj->m_ai->rva0036F19B(structure, CMD_FROM_SCRIPT);
+			}
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C9E4E size=253 name=?rva003C9E4E@ScriptActions@@IAEXABVAsciiString@@0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
