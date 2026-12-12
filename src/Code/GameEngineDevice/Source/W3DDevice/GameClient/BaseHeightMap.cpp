@@ -19,6 +19,7 @@
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "GameClient/WorldHeightMap.h"
 #include "GameClient/W3DPropBuffer.h"
+#include "GameClient/W3DTreeBuffer.h"
 #include "GameClient/W3DRoadBuffer.h"
 #include "GameClient/W3DBridgeBuffer.h"
 #include "WW3D2/SceneClass.h"
@@ -630,6 +631,13 @@ void BaseHeightMapRenderObjClass::addScorch(Vector3 location, Real radius, Scorc
 // FUNCTION: BFME2 0x000681FB size=20 name=?rva000681FB@Rva000664F4@@QAE_NPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006820F size=20 name=?vslot142@BaseHeightMapRenderObjClass@@UAE_NH@Z evidence=N:ledger tier=A
+Bool BaseHeightMapRenderObjClass::vslot142(Int value)
+{
+	if (m_treeBuffer) {
+		return m_treeBuffer->rva000EA644((DrawableID)value);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00068223 size=96 name=?rva00068223@BaseHeightMapRenderObjClass@@QAEXIVCoord3D@@MPBVMatrix3D@@MPBURva000E91CEData@@HABVAsciiString@@3@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
