@@ -78,6 +78,7 @@ public:
 	void setBridgeObjectID(ObjectID id) { m_bridgeInfo.bridgeObjectID = id; }
 	void setTowerObjectID(ObjectID id, Int which) { m_bridgeInfo.towerObjectID[which] = id; }
 
+public:
 	Bridge *m_next;								// +0x04
 	AsciiString m_templateName;					// the template name
 	BridgeInfo m_bridgeInfo;					// +0x0C
