@@ -5,5 +5,8 @@
 
 // FUNCTION: BFME2 0x00083B9E size=54 name=??_0Coord3D@@QAEAAV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00083BD4 size=32 name=?Get_Translation@Matrix3D@@QBE?AVVector3@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Select the overload that returns the translation vector by value.
+Vector3 (Matrix3D::*const MatrixTranslationGetter)(void) const = &Matrix3D::Get_Translation;
+
 // FUNCTION: BFME2 0x00083BF4 size=150 name=?mulVector3@Matrix3D@@QBEXABVVector3@@AAV2@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void (Matrix3D::*const Matrix3D_MulVector3_Entry)(const Vector3 &, Vector3 &) const = &Matrix3D::mulVector3;
