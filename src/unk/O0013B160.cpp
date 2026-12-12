@@ -4,7 +4,12 @@
 #include "WW3D2/RenderObjClass.h"
 
 // FUNCTION: BFME2 0x0013B160 size=10 name=?Are_Sub_Object_Transforms_Dirty@RenderObjClass@@QAE_NXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
-// Taking the address emits the standalone copy of the inline method.
-static bool (RenderObjClass::*const RenderObjAreSubObjectTransformsDirty)(void) = &RenderObjClass::Are_Sub_Object_Transforms_Dirty;
+// Keep the member address available without a global initializer.
+typedef bool (RenderObjClass::*RenderObjClassQuery)(void);
+inline RenderObjClassQuery GetRenderObjClassQuery()
+{
+    return &RenderObjClass::Are_Sub_Object_Transforms_Dirty;
+}
+
 // FUNCTION: BFME2 0x0013B170 size=5 name=?Invalidate_Cached_Bounding_Volumes@RenderObjClass@@IBEXXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x0013B180 size=5 name=?Validate_Cached_Bounding_Volumes@RenderObjClass@@IBEXXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
