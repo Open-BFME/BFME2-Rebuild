@@ -1,4 +1,5 @@
 // cl: /O1
+#include "WWMath/Matrix3D.h"
 #include "Apt/AptRef.h"
 #include "GameClient/WaterRenderBox.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
@@ -7,6 +8,8 @@
 // FUNCTION: BFME2 0x0007DE26 size=67 name=?rva0007DE26@Rva0007DE26@@QBE?AV1@M@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DE69 size=37 name=?D3DXVec4Dot@@YAMPBUD3DXVECTOR4@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DE8E size=12 name=??AMatrix3D@@QAEAAVVector4@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Vector4 &(Matrix3D::*Matrix3DIndex)(int) = &Matrix3D::operator[];
 // FUNCTION: BFME2 0x0007DEAF size=8 name=?enable@Rva0007DEAFByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DEB7 size=7 name=?get@Rva0007DEB7DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DEBE size=10 name=?rva0007DEBE@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
