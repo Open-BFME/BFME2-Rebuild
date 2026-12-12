@@ -94,3 +94,8 @@ void Win32GameEngine::update(void)
 
 	serviceWindowsOS();
 }
+
+const char *GameLogic::GetSnapshotName() const
+{
+	return "GameLogic";
+}
