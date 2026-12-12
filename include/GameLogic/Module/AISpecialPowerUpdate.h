@@ -11,6 +11,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class AISpecialPower;
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char AISpecialPowerUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -26,6 +27,7 @@ public:
 	virtual const char *GetSnapshotName() const;
 	virtual ~AISpecialPowerUpdate();
 	virtual void mapLoadPostProcess(const Dict *properties);
+	virtual Bool vslot13() const { return false; }	// primary slot 13, new in this class; retail folds it into the shared return-false body
 
 protected:
 	virtual void xfer(Xfer *xfer);
@@ -33,7 +35,7 @@ protected:
 public:
 	Bool m_unk0x20;                                // +0x20; xfer Bool
 	Bool m_unk0x21;                                // +0x21; xfer Bool
-	Int m_unk0x24;                                 // +0x24; constructor store
+	AISpecialPower *m_specialPower;                // +0x24; deleted by the destructor
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 
@@ -44,7 +46,7 @@ private:
 typedef char AISpecialPowerUpdate_size[(sizeof(AISpecialPowerUpdate) == 0x28) ? 1 : -1];
 typedef char AISpecialPowerUpdate_off_m_unk0x20[(offsetof(AISpecialPowerUpdate, m_unk0x20) == 0x20) ? 1 : -1];
 typedef char AISpecialPowerUpdate_off_m_unk0x21[(offsetof(AISpecialPowerUpdate, m_unk0x21) == 0x21) ? 1 : -1];
-typedef char AISpecialPowerUpdate_off_m_unk0x24[(offsetof(AISpecialPowerUpdate, m_unk0x24) == 0x24) ? 1 : -1];
+typedef char AISpecialPowerUpdate_off_m_unk0x24[(offsetof(AISpecialPowerUpdate, m_specialPower) == 0x24) ? 1 : -1];
 
 // Placeholder owners of two AI special power helpers; their real class names
 // are still unknown. Layouts cover only the members these helpers touch.

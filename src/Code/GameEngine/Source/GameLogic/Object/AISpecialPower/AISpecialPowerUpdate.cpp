@@ -9,7 +9,13 @@
 #include "GameLogic/Module/AISpecialPowerUpdate.h"
 #include "Common/INI.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/AISpecialPower.h"
 // FUNCTION: BFME2 0x004B2E79 size=85 name=??1AISpecialPowerUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+AISpecialPowerUpdate::~AISpecialPowerUpdate()
+{
+	::delete m_specialPower;
+}
+
 
 // FUNCTION: BFME2 0x004B2ECE size=6 name=?name@AISpecialPowerUpdate@@QBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *AISpecialPowerUpdate::name() const
