@@ -11,6 +11,8 @@
 ShaderClass::DepthCompareType (ShaderClass::*ShaderClassGetDepthCompare)(void) const = &ShaderClass::Get_Depth_Compare;
 
 // FUNCTION: BFME2 0x00137480 size=9 name=?Get_Depth_Mask@ShaderClass@@QBE?AW4DepthMaskType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::DepthMaskType (ShaderClass::*ShaderClassGetDepthMask)(void) const = &ShaderClass::Get_Depth_Mask;
 
 // FUNCTION: BFME2 0x00137490 size=9 name=?Get_Color_Mask@ShaderClass@@QBE?AW4ColorMaskType@1@XZ evidence=N:ledger tier=B hypothesis:Z
 
