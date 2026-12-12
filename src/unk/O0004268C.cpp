@@ -74,6 +74,65 @@ void Render2DClass::Add_Quad(const RectClass &screen, unsigned long color)
 }
 
 // FUNCTION: BFME2 0x00042A4D size=563 name=?Add_Line@Render2DClass@@QAEXABVVector2@@0MK@Z evidence=N:ledger tier=B hypothesis:Z
+void Render2DClass::Add_Line(const Vector2 &a, const Vector2 &b, float width, unsigned long color)
+{
+	Vector2 corner_offset(a.Y - b.Y, b.X - a.X);
+	float len2 = corner_offset.X * corner_offset.X + corner_offset.Y * corner_offset.Y;
+	if (len2 == 0.0f)
+		return;
+	len2 = WWMath::Inv_Sqrt(len2) * width * 0.5f;
+	corner_offset *= len2;
+
+	unsigned long *indices;
+	unsigned long base_index;
+	Vertex *verts = Allocate_Geometry(4, 6, &indices, &base_index);
+
+	Convert_Vert(verts[0].Position, a.X - corner_offset.X, a.Y - corner_offset.Y);
+	Convert_Vert(verts[1].Position, a.X + corner_offset.X, a.Y + corner_offset.Y);
+	Convert_Vert(verts[2].Position, b.X - corner_offset.X, b.Y - corner_offset.Y);
+	Convert_Vert(verts[3].Position, b.X + corner_offset.X, b.Y + corner_offset.Y);
+
+	verts[0].V = verts[2].V = 0.0f;
+	verts[0].U = verts[1].U = 0.0f;
+	verts[1].V = verts[3].V = 1.0f;
+	verts[2].U = verts[3].U = 1.0f;
+
+	verts[0].Color = verts[1].Color = verts[2].Color = verts[3].Color = ColorConvert(color);
+
+	indices[0] = base_index + 0x00010000;
+	indices[1] = base_index + 0x00020002;
+	indices[2] = base_index + 0x00030001;
+}
 
 // FUNCTION: BFME2 0x00042C80 size=573 name=?Add_Line@Render2DClass@@QAEXABVVector2@@0MKK@Z evidence=N:ledger tier=B hypothesis:Z
+void Render2DClass::Add_Line(const Vector2 &a, const Vector2 &b, float width, unsigned long color, unsigned long color2)
+{
+	Vector2 corner_offset(a.Y - b.Y, b.X - a.X);
+	float len2 = corner_offset.X * corner_offset.X + corner_offset.Y * corner_offset.Y;
+	if (len2 == 0.0f)
+		return;
+	len2 = WWMath::Inv_Sqrt(len2) * width * 0.5f;
+	corner_offset *= len2;
+
+	unsigned long *indices;
+	unsigned long base_index;
+	Vertex *verts = Allocate_Geometry(4, 6, &indices, &base_index);
+
+	Convert_Vert(verts[0].Position, a.X - corner_offset.X, a.Y - corner_offset.Y);
+	Convert_Vert(verts[1].Position, a.X + corner_offset.X, a.Y + corner_offset.Y);
+	Convert_Vert(verts[2].Position, b.X - corner_offset.X, b.Y - corner_offset.Y);
+	Convert_Vert(verts[3].Position, b.X + corner_offset.X, b.Y + corner_offset.Y);
+
+	verts[0].V = verts[2].V = 0.0f;
+	verts[0].U = verts[1].U = 0.0f;
+	verts[1].V = verts[3].V = 1.0f;
+	verts[2].U = verts[3].U = 1.0f;
+
+	verts[0].Color = verts[1].Color = ColorConvert(color);
+	verts[2].Color = verts[3].Color = ColorConvert(color2);
+
+	indices[0] = base_index + 0x00010000;
+	indices[1] = base_index + 0x00020002;
+	indices[2] = base_index + 0x00030001;
+}
 
