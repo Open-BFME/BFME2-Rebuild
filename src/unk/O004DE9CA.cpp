@@ -6,3 +6,8 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x004DE9CA size=7 name=?Get_Viewport@CameraClass@@QBEABVViewportClass@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "WW3D2/CameraClass.h"
+
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+const ViewportClass &(RefCountClass::*CameraClassGetViewport)(void) const = static_cast<const ViewportClass &(RefCountClass::*)(void) const>(&CameraClass::Get_Viewport);
