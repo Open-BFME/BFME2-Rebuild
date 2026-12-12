@@ -34,3 +34,10 @@
 
 // FUNCTION: BFME2 0x0015E0A0 size=42 name=?Get_UV_Offset_Rate@SegLineRendererClass@@QBE?AVVector2@@XZ evidence=N:ledger tier=B hypothesis:Z
 
+#include "WW3D2/SegLineRendererClass.h"
+
+// The renderer's flag getters are header inlines; retail keeps their out-of-line copies in this unit.
+int (SegLineRendererClass::*SegLineIsMergeIntersections)() const = &SegLineRendererClass::Is_Merge_Intersections;
+int (SegLineRendererClass::*SegLineIsFreezeRandom)() const = &SegLineRendererClass::Is_Freeze_Random;
+int (SegLineRendererClass::*SegLineIsSortingDisabled)() const = &SegLineRendererClass::Is_Sorting_Disabled;
+int (SegLineRendererClass::*SegLineAreEndCapsEnabled)() const = &SegLineRendererClass::Are_End_Caps_Enabled;
