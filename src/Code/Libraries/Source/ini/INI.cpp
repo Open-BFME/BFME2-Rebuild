@@ -490,6 +490,8 @@ int AsciiStringRefWithChar::write(char *dst)
 }
 
 // FUNCTION: BFME2 0x0002C7C1 size=19 name=??8@YA_NABVAsciiString@@0@Z evidence=N:ledger tier=A
+// AsciiString equality is a header inline; retail keeps its out-of-line copy in this unit.
+bool (*AsciiStringEquals)(const AsciiString &, const AsciiString &) = &operator==;
 
 // FUNCTION: BFME2 0x0002C7D4 size=20 name=??9@YA_NABVAsciiString@@0@Z evidence=N:ledger tier=A
 
