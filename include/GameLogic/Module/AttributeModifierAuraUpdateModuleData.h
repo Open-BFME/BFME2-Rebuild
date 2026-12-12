@@ -16,6 +16,9 @@ class INI;
 class MultiIniFieldParse;
 class FXList;
 
+// The AffectsKindOf field parse of the aura table (the ledger's name).
+void Rva0049B51EParse(INI *ini, void *instance, void *store, const void *userData);
+
 class AttributeModifierAuraUpdateModuleData : public ModuleData
 {
 public:
