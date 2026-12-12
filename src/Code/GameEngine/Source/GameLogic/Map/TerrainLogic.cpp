@@ -343,8 +343,64 @@ void TerrainLogic::deleteBridges()
 }
 
 // FUNCTION: BFME2 0x0027D5E0 size=255 name=?Rva0027D5E0@W3DTerrainLogic@@UAEXPAMPBM@Z evidence=?:placeholder tier=A
+Coord3D TerrainLogic::findClosestEdgePoint(const Coord3D *closestTo) const
+{
+	Region3D mapExtent;
+	activeBoundaryExtent(&mapExtent);
+
+	Real distances[4];
+	distances[0] = fabs(closestTo->y - mapExtent.lo.y);	// top
+	distances[1] = fabs(closestTo->x - mapExtent.hi.x);	// right
+	distances[2] = fabs(closestTo->y - mapExtent.hi.y);	// bottom
+	distances[3] = fabs(closestTo->x - mapExtent.lo.x);	// left
+	Real bestDistance = distances[0];
+	Int bestDistanceIndex = 0;
+	for (Int index = 1; index < 4; index++)
+	{
+		if (distances[index] < bestDistance)
+		{
+			bestDistance = distances[index];
+			bestDistanceIndex = index;
+		}
+	}
+
+	Coord3D retVal = *closestTo;
+	if (bestDistanceIndex == 0)
+		retVal.y = mapExtent.lo.y;
+	else if (bestDistanceIndex == 1)
+		retVal.x = mapExtent.hi.x;
+	else if (bestDistanceIndex == 2)
+		retVal.y = mapExtent.hi.y;
+	else
+		retVal.x = mapExtent.lo.x;
+
+	retVal.z = getGroundHeight(retVal.x, retVal.y);
+
+	return retVal;
+}
 
 // FUNCTION: BFME2 0x0027D6DF size=158 name=?Rva0027D6DF@W3DTerrainLogic@@UAEXPAMPBM@Z evidence=?:placeholder tier=A
+Coord3D TerrainLogic::findFarthestEdgePoint(const Coord3D *farthestFrom) const
+{
+	Region3D mapExtent;
+	activeBoundaryExtent(&mapExtent);
+
+	Coord3D retVal = *farthestFrom;
+
+	if (farthestFrom->x < mapExtent.width() / 2)
+		retVal.x = mapExtent.hi.x;
+	else
+		retVal.x = mapExtent.lo.x;
+
+	if (farthestFrom->y < mapExtent.height() / 2)
+		retVal.y = mapExtent.hi.y;
+	else
+		retVal.y = mapExtent.lo.y;
+
+	retVal.z = getGroundHeight(retVal.x, retVal.y);
+
+	return retVal;
+}
 
 // FUNCTION: BFME2 0x0027D77D size=152 name=?Rva0027D77D@W3DTerrainLogic@@UAE_NMMPAM0PA_N@Z evidence=?:placeholder tier=A
 
@@ -1166,6 +1222,24 @@ Bool TerrainLogic::parseWaypointDataChunk(DataChunkInput &file, DataChunkInfo *i
 }
 
 // FUNCTION: BFME2 0x002811DD size=127 name=?Rva002811DD@W3DTerrainLogic@@UAE?AW4PathfindLayerEnum@@MABVCoord3D@@_NAAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+PathfindLayerEnum TerrainLogic::alignOnTerrain(Real angle, const Coord3D &pos, Bool stickToGround, Matrix3D &mtx)
+{
+	Coord3D terrainNormal;
+	PathfindLayerEnum layer = getLayerForDestination(NULL, &pos);
+
+	// get the normal of the terrain at our position
+	Real terrainAtPos = getLayerHeight(pos.x, pos.y, layer, &terrainNormal, true);
+	if (layer > LAYER_GROUND)
+	{
+		// bridges sit a little higher than their layer height
+		terrainAtPos += 2.5f;
+	}
+	alignToTerrain(angle, pos, terrainNormal, mtx);
+	if (stickToGround)
+		mtx.Set_Z_Translation(terrainAtPos);
+
+	return layer;
+}
 
 // FUNCTION: BFME2 0x0028125C size=99 name=?addLandmarkBridgeToLogic@TerrainLogic@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
 void TerrainLogic::addLandmarkBridgeToLogic(Object *bridgeObj)
