@@ -328,6 +328,7 @@ public:
 	GridWSEnvironmentMapperClass(const GridWSEnvMapperClass &src);										// 0x00187510
 
 	virtual int Mapper_ID(void) const { return MAPPER_ID_GRID_WS_ENVIRONMENT; }
+	// Slot 3 of the table the constructors install: new 0x38 bytes, then the base copy constructor called out of line.
 	virtual TextureMapperClass *Clone(void) const { return new GridWSEnvironmentMapperClass(*this); }
 	virtual void Apply(int uv_array_index);
 };
