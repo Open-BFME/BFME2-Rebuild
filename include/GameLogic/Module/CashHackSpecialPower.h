@@ -35,6 +35,7 @@ class CashHackSpecialPower : public SpecialPowerModule
 {
 public:
     CashHackSpecialPower(Thing *,const ModuleData *);
+    static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
     virtual ~CashHackSpecialPower();
     virtual NameKeyType getModuleNameKey() const;
     virtual void doSpecialPowerAtObject(Object *,unsigned int);
