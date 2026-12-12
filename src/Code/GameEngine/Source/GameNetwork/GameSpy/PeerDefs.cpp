@@ -655,6 +655,49 @@ void GameSpyInfo::joinPreferredGroupRoom(Bool unused, Int roomType)
 }
 
 // FUNCTION: BFME2 0x00385678 size=371 name=?joinBestGroupRoom@GameSpyInfo@@UAEXH@Z evidence=N:ledger tier=A
+void GameSpyInfo::joinBestGroupRoom(Int roomType)
+{
+	Int currentRoom = (roomType == 2) ? m_unk0x64 : m_unk0x68;
+	if (currentRoom)
+	{
+		m_currentGroupRoomID = 0;
+		return;
+	}
+
+	if (m_groupRooms.size())
+	{
+		Int minID = -1;
+		Int minPlayers = 1000;
+		GroupRoomMap::iterator iter = m_groupRooms.begin();
+		while (iter != m_groupRooms.end())
+		{
+			GameSpyGroupRoom room = iter->second;
+			if (TheGameSpyConfig->getQMChannel() != room.m_groupID && minPlayers > 25 && room.m_numWaiting < minPlayers && room.m_roomType == roomType)
+			{
+				minID = room.m_groupID;
+				minPlayers = room.m_numWaiting;
+			}
+			++iter;
+		}
+
+		if (minID > 0)
+		{
+			PeerRequest req;
+			req.peerRequestType = PeerRequest::PEERREQUEST_JOINGROUPROOM;
+			req.groupRoom.id = minID;
+			TheGameSpyPeerMessageQueue->addRequest(req);
+			m_playerInfoMap.clear();
+		}
+		else
+		{
+			GSMessageBoxOk(TheGameText->fetch("GUI:Error"), TheGameText->fetch("GUI:GSGroupRoomJoinFail"), NULL);
+		}
+	}
+	else
+	{
+		GSMessageBoxOk(TheGameText->fetch("GUI:Error"), TheGameText->fetch("GUI:GSGroupRoomJoinFail"), NULL);
+	}
+}
 
 // FUNCTION: BFME2 0x003857EB size=244 name=?addStagingRoom@GameSpyInfo@@UAEXVGameSpyStagingRoom@@@Z evidence=N:ledger tier=A
 
