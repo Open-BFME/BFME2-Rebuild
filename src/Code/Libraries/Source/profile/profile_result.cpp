@@ -303,6 +303,46 @@ ProfileResultInterface *ProfileResultFileGTT::Create(int argn, const char *const
 }
 
 // FUNCTION: BFME2 0x006C7DD0 size=736 name=?rva006C7DD0WriteGraph@ProfileResultFileGTT@@AAEXAAVThread@ProfileFuncLevel@@PAU_iobuf@@I_KI@Z evidence=?:placeholder tier=B hypothesis:K
+void ProfileResultFileGTT::WriteGraph(ProfileFuncLevel::Thread &thread, FILE *f, unsigned int rootIndex,
+	unsigned __int64 rootCalls, unsigned int frame)
+{
+	if (rootCalls < 10000)
+		return;
+
+	ProfileFuncLevel::Id root;
+	thread.EnumProfile(rootIndex, root);
+	unsigned int rootAddress = root.GetAddress();
+
+	ProfileFuncLevel::Id id;
+	for (unsigned int k = 0; thread.EnumProfile(k, id); k++)
+	{
+		ProfileFuncLevel::IdList callers = id.GetCaller(frame);
+		ProfileFuncLevel::Id caller;
+		unsigned int count;
+		for (unsigned int i = 0; callers.Enum(i, caller, &count); i++)
+		{
+			if (caller.GetAddress() != rootAddress)
+				continue;
+
+			unsigned __int64 time = id.GetTime(frame);
+			unsigned __int64 calls = id.GetCalls(frame);
+			unsigned __int64 edgeTime = count * time / calls;
+			unsigned int percent = (unsigned int)(edgeTime / (rootCalls / 10000));
+			if (percent < (unsigned int)m_foldThreshold || MarkVisited(rootIndex, k))
+				continue;
+
+			fprintf(f, "f%08x [label=\"%s\\n%I64iM, %I64i calls\"];\n", root.GetAddress(), root.GetFunction(),
+				(root.GetTime(frame) + 500000) / 1000000, root.GetCalls(frame));
+			fprintf(f, "f%08x [label=\"%s\\n%I64iM, %I64i calls\"];\n", id.GetAddress(), id.GetFunction(),
+				(id.GetTime(frame) + 500000) / 1000000, id.GetCalls(frame));
+			fprintf(f, "f%08x ", root.GetAddress());
+			fprintf(f, "-> f%08x", id.GetAddress());
+			fprintf(f, "[headlabel=\"\\n%I64iM\\n%i.%02i%%\"];\n", (edgeTime + 500000) / 1000000,
+				percent < 100 ? 0 : percent / 100, percent % 100);
+			WriteGraph(thread, f, k, rootCalls, frame);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x006C80B0 size=103 name=?Create@ProfileResultFileCSV@@SAPAVProfileResultInterface@@HPBQBD@Z evidence=N:ledger tier=B hypothesis:K
 ProfileResultInterface *ProfileResultFileCSV::Create(int argn, const char *const *argv)
