@@ -27,6 +27,7 @@ class W3DShroud;
 class W3DTaint;
 class W3DBibBuffer;
 class W3DPropBuffer;
+class W3DTreeBuffer;
 class W3DRoadBuffer;
 class W3DBridgeBuffer;
 class FrustumClass;
@@ -160,7 +161,7 @@ public:
 	UnsignedByte m_unk0x3830[4];
 	Bool m_unk0x3834;		// the byte writeEnvironmentData saves after the water values
 	UnsignedByte m_unk0x3835[0x1B];
-	Snapshot *m_treeBuffer;
+	W3DTreeBuffer *m_treeBuffer;
 	Snapshot *m_unk0x3854;
 	W3DPropBuffer *m_propBuffer;
 	W3DBibBuffer *m_bibBuffer;
