@@ -13,6 +13,8 @@
 // FUNCTION: BFME2 0x002621B8 size=17 name=?isInAttackState@StateMachine@@UBE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x002621C9 size=17 name=?isInGuardIdleState@StateMachine@@QBE_NXZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineIsInGuardIdleState)(void) const = &StateMachine::isInGuardIdleState;
 
 // FUNCTION: BFME2 0x002621DA size=17 name=?rva002621DA@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
