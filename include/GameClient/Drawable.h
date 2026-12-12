@@ -253,6 +253,7 @@ public:
   Matrix3D *transforms, Int maxBones, Int unused) const;
 
  DrawModule **getDrawModules() const;							// 0x002B224B, +0x14C
+ void xferDrawableModules(Xfer *xfer);
  DrawableID getID() const;										// 0x0055A88B, +0x100
  Object *getObject() const { return m_object; }					// +0xFC
  Real getInstanceScale() const;							// 0x000788D3, out of line, reads +0x200
