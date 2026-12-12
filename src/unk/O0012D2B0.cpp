@@ -6,3 +6,7 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x0012D2B0 size=4 name=?Get_Lighting@VertexMaterialClass@@QBE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "WW3D2/VertexMaterialClass.h"
+
+// Retail keeps an uncalled out-of-line copy of the header inline (UseLighting at +0x69); taking its address emits it.
+bool (VertexMaterialClass::*VertexMaterialGetLighting)(void) const = &VertexMaterialClass::Get_Lighting;
