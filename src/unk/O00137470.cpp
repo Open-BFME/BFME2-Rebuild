@@ -23,6 +23,7 @@ ShaderClass::ColorMaskType (ShaderClass::*ShaderClassGetColorMask)(void) const =
 ShaderClass::DetailAlphaFuncType (ShaderClass::*ShaderClassGetPostDetailAlphaFunc)(void) const = &ShaderClass::Get_Post_Detail_Alpha_Func;
 
 // FUNCTION: BFME2 0x001374B0 size=9 name=?Get_Cull_Mode@ShaderClass@@QBE?AW4CullModeType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+ShaderClass::CullModeType (ShaderClass::*ShaderClassGetCullMode)(void) const = &ShaderClass::Get_Cull_Mode;
 
 // FUNCTION: BFME2 0x001374C0 size=9 name=?Get_Fog_Func@ShaderClass@@QBE?AW4FogFuncType@1@XZ evidence=N:ledger tier=B hypothesis:Z
 
