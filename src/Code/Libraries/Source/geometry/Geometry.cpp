@@ -13,6 +13,7 @@
 #include "Common/GeometryCollision.h"
 #include "Common/Coord3D.h"
 #include "Common/INI.h"
+#include "Common/Region3D.h"
 #include <math.h>
 #include <string.h>
 
@@ -52,8 +53,25 @@ inline float __cdecl geometryCos(float x)
 	return (geometryCosf(x));
 }
 
-class BfmeObjEB;
-void bfmeApplyEB(BfmeObjEB *geometry);
+void placeContactPointsForHeight(GeometryInfo *geometry);
+
+// The smaller and the larger of two values, by reference (the bounds updates keep whichever operand wins).
+static inline const Real &minReal(const Real &a, const Real &b)
+{
+	return (a < b) ? a : b;
+}
+
+static inline const Real &maxReal(const Real &a, const Real &b)
+{
+	return (a > b) ? a : b;
+}
+
+static inline void zeroCoord(Coord3DBase &c)
+{
+	c.x = 0.0f;
+	c.y = 0.0f;
+	c.z = 0.0f;
+}
 
 // FUNCTION: BFME2 0x006BD590 size=61 name=?parseGeometryActive@GeometryInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:Z
 /*static*/ void GeometryInfo::parseGeometryActive(INI *ini, void *instance, void *store, const void *userData)
@@ -265,6 +283,46 @@ GeometryShape *GeometryInfo::getGeometryShape(Int index)
 
 // FUNCTION: BFME2 0x006BDEE0 size=636 name=?rva0087E650@GeometryInfo@@QAEXPAURva0087E650Bounds@@@Z evidence=?:placeholder tier=A
 
+void GeometryInfo::getLocalBounds(Region3D *bounds)
+{
+	bounds->zero();
+	for (_STL::vector<GeometryShape>::const_iterator shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		if (!shape->m_flag)
+			continue;
+
+		switch (shape->m_type)
+		{
+			case GEOMETRY_SPHERE:
+				bounds->lo.x = minReal(bounds->lo.x, shape->m_offsetX - shape->m_majorRadius);
+				bounds->lo.y = minReal(bounds->lo.y, shape->m_offsetY - shape->m_majorRadius);
+				bounds->lo.z = minReal(bounds->lo.z, shape->m_offsetZ - shape->m_majorRadius);
+				bounds->hi.x = maxReal(bounds->hi.x, shape->m_majorRadius + shape->m_offsetX);
+				bounds->hi.y = maxReal(bounds->hi.y, shape->m_offsetY + shape->m_majorRadius);
+				bounds->hi.z = maxReal(bounds->hi.z, shape->m_offsetZ + shape->m_majorRadius);
+				break;
+
+			case GEOMETRY_CYLINDER:
+				bounds->lo.x = minReal(bounds->lo.x, shape->m_offsetX - shape->m_majorRadius);
+				bounds->lo.y = minReal(bounds->lo.y, shape->m_offsetY - shape->m_majorRadius);
+				bounds->lo.z = minReal(bounds->lo.z, shape->m_offsetZ);
+				bounds->hi.x = maxReal(bounds->hi.x, shape->m_majorRadius + shape->m_offsetX);
+				bounds->hi.y = maxReal(bounds->hi.y, shape->m_offsetY + shape->m_majorRadius);
+				bounds->hi.z = maxReal(bounds->hi.z, shape->m_height + shape->m_offsetZ);
+				break;
+
+			case GEOMETRY_BOX:
+				bounds->lo.x = minReal(bounds->lo.x, shape->m_offsetX - shape->m_majorRadius);
+				bounds->lo.y = minReal(bounds->lo.y, shape->m_offsetY - shape->m_minorRadius);
+				bounds->lo.z = minReal(bounds->lo.z, shape->m_offsetZ);
+				bounds->hi.x = maxReal(bounds->hi.x, shape->m_majorRadius + shape->m_offsetX);
+				bounds->hi.y = maxReal(bounds->hi.y, shape->m_offsetY + shape->m_minorRadius);
+				bounds->hi.z = maxReal(bounds->hi.z, shape->m_height + shape->m_offsetZ);
+				break;
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x006BE160 size=47 name=?usePluralShadowName@BfmeThingTemplateShadowSelector@@QBE_NXZ evidence=N:ledger tier=A
 
 Bool GeometryInfo::usePluralShadowName() const
@@ -304,6 +362,18 @@ Coord3D calcShapePosition(const Coord3D *pos, const GeometryShape *shape, Real a
 // FUNCTION: BFME2 0x006BE370 size=138 name=?bfmeCopyAA@@YAPAUBfmeElemAA@@PAU1@00@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x006BE450 size=96 name=?bfmeApplyEB@@YAXPAVBfmeObjEB@@@Z evidence=N:ledger tier=A
+
+// Puts the innermost contact point two thirds up the geometry's height and lifts the other point to it when it is lower.
+void placeContactPointsForHeight(GeometryInfo *geometry)
+{
+	Coord3D point;
+	point.x = 0.0f;
+	point.y = 0.0f;
+	point.z = geometry->getMaxHeightAbovePosition() * 0.67f;
+	geometry->m_innermostContactPoint = point;
+	if (geometry->m_unk0x44.z < point.z)
+		geometry->m_unk0x44 = point;
+}
 
 // FUNCTION: BFME2 0x006BE4C0 size=159 name=?calcPitches@GeometryInfo@@QBEXABVCoord3D@@ABV1@0AAM2@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -364,7 +434,68 @@ Real GeometryShape::rva0087ED00() const
 
 // FUNCTION: BFME2 0x006BE610 size=228 name=?rva0087ED70@GeometryShape@@QBEMXZ evidence=?:placeholder tier=A
 
+Real GeometryShape::getBoundingSphereRadius() const
+{
+	Real radius = 0.0f;
+	switch (m_type)
+	{
+		case GEOMETRY_SPHERE:
+		{
+			Coord3D offset;
+			setCoord(offset, m_offsetX, m_offsetY, m_offsetZ);
+			radius = sqrt(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z) + m_majorRadius;
+			break;
+		}
+
+		case GEOMETRY_CYLINDER:
+		{
+			Coord3D flat;
+			setCoord(flat, m_offsetX, m_offsetY, m_offsetZ);
+			Real circle = sqrt(flat.x * flat.x + flat.y * flat.y) + m_majorRadius;
+			double halfHeight = fabs(m_offsetZ) + m_height * 0.5;
+			Coord3D offset;
+			setCoord(offset, m_offsetX, m_offsetY, m_offsetZ);
+			radius = sqrt(circle * circle + halfHeight * halfHeight);
+			radius += sqrt(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+			break;
+		}
+
+		case GEOMETRY_BOX:
+		{
+			Real dx = fabs(m_offsetX) + m_majorRadius;
+			Real dy = fabs(m_offsetY) + m_minorRadius;
+			double dz = fabs(m_offsetZ) + m_height * 0.5;
+			radius = sqrt(dx * dx + dy * dy + dz * dz);
+			break;
+		}
+	}
+	return radius;
+}
+
 // FUNCTION: BFME2 0x006BE700 size=301 name=?calcBoundingStuff@GeometryInfo@@AAEXXZ evidence=N:ledger tier=A
+
+void GeometryInfo::calcBoundingStuff()
+{
+	m_majorRadius = 0.01f;
+	m_minorRadius = 0.0f;
+	for (_STL::vector<GeometryShape>::const_iterator shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		if (!shape->m_flag)
+			continue;
+
+		m_majorRadius = maxReal(m_majorRadius, shape->rva0087ED00());
+		m_minorRadius = maxReal(m_minorRadius, shape->getBoundingSphereRadius());
+	}
+
+	Region3D bounds;
+	getLocalBounds(&bounds);
+	zeroCoord(m_center);
+	m_center.x = (bounds.hi.x + bounds.lo.x) * 0.5f;
+	m_center.y = (bounds.hi.y + bounds.lo.y) * 0.5f;
+	m_center.z = (bounds.hi.z + bounds.lo.z) * 0.5f;
+	m_unk0x24 = maxReal(bounds.hi.x, -bounds.lo.x);
+	m_unk0x28 = maxReal(bounds.hi.y, -bounds.lo.y);
+}
 
 // FUNCTION: BFME2 0x006BE840 size=126 name=?bfmeCopyBE@@YAPAUBfmeElemBE@@PBU1@0PAU1@ABUBfmeFalseBE@@@Z evidence=N:ledger tier=A
 
@@ -387,7 +518,7 @@ Real GeometryShape::rva0087ED00() const
 		self->m_shapes.back().m_height = ini->scanReal(ini->getNextToken());
 	}
 	self->calcBoundingStuff();
-	bfmeApplyEB(static_cast<BfmeObjEB *>(store));
+	placeContactPointsForHeight(self);
 }
 
 // FUNCTION: BFME2 0x006BEA60 size=71 name=?parseGeometryMajorRadius@GeometryInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
