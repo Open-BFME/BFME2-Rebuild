@@ -697,6 +697,15 @@ VertexMaterialClass *MaterialInfoClass::Get_Vertex_Material(int index)
 }
 
 // FUNCTION: BFME2 0x000B49C5 size=52 name=??H@YA?AUAsciiStringPlusText@@ABVAsciiString@@PBD@Z evidence=N:ledger tier=A
+AsciiStringPlusText operator+(const AsciiString &left, const char *right)
+{
+	Rva000B3F84Pair rightPair;
+	rightPair.init(right);
+	AsciiStringPlusText result;
+	result.m_string = &left;
+	result.m_right = rightPair;
+	return result;
+}
 
 // FUNCTION: BFME2 0x000B49F9 size=35 name=?rva000B49F9@Rva000B49F9@@QAEEXZ evidence=?:placeholder tier=A
 
