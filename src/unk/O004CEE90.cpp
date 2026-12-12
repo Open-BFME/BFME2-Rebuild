@@ -8,6 +8,8 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x004CEE90 size=12 name=?setID@NetCommandMsg@@QAEXG@Z evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (NetCommandMsg::*NetCommandMsgSetID)(UnsignedShort) = &NetCommandMsg::setID;
 
 // FUNCTION: BFME2 0x004CEE9C size=5 name=?get@Rva004CEE9CWordField@@QBEGXZ evidence=?:placeholder tier=B hypothesis:Z
 
