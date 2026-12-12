@@ -1479,7 +1479,25 @@ void InGameUI::showObjectSuperweaponDisplayByScript(const Object *object)
 // FUNCTION: BFME2 0x0029E2DE size=888 name=?init@InGameUI@@UAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0029E656 size=257 name=?rva0029E656@InGameUI@@UAAXVAsciiString@@ZZ evidence=?:placeholder tier=A
-
+void InGameUI::multiplayerMessage(AsciiString stringManagerLabel, ...)
+{
+	if (TheGameLogic->rva0023C6FD())
+	{
+		UnicodeString stringManagerString;
+		UnicodeString formattedMessage;
+		stringManagerString = TheGameText->fetch(stringManagerLabel.str());
+		if (stringManagerString.isEmpty())
+			return;
+		va_list args;
+		va_start(args, stringManagerLabel);
+		WideChar buf[8192];
+		if (vswprintf(buf, sizeof(buf) / sizeof(WideChar) - 1, stringManagerString.str(), args) < 0)
+			throw ERROR_OUT_OF_MEMORY;
+		formattedMessage.set(buf);
+		va_end(args);
+		addMessageText(formattedMessage);
+	}
+}
 
 // FUNCTION: BFME2 0x0029E757 size=239 name=?message@InGameUI@@UAAXVAsciiString@@ZZ evidence=N:ledger tier=A
 void InGameUI::message(AsciiString stringManagerLabel, ...)
