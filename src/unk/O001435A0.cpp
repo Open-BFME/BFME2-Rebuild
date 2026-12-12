@@ -7,6 +7,8 @@
 #include "WW3D2/MeshClass.h"
 
 // FUNCTION: BFME2 0x001435A0 size=13 name=?Set_Next_Visible_Skin@MeshClass@@QAEXPAV1@@Z evidence=N:ledger tier=B hypothesis:name:invented
+// Taking the address emits the standalone copy of the inline setter.
+void (MeshClass::*MeshSetNextVisibleSkin)(MeshClass *) = &MeshClass::Set_Next_Visible_Skin;
 
 // FUNCTION: BFME2 0x001435B0 size=7 name=?get@Rva001435B0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:Z
 
