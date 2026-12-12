@@ -1483,6 +1483,94 @@ Bool Pathfinder::rva002EDFF9(Object *obj, Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002EE1C7 size=627 name=?PrependCells@Pathfinder@@QAEXPAVPath@@PBVCoord3D@@PAVPathfindCell@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Zero Hour's prependCells: walks the parent links from the goal and prepends a node per cell, with the
+// waypoint portals a cell was reached through in front of it.
+void Pathfinder::PrependCells(Path *path, const Coord3D *fromPos, PathfindCell *goalCell, Bool center)
+{
+	PathfindCell *cell, *prevCell = NULL;
+	Bool goalCellNull = (goalCell->getParentCell() == NULL);
+	Coord3D pos;
+	for (cell = goalCell; cell->getParentCell(); cell = cell->getParentCell())
+	{
+		pos = cellToWorld(center, cell);
+		if (prevCell && cell->getXIndex() == prevCell->getXIndex() && cell->getYIndex() == prevCell->getYIndex())
+		{
+			// Transitioning layers.
+			PathfindLayerEnum layer = (PathfindLayerEnum)cell->m_layer;
+			if (layer == LAYER_GROUND)
+				layer = (PathfindLayerEnum)prevCell->m_layer;
+			path->m_path->m_layer = layer;
+			continue;
+		}
+		Bool canOptimize = true;
+		if (cell->getType() == PathfindCell::CELL_CLIFF)
+		{
+			if (prevCell && prevCell->getType() != PathfindCell::CELL_CLIFF)
+			{
+				if (path->m_path)
+					path->m_path->m_canOptimize = false;
+			}
+		}
+		else
+		{
+			if (prevCell && prevCell->getType() == PathfindCell::CELL_CLIFF)
+				canOptimize = false;
+		}
+		if (cell->m_info ? cell->m_info->m_waypoint : NULL)
+		{
+			Waypoint *parentWaypoint = cell->m_info ? cell->m_info->m_waypoint : NULL;
+			Int portalID = parentWaypoint->m_id;
+			pos = parentWaypoint->m_location;
+			if (portalID != 0x7FFFFFFF)
+			{
+				if (cell->m_unk0x04)
+				{
+					if (path->m_path)
+					{
+						path->m_path->m_id = cell->m_unk0x04->m_id;
+						path->m_path->m_canOptimize = false;
+					}
+					path->prependNode(&cell->m_unk0x04->m_location, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+				}
+				for (Waypoint *link = (cell->m_info ? cell->m_info->m_waypoint : NULL)->m_unk0x44; link; link = link->m_unk0x44)
+				{
+					if (path->m_path)
+					{
+						path->m_path->m_id = link->m_id;
+						path->m_path->m_canOptimize = false;
+					}
+					path->prependNode(&link->m_location, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+					if (link->m_numLinks != 0)
+						break;
+				}
+				if (path->m_path)
+				{
+					path->m_path->m_id = portalID;
+					path->m_path->m_canOptimize = false;
+				}
+			}
+		}
+		path->prependNode(&pos, TheTerrainLogic->getLayerForDestination(NULL, &pos), 0x7FFFFFFF);
+		path->m_path->m_canOptimize = canOptimize;
+		if (cell->m_info->m_flag0)
+			path->m_unk0x0D = true;
+		if (prevCell)
+			prevCell->m_info->m_pathParent = NULL;
+		prevCell = cell;
+	}
+	if (cell && cell->m_info)
+	{
+		if (goalCellNull)
+		{
+			// Very short path.
+			pos = cellToWorld(center, cell);
+			path->prependNode(&pos, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+		}
+		// Put the actual start position first, so the path begins at the unit's feet.
+		if (fromPos->x != path->m_path->m_pos.x || fromPos->y != path->m_path->m_pos.y)
+			path->prependNode(fromPos, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+	}
+}
 
 // FUNCTION: BFME2 0x002EE49B size=67 name=?rva002EE49B@Pathfinder@@QAE_NPAVObject@@URva002EE49BPosition@@1@Z evidence=?:placeholder tier=A
 
@@ -1914,6 +2002,46 @@ bool Pathfinder::isAttackViewBlockedByObstacle(const Object *source, const Coord
 // FUNCTION: BFME2 0x002F3C09 size=884 name=?MoveAllies@Pathfinder@@QAE_NPAVObject@@PAVPath@@_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002F3F7D size=362 name=?cellCallback@Rva002F3F7DInfo@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
+// Zero Hour's moveAlliesDestinationCallback: the first idle ally standing on the line is asked to move away.
+Int MADStruct::cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY)
+{
+	for (PathfindCellObjectLink *link = to->m_info ? to->m_info->m_objectLists[3] : NULL; link; link = link->m_next)
+	{
+		Object *otherObj = link->m_object;
+		if (otherObj == m_obj || link->m_object->getID() == m_ignoreID || m_obj->getRelationship(otherObj) != ALLIES)
+			continue;
+		Object *ignoreObj = TheGameLogic->findObjectByID(m_ignoreID);
+		if (ignoreObj && ignoreObj->getTemplate()->isKindOf0x115() && ignoreObj->getContain())
+		{
+			HordeContainInterface *horde = ignoreObj->getContain()->getHordeContainInterface();
+			if (horde && horde->hasSpotForUnit(otherObj))
+				continue;
+		}
+		if (otherObj && otherObj->isProducedByHorde() && otherObj->getContainedBy())
+			otherObj = otherObj->getContainedBy();
+		AIUpdateInterface *ai = otherObj ? otherObj->getAI() : NULL;
+		if (otherObj && ai)
+		{
+			Bool moving = ai->isMoving();
+			if (moving && !ai->rva00262DD3(m_obj))
+			{
+				const Coord3D *goal = ai->getStateMachine()->getGoalPosition();
+				Real dx = goal->x - m_dest.x;
+				Real dy = goal->y - m_dest.y;
+				Real dz = goal->z - m_dest.z;
+				Real radius = m_obj->getMajorRadius();
+				if (dz * dz + dy * dy + dx * dx < radius * radius)
+					moving = false;
+			}
+			if (!moving)
+			{
+				ai->aiMoveAwayFromUnit(m_obj, &m_dest, CMD_FROM_AI);
+				break;
+			}
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002F40E7 size=46 name=?rva002F40E7@Pathfinder@@QAEHXZ evidence=?:placeholder tier=A
 
