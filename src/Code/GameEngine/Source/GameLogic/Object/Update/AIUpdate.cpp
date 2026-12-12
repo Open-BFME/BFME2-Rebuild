@@ -1029,6 +1029,15 @@ Real Object::rva00263763(const void *other) const
 // FUNCTION: BFME2 0x0026381B size=16 name=?rva0026381B@Object@@QBEMPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0026382B size=47 name=?Get2DCenterVectorTo@Object@@QBEXPAVCoord3D@@PBU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+// The planar vector from the object's position to a point; the height is dropped.
+void Object::Get2DCenterVectorTo(Coord3D *direction, const Coord3D *position) const
+{
+	Coord3D delta = *position;
+	delta.sub(getPosition());
+	direction->x = delta.x;
+	direction->y = delta.y;
+	direction->z = 0.0f;
+}
 
 // FUNCTION: BFME2 0x0026385A size=10 name=?get@Rva0026385AByteChase32Field@@QBEEXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
