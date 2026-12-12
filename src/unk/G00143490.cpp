@@ -5,6 +5,13 @@
 // FUNCTION: BFME2 0x00143490 size=9 name=?Get_Pass_Count@MeshModelClass@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001434A0 size=33 name=?rva001434A0@MeshModelClass@@QBEHXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001434D0 size=26 name=?Get_Single_Shader@MeshModelClass@@QBE?AVShaderClass@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Keep the standalone copy of the inline getter without a global initializer.
+typedef ShaderClass (MeshModelClass::*SingleShaderLookup)(int) const;
+inline SingleShaderLookup GetSingleShaderLookup()
+{
+    return &MeshModelClass::Get_Single_Shader;
+}
+
 // FUNCTION: BFME2 0x001434F0 size=27 name=?Has_Material_Array@MeshModelClass@@QBE_NH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00143510 size=27 name=?Has_Shader_Array@MeshModelClass@@QBE_NH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00143530 size=31 name=?Has_Texture_Array@MeshModelClass@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
