@@ -1423,6 +1423,16 @@ Bool Pathfinder::AdjustToNearestValidCell(Coord3D *pos)
 // FUNCTION: BFME2 0x002EDF7C size=65 name=?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002EDFBD size=60 name=?AdjustGroundPathPosition@Pathfinder@@QAEHPBVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Walks the ground cells from pos toward newPos and, when the walk stops on a cell not clear for a
+// four-cell footprint, moves newPos to the centre of the last clear cell.
+Int Pathfinder::AdjustGroundPathPosition(const Coord3D *pos, Coord3D *newPos)
+{
+	GroundPathPositionStruct info(this, 4, *pos);
+	Int result = iterateCellsAlongLine(pos, newPos, LAYER_GROUND, &info);
+	if (result)
+		*newPos = info.m_pos;
+	return result;
+}
 
 // FUNCTION: BFME2 0x002EDFF9 size=462 name=?rva002EDFF9@Pathfinder@@QAE_NPAVObject@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 // Moves pos to the centre of its cell (on the layer the terrain gives the object there) and tells whether the
