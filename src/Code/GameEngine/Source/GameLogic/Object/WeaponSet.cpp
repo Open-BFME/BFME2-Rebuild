@@ -22,6 +22,18 @@
 #include "Common/ModelConditionFlags.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "Common/Team.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/CanAttackResult.h"
+#include "GameLogic/WeaponTemplate.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/Rva00373EC6.h"
+#include "GameLogic/Module/SpawnBehaviorInterface.h"
+#include "GameLogic/Object/Locomotor.h"
+#include <math.h>
 // The slot names as a lookup list (.rdata 0x00C00698, the start of this object's .rdata run before 0x00C0089C):
 // one copy that thirteen field-parse tables in other objects point at (SlotToLock, WeaponSlot, DetonationWeaponSlot ...),
 // so a global here, not Zero Hour's header static. Values from game.dat.
@@ -270,9 +282,231 @@ Bool WeaponSet::isSharedReloadTime() const
 
 // FUNCTION: BFME2 0x002C777E size=257 name=?rva002C777E@@YAPAVWeaponTemplateSetHead@@PAV1@H@Z evidence=?:placeholder
 
+// The weapon anti-mask bits (WeaponTemplate's Anti* fields): Zero Hour's eight plus
+// BFME 2's structure and airborne-monster bits.
+enum WeaponAntiMaskType
+{
+	WEAPON_ANTI_AIRBORNE_VEHICLE = 0x001,
+	WEAPON_ANTI_GROUND = 0x002,
+	WEAPON_ANTI_PROJECTILE = 0x004,
+	WEAPON_ANTI_SMALL_MISSILE = 0x008,
+	WEAPON_ANTI_MINE = 0x010,
+	WEAPON_ANTI_AIRBORNE_INFANTRY = 0x020,
+	WEAPON_ANTI_BALLISTIC_MISSILE = 0x040,
+	WEAPON_ANTI_PARACHUTE = 0x080,
+	WEAPON_ANTI_STRUCTURE = 0x100,
+	WEAPON_ANTI_AIRBORNE_MONSTER = 0x200
+};
+
 // FUNCTION: BFME2 0x002C787F size=136 name=?getVictimAntiMask@@YAHPBVObject@@@Z evidence=N:ledger
+static Int getVictimAntiMask(const Object *victim)
+{
+	const ThingTemplate *tmpl = victim->getTemplate();
+	if (tmpl->isKindOf(KINDOF_MINE))
+	{
+		return WEAPON_ANTI_MINE | WEAPON_ANTI_GROUND;
+	}
+	else if (tmpl->isKindOf(KINDOF_SMALL_MISSILE))
+	{
+		return WEAPON_ANTI_SMALL_MISSILE;
+	}
+	else if (tmpl->isKindOf(KINDOF_BALLISTIC_MISSILE))
+	{
+		return WEAPON_ANTI_BALLISTIC_MISSILE;
+	}
+	else if (tmpl->isKindOf(KINDOF_PROJECTILE))
+	{
+		return WEAPON_ANTI_PROJECTILE;
+	}
+	else if (victim->m_status.test(OBJECT_STATUS_AIRBORNE_TARGET))
+	{
+		if (tmpl->isKindOf(KINDOF_CAVALRY))
+			return WEAPON_ANTI_AIRBORNE_VEHICLE;
+		else if (tmpl->isKindOf(KINDOF_INFANTRY))
+			return WEAPON_ANTI_AIRBORNE_INFANTRY;
+		else if (tmpl->isKindOf(KINDOF_MONSTER))
+			return WEAPON_ANTI_AIRBORNE_MONSTER;
+		else if (tmpl->isKindOf(KINDOF_PARACHUTE))
+			return WEAPON_ANTI_PARACHUTE;
+		return 0;
+	}
+	else
+	{
+		if (tmpl->isKindOf(KINDOF_STRUCTURE))
+			return WEAPON_ANTI_STRUCTURE | WEAPON_ANTI_GROUND;
+		return WEAPON_ANTI_GROUND;
+	}
+
+}
 
 // FUNCTION: BFME2 0x002C7907 size=1020 name=?getAbleToUseWeaponAgainstTarget@WeaponSet@@QBE?AW4CanAttackResult@@W4AbleToAttackType@@PBVObject@@1PBUCoord3D@@W4CommandSourceType@@@Z evidence=N:ledger
+CanAttackResult WeaponSet::getAbleToUseWeaponAgainstTarget(AbleToAttackType attackType, const Object *source,
+	const Object *victim, const Coord3D *pos, CommandSourceType commandSource) const
+{
+	Int targetAntiMask;
+	if (victim)
+	{
+		targetAntiMask = getVictimAntiMask(victim);
+		pos = victim->getPosition();
+	}
+	else
+	{
+		targetAntiMask = WEAPON_ANTI_GROUND;
+	}
+
+	const Object *containedBy = source->m_containedBy;
+	ContainModuleInterface *contain = containedBy ? containedBy->getContain() : NULL;
+
+	if (source->testStatus(OBJECT_STATUS_CONTESTING_BUILDING) && !(attackType & 8))
+	{
+		if (!containedBy)
+			return ATTACKRESULT_INVALID_SHOT;
+		if (contain)
+		{
+			// Contain slot 55 (declared with Int arguments) answers whether the container
+			// picks the object that fires for this rider, and hands that object back.
+			Object *firer = NULL;
+
+			if (contain->containSlot55((Int)source, (Int)&firer))
+			{
+				if (!firer)
+					return ATTACKRESULT_NOT_POSSIBLE;
+				if (firer != victim && firer->rva002931F5(false) != const_cast<Object *>(victim)->rva002931F5(false))
+					return ATTACKRESULT_NOT_POSSIBLE;
+			}
+		}
+	}
+
+	Char withinAttackRange = FALSE;
+	Bool hasAWeaponInRange = FALSE;
+	Bool hasAWeapon = FALSE;
+	for (Int slot = 0; slot < WEAPONSLOT_COUNT; ++slot)
+	{
+		Weapon *weapon = m_weapons[slot];
+		if (!weapon)
+			continue;
+		hasAWeapon = TRUE;
+		if ((m_totalAntiMask & targetAntiMask) == 0)
+			continue;
+		if (victim && weapon->getTemplate()->m_bombardType)
+			continue;
+
+		if (source->testStatus(OBJECT_STATUS_CONTESTING_BUILDING))
+		{
+			withinAttackRange = TRUE;
+		}
+		else if (contain && contain->isGarrisonable())
+		{
+			Coord3D targetPos = *pos;
+			Coord3D goalPos;
+			if (!source->getTemplate()->isKindOf(KINDOF_HORDE) && contain->calcBestGarrisonPosition(&goalPos, &targetPos))
+				withinAttackRange = weapon->isSourceObjectWithGoalPositionWithinAttackRange(source, &goalPos, victim, &targetPos);
+			else if (victim)
+				withinAttackRange = weapon->isWithinAttackRange(source, victim, 0.0f, 1);
+		}
+		else if (victim)
+		{
+			withinAttackRange = weapon->isWithinAttackRange(source, victim, 0.0f, 1);
+		}
+		else
+		{
+			withinAttackRange = weapon->isWithinAttackRange(const_cast<Object *>(source), const_cast<Coord3D *>(pos), 0.0f, 1);
+		}
+
+		if (withinAttackRange)
+		{
+			if (source->getTemplate()->isKindOf(KINDOF_IMMOBILE))
+			{
+				AIUpdateInterface *ai = source->getAI();
+				if (!ai || !ai->m_curLocomotor)
+				{
+					Real aimDelta = weapon->getTemplate()->m_aimDelta;
+					if (aimDelta > 0.0f && pos && fabs(source->GetRelativeAngle(pos)) > aimDelta)
+						withinAttackRange = FALSE;
+				}
+			}
+			if (withinAttackRange)
+			{
+				hasAWeaponInRange = TRUE;
+				break;
+			}
+		}
+	}
+
+	Locomotor *locomotor;
+	if (source->getTemplate()->isKindOf(KINDOF_IMMOBILE) || source->getTemplate()->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS)
+		|| (containedBy && !containedBy->getTemplate()->isKindOf(KINDOF_HORDE))
+		|| (source->getAI() && (locomotor = source->getAI()->m_curLocomotor) != NULL
+			&& locomotor->getMaxAcceleration(const_cast<Object *>(source)) <= 0.0f))
+
+	{
+		if (hasAWeapon && !hasAWeaponInRange && attackType != 4)
+			return ATTACKRESULT_INVALID_SHOT;
+	}
+
+	CanAttackResult okResult = withinAttackRange ? ATTACKRESULT_POSSIBLE : ATTACKRESULT_POSSIBLE_AFTER_MOVING;
+
+	if ((m_totalAntiMask & targetAntiMask) == 0)
+		return ATTACKRESULT_INVALID_SHOT;
+
+	if (!victim)
+		return okResult;
+
+	if (!isAnyWithinTargetPitch(source, victim))
+		return ATTACKRESULT_INVALID_SHOT;
+
+	Int first, last;
+	if (m_currentWeaponLockedStatus != NOT_LOCKED)
+	{
+		first = m_currentWeapon;
+		last = m_currentWeapon;
+	}
+	else
+	{
+		first = WEAPONSLOT_COUNT - 1;
+		last = PRIMARY_WEAPON;
+	}
+
+	for (Int i = first; i >= last; --i)
+	{
+		Weapon *weapon = m_weapons[i];
+		if (weapon && weapon->rva002CCED3(source, victim))
+		{
+			const KindOfMaskType &onlyAgainst = m_curWeaponTemplateSet->m_onlyAgainst[i];
+			if (!onlyAgainst.any() || victim->isAnyKindOf(onlyAgainst))
+				return okResult;
+		}
+	}
+
+	ContainModuleInterface *myContain = source->getContain();
+	if (myContain && myContain->isPassengerAllowedToFire())
+	{
+		ContainmentListView riders = myContain->getList();
+		for (ContainmentList::const_iterator it = riders.objects().begin(); !(it == riders.objects().end()); ++it)
+
+		{
+			Object *rider = *it;
+			if (rider->isAbleToAttack())
+			{
+				CanAttackResult result = rider->getAbleToUseWeaponAgainstTarget(attackType, victim, pos, commandSource);
+				if (result == ATTACKRESULT_POSSIBLE || result == ATTACKRESULT_POSSIBLE_AFTER_MOVING)
+					return result;
+			}
+		}
+	}
+
+	SpawnBehaviorInterface *spawnInterface = source->getSpawnBehaviorInterface();
+	if (spawnInterface
+		&& spawnInterface->getCanAnySlavesUseWeaponAgainstTarget(attackType, victim, pos, commandSource) == ATTACKRESULT_POSSIBLE)
+	{
+		if (source->getTemplate()->isKindOf(KINDOF_IMMOBILE) && source->getTemplate()->isKindOf(KINDOF_SPAWNS_ARE_THE_WEAPONS)
+			&& okResult == ATTACKRESULT_POSSIBLE_AFTER_MOVING)
+			okResult = ATTACKRESULT_POSSIBLE;
+		return okResult;
+	}
+
+	return ATTACKRESULT_INVALID_SHOT;
+}
 
 // FUNCTION: BFME2 0x002C7D03 size=1477 name=?chooseBestWeaponForTarget@WeaponSet@@QAE_NPBVObject@@0W4WeaponChoiceCriteria@@W4CommandSourceType@@@Z evidence=N:ledger
 
@@ -280,6 +514,122 @@ Bool WeaponSet::isSharedReloadTime() const
 template Bool BitFlags<104>::rva003339CE(const char *token, Bool *sawName, Bool *sawSign);
 
 // FUNCTION: BFME2 0x002C83FC size=856 name=?getAbleToAttackSpecificObject@WeaponSet@@QBE?AW4CanAttackResult@@W4AbleToAttackType@@PBVObject@@1W4CommandSourceType@@@Z evidence=N:ledger
+CanAttackResult WeaponSet::getAbleToAttackSpecificObject(AbleToAttackType attackType, const Object *source,
+	const Object *victim, CommandSourceType commandSource) const
+{
+	if (!source
+		|| !victim
+		|| source->isEffectivelyDead()
+		|| victim->isEffectivelyDead()
+		|| source->m_status.test(OBJECT_STATUS_DESTROYED)
+		|| victim->m_status.test(OBJECT_STATUS_DESTROYED)
+		|| victim == source)
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	if (victim->testStatus(OBJECT_STATUS_NOT_IN_WORLD))
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	Bool sameOwnerForceAttack = source->getControllingPlayer() == victim->getControllingPlayer() && (attackType & 1);
+
+	Int unmasked = 0;
+
+	if (source->testStatus(OBJECT_STATUS_CONTESTING_BUILDING))
+		unmasked = 1;
+	if (victim->m_privateStatus2 & ~unmasked)
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	const ThingTemplate *victimTemplate = victim->getTemplate();
+	if (victimTemplate->isKindOf(KINDOF_UNATTACKABLE))
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	if (victim->testStatus(OBJECT_STATUS_UNATTACKABLE))
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	if (victim->testStatus(OBJECT_STATUS_NO_ATTACK_FROM_AI) && commandSource == CMD_FROM_AI)
+		return ATTACKRESULT_NOT_POSSIBLE;
+
+	Bool allowStealthToPreventAttacks = TRUE;
+	if (source->testStatus(OBJECT_STATUS_IGNORING_STEALTH) || sameOwnerForceAttack)
+		allowStealthToPreventAttacks = FALSE;
+	Bool forced = (attackType & 1) != 0;
+	if (forced && victimTemplate->isKindOf(KINDOF_DISGUISER))
+	{
+		Rva00373EC6 *stealth = const_cast<Object *>(victim)->rva0028F4BC();
+		if (stealth && stealth->m_disguiseTemplate)
+			allowStealthToPreventAttacks = FALSE;
+	}
+
+	if (allowStealthToPreventAttacks && const_cast<Object *>(victim)->rva002943B2(source->getControllingPlayer()))
+	{
+		if (!victim->getTemplate()->isKindOf(KINDOF_DISGUISER))
+			return ATTACKRESULT_NOT_POSSIBLE;
+
+		Rva00373EC6 *stealth = const_cast<Object *>(victim)->rva0028F4BC();
+		if (stealth && stealth->m_disguiseTemplate)
+		{
+			Player *ourPlayer = source->getControllingPlayer();
+			Player *otherPlayer = ThePlayerList->getNthPlayer(stealth->m_disguisedPlayerIndex);
+			if (ourPlayer && otherPlayer && ourPlayer->getRelationship(otherPlayer->getDefaultTeam()) != ENEMIES)
+				return ATTACKRESULT_NOT_POSSIBLE;
+		}
+	}
+
+	Bool alwaysEnemy = FALSE;
+	if (victim->getTemplate()->isKindOf(KINDOF_MINE) && victim->getTemplate()->isKindOf(KINDOF_IMMOBILE))
+	{
+		if (source->getTemplate()->isKindOf(KINDOF_MINE_TRIGGER) && source->getModelConditionFlags().testShifted(301)
+)
+			alwaysEnemy = TRUE;
+		const Weapon *weapon = source->getCurrentWeapon();
+		if (weapon && weapon->getTemplate()->rva002CA9CA(6, weapon))
+			alwaysEnemy = TRUE;
+	}
+
+	Relationship r = alwaysEnemy ? ENEMIES : source->getRelationship(victim);
+
+	if (source->getTemplate()->isKindOf(KINDOF_MINE))
+	{
+		if (r == ALLIES)
+			return ATTACKRESULT_NOT_POSSIBLE;
+		if (!victim->getTemplate()->isKindOf(KINDOF_STRUCTURE))
+			return ATTACKRESULT_NOT_POSSIBLE;
+	}
+
+	if (!(victim->getTemplate()->isKindOf(KINDOF_LINKED_TO_FLAG) && r == NEUTRAL))
+	{
+		if (victim->getTemplate()->isKindOf(KINDOF_TREE) && TheAI->getAiData()->m_allowForestFires)
+			r = ENEMIES;
+		if (r != ENEMIES && !forced && !alwaysEnemy && commandSource == CMD_FROM_PLAYER && !(victim->m_scriptStatus & 0x10))
+			return ATTACKRESULT_NOT_POSSIBLE;
+	}
+
+	const Object *victimsContainer = victim->m_containedBy;
+	ContainModuleInterface *containerContain = victimsContainer ? victimsContainer->getContain() : NULL;
+	if (victim->testStatus(OBJECT_STATUS_UNATTACKABLE))
+	{
+		if (!containerContain
+			|| source->m_containedBy != victimsContainer
+			|| !victim->testStatus(OBJECT_STATUS_CONTESTING_BUILDING)
+			|| !source->testStatus(OBJECT_STATUS_CONTESTING_BUILDING))
+			return ATTACKRESULT_NOT_POSSIBLE;
+	}
+
+	if (!source->testModelConditionState((ModelConditionFlagType)206) && !forced)
+	{
+		ContainModuleInterface *victimContain = victim->getContain();
+		if (victimContain)
+		{
+			const Player *apparentController = victimContain->getApparentControllingPlayer(source->getControllingPlayer());
+			if (apparentController
+				&& source->getTeam()->getRelationship(apparentController->getDefaultTeam()) != ENEMIES
+				&& commandSource == CMD_FROM_PLAYER
+				&& !(victim->m_scriptStatus & 0x10))
+				return ATTACKRESULT_NOT_POSSIBLE;
+		}
+	}
+
+	return getAbleToUseWeaponAgainstTarget(attackType, source, victim, victim->getPosition(), commandSource);
+}
 
 // FUNCTION: BFME2 0x002C8754 size=234 name=?rva002C8754@Rva002C8754@@QAEXPAVINI@@PAX@Z evidence=?:placeholder
 template void BitFlags<104>::parse(INI *ini, AsciiString *str);
