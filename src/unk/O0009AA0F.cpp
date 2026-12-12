@@ -6,7 +6,16 @@
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "WWMath/Vector3.h"
+
+#include "Common/GapIPair.h"
+
 // FUNCTION: BFME2 0x0009AA2D size=27 name=?subtractPoints@@YA?AUGapIPair@@U1@ABU1@@Z evidence=N:ledger tier=B hypothesis:K
+GapIPair subtractPoints(GapIPair a, const GapIPair &b)
+{
+	a.x -= b.x;
+	a.y -= b.y;
+	return a;
+}
 
 // FUNCTION: BFME2 0x0009AA48 size=85 name=?Lerp@Vector3@@SAXABV1@0MPAV1@@Z evidence=N:ledger tier=B hypothesis:K
 
