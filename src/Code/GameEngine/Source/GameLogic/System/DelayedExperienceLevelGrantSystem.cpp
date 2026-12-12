@@ -10,6 +10,10 @@ namespace _STL { template<> void _List_base<DelayedExperienceLevelGrant, allocat
 
 // FUNCTION: BFME2 0x00420B2A size=5 name=?disable@DelayedExperienceLevelGrantSystem@@QAEXXZ evidence=P:provisional (vtable-slot-shared) tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x00420B2F size=6 name=?name@Rva00420B2FNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *DelayedExperienceLevelGrantSystem::GetSnapshotName() const
+{
+	return "DelayedExperienceLevelGrantSystem";
+}
 
 // FUNCTION: BFME2 0x00420B55 size=12 name=?reset@DelayedExperienceLevelGrantSystem@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void DelayedExperienceLevelGrantSystem::reset()
