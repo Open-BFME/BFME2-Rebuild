@@ -121,6 +121,13 @@ private:
 };
 // SIZE 0x18
 
+// A TimeCodedMotionChannelClass packet: a time code word, then the float key values.
+union TimeCodedKey
+{
+	unsigned long *Word;
+	float *Value;
+};
+
 class TimeCodedMotionChannelClass
 {
 	friend class HCompressedAnimClass;
@@ -129,11 +136,13 @@ public:
 	~TimeCodedMotionChannelClass() { Free(); }
 	bool Load_W3D(ChunkLoadClass &cload);
 	int Get_Channel_Memory_Usage();
+	void Get_Vector(float frame, float *setvec, unsigned long &cachedIdx);
 
 private:
-	unsigned long get_index(unsigned long timecode, unsigned long &cachedIdx);
 	void set_identity(float *setvec);
 	void Free();
+	// evidence: Get_Vector 0x0018ED50 expands get_index in place with no call, yet the out-of-line copy 0x0018EC60 is still emitted.
+	__forceinline unsigned long get_index(unsigned long timecode, unsigned long &cachedIdx);
 
 	int PivotIdx;							// +0x00
 	int Type;							// +0x04
