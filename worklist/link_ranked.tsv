@@ -1,4 +1,4 @@
-# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=7e8871a11e left_out_written=130
+# measured_utc=2026-12-11 revision=b7ad5f397fd9ec4d8de3401acadf302a307bce19 body_checked_against=6a279fb389 left_out_written=135
 referrers	state	rva	file	symbol	first_referrer	body_check
 32	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	none-found
 26	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -414,11 +414,10 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x000AC514	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/WorldHeightMap.cpp	?getTerrainColorAt@WorldHeightMap@@QAEXMMPAURGBColor@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTerrainVisual.cpp	none-found
 1	owned:MATCH	0x000B2214	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DDefaultDraw.cpp	?GetSnapshotName@W3DDefaultDraw@@MBEPBDXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DDefaultDraw.cpp	none-found
 1	owned:MISSING	0x000B49C5	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	??H@YA?AUAsciiStringPlusText@@ABVAsciiString@@PBD@Z	src/Code/GameEngine/Source/Common/GlobalData.cpp	unclear
-1	owned:MISSING	0x000B5FE6	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	?rva000B5FE6@W3DScriptedModelDraw@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	none-found
 1	owned:MATCH	0x000B937E	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	?parse@ModelConditionFlags@@QAEXPAVINI@@PAVAsciiString@@@Z	src/Code/GameEngine/Source/GameLogic/Object/WeaponSet.cpp	none-found
 1	owned:MATCH	0x000B9468	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	?Rva000B9468Parse@@YAXPAVINI@@PAX1PBX@Z	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ModelConditionUpgrade.cpp	none-found
 1	owned:MISSING	0x000BBD1C	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	?write@AsciiStringPlusString@@QAEHPAD@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptPlayerTribute.cpp	none-found
-1	owned:MISSING	0x000BC4F7	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	??BAsciiStringPlusText@@QAE?AVAsciiString@@XZ	src/Code/GameEngine/Source/Common/GlobalData.cpp	unclear
+1	owned:MATCH	0x000BC4F7	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	??BAsciiStringPlusText@@QAE?AVAsciiString@@XZ	src/Code/GameEngine/Source/Common/GlobalData.cpp	unclear
 1	owned:MISSING	0x000C0386	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	?rva000C0386@W3DScriptedModelDraw@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	none-found
 1	owned:MISSING	0x000C0DD8	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	??0W3DScriptedModelDraw@@QAE@PAVThing@@PBVModuleData@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/Common/Thing/W3DModuleFactory.cpp	none-found
 1	owned:MISSING	0x000C48DB	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	?rva000C48DB@@YAXPAX000@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	none-found
@@ -522,7 +521,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x0018BFCE	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadernamespaceww3d.cpp	?ResolveBindings@SourceNamespace_Fog@FXShaderParameterSourceNamespaceWW3D@@UAEXPBD0PAVFXShaderParameterBinder@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadernamespaceww3d.cpp	none-found
 1	owned:MISSING	0x0018C84E	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadergeometry.cpp	?Init@FXShaderGeometry@@QAE_NPAVMeshModelClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderrenderer.cpp	none-found
 1	owned:MATCH	0x001911E0	src/unk/O00191140.cpp	?Set_Texture@StreakRendererClass@@QAEXPAVTextureClass@@@Z	src/Code/Libraries/Source/WWVegas/WW3D2/streak.cpp	none-found
-1	owned:MISSING	0x0019D640	src/Code/Libraries/Source/WWVegas/WW3D2/hlod.cpp	?Update_Sub_Object_Transforms@HLodClass@@MAEXXZ	src/Code/Libraries/Source/WWVegas/WW3D2/hlod.cpp	none-found
 1	owned:MISSING	0x0019DB50	src/Code/Libraries/Source/WWVegas/WW3D2/hlod.cpp	?Update_Obj_Space_Bounding_Volumes@HLodClass@@MAEXXZ	src/Code/Libraries/Source/WWVegas/WW3D2/hlod.cpp	none-found
 1	owned:MISSING	0x001A22F0	src/Code/Libraries/Source/WWVegas/WW3D2/part_emt.cpp	?Create_From_Definition@ParticleEmitterClass@@SAPAV1@ABVParticleEmitterDefClass@@@Z	src/unk/O00180527.cpp	none-found
 1	owned:MISSING	0x001A2B00	src/Code/Libraries/Source/WWVegas/WW3D2/part_emt.cpp	?Build_Definition@ParticleEmitterClass@@QBEPAVParticleEmitterDefClass@@XZ	src/Code/Libraries/Source/WWVegas/WW3D2/part_emt.cpp	none-found
@@ -567,7 +565,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00223D4C	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?OnCommand@AptPlayer@@QAEXPBDH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptAux.cpp	none-found
 1	owned:MISSING	0x00223DD7	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?SetExtern@AptPlayer@@QAEXPBDH@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptAux.cpp	none-found
 1	owned:MISSING	0x00224F6C	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?HandleOverButtons@AptPlayer@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	none-found
-1	owned:MISSING	0x00229902	src/Code/GameEngine/Source/Common/GameEngine.cpp	?GetSnapshotName@LobbyGameInfo@@MBEPBDXZ	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	none-found
 1	owned:MISSING	0x00232B7B	src/Code/GameEngine/Source/GameClient/Input/Keyboard.cpp	?rva00232B7B@Keyboard@@QAEXXZ	src/Code/GameEngine/Source/GameClient/Input/Keyboard.cpp	none-found
 1	owned:MISSING	0x00233B31	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp	?nextKeyboardLayout@@YAPAUHKL__@@PAU1@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp	none-found
 1	owned:MISSING	0x0023631C	src/Code/GameEngine/Source/Common/GlobalData.cpp	??0GlobalData@@QAE@XZ	src/Code/GameEngine/Source/Common/GlobalData.cpp	none-found
@@ -715,9 +712,7 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x002C5761	src/unk/O002C5556.cpp	?rva002C5761@GameWindowManager@@QAEXPAVGameWindow@@@Z	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineQuickMatch.cpp	none-found
 1	owned:MISSING	0x002C5CF7	src/unk/O002C58B3.cpp	?rva002C5CF7@AITarget@@QAEXPBVCoord3D@@MH@Z	src/unk/O002C58B3.cpp	none-found
 1	owned:MISSING	0x002C6879	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	?doSpecialSlaveAIUpdate@SkirmishAI@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	none-found
-1	owned:MISSING	0x002C7907	src/Code/GameEngine/Source/GameLogic/Object/WeaponSet.cpp	?getAbleToUseWeaponAgainstTarget@WeaponSet@@QBE?AW4CanAttackResult@@W4AbleToAttackType@@PBVObject@@1PBVCoord3D@@W4CommandSourceType@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
 1	owned:MISSING	0x002C7D03	src/Code/GameEngine/Source/GameLogic/Object/WeaponSet.cpp	?chooseBestWeaponForTarget@WeaponSet@@QAE_NPBVObject@@0W4WeaponChoiceCriteria@@W4CommandSourceType@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
-1	owned:MISSING	0x002C83FC	src/Code/GameEngine/Source/GameLogic/Object/WeaponSet.cpp	?getAbleToAttackSpecificObject@WeaponSet@@QBE?AW4CanAttackResult@@W4AbleToAttackType@@PBVObject@@1W4CommandSourceType@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	none-found
 1	owned:MISSING	0x002C9E48	src/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp	?calcProjectileLaunchPosition@Weapon@@SAXPBVObject@@W4WeaponSlotType@@HAAVMatrix3D@@AAVCoord3D@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp	none-found
 1	owned:MISSING	0x002CB65B	src/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp	?bfmeGetLOSVictimPos@Weapon@@QBE?AVCoord3D@@PBVObject@@0H@Z	src/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp	none-found
 1	owned:MISSING	0x002CCED3	src/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp	?rva002CCED3@Weapon@@QAE_NPBVObject@@0@Z	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	none-found
