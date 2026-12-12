@@ -10,6 +10,7 @@
 #include "Common/MapObject.h"
 #include "Common/StaticNameKey.h"
 #include "Common/ThingTemplate.h"
+#include "GameLogic/SidesList.h"
 #include "GameClient/TerrainRoadType.h"
 #include "WW3D2/RenderObjClass.h"
 
@@ -97,6 +98,18 @@ void MapObject::setLocation(const Coord3D *location)
 }
 
 // FUNCTION: BFME2 0x0030D6C7 size=129 name=?verifyValidTeam@MapObject@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void MapObject::verifyValidTeam(void)
+{
+	// A map object whose owner names no known team falls back to the neutral
+	// team: drop the owner entry.
+	Bool exists;
+	AsciiString teamName = getProperties()->getAsciiString(TheKey_originalOwner.key(), &exists);
+	if (exists)
+	{
+		if (!TheSidesList->forward(teamName, 0))
+			getProperties()->remove(TheKey_originalOwner.key());
+	}
+}
 
 // FUNCTION: BFME2 0x0030D748 size=43 name=?rva0030D748@Rva0030D748@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
 
