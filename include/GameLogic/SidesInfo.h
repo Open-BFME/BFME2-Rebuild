@@ -87,6 +87,7 @@ public:
 	Int addTeam(const Dict *dict);
 	TeamsInfo *getTeam(Int index);
 	void renameTeam(Int index, const AsciiString &owner, const AsciiString &name);
+	void swapNodes(Int firstIndex, Int secondIndex);	// exchanges two slots' places in the active list
 
 	TeamIndex m_index;					// +0x00
 	_STL::vector<TeamsInfo> m_teams;	// +0x0C

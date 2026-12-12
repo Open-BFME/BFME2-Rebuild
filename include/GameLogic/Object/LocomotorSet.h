@@ -43,7 +43,7 @@ public:
 	Locomotor *findLocomotor(UnsignedInt t);
 	Int getValidSurfaces() const { return m_validLocomotorSurfaces; }	// Zero Hour's
 	_STL::vector<Locomotor *> m_locomotors;		// +0x04
-	UnsignedInt m_validLocomotorSurfaces;		// +0x10
+	Int m_validLocomotorSurfaces;			// +0x10
 	Bool m_downhillOnly;						// +0x14
 	Bool m_scalesWalls;							// +0x15
 	AsciiString m_unk0x18;						// +0x18: released by the destructor

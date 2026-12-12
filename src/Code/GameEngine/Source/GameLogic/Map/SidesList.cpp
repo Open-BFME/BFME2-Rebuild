@@ -10,6 +10,7 @@
 #include "GameLogic/SidesInfo.h"
 #include "GameLogic/SidesList.h"
 #include "Common/Xfer.h"
+#include "Common/XferException.h"
 #include "Common/StaticNameKey.h"
 #include "Common/DataChunk.h"
 #include "Common/UnicodeString.h"
@@ -104,6 +105,32 @@ void SidesList::duplicateScripts(const SidesList &other)
 }
 
 // FUNCTION: BFME2 0x00329AEA size=212 name=?DoXfer@SidesList@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void SidesList::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 1);
+	*xfer == version;
+
+	Int sideCount = m_numSides;
+	*xfer == sideCount;
+	if (sideCount != m_numSides)
+		throw XferException(5, 0);
+
+	for (Int i = 0; i < sideCount; ++i)
+	{
+		ScriptList *scriptList = &getSideInfo(i)->m_scripts;
+		Bool scriptListPresent = scriptList != NULL;
+		*xfer == scriptListPresent;
+		if ((scriptList == NULL && scriptListPresent == true) || (scriptList != NULL && scriptListPresent == false))
+			throw XferException(5, 0);
+		if (scriptListPresent)
+			*xfer == *scriptList;
+	}
+
+	*xfer == m_unk0xF7C;
+}
 
 // FUNCTION: BFME2 0x00329BBF size=305 name=?xfer@BuildListInfo@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void BuildListInfo::xfer(Xfer *xfer)
@@ -296,6 +323,35 @@ AsciiString BuildListInfo::getScript() const
 // FUNCTION: BFME2 0x0032AA60 size=142 name=?Rva0032AA60Split@@YAKAAKABVAsciiString@@K@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0032AAEE size=236 name=?swapNodes@IndexedList@@QAEXHH@Z evidence=N:ledger tier=A
+void TeamsInfoRec::swapNodes(Int firstIndex, Int secondIndex)
+{
+	if (firstIndex == secondIndex)
+		return;
+	if (m_teams[firstIndex].m_prev == secondIndex)
+	{
+		Int savedIndex = firstIndex;
+		firstIndex = secondIndex;
+		secondIndex = savedIndex;
+	}
+
+	TeamsInfo *first = &m_teams[firstIndex];
+	TeamsInfo *second = &m_teams[secondIndex];
+	Int beforeFirst = first->m_prev;
+	m_teams[beforeFirst].m_next = first->m_next;
+	m_teams[first->m_next].m_prev = (short)beforeFirst;
+	Int beforeSecond = second->m_prev;
+	m_teams[beforeSecond].m_next = second->m_next;
+	m_teams[second->m_next].m_prev = (short)beforeSecond;
+
+	first->m_next = m_teams[beforeSecond].m_next;
+	first->m_prev = (short)beforeSecond;
+	m_teams[beforeSecond].m_next = (short)firstIndex;
+	m_teams[first->m_next].m_prev = (short)firstIndex;
+	second->m_next = m_teams[beforeFirst].m_next;
+	second->m_prev = (short)beforeFirst;
+	m_teams[beforeFirst].m_next = (short)secondIndex;
+	m_teams[second->m_next].m_prev = (short)secondIndex;
+}
 
 // FUNCTION: BFME2 0x0032ABDA size=184 name=?Rva00194810@@YA?AUBfmePairEL@@ABVBfmeWordEL@@@Z evidence=?:placeholder tier=A
 
