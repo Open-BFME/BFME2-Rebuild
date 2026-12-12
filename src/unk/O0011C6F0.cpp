@@ -16,4 +16,5 @@ float (RefCountClass::*LightClassGetIntensity)(void) const = static_cast<float (
 // FUNCTION: BFME2 0x0011C730 size=33 name=?Get_Spot_Direction@LightClass@@QBEXAAVVector3@@@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0011C760 size=7 name=?Get_Spot_Exponent@LightClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
+float (RefCountClass::*LightClassGetSpotExponent)(void) const = static_cast<float (RefCountClass::*)(void) const>(&LightClass::Get_Spot_Exponent);
 
