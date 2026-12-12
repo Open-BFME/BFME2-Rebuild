@@ -43,6 +43,7 @@ public:
     void AllocateData();                               // 0x0070AB30
     void UpdateEventHandlers(AptValue *value, const EAStringC *name, int remove); // 0x0070B180
     void SetPrototype(AptValue *const value);
+    void UnsetPrototype();
     void Set__Proto__(AptValue *const value);
     void Set(const EAStringC *const key, AptValue *const value); // 0x0070B410
     // 0x0070B380 (the map files it under a placeholder class): the value stored under the key, or null.
