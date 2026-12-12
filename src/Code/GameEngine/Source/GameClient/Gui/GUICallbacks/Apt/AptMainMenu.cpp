@@ -11,6 +11,7 @@
 #include "Common/MessageStream.h"
 #include "Common/GameState.h"
 #include "Common/GameAudio.h"
+#include "Common/MiscAudio.h"
 #include "GameClient/GameWindowTransitionsHandler.h"
 #include "Common/OptionPreferences.h"
 #include "Common/AsciiString.h"
@@ -237,6 +238,19 @@ void AptMainMenu::OnInitialized(const char *)
 // FUNCTION: BFME2 0x00514EAB size=120 name=??1AptMainMenu@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00514F2E size=187 name=?rva00514F2E@AptMainMenu@@QAEXXZ evidence=?:placeholder tier=A
+void AptMainMenu::rva00514F2E()
+{
+	m_flag27F = true;
+	TheTransitionHandler->setGroup(AsciiString("MainMenuToSubMenu"), false);
+	if (m_actionArg != 9 && m_actionArg != 0xB && m_actionArg != 0xC)
+	{
+		if (TheShell)
+			TheShell->stopMusic();
+		AudioEventRTS music(TheAudio->getMiscAudio()->m_fullScreenSubMenuMusic, 2);
+		music.rva002D95FE(true);
+		TheAudio->addAudioEvent(&music);
+	}
+}
 
 // FUNCTION: BFME2 0x00514FE9 size=88 name=?rva00514FE9@AptMainMenu@@QAEXXZ evidence=?:placeholder tier=A
 void AptMainMenu::rva00514FE9()
