@@ -1637,7 +1637,7 @@ TeamFactory::TeamFactory()
 {
 	m_uniqueTeamPrototypeID = 0;
 	m_uniqueTeamID = 0;
-	memset(m_unk0x10, 0, sizeof(m_unk0x10));
+	memset(m_tacticalAIPrototypes, 0, sizeof(m_tacticalAIPrototypes));
 }
 
 // FUNCTION: BFME2 0x003A261E size=6 name=?GetSnapshotName@TeamFactory@@MBEPBDXZ evidence=N:ledger tier=A
@@ -1815,10 +1815,28 @@ void TeamFactory::clear()
 	{
 		::delete it->second;
 	}
-	memset(m_unk0x10, 0, sizeof(m_unk0x10));
+	memset(m_tacticalAIPrototypes, 0, sizeof(m_tacticalAIPrototypes));
 }
 
 // FUNCTION: BFME2 0x003A2FD4 size=116 name=?initTeamForTacticalAI@TeamFactory@@QAEPAURva003A2FD4Proto@@ABVAsciiString@@PAXHI@Z evidence=N:ledger tier=A
+TeamPrototype *TeamFactory::initTeamForTacticalAI(const AsciiString &name, const AsciiString *owner, Int unknown, UnsignedInt id)
+{
+	Player *player = ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(*owner));
+	for (UnsignedInt i = 0; i < 40; ++i)
+	{
+		TeamPrototype *proto = m_tacticalAIPrototypes[i];
+		if (!proto->m_unk0x31E)
+		{
+			proto->rva003A2C0D(player, name, false, NULL);
+			proto->m_teamTemplate.m_unk0x198 = unknown;
+			proto->m_teamTemplate.m_unk0x1AC = id;
+			proto->m_unk0x31E = true;
+			proto->m_unk0x31C = true;
+			return proto;
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x003A3048 size=66 name=?teamAboutToBeDeleted@TeamFactory@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
 void TeamFactory::teamAboutToBeDeleted(Team *dying)
