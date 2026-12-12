@@ -192,8 +192,22 @@ bool bfmeRva000387C0()
 }
 
 // FUNCTION: BFME2 0x000387D0 size=27 name=?bfmeGoDWC@BfmeThingDWC@@QAE_NXZ evidence=N:ledger tier=A
+bool Debug::SkipNext()
+{
+	InterlockedIncrement(&disableAssertsEtc);
+	EnterCriticalSection(&debugCriticalSection);
+	return false;
+}
 
 // FUNCTION: BFME2 0x000387F0 size=54 name=?d_00889720@Rva00889720Class@@QAE_NXZ evidence=?:placeholder tier=A
+bool Debug::LogDone()
+{
+	curFrameEntry = NULL;
+	LeaveCriticalSection(&debugCriticalSection);
+	InterlockedDecrement(&disableAssertsEtc);
+	ReleaseMutex(m_mutex);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00038830 size=26 name=?d_00889760@@YAHPAX00@Z evidence=N:ledger tier=A
 
