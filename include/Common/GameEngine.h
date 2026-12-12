@@ -92,8 +92,10 @@ private:
 	void updateClientFrameCounter();						// 0x00225D68
 	void updateClientFrameRatio();							// 0x00225D78
 	Bool _bfme_shouldSkipClientFrame();
+	Bool rva00225D38();										// once per logic frame: compares m_clientFrameInLogicFrame with the client/logic frame-rate ratio
 	void stopHeadlessClients();								// 0x002260F7, called by AptLanLobby.
 	friend class AptLanLobby;
+	friend class W3DStatusCircle;							// Render polls rva00225D38 before refreshing the fade
 };
 
 typedef char GameEngineSize[(sizeof(GameEngine) == 0x60) ? 1 : -1];
