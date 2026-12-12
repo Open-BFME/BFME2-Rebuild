@@ -56,6 +56,7 @@ public:
     static void Rva0033A49B_ParseDecal(INI *ini, void *instance, void *store, const void *userData); // 0x0033A49B: a decal's Texture, Width and Height (ThingTemplate.cpp)
     static void Rva0033B938_ParseTranslatedLabel(INI *ini, void *instance, void *store, const void *userData); // 0x0033B938: a game-text label and its translation (ThingTemplate.cpp)
     static void parseInGameUIDefinition(INI *); // 0x0029A627: initFromINI(TheInGameUI, TheInGameUI->getInGameUIFieldParse())
+    static void parseCredits(INI *); // 0x005B72A5: initFromINI(the live credits roll, CreditsManager::m_creditsFieldParseTable)
     static void parseAnim2DDefinition(INI *); // 0x002D7554
     static void parseDynamicGameLODLevel(INI *, void *, void *, const void *); // 0x002025AC: a LOD name token to its level index
     static void parseBenchProfile(INI *); // 0x002026D4
