@@ -201,6 +201,10 @@ void GameEngine::stopHeadlessClients()
 // FUNCTION: BFME2 0x00226156 size=379 name=?maskValue@@YAIHI@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00226309 size=6 name=?name@Rva00226309Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *SaveMapPreview::GetSnapshotName() const
+{
+	return "SaveMapPreview";
+}
 
 // FUNCTION: BFME2 0x0022634F size=356 name=?_bfme_updateNetworkAndLogic@GameEngine@@UAEXH@Z evidence=N:ledger tier=A
 
