@@ -1,4 +1,4 @@
-# measured_utc=2026-12-12T00:01:46Z revision=6a279fb389855c70fe74a4a9ea9929c7385752f4
+# measured_utc=2026-12-12T00:18:48Z revision=ae93f792a162f674bd49270fc2fa5b6f27bb9c17
 header	line	function	void_pointer_in
 include/Apt/AptActionInterpreter.h	92	rva006FD300	return
 include/Apt/AptActionInterpreter.h	103	PrepareForExecution	return
@@ -84,9 +84,9 @@ include/Common/Player.h	368	rva002AE475	parameter
 include/Common/Player.h	378	rva002AF614	parameter
 include/Common/PlayerList.h	56	rva002A7AFE	parameter
 include/Common/PlayerList.h	69	createClonedAllyFor	parameter
-include/Common/Radar.h	166	slot6	parameter
-include/Common/Radar.h	189	rva002D7E68	parameter
-include/Common/Radar.h	198	rva002D7BB7	parameter
+include/Common/Radar.h	167	slot6	parameter
+include/Common/Radar.h	190	rva002D7E68	parameter
+include/Common/Radar.h	199	rva002D7BB7	parameter
 include/Common/Rva00362EC7.h	36	vslot13	return
 include/Common/Rva00362EC7.h	37	vslot14	return
 include/Common/StateMachine.h	80	StateTransFunc	parameter
