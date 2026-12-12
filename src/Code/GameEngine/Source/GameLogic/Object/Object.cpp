@@ -1202,6 +1202,17 @@ Bool Object::rva0028C15E(Int a, Real *value, Int b, Int c)
 }
 
 // FUNCTION: BFME2 0x0028C173 size=36 name=?rva0028C173@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::rva0028C173() const
+{
+	ContainModuleInterface *contain = m_contain;
+	if (contain != NULL)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (horde != NULL)
+			return horde->rva0046D3FC(NULL);
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0028C197 size=18 name=?rva0028C197@Object@@QBEPAXXZ evidence=?:placeholder tier=A
 HordeContainInterface *Object::rva0028C197() const
@@ -2172,6 +2183,17 @@ void Object::forceEmotion(Int index, Real value, Int flag)
 // FUNCTION: BFME2 0x0028EFB8 size=780 name=?rva0028EFB8@Object@@QBEMPBVCoord3D@@PBV1@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x0028F2C4 size=34 name=?rva0028F2C4@Object@@QBEPAVBehaviorModule@@H@Z evidence=?:placeholder tier=A
+BehaviorModule *Object::rva0028F2C4(int key) const
+{
+	BehaviorModule *module;
+	for (BehaviorModule **b = m_behaviors; (module = *b) != NULL; ++b)
+	{
+		if (key == module->getModuleTagNameKey())
+			return module;
+	}
+	return NULL;
+}
+
 // FUNCTION: BFME2 0x0028F2E6 size=18 name=?rva0028F2E6@Rva0028A638@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028F2F8 size=46 name=?getDisplayName@Object@@QAEPAXXZ evidence=N:ledger tier=A
