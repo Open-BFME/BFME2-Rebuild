@@ -137,6 +137,4 @@ private:
 	W3DShadowGeometryManager *m_geometryManager;
 };
 
-extern W3DVolumetricShadowManager *TheW3DVolumetricShadowManager; // VA 0x00DEBCD8, set by W3DShadowManager's ctor 0x0009A710
-
 #endif

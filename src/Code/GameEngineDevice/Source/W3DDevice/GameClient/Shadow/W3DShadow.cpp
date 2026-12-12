@@ -16,6 +16,9 @@
 // The W3D shadow manager singleton (retail VA 0x00DE5DFC).
 W3DShadowManager *TheW3DShadowManager = 0;
 
+// Set by W3DShadowManager's constructor 0x0009A710 (retail VA 0x00DEBCD8).
+extern W3DVolumetricShadowManager *TheW3DVolumetricShadowManager;
+
 // FUNCTION: BFME2 0x0009A254 size=121 name=?rva0009A254@W3DShadowManager@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x0009A2CD size=61 name=?Rva0009A2CDRun@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
