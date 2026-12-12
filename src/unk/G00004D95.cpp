@@ -15,6 +15,8 @@ Real (Region3D::*Region3DWidth)(void) const = &Region3D::width;
 // Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
 Real (Region3D::*Region3DHeight)(void) const = &Region3D::height;
 // FUNCTION: BFME2 0x00004DE7 size=7 name=?depth@Region3D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Real (Region3D::*Region3DDepth)(void) const = &Region3D::depth;
 // FUNCTION: BFME2 0x00004DEE size=33 name=?zero@Region3D@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004E0F size=55 name=?isInRegionNoZ@Region3D@@QBE_NPBVCoord3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004E46 size=77 name=?isInRegionWithZ@Region3D@@QBE_NPBVCoord3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
