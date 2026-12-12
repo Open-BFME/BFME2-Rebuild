@@ -328,7 +328,7 @@ public:
 	GridWSEnvironmentMapperClass(const GridWSEnvMapperClass &src);										// 0x00187510
 
 	virtual int Mapper_ID(void) const { return MAPPER_ID_GRID_WS_ENVIRONMENT; }
-	virtual TextureMapperClass *Clone(void) const;
+	virtual TextureMapperClass *Clone(void) const { return new GridWSEnvironmentMapperClass(*this); }
 	virtual void Apply(int uv_array_index);
 };
 
