@@ -275,6 +275,8 @@
 #include "GameLogic/Module/OathbreakersFadeAwayBehaviorModuleData.h"
 #include "GameLogic/Module/StatusBitsUpgradeModuleData.h"
 #include "GameLogic/Module/GarrisonContainModuleData.h"
+#include "GameLogic/Module/EvaAnnounceClientCreate.h"
+#include "GameLogic/Module/StoreObjectsSpecialPower.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
 // allocates the data and, when an INI block is open, fills it from the class's buildFieldParse table. The bodies
@@ -1892,6 +1894,10 @@ ModuleData *BeaconClientUpdateModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00252A50 size=56 name=?friend_newModuleInstance@EvaAnnounceClientCreate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *EvaAnnounceClientCreate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new EvaAnnounceClientCreate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00252A88 size=81 name=?friend_newModuleData@EvaAnnounceClientCreateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *EvaAnnounceClientCreateModuleData::friend_newModuleData(INI *ini)
 {
@@ -2032,6 +2038,10 @@ ModuleData *TeleportToCasterSpecialPowerModuleData::friend_newModuleData(INI *in
 	return data;
 }
 // FUNCTION: BFME2 0x002530E6 size=59 name=?friend_newModuleInstance@StoreObjectsSpecialPower@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *StoreObjectsSpecialPower::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new StoreObjectsSpecialPower(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00253121 size=84 name=?friend_newModuleData@StoreObjectsSpecialPowerModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *StoreObjectsSpecialPowerModuleData::friend_newModuleData(INI *ini)
 {
