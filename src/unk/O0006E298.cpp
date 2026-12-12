@@ -4,5 +4,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "GameClient/W3DDynamicLight.h"
+
 // FUNCTION: BFME2 0x0006E298 size=7 name=?isEnabled@W3DDynamicLight@@QAE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
+// Taking the address emits the standalone copy of the inline method.
+Bool (W3DDynamicLight::*DynamicLightIsEnabled)(void) = &W3DDynamicLight::isEnabled;
 
