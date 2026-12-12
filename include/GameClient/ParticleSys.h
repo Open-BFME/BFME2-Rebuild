@@ -29,7 +29,28 @@ class Object;
 class RenderInfoClass;
 class ParticleSystemTemplate;
 class ParticleSystemManager;
-class ParticleSystemHandle;
+class ParticleSystem;
+ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
+
+class ParticleSystemHandle
+{
+public:
+	ParticleSystemHandle() throw() : m_system(0), m_previous(0), m_next(0) {}
+	ParticleSystemHandle(const ParticleSystemHandle &that) throw();
+	~ParticleSystemHandle() throw() { if (m_system) unlink(); }
+	ParticleSystemHandle &operator=(const ParticleSystemHandle &that) throw();
+
+	void attach() throw();
+	void unlink() throw();
+	void unlinkAndClear() throw();
+
+	operator bool() const { return m_system != 0; }
+	ParticleSystem *operator->() const { return m_system ? m_system : Make001FCBD7(); }
+
+	ParticleSystem *m_system;
+	ParticleSystemHandle *m_previous;
+	ParticleSystemHandle *m_next;
+};
 
 class ParticleSystem
 {
@@ -61,36 +82,18 @@ public:
 	UnsignedByte m_unk0xEC[0x44];
 	Coord3D m_velocityMultiplier;						// 0x130
 	Real m_burstCountMultiplier;						// 0x13C
-	UnsignedByte m_unk0x140[0x60];
+	UnsignedByte m_unk0x140[0x1C];
+	ParticleSystemHandle m_slaveSystem;					// 0x15C
+	UnsignedByte m_unk0x168[0x38];
 	Bool m_isLocalIdentity;								// 0x1A0
 	UnsignedByte m_unk0x1A1[2];
 	Bool m_isStopped;									// 0x1A3
+	Bool m_isDestroyed;
 };
 // SIZE at least 0x1A4
 
-ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
-
-// The twelve-byte intrusive handle retail returns from the manager.
-class ParticleSystemHandle
-{
-public:
-	ParticleSystemHandle() throw() : m_system(0), m_previous(0), m_next(0) {}
-	ParticleSystemHandle(const ParticleSystemHandle &that) throw();
-	~ParticleSystemHandle() throw() { if (m_system) unlink(); }
-	ParticleSystemHandle &operator=(const ParticleSystemHandle &that) throw();
-
-	void attach() throw();
-	void unlink() throw();								// 0x0004CBC0
-	void unlinkAndClear() throw();
-
-	operator bool() const { return m_system != 0; }
-	ParticleSystem *operator->() const { return m_system ? m_system : Make001FCBD7(); }
-
-	ParticleSystem *m_system;							// 0x00
-	ParticleSystemHandle *m_previous;					// 0x04
-	ParticleSystemHandle *m_next;						// 0x08
-};
-// SIZE 0xC
+typedef char ParticleSystem_slave_offset[(offsetof(ParticleSystem, m_slaveSystem) == 0x15C) ? 1 : -1];
+typedef char ParticleSystem_destroyed_offset[(offsetof(ParticleSystem, m_isDestroyed) == 0x1A4) ? 1 : -1];
 
 class ParticleSystemManager : public SubsystemInterface, public Snapshot
 {

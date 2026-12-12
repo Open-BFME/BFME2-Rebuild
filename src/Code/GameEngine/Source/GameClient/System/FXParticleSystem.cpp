@@ -188,6 +188,29 @@ void FXParticleSystem::ParticleSystemTemplate::setSlaveSystemName(const AsciiStr
 // FUNCTION: BFME2 0x001F45F4 size=56 name=?rva001F45F4@ParticleSystem@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F462C size=50 name=?destroy@ParticleSystem@@QAEXXZ evidence=N:ledger tier=A
+void ParticleSystem::destroy()
+{
+	if (m_slaveSystem.m_system)
+	{
+		m_isDestroyed = TRUE;
+		ParticleSystem *slave = this;
+		do
+		{
+			ParticleSystem *next = slave->m_slaveSystem.m_system;
+			if (!next)
+			{
+				next = Make001FCBD7();
+			}
+			volatile Bool *destroyed = &next->m_isDestroyed;
+			*destroyed = TRUE;
+			slave = next;
+		} while (slave->m_slaveSystem.m_system);
+	}
+	else
+	{
+		m_isDestroyed = TRUE;
+	}
+}
 
 // FUNCTION: BFME2 0x001F465E size=56 name=?rva001F465E@ParticleSystem@@QAEXPAX@Z evidence=?:placeholder tier=A
 
