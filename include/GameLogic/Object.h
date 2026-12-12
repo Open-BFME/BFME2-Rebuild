@@ -226,6 +226,7 @@ public:
     void rva0028D412(const Matrix3D *);
     void rva0028D680();	// after the drawable's rva00270FAC (GameLogic::rva0023D68E)
     void rva0028B31A(PolygonTrigger *trigger);	// forgets the trigger in its entered/exited trigger list (GameLogic::onPolygonTriggerDeleted)
+    void rva00291298(AsciiString name, Int value);
     Real rva002C97E8(const Coord3D *, const Coord3D *) const;
 	// Weapon.cpp rows over 0x002C97E8 / 0x002636F6: from this object's position to a point
 	// (0x002C9846), and from a point to another object (0x002C9856).
@@ -827,7 +828,7 @@ public:
 	ObjectID m_playerOrderedRangedTargetID;	// 0x488 AIUpdate records the designated victim of a player-ordered ranged attack here.
 	Bool m_forceGroundLayer;						// 0x48C rva0028B95F sets it with the frame; while set, rva0028B511 answers the ground layer
 	int m_forceGroundLayerFrame;					// 0x490
-	unsigned char m_494[4];							// 0x494 AsciiString
+	AsciiString m_494;								// 0x494
 	int m_498;										// 0x498
 	int m_49c;										// 0x49C
 	int m_4a0;										// 0x4A0

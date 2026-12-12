@@ -579,6 +579,20 @@ void Object::updateTriggerAreaFlags()
 }
 
 // FUNCTION: BFME2 0x0028B31A size=65 name=?rva0028B31A@Object@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::rva0028B31A(PolygonTrigger *trigger)
+{
+	for (Int i = 0; i < m_numTriggerAreasActive; i++)
+	{
+		if (m_triggerInfo[i].pTrigger == trigger)
+		{
+			m_triggerInfo[i].entered = false;
+			m_triggerInfo[i].exited = false;
+			m_triggerInfo[i].isInside = false;
+			m_triggerInfo[i].pTrigger = NULL;
+		}
+	}
+	updateTriggerAreaFlags();
+}
 
 // FUNCTION: BFME2 0x0028B35B size=50 name=?rva0028B35B@Object@@QBE_NPBV1@@Z evidence=?:placeholder tier=A
 Bool Object::rva0028B35B(const Object *other) const
@@ -2503,6 +2517,18 @@ void Object::rva002903EF()
 // FUNCTION: BFME2 0x0029041B size=123 name=?rva0029041B@Object@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00290496 size=70 name=?rva00290496@Object@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
+void Object::onDeselectedByPlayer(Player *player)
+{
+	if (player == getControllingPlayer())
+		clearModelConditionState(5 * 32 + 10);
+	ContainModuleInterface *contain = getContain();
+	if (contain)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (horde)
+			horde->hordeSlot54(player);
+	}
+}
 
 // FUNCTION: BFME2 0x002904DC size=636 name=?getWorldspaceBestContactPoint@Object@@QBE_NPAVCoord3D@@PBU2@PBDHH_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -2786,6 +2812,11 @@ AsciiString Object::ShroudGetName()
 // FUNCTION: BFME2 0x002911B7 size=225 name=?rva002911B7@Object@@QAEPAVThingTemplate@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00291298 size=68 name=?rva00291298@Object@@QAEXVAsciiString@@H@Z evidence=?:placeholder tier=A
+void Object::rva00291298(AsciiString name, Int value)
+{
+	m_494 = name;
+	m_498 = value;
+}
 
 // FUNCTION: BFME2 0x002912DC size=48 name=?GetCreateAHeroSpecialPower@Object@@QAEPBVSpecialPowerTemplate@@I@Z evidence=N:ledger tier=A
 const SpecialPowerTemplate *Object::GetCreateAHeroSpecialPower(UnsignedInt index)
