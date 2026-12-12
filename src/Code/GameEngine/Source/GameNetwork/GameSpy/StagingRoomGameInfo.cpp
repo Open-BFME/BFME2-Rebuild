@@ -18,6 +18,7 @@
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
 #include "GameLogic/LivingWorldManager.h"
+#include "GameNetwork/GameSpy/PersistentStorageThread.h"
 extern "C" void __cdecl FreeGame(statsgame_s *game);
 extern int g_currentAptOnlineCustomMatch;
 extern LivingWorldManager *TheLivingWorldManager;
@@ -271,6 +272,100 @@ void GameSpyStagingRoom::launchWOTRMPGame()
 // FUNCTION: BFME2 0x004FE987 size=942 name=?GetLocalChatConnectionAddress@@YA_NVAsciiString@@GAAI@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004FED35 size=874 name=?launchGame@GameSpyStagingRoom@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void GameSpyStagingRoom::launchGame()
+{
+	m_inProgress = true;
+
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		GameSpyGameSlot *slot = getGameSpySlot(i);
+		if (slot->isHuman())
+		{
+			if (TheGameSpyInfo->didPlayerPreorder(slot->getProfileID()))
+				markPlayerAsPreorder(i);
+		}
+	}
+
+	CreateTheNetwork();
+
+	NetLocalAddress localAddress = m_localAddress;
+	if (TheNAT)
+		localAddress.m_port = TheNAT->get(getLocalSlotNum());
+	TheNetwork->SetLocalAddr(localAddress);
+	if (TheNAT)
+	{
+		TheNAT->copyAddressesToSlots();
+		TheNetwork->InitTransport(Int(TheNAT->getTransport()));
+	}
+	else
+		TheNetwork->InitTransport();
+
+	TheNetwork->ParseUserList((Int)this);
+	TheGameLogic->clearGameData(false, false);
+
+	Bool heroesOk = DoAnyHeroTransfer();
+	if (heroesOk == false)
+	{
+		if (TheNetwork)
+		{
+			::delete TheNetwork;
+			TheNetwork = 0;
+		}
+		GSMessageBoxOk(TheGameText->fetch("GUI:Error"), TheGameText->fetch("GUI:CouldNotTransferHero"), 0);
+		PopBackToLobby();
+		return;
+	}
+
+	Bool filesOk = DoAnyMapTransfers(this);
+
+	TheMapCache->updateCache();
+	if (!filesOk || TheMapCache->findMap(getMap()) == NULL)
+	{
+		if (TheNetwork)
+		{
+			::delete TheNetwork;
+			TheNetwork = 0;
+		}
+		GSMessageBoxOk(TheGameText->fetch("GUI:Error"), TheGameText->fetch("GUI:CouldNotTransferMap"), 0);
+		PopBackToLobby();
+		return;
+	}
+
+	TheWritableGlobalData->m_pendingFile = TheGameSpyGame->getMap();
+
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+	msg->appendIntegerArgument(GAME_INTERNET);
+	msg->appendIntegerArgument(1);
+	msg->appendIntegerArgument(0);
+	msg->appendIntegerArgument(m_unk0x1018);
+
+	TheGameLogic->m_unk0x9D = true;
+
+	InitGameLogicRandom(m_seed);
+
+	updateBuddyStatus(GAMESPY_BUDDY_STATUS_LOADING, 0, WideCharStringToMultiByte(TheGameSpyGame->GameInfo::getGameName().str()));
+
+	if (TheNAT)
+	{
+		::delete TheNAT;
+		TheNAT = 0;
+	}
+
+	if (m_hasStatsGame)
+	{
+		if (m_statsGame)
+		{
+			BfmeOpaqueOwnedRecord1432 req;
+			req.requestType = 7;
+			TheGameSpyPSMessageQueue->addRequest(req);
+		}
+
+		BfmeOpaqueOwnedRecord1432 req;
+		req.requestType = 5;
+		if (TheGameSpyPSMessageQueue)
+			TheGameSpyPSMessageQueue->addRequest(req);
+	}
+}
 
 // FUNCTION: BFME2 0x004FF09F size=360 name=?startGame@GameSpyStagingRoom@@UAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void GameSpyStagingRoom::startGame(Int gameID)
