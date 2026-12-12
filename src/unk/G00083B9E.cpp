@@ -9,4 +9,8 @@
 Vector3 (Matrix3D::*const MatrixTranslationGetter)(void) const = &Matrix3D::Get_Translation;
 
 // FUNCTION: BFME2 0x00083BF4 size=150 name=?mulVector3@Matrix3D@@QBEXABVVector3@@AAV2@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
-void (Matrix3D::*const Matrix3D_MulVector3_Entry)(const Vector3 &, Vector3 &) const = &Matrix3D::mulVector3;
+typedef void (Matrix3D::*VectorMultiplier)(const Vector3 &, Vector3 &) const;
+inline VectorMultiplier GetVectorMultiplier()
+{
+    return &Matrix3D::mulVector3;
+}
