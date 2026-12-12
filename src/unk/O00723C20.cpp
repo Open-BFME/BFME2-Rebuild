@@ -5,7 +5,92 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "WWMath/CollisionMath.h"
+#include "WWMath/AABoxClass.h"
+#include "WWMath/AABCollisionStruct.h"
+#include "WWMath/CastResultStruct.h"
+
+// Zero Hour: wwmath.h.
+#define WWMATH_EPSILON		0.0001f
+
 // FUNCTION: BFME2 0x00723C20 size=179 name=?aab_separation_test@@YA_NAAUAABCollisionStruct@@H@Z evidence=N:ledger tier=B hypothesis:name:invented
+static bool aab_separation_test(AABCollisionStruct &context, int axis)
+{
+	// ra = box0 projection onto the axis
+	// rb = box1 projection onto the axis
+	// u0 = projected distance between the box centers at t0
+	// u1 = projected distance between the box centers at t1
+	float ra = context.Box0.Extent[axis];
+	float rb = context.Box1.Extent[axis];
+	float u0 = context.C[axis];
+	float u1 = u0 + context.M[axis];
+
+	float tmp;
+	float rsum = ra + rb;
+
+	if (u0 + WWMATH_EPSILON > rsum) {
+		context.StartBad = false;
+		if (u1 > rsum) {
+			context.MaxFrac = 1.0f;
+			return true;
+		} else {
+			tmp = (rsum - u0) / (u1 - u0);
+			if (tmp > context.MaxFrac) {
+				context.MaxFrac = tmp;
+				context.AxisId = axis;
+				context.Side = +1;
+			}
+		}
+	} else if (u0 - WWMATH_EPSILON < -rsum) {
+		context.StartBad = false;
+		if (u1 < -rsum) {
+			context.MaxFrac = 1.0f;
+			return true;
+		} else {
+			tmp = (-rsum - u0) / (u1 - u0);
+			if (tmp > context.MaxFrac) {
+				context.MaxFrac = tmp;
+				context.AxisId = axis;
+				context.Side = -1;
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00723CE0 size=438 name=?Collide@CollisionMath@@SA_NABVAABoxClass@@ABVVector3@@0PAUCastResultStruct@@@Z evidence=N:ledger tier=B hypothesis:K
+// Sweeps the first box along move against the stationary second box and keeps the earliest time of contact.
+bool CollisionMath::Collide(const AABoxClass &box, const Vector3 &move, const AABoxClass &box2, CastResultStruct *result)
+{
+	AABCollisionStruct context(box, move, box2, Vector3(0, 0, 0));
+
+	if (aab_separation_test(context, 0)) {
+		goto exit;
+	}
+
+	if (aab_separation_test(context, 1)) {
+		goto exit;
+	}
+
+	if (aab_separation_test(context, 2)) {
+		goto exit;
+	}
+
+exit:
+
+	if (context.StartBad) {
+		result->StartBad = true;
+		result->Fraction = 0.0f;
+		return true;
+	}
+
+	if (context.MaxFrac < result->Fraction) {
+		result->Fraction = context.MaxFrac;
+		result->Normal.Set(0, 0, 0);
+		result->Normal[context.AxisId] = -context.Side;
+		return true;
+	}
+	return false;
+}
 
