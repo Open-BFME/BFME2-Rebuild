@@ -17,6 +17,7 @@ public:
 protected:
   void addSilhouetteIndices(int meshIndex, short edgeStart, short edgeEnd);
   void buildSilhouette(int meshIndex, Vector3 *lightPosWorld);
+  void resetSilhouette(int meshIndex);
 public:
   void Update(bool forceUpdate);
   virtual void slot01(); // retail vtable slot 1

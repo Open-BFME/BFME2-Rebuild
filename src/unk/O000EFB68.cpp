@@ -11,6 +11,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
 #include <new>
 #include "GameClient/W3DShadowGeometry.h"
+#include "GameClient/W3DVolumetricShadow.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "GameClient/W3DShaderManager.h"
 #include "WW3D2/dxwrapper.h"
@@ -145,6 +146,11 @@ void W3DShadowGeometryMesh::deleteNeighbors(void)
 // FUNCTION: BFME2 0x000F0803 size=47 name=?deleteSilhouette@W3DVolumetricShadow@@IAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000F0832 size=16 name=?resetSilhouette@W3DVolumetricShadow@@IAEXH@Z evidence=N:ledger tier=B hypothesis:K
+// Empties the mesh's silhouette without freeing the index memory allocateSilhouette made.
+void W3DVolumetricShadow::resetSilhouette(int meshIndex)
+{
+	m_numSilhouetteIndices[meshIndex] = 0;
+}
 
 // FUNCTION: BFME2 0x000F0842 size=208 name=?renderStencilShadows@W3DVolumetricShadowManager@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DVolumetricShadowManager::renderStencilShadows(void)
