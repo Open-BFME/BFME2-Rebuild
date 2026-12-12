@@ -2,7 +2,7 @@
 // object=G001BCC40 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 
-#include "VP6/VP6BoolCoder.h"
+#include "VP6/VP6Decoder.h"
 
 // FUNCTION: BFME2 0x001BCC40 size=36 name=_VP6_StartEncode evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void VP6_StartEncode(VP6BoolEncoder *coder, unsigned char *buffer)
