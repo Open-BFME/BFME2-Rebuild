@@ -30,6 +30,7 @@
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
 extern "C" unsigned char *__cdecl _mbscat(unsigned char *, const unsigned char *);
 void setFPMode();	// 0x00040EA9: resets the floating point control word
+extern AsciiString BfmeINICurrentFilename;	// 0x00DDF5B4 (map data name): the file name the reader reports
 extern Xfer *TheINILoadXfer;	// 0x00DDF57C: the Xfer of the file being loaded (role name; the map has none)
 void Rva0002C237Get(INI *ini);
 extern int BfmeINIMacroGeneration;
@@ -298,6 +299,17 @@ void swapInts(int *left, int *right)
 // FUNCTION: BFME2 0x0002BF2F size=27 name=??H@YA?AUAsciiStringRefWithChar@@ABVAsciiString@@D@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0002BF4A size=66 name=?unPrepFile@INI@@IAEXXZ evidence=N:ledger tier=A
+void INI::unPrepFile()
+{
+	m_fileTable.rva00601A8D();
+	m_filename = "None";
+	BfmeINICurrentFilename = AsciiString::TheEmptyString;
+	m_loadType = INI_LOAD_INVALID;
+	m_previousLine = 0;
+	m_currentLine = 0;
+	m_endOfFile = false;
+	TheINILoadXfer = NULL;
+}
 
 // FUNCTION: BFME2 0x0002BFE5 size=32 name=?rva0002BFE5@INI@@QBE?AVAsciiString@@XZ evidence=?:placeholder tier=A
 AsciiString INI::getPreviousFilename() const
