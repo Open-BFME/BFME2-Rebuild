@@ -7,5 +7,13 @@
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x00719CF0 size=7 name=?Get_Local_Center@BoxRenderObjClass@@QAEABVVector3@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "WW3D2/BoxRenderObjClass.h"
+
 // FUNCTION: BFME2 0x00719D00 size=7 name=?Get_Local_Extent@BoxRenderObjClass@@QAEABVVector3@@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retain the standalone getter without a global member pointer initializer.
+typedef const Vector3 &(BoxRenderObjClass::*LocalExtentGetter)(void);
+inline LocalExtentGetter GetLocalExtentGetter()
+{
+    return &BoxRenderObjClass::Get_Local_Extent;
+}
 
