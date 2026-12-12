@@ -6,10 +6,6 @@
 #include "WWLib/RefCountClass.h"
 
 // FUNCTION: BFME2 0x005D1A7D size=10 name=?Release_Ref@RefCountClass@@QAEXXZ evidence=N:ledger
-
-// Release_Ref is an inline member of RefCountClass.h (a header definition, like Delete_This).
-// Retail's one out-of-line copy is not in a refcount object: 0x005D1A6C (the class's
-// constructor), 0x005D1A79 (Add_Ref) and 0x005D1A7D are three adjacent COMDATs among the
-// strategic checklist UI's functions, and the callers of 0x005D1A7D (0x0057A412, 0x0057B149,
-// 0x005CC9E8, ...) are that UI's /O1 code. The row belongs to the checklist unit that emits it;
-// nothing is written here.
+// Release_Ref is an inline member of RefCountClass.h; retail keeps one out-of-line copy for
+// the size-optimised callers that reach it by call. Taking its address emits that copy.
+void (RefCountClass::*RefCountClassReleaseRef)(void) = &RefCountClass::Release_Ref;
