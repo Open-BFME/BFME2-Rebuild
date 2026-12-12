@@ -151,6 +151,11 @@ const char *AIInternalMoveToState::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0033F31A size=6 name=?name@Rva0033F31ANamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+const char *AIBusyState::GetSnapshotName() const
+{
+	return "AIBusyState";
+}
+
 // FUNCTION: BFME2 0x0033F33D size=33 name=??0AIBackAwayAndCowerState@@QAE@PAVStateMachine@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class+shared-data
 AIBackAwayAndCowerState::AIBackAwayAndCowerState(StateMachine *machine)
 	: State(machine, 0x6D9C1CB9), m_cowerMachine(NULL)
