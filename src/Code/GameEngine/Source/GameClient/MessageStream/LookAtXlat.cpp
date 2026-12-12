@@ -14,6 +14,9 @@
 // FUNCTION: BFME2 0x0042E8C1 size=44 name=?Rva0042E8C1@BfmeOwnVVD@@QAEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0042E8ED size=18 name=?Set_Current_UV_Offset@LinearOffsetTextureMapperClass@@QAEXABVVector2@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+#include "WW3D2/mapper.h"
+// Setting the offset is a header inline; retail keeps its out-of-line copy in this unit.
+void (LinearOffsetTextureMapperClass::*LinearOffsetSetCurrentUVOffset)(const Vector2 &) = &LinearOffsetTextureMapperClass::Set_Current_UV_Offset;
 
 // FUNCTION: BFME2 0x0042E8FF size=39 name=?clearFlags@Rva005B5440@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
