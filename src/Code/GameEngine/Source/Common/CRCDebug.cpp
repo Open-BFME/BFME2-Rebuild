@@ -63,6 +63,10 @@ void BFMEDesyncCheck::writeReportIfMismatched()
 }
 
 // FUNCTION: BFME2 0x002CEC34 size=14 name=?rva002CEC34@Rva002CEC0A@@QAEXXZ evidence=?:placeholder tier=A
+void Rva002CEC0A::rva002CEC34()
+{
+	m_lines.clear();
+}
 
 // FUNCTION: BFME2 0x002CEC42 size=108 name=?addLine@Rva002CEC0A@@QAAXPBDZZ evidence=?:placeholder tier=A
 void Rva002CEC0A::addLine(const char *format, ...)
