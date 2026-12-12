@@ -7,6 +7,9 @@
 #include "GameClient/W3DDynamicLight.h"
 
 // FUNCTION: BFME2 0x0006E298 size=7 name=?isEnabled@W3DDynamicLight@@QAE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
-// Taking the address emits the standalone copy of the inline method.
-static Bool (W3DDynamicLight::*const DynamicLightIsEnabled)(void) = &W3DDynamicLight::isEnabled;
+// Bind the inline method at compile time to avoid a global member pointer initializer.
+template <Bool (W3DDynamicLight::*Method)(void)>
+struct W3DDynamicLightQuery {};
+
+template struct W3DDynamicLightQuery<&W3DDynamicLight::isEnabled>;
 
