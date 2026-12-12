@@ -1793,6 +1793,21 @@ Bool Object::hasUpgradeMask(Int maskIndex) const
 // FUNCTION: BFME2 0x0028DA28 size=63 name=?rva0028DA28@Object@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028DA67 size=82 name=?rva0028DA67@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva0028DA67()
+{
+	if (!m_480)
+	{
+		const ThingTemplate *tmpl = getTemplate();
+		if (tmpl->m_commandPoints > 0 || tmpl->m_commandPointBonus > 0)
+		{
+			if (!testStatus(OBJECT_STATUS_PENDING_CONSTRUCTION) && !testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+			{
+				getControllingPlayer()->addCommandPoints(this);
+				m_480 = true;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0028DAB9 size=86 name=?rva0028DAB9@Object@@QAEXXZ evidence=?:placeholder tier=A
 void Object::rva0028DAB9()
