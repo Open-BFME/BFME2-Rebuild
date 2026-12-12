@@ -487,6 +487,11 @@ void W3DDisplay::createLightPulse(const Coord3D *pos, const RGBColor *color, Rea
 // FUNCTION: BFME2 0x000448C4 size=11 name=?rva000448C4@Rva000448C4Forwarder@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000448CF size=89 name=?drawLine@W3DDisplay@@UAEXMMMMMK@Z evidence=N:ledger tier=A
+void W3DDisplay::drawLine(Real startX, Real startY, Real endX, Real endY, Real lineWidth, unsigned long lineColor)
+{
+	m_2DRender->Enable_Texturing(false);
+	m_2DRender->Add_Line(Vector2(startX, startY), Vector2(endX, endY), lineWidth, lineColor);
+}
 
 // FUNCTION: BFME2 0x00044928 size=242 name=?drawLine@W3DDisplay@@UAEXMMMMMKK@Z evidence=N:ledger tier=A
 
