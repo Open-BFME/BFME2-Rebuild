@@ -36,4 +36,6 @@ float ParticleBufferClass::Get_Fade_Time() const
 // FUNCTION: BFME2 0x001A0AD0 size=7 name=?get@Rva001A0AD0FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x001A0AE0 size=13 name=?Set_Current_GroupID@ParticleBufferClass@@QAEXE@Z evidence=N:ledger tier=B hypothesis:Z
+// Taking the address emits the standalone copy of the inline setter.
+void (ParticleBufferClass::*ParticleBufferSetCurrentGroupID)(unsigned char) = &ParticleBufferClass::Set_Current_GroupID;
 
