@@ -1593,6 +1593,135 @@ void ConnectionManager::processFileAnnounce(NetFileAnnounceCommandMsg *msg)
 // FUNCTION: BFME2 0x004D2D6A size=410 name=?sendFileAnnounce@ConnectionManager@@QAEGVAsciiString@@E@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x004D2F04 size=518 name=?processNetCommand@ConnectionManager@@AAE_NPAVNetCommandRef@@@Z evidence=N:ledger
+Bool ConnectionManager::processNetCommand(NetCommandRef *ref)
+{
+	NetCommandMsg *msg = ref->getCommand();
+	UnsignedInt playerID = msg->getPlayerID();
+	if (playerID >= 8)
+		return false;
+
+	if (playerID != m_localSlot)
+	{
+		Connection *conn = m_connections[playerID];
+		if (conn == 0)
+			return false;
+		conn->m_unk0x34C = timeGetTime();
+	}
+
+	NetCommandType type = msg->getNetCommandType();
+	switch (type)
+	{
+	case NETCOMMANDTYPE_ACKBOTH:
+	case NETCOMMANDTYPE_ACKSTAGE1:
+	case NETCOMMANDTYPE_ACKSTAGE2:
+		processAck(msg);
+		return true;
+
+	case NETCOMMANDTYPE_WRAPPER:
+		processWrapper(ref);
+		return true;
+
+	case NETCOMMANDTYPE_FRAMEINFO:
+	{
+		NetFrameCommandMsg *frameMsg = static_cast<NetFrameCommandMsg *>(msg);
+		if (m_localSlot == m_packetRouterSlot)
+		{
+			if (frameMsg->m_unk0x1C > m_ackedFrame[playerID])
+			{
+				m_ackedFrame[playerID] = frameMsg->m_unk0x1C;
+				m_unk0x120C0[playerID] = frameMsg->m_unk0x20;
+			}
+		}
+		else
+		{
+			if (frameMsg->m_unk0x1C > m_ackedFrame[playerID])
+			{
+				m_ackedFrame[playerID] = frameMsg->m_unk0x1C;
+				m_unk0x120C0[playerID] = frameMsg->m_unk0x20;
+			}
+			if (m_unk0x1205C < frameMsg->m_unk0x1C)
+				m_unk0x1205C = frameMsg->m_unk0x1C;
+			if (frameMsg->m_unk0x1C > TheGameLogic->getFrame() && frameMsg->m_unk0x24 != (UnsignedInt)-1)
+				m_frameData[m_localSlot]->setFrameCommandCount(frameMsg->m_unk0x1C, frameMsg->m_unk0x24);
+		}
+		break;
+	}
+
+	case NETCOMMANDTYPE_INFORMPLAYERLEAVEFRAME:
+		processInformPlayerLeaveFrameCommand(msg);
+		break;
+
+	case NETCOMMANDTYPE_REQUESTGAMESPYSTATSAUTHKEY:
+		sendGameSpyStatsAuthKey(msg);
+		break;
+
+	case 6:
+		processGameSpyStatsAuthKeyCommand(msg);
+		break;
+
+	case NETCOMMANDTYPE_REQUESTFRAMEDATA:
+		processRequestFrameDataCommand(msg);
+		break;
+
+	case NETCOMMANDTYPE_REQUESTPLAYERLEAVE:
+		rva004CF35D(static_cast<NetWrapperCommandMsg *>(msg));
+		break;
+
+	case 23:
+		memcpy(m_packetRouterFallback, static_cast<NetRouterFallbackCommandMsg *>(msg)->m_playerOrder, sizeof(m_packetRouterFallback));
+		return true;
+
+	case NETCOMMANDTYPE_PROGRESS:
+		processProgress(static_cast<NetProgressCommandMsg *>(msg));
+		ref->setRelay(ref->getRelay() & ~(1 << m_localSlot));
+		return true;
+
+	case 17:
+		TheGameLogic->enable();
+		return true;
+
+	case NETCOMMANDTYPE_DISCONNECTCHAT:
+		processDisconnectChat(static_cast<NetDisconnectChatCommandMsg *>(msg));
+		return true;
+
+	case NETCOMMANDTYPE_LOADCOMPLETE:
+		TheGameLogic->processProgressComplete(playerID);
+		return true;
+
+	case NETCOMMANDTYPE_CHAT:
+		processChat(static_cast<NetChatCommandMsg *>(msg));
+		return true;
+
+	case NETCOMMANDTYPE_HERO:
+		processHero(msg);
+		return true;
+
+	case NETCOMMANDTYPE_FILE:
+		processFile(static_cast<NetFileCommandMsg *>(msg));
+		return true;
+
+	case NETCOMMANDTYPE_FILEANNOUNCE:
+		processFileAnnounce(static_cast<NetFileAnnounceCommandMsg *>(msg));
+		return true;
+
+	case NETCOMMANDTYPE_FILEPROGRESS:
+		processFileProgress(static_cast<NetFileProgressCommandMsg *>(msg));
+		return true;
+
+	case NETCOMMANDTYPE_KEEPALIVE:
+		break;
+
+	default:
+		if (type > 24 && type < 29)
+		{
+			if (m_disconnectManager != 0)
+				m_disconnectManager->processDisconnectCommand(ref, this);
+			break;
+		}
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004D316A size=183 name=?rva004D316A@ConnectionManager@@QAEXPAVNetCommandList@@PBUBfmeNetAddress@@@Z evidence=?:placeholder
 void ConnectionManager::rva004D316A(NetCommandList *list, const BfmeNetAddress *from)
