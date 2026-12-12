@@ -82,6 +82,8 @@ public:
 	Bool m_unk0x24;                                // +0x24; xfer Bool
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
+public:
+	static NameKeyType rva0004A393C();
 };
 // SIZE 0x28
 typedef char InvisibilityUpdate_size[(sizeof(InvisibilityUpdate) == 0x28) ? 1 : -1];
