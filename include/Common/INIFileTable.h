@@ -24,6 +24,7 @@ public:
 	int getFileId(int index) const;		// 0x006018B6
 	int getLine(int index) const;		// 0x006018DC
 	AsciiString getName(int index) const;	// 0x00601903
+	void rva00601A8D();					// 0x00601A8D: empties the table (the destructor and INI::unPrepFile call it)
 
 private:
 	INIFileRecordTable m_records;		// +0x04 the record table (two vectors; 0x0C-byte records), built by 0x00524415
