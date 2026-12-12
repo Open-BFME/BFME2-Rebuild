@@ -23,10 +23,18 @@ ShaderClass::ColorMaskType (ShaderClass::*ShaderClassGetColorMask)(void) const =
 ShaderClass::DetailAlphaFuncType (ShaderClass::*ShaderClassGetPostDetailAlphaFunc)(void) const = &ShaderClass::Get_Post_Detail_Alpha_Func;
 
 // FUNCTION: BFME2 0x001374B0 size=9 name=?Get_Cull_Mode@ShaderClass@@QBE?AW4CullModeType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::CullModeType (ShaderClass::*ShaderClassGetCullMode)(void) const = &ShaderClass::Get_Cull_Mode;
 
 // FUNCTION: BFME2 0x001374C0 size=9 name=?Get_Fog_Func@ShaderClass@@QBE?AW4FogFuncType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::FogFuncType (ShaderClass::*ShaderClassGetFogFunc)(void) const = &ShaderClass::Get_Fog_Func;
 
 // FUNCTION: BFME2 0x001374D0 size=9 name=?Get_Secondary_Gradient@ShaderClass@@QBE?AW4SecGradientType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::SecGradientType (ShaderClass::*ShaderClassGetSecondaryGradient)(void) const = &ShaderClass::Get_Secondary_Gradient;
 
 // FUNCTION: BFME2 0x001374E0 size=7 name=?Get_Texturing@ShaderClass@@QBE?AW4TexturingType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::TexturingType (ShaderClass::*ShaderClassGetTexturing)(void) const = &ShaderClass::Get_Texturing;
 

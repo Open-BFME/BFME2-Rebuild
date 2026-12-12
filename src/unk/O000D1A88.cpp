@@ -11,4 +11,6 @@
 ShaderClass::DetailColorFuncType (ShaderClass::*ShaderClassGetPostDetailColorFunc)(void) const = &ShaderClass::Get_Post_Detail_Color_Func;
 
 // FUNCTION: BFME2 0x000D1A91 size=9 name=?Get_Primary_Gradient@ShaderClass@@QBE?AW4PriGradientType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::PriGradientType (ShaderClass::*ShaderClassGetPrimaryGradient)(void) const = &ShaderClass::Get_Primary_Gradient;
 
