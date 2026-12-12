@@ -879,6 +879,21 @@ ObjectID Object::getLastDamageSourceID() const
 }
 
 // FUNCTION: BFME2 0x0028B875 size=49 name=?rva0028B875@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::rva0028B875() const
+{
+	BodyModuleInterface *body = m_body;
+	if (body)
+	{
+		const DamageInfo *info = body->getLastDamageInfo();
+		if (info && info->in.m_sourcePlayerMask)
+		{
+			Player *player = ThePlayerList->getPlayerFromMask(info->in.m_sourcePlayerMask);
+			if (player)
+				return player->getPlayerIndex();
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0028B8A6 size=185 name=?rva0028B8A6@Object@@QAEX_N@Z evidence=?:placeholder tier=A
 
@@ -2778,6 +2793,15 @@ AsciiString Object::ShroudGetName()
 // FUNCTION: BFME2 0x00290FC9 size=183 name=?bfmeAskBIC@BfmeSubBIC@@QAEHXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00291080 size=55 name=?rva00291080@Object@@QAEX_N@Z evidence=?:placeholder tier=A
+void Object::rva00291080(Bool set)
+{
+	if (set)
+		setStatus(OBJECT_STATUS_CHANTING, true);
+	else
+		setStatus(OBJECT_STATUS_CHANTING, false);
+	if (m_containedBy && m_containedBy->getTemplate()->isKindOf0x115())
+		m_containedBy->rva00291080(set);
+}
 
 // FUNCTION: BFME2 0x002910B7 size=225 name=?rva002910B7@Rva00291198Host@@QAEXPAURva00291198Dest@@@Z evidence=?:placeholder tier=A
 
