@@ -41,6 +41,15 @@ void AptValue::setGCRootCount(unsigned int nRoot)
     mValueBitfield.mGCRootCount = nRoot;
 }
 // FUNCTION: BFME2 0x006DBCC0 size=100 name=?incrementGCRootCount@AptValue@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void AptValue::incrementGCRootCount()
+{
+    if (!(mValueBitfield.mGCRootCount < 0x7F)) {
+        g_bfmeAptAssertAtE17734("mValueBitfield.mnGCRootCount < MAX_GCROOT", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x1a9);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    if (mValueBitfield.mGCRootCount < 0x7F)
+        ++mValueBitfield.mGCRootCount;
+}
 // FUNCTION: BFME2 0x006DBD30 size=78 name=?decrementGCRootCount@AptValue@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void AptValue::decrementGCRootCount()
 {
@@ -74,5 +83,41 @@ int AptValue::IsReleaseAtEnd() const
 	return mValueBitfield.mReleaseAtEnd;
 }
 // FUNCTION: BFME2 0x006DBDE0 size=110 name=?isXmlNode@AptValue@@QBE_NXZ evidence=X:map request (no_map_row, vtable split, 1 refs) tier=B hypothesis:mm1-gap-unit
+bool AptValue::isXmlNode() const
+{
+    if (!this) {
+        g_bfmeAptAssertAtE17734("this", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x515);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    if (!(getVtblIndex() < AptVFT_NumVFTs)) {
+        g_bfmeAptAssertAtE17734("getVtblIndex() < AptVFT_NumVFTs", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x516);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    return getVtblIndex() == AptVFT_XmlNode;
+}
 // FUNCTION: BFME2 0x006DBE50 size=110 name=?isXml@AptValue@@QBE_NXZ evidence=X:map request (no_map_row, vtable split, 1 refs) tier=B hypothesis:mm1-gap-unit
+bool AptValue::isXml() const
+{
+    if (!this) {
+        g_bfmeAptAssertAtE17734("this", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x52f);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    if (!(getVtblIndex() < AptVFT_NumVFTs)) {
+        g_bfmeAptAssertAtE17734("getVtblIndex() < AptVFT_NumVFTs", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x530);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    return getVtblIndex() == AptVFT_Xml;
+}
 // FUNCTION: BFME2 0x006DBEC0 size=110 name=?isXmlAttributes@AptValue@@QBE_NXZ evidence=X:map request (no_map_row, vtable split, 1 refs) tier=B hypothesis:mm1-gap-unit
+bool AptValue::isXmlAttributes() const
+{
+    if (!this) {
+        g_bfmeAptAssertAtE17734("this", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x549);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    if (!(getVtblIndex() < AptVFT_NumVFTs)) {
+        g_bfmeAptAssertAtE17734("getVtblIndex() < AptVFT_NumVFTs", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x54a);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    return getVtblIndex() == AptVFT_XmlAttributes;
+}
