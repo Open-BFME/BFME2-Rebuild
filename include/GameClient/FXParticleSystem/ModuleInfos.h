@@ -60,6 +60,26 @@ public:
 	StreakDrawModuleInfo(const StreakDrawModuleInfo &that) throw();
 };
 
+class QuadDrawModuleInfo {
+public:
+	QuadDrawModuleInfo();
+	virtual ~QuadDrawModuleInfo();
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+	QuadDrawModuleInfo(const QuadDrawModuleInfo &that) throw();
+};
+
+class ButterflyDrawModuleInfo {
+public:
+	ButterflyDrawModuleInfo();
+	virtual ~ButterflyDrawModuleInfo();
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+	ButterflyDrawModuleInfo(const ButterflyDrawModuleInfo &that) throw();
+};
+
 enum RotationType
 {
 	ROTATION_NONE, ROTATION_OFF, ROTATE_X, ROTATE_Y, ROTATE_Z, ROTATE_V
@@ -106,13 +126,17 @@ public:
 	void parse(INI *ini);
 };
 
-class QuadDrawModuleTemplate : public CategoryModuleTemplate<6> {
+class QuadDrawModuleTemplate : public CategoryModuleTemplate<6>, public QuadDrawModuleInfo {
 public:
+	QuadDrawModuleTemplate();
+	QuadDrawModuleTemplate(const QuadDrawModuleTemplate &that);
 	void parse(INI *ini);
 };
 
-class ButterflyDrawModuleTemplate : public CategoryModuleTemplate<6> {
+class ButterflyDrawModuleTemplate : public CategoryModuleTemplate<6>, public ButterflyDrawModuleInfo {
 public:
+	ButterflyDrawModuleTemplate();
+	ButterflyDrawModuleTemplate(const ButterflyDrawModuleTemplate &that);
 	void parse(INI *ini);
 };
 
