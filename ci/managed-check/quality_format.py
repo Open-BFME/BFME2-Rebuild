@@ -38,6 +38,7 @@ RULES = {
     "new_tu": ("Ledger admission", "Use the existing owner translation unit or submit a separate trusted ledger update."),
     "conflict": ("Main compatibility", "Rebase this branch on main and push the corrected patch."),
     "data": ("Data identity", "Preserve the credited data definition or the referenced symbol's existing identity."),
+    "reference-hold": ("Reference review", "Inspect the conflicting assignments or proof limit in the object before changing code."),
     "wrong-reference": ("Reference identity", "Use the correct referenced object or function identity."),
     "reference-proof": ("Reference proof", "Restore the previously proven reference and its typed provider."),
     "placeholder-type": ("Type names", "Use the evidenced name of the represented type."),

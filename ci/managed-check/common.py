@@ -41,7 +41,7 @@ RUNNER_LABEL = active_runner()
 PIN = {
     "image_sha256": APPROVED_RUNNERS[RUNNER_LABEL]["image_sha256"],
     "profile_sha256": APPROVED_RUNNERS[RUNNER_LABEL]["profile_sha256"],
-    "checker": "ca87dd903a8c1cee269d51190b7fed27d490cab2ba669c3f29e66ed7db36791a",
+    "checker": "413e624e2f0139ef0ea2c8c52dc61745b27a914bea0fc3fa7ed78bd7d021962e",
     "baseline_sha256": "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640",
 }
 APPROVED_IMAGE_PROFILES = frozenset(

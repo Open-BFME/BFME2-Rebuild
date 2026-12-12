@@ -22,7 +22,7 @@ MEMBER = re.compile(
     re.ASCII,
 )
 FIELD = re.compile(rf"(?P<static>static\s+)?(?P<type>{TYPE}){DECL_SEPARATOR}(?P<name>{IDENT})(?P<array>{ARRAY})?;", re.ASCII)
-FORWARD_TYPE = re.compile(rf"(?:class|struct|union)\s+{IDENT}\s*;",re.ASCII)
+FORWARD_TYPE = re.compile(rf"(?:class|struct|union)\s+(?P<name>{IDENT})\s*;", re.ASCII)
 FRIEND_TYPE = re.compile(rf"friend\s+(?:class|struct|union)\s+{QIDENT}\s*;",re.ASCII)
 ACCESS_SPEC = re.compile(r"(?P<access>public|protected|private)\s*:", re.ASCII)
 INLINE_ACCESS_SPEC = re.compile(r"(?:public|protected|private)\s*:\s*\S", re.ASCII)
@@ -70,7 +70,12 @@ def _profile_view(text, parser):
     for line in normalized.splitlines(keepends=True):
         offsets.append(where + len(line) - len(line.lstrip()))
         where += len(line)
-    return [line.strip() for line in normalized.splitlines()], offsets, identities, parser._masked(text)
+    lines = [line.strip() for line in normalized.splitlines()]
+    for index, line in enumerate(lines):
+        forward = FORWARD_TYPE.fullmatch(line)
+        if forward:
+            lines[index] = f"{line.split()[0]} {forward['name']};"
+    return lines, offsets, identities, parser._masked(text)
 
 
 def _direct_class(pos, records, masked):
@@ -95,7 +100,7 @@ def _select(line, index, view):
     if line.startswith("#"):
         raise Unobserved("changed preprocessor directive")
     if FORWARD_TYPE.fullmatch(line):
-        return None  # a type forward declaration has no external COFF key
+        return None  # no key of its own; the planner checks for changes to name lookup
     owner = _direct_class(offsets[index], records, masked)
     if FRIEND_TYPE.fullmatch(line):
         return None  # friendship has no external COFF key
@@ -118,6 +123,8 @@ def _select(line, index, view):
         return {"qualified": qualified, "definition": definition, "line": index + 1, "kind": "function"}
     data = FIELD.fullmatch(line)
     if data and not set(re.findall(IDENT, data["type"])) & NON_TYPES:
+        if re.search(r"\bstatic\b", data["type"]):
+            raise Unobserved(f"{owner}::{data['name']}: non-leading static requires a static data probe")
         if not data["static"]:
             return {"qualified": f"{owner}::{data['name']}", "line": index + 1, "kind": "instance_data"}
         qualified = f"{owner}::{data['name']}"
@@ -127,6 +134,17 @@ def _select(line, index, view):
         return {"qualified": qualified, "definition": definition,
                 "line": index + 1, "kind": "static_data"}
     raise Unobserved(f"{owner}: declaration, access section or inline body needs a stronger inventoried probe")
+
+
+def _forward_uses(masked, names):
+    """Referenced forward names, excluding declarations and explicit global uses."""
+    word = re.compile(rf"(?P<global>(?:^|[(,])\s*::\s*)?(?P<name>{IDENT})", re.ASCII)
+    for line in masked.splitlines():
+        if FORWARD_TYPE.fullmatch(line.strip()) or line.lstrip().startswith("#"):
+            continue
+        for token in word.finditer(line):
+            if not token["global"] and token["name"] in names:
+                yield token["name"]
 
 
 def plan_existing_header(header, before, after, parser):
@@ -185,6 +203,7 @@ def plan_existing_header(header, before, after, parser):
     old_lines, new_lines = old_view[0], new_view[0]
     opcodes = SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_opcodes()
     watched_classes = set()
+    changed_forwards = {}
     for op, a, b, c, d in opcodes:
         if op == "equal":
             continue
@@ -192,6 +211,9 @@ def plan_existing_header(header, before, after, parser):
                                           ("after", new_lines, range(c, d), new_view)):
             for i in indexes:
                 try:
+                    forward = FORWARD_TYPE.fullmatch(lines[i])
+                    if forward:
+                        changed_forwards[forward["name"]] = side, i + 1
                     if ACCESS_SPEC.fullmatch(lines[i]):
                         owner = _direct_class(view[1][i], view[2], view[3])
                         watched_classes.add(owner)
@@ -200,6 +222,16 @@ def plan_existing_header(header, before, after, parser):
                         found[side].append(statement)
                 except Unobserved as exc:
                     issues.append({"side": side, "line": i + 1, "reason": str(exc)})
+    if changed_forwards and not issues:
+        # A new nested Node can turn set(Node *) into a different overload
+        # without changing the method's spelling. Neither a line diff nor a
+        # layout probe establishes what an existing use now denotes.
+        existing = set(_forward_uses(old_view[3], changed_forwards))
+        for name in _forward_uses(new_view[3], existing):
+            side, line = changed_forwards[name]
+            issues.append({"side": side, "line": line,
+                           "reason": f"{name}: changed forward declaration may rebind an existing type use"})
+            break
     if watched_classes and not issues:
         old_access, old_acc_issues = _effective_access(old_view, watched_classes)
         new_access, new_acc_issues = _effective_access(new_view, watched_classes)

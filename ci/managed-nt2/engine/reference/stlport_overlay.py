@@ -30,18 +30,38 @@ def selected(source):
         return False
 
 
+def _inventory(root, prefix=""):
+    """Build POSIX names as we walk, without relativizing every file separately."""
+    if not root.is_dir():
+        return
+    pending = [(root, prefix)]
+    while pending:
+        directory, prefix = pending.pop()
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                name = prefix + entry.name
+                # Match rglob("*") with Path.is_file(): follow file links only.
+                if entry.is_dir(follow_symlinks=False):
+                    pending.append((entry.path, name + "/"))
+                elif entry.is_file(follow_symlinks=False) or (
+                        entry.is_symlink() and Path(entry.path).is_file()):
+                    yield name
+
+
 def verify_tree(tree):
     listed = set()
     for line in (tree / "SHA256SUMS").read_text().splitlines():
         digest, rel = line.split("  ", 1)
-        path = tree / rel
-        if Path(rel).is_absolute() or ".." in Path(rel).parts or rel in listed:
+        relative = Path(rel)
+        if relative.is_absolute() or ".." in relative.parts or rel in listed:
             raise ValueError("invalid STLport manifest path: " + rel)
         listed.add(rel)
+        path = tree / relative
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError("STLport 4.6 missing or changed: " + rel)
-    actual = {p.relative_to(tree).as_posix() for sub in ("src", "stlport")
-              for p in (tree / sub).rglob("*") if p.is_file()} | {"README"}
+    actual = {"README"}
+    for sub in ("src", "stlport"):
+        actual.update(_inventory(tree / sub, sub + "/"))
     if actual != listed:
         raise ValueError("STLport 4.6 manifest inventory differs")
 
@@ -130,7 +150,7 @@ def materialize():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 temp = target.with_suffix(target.suffix + ".tmp")
                 temp.write_bytes(payload); os.replace(temp, target)
-        actual = {p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}
+        actual = set(_inventory(destination))
         if actual != expected:
             raise ValueError("unlisted generated STLport overlay file")
     return destination

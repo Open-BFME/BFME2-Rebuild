@@ -12,16 +12,17 @@ from itertools import permutations
 from pathlib import Path
 import posixpath
 import re
+import shutil
 import struct
 import sys
 import tarfile
 import tempfile
 from types import SimpleNamespace
 
-from common import PIN, digest, encoded, read, validate_binding, write
+from common import HEX40, PIN, digest, encoded, read, validate_binding, write
 from intake import reconstruct
-from gitrepo import Git, safe_path
-from pool_compare import TrustedPaths, projection
+from gitrepo import Git, git_environment, safe_path
+from pool_compare import TrustedPaths
 from pool_protocol import decode
 import measure as canary_measure
 from measure import audit, pin, setup_home
@@ -38,7 +39,7 @@ from provider_state import witnesses
 
 
 def native_commands(git, judge, revision, paths, tools):
-    sources, hashes = projection(git, revision)
+    sources, hashes = canary_measure.projection(git, revision)
     portable = TrustedPaths(tools, hashes)
     result = []
     for path in paths:
@@ -70,39 +71,19 @@ def protected_judge(work, roots, baseline):
     judge.build.compiler_environment = compiler_environment
     if judge.checker_hash() != PIN["checker"]:
         raise ValueError("The protected native engine identity differs from the approved engine.")
-    _install_config_and_ledger_memos(judge)
+    _install_ledger_memo(judge)
     return judge
 
 
-def _install_config_and_ledger_memos(judge):
-    """Deduplicate identical immutable config JSON parses and verified ledger loads within one process."""
-    orig_config_read = getattr(judge, "_config_read", None)
-    config_lock = getattr(judge, "_CONFIG_LOCK", None)
-    if callable(orig_config_read):
-        by_digest = {}
+def _file_digest(path):
+    with path.open("rb") as stream:
+        if hasattr(hashlib, "file_digest"):
+            return hashlib.file_digest(stream, "sha256").digest()
+        return hashlib.sha256(stream.read()).digest()
 
-        def cached_config_read(path):
-            payload = Path(path).read_bytes()
-            sig = hashlib.sha256(payload).digest()
-            if config_lock is not None:
-                with config_lock:
-                    doc = by_digest.get(sig)
-                    if doc is None:
-                        if len(by_digest) >= 16:
-                            by_digest.pop(next(iter(by_digest)))
-                        doc = judge.json.loads(payload)
-                        by_digest[sig] = doc
-                    return doc, sig
-            doc = by_digest.get(sig)
-            if doc is None:
-                if len(by_digest) >= 16:
-                    by_digest.pop(next(iter(by_digest)))
-                doc = judge.json.loads(payload)
-                by_digest[sig] = doc
-            return doc, sig
 
-        judge._config_read = cached_config_read
-
+def _install_ledger_memo(judge):
+    """Share verified ledger loads across jobs with identical main and input digests."""
     orig_ledger = getattr(judge, "ledger", None)
     if callable(orig_ledger):
         state = {"key": None, "digests": None, "ledger": None}
@@ -113,7 +94,7 @@ def _install_config_and_ledger_memos(judge):
             names = ("map.json", "header_manifest.json", "symbols.json")
             try:
                 main_ref = Git(Path(bare)).rev("refs/heads/main") if bare else ""
-                digests = tuple(hashlib.sha256((job_path / "config" / name).read_bytes()).digest() for name in names)
+                digests = tuple(_file_digest(job_path / "config" / name) for name in names)
             except Exception:
                 main_ref, digests = None, None
             key = (bare, main_ref)
@@ -421,20 +402,164 @@ def _canonical_component_digest(comp_items, judge, obj):
     return digest(best) if best is not None else None
 
 
+def _initializer_pair(coff, rows):
+    """Identify one closed VC7.1 select-any initializer/atexit pair, or abstain.
+
+    The compiler emits this group at the end of the object. Its sole XCU slot
+    belongs to the public data COMDAT. Only the three private ordinals and
+    absolute table positions may move. Neither function gains a retail identity.
+    """
+    first = len(coff.sections) - 5
+    if first <= 1 or coff.data[:2] != b"\x4c\x01" or coff.data[16:20] != bytes(4):
+        return {}
+    init, data, xcu, init_debug, term, term_debug = range(first, first + 6)
+    # Section name, flags, associative parent, ordered (fixup type, destination).
+    # None in an edge denotes a unique strong undefined function.
+    layout = {
+        init: (".text$yc", 0x60101020, 0, [(6, data), (20, None), (6, term), (20, "_atexit")]),
+        data: (".data", 0xC0301040, 0, [(6, None), (6, None)]),
+        xcu: (".CRT$XCU", 0xC0301040, data, [(6, init)]),
+        init_debug: (".debug$F", 0x42101040, init, [(7, init)]),
+        term: (".text$yd", 0x60101020, 0, [(6, data), (20, None)]),
+        term_debug: (".debug$F", 0x42101040, term, [(7, term)]),
+    }
+    members = {sec: [] for sec in layout}
+    for i, symbol in enumerate(coff.symbols):
+        if symbol["section"] >= first:
+            members[symbol["section"]].append(i)
+        elif re.fullmatch(r"_?\$[ES][0-9]+", symbol["name"]):
+            return {}
+    indices = {}
+    evidence = []
+    table = struct.unpack_from("<I", coff.data, 8)[0]
+    for sec, (name, flags, parent, edges) in layout.items():
+        section = coff.sections[sec - 1]
+        size = section["raw_size"]
+        # Unmodelled header fields (virtual size/address and line numbers)
+        # must be empty in this COFF dialect.
+        metadata = struct.unpack_from("<8xII12xI2xH", coff.data, 20 + 40 * (sec - 1))
+        if (section["name"] != name or section["characteristics"] != flags
+                or any(metadata) or not size or not section["raw_pointer"] or not section["reloc_pointer"]
+                or section["reloc_count"] != len(edges)):
+            return {}
+        definition, *rest = members[sec]
+        if coff.symbols[definition] != dict(name=name, section=sec, storage=3, type=0, value=0, aux=1):
+            return {}
+        # Keep the checksum and validate every other section-definition field.
+        length, count, lines, checksum, owner, selection, reserved = struct.unpack_from(
+            "<IHHIhB3s", coff.data, table + 18 * (definition + 1))
+        if (length, count, lines, owner, selection, reserved) != (
+                size, len(edges), 0, parent, 5 if parent else 2, bytes(3)):
+            return {}
+        body = coff.bytes((sec, 0), size)
+        if len(body) != size or (sec == xcu and body != bytes(4)):
+            return {}
+        evidence.append((checksum, digest(body)))
+        if sec in (init_debug, term_debug):
+            if rest:
+                return {}
+            continue
+        index, = rest
+        symbol = coff.symbols[index]
+        label = symbol["name"]
+        if (coff.names[label] != [index] or symbol["value"] or symbol["aux"]
+                or symbol["storage"] != (2 if sec == data else 3)
+                or symbol["type"] != (32 if sec in (init, term) else 0)):
+            return {}
+        indices[sec] = index
+
+    start, stop, slot, owner = (coff.symbols[indices[s]]["name"] for s in (init, term, xcu, data))
+    if not re.fullmatch(r"_\$E[1-9][0-9]{0,8}", start) or not re.fullmatch(r"\?[A-Za-z0-9_?$@]+", owner):
+        return {}
+    ordinal = int(start[3:])
+    if (stop, slot) != (f"_$E{ordinal + 1}", f"_$S{ordinal + 2}"):
+        return {}
+    expected = [dict(symbol=s, section=n, comdat_selection=2, referenced_by_kept=True,
+                     classification="extra_rejected", why=SHARED_EH_NO_IDENTITY)
+                for s, n in ((start, init), (stop, term))]
+    if sorted(rows, key=lambda r: r.get("section", 0)) != expected:
+        return {}
+
+    # Resolve by actual symbol index, including section membership. Never
+    # substitute another symbol with the same name, address or contents.
+    targets = set()
+    for sec, (_, _, _, edges) in layout.items():
+        size = coff.sections[sec - 1]["raw_size"]
+        relocs = coff.relocs((sec, 0), size)
+        end = 0
+        for (off, kind, index), (required, target) in zip(relocs, edges, strict=True):
+            # Only direct references. Even an unchanged nonzero addend could
+            # designate a different neighbour after a section moves.
+            if kind != required or off < end or off + 4 > size or coff.bytes((sec, off), 4) != bytes(4):
+                return {}
+            end = off + 4
+            if target in indices:
+                if index != indices[target]:
+                    return {}
+                evidence.append((off, kind, target - first))
+            else:
+                sym = coff.symbols[index]
+                name = sym["name"]
+                if ((target and name != target) or not re.fullmatch(r"[A-Za-z_?][A-Za-z0-9_?$@]*", name)
+                        or coff.names[name] != [index] or index in targets
+                        or sym != dict(name=name, section=0, storage=2, type=32, value=0, aux=0)):
+                    return {}
+                targets.add(index)
+                evidence.append((off, kind, name))
+
+    # No other entry, alias or associative child, including non-relocation
+    # references in SafeSEH tables and linker directives.
+    def inside(i):
+        return coff.symbols[i]["section"] >= first
+
+    if any(inside(i) or i in targets for i, _ in coff.weak.values()):
+        return {}
+    directives = []
+    for sec, section in enumerate(coff.sections[:first - 1], 1):
+        name, size = section["name"], section["raw_size"]
+        if (name.startswith((".CRT", ".text$y", "/")) or coff.assoc.get(sec, 0) >= first
+                or section["characteristics"] & 0x01000000):
+            return {}
+        relocs = coff.relocs((sec, 0), size)
+        if len(relocs) != section["reloc_count"] or any(inside(i) for _, _, i in relocs):
+            return {}
+        if name in (".sxdata", ".drectve"):
+            body = coff.bytes((sec, 0), size)
+            if len(body) != size or relocs:
+                return {}
+            if name == ".sxdata":
+                if any(inside(i) for i, in struct.iter_unpack("<I", body)):
+                    return {}
+            else:
+                directives.append((sec, section["characteristics"], body.decode("ascii")))
+    if len(directives) != 1 or [t for t in directives[0][2].split()
+                                if not re.fullmatch(r'/DEFAULTLIB:"[A-Za-z0-9_.-]+"', t)] != ["/include:" + owner]:
+        return {}
+    order = [sym["name"] if i in targets else sym["section"] - first
+             for i, sym in enumerate(coff.symbols) if i in targets or inside(i)]
+    pair = digest(encoded(["vc71-xcu-pair", owner, directives, order, evidence]))
+    return {name: digest(encoded([pair, role])) for role, name in enumerate((start, stop))}
+
+
 def unexpected_extra_facts(outcome, *, judge=None, obj=None):
     """Return (facts_set, full_symbol_map) for rejected extra code symbols."""
     facts = set()
     symbols = {}
     local_items = []
     proven_shared_eh = _verified_shared_eh_locations(outcome)
+    generated = [r for r in outcome.get("rejected_extras") or ()
+                 if isinstance(r["symbol"], str) and re.fullmatch(r"_\$E[0-9]+", r["symbol"])]
+    initializer_facts = {}
     coff = None
-    if proven_shared_eh and judge is not None and obj is not None and Path(obj).is_file():
+    if (proven_shared_eh or len(generated) == 2) and judge is not None and obj is not None and Path(obj).is_file():
         coff_fn = getattr(judge, "coff", None)
         if callable(coff_fn):
             try:
                 coff = coff_fn(obj)
+                if len(generated) == 2:
+                    initializer_facts = _initializer_pair(coff, generated)
             except _COFF_ERRORS:
-                coff = None
+                pass
     for row in outcome.get("rejected_extras") or ():
         if _is_verified_shared_eh_extra(row, proven_shared_eh, coff):
             continue
@@ -445,7 +570,7 @@ def unexpected_extra_facts(outcome, *, judge=None, obj=None):
         if fp is not None:
             local_items.append((row, sym, fp, set(targets)))
         else:
-            fact_hash = digest(encoded(sym))
+            fact_hash = initializer_facts[sym] if isinstance(sym, str) and sym in initializer_facts else digest(encoded(sym))
             facts.add(("unexpected-code", fact_hash))
             if isinstance(sym, str) and SYMBOL.fullmatch(sym):
                 symbols.setdefault(fact_hash, sym)
@@ -643,7 +768,9 @@ def reduction(old, new):
             previous = prior["rows"].get(address, ("MISSING", 0.0))[0]
             if previous == status:
                 continue
-            if status in {"WRONG_REFERENCE", "MISNAMED"}:
+            if status == "REFERENCE_HOLD":
+                rules.add("reference-hold")
+            elif status in {"WRONG_REFERENCE", "MISNAMED"}:
                 rules.add("wrong-reference" if status == "WRONG_REFERENCE" else "native-identity")
             elif previous == "MISSING" and status == "PARTIAL":
                 rules.add("partial-body")
@@ -737,10 +864,42 @@ def _owners_for(git, judge, base):
     return Owners(git, base)
 
 
+def _archive_args(revision):
+    return ("archive", "--format=tar", revision, "--", "src", "include")
+
+
+def _projection_key(git, revision):
+    # Only the job's private bare repo and full object IDs are stable. Git
+    # reads committed attributes from the revision, but local settings and
+    # external attributes can also change what gets exported.
+    if not isinstance(revision, str) or not HEX40.fullmatch(revision) or not hasattr(git, "path"):
+        return None
+    env = git_environment()
+    repo = Path(git.path)
+    settings = [repo / "config", repo / "info/attributes"]
+    if "HOME" in env:
+        settings.append(Path(env["HOME"]) / ".config/git/attributes")
+    stamps = []
+    for path in settings:
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            stamps.append(None)
+        except OSError:
+            return None
+        else:
+            stamps.append((stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+    return (str(repo), getattr(git, "hooks", None), revision, tuple(env.items()), tuple(stamps))
+
+
 class _LazyRealHeaders:
     """Exact drop-in equivalent of `RealHeaders` that parses headers lazily on closure demand."""
-    def __init__(self, git, tree, definitions, shared_memo=None):
-        raw = git.run("archive", "--format=tar", tree, "--", "src", "include").stdout
+    def __init__(self, git, tree, definitions, shared_memo=None, *, archives=None):
+        saved = archives.pop(_projection_key(git, tree), None) if archives else None
+        if saved is not None and saved[0] is git:
+            raw = saved[1]
+        else:
+            raw = git.run(*_archive_args(tree)).stdout
         if len(raw) > _FI_MAX_ARCHIVE:
             raise ValueError("The exact source tree exceeds the progress census limit.")
         self._definitions = definitions
@@ -809,7 +968,7 @@ class _LazyRealHeaders:
                                     for header in self.closure(owner)) == 1
 
 
-def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None):
+def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None, archives=None):
     from header_definitions import global_class_defs
 
     base = plan["base"]
@@ -830,8 +989,8 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
 
     report = from_landing(state, prior, changed, first_difference, owners, edited=scope)
     header_memo = {}
-    old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo)
-    new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo)
+    old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo, archives=archives)
+    new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo, archives=archives)
 
     def finished(address, after):
         tree = new_headers if after else old_headers
@@ -855,19 +1014,40 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
 
 
 @contextmanager
-def memoized_projection():
-    """Cache source tree projections and packed payloads per revision for this run."""
+def memoized_projection(*, keep_archives=False):
+    """Share verified compiler inputs within one job. Only narrow reports need the tar bytes."""
     import base_cache as base_cache_mod
     built, packed = {}, {}
+    archives = {} if keep_archives else None
     orig_m_proj = canary_measure.projection
     orig_m_pack = canary_measure.pack_sources
     orig_b_proj = base_cache_mod.projection
 
     def cached_projection(git, revision):
-        key = (str(git.path), revision)
-        if key not in built:
-            built[key] = orig_m_proj(git, revision)
-        return built[key]
+        key = _projection_key(git, revision)
+        if key is None:
+            return orig_m_proj(git, revision)
+        saved = built.get(key)
+        if saved is not None and saved[0] is git:
+            return saved[1]
+
+        # The census has its own file policy and archive limit. Save the
+        # original input, never a reconstruction from compiler-selected files.
+        raw = None
+
+        def run(*args, **kwargs):
+            nonlocal raw
+            result = git.run(*args, **kwargs)
+            if not kwargs and args == _archive_args(revision):
+                raw = result.stdout
+            return result
+
+        value = orig_m_proj(SimpleNamespace(run=run), revision)
+        if raw is not None and key == _projection_key(git, revision):
+            built[key] = (git, value)
+            if archives is not None:
+                archives[key] = (git, raw)
+        return value
 
     def cached_pack(files):
         key = id(files)
@@ -878,11 +1058,44 @@ def memoized_projection():
     canary_measure.projection = base_cache_mod.projection = cached_projection
     canary_measure.pack_sources = cached_pack
     try:
-        yield
+        yield archives
     finally:
         canary_measure.projection = orig_m_proj
         canary_measure.pack_sources = orig_m_pack
         base_cache_mod.projection = orig_b_proj
+
+
+@contextmanager
+def memoized_config(work, repository, base):
+    """Extract the three protected blobs once for this comparison's pinned base.
+
+    The staging directory is private. Jobs receive independent files so edits in
+    one job cannot change the other side or the cached copy. The judge still
+    checks the actual staged bytes and the main ref before reusing a ledger.
+    """
+    import base_cache
+    names = {"config/map.json", "config/symbols.json", "config/header_manifest.json"}
+    original, previous = canary_measure.data_entry, base_cache.data_entry
+
+    def cached(git, rev, name, root, *, max_size=128 * 1024**2):
+        if (git is not repository or rev != base or not HEX40.fullmatch(base)
+                or name not in names or max_size != 128 * 1024**2):
+            return original(git, rev, name, root, max_size=max_size)
+        source = stage / name
+        if not source.is_file():
+            original(git, rev, name, stage)
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+    with tempfile.TemporaryDirectory(dir=work, prefix="ledger-") as tmp:
+        stage = Path(tmp)
+        canary_measure.data_entry = base_cache.data_entry = cached
+        try:
+            yield
+        finally:
+            canary_measure.data_entry = original
+            base_cache.data_entry = previous
 
 
 @contextmanager
@@ -1104,10 +1317,10 @@ def main(admission, out):
         tip = reconstruct(git, plan)
         judge = protected_judge(work / "home", roots, baseline)
         judge.BARE = git.path
-        native = dict(plan, historical_base=plan["base"], historical_head=tip,
-                      compile={side: native_commands(git, judge, rev, plan["request_paths"], roots)
-                               for side, rev in (("base", plan["base"]), ("head", tip))})
-        with memoized_projection():
+        with memoized_projection(keep_archives=True) as archives, memoized_config(work, git, plan["base"]):
+            native = dict(plan, historical_base=plan["base"], historical_head=tip,
+                          compile={side: native_commands(git, judge, rev, plan["request_paths"], roots)
+                                   for side, rev in (("base", plan["base"]), ("head", tip))})
             old, new = measure_pair(git, judge, native, roots, work / "base", work / "head")
         attach_blockers(judge, work / "base", old, include_symbols=False)
         attach_blockers(judge, work / "head", new, baseline=old, include_symbols=True)
@@ -1115,7 +1328,7 @@ def main(admission, out):
                             for side in ("base", "head"))) for path in plan["request_paths"]]
         record_pairs(judge, work / "head", objects, new)
         report, counts, functions = make_report(git, judge, plan, tip, old, new,
-            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"))
+            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"), archives=archives)
         if advisory_root := os.environ.get("BFME_INLINE_EXPORT"):
             try:
                 from inline_payload import narrow

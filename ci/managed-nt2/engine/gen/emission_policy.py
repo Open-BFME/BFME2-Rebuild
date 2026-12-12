@@ -1,27 +1,51 @@
 """Linked-image emission policy: typed template folds and conservative COFF reachability."""
 import re,subprocess,struct
-from pathlib import Path
 from functools import lru_cache
 from collections import Counter
+if __package__:
+ from .checker_identity import DEMANGLER
+else:
+ from checker_identity import DEMANGLER
 PLACEHOLDER=re.compile(r"[Rr]va[0-9A-Fa-f]{6,8}|Bfme|Gen_t_|_0x[0-9A-Fa-f]{6}")
 ANON=re.compile(r"\?A0x[0-9A-Fa-f]{8}")
 # VC7.1 names a dynamic initializer or atexit terminator _$E<n>, numbered afresh in every object: the name identifies
-# nothing across objects, so it never binds by name (coordinator 2026-11-17). Its address comes from where it is used:
+# nothing across objects, so it never binds by name. Its address comes from where it is used:
 # the .CRT$XCU slot, the atexit operand of the body that registers it. ??__E/??__F are the later compilers' spellings
 # of the same functions; VC7.1 never emits them, so on a map row they describe the role, not a compilable name.
 COMPILER_LOCAL=re.compile(r"_?\$E\d+")
 GENERATED_DESCRIPTIONS=('??__E','??__F')
 def compiler_local(name):return bool(name) and COMPILER_LOCAL.fullmatch(name) is not None
 # The demangler is the retained LLVM helper; failed/unsupported signatures never establish a fold.
-# gen8 dmg: the binary shipped with this checker (gen/bin), wherever HOME points.
-DEMANGLER=Path(__file__).resolve().parent/'bin'/'demangle'
-@lru_cache(maxsize=8192)
+def _tool_bytes():
+ try:return DEMANGLER.read_bytes() if DEMANGLER is not None and DEMANGLER.is_file() else None
+ except OSError as error:raise RuntimeError('demangler unavailable: %s (%s)'%(DEMANGLER,error)) from error
+_DEMANGLER_AT_IMPORT=_tool_bytes()
+
+def _check_demangler():
+ # Check the exact helper bytes even on a warm cache hit.
+ if _DEMANGLER_AT_IMPORT is None or _tool_bytes()!=_DEMANGLER_AT_IMPORT:raise RuntimeError('missing or changed demangler')
+
+def verify_demangler():
+ """A loader failure is a toolchain error, never an unsupported decorated name."""
+ if demangle('?clear@?$Box@H@@QAEXXZ')!='public: void __thiscall Box<int>::clear(void)':
+  raise RuntimeError('demangler failed the VC++ template startup check')
+
 def demangle(name):
+ _check_demangler()
+ if '\n' in name or '\r' in name:return None
+ return _demangle(name,_DEMANGLER_AT_IMPORT)
+
+@lru_cache(maxsize=8192)
+def _demangle(name,helper):
  try:
   p=subprocess.run([str(DEMANGLER)],input=name+'\n',text=True,capture_output=True,timeout=10,check=True)
-  value=p.stdout.strip();return value if value and value!=name else None
  except OSError as error:raise RuntimeError('demangler unavailable: %s (%s)'%(DEMANGLER,error)) from error
- except subprocess.SubprocessError:return None
+ except subprocess.SubprocessError as error:raise RuntimeError('demangler failed: %s (%s)'%(DEMANGLER,error)) from error
+ finally:
+  if _tool_bytes()!=helper:raise RuntimeError('demangler changed during invocation')
+ value=p.stdout.strip()
+ if not value or len(p.stdout.splitlines())!=1:raise RuntimeError('invalid demangler output')
+ return value if value!=name else None
 
 def split_args(text):
  level=0;out=[];start=0
@@ -34,11 +58,17 @@ def split_args(text):
  if level:return None
  out.append(text[start:].strip());return out if all(out) else None
 
-@lru_cache(maxsize=8192)
+def _template_candidate(name):
+ return name.startswith('?') and '?$' in name and not PLACEHOLDER.search(name)
+
 def template_member_key(name):
- if not name.startswith('?') or '?$' not in name or PLACEHOLDER.search(name):return None
+ if not _template_candidate(name):return None
  text=demangle(name)
  if not text:return None
+ return _member_key(text)
+
+@lru_cache(maxsize=8192)
+def _member_key(text):
  found=[]
  for match in re.finditer(r'(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*<',text):
   begin=match.end()-1;level=1;end=begin+1
@@ -64,9 +94,16 @@ def template_member_key(name):
  return found[0] if len(found)==1 else None
 
 def folded_identity(symbol,names):
+ # A fold needs a different name with a nonempty template key. In particular
+ # the resolver often passes just the compiled name itself as the sole name.
+ if not _template_candidate(symbol):return None
+ candidates=[n for n in names if n!=symbol and _template_candidate(n)]
+ if not candidates:
+  _check_demangler()
+  return None
  key=template_member_key(symbol)
  if key is None:return None
- aliases=[n for n in names if n!=symbol and template_member_key(n)==key]
+ aliases=[n for n in candidates if template_member_key(n)==key]
  if len(aliases)!=1:return None
  return {'kind':'folded_identity','compiled_name':symbol,'retail_name':aliases[0],'template':key[0],'member':key[1]}
 
@@ -224,7 +261,7 @@ def fold_member(checker,index,name):
  a body that differs, any other role, or no binding leaves the extra rejected."""
  bound=checker.bindings.get(index)
  if compiler_local(name) or bound is None or bound not in checker.rows or checker.rows[bound]['role']!='icf_fold':return None
- return bound,checker.verify(index,bound,kind='fold-member')
+ return bound,checker.verify_extra(index,bound,kind='fold-member')
 
 PLAIN_MEMBER=re.compile(r'\?([A-Za-z_]\w*)((?:@[A-Za-z_]\w*)+)@@[A-Z]')
 SPECIAL_MEMBER=re.compile(r'\?\?([01])([A-Za-z_]\w*(?:@[A-Za-z_]\w*)*)@@[A-Z]')
@@ -258,7 +295,7 @@ def unit_scopes(checker):
  return checker._gen6_unit_scopes
 
 def icf_member(checker,obj,index,name,sym,root,selection,candidates,verify=True):
- """gen6 b11_1 (h05's UpdateModule::loadPostProcess): an out-of-line member function (its own NODUPLICATES COMDAT,
+ """UpdateModule::loadPostProcess example: an out-of-line member function (its own NODUPLICATES COMDAT,
  selection 1) whose name the map lists at a retail address where the linker folded identical bodies of DIFFERENT
  functions (role icf_fold): retail keeps one copy for all of them, so every other unit's definition is an ICF
  duplicate with no row of its own. Accepted (no credit, no VERIFIED cost) when (a) its body and relocations verify
@@ -280,7 +317,7 @@ def icf_member(checker,obj,index,name,sym,root,selection,candidates,verify=True)
  oid=(checker.unit or {}).get('object_id')
  if not oid or checker.object_of(row)==oid:return None
  if pm[1] not in unit_scopes(checker):return None
- return target,(checker.verify(index,target,kind='fold-member') if verify else None)
+ return target,(checker.verify_extra(index,target,kind='fold-member') if verify else None)
 
 def _codegen_profile(source_text):
  """(eff_opt, eff_arch, eff_tune, extra_codegen) from a TU's // cl* lines relative to BASE (-O1 -arch:SSE -G7)."""
@@ -340,15 +377,54 @@ def unreferenced_profile_mismatch(checker,obj,index,name,sym,root,selection,targ
 
 NO_IDENTITY='extra is reachable from kept code/data, an associative parent or a linker root; no retail identity'
 def classify_extras(checker,kept,extras):
- """gen6 b13a: order-independent. A pass that accepts an extra may bind (through its verified walk) another extra's
- retail address; extras rejected only for lacking a retail identity are classified again until nothing changes."""
- accepted,rejected=_classify_extras_once(checker,kept,extras)
- while True:
-  retry=[r['symbol'] for r in rejected if r.get('why')==NO_IDENTITY]
-  if not retry:return accepted,rejected
-  more,still=_classify_extras_once(checker,kept,retry)
-  if not more:return accepted,rejected
-  accepted=accepted+more;rejected=[r for r in rejected if r.get('why')!=NO_IDENTITY]+still
+ """Classify from a fixed set of bindings per pass. A verified extra can identify
+ another copy. An inconclusive or rejected extra cannot establish an address."""
+ extras=list(extras);remaining=extras;resolved={}
+ while remaining:
+  checker.proposals={}
+  try:
+   accepted,rejected=_classify_extras_once(checker,kept,remaining)
+   walks=checker.proposals
+  finally:
+   checker.proposals=None
+  if checker.exhausted:
+   return [],[dict(symbol=n,classification='extra_rejected',why='unit comparison graph exceeds resource bound') for n in extras]
+  for entry in accepted+rejected:resolved[entry['symbol']]=entry
+  proposals={};addresses={};conflicts=set()
+  for entry in accepted:
+   if 'relocation_check' not in entry:continue
+   name=entry['symbol']
+   proof=proposals[name]=walks[checker.obj.index(name)]
+   for i,a in proof.items():
+    if addresses.setdefault(i,a)!=a:conflicts.add(i)
+  overlaps=checker.storage_conflicts((i,a) for proof in proposals.values() for i,a in proof.items())
+  conflicts.update(overlaps)
+  checker.conflicts.update(conflicts)
+  learned=set()
+  for name,proof in proposals.items():
+   if conflicts.intersection(proof):
+    entry=resolved[name]
+    why=('overlapping writable locals between extra definitions' if overlaps.keys() & proof.keys()
+         else 'inconsistent relocation binding between extra definitions')
+    entry['relocation_check'].update(status='UNVERIFIED_RELOCATION',why=why)
+    entry.update(classification='extra_rejected',why=why)
+   else:
+    checker.bindings.update(proof);checker.soft.difference_update(proof);learned.update(proof)
+  # Re-evaluate only symbols with new address evidence, including those
+  # previously treated as discardable and those with no known counterpart.
+  # An unresolved address is only a candidate. The referenced definition
+  # must independently verify at that exact address before it is accepted.
+  for i,values in checker.extra_hints.items():
+   if i in checker.conflicts:continue
+   if len(values)==1 and i not in checker.bindings:
+    checker.bindings[i]=next(iter(values));checker.soft.add(i);learned.add(i)
+   elif len(values)>1 and i in checker.soft:
+    checker.bindings.pop(i);checker.soft.remove(i);learned.add(i)
+  if not learned:break
+  remaining=[name for name in extras if name not in proposals and
+             any(i in learned for i in checker.obj.names.get(name,()))]
+ records=[resolved[name] for name in extras]
+ return [r for r in records if r['classification']!='extra_rejected'],[r for r in records if r['classification']=='extra_rejected']
 
 def _classify_extras_once(checker,kept,extras):
  obj=checker.obj;live,notes=retained_sections(obj,kept);accepted=[];rejected=[]
@@ -368,9 +444,9 @@ def _classify_extras_once(checker,kept,extras):
      if check['status']!='MATCH':raise ValueError('ICF fold member at 0x%X but %s: %s'%(target,check['status'],check.get('why','')))
      record['classification']='extra_icf_member';accepted.append(record);continue
     bound=checker.bindings.get(index)
-    if bound is not None:candidates&={bound}
+    if bound is not None and index not in checker.soft:candidates&={bound}
     if len(candidates)!=1:raise ValueError('retail duplicate identity has multiple/contradictory locations')
-    target=next(iter(candidates));check=checker.verify(index,target)
+    target=next(iter(candidates));check=checker.verify_extra(index,target)
     record.update(retail_rva='0x%08X'%target,retail_names=checker.rows[target]['accepted_names'],relocation_check=check)
     if check['status']!='MATCH':
      unreferenced=unreferenced_profile_mismatch(checker,obj,index,name,sym,root,selection,target,live,notes)

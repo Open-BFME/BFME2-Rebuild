@@ -4,13 +4,13 @@ import os
 from pathlib import Path
 import re
 import shutil
+from subprocess import TimeoutExpired
 import sys
 import tempfile
 
-from common import HEX40, PIN, REPO, REPO_ID, digest, policy, read, write
+from common import HEX40, PIN, REPO, REPO_ID, digest, encoded, policy, read, write
 from gitrepo import Git, GitFailure, Refusal, safe_path
-from intake import MAX_AFFECTED, affected, blob, tu
-from pool_compare import projection
+from intake import MAX_AFFECTED, affected_revisions, blob, expected_path, missing_inputs, missing_paths, tu
 from pool_protocol import compiler_source_problem, encode
 
 QUEUE_REF = re.compile(r"^refs/heads/gh-readonly-queue/main/[A-Za-z0-9._-]+$")
@@ -19,6 +19,7 @@ MAX_FILE_BYTES = 1024 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
 MAX_AFFECTED_TUS = MAX_AFFECTED
 SHARD_SIZE = 8
+MAX_PARALLEL = 16  # merge-queue-boat.yml
 
 
 def _allowed_path(path):
@@ -27,6 +28,51 @@ def _allowed_path(path):
     if path.casefold().startswith("src/code/tools/"):
         return False
     return path.startswith("src/") or path.startswith("include/")
+
+
+def shard_chunks(git, base, paths, raw_target):
+    """Keep the configured shard counts and sizes, spreading heavy TUs when useful."""
+    raw = (raw_target or "").strip()
+    target = int(raw) if raw.isdecimal() else 0
+    if not 1 <= target <= SHARD_SIZE:
+        return [paths[i:i + SHARD_SIZE] for i in range(0, len(paths), SHARD_SIZE)]
+
+    n = len(paths)
+    desired = (n + target - 1) // target
+    required = (n + SHARD_SIZE - 1) // SHARD_SIZE
+    count = min(desired, max(MAX_PARALLEL, required))
+    if count <= 1 or count == n:
+        return [paths] if count == 1 else [[path] for path in paths]
+    size, extra = divmod(n, count)
+    chunks = []
+    start = 0
+    for idx in range(count):
+        end = start + size + (idx < extra)
+        chunks.append(paths[start:end])
+        start = end
+
+    # One metadata query on protected main. Missing hints keep the previous
+    # split. The admission checks for both revisions have already run.
+    from base_cache import blob_info
+    try:
+        info = blob_info(git, base, paths)
+    except (GitFailure, OSError, TimeoutExpired):
+        return chunks
+    if len(info) != n:
+        return chunks
+    weights = {path: max(1, info[path][1]) for path in paths}
+    peak = max(sum(weights[path] for path in chunk) for chunk in chunks)
+    loads = [0] * count
+    balanced = [[] for _ in chunks]
+    for path in sorted(paths, key=lambda p: (-weights[p], p)):
+        available = (i for i in range(count) if len(balanced[i]) < len(chunks[i]))
+        index = min(available, key=lambda i: (loads[i], len(chunks[i]), i))
+        balanced[index].append(path)
+        loads[index] += weights[path]
+    if max(loads) >= peak:
+        return chunks
+    print(f"Merge group: {n} pairs on {count} shards, peak base source bytes {peak} -> {max(loads)}.")
+    return [sorted(chunk) for chunk in balanced]
 
 
 def _write_outputs(env, shards, has_shards):
@@ -129,6 +175,8 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
 
         changes_payload = []
         total_bytes = 0
+        missing = missing_paths(git, ((base_sha, expected_path(c.path)) for c in changes
+                                      if _allowed_path(c.path) and tu(c.path)))
         for change in changes:
             path, mode, oid = change.path, change.mode, change.oid
             if not _allowed_path(path):
@@ -136,9 +184,9 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
             if mode not in {"000000", "100644"}:
                 return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Unsupported file mode for {path}: {mode}")
             if tu(path):
-                expected_path = "expected/" + path[4:] + ".json"
-                if git.run("cat-file", "-e", f"{base_sha}:{expected_path}", check=False).returncode != 0:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Missing expected ledger {expected_path}")
+                expected = expected_path(path)
+                if (base_sha, expected) in missing:
+                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Missing expected ledger {expected}")
                 if mode == "000000":
                     return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Affected TU missing on head: {path}")
             data = None
@@ -177,13 +225,7 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                            "Reconstructed source tree does not match merge group tree")
 
         changed_paths = sorted(row["path"] for row in changes_payload)
-        old_files, _ = projection(git, base_sha)
-        new_files, _ = projection(git, head_sha)
-        include_cache = {}
-        affected_tus = sorted(
-            affected(old_files, changed_paths, include_cache=include_cache)
-            | affected(new_files, changed_paths, include_cache=include_cache)
-        )
+        affected_tus = sorted(affected_revisions(git, base_sha, head_sha, changed_paths))
 
         if not affected_tus:
             manifest = {
@@ -206,34 +248,21 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 total_tus=len(affected_tus),
             )
 
+        missing = missing_inputs(git, base_sha, head_sha, affected_tus)
         for path in affected_tus:
-            expected_path = "expected/" + path[4:] + ".json"
+            expected = expected_path(path)
             for rev, name, label in (
-                (base_sha, expected_path, f"Missing expected ledger {expected_path}"),
+                (base_sha, expected, f"Missing expected ledger {expected}"),
                 (base_sha, path, f"Affected TU missing on base: {path}"),
                 (head_sha, path, f"Affected TU missing on head: {path}"),
             ):
-                if git.run("cat-file", "-e", f"{rev}:{name}", check=False).returncode != 0:
+                if (rev, name) in missing:
                     return _refuse(out_dir, env, base_sha, head_sha, head_tree, label, total_tus=len(affected_tus))
 
         from provider_state import for_plan
         providers = for_plan(git, base_sha, affected_tus, changed_paths)
         cur_policy = policy()
-        raw_shard_size = (env.get("BFME_MQ_SHARD_SIZE") or "").strip()
-        if raw_shard_size.isdigit() and 1 <= int(raw_shard_size) <= SHARD_SIZE:
-            target = int(raw_shard_size)
-            n_tus = len(affected_tus)
-            count = max(1, (n_tus + target - 1) // target)
-            if count > 16:
-                count = max(16, (n_tus + SHARD_SIZE - 1) // SHARD_SIZE)
-            base_n, rem = divmod(n_tus, count)
-            chunks, pos = [], 0
-            for idx in range(count):
-                step = base_n + (1 if idx < rem else 0)
-                chunks.append(affected_tus[pos:pos + step])
-                pos += step
-        else:
-            chunks = [affected_tus[i:i + SHARD_SIZE] for i in range(0, len(affected_tus), SHARD_SIZE)]
+        chunks = shard_chunks(git, base_sha, affected_tus, env.get("BFME_MQ_SHARD_SIZE"))
         shard_ids = list(range(len(chunks)))
         shard_plans = {}
         for idx, shard_tus in enumerate(chunks):
@@ -253,9 +282,11 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 **providers,
                 "changes": changes_payload,
             }
-            plan_path = shard_dir / "plan.json"
-            write(plan_path, plan)
-            plan_hash = digest(plan_path.read_bytes())
+            # Hash the canonical bytes without rereading the full source delta
+            # for every shard. The comparator verifies the downloaded bytes.
+            payload = encoded(plan)
+            (shard_dir / "plan.json").write_bytes(payload)
+            plan_hash = digest(payload)
             shard_plans[str(idx)] = plan_hash
             decision = {
                 "version": 1,

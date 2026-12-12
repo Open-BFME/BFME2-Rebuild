@@ -60,7 +60,8 @@ def event(api=None, *, allow_moved_main=False):
     if os.environ["GITHUB_EVENT_NAME"] == "repository_dispatch":
         request = payload.get("client_payload")
         if (payload.get("action") != "bfme-remeasure" or not isinstance(request, dict)
-                or set(request) != {"number", "head", "base"}
+                or set(request) != ({"number", "head", "base", "recovery"}
+                                    if request.get("recovery") is True else {"number", "head", "base"})
                 or type(request["number"]) is not int or not 0 < request["number"] < 10**9
                 or not isinstance(request["head"], str) or not HEX40.fullmatch(request["head"])
                 or request["base"] != base or api is None):

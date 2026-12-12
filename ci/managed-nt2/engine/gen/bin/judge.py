@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Pilot judge: compile TUs of a bfme2-next revision and compare every annotated function to retail.
 
-usage: judge.py REV TU [TU ...] [--diff 0xRVA] [--json]
-       judge.py REV --all [--json]
+usage: judge.py REV TU [TU ...] [--diff 0xRVA] [--json] [--wine-prefix DIR ...]
+       judge.py REV --all [--json] [--wine-prefix DIR ...]
   REV    a branch or commit in ~/pilot/next2.git
   TU     paths under src/
   --all  every src/**/*.cpp and *.c; an empty file list is refused, never read as "every file"
+  --wine-prefix  opt-in Linux local prefix (repeat 2-8 times with preinitialized unique physical paths)
 Statuses: MATCH (masked bytes equal, same length), PARTIAL n% (best compiled symbol), MISSING, COMPILE_ERROR.
 """
 import hashlib
@@ -25,21 +26,27 @@ sys.path.insert(0, str(RUNNER / "tools"))
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from checker_identity import checker_digest,verdict_digest
+from compiler_inputs import receipt_agrees
 from host_permits import Permit,host_slots
 CODE_ROOT=Path(__file__).resolve().parents[1]
 # The result-cache key and the CHECKER_CHANGED guards use the verdict identity: operational edits (permits, dispatch,
 # workers, logging) neither empty the cache nor void in-flight checks. Logs and receipts keep the full digest.
 IMPORTED_CHECKER=verdict_digest(CODE_ROOT)
 IMPORTED_FULL=checker_digest(CODE_ROOT)
-from result_cache import GitInputs,ResultCache,namespace,digest_file,forget_namespaces,remembered_namespace
-from binary_model import COFF,PE
+from result_cache import GitInputs,ResultCache,LookupPass,namespace,digest_file,prime_store,CANONICAL_CONFIGS,blob_id,dir_identity,read_staged_file,verify_staged_file
+import struct
+from stat import S_ISREG
+from types import MappingProxyType
+from binary_model import COFF, PE, InvalidCompilerObject
+from byte_similarity import matching_bytes
 from relocation_proof import Resolver
-from emission_policy import folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections,select_any_key,extra_blocker,resolve_batch_extras
+from emission_policy import verify_demangler,folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections,select_any_key,extra_blocker,resolve_batch_extras
 from identity_index import map_index,symbol_index,function_span
 import compiler_support
 from upstream_proof import pristine_c
 import asm_policy
 from source_constructs import banned, code_only as lexical_code
+from bisect import bisect_left, bisect_right
 from functools import lru_cache
 import build  # noqa: E402  (read-only use: retail bytes, COFF parsing, toolchain paths)
 
@@ -48,9 +55,37 @@ CL = str(VC / "Vc7" / "bin" / "cl.exe")
 WINE = shutil.which("wine")
 BASE = ["-nologo", "-c", "-O2", "-GR-", "-EHsc-", "-O1", "-arch:SSE", "-G7", "-DNDEBUG", "-MD", "-EHsc", "-Gy"]
 ALLOWED = re.compile(r"^[-/](O[12bdgistxy][0-9-]*|Ob[0-2]|Oy-?|G[3-7BRSZdrsyFfhz]-?|GS-?|Gy-?|EH[sca-]+|arch:SSE2?|Zc:[a-zA-Z]+-?|D[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_]*)?|U[A-Za-z_]+|Zp[1248]?|J|vmg|vm[bsmv]|GX-?|GF|Gm-?|MD|MT|ML)$")
+_ENV_KEYS = ('INCLUDE', 'LIB', 'WINEPATH', 'WINEPREFIX', 'LANG', 'LC_ALL', 'WINEDLLOVERRIDES')
+_SETTINGS_PHASE = None
+class _SettingsPhase:
+    """Share path resolutions and the base environment within one lookup pass."""
+    def __enter__(self):
+        global _SETTINGS_PHASE
+        self.z_root = self.base_env = None
+        self.paths = {}
+        self.previous, _SETTINGS_PHASE = _SETTINGS_PHASE, self
+        return self
+
+    def __exit__(self, *exc):
+        global _SETTINGS_PHASE
+        _SETTINGS_PHASE = self.previous
+        self.paths.clear()
+        self.base_env = None
+
 def wine_path(path):
     # This private prefix has a verified Z: mapping to /. Avoid a Wine process for pure path conversion.
-    if (PILOT/'wine/dosdevices/z:').resolve()!=Path('/'):raise ValueError('gen Wine Z: mapping changed')
+    z_root = PILOT/'wine'
+    phase = _SETTINGS_PHASE
+    if phase is None or phase.z_root != z_root:
+        if (z_root/'dosdevices/z:').resolve()!=Path('/'):raise ValueError('gen Wine Z: mapping changed')
+        if phase is not None:
+            phase.z_root = z_root
+            phase.paths.clear()
+    if phase is not None:
+        key = os.fspath(path)
+        if key not in phase.paths:
+            phase.paths[key] = 'Z:'+str(Path(path).resolve()).replace('/','\\')
+        return phase.paths[key]
     return 'Z:'+str(Path(path).resolve()).replace('/','\\')
 # Preserve the reference environment builder, substituting only its pure path conversion locally.
 _REFERENCE_WINE_PATH=build.wine_path
@@ -141,54 +176,114 @@ MAP_NAME_INDEX = {}
 
 def check_configuration(job):
     # Source branches cannot mint boundary evidence by deleting rows or rewriting symbol proof.
-    for name in ('map.json','header_manifest.json','symbols.json'):
-        expected=subprocess.run(['git','--git-dir',str(BARE),'show','main:config/'+name],capture_output=True,check=True).stdout
-        actual=(job/'config'/name).read_bytes()
-        if actual!=expected:raise ValueError('candidate config/'+name+' differs from generated main; rebase/regenerate before judging')
+    verified={}
+    for rel in CANONICAL_CONFIGS:
+        expected=subprocess.run(['git','--git-dir',str(BARE),'show','main:'+rel],capture_output=True,check=True).stdout
+        actual,inode=read_staged_file(job,rel)
+        if actual!=expected:raise ValueError('candidate '+rel+' differs from generated main; rebase/regenerate before judging')
+        verified[rel]=(actual,inode)
+    return verified
 
-def ledger(job):
+def ledger(job, *, batch_view=None):
     global MAP, MAP_NAME_INDEX
-    check_configuration(job)
-    MAP = json.loads((job / 'config/map.json').read_text())
-    # Warm shared immutable metadata before worker threads start.
-    for name in ('symbols.json','header_manifest.json'):
-        if (job/'config'/name).exists():config_json(job/'config'/name)
+    # All three documents come from the bytes checked against main. Only
+    # an eligible fork batch pays for additional Git and cache digests.
+    verified=check_configuration(job)
+    MAP=json.loads(verified['config/map.json'][0])
+    symbols=_cache_config('symbols.json',verified['config/symbols.json'][0])
+    manifest=_cache_config('header_manifest.json',verified['config/header_manifest.json'][0])
+    if batch_view is not None:
+        _freeze_batch(batch_view,job,verified,{'config/symbols.json':symbols,'config/header_manifest.json':manifest})
     MAP_NAME_INDEX=map_index(MAP)['names']
-    if (job/'config/symbols.json').exists():symbol_index(config_json(job/'config/symbols.json'))
+    symbol_index(symbols[0])
     return {int(r['rva'],16):(r['size'],r['name'],'') for r in MAP['rows']}
 
 
 def export(rev, dest):
-    data = subprocess.run(["git", "--git-dir", str(BARE), "archive", rev], check=True, capture_output=True).stdout
-    with tarfile.open(fileobj=io.BytesIO(data)) as t:
-        t.extractall(dest, filter="data")
-    sha = subprocess.run(["git", "--git-dir", str(BARE), "rev-parse", rev], check=True, capture_output=True, text=True).stdout.strip()
+    # Resolve a moving ref once. Use Git's archive in both paths so attributes,
+    # substitution and directory membership are identical. Only stream regular
+    # trees into a fresh, private directory. Links still go through data_filter.
+    view=GitInputs(BARE,rev)
+    sha=view.sha
+    command=["git","--git-dir",str(BARE),"archive","--format=tar",sha]
+    tar=shutil.which("tar",path=os.defpath)
+    if (tar and sys.platform.startswith("linux") and Path(dest).is_dir()
+            and not Path(dest).is_symlink() and not any(Path(dest).iterdir())
+            and all(mode in ("100644","100755") and not {"",".",".."}.intersection(p.split("/"))
+                    for p,(mode,_) in view.tree.items())):
+        with subprocess.Popen(command,stdout=subprocess.PIPE) as archive:
+            try:
+                # A caller's TAR_OPTIONS must not alter the extracted snapshot.
+                subprocess.run([tar,"--extract","--file=-","--no-same-owner","--same-permissions",
+                                "--directory",str(dest)],stdin=archive.stdout,check=True,
+                               env={"PATH":os.defpath,"LC_ALL":"C"})
+            finally:
+                archive.stdout.close()
+        if archive.returncode:raise subprocess.CalledProcessError(archive.returncode,command)
+    else:
+        data=subprocess.run(command,check=True,capture_output=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            t.extractall(dest, filter="data")
     return sha
 
-
-def masked(body, relocs, n):
+def _mask_offsets(body, offsets, n):
+    if not offsets:
+        return bytes(body[:n])
     m = bytearray(body[:n])
-    for off, _t, _s in relocs:
-        if _t==0:continue
+    for off in offsets:
         for i in range(off, min(off + 4, n)):
             m[i] = 0
     return bytes(m)
 
 
+def masked(body, relocs, n):
+    return _mask_offsets(body, tuple(off for off, kind, _ in relocs if kind), n)
+
+
 def mask_like(target, compiled_masked, relocs, n):
-    t = bytearray(target[:n])
-    for off, _t, _s in relocs:
-        if _t==0:continue
-        for i in range(off, min(off + 4, n)):
-            t[i] = 0
-    return bytes(t)
+    return masked(target, relocs, n)
+
+
+def _exact_candidates(info, masked_bodies, unpadded):
+    """Compare each retail row once per applicable relocation mask."""
+    rows_by_size = {}
+    for rva, (size, _, _) in info.items():
+        rows_by_size.setdefault(size, []).append(rva)
+    sizes = sorted(rows_by_size)
+    groups = {}
+    for s, (body, offsets) in masked_bodies.items():
+        lo, hi = bisect_left(sizes, unpadded[s]), bisect_right(sizes, len(body))
+        for size in sizes[lo:hi]:
+            groups.setdefault(size, {}).setdefault(offsets, []).append(s)
+
+    matches = {}
+    for size, shapes in groups.items():
+        for offsets, symbols in shapes.items():
+            by_bytes = {}
+            for s in symbols:
+                by_bytes.setdefault(masked_bodies[s][0][:size], []).append(s)
+            for rva in rows_by_size[size]:
+                target = _mask_offsets(info[rva][2], offsets, size)
+                if target in by_bytes:
+                    matches.setdefault(rva, []).extend(by_bytes[target])
+    # Different masks can match the same row. Both the row order and the
+    # original COFF order within each row break ties in later stable sorts.
+    order = {s: i for i, s in enumerate(masked_bodies)}
+    return {rva: dict.fromkeys(sorted(matches[rva], key=order.__getitem__))
+            for rva in info if rva in matches}
 
 
 @lru_cache(maxsize=64)
-def _coff_snapshot(path,mtime,size):
-    return COFF(Path(path),build)
+def _coff_snapshot(path, data):
+    model = COFF(Path(path), build)
+    if model.data != data:
+        raise InvalidCompilerObject('compiler object changed while being parsed')
+    return model
+
 def coff(obj):
-    st=obj.stat();return _coff_snapshot(str(obj),st.st_mtime_ns,st.st_size)
+    # A same-length rewrite can preserve the timestamp. Use the actual
+    # contents pinned for this judgment, including on a reused worker.
+    return _coff_snapshot(str(obj), build._object_layout(str(obj))[0])
 def read_body(obj,name,detail=False):return coff(obj).body(name,detail)
 def code_symbols(obj):return coff(obj).code_symbols()
 @lru_cache(maxsize=1)
@@ -196,16 +291,51 @@ def retail_pe():
     return PE(HOME/'bfme2-runner/repo/baselines/bfme2/workshop-vanilla-1.06/files/game.dat')
 # Content digests are required: this host can preserve both timestamps across rapid same-size writes.
 _CONFIG_CACHE={}
+_CONFIG_IMAGES={}
 _DRAFT_CACHE={}
 import threading
 _CONFIG_LOCK=threading.RLock()
-def _config_read(path):
-    payload=path.read_bytes();digest=hashlib.sha256(payload).digest();key=(str(path),digest)
+def _cache_config(name,payload):
+    digest=hashlib.sha256(payload).digest()
     with _CONFIG_LOCK:
-        if key not in _CONFIG_CACHE:
+        if digest not in _CONFIG_CACHE:
             if len(_CONFIG_CACHE)>=16:_CONFIG_CACHE.pop(next(iter(_CONFIG_CACHE)))
-            _CONFIG_CACHE[key]=json.loads(payload)
-        return _CONFIG_CACHE[key],digest
+            _CONFIG_CACHE[digest]=json.loads(payload)
+        result=_CONFIG_CACHE[digest],digest
+        if name in ('header_manifest.json','symbols.json') and len(payload)<=64*1024**2:
+            _CONFIG_IMAGES[name]=(payload,result)
+        return result
+def _config_read(path):
+    # Hold at most the two large, repeatedly read inputs. Equal bytes can
+    # share the parsed document and digest across independent stage paths.
+    # Outside an explicitly frozen batch, read every time, including same-size and backdated changes.
+    hit=_batch_doc(path)
+    if hit is not None:
+        return hit
+    name=path.name
+    with _CONFIG_LOCK:
+        image=_CONFIG_IMAGES.get(name)
+    if image is None:
+        payload=path.read_bytes()
+    else:
+        cached,cached_result=image
+        with path.open('rb',buffering=0) as stream:
+            buf=bytearray(min(262144,len(cached)+1))
+            view=memoryview(buf)
+            offset=0
+            while True:
+                n=stream.readinto(buf)
+                if not n:
+                    if offset==len(cached):
+                        return cached_result
+                    payload=cached[:offset]
+                    break
+                piece=view if n==len(buf) else view[:n]
+                if not cached.startswith(piece,offset):
+                    payload=b''.join((memoryview(cached)[:offset],piece,stream.read()))
+                    break
+                offset+=n
+    return _cache_config(name,payload)
 def config_json(path):return _config_read(path)[0]
 def draft_index(job,path):
     document,digest=_config_read(path);key=(str(job),str(path),digest)
@@ -215,39 +345,127 @@ def draft_index(job,path):
             _DRAFT_CACHE[key]={(job/d['path']).resolve():d for d in document.get('drafts',[])}
         return _DRAFT_CACHE[key]
 
+_ASM_ALLOWLIST='config/asm_allowlist.json'
+
+def _batch_doc(path):
+    active=_WORK_BATCH_CONFIG
+    if active is None or not isinstance(path,(str,os.PathLike)):return None
+    raw=Path(os.fspath(path))
+    if '..' in raw.parts:return None
+    abs_p=Path(os.path.abspath(os.fspath(raw)))
+    if abs_p.parent.name!='config':return None
+    try:
+        if dir_identity(abs_p.parent.parent)!=active['job']:return None
+    except (OSError,ValueError):return None
+    return active['docs'].get('config/'+abs_p.name)
+
+def _freeze_batch(view,job,verified,docs):
+    global _WORK_BATCH_CONFIG
+    try:
+        prepared=_setup_batch(view,job,verified,docs)
+        if prepared is None:return
+        _WORK_BATCH_CONFIG,asm_bytes=prepared
+        try:draft_index(job,job/'config/header_manifest.json')
+        except (TypeError,KeyError,AttributeError):
+            _WORK_BATCH_CONFIG=None
+            return
+        asm_policy.freeze_job(job,asm_bytes)
+    except (OSError,ValueError) as error:
+        raise RuntimeError('CHECKER_CHANGED: staged config verification failed before batch: '+str(error)) from error
+
+def _setup_batch(view,job,verified,docs):
+    sha=getattr(view,'sha',None); cfg=getattr(view,'_config',{})
+    if (not isinstance(sha,str) or len(sha)!=40 or any(c not in '0123456789abcdef' for c in sha)
+            or any(cfg.get(r,('',))[0] not in ('100644','100755') for r in CANONICAL_CONFIGS)):
+        return None
+    asm_meta=cfg.get(_ASM_ALLOWLIST)
+    if asm_meta is not None and asm_meta[0] not in ('100644','100755'):return None
+    job_id=dir_identity(job)
+    files={}
+    for rel in CANONICAL_CONFIGS:
+        mode,oid=cfg[rel]; payload,inode=verified[rel]
+        if blob_id(payload)!=oid:raise ValueError('staged config differs from committed Git blob: '+rel)
+        sha_hex=docs[rel][1].hex() if rel in docs else hashlib.sha256(payload).hexdigest()
+        st=os.lstat(os.fspath(Path(job)/rel))
+        if not S_ISREG(st.st_mode) or (inode is not None and (st.st_dev,st.st_ino)!=inode):
+            raise ValueError('staged config changed before batch: '+rel)
+        files[rel]=(mode,oid,sha_hex,inode)
+    if asm_meta is not None:
+        asm_bytes,_=read_staged_file(job,_ASM_ALLOWLIST)
+        if blob_id(asm_bytes)!=asm_meta[1]:raise ValueError('staged config differs from committed Git blob: '+_ASM_ALLOWLIST)
+        asm_check=(asm_meta[1],hashlib.sha256(asm_bytes).hexdigest())
+    else:
+        if os.path.lexists(os.fspath(Path(job)/_ASM_ALLOWLIST)):raise ValueError('unexpected staged config file present: '+_ASM_ALLOWLIST)
+        asm_bytes=None; asm_check=None
+    if getattr(view,'_by_name',None) is None and hasattr(view,'scoped_namespace'):view.scoped_namespace(())
+    return MappingProxyType({'sha':sha,'job':job_id,'files':MappingProxyType(files),'docs':MappingProxyType(docs),'asm':asm_check}),asm_bytes
+
+def _verify_batch(batch_cfg,job):
+    if dir_identity(job)!=batch_cfg['job']:raise ValueError('staged job changed during batch')
+    for rel,(_mode,oid,sha_hex,_inode) in batch_cfg['files'].items():verify_staged_file(job,rel,oid,sha_hex)
+    if batch_cfg['asm'] is not None:verify_staged_file(job,_ASM_ALLOWLIST,*batch_cfg['asm'])
+    elif os.path.lexists(os.fspath(Path(job)/_ASM_ALLOWLIST)):raise ValueError('unexpected staged config file appeared: '+_ASM_ALLOWLIST)
+
 def relocation_checker(job,obj,paired,unit=None):
-    symbols=config_json(job/'config/symbols.json') if (job/'config/symbols.json').exists() else {}
+    doc=_batch_doc(job/'config/symbols.json')
+    symbols=doc[0] if doc is not None else (config_json(job/'config/symbols.json') if (job/'config/symbols.json').exists() else {})
     if symbols and symbols['map_snapshot']!=MAP['snapshot']:raise ValueError('symbols.json snapshot differs from map')
     if symbols and symbols['retail_sha256']!=retail_pe().sha256:raise ValueError('retail image differs from symbol evidence')
     return Resolver(coff(obj),retail_pe(),MAP,symbols,identity,paired,unit)
 
 
-def existing_include(path):
+def existing_include(path, directories=None):
     if path.is_file():return path.resolve()
     current=Path(path.anchor)
     try:
         for part in path.parts[1:]:
             direct=current/part
             if direct.exists():current=direct;continue
-            matches=[p for p in current.iterdir() if p.name.casefold()==part.casefold()]
-            if len(matches)!=1:return None
-            current=matches[0]
+            # A compiler log can mention hundreds of case-insensitive SDK names
+            # in one directory. Share enumeration only within this capture.
+            listing=directories.get(current) if directories is not None else None
+            if listing is None:
+                listing={}
+                for name in os.listdir(current):
+                    folded=name.casefold()
+                    listing[folded]=None if folded in listing else name
+                if directories is not None:directories[current]=listing
+            match=listing.get(part.casefold())
+            if match is None:return None
+            current=current/match
         return current.resolve() if current.is_file() else None
     except OSError:return None
 
+def capture_include_paths(job, prefix, output):
+    # Preserve order, duplicates and unresolved includes in the compiler evidence.
+    # Drive mappings and case-folded directory contents never outlive this log.
+    included=[];drives={};directories={};paths={}
+    for raw in re.findall(r'Note: including file:\s*(.+)',output):
+        raw=raw.strip().replace('\\','/')
+        if raw not in paths:
+            if re.match(r'^[A-Za-z]:/',raw):
+                key=raw[:2].lower()
+                if key not in drives:drives[key]=(Path(prefix)/'dosdevices'/key).resolve()
+                native=drives[key]/raw[3:]
+            else:native=job/raw
+            resolved=existing_include(native,directories)
+            paths[raw]=str(resolved) if resolved is not None else '!UNRESOLVED! '+raw
+        included.append(paths[raw])
+    return included
+
 def compiler_base(text):
-    if re.search(r'^// cl-profile: upstream[ \t]*$',text,re.M):return ['-nologo','-c','-Gy']
+    if '// cl-profile: upstream' in text and re.search(r'^// cl-profile: upstream[ \t]*$',text,re.M):return ['-nologo','-c','-Gy']
     base=BASE
     # `// cl-arch: x87`: retail's object had no /arch:SSE (x87 code and branches where SSE gives cmov); VC7.1 has no
     # flag that turns /arch:SSE off once given, so the file asks for BASE without it.
-    if re.search(r'^// cl-arch: x87[ \t]*$',text,re.M):base=[f for f in base if f!='-arch:SSE']
-    if re.search(r'^// cl-runtime: static[ \t]*$',text,re.M):base=['-MT' if f=='-MD' else f for f in base]
+    if '// cl-arch: x87' in text and re.search(r'^// cl-arch: x87[ \t]*$',text,re.M):base=[f for f in base if f!='-arch:SSE']
+    if '// cl-runtime: static' in text and re.search(r'^// cl-runtime: static[ \t]*$',text,re.M):base=['-MT' if f=='-MD' else f for f in base]
     return base
 
 # Per-process memos for the cache lookup (each check used to verify the STLport overlay and re-hash the toolchain and
 # retail image twice). A tool digest is reused only while size, mtime, inode and ctime are all unchanged; any write
 # changes ctime, which a restored mtime cannot hide. The include-namespace walk of a cache lookup is remembered per root
-# until the end-of-run recheck (result_cache.remembered_namespace); cache_context's walk is never remembered.
+# until the end-of-run recheck, which uses a separate LookupPass.
 _OVERLAY=None
 _TOOL_DIGESTS={}
 def stlport46_overlay():
@@ -275,16 +493,84 @@ STL_DEFAULT_EXEMPT=('src/zlib-1.1.4/','src/lua-4.0.1/')
 STATIC_CRT_LIBRARIES=('src/Code/Libraries/Source/Apt/','src/fesl/','src/Code/Libraries/Source/core/')
 STATIC_CRT_LINE='\n// cl-runtime: static\n'
 def effective_source(tu,text):
+    # Match Path.read_text() on the staged source. The request still binds its exact Git bytes.
+    if '\r' in text:text=text.replace('\r\n','\n').replace('\r','\n')
     if tu.startswith(STATIC_CRT_LIBRARIES):text+=STATIC_CRT_LINE
     if not tu.startswith('src/') or not tu.lower().endswith('.cpp') or tu.startswith(STL_DEFAULT_EXEMPT):return text
-    if any(compiler_support.marker(text,m) for m in ('stlport46','stlport','msvcstl')):return text
+    if any(('// '+m) in text and compiler_support.marker(text,m) for m in ('stlport46','stlport','msvcstl')):return text
     return text+STL_DEFAULT_LINES
 
-def compile_settings(text):
-    flags = [];roots=[VC/"Vc7/include"]
-    for line in text.splitlines():
-        if line.startswith("// cl:"):
-            for tok in line[6:].split():
+_MIN_WINE_PREFIXES = 2
+_MAX_WINE_PREFIXES = 8
+
+def _check_wine_z_drive(prefix):
+    z_drive = Path(prefix) / 'dosdevices' / 'z:'
+    try:
+        if not z_drive.is_symlink() or z_drive.resolve(strict=True) != Path('/'):
+            raise ValueError('wine prefix dosdevices/z: must point to /: ' + str(prefix))
+    except OSError as error:
+        raise ValueError('wine prefix dosdevices/z: must point to /: ' + str(prefix)) from error
+
+def _verify_wine_prefix(prefix):
+    if not (prefix / 'system.reg').is_file():
+        raise ValueError('wine prefix missing system.reg: ' + str(prefix))
+    _check_wine_z_drive(prefix)
+    if not any((prefix / 'drive_c' / name).is_dir() for name in ('windows', 'Windows')):
+        raise ValueError('wine prefix missing Windows directory: ' + str(prefix))
+
+def validate_wine_prefixes(raw_prefixes):
+    """Validate explicit preinitialized Linux Wine prefixes (no provisioning or management)."""
+    if not raw_prefixes:
+        return ()
+    if not sys.platform.startswith('linux'):
+        raise ValueError('--wine-prefix is supported only on Linux')
+    if not (_MIN_WINE_PREFIXES <= len(raw_prefixes) <= _MAX_WINE_PREFIXES):
+        raise ValueError(f'--wine-prefix requires {_MIN_WINE_PREFIXES} to {_MAX_WINE_PREFIXES} prefixes')
+    resolved_prefixes = []
+    seen_paths = set()
+    seen_inodes = set()
+    for raw in raw_prefixes:
+        if not isinstance(raw, str) or not raw or '\x00' in raw:
+            raise ValueError('invalid wine prefix path')
+        raw_path = Path(raw)
+        if not raw_path.is_absolute():
+            raise ValueError('wine prefix must be an absolute path: ' + raw)
+        try:
+            resolved = raw_path.resolve(strict=True)
+            st = resolved.stat()
+        except OSError as error:
+            raise ValueError(f'invalid wine prefix {raw}: {error}') from error
+        if not resolved.is_dir():
+            raise ValueError('wine prefix must be a directory: ' + raw)
+        inode_key = (st.st_dev, st.st_ino)
+        if resolved in seen_paths or (st.st_ino and inode_key in seen_inodes):
+            raise ValueError('duplicate wine prefix physical path: ' + raw)
+        _verify_wine_prefix(resolved)
+        seen_paths.add(resolved)
+        seen_inodes.add(inode_key)
+        resolved_prefixes.append(resolved)
+    # CLI order must not change a TU's compile contract.
+    return tuple(sorted(resolved_prefixes, key=os.fsencode))
+
+def select_wine_prefix(tu, prefixes):
+    """Deterministically map a TU path to one of the validated prefixes."""
+    if not prefixes:
+        return None
+    digest = hashlib.sha256(tu.encode('utf-8')).digest()
+    return prefixes[int.from_bytes(digest[:8], 'big') % len(prefixes)]
+
+def compile_settings(text, wine_prefix=None):
+    # The native backend also loads this function without the Wine scheduler.
+    phase = globals().get('_SETTINGS_PHASE')
+    flags = []
+    roots = [VC / "Vc7/include"]
+    if "// cl:" in text:
+        line_breaks = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
+        # Find the few directive lines without splitting every line of C++.
+        for match in re.finditer(r"// cl:[^\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]*", text):
+            if match.start() and text[match.start()-1] not in line_breaks:
+                continue
+            for tok in match[0][6:].split():
                 tok = tok.replace("/", "-", 1) if tok.startswith("/") else tok
                 if tok==compiler_support.ALLOC_TOKEN:flags.append(tok);continue
                 if re.fullmatch(r'-W[0-4]',tok):flags.append(tok);continue
@@ -292,38 +578,97 @@ def compile_settings(text):
                 if not ALLOWED.match(tok):
                     raise ValueError(f"flag refused: {tok}")
                 flags.append(tok)
-    allocation=compiler_support.allocator_requested(text,flags)
-    flags=[x for x in flags if x!=compiler_support.ALLOC_TOKEN]
-    if allocation and not (compiler_support.marker(text,'stlport') or compiler_support.marker(text,'stlport46')):raise ValueError('bfmealloc_alloconly requires // stlport or // stlport46')
+    allocation=('// bfmealloc_alloconly' in text and compiler_support.marker(text,'bfmealloc_alloconly')) or compiler_support.ALLOC_TOKEN in flags
+    if compiler_support.ALLOC_TOKEN in flags:
+        flags=[x for x in flags if x!=compiler_support.ALLOC_TOKEN]
+    has_stl46=text.endswith(STL_DEFAULT_LINES) or ('// stlport46' in text and re.search(r'^// stlport46[ \t]*$', text, re.M) is not None)
+    has_stl=(not has_stl46) and '// stlport' in text and re.search(r'^// stlport[ \t]*$', text, re.M) is not None
+    if allocation and not (has_stl or has_stl46):raise ValueError('bfmealloc_alloconly requires // stlport or // stlport46')
     # STLport opt-in exactly as build.py: `// stlport` (4.5.3) or `// stlport46` (4.6 + BFME patch layer)
     # puts STLport ahead of the VC headers; without a marker the TU sees MSVC's own STL.
-    env = dict(build.compiler_environment(VC, None))
-    env["WINEDEBUG"] = "-all"
-    if re.search(r'^// stlport46[ \t]*$', text, re.M):
+    if phase is not None and phase.base_env is not None:
+        env = phase.base_env.copy()
+    else:
+        env = dict(build.compiler_environment(VC, None))
+        env["WINEDEBUG"] = "-all"
+        if phase is not None:
+            phase.base_env = env.copy()
+    if wine_prefix is not None:
+        env["WINEPREFIX"] = str(wine_prefix)
+    if has_stl46:
         import stlport_overlay
         # All materialized overlay files and locks stay in gen; pristine TREE and PATCHES are read-only.
         stlport_overlay.ROOT = PILOT
         overlay = stlport46_overlay()
         if allocation:
             directory=overlay/'bfmealloc_alloconly';flags.append('-I'+wine_path(directory));roots.append(directory)
-        flags.extend(['-I' + build.wine_path(overlay / 'base'), '-I' + build.wine_path(stlport_overlay.TREE / 'stlport')]);roots.extend([overlay/'base',stlport_overlay.TREE/'stlport'])
-    elif re.search(r'^// stlport[ \t]*$', text, re.M):
+        stl_roots = (overlay / 'base', stlport_overlay.TREE / 'stlport')
+        flags.extend('-I' + build.wine_path(p) for p in stl_roots)
+        roots.extend(stl_roots)
+    elif has_stl:
         if allocation:
             directory=RUNNER/'reference/shims/bfmealloc_alloconly';flags.append('-I'+wine_path(directory));roots.append(directory)
         flags.append('-I' + build.wine_path(RUNNER / 'vendor/stlport'));roots.append(RUNNER/'vendor/stlport')
     if allocation:flags.extend(compiler_support.allocator_static_flags(flags))
-    sdk_flags,sdk_roots=compiler_support.sdk_options(text,VC,RUNNER,wine_path,build)
+    if '// dxsdk' in text or '// psdk' in text or '// platformsdk' in text:
+        sdk_flags,sdk_roots=compiler_support.sdk_options(text,VC,RUNNER,wine_path,build)
+    else:
+        sdk_flags,sdk_roots=[],[]
     return sdk_flags+flags,env,roots+sdk_roots
 
 def compilation_contract(flags,env,base=None):
     value={"flags":(BASE if base is None else base)+["-showIncludes"]+flags+["-Iinclude"],"path_mode":"relative-source-and-project-include-v1","compiler":tool_digest(CL),"environment":{k:env.get(k,"") for k in ("INCLUDE","LIB","WINEPATH","WINEPREFIX","LANG","LC_ALL","WINEDLLOVERRIDES")}}
     return hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()
 
+def _wait_for_compiler(proc, timeout):
+    """Wait for the child itself, without polling Wine's inherited output handles."""
+    end = time.monotonic() + timeout
+    if hasattr(os, "pidfd_open"):
+        # A Linux process descriptor wakes on exit. Popen.wait(timeout) alone
+        # can leave a slot idle for almost 50 ms between short compilations.
+        import select
+        try:
+            fd = os.pidfd_open(proc.pid)
+            try:
+                ready = select.poll()
+                ready.register(fd, select.POLLIN)
+                ready.poll(max(0, int((end - time.monotonic()) * 1000 + 0.999)))
+            finally:
+                os.close(fd)
+        except OSError:
+            # Unsupported kernel or descriptor budget. Still enforce the
+            # original deadline and collect the actual child exit code.
+            pass
+    return proc.wait(timeout=max(0, end - time.monotonic()))
+
+
+def _compiler_status(cmd, job, env, log, timeout=420):
+    # A named file stays valid across Wine's child processes. Never use
+    # stdout=PIPE here. Long-lived services can inherit its write end.
+    with subprocess.Popen(cmd, cwd=job, env=env, stdin=subprocess.DEVNULL,
+                          stdout=log, stderr=subprocess.STDOUT) as proc:
+        try:
+            return _wait_for_compiler(proc, timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            return -9
+        except BaseException:
+            proc.kill()
+            raise
+
+
 def compile_tu(job, tu):
     src = job / tu
     on_disk = src.read_text(encoding="utf-8-sig", errors="replace")
     text = effective_source(tu, on_disk)
-    try:flags,env,roots=compile_settings(text)
+    prefix = select_wine_prefix(tu, _WORK_WINE_PREFIXES)
+    if prefix is not None:
+        try:
+            _verify_wine_prefix(prefix)
+        except ValueError as error:
+            raise RuntimeError(f'CHECKER_CHANGED: {error}') from error
+    try:flags,env,roots=compile_settings(text, wine_prefix=prefix)
     except ValueError as error:return None,str(error),text
     base=compiler_base(text);contract=compilation_contract(flags,env,base)
     obj = job / "obj" / (tu.replace("/", "_") + ".obj")
@@ -332,34 +677,25 @@ def compile_tu(job, tu):
         old.unlink(missing_ok=True)
     cmd = [WINE, CL] + base + ["-showIncludes"] + flags + ["-Iinclude", "-Fo" + build.wine_path(obj), tu.replace("/","\\")]
     with tempfile.NamedTemporaryFile("w+", errors="replace") as log:
-        try:
-            p = subprocess.run(cmd, cwd=job, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=420)
-            code = p.returncode
-        except subprocess.TimeoutExpired:
-            code = -9
+        code = _compiler_status(cmd, job, env, log)
         log.seek(0)
         out = log.read()
-    included=[]
-    for raw in re.findall(r'Note: including file:\s*(.+)',out):
-        raw=raw.strip().replace('\\','/')
-        if re.match(r'^[A-Za-z]:/',raw):
-            drive=Path(env['WINEPREFIX'])/'dosdevices'/raw[:2].lower()
-            native=drive.resolve()/raw[3:]
-        else:native=job/raw
-        resolved=existing_include(native)
-        if resolved is not None:included.append(str(resolved))
-        else:included.append('!UNRESOLVED! '+raw)
+    included=capture_include_paths(job,env['WINEPREFIX'],out)
     obj.with_suffix(obj.suffix+'.includes.json').write_text(json.dumps(included))
     if code != 0 or not obj.exists():
         lines = [l for l in out.splitlines() if "error" in l.lower() or "warning C4" in l][:25]
         return None, "\n".join(lines) or out[-2000:], text
-    receipt={'compiler_contract':contract,'include_capture':'msvc-showIncludes-v1','source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'object_sha256':hashlib.sha256(obj.read_bytes()).hexdigest(),'headers':{path:hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in included if not path.startswith('!UNRESOLVED! ')}}
+    receipt={'compiler_contract':contract,'include_capture':'msvc-showIncludes-v1','source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'object_sha256':hashlib.sha256(obj.read_bytes()).hexdigest(),'headers':{path:hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in dict.fromkeys(included) if not path.startswith('!UNRESOLVED! ')}}
     if src.read_text(encoding='utf-8-sig',errors='replace')!=on_disk:return None,'source changed during compilation',text
     obj.with_suffix(obj.suffix+'.compile.json').write_text(json.dumps(receipt))
     return obj, "", text
 
 
-def caller_bound_targets(obj, bodies, placed, info, occupants=None):
+def _retail_operand(address):
+    return int.from_bytes(build.read_target_bytes(address, 4), 'little')
+
+
+def caller_bound_targets(obj, bodies, placed, info, occupants=None, operand_at=_retail_operand):
     """gen4 b9_4: {compiled symbol: retail addresses} from the references of bodies whose place is known. PLACED maps a
     compiled body to the rows it can be: one row when step 1 paired it by name, or every row it is byte-identical to;
     OCCUPANTS maps each such row to every body that could take it. A reference to another code symbol of this object
@@ -367,6 +703,22 @@ def caller_bound_targets(obj, bodies, placed, info, occupants=None):
     makes that same reference at that offset, and the retail operand there, less the compiled addend, is one address in
     all those rows: whatever the final pairing, the symbol called there lives at that address."""
     occupants = occupants or {}
+    @lru_cache(maxsize=None)
+    def common_references(rva):
+        # A caller can witness only triples shared by every possible occupant.
+        # No listed body imposes no constraint (the caller has the triple).
+        shared = None
+        for other in occupants.get(rva, ()):
+            if other not in bodies:
+                continue
+            if shared is None:
+                shared = set(bodies[other][1])
+            else:
+                shared.intersection_update(bodies[other][1])
+            if not shared:
+                break
+        return shared
+
     out = {}
     for s, rvas in placed.items():
         if s not in bodies or not rvas or any(r not in info for r in rvas):
@@ -376,20 +728,24 @@ def caller_bound_targets(obj, bodies, placed, info, occupants=None):
         # CastleSystem.cpp: CastleBehavior's ctor 0x3983D4 (paired by name; it calls ~vector<void*> where the map has
         # it elsewhere, WRONG) calls set<ObjectID>::clear where retail calls 0x2EE9B7, another instantiation's copy,
         # and b9_4 then barred the clear from 0x39611E, its proven row under a2c0bdcf.
-        if any(reference_agreement(obj, bodies[s], r, info[r][0]) < 0 for r in rvas):
+        calls = [(off, kind, name) for off, kind, name in relocs
+                 if kind in (6, 20) and name in bodies and name != s and not compiler_local(name)]
+        # A caller without a local callee can only produce the debug diagnostic.
+        if not calls and not os.environ.get('GEN5_DEBUG'):
+            continue
+        if any(reference_agreement(obj, bodies[s], r, info[r][0], operand_at)[0] < 0 for r in rvas):
             if os.environ.get('GEN5_DEBUG'): print('CALLER-DISTRUSTED', s[:90], [hex(r) for r in rvas], file=sys.stderr)
             continue
-        for off, kind, name in relocs:
-            if kind not in (6, 20) or name not in bodies or name == s or compiler_local(name):
-                continue
-            if any((off, kind, name) not in set(bodies[o][1]) for r in rvas for o in occupants.get(r, [s]) if o in bodies):
+        constraints = [common_references(r) for r in rvas if r in occupants and occupants[r] != [s]]
+        for off, kind, name in calls:
+            if any(refs is not None and (off, kind, name) not in refs for refs in constraints):
                 continue
             starts = set()
             for rva in rvas:
                 if off + 4 > min(info[rva][0], len(data)):
                     starts.add(None); break
                 try:
-                    operand = int.from_bytes(build.read_target_bytes(rva + off, 4), 'little')
+                    operand = operand_at(rva + off)
                 except Exception:
                     starts.add(None); break
                 addend = int.from_bytes(data[off:off + 4], 'little', signed=(kind == 20))
@@ -400,7 +756,7 @@ def caller_bound_targets(obj, bodies, placed, info, occupants=None):
     return out
 
 
-def lands_elsewhere(body, rva, size, elsewhere):
+def lands_elsewhere(body, rva, size, elsewhere, operand_at=_retail_operand):
     """gen4 b9_4: True when one of BODY's references, read at retail RVA, lands where ELSEWHERE says the referenced symbol
     is not (the symbol is placed at another address): this body cannot be the one at RVA (s05: set<int>'s destructor,
     jmp clear, against the thunk 0x2B5FEC that jumps to 0x2B54F9 while clear is placed at 0x72FE6)."""
@@ -409,7 +765,7 @@ def lands_elsewhere(body, rva, size, elsewhere):
         if name not in elsewhere or kind not in (6, 20) or off + 4 > min(size, len(data)):
             continue
         try:
-            operand = int.from_bytes(build.read_target_bytes(rva + off, 4), 'little')
+            operand = operand_at(rva + off)
         except Exception:
             continue
         addend = int.from_bytes(data[off:off + 4], 'little', signed=(kind == 20))
@@ -420,17 +776,18 @@ def lands_elsewhere(body, rva, size, elsewhere):
     return False
 
 
-def reference_agreement(obj, body, rva, size):
+def reference_agreement(obj, body, rva, size, operand_at=_retail_operand, *, callee_rows=None):
     """How many of a compiled body's references land, in retail at RVA, where the compiled reference says: a mapped
     name at its mapped address, or compiled literal/data bytes equal to retail's (+1 each; -1 for a contradiction).
-    Only used to tell byte-identical candidates apart; verification still decides credit."""
+    Return a separate tie-break score for otherwise indistinguishable rows.
+    Neither score proves a reference or awards credit."""
     data, relocs = body
-    model = coff(obj); score = 0
+    model = coff(obj); score = 0; anchors = 0
     for off, kind, name in relocs:
         if kind not in (6, 7, 20) or off + 4 > min(size, len(data)):
             continue
         try:
-            operand = int.from_bytes(build.read_target_bytes(rva + off, 4), 'little')
+            operand = operand_at(rva + off)
             addend = int.from_bytes(data[off:off+4], 'little', signed=(kind == 20))
             if kind == 6: start = (operand - retail_pe().base - addend) & 0xFFFFFFFF
             elif kind == 7: start = (operand - addend) & 0xFFFFFFFF
@@ -440,15 +797,29 @@ def reference_agreement(obj, body, rva, size):
                 score += 1 if start in known else -1
                 continue
             defined = [i for i in model.names.get(name, []) if model.symbols[i]['section'] > 0]
-            if len(defined) != 1 or model.sections[model.symbols[defined[0]]['section'] - 1]['characteristics'] & 0x20:
-                continue                                  # unmapped local code: identity is the verifier's job
+            if len(defined) != 1:
+                continue
+            if model.sections[model.symbols[defined[0]]['section'] - 1]['characteristics'] & 0x20:
+                # Rank otherwise equal callers by an exact local callee.
+                if callee_rows and kind == 20 and not addend and callee_rows.get(name) == start:
+                    anchors += 1
+                continue
             i = defined[0]; n = model.extent(i)
             if n <= 0:
                 continue
-            score += 1 if model.bytes(model.loc(i), n) == build.read_target_bytes(start, n) else -1
+            value = model.bytes(model.loc(i), n)
+            if value == build.read_target_bytes(start, n):
+                score += 1
+            else:
+                score -= 1
+                # Distinguish a wrong addend at the right literal from a
+                # different literal altogether. Neither earns credit here.
+                if (kind == 6 and addend and name.startswith(('??_C@', '$SG'))
+                        and value == build.read_target_bytes(operand - retail_pe().base, n)):
+                    anchors += 1
         except Exception:
             continue
-    return score
+    return score, anchors
 
 
 def xcu_initializers(model, tu):
@@ -524,6 +895,33 @@ def class_in_cpp(text,tu):
     return False
 
 
+def _similarity(a, b):
+    """Exact SequenceMatcher ratio, avoiding a quadratic majority-block search."""
+    n = len(a)
+    if n == len(b) and n > 512:
+        # Every matching window of length k > n/2 contains [n-k:k].
+        # If that core occurs once in b, no equal or longer match can
+        # be off this diagonal. The longest block is then unique.
+        left = right = n // 2
+        while left and a[left - 1] == b[left - 1]:
+            left -= 1
+        while right < n and a[right] == b[right]:
+            right += 1
+        k = right - left
+        if k == n:
+            return 1.0
+        if 2 * k > n:
+            core = a[n-k:k]
+            if b.find(core) == b.rfind(core) == n - k:
+                matches = k
+                for x, y in ((a[:left], b[:left]), (a[right:], b[right:])):
+                    if x:
+                        matches += matching_bytes(x, y)
+                return 2.0 * matches / (2 * n)
+    total = n + len(b)
+    return 2.0 * matching_bytes(a, b) / total if total else 1.0
+
+
 def pilot_judge_tu(job, tu, led):
     t0 = time.time()
     obj, err, text = compile_tu(job, tu)
@@ -542,39 +940,114 @@ def pilot_judge_tu(job, tu, led):
         if pattern.search(code_only):
             gates.append("shortcut: " + why)
     res = {"tu": tu, "functions": len(rvas), "gates": gates, "compile_s": None, "rows": []}
-    if obj is None:
-        res["error"] = err
-        res["rows"] = [{"rva": hex(r), "status": "COMPILE_ERROR"} for r in rvas]
-        res["compile_s"] = round(time.time() - t0, 1)
-        return res
     res["compile_s"] = round(time.time() - t0, 1)
-    syms = code_symbols(obj)
+    def compilation_failure(message):
+        res["error"] = message
+        res["rows"] = [{"rva": hex(r), "status": "COMPILE_ERROR"} for r in rvas]
+        return res
+    if obj is None:
+        return compilation_failure(err)
     bodies = {}
-    for s in syms:
-        try:
-            b, rel = read_body(obj, s)
-            bodies[s] = (b, rel)
-        except Exception:
-            pass
+    try:
+        for s in code_symbols(obj):
+            try:
+                bodies[s] = read_body(obj, s)
+            except InvalidCompilerObject:
+                raise
+            except ValueError:
+                # Ambiguous symbols remain unpaired and go through extras.
+                continue
+    except (ValueError, IndexError, struct.error) as error:
+        return compilation_failure("invalid compiler object: " + str(error))
     # Pair annotations with compiled symbols globally, never first-come: 1) exact masked matches,
     # 2) the ledger's own symbol name, 3) best similarity over all remaining (annotation, symbol) pairs.
-    info, exact_of, scores = {}, {}, []
+    info = {}
     for rva in rvas:
         size, oldname, _ = led.get(rva, (None, None, None))
         if size is None:
             continue
         size=function_span(MAP,rva)['size']
         info[rva] = (size, oldname, build.read_target_bytes(rva, size))
-    for rva, (size, oldname, target) in info.items():
-        for s, (b, rel) in bodies.items():
-            body = b[:size] if len(b)>size and all(x==0xcc for x in b[size:]) else b
-            mb = masked(b, rel, max(len(body), size))
-            mt = mask_like(target, mb, rel, size)
-            if len(body) == size and mb[:size] == mt:
-                exact_of.setdefault(rva, []).append(s)
-            elif not (len(body) > 4 * size + 64 or size > 4 * len(body) + 64):
-                scores.append((difflib.SequenceMatcher(None, mb[:len(body)], mt, autojunk=False).ratio(), rva, s))
+    # VC7 can pad a function with INT3 bytes. A target can consume any prefix
+    # through the end of that padding, but never truncate a non-padding byte.
+    unpadded = {s: len(b.rstrip(b'\xcc')) for s, (b, _) in bodies.items()}
+    largest = max((size for size, _, _ in info.values()), default=0)
+    masked_bodies = {}
+    for s, (b, rel) in bodies.items():
+        # The old all-pairs mask also rejected a relocation extending past
+        # the available bytes when comparing against a longer target.
+        if len(b) < largest and any(kind and off + 4 > len(b) for off, kind, _ in rel):
+            return compilation_failure('invalid compiler object: truncated COFF relocation operand')
+        offsets = tuple(off for off, kind, _ in rel if kind)
+        masked_bodies[s] = (_mask_offsets(b, offsets, len(b)), offsets)
+    exact_of = _exact_candidates(info, masked_bodies, unpadded)
+
+    # Identical short masked stubs recur under different names and parents.
+    # Bound both entry count and payload and keep the sequences in order.
+    short_ratio = lru_cache(maxsize=2048)(_similarity)
+
+    def partial_score(rva, s, *, ranking=False):
+        # Exact candidates never participated in the similarity ranking, even
+        # if a later structural check rejected their identity.
+        if s in exact_of.get(rva, ()):
+            return 0.0
+        size, _, target = info[rva]
+        b, offsets = masked_bodies[s]
+        length = size if unpadded[s] <= size <= len(b) else len(b)
+        if length > 4 * size + 64 or size > 4 * length + 64:
+            return 0.0
+        # Even a complete match of the shorter sequence cannot reach 30%.
+        # Named and positional partials still report their full percentage.
+        if ranking and 20 * min(length, size) < 3 * (length + size):
+            return 0.0
+        mt = _mask_offsets(target, offsets, size)
+        score = short_ratio if length + size <= 1024 else _similarity
+        return score(b[:length], mt)
+
     used, pair = set(), {}
+    model_ = coff(obj)
+    rows_index = map_index(MAP)['rows']
+    eh_roles = ('unwind', 'funclet', 'ehhandler')
+
+    @lru_cache(maxsize=None)
+    def symbol_root(n_):
+        try:
+            sec_ = model_.symbols[model_.index(n_)]['section']
+        except Exception:
+            return None
+        return model_.root(sec_) if sec_ > 0 else None
+
+    @lru_cache(maxsize=None)
+    def eh_parents(rva):
+        meta = rows_index[rva]
+        if meta['role'] not in eh_roles:
+            return ()
+        parents = set()
+        if meta.get('parent'):
+            parents.add(int(meta['parent'], 16))
+        for tok in str(meta.get('parent_rvas') or '').split(';'):
+            tok = tok.strip()
+            if tok:
+                parents.add(int(tok, 16))
+        return parents
+
+    @lru_cache(maxsize=1)
+    def paired_comdats():
+        roots = set()
+        for rva, (_, _, s) in pair.items():
+            if rows_index[rva]['role'] in eh_roles:
+                continue
+            root = symbol_root(s)
+            if root is not None and model_.sections[root - 1]['characteristics'] & 0x1000:
+                roots.add(root)
+        return roots
+
+    def assign(rva, s, status, pct):
+        pair[rva] = (status, pct, s)
+        used.add(s)
+        if rows_index[rva]['role'] not in eh_roles:
+            paired_comdats.cache_clear()
+
     # 0) Compiler-generated initializers and terminators (_$E<n>, numbered afresh in every object) pair by position
     #    only, never by name, order or similarity: an initializer by its .CRT$XCU slot against the map object's slot
     #    list (here), a terminator by the atexit operand of a body paired exactly (after step 2). Left unpaired otherwise.
@@ -583,61 +1056,43 @@ def pilot_judge_tu(job, tu, led):
     def pair_by_position(rva, s):
         if rva not in info or rva in pair or s in used or s not in bodies:
             return
-        if map_index(MAP)['rows'][rva]['role'] not in ('initializer', 'terminator'):
+        if rows_index[rva]['role'] not in ('initializer', 'terminator'):
             return
         if s in exact_of.get(rva, []):
-            pair[rva] = ("MATCH", 100.0, s)
+            assign(rva, s, "MATCH", 100.0)
         else:
-            pair[rva] = ("PARTIAL", round(100 * max((r for r, a, x in scores if a == rva and x == s), default=0.0), 1), s)
-        used.add(s); positional.add(rva)
-    for rva, s in xcu_initializers(coff(obj), tu).items():
+            assign(rva, s, "PARTIAL", round(100 * partial_score(rva, s), 1))
+        positional.add(rva)
+    for rva, s in xcu_initializers(model_, tu).items():
         pair_by_position(rva, s)
-    order = sorted(exact_of.items(), key=lambda kv: (map_index(MAP)['rows'][kv[0]]['role']!='owned',len(kv[1])))
+    order = sorted(exact_of.items(), key=lambda kv: (rows_index[kv[0]]['role']!='owned',len(kv[1])))
     def same_eh_root(rva, syms):
-        meta = map_index(MAP)['rows'][rva]
-        if meta['role'] not in ('unwind', 'funclet', 'ehhandler'):
-            return syms
-        parents = set()
-        if meta.get('parent'):
-            parents.add(int(meta['parent'], 16))
-        for tok in str(meta.get('parent_rvas') or '').split(';'):
-            tok = tok.strip()
-            if tok:
-                parents.add(int(tok, 16))
+        parents = eh_parents(rva)
         if not parents:
             return syms
-        model = coff(obj)
-        def root_of(sym_name):
-            try:
-                sec = model.symbols[model.index(sym_name)]['section']
-            except Exception:
-                return None
-            return model.root(sec) if sec > 0 else None
-        paired_roots = {root_of(pair[p][2]) for p in parents if p in pair} - {None}
+        paired_roots = {symbol_root(pair[p][2]) for p in parents if p in pair} - {None}
         if paired_roots:
-            return [n for n in syms if root_of(n) in paired_roots]
-        # None of this EH row's parents is paired: drop candidates whose COMDAT root
-        # already belongs to a different paired function so unwritten single- or
-        # multi-parent EH rows never steal another function's identical funclet/handler.
-        rows_ = map_index(MAP)['rows']
-        foreign_roots = set()
-        for qrva, (_st, _pct, qs) in pair.items():
-            if qrva in parents:
-                continue
-            if rows_.get(qrva, {}).get('role') in ('unwind', 'funclet', 'ehhandler'):
-                continue
-            qroot = root_of(qs)
-            if qroot is not None and bool(model.sections[qroot - 1]['characteristics'] & 0x1000):
-                foreign_roots.add(qroot)
+            return [n for n in syms if symbol_root(n) in paired_roots]
+        # No parent contributes a root, so every paired non-EH COMDAT is
+        # foreign. Reuse this set only until the next non-EH assignment.
+        foreign_roots = paired_comdats()
         if foreign_roots:
-            return [n for n in syms if root_of(n) not in foreign_roots]
+            return [n for n in syms if symbol_root(n) not in foreign_roots]
         return syms
     # 1) Identity before order: a compiled symbol carrying a row's own map name belongs to that row.
     for rva, syms in order:
-        names = {info[rva][1]} | set(map_index(MAP)['rows'][rva].get('accepted_names', ()))
+        names = {info[rva][1]} | set(rows_index[rva].get('accepted_names', ()))
         own = [n for n in same_eh_root(rva, syms) if n in names and n not in used and n not in generated]
+        # An alias can supply a missing implementation. It cannot excuse
+        # different bytes in the primary definition emitted alongside it.
+        primary = info[rva][1]
+        if (own and rows_index[rva]['role'] == 'owned' and primary in bodies
+                and primary not in syms and primary not in generated and primary not in used
+                and map_index(MAP)['names'].get(primary) == {rva}):
+            assign(rva, primary, "PARTIAL", round(100 * partial_score(rva, primary), 1))
+            continue
         if len(own) == 1:
-            used.add(own[0]); pair[rva] = ("MATCH", 100.0, own[0])
+            assign(rva, own[0], "MATCH", 100.0)
     # 2) Byte-identical candidates left over are told apart by where their references land in retail; order only
     #    breaks ties between candidates whose references cannot be told apart.
     #    gen4 b9_4: a symbol a body paired in step 1 calls or addresses, where retail's operand at that site lands at
@@ -645,34 +1100,33 @@ def pilot_judge_tu(job, tu, led):
     #    clear onto 0x2B54F9 while collectActiveTeams calls 0x72FE6).
     #    A body byte-identical to exactly one row, and that row to it alone, is placed as surely (s05's branch: the
     #    callers' rows still had placeholder names, so step 1 had not paired them).
-    #    Placed by bytes: only this file's own functions, never a select-any COMDAT (an inline or template body may live
-    #    at an address this file does not annotate, like the emitted clear itself).
-    model_ = coff(obj)
-    def symbol_root(n_):
-        try:
-            sec_ = model_.symbols[model_.index(n_)]['section']
-        except Exception:
-            return None
-        return model_.root(sec_) if sec_ > 0 else None
+    #    Only this file's own functions establish caller targets by bytes. A live select-any COMDAT may still
+    #    be a candidate below once the old placeholder is absent, subject to the remaining checks.
+    @lru_cache(maxsize=None)
     def own_body(n_):
         root_ = symbol_root(n_)
         return root_ is not None and model_.comdat.get(root_) not in (2, 3, 4, 6)
-    rows_index = map_index(MAP)['rows']
     norm_names_index = map_index(MAP)['normalized_names']
     EXTRA_ROLES = ('owned', 'comdat', 'icf_fold', 'thunk', 'import_thunk')
     PLACEHOLDER_ = re.compile(r"[Rr]va[0-9A-Fa-f]{6,8}|Bfme|Gen_t_|_0x[0-9A-Fa-f]{6}")   # emission_policy.PLACEHOLDER
-    def role_compatible(rva, n_):
+    def symbol_kind(n_):
+        if n_.startswith('__ehhandler$'):
+            return 'ehhandler'
+        return 'funclet' if n_.startswith('$L') else 'ordinary'
+    def row_kind(rva):
         role_ = rows_index[rva]['role']
         if role_ == 'ehhandler':
-            return n_.startswith('__ehhandler$')
-        if role_ in ('unwind', 'funclet'):
-            return n_.startswith('$L')
-        return not n_.startswith('__ehhandler$') and not n_.startswith('$L')
+            return 'ehhandler'
+        return 'funclet' if role_ in ('unwind', 'funclet') else 'ordinary'
+    symbol_kinds = {s: symbol_kind(s) for s in bodies}
+    @lru_cache(maxsize=None)
+    def known_targets(n_):
+        return frozenset(a for a in norm_names_index.get(ANON.sub('?A0xHASH', n_), ())
+                         if rows_index[a]['role'] in EXTRA_ROLES)
     def known_elsewhere(rva, n_):
         if own_body(n_):
             return False
-        known_ = {a for a in norm_names_index.get(ANON.sub('?A0xHASH', n_), ())
-                  if rows_index[a]['role'] in EXTRA_ROLES}
+        known_ = known_targets(n_)
         return bool(known_ and rva not in known_)
     placed = {}
     for r_, syms_ in exact_of.items():
@@ -681,8 +1135,26 @@ def pilot_judge_tu(job, tu, led):
     occupants = {r_: [n_ for n_ in syms_ if n_ not in generated] for r_, syms_ in exact_of.items()}
     for r_, (st_, _p, s_) in pair.items():
         if st_ == "MATCH": placed[s_] = [r_]; occupants[r_] = [s_]
-    elsewhere = caller_bound_targets(obj, bodies, placed, info, occupants)
-    step2_live, step2_notes = retained_sections(model_, set(used) | {s for s in bodies if own_body(s) and s not in generated})
+    # Repeated sites across masks and phases share only the raw retail word.
+    # Each relocation still applies its own kind, addend and symbol evidence.
+    operand_at = lru_cache(maxsize=4096)(_retail_operand)
+    elsewhere = caller_bound_targets(obj, bodies, placed, info, occupants, operand_at)
+    step2_kept = used | {s for s in bodies if own_body(s) and s not in generated}
+    step2_live, step2_notes = retained_sections(model_, step2_kept)
+    # Rank ambiguous callers only when one callee fits exactly one row
+    # and that row has no other byte candidate. This is a tie-breaker,
+    # never a substitute for proving the callee and its references.
+    unique_callees = {}
+    seen_owned, repeated_owned = set(), set()
+    for a, candidates in order:
+        if rows_index[a]['role'] == 'owned':
+            repeated_owned.update(seen_owned.intersection(candidates))
+            seen_owned.update(candidates)
+        for candidate in candidates:
+            if candidate in unique_callees or len(candidates) != 1:
+                unique_callees[candidate] = None
+            else:
+                unique_callees[candidate] = a
     ranked = []
     for position, (rva, syms) in enumerate(order):
         if rva in pair:
@@ -690,12 +1162,23 @@ def pilot_judge_tu(job, tu, led):
         meta_ = rows_index[rva]
         names_ = {info[rva][1]} | set(meta_.get('accepted_names', ()))
         has_real_name_ = any(n_ and not PLACEHOLDER_.search(n_) for n_ in names_)
+        kind = row_kind(rva)
+        # A placeholder may be renamed once the old definition disappears.
+        # While this object still defines it, a byte-identical unrelated
+        # instantiation cannot hide a change to the annotated function.
+        if (meta_['role'] == 'owned' and kind == 'ordinary' and not has_real_name_
+                and any(n in bodies and n not in generated for n in names_)):
+            syms = [n for n in syms if n in names_]
+        # Once all possible parents are settled, later assignments can
+        # only add foreign roots. Recheck ancestry at selection as usual.
+        if kind != 'ordinary' and all(p in pair or p not in info for p in eh_parents(rva)):
+            syms = same_eh_root(rva, syms)
         for n in syms:
-            if not role_compatible(rva, n):
+            if symbol_kinds[n] != kind:
                 continue
             if n in elsewhere and rva not in elsewhere[n]:
                 continue
-            if lands_elsewhere(bodies[n], rva, info[rva][0], elsewhere):
+            if lands_elsewhere(bodies[n], rva, info[rva][0], elsewhere, operand_at):
                 continue
             if not own_body(n):
                 if known_elsewhere(rva, n) and rva not in elsewhere.get(n, ()) and not (meta_['role'] in ('comdat', 'icf_fold') and folded_identity(n, names_)):
@@ -706,10 +1189,16 @@ def pilot_judge_tu(job, tu, led):
                     if meta_['role'] == 'owned' or (has_real_name_ and n not in names_ and not (meta_['role'] in ('comdat', 'icf_fold') and folded_identity(n, names_))):
                         continue
             if n not in used and n not in generated:
-                ranked.append((-reference_agreement(obj, bodies[n], rva, info[rva][0]), position, rva, n))
+                ambiguous = (n in repeated_owned and meta_['role'] == 'owned'
+                             and kind == 'ordinary' and not has_real_name_)
+                score, anchors = reference_agreement(
+                    obj, bodies[n], rva, info[rva][0], operand_at,
+                    callee_rows=unique_callees if ambiguous else None)
+                ranked.append(((-score, -anchors), position, rva, n))
     # Ties between byte-identical $L funclets of one function are broken by their place in the object, the order the
     # linker keeps in retail and the FuncInfo unwind map follows. VC7.1 lists $L symbols highest number first, so the
     # symbol-table order of `syms` pairs them backwards.
+    @lru_cache(maxsize=None)
     def layout(n_):
         if not n_.startswith('$L'):
             return (0, 0)
@@ -750,17 +1239,10 @@ def pilot_judge_tu(job, tu, led):
                         if rows_index[a]['role'] == 'ehhandler'}
             if known_h_ and rva not in known_h_:
                 return True
-            row_parents_ = set()
-            if meta_.get('parent'):
-                row_parents_.add(int(meta_['parent'], 16))
-            for tok_ in str(meta_.get('parent_rvas') or '').split(';'):
-                tok_ = tok_.strip()
-                if tok_:
-                    row_parents_.add(int(tok_, 16))
+            row_parents_ = eh_parents(rva)
             if row_parents_:
                 p_sym_ = n_[len('__ehhandler$'):]
-                known_p_ = {a for a in norm_names_index.get(ANON.sub('?A0xHASH', p_sym_), ())
-                            if rows_index[a]['role'] in EXTRA_ROLES}
+                known_p_ = known_targets(p_sym_)
                 if known_p_ and known_p_.isdisjoint(row_parents_):
                     return True
                 if all(rows_index.get(p_, {}).get('role') == 'owned' for p_ in row_parents_):
@@ -771,7 +1253,7 @@ def pilot_judge_tu(job, tu, led):
             continue
         if misnamed_by_bytes(rva, n):
             continue
-        used.add(n); pair[rva] = ("MATCH", 100.0, n); note_pair(rva, n)
+        assign(rva, n, "MATCH", 100.0); note_pair(rva, n)
     # 0, continued) Terminators: retail's operand where an exactly paired body registers one (an initializer's atexit
     #    argument, a function's local static). Byte-identical bodies have their relocations at the same offsets.
     for rva, (st, _pct, s) in list(pair.items()):
@@ -780,51 +1262,78 @@ def pilot_judge_tu(job, tu, led):
                 pair_by_position(target, t)
     for rva, (size, oldname, _) in info.items():
         if rva not in pair and oldname in bodies and oldname not in used and oldname not in generated:
-            sc = max((r for r, a, s in scores if a == rva and s == oldname), default=0.0)
-            used.add(oldname); pair[rva] = ("PARTIAL", round(100 * sc, 1), oldname)
-    live_sections, live_notes = retained_sections(model_, set(used) | {s for s in bodies if own_body(s) and s not in generated})
+            sc = partial_score(rva, oldname)
+            assign(rva, oldname, "PARTIAL", round(100 * sc, 1))
+    # Every paired body has a unique definition. Adding its already reachable
+    # root to the same section graph cannot expand the transitive closure.
+    if all(symbol_root(s) in step2_live for s in used - step2_kept):
+        live_sections, live_notes = step2_live, step2_notes
+    else:
+        live_sections, live_notes = retained_sections(model_, step2_kept | used)
     def is_live(n_):
         if live_notes:
             return True
         root_ = symbol_root(n_)
         return root_ is not None and root_ in live_sections
+    @lru_cache(maxsize=None)
     def member_family(n_):
         # (member, class or template base): '?resize@?$hashtable@...' -> ('resize', 'hashtable'); '??0?$list@...' -> ('?0', 'list')
         m_ = re.match(r'\?(\?_[0-9A-Z]|\?[0-9A-Z]|[A-Za-z_]\w*@)(?:\?\$)?([A-Za-z_]\w*)', n_ or '')
         return (m_.group(1).rstrip('@'), m_.group(2)) if m_ else None
-    def similarity_candidate(rva, s):
-        # Never pair across incompatible structural roles (ehhandler/unwind/funclet vs ordinary code) or contradict
-        # a caller-bound retail target. For selectable COMDATs (header inlines, templates, synthesized special members,
-        # and their associative EH), refuse symbols already mapped elsewhere in the ledger or unreferenced by this TU's
-        # kept/owned code so classify_extras verifies them against their real retail identity or discardability.
-        if not role_compatible(rva, s):
-            return False
-        if s in elsewhere and rva not in elsewhere[s]:
-            return False
-        if own_body(s):
-            return s in same_eh_root(rva, [s])
-        if known_elsewhere(rva, s):
-            return False
-        if not is_live(s):
-            return False
+    @lru_cache(maxsize=None)
+    def similarity_names(rva):
         meta_ = rows_index[rva]
-        role_ = meta_['role']
-        if role_ in ('ehhandler', 'unwind', 'funclet'):
-            return s in same_eh_root(rva, [s])
         names_ = {info[rva][1]} | set(meta_.get('accepted_names', ()))
+        real = any(n_ and not PLACEHOLDER_.search(n_) for n_ in names_)
+        families = {member_family(n_) for n_ in names_} if real else None
+        return names_, families
+
+    def selectable_name_matches(rva, s):
+        names_, families = similarity_names(rva)
         if s in names_:
             return True
+        role_ = rows_index[rva]['role']
         if role_ in ('initializer', 'terminator'):
             return False
-        if not any(n_ and not PLACEHOLDER_.search(n_) for n_ in names_):
+        if families is None:
             return rva in elsewhere.get(s, ()) or role_ != 'owned'
         fam_ = member_family(s)
-        return fam_ is not None and fam_ in {member_family(n_) for n_ in names_}
+        return fam_ is not None and fam_ in families
+
+    # Caller targets, mapped selectable definitions and liveness are fixed
+    # for this pass. Intersect them before scoring, including for EH symbols.
+    open_rows = {}
+    for rva in info:
+        if rva not in pair:
+            open_rows.setdefault(row_kind(rva), set()).add(rva)
+    scores = []
+    for s in bodies:
+        if s in used or s in generated:
+            continue
+        kind = symbol_kinds[s]
+        candidates = open_rows.get(kind)
+        if not candidates:
+            continue
+        if s in elsewhere:
+            candidates = candidates & elsewhere[s]
+        selectable = not own_body(s)
+        if selectable:
+            if not candidates or not is_live(s):
+                continue
+            known = known_targets(s)
+            if known:
+                candidates = candidates & known
+        for rva in candidates:
+            if selectable and kind == 'ordinary' and not selectable_name_matches(rva, s):
+                continue
+            score = partial_score(rva, s, ranking=True)
+            if score >= 0.30:
+                scores.append((score, rva, s))
+    # The full (ratio, RVA, symbol) order resolves all ties. Only the EH
+    # parent constraint can change as candidates are consumed in this loop.
     for r, rva, s in sorted(scores, reverse=True):
-        if r < 0.30:
-            break
-        if rva not in pair and s not in used and s not in generated and similarity_candidate(rva, s):
-            used.add(s); pair[rva] = ("PARTIAL", round(100 * r, 1), s)
+        if rva not in pair and s not in used and s in same_eh_root(rva, [s]):
+            assign(rva, s, "PARTIAL", round(100 * r, 1))
     names_at = ledger_names()
     # EH parents: the ledger name of each matched parent -> the symbol it compiled as
     parent_sym = {}
@@ -871,7 +1380,9 @@ def included_headers(job,source):
     tu=source.relative_to(job).as_posix()
     deps=job/'obj'/(tu.replace('/','_')+'.obj.includes.json')
     if deps.exists():
-        return list(dict.fromkeys(Path(p) for p in json.loads(deps.read_text()) if not p.startswith('!UNRESOLVED! ') and Path(p).is_file() and Path(p).resolve()!=source.resolve()))
+        subject=source.resolve()
+        paths=dict.fromkeys(Path(p) for p in json.loads(deps.read_text()) if not p.startswith('!UNRESOLVED! '))
+        return [p for p in paths if p.is_file() and p.resolve()!=subject]
     pending=[source];seen=set();headers=[]
     while pending:
         p=pending.pop();real=p.resolve()
@@ -883,22 +1394,62 @@ def included_headers(job,source):
             found=next((x for x in candidates if x.is_file()),None)
             if found is not None:pending.append(found)
     return headers
-def trusted_external_header(path):
+def external_header_roots():
     roots=[VC, RUNNER/'vendor/stlport', RUNNER/'vendor/stlport-4.6', PILOT/'build/stlport46',RUNNER/'reference/shims/bfmealloc_alloconly',RUNNER/'vendor/dxsdk-aug2005/Include']
-    return any(path.resolve().is_relative_to(root.resolve()) for root in roots)
+    return tuple(root.resolve() for root in roots)
+
 def header_label(job,path):
     return str(path.relative_to(job)) if path.is_relative_to(job) else str(path)
 def compiler_receipt_problems(job,tu,obj):
     path=obj.with_suffix(obj.suffix+'.compile.json')
     if not path.exists():return ['no compiler input/object receipt; recompile this TU']
     receipt=json.loads(path.read_text());problems=[]
+    if not isinstance(receipt,dict) or not receipt_agrees(obj,receipt.get('headers')):
+        return ['compiler include capture differs from receipt']
     if hashlib.sha256((job/tu).read_bytes()).hexdigest()!=receipt['source_sha256']:problems.append('source changed since compilation')
     if hashlib.sha256(obj.read_bytes()).hexdigest()!=receipt['object_sha256']:problems.append('compiled object changed after its receipt')
     for name,digest in receipt['headers'].items():
         p=Path(name)
         if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest()!=digest:problems.append('header changed since compilation: '+name)
     return problems
-def judge_tu(job,tu,led):
+
+
+def owned_order_inversions(order, sections, selections):
+    """Witness each descent between consecutive resolved owned rows, including across gaps."""
+    def describe(row, position):
+        number, offset = position
+        section = sections[number - 1]
+        comdat = bool(section['characteristics'] & 0x1000)
+        return {'rva': row['rva'], 'symbol': row['symbol'], 'status': row['status'],
+                'section': number, 'offset': offset, 'section_name': section['name'],
+                'comdat': comdat, 'selection': selections.get(number) if comdat else None}
+
+    return [{'previous': describe(previous, left), 'current': describe(current, right)}
+            for (previous, left), (current, right) in zip(order, order[1:]) if left > right]
+
+
+def _header_violation(text, asm_free, banned_pattern, shortcuts):
+    return banned(asm_free, banned_pattern) or any(p.search(lexical_code(text)) for p in shortcuts)
+
+
+_cached_header_violation = lru_cache(maxsize=512)(_header_violation)
+
+
+def header_violation(text, asm_free):
+    # Re-read each dependency and apply the file-specific assembly policy
+    # first. Only reuse a boolean for identical source, mask and patterns.
+    # Bound retained text to 24 MiB per process, even for very large inputs.
+    nbytes = sys.getsizeof(text) + (0 if text is asm_free else sys.getsizeof(asm_free))
+    check = _cached_header_violation if nbytes <= 48 * 1024 else _header_violation
+    return check(text, asm_free, BANNED, tuple(p for p, _ in SHORTCUTS))
+
+
+def judge_tu(job, tu, led):
+    with build.pinned_object_layouts():
+        return _judge_tu(job, tu, led)
+
+
+def _judge_tu(job,tu,led):
     if Path(tu).is_absolute() or '..' in Path(tu).parts or not tu.startswith('src/'):
         raise ValueError('invalid TU path')
     source=job/tu
@@ -917,27 +1468,36 @@ def judge_tu(job,tu,led):
     if annotated!=owned:res['gates'].append('annotations differ from complete ordered map-owned rows')
     # Retain pilot .cpp gates and apply banned/shortcut scans to every shared header too.
     headers=included_headers(job,source)
+    local_root=job.resolve();external_roots=None
     for h in headers:
-        if not h.resolve().is_relative_to(job.resolve()):
-            if trusted_external_header(h):continue
+        resolved=h.resolve()
+        if not resolved.is_relative_to(local_root):
+            if external_roots is None:external_roots=external_header_roots()
+            if any(resolved.is_relative_to(root) for root in external_roots):continue
             res['gates'].append('external project header is not carried in the revision: '+str(h))
         text=h.read_text(errors='replace')
         asm_free,_asm_problems=asm_policy.strip_allowed(text,header_label(job,h))
-        if banned(asm_free, BANNED) or any(p.search(lexical_code(text)) for p,_ in SHORTCUTS):
+        if header_violation(text, asm_free):
             res['gates'].append('header shortcut/banned construct: '+header_label(job,h))
     meta={int(r['rva'],16):r for r in rr}
     paired={int(r['rva'],16):r['symbol'] for r in res['rows'] if r.get('symbol') and r['status']=='MATCH'}
     obj=job/'obj'/(tu.replace('/','_')+'.obj')
     expected=[];owned_out=[]
-    checker=relocation_checker(job,obj,paired,object_for(tu)) if obj.exists() else None
-    if checker is not None:checker.source_text=source.read_text(errors='replace')
+    if obj.exists() and not res.get('error') and coff(obj).data != obj.read_bytes():
+        res['error'] = 'invalid compiler object: object changed during pairing'
+        res['rows'] = [{'rva': r['rva'], 'status': 'COMPILE_ERROR'} for r in res['rows']]
+    checker=relocation_checker(job,obj,paired,object_for(tu)) if obj.exists() and not res.get('error') else None
+    if checker is not None:
+        checker.source_text=source.read_text(errors='replace')
+        roots=[(checker.obj.index(symbol),rva,int(meta[rva]['parent'],16) if meta[rva].get('parent') else None)
+               for rva,symbol in paired.items()]
+        checks=checker.verify_batch(roots)
     for row in res['rows']:
         rva=int(row['rva'],16);m=meta[rva];row['role']=m['role'];row['credited']=False
         span=function_span(MAP,rva);row['code_size']=span['code_size'];row['comparison_size']=span['size'];row['jump_tables']=[r['rva'] for r in span['inline_tables']]
         if row['status']=='MATCH' and checker:
-            parent=int(m['parent'],16) if m.get('parent') else None
             index=checker.obj.index(row['symbol'])
-            check=checker.verify(index,rva,parent)
+            check=checks[rva]
             row['relocation_check']=check
             if check['status']=='MATCH':
                 key=select_any_key(checker,index,rva)
@@ -951,6 +1511,7 @@ def judge_tu(job,tu,led):
             if m['role']!='owned' and check['status']!='MATCH':row.update(status=check['status'],why=check['why'])
             # Equal bytes with a reference proven wrong is not a Function MATCH; it keeps its own status and cause.
             if m['role']=='owned' and check['status']=='WRONG_RELOCATION':row.update(status='WRONG_REFERENCE',why=check['why'])
+            if m['role']=='owned' and check.get('hold'):row.update(status='REFERENCE_HOLD',why=check['why'])
         (owned_out if m['role']=='owned' else expected).append(row)
     for row in owned_out:
         row['credited']=row['status']=='MATCH'
@@ -966,22 +1527,35 @@ def judge_tu(job,tu,led):
     if res.get('error'):blockers.append('compile error: '+res['error'])
     if not owned_out:blockers.append('no owned functions to verify')
     order=[]
-    if obj.exists():
-        _,sections,symbols=build._object_layout(str(obj))
+    res['owned_order_inversions'] = []
+    if checker is not None:
+        data,sections,symbols=build._object_layout(str(obj))
+        positions_by_name = {}
+        for symbol in symbols:
+            if symbol['section'] > 0:
+                positions_by_name.setdefault(symbol['name'], set()).add((symbol['section'],symbol['value']))
         for row in owned_out:
             if row.get('symbol'):
-                positions={(x['section'],x['value']) for x in symbols if x['name']==row['symbol'] and x['section']>0}
-                if len(positions)==1:order.append((int(row['rva'],16),next(iter(positions))))
+                positions=positions_by_name.get(row['symbol'], ())
+                if len(positions)==1:order.append((row,next(iter(positions))))
                 else:blockers.append(row['rva']+' has ambiguous/missing COFF position')
-        if [v for _,v in order]!=sorted(v for _,v in order):blockers.append('compiled owned function order differs from retail RVA order')
+        if [v for _,v in order]!=sorted(v for _,v in order):
+            blockers.append('compiled owned function order differs from retail RVA order')
+            # Only attach section aux records from the exact object whose positions were checked.
+            selections = checker.obj.comdat if checker.obj.data == data else {}
+            res['owned_order_inversions'] = owned_order_inversions(order, sections, selections)
         paired_symbols={r['symbol'] for r in owned_out+expected if r.get('symbol')}
         extras=sorted(set(code_symbols(obj))-paired_symbols)
         accepted_extras,rejected_extras=classify_extras(checker,paired_symbols,extras)
+        if checker.exhausted:
+            reason='unit comparison graph exceeds resource bound'
+            res['gates'].append(reason)
+            blockers.append(reason)
         if rejected_extras:blockers.append(extra_blocker(rejected_extras))
     else:
         extras=[];accepted_extras=[];rejected_extras=[];blockers.append('no compiled object for order verification')
     manifest=job/'config/header_manifest.json'
-    draft_by_path=draft_index(job,manifest) if headers and manifest.exists() else {}
+    draft_by_path=draft_index(job,manifest) if headers and (_batch_doc(manifest) is not None or manifest.exists()) else {}
     draft_dependencies=[]
     for h in headers:
         d=draft_by_path.get(h.resolve())
@@ -995,7 +1569,8 @@ def judge_tu(job,tu,led):
     res['function_match_proven']=sum(r.get('proof')=='proven' for r in owned_out)
     res['function_match_unproven']=sum(r.get('proof')=='unproven' for r in owned_out)
     res['wrong_reference']=sum(r['status']=='WRONG_REFERENCE' for r in owned_out)
-    res['owned_order']=[{'rva':hex(a),'section':b[0],'offset':b[1]} for a,b in order]
+    res['reference_hold']=sum(r['status']=='REFERENCE_HOLD' for r in owned_out)
+    res['owned_order']=[{'rva':hex(int(row['rva'],16)),'section':b[0],'offset':b[1]} for row,b in order]
     res['unexpected_symbols']=[x['symbol'] for x in rejected_extras]
     res['accepted_extras']=accepted_extras
     res['extra_duplicate']=[x for x in accepted_extras if x['classification']=='extra_duplicate']
@@ -1040,7 +1615,9 @@ def record_replay(job,tu,rows,result):
     last_end=max(int(r['rva'],16)+function_span(MAP,int(r['rva'],16))['size'] for r in rows if r['role']=='owned')
     obj=job/'obj'/(tu.replace('/','_')+'.obj')
     content=hashlib.sha256(obj.read_bytes()).hexdigest()
-    record={'object_id':object_for(tu)['object_id'],'tu':tu,'first_rva':'0x%08X'%first,'last_rva':'0x%08X'%last,'end_rva':'0x%08X'%last_end,'evidence_class':('R' if extent_evidence(tu)['boundary_eligible'] else 'V'),'snapshot':MAP['snapshot'],'source_sha256':hashlib.sha256((job/tu).read_bytes()).hexdigest(),'object_sha256':content,'headers_sha256':hashlib.sha256(json.dumps({header_label(job,h):hashlib.sha256(h.read_bytes()).hexdigest() for h in included_headers(job,job/tu)},sort_keys=True).encode()).hexdigest(),'compiler_sha256':hashlib.sha256(Path(CL).read_bytes()).hexdigest(),'expected_sha256':hashlib.sha256((job/'expected'/(tu[4:]+'.json')).read_bytes()).hexdigest(),'symbols_sha256':hashlib.sha256((job/'config/symbols.json').read_bytes()).hexdigest() if (job/'config/symbols.json').exists() else 'none','checker_sha256':IMPORTED_FULL,'retail_sha256':retail_pe().sha256}
+    doc=_batch_doc(job/'config/symbols.json')
+    symbols_sha=doc[1].hex() if doc is not None else (hashlib.sha256((job/'config/symbols.json').read_bytes()).hexdigest() if (job/'config/symbols.json').exists() else 'none')
+    record={'object_id':object_for(tu)['object_id'],'tu':tu,'first_rva':'0x%08X'%first,'last_rva':'0x%08X'%last,'end_rva':'0x%08X'%last_end,'evidence_class':('R' if extent_evidence(tu)['boundary_eligible'] else 'V'),'snapshot':MAP['snapshot'],'source_sha256':hashlib.sha256((job/tu).read_bytes()).hexdigest(),'object_sha256':content,'headers_sha256':hashlib.sha256(json.dumps({header_label(job,h):hashlib.sha256(h.read_bytes()).hexdigest() for h in included_headers(job,job/tu)},sort_keys=True).encode()).hexdigest(),'compiler_sha256':hashlib.sha256(Path(CL).read_bytes()).hexdigest(),'expected_sha256':hashlib.sha256((job/'expected'/(tu[4:]+'.json')).read_bytes()).hexdigest(),'symbols_sha256':symbols_sha,'checker_sha256':IMPORTED_FULL,'retail_sha256':retail_pe().sha256}
     record.update(complete_file='unproven',complete_file_reason='assigned-row rebuild proof; complete original TU extent is not established',boundary_eligible=str(int(extent_evidence(tu)['boundary_eligible'])),boundary_reason=extent_evidence(tu)['reason'],previous_evidence_class='')
     path=PILOT/'replay_evidence.csv'
     with path.open('a+',newline='') as f:
@@ -1100,19 +1677,104 @@ def judge_workers(task_count):
     if count<1:raise ValueError('JUDGE_WORKERS must be a positive integer')
     return min(count,max(1,task_count))
 
+def _cached_source_bytes(view, tu):
+    if view is None:
+        return b''
+    cache = getattr(view, '_bytes', None)
+    tree = getattr(view, 'tree', None)
+    if isinstance(cache, dict) and isinstance(tree, dict):
+        meta = tree.get(tu)
+        data = cache.get(meta[1], b'') if meta and len(meta) >= 2 else b''
+    else:
+        read = getattr(view, 'read', None)
+        data = read(tu) if callable(read) else b''
+        if not isinstance(data, (bytes, bytearray)):
+            return b''
+    return data[3:] if data.startswith(b'\xef\xbb\xbf') else data
+
+def _has_directive(raw, marker):
+    return marker in raw and any(line.rstrip(b' \t') == marker for line in raw.splitlines())
+
+def _tu_work_weight(tu, view=None, map_idx=None):
+    raw = _cached_source_bytes(view, tu)
+    row_count = 0
+    if map_idx is not None:
+        matches = map_idx['objects'].get(tu, ())
+        if len(matches) == 1:
+            row_count = len(map_idx['by_object'].get(matches[0]['object_id'], ()))
+    dx = _has_directive(raw, b'// dxsdk')
+    psdk = not dx and (_has_directive(raw, b'// psdk') or _has_directive(raw, b'// platformsdk'))
+    stl = tu.lower().endswith('.cpp') and not _has_directive(raw, b'// msvcstl')
+    return (
+        (2400 if dx else 1000 if psdk else 0)
+        + (400 if stl else 0)
+        + raw.count(b'#include') * 80
+        + (len(raw) >> 5)
+        + row_count * 8
+    )
+
+def schedule_misses(misses, view=None, map_doc=None):
+    """Order (original_index, tu) pairs largest-first from already-loaded inputs."""
+    map_idx = None
+    if isinstance(map_doc, dict) and 'objects' in map_doc and 'rows' in map_doc and 'map_index' in globals():
+        map_idx = map_index(map_doc)
+    items = list(enumerate(misses))
+    weights = [_tu_work_weight(tu, view, map_idx) for _, tu in items]
+    items.sort(key=lambda item: (-weights[item[0]], item[0]))
+    return items
+
+def dispatch_misses(misses, workers, *, view=None, map_doc=None, worker=None, pool_factory=None):
+    """Run missed TUs dynamically largest-first within WORKERS and preserve original order."""
+    if worker is None:
+        worker = judge_file
+    if workers <= 1 or len(misses) <= 1:
+        return [worker(tu) for tu in misses]
+    ordered = iter(schedule_misses(misses, view, map_doc))
+    if pool_factory is None:
+        import multiprocessing
+        def pool_factory(max_workers):
+            return concurrent.futures.ProcessPoolExecutor(
+                max_workers=max_workers, mp_context=multiprocessing.get_context('fork')
+            )
+    completed = {}
+    failures = {}
+    in_flight = {}
+    with pool_factory(workers) as pool:
+        for _ in range(min(workers, len(misses))):
+            orig_idx, tu = next(ordered)
+            in_flight[pool.submit(worker, tu)] = orig_idx
+        while in_flight:
+            done, _ = concurrent.futures.wait(in_flight, return_when=concurrent.futures.FIRST_COMPLETED)
+            for future in done:
+                orig_idx = in_flight.pop(future)
+                if future.exception() is not None:
+                    failures[orig_idx] = future
+                else:
+                    completed[orig_idx] = future.result()
+            if not failures:
+                while len(in_flight) < workers:
+                    nxt = next(ordered, None)
+                    if nxt is None:
+                        break
+                    orig_idx, tu = nxt
+                    in_flight[pool.submit(worker, tu)] = orig_idx
+    if failures:
+        failures[min(failures)].result()
+    return [completed[i] for i in range(len(misses))]
+
 def cache_enabled(no_cache=False):
     return not no_cache and os.environ.get('JUDGE_CACHE','1').lower() not in ('0','off','false','no')
 
 def cache_context(source,settings=None,walk=namespace):
-    # WALK: namespace (every walk from scratch: the default and the end-of-run recheck) or, for the lookups of one run,
-    # result_cache.remembered_namespace (one walk per root shared by the run's settings groups).
+    # The default walks from scratch. Each LookupPass shares walks across settings groups.
     flags,env,roots=compile_settings(source) if settings is None else settings
+    base=compiler_base(source)
     tools=[Path(CL),VC/'Vc7/bin/c1.dll',VC/'Vc7/bin/c1xx.dll',VC/'Vc7/bin/c2.dll',VC/'Common7/IDE/mspdb71.dll',Path(WINE)]
     return {'checker':IMPORTED_CHECKER,'retail':tool_digest(HOME/'bfme2-runner/repo/baselines/bfme2/workshop-vanilla-1.06/files/game.dat'),
-            'compiler':{str(p):tool_digest(p) for p in tools if p.is_file()},'base_flags':compiler_base(source),
+            'compiler':{str(p):tool_digest(p) for p in tools if p.is_file()},'base_flags':base,
             'source_flags':flags,
-            'compile_paths':'relative-source-and-project-include-v1','compiler_contract':compilation_contract(flags,env,compiler_base(source)),
-            'environment':{k:env.get(k,'') for k in ('INCLUDE','LIB','WINEPATH','WINEPREFIX','LANG','LC_ALL','WINEDLLOVERRIDES')},
+            'compile_paths':'relative-source-and-project-include-v1','compiler_contract':compilation_contract(flags,env,base),
+            'environment':{k:env.get(k,'') for k in _ENV_KEYS},
             'external_roots':[str(p) for p in roots],'external_namespace':walk(roots)}
 
 _WORK_JOB=None
@@ -1121,6 +1783,8 @@ _WORK_VIEW=None
 _WORK_REQUESTS={}
 _WORK_USE_CACHE=False
 _WORK_IDENTITY={}
+_WORK_WINE_PREFIXES=()
+_WORK_BATCH_CONFIG=None
 
 def keep_volatile_object(job, tu, result):
     """A result with no cache entry keeps its compiled object at PILOT/volatile_objects/<sha256>.obj (written once,
@@ -1156,7 +1820,7 @@ def _judge_file(tu):
     if _WORK_USE_CACHE:
         if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
         cache=ResultCache(PILOT/'result_cache')
-        try:key,why=cache.store(_WORK_VIEW,_WORK_REQUESTS[tu],_WORK_JOB,tu,result)
+        try:key,why=cache.store(_WORK_VIEW,_WORK_REQUESTS[tu],_WORK_JOB,tu,result,batch_controls=_WORK_BATCH_CONFIG)
         except (OSError,ValueError) as error:key,why=None,'cache storage bypassed: '+str(error)
         result.update(cache_key=key,cache_reason=why)
         keep_volatile_object(_WORK_JOB,tu,result)
@@ -1172,9 +1836,10 @@ def setup_permit(needed):
     # Limit cold snapshot/metadata setup too. Release before fork: children take their own work permits.
     return Permit() if needed else _NoPermit()
 
-def prepare_job(sha,job,needs_ledger):
+def prepare_job(sha,job,needs_ledger,*,batch_view=None):
     with setup_permit(needs_ledger) as permit:
-        export(sha,job);loaded=ledger(job) if needs_ledger else None
+        export(sha,job)
+        loaded=ledger(job,batch_view=batch_view) if needs_ledger else None
     return loaded,permit.wait_s
 
 def run_stats(results,misses,prepare_wait,lookup_s):
@@ -1186,11 +1851,19 @@ def log_run(summary,results):
 
 
 def main(argv):
-    global _WORK_JOB,_WORK_LED,_WORK_VIEW,_WORK_REQUESTS,_WORK_USE_CACHE,_WORK_IDENTITY
-    diff=None;as_json=False;args=[];keep_job=False;no_cache=False;cache_only=False;all_files=False
+    global _WORK_JOB,_WORK_LED,_WORK_VIEW,_WORK_REQUESTS,_WORK_USE_CACHE,_WORK_IDENTITY,_WORK_WINE_PREFIXES,_WORK_BATCH_CONFIG
+    _WORK_WINE_PREFIXES=()
+    _WORK_BATCH_CONFIG=None
+    asm_policy.clear_frozen()
+    diff=None;as_json=False;args=[];keep_job=False;no_cache=False;cache_only=False;all_files=False;raw_wine_prefixes=[]
     i=0
     while i<len(argv):
         if argv[i]=='--diff':diff=argv[i+1];i+=2;continue
+        if argv[i]=='--wine-prefix':
+            if i+1>=len(argv):print('judge.py: --wine-prefix requires a directory',file=sys.stderr);return 2
+            raw_wine_prefixes.append(argv[i+1]);i+=2;continue
+        if argv[i].startswith('--wine-prefix='):
+            raw_wine_prefixes.append(argv[i].split('=',1)[1]);i+=1;continue
         if argv[i]=='--keep-job':keep_job=True;i+=1;continue
         if argv[i]=='--json':as_json=True;i+=1;continue
         if argv[i]=='--cache-only':cache_only=True;i+=1;continue
@@ -1201,61 +1874,108 @@ def main(argv):
     # An empty file list is a caller's bug (a branch already landed, a filter that matched nothing), never a request
     # for the whole tree: that takes --all, and --all with files is ambiguous.
     if (len(args)==1)!=all_files:print('judge.py: '+('no files given; pass --all to check every file' if len(args)==1 else '--all takes no file list'),file=sys.stderr);return 2
+    if raw_wine_prefixes:
+        if os.environ.get('PILOT_REMOTE')=='1':
+            print('judge.py: --wine-prefix is supported only for local runs',file=sys.stderr);return 2
+        try:wine_prefixes=validate_wine_prefixes(raw_wine_prefixes)
+        except ValueError as error:print('judge.py: '+str(error),file=sys.stderr);return 2
+    else:wine_prefixes=()
     if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
+    verify_demangler()
     rev,tus=args[0],args[1:];start=time.perf_counter();view=GitInputs(BARE,rev)
-    view.canonical(GitInputs(BARE,'main'))
+    view.canonical()
     if not tus:tus=sorted(p for p in view.tree if p.startswith('src/') and Path(p).suffix.lower() in ('.cpp','.c'))
     use_cache=cache_enabled(no_cache) and diff is None
     cache=ResultCache(PILOT/'result_cache');found={};requests={};misses=[];reasons={}
     lookup_start=time.perf_counter();contexts={};context_sources={}
-    for tu in tus:
-        source=effective_source(tu,view.read(tu).decode('utf-8-sig',errors='replace'))
-        try:
-            if use_cache:
-                settings=compile_settings(source);flags,environment,roots=settings
-                group=json.dumps([compiler_base(source),flags,{k:environment.get(k,'') for k in ('INCLUDE','LIB','WINEPATH','WINEPREFIX','LANG','LC_ALL','WINEDLLOVERRIDES')},list(map(str,roots))],sort_keys=True)
-                if group not in contexts:contexts[group]=cache_context(source,settings,walk=remembered_namespace);context_sources[group]=source
-                request=view.request(tu,contexts[group])
-            else:request=None
-        except (OSError,ValueError):request=None
-        requests[tu]=request
-        hit,why=cache.lookup(view,request) if use_cache else (None,'result cache bypassed')
-        if hit is not None and 'identity' in hit:found[tu]=hit
-        else:misses.append(tu);reasons[tu]=why
+    view.prefetch(tus)
+    checks=LookupPass()
+    with _SettingsPhase():
+        for tu in tus:
+            source=effective_source(tu,view.read(tu).decode('utf-8-sig',errors='replace')) if use_cache else None
+            try:
+                if use_cache:
+                    prefix=select_wine_prefix(tu,wine_prefixes)
+                    settings=compile_settings(source,wine_prefix=prefix)
+                    flags,environment,roots=settings
+                    group=(tuple(compiler_base(source)),tuple(flags),tuple(environment.get(k,'') for k in _ENV_KEYS),tuple(map(str,roots)))
+                    if group not in contexts:
+                        contexts[group]=cache_context(source,settings,walk=checks.namespace)
+                        context_sources[group]=(source,prefix)
+                    request=view.request(tu,contexts[group])
+                else:request=None
+            except (OSError,ValueError):request=None
+            requests[tu]=request
+            hit,why=cache.lookup(view,request,checks=checks) if use_cache else (None,'result cache bypassed')
+            if hit is not None and 'identity' in hit:found[tu]=hit
+            else:misses.append(tu);reasons[tu]=why
     # Recheck each distinct compiler/include environment after the batch so a new shadowing file
     # cannot slip in between the first and last TU lookup. Actual external dependency bytes are checked too.
-    # The lookups above reused one walk per external root (result_cache.remembered_namespace). Forget every walk first:
-    # the environment check recomputes each group's context from scratch, walking each root once afresh after the last
-    # lookup (groups share a root's new walk), and the repeated lookups below see the roots as they are now.
-    forget_namespaces()
-    for group,context in contexts.items():
-        if cache_context(context_sources[group],walk=remembered_namespace)!=context:raise RuntimeError('CHECKER_CHANGED: compiler/include environment changed; retry judge')
+    # Discard both the namespace walks and the external content digests before rechecking hits.
+    checks=LookupPass()
+    if wine_prefixes and contexts:
+        try:
+            if validate_wine_prefixes(raw_wine_prefixes)!=wine_prefixes:
+                raise RuntimeError('CHECKER_CHANGED: wine prefix environment changed; retry judge')
+        except ValueError as error:
+            raise RuntimeError('CHECKER_CHANGED: wine prefix environment changed; retry judge') from error
+    with _SettingsPhase():
+        for group,context in contexts.items():
+            source,prefix=context_sources[group]
+            settings=compile_settings(source,wine_prefix=prefix) if prefix is not None else None
+            if cache_context(source,settings,walk=checks.namespace)!=context:
+                raise RuntimeError('CHECKER_CHANGED: compiler/include environment changed; retry judge')
+    # Only this loop can see the tentative hits. Keep one only if the same
+    # entry is still preferred and every byte and dependency revalidates.
     for tu in list(found):
-        hit,why=cache.lookup(view,requests[tu])
+        key=found[tu].get('cache_key')
+        if key and cache._confirm_latest(view,requests[tu],key,checks):
+            continue
+        hit,why=cache.lookup(view,requests[tu],checks=checks)
         if hit is None:found.pop(tu);misses.append(tu);reasons[tu]=why
         else:found[tu]=hit
+    del checks
     lookup_s=time.perf_counter()-lookup_start
     if cache_only:
         if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
         resolve_batch_extras(found)
         print(json.dumps({'summary':{'rev':rev,'sha':view.sha,'tus':len(tus),'cache_hits':len(found),'wall_s':round(time.perf_counter()-start,4)},'results':[found[t] for t in tus if t in found],'cache_misses':misses}));return 0
-    remote_rc=remote_judge(argv,misses,cache_only,keep_job,diff)
+    remote_rc=remote_judge(argv,misses,cache_only,keep_job or bool(wine_prefixes),diff)
     if remote_rc is not None:return remote_rc
-    job=None;led=None;prepare_wait=0
+    job=None;led=None;prepare_wait=0;batch_cfg=None
     try:
         if misses or keep_job or diff:
             job=PILOT/'jobs'/uuid.uuid4().hex[:10];job.mkdir(parents=True)
-            led,prepare_wait=prepare_job(view.sha,job,bool(misses or diff))
+            workers=judge_workers(len(misses)) if misses or diff else 0
+            if all_files and sys.platform.startswith('linux') and misses and workers>1:
+                led,prepare_wait=prepare_job(view.sha,job,True,batch_view=view)
+                batch_cfg=_WORK_BATCH_CONFIG
+            else:
+                led,prepare_wait=prepare_job(view.sha,job,bool(misses or diff))
             if misses or diff:
-                _WORK_IDENTITY={'map_snapshot':MAP['snapshot'],'symbols_sha256':digest_file(job/'config/symbols.json'),'checker_sha256':IMPORTED_FULL,'verdict_sha256':IMPORTED_CHECKER}
-                _WORK_JOB=job;_WORK_LED=led;_WORK_VIEW=view;_WORK_REQUESTS=requests;_WORK_USE_CACHE=use_cache
-                workers=judge_workers(len(misses))
-                if len(misses)>1:
-                    import multiprocessing
-                    with concurrent.futures.ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
-                        for result in pool.map(judge_file,misses):found[result['tu']]=result
-                elif misses:
-                    result=judge_file(misses[0]);found[result['tu']]=result
+                symbols_sha=batch_cfg['files']['config/symbols.json'][2] if batch_cfg is not None else digest_file(job/'config/symbols.json')
+                _WORK_IDENTITY={'map_snapshot':MAP['snapshot'],'symbols_sha256':symbols_sha,'checker_sha256':IMPORTED_FULL,'verdict_sha256':IMPORTED_CHECKER}
+                _WORK_JOB=job;_WORK_LED=led;_WORK_VIEW=view;_WORK_REQUESTS=requests;_WORK_USE_CACHE=use_cache;_WORK_WINE_PREFIXES=wine_prefixes
+                if workers>1:
+                    # Outside the frozen batch, prime the byte comparison cache
+                    # as a best effort. Stores still verify each staged file.
+                    if batch_cfg is None and _WORK_USE_CACHE and len(misses)>workers:
+                        try:prime_store(view,job)
+                        except (OSError,ValueError):pass
+                    try:
+                        for result in dispatch_misses(misses,workers,view=view,map_doc=MAP):found[result['tu']]=result
+                    finally:
+                        _WORK_BATCH_CONFIG=None
+                        asm_policy.clear_frozen()
+                    # This detects persistent changes before returning results.
+                    # Stored entries already bind the documents consumed by the workers.
+                    if batch_cfg is not None:
+                        try:_verify_batch(batch_cfg,job)
+                        except (OSError,ValueError) as error:
+                            raise RuntimeError('CHECKER_CHANGED: staged config changed during batch: '+str(error)) from error
+                else:
+                    for tu in misses:
+                        result=judge_file(tu);found[result['tu']]=result
             if keep_job:
                 for tu in tus:
                     if found[tu].get('cache_hit'):cache.materialize(found[tu],job,tu)
@@ -1264,7 +1984,7 @@ def main(argv):
         if checker_hash()!=IMPORTED_CHECKER:raise RuntimeError('CHECKER_CHANGED: re-run judge')
         if diff:show_diff(job,results,diff,led);return 0
         identity=results[0]['identity'] if results else _WORK_IDENTITY
-        total={'MATCH':0,'MISNAMED':0,'PARTIAL':0,'MISSING':0,'COMPILE_ERROR':0,'UNKNOWN_RVA':0}
+        total={'MATCH':0,'MISNAMED':0,'PARTIAL':0,'MISSING':0,'COMPILE_ERROR':0,'UNKNOWN_RVA':0,'REFERENCE_HOLD':0}
         for result in results:
             for row in result['rows']:
                 if row.get('credited',False):total['MATCH']+=1
@@ -1277,11 +1997,14 @@ def main(argv):
         log_run(summary,results)
         if as_json:print(json.dumps({'summary':summary,'results':results}));return 0
         for result in results:
-            print('== %s: Function MATCH %d/%d (references proven %d, unproven %d; %d equal bytes with a wrong reference); Object VERIFIED %s%s'%(result['tu'],result['function_match'],result['functions'],result.get('function_match_proven',0),result.get('function_match_unproven',0),result.get('wrong_reference',0),result['object_verified'],' [cache]' if result.get('cache_hit') else ''))
+            print('== %s: Function MATCH %d/%d (references proven %d, unproven %d; %d wrong references, %d held for reference review) Object VERIFIED %s%s'%(result['tu'],result['function_match'],result['functions'],result.get('function_match_proven',0),result.get('function_match_unproven',0),result.get('wrong_reference',0),result.get('reference_hold',0),result['object_verified'],' [cache]' if result.get('cache_hit') else ''))
             for why in result['verification_blockers']:print('   NOT VERIFIED: '+why)
             for extra in result['accepted_extras']:print('   '+extra['classification']+': '+extra['symbol'])
         print('SUMMARY '+json.dumps(summary));return 0
     finally:
+        _WORK_BATCH_CONFIG=None
+        asm_policy.clear_frozen()
+        _WORK_WINE_PREFIXES=()
         if job is not None and not keep_job:shutil.rmtree(job,ignore_errors=True)
 
 

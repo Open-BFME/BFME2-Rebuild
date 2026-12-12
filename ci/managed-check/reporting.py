@@ -8,7 +8,7 @@ from quality_format import quality_report
 ROW = re.compile(r"0x[0-9A-Fa-f]{1,8}\Z")
 SYMBOL = re.compile(r"[A-Za-z0-9_?$~:@.,<>() *&+\-/]{1,160}\Z")
 INSN = re.compile(r"[A-Za-z0-9_ .%+<>:\[\](),*-]{1,100}\Z")
-STATES = {"MATCH", "PARTIAL", "MISSING", "MISNAMED", "WRONG_REFERENCE", "COMPILE_ERROR", "UNKNOWN_RVA", "NONE"}
+STATES = {"MATCH", "PARTIAL", "MISSING", "MISNAMED", "WRONG_REFERENCE", "REFERENCE_HOLD", "COMPILE_ERROR", "UNKNOWN_RVA", "NONE"}
 ERROR = re.compile(r"^(?P<path>[^()\r\n]+)\((?P<line>[1-9]\d{0,6})(?:,(?P<col>[1-9]\d{0,4}))?\)"
                    r"\s*:\s*(?:fatal )?error (?P<code>C\d{4})(?:\s*:|$)", re.I)
 MSVC = {
@@ -39,6 +39,7 @@ GATES = {
     "new header named like": "Use the real class name for the new header.",
     "duplicate definitions": "The checker found duplicate definitions.",
     "lost proven reference": "A previously proven reference is no longer proven.",
+    "lost MATCH (REFERENCE_HOLD)": "Reference evidence needs review before the body can receive credit.",
     "lost MATCH (WRONG_REFERENCE)": "An equal-byte body now uses a wrong reference.",
     "adds a body judged PARTIAL": "A newly authored body falls short of an exact match.",
     "defines the placeholder type": "A new type uses a reserved placeholder name.",

@@ -1,0 +1,203 @@
+name: Maintainer comparison timings
+on:
+  push:
+    branches: ['bench/maintainer-throughput-20261212']
+    paths: ['ci/timing/trial']
+
+permissions:
+  contents: read
+
+# Each update schedules one pair. There are no status, recovery or publication jobs.
+concurrency:
+  group: maintainer-comparison-timings-only
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: >-
+      github.repository == 'Open-BFME/BFME2-Rebuild' && github.repository_id == '1464323350' &&
+      github.ref == 'refs/heads/bench/maintainer-throughput-20261212' && github.run_attempt == '1' &&
+      github.actor_id == '1760627' && github.triggering_actor == 'Ancalgonn'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [narrow, wide]
+    env:
+      LANE: ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out the timing revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 16
+          persist-credentials: false
+      - name: Read three public source blobs from a fixed revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 41d7b19c2d256d323a37f9ab5031769c035e128d
+          path: timing-input
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /include/Common/GameEngine.h
+            /src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DStatusCircle.cpp
+            /src/unk/O002621B8.cpp
+      - name: Verify selected comparator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
+            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$RUNNER_TEMP/timing-output" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            BFME_PR_RUNNER="boat-small/from=bfme2-compiler-v1" BFME_PR_COMPACT=yes \
+            MANAGED_WIDE_SHARDS=16 MANAGED_WIDE_TUS_PER_SHARD=24 \
+            BFME_BASE_CACHE="$RUNNER_TEMP/timing-cache" BFME_INLINE_EXPORT="$RUNNER_TEMP/timing-inline" \
+            python3 -B ci/timing/bench.py stage "$LANE"
+      - name: Measure source intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
+            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$RUNNER_TEMP/timing-output" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            BFME_PR_RUNNER="boat-small/from=bfme2-compiler-v1" BFME_PR_COMPACT=yes \
+            MANAGED_WIDE_SHARDS=16 MANAGED_WIDE_TUS_PER_SHARD=24 \
+            BFME_BASE_CACHE="$RUNNER_TEMP/timing-cache" BFME_INLINE_EXPORT="$RUNNER_TEMP/timing-inline" \
+            python3 -B ci/timing/bench.py plan "$LANE"
+      - name: Pass the source plan to the sealed runner
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: timing-plan-${{ matrix.lane }}
+          path: ${{ runner.temp }}/timing-plan/
+          if-no-files-found: error
+          retention-days: 1
+
+  compare:
+    needs: plan
+    if: >-
+      needs.plan.result == 'success' &&
+      github.repository == 'Open-BFME/BFME2-Rebuild' && github.repository_id == '1464323350' &&
+      github.ref == 'refs/heads/bench/maintainer-throughput-20261212' && github.run_attempt == '1' &&
+      github.actor_id == '1760627' && github.triggering_actor == 'Ancalgonn'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [narrow, wide]
+    env:
+      LANE: ${{ matrix.lane }}
+    runs-on: boat-small/from=bfme2-compiler-v1
+    timeout-minutes: 20
+    steps:
+      - name: Wait for runner filesystem hydration
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 240))
+          runner_grace=$((SECONDS + 15))
+          waited=0
+          while true; do
+            pending=$(awk '
+              {
+                for (i = 7; i <= NF - 2; i++) {
+                  if ($i == "-") {
+                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
+                      print $5
+                    }
+                    break
+                  }
+                }
+              }
+            ' /proc/self/mountinfo)
+            if [ -z "$pending" ]; then
+              if [ "$waited" -eq 1 ]; then
+                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
+              fi
+              exit 0
+            fi
+            home_dir="${HOME%/}"
+            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
+              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
+              && [ "${pending#/var/}" = "$pending" ] \
+              && [ "${pending#/usr}" = "$pending" ] \
+              && [ "$SECONDS" -ge "$runner_grace" ]; then
+              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
+              exit 0
+            fi
+            waited=1
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
+              exit 1
+            fi
+            sleep "1.$((RANDOM % 10))"
+          done
+      - name: Check out the timing revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 16
+          persist-credentials: false
+      - name: Read the source plan from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: timing-plan-${{ matrix.lane }}
+          path: ${{ runner.temp }}/timing-plan
+      - name: Verify selected comparator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
+            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$RUNNER_TEMP/timing-output" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            BFME_PR_RUNNER="boat-small/from=bfme2-compiler-v1" BFME_PR_COMPACT=yes \
+            MANAGED_WIDE_SHARDS=16 MANAGED_WIDE_TUS_PER_SHARD=24 \
+            BFME_BASE_CACHE="$RUNNER_TEMP/timing-cache" BFME_INLINE_EXPORT="$RUNNER_TEMP/timing-inline" \
+            python3 -B ci/timing/bench.py stage "$LANE"
+      - name: Verify image and comparison inputs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          trap 'rc=$?; printf "Expected image verification to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
+          (
+            cd "$RUNNER_TEMP/timing-tools/ci/managed-nt2"
+            got=$(printf '%s\n' '?f@X@@QAEHXZ' | engine/gen/bin/demangle)
+            test "$got" = 'public: int __thiscall X::f(void)'
+          )
+          cd /opt/boat-compiler
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            wait "$p1"; wait "$p2"; wait "$p3"
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
+          sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
+      - name: Measure cold paired comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
+            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$RUNNER_TEMP/timing-output" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            BFME_PR_RUNNER="boat-small/from=bfme2-compiler-v1" BFME_PR_COMPACT=yes \
+            MANAGED_WIDE_SHARDS=16 MANAGED_WIDE_TUS_PER_SHARD=24 \
+            BFME_BASE_CACHE="$RUNNER_TEMP/timing-cache" BFME_INLINE_EXPORT="$RUNNER_TEMP/timing-inline" \
+            python3 -B ci/timing/bench.py compare "$LANE"
+      - name: Save small timing receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: timing-result-${{ matrix.lane }}
+          path: ${{ runner.temp }}/timing-result/compare.json
+          if-no-files-found: error
+          retention-days: 1

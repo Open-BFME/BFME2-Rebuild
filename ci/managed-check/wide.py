@@ -1,5 +1,6 @@
 """Protected matrix preparation, per-runner native comparison and receipt join."""
 from contextlib import contextmanager
+from functools import cache
 import os
 from pathlib import Path
 import re
@@ -8,13 +9,15 @@ import tempfile
 from time import monotonic
 from types import SimpleNamespace
 
+import base_cache
 from common import HEX64, PIN, digest, encoded, read, validate_binding, write
-from compare import difference, make_report, native_commands, protected_judge, native_blockers, emitted_row_pairs, unexpected_symbol_pairs, measure_batch, measure_pair, memoized_projection
+from compare import (_owners_for, difference, make_report, native_commands, protected_judge, native_blockers,
+                     emitted_row_pairs, unexpected_symbol_pairs, measure_batch, measure_pair,
+                     memoized_config, memoized_projection)
 from emitted_data import record_pairs
 from compact_matrix import make_compact, join_compact
 from diff_scope import diff_lines
 from edited_functions import edited
-from finished_index import Owners
 from gitrepo import Git
 from intake import reconstruct
 from managed_matrix import SIDES, assignment, check_native, compiler_receipt, make
@@ -27,6 +30,7 @@ RUNNERS = 24
 BATCH = 8
 MAX_SHARD_TUS = 4 * BATCH  # matches wide_recovery's 4-part-per-shard limit
 MAX_RECEIPT = 4 * 1024**2
+RECOVERY_CANARY_HEAD = "a88a136a54c7f1456d7a670960ffcff0ee831f5e"
 
 
 def admission(path, *, kinds=("wide",)):
@@ -68,7 +72,7 @@ def choose_runner_count(tu_count, *, max_runners=RUNNERS, target_per_shard=10):
     if not 1 <= target_per_shard <= 32:
         raise ValueError("Select between 1 and 32 translation units per wide shard.")
     # Each shard supports at most 4 recovery groups of 8 TUs (32 TUs).
-    min_for_groups = (tu_count + 31) // 32
+    min_for_groups = (tu_count + MAX_SHARD_TUS - 1) // MAX_SHARD_TUS
     if max_runners < min_for_groups:
         raise ValueError(f"Select at least {min_for_groups} wide runners for {tu_count} translation units.")
     desired = max(min_for_groups, (tu_count + target_per_shard - 1) // target_per_shard)
@@ -77,20 +81,14 @@ def choose_runner_count(tu_count, *, max_runners=RUNNERS, target_per_shard=10):
 
 def tu_weights(git, base, tip, paths):
     """Approximate compile cost by source file byte size so LPT sharding avoids stragglers."""
-    weights = {}
-    for path in paths:
-        size = 0
-        for rev in (base, tip):
-            res = git.run("cat-file", "-s", f"{rev}:{path}", check=False)
-            if res.returncode == 0:
-                try:
-                    size = int(res.stdout.decode().strip())
-                except ValueError:
-                    size = 0
-                if size > 0:
-                    break
-        weights[path] = max(1, size)
-    return weights
+    weights = dict.fromkeys(paths, 0)
+    for rev in (base, tip):
+        pending = [path for path, size in weights.items() if not size]
+        if not pending:
+            break
+        for path, (_, size) in base_cache.blob_info(git, rev, pending).items():
+            weights[path] = size
+    return {path: max(1, size) for path, size in weights.items()}
 
 
 def balanced_chunks(total, max_size=BATCH):
@@ -107,6 +105,72 @@ def balanced_chunks(total, max_size=BATCH):
     return slices
 
 
+def wide_matrix(plan, commands, weights, runners):
+    # Each recovery group starts an interpreter and uploads a checkpoint.
+    # If byte balancing gives one runner an extra round, try a tighter
+    # limit and keep it only when the total checkpoint count stays flat or falls.
+    def checkpoints(document):
+        rows = BATCH * len(SIDES)
+        return [(len(shard["compile"]) + rows - 1) // rows for shard in document["partition"]["shards"]]
+
+    original = make(plan, commands, limit=runners, weights=weights, max_tus_per_shard=MAX_SHARD_TUS)
+    per_round = runners * BATCH
+    rounds = (len(plan["request_paths"]) + per_round - 1) // per_round
+    counts = checkpoints(original)
+    if max(counts) <= rounds:
+        return original
+    bounded = make(plan, commands, limit=runners, weights=weights, max_tus_per_shard=rounds * BATCH)
+    return bounded if sum(checkpoints(bounded)) <= sum(counts) else original
+
+
+def base_cache_keys(document):
+    """Archive lookup hints only. Each restored base object still needs verify_hit."""
+    return [identity(sorted(base_cache.entry_key(row, document["pins"])
+                            for row in shard["compile"] if row["side"] == SIDES["base"]))
+            for shard in document["partition"]["shards"]]
+
+
+def direct_route_hint(source, *, env=None):
+    """Return (enabled, cache_hint) when a compact wide admission fits on one Boat runner."""
+    env = os.environ if env is None else env
+    if (env.get("BFME_PR_COMPACT") != "yes"
+            or env.get("GITHUB_RUN_ATTEMPT") != "1"
+            or env.get("BFME_WIDE_RECOVERY", "") not in ("", "no")
+            or env.get("BFME_PRIMARY_FALLBACK_TEST") == "yes"
+            or (env.get("BFME_RECOVERY_TEST_SHARD") or "").strip()):
+        return False, None
+    decision_path = Path(source) / "decision.json"
+    if not decision_path.is_file():
+        return False, None
+    decision = read(decision_path, 4096)
+    if decision.get("kind") != "wide":
+        return False, None
+    plan, _ = admission(source, kinds=("wide",))
+    if plan["head"] == RECOVERY_CANARY_HEAD:
+        return False, None
+    paths = plan["request_paths"]
+    if not paths or sorted(set(paths)) != paths:
+        return False, None
+    try:
+        max_runners = int(env.get("MANAGED_WIDE_SHARDS") or RUNNERS)
+        target_per_shard = int(env.get("MANAGED_WIDE_TUS_PER_SHARD") or "10")
+        runners = choose_runner_count(len(paths), max_runners=max_runners, target_per_shard=target_per_shard)
+    except ValueError:
+        return False, None
+    if runners != 1 or len(paths) > MAX_SHARD_TUS:
+        return False, None
+    return True, digest(encoded(["bfme-wide-direct-set-v2", PIN["image_sha256"], PIN["profile_sha256"], paths]))
+
+
+def route_direct(source):
+    enabled, hint = direct_route_hint(source)
+    if not enabled:
+        return
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
+        stream.write("wide_direct=yes\n")
+        stream.write("wide_cache_hint=" + hint + "\n")
+
+
 def plan_matrix(source, out):
     plan, _ = admission(source)
     with comparison_inputs(plan) as (_, git, tip, judge, tools):
@@ -116,16 +180,25 @@ def plan_matrix(source, out):
     max_runners = int(os.environ.get("MANAGED_WIDE_SHARDS", RUNNERS))
     target_per_shard = int(os.environ.get("MANAGED_WIDE_TUS_PER_SHARD", "10"))
     runners = choose_runner_count(len(plan["request_paths"]), max_runners=max_runners, target_per_shard=target_per_shard)
-    document = make(plan, commands, limit=runners, weights=weights, max_tus_per_shard=MAX_SHARD_TUS)
+    document = wide_matrix(plan, commands, weights, runners)
     out.mkdir(mode=0o700)
     write(out / "matrix.json", document)
     indexes = list(range(len(document["partition"]["shards"])))
+    from wide_recovery import groups
+    planned = groups(document)
+    primary_parts = [[] for _ in indexes]
+    for shard, part in planned:
+        primary_parts[shard].append(part)
+    print(f"Wide plan: {len(weights)} pairs on {len(indexes)} runners, {len(planned)} checkpoints, "
+          f"at most {max(map(len, primary_parts))} per runner.", flush=True)
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
         stream.write("shards=[" + ",".join(map(str, indexes)) + "]\n")
         stream.write("matrix_sha=" + identity(document) + "\n")
-        from wide_recovery import groups
+        stream.write("base_cache_keys=" + encoded(base_cache_keys(document)).decode())
+        stream.write("primary_parts=" + encoded(primary_parts).decode())
         stream.write("groups=" + encoded([{"shard": shard, "part": part}
-                                           for shard, part in groups(document)]).decode())
+                                           for shard, part in planned]).decode())
+
 
 def load_matrix(path, expected, plan):
     doc = read(Path(path) / "matrix.json", 3 * 1024**2)
@@ -197,127 +270,166 @@ def compile_shard(source, matrix, expected, index, out, *, cache_dir=None):
     compile_assigned(plan, doc, expected, index, out, label=str(index), cache_dir=cache_dir)
 
 
-def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
-    commands_by_side = assignment(doc, index, expected=expected)
+def _shard_cache(git, base, cache_dir):
+    active = resolve_base_cache(cache_dir)
+    if active is not None:
+        try:
+            _, hashes = base_cache.projection(git, base)
+            return active, base_cache.basename_index(hashes)
+        except Exception:
+            # Failure to index the cache requires fresh base compiles.
+            pass
+    return None, None
+
+
+def _measure_shard(work, git, tip, judge, tools, plan, doc, expected, index, base_commands, head_commands,
+                   *, label, cache_inputs, verify_commands=True):
+    @cache
+    def dependency_name(job, raw):
+        path = Path(raw)
+        try:
+            return str(path.relative_to(job))
+        except ValueError:
+            return "sealed/" + path.name
+
     started = monotonic()
     total = {stage: 0.0 for stage in ("compile", "compare")}
-    units = len(commands_by_side[SIDES["base"]])
-    active_cache = resolve_base_cache(cache_dir)
+    units = len(base_commands)
+    active_cache, base_index = cache_inputs
     cache_stats = {"hits": 0, "judged_hits": 0, "misses": 0, "stored": 0} if active_cache is not None else None
     print(f"Wide shard {label}: {units} translation units / {2 * units} paired sides planned.", flush=True)
     records, reports, details, inline_objects = [], {side: {} for side in SIDES}, {}, {}
-    with comparison_inputs(plan) as (work, git, tip, judge, tools):
-        owners = Owners(git, plan["base"])
+
+    @cache
+    def edited_keys():
+        # Only partial listings need the full function-name index and source diff.
+        owners = _owners_for(git, judge, plan["base"])
         adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
-        edited_keys = {(item["owner"], item["address"]) for item in edited(git, adapter, plan["base"], tip, owners)}
-        changed = set(plan["changed_paths"])
-        base_commands = commands_by_side[SIDES["base"]]
-        head_commands = commands_by_side[SIDES["head"]]
-        base_paths = [row["tu"] for row in base_commands]
-        head_paths = [row["tu"] for row in head_commands]
-        if base_paths != head_paths:
-            raise ValueError("Shard base and head assignments differ.")
-        for side, rev, commands, paths in (("base", plan["base"], base_commands, base_paths),
-                                           ("head", tip, head_commands, head_paths)):
+        return frozenset((item["owner"], item["address"])
+                         for item in edited(git, adapter, plan["base"], tip, owners))
+
+    changed = set(plan["changed_paths"])
+    base_paths = [row["tu"] for row in base_commands]
+    head_paths = [row["tu"] for row in head_commands]
+    if base_paths != head_paths:
+        raise ValueError("Shard base and head assignments differ.")
+    job = None
+    if verify_commands:
+        for rev, commands, paths in ((plan["base"], base_commands, base_paths), (tip, head_commands, head_paths)):
             if native_commands(git, judge, rev, paths, tools) != commands:
                 raise ValueError("A shard command differs from the protected native compiler settings.")
-        job = None
-        with memoized_projection():
-            base_index = None
-            if active_cache is not None:
-                import base_cache
-                try:
-                    _, base_hashes = base_cache.projection(git, plan["base"])
-                    base_index = base_cache.basename_index(base_hashes)
-                except Exception:
-                    active_cache = None
-                    cache_stats = None
-            cache_arg = str(active_cache) if active_cache is not None else ""
-            for chunk_index, (begin, end) in enumerate(balanced_chunks(len(base_paths), BATCH), start=1):
-                b_batch = base_commands[begin:end]
-                h_batch = head_commands[begin:end]
-                names = [command["tu"] for command in b_batch]
-                native = dict(plan, historical_base=plan["base"], historical_head=tip,
-                              request_paths=names, compile={"base": b_batch, "head": h_batch})
-                b_job = work / f"base-{begin}"
-                h_job = work / f"head-{begin}"
-                b_spans, h_spans = {}, {}
-                try:
-                    b_results, h_results = measure_pair(
-                        git, judge, native, tools, b_job, h_job,
-                        cache_dir=cache_arg,
-                        base_timing=b_spans, head_timing=h_spans,
-                        base_cache_stats=cache_stats,
-                        base_basename_index=base_index,
-                    )
-                finally:
-                    batch_compile = b_spans.get("compile", 0.0) + h_spans.get("compile", 0.0)
-                    batch_compare = b_spans.get("compare", 0.0) + h_spans.get("compare", 0.0)
-                    total["compile"] += batch_compile
-                    total["compare"] += batch_compare
-                    print(f"Wide shard {label}: paired batch {chunk_index}, {len(names)} files, "
-                          f"compiler RPC {batch_compile:.2f} s, native comparison {batch_compare:.2f} s.", flush=True)
-                job = h_job
-                for side, batch, results, side_job in (("base", b_batch, b_results, b_job),
-                                                       ("head", h_batch, h_results, h_job)):
-                    if list(results) != names:
-                        raise ValueError("The trusted comparator omitted a planned TU.")
-                    for command in batch:
-                        path = command["tu"]
-                        raw = results[path]
-                        obj = side_job / "obj" / (path.replace("/", "_") + ".obj")
-                        value = {key: command[key] for key in ("tu", "source", "contract")} | {"side": SIDES[side]}
-                        base_outcome = reports["base"].get(path) if side == "head" else None
-                        reports[side][path] = sanitize_outcome(
-                            raw, path, changed, judge=judge, obj=obj if obj.is_file() else None,
-                            baseline=base_outcome, include_symbols=(side == "head"),
-                        )
-                        if obj.is_file():
-                            inline_objects[(SIDES[side], path)] = obj
-                            local = read(obj.with_suffix(".obj.compile.json"), 4 * 1024**2)
-                            if (local["source_sha256"] != command["source"] or local["compiler_contract"] != command["contract"]
-                                    or not HEX64.fullmatch(local["object_sha256"])):
-                                raise ValueError("The local comparison changed a verified compiler receipt.")
-                            dependencies = sorted((str(Path(dep_path).relative_to(side_job)) if Path(dep_path).is_relative_to(side_job)
-                                                   else "sealed/" + Path(dep_path).name, checksum)
-                                                  for dep_path, checksum in local["headers"].items())
-                            value.update(status="compiled", object_sha256=local["object_sha256"], dependencies=dependencies)
-                        elif raw.get("error"):
-                            value["status"] = "error"
-                        else:
-                            raise ValueError("The local comparison omitted the compiler outcome.")
-                        records.append(value)
-                        if side == "head" and obj.is_file():
-                            for row in raw["rows"]:
-                                if row["status"] != "PARTIAL":
-                                    continue
-                                listing = (path, int(row["rva"], 16)) in edited_keys
-                                record = difference(judge, obj, row, listing)
-                                if record:
-                                    details[path + "@" + row["rva"]] = clean_difference(record, listing)
-        # Both authenticated objects of a pair stay on one runner.
-        objects = [(path, inline_objects.get((SIDES["base"], path)), inline_objects.get((SIDES["head"], path)))
-                   for path in reports["head"]]
-        record_pairs(judge, job, objects, reports["head"])
-        compiler = compiler_receipt(doc, index, records)
-        atom_started = monotonic()
+    cache_arg = str(active_cache) if active_cache is not None else ""
+    for chunk_index, (begin, end) in enumerate(balanced_chunks(len(base_paths), BATCH), start=1):
+        b_batch = base_commands[begin:end]
+        h_batch = head_commands[begin:end]
+        names = [command["tu"] for command in b_batch]
+        native = dict(plan, historical_base=plan["base"], historical_head=tip,
+                      request_paths=names, compile={"base": b_batch, "head": h_batch})
+        b_job = work / f"base-{begin}"
+        h_job = work / f"head-{begin}"
+        b_spans, h_spans = {}, {}
         try:
-            from virtual_atoms import collect
-            inline = collect(compiler, find_object=lambda side, tu: inline_objects[(side, tu)])
-        except Exception:
-            inline = None
-            print("Inline virtual advisory evidence is unavailable for this shard.", file=sys.stderr)
-        print(f"Wide shard {label}: virtual extraction {monotonic() - atom_started:.2f} s.", flush=True)
+            b_results, h_results = measure_pair(
+                git, judge, native, tools, b_job, h_job,
+                cache_dir=cache_arg,
+                base_timing=b_spans, head_timing=h_spans,
+                base_cache_stats=cache_stats,
+                base_basename_index=base_index,
+            )
+        finally:
+            batch_compile = b_spans.get("compile", 0.0) + h_spans.get("compile", 0.0)
+            batch_compare = b_spans.get("compare", 0.0) + h_spans.get("compare", 0.0)
+            total["compile"] += batch_compile
+            total["compare"] += batch_compare
+            print(f"Wide shard {label}: paired batch {chunk_index}, {len(names)} files, "
+                  f"compiler RPC {batch_compile:.2f} s, native comparison {batch_compare:.2f} s.", flush=True)
+        job = h_job
+        for side, batch, results, side_job in (("base", b_batch, b_results, b_job),
+                                               ("head", h_batch, h_results, h_job)):
+            if list(results) != names:
+                raise ValueError("The trusted comparator omitted a planned TU.")
+            for command in batch:
+                path = command["tu"]
+                raw = results[path]
+                obj = side_job / "obj" / (path.replace("/", "_") + ".obj")
+                value = {key: command[key] for key in ("tu", "source", "contract")} | {"side": SIDES[side]}
+                base_outcome = reports["base"].get(path) if side == "head" else None
+                reports[side][path] = sanitize_outcome(
+                    raw, path, changed, judge=judge, obj=obj if obj.is_file() else None,
+                    baseline=base_outcome, include_symbols=(side == "head"),
+                )
+                if obj.is_file():
+                    inline_objects[(SIDES[side], path)] = obj
+                    local = read(obj.with_suffix(".obj.compile.json"), 4 * 1024**2)
+                    if (local["source_sha256"] != command["source"] or local["compiler_contract"] != command["contract"]
+                            or not HEX64.fullmatch(local["object_sha256"])):
+                        raise ValueError("The local comparison changed a verified compiler receipt.")
+                    dependencies = sorted((dependency_name(side_job, dep_path), checksum)
+                                          for dep_path, checksum in local["headers"].items())
+                    value.update(status="compiled", object_sha256=local["object_sha256"], dependencies=dependencies)
+                elif raw.get("error"):
+                    value["status"] = "error"
+                else:
+                    raise ValueError("The local comparison omitted the compiler outcome.")
+                records.append(value)
+                if side == "head" and obj.is_file():
+                    for row in raw["rows"]:
+                        if row["status"] != "PARTIAL":
+                            continue
+                        listing = (path, int(row["rva"], 16)) in edited_keys()
+                        record = difference(judge, obj, row, listing)
+                        if record:
+                            details[path + "@" + row["rva"]] = clean_difference(record, listing)
+    # Both authenticated objects of a pair stay on one runner.
+    objects = [(path, inline_objects.get((SIDES["base"], path)), inline_objects.get((SIDES["head"], path)))
+               for path in reports["head"]]
+    record_pairs(judge, job, objects, reports["head"])
+    compiler = compiler_receipt(doc, index, records)
+    atom_started = monotonic()
+    try:
+        from virtual_atoms import collect
+        inline = collect(compiler, find_object=lambda side, tu: inline_objects[(side, tu)])
+    except Exception:
+        inline = None
+        print("Inline virtual advisory evidence is unavailable for this shard.", file=sys.stderr)
+    print(f"Wide shard {label}: virtual extraction {monotonic() - atom_started:.2f} s.", flush=True)
     if cache_stats is not None:
         print(f"Wide shard {label}: base cache {cache_stats['hits']}/{units} hits "
               f"({cache_stats['judged_hits']} judged), {cache_stats['misses']} compiled "
               f"({cache_stats['stored']} stored).", flush=True)
     print(f"Wide shard {label}: {units} paired files, compiler RPC {total['compile']:.2f} s, "
           f"native comparison {total['compare']:.2f} s, elapsed {monotonic() - started:.2f} s.", flush=True)
-    receipt = make_compact(doc, expected=expected, run=os.environ["GITHUB_RUN_ID"],
-                           attempt=os.environ["GITHUB_RUN_ATTEMPT"],
-                           compiler=compiler, native=reports, details=details, inline=inline)
-    if inline is not None and len(encoded(receipt)) > MAX_RECEIPT:
+    return make_compact(doc, expected=expected, run=os.environ["GITHUB_RUN_ID"],
+                        attempt=os.environ["GITHUB_RUN_ATTEMPT"],
+                        compiler=compiler, native=reports, details=details, inline=inline)
+
+
+@contextmanager
+def assignment_session(plan, *, cache_dir=None):
+    """Keep one judge and pinned inputs for a runner's assigned groups."""
+    with comparison_inputs(plan) as (work, git, tip, judge, tools), \
+            memoized_projection(), memoized_config(work, git, plan["base"]):
+        cache_inputs = _shard_cache(git, plan["base"], cache_dir)
+
+        def measure(doc, expected, index, commands, label):
+            with tempfile.TemporaryDirectory(dir=work, prefix="shard-") as tmp:
+                return _measure_shard(
+                    Path(tmp), git, tip, judge, tools, plan, doc, expected, index,
+                    commands[SIDES["base"]], commands[SIDES["head"]],
+                    label=label, cache_inputs=cache_inputs,
+                )
+
+        yield measure
+
+
+def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None, session=None):
+    commands = assignment(doc, index, expected=expected)
+    if session is None:
+        with assignment_session(plan, cache_dir=cache_dir) as measure:
+            receipt = measure(doc, expected, index, commands, label)
+    else:
+        receipt = session(doc, expected, index, commands, label)
+    if receipt["inline"] is not None and len(encoded(receipt)) > MAX_RECEIPT:
         receipt["inline"] = None
         print("Inline virtual advisory evidence exceeded its shard budget.", file=sys.stderr)
     out.mkdir(mode=0o700)
@@ -325,6 +437,62 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
     write(target, receipt)
     if target.stat().st_size > MAX_RECEIPT:
         raise ValueError("The protected shard verdict exceeded its size allowance.")
+
+
+def direct(source, out, *, cache_dir=None):
+    """Plan, compile, compare and report a single-shard wide PR on one isolated Boat runner."""
+    plan, plan_sha = admission(source, kinds=("wide",))
+    paths = plan["request_paths"]
+    if not paths or sorted(set(paths)) != paths or len(paths) > MAX_SHARD_TUS:
+        raise ValueError("Single-runner wide comparison requires between 1 and 32 unique translation units.")
+    run_id = os.environ["GITHUB_RUN_ID"]
+    attempt = os.environ["GITHUB_RUN_ATTEMPT"]
+    with comparison_inputs(plan) as (work, git, tip, judge, tools):
+        with memoized_projection(keep_archives=True) as archives, memoized_config(work, git, plan["base"]):
+            commands = {side: native_commands(git, judge, rev, paths, tools)
+                        for side, rev in (("base", plan["base"]), ("head", tip))}
+            doc = make(plan, commands, limit=1, max_tus_per_shard=MAX_SHARD_TUS)
+            matrix_sha = identity(doc)
+            receipt = _measure_shard(
+                work, git, tip, judge, tools, plan, doc, matrix_sha, 0,
+                commands["base"], commands["head"],
+                label="direct", cache_inputs=_shard_cache(git, plan["base"], cache_dir), verify_commands=False,
+            )
+            if receipt["inline"] is not None and len(encoded(receipt)) > MAX_RECEIPT:
+                receipt["inline"] = None
+                print("Inline virtual advisory evidence exceeded its shard budget.", file=sys.stderr)
+            if len(encoded(receipt)) > MAX_RECEIPT:
+                raise ValueError("The protected shard verdict exceeded its size allowance.")
+            tables, offsets, _inline = join_compact(doc, [receipt], expected=matrix_sha, run=run_id, attempt=attempt)
+            partial = {path + "@" + row["rva"] for path, outcome in tables["head"].items()
+                       for row in outcome["rows"] if row["status"] == "PARTIAL"}
+            if offsets.keys() - partial:
+                raise ValueError("A shard supplied near-miss details outside its partial results.")
+
+            def lookup(path, row, own):
+                result = offsets.get(path + "@" + row["rva"])
+                return clean_difference(result, own) if result else None
+
+            report, counts, functions = make_report(
+                git, judge, plan, tip, tables["base"], tables["head"],
+                lambda _path: None, lookup_difference=lookup, archives=archives,
+            )
+            if (advisory_root := os.environ.get("BFME_INLINE_EXPORT")) and receipt["inline"] is not None:
+                try:
+                    advisory_dir = Path(advisory_root)
+                    shard_dir = advisory_dir / "shard-0"
+                    shard_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    write(advisory_dir / "matrix.json", doc)
+                    write(shard_dir / "shard.json", receipt)
+                    with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
+                        stream.write("inline_matrix_sha=" + matrix_sha + "\n")
+                except Exception:
+                    print("Inline virtual advisory evidence is unavailable for this run.", file=sys.stderr)
+    stats = {"runners": 1, "paired_results": 2 * len(tables["base"])}
+    out.mkdir(mode=0o700)
+    write(out / "verdict.json", {key: plan[key] for key in ("version", "repo", "number", "base", "head", "tree")}
+          | {"plan": plan_sha, "report": report, "counts": counts, "functions": functions,
+             "matrix": stats})
 
 
 def join_receipts(doc, artifacts, expected, run, attempt):
@@ -387,6 +555,12 @@ def main(mode, *args):
     os.umask(0o077)
     if mode == "plan":
         plan_matrix(*map(Path, args))
+    elif mode == "route-direct":
+        (source,) = args
+        route_direct(Path(source))
+    elif mode == "direct":
+        source, out = args
+        direct(Path(source), Path(out))
     elif mode == "compile":
         source, matrix, expected, index, out = args
         compile_shard(Path(source), Path(matrix), expected, int(index), Path(out))

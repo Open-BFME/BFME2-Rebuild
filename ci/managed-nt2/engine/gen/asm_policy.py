@@ -25,8 +25,9 @@ with exactly the entry's function, RVA and instruction, and a reason of at least
 all be among the entry's mnemonics, at most max_instructions of them. A file may not hold more allowed blocks than it
 has entries.
 """
-import ast, re
+import ast, io, json, os, re
 from pathlib import Path
+from stat import S_ISDIR
 ALLOWLIST = Path(__file__).resolve().parent / 'asm_allowlist.py'
 EVIDENCE = re.compile(r'//\s*asm-evidence:\s*(\S.*?)\s+(0x[0-9A-Fa-f]+)\s+([^:]+?)\s*:\s*(.+)$')   # gen6 b13f: function names with spaces
 
@@ -54,16 +55,41 @@ def repo_entry_ok(e):
             return False
     return True
 
+_FROZEN = None
+
+def _job_key(job):
+    st = os.lstat(os.fspath(Path(job)))
+    if not S_ISDIR(st.st_mode): raise ValueError('staged job is not a directory: ' + str(job))
+    return os.path.normcase(os.path.realpath(os.fspath(job))), ((st.st_dev, st.st_ino) if st.st_ino else None)
+
+def _parse_repo_entries(payload):
+    if payload is None: return []
+    try:
+        with io.TextIOWrapper(io.BytesIO(payload)) as stream:
+            value = json.loads(stream.read())
+        return [e for e in value if repo_entry_ok(e)] if isinstance(value, list) else []
+    except (OSError, ValueError): return []
+
+def freeze_job(job, payload):
+    """Freeze REPO_ENTRIES for one staged job from verified bytes (or None if absent from Git)."""
+    global REPO_ENTRIES, _FROZEN
+    key = _job_key(job); parsed = _parse_repo_entries(payload)
+    _FROZEN = (key, tuple(parsed)); REPO_ENTRIES = list(parsed)
+
+def clear_frozen():
+    global REPO_ENTRIES, _FROZEN
+    _FROZEN = None; REPO_ENTRIES = []
+
 def set_job(job):
     """Read the judged revision's config/asm_allowlist.json (a JSON list); missing or malformed allows nothing more."""
     global REPO_ENTRIES
-    REPO_ENTRIES = []
-    try:
-        import json
-        value = json.loads((Path(job) / 'config' / 'asm_allowlist.json').read_text())
-        REPO_ENTRIES = [e for e in value if repo_entry_ok(e)] if isinstance(value, list) else []
-    except (OSError, ValueError):
-        REPO_ENTRIES = []
+    if _FROZEN is not None:
+        try:
+            if _job_key(job) == _FROZEN[0]:
+                REPO_ENTRIES = list(_FROZEN[1]); return
+        except (OSError, ValueError): pass
+    try: REPO_ENTRIES = _parse_repo_entries((Path(job) / 'config' / 'asm_allowlist.json').read_bytes())
+    except OSError: REPO_ENTRIES = []
 
 def entries():
     return checker_entries() + list(REPO_ENTRIES)

@@ -4,14 +4,13 @@ from collections import defaultdict
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 import tempfile
 from time import time
 
 from common import HEX64, encoded, read, write
 from compact_matrix import join_compact, run_id
-from wide import BATCH, MAX_RECEIPT, admission, compile_assigned, load_matrix
+from wide import BATCH, MAX_RECEIPT, admission, assignment_session, compile_assigned, load_matrix
 from wide_plan import identity, key
 
 RESERVES = 4
@@ -94,12 +93,12 @@ def verify_group(doc, expected, planned, pair, slot, record):
     return receipt
 
 
-def produce(plan, doc, expected, planned, pair, slot, out):
+def produce(plan, doc, expected, planned, pair, slot, out, *, session=None):
     child = group_document(doc, planned[pair])
     name = f"{label(pair)}" if slot is None else f"{label(pair)} reserve {slot}"
     with tempfile.TemporaryDirectory(prefix="bfme-paired-group-") as tmp:
         folder = Path(tmp) / "receipt"
-        compile_assigned(plan, child, identity(child), 0, folder, label=name)
+        compile_assigned(plan, child, identity(child), 0, folder, label=name, session=session)
         record = envelope(expected, pair, slot) | {"receipt": read(folder / "shard.json", MAX_RECEIPT)}
         verify_group(doc, expected, planned, pair, slot, record)
         out.mkdir(mode=0o700)
@@ -244,11 +243,15 @@ def main(mode, *args):
             if group:
                 raise ValueError("A reserve slot does not take a group.")
             out.mkdir(mode=0o700)
-            for key in assigned:
-                # A judge import binds its scratch home and process-wide tempfile
-                # settings. Give the next group a clean interpreter.
-                subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()),
-                                "reserve-group", *args, key], check=True)
+            if not assigned:
+                return
+            if not lease["primary_cutoff"] <= time() < lease["reserve_cutoff"]:
+                raise ValueError("Reserve lease is not in its execution window.")
+            with assignment_session(plan) as session:
+                for key, pair in assigned.items():
+                    if not lease["primary_cutoff"] <= time() < lease["reserve_cutoff"]:
+                        raise ValueError("Reserve lease is not in its execution window.")
+                    produce(plan, doc, expected, planned, pair, slot, out / ("reserve-" + key), session=session)
         else:
             if len(group) != 1 or group[0] not in assigned:
                 raise ValueError("The reserve group is not assigned to this slot.")
