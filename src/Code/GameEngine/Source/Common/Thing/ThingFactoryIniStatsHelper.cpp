@@ -88,6 +88,12 @@ void INIStatsRecord::bfmeDump1191()
 // FUNCTION: BFME2 0x0050C807 size=66 name=?rva0050C807@Rva0050C807@@QBE?AVAsciiString@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050C90D size=16 name=?rva0050C90D@INIStatsRecord@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void INIStatsRecord::rva0050C90D()
+{
+    bfmeDump1191();
+    reset();
+}
+
 
 // FUNCTION: BFME2 0x0050C91D size=210 name=?rva0050C91D@Rva0050CBA2@@QAE_NPAVRva0013A820@@PAVModuleInfo@@PBXPAVRva000B4A9F@@H@Z evidence=?:placeholder tier=B hypothesis:K
 

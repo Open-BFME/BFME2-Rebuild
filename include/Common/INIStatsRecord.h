@@ -40,6 +40,8 @@ public:
 
 private:
 	FILE *m_file;
+public:
+	void rva0050C90D();
 };
 
 #endif
