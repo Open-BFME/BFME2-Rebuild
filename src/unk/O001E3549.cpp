@@ -4,5 +4,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "GameLogic/Path.h"
 // FUNCTION: BFME2 0x001E3549 size=14 name=?rva001E3549@Path@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+bool Path::rva001E3549(const Coord3D *pos)
+{
+	return DoAdvanceAlongPath(pos, true);
+}
 
