@@ -87,6 +87,23 @@ public:
 	void rva00283CB3(Rva0027D098 *tree);
 };
 
+// The 18-byte TGA file header LoadAmbientLightmap reads. The colour map specification
+// is kept as bytes so that the shorts after it fall on even offsets without packing.
+struct AmbientLightmapHeader
+{
+	UnsignedByte idLength;
+	UnsignedByte colorMapType;
+	UnsignedByte imageType;			// 2: uncompressed true colour
+	UnsignedByte colorMapSpec[5];	// first entry and length (little-endian shorts), entry size
+	UnsignedShort xOrigin;
+	UnsignedShort yOrigin;
+	UnsignedShort width;
+	UnsignedShort height;
+	UnsignedByte bitsPerPixel;
+	UnsignedByte descriptor;		// bit 5: the first row is the top one
+};
+typedef char AmbientLightmapHeaderSize[(sizeof(AmbientLightmapHeader) == 18) ? 1 : -1];
+
 // The two places on a bridge that can be attacked (Zero Hour's name).
 struct TBridgeAttackInfo
 {
@@ -196,6 +213,8 @@ public:
 	void rva0027D1A4(const Coord3D *pos, float radius, int arg);	// 0x0027D1A4
 	void rva00283CE7(UnsignedInt id);				// removes the tree with this id
 	Bool rva002814EF(const Vector3 *from, const Vector3 *to, Vector3 *hit);	// (W3DView::screenToTerrain: where the ray meets the water)
+	void LoadAmbientLightmap(const AsciiString &name);	// reads a 24-bit RGB TGA into +0x24
+	void Rva0027DA58();							// frees the ambient lightmap pixels
 	void addTree(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00283642
 	void rva00280176(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00280176
 	void rva0027D3D9(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x0027D3D9
@@ -214,7 +233,7 @@ public:
 	Bool anyBridgesDamageStatesChanged() const { return m_bridgeDamageStatesChanged; }
 
 	Int m_unk0x18[3];							// +0x18 (W3DTerrainLogic's ctor clears +0x18 again)
-	unsigned char *m_unk0x24;					// +0x24 the ambient lightmap's RGB pixels, 3 bytes each (blue first)
+	unsigned char *m_unk0x24;					// +0x24 the ambient lightmap's RGB pixels (LoadAmbientLightmap)
 	UnsignedInt m_unk0x28;						// +0x28 its width
 	UnsignedInt m_unk0x2C;						// +0x2C its height
 	unsigned char m_unk0x30[0xC];				// +0x30 a vector
