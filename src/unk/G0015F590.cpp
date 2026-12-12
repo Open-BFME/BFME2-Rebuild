@@ -2,6 +2,8 @@
 // object=G0015F590 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Rva0015F560.h"
+#include "WWMath/Quaternion.h"
+
 
 // FUNCTION: BFME2 0x0015F590 size=46 name=?rva0015F590@Rva0015F560@@QAEXMMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void Rva0015F560::rva0015F590(float a, float b, float c, float d)
@@ -12,6 +14,8 @@ void Rva0015F560::rva0015F590(float a, float b, float c, float d)
 	m_d = d;
 }
 // FUNCTION: BFME2 0x0015F5C0 size=31 name=?Make_Identity@Quaternion@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Taking the address emits the standalone copy of the inline method.
+static void (Quaternion::*const QuaternionMakeIdentity)(void) = &Quaternion::Make_Identity;
 // FUNCTION: BFME2 0x0015F5E0 size=232 name=??D@YA?AVQuaternion@@ABV0@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0015F6D0 size=306 name=?Rotate_Vector@Quaternion@@QBEXABVVector3@@PAV2@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0015F810 size=271 name=?multiply@Rva0015F810QuaternionPrefix@@QAEXABU1@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
