@@ -5,17 +5,91 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "WWMath/CollisionMath.h"
+#include "WWMath/OBBoxClass.h"
+#include "WWMath/ObbIntersectionStruct.h"
+#include "WWMath/wwmath.h"
+
+// Zero Hour: wwmath.h.
+#define WWMATH_EPSILON		0.0001f
+
+/*
+** Separating Axes have to be rejected if their length is smaller than some epsilon.
+** Otherwise, erroneous results can be reported.
+*/
+#define AXISLEN_EPSILON2	WWMATH_EPSILON * WWMATH_EPSILON	// squared length of a separating axis must be larger than this
+
 // FUNCTION: BFME2 0x00727400 size=276 name=?Compute_Point@OBBoxClass@@QBEXQAMPAVVector3@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00727600 size=180 name=?obb_intersect_box0_basis@@YA_NAAUObbIntersectionStruct@@H@Z evidence=N:ledger tier=B hypothesis:K
+static bool obb_intersect_box0_basis
+(
+	ObbIntersectionStruct &	context,
+	int							axis_index
+)
+{
+	// ra = box0 projection onto the axis
+	// rb = box1 projection onto the axis
+	float ra =	context.Box0.Extent[axis_index];
+	float rb =	WWMath::Fabs(context.Box1.Extent[0]*context.AB[axis_index][0]) +
+					WWMath::Fabs(context.Box1.Extent[1]*context.AB[axis_index][1]) +
+					WWMath::Fabs(context.Box1.Extent[2]*context.AB[axis_index][2]);
+	float rsum = ra+rb;
+
+	// u = projected distance between the box centers
+	float u = Vector3::Dot_Product(context.C,context.A[axis_index]);
+
+	return ((u > rsum) || (u < -rsum));
+}
 
 // FUNCTION: BFME2 0x007276C0 size=174 name=?obb_intersect_box1_basis@@YA_NAAUObbIntersectionStruct@@H@Z evidence=N:ledger tier=B hypothesis:K
+static bool obb_intersect_box1_basis
+(
+	ObbIntersectionStruct &	context,
+	int							axis_index
+)
+{
+	// ra = box0 projection onto the axis
+	// rb = box1 projection onto the axis
+	float ra =	WWMath::Fabs(context.Box0.Extent[0]*context.AB[0][axis_index]) +
+					WWMath::Fabs(context.Box0.Extent[1]*context.AB[1][axis_index]) +
+					WWMath::Fabs(context.Box0.Extent[2]*context.AB[2][axis_index]);
+	float rb =	context.Box1.Extent[axis_index];
+	float rsum = ra+rb;
+
+	// u = projected distance between the box centers
+	float u = Vector3::Dot_Product(context.C,context.B[axis_index]);
+
+	return ((u > rsum) || (u < -rsum));
+}
 
 // FUNCTION: BFME2 0x00727770 size=68 name=?obb_intersect_axis@@YA_NAAUObbIntersectionStruct@@ABVVector3@@MM@Z evidence=N:ledger tier=B hypothesis:K
+// Projections already computed; the cross-product axes all end up here.
+static bool obb_intersect_axis
+(
+	ObbIntersectionStruct &	context,
+	const Vector3 &			axis,
+	float							ra,
+	float							rb
+)
+{
+	float rsum = ra+rb;
+	float u = Vector3::Dot_Product(context.C,axis);
+
+	return ((u > rsum) || (u < -rsum));
+}
 
 // FUNCTION: BFME2 0x007277C0 size=3084 name=?intersect_obb_obb@@YA_NAAUObbIntersectionStruct@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x007283D0 size=290 name=?Intersection_Test@CollisionMath@@SA_NABVOBBoxClass@@0@Z evidence=N:ledger tier=B hypothesis:K
+bool intersect_obb_obb(ObbIntersectionStruct &context);
+
+bool CollisionMath::Intersection_Test(const OBBoxClass & box0,const OBBoxClass & box1)
+{
+	ObbIntersectionStruct context(box0,box1);
+	return intersect_obb_obb(context);
+}
 
 // FUNCTION: BFME2 0x00728500 size=384 name=?Intersection_Test@CollisionMath@@SA_NABVOBBoxClass@@ABVAABoxClass@@@Z evidence=N:ledger tier=B hypothesis:K
 
