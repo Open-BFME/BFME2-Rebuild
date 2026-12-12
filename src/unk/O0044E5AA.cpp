@@ -4,5 +4,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
-// FUNCTION: BFME2 0x0044E5AA size=14 name=?clearMask@Object@@QAEXABVRva00346BC0@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+#include "GameLogic/Object.h"
 
+// FUNCTION: BFME2 0x0044E5AA size=14 name=?clearMask@Object@@QAEXABVRva00346BC0@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+void (Thing::*ObjectClearMask)(const Rva00346BC0 &mask) = static_cast<void (Thing::*)(const Rva00346BC0 &)>(&Object::clearMask);
