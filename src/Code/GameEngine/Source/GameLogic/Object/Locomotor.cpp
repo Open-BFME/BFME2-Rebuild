@@ -1285,6 +1285,13 @@ void Locomotor::clearMovingCondition(Object *obj)
 // FUNCTION: BFME2 0x001E6731 size=41 name=?rva001E6731@Rva001E6731@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E67BF size=94 name=?rva001E67BF@LocomotorTemplate@@QAE?AV1@XZ evidence=?:placeholder tier=A
+LocomotorTemplate LocomotorTemplate::rva001E67BF()
+{
+	LocomotorTemplate tmp(*this);
+	tmp.m_scalesWalls = false;
+	return tmp;
+}
+
 
 // FUNCTION: BFME2 0x001E681D size=66 name=?reset@LocomotorStore@@UAEXXZ evidence=N:ledger tier=A
 void LocomotorStore::reset()

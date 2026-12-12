@@ -119,6 +119,7 @@ public:
 	Real m_riverModifier;                                  // +0x14C RiverModifier; percent
 	Bool m_scalesWalls;                                    // +0x150 ScalesWalls
 	Bool m_turnWhileMoving;                                // +0x151 TurnWhileMoving
+	LocomotorTemplate rva001E67BF();
 };
 typedef char LocomotorTemplate_off_m_surfaces[(offsetof(LocomotorTemplate, m_surfaces) == 0x14) ? 1 : -1];
 typedef char LocomotorTemplate_off_m_lookAheadMult[(offsetof(LocomotorTemplate, m_lookAheadMult) == 0x18) ? 1 : -1];
