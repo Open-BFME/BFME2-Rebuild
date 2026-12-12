@@ -8,5 +8,5 @@
 
 // FUNCTION: BFME2 0x0006E298 size=7 name=?isEnabled@W3DDynamicLight@@QAE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
 // Taking the address emits the standalone copy of the inline method.
-Bool (W3DDynamicLight::*DynamicLightIsEnabled)(void) = &W3DDynamicLight::isEnabled;
+static Bool (W3DDynamicLight::*const DynamicLightIsEnabled)(void) = &W3DDynamicLight::isEnabled;
 
