@@ -14,6 +14,7 @@ from common import HEX64, PIN, digest, encoded, read, validate_binding, write
 from compare import difference, make_report, native_commands, protected_judge, native_blockers, emitted_row_pairs, unexpected_symbol_pairs, measure_batch, measure_pair, memoized_projection
 from emitted_data import record_pairs
 from compact_matrix import make_compact, join_compact
+from config_reads import shard_repository
 from diff_scope import diff_lines
 from edited_functions import edited
 from finished_index import Owners
@@ -51,7 +52,7 @@ def comparison_inputs(plan):
     tools = audit(PIN)
     with tempfile.TemporaryDirectory(prefix="bfme-managed-wide-") as name:
         work = Path(name)
-        git = Git(work / "source.git", initialize=True)
+        git = shard_repository(Git, work / "source.git", plan["base"])
         checkout = Git(Path.cwd() / ".git")
         if checkout.rev("HEAD") != plan["base"]:
             raise ValueError("The wide comparison has an unexpected base checkout.")

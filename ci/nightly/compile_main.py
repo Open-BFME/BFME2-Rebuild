@@ -15,7 +15,6 @@ Each shard also reuses up to 160 MiB of configuration data read from its pinned 
 Writes OUT_DIR/judge.jsonl (one judge result per file: functions, matches, rows, errors), OUT_DIR/obj/ (the
 compiled objects with their compile receipts) and OUT_DIR/shard.json. All come from public source only.
 """
-from copy import copy
 import json
 import os
 from pathlib import Path
@@ -31,6 +30,7 @@ ENGINE = ROOT.parent / "managed-nt2"
 sys.path.insert(0, str(CHECK))
 sys.path.insert(1, str(ENGINE))
 
+from config_reads import shard_repository  # noqa: E402
 from plan_shards import assign, source_files  # noqa: E402
 
 BATCH = 8
@@ -66,32 +66,6 @@ def host_facts(before, after):
 def fail(expected, found):
     print(f"nightly compile: expected {expected}; found {found}", file=sys.stderr, flush=True)
     raise SystemExit(1)
-
-
-def shard_repository(Git, path, sha, config):
-    """Keep immutable Git output for only the fixed configuration of this private shard."""
-    wanted = {f"{sha}:config/{name}" for name in config}
-
-    class ShardGit(Git):
-        def __init__(self):
-            self.blobs = {}
-            self.remaining = 160 * 1024**2
-            super().__init__(path, initialize=True)
-
-        def run(self, *args, **options):
-            # data_entry still checks the size and writes a private file for every request.
-            if options or len(args) != 3 or args[:2] != ("cat-file", "blob") or args[2] not in wanted:
-                return super().run(*args, **options)
-            key = args[2]
-            if key in self.blobs:
-                return copy(self.blobs[key])
-            result = super().run(*args)
-            if result.returncode == 0 and len(result.stdout) <= self.remaining:
-                self.blobs[key] = copy(result)
-                self.remaining -= len(result.stdout)
-            return result
-
-    return ShardGit()
 
 
 def memoize_projection(measure_mod, compare_mod):

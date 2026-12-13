@@ -1427,6 +1427,18 @@ GRAPH_CHANGES += (BALANCED_CHECKPOINTS_GRAPH,
                   {path: (new, old) for path, (old, new) in BALANCED_CHECKPOINTS_GRAPH.items()})
 GRAPH_PATHS |= set(BALANCED_CHECKPOINTS_GRAPH)
 
+# Reuse immutable configuration blobs within one protected comparison.
+# The compiler inputs, object verification and comparison engine are unchanged.
+PAIRED_LEDGERS_GRAPH = {
+    'ci/managed-check/bundle.sha256': ('cceca6c21912d520831cd861f4db85beadaccc9580617c23171a411dcabe7392', 'd6e460d073e4a5e0b38692e3d977c8936d50e5c85d859f13909e2db1c324ca6f'),
+    'ci/managed-check/compare.py': ('2a14049812d2ce3ea7b393c637c64d5c51d99c7ed3cc2b4b8fb54fb6616e3187', 'd584f08c37664bdbd3d308df62223de33e5071e879b6ff91f28285973fb73e49'),
+    'ci/managed-check/config_reads.py': (None, '1a9b85fccd06c8cb792f3bc906c6590716f386dd606fa16658c0853386a2db18'),
+    'ci/managed-check/wide.py': ('ebb586f4fd3bd956b6ee1333fd805b8b2610febe62f771523c67379bac80136e', '293406885b91633dfbb020de630c0a12e5f15cace303f75a1c150e421caa5589'),
+}
+GRAPH_CHANGES += (PAIRED_LEDGERS_GRAPH,
+                  {path: (new, old) for path, (old, new) in PAIRED_LEDGERS_GRAPH.items()})
+GRAPH_PATHS |= set(PAIRED_LEDGERS_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2

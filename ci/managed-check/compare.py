@@ -19,6 +19,7 @@ import tempfile
 from types import SimpleNamespace
 
 from common import HEX40, PIN, digest, encoded, read, validate_binding, write
+from config_reads import shard_repository
 from intake import reconstruct
 from gitrepo import Git, git_environment, safe_path
 from pool_compare import TrustedPaths
@@ -1148,7 +1149,7 @@ def main(admission, out):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="bfme-managed-check-") as name:
         work = Path(name)
-        git = Git(work / "source.git", initialize=True)
+        git = shard_repository(Git, work / "source.git", plan["base"])
         alternate = (Path.cwd() / ".git/objects").resolve(strict=True)
         (git.path / "objects/info/alternates").write_text(str(alternate) + "\n")
         if Git(Path.cwd() / ".git").rev("HEAD") != plan["base"]:
@@ -1162,6 +1163,7 @@ def main(admission, out):
                           compile={side: native_commands(git, judge, rev, plan["request_paths"], roots)
                                    for side, rev in (("base", plan["base"]), ("head", tip))})
             old, new = measure_pair(git, judge, native, roots, work / "base", work / "head")
+        git.release_ledgers()
         attach_blockers(judge, work / "base", old, include_symbols=False)
         attach_blockers(judge, work / "head", new, baseline=old, include_symbols=True)
         objects = [(path, *(work / side / "obj" / (path.replace("/", "_") + ".obj")
