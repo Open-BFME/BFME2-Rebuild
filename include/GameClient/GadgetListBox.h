@@ -79,6 +79,11 @@ struct _ListboxData
 };
 typedef _ListboxData GadgetListBoxData;
 
+static inline GadgetListBoxData *getListboxData(GameWindow *window)
+{
+	return static_cast<GadgetListBoxData *>(window->winGetUserData());
+}
+
 GameWindow * GadgetListBoxGetUpButton(GameWindow *);	// 0x002C02D0
 GameWindow * GadgetListBoxGetDownButton(GameWindow *);	// 0x002C02E7
 GameWindow * GadgetListBoxGetSlider(GameWindow *);	// 0x002C02FE
