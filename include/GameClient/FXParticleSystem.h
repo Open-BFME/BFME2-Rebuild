@@ -119,6 +119,17 @@ private:
 template <int Category>
 const CategoryModuleClass<Category> *CategoryModuleClass<Category>::s_first;
 
+// EventModuleInfo: two flag bytes. The constructor 0x00001236 sets both and
+// the assignment 0x00001240 copies them as one word.
+class EventModuleInfo
+{
+public:
+	EventModuleInfo();
+
+	bool m_flag0;		// +0x00
+	bool m_flag1;		// +0x01
+};
+
 // ParticleSystemInfo: the data half of a particle system template. Layout
 // from its constructor, DoXfer and the template parse table (Zero Hour's
 // ParticleSystemInfo supplies the names). Its vtable holds the deleting

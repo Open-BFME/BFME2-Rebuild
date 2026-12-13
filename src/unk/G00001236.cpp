@@ -4,7 +4,14 @@
 #include "GameClient/FXParticleSystem.h"
 
 // FUNCTION: BFME2 0x00001236 size=10 name=??0EventModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+FXParticleSystem::EventModuleInfo::EventModuleInfo() : m_flag0(true), m_flag1(true)
+{
+}
+
 // FUNCTION: BFME2 0x00001240 size=15 name=??4EventModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an out-of-line copy of the implicit assignment; taking its address emits it.
+FXParticleSystem::EventModuleInfo &(FXParticleSystem::EventModuleInfo::*EventModuleInfoAssign)(const FXParticleSystem::EventModuleInfo &) = &FXParticleSystem::EventModuleInfo::operator=;
+
 // FUNCTION: BFME2 0x00001272 size=6 name=?GetSnapshotName@ParticleSystemInfo@FXParticleSystem@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 const char *FXParticleSystem::ParticleSystemInfo::GetSnapshotName()
 {
