@@ -5,25 +5,60 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include <stddef.h>
+#include "WW3D2/HierarchyAsset.h"
+#include "WW3D2/htree.h"
+
+// The asset manager's registry front end (assetmanager.cpp): whether an asset
+// of this name is known, looking one up and adding a new factory.
+bool Render_Obj_Exists(const char *name);
+void Add_Prototype(AssetFactoryBase *factory);
+HierarchyPrototypeRef Get_Prototype(const char *name);
+
 // FUNCTION: BFME2 0x0017FAFB size=20 name=?rva0017FAFB@Rva0017FAFB@@QBEIXZ evidence=?:placeholder tier=B hypothesis:cohesion
+unsigned int HierarchyAsset::Factory::GetMemorySize(void)
+{
+	return m_tree ? m_tree->Num_Pivots() * sizeof(PivotClass) + sizeof(HTreeClass) : 0;
+}
 
 // FUNCTION: BFME2 0x0017FB0F size=50 name=??4HTreePrototypeOwner@@QAEAAV0@ABVHierarchyPrototypeRef@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+HTreePrototypeOwner &HTreePrototypeOwner::operator=(const HierarchyPrototypeRef &ref)
+{
+	if (ref.Peek_Factory() && ref.Peek_Factory()->GetTypeId() != TYPE_ID)
+		Clear();
+	else
+		AssetHandle::operator=(ref);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0017FB8E size=6 name=?Rva0017FB8EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
-// No retail code or data refers to this function. It returns four characters (below), probably a W3D asset type name; its owner is not known, so it keeps its
-// ledger name.
-int Rva0017FB8EGet()
+unsigned int HierarchyAsset::Factory::GetTypeId(void)
 {
 	return 0x48494552;	// the four bytes spell "HIER"
 }
 
 // FUNCTION: BFME2 0x0017FBED size=49 name=??0HTreePrototypeOwner@@QAE@ABVHierarchyPrototypeRef@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+HTreePrototypeOwner::HTreePrototypeOwner(const HierarchyPrototypeRef &ref)
+{
+	*this = ref;
+}
 
 // FUNCTION: BFME2 0x0017FC1E size=94 name=?Get@HierarchyAsset@@SA?AVHTreePrototypeOwner@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
+HTreePrototypeOwner HierarchyAsset::Get(const char *name)
+{
+	if (name == NULL)
+		return HTreePrototypeOwner();
+	return HTreePrototypeOwner(Get_Prototype(name));
+}
 
 // FUNCTION: BFME2 0x0017FC7C size=179 name=?Get_HTree@@YAPAVHTreeClass@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0017FD2F size=92 name=?Rva0017FD2F_RegisterPrototype@@YAXPBDHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void HierarchyAsset::Register(const char *name, int unk1C, int unk20)
+{
+	if (name != NULL && !Render_Obj_Exists(name))
+		Add_Prototype(new Factory(name, unk1C, unk20));
+}
 
 // FUNCTION: BFME2 0x0017FDA7 size=254 name=?Rva0017FDA7_LoadTree@Rva0017FB41_Prototype@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

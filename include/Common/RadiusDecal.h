@@ -15,6 +15,7 @@
 #include "Common/GameType.h"
 
 class Coord3D;
+class RadiusDecalTemplate;
 class Shadow;
 class Xfer;
 
@@ -27,10 +28,12 @@ public:
 	void clear();
 	void update();					// 0x00330F98
 	void setPosition(const Coord3D &pos);
+	void setDirection(const Coord3D &dir);
+	void setRadiusForSelectedUnits(UnsignedInt count);
 	void setOpacity(Real opacity);
 	void xferRadiusDecal(Xfer *xfer);	// 0x00330F7D (Zero Hour's name: RadiusDecalTemplate::xferRadiusDecalTemplate 0x00330EE0 sits just before it)
 
-	const void *m_template;			// 0x0
+	const RadiusDecalTemplate *m_template;			// 0x0
 	Shadow *m_decal;				// 0x4
 	Byte m_empty;					// 0x8
 	Byte m_pad0x09[3];				// 0x9

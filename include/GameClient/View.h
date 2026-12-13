@@ -22,6 +22,7 @@
 #include "Common/ICoord3D.h"
 
 struct CameraMarker;
+class CameraAnimation;
 class Drawable;
 class Waypoint;
 class Xfer;
@@ -35,6 +36,7 @@ struct IRegion2D;
 struct ViewLocation
 {
 	ViewLocation();				// 0x0029B2E7 (row in InGameUI.cpp)
+	void init(Real x, Real y, Real z, Real angle, Real pitch, Real zoom, Real unk0x1C);	// 0x0025E9DE (Zero Hour's ViewLocation::init plus the extra float)
 	bool m_valid;				// +0x00
 	Coord3D m_pos;				// +0x04
 	Real m_angle;				// +0x10
@@ -42,6 +44,9 @@ struct ViewLocation
 	Real m_zoom;				// +0x18
 	Real m_unk0x1C;				// +0x1C
 };
+
+// iterateDrawablesInRegion calls it for each drawable: 0 counts the drawable, 1 sets the count to one.
+typedef Int (*ViewDrawableCallback)(Drawable *draw, void *userData);
 
 class View : public Snapshot
 {
@@ -66,6 +71,8 @@ public:
 	CameraMarker *replaceCameraMarker(CameraMarker *marker);	// 0x0025F342 (swaps in the marker with the same name, returns the old one or 0)
 	void removeCameraMarker(const CameraMarker *marker);		// 0x0025F3AE (unlinks and deletes the marker with the same name)
 
+	void resetState();							// 0x0025EF23: restores the camera members to their defaults (the shared tail of init and reset)
+
 	virtual ~View();							// slot 0, deleting dtor 0x0025EFF1
 protected:
 	virtual void loadPostProcess() {}			// slot 1, the shared empty body 0x000B3FD0
@@ -80,8 +87,8 @@ public:
 	virtual void slot7();	// slot 7, target 0x002B2420 (name and signature not evidenced)
 	virtual Bool slot8();	// slot 8, target 0x0008BB0A: returns whether the zoom limits are active
 	virtual Drawable * pickDrawable(const ICoord2D *screen, Bool forceAttack, Int pickType) = 0;	// slot 9, W3DView 0x0008B1E5
-	virtual Int iterateDrawablesInRegion(IRegion2D *screenRegion, Bool (*callback)(Drawable *, void *), void *userData) = 0;	// slot 10, W3DView 0x00086245
-	virtual void slot11();	// slot 11, target 0x000D1407 (name and signature not evidenced)
+	virtual Int iterateDrawablesInRegion(IRegion2D *screenRegion, ViewDrawableCallback callback, void *userData) = 0;	// slot 10, W3DView 0x00086245
+	virtual void drawDebugLine(const Coord3D *start, const Coord3D *end, UnsignedInt color);	// slot 11, target 0x000D1407 (a shared `ret 0xC` stub; role name, evidence the box emission volume's debug draw 0x0055CFF0 passes two points and a color)
 	virtual void drawDebugCircle(const Coord3D *position, Real radius, UnsignedInt color);	// slot 12, target 0x000D1407 (a shared `ret 0xC` stub: three stack arguments; role name, evidence ActiveBody 0x004BF9ED: `TheTacticalView->slot12(&pos, radius, 0xFFFF8000)` when a debug flag is set)
 	virtual void getScreenCornerWorldPointsAtZ(Coord3D *topLeft, Coord3D *topRight, Coord3D *bottomLeft, Coord3D *bottomRight, Real z);	// slot 13, View 0x0025EC22
 	virtual void setWidth(Int width);	// slot 14, W3DView 0x00087B81
@@ -94,9 +101,9 @@ public:
 	virtual void lookAt(const Coord3D *o);	// slot 21, View 0x0025EA7C; xfer 0x0025F020 calls it with the loaded position
 	virtual void initHeightForMap();	// slot 22, W3DView 0x0008D807
 	virtual Int scrollBy(Coord2D *delta);	// slot 23 (returns 0: View 0x0025EAD5 ends `xor eax,eax; ret 4`), target 0x0025EAD5; Zero Hour scrollBy: ScriptActions 0x003BACCA pushes the address of a stack {float,float}
-	virtual void moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Int shutter, Real easeIn, Real easeOut);	// slot 24, target 0x0025EEF5 (a six-argument stub, `ret 0x18`); Zero Hour's name; ScriptActions 0x003BAAE4 passes the marker found by name (View +0x80 list, lookup 0x0025F385 whose this is the View) as the second argument, 0x003BAD15 passes 0 for it and for the milliseconds
+	virtual void moveCameraTo(const Coord3D *position, CameraMarker *marker, Int milliseconds, Bool orient, Real easeIn, Real easeOut);	// slot 24, target 0x0025EEF5 (a six-argument stub, `ret 0x18`); Zero Hour's name; ScriptActions 0x003BAAE4 passes the marker found by name (View +0x80 list, lookup 0x0025F385 whose this is the View) as the second argument, 0x003BAD15 passes 0 for it and for the milliseconds
 	virtual void moveCameraAlongWaypointPath(Waypoint *way, Int milliseconds, Int shutter, Real easeIn, Real easeOut, Real unk, Int mode);	// slot 25, target 0x0025EF01 (an empty body, `ret 0x1C`: seven arguments); Zero Hour's name, BFME 2 has three Reals and a trailing Int (ScriptActions 0x003BB0C7 calls it with a waypoint record, the milliseconds, 1, three scaled Reals and an Int)
-	virtual void slot26(Int value);	// slot 26, target 0x0047A69C (name and signature not evidenced)
+	virtual void slot26(CameraAnimation *animation);	// slot 26, target 0x0047A69C (name and signature not evidenced)
 	virtual Bool slot27(Int waypointId);	// slot 27, target 0x005CB9FF (`xor al,al; ret 4`); ScriptConditions 0x003E4EA5 passes the waypoint id and tests the result (name not evidenced)
 	virtual void slot28(Int value);	// slot 28, target 0x0047A69C (name and signature not evidenced)
 	virtual void slot29(Int value);	// slot 29, target 0x0047A69C (name and signature not evidenced)
@@ -141,8 +148,8 @@ public:
 	virtual Real slot68() const;	// slot 68, target 0x0008BB23: returns the float at +0x30; role not evidenced
 	virtual void setAngleAndPitchToDefault();	// slot 69, target 0x0025EB36 (copies +0x48 / +0x4C into the angle and pitch); Zero Hour's name
 	virtual void getPosition(Coord3D *pos);	// slot 70, View 0x0008BB27; xfer 0x0025F020 reads it through slot 70
-	virtual void slot71() = 0;	// slot 71, target 0x0003B810 (name and signature not evidenced)
-	virtual void slot72() = 0;	// slot 72, target 0x0003B810 (name and signature not evidenced)
+	virtual const Coord3D *slot71() = 0;	// slot 71, target 0x0003B810; W3DView returns the address of a static copy of the camera position
+	virtual Bool slot72(const Coord3D *center, Real radius) = 0;	// slot 72, target 0x0003B810; W3DView culls the sphere and returns whether it is visible
 	virtual Real getZoom();	// slot 73, W3DView target 0x0008E10E; Zero Hour's name: View::getLocation 0x0025EB43 reads the zoom through it
 	virtual void setZoom(Real zoom);	// slot 74, W3DView 0x0008D3C1
 	virtual Real getHeightAboveGround();	// slot 75, zoomIn 0x0025EA2E reads it through slot 75 and writes the result through slot 76
@@ -188,9 +195,9 @@ public:
 	virtual void slot113();	// slot 113, target 0x005DAA6C (name and signature not evidenced)
 	virtual void slot114(const AsciiString &markerName);	// slot 114, target 0x0047A69C (name and signature not evidenced)
 	virtual Bool slot115();	// slot 115, target 0x0010857B; Mouse 0x001EDE9C tests the result (name not evidenced)
-	virtual void slot116();	// slot 116, target 0x001F01E8 (name and signature not evidenced)
-	virtual void slot117();	// slot 117, target 0x0021914D (name and signature not evidenced)
-	virtual void slot118();	// slot 118, target 0x001F34E9 (name and signature not evidenced)
+	virtual void slot116(Int unk, ObjectID id, Bool enable, Bool snap);	// slot 116, target 0x001F01E8 (`ret 0x10`); W3DView starts or stops following the object
+	virtual ObjectID slot117();	// slot 117, target 0x0021914D: returns the ObjectID at +0x88
+	virtual void slot118(ObjectID id);	// slot 118, target 0x001F34E9: stores the ObjectID at +0x88
 	virtual void slot119();	// slot 119, target 0x000B3FD0 (name and signature not evidenced)
 	virtual void slot120(Int a, Int b);	// slot 120, target 0x0008BBA1: stores the first two ints of the ICoord3D at +0x8C
 	virtual void slot121();	// slot 121, target 0x0008BBB8: sets the first two ints of the ICoord3D at +0x8C to -1
@@ -223,9 +230,13 @@ public:
 	virtual void slot148(Bool flag);	// slot 148, target 0x0047A69C; ScriptActions 0x003BCFF5 (name not evidenced)
 	virtual void slot149(Bool flag);	// slot 149, target 0x0047A69C; ScriptActions 0x003BD003 (name not evidenced)
 	virtual void slot150(Bool flag);	// slot 150, target 0x0047A69C; ScriptActions 0x003BD011 (name not evidenced)
-	virtual void slot151();	// slot 151, target 0x0056DE1F (name and signature not evidenced)
+	virtual View *slot151(View *next);	// slot 151, target 0x0056DE1F; Display::rva0025C134 passes the current list head and stores the result (Zero Hour prependViewToList)
 	virtual View *getNextView();	// slot 152, target 0x005801F2: `mov eax,[ecx+4]; ret`, the next view of the display's list (Display::reset 0x0025D9E3 walks the list with it); Zero Hour's name
 
+protected:
+	void setPosition(const Coord3D *pos);
+
+public:
 	View *m_next;				// +0x04 (0 in the constructor)
 	UnsignedInt m_id;			// +0x08 (the global view counter)
 	Coord3D m_pos;				// +0x0C (the position slot 70 returns; lookAt 0x0025EA7C writes it)

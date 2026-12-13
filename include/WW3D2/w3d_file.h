@@ -187,6 +187,27 @@ enum
 
 #define W3D_HTREE_VERSION_3_0 0x30000
 
+// An uncompressed hierarchical animation: the header record (HRawAnimClass::Load_W3D reads 0x2C bytes) and then one
+// chunk per motion or visibility channel.
+enum
+{
+	W3D_CHUNK_ANIMATION_HEADER = 0x201,
+	W3D_CHUNK_ANIMATION_CHANNEL = 0x202,
+	W3D_CHUNK_BIT_CHANNEL = 0x203
+};
+
+#define W3D_HANIM_VERSION_3_0 0x30000
+
+struct W3dAnimHeaderStruct
+{
+	unsigned long Version;		// +0x00
+	char Name[16];			// +0x04
+	char HierarchyName[16];		// +0x14
+	unsigned long NumFrames;	// +0x24
+	unsigned long FrameRate;	// +0x28
+};
+typedef char W3dAnimHeaderStructSize[(sizeof(W3dAnimHeaderStruct) == 0x2C) ? 1 : -1];
+
 struct W3dQuaternionStruct
 {
 	float Q[4];		// +0x0
@@ -356,6 +377,17 @@ struct W3dTexCoordStruct
 #define W3D_MESH_FLAG_GEOMETRY_TYPE_CAMERA_ALIGNED	0x00010000
 #define W3D_MESH_FLAG_GEOMETRY_TYPE_SKIN	0x00020000
 #define W3D_MESH_FLAG_GEOMETRY_TYPE_CAMERA_ORIENTED	0x00060000
+
+enum
+{
+	OBSOLETE_W3D_MESH_FLAG_LIGHTMAPPED = 0x00004000,
+	W3D_MESH_FLAG_PRELIT_MASK = 0x0F000000,
+	W3D_MESH_FLAG_PRELIT_UNLIT = 0x01000000,
+	W3D_MESH_FLAG_PRELIT_VERTEX = 0x02000000,
+	W3D_MESH_FLAG_PRELIT_LIGHTMAP_MULTI_PASS = 0x04000000,
+	W3D_MESH_FLAG_PRELIT_LIGHTMAP_MULTI_TEXTURE = 0x08000000,
+	W3D_MESH_FLAG_NPATCHABLE = 0x20000000
+};
 
 #define W3D_MESH_FLAG_COLLISION_TYPE_MASK	0x00000FF0
 #define W3D_MESH_FLAG_COLLISION_TYPE_SHIFT	4

@@ -29,8 +29,18 @@ STATE_RUNNER_MIGRATION = ("348fd37762dd358d3af7f9070d42843be2f2bc6b0d38f42537b7b
 # Configurable max-parallel and in-run seed catch-up refresh.
 SEED_LIFECYCLE_MIGRATION = ("63b75ea948a6d5ff29a3dedeab12551f4ef7793f50b43ede48480f5f04b4b256", "2edede02a18485377a6092c309231a880013906d22238f49a6ad276a70ab8bc7")
 SEED_YAML_FIX_MIGRATION = ("2edede02a18485377a6092c309231a880013906d22238f49a6ad276a70ab8bc7", "f271e82623b1fca7d91d073b3015638c2026e5d9ad8302460bdc26d82f753a33")
+SEED_PARALLEL_8_MIGRATION = ("f271e82623b1fca7d91d073b3015638c2026e5d9ad8302460bdc26d82f753a33", "104bd356d03c03d4bc9d6e5658cd8a2ac6e03c0a4b160be423a322506a5a124c")
+HYDRATION_240S_MIGRATION = ("104bd356d03c03d4bc9d6e5658cd8a2ac6e03c0a4b160be423a322506a5a124c", "430edd12b3002c80f2f022776fd3147deb180bcde92bc3f0eb9cb412d7106b89")
+# Dedicated seed/recover concurrency groups and push-only cancel-in-progress.
+SEED_CONCURRENCY_MIGRATION = ("430edd12b3002c80f2f022776fd3147deb180bcde92bc3f0eb9cb412d7106b89", "27a2e108cf3d8fcf9c533bf411f64a9e5ccf04a2beb1109e35046977318da76e")
+# Optional bounded manual refresh uses the same plan and compiler inputs.
+INCREMENTAL_ONLY_MIGRATION = ("27a2e108cf3d8fcf9c533bf411f64a9e5ccf04a2beb1109e35046977318da76e", "0463ac727a6e957c0f5e1b46a7a31a7265556e83ffd64447c1aca8fe7c795b91")
+# The queue posts a bounded refresh. Both directions retain the same comparison inputs.
+QUEUE_REFRESH_MIGRATION = (INCREMENTAL_ONLY_MIGRATION[1], "4de5446d450fcdf07d5644e406d4f9692aa82939c88211523439a138beb441d7")
 STATE_FLOW_MIGRATIONS = {RESUME_MIGRATION, HYDRATION_MIGRATION, OVERCAP_EXIT_MIGRATION, AUTO_SEED_MIGRATION,
-                         STATE_RUNNER_MIGRATION, SEED_LIFECYCLE_MIGRATION, SEED_YAML_FIX_MIGRATION}
+                         STATE_RUNNER_MIGRATION, SEED_LIFECYCLE_MIGRATION, SEED_YAML_FIX_MIGRATION,
+                         SEED_PARALLEL_8_MIGRATION, HYDRATION_240S_MIGRATION, SEED_CONCURRENCY_MIGRATION,
+                         INCREMENTAL_ONLY_MIGRATION, QUEUE_REFRESH_MIGRATION, QUEUE_REFRESH_MIGRATION[::-1]}
 # The one-shot PR orchestration change leaves every comparison input intact.
 COMPACT_GRAPH = {
     "ci/managed-check/landing_read.py": (
@@ -1298,6 +1308,102 @@ GRAPH_CHANGES += (FAST_COMPILER_V2_GRAPH,) + tuple(
 )
 GRAPH_PATHS |= set(FAST_COMPILER_V2_GRAPH)
 
+WAVE2_SPEED_GRAPH = {
+    'ci/header-witness/inline_ancestry.py': ('e97c4b16ac30a3bb05cccdf4e2e5d6ae97146a1fab20be6e1431bb988e29b00b', '5b56a5d02af857c2d9c4067a19027f1cb61d87020c869a08a80f55b8cac9bfdd'),
+    'ci/header-witness/bundle.sha256': ('1b9db91931d7a2de32e6f6280a41fae2fcdb4dde47488446adf07603dedc7443', '579c30880ee582825aeed06d79890f20cc921a544d2a6113de8b664fbad289ec'),
+    'ci/managed-check/base_cache.py': ('90b214ac842308796657c99537449d7b1a8c08220c052db6992b2330683771a7', '2f10c92e74203185b092f7e413579efdfed78a2825d1076acfef1ab506b309ad'),
+    'ci/managed-check/compare.py': ('cdad0e8ae3c9a560d50ed58b0835441b876b35ac371812ad3fe9c6899d90cbfd', '638b87c898851f3e310b4363d816b7dd3e541ac478fcf0773ee9fa266aec0b83'),
+    'ci/managed-check/merge_queue_plan.py': ('1ca6a8ccca7319d0c12bfe2f67ec70b8f3f43227a59f3bdaf1728b319cecbde3', 'be7352049555e4e2db3de772d830584bd7398f230ecb7726866c64d13661a52d'),
+    'ci/managed-check/bundle.sha256': ('179ec16d3cf3d7862d470e7851f6fe70c6dd87ab82150184e05f7b9c0d8e618f', 'afd19af8c67a03b05313b717488eba5c60ba1bbbed516779eff23b2e7258c33c'),
+}
+GRAPH_CHANGES += (WAVE2_SPEED_GRAPH,) + tuple(
+    advance_graph(previous, WAVE2_SPEED_GRAPH)
+    for previous in GRAPH_CHANGES
+    if BUNDLE in previous and previous[BUNDLE][1] == WAVE2_SPEED_GRAPH[BUNDLE][0]
+    and all(previous[path][1] == WAVE2_SPEED_GRAPH[path][0]
+            for path in previous.keys() & WAVE2_SPEED_GRAPH.keys())
+)
+GRAPH_PATHS |= set(WAVE2_SPEED_GRAPH)
+
+GATES_C_LINKAGE_GRAPH = {
+    'tools/gates/README.md': ('96b1d3d3bbad05f12f115b79f23e935c84b16dfcd15d43994877fdc7b832df50', '700d97e6adebdf8ef45ac3e148fbad41c578985bf05bc5d779bc9c1ed54fa04f'),
+    'tools/gates/ledger_runtime_names.py': ('a6072aa277b6ab65eca533eb0b93d07a107f6a1cf84a831abdc75b04fefa3445', '2b62ab30dd862af75e09b48d5a056b07dbb5215da8b78edca48c8d7795d31833'),
+    'tools/gates/rules.py': ('3914923d49f6beb8bd7bc778fce5ba6a61be63930d561260c106a06d4b1f4ec0', '2f62bb2eb0479432a5490d49cfcba149c09c391c7030db1941f94bd745374a79'),
+    'tools/gates/test_gate.py': ('7fef78228c245a95d7785bc10bb7e827a3da61c6c6b4dad7291b9c76107ed31a', '4dee63a278c77f9892e83ed16489ba945a4f7f56787d7bba399122f12615643c'),
+    'tools/gates/test_ledger_runtime_names.py': ('ad9ad1dcfd805a4fb481ece2d2088cbb6a7c9de00c697d191a655e54b0094894', 'e25b0f990474fb061832c5725f400eb7d3f0aeb067b151a26f5db36290df695f'),
+    'tools/gates/test_public_delivery.py': ('76e40a3712f05db67580d5673a702c146e6bfe73c6a09f269fac2e4557d3d5a3', '54eb0212486ec1a148e156a953cc5ad3320c2123920e504c2e5c8a5b76ce85d1'),
+}
+GRAPH_CHANGES += (GATES_C_LINKAGE_GRAPH,) + tuple(
+    advance_graph(previous, GATES_C_LINKAGE_GRAPH)
+    for previous in GRAPH_CHANGES
+    if (previous.keys() & GATES_C_LINKAGE_GRAPH.keys())
+    and all(previous[path][1] == GATES_C_LINKAGE_GRAPH[path][0]
+            for path in previous.keys() & GATES_C_LINKAGE_GRAPH.keys())
+)
+GRAPH_PATHS |= set(GATES_C_LINKAGE_GRAPH)
+
+# precheck.py was already executable. Only its pinned blob pair may retain that mode.
+GRAPH_EXECUTABLES = frozenset({"tools/local_check/precheck.py", "tools/local_check/verify_toolchain.py"})
+# Only this exact local tooling and orchestration change preserves protected results.
+# A missing old blob means the tool did not exist. The comparison engine, checker,
+# compiler profile, expected records, headers and game inputs are unchanged.
+VERIFIED_THROUGHPUT_GRAPH = {
+    'ci/managed-check/bundle.sha256': ('70275c4ceeba6e9f8a5932267155f4f85ba110be8c87f6d4ff221a6289de6121', '410fae0ab86b73ced3d6fddb50a73040cdd252c513e24bd054734b2a9c145c06'),
+    'ci/managed-check/intake.py': ('7e10830fec5067d1d8c559119f139556afa1024558d2eed5bdff16370923c927', 'e3c69576ef54956b107a6b2d8d54a08e59103ddabd373ee8fa42858b6b264c63'),
+    'ci/managed-check/merge_queue_plan.py': ('8b27071c5494ec34357a22ed1d143689f580b99f5f230d659b3456cc710f5702', '74d77b14b0a872b6070082421ebb4c9225c2f44235069346d6317ca27501feaa'),
+    'ci/managed-check/source_includes.py': (None, 'e7b974ad3b467652f0fb96cc17ef671873af6f3c8cf0580c34de2404612f89b4'),
+    'ci/managed-state/state_workflow.py': ('a8529af21a18c68c43411c2abfcac13b0cf1d54c3b472e802c4c4e2d9e66f46c', '08862d01a454cece9e7796cbeddec1075c3ff4b593ee0e670a3acdd1c55f0e80'),
+    'tools/gates/cpp.py': ('151e8fec040129e602e1775d7e83df98c3eeda2051ae85a875c6f8bdcc69fc3d', 'a0fdeaf0c8adc0608d2a3001e4f791a0af21f69f32c1f66810cfb2eacf1061c3'),
+    'tools/gates/git_objects.py': ('204d41e731b2d0bc1d5ccb5834379efe4b2c9ea429520e98a66941f2cebc53bf', '3c4e94f49e60d7ff8dd6c36643ba9ae122f17981efccf5071c351e20c732f792'),
+    'tools/gates/header_qualified.py': ('8cbb9ee6ec15042ebcf1edb9d0ffc8ac0c399a673e4260ddf073ffa9d619344a', '6ec43e8f8aaddd88172098e491ee98e1b4b1018170240c0bcbab217f3d7fe0cc'),
+    'tools/gates/ratchets.py': ('f12589b8ef53cfab004589273fffc6c1bc05373f807d573008956613d7e1f904', '352c24316170a4ed500b6bf54fb4a86dba0a8a4de5eacf5d901f7f7ac79facd5'),
+    'tools/gates/rules.py': ('2f62bb2eb0479432a5490d49cfcba149c09c391c7030db1941f94bd745374a79', '8c978cec8ea0914de4b75b015ca7a2136ba914b82759d4eacd1a350b8e30fa65'),
+    'tools/gates/test_gate.py': ('4dee63a278c77f9892e83ed16489ba945a4f7f56787d7bba399122f12615643c', '0113416995df3a1ef2684dc36796f29e48b3f4d1d969ab584ecc159d58bcd855'),
+    'tools/gates/test_public_delivery.py': ('54eb0212486ec1a148e156a953cc5ad3320c2123920e504c2e5c8a5b76ce85d1', '32408c11ed0b26b03e957bcfb2dddd02b76f3dd9e06ae9163f511ca05129bdc9'),
+    'tools/local_check/backends.py': ('e4ea35349b4ce87687a6b09cb60b232b8ee2a3860a6a0162babb4a3c6df653c0', 'b9dfb236b4d2b2815317475e0aa474ae439f21107e10e4e34cbd2e680ae15758'),
+    'tools/local_check/expected_rows.py': (None, '8294a7551dcb55cddbf278052c051a2a61ba97379edba55170e1fa2244efa4f7'),
+    'tools/local_check/focus.py': (None, 'd48959cfcf64bb6aeae7f060f4ba634fa4763b27c197d361dc4c5725d5f09cb0'),
+    'tools/local_check/focus_session.py': (None, 'cfc3c7fe8c08b2ef7f1338387e6e40650911781dc71ba56fe0da74896ac59559'),
+    'tools/local_check/link_index.py': (None, 'c20b32cca8be5325131d59a60c8388316864207fd56d64953517c4955e0bff29'),
+    'tools/local_check/msvc_symbol.py': (None, '3b7455c7da11880b0e35d53a77b5e95e2d0929d8531eb34dfb9ec0f0d245c81a'),
+    'tools/local_check/navigate.py': (None, 'b87f67caab447459b566f6dd5f437e694601a0df0697af259946e769bd1eea57'),
+    'tools/local_check/navigate_refresh.py': (None, '57c3cc201d94a31200f34c1c57c86bf967a64a5eec79b687bee0667c574f7120'),
+    'tools/local_check/navigator_index.py': (None, '3fd8b73dc97d7c5aca8773bf2202dda044e895e1392c77c94873db67734617cb'),
+    'tools/local_check/navigator_lookup.py': (None, '9e0c6cbd28b747552aa3a02df8d8b1a7e399f12ef19332e221bc787a04eca53a'),
+    'tools/local_check/precheck.py': ('d4526da790a8d9e751897a3d40ef5e7cba977a03206ddcde8629e357a379f85c', '2e8cadce2189b0b03c746ff3c462025e79ce46490ebb7f0af37f863862b905b2'),
+    'tools/local_check/reference_index.py': (None, 'b1685cedc9b725af7d9f524ea85412ece7482d4da0dc9d68cb817fda677f22b1'),
+    'tools/local_check/test_expected_rows.py': (None, '9e2ce22b0b4c40992177e74bfd65f0a37c1c4bbe85d9c6306b72714bf583979f'),
+    'tools/local_check/test_focus.py': (None, '6683b4fb0e66adc0089077d110038e1e3c4aca2551f7246d2cb85b9483426b87'),
+    'tools/local_check/test_focus_baseline.py': (None, '5034c11dedb9425f4e77730491f8ad1d04f3d9ef81765e04b14902e7cd34db95'),
+    'tools/local_check/test_link_index.py': (None, '053aa0868adb32730b7e41c130a4c49d526b9bf512e7245d03fc9b81747222b8'),
+    'tools/local_check/test_local_check.py': ('15a766173cf730c49dbba6c1b8fdd4dfa38e59dcf9a6e716a4b187bec326646b', 'a5be99f95a734c7fbe52b310c4a7d9fd27753c17f7364bffdef704588c923fd6'),
+    'tools/local_check/test_navigate_alias_search.py': (None, '4e3a67ac242eb85f227fa33e44f027b475d3e5ad9aff02f2e2c353617378251b'),
+    'tools/local_check/test_navigate_prepare.py': (None, '80222c3089d8b07d64f4e4681ac55a5345d0f6be795e4a769aaa88618c025ce8'),
+    'tools/local_check/test_navigate_refresh.py': (None, 'daf1b845cad5636a30a69e76774ace1874d3e01f25a956188ff50a3c952324f9'),
+    'tools/local_check/test_navigate_relations.py': (None, '3921f04b62f00e903cc60a94ef0f0e08fc65579e13da0fcc565fb30cd477c4d9'),
+    'tools/local_check/test_navigate_resident.py': (None, '818148e19b85026af0bed2138be4d3f8da5b603e1c43fe400fe067d71c31ea7e'),
+    'tools/local_check/test_navigate_workflow.py': (None, '62f80624d58f593f449c57e1b908e069b7b4a002649e893a1eed9e104ca9dbe1'),
+    'tools/local_check/test_navigator.py': (None, '72979cc8ae0707a91826e1d8a006e8692da05199afbec0dff1ead2e5ccf1a773'),
+    'tools/local_check/test_navigator_declarations.py': (None, '02219f7d0030081ebf480ed17a92df9e6b11272f50192d36e69e23594fd2675a'),
+    'tools/local_check/test_navigator_names.py': (None, '4567e9e99ccde8ab3fcaf57f4b80817872cd222253985d5d8b2af2b4b85c4eed'),
+    'tools/local_check/test_navigator_ux.py': (None, 'ef4236f37da856c444954b9b67e3379aeb30234bb0d76cb590ea33709e8ef530'),
+    'tools/local_check/test_reference_index.py': (None, '81edfb4ec7b5b02fb028d356b61d5d1d9c40fd1eddf67637e3b41ccaeda72339'),
+}
+GRAPH_CHANGES += (VERIFIED_THROUGHPUT_GRAPH,)
+GRAPH_PATHS |= set(VERIFIED_THROUGHPUT_GRAPH)
+
+# Local dependency planning and verification of the local toolchain only.
+# These scripts do not feed the protected compiler or comparison engine.
+LOCAL_PRECHECK_GRAPH = {
+    'tools/local_check/precheck.py': ('2e8cadce2189b0b03c746ff3c462025e79ce46490ebb7f0af37f863862b905b2', '876c83c7685c2627724f285ad8fea6be4db0466d13c5d240aee3bf069461698d'),
+    'tools/local_check/test_precheck_planning.py': (None, '88c8f54abf59366d5565693350ada2cc1608f9d3ab954410119d9982e3f3adb1'),
+    'tools/local_check/test_verify_speed.py': (None, '6d5c754b11574cdab82e2fda36844729948a7ba448544bb3fa560d2e2d4a7e82'),
+    'tools/local_check/verify_toolchain.py': ('1d5df8a0bc187530c6ddde8777fda217add25e06ea11879aad804b49f90c2d38', 'f411dc11ea798d3bb6ad85c0d0ad1523c3f7969aacc12fe8c8049b4b96498b16'),
+}
+GRAPH_CHANGES += (LOCAL_PRECHECK_GRAPH,
+                  {path: (new, old) for path, (old, new) in LOCAL_PRECHECK_GRAPH.items()})
+GRAPH_PATHS |= set(LOCAL_PRECHECK_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2
@@ -1313,19 +1419,28 @@ def graph_blob(root, revision, path):
     entry = git(root, "ls-tree", revision, "--", path)
     if not entry:
         return None
-    if not entry.startswith(b"100644 blob "):
+    mode = b"100755" if path in GRAPH_EXECUTABLES else b"100644"
+    if not entry.startswith(mode + b" blob "):
         raise ValueError("A graph control no longer has its approved file mode.")
     return sha256(git(root, "show", f"{revision}:{path}")).hexdigest()
 
 
 def graph_change(root, parent, main, paths=None):
+    # Migrations often share a file. Read that pair of immutable Git blobs
+    # once per comparison. Never reuse them for a different push or checkout.
+    pairs = {}
+
+    def fingerprints(path):
+        if path not in pairs:
+            pairs[path] = tuple(graph_blob(root, rev, path) for rev in (parent, main))
+        return pairs[path]
+
     best = None
     try:
         for transition in GRAPH_CHANGES:
             if paths is not None and set(transition) != paths:
                 continue
-            if all(tuple(graph_blob(root, rev, path) for rev in (parent, main)) == expected
-                   for path, expected in transition.items()):
+            if all(fingerprints(path) == expected for path, expected in transition.items()):
                 if best is None or len(transition) > len(best):
                     best = transition
     except (OSError, ValueError, CalledProcessError):
@@ -1346,9 +1461,11 @@ def tu_move_change(root, parent, main):
     return None
 
 
-def publication_path(root, parent, main, file):
-    if file in GRAPH_PATHS:
-        transition = graph_change(root, parent, main)
+def publication_path(root, parent, main, file, *, transition=None):
+    # An already allowed transport script can also be pinned for push classification.
+    if file in GRAPH_PATHS and file not in TRANSPORT:
+        if transition is None:
+            transition = graph_change(root, parent, main)
         return transition is not None and file in transition
     if file == STATE_FLOW:
         fingerprints = tuple(sha256(git(root, "show", f"{rev}:{file}")).hexdigest()
@@ -1367,7 +1484,18 @@ def _direct_transition(root, parent, main):
     parts = data.split(b"\0")
     if parts.pop() != b"" or len(parts) % 2:
         return None
-    move = tu_move_change(root, parent, main)
+    # A path whose pinned hashes differ must occur in this complete diff.
+    # This can only rule migrations out. A candidate still has to match every
+    # fingerprint, including unchanged inputs and any required absent files.
+    paths = set(parts[1::2])
+
+    def possible(migrations):
+        return any(all(path.encode("utf-8") in paths for path, pair in files.items()
+                       if pair[0] != pair[1]) for files in migrations)
+
+    transition = graph_change(root, parent, main) if possible(GRAPH_CHANGES) else None
+    move = (tu_move_change(root, parent, main)
+            if possible(item["files"] for item in TU_MOVE_MIGRATIONS) else None)
     move_files = move["files"] if move else {}
     move_new = move["new_tus"] if move else frozenset()
     changed = set(move.get("force_changed", ())) if move else set()
@@ -1376,12 +1504,15 @@ def _direct_transition(root, parent, main):
         info = meta.split()
         regular = (len(info) == 5 and info[0] in {b":100644", b":000000"}
                    and info[1] in {b"100644", b"000000"} and info[4] in {b"A", b"D", b"M"})
+        if (file in GRAPH_EXECUTABLES and transition and file in transition and len(info) == 5
+                and info[:2] == [b":100755", b"100755"] and info[4] == b"M"):
+            continue
         if regular and file in move_new:
             changed.add(file.casefold())
             continue
         if regular and file in move_files:
             continue
-        if regular and publication_path(root, parent, main, file):
+        if regular and publication_path(root, parent, main, file, transition=transition or {}):
             continue
         # New/deleted paths, configuration, ledgers, and name or mode changes
         # may alter symbolic lookup or introduce an earlier include candidate.
@@ -1391,7 +1522,6 @@ def _direct_transition(root, parent, main):
         changed.add(file.casefold())
     old_only = move["old_tus"] if move else frozenset()
     new_only = move["new_tus"] if move else frozenset()
-    transition = graph_change(root, parent, main)
     bundle_pair = transition.get(BUNDLE) if transition else None
     return changed, old_only, new_only, bundle_pair
 

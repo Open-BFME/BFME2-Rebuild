@@ -28,6 +28,7 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~SiegeAIUpdate();
+	virtual Bool isAllowedToRespondToAiCommands(const AICommandParms *parms) const;
 
 protected:
 	virtual const char *GetSnapshotName() const;

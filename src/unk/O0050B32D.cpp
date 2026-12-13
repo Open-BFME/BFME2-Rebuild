@@ -5,8 +5,44 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/OpenGateNugget.h"
+#include "GameLogic/Module/GateOpenAndCloseBehavior.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+#include "Common/NameKeyGenerator.h"
+
 // FUNCTION: BFME2 0x0050B288 size=165 name=?rva0050B288@OpenGateNugget@@QAEXPAXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
+void OpenGateNugget::openGate(const ProjectileNuggetFireInfo *, Object *victim)
+{
+	static NameKeyType gateKey = TheNameKeyGenerator->nameToKey("GateOpenAndCloseBehavior");
+	UpdateModule *module = victim->findUpdateModule(gateKey);
+	GateOpenAndCloseBehavior *gate = static_cast<GateOpenAndCloseBehavior *>(module);
+	if (gate == NULL)
+	{
+		module = victim->findUpdateModule(TheNameKeyGenerator->nameToKey("GateProxyBehavior"));
+		gate = static_cast<GateOpenAndCloseBehavior *>(module);
+	}
+	if (gate != NULL && gate->slot10() && !gate->slot6())
+		gate->open();
+}
 // FUNCTION: BFME2 0x0050B32D size=71 name=?rva0050B32D@Made002CCAA1@@UAEXPAXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void OpenGateNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (canAffectObject(info, victim))
+		openGate(info, victim);
+	if (m_radius > 0.0f)
+		doEffectPosition(info, victim->getPosition());
+}
 
 // FUNCTION: BFME2 0x0050B391 size=149 name=?rva0050B391@Made002CCAA1@@UAEXPAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+void OpenGateNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	Real radius = m_radius > 1.0f ? m_radius : 1.0f;
+	ObjectIterator iter = ThePartitionManager->rva006255D0(pos, radius, 3, 0);
+	for (Object *victim = iter.next(); victim != NULL; victim = iter.next())
+	{
+		if (canAffectObject(info, victim))
+			openGate(info, victim);
+	}
+}
 

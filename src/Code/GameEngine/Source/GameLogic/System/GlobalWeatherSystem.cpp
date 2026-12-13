@@ -3,9 +3,22 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include <string.h>
+#include "Common/AudioEventRTS.h"
+#include "Common/BitFlagsIO.h"
+#include "Common/GameAudio.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
+#include "Common/Xfer.h"
+#include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/GameLogic.h"
 #include "GameLogic/GlobalWeatherSystem.h"
+#include "GameLogic/Object.h"
+
+void XferGlobalWeatherType(Xfer *xfer, int *value);
+void XferGlobalWeatherAffectsType(Xfer *xfer, int *value);
+void XferAttributeModifierCategoryType(Xfer *xfer, int *value);
+
+extern FireLogicSystem *TheFireLogicSystem;
 
 GlobalWeatherSystem *TheGlobalWeatherSystem;
 
@@ -42,23 +55,132 @@ void GlobalWeatherSystem::parseWeatherData(INI *ini)
 }
 
 // FUNCTION: BFME2 0x003184B8 size=119 name=?rva003184B8@GlobalWeatherSystem@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::updateWeatherSound()
+{
+	TheAudio->removeAudioEvent(m_weatherSoundHandle);
+	m_weatherSoundHandle = 1;
+
+	const WeatherData *data = &m_weather[m_currentWeather];
+	if (data->m_weatherSound.referent != NULL)
+	{
+		AudioEventRTS event(data->m_weatherSound, 0);
+		m_weatherSoundHandle = TheAudio->addAudioEvent(&event);
+	}
+}
 
 // FUNCTION: BFME2 0x0031852F size=42 name=?rva0031852F@Rva0031852F@@QAEPAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+template const char *BitFlags<15>::getBitNameIfSet(UnsignedInt bit) const;
 
 // FUNCTION: BFME2 0x00318588 size=133 name=??0GlobalWeatherSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+GlobalWeatherSystem::GlobalWeatherSystem() :
+	m_currentWeather(0),
+	m_weatherSoundHandle(1),
+	m_affectsType(0),
+	m_weatherFramesLeft(0),
+	m_effectFramesLeft(0)
+{
+}
 
 // FUNCTION: BFME2 0x0031860D size=6 name=?name@Rva0031860DNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+const char *GlobalWeatherSystem::GetSnapshotName() const
+{
+	return "GlobalWeatherSystem";
+}
 
 // FUNCTION: BFME2 0x00318637 size=110 name=??1GlobalWeatherSystem@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+GlobalWeatherSystem::~GlobalWeatherSystem()
+{
+}
 
 // FUNCTION: BFME2 0x003186A5 size=73 name=?reset@GlobalWeatherSystem@@UAEXXZ evidence=X:proven (vtable+position) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::reset()
+{
+	m_currentWeather = 0;
+	m_weatherFramesLeft = 0;
+	m_effectFramesLeft = 0;
+	TheAudio->removeAudioEvent(m_weatherSoundHandle);
+	m_weatherSoundHandle = 1;
+	m_affectsType = 0;
+	m_effectName.set("");
+	m_effectCategories.clear();
+	m_unk0x24 = 0;
+}
 
 // FUNCTION: BFME2 0x003186EE size=43 name=?rva003186EE@GlobalWeatherSystem@@QAEXHHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::setWeather(Int weather, Int fireSetting, UnsignedInt duration)
+{
+	if (m_currentWeather == weather)
+		return;
+
+	m_currentWeather = weather;
+	m_weatherFramesLeft = duration;
+	TheFireLogicSystem->setWeatherFireSetting(fireSetting);
+	updateWeatherSound();
+}
 
 // FUNCTION: BFME2 0x00318719 size=79 name=?rva00318719@GlobalWeatherSystem@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::clearWeatherEffects()
+{
+	for (Object *obj = TheGameLogic->getFirstObject(); obj != NULL; obj = obj->getNextObject())
+		applyWeatherEffects(obj, true);
+
+	m_affectsType = 0;
+	m_effectName.set("");
+	m_effectCategories.clear();
+	m_unk0x24 = 0;
+	m_effectFramesLeft = 0;
+}
 
 // FUNCTION: BFME2 0x00318768 size=56 name=?rva00318768@GlobalWeatherSystem@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::update()
+{
+	if (m_effectFramesLeft-- != 0 && m_effectFramesLeft == 0)
+		clearWeatherEffects();
+
+	if (m_weatherFramesLeft-- != 0 && m_weatherFramesLeft == 0)
+		setWeather(0, 0, 0);
+}
+
+void GlobalWeatherSystem::loadPostProcess()
+{
+	updateWeatherSound();
+}
 
 // FUNCTION: BFME2 0x003187A8 size=95 name=?rva003187A8@Rva003187A8Owner@@QAEXPAVRva003187A8Xfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+template void BitFlags<15>::xfer(Xfer *xfer);
 
 // FUNCTION: BFME2 0x003189AD size=218 name=?rva003189AD@GlobalWeatherSystem@@QAEXPAVXfer@@@Z evidence=S:strong (vtable-slot|wb-file) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 4);
+	*xfer == version;
+
+	XferGlobalWeatherType(xfer, &m_currentWeather);
+	TheAudio->xferAudioHandle(xfer, &m_weatherSoundHandle);
+	XferGlobalWeatherAffectsType(xfer, &m_affectsType);
+	m_effectFilter.DoXfer(xfer);
+	*xfer == m_effectName;
+
+	Int category = 0;
+	XferAttributeModifierCategoryType(xfer, &category);
+
+	if (version.m_minimum >= 2)
+		*xfer == m_unk0x24;
+
+	if (version.m_minimum >= 3)
+	{
+		*xfer == m_weatherFramesLeft;
+		*xfer == m_effectFramesLeft;
+	}
+
+	if (version.m_minimum >= 4)
+	{
+		m_effectCategories.xfer(xfer);
+	}
+	else
+	{
+		m_effectCategories.clear();
+		if (category != 0)
+			m_effectCategories.set(category);
+	}
+}

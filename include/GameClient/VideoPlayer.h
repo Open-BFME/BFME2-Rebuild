@@ -61,7 +61,10 @@ public:
     virtual void notifyVideoPlayerOfNewProvider(bool);
     virtual SubtitleManager *getSubTitleMgrForVideo(const AsciiString &);
     virtual void preserveStreamsOnNextReset();
+    void rva00689580(AsciiString &path); // init: the movie folder named by m_movieName
 protected:
+    void remove(VideoStreamInterface *stream);
+    static VideoStreamInterface * __stdcall addStream(VideoStreamInterface *stream);
     AsciiString (__cdecl *m_movieName)(); //C, invoked689596
     int m_provider; //10
     VideoPlayerSubtitleFactory m_createSubtitleEntry; //14, call689A34

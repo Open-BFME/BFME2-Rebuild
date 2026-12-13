@@ -42,6 +42,7 @@ private:
 		bool isActive;
 		char *pattern;
 		int count;					// +0xC remaining uses; the entry is removed when it reaches 0 (StartRange 0x006C5940)
+		__int64 spike;				// +0x10 set by the add command's 'spike' option
 	};
 
 	static void RemovePatternEntry(PatternListEntry *entry);	// 0x006C5310 (held at 98 percent)

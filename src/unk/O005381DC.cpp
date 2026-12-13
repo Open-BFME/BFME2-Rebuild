@@ -4,27 +4,90 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/QuadStrip2D.h"
+#include "Common/DataChunk.h"
 // FUNCTION: BFME2 0x005381DC size=63 name=?rva005381DC@@YAXAAURva005381DCBox@@ABURva005381DCPt@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0053821B size=9 name=?get@Rva0053821BSarAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int Rva0053821BSarAvgField::get() const
+{
+	return m_endOfStorage - m_start;
+}
 
 // FUNCTION: BFME2 0x00538224 size=65 name=?Rva00538224@@YAXPAURva00538224Rect@@PBURva00538224Offset@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00538224(Rva00538224Rect *rect, const Rva00538224Offset *offset)
+{
+	rect->lo.translate(*offset);
+	rect->hi.translate(*offset);
+}
 
 // FUNCTION: BFME2 0x00538265 size=65 name=?Rva00538265@@YAXPAURva00538224Rect@@M@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00538265(Rva00538224Rect *rect, Real scale)
+{
+	rect->lo.scale(scale);
+	rect->hi.scale(scale);
+}
 
 // FUNCTION: BFME2 0x005382A6 size=16 name=?rva005382A6@Rva005382A6@@QAEPAXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005382B6 size=28 name=?rva005382B6@Rva005382A6@@QAEXHABUBfmePod16@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005382A6::rva005382B6(Int index, const BfmePod16 &quad)
+{
+	m_quads[index] = quad;
+	m_boundsDirty = true;
+}
 
 // FUNCTION: BFME2 0x005382D2 size=34 name=?rva005382D2@Rva005382A6@@QAEXHHPAUBfmeE8@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005382F4 size=143 name=?rva005382F4@QuadStrip2D@@QAEXABUBfmeE8@@@Z evidence=?:placeholder tier=B hypothesis:K
+void QuadStrip2D::rva005382F4(const BfmeE8 &offset)
+{
+	for (_STL::vector<BfmePod16>::iterator it = m_quads.begin(), end = m_quads.end(); it != end; ++it)
+	{
+		it->lo.translate(offset);
+		it->hi.translate(offset);
+	}
+	if (!m_boundsDirty)
+	{
+		m_bounds.lo.translate(offset);
+		m_bounds.hi.translate(offset);
+	}
+}
 
 // FUNCTION: BFME2 0x00538383 size=153 name=?rva00538383@QuadStrip2D@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
+void QuadStrip2D::rva00538383(Real scale)
+{
+	_STL::vector<BfmePod16>::iterator end = m_quads.end();
+	for (_STL::vector<BfmePod16>::iterator it = m_quads.begin(); it != end; ++it)
+	{
+		it->lo.x *= scale;
+		it->lo.y *= scale;
+		it->hi.x *= scale;
+		it->hi.y *= scale;
+	}
+	if (!m_boundsDirty)
+	{
+		m_bounds.lo.scale(scale);
+		m_bounds.hi.scale(scale);
+		m_radius *= scale;
+	}
+}
 
 // FUNCTION: BFME2 0x0053841C size=239 name=?rva0053841C@QuadStrip2D@@QAEXABVMatrix3D@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0053850B size=100 name=?rva0053850B@Rva0053850B@@QAEXPAVDataChunkOutput@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0053850B::rva0053850B(DataChunkOutput *output)
+{
+	output->writeInt(m_quads.size());
+	_STL::vector<BfmePod16>::iterator end = m_quads.end();
+	for (_STL::vector<BfmePod16>::iterator it = m_quads.begin(); it != end; ++it)
+	{
+		output->writeReal(it->lo.x);
+		output->writeReal(it->lo.y);
+		output->writeReal(it->hi.x);
+		output->writeReal(it->hi.y);
+	}
+}
 
 // FUNCTION: BFME2 0x0053856F size=132 name=?rva0053856F@Rva0053863ESub@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

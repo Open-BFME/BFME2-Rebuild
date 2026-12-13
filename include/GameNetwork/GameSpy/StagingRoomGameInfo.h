@@ -42,6 +42,8 @@ public:
 	void setAuthKey(AsciiString key);						// 0x004CFB8B
 	void setLastString(AsciiString token);					// 0x004CFBC2
 
+	Int getProfileID() const { return m_profileID; }		// Zero Hour's inline getter (AddFriendConfirmationHandler loads it into a register)
+
 	Int m_profileID;										// +0x1AC (Zero Hour's order; not read here)
 	AsciiString m_loginName;								// +0x1B0
 	AsciiString m_clan;										// +0x1B4
@@ -80,9 +82,12 @@ public:
 	void setLocalName(AsciiString name);					// 0x00382234 (stores the string at +0xFE8, the one the constructor sets to the empty string; the map holds it as rva00382234 on a placeholder class)
 	void assign(UnicodeString name);						// 0x003821E2 (the map's name; stores the game name at +4 of the GameInfo)
 	void rva0059F2EB(AsciiString value);					// 0x0059F2EB: stores the string at +0xFFC (the map holds it on a placeholder class)
+	AsciiString getRoomName() const;						// The room name at +0xFDC
 	AsciiString rva0059F322() const;						// 0x0059F322: the string at +0xFFC (the map holds it as get@Rva0059F322AsciiField)
 	GameSpyGameSlot *getGameSpySlot(Int slotNum);			// 0x004FDA3D: a five-byte `jmp` to GameInfo::getSlot
 	virtual void reset();									// slot 10, 0x004FDC73: a five-byte `jmp` to GameInfo::reset
+	void launchWOTRMPGame();								// 0x004FE126
+	void launchGame();										// 0x004FED35
 	virtual void startGame(Int gameID);						// slot 11, 0x004FF09F (overrides GameInfo::startGame)
 	virtual void rva004FDA42();
 

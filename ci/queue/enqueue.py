@@ -361,9 +361,16 @@ def header_approved(pr, approvers):
     return False
 
 
+def changes_requested(pr):
+    reviews = ((pr.get("latestOpinionatedReviews") or {}).get("nodes") or [])
+    return any(isinstance(rev, dict) and rev.get("state") == "CHANGES_REQUESTED" for rev in reviews)
+
+
 def base_eligible(pr, refused_prefixes):
     number = pr.get("number")
     if pr.get("isDraft") or pr.get("isInMergeQueue") or pr.get("mergeable") == "CONFLICTING":
+        return None
+    if changes_requested(pr):
         return None
     if number in CANARY_PRS:
         return None

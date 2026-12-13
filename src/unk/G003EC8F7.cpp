@@ -2,3 +2,18 @@
 // object=G003EC8F7 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x003EC8F7 size=43 name=?ComputeCRC@@YAIPBEII@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+unsigned int ComputeCRC(const unsigned char *data, unsigned int length, unsigned int crc)
+{
+	if (data == 0)
+	{
+		return crc;
+	}
+	while (length-- > 0)
+	{
+		int hibit = (crc & 0x80000000) ? 1 : 0;
+		crc <<= 1;
+		crc += *data++;
+		crc += hibit;
+	}
+	return crc;
+}

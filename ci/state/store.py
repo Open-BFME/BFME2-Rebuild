@@ -20,6 +20,10 @@ IDENTITY = {"GIT_AUTHOR_NAME": "github-actions[bot]",
 SUBJECT = "State for main "
 
 
+class TipMoved(Refused):
+    """The advertised tip changed before the requested branch was fetched."""
+
+
 class Git:
     def __init__(self, path, remote, token=None):
         self.path = Path(path)
@@ -48,20 +52,21 @@ class Git:
         return self.run(*args, **kw).stdout.decode().strip()
 
 
-def remote_tip(git):
-    done = git.run("ls-remote", "--", git.remote, BRANCH, check=False)
+def remote_tip(git, ref=BRANCH):
+    done = git.run("ls-remote", "--", git.remote, ref, check=False)
     if done.returncode:
-        raise Refused(f"read {BRANCH}: expected ls-remote exit 0, found {done.returncode}")
+        raise Refused(f"read {ref}: expected ls-remote exit 0, found {done.returncode}")
     line = done.stdout.decode().strip()
     return line.split("\t")[0] if line else ""
 
 
-def fetch(git, tip):
+def fetch(git, tip, ref=BRANCH):
     if tip:
-        git.run("fetch", "-q", "--no-tags", "--", git.remote, f"+{BRANCH}:{BRANCH}")
-        found = git.value("rev-parse", BRANCH)
+        # These stores are temporary. Detached auto-maintenance can race their removal.
+        git.run("fetch", "-q", "--no-tags", "--no-auto-maintenance", "--", git.remote, f"+{ref}:{ref}")
+        found = git.value("rev-parse", ref)
         if found != tip:
-            raise Refused(f"fetch {BRANCH}: expected {tip}, found {found}")
+            raise TipMoved(f"fetch {ref}: expected {tip}, found {found}")
 
 
 def reader(git, commit):

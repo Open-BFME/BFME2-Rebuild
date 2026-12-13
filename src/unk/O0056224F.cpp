@@ -5,9 +5,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/FXParticleSystem/ModuleInfos.h"
+#include "Common/Xfer.h"
+
+Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
+void XferRotationType(Xfer *xfer, int *value);
+
 // FUNCTION: BFME2 0x00561F20 size=121 name=?update@T4Host00600400@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x00561F99 size=489 name=??0RenderObjectUpdateModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x00562182 size=177 name=?DoXfer@RenderObjectUpdateModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
+void FXParticleSystem::RenderObjectUpdateModuleInfo::DoXfer(Xfer &xfer)
+{
+	if (xfer.IsLightCRC())
+		return;
+	xfer.Version1();
+	xferRandomVariable(xfer, m_startSizeX);
+	xferRandomVariable(xfer, m_startSizeY);
+	xferRandomVariable(xfer, m_startSizeZ);
+	xferRandomVariable(xfer, m_sizeRateX);
+	xferRandomVariable(xfer, m_sizeRateY);
+	xferRandomVariable(xfer, m_sizeRateZ);
+	xferRandomVariable(xfer, m_sizeDampingX);
+	xferRandomVariable(xfer, m_sizeDampingY);
+	xferRandomVariable(xfer, m_sizeDampingZ);
+	xferRandomVariable(xfer, m_angleZ);
+	xferRandomVariable(xfer, m_angularRateZ);
+	xferRandomVariable(xfer, m_angularDamping);
+	XferRotationType(&xfer, &m_rotation);
+}
 // FUNCTION: BFME2 0x00562233 size=28 name=?rva00562233@RenderObjectUpdateModule@@UAEXPAVXfer@@@Z evidence=S:strong (vtable-slot) tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x005622A6 size=164 name=?rva005622A6@Rva005622A6@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K
 

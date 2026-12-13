@@ -28,7 +28,7 @@ public:
 	// reads the base table and this class's table together.
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
-	UnsignedByte m_unk0x128[0x4];					// 0x128
+	Real m_unk0x128;					// 0x128
 };
 // SIZE 0x12C
 typedef char StealMoneyNugget_size[(sizeof(StealMoneyNugget) == 0x12C) ? 1 : -1];

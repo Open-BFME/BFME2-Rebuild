@@ -5,9 +5,71 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/GameAudio.h"
+#include "Common/INI.h"
+#include "GameClient/GameWindowTransitionStyles.h"
+#include "GameClient/GameWindowTransitionsHandler.h"
+#include <stddef.h>
+
+const FieldParse FreezePostLoadSoundsTransition::m_fieldParseTable[] =
+{
+	{ "StartFrame", INI::parseInt, NULL, offsetof(FreezePostLoadSoundsTransition, m_startFrame) },
+	{ "EndFrame", INI::parseInt, NULL, offsetof(FreezePostLoadSoundsTransition, m_endFrame) },
+	{ "FadeInUnfrozenSounds", INI::parseBool, NULL, offsetof(FreezePostLoadSoundsTransition, m_fadeInUnfrozenSounds) },
+	{ NULL, NULL, NULL, 0 }
+};
+
 // FUNCTION: BFME2 0x0035D35D size=87 name=?parseFreezePostLoadSoundsTransition@@YAXPAVINI@@PAUGen_00489270@@@Z evidence=N:ledger tier=A
+void parseFreezePostLoadSoundsTransition(INI *ini, TransitionWindow *window)
+{
+	FreezePostLoadSoundsTransition *transition = new FreezePostLoadSoundsTransition;
+	ini->initFromINI(transition, FreezePostLoadSoundsTransition::m_fieldParseTable);
+	transition->useEndFrameAsFrameLength();
+	window->setTransition(transition);
+}
 
 // FUNCTION: BFME2 0x0035D3B4 size=19 name=?init@Rva0035D352@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void FreezePostLoadSoundsTransition::init(GameWindow *win)
+{
+	m_isForward = true;
+	m_isFinished = false;
+	update(m_startFrame);
+}
 
 // FUNCTION: BFME2 0x0035D3C7 size=119 name=?update@Rva0035D352@@UAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void FreezePostLoadSoundsTransition::update(int frame)
+{
+	if (frame < m_startFrame || frame > m_endFrame)
+		return;
+
+	if ((m_isForward && (frame == m_endFrame || m_startFrame == m_endFrame))
+		|| (!m_isForward && (frame == m_startFrame || m_startFrame == m_endFrame)))
+	{
+		if (m_hasFrozenSounds)
+		{
+			if (m_fadeInUnfrozenSounds)
+				TheAudio->endDeferredAudioStarts(0);
+			else
+				TheAudio->endDeferredAudioStarts(1);
+			m_hasFrozenSounds = false;
+		}
+		m_isFinished = true;
+	}
+	else if (!m_hasFrozenSounds)
+	{
+		TheAudio->beginDeferredAudioStarts();
+		m_hasFrozenSounds = true;
+	}
+}
+
+void FreezePostLoadSoundsTransition::reverse()
+{
+	m_isFinished = false;
+	m_isForward = false;
+}
+
+void FreezePostLoadSoundsTransition::skip()
+{
+	update(m_endFrame);
+}
 

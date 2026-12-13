@@ -20,6 +20,8 @@ public:
 	virtual GhostObject *addGhostObject(Object *object) = 0;
 	virtual GhostObject *getFirstGhostObject() const = 0;
 
+	Int getLocalPlayerIndex() const { return m_localPlayer; }
+
 protected:
 	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName() const;
@@ -29,5 +31,7 @@ protected:
 	Bool m_lockGhostObjects;
 	Bool m_saveLockGhostObjects;
 };
+
+extern GhostObjectManager *TheGhostObjectManager;
 
 typedef char GhostObjectManagerSize[(sizeof(GhostObjectManager) == 0xC) ? 1 : -1];

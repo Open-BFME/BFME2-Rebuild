@@ -23,7 +23,8 @@
       "object": "O00523D5A",
       "accepted_names": [
         "?allocate@?$allocator@UBfmeE8@@@_STL@@QBEPAUBfmeE8@@IPBX@Z",
-        "?allocate@?$allocator@URva0048D48FRecord@@@_STL@@QAEPAURva0048D48FRecord@@IPBX@Z"
+        "?allocate@?$allocator@URva0048D48FRecord@@@_STL@@QAEPAURva0048D48FRecord@@IPBX@Z",
+        "?allocate@?$allocator@UBfmeE8@@@_STL@@QAEPAUBfmeE8@@IPBX@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

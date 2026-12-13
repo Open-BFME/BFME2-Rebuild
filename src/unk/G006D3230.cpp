@@ -13,6 +13,11 @@ bool EAStringC::operator==(const char *other) const
 }
 
 // FUNCTION: BFME2 0x006D3290 size=87 name=?nameDiffers@EAStringC@@QAE_NPBD@Z evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
+bool EAStringC::nameDiffers(const char *text)
+{
+    return !(*this == text);
+}
+
 // FUNCTION: BFME2 0x006D32F0 size=87 name=??MEAStringC@@QBE_NPBD@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 bool EAStringC::operator<(const char *other) const
 {

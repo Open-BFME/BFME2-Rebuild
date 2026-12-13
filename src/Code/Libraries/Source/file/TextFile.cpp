@@ -21,6 +21,12 @@
 // FUNCTION: BFME2 0x00601797 size=50 name=?Rva00601797Copy@@YAPAVCoord3D@@PBV1@0PAV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006017C9 size=17 name=?getCharacterClass@@YAHH@Z evidence=N:ledger tier=B hypothesis:K
+extern int TextFileCharacterClasses[256];
+
+int getCharacterClass(int ch)
+{
+	return TextFileCharacterClasses[ch & 0xFF];
+}
 
 // FUNCTION: BFME2 0x006017DA size=149 name=?Rva006017DAParse@@YAPADPBDPADH@Z evidence=?:placeholder tier=B hypothesis:K
 

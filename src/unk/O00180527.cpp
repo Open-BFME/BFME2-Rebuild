@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/Rva001805E0.h"
+#include "WW3D2/ParticleEmitterClass.h"
+
 // FUNCTION: BFME2 0x00180581 size=6 name=?Rva00180581Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 // No retail code or data refers to this function. It returns four characters (below), probably a W3D asset type name; its owner is not known, so it keeps its
 // ledger name.
@@ -14,10 +17,22 @@ int Rva00180581Get()
 }
 
 // FUNCTION: BFME2 0x00180587 size=39 name=?rva00180587@Rva001805E0@@UAEPAVParticleEmitterClass@@XZ evidence=?:placeholder tier=B hypothesis:K
+ParticleEmitterClass *Rva001805E0::rva00180587(void)
+{
+	if (!IsLoaded())
+		LoadNow();
+	if (m_definition == NULL)
+		return NULL;
+	return ParticleEmitterClass::Create_From_Definition(*m_definition);
+}
 
 // FUNCTION: BFME2 0x001805AE size=50 name=?rva001805AE@BfmeResetTextureRef@@QAEAAU1@ABUBfmeResetAnyRef@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0018067A size=94 name=?Rva0018067A_MakeOwner@@YA?AUBfmeResetTextureRef@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001806D8 size=92 name=?Rva001806D8Create@@YAXPBDHH@Z evidence=?:placeholder tier=B hypothesis:K
-
+void Rva001806D8Create(const char *name, int arg1, int arg2)
+{
+	if (name != NULL && !Render_Obj_Exists(name))
+		Add_Prototype(new Rva001805E0(name, arg1, arg2));
+}

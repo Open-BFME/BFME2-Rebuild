@@ -1,3 +1,4 @@
+// cl: /O2 /G6 /EHsc- /GS
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O0066EA40 name-evidence=F
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -15,3 +16,10 @@
 // FUNCTION: BFME2 0x0066ECE0 size=21 name=?clear@Rva00802BB0Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x0066ED00 size=25 name=?at@T2OwnerC@@QAEPAUT2ElemC@@H@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x0066ED20 size=38 name=?find@T2OwnerC@@QAEPAUT2ElemC@@H@Z evidence=N:ledger tier=B hypothesis:mm1-file-string-path
+
+#include "Apt/AptScriptFunctionByteCodeBlock.h"
+
+const char *AptScriptFunctionByteCodeBlock::GetName() const
+{
+    return mpName;
+}

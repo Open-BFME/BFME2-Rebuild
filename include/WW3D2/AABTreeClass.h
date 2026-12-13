@@ -62,15 +62,15 @@ private:
 		unsigned long FrontOrPoly0;
 		unsigned long BackOrPolyCount;
 
-		bool Is_Leaf(void) { return (FrontOrPoly0 & AABTREE_LEAF_FLAG) != 0; }
+		bool Is_Leaf(void);
 		int Get_Back_Child(void) { return BackOrPolyCount; }
 		int Get_Front_Child(void) { return FrontOrPoly0; }
-		int Get_Poly0(void) { return FrontOrPoly0 & ~AABTREE_LEAF_FLAG; }
+		int Get_Poly0(void);
 		int Get_Poly_Count(void) { return BackOrPolyCount; }
 
 		void Set_Front_Child(unsigned long index) { FrontOrPoly0 = index; }
 		void Set_Back_Child(unsigned long index) { BackOrPolyCount = index; }
-		void Set_Poly0(unsigned long index) { FrontOrPoly0 = (index | AABTREE_LEAF_FLAG); }
+		void Set_Poly0(unsigned long index);
 		void Set_Poly_Count(unsigned long count) { BackOrPolyCount = count; }
 	};
 

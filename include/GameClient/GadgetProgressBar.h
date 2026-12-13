@@ -15,6 +15,9 @@ class UnicodeString;
 class GameFont;
 class Image;
 
+// The progress bar keeps its percentage itself as the window's user data.
+inline int getProgressBarPercent(GameWindow *window) { return (int)window->winGetUserData(); }
+
 WindowMsgHandledType GadgetProgressBarSystem(GameWindow *, unsigned int, unsigned int, unsigned int);	// 0x003215CF
 void GadgetProgressBarSetProgress(GameWindow *, int);	// 0x003215FB
 

@@ -4,7 +4,19 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameLogic/PathfindLayer.h"
+
 // FUNCTION: BFME2 0x00366E2E size=1339 name=?ClassifyBridgeCells@PathfindLayer@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0036736E size=39 name=?rva0036736E@Rva0036666B@@QAE_N_N@Z evidence=?:placeholder tier=A
-
+Bool PathfindLayer::setDestroyed(Bool destroyed)
+{
+	if (destroyed == m_unk0x30)
+		return false;
+	m_unk0x30 = destroyed;
+	if (m_unk0x34)
+		ClassifyBridgeCells();
+	else
+		ClassifyWallCells();
+	return true;
+}

@@ -10,6 +10,14 @@
 // FUNCTION: BFME2 0x0009FDFB size=6 name=?Rva0009FDFBGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0009FE01 size=72 name=?Rva0009FE01Get@@YAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+#include "Common/Color.h"
+
+int Rva0009FE01Get(int color)
+{
+    unsigned char red, green, blue, alpha;
+    GameGetColorComponents(color, &red, &green, &blue, &alpha);
+    return GameMakeColor(255 - red, 255 - green, 255 - blue, alpha);
+}
 
 // FUNCTION: BFME2 0x0009FE49 size=1398 name=?drawTextEntryText@@YAXPAVGameWindow@@HHHHHH@Z evidence=N:ledger tier=B hypothesis:name:invented
 

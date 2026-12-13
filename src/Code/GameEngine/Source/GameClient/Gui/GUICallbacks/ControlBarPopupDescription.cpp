@@ -5,11 +5,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/OldSchoolHelpBoxContentSource.h"
+#include "GameClient/GameWindow.h"
+
 // FUNCTION: BFME2 0x00405976 size=54 name=?bfmeSameGX@@YAHPAVBfmeThingGX@@0@Z evidence=N:ledger tier=B hypothesis:K
+int bfmeSameGX(BfmeThingGX *left, BfmeThingGX *right)
+{
+	if (left->typeId() == right->typeId())
+	{
+		if (left->bfmeEquals(right))
+			return 1;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004059BE size=17 name=?get@OldSchoolHelpBoxContentSource@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+int OldSchoolHelpBoxContentSource::get()
+{
+	if (m_window)
+		return m_window->m_instData.m_tooltipDelay;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004059CF size=30 name=?bfmeEquals@OldSchoolHelpBoxContentSource@@UBEHPBVBfmeThingGX@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool OldSchoolHelpBoxContentSource::bfmeEquals(const BfmeThingGX *other) const
+{
+	const OldSchoolHelpBoxContentSource *source = static_cast<const OldSchoolHelpBoxContentSource *>(other);
+	return m_window == source->m_window && m_data == source->m_data;
+}
 
 // FUNCTION: BFME2 0x004059F6 size=38 name=?rva004059F6@Rva00405A45@@UAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

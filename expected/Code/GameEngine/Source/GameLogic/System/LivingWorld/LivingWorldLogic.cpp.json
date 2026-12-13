@@ -99,7 +99,8 @@
       "object": "O002B2275",
       "accepted_names": [
         "?setMaxDuration@ProcessAnimateWindowSlideFromBottomTimed@@UAEXI@Z",
-        "?setSacrificeTargetID@BloodthirstyUpdate@@UAEXW4ObjectID@@@Z"
+        "?setSacrificeTargetID@BloodthirstyUpdate@@UAEXW4ObjectID@@@Z",
+        "?setReadyFrame@SpecialPowerUpdateModule@@UAEXI@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"

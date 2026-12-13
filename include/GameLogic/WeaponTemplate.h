@@ -21,6 +21,7 @@
 #include <vector>
 #include <list>
 #include "Common/AsciiString.h"
+#include "Common/OpaqueRefElement4.h"
 #include "Common/Coord2D.h"
 #include "GameLogic/ObjectFilter.h"
 
@@ -118,6 +119,7 @@ public:
 
 	Bool isCapableOfFollowingWaypoints() const { return m_capableOfFollowingWaypoints; }
 	Bool isShowsAmmoPips() const { return m_showsAmmoPips; }
+	Real getAttackRange() const;	// out of line fold of the +0x14 getter; PorcupineFormationBodyModule calls it
 	Real getContinueAttackRange() const { return m_continueAttackRange; }	// +0x148, read inline
 	Bool isContactWeapon() const;	// 0x0047A699 (out of line; the fold of the `xor al,al; ret` getters): AIUpdateInterface::privateAttackPosition 0x0026DB1A calls it on the current weapon's template
 
@@ -162,7 +164,7 @@ public:
 	const FXList *m_fireFXs[LEVEL_COUNT];								// 0x0A4 FireFX
 	const FXList *m_fireFlankFX;										// 0x0B4 FireFlankFX
 	const FXList *m_preAttackFXs[LEVEL_COUNT];							// 0x0B8 PreAttackFX
-	UnsignedByte m_fireSound[4];										// 0x0C8 FireSound (parseAudioEventRTS)
+	OpaqueRefElement4 m_fireSound;										// 0x0C8 FireSound (parseAudioEventRTS)
 	UnsignedInt m_fireSoundLoopTime;									// 0x0CC FireSoundLoopTime
 	UnsignedByte m_overrideVoiceAttackSound[8];							// 0x0D0 OverrideVoiceAttackSound
 	UnsignedByte m_overrideVoiceEnterStateAttackSound[8];				// 0x0D8 OverrideVoiceEnterStateAttackSound

@@ -164,6 +164,19 @@ public:
 	unsigned char mnFillNew;							// +0x50A 0xCD
 	unsigned char mnFillGuard;							// +0x50B 0xAB
 	unsigned char mnFillUnusedCore;						// +0x50C 0xFE
+
+protected:
+	static unsigned int GetMMapChunkSizeFromDataSize(unsigned int dataSize);
+	static unsigned int GetPrevChunkIsInUse(const Chunk *chunk);
+	static unsigned int GetChunkIsMMapped(const Chunk *chunk);
+	static unsigned int GetChunkIsInternal(const Chunk *chunk);
+	static void SetChunkIsInternal(Chunk *chunk);
+	static unsigned int GetChunkIsFastBin(const Chunk *chunk);
+	static unsigned int GetChunkSize(const Chunk *chunk);
+	static void LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev);
+	static void UnlinkChunk(const Chunk *chunk);
+	static bool SizeIsWithinSmallBinRange(unsigned int size);
+	static int GetBinBitmapWordFromBinIndex(int binIndex);
 };
 // SIZE 0x510 (MemoryPool::_Init allocates this much for each allocator)
 typedef char GeneralAllocatorSize[(sizeof(GeneralAllocator) == 0x510) ? 1 : -1];
@@ -242,10 +255,9 @@ extern unsigned long g_heapTlsIndex;		// RVA 0x009B35A4, -1 until _Init
 }
 
 // The function pointers InitFunctionPointers fills (one per export). Names are
-// the data ledger's; the allocate and free pointers carry C linkage in retail
-// (___gameMemAllocatePtr, ___gameMemFreePtr).
-extern "C" void *(__cdecl *__gameMemAllocatePtr)(unsigned int, MemoryPool::AllocType, unsigned int);	// 0x009E0404
-extern "C" void (__cdecl *__gameMemFreePtr)(void *, MemoryPool::AllocType);							// 0x009E03FC
+// the data ledger's.
+extern void *(__cdecl *__gameMemAllocatePtr)(unsigned int, MemoryPool::AllocType, unsigned int);	// 0x009E0404
+extern void (__cdecl *__gameMemFreePtr)(void *, MemoryPool::AllocType);								// 0x009E03FC
 extern void (__cdecl *__gameMemInitPtr)();																// 0x009E0410
 extern void (__cdecl *__gameMemExitPtr)();																// 0x009E040C
 extern void (__cdecl *__gameMemDumpFragmentationPtr)(FILE *, bool, const char *);						// 0x009E0408

@@ -60,6 +60,8 @@ public:
 	void takeScripts(ScriptList *source, ScriptLink **sourceHead, ScriptLink **destHead);
 	void doTakeGroup(ScriptList *source, ScriptGroupLink **link, ScriptGroupLink **dest);	// (pending register allocation match).
 	void takeGroup(ScriptList *source, ScriptGroupLink **head, ScriptGroupLink *wanted, ScriptGroupLink **first, ScriptGroupLink **after);
+	void takeAllFrom(ScriptList *source);					// 0x003B897C: moves every group link, then every script link, of the source into this list
+	void mergeFrom(ScriptList *source);					// 0x003B89A7: swaps with the source, flags everything, then takes the source back
 	void cleanup();							// 0x003B7362: prunes the skipped links, then settles both tables
 
 	friend class ScriptEngine;		// walkNamed 0x0020A775 reads the script table's entry names

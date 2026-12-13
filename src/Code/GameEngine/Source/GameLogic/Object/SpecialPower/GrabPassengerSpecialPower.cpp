@@ -13,9 +13,25 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/Module/GrabPassengerSpecialPowerModuleData.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterRelationship.h"
+#include "GameLogic/PartitionFilterStatus.h"
+#include "GameLogic/Rva003959FA.h"
+#include "GameLogic/TerrainLogic.h"
+#include "Common/ObjectStatusMask.h"
+#include "Common/Coord3D.h"
 
 // Retail's command-option bit for a power fired from a script (the same value gates every doSpecialPower* entry).
 enum { COMMAND_FIRED_BY_SCRIPT = 0x40000 };
+// The command-option bits this entry reads; the second is also what it passes on to the special power it forwards to.
+enum { COMMAND_PICK_BEST_TARGET = 0x8000, COMMAND_FIRED_BY_AI_UPDATE = 0x2000 };
+
+static inline const GrabPassengerSpecialPowerModuleData *grabData(const ModuleData *moduleData)
+{
+	return static_cast<const GrabPassengerSpecialPowerModuleData *>(moduleData);
+}
+
 // FUNCTION: BFME2 0x004C504E size=338 name=?doSpecialPowerAtObject@GrabPassengerSpecialPower@@UAEXPAVObject@@I@Z evidence=N:ledger tier=B hypothesis:cohesion
 void GrabPassengerSpecialPower::doSpecialPowerAtObject(Object *obj, unsigned int commandOptions)
 {
@@ -66,4 +82,67 @@ void GrabPassengerSpecialPower::doSpecialPowerAtObject(Object *obj, unsigned int
 }
 
 // FUNCTION: BFME2 0x004C51A0 size=641 name=?doSpecialPower@GrabPassengerSpecialPower@@UAEXI@Z evidence=N:ledger tier=A
+void GrabPassengerSpecialPower::doSpecialPower(unsigned int commandOptions)
+{
+	const GrabPassengerSpecialPowerModuleData *data = grabData(getModuleData());
+	Coord3D position;
+	position = *m_object->getPosition();
+	bool atLocation = false;
+	Coord3D location;
+	Object *target = 0;
 
+	if (commandOptions & COMMAND_PICK_BEST_TARGET)
+	{
+		const Coord3D *point = 0;
+		if (data->m_allowTree)
+		{
+			TerrainPointResult found;
+			found.raw = TheTerrainLogic->rva0027F108(&position, data->m_grabRadius, 1, 1);
+			point = found.coord;
+		}
+		target = ThePartitionManager->getClosestObject(&position, data->m_grabRadius, 0,
+			&Rva003959FA(KindOfMaskType(KindOfMaskType::kInit, 0x61, 0x88)));
+		if (point)
+		{
+			if (target)
+			{
+				location = *point;
+				Coord3D delta;
+				delta.x = position.x - location.x;
+				delta.y = position.y - location.y;
+				delta.z = position.z - location.z;
+				float pointDistance = delta.length();
+				delta.x = position.x - target->getPosition()->x;
+				delta.y = position.y - target->getPosition()->y;
+				delta.z = position.z - target->getPosition()->z;
+				if (pointDistance <= delta.length())
+					atLocation = true;
+			}
+			else
+				atLocation = true;
+		}
+	}
+	else if (!(commandOptions & COMMAND_FIRED_BY_AI_UPDATE))
+	{
+		PartitionFilterRelationship relationship(m_object, 1, false);
+		ObjectStatusMask forbidden;
+		memset(&forbidden, 0, sizeof(forbidden));
+		target = ThePartitionManager->getClosestObject(&position, grabData(getModuleData())->m_grabRadius, 0,
+			&Rva003959FA(KindOfMaskType(KindOfMaskType::kInit, 8)).And(
+				PartitionFilterStatus(*ObjectStatusMask().init(0, 3), forbidden)).And(relationship));
+	}
+	else
+	{
+		target = ThePartitionManager->getClosestObject(&position, grabData(getModuleData())->m_grabRadius, 0,
+			&Rva003959FA(KindOfMaskType(KindOfMaskType::kInit, 0x88)));
+	}
+
+	SpecialPowerModuleInterface *power = getObject()->findSpecialPowerModuleInterface((SpecialPowerType)0x27);
+	if (power)
+	{
+		if (atLocation)
+			power->doSpecialPowerAtLocation(&location, COMMAND_FIRED_BY_AI_UPDATE);
+		else if (target)
+			power->doSpecialPowerAtObject(target, COMMAND_FIRED_BY_AI_UPDATE);
+	}
+}

@@ -43,6 +43,13 @@ const char *W3DSupplyDraw::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x000CAEDF size=56 name=?xfer@W3DSupplyDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DSupplyDraw::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	*xfer == m_totalBones;
+	*xfer == m_lastNumberShown;
+	W3DScriptedModelDraw::xfer(xfer);
+}
 
 // FUNCTION: BFME2 0x000CAF17 size=25 name=??0W3DSupplyDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 W3DSupplyDrawModuleData::W3DSupplyDrawModuleData()

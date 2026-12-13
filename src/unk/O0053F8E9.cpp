@@ -6,6 +6,24 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 // FUNCTION: BFME2 0x0053F8E9 size=44 name=?rva0053F8E9@Rva0053FADE@@UAEXPAVDataChunkOutput@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+#include "Draft/Rva0053FADE.h"
+#include "Common/DataChunk.h"
+
+void Rva0053FADE::rva0053F8E9(DataChunkOutput *output)
+{
+	output->writeAsciiString(m_name);
+	output->writeInt(m_first);
+	output->writeInt(m_second);
+}
 
 // FUNCTION: BFME2 0x0053F915 size=106 name=?rva0053F915@Rva0053FADE@@UAE_NPAVDataChunkInput@@PAX@Z evidence=?:placeholder tier=B hypothesis:name:invented
-
+Bool Rva0053FADE::rva0053F915(DataChunkInput *input, DataChunkInfo *info)
+{
+	m_name = input->readAsciiString();
+	m_first = input->readInt();
+	if (info->m_version >= 3)
+		m_second = input->readInt();
+	else
+		m_second = 0;
+	return true;
+}

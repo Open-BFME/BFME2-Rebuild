@@ -3,3 +3,11 @@
 // object=G00477003 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00477003 size=149 name=??0HordeTransportContain@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "GameLogic/Module/HordeTransportContain.h"
+
+HordeTransportContain::HordeTransportContain(Thing *thing, const ModuleData *moduleData)
+	: TransportContain(thing, moduleData)
+{
+	m_unk0x120 = -1000;
+	m_unk0x124 = false;
+}

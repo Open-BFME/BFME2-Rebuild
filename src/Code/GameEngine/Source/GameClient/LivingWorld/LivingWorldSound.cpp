@@ -5,6 +5,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "Draft/LivingWorldSound.h"
+
 // FUNCTION: BFME2 0x003FB00B size=114 name=??4LivingWorldSound@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+LivingWorldSound &LivingWorldSound::operator=(const LivingWorldSound &that)
+{
+    if (this != &that)
+    {
+        stop();
+        m_name = that.m_name;
+        m_position = that.m_position;
+        m_sound = that.m_sound;
+        m_flags = that.m_flags;
+        m_zoomRegion = that.m_zoomRegion;
+        m_startedPlaying = that.m_startedPlaying;
+        m_wasVisible = that.m_wasVisible;
+        m_wasZoomedIn = that.m_wasZoomedIn;
+        if (that.m_playingHandle >= 5 && m_sound.referent)
+            play();
+    }
+    return *this;
+}
+
 // FUNCTION: BFME2 0x003FB07D size=827 name=?ParseSound@LivingWorldSound@@SAXPAVINI@@@Z evidence=N:ledger tier=A
 

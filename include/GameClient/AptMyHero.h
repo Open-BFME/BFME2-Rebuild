@@ -22,6 +22,7 @@
 
 class AptCreateAHero;
 class Object;
+class CreateAHeroCamera;
 
 // One 8-byte record of the hero's object-info vector (the map spells it BfmePod8).
 struct BfmePod8
@@ -58,11 +59,14 @@ public:
 	void ZoomIn();									// 0x005B02B5
 	void ZoomOut();									// 0x005B02FD
 	void rva005B1019();
+	void BuildBlingData();
+	void SwitchToPendingHero();
 	void FrameUpdate();
 	void rva005B0416(int);
 	void rva005B0446();								// rva005B0416 for the ten power slots
 	void rva005B1A6C();
 	void rva005B1288();
+	const CreateAHeroCamera *rva005B0473();			// The camera record of this hero's class and sub-class
 	void rva005B0487();								// Resets the view range (+0x168/+0x16C) from the manager's view info
 	void *rva005B045D();							// The pending hero while a switch is in progress (+0x14C is 1), else this hero
 	int rva005B0E60(const Object *);				// The location number after the first '_' of the object's name, or -1

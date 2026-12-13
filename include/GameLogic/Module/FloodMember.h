@@ -19,7 +19,7 @@ struct FloodMember
   m_speed=0.0f;
  }
  AsciiString m_templateName; // 0x00
- Coord3D m_controlPointOffset[4]; // 0x04
+ Coord3DBase m_controlPointOffset[4]; // 0x04
  float m_speed; // 0x34
 };
 // SIZE 0x38

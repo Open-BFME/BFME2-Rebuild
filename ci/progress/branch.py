@@ -26,19 +26,17 @@ PROGRESS = "refs/heads/progress"
 NIGHTLY = "refs/heads/nightly"
 
 
-def tip(git, ref):
-    done = git.run("ls-remote", "--", git.remote, ref, check=False)
-    if done.returncode:
-        raise Refused(f"read {ref}: expected ls-remote exit 0, found {done.returncode}")
-    line = done.stdout.decode().strip()
-    return line.split("\t")[0] if line else ""
-
-
 def fetch(git, ref):
-    sha = tip(git, ref)
-    if sha:
-        git.run("fetch", "-q", "--no-tags", "--", git.remote, f"+{ref}:{ref}")
-    return sha
+    # A concurrent publisher can win between advertisement and fetch. Only
+    # retry that race. Authentication and transport errors must still surface.
+    for attempt in range(3):
+        sha = store.remote_tip(git, ref)
+        try:
+            store.fetch(git, sha, ref)
+            return sha
+        except store.TipMoved:
+            if attempt == 2:
+                raise
 
 
 def export(git, commit, target):

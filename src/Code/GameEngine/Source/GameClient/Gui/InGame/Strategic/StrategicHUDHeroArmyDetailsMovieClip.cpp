@@ -5,59 +5,227 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "Common/AsciiString.h"
+#include "Common/UnicodeString.h"
+#include "GameClient/HeroArmyDetailsMovieClip.h"
+using namespace StrategicHUD;
+
 // FUNCTION: BFME2 0x005F5FD9 size=24 name=?rva005F5FD9@Rva005F5FD9@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::OnLeaderClicked(const char *)
+{
+	// A click only counts while the Apt manager is not blocked.
+	if (g_bfmeAptWindowManager->getUnk0x318() == 0)
+		m_owner->notifyLeaderClicked();
+}
 
 // FUNCTION: BFME2 0x005F5FF1 size=14 name=?rva005F5FF1@Rva005F5FF1@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::OnLeaderRollOut(const char *)
+{
+	m_leaderHighlighted = false;
+	m_owner->notifyLeaderRollOut();
+}
 
 // FUNCTION: BFME2 0x005F5FFF size=14 name=?rva005F5FFF@Rva005F5FF1@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::OnLeaderRollOver(const char *)
+{
+	m_leaderHighlighted = true;
+	m_owner->notifyLeaderRollOver();
+}
 
 // FUNCTION: BFME2 0x005F600D size=7 name=?rva005F600D@Rva005F600D@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::OnLeaderTypeRollOut(const char *)
+{
+	m_leaderTypeHighlighted = false;
+}
 
 // FUNCTION: BFME2 0x005F6014 size=7 name=?rva005F6014@Rva005F600D@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::OnLeaderTypeRollOver(const char *)
+{
+	m_leaderTypeHighlighted = true;
+}
 
 // FUNCTION: BFME2 0x005F601B size=7 name=?get@Rva005F601BByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool HeroArmyDetailsMovieClip::isLeaderHighlighted() const
+{
+	return m_impl->m_leaderHighlighted;
+}
 
 // FUNCTION: BFME2 0x005F6022 size=7 name=?get@Rva005F6022ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool HeroArmyDetailsMovieClip::isLeaderTypeHighlighted() const
+{
+	return m_impl->m_leaderTypeHighlighted;
+}
 
 // FUNCTION: BFME2 0x005F6029 size=7 name=?get@Rva005F6029PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+const Image *HeroArmyDetailsMovieClip::getLeaderPortrait() const
+{
+	return m_impl->m_leaderPortrait;
+}
 
 // FUNCTION: BFME2 0x005F6030 size=7 name=?get@Rva005F6030PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+const Image *HeroArmyDetailsMovieClip::getLeaderTypeImage() const
+{
+	return m_impl->m_leaderTypeImage;
+}
 
 // FUNCTION: BFME2 0x005F6037 size=7 name=?get@Rva005F6037ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool HeroArmyDetailsMovieClip::isLeaderSelected() const
+{
+	return m_impl->m_leaderSelected;
+}
 
 // FUNCTION: BFME2 0x005F603E size=7 name=?get@Rva005F603EPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int HeroArmyDetailsMovieClip::getLeaderRank() const
+{
+	return m_impl->m_leaderRank;
+}
 
 // FUNCTION: BFME2 0x005F6045 size=7 name=?get@Rva005F6045ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool HeroArmyDetailsMovieClip::isLeaderRankProgressShown() const
+{
+	return m_impl->m_rankProgressShown;
+}
 
 // FUNCTION: BFME2 0x005F6096 size=124 name=?rva005F6096@Rva005F6096@@QAEXPBVImage@@@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::SetLeaderPortrait(const Image *image)
+{
+	if (image != m_leaderPortrait)
+	{
+		AsciiString path;
+		path.format("_level%u.%s_LeaderPortrait", m_level, m_name.str());
+		if (image)
+			m_renderImages.rva00524725(path, image);
+		else
+			m_renderImages.rva00524306(path);
+		m_leaderPortrait = image;
+	}
+}
 
 // FUNCTION: BFME2 0x005F6112 size=124 name=?rva005F6112@Rva005F6096@@QAEXPBVImage@@@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::SetLeaderTypeImage(const Image *image)
+{
+	if (image != m_leaderTypeImage)
+	{
+		AsciiString path;
+		path.format("_level%u.%s_LeaderTypeImage", m_level, m_name.str());
+		if (image)
+			m_renderImages.rva00524725(path, image);
+		else
+			m_renderImages.rva00524306(path);
+		m_leaderTypeImage = image;
+	}
+}
 
 // FUNCTION: BFME2 0x005F618E size=86 name=?rva005F618E@Rva005F618E@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::SetLeaderSelected(bool selected)
+{
+	if (selected != m_leaderSelected)
+	{
+		const char *state = selected ? "_selected" : "_up";
+		CallAptMovieClipMethod(g_bfmeAptWindowManager, m_level, m_name.str(), "SetLeaderIconState", state);
+		m_leaderSelected = selected;
+	}
+}
 
 // FUNCTION: BFME2 0x005F61E4 size=60 name=?HideLeaderRankProgress@Impl@HeroArmyDetailsMovieClip@StrategicHUD@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::HideLeaderRankProgress()
+{
+	if (m_rankProgressShown)
+	{
+		CallAptMovieClipMethod(g_bfmeAptWindowManager, m_level, m_name.str(), "SetLeaderRankProgressBarState", "_hide");
+		m_rankProgressShown = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005F6220 size=103 name=?SetLeaderQuantityString@Impl@HeroArmyDetailsMovieClip@StrategicHUD@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=A
+void HeroArmyDetailsMovieClip::Impl::SetLeaderQuantityString(const UnicodeString &text)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_LeaderQuantity", m_level, m_name.str());
+	g_bfmeAptWindowManager->bfmeSetText(path, text, true);
+}
 
 // FUNCTION: BFME2 0x005F6287 size=103 name=?SetLeaderRankString@Impl@HeroArmyDetailsMovieClip@StrategicHUD@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=A
+void HeroArmyDetailsMovieClip::Impl::SetLeaderRankString(const UnicodeString &text)
+{
+	AsciiString path;
+	path.format("APT:_level%u.%s_LeaderRank", m_level, m_name.str());
+	g_bfmeAptWindowManager->bfmeSetText(path, text, true);
+}
 
 // FUNCTION: BFME2 0x005F62EE size=8 name=?rva005F62EE@Rva005F62EE@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void HeroArmyDetailsMovieClip::setLeaderPortrait(const Image *image)
+{
+	m_impl->SetLeaderPortrait(image);
+}
 
 // FUNCTION: BFME2 0x005F62F6 size=8 name=?rva005F62F6@Rva005F62EE@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void HeroArmyDetailsMovieClip::setLeaderTypeImage(const Image *image)
+{
+	m_impl->SetLeaderTypeImage(image);
+}
 
 // FUNCTION: BFME2 0x005F62FE size=8 name=?rva005F62FE@Rva005F62FE@@QAEX_N@Z evidence=?:placeholder tier=A
+void HeroArmyDetailsMovieClip::setLeaderSelected(bool selected)
+{
+	m_impl->SetLeaderSelected(selected);
+}
 
 // FUNCTION: BFME2 0x005F6306 size=8 name=?hideLeaderRankProgress@Rva005F6306@@QAEXXZ evidence=?:placeholder tier=A
+void HeroArmyDetailsMovieClip::hideLeaderRankProgress()
+{
+	m_impl->HideLeaderRankProgress();
+}
 
 // FUNCTION: BFME2 0x005F632A size=194 name=?FormatRankString@StrategicHUD@@YA?AVUnicodeString@@H@Z evidence=N:ledger tier=A
+UnicodeString StrategicHUD::FormatRankString(Int rank)
+{
+	UnicodeString result;
+	if (rank >= 0)
+	{
+		static AsciiString rankLabel("APT:RankLabel");
+		UnicodeString fmt = TheGameText->fetch(rankLabel, 0);
+		result.format(fmt.str(), rank);
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x005F63EC size=77 name=?rva005F63EC@Impl@HeroArmyDetailsMovieClip@StrategicHUD@@QAEXH@Z evidence=?:placeholder tier=A
+void HeroArmyDetailsMovieClip::Impl::SetLeaderRank(int rank)
+{
+	if (rank != m_leaderRank)
+	{
+		SetLeaderRankString(FormatRankString(rank));
+		m_leaderRank = rank;
+	}
+}
 
 // FUNCTION: BFME2 0x005F6439 size=135 name=?ShowLeaderRankProgress@Impl@HeroArmyDetailsMovieClip@StrategicHUD@@QAEXM@Z evidence=N:ledger tier=A
+void HeroArmyDetailsMovieClip::Impl::ShowLeaderRankProgress(float progress)
+{
+	if (progress != m_rankProgress)
+	{
+		CallAptMovieClipMethod(g_bfmeAptWindowManager, m_level, m_name.str(), "SetLeaderRankProgress", progress);
+		m_rankProgress = progress;
+	}
+	if (!m_rankProgressShown)
+	{
+		CallAptMovieClipMethod(g_bfmeAptWindowManager, m_level, m_name.str(), "SetLeaderRankProgressBarState", "_show");
+		m_rankProgressShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F64C0 size=8 name=?setLeaderRank@Rva005F64C0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::setLeaderRank(int rank)
+{
+	m_impl->SetLeaderRank(rank);
+}
 
 // FUNCTION: BFME2 0x005F64C8 size=19 name=?rva005F64C8@Rva005F64C0@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::showLeaderRankProgress(float progress)
+{
+	m_impl->ShowLeaderRankProgress(progress);
+}
 
 // FUNCTION: BFME2 0x005F64DB size=26 name=?clear@Rva005F64DB@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

@@ -5,6 +5,13 @@
 // FUNCTION: BFME2 0x001E347D size=11 name=?rva001e347d@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001E3488 size=17 name=?rva001e3488@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001E3499 size=25 name=?stdAngleDiff@@YAMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+float normalizeAngle(float angle);
+
+float stdAngleDiff(float a, float b)
+{
+	return normalizeAngle(a - b);
+}
+
 // FUNCTION: BFME2 0x001E34B2 size=72 name=?rva001E34B2@Path@@QAE?AURva001E34B2Point@@XZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001E34FA size=23 name=?rva001E34FA@Path@@QAEHXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001E3511 size=27 name=?rva001E3511@Path@@QAEHXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit

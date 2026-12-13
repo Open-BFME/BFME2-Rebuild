@@ -214,6 +214,23 @@ StateReturnType AIDockMoveToEntryState::update()
 }
 
 // FUNCTION: BFME2 0x00544425 size=91 name=?onExit@Rva0054482D@@UAEXW4StateExitType@@@Z evidence=?:placeholder
+void AIDockMoveToEntryState::onExit(StateExitType status)
+{
+	Object *goalObject = getMachineGoalObject();
+	if (goalObject)
+	{
+		DockUpdateInterface *dock = NULL;
+		dock = goalObject->getDockUpdateInterface();
+		if (dock)
+		{
+			if (dock->isDockOpen() && status != EXIT_RESET)
+				dock->onEnterReached(getMachineOwner());
+			else
+				dock->cancelDock(getMachineOwner());
+		}
+	}
+	AIInternalMoveToState::onExit(status);
+}
 
 // FUNCTION: BFME2 0x00544480 size=170 name=?onEnter@Rva0054484A@@UAE?AW4StateReturnType@@XZ evidence=?:placeholder
 StateReturnType AIDockMoveToDockState::onEnter()

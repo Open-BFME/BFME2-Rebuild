@@ -14,10 +14,51 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include <vector>
 
 class Thing;
 class ModuleData;
 class Xfer;
+class StancesBehavior;
+
+// Something that wants to hear about a StancesBehavior's stance changes and its going away.
+// The destructor notifies through slot 0 of the listener's table.
+class StanceListener
+{
+public:
+	virtual void onStancesBehaviorGone(StancesBehavior *owner) = 0;
+};
+
+// The listeners a StancesBehavior notifies. The cursor is the next listener to call, so a
+// listener may unhook itself while being called.
+class StanceListenerList
+{
+public:
+	typedef void (StanceListener::*GoneFunc)(StancesBehavior *owner);
+	typedef void (StanceListener::*ChangeFunc)(StancesBehavior *owner, Int oldStance, Int newStance);
+
+	struct GoneCall
+	{
+		GoneFunc func;
+		StancesBehavior *owner;
+	};
+
+	struct ChangeCall
+	{
+		ChangeFunc func;
+		StancesBehavior *owner;
+		Int oldStance;
+		Int newStance;
+	};
+
+	void apply(const GoneCall &call);
+	void apply(const ChangeCall &call);
+	void forEach(GoneFunc func, StancesBehavior *owner);
+	void forEach(ChangeFunc func, StancesBehavior *owner, Int oldStance, Int newStance);
+
+	std::vector<StanceListener *> m_listeners;
+	UnsignedInt m_cursor;
+};
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char StancesBehavior_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];

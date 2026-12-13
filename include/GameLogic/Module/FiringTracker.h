@@ -39,6 +39,7 @@ protected:
 
 private:
 	friend class WeaponFireSpecialAbilityUpdate;	// WeaponFireSpecialAbilityUpdate::triggerAbilityEffect 0x00492A72 calls coolDown 0x004DEC88
+	friend class WeaponModeSpecialPowerUpdate;	// WeaponModeSpecialPowerUpdate::initiateIntentToDoSpecialPower 0x00494C81 calls coolDown 0x004DEC88
 	void coolDown(Bool force);
 	void speedUp();
 	UpdateSleepTime calcTimeToSleep();									// Forever when none of the three timers is set

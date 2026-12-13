@@ -2,17 +2,22 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+class Object;
 class Xfer;
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
-class Rva005D9CD5 {
+class Rva005EE816 {
 public:
-  virtual void vfunc_0x00(); // slot=0x0 target=0x005D9D2C mangled=??_GRva005D9CD5@@UAEPAXI@Z
+  virtual ~Rva005EE816(); // slot=0x0 target=0x005D9D2C mangled=??_GRva005D9CD5@@UAEPAXI@Z
+  unsigned int rva005EE3B0(Object *, bool);
+};
+class Rva005D9CD5 : public Rva005EE816 {
+public:
   virtual void DoXfer(Xfer &); // slot=0x4 target=0x0047A69C mangled=?DoXfer@EmissionVelocityInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
   virtual void vfunc_0x08(); // slot=0x8 target=0x0058AD9F mangled=?rva0058AD9F@Rva0058AD9F@@QAEHXZ
   virtual int Create(void); // slot=0xC target=0x000910FB mangled=?Create@GameFileClass@@UAEHXZ
   virtual void vfunc_0x10(); // slot=0x10 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual void vfunc_0x14(); // slot=0x14 target=0x005EE2CF mangled=?activate@Rva005EE2CF@@QAEXPAVObject@@@Z
-  virtual void vfunc_0x18(); // slot=0x18 target=0x005D9CE0 mangled=?shouldActivate@Rva005D9CD5@@UAE_NPAVObject@@@Z
+  virtual bool shouldActivate(Object *); // slot=0x18 target=0x005D9CE0 mangled=?shouldActivate@Rva005D9CD5@@UAE_NPAVObject@@@Z
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

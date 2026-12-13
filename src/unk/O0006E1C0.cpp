@@ -6,3 +6,10 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x0006E1C0 size=158 name=?Convert_Color@DXWrapper@@SAIABVVector3@@M@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+// dxsdk
+#include "WW3D2/dxwrapper.h"
+
+unsigned int ConvertColorEmit(const Vector3 &color)
+{
+	return DXWrapper::Convert_Color(color, 0.0f);
+}

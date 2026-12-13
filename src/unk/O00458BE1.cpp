@@ -5,9 +5,22 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/RampageBehaviorModuleData.h"
+#include "Common/GlobalData.h"
+
 // FUNCTION: BFME2 0x00458BE1 size=46 name=?rva00458BE1@Rva00458BE1@@QAEEXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00458C0F size=112 name=??0RampageBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+RampageBehaviorModuleData::RampageBehaviorModuleData()
+{
+	m_rampageHealthThreshold = TheWritableGlobalData->m_unitReallyDamagedThreshold;
+	m_rampageLifeTimer = 0;
+	m_rampageAngryLifeTimer = 0;
+	m_rampageResetTimer = 0;
+	m_rampageEnemyCheckRange = 0.0f;
+	m_rampageEnemyThreshold = 0;
+	m_requiredUpgrade.clear();
+}
 
 // FUNCTION: BFME2 0x00458C9B size=48 name=??1RampageBehaviorModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 

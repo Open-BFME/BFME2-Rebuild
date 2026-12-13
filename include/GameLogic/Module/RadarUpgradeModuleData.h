@@ -8,11 +8,16 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpgradeModule.h"
 
+class INI;
 class MultiIniFieldParse;
+class ModuleData;
 
 class RadarUpgradeModuleData : public UpgradeModuleData
 {
 public:
+	RadarUpgradeModuleData() throw();
+
+	static ModuleData *friend_newModuleData(INI *ini);
 	static void buildFieldParse(MultiIniFieldParse &parse);
 
 	Bool m_disableProof;												// 0x118 DisableProof

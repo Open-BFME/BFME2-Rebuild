@@ -5,11 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/SkirmishAI/GateOpenBehaviorList.h"
+
 // FUNCTION: BFME2 0x004E8FF6 size=74 name=?rva004E8FF6@Rva004E8FF6@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E9040 size=76 name=?rva004E9040@Rva004E8FF6@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E908C size=37 name=?rva004E908C@GateOpenBehaviorList@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void GateOpenBehaviorList::rva004E908C(void *item)
+{
+	GateOpenAndCloseBehavior *gate = static_cast<GateOpenAndCloseBehavior *>(item);
+	std::vector<GateOpenAndCloseBehavior *>::iterator last = m_gates.end();
+	for (std::vector<GateOpenAndCloseBehavior *>::iterator it = m_gates.begin(); it != last; ++it)
+	{
+		if (*it == gate)
+		{
+			m_gates.erase(it);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004E90B1 size=200 name=?rva004E90B1@GateOpenBehaviorList@@QAEPAXPBVCoord3D@@PBVPlayer@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 

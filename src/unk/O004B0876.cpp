@@ -7,7 +7,9 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/AIGateUpdateModuleData.h"
 #include "GameLogic/Module/AIGateUpdate.h"
+#include "GameLogic/Object.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C564D4), read back
 // entry by entry from the image.
@@ -49,13 +51,69 @@ void AIGateUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004B08E8 size=62 name=??0AIGateUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+AIGateUpdate::AIGateUpdate(Thing *thing, const ModuleData *moduleData) :
+	UpdateModule(thing, moduleData),
+	m_unk0x20(0),
+	m_unk0x24(0),
+	m_unk0x28(0),
+	m_unk0x2C(0),
+	m_unk0x30(false),
+	m_unk0x31(false)
+{
+}
 
 // FUNCTION: BFME2 0x004B0942 size=26 name=?getOpener@AIGateUpdate@@QAEPAVGateOpener@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x004B095C size=139 name=?xfer@AIGateUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
+void AIGateUpdate::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	UpdateModule::xfer(xfer);
+	*xfer == m_unk0x31;
+	*xfer == m_unk0x28;
+	*xfer == m_unk0x2C;
+	*xfer == m_unk0x30;
+	*xfer == m_unk0x24;
+	if (xfer->IsLoading())
+		m_unk0x30 = false;
+	if (version.m_minimum >= 2)
+	{
+		static Int s_legacyField = 0;
+		*xfer == s_legacyField;
+	}
+}
 
 
 // FUNCTION: BFME2 0x004B09E7 size=61 name=?triggerCallback@AIGateUpdate@@SAXPAVObject@@PAV1@_N@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+void AIGateUpdate::triggerCallback(Object *obj, AIGateUpdate *self, Bool entering)
+{
+	Relationship rel = obj->getRelationship(self->getObject());
+	if (entering)
+	{
+		switch (rel)
+		{
+		case ALLIES:
+			++self->m_unk0x28;
+			break;
+		case ENEMIES:
+			++self->m_unk0x2C;
+			break;
+		}
+	}
+	else
+	{
+		switch (rel)
+		{
+		case ALLIES:
+			--self->m_unk0x28;
+			break;
+		case ENEMIES:
+			--self->m_unk0x2C;
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004B0A24 size=134 name=?rva004B0A24@AIGateUpdate@@QAE?AVVector2@@MM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 

@@ -11,11 +11,13 @@
 
 extern RayEffectSystem *TheRayEffects;
 #include "GameClient/GameClient.h"
+#include "GameClient/Display.h"
 #include "GameClient/View.h"
 #include "GameClient/InGameUI.h"
 #include "GameLogic/Object.h"
 #include "Common/AsciiString.h"
 #include "Common/FreelistPool.h"
+#include "Common/GameAudio.h"
 
 // The game client singleton (retail VA 0x00DFE77C).
 GameClient *TheGameClient = NULL;
@@ -96,8 +98,23 @@ void GameClient::removeFromRayEffects(Drawable *draw)
 // FUNCTION: BFME2 0x00238F5C size=29 name=?allocateShadows@GameClient@@UAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00238F79 size=24 name=?shouldSaveDrawable@@YA_NPBVDrawable@@@Z evidence=N:ledger
+static Bool shouldSaveDrawable(const Drawable *draw)
+{
+	enum { DRAWABLE_STATUS_NO_SAVE = 0x10 };
+	if ((draw->getStatusBits() & DRAWABLE_STATUS_NO_SAVE) != 0 && draw->getObject() == NULL)
+		return FALSE;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x00238F91 size=47 name=?rva00238F91@Rva00238E1B@@QAEXHHH@Z evidence=?:placeholder
+void GameClient::requestDisplayMode(Int width, Int height, Int bitDepth)
+{
+	m_unk0xCC[0] = width;
+	m_unk0xCC[1] = height;
+	m_unk0xC8[1] = true;
+	m_unk0xC8[2] = true;
+	m_unk0xCC[2] = bitDepth;
+}
 
 // FUNCTION: BFME2 0x00238FC0 size=51 name=?restorePriorDisplayMode@Rva00238E1B@@QAEXXZ evidence=?:placeholder
 void GameClient::restorePriorDisplayMode()
@@ -112,6 +129,15 @@ void GameClient::restorePriorDisplayMode()
 // FUNCTION: BFME2 0x00238FF3 size=72 name=?rva00238FF3@Rva00238E1B@@QAEXPAVRva00238FF3Arg@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00239057 size=46 name=?rva00239057@OpaqueRefElement4@@QAEAAU1@PBU1@@Z evidence=?:placeholder
+OpaqueRefElement4 &OpaqueRefElement4::rva00239057(const OpaqueRefElement4 *other)
+{
+	if (other->referent)
+		other->referent->Add_Ref();
+	if (referent)
+		referent->Release_Ref();
+	referent = other->referent;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00239105 size=29 name=?rva00239105@Rva00239105@@QAEXXZ evidence=?:placeholder
 
@@ -173,6 +199,21 @@ Bool GameClient::loadMap(AsciiString mapName)
 void GameClient::unloadMap(AsciiString) {}
 
 // FUNCTION: BFME2 0x0023998E size=93 name=?rva0023998E@Drawable@@QAEXH@Z evidence=?:placeholder
+void GameClient::drawIconLayer(Int layer)
+{
+	if (layer < 0 || layer >= 10)
+		return;
+
+	_STL::list<Drawable *> &drawables = m_iconLayers[layer];
+	if (drawables.empty())
+		return;
+
+	TheDisplay->slot53();
+	for (_STL::list<Drawable *>::iterator it = drawables.begin(); it != drawables.end(); ++it)
+		(*it)->drawIconLayer(layer);
+	TheDisplay->slot64();
+	drawables.clear();
+}
 
 // FUNCTION: BFME2 0x002399EB size=37 name=?findTOCEntryById@GameClient@@QAEPAUDrawableTOCEntry@1@G@Z evidence=N:ledger
 GameClient::DrawableTOCEntry *GameClient::findTOCEntryById(unsigned short id)
@@ -184,8 +225,27 @@ GameClient::DrawableTOCEntry *GameClient::findTOCEntryById(unsigned short id)
 }
 
 // FUNCTION: BFME2 0x00239A10 size=48 name=?rva00239A10@Rva00239A10@@QAEXPAX@Z evidence=?:placeholder
+void GameClient::unregisterModule(const ModuleData *module)
+{
+	for (_STL::vector<const ModuleData *>::iterator it = m_unk0xE8.begin(); it != m_unk0xE8.end(); ++it)
+	{
+		if (*it == module)
+		{
+			m_unk0xE8.erase(it);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00239A40 size=93 name=?rva00239A40@Rva00239A40@@QAEXVAsciiString@@@Z evidence=?:placeholder
+void GameClient::setTacticalViewName(AsciiString name)
+{
+	m_unk0xBC = name;
+	if (!m_unk0xBC.isEmpty())
+		TheTacticalView->slot137(m_unk0xBC);
+	else
+		TheTacticalView->slot138();
+}
 
 // FUNCTION: BFME2 0x00239A9D size=87 name=?loadPostProcess@GameClient@@MAEXXZ evidence=N:ledger
 void GameClient::loadPostProcess()
@@ -253,6 +313,12 @@ void GameClient::destroyDrawable(Drawable *draw)
 }
 
 // FUNCTION: BFME2 0x00239FA0 size=44 name=?rva00239FA0@Rva00239FA0@@QAEXPBVRva0055A88BDwordField@@@Z evidence=?:placeholder
+void GameClient::addDrawableToLookupTable(Drawable *draw)
+{
+	if (draw == NULL)
+		return;
+	m_drawableHash[draw->getID()] = draw;
+}
 
 // FUNCTION: BFME2 0x00239FCC size=24 name=?addIconLayer@GameClient@@QAEXHPAVDrawable@@@Z evidence=N:ledger
 void GameClient::addIconLayer(int layer, Drawable *drawable)
@@ -261,6 +327,15 @@ void GameClient::addIconLayer(int layer, Drawable *drawable)
 }
 
 // FUNCTION: BFME2 0x00239FE4 size=48 name=?rva00239FE4@Rva00239FE4@@QAEXPBVModuleData@@@Z evidence=?:placeholder
+void GameClient::registerModule(const ModuleData *module)
+{
+	for (_STL::vector<const ModuleData *>::iterator it = m_unk0xE8.begin(); it != m_unk0xE8.end(); ++it)
+	{
+		if (*it == module)
+			return;
+	}
+	m_unk0xE8.push_back(module);
+}
 
 // FUNCTION: BFME2 0x0023A014 size=26 name=?rva0023A014@Rva0023A014@@QAEXPBUBfmeStringRecord00239B46@@@Z evidence=?:placeholder
 
@@ -282,6 +357,16 @@ void GameClient::addTOCEntry(AsciiString name, unsigned short id)
 }
 
 // FUNCTION: BFME2 0x0023ABDD size=89 name=?rva0023ABDD@Rva0023ABDD@@QAEXXZ evidence=?:placeholder
+void GameClient::clearAudioHandles()
+{
+	if (TheAudio)
+	{
+		for (_STL::vector<Int>::iterator it = m_unk0x120.begin(); it != m_unk0x120.end(); ++it)
+			TheAudio->removeAudioEvent(*it);
+	}
+	m_unk0x120.clear();
+	m_unk0x12C.clear();
+}
 
 // FUNCTION: BFME2 0x0023AC36 size=347 name=?xferDrawableTOC@GameClient@@QAEXPAVXfer@@@Z evidence=N:ledger
 
@@ -300,8 +385,6 @@ void GameClient::addTOCEntry(AsciiString name, unsigned short id)
 // FUNCTION: BFME2 0x0023BEE8 size=1082 name=?update@GameClient@@UAEXXZ evidence=N:ledger
 
 
-#include "GameClient/GameClient.h"
-#include "GameClient/Drawable.h"
 
 void GameClient::registerDrawable(Drawable *draw)
 {

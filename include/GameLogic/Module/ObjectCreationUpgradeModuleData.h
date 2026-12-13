@@ -30,7 +30,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	const ObjectCreationList * m_upgradeObject;            // +0x8 UpgradeObject
+	ObjectCreationList * m_upgradeObject;                  // +0x8 UpgradeObject
 	UnsignedInt m_delay;                                   // +0xC Delay; duration, frames
 	UpgradeMuxData m_upgradeMuxData;                       // +0x10; added by buildFieldParse at +0x10
 	AsciiString m_removeUpgrade;                           // +0x120 RemoveUpgrade

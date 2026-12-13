@@ -5,9 +5,67 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <string.h>
+#include <vector>
+#include "Common/AsciiString.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+#include "Common/ModelConditionFlags.h"
+#include "GameClient/FXListStore.h"
+#include "GameLogic/Module/SpawnedModelConditionCreateModuleData.h"
+
 // FUNCTION: BFME2 0x003A450C size=15 name=?rva003A450C@Rva003A44DF@@QAEPAURva003A44DFRecord@@H@Z evidence=?:placeholder tier=B hypothesis:K
+Rva003A44DFRecord *Rva003A44DF::rva003A450C(int index)
+{
+	return m_records + index;
+}
 
 // FUNCTION: BFME2 0x003A45D2 size=266 name=?rva003A45D2@Rva003A45D2@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003A47F3 size=461 name=?Rva003A47F3Parse@@YAXPAVINI@@PAVRva003A47F3Owner@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva003A47F3Parse(INI *ini, Rva003A47F3Owner *owner)
+{
+	if (owner->m_spawnerTriggers.size() >= 75)
+		throw INIException(1, "parseUpgradeCreation: Too many triggers, can only have %d.", 75);
 
+	SpawnerTrigger trigger;
+	for (const char *token = ini->getNextTokenOrNull(ini->getSepsColon()); token != 0 && *token != 0; token = ini->getNextTokenOrNull(ini->getSepsColon()))
+	{
+		if (strcmp(token, "UNIT") == 0)
+		{
+			const char *name = ini->getNextTokenOrNull(ini->getSepsColon());
+			if (name != 0 && *name != 0)
+				trigger.m_unitName.set(name);
+		}
+		else if (strcmp(token, "NEWMODELCONDITION") == 0)
+		{
+			const char *name = ini->getNextTokenOrNull(ini->getSepsColon());
+			if (name != 0 && *name != 0)
+				static_cast<Rva000B664E *>(&trigger.m_newConditions)->rva0033394D(AsciiString(name));
+		}
+		else if (strcmp(token, "FX") == 0)
+		{
+			const char *name = ini->getNextTokenOrNull(ini->getSepsColon());
+			if (name != 0 && *name != 0)
+				trigger.m_fx = TheFXListStore->findFXList(name);
+		}
+		else if (strcmp(token, "SPAWNERMODELCONDITION") == 0)
+		{
+			const char *name = ini->getNextTokenOrNull(ini->getSepsColon());
+			if (name != 0 && *name != 0)
+				static_cast<Rva000B664E *>(&trigger.m_spawnerConditions)->rva0033394D(AsciiString(name));
+		}
+	}
+
+	if (trigger.m_unitName.isNotEmpty())
+	{
+		for (UnsignedInt i = 0; i < 19; ++i)
+		{
+			if (trigger.m_newConditions.m_bits[i] != 0)
+			{
+				owner->m_spawnerTriggers.push_back(trigger);
+				break;
+			}
+		}
+	}
+}

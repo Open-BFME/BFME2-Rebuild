@@ -11,9 +11,36 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
+#include "GameLogic/Module/ModelConditionSoundSelectorClientBehaviorModuleData.h"
+#include "Common/UpgradeMaskType.h"
+#include <vector>
 
 class INI;
 class MultiIniFieldParse;
+
+// Each entry owns upgrade masks, condition filters and indexed and named sounds.
+struct BfmeRecordOwner900
+{
+	BfmeRecordOwner900();
+	BfmeRecordOwner900(const BfmeRecordOwner900 &other);
+	~BfmeRecordOwner900();
+
+	UpgradeMaskType m_activationMask;
+	UpgradeMaskType m_conflictingMask;
+	_STL::vector<AsciiString> m_activationUpgradeNames;
+	_STL::vector<AsciiString> m_conflictingUpgradeNames;
+	ModelConditionFlags m_requiredConditions;
+	ModelConditionFlags m_excludedConditions;
+	BfmeOwnedRecordArray56 m_sounds;
+	ModelConditionSoundTree m_extraSounds;
+	UnsignedInt m_voicePriority;
+	Bool m_hasVoicePriority;
+	Bool m_hasRequiredConditions;
+	Bool m_hasExcludedConditions;
+};
+typedef char BfmeRecordOwner900_size[(sizeof(BfmeRecordOwner900) == 900) ? 1 : -1];
+
+extern template _STL::vector<AsciiString>::~vector();
 
 class UpgradeSoundSelectorClientBehaviorModuleData : public ModuleData
 {

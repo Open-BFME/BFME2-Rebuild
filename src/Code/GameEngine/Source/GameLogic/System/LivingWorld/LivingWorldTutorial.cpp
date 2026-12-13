@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "GameLogic/LivingWorldTutorialSession.h"
 // FUNCTION: BFME2 0x003F83D9 size=37 name=?rva003F83D9@SessionTask@LivingWorldTutorial@@QAENH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F83FE size=31 name=?getRegionParam@SessionTask@LivingWorldTutorial@@QAEPAXH@Z evidence=N:ledger tier=A
@@ -14,6 +15,12 @@
 // FUNCTION: BFME2 0x003F8443 size=25 name=?getArmyParam@SessionTask@LivingWorldTutorial@@QAEPAURva002E1948Entry@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F8478 size=31 name=?rva003F8478@Rva003F8052@@QAEEXZ evidence=?:placeholder tier=A
+unsigned char LivingWorldTutorial::PhaseSession::isComplete()
+{
+	if (isAudioPlaying())
+		return 0;
+	return !hasActiveTask();
+}
 
 // FUNCTION: BFME2 0x003F8497 size=114 name=?rva003F8497@Rva003F8052@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 
@@ -54,10 +61,26 @@
 // FUNCTION: BFME2 0x003F88BC size=1219 name=?create@SessionTask@LivingWorldTutorial@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F8DAB size=21 name=?createTaskAfterAudio@PhaseSession@LivingWorldTutorial@@QAEXXZ evidence=N:ledger tier=A
+void LivingWorldTutorial::PhaseSession::createTaskAfterAudio()
+{
+	if (m_task)
+		m_task->create();
+	m_taskCreated = true;
+}
 
 // FUNCTION: BFME2 0x003F8F2B size=104 name=?ParseINI@SessionTask@LivingWorldTutorial@@SAXPAVINI@@PAURva003F7C0C@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F8F94 size=30 name=?rva003F8F94@PhaseSession@LivingWorldTutorial@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldTutorial::PhaseSession::update()
+{
+	if (isAudioPlaying())
+		return;
+	if (!m_taskCreated)
+	{
+		createTaskAfterAudio();
+		m_taskCreated = true;
+	}
+}
 
 // FUNCTION: BFME2 0x003F8FB2 size=65 name=?rva003F8FB2@Rva003F8090@@QAEXXZ evidence=?:placeholder tier=A
 

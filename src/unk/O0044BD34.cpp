@@ -5,9 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/MessageBoxCallback.h"
+#include "Common/TimedOp.h"
+
 // FUNCTION: BFME2 0x0044BD5B size=30 name=?handle@Rva004C5EF0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0044BD79 size=41 name=?bfmeGo1042D@BfmeA1042N@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void BfmeA1042N::bfmeGo1042D()
+{
+	if (!m_ptr)
+		throw FunctorNotSet();
+	m_ptr->invoke();
+}
 
 // FUNCTION: BFME2 0x0044BDC1 size=23 name=?bfmeGo939G@BfmeThing939G@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:K
 

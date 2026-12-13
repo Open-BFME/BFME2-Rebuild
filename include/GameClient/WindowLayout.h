@@ -2,6 +2,7 @@
 #include "Common/AsciiString.h"
 class GameWindow;
 class WindowLayout;
+class WindowLayoutUserData;
 typedef void (*WindowLayoutFunc)(WindowLayout *,void *);
 // SIZE0x24: native ctor538C0E stores EmptyLayout at+4, window links8/C,
 // count10, hidden14 and callbacks18/1C/20. Table839608 has nine slots,
@@ -12,7 +13,8 @@ typedef void (*WindowLayoutFunc)(WindowLayout *,void *);
 class WindowLayout {
 public:
     WindowLayout();
-    virtual void runInit(void *data);
+    virtual void reservedSlot0(WindowLayoutUserData *data);
+    void runInit(void *data);
     virtual ~WindowLayout();
     virtual void runUpdate(void *data);
     virtual void runShutdown(void *data);
@@ -22,7 +24,7 @@ public:
     virtual void removeWindow(GameWindow *);
     virtual void destroyWindows();
     GameWindow *getFirstWindow() const { return m_windowList; }
-    const AsciiString &getFilename() const { return m_filename; }
+    AsciiString getFilename() const;
     bool isHidden() const { return m_hidden; }
 protected:
     GameWindow *findWindow(GameWindow *);

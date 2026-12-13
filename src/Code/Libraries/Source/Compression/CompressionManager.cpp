@@ -296,6 +296,12 @@ Bool CompressionManager::isDataCompressed( const void *mem, Int len )
 // FUNCTION: BFME2 0x0068A5F0 size=394 name=?DecompressFile@@YA_NPAD0@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0068A780 size=22 name=?Rva0068A780BothPresent@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:K
+bool CompressPacket(char *inPacket, char *outPacket)
+{
+    if (inPacket == NULL || outPacket == NULL)
+        return false;
+    return true;
+}
 
 // FUNCTION: BFME2 0x0068A7B0 size=197 name=?DecompressMemory@@YA_NPAXH0AAH@Z evidence=N:ledger tier=B hypothesis:K
 

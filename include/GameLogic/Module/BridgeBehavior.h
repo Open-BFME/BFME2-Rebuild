@@ -3,8 +3,8 @@
 #include "GameLogic/Module/DamageModule.h"
 #include "GameLogic/Module/DieModuleInterface.h"
 #include "Common/ObjectIDList.h"
+#include "GameClient/TerrainRoadType.h"
 
-enum BridgeTowerType { BRIDGE_TOWER_FROM_LEFT = 0, BRIDGE_MAX_TOWERS = 4 };
 class FXList;
 class ObjectCreationList;
 class TerrainRoadType;

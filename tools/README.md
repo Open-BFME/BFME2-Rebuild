@@ -119,22 +119,31 @@ output, compiled objects and raw logs local.
 ## Fast local pre-check (`tools/local_check/`)
 
 `tools/local_check/` repeats the hosted pull-request check on your machine
-before you spend a Boat run. It brings no compiler: you supply your own
-licensed copy of Visual Studio .NET 2003, kept outside the checkout, and it
-must match the image byte for byte.
+before you spend a Boat run. Every binary digest is verified byte for byte
+against [docs/compiler-image.md](../docs/compiler-image.md) and kept in a
+per-user cache outside this Git checkout.
 
-1. **Verify the toolchain once.** Every digest comes from
-   [docs/compiler-image.md](../docs/compiler-image.md). `cl.exe`, `c1.dll`,
-   `c1xx.dll`, `c2.dll`, `mspdb71.dll`, `msvcr71.dll` and `msvcp71.dll`
-   must match. Header trees you name (`--psdk-root`, `--dxsdk-root`,
-   `--stlport-root`, `--overlay-root`, or a whole `--tools-root` laid out like
-   `build.sh --inputs`) are checked too. Add `--strict` to fail on any header
-   difference. The verified paths are saved to
-   `%LOCALAPPDATA%\bfme2-rebuild\toolchain.json` or
-   `~/.config/bfme2-rebuild/toolchain.json`, never to the checkout.
+1. **Automatic one-command setup (recommended, ~10–20 s once per machine):**
 
    ```sh
-   python tools/local_check/verify_toolchain.py \
+   python3 tools/local_check/setup_toolchain.py
+   ```
+
+   This performs shallow sparse checkouts of the pinned Visual C++ 7.1 toolchain
+   (`inputs/toolchains/vs2003`) from `Open-BFME/Open-BFME-1` and the support tree
+   from `Open-BFME/Open-BFME-2` into `~/.cache/bfme2-rebuild/toolchain`
+   (or `%LOCALAPPDATA%\bfme2-rebuild\toolchain` on Windows), compiles the LLVM
+   demangler on Linux when `llvm-config-18` is available, verifies every SHA-256
+   against `docs/compiler-image.md`, and saves
+   `~/.config/bfme2-rebuild/toolchain.json` (or
+   `%LOCALAPPDATA%\bfme2-rebuild\toolchain.json`). `precheck.py` also runs this
+   automatically on first use unless `--no-auto-setup` is passed.
+
+   *Using your own local Visual Studio .NET 2003 copy instead:* run
+   `verify_toolchain.py` directly (`--strict` fails on any header difference):
+
+   ```sh
+   python3 tools/local_check/verify_toolchain.py \
      --vc71-root "/path/to/Microsoft Visual Studio .NET 2003" \
      --runner-root /path/to/open-bfme-2 --demangler "$HOME/.cache/bfme2-judge/demangle"
    ```
@@ -144,13 +153,14 @@ must match the image byte for byte.
    units with `ci/managed-check/intake.py`, including its refusals such as
    `new_tu`, `deletion`, `no-includers` and `wide-cap`. The judge runs on the
    merge base and on `HEAD`, and `ci/managed-check/compare.py` reduces the two
-   results. Each function prints as `PASS`, `MISMATCH` or `COMPILE ERROR`.
+   results. Both sides' COFF objects stay in a temporary directory during the
+   comparison, so renumbered `$L<n>` labels compare by content, as on Boat. Each function prints as `PASS`, `MISMATCH` or `COMPILE ERROR`.
    Exit status `0` means no regression, `1` means a gate failure, refusal or
    regression, and `2` means a setup problem.
 
    ```sh
    git fetch origin && git branch -f main origin/main   # the judge reads the ledger on local main
-   python tools/local_check/precheck.py --base origin/main
+   python3 tools/local_check/precheck.py --base origin/main
    ```
 
 | Host | Backend | What runs |
@@ -163,7 +173,8 @@ must match the image byte for byte.
 
 The Docker image holds no Microsoft file. `precheck.py --backend docker` builds
 it from `tools/` on first use and mounts the checkout, its Git directory, the
-verified VC7.1 root and the support checkout read-only. Judge state stays in
+verified VC7.1 root and the support checkout read-only. The temporary object
+directory is the only writable bind mount. Judge state stays in
 the `bfme2-judge-state` volume.
 
 `--compile-only` builds each `cl.exe` command from the rule functions in

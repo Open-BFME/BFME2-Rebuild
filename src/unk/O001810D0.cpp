@@ -5,9 +5,39 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+#include "WW3D2/NullAsset.h"
+
+// The asset manager's registry front end (assetmanager.cpp); the map spells it
+// as a free function and its real name is not recovered.
+void Add_Prototype(AssetFactoryBase *factory);
+
 // FUNCTION: BFME2 0x001810D0 size=83 name=?bfmeInit@Gen001811E0@@AAEPAV1@PAX@Z evidence=N:ledger tier=B hypothesis:K
+NullAsset &NullAsset::Assign(const AssetHandle &that)
+{
+	const NullAsset &other = static_cast<const NullAsset &>(that);
+	if (other.m_factory && other.m_factory->GetTypeId() != TYPE_ID) {
+		if (m_factory) {
+			m_factory->ReleaseRef();
+			m_factory = 0;
+		}
+		return *this;
+	}
+	if (other.m_factory)
+		other.m_factory->Add_Ref();
+	if (m_factory)
+		m_factory->ReleaseRef();
+	m_factory = other.m_factory;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00181130 size=101 name=?Create_Rva00972880_Prototype@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
+void Create_Null_Asset_Prototype()
+{
+	Add_Prototype(new NullAsset::Factory);
+}
 
 // FUNCTION: BFME2 0x001811E0 size=73 name=??0Gen001811E0@@QAE@PAX@Z evidence=N:ledger tier=B hypothesis:name:invented
-
+NullAsset::NullAsset(const AssetHandle &that)
+{
+	Assign(that);
+}

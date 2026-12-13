@@ -31,8 +31,8 @@ def plan_env(output, **extra):
 
 
 class OverBudgetPlan(unittest.TestCase):
-    def plan(self, **extra):
-        """Run `state_workflow.py plan` for a full refresh of 51 runners; return (error, outputs, notice, wrote)."""
+    def plan(self, *, carry=(), **extra):
+        """Run `state_workflow.py plan` for an inventory of 51 batches; return (error, outputs, notice, wrote)."""
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             output = tmp / "github_output"
@@ -42,7 +42,9 @@ class OverBudgetPlan(unittest.TestCase):
             error = None
             with mock.patch.dict(os.environ, plan_env(output, **extra), clear=True), \
                     mock.patch.object(state_workflow, "authoritative_units", return_value=UNITS), \
-                    mock.patch.object(state_workflow, "inherited", return_value={}), \
+                    mock.patch.object(state_workflow, "inherited", return_value=dict.fromkeys(carry)), \
+                    mock.patch.object(state_workflow.Git, "value", return_value="a" * 40), \
+                    mock.patch.object(state_workflow, "header", return_value={}), \
                     mock.patch.object(state_workflow, "make_plan", return_value={"batches": []}), \
                     mock.patch.object(state_workflow, "validate_plan"), \
                     contextlib.redirect_stdout(stdout):
@@ -61,6 +63,33 @@ class OverBudgetPlan(unittest.TestCase):
         self.assertIn("::notice title=Protected main state not measured::", notice)
         self.assertIn("requires 51 runners, above the 8-runner cap", notice)
         self.assertIn("A seed run is started automatically", notice)
+
+    def test_bounded_dispatch_cannot_expand_to_a_full_measurement_or_seed(self):
+        manual = {"GITHUB_EVENT_NAME": "workflow_dispatch", "BFME_STATE_INCREMENTAL_ONLY": "true"}
+        for carry, changes, reason in [
+                ((), {"STATE_BUDGET": "128"}, "reusable ancestor"),
+                (("src/unknown.cpp",), {}, "reusable ancestor"),
+                (UNITS[:1], {}, "above the 8-runner cap"),
+                (UNITS[1:], {"BFME_STATE_SEED": "true"}, "seed disabled"),
+                (UNITS[1:], {"GITHUB_EVENT_NAME": "push"}, "manual dispatch"),
+                (UNITS[1:], {"STATE_BUDGET": ""}, "approved runner cap")]:
+            with self.subTest(reason=reason):
+                error, outputs, notice, wrote = self.plan(carry=carry, **(manual | changes))
+                self.assertIsInstance(error, ValueError)
+                self.assertIn(reason, str(error))
+                self.assertEqual((outputs, wrote), ("", []))
+                self.assertNotIn("automatically", notice)
+
+    def test_bounded_dispatch_requires_real_reuse_within_the_standing_cap(self):
+        for left in (0, 32, 64, 512):
+            with self.subTest(left=left):
+                error, outputs, notice, wrote = self.plan(carry=UNITS[left:], GITHUB_EVENT_NAME="workflow_dispatch",
+                                                         BFME_STATE_INCREMENTAL_ONLY="true")
+                self.assertIsNone(error)
+                self.assertIn("active=yes", outputs)
+                self.assertNotIn("over_budget", outputs)
+                self.assertIn(f"Measuring {max(1, left)} units.", notice)
+                self.assertEqual(wrote, ["carry.json", "state-plan.json"])
 
     def test_an_explicit_seed_over_its_cap_still_fails(self):
         error, outputs, _, wrote = self.plan(GITHUB_EVENT_NAME="workflow_dispatch", BFME_STATE_SEED="true")
@@ -87,7 +116,10 @@ class OverBudgetPlan(unittest.TestCase):
         text = (REPO_ROOT / ".github/workflows/state.yml").read_text(encoding="utf-8")
         self.assertIn("active: '${{ steps.plan.outputs.active == ''yes'' && ''yes'' || ''no'' }}'", text)
         self.assertIn("STATE_SEED_BUDGET: '${{ vars.BFME_STATE_SEED_BUDGET_JOBS || ''64'' }}'", text)
-        self.assertIn("if: steps.plan.outputs.over_budget == 'yes' && env.BFME_STATE_SEED != 'true'", text)
+        self.assertIn("if: steps.plan.outputs.over_budget == 'yes' && env.BFME_STATE_SEED != 'true' "
+                      "&& env.BFME_STATE_INCREMENTAL_ONLY != 'true'", text)
+        self.assertIn("inputs.incremental_only == true || github.event.inputs.incremental_only == ''true''", text)
+        self.assertIn("inputs.incremental_only != true && github.event.inputs.incremental_only != 'true'", text)
         self.assertIn("gh workflow run state.yml -R \"$GITHUB_REPOSITORY\" --ref main -f seed=true", text)
         upload = text.split("name: bfme-state-plan-${{ github.run_attempt }}")[0].rsplit("- uses:", 1)[1]
         self.assertIn("if: steps.plan.outputs.active == 'yes'", upload)

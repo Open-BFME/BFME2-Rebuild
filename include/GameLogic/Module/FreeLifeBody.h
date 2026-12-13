@@ -6,10 +6,12 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/RespawnBody.h"
+#include "GameLogic/Module/FreeLifeBodyModuleData.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
+class DamageInfo;
 
 // RespawnBody ends at 0x100; this class's members follow it.
 typedef char FreeLifeBody_base_size[(sizeof(RespawnBody) == 0x100) ? 1 : -1];
@@ -21,6 +23,13 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
+	virtual void attemptDamage(DamageInfo *damageInfo);
+	virtual void internalChangeHealth(Real amount, DamageInfo *damageInfo);
+	const FreeLifeBodyModuleData *getFreeLifeBodyModuleData() const
+	{
+		const ModuleData *data = getModuleData();
+		return static_cast<const FreeLifeBodyModuleData *>(data);
+	}
 
 protected:
 	virtual void xfer(Xfer *xfer);

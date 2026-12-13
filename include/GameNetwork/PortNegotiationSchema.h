@@ -41,6 +41,7 @@ public:
 
 struct PortNegotiationNotifyCall
 {
+	void invoke(PortNegotiationListener *listener) const;	// 0x005DBD29
 	void (PortNegotiationListener::*notify)(void *, int, int);
 	void *arg;
 	int value;
@@ -82,7 +83,7 @@ public:
 	Bool sentAPingPacket(UnsignedShort first, UnsignedShort second);
 	void negotiationStarted(UnsignedShort first, UnsignedShort second, Int cookie, Bool flag);
 	void playerLeave(UnsignedShort slot);
-	void reconnectPlayers(UnsignedShort first, UnsignedShort second, Int resetRetries);
+	void reconnectPlayers(UnsignedShort first, UnsignedShort second, Bool resetRetries);
 	void playerJoin(UnsignedShort slot);
 	void handleNegotiationResult(UnsignedShort first, UnsignedShort second, Int cookie, Int result);
 

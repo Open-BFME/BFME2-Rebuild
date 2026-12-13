@@ -174,7 +174,7 @@ Object *RespawnUpdate::searchForSuitableSpawnAtObject()
 	const RespawnUpdateModuleData *data = (const RespawnUpdateModuleData *)getModuleData();
 	PartitionFilterSamePlayer playerFilter(obj->getControllingPlayer());
 	Rva002614ECFilter objectFilter(&data->m_autoRespawnAtObjectFilter, obj->getControllingPlayer(), true);
-	playerFilter.link(&objectFilter);
+	playerFilter.And(objectFilter);
 	Object *found = ThePartitionManager->getClosestObject(obj->getPosition(), 1000000.0f, 0, &playerFilter);
 	if (found == 0)
 		found = obj;

@@ -5,5 +5,43 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:init-votes
+#include "GameLogic/AISpellBookPower.h"
+#include "Common/Player.h"
+#include "Common/RandomValue.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/Waypoint.h"
+
+// The AI holds this power back for the first ten seconds of logic frames.
+static UnsignedInt s_firstActivationFrame = BfmeLogicFramesPerSecond * 10;
+
 // FUNCTION: BFME2 0x005D7FA6 size=453 name=?shouldActivate@AISpellBookShroudReveal@@UAE_NPAVObject@@@Z evidence=N:ledger tier=A
+bool AISpellBookShroudReveal::shouldActivate(Object *object)
+{
+	if (TheGameLogic->getFrame() > s_firstActivationFrame)
+	{
+		Int index = GetGameLogicRandomValue(0, m_waypointCount - 1, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AISpecialPowers\\AISpellBookPowers\\AISpellBookShroudReveal.cpp", 57);
+		Waypoint *waypoint = TheTerrainLogic->getWaypointByID(m_waypointIDs[index]);
+		if (TheShroudManager->getShroudStatusForPlayer(object->getControllingPlayer()->getPlayerIndex(), &waypoint->m_location) != CELLSHROUD_CLEAR)
+		{
+			ObjectIterator enemies = ThePartitionManager->iterateObjectsInRange(&waypoint->m_location, 300.0f, FROM_CENTER_3D,
+				&PartitionFilterAlive().And(PartitionFilterPlayerAffiliation(object->getControllingPlayer(), ALLOW_ENEMIES, true)), 0);
+			if (enemies.next())
+			{
+				Coord3D target = waypoint->m_location;
+				Coord3D offset;
+				getRandomDirection(&offset);
+				Real distance = GetGameLogicRandomValueReal(30.0f, 180.0f, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AISpecialPowers\\AISpellBookPowers\\AISpellBookShroudReveal.cpp", 73);
+				offset.scale(distance);
+				target.add(&offset);
+				return rva005EE8DD(&target, object);
+			}
+		}
+	}
+	return false;
+}
 

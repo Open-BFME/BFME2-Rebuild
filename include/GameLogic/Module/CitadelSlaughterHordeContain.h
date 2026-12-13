@@ -33,6 +33,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00480FE2)
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);	// override: isValidContainerFor slot 38 at +0x20 (0x0048071D)
+	virtual Bool slaughterSlot33(Object *obj);	// override: primary-table slot 33
 
 protected:
 	virtual const char *GetSnapshotName() const;

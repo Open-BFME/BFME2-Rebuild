@@ -17,6 +17,7 @@ public:
 	virtual void xfer(Xfer *xfer);
 	virtual void run();
 	virtual void update();
+	Bool rva005A9B20();
 
 	Bool m_unk0x5C; // 0x005A9C1E clears the first byte after the Siege base
 };

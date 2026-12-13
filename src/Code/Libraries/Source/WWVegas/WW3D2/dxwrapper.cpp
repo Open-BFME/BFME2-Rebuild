@@ -7,11 +7,18 @@
 #include "WWLib/registry.h"
 #include "WWLib/bound.h"
 #include <math.h>
+#include <d3dx9tex.h>
+#include <dxerr9.h>
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/W3DRadarResetSurface.h"
+#include "WW3D2/SurfaceClassInline.h"
+#include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/DX8WrapperRenderState.h"
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/VertexFormats.h"
+#include "WW3D2/statistics.h"
 
 #include "WWLib/thread.h"
 #include "debug/Debug.h"
@@ -20,6 +27,7 @@
 #include "WW3D2/DX8DeviceLock.h"
 
 #include "WW3D2/LightClass.h"
+#include "WW3D2/LightEnvironmentClass.h"
 
 #include "WW3D2/RenderDeviceDescClass.h"
 
@@ -37,6 +45,15 @@ unsigned number_of_DX8_calls = 0;
 extern void (__stdcall *bfmeData00DEDBDC)(void *, const unsigned short *);
 extern void (*bfmeData00DEDBE0)(void);
 extern void *bfmeData00DEDBE4;
+
+// Init's Direct3D 9 library and its create entry (Zero Hour's D3D8Lib and Direct3DCreate8Ptr), the profiler's status
+// query and its set-options entry (the ledger's bfmeD3DPerfGetStatus and bfmeData00DEDBE8).
+typedef IDirect3D9 *(__stdcall *Direct3DCreate9Type)(UINT SDKVersion);
+typedef unsigned long (__stdcall *D3DPerfGetStatusType)(void);
+extern HMODULE D3D8Lib;
+extern Direct3DCreate9Type Direct3DCreate8Ptr;
+extern D3DPerfGetStatusType bfmeD3DPerfGetStatus;
+extern FARPROC bfmeData00DEDBE8;
 
 extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *, unsigned long);
 extern "C" __declspec(dllimport) int __stdcall ReleaseMutex(void *);
@@ -133,8 +150,6 @@ Matrix4x4 DXWrapper::ProjectionMatrix;										// 0x00DEDC30
 RenderStateStruct DXWrapper::render_state;									// 0x00DEE5D8
 
 // FUNCTION: BFME2 0x0011CC60 size=215 name=?Rva0011CC60InvalidateTextureStages@DX8WrapperStageHelper@@SAXXZ evidence=?:placeholder tier=A
-typedef HRESULT(__stdcall *DX8Wrapper_InvalidateSetTextureFn)(IDirect3DDevice9 *, DWORD, void *);
-
 void DXWrapper::Invalidate_Texture_Stages(void)
 {
 	unsigned a;
@@ -145,7 +160,7 @@ void DXWrapper::Invalidate_Texture_Stages(void)
 		// Need to explicitly set texture to NULL, otherwise app will not be able to
 		// set it to null because of redundant state checker.
 		if (_Get_D3D_Device8()) {
-			((*(DX8Wrapper_InvalidateSetTextureFn **)_Get_D3D_Device8())[65])(_Get_D3D_Device8(), a, NULL);
+			_Get_D3D_Device8()->SetTexture(a, NULL);
 		}
 		if (Textures[a] != NULL) {
 			Textures[a]->Release();
@@ -451,11 +466,9 @@ void DXWrapper::Clear(bool clear_color, bool clear_z_stencil, bool clear_stencil
 
 
 // FUNCTION: BFME2 0x0011D480 size=27 name=?Set_Viewport@DXWrapper@@SAXPBU_D3DVIEWPORT9@@@Z evidence=N:ledger tier=A
-typedef HRESULT(__stdcall *DX8Wrapper_SetViewportFn)(IDirect3DDevice9 *, CONST D3DVIEWPORT9 *);
-
 void DXWrapper::Set_Viewport(CONST D3DVIEWPORT9 *pViewport)
 {
-	((*(DX8Wrapper_SetViewportFn **)_Get_D3D_Device8())[47])(_Get_D3D_Device8(), pViewport);
+	_Get_D3D_Device8()->SetViewport(pViewport);
 	number_of_DX8_calls++;
 }
 
@@ -553,10 +566,98 @@ void DXWrapper::Set_Index_Buffer(const DynamicIBAccessClass &iba_, unsigned shor
 }
 
 // FUNCTION: BFME2 0x0011D710 size=539 name=?Draw_Sorting_IB_VB@DXWrapper@@CAXIIIII@Z evidence=N:ledger tier=A
+void DXWrapper::Draw_Sorting_IB_VB(unsigned primitive_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
+{
+	if (polygon_count > 0xFFFF || vertex_count > 0xFFFF) {
+		return;
+	}
+
+	// Fill dynamic vertex buffer with sorting vertex buffer vertices
+	DynamicVBAccessClass dyn_vb_access(BUFFER_TYPE_DYNAMIC_DX8, 5, vertex_count, 0);
+	{
+		DynamicVBAccessClass::WriteLockClass lock(&dyn_vb_access);
+		VertexFormatXYZNDUV2 *src = static_cast<SortingVertexBufferClass *>(render_state.vertex_buffers[0])->VertexBuffer;
+		VertexFormatXYZNDUV2 *dest = lock.Get_Formatted_Vertex_Array();
+		src += render_state.vba_offset + render_state.index_base_offset + min_vertex_index;
+		unsigned size = dyn_vb_access.FVF_Info().Get_FVF_Size() * vertex_count / sizeof(unsigned);
+		unsigned *dest_u = (unsigned *)dest;
+		unsigned *src_u = (unsigned *)src;
+
+		for (unsigned i = 0; i < size; ++i) {
+			*dest_u++ = *src_u++;
+		}
+	}
+
+	_Get_D3D_Device8()->SetStreamSource(
+		0,
+		static_cast<DX8VertexBufferClass *>(dyn_vb_access.VertexBuffer)->Get_DX8_Vertex_Buffer(),
+		0,
+		dyn_vb_access.FVF_Info().Get_FVF_Size());
+	number_of_DX8_calls++;
+	// If using FVF format VB, set the FVF as vertex shader (may not be needed here KM)
+	unsigned fvf = dyn_vb_access.FVF_Info().Get_FVF();
+	if (fvf != 0) {
+		_Get_D3D_Device8()->SetFVF(fvf);
+		number_of_DX8_calls++;
+	}
+	vertex_buffer_changes++;
+
+	unsigned index_count = 0;
+	switch (primitive_type) {
+	case D3DPT_TRIANGLELIST: index_count = polygon_count * 3; break;
+	case D3DPT_TRIANGLESTRIP: index_count = polygon_count + 2; break;
+	case D3DPT_TRIANGLEFAN: index_count = polygon_count + 2; break;
+	default: break;
+	}
+
+	// Fill dynamic index buffer with sorting index buffer vertices
+	DynamicIBAccessClass dyn_ib_access(BUFFER_TYPE_DYNAMIC_DX8, index_count);
+	{
+		DynamicIBAccessClass::WriteLockClass lock(&dyn_ib_access);
+		unsigned short *dest = lock.Get_Index_Array();
+		unsigned short *src = static_cast<SortingIndexBufferClass *>(render_state.index_buffer)->index_buffer;
+		src += render_state.iba_offset + start_index;
+
+		for (unsigned short i = 0; i < index_count; ++i) {
+			unsigned short index = *src++;
+			index -= min_vertex_index;
+			*dest++ = index;
+		}
+	}
+
+	_Get_D3D_Device8()->SetIndices(static_cast<DX8IndexBufferClass *>(dyn_ib_access.IndexBuffer)->Get_DX8_Index_Buffer());
+	number_of_DX8_calls++;
+	index_buffer_changes++;
+
+	draw_calls++;
+	_Get_D3D_Device8()->DrawIndexedPrimitive(
+		D3DPT_TRIANGLELIST,
+		dyn_vb_access.VertexBufferOffset,
+		0,
+		vertex_count,
+		dyn_ib_access.IndexBufferOffset,
+		polygon_count);
+	number_of_DX8_calls++;
+
+	Debug_Statistics::Record_DX8_Polys_And_Vertices(polygon_count, vertex_count, render_state.shader);
+}
 
 // FUNCTION: BFME2 0x0011D930 size=746 name=?Apply_Render_State_Changes@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0011DC20 size=58 name=?bfmeStepTDB@@YAXXZ evidence=N:ledger tier=A
+// Re-sends the vertex format of the first stream's buffer to the device, for a static or dynamic DX8 buffer whose format the
+// dynamic allocator has not already set.
+void bfmeStepTDB(void)
+{
+	VertexBufferClass *vb = DXWrapper::render_state.vertex_buffers[0];
+	if (vb) {
+		unsigned type = DXWrapper::render_state.vertex_buffer_types[0];
+		if ((type == BUFFER_TYPE_DX8 || type == BUFFER_TYPE_DYNAMIC_DX8) && !vb->DynamicFlag) {
+			DXWrapper::_Get_D3D_Device8()->SetFVF(vb->FVF_Info().Get_FVF());
+			number_of_DX8_calls++;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0011DC60 size=62 name=?_Create_DX8_Surface@DXWrapper@@SAPAUIDirect3DSurface9@@IIW4WW3DFormat@@W4_D3DPOOL@@@Z evidence=N:ledger tier=A
 typedef HRESULT(__stdcall *DX8Wrapper_CreateOffscreenPlainSurface9Fn)(IDirect3DDevice9 *, UINT, UINT, UINT, UINT, void **, void *);
@@ -678,6 +779,19 @@ IDirect3DSurface9 *DXWrapper::_Get_DX8_Front_Buffer()
 }
 
 // FUNCTION: BFME2 0x0011E050 size=195 name=?getBackBufferSurface006e@@YA?AVW3DRadarResetSurface@@H@Z evidence=N:ledger tier=A
+W3DRadarResetSurface getBackBufferSurface006e(int index)
+{
+	IDirect3DSurface9 *surface = NULL;
+	DXWrapper::_Get_D3D_Device8()->GetBackBuffer(0, index, D3DBACKBUFFER_TYPE_MONO, &surface);
+	number_of_DX8_calls++;
+	if (surface) {
+		W3DRadarResetSurface result(surface);
+		surface->Release();
+		surface = NULL;
+		return result;
+	}
+	return W3DRadarResetSurface(64, 64, WW3D_FORMAT_X8R8G8B8, D3DPOOL_SYSTEMMEM);
+}
 
 // FUNCTION: BFME2 0x0011E250 size=400 name=?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface9@@_N@Z evidence=N:ledger tier=A
 // The device's SetRenderTarget is slot 37 (+0x94), GetRenderTarget slot 38 (+0x98), SetDepthStencilSurface slot 39 (+0x9C),
@@ -844,21 +958,17 @@ IDirect3DSwapChain9 *DXWrapper::Create_Additional_Swap_Chain(void *render_window
 }
 
 // FUNCTION: BFME2 0x0011E610 size=19 name=?bfmeEvictManagedResources@@YAXXZ evidence=N:ledger tier=A
-typedef HRESULT(__stdcall *DX8Wrapper_EvictFn)(IDirect3DDevice9 *);
-
 void bfmeEvictManagedResources(void)
 {
-	((*(DX8Wrapper_EvictFn **)DXWrapper::_Get_D3D_Device8())[5])(DXWrapper::_Get_D3D_Device8());
+	DXWrapper::_Get_D3D_Device8()->EvictManagedResources();
 	number_of_DX8_calls++;
 }
 
 // FUNCTION: BFME2 0x0011E630 size=19 name=?Get_Free_Texture_RAM@DXWrapper@@SAIXZ evidence=N:ledger tier=A
-typedef unsigned(__stdcall *DX8Wrapper_GetAvailableTextureMemFn)(IDirect3DDevice9 *);
-
 unsigned int DXWrapper::Get_Free_Texture_RAM()
 {
 	number_of_DX8_calls++;
-	return ((*(DX8Wrapper_GetAvailableTextureMemFn **)_Get_D3D_Device8())[4])(_Get_D3D_Device8());
+	return _Get_D3D_Device8()->GetAvailableTextureMem();
 }
 
 // FUNCTION: BFME2 0x0011E650 size=29 name=?ClampedPowerOfTwo009056F0@@YAIII@Z evidence=N:ledger tier=A
@@ -1320,6 +1430,13 @@ void Log_DX8_ErrorCode(unsigned res)
 }
 
 // FUNCTION: BFME2 0x0011F4B0 size=73 name=?BFME2Set_Texture@@YAXIABUBFME2TextureRef@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Texture(unsigned int stage, const TextureBaseClass &texture)
+{
+	if (texture != render_state.Textures[stage]) {
+		render_state.Textures[stage].Assign(texture);
+		render_state_changed |= (TEXTURE0_CHANGED << stage);
+	}
+}
 
 // FUNCTION: BFME2 0x0011F500 size=31 name=?Rva0011F500@@YAHXZ evidence=?:placeholder tier=A
 // Whether the calling thread may use the device without waiting: it owns the mutex, or nobody does.
@@ -1377,12 +1494,21 @@ unsigned DX8_Thread_Recursion_Depth()
 }
 
 // FUNCTION: BFME2 0x0011F680 size=39 name=?Clamp@WWMath@@SAMMMM@Z evidence=N:ledger tier=A
+// WWMath::Clamp is a header inline; retail keeps its out-of-line copy in this unit.
+extern Real (*const WWMathClamp)(Real, Real, Real) = &WWMath::Clamp;
 
 // FUNCTION: BFME2 0x0011FB10 size=48 name=?Get_Length@StringClass@@QBEHXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0011FBF0 size=35 name=?reset_resolution_list@BfmeEnumerationDesc@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0011FC20 size=228 name=?bfmeDX8HResultTranslator@@YA_NAAVBfmeResetDebug@@JPAX@Z evidence=N:ledger tier=A
+// Writes a Direct3D code as hex, followed by the DirectX error name.
+bool bfmeDX8HResultTranslator(Debug &debug, long hresult, void *user)
+{
+	StringClass name(DXGetErrorString9A(hresult));
+	debug << "0x" << Debug::Hex() << hresult << Debug::Dec() << " (" << name << ")";
+	return true;
+}
 
 // FUNCTION: BFME2 0x0011FD10 size=226 name=?Invalidate_Cached_Render_States@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 void DXWrapper::Invalidate_Cached_Render_States(void)
@@ -1566,6 +1692,15 @@ bool DXWrapper::Find_Z_Mode(D3DFORMAT colorbuffer, D3DFORMAT backbuffer, D3DFORM
 // FUNCTION: BFME2 0x001203C0 size=452 name=?Draw@DXWrapper@@CAXIIIII_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001205B0 size=111 name=?Draw_Triangles@DXWrapper@@SAXIIIII@Z evidence=N:ledger tier=A
+void DXWrapper::Draw_Triangles(unsigned buffer_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
+{
+	// Sorting buffers are queued for the back-to-front pass instead of drawn now.
+	if (buffer_type == BUFFER_TYPE_SORTING || buffer_type == BUFFER_TYPE_DYNAMIC_SORTING) {
+		SortingRendererClass::Insert_Triangles(Vector3(0.0f, 0.0f, 0.0f), start_index, polygon_count, min_vertex_index, vertex_count);
+	} else {
+		Draw(D3DPT_TRIANGLELIST, start_index, polygon_count, min_vertex_index, vertex_count, true);
+	}
+}
 
 // FUNCTION: BFME2 0x00120620 size=33 name=?Draw_Triangles@DXWrapper@@SAXIIII@Z evidence=N:ledger tier=A
 void DXWrapper::Draw_Triangles(unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
@@ -1616,22 +1751,62 @@ void DXWrapper::bfmeRva00120700(unsigned start_vertex, unsigned polygon_count)
 }
 
 // FUNCTION: BFME2 0x00120720 size=137 name=?Rva00120720CreateTexture@@YAPAXHHHHHH@Z evidence=?:placeholder tier=A
+// Zero Hour's DX8Wrapper::_Create_DX8_Texture: render targets may be unavailable (no texture then); a managed
+// texture can't be dynamic, so that usage is dropped.
+IDirect3DTexture9 *_Create_DX8_Texture(unsigned width, unsigned height, D3DFORMAT format, unsigned mip_level_count, D3DPOOL pool, unsigned usage)
+{
+	IDirect3DTexture9 *texture = NULL;
+	HRESULT ret;
+
+	if (usage == D3DUSAGE_RENDERTARGET) {
+		ret = D3DXCreateTexture(DXWrapper::_Get_D3D_Device8(), width, height, mip_level_count, D3DUSAGE_RENDERTARGET, format, pool, &texture);
+		if (FAILED(ret)) {
+			return NULL;
+		}
+	} else {
+		if (pool == D3DPOOL_MANAGED && usage == D3DUSAGE_DYNAMIC) {
+			usage = 0;
+		}
+		ret = D3DXCreateTexture(DXWrapper::_Get_D3D_Device8(), width, height, mip_level_count, usage, format, pool, &texture);
+	}
+
+	if (ret != D3D_OK) {
+		Log_DX8_ErrorCode(ret);
+	}
+	return texture;
+}
 
 // FUNCTION: BFME2 0x001207B0 size=152 name=?Rva001207B0Init@@YAXPAX@Z evidence=?:placeholder tier=A
+void DXWrapper::Compute_Caps(WW3DFormat display_format)
+{
+	delete CurrentCaps;
+	CurrentCaps = new DX8Caps(_Get_D3D8(), D3DDevice, display_format, Get_Current_Adapter_Identifier());
+}
 
 // FUNCTION: BFME2 0x00120850 size=228 name=?Set_Render_Target_With_Z@DXWrapper@@SAXPAVTextureClass@@PAVZTextureClass@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Render_Target_With_Z(TextureClass *texture, ZTextureClass *ztexture)
+{
+	SurfaceClass d3d_surf = texture->Get_Surface_Level();
+	if (d3d_surf.Peek_Surface() == 0)
+		return;
+	SurfaceClass d3d_zbuf;
+	if (ztexture->Has_Factory())
+		d3d_zbuf = ztexture->Get_Surface_Level();
+	if (d3d_zbuf.Peek_Surface() != 0)
+		Set_Render_Target(d3d_surf.Peek_Surface(), d3d_zbuf.Peek_Surface());
+	else
+		Set_Render_Target(d3d_surf.Peek_Surface(), true);
+	IsRenderToTexture = true;
+}
 
 // FUNCTION: BFME2 0x00120940 size=64 name=?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain9@@@Z evidence=N:ledger tier=A
-// The swap chain's GetBackBuffer is slot 5 (+0x14), Release slot 2.
-typedef HRESULT(__stdcall *DX8Wrapper_SwapChainGetBackBufferFn)(IDirect3DSwapChain9 *, UINT, UINT, void **);
-
 void DXWrapper::Set_Render_Target(IDirect3DSwapChain9 *swap_chain)
 {
 	IDirect3DSurface9 *render_target = 0;
-	((*(DX8Wrapper_SwapChainGetBackBufferFn **)swap_chain)[5])(swap_chain, 0, 0, (void **)&render_target);
+	swap_chain->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &render_target);
 	Set_Render_Target(render_target, true);
 	if (render_target) {
-		(*(DX8Wrapper_ReleaseFn **)render_target)[2](render_target);
+		render_target->Release();
 	}
 	IsRenderToTexture = false;
 }
@@ -2200,6 +2375,66 @@ void DXWrapper::Flip_To_Primary(void)
 }
 
 // FUNCTION: BFME2 0x00122EA0 size=719 name=?Set_Light_Environment@DXWrapper@@SAXPAVLightEnvironmentClass@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Light_Environment(LightEnvironmentClass *light_env)
+{
+	if (Light_Environment == light_env && light_env && light_env->Get_Byte00()) {
+		return;
+	}
+
+	Light_Environment = light_env;
+
+	if (light_env && !SkipFixedFunctionState) {
+		int light_count = light_env->LightCount;
+		unsigned int color = Convert_Color(light_env->OutputAmbient, 0.0f);
+		if (RenderStates[D3DRS_AMBIENT] != color) {
+			Set_DX8_Render_State(D3DRS_AMBIENT, color);
+		}
+
+		D3DLIGHT9 light;
+		int l;
+		for (l = 0; l < light_count; ++l) {
+			::ZeroMemory(&light, sizeof(D3DLIGHT9));
+
+			light.Type = D3DLIGHT_DIRECTIONAL;
+			(Vector3 &)light.Diffuse = light_env->InputLights[l].Diffuse;
+			Vector3 dir = -light_env->InputLights[l].Direction;
+			light.Direction = (const D3DVECTOR &)(dir);
+
+			if (l == 0) {
+				light.Specular.r = light.Specular.g = light.Specular.b = 1.0f;
+			}
+
+			if (light_env->InputLights[l].IsPointLight) {
+				light.Type = D3DLIGHT_POINT;
+				(Vector3 &)light.Diffuse = light_env->InputLights[l].PointDiffuse;
+				(Vector3 &)light.Ambient = light_env->InputLights[l].PointAmbient;
+				light.Position = (const D3DVECTOR &)light_env->InputLights[l].Center;
+				light.Range = light_env->InputLights[l].OuterRadius;
+
+				// Inverse linear light 1/(1+D)
+				double a, b;
+				b = light_env->InputLights[l].OuterRadius;
+				a = light_env->InputLights[l].InnerRadius;
+
+				light.Attenuation0 = 1.0f;
+				if (fabs(a - b) < 1e-5) {
+					light.Attenuation1 = 0.0f;
+				}
+				else {
+					light.Attenuation1 = (float)0.1 / a;
+				}
+				light.Attenuation2 = 8.0f / (b * b);
+			}
+
+			Set_Light(l, &light);
+		}
+
+		for (; l < 4; ++l) {
+			render_state.LightEnable[l] = false;
+			render_state_changed |= (LIGHT0_CHANGED << l);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00123170 size=4600 name=?Apply_Default_State@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 
@@ -2419,6 +2654,82 @@ void DXWrapper::Set_Skip_Fixed_Function_State(bool skip)
 }
 
 // FUNCTION: BFME2 0x00125620 size=732 name=?Init@DXWrapper@@SA_NPAX_N@Z evidence=N:ledger tier=A
+// BFME 2 loads Direct3D 9, picks up the profiler hooks when a profiler is attached, and creates the device mutex
+// (held for the rest of Init).
+bool DXWrapper::Init(void *hwnd, bool lite)
+{
+	theDebug->AddHResultTranslator(100, bfmeDX8HResultTranslator, 0);
+
+	// zero memory
+	memset(Textures, 0, sizeof(IDirect3DBaseTexture9 *) * MAX_TEXTURE_STAGES);
+	memset(RenderStates, 0, sizeof(unsigned) * 256);
+	memset(TextureStageStates, 0, sizeof(unsigned) * 32 * MAX_TEXTURE_STAGES);
+	memset(Vertex_Shader_Constants, 0, sizeof(Vector4) * MAX_VERTEX_SHADER_CONSTANTS);
+	memset(Pixel_Shader_Constants, 0, sizeof(Vector4) * MAX_PIXEL_SHADER_CONSTANTS);
+	memset(&render_state, 0, sizeof(RenderStateStruct));
+
+	/*
+	** Initialize all variables!
+	*/
+	_Hwnd = (HWND)hwnd;
+	_MainThreadID = ThreadClass::_Get_Current_Thread_ID();
+
+	InitializeCriticalSection((struct _RTL_CRITICAL_SECTION *)bfmeDX8DeviceSection);
+	bfmeDX8DeviceMutex = CreateMutexA(NULL, FALSE, NULL);
+	DX8DeviceLock lock;
+
+	CurRenderDevice = -1;
+	ResolutionWidth = 640;
+	ResolutionHeight = 480;
+	BitDepth = 32;
+	IsWindowed = false;
+	DX8Wrapper_IsWindowed = false;
+
+	for (int light = 0; light < 4; ++light) CurrentDX8LightEnables[light] = false;
+
+	::ZeroMemory(&old_world, sizeof(D3DMATRIX));
+	::ZeroMemory(&old_view, sizeof(D3DMATRIX));
+	::ZeroMemory(&old_prj, sizeof(D3DMATRIX));
+
+	D3DInterface = NULL;
+	D3DDevice = NULL;
+
+	Reset_Statistics();
+
+	Invalidate_Cached_Render_States();
+
+	if (!lite) {
+		D3D8Lib = LoadLibraryA("D3D9.DLL");
+
+		if (D3D8Lib == NULL) return false;	// Return false at this point if init failed
+
+		Direct3DCreate8Ptr = (Direct3DCreate9Type)GetProcAddress(D3D8Lib, "Direct3DCreate9");
+		if (Direct3DCreate8Ptr == NULL) return false;
+
+		bfmeD3DPerfGetStatus = (D3DPerfGetStatusType)GetProcAddress(D3D8Lib, "D3DPERF_GetStatus");
+		if (bfmeD3DPerfGetStatus && bfmeD3DPerfGetStatus()) {
+			bfmeData00DEDBDC = (void (__stdcall *)(void *, const unsigned short *))GetProcAddress(D3D8Lib, "D3DPERF_BeginEvent");
+			bfmeData00DEDBE0 = (void (*)(void))GetProcAddress(D3D8Lib, "D3DPERF_EndEvent");
+			bfmeData00DEDBE4 = GetProcAddress(D3D8Lib, "D3DPERF_SetMarker");
+			bfmeData00DEDBE8 = GetProcAddress(D3D8Lib, "D3DPERF_SetOptions");
+		}
+
+		/*
+		** Create the D3D interface object
+		*/
+		D3DInterface = Direct3DCreate8Ptr(D3D_SDK_VERSION);
+		if (D3DInterface == NULL) {
+			return(false);
+		}
+		IsInitted = true;
+
+		/*
+		** Enumerate the available devices
+		*/
+		Enumerate_Devices();
+	}
+	return(true);
+}
 
 // FUNCTION: BFME2 0x00125900 size=110 name=?Set_Any_Render_Device@DXWrapper@@KA_NXZ evidence=N:ledger tier=B hypothesis:K
 bool DXWrapper::Set_Any_Render_Device(void)

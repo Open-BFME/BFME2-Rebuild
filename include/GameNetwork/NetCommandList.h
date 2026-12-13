@@ -51,6 +51,7 @@ public:
 protected:
 	friend class FrameData;
 	friend class ConnectionManager;		// ~ConnectionManager 0x004D2344 and init/reset destroy and rebuild the lists
+	friend class Network;				// Network::RelayCommandsToCommandList destroys the frame's list
 	friend class Connection;				// ~Connection 0x004D060B deletes its command list
 	virtual ~NetCommandList() { reset(); }	// slot 0, deleting 0x0058B50F
 

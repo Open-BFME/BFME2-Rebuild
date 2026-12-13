@@ -81,4 +81,5 @@ description. The check names the declaration when it asks for this.
 
 Start the pull request description with `Claim:` lines, as the template shows: one file, one Draft header or one
 function address per line. Claims are a courtesy so two people do not write the same function; they reserve
-nothing, and nothing enforces them. Open a draft early to show your claim.
+nothing, and nothing enforces them. Check open pull requests before starting work and open a ready pull request once
+your changes pass locally; do not open empty draft claim pull requests.

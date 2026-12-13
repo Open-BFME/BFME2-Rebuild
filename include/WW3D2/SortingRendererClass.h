@@ -17,6 +17,7 @@
 
 class SortingNodeStruct;
 class SphereClass;
+class Vector3;
 
 class SortingRendererClass
 {
@@ -26,6 +27,13 @@ class SortingRendererClass
 	static void Insert_To_Sorting_Pool(SortingNodeStruct *state);
 
 public:
+	static void Insert_Triangles(
+		const Vector3 &center,
+		unsigned start_index,
+		unsigned polygon_count,
+		unsigned min_vertex_index,
+		unsigned vertex_count);
+
 	static void Insert_Triangles(
 		unsigned short start_index,
 		unsigned short polygon_count,

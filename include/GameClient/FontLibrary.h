@@ -77,10 +77,12 @@ struct FontSizeSubstitution
 };
 // SIZE 0x10
 
-// upper_bound's predicate over the rows: the first row whose input size exceeds the request.
+// The rows' order by input size: sort's predicate after a substitution block is read,
+// and upper_bound's (the first row whose input size exceeds the request).
 struct FontSizeLess
 {
 	bool operator()(int size, const FontSizeSubstitution &row) const { return size < row.inputSize; }
+	bool operator()(const FontSizeSubstitution &left, const FontSizeSubstitution &right) const { return left.inputSize < right.inputSize; }
 };
 
 typedef _STL::vector<FontSizeSubstitution> FontSubstitutionList;
@@ -101,6 +103,7 @@ public:
 	GameFont *rva0021857E(const AsciiString *name, float size, bool bold, int style);
 	void rva00218468(const AsciiString *name, float *size, bool *bold);
 	void *rva002186A6(const AsciiString *name, float size);
+	FontSubstitutionList *findOrAddSubstitutions(const AsciiString &name);
 	static void ParseFontDefaultSettings(INI *);
 	static void parseFontSizeMapping(INI *, void *, void *, const void *);
 protected:

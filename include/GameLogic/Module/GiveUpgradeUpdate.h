@@ -35,6 +35,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class HordeContainInterface;
 
 // SpecialAbilityUpdate ends at 0x88; this class's members follow it.
 typedef char GiveUpgradeUpdate_base_size[(sizeof(SpecialAbilityUpdate) == 0x88) ? 1 : -1];
@@ -51,7 +52,8 @@ public:
 	void GetDeliveryTarget();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x0049C93F, map: placeholder ?update@Rva0049C93F@@QAEHXZ)
 	void beginDelivery(Object *target);	// 0x0049C67E (map: placeholder rva0049C67E): releases the old target, plays SpawnOutFX at the new one, flags it (status 3) and starts the fade
-	bool rva0049C6E1(Object *target);	// (map: placeholder): whether the target can take the upgrade (not written yet)
+	HordeContainInterface *rva0049C5F4(Object *obj);	// 0x0049C5F4 (map: placeholder rva0049C5F4 returning void *): the horde interface of the contain that produced obj, 0 when there is none
+	bool rva0049C6E1(Object *target);	// 0x0049C6E1 (map: placeholder): whether the target can take the upgrade (first owner upgrade, through the horde interface when contained)
 	void cancelDelivery();	// 0x0049C8FC (map: placeholder ?rva0049C8FC@Rva0044E6AE@@QAEXXZ; SpecialPowerModule::initiateIntentToDoSpecialPower calls it on the sibling ability): idles the AI once a delivery target is set, then ends the ability
 	virtual bool rva00450AE9();	// slot 14 override, 0x0049C8E9 (map: placeholder rva0049C8E9): finds the delivery target, runs the base, answers false
 

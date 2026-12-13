@@ -4,3 +4,7 @@
 // FUNCTION: BFME2 0x0007E5E1 size=13 name=?get@Rva0007E5E1DivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007E60B size=76 name=?Normalize@Vector2@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007E657 size=79 name=?Rotate@Vector2@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "WWMath/Vector2.h"
+
+void (Vector2::*pNormalize)(void) = &Vector2::Normalize;
+void (Vector2::*const pRotate)(Real) = &Vector2::Rotate;

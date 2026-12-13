@@ -13,6 +13,13 @@
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/Module/MineshaftPortalBehaviour.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C42B10), read back
 // entry by entry from the image.
@@ -37,10 +44,19 @@ static const FieldParse s_mineshaftPortalBehaviourModuleDataFieldParse[] =
 // FUNCTION: BFME2 0x00372D3A size=108 name=?Rva00372D3AFind@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00372DA6 size=5 name=?rva00372DA6@Rva00372DA6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void MineshaftPortalBehaviour::onBuildComplete()
+{
+	m_underConstruction = false;
+}
 
 // FUNCTION: BFME2 0x00372DAB size=13 name=?rva00372DAB@Rva00372DAB@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00372DB8 size=32 name=??0MineshaftPortalBehaviourModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+MineshaftPortalBehaviourModuleData::MineshaftPortalBehaviourModuleData()
+{
+	m_allowEnemies = false;
+	m_allowNonSkirmishAIUnits = false;
+}
 
 // FUNCTION: BFME2 0x00372DD8 size=34 name=?buildFieldParse@MineshaftPortalBehaviourModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:K
 void MineshaftPortalBehaviourModuleData::buildFieldParse(MultiIniFieldParse &parse)
@@ -56,6 +72,13 @@ void MineshaftPortalBehaviourModuleData::buildFieldParse(MultiIniFieldParse &par
 // FUNCTION: BFME2 0x00372F56 size=41 name=?rva00372F56@Rva00372F00@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00373096 size=96 name=??0MineshaftPortalBehaviour@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
+MineshaftPortalBehaviour::MineshaftPortalBehaviour(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	m_waypoint = NULL;
+	m_hasWaypoint = false;
+	m_underConstruction = true;
+}
 
 // FUNCTION: BFME2 0x003730F6 size=6 name=?Rva003730F6Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *MineshaftPortalBehaviour::GetSnapshotName() const
@@ -89,6 +112,10 @@ NameKeyType MineshaftPortalBehaviour::getModuleNameKey() const
 // FUNCTION: BFME2 0x00373411 size=6 name=?name@Rva00373411Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003734A4 size=28 name=?addArrivingObject@MineshaftPortalBehaviour@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:cohesion
+void MineshaftPortalBehaviour::addArrivingObject(Object *object)
+{
+	m_arrivingObjects.push_back(object->getID());
+}
 
 // FUNCTION: BFME2 0x003734C0 size=61 name=?reset@MineshaftPortalNetworkManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -111,4 +138,53 @@ void AICommandInterface::rva0037379B(Object *target, CommandSourceType cmdSource
 // FUNCTION: BFME2 0x00373A0F size=325 name=?DoXfer@MineshaftPortalBehaviour@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00373B70 size=273 name=?update@Rva0037343B@@UAE?AW4UpdateSleepTime@@XZ evidence=?:placeholder tier=B hypothesis:K
+UpdateSleepTime MineshaftPortalBehaviour::update()
+{
+	if (m_underConstruction)
+		return UPDATE_SLEEP_NONE;
+
+	createWaypoint();
+
+	ContainmentListView riders = getObject()->getContain()->getList();
+	_STL::vector<ObjectID>::iterator it = m_arrivingObjects.begin();
+	while (it != m_arrivingObjects.end())
+	{
+		ObjectID id = *it;
+		Object *obj = TheGameLogic->findObjectByID(id);
+		if (obj != NULL)
+		{
+			// Only let an arriving object out once it is in the mineshaft's list.
+			Bool contained = false;
+			for (ContainmentList::const_iterator rider = riders.objects().begin();
+				rider != riders.objects().end() && !contained; ++rider)
+			{
+				if ((*rider)->getID() == id)
+					contained = true;
+			}
+
+			if (contained)
+			{
+				HordeContainInterface *horde = NULL;
+				if (obj->getTemplate()->isKindOf(KINDOF_HORDE) && obj->getContain() != NULL)
+					horde = obj->getContain()->getHordeContainInterface();
+
+				if (horde == NULL || horde->hordeSlot61())
+				{
+					AIUpdateInterface *ai = obj->getAI();
+					if (ai != NULL)
+					{
+						if (obj->getTemplate()->isKindOf(KINDOF_HORDE))
+							ai->rva0037379B(getObject(), CMD_FROM_AI);
+						else
+							ai->aiExit(getObject(), CMD_FROM_AI);
+					}
+					it = m_arrivingObjects.erase(it);
+					continue;
+				}
+			}
+		}
+		++it;
+	}
+	return UPDATE_SLEEP_NONE;
+}
 

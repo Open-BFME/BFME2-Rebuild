@@ -17,6 +17,15 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
+#include "Common/BuildAssistant.h"
+#include "Common/CreateMask.h"
+#include "GameClient/Drawable.h"
+#include "GameLogic/Damage.h"
+#include "GameLogic/ScriptEngine.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/GettingBuiltBehaviorInterface.h"
+#include "GameLogic/Module/SpawnBehaviorInterface.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C49A10), read back
 // entry by entry from the image.
@@ -91,7 +100,7 @@ RebuildHoleBehaviorInterface *RebuildHoleBehavior::getRebuildHoleBehaviorInterfa
 // FUNCTION: BFME2 0x0048337A size=114 name=?newWorkerRespawnProcess@RebuildHoleBehavior@@QAEXPAVObject@@@Z evidence=N:ledger
 void RebuildHoleBehavior::newWorkerRespawnProcess(Object *oldWorker)
 {
-	const RebuildHoleBehaviorModuleData *data = (const RebuildHoleBehaviorModuleData *)getModuleData();
+	const RebuildHoleBehaviorModuleData *data = static_cast<const RebuildHoleBehaviorModuleData *>(m_moduleData);
 	Object *hole = getObject();
 	if (oldWorker)
 		TheGameLogic->destroyObject(oldWorker);
@@ -181,3 +190,131 @@ void RebuildHoleBehavior::onDie(const DamageInfo *damageInfo)
 }
 
 // FUNCTION: BFME2 0x00483645 size=910 name=?update@RebuildHoleBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+UpdateSleepTime RebuildHoleBehavior::update()
+{
+	const RebuildHoleBehaviorModuleData *data = static_cast<const RebuildHoleBehaviorModuleData *>(m_moduleData);
+	Object *hole = getObject();
+	Object *reconstructing = 0;
+	Object *worker = 0;
+
+	if (m_workerID != INVALID_ID)
+	{
+		worker = TheGameLogic->findObjectByID(m_workerID);
+		if (!worker)
+			newWorkerRespawnProcess(0);
+	}
+	if (m_reconstructingID != INVALID_ID)
+	{
+		reconstructing = TheGameLogic->findObjectByID(m_reconstructingID);
+		if (!reconstructing)
+		{
+			newWorkerRespawnProcess(worker);
+			m_reconstructingID = INVALID_ID;
+		}
+	}
+
+	if (!worker && m_workerWaitCounter > 0)
+	{
+		if (--m_workerWaitCounter == 0)
+		{
+			if (data->m_workerObjectName.isEmpty())
+			{
+				TheAI->pathfinder()->RemoveObjectFromPathfindMap(hole);
+				reconstructing = TheBuildAssistant->buildObjectNow(hole, m_rebuildTemplate,
+					hole->getPosition(), hole->getOrientation(), hole->getControllingPlayer());
+				if (!reconstructing)
+					return UPDATE_SLEEP_FOREVER;
+				GettingBuiltBehaviorInterface *building = static_cast<GettingBuiltBehaviorInterface *>(reconstructing->rva0028BD17());
+				if (building)
+				{
+					reconstructing->getBodyModule()->setInitialHealth(1.0f, false);
+					building->setRebuildFromHole(true);
+					building->vslot4(true);
+				}
+				reconstructing->setModelConditionFlags(ModelConditionFlags(ModelConditionFlags::kInit, 68, 69));
+				reconstructing->getDrawable()->rva00274176(true);
+			}
+			else
+			{
+				if (!m_workerTemplate)
+					m_workerTemplate = TheThingFactory->findTemplate(data->m_workerObjectName);
+				{
+					CreateMask mask;
+					memset(&mask, 0, sizeof(mask));
+					Team *team = hole->m_team;
+					worker = TheThingFactory->newObject(m_workerTemplate, team, &mask, INVALID_ID);
+				}
+				if (worker)
+				{
+					worker->setPosition(hole->getPosition());
+					m_workerID = worker->getID();
+					AIUpdateInterface *ai = worker->getAIUpdateInterface();
+					if (ai)
+					{
+						if (!reconstructing)
+						{
+							TheAI->pathfinder()->RemoveObjectFromPathfindMap(hole);
+							reconstructing = ai->construct(m_rebuildTemplate, hole->getPosition(),
+								hole->getOrientation(), hole->getControllingPlayer(), true, 0);
+							if (!reconstructing)
+								return UPDATE_SLEEP_FOREVER;
+						}
+						else
+							ai->aiResumeConstruction(reconstructing, CMD_FROM_AI);
+					}
+					worker->rva0028CDEB(Rva00346BC0(0, OBJECT_STATUS_UNSELECTABLE), true);
+				}
+			}
+
+			if (reconstructing)
+			{
+				for (Object *obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
+				{
+					AIUpdateInterface *ai = obj->getAI();
+					if (ai)
+						ai->transferAttack(hole->getID(), reconstructing->getID());
+				}
+				m_reconstructingID = reconstructing->getID();
+				reconstructing->setProducer(hole);
+				reconstructing->m_paidBuildCost = m_unk0x40;
+				if (!m_slot4Flag)
+				{
+					SpawnBehaviorInterface *spawn = reconstructing->getSpawnBehaviorInterface();
+					if (spawn)
+						spawn->disable();
+				}
+			}
+			hole->maskObject(true);
+			hole->rva0028CDEB(Rva00391F4E(0, OBJECT_STATUS_UNSELECTABLE, OBJECT_STATUS_UNATTACKABLE), true);
+			hole->setSelectable(false);
+		}
+	}
+
+	BodyModuleInterface *body = hole->getBodyModule();
+	if (body->getHealth() < body->getMaxHealth())
+	{
+		DamageInfo healing;
+		healing.in.m_amount = (data->m_holeHealthRegen / BfmeLogicFramesPerSecond) * body->getMaxHealth();
+		healing.in.m_sourceID = hole->getID();
+		healing.in.m_damageType = DAMAGE_HEALING;
+		healing.in.m_deathType = DEATH_NONE;
+		body->attemptHealing(&healing);
+	}
+
+	if (reconstructing)
+	{
+		Bool canceled = reconstructing->testStatus(OBJECT_STATUS_BUILD_BEING_CANCELED);
+		if (canceled || !reconstructing->m_status.test(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		{
+			GettingBuiltBehaviorInterface *building = static_cast<GettingBuiltBehaviorInterface *>(reconstructing->rva0028BD17());
+			if (canceled || !building || !reconstructing->isEffectivelyDead())
+			{
+				TheScriptEngine->transferObjectName(hole->m_name, reconstructing);
+				if (worker)
+					TheGameLogic->destroyObject(worker);
+				hole->kill(DAMAGE_UNRESISTABLE, DEATH_FADED);
+			}
+		}
+	}
+	return UPDATE_SLEEP_NONE;
+}

@@ -4,5 +4,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "Common/Radar.h"
+
 // FUNCTION: BFME2 0x0029A224 size=26 name=?isRadarWindow@Radar@@QAEHPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+Int Radar::isRadarWindow(GameWindow *window)
+{
+	return m_radarWindow == window && m_radarWindow != NULL;
+}
 

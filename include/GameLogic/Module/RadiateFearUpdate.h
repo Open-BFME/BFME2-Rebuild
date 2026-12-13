@@ -31,6 +31,7 @@ public:
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x0049C21E)
 
 protected:
+	const RadiateFearUpdateModuleData *getRadiateFearUpdateModuleData() const { return static_cast<const RadiateFearUpdateModuleData *>(getModuleData()); }
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's (table 0x00850FBC)
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);

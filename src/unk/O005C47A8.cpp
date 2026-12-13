@@ -5,11 +5,25 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/LivingWorldBuildingNuggetUpgradeTroops.h"
+#include "GameLogic/LivingWorldBuildingTemplate.h"
+
 // FUNCTION: BFME2 0x005C47A8 size=28 name=?rva005C47A8@Rva005C4352@@QAEXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C47C4 size=24 name=?increment@Rva005C47C4@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005C47C4::increment(Int unused)
+{
+	Int count = m_count;
+	if (count <= getLimit())
+		m_count = count + 1;
+}
 
 // FUNCTION: BFME2 0x005C47DC size=14 name=?rva005C47DC@Rva005C47DC@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005C47DC::rva005C47DC(Int unused)
+{
+	if (m_count > 0)
+		--m_count;
+}
 
 // FUNCTION: BFME2 0x005C47EA size=6 name=?Rva005C47EAGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 // Returns the address of a string literal (the ledger types the row as int).
@@ -19,22 +33,50 @@ int Rva005C47EAGet()
 }
 
 // FUNCTION: BFME2 0x005C4808 size=61 name=?rva005C4808@Rva005C4808@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005C4808::rva005C4808(Xfer *xfer)
+{
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	if (version.m_minimum >= 2)
+		rva004CE6E4(xfer);
+	*xfer == m_count;
+}
 
 // FUNCTION: BFME2 0x005C4845 size=109 name=?apply@Rva005C48B2List@@QAEXABURva005C4845Call@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C48B2 size=30 name=?forEach@Rva005C48B2List@@QAEXP8Rva005C48B2Listener@@AEXPAX@Z0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C493A size=7 name=?get@Rva005C493APtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int Rva005C4986::getLimit() const
+{
+	return m_nuggetTemplate->getBonusKind();
+}
 
 // FUNCTION: BFME2 0x005C4941 size=12 name=?rva005C4941@Rva005C4941@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int Rva005C4941::rva005C4941()
+{
+	return getLimit() - m_count;
+}
 
 // FUNCTION: BFME2 0x005C494D size=5 name=?clear@Rva005C494DDwordClearer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005C494DDwordClearer::clear()
+{
+	m_count = 0;
+}
 
 // FUNCTION: BFME2 0x005C4952 size=52 name=?rva005C4952@Rva005C4A91@@QBEEPAVRva0040C804Target@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C49D4 size=27 name=?rva005C49D4@Rva005C49D4Host@@UAEEPAVRva0040C804Target@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C4A1D size=28 name=?rva005C4A1D@Rva005C4A1D@@UBE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
+AsciiString Rva005C4A1D::rva005C4A1D() const
+{
+	return AsciiString("UpgradeTroops");
+}
 
 // FUNCTION: BFME2 0x005C4A39 size=60 name=?create@Rva005C4A39Factory@@QAEPAVRva005C4986@@I@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Rva005C4986 *Rva005C4A39Factory::create(UnsignedInt id)
+{
+	return new Rva005C4986(id, (UnsignedInt)this);
+}
 

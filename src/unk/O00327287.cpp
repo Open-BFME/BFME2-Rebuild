@@ -11,7 +11,7 @@
 // FUNCTION: BFME2 0x00327287 size=91 name=?GadgetTabControlResizeSubPanes@@YAXPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 void GadgetTabControlResizeSubPanes(GameWindow *tabControl)
 {
-	TabControlData *tabData = (TabControlData *)tabControl->winGetUserData();
+	TabControlData *tabData = getTabControlData(tabControl);
 	int width, height, x, y;
 	GadgetTabControlComputeSubPaneSize(tabControl, &width, &height, &x, &y);
 	for (int paneIndex = 0; paneIndex < 8; paneIndex++) {
@@ -25,7 +25,7 @@ void GadgetTabControlResizeSubPanes(GameWindow *tabControl)
 // FUNCTION: BFME2 0x003272E2 size=78 name=?GadgetTabControlFixupSubPaneList@@YAXPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:K
 void GadgetTabControlFixupSubPaneList(GameWindow *tabControl)
 {
-	TabControlData *tabData = (TabControlData *)tabControl->winGetUserData();
+	TabControlData *tabData = getTabControlData(tabControl);
 	GameWindow *child = tabControl->winGetChild();
 	if (child) {
 		while (child->winGetNext())
@@ -48,7 +48,7 @@ WindowMsgHandledType GadgetTabControlSystem(GameWindow *tabControl, unsigned int
 	case 1:
 		return MSG_HANDLED;
 	case 2:
-		delete (TabControlData *)tabControl->winGetUserData();
+		delete getTabControlData(tabControl);
 		return MSG_HANDLED;
 	case 0x4004:
 		GadgetTabControlResizeSubPanes(tabControl);

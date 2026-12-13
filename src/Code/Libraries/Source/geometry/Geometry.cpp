@@ -10,9 +10,50 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 
 #include "Common/Geometry.h"
+#include "Common/GeometryCollision.h"
 #include "Common/Coord3D.h"
 #include "Common/INI.h"
 #include <math.h>
+#include <string.h>
+
+// Coordinate helpers for the shape queries.
+static inline void setCoord(Coord3D &c, Real x, Real y, Real z)
+{
+	c.x = x;
+	c.y = y;
+	c.z = z;
+}
+
+static inline void addCoord(Coord3D &c, const Coord3D &other)
+{
+	c.x += other.x;
+	c.y += other.y;
+	c.z += other.z;
+}
+
+// Float sine and cosine over the double intrinsics, in the shape of math.h's float overloads.
+inline float __cdecl geometrySinf(float x)
+{
+	return ((float)sin((double)x));
+}
+
+inline float __cdecl geometryCosf(float x)
+{
+	return ((float)cos((double)x));
+}
+
+inline float __cdecl geometrySin(float x)
+{
+	return (geometrySinf(x));
+}
+
+inline float __cdecl geometryCos(float x)
+{
+	return (geometryCosf(x));
+}
+
+class BfmeObjEB;
+void bfmeApplyEB(BfmeObjEB *geometry);
 
 // FUNCTION: BFME2 0x006BD590 size=61 name=?parseGeometryActive@GeometryInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:Z
 /*static*/ void GeometryInfo::parseGeometryActive(INI *ini, void *instance, void *store, const void *userData)
@@ -192,6 +233,32 @@ Real GeometryInfo::getMaxHeightBelowPosition() const
 
 // FUNCTION: BFME2 0x006BD980 size=60 name=?getGeometryShape@BfmeObjE15@@QAEPAUBfmeShapeE15@@H@Z evidence=N:ledger tier=A
 
+// The record handed back for an index outside the shape list.
+static GeometryShape makeDefaultShape()
+{
+	GeometryShape shape;
+	shape.m_type = GEOMETRY_SPHERE;
+	shape.m_height = 1.0f;
+	shape.m_majorRadius = 1.0f;
+	shape.m_minorRadius = 1.0f;
+	shape.m_offsetX = 0.0f;
+	shape.m_offsetY = 0.0f;
+	shape.m_offsetZ = 0.0f;
+	shape.m_flag = true;
+	shape.m_usedForHealthBox = true;
+	return shape;
+}
+
+static GeometryShape s_defaultShape = makeDefaultShape();
+
+GeometryShape *GeometryInfo::getGeometryShape(Int index)
+{
+	if (index >= 0 && index < m_shapes.size())
+		return &m_shapes[index];
+
+	return &s_defaultShape;
+}
+
 // FUNCTION: BFME2 0x006BD9C0 size=567 name=?rva006BD9C0@GeometryInfo@@QBEXAAUGeometryShape@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x006BDC00 size=734 name=?method@Rva0087E370@@QBEXABVCoord3D@@MAAURegion2D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
@@ -200,7 +267,31 @@ Real GeometryInfo::getMaxHeightBelowPosition() const
 
 // FUNCTION: BFME2 0x006BE160 size=47 name=?usePluralShadowName@BfmeThingTemplateShadowSelector@@QBE_NXZ evidence=N:ledger tier=A
 
+Bool GeometryInfo::usePluralShadowName() const
+{
+	if (m_shapes.size() != 1)
+		return false;
+
+	return m_shapes[0].m_type == GEOMETRY_BOX;
+}
+
 // FUNCTION: BFME2 0x006BE190 size=132 name=?Rva0087E900@@YAPAURva0087E900Coord@@PAU1@PBU1@PBURva0087E900Shape@@M@Z evidence=?:placeholder tier=A
+
+// Where a shape's middle lies for an owner at pos turned by angle: the shape's offset turned
+// about the owner, added to pos.
+Coord3D calcShapePosition(const Coord3D *pos, const GeometryShape *shape, Real angle)
+{
+	Real s = geometrySin(angle);
+	Real c = geometryCos(angle);
+	Coord3D offset;
+	setCoord(offset, shape->m_offsetX, shape->m_offsetY, shape->m_offsetZ);
+	Real x = offset.x;
+	offset.x = x * c - offset.y * s;
+	offset.y = offset.y * c + x * s;
+	Coord3D result(*pos);
+	addCoord(result, offset);
+	return result;
+}
 
 // FUNCTION: BFME2 0x006BE220 size=50 name=?rva006BE220@Rva0087E900Shape@@QAEXPBURva0087E900Coord@@MPAU2@@Z evidence=?:placeholder tier=A
 
@@ -238,7 +329,38 @@ void GeometryInfo::calcPitches(const Coord3D &thisPos, const GeometryInfo &that,
 
 // FUNCTION: BFME2 0x006BE560 size=56 name=?setFlag@Rva006BE560Owner@@QAEXHD@Z evidence=?:placeholder tier=A
 
+void GeometryInfo::setFlag(Int index, char flag)
+{
+	if (index >= 0 && index < m_shapes.size())
+		m_shapes[index].m_flag = (Bool &)flag;
+}
+
 // FUNCTION: BFME2 0x006BE5A0 size=101 name=?rva0087ED00@GeometryShape@@QBEMXZ evidence=?:placeholder tier=A
+Real GeometryShape::rva0087ED00() const
+{
+	Real radius = 0.0f;
+	Coord3D offset;
+	setCoord(offset, m_offsetX, m_offsetY, m_offsetZ);
+	switch (m_type)
+	{
+		case GEOMETRY_SPHERE:
+			radius = sqrt(offset.x * offset.x + offset.y * offset.y) + m_majorRadius;
+			break;
+
+		case GEOMETRY_CYLINDER:
+			radius = sqrt(offset.x * offset.x + offset.y * offset.y) + m_majorRadius;
+			break;
+
+		case GEOMETRY_BOX:
+		{
+			Real dx = fabs(offset.x) + m_majorRadius;
+			Real dy = fabs(offset.y) + m_minorRadius;
+			radius = sqrt(dx * dx + dy * dy);
+			break;
+		}
+	}
+	return radius;
+}
 
 // FUNCTION: BFME2 0x006BE610 size=228 name=?rva0087ED70@GeometryShape@@QBEMXZ evidence=?:placeholder tier=A
 
@@ -257,6 +379,16 @@ void GeometryInfo::calcPitches(const Coord3D &thisPos, const GeometryInfo &that,
 }
 
 // FUNCTION: BFME2 0x006BEA00 size=81 name=?parseGeometryHeight@GeometryInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+/*static*/ void GeometryInfo::parseGeometryHeight(INI *ini, void * /*instance*/, void *store, const void * /*userData*/)
+{
+	GeometryInfo *self = static_cast<GeometryInfo *>(store);
+	if (self->m_shapes.size() != 0)
+	{
+		self->m_shapes.back().m_height = ini->scanReal(ini->getNextToken());
+	}
+	self->calcBoundingStuff();
+	bfmeApplyEB(static_cast<BfmeObjEB *>(store));
+}
 
 // FUNCTION: BFME2 0x006BEA60 size=71 name=?parseGeometryMajorRadius@GeometryInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 /*static*/ void GeometryInfo::parseGeometryMajorRadius(INI *ini, void * /*instance*/, void *store, const void * /*userData*/)
@@ -330,7 +462,49 @@ void GeometryInfo::expandFootprint(Real radius)
 
 // FUNCTION: BFME2 0x006BF3C0 size=143 name=?setFlag@BfmeObjF9@@QAEXABVBfmeStrF9@@D@Z evidence=N:ledger tier=A
 
+// The shape name test the flag setters expand in place: the text compare over the shorter length, then the lengths.
+static inline Int compareShapeName(const AsciiString &shapeName, const AsciiString &name)
+{
+	Int nameLen = name.getLength();
+	const char *nameText = name.str();
+	Int shapeLen = shapeName.getLength();
+	const char *shapeText = shapeName.str();
+	Int result = memcmp(shapeText, nameText, shapeLen < nameLen ? shapeLen : nameLen);
+	if (result != 0)
+		return result;
+	return shapeLen - nameLen;
+}
+
+void GeometryInfo::setFlag(const AsciiString &name, char flag)
+{
+	for (_STL::vector<GeometryShape>::iterator shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		if (compareShapeName(shape->m_name, name) == 0)
+			shape->m_flag = (Bool &)flag;
+	}
+	calcBoundingStuff();
+}
+
 // FUNCTION: BFME2 0x006BF450 size=311 name=?rva0087FA50@BfmeObjF9@@QAEXABVBfmeStrF9@@D@Z evidence=?:placeholder tier=A
+
+void GeometryInfo::setShapesActiveExcept(const AsciiString &name, Bool active)
+{
+	Bool anyActive = active;
+	_STL::vector<GeometryShape>::iterator shape;
+	for (shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		anyActive |= (compareShapeName(shape->m_name, name) == 0 && shape->m_flag);
+	}
+
+	if (!anyActive)
+		return;
+
+	for (shape = m_shapes.begin(); shape != m_shapes.end(); ++shape)
+	{
+		if (compareShapeName(shape->m_name, name) != 0)
+			shape->m_flag = active;
+	}
+}
 
 // FUNCTION: BFME2 0x006BF590 size=77 name=?erase@BfmeVec60@@QAEPAUBfmeElem60@@PAU2@0@Z evidence=N:ledger tier=A
 
@@ -374,6 +548,32 @@ void GeometryInfo::expandFootprint(Real radius)
 
 // FUNCTION: BFME2 0x006C0440 size=187 name=?contains@BfmeBoxF0@@QBE_NPBUBfmePointF0@@M@Z evidence=N:ledger tier=B hypothesis:K
 
+Bool OrientedBox2D::isWithinDistance(const Coord3D *point, Real radius) const
+{
+	Real dx = point->x - m_center.x;
+	Real dy = point->y - m_center.y;
+	Coord2D local;
+	local.x = dx * m_axisX.x + dy * m_axisX.y;
+	local.y = dx * m_axisY.x + dy * m_axisY.y;
+	Real along = local.x;
+	Real across = local.y;
+
+	Real distSqr = 0.0f;
+	if (along < -m_halfExtentX)
+		distSqr += (along + m_halfExtentX) * (along + m_halfExtentX);
+	else if (along > m_halfExtentX)
+		distSqr += (along - m_halfExtentX) * (along - m_halfExtentX);
+
+	if (across < -m_halfExtentY)
+		distSqr += (across + m_halfExtentY) * (across + m_halfExtentY);
+	else if (across > m_halfExtentY)
+		distSqr += (across - m_halfExtentY) * (across - m_halfExtentY);
+
+	if (distSqr > radius * radius)
+		return false;
+	return true;
+}
+
 // FUNCTION: BFME2 0x006C0500 size=296 name=?rva006C0500@BfmeBoxF0@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0630 size=221 name=?rva006C0630@@YA_NPAURva00880D10Info@@0@Z evidence=?:placeholder tier=B hypothesis:K
@@ -381,4 +581,16 @@ void GeometryInfo::expandFootprint(Real radius)
 // FUNCTION: BFME2 0x006C0710 size=127 name=?circleIntersectsBox@@YA_NPAURva00880D10Subject@@PAURva00880D10Info@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x006C0790 size=61 name=?bfmeSphereOverlap@@YA_NPBUBfmeCollisionShape@@0@Z evidence=N:ledger tier=B hypothesis:K
+
+Bool circleIntersectsCircle(const ShapeCollisionInfo *a, const ShapeCollisionInfo *b)
+{
+	const Coord3D *from = &a->m_position;
+	const Coord3D *to = &b->m_position;
+	Real dx = to->x - from->x;
+	Real dy = to->y - from->y;
+	Real radius = a->m_shape.m_majorRadius + b->m_shape.m_majorRadius;
+	if (radius * radius < dx * dx + dy * dy)
+		return false;
+	return true;
+}
 

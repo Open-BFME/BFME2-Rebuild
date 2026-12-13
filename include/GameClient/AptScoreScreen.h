@@ -14,11 +14,12 @@
 #include <vector>
 #include "GameClient/BfmeAptGameWindow.h"
 #include "Common/UnicodeString.h"
+#include "Common/AsciiString.h"
 
 // The objectives summary objectiveChecked 0x0051BFF4 reads: a count at +0x04 and one checked byte per objective from +0x28.
 struct AptScoreObjectives
 {
-	unsigned char m_pad00[4];
+	AsciiString m_faction;
 	int m_count;										// +0x04
 	unsigned char m_pad08[0x20];
 	unsigned char m_checked[8];							// +0x28
@@ -29,6 +30,13 @@ struct AptScoreUnit
 {
 	unsigned char m_pad00[0xA0];
 	UnicodeString m_name;								// +0xA0
+};
+
+// A sortable score entry keyed by its leading integer.
+struct ScoreSortElement
+{
+	int m_key;
+	bool operator<(const ScoreSortElement &other) const;
 };
 
 class AptScoreScreen : public _bfme_AptGameWindow
@@ -47,8 +55,11 @@ public:
 	void InitGadgets(const char *name, void *argument, GameWindow *window);
 	void heroVetUpgrade(int index, char *result, bool skip);	// Apt query "heroVetUpgrade%d"
 	void rva0051BF2D();								// Finishes the screen once the +0x284 flag was already set
+	int rva0051C139();								// Runs the pending step (transition reset, close, or campaign review) and clears it
 	static bool OpenScreen(int mode, AptScoreObjectives *objectives);
 	void CollectGameData();
+	void Externs(int query, char *value, bool set);
+	AsciiString formatNumber(AsciiString text);
 
 	int m_step;										// +0x27C
 	int m_mode;										// +0x280
@@ -60,11 +71,11 @@ public:
 	GameWindow *m_renameEntry;						// +0x2A4 "RenameUnitsTextEntry"
 	AptScoreUnit *m_renamedUnit;					// +0x2A8 (the unit being renamed; RenameCancel 0x0051BFD2 clears it)
 	int m_x2AC;										// +0x2AC
-	int m_x2B0;										// +0x2B0
+	AsciiString m_x2B0;								// +0x2B0
 	int m_x2B4;										// +0x2B4
 	int m_x2B8;										// +0x2B8
 	int m_x2BC;										// +0x2BC
-	UnicodeString m_text;							// +0x2C0
+	AsciiString m_text;								// +0x2C0
 };
 typedef char AptScoreScreenSizeCheck[sizeof(AptScoreScreen)==0x2C4 ? 1 : -1];
 

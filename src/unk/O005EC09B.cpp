@@ -5,33 +5,164 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <stdio.h>
+#include "Common/AsciiString.h"
+#include "Common/GameMemory.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/StrategicHUD.h"
+#include "GameClient/StrategicVeterancy.h"
+#include "GameLogic/LivingWorldLogic.h"
+
+// Calls a function of the movie at an Apt level by name.
+int Rva0043DB23(AptPlayer *, int, const char *);
+
 // FUNCTION: BFME2 0x005EC10A size=43 name=?ExternFunc@Impl@StrategicVeterancy@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicVeterancy::Impl::ExternFunc(int query, char *value, bool set)
+{
+	if (query == 0 && !set)
+		_snprintf(value, 0xff, "%d", m_unitCount);
+}
 
 // FUNCTION: BFME2 0x005EC135 size=33 name=?Rva005EC135Delete@@YAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005EC135Delete(StrategicVeterancy::Data **slot)
+{
+	::delete *slot;
+	*slot = 0;
+}
 
 // FUNCTION: BFME2 0x005EC156 size=12 name=?get@Rva005EC156DivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva005EC156DivAvgField::get() const
+{
+	return m_unitsFinish - m_unitsStart;
+}
 
 // FUNCTION: BFME2 0x005EC17E size=13 name=?get@Rva005EC17EDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva005EC17EDivAvgField::get() const
+{
+	return m_unitsFinish - m_unitsStart;
+}
 
 // FUNCTION: BFME2 0x005EC1A4 size=121 name=?Show@StrategicVeterancy@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
+bool StrategicVeterancy::Show()
+{
+	if (!g_bfmeAptWindowManager)
+		return false;
+	if (TheLivingWorldLogic->isSelectionLocked())
+		return false;
+	if (m_impl->m_unitCount == 0)
+		return false;
+
+	Impl *impl = m_impl;
+	switch (impl->m_state)
+	{
+	case 0:
+		g_bfmeAptWindowManager->ShowLevel(impl->m_level);
+		m_impl->m_state = 1;
+		break;
+	case 3:
+	case 4:
+		AptInvokeLevelMethod(g_bfmeAptWindowManager, impl->m_level, "SetState", "_fadeIn");
+		m_impl->m_state = 2;
+		break;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x005EC21D size=33 name=?Hide@StrategicVeterancy@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicVeterancy::Hide()
+{
+	if (m_impl->m_state != 0)
+	{
+		g_bfmeAptWindowManager->HideLevel(m_impl->m_level);
+		m_impl->m_state = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x005EC23E size=74 name=?FadeOut@StrategicVeterancy@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicVeterancy::FadeOut()
+{
+	switch (m_impl->m_state)
+	{
+	case 1:
+		g_bfmeAptWindowManager->HideLevel(m_impl->m_level);
+		m_impl->m_state = 0;
+		break;
+	case 2:
+	case 5:
+		Rva0043DB23(g_bfmeAptWindowManager, m_impl->m_level, "CloseWindow");
+		m_impl->m_state = 3;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x005EC288 size=14 name=?rva005EC288@Rva005EC288@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool Rva005EC288::rva005EC288() const
+{
+	return m_impl->m_state == 3;
+}
 
 // FUNCTION: BFME2 0x005EC296 size=396 name=?rva005EC296@Data@StrategicVeterancy@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void StrategicVeterancy::Data::rva005EC296()
+{
+	AsciiString name;
+	UnicodeString text;
+	int index = 0;
+	for (BfmeStringRecord005EC43C *unit = m_unitsStart; unit != m_unitsFinish; ++index, ++unit)
+	{
+		name.format("StrategicVeterancy:UnitName_%d", index);
+		g_bfmeAptWindowManager->bfmeSetText(name, unit->m_name, false);
+
+		name.format("StrategicVeterancy:UnitLevel_%d", index);
+		text.format(L"%d", unit->m_level);
+		g_bfmeAptWindowManager->bfmeSetText(name, text, false);
+
+		name.format("StrategicVeterancy:UnitBattles_%d", index);
+		text.format(L"%d", unit->m_battles);
+		g_bfmeAptWindowManager->bfmeSetText(name, text, false);
+
+		name.format("StrategicVeterancy:UnitKillsInBattle_%d", index);
+		text.format(L"%d", unit->m_killsInBattle);
+		g_bfmeAptWindowManager->bfmeSetText(name, text, false);
+
+		name.format("StrategicVeterancy:UnitKillsInWar_%d", index);
+		text.format(L"%d", unit->m_killsInWar);
+		g_bfmeAptWindowManager->bfmeSetText(name, text, false);
+
+		name.format("StrategicVeterancy:UnitImage_%d", index);
+		m_images.rva00524725(name, unit->m_image);
+	}
+}
 
 // FUNCTION: BFME2 0x005EC422 size=26 name=?clear@Rva005EC422@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005EC422::clear()
+{
+	Rva005EC09B *impl = m_impl;
+	m_impl = 0;
+	delete impl;
+}
+
+Rva005EC422::~Rva005EC422()
+{
+	clear();
+}
 
 // FUNCTION: BFME2 0x005EC46F size=59 name=?rva005EC46F@Rva005EC46F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
-
 // FUNCTION: BFME2 0x005EC594 size=25 name=?Rva005EC594Clear@@YAXPAURva005EC594@@0@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005EC594Clear(Rva005EC594 *first, Rva005EC594 *last)
+{
+	for (; first != last; ++first)
+		first->m_name.~UnicodeString();
+}
 
 // FUNCTION: BFME2 0x005EC832 size=64 name=?rva005EC832@Rva005EC832Owner@@QAEPAV1@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005EC9F9 size=30 name=?rva005EC9F9@Rva005EC9F9@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005EC9F9::rva005EC9F9()
+{
+	Rva005EC594Clear(m_start, m_finish);
+	if (m_start != 0)
+		freeBlock(m_start);
+}
 
 // FUNCTION: BFME2 0x005ECE81 size=327 name=??0AutoResolve@Data@StrategicVeterancy@@QAE@PAX00@Z evidence=N:ledger tier=B hypothesis:K
 

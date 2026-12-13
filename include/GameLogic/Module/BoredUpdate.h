@@ -14,6 +14,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class BoredUpdateModuleData;
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char BoredUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -27,6 +28,8 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	const char *name() const;
+	Bool tickScanDelay();
+	const BoredUpdateModuleData *getBoredUpdateModuleData() const { return (const BoredUpdateModuleData *)m_moduleData; }
 
 protected:
 	virtual void xfer(Xfer *xfer);

@@ -58,10 +58,6 @@ static const FieldParse LaserUpdateModuleDataFieldParse[] =
 	{ 0, 0, 0, 0 }
 };
 
-Rva00362EC7::~Rva00362EC7()
-{
-}
-
 LaserUpdate::LaserUpdate(Thing *thing, const ModuleData *moduleData)
 	: Rva00362EC7(thing, moduleData)
 {

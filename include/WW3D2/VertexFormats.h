@@ -71,6 +71,18 @@ struct VertexFormatXYZNDUV1
 	float v1;
 };
 
+struct VertexFormatXYZDUV2
+{
+	float x;
+	float y;
+	float z;
+	unsigned diffuse;
+	float u1;
+	float v1;
+	float u2;
+	float v2;
+};
+
 struct VertexFormatXYZNDUV2
 {
 	float x;

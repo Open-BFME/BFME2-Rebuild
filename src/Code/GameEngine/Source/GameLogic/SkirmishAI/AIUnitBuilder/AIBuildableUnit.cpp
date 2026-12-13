@@ -5,16 +5,86 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
+#include "GameLogic/SkirmishAI/AIBuildableUnit.h"
+#include "Common/BuildAssistant.h"
+#include "Common/Player.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x005DAC38 size=53 name=??0AIBuildableUnit@@QAE@H@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+AIBuildableUnit::AIBuildableUnit(Int templateId) :
+	m_location(0.0f, 0.0f, 0.0f),
+	m_unk0x38(0),
+	m_unk0x3C(0),
+	m_templateId(templateId)
+{
+}
 // FUNCTION: BFME2 0x005DAC6D size=24 name=?rva005DAC6D@Rva005DAC6D@@QBEXPAURva005DAA9ETriple@@@Z evidence=?:placeholder tier=A
+Coord3D AIBuildableUnit::getLocation() const
+{
+	return m_location;
+}
 
 // FUNCTION: BFME2 0x005DACC0 size=273 name=?updatePriority@Rva005DAC85@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005DADED size=130 name=?build@AIBuildableUnit@@UAE_NPAVPlayer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005DAE6F size=112 name=?canMake@AIBuildableUnit@@UAE?AW4CanMakeType@@PAVPlayer@@@Z evidence=N:ledger tier=A
+CanMakeType AIBuildableUnit::canMake(Player *player)
+{
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	if (builder)
+	{
+		ProductionUpdateInterface *production = builder->getProductionUpdateInterface(false);
+		if (production && production->rva0049CFCD() == CANMAKE_OK)
+		{
+			const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+			Int index = player->m_unitRevivalTracker.findEntryIndex(tmpl, -1, 0);
+			return TheBuildAssistant->canMakeUnit(builder, tmpl, index);
+		}
+		return CANMAKE_QUEUE_FULL;
+	}
+	return CANMAKE_FACTORY_IS_DISABLED;
+}
 
 // FUNCTION: BFME2 0x005DAEDF size=122 name=?rva005DAEDF@AIBuildableUnit@@QAEMPAVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Real AIBuildableUnit::rva005DAEDF(Player *player)
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	Int cost = 0;
+	if (tmpl->isKindOf(KINDOF_HERO))
+	{
+		UnitRevivalTracker &revival = player->m_unitRevivalTracker;
+		Int index = revival.findEntryIndex(tmpl, -1, 0);
+		cost = revival.getDiscountedCostToBuild(index, builder);
+	}
+	else if (!tmpl->isKindOf(KINDOF_BUILD_FOR_FREE))
+	{
+		cost = tmpl->calcCostToBuild(player, (Int)builder, -1);
+	}
+	return (Real)cost;
+}
 
 // FUNCTION: BFME2 0x005DAF59 size=108 name=?rva005DAF59@AIBuildableUnit@@QAEMPAVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Real AIBuildableUnit::rva005DAF59(Player *player)
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	Int time;
+	if (tmpl->isKindOf(KINDOF_HERO))
+	{
+		UnitRevivalTracker &revival = player->m_unitRevivalTracker;
+		Int index = revival.findEntryIndex(tmpl, -1, 0);
+		time = revival.getTimeToBuild(index, builder);
+	}
+	else
+	{
+		time = tmpl->calcTimeToBuild(player, (Int)builder, -1);
+	}
+	return (Real)time;
+}
 

@@ -11,6 +11,9 @@
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/AttachUpdateModuleData.h"
 #include "GameClient/Eva.h"
+#include "Common/Xfer.h"
+
+extern KindOfMaskType KINDOFMASK_NONE;
 // FUNCTION: BFME2 0x004918A6 size=6 name=?name@Rva004918A6Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *AttachUpdate::GetSnapshotName() const
 {
@@ -18,6 +21,20 @@ const char *AttachUpdate::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x004918AC size=102 name=?xfer@AttachUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void AttachUpdate::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 3);
+	*xfer == version;
+	UpdateModule::xfer(xfer);
+	XferObjectID(xfer, &m_unk0x20);
+	if (version.m_minimum < 2)
+	{
+		Bool unused = false;
+		*xfer == unused;
+	}
+	if (version.m_minimum >= 3)
+		TheEva->xferEvaEventID(xfer, &m_unk0x24);
+}
 
 // FUNCTION: BFME2 0x00491912 size=69 name=?getModuleNameKey@AttachUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 NameKeyType AttachUpdate::getModuleNameKey() const
@@ -51,4 +68,18 @@ void AttachUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 
 
 // FUNCTION: BFME2 0x00491968 size=167 name=??0AttachUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
-
+AttachUpdateModuleData::AttachUpdateModuleData()
+{
+	m_scanRange = 10.0f;
+	m_alwaysTeleport = true;
+	m_anchorToTopOfGeometry = false;
+	m_parentOwnerAttachmentEvaEvent = -1;
+	m_parentAllyAttachmentEvaEvent = -1;
+	m_parentEnemyAttachmentEvaEvent = -1;
+	m_attachFX = 0;
+	m_parentOwnerDiedEvaEvent = -1;
+	m_parentAllyDiedEvaEvent = -1;
+	m_parentEnemyDiedtEvaEvent = -1;
+	m_parentStatus.clear();
+	m_objectFilter.initFromStorages(KindOfMaskType(KINDOFMASK_NONE), KindOfMaskType(KINDOFMASK_NONE));
+}

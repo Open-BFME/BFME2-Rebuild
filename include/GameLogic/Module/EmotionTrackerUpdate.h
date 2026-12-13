@@ -120,6 +120,8 @@ public:
 	void deactivateIfStateSet();			// 0x004B0E9C
 	Bool rva004B0EBC();							// True when any nugget's entry has the byte at +0x18C set
 	void ForceEmotion(Int kind, Real seconds, Int source);	// 0x004B0DAC (the ledger spells the third argument int; the body reads an Object* in it)
+	Int bfmeValue() const;
+	Bool rva004B0FA0();							// True when the active emotion's type is one of the attribute kinds
 	Bool m_flags[12];                              // +0x24; PulseEmotion 0x004B0D70 sets flags[index] (12 slots)
 	UnsignedInt m_expiry[12];                      // +0x30; PulseEmotion stores the frame plus the delay
 	ObjectID m_targetID[12];                       // +0x60; PulseEmotion stores the object id (0 without an object)

@@ -53,6 +53,7 @@ public:
 
     bool rva006FBE60(const EAStringC *name, AptValue *value); // 0x006FBE60 (the map files it under a placeholder class): stores a variable in the scope the function is running in (the frame stack, or its creator's scope); false when there is none
     AptValue *rva006FBE80(const EAStringC *name); // 0x006FBE80 (the same placeholder class): the lookup counterpart of the store above, null when there is no such scope or variable
+    void SetCIH(AptCIH *cih); // (the map files it under placeholder names): takes a reference on the new instance handle and stores it
     void CreateFrameStack(); // 0x006FBED0 (the map files it under the placeholder Rva8D0D80Result)
     void SetLocalVariable(const EAStringC *name, AptValue *value); // 0x006FE360 (the map files it as setName on a placeholder class): creates the frame stack when there is none, then stores the variable in its hash
     static void SetRegisterValue(int nIndex, AptValue *pNewValue);

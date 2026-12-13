@@ -2,10 +2,21 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Draft/Rva0025BFE3.h"
+class Player;
+class Xfer;
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
-class AIEconomyStats {
+class AIEconomyStats : public Rva0025BFE3 {
 public:
+  AIEconomyStats(Player *player);
   virtual ~AIEconomyStats(); // slot=0x0 target=0x005963F0 mangled=??_GAIEconomyStats@@UAEPAXI@Z
+  int getTotalMoney() const;
+  void deposit(unsigned int amount);
+  void withdrawSavedAmount(unsigned int amount);
+  void xfer(Xfer *xfer);
+  Player *m_player; // +0x10
+  unsigned int m_savedAmount; // +0x14
+  int m_field18; // +0x18
 };
 #pragma pack(pop)
 // DRAFT STILL NEEDS:

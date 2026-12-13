@@ -14,7 +14,10 @@ namespace TransitionDamageFXCRT { extern "C" __declspec(dllimport) int __cdecl _
 #include "Common/RandomValue.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/ObjectCreationList.h"
+#include "GameLogic/FXList.h"
 #include "GameClient/Drawable.h"
+#include "GameClient/ParticleSys.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
@@ -107,6 +110,28 @@ void TransitionDamageFX::bfmeUseFDE(void *damageState)
 }
 
 // FUNCTION: BFME2 0x004B9C4D size=313 name=?getLocalEffectPos@@YA?AURva004B9C4DPoint@@PBURva004B9C4DLoc@@PAVDrawable@@@Z evidence=N:ledger tier=A
+static Coord3D getLocalEffectPos(const FXLocInfo *locInfo, Drawable *draw)
+{
+	if (locInfo->locType == FX_DAMAGE_LOC_TYPE_BONE && draw != NULL)
+	{
+		if (!locInfo->randomBone)
+		{
+			Coord3D pos;
+			if (draw->getPristineBonePositions(locInfo->boneName.str(), 0, &pos, NULL, 1, 0))
+				return pos;
+		}
+		else
+		{
+			Coord3D pos[32];
+			Int count = draw->getPristineBonePositions(locInfo->boneName.str(), 1, pos, NULL, 32, 0);
+			if (count == 0)
+				return locInfo->loc;
+			Int idx = GetGameLogicRandomValue(0, count - 1, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Damage\\TransitionDamageFX.cpp", 339);
+			return pos[idx];
+		}
+	}
+	return locInfo->loc;
+}
 
 // FUNCTION: BFME2 0x004B9D86 size=35 name=?bfmeGoFDE@TransitionDamageFX@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void TransitionDamageFX::onDrawableBoundToObject()
@@ -123,6 +148,81 @@ void TransitionDamageFX::onDrawableBoundToObject()
 // FUNCTION: BFME2 0x004B9DA9 size=367 name=?rva004B9DA9@TransitionDamageFX@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004B9F18 size=666 name=?onBodyDamageStateChange@TransitionDamageFX@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z evidence=N:ledger tier=B hypothesis:cohesion
+void TransitionDamageFX::onBodyDamageStateChange(const DamageInfo *damageInfo, BodyDamageType oldState, BodyDamageType newState)
+{
+	Object *obj = getObject();
+	if (obj->testModelConditionState((ModelConditionFlagType)69))
+		return;
+
+	Object *source = NULL;
+	Drawable *draw = obj->getDrawable();
+	const ModuleData *modData = getModuleData();
+	const TransitionDamageFXModuleData *d = static_cast<const TransitionDamageFXModuleData *>(modData);
+
+	if (damageInfo)
+		source = TheGameLogic->findObjectByID(damageInfo->in.m_sourceID);
+
+	for (Int i = 0; i < DAMAGE_MODULE_MAX_FX; ++i)
+	{
+		if (m_particleSystemIDs[oldState][i] != INVALID_PARTICLE_SYSTEM_ID)
+		{
+			TheParticleSystemManager->destroyParticleSystemByID((ParticleSystemID)m_particleSystemIDs[oldState][i]);
+			m_particleSystemIDs[oldState][i] = INVALID_PARTICLE_SYSTEM_ID;
+		}
+	}
+
+	bfmeUseFDE(static_cast<char *>(0) + newState);
+
+	if (newState > oldState)
+	{
+		const DamageInfo *lastDamage = getObject()->m_body->getLastDamageInfo();
+
+		for (Int i = 0; i < DAMAGE_MODULE_MAX_FX; ++i)
+		{
+			Coord3D pos;
+			if (d->m_fxList[newState][i].fx != NULL)
+			{
+				if (lastDamage == NULL || getDamageTypeFlag(d->m_damageFXTypes, lastDamage->in.m_damageType))
+				{
+					pos = getLocalEffectPos(&d->m_fxList[newState][i].locInfo, draw);
+					getObject()->convertBonePosToWorldPos(&pos, NULL, &pos, NULL);
+					FXList::doFXPos(d->m_fxList[newState][i].fx, &pos, NULL, 0.0f, NULL);
+				}
+			}
+
+			if (d->m_OCL[newState][i].ocl != NULL)
+			{
+				if (lastDamage == NULL || getDamageTypeFlag(d->m_damageOCLTypes, lastDamage->in.m_damageType))
+				{
+					pos = getLocalEffectPos(&d->m_OCL[newState][i].locInfo, draw);
+					getObject()->convertBonePosToWorldPos(&pos, NULL, &pos, NULL);
+					Object *primaryObj = getObject();
+					const ObjectCreationList *ocl = d->m_OCL[newState][i].ocl;
+					if (ocl)
+						const_cast<ObjectCreationList *>(ocl)->create(primaryObj, &pos, source->getPosition(), 0);
+				}
+			}
+
+			if (d->m_particleSystem[newState][i].particleSysTemplate != NULL)
+			{
+				if (lastDamage == NULL || getDamageTypeFlag(d->m_damageParticleTypes, lastDamage->in.m_damageType))
+				{
+					ParticleSystemHandle psys = TheParticleSystemManager->createParticleSystem(d->m_particleSystem[newState][i].particleSysTemplate, true);
+					if (psys)
+					{
+						pos = getLocalEffectPos(&d->m_particleSystem[newState][i].locInfo, draw);
+						psys->setPosition(&pos);
+						psys->attachToObject(getObject());
+						m_particleSystemIDs[newState][i] = psys->m_systemID;
+					}
+				}
+			}
+		}
+	}
+
+	if (newState != oldState && (newState == BODY_RUBBLE || oldState == BODY_RUBBLE))
+		rva004B9DA9(true);
+}
 
 // FUNCTION: BFME2 0x004BA324 size=29 name=?Rva004BA324CopyRange@@YAPAVRva004BA1C8@@PAV1@00H@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -133,6 +233,12 @@ void TransitionDamageFX::onDrawableBoundToObject()
 // FUNCTION: BFME2 0x004BA3CC size=30 name=?clear@Rva004BA3CC@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004BA3EA size=71 name=??0TransitionDamageFX@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+TransitionDamageFX::TransitionDamageFX(Thing *thing, const ModuleData *moduleData) : DamageModule(thing, moduleData)
+{
+	for (int group = 0; group < 4; ++group)
+		for (int i = 0; i < 12; ++i)
+			m_particleSystemIDs[group][i] = 0;
+}
 
 // FUNCTION: BFME2 0x004BA431 size=6 name=?Rva004BA431Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *TransitionDamageFX::GetSnapshotName() const
@@ -148,6 +254,9 @@ NameKeyType TransitionDamageFX::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004BA47C size=76 name=??1TransitionDamageFX@@MAE@XZ evidence=N:ledger tier=B hypothesis:K
+TransitionDamageFX::~TransitionDamageFX()
+{
+}
 
 // FUNCTION: BFME2 0x004BA4C8 size=11 name=?rva004BA4C8@Rva004BA399Vector@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

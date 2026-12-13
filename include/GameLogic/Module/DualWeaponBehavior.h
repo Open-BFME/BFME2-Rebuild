@@ -29,6 +29,7 @@ class DualWeaponBehavior : public UpdateModule
 {
 public:
 	DualWeaponBehavior(Thing *thing, const ModuleData *moduleData);
+	virtual ~DualWeaponBehavior();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();		// UpdateModuleInterface slot 0 (pure in UpdateModule)

@@ -102,8 +102,31 @@ cleanupDone:
 }
 
 // FUNCTION: BFME2 0x0054FB78 size=156 name=?startThreads@Pinger@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void Pinger::startThreads()
+{
+	endThreads();
+	m_threadLock.reset(new MutexClass::LockClass(m_threadMutex, -1));
+	for (Int i = 0; i < NumWorkerThreads; ++i)
+	{
+		m_workerThreads[i] = new PingThreadClass(&m_threadMutex);
+		m_workerThreads[i]->Execute();
+	}
+}
 
 // FUNCTION: BFME2 0x0054FC14 size=70 name=?rva0054FC14@Rva0054FC14@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Pinger::endThreads()
+{
+	m_threadLock.clear();
+	for (Int i = 0; i < NumWorkerThreads; ++i)
+	{
+		if (m_workerThreads[i])
+		{
+			m_workerThreads[i]->Stop();
+			::delete m_workerThreads[i];
+			m_workerThreads[i] = 0;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0054FCA5 size=202 name=?rva0054FCA5@Rva0054FC14@@QAE?AVAsciiString@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
 AsciiString Pinger::getPingString(Int timeout)
@@ -152,10 +175,38 @@ void Pinger::clearPingMap()
 // FUNCTION: BFME2 0x005501F4 size=400 name=?Thread_Function@PingThreadClass@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 
 // FUNCTION: BFME2 0x005503B1 size=53 name=?rva005503B1@Rva005503B1@@SAPAVRva0055011A@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
+PingerInterface *PingerInterface::createNewPingerInterface()
+{
+	return new Pinger;
+}
 
 // FUNCTION: BFME2 0x005503E6 size=98 name=?getRequest@Pinger@@UAE_NAAVPingRequest@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool Pinger::getRequest(PingRequest &req)
+{
+	MutexClass::LockClass m(m_requestMutex, 0);
+	if (m.Failed())
+		return false;
+
+	if (m_requests.empty())
+		return false;
+	req = m_requests.front();
+	m_requests.pop();
+	return true;
+}
 
 // FUNCTION: BFME2 0x00550448 size=98 name=?getResponse@Pinger@@UAE_NAAVPingResponse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool Pinger::getResponse(PingResponse &resp)
+{
+	MutexClass::LockClass m(m_responseMutex, 0);
+	if (m.Failed())
+		return false;
+
+	if (m_responses.empty())
+		return false;
+	resp = m_responses.front();
+	m_responses.pop();
+	return true;
+}
 
 // FUNCTION: BFME2 0x005504AF size=74 name=?addRequest@Pinger@@UAEXABVPingRequest@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void Pinger::addRequest(const PingRequest &req)

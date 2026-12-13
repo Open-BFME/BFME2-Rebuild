@@ -21,11 +21,11 @@
 #include "WW3D2/w3d_file.h"
 #include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
+#include "WWMath/Vector4.h"
 
 class RenderInfoClass;
 class Matrix3D;
 class SphereClass;
-class Vector4;
 
 class StreakLineClass;
 
@@ -61,6 +61,7 @@ public:
 	SegLineRendererClass &operator=(const SegLineRendererClass &that);	// 0x001912F0
 
 	void Set_Texture(TextureClass *texture);
+	void Set_Texture(const TextureAsset &texture);			// 0x001911E0 (same body as the TextureClass overload)
 	void Render(RenderInfoClass &rinfo, const Matrix3D &transform, unsigned int point_count, Vector3 *points, const SphereClass &obj_sphere, Vector4 *rgbas = 0);
 	void Set_Texture_Tile_Factor(float factor);
 	void Set_UV_Offset_Rate(const Vector2 &rate);
@@ -102,7 +103,21 @@ public:
 	friend class StreakLineClass;
 
 private:
+	struct SegLineSubdivision
+	{
+		Vector3 StartPos;
+		Vector3 EndPos;
+		float StartTexV;		// V texture coordinate of start point
+		float EndTexV;			// V texture coordinate of end point
+		Vector4 StartDiffuse;
+		Vector4 EndDiffuse;
+		float Rand;
+		unsigned int Level;		// Subdivision level
+	};
+
 	VertexFormatXYZDUV1 *getVertexBuffer(unsigned int number);
+	void subdivision_util(unsigned int point_cnt, const Vector3 *xformed_pts, const float *base_tex_v, unsigned int *p_sub_point_cnt,
+		Vector3 *xformed_subdiv_pts, float *subdiv_tex_v, Vector4 *base_diffuse, Vector4 *subdiv_diffuse);
 
 	TextureAsset Texture;					// +0x00 the handle (one factory pointer); released by the destructor
 	ShaderClass Shader;						// +0x04

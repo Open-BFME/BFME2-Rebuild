@@ -198,7 +198,9 @@
       "object": "O00372CEC",
       "accepted_names": [
         "?getCollide@AIUpdateInterface@@UAEPAVCollideModuleInterface@@XZ",
-        "?getDamage@BridgeBehavior@@UAEPAVDamageModuleInterface@@XZ"
+        "?getDamage@BridgeBehavior@@UAEPAVDamageModuleInterface@@XZ",
+        "?getCollide@OpenContain@@UAEPAVCollideModuleInterface@@XZ",
+        "?getSlowDeathBehaviorInterface@SlowDeathBehavior@@UAEPAVSlowDeathBehaviorInterface@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"

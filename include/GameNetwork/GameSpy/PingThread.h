@@ -13,6 +13,7 @@
 #include "Common/AsciiString.h"
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
+#include "GameNetwork/GameSpy/BuddyThread.h"
 
 class PingRequest
 {
@@ -119,7 +120,7 @@ private:
 	_STL::map<_STL::string, Int> m_pingMap;		// +0x74
 	PingThreadClass *m_workerThreads[NumWorkerThreads];	// +0x80
 	MutexClass m_threadMutex;					// +0xA8
-	MutexClass::LockClass *m_threadLock;		// +0xB0
+	OwnedLockPtr<MutexClass::LockClass> m_threadLock;	// +0xB0
 };
 typedef char PingerSize[(sizeof(Pinger) == 0xB4) ? 1 : -1];
 

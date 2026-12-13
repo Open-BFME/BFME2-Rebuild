@@ -18,6 +18,9 @@
 #include "WW3D2/DX8MeshRendererClass.h"
 #include "WW3D2/FXShaderRenderer.h"
 #include "WW3D2/WW3D.h"
+#include "Common/GameLOD.h"
+
+bool Convert_Material_To_FXShader(MeshMatDescClass *material, MeshModelClass *model);
 
 // Head of the renderer's live model chain.
 static MeshModelClass *MeshModelListHead;
@@ -230,11 +233,11 @@ static WWINLINE void Replace_Buffer(ShareBufferClass<T> *&buffer, ShareBufferCla
 // FUNCTION: BFME2 0x00172070 size=505 name=?Make_Geometry_Unique@MeshModelClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void MeshModelClass::Make_Geometry_Unique()
 {
-	Replace_Buffer(Vertex, new ShareBufferClass<Vector3>(*Vertex));
-	Replace_Buffer(VertexNorm, new ShareBufferClass<Vector3>(*VertexNorm));
-	if (SecondaryVertex && VertexNormWork) {
-		Replace_Buffer(SecondaryVertex, new ShareBufferClass<Vector3>(*SecondaryVertex));
-		Replace_Buffer(VertexNormWork, new ShareBufferClass<Vector3>(*VertexNormWork));
+	Replace_Buffer(Vertex[0], new ShareBufferClass<Vector3>(*Vertex[0]));
+	Replace_Buffer(VertexNorm[0], new ShareBufferClass<Vector3>(*VertexNorm[0]));
+	if (Vertex[1] && VertexNorm[1]) {
+		Replace_Buffer(Vertex[1], new ShareBufferClass<Vector3>(*Vertex[1]));
+		Replace_Buffer(VertexNorm[1], new ShareBufferClass<Vector3>(*VertexNorm[1]));
 	}
 	Replace_Buffer(PlaneEq, new ShareBufferClass<Vector4>(*PlaneEq));
 }
@@ -331,3 +334,25 @@ void MeshModelClass::Replace_VertexMaterial(VertexMaterialClass *vmat, VertexMat
 
 // FUNCTION: BFME2 0x00173230 size=150 name=?Register_For_Rendering@MeshModelClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
+void MeshModelClass::Register_For_Rendering(void)
+{
+	Field_C0 = true;
+	if (WW3D::Get_NPatches_Level() > 1) {
+		if (WW3D::Get_NPatches_Gap_Filling_Mode() != WW3D::NPATCHES_GAP_FILLING_DISABLED) {
+			Init_For_NPatch_Rendering();
+		}
+	} else {
+		if (WW3D::Get_NPatches_Gap_Filling_Mode() == WW3D::NPATCHES_GAP_FILLING_FORCE) {
+			Init_For_NPatch_Rendering();
+		}
+	}
+
+	if (!CurMatDesc->Has_Pass_Buffer() && (LODMeshCacheSetting || Get_Flag(SKIN))) {
+		Convert_Material_To_FXShader(CurMatDesc, this);
+	}
+	if (CurMatDesc->Has_Pass_Buffer()) {
+		TheFXShaderRenderer->Register_Mesh_Type(this);
+	} else {
+		TheDX8MeshRenderer->Register_Mesh_Type(this);
+	}
+}

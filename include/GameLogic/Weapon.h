@@ -215,6 +215,7 @@ public:
 	Bool isShowsAmmoPips() const { return m_template->isShowsAmmoPips(); }
 	Real getContinueAttackRange() const { return m_template->getContinueAttackRange(); }	// inline
 	Bool isCapableOfFollowingWaypoints() const { return m_template->isCapableOfFollowingWaypoints(); }
+	Bool rva002CCED3(const Object *source, const Object *target);
 	WeaponStatus getStatus() const;							// 0x002CCFC7
 	Bool rva002CE74B(const Object *source, const Object *victim);	// 0x002CE74B (map placeholder; Object::fireCurrentWeapon 0x00291873 fires through it under object status 37)
 	// Placeholder names (the map has no names; roles in Weapon.cpp).
@@ -235,6 +236,7 @@ public:
 	// mangled names).
 	Object *forceFireWeapon(const Object *source, const Object *victim);				// 0x002CE7A4
 	Bool fireWeapon(const Object *source, const Coord3D *pos, Int *projectileID);		// 0x002CE6E8
+	Bool bfmeFireYC(const Object *source, const Coord3D *pos, const Object *victim, Int flags);	// 0x002CE708
 	Bool fireProjectileDetonationWeapon(const Object *source, const Coord3D *pos, const Coord3D *dir, Int arg);	// 0x002CE72B
 	Bool privateFireWeapon(const Object *source, const Coord3D *pos, const Object *victim, Int arg, const Coord3D *pos2,
 		Bool a, Bool b, UnsignedInt c, Int *projectileID);								// 0x002CE30A
@@ -290,12 +292,17 @@ public:
 protected:
 	virtual void loadPostProcess();						// 1
 	virtual const char *GetSnapshotName() const;		// 2
-	virtual void xfer(Xfer *xfer);						// 3
 
 public:
+	virtual void xfer(Xfer *xfer);						// 3 (public in retail)
+
 	const WeaponTemplate *m_template;			// 0x04
 	ObjectID m_ownerID;							// 0x08
-	WeaponSlotType m_wslot;						// 0x0C
+	union
+	{
+		WeaponSlotType m_wslot;					// 0x0C
+		Int m_wslotValue;						// 0x0C the same field as the Int XferWeaponSlotType takes
+	};
 	mutable Int m_status;						// 0x10 WeaponStatus (cacheStatus 0x002C94F5 is const)
 	UnsignedInt m_ammoInClip;					// 0x14
 	UnsignedInt m_whenWeCanFireAgain;			// 0x18

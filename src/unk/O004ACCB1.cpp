@@ -5,5 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-// FUNCTION: BFME2 0x004ACCCD size=105 name=??1PartTheHeavensUpdateModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+#include "GameLogic/Module/PartTheHeavensUpdateModuleData.h"
 
+// FUNCTION: BFME2 0x004ACCCD size=105 name=??1PartTheHeavensUpdateModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+// Constructing a local module data makes the compiler emit the implicit destructor in this unit.
+void constructPartTheHeavensData()
+{
+	PartTheHeavensUpdateModuleData data;
+}

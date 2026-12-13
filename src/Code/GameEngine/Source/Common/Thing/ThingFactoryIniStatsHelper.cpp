@@ -1,3 +1,4 @@
+// platformsdk
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 
@@ -7,6 +8,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <stdio.h>
+#include <windows.h>
+#include "Common/INIStatsRecord.h"
+
 // FUNCTION: BFME2 0x0050C2BF size=39 name=?readLittleEndian0013A070@@YAHPBEH@Z evidence=N:ledger tier=B hypothesis:K
 int readLittleEndian0013A070(const unsigned char *bytes, int count)
 {
@@ -31,12 +36,54 @@ int readLittleEndian0013A070(const unsigned char *bytes, int count)
 // FUNCTION: BFME2 0x0050C44E size=12 name=?Rva0050C44EGet@@YAHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050C45A size=108 name=?reset@Rva0013A820@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void INIStatsRecord::reset()
+{
+	m_name0.clear();
+	m_name1.clear();
+	m_name2.clear();
+	m_name3.clear();
+	m_name4.clear();
+	m_name5.clear();
+	m_name6.clear();
+	m_name7.clear();
+	m_name8.clear();
+	m_name9.clear();
+	m_count0 = m_count1 = m_count2 = m_count3 = m_count4 = m_count5 = m_count6 = m_count7 = 0;
+}
 
 // FUNCTION: BFME2 0x0050C62D size=91 name=??0INIStatsRecord@@QAE@PBD@Z evidence=N:ledger tier=A
+INIStatsRecord::INIStatsRecord(const char *filename)
+{
+	reset();
+	m_file = fopen(filename, "w+");
+	GetLastError();
+	fprintf(m_file, "Thing,Class,Draw,Tag,Model,Verts,Polys,Skel,Anim,Frames,Texture,Width,Height,Depth,TexTotl,File,Line,Desc\n");
+}
 
 // FUNCTION: BFME2 0x0050C688 size=21 name=??1INIStatsRecord@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050C69D size=362 name=?bfmeDump1191@INIStatsRecord@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void INIStatsRecord::bfmeDump1191()
+{
+	fprintf(m_file, "%s,", m_name0.str());
+	fprintf(m_file, "%s,", m_name1.str());
+	fprintf(m_file, "%s,", m_name2.str());
+	fprintf(m_file, "%s,", m_name3.str());
+	fprintf(m_file, "%s,", m_name4.str());
+	fprintf(m_file, "%d,", m_count0);
+	fprintf(m_file, "%d,", m_count1);
+	fprintf(m_file, "%s,", m_name5.str());
+	fprintf(m_file, "%s,", m_name6.str());
+	fprintf(m_file, "%d,", m_count2);
+	fprintf(m_file, "%s,", m_name7.str());
+	fprintf(m_file, "%d,", m_count3);
+	fprintf(m_file, "%d,", m_count4);
+	fprintf(m_file, "%d,", m_count5);
+	fprintf(m_file, "%d,", m_count6);
+	fprintf(m_file, "%s,", m_name8.str());
+	fprintf(m_file, "%d,", m_count7);
+	fprintf(m_file, "%s\n", m_name9.str());
+}
 
 // FUNCTION: BFME2 0x0050C807 size=66 name=?rva0050C807@Rva0050C807@@QBE?AVAsciiString@@H@Z evidence=?:placeholder tier=B hypothesis:K
 

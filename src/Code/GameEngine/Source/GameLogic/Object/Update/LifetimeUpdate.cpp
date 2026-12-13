@@ -12,7 +12,6 @@
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/INI.h"
-#include "GameLogic/Damage.h"
 #include <stddef.h>
 extern Int GetGameLogicRandomValue(Int lo, Int hi, Char *file, Int line);
 const FieldParse LifetimeUpdateModuleData::m_fieldParseTable[] = {

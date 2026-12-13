@@ -46,6 +46,19 @@ enum GuardMode
 	GUARDMODE_GUARD_FLYING_UNITS_ONLY
 };
 
+// The request AIGroup::groupMoveToPosition reads; the destination is the only field callers choose here.
+struct Rva00372571Params
+{
+	const Coord3D *m_position;	// +0x00
+	Bool m_unk0x04;				// +0x04
+	Int m_unk0x08;				// +0x08
+	Int m_unk0x0C;				// +0x0C
+	Int m_unk0x10;				// +0x10
+	Int m_unk0x14;				// +0x14
+	Int m_unk0x18;				// +0x18
+	Bool m_unk0x1C;				// +0x1C
+};
+
 class AIGroup : public Snapshot
 {
 public:
@@ -62,16 +75,23 @@ public:
 	void groupSetPositionInFormation(const Coord3D *pos, const Coord3D *facing, Int mode);	// 0x0036D6F4
 	void rva00370554(Object *target, CommandSourceType cmdSource);	// 0x00370554 (the map's name): the first member's AI gets 0x0036EC1D on the target
 	Bool rva0036E071() const;				// 0x0036E071 (the map's name): false when a live member's AI answers slot 113 (rva00262DA3) true
+	void rva0036D805(Int arg);	// 0x0036D805 (the map's name): every member's contain slot 34
+	void rva0036D837(Int arg);	// 0x0036D837 (the map's name): every member's contain slot 35
 	void rva0036D6B4();						// 0x0036D6B4 (map: placeholder class Rva0036ListOwner; groupSetPositionInFormation 0x0036D6F4 calls it on the group): each member's 0x0028AD32, then its horde contain's slot 52
 	Bool rva0036E357();						// 0x0036E357 (the map's name): walks the members' AIs; groupFollowWaypointPathInFormation and 0x003724B8 call it before forming up
 	void createFormation(Int cmdSource, Int mode);	// 0x005494A0 (map ?createFormation@AIGroup@@QAEXHH@Z, 1997 B)
 	void setWeaponSetFlag(WeaponSetType wst);	// 0x0036DE17
+	void rva0036E2E2(Bool waiting);	// 0x0036E2E2 (the map's name): setWaiting on the script tracker of every member that has an AI
 	void setSequentialScriptOnMembers(SequentialScript *script, Int flag);	// 0x0036E2A7 (public: runs setCurScript(script, true, flag) on the script tracker of every member whose object has an AI update)
+	void setSpecialModelConditionOnMembers(ModelConditionFlagType flag, UnsignedInt frames);	// 0x0036DC1D: every member's Object::setSpecialModelConditionState
+	void sacrificeHordeWithFirstMember(Object *victim, CommandSourceType cmdSource);	// 0x0036DC6F: the first member's Bloodthirsty interface sacrifices the horde
+	Int getMemberCount();					// 0x0036E346: walks the member list
 	void rva00372C05();						// 0x00372C05 (the map's name; AITactic::cohereTeams 0x004ED08A runs it on a team's group)
 	Bool containsAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CF73
 	Bool removeAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CFA4
 	AIGroup();											// 0x0036E4C7
 	void groupChangeStance(Int stance);				// 0x0036E269: every member's StancesBehavior::changeStance 0x0045F084
+	Int rva0036E346();
 	void clearGroundPath();							// 0x0036CE87: deletes the ground path and resets the cached path state (the destructor runs it)
 
 	// Group wrappers: each sends one command to every member's AI command interface (retail
@@ -79,7 +99,10 @@ public:
 	void groupHunt(CommandSourceType cmdSource);
 	void groupIdle(CommandSourceType cmdSource);	// map: ?groupIdle@AIGroup@@QAEXW4CommandSourceType@@@Z
 	Bool getCenter(Coord3D *center);	// map: ?getCenter@AIGroup@@QAE_NPAVCoord3D@@@Z
+	Bool getMinMaxAndCenter(Coord2D *min, Coord2D *max, Coord3D *center);
+	void groupSell(CommandSourceType cmdSource);
 	void groupEvacuate(CommandSourceType cmdSource);	// map: ?groupEvacuate@AIGroup@@QAEXW4CommandSourceType@@@Z
+	void groupMoveToPosition(Rva00372571Params *params, Int mode);	// 0x00372571
 	void groupAttackPosition(const Coord3D *pos, Int maxShotsToFire, CommandSourceType cmdSource);	// 0x0036FF74 (Zero Hour's): passengers allowed to fire, slaves, then the member attack pos (a null pos: each member's own position)
 	void groupAttackTeam(const Team *team, Int maxShots, CommandSourceType cmdSource);	// map: ?groupAttackTeam@AIGroup@@QAEXPBVTeam@@HW4CommandSourceType@@@Z
 	void groupAttackArea(PolygonTrigger *area, CommandSourceType cmdSource);	// map: ?groupAttackArea@AIGroup@@QAEXPAVPolygonTrigger@@W4CommandSourceType@@@Z
@@ -99,7 +122,7 @@ public:
 	void groupGuardObject(Object *target, Int guardMode, CommandSourceType cmdSource);	// 0x00370410
 	void groupGuardPosition(const Coord3D *pos, GuardMode mode, CommandSourceType cmdSource);	// 0x003703CF
 	void groupEnter(Object *target, CommandSourceType cmdSource);	// 0x00370198
-	void rva00372BB9(const void *target, Int cmdSource);	// 0x00372BB9 (the map's placeholder: the target object and the command source)
+	void rva00372BB9(Object *target, Int cmdSource);	// 0x00372BB9 (the map's placeholder: the target object and the command source)
 	void groupFollowWaypointPath(const Waypoint *way, CommandSourceType cmdSource, Int mode);	// 0x0036F9FE: mode 0 each member's aiFollowWaypointPath, 1 its aiAttackFollowWaypointPath with no shot limit
 	void groupFollowWaypointPathAsTeam(const Waypoint *way, CommandSourceType cmdSource, Int mode);	// 0x0036FAF8: clears each member's Object +0x410, then mode 0 aiFollowWaypointPathAsTeam, 1 aiAttackFollowWaypointPathAsTeam
 	void groupFollowWaypointPathInFormation(const Waypoint *way, CommandSourceType cmdSource, Int mode);	// 0x0036FB57: forms the group up first (createFormation 0x005494A0), then each member follows the path (ScriptActions::doTeamFollowWaypoints 0x003BF39F calls it with mode 0, doTeamAttackMoveFollowWaypoints 0x003BF4CF with mode 1; map: ?rva0036FB57@AIGroup@@QAEXPBVWaypoint@@W4CommandSourceType@@H@Z, placeholder)
@@ -120,6 +143,7 @@ public:
 	void groupAttackObject(Object *victim, Int maxShotsToFire, CommandSourceType cmdSource) { groupAttackObjectPrivate(false, victim, maxShotsToFire, cmdSource); }
 	void groupForceAttackObject(Object *victim, Int maxShotsToFire, CommandSourceType cmdSource);
 	void groupAttackMoveToPosition(const Coord3D *pos, Int maxShotsToFire, CommandSourceType cmdSource);	// 0x00372B09
+	Bool privateGatherAndMoveInFormationToPosition(const Coord3D *pos, CommandSourceType cmdSource, Int count, Object *leader, Bool flag);
 
 protected:
 	friend class AI;

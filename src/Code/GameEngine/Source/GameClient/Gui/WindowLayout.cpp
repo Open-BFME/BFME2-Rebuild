@@ -8,8 +8,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z
-#include "GameClient/WindowLayout.h"
-#include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 // FUNCTION: BFME2 0x00538AB0 size=44 name=?rva00538AB0@BfmeQuickMatchScreenBase@@UAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 void WindowLayout::hide(bool hide)

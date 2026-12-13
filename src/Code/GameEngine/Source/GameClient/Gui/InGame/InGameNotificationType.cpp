@@ -5,6 +5,13 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:init-votes
+#include "Common/INI.h"
+
+class InGameNotificationTypeCollection;
+
+extern InGameNotificationTypeCollection *TheInGameNotificationTypeCollection;
+extern const FieldParse InGameNotificationBoxFieldParse[];
+
 // FUNCTION: BFME2 0x002216A6 size=33 name=?Rva002216A6_ParseDefaultMessageColor@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00221714 size=75 name=?Rva00221714_ParseDefaultOpenAudio@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
@@ -26,4 +33,7 @@
 // FUNCTION: BFME2 0x00222278 size=182 name=?Rva00222278Parse@@YAXPAVINI@@PAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0022232E size=21 name=?parseInGameNotificationBoxDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=A
-
+void parseInGameNotificationBoxDefinition(INI *ini)
+{
+	ini->initFromINI(TheInGameNotificationTypeCollection, InGameNotificationBoxFieldParse);
+}

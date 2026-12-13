@@ -8,13 +8,119 @@
 // FUNCTION: BFME2 0x00446A67 size=10 name=?Rva00446A67Set@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00446A71 size=6 name=?Rva00446A71Get@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x00446A77 size=30 name=?Rva00446A77Enable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "Common/NameKeyGenerator.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/GameWindow.h"
+#include "GameClient/GadgetComboBox.h"
+#include "GameNetwork/GameInfo.h"
+#include "GameNetwork/GameSlot.h"
+
 // FUNCTION: BFME2 0x00446A95 size=387 name=?EnableAcceptControls@@YAX_NPAVGameInfo@@QAPAVGameWindow@@2222PAV2@2H@Z evidence=N:ledger tier=B hypothesis:K
+
+extern int g_Va00E0333C;
+
+void EnableAcceptControls(bool enabled, GameInfo *myGame, GameWindow *comboPlayer[],
+	GameWindow *comboColor[], GameWindow *comboPlayerTemplate[],
+	GameWindow *comboTeam[], GameWindow *buttonAccept[], GameWindow *buttonStart,
+	GameWindow *buttonMapStartPosition[], int slotNum)
+{
+	if (g_Va00E0333C != 0)
+		return;
+
+	if (slotNum == -1 || slotNum >= MAX_SLOTS)
+		slotNum = myGame->getLocalSlotNum();
+
+	bool isObserver = myGame->getConstSlot(slotNum)->m_playerTemplate == -2;
+
+	if (!myGame->amIHost() && buttonStart != 0)
+		buttonStart->winEnable(enabled);
+	if (comboColor[slotNum])
+	{
+		if (isObserver)
+			GadgetComboBoxHideList(comboColor[slotNum]);
+		comboColor[slotNum]->winEnable(enabled && !isObserver);
+	}
+	if (comboPlayerTemplate[slotNum])
+		comboPlayerTemplate[slotNum]->winEnable(enabled);
+	if (comboTeam[slotNum])
+	{
+		if (isObserver)
+			GadgetComboBoxHideList(comboTeam[slotNum]);
+		comboTeam[slotNum]->winEnable(enabled && !isObserver);
+	}
+
+	bool canChooseStartSpot = false;
+	if (!isObserver)
+		canChooseStartSpot = true;
+	for (int i = 0; i < MAX_SLOTS && !canChooseStartSpot && myGame->amIHost(); ++i)
+	{
+		if (myGame->getConstSlot(i) && myGame->getConstSlot(i)->isAI())
+			canChooseStartSpot = true;
+	}
+
+	if (slotNum == myGame->getLocalSlotNum())
+	{
+		if (myGame->getConstSlot(myGame->getLocalSlotNum())->hasMap())
+		{
+			for (int i = 0; i < MAX_SLOTS; ++i)
+			{
+				if (buttonMapStartPosition[i])
+					buttonMapStartPosition[i]->winEnable(enabled && canChooseStartSpot);
+			}
+		}
+		else
+		{
+			for (int i = 0; i < MAX_SLOTS; ++i)
+			{
+				if (buttonMapStartPosition[i])
+					buttonMapStartPosition[i]->winEnable(false);
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00446C18 size=322 name=?PopulateTeamComboBox@@YAXHQAPAVGameWindow@@PAVGameInfo@@_N@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00446D5A size=367 name=?ShowUnderlyingGUIElements@@YAX_NPBD1PAPBD2@Z evidence=N:ledger tier=B hypothesis:K
 
+void ShowUnderlyingGUIElements(Bool show, const char *layoutFilename, const char *parentName,
+	const char **gadgetsToHide, const char **perPlayerGadgetsToHide)
+{
+	AsciiString parentNameStr;
+	parentNameStr.format("%s:%s", layoutFilename, parentName);
+	NameKeyType parentID = TheNameKeyGenerator->nameToKey(parentNameStr);
+	GameWindow *parent = TheWindowManager->winGetWindowFromId(0, parentID);
+	if (!parent)
+		return;
+	GameWindow *win;
+	Int player;
+	const char **text;
+	text = gadgetsToHide;
+	while (*text)
+	{
+		AsciiString gadgetName;
+		gadgetName.format("%s:%s", layoutFilename, *text);
+		win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey(gadgetName));
+		if (win)
+			win->winHide(!show);
+		++text;
+	}
+	text = perPlayerGadgetsToHide;
+	while (*text)
+	{
+		for (player = 0; player < MAX_SLOTS; ++player)
+		{
+			AsciiString gadgetName;
+			gadgetName.format("%s:%s%d", layoutFilename, *text, player);
+			win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey(gadgetName));
+			if (win)
+				win->winHide(!show);
+		}
+		++text;
+	}
+}
+
 // FUNCTION: BFME2 0x00446EC9 size=614 name=?PopulateColorComboBox@@YAXHQAPAVGameWindow@@PAVGameInfo@@_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0044712F size=920 name=?UpdateSlotList@@YAXPAVGameInfo@@QAPAVGameWindow@@1111PAV2@1@Z evidence=N:ledger tier=B hypothesis:K
-

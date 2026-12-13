@@ -7,6 +7,8 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x00376CE4 size=22 name=?groupAttackObject@AIGroup@@QAEXPAVObject@@HW4CommandSourceType@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (AIGroup::*AIGroupGroupAttackObject)(Object *victim, Int maxShotsToFire, CommandSourceType cmdSource) = &AIGroup::groupAttackObject;
 
 // FUNCTION: BFME2 0x00376CFA size=22 name=?groupForceAttackObject@AIGroup@@QAEXPAVObject@@HW4CommandSourceType@@@Z evidence=N:ledger tier=B hypothesis:Z
 void AIGroup::groupForceAttackObject(Object *victim, Int maxShotsToFire, CommandSourceType cmdSource)

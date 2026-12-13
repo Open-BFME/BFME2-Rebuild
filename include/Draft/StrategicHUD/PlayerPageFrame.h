@@ -7,8 +7,14 @@ namespace StrategicHUD {
 class PlayerPageFrame {
 public:
   virtual ~PlayerPageFrame(); // slot=0x0 target=0x005F942E mangled=??_GPlayerPageFrame@StrategicHUD@@UAEPAXI@Z
-  virtual void vfunc_0x04(); // slot=0x4 target=0x0003B810 mangled=__purecall
-  virtual void vfunc_0x08(); // slot=0x8 target=0x0003B810 mangled=__purecall
+  virtual void OnOpened() = 0; // slot=0x4
+  virtual void OnClosed() = 0; // slot=0x8
+
+  void InternalOnOpen(const char *);
+  void InternalOnClosed(const char *);
+
+  unsigned char m_pad[0x24]; // +0x04
+  int m_state;               // +0x28, 1 idle, 2 opening, 3 open, 4 closing
 };
 #pragma pack(pop)
 }

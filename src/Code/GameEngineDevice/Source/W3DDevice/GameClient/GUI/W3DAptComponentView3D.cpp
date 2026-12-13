@@ -5,11 +5,38 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+
+#include "GameClient/W3DAptComponentView3D.h"
+#include "WW3D2/RenderObjClass.h"
+#include "WW3D2/SceneClass.h"
+#include "WW3D2/CameraClass.h"
+
+#define REF_PTR_RELEASE(x) { if (x) { (x)->Release_Ref(); (x) = NULL; } }
+
 // FUNCTION: BFME2 0x00740169 size=58 name=?SetLight@W3DAptComponentView3D@@UAEXHMMM@Z evidence=N:ledger tier=A
+void W3DAptComponentView3D::SetLight(int index, float red, float green, float blue)
+{
+	if (index == 0)
+		m_scene->Set_Ambient_Light(Vector3(red, green, blue));
+}
 
 // FUNCTION: BFME2 0x007401A3 size=66 name=?SetFrame@Rva007401A3@@QAEXHH@Z evidence=?:placeholder tier=A
+void Rva007401A3::SetFrame(int frame, int mode)
+{
+	if (m_renderObj && m_anim && (m_frame != frame || m_mode != mode)) {
+		m_mode = mode;
+		m_frame = frame;
+		m_renderObj->Set_Animation(m_anim, static_cast<float>(frame), mode);
+	}
+}
 
 // FUNCTION: BFME2 0x00740242 size=126 name=??1W3DAptComponentView3D@@UAE@XZ evidence=N:ledger tier=A
+W3DAptComponentView3D::~W3DAptComponentView3D()
+{
+	REF_PTR_RELEASE(m_camera);
+	REF_PTR_RELEASE(m_scene);
+	REF_PTR_RELEASE(m_model);
+}
 
 // FUNCTION: BFME2 0x007402C0 size=661 name=?rva007402C0@W3DAptComponentView3D@@UAEXXZ evidence=?:placeholder tier=A
 
@@ -18,4 +45,8 @@
 // FUNCTION: BFME2 0x007406E1 size=868 name=?CustomizedRender@Rva007406E1@@QAEXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00740A45 size=27 name=?Rva00740A45Create@@YAPAVRva00789900Init@@E@Z evidence=?:placeholder tier=B hypothesis:K
+W3DAptComponentView3D *Rva00740A45Create(unsigned char fixAspectRatio)
+{
+	return new W3DAptComponentView3D(fixAspectRatio);
+}
 

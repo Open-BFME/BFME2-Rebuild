@@ -265,8 +265,8 @@ void PropagandaTowerBehavior::doScan()
 
 	// allies that are alive, on our map status and not structures, in range
 	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(us->getPosition(), modData->m_radius, 0,
-		PartitionFilterRelationship(us, 4, false).link(PartitionFilterAlive().link(PartitionFilterSameMapStatus(us).link(
-			&PartitionFilterAcceptByKindOf(KINDOFMASK_NONE, KindOfMaskType(KindOfMaskType::kInit, KINDOF_STRUCTURE))))), 0);
+		&PartitionFilterRelationship(us, 4, false).And(PartitionFilterAlive().And(PartitionFilterSameMapStatus(us).And(
+			PartitionFilterAcceptByKindOf(KINDOFMASK_NONE, KindOfMaskType(KindOfMaskType::kInit, KINDOF_STRUCTURE))))), 0);
 	for (Object *obj = iter.next(); obj != NULL; obj = iter.next())
 	{
 		if (obj == us)

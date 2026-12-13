@@ -1,6 +1,7 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DWater.h"
+#include "WWLib/WordVector.h"
 #include "WWMath/SphereClass.h"
 #include "WWMath/AABoxClass.h"
 #include "WWMath/Vector3.h"
@@ -174,6 +175,10 @@ void WaterRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
 // FUNCTION: BFME2 0x00082140 size=439 name=??1WaterRenderObjClass@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000822F7 size=6 name=?name@WaterRenderObjClass@@QBEPBDXZ evidence=N:ledger tier=A
+const char *WaterRenderObjClass::name() const
+{
+	return "WaterRenderObjClass";
+}
 
 // FUNCTION: BFME2 0x00082329 size=410 name=??0WaterRenderObjClass@@QAE@XZ evidence=N:ledger tier=A
 
@@ -184,6 +189,13 @@ void WaterRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
 // FUNCTION: BFME2 0x000824EE size=11 name=?rva000824EE@Rva000824E3@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000824F9 size=61 name=?resize@BfmeWordVec@@QAEXIG@Z evidence=N:ledger tier=A
+void BfmeWordVec::resize(unsigned n, unsigned short value)
+{
+	if (n < size())
+		erase(begin() + n, end());
+	else
+		_M_fill_insert(end(), n - size(), value);
+}
 
 // FUNCTION: BFME2 0x00082536 size=73 name=?rva00082536@Rva0007E971@@QAEIABH@Z evidence=?:placeholder tier=A
 

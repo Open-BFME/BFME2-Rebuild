@@ -5,13 +5,76 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include <math.h>
+#include "Common/Region2D.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
+#include "GameLogic/Bridge.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Map/PolygonTrigger.h"
+#include "GameLogic/Object.h"
 #include "GameLogic/PathfindCell.h"
 #include "GameLogic/PathfindZoneManager.h"
+#include "GameLogic/TerrainLogic.h"
+#include "Lib/trig.h"
+#include "WWMath/FloatToLong.h"
+
+#define PATHFIND_CELL_SIZE_F 10.0f
+
+static inline void markCellPinched(PathfindCell *cell, Bool pinch)
+{
+	cell->m_pinched = pinch;
+}
+
+static inline Real bridgeDelta(Real a, Real b)
+{
+	return (Real)(a - b);
+}
+
+static inline Real toReal(double value)
+{
+	return (Real)value;
+}
+
+static Int s_bridgeNeighborX[8] = { -1, 1, 0, 0, -1, 1, -1, 1 };
+static Int s_bridgeNeighborY[8] = { 0, 0, -1, 1, -1, -1, 1, 1 };
+
 // FUNCTION: BFME2 0x0052E001 size=46 name=?rva0052E001@PathfindCell@@QAE_N_N@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-callers
+
 // FUNCTION: BFME2 0x0052E02F size=46 name=?rva0052E02F@Rva0052E02F@@QAE_N_N@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+Bool PathfindCell::setFlag22(Bool set)
+{
+	if (m_flag22 == set)
+		return false;
+	m_flag22 = set;
+	return true;
+}
+
 // FUNCTION: BFME2 0x0052E05D size=46 name=?rva0052E05D@PathfindCell@@QAE_N_N@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-callers
+Bool PathfindCell::setFlag18(Bool set)
+{
+	if (m_flag18 == set)
+		return false;
+	m_flag18 = set;
+	return true;
+}
+
 // FUNCTION: BFME2 0x0052E08B size=22 name=?set@Rva003F7520@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+void PathfindCell::setFlag21(Bool set)
+{
+	m_flag21 = set;
+}
+
 // FUNCTION: BFME2 0x0052E0A1 size=45 name=?rva0052E0A1@PathfindCell@@QAE_NH@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-callers
+Bool PathfindCell::rva0052E0A1(Int grade)
+{
+	if (m_slopeGrade == grade)
+		return false;
+	m_slopeGrade = grade;
+	return true;
+}
+
 // FUNCTION: BFME2 0x0052E0CE size=46 name=?rva0052E0CE@Rva0052E0CE@@QAE_N_N@Z evidence=?:placeholder tier=B hypothesis:K
 Bool PathfindCell::setFlag23(Bool set)
 {
@@ -34,22 +97,472 @@ void PathfindZoneManager::markZonesDirty()
 }
 
 // FUNCTION: BFME2 0x0052E11A size=716 name=?classifyMapCell@Pathfinder@@SAXHHPAVPathfindCell@@@Z evidence=N:ledger tier=B hypothesis:K
+void Pathfinder::classifyMapCell(Int i, Int j, PathfindCell *cell)
+{
+	Coord3D bottomRightCorner, topLeftCorner;
+
+	Bool hasObstacle = (cell->getType() == PathfindCell::CELL_OBSTACLE);
+
+	topLeftCorner.y = (Real)j * PATHFIND_CELL_SIZE_F;
+	bottomRightCorner.y = topLeftCorner.y + PATHFIND_CELL_SIZE_F;
+
+	topLeftCorner.x = (Real)i * PATHFIND_CELL_SIZE_F;
+	bottomRightCorner.x = topLeftCorner.x + PATHFIND_CELL_SIZE_F;
+
+	cell->m_pinched = 0;
+
+	Int type = PathfindCell::CELL_CLEAR;
+	if (TheTerrainLogic->isCliffCell(topLeftCorner.x, topLeftCorner.y))
+		type = PathfindCell::CELL_CLIFF;
+	if (TheTerrainLogic->rva00062DD2(topLeftCorner.x, topLeftCorner.y))
+		cell->setFlag18(true);
+	else
+		cell->setFlag18(false);
+	if (TheTerrainLogic->rva00062DF1(topLeftCorner.x, topLeftCorner.y))
+		cell->m_flag21 = 1;
+	else
+		cell->m_flag21 = 0;
+
+	if (type != PathfindCell::CELL_CLIFF)
+	{
+		Real waterDepth = TheAI->getAiData()->m_wadeWaterDepth;
+		Real deepWaterDepth = TheAI->getAiData()->m_deepWaterDepth;
+		Real waterZ, terrainZ;
+		Bool underwater;
+		underwater = TheTerrainLogic->isUnderwater(topLeftCorner.x, topLeftCorner.y, &waterZ, &terrainZ, NULL);
+		if (underwater && waterZ - terrainZ > waterDepth)
+			type = PathfindCell::CELL_WATER;
+		if (underwater && waterZ - terrainZ > deepWaterDepth)
+			type = PathfindCell::CELL_WATER_7;
+		underwater = TheTerrainLogic->isUnderwater(topLeftCorner.x, bottomRightCorner.y, &waterZ, &terrainZ, NULL);
+		if (underwater && waterZ - terrainZ > waterDepth)
+			type = PathfindCell::CELL_WATER;
+		if (underwater && waterZ - terrainZ > deepWaterDepth)
+			type = PathfindCell::CELL_WATER_7;
+		underwater = TheTerrainLogic->isUnderwater(bottomRightCorner.x, bottomRightCorner.y, &waterZ, &terrainZ, NULL);
+		if (underwater && waterZ - terrainZ > waterDepth)
+			type = PathfindCell::CELL_WATER;
+		if (underwater && waterZ - terrainZ > deepWaterDepth)
+			type = PathfindCell::CELL_WATER_7;
+		underwater = TheTerrainLogic->isUnderwater(bottomRightCorner.x, topLeftCorner.y, &waterZ, &terrainZ, NULL);
+		if (underwater && waterZ - terrainZ > waterDepth)
+			type = PathfindCell::CELL_WATER;
+		if (underwater && waterZ - terrainZ > deepWaterDepth)
+			type = PathfindCell::CELL_WATER_7;
+	}
+
+	if (hasObstacle)
+		type = PathfindCell::CELL_OBSTACLE;
+	cell->SetType_Dirty(type);
+
+	static const Real s_invDiag = 1.0f / (toReal(sqrt(2.0)) * PATHFIND_CELL_SIZE_F);
+	(void)s_invDiag;
+
+	Real height[4];
+	height[0] = TheTerrainLogic->getGroundHeight(topLeftCorner.x, topLeftCorner.y);
+	height[1] = TheTerrainLogic->getGroundHeight(topLeftCorner.x, bottomRightCorner.y);
+	height[2] = TheTerrainLogic->getGroundHeight(bottomRightCorner.x, topLeftCorner.y);
+	height[3] = TheTerrainLogic->getGroundHeight(bottomRightCorner.x, bottomRightCorner.y);
+
+	cell->rva0052E0A1(0);
+}
 
 // FUNCTION: BFME2 0x0052E3E6 size=220 name=?rva0052E3E6@Pathfinder@@QAEXPAVPolygonTrigger@@_N@Z evidence=?:placeholder tier=B hypothesis:K
+void Pathfinder::setTriggerAreaFlag18(PolygonTrigger *area, Bool set)
+{
+	IRegion2D bounds;
+	area->getBounds(&bounds);
+	bounds.lo.x /= 10;
+	bounds.lo.y /= 10;
+	bounds.hi.x /= 10;
+	bounds.hi.y /= 10;
+	for (Int x = bounds.lo.x; x <= bounds.hi.x; ++x)
+	{
+		ICoord3D point;
+		point.x = x * 10 + 5;
+		for (Int y = bounds.lo.y; y <= bounds.hi.y; ++y)
+		{
+			point.y = y * 10 + 5;
+			if (area->pointInTrigger(point))
+			{
+				PathfindCell *cell = getCell(LAYER_GROUND, x, y);
+				if (cell && cell->setFlag18(set))
+					m_zoneManager.MarkDirty(x, y);
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0052E4C2 size=7 name=?get@Rva0052E4C2FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0052E4C9 size=541 name=?rva0052E4C9@Pathfinder@@QAEXPAVObject@@_N@Z evidence=?:placeholder tier=B hypothesis:K
+void Pathfinder::classifyFence(Object *fenceObject, Bool insertFence)
+{
+	const Coord3D *fencePosition = fenceObject->getPosition();
+	Real angle = fenceObject->getOrientation();
+	Real fenceWidth = fenceObject->getTemplate()->m_fenceWidth;
+	Real fenceOffset = fenceObject->getTemplate()->m_fenceXOffset;
+	Real halfsizeY = 1.0f;
+	Real c = Cos(angle);
+	Real s = Sin(angle);
+
+	const Real STEP_SIZE = PATHFIND_CELL_SIZE_F * 0.5f;
+	Real ydx = s * STEP_SIZE;
+	Real ydy = -c * STEP_SIZE;
+	Real xdx = c * STEP_SIZE;
+	Real xdy = s * STEP_SIZE;
+
+	Int numStepsX = Float_To_Long(ceil((fenceWidth * 0.5f) / 2.5f));
+	Int numStepsY = Float_To_Long(ceil(2.0f * halfsizeY / STEP_SIZE));
+
+	Real tl_x = fencePosition->x - fenceOffset * c - halfsizeY * s;
+	Real tl_y = fencePosition->y + halfsizeY * c - fenceOffset * s;
+
+	for (Int iy = numStepsY; 0 < iy; --iy, tl_x += ydx, tl_y += ydy)
+	{
+		Real x = tl_x;
+		Real y = tl_y;
+		for (Int ix = numStepsX; 0 < ix; --ix, x += xdx, y += xdy)
+		{
+			Int cx = Float_To_Long(floor((x + 0.5f) / PATHFIND_CELL_SIZE_F));
+			Int cy = Float_To_Long(floor((y + 0.5f) / PATHFIND_CELL_SIZE_F));
+
+			if (cx >= 0 && cy >= 0 && cx < m_extent.hi.x && cy < m_extent.hi.y)
+			{
+				if (insertFence)
+				{
+					ICoord2D cellPos;
+					cellPos.x = cx;
+					cellPos.y = cy;
+					if (m_map[cx][cy].addObstacle(fenceObject, true, &cellPos))
+						m_zoneManager.MarkDirty(cx, cy);
+				}
+				else
+				{
+					if (m_map[cx][cy].removeObstacle(fenceObject))
+						m_zoneManager.MarkDirty(cx, cy);
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0052E6E6 size=558 name=?rva0052E6E6@Pathfinder@@QAE_NHHPAVPathfindCell@@PAVPolygonTrigger@@H_N@Z evidence=?:placeholder tier=B hypothesis:K
+Bool Pathfinder::classifyWallMapCell(Int x, Int y, PathfindCell *cell, PolygonTrigger *polygon, Int layer, Bool insert)
+{
+	ICoord3D topLeft, bottomRight, point;
+	topLeft.y = y * 10;
+	bottomRight.y = topLeft.y + 10;
+	topLeft.x = x * 10;
+	bottomRight.x = topLeft.x + 10;
+	Int covered = 0;
+	if (polygon->pointInTrigger(topLeft))
+		++covered;
+	point = topLeft;
+	point.y = bottomRight.y;
+	if (polygon->pointInTrigger(point))
+		++covered;
+	if (polygon->pointInTrigger(bottomRight))
+		++covered;
+	point = topLeft;
+	point.x = bottomRight.x;
+	if (polygon->pointInTrigger(point))
+		++covered;
+	if (!covered)
+		return false;
+
+	if (insert)
+	{
+		Int oldLayer = cell->getLayer();
+		if (!isWallLayer(oldLayer) || m_wallLayerHeights[oldLayer - 17] < m_wallLayerHeights[layer - 17])
+		{
+			if (cell->setLayer(layer))
+				m_zoneManager.MarkDirty(x, y);
+		}
+		if (cell->getType() == PathfindCell::CELL_OBSTACLE)
+		{
+			Object *object = TheGameLogic->findObjectByID(cell->getObstacleID());
+			if (object && cell->removeObstacle(object))
+				m_zoneManager.MarkDirty(x, y);
+		}
+		if (cell->rva0052E001(true) | cell->setConnectLayer(0) | cell->SetType_Dirty(PathfindCell::CELL_CLEAR))
+			m_zoneManager.MarkDirty(x, y);
+		cell->m_pinched = 0;
+	}
+	else
+	{
+		if (covered == 4)
+		{
+			if (cell->setLayer(LAYER_GROUND) | cell->setConnectLayer(0))
+				m_zoneManager.MarkDirty(x, y);
+			if (cell->getType() != PathfindCell::CELL_OBSTACLE && cell->SetType_Dirty(PathfindCell::CELL_CLEAR))
+				m_zoneManager.MarkDirty(x, y);
+		}
+		else if (cell->getType() == PathfindCell::CELL_WALL_EDGE)
+		{
+			cell->setLayer(LAYER_GROUND);
+			cell->SetType_Dirty(PathfindCell::CELL_CLEAR);
+			cell->setConnectLayer(0);
+			m_zoneManager.MarkDirty(x, y);
+		}
+		if (cell->rva0052E001(false))
+			m_zoneManager.MarkDirty(x, y);
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0052E914 size=1120 name=?rva0052E914@Pathfinder@@QAEXHHPAVPathfindCell@@PAVBridge@@_N0M@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0052ED74 size=1312 name=?rva0052ED74@Rva002E713FOwner@@QAEXPAXH@Z evidence=?:placeholder tier=B hypothesis:K
+void Pathfinder::updateBridge(Bridge *bridge, Bool update)
+{
+	Region2D bounds = bridge->getBounds();
+
+	if (!update)
+	{
+		Bridge *previous = NULL;
+		for (Bridge *node = m_bridgeList; node != NULL;)
+		{
+			Bridge *next = node->getNext();
+			Region2D other = node->getBounds();
+			if (fabs(bridgeDelta(other.lo.x, bounds.lo.x)) < 1.0f
+				&& fabs(bridgeDelta(other.lo.y, bounds.lo.y)) < 1.0f
+				&& fabs(bridgeDelta(other.hi.x, bounds.hi.x)) < 1.0f
+				&& fabs(bridgeDelta(other.hi.y, bounds.hi.y)) < 1.0f)
+			{
+				if (previous != NULL)
+					previous->setNext(next);
+				else
+					m_bridgeList = next;
+				node->setNext(NULL);
+				::delete node;
+			}
+			else
+			{
+				previous = node;
+			}
+			node = next;
+		}
+	}
+
+	Int first = LAYER_GROUND;
+	Int second = LAYER_GROUND;
+	Int actualFirst = LAYER_GROUND;
+	Int actualSecond = LAYER_GROUND;
+	if (update)
+	{
+		BridgeInfo info;
+		info = bridge->m_bridgeInfo;
+		actualFirst = first = getLayerForPosition(NULL, info.from);
+		if (Rva001E3679(first))
+		{
+			ICoord2D cell;
+			m_layers[first].AddWallConnectCell(Rva002E7875WorldToCell(&cell, true, &info.from));
+		}
+		else
+		{
+			first = LAYER_GROUND;
+		}
+		actualSecond = second = getLayerForPosition(NULL, info.to);
+		if (Rva001E3679(second))
+		{
+			ICoord2D cell;
+			m_layers[second].AddWallConnectCell(Rva002E7875WorldToCell(&cell, true, &info.to));
+		}
+		else
+		{
+			second = LAYER_GROUND;
+		}
+	}
+
+	Int lx = Float_To_Long(floor((bounds.lo.x - 0.1f) * 0.1f));
+	Int ly = Float_To_Long(floor((bounds.lo.y - 0.1f) * 0.1f));
+	Int hx = Float_To_Long(ceil((bounds.hi.x + 0.1f) * 0.1f));
+	Int hy = Float_To_Long(ceil((bounds.hi.y + 0.1f) * 0.1f));
+	lx -= 2;
+	ly -= 2;
+	hx += 2;
+	hy += 2;
+	if (lx < m_extent.lo.x) lx = m_extent.lo.x;
+	if (ly < m_extent.lo.y) ly = m_extent.lo.y;
+	if (hx > m_extent.hi.x) hx = m_extent.hi.x;
+	if (hy > m_extent.hi.y) hy = m_extent.hi.y;
+
+	if (m_bridgesDirty || !update || Rva001E3679(first) || Rva001E3679(second))
+	{
+		for (Int i = lx; i <= hx; ++i)
+		{
+			for (Int j = ly; j <= hy; ++j)
+			{
+				PathfindCell *other = NULL;
+				Real height = 0.0f;
+				if (first != LAYER_GROUND)
+				{
+					other = m_layers[first].getCell(i, j);
+					height = (Real)m_layers[first].m_unk0x3C;
+				}
+				if (other == NULL && second != LAYER_GROUND)
+				{
+					other = m_layers[second].getCell(i, j);
+					height = (Real)m_layers[second].m_unk0x3C;
+				}
+				rva0052E914(i, j, &m_map[i][j], bridge, update, other, height);
+			}
+		}
+	}
+
+	if (update && (first != LAYER_GROUND || second != LAYER_GROUND) && actualFirst != LAYER_GROUND && actualSecond != LAYER_GROUND)
+	{
+		for (Int i = lx + 1; i <= hx - 1; ++i)
+		{
+			for (Int j = ly + 1; j <= hy - 1; ++j)
+			{
+				PathfindCell *cell = &m_map[i][j];
+				if (cell->getLayer() == 16 && cell->getType() != PathfindCell::CELL_BRIDGE_IMPASSABLE)
+				{
+					for (Int n = 0; n < 8; ++n)
+					{
+						PathfindCell *nearCell = &m_map[i + s_bridgeNeighborX[n]][j + s_bridgeNeighborY[n]];
+						if (nearCell->getLayer() != 16
+							&& nearCell->getType() != PathfindCell::CELL_BRIDGE_IMPASSABLE
+							&& nearCell->getLayer() == LAYER_GROUND
+							&& nearCell->getObstacleID() == INVALID_ID)
+						{
+							if (nearCell->SetType_Dirty(PathfindCell::CELL_CLIFF))
+								m_zoneManager.MarkDirty(i + s_bridgeNeighborX[n], j + s_bridgeNeighborY[n]);
+						}
+					}
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0052F294 size=88 name=?rva0052F294@Rva002E713FOwner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Pathfinder::updateLayersAndBridges()
+{
+	for (Int i = 0; i < LAYER_LAST; ++i)
+	{
+		if (m_layers[i].rva0036666B())
+		{
+			if (m_layers[i].m_areas != NULL)
+				m_layers[i].ClassifyWallCells();
+			else
+				m_layers[i].ClassifyBridgeCells();
+		}
+	}
+
+	for (Bridge *bridge = m_bridgeList; bridge != NULL; bridge = bridge->getNext())
+	{
+		updateBridge(bridge, true);
+	}
+
+	m_bridgesDirty = false;
+	m_wallsDirty = false;
+}
 
 // FUNCTION: BFME2 0x0052F2EC size=851 name=?Rva0052F2EC@Pathfinder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Pathfinder::Rva0052F2EC()
+{
+	Int i, j;
+	for (j = m_extent.lo.y; j <= m_extent.hi.y; j++)
+	{
+		for (i = m_extent.lo.x; i <= m_extent.hi.x; i++)
+		{
+			classifyMapCell(i, j, &m_map[i][j]);
+		}
+	}
+
+	for (j = m_extent.lo.y; j <= m_extent.hi.y; j++)
+	{
+		for (i = m_extent.lo.x; i <= m_extent.hi.x; i++)
+		{
+			if (m_map[i][j].getType() == PathfindCell::CELL_CLIFF)
+			{
+				for (Int k = i - 1; k < i + 2; k++)
+				{
+					if (k < m_extent.lo.x || k > m_extent.hi.x)
+						continue;
+					for (Int l = j - 1; l < j + 2; l++)
+					{
+						if (l < m_extent.lo.y || l > m_extent.hi.y)
+							continue;
+						if (m_map[k][l].getType() == PathfindCell::CELL_CLEAR)
+						{
+							markCellPinched(&m_map[k][l], true);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	for (j = m_extent.lo.y; j <= m_extent.hi.y; j++)
+	{
+		for (i = m_extent.lo.x; i <= m_extent.hi.x; i++)
+		{
+			if (m_map[i][j].getPinched() && m_map[i][j].getType() == PathfindCell::CELL_CLEAR)
+			{
+				m_map[i][j].SetType_Dirty(PathfindCell::CELL_CLIFF);
+			}
+		}
+	}
+
+	updateLayersAndBridges();
+
+	for (j = m_extent.lo.y; j <= m_extent.hi.y; j++)
+	{
+		for (i = m_extent.lo.x; i <= m_extent.hi.x; i++)
+		{
+			PathfindCell *cell = &m_map[i][j];
+			if (cell->getType() == PathfindCell::CELL_WATER_7)
+			{
+				if ((i > m_extent.lo.x && m_map[i - 1][j].getType() != PathfindCell::CELL_WATER_7)
+					|| (i < m_extent.hi.x && m_map[i + 1][j].getType() != PathfindCell::CELL_WATER_7)
+					|| (j > m_extent.lo.y && m_map[i][j - 1].getType() != PathfindCell::CELL_WATER_7)
+					|| (j < m_extent.hi.y && m_map[i][j + 1].getType() != PathfindCell::CELL_WATER_7))
+				{
+					cell->setFlag23(true);
+				}
+			}
+		}
+	}
+
+	for (Int pass = 0; pass < 6; pass++)
+	{
+		for (j = m_extent.lo.y; j <= m_extent.hi.y; j++)
+		{
+			for (i = m_extent.lo.x; i <= m_extent.hi.x; i++)
+			{
+				if (m_map[i][j].getFlag23())
+				{
+					if (i > m_extent.lo.x && (m_map[i - 1][j].getType() == PathfindCell::CELL_WATER_7 || m_map[i - 1][j].getType() == PathfindCell::CELL_WATER))
+						m_map[i - 1][j].setFlag22(true);
+					if (i < m_extent.hi.x && (m_map[i + 1][j].getType() == PathfindCell::CELL_WATER_7 || m_map[i + 1][j].getType() == PathfindCell::CELL_WATER))
+						m_map[i + 1][j].setFlag22(true);
+					if (j > m_extent.lo.y && (m_map[i][j - 1].getType() == PathfindCell::CELL_WATER_7 || m_map[i][j - 1].getType() == PathfindCell::CELL_WATER))
+						m_map[i][j - 1].setFlag22(true);
+					if (j < m_extent.hi.y && (m_map[i][j + 1].getType() == PathfindCell::CELL_WATER_7 || m_map[i][j + 1].getType() == PathfindCell::CELL_WATER))
+						m_map[i][j + 1].setFlag22(true);
+				}
+			}
+		}
+
+		for (j = m_extent.lo.y; j <= m_extent.hi.y; j++)
+		{
+			for (i = m_extent.lo.x; i <= m_extent.hi.x; i++)
+			{
+				Int type = m_map[i][j].getType();
+				if (m_map[i][j].getFlag22()
+					&& (type == PathfindCell::CELL_WATER_7 || type == PathfindCell::CELL_WATER))
+				{
+					m_map[i][j].setFlag22(false);
+					m_map[i][j].setFlag23(true);
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0052F63F size=3027 name=?ClassifyWall@Pathfinder@@QAEXPAVObject@@_N@Z evidence=N:ledger tier=A
 

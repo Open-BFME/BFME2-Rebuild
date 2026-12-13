@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP= /Isrc/gamespy-sdk/GameSpy /Isrc/gamespy-sdk/GameSpy/gstats
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /Isrc/gamespy-sdk/GameSpy /Isrc/gamespy-sdk/GameSpy/gstats
 // stlport46
 // psdk
 // bfmealloc_alloconly
@@ -9,6 +9,7 @@
 #include "GameNetwork/NetDisconnectChatCommandMsg.h"
 #include "GameNetwork/NetChatCommandMsg.h"
 #include "GameClient/InGameUI.h"
+#include "Common/NameKeyGenerator.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameClient/DisconnectMenu.h"
 #include "GameNetwork/NetGameCommandMsg.h"
@@ -59,6 +60,7 @@
 #include "Common/GameAudio.h"
 #include "Common/MiscAudio.h"
 #include "Common/AudioEventRTS.h"
+#include "GameNetwork/NetSaveGameCommandMsg.h"
 
 extern UnsignedInt g_007ED97C;
 extern UnsignedInt g_00E043F4;		// VA 0x00E043F4 (the map's name; written by hasPacketRouterFrameStall)
@@ -256,6 +258,10 @@ Bool ConnectionManager::rva004CF3E1()
 }
 
 // FUNCTION: BFME2 0x004CF406 size=8 name=?clear@Rva004CF406DwordClearer@@QAEXXZ evidence=?:placeholder
+void ConnectionManager::clearLeaveRequestTime()
+{
+	m_unk0x12130 = 0;
+}
 
 // FUNCTION: BFME2 0x004CF40E size=362 name=?ackCommand@ConnectionManager@@AAEXPAVNetCommandRef@@PBUBfmeNetAddress@@@Z evidence=N:ledger
 
@@ -387,6 +393,17 @@ void ConnectionManager::sendKeepAliveCommand()
 }
 
 // FUNCTION: BFME2 0x004CF8D5 size=49 name=?bfmeShutdownFY@BfmeOwnerFY@@QAEXXZ evidence=N:ledger
+void ConnectionManager::rva004CF8D5()
+{
+	for (Int i = 0; i < 8; ++i)
+	{
+		if (m_connections[i] != 0)
+			m_connections[i]->doSend(false);
+	}
+
+	if (m_transport != 0)
+		m_transport->doSend();
+}
 
 // FUNCTION: BFME2 0x004CF906 size=7 name=?getLocalPlayerID@ConnectionManager@@QAEIXZ evidence=N:ledger
 UnsignedInt ConnectionManager::getLocalPlayerID()
@@ -742,6 +759,11 @@ void ConnectionManager::sendFrameDataToPlayer(UnsignedInt seat, UnsignedInt fram
 }
 
 // FUNCTION: BFME2 0x004D04C9 size=23 name=?rva004D04C9@Rva004D04C9@@QAEPAXXZ evidence=?:placeholder
+CommandIDHistory *CommandIDHistory::rva004D04C9()
+{
+	memset(this, 0, sizeof(CommandIDHistory));
+	return this;
+}
 
 // FUNCTION: BFME2 0x004D04E0 size=31 name=?rva004D04E0@Rva004D04C9@@QAEPAXH@Z evidence=?:placeholder
 
@@ -752,6 +774,10 @@ void ConnectionManager::sendFrameDataToPlayer(UnsignedInt seat, UnsignedInt fram
 // FUNCTION: BFME2 0x004D0572 size=45 name=?rva004D0572@Rva004D0572@@QAEXPAX@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004D05D7 size=52 name=?rva004D05D7@Rva004D05D7@@QAEXVUnicodeString@@@Z evidence=?:placeholder
+void Rva004D67D0::setFilename(UnicodeString filename)
+{
+	m_filename = filename;
+}
 
 // FUNCTION: BFME2 0x004D0669 size=428 name=?reset@ConnectionManager@@UAEXXZ evidence=N:ledger
 void ConnectionManager::reset()
@@ -1062,6 +1088,18 @@ void ConnectionManager::quitGame()
 
 
 // FUNCTION: BFME2 0x004D0E93 size=148 name=?rva004D0E93@Rva004D0E93@@QAEXHHABVUnicodeString@@@Z evidence=?:placeholder
+void ConnectionManager::rva004D0E93(Int action, Int reason, const UnicodeString &filename)
+{
+	Rva004D67D0 *msg = new Rva004D67D0();
+	msg->setAction(action);
+	msg->setReason(reason);
+	msg->setFilename(filename);
+	msg->setPlayerID(m_localSlot);
+	if (DoesCommandRequireACommandID(msg->getNetCommandType()))
+		msg->setID(GenerateNextCommandID());
+	sendLocalCommand(msg, 0xff);
+	msg->detach();
+}
 
 // FUNCTION: BFME2 0x004D0F27 size=18 name=?rva004D0F27@Rva004D0F27@@QAEAAV1@H@Z evidence=?:placeholder
 
@@ -1081,6 +1119,32 @@ void ConnectionManager::processDisconnectChat(NetDisconnectChatCommandMsg *msg)
 }
 
 // FUNCTION: BFME2 0x004D10F1 size=449 name=?processChat@ConnectionManager@@AAEXPAVNetChatCommandMsg@@@Z evidence=N:ledger
+void Rva00381C82AddChatText(Int window, const UnicodeString &text, Int color);
+
+void ConnectionManager::processChat(NetChatCommandMsg *msg)
+{
+	UnicodeString unitext;
+	unitext.format(L"[%ls] %ls", getPlayerName(msg->getPlayerID()).str(), msg->getText().str());
+	if (msg->getPlayerID() >= 8)
+		return;
+	AsciiString playerName(TheGameInfo->getSlot(msg->getPlayerID())->m_unk0x34);
+	const Player *player = ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(playerName));
+	if (!player)
+	{
+		Rva004CF145();
+		TheInGameUI->message(UnicodeString(L"%ls"), unitext.str());
+		return;
+	}
+	Bool canSeeChat = !TheGameInfo->getConstSlot(msg->getPlayerID())->m_isMuted;
+	if (((1 << m_localSlot) & msg->getPlayerMask()) && canSeeChat)
+	{
+		Rva004CF145();
+		RGBColor rgb;
+		rgb.setFromInt(player->m_color);
+		TheInGameUI->messageColor(&rgb, UnicodeString(L"%ls"), unitext.str());
+		Rva00381C82AddChatText(1, unitext, player->m_color);
+	}
+}
 
 // FUNCTION: BFME2 0x004D12B2 size=312 name=?sendGameSpyStatsAuthKey@BFMEConnectionManager@@QAEXPAX@Z evidence=N:ledger
 

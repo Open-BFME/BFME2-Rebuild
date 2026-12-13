@@ -1049,7 +1049,8 @@
       "accepted_names": [
         "??0?$_List_base@HV?$allocator@H@_STL@@@_STL@@QAE@ABV?$allocator@H@1@@Z",
         "??0?$_List_base@PAVHeaderTemplate@@V?$allocator@PAVHeaderTemplate@@@_STL@@@_STL@@QAE@ABV?$allocator@PAVHeaderTemplate@@@1@@Z",
-        "??0?$_List_base@PAVObject@@V?$allocator@PAVObject@@@_STL@@@_STL@@QAE@ABV?$allocator@PAVObject@@@1@@Z"
+        "??0?$_List_base@PAVObject@@V?$allocator@PAVObject@@@_STL@@@_STL@@QAE@ABV?$allocator@PAVObject@@@1@@Z",
+        "??0?$_List_base@W4ObjectID@@V?$allocator@W4ObjectID@@@_STL@@@_STL@@QAE@ABV?$allocator@W4ObjectID@@@1@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

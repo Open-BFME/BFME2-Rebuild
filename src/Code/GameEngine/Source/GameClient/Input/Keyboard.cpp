@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -8,17 +8,25 @@
 // Edges: left=proven:name right=proven:name
 // psdk
 #include <windows.h>
-#ifdef _CRTIMP
-#undef _CRTIMP
-#endif
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #include "GameClient/Keyboard.h"
 #include "GameClient/KeyDefs.h"
 #include "GameClient/LanguageID.h"
 #include "Common/MessageStream.h"
+
+// Retail releases the key queue buffer through the game's own deallocator, an
+// out-of-line function the compiler cannot see through, so the destructor keeps
+// an unwind state across the free.
+void __cdecl Rva00030830GameFree(KeyboardIO *);
+
+namespace _STL
+{
+template <> _Vector_base<KeyboardIO, allocator<KeyboardIO> >::~_Vector_base()
+{
+	if (_M_start)
+		Rva00030830GameFree(_M_start);
+}
+}
 
 // The keyboard singleton (retail VA 0x00DFE720).
 Keyboard *TheKeyboard = NULL;
@@ -461,7 +469,6 @@ void Keyboard::initKeyNames( void )
 		OurLanguage = LANGUAGE_ID_GERMAN;
 	}
 
-
 }
 
 // FUNCTION: BFME2 0x0023260F size=17 name=?init@Keyboard@@UAEXXZ evidence=N:ledger
@@ -533,6 +540,89 @@ void Keyboard::createStreamMessages()
 }
 
 // FUNCTION: BFME2 0x00232763 size=445 name=?translateKey@Keyboard@@QAEGG@Z evidence=N:ledger
+unsigned short Keyboard::translateKey(unsigned short keyCode)
+{
+	if (keyCode > 0xFF)
+		return keyCode;
+
+	unsigned char key = (unsigned char)keyCode;
+	switch (key)
+	{
+		case KEY_LCTRL:
+			if ((unsigned char)(m_keyStatus[KEY_LCTRL].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_LCONTROL;
+			else
+				m_modifiers &= ~KEY_STATE_LCONTROL;
+			return 0;
+
+		case KEY_LSHIFT:
+			if ((unsigned char)(m_keyStatus[KEY_LSHIFT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_LSHIFT;
+			else
+				m_modifiers &= ~KEY_STATE_LSHIFT;
+			return 0;
+
+		case KEY_RSHIFT:
+			if ((unsigned char)(m_keyStatus[KEY_RSHIFT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_RSHIFT;
+			else
+				m_modifiers &= ~KEY_STATE_RSHIFT;
+			return 0;
+
+		case KEY_LALT:
+			if ((unsigned char)(m_keyStatus[KEY_LALT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_LALT;
+			else
+				m_modifiers &= ~KEY_STATE_LALT;
+			return 0;
+
+		case KEY_CAPS:
+			if (m_keyStatus[KEY_CAPS].status == KeyboardIO::STATUS_UNUSED)
+			{
+				if ((unsigned char)(m_keyStatus[KEY_CAPS].state >> 1) & 1)
+				{
+					if (m_modifiers & KEY_STATE_CAPSLOCK)
+						m_modifiers &= ~KEY_STATE_CAPSLOCK;
+					else
+						m_modifiers |= KEY_STATE_CAPSLOCK;
+				}
+				m_keyStatus[KEY_CAPS].status = KeyboardIO::STATUS_USED;
+			}
+			return 0;
+
+		case KEY_RCTRL:
+			if ((unsigned char)(m_keyStatus[KEY_RCTRL].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_RCONTROL;
+			else
+				m_modifiers &= ~KEY_STATE_RCONTROL;
+			return 0;
+
+		case KEY_RALT:
+			if ((unsigned char)(m_keyStatus[KEY_RALT].state >> 1) & 1)
+				m_modifiers |= KEY_STATE_RALT;
+			else
+				m_modifiers &= ~KEY_STATE_RALT;
+			return 0;
+	}
+
+	if (key == m_shift2Key)
+	{
+		if ((unsigned char)(m_keyStatus[m_shift2Key].state >> 1) & 1)
+			m_modifiers |= KEY_STATE_SHIFT2;
+		else
+			m_modifiers &= ~KEY_STATE_SHIFT2;
+		return 0;
+	}
+
+	if (m_modifiers & KEY_STATE_SHIFT2)
+		return m_keyNames[key].shifted2;
+
+	if (isShift() || (getCapsState() && iswalpha(m_keyNames[key].stdKey)))
+		return m_keyNames[key].shifted;
+
+	return m_keyNames[key].stdKey;
+}
+
 
 // FUNCTION: BFME2 0x00232920 size=86 name=??0Keyboard@@QAE@XZ evidence=N:ledger
 Keyboard::Keyboard()
@@ -604,6 +694,30 @@ void Keyboard::rva00232A42()
 }
 
 // FUNCTION: BFME2 0x00232AE8 size=147 name=?rva00232AE8@Keyboard@@AAEXXZ evidence=?:placeholder
+void Keyboard::rva00232AE8()
+{
+	m_keyStatus[15].state = KEY_STATE_UP;
+	m_keyStatus[15].status = KeyboardIO::STATUS_USED;
+	m_keyStatus[15].sequence = m_inputFrame;
+	m_keys.clear();
+	for (int index = 0; index < 256; ++index)
+	{
+		if (index != 15 && (m_keyStatus[index].state & KEY_STATE_DOWN))
+		{
+			KeyboardIO release;
+			release.key = (unsigned char)index;
+			release.state = KEY_STATE_UP;
+			release.status = KeyboardIO::STATUS_UNUSED;
+			release.sequence = m_inputFrame;
+			m_keys.push_back(release);
+		}
+	}
+	if (!m_keys.empty())
+	{
+		rva00232A42();
+		createStreamMessages();
+	}
+}
 
 // FUNCTION: BFME2 0x00232B7B size=76 name=?rva00232B7B@Keyboard@@QAEXXZ evidence=?:placeholder
 

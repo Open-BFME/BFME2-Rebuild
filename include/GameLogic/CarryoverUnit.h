@@ -8,11 +8,19 @@
 
 // Constructor 0x0037DF2C and destructor 0x0037DEE4 install the four-slot
 // Snapshot table 0x007DF158. ArmySummaryEntry starts its other base at +0xAC.
+class Object;
+class Player;
+
 class CarryoverUnit : public Snapshot
 {
 public:
 	CarryoverUnit();	// 0x0037DF2C
 	virtual ~CarryoverUnit();	// 0x0037DEE4
+
+	Int GetCommandPointSize();	// 0x0037DCA5
+	Object *createSingleObject(Player *player);	// 0x0037DCE8
+
+	friend Bool operator==(const CarryoverUnit &left, const CarryoverUnit &right);
 
 protected:
 	virtual void loadPostProcess() {}	// empty 0x000B3FD0
@@ -24,15 +32,23 @@ private:
 	// then a Bool introduced in version 4.
 	struct UnitState
 	{
+		UnitState();	// 0x004E04FD
+		~UnitState();	// 0x005EB05E
+		void xfer(Xfer *xfer);	// 0x004E0513
 		Int m_unk0x00;
 		Int m_unk0x04;
 		Int m_unk0x08;
 		UnicodeString m_unk0x0C;
 		AsciiString m_unk0x10;
 		Bool m_unk0x14;
+
+		Bool operator==(const UnitState &other) const;
 	};
 
+public:
 	AsciiString m_unitTemplateName;	// +0x04, compared in 0x0037E10C and passed to the template lookup path at 0x0037DF8D
+
+private:
 	Real m_unk0x08;	// Xfer Real at 0x0037DEB8
 	Int m_unk0x0C;	// Xfer Int at 0x0037DEDB
 	UpgradeMaskType m_upgrades;	// +0x10, initialized at 0x0037DF67 and transferred at 0x0037DECC

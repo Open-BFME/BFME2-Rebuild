@@ -5,7 +5,28 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/ShareExperienceBehaviorModuleData.h"
+#include "GameLogic/Module/ShareExperienceBehavior.h"
+#include "GameLogic/Object.h"
+#include "Common/Coord3D.h"
+
 // FUNCTION: BFME2 0x0047FFFE size=149 name=?GetDropOffValue@ShareExperienceBehavior@@QAEMPAVCoord3D@@PAUPos0047FFFE@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
+Real ShareExperienceBehavior::GetDropOffValue(Coord3D *origin, Pos0047FFFE *target)
+{
+	const ShareExperienceBehaviorModuleData *data = getShareExperienceBehaviorModuleData();
+	if (data->m_dropOff == 1.0f)
+	{
+		const Coord3D *position = target->getPosition();
+		Coord3D delta = *position;
+		delta.sub(origin);
+		Real distance = delta.GetLength();
+		Real scale = 1.0f - distance / data->m_radius;
+		if (scale >= 0.0f)
+			return scale;
+		return 0.0f;
+	}
+	return 1.0f;
+}
 
 // FUNCTION: BFME2 0x00480093 size=467 name=?rva00480093@ShareExperienceBehavior@@UAEXM@Z evidence=?:placeholder tier=B hypothesis:name:invented
 

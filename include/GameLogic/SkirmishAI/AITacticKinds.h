@@ -35,6 +35,16 @@ public:
     virtual AITactic *create() = 0;                  // slot 9 is the last slot
 };
 
+class AITacticDefensive : public AITactic
+{
+public:
+    AITacticDefensive(const AsciiString &name);
+    virtual ~AITacticDefensive();
+
+    virtual Bool initializeTeamTemplate(void *team, Int count); // slot 3
+    virtual AITactic *create() = 0;             // slot 9 is the last slot
+};
+
 class AITacticSiege : public AITacticOffensive
 {
 public:
@@ -45,6 +55,10 @@ public:
     virtual Bool vslot10() const { return true; } // native 0x0050B5C6
 	// Whether the owning side has siege weapons that are not busy.
     Bool sideHasIdleSiegeWeapons();
+    Bool isWallBreached();
+    Bool findWallTarget();
+    Object *rva005DCAE5();
+    Bool rva005DCAF4();
 
 protected:
     ObjectID m_unk0x58; // 0x005DC903 transfers this through XferObjectID
@@ -53,4 +67,5 @@ protected:
 typedef char AITacticOffensiveSize[(sizeof(AITacticOffensive) == 0x58) ? 1 : -1];
 typedef char Rva005DCC24Size[(sizeof(Rva005DCC24) == 0x58) ? 1 : -1];
 typedef char Rva005DCBE3Size[(sizeof(Rva005DCBE3) == 0x58) ? 1 : -1];
+typedef char AITacticDefensiveSize[(sizeof(AITacticDefensive) == 0x58) ? 1 : -1];
 typedef char AITacticSiegeSize[(sizeof(AITacticSiege) == 0x5C) ? 1 : -1];

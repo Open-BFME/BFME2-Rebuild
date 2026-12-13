@@ -5,10 +5,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "WWMath/Matrix3D.h"
+
 // FUNCTION: BFME2 0x000E440D size=21 name=?rva000E440D@Rva000E440D@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x000E4422 size=12 name=?rva000E4422@Rva000E4422@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x000E442E size=61 name=??8@YA_NABVMatrix3D@@0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
+bool (*g_matrixEqual)(const Matrix3D &, const Matrix3D &) = operator==;
+
 // FUNCTION: BFME2 0x000E446B size=70 name=??9@YA_NABVMatrix3D@@0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
+bool (*g_matrixNotEqual)(const Matrix3D &, const Matrix3D &) = operator!=;
+
 // FUNCTION: BFME2 0x000E44B1 size=13 name=?dispatch@Rva000E44B1@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x000E4567 size=56 name=?rva000E4567@Rva000E4567@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

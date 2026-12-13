@@ -12,6 +12,19 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/W3DTankDrawModuleData.h"
+#include "GameClient/View.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/ParticleSys.h"
+#include "GameLogic/ScriptEngine.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Object/Locomotor.h"
+#include <math.h>
+#include <string.h>
+#include "WW3D2/RenderObjClass.h"
+#include "WW3D2/MaterialInfoClass.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/mapper.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00BCCAD0), read back
 // entry by entry from the image.
@@ -33,6 +46,22 @@ void W3DTankDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x000CDFC8 size=116 name=?updateTreadPositions@W3DTankDraw@@IAEXM@Z evidence=N:ledger tier=B hypothesis:K
+void W3DTankDraw::updateTreadPositions(Real uvDelta)
+{
+	TreadObjectInfo *pTread = m_treads;
+	Real offset_u;
+	for (Int i = 0; i < m_treadCount; i++)
+	{
+		if (pTread->m_type == TREAD_LEFT)
+			offset_u = pTread->m_materialSettings.customUVOffset.X + uvDelta;
+		else if (pTread->m_type == TREAD_RIGHT)
+			offset_u = pTread->m_materialSettings.customUVOffset.X - uvDelta;
+		// keep the offset in [0, 1)
+		offset_u = offset_u - floor(offset_u);
+		pTread->m_materialSettings.customUVOffset.Set(offset_u, 0);
+		pTread++;
+	}
+}
 
 // FUNCTION: BFME2 0x000CE03C size=44 name=?xfer@W3DTankDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTankDraw::xfer(Xfer *xfer)
@@ -47,14 +76,110 @@ void W3DTankDraw::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x000CE068 size=54 name=?Set_UV_Offset_Delta@LinearOffsetTextureMapperClass@@QAEXABVVector2@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000CE09E size=76 name=?rva000CE09E@W3DTankDraw@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTankDraw::rva000CE09E()
+{
+	if (getDrawable()->isDrawableEffectivelyHidden())
+		return;
+	if (m_treadDebrisLeft)
+		m_treadDebrisLeft->start();
+	if (m_treadDebrisRight)
+		m_treadDebrisRight->start();
+}
 
 // FUNCTION: BFME2 0x000CE0EA size=63 name=?rva000CE0EA@W3DTankDraw@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTankDraw::rva000CE0EA()
+{
+	if (m_treadDebrisLeft)
+		m_treadDebrisLeft->stop();
+	if (m_treadDebrisRight)
+		m_treadDebrisRight->stop();
+}
 
 // FUNCTION: BFME2 0x000CE129 size=30 name=?setHidden@W3DTankDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::setHidden(Bool hidden)
+{
+	W3DScriptedModelDraw::setHidden(hidden);
+	if (hidden)
+		rva000CE0EA();
+}
 
 // FUNCTION: BFME2 0x000CE147 size=35 name=?setFullyObscuredByShroud@W3DTankDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::setFullyObscuredByShroud(Bool fullyObscured)
+{
+	if (fullyObscured != m_fullyObscuredByShroud && fullyObscured)
+		rva000CE0EA();
+	W3DScriptedModelDraw::setFullyObscuredByShroud(fullyObscured);
+}
 
 // FUNCTION: BFME2 0x000CE16A size=628 name=?updateTreadObjects@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::updateTreadObjects()
+{
+	RenderObjClass *robj = getRenderObject();
+
+	for (Int i = 0; i < m_treadCount; i++)
+	{
+		if (m_treads[i].m_robj)
+		{
+			m_treads[i].m_robj->Release_Ref();
+			m_treads[i].m_robj = NULL;
+		}
+	}
+	m_treadCount = 0;
+
+	const ModuleData *moduleData = getModuleData();
+	const W3DTankDrawModuleData *data = static_cast<const W3DTankDrawModuleData *>(moduleData);
+	if (data && data->m_treadAnimationRate && robj)
+	{
+		for (Int i = 0; i < robj->Get_Num_Sub_Objects() && m_treadCount < MAX_TREADS_PER_TANK; i++)
+		{
+			RenderObjClass *subObj = robj->Get_Sub_Object(i);
+			const char *meshName;
+			// a mesh (class id 0, Zero Hour's CLASSID_MESH) whose name after the container's dot starts with TREADS
+			if (subObj && subObj->Class_ID() == 0 && subObj->Get_Name()
+				&& ((meshName = strchr(subObj->Get_Name(), '.')) != NULL && *(meshName++))
+				&& _strnicmp(meshName, "TREADS", 6) == 0)
+			{
+				MaterialInfoClass *mat = subObj->Get_Material_Info();
+				if (mat)
+				{
+					for (Int j = 0; j < mat->Vertex_Material_Count(); j++)
+					{
+						VertexMaterialClass *vmaterial = mat->Peek_Vertex_Material(j);
+						TextureMapperClass *peeked = vmaterial->Peek_Mapper();
+						if (peeked && peeked->Mapper_ID() == TextureMapperClass::MAPPER_ID_LINEAR_OFFSET)
+						{
+							LinearOffsetTextureMapperClass *mapper = static_cast<LinearOffsetTextureMapperClass *>(peeked);
+							// the draw scrolls the offset itself
+							mapper->Set_UV_Offset_Delta(Vector2(0, 0));
+							subObj->Add_Ref();
+							m_treads[m_treadCount].m_robj = subObj;
+							m_treads[m_treadCount].m_type = TREAD_MIDDLE;
+							subObj->Set_User_Data(&m_treads[m_treadCount].m_materialSettings);
+							m_treads[m_treadCount].m_materialSettings.customUVOffset = Vector2(0, 0);
+							switch (meshName[6])
+							{
+								case 'L':
+								case 'l':
+									m_treads[m_treadCount].m_type = TREAD_LEFT;
+									break;
+								case 'R':
+								case 'r':
+									m_treads[m_treadCount].m_type = TREAD_RIGHT;
+									break;
+							}
+							m_treadCount++;
+						}
+					}
+					mat->Release_Ref();
+				}
+			}
+			if (subObj)
+				subObj->Release_Ref();
+		}
+	}
+
+	m_prevRenderObj = robj;
+}
 
 // The slot-63 override: retail's 0x000CE3DE is a five-byte jump to updateTreadObjects.
 void W3DTankDraw::onRenderObjRecreated()
@@ -63,6 +188,108 @@ void W3DTankDraw::onRenderObjRecreated()
 }
 
 // FUNCTION: BFME2 0x000CE3E3 size=771 name=?doDrawModule@W3DTankDraw@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::doDrawModule(const Matrix3D *transformMtx)
+{
+	const Real DEBRIS_THRESHOLD = 0.00001f;
+
+	Bool frozen = TheTacticalView->isTimeFrozen() && !TheTacticalView->isCameraMovementFinished();
+	frozen = frozen || TheScriptEngine->rva0020424FF() || TheScriptEngine->isTimeFrozenScript();
+	if (frozen)
+		return;
+	if (getRenderObject() == NULL)
+		return;
+	if (getRenderObject() != m_prevRenderObj)
+		updateTreadObjects();
+
+	// get object from logic
+	Object *obj = getDrawable()->getObject();
+	if (obj == NULL)
+		return;
+
+	// get object physics state
+	if (obj->m_physics == NULL)
+		return;
+
+	// if tank is moving, kick up dust and debris
+	Real velMag = obj->getLocomotorSpeed();
+
+	if (velMag > DEBRIS_THRESHOLD && !getDrawable()->isDrawableEffectivelyHidden() && !m_fullyObscuredByShroud)
+		rva000CE09E();
+	else
+		rva000CE0EA();
+
+	// kick debris higher the faster we move
+	Coord3D velMult;
+	velMag = sqrt(velMag);
+
+	velMult.x = 0.5f * velMag + 0.1f;
+	if (velMult.x > 1.0f)
+		velMult.x = 1.0f;
+
+	velMult.y = velMult.x;
+
+	velMult.z = velMag + 0.1f;
+	if (velMult.z > 1.0f)
+		velMult.z = 1.0f;
+
+	if (m_treadDebrisLeft)
+	{
+		m_treadDebrisLeft->setVelocityMultiplier(&velMult);
+		m_treadDebrisLeft->setBurstCountMultiplier(velMult.z);
+	}
+	if (m_treadDebrisRight)
+	{
+		m_treadDebrisRight->setVelocityMultiplier(&velMult);
+		m_treadDebrisRight->setBurstCountMultiplier(velMult.z);
+	}
+
+	// Update movement of treads
+	if (m_treadCount)
+	{
+		Locomotor *locomotor = obj->getAIUpdateInterface() ? obj->getAIUpdateInterface()->m_curLocomotor : NULL;
+		if (locomotor == NULL)
+			return;
+		Int turn = locomotor->getTurning();
+		Real offset_u;
+		Real treadScrollSpeed = getW3DTankDrawModuleData()->m_treadAnimationRate;
+		TreadObjectInfo *pTread = m_treads;
+		Real maxSpeed = obj->getAIUpdateInterface()->getCurLocomotorSpeed();
+
+		// For optimization sake, we only do complex tread scrolling when tank
+		// is mostly stationary and turning
+		if (turn != 0 && obj->getLocomotorSpeed() / maxSpeed < getW3DTankDrawModuleData()->m_treadPivotSpeedFraction)
+		{
+			// Check if we have turned enough since last draw to require animation
+			Coord3D dir;
+			obj->getUnitDirectionVector2D(dir);
+			Real angleToGoal = dir.x * m_lastDirection.x + dir.y * m_lastDirection.y;
+
+			if (fabs(1.0f - angleToGoal) > 0.00001f)
+			{
+				if (turn == -1)	// turning right
+					updateTreadPositions(-treadScrollSpeed);
+				else			// turning left
+					updateTreadPositions(treadScrollSpeed);
+			}
+			m_lastDirection = dir;	// update for next frame
+		}
+		else if (obj->getLocomotorSpeed() / maxSpeed >= getW3DTankDrawModuleData()->m_treadDriveSpeedFraction)
+		{
+			// do simple scrolling based only on speed when tank is moving straight at high speed.
+			for (Int i = 0; i < m_treadCount; i++)
+			{
+				offset_u = pTread->m_materialSettings.customUVOffset.X - treadScrollSpeed;
+				// ensure coordinates of offset are in [0, 1] range:
+				offset_u = offset_u - floor(offset_u);
+				pTread->m_materialSettings.customUVOffset.Set(offset_u, 0);
+				pTread++;
+			}
+		}
+	}
+
+	W3DScriptedModelDraw::doDrawModule(transformMtx);
+}
+
 
 // FUNCTION: BFME2 0x000CE6E6 size=126 name=??0W3DTankDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 W3DTankDrawModuleData::W3DTankDrawModuleData() :
@@ -80,8 +307,60 @@ W3DTankDrawModuleData::~W3DTankDrawModuleData()
 }
 
 // FUNCTION: BFME2 0x000CE7B4 size=131 name=?tossEmitters@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::tossEmitters()
+{
+	if (m_treadDebrisLeft)
+	{
+		m_treadDebrisLeft->attachToObject(NULL);
+		m_treadDebrisLeft->destroy();
+		// Dropping the handle unlinks it from the system's handle list before clearing it.
+		if (m_treadDebrisLeft)
+		{
+			m_treadDebrisLeft.unlink();
+			m_treadDebrisLeft.m_system = NULL;
+		}
+	}
+	if (m_treadDebrisRight)
+	{
+		m_treadDebrisRight->attachToObject(NULL);
+		m_treadDebrisRight->destroy();
+		if (m_treadDebrisRight)
+		{
+			m_treadDebrisRight.unlink();
+			m_treadDebrisRight.m_system = NULL;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000CE837 size=297 name=?createEmitters@W3DTankDraw@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTankDraw::createEmitters()
+{
+	if (!m_treadDebrisLeft)
+	{
+		const ParticleSystemTemplate *sysTemplate;
+		sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTankDrawModuleData *>(m_moduleData)->m_treadDebrisLeft);
+		if (sysTemplate)
+		{
+			m_treadDebrisLeft = TheParticleSystemManager->createParticleSystem(sysTemplate);
+			m_treadDebrisLeft->attachToDrawable(getDrawable());
+			// the emitter is rebuilt on load, so it is never saved
+			m_treadDebrisLeft->setSaveable(false);
+			(m_treadDebrisLeft.m_system == NULL ? Make001FCBD7() : m_treadDebrisLeft.m_system)->stop();
+		}
+	}
+	if (!m_treadDebrisRight)
+	{
+		const ParticleSystemTemplate *sysTemplate;
+		sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTankDrawModuleData *>(m_moduleData)->m_treadDebrisRight);
+		if (sysTemplate)
+		{
+			m_treadDebrisRight = TheParticleSystemManager->createParticleSystem(sysTemplate);
+			m_treadDebrisRight->attachToDrawable(getDrawable());
+			m_treadDebrisRight->setSaveable(false);
+			(m_treadDebrisRight.m_system == NULL ? Make001FCBD7() : m_treadDebrisRight.m_system)->stop();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000CE960 size=142 name=??1W3DTankDraw@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -107,4 +386,3 @@ void W3DTankDraw::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x000CEA6C size=192 name=??0W3DTankDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
-

@@ -27,6 +27,7 @@
 class AptConnectionScreen;
 class GameWindow;
 class GameSpyStagingRoom;
+struct BuddyInviteGameInfo;
 class AptOnlineCustomMatch : public AptOnlineScreen, public MpGameSetupOwner, public PortNegotiationListener {
 public:
   virtual ~AptOnlineCustomMatch(); // slot 0, deleting destructor 0x005A0B62 over 0x005A0009
@@ -41,18 +42,23 @@ public:
   virtual void onNegotiationChanged(void *schema, int row, int column);
   virtual void onPairChanged(void *schema, int row, int column);
   void UpdatePings();
+  void setPlayerStatus(int slot, int state, bool gotManglerResponse, bool gotMangledPort); // Shows a NAT connection state in the connecting pop-up
 
   // The MpGameSetupOwner overrides (table VA 0x008713B8).
+  virtual bool isHost(); // slot 1
+  virtual void saveRules(); // slot 2
   virtual bool MpOwnerOnReadyChecked(bool); // slot 3, 0x005A1DCE
   virtual bool MpOwnerSelectColor(GameSlot *, int); // slot 4, 0x005A0F4B
   virtual bool MpOwnerSelectHandicap(GameSlot *, int); // slot 5, 0x005A152F
   virtual bool MpOwnerSelectHero(GameSlot *); // slot 6, 0x005A1281
   virtual bool MpOwnerSelectMap(const AsciiString &); // slot 7, 0x005A0B7E
+  virtual bool MpOwnerSelectStrategicScenario(int); // slot 8
   virtual bool MpOwnerSelectPlayer(GameSlot *, SlotState, const UnicodeString &); // slot 9, 0x005A168D
   virtual bool MpOwnerSelectPlayerTemplate(GameSlot *, int); // slot 10, 0x005A10DA
   virtual bool MpOwnerSelectStartPosition(GameSlot *, int); // slot 11, 0x005A186B
   virtual bool MpOwnerSelectTeam(GameSlot *, int); // slot 12, 0x005A13D8
   virtual bool MpOwnerSetClanID(GameSlot *, const UnicodeString &); // slot 13, 0x005A19C0
+  virtual void MpOwnerGetLocalPlayerName(UnicodeString &); // slot 14, 0x0059EBAF
   virtual void MpOwnerPrintMessage(const UnicodeString &, int); // slot 17, 0x0059F043
   virtual void enableSetupUI(); // slot 15, 0x005A1D32 (the map holds it as rva005A1D32)
   virtual void setBusy(bool); // slot 16, 0x005A1C87 (the map holds it as rva005A1C87)
@@ -88,7 +94,9 @@ public:
   void PopulateLobbyComboBox(); // Refills the "Lobbies" combo box with the group rooms of room type 1
   void rva005A0D61(bool force); // Refreshes the games list when it is due (force, the second since the last, a sort or a room list change)
   bool rva005A57BA(bool);
+  bool FillBuddyInviteGameInfo(BuddyInviteGameInfo *info); // Fills a buddy invite from the hosted room and the create dialog's password
   bool rva005A5B38(); // 0x005A5B38
+  void DoRefresh(int ladder, void *password); // Joins the lobby of that id and name when it is not the current one
   AptMpGameSetup m_setup; // +0x70 (0x3E0 bytes)
   GameSorter m_sorter; // +0x450 the games list's sort state
   GameModePreferences m_prefs; // +0x46C the custom-match preferences (a GameModePreferences, 0x1C bytes; ctor 0x0054F52F)

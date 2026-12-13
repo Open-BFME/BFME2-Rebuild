@@ -15,6 +15,7 @@
 #include "Common/Overridable.h"
 #include "Common/Science.h"
 #include "Common/Vector.h"
+#include "GameLogic/ObjectFilter.h"
 
 enum SpecialPowerType;
 struct FieldParse;
@@ -45,6 +46,7 @@ public:
 	const UnsignedByte *getInitiateSound() const;						// 0x004932EF (+0x34 of the final override)
 	const UnsignedByte *getInitiateAtLocationSound() const;			// 0x004932F8 (+0x38 of the final override)
 	Real getRadius() const;											// 0x0029B6E2 (+0x54 of the final override)
+	Bool isSharedSyncedTimer() const;								// 0x0029B6D9 (+0x59 of the final override)
 	Int getViewObjectDuration() const;								// 0x0049330A (+0x4C of the final override)
 	AsciiString getPalantirMovie() const;							// 0x00493313 (+0x5C of the final override, copied out)
 
@@ -67,10 +69,10 @@ public:
 	Bool m_publicTimer;												// 0x58 PublicTimer
 	Bool m_sharedSyncedTimer;										// 0x59 SharedSyncedTimer
 	AsciiString m_palantirMovie;									// 0x5C PalantirMovie
-	UnsignedInt m_objectFilter;										// 0x60 ObjectFilter
+	ObjectFilter m_objectFilter;									// 0x60 ObjectFilter
 	UnsignedByte m_preventActivationConditions[0x10];				// 0x64 PreventActivationConditions
 	Real m_maxCastRange;											// 0x74 MaxCastRange
-	UnsignedInt m_forbiddenObjectFilter;							// 0x78 ForbiddenObjectFilter
+	ObjectFilter m_forbiddenObjectFilter;							// 0x78 ForbiddenObjectFilter
 	Real m_forbiddenObjectRange;									// 0x7C ForbiddenObjectRange
 };
 // SIZE 0x80

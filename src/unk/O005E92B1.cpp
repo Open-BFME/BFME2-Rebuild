@@ -5,7 +5,20 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/MessageStream.h"
+#include "GameClient/StrategicBuildingButtons.h"
+#include "GameClient/GameText.h"
+#include "GameClient/InGameSimpleHelp.h"
+#include "GameLogic/LivingWorldBuildingTemplate.h"
+
 // FUNCTION: BFME2 0x005E92B1 size=70 name=?OnLeftClicked@BuildBuildingButton@StrategicInGameUI@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void StrategicInGameUI::BuildBuildingButton::OnLeftClicked()
+{
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_LW_BUILD_BUILDING);
+	msg->appendIntegerArgument(m_site->m_region->m_regionID);
+	msg->appendIntegerArgument(m_site->m_buildingID);
+	msg->appendIntegerArgument(m_template->m_templateID);
+}
 
 // FUNCTION: BFME2 0x005E933B size=47 name=?rva005E933B@Rva005E933BOwner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -13,3 +26,15 @@
 
 // FUNCTION: BFME2 0x005E94A7 size=213 name=?CreateHelp@BuildBuildingButton@StrategicInGameUI@@UAE?AUTreeHintRef00217D4C@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+TreeHintRef00217D4C StrategicInGameUI::BuildBuildingButton::CreateHelp()
+{
+	UnicodeString title;
+	const AsciiString &label = m_template->m_label;
+	if (!label.isEmpty())
+		title = TheGameText->fetch(label);
+	UnicodeString text = m_template->getConstructButtonHelp(m_site->m_region);
+	InGameSimpleHelp *help = new InGameSimpleHelp(title, text);
+	AptRefTarget *target = help;
+	AptContentLoadedCallback *content = static_cast<AptContentLoadedCallback *>(target);
+	return TreeHintRef00217D4C(content);
+}

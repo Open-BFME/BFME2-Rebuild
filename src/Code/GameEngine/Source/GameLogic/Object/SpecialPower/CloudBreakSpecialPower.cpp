@@ -10,6 +10,9 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "Common/Player.h"
+#include "GameLogic/FireLogicSystem.h"
+
+extern FireLogicSystem *TheFireLogicSystem;
 
 // FUNCTION: BFME2 0x004C4582 size=77 name=?rva004C4582@CloudBreakSpecialPower@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void CloudBreakSpecialPower::rva004C4582()
@@ -37,3 +40,14 @@ CloudBreakSpecialPowerModuleData::CloudBreakSpecialPowerModuleData()
 // implicit destructor: no user body or declaration; the compiler emits the member and base teardown
 
 // FUNCTION: BFME2 0x004C482B size=80 name=?doSpecialPowerAtLocation@CloudBreakSpecialPower@@UAEXPBVCoord3D@@I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+
+void CloudBreakSpecialPower::doSpecialPowerAtLocation(const Coord3D *location, unsigned int commandOptions)
+{
+	if (!m_object->m_disabledMask.any() && location)
+	{
+		SpecialPowerModule::doSpecialPowerAtLocation(location, commandOptions);
+		rva004C4621(location);
+		rva004C4582();
+		TheFireLogicSystem->setWeatherFireSetting(0);
+	}
+}

@@ -41,6 +41,7 @@ class Player;
 class Object;
 class TerrainLogic;
 class GameWindow;
+enum CellShroudStatus;
 
 // One object on the radar (a node of Radar's two lists). Snapshot-derived (table with the four
 // snapshot slots: GetSnapshotName 0x002D767C, xfer 0x002D8DC7); +4 is the object (deleteListResources
@@ -54,6 +55,7 @@ class RadarObject : public Snapshot
 public:
 	RadarObject() : m_object(0), m_next(0), m_color(-1) {}
 	virtual ~RadarObject() {}
+	Bool isTemporarilyHidden() const;						// Zero Hour name
 
 protected:
 	virtual void loadPostProcess() {}
@@ -83,6 +85,21 @@ public:
 	int m_unk04;											// +0x04
 	int m_refCount;											// +0x08
 };
+
+// A counted reference to a RadarMarker: it drops its reference on destruction.
+class RadarMarkerHandle
+{
+public:
+	RadarMarkerHandle() : m_marker(0) {}
+	~RadarMarkerHandle()
+	{
+		if (m_marker)
+			m_marker->DeleteReference();
+	}
+
+	RadarMarker *m_marker;									// +0x00
+};
+// SIZE 0x4
 
 // The pointer an event keeps to the marker it points at. clearRef 0x002D7CC6 releases
 // a non-null target (0x002D335B) and nulls the slot.
@@ -150,7 +167,7 @@ public:
 	virtual void slot6(void *arg);							// slot 6: 0x002D7E68 (name not evidenced)
 	virtual void draw(int a, int b, int c, int d, int e) = 0;	// slot 7 (W3DRadar 0x0005053E)
 	virtual void slot8() = 0;								// slot 8 (W3DRadar 0x0004F580; name not evidenced)
-	virtual void setShroudLevel(int x, int y, int status) = 0;	// slot 9 (W3DRadar 0x0004EB00; status is a CellShroudStatus)
+	virtual void setShroudLevel(Int x, Int y, CellShroudStatus setting) = 0;	// slot 9 (W3DRadar 0x0004EB00)
 	virtual void clearShroud() = 0;							// slot 10 (W3DRadar 0x0004E3B2)
 	virtual void slot11(int x, int y, int value) = 0;		// slot 11 (W3DRadar 0x0004ED3D; name not evidenced; rva002D7B18 passes it three dwords)
 	virtual void slot12() = 0;								// slot 12 (W3DRadar 0x0004F84E; name not evidenced)
@@ -166,6 +183,10 @@ public:
 	Object *objectUnderRadarPixel(const ICoord2D *pixel);	// 0x002D834E
 	bool localPixelToRadar(const ICoord2D *pixel, ICoord2D *radar);	// 0x002D81EC
 	bool screenPixelToWorld(const ICoord2D *pixel, Coord3D *world);	// 0x002D82E4
+	Bool isRadarHidden() const { return m_radarHidden; }
+	Bool isRadarForced() const { return m_radarForceOn; }
+	void forceOn(Bool force) { m_radarForceOn = force; }
+	Int isRadarWindow(GameWindow *window);
 	void rva002D7E68(void *terrain);						// 0x002D7E68: the new-map sampler (the ledger spells it non-virtual; slot 6 of the table points here)
 	bool rva002D782C(const Coord3D *world, Coord2D *cell);	// 0x002D782C: the world position as a fractional radar cell, clamped to 0..127
 	void rva002D790A(Real *x, Real *y);						// 0x002D790A: the map extent's aspect (the longer side 1, the other its ratio)
@@ -173,12 +194,15 @@ public:
 	void newMap();											// 0x002D7B6B
 	void createEvent(const Coord3D *world, RadarEventType type, Real secondsToLive);	// 0x002D88A4: looks the colours up by type in the table in Radar.cpp
 	bool tryEvent(RadarEventType type, const Coord3D *world);	// 0x002D8AF7: no event of this type within 600 units for the last ten seconds, then creates one (4 s)
+	void tryInfiltrationEvent(const Object *obj);
+	void tryUnderAttackEvent(const Object *obj);
 	void rva002D7BB7(const void *box);						// 0x002D7BB7: copies a 16-byte box into +0x144C and marks it valid
 	void rva002D7BD3();										// 0x002D7BD3: resets the 16-byte rectangle to the empty box and clears its valid flag
 	bool isPriorityVisible(RadarPriorityType priority) const;	// 0x002D7ACB
 
 protected:
 	void deleteListResources();								// 0x002D75E5
+	Bool deleteFromList(Object *obj, RadarObject **list);
 	void clearAllEvents();									// 0x002D7D57
 	void internalCreateEvent(const Coord3D *world, RadarEventType type, Real secondsToLive, const RGBAColorInt *color1, const RGBAColorInt *color2);	// 0x002D8395
 

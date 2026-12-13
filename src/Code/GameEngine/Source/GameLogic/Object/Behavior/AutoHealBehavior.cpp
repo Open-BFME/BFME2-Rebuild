@@ -8,6 +8,7 @@
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/ContainmentList.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/FXList.h"
@@ -80,8 +81,46 @@ void AutoHealBehavior::performUpgradeFX()
 }
 
 // FUNCTION: BFME2 0x00452496 size=79 name=?Rva00452496Check@@YA_NPAVObject@@@Z evidence=?:placeholder
+// Whether the object, or the object holding it, is currently attacking a victim.
+static Bool isEngaged(Object *obj)
+{
+	if (!obj)
+		return false;
+	if (obj->m_ai && obj->m_ai->getCurrentVictim())
+		return true;
+	Object *holder = obj->m_containedBy;
+	return holder && holder->getTemplate()->isKindOf0x115() && holder->m_ai && holder->m_ai->getCurrentVictim();
+}
+
 
 // FUNCTION: BFME2 0x004524E5 size=173 name=?Rva004524E5ShouldHeal@@YA_NPAVObject@@PBUAutoHealPlayerScanHelper@@@Z evidence=?:placeholder
+static Bool shouldHeal(Object *obj, const AutoHealPlayerScanHelper *helper)
+{
+	if (helper->m_healOnlyOthers && obj == helper->m_healer)
+		return false;
+	if (helper->m_healer)
+	{
+		if (helper->m_healOnlyIfNotInCombat && isEngaged(helper->m_healer))
+			return false;
+		if (helper->m_healOnlyIfNotUnderAttack)
+		{
+			if (helper->m_healer->getBodyModule()->getLastDamageTimestamp() < TheGameLogic->getFrame()
+				&& helper->m_healer->getBodyModule()->getLastDamageTimestamp() + BfmeLogicFramesPerSecond > TheGameLogic->getFrame())
+				return false;
+		}
+	}
+	if (obj->m_privateStatus & 0x1)
+		return false;
+	if (obj->m_privateStatus & 0x8)
+		return false;
+	if (!obj->isAnyKindOf(helper->m_kindOf))
+		return false;
+	BodyModuleInterface *body = obj->m_body;
+	if (body->getHealth() >= body->getMaxHealth())
+		return false;
+	return true;
+}
+
 
 static const char s_autoHealFile[] = "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Behavior\\AutoHealBehavior.cpp";
 
@@ -152,8 +191,25 @@ void AutoHealBehavior::pulseHealObject(Object *target, Bool doFX)
 }
 
 // FUNCTION: BFME2 0x00452795 size=80 name=?Rva00452795CollectContained@@YAXPAVObject@@PAX@Z evidence=?:placeholder
+// Contain iterator: recurses into nested containers and collects each contained object below full health.
+void collectDamagedContained(Object *obj, ContainmentList *damaged)
+{
+	if (obj->getTemplate()->isKindOf0x115())
+	{
+		obj->getContain()->iterateContained((ContainIterateFunc)collectDamagedContained, damaged, 1);
+		return;
+	}
+	if (obj->getBodyModule()->getHealthRatio() < 1.0f)
+		damaged->push_back(obj);
+}
 
 // FUNCTION: BFME2 0x004527E5 size=38 name=?checkForAutoHeal@@YAHPAVObject@@PAX@Z evidence=N:ledger
+Int checkForAutoHeal(Object *obj, AutoHealPlayerScanHelper *helper)
+{
+	if (shouldHeal(obj, helper))
+		helper->m_targets->push_back(obj);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0045280B size=1342 name=?update@AutoHealBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 

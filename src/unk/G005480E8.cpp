@@ -1,6 +1,8 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G005480E8 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "GameLogic/GroupOrder.h"
+
 // FUNCTION: BFME2 0x005480E8 size=35 name=?rva005480E8@@YAXPAXW4NameKeyType@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0054810B size=12 name=?getHandle@Rva0054810B@@QBE?AURva0054810BHandle@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00548183 size=118 name=?checkForPatrol@ObjectOrderQueue@@QAEPBVArmorTemplate@@PAXPBVArmorTemplate@@@Z evidence=S:token tier=B hypothesis:mm1-gap-unit
@@ -14,6 +16,11 @@
 // FUNCTION: BFME2 0x00548700 size=44 name=?rva00548700@ArmorTemplate@@QAEXXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00548753 size=59 name=?rva00548753@ArmorTemplate@@QAE_NABV1@@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005488C5 size=36 name=??0GroupOrder@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+GroupOrder::GroupOrder()
+{
+	m_orderID = 0;
+	m_unk0x14 = 0;
+}
 // FUNCTION: BFME2 0x005488E9 size=95 name=??0GroupOrder@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00548948 size=60 name=??1GroupOrder@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00548984 size=133 name=?rva00548984@ArmorTemplate@@QAEXPAXH@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit

@@ -69,6 +69,18 @@ public:
 // Retail creates render objects by name through this free function (renderasset.cpp, 0x00136175).
 RenderObjClass *Create_Render_Obj(const char *name);
 
+// Colour override handed to the scaled creation overload (0x00137364).
+struct RenderObjRecolor
+{
+	unsigned m_enabled : 1;
+	unsigned m_reserved : 30;
+	unsigned m_flag : 1;
+	int m_color;
+	int m_unused0;
+	int m_unused1;
+};
+RenderObjClass *Create_Render_Obj(const char *name, float scale, const RenderObjRecolor &recolor);
+
 class HLodClass : public Animatable3DObjClass
 {
 public:
@@ -114,6 +126,7 @@ public:
 	virtual void Notify_Added(SceneClass *scene);						// 26: 0x0019CA80
 	virtual void Notify_Removed(SceneClass *scene);						// 27: 0x0019CB00
 	virtual int Get_Num_Sub_Objects(void) const;						// 28: 0x0019CB90
+	int Get_Additional_Model_Count(void) const;
 	virtual int _bfme_ro_v28(void) const;							// 29: 0x0019CBA0 (models over all levels)
 	virtual RenderObjClass *Get_Sub_Object(int index) const;				// 30: 0x0019CBC0
 	virtual int Remove_Sub_Object(RenderObjClass *subobj);					// 31: 0x0019F040
@@ -169,6 +182,8 @@ public:
 	virtual int Get_Proxy_Count(void) const;						// 144: 0x0019C730
 	virtual bool Get_Proxy(int index, ProxyClass &proxy) const;				// 145: 0x0019C750
 
+	void Friend_Set_Hierarchy_Valid(bool onoff) const { Set_Hierarchy_Valid(onoff); }
+
 protected:
 	HLodClass(void);									// 0x0019F8C0
 	void Free(void);									// 0x0019C230
@@ -203,6 +218,7 @@ public:
 	bool Load_W3D(ChunkLoadClass &cload);
 	bool Save(ChunkSaveClass &csave);
 	const char *Get_Name(void) const { return Name; }
+	int Compute_Ram_Size(void) const;
 	void Initialize(HLodClass &src_lod);
 
 protected:

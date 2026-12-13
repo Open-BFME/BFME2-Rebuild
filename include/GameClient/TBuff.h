@@ -17,6 +17,7 @@ public:
 	TBuff(const Drawable *drawable, Int typeIndex);	// 0x000D1AF3
 	virtual ~TBuff();	// 0x000D1BA6, deleting 0x000D208D
 	void release();	// 0x00419BA5, shared virtual destruction and deallocation
+	void updateFade();	// 0x000D1C10
 
 protected:
 	virtual void loadPostProcess() {}	// slot 1, empty 0x000B3FD0

@@ -12,19 +12,50 @@ from measure import data_entry, file_hash
 from pool_compare import projection
 from pool_protocol import MAX_OBJECT, check_object, decode, encode
 
-SCHEMA = 1
+SCHEMA = 2
 CONFIG = None  # None -> read canary_measure.CONFIG dynamically (honors asm_allowlist.json)
 MAX_CACHE_BYTES = 256 * 1024 * 1024
 MAX_ENTRY_BYTES = 8 * 1024 * 1024
 
 
-def path_set_digest(hashes):
-    """Digest of the exact sorted set of source/header paths in the base projection.
+def _basename(path):
+    return path.replace("\\", "/").rsplit("/", 1)[-1].casefold()
 
-    Invalidates cached objects whenever any file path is added, renamed, or removed
-    on base so a newly introduced header can never shadow an earlier include search hit.
+
+def basename_index(hashes):
+    """Map casefolded basename -> list of exact projection paths."""
+    index = {}
+    for path in hashes:
+        index.setdefault(_basename(path), []).append(path)
+    return index
+
+
+def _dep_basenames(tu, source_deps, sealed_deps):
+    """Casefolded basenames of the TU and every recorded source or sealed dependency."""
+    names = {_basename(tu)}
+    for rel_path, _ in source_deps:
+        names.add(_basename(rel_path))
+    for _, rel_path, _ in sealed_deps:
+        names.add(_basename(rel_path))
+    return names
+
+
+def path_set_digest(hashes, basenames=None, *, index=None):
+    """Digest of base projection paths that could shadow this TU's includes.
+
+    When `basenames` is provided (casefolded basenames of the TU and every
+    recorded source/sealed dependency), hashes only the sorted base paths
+    sharing one of those basenames. Any added, renamed, or removed file on base
+    with a matching basename (in any directory or casing) changes this digest,
+    while unrelated Draft header additions/deletions leave other TUs cached.
     """
-    return digest(encoded(sorted(hashes)))
+    if basenames is None:
+        return digest(encoded(sorted(hashes)))
+    if index is not None:
+        selected = sorted(path for name in basenames for path in index.get(name, ()))
+    else:
+        selected = sorted(path for path in hashes if _basename(path) in basenames)
+    return digest(encoded(selected))
 
 
 def entry_key(row, plan):
@@ -88,7 +119,7 @@ def _verify_sealed_dep(tools, role, rel_path, expected_sha):
     return target
 
 
-def verify_hit(cache_dir, row, plan, sources, hashes, tools, *, expected_judge_key=None):
+def verify_hit(cache_dir, row, plan, sources, hashes, tools, *, expected_judge_key=None, index=None):
     """Verify one cached base TU without mutating `job`. Returns hit dict or None."""
     key = entry_key(row, plan)
     path = _entry_path(cache_dir, key)
@@ -100,8 +131,7 @@ def verify_hit(cache_dir, row, plan, sources, hashes, tools, *, expected_judge_k
                 or entry.get("key") != key or entry.get("tu") != row["tu"]
                 or entry.get("source") != row["source"] or entry.get("contract") != row["contract"]
                 or entry.get("profile") != plan["profile_sha256"]
-                or entry.get("image") != plan["image_sha256"]
-                or entry.get("path_set_sha") != path_set_digest(hashes)):
+                or entry.get("image") != plan["image_sha256"]):
             return None
         obj_sha = entry.get("object_sha256")
         if not isinstance(obj_sha, str) or not HEX64.fullmatch(obj_sha):
@@ -127,6 +157,9 @@ def verify_hit(cache_dir, row, plan, sources, hashes, tools, *, expected_judge_k
             if target is None:
                 return None
             verified_sealed.append((target, dep_sha))
+        dep_names = _dep_basenames(row["tu"], source_deps, sealed_deps)
+        if entry.get("path_set_sha") != path_set_digest(hashes, dep_names, index=index):
+            return None
         obj_bytes = decode(entry.get("object_b64"), MAX_OBJECT)
         if check_object(obj_bytes) != obj_sha:
             return None
@@ -207,7 +240,7 @@ def prune(cache_dir, max_bytes=MAX_CACHE_BYTES):
             break
 
 
-def store(cache_dir, row, plan, job, tools, hashes, *, outcome=None, expected_judge_key=None):
+def store(cache_dir, row, plan, job, tools, hashes, *, outcome=None, expected_judge_key=None, index=None):
     """Store one freshly compiled base TU into `cache_dir`. Returns True if stored."""
     tu = row["tu"]
     obj = job / "obj" / (tu.replace("/", "_") + ".obj")
@@ -241,6 +274,7 @@ def store(cache_dir, row, plan, job, tools, hashes, *, outcome=None, expected_ju
                     break
             if matched_role is None:
                 return False
+        dep_names = _dep_basenames(tu, source_deps, sealed_deps)
         key = entry_key(row, plan)
         payload = {
             "version": SCHEMA,
@@ -250,7 +284,7 @@ def store(cache_dir, row, plan, job, tools, hashes, *, outcome=None, expected_ju
             "contract": row["contract"],
             "profile": plan["profile_sha256"],
             "image": plan["image_sha256"],
-            "path_set_sha": path_set_digest(hashes),
+            "path_set_sha": path_set_digest(hashes, dep_names, index=index),
             "object_sha256": meta["object_sha256"],
             "source_deps": source_deps,
             "sealed_deps": sealed_deps,
@@ -278,18 +312,29 @@ def store(cache_dir, row, plan, job, tools, hashes, *, outcome=None, expected_ju
         return False
 
 
-def plan_base_cache(git, plan, tools, cache_dir):
-    """Partition `plan['compile']['base']` into verified cache hits and misses."""
-    cache_root = Path(cache_dir)
-    cache_root.mkdir(parents=True, exist_ok=True)
+def plan_base_cache(git, plan, tools, cache_dir, *, index=None):
+    """Partition `plan['compile']['base']` into verified cache hits and misses.
+
+    Fails closed: if `cache_dir` is unusable or unreadable, returns `cache_root=None`
+    and treats every base TU as a cache miss so normal compilation proceeds.
+    """
     base = plan["historical_base"]
     sources, hashes = projection(git, base)
     rows = plan["compile"]["base"]
+    try:
+        cache_root = Path(cache_dir)
+        cache_root.mkdir(parents=True, exist_ok=True)
+        if not cache_root.is_dir():
+            return None, sources, hashes, {}, list(rows)
+    except OSError:
+        return None, sources, hashes, {}, list(rows)
+    if index is None:
+        index = basename_index(hashes)
     cfg_files = canary_measure.CONFIG if CONFIG is None else CONFIG
     hit_payloads, missed_rows = {}, []
     for row in rows:
         jkey = judge_key(git, plan, row["tu"], cfg_files)
-        hit = verify_hit(cache_root, row, plan, sources, hashes, tools, expected_judge_key=jkey)
+        hit = verify_hit(cache_root, row, plan, sources, hashes, tools, expected_judge_key=jkey, index=index)
         if hit is not None:
             hit_payloads[row["tu"]] = hit
         else:
@@ -298,22 +343,27 @@ def plan_base_cache(git, plan, tools, cache_dir):
 
 
 def finish_base_cache(git, judge, plan, tools, job, cache_root, sources, hashes, hit_payloads,
-                      missed_rows, miss_results, *, timing=None, compile_s=0.0, compare_s=0.0):
+                      missed_rows, miss_results, *, timing=None, compile_s=0.0, compare_s=0.0,
+                      index=None, stats=None):
     """Store newly compiled misses, materialize & judge hits, and return ordered results."""
     base = plan["historical_base"]
     rows = plan["compile"]["base"]
     cfg_files = canary_measure.CONFIG if CONFIG is None else CONFIG
+    if index is None:
+        index = basename_index(hashes)
     results = {}
-    stored_any = False
+    stored_count = 0
     if missed_rows:
         results.update(miss_results)
-        for row in missed_rows:
-            tu = row["tu"]
-            outcome = miss_results.get(tu)
-            if not (outcome or {}).get("error"):
-                jkey = judge_key(git, plan, tu, cfg_files)
-                if store(cache_root, row, plan, job, tools, hashes, outcome=outcome, expected_judge_key=jkey):
-                    stored_any = True
+        if cache_root is not None:
+            for row in missed_rows:
+                tu = row["tu"]
+                outcome = miss_results.get(tu)
+                if not (outcome or {}).get("error"):
+                    jkey = judge_key(git, plan, tu, cfg_files)
+                    if store(cache_root, row, plan, job, tools, hashes, outcome=outcome,
+                             expected_judge_key=jkey, index=index):
+                        stored_count += 1
 
     judged_hits = 0
     if hit_payloads:
@@ -337,31 +387,48 @@ def finish_base_cache(git, judge, plan, tools, job, cache_root, sources, hashes,
                 raw = (work / name).read_text(encoding="utf-8-sig", errors="replace")
                 return unjudged[name], "", judge.effective_source(name, raw)
 
+            had_compile_tu = hasattr(judge, "compile_tu")
+            prev_compile_tu = getattr(judge, "compile_tu", None)
             judge.compile_tu = precompiled_hit
             started = time.monotonic()
             try:
                 ledger = judge.ledger(job)
-                for tu in plan["request_paths"]:
-                    if tu in unjudged:
+                ordered_unjudged = [tu for tu in plan["request_paths"] if tu in unjudged]
+                if len(ordered_unjudged) >= 2 and os.name == "posix":
+                    import compare as _compare
+                    results.update(_compare.judge_tus_parallel(judge, job, ordered_unjudged, ledger))
+                else:
+                    for tu in ordered_unjudged:
                         results[tu] = judge.judge_tu(job, tu, ledger)
             finally:
+                if had_compile_tu:
+                    judge.compile_tu = prev_compile_tu
+                elif hasattr(judge, "compile_tu"):
+                    delattr(judge, "compile_tu")
                 compare_s += time.monotonic() - started
             # Upgrade object-only hits in place with their verified judge outcome for future runs.
-            row_by_tu = {row["tu"]: row for row in rows}
-            for tu in unjudged:
-                outcome = results.get(tu)
-                if not (outcome or {}).get("error"):
-                    jkey = judge_key(git, plan, tu, cfg_files)
-                    if jkey and store(cache_root, row_by_tu[tu], plan, job, tools, hashes,
-                                      outcome=outcome, expected_judge_key=jkey):
-                        stored_any = True
+            if cache_root is not None:
+                row_by_tu = {row["tu"]: row for row in rows}
+                for tu in unjudged:
+                    outcome = results.get(tu)
+                    if not (outcome or {}).get("error"):
+                        jkey = judge_key(git, plan, tu, cfg_files)
+                        if jkey and store(cache_root, row_by_tu[tu], plan, job, tools, hashes,
+                                          outcome=outcome, expected_judge_key=jkey, index=index):
+                            stored_count += 1
 
-    if stored_any:
+    if cache_root is not None and stored_count > 0:
         prune(cache_root)
         try:
             (cache_root / ".updated").write_text(f"{int(time.time())}\n")
         except OSError:
             pass
+
+    if stats is not None:
+        stats["hits"] = stats.get("hits", 0) + len(hit_payloads)
+        stats["judged_hits"] = stats.get("judged_hits", 0) + judged_hits
+        stats["misses"] = stats.get("misses", 0) + len(missed_rows)
+        stats["stored"] = stats.get("stored", 0) + stored_count
 
     if timing is not None:
         timing["compile"] = compile_s

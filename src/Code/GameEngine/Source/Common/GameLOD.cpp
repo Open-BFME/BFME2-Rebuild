@@ -1,6 +1,7 @@
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/GameLOD.h"
 #include "Common/GameAudio.h"
+#include "Common/OptionPreferences.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
 #include "debug/Debug.h"
@@ -67,6 +68,39 @@ const char *VideoNames[] =
 	NULL
 };
 
+static const char *ParticlePriorityNames[] =
+{
+	"NONE", "ULTRA_HIGH_ONLY", "HIGH_OR_ABOVE", "MEDIUM_OR_ABOVE", "LOW_OR_ABOVE", "VERY_LOW_OR_ABOVE", "ALWAYS_RENDER", NULL
+};
+
+// The static-level record table (VA 0x00BE3308), ahead of the dynamic table.
+static const FieldParse s_staticGameLODFieldParse[] =
+{
+	{ "ModelLOD", INI::parseIndexList, ModelLODNames, offsetof(GameLODManager::StaticInfo, m_modelLOD) },
+	{ "EffectsLOD", INI::parseIndexList, EffectsLODNames, offsetof(GameLODManager::StaticInfo, m_effectsLOD) },
+	{ "MaxParticleCount", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxParticleCount) },
+	{ "UseShadowVolumes", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useShadowVolumes) },
+	{ "UseShadowDecals", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useShadowDecals) },
+	{ "UseShadowMapping", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useShadowMapping) },
+	{ "ShadowLOD", INI::parseIndexList, ShadowLODNames, offsetof(GameLODManager::StaticInfo, m_shadowLOD) },
+	{ "UseTerrainNormalMap", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useTerrainNormalMap) },
+	{ "UseDistanceDependantTerrainTextures", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useDistanceDependantTerrainTextures) },
+	{ "WaterLOD", INI::parseIndexList, WaterLODNames, offsetof(GameLODManager::StaticInfo, m_waterLOD) },
+	{ "ShowSoftWaterEdge", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_showSoftWaterEdge) },
+	{ "MaxTankTrackEdges", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxTankTrackEdges) },
+	{ "MaxTankTrackOpaqueEdges", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxTankTrackOpaqueEdges) },
+	{ "MaxTankTrackFadeDelay", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_maxTankTrackFadeDelay) },
+	{ "ShowProps", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_showProps) },
+	{ "TextureReductionFactor", INI::parseInt, NULL, offsetof(GameLODManager::StaticInfo, m_textureReductionFactor) },
+	{ "AnimationDetail", INI::parseIndexList, AnimationLODNames, offsetof(GameLODManager::StaticInfo, m_animationDetail) },
+	{ "ShaderLOD", INI::parseIndexList, ShaderLODNames, offsetof(GameLODManager::StaticInfo, m_shaderLOD) },
+	{ "ShaderMaterialReplacement", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_shaderMaterialReplacement) },
+	{ "UseHeatEffects", INI::parseBool, NULL, offsetof(GameLODManager::StaticInfo, m_useHeatEffects) },
+	{ "DecalLOD", INI::parseIndexList, DecalLODNames, offsetof(GameLODManager::StaticInfo, m_decalLOD) },
+	{ "MinParticlePriority", INI::parseIndexList, ParticlePriorityNames, offsetof(GameLODManager::StaticInfo, m_minParticlePriority) },
+	{ "MinParticleSkipPriority", INI::parseIndexList, ParticlePriorityNames, offsetof(GameLODManager::StaticInfo, m_minParticleSkipPriority) }
+};
+
 // The dynamic-level and audio-level record tables, in retail order (VA 0x00BE3478, 0x00BE34B8). Like Zero Hour's tables they have no
 // terminating entry: the dynamic table runs on into the audio table, and the audio table into the zeroed data after it.
 static const FieldParse s_dynamicGameLODFieldParse[] =
@@ -99,8 +133,82 @@ GameLODManager::BenchProfile *GameLODManager::newBenchProfile()
 LODPresetInfo *GameLODManager::newLODPreset(StaticGameLODLevel index) { if (m_numLevelPresets[index] < 32) return &m_lodPresets[index][(++m_numLevelPresets[index])-1]; return 0; }
 
 // FUNCTION: BFME2 0x00202058 size=492 name=?rva00202058@Rva00202058@@QAEXPAVOptionPreferences@@@Z evidence=?:placeholder
+void GameLODManager::rva00202058(OptionPreferences *prefs)
+{
+	StaticInfo &custom = m_staticInfo[STATIC_GAME_LOD_CUSTOM];
+	custom.m_modelLOD = prefs->getModelLOD();
+	custom.m_animationDetail = prefs->getAnimationLOD();
+	custom.m_effectsLOD = prefs->getEffectsLOD();
+	custom.m_useHeatEffects = prefs->getEffectsLOD() >= 2;
+
+	int preset;
+	if (prefs->getEffectsLOD() <= 0)
+		preset = 0;
+	else if (prefs->getEffectsLOD() == 1)
+		preset = 1;
+	else if (prefs->getEffectsLOD() == 2)
+		preset = 2;
+	else
+		preset = (prefs->getEffectsLOD() != 3) + 3;
+	custom.m_maxParticleCount = m_staticInfo[preset].m_maxParticleCount;
+	custom.m_minParticlePriority = m_staticInfo[preset].m_minParticlePriority;
+	custom.m_minParticleSkipPriority = m_staticInfo[preset].m_minParticleSkipPriority;
+
+	custom.m_useShadowDecals = prefs->getShadowLOD() >= 1 && prefs->getShadowLOD() <= 2;
+	custom.m_useShadowVolumes = prefs->getShadowLOD() == 2;
+	custom.m_useShadowMapping = prefs->getShadowLOD() >= 3;
+	custom.m_shadowLOD = prefs->getShadowLOD();
+
+	custom.m_useTerrainNormalMap = prefs->getTerrainLOD() >= 2;
+	custom.m_useDistanceDependantTerrainTextures = prefs->getTerrainLOD() >= 1;
+
+	custom.m_waterLOD = prefs->getWaterLOD();
+	custom.m_showSoftWaterEdge = prefs->getWaterLOD() >= 1;
+
+	int trackPreset;
+	if (prefs->getTerrainLOD() <= 0)
+		trackPreset = 1;
+	else
+		trackPreset = (prefs->getTerrainLOD() > 1) + 2;
+	custom.m_maxTankTrackEdges = m_staticInfo[trackPreset].m_maxTankTrackEdges;
+	custom.m_maxTankTrackOpaqueEdges = m_staticInfo[trackPreset].m_maxTankTrackOpaqueEdges;
+	custom.m_maxTankTrackFadeDelay = m_staticInfo[trackPreset].m_maxTankTrackFadeDelay;
+
+	int textureReduction;
+	if (prefs->Rva002E431EForward() <= 0)
+		textureReduction = 2;
+	else
+		textureReduction = prefs->Rva002E431EForward() <= 1;
+	custom.m_textureReductionFactor = textureReduction;
+	custom.m_showProps = prefs->getTerrainLOD() >= 1;
+
+	custom.m_shaderLOD = prefs->Rva002E4326Forward();
+	custom.m_shaderMaterialReplacement = prefs->Rva002E4326Forward() >= 2;
+	custom.m_decalLOD = prefs->Rva002E432EForward();
+}
 
 // FUNCTION: BFME2 0x00202244 size=165 name=?rva00202244@Rva00DFE144Globals@@QAEXHPAVOptionPreferences@@@Z evidence=?:placeholder
+void GameLODManager::rva00202244(int level, OptionPreferences *out)
+{
+	StaticInfo &info = m_staticInfo[level];
+	out->setSetting(0, info.m_modelLOD);
+	out->setSetting(1, info.m_animationDetail);
+	out->setSetting(2, info.m_effectsLOD);
+	out->setSetting(3, info.m_shadowLOD);
+	out->setSetting(4, info.m_useTerrainNormalMap ? 2 : (info.m_useDistanceDependantTerrainTextures != 0));
+	out->setSetting(5, info.m_waterLOD);
+	int reduction = info.m_textureReductionFactor;
+	int textureLOD;
+	if (reduction == 2)
+		textureLOD = 0;
+	else if (reduction == 1)
+		textureLOD = 1;
+	else
+		textureLOD = 2;
+	out->setSetting(6, textureLOD);
+	out->setSetting(7, info.m_shaderLOD);
+	out->setSetting(8, info.m_decalLOD);
+}
 
 // FUNCTION: BFME2 0x002022E9 size=707 name=?rva002022E9@Rva00DFE144Globals@@QAEXH@Z evidence=?:placeholder
 
@@ -147,7 +255,7 @@ void GameLODManager::rva00202633(int level)
 const char *GameLODManager::getAudioLODLevelName(int i) { if (i >= 0 && i < 2) return AudioLODNames[i]; if (i == -1) return "Unknown"; return "?"; }
 
 // FUNCTION: BFME2 0x002026A0 size=20 name=?findAudioLODLevel@GameLODManager@@QBEHXZ evidence=N:ledger
-int GameLODManager::findAudioLODLevel() const { return m_cpuFreq >= m_reallyLowMHz; }
+int GameLODManager::findAudioLODLevel() const { return m_cpuFreq >= m_audioLowMHz; }
 
 // FUNCTION: BFME2 0x002026B4 size=19 name=?Rva002026B4Audio@@YAXXZ evidence=?:placeholder
 void notifyAudioLODChanged()
@@ -229,6 +337,17 @@ int GameLODManager::rva00202B6C(AsciiString name)
 }
 
 // FUNCTION: BFME2 0x00202BB2 size=126 name=?Rva00202BB2Parse@@YAXPAVINI@@@Z evidence=?:placeholder
+void Rva00202BB2Parse(INI *ini)
+{
+	AsciiString name;
+	name.set(ini->getNextToken(0));
+	if (TheGameLODManager)
+	{
+		int index = TheGameLODManager->rva00202B6C(name);
+		if (index != -1)
+			ini->initFromINI(&TheGameLODManager->m_staticInfo[index], s_staticGameLODFieldParse);
+	}
+}
 
 // FUNCTION: BFME2 0x00202C30 size=70 name=?getStaticGameLODIndex@GameLODManager@@QAEHVAsciiString@@@Z evidence=N:ledger
 int GameLODManager::getStaticGameLODIndex(AsciiString name)

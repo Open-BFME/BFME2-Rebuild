@@ -19,6 +19,7 @@
 #include "Common/Coord2D.h"
 
 class BackAwayAndCowerStateMachine;
+class MoveOntoWallStateMachine;
 class AIGuardRetaliateMachine;
 class AITNGuardMachine;
 class ContainModuleInterface;
@@ -186,6 +187,7 @@ class AIFaceState : public AIIdleState
 {
 public:
 	AIFaceState(StateMachine *machine, Int faceType);	// 0x00342FCD (calls AIIdleState's; states 36, 37, 59 pass 1, 0, 2)
+	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();
 
@@ -620,6 +622,7 @@ class AIEnterAndAttackState : public AIInternalMoveToState
 public:
 	AIEnterAndAttackState(StateMachine *machine);		// 0x00342EFA
 	virtual StateReturnType onEnter();
+	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();
 
 protected:
@@ -786,7 +789,7 @@ public:
 protected:
 	virtual Bool computePath();
 
-	UnsignedInt m_unk0x54;									// +0x54
+	Bool m_isCowering;
 	UnsignedInt m_unk0x58;									// +0x58
 };
 // SIZE 0x5C
@@ -836,6 +839,7 @@ public:
 	AIFollowWaypointPathState(StateMachine *machine, Bool asGroup, Bool unk);	// 0x00342BFC
 	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 	const Waypoint *getNextWaypoint();
 	Real calcExtraPathDistance();
 	void computeGoal(Bool useGroupOffsets);
@@ -851,7 +855,9 @@ public:
 	const Waypoint *m_currentWaypoint;						// +0x5C (by ID through TerrainLogic slot 35)
 	const Waypoint *m_priorWaypoint;						// +0x60
 	Bool m_appendGoalPosition;								// +0x64
-	UnsignedByte m_unk0x65[3];								// +0x65
+	Bool m_moveAsGroup;
+	Bool m_isFollowWaypointPathState;
+	UnsignedByte m_unk0x67;
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342BF6
@@ -916,12 +922,13 @@ class AIFollowWaypointPathExactState : public AIInternalMoveToState
 {
 public:
 	AIFollowWaypointPathExactState(StateMachine *machine, Bool asGroup);	// 0x00342C69
+	virtual StateReturnType onEnter();
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);				// (slot 5: base onExit, then the AI's completed waypoint, path-through-units off, locomotor flag bit 1 cleared)
 	virtual void xfer(Xfer *xfer);
 
 	const Waypoint *m_lastWaypoint;							// +0x4C (Zero Hour name; the xfer transfers its ID)
-	UnsignedInt m_unk0x50;									// +0x50
+	Bool m_moveAsGroup;
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342C91
@@ -937,6 +944,7 @@ public:
 	virtual StateReturnType onEnter();						// (AIFollowPathAndEvacuateState::onEnter 0x0035014D tail-calls it)
 	AIFollowPathState(StateMachine *machine, UnsignedInt name);	// 0x00342D41
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 
 protected:
 	virtual Bool computePath();
@@ -976,8 +984,11 @@ class AIFollowPathAsTeamState : public AIInternalMoveToState
 {
 public:
 	AIFollowPathAsTeamState(StateMachine *machine, Bool unk, UnsignedInt name);
+	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 	virtual Bool isGuardIdle() const;						// slot 9, 0x00340E39
+	virtual Bool unknownQuery14() const;
 
 	Int m_unk0x4C;											// +0x4C (the constructor 0x0034E307 zeroes it)
 	Int m_unk0x50;											// +0x50 (the constructor stores 5)
@@ -991,6 +1002,7 @@ public:
 	Bool m_unk0x64;											// +0x64
 
 protected:
+	virtual Bool computePath();								// slot 17
 	virtual const char *GetSnapshotName() const;			// 0x00340D6A
 	virtual void xfer(Xfer *xfer);							// 0x00340D70: version 3; Int +0x4C, Bool +0x54/+0x55/+0x56, (v2) Int +0x50, the command source +0x58, the sub-machine +0x5C, Real +0x60, Bool +0x64, (v3) Bool +0x57
 };
@@ -1004,6 +1016,7 @@ public:
 	AIAttackMoveToState(StateMachine *machine);
 	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 	virtual Bool isGuardIdle() const;						// slot 9, 0x00340F25 (true while the attack-move machine is not in an attack state)
 
 	Int m_unk0x50;											// +0x50 (the command source: onEnter stores AIUpdateInterface slot 143's value; version 2 transfers it with XferCommandSourceType 0x00305C02)
@@ -1028,6 +1041,7 @@ public:
 	AIAttackFollowWaypointPathState(StateMachine *machine, Bool asGroup);
 	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 
 protected:
 	virtual void xfer(Xfer *xfer);							// 0x0034117C: version 1, the waypoint state's xfer, the machine's snapshot
@@ -1069,7 +1083,7 @@ protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033FC3C
 	virtual void xfer(Xfer *xfer);
 
-	UnsignedInt m_unk0x20;									// +0x20
+	MoveOntoWallStateMachine *m_wallMachine;				// +0x20
 };
 // SIZE 0x24
 
@@ -1097,6 +1111,8 @@ class AICombineState : public AIInternalMoveToState
 {
 public:
 	AICombineState(StateMachine *machine);					// 0x00342ED7
+	virtual StateReturnType onEnter();
+	StateReturnType internalUpdate();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342EF4
@@ -1284,22 +1300,23 @@ protected:
 // ---------------------------------------------------------------------------
 // States other machines build (attack, horde, cower and wait-for-members machines).
 // Names: each class's slot-2 getter returns its name (`mov eax, offset str; ret`);
-// bases: the constructor each one calls first. Only the constructor and the
-// getter are declared so far; the remaining slots are still to be read from
-// each table.
+// bases: the constructor each one calls first.
 class AIWaitUntilMembersFinishedBeforeExitState : public State
 {
 public:
 	AIWaitUntilMembersFinishedBeforeExitState(StateMachine *machine);	// 0x0033F460 (CRC-32 0xFD797D2A)
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033F47D
 };
 
+class NotifyWeaponFiredInterface;
+
 class AIAttackFireWeaponState : public State
 {
 public:
-	AIAttackFireWeaponState(StateMachine *machine, Int unk);	// 0x0033F483 (CRC-32 0x7252E66D)
+	AIAttackFireWeaponState(StateMachine *machine, NotifyWeaponFiredInterface *listener);	// 0x0033F483 (CRC-32 0x7252E66D)
 	virtual StateReturnType onEnter();				// slot 4, 0x0034A879
 	virtual void onExit(StateExitType status);
 	virtual StateReturnType update();				// slot 6, 0x0034AAC8
