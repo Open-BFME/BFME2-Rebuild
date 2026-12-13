@@ -494,6 +494,8 @@ int AsciiStringRefWithChar::write(char *dst)
 bool (*AsciiStringEquals)(const AsciiString &, const AsciiString &) = &operator==;
 
 // FUNCTION: BFME2 0x0002C7D4 size=20 name=??9@YA_NABVAsciiString@@0@Z evidence=N:ledger tier=A
+// The inequality is a header inline too, with its out-of-line copy kept here.
+bool (*AsciiStringNotEquals)(const AsciiString &, const AsciiString &) = &operator!=;
 
 // FUNCTION: BFME2 0x0002C7E8 size=21 name=?rva0002C7E8@Rva0002C7E8@@QBE_NABVAsciiString@@0@Z evidence=?:placeholder tier=A
 
