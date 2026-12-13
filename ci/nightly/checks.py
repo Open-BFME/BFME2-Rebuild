@@ -5,6 +5,23 @@ import re
 
 _INT_KEY = re.compile(r"[0-9]+\Z")
 
+
+def _no_dup_pairs(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"duplicate JSON key {k!r}")
+        out[k] = v
+    return out
+
+
+def load_record(path):
+    """Decode a game record or retail control JSON, refusing duplicate keys (such as duplicate frame keys)."""
+    doc = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_no_dup_pairs)
+    if not isinstance(doc, dict):
+        raise ValueError(f"expected a JSON object, found {type(doc).__name__}")
+    return doc
+
 UDUN = r"maps\map mp tournament udun.map"
 FORDS = r"maps\map mp fords of isen ii.map"
 

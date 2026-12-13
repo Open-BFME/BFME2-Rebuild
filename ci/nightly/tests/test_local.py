@@ -708,6 +708,28 @@ class TestNightlyGameStage(unittest.TestCase):
         self.assertRaises(ValueError, checks._frames, {"25": 1, "025": 2})
         self.assertRaises(ValueError, checks._frames, [(True, 1)])
 
+    def test_duplicate_json_frame_keys_are_refused_on_decode(self):
+        """Round-4 attack: raw JSON holding '"25":999,"25":175' must fail on both run and retail control."""
+        raw_good = json.dumps(nightly_record(self.udun, self.image_sha))
+        raw_dup = raw_good.replace('"25": 175', '"25": 999, "25": 175', 1)
+        self.assertIn('"25": 999, "25": 175', raw_dup)
+        # 1. Duplicate key in hybrid run
+        def launcher_dup_run(cmd, **kw):
+            out = Path(cmd[2]) / "out"
+            out.mkdir(parents=True)
+            (out / "record_real.json").write_text(raw_dup)
+            (out / "done.json").write_text(json.dumps({"rc": 0}))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        v = self.stage(launcher_dup_run)
+        self.assertEqual(v["status"], "crash", v)
+        self.assertIn("duplicate JSON key", v["detail"])
+        # 2. Duplicate key in retail control
+        raw_ctrl = json.dumps(nightly_record(self.udun, "r" * 64)).replace('"25": 175', '"25": 999, "25": 175', 1)
+        (self.d / "image/records/udun-1000.json").write_text(raw_ctrl)
+        v2 = self.stage(self.write_run(nightly_record(self.udun, self.image_sha)))
+        self.assertEqual(v2["status"], "crash", v2)
+        self.assertIn("duplicate JSON key", v2["detail"])
+
 
 class TestControlVerdict(unittest.TestCase):
     """checks.judge_test for the control, as both the nightly and local.py use it."""
@@ -992,6 +1014,21 @@ class TestPlaySh(unittest.TestCase):
         r = self.run_play(f"{self.bin}:{os.environ['PATH']}")
         self.assertEqual(r.returncode, 93, r.stderr)
         self.assertIn("stub.json copied", r.stderr)
+        self.assertFalse((self.d / "job/out/done.json").exists())
+        self.assertEqual(list(self.temp.iterdir()), [])
+
+    def test_output_enumeration_find_failure_exits_93(self):
+        if os.path.exists("/tmp/.X11-unix/X91"):
+            self.skipTest("display :91 in use")
+        self.stub("wine", 'case "$2" in *tools*) echo "{\\"ran\\": true}" > "$PWD/build/stub.json";; esac; exit 0')
+        self.stub("wineserver", "exit 0")
+        self.stub("Xvfb", "exec sleep 30")
+        self.stub("xauth", "exit 0")
+        self.stub("mcookie", "echo 0123456789abcdef")
+        self.stub("find", 'case "$*" in *harness/build*) exit 1;; esac; exec /usr/bin/find "$@"')
+        r = self.run_play(f"{self.bin}:{os.environ['PATH']}")
+        self.assertEqual(r.returncode, 93, r.stderr)
+        self.assertIn("output files listed", r.stderr)
         self.assertFalse((self.d / "job/out/done.json").exists())
         self.assertEqual(list(self.temp.iterdir()), [])
 

@@ -70,9 +70,10 @@ timeout --kill-after=60 6600 nice -n 10 wine 'P:\python.exe' "H:\\tools\\$TOOL" 
 RC=$?
 wineserver -k 2>/dev/null
 if [ -d "$J/harness/build" ]; then
+  find "$J/harness/build" -newermt "@$T0" -type f \( -name '*.json' -o -name '*.txt' -o -name '*.log' \) -print0 > "$W/out_files" || fail "output files listed"
   while IFS= read -r -d '' f; do
     cp "$f" "$J/out/" || fail "output $(basename "$f") copied"
-  done < <(find "$J/harness/build" -newermt "@$T0" -type f \( -name '*.json' -o -name '*.txt' -o -name '*.log' \) -print0)
+  done < "$W/out_files"
 fi
 printf '{"rc":%s,"seconds":%s}\n' "$RC" "$(( $(date -u +%s) - T0 ))" > "$J/out/done.json" || fail "exit record written"
 echo "play.sh: $TOOL exit $RC"

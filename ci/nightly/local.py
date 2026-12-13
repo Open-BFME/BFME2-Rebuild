@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT))
 import link_play  # noqa: E402
 import select_shards  # noqa: E402
 from checks import (TESTS, completeness_problems, crc_compare, expected_scenario, identity_problems, judge_test,  # noqa: E402
-                    record_name, reload_compare)
+                    load_record, record_name, reload_compare)
 
 GH_REPO = "Open-BFME/BFME2-Rebuild"
 SHARD_PREFIX = "nightly-shard-"
@@ -588,7 +588,12 @@ def ensure_control(test, records, out, game, harness, retail_sha):
     path = records / test["control"]
     base = without_perturb(test)
     if path.is_file():
-        p = sum(record_problems(base, json.loads(path.read_text()), retail_sha, "retail", False), [])
+        try:
+            cached = load_record(path)
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"expected {path} to be valid JSON without duplicate keys; found {type(e).__name__}: {e} "
+                             f"(delete it to record it again)")
+        p = sum(record_problems(base, cached, retail_sha, "retail", False), [])
         if p:
             raise SystemExit(f"expected {path} to be a complete retail record of {test['name']}'s scenario; found: "
                              + "; ".join(p) + " (delete it to record it again)")
@@ -600,7 +605,11 @@ def ensure_control(test, records, out, game, harness, retail_sha):
     if not rec:
         raise SystemExit(f"expected the retail run to write {record_name(base, True, False)}; found none "
                          f"(see {job / 'tool.log'})")
-    p = sum(record_problems(base, json.loads(rec.read_text()), retail_sha, "retail", False), [])
+    try:
+        fresh = load_record(rec)
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"expected a valid retail record for {test['control']}; found {type(e).__name__}: {e}")
+    p = sum(record_problems(base, fresh, retail_sha, "retail", False), [])
     if p:
         raise SystemExit(f"expected a complete retail record for {test['control']}; found: " + "; ".join(p))
     write_atomic(path, rec.read_text())
@@ -636,18 +645,23 @@ def cmd_play(a):
         perturbed = "perturb" in test
         job = out / "games" / test["name"]
         rc, built = run_test(test, job, game, harness, image, perturbed)
-        control = json.loads((records / test["control"]).read_text())
+        control = load_record(records / test["control"])
         found, v, missing = {}, None, []
         if built:
-            run = json.loads(built.read_text())
-            ident, missing = record_problems(test, run, image_sha, receipt.get("kind"), perturbed)
-            if ident:
+            try:
+                run = load_record(built)
+            except (OSError, ValueError) as e:
                 v = {"name": test["name"], "status": "invalid", "game_exit": rc,
-                     "detail": "expected the record of this image and scenario; found: " + "; ".join(ident)}
+                     "detail": f"expected valid JSON without duplicate keys; found {type(e).__name__}: {e}"}
             else:
-                until = expected_scenario(test, False)["until_frame"]
-                found = crc_compare(control, run, test["until"]) if test["kind"] == "record" \
-                    else reload_compare(control, run, until=until)
+                ident, missing = record_problems(test, run, image_sha, receipt.get("kind"), perturbed)
+                if ident:
+                    v = {"name": test["name"], "status": "invalid", "game_exit": rc,
+                         "detail": "expected the record of this image and scenario; found: " + "; ".join(ident)}
+                else:
+                    until = expected_scenario(test, False)["until_frame"]
+                    found = crc_compare(control, run, test["until"]) if test["kind"] == "record" \
+                        else reload_compare(control, run, until=until)
         v = v or judge_test(test, found, rc, {"rc": rc})
         if v["status"] == "pass" and missing:          # every frame and a clean outcome, or it proves nothing
             v = dict(v, status="crash", detail="expected a complete run; found: " + "; ".join(missing))

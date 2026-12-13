@@ -18,7 +18,7 @@ from time import monotonic
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from checks import (TESTS, completeness_problems, crc_compare, expected_scenario, identity_problems, judge_test,  # noqa: E402
-                    merge_shards, record_name, reload_compare)
+                    load_record, merge_shards, record_name, reload_compare)
 from scrub import scrub  # noqa: E402
 
 IMAGE = Path(os.environ.get("BFME_NIGHTLY_IMAGE", "/opt/bfme2-nightly"))
@@ -149,13 +149,19 @@ def read_run(test, jobdir, rc, image_sha):
     path = out / record_name(test, False, perturbed)
     if not path.is_file():
         return {}, done, None
-    rec = json.loads(path.read_text())
+    try:
+        rec = load_record(path)
+    except (OSError, ValueError) as e:
+        return {}, done, f"expected {path.name} to be valid JSON without duplicate keys; found {type(e).__name__}: {e}"
     receipt = rec.get("receipt") if isinstance(rec.get("receipt"), dict) else {}
     ident = [] if receipt.get("image_sha256") == image_sha else         [f"image SHA-256 {image_sha}, found {receipt.get('image_sha256')}"]
     ident += identity_problems(test, rec, perturbed)
     if ident:
         return {}, done, f"expected {path.name} to be this image's record of {test['name']}; found: " + "; ".join(ident)
-    control = json.loads((IMAGE / "records" / test["control"]).read_text())
+    try:
+        control = load_record(IMAGE / "records" / test["control"])
+    except (OSError, ValueError) as e:
+        return {}, done, f"expected {test['control']} to be valid JSON without duplicate keys; found {type(e).__name__}: {e}"
     ctrl_bad = identity_problems(test, control, False) + completeness_problems(test, control)
     if ctrl_bad:
         return {}, done, (f"expected {test['control']} to be a complete retail control for {test['name']}; "
