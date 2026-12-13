@@ -352,6 +352,10 @@ Int LivingWorldLogic::allocateSpawnArmyID()
 }
 
 // FUNCTION: BFME2 0x002B317C size=11 name=?bump@Rva002B317CBumpCounter@@QAEHXZ evidence=?:placeholder tier=A
+int LivingWorldLogic::bump()
+{
+	return ++m_nextPlayerID;
+}
 
 // FUNCTION: BFME2 0x002B3187 size=75 name=?rva002B3187@Rva002BA8F1Logic@@QAEPAURva002B3187Elem@@H@Z evidence=?:placeholder tier=A
 LivingWorldArmy *LivingWorldLogic::findCityArmy(int id)
