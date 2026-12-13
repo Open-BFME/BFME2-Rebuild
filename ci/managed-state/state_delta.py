@@ -1439,6 +1439,16 @@ GRAPH_CHANGES += (PAIRED_LEDGERS_GRAPH,
                   {path: (new, old) for path, (old, new) in PAIRED_LEDGERS_GRAPH.items()})
 GRAPH_PATHS |= set(PAIRED_LEDGERS_GRAPH)
 
+# Only parse reachable includes when reporting finished functions.
+# The compiler inputs, object verification and comparison engine are unchanged.
+REACHABLE_HEADERS_GRAPH = {
+    'ci/managed-check/bundle.sha256': ('d6e460d073e4a5e0b38692e3d977c8936d50e5c85d859f13909e2db1c324ca6f', '8705fd08dd112785f21af9cacbd9a6744f3ab7305c53b3a52bf1fbe7bc0faca9'),
+    'ci/managed-check/compare.py': ('d584f08c37664bdbd3d308df62223de33e5071e879b6ff91f28285973fb73e49', '0f14f3ecbb1d72aa87702967b41059a5d891862b6e5ed66d6ea20aa02ae09f09'),
+}
+GRAPH_CHANGES += (REACHABLE_HEADERS_GRAPH,
+                  {path: (new, old) for path, (old, new) in REACHABLE_HEADERS_GRAPH.items()})
+GRAPH_PATHS |= set(REACHABLE_HEADERS_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2
