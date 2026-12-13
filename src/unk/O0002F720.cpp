@@ -1,4 +1,7 @@
 // cl: /O2 /G6
+#include <new>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 extern bool g_registryValuesLoaded;
@@ -46,7 +49,50 @@ void SetRegistryValue(const char *key, const char *value)
 }
 
 // FUNCTION: BFME2 0x0002F840 size=306 name=?LoadRegistryValues@@YAXXZ evidence=N:ledger tier=B hypothesis:K
+void LoadRegistryValues()
+{
+	char filename[512];
+	filename[0] = '\0';
+	if (g_registryBlockDir[0] != '\0')
+	{
+		strcpy(filename, g_registryBlockDir);
+		strcat(filename, "\\");
+	}
+	strcat(filename, "gi.dat");
 
+	FILE *file = fopen(filename, "rt");
+	if (file != NULL)
+	{
+		if (fseek(file, 0, SEEK_END) == 0)
+		{
+			size_t fileSize = ftell(file);
+			fseek(file, 0, SEEK_SET);
+			int *buffer = new (malloc(fileSize)) int[2];
+			if (fread(buffer, 1, fileSize, file) == fileSize)
+			{
+				if (buffer[0] == 0x20204947)
+				{
+					char *ptr = new (buffer + 2) char;
+					for (int i = 0; i < buffer[1]; i++)
+					{
+						const char *key = ptr;
+						while (*ptr != '\0')
+							ptr++;
+						ptr++;
+
+						const char *value = ptr;
+						while (*ptr != '\0')
+							ptr++;
+
+						SetRegistryValue(key, value);
+						ptr++;
+					}
+				}
+			}
+		}
+		fclose(file);
+	}
+}
 
 // FUNCTION: BFME2 0x0002F980 size=22 name=?rva0002F980@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 void EnsureRegistryValuesLoaded()
