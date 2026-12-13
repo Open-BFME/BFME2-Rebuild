@@ -1449,6 +1449,16 @@ GRAPH_CHANGES += (REACHABLE_HEADERS_GRAPH,
                   {path: (new, old) for path, (old, new) in REACHABLE_HEADERS_GRAPH.items()})
 GRAPH_PATHS |= set(REACHABLE_HEADERS_GRAPH)
 
+# Skip path construction for include names absent from the Draft set.
+# The compiler inputs, object verification and comparison engine are unchanged.
+DRAFT_NAMES_GRAPH = {
+    'ci/managed-check/bundle.sha256': ('8705fd08dd112785f21af9cacbd9a6744f3ab7305c53b3a52bf1fbe7bc0faca9', '46661f473d809d3cc5e4997f34b959851007b9b67072b41f3bfd8cf9748717e2'),
+    'ci/managed-check/progress_delta.py': ('20b72fa28d2fd08ec6b33dddabc9b3a65a74f3ff43424a6814bf18251c5aa62f', 'a7d28f01143c0e74bf7e9d5bde8649433ca07bef879d7f3691ec67c4fbf5bff5'),
+}
+GRAPH_CHANGES += (DRAFT_NAMES_GRAPH,
+                  {path: (new, old) for path, (old, new) in DRAFT_NAMES_GRAPH.items()})
+GRAPH_PATHS |= set(DRAFT_NAMES_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2
