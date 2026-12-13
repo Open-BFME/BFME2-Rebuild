@@ -17,7 +17,8 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from checks import TESTS, crc_compare, judge_test, reload_compare, merge_shards  # noqa: E402
+from checks import (TESTS, completeness_problems, crc_compare, identity_problems, judge_test,  # noqa: E402
+                    merge_shards, record_name, reload_compare)
 from scrub import scrub  # noqa: E402
 
 IMAGE = Path(os.environ.get("BFME_NIGHTLY_IMAGE", "/opt/bfme2-nightly"))
@@ -74,7 +75,9 @@ def stage_link(work, sha, shards_dir, result):
     results, shard_info = merge_shards(shards_dir, sha, files)
     result["compile"] = shard_info
     obj_dir = rb.tree / "obj"
-    obj_dir.mkdir(exist_ok=True)
+    shutil.rmtree(obj_dir, ignore_errors=True)       # every object and sidecar from this shard set, none from before
+    expect(not obj_dir.exists(), f"{obj_dir} cleared before staging the shards' objects", "it still exists")
+    obj_dir.mkdir(parents=True)
     for d in sorted(Path(shards_dir).iterdir()):
         for f in sorted((d / "obj").glob("*")) if (d / "obj").is_dir() else []:
             shutil.copyfile(f, obj_dir / f.name)
@@ -134,12 +137,42 @@ def stage_static(work, sha, tier, rb, result):
     expect(ex["blocking"] == 0, "no blocking size finding in the planned image", f"{ex['blocking']} blocking findings")
 
 
+def read_run(test, jobdir, rc, image_sha):
+    """The exit record and the comparison of one game run, read only from this run's own fresh output directory:
+    nothing when the launcher failed, and the record only by the exact name game_smoke.py gives it, only when it
+    names this image and this test's scenario. Returns (found, done, problem)."""
+    out = jobdir / "out"
+    if rc != 0:
+        return {}, {}, f"expected play.sh to exit 0; found {rc} (see play.log), so no result of it is read"
+    done = json.loads((out / "done.json").read_text()) if (out / "done.json").is_file() else {}
+    perturbed = "perturb" in test
+    path = out / record_name(test, False, perturbed)
+    if not path.is_file():
+        return {}, done, None
+    rec = json.loads(path.read_text())
+    receipt = rec.get("receipt") if isinstance(rec.get("receipt"), dict) else {}
+    ident = [] if receipt.get("image_sha256") == image_sha else         [f"image SHA-256 {image_sha}, found {receipt.get('image_sha256')}"]
+    ident += identity_problems(test, rec, perturbed)
+    if ident:
+        return {}, done, f"expected {path.name} to be this image's record of {test['name']}; found: " + "; ".join(ident)
+    control = json.loads((IMAGE / "records" / test["control"]).read_text())
+    found = crc_compare(control, rec, test["until"]) if test["kind"] == "record" else reload_compare(control, rec)
+    missing = completeness_problems(test, rec)
+    if missing:
+        found = dict(found, incomplete="; ".join(missing))
+    return found, done, None
+
+
 def stage_game(tier, result, outdir):
+    import hashlib
     image = tier / "exit.exe"
+    image_sha = hashlib.sha256(image.read_bytes()).hexdigest()
     for test in TESTS:
         t0 = monotonic()
         jobdir = outdir / "games" / test["name"]
-        jobdir.mkdir(parents=True, exist_ok=True)
+        shutil.rmtree(jobdir, ignore_errors=True)        # never an earlier run's done.json or records
+        expect(not jobdir.exists(), f"{jobdir} cleared before the run", "it still exists")
+        jobdir.mkdir(parents=True)
         limit = test["timeout"] + 900
         try:
             r = subprocess.run(["bash", str(ROOT / "play.sh"), str(jobdir), str(image), str(IMAGE), test["tool"]]
@@ -149,20 +182,13 @@ def stage_game(tier, result, outdir):
             subprocess.run(["wineserver", "-k"], capture_output=True, check=False)
             rc, log = -9, f"expected the run to end within {limit} s; found it still running"
         (jobdir / "play.log").write_text(log)
-        found = {}
-        out = jobdir / "out"
-        if test["kind"] == "record":
-            recs = sorted(out.glob("record*.json"))
-            if recs:
-                control = json.loads((IMAGE / "records" / test["control"]).read_text())
-                found = crc_compare(control, json.loads(recs[0].read_text()), test["until"])
+        found, done, problem = read_run(test, jobdir, rc, image_sha)
+        if problem:
+            verdict = {"name": test["name"], "status": "crash", "game_exit": done.get("rc", rc), "detail": problem}
         else:
-            rel = out / "reload_real.json"
-            if rel.is_file():
-                control = json.loads((IMAGE / "records" / test["control"]).read_text())
-                found = reload_compare(control, json.loads(rel.read_text()))
-        done = json.loads((out / "done.json").read_text()) if (out / "done.json").is_file() else {}
-        verdict = judge_test(test, found, rc, done)
+            verdict = judge_test(test, found, rc, done)
+            if verdict["status"] == "pass" and found.get("incomplete"):
+                verdict = dict(verdict, status="crash", detail="expected a complete run; found: " + found["incomplete"])
         verdict["seconds"] = round(monotonic() - t0, 1)
         result["tests"][test["name"]] = verdict
         print(f"Nightly game test {test['name']}: {verdict['status']} - {verdict['detail']}", flush=True)

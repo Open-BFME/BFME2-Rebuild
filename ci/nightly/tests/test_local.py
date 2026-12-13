@@ -82,24 +82,35 @@ key = name + "_" + image
 with open(spec["log"], "a") as f:
     f.write(key + " " + str(ROOT) + "\n")
 b = dict(spec.get("default", {}), **spec.get(key, {}))
-arg = lambda flag, cast=str: cast(a[a.index(flag) + 1]) if flag in a else None
-until, every = arg("--until-frame", int), arg("--crc-every", int)
+arg = lambda flag, default=None, cast=str: cast(a[a.index(flag) + 1]) if flag in a else default
+until, every = arg("--until-frame", None, int), arg("--crc-every", 25, int)
+save, load = arg("--save-frame", 125, int), arg("--load-frame", 175, int)
 diverge = b.get("diverge", perturb)
-def crcs(lo, hi):
-    hi = min(hi, b.get("last_frame", hi))
-    return {str(f): f * 7 + (1 if diverge is not None and f >= diverge else 0) for f in range(lo, hi + 1, every)}
+def table(frames):
+    last = b.get("last_frame")
+    return {str(f): f * 7 + (1 if diverge is not None and f >= diverge else 0)
+            for f in frames if last is None or f <= last}
 if b.get("write", True):
-    sc = {"kind": "determinism" if a[0] == "record" else "reload", "map": arg("--map"), "seed": arg("--seed", int),
-          "players": 2, "player": "--player" in a, "ai": True, "crc_every": every, "until_frame": until,
-          "perturb_frame": perturb}
+    # game_smoke.py's scenario_of at the pinned revision, with its argument defaults
+    sc = {"kind": "determinism" if a[0] == "record" else "reload", "map": arg("--map", r"maps\map mp tournament udun.map"),
+          "seed": arg("--seed", 1, int), "players": arg("--players", 2, int), "player": "--player" in a,
+          "ai": "--no-ai" not in a, "difficulty": arg("--difficulty", "easy"), "fast": "--fast" in a,
+          "mode": arg("--mode", 2, int), "crc_every": every, "until_frame": until}
+    if a[0] == "reload":
+        sc.update(save_frame=save, load_frame=load)
+    sc["perturb_frame"] = perturb
     sc.update(b.get("scenario", {}))
     img = spec["retail_sha"] if retail else hashlib.sha256(Path(arg("--real-image")).read_bytes()).hexdigest()
     rec = {"outcome": b.get("outcome", "pass"), "image": image, "scenario": sc,
+           "perturbed": {"frame": perturb, "seed_before": "0x1"} if perturb is not None else None,
            "receipt": {"image_kind": "retail" if retail else "diagnostic", "image_sha256": b.get("sha", img)}}
+    if "perturbed" in b:
+        rec["perturbed"] = b["perturbed"]
     if a[0] == "record":
-        rec["crcs"] = crcs(every, until)
+        rec["crcs"] = table(b.get("frames") or range(every, until + 1, every))
     else:
-        rec["crcs_before_load"], rec["crcs"] = crcs(every, 175), crcs(every, until)
+        rec["crcs_before_load"] = table(b.get("frames_before") or range(every, load, every))
+        rec["crcs"] = table(b.get("frames") or [save] + [f for f in range(every, until + 1, every) if f > save])
     (ROOT / "build/game" / (key + ".json")).write_text(json.dumps(rec))
 sys.exit(b.get("rc", 0))
 '''
@@ -185,7 +196,7 @@ class TestControls(PlayFixture):
     def test_incomplete_retail_record_is_refused(self):
         with self.assertRaises(SystemExit) as e:
             self.play("udun", record_retail={"last_frame": 500})
-        self.assertIn("checksum frames up to frame 1000", str(e.exception))
+        self.assertIn("first missing 525", str(e.exception))
         self.assertFalse((self.records / "udun-1000.json").exists())
 
     def test_retail_record_of_another_image_is_refused(self):
@@ -201,7 +212,11 @@ class TestControls(PlayFixture):
         for label, edit in (("seed", lambda r: r["scenario"].update(seed=2)),
                             ("image SHA-256", lambda r: r["receipt"].update(image_sha256="1" * 64)),
                             ("image_kind", lambda r: r["receipt"].update(image_kind="diagnostic")),
-                            ("checksum frames", lambda r: r.update(crcs={"25": 1})),
+                            ("first missing", lambda r: r.update(crcs={"25": 1})),
+                            ("scenario ai", lambda r: r["scenario"].update(ai=False)),
+                            ("scenario difficulty", lambda r: r["scenario"].update(difficulty="hard")),
+                            ("other frame", lambda r: r["crcs"].update({"1037": 5})),
+                            ("deliberate change", lambda r: r.update(perturbed={"frame": 500})),
                             ("outcome", lambda r: r.update(outcome="desync"))):
             with self.subTest(label=label):
                 rec = json.loads(good.read_text())
@@ -229,6 +244,35 @@ class TestControls(PlayFixture):
         self.assertIn(local.HARNESS_REV, str(e.exception))
 
 
+class TestHarnessIdentity(PlayFixture):
+    def git(self, status_rc, status_out=""):
+        def run(cmd, **kw):
+            if cmd[3:] == ["rev-parse", "HEAD"]:
+                return subprocess.CompletedProcess(cmd, 0, local.HARNESS_REV + "\n", "")
+            if cmd[3] == "status":
+                return subprocess.CompletedProcess(cmd, status_rc, status_out, "fatal: not a git repository")
+            raise AssertionError(cmd)
+        return mock.patch.object(local.subprocess, "run", run)
+
+    def test_clean_pinned_harness_passes(self):
+        with self.git(0):
+            ident = local.harness_identity(self.harness, False)
+        self.assertEqual((ident["clean_verified"], ident["dirty"], ident["any_harness"]), (True, False, False))
+
+    def test_failed_git_status_fails_closed(self):
+        with self.git(128), self.assertRaises(SystemExit) as e:
+            local.harness_identity(self.harness, False)
+        self.assertIn("could not report", str(e.exception))
+        with self.git(128):
+            ident = local.harness_identity(self.harness, True)
+        self.assertEqual((ident["clean_verified"], ident["any_harness"]), (False, True))
+
+    def test_local_changes_are_refused(self):
+        with self.git(0, " M tools/game_smoke.py\n"), self.assertRaises(SystemExit) as e:
+            local.harness_identity(self.harness, False)
+        self.assertIn("local changes", str(e.exception))
+
+
 class TestPlayVerdicts(PlayFixture):
     def test_failed_udun_marks_the_rest_not_run(self):
         self.assertEqual(self.play("udun,fords", record_real={"diverge": 500}), 1)
@@ -252,6 +296,53 @@ class TestPlayVerdicts(PlayFixture):
     def test_save_reload_passes(self):
         self.assertEqual(self.play("save"), 0)
         self.assertEqual(self.report()["tests"]["save"]["status"], "pass")
+
+    def test_any_harness_is_recorded(self):
+        self.assertEqual(self.play("udun"), 0)
+        rep = self.report()
+        self.assertIs(rep["any_harness"], True)
+        self.assertIs(rep["harness"]["any_harness"], True)
+        self.assertIs(rep["harness"]["clean_verified"], False)
+
+    def test_incomplete_hybrid_run_never_passes(self):
+        for label, b in (("short", {"last_frame": 975}), ("outcome", {"outcome": "short-of-frame"}),
+                         ("gap", {"frames": [f for f in range(25, 1001, 25) if f != 500]})):
+            with self.subTest(label=label):
+                self.assertEqual(self.play("udun", record_real=b), 1)
+                self.assertNotEqual(self.report()["tests"]["udun"]["status"], "pass")
+
+    def test_control_with_only_frames_500_and_1000_fails(self):
+        """The round-2 attack: a control record holding only frames 500 and 1000, differing at 500."""
+        self.assertEqual(self.play("udun,control", record_perturbed_real={"frames": [500, 1000]}), 1)
+        rep = self.report()
+        self.assertFalse(rep["passed"])
+        self.assertEqual(rep["tests"]["udun"]["status"], "pass")
+        self.assertNotEqual(rep["tests"]["control"]["status"], "pass")
+
+    def test_control_needs_its_change_exactly_at_frame_500(self):
+        for label, b in (("none", {"perturbed": None}), ("late", {"perturbed": {"frame": 525}}),
+                         ("text", {"perturbed": {"frame": "500"}}),
+                         ("early difference", {"diverge": 250, "perturbed": {"frame": 500}}),
+                         ("failed outcome", {"outcome": "crash"})):
+            with self.subTest(label=label):
+                self.assertEqual(self.play("udun,control", record_perturbed_real=b), 1)
+                self.assertNotEqual(self.report()["tests"]["control"]["status"], "pass")
+
+    def test_reload_of_another_scenario_is_invalid(self):
+        """The round-2 attack: a reload record of another map, without AI, saving at 50 and loading at 75."""
+        attacks = (("map", {"scenario": {"map": r"maps\map mp fords of isen ii.map"}}),
+                   ("ai", {"scenario": {"ai": False}}),
+                   ("frames", {"scenario": {"save_frame": 50, "load_frame": 75},
+                               "frames_before": [25, 50], "frames": [50] + list(range(75, 601, 25))}),
+                   ("players", {"scenario": {"players": 3}}),
+                   ("player", {"scenario": {"player": False}}),
+                   ("until", {"scenario": {"until_frame": 500}}),
+                   ("extra field", {"scenario": {"rebased": True}}),
+                   ("made-up frames", {"frames": [125] + list(range(150, 601, 25)) + [333]}))
+        for label, b in attacks:
+            with self.subTest(label=label):
+                self.assertEqual(self.play("save", reload_real=b), 1)
+                self.assertEqual(self.report()["tests"]["save"]["status"], "invalid", label)
 
     def test_image_must_match_its_receipt(self):
         (self.out / "image/exit.exe").write_bytes(b"another image")
@@ -322,6 +413,17 @@ class TestSubst(unittest.TestCase):
             with local.subst_drives(["C:\\ref", "C:\\tier"], run=f, exists=f.exists):
                 pass
         self.assertNotIn("W", f.table)
+
+    def test_drive_taken_over_before_exit_is_left_alone(self):
+        f = FakeSubst()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            with local.subst_drives(["C:\\ref", "C:\\tier"], run=f, exists=f.exists) as drives:
+                self.assertEqual(drives, ["W", "V"])
+                f.table["W"] = "C:\\foreign"          # another process remaps our letter
+        self.assertEqual(f.table, {"W": "C:\\foreign"})
+        self.assertNotIn(["subst", "W:", "/D"], f.calls)
+        self.assertIn("W: (now C:\\foreign)", err.getvalue())
 
     def test_unmapping_is_verified(self):
         f = FakeSubst(stuck={"V"})
@@ -400,6 +502,68 @@ class TestLinkOutputs(unittest.TestCase):
         self.assertFalse((out / "image").exists())
         self.assertIn("image=False", json.loads((out / "stage2.json").read_text())["stopped"])
 
+    def test_early_failures_leave_no_previous_image(self):
+        def bad_shards(shards, case):
+            if case == "malformed":
+                (shards / "s0").mkdir(parents=True)
+                (shards / "s0/shard.json").write_text("{not json")
+            elif case == "no commit":
+                (shards / "s0").mkdir(parents=True)
+                (shards / "s0/shard.json").write_text("{}")
+            elif case == "mixed":
+                for i, c in enumerate((SHA, "c" * 40)):
+                    (shards / f"s{i}").mkdir(parents=True)
+                    (shards / f"s{i}/shard.json").write_text(json.dumps({"sha": c}))
+            else:
+                shards.mkdir()
+        for case in ("empty", "malformed", "no commit", "mixed"):
+            with self.subTest(case=case):
+                d = tmpdir(self)
+                out = d / "out"
+                (out / "image").mkdir(parents=True)
+                (out / "image/exit.exe").write_bytes(b"yesterday's image")
+                (out / "stage2.json").write_text("{}")
+                bad_shards(d / "shards", case)
+                with mock.patch.object(local, "check_ref", side_effect=AssertionError("reached")), \
+                        self.assertRaises(SystemExit) as e:
+                    local.main(["link", str(d / "shards"), str(d / "ref"), str(out)])
+                self.assertIn("expected", str(e.exception))
+                self.assertFalse((out / "image").exists())
+                self.assertFalse((out / "stage2.json").exists())
+
+    def test_repeat_link_never_reuses_an_omitted_object(self):
+        d = tmpdir(self)
+        seen = []
+
+        class Rebuild:
+            def __init__(self, sha):
+                self.tree, self.work = d / "work" / sha[:12] / "tree", d / "work" / sha[:12]
+                self.tree.mkdir(parents=True, exist_ok=True)
+
+            def files(self):
+                return []
+
+        def run(*a, **kw):
+            seen.append(sorted(p.name for p in (d / "work" / SHA[:12] / "tree/obj").iterdir()))
+            return {"matching": {"link": {"image": True}, "linkable": dict.fromkeys(
+                ("files", "functions", "predicted_unresolved", "predicted_duplicates", "bridges"), 0) | {"excluded": []},
+                "files": 0, "compiled": 0}}
+        fake = type(sys)("hybrid")
+        fake.Rebuild, fake.run = Rebuild, run
+
+        def shards(names):
+            s = d / ("shards%d" % len(seen))
+            (s / "s0/obj").mkdir(parents=True)
+            for n in names:
+                (s / "s0/obj" / n).write_bytes(n.encode())
+            return s
+        with mock.patch.dict(sys.modules, {"hybrid": fake}), \
+                mock.patch.object(link_play, "merge_shards", lambda *a: ([], {})), \
+                mock.patch.object(link_play, "write_receipt", lambda *a: {"image_sha256": "0" * 64}):
+            for names in (["a.obj", "a.obj.json", "b.obj", "b.obj.json"], ["a.obj", "a.obj.json"]):
+                link_play.stage_link(d, SHA, shards(names), {"timings": {}})
+        self.assertEqual(seen, [["a.obj", "a.obj.json", "b.obj", "b.obj.json"], ["a.obj", "a.obj.json"]])
+
     def test_link_refuses_a_ref_link_to_another_base(self):
         d = tmpdir(self)
         (d / "ref").mkdir()
@@ -413,6 +577,107 @@ class TestLinkOutputs(unittest.TestCase):
                 mock.patch.object(local, "vc71_root", lambda: d), self.assertRaises(SystemExit) as e:
             local.main(["link", str(d / "shards"), str(d / "ref"), str(d / "out")])
         self.assertIn("pointing to", str(e.exception))
+
+
+# --------------------------------------------------------------------------- the public nightly's game stage
+def nightly_record(test, image_sha, frames=None, **extra):
+    sc = checks.expected_scenario(test, "perturb" in test)
+    every, until = sc["crc_every"], sc["until_frame"]
+    rec = {"outcome": "pass", "scenario": sc, "receipt": {"image_kind": "diagnostic", "image_sha256": image_sha},
+           "perturbed": {"frame": test["perturb"]} if "perturb" in test else None,
+           "crcs": {str(f): f * 7 for f in (frames or range(every, until + 1, every))}}
+    rec.update(extra)
+    return rec
+
+
+class TestNightlyGameStage(unittest.TestCase):
+    def setUp(self):
+        d = self.d = tmpdir(self)
+        self.udun = next(t for t in checks.TESTS if t["name"] == "udun")
+        (d / "image/records").mkdir(parents=True)
+        (d / "image/records/udun-1000.json").write_text(json.dumps(nightly_record(self.udun, "r" * 64)))
+        self.tier = d / "tier"
+        self.tier.mkdir()
+        (self.tier / "exit.exe").write_bytes(b"hybrid")
+        self.image_sha = sha(b"hybrid")
+        for x in (mock.patch.object(link_play, "IMAGE", d / "image"), mock.patch.object(link_play, "TESTS", [self.udun])):
+            x.start()
+            self.addCleanup(x.stop)
+
+    def stale(self, rc=0):
+        """Yesterday's job directory: a clean exit record and a complete, matching record."""
+        out = self.d / "out/games/udun/out"
+        out.mkdir(parents=True)
+        (out / "done.json").write_text(json.dumps({"rc": rc}))
+        (out / "record_real.json").write_text(json.dumps(nightly_record(self.udun, self.image_sha)))
+
+    def stage(self, launcher):
+        result = {"tests": {}}
+        with mock.patch.object(link_play.subprocess, "run", launcher), contextlib.redirect_stdout(io.StringIO()):
+            link_play.stage_game(self.tier, result, self.d / "out")
+        return result["tests"]["udun"]
+
+    def test_launcher_failure_with_stale_results_fails(self):
+        """The round-2 attack: play.sh exits 93 while the job directory still holds a clean done.json and 40
+        matching frames from an earlier run."""
+        self.stale()
+        v = self.stage(lambda cmd, **kw: subprocess.CompletedProcess(cmd, 93, "", "play.sh: expected ...; found it failed"))
+        self.assertEqual(v["status"], "crash")
+        self.assertIn("play.sh to exit 0; found 93", v["detail"])
+
+    def test_stale_results_are_removed_before_the_run(self):
+        self.stale()
+        v = self.stage(lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "", ""))
+        self.assertEqual(v["status"], "crash")                       # nothing of the earlier run is read
+        self.assertFalse((self.d / "out/games/udun/out/record_real.json").exists())
+
+    def write_run(self, rec, rc=0):
+        def launcher(cmd, **kw):
+            out = Path(cmd[2]) / "out"
+            out.mkdir(parents=True)
+            (out / "record_real.json").write_text(json.dumps(rec))
+            (out / "done.json").write_text(json.dumps({"rc": rc}))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return launcher
+
+    def test_fresh_complete_record_passes(self):
+        self.assertEqual(self.stage(self.write_run(nightly_record(self.udun, self.image_sha)))["status"], "pass")
+
+    def test_record_of_another_image_or_scenario_fails(self):
+        for label, rec in (("image", nightly_record(self.udun, "0" * 64)),
+                           ("scenario", nightly_record(self.udun, self.image_sha, scenario=dict(
+                               checks.expected_scenario(self.udun, False), seed=2))),
+                           ("incomplete", nightly_record(self.udun, self.image_sha, outcome="short-of-frame"))):
+            with self.subTest(label=label):
+                self.assertEqual(self.stage(self.write_run(rec))["status"], "crash")
+
+
+class TestControlVerdict(unittest.TestCase):
+    """checks.judge_test for the control, as both the nightly and local.py use it."""
+    control = next(t for t in checks.TESTS if t["name"] == "control")
+    retail = {"crcs": {str(f): f * 7 for f in range(25, 1001, 25)}}
+
+    def run_of(self, frames, perturbed=500):
+        return {"crcs": {str(f): f * 7 + (f >= 500) for f in frames},
+                "perturbed": {"frame": perturbed} if perturbed is not None else None}
+
+    def verdict(self, run):
+        return checks.judge_test(self.control, checks.crc_compare(self.retail, run, 1000), 0, {"rc": 0})["status"]
+
+    def test_complete_control_caught_at_500_passes(self):
+        self.assertEqual(self.verdict(self.run_of(range(25, 1001, 25))), "pass")
+
+    def test_only_frames_500_and_1000_fails(self):
+        self.assertNotEqual(self.verdict(self.run_of([500, 1000])), "pass")
+        self.assertNotEqual(self.verdict(self.run_of([500, 1000], perturbed=None)), "pass")
+
+    def test_change_not_at_500_fails(self):
+        for frame in (None, 475, 525):
+            with self.subTest(frame=frame):
+                self.assertNotEqual(self.verdict(self.run_of(range(25, 1001, 25), perturbed=frame)), "pass")
+
+    def test_missing_frame_before_500_fails(self):
+        self.assertNotEqual(self.verdict(self.run_of([f for f in range(25, 1001, 25) if f != 250])), "pass")
 
 
 # --------------------------------------------------------------------------- P1 #6: index.json
@@ -457,6 +722,10 @@ class TestRefIndex(unittest.TestCase):
         (d / "build/a.obj").write_bytes(b"")
         (d / "build/x.lib").write_bytes(b"not an archive")
         (d / "build/exit_link/retail.def").write_text("EXPORTS\n")
+        (d / "build/exit_link/retail_resources.obj").write_bytes(b"rsrc")
+        (d / "reverse").mkdir()
+        (d / "reverse/functions.csv").write_text("f\n")
+        (d / "reverse/data_rows.csv").write_text("d\n")
         (d / "build/exit_link/exit.rsp").write_text(
             '"build/a.obj"\n"build/x.lib"\n/DEF:"build/exit_link/retail.def"\n/INCLUDE:_x\n')
         if with_pkl:
@@ -515,6 +784,28 @@ class TestRefIndex(unittest.TestCase):
         with self.assertRaises(SystemExit) as e:
             local.check_ref(d, False, True)
         self.assertIn("build/a.obj", str(e.exception))
+
+    def test_manifest_must_cover_every_link_input(self):
+        d = self.ref()
+        with contextlib.redirect_stdout(io.StringIO()):
+            local.main(["build-index", str(d)])
+        full = (d / refindex.MANIFEST).read_text()
+        only_index = [l for l in full.splitlines() if l.endswith("  index.json")]
+        (d / refindex.MANIFEST).write_text("\n".join(only_index) + "\n")
+        with self.assertRaises(refindex.RefIndexError) as e:
+            refindex.verify_manifest(d)
+        self.assertIn("every file the link reads", str(e.exception))
+        with self.assertRaises(SystemExit):
+            local.check_ref(d, False, True)
+        for missing in ("build/a.obj", "reverse/functions.csv", "build/exit_link/exit.rsp"):
+            with self.subTest(missing=missing):
+                (d / refindex.MANIFEST).write_text("".join(l + "\n" for l in full.splitlines()
+                                                           if not l.endswith("  " + missing)))
+                with self.assertRaises(refindex.RefIndexError) as e:
+                    refindex.verify_manifest(d)
+                self.assertIn(missing, str(e.exception))
+        (d / refindex.MANIFEST).write_text(full)
+        self.assertGreater(refindex.verify_manifest(d), 5)
 
     def test_hybrid_reads_through_refindex(self):
         text = (NIGHTLY / "planner/hybrid.py").read_text()
@@ -601,6 +892,18 @@ class TestPlaySh(unittest.TestCase):
         r = self.run_play(str(self.bin) + ":/usr/bin:/bin")
         self.assertEqual(r.returncode, 91, r.stderr)
         self.assertEqual(list(self.temp.iterdir()), [])
+
+    def test_a_single_staging_failure_exits_93(self):
+        for cmd in ("wine", "wineserver", "Xvfb", "xauth", "mcookie"):
+            self.stub(cmd, "exit 0")
+        (self.r / "game/sub").mkdir()
+        (self.r / "game/sub/other.ini").write_text("y")
+        self.stub("cp", 'case "$*" in *small.ini*) exit 1;; esac; exec /bin/cp "$@"')
+        r = self.run_play(f"{self.bin}:{os.environ['PATH']}")
+        self.assertEqual(r.returncode, 93, r.stderr)
+        self.assertIn("small.ini copied", r.stderr)
+        self.assertFalse((self.d / "job/out/done.json").exists())
+        self.assertEqual(list(self.temp.iterdir()), [])                    # the trap removed the slot
 
     def test_stages_image_map_and_receipt_and_cleans_up(self):
         if os.path.exists("/tmp/.X11-unix/X91"):

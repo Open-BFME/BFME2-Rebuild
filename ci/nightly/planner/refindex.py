@@ -63,8 +63,30 @@ def manifest_lines(root, skip=(MANIFEST, "index.pkl")):
     return [f"{sha256_file(root / r)}  {r}" for r in sorted(rels)]
 
 
+# What the link reads from the base besides index.json and the inputs it lists: always, and when present.
+REQUIRED = ("build/exit_link/retail.def", "build/exit_link/retail_resources.obj", "reverse/functions.csv",
+            "reverse/data_rows.csv")
+OPTIONAL = ("build/exit_link/exit.rsp", "build/exit_link/base_repairs.rsp", "build/exit_link/diagnostic_stubs_main.obj",
+            "build/exit_link/diagnostic_stubs.obj")
+
+
+def required_inputs(root):
+    """Every file of the base the link reads: index.json, each input index.json lists, REQUIRED, and each of
+    OPTIONAL the base holds."""
+    root = Path(root)
+    try:
+        order = json.loads((root / "index.json").read_text(encoding="utf-8")).get("order")
+    except (OSError, ValueError, AttributeError) as e:
+        _fail(f"{root / 'index.json'} readable, with its list of inputs", f"{type(e).__name__}: {e}")
+    if not (isinstance(order, list) and all(isinstance(x, str) for x in order)):
+        _fail("index.json's order as a list of paths", type(order).__name__)
+    return sorted({"index.json", *order, *REQUIRED, *(r for r in OPTIONAL if (root / r).is_file())})
+
+
 def verify_manifest(root, only=None):
-    """Every file the manifest lists (or just `only`) exists and has its SHA-256. Returns the number checked."""
+    """Every file the manifest lists (or just `only`) exists and has its SHA-256, and (unless `only`) the manifest
+    lists every file the link reads (required_inputs), so a cut-down manifest is refused. Returns the number
+    checked."""
     root = Path(root)
     m = read_manifest(root / MANIFEST)
     names = [only] if only else sorted(m)
@@ -77,6 +99,11 @@ def verify_manifest(root, only=None):
         got = sha256_file(p)
         if got != m[name]:
             _fail(f"{name} to have SHA-256 {m[name]} as the manifest says", got)
+    if not only:
+        unlisted = [r for r in required_inputs(root) if r not in m]
+        if unlisted:
+            _fail(f"{root / MANIFEST} to list every file the link reads", f"{len(unlisted)} not listed, first "
+                  f"{unlisted[0]}")
     return len(names)
 
 

@@ -17,13 +17,16 @@ python3 ci/nightly/local.py link SHARDS REF OUT           # plan, link (no /FORC
 `link` substitutes every fully matching rebuilt file the planner proves safe into the original program's link, links
 it with `link.exe` and refuses unless the image exists with 0 unresolved and 0 duplicate names and the size check of
 every data object has no blocking finding. Output: `OUT/stage2.json` and `OUT/image/{exit.exe,exit.map,
-image_receipt.json}`. `OUT/image/` is removed when `link` starts and appears again only after the link, the size
+image_receipt.json}`. `OUT/image/` and `OUT/stage2.json` are removed when `link` starts, before the shards are
+even read (so an empty, unreadable or mixed-commit shard set also leaves no image), and the image appears again only after the link, the size
 check and the receipt all succeed, as one rename of a staged directory whose receipt was checked against the staged
 image's and map's SHA-256 and the commit; a failed link leaves no image for `play`. `OUT/work/base/ref` is reused
 only when it points exactly to `REF` (otherwise use a fresh `OUT`), and the work directory's inputs, planner copy
-and link outputs are made fresh every run. Windows runs link.exe natively behind two `subst` drives (they keep its
+and link outputs are made fresh every run, as is the staged rebuilt-object directory: every object and compile
+sidecar comes from this run's shards, never from an earlier link of the same commit. Windows runs link.exe natively behind two `subst` drives (they keep its
 paths under 260 characters; a drive another process takes first is skipped, and both are released and checked
-released on every exit, Ctrl+C included); Linux runs it under Wine (`--wine-prefix`).
+released on every exit, Ctrl+C included; each drive is released only if the `subst` table, read just before, still
+maps it to our target, so a letter another process has since remapped is left alone with a warning); Linux runs it under Wine (`--wine-prefix`).
 
 `REF` is the link base, 281 MB: the original program's link inputs as compiled object files. They come from the
 public Open-BFME-2 project at commit `a4df5d39b28c5d28f74dc53e9d81b8838e043007`:
@@ -42,8 +45,10 @@ objects with `planner/coffsym.py` (the nightly image's indexer) and writes `REF/
 `bfme2-link-index` version 1, inputs in link order, deterministic (the same `REF` gives the same bytes). It then
 writes `REF/MANIFEST.sha256` (sha256sum format, every file of `REF` except `index.pkl`) and verifies it. The planner
 (`planner/refindex.py`) checks every field of `index.json` when it reads it, and when `REF` has a manifest, checks
-`index.json` against it first; `link` checks every file of `REF` against the manifest before linking
-(`--no-verify-ref` skips that). On the 2026-12-13 base, the index built from the objects equals the older
+`index.json` against it first; `link` checks every file of `REF` against the manifest before linking, and refuses
+a manifest that does not list every file the link reads (`index.json`, every input it lists, `retail.def`,
+`retail_resources.obj`, `reverse/functions.csv` and `reverse/data_rows.csv`, and `exit.rsp`, `base_repairs.rsp` and
+the diagnostic stub object when present) (`--no-verify-ref` skips that). On the 2026-12-13 base, the index built from the objects equals the older
 `index.pkl` in all 17,554 inputs (434,867 defined names); only the order of each import library's names differs,
 which the pickle took from a Python set.
 
@@ -89,13 +94,21 @@ first checks that this file's SHA-256 equals this repository's `baseline/game.da
 (`f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640`), and that the harness is Open-BFME-2
 `ef528328c2b65ce9ac02568b73a98c3f5f2dd30c` (the revision whose `real_image` check accepts the hybrid image and places
 all 28 of game_smoke's addresses) with unchanged `tools/` and `baselines/`; `--any-harness` runs another revision
-and records it in `OUT/play.json`.
+and records it in `OUT/play.json` (`any_harness`, the revision, and whether `git status` verified it clean: a failed
+`git status` never counts as clean).
 
-A retail record is kept only when the retail run exited 0 and its record is complete: outcome `pass`, the
-scenario's map, seed, frame count and checksum interval, every expected checksum frame, and the receipt naming a
-retail image with `baseline/game.dat`'s SHA-256. A record already in `RECORDS` is checked the same way and refused
-(delete it to record it again) if it falls short. The hybrid run's record must likewise name `OUT/image/exit.exe`'s
-SHA-256 (the one in `image_receipt.json`) and the same scenario, or the test is `invalid`.
+Every record, retail or hybrid, is held to the test exactly (`checks.identity_problems` and
+`checks.completeness_problems`, which the nightly's `link_play.py` uses too): every field game_smoke.py's
+`scenario_of` writes (map, seed, players, player, AI, difficulty, fast, mode, checksum interval, last frame, and for
+`save` the save and load frames 125 and 175), and no other; checksums only at the frames the test takes (every 25
+up to the last frame; for `save`, every 25 before the load, and after it the loaded frame then every 25 after the
+save); the deliberate change at exactly frame 500 for `control` and none otherwise; outcome `pass`; and every one of
+those frames present. A retail record is kept only when the retail run exited 0, its record meets all that, and its
+receipt names a retail image with `baseline/game.dat`'s SHA-256. A record already in `RECORDS` is checked the same
+way and refused (delete it to record it again) if it falls short. The hybrid run's record must name
+`OUT/image/exit.exe`'s SHA-256 (the one in `image_receipt.json`) and the test's scenario, or the test is `invalid`;
+a hybrid run missing any frame or without outcome `pass` is a `crash`, never a pass. `control` passes only with all
+40 frames, the change recorded at frame 500, every frame before it equal and the first difference at 500.
 
 Windows only; on Linux the nightly image's `play.sh` does the same under Wine.
 

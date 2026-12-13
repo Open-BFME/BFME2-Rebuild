@@ -77,14 +77,15 @@ class Compare(unittest.TestCase):
 
     def test_control_caught_at_its_frame_passes(self):
         ctl = next(t for t in checks.TESTS if t["name"] == "control")
-        f = checks.crc_compare(record(self.frames), record(self.frames, bad=set(range(500, 1001, 25))), 1000)
+        run = dict(record(self.frames, bad=set(range(500, 1001, 25))), perturbed={"frame": 500})
+        f = checks.crc_compare(record(self.frames), run, 1000)
         self.assertEqual(checks.judge_test(ctl, f, 0, CLEAN)["status"], "pass")
 
     def test_control_not_caught_fails(self):
         ctl = next(t for t in checks.TESTS if t["name"] == "control")
-        f = checks.crc_compare(record(self.frames), record(self.frames), 1000)
+        f = checks.crc_compare(record(self.frames), dict(record(self.frames), perturbed={"frame": 500}), 1000)
         self.assertEqual(checks.judge_test(ctl, f, 0, CLEAN)["status"], "control-blind")
-        f = checks.crc_compare(record(self.frames), record(self.frames, bad={250}), 1000)
+        f = checks.crc_compare(record(self.frames), dict(record(self.frames, bad={250}), perturbed={"frame": 500}), 1000)
         self.assertEqual(checks.judge_test(ctl, f, 0, CLEAN)["status"], "control-blind")
 
     def test_until_limits_the_control(self):

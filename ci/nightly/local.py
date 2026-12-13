@@ -35,7 +35,8 @@ REPO = ROOT.parents[1]
 sys.path.insert(0, str(ROOT))
 import link_play  # noqa: E402
 import select_shards  # noqa: E402
-from checks import TESTS, _frames, crc_compare, judge_test, reload_compare  # noqa: E402
+from checks import (TESTS, completeness_problems, crc_compare, identity_problems, judge_test,  # noqa: E402
+                    record_name, reload_compare)
 
 GH_REPO = "Open-BFME/BFME2-Rebuild"
 SHARD_PREFIX = "nightly-shard-"
@@ -169,18 +170,27 @@ def subst_drives(targets, run=None, exists=None, letters=SUBST_LETTERS):
         failed = True
         raise
     finally:
-        leftovers = []
+        leftovers, foreign = [], []
         try:
-            table = subst_table(run)
             mine = list(held)
-            if pending and _norm(table.get(pending[0], "")) == _norm(pending[1]):
+            if pending:
                 mine.append(pending)
+            released = []
             for d, target in reversed(mine):
+                now = subst_table(run).get(d)          # read just before releasing: is it still ours?
+                if now is None or _norm(now) != _norm(target):
+                    if now is not None:
+                        foreign.append(f"{d}: (now {now})")
+                    continue
                 run(["subst", d + ":", "/D"], capture_output=True, text=True)
+                released.append((d, target))
             table = subst_table(run)
-            leftovers = [d for d, target in mine if _norm(table.get(d, "")) == _norm(target)]
+            leftovers = [d for d, target in released if _norm(table.get(d, "")) == _norm(target)]
         except Exception as e:  # noqa: BLE001  (reported below; the original error, if any, wins)
             leftovers = [f"? ({type(e).__name__}: {e})"]
+        if foreign:
+            print("local.py: warning: expected to release " + ", ".join(foreign) + " as ours; found another target "
+                  "mapped there, so it was left alone", file=sys.stderr)
         if leftovers:
             msg = f"expected every subst drive released; found {', '.join(leftovers)} still mapped (run subst X: /D)"
             if failed:
@@ -346,16 +356,27 @@ def publish_image(tier, out, sha):
     return rec
 
 
+def shard_commit(shards):
+    """The one commit every shard.json under SHARDS names; refuses none, an unreadable one, or several commits."""
+    shas = set()
+    for p in sorted(shards.glob("*/shard.json")):
+        try:
+            info = json.loads(p.read_text())
+            shas.add(info["sha"])
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            raise SystemExit(f"expected {p} to be a shard record with a commit; found {type(e).__name__}: {e}")
+    if len(shas) != 1:
+        raise SystemExit(f"expected the shards of one commit; found {sorted(shas) or 'none'}")
+    return shas.pop()
+
+
 def cmd_link(a):
     shards, ref, out = Path(a.shards).resolve(), Path(a.ref).resolve(), Path(a.out).resolve()
-    sha = {json.loads(p.read_text())["sha"] for p in shards.glob("*/shard.json")}
-    if len(sha) != 1:
-        raise SystemExit(f"expected the shards of one commit; found {sorted(sha) or 'none'}")
-    sha = sha.pop()
     out.mkdir(parents=True, exist_ok=True)
-    retire_image(out)
-    if (out / "stage2.json").exists():
+    retire_image(out)               # first of all: no failure below may leave an earlier image for `play`
+    if os.path.lexists(out / "stage2.json"):
         (out / "stage2.json").unlink()
+    sha = shard_commit(shards)
     index = check_ref(ref, a.allow_legacy_pkl, not a.no_verify_ref)
     ensure_commit(sha)
     vc = vc71_root()
@@ -411,29 +432,6 @@ def parse_tests(spec):
     return [t for t in TESTS if t["name"] in asked]
 
 
-def _arg(args, flag, cast=str):
-    return cast(args[args.index(flag) + 1]) if flag in args else None
-
-
-def scenario_of(test, perturbed):
-    """The scenario fields game_smoke.py writes for this test's arguments (its scenario_of), the ones we set."""
-    args = test["args"]
-    s = {"kind": {"record": "determinism", "reload": "reload"}[args[0]], "seed": _arg(args, "--seed", int),
-         "until_frame": _arg(args, "--until-frame", int), "crc_every": _arg(args, "--crc-every", int),
-         "perturb_frame": _arg(args, "--perturb-frame", int) if perturbed else None}
-    if "--map" in args:
-        s["map"] = _arg(args, "--map")
-    if "--player" in args:
-        s["player"] = True
-    return s
-
-
-def record_name(test, retail, perturbed):
-    """The file game_smoke.py writes in its build/game/: <scenario>_<image>.json (its finish())."""
-    stem = {"record": "record", "reload": "reload"}[test["kind"]] + ("_perturbed" if perturbed else "")
-    return f"{stem}_{'retail' if retail else 'real'}.json"
-
-
 def without_perturb(test):
     args, out = test["args"], []
     i = 0
@@ -446,33 +444,17 @@ def without_perturb(test):
     return {k: v for k, v in test.items() if k != "perturb"} | {"args": out}
 
 
-def record_problems(test, rec, image_sha, image_kind, perturbed, complete):
-    """What makes a game record unusable as this test's evidence: the image it ran (kind and SHA-256), its
-    scenario, its outcome, and (for a control) every expected checksum frame present."""
-    p = []
-    receipt = rec.get("receipt") or {}
+def record_problems(test, rec, image_sha, image_kind, perturbed):
+    """(identity, completeness): what makes a game record not this test's evidence for this image (the image kind
+    and SHA-256 in its receipt, every scenario field, its frame numbers, the deliberate change), and what makes it
+    incomplete (an outcome other than pass, any frame the test takes missing). Evidence needs both empty."""
+    receipt = rec.get("receipt") if isinstance(rec.get("receipt"), dict) else {}
+    ident = []
     if receipt.get("image_kind") != image_kind:
-        p.append(f"image_kind {image_kind!r}, found {receipt.get('image_kind')!r}")
+        ident.append(f"image_kind {image_kind!r}, found {receipt.get('image_kind')!r}")
     if receipt.get("image_sha256") != image_sha:
-        p.append(f"image SHA-256 {image_sha}, found {receipt.get('image_sha256')}")
-    sc = rec.get("scenario") or {}
-    for k, v in scenario_of(test, perturbed).items():
-        if sc.get(k) != v:
-            p.append(f"scenario {k} {v!r}, found {sc.get(k)!r}")
-    if complete:
-        if rec.get("outcome") != "pass":
-            p.append(f"outcome 'pass', found {rec.get('outcome')!r}")
-        if test["kind"] == "record":
-            until = scenario_of(test, False)["until_frame"]
-            frames = [f for f in _frames(rec.get("crcs")) if f <= until]
-            if len(frames) < test["expect_frames"] or max(frames, default=-1) < until:
-                p.append(f"{test['expect_frames']} checksum frames up to frame {until}, found {len(frames)} "
-                         f"(last {max(frames, default=None)})")
-        else:
-            for key, want in (("crcs_before_load", test["expect_before"]), ("crcs", test["expect_after"])):
-                if len(_frames(rec.get(key))) < want:
-                    p.append(f"{want} frames in {key}, found {len(_frames(rec.get(key)))}")
-    return p
+        ident.append(f"image SHA-256 {image_sha}, found {receipt.get('image_sha256')}")
+    return ident + identity_problems(test, rec, perturbed), completeness_problems(test, rec)
 
 
 def remove_shadow(dst):
@@ -554,13 +536,18 @@ def harness_identity(harness, any_harness):
         raise SystemExit(f"expected {retail} to be baseline/game.dat (SHA-256 {want}); found SHA-256 {got}")
     r = subprocess.run(["git", "-C", str(harness), "rev-parse", "HEAD"], capture_output=True, text=True)
     rev = r.stdout.strip() if r.returncode == 0 else None
-    dirty = subprocess.run(["git", "-C", str(harness), "status", "--porcelain", "--", "tools", "baselines"],
-                           capture_output=True, text=True).stdout.strip() if rev else None
-    if (rev != HARNESS_REV or dirty) and not any_harness:
+    clean = None                    # None: not verified (no checkout, or git status failed); never taken as clean
+    if rev:
+        st = subprocess.run(["git", "-C", str(harness), "status", "--porcelain", "--", "tools", "baselines"],
+                            capture_output=True, text=True)
+        clean = (st.stdout.strip() == "") if st.returncode == 0 else None
+    if (rev != HARNESS_REV or clean is not True) and not any_harness:
+        state = {True: "", False: " with local changes", None: " whose state git status could not report"}[clean]
         raise SystemExit(f"expected the harness at Open-BFME-2 {HARNESS_REV} with clean tools/ and baselines/; "
-                         f"found {rev or 'no git checkout'}{' with local changes' if dirty else ''} "
+                         f"found {rev or 'no git checkout'}{state if rev else ''} "
                          "(--any-harness runs it anyway and records the revision)")
-    return {"revision": rev, "dirty": bool(dirty), "retail_sha256": got}
+    return {"revision": rev, "dirty": clean is False, "clean_verified": clean is True, "retail_sha256": got,
+            "any_harness": bool(any_harness)}
 
 
 def ensure_control(test, records, out, game, harness, retail_sha):
@@ -569,7 +556,7 @@ def ensure_control(test, records, out, game, harness, retail_sha):
     path = records / test["control"]
     base = without_perturb(test)
     if path.is_file():
-        p = record_problems(base, json.loads(path.read_text()), retail_sha, "retail", False, True)
+        p = sum(record_problems(base, json.loads(path.read_text()), retail_sha, "retail", False), [])
         if p:
             raise SystemExit(f"expected {path} to be a complete retail record of {test['name']}'s scenario; found: "
                              + "; ".join(p) + " (delete it to record it again)")
@@ -581,7 +568,7 @@ def ensure_control(test, records, out, game, harness, retail_sha):
     if not rec:
         raise SystemExit(f"expected the retail run to write {record_name(base, True, False)}; found none "
                          f"(see {job / 'tool.log'})")
-    p = record_problems(base, json.loads(rec.read_text()), retail_sha, "retail", False, True)
+    p = sum(record_problems(base, json.loads(rec.read_text()), retail_sha, "retail", False), [])
     if p:
         raise SystemExit(f"expected a complete retail record for {test['control']}; found: " + "; ".join(p))
     write_atomic(path, rec.read_text())
@@ -604,7 +591,7 @@ def cmd_play(a):
                          f"{receipt.get('image_sha256')}")
     ident = harness_identity(harness, a.any_harness)
     report = {"image_sha256": image_sha, "commit": receipt.get("commit"), "harness": ident,
-              "requested": [t["name"] for t in want], "tests": {}}
+              "any_harness": bool(a.any_harness), "requested": [t["name"] for t in want], "tests": {}}
     records.mkdir(parents=True, exist_ok=True)
     for test in want:
         ensure_control(test, records, out, game, harness, ident["retail_sha256"])
@@ -618,17 +605,19 @@ def cmd_play(a):
         job = out / "games" / test["name"]
         rc, built = run_test(test, job, game, harness, image, perturbed)
         control = json.loads((records / test["control"]).read_text())
-        found, v = {}, None
+        found, v, missing = {}, None, []
         if built:
             run = json.loads(built.read_text())
-            p = record_problems(test, run, image_sha, receipt.get("kind"), perturbed, False)
-            if p:
+            ident, missing = record_problems(test, run, image_sha, receipt.get("kind"), perturbed)
+            if ident:
                 v = {"name": test["name"], "status": "invalid", "game_exit": rc,
-                     "detail": "expected the record of this image and scenario; found: " + "; ".join(p)}
+                     "detail": "expected the record of this image and scenario; found: " + "; ".join(ident)}
             else:
                 found = crc_compare(control, run, test["until"]) if test["kind"] == "record" \
                     else reload_compare(control, run)
         v = v or judge_test(test, found, rc, {"rc": rc})
+        if v["status"] == "pass" and missing:          # every frame and a clean outcome, or it proves nothing
+            v = dict(v, status="crash", detail="expected a complete run; found: " + "; ".join(missing))
         report["tests"][test["name"]] = v
         print(f"{test['name']}: {v['status']} - {v['detail']}", flush=True)
         if test["name"] == "udun" and v["status"] != "pass":

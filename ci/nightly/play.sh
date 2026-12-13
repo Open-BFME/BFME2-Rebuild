@@ -35,9 +35,20 @@ done
 mkdir -p "$J/harness" && cp -a "$R/harness/." "$J/harness/" && mkdir -p "$J/harness/build" || fail "the harness copied"
 cp "$(dirname "$0")/regset.py" "$J/regset.py" || fail "regset.py copied"
 for d in prefix64 appdata py64; do mkdir -p "$S/$d" && cp -a "$R/$d/." "$S/$d/" || fail "$d copied"; done
-( cd "$R/game" && find . -type d -exec mkdir -p "$S/game/{}" \; \
-  && find . -type f -size +20M -exec ln -s "$R/game/{}" "$S/game/{}" \; \
-  && find . -type f ! -size +20M -exec cp -p "{}" "$S/game/{}" \; ) || fail "the game files staged"
+# Every directory and file is staged one by one, so any single failure stops the run (find -exec would hide it).
+( cd "$R/game" && find . -type d -print0 ) > "$W/dirs" || fail "the game's directories listed"
+( cd "$R/game" && find . -type f -print0 ) > "$W/files" || fail "the game's files listed"
+while IFS= read -r -d '' f; do
+  mkdir -p "$S/game/$f" || fail "the game directory $f created"
+done < "$W/dirs"
+while IFS= read -r -d '' f; do
+  size=$(stat -c %s "$R/game/$f") || fail "the size of the game file $f read"
+  if [ "$size" -gt 20971520 ]; then
+    ln -s "$R/game/$f" "$S/game/$f" || fail "the game file $f linked"
+  else
+    cp -p "$R/game/$f" "$S/game/$f" || fail "the game file $f copied"
+  fi
+done < "$W/files"
 cp "$J/image/exit.exe" "$S/game/game.dat" || fail "the image installed as game.dat"
 DD=$S/prefix64/dosdevices
 for p in "$DD"/?:; do n=$(basename "$p"); [ "$n" = c: ] || rm -f "$p"; done

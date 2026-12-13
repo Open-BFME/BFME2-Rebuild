@@ -38,7 +38,7 @@
  },
  "refindex.py": {
   "local_edit": "new: the data-only index.json reader, validator, manifest check and builder",
-  "output_sha256": "4242691e856297a9ef77a84d30b3eb9659889071095570b2c2401e497e9f8e3c",
+  "output_sha256": "6d05b3efa914a575050fa4363c03cc4541d0ea66644dff5277eb353a5759b93d",
   "rewrites": 0,
   "source": null,
   "source_sha256": null
