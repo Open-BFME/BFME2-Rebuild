@@ -39,6 +39,10 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091D0D size=37 name=?update@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091D32 size=11 name=?rva00091D32@Rva00091D32Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091D32()
+{
+	m_terrainRenderObject->vslot132();
+}
 
 // FUNCTION: BFME2 0x00091D3D size=36 name=?getTerrainColorAt@W3DTerrainVisual@@UAEXMMPAURGBColor@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTerrainVisual::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
@@ -50,6 +54,11 @@ void W3DTerrainVisual::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
 // FUNCTION: BFME2 0x00091D61 size=81 name=?rva00091D61@Rva00091D61@@QAEXPAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091DB2 size=18 name=?rva00091DB2@Rva00091DB2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091DB2()
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->vslot143();
+}
 
 // FUNCTION: BFME2 0x00091DC4 size=31 name=?rva00091DC4@Rva00091DC4@@QAEXPAVRva0055A88BDwordField@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
