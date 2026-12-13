@@ -950,6 +950,10 @@ Object *GameLogic::findObjectByID(ObjectID id)
 }
 
 // FUNCTION: BFME2 0x00049F0F size=24 name=?Set_Fog_Color@SceneClass@@UAEXABVVector3@@@Z evidence=N:ledger tier=A
+void SceneClass::Set_Fog_Color(const Vector3 &color)
+{
+	FogColor = color;
+}
 
 // FUNCTION: BFME2 0x00049F27 size=4 name=?get@Rva00049F27ByteField@@QBEEXZ evidence=?:placeholder tier=A
 
