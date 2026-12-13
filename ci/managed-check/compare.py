@@ -18,10 +18,10 @@ import tarfile
 import tempfile
 from types import SimpleNamespace
 
-from common import PIN, digest, encoded, read, validate_binding, write
+from common import HEX40, PIN, digest, encoded, read, validate_binding, write
 from intake import reconstruct
-from gitrepo import Git, safe_path
-from pool_compare import TrustedPaths, projection
+from gitrepo import Git, git_environment, safe_path
+from pool_compare import TrustedPaths
 from pool_protocol import decode
 import measure as canary_measure
 from measure import audit, pin, setup_home
@@ -38,7 +38,7 @@ from provider_state import witnesses
 
 
 def native_commands(git, judge, revision, paths, tools):
-    sources, hashes = projection(git, revision)
+    sources, hashes = canary_measure.projection(git, revision)
     portable = TrustedPaths(tools, hashes)
     result = []
     for path in paths:
@@ -737,10 +737,42 @@ def _owners_for(git, judge, base):
     return Owners(git, base)
 
 
+def _archive_args(revision):
+    return ("archive", "--format=tar", revision, "--", "src", "include")
+
+
+def _projection_key(git, revision):
+    # Only the job's private bare repo and full object IDs are stable. Git
+    # reads committed attributes from the revision, but local settings and
+    # external attributes can also change what gets exported.
+    if not isinstance(revision, str) or not HEX40.fullmatch(revision) or not hasattr(git, "path"):
+        return None
+    env = git_environment()
+    repo = Path(git.path)
+    settings = [repo / "config", repo / "info/attributes"]
+    if "HOME" in env:
+        settings.append(Path(env["HOME"]) / ".config/git/attributes")
+    stamps = []
+    for path in settings:
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            stamps.append(None)
+        except OSError:
+            return None
+        else:
+            stamps.append((stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+    return (str(repo), getattr(git, "hooks", None), revision, tuple(env.items()), tuple(stamps))
+
+
 class _LazyRealHeaders:
     """Exact drop-in equivalent of `RealHeaders` that parses headers lazily on closure demand."""
-    def __init__(self, git, tree, definitions, shared_memo=None):
-        raw = git.run("archive", "--format=tar", tree, "--", "src", "include").stdout
+    def __init__(self, git, tree, definitions, shared_memo=None, *, archives=None):
+        saved = archives.pop(_projection_key(git, tree), None) if archives else None
+        if saved is not None and saved[0] is git:
+            raw = saved[1]
+        else:
+            raw = git.run(*_archive_args(tree)).stdout
         if len(raw) > _FI_MAX_ARCHIVE:
             raise ValueError("The exact source tree exceeds the progress census limit.")
         self._definitions = definitions
@@ -809,7 +841,7 @@ class _LazyRealHeaders:
                                     for header in self.closure(owner)) == 1
 
 
-def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None):
+def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None, archives=None):
     from header_definitions import global_class_defs
 
     base = plan["base"]
@@ -830,8 +862,8 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
 
     report = from_landing(state, prior, changed, first_difference, owners, edited=scope)
     header_memo = {}
-    old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo)
-    new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo)
+    old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo, archives=archives)
+    new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo, archives=archives)
 
     def finished(address, after):
         tree = new_headers if after else old_headers
@@ -855,19 +887,40 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
 
 
 @contextmanager
-def memoized_projection():
-    """Cache source tree projections and packed payloads per revision for this run."""
+def memoized_projection(*, keep_archives=False):
+    """Share verified compiler inputs within one job. Only narrow reports need the tar bytes."""
     import base_cache as base_cache_mod
     built, packed = {}, {}
+    archives = {} if keep_archives else None
     orig_m_proj = canary_measure.projection
     orig_m_pack = canary_measure.pack_sources
     orig_b_proj = base_cache_mod.projection
 
     def cached_projection(git, revision):
-        key = (str(git.path), revision)
-        if key not in built:
-            built[key] = orig_m_proj(git, revision)
-        return built[key]
+        key = _projection_key(git, revision)
+        if key is None:
+            return orig_m_proj(git, revision)
+        saved = built.get(key)
+        if saved is not None and saved[0] is git:
+            return saved[1]
+
+        # The census has its own file policy and archive limit. Save the
+        # original input, never a reconstruction from compiler-selected files.
+        raw = None
+
+        def run(*args, **kwargs):
+            nonlocal raw
+            result = git.run(*args, **kwargs)
+            if not kwargs and args == _archive_args(revision):
+                raw = result.stdout
+            return result
+
+        value = orig_m_proj(SimpleNamespace(run=run), revision)
+        if raw is not None and key == _projection_key(git, revision):
+            built[key] = (git, value)
+            if archives is not None:
+                archives[key] = (git, raw)
+        return value
 
     def cached_pack(files):
         key = id(files)
@@ -878,7 +931,7 @@ def memoized_projection():
     canary_measure.projection = base_cache_mod.projection = cached_projection
     canary_measure.pack_sources = cached_pack
     try:
-        yield
+        yield archives
     finally:
         canary_measure.projection = orig_m_proj
         canary_measure.pack_sources = orig_m_pack
@@ -1104,10 +1157,10 @@ def main(admission, out):
         tip = reconstruct(git, plan)
         judge = protected_judge(work / "home", roots, baseline)
         judge.BARE = git.path
-        native = dict(plan, historical_base=plan["base"], historical_head=tip,
-                      compile={side: native_commands(git, judge, rev, plan["request_paths"], roots)
-                               for side, rev in (("base", plan["base"]), ("head", tip))})
-        with memoized_projection():
+        with memoized_projection(keep_archives=True) as archives:
+            native = dict(plan, historical_base=plan["base"], historical_head=tip,
+                          compile={side: native_commands(git, judge, rev, plan["request_paths"], roots)
+                                   for side, rev in (("base", plan["base"]), ("head", tip))})
             old, new = measure_pair(git, judge, native, roots, work / "base", work / "head")
         attach_blockers(judge, work / "base", old, include_symbols=False)
         attach_blockers(judge, work / "head", new, baseline=old, include_symbols=True)
@@ -1115,7 +1168,7 @@ def main(admission, out):
                             for side in ("base", "head"))) for path in plan["request_paths"]]
         record_pairs(judge, work / "head", objects, new)
         report, counts, functions = make_report(git, judge, plan, tip, old, new,
-            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"))
+            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"), archives=archives)
         if advisory_root := os.environ.get("BFME_INLINE_EXPORT"):
             try:
                 from inline_payload import narrow

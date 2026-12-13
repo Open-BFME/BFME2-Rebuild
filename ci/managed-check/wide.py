@@ -1,5 +1,6 @@
 """Protected matrix preparation, per-runner native comparison and receipt join."""
 from contextlib import contextmanager
+from functools import cache
 import os
 from pathlib import Path
 import re
@@ -8,6 +9,7 @@ import tempfile
 from time import monotonic
 from types import SimpleNamespace
 
+import base_cache
 from common import HEX64, PIN, digest, encoded, read, validate_binding, write
 from compare import difference, make_report, native_commands, protected_judge, native_blockers, emitted_row_pairs, unexpected_symbol_pairs, measure_batch, measure_pair, memoized_projection
 from emitted_data import record_pairs
@@ -77,20 +79,14 @@ def choose_runner_count(tu_count, *, max_runners=RUNNERS, target_per_shard=10):
 
 def tu_weights(git, base, tip, paths):
     """Approximate compile cost by source file byte size so LPT sharding avoids stragglers."""
-    weights = {}
-    for path in paths:
-        size = 0
-        for rev in (base, tip):
-            res = git.run("cat-file", "-s", f"{rev}:{path}", check=False)
-            if res.returncode == 0:
-                try:
-                    size = int(res.stdout.decode().strip())
-                except ValueError:
-                    size = 0
-                if size > 0:
-                    break
-        weights[path] = max(1, size)
-    return weights
+    weights = dict.fromkeys(paths, 0)
+    for rev in (base, tip):
+        pending = [path for path, size in weights.items() if not size]
+        if not pending:
+            break
+        for path, (_, size) in base_cache.blob_info(git, rev, pending).items():
+            weights[path] = size
+    return {path: max(1, size) for path, size in weights.items()}
 
 
 def balanced_chunks(total, max_size=BATCH):
@@ -198,6 +194,14 @@ def compile_shard(source, matrix, expected, index, out, *, cache_dir=None):
 
 
 def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
+    @cache
+    def dependency_name(job, raw):
+        path = Path(raw)
+        try:
+            return str(path.relative_to(job))
+        except ValueError:
+            return "sealed/" + path.name
+
     commands_by_side = assignment(doc, index, expected=expected)
     started = monotonic()
     total = {stage: 0.0 for stage in ("compile", "compare")}
@@ -208,8 +212,14 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
     records, reports, details, inline_objects = [], {side: {} for side in SIDES}, {}, {}
     with comparison_inputs(plan) as (work, git, tip, judge, tools):
         owners = Owners(git, plan["base"])
-        adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
-        edited_keys = {(item["owner"], item["address"]) for item in edited(git, adapter, plan["base"], tip, owners)}
+
+        @cache
+        def edited_keys():
+            # Only partial listings need the full function-name index and source diff.
+            adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
+            return frozenset((item["owner"], item["address"])
+                             for item in edited(git, adapter, plan["base"], tip, owners))
+
         changed = set(plan["changed_paths"])
         base_commands = commands_by_side[SIDES["base"]]
         head_commands = commands_by_side[SIDES["head"]]
@@ -217,15 +227,13 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
         head_paths = [row["tu"] for row in head_commands]
         if base_paths != head_paths:
             raise ValueError("Shard base and head assignments differ.")
-        for side, rev, commands, paths in (("base", plan["base"], base_commands, base_paths),
-                                           ("head", tip, head_commands, head_paths)):
-            if native_commands(git, judge, rev, paths, tools) != commands:
-                raise ValueError("A shard command differs from the protected native compiler settings.")
         job = None
         with memoized_projection():
+            for rev, commands, paths in ((plan["base"], base_commands, base_paths), (tip, head_commands, head_paths)):
+                if native_commands(git, judge, rev, paths, tools) != commands:
+                    raise ValueError("A shard command differs from the protected native compiler settings.")
             base_index = None
             if active_cache is not None:
-                import base_cache
                 try:
                     _, base_hashes = base_cache.projection(git, plan["base"])
                     base_index = base_cache.basename_index(base_hashes)
@@ -278,8 +286,7 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
                             if (local["source_sha256"] != command["source"] or local["compiler_contract"] != command["contract"]
                                     or not HEX64.fullmatch(local["object_sha256"])):
                                 raise ValueError("The local comparison changed a verified compiler receipt.")
-                            dependencies = sorted((str(Path(dep_path).relative_to(side_job)) if Path(dep_path).is_relative_to(side_job)
-                                                   else "sealed/" + Path(dep_path).name, checksum)
+                            dependencies = sorted((dependency_name(side_job, dep_path), checksum)
                                                   for dep_path, checksum in local["headers"].items())
                             value.update(status="compiled", object_sha256=local["object_sha256"], dependencies=dependencies)
                         elif raw.get("error"):
@@ -291,7 +298,7 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
                             for row in raw["rows"]:
                                 if row["status"] != "PARTIAL":
                                     continue
-                                listing = (path, int(row["rva"], 16)) in edited_keys
+                                listing = (path, int(row["rva"], 16)) in edited_keys()
                                 record = difference(judge, obj, row, listing)
                                 if record:
                                     details[path + "@" + row["rva"]] = clean_difference(record, listing)

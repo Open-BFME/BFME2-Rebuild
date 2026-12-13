@@ -1404,6 +1404,18 @@ GRAPH_CHANGES += (LOCAL_PRECHECK_GRAPH,
                   {path: (new, old) for path, (old, new) in LOCAL_PRECHECK_GRAPH.items()})
 GRAPH_PATHS |= set(LOCAL_PRECHECK_GRAPH)
 
+# Reuse immutable compiler inputs within a job and batch Git metadata reads.
+# Compiler inputs, cache keys, evidence and the comparison engine are unchanged.
+PAIRED_INPUTS_GRAPH = {
+    'ci/managed-check/base_cache.py': ('fc50172e03076175557fb9c94d3a1c812083a0265fb6e403778ea4e2a1e412c7', '1462ddb733c166278ab2f5dc9e4fd5db9b21627864dc9f0d6ee4b2a2ec4bcfd7'),
+    'ci/managed-check/bundle.sha256': ('410fae0ab86b73ced3d6fddb50a73040cdd252c513e24bd054734b2a9c145c06', '8d7492ca8f2c5381ed98bc67f6798e97ccc89ca5f8a4d365b1e6843e26f89ce6'),
+    'ci/managed-check/compare.py': ('3d79d56a4a69ddf2c5ca9e580de7761e4ce4a1fe0c360e83b7bc507f0f99d7dd', '2a14049812d2ce3ea7b393c637c64d5c51d99c7ed3cc2b4b8fb54fb6616e3187'),
+    'ci/managed-check/wide.py': ('20bbaf35ae1b3d2fb919900dca5dd0b5fae0388fd66746f321ea471fa06f7ead', 'c34ad8f7d468e96f4f0d59a99069b8e6a184915c775d3134c96108d3c7ec592c'),
+}
+GRAPH_CHANGES += (PAIRED_INPUTS_GRAPH,
+                  {path: (new, old) for path, (old, new) in PAIRED_INPUTS_GRAPH.items()})
+GRAPH_PATHS |= set(PAIRED_INPUTS_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2

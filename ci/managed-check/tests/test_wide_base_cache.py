@@ -118,7 +118,8 @@ class WideBaseCacheTests(unittest.TestCase):
             "expected/a.cpp.json": b'{"rows":[{"rva":"0x00401000"}]}\n',
             "expected/b.cpp.json": b'{"rows":[{"rva":"0x00402000"}]}\n',
             "include/Foo.h": base_hdr,
-            "src/a.cpp": b'// FUNCTION: 0x00401000\n#include "Foo.h"\nint a() { return foo(); }\n',
+            "include/OnlyA.h": b"int a();\n",
+            "src/a.cpp": b'// FUNCTION: 0x00401000\n#include "Foo.h"\n#include "OnlyA.h"\nint a() { return foo(); }\n',
             "src/b.cpp": b'// FUNCTION: 0x00402000\n#include "Foo.h"\nint b() { return foo(); }\n',
         }
         for rel, data in files.items():
@@ -131,7 +132,7 @@ class WideBaseCacheTests(unittest.TestCase):
 
         (repo_dir / "include/Foo.h").write_bytes(head_hdr)
         (repo_dir / "src/a.cpp").write_bytes(
-            b'// FUNCTION: 0x00401000\n#include "Foo.h"\nint a() { return foo() + 1; }\n'
+            b'// FUNCTION: 0x00401000\n#include "Foo.h"\n#include "OnlyA.h"\nint a() { return foo() + 1; }\n'
         )
         _git(repo_dir, "add", "-A")
         _git(repo_dir, "commit", "-q", "-m", "head")
@@ -201,16 +202,16 @@ class WideBaseCacheTests(unittest.TestCase):
                 obj_bytes = make_coff(sha256(src_bytes + hdr_bytes).digest()[:8])
                 obj = job / "obj" / (tu.replace("/", "_") + ".obj")
                 obj.write_bytes(obj_bytes)
-                obj.with_suffix(".obj.includes.json").write_text(
-                    json.dumps(sorted([str(hdr_path), str(sealed_hdr)]))
-                )
+                headers = {str(hdr_path): sha256(hdr_bytes).hexdigest(), str(sealed_hdr): sealed_sha}
+                if tu == "src/a.cpp":
+                    private = job / "include/OnlyA.h"
+                    private.write_bytes(mgit.run("cat-file", "blob", f"{rev}:include/OnlyA.h").stdout)
+                    headers[str(private)] = sha256(private.read_bytes()).hexdigest()
+                obj.with_suffix(".obj.includes.json").write_text(json.dumps(sorted(headers)))
                 obj.with_suffix(".obj.compile.json").write_text(json.dumps({
                     "source_sha256": row["source"],
                     "object_sha256": sha256(obj_bytes).hexdigest(),
-                    "headers": {
-                        str(hdr_path): sha256(hdr_bytes).hexdigest(),
-                        str(sealed_hdr): sealed_sha,
-                    },
+                    "headers": headers,
                     "compiler_contract": row["contract"],
                 }))
                 results[tu] = mjudge.judge_tu(job, tu, {})
@@ -228,13 +229,33 @@ class WideBaseCacheTests(unittest.TestCase):
         with mock.patch.dict(os.environ, env_patch, clear=False), \
              mock.patch.object(wide, "comparison_inputs", fake_inputs), \
              mock.patch.object(wide, "native_commands", fake_native_commands), \
-             mock.patch.object(wide, "edited", return_value=[]), \
              mock.patch.object(wide, "record_pairs", lambda *_a, **_k: None), \
              mock.patch.object(compare, "_measure_fast", fake_measure_fast), \
              mock.patch.object(compare.canary_measure, "compile_workers", return_value=1), \
              mock.patch.object(base_cache, "CONFIG", ("map.json", "symbols.json", "header_manifest.json")):
             wide.compile_assigned(plan, doc, identity(doc), 0, out_dir, label="0", cache_dir=cache_dir)
         return compiled, (out_dir / "shard.json").read_bytes()
+
+    def test_weights_batch_positive_base_sizes_and_only_retry_missing_or_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git, tip, plan, *_ = self._build_repo_and_plan(Path(tmp))
+            paths = plan["request_paths"]
+            repo = git.path.parent
+            sizes = {tu: (repo / tu).stat().st_size for tu in paths}
+            with mock.patch.object(git, "run", wraps=git.run) as run:
+                self.assertEqual(wide.tu_weights(git, tip, plan["base"], paths), sizes)
+                self.assertEqual(run.call_count, 1)
+
+            (repo / "src/a.cpp").write_bytes(b"")
+            (repo / "src/b.cpp").write_bytes(b"base")
+            _git(repo, "add", "-A")
+            tree = _git(repo, "write-tree")
+            with mock.patch.object(git, "run", wraps=git.run) as run:
+                self.assertEqual(wide.tu_weights(git, tree, tip, paths + ["src/missing.cpp"]),
+                                 {"src/a.cpp": sizes["src/a.cpp"], "src/b.cpp": 4, "src/missing.cpp": 1})
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(run.call_args.kwargs["data"].decode().splitlines(),
+                                 [f"{tip}:src/a.cpp", f"{tip}:src/missing.cpp"])
 
     def test_wide_cache_hit_skips_base_always_compiles_head_and_matches_byte_for_byte(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -260,9 +281,13 @@ class WideBaseCacheTests(unittest.TestCase):
             self.assertTrue((cache / ".updated").is_file())
 
             # 3. Warm cache run skips ALL base compiles, ALWAYS compiles head, and emits byte-identical receipt.
-            warm_compiled, warm_bytes = self._run_shard(
-                root, git, tip, plan, doc, tools, sealed_hdr, root / "out-warm", cache_dir=cache
-            )
+            with mock.patch.object(git, "run", wraps=git.run) as run, \
+                 mock.patch.object(wide, "edited", side_effect=AssertionError("no partial listings")):
+                warm_compiled, warm_bytes = self._run_shard(
+                    root, git, tip, plan, doc, tools, sealed_hdr, root / "out-warm", cache_dir=cache
+                )
+            self.assertEqual([c.args for c in run.call_args_list if c.args[0] == "rev-parse"
+                              or c.args[:2] == ("cat-file", "--batch-check")], [("cat-file", "--batch-check")])
             self.assertEqual(warm_compiled, [("head", "src/a.cpp"), ("head", "src/b.cpp")])
             self.assertEqual(warm_bytes, uncached_bytes)
 
@@ -271,11 +296,49 @@ class WideBaseCacheTests(unittest.TestCase):
             self.assertEqual(len(receipt["records"]), 4)
             self.assertEqual(sorted(r["side"] for r in receipt["records"]),
                              ["candidate", "candidate", "parent", "parent"])
+            self.assertEqual(len({r["dependencies_sha256"] for r in receipt["records"]}), 4)
             tables, _details, _inline = join_compact(
                 doc, [receipt], expected=identity(doc), run="12345", attempt="1"
             )
             self.assertEqual(sorted(tables["base"]), ["src/a.cpp", "src/b.cpp"])
             self.assertEqual(sorted(tables["head"]), ["src/a.cpp", "src/b.cpp"])
+
+    def test_warm_cache_preserves_partial_listing_and_all_loss_counts(self):
+        original = FakeWideJudge.judge_tu
+
+        def regress(judge, job, tu, ledger):
+            result = original(judge, job, tu, ledger)
+            if job.name.startswith("head-"):
+                result["object_verified"] = False
+                if tu == "src/a.cpp":
+                    result["rows"][0].update(status="PARTIAL", credited=False, proof="unproven", pct=75)
+                    result["gates"] = ["annotation changed"]
+                else:
+                    (job / "obj/src_b.cpp.obj").unlink()
+                    result.update(rows=[], error="compiler failed")
+            return result
+
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(FakeWideJudge, "judge_tu", regress), \
+             mock.patch.object(wide, "edited", return_value=[{"owner": "src/a.cpp", "address": 0x401000}]) as edited, \
+             mock.patch.object(wide, "difference", return_value={"first": 2}) as diff:
+            root = Path(tmp)
+            args = self._build_repo_and_plan(root)
+            doc = args[3]
+            _, reference = self._run_shard(root, *args, root / "uncached", cache_dir="")
+            for name in ("cold", "warm"):
+                compiled, receipt = self._run_shard(root, *args, root / name, cache_dir=root / "cache")
+                self.assertEqual(receipt, reference)
+            self.assertEqual(compiled, [("head", "src/a.cpp"), ("head", "src/b.cpp")])
+            self.assertEqual(edited.call_count, 3)
+            self.assertEqual([c.args[-1] for c in diff.call_args_list], [True] * 3)
+            tables, details, _ = join_compact(doc, [json.loads(receipt)], expected=identity(doc),
+                                              run="12345", attempt="1")
+            self.assertEqual(details["src/a.cpp@0x00401000"]["first"], 2)
+            counts, rules, _ = compare.reduction(compare.index(tables["base"]), compare.index(tables["head"]))
+            self.assertEqual(counts, dict(gained=0, lost_credit=2, lost_proof=2, lost_verified=2,
+                                          new_compiler_errors=1, new_source_gates=1))
+            self.assertEqual(rules, {"regression", "reference-proof", "verified", "compile", "annotation"})
 
     def test_wide_cache_header_edit_stale_toolchain_and_corruption_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
