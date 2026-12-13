@@ -10,10 +10,12 @@ gets. This shard takes the files whose position in the size-balanced assignment 
 The source projection (every file under src/ and include/, packed for the compiler) is the same for every batch of a
 run, so it is built once per runner and reused, not rebuilt for each batch of 8 files. Each batch logs its compiler
 and comparison seconds separately. The sealed compiler takes one request at a time on this image.
+Each shard also reuses up to 160 MiB of configuration data read from its pinned commit.
 
 Writes OUT_DIR/judge.jsonl (one judge result per file: functions, matches, rows, errors), OUT_DIR/obj/ (the
 compiled objects with their compile receipts) and OUT_DIR/shard.json. All come from public source only.
 """
+from copy import copy
 import json
 import os
 from pathlib import Path
@@ -66,6 +68,32 @@ def fail(expected, found):
     raise SystemExit(1)
 
 
+def shard_repository(Git, path, sha, config):
+    """Keep immutable Git output for only the fixed configuration of this private shard."""
+    wanted = {f"{sha}:config/{name}" for name in config}
+
+    class ShardGit(Git):
+        def __init__(self):
+            self.blobs = {}
+            self.remaining = 160 * 1024**2
+            super().__init__(path, initialize=True)
+
+        def run(self, *args, **options):
+            # data_entry still checks the size and writes a private file for every request.
+            if options or len(args) != 3 or args[:2] != ("cat-file", "blob") or args[2] not in wanted:
+                return super().run(*args, **options)
+            key = args[2]
+            if key in self.blobs:
+                return copy(self.blobs[key])
+            result = super().run(*args)
+            if result.returncode == 0 and len(result.stdout) <= self.remaining:
+                self.blobs[key] = copy(result)
+                self.remaining -= len(result.stdout)
+            return result
+
+    return ShardGit()
+
+
 def memoize_projection(measure_mod, compare_mod):
     """Build the source projection and its packed form once per process (same commit for every batch)."""
     built, packed = {}, {}
@@ -116,7 +144,8 @@ def prepare():
     except ValueError:
         fail(f"baseline/game.dat with SHA-256 {PIN['baseline_sha256']}", "a different file")
     return dict(sha=sha, PIN=PIN, native_commands=native_commands, protected_judge=protected_judge, Git=Git,
-                audit=audit, measure_batch=measure_batch, built=built, checkout=checkout, baseline=baseline)
+                audit=audit, measure_batch=measure_batch, config=measure_mod.CONFIG, built=built,
+                checkout=checkout, baseline=baseline)
 
 
 def self_check():
@@ -143,7 +172,7 @@ def compile_files(files, out, label):
     split = {"compile": 0.0, "compare": 0.0}
     with tempfile.TemporaryDirectory(prefix="bfme-nightly-") as name, open(out / "judge.jsonl", "w") as log:
         work = Path(name)
-        git = Git(work / "source.git", initialize=True)
+        git = shard_repository(Git, work / "source.git", sha, p["config"])
         (git.path / "objects/info/alternates").write_text(str((checkout.path / "objects").resolve(strict=True)) + "\n")
         git.run("update-ref", "refs/heads/main", sha)
         judge = protected_judge(work / "home", tools, baseline)
