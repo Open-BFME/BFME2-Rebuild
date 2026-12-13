@@ -10,6 +10,22 @@
 class LivingWorldRegion;
 struct PlayerPosition;
 
+class ScenarioOwnedObjectView
+{
+public:
+	virtual ~ScenarioOwnedObjectView();
+};
+
+class ScenarioOwnerView
+{
+public:
+	void replaceScenario(ScenarioOwnedObjectView *scenario);
+
+private:
+	unsigned char m_unk00[0x1C];
+	ScenarioOwnedObjectView *m_owned;
+};
+
 class LivingWorldScenario
 {
 public:
