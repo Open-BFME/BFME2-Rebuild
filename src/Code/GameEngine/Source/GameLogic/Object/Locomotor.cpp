@@ -1317,6 +1317,67 @@ void Locomotor::rotateTowardsPosition(Object *obj, const Coord3D *pos, Real *out
 }
 
 // FUNCTION: BFME2 0x001E68D7 size=692 name=?rva001E68D7@Locomotor@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// How hard the ship mover slows for a turn; a non-const static that nothing changes.
+static Real s_reverseTurnScale = 3.5f;
+
+void Locomotor::moveTowardsPositionShip(Object *obj, const Coord3D *goalPos, Real onPathDistToGoal, Real desiredSpeed)
+{
+	Real maxSpeed = getMaxSpeed(obj);
+	if (desiredSpeed > maxSpeed)
+		desiredSpeed = maxSpeed;
+
+	Real angle = obj->getOrientation();
+	Real desiredAngle = atan2(goalPos->y - obj->getPosition()->y, goalPos->x - obj->getPosition()->x);
+	Real relAngle = normalizeAngle(desiredAngle - angle);
+
+	Bool backUp = m_template->m_canMoveBackwards != 0;
+	if (backUp)
+	{
+		Coord3D toPoint = m_unk0x14;
+		toPoint.sub(obj->getPosition());
+		Real distance = toPoint.GetLengthEstimate2D();
+		if (distance > m_template->m_backingUpDistanceMin && onPathDistToGoal > m_template->m_backingUpDistanceMax)
+			backUp = false;
+	}
+
+	Real currentSpeed = m_currentSpeed;
+	if (backUp && fabs(relAngle) > m_template->m_backingUpAngle * 3.1415927f)
+	{
+		obj->setModelConditionState((ModelConditionFlagType)156);
+		m_flags |= (1 << MOVING_BACKWARDS);
+	}
+	else
+	{
+		obj->clearModelConditionState((UnsignedInt)156);
+		m_flags &= ~(1 << MOVING_BACKWARDS);
+	}
+
+	if (getFlag(MOVING_BACKWARDS))
+		desiredAngle = normalizeAngle(desiredAngle - 3.1415927f);
+
+	Coord3D target = *obj->getPosition();
+	target.x += Cos(desiredAngle) * 1000.0f;
+	target.y += Sin(desiredAngle) * 1000.0f;
+	rotateTowardsPosition(obj, &target, NULL);
+
+	if (getMaxAcceleration(obj) >= currentSpeed)
+		relAngle *= 2.0f;
+
+	if (maxSpeed > 0.0f)
+	{
+		Real maxTurnRate = getMaxTurnRate(obj);
+		Real angleCoeff = fabs(relAngle) / (s_reverseTurnScale * maxTurnRate);
+		if (angleCoeff > 0.9f)
+			angleCoeff = 0.9f;
+		desiredSpeed = (1.0f - angleCoeff) * desiredSpeed;
+		if (m_template->m_backingUpStopWhenTurning && getFlag(MOVING_BACKWARDS))
+		{
+			if (obj->getModelConditionFlags().testShifted((ModelConditionFlagType)133) || obj->getModelConditionFlags().testShifted((ModelConditionFlagType)134))
+				desiredSpeed = 0.0f;
+		}
+		moveTowardsPositionStep(obj, goalPos, onPathDistToGoal, desiredSpeed);
+	}
+}
 
 // FUNCTION: BFME2 0x001E6B8B size=919 name=?rva001E6B8B@Locomotor@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
