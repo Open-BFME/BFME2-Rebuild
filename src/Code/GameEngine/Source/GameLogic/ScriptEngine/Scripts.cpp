@@ -2548,6 +2548,17 @@ void ScriptList::takeGroups(ScriptList *source, ScriptGroupLink **sourceHead, Sc
 // FUNCTION: BFME2 0x003B84C9 size=141 name=?takeScripts@ScriptList@@QAEXPAV1@PAPAUBfmeNodeZK@@1@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003B8556 size=51 name=?takeScript@ScriptList@@QAEXPAVBfmeKeyZK@@PAUBfmeHeadZK@@PAUBfmeNodeZK@@1PAPAU4@@Z evidence=N:ledger tier=A
+void ScriptList::takeScript(ScriptList *source, ScriptListBase *head, ScriptLink *wanted, ScriptListBase *fallback, ScriptLink **where)
+{
+	ScriptLink **link = &head->m_firstScript;
+	while (*link != wanted)
+	{
+		if (!*link)
+			return;
+		link = &(*link)->m_next;
+	}
+	bfmeMoveZK(source, link, where ? where : &fallback->m_firstScript);
+}
 
 // FUNCTION: BFME2 0x003B8589 size=272 name=?read@Rva003B3485@@QAE_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=?:placeholder tier=A
 
