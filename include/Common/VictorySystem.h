@@ -28,6 +28,9 @@ public:
     virtual void xfer(Xfer *);
     virtual void newMap(); // primary slot14, +0x38
     FactionVictoryParameters *findFactionVictoryParameters(const AsciiString &name);
+    void rva00404A29(); // 0x00404A29, update's last step
+    void rva00405094(); // 0x00405094, update's first step
+    void rva00405258(); // 0x00405258, update's second step
 
     float m_cellSize; //10
     unsigned int m_playerCount; //14

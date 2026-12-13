@@ -110,6 +110,16 @@ void CellGridCell::decay(Real scale, Real subtract)
 // FUNCTION: BFME2 0x00405258 size=189 name=?rva00405258@VictorySystemGridUpdateView@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00405315 size=34 name=?update@VictorySystem@@UAEXXZ evidence=N:ledger
+// Once newMap has set up the grids, refresh them in three steps.
+void VictorySystem::update()
+{
+    if (m_initialized)
+    {
+        rva00405094();
+        rva00405258();
+        rva00404A29();
+    }
+}
 
 // FUNCTION: BFME2 0x00405337 size=25 name=?Rva00405337Clear@@YAXPAX0@Z evidence=?:placeholder
 
