@@ -1,6 +1,9 @@
 """The nightly game tests, the checksum comparison and the verdict of each test. Pure functions, tested offline."""
 import json
 from pathlib import Path
+import re
+
+_INT_KEY = re.compile(r"[0-9]+\Z")
 
 UDUN = r"maps\map mp tournament udun.map"
 FORDS = r"maps\map mp fords of isen ii.map"
@@ -31,8 +34,34 @@ HARNESS_DEFAULTS = {"map": UDUN, "seed": 1, "players": 2, "difficulty": "easy", 
                     "save_frame": 125, "load_frame": 175}
 
 
+def _frame_int(key):
+    if type(key) is int and key >= 0:
+        return key
+    if isinstance(key, str) and _INT_KEY.fullmatch(key):
+        return int(key)
+    raise ValueError(f"invalid frame number {key!r}")
+
+
 def _frames(table):
-    return {int(k): v for k, v in dict(table or {}).items()}
+    if table is None:
+        return {}
+    if isinstance(table, dict):
+        items = table.items()
+    elif isinstance(table, (list, tuple)):
+        items = []
+        for entry in table:
+            if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+                raise ValueError(f"expected [frame, crc] pair, found {entry!r}")
+            items.append(entry)
+    else:
+        raise TypeError(f"expected mapping or pairs of frames, found {type(table).__name__}")
+    out = {}
+    for k, v in items:
+        f = _frame_int(k)
+        if f in out:
+            raise ValueError(f"duplicate frame {f}")
+        out[f] = v
+    return out
 
 
 def _arg(args, flag, default, cast=str):
@@ -77,6 +106,24 @@ def _frame_table(rec, key):
         return None, f"{key} as frame -> checksum, found {type(e).__name__}: {str(e)[:80]}"
 
 
+def _reload_first_crc(want, rec, frames, sched):
+    """Validate reload's load.first_crc binding: [frame, crc] with save_frame <= frame < first scheduled frame,
+    matching crcs[frame]. Returns (first_frame_or_None, problems)."""
+    load = rec.get("load")
+    first = load.get("first_crc") if isinstance(load, dict) else None
+    if not isinstance(first, (list, tuple)) or len(first) != 2:
+        return None, [f"load.first_crc [frame, crc], found {first!r}"]
+    f, crc = first
+    upper = min(sched, default=want["until_frame"] + 1)
+    if type(f) is not int or not (want["save_frame"] <= f < upper):
+        return None, [f"load.first_crc frame in {want['save_frame']}..{upper - 1}, found {f!r}"]
+    if f not in frames:
+        return None, [f"crcs to hold loaded-state frame {f} from load.first_crc, found it missing"]
+    if frames[f] != crc:
+        return None, [f"crcs[{f}] {crc!r} matching load.first_crc, found {frames[f]!r}"]
+    return f, []
+
+
 def identity_problems(test, rec, perturbed):
     """What makes a record not this test's own: its scenario (every field, exactly), checksum frames the test never
     takes (arbitrary or made-up frame numbers), and the deliberate change (exactly at the test's perturb frame for
@@ -98,11 +145,13 @@ def identity_problems(test, rec, perturbed):
             p.append(err)
             continue
         allowed = set(sched)
+        if key == "crcs" and want["kind"] == "reload":
+            first, first_err = _reload_first_crc(want, rec, frames, sched)
+            if first is not None:
+                allowed.add(first)
+            elif first_err:
+                p.extend(first_err)
         extra = sorted(f for f in frames if f not in allowed and not (f > until and f % every == 0))
-        if key == "crcs" and want["kind"] == "reload" and extra:
-            first = min(frames)                  # the loaded state's own frame, taken first after the load
-            if extra[0] == first and want["save_frame"] <= first < min(sched, default=until + 1):
-                extra = extra[1:]
         if extra:
             p.append(f"{key} only at the frames the test takes ({sched[0]}..{sched[-1]} every {every}), found "
                      f"{len(extra)} other frame(s), first {extra[0]}")
@@ -122,11 +171,15 @@ def completeness_problems(test, rec):
     p = []
     if rec.get("outcome") != "pass":
         p.append(f"outcome 'pass', found {rec.get('outcome')!r}")
+    want = expected_scenario(test, False)
     for key, sched in schedule(test).items():
         frames, err = _frame_table(rec, key)
         if err:
             p.append(err)
             continue
+        if key == "crcs" and want["kind"] == "reload":
+            _, first_err = _reload_first_crc(want, rec, frames, sched)
+            p.extend(first_err)
         missing = sorted(set(sched) - set(frames))
         if missing:
             p.append(f"{key} at all {len(sched)} frames {sched[0]}..{sched[-1]}, found {len(sched) - len(missing)} "
@@ -153,13 +206,16 @@ def crc_compare(control, run, until=None):
             "perturbed_frame": pert.get("frame") if isinstance(pert, dict) else None}
 
 
-def reload_compare(control, run):
-    def cmp(a, b):
+def reload_compare(control, run, until=None):
+    def cmp(a, b, cap=None):
         a, b = _frames(a), _frames(b)
+        if cap is not None:
+            a = {f: v for f, v in a.items() if f <= cap}
+            b = {f: v for f, v in b.items() if f <= cap}
         fr = sorted(set(a) & set(b))
         return {"frames_compared": len(fr), "frames_equal": sum(a[f] == b[f] for f in fr),
                 "first_divergent_frame": next((f for f in fr if a[f] != b[f]), None)}
-    return {"outcome": run.get("outcome"), "after_load": cmp(control.get("crcs"), run.get("crcs")),
+    return {"outcome": run.get("outcome"), "after_load": cmp(control.get("crcs"), run.get("crcs"), until),
             "before_load": cmp(control.get("crcs_before_load"), run.get("crcs_before_load"))}
 
 

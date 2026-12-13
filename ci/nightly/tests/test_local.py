@@ -110,7 +110,12 @@ if b.get("write", True):
         rec["crcs"] = table(b.get("frames") or range(every, until + 1, every))
     else:
         rec["crcs_before_load"] = table(b.get("frames_before") or range(every, load, every))
-        rec["crcs"] = table(b.get("frames") or [save] + [f for f in range(every, until + 1, every) if f > save])
+        crcs = table(b.get("frames") or [save] + [f for f in range(every, until + 1, every) if f > save])
+        rec["crcs"] = crcs
+        if "load" in b:
+            rec["load"] = b["load"]
+        elif str(save) in crcs:
+            rec["load"] = {"first_crc": [save, crcs[str(save)]]}
     (ROOT / "build/game" / (key + ".json")).write_text(json.dumps(rec))
 sys.exit(b.get("rc", 0))
 '''
@@ -425,6 +430,25 @@ class TestSubst(unittest.TestCase):
         self.assertNotIn(["subst", "W:", "/D"], f.calls)
         self.assertIn("W: (now C:\\foreign)", err.getvalue())
 
+    def test_atomic_target_specific_removal_survives_toctou_takeover(self):
+        f = FakeSubst()
+        def remove_exact(letter, target):
+            # Simulate a concurrent takeover occurring right at the kernel removal boundary.
+            if letter == "W":
+                f.table["W"] = "C:\\foreign-race"
+            if local._norm(f.table.get(letter, "")) != local._norm(target):
+                return False
+            f.table.pop(letter, None)
+            return True
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            with local.subst_drives(["C:\\ref", "C:\\tier"], run=f, exists=f.exists,
+                                    remove_exact=remove_exact) as drives:
+                self.assertEqual(drives, ["W", "V"])
+        self.assertEqual(f.table, {"W": "C:\\foreign-race"})
+        self.assertNotIn(["subst", "W:", "/D"], f.calls)
+        self.assertIn("W: (now C:\\foreign-race)", err.getvalue())
+
     def test_unmapping_is_verified(self):
         f = FakeSubst(stuck={"V"})
         with self.assertRaises(SystemExit) as e:
@@ -650,6 +674,39 @@ class TestNightlyGameStage(unittest.TestCase):
                            ("incomplete", nightly_record(self.udun, self.image_sha, outcome="short-of-frame"))):
             with self.subTest(label=label):
                 self.assertEqual(self.stage(self.write_run(rec))["status"], "crash")
+
+    def test_invalid_retail_control_is_refused(self):
+        """Round-3 attack: retail control has wrong scenario or non-pass outcome while keeping valid checksums."""
+        bad_ctrl = nightly_record(self.udun, "r" * 64, outcome="crash", scenario={"seed": 999})
+        (self.d / "image/records/udun-1000.json").write_text(json.dumps(bad_ctrl))
+        v = self.stage(self.write_run(nightly_record(self.udun, self.image_sha)))
+        self.assertEqual(v["status"], "crash", v)
+        self.assertIn("retail control", v["detail"])
+
+    def test_reload_rejects_missing_loaded_state_crc_and_overshoot_substitution(self):
+        """Round-3 attack: retail holds 125 and 150..625; hybrid omits 125 and holds 150..625."""
+        save = next(t for t in checks.TESTS if t["name"] == "save")
+        sc = checks.expected_scenario(save, False)
+        before = {str(f): f * 7 for f in range(25, 175, 25)}
+        ctl_crcs = {str(f): f * 7 for f in [125] + list(range(150, 626, 25))}
+        hyb_crcs = {str(f): f * 7 for f in range(150, 626, 25)}
+        ctl = {"outcome": "pass", "scenario": sc, "crcs_before_load": before, "crcs": ctl_crcs,
+               "load": {"first_crc": [125, 125 * 7]}}
+        hyb = {"outcome": "pass", "scenario": sc, "crcs_before_load": before, "crcs": hyb_crcs}
+        self.assertEqual(checks.identity_problems(save, ctl, False), [])
+        self.assertEqual(checks.completeness_problems(save, ctl), [])
+        self.assertTrue(checks.identity_problems(save, hyb, False))
+        self.assertTrue(checks.completeness_problems(save, hyb))
+        cmp = checks.reload_compare(ctl, hyb, until=sc["until_frame"])
+        self.assertEqual(cmp["after_load"]["frames_compared"], 19)
+        self.assertEqual(checks.judge_test(save, cmp, 0, {"rc": 0})["status"], "crash")
+
+    def test_malformed_fractional_and_duplicate_frame_tables_are_refused(self):
+        self.assertRaises(ValueError, checks._frames, {"25.9": 1})
+        self.assertRaises(ValueError, checks._frames, [(25.9, 1)])
+        self.assertRaises(ValueError, checks._frames, [(25, 1), (25, 2)])
+        self.assertRaises(ValueError, checks._frames, {"25": 1, "025": 2})
+        self.assertRaises(ValueError, checks._frames, [(True, 1)])
 
 
 class TestControlVerdict(unittest.TestCase):
@@ -922,6 +979,21 @@ class TestPlaySh(unittest.TestCase):
         self.assertEqual(json.loads((job / "out/done.json").read_text())["rc"], 0)
         self.assertTrue((job / "out/stub.json").is_file())
         self.assertEqual(list(self.temp.iterdir()), [])                    # the trap removed the slot
+
+    def test_output_collection_copy_failure_exits_93(self):
+        if os.path.exists("/tmp/.X11-unix/X91"):
+            self.skipTest("display :91 in use")
+        self.stub("wine", 'case "$2" in *tools*) echo "{\\"ran\\": true}" > "$PWD/build/stub.json";; esac; exit 0')
+        self.stub("wineserver", "exit 0")
+        self.stub("Xvfb", "exec sleep 30")
+        self.stub("xauth", "exit 0")
+        self.stub("mcookie", "echo 0123456789abcdef")
+        self.stub("cp", 'case "$*" in *stub.json*) exit 1;; esac; exec /bin/cp "$@"')
+        r = self.run_play(f"{self.bin}:{os.environ['PATH']}")
+        self.assertEqual(r.returncode, 93, r.stderr)
+        self.assertIn("stub.json copied", r.stderr)
+        self.assertFalse((self.d / "job/out/done.json").exists())
+        self.assertEqual(list(self.temp.iterdir()), [])
 
 
 if __name__ == "__main__":

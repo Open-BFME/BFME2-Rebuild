@@ -17,7 +17,7 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from checks import (TESTS, completeness_problems, crc_compare, identity_problems, judge_test,  # noqa: E402
+from checks import (TESTS, completeness_problems, crc_compare, expected_scenario, identity_problems, judge_test,  # noqa: E402
                     merge_shards, record_name, reload_compare)
 from scrub import scrub  # noqa: E402
 
@@ -156,7 +156,13 @@ def read_run(test, jobdir, rc, image_sha):
     if ident:
         return {}, done, f"expected {path.name} to be this image's record of {test['name']}; found: " + "; ".join(ident)
     control = json.loads((IMAGE / "records" / test["control"]).read_text())
-    found = crc_compare(control, rec, test["until"]) if test["kind"] == "record" else reload_compare(control, rec)
+    ctrl_bad = identity_problems(test, control, False) + completeness_problems(test, control)
+    if ctrl_bad:
+        return {}, done, (f"expected {test['control']} to be a complete retail control for {test['name']}; "
+                          f"found: " + "; ".join(ctrl_bad))
+    until = expected_scenario(test, False)["until_frame"]
+    found = crc_compare(control, rec, test["until"]) if test["kind"] == "record" \
+        else reload_compare(control, rec, until=until)
     missing = completeness_problems(test, rec)
     if missing:
         found = dict(found, incomplete="; ".join(missing))

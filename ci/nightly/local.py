@@ -35,7 +35,7 @@ REPO = ROOT.parents[1]
 sys.path.insert(0, str(ROOT))
 import link_play  # noqa: E402
 import select_shards  # noqa: E402
-from checks import (TESTS, completeness_problems, crc_compare, identity_problems, judge_test,  # noqa: E402
+from checks import (TESTS, completeness_problems, crc_compare, expected_scenario, identity_problems, judge_test,  # noqa: E402
                     record_name, reload_compare)
 
 GH_REPO = "Open-BFME/BFME2-Rebuild"
@@ -137,15 +137,35 @@ def _norm(p):
     return os.path.normcase(os.path.normpath(str(p)))
 
 
+def _remove_subst_exact(letter, target):
+    """Atomically remove a Windows subst drive only if its kernel target still matches `target`."""
+    import ctypes
+    DDD_RAW_TARGET_PATH = 0x00000001
+    DDD_REMOVE_DEFINITION = 0x00000002
+    DDD_EXACT_MATCH_ON_REMOVE = 0x00000004
+    raw_target = "\\??\\" + os.path.abspath(str(target))
+    ok = ctypes.windll.kernel32.DefineDosDeviceW(
+        DDD_RAW_TARGET_PATH | DDD_REMOVE_DEFINITION | DDD_EXACT_MATCH_ON_REMOVE,
+        f"{letter}:",
+        raw_target,
+    )
+    return bool(ok)
+
+
 @contextlib.contextmanager
-def subst_drives(targets, run=None, exists=None, letters=SUBST_LETTERS):
+def subst_drives(targets, run=None, exists=None, letters=SUBST_LETTERS, remove_exact=None):
     """Map each target to a free drive letter, yield the letters, and always unmap every one this call made.
 
     A letter is recorded the moment subst reports it mapped to our target; one interrupted mid-call is still
-    released if the table shows it mapped to our target. A letter another process takes first (subst fails, or the
-    table names another target) is skipped and the next one tried. Unmapping is verified against the table."""
+    released if its target still matches ours. A letter another process takes first (subst fails, or the table
+    names another target) is skipped and the next one tried. Removal uses target-specific exact matching
+    (Win32 DefineDosDeviceW with DDD_EXACT_MATCH_ON_REMOVE) so a concurrent takeover cannot have its foreign
+    mapping removed."""
+    use_native_remove = remove_exact is None and run is None and IS_WINDOWS
     run = run or subprocess.run
     exists = exists or os.path.exists
+    if use_native_remove:
+        remove_exact = _remove_subst_exact
     held, pending, tried = [], None, set()
     failed = False
     try:
@@ -177,15 +197,27 @@ def subst_drives(targets, run=None, exists=None, letters=SUBST_LETTERS):
                 mine.append(pending)
             released = []
             for d, target in reversed(mine):
-                now = subst_table(run).get(d)          # read just before releasing: is it still ours?
-                if now is None or _norm(now) != _norm(target):
-                    if now is not None:
-                        foreign.append(f"{d}: (now {now})")
-                    continue
-                run(["subst", d + ":", "/D"], capture_output=True, text=True)
-                released.append((d, target))
+                if remove_exact is not None:
+                    if remove_exact(d, target):
+                        released.append((d, target))
+                    else:
+                        now = subst_table(run).get(d)
+                        if now is not None and _norm(now) != _norm(target):
+                            foreign.append(f"{d}: (now {now})")
+                        elif now is not None:
+                            leftovers.append(d)
+                else:
+                    now = subst_table(run).get(d)
+                    if now is None or _norm(now) != _norm(target):
+                        if now is not None:
+                            foreign.append(f"{d}: (now {now})")
+                        continue
+                    run(["subst", d + ":", "/D"], capture_output=True, text=True)
+                    released.append((d, target))
             table = subst_table(run)
-            leftovers = [d for d, target in released if _norm(table.get(d, "")) == _norm(target)]
+            for d, target in released:
+                if _norm(table.get(d, "")) == _norm(target) and d not in leftovers:
+                    leftovers.append(d)
         except Exception as e:  # noqa: BLE001  (reported below; the original error, if any, wins)
             leftovers = [f"? ({type(e).__name__}: {e})"]
         if foreign:
@@ -613,8 +645,9 @@ def cmd_play(a):
                 v = {"name": test["name"], "status": "invalid", "game_exit": rc,
                      "detail": "expected the record of this image and scenario; found: " + "; ".join(ident)}
             else:
+                until = expected_scenario(test, False)["until_frame"]
                 found = crc_compare(control, run, test["until"]) if test["kind"] == "record" \
-                    else reload_compare(control, run)
+                    else reload_compare(control, run, until=until)
         v = v or judge_test(test, found, rc, {"rc": rc})
         if v["status"] == "pass" and missing:          # every frame and a clean outcome, or it proves nothing
             v = dict(v, status="crash", detail="expected a complete run; found: " + "; ".join(missing))
