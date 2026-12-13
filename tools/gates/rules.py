@@ -10,8 +10,8 @@ from pathlib import PurePosixPath
 import posixpath
 import re
 
-from cpp import Source, decode, include_sites, matching
-from definitions import definitions, functions, type_sites
+from cpp import SPLICE, Source, decode, include_sites, matching
+from definitions import IDENT, definitions, functions, type_sites
 from git_objects import ObjectError
 import ratchets
 import void_abi
@@ -101,8 +101,8 @@ class Comparison:
         self.edits = {}
         self.uninspectable = False
 
-    def snapshot(self):
-        self.index.move(self.base)
+    def snapshot(self, names=None, *, deleted=None):
+        self.index.move(self.base, names, deleted=deleted)
         return self.index
 
 
@@ -400,6 +400,8 @@ def marker_owner(text):
 ASM = {'asm', '__asm', '_asm', '__asm__'}
 EMIT = {'_emit', '__emit', '__emit__'}
 DECO = {'__declspec', '__attribute', '__attribute__'}
+DECORATORS = DECO | {'__pragma', '_Pragma'}
+CONTROL_STARTS = ASM | EMIT | DECORATORS | {'['}
 PRAGMA = {'optimize', 'optimization_level', 'optimize_for', 'GCC', 'clang'}
 ALIAS = {'__alias', '__alias__', 'alias', 'weakref', '__weakref__', 'selectany', '__selectany__'}
 
@@ -501,12 +503,14 @@ REPEATABLE = {'assert.h', 'cassert'}
 def linkage_blocks(values):
     """Per token: true inside an `extern "C" { ... }` block."""
     stack, flags = [], []
+    active = 0
     for i, value in enumerate(values):
-        flags.append(any(stack))
+        flags.append(active > 0)
         if value == '{':
             stack.append(i > 1 and values[i-1].startswith('"') and values[i-2] == 'extern')
+            active += stack[-1]
         elif value == '}' and stack:
-            stack.pop()
+            active -= stack.pop()
     return flags
 
 
@@ -617,14 +621,20 @@ def workaround_spans(source, policy, path):
                 yield start, end, 'repeated include'
 
     names = policy.runtime_names | policy.platform_names
-    in_linkage = linkage_blocks(values)
+    # Linkage flags are read only for a runtime or SDK name, and only an
+    # `extern "C" {` block can set one.
+    has_names = not names.isdisjoint(values)
+    in_linkage = linkage_blocks(values) if has_names and 'extern' in values else None
+    import_triggers = IMPORT_MACROS | DECLSPEC
+    token_count = len(values)
     for i, value in enumerate(values):
         if i in directive_tokens:
             continue
-        found = import_at(values, i, len(values))
-        if found:
-            yield found
-            continue
+        if value in import_triggers or (value[0] == '_' and value.startswith(('__imp_', '_imp__'))):
+            found = import_at(values, i, token_count)
+            if found:
+                yield found
+                continue
         if value not in names or values[i+1:i+2] != ('(',):
             continue
         close = matching(values, i+1)
@@ -637,7 +647,7 @@ def workaround_spans(source, policy, path):
             before.isidentifier() and before not in NOT_DECLARATOR)
         # A runtime or SDK name is only taken as a hand declaration when the
         # statement also asks for C linkage, a calling convention or an import.
-        marked = in_linkage[i] or 'extern' in head or any(x in CALLING for x in head)
+        marked = (in_linkage and in_linkage[i]) or 'extern' in head or any(x in CALLING for x in head)
         if declarator and marked and '=' not in head and '(' not in head:
             # A local body cannot be the imported function of the same name.
             yield i, close + 1, ('local body with a runtime name' if after == ('{',)
@@ -706,6 +716,8 @@ def c_linkage_spans(source, policy, path, c_names=frozenset()):
     if path.startswith(policy.vendored) or path.lower().endswith('.c') or not policy.kind(path):
         return
     values = source.ordered
+    if '"C"' not in values or 'extern' not in values:
+        return
     directive_tokens, guarded = set(), set()
     for start, end in source.directives():
         directive_tokens.update(range(start, end))
@@ -758,6 +770,8 @@ def forbidden(source, policy, path, c_names=frozenset()):
                 yield occurrence(start, end, kind)
 
     for i, value in enumerate(values):
+        if value not in CONTROL_STARTS:
+            continue
         following = values[i+1:i+2]
         if value in ASM or value in EMIT and not (i and values[i-1] in ASM):
             end = i + 1
@@ -770,7 +784,7 @@ def forbidden(source, policy, path, c_names=frozenset()):
                 while end < len(values) and source.tokens[end].line == line and values[end] not in (';', '}'):
                     end += 1
             yield occurrence(i, end, 'inline assembly' if value in ASM else 'emitted bytes')
-        elif value in DECO | {'__pragma', '_Pragma'} and following == ('(',):
+        elif value in DECORATORS and following == ('(',):
             close = matching(values, i+1)
             if close is None:
                 continue
@@ -891,6 +905,8 @@ def g5(ctx):
             continue
         old = list(comment_lines(edit.old, ctx.policy))
         new = list(comment_lines(edit.new, ctx.policy))
+        if old == new:
+            continue
         matcher = SequenceMatcher(None, [s for _, s in old], [s for _, s in new])
         for tag, _, _, start, stop in matcher.get_opcodes():
             if tag == 'equal':
@@ -1007,32 +1023,33 @@ def first_semantic_change(edit, old, new):
 
 def g6(ctx):
     """Bound source-file scope and recognize narrow Draft migrations."""
-    old_headers, new_headers, names = promoted(ctx)
-    modified = []
-    for edit in ctx.edits.values():
-        if ctx.policy.kind(edit.path) != 'source':
-            continue
-        old = source_signature(edit.old, edit.path)
-        new = source_signature(edit.new, edit.path)
-        if old == new:
-            continue
-        now_includer = any(includes_path(edit.path, p, q, new_headers)
-                           for _, p, q in include_sites(edit.new))
-        if now_includer and (
-            source_signature(edit.old, edit.path, old_headers, names)
-            == source_signature(edit.new, edit.path, new_headers)
-        ):
-            continue
-        modified.append((edit, old, new))
     cap = ctx.policy.limits['source_files']
-    for edit, old, new in modified[cap:]:
-        yield Finding(edit.path, first_semantic_change(edit, old, new), 'G6',
-                      f'{len(modified)} source files contain real changes beyond Draft include/use updates. The limit is {cap}.',
-                      PROMOTION_FIX)
+    sources = [edit for edit in ctx.edits.values() if ctx.policy.kind(edit.path) == 'source']
     deleted = {edit.path for edit in ctx.edits.values()
                if edit.old_exists and not edit.new_exists and edit.path.startswith(DRAFT)}
+    # At most `cap` edited sources can never exceed the cap.
+    if len(sources) > cap:
+        old_headers, new_headers, names = promoted(ctx)
+        modified = []
+        for edit in sources:
+            old = source_signature(edit.old, edit.path)
+            new = source_signature(edit.new, edit.path)
+            if old == new:
+                continue
+            now_includer = any(includes_path(edit.path, p, q, new_headers)
+                               for _, p, q in include_sites(edit.new))
+            if now_includer and (
+                source_signature(edit.old, edit.path, old_headers, names)
+                == source_signature(edit.new, edit.path, new_headers)
+            ):
+                continue
+            modified.append((edit, old, new))
+        for edit, old, new in modified[cap:]:
+            yield Finding(edit.path, first_semantic_change(edit, old, new), 'G6',
+                          f'{len(modified)} source files contain real changes beyond Draft include/use updates. The limit is {cap}.',
+                          PROMOTION_FIX)
     if deleted:
-        index = ctx.snapshot()
+        index = ctx.snapshot(deleted=deleted)
         for path, line in index.remaining_includers(ctx.deltas, deleted):
             yield Finding(path, line, 'G6', 'A literal include still points to a deleted Draft header.', PROMOTION_FIX)
 
@@ -1064,12 +1081,60 @@ def address_components(spelling, pattern):
         if pattern.fullmatch(name):
             yield name
 
+class LedgerAddresses:
+    """Decode address components only for the names G8 actually asks about."""
+
+    def __init__(self, spellings, pattern):
+        self._spellings = spellings
+        self._pattern = pattern
+        self._accepted = None
+        self._queries = 0
+
+    def accepts(self, names):
+        """The subset of names that the full accepted table contains."""
+        wanted = frozenset(names)
+        if not wanted:
+            return frozenset()
+        if self._accepted is not None:
+            return wanted & self._accepted
+        self._queries += 1
+        if self._queries > 4 or len(wanted) > 256:
+            return wanted & self.resolve()
+        # Every component address_components yields is a substring of its
+        # spelling, so a spelling without any wanted name cannot supply one.
+        if len(wanted) == 1:
+            needle = next(iter(wanted))
+            hits = (spelling for spelling in self._spellings if needle in spelling)
+        else:
+            search = re.compile('|'.join(re.escape(name) for name in sorted(wanted))).search
+            hits = (spelling for spelling in self._spellings if search(spelling) is not None)
+        found = set()
+        for spelling in hits:
+            for name in address_components(spelling, self._pattern):
+                if name in wanted:
+                    found.add(name)
+            if len(found) == len(wanted):
+                break
+        return frozenset(found)
+
+    def resolve(self):
+        if self._accepted is None:
+            self._accepted = frozenset(name for spelling in self._spellings
+                                       for name in address_components(spelling, self._pattern))
+            self._spellings = None
+        return self._accepted
+
+
 @dataclass(frozen=True)
 class LedgerNames:
-    accepted: frozenset[str]
+    addresses: LedgerAddresses
     void_abi_rows: frozenset[tuple[int, str]]
     unique_header_void_names: frozenset[str]
     c_linkage: frozenset[str] = frozenset()
+
+    @property
+    def accepted(self):
+        return self.addresses.resolve()
 
 
 C_SYMBOL = re.compile(r'[_@]([A-Za-z_]\w*?)(?:@\d+)?')
@@ -1081,17 +1146,78 @@ def c_object(entry):
     return any(p.lower().endswith('.c') or '.lib/' in p.lower() or p.startswith('import/') for p in paths)
 
 
+_MAX_NEEDLES = 16
+_RAW_SPLICE = re.compile(rb"\\[ \t]*\r?\n")
+_CLEAN_ANGLE_INCLUDE = re.compile(
+    rb"^[ \t]*(?:#|%:|(?:\?\?=))[ \t]*include[ \t]*<([A-Za-z0-9_./+-]+)>[ \t]*(?://[^\r\n]*)?\r?$"
+)
+
+
+def _needle_matcher(needles):
+    """None means full coverage. An empty set needs no additional files."""
+    if needles is None:
+        return None
+    if len(needles) == 1:
+        needle = next(iter(needles))
+        return lambda path, text: needle in text
+    return lambda path, text: any(word in text for word in needles)
+
+
+def _include_matcher(deleted):
+    """Defer files only when their literal includes cannot resolve to a deleted header."""
+    leaves = {posixpath.basename(path) for path in deleted}
+    # Trigraphs and digraphs can produce characters absent from the raw filename.
+    if any(leaf in ('', '.', '..') or set(leaf).intersection('#\\^[]|{}~\r\n\x00/') for leaf in leaves):
+        return None
+    try:
+        literal = _needle_matcher(tuple(leaf.encode('utf-8') for leaf in sorted(leaves)))
+    except UnicodeEncodeError:
+        return None
+    prefixes = tuple(path + '/' for path in deleted)
+
+    def may_include(path, text):
+        if path.startswith(prefixes) or literal(path, text):
+            return True
+        if b'include' not in text or b'<' not in text:
+            return False
+        # include_sites joins angle-bracket tokens. Defer only clean paths
+        # whose basename had to occur literally after line splicing.
+        for line in text.split(b'\n'):
+            if b'include' in line and b'<' in line:
+                clean = _CLEAN_ANGLE_INCLUDE.fullmatch(line)
+                if clean is None or b'//' in clean.group(1):
+                    return True
+        return False
+
+    return may_include
+
+
 class Index:
-    """An object-backed index. Replay advances it by tree delta to reuse parsed blobs."""
+    """An object-backed index. Replay advances it by tree delta to reuse parsed blobs.
+
+    A lookup for specific names or deleted headers parses only the base files
+    that can contribute to it. Other files stay deferred until a later lookup
+    needs them; their facts are identical whenever they are parsed.
+    """
 
     def __init__(self, repo, policy):
         self.repo, self.policy = repo, policy
+        # Own the caches here. A process-wide cached bound method would keep
+        # earlier repositories and their deferred blobs alive.
+        self.facts = lru_cache(maxsize=11000)(self.facts)
+        self.base_ledger = lru_cache(maxsize=24)(self.base_ledger)
+        self.accepted_symbols = lru_cache(maxsize=8)(self.accepted_symbols)
+        self._pending_addresses = None
+        self._reset_tree()
+
+    def _reset_tree(self):
         self.revision = None
         self.files = {}
         self.defs = defaultdict(dict)
         self.addresses = Counter()
+        self._deferred = {}
+        self._searched = set()
 
-    @lru_cache(maxsize=11000)
     def facts(self, oid, is_c):
         _, raw = self.repo.blob(oid, self.policy.limits['bytes_per_file'])
         if raw is None:
@@ -1107,6 +1233,7 @@ class Index:
         )
 
     def change(self, path, entry):
+        self._deferred.pop(path, None)
         old = self.files.pop(path, None)
         if old:
             self.addresses.subtract(old.addresses)
@@ -1122,16 +1249,84 @@ class Index:
             for key, count in defs.items():
                 self.defs[key][path] = count
 
-    def move(self, revision):
-        if self.revision == revision:
-            return
-        if self.revision is None:
-            for path, entry in self.repo.tree(revision, 'src', 'include'):
-                self.change(path, entry)
-        else:
-            for delta in self.repo.diff(self.revision, revision):
-                self.change(delta.path, delta.new)
-        self.revision = revision
+    def _needles(self, names):
+        """A simple definition or address must spell its final identifier literally.
+
+        Namespace qualification keeps that token intact. Operators, templates
+        and broad queries use the full index. Bound the total number of passes
+        over deferred blobs over the lifetime of this index.
+        """
+        if names is None:
+            return None
+        needles = set()
+        for name in names:
+            leaf = name.rsplit('::', 1)[-1]
+            if len(leaf) > 256 or not IDENT.fullmatch(leaf):
+                return None
+            needles.add(leaf.encode('utf-8'))
+            if len(needles | self._searched) > _MAX_NEEDLES:
+                return None
+        return needles - self._searched
+
+    @staticmethod
+    def _search_text(raw):
+        # Only splicing can join identifier fragments. Apply the lexer's
+        # translation phases before ruling out a spelling, including ??/ and CRLF.
+        if raw is None:
+            return b''
+        if b'??/' not in raw and (b'\\' not in raw or _RAW_SPLICE.search(raw) is None):
+            return raw
+        try:
+            text = decode(raw)
+        except UnicodeDecodeError:
+            return b''  # Same as facts() for an uninspectable base blob.
+        # The hosted header probe can already have the generated cpp module
+        # loaded. Both lexers expose Source.logical and the same splice pattern.
+        logical = Source(text).logical if '??' in text else SPLICE.sub('', text)
+        return raw if logical == text else logical.encode('utf-8')
+
+    def _populate(self, revision, matcher):
+        entries = [(path, entry) for path, entry in self.repo.tree(revision, 'src', 'include')
+                   if entry.regular and self.policy.kind(path)]
+        oids = (entry.oid for _, entry in entries)
+        limit = self.policy.limits['bytes_per_file']
+        batch = getattr(self.repo, 'blobs', None)
+        blobs = batch(oids, limit) if callable(batch) else (self.repo.blob(oid, limit) for oid in oids)
+        budget = 128 << 20
+        for (path, entry), (_, raw) in zip(entries, blobs, strict=True):
+            if matcher is not None:
+                text = self._search_text(raw)
+                if len(text) <= budget and not matcher(path, text):
+                    budget -= len(text)
+                    self._deferred[path] = entry, text
+                    continue
+            self.change(path, entry)
+
+    def move(self, revision, names=None, *, deleted=None):
+        """Cover requested identifiers or deleted includes, or materialize the whole tree."""
+        try:
+            # If both dimensions are requested, materialize the union conservatively.
+            needles = self._needles(names) if not deleted else None
+            matcher = (_include_matcher(deleted) if deleted and names is None
+                       else _needle_matcher(needles))
+            if self.revision is None:
+                self._populate(revision, matcher)
+            else:
+                if self.revision != revision:
+                    # Always parse changes so previous negative lookups remain valid.
+                    for delta in self.repo.diff(self.revision, revision):
+                        self.change(delta.path, delta.new)
+                if needles is None or needles:
+                    for path, (entry, text) in tuple(self._deferred.items()):
+                        if matcher is None or matcher(path, text):
+                            self.change(path, entry)
+            self.revision = revision
+            if needles:
+                self._searched.update(needles)
+        except Exception:
+            # A failed delta must not leave partially updated facts eligible for reuse.
+            self._reset_tree()
+            raise
 
     def remaining_includers(self, deltas, deleted):
         changed = {d.path: d.new for d in deltas}
@@ -1148,37 +1343,47 @@ class Index:
                     # Do not report a lower-priority deleted spelling if a same-name
                     # local header exists. Literal nonlocal paths are still checked.
                     targets = list(include_targets(path, spelling, quoted))
-                    actual = next((t for t in targets if t in self.files or t in deleted), None)
+                    actual = next((t for t in targets
+                                   if t in self.files or t in self._deferred or t in deleted), None)
                     if actual in deleted:
                         yield path, line
 
-    @lru_cache(maxsize=24)
     def base_ledger(self, oid):
+        # Retain raw spellings for at most one ledger. Compact a previous
+        # table before loading another.
+        if self._pending_addresses is not None:
+            self._pending_addresses.resolve()
         _, raw = self.repo.read_blob(oid, 1 << 30)
-        accepted, native_abi, c_linkage = set(), set(), set()
+        spellings, native_abi, c_linkage = [], set(), set()
+        remember = spellings.append
+        c_symbol = C_SYMBOL.fullmatch
+        decorated = void_abi.DECORATED.fullmatch
         try:
             ledger = json.loads(raw)
             c_objects = {o.get("object_id") for o in ledger.get("objects", ()) if isinstance(o, dict) and c_object(o)}
             for row in ledger["rows"]:
                 in_c = row.get("object_id") in c_objects or row.get("role") == "import_thunk"
+                owned = row.get("role") == "owned"
                 for spelling in (row["name"], *row["accepted_names"]):
-                    accepted.update(address_components(spelling, self.policy.address))
-                    plain = C_SYMBOL.fullmatch(spelling) if in_c else None
+                    # address_components refuses the same spellings when G8 decodes them.
+                    if not isinstance(spelling, str):
+                        raise TypeError
+                    remember(spelling)
+                    plain = c_symbol(spelling) if in_c else None
                     if plain:
                         c_linkage.add(plain.group(1))
-                    if (row.get("role") == "owned" and ("PAX" in spelling or "PBX" in spelling)
-                            and void_abi.DECORATED.fullmatch(spelling)):
+                    if owned and ("PAX" in spelling or "PBX" in spelling) and decorated(spelling):
                         native_abi.add((int(row["rva"], 16), spelling))
         except (TypeError, ValueError, KeyError) as error:
             raise ObjectError("The trusted base ledger has an invalid name table.") from error
         addresses_per_name = Counter(spelling for _, spelling in native_abi)
         unique = frozenset(spelling for spelling, count in addresses_per_name.items() if count == 1)
-        return LedgerNames(frozenset(accepted), frozenset(native_abi), unique, frozenset(c_linkage))
+        self._pending_addresses = LedgerAddresses(spellings, self.policy.address)
+        return LedgerNames(self._pending_addresses, frozenset(native_abi), unique, frozenset(c_linkage))
 
     def accepted(self, oid):
         return self.base_ledger(oid).accepted
 
-    @lru_cache(maxsize=8)
     def accepted_symbols(self, oid):
         if oid is None:
             return frozenset()
@@ -1224,12 +1429,15 @@ def g7(ctx):
                 added[key].extend((edit.path, line) for line in positions[-(count-old_counts[key]):])
     if not added:
         return
-    index = ctx.snapshot()
+    # Internal definitions are scoped to their exact path, so only external
+    # definitions need a base-tree lookup.
+    external = {name for _, name, internal in added if not internal}
+    index = ctx.snapshot(external) if external else None
     for key, positions in sorted(added.items()):
         kind, name, internal = key
-        counts = index.defs.get(key, {}) | changes[key]
+        counts = changes[key] if internal else index.defs.get(key, {}) | changes[key]
         for path, line in positions:
-            others = sorted(p for p, count in counts.items() if count and p != path and not internal)
+            others = () if internal else sorted(p for p, count in counts.items() if count and p != path)
             if others or counts[path] > 1:
                 other = others[0] if others else path
                 remedy = 'Keep one definition and include its shared declaration.'
@@ -1250,11 +1458,11 @@ def g8(ctx):
                     candidates[token.value].append((edit.path, token.line))
     if not candidates:
         return
-    index = ctx.snapshot()
+    index = ctx.snapshot(candidates)
     new = {name: places for name, places in candidates.items() if not index.addresses[name]}
     if not new:
         return
-    accepted = index.accepted(ctx.repo.ledger_oid(ctx.base))
+    accepted = index.base_ledger(ctx.repo.ledger_oid(ctx.base)).addresses.accepts(new)
     if not new.keys() <= accepted:
         oid = ctx.repo.ledger_oid(ctx.base, 'config/symbols.json', optional=True)
         accepted |= index.accepted_symbols(oid)

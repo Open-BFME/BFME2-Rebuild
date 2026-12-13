@@ -14,6 +14,11 @@ on:
         required: false
         type: boolean
         default: false
+      incremental_only:
+        description: "Require an exact ancestor and the routine cap. Never start a seed."
+        required: false
+        type: boolean
+        default: false
       recover_bootstrap:
         description: "Rejoin the retained first protected bootstrap without compiling"
         required: false
@@ -38,6 +43,7 @@ concurrency:
 
 env:
   BFME_STATE_SEED: '${{ github.event_name == ''workflow_dispatch'' && (inputs.seed == true || github.event.inputs.seed == ''true'') }}'
+  BFME_STATE_INCREMENTAL_ONLY: '${{ github.event_name == ''workflow_dispatch'' && (inputs.incremental_only == true || github.event.inputs.incremental_only == ''true'') }}'
   # Which sealed compiler runner measures main; it selects the image pin in ci/managed-check/common.py.
   BFME_PR_RUNNER: '${{ vars.BFME_PR_RUNNER || '''' }}'
 
@@ -102,7 +108,7 @@ jobs:
             "$RUNNER_TEMP/state-plan/carry.json" "$RUNNER_TEMP/previous-state.json"
           printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Start one seed run when this refresh is over the routine cap
-        if: steps.plan.outputs.over_budget == 'yes' && env.BFME_STATE_SEED != 'true'
+        if: steps.plan.outputs.over_budget == 'yes' && env.BFME_STATE_SEED != 'true' && env.BFME_STATE_INCREMENTAL_ONLY != 'true'
         env:
           GH_TOKEN: '${{ github.token }}'
         run: |
@@ -302,6 +308,7 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       (inputs.recover_bootstrap == true || github.event.inputs.recover_bootstrap == 'true') &&
       inputs.seed != true && github.event.inputs.seed != 'true' &&
+      inputs.incremental_only != true && github.event.inputs.incremental_only != 'true' &&
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.repository_id == '1464323350' &&
       github.ref == 'refs/heads/main' && vars.BFME_STATE_WORKFLOW_ENABLED == 'yes'
     runs-on: '${{ vars.BFME_STATE_RECOVERY_RUNNER || ''ubuntu-24.04'' }}'

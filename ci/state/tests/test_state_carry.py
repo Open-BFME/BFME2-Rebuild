@@ -68,7 +68,10 @@ class AutoSeedMigrationTest(unittest.TestCase):
         pair5 = state_delta.SEED_CONCURRENCY_MIGRATION
         self.assertIn(pair5, state_delta.STATE_FLOW_MIGRATIONS)
         text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_bytes()
-        self.assertEqual(hashlib.sha256(text).hexdigest(), pair5[1])
+        pair6 = state_delta.INCREMENTAL_ONLY_MIGRATION
+        self.assertIn(pair6, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair5[1], pair6[0])
+        self.assertEqual(hashlib.sha256(text).hexdigest(), pair6[1])
 
     def test_state_workflow_isolates_seed_and_coalesces_push_only(self):
         text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_text(encoding="utf-8")
@@ -335,6 +338,15 @@ class MultiStepComposeAndSeedOriginTest(unittest.TestCase):
         with mock.patch.object(state_origin, "select_run", return_value=None), \
              mock.patch.object(state_origin, "predecessors", return_value=[old_sha]), \
              mock.patch.object(state_origin, "source_changes", return_value={"src/a.cpp"}), \
+             mock.patch.object(state_origin, "cancel_run") as cancel_mock:
+            self.assertFalse(state_origin.eligible(FakeApi(), new_sha, False, "admit", root=Path(".")))
+            cancel_mock.assert_not_called()
+
+        # A bounded refresh may never cancel a seed, even an obsolete one.
+        with mock.patch.dict(state_origin.os.environ, {"BFME_STATE_INCREMENTAL_ONLY": "true"}), \
+             mock.patch.object(state_origin, "select_run", return_value=None), \
+             mock.patch.object(state_origin, "predecessors", return_value=[old_sha]), \
+             mock.patch.object(state_origin, "source_changes", return_value=None), \
              mock.patch.object(state_origin, "cancel_run") as cancel_mock:
             self.assertFalse(state_origin.eligible(FakeApi(), new_sha, False, "admit", root=Path(".")))
             cancel_mock.assert_not_called()

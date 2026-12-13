@@ -111,10 +111,10 @@ def check_identities(repo, policy, base, head):
     wanted = {}
     loaded = {}
 
-    def load(oid, path, needles=()):
+    def load(oid, path, needles=(), blob=None):
         cache_key = (oid, path.endswith(".c"))
         if cache_key not in loaded:
-            _, raw = repo.blob(oid, policy.limits["bytes_per_file"])
+            _, raw = blob if blob is not None else repo.blob(oid, policy.limits["bytes_per_file"])
             if raw is None:
                 raise ObjectError(f"Cannot inspect qualified definitions in {path}.")
             if needles and not any(needle in raw for needle in needles) and not POSSIBLE_SPLICE.search(raw):
@@ -143,11 +143,15 @@ def check_identities(repo, policy, base, head):
     needles = tuple(sorted({leaf(identity[1]).encode("utf-8")
                             for identity in external}))
     interesting_paths = {path for positions in wanted.values() for path, _ in positions}
-    for path, entry in sorted(repo.tree(head, "include", "src")):
-        if not entry.regular or policy.kind(path) is None or (not external and path not in interesting_paths):
-            continue
+    entries = [(path, entry) for path, entry in sorted(repo.tree(head, "include", "src"))
+               if entry.regular and policy.kind(path) is not None and (external or path in interesting_paths)]
+    # Pipeline the same reads; each file is still judged in path order.
+    batch = getattr(repo, "blobs", None)
+    blobs = (batch((e.oid for _, e in entries), policy.limits["bytes_per_file"])
+             if callable(batch) else (None for _ in entries))
+    for (path, entry), blob in zip(entries, blobs, strict=True):
         choices = () if path in interesting_paths else needles
-        for definition in load(entry.oid, path, choices):
+        for definition in load(entry.oid, path, choices, blob):
             identity = key(definition)
             if identity in wanted:
                 names[identity].append((path, definition.line))

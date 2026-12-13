@@ -9,8 +9,7 @@ import tempfile
 
 from common import HEX40, PIN, REPO, REPO_ID, digest, policy, read, write
 from gitrepo import Git, GitFailure, Refusal, safe_path
-from intake import MAX_AFFECTED, affected, blob, tu
-from pool_compare import projection
+from intake import MAX_AFFECTED, affected_revisions, blob, expected_path, missing_inputs, missing_paths, tu
 from pool_protocol import compiler_source_problem, encode
 
 QUEUE_REF = re.compile(r"^refs/heads/gh-readonly-queue/main/[A-Za-z0-9._-]+$")
@@ -129,6 +128,8 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
 
         changes_payload = []
         total_bytes = 0
+        missing = missing_paths(git, ((base_sha, expected_path(c.path)) for c in changes
+                                      if _allowed_path(c.path) and tu(c.path)))
         for change in changes:
             path, mode, oid = change.path, change.mode, change.oid
             if not _allowed_path(path):
@@ -136,9 +137,9 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
             if mode not in {"000000", "100644"}:
                 return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Unsupported file mode for {path}: {mode}")
             if tu(path):
-                expected_path = "expected/" + path[4:] + ".json"
-                if git.run("cat-file", "-e", f"{base_sha}:{expected_path}", check=False).returncode != 0:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Missing expected ledger {expected_path}")
+                expected = expected_path(path)
+                if (base_sha, expected) in missing:
+                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Missing expected ledger {expected}")
                 if mode == "000000":
                     return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Affected TU missing on head: {path}")
             data = None
@@ -177,13 +178,8 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                            "Reconstructed source tree does not match merge group tree")
 
         changed_paths = sorted(row["path"] for row in changes_payload)
-        old_files, _ = projection(git, base_sha)
-        new_files, _ = projection(git, head_sha)
-        include_cache = {}
-        affected_tus = sorted(
-            affected(old_files, changed_paths, include_cache=include_cache)
-            | affected(new_files, changed_paths, include_cache=include_cache)
-        )
+        present = set()
+        affected_tus = sorted(affected_revisions(git, base_sha, head_sha, changed_paths, present=present))
 
         if not affected_tus:
             manifest = {
@@ -206,14 +202,15 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 total_tus=len(affected_tus),
             )
 
+        missing = missing_inputs(git, base_sha, head_sha, affected_tus, present=present)
         for path in affected_tus:
-            expected_path = "expected/" + path[4:] + ".json"
+            expected = expected_path(path)
             for rev, name, label in (
-                (base_sha, expected_path, f"Missing expected ledger {expected_path}"),
+                (base_sha, expected, f"Missing expected ledger {expected}"),
                 (base_sha, path, f"Affected TU missing on base: {path}"),
                 (head_sha, path, f"Affected TU missing on head: {path}"),
             ):
-                if git.run("cat-file", "-e", f"{rev}:{name}", check=False).returncode != 0:
+                if (rev, name) in missing:
                     return _refuse(out_dir, env, base_sha, head_sha, head_tree, label, total_tus=len(affected_tus))
 
         from provider_state import for_plan

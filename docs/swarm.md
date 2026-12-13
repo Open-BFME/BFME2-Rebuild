@@ -3,6 +3,8 @@
 This guide is for running **1 to N autonomous coding agents** safely and productively against `Open-BFME/BFME2-Rebuild`.
 Every eligible Ready PR is verified in a sealed, network-isolated Visual C++ 7.1 (`cl.exe 13.10.3077`) compiler sandbox (Boat) and eligible green PRs auto-merge into `main`.
 
+Use the [local workflow](local-workflow.md) to find a function, check an edit and verify the committed revision.
+
 ## 1. Before launching a swarm
 
 1. **Assign disjoint slices up front** so agents never collide on the same TU or RVA:

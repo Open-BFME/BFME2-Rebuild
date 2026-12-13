@@ -221,6 +221,21 @@ class MergeQueuePlanTests(unittest.TestCase):
                     seen.extend(plan["request_paths"])
                 self.assertEqual(sorted(seen), [f"src/U{i:03d}.cpp" for i in range(n_tus)])
 
+    def test_missing_ledgers_on_unchanged_includers_refuse_in_path_order(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work, remote, base = make_repo(root, {
+                "include/X.h": "int x;\n",
+                "src/B.cpp": '#include "X.h"\n',
+                "src/A.cpp": '#include "X.h"\n',
+            })
+            head = commit_queue(work, remote, {"include/X.h": "int y;\n"})
+            env = mq_env(root, base, head)
+            manifest = mq_plan.plan_merge_group(root / "plans", env=env, repo_dir=remote, remote=str(remote))
+            self.assertEqual(manifest["status"], "refused")
+            self.assertIn("Missing expected ledger expected/A.cpp.json", manifest["reason"])
+            self.assertEqual(read_outputs(env["GITHUB_OUTPUT"])["has_shards"], "no")
+
     def test_refuses_too_many_affected_tus(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

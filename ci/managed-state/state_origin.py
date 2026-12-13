@@ -115,6 +115,9 @@ def eligible(api, sha, seed, phase, *, root=None):
             return False
         ancestors = predecessors(root, sha)
         seeds = active_seeds(api, {sha, *ancestors})
+        if seeds and os.environ.get("BFME_STATE_INCREMENTAL_ONLY") == "true":
+            print("A protected seed is in progress. Deferring the incremental refresh.")
+            return False
         obsolete = []
         for srun in seeds:
             seed_sha = srun.get("head_sha", "")
@@ -191,6 +194,8 @@ def run(phase):
     if event == "repository_dispatch" and env.get("GITHUB_ACTOR_ID") != "41898282":
         raise Held("Expected an automatic landing dispatch. Found a different dispatch identity.")
     seed = event == "workflow_dispatch" and env.get("BFME_STATE_SEED") == "true"
+    if env.get("BFME_STATE_INCREMENTAL_ONLY") == "true" and (event != "workflow_dispatch" or seed):
+        raise Held("An incremental refresh must be a manual dispatch with seed disabled.")
     result = eligible(api, sha, seed, phase, root=Path.cwd())
     if phase == "admit":
         with Path(env["GITHUB_OUTPUT"]).open("a") as stream:

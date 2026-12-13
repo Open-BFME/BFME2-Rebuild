@@ -13,6 +13,9 @@ Steps, mirroring the hosted BFME II / Boat check:
   3. tools/judge/bin/judge.py on the base and the head for those units (backend host, wsl or docker),
      compared with ci/managed-check/compare.py's own structural blockers (read from both sides'
      COFF objects, kept in a temporary directory) and regression reduction.
+     Small host checks run both judges at once when neither side can reuse the other's
+     result cache entries and both cold batches fit in JUDGE_WORKERS.
+     Set BFME_PRECHECK_SERIAL=1 to keep one judge in memory at a time.
      --compile-only instead compiles each unit with cl.exe (native on Windows, wine on Linux) and
      reports only compile errors; it cannot prove a MATCH.
 
@@ -20,14 +23,19 @@ Exit status: 0 no regression, 1 gate failure, refusal or regression, 2 setup pro
 A local run supplies no GitHub status and no landing approval; the hosted check stays authoritative.
 """
 import argparse
+import concurrent.futures
+import errno
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,6 +50,8 @@ CI_PATHS = [REPO_ROOT / "ci" / "managed-check", REPO_ROOT / "ci" / "managed-nt2"
 NARROW_UNITS = 8
 LEDGER_FILES = ("map.json", "header_manifest.json", "symbols.json")
 HOST_ENV = ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "DISPLAY", "XDG_RUNTIME_DIR", "JUDGE_WORKERS", "JUDGE_CACHE")
+WINE_BOOT_TIMEOUT = 600  # a generous bound: a cold boot on a fresh runner must not fail
+PREFIX_LOCK_TIMEOUT = 900  # longer than one boot by another precheck
 
 
 class SetupError(RuntimeError):
@@ -59,6 +69,34 @@ def ci_modules():
     import pool_compare  # noqa: E402
     import pool_protocol  # noqa: E402
     return intake, compare, gitrepo, pool_compare, pool_protocol
+
+
+@contextmanager
+def _prefix_lock(path, timeout=None):
+    """Hold an OS lock on PATH for at most TIMEOUT seconds of waiting. Closing the handle releases it.
+
+    The file stays in place so that every waiter locks the same file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + (PREFIX_LOCK_TIMEOUT if timeout is None else timeout)
+    with path.open("a+b") as handle:
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError as error:
+                if error.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                    raise
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise SetupError(f"timed out waiting for the Wine prefix lock {path}") from error
+                time.sleep(min(0.1, remaining))
+        yield
 
 
 def git(repo, *args, check=True):
@@ -263,22 +301,89 @@ class JudgeRunner:
         env = {key: os.environ[key] for key in HOST_ENV if key in os.environ}
         env.update(backends.judge_environment(self.config, repo_git_dir=self.git_dir, retail=self.retail,
                                               state=state))
-        prefix = Path(env["BFME_JUDGE_WINEPREFIX"])
-        if not (prefix / "dosdevices" / "z:").exists():
-            prefix.mkdir(parents=True, exist_ok=True)
-            self.run(["wineboot", "-i"], env={**env, "WINEPREFIX": str(prefix), "WINEDEBUG": "-all"},
-                     capture_output=True)
-            self.run(["wineserver", "-w"], env={**env, "WINEPREFIX": str(prefix)}, capture_output=True)
+        self._initialize_wine(env)
         return env
+
+    def _initialize_wine(self, env):
+        """Boot the Wine prefix of ENV once, under a lock shared by every precheck on this host."""
+        prefix = Path(env["BFME_JUDGE_WINEPREFIX"])
+        if not prefix.name:
+            raise SetupError(f"invalid Wine prefix path {prefix}")
+        # Keep the Wine drive name inside a relative path: on Windows, joining "z:"
+        # on its own discards the prefix. Wine can create z: before the boot ends,
+        # so a pending marker survives errors and interruptions until a boot succeeds.
+        pending = prefix / ".bfme-boot-pending"
+
+        def ready():
+            return (prefix / "dosdevices/z:").exists() and not pending.exists()
+
+        if ready():
+            return
+        try:
+            with _prefix_lock(prefix.parent / f".{prefix.name}.lock"):
+                if ready():
+                    return
+                prefix.mkdir(parents=True, exist_ok=True)
+                pending.mkdir(exist_ok=True)
+                # Wine services can outlive wineboot, so never give them a pipe to hold open.
+                options = dict(env={**env, "WINEPREFIX": str(prefix), "WINEDEBUG": "-all"},
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                deadline = time.monotonic() + WINE_BOOT_TIMEOUT
+                for command in (["wineboot", "-i"], ["wineserver", "-w"]):
+                    remaining = deadline - time.monotonic()
+                    failure = f"{command[0]} timed out after {WINE_BOOT_TIMEOUT}s initializing the Wine prefix {prefix}"
+                    if remaining <= 0:
+                        raise SetupError(failure)
+                    try:
+                        done = self.run(command, timeout=remaining, **options)
+                    except subprocess.TimeoutExpired as error:
+                        raise SetupError(failure) from error
+                    except OSError as error:
+                        raise SetupError(f"cannot start {command[0]} to initialize the Wine prefix {prefix}: "
+                                         f"{error}") from error
+                    if done.returncode:
+                        raise SetupError(f"{command[0]} failed to initialize the Wine prefix {prefix}")
+                pending.rmdir()
+        except OSError as error:
+            raise SetupError(f"cannot initialize the Wine prefix {prefix}: {error}") from error
 
     def __call__(self, revision, tus, objects=None):
         """Judge TUS; OBJECTS, when given, is an existing directory that receives their COFF objects."""
         argv, env = self.command(revision, tus, objects)
+        return self.invoke(revision, argv, env)
+
+    def invoke(self, revision, argv, env):
         done = self.run(argv, env=env, capture_output=True, text=True, cwd=str(self.repo))
         if done.returncode:
             tail = "\n".join((done.stderr or done.stdout or "").strip().splitlines()[-15:])
             raise SetupError(f"judge.py exited {done.returncode} on {revision[:12]}:\n{tail}")
         return parse_judge_output(done.stdout)
+
+    def can_overlap(self, plan):
+        units = len(plan.affected)
+        # Preserve custom commands and diagnostic flags on specialized runners.
+        if type(self) is not JudgeRunner:
+            return False
+        if self.backend != "host" or units > NARROW_UNITS or os.environ.get("BFME_PRECHECK_SERIAL") == "1":
+            return False
+        # An unchanged includer can have the same request key on both sides.
+        # Neither side may evict or reuse the other's entry before its objects are exported.
+        if os.environ.get("JUDGE_CACHE") != "0" and not set(plan.affected).issubset(plan.changed):
+            return False
+        # Each judge starts at most one worker per unit. Both cold batches must fit in the budget.
+        try:
+            return 2 * units <= int(os.environ.get("JUDGE_WORKERS", "12"))
+        except ValueError:
+            return False  # The serial judge diagnoses an invalid worker count.
+
+    def host_pair(self, sides, tus):
+        """Judge both (revision, objects) SIDES at once. The results keep the order of SIDES."""
+        env = self._host_env()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(self.invoke, revision,
+                                backends.host_judge_command(revision, tus, repo_root=self.repo, objects=objects),
+                                env.copy()) for revision, objects in sides]
+            return [job.result() for job in jobs]
 
 
 def results_table(document):
@@ -341,11 +446,25 @@ def judge_sides(judge, base, head, plan):
     """Judge both revisions and compare them; their objects live only as long as the comparison."""
     with tempfile.TemporaryDirectory(prefix="bfme2-precheck-") as scratch:
         work = Path(scratch).resolve()  # WSL cannot follow a Windows 8.3 short name
-        documents = []
-        for side, revision in (("base", base), ("head", head)):
-            objects = work / side / "obj"
+        sides = [(base, work / "base" / "obj"), (head, work / "head" / "obj")]
+        for _, objects in sides:
             objects.mkdir(parents=True)
-            documents.append(judge(revision, plan.affected, objects))
+        if isinstance(judge, JudgeRunner) and judge.can_overlap(plan):
+            documents = judge.host_pair(sides, plan.affected)
+        else:
+            documents = [judge(revision, plan.affected, objects) for revision, objects in sides]
+        bound = isinstance(judge, JudgeRunner)
+        if len(documents) != len(sides):
+            raise SetupError("expected one judgment for each revision")
+        for (revision, _), document in zip(sides, documents):
+            if bound and document.get("summary", {}).get("sha") != revision:
+                raise SetupError(f"judge results do not identify revision {revision[:12]}")
+            if sorted(item["tu"] for item in document["results"]) != sorted(plan.affected):
+                raise SetupError(f"judge results do not cover the requested units on {revision[:12]}")
+        if bound:
+            old, new = (document["summary"].get("verdict_sha256") for document in documents)
+            if not isinstance(old, str) or not re.fullmatch(r"[0-9a-f]{64}", old) or new != old:
+                raise SetupError("missing or inconsistent judge verdict identity between revisions")
         return judge_verdict(*documents, plan.changed, work=work)
 
 
