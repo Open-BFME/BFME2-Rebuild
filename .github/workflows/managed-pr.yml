@@ -368,6 +368,7 @@ jobs:
           path: '${{ runner.temp }}/bfme-base-cache'
           key: bfme-base-obj-v1-n-${{ github.sha }}
           restore-keys: |
+            bfme-base-obj-v1-n-${{ github.sha }}-
             bfme-base-obj-v1-n-
             bfme-base-obj-v1-
       - name: Compile admitted source and compare exact pairs
@@ -542,6 +543,8 @@ jobs:
     outputs:
       shards: '${{ steps.plan.outputs.shards }}'
       matrix_sha: '${{ steps.plan.outputs.matrix_sha }}'
+      base_cache_keys: '${{ steps.plan.outputs.base_cache_keys }}'
+      primary_parts: '${{ steps.plan.outputs.primary_parts }}'
       groups: '${{ steps.plan.outputs.groups }}'
       started: '${{ steps.clock.outputs.started }}'
       primary_cutoff: '${{ steps.clock.outputs.primary_cutoff }}'
@@ -678,6 +681,10 @@ jobs:
       max-parallel: 32
       matrix:
         index: '${{ fromJSON(needs.wide-plan.outputs.shards) }}'
+    env:
+      # A runner index can serve unrelated TU sets. Prefer an archive for the
+      # same protected base commands before falling back to its other runs.
+      BASE_CACHE_SET: ${{ fromJSON(needs.wide-plan.outputs.base_cache_keys || '[]')[matrix.index] || 'fallback' }}
     runs-on: ${{ ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) && (vars.BFME_PR_RUNS_ON || vars.BFME_PR_RUNNER || 'boat-small/from=bfme2-compiler-v1') || 'ubuntu-24.04' }}
     permissions:
       contents: read
@@ -764,11 +771,15 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: '${{ runner.temp }}/bfme-base-cache'
-          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ github.sha }}
+          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-${{ github.sha }}
           restore-keys: |
+            bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-${{ github.sha }}-
+            bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-
+            bfme-base-obj-v1-s${{ matrix.index }}-${{ github.sha }}-
             bfme-base-obj-v1-s${{ matrix.index }}-
             bfme-base-obj-v1-
       - name: Compile paired primary group 0
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 0)
         shell: bash
         id: group0
         env:
@@ -777,15 +788,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '0'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 0" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -823,6 +830,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Compile paired primary group 1
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 1)
         shell: bash
         id: group1
         env:
@@ -831,15 +839,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '1'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 1" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -877,6 +881,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Compile paired primary group 2
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 2)
         shell: bash
         id: group2
         env:
@@ -885,15 +890,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '2'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 2" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -931,6 +932,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Compile paired primary group 3
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 3)
         shell: bash
         id: group3
         env:
@@ -939,15 +941,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '3'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 3" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -999,13 +997,13 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: '${{ runner.temp }}/bfme-base-cache'
-          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Account for every planned primary checkpoint
         if: always() && !cancelled()
         shell: bash
         env:
           SHARD: '${{ matrix.index }}'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
+          PLANNED_GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           CHECKPOINT_0: '${{ steps.checkpoint0.outputs.artifact-id }}'
           UPLOAD_0: '${{ steps.checkpoint0.outcome }}'
           DEFERRED_0: '${{ steps.group0.outputs.deferred }}'
@@ -1026,7 +1024,7 @@ jobs:
           import re
 
           shard = int(os.environ["SHARD"])
-          planned = sorted(row["part"] for row in json.loads(os.environ["GROUPS"]) if row["shard"] == shard)
+          planned = sorted(row["part"] for row in json.loads(os.environ["PLANNED_GROUPS"]) if row["shard"] == shard)
           if not planned or len(planned) != len(set(planned)) or any(part not in range(4) for part in planned):
               raise SystemExit(f"Primary shard {shard}: invalid or missing protected group schedule")
           missing = []
@@ -1252,12 +1250,14 @@ jobs:
             python3 -B ci/managed-check/recovery_broker.py lease "$RUNNER_TEMP/bfme-admission-status" \
               "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-recovery-lease" "$STARTED" "$CUTOFF"
       - name: Restore trusted base object cache
+        if: steps.lease.outputs.reserve_needed == 'true'
         continue-on-error: true
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: '${{ runner.temp }}/bfme-base-cache'
           key: bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}
           restore-keys: |
+            bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}-
             bfme-base-obj-v1-r${{ matrix.slot }}-
             bfme-base-obj-v1-
       - name: Supervise the isolated leased reserve compile

@@ -70,7 +70,7 @@ def choose_runner_count(tu_count, *, max_runners=RUNNERS, target_per_shard=10):
     if not 1 <= target_per_shard <= 32:
         raise ValueError("Select between 1 and 32 translation units per wide shard.")
     # Each shard supports at most 4 recovery groups of 8 TUs (32 TUs).
-    min_for_groups = (tu_count + 31) // 32
+    min_for_groups = (tu_count + MAX_SHARD_TUS - 1) // MAX_SHARD_TUS
     if max_runners < min_for_groups:
         raise ValueError(f"Select at least {min_for_groups} wide runners for {tu_count} translation units.")
     desired = max(min_for_groups, (tu_count + target_per_shard - 1) // target_per_shard)
@@ -103,6 +103,31 @@ def balanced_chunks(total, max_size=BATCH):
     return slices
 
 
+def wide_matrix(plan, commands, weights, runners):
+    # Each recovery group starts an interpreter and uploads a checkpoint.
+    # If byte balancing gives one runner an extra round, try a tighter
+    # limit and keep it only when the total checkpoint count stays flat or falls.
+    def checkpoints(document):
+        rows = BATCH * len(SIDES)
+        return [(len(shard["compile"]) + rows - 1) // rows for shard in document["partition"]["shards"]]
+
+    original = make(plan, commands, limit=runners, weights=weights, max_tus_per_shard=MAX_SHARD_TUS)
+    per_round = runners * BATCH
+    rounds = (len(plan["request_paths"]) + per_round - 1) // per_round
+    counts = checkpoints(original)
+    if max(counts) <= rounds:
+        return original
+    bounded = make(plan, commands, limit=runners, weights=weights, max_tus_per_shard=rounds * BATCH)
+    return bounded if sum(checkpoints(bounded)) <= sum(counts) else original
+
+
+def base_cache_keys(document):
+    """Archive lookup hints only. Each restored base object still needs verify_hit."""
+    return [identity(sorted(base_cache.entry_key(row, document["pins"])
+                            for row in shard["compile"] if row["side"] == SIDES["base"]))
+            for shard in document["partition"]["shards"]]
+
+
 def plan_matrix(source, out):
     plan, _ = admission(source)
     with comparison_inputs(plan) as (_, git, tip, judge, tools):
@@ -112,16 +137,25 @@ def plan_matrix(source, out):
     max_runners = int(os.environ.get("MANAGED_WIDE_SHARDS", RUNNERS))
     target_per_shard = int(os.environ.get("MANAGED_WIDE_TUS_PER_SHARD", "10"))
     runners = choose_runner_count(len(plan["request_paths"]), max_runners=max_runners, target_per_shard=target_per_shard)
-    document = make(plan, commands, limit=runners, weights=weights, max_tus_per_shard=MAX_SHARD_TUS)
+    document = wide_matrix(plan, commands, weights, runners)
     out.mkdir(mode=0o700)
     write(out / "matrix.json", document)
     indexes = list(range(len(document["partition"]["shards"])))
+    from wide_recovery import groups
+    planned = groups(document)
+    primary_parts = [[] for _ in indexes]
+    for shard, part in planned:
+        primary_parts[shard].append(part)
+    print(f"Wide plan: {len(weights)} pairs on {len(indexes)} runners, {len(planned)} checkpoints, "
+          f"at most {max(map(len, primary_parts))} per runner.", flush=True)
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
         stream.write("shards=[" + ",".join(map(str, indexes)) + "]\n")
         stream.write("matrix_sha=" + identity(document) + "\n")
-        from wide_recovery import groups
+        stream.write("base_cache_keys=" + encoded(base_cache_keys(document)).decode())
+        stream.write("primary_parts=" + encoded(primary_parts).decode())
         stream.write("groups=" + encoded([{"shard": shard, "part": part}
-                                           for shard, part in groups(document)]).decode())
+                                           for shard, part in planned]).decode())
+
 
 def load_matrix(path, expected, plan):
     doc = read(Path(path) / "matrix.json", 3 * 1024**2)

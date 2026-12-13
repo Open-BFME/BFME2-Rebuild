@@ -1416,6 +1416,17 @@ GRAPH_CHANGES += (PAIRED_INPUTS_GRAPH,
                   {path: (new, old) for path, (old, new) in PAIRED_INPUTS_GRAPH.items()})
 GRAPH_PATHS |= set(PAIRED_INPUTS_GRAPH)
 
+# Rebalance admitted pairs and checkpoint groups within existing runner limits.
+# The compiler inputs, object verification and comparison engine are unchanged.
+BALANCED_CHECKPOINTS_GRAPH = {
+    'ci/managed-check/bundle.sha256': ('8d7492ca8f2c5381ed98bc67f6798e97ccc89ca5f8a4d365b1e6843e26f89ce6', 'cceca6c21912d520831cd861f4db85beadaccc9580617c23171a411dcabe7392'),
+    'ci/managed-check/merge_queue_plan.py': ('74d77b14b0a872b6070082421ebb4c9225c2f44235069346d6317ca27501feaa', '97a30cded4d97b16c26feafd9a93b47fcaebc7192bafacd67362736a27225386'),
+    'ci/managed-check/wide.py': ('c34ad8f7d468e96f4f0d59a99069b8e6a184915c775d3134c96108d3c7ec592c', 'ebb586f4fd3bd956b6ee1333fd805b8b2610febe62f771523c67379bac80136e'),
+}
+GRAPH_CHANGES += (BALANCED_CHECKPOINTS_GRAPH,
+                  {path: (new, old) for path, (old, new) in BALANCED_CHECKPOINTS_GRAPH.items()})
+GRAPH_PATHS |= set(BALANCED_CHECKPOINTS_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2
