@@ -1343,7 +1343,7 @@ GRAPH_CHANGES += (GATES_C_LINKAGE_GRAPH,) + tuple(
 GRAPH_PATHS |= set(GATES_C_LINKAGE_GRAPH)
 
 # precheck.py was already executable. Only its pinned blob pair may retain that mode.
-GRAPH_EXECUTABLES = frozenset({"tools/local_check/precheck.py"})
+GRAPH_EXECUTABLES = frozenset({"tools/local_check/precheck.py", "tools/local_check/verify_toolchain.py"})
 # Only this exact local tooling and orchestration change preserves protected results.
 # A missing old blob means the tool did not exist. The comparison engine, checker,
 # compiler profile, expected records, headers and game inputs are unchanged.
@@ -1391,6 +1391,18 @@ VERIFIED_THROUGHPUT_GRAPH = {
 }
 GRAPH_CHANGES += (VERIFIED_THROUGHPUT_GRAPH,)
 GRAPH_PATHS |= set(VERIFIED_THROUGHPUT_GRAPH)
+
+# Local dependency planning and verification of the local toolchain only.
+# These scripts do not feed the protected compiler or comparison engine.
+LOCAL_PRECHECK_GRAPH = {
+    'tools/local_check/precheck.py': ('2e8cadce2189b0b03c746ff3c462025e79ce46490ebb7f0af37f863862b905b2', '876c83c7685c2627724f285ad8fea6be4db0466d13c5d240aee3bf069461698d'),
+    'tools/local_check/test_precheck_planning.py': (None, '88c8f54abf59366d5565693350ada2cc1608f9d3ab954410119d9982e3f3adb1'),
+    'tools/local_check/test_verify_speed.py': (None, '6d5c754b11574cdab82e2fda36844729948a7ba448544bb3fa560d2e2d4a7e82'),
+    'tools/local_check/verify_toolchain.py': ('1d5df8a0bc187530c6ddde8777fda217add25e06ea11879aad804b49f90c2d38', 'f411dc11ea798d3bb6ad85c0d0ad1523c3f7969aacc12fe8c8049b4b96498b16'),
+}
+GRAPH_CHANGES += (LOCAL_PRECHECK_GRAPH,
+                  {path: (new, old) for path, (old, new) in LOCAL_PRECHECK_GRAPH.items()})
+GRAPH_PATHS |= set(LOCAL_PRECHECK_GRAPH)
 
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}

@@ -15,7 +15,8 @@ Steps, mirroring the hosted BFME II / Boat check:
      COFF objects, kept in a temporary directory) and regression reduction.
      Small host checks run both judges at once when neither side can reuse the other's
      result cache entries and both cold batches fit in JUDGE_WORKERS.
-     Set BFME_PRECHECK_SERIAL=1 to keep one judge in memory at a time.
+     Linux can also plan the affected files during the source checks for ordinary edits.
+     Set BFME_PRECHECK_SERIAL=1 to run the scans and the two judges in order.
      --compile-only instead compiles each unit with cl.exe (native on Windows, wine on Linux) and
      reports only compile errors; it cannot prove a MATCH.
 
@@ -129,10 +130,19 @@ def run_gate(repo, base, head, *, run=subprocess.run):
     return status, report
 
 
-def has_changed_headers(repo, base, head):
+def change_status(repo, base, head):
+    raw = git(repo, "diff", "--no-renames", "--name-status", "-z", base, head)
+    parts = raw.rstrip("\0").split("\0") if raw else []
+    if len(parts) % 2:
+        raise SetupError("Incomplete Git source change list.")
+    return list(zip(parts[::2], parts[1::2]))
+
+
+def has_changed_headers(repo, base, head, *, changes=None):
     """True when any path under include/ differs between base and head."""
-    raw = git(repo, "diff", "--no-renames", "--name-only", "-z", base, head)
-    return any(path.startswith("include/") for path in raw.split("\0") if path)
+    if changes is None:
+        changes = change_status(repo, base, head)
+    return any(path.startswith("include/") for _, path in changes)
 
 
 def run_header_preview(repo, base, head):
@@ -201,49 +211,52 @@ class Plan:
         return "compile" if len(self.affected) <= NARROW_UNITS else "wide"
 
 
-def plan_changes(repo, base, head, *, modules=None):
-    """The source delta and its affected units, refused where Boat's intake would refuse."""
-    intake, _compare, gitrepo, pool_compare, pool_protocol = modules or ci_modules()
+def _scope(repository, base, head, changed, intake):
+    """Read only the bounded source trees and exact input names, as in hosted intake."""
+    present = set()
+    affected = sorted(intake.affected_revisions(repository, base, head, changed, present=present))
+    missing = intake.missing_inputs(repository, base, head, affected, present=present)
+    return affected, missing
+
+
+def plan_changes(repo, base, head, *, modules=None, changes=None, executor=None, check=None):
+    """Use hosted intake for both revisions. Keep local diagnostics in source order."""
+    intake, _compare, gitrepo, _pool_compare, pool_protocol = modules or ci_modules()
+    if changes is None:
+        changes = change_status(repo, base, head)
+    status = [(kind, path) for kind, path in changes if gitrepo.safe_path(path)]
+    plan = Plan(base, head, sorted(path for _, path in status))
     repository = gitrepo.Git(git_common_dir(repo))
-    plan = Plan(base, head)
-    status = [part for part in git(repo, "diff", "--no-renames", "--name-status", "-z", base, head).split("\0") if part]
-    for kind, path in zip(status[0::2], status[1::2]):
-        if not gitrepo.safe_path(path):
-            continue
-        plan.changed.append(path)
+    args = (repository, base, head, plan.changed, intake)
+    pending = executor.submit(_scope, *args) if executor and status else None
+    # Only bounded, read-only planning can run ahead of the gates. A refusal
+    # takes precedence even if the speculative lookup also failed.
+    if check is not None and not check():
+        return None
+    if not status:
+        return plan
+    absent = intake.missing_paths(repository, ((base, intake.expected_path(path))
+                                               for _, path in status if intake.tu(path)))
+    for kind, path in status:
         if intake.tu(path):
-            if not exists(repo, base, "expected/" + path[4:] + ".json"):
+            if (base, intake.expected_path(path)) in absent:
                 plan.refusals.append(("new_tu", path))
             if kind == "D":
                 plan.refusals.append(("deletion", path))
         if kind != "D":
-            data = repository.run("cat-file", "blob", f"{head}:{path}").stdout
-            issue = pool_protocol.compiler_source_problem(data)
+            issue = pool_protocol.compiler_source_problem(intake.blob(repository, head, path))
             if issue:
                 plan.refusals.append((issue[0], f"{path}:{issue[1]}"))
-    plan.changed.sort()
-    if not plan.changed:
-        return plan
-    old_files, _ = pool_compare.projection(repository, base)
-    new_files, _ = pool_compare.projection(repository, head)
-    cache = {}
-    affected = intake.affected(old_files, plan.changed, include_cache=cache)
-    affected |= intake.affected(new_files, plan.changed, include_cache=cache)
-    plan.affected = sorted(affected)
-    if not affected:
+    plan.affected, missing = pending.result() if pending else _scope(*args)
+    if not plan.affected:
         plan.refusals.append(("no-includers", None))
-    elif len(affected) > intake.MAX_AFFECTED:
-        plan.refusals.append(("wide-cap", f"{len(affected)} units"))
+    elif len(plan.affected) > intake.MAX_AFFECTED:
+        plan.refusals.append(("wide-cap", f"{len(plan.affected)} units"))
     for path in plan.affected:
-        if not (exists(repo, base, "expected/" + path[4:] + ".json") and exists(repo, base, path)
-                and exists(repo, head, path)) and ("new_tu", path) not in plan.refusals:
+        if ((base, intake.expected_path(path)) in missing or (base, path) in missing
+                or (head, path) in missing) and ("new_tu", path) not in plan.refusals:
             plan.refusals.append(("new_tu", path))
     return plan
-
-
-def exists(repo, revision, path):
-    return subprocess.run(["git", "-C", str(repo), "cat-file", "-e", f"{revision}:{path}"],
-                          capture_output=True).returncode == 0
 
 
 def check_local_main(repo, base):
@@ -609,27 +622,61 @@ def _has_local_demangler(config, repo):
     return (Path(repo) / "tools" / "judge" / "bin" / "demangle").is_file()
 
 
+def overlap_scans(changes):
+    """Share the source gate's time with one independent dependency walk."""
+    if (sys.platform != "linux" or os.environ.get("BFME_PRECHECK_SERIAL") == "1"
+            or not 1 <= len(changes) <= 60
+            or any(kind != "M" or not path.startswith(("src/", "include/")) for kind, path in changes)):
+        return False
+    try:
+        return min(len(os.sched_getaffinity(0)), int(os.environ.get("JUDGE_WORKERS", "12"))) >= 2
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def inspect_changes(repo, base, head, skip_gate, gate, header_preview, planner):
+    """Finish all source checks before loading a toolchain or starting a judge."""
+    changes = None
+
+    def check():
+        status, report = gate(repo, base, head)
+        if status != "pass":
+            print(report)
+            print(f"GATE {status.upper()}: fix the source rules before spending a Boat run.")
+            return False
+        print("Gate: pass")
+        if has_changed_headers(repo, base, head, changes=changes):
+            hp_status, hp_report = header_preview(repo, base, head)
+            if hp_report:
+                print(hp_report)
+            if hp_status != "pass":
+                print(f"HEADER PREVIEW {hp_status.upper()}: fix the header source rules before spending a Boat run.")
+                return False
+        return True
+
+    if skip_gate:
+        return planner(repo, base, head)
+    if gate is run_gate and header_preview is run_header_preview and planner is plan_changes:
+        changes = change_status(repo, base, head)
+        if overlap_scans(changes):
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                return plan_changes(repo, base, head, changes=changes, executor=pool, check=check)
+        if check():
+            return plan_changes(repo, base, head, changes=changes)
+    elif check():
+        return planner(repo, base, head)
+    return None
+
+
 def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_preview, planner=plan_changes,
          judge_factory=JudgeRunner, compiler_factory=compiler_backend, toolchain=load_toolchain, run=subprocess.run):
     args = build_parser().parse_args(argv)
     try:
         head = git(repo, "rev-parse", "--verify", args.head + "^{commit}")
         base = git(repo, "merge-base", args.base, head)
-        if not args.skip_gate:
-            status, report = gate(repo, base, head)
-            if status != "pass":
-                print(report)
-                print(f"GATE {status.upper()}: fix the source rules before spending a Boat run.")
-                return 1
-            print("Gate: pass")
-            if has_changed_headers(repo, base, head):
-                hp_status, hp_report = header_preview(repo, base, head)
-                if hp_report:
-                    print(hp_report)
-                if hp_status != "pass":
-                    print(f"HEADER PREVIEW {hp_status.upper()}: fix the header source rules before spending a Boat run.")
-                    return 1
-        plan = planner(repo, base, head)
+        plan = inspect_changes(repo, base, head, args.skip_gate, gate, header_preview, planner)
+        if plan is None:
+            return 1
         if plan.refusals:
             for rule, location in plan.refusals:
                 print(f"REFUSED by Boat intake: {rule}" + (f" ({location})" if location else ""))

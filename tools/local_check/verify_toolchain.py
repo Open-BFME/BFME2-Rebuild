@@ -11,7 +11,8 @@ usage:
   verify_toolchain.py --vc71-root DIR [--runner-root DIR] [--demangler FILE]
                       [--vcruntime-root DIR] [--psdk-root DIR] [--dxsdk-root DIR]
                       [--stlport-root DIR] [--overlay-root DIR] [--allocator-root DIR]
-                      [--tools-root DIR] [--strict] [--no-save] [--config FILE] [--json]
+                      [--tools-root DIR] [--workers N] [--strict] [--no-save]
+                      [--config FILE] [--json]
 
 Exit status: 0 verified, 1 verification failed, 2 usage error.
 """
@@ -37,6 +38,12 @@ SECTION_FILES = "Approved STLport 4.6 overlay and allocator file digests"
 
 CONFIG_VERSION = 1
 CONFIG_ENV = "BFME_LOCAL_CHECK_CONFIG"
+WORKERS_ENV = "BFME_TOOLCHAIN_WORKERS"
+MAX_HASH_WORKERS = 8
+WINDOWS_DEFAULT_HASH_WORKERS = 4
+_HASH_CHUNK_SIZE = 64 * 1024
+_HASH_BATCH_LIMIT = 32
+_OPEN_READ_FLAGS = os.O_RDONLY | getattr(os, "O_BINARY", 0)
 
 _HEX = r"[0-9a-f]{64}"
 _FILE_ROW = re.compile(r"^\|\s*`(tools/[^`]+)`\s*\|\s*`(" + _HEX + r")`\s*\|\s*$")
@@ -107,27 +114,127 @@ def parse_dxsdk_manifest(text):
 
 
 def sha256_file(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+    # Read to EOF without a buffered wrapper or a 1 MiB allocation per small header.
+    fd = os.open(path, _OPEN_READ_FLAGS)
+    try:
+        digest = hashlib.sha256()
+        while True:
+            chunk = os.read(fd, _HASH_CHUNK_SIZE)
+            if not chunk:
+                return digest.hexdigest()
             digest.update(chunk)
-    return digest.hexdigest()
+    finally:
+        os.close(fd)
 
 
-def listing_digest(local_dir, manifest_prefix):
+def hash_workers(workers=None, *, environ=None, os_name=None, cpu_count=None):
+    """Concurrent readers for one verification: explicit value, then environment, then platform default.
+
+    Only Windows defaults to more than one reader, where per-file open latency dominates
+    the many small headers. Other hosts stay serial."""
+    if workers is not None:
+        value = int(workers)
+        if value < 1:
+            raise ValueError(f"workers must be at least 1, got {value}")
+        return min(value, MAX_HASH_WORKERS)
+    environ = os.environ if environ is None else environ
+    raw = (environ.get(WORKERS_ENV) or "").strip()
+    if raw:
+        try:
+            value = int(raw)
+        except ValueError:
+            value = 0
+        if value >= 1:
+            return min(value, MAX_HASH_WORKERS)
+    os_name = os.name if os_name is None else os_name
+    if os_name == "nt":
+        cpus = (os.cpu_count() if cpu_count is None else cpu_count) or 1
+        return max(1, min(cpus, WINDOWS_DEFAULT_HASH_WORKERS))
+    return 1
+
+
+def _digest_key(path):
+    """Exact path spelling used to read each distinct file once within one verify() call."""
+    return os.fspath(path)
+
+
+def _hash_batch(paths):
+    return [sha256_file(path) for path in paths]
+
+
+def _hash_paths(key_to_path, workers):
+    """Fresh digests for every queued file. Batches keep thread overhead small for headers."""
+    keys = list(key_to_path)
+    paths = [key_to_path[key] for key in keys]
+    count = min(workers, len(paths))
+    if count <= 1:
+        return dict(zip(keys, _hash_batch(paths)))
+    from concurrent.futures import ThreadPoolExecutor
+
+    size = max(1, min(_HASH_BATCH_LIMIT, len(paths) // (8 * count)))
+    batches = [paths[index:index + size] for index in range(0, len(paths), size)]
+    pool = ThreadPoolExecutor(max_workers=count)
+    try:
+        # map yields in queue order, so the first failing read is the one reported.
+        digests = [digest for batch in pool.map(_hash_batch, batches) for digest in batch]
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+    if len(digests) != len(keys):
+        raise RuntimeError("hashed a different number of files than were queued")
+    return dict(zip(keys, digests))
+
+
+def _walk_files(root_dir):
+    """(full path, POSIX relative path) of every file under root_dir, as Path.rglob('*') with is_file() finds them.
+
+    Directory links are not entered; file links count as files. A directory without read
+    permission contributes nothing, as with rglob, so the listing digest no longer matches.
+    Any other error propagates. A root that is not a directory lists nothing, as with rglob."""
+    entries = []
+    if not os.path.isdir(root_dir):
+        return entries
+    stack = [(os.fspath(root_dir), "")]
+    while stack:
+        current, prefix = stack.pop()
+        try:
+            with os.scandir(current) as scanned:
+                children = list(scanned)
+        except PermissionError:
+            continue
+        for entry in children:
+            relative = f"{prefix}/{entry.name}" if prefix else entry.name
+            if entry.is_dir(follow_symlinks=False):
+                stack.append((entry.path, relative))
+            elif entry.is_file():
+                entries.append((entry.path, relative))
+    return entries
+
+
+def _queue_tree(local_dir, queue):
+    """Walk local_dir once and queue its files; returns [(digest key, relative path)]."""
+    keyed = []
+    for full_path, relative in _walk_files(local_dir):
+        key = _digest_key(full_path)
+        queue.setdefault(key, full_path)
+        keyed.append((key, relative))
+    return keyed
+
+
+def _listing(keyed, manifest_prefix, digests):
+    lines = [f"{digests[key]}  {manifest_prefix}/{relative}\n".encode("utf-8") for key, relative in keyed]
+    lines.sort()
+    return len(lines), hashlib.sha256(b"".join(lines)).hexdigest()
+
+
+def listing_digest(local_dir, manifest_prefix, *, workers=None):
     """SHA-256 of the LC_ALL=C-sorted `sha256sum` listing the manifest uses.
 
     Each line is `<sha256>  <manifest_prefix>/<relative path>\\n`, so a local
     directory hashes exactly as its counterpart under /opt/boat-compiler does.
     Returns (file count, digest)."""
-    local_dir = Path(local_dir)
-    lines = []
-    for path in local_dir.rglob("*"):
-        if path.is_file():
-            relative = path.relative_to(local_dir).as_posix()
-            lines.append(f"{sha256_file(path)}  {manifest_prefix}/{relative}\n".encode("utf-8"))
-    lines.sort()
-    return len(lines), hashlib.sha256(b"".join(lines)).hexdigest()
+    queue = {}
+    keyed = _queue_tree(Path(local_dir), queue)
+    return _listing(keyed, manifest_prefix, _hash_paths(queue, hash_workers(workers)))
 
 
 @dataclass
@@ -209,7 +316,7 @@ class Report:
         return not self.errors
 
 
-def _check_file(report, roots, manifest_path, expected, required):
+def _check_file(report, roots, manifest_path, expected, required, digests=None):
     path = local_path(roots, manifest_path)
     if path is None:
         report.checked[manifest_path] = "skipped"
@@ -218,7 +325,9 @@ def _check_file(report, roots, manifest_path, expected, required):
         report.checked[manifest_path] = "missing"
         (report.errors if required else report.warnings).append(f"missing {manifest_path}: expected at {path}")
         return
-    actual = sha256_file(path)
+    actual = digests.get(_digest_key(path)) if digests else None
+    if actual is None:
+        actual = sha256_file(path)
     if actual != expected:
         report.checked[manifest_path] = "mismatch"
         report.errors.append(f"{manifest_path} at {path}: SHA-256 {actual}, Boat pins {expected}")
@@ -228,24 +337,61 @@ def _check_file(report, roots, manifest_path, expected, required):
         report.cl_sha256 = actual
 
 
-def verify(roots, manifest, *, strict=False, dxsdk_entries=None, binaries_only=False):
+def _dxsdk_pins(roots, dxsdk_entries):
+    if dxsdk_entries and roots.dxsdk is not None and (roots.dxsdk / "Include").is_dir():
+        return sorted(dxsdk_entries.items())
+    return []
+
+
+def _read_inputs(roots, manifest, dxsdk_entries, binaries_only, workers):
+    """Read every file the checks below will compare, once each, before comparing any of them.
+
+    Returns (digests by path key, subtree walks). The checks still test each path
+    themselves and hash anything missing here, so this only removes repeated reads."""
+    queue = {}
+
+    def queue_file(manifest_path):
+        path = local_path(roots, manifest_path)
+        if path is not None and path.is_file():
+            queue.setdefault(_digest_key(path), os.fspath(path))
+
+    for manifest_path in sorted(manifest.binaries):
+        queue_file(manifest_path)
+    walks = {}
+    if not binaries_only:
+        for manifest_path in sorted(manifest.files):
+            queue_file(manifest_path)
+        for manifest_path in sorted(manifest.subtrees):
+            directory = local_path(roots, manifest_path)
+            if directory is not None and directory.is_dir():
+                walks[manifest_path] = _queue_tree(directory, queue)
+        for name, _ in _dxsdk_pins(roots, dxsdk_entries):
+            queue_file("tools/dx/" + name)
+    return _hash_paths(queue, hash_workers(workers)), walks
+
+
+def verify(roots, manifest, *, strict=False, dxsdk_entries=None, binaries_only=False, workers=None):
     """Check every pinned binary (required) and every supplied header tree against the manifest."""
     roots = roots.resolved()
     report = Report(roots)
     if not (roots.vc71 / "Vc7" / "bin").is_dir():
         report.errors.append(f"{roots.vc71} is not a Visual Studio .NET 2003 root (no Vc7/bin directory)")
+    digests, walks = _read_inputs(roots, manifest, dxsdk_entries, binaries_only, workers)
     for manifest_path, expected in sorted(manifest.binaries.items()):
-        _check_file(report, roots, manifest_path, expected, required=True)
+        _check_file(report, roots, manifest_path, expected, required=True, digests=digests)
     if binaries_only:
         return report
     for manifest_path, expected in sorted(manifest.files.items()):
-        _check_file(report, roots, manifest_path, expected, required=True)
+        _check_file(report, roots, manifest_path, expected, required=True, digests=digests)
     for manifest_path, (count, expected) in sorted(manifest.subtrees.items()):
         directory = local_path(roots, manifest_path)
         if directory is None or not directory.is_dir():
             report.checked[manifest_path] = "skipped"
             continue
-        local_count, actual = listing_digest(directory, manifest_path)
+        if manifest_path in walks:
+            local_count, actual = _listing(walks[manifest_path], manifest_path, digests)
+        else:
+            local_count, actual = listing_digest(directory, manifest_path, workers=workers)
         if actual == expected:
             report.checked[manifest_path] = "ok"
             continue
@@ -253,9 +399,8 @@ def verify(roots, manifest, *, strict=False, dxsdk_entries=None, binaries_only=F
         message = (f"{manifest_path} at {directory}: {local_count} files, listing SHA-256 {actual}; "
                    f"Boat has {count} files, {expected}")
         (report.errors if strict else report.warnings).append(message)
-    if dxsdk_entries and roots.dxsdk is not None and (roots.dxsdk / "Include").is_dir():
-        for name, expected in sorted(dxsdk_entries.items()):
-            _check_file(report, roots, "tools/dx/" + name, expected, required=True)
+    for name, expected in _dxsdk_pins(roots, dxsdk_entries):
+        _check_file(report, roots, "tools/dx/" + name, expected, required=True, digests=digests)
     for name in ("vc71", "runner"):
         root = getattr(roots, name)
         if root is not None and _inside(root, REPO_ROOT):
@@ -356,6 +501,8 @@ def build_parser():
     parser.add_argument("--allocator-root", type=Path, help="approved allocator shim directory")
     parser.add_argument("--runner-root", type=Path, help="Open-BFME-2 toolchain support checkout")
     parser.add_argument("--demangler", type=Path, help="LLVM demangler built from tools/judge/demangle.cpp")
+    parser.add_argument("--workers", type=int, help=f"concurrent file readers (default: {WORKERS_ENV}, else "
+                        f"up to {WINDOWS_DEFAULT_HASH_WORKERS} on Windows and 1 elsewhere; at most {MAX_HASH_WORKERS})")
     parser.add_argument("--strict", action="store_true", help="fail on any header tree that differs")
     parser.add_argument("--no-save", action="store_true", help="verify only; do not write the configuration")
     parser.add_argument("--config", type=Path, help="configuration file (default: per-user location)")
@@ -364,7 +511,10 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.workers is not None and args.workers < 1:
+        parser.error("--workers must be at least 1")
     if args.vc71_root is None and args.tools_root is None:
         print("verify_toolchain.py: pass --vc71-root (or --tools-root).\n\n" + GUIDANCE, file=sys.stderr)
         return 2
@@ -381,7 +531,7 @@ def main(argv=None):
         print(f"verify_toolchain.py: cannot read the Boat manifest: {error}", file=sys.stderr)
         return 1
     dxsdk_entries = parse_dxsdk_manifest(DXSDK_MANIFEST.read_text(encoding="utf-8")) if DXSDK_MANIFEST.is_file() else {}
-    report = verify(roots, manifest, strict=args.strict, dxsdk_entries=dxsdk_entries)
+    report = verify(roots, manifest, strict=args.strict, dxsdk_entries=dxsdk_entries, workers=args.workers)
     check_runner(report, report.roots.runner)
     if args.demangler is not None and not args.demangler.is_file():
         report.warnings.append(f"--demangler {args.demangler} does not exist yet (see tools/README.md)")
