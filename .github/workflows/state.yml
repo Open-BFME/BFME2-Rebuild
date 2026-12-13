@@ -19,6 +19,11 @@ on:
         required: false
         type: boolean
         default: false
+      queue_run:
+        description: "Internal only. Source run for a protected merge queue push"
+        required: false
+        type: string
+        default: ""
       recover_bootstrap:
         description: "Rejoin the retained first protected bootstrap without compiling"
         required: false
@@ -33,16 +38,19 @@ concurrency:
   group: >-
     ${{ github.event_name == 'workflow_dispatch' && (inputs.seed == true || github.event.inputs.seed == 'true') && 'bfme-protected-main-seed' ||
         github.event_name == 'workflow_dispatch' && (inputs.recover_bootstrap == true || github.event.inputs.recover_bootstrap == 'true') && 'bfme-protected-main-recover' ||
+        github.event_name == 'push' && github.actor_id == '118344674' && 'bfme-protected-queue-handoff' ||
         github.event_name == 'repository_dispatch' &&
         (github.actor_id != '41898282' || github.event.client_payload.commit != github.sha ||
          github.event.client_payload.parent == '' || github.event.client_payload.head == '' ||
          github.event.client_payload.tree == '' || github.event.client_payload.number <= 0) &&
         format('bfme-state-unbound-dispatch-{0}', github.run_id) ||
         'bfme-protected-main-state' }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  # Coalesce pending runs. Let the active measurement retain its evidence.
+  cancel-in-progress: false
 
 env:
   BFME_STATE_SEED: '${{ github.event_name == ''workflow_dispatch'' && (inputs.seed == true || github.event.inputs.seed == ''true'') }}'
+  BFME_STATE_QUEUE_RUN: '${{ inputs.queue_run }}'
   BFME_STATE_INCREMENTAL_ONLY: '${{ github.event_name == ''workflow_dispatch'' && (inputs.incremental_only == true || github.event.inputs.incremental_only == ''true'') }}'
   # Which sealed compiler runner measures main; it selects the image pin in ci/managed-check/common.py.
   BFME_PR_RUNNER: '${{ vars.BFME_PR_RUNNER || '''' }}'
@@ -56,7 +64,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      # write: a routine refresh over the cap starts one seed run instead of leaving main unmeasured.
+      # Dispatch bounded queue refreshes and handle the existing ordinary over-cap route.
       actions: write
     outputs:
       # The plan step decides last: a refresh over the runner cap measures nothing (state_workflow.py).
@@ -108,7 +116,7 @@ jobs:
             "$RUNNER_TEMP/state-plan/carry.json" "$RUNNER_TEMP/previous-state.json"
           printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Start one seed run when this refresh is over the routine cap
-        if: steps.plan.outputs.over_budget == 'yes' && env.BFME_STATE_SEED != 'true' && env.BFME_STATE_INCREMENTAL_ONLY != 'true'
+        if: steps.plan.outputs.over_budget == 'yes' && env.BFME_STATE_SEED != 'true' && env.BFME_STATE_INCREMENTAL_ONLY != 'true' && env.BFME_STATE_QUEUE_RUN == ''
         env:
           GH_TOKEN: '${{ github.token }}'
         run: |
@@ -308,7 +316,7 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       (inputs.recover_bootstrap == true || github.event.inputs.recover_bootstrap == 'true') &&
       inputs.seed != true && github.event.inputs.seed != 'true' &&
-      inputs.incremental_only != true && github.event.inputs.incremental_only != 'true' &&
+      inputs.incremental_only != true && github.event.inputs.incremental_only != 'true' && inputs.queue_run == '' &&
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.repository_id == '1464323350' &&
       github.ref == 'refs/heads/main' && vars.BFME_STATE_WORKFLOW_ENABLED == 'yes'
     runs-on: '${{ vars.BFME_STATE_RECOVERY_RUNNER || ''ubuntu-24.04'' }}'

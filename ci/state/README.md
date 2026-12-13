@@ -26,6 +26,24 @@ Failures open one issue each through `ci/alarms/alarm.py`: `state-measure`, `sta
 To test the alarm, run "Publish main state" by hand with `drill` ticked: the run must fail and the
 issue "Alarm: Main state could not be published" must open; the next ordinary run closes it.
 
+## Merge queue refreshes
+
+The first attempt of a merge queue push verifies the repository, main ref,
+workflow revision, queue actor and event sender. The planning job asks the
+Actions bot for one incremental refresh on main. The request includes the
+originating run ID. Leave the internal `queue_run` field empty on manual runs.
+
+The receiving job checks that the source run was a merge queue push on the
+same revision. A superseded request exits before scheduling the compiler.
+Once admitted, the batch may finish if the same commit is still on main
+within the carry window. Newer landings can replace pending work. They
+cannot cancel the running batch. The publisher keeps the newer revision.
+
+If the previous evidence is unavailable or the routine cap would be
+exceeded, inspect the planning error. The queue path cannot bootstrap,
+retry itself or start a full seed. A failed run uses the existing measurement
+alarm. A maintainer can request a bounded refresh after resolving the cause.
+
 ## Run a bounded refresh
 
 When only incremental work is approved, use the explicit guard on the current main branch.

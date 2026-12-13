@@ -71,9 +71,13 @@ class AutoSeedMigrationTest(unittest.TestCase):
         pair6 = state_delta.INCREMENTAL_ONLY_MIGRATION
         self.assertIn(pair6, state_delta.STATE_FLOW_MIGRATIONS)
         self.assertEqual(pair5[1], pair6[0])
-        self.assertEqual(hashlib.sha256(text).hexdigest(), pair6[1])
+        pair7 = state_delta.QUEUE_REFRESH_MIGRATION
+        self.assertEqual(pair6[1], pair7[0])
+        self.assertIn(pair7, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertIn(pair7[::-1], state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(hashlib.sha256(text).hexdigest(), pair7[1])
 
-    def test_state_workflow_isolates_seed_and_coalesces_push_only(self):
+    def test_state_workflow_isolates_seed_and_queue_pushes_without_preempting_measurement(self):
         text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_text(encoding="utf-8")
         concurrency = text.split("\nconcurrency:\n", 1)[1].split("\nenv:\n", 1)[0]
         self.assertIn("(inputs.seed == true || github.event.inputs.seed == 'true') && 'bfme-protected-main-seed'",
@@ -84,7 +88,9 @@ class AutoSeedMigrationTest(unittest.TestCase):
             concurrency,
         )
         self.assertIn("'bfme-protected-main-state'", concurrency)
-        self.assertIn("cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}", concurrency)
+        self.assertIn("github.event_name == 'push' && github.actor_id == '118344674' && "
+                      "'bfme-protected-queue-handoff'", concurrency)
+        self.assertIn("cancel-in-progress: false", concurrency)
         self.assertNotIn("!inputs.seed", concurrency)
         self.assertNotIn("!inputs.seed", text)
 
