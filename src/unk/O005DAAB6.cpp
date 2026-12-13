@@ -4,10 +4,72 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/SkirmishAI/Rva005DAAB6.h"
+#include "Common/BuildAssistant.h"
+#include "Common/Player.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "Common/Xfer.h"
+#include "GameClient/CommandButton.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/FoundationAIUpdate.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x005DAA9E size=24 name=?rva005DAA9E@Rva005DAA9E@@QBEXPAURva005DAA9ETriple@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void Rva005DAA9E::rva005DAA9E(Rva005DAA9ETriple *location) const
+{
+	location->x = m_location.x;
+	location->y = m_location.y;
+	location->z = m_location.z;
+}
 // FUNCTION: BFME2 0x005DAAC1 size=83 name=?Rva005DAAC1@Rva005DAAB6@@UAEXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005DAAB6::Rva005DAAC1(Xfer *xfer, void *context)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	AIBuildable::Rva0055AED6(xfer, context);
+	*xfer == m_unk0x2C;
+	*xfer == m_location;
+	*xfer == m_angle;
+}
 
 // FUNCTION: BFME2 0x005DAB30 size=165 name=?rva005DAB30@Rva005DAAB6@@QAEHPAVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int Rva005DAAB6::rva005DAB30(Player *player)
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	if (tmpl && builder && player->allowedToBuild(tmpl))
+	{
+		BuildableStatus status = m_commandButton->rva0035B570()->getBuildable();
+		if (status != BSTATUS_NO
+			&& (status != BSTATUS_ONLY_BY_AI || builder->getControllingPlayer()->m_playerType == PLAYER_COMPUTER))
+		{
+			FoundationAIUpdateInterface *foundation = builder->rva0028BCF4();
+			if (foundation && !foundation->hasBuilder() && player->canBuild(tmpl))
+			{
+				// Player declares its affordability test with a mutable template.
+				return player->rva002AA00C(const_cast<ThingTemplate *>(tmpl), 0) ? CANMAKE_OK : CANMAKE_NO_MONEY;
+			}
+		}
+	}
+	// Retail answers a value past the CanMakeType entries known so far.
+	return 9;
+}
 
 // FUNCTION: BFME2 0x005DABD5 size=94 name=?rva005DABD5@Rva005DAAB6@@UAE_N_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
-
+Bool Rva005DAAB6::rva005DABD5(Player *owner)
+{
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_templateName);
+	Object *builder = TheGameLogic->findObjectByID(m_unk0x08);
+	if (tmpl && builder)
+	{
+		Object *built = TheBuildAssistant->buildObjectNow(builder, tmpl, &m_location, m_angle, owner);
+		if (built)
+		{
+			m_unk0x24 = built->getID();
+			return true;
+		}
+	}
+	return false;
+}

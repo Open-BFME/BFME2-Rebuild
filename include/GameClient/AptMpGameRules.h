@@ -16,9 +16,13 @@
 #include <vector>
 #include "GameClient/AptCallbackHost.h"
 
-struct AptMpGameRulesWidgets;						// a vector of gadget pointers (the two vectors at +0x64 and +0x70)
-class GameInfoTarget;
 class GameWindow;
+// a vector of gadget pointers (the two vectors at +0x64 and +0x70)
+struct AptMpGameRulesWidgets : public _STL::vector<GameWindow *>
+{
+	void rva0057EF0A(unsigned int count);					// resizes the list, filling with null
+};
+class GameInfoTarget;
 class GameInfo;
 
 class AptMpGameRules : public AptCallbackHost
@@ -40,6 +44,7 @@ public:
 	void PopulateCheckBoxes();
 	void InitGadgets(const char *, void *, GameWindow *);
 	void rva0057EF18();
+	void SetRuleSet(int);
 	void rva0057EF46(AptMpGameRulesWidgets *, const char *, GameWindow *);
 	void Reset(const char *);
 	void rva0057E779(int, int);									// Stores a rule value and refreshes its gadget
@@ -47,11 +52,9 @@ public:
 	GameInfoTarget *m_target;										// +0x58
 	int m_x5C;														// +0x5C
 	int m_ruleSet;													// +0x60
-	_STL::vector<int> m_vector64;									// +0x64 (4-byte entries; rva0057ED2B compares its size with 0x00559F7E)
-	_STL::vector<int> m_vector70;									// +0x70 (4-byte entries; compared with 0x00559F95)
-	GameWindow **m_gadgets;											// +0x7C
-	GameWindow **m_gadgetsEnd;										// +0x80
-	int m_x84;														// +0x84
+	AptMpGameRulesWidgets m_vector64;									// +0x64 (4-byte entries; rva0057ED2B compares its size with 0x00559F7E)
+	AptMpGameRulesWidgets m_vector70;									// +0x70 (4-byte entries; compared with 0x00559F95)
+	_STL::vector<GameWindow *> m_gadgets;							// +0x7C (+0x80 end, +0x84 capacity)
 	bool m_updating;												// +0x88
 	bool m_populated;												// +0x89
 	unsigned char m_pad8A[2];

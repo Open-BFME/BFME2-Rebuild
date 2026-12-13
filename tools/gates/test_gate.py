@@ -7,11 +7,12 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from cpp import Source
 from definitions import definitions
 from gate import report, verdict
-from git_objects import Git
+from git_objects import Git, ObjectError
 from rules import Index, Policy, forbidden, paste_can_form
 import ratchets
 
@@ -68,6 +69,155 @@ class Fixture(unittest.TestCase):
             self.assertTrue(finding['path'])
             self.assertTrue(finding['remedy'])
         return gate['findings']
+
+    def test_selective_index_matches_full_index_through_splices_and_draft_deletion(self):
+        draft = 'include/Draft/Old.h'
+        base = self.snapshot({
+            SEED: '', draft: 'struct Old {};\n',
+            'src/Includer.cpp': '#include "Draft/Old.h"\n',
+            'src/Spaced.cpp': '#include < Draft / Old . h >\n',
+            'src/Commented.cpp': '#include <Draft/Ol/* split */d.h>\n',
+            'src/Clean.cpp': '#include <Draft/New.h>\nint clean;\n',
+            'include/Storage.h': b'namespace N { struct Bo??/ \t\r\nx { int a; }; }\n',
+            'src/Other.c': 'const int Du\\\nplicate = 1;\n',
+            'include/Names.h': 'extern int g_00AA??/\nAAAB;\n',
+            'config/map.json': json.dumps({'rows': []}),
+        })
+        cases = [
+            (self.snapshot({SEED: 'namespace N { struct Box { int a; }; }\n'}), ['G7', 'G7']),
+            (self.snapshot({SEED: 'int Duplicate;\n'}), ['G7']),
+            (self.snapshot({SEED: 'int f() { return g_00AAAAAB; }\n'}), []),
+            (self.snapshot({SEED: 'int f() { return g_00AAAAAC; }\n'}), ['G8']),
+            (self.snapshot({SEED: '', draft: None}), ['G6', 'G6', 'G6']),
+        ]
+        policy = Policy(CONFIG)
+        with Git(self.root) as git:
+            partial, full = Index(git, policy), Index(git, policy)
+            full.move(base)
+            for head, rules in cases:
+                with self.subTest(rules=rules):
+                    result = verdict(git, policy, partial, base, head)
+                    self.assertEqual(result, verdict(git, policy, full, base, head))
+                    hits = [f for gate in result['gates'] for f in gate['findings']]
+                    self.assertEqual([f['rule'] for f in hits], rules, report(result))
+                    if rules[:1] == ['G6']:
+                        self.assertEqual({f['path'] for f in hits},
+                                         {'src/Includer.cpp', 'src/Spaced.cpp', 'src/Commented.cpp'})
+                    self.assertNotIn('src/Clean.cpp', partial.files)
+            partial.move(base)
+            self.assertEqual(partial.files, full.files)
+
+    def test_index_lookups_parse_only_files_that_spell_the_name(self):
+        base = self.snapshot({SEED: '', 'src/Owner.cpp': 'int Shared;\n', 'src/Unrelated.cpp': 'int other;\n',
+                              'config/map.json': json.dumps({'rows': []})})
+        head = self.snapshot({SEED: 'int Shared;\n'})
+        policy = Policy(CONFIG)
+        with Git(self.root) as git:
+            index = Index(git, policy)
+            result = verdict(git, policy, index, base, head)
+            hit, = [f for gate in result['gates'] for f in gate['findings']]
+            self.assertEqual(hit['rule'], 'G7')
+            self.assertIn('src/Owner.cpp', hit['message'])
+            self.assertIn('src/Owner.cpp', index.files)
+            self.assertNotIn('src/Unrelated.cpp', index.files)
+            index.move(base)
+            self.assertIn('src/Unrelated.cpp', index.files)
+
+    def test_index_reset_after_failed_move(self):
+        base = self.snapshot({SEED: 'int Shared;\n'})
+        policy = Policy(CONFIG)
+        with Git(self.root) as git:
+            index = Index(git, policy)
+            index.move(base, {'Shared'})
+            with patch.object(git, 'diff', side_effect=ObjectError('fail')):
+                with self.assertRaises(ObjectError):
+                    index.move('0' * 40)
+            self.assertIsNone(index.revision)
+            self.assertEqual(index.files, {})
+            index.move(base)
+            self.assertIn(SEED, index.files)
+
+    def test_g8_targeted_ledger_lookup_matches_full_table(self):
+        rows = [{'name': '?run@Rva00123456@@QAEXXZ', 'accepted_names': []},
+                {'name': '_g_00ABCDEF@4', 'accepted_names': ['sub_00112233']},
+                {'name': '?f@@YAXPAVRva00999999@@@Z', 'accepted_names': []},
+                {'name': 'plain', 'accepted_names': []}]
+        names = ['Rva00123456', 'g_00ABCDEF', 'sub_00112233', 'g_00FFFFFF', 'rva00777777', 'Rva00999999']
+        body = ''.join(f'int u{i}() {{ return {name}; }}\n' for i, name in enumerate(names))
+        result = self.compare({SEED: '', 'config/map.json': json.dumps({'rows': rows})}, {SEED: body})
+        g8 = next(gate for gate in result['gates'] if gate['id'] == 'G8')
+        self.assertEqual({f['message'].split()[3] for f in g8['findings']}, {'g_00FFFFFF', 'rva00777777'},
+                         report(result))
+        policy = Policy(CONFIG)
+        tree = self.snapshot({})
+        with Git(self.root) as git:
+            oid = git.ledger_oid(git.tree_oid(tree))
+            full = Index(git, policy).base_ledger(oid).accepted
+            for count in range(len(names) + 1):
+                for order in (names, names[::-1]):
+                    # Each query uses a fresh table so the substring path is exercised.
+                    ledger = Index(git, policy).base_ledger(oid)
+                    self.assertEqual(ledger.addresses.accepts(order[:count]), frozenset(order[:count]) & full)
+            ledger = Index(git, policy).base_ledger(oid)
+            for _ in range(6):  # Past the query budget, the full table answers.
+                self.assertEqual(ledger.addresses.accepts(names), frozenset(names) & full)
+
+    def test_plain_extern_still_validates_ledger_without_parsing_decorations(self):
+        with patch('rules.address_components', side_effect=AssertionError('G8 has no new names')):
+            result = self.compare({SEED: ''}, {SEED: 'extern int value;\n'})
+            self.assertEqual(result['status'], 'pass', report(result))
+        malformed = json.dumps({'rows': [{'name': '_one', 'accepted_names': [42]}]})
+        with self.assertRaisesRegex(ObjectError, 'invalid name table'):
+            self.compare({SEED: '', 'config/map.json': malformed}, {SEED: 'extern int value;\n'})
+
+    def test_batch_reader_preserves_limits_order_and_object_checks(self):
+        limit = 128 << 10
+        data = [b'', b'x' * limit, b'large' * limit, b'y', b'z', b'x' * limit, b'a', b'b', b'', b'c']
+        oids = [self.git('hash-object', '-w', '--stdin', data=raw).decode().strip() for raw in data]
+        tree = self.snapshot({SEED: ''})
+        with Git(self.root) as git:
+            for cap in (limit, 1, limit):
+                expected = [(len(raw), raw if len(raw) <= cap else None) for raw in data]
+                self.assertEqual(list(git.blobs(oids, cap)), expected)
+            tree = git.tree_oid(tree)
+            self.assertIsNone(git.ledger_oid(tree, optional=True))
+            with self.assertRaises(ObjectError):
+                git.ledger_oid(tree)
+            fresh = [self.git('hash-object', '-w', '--stdin', data=b'fresh%d' % i).decode().strip()
+                     for i in range(9)]
+            with self.assertRaises(ObjectError):
+                list(git.blobs([fresh[0], tree, *fresh[1:7]], limit))
+            # Replies queued behind the failure must not reach later reads.
+            self.assertEqual([git.read_blob(oid, limit) for oid in fresh[7:]],
+                             [(6, b'fresh7'), (6, b'fresh8')])
+            with self.assertRaises(ObjectError):
+                git.read_blob('not-an-object-id', limit)
+
+    def test_qualified_identity_scan_is_unchanged_by_batched_reads(self):
+        from header_qualified import check_identities
+
+        class Single:
+            def __init__(self, git):
+                self.git = git
+
+            def __getattr__(self, name):
+                if name == 'blobs':
+                    raise AttributeError(name)
+                return getattr(self.git, name)
+
+        base = self.snapshot({'include/A.h': 'struct Render\\ \r\ner { struct Position {}; };\n',
+                              'include/X.h': 'namespace Menu { struct Position {}; }\n',
+                              **{f'include/F{i}.h': f'struct Filler{i} {{}};\n' for i in range(12)}})
+        head = self.snapshot({'include/B.h': 'struct Renderer::Position {};\nstruct Filler3 {};\n'})
+        policy = Policy(CONFIG)
+        with Git(self.root) as git:
+            batched = check_identities(git, policy, base, head)
+        with Git(self.root) as git:
+            single = check_identities(Single(git), policy, base, head)
+        self.assertEqual(batched, single)
+        self.assertEqual(len(batched), 2)
+        self.assertTrue(any('include/A.h' in f.message for f in batched))
+        self.assertTrue(any('include/F3.h' in f.message for f in batched))
 
     def test_g1_existing_source_and_promoted_header_paths(self):
         result = self.compare({SEED: 'int x;\n', 'include/Draft/A.h': 'struct A {};\n'},
@@ -517,6 +667,52 @@ class Fixture(unittest.TestCase):
         self.assert_gate('G3', 'pass', result)
         result = self.compare({SEED: old}, {SEED: old + '#define _CRTIMP\n'})
         self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
+
+    def test_g3_c_linkage_on_game_code_is_refused(self):
+        result = self.compare({SEED: ''},
+                              {SEED: 'extern "C" int gameHelper(int value);\n'
+                                     'extern "C" { void first(); int second; }\n'
+                                     'extern "C" int (__cdecl *callback)(float x, void *target);\n'
+                                     'extern "C" Matrix g_identity;\n'
+                                     'extern "C" int table[3] = { 1, 2, 0 };\n'
+                                     'extern "C" unsigned __stdcall threadStart(void *param)\n'
+                                     '{\n    return 0;\n}\n'})
+        findings = self.assert_gate('G3', 'fail', result)
+        self.assertEqual(['Added C linkage outside C code.'] * 6, [f['message'] for f in findings])
+        self.assertEqual([1, 2, 3, 4, 5, 6], [f['line'] for f in findings])
+        self.assertIn('ledger request', findings[0]['remedy'])
+
+    def test_g3_c_linkage_for_c_headers_and_c_objects_passes(self):
+        ledger = json.dumps({
+            'objects': [{'object_id': 'O1', 'tu': 'src/lua-4.0.1/Lua/lapi.c'},
+                        {'object_id': 'O2', 'path': 'd3dx9.lib/obj/math.obj'},
+                        {'object_id': 'O3', 'tu': 'src/Game/Thing.cpp'}],
+            'rows': [{'name': '_luaGo', 'accepted_names': [], 'object_id': 'O1'},
+                     {'name': '_D3DXHelper@4', 'accepted_names': [], 'object_id': 'O2'},
+                     {'name': '_thingHelper', 'accepted_names': [], 'object_id': 'O3'}],
+        })
+        result = self.compare({SEED: '', 'config/map.json': ledger, 'include/codec.h': '',
+                               'src/codec/decode.c': ''},
+                              {SEED: 'extern "C" {\n#include "lua.h"\n}\n'
+                                     'extern "C" void luaGo(lua_State *L, int b);\n'
+                                     'extern "C" long __stdcall D3DXHelper(int);\n'
+                                     'extern "C" typedef void (*Hook)(void);\n'
+                                     'extern int ordinary;\n',
+                               'include/codec.h': '#ifdef __cplusplus\nextern "C" {\n#endif\n'
+                                                  'int codec_is(const void *data);\n'
+                                                  '#ifdef __cplusplus\n}\n#endif\n',
+                               'src/codec/decode.c': 'int codec_is(const void *data) { return 0; }\n'})
+        self.assert_gate('G3', 'pass', result)
+        result = self.compare({SEED: '', 'config/map.json': ledger},
+                              {SEED: 'extern "C" void thingHelper(void);\n'})
+        self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
+
+    def test_g3_existing_c_linkage_may_stay_and_be_removed(self):
+        old = 'extern "C" int gameHelper(int value);\nint x;\n'
+        result = self.compare({SEED: old}, {SEED: old + 'int y;\n'})
+        self.assert_gate('G3', 'pass', result)
+        result = self.compare({SEED: old}, {SEED: 'int gameHelper(int value);\nint x;\n'})
+        self.assert_gate('G3', 'pass', result)
 
     def test_g3_vendored_library_keeps_its_configuration_but_shims_do_not(self):
         path = 'src/stlport-4.6/STLport-4.6/src/unit.cpp'

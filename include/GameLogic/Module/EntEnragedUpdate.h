@@ -28,6 +28,7 @@ class EntEnragedUpdate : public UpdateModule
 {
 public:
 	EntEnragedUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~EntEnragedUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;

@@ -9,7 +9,6 @@ void XferScaffoldTargetMotion(Xfer *xfer, int *value);
 // Tier B; object=O00458279 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=proven:name right=unknown-rows
-#include "GameLogic/Module/BridgeScaffoldBehavior.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"

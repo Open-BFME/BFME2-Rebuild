@@ -4,13 +4,13 @@
 // Offsets are the table entries'; each type is what the entry's parse function stores
 // (INI::parseReal -> Real, parseDurationUnsignedInt -> UnsignedInt, ...);
 // names are the INI tokens. Byte gaps are bytes no table entry writes.
-// Unresolved (byte storage up to the next member, named after the token):
-//   m_modifierName +0xE4: INI::parseAsciiStringVectorAppend 0x0002E896
 #pragma once
 #ifndef BFME2_ROUSING_SPEECH_UPDATE_MODULE_DATA_H
 #define BFME2_ROUSING_SPEECH_UPDATE_MODULE_DATA_H
 
 #include <stddef.h>
+#include <vector>
+#include "Common/AsciiString.h"
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialAbilityUpdateModuleData.h"
 #include "GameLogic/ObjectFilter.h"
@@ -37,7 +37,7 @@ public:
 	const FXList * m_followerFX;                           // +0xD8 FollowerFX
 	Bool m_createWave;                                     // +0xDC CreateWave
 	Real m_waveWidth;                                      // +0xE0 WaveWidth
-	UnsignedByte m_modifierName[0xC];                      // +0xE4 ModifierName; unresolved: INI::parseAsciiStringVectorAppend
+	_STL::vector<AsciiString> m_modifierName;              // +0xE4 ModifierName (INI::parseAsciiStringVectorAppend)
 	Bool m_levelUp;                                        // +0xF0 LevelUp
 	ObjectFilter m_objectFilter;                           // +0xF4 ObjectFilter
 };

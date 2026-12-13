@@ -5,13 +5,41 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
+
 // FUNCTION: BFME2 0x003A6FD0 size=159 name=??0OrthoEmissionVelocityInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+FXParticleSystem::OrthoEmissionVelocityInfo::OrthoEmissionVelocityInfo()
+{
+	m_x.setRange(0.0f, 0.0f);
+	m_y.setRange(0.0f, 0.0f);
+	m_z.setRange(0.0f, 0.0f);
+}
+
 // FUNCTION: BFME2 0x003A706F size=58 name=??0OrthoEmissionVelocityInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+FXParticleSystem::OrthoEmissionVelocityInfo::OrthoEmissionVelocityInfo(const OrthoEmissionVelocityInfo &that)
+	: EmissionVelocityInfo(that), m_x(that.m_x), m_y(that.m_y), m_z(that.m_z)
+{
+}
+
 // FUNCTION: BFME2 0x003A70A9 size=40 name=??4OrthoEmissionVelocityInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+// The implicit assignment operator; the template assignment below emits it.
 
 // FUNCTION: BFME2 0x003A711C size=87 name=??0OrthoEmissionVelocityModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::OrthoEmissionVelocityModuleTemplate::OrthoEmissionVelocityModuleTemplate()
+{
+}
 
 // FUNCTION: BFME2 0x003A7173 size=64 name=??0OrthoEmissionVelocityModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::OrthoEmissionVelocityModuleTemplate::OrthoEmissionVelocityModuleTemplate(
+	const OrthoEmissionVelocityModuleTemplate &that)
+	: CategoryModuleTemplate<4>(that), OrthoEmissionVelocityInfo(that)
+{
+}
 
 // FUNCTION: BFME2 0x003A71B3 size=33 name=??4OrthoEmissionVelocityModuleTemplate@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
-
+FXParticleSystem::OrthoEmissionVelocityModuleTemplate &
+FXParticleSystem::OrthoEmissionVelocityModuleTemplate::operator=(const OrthoEmissionVelocityModuleTemplate &that)
+{
+	OrthoEmissionVelocityInfo::operator=(that);
+	return *this;
+}

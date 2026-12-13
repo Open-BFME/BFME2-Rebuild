@@ -8,6 +8,7 @@
 #define BFME2_CASHHACKSPECIALPOWER_H
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "Common/Vector.h"
+#include "Common/BitFlags.h"
 enum ScienceType;
 class INI;
 class CashHackSpecialPowerModuleData : public SpecialPowerModuleData
@@ -17,7 +18,7 @@ public:
     // at7C..87 and fallback88. Upgrades/field names are donor name leads.
     struct Upgrades {
         ScienceType m_science;
-        int m_amountToSteal;
+        BitFlags<32> m_amountToSteal;
         Upgrades();
         Upgrades(int,const int &);
         Upgrades(const Upgrades &);

@@ -51,7 +51,7 @@ static struct
 	int retryCount;
 } AC;
 
-static int get_sockaddrin(const char * hostname, int port, SOCKADDR_IN * saddr)
+static int get_sockaddrin__available(const char * hostname, int port, SOCKADDR_IN * saddr)
 {
 	saddr->sin_family = AF_INET;
 	saddr->sin_port = htons((unsigned short)port);
@@ -95,7 +95,7 @@ void GSIStartAvailableCheckA(const char * gamename)
 		sprintf(hostname, "%s.available.gamespy.com", gamename);
 
 	// get the master address
-	rcode = get_sockaddrin(override?GSIACHostname:hostname, MASTER_PORT, &AC.address);
+	rcode = get_sockaddrin__available(override?GSIACHostname:hostname, MASTER_PORT, &AC.address);
 	if(!rcode)
 		return;
 

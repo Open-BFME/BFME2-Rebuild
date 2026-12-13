@@ -39,12 +39,29 @@
 #define BFME2_MAN_THE_WALLS_SPECIAL_POWER_H
 
 #include <stddef.h>
+#include <vector>
 #include "Common/GameType.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 
 class Thing;
 class ModuleData;
 class Xfer;
+class AIGroup;
+class Object;
+
+// One wall and the units chosen to man it.
+struct ManTheWallsAssignment
+{
+	Object *m_wall;						// +0x00
+	_STL::vector<Object *> m_units;		// +0x04
+};
+
+// A wall ranked by its distance key when choosing which walls to man.
+struct ManTheWallsCandidate
+{
+	Real m_distance;	// +0x00
+	Object *m_wall;		// +0x04
+};
 
 // SpecialPowerModule ends at 0x34; this class's members follow it.
 typedef char ManTheWallsSpecialPower_base_size[(sizeof(SpecialPowerModule) == 0x34) ? 1 : -1];
@@ -59,6 +76,10 @@ public:
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+
+protected:
+	void addUnitsToGroup(const _STL::vector<Object *> &units, AIGroup *group);
+	void moveUnitsToWall(const ManTheWallsAssignment &assignment);
 
 public:
 };

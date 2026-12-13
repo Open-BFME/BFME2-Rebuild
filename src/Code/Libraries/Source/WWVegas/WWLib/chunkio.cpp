@@ -17,6 +17,8 @@
 // FUNCTION: BFME2 0x00614D60 size=9 name=?flag@Rva00614D60@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
 // FUNCTION: BFME2 0x00614D70 size=9 name=?Set_Type@MicroChunkHeader@@QAEXE@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00614D80 size=3 name=?rva00614D80@MicroChunkHeader@@QBE_NXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-contiguity-class
+// Retail keeps an out-of-line copy of the header inline; taking its address emits it.
+unsigned char (MicroChunkHeader::*MicroChunkHeaderGetType)(void) = &MicroChunkHeader::Get_Type;
 // FUNCTION: BFME2 0x00614D90 size=10 name=?Set_Size@MicroChunkHeader@@QAEXE@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x00614DA0 size=4 name=?get@Rva00614DA0ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
 // FUNCTION: BFME2 0x00614DB0 size=127 name=?Begin_Chunk@ChunkSaveClass@@QAE_NK@Z evidence=N:ledger
@@ -209,6 +211,10 @@ unsigned long ChunkLoadClass::Read(void *buf, unsigned long nbytes)
 }
 
 // FUNCTION: BFME2 0x00615230 size=15 name=?rva00615230@ChunkLoadClass@@QAEKPAX@Z evidence=?:placeholder
+unsigned long ChunkLoadClass::rva00615230(void *buf)
+{
+	return Read(buf, 4);
+}
 
 // FUNCTION: BFME2 0x00615240 size=34 name=?Add_Size@ChunkHeader@@QAEXK@Z evidence=N:ledger
 

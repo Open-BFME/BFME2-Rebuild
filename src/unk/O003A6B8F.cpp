@@ -5,12 +5,49 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Draft/FXParticleSystem/LightningEmissionModuleTemplate.h"
+
+FXParticleSystem::LightningEmissionInfo &FXParticleSystem::LightningEmissionInfo::operator=(const LightningEmissionInfo &other)
+{
+  m_isHollow = other.m_isHollow;
+  m_v0 = other.m_v0;
+  m_v1 = other.m_v1;
+  m_v2 = other.m_v2;
+  m_v3 = other.m_v3;
+  m_v4 = other.m_v4;
+  m_v5 = other.m_v5;
+  m_v6 = other.m_v6;
+  m_v7 = other.m_v7;
+  m_v8 = other.m_v8;
+  m_v9 = other.m_v9;
+  m_v10 = other.m_v10;
+  return *this;
+}
 // FUNCTION: BFME2 0x003A6AF5 size=154 name=??0LightningEmissionInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+FXParticleSystem::LightningEmissionInfo::LightningEmissionInfo(const LightningEmissionInfo &other)
+  : EmissionVolumeInfo(other), m_v0(other.m_v0), m_v1(other.m_v1), m_v2(other.m_v2), m_v3(other.m_v3),
+    m_v4(other.m_v4), m_v5(other.m_v5), m_v6(other.m_v6), m_v7(other.m_v7), m_v8(other.m_v8),
+    m_v9(other.m_v9), m_v10(other.m_v10)
+{
+}
 // FUNCTION: BFME2 0x003A6B8F size=124 name=??4LightningEmissionInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x003A6C59 size=87 name=??0LightningEmissionModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LightningEmissionModuleTemplate::LightningEmissionModuleTemplate()
+{
+}
 
 // FUNCTION: BFME2 0x003A6CB0 size=64 name=??0LightningEmissionModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::LightningEmissionModuleTemplate::LightningEmissionModuleTemplate(
+	const LightningEmissionModuleTemplate &that)
+	: CategoryModuleTemplate<5>(that), LightningEmissionInfo(that)
+{
+}
 
 // FUNCTION: BFME2 0x003A6CF0 size=33 name=??4LightningEmissionModuleTemplate@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
-
+FXParticleSystem::LightningEmissionModuleTemplate &
+FXParticleSystem::LightningEmissionModuleTemplate::operator=(const LightningEmissionModuleTemplate &that)
+{
+	LightningEmissionInfo::operator=(that);
+	return *this;
+}

@@ -7,3 +7,15 @@
 // FUNCTION: BFME2 0x00017BD0 size=23 name=?__get_fdigit@_STL@@YA_NAADPBD@Z evidence=L:vendored=stlport-4.5.3 tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00017BF0 size=35 name=?__get_fdigit_or_sep@_STL@@YA_NAADDPBD@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00017C20 size=23 name=?__get_digit_from_table@_STL@@YAHI@Z evidence=L:vendored=stlport-4.5.3 tier=B hypothesis:mm1-gap-unit
+
+#include <stdio.h>
+
+namespace _STL
+{
+
+int _FILE_I_avail(const FILE *file)
+{
+	return file->_cnt;
+}
+
+}

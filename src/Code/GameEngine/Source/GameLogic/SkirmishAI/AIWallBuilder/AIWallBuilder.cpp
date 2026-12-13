@@ -5,9 +5,17 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes
+#include "GameLogic/SkirmishAI/AIWallBuilder.h"
+#include "GameLogic/SkirmishAI/SkirmishAI.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+
 // FUNCTION: BFME2 0x004E98B4 size=42 name=?rva004E98B4@AIWallBuilder@@QAEMPAVAIWall@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E98DE size=25 name=?canBuildAnyWall@AIWallBuilder@@QAEEXZ evidence=N:ledger tier=A
+UnsignedByte AIWallBuilder::canBuildAnyWall()
+{
+	return TheSkirmishAIManager->rva002A8AB1(m_player)->m_phase > 0;
+}
 
 // FUNCTION: BFME2 0x004E98F7 size=186 name=?rva004E98F7@@YAPAPAXPAPAX0PBXPAX@Z evidence=?:placeholder tier=A
 

@@ -23,16 +23,9 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	_STL::vector<AsciiString> m_nightWindowName;           // +0x8 NightWindowName
-	_STL::vector<AsciiString> m_fireWindowName;            // +0x14 FireWindowName
-	_STL::vector<AsciiString> m_glowWindowName;            // +0x20 GlowWindowName
-	_STL::vector<AsciiString> m_fireName;                  // +0x2C FireName
+	_STL::vector<AsciiString> m_windowNames[4];       // +0x8 NightWindowName, FireWindowName, GlowWindowName, FireName
 };
 // SIZE 0x38
 typedef char BuildingBehaviorModuleData_size[(sizeof(BuildingBehaviorModuleData) == 0x38) ? 1 : -1];
-typedef char BuildingBehaviorModuleData_off_m_nightWindowName[(offsetof(BuildingBehaviorModuleData, m_nightWindowName) == 0x8) ? 1 : -1];
-typedef char BuildingBehaviorModuleData_off_m_fireWindowName[(offsetof(BuildingBehaviorModuleData, m_fireWindowName) == 0x14) ? 1 : -1];
-typedef char BuildingBehaviorModuleData_off_m_glowWindowName[(offsetof(BuildingBehaviorModuleData, m_glowWindowName) == 0x20) ? 1 : -1];
-typedef char BuildingBehaviorModuleData_off_m_fireName[(offsetof(BuildingBehaviorModuleData, m_fireName) == 0x2C) ? 1 : -1];
 
 #endif

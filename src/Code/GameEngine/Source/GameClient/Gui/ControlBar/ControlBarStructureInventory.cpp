@@ -76,3 +76,20 @@ void ControlBar::updateContextStructureInventory()
 
 // FUNCTION: BFME2 0x0053EB81 size=114 name=?updateContextContestedStructureInventory@ControlBar@@QAEXXZ evidence=N:ledger tier=A
 
+void ControlBar::updateContextContestedStructureInventory()
+{
+	Object *source = m_currentSelectedDrawable->getObject();
+	ContainModuleInterface *contain = source->getContain();
+	if (!contain) {
+		switchToContext(CB_CONTEXT_NONE, m_currentSelectedDrawable);
+		return;
+	}
+	Player *localPlayer = ThePlayerList->getLocalPlayer();
+	if (contain->containSlot54() && contain->containSlot56() == localPlayer) {
+		if (m_lastRecordedInventoryCount != contain->containSlot75())
+			populateStructureInventory(source, true);
+		return;
+	}
+	rva0031D230();
+}
+

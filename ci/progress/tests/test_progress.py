@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -385,6 +386,45 @@ class CensusInputTests(Tiny):
 
 
 class BranchTests(Tiny):
+    def test_disposable_fetch_finishes_without_background_maintenance(self):
+        # Trace a real local fetch. A detached gc can outlive TemporaryDirectory cleanup.
+        git(self.root, "branch", "nightly", self.main)
+        trace = Path(self.tmp.name) / "fetch.jsonl"
+        repo = branch.store.Git(Path(self.tmp.name) / "scratch.git", str(self.root))
+        repo.env["GIT_TRACE2_EVENT"] = trace.as_posix()
+        self.assertEqual(branch.fetch(repo, branch.NIGHTLY), self.main)
+        self.assertEqual(repo.value("rev-parse", branch.NIGHTLY), self.main)
+        self.assertEqual(branch.fetch(repo, branch.PROGRESS), "")
+        events = [json.loads(line) for line in trace.read_text(encoding="utf8").splitlines()]
+        self.assertTrue(any(e.get("name") == "fetch" for e in events))
+        self.assertFalse([e["argv"] for e in events if e.get("event") == "child_start"
+                          and {"maintenance", "gc"}.intersection(e.get("argv", ()))])
+
+    def test_fetch_refuses_a_different_tip(self):
+        git(self.root, "branch", "progress", self.main)
+        repo = branch.store.Git(Path(self.tmp.name) / "scratch.git", str(self.root))
+        with self.assertRaisesRegex(Refused, "fetch refs/heads/progress: expected"):
+            branch.store.fetch(repo, "a" * 40, branch.PROGRESS)
+
+    def test_moved_tip_refetched_before_writing(self):
+        git(self.root, "branch", "progress", self.main)
+        out = Path(self.tmp.name) / "out"
+        out.mkdir()
+        (out / "README.md").write_text("progress\n")
+        with patch.object(branch.store, "remote_tip", side_effect=["a" * 40, self.main]) as tips:
+            sha = branch.write(out, self.main, self.root, str(self.root), "", out=lambda *_: None)
+        self.assertEqual(tips.call_count, 2)
+        self.assertEqual(git(self.root, "rev-parse", "progress"), sha)
+        self.assertEqual(git(self.root, "rev-parse", sha + "^"), self.main)
+
+    def test_bounded_retry_only_for_a_tip_race(self):
+        for exc, expected in [(branch.store.TipMoved("moved"), 3), (Refused("failed"), 1)]:
+            with self.subTest(reason=str(exc)), patch.object(branch.store, "remote_tip", return_value=self.main), \
+                    patch.object(branch.store, "fetch", side_effect=exc) as call:
+                with self.assertRaisesRegex(Refused, str(exc)):
+                    branch.fetch(None, branch.PROGRESS)
+                self.assertEqual(call.call_count, expected)
+
     def test_write_is_deterministic_and_idempotent(self):
         out = Path(self.tmp.name) / "out"
         out.mkdir()

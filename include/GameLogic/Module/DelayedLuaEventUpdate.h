@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/LuaScriptEngine.h"
 
 class Thing;
 class ModuleData;
@@ -36,7 +37,10 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x50];
+	void setEvents(UnsignedInt frame, const DelayedLuaEventList &events, UpdateSleepTime sleepTime, Real delay, Bool flag74, Bool flag75);
+
+	UnsignedInt m_unk0x20;                         // +0x20; xfer raw four bytes
+	DelayedLuaEventList m_events;                  // +0x24; xfer Snapshot
 	Real m_unk0x70;                                // +0x70; xfer Real
 	Bool m_unk0x74;                                // +0x74; xfer Bool
 	Bool m_unk0x75;                                // +0x75; xfer Bool

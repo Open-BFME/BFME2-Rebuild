@@ -5,7 +5,13 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:padding
+#include "GameClient/ScoredKillEvaAnnouncer.h"
+
 // FUNCTION: BFME2 0x00414307 size=6 name=?name@Rva00414307Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *ScoredKillEvaAnnouncer::GetSnapshotName() const
+{
+    return "ScoredKillEvaAnnouncer";
+}
 
 // FUNCTION: BFME2 0x0041430D size=18 name=?rva0041430D@Rva0041430D@@QAEXPAVINI@@@Z evidence=?:placeholder tier=A
 

@@ -33,8 +33,10 @@
 #define BFME2_GAMECLIENT_H
 
 #include <stddef.h>
+#include <vector>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
+#include "Common/OpaqueRefElement4.h"
 #include "Common/Snapshot.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/STLTypedefs.h"
@@ -42,14 +44,18 @@
 #include "Common/GameMessageTranslator.h"
 #include "GameClient/CommandXlat.h"
 
+class BuffManager;
 class Drawable;
 class FrustumClass;
 class FontLibrary;
+class GameWindowManager;
+class InGameUI;
 class Keyboard;
 class Mouse;
 class SnowManager;
 class W3DDisplayStringManager;
 class ThingTemplate;
+class ModuleData;
 class Xfer;
 class Coord3D;
 struct RayEffectData;
@@ -97,6 +103,7 @@ public:
 	virtual void rva00238EBF(GameClientFuncPtr userFunc, void *userData);	// slot 27, 0x00238EBF
 	virtual Drawable *friend_createDrawable(const ThingTemplate *thing, DrawableStatus statusBits, Int value) = 0;	// slot 28
 	virtual void destroyDrawable(Drawable *draw);				// slot 29, 0x00239F40
+	void addDrawableToLookupTable(Drawable *draw);				// 0x00239FA0 (map: a placeholder on Rva00239FA0): files the drawable under its ID in the hash at +0x18
 	void removeDrawableFromLookupTable(const Drawable *draw);	// 0x00239C38 (map: a placeholder on Rva00239C38): erases the drawable's ID from the hash at +0x18
 	virtual void setTimeOfDay(TimeOfDay tod);					// slot 30, 0x00238EF2
 	virtual UnsignedInt getFrame() { return m_frame; }			// slot 31
@@ -107,8 +114,8 @@ public:
 	virtual void rva00239911();									// slot 36, 0x00239911
 
 	virtual void *rva0004C45D() = 0;							// slot 37, W3DGameClient 0x0004C45D
-	virtual void *createInGameUI() = 0;							// slot 38, 0x0004C492
-	virtual void *rva0004C4C7() = 0;							// slot 39, 0x0004C4C7
+	virtual InGameUI *createInGameUI() = 0;						// slot 38, 0x0004C492
+	virtual GameWindowManager *createWindowManager() = 0;		// slot 39, 0x0004C4C7
 	virtual FontLibrary *createFontLibrary() = 0;				// slot 40, 0x0004C4F9 (the map spells it protected)
 	virtual W3DDisplayStringManager *rva0004C553() = 0;			// slot 41, 0x0004C553
 	virtual void *rva0004C585() = 0;							// slot 42, 0x0004C585
@@ -122,11 +129,19 @@ public:
 	virtual void *rva0004C8DD() = 0;							// slot 50, 0x0004C8DD
 	virtual void setFrameRate(Real msecsPerFrame) = 0;			// slot 51, 0x0004C6C6
 
+	void rva00239A10(BuffManager *buffManager);				// 0x00239A10 (map: a placeholder on Rva00239A10): unregisters a BuffManager
 	DrawableTOCEntry *findTOCEntryByName(AsciiString name);		// 0x00239C5E
 	void addIconLayer(int layer, Drawable *drawable);	// 0x00239FCC
+	void drawIconLayer(Int layer);								// 0x0023998E (map: a placeholder on Drawable): draws and then empties the icon layer
 	DrawableTOCEntry *findTOCEntryById(unsigned short id);		// 0x002399EB
 	void addTOCEntry(AsciiString name, unsigned short id);			// 0x0023AB78
+	void requestDisplayMode(Int width, Int height, Int bitDepth);	// 0x00238F91 (map: a placeholder on Rva00238E1B): stores the mode at +0xCC/+0xD0/+0xD4 and raises the flags at +0xC9/+0xCA
+	void registerModule(const ModuleData *module);				// 0x00239FE4 (map: a placeholder on Rva00239FE4): appends to the vector at +0xE8 unless already present; BuffManager's constructor ends with it
+	void unregisterModule(const ModuleData *module);			// 0x00239A10 (map: a placeholder on Rva00239A10): erases the first matching entry of the vector at +0xE8
+	void clearAudioHandles();									// 0x0023ABDD (map: a placeholder on Rva0023ABDD): removes the handles at +0x120 from TheAudio, then empties the vectors at +0x120 and +0x12C
+	void setTacticalViewName(AsciiString name);					// 0x00239A40 (map: a placeholder on Rva00239A40): stores the name at +0xBC and passes it to TheTacticalView (slot 137), or calls slot 138 when it is empty
 	void restorePriorDisplayMode();								// 0x00238FC0 (role name: copies the saved display-mode fields at +0xD8/+0xDC/+0xE0 back over +0xCC/+0xD0/+0xD4)
+	void acceptDisplayMode();									// Clears the pending display-mode flag and stores the current resolution in the options
 
 protected:
 	virtual void loadPostProcess();								// Snapshot slot 1, 0x00239A9D
@@ -148,11 +163,11 @@ public:
 	Bool m_unk0xC8[3];						// +0xC8
 	Int m_unk0xCC[6];						// +0xCC
 	_STL::list<Drawable *> m_unk0xE4;		// +0xE4 (destroyDrawable 0x00239F40 pushes onto it; role not recovered)
-	unsigned char m_unk0xE8[0xC];			// +0xE8 a vector
+	_STL::vector<const ModuleData *> m_unk0xE8;	// +0xE8 (registerModule 0x00239FE4 / unregisterModule 0x00239A10)
 	_STL::list<DrawableTOCEntry> m_drawableTOC;	// +0xF4, walked by findTOCEntryById 0x002399EB and findTOCEntryByName 0x00239C5E
 	_STL::list<Drawable *> m_iconLayers[10];	// +0xF8 (addIconLayer 0x00239FCC pushes the drawable onto the list at index layer; the constructor builds the ten lists with an eh vector)
-	unsigned char m_unk0x120[0xC];			// +0x120 a vector
-	unsigned char m_unk0x12C[0xC];			// +0x12C a vector
+	_STL::vector<Int> m_unk0x120;			// +0x120 audio handles (clearAudioHandles 0x0023ABDD removes each through TheAudio)
+	_STL::vector<OpaqueRefElement4> m_unk0x12C;	// +0x12C (cleared by clearAudioHandles 0x0023ABDD)
 	Int m_unk0x138;							// +0x138
 	Int m_unk0x13C;							// +0x13C
 };

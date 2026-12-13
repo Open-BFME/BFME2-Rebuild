@@ -11,9 +11,13 @@
 #include "Common/ThingTemplate.h"
 #include "Common/RandomValue.h"
 #include "GameLogic/GameLogic.h"
+#include "GameClient/InGameUI.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/BehaviorModule.h"
 #include "GameLogic/Module/CreateModule.h"
+#include "GameLogic/Module/ClientBehaviorModule.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/Drawable.h"
 #include <stdio.h>
 #include "Common/CRCDebug.h"
 
@@ -51,6 +55,22 @@ Bool ThingFactory::attemptRefresh()
 // FUNCTION: BFME2 0x002CF03C size=14 name=?get@Rva002CF03CDivMovField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x002CF172 size=87 name=?rva002CF172@W3DThingFactory@@UAE_NPA_N@Z evidence=?:placeholder tier=A
+Bool ThingFactory::attemptReload(Bool *needsRestart)
+{
+	s_reloadNeedsRestart = FALSE;
+	if (loadIniFilesFromLegend())
+	{
+		s_templatesReloaded = TRUE;
+		TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: ThingTemplates (Objects, Units, etc) reloaded"));
+	}
+
+	if (s_reloadNeedsRestart)
+	{
+		*needsRestart = TRUE;
+		s_reloadNeedsRestart = FALSE;
+	}
+	return s_templatesReloaded;
+}
 
 // FUNCTION: BFME2 0x002CF1C9 size=25 name=?rva002CF1C9@Rva002CF1C9@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -68,6 +88,27 @@ const ThingTemplate *ThingFactory::findByTemplateID(UnsignedShort id)
 }
 
 // FUNCTION: BFME2 0x002CF21B size=99 name=?newDrawable@ThingFactory@@QAEPAXPAXHH@Z evidence=N:ledger tier=A
+Drawable *ThingFactory::newDrawable(const ThingTemplate *thingTemplate, Int statusBits, Int value)
+{
+	if (thingTemplate == 0)
+		return 0;
+
+	Drawable *draw = TheGameClient->friend_createDrawable(thingTemplate, (DrawableStatus)statusBits, value);
+
+	Module **module = draw->getModuleList(2);
+	if (module)
+	{
+		for (; *module; ++module)
+		{
+			if (isLoadingMap)
+				Sleep(0);
+			ClientCreateModuleInterface *create = static_cast<ClientBehaviorModule *>(*module)->getClientCreate();
+			if (create)
+				create->onClientCreate();
+		}
+	}
+	return draw;
+}
 
 // FUNCTION: BFME2 0x002CF2D5 size=45 name=?_M_erase@Rva002CF2D5@@QAEXPAURva002CF2D5Node@@@Z evidence=?:placeholder tier=A
 

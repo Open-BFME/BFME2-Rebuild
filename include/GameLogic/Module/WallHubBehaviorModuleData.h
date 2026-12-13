@@ -11,6 +11,7 @@
 #define BFME2_WALL_HUB_BEHAVIOR_MODULE_DATA_H
 
 #include <stddef.h>
+#include <vector>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/AsciiString.h"
@@ -22,10 +23,11 @@ class WallHubBehaviorModuleData : public ModuleData
 {
 public:
 	WallHubBehaviorModuleData();
+	virtual ~WallHubBehaviorModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
-	UnsignedByte m_segmentTemplateName[0xC];               // +0x8 SegmentTemplateName; unresolved: INI::parseAsciiStringVectorAppend
+	_STL::vector<AsciiString> m_segmentTemplateName;       // +0x8 SegmentTemplateName: INI::parseAsciiStringVectorAppend
 	AsciiString m_hubCapTemplateName;                      // +0x14 HubCapTemplateName
 	AsciiString m_defaultSegmentTemplateName;              // +0x18 DefaultSegmentTemplateName
 	AsciiString m_cliffCapTemplateName;                    // +0x1C CliffCapTemplateName

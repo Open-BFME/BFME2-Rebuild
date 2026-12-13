@@ -11,10 +11,19 @@
 #include "GameLogic/Module/ObjectCreationUpgradeModuleData.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/ObjectCreationList.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/Module/SlaveWatcherBehavior.h"
+#include "GameLogic/Module/ProductionUpdate.h"
+#include "GameLogic/Module/SlavedUpdateInterface.h"
+#include "Common/BuildAssistant.h"
+#include "Common/ThingFactory.h"
+#include "Common/Upgrade.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/Drawable.h"
 // FUNCTION: BFME2 0x004B3F90 size=36 name=??1ObjectCreationUpgrade@@MAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 ObjectCreationUpgrade::~ObjectCreationUpgrade()
 {
@@ -53,7 +62,7 @@ NameKeyType ObjectCreationUpgrade::getModuleNameKey() const
 // FUNCTION: BFME2 0x004B403A size=39 name=?getUpgradeActivationMasks@ObjectCreationUpgrade@@MBEXAAUUpgradeMaskType@@0@Z evidence=N:ledger tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::getUpgradeActivationMasks(UpgradeMaskType &activation, UpgradeMaskType &conflicting) const
 {
-	const UpgradeMuxData *mux = &((const ObjectCreationUpgradeModuleData *)getModuleData())->m_upgradeMuxData;
+	const UpgradeMuxData *mux = &getObjectCreationUpgradeModuleData()->m_upgradeMuxData;
 	activation = mux->m_triggeredBy;
 	conflicting = mux->m_conflictsWith;
 }
@@ -61,19 +70,19 @@ void ObjectCreationUpgrade::getUpgradeActivationMasks(UpgradeMaskType &activatio
 // FUNCTION: BFME2 0x004B4061 size=10 name=?get@Rva004B4061ByteChase32Field@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Bool ObjectCreationUpgrade::requiresAllActivationUpgrades() const
 {
-	return ((const ObjectCreationUpgradeModuleData *)getModuleData())->m_upgradeMuxData.m_requiresAllTriggers;
+	return getObjectCreationUpgradeModuleData()->m_upgradeMuxData.m_requiresAllTriggers;
 }
 
 // FUNCTION: BFME2 0x004B406B size=10 name=?get@Rva004B406BByteChase32Field@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Bool ObjectCreationUpgrade::requiresAllConflictingUpgrades() const
 {
-	return ((const ObjectCreationUpgradeModuleData *)getModuleData())->m_upgradeMuxData.m_requiresAllConflictingTriggers;
+	return getObjectCreationUpgradeModuleData()->m_upgradeMuxData.m_requiresAllConflictingTriggers;
 }
 
 // FUNCTION: BFME2 0x004B4075 size=15 name=?performUpgradeFX@ObjectCreationUpgrade@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::performUpgradeFX()
 {
-	((const ObjectCreationUpgradeModuleData *)getModuleData())->m_upgradeMuxData.performUpgradeFX(getObject());
+	getObjectCreationUpgradeModuleData()->m_upgradeMuxData.performUpgradeFX(getObject());
 }
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00857708), read back entry by entry.
@@ -113,17 +122,52 @@ void ObjectCreationUpgrade::upgradeImplementation()
 {
 	if (!m_createPending)
 	{
-		m_createFrame = ((const ObjectCreationUpgradeModuleData *)getModuleData())->m_delay + TheGameLogic->getFrame();
+		m_createFrame = getObjectCreationUpgradeModuleData()->m_delay + TheGameLogic->getFrame();
 		m_createPending = true;
 		setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
 	}
 }
 
 // FUNCTION: BFME2 0x004B4130 size=121 name=?rva004B4130@Rva004B4130@@QAE_NPAVRva00406F9C@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool ObjectCreationUpgrade::wouldUpgrade(const BitFlags<128> &keyMask) const
+{
+	const UpgradeMaskType *mask = (const UpgradeMaskType *)&keyMask;
+	UpgradeMaskType activation;
+	UpgradeMaskType conflicting;
+	getUpgradeActivationMasks(activation, conflicting);
+	if (activation.any() && !conflicting.rva00406F9C(mask))
+	{
+		if (requiresAllActivationUpgrades())
+			return mask->hasAllBitsOf(&activation);
+		return mask->rva00406F9C(&activation);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004B41A9 size=91 name=?rva004B41A9@Rva004B4130@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ObjectCreationUpgrade::vslot06()
+{
+	UpgradeMaskType owned(getObject()->getControllingPlayer()->m_upgradesCompleted);
+	owned.orMask(getObject()->m_upgrades);
+	if (wouldUpgrade(*(const BitFlags<128> *)&owned))
+	{
+		if (!m_createPending)
+			giveSelfUpgrade();
+	}
+	else
+	{
+		upgradeRemovalImplementation();
+	}
+}
 
 // FUNCTION: BFME2 0x004B4204 size=25 name=?update@Rva002D6EB0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ObjectCreationUpgrade::createUpgradeObject()
+{
+	ObjectCreationList *ocl = getObjectCreationUpgradeModuleData()->m_upgradeObject;
+	if (ocl)
+		ocl->create(getObject(), 0, 0);
+}
+
 
 // FUNCTION: BFME2 0x004B421D size=62 name=?xfer@ObjectCreationUpgrade@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void ObjectCreationUpgrade::xfer(Xfer *xfer)
@@ -136,14 +180,69 @@ void ObjectCreationUpgrade::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004B42DB size=753 name=?update@ObjectCreationUpgrade@@MAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+UpdateSleepTime ObjectCreationUpgrade::update()
+{
+	if (m_createPending && TheGameLogic->getFrame() > m_createFrame)
+	{
+		const ObjectCreationUpgradeModuleData *data = getObjectCreationUpgradeModuleData();
+		if (data && !data->m_thingToSpawn.isEmpty())
+		{
+			const ThingTemplate *thing = TheThingFactory->findTemplate(data->m_thingToSpawn);
+			if (data->m_useBuildingProduction)
+			{
+				ProductionUpdateInterface *production = getObject()->getProductionUpdateInterface(false);
+				if (production && !production->queueCreateUnit(thing, -1, production->requestUniqueUnitID(), -1, false, AsciiString::TheEmptyString, true))
+					return UPDATE_SLEEP_NONE;
+			}
+			else
+			{
+				Coord3D position = *getObject()->getPosition();
+				Vector3 offset(data->m_offset.x, data->m_offset.y, data->m_offset.z);
+				Vector3 transformed;
+				getObject()->getTransformMatrix()->mulVector3(offset, transformed);
+				Coord3D spawnPosition(transformed.X, transformed.Y, transformed.Z);
+				position = spawnPosition;
+				Object *created = TheBuildAssistant->buildObjectNow(getObject(), thing, &position,
+					getObject()->getOrientation() + data->m_angle, getObject()->getControllingPlayer());
+				if (!created)
+					return UPDATE_SLEEP_FOREVER;
+				if (created->getDrawable())
+					created->getDrawable()->fadeIn((UnsignedInt)(data->m_fadeInTime * BfmeClientFramesPerMillisecond));
+				Real orientation = data->m_angle;
+				orientation += getObject()->getOrientation();
+				created->m_firingArcOrientation = orientation;
+				created->setPosition(&position);
+				static NameKeyType TheSlaveWatcherBehaviorNameKey = TheNameKeyGenerator->nameToKey("SlaveWatcherBehavior");
+				UpdateModule *watcherModule = getObject()->findUpdateModule(TheSlaveWatcherBehaviorNameKey);
+				SlaveWatcherBehavior *watcher = static_cast<SlaveWatcherBehavior *>(watcherModule);
+				if (watcher)
+					watcher->setSlave(created->getID());
+				for (BehaviorModule **module = created->getBehaviorModules(); *module; ++module)
+				{
+					SlavedUpdateInterface *slaved = (*module)->getSlavedUpdateInterface();
+					if (slaved && getObject())
+						slaved->onEnslave(getObject());
+				}
+			}
+		}
+		const UpgradeTemplate *grant = TheUpgradeCenter->findUpgrade(data->m_grantUpgrade);
+		if (grant)
+			getObject()->giveUpgrade(grant);
+		const UpgradeTemplate *remove = TheUpgradeCenter->findUpgrade(data->m_removeUpgrade);
+		if (remove)
+			getObject()->removeUpgrade(remove);
+		return UPDATE_SLEEP_FOREVER;
+	}
+	return UPDATE_SLEEP_NONE;
+}
 
 // FUNCTION: BFME2 0x004B463C size=189 name=?rva004B463C@ObjectCreationUpgrade@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-void ObjectCreationUpgrade::rva004B463C()
+void ObjectCreationUpgrade::upgradeRemovalImplementation()
 {
 	setUpgradeExecuted(false);
 	m_createFrame = UPDATE_SLEEP_FOREVER;
 	m_createPending = false;
-	const ObjectCreationUpgradeModuleData *data = (const ObjectCreationUpgradeModuleData *)getModuleData();
+	const ObjectCreationUpgradeModuleData *data = getObjectCreationUpgradeModuleData();
 	if (data && data->m_destroyWhenSold)
 	{
 		static NameKeyType TheSlaveWatcherBehaviorNameKey = TheNameKeyGenerator->nameToKey("SlaveWatcherBehavior");

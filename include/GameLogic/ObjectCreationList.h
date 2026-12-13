@@ -91,6 +91,12 @@ public:
 };
 typedef char ObjectCreationList_size[(sizeof(ObjectCreationList) == 0x14) ? 1 : -1];
 typedef char ObjectCreationList_off_m_isRetired[(offsetof(ObjectCreationList, m_isRetired) == 0x0C) ? 1 : -1];
+
+// The map's name for the list argument of the null-checking create wrapper (0x00456520).
+class BfmeSubBUC : public ObjectCreationList
+{
+};
+
 typedef char ObjectCreationList_off_m_name[(offsetof(ObjectCreationList, m_name) == 0x10) ? 1 : -1];
 
 #endif

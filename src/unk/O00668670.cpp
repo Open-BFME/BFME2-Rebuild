@@ -4,11 +4,19 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
+#include "Fesl/TransactionMessage.h"
+
 // FUNCTION: BFME2 0x00668670 size=146 name=?Rva007FC170@@YGXPAVRva007E8810Message@@PBD111@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00668710 size=81 name=?Rva007FC210@@YGXPAVRva007E8810Message@@PBD11@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00668770 size=30 name=?Rva007FC270@@YGXPAVRva007E8810Message@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void __stdcall Rva007FC270(Rva007E8810Message *message)
+{
+	message->run();
+	message->m_command = 'RLST';
+	message->m_state = Rva007E8810Message::STATE_REQUEST;
+}
 
 // FUNCTION: BFME2 0x00668790 size=284 name=?Rva007FC290@@YGXPAVRva007E8810Message@@_N11HPBUFeslAttributeFilter@@IPBD333@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -37,8 +45,20 @@
 // FUNCTION: BFME2 0x00669150 size=47 name=?Rva007FCC50@@YGXPAVRva007E8810Message@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00669180 size=30 name=?Rva007FCC80@@YGXPAVRva007E8810Message@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void __stdcall Rva007FCC80(Rva007E8810Message *message)
+{
+	message->run();
+	message->m_command = 'RGAM';
+	message->m_state = Rva007E8810Message::STATE_REQUEST;
+}
 
 // FUNCTION: BFME2 0x006691A0 size=30 name=?Rva007FCCA0@@YGXPAVRva007E8810Message@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void __stdcall Rva007FCCA0(Rva007E8810Message *message)
+{
+	message->run();
+	message->m_command = 'PING';
+	message->m_state = Rva007E8810Message::STATE_REQUEST;
+}
 
 // FUNCTION: BFME2 0x006691C0 size=200 name=?Rva007FCCC0@@YGXPAVRva007E8810Message@@HHHHPBD@Z evidence=?:placeholder tier=B hypothesis:name:invented
 

@@ -17,6 +17,7 @@
 #include "Common/PlayerTemplate.h"
 #include "Common/GlobalData.h"
 #include "GameClient/GameText.h"
+#include "GameLogic/CreateAHeroManager.h"
 extern MultiplayerSettings *TheMultiplayerSettings;
 AsciiString GetStrFileFromMap(AsciiString path);		// 0x0044CDF1
 AsciiString GetSoloINIFromMap(AsciiString path);		// 0x0044CE90
@@ -26,6 +27,8 @@ AsciiString GetArtPreviewFromMap(AsciiString path);	// 0x0044CB8A
 AsciiString GetPicPreviewFromMap(AsciiString path);	// 0x0044CC6E
 Int Rva00559EDCCompare(Int *defaults, Int *rules);
 UnsignedByte Rva0056BD91Pack(UnsignedByte kind, UnsignedByte first, char second, char third);	// 0x0056BD91 (packs a hero choice into the byte the lobby sends)
+void xferMapName(Xfer *xfer, AsciiString *mapName);
+void Rva0056BDA5Split(UnsignedByte packed, char firstMin, char secondMin, UnsignedByte *firstOut, UnsignedByte *secondOut);	// 0x0056BDA5 (splits a hero byte into its two nibbles)
 Int NET_CRC_INTERVAL = 100;		// VA 0x00DBC800: frames between the network CRC checks
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);	// IAT 0x00BBA294
 #include <string.h>
@@ -61,6 +64,10 @@ void GameSlot::saveOffOriginalInfo()
 }
 
 // FUNCTION: BFME2 0x003FF0E7 size=10 name=?set@Rva003FF0E7DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void GameSlot::set(Int value)
+{
+	m_unk0x5C = value;
+}
 
 // FUNCTION: BFME2 0x003FF0F1 size=10 name=?isHuman@GameSlot@@QBE_NXZ evidence=N:ledger tier=B hypothesis:K
 Bool GameSlot::isHuman() const
@@ -519,6 +526,50 @@ void GameSlot::unAccept() { if (isHuman()) m_isAccepted = false; }
 void GameSlot::setMapAvailability(bool hasMap) { if (isHuman()) m_hasMap = hasMap; }
 
 // FUNCTION: BFME2 0x003FF8B0 size=215 name=?decodeHero@GameSlot@@QAE_NE@Z evidence=N:ledger tier=A
+Bool GameSlot::decodeHero(UnsignedByte code)
+{
+	m_heroKind = 0;
+	m_unk0x54 = 0;
+	m_unk0x58 = 0;
+	if (code == 0)
+	{
+		m_heroKind = 0;
+		return true;
+	}
+	if (code == 1)
+	{
+		m_heroKind = 1;
+		return true;
+	}
+	UnsignedByte kind;
+	UnsignedByte index;
+	Rva0056BDA5Split(code, 0, 0, &kind, &index);
+	if (kind == 1)
+	{
+		m_heroKind = 2;
+		if (index >= TheCreateAHeroManager->m_heroLimit)
+			return false;
+		m_unk0x5C = index;
+		Rva0040A3F9 *heroes = TheCreateAHeroManager->rva0021F797();
+		CreateAHeroData *hero = heroes->rva0040A32F(m_unk0x5C);
+		if (hero != 0)
+		{
+			m_unk0x54 = hero->getHeroClass();
+			m_unk0x58 = hero->getHeroSubclass();
+		}
+		return true;
+	}
+	UnsignedInt heroClass = kind - 2;
+	if (heroClass >= TheCreateAHeroManager->m_classes.size())
+		return false;
+	UnsignedInt subClass = index;
+	if (subClass >= TheCreateAHeroManager->rva00219D52(heroClass))
+		return false;
+	m_heroKind = 3;
+	m_unk0x54 = heroClass;
+	m_unk0x58 = subClass;
+	return true;
+}
 
 // FUNCTION: BFME2 0x003FF987 size=45 name=?getNumOpenOrOccupiedSlots@GameInfo@@QBEHXZ evidence=N:ledger tier=A
 Int GameInfo::getNumOpenOrOccupiedSlots() const
@@ -527,7 +578,7 @@ Int GameInfo::getNumOpenOrOccupiedSlots() const
 	for (Int pos = 0; pos < MAX_SLOTS; pos++)
 	{
 		const GameSlot *entry = getConstSlot(pos);
-		if (entry->isOpen() || entry->isOccupied())
+		if (entry->m_state == SLOT_OPEN || entry->isOccupied())
 			++usable;
 	}
 	return usable;
@@ -565,6 +616,33 @@ Bool GameInfo::isSkirmish()
 }
 
 // FUNCTION: BFME2 0x003FFA3C size=272 name=?xfer@SkirmishGameInfo@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void GameInfo::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+	xfer->Version1();
+	*xfer == m_crcInterval;
+	*xfer == m_inGame;
+	*xfer == m_inProgress;
+	*xfer == m_surrendered;
+	*xfer == m_gameID;
+	Int slot = MAX_SLOTS;
+	*xfer == slot;
+	for (slot = 0; slot < MAX_SLOTS; slot++)
+		m_slot[slot]->xfer(xfer);
+	xferMapName(xfer, &m_mapName);
+	*xfer == m_mapCRC;
+	*xfer == m_mapSize;
+	*xfer == m_mapMask;
+	*xfer == m_seed;
+	*xfer == m_unk0x54;
+	// The preset selector is written out but never read back.
+	Int preset = m_unk0x5C;
+	*xfer == preset;
+	for (Int i = 0; i < 10; i++)
+		*xfer == m_gameRules[i];
+	*xfer == m_unk0x88;
+}
 
 // FUNCTION: BFME2 0x003FFB4C size=104 name=??0GameSlot@@QAE@XZ evidence=N:ledger tier=A
 GameSlot::GameSlot()

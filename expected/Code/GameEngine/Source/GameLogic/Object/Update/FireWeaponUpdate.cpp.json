@@ -103,7 +103,10 @@
         "??1HelpBoxFontDesc@@QAE@XZ",
         "??1?$pair@VAsciiString@@PAVObject@@@_STL@@QAE@XZ",
         "??1ElvenWoodKeyCount@@QAE@XZ",
-        "??1crateCreationEntry@@QAE@XZ"
+        "??1crateCreationEntry@@QAE@XZ",
+        "??1CastlePreBuiltEntry@@QAE@XZ",
+        "??1CastleUnpackForFaction@@QAE@XZ",
+        "??1?$pair@VAsciiString@@H@_STL@@QAE@XZ"
       ],
       "parent": "0x00036410",
       "object": "retained:O0048B9D0",

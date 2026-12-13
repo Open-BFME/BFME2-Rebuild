@@ -21,12 +21,24 @@ struct Rva002E3A8DPair	// one vertex copied out by PolygonTrigger::get
 	Real second;
 };
 
+struct Rva002E3889Vector	// a run of 8-byte vertices (begin and end pointers) behind two leading words
+{
+	UnsignedByte m_unk0x00[8];
+	const char *m_begin;						// +0x08
+	const char *m_end;							// +0x0C
+
+	Bool rva002E3A67() const;					// whether the run holds more than two vertices
+};
+
+Bool Rva002E3889(const Rva002E3889Vector *vector);	// whether the run holds more than two vertices
+
 Bool rva00285B66(const void *point, const void *polygon);	// whether the integer point (x, y) lies inside the polygon
 
 class PolygonTrigger
 {
 public:
 	virtual ~PolygonTrigger();						// PathfindLayer::reset 0x00366DEC deletes one through vtable slot 0
+	Bool rva002E3AA8(const Coord3D *from, const Coord3D *to, Coord3D *hit, Bool flag);	// 0x002E3AA8 (CameraSettings::constrainPosition clips the move against the area)
 	Rva0030B72CPoint getCenterPoint2D() const;		// the centre of the polygon
 	Bool rva002E3A39(const Coord3D &position);		// pointInTrigger for a float position
 	Region2D rva0007E03A();							// the polygon's bounds
@@ -39,6 +51,12 @@ public:
 	void getCenterPoint(Coord3D *center) const;		// 0x002E38F3 (AIUpdateInterface::privateGuardAreaFromPosition 0x00264DF8 asks it when no position is given)
 	void getBounds(Region2D *bounds);				// 0x002E3954 (the bounding rectangle in floats)
 	void getBounds(IRegion2D *bounds);				// 0x002E3978 (PathfindLayer::DoBoundsOverlap 0x003665CB asks each area)
+	static PolygonTrigger *getPolygonTriggerByID(Int triggerID);	// walks the map's trigger list for the ID
+	static void addPolygonTrigger(PolygonTrigger *trigger);	// pushes onto the map's trigger list unless already there
+	static void removePolygonTrigger(PolygonTrigger *trigger);	// unlinks from the list rooted at the secondary head
+	static void deleteTriggers();					// frees the map's trigger list and restarts the ID counter
+
+	static Int s_currentID;							// the next trigger ID handed out
 
 	UnsignedByte m_unk0x04[4];						// +0x04 (virtual-base pointer)
 	ElevatedAreaPolygon m_polygon;						// +0x08..+0x33
@@ -53,5 +71,13 @@ public:
 	UnsignedInt m_enterExitCallback;				// +0x54 (a cdecl function address)
 	Int m_enterExitUserData;						// +0x58
 };
+
+struct Rva002E373CHolder
+{
+	PolygonTrigger *m_first;
+	UnsignedByte m_unk0x04[0x28];
+};
+extern Rva002E373CHolder *g_Va00DBD0F4;
+extern PolygonTrigger *g_Va00DFF0B8;	// head of the second trigger list
 
 #endif

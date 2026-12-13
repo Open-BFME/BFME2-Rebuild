@@ -20,6 +20,9 @@
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
 #include "GameClient/Keyboard.h"
+#include "GameClient/AptGuiFX.h"
+#include "Common/GlobalLanguage.h"
+#include "GameLogic/ScriptEngine.h"
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 
 // The mouse singleton (retail VA 0x00DFDCA0).
@@ -211,6 +214,10 @@ void Mouse::update()
 }
 
 // FUNCTION: BFME2 0x001EDE45 size=7 name=?rva001EDE45@Rva001EDE45@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+UnicodeString *Mouse::getTooltipString()
+{
+	return &m_tooltipString;
+}
 
 // FUNCTION: BFME2 0x001EDE4C size=23 name=?setPosition@Mouse@@UAEXHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void Mouse::setPosition(int x, int y)
@@ -270,6 +277,12 @@ void Mouse::drawCursorText()
 }
 
 // FUNCTION: BFME2 0x001EDFCB size=30 name=?getCursorName@Rva001EDFCB@@QBEPBDH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+const char *Mouse::getCursorName(int index) const
+{
+	if (index < 0 || index >= NUM_MOUSE_CURSORS)
+		return "";
+	return s_mouseCursorNames[index];
+}
 
 // FUNCTION: BFME2 0x001EDFE9 size=14 name=?rva001EDFE9@Mouse@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void *Mouse::getCurrentCursorHotSpot() const
@@ -479,7 +492,7 @@ void Mouse::vslot28(unsigned char value, unsigned char *store)
 	if (!m_str12F8.isEmpty() && !rva001EDE26()) {
 		HideToolTip();
 		m_str12F8.clear();
-		m_tooltipDisplayString = 0;
+		m_tooltipHoldFrames = 0;
 	}
 }
 
@@ -685,7 +698,7 @@ Mouse::Mouse()
 	m_displayTooltip = false;
 	m_tooltipString.clear();
 	m_str1300.clear();
-	m_tooltipDisplayString = 0;
+	m_tooltipHoldFrames = 0;
 	m_tooltipDelay = -1;
 	m_buttonActivity = false;
 	memset(m_mouseEvents, 0, sizeof(m_mouseEvents));
@@ -780,6 +793,57 @@ void Mouse::setCursor(MouseCursor cursor)
 }
 
 // FUNCTION: BFME2 0x001EF06F size=546 name=?drawTooltip@Mouse@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void Mouse::drawTooltip()
+{
+	unsigned long now = timeGetTime();
+	if (m_tooltipString != m_str1300) {
+		m_str1300 = m_tooltipString;
+		m_stillTime = now;
+		m_buttonActivity = false;
+	}
+	int delay = m_tooltipDelayTime;
+	if (m_tooltipDelay >= 0)
+		delay = m_tooltipDelay;
+	if (TheWritableGlobalData->m_unk0x9C1[0])
+		delay = 0;
+	if (now - m_stillTime >= (unsigned int)delay) {
+		if (!m_displayTooltip) {
+			m_highlightPos = 0;
+			m_highlightUpdateStart = timeGetTime();
+		}
+		m_displayTooltip = true;
+	} else {
+		m_displayTooltip = false;
+	}
+	if (TheScriptEngine->m_fade != 0)
+		return;
+	if (TheWritableGlobalData->m_showTooltips && m_displayTooltip && TheDisplay && !m_buttonActivity && !m_tooltipString.isEmpty()) {
+		if (m_str12F8 != m_tooltipString) {
+			m_str12F8 = m_tooltipString;
+			AsciiString fontName;
+			int fontSize;
+			bool fontBold;
+			if (TheGlobalLanguageData && !TheGlobalLanguageData->m_tooltipFont.name.isEmpty()) {
+				fontName.set(TheGlobalLanguageData->m_tooltipFont.name);
+				fontSize = TheGlobalLanguageData->m_tooltipFont.size;
+				fontBold = TheGlobalLanguageData->m_tooltipFont.bold;
+			} else {
+				fontName.set(m_tooltipFontName);
+				fontSize = m_tooltipFontSize;
+				fontBold = m_tooltipFontIsBold;
+			}
+			int textColor = PACK_COLOR((unsigned char)m_tooltipTextColor.red, (unsigned char)m_tooltipTextColor.green, (unsigned char)m_tooltipTextColor.blue, (unsigned char)m_tooltipTextColor.alpha);
+			AptGuiFX::ShowToolTip(&m_str12F8, &fontName, fontSize, fontBold, textColor);
+			AptGuiFX::MoveToolTip((float)m_currMouse.pos.x, (float)m_currMouse.pos.y);
+		}
+		m_tooltipHoldFrames = 4;
+	} else if (!m_str12F8.isEmpty()) {
+		if (--m_tooltipHoldFrames <= 0) {
+			HideToolTip();
+			m_str12F8.clear();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001EF291 size=58 name=?getCursorIndex@Mouse@@QAEHABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:Z
 int Mouse::getCursorIndex(const AsciiString &name)

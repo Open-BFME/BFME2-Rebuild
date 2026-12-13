@@ -4,6 +4,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+
+#include "VP6/VP6Decoder.h"
+
+static DuckMemoryAllocator *s_duckAllocator;
+
+static const int s_zigzagScan[64] =
+{
+	0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5,
+	12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
+	35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
+	58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63
+};
+
+static const int s_defaultTransIndex[64] =
+{
+	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+	16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+	32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+	48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63
+};
+
 // FUNCTION: BFME2 0x001B5530 size=166 name=_VP6_DeleteTmpBuffers evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x001B55E0 size=179 name=_VP6_AllocateTmpBuffers evidence=N:ledger tier=B hypothesis:K
 
@@ -14,6 +35,10 @@
 // FUNCTION: BFME2 0x001B57D0 size=90 name=_VP6_VPInitLibrary evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B5830 size=6 name=_VP60D_GetVersionNumber evidence=N:ledger tier=B hypothesis:K
+const char *VP60D_GetVersionNumber()
+{
+	return "6.1.0.5";
+}
 
 // FUNCTION: BFME2 0x001B5840 size=176 name=_VP6_StartDecoder evidence=N:ledger tier=B hypothesis:K
 
@@ -32,14 +57,34 @@
 // FUNCTION: BFME2 0x001B62E0 size=67 name=_VP6_StopDecoder evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B6330 size=11 name=_GetThisFrameReconPtr evidence=N:ledger tier=B hypothesis:K
+unsigned char *GetThisFrameReconPtr(PB_INSTANCE *pbi)
+{
+	return pbi->ThisFrameRecon;
+}
 
 // FUNCTION: BFME2 0x001B6340 size=17 name=_GetThisFrameReconUPtr evidence=N:ledger tier=B hypothesis:K
+unsigned char *GetThisFrameReconUPtr(PB_INSTANCE *pbi)
+{
+	return pbi->ThisFrameRecon + pbi->ReconUDataOffset;
+}
 
 // FUNCTION: BFME2 0x001B6360 size=17 name=_GetThisFrameReconVPtr evidence=N:ledger tier=B hypothesis:K
+unsigned char *GetThisFrameReconVPtr(PB_INSTANCE *pbi)
+{
+	return pbi->ThisFrameRecon + pbi->ReconVDataOffset;
+}
 
 // FUNCTION: BFME2 0x001B6380 size=10 name=_duck_mem_set_allocator evidence=N:ledger tier=B hypothesis:K
+void duck_mem_set_allocator(DuckMemoryAllocator *allocator)
+{
+	s_duckAllocator = allocator;
+}
 
 // FUNCTION: BFME2 0x001B6390 size=6 name=_duck_mem_get_allocator evidence=N:ledger tier=B hypothesis:K
+DuckMemoryAllocator *duck_mem_get_allocator()
+{
+	return s_duckAllocator;
+}
 
 // FUNCTION: BFME2 0x001B63A0 size=28 name=_duck_free evidence=N:ledger tier=B hypothesis:K
 
@@ -68,10 +113,22 @@
 // FUNCTION: BFME2 0x001B68D0 size=36 name=_DeletePostProcInstance evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B6900 size=12 name=_SetPPInterlacedMode evidence=N:ledger tier=B hypothesis:K
+void SetPPInterlacedMode(POSTPROC_INSTANCE *ppi, int interlaced)
+{
+	ppi->Configuration.Interlaced = interlaced;
+}
 
 // FUNCTION: BFME2 0x001B6910 size=15 name=_SetDeInterlaceMode evidence=N:ledger tier=B hypothesis:K
+void SetDeInterlaceMode(POSTPROC_INSTANCE *ppi, int mode)
+{
+	ppi->DeInterlaceMode = mode;
+}
 
 // FUNCTION: BFME2 0x001B6920 size=15 name=_SetAddNoiseMode evidence=N:ledger tier=B hypothesis:K
+void SetAddNoiseMode(POSTPROC_INSTANCE *ppi, int mode)
+{
+	ppi->AddNoiseMode = mode;
+}
 
 // FUNCTION: BFME2 0x001B6930 size=58 name=_UpdateFragQIndex evidence=N:ledger tier=B hypothesis:K
 
@@ -84,6 +141,14 @@
 // FUNCTION: BFME2 0x001B7050 size=24 name=_VP6_InitQTables evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B7070 size=37 name=_VP6_BuildQuantIndex_Generic evidence=N:ledger tier=B hypothesis:K
+void VP6_BuildQuantIndex_Generic(QUANTIZER *q)
+{
+	q->transIndex = s_defaultTransIndex;
+	for (int i = 0; i < 64; i++)
+	{
+		q->quant_index[s_zigzagScan[i]] = (unsigned char)i;
+	}
+}
 
 // FUNCTION: BFME2 0x001B70A0 size=277 name=_VP6_init_dequantizer evidence=N:ledger tier=B hypothesis:K
 
@@ -116,6 +181,11 @@
 // FUNCTION: BFME2 0x001B7FC0 size=113 name=_Copy12x12_C evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001B8040 size=10 name=_InitVPUtil evidence=N:ledger tier=B hypothesis:K
+void InitVPUtil()
+{
+	fillidctconstants();
+	UtilMachineSpecificConfig();
+}
 
 // FUNCTION: BFME2 0x001B8050 size=174 name=_FilterBlock1d evidence=N:ledger tier=B hypothesis:K
 

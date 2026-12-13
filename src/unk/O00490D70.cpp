@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 #include <list>
 #include "GameLogic/Module/ModelConditionSpecialAbilityUpdate.h"
@@ -9,6 +9,10 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/ModelConditionSpecialAbilityUpdateModuleData.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionFilterSameMapStatus.h"
+#include "GameLogic/Rva002614ECFilter.h"
 // FUNCTION: BFME2 0x00490D70 size=6 name=?Rva00490D70Get@@YAHXZ evidence=?:placeholder
 const char *ModelConditionSpecialAbilityUpdate::GetSnapshotName() const
 {
@@ -23,6 +27,16 @@ NameKeyType ModelConditionSpecialAbilityUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00490DDB size=132 name=??0ModelConditionSpecialAbilityUpdateModuleData@@QAE@XZ evidence=N:ledger
+extern KindOfMaskType KINDOFMASK_NONE;
+
+ModelConditionSpecialAbilityUpdateModuleData::ModelConditionSpecialAbilityUpdateModuleData()
+{
+	m_whichSpecialPower = 1;
+	m_generateTerror = false;
+	m_generateUncontrollableFear = false;
+	m_emotionPulseRadius = 50.0f;
+	m_objectFilter.initFromStorages(KindOfMaskType(KINDOFMASK_NONE));
+}
 
 // FUNCTION: BFME2 0x00490E7B size=56 name=??1ModelConditionSpecialAbilityUpdateModuleData@@UAE@XZ evidence=N:ledger
 
@@ -76,4 +90,26 @@ void ModelConditionSpecialAbilityUpdate::onExit(bool a, bool b)
 }
 
 // FUNCTION: BFME2 0x00490FAE size=313 name=?triggerAbilityEffect@ModelConditionSpecialAbilityUpdate@@UAEXXZ evidence=N:ledger
+void ModelConditionSpecialAbilityUpdate::triggerAbilityEffect()
+{
+	SpecialAbilityUpdate::triggerAbilityEffect();
+	const ModelConditionSpecialAbilityUpdateModuleData *data =
+		static_cast<const ModelConditionSpecialAbilityUpdateModuleData *>(m_moduleData);
+	if (data && (data->m_generateTerror || data->m_generateUncontrollableFear))
+	{
+		ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(getObject()->getPosition(),
+			data->m_emotionPulseRadius, 0,
+			&PartitionFilterPlayerAffiliation(getObject()->getControllingPlayer(), ALLOW_ENEMIES, true).And(
+				PartitionFilterSameMapStatus(getObject()).And(
+					Rva002614ECFilter(&data->m_objectFilter, getObject()->getControllingPlayer(), true))), 0);
+		Object *other;
+		while ((other = iter.next()) != 0)
+		{
+			if (data->m_generateTerror)
+				other->rva0028EC68(6, getObject(), 1);
+			if (data->m_generateUncontrollableFear)
+				other->rva0028EC68(5, getObject(), 1);
+		}
+	}
+}
 

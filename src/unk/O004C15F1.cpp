@@ -7,7 +7,21 @@
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/DelayedDeathBody.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
+#include "Common/Player.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Damage.h"
+#include "GameLogic/FXList.h"
+#include "GameLogic/Module/DelayedDeathBodyModuleData.h"
+#include "GameLogic/Module/LifetimeUpdate.h"
 // FUNCTION: BFME2 0x004C15B9 size=56 name=??0DelayedDeathBody@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+DelayedDeathBody::DelayedDeathBody(Thing *thing, const ModuleData *moduleData)
+	: RespawnBody(thing, moduleData)
+{
+	m_unk0x100 = false;
+	m_unk0x101 = false;
+}
+
 // FUNCTION: BFME2 0x004C15F1 size=6 name=?Rva004C15F1Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *DelayedDeathBody::GetSnapshotName() const
 {
@@ -24,6 +38,54 @@ NameKeyType DelayedDeathBody::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C167E size=334 name=?internalChangeHealth@DelayedDeathBody@@QAEXMPAVDamageInfo@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void DelayedDeathBody::internalChangeHealth(Real amount, DamageInfo *damageInfo)
+{
+	const DelayedDeathBodyModuleData *data = static_cast<const DelayedDeathBodyModuleData *>(m_moduleData);
+	Object *object = getObject();
+	Player *player = object->getControllingPlayer();
+	Bool triggered = false;
+	if (!m_unk0x100)
+	{
+		if ((m_unk0x101 && damageInfo && damageInfo->in.m_kill == true) || (data->m_doHealthCheck && getHealth() + amount <= 0.0f))
+		{
+			Bool allowed = true;
+			if (data->m_delayedDeathPrerequisiteUpgrade)
+			{
+				Bool playerHasUpgrade = player && player->rva002AB87D(data->m_delayedDeathPrerequisiteUpgrade);
+				Bool objectHasUpgrade = object->hasUpgrade(data->m_delayedDeathPrerequisiteUpgrade);
+				allowed = playerHasUpgrade || objectHasUpgrade;
+			}
+			if (allowed)
+			{
+				object = getObject();
+				UpdateModule *module = object->findUpdateModule(TheNameKeyGenerator->nameToKey("LifetimeUpdate"));
+				LifetimeUpdate *lifetime = static_cast<LifetimeUpdate *>(module);
+				if (lifetime)
+					lifetime->setLifetimeRange(data->m_delayedDeathTime, data->m_delayedDeathTime);
+				if (!m_unk0x100)
+					FXList::doFXObj(data->m_invulnerableFX, getObject(), NULL);
+				damageInfo->in.m_kill = false;
+				m_unk0x100 = true;
+				triggered = true;
+			}
+		}
+	}
+	if (m_unk0x101 || m_unk0x100)
+	{
+		if (static_cast<const DelayedDeathBodyModuleData *>(m_moduleData)->m_immortalUntilDeathTime || triggered)
+			amount = 0.0f;
+	}
+	if (m_unk0x100 == true && damageInfo && damageInfo->in.m_kill == true)
+		amount = -getHealth();
+	RespawnBody::internalChangeHealth(amount, damageInfo);
+}
 
 // FUNCTION: BFME2 0x004C17CC size=62 name=?xfer@DelayedDeathBody@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void DelayedDeathBody::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	*xfer == m_unk0x100;
+	*xfer == m_unk0x101;
+	RespawnBody::xfer(xfer);
+}
 

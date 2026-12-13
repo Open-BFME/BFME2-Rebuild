@@ -69,7 +69,7 @@ void AABTreeClass::Build_Tree_Recursive(AABTreeBuilderClass::CullNodeStruct *nod
 		newnode->Set_Front_Child(node->Front->Index);
 		newnode->Set_Back_Child(node->Back->Index);
 	} else {
-		newnode->Set_Poly0(curpolyindex);
+		newnode->FrontOrPoly0 = curpolyindex | AABTREE_LEAF_FLAG;
 		newnode->Set_Poly_Count(node->PolyCount);
 	}
 
@@ -221,7 +221,7 @@ bool AABTreeClass::Cast_Ray_To_Polys(CullNodeStruct *node, RayCollisionTestClass
 		const TriIndex *polyverts = Mesh->Get_Polygon_Array();
 
 		int polyhit = -1;
-		int poly0 = node->Get_Poly0();
+		int poly0 = (node->FrontOrPoly0 & ~AABTREE_LEAF_FLAG);
 		int polycount = node->Get_Poly_Count();
 
 		for (int poly_counter = 0; poly_counter < polycount; poly_counter++) {
@@ -254,7 +254,7 @@ bool AABTreeClass::Cast_Ray_To_Polys(CullNodeStruct *node, RayCollisionTestClass
 // FUNCTION: BFME2 0x001983D0 size=419 name=?Intersect_OBBox_With_Polys@AABTreeClass@@AAE_NPAUCullNodeStruct@1@AAVOBBoxIntersectionTestClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 bool AABTreeClass::Intersect_OBBox_With_Polys(CullNodeStruct *node, OBBoxIntersectionTestClass &test)
 {
-	int poly0 = node->Get_Poly0();
+	int poly0 = (node->FrontOrPoly0 & ~AABTREE_LEAF_FLAG);
 	int polycount = node->Get_Poly_Count();
 
 	if (polycount > 0) {
@@ -307,7 +307,8 @@ bool AABTreeClass::Cast_Ray_Recursive(CullNodeStruct *node, RayCollisionTestClas
 	}
 
 	bool res = false;
-	if (node->Is_Leaf()) {
+	bool is_leaf = (node->FrontOrPoly0 & AABTREE_LEAF_FLAG) != 0;
+	if (is_leaf) {
 		return Cast_Ray_To_Polys(node, raytest);
 	} else {
 		res = res | Cast_Ray_Recursive(&(Nodes[node->Get_Front_Child()]), raytest);
@@ -326,7 +327,8 @@ bool AABTreeClass::Intersect_OBBox_Recursive(AABTreeClass::CullNodeStruct *node,
 	}
 
 	bool res = false;
-	if (node->Is_Leaf()) {
+	bool is_leaf = (node->FrontOrPoly0 & AABTREE_LEAF_FLAG) != 0;
+	if (is_leaf) {
 		return Intersect_OBBox_With_Polys(node, test);
 	} else {
 		res = res | Intersect_OBBox_Recursive(&(Nodes[node->Get_Front_Child()]), test);
@@ -343,7 +345,8 @@ void AABTreeClass::Update_Bounding_Boxes_Recursive(CullNodeStruct *node)
 	node->Max.Set(-100000.0f, -100000.0f, -100000.0f);
 
 	// Recurse to the children first
-	if (node->Is_Leaf() == false) {
+	bool is_leaf = (node->FrontOrPoly0 & AABTREE_LEAF_FLAG) != 0;
+	if (is_leaf == false) {
 		Update_Bounding_Boxes_Recursive(&(Nodes[node->Get_Front_Child()]));
 		Update_Bounding_Boxes_Recursive(&(Nodes[node->Get_Back_Child()]));
 
@@ -366,7 +369,7 @@ void AABTreeClass::Update_Bounding_Boxes_Recursive(CullNodeStruct *node)
 		if (Nodes[back].Max.Z > node->Max.Z) node->Max.Z = Nodes[back].Max.Z;
 	} else {
 		// Bound our polygons
-		int poly0 = node->Get_Poly0();
+		int poly0 = (node->FrontOrPoly0 & ~AABTREE_LEAF_FLAG);
 		int polycount = node->Get_Poly_Count();
 		for (int poly_index = 0; poly_index < polycount; poly_index++) {
 			int pi = PolyIndices[poly0 + poly_index];

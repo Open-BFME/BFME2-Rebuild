@@ -4,23 +4,87 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/AreaPolygon.h"
+#include "Common/AreaPolygonOwner.h"
+
 // FUNCTION: BFME2 0x00330ABE size=26 name=?rva00330ABE@Rva00330ABE@@QAEXABUBfmeE8@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AreaPolygonOwner::addPoint(const BfmeE8 &point)
+{
+	m_polygon.rva0030BA8C(point);
+	polygonChanged();
+}
 // FUNCTION: BFME2 0x00330AD8 size=30 name=?rva00330AD8@Rva00330AD8@@QAEXHABUBfmeE8@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AreaPolygonOwner::setPoint(Int index, const BfmeE8 &point)
+{
+	m_polygon.setPoint(index, point);
+	polygonChanged();
+}
 // FUNCTION: BFME2 0x00330AF6 size=30 name=?rva00330AF6@Rva00330AF6@@QAEXHABUBfmeE8@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AreaPolygonOwner::insertPoint(Int index, const BfmeE8 &point)
+{
+	m_polygon.insertPoint(index, point);
+	polygonChanged();
+}
 // FUNCTION: BFME2 0x00330B14 size=26 name=?rva00330B14@Rva00330ABE@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AreaPolygonOwner::deletePoint(Int index)
+{
+	m_polygon.deletePoint(index);
+	polygonChanged();
+}
 // FUNCTION: BFME2 0x00330B2E size=19 name=?rva00330B2E@Rva00330B2E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AreaPolygonOwner::clear()
+{
+	m_polygon.clear();
+	polygonChanged();
+}
 // FUNCTION: BFME2 0x00330B41 size=15 name=?rva00330B41@Rva00330B2E@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AreaPolygonOwner::setElevation(Int elevation)
+{
+	m_polygon.m_elevation = elevation;
+	polygonChanged();
+}
 // FUNCTION: BFME2 0x00330B50 size=27 name=?rva00330B50@Rva00330B50@@QAEAAV1@ABV1@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+ElevatedAreaPolygon &ElevatedAreaPolygon::operator=(const ElevatedAreaPolygon &that)
+{
+	AreaPolygonBase::operator=(that);
+	m_elevation = that.m_elevation;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00330B6B size=26 name=?rva00330B6B@Rva00330ABE@@QAEXPBUBfmePod8@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AreaPolygonOwner::translate(const Rva0030B72CPoint *offset)
+{
+	m_polygon.rva0030B135(offset);
+	polygonChanged();
+}
 
 // FUNCTION: BFME2 0x00330B85 size=30 name=?rva00330B85@Rva00330B85@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
+void AreaPolygonOwner::scale(Real factor)
+{
+	m_polygon.rva0030B1A7(factor);
+	polygonChanged();
+}
 
 // FUNCTION: BFME2 0x00330BA3 size=26 name=?rva00330BA3@Rva00330BA3@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void AreaPolygonOwner::transform(const Matrix3D &matrix)
+{
+	m_polygon.rva0030B232(matrix);
+	polygonChanged();
+}
 
 // FUNCTION: BFME2 0x00330BBD size=26 name=?rva00330BBD@Rva00330ABE@@QAEXPAURva0030B812@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AreaPolygonOwner::swap(ElevatedAreaPolygon *polygon)
+{
+	m_polygon.rva0030B812(polygon);
+	polygonChanged();
+}
 
 // FUNCTION: BFME2 0x00330BD7 size=4 name=?slot2@Rva00330C50@@UBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00330BEB size=26 name=?rva00330BEB@Rva00330ABE@@QAEXABVRva00330B50@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AreaPolygonOwner::assign(const ElevatedAreaPolygon &polygon)
+{
+	m_polygon = polygon;
+	polygonChanged();
+}
 

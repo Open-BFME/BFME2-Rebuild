@@ -219,6 +219,9 @@ def supervised_reserve(decision, source, matrix, checksum, lease_path, lease_sha
     env = {key: os.environ[key] for key in (
         "PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
     )}
+    for optional in ("BFME_BASE_CACHE", "BFME_PR_RUNNER"):
+        if os.environ.get(optional):
+            env[optional] = os.environ[optional]
     argv = ["timeout", "--kill-after=2", str(remaining), sys.executable, "-B",
             str(Path(__file__).with_name("wide_recovery.py")), "reserve", source, matrix, checksum,
             lease_path, lease_sha, slot, directory]

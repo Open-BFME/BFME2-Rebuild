@@ -28,8 +28,10 @@ class SortingRendererClass;
 class Vector2;
 class Vector3;
 class Vector4;
+struct VertexFormatXYZDUV2;
 struct IDirect3DVertexBuffer9;
 struct VertexFormatXYZNDUV2;
+struct VertexFormatXYZDUV1;
 class DX8VertexBufferClass;
 class SortingVertexBufferClass;
 
@@ -60,6 +62,7 @@ public:
 		~WriteLockClass();													// 0x00139530
 
 		void *Get_Vertex_Array(void) { return Vertices; }
+		VertexFormatXYZDUV1 *Get_Formatted_XYZDUV1_Array(void) { return static_cast<VertexFormatXYZDUV1 *>(Vertices); }
 	};
 
 	class AppendLockClass
@@ -72,6 +75,7 @@ public:
 		~AppendLockClass();												// 0x00139530
 
 		void *Get_Vertex_Array(void) { return Vertices; }
+		VertexFormatXYZDUV2 *Get_Dual_Textured_Vertex_Array(void) { return static_cast<VertexFormatXYZDUV2 *>(Vertices); }
 	};
 
 protected:
@@ -86,6 +90,7 @@ protected:
 	friend class DX8VertexBufferClass;
 	friend class SortingVertexBufferClass;
 	friend class DynamicVBAccessClass;
+	friend void bfmeStepTDB(void);
 };
 
 typedef char VertexBufferClassSize[(sizeof(VertexBufferClass) == 0x1C) ? 1 : -1];

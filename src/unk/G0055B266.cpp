@@ -17,3 +17,46 @@
 // FUNCTION: BFME2 0x0055BB5C size=82 name=?rva0055BB5C@Rva0055BB5C@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055BBAE size=139 name=?rva0055BBAE@RenderObjectParticleUpdateModule@@QAE_NH@Z evidence=P:provisional (vtable-slot-shared) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055BC39 size=82 name=??0DefaultColorModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "Common/Xfer.h"
+#include "Draft/FXParticleSystem/DefaultAlphaModuleInfo.h"
+#include "Draft/FXParticleSystem/DefaultColorModuleInfo.h"
+
+Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
+
+namespace FXParticleSystem {
+
+void DefaultAlphaModuleInfo::DoXfer(Xfer &xfer)
+{
+	xfer.Version1();
+	for (int i = 0; i < 8; ++i)
+	{
+		xferRandomVariable(xfer, m_keyframes[i].alpha);
+		xfer == m_keyframes[i].time;
+	}
+}
+
+void DefaultColorModuleInfo::tintAllColors(int color)
+{
+	RGBColor tint(color);
+	for (int i = 1; i < 8; ++i)
+	{
+		m_keyframes[i].color.red *= tint.red;
+		m_keyframes[i].color.green *= tint.green;
+		m_keyframes[i].color.blue *= tint.blue;
+	}
+	m_randomTint.setRange(0.0f, 0.0f, GameClientRandomVariable::UNIFORM);
+}
+
+void DefaultColorModuleInfo::DoXfer(Xfer &xfer)
+{
+	xfer.Version1();
+	for (int i = 0; i < 8; ++i)
+	{
+		xfer == m_keyframes[i].color;
+		xfer == m_keyframes[i].time;
+	}
+	xferRandomVariable(xfer, m_randomTint);
+}
+
+}

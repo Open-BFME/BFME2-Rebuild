@@ -13,6 +13,8 @@
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
 #include "GameClient/Drawable.h"
+#include "GameLogic/GameLogic.h"
+#include "Common/RandomValue.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C4D1A8), read back
@@ -46,8 +48,16 @@ const char *LargeGroupBonusUpdate::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0049001F size=14 name=?isTrueHordeMember@HordeUpdate@@UBE_NXZ evidence=N:ledger tier=B hypothesis:cohesion
+Bool LargeGroupBonusUpdate::isTrueHordeMember() const
+{
+	return m_unk0x29 && m_unk0x28;
+}
 
 // FUNCTION: BFME2 0x0049002D size=4 name=?get@Rva0049002DByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool LargeGroupBonusUpdate::hasFlag() const
+{
+	return m_unk0x2A;
+}
 
 // FUNCTION: BFME2 0x00490031 size=111 name=?xfer@LargeGroupBonusUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void LargeGroupBonusUpdate::xfer(Xfer *xfer)
@@ -74,11 +84,19 @@ void LargeGroupBonusUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004900B1 size=143 name=??0LargeGroupBonusUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+LargeGroupBonusUpdate::LargeGroupBonusUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData), m_unk0x28(false), m_unk0x2A(false)
+{
+	m_unk0x24 = TheGameLogic->getFrame();
+	m_unk0x29 = false;
+	UnsignedInt updateRate = getLargeGroupBonusUpdateModuleData()->m_updateRate;
+	setWakeFrame(getObject(), UPDATE_SLEEP(GetGameLogicRandomValue(1, updateRate, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\LargeGroupBonusUpdate.cpp", 107)));
+}
 
 // FUNCTION: BFME2 0x0049015C size=89 name=?notify@LargeGroupBonusUpdate@@QAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void LargeGroupBonusUpdate::notify(Int notice)
 {
-	const LargeGroupBonusUpdateModuleData *data = (const LargeGroupBonusUpdateModuleData *)getModuleData();
+	const LargeGroupBonusUpdateModuleData *data = getLargeGroupBonusUpdateModuleData();
 	if (data->m_flagSubObjectNames.begin() != data->m_flagSubObjectNames.end())
 	{
 		Drawable *drawable = getObject()->getDrawable();

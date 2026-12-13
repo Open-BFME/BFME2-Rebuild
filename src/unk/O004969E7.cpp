@@ -9,8 +9,14 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
+#include <string.h>
 #include "GameLogic/Module/BannerCarrierUpdateModuleData.h"
 // FUNCTION: BFME2 0x004969E7 size=24 name=?rva004969E7@@YA_NPBD@Z evidence=?:placeholder tier=B hypothesis:K
+Bool isBannerCarrierSubObjectShown(const char *token)
+{
+	Bool shown = _strcmpi(token, "Show") == 0;
+	return shown;
+}
 
 // FUNCTION: BFME2 0x004969FF size=25 name=??1BannerCarrierUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 BannerCarrierUpdate::~BannerCarrierUpdate()

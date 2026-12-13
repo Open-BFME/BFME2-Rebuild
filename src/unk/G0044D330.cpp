@@ -1,7 +1,9 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
 #include "Common/GameModePreferences.h"
+AsciiString AsciiStringToQuotedPrintable(AsciiString original);
+AsciiString QuotedPrintableToAsciiString(AsciiString original);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0044D330 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -77,8 +79,28 @@ int GameModePreferences::getInt(const AsciiString &key, int defaultValue) const
 // FUNCTION: BFME2 0x0044D940 size=70 name=?rva0044D940@GameModePreferences@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D986 size=290 name=?rva0044D986@GameModePreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044DAA8 size=172 name=?rva0044DAA8@GameModePreferences@@QAE?AVAsciiString@@ABV2@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+AsciiString GameModePreferences::rva0044DAA8(const AsciiString &defaultName)
+{
+	AsciiString name;
+	const_iterator it = find(makeKey("GameName"));
+	if (it == end())
+		return defaultName;
+	name = QuotedPrintableToAsciiString(it->second);
+	name.trim();
+	return name;
+}
 // FUNCTION: BFME2 0x0044DB54 size=81 name=?rva0044DB54@GameModePreferences@@QAE_NPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044DBA5 size=175 name=?rva0044DBA5@GameModePreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+AsciiString GameModePreferences::rva0044DBA5()
+{
+	AsciiString password;
+	const_iterator it = find(makeKey("Password"));
+	if (it == end())
+		return AsciiString::TheEmptyString;
+	password = QuotedPrintableToAsciiString(it->second);
+	password.trim();
+	return password;
+}
 // FUNCTION: BFME2 0x0044DC54 size=101 name=?rva0044DC54@GameModePreferences@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void GameModePreferences::rva0044DC54(int value)
 {
@@ -101,6 +123,18 @@ void GameModePreferences::rva0044DD1E(int value)
 	(*this)[makeKey("PlayerTemplate")] = text;
 }
 // FUNCTION: BFME2 0x0044DD83 size=120 name=?rva0044DD83@GameModePreferences@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameModePreferences::rva0044DD83(AsciiString value)
+{
+	(*this)[makeKey("Map")] = AsciiStringToQuotedPrintable(value);
+}
 // FUNCTION: BFME2 0x0044DDFB size=95 name=?rva0044DDFB@GameModePreferences@@QAEXPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044DE5A size=103 name=?rva0044DE5A@GameModePreferences@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameModePreferences::rva0044DE5A(const AsciiString &name)
+{
+	(*this)[makeKey("GameName")] = AsciiStringToQuotedPrintable(name);
+}
 // FUNCTION: BFME2 0x0044DEC1 size=103 name=?rva0044DEC1@GameModePreferences@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameModePreferences::rva0044DEC1(const AsciiString &password)
+{
+	(*this)[makeKey("Password")] = AsciiStringToQuotedPrintable(password);
+}

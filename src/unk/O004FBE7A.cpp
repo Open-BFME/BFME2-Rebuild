@@ -4,9 +4,64 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include <algorithm>
+#include "GameLogic/RegionAwardDispute.h"
+#include "GameLogic/LivingWorldPlayer.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameNetwork/GameInfo.h"
+#include "GameNetwork/GameSlot.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
+
 // FUNCTION: BFME2 0x004FBE7A size=49 name=?rva004FBE7A@RegionAwardDispute@@QAEHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Int RegionAwardDispute::rva004FBE7A()
+{
+	Int count = 0;
+	for (UnsignedInt i = 0; i < m_players.size(); ++i)
+	{
+		if (m_players[i]->m_kind == 0)
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x004FBEAB size=43 name=?contains@Rva004FBEAB@@QAE_NPAVCreateAHeroData@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004FBED6 size=184 name=?GetResolvableBy@RegionAwardDispute@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
+Int RegionAwardDispute::GetResolvableBy()
+{
+	if (m_players.empty())
+		return -1;
+
+	Int humans = rva004FBE7A();
+	if (humans == 0)
+		return m_players[0]->m_id;
+
+	if (humans == 1)
+	{
+		for (UnsignedInt i = 0; i < m_players.size(); ++i)
+		{
+			if (m_players[i]->m_kind == 0)
+				return m_players[i]->m_id;
+		}
+		return -1;
+	}
+
+	if (TheGameInfo == NULL)
+		return -1;
+
+	const GameSlot *slot = TheGameInfo->getConstSlot(0);
+	if (slot == NULL)
+		return -1;
+
+	Int id = slot->m_livingWorldPlayerID;
+	LivingWorldPlayer *player = TheLivingWorldLogic->findPlayer(id, NULL);
+	if (player == NULL)
+		return -1;
+
+	if (std::find(m_players.begin(), m_players.end(), player) == m_players.end())
+		return -1;
+
+	return id;
+}
 

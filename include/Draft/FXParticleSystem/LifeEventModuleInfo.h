@@ -2,7 +2,10 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
+#include "Common/AsciiString.h"
+#include "Common/RandomValue.h"
 class Xfer;
+class FXList;
 namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class LifeEventModuleInfo {
@@ -11,6 +14,9 @@ public:
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x003A6139 mangled=?GetSnapshotName@LifeEventModuleInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x00563E72 mangled=?DoXfer@LifeEventModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
+  AsciiString m_eventFXName; // 0x4
+  GameClientRandomVariable m_delay; // 0x8
+  FXList const * m_eventFX; // 0x14
 };
 #pragma pack(pop)
 }

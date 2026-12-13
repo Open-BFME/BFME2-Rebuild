@@ -11,6 +11,18 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 
+#include <stdlib.h>
+
+namespace _STL
+{
+// Retail's science vector teardown frees the buffer inline through the static runtime.
+template <> _Vector_base<ScienceType, allocator<ScienceType> >::~_Vector_base()
+{
+	if (_M_start)
+		free(_M_start);
+}
+}
+
 inline const Overridable *Overridable::friend_getFinalOverride() const
 {
 	if (m_nextOverride)

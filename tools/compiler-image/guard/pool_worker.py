@@ -18,7 +18,7 @@ MAX_HEADERS = 4096
 MAX_LOG = 4 * 1024**2
 ROLE = re.compile(r"[a-z][a-z0-9-]{0,39}\Z")
 FLAG = re.compile(r"-(?:nologo|c|showIncludes|W[0-4]|O[12bdgistxy][0-9-]*|Ob[0-2]|Oy-?|"
-                  r"G[3-7BRSdrsyFfhz]-?|GS-?|Gy-?|EH[sca-]+|arch:SSE2?|Zc:[A-Za-z]+-?|"
+                  r"G[3-7BRSZdrsyFfhz]-?|GS-?|Gy-?|EH[sca-]+|arch:SSE2?|Zc:[A-Za-z]+-?|"
                   r"D[A-Za-z_][A-Za-z0-9_]*(?:=[A-Za-z0-9_]*)?|U[A-Za-z_]+|Zp[1248]?|"
                   r"J|vmg|vm[bsmv]|GX-?|GF|Gm-?|MD|MT|ML)\Z")
 PATH_ENV = frozenset(("INCLUDE", "LIB", "WINEPATH"))

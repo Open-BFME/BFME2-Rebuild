@@ -25,6 +25,8 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class Object;
+class Coord3D;
 
 // ActiveBody ends at 0x100; this class's members follow it.
 typedef char PorcupineFormationBodyModule_base_size[(sizeof(ActiveBody) == 0x100) ? 1 : -1];
@@ -45,6 +47,9 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 public:
+	Bool notifyContainer();
+	Bool isWithinRange(Real range, const Coord3D *from, const Coord3D *to);
+	void fireDamageWeapon(DamageInfo *damageInfo);
 };
 // SIZE 0x100
 typedef char PorcupineFormationBodyModule_size[(sizeof(PorcupineFormationBodyModule) == 0x100) ? 1 : -1];

@@ -113,6 +113,7 @@ struct AptCharacter
             char reserved08[0x10];
             unsigned int nShapeId; // 0x18: the id the host's draw callback is given (0x006EBD30 asserts it is not zero)
         } shape;                         // 0x08 (type 1)
+        const char *pFontName;           // (type 3: TextField.getTextFormat reads the font name here)
     };
     // 0x006EBD30 (the map files it as render on the placeholder class Rva006EBD30): draws the character: a shape goes to the host's draw-rendering-unit callback under the pushed matrix.
     void render(AptRenderingContext *context, void *argument, void *matrix);

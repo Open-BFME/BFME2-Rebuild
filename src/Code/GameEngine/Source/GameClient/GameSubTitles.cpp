@@ -5,7 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes
+#include "GameClient/Rva0025FB9B.h"
+#include <math.h>
+#include <algorithm>
+#include "debug/Debug.h"
+#include "Draft/GameSubTitle.h"
+
+void _bfme_debugRecordCallsite(int kind);
+
 // FUNCTION: BFME2 0x0025FB9B size=33 name=?rva0025FB9B@Rva0025FB9B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva0025FB9B::rva0025FB9B()
+{
+	int state = m_state;
+	if (state == 1 || state == 4)
+		m_count = 0;
+	m_lastTime = m_nextTime;
+	if (state != 3)
+		m_state = 0;
+}
 
 // FUNCTION: BFME2 0x0025FBBC size=165 name=?rva0025FBBC@BfmeItemKA@@AAEXPAIIH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -18,6 +35,33 @@
 // FUNCTION: BFME2 0x0025FE30 size=323 name=?rva0025FE30@BfmeItemKA@@AAEXMMMMHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0025FF8F size=175 name=?getXFromAlignment@GameSubTitle@@SAHHHHMM@Z evidence=N:ledger tier=A
+int GameSubTitle::getXFromAlignment(int alignment, int textWidth, int textHeight, float left, float right)
+{
+	int width = fabs(right - left);
+	switch (alignment)
+	{
+	case 0:
+	{
+		int r = (int)right;
+		int l = (int)left;
+		return std::min(l, r) + ((width - textWidth) >> 1);
+	}
+	case 1:
+		break;
+	case 2:
+	{
+		int r = (int)right;
+		int l = (int)left;
+		return std::min(l, r) - textWidth + width;
+	}
+	default:
+		_bfme_debugRecordCallsite(1);
+		theDebug->SkipNext();
+		(theDebug->CrashBegin(0, 0, 0) << "Invalid Subtitle alignment!").CrashDone(1);
+		break;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0026003E size=158 name=?Rva0026003EGet@@YAHHPAXMM@Z evidence=?:placeholder tier=A
 

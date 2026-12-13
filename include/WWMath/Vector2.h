@@ -46,6 +46,7 @@ public:
 	const Real &operator[](int i) const { return (&X)[i]; }
 
 	Real Length2() const { return X * X + Y * Y; }
+	Real Length() const { return WWMath::Sqrt(Length2()); }
 
 	// Operand order from the retail copies (0x000D449F loads a.Y*b.Y first).
 	static Real Dot_Product(const Vector2 &a, const Vector2 &b) { return a.Y * b.Y + a.X * b.X; }

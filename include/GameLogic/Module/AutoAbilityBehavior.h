@@ -22,6 +22,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class CommandButton;
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char AutoAbilityBehavior_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -33,6 +34,11 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~AutoAbilityBehavior();
+	int isAutoAbilityCommand(const CommandButton *button);
+	void rva0045A413();
+	void rva0045A421(const CommandButton *button);
+	void rva0045A748(const CommandButton *button, Bool flag);
+	void rva0045A6FE(const CommandButton *button);
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x0045A963)
 
 protected:

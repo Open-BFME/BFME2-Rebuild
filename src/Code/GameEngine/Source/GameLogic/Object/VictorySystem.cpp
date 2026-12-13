@@ -4,12 +4,88 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/VictorySystem.h"
+#include "Common/CellGrid.h"
 // FUNCTION: BFME2 0x0040471B size=65 name=?rva0040471B@Rva0040471B@@QAEXPAVRva0040471BXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040475C size=37 name=?rva0040475C@Rva00404781@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void CellGridCell::clear()
+{
+    for (unsigned int i = 0; i < 20; ++i)
+    {
+        m_second[i] = 0.0f;
+        m_first[i] = 0.0f;
+    }
+    m_secondCount = 0;
+    m_firstCount = 0;
+}
 // FUNCTION: BFME2 0x00404781 size=77 name=?AddDeath@Rva00404781@@QAEXMHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x004047CE size=11 name=?rva004047CE@Rva004047CE@@QBEMH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x004047D9 size=10 name=??AVector3@@QBEMH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x004047E3 size=286 name=?rva004047E3@Rva004047E3@@QAEXMM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void CellGridCell::decay(Real scale, Real subtract)
+{
+    if (m_firstCount == 0 && m_secondCount == 0)
+        return;
+
+    if (m_firstCount == 0)
+    {
+        for (UnsignedInt player = 0; player < 20; ++player)
+        {
+            UnsignedInt mask = 1U << player;
+            if ((m_secondCount & mask) != 0)
+            {
+                m_second[player] *= scale;
+                m_second[player] -= subtract;
+                if (m_second[player] <= 0.0f)
+                {
+                    m_second[player] = 0.0f;
+                    m_secondCount &= ~mask;
+                }
+            }
+        }
+        return;
+    }
+
+    if (m_secondCount == 0)
+    {
+        for (UnsignedInt player = 0; player < 20; ++player)
+        {
+            UnsignedInt mask = 1U << player;
+            if ((m_firstCount & mask) != 0)
+            {
+                m_first[player] = scale * m_first[player] - subtract;
+                if (m_first[player] <= 0.0f)
+                {
+                    m_first[player] = 0.0f;
+                    m_firstCount &= ~mask;
+                }
+            }
+        }
+        return;
+    }
+
+    for (UnsignedInt player = 0; player < 20; ++player)
+    {
+        UnsignedInt mask = 1U << player;
+        if ((m_firstCount & mask) != 0)
+        {
+            m_first[player] = scale * m_first[player] - subtract;
+            if (m_first[player] <= 0.0f)
+            {
+                m_first[player] = 0.0f;
+                m_firstCount &= ~mask;
+            }
+        }
+        if ((m_secondCount & mask) != 0)
+        {
+            m_second[player] = scale * m_second[player] - subtract;
+            if (m_second[player] <= 0.0f)
+            {
+                m_second[player] = 0.0f;
+                m_secondCount &= ~mask;
+            }
+        }
+    }
+}
 // FUNCTION: BFME2 0x00404901 size=38 name=?above@Rva00404901Coefficients@@QBEHMM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00404927 size=54 name=?rva00404927@Rva00404927@@QAEHPAVRva00404781@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040495D size=176 name=?rva0040495D@Rva0040495D@@QAEXPBVCoord3D@@MHPAX@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-held-object-same-path

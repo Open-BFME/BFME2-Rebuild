@@ -12,6 +12,7 @@
 #include "GameLogic/Object.h"
 #include "Common/Xfer.h"
 #include "Common/ModelConditionFlags.h"
+#include "GameLogic/Weapon.h"
 extern DisabledMaskType DISABLEDMASK_ALL;
 DisabledMaskType FiringTracker::getDisabledTypesToProcess() const
 {
@@ -154,4 +155,103 @@ UpdateSleepTime FiringTracker::update()
 // FUNCTION: BFME2 0x004DEDD2 size=249 name=?speedUp@FiringTracker@@AAEXXZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x004DEECB size=662 name=?shotFired@FiringTracker@@QAEXPBVWeapon@@W4ObjectID@@PBVCoord3D@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+void FiringTracker::shotFired(const Weapon *weaponFired, ObjectID victimID, const Coord3D *victimPos, Bool flag)
+{
+	Object *victim = TheGameLogic->findObjectByID(victimID);
+	if (victim && victim->testStatus((ObjectStatusTypes)38))
+		m_unk0x38 = victim->rva002931F5(false) ? victim->rva002931F5(false)->getID() : INVALID_ID;
+	UnsignedInt now = TheGameLogic->getFrame();
+	m_unk0x44 = now;
+	m_unk0x48 = *getObject()->getPosition();
+	if (flag)
+	{
+		m_consecutiveShots = 1;
+		coolDown(true);
+		return;
+	}
+	if (victimID == INVALID_ID && victimPos != NULL)
+	{
+		if (!m_unk0x34)
+		{
+			m_consecutiveShots = 1;
+			m_unk0x28 = *victimPos;
+			m_victimID = INVALID_ID;
+		}
+		else if (m_unk0x28 == *victimPos)
+			++m_consecutiveShots;
+		else if (now < m_frameToStartCooldown)
+		{
+			++m_consecutiveShots;
+			m_unk0x28 = *victimPos;
+		}
+		else
+		{
+			m_consecutiveShots = 1;
+			m_unk0x28 = *victimPos;
+		}
+		m_unk0x34 = true;
+	}
+	else
+	{
+		if (m_unk0x34)
+		{
+			m_consecutiveShots = 1;
+			m_unk0x28.zero();
+		}
+		else if (victimID == m_victimID)
+			++m_consecutiveShots;
+		else if (now < m_frameToStartCooldown)
+			++m_consecutiveShots;
+		else
+			m_consecutiveShots = 1;
+		m_victimID = victimID;
+		m_unk0x34 = false;
+	}
+	UnsignedInt reloadDelay = weaponFired->m_template->m_autoReloadWhenIdleFrames;
+	if (reloadDelay > 0)
+		m_frameToForceReload = now + reloadDelay;
+	UnsignedInt coast = weaponFired->m_template->m_continuousFireCoastFrames;
+	if (coast)
+	{
+		m_frameToStartCooldown = weaponFired->getPossibleNextShotFrame();
+		m_frameToStartCooldown += coast;
+	}
+	else
+		m_frameToStartCooldown = 0;
+	Int shotsNeededOne = weaponFired->m_template->m_continuousFireOneShotsNeeded;
+	Int shotsNeededTwo = weaponFired->m_template->m_continuousFireTwoShotsNeeded;
+	if (getObject()->testWeaponBonusCondition(WEAPONBONUSCONDITION_CONTINUOUS_FIRE_MEAN))
+	{
+		if (m_consecutiveShots < shotsNeededOne)
+			coolDown(false);
+		else if (m_consecutiveShots > shotsNeededTwo)
+			speedUp();
+	}
+	else if (getObject()->testWeaponBonusCondition(WEAPONBONUSCONDITION_CONTINUOUS_FIRE_FAST))
+	{
+		if (m_consecutiveShots < shotsNeededTwo)
+			coolDown(false);
+	}
+	else if (m_consecutiveShots > shotsNeededOne)
+		speedUp();
+	UnsignedInt loopTime = weaponFired->m_template->m_fireSoundLoopTime;
+	if (loopTime != 0)
+	{
+		if (m_frameToStopLoopingSound == 0 || !TheAudio->isCurrentlyPlaying(m_audioHandle))
+		{
+			AudioEventRTS audio(weaponFired->m_template->m_fireSound, 0);
+			audio.setObjectID(getObject()->getID());
+			m_audioHandle = TheAudio->addAudioEvent(&audio);
+		}
+		m_frameToStopLoopingSound = now + loopTime;
+	}
+	else
+	{
+		AudioEventRTS audio(weaponFired->m_template->m_fireSound, 0);
+		audio.setObjectID(getObject()->getID());
+		TheAudio->addAudioEvent(&audio);
+		m_frameToStopLoopingSound = 0;
+	}
+	setWakeFrame(getObject(), calcTimeToSleep());
+}
 

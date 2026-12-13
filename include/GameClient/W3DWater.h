@@ -30,6 +30,8 @@ class WaterRenderObjClass :
 	public AreaSetObserver<WaterWaveArea>
 {
 public:
+	void setTimeOfDay(TimeOfDay tod);
+
 	enum WaterType
 	{
 		WATER_TYPE_0_TRANSLUCENT = 0,
@@ -41,6 +43,8 @@ public:
 
 	WaterRenderObjClass();
 	virtual ~WaterRenderObjClass();
+
+	const char *name() const;
 
 	virtual RenderObjClass *Clone() const;
 	virtual int Class_ID() const;
@@ -60,6 +64,8 @@ protected:
 	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+
+	void rva001014A9(RenderInfoClass &renderInfo, bool flag);
 
 	// 0x0007EF35 loads two texture handles, six packed colors and the
 	// scroll rates. The constructor and destructor walk six 0x30-byte settings.
@@ -108,3 +114,5 @@ private:
 
 // W3DTerrainVisual allocates this extent at 0x00091BA9.
 typedef char WaterRenderObjClassSize[(sizeof(WaterRenderObjClass) == 0x264) ? 1 : -1];
+
+extern WaterRenderObjClass *TheWaterRenderObj;

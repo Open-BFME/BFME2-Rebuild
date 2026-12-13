@@ -4,7 +4,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/DOTNugget.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
+
+extern const FieldParse DOTNuggetFieldParse[];
+
 // FUNCTION: BFME2 0x0050B107 size=51 name=?buildFieldParse@Rva0050B107@@SAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void DOTNugget::buildFieldParse(MultiIniFieldParse &p)
+{
+	p.add(WeaponEffectNugget::getFieldParse());
+	p.add(DamageNugget::getFieldParse());
+	p.add(DOTNuggetFieldParse);
+}
 
 // FUNCTION: BFME2 0x0050B13A size=53 name=?q4Notify002CCA37@@YAXPAXPAVMade002CCA37@@HH@Z evidence=N:ledger tier=B hypothesis:K
-

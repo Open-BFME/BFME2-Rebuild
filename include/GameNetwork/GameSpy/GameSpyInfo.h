@@ -93,9 +93,9 @@ public:
 	virtual Bool getDisallowAsianText();										// slot 0xEC, 0x00381E1F
 	virtual Bool getDisallowNonAsianText();										// slot 0xF0, 0x00381E26
 	virtual void addText(UnicodeString text, Int color);														// slot 0xF4, 0x001EF552 (see PeerDefs.h)
-	virtual void vslotF8();														// slot 0xF8, 0x001EF90E
 	virtual void addChat(PlayerInfo info, UnicodeString message, Bool isPublic, Bool isAction);	// slot 0xFC, 0x001EF9A0
-	virtual Bool sendChat(UnicodeString text, Bool isAction, const SelPair *selection);													// slot 0x100, 0x001EFD9C (see PeerDefs.h)
+	virtual void addChat(AsciiString nick, Int profileID, UnicodeString message, Bool isPublic, Bool isAction);	// slot 0xF8 (overloads occupy vtable slots in reverse declaration order)
+	virtual Bool sendChat(UnicodeString text, Bool isAction, const _STL::vector<Int> *selection);													// slot 0x100, 0x001EFD9C (see PeerDefs.h)
 	virtual Bool vslot104(UnicodeString text);													// slot 0x104, 0x001EFCF7 (see PeerDefs.h)
 	virtual void setMOTD(const AsciiString &motd);								// slot 0x108, 0x0038200D
 	virtual const AsciiString &getMOTD();										// slot 0x10C, 0x001DBA69

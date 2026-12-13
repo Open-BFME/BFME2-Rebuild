@@ -59,12 +59,14 @@ public:
 	float Get_Fade_Time() const { return m_Info.FadeTime; }
 	float Get_Gravity() const { return m_Info.Gravity; }
 	float Get_Elasticity() const { return m_Info.Elasticity; }
+	Vector3Randomizer *Get_Creation_Volume() const;
+	Vector3Randomizer *Get_Velocity_Random() const;
 	Vector3 Get_Velocity() const { return Vector3(m_Info.Velocity.X, m_Info.Velocity.Y, m_Info.Velocity.Z); }
 	Vector3 Get_Acceleration() const { return Vector3(m_Info.Acceleration.X, m_Info.Acceleration.Y, m_Info.Acceleration.Z); }
 	unsigned int Get_Burst_Size() const { return m_InfoV2.BurstSize; }
-	float Get_Outward_Vel() const { return m_InfoV2.OutwardVel; }
-	float Get_Vel_Inherit() const { return m_InfoV2.VelInherit; }
-	float Get_Future_Start_Time() const { return m_ExtraInfo.FutureStartTime; }
+	float Get_Outward_Vel() const;
+	float Get_Vel_Inherit() const;
+	float Get_Future_Start_Time() const;
 
 	virtual void Set_Render_Mode(int mode);								// slot 4: 0x001B1460
 	virtual void Set_Frame_Mode(int mode);								// slot 5: 0x001B1470
@@ -108,7 +110,7 @@ public:
 	virtual void Set_User_String(const char *pstring);					// slot 35: 0x001AF850
 	virtual void Set_User_Type(int type) { m_iUserType = type; }		// slot 36: 0x0065D790
 
-	const W3dEmitterLinePropertiesStruct *Get_Line_Properties() const { return &m_LineProperties; }
+	const W3dEmitterLinePropertiesStruct *Get_Line_Properties() const;
 	int Get_Line_Texture_Mapping_Mode() const { return (m_LineProperties.Flags & W3D_ELINE_TEXTURE_MAP_MODE_MASK) >> W3D_ELINE_TEXTURE_MAP_MODE_OFFSET; }
 	int Is_Merge_Intersections() const { return m_LineProperties.Flags & W3D_ELINE_MERGE_INTERSECTIONS; }
 	int Is_Freeze_Random() const { return m_LineProperties.Flags & W3D_ELINE_FREEZE_RANDOM; }

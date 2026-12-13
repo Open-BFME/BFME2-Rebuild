@@ -5,9 +5,43 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/AttachUpdate.h"
+#include "GameLogic/Module/AttachUpdateModuleData.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameClient/Eva.h"
+
 // FUNCTION: BFME2 0x00491AD0 size=436 name=?rva00491AD0@AttachUpdate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00491C84 size=171 name=?rva00491C84@AttachUpdate@@QAEXPAVCoord3D@@PBVObject@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00491D2F size=164 name=?update@AttachUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
+UpdateSleepTime AttachUpdate::update()
+{
+	rva00491AD0();
+	if (m_unk0x20 != INVALID_ID)
+	{
+		Object *parent = TheGameLogic->findObjectByID(m_unk0x20);
+		Object *object = getObject();
+		if (!parent || parent->isEffectivelyDead())
+		{
+			m_unk0x20 = INVALID_ID;
+			TheEva->reportEvaEvent(static_cast<EvaEventID>(m_unk0x24), object->getPosition(), 0);
+			object->kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
+			return UPDATE_SLEEP_FOREVER;
+		}
+
+		Coord3D position;
+		rva00491C84(&position, parent);
+		if (!(position == *object->getPosition()))
+		{
+			const AttachUpdateModuleData *data = static_cast<const AttachUpdateModuleData *>(m_moduleData);
+			if (data->m_alwaysTeleport)
+				object->rva0029660C(&position, 0);
+			else
+				object->setPosition(&position);
+		}
+	}
+	return UPDATE_SLEEP_NONE;
+}
 

@@ -4,6 +4,7 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/W3DFloorDraw.h"
+#include "Draft/W3DFloorDrawModuleData.h"
 
 // FUNCTION: BFME2 0x000CF074 size=98 name=?xfer@W3DFloorDraw@@MAEXPAVXfer@@@Z evidence=N:ledger
 void W3DFloorDraw::xfer(Xfer *xfer)
@@ -23,6 +24,11 @@ void W3DFloorDraw::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x000CF0FF size=12 name=?size@Rva000CF0FF@@QBEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x000CF10B size=68 name=??0W3DFloorDraw@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+W3DFloorDraw::W3DFloorDraw(Thing *thing, const ModuleData *moduleData) : W3DPropDraw(thing, moduleData), m_floorAdded(false), m_hidden(false), m_hiddenByDrawState(false), m_hiddenByRecordMatch(false)
+{
+	if (static_cast<const W3DFloorDrawModuleData *>(m_moduleData)->StartHidden)
+		m_floorAdded = true;
+}
 
 // FUNCTION: BFME2 0x000CF14F size=6 name=?name@W3DFloorDraw@@QBEPBDXZ evidence=N:ledger
 const char *W3DFloorDraw::GetSnapshotName() const

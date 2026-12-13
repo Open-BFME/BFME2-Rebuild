@@ -5,29 +5,157 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/AI.h"
+#include "GameLogic/Object.h"
+#include "Common/ThingTemplate.h"
+#include "Common/Coord2D.h"
+#include "GameLogic/FormationSquad.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Object/Locomotor.h"
+#include "GameLogic/Object/LocomotorTemplate.h"
+
 // FUNCTION: BFME2 0x00548FC0 size=20 name=?bfmePush@Gen_0015A260@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void FormationRow::addUnit(Object *unit)
+{
+	if (m_count < MAX_FORMATION_ROW_UNITS)
+		m_units[m_count++] = unit;
+}
 
 // FUNCTION: BFME2 0x00548FD4 size=45 name=?AddUnit@FormationSquad@@QAEXPAUMid005490D2@@@Z evidence=N:ledger tier=B hypothesis:K
+void FormationSquad::AddUnit(Object *unit)
+{
+	unit->m_formationID = 0;
+	if (m_unitCount < MAX_FORMATION_UNITS)
+		m_units[m_unitCount++] = unit;
+	m_built = false;
+}
 
 // FUNCTION: BFME2 0x0054902C size=7 name=?get@Rva0054902CDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00549033 size=123 name=?RotateFormationOffset@@YAXPBVCoord3D@@0PAVCoord2D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005490AE size=36 name=?rva005490AE@Rva005490D2@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int FormationRow::getMaxDepth() const
+{
+	Int depth = 0;
+	for (Int i = 0; i < m_count; ++i)
+	{
+		Int unitDepth = m_units[i]->getTemplate()->m_formationDepth;
+		if (unitDepth > depth)
+			depth = unitDepth;
+	}
+	return depth;
+}
 
 // FUNCTION: BFME2 0x005490D2 size=31 name=?rva005490D2@Rva005490D2@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+Int FormationRow::getTotalWidth() const
+{
+	Int width = 0;
+	for (Int i = 0; i < m_count; ++i)
+		width += m_units[i]->getTemplate()->m_formationWidth;
+	return width;
+}
 
 // FUNCTION: BFME2 0x005490F1 size=243 name=?rva005490F1@Rva005490D2@@QAEXPBVCoord2D@@H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005491E4 size=83 name=??0FormationSquad@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FormationSquad::FormationSquad() :
+	m_rowCount(0),
+	m_squadWidth(TheAI->getAiData()->m_formationColumns * 2)
+{
+	m_unitCount = 0;
+	m_maxWidth = 0;
+	m_built = false;
+	for (Int i = 0; i < MAX_FORMATION_UNITS; ++i)
+		m_units[i] = 0;
+}
 
 // FUNCTION: BFME2 0x00549237 size=27 name=?SetSquadWidth@FormationSquad@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void FormationSquad::SetSquadWidth(Int width)
+{
+	if (width < 2)
+		width = 2;
+	else if (width > MAX_FORMATION_ROW_UNITS)
+		width = MAX_FORMATION_ROW_UNITS;
+	m_squadWidth = width;
+}
 
 // FUNCTION: BFME2 0x00549252 size=243 name=?rva00549252@Rva00549252@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void FormationSquad::buildRows()
+{
+	Int rowWidth = 0;
+	m_maxWidth = 0;
+	for (Int r = 0; r < m_rowCount; ++r)
+		m_rows[r].m_count = 0;
+	m_rowCount = 0;
+	for (Int priority = 0; priority < 13; ++priority)
+	{
+		if (m_rowCount >= MAX_FORMATION_ROWS)
+			break;
+		for (Int i = 0; i < m_unitCount; ++i)
+		{
+			Object *unit = m_units[i];
+			AIUpdateInterface *ai = unit->m_ai;
+			if (!ai)
+				continue;
+			Locomotor *locomotor = ai->m_curLocomotor;
+			if (!locomotor || locomotor->m_template->m_formationPriority != priority)
+				continue;
+			rowWidth += unit->getTemplate()->m_formationWidth;
+			if (rowWidth > m_squadWidth)
+			{
+				++m_rowCount;
+				if (m_rowCount >= MAX_FORMATION_ROWS)
+					break;
+				rowWidth = unit->getTemplate()->m_formationWidth;
+			}
+			m_rows[m_rowCount].addUnit(unit);
+			if (m_maxWidth < rowWidth)
+				m_maxWidth = rowWidth;
+		}
+		if (priority == 3 || priority == 6 || priority == 0 || priority == 9 || priority == 12)
+		{
+			if (rowWidth > 0)
+				++m_rowCount;
+			rowWidth = 0;
+		}
+	}
+	m_built = true;
+}
 
 // FUNCTION: BFME2 0x00549345 size=219 name=?rva00549345@FormationSquad@@QAEXPBVCoord2D@@H@Z evidence=?:placeholder tier=B hypothesis:K
+void FormationSquad::place(const Coord2D *origin, Int formationID)
+{
+	Real halfRow = TheAI->getAiData()->m_formationRowDepth * 0.5f;
+	Real fullWidth = m_maxWidth * TheAI->getAiData()->m_formationColumnWidth;
+	Int depthSoFar = 0;
+	if (m_rowCount > MAX_FORMATION_ROWS)
+		m_rowCount = MAX_FORMATION_ROWS;
+	for (Int i = 0; i < m_rowCount; ++i)
+	{
+		FormationRow *row = &m_rows[i];
+		const TAiData *data = TheAI->getAiData();
+		Coord2D rowOrigin(*origin);
+		rowOrigin.x = rowOrigin.x - depthSoFar * data->m_formationRowDepth + halfRow;
+		rowOrigin.y = rowOrigin.y + (fullWidth - row->getTotalWidth() * data->m_formationColumnWidth) * 0.5f;
+		row->place(&rowOrigin, formationID);
+		depthSoFar += row->getMaxDepth();
+	}
+}
 
 // FUNCTION: BFME2 0x00549425 size=100 name=?rva00549425@FormationSquad@@QAE?AUFormationDimensions@@XZ evidence=?:placeholder tier=B hypothesis:K
+void FormationSquad::getDimensions(FormationDimensions *dimensions)
+{
+	if (!m_built)
+		buildRows();
+	const TAiData *data = TheAI->getAiData();
+	Real width = m_maxWidth * data->m_formationColumnWidth;
+	Int depth = 0;
+	for (Int i = 0; i < m_rowCount; ++i)
+		depth += m_rows[0].getMaxDepth();	// retail sums the first row's depth once per row
+	dimensions->m_depth = depth * data->m_formationRowDepth;
+	dimensions->m_width = width;
+}
 
 // FUNCTION: BFME2 0x00549489 size=10 name=?get@Rva00549489@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 

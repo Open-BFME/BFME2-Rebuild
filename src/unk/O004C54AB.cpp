@@ -21,6 +21,9 @@ CollideModuleInterface *DeflectSpecialPower::getCollide()
 }
 
 // FUNCTION: BFME2 0x004C54BE size=46 name=??1DeflectSpecialPower@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+DeflectSpecialPower::~DeflectSpecialPower()
+{
+}
 
 // FUNCTION: BFME2 0x004C54F0 size=69 name=?getModuleNameKey@DeflectSpecialPower@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 NameKeyType DeflectSpecialPower::getModuleNameKey() const
@@ -30,6 +33,15 @@ NameKeyType DeflectSpecialPower::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004C5551 size=32 name=?fe@DeflectSpecialPower@@UAEXHHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
+void DeflectSpecialPower::initiateIntentToDoSpecialPower(const SpecialPowerTemplate *specialPowerTemplate,
+	const Object *targetObj, const Coord3D *targetPos, unsigned int commandOptions, const Waypoint *way)
+{
+	if (!m_unk0x3C && !m_unk0x3D)
+	{
+		m_unk0x3D = true;
+		setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+	}
+}
 
 // FUNCTION: BFME2 0x004C5571 size=65 name=?xfer@DeflectSpecialPower@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void DeflectSpecialPower::xfer(Xfer *xfer)

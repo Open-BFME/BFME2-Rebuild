@@ -69,7 +69,17 @@ void StrategicHUD::ArmyMemberIconMovieClip::Impl::OnTypeRollOver(const char *)
 
 // FUNCTION: BFME2 0x005FC754 size=7 name=?get@Rva005FC754PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
+int StrategicHUD::ArmyMemberIconMovieClip::GetMovieLevel() const
+{
+	return m_impl->m_level;
+}
+
 // FUNCTION: BFME2 0x005FC75B size=7 name=?get@Rva005FC75BAddDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+
+const AsciiString &StrategicHUD::ArmyMemberIconMovieClip::GetMovieName() const
+{
+	return m_impl->m_name;
+}
 
 // FUNCTION: BFME2 0x005FC762 size=124 name=?SetPortraitImage@Impl@ArmyMemberIconMovieClip@StrategicHUD@@QAEXPBVImage@@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -88,12 +98,27 @@ void StrategicHUD::ArmyMemberIconMovieClip::Impl::OnTypeRollOver(const char *)
 // FUNCTION: BFME2 0x005FCA00 size=109 name=?apply@Rva005FCA6DList@@QAEXABURva005FCA00Call@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FCA6D size=30 name=?forEach@Rva005FCA6DList@@QAEXP8Rva005FCA6DListener@@AEXPAX@Z0@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::ArmyMemberIconObserverList::forEach(void (ArmyMemberIconObserver::*notify)(ArmyMemberIconMovieClip *), ArmyMemberIconMovieClip *icon)
+{
+	ArmyMemberIconNotifyCall call;
+	call.notify = notify;
+	call.icon = icon;
+	apply(call);
+}
 
 // FUNCTION: BFME2 0x005FCAE4 size=15 name=?notifyClicked@ArmyMemberIconMovieClip@StrategicHUD@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FCAF3 size=15 name=?notifyRollOut@ArmyMemberIconMovieClip@StrategicHUD@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyMemberIconMovieClip::notifyRollOut()
+{
+	m_observers.forEach(&ArmyMemberIconObserver::onRollOut, this);
+}
 
 // FUNCTION: BFME2 0x005FCB02 size=15 name=?notifyRollOver@ArmyMemberIconMovieClip@StrategicHUD@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::ArmyMemberIconMovieClip::notifyRollOver()
+{
+	m_observers.forEach(&ArmyMemberIconObserver::onRollOver, this);
+}
 
 // FUNCTION: BFME2 0x005FCB2D size=26 name=?clear@Rva005FCB2D@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

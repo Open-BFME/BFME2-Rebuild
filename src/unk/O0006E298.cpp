@@ -4,5 +4,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
-// FUNCTION: BFME2 0x0006E298 size=7 name=?isEnabled@W3DDynamicLight@@QAE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
+#include "GameClient/W3DDynamicLight.h"
 
+// FUNCTION: BFME2 0x0006E298 size=7 name=?isEnabled@W3DDynamicLight@@QAE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+Bool (RefCountClass::*W3DDynamicLightIsEnabled)(void) = static_cast<Bool (RefCountClass::*)(void)>(&W3DDynamicLight::isEnabled);

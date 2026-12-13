@@ -22,6 +22,13 @@ public:
     void overrideMaxRange(float);
     void overridePriority(AudioPriority);
     void xferNoName(Xfer *);
+    int isLoopFlagOverridden() const;
+    int isVolumeOverridden() const;
+    int isMinVolumeOverridden() const;
+    int isMinRangeOverridden() const;
+    int isMaxRangeOverridden() const;
+    int isPriorityOverridden() const;
+    const AsciiString *selectName() const;
     BitFlags<11> m_overriddenFields;
     AsciiString m_originalName;
     int m_context;

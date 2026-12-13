@@ -15,8 +15,6 @@ extern Rva00E02D6C *TheCampaignManager;
 extern Shell *TheShell;
 extern void *g_obj12F495C;
 void _bfme_closeAptScreen(const AsciiString &name);
-#include "GameClient/AptCampaignReview.h"
-#include "GameClient/Shell.h"
 #include "GameClient/AptPlayer.h"
 extern void *g_obj12F495C;
 void Rva0051280EEnable(void);

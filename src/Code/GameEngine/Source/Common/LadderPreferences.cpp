@@ -4,7 +4,6 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <stdlib.h>
 extern "C" void __cdecl free(void *);
-#include <stdlib.h>
 #include "Common/QuickMatchPreferences.h"
 #include "Common/CustomMatchPreferences.h"
 #include "Common/LadderPreferences.h"

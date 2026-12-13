@@ -19,6 +19,10 @@
 #include "Common/RandomValue.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameClient/Drawable.h"
+#include "GameClient/ParticleSys.h"
+#include "Common/GameAudio.h"
+#include "Common/MiscAudio.h"
+#include "Common/AudioEventRTS.h"
 // FUNCTION: BFME2 0x004A1875 size=69 name=?getModuleNameKey@SlavedUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 NameKeyType SlavedUpdate::getModuleNameKey() const
 {
@@ -229,6 +233,87 @@ void SlavedUpdate::moveToNewRepairSpot()
 
 
 // FUNCTION: BFME2 0x004A2258 size=635 name=?setRepairState@SlavedUpdate@@QAEXW4RepairStates@@@Z evidence=N:ledger tier=A
+void SlavedUpdate::setRepairState(RepairStates state)
+{
+	Object *obj = getObject();
+	Drawable *draw = obj->getDrawable();
+	const ModuleData *moduleData = getModuleData();
+	const SlavedUpdateModuleData *data = static_cast<const SlavedUpdateModuleData *>(moduleData);
+	if (state == m_repairState)
+		return;
+	switch (state)
+	{
+		case REPAIRSTATE_UNPACKING:
+			setRepairModelConditionStates((ModelConditionFlagType)MC_UNPACKING);
+			m_waitFrames = 15;
+			break;
+		case REPAIRSTATE_PACKING:
+			setRepairModelConditionStates((ModelConditionFlagType)MC_PACKING);
+			m_waitFrames = 15;
+			break;
+		case REPAIRSTATE_READY:
+			switch (m_repairState)
+			{
+				case REPAIRSTATE_NONE:
+					setRepairModelConditionStates((ModelConditionFlagType)MC_UNPACKING);
+					m_repairState = REPAIRSTATE_UNPACKING;
+					m_waitFrames = 15;
+					break;
+				case REPAIRSTATE_WELDING:
+					m_repairState = REPAIRSTATE_RETRACTING;
+					m_waitFrames = 5;
+					setRepairModelConditionStates((ModelConditionFlagType)MC_FIRING_C);
+					moveToNewRepairSpot();
+					break;
+				default:
+					m_repairState = REPAIRSTATE_READY;
+					m_waitFrames = GetGameLogicRandomValue(data->m_repairMinReadyTime, data->m_repairMaxReadyTime, const_cast<char *>(SLAVED_UPDATE_FILE), 750);
+					break;
+			}
+			break;
+		case REPAIRSTATE_WELDING:
+		{
+			if (m_repairState == REPAIRSTATE_READY)
+			{
+				m_repairState = REPAIRSTATE_EXTENDING;
+				m_waitFrames = 5;
+				setRepairModelConditionStates((ModelConditionFlagType)MC_FIRING_B);
+				break;
+			}
+			m_repairState = REPAIRSTATE_WELDING;
+			m_waitFrames = GetGameLogicRandomValue(data->m_repairMinWeldTime, data->m_repairMaxWeldTime, const_cast<char *>(SLAVED_UPDATE_FILE), 767);
+			if (!data->m_repairWeldingSys.isEmpty())
+			{
+				const ParticleSystemTemplate *particleTemplate = TheParticleSystemManager->findTemplate(data->m_repairWeldingSys);
+				if (particleTemplate)
+				{
+					ParticleSystemHandle system = TheParticleSystemManager->createParticleSystem(particleTemplate, true);
+					if (system)
+					{
+						Coord3D pos;
+						if (draw->getPristineBonePositions(data->m_repairWeldingFXBone.str(), 0, &pos, 0, 1, 0))
+						{
+							pos.x = obj->getPosition()->x + pos.x;
+							pos.y = obj->getPosition()->y + pos.y;
+							pos.z = obj->getPosition()->z + pos.z;
+						}
+						else
+							pos.set(obj->getPosition());
+						system->setPosition(&pos);
+						Real time = (Real)(m_waitFrames * BfmeLogicFramesPerSecond);
+						system->setLifetimeRange(time, time);
+						AudioEventRTS sound(TheAudio->getMiscAudio()->m_repairSparks, 0);
+						sound.setPosition(&pos);
+						TheAudio->addAudioEvent(&sound);
+					}
+				}
+			}
+			if (!m_unk0x3C)
+				m_unk0x3C = true;
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004A24D3 size=395 name=?doRepairLogic@SlavedUpdate@@QAEXXZ evidence=N:ledger tier=A
 

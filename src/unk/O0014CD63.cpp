@@ -5,6 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:profile right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "WW3D2/hanim.h"
+#include "assetmanager/assetmanager.h"
+#include <string.h>
+
 // FUNCTION: BFME2 0x0014CDB5 size=6 name=?getTag@Rva0014CDB5FourCC@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0014CDBB size=16 name=?rva0014CDBB@Rva0014CDBBProxy@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
@@ -12,6 +16,16 @@
 // FUNCTION: BFME2 0x0014CDCB size=25 name=?Rva0014CDCB_ReleaseTree@Rva0014CD63_Prototype@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0014CE16 size=81 name=?HasAnim@AnimationAsset@@SA_NPBD@Z evidence=N:ledger tier=B hypothesis:cohesion
+bool AnimationAsset::HasAnim(const char *name)
+{
+	char buffer[512];
+	if (name == NULL)
+		return false;
+	strcpy(buffer, "a*");
+	strcpy(buffer + 2, name);
+	_strlwr(buffer);
+	return Render_Obj_Exists(buffer);
+}
 
 // FUNCTION: BFME2 0x0014CF01 size=94 name=?Get@AnimationAsset@@SA?AVHAnimPrototypeOwner@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 

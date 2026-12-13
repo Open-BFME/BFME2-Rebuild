@@ -21,7 +21,7 @@ class INI;
 class StealthDetectorUpdateModuleData : public ModuleData
 {
 public:
-	StealthDetectorUpdateModuleData() throw();
+	StealthDetectorUpdateModuleData();
     const OpaqueRefElement4 &soundRef() const { return m_pingSound; }
     const OpaqueRefElement4 &loudRef() const { return m_loudPingSound; }
     const ParticleSystemTemplate *beacon() const { return m_IRBeaconParticleSysTmpl; }

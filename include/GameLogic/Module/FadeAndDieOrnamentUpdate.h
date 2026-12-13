@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "Common/OrnamentData.h"
 
 class Thing;
 class ModuleData;
@@ -38,7 +39,7 @@ protected:
 public:
 	ObjectID m_unk0x20;                            // +0x20; xfer ObjectID
 	Real m_unk0x24;                                // +0x24; xfer Real
-	UnsignedByte m_gap0x28[0x28];
+	OrnamentData m_envelope;                         // +0x28 copy of the data's Envelope
 };
 // SIZE 0x50
 typedef char FadeAndDieOrnamentUpdate_size[(sizeof(FadeAndDieOrnamentUpdate) == 0x50) ? 1 : -1];

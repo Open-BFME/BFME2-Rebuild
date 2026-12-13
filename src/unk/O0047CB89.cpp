@@ -5,7 +5,69 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:veto right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include <list>
+#include <stdio.h>
+#include <string.h>
+#include "GameLogic/Module/HordeSiegeEngineContain.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/CreateMask.h"
+#include "Common/Player.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+
 // FUNCTION: BFME2 0x0047CB89 size=388 name=?createPayload@HordeSiegeEngineContain@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0047CD0D size=139 name=?removeFromContainList@HordeSiegeEngineContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void HordeSiegeEngineContain::createPayload()
+{
+	const HordeSiegeEngineContainModuleData *data = getHordeSiegeEngineContainModuleData();
+	Int count = data->m_initialCrew.m_count;
+	const ThingTemplate *crewTemplate = TheThingFactory->findTemplate(data->m_initialCrew.m_templateName);
+	Object *object = getObject();
+	ContainModuleInterface *contain = object->getContain();
+	if (contain)
+	{
+		contain->enableLoadSounds(false);
+		for (Int i = 0; i < count; i++)
+		{
+			CreateMask mask;
+			memset(&mask, 0, sizeof(mask));
+			Object *crew = TheThingFactory->newObject(crewTemplate, object->getControllingPlayer()->getDefaultTeam(), &mask, (ObjectID)0);
+			if (contain->isValidContainerFor(crew, true, false))
+			{
+				Real fadeTime = crewTemplate->m_buildFadeInOnCreateTime;
+				Int frames = (Int)(BfmeLogicFramesPerSecond * fadeTime);
+				if (frames > 0)
+					crew->setSpecialModelConditionState((ModelConditionFlagType)218, frames);
+				if (!object->m_name.isEmpty())
+				{
+					char buffer[256];
+					sprintf(buffer, "%s%d", object->m_name.str(), i);
+					crew->m_name = AsciiString(buffer);
+				}
+				OpenContain::addToContain(crew);
+			}
+		}
+		contain->enableLoadSounds(true);
+	}
+	TransportContain::createPayload();
+}
 
+void HordeSiegeEngineContain::removeFromContainList(Object *obj)
+{
+	const HordeSiegeEngineContainModuleData *data = getHordeSiegeEngineContainModuleData();
+	if (data->m_crewFilter.accepts(obj, getObject()->getControllingPlayer()) && data->m_crewMax > 0)
+	{
+		m_units.remove(obj);
+		--m_unitCount;
+		obj->clearWeaponSetFlag((WeaponSetType)20);
+		obj->clearModelConditionState((ModelConditionFlagType)(7 * 32 + 18));
+	}
+	else
+	{
+		obj->clearModelConditionState((ModelConditionFlagType)(6 * 32 + 17));
+		OpenContain::removeFromContainList(obj);
+	}
+}

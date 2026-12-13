@@ -5,5 +5,20 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/ScoredKillTracker.h"
+
 // FUNCTION: BFME2 0x0055AB99 size=134 name=??0ScoredKillTracker@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+ScoredKillTracker::ScoredKillTracker(const ScoredKillTracker &other)
+	: m_trackingDuration(other.m_trackingDuration)
+	, m_filter(other.m_filter)
+	, m_playerMask(other.m_playerMask)
+	, m_scoreKeeper(NULL)
+	, m_playerIndex(-1)
+	, m_killFrames(other.m_killFrames)
+	, m_killCount(other.m_killCount)
+	, m_lastKillPosition(other.m_lastKillPosition)
+{
+	if (other.m_scoreKeeper != NULL)
+		hookToKeeper(other.m_scoreKeeper);
+}

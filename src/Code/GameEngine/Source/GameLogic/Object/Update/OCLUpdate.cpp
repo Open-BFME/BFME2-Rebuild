@@ -30,7 +30,6 @@ static const FieldParse s_oclUpdateModuleDataFieldParse[] =
 #include "GameLogic/ObjectCreationList.h"
 #include "Common/RandomValue.h"
 #include "Common/Xfer.h"
-#include "GameLogic/Module/OCLUpdate.h"
 // FUNCTION: BFME2 0x0049B2BB size=6 name=?name@Rva0049B2BBNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *OCLUpdate::GetSnapshotName() const
 {

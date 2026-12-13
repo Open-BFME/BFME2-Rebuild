@@ -14,6 +14,10 @@ public:
 	unsigned short J;	// +0x2
 	unsigned short K;	// +0x4
 
+	// Zero Hour's empty default constructor: ShareBufferClass<Vector3i16>'s constructor builds its array through the
+	// EH vector constructor iterator with it.
+	Vector3i16(void) {}
+
 	// Zero Hour's accessors return references.
 	const unsigned short &operator[](int n) const { return (&I)[n]; }
 	unsigned short &operator[](int n) { return (&I)[n]; }
@@ -32,5 +36,15 @@ public:
 	int J;
 	int K;
 };
+
+// Plain 12-byte integer triple that the retail binary orders lexicographically (the ledger names the type Gen_p12pod).
+struct Gen_p12pod
+{
+	int First;
+	int Second;
+	int Third;
+};
+
+bool operator<(const Gen_p12pod &a, const Gen_p12pod &b);	// 0x0016CBB0
 
 #endif

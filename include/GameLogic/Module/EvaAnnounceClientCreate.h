@@ -35,6 +35,7 @@ class EvaAnnounceClientCreate : public Rva00362EC7
 public:
 	EvaAnnounceClientCreate(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void clientUpdate();
 
 protected:
 	virtual const char *GetSnapshotName() const;

@@ -1,5 +1,6 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/FunctionLexicon.h"
+#include "Common/NameKeyGenerator.h"
 
 // The singleton (retail VA 0x00DFF024).
 FunctionLexicon *TheFunctionLexicon = NULL;
@@ -132,5 +133,43 @@ WindowLayoutInitFunc FunctionLexicon::winLayoutInitFunc(NameKeyType key, TableIn
 
 
 // FUNCTION: BFME2 0x002D23ED size=106 name=?rva002D23ED@Rva002D22CA@@QAEXPAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void FunctionLexicon::loadTable(TableEntry *table, TableIndex tableIndex)
+{
+	if (table == NULL)
+		return;
+
+	TableEntry *entry = table;
+	while (entry->name)
+	{
+		entry->key = TheNameKeyGenerator->nameToKey(AsciiString(entry->name));
+		entry++;
+	}
+
+	m_tables[tableIndex] = table;
+}
+
+
+extern FunctionLexicon::TableEntry gameWinDrawTable[];
+extern FunctionLexicon::TableEntry gameWinSystemTable[];
+extern FunctionLexicon::TableEntry gameWinInputTable[];
+extern FunctionLexicon::TableEntry gameWinTooltipTable[];
+extern FunctionLexicon::TableEntry gameWinFactoryTable[];
+extern FunctionLexicon::TableEntry winLayoutInitTable[];
+extern FunctionLexicon::TableEntry winLayoutUpdateTable[];
+extern FunctionLexicon::TableEntry winLayoutShutdownTable[];
+extern FunctionLexicon::TableEntry winLayoutClassTable[];
 
 // FUNCTION: BFME2 0x002D2457 size=135 name=?rva002D2457@Rva002D22CA@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void FunctionLexicon::init()
+{
+	loadTable(gameWinDrawTable, TABLE_WIN_DRAW);
+	loadTable(gameWinSystemTable, TABLE_WIN_SYSTEM);
+	loadTable(gameWinInputTable, TABLE_WIN_INPUT);
+	loadTable(gameWinTooltipTable, TABLE_WIN_TOOLTIP);
+	loadTable(gameWinFactoryTable, TABLE_WIN_FACTORY);
+	loadTable(winLayoutInitTable, TABLE_WIN_LAYOUT_INIT);
+	loadTable(winLayoutUpdateTable, TABLE_WIN_LAYOUT_UPDATE);
+	loadTable(winLayoutShutdownTable, TABLE_WIN_LAYOUT_SHUTDOWN);
+	loadTable(winLayoutClassTable, TABLE_WIN_LAYOUT_CLASS);
+	validate();
+}

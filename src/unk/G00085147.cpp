@@ -6,3 +6,10 @@
 // FUNCTION: BFME2 0x00085154 size=8 name=?disable@Rva00085154ByteZeroSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0008515C size=17 name=_cosf evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0008516D size=17 name=_sinf evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include <math.h>
+
+float UseTrig(float x)
+{
+	return cosf(x) + sinf(x);
+}

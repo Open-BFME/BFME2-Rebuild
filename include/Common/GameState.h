@@ -25,6 +25,9 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
 #include "Common/StlList.h"
+#include "Common/RGBColor.h"
+#include "GameNetwork/GameSlot.h"
+#include <vector>
 
 class Xfer;
 
@@ -42,7 +45,6 @@ enum SnapshotType
 // isNewerThan 0x002DBB9A compares them most significant first and skips the day of the week.
 struct SaveDate
 {
-	SaveDate();														// 0x002DB9CB (map: Rva002DB9CB): clears the eight fields
 	UnsignedShort year;												// 0x0
 	UnsignedShort month;											// 0x2
 	UnsignedShort day;												// 0x4
@@ -53,13 +55,68 @@ struct SaveDate
 	UnsignedShort milliseconds;										// 0xE
 
 	Bool isNewerThan(SaveDate *other);								// 0x002DBB9A
+	void setToCurrentTime();										// 0x0002BB1C: the local time, via GetLocalTime
 };
 // SIZE 0x10
 
+// SaveGameInfo's timestamp member: a SaveDate whose constructor (0x002DB9CB, map: Rva002DB9CB) clears
+// the eight fields. The map gives the name ??0SaveDate to another body (0x0002BAF8, which clears them in
+// the reverse order), so this one belongs to the member's own type.
+struct SaveGameInfoDate : public SaveDate
+{
+	SaveGameInfoDate();												// 0x002DB9CB
+};
+// SIZE 0x10
+
+// One map preview marker of a save (SaveGameInfo +0x38 holds a vector of them; vtable 0x00BE7258,
+// GetSnapshotName 0x00226309 returns "SaveMapPreview", xfer 0x002DBA3F). The inline constructor
+// (COMDAT 0x002DBA20) sets the region to -1 and the colour to zero.
+class SaveMapPreview : public Snapshot
+{
+public:
+	SaveMapPreview() : m_regionID(-1), m_color(0.0f, 0.0f, 0.0f) {}
+
+protected:
+	virtual void loadPostProcess() {}
+	virtual const char *GetSnapshotName() const;					// 0x00226309
+	virtual void xfer(Xfer *xfer);									// 0x002DBA3F
+
+public:
+	Int m_regionID;													// 0x04 transferred as a LivingWorldRegionID
+	RGBColor m_color;												// 0x08
+};
+// SIZE 0x14
+typedef char SaveMapPreviewSize[(sizeof(SaveMapPreview) == 0x14) ? 1 : -1];
+
+// The lobby set-up a save records (SaveGameInfo +0x44): a Snapshot holding eight GameSlots
+// (vtable 0x00BE7460, GetSnapshotName 0x00229902 returns "LobbyGameInfo", xfer 0x002DBDB4).
+struct LobbyGameInfo : public Snapshot
+{
+public:
+	LobbyGameInfo();												// 0x002DC5DD
+	virtual ~LobbyGameInfo();										// 0x002DC62C
+	void reset();													// 0x002DBA6A: resets the slots and clears the tail
+	LobbyGameInfo &operator=(const LobbyGameInfo &that);			// 0x002DBC1F (out of line); the copy constructor is the COMDAT 0x00229875
+
+protected:
+	virtual void loadPostProcess() {}
+	virtual const char *GetSnapshotName() const;					// 0x00229902
+	virtual void xfer(Xfer *xfer);									// 0x002DBDB4
+
+public:
+	GameSlot m_slots[8];											// 0x004
+	UnsignedByte m_unk0xD64[16];									// 0xD64 cleared by reset, copied and transferred bytewise
+	Int m_unk0xD74[10];												// 0xD74 cleared by reset
+	Bool m_unk0xD9C;												// 0xD9C set by reset
+	Int m_unk0xDA0;													// 0xDA0 cleared by reset
+};
+// SIZE 0xDA4
+typedef char LobbyGameInfoSize[(sizeof(LobbyGameInfo) == 0xDA4) ? 1 : -1];
+
 // The save-file info record at GameState +0x24: a Snapshot subclass of 0xDE8 bytes
-// (vtable 0x00BE7560, constructor 0x002DD173, destructor 0x002DD1E9, xfer 0x002DDEC0).
-// Only its Snapshot base is established here.
-class SaveGameInfo : public Snapshot
+// (vtable 0x00BE7560, GetSnapshotName 0x0022CEF1 returns "SaveGameInfo", constructor
+// 0x002DD173, destructor 0x002DD1E9, xfer 0x002DDEC0).
+struct SaveGameInfo : public Snapshot
 {
 public:
 	SaveGameInfo();													// 0x002DD173 (map: BfmeSubobject0022CE19)
@@ -76,15 +133,15 @@ public:
 	AsciiString m_unk0x4;											// 0x04
 	AsciiString m_unk0x8;											// 0x08 cleared by friend_xferSaveDataForCRC (0x002DDD0B)
 	AsciiString m_unk0xC;											// 0x0C
-	UnsignedByte m_unk0x10[0x10];									// 0x10 a timestamp (ctor 0x002DB9CB)
+	SaveGameInfoDate m_date;										// 0x10
 	UnicodeString m_unk0x20;										// 0x20 cleared by friend_xferSaveDataForCRC
 	Int m_unk0x24;													// 0x24 zeroed by friend_xferSaveDataForCRC
 	Int m_unk0x28;													// 0x28
 	AsciiString m_unk0x2C;											// 0x2C cleared by friend_xferSaveDataForCRC
 	UnicodeString m_unk0x30;										// 0x30
 	UnicodeString m_unk0x34;										// 0x34
-	UnsignedByte m_unk0x38[0xC];									// 0x38 a vector (destructor 0x0022CAC4)
-	UnsignedByte m_unk0x44[0xDA4];									// 0x44 the embedded game setup record (ctor 0x002DC5DD)
+	_STL::vector<SaveMapPreview> m_mapPreviews;						// 0x38 (destructor 0x0022CAC4)
+	LobbyGameInfo m_lobbyGameInfo;									// 0x44
 };
 // SIZE 0xDE8
 
@@ -97,8 +154,8 @@ struct SaveGameEntry
 
 	UnicodeString filename;
 	SaveGameInfo info;
-	Int unk0xDEC;
-	Int unk0xDF0;
+	SaveGameEntry *next;											// 0xDEC the next entry of GameState's available-games list
+	SaveGameEntry *prev;											// 0xDF0 the previous entry
 };
 typedef char SaveGameEntrySize[(sizeof(SaveGameEntry) == 0xDF4) ? 1 : -1];
 
@@ -127,7 +184,7 @@ public:
 	virtual void reset();											// slot 9, 0x002DEE9A
 	virtual void update() {}										// slot 10, empty (folded)
 
-	void rva002DE311();												// 0x002DE311 (map: Rva002DE311Owner), called by reset and the dtor
+	void clearAvailableGames();										// 0x002DE311 (map: Rva002DE311Owner), called by reset and the dtor
 	AsciiString realMapPathToPortableMapPath(const AsciiString &in) const;	// 0x002DC833
 	AsciiString portableMapPathToRealMapPath(const AsciiString &in) const;	// 0x002DC9F7
 	AsciiString packPortableMapPath(const AsciiString &in) const;			// 0x002DCB9C
@@ -135,7 +192,11 @@ public:
 	UnicodeString getSaveDirectory() const;									// 0x002DC267 (map: Rva002DC267): the user data directory plus "Save\\"
 	UnicodeString getFilePathInSaveDirectory(const UnicodeString &leaf) const;	// 0x002DC74A (map: Rva002DC74A)
 	Bool doesSaveGameExist(UnicodeString fileName);							// 0x002DCCFB (map: Rva002DCCFB): the save file exists in the save directory
+	Bool hasEnoughSaveDiskSpace() const;							// 0x002DC681 (map: rva002DC681@Rva002DC267): the save directory's volume has room for a save
 	Bool isInSaveDirectory(const UnicodeString &path) const;				// 0x002DC7C1 (map: Rva002DC7C1)
+	Bool getSaveGameInfoFromFile(UnicodeString fileName, SaveGameInfo *info);	// 0x002DEEC3
+	Int determineCurrentGameSaveFileMode();									// the save mode of the game being played
+	UnicodeString rva002DD282(Int mode);								// the default save file name of a save mode
 	const UnsignedShort *getSaveFileExtension(Int mode);					// 0x002DBC97 (map: rva002DBC97Get@GameState): the file name suffix of a save mode
 
 	void xferSaveData(Xfer *xfer, SnapshotType which);				// 0x002DCE24
@@ -146,6 +207,11 @@ public:
 	void gameStatePostProcessLoad();								// 0x002DC52B
 	Int saveGame(UnicodeString filename, const UnicodeString &description, Int which, Bool showMessage, Int isAutoSave);	// 0x002DD38D
 	Int doLoadGame(SaveGameEntry entry);
+	Int loadGame(SaveGameEntry entry);								// 0x002DE3C1 (map: rva002DE3C1@GameState): doLoadGame under the FP mode, reporting a failure
+	Int loadGame(const UnicodeString &fileName);					// 0x002DF2F6 (map: rva002DF2F6@GameState): loads the named save from the save directory
+
+	static Bool s_inLoadGame;										// VA 0x00DFF090: set while doLoadGame runs
+	Int autoSave();													// 0x002DD7E6 (map: rva002DD7E6AutoSave@GameState): saves to the auto-save slot
 	void saveGameManual(const UnicodeString &filename, const UnicodeString &description, Int which, Bool showMessage);	// 0x002DDE43 (map: rva002DDE43@GameState): saveGame with isAutoSave 0
 	void populateSaveGameListbox(class GameWindow *saveList, class GameWindow *autoSaveList, bool saving, int kind);	// 0x002DF3B0 (map: ?populateSaveGameListbox@GameState@@QAEXPAVGameWindow@@0_NH@Z)
 
@@ -168,7 +234,7 @@ private:
 	SaveGameInfo m_saveGameInfo;									// 0x24 the save-file info record
 	_STL::list<Snapshot *> m_postProcessList;						// 0xE0C snapshots to post-process (addPostProcessSnapshot)
 	_STL::list<PostProcessEntry> m_postProcessPairs;				// 0xE10 the same snapshots with their flag
-	Int m_unk0xE14;													// 0xE14
+	SaveGameEntry *m_availableGames;								// 0xE14 the available-games list (freed by rva002DE311)
 	Bool m_unk0xE18;												// 0xE18
 };
 // SIZE 0xE1C

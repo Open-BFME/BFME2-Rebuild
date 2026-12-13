@@ -16,6 +16,7 @@
 #include "GameLogic/Module/UpdateModule.h"
 
 class Thing;
+class Object;
 class ModuleData;
 class Xfer;
 
@@ -26,9 +27,11 @@ class AIGateUpdate : public UpdateModule
 {
 public:
 	AIGateUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~AIGateUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004B0C27)
+	static void triggerCallback(Object *obj, AIGateUpdate *self, Bool entering);
 
 protected:
 	virtual const char *GetSnapshotName() const;

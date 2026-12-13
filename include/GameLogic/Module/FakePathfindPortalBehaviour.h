@@ -13,6 +13,7 @@
 
 class Thing;
 class ModuleData;
+class Waypoint;
 class Xfer;
 
 // UpdateModule ends at 0x20; this class's members follow it.
@@ -26,17 +27,22 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~FakePathfindPortalBehaviour();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00461DC7)
+	void rva00461C1F();
+	void rva00461DB5();
 
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
 public:
-	UnsignedByte m_gap0x20[0x10];
+	UnsignedByte m_gap0x20[0x8];
+	Waypoint *m_waypoints[2];
 	Bool m_unk0x30;                                // +0x30; xfer Bool
 	Bool m_unk0x31;                                // +0x31; xfer Bool
 	Bool m_unk0x32;                                // +0x32; xfer Bool
 	UnsignedByte m_gap0x33[0x5];
+private:
+	void regWaypointsWithPathfinder();
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's
 };

@@ -36,6 +36,10 @@ class Resolver:
   # kept-elsewhere rule below.
   self.unit=unit;self.paired=paired or {};self.obj=obj;self.pe=pe;self.map=mapdoc;self.symbols=symbols;self.identity=identity
   index=map_index(mapdoc);self.rows=index['rows'];self.names=index['names'];self.extra_name_index=index['normalized_names'];self.bindings={};self.reverse={};self.done=set();self.active=set();self.proofs=[];self.nodes=0;self.code_frames=[];self.unproven=[];self._alias_slots=None;self.block_notes={}
+  # SOFT: symbols whose binding comes from a walk that ended unproven (verify()). The extras rules still read it, but
+  # a later walk may bind the symbol elsewhere: an unproven walk leaves no binding that later checks must agree with.
+  # REPLACED: the soft bindings the current walk replaced; they come back if this walk ends unproven too.
+  self.soft=set();self.touched=set();self.replaced={}
   self.named=symbols.get('symbols',{});self.tables=symbols.get('vtables',{});self.data_items=symbol_index(symbols)['data_items']
   # Retail vtables by address (any name): their listed slot counts and names, for the content proof in vtable().
   self.table_sizes={};self.table_names={}
@@ -139,8 +143,10 @@ class Resolver:
   try:self.pe.section(rva,1);return True
   except ValueError:return False
  def bind(self,index,rva):
-  if index in self.bindings and self.bindings[index]!=rva:self.fail('inconsistent relocation binding for '+self.obj.symbols[index]['name'],True)
-  self.bindings[index]=rva
+  if index in self.bindings and self.bindings[index]!=rva:
+   if index not in self.soft:self.fail('inconsistent relocation binding for '+self.obj.symbols[index]['name'],True)
+   self.replaced.setdefault(index,self.bindings[index])
+  self.bindings[index]=rva;self.soft.discard(index);self.touched.add(index)
  def named_data(self,index,rva,n,parent,name):
   """A defined data item whose address the name proves (map row or proven symbol evidence): the reference is proven
   as it would be with the item left external. Its contents are still compared: contents proven wrong fail the
@@ -331,8 +337,8 @@ class Resolver:
   # Alignment bytes may end a section; never strip an instruction or the beginning of another function.
   if n>size and all(b==0xcc for b in blob[size:]):n=size
   if n!=size:self.fail(('dependency: callee ' if self.code_frames else '')+'code extent %d != retail %d at 0x%X'%(n,size,rva),not self.code_frames)
-  if row['role'] in ('initializer','terminator'):self.fail('initializer/terminator global-parent write association is not proven')
-  context=parent if row['role'] in ('unwind','funclet','ehhandler','thunk') else rva
+  reg=self.terminator_registrar(row) if row['role']=='terminator' else None
+  context=parent if row['role'] in ('unwind','funclet','ehhandler','thunk') else reg if reg is not None and self.rows[reg]['role'] not in ('initializer','terminator') else rva
   if row['role']=='thunk':
    raw=self.obj.bytes(self.obj.loc(index),size);ret=self.pe.read(rva,size)
    tail=[(o,k,j) for o,k,j in self.obj.relocs(self.obj.loc(index),size) if k==20 and o+4==size and o>0 and raw[o-1]==0xe9]
@@ -340,12 +346,36 @@ class Resolver:
    off=tail[0][0];target=(rva+off+4+struct.unpack('<i',ret[off:off+4])[0])&MASK
    if expected is not None and expected!=target:self.fail('map thunk parent differs from retail tail-jump target',True)
    self.proofs.append({'kind':'thunk-target','rva':'0x%08X'%rva,'target':'0x%08X'%target})
-  frame={'index':index,'rva':rva,**span};self.code_frames.append(frame)
+  frame={'index':index,'rva':rva,**span};self.code_frames.append(frame);mark=len(self.unproven)
   try:self.block(self.obj.loc(index),rva,size,context,'code')
   finally:self.code_frames.pop()
+  if row['role'] in ('initializer','terminator'):self.global_parent(index,rva,row,size,mark)
   if span['inline_tables']:self.proofs.append({'kind':'function-jump-table-extent','rva':'0x%08X'%rva,'code_size':span['code_size'],'comparison_size':size,'tables':[r['rva'] for r in span['inline_tables']]})
   if fold:self.proofs.append({**fold,'rva':'0x%08X'%rva})
   if unmapped_fold:self.unproven.append(unmapped_fold)
+ def terminator_registrar(self,row):
+  """The mapped code row that registers this terminator with atexit, from map evidence, or None."""
+  m=re.search(r'X:atexit-registered-by (0x[0-9A-Fa-f]+)',(row or {}).get('evidence') or '')
+  if not m:return None
+  reg=int(m.group(1),16)
+  return reg if reg in self.rows else None
+ def global_parent(self,index,rva,row,size,mark):
+  """An initializer or terminator is placed by position (.CRT$XCU slot or atexit operand) and has no name to prove.
+  What ties it to the object it constructs or destroys is the global the map gives as its parent: a non-code relocation
+  in its own body, compared above, must be bound to that global's address (store target, constructor `this`, or
+  destructor `this`). The binding comes from reference(), so the global's own identity is proven too; an unproven
+  reference binds nothing and the row stays unproven with that reason."""
+  if not row.get('parent'):self.fail('initializer/terminator has no global parent in the map')
+  parent=int(row['parent'],16)
+  for _off,typ,j in self.obj.relocs(self.obj.loc(index),size):
+   if typ==0:continue
+   name=self.obj.symbols[j]['name']
+   for k in [j]+[i for i in self.obj.names.get(name,[]) if self.obj.symbols[i]['section']>0]:
+    if self.bindings.get(k)==parent and not self.code_loc(k):
+     self.proofs.append({'kind':'global-parent','rva':'0x%08X'%rva,'role':row['role'],'global':'0x%08X'%parent,'name':name});return
+  why='initializer/terminator global-parent write association is not proven: no reference in its body is bound to 0x%X'%parent
+  if len(self.unproven)>mark:self.unproven.append(why)
+  else:self.fail(why)
  def block(self,loc,rva,size,parent=None,kind='data'):
   key=(loc,rva,size,parent,kind)
   if key in self.done:self.unproven.extend(self.block_notes.get(key,()));return
@@ -528,9 +558,10 @@ class Resolver:
    content_readonly=True
   if not (literal or local_readonly or local_static or content_readonly):self.fail('named data has no proven identity: '+name)
   if local_static:
-   # A parent-encoded compiler local must have only that parent's references (including its funclets).
+   # A parent-encoded compiler local must have only that parent's references (including its funclets and any
+   # atexit terminator the parent registers for this local).
    item=self.data_items.get(rva)
-   allowed={parent}|{a for a,r in self.rows.items() if r.get('parent') and int(r['parent'],16)==parent}
+   allowed={parent}|{a for a,r in self.rows.items() if (r.get('parent') and int(r['parent'],16)==parent) or (r.get('role')=='terminator' and r.get('parent') and int(r['parent'],16)==rva and self.terminator_registrar(r)==parent)}
    refs=set(int(x,16) for x in re.findall(r'0x[0-9A-Fa-f]+',item.get('referenced_by_rvas',''))) if item else set()
    if not refs or not refs<=allowed:self.fail('mutable local has no exclusive parent-reference evidence: '+name)
   self.bind(index,rva)
@@ -599,7 +630,7 @@ class Resolver:
  def funcinfo(self,index,rva,parent):
   if parent is None:self.fail('FuncInfo has no identified parent')
   loc=self.obj.loc(index)
-  if self.obj.root(loc[0])!=self.parent_root(parent):self.fail('FuncInfo belongs to a different COFF parent',True)
+  if self.obj.root(loc[0])!=self.folded_frame_root(parent):self.fail('FuncInfo belongs to a different COFF parent',True)
   cb=self.obj.bytes(loc,28);tb=self.pe.read(rva,28)
   if U(cb)!=0x19930520 or U(tb)!=0x19930520:self.fail('wrong/unsupported VC7.1 FuncInfo magic',True)
   for off in (0,4,12,20):
@@ -619,7 +650,7 @@ class Resolver:
   self.proofs.append({'kind':'funcinfo','rva':'0x%08X'%rva,'states':states,'try_blocks':tries,'parent':'0x%08X'%parent})
  def table(self,index,addend,rva,count,width,kind,parent):
   self.bind(index,rva-addend);loc=self.obj.loc(index,addend)
-  if self.obj.root(loc[0])!=self.parent_root(parent):self.fail(kind+' belongs to wrong COFF parent',True)
+  if self.obj.root(loc[0])!=self.folded_frame_root(parent):self.fail(kind+' belongs to wrong COFF parent',True)
   if kind in ('unwind-map','handler-array'):
    for k in range(count):
     at=(loc[0],loc[1]+k*width);rel=[(o,t,j) for o,t,j in self.obj.relocs(at,width) if t!=0]
@@ -643,7 +674,7 @@ class Resolver:
     self.table(rel[0][2],U(cb,16),U(tb,16)-self.pe.base,catches,16,'handler-array',parent)
    elif rel or cb[16:]!=tb[16:]:self.fail('empty try block has different handler pointer',True)
  def verify(self,index,rva,parent=None,kind='code',size=None):
-  start=len(self.proofs);saved=(dict(self.bindings),dict(self.reverse),set(self.done),self.nodes);mark=len(self.unproven)
+  start=len(self.proofs);saved=(dict(self.bindings),dict(self.reverse),set(self.done),self.nodes,set(self.soft));mark=len(self.unproven);self.touched=set();self.replaced={}
   try:
    if kind=='code':self.code(index,rva,parent)
    elif kind=='fold-member':self.code(index,rva,parent,member=True)
@@ -651,9 +682,12 @@ class Resolver:
    elif kind=='vtable':self.vtable(index,rva,parent)
    else:self.block(self.obj.loc(index),rva,size or self.obj.extent(index),parent,kind)
    notes=self.unproven[mark:];del self.unproven[mark:]
-   if notes:return {'status':'UNVERIFIED_RELOCATION','why':notes[0]+('' if len(notes)==1 else ' (+%d more unproven)'%(len(notes)-1)),'unproven':notes[:20],'proofs':self.proofs[start:]}
+   if notes:
+    self.soft|=self.touched             # this walk's bindings stay for the extras rules but bind no later walk
+    self.bindings.update(self.replaced) # and replace no earlier unproven one
+    return {'status':'UNVERIFIED_RELOCATION','why':notes[0]+('' if len(notes)==1 else ' (+%d more unproven)'%(len(notes)-1)),'unproven':notes[:20],'proofs':self.proofs[start:]}
    return {'status':'MATCH','proofs':self.proofs[start:]}
   except (Unverified,Mismatch,ValueError,struct.error,KeyError,IndexError) as exc:
    del self.unproven[mark:]
-   self.bindings,self.reverse,self.done,self.nodes=saved
+   self.bindings,self.reverse,self.done,self.nodes,self.soft=saved
    return {'status':'WRONG_RELOCATION' if isinstance(exc,Mismatch) else 'UNVERIFIED_RELOCATION','why':str(exc),'proofs':self.proofs[start:]}

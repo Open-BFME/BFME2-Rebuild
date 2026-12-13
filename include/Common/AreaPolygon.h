@@ -9,9 +9,11 @@
 
 #include <vector>
 #include "Common/GameType.h"
+#include "Common/Coord2D.h"
 #include "Common/Region2D.h"
 
 class DataChunkInput;
+class Matrix3D;
 
 struct Rva0030B72CPoint	// one polygon corner or centre: two floats (the map's name for the vertex type)
 {
@@ -19,10 +21,8 @@ struct Rva0030B72CPoint	// one polygon corner or centre: two floats (the map's n
 	Real y;
 };
 
-struct BfmeE8	// the map's name for the 8-byte vertex type of the polygon's vertex vector
+struct BfmeE8 : Coord2D	// the map's name for the 8-byte vertex type of the polygon's vertex vector
 {
-	Real x;
-	Real y;
 };
 
 struct Rva0030B7C2Point	// the point argument of the containment test (two floats)
@@ -31,21 +31,45 @@ struct Rva0030B7C2Point	// the point argument of the containment test (two float
 	Real y;
 };
 
+struct Rva0030D111Point	// a vertex copied out for the containment test (two floats)
+{
+	Real x;
+	Real y;
+};
+
+void swapPoints(Rva0030D111Point &first, Rva0030D111Point &second);	// swaps two vertices
+
+struct Rva0030B6A6Range	// a half-open run of polygon vertices
+{
+	const BfmeE8 *begin;
+	const BfmeE8 *end;
+};
+
+Bool Rva0030B395Equal(const Real *first, const Real *last, const Real *other);	// compares vertices pairwise
+Int Rva0030B6A6Equal(const Rva0030B6A6Range *left, const Rva0030B6A6Range *right);	// whether two vertex runs are equal
+
 void Rva0030B31ASwap(Region2D *first, Region2D *second);	// swaps two rectangles
 
-class AreaPolygonBase
+struct AreaPolygonBase
 {
 public:
+	AreaPolygonBase(const AreaPolygonBase &that);	// copies the vertices and the bounds values
+	AreaPolygonBase &operator=(const AreaPolygonBase &that);
+	void rva0030BA8C(const BfmeE8 &point);			// appends a vertex
 	void setPoint(Int index, const BfmeE8 &point);	// replaces a vertex, or appends one at the end
 	void insertPoint(Int index, const BfmeE8 &point);	// inserts a vertex before the index
 	void parse(DataChunkInput &input, Int version);	// reads the vertex count and the vertices
 	void reserve(Int count);						// grows the vertex vector (two vertices at least)
 	void deletePoint(Int index);					// removes one vertex
+	void clear();									// removes every vertex
+	void rva0030B135(const Rva0030B72CPoint *offset);	// moves every vertex and the bounds by the offset
+	void rva0030B232(const Matrix3D &transform);	// transforms every vertex
 	void rva0030B3D1();								// refreshes the bounds, radius and centre values from the vertices
 	Region2D rva0030B6E3();							// the bounds (refreshed first when dirty)
 	Real rva0030B706() const;						// the value at +0x1C
 	Real getRadius() const;
 	Rva0030B72CPoint rva0030B72C() const;			// the midpoint of the bounds
+	void rva0030B1A7(Real factor);					// scales the vertices, the bounds, the radius values
 	void rva0030B76F(AreaPolygonBase *that);		// swaps the two polygons' contents
 
 	_STL::vector<BfmeE8> m_points;		// +0x00 the vertices
@@ -59,6 +83,7 @@ typedef char AreaPolygonBaseSize[(sizeof(AreaPolygonBase) == 0x28) ? 1 : -1];
 class ElevatedAreaPolygon : public AreaPolygonBase	// the polygon with an elevation; the ledger has no methods for it besides parse
 {
 public:
+	ElevatedAreaPolygon &operator=(const ElevatedAreaPolygon &that);	// the base copy, then the elevation
 	void parse(DataChunkInput &input, Int version);	// the base parse, then the elevation
 
 	void rva0030B812(ElevatedAreaPolygon *that);	// swaps the two polygons, elevation included

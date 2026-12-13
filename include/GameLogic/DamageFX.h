@@ -17,6 +17,10 @@
 
 #include "Common/GameType.h"
 #include "Common/INI/FieldParse.h"
+#include "Common/AsciiString.h"
+#include "Common/SubsystemInterface.h"
+#include "Common/NameKeyGenerator.h"
+#include "Common/STLTypedefs.h"
 
 class INI;
 class FXList;
@@ -25,6 +29,7 @@ class Object;
 class DamageFX
 {
 public:
+	~DamageFX();
 	enum { DAMAGEFX_TYPE_COUNT = 30, DAMAGEFX_LEVEL_COUNT = 4 };
 
 	const FXList *rva003605E3(Int damageType, Real damageAmount, const Object *source);
@@ -44,6 +49,8 @@ public:
 		const FXList *m_majorDamageFXList;				// 0x4
 		const FXList *m_minorDamageFXList;				// 0x8
 		UnsignedInt m_damageFXThrottleTime;				// 0xC
+
+		void clear();
 	};
 
 	DFX m_dfx[DAMAGEFX_TYPE_COUNT][DAMAGEFX_LEVEL_COUNT];	// 0x000
@@ -51,5 +58,14 @@ public:
 typedef char DamageFX_DFX_size[(sizeof(DamageFX::DFX) == 0x10) ? 1 : -1];
 typedef char DamageFX_size[(sizeof(DamageFX) == 0x780) ? 1 : -1];
 
+// DamageFXStore: owns every parsed [DamageFX] block, keyed by name.
+class DamageFXStore : public SubsystemInterface
+{
+public:
+	virtual ~DamageFXStore();
+	const DamageFX *findDamageFX(AsciiString name) const;
+
+	_STL::hash_map<NameKeyType, DamageFX, rts::hash<NameKeyType>, _STL::equal_to<NameKeyType> > m_damageFXMap;	// 0x0C
+};
 
 #endif

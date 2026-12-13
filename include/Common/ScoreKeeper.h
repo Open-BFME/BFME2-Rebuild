@@ -38,6 +38,7 @@
 class Object;
 class ThingTemplate;
 class ModuleData;
+class ScoredKillTracker;
 class Player;
 class Xfer;
 
@@ -91,6 +92,9 @@ public:
 private:
 	int bfmeSumBuildingsDestroyed20(int const *);	// 0x0039B72B
 	int bfmeSumUnitsDestroyed20(int const *);	// 0x0039B756
+	Int countObjectsOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear, const ScoreCountMap *counts);	// 0x0039BEC3
+	Int countEquivalentTemplates(const ThingTemplate *thingTemplate, const ScoreCountMap *counts);	// 0x0039BFC5
+	Int countObjectives(Int *total);	// 0x0039B95F
 public:
 	int getTotalBuildingsDestroyed();	// 0x0039B73F
 	int rva0039B749();	// 0x0039B749
@@ -100,7 +104,17 @@ public:
 	// evaluatePlayerHasKilledKindOfUnits 0x003E5C04 passes a one-bit mustBeSet and an empty
 	// mustBeClear on Player +0x3BC and compares the count with its parameter).
 	int rva0039BF67(KindOfMaskType mustBeSet, KindOfMaskType mustBeClear);
+	Int countObjectsBuiltOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF0B the +0x1F0 map
+	Int countFirstTallyOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF22 the +0x1C8 map
+	Int countObjectsLostOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF39 the +0x2EC map
+	Int countSecondLostTallyOfKind(const KindOfMaskType &mustBeSet, const KindOfMaskType &mustBeClear);	// 0x0039BF50 the +0x1D4 map
+	void addScoredAmount(const ThingTemplate *thingTemplate, Int amount);	// 0x0039BAD2
+	Int calculateScore();	// 0x0039BB0A
+	Int getVictoryType();	// 0x0039BC85
+	void setVictoryText(UnicodeString text);	// 0x0039BD28
+	StringRecord getVictoryRecord();	// 0x0039BD7D
 	void unhookAllScoredKillTrackers();	// 0x0039C09C
+	void remove(ScoredKillTracker *tracker);	// 0x0039BCF8 erases the tracker from the +0x304 vector
 	void reset(int);	// 0x0039C5FD
 	void addObjectBuilt(Object *, int);	// 0x0039CBCE
 	void addObjectCaptured(const Object *obj);	// Zero Hour's; Object::onCapture 0x002966A0 calls the shared `ret 4` body 0x0047A69C (BFME 2 keeps no capture count)
@@ -112,6 +126,8 @@ public:
 	void updateFrame(int);	// 0x0039D1F1
 	// Members whose map names carry an address-named class (the map spells the class Rva0039B668, Rva0039B683, Rva0039B709, ...);
 	// each reads and writes only ScoreKeeper members, and all but the getters stop when scoring is off (TheGameLogic +0x98).
+	void addHeroLevelUp(Int amount);	// 0x0039B632 +0xD0 += amount (ExperienceTrackerObject counts heroes that gain a level)
+	void addUnitLevelUp(Int amount);	// 0x0039B64D +0xD4 += amount (the same for other units)
 	void rva0039B668(Int amount);	// 0x0039B668 +0xD8 += amount
 	void rva0039B683(Real amount);	// 0x0039B683 +0xF8 += amount
 	void rva0039B6A8(Real amount);	// 0x0039B6A8 +0xFC += amount
@@ -128,9 +144,10 @@ public:
 	Int rva0039BFFD(const ThingTemplate *thingTemplate);	// 0x0039BFFD how many keys of the +0x1F0 map are equivalent to the template
 	Int rva0039C010(const ThingTemplate *thingTemplate);	// 0x0039C010 the same over the +0x1C8 map
 	Int rva0039C0F4(const AsciiString &templateName);	// 0x0039C0F4 the destroyed counts, over the twenty maps, of the template with this name
-	// void add(const ModuleData *tracker);	// 0x0039C7A5 (not written yet) pushes a ScoredKillTracker handle onto the +0x304 vector (map: ?add@Rva0039C7A5Holder@@QAEXPBVModuleData@@@Z)
+	void add(ScoredKillTracker *tracker);	// 0x0039C7A5 pushes the tracker onto the +0x304 vector
 	void addMoneyEarned(int);	// 0x003B0CA9
 
+	Int getPlayerIndex() const { return m_myPlayerIndex; }
 	Int getTotalMoneyEarned() const { return m_totalMoneyEarned; }
 	Int getTotalMoneySpent() const { return m_totalMoneySpent; }
 	Int getTotalUnitsBuilt() const { return m_totalUnitsBuilt; }

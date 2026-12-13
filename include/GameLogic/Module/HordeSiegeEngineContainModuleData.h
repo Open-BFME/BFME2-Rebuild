@@ -9,6 +9,7 @@
 #define BFME2_HORDE_SIEGE_ENGINE_CONTAIN_MODULE_DATA_H
 
 #include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/BitFlags.h"
 #include "Common/GameType.h"
 #include "GameLogic/Module/HordeTransportContainModuleData.h"
@@ -21,6 +22,14 @@ class MultiIniFieldParse;
 // this class's members follow it.
 typedef char HordeSiegeEngineContainModuleData_base_size[(sizeof(HordeTransportContainModuleData) == 0x18C) ? 1 : -1];
 
+// The crew template created with the engine and how many of them.
+struct HordeSiegeEngineInitialCrew
+{
+	AsciiString m_templateName;
+	Int m_count;
+	HordeSiegeEngineInitialCrew() : m_count(0) {}
+};
+
 class HordeSiegeEngineContainModuleData : public HordeTransportContainModuleData
 {
 public:
@@ -30,7 +39,7 @@ public:
 
 	ObjectFilter m_crewFilter;                             // +0x18C CrewFilter
 	Int m_crewMax;                                         // +0x190 CrewMax
-	UnsignedByte m_unk0x194[0x8];
+	HordeSiegeEngineInitialCrew m_initialCrew;             // +0x194 InitialCrew
 	Real m_speedPercentPerCrew;                            // +0x19C SpeedPercentPerCrew; percent
 	Bool m_crewAllowedToFire;                              // +0x1A0 CrewAllowedToFire
 	UnsignedByte m_unk0x1A1[0x3];

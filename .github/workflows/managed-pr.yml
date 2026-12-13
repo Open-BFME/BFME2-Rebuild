@@ -17,6 +17,7 @@ env:
   BFME_ADMISSION_DAILY_TOTAL: '${{ vars.BFME_ADMISSION_DAILY_TOTAL }}'
   BFME_ADMISSION_DAILY_PER_AUTHOR: '${{ vars.BFME_ADMISSION_DAILY_PER_AUTHOR }}'
   BFME_AUTO_HEADERS: '${{ vars.BFME_AUTO_HEADERS }}'
+  BFME_TRUSTED_BATCH_LANE: '${{ vars.BFME_TRUSTED_BATCH_LANE }}'
   BFME_ADMISSION_WIDE_DAILY_TOTAL: '${{ vars.BFME_ADMISSION_WIDE_DAILY_TOTAL }}'
   BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR: '${{ vars.BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR }}'
   BFME_TRIGGERING_ACTOR: '${{ github.triggering_actor }}'
@@ -28,7 +29,7 @@ concurrency:
       github.event_name == 'repository_dispatch' && github.run_id ||
       ((github.event.action == 'edited' && github.event.changes.base.ref.from == '') ||
         ((github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
-          github.event.label.name != 'boat-ok')) && github.run_id || 'active' }}
+          github.event.label.name != 'boat-ok' && github.event.label.name != 'trusted-batch')) && github.run_id || 'active' }}
   cancel-in-progress: true
 
 jobs:
@@ -39,7 +40,7 @@ jobs:
       github.repository == 'Open-BFME/BFME2-Rebuild' &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from != '') &&
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
-        github.event.label.name == 'boat-ok')
+        github.event.label.name == 'boat-ok' || github.event.label.name == 'trusted-batch')
     name: Start exact-head status
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -77,7 +78,7 @@ jobs:
       github.repository == 'Open-BFME/BFME2-Rebuild' &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from != '') &&
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
-        github.event.label.name == 'boat-ok') &&
+        github.event.label.name == 'boat-ok' || github.event.label.name == 'trusted-batch') &&
       !(vars.BFME_AUTO_ADMISSION == 'yes' && vars.BFME_PR_COMPACT == 'yes' &&
         github.event_name == 'pull_request_target' &&
         github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
@@ -88,12 +89,14 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       pull-requests: read
       statuses: write
     outputs:
       route: '${{ steps.plan.outputs.route }}'
       automatic_external: '${{ steps.bind.outputs.automatic_external }}'
       source_decision: '${{ steps.evaluate.outputs.status }}'
+      source_trusted_batch: '${{ steps.authorize.outputs.trusted_batch }}'
     steps:
       - name: Check out protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -133,6 +136,16 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-check/github_io.py fetch "$RUNNER_TEMP/bfme-receive"
+      - name: Fetch provider evidence for the protected checkout
+        shell: bash
+        env:
+          BFME_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          folder=$(mktemp -d "$RUNNER_TEMP/providers.XXXXXXXX")
+          (cd ci/managed-state && sha256sum -c --quiet bundle.sha256)
+          python3 -B ci/managed-state/state_fetch.py "$folder/base-state.json"
+          echo "BFME_PROVIDER_STATE=$folder/base-state.json" >> "$GITHUB_ENV"
       - name: Validate source and determine affected files
         id: plan
         shell: bash
@@ -142,6 +155,7 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
             GITHUB_OUTPUT="$GITHUB_OUTPUT" TMPDIR="$RUNNER_TEMP" \
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
+            BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" \
             python3 -B ci/managed-check/intake.py "$RUNNER_TEMP/bfme-receive" "$RUNNER_TEMP/bfme-plan"
       - name: Save protected source decision
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -198,6 +212,7 @@ jobs:
         env:
           SOURCE_OBJECTS: ${{ steps.fetch-public.outputs.scratch || steps.fetch-private.outputs.scratch }}
           FETCH_REASON: ${{ steps.authorize.outputs.reason || steps.fetch-public.outputs.reason || steps.fetch-private.outputs.reason }}
+          SOURCE_TRUSTED_BATCH: ${{ steps.authorize.outputs.trusted_batch }}
         run: |
           env -i PATH=/usr/bin:/bin HOME="$HOME" \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
@@ -205,7 +220,7 @@ jobs:
             GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" \
             GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
             GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" SOURCE_OBJECTS="$SOURCE_OBJECTS" \
-            FETCH_REASON="$FETCH_REASON" \
+            FETCH_REASON="$FETCH_REASON" SOURCE_TRUSTED_BATCH="$SOURCE_TRUSTED_BATCH" \
             python3 -I -S -B tools/gates/workflow.py evaluate
 
   claim:
@@ -272,7 +287,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -305,10 +320,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -334,7 +349,17 @@ jobs:
             test "$got" = 'public: int __thiscall X::f(void)'
           )
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            wait "$p1"; wait "$p2"; wait "$p3"
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Restore trusted base object cache
         continue-on-error: true
@@ -369,21 +394,6 @@ jobs:
             BFME_INLINE_EXPORT="$RUNNER_TEMP/bfme-inline-narrow" BFME_H5_EXPORT="$h5_export" \
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-verdict"
-      - name: Check whether trusted base cache updated
-        id: base_cache_check
-        shell: bash
-        run: |
-          if [ -f "$RUNNER_TEMP/bfme-base-cache/.updated" ]; then
-            rm -f "$RUNNER_TEMP/bfme-base-cache/.updated"
-            echo "save=yes" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Save trusted base object cache
-        if: steps.base_cache_check.outputs.save == 'yes'
-        continue-on-error: true
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: '${{ runner.temp }}/bfme-base-cache'
-          key: bfme-base-obj-v1-n-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save capped structured verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -425,9 +435,27 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
             GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
             GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" BFME_INLINE_OWNER_SCOPE="$BFME_INLINE_OWNER_SCOPE" \
+            BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-check/managed_inline_action.py "$RUNNER_TEMP/bfme-plan/plan.json" \
               "$dir/matrix.json" "$dir" "$NARROW_SHA" "$RUNNER_TEMP/bfme-inline-report"
+
+      - name: Check whether trusted base cache updated
+        id: base_cache_check
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/bfme-base-cache/.updated" ]; then
+            rm -f "$RUNNER_TEMP/bfme-base-cache/.updated"
+            echo "save=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save trusted base object cache
+        if: always() && !cancelled() && steps.base_cache_check.outputs.save == 'yes'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: '${{ runner.temp }}/bfme-base-cache'
+          key: bfme-base-obj-v1-n-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Keep sanitized narrow inline outcome
         if: vars.BFME_PR_COMPACT == 'yes' && steps.narrow-inline.outcome == 'success'
@@ -527,7 +555,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -560,10 +588,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -588,7 +616,17 @@ jobs:
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            wait "$p1"; wait "$p2"; wait "$p3"
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Set exact attempt recovery deadlines
         shell: bash
@@ -648,7 +686,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -681,10 +719,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -709,7 +747,17 @@ jobs:
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            wait "$p1"; wait "$p2"; wait "$p3"
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Restore trusted base object cache
         continue-on-error: true
@@ -1106,7 +1154,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -1139,10 +1187,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -1172,7 +1220,17 @@ jobs:
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            wait "$p1"; wait "$p2"; wait "$p3"
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Wait for protected paired-work lease
         shell: bash
@@ -1193,6 +1251,15 @@ jobs:
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-check/recovery_broker.py lease "$RUNNER_TEMP/bfme-admission-status" \
               "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-recovery-lease" "$STARTED" "$CUTOFF"
+      - name: Restore trusted base object cache
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: '${{ runner.temp }}/bfme-base-cache'
+          key: bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}
+          restore-keys: |
+            bfme-base-obj-v1-r${{ matrix.slot }}-
+            bfme-base-obj-v1-
       - name: Supervise the isolated leased reserve compile
         shell: bash
         id: reserve
@@ -1212,11 +1279,28 @@ jobs:
             GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
             BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
+            BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-check/recovery_broker.py reserve "$RUNNER_TEMP/bfme-admission-status" \
               "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" \
               "$RUNNER_TEMP/bfme-recovery-lease/lease.json" "$LEASE_SHA" "$SLOT" \
               "$RUNNER_TEMP/bfme-reserve" "$STARTED" "$CUTOFF"
+      - name: Check whether trusted base cache updated
+        id: reserve_cache_check
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/bfme-base-cache/.updated" ]; then
+            rm -f "$RUNNER_TEMP/bfme-base-cache/.updated"
+            echo "save=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save trusted base object cache
+        if: always() && !cancelled() && steps.reserve_cache_check.outputs.save == 'yes'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: '${{ runner.temp }}/bfme-base-cache'
+          key: bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save this runner's leased groups
         if: steps.reserve.outputs.complete == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1248,7 +1332,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -1281,10 +1365,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -1315,7 +1399,17 @@ jobs:
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
           (cd ci/header-witness && sha256sum -c --quiet bundle.sha256)
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            wait "$p1"; wait "$p2"; wait "$p3"
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Read the frozen recovery lease
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1765,6 +1859,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RULE_STATUS: ${{ needs.intake.outputs.source_decision }}
+          SOURCE_TRUSTED_BATCH: ${{ needs.intake.outputs.source_trusted_batch }}
         run: |
           set -euo pipefail
           rc=0
@@ -1812,7 +1907,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -1845,10 +1940,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -1878,7 +1973,17 @@ jobs:
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            wait "$p1"; wait "$p2"; wait "$p3"
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Verify the complete and timely primary set
         shell: bash

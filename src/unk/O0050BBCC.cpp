@@ -5,9 +5,53 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/LuaEventNugget.h"
+#include "GameLogic/Object.h"
+#include "Common/NameKeyGenerator.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/LuaScriptEngine.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterRelationship.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+
 // FUNCTION: BFME2 0x0050BBCC size=31 name=?doCall@BfmeThingCEE@@QAEXPAXPAD@Z evidence=N:ledger tier=B hypothesis:cohesion
+void LuaEventNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (victim == NULL || info == NULL)
+		return;
+	doEffectPosition(info, victim->getPosition());
+}
 
 // FUNCTION: BFME2 0x0050BBEB size=58 name=?q4Notify002CCC90@@YAXPAXPAVMade002CCC90@@HH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0050BC25 size=288 name=?rva0050BC25@Made002CCC90@@UAEXPBURva0050BC25Arg@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+void LuaEventNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	Int *event = TheLuaScriptEngine->findEvent(TheNameKeyGenerator->nameToKey(m_luaEvent));
+	if (event == NULL)
+		return;
 
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (source == NULL)
+		return;
+
+	Int flags = 0;
+	if (m_sendToEnemies == TRUE)
+		flags = PartitionFilterRelationship::ALLOW_ENEMIES;
+	if (m_sendToAllies == TRUE)
+		flags |= PartitionFilterRelationship::ALLOW_ALLIES;
+	if (m_sendToNeutral == TRUE)
+		flags |= PartitionFilterRelationship::ALLOW_NEUTRAL;
+
+	PartitionFilterRelationship filterRelationship(source, flags, false);
+	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(pos, m_radius, FROM_CENTER_2D, &filterRelationship, 1);
+
+	DelayedLuaEventList list;
+	list.m_events[0].m_unk0x0C = source->getID();
+	list.m_events[0].m_unk0x14 = 3;
+	for (Object *obj = iter.next(); obj != NULL; obj = iter.next())
+	{
+		if (!obj->isEffectivelyDead())
+			TheLuaScriptEngine->DispatchEvent(event, obj, &list);
+	}
+}

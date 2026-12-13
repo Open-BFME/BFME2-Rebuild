@@ -5,12 +5,46 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name+veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
 #include "Common/NameKeyGenerator.h"
+#include "debug/Debug.h"
+#include "WW3D2/RenderObjClass.h"
+#include "Common/Xfer.h"
 #include "GameClient/W3DTruckDraw.h"
 #include "GameLogic/Module/W3DTruckDrawModuleData.h"
+#include "GameLogic/Object/Locomotor.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/DrawableLocoInfo.h"
+#include "GameClient/View.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/Path.h"
+#include "GameLogic/ScriptEngine.h"
+bool bfmeRva000387C0();
+void _bfme_debugRecordCallsite(int kind);
+
 // FUNCTION: BFME2 0x000CB14E size=113 name=?xfer@W3DTruckDraw@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTruckDraw::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_wasAirborne;
+	*xfer == m_isPowersliding;
+	W3DScriptedModelDraw::xfer(xfer);
+	if (!xfer->IsLightCRC())
+	{
+		m_powerslideSound.xfer(xfer);
+		m_landingSound.xfer(xfer);
+	}
+}
 
 // FUNCTION: BFME2 0x000CB1BF size=10 name=?get@Rva000CB1BFShrNAndField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Locomotor::isMovingBackwards() const
+{
+	return (m_flags >> MOVING_BACKWARDS) & 1;
+}
 
 // FUNCTION: BFME2 0x000CB1C9 size=197 name=??0W3DTruckDrawModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 W3DTruckDrawModuleData::W3DTruckDrawModuleData() :
@@ -43,20 +77,516 @@ const char *W3DTruckDraw::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x000CB5C3 size=191 name=?tossEmitters@W3DTankTruckDraw@@IAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::tossEmitters()
+{
+	if (m_dustEffect)
+	{
+		m_dustEffect->attachToObject(NULL);
+		m_dustEffect->destroy();
+		if (m_dustEffect)
+		{
+			m_dustEffect.unlink();
+			m_dustEffect.m_system = NULL;
+		}
+	}
+	if (m_dirtEffect)
+	{
+		m_dirtEffect->attachToObject(NULL);
+		m_dirtEffect->destroy();
+		if (m_dirtEffect)
+		{
+			m_dirtEffect.unlink();
+			m_dirtEffect.m_system = NULL;
+		}
+	}
+	if (m_powerslideEffect)
+	{
+		m_powerslideEffect->attachToObject(NULL);
+		m_powerslideEffect->destroy();
+		if (m_powerslideEffect)
+		{
+			m_powerslideEffect.unlink();
+			m_powerslideEffect.m_system = NULL;
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x000CB682 size=420 name=?createEmitters@W3DTankTruckDraw@@IAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::createEmitters()
+{
+	if (getDrawable()->isDrawableEffectivelyHidden())
+		return;
+	if (m_moduleData)
+	{
+		if (!m_dustEffect)
+		{
+			const ParticleSystemTemplate *sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_dust);
+			if (sysTemplate)
+			{
+				m_dustEffect = TheParticleSystemManager->createParticleSystem(sysTemplate);
+				m_dustEffect->attachToObject(getDrawable()->getObject());
+				(m_dustEffect.m_system == NULL ? Make001FCBD7() : m_dustEffect.m_system)->setSaveable(false);
+			}
+		}
+		if (!m_dirtEffect)
+		{
+			const ParticleSystemTemplate *sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_dirtSpray);
+			if (sysTemplate)
+			{
+				m_dirtEffect = TheParticleSystemManager->createParticleSystem(sysTemplate);
+				m_dirtEffect->attachToObject(getDrawable()->getObject());
+				(m_dirtEffect.m_system == NULL ? Make001FCBD7() : m_dirtEffect.m_system)->setSaveable(false);
+			}
+		}
+		if (!m_powerslideEffect)
+		{
+			const ParticleSystemTemplate *sysTemplate = TheParticleSystemManager->findTemplate(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_powerslideSpray);
+			if (sysTemplate)
+			{
+				m_powerslideEffect = TheParticleSystemManager->createParticleSystem(sysTemplate);
+				m_powerslideEffect->attachToObject(getDrawable()->getObject());
+				(m_powerslideEffect.m_system == NULL ? Make001FCBD7() : m_powerslideEffect.m_system)->setSaveable(false);
+			}
+		}
+	}
+}
+
 
 // FUNCTION: BFME2 0x000CB826 size=165 name=?enableEmitters@W3DTankTruckDraw@@IAEX_N@Z evidence=N:ledger tier=A
+void W3DTruckDraw::enableEmitters(Bool enable)
+{
+	createEmitters();
+	m_effectsInitialized = true;
+	if (m_dustEffect)
+	{
+		if (enable)
+			m_dustEffect->start();
+		else
+			m_dustEffect->stop();
+	}
+	if (m_dirtEffect)
+	{
+		if (enable)
+			m_dirtEffect->start();
+		else
+			m_dirtEffect->stop();
+	}
+	if (m_powerslideEffect)
+	{
+		if (!enable)
+			m_powerslideEffect->stop();
+	}
+}
+
+#define CHECK_TRUCK_BONE(condition, message, field) \
+	do { \
+		if (!(condition) && bfmeRva000387C0()) { \
+			_bfme_debugRecordCallsite(1); \
+			theDebug->SkipNext(); \
+			RenderObjClass *model = getRenderObject(); \
+			const char *boneName = static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->field.str(); \
+			Debug &report = theDebug->CrashBegin(0, 0, 0); \
+			report << Debug::Format(message, boneName, model->Get_Name()); \
+			report.CrashDone(2); \
+		} \
+	} while (0)
+
 
 // FUNCTION: BFME2 0x000CB8CB size=3766 name=?updateBones@W3DTruckDraw@@IAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::updateBones()
+{
+	if (m_moduleData)
+	{
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftFrontTireBone.isEmpty())
+		{
+			m_leftFrontTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftFrontTireBone.str());
+			CHECK_TRUCK_BONE(m_leftFrontTireBone, "Missing front-left tire bone %s in model %s\n", m_leftFrontTireBone);
+			m_rightFrontTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_rightFrontTireBone.str());
+			CHECK_TRUCK_BONE(m_rightFrontTireBone, "Missing front-right tire bone %s in model %s\n", m_rightFrontTireBone);
+			if (!m_rightFrontTireBone)
+				m_leftFrontTireBone = 0;
+		}
+
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftRearTireBone.isEmpty())
+		{
+			m_leftRearTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftRearTireBone.str());
+			CHECK_TRUCK_BONE(m_leftRearTireBone, "Missing rear-left tire bone %s in model %s\n", m_leftRearTireBone);
+			m_rightRearTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_rightRearTireBone.str());
+			CHECK_TRUCK_BONE(m_rightRearTireBone, "Missing rear-left tire bone %s in model %s\n", m_rightRearTireBone);
+			if (!m_rightRearTireBone)
+				m_leftRearTireBone = 0;
+		}
+
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftFrontTireBone.isEmpty())
+		{
+			m_midLeftFrontTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftFrontTireBone.str());
+			CHECK_TRUCK_BONE(m_midLeftFrontTireBone, "Missing mid-front-left tire bone %s in model %s\n", m_midLeftFrontTireBone);
+			m_midRightFrontTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midRightFrontTireBone.str());
+			CHECK_TRUCK_BONE(m_midRightFrontTireBone, "Missing mid-front-right tire bone %s in model %s\n", m_midRightFrontTireBone);
+			if (!m_midRightFrontTireBone)
+				m_midLeftFrontTireBone = 0;
+		}
+
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftRearTireBone.isEmpty())
+		{
+			m_midLeftRearTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftRearTireBone.str());
+			CHECK_TRUCK_BONE(m_midLeftRearTireBone, "Missing mid-rear-left tire bone %s in model %s\n", m_midLeftRearTireBone);
+			m_midRightRearTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midRightRearTireBone.str());
+			CHECK_TRUCK_BONE(m_midRightRearTireBone, "Missing mid-rear-right tire bone %s in model %s\n", m_midRightRearTireBone);
+			if (!m_midRightRearTireBone)
+				m_midLeftRearTireBone = 0;
+		}
+
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftMidTireBone.isEmpty())
+		{
+			m_midLeftMidTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftMidTireBone.str());
+			CHECK_TRUCK_BONE(m_midLeftMidTireBone, "Missing mid-mid-left tire bone %s in model %s\n", m_midLeftMidTireBone);
+			m_midRightMidTireBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midRightMidTireBone.str());
+			CHECK_TRUCK_BONE(m_midRightMidTireBone, "Missing mid-mid-right tire bone %s in model %s\n", m_midRightMidTireBone);
+			if (!m_midRightMidTireBone)
+				m_midLeftMidTireBone = 0;
+		}
+
+		// Secondary tire and cab diagnostics use the opposite index test.
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftFrontTireBone2.isEmpty())
+		{
+			m_leftFrontTireBone2 = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftFrontTireBone2.str());
+			CHECK_TRUCK_BONE(!m_leftFrontTireBone2, "Missing secondary front-left tire bone %s in model %s\n", m_leftFrontTireBone2);
+			m_rightFrontTireBone2 = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_rightFrontTireBone2.str());
+			CHECK_TRUCK_BONE(!m_rightFrontTireBone2, "Missing secondary front-right tire bone %s in model %s\n", m_rightFrontTireBone2);
+			if (!m_rightFrontTireBone2)
+				m_leftFrontTireBone2 = 0;
+			if (m_leftFrontTireBone2 && !m_leftFrontTireBone)
+				m_leftFrontTireBone2 = 0;
+			if (m_rightFrontTireBone2 && !m_rightFrontTireBone)
+				m_rightFrontTireBone2 = 0;
+		}
+
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftRearTireBone2.isEmpty())
+		{
+			m_leftRearTireBone2 = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_leftRearTireBone2.str());
+			CHECK_TRUCK_BONE(!m_leftRearTireBone2, "Missing secondary rear-left tire bone %s in model %s\n", m_leftRearTireBone2);
+			m_rightRearTireBone2 = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_rightRearTireBone2.str());
+			CHECK_TRUCK_BONE(!m_rightRearTireBone2, "Missing rear-left tire bone %s in model %s\n", m_rightRearTireBone2);
+			if (!m_rightRearTireBone2)
+				m_leftRearTireBone2 = 0;
+			if (m_leftRearTireBone2 && !m_leftRearTireBone)
+				m_leftRearTireBone2 = 0;
+			if (m_rightRearTireBone2 && !m_rightRearTireBone)
+				m_rightRearTireBone2 = 0;
+		}
+
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftMidTireBone2.isEmpty())
+		{
+			m_midLeftMidTireBone2 = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midLeftMidTireBone2.str());
+			CHECK_TRUCK_BONE(!m_midLeftMidTireBone2, "Missing secondary mid-mid-left tire bone %s in model %s\n", m_midLeftMidTireBone2);
+			m_midRightMidTireBone2 = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_midRightMidTireBone2.str());
+			CHECK_TRUCK_BONE(!m_midRightMidTireBone2, "Missing secondary mid-mid-right tire bone %s in model %s\n", m_midRightMidTireBone2);
+			if (!m_midRightMidTireBone2)
+				m_midLeftMidTireBone2 = 0;
+			if (m_midLeftMidTireBone2 && !m_midLeftMidTireBone)
+				m_midLeftMidTireBone2 = 0;
+			if (m_midRightMidTireBone2 && !m_midRightMidTireBone)
+				m_midRightMidTireBone2 = 0;
+		}
+
+		if (!static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_cabBone.isEmpty())
+		{
+			m_cabBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_cabBone.str());
+			CHECK_TRUCK_BONE(!m_cabBone, "Missing cab bone %s in model %s\n", m_cabBone);
+			m_trailerBone = getRenderObject()->Get_Bone_Index(static_cast<const W3DTruckDrawModuleData *>(m_moduleData)->m_trailerBone.str());
+		}
+	}
+	m_prevRenderObj = getRenderObject();
+	m_prevNumBones = m_prevRenderObj->Get_Num_Bones();
+}
+
+#undef CHECK_TRUCK_BONE
+
 
 // FUNCTION: BFME2 0x000CC781 size=32 name=?setHidden@W3DTruckDraw@@UAEX_N@Z evidence=N:ledger tier=A
+void W3DTruckDraw::setHidden(Bool hidden)
+{
+	W3DScriptedModelDraw::setHidden(hidden);
+	if (hidden)
+		enableEmitters(false);
+}
 
 // FUNCTION: BFME2 0x000CC7A1 size=109 name=?onRenderObjRecreated@W3DTruckDraw@@UAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::onRenderObjRecreated()
+{
+	m_prevRenderObj = NULL;
+	m_leftFrontTireBone = 0;
+	m_rightFrontTireBone = 0;
+	m_leftRearTireBone = 0;
+	m_rightRearTireBone = 0;
+	m_midLeftFrontTireBone = 0;
+	m_midRightFrontTireBone = 0;
+	m_midLeftRearTireBone = 0;
+	m_midRightRearTireBone = 0;
+	m_midLeftMidTireBone = 0;
+	m_midRightMidTireBone = 0;
+	m_leftFrontTireBone2 = 0;
+	m_rightFrontTireBone2 = 0;
+	m_leftRearTireBone2 = 0;
+	m_rightRearTireBone2 = 0;
+	m_midLeftMidTireBone2 = 0;
+	m_midRightMidTireBone2 = 0;
+	updateBones();
+}
+
+static inline void rotateCab(Matrix3D &transform, Real angle)
+{
+	transform.Rotate_Z(angle);
+}
+
+static inline void adjustWheelHeight(Matrix3D &matrix, Real height)
+{
+	matrix[2][3] += height;
+}
 
 // FUNCTION: BFME2 0x000CC80E size=5689 name=?doDrawModule@W3DTruckDraw@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=A
+void W3DTruckDraw::doDrawModule(const Matrix3D *transformMtx)
+{
+	W3DScriptedModelDraw::doDrawModule(transformMtx);
+	if (!TheWritableGlobalData->m_showClientPhysics)
+		return;
+
+	const W3DTruckDrawModuleData *moduleData = static_cast<const W3DTruckDrawModuleData *>(m_moduleData);
+	if (!moduleData)
+		return;
+
+	Bool frozen = TheTacticalView->isTimeFrozen() && !TheTacticalView->isCameraMovementFinished();
+	frozen = frozen || TheScriptEngine->rva0020424FF() || TheScriptEngine->isTimeFrozenScript();
+	if (frozen)
+		return;
+
+	Object *object = getDrawable()->getObject();
+	if (!object)
+		return;
+	if (!getRenderObject())
+		return;
+	if (getRenderObject() != m_prevRenderObj)
+		updateBones();
+
+	Real speed = object->getLocomotorSpeed();
+	const ModelConditionFlagType movingCondition = static_cast<ModelConditionFlagType>(61);
+	if (!object->testModelConditionState(movingCondition))
+		speed = 0.0f;
+
+	const DrawableLocoInfo *locoInfo = getDrawable()->m_locoInfo;
+	const DrawableWheelInfo *wheelInfo;
+	if (locoInfo)
+		wheelInfo = &locoInfo->m_wheelInfo;
+	else
+		wheelInfo = NULL;
+	AIUpdateInterface *ai = object->getAI();
+	if (m_cabBone && wheelInfo)
+	{
+		Matrix3D cabTransform;
+		cabTransform.Make_Identity();
+		Real desiredAngle = wheelInfo->m_wheelAngle * moduleData->m_cabRotationMultiplier;
+		if (ai && ai->getPath())
+		{
+			const Path *path = ai->getPath();
+			Coord3D pointOnPath;
+			pointOnPath.x = path->m_unk0x18;
+			pointOnPath.y = path->m_unk0x1C;
+			pointOnPath.z = path->m_unk0x20;
+			Real angleToGoal = object->GetRelativeAngle(&pointOnPath);
+			if (angleToGoal < 0.0f)
+			{
+				if (desiredAngle < angleToGoal)
+					desiredAngle = angleToGoal;
+				if (desiredAngle > 0.0f)
+					desiredAngle = 0.0f;
+			}
+			else
+			{
+				if (desiredAngle > angleToGoal)
+					desiredAngle = angleToGoal;
+				if (desiredAngle < 0.0f)
+					desiredAngle = 0.0f;
+			}
+		}
+
+		Real deltaAngle = desiredAngle - m_curCabRotation;
+		deltaAngle *= moduleData->m_rotationDamping;
+		m_curCabRotation += deltaAngle;
+		rotateCab(cabTransform, m_curCabRotation);
+		getRenderObject()->Capture_Bone(m_cabBone);
+		getRenderObject()->Control_Bone(m_cabBone, cabTransform);
+
+		if (m_trailerBone)
+		{
+			desiredAngle = -(wheelInfo->m_wheelAngle * moduleData->m_trailerRotationMultiplier);
+			Real deltaAngle = desiredAngle - m_curTrailerRotation;
+			deltaAngle *= moduleData->m_rotationDamping;
+			m_curTrailerRotation += deltaAngle;
+			cabTransform.Make_Identity();
+			cabTransform.Rotate_Z(m_curTrailerRotation);
+			getRenderObject()->Capture_Bone(m_trailerBone);
+			getRenderObject()->Control_Bone(m_trailerBone, cabTransform);
+		}
+	}
+
+	if (m_leftFrontTireBone || m_leftRearTireBone)
+	{
+		Real powerslideRotationAddition = moduleData->m_powerslideRotationAddition;
+		if (ai)
+		{
+			const Locomotor *locomotor = ai->m_curLocomotor;
+			if (locomotor && locomotor->isMovingBackwards())
+			{
+				speed = 0.0f - speed;
+				powerslideRotationAddition = 0.0f - powerslideRotationAddition;
+			}
+		}
+
+		const Real rotationFactor = moduleData->m_tireRotationMultiplier / TheGameEngine->m_maxFPS;
+		m_frontWheelRotation = (rotationFactor * speed) + m_frontWheelRotation;
+		if (m_isPowersliding)
+			m_rearWheelRotation += rotationFactor * (speed + powerslideRotationAddition);
+		else
+			m_rearWheelRotation += rotationFactor * speed;
+
+		m_midFrontWheelRotation = m_frontWheelRotation;
+		m_midRearWheelRotation = m_rearWheelRotation;
+
+		Matrix3D wheelTransform(true);
+		if (m_leftFrontTireBone && wheelInfo)
+		{
+			wheelTransform.Make_Identity();
+			wheelTransform.Set_Z_Translation(wheelInfo->m_frontLeftHeightOffset);
+			wheelTransform.Rotate_Z(wheelInfo->m_wheelAngle);
+			wheelTransform.Rotate_Y(m_frontWheelRotation);
+			getRenderObject()->Capture_Bone(m_leftFrontTireBone);
+			getRenderObject()->Control_Bone(m_leftFrontTireBone, wheelTransform);
+			if (m_leftFrontTireBone2)
+			{
+				getRenderObject()->Capture_Bone(m_leftFrontTireBone2);
+				getRenderObject()->Control_Bone(m_leftFrontTireBone2, wheelTransform);
+			}
+
+			wheelTransform.Make_Identity();
+			wheelTransform.Set_Z_Translation(wheelInfo->m_frontRightHeightOffset);
+			wheelTransform.Rotate_Z(wheelInfo->m_wheelAngle);
+			wheelTransform.Rotate_Y(m_frontWheelRotation);
+			getRenderObject()->Capture_Bone(m_rightFrontTireBone);
+			getRenderObject()->Control_Bone(m_rightFrontTireBone, wheelTransform);
+			if (m_rightFrontTireBone2)
+			{
+				getRenderObject()->Capture_Bone(m_rightFrontTireBone2);
+				getRenderObject()->Control_Bone(m_rightFrontTireBone2, wheelTransform);
+			}
+		}
+
+		if (m_leftRearTireBone && wheelInfo)
+		{
+			wheelTransform.Make_Identity();
+			wheelTransform.Rotate_Y(m_rearWheelRotation);
+			adjustWheelHeight(wheelTransform, wheelInfo->m_rearLeftHeightOffset);
+			getRenderObject()->Capture_Bone(m_leftRearTireBone);
+			getRenderObject()->Control_Bone(m_leftRearTireBone, wheelTransform);
+			if (m_leftRearTireBone2)
+			{
+				getRenderObject()->Capture_Bone(m_leftRearTireBone2);
+				getRenderObject()->Control_Bone(m_leftRearTireBone2, wheelTransform);
+			}
+
+			wheelTransform.Make_Identity();
+			wheelTransform.Rotate_Y(m_rearWheelRotation);
+			adjustWheelHeight(wheelTransform, wheelInfo->m_rearRightHeightOffset);
+			getRenderObject()->Capture_Bone(m_rightRearTireBone);
+			getRenderObject()->Control_Bone(m_rightRearTireBone, wheelTransform);
+			if (m_rightRearTireBone2)
+			{
+				getRenderObject()->Capture_Bone(m_rightRearTireBone2);
+				getRenderObject()->Control_Bone(m_rightRearTireBone2, wheelTransform);
+			}
+		}
+
+		if (m_midLeftFrontTireBone && wheelInfo)
+		{
+			wheelTransform.Make_Identity();
+			wheelTransform.Set_Z_Translation(wheelInfo->m_frontLeftHeightOffset);
+			wheelTransform.Rotate_Z(wheelInfo->m_wheelAngle);
+			wheelTransform.Rotate_Y(m_midFrontWheelRotation);
+			getRenderObject()->Capture_Bone(m_midLeftFrontTireBone);
+			getRenderObject()->Control_Bone(m_midLeftFrontTireBone, wheelTransform);
+
+			wheelTransform.Make_Identity();
+			wheelTransform.Set_Z_Translation(wheelInfo->m_frontRightHeightOffset);
+			wheelTransform.Rotate_Z(wheelInfo->m_wheelAngle);
+			wheelTransform.Rotate_Y(m_midFrontWheelRotation);
+			getRenderObject()->Capture_Bone(m_midRightFrontTireBone);
+			getRenderObject()->Control_Bone(m_midRightFrontTireBone, wheelTransform);
+		}
+
+		if (m_midLeftRearTireBone && wheelInfo)
+		{
+			wheelTransform.Make_Identity();
+			wheelTransform.Rotate_Y(m_midRearWheelRotation);
+			adjustWheelHeight(wheelTransform, wheelInfo->m_rearLeftHeightOffset);
+			getRenderObject()->Capture_Bone(m_midLeftRearTireBone);
+			getRenderObject()->Control_Bone(m_midLeftRearTireBone, wheelTransform);
+
+			wheelTransform.Make_Identity();
+			wheelTransform.Rotate_Y(m_midRearWheelRotation);
+			adjustWheelHeight(wheelTransform, wheelInfo->m_rearRightHeightOffset);
+			getRenderObject()->Capture_Bone(m_midRightRearTireBone);
+			getRenderObject()->Control_Bone(m_midRightRearTireBone, wheelTransform);
+		}
+
+		if (m_midLeftMidTireBone && wheelInfo)
+		{
+			wheelTransform.Make_Identity();
+			wheelTransform.Rotate_Y(m_midRearWheelRotation);
+			adjustWheelHeight(wheelTransform, wheelInfo->m_rearLeftHeightOffset);
+			getRenderObject()->Capture_Bone(m_midLeftMidTireBone);
+			getRenderObject()->Control_Bone(m_midLeftMidTireBone, wheelTransform);
+			if (m_midLeftMidTireBone2)
+			{
+				getRenderObject()->Capture_Bone(m_midLeftMidTireBone2);
+				getRenderObject()->Control_Bone(m_midLeftMidTireBone2, wheelTransform);
+			}
+
+			wheelTransform.Make_Identity();
+			wheelTransform.Rotate_Y(m_midRearWheelRotation);
+			adjustWheelHeight(wheelTransform, wheelInfo->m_rearRightHeightOffset);
+			getRenderObject()->Capture_Bone(m_midRightMidTireBone);
+			getRenderObject()->Control_Bone(m_midRightMidTireBone, wheelTransform);
+			if (m_midRightMidTireBone2)
+			{
+				getRenderObject()->Capture_Bone(m_midRightMidTireBone2);
+				getRenderObject()->Control_Bone(m_midRightMidTireBone2, wheelTransform);
+			}
+		}
+	}
+
+	enableEmitters(false);
+	m_wasAirborne = object->isSignificantlyAboveTerrain();
+}
 
 // FUNCTION: BFME2 0x000CDE47 size=16 name=?loadPostProcess@W3DTankTruckDraw@@MAEXXZ evidence=N:ledger tier=A
+void W3DTruckDraw::loadPostProcess()
+{
+	W3DScriptedModelDraw::loadPostProcess();
+	createEmitters();
+}
 
 // FUNCTION: BFME2 0x000CDF0A size=42 name=?setFullyObscuredByShroud@W3DTankTruckDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTruckDraw::setFullyObscuredByShroud(Bool fullyObscured)
+{
+	if (fullyObscured != m_fullyObscuredByShroud)
+	{
+		if (fullyObscured)
+			tossEmitters();
+		else
+			createEmitters();
+	}
+	W3DScriptedModelDraw::setFullyObscuredByShroud(fullyObscured);
+}
+
 

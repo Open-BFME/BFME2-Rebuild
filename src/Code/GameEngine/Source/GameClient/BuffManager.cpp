@@ -12,6 +12,7 @@
 #include "Common/ThingFactory.h"
 #include "GameLogic/GameLogic.h"
 #include "GameClient/GameClient.h"
+#include "GameClient/Drawable.h"
 #include "debug/Debug.h"
 #include "GameLogic/BuffLogic.h"
 #include "WW3D2/W3DGlowOutlineMaterialPassClass.h"
@@ -49,8 +50,20 @@ unsigned char GlowMaterial::IsActive()
 }
 
 // FUNCTION: BFME2 0x003624A8 size=12 name=?rva003624A8@Rva00362499@@QAEIXZ evidence=?:placeholder tier=A
+UnsignedInt GlowMaterial::GetFadeState()
+{
+	UnsignedInt state = m_outline->GetFadeState();
+	if (state != 1)
+		return state;
+	return state;
+}
 
 // FUNCTION: BFME2 0x003624B4 size=16 name=?set@Rva00409580@@QAEXH@Z evidence=?:placeholder tier=A
+void GlowMaterial::SetFadeState(UnsignedInt state)
+{
+	m_outline->SetFadeState(state);
+	m_fadeState = state;
+}
 
 // FUNCTION: BFME2 0x003624C4 size=58 name=?DoXfer@GlowMaterial@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void GlowMaterial::xfer(Xfer *xfer)
@@ -153,12 +166,31 @@ void BuffInstance::TurnOff(bool immediate)
 }
 
 // FUNCTION: BFME2 0x00362647 size=23 name=?rva_004097F0@Rva00409850SubObject@@QAEXE@Z evidence=?:placeholder tier=A
+void BuffInstance::SetHidden(bool hidden)
+{
+	if (m_subType == 1 && m_glow != 0)
+		m_glow->m_unk0x44 = hidden;
+}
 
 // FUNCTION: BFME2 0x0036265E size=23 name=?rva0036265E@Rva0036265E@@QAEX_N@Z evidence=?:placeholder tier=A
+void BuffInstance::SetSuppressed(bool suppressed)
+{
+	if (m_glow != 0 && m_subType == 1)
+		m_glow->m_unk0x45 = suppressed;
+}
 
 // FUNCTION: BFME2 0x00362675 size=30 name=?rva_00409810@Rva00409850SubObject@@QAEXABUBlock3@@@Z evidence=?:placeholder tier=A
+void BuffInstance::SetPosition(const Coord3D &position)
+{
+	if (m_subType == 1 && m_glow != 0)
+		m_glow->m_position = position;
+}
 
 // FUNCTION: BFME2 0x00362693 size=26 name=?rva00362693@Rva00362693@@QAE_NXZ evidence=?:placeholder tier=A
+bool BuffInstance::IsVisible()
+{
+	return m_glow != 0 && m_active && !m_glow->m_unk0x45;
+}
 
 // FUNCTION: BFME2 0x003626AD size=33 name=?TurnOffBuff@BuffManager@@QAEXH_N@Z evidence=N:ledger tier=A
 void BuffManager::TurnOffBuff(int type, bool immediate)
@@ -168,8 +200,18 @@ void BuffManager::TurnOffBuff(int type, bool immediate)
 }
 
 // FUNCTION: BFME2 0x003626CE size=28 name=?rva003626CE@Rva003626CE@@QAEXE@Z evidence=?:placeholder tier=A
+void BuffManager::SetHidden(bool hidden)
+{
+	for (Int i = 0; i < 9; ++i)
+		m_buffs[i].SetHidden(hidden);
+}
 
 // FUNCTION: BFME2 0x003626EA size=24 name=?rva003626EA@Rva003626CE@@QAEXABUBlock3@@@Z evidence=?:placeholder tier=A
+void BuffManager::SetPosition(const Coord3D &position)
+{
+	for (Int i = 0; i < 9; ++i)
+		m_buffs[i].SetPosition(position);
+}
 
 // FUNCTION: BFME2 0x00362702 size=109 name=?DoXfer@BuffManager@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void BuffManager::xfer(Xfer *xfer)
@@ -188,6 +230,18 @@ void BuffManager::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x0036276F size=73 name=?rva0036276F@Rva0036276F@@QAEXXZ evidence=?:placeholder tier=A
+void BuffManager::RefreshSuppression()
+{
+	UnsignedInt visibleMask = 0;
+	Int i;
+	for (i = 0; i < 9; ++i)
+	{
+		if (m_buffs[i].IsVisible())
+			visibleMask |= g_00DC0138[i].mask;
+	}
+	for (i = 0; i < 9; ++i)
+		m_buffs[i].SetSuppressed((visibleMask & (1 << i)) != 0);
+}
 
 // FUNCTION: BFME2 0x003627B8 size=65 name=?Update@BuffInstance@@QAEXI@Z evidence=N:ledger tier=A
 void BuffInstance::Update(unsigned int frame)
@@ -213,7 +267,7 @@ void BuffManager::TurnOnBuff(int type, const ThingTemplate *thingTemplate, int d
 		{
 		case 1:
 			if (m_buffs[type].MakeNormalBuff(type, 1, thingTemplate, m_drawable, duration))
-				((Rva0036276F *)this)->rva0036276F();
+				RefreshSuppression();
 			break;
 		case 2:
 			m_buffs[type].MakeGlowOutlineBuff(type, 2, m_drawable, duration, color, intensity);
@@ -225,6 +279,17 @@ void BuffManager::TurnOnBuff(int type, const ThingTemplate *thingTemplate, int d
 }
 
 // FUNCTION: BFME2 0x00362862 size=68 name=?rva00362862@Rva00362862Item@@QAEXHH@Z evidence=?:placeholder tier=A
+void BuffManager::Update(UnsignedInt frame, bool updateInstances)
+{
+	if (m_drawable != 0)
+		SetPosition(*m_drawable->getPosition());
+	if (updateInstances)
+	{
+		for (Int i = 0; i < 9; ++i)
+			m_buffs[i].Update(frame);
+		RefreshSuppression();
+	}
+}
 
 // FUNCTION: BFME2 0x003628A6 size=45 name=?rva003628A6@Rva003628A6@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -342,3 +407,8 @@ const char *BuffManager::GetSnapshotName() const
 
 
 // FUNCTION: BFME2 0x00362E1C size=87 name=??1BuffManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+BuffManager::~BuffManager()
+{
+	TheGameClient->rva00239A10(this);
+	m_drawable = 0;
+}

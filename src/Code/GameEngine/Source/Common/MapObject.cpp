@@ -5,9 +5,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name+veto right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
+
+#include "Common/DataChunk.h"
+#include "Common/MapObject.h"
+#include "Common/StaticNameKey.h"
+#include "Common/ThingTemplate.h"
+#include "GameClient/TerrainRoadType.h"
+#include "WW3D2/RenderObjClass.h"
+
 // FUNCTION: BFME2 0x0030D3D4 size=52 name=?setBridgeRenderObject@MapObject@@QAEXW4BridgeTowerType@@PAVRenderObjClass@@@Z evidence=N:ledger tier=B hypothesis:K
+void MapObject::setBridgeRenderObject(BridgeTowerType type, RenderObjClass *renderObj)
+{
+	if (type >= 0 && type < BRIDGE_MAX_TOWERS)
+	{
+		if (renderObj)
+			renderObj->Add_Ref();
+		if (m_bridgeTowers[type])
+			m_bridgeTowers[type]->Release_Ref();
+		m_bridgeTowers[type] = renderObj;
+	}
+}
 
 // FUNCTION: BFME2 0x0030D408 size=24 name=?getBridgeRenderObject@MapObject@@QAEPAVRenderObjClass@@W4BridgeTowerType@@@Z evidence=N:ledger tier=B hypothesis:K
+RenderObjClass *MapObject::getBridgeRenderObject(BridgeTowerType type)
+{
+	if (type >= 0 && type < BRIDGE_MAX_TOWERS)
+		return m_bridgeTowers[type];
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0030D428 size=26 name=?rva0030D428@Rva0030D4F2@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -28,6 +53,29 @@
 // FUNCTION: BFME2 0x0030D50C size=26 name=?rva0030D50C@Rva0030D4F2@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030D526 size=196 name=?bfmeWriteObjectsDataChunk@@YAXPAVMapObject@@PAVDataChunkOutput@@PAVMapObjectWriterFilter@@@Z evidence=N:ledger tier=B hypothesis:K
+void bfmeWriteObjectsDataChunk(MapObject *objects, DataChunkOutput *output, MapObjectWriterFilter *filter)
+{
+	output->openDataChunk("ObjectsList", 3);
+
+	for (MapObject *object = objects; object; object = object->m_nextMapObject)
+	{
+		if (!filter->shouldWrite(object))
+			continue;
+
+		output->openDataChunk("Object", 3);
+		Coord3D location = object->m_location;
+		output->writeReal(location.x);
+		output->writeReal(location.y);
+		output->writeReal(location.z);
+		output->writeReal(object->m_angle);
+		output->writeInt(object->m_flags);
+		output->writeAsciiString(object->m_objectName);
+		output->writeDict(object->m_properties);
+		output->closeDataChunk();
+	}
+
+	output->closeDataChunk();
+}
 
 // FUNCTION: BFME2 0x0030D5EA size=4 name=?get@Rva0030D5EAConst@@SAHXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -42,6 +90,11 @@
 // FUNCTION: BFME2 0x0030D692 size=31 name=?rva0030D692@BfmeThingEOC@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030D6B1 size=22 name=?bfmeGoBTA@BfmeThingBTA@@QAEXPBUBfmeVecBTA@@@Z evidence=N:ledger tier=B hypothesis:K
+void MapObject::setLocation(const Coord3D *location)
+{
+	m_location = *location;
+	bfmeAfterEOC();
+}
 
 // FUNCTION: BFME2 0x0030D6C7 size=129 name=?verifyValidTeam@MapObject@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -52,6 +105,15 @@
 // FUNCTION: BFME2 0x0030D808 size=43 name=?rva0030D808@Rva0030D808@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030D833 size=22 name=?getThingTemplate@MapObject@@QBEPBVThingTemplate@@XZ evidence=N:ledger tier=B hypothesis:K
+const ThingTemplate *MapObject::getThingTemplate(void) const
+{
+	if (m_thingTemplate)
+	{
+		Overridable *over = const_cast<ThingTemplate *>(m_thingTemplate)->friend_getFinalOverride();
+		return static_cast<const ThingTemplate *>(over);
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0030D919 size=86 name=?bfmeGuardedCN@BfmeOwnCN@@QAEDPAVBfmeTargetCN@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -74,6 +136,16 @@
 // FUNCTION: BFME2 0x0030E24E size=33 name=?rva0030E24E@Rva0030E09A@@QAEXPBURva0030E24ETemplate@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030E26F size=90 name=?countMapObjectsWithOwner@MapObject@@SAHABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+Int MapObject::countMapObjectsWithOwner(const AsciiString &n)
+{
+	Int count = 0;
+	for (MapObject *pMapObj = getFirstMapObject(); pMapObj; pMapObj = pMapObj->getNext())
+	{
+		if (pMapObj->getProperties()->getAsciiString(TheKey_originalOwner.key()) == n)
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x0030E2C9 size=35 name=?bfmeGoEYE@@YAXPAX@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -84,6 +156,11 @@
 // FUNCTION: BFME2 0x0030E2FE size=130 name=?duplicate@Rva0030DBD5@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030E380 size=16 name=?validate@MapObject@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void MapObject::validate(void)
+{
+	verifyValidTeam();
+	verifyValidUniqueID();
+}
 
 // FUNCTION: BFME2 0x0030E390 size=399 name=?fastAssignAllUniqueIDs@MapObject@@SAXXZ evidence=N:ledger tier=B hypothesis:Z
 

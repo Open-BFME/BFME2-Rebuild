@@ -12,7 +12,6 @@
 #include <stddef.h>
 #include "Common/INI.h"
 #include "GameLogic/Module/BuildingBehaviorModuleData.h"
-#include "GameLogic/Module/BuildingBehavior.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 
@@ -20,10 +19,10 @@
 // entry by entry from the image.
 static const FieldParse s_buildingBehaviorModuleDataFieldParse[] =
 {
-	{ "NightWindowName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_nightWindowName) },
-	{ "FireWindowName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_fireWindowName) },
-	{ "GlowWindowName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_glowWindowName) },
-	{ "FireName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_fireName) },
+	{ "NightWindowName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_windowNames[0]) },
+	{ "FireWindowName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_windowNames[1]) },
+	{ "GlowWindowName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_windowNames[2]) },
+	{ "FireName", INI::parseAsciiStringVector, 0, offsetof(BuildingBehaviorModuleData, m_windowNames[3]) },
 	{ 0, 0, 0, 0 }
 };
 

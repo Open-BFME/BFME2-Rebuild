@@ -10,6 +10,27 @@
 // FUNCTION: BFME2 0x0047A2A9 size=13 name=?set@Rva0047A2A9ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0047A2B6 size=43 name=?initialize@Rva0047A2B6Floats@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0047A2E1 size=207 name=??0AODHordeContainModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+AODHordeContainModuleData::AODHordeContainModuleData()
+{
+	FrequencyScale = 0.0f;
+	FrequencyRandomness = 0.0f;
+	AmplitudeScale = 0.0f;
+	AmplitudeRandomness = 0.0f;
+	StillAmplitude = 0.0f;
+	FrequencyScaleZ = 0.0f;
+	FrequencyRandomnessZ = 0.0f;
+	AmplitudeScaleZ = 0.0f;
+	AmplitudeRandomnessZ = 0.0f;
+	StillAmplitudeZ = 0.0f;
+	OathFulfilledZFactor = 1.0f;
+	LargeUnitHeightFactor = 0.45f;
+	LargeUnitMinHeight = 0.0f;
+	LargeUnitMaxHeight = 999999.0f;
+	LargeUnitTimeout = 2;
+	LargeUnitTailOff = 1.0f;
+	ScatterSpeedFactor = 0.3f;
+	ScatterRandomness = 0.4f;
+}
 // Field parse table for AODHordeContainModuleData (decoded from retail image).
 static const FieldParse s_aODHordeContainModuleDataFieldParse[] =
 {

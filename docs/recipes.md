@@ -57,6 +57,32 @@ temporary lifetimes and declared argument types. If retail appears to pass
 a same-unit helper's arguments in registers, investigate its linkage and
 compilation context before requesting a unit-ownership correction.
 
+## Treat inlining as a budget in very large functions
+
+VC++ 7.1 stops expanding inline calls part-way through a very large
+function. In `ScriptEngine::initConditionTemplates` at RVA `0x003CF6B7`
+the reference expands `AsciiString::operator=(const char *)` at the first
+669 uses and calls an out-of-line copy at the last 246. An out-of-line
+copy that is called only from one or two giant functions, where every
+other unit expands the same operation, is evidence that the function is
+inline in the original source and that the giant function is where
+expansion stopped.
+
+The point where expansion stops depends on the whole function. Adding
+statements anywhere moves it, and a statement that folds away still
+counts. `x = A | B` through an inline `operator|` on an enumeration costs
+one expansion although it compiles to the same store as `x = 3`. In the
+2026-12-05 local comparison, six such statements were the whole remaining
+difference in that function. Read the stopping point as a measurement of
+how the original was written. Do not add statements only to move it.
+
+To see each decision, compile the unit locally with the judge's command
+line plus `/w14710 /w14711 /w14714`. The compiler then reports, per source
+line, an inline function it did not expand (C4710), a function it expanded
+without being asked (C4711) and a `__forceinline` function it did not
+expand (C4714). These switches are for local diagnosis only. Change one
+thing at a time and record where expansion stops.
+
 ## Use the same language and library model as the reference
 
 Use the actual STLport allocator and container specialization for the owning
@@ -139,3 +165,34 @@ the emitted spelling and all callers before opening separate changes.
 A renamed or retyped symbol can be byte-equal and still conflict with
 the older accepted identity. Present both the source and ledger changes
 as one checked package if either half loses credited rows alone.
+
+## Generate a large repetitive function from the reference
+
+Some of the largest functions repeat one unit hundreds of times: a table
+filler, a registration list, a switch dispatcher. For these, write a small
+script that walks the reference instructions, collects what varies in each
+unit (an offset, a constant, a string, a callee) in reference order, and
+prints ordinary source in the spelling of a landed sibling or of the
+Zero Hour counterpart. Submit the printed source. The script stays outside
+the repository.
+
+Make the decoder fail loudly. Track constants the compiler keeps in
+registers, such as `push 3` then `pop ebp`, or `xor eax, eax` then
+`inc eax`. Treat `and [x], 0` as a store of zero. Read string literals
+from the image. Have the script list every instruction it does not
+understand, and distrust its output until that list is empty.
+
+Settle the unit boundaries before the contents. In
+`ScriptEngine::initConditionTemplates` a record can be filled twice.
+Merging every store to one record into one block scored 54.8% in the
+2026-12-05 local comparison. Treating a block as a run of consecutive
+string stores to one record gave the exact size.
+
+When the bytes look equal and the row is not exact, compare resolved call
+targets. A masked byte view shows every call as equal while the row calls
+a different function than the reference.
+
+For a generated body that needs a shared-header change, judge every
+affected unit before and after and list the rows that change. Bring that
+list with the request to the
+[ledger maintainer](ledger-and-checks.md#request-a-ledger-change).

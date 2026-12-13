@@ -2,21 +2,27 @@
 // stlport46
 // bfmealloc_alloconly
 #include <stdlib.h>
-extern "C" void __cdecl free(void *);
 #include <stdio.h>
 #include "Common/OptionPreferences.h"
 #include "GameClient/AptOptions.h"
+#include "GameClient/GadgetTextEntry.h"
+#include "GameLogic/GameLogic.h"
+#include "Common/AudioSettings.h"
+
+extern template void _STL::vector<bool>::_M_fill_insert(_STL::vector<bool>::iterator, size_t, bool);
+
+int Rva0050E776Send(GameWindow *, int);
 #include "GameClient/GadgetSlider.h"
 #include "GameClient/Shell.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GadgetComboBox.h"
 #include "GameClient/GadgetCheckBox.h"
-#include "stdlib.h"
 #include "Common/GameLOD.h"
 #include "GameClient/GameText.h"
 #include "GameClient/Display.h"
 #include "Common/GameAudio.h"
 #include "Common/GlobalData.h"
+#include "GameNetwork/FirewallHelper.h"
 void Rva00518262Enable(void);
 #include "Common/UnicodeString.h"
 extern const char *rva00202B6CNames[];
@@ -33,13 +39,19 @@ extern int g_Va00A04908;
 // FUNCTION: BFME2 0x00518246 size=21 name=?GadgetSliderGetPosition@@YAHPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 int GadgetSliderGetPosition(GameWindow *slider)
 {
-	SliderData *data = (SliderData *)slider->winGetUserData();
+	SliderData *data = getSliderData(slider);
 	if (data)
 		return data->m_position;
 	return -1;
 }
 // FUNCTION: BFME2 0x0051825B size=7 name=?get@Rva0051825BDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00518262 size=21 name=?Rva00518262Enable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
+void Rva00518262Enable(void)
+{
+	if (g_Va00A04908 != 0)
+		g_bfmeAptWindowManager->enable();
+}
+
 // FUNCTION: BFME2 0x00518277 size=52 name=?AdvancedOptionNum@AptOptions@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
 // The enum table of the LOD and option rows (BfmeEnumTableEntry, declared in Common/OptionPreferences.h).
 extern BfmeEnumTableEntry BfmeEnumTable[];
@@ -55,6 +67,28 @@ void AptOptions::AdvancedOptionNum(int index, char *text, bool quiet)
 }
 
 // FUNCTION: BFME2 0x005182AB size=174 name=?RefreshNat@AptOptions@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void AptOptions::RefreshNat(const char *)
+{
+	if (!m_flag283)
+		return;
+	if (TheFirewallHelper == 0)
+		TheFirewallHelper = createFirewallHelper();
+	TheFirewallHelper->flagNeedToRefresh(true);
+	if (TheFirewallHelper->readFirewallBehavior() == true)
+	{
+		::delete TheFirewallHelper;
+		TheFirewallHelper = 0;
+	}
+	if (TheFirewallHelper == 0)
+		return;
+	while (!TheFirewallHelper->behaviorDetectionUpdate())
+	{
+	}
+	TheFirewallHelper->writeFirewallBehavior();
+	TheFirewallHelper->flagNeedToRefresh(false);
+	::delete TheFirewallHelper;
+	TheFirewallHelper = 0;
+}
 
 // FUNCTION: BFME2 0x00518359 size=71 name=?rva00518359@AptOptions@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void AptOptions::rva00518359()
@@ -258,7 +292,109 @@ void AptOptions::setGraphicsWarning()
 
 // FUNCTION: BFME2 0x00518C0D size=286 name=?ExternsLODTemplate@AptOptions@@QAEXHPAD_N@Z evidence=N:ledger tier=A
 
+void AptOptions::ExternsLODTemplate(int query, char *result, bool set)
+{
+	if (set)
+	{
+		if (query == 5)
+		{
+			if (m_lodTemplate.compare(result) < 0)
+				rva00518B05(AsciiString("APT:WarnHighGraphicDetail"), 3);
+			m_settingsText.set(result);
+		}
+	}
+	else
+	{
+		result[0] = 0;
+		if (query == 5)
+		{
+			strcpy(result, m_settingsText.str());
+		}
+		else if (query >= 0 && query < 5)
+		{
+			OptionPreferences preferences;
+			TheGameLODManager->rva00202244(query, &preferences);
+			AsciiString list;
+			Rva005186E1Format(&preferences, &list);
+			strcpy(result, list.str());
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x00518D2B size=703 name=?Reset@AptOptions@@QAEXPBD@Z evidence=N:ledger tier=A
+
+void AptOptions::Reset(const char *)
+{
+	m_warnings.clear();
+	m_warnings.resize(4, false);
+	if (m_x27C == 1)
+	{
+		if (m_detailCombo2 != 0 && m_flag280 && !TheGameLogic->rva0042219())
+		{
+			GadgetComboBoxSetSelectedPos(m_detailCombo2, m_defaultResolution, false);
+			m_x30C = m_defaultResolution;
+		}
+		if (m_gammaSlider != 0)
+		{
+			SliderData *data = getSliderData(m_gammaSlider);
+			Rva0050E776Send(m_gammaSlider, data->m_minVal + (data->m_maxVal - data->m_minVal) / 2);
+			int position = GadgetSliderGetPosition(m_gammaSlider);
+			if (position != -1)
+			{
+				float gamma = 1.0f;
+				if (position < 50)
+				{
+					if (position <= 0)
+						gamma = 0.6f;
+					else
+						gamma = 1.0f - (50 - position) * 0.008f;
+				}
+				else if (position > 50)
+					gamma = (position - 50) * 0.02f + 1.0f;
+				TheDisplay->setGamma(gamma, 0.0f, 1.0f, false);
+			}
+		}
+		if (m_scrollSlider != 0)
+			Rva0050E776Send(m_scrollSlider, (int)(TheWritableGlobalData->m_keyboardDefaultScrollSpeedFactor * 50.0f));
+		if (m_sendDelayBox != 0)
+			GadgetCheckBoxSetChecked(m_sendDelayBox, false);
+		if (m_firewallPortEntry != 0)
+			GadgetTextEntrySetText(m_firewallPortEntry, UnicodeString(L""));
+		if (m_languageFilterBox != 0)
+			GadgetCheckBoxSetChecked(m_languageFilterBox, false);
+		if (m_refreshNetBox != 0)
+			GadgetCheckBoxSetChecked(m_refreshNetBox, false);
+		if (m_messengerBox != 0)
+			GadgetCheckBoxSetChecked(m_messengerBox, false);
+		if (m_eaxBox != 0)
+		{
+			TheAudio->setUseEAX(false);
+			GadgetCheckBoxSetChecked(m_eaxBox, false);
+		}
+		if (m_audioDetailBox != 0)
+		{
+			if (TheGameLODManager->findAudioLODLevel() == 1)
+				GadgetCheckBoxSetChecked(m_audioDetailBox, true);
+			else
+				GadgetCheckBoxSetChecked(m_audioDetailBox, false);
+		}
+		for (int i = 0; i < 5; ++i)
+		{
+			if (m_volumeSliders[i] != 0)
+			{
+				int volume = (int)(TheAudio->getAudioSettings()->m_defaultVolumes[i] * 100.0f);
+				Rva0050E776Send(m_volumeSliders[i], volume);
+				TheAudio->setGlobalSystemVolume(i, (float)volume * 0.01f);
+			}
+		}
+		updateHealthBarsBox();
+	}
+	if (m_flag281 && !TheGameLogic->rva0042219())
+	{
+		m_detailLevel = TheGameLODManager->m_idealDetailLevel;
+		rva00518359();
+	}
+}
 
 // FUNCTION: BFME2 0x00518FEA size=101 name=?rva00518FEA@AptOptions@@QAEXHH@Z evidence=?:placeholder tier=A
 void AptOptions::rva00518FEA(int level, int kind)

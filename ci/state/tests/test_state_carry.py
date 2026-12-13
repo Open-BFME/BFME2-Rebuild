@@ -58,8 +58,41 @@ class AutoSeedMigrationTest(unittest.TestCase):
         self.assertEqual(pair[1], state_delta.SEED_YAML_FIX_MIGRATION[0])
         pair2 = state_delta.SEED_YAML_FIX_MIGRATION
         self.assertIn(pair2, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair2[1], state_delta.SEED_PARALLEL_8_MIGRATION[0])
+        pair3 = state_delta.SEED_PARALLEL_8_MIGRATION
+        self.assertIn(pair3, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair3[1], state_delta.HYDRATION_240S_MIGRATION[0])
+        pair4 = state_delta.HYDRATION_240S_MIGRATION
+        self.assertIn(pair4, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair4[1], state_delta.SEED_CONCURRENCY_MIGRATION[0])
+        pair5 = state_delta.SEED_CONCURRENCY_MIGRATION
+        self.assertIn(pair5, state_delta.STATE_FLOW_MIGRATIONS)
         text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_bytes()
-        self.assertEqual(hashlib.sha256(text).hexdigest(), pair2[1])
+        pair6 = state_delta.INCREMENTAL_ONLY_MIGRATION
+        self.assertIn(pair6, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(pair5[1], pair6[0])
+        pair7 = state_delta.QUEUE_REFRESH_MIGRATION
+        self.assertEqual(pair6[1], pair7[0])
+        self.assertIn(pair7, state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertIn(pair7[::-1], state_delta.STATE_FLOW_MIGRATIONS)
+        self.assertEqual(hashlib.sha256(text).hexdigest(), pair7[1])
+
+    def test_state_workflow_isolates_seed_and_queue_pushes_without_preempting_measurement(self):
+        text = (Path(__file__).resolve().parents[3] / ".github/workflows/state.yml").read_text(encoding="utf-8")
+        concurrency = text.split("\nconcurrency:\n", 1)[1].split("\nenv:\n", 1)[0]
+        self.assertIn("(inputs.seed == true || github.event.inputs.seed == 'true') && 'bfme-protected-main-seed'",
+                      concurrency)
+        self.assertIn(
+            "(inputs.recover_bootstrap == true || github.event.inputs.recover_bootstrap == 'true') "
+            "&& 'bfme-protected-main-recover'",
+            concurrency,
+        )
+        self.assertIn("'bfme-protected-main-state'", concurrency)
+        self.assertIn("github.event_name == 'push' && github.actor_id == '118344674' && "
+                      "'bfme-protected-queue-handoff'", concurrency)
+        self.assertIn("cancel-in-progress: false", concurrency)
+        self.assertNotIn("!inputs.seed", concurrency)
+        self.assertNotIn("!inputs.seed", text)
 
 
 class ArtifactFirstLookupTest(unittest.TestCase):
@@ -311,6 +344,15 @@ class MultiStepComposeAndSeedOriginTest(unittest.TestCase):
         with mock.patch.object(state_origin, "select_run", return_value=None), \
              mock.patch.object(state_origin, "predecessors", return_value=[old_sha]), \
              mock.patch.object(state_origin, "source_changes", return_value={"src/a.cpp"}), \
+             mock.patch.object(state_origin, "cancel_run") as cancel_mock:
+            self.assertFalse(state_origin.eligible(FakeApi(), new_sha, False, "admit", root=Path(".")))
+            cancel_mock.assert_not_called()
+
+        # A bounded refresh may never cancel a seed, even an obsolete one.
+        with mock.patch.dict(state_origin.os.environ, {"BFME_STATE_INCREMENTAL_ONLY": "true"}), \
+             mock.patch.object(state_origin, "select_run", return_value=None), \
+             mock.patch.object(state_origin, "predecessors", return_value=[old_sha]), \
+             mock.patch.object(state_origin, "source_changes", return_value=None), \
              mock.patch.object(state_origin, "cancel_run") as cancel_mock:
             self.assertFalse(state_origin.eligible(FakeApi(), new_sha, False, "admit", root=Path(".")))
             cancel_mock.assert_not_called()

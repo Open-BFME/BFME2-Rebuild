@@ -15,6 +15,7 @@ class GameWindow;
 class AptOnlineScreen : public AptCallbackHost
 {
 public:
+	virtual ~AptOnlineScreen() {}
 	virtual void slot1() {}										// 0x000B3FD0 (shared stub)
 	virtual void InitGadgets() = 0;									// slot 2
 	virtual void Update() = 0;										// slot 3
@@ -26,7 +27,7 @@ public:
 	virtual bool rva005A6697() { return false; }									// slot 9
 
 	_bfme_AptGameWindow *m_screen;									// +0x58 the owner screen (0x0056DC4C stores its argument)
-	int m_x5C;														// +0x5C
+	const char *m_name;												// +0x5C the name the shell looks the screen up by (ShellUnloadScreen 0x005171A3 compares it)
 };
 typedef char AptOnlineScreenSizeCheck[sizeof(AptOnlineScreen) == 0x60 ? 1 : -1];
 

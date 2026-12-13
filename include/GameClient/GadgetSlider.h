@@ -16,9 +16,11 @@ struct SliderData
 {
 	int m_minVal;		// +0x00
 	int m_maxVal;		// +0x04
-	int m_unk0x08;		// +0x08
+	float m_numTicks;	// +0x08
 	int m_position;		// +0x0C
 };
+
+inline SliderData *getSliderData(GameWindow *window) { return (SliderData *)window->winGetUserData(); }
 
 class AsciiString;
 class UnicodeString;

@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
 class INI;
@@ -7,13 +7,7 @@ void Rva001DABB6Parse(INI *, void *, int *, void *);
 #include "Common/AudioEventInfo.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
-#ifdef _CRTIMP
-#undef _CRTIMP
-#endif
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 
 // VolumeSliderMultiplier's slider names (retail's table at 0x00DB8AEC).
 static const char *VolumeSliderNames[] = { "SOUNDFX", "VOICE", "MUSIC", "AMBIENT", "MOVIE", "NONE", 0 };
@@ -221,8 +215,6 @@ void AudioEventInfo::parseSoundsList(INI *ini, void *instance, void *store, cons
 
 // FUNCTION: BFME2 0x001DAD68 size=329 name=?parseSubsoundsList@AudioEventInfo@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger
 
-
-#include "Common/INI.h"
 // Existing mapped helper1DA770 chooses/creates the event info and initializes
 // its field table. Original helper name is not yet recovered.
 void helper001DA770(INI *,int,AsciiString *,const char *);

@@ -5,9 +5,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Rva005F20C5.h"
+
 // FUNCTION: BFME2 0x005F20C5 size=45 name=?erase@Rva005F20C5@@QAEXPAURva005F20C5Node@@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005F20C5::erase(Rva005F20C5Node *node)
+{
+    while (node != 0)
+    {
+        erase(node->right);
+        Rva005F20C5Node *next = node->left;
+        operator delete(node);
+        node = next;
+    }
+}
 
 // FUNCTION: BFME2 0x005F20F2 size=41 name=?rva005F20F2@Rva005F20C5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void Rva005F20C5::rva005F20F2()
+{
+    if (m_size != 0)
+    {
+        erase(m_head->parent);
+        m_head->left = m_head;
+        m_head->parent = 0;
+        m_head->right = m_head;
+        m_size = 0;
+    }
+}
 
 // FUNCTION: BFME2 0x005F211B size=109 name=?apply@Rva005F2230List@@QAEXABURva005F211BCall@@@Z evidence=?:placeholder tier=B hypothesis:K
 

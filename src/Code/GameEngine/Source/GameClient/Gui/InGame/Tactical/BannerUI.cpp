@@ -5,9 +5,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+
+#include "GameClient/BannerSlotTable.h"
+
 // FUNCTION: BFME2 0x00215E6F size=24 name=?rva00215E6F@Rva00215E6F@@QAEXPAI@Z evidence=?:placeholder tier=B hypothesis:K
+void BannerSlotTable::operator()(Entry &entry)
+{
+	if (entry.slot < SLOT_COUNT && m_entries[entry.slot] == 0) {
+		m_entries[entry.slot] = &entry;
+	}
+}
 
 // FUNCTION: BFME2 0x00215E87 size=18 name=?rva00215E87@Rva00215E87@@QAEIXZ evidence=?:placeholder tier=B hypothesis:K
+unsigned int BannerSlotTable::findFreeSlot() const
+{
+	for (unsigned int i = 0; i < SLOT_COUNT; ++i) {
+		if (m_entries[i] == 0) {
+			return i;
+		}
+	}
+	return SLOT_COUNT;
+}
 
 // FUNCTION: BFME2 0x00215E99 size=11 name=?copyToTarget@Rva00215E99@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -24,6 +24,7 @@ class HordeAIUpdate : public AIUpdateInterface, public DockUpdateInterface
 {
 public:
 	HordeAIUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~HordeAIUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 
 	virtual NameKeyType getModuleNameKey() const;
@@ -70,6 +71,8 @@ class HordeWorkerAIUpdate : public HordeAIUpdate
 {
 public:
 	HordeWorkerAIUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~HordeWorkerAIUpdate();
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void aiDoCommand(const AICommandParms *parms);
@@ -77,6 +80,8 @@ public:
 
 protected:
 	virtual void xfer(Xfer *xfer);
+	void stopWorking();	// 0x0049ADB7 (map: ?rva0049ADB7@Rva0049AE5E@@QAEXXZ)
+	void updateWorkingFlag();	// 0x0049AE5E (map: ?rva0049AE5E@Rva0049AE5E@@QAEXXZ)
 
 	ObjectID m_unk0x3E8;										// +0x3E8
 	ObjectID m_unk0x3EC;										// +0x3EC

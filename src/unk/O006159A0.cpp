@@ -7,3 +7,13 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x006159A0 size=76 name=??1CacheStraw@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+#include "WWLib/straw.h"
+
+// The destructor is compiler-generated (no vtable reset), so it is emitted alongside the
+// constructor that instantiates the vtable.
+CacheStraw::CacheStraw(int length) :
+	BufferPtr(length),
+	Index(0),
+	Length(0)
+{
+}

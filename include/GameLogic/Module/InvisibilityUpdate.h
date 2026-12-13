@@ -35,6 +35,8 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "Common/AsciiString.h"
+#include "GameLogic/Module/InvisibilityUpdateModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -43,22 +45,40 @@ class Xfer;
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char InvisibilityUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
 
-class InvisibilityUpdate : public UpdateModule
+// Stealth-query interface carried at +0x20 of InvisibilityUpdate; the module forwards to its module data.
+class InvisibilityUpdateInterface
+{
+public:
+	virtual Bool getStartsActive() const = 0;
+	virtual const AsciiString *getUnitSpecificSoundNameToUseAsVoiceMoveToStealthyArea() const = 0;
+	virtual const AsciiString *getUnitSpecificSoundNameToUseAsVoiceEnterStateMoveToStealthyArea() const = 0;
+	virtual const UnsignedByte *getInvisibilityNugget() const = 0;
+};
+
+class InvisibilityUpdate : public UpdateModule, public InvisibilityUpdateInterface
 {
 public:
 	InvisibilityUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual InvisibilityUpdateInterface *getInvisibilityUpdateInterface();	// slot 10 of the primary table
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004A3A20)
+	virtual Bool getStartsActive() const;
+	virtual const AsciiString *getUnitSpecificSoundNameToUseAsVoiceMoveToStealthyArea() const;
+	virtual const AsciiString *getUnitSpecificSoundNameToUseAsVoiceEnterStateMoveToStealthyArea() const;
+	virtual const UnsignedByte *getInvisibilityNugget() const;
 	void rva004A39D0(Bool on);	// (map: placeholder; ToggleHiddenSpecialAbilityUpdate::turnOn 0x004AE394 passes true, turnOff 0x004AE2D0 false)
 
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+	virtual void onObjectCreated();
 	virtual ~InvisibilityUpdate();
 
+	const InvisibilityUpdateModuleData *getInvisibilityUpdateModuleData() const
+	{ return static_cast<const InvisibilityUpdateModuleData *>(m_moduleData); }
+
 public:
-	UnsignedByte m_gap0x20[0x4];
 	Bool m_unk0x24;                                // +0x24; xfer Bool
 protected:
 	virtual void loadPostProcess() { UpdateModule::loadPostProcess(); }	// retail slot 1 0x00497805: a jmp to UpdateModule's

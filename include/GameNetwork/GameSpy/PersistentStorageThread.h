@@ -13,6 +13,7 @@
 #include "Common/GameType.h"
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
+#include "Common/StlMap.h"
 
 // What preAuthCDCallback 0x00552C9E fills for the caller waiting on the CD-key login (success, done, profile id).
 struct CDAuthInfo
@@ -42,7 +43,7 @@ public:
 	Int m_opCount;								// +0x54
 	Bool m_sawLocalData;						// +0x58
 	unsigned char m_pad59[3];					// +0x59
-	unsigned char m_unk0x5C[0xC];				// +0x5C (a node container: the destructor frees each node's pointer at +0x14)
+	_STL::map<Int, char *> m_playerStats;		// +0x5C (the destructor frees each node's pointer at +0x14)
 	MutexClass *m_queueMutex;					// +0x68
 };
 typedef char PSThreadClassSize[(sizeof(PSThreadClass) == 0x6C) ? 1 : -1];

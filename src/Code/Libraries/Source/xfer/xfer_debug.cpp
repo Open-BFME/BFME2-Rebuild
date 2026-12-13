@@ -15,10 +15,8 @@ namespace Msvcr71 { extern "C" __declspec(dllimport) __declspec(nothrow) int __c
 #include "Common/RGBAColorReal.h"
 #include "Common/IRegion3D.h"
 // stlport46
-#include <vector>
 #include <string>
 #include "Common/Coord2D.h"
-#include "Common/XferSaveAsText.h"
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
 #include "Common/RealRange.h"
@@ -108,6 +106,16 @@ Xfer &XferSaveAsText::operator==(Xfer::Version &value)
 }
 
 // FUNCTION: BFME2 0x0060D7C0 size=49 name=?bfmeEmit@Gen009D93A0@@QAEPAV1@PBI@Z evidence=N:ledger
+Xfer &XferSaveAsText::operator==(const char *const &value)
+{
+    if (!m_pendingLabel)
+    {
+        m_pendingLabel = true;
+        Print(this, 0);
+    }
+    Print(this, "%s:", value);
+    return *this;
+}
 
 // FUNCTION: BFME2 0x0060D7F1 size=52 name=??8XferSaveAsText@@UAEAAVXfer@@AAD@Z evidence=N:ledger
 Xfer &XferSaveAsText::operator==(char &value)

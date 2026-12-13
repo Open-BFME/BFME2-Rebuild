@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -11,12 +11,12 @@
 #include "Common/PlayerTemplate.h"
 // stlport46
 #include "Common/Veterancy.h"
-#include "Common/PlayerTemplate.h"
 #include "Common/INI.h"
 #include "Common/MessageStream.h"
 #include "GameClient/InGameUI.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/Image.h"
+#include <stddef.h>
 
 // The player template store singleton (retail VA 0x00DFE0D0).
 PlayerTemplateStore *ThePlayerTemplateStore = NULL;
@@ -267,9 +267,25 @@ void PlayerTemplate::parseProductionVeterancyLevel(INI *ini, void *instance, voi
 // FUNCTION: BFME2 0x001FE352 size=957 name=??0BfmeObject476@@QAE@ABU0@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x001FE70F size=99 name=?rva001FE70F@Rva001FE70F@@QAEXPAVINI@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void PlayerTemplate::initFromINI(INI *ini)
+{
+	MultiIniFieldParse parse;
+	parse.add(m_fieldParseTable, 0);
+	parse.add(Rva003B0E57Get(), offsetof(PlayerTemplate, m_sideCopy));
+	ini->initFromINIMulti(this, parse);
+	m_sideCopy = m_side;
+}
 
 // FUNCTION: BFME2 0x001FE78E size=804 name=??4BfmeObject476@@QAEAAU0@ABU0@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x001FEFEC size=556 name=?parsePlayerTemplateDefinition@PlayerTemplateStore@@SAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x001FF223 size=95 name=?init@PlayerTemplateStore@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void PlayerTemplateStore::init()
+{
+	for (UnsignedInt i = 0; i < m_templates.size(); ++i)
+		m_templates[i].deleteOverrides();
+	m_templates.clear();
+	m_playableIndices.clear();
+	m_observerIndex = -1;
+}

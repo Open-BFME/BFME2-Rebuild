@@ -5,11 +5,36 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented
+#include "Common/MessageStream.h"
+#include "GameClient/StrategicBuildingButtons.h"
+
 // FUNCTION: BFME2 0x005E8CF8 size=64 name=?rva005E8CF8@Rva005E8D71@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005E8D71::rva005E8CF8()
+{
+	Bool enabled = true;
+	if (TheLivingWorldBuildingLogic->isActive())
+		enabled = TheLivingWorldBuildingLogic->getRules()->canCancel(m_entry);
+	m_button.rva005E1160(enabled);
+}
 
 // FUNCTION: BFME2 0x005E8D38 size=57 name=?rva005E8D38@Rva005E8D38@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva005E8D38::rva005E8D38()
+{
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_LW_DESTROY_BUILDING);
+	msg->appendIntegerArgument(m_site->m_region->m_regionID);
+	msg->appendIntegerArgument(m_site->m_buildingID);
+}
 
 // FUNCTION: BFME2 0x005E8DB5 size=26 name=?rva005E8DB5@Rva005E8D71@@UAEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void *Rva005E8D71::rva005E8DB5()
+{
+	if (m_entry->m_construction != NULL && !m_entry->m_paused)
+		return &DestroyBuildingButtonName;
+	return &CancelBuildingConstructionButtonName;
+}
 
 // FUNCTION: BFME2 0x005E8E80 size=33 name=?getResult@Rva005E8E80@@UAE?AURva005E1753Result@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
-
+TreeHintRef00217D4C Rva005E8E80::getResult()
+{
+	return getSettings()->CreateHelp();
+}

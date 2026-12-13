@@ -5,15 +5,41 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/LivingWorldBuildingTemplate.h"
+#include "GameClient/GameText.h"
+
 // FUNCTION: BFME2 0x002DF99D size=6 name=?Rva002DF99DGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x002DF9BF size=14 name=?make@Rva002DF9BFPairOwner@@QAE?AUBfmeIterator@@XZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x002DF9E9 size=90 name=?rva002DF9E9@Rva002DF9E9@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x002DFA43 size=55 name=?Check@Rva0059E647Entry@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x002DFBA0 size=76 name=?findNugget@LivingWorldBuildingTemplate@@QBEPAVBuildingNuggetView@@ABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
+BuildingNuggetView *LivingWorldBuildingTemplate::findNugget(const AsciiString &name) const
+{
+	_STL::vector<BuildingNuggetView *>::const_iterator end = m_nuggets.end();
+	for (_STL::vector<BuildingNuggetView *>::const_iterator it = m_nuggets.begin(); it != end; ++it)
+	{
+		if ((*it)->getName() == name)
+			return *it;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002DFBEC size=47 name=?Rva002DFBECFind@@YAPAXPBURva002DFBECRange@@ABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x002DFD9F size=151 name=?appendDisplayCommandPointBonus@LivingWorldBuildingTemplate@@QBEXAAVUnicodeString@@@Z evidence=N:ledger tier=A
+void LivingWorldBuildingTemplate::appendDisplayCommandPointBonus(UnicodeString &text) const
+{
+	if (m_buildingType != 3)
+		return;
+
+	const BuildingNuggetView *nugget = findNugget(AsciiString("IncreaseCommandPoints"));
+	if (nugget == NULL)
+		return;
+
+	UnicodeString bonus = TheGameText->fetch("CONTROLBAR:LW_FarmCPBonus");
+	bonus.format(&bonus, nugget->getCommandPoints());
+	text += bonus;
+}
 
 // FUNCTION: BFME2 0x002DFE36 size=104 name=?rva002DFE36@LivingWorldBuildingTemplate@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 

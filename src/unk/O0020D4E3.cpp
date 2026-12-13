@@ -5,7 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+struct FieldParse;
+extern const FieldParse g_00C082F0[];
+
 // FUNCTION: BFME2 0x0020D4DD size=6 name=?Rva0020D4DDGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+const FieldParse *getSkyboxTextureFieldParseTable()
+{
+	return g_00C082F0;
+}
 // FUNCTION: BFME2 0x0020D5E6 size=45 name=?Rva0020D5E6Construct@@YAXPAXPBX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0020D67C size=121 name=?rva0020D67C@Rva00056F61@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K

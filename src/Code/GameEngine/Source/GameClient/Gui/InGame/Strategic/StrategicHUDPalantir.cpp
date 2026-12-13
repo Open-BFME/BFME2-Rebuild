@@ -5,7 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/InGameNotificationBoxMovieClip.h"
+
 // FUNCTION: BFME2 0x00578522 size=4 name=?get@InGameNotificationBoxMovieClip@@UBEEXZ evidence=X:proven (vtable) tier=B hypothesis:mm1-neighbour-pointers-mixed
+bool InGameNotificationBoxMovieClip::isNotificationEnabled() const
+{
+	return m_enabled;
+}
+
 // FUNCTION: BFME2 0x00578526 size=4 name=?get@Rva00578526ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0057852A size=4 name=?get@Rva0057852AByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion

@@ -4,5 +4,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:Z
-// FUNCTION: BFME2 0x00355C2F size=10 name=?Enable_Two_Sided_Rendering@VisRasterizerClass@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:name:Z
+#include "WW3D2/visrasterizer.h"
 
+// FUNCTION: BFME2 0x00355C2F size=10 name=?Enable_Two_Sided_Rendering@VisRasterizerClass@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:name:Z
+void VisRasterizerClass::Enable_Two_Sided_Rendering(bool onoff)
+{
+	IDBuffer.Enable_Two_Sided_Rendering(onoff);
+}

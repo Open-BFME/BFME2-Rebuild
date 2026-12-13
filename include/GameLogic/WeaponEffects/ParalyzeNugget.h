@@ -27,6 +27,9 @@ public:
 	// The INI parse callback parseParalyzeNugget calls with (ini, nugget, NULL, NULL).
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
+	// Paralyzes an affected object (damage-arc and duration checks, then the paralyze FX).
+	void paralyze(const ProjectileNuggetFireInfo *info, Object *victim);
+
 	Real m_radius;							// 0x128 Radius
 	UnsignedInt m_duration;					// 0x12C Duration (duration)
 	Real m_damageArc;						// 0x130 DamageArc (angle), default PI

@@ -43,4 +43,66 @@ public:
 };
 // SIZE 0x4
 
+// Intrusive list node shared by the shroud cell lists: m_first doubles as the head slot
+// when the node is used as a list head.
+class Gen_008F7BE0
+{
+public:
+	Gen_008F7BE0 *m_first;
+	int m_pad4;
+	Gen_008F7BE0 **m_prevLink;
+	Gen_008F7BE0 *m_next;
+
+	void linkTo(Gen_008F7BE0 *head);
+	void unlink();
+};
+
+class ShroudManager
+{
+public:
+	void undoRevealMapForPlayerPermanently(Int playerIndex);
+	class Data
+	{
+	public:
+		char EverSeenByPlayer(Int playerIndex);
+		char m_pad[0xC4];
+		char m_everSeen[20];
+	};
+};
+
+class Gen_008F7AC0
+{
+public:
+	void bfmeUnlink();
+	char m_pad[0x14];
+	Gen_008F7AC0 **m_prevLink;
+	Gen_008F7AC0 *m_next;
+};
+
+class Rva008F8C30
+{
+public:
+	void set(Int a, Int b);
+	char m_pad[0x64];
+	Int m_a;
+	int m_pad68;
+	Int m_b;
+};
+
+class Rva0073A160Field
+{
+public:
+	bool set(Int value);
+	char m_pad[0xA4];
+	Int m_value;
+};
+
+class Rva0073A1C0FloatField
+{
+public:
+	Real get() const;
+	char m_pad[0x20];
+	Real m_value;
+};
+
 #endif

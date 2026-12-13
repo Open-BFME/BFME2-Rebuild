@@ -5,11 +5,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+#include "GameClient/GameText.h"
+#include "GameLogic/ArmySummary.h"
+#include "Common/UnicodeString.h"
+#include "Common/INI.h"
+
+#include "GameClient/ArmySummaryDescription.h"
 // FUNCTION: BFME2 0x0022078E size=54 name=??0LocomotorStore@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x002207C4 size=68 name=??1LocomotorStore@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00220808 size=131 name=?GetArmySummaryName@@YA?AVUnicodeString@@PAVRva00220808@@@Z evidence=N:ledger tier=B hypothesis:K
+UnicodeString GetArmySummaryName(ArmySummary *summary)
+{
+	UnicodeString name;
+	if (!summary->m_unk0x64.isEmpty())
+		name = TheGameText->fetch(summary->m_unk0x64);
+	return name;
+}
 
 // FUNCTION: BFME2 0x00220928 size=382 name=?BuildDescriptionString@@YAXPAVUnicodeString@@PAVArmySummaryDescriptionVisitor@@@Z evidence=N:ledger tier=A
 
@@ -28,4 +41,8 @@
 // FUNCTION: BFME2 0x00220E30 size=138 name=?GetArmySummaryDescription@@YA?AVUnicodeString@@PAVRva0040CFC7@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00221012 size=21 name=?parseArmySummaryDescriptionDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=A
+void parseArmySummaryDescriptionDefinition(INI *ini)
+{
+	ini->initFromINI(TheArmySummaryDescriptionConfig.get(), ArmySummaryDescriptionFields);
+}
 

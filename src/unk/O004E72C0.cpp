@@ -5,11 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/UnicodeString.h"
 // FUNCTION: BFME2 0x004E72CB size=199 name=?rva004E72CB@@YAXPBVThingTemplate@@AAH1PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E73B9 size=231 name=?ComputeObjectMaxRank@@YAHPBVObject@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E74E0 size=38 name=?Rva004E74E0Append@@YAXPAVUnicodeString@@PBV1@@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004E74E0Append(UnicodeString *text, const UnicodeString *suffix)
+{
+	if (text->isNotEmpty())
+		*text += (unsigned short)'\n';
+	*text += *suffix;
+}
 
 // FUNCTION: BFME2 0x004E7506 size=1355 name=?rva004E7506@Rva004E7506@@QAE?AUTreeHintRef00217D4C@@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 

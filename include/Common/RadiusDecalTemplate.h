@@ -32,8 +32,13 @@ public:
 	RadiusDecalTemplate();
 	~RadiusDecalTemplate();
 
+	void copyFrom(const RadiusDecalTemplate &that);
+	Real getRadiusForSelectedUnits(UnsignedInt count) const;
 	void xferRadiusDecalTemplate(Xfer *xfer);
+	void createSelectionRadiusDecal(Coord3D pos, UnsignedInt selectedCount, Int color, RadiusDecal *result, Real scale);
+	void createDeathDecal(const Coord3D *pos, Real angle, const UnsignedInt *color, RadiusDecal *result);
 	void createRadiusDecal(const Coord3D &pos, Real radius, const Player *owningPlayer, RadiusDecal &result) const;
+	Bool operator==(const RadiusDecalTemplate &that) const;
 
 	AsciiString m_texture;					// +0x00
 	AsciiString m_texture2;					// +0x04

@@ -29,6 +29,7 @@ public:
 	void OnRollOverBttnSpell(const char *name);
 	void OnRollOutBttnSpell(const char *name);
 	void OnClosed(const char *name);
+	void InputEnabled(int index, char *buffer, bool query);
 	void OnBttnSpell(const char *name);
 
 	class PurchaseState

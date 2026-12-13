@@ -5,9 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/DamageFX.h"
+
 // FUNCTION: BFME2 0x00360966 size=88 name=?findArmorTemplate@ArmorStore@@QBEPBVArmorTemplate@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+const DamageFX *DamageFXStore::findDamageFX(AsciiString name) const
+{
+	_STL::hash_map<NameKeyType, DamageFX, rts::hash<NameKeyType>, _STL::equal_to<NameKeyType> >::const_iterator it =
+		m_damageFXMap.find(TheNameKeyGenerator->nameToKey(name));
+	return it == m_damageFXMap.end() ? NULL : &it->second;
+}
 
 // FUNCTION: BFME2 0x00360A45 size=77 name=??1ArmorStore@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
+DamageFXStore::~DamageFXStore()
+{
+	m_damageFXMap.clear();
+}
 
 // FUNCTION: BFME2 0x00360A92 size=97 name=?rva00360A92@Rva00360A92@@QAEAAVRva003608C9@@ABH@Z evidence=?:placeholder tier=B hypothesis:K
 

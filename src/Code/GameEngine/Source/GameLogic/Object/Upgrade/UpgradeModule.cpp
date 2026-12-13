@@ -29,9 +29,6 @@ Bool UpgradeMux::attemptUpgrade(const BitFlags<128> &keyMask)
 	return false;
 }
 
-// 0x0026F28B (map: Rva0026F28BParse): clears the 1024-bit upgrade mask at store, then sets the bit of every named upgrade.
-void Rva0026F28BParse(INI *ini, void *instance, void *store, const void *userData);
-
 // FUNCTION: BFME2 0x004CE29D size=6 name=?Rva004CE29DGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:Z
 const FieldParse *UpgradeMuxData::getFieldParse()
 {

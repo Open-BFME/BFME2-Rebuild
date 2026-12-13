@@ -5,7 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "WW3D2/MeshAsset.h"
+#include "WW3D2/MeshClass.h"
+#include "assetmanager/assetmanager.h"
 // FUNCTION: BFME2 0x0018021C size=82 name=??1Gen_dtor_00970f60@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+MeshAsset::Factory::~Factory(void)
+{
+	if (m_mesh)
+		m_mesh->Release_Ref();
+}
 
 // FUNCTION: BFME2 0x0018026E size=6 name=?Rva0018026EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 // No retail code or data refers to this function. It returns four characters (below), probably a W3D asset type name; its owner is not known, so it keeps its
@@ -18,10 +26,27 @@ int Rva0018026EGet()
 // FUNCTION: BFME2 0x00180274 size=248 name=?Load@Gen_dtor_00970f60@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0018036C size=15 name=?rva0018036C@Rva0018036CNullForwarder@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+unsigned int MeshAsset::Factory::GetMemorySize(void)
+{
+	return m_mesh ? m_mesh->get() : 0;
+}
 
 // FUNCTION: BFME2 0x0018037B size=38 name=?Rva0018037B@Gen_dtor_00970f60@@UAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+RenderObjClass *MeshAsset::Factory::Create(void)
+{
+	if (!IsLoaded())
+		LoadNow();
+	if (!m_mesh)
+		return NULL;
+	return m_mesh->Clone();
+}
 
 // FUNCTION: BFME2 0x0018046D size=94 name=?Rva0018046D_MakeOwner@@YA?AVRva0018043C@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001804CB size=92 name=?Rva001804CBCreate@@YAXPBDHH@Z evidence=?:placeholder tier=B hypothesis:K
+void MeshAsset::Register(const char *name, int filePartFirst, int filePartSecond)
+{
+	if (name != NULL && !Render_Obj_Exists(name))
+		Add_Prototype(new Factory(name, filePartFirst, filePartSecond));
+}
 

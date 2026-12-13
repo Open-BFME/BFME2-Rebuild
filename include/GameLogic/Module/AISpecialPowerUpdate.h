@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "Common/Coord3D.h"
 #include "GameLogic/Module/UpdateModule.h"
 
 class Thing;
@@ -44,5 +45,36 @@ typedef char AISpecialPowerUpdate_size[(sizeof(AISpecialPowerUpdate) == 0x28) ? 
 typedef char AISpecialPowerUpdate_off_m_unk0x20[(offsetof(AISpecialPowerUpdate, m_unk0x20) == 0x20) ? 1 : -1];
 typedef char AISpecialPowerUpdate_off_m_unk0x21[(offsetof(AISpecialPowerUpdate, m_unk0x21) == 0x21) ? 1 : -1];
 typedef char AISpecialPowerUpdate_off_m_unk0x24[(offsetof(AISpecialPowerUpdate, m_unk0x24) == 0x24) ? 1 : -1];
+
+// Placeholder owners of two AI special power helpers; their real class names
+// are still unknown. Layouts cover only the members these helpers touch.
+struct Rva005D9D81Pos
+{
+	char m_unknown[56];
+	Coord3D m_pos;
+
+	const Coord3D *getPosition() const { return &m_pos; }
+};
+
+class Rva005D9D81
+{
+public:
+	bool rva005D9D81(const Rva005D9D81Pos *a, const Rva005D9D81Pos *b);
+};
+
+class Rva005D9E02
+{
+public:
+	void rva005D9E02();
+
+private:
+	char m_unknown[32];
+	unsigned int m_flagsA;
+	unsigned int m_flagsB;
+	unsigned int m_flagsC;
+	unsigned int m_flagsD;
+	unsigned int m_flagsE;
+	unsigned int m_flagsF;
+};
 
 #endif

@@ -2,13 +2,58 @@
 // Tier A; object=O0055EB84 evidence=F flags=align=U
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
+#include <math.h>
+#include <stddef.h>
+
+#include "Common/INI.h"
+#include "Common/Xfer.h"
+#include "GameClient/FXParticleSystem/EmissionVelocityModule.h"
+
+#define TWO_PI 6.28318530718f	// Zero Hour BaseType.h
+#define CYLINDER_VELOCITY_FILE "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameClient\\System\\FXParticleSystem\\fxpsemittercylindervelocitymodule.cpp"
+
+Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
+
 // FUNCTION: BFME2 0x0055EB84 size=118 name=?getVelocity@CylindricalEmissionVelocityModule@FXParticleSystem@@UAE?AUCoord3D@2@HH@Z evidence=N:ledger
+FXParticleSystem::Coord3D FXParticleSystem::CylindricalEmissionVelocityModule::getVelocity(int, int)
+{
+	Real radialSpeed = m_radialSpeed.getValue();
+	Real angle = GetGameClientRandomValueReal(0.0f, TWO_PI, const_cast<char *>(CYLINDER_VELOCITY_FILE), 59);
+	Coord3D velocity;
+	velocity.x = cos(angle) * radialSpeed;
+	velocity.y = sin(angle) * radialSpeed;
+	velocity.z = m_normalSpeed.getValue();
+	return velocity;
+}
 
 
 // FUNCTION: BFME2 0x0055EBFA size=237 name=?writeINI@CylindricalEmissionVelocityModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class+pointers-mixed
 
 // FUNCTION: BFME2 0x0055ECE7 size=18 name=?parse@OutwardEmissionVelocityModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+void FXParticleSystem::OutwardEmissionVelocityModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse fieldParse[] =
+	{
+		{ "Speed", INI::parseGameClientRandomVariable, 0, offsetof(OutwardEmissionVelocityModuleTemplate, m_speed) },
+		{ "OtherSpeed", INI::parseGameClientRandomVariable, 0, offsetof(OutwardEmissionVelocityModuleTemplate, m_otherSpeed) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, fieldParse);
+}
 
 // FUNCTION: BFME2 0x0055ECF9 size=59 name=?getVelocity@OutwardEmissionVelocityModule@FXParticleSystem@@UAE?AUCoord3D@2@PBU32@PAVEmissionVolumeModuleInterface@2@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+FXParticleSystem::Coord3D FXParticleSystem::OutwardEmissionVelocityModule::getVelocity(const Coord3D *position, EmissionVolumeModuleInterface *volume)
+{
+	Real speed = m_speed.getValue();
+	Real otherSpeed = m_otherSpeed.getValue();
+	return volume->getOutwardVelocity(position, speed, otherSpeed);
+}
 
 // FUNCTION: BFME2 0x0055ED34 size=43 name=?xfer@CylindricalEmissionVelocityModule@FXParticleSystem@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void FXParticleSystem::CylindricalEmissionVelocityModule::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	xferRandomVariable(*xfer, m_radialSpeed);
+	xferRandomVariable(*xfer, m_normalSpeed);
+}

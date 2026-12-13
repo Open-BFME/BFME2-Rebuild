@@ -20,6 +20,7 @@
 class INI;
 class MultiIniFieldParse;
 class FXList;
+class Player;
 
 // One FactionDecal entry: the faction's name, the decal it gets and its value.
 struct CastleFactionDecal
@@ -46,6 +47,10 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
+	// The name key of the castle template this side unpacks (CastleToUnpackForFaction), or of "kq" when the
+	// side has no entry or there is no player.
+	NameKeyType getCastleTemplateKey(Player *player) const;
+
 	Real m_repairHealthPercentPerSecond;					// +0x08 RepairHealthPercentPerSecond
 	Int m_buildVariation;									// +0x0C BuildVariation
 	AsciiString m_preBuiltPlyr;								// +0x10 PreBuiltPlyr
@@ -68,7 +73,7 @@ public:
 	Int m_evaEnemyCastleSightedEvent;						// +0x4C EvaEnemyCastleSightedEvent
 	_STL::vector<AsciiString> m_preBuiltList;				// +0x50 PreBuiltList
 	_STL::vector<CastleFactionDecal> m_factionDecal;		// +0x5C FactionDecal
-	_STL::map<Int, CastleUnpackForFaction> m_castleToUnpackForFaction;	// +0x68 CastleToUnpackForFaction
+	_STL::map<NameKeyType, CastleUnpackForFaction> m_castleToUnpackForFaction;	// +0x68 CastleToUnpackForFaction, by the side's name key
 	Bool m_disableStructureRotation;						// +0x74 DisableStructureRotation
 	Bool m_transferFoundationHealthToCastleUponUnpack;		// +0x75 TransferFoundationHealthToCastleUponUnpack
 };

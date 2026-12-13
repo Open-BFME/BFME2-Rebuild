@@ -17,6 +17,9 @@
 #include "WWMath/Vector3.h"
 
 #include "WW3D2/TextureBaseClass.h"
+
+#define MAX_STREAK_SUBDIV_LEVELS 7
+
 class RenderInfoClass;
 class Matrix3D;
 class SphereClass;
@@ -55,6 +58,7 @@ public:
 	void RenderStreak(RenderInfoClass &rinfo, const Matrix3D &transform, unsigned int point_count, Vector3 *points, Vector4 *rgbas, float *widths, const SphereClass &obj_sphere, unsigned int *personalities);
 
 	int Is_Merge_Intersections() const;
+	int Is_Freeze_Random() const { return Bits & FREEZE_RANDOM; }
 	int Is_Sorting_Disabled() const;
 	void Set_Noise_Amplitude(float amplitude);
 	void Set_Current_Subdivision_Level(unsigned int level);	// (the level is not stored: retail writes 0)
@@ -79,7 +83,21 @@ public:
 	friend class StreakLineClass;
 
 private:
+	// One pending segment of subdivision_util's explicit recursion stack.
+	struct StreakSubdivision
+	{
+		Vector3 StartPos;				// +0x00
+		Vector3 EndPos;					// +0x0C
+		float StartTexV;				// +0x18 V texture coordinate of the start point
+		float EndTexV;					// +0x1C V texture coordinate of the end point
+		float Rand;						// +0x20
+		unsigned int Level;				// +0x24 subdivision level
+	};
+	// SIZE 0x28
+
 	VertexFormatXYZUV1 *getVertexBuffer(unsigned int number);
+	void subdivision_util(unsigned int point_cnt, const Vector3 *xformed_pts, const float *base_tex_v,
+		unsigned int *p_sub_point_cnt, Vector3 *xformed_subdiv_pts, float *subdiv_tex_v);
 
 	TextureClass Texture;				// +0x00 the handle (one factory pointer)
 	ShaderClass Shader;					// +0x04

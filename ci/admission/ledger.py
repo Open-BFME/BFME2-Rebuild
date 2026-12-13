@@ -143,10 +143,16 @@ def _prune(data, yesterday, base):
 
 
 
+VALID_KINDS = ("narrow", "wide", "trusted-narrow", "trusted-wide", "trusted-batch")
+BUDGET_FREE_KINDS = ("trusted-narrow", "trusted-wide", "trusted-batch")
+
+
 def reserve(api, limits, author, number, head, base, run, attempt, clock=None, tree=None, kind="narrow"):
     """'reserved', 'already' (this exact tuple is in the ledger, any day) or 'over-budget'."""
-    if kind not in ("narrow", "wide", "trusted-narrow", "trusted-wide"):
-        raise LedgerError(f"Expected kind narrow, wide, trusted-narrow or trusted-wide. Found {kind!r}.")
+    if kind not in VALID_KINDS:
+        raise LedgerError(
+            f"Expected kind narrow, wide, trusted-narrow, trusted-wide or trusted-batch. Found {kind!r}."
+        )
     total_key, authors_key = ("total", "authors") if kind == "narrow" else ("wide_total", "wide_authors")
     ensure(api)
     today, yesterday = days(clock)
@@ -165,7 +171,7 @@ def reserve(api, limits, author, number, head, base, run, attempt, clock=None, t
         if not already_paid_today:
             paid = data["days"].get(today, {}).get("paid", [])
             already_paid_today = [number, head, kind, author] in paid
-        if kind not in ("trusted-narrow", "trusted-wide") and not already_paid_today:
+        if kind not in BUDGET_FREE_KINDS and not already_paid_today:
             counts = data["days"].setdefault(today, {"total": 0, "authors": {}, "wide_total": 0, "wide_authors": {}})
             key = str(author)
             if counts[total_key] >= limits["daily_total"] or counts[authors_key].get(key, 0) >= limits["daily_per_author"]:
@@ -261,9 +267,11 @@ def reissue_unmeasured(api, limits, number, head, base, claimed_by, run, attempt
         if type(used) is not int or not 0 <= used < MAX_REISSUES:
             return "exhausted"
         kind = item.get("kind")
-        if kind not in ("narrow", "wide", "trusted-narrow", "trusted-wide"):
-            raise LedgerError(f"Expected kind narrow, wide, trusted-narrow or trusted-wide. Found {kind!r}.")
-        if kind not in ("trusted-narrow", "trusted-wide") and not limits:
+        if kind not in VALID_KINDS:
+            raise LedgerError(
+                f"Expected kind narrow, wide, trusted-narrow, trusted-wide or trusted-batch. Found {kind!r}."
+            )
+        if kind not in BUDGET_FREE_KINDS and not limits:
             return "over-budget"
         # Infrastructure faults never double-charge the daily quota already paid on initial reserve().
         item["reissues"] = used + 1

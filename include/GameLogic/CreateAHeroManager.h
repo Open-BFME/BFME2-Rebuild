@@ -13,6 +13,7 @@
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "GameLogic/CreateAHeroDataList.h"
+#include "GameClient/CreateAHeroCamera.h"
 
 // Records the manager's bling and binder arrays hold (0x10 and 0x14 bytes). The map names the bling record CreateAHeroBlingEntry.
 struct CreateAHeroBlingEntry
@@ -80,6 +81,7 @@ public:
 	Int GetPreferedFaction(UnsignedInt classIndex, UnsignedInt index);	// 0x00219FE3
 	const class CreateAHeroCamera *GetViewInfo(UnsignedInt heroClass, UnsignedInt subClass);	// 0x00219F36 (ledger name; the map spells the return PBVRva002195E6)
 	CreateAHeroClass *rva0021B31C(const AsciiString &upgradeName);	// 0x0021B31C: the class with this upgrade name, or null
+	Int rva002192C0();	// 0x002192C0: the game kind the manager runs in (1 and 2 for the two logic modes, 0 for a stats-less skirmish room, 3 and 4 otherwise)
 	Int GetRequiredButtonCount();	// 0x00219309: the buttons the command set holds (at most 32)
 	const class CommandButton *GetRequiredButton(UnsignedInt index);	// 0x0021933E
 	const AsciiString &GetClassUpgradeName(UnsignedInt classIndex);	// 0x0021A134
@@ -142,7 +144,7 @@ public:
 		unsigned char m_unk0x60[0x04];		// +0x60..+0x63
 		Int m_preferedFaction;				// +0x64 (GetPreferedFaction)
 		UnsignedInt m_factionMask;			// +0x68 the factions the sub-class allows, one bit each (allowsFaction 0x002196A9, GetFactionMaskType 0x00219C5D returns its address)
-		unsigned char m_unk0x6C[0xD8 - 0x6C];	// +0x6C..+0xD7
+		CreateAHeroCamera m_camera;				// +0x6C..+0xD7 (GetViewInfo 0x00219F36 returns its address)
 
 		Int GetAwardNameKey(UnsignedInt index) const;	// 0x00219B62
 		Int allowsFaction(UnsignedInt faction);	// 0x002196A9: whether the faction's bit is set in m_factionMask
@@ -234,7 +236,8 @@ public:
 
 	unsigned char m_pad00[0x14C];		// +0x00..+0x14B, not yet recovered
 	ClassArray m_classes;				// +0x14C (first, last)
-	unsigned char m_unk0x154[0x08];		// +0x154..+0x15B
+	unsigned char m_unk0x154[0x04];		// +0x154..+0x157
+	UnsignedInt m_heroLimit;			// +0x158, the bound decodeHero 0x003FF8B0 checks a packed my-hero index against
 	BlingArray m_bling;				// +0x15C
 	unsigned char m_unk0x164[0x04];		// +0x164..+0x167
 	BinderArray m_binder;				// +0x168

@@ -9,7 +9,6 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
-#include "GameLogic/Module/WallUpgradeUpdate.h"
 #include "Common/NameKeyGenerator.h"
 // FUNCTION: BFME2 0x004AB26D size=6 name=?name@Rva004AB26DNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *WallUpgradeUpdate::GetSnapshotName() const

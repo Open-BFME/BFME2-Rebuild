@@ -5,23 +5,71 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/LivingWorldBuildingNuggetSpawnArmy.h"
+#include "GameLogic/LivingWorldBuilding.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldRegion.h"
+
+extern LivingWorldLogic *TheLivingWorldLogic;
+
 // FUNCTION: BFME2 0x004FA5B8 size=28 name=?buildFieldParse@Rva004FA5B8@@UAEXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004FA5D4 size=16 name=?rva004FA5D4@Rva004FA992Owner@@QAE_NPBURva004FA5D4Source@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+bool SpawnArmyNuggetQueue::queueVfunc0x20(const SpawnArmyUnitSource *source)
+{
+	int unitID = source->m_unitID;
+	return canQueueUnit(unitID);
+}
 
 // FUNCTION: BFME2 0x004FA5E4 size=16 name=?rva004FA5E4@Rva004FA992Owner@@QAE_NPBURva004FA5D4Source@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+bool SpawnArmyNuggetQueue::queueVfunc0x18(const SpawnArmyUnitSource *source)
+{
+	int unitID = source->m_unitID;
+	return queueVfunc0x14(unitID);
+}
 
 // FUNCTION: BFME2 0x004FA5F8 size=32 name=?getOwningPlayer@LivingWorldBuildingNuggetSpawnArmy@@QAEPAVRva002E2903Player@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+LivingWorldPlayer *SpawnArmyNuggetBase::getOwningPlayer()
+{
+	LivingWorldRegion *region = m_building->getRegion();
+	if (!region)
+		return NULL;
+	int ownerID = region->m_ownerPlayerID;
+	return TheLivingWorldLogic->findPlayer(ownerID, NULL);
+}
 
 // FUNCTION: BFME2 0x004FA61D size=6 name=?name@Rva004FA61DNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *SpawnArmyNuggetNamed::name() const
+{
+	return "LivingWorldBuildingNuggetSpawnArmy";
+}
 
 // FUNCTION: BFME2 0x004FA644 size=21 name=?rva004FA644@Rva004FA644@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool SpawnArmyNuggetProductionList::hasEntries() const
+{
+	return m_entries.size() > 0;
+}
 
 // FUNCTION: BFME2 0x004FA659 size=19 name=?rva004FA659@LivingWorldBuildingNuggetSpawnArmy@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004FA66C size=26 name=?rva004FA66C@Rva004FA66C@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool SpawnArmyNugget::hasProduction()
+{
+	return m_production->hasEntries();
+}
 
 // FUNCTION: BFME2 0x004FA686 size=47 name=?rva004FA686@Rva004FA992@@QAEXW4ObjectID@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void SpawnArmyNugget::removeQueued(int id)
+{
+	for (int i = m_queued.size() - 1; i >= 0; --i)
+	{
+		if (m_queued[i] == id)
+		{
+			queueVfunc0x24(i);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004FA6B5 size=131 name=?rva004FA6B5@Rva004FA992@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -52,6 +100,23 @@
 // FUNCTION: BFME2 0x004FAFF2 size=213 name=?rva004FAFF2@Rva004FAFF2@@QAEAAU1@ABU1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004FB0C7 size=97 name=?rva004FB0C7@Rva004FB0C7Registry@@QAE_NHPAURva004FAFF2@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+bool SpawnArmyNuggetProductionList::findEntry(int unitID, SpawnArmyProductionEntry *out)
+{
+	for (unsigned int i = 0; i < m_entries.size(); ++i)
+	{
+		if (m_entries[i].m_unitID == unitID)
+		{
+			if (out)
+				*out = m_entries[i];
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004FB128 size=8 name=?rva004FB128@Rva004FB128@@QAE_NHPAURva004FAFF2@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+bool SpawnArmyNugget::findEntry(int unitID, SpawnArmyProductionEntry *out)
+{
+	return m_production->findEntry(unitID, out);
+}
 

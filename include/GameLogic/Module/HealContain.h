@@ -25,6 +25,7 @@ public:
 	virtual ~HealContain();										// public: the destructor's retail name is the public ??1HealContain@@UAE@XZ
 
 protected:
+	Bool doHeal(Object *obj, UnsignedInt framesForFullHeal);
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 protected:

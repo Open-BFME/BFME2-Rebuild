@@ -4,9 +4,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "debug/Debug.h"
+#include "Common/Coord3D.h"
+#include "Common/ICoord3D.h"
+#include "Common/Region3D.h"
+#include "Common/IRegion3D.h"
+
+Debug &operator<<(Debug &debug, const Coord3D &coord);
+
 // FUNCTION: BFME2 0x00005121 size=91 name=??6@YAAAVDebug@@AAV0@ABUICoord3D@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+Debug &operator<<(Debug &debug, const ICoord3D &coord)
+{
+	debug << "(" << coord.x << ", " << coord.y << ", " << coord.z << ")";
+	return debug;
+}
 
 // FUNCTION: BFME2 0x0000517C size=47 name=??6@YAAAVDebug@@AAV0@ABURegion3D@@@Z evidence=N:ledger tier=B hypothesis:K
+Debug &operator<<(Debug &debug, const Region3D &region)
+{
+	debug << region.lo << " - " << region.hi;
+	return debug;
+}
 
 // FUNCTION: BFME2 0x000051AB size=47 name=??6@YAAAVDebug@@AAV0@ABUIRegion3D@@@Z evidence=N:ledger tier=B hypothesis:K
+Debug &operator<<(Debug &debug, const IRegion3D &region)
+{
+	debug << region.lo << " - " << region.hi;
+	return debug;
+}
 

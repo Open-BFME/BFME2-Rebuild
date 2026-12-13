@@ -95,6 +95,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/GarrisonContain.h"
+#include "GameLogic/Module/HordeGarrisonContainModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -108,15 +109,20 @@ class HordeGarrisonContain : public GarrisonContain
 {
 public:
 	HordeGarrisonContain(Thing *thing, const ModuleData *moduleData);
+	const HordeGarrisonContainModuleData *getHordeGarrisonContainModuleData() const { return static_cast<const HordeGarrisonContainModuleData *>(getModuleData()); }
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void addToContain(Object *object);
 	void removeGarrisonOccupant(Object *object);
+	void releaseHordeMember(Object *object);
+	virtual void removeFromContain(Object *object, Bool exposeStealthUnits);
 	virtual Object *getClosestRider(const Coord3D *position);
 	virtual const Coord3D *containSlot86();
 	virtual const Coord3D *containSlot87();
 	virtual const Coord3D *containSlot88() const;
 	virtual void orderAllPassengersToExit(CommandSourceType cmdSource);	// ContainModuleInterface 32, 0x00479BF3 (forwards to the horde exit helper at +0x9C0)
+	virtual void onDie(const DamageInfo *damageInfo);
+	virtual Bool getNaturalRallyPoint(Coord3D &rallyPoint, Bool offset) const;
 	virtual Bool isExitBusy() const;	// 0x00479BCA: ExitInterface slot 0 (this at +0x30); busy until the frame stored at +0x9E0
 	// Primary-table slots from this class's table 0x00846570 (32 slots; GarrisonContain's has 28):
 	virtual Int getObjectGarrisonPointIndex(ObjectID id);				// 27: 0x00479BC5, a jump to GarrisonContain's 0x00479292
@@ -125,9 +131,10 @@ public:
 	virtual void garrisonSlot30(Object *obj);									// 30: 0x00479ADA (ProductionQueueHordeContain overrides it)
 	virtual void garrisonSlot31(Object *obj);									// 31: 0x00479B0A
 
-protected:
-	// Retail slot (+0x20 slot 38) -> 0x00479E62 (protected virtual): the validity test TunnelContain calls first.
+	// Retail slot (+0x20 slot 38) -> 0x00479E62: the validity test TunnelContain calls first.
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
+
+protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 	void transformGarrisonOffset(const Coord3D *offset, Coord3D *worldPosition) const;
@@ -144,6 +151,8 @@ public:
 		void restoreFormerOccupant(Object *object);
 		Bool regatherUnit(HordeGarrisonContain *container, Object *unit);
 		Object *getClosestRider(HordeGarrisonContain *container, const Coord3D *position);
+		void releaseOccupantsOnDeath(HordeGarrisonContain *container);
+		void orderAllToExit(HordeGarrisonContain *container, Object *owner, CommandSourceType cmdSource);
 		UnsignedInt m_busyUntilFrame;
 	};
 	ExitState m_exitState;

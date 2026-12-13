@@ -50,7 +50,10 @@
         "?_bfme_ro_v50@RenderObjClass@@UAE_NH@Z",
         "?open@StreamingArchiveFile@@UAE_NPAVFile@@@Z",
         "?vslot08@BattlePlanUpdate@@UAE_NPBVCoord3D@@@Z",
-        "?vslot08@SpecialPowerUpdateModule@@UAE_NPBVCoord3D@@@Z"
+        "?vslot08@SpecialPowerUpdateModule@@UAE_NPBVCoord3D@@@Z",
+        "?vslot14@OpenContain@@UAE_NH@Z",
+        "?rva0049466D@SpecialPowerUpdateModule@@UAE_NPBVCoord3D@@@Z",
+        "?rva004C2127@BodyModule@@UAE_NPAVObject@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -87,7 +90,14 @@
         "?getSneakyTargetingOffset@AIUpdateInterface@@UBE_NPAUCoord3D@@@Z",
         "?getSneakyTargetingOffset@AIUpdateInterface@@UBE_NPAVCoord3D@@@Z",
         "?wouldLikeToCollideWith@AIUpdateInterface@@UBE_NPBVObject@@@Z",
-        "?wouldLikeToCollideWith@CritterEmitterUpdate@@UBE_NPBVObject@@@Z"
+        "?wouldLikeToCollideWith@CritterEmitterUpdate@@UBE_NPBVObject@@@Z",
+        "?vslot20@OpenContain@@UAE_NPAVObject@@@Z",
+        "?vslot16@OpenContain@@UAE_NH@Z",
+        "?containSlot57@OpenContain@@UAE_NH@Z",
+        "?dockSlot16@DockUpdate@@UAE_NPAVObject@@@Z",
+        "?Is_Bone_Captured@RenderObjClass@@UBE_NH@Z",
+        "?Intersect_AABox@RenderObjClass@@UAE_NAAVAABoxIntersectionTestClass@@@Z",
+        "?Cast_Ray@RenderObjClass@@UAE_NAAVRayCollisionTestClass@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

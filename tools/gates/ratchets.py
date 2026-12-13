@@ -223,6 +223,9 @@ def is_unary(values, i):
 def this_offsets(source, groups, c_casts, named_casts):
     """Recognize direct arithmetic and simple local byte-pointer aliases."""
     values = source.ordered
+    # Every positive alias chain starts at a literal receiver token.
+    if 'this' not in values or ARITHMETIC.isdisjoint(values):
+        return []
     aliases = [{}]
     emit = set()
     statement = 0
@@ -284,7 +287,10 @@ def this_offsets(source, groups, c_casts, named_casts):
 
 
 def visible_alias(scopes, name):
-    return next((scope[name] for scope in reversed(scopes) if name in scope), False)
+    for scope in reversed(scopes):
+        if name in scope:
+            return scope[name]
+    return False
 
 
 def derived_rhs(values, groups, c_casts, named_casts, aliases, begin, end):

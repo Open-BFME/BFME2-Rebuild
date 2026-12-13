@@ -102,7 +102,11 @@ public:
 	virtual bool Get_Orientation(Quaternion &orientation, int pivot, float frame) const;	// (slot 9)
 	virtual void Get_Transform(Matrix3D &transform, int pivot, float frame) const;	// (slot 10)
 
+	// HTreeClass's pose updates evaluate the per-pivot channel records directly.
+	BFME2CompressedMotionChannels *Get_Channels() const { return Channels; }
+
 private:
+	void add_channel(TimeCodedMotionChannelClass *newchan);
 	void add_bit_channel(TimeCodedBitChannelClass *channel);
 	bool read_channel(ChunkLoadClass &cload, TimeCodedMotionChannelClass **newchan);		// 0x0018F1C0
 	bool read_channel(ChunkLoadClass &cload, AdaptiveDeltaMotionChannelClass **newchan);	// 0x0018F230

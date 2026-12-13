@@ -26,7 +26,7 @@ def _check_current(api, binding, *, allow_disjoint=False):
 def _allow_disjoint_publish(decision, record):
     return (isinstance(decision, dict)
             and decision.get("kind") == "compile"
-            and decision.get("automatic_kind") != "wide"
+            and decision.get("automatic_kind") not in {"wide", "trusted-batch"}
             and isinstance(record, dict)
             and record.get("kind") in {"ok", "regression"})
 

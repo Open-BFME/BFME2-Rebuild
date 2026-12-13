@@ -9,8 +9,9 @@ void XferStancesEnum(Xfer *xfer, int *stances);
 // Tier B; object=O0045ED9D evidence=invented flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
-#include "GameLogic/Module/StancesBehavior.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/LatchRestore.h"
+
 // FUNCTION: BFME2 0x0045ED9D size=56 name=?xfer@StancesBehavior@@MAEXPAVXfer@@@Z evidence=N:ledger
 void StancesBehavior::xfer(Xfer *xfer)
 {
@@ -30,12 +31,50 @@ NameKeyType Rva0045EE2CGet(void)
 }
 
 // FUNCTION: BFME2 0x0045EE57 size=109 name=?apply@Rva0045EF37List@@QAEXABURva0045EE57Call@@@Z evidence=?:placeholder
+void StanceListenerList::apply(const GoneCall &call)
+{
+	UnsignedInt i = 0;
+	LatchRestore<UnsignedInt> latch(m_cursor, i);
+	while (i < m_listeners.size())
+	{
+		m_cursor++;
+		(m_listeners[i]->*call.func)(call.owner);
+		i = m_cursor;
+	}
+}
 
 // FUNCTION: BFME2 0x0045EEC4 size=115 name=?apply@Rva0045EF55List@@QAEXABURva0045EEC4Call@@@Z evidence=?:placeholder
+void StanceListenerList::apply(const ChangeCall &call)
+{
+	UnsignedInt i = 0;
+	LatchRestore<UnsignedInt> latch(m_cursor, i);
+	while (i < m_listeners.size())
+	{
+		m_cursor++;
+		(m_listeners[i]->*call.func)(call.owner, call.oldStance, call.newStance);
+		i = m_cursor;
+	}
+}
 
 // FUNCTION: BFME2 0x0045EF37 size=30 name=?forEach@Rva0045EF37List@@QAEXP8Rva0045EF37Listener@@AEXPAX@Z0@Z evidence=?:placeholder
+void StanceListenerList::forEach(GoneFunc func, StancesBehavior *owner)
+{
+	GoneCall call;
+	call.func = func;
+	call.owner = owner;
+	apply(call);
+}
 
 // FUNCTION: BFME2 0x0045EF55 size=43 name=?forEach@Rva0045EF55List@@QAEXP8Rva0045EF55Listener@@AEXPAXHH@Z0HH@Z evidence=?:placeholder
+void StanceListenerList::forEach(ChangeFunc func, StancesBehavior *owner, Int oldStance, Int newStance)
+{
+	ChangeCall call;
+	call.func = func;
+	call.owner = owner;
+	call.oldStance = oldStance;
+	call.newStance = newStance;
+	apply(call);
+}
 
 // FUNCTION: BFME2 0x0045EF80 size=54 name=??0StancesBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
 

@@ -6,6 +6,8 @@
 #include "GameClient/CreateAHeroCamera.h"
 #include "Common/RandomValue.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/CreateAHeroManager.h"
+#include "GameClient/Keyboard.h"
 extern int g_00E06450;
 class CommandButton;
 void Rva005B24CDHeroPowerText(void *, const char *, int);
@@ -19,6 +21,12 @@ bool rva005B2295(const CommandButton *, const char *, int, int);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x005B01D3 size=38 name=?lerp@Rva005B01D3@@QAEMMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+float CreateAHeroCamera::lerp(float startValue, float endValue, float fraction)
+{
+	if (fraction < 0.0f)
+		fraction = m_defaultFraction;
+	return startValue + (endValue - startValue) * fraction;
+}
 // FUNCTION: BFME2 0x005B01F9 size=7 name=?get@Rva005B01F9LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x005B0200 size=7 name=?get@Rva005B0200LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x005B0207 size=21 name=?rva005B0207@Rva005B0207@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -26,11 +34,44 @@ bool rva005B2295(const CommandButton *, const char *, int, int);
 // FUNCTION: BFME2 0x005B022A size=8 name=?enable@Rva005B022AByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x005B0232 size=8 name=?disable@Rva005B0232ByteZeroSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x005B023A size=15 name=?slot14@AptMyHero@@UAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void AptMyHero::slot14()
+{
+	m_flag150 = true;
+	AptMyHero::slot4(0);
+}
 // FUNCTION: BFME2 0x005B0249 size=54 name=?rva005B0249@AptMyHero@@QAEXXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+void AptMyHero::RotateLeft()
+{
+	float step = TheKeyboard->isShift() ? 0.2f : 0.1f;
+	m_x168 -= step;
+}
 // FUNCTION: BFME2 0x005B027F size=54 name=?rva005B027F@AptMyHero@@QAEXXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+void AptMyHero::RotateRight()
+{
+	float step = TheKeyboard->isShift() ? 0.2f : 0.1f;
+	m_x168 += step;
+}
 // FUNCTION: BFME2 0x005B02B5 size=72 name=?rva005B02B5@AptMyHero@@QAEXXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+void AptMyHero::ZoomIn()
+{
+	float step = TheKeyboard->isShift() ? 0.1f : 0.05f;
+	m_x16C -= step;
+	if (m_x16C < 0.0f)
+		m_x16C = 0.0f;
+}
 // FUNCTION: BFME2 0x005B02FD size=77 name=?rva005B02FD@AptMyHero@@QAEXXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+void AptMyHero::ZoomOut()
+{
+	float step = TheKeyboard->isShift() ? 0.1f : 0.05f;
+	m_x16C += step;
+	if (m_x16C > 1.0f)
+		m_x16C = 1.0f;
+}
 // FUNCTION: BFME2 0x005B034A size=13 name=?set@AptMyHero@@QAEXH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-class+pointers-mixed
+void AptMyHero::rva005B034A(int value)
+{
+	m_x170 = value;
+}
 // FUNCTION: BFME2 0x005B0357 size=93 name=?rva005B0357@CreateAHeroHero@@QAEXHPADH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005B03B4 size=98 name=?rva005B03B4@Rva005B03B4@@QAEXHPADH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -59,8 +100,20 @@ void *AptMyHero::rva005B045D()
 }
 
 // FUNCTION: BFME2 0x005B0473 size=20 name=?rva005B0473@AptMyHero@@QAEPAURva005B0473View@@XZ evidence=?:placeholder tier=A
+const CreateAHeroCamera *AptMyHero::rva005B0473()
+{
+	return TheCreateAHeroManager->GetViewInfo(getHeroClass(), getHeroSubclass());
+}
 
 // FUNCTION: BFME2 0x005B0487 size=47 name=?rva005B0487@AptMyHero@@QAEXXZ evidence=?:placeholder tier=A
+void AptMyHero::rva005B0487()
+{
+	const CreateAHeroCamera *view = TheCreateAHeroManager->GetViewInfo(getHeroClass(), getHeroSubclass());
+	float high = view->m_defaultFraction;
+	float *range = &m_x168;
+	range[0] = 0.0f;
+	range[1] = high;
+}
 
 // FUNCTION: BFME2 0x005B04B6 size=29 name=?rva005B04B6@Rva005B045D@@QAEXXZ evidence=?:placeholder tier=A
 void AptMyHero::rva005B04B6()
@@ -278,6 +331,22 @@ void AptMyHero::rva005B1288()
 // FUNCTION: BFME2 0x005B1B5E size=787 name=?BuildBlingData@AptMyHero@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005B1E71 size=113 name=?SwitchToPendingHero@AptMyHero@@QAEXXZ evidence=N:ledger tier=A
+void AptMyHero::SwitchToPendingHero()
+{
+	if (m_pendingHero != this && m_pendingHero != 0)
+		CreateAHeroData::operator=(*m_pendingHero);
+	rva00406E47(GetObjectInfo(rva005B0473()->m_locationIndex)->m_id);
+	BuildBlingData();
+	slot14();
+	rva005B0487();
+	rva005B1019();
+	if (m_flag148)
+	{
+		rva005B097F(0);
+		rva005B0FCD(1);
+		m_flag148 = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005B1EE2 size=760 name=?FrameUpdate@AptMyHero@@QAEXXZ evidence=N:ledger tier=A
 

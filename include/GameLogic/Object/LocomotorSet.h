@@ -31,6 +31,7 @@ public:
 	void addLocomotor(const LocomotorTemplate *lt, Bool flag);
 	void xferSelfAndCurLocoPtr(Xfer *xfer, Locomotor **loco);
 	void setLocomotorAndBaseSpeed(INI *ini, ThingTemplate *tt);
+	void parse(INI *ini, ThingTemplate *tt);
 
 protected:
 	virtual void loadPostProcess() {}
@@ -40,6 +41,7 @@ protected:
 public:
 	// The predecessor game's findLocomotor (the map files it under a placeholder class; AIUpdateInterface::chooseGoodLocomotorFromCurrentSet passes &m_locomotorSet as the receiver): the first locomotor whose template's Surfaces (+0x14) share a bit with t.
 	Locomotor *findLocomotor(UnsignedInt t);
+	Int getValidSurfaces() const { return m_validLocomotorSurfaces; }	// Zero Hour's
 	_STL::vector<Locomotor *> m_locomotors;		// +0x04
 	UnsignedInt m_validLocomotorSurfaces;		// +0x10
 	Bool m_downhillOnly;						// +0x14

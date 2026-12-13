@@ -37,8 +37,12 @@ public:
 	// Inline: retail has no call to the ??4AsciiString@@QAEAAV0@ABV0@@Z copy
 	// (0x00001733) and 1211 to StringBase<char>::set (0x000366F0).
 	AsciiString &operator=(const AsciiString &that) { set(that); return *this; }
-	// Out of line: 3053 calls reach its copy 0x000065B8, which calls set.
-	AsciiString &operator=(const char *s);
+	// Inline: every call that reaches its out-of-line copy (3053 of them) is in
+	// ScriptEngine::initConditionTemplates (246) or initActionTemplates (2807),
+	// the two functions large enough to exhaust the compiler's inline budget. The first 669
+	// assignments of initConditionTemplates call StringBase<char>::set directly, as every other
+	// unit does.
+	AsciiString &operator=(const char *s) { set(s); return *this; }
 	AsciiString &operator=(const UnicodeString &that);		// 0x000382B0
 	// 0x006CD4A0 (the Apt.cpp row, ICF-folded with EAStringC::hasData): `[this] != 0`. Defined in Apt.cpp, where retail emits it.
 	bool hasData() const;

@@ -5,6 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/MemoryReadFile.h"
+
 // FUNCTION: BFME2 0x006022CF size=71 name=?createMemoryReadFile@@YAPAVFile@@PADH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+File *createMemoryReadFile(char *data, int size)
+{
+	if (data == 0 && size != 0)
+	{
+		return 0;
+	}
+
+	return new MemoryReadFile(data, size);
+}
+
 // FUNCTION: BFME2 0x006023C1 size=53 name=?bfmeMake_009CB5F0@@YAPAVBfmeMade_009CB5F0@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 

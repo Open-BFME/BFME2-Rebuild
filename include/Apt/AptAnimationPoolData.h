@@ -55,6 +55,7 @@ public:
     void tickIntervalTimers(int elapsed);
     void _tickNewInsts();
     void removeTimerFunctions(AptCIH *target);
+    int getMaxIntervalTimers() const; // 0x006E32D0
     void clearBIL();
     void appendButtonToBIL(AptCIH *button, AptMatrix *matrix);
     void removeFromBIL(AptCIH *button);

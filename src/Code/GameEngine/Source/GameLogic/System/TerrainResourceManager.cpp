@@ -5,12 +5,49 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameLogic/TerrainResourceManager.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "Common/Player.h"
+
 // FUNCTION: BFME2 0x00359835 size=30 name=?rva00359835@Rva00359835@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x003598A5 size=38 name=?rva003598A5@TerrainResourceManager@@QAEXHHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003598CB size=8 name=?get@Rva003598CBCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00359902 size=125 name=?getCellClaimant@TerrainResourceManager@@QAEIHHH@Z evidence=N:ledger tier=B hypothesis:K
+UnsignedInt TerrainResourceManager::getCellClaimant(Int x, Int y, Int playerIndex)
+{
+	if (x < 0 || x >= m_width || y < 0 || y >= m_height || m_cells == NULL)
+		return 0;
+
+	TerrainCell &cell = m_cells[y * m_width + x];
+	switch (cell.m_state)
+	{
+		case 0:
+		case 1:
+			return 0;
+
+		case 2:
+			if (playerIndex != -1)
+			{
+				for (std::vector<TerrainCellClaim>::iterator it = cell.m_claims.begin(); it != cell.m_claims.end(); ++it)
+				{
+					if (it->m_playerIndex == playerIndex)
+						return it->m_objectID;
+				}
+			}
+			return 0;
+
+		case 3:
+			if (cell.m_claims.size() >= 1)
+				return cell.m_claims[0].m_objectID;
+			// The claim is gone, so the cell is free again.
+			cell.m_state = 0;
+			return 0;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0035997F size=141 name=?rva0035997F@TerrainResourceManager@@QAEXHHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -27,12 +64,26 @@
 // FUNCTION: BFME2 0x00359C31 size=273 name=?updateMapConstantCells@TerrainResourceManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00359D42 size=87 name=?enumerateRegisteredClaimants@TerrainResourceManager@@QAEXHPAVCb00359D42@@@Z evidence=N:ledger tier=B hypothesis:K
+void TerrainResourceManager::enumerateRegisteredClaimants(Int playerMask, Cb00359D42 *callback)
+{
+	std::list<TerrainClaimant>::iterator end = m_claimants.end();
+	for (std::list<TerrainClaimant>::iterator it = m_claimants.begin(); it != end; ++it)
+	{
+		Object *object = TheGameLogic->findObjectByID(it->m_objectID);
+		if (object && (playerMask & (1 << object->getControllingPlayer()->getPlayerIndex())))
+			callback->onClaimant(it->m_objectID, it->m_radius, it->m_08);
+	}
+}
 
 // FUNCTION: BFME2 0x00359D99 size=107 name=?rva00359D99@Rva0035A238@@QAEXPAVRva000CBA20@@M@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00359E04 size=15 name=?rva00359E04@Rva00359E04Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00359E8D size=6 name=?name@Rva00359E8DNamed@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *TerrainResourceManager::GetSnapshotName() const
+{
+	return "TerrainResourceManager";
+}
 
 // FUNCTION: BFME2 0x00359E93 size=370 name=?rva00359E93@Rva0035A238@@QAEXPAURva0035A238Argument@@M_N1@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -49,7 +100,6 @@
 // FUNCTION: BFME2 0x0035A2DC size=455 name=?rva0035A2DC@Rva0035A2DC@@QAEXPAURegion3D@@M@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0035A4A3 size=380 name=?isCellClaimable@TerrainResourceManager@@QAE_NHHHH_NH@Z evidence=N:ledger tier=B hypothesis:cohesion
-
 // FUNCTION: BFME2 0x0035A61F size=696 name=?rva0035A61F@TerrainResourceManager@@QAEXPAIHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0035A8D7 size=167 name=?rva0035A8D7@Rva0035A8D7@@QAEXPAX00@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -57,10 +107,100 @@
 // FUNCTION: BFME2 0x0035A97E size=22 name=?slot00@Rva00359853@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0035A994 size=45 name=?slot00@Rva0035986C@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva0035986C::slot00(Int x, Int y)
+{
+	++m_visited;
+	if (m_manager->isCellClaimable(x, y, m_objectID, 0, m_force, m_playerIndex))
+		++m_claimable;
+}
 
 // FUNCTION: BFME2 0x0035AA43 size=316 name=?tryToClaimCell@TerrainResourceManager@@QAEXHHHW4ObjectID@@_NPAH2@Z evidence=N:ledger tier=B hypothesis:cohesion
+void TerrainResourceManager::tryToClaimCell(Int x, Int y, Int objectID, ObjectID claimant, Bool force, Int *claimed, Int *failed)
+{
+	if (m_cells == NULL)
+		return;
+
+	++*claimed;
+	if (!isCellClaimable(x, y, objectID, claimant, force, -1))
+		return;
+
+	Object *object = TheGameLogic->findObjectByID(claimant);
+	if (object == NULL)
+		return;
+	Player *player = object->getControllingPlayer();
+	if (player == NULL)
+		return;
+
+	Int playerIndex = player->getPlayerIndex();
+	TerrainCell &cell = m_cells[y * m_width + x];
+	switch (cell.m_state)
+	{
+		case 0:
+		{
+			cell.m_state = force ? 3 : 2;
+			cell.m_claims.clear();
+			TerrainCellClaim claim;
+			claim.m_objectID = claimant;
+			claim.m_playerIndex = playerIndex;
+			cell.m_claims.push_back(claim);
+			break;
+		}
+
+		case 2:
+			if (force)
+			{
+				cell.m_claims.clear();
+				TerrainCellClaim claim;
+				claim.m_objectID = claimant;
+				claim.m_playerIndex = playerIndex;
+				cell.m_claims.push_back(claim);
+				cell.m_state = 3;
+			}
+			else
+			{
+				for (std::vector<TerrainCellClaim>::iterator it = cell.m_claims.begin(); it != cell.m_claims.end(); ++it)
+				{
+					if (it->m_playerIndex == playerIndex)
+						return;
+				}
+				TerrainCellClaim claim;
+				claim.m_objectID = claimant;
+				claim.m_playerIndex = playerIndex;
+				cell.m_claims.push_back(claim);
+			}
+			break;
+
+		case 3:
+			if (!force)
+				return;
+			{
+				std::vector<TerrainCellClaim>::iterator first = cell.m_claims.begin();
+				if (cell.m_claims.size() >= 1)
+				{
+					first->m_playerIndex = playerIndex;
+					first->m_objectID = claimant;
+					break;
+				}
+			}
+			{
+				TerrainCellClaim claim;
+				claim.m_objectID = claimant;
+				claim.m_playerIndex = playerIndex;
+				cell.m_claims.push_back(claim);
+			}
+			return;
+
+		default:
+			return;
+	}
+	++*failed;
+}
 
 // FUNCTION: BFME2 0x0035AB7F size=37 name=?slot00@Rva003598D3@@UAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Rva003598D3::slot00(Int x, Int y)
+{
+	m_manager->tryToClaimCell(x, y, m_objectID, m_claimant, m_force, &m_claimed, &m_failed);
+}
 
 // FUNCTION: BFME2 0x0035ABC0 size=32 name=?rva0035ABC0@Rva0035ABC0@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

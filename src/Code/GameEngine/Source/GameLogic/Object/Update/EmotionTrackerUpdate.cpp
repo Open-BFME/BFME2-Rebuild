@@ -83,6 +83,13 @@ void EmotionTrackerUpdate::ForceEmotion(Int kind, Real seconds, Int source)
 }
 
 // FUNCTION: BFME2 0x004B0E1F size=21 name=?bfmeValue@Gen_0028EF10@@QBEHXZ evidence=N:ledger tier=B hypothesis:cohesion
+Int EmotionTrackerUpdate::bfmeValue() const
+{
+	// the active emotion's type, or -1 when none runs
+	if (m_active)
+		return m_active->getTemplate()->m_type;
+	return -1;
+}
 
 // FUNCTION: BFME2 0x004B0E34 size=32 name=?Rva004B0E34Get@@YG_NI@Z evidence=?:placeholder tier=B hypothesis:cohesion
 bool __stdcall Rva004B0E34Get(unsigned int state)
@@ -152,6 +159,12 @@ Bool EmotionTrackerUpdate::rva004B0EBC()
 }
 
 // FUNCTION: BFME2 0x004B0FA0 size=25 name=?rva004B0FA0@Gen_0028EF10@@QAE_NXZ evidence=?:placeholder tier=A
+Bool EmotionTrackerUpdate::rva004B0FA0()
+{
+	if (m_active)
+		return Rva004B0E34Get(m_active->getTemplate()->m_type);
+	return false;
+}
 
 // FUNCTION: BFME2 0x004B0FB9 size=50 name=?loadPostProcess@EmotionTrackerUpdate@@MAEXXZ evidence=N:ledger tier=A
 void EmotionTrackerUpdate::loadPostProcess()

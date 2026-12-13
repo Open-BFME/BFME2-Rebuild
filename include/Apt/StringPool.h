@@ -11,5 +11,6 @@ class StringPool
 {
 public:
     static EAStringC *GetString(int index);
+    static void Initialize(int bucketCount);
     static void Teardown();
 };

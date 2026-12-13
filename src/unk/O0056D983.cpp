@@ -10,7 +10,6 @@
 // FUNCTION: BFME2 0x0056D9C1 size=78 name=?rva0056D9C1@Rva0056D9C1@@QAEHHII@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056DA0F size=41 name=?WindowMsgButtonToInGameUIButton@@YAHI@Z evidence=N:ledger tier=B hypothesis:cohesion
-
 // FUNCTION: BFME2 0x0056DA38 size=17 name=?packedToPoint@@YAXIPAURva0056DA49Point@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056DA49 size=208 name=?rva0056DA49@Rva0056DA49@@QAEHIII@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -18,4 +17,8 @@
 // FUNCTION: BFME2 0x0056DB19 size=119 name=?SelectCampaign@AptLivingWorldWindow@@QAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056DC46 size=6 name=?Rva0056DC46Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+int Rva0056DC46Get()
+{
+    return 0x81025D;
+}
 

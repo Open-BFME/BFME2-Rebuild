@@ -5,14 +5,81 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/InGameUI.h"
+#include "GameClient/KeyDefs.h"
+#include "GameClient/ManualPhaseEnder.h"
+
 // FUNCTION: BFME2 0x005CD813 size=46 name=?Rva005CD813Visit@@YAXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+shared-data
+void Rva005CD813Visit(void *list)
+{
+	ListenerPassVisitor<1> visitor;
+	static_cast<Rva005CCD36 *>(list)->rva005CCD36(&visitor);
+}
+
 // FUNCTION: BFME2 0x005CD841 size=54 name=?hasListeners@@YA_NPAX@Z evidence=N:ledger tier=B hypothesis:name:invented
+bool hasListeners(void *list)
+{
+	ListenerPresenceVisitor<PhaseListener> visitor;
+	visitor.m_found = false;
+	static_cast<Rva005CCD36 *>(list)->rva005CCD36(&visitor);
+	return visitor.m_found;
+}
 
 // FUNCTION: BFME2 0x005CD877 size=46 name=?Rva005CD877Visit@@YAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva005CD877Visit(void *list)
+{
+	ListenerPassVisitor<0> visitor;
+	static_cast<Rva005CCD36 *>(list)->rva005CCD36(&visitor);
+}
 
 // FUNCTION: BFME2 0x005CD8A5 size=82 name=?OnEndPhase@ManualPhaseEnder@StrategicInGameUI@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void StrategicInGameUI::ManualPhaseEnder::OnEndPhase()
+{
+	if (TheInGameUI->isQuitMenuVisible())
+		return;
 
+	if (m_listeners != 0 && hasListeners(m_listeners))
+	{
+		m_listeners->rva005CCBC0();
+		m_listeners->rva005CCBB0();
+		Rva005CD877Visit(m_listeners);
+		Rva005CD813Visit(m_listeners);
+	}
+	else
+	{
+		m_handler->EndPhase();
+	}
+}
 
 // FUNCTION: BFME2 0x005CD8F7 size=65 name=?Translate@ManualPhaseEnder@StrategicInGameUI@@QAE?AW4GameMessageDisposition@@PBVGameMessage@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+GameMessageDisposition StrategicInGameUI::ManualPhaseEnder::Translate(const GameMessage *message)
+{
+	if (message->getType() == GameMessage::MSG_RAW_KEY_UP && !TheInGameUI->isQuitMenuVisible())
+	{
+		const unsigned char key = static_cast<unsigned char>(message->getArgument(0)->integer);
+		if (key == KEY_SPACE)
+		{
+			OnEndPhase();
+			return DESTROY_MESSAGE;
+		}
+	}
+	return KEEP_MESSAGE;
+}
 
 // FUNCTION: BFME2 0x005CD938 size=118 name=?Update@ManualPhaseEnder@StrategicInGameUI@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+void StrategicInGameUI::ManualPhaseEnder::Update()
+{
+	if (!m_buttonBound)
+	{
+		EndPhaseButton *button = m_hud->GetEndPhaseButton();
+		if (button != 0)
+		{
+			{
+				Rva00579E47 handler(MakeDelegate(this, &ManualPhaseEnder::OnEndPhase));
+				button->SetClickHandler(handler);
+			}
+			button->SetEnabled(true);
+			m_buttonBound = true;
+		}
+	}
+}
