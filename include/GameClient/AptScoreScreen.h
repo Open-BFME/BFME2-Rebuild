@@ -58,8 +58,10 @@ public:
 	int rva0051C139();								// Runs the pending step (transition reset, close, or campaign review) and clears it
 	static bool OpenScreen(int mode, AptScoreObjectives *objectives);
 	void CollectGameData();
+	void setRegionBonusText(int *row, const AsciiString &label, int bonus);
 	void Externs(int query, char *value, bool set);
 	AsciiString formatNumber(AsciiString text);
+	AsciiString formatInteger(int value);
 
 	int m_step;										// +0x27C
 	int m_mode;										// +0x280
