@@ -1189,6 +1189,26 @@ class ComdatPairingTests(unittest.TestCase):
         expected = checker_identity.verdict_digest(repo / "tools" / "judge")
         self.assertEqual(mc_common.PIN["checker"], expected)
 
+    def test_cached_config_read_accepts_payload_kwarg(self):
+        """compare._install_config_and_ledger_memos must match judge._config_read(path, payload=...) and judge.ledger(job, verified_blobs=...)."""
+        repo = Path(__file__).resolve().parents[3]
+        sys.path.insert(0, str(repo / "ci" / "managed-check"))
+        import compare as mc_compare
+        called = {}
+        fake_judge = types.SimpleNamespace(
+            json=json,
+            _CONFIG_LOCK=None,
+            _config_read=lambda path, payload=None: (json.loads(payload), b"orig"),
+            ledger=lambda job, verified_blobs=None: called.__setitem__("verified_blobs", verified_blobs) or {"ok": True},
+        )
+        mc_compare._install_config_and_ledger_memos(fake_judge)
+        doc, sig = fake_judge._config_read(Path("nonexistent.json"), payload=b'{"rows": []}')
+        self.assertEqual(doc, {"rows": []})
+        self.assertEqual(len(sig), 32)
+        res = fake_judge.ledger(Path("nonexistent-job"), verified_blobs={"config/map.json": (1, "abc")})
+        self.assertEqual(res, {"ok": True})
+        self.assertEqual(called["verified_blobs"], {"config/map.json": (1, "abc")})
+
 
 if __name__ == "__main__":
     unittest.main()

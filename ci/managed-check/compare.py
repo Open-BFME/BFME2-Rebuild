@@ -82,8 +82,9 @@ def _install_config_and_ledger_memos(judge):
     if callable(orig_config_read):
         by_digest = {}
 
-        def cached_config_read(path):
-            payload = Path(path).read_bytes()
+        def cached_config_read(path, payload=None):
+            if payload is None:
+                payload = Path(path).read_bytes()
             sig = hashlib.sha256(payload).digest()
             if config_lock is not None:
                 with config_lock:
@@ -108,7 +109,7 @@ def _install_config_and_ledger_memos(judge):
     if callable(orig_ledger):
         state = {"key": None, "digests": None, "ledger": None}
 
-        def cached_ledger(job):
+        def cached_ledger(job, verified_blobs=None):
             job_path = Path(job)
             bare = str(getattr(judge, "BARE", ""))
             names = ("map.json", "header_manifest.json", "symbols.json")
@@ -121,7 +122,7 @@ def _install_config_and_ledger_memos(judge):
             if (digests is not None and main_ref is not None and state["ledger"] is not None
                     and state["key"] == key and state["digests"] == digests):
                 return state["ledger"]
-            loaded = orig_ledger(job_path)
+            loaded = orig_ledger(job_path, verified_blobs=verified_blobs)
             if digests is not None and main_ref is not None:
                 state["key"] = key
                 state["digests"] = digests
