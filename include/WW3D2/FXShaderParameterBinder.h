@@ -28,6 +28,7 @@ public:
 	void Init(ID3DXEffect *effect);
 	void ResolveBindings(const char *name, const char *parameter);
 	void PushDynamicSetStack(int set);
+	void PushDynamicSetStack(const char *parameter);
 	void PopDynamicSetStack();
 
 	struct NamespaceEntry

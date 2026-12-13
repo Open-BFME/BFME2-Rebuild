@@ -20,6 +20,7 @@
 #include "Common/GlobalData.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
+#include "GameLogic/FXList.h"
 
 // The recorder singleton (retail VA 0x00E02290).
 RecorderClass *TheRecorder = NULL;
@@ -45,6 +46,14 @@ extern Int REPLAY_CRC_INTERVAL;
 static Int recorderSavedGlobalValue;
 static Bool recorderSavedGlobalFlag;
 static time_t startTime;
+
+static BFME2WideConcatPair operator+(const UnicodeString &left, const UnicodeString &right)
+{
+	BFME2WideConcatPair pair;
+	pair.m_first.m_ptr = &left;
+	pair.m_second.m_ptr = &right;
+	return pair;
+}
 
 // FUNCTION: BFME2 0x0037ADB6 size=152 name=?logCRCMismatch@RecorderClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void RecorderClass::logCRCMismatch()
@@ -462,6 +471,81 @@ void RecorderClass::readNextFrame()
 }
 
 // FUNCTION: BFME2 0x0037B7F6 size=478 name=?appendNextCommand@RecorderClass@@IAEXXZ evidence=N:ledger tier=A
+void RecorderClass::appendNextCommand()
+{
+	GameMessage::Type type;
+	Int retcode = fread(&type, sizeof(type), 1, m_file);
+	if (retcode != 1)
+		return;
+
+	GameMessage *msg = new GameMessage(type);
+	if (type != GameMessage::MSG_BEGIN_NETWORK_MESSAGES && type != GameMessage::MSG_CLEAR_GAME_DATA)
+	{
+		if (!m_doingAnalysis)
+			TheCommandList->appendMessage(msg);
+	}
+
+	Int playerIndex = -1;
+	fread(&playerIndex, sizeof(playerIndex), 1, m_file);
+	msg->friend_setPlayerIndex(playerIndex);
+
+	UnsignedByte numTypes = 0;
+	Int totalArgs = 0;
+	fread(&numTypes, sizeof(numTypes), 1, m_file);
+
+	GameMessageParser *parser = new GameMessageParser();
+	for (UnsignedByte i = 0; i < numTypes; ++i)
+	{
+		UnsignedByte argType = (UnsignedByte)ARGUMENTDATATYPE_UNKNOWN;
+		fread(&argType, sizeof(argType), 1, m_file);
+		UnsignedByte numArgs = 0;
+		fread(&numArgs, sizeof(numArgs), 1, m_file);
+		parser->addArgType((GameMessageArgumentDataType)argType, numArgs);
+		totalArgs += numArgs;
+	}
+
+	GameMessageParserArgumentType *parserArgType = parser->getFirstArgumentType();
+	GameMessageArgumentDataType lasttype = ARGUMENTDATATYPE_UNKNOWN;
+	Int argsLeftForType = 0;
+	if (parserArgType != NULL)
+	{
+		lasttype = parserArgType->getType();
+		argsLeftForType = parserArgType->getArgCount();
+	}
+	for (Int j = 0; j < totalArgs; ++j)
+	{
+		readArgument(lasttype, msg);
+
+		--argsLeftForType;
+		if (argsLeftForType == 0)
+		{
+			if (parserArgType == NULL)
+				return;
+
+			parserArgType = parserArgType->getNext();
+			if (parserArgType != NULL)
+			{
+				argsLeftForType = parserArgType->getArgCount();
+				lasttype = parserArgType->getType();
+			}
+		}
+	}
+
+	if (type == GameMessage::MSG_CLEAR_GAME_DATA || type == GameMessage::MSG_BEGIN_NETWORK_MESSAGES)
+	{
+		::delete msg;
+		msg = NULL;
+	}
+
+	if (m_doingAnalysis)
+	{
+		::delete msg;
+		msg = NULL;
+	}
+
+	::delete parser;
+	parser = NULL;
+}
 
 // FUNCTION: BFME2 0x0037B9D4 size=116 name=?Rva0037B9D4Get@@YA?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 UnicodeString RecorderClass::getReplayDir()
@@ -563,6 +647,11 @@ int BFME2WideConcatTriple::copyPayloads(unsigned short *dst) const
 // FUNCTION: BFME2 0x0037CBB6 size=1216 name=?rva0037CBB6@Rva0037BBED@@QAE_NAAVRva0037B5DF@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0037D097 size=16 name=?addFXNugget@FXList@@QAEXPAVFXNugget@@@Z evidence=N:ledger tier=A
+void FXList::addFXNugget(FXNugget *nugget)
+{
+	m_nuggets.push_back(nugget);
+}
+
 
 // FUNCTION: BFME2 0x0037D0A7 size=72 name=?rva0037D0A7@Rva0037BBED@@QAEXIH_NI@Z evidence=?:placeholder tier=A
 void RecorderClass::handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool fromPlayback, UnsignedInt frame)
@@ -711,6 +800,21 @@ void RecorderClass::updateRecord()
 }
 
 // FUNCTION: BFME2 0x0037D55E size=394 name=?Rva0037D55EGet@@YA?AVUnicodeString@@XZ evidence=?:placeholder tier=A
+UnicodeString RecorderClass::getUnusedReplayName()
+{
+	UnicodeString nameFormat(L"%d");
+	if (TheGameText)
+		nameFormat = TheGameText->fetch("GUI:DefaultReplayFileName", 0);
+	for (int index = 1; index < 99999999; ++index)
+	{
+		UnicodeString number;
+		number.format(&nameFormat, index);
+		UnicodeString path = getReplayDir() + number + getReplayExtention();
+		if (!TheFileSystem->doesWideFileExist(path.str()))
+			return number;
+	}
+	return UnicodeString(L"0");
+}
 
 // FUNCTION: BFME2 0x0037D6E8 size=643 name=?copyCurrentRecordingToFile@RecorderClass@@QAE_NPAVUnicodeString@@0@Z evidence=N:ledger tier=B hypothesis:cohesion
 

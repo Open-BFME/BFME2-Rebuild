@@ -41,6 +41,7 @@ class Player;
 class Object;
 class TerrainLogic;
 class GameWindow;
+enum CellShroudStatus;
 
 // One object on the radar (a node of Radar's two lists). Snapshot-derived (table with the four
 // snapshot slots: GetSnapshotName 0x002D767C, xfer 0x002D8DC7); +4 is the object (deleteListResources
@@ -166,7 +167,7 @@ public:
 	virtual void slot6(void *arg);							// slot 6: 0x002D7E68 (name not evidenced)
 	virtual void draw(int a, int b, int c, int d, int e) = 0;	// slot 7 (W3DRadar 0x0005053E)
 	virtual void slot8() = 0;								// slot 8 (W3DRadar 0x0004F580; name not evidenced)
-	virtual void setShroudLevel(int x, int y, int status) = 0;	// slot 9 (W3DRadar 0x0004EB00; status is a CellShroudStatus)
+	virtual void setShroudLevel(Int x, Int y, CellShroudStatus setting) = 0;	// slot 9 (W3DRadar 0x0004EB00)
 	virtual void clearShroud() = 0;							// slot 10 (W3DRadar 0x0004E3B2)
 	virtual void slot11(int x, int y, int value) = 0;		// slot 11 (W3DRadar 0x0004ED3D; name not evidenced; rva002D7B18 passes it three dwords)
 	virtual void slot12() = 0;								// slot 12 (W3DRadar 0x0004F84E; name not evidenced)
@@ -184,6 +185,7 @@ public:
 	bool screenPixelToWorld(const ICoord2D *pixel, Coord3D *world);	// 0x002D82E4
 	Bool isRadarHidden() const { return m_radarHidden; }
 	Bool isRadarForced() const { return m_radarForceOn; }
+	void forceOn(Bool force) { m_radarForceOn = force; }
 	Int isRadarWindow(GameWindow *window);
 	void rva002D7E68(void *terrain);						// 0x002D7E68: the new-map sampler (the ledger spells it non-virtual; slot 6 of the table points here)
 	bool rva002D782C(const Coord3D *world, Coord2D *cell);	// 0x002D782C: the world position as a fractional radar cell, clamped to 0..127

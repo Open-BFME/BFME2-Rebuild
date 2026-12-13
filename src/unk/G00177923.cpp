@@ -15,6 +15,9 @@
 // FUNCTION: BFME2 0x00177F82 size=3781 name=?Render@Rva00177860@@QAEXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 
 #include "WW3D2/IndexBufferClass.h"
+#include "WWMath/Vector2.h"
+#include "WWMath/Vector3.h"
+#include "WWMath/StridedCursor.h"
 
 enum {
 	MAX_QUADS = 512,
@@ -60,5 +63,51 @@ void Init_Quad_Index_Buffers()
 				vertex += 4;
 			}
 		}
+	}
+}
+
+void copyVec3Strided(StridedCursor out, int dstStride, const Vector3 *src, int count)
+{
+	while (count--) {
+		*out.vec3 = *src++;
+		out.bytes += dstStride;
+	}
+}
+
+void StridedFill(StridedCursor out, int stride, int value, int count)
+{
+	while (count--) {
+		*out.word = value;
+		out.bytes += stride;
+	}
+}
+
+void FillVec3Strided(StridedCursor out, int stride, float x, float y, float z, int count)
+{
+	while (count--) {
+		out.real[0] = x;
+		out.real[1] = y;
+		out.real[2] = z;
+		out.bytes += stride;
+	}
+}
+
+void FlipV(Vector2 *out, Vector2 &uv)
+{
+	out->X = uv.X;
+	out->Y = uv.Y;
+	if (uv.X != 0.0f) {
+		uv.X = 0.0f;
+		uv.Y = 1.0f - uv.Y;
+	} else {
+		uv.X = 1.0f;
+	}
+}
+
+void copyPairsStrided(StridedCursor out, int dstStride, const Vector2 *src, int count)
+{
+	while (count--) {
+		*out.pair = *src++;
+		out.bytes += dstStride;
 	}
 }

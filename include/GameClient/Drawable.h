@@ -40,6 +40,7 @@
 enum DrawableStatus;
 class ClientUpdateModule;
 class Image;
+class AudioEventInfoRef;
 class ModelConditionFlags;
 enum TerrainDecalType;
 class DrawModule;
@@ -177,6 +178,10 @@ public:
 	void calcPhysicsXformHugeFourLegs(const Locomotor *locomotor, PhysicsXformInfo &info);	// 0x0027B47F
 	Bool calcPhysicsXform(PhysicsXformInfo &info);					// 0x0027BA95
 	void applyPhysicsXform(Matrix3D *mtx);							// 0x0027BB65
+	// Zero Hour's draw transform: the transform, times the instance matrix unless it
+	// is the identity, then applyPhysicsXform. draw calls it.
+	void rva0027BED0(Matrix3D *transformMtx);
+	Matrix3D *rva00271423();										// the instance matrix, interpolated per client frame
 
 protected:
 	void calcPhysicsXformTreads(const Locomotor *locomotor, PhysicsXformInfo &info);	// 0x00270817
@@ -204,6 +209,7 @@ public:
  Rva002390CB getSoundAmbientDamaged();	// 0x00276861, index 0x27
  Rva002390CB getSoundAmbientReallyDamaged();	// 0x0027687A, index 0x28
  Rva002390CB getSoundAmbientRubble();	// 0x00276893, index 0x29
+ Rva002390CB rva00374389();	// 0x00374389
  Bool hasSoundAtIndex(Int index);	// 0x00276805: true when the sound record at the index holds a sound
  Rva002390CB getSoundEnter();	// 0x00462D95, index 0x2F
  Rva002390CB getSoundExit();	// 0x00462DAE, index 0x30
@@ -218,11 +224,13 @@ public:
  void rva00271A80(Real t);			// 0x00271A80: +0xF4 = t; +0xF0 the +0xE8 range at t when +0xE4 is set
  void rva002752F8();				// 0x002752F8: rva00270644(0, -0.03), rva00272BE7, then +0x445 -> +0x446
  void rva00272BE7();				// 0x00272BE7: draw-module slot 28, then the third list's slot 18
+ void rva00272BAB(Int a, Int b);	// draw-module slot 27 with both values, then the third list's slot 17
  void setOrientation(Real);
  void rva00275DCE(Int,Real,Real,Real);
  DrawableAudioEvent rva00274CD8(const AsciiString &);
  Bool isDrawableEffectivelyHidden() const; // 0x00270260
  void drawIconUI();
+ void drawVeterancy(Bool evil, Int level);				// the rank marks above the health box: a large mark per five levels, a dot per level left
  void draw(View *view);
  ClientUpdateModule *findClientUpdateModule(NameKeyType key); // 0x0027449C (the client update module with that name key, or NULL)
  void rva002791E7(const ModelConditionFlags &flags, UnsignedInt a, UnsignedInt b);	// 0x002791E7 (Object::rva0028AE6D hands it the object's conditions, 0, 0)
@@ -249,13 +257,17 @@ public:
  Object *getObject() const { return m_object; }					// +0xFC
  Real getInstanceScale() const;							// 0x000788D3, out of line, reads +0x200
 	void onSelected();	// records the object id in the game client, then runs the contain and horde-contain selection reactions
+	void onUnselected();	// 0x00275545: the deselect counterpart of onSelected
 	// 0x00270FEE: the bound object's current geometry (Object +0x104), else the template's (+0xA0).
 	const GeometryInfo *getGeometryInfo() const;
 	// 0x0027103F: the bound object's index-th additional geometry, else getGeometryInfo().
 	const GeometryInfo *getGeometryInfo(Int index) const;
  void updateInterpolationHistory(Int snap);					// 0x002747F9
  void setFullyObscuredByShroud(Bool fullyObscured);			// 0x00278C29
+ void markTransformChanged(UnsignedInt frame);				// 0x0028A7EC
  const Coord3D *getPosition() const;								// 0x002763E6
+ const Coord3D *rva00276470() const;							// the position interpolated linearly between the last two logic frames
+ void rva002775C9(Coord3D *pos);								// the health box anchor: the horde's answer, else the position raised by the template's offset and the geometry
  // Out of line: WeaponFireSpecialAbilityUpdate::startUnpacking (0x0049283E) calls it.
  const Matrix3D *getTransformMatrix() const;
  void setPosition(const Coord3D *pos);
@@ -300,7 +312,16 @@ public:
 	void onDestroy();									// 0x00270234 (map: placeholder): Module::onDelete on every module of the three lists
 	void reactToGeometryChange();						// 0x002710EC (map: placeholder): each draw module's slot 39
 	void inheritSlaverFlags(const Object *slaver, SlavedUpdateInterface *slave);	// 0x002710AE (map: placeholder ?rva002710AE@Rva002710AE@@QAEXPAVBuildListInfo@@PAVArg2@@@Z): the slave's drawable takes the slaver's flag bytes +0x445/+0x446
+	void applyDrawValueAndClearConditions(Real value);						// each object-draw slot 20, then both condition masks cleared
+	void enableAmbientSoundFromScript(Bool enable);		// Zero Hour's: the script-enabled flag
+	Bool getAmbientSoundEnabledFromScript() const { return m_unk0x43D[11]; }	// Zero Hour's
+	void setCustomSoundAmbientOff();		// Zero Hour's: clears the custom sound, then installs the no-sound marker
+	void rva002781DA(AudioEventInfoRef info);	// renames the info's event after this drawable, then registers it
+	void setCustomSoundAmbientInfo(const AudioEventInfoRef &customAmbientInfo);	// the map object's customized ambient sound
+	void updateScriptAmbientSound();
+	void startAmbientSoundIfFlagged();									// starts the ambient sound when its flag is set
 	void rva00271547();									// 0x00271547: re-evaluates the hidden flags (setDrawableHidden calls it)
+	void rva00272DEE();									// the opacity update: the parent's opacity, else the pulse between +0xB8 and +0xBC, else the fade up to full
 	void rva0027167F(Int value);						// 0x0027167F, object-draw slot 16
 	void notifyDrawableDependencyCleared();				// 0x002716AC (map: placeholder), object-draw slot 18
 	void rva002716D3(Int value);						// 0x002716D3, object-draw slot 19
@@ -408,7 +429,7 @@ public:
 	Real m_unk0xC8;						// +0xC8
 	Real m_unk0xCC;						// +0xCC
 	Real m_unk0xD0;						// +0xD0
-	Int m_unk0xD4;						// +0xD4 (10 in the ctor)
+	UnsignedInt m_unk0xD4;				// +0xD4 (10 in the ctor); frames left in the opacity fade, converted and counted down unsigned
 	Real m_unk0xD8;						// +0xD8
 	Real m_unk0xDC;						// +0xDC
 	Real m_unk0xE0;						// +0xE0
@@ -481,7 +502,7 @@ public:
 	Bool m_unk0x3A8[4];					// +0x3A8
 	DrawableInterpolationHistory m_interpolation;	// +0x3AC (0x90 bytes; ctor 0x002701F4)
 	UnsignedByte m_selected;			// +0x43C
-	Bool m_unk0x43D[15];				// +0x43D flags the ctor sets (+0x43F, +0x442, +0x443, +0x447..+0x44B to 1)
+	Bool m_unk0x43D[15];				// +0x43D flags the ctor sets (+0x43F, +0x442, +0x443, +0x447..+0x44B to 1); +0x448 is the script's ambient sound flag
 	Int m_44C;							// +0x44C (rva0027290C stores its non-zero argument)
 	BuffManager *m_buffManager;			// +0x450 (turnOffBuff 0x00271BCC forwards to BuffManager::TurnOffBuff)
 	Int m_indicatorColor;				// +0x454 Zero Hour's (setIndicatorColor 0x002741DE stores it, rva00270FAC passes it on)

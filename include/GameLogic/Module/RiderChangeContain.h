@@ -115,11 +115,13 @@ public:
 	virtual Bool containSlot09() { return true; }
 	virtual NameKeyType getModuleNameKey() const;
 	virtual Object *containSlot10();
+	virtual void onContaining(Object *obj, Bool wasSelected);
 	virtual const char *GetSnapshotName() const;
 	virtual const Object *friend_getRider() const;
 	const char *name() const;						// (non-virtual, the literal)
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
 	virtual Int getContainMax() const;				// The module data's Slots, 0 without module data
+	Int get() const;
 	// Retail slot 32 (+0x0) -> 0x0047E344: clears both out-parameters and returns false.
 	virtual Bool getContainerPipsToShow(Int &numPips, Int &numMax);
 

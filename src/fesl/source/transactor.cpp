@@ -1,8 +1,9 @@
+// cl: /O2 /G6 /EHsc- /GS
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O006656E0 name-evidence=F
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "fesl/FeslConnectionHandler.h"
-#include "fesl/transactor.h"
+#include "Fesl/transactor.h"
 
 // FUNCTION: BFME2 0x006656E0 size=37 name=?onConnectionMade@FeslConnectionHandler@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665710 size=37 name=?onConnectionBroken@FeslConnectionHandler@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path

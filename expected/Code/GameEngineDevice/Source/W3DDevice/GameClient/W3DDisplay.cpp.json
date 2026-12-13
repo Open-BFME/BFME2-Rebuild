@@ -104,7 +104,8 @@
       "accepted_names": [
         "??0?$BitFlags@$0NK@W4KindOfType@@@@QAE@ABV0@@Z",
         "??0KindOfMask@@QAE@ABV0@@Z",
-        "??0BfmeFixedStorage0004543D@@QAE@ABV0@@Z"
+        "??0BfmeFixedStorage0004543D@@QAE@ABV0@@Z",
+        "??0?$BitFlags@$0NK@@@QAE@ABV0@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null

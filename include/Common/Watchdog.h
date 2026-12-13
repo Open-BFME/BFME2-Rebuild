@@ -11,6 +11,7 @@
 class LockHolder
 {
 public:
+	LockHolder() : m_lock(0) {}
 	~LockHolder() { clear(); }
 	void clear();
 	MutexClass::LockClass *m_lock;
@@ -33,13 +34,13 @@ public:
 	void resume();
 
 	UnsignedInt m_mainThreadID;
-	Int m_lastHeartbeatTime;
+	volatile Int m_lastHeartbeatTime;
 	Int m_intervalSec;
 	Int m_unk0x5C;
 	Int m_warnSec;
 	Int m_hangSec;
 	Int m_unk0x68;
-	Int m_pauseCount;
+	volatile Int m_pauseCount;
 	UnsignedInt m_criticalSection[6];
 	MutexClass m_mutex;
 	LockHolder m_lock;

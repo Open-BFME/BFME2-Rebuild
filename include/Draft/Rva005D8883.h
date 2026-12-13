@@ -3,7 +3,21 @@
 #pragma once
 #include <stddef.h>
 class Object;
+class Xfer;
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
+class Rva005D898A {
+public:
+  virtual ~Rva005D898A();
+  virtual void DoXfer(Xfer &);
+  virtual void vfunc_0x08();
+  virtual int Create(void);
+  virtual void vfunc_0x10();
+  virtual void activate(Object *);
+  virtual bool rva005D898A(Object *);
+  virtual bool shouldActivateRanged(Object *) = 0;
+  virtual bool shouldActivateMelee(Object *) = 0;
+  bool rva005D896F(Object *);
+};
 class Rva005D8883 {
 public:
   virtual void vfunc_0x00(); // slot=0x0 target=0x005D888E mangled=??_GRva005D8883@@UAEPAXI@Z

@@ -28,6 +28,7 @@ public:
 	virtual const char *Get_Key() { return m_namebuf; }						// 0x005C4AD5 (folded)
 
 	void Set_Name(const char *name);
+	TextureAsset getTexture();
 	void setLightPosHistory(Vector3 &pos);
 	Vector3 &getLightPosHistory() { return m_lastLightPosition; }
 	SphereClass &getBoundingSphere();
@@ -49,6 +50,7 @@ public:
 	~W3DShadowTextureManager();
 
 	void invalidateCachedLightPositions();
+	void freeAllTextures();
 
 private:
 	HashTableClass *m_texturePtrTable;

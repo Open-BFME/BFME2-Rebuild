@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,24 @@ import header_trusted_action as hta
 
 
 class HeaderTrustedActionTests(unittest.TestCase):
+    def test_source_policy_after_compiler_lexer_is_loaded(self):
+        # Exercise the receipt reader in a fresh interpreter so test order
+        # cannot mask the hosted worker's import order.
+        prelude = """import sys
+sys.path[:0] = ['ci/managed-check', 'ci/managed-nt2', 'ci/managed-nt2/engine/gen']
+"""
+        query = """import header_h2_action
+print(header_h2_action.source_policy())
+"""
+        def read_policy(first):
+            return subprocess.check_output(
+                [sys.executable, "-I", "-B", "-c", prelude + first + query],
+                cwd=ROOT, text=True).strip()
+
+        expected = read_policy("")
+        self.assertRegex(expected, r"^[0-9a-f]{64}$")
+        self.assertEqual(read_policy("import cpp\n"), expected)
+
     def test_verified_receipt_accepts_exact_binding_and_rejects_tampering(self):
         decision = {
             "number": 43,

@@ -4,5 +4,16 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "WWMath/Quaternion.h"
+
 // FUNCTION: BFME2 0x0015F530 size=42 name=??0Quaternion@@QAE@_N@Z evidence=N:ledger tier=B hypothesis:name:invented
 
+Quaternion::Quaternion(bool init)
+{
+	if (init) {
+		X = 0.0f;
+		Y = 0.0f;
+		Z = 0.0f;
+		W = 1.0f;
+	}
+}

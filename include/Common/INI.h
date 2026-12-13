@@ -15,7 +15,7 @@
 #include "Common/Science.h"
 #include "Common/INIFileTable.h"
 
-enum INILoadType { INI_LOAD_INVALID = 0, INI_LOAD_OVERWRITE = 1, INI_LOAD_CREATE_OVERRIDES = 2, INI_LOAD_RELOAD = 5 /* parser 0x001DAF81 compares the load type with 5 on an existing button; role-inferred name */ };
+enum INILoadType { INI_LOAD_INVALID = 0, INI_LOAD_OVERWRITE = 1, INI_LOAD_CREATE_OVERRIDES = 2, INI_LOAD_MULTIFILE = 3, INI_LOAD_RELOAD = 5 /* parser 0x001DAF81 compares the load type with 5 on an existing button; role-inferred name */ };
 // The store of a translated-label field (INI::Rva0033B938_ParseTranslatedLabel): the game-text label, then its
 // translation (ThingTemplate's DisplayName, Description, ReviveText, ... pairs).
 struct TranslatedLabel
@@ -67,6 +67,7 @@ public:
     static void parseMiscEvaData(INI *);
     static void parseWaterSettingDefinition(INI *);
     static void parseWaterTransparencyDefinition(INI *);
+    static void parseWeatherDefinition(INI *);
     static void parseHeaderTemplateDefinition(INI *);
     static void parseDrawGroupNumberDefinition(INI *);
     static void parseOnlineChatColorDefinition(INI *); // 0x001EF471, GameNetwork/GameSpy/Chat.cpp
@@ -75,6 +76,8 @@ public:
     static void parseTerrainRoadDefinition(INI *);
     static void parseTerrainBridgeDefinition(INI *);
     static void parseControlBarSchemeDefinition(INI *);
+    static void Rva001DCAED_ParseTransition(INI *ini, void *instance, void *store, const void *userData);
+    static void parseWindowTransitions(INI *);
     static void parseMiscAudio(INI *);
     static void parseVideoDefinition(INI *); // 0x0075A4DC
     static void parseTerrainDefinition(INI *); // 0x00200A65
@@ -171,6 +174,8 @@ public:
 	static void parseRGBAColorInt(INI *ini, void *instance, void *store, const void *userData);	// 0x0002F2FF
 	static void parseDurationReal(INI *ini, void *instance, void *store, const void *userData);
 	static void parseDurationUnsignedInt(INI *ini, void *instance, void *store, const void *userData);
+	static void Rva002A8945_ParseCombatChainDefinition(INI *ini, void *instance, void *store, const void *userData);	// 0x002A8945: one CombatChainEntry slot of the skirmish AI data; placeholder name
+	static void Rva002A898A_ParseBrutalDifficultyCheats(INI *ini, void *instance, void *store, const void *userData);	// 0x002A898A: the build time/cost reductions after the chain slots; placeholder name
 	static void Rva00338E52_ParseEnvelope(INI *ini, void *instance, void *store, const void *userData);	// 0x00338E52: the Envelope token of W3DLaserDrawModuleData (+0x4C); placeholder name
 	static void parseDurationUnsignedShort(INI *ini, void *instance, void *store, const void *userData); // 0x00338B76
 	static void Rva00339761_ParseDurationUnsignedByte(INI *ini, void *instance, void *store, const void *userData); // 0x00339761

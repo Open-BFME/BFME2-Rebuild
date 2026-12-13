@@ -38,6 +38,16 @@ void LivingWorldVisual::setOpacity(float opacity)
 }
 
 // FUNCTION: BFME2 0x003FB6C5 size=206 name=?rva003FB6C5@Rva003FD14DBase@@QAEXABVVector3@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void LivingWorldVisual::setPositionInternal(const Coord3D &pos)
+{
+	if (m_renderObj) {
+		Matrix3D transform = m_renderObj->Get_Transform();
+		transform.Set_Translation(Vector3(pos.x, pos.y, pos.z));
+		m_renderObj->Set_Transform(transform);
+		if (m_pickbox)
+			m_pickbox->Set_Transform(transform);
+	}
+}
 
 // FUNCTION: BFME2 0x003FB793 size=52 name=?rva003FB793@Rva003F936EHost@@QAEXPAUVec3@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void LivingWorldVisual::getPosition(Vector3 *pos)

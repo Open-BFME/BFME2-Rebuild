@@ -9,6 +9,7 @@ namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
 class DefaultColorModuleInfo {
 public:
+  DefaultColorModuleInfo &operator=(const DefaultColorModuleInfo &);
   void tintAllColors(int color);
   struct Keyframe {
     Keyframe() : time(0) { color.red = 0.0f; color.green = 0.0f; color.blue = 0.0f; }

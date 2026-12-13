@@ -9,6 +9,9 @@
 #include "GameClient/W3DAptComponentView3D.h"
 #include "WW3D2/RenderObjClass.h"
 #include "WW3D2/SceneClass.h"
+#include "WW3D2/CameraClass.h"
+
+#define REF_PTR_RELEASE(x) { if (x) { (x)->Release_Ref(); (x) = NULL; } }
 
 // FUNCTION: BFME2 0x00740169 size=58 name=?SetLight@W3DAptComponentView3D@@UAEXHMMM@Z evidence=N:ledger tier=A
 void W3DAptComponentView3D::SetLight(int index, float red, float green, float blue)
@@ -28,6 +31,12 @@ void Rva007401A3::SetFrame(int frame, int mode)
 }
 
 // FUNCTION: BFME2 0x00740242 size=126 name=??1W3DAptComponentView3D@@UAE@XZ evidence=N:ledger tier=A
+W3DAptComponentView3D::~W3DAptComponentView3D()
+{
+	REF_PTR_RELEASE(m_camera);
+	REF_PTR_RELEASE(m_scene);
+	REF_PTR_RELEASE(m_model);
+}
 
 // FUNCTION: BFME2 0x007402C0 size=661 name=?rva007402C0@W3DAptComponentView3D@@UAEXXZ evidence=?:placeholder tier=A
 

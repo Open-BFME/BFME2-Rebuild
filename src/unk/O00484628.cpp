@@ -7,6 +7,10 @@
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/Module/SlaveWatcherBehavior.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
+
+void xferUpgradeMask(Xfer *xfer, UpgradeMaskType *mask);
+
 // FUNCTION: BFME2 0x004845CB size=93 name=??0SlaveWatcherBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 SlaveWatcherBehavior::SlaveWatcherBehavior(Thing *thing, const ModuleData *moduleData)
 	: UpdateModule(thing, moduleData)
@@ -29,4 +33,14 @@ NameKeyType SlaveWatcherBehavior::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00484673 size=84 name=?xfer@SlaveWatcherBehavior@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
-
+void SlaveWatcherBehavior::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	UpdateModule::xfer(xfer);
+	Bool fullMask = !xfer->IsLightCRC();
+	XferObjectID(xfer, &m_slaveID);
+	if (fullMask)
+		xferUpgradeMask(xfer, &m_sharedUpgrades);
+	else
+		m_sharedUpgrades.xferBytes(xfer);
+}

@@ -5,7 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/StrategicHUD.h"
+#include "GameLogic/LivingWorldBattle.h"
+#include <stdio.h>
+
 // FUNCTION: BFME2 0x005EB77D size=80 name=?ExternFunc@Impl@StrategicConflictResults@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicConflictResults::Impl::ExternFunc(int selector, char *result, bool setting)
+{
+	if (m_battle) {
+		switch (selector) {
+		case 1:
+			if (!setting)
+				_snprintf(result, 255, "%d", m_battle->rva003F459A());
+			break;
+		case 0:
+			if (!setting)
+				_snprintf(result, 255, "%d", m_battle->getPlayerCount(m_battle->getSide()));
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005EB7CD size=17 name=?packPair@Rva005EB7CD@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:K
 

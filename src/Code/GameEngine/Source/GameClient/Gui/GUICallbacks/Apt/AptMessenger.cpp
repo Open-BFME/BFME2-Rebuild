@@ -83,7 +83,7 @@ void AptMessenger::OpenScreen()
 			if (TheWritableGlobalData->m_unk0xA44 == 0)
 				return;
 		}
-		TheWindowManager->winCreateLayout(AsciiString("Messenger.apt"))->runInit(0);
+		TheWindowManager->winCreateLayout(AsciiString("Messenger.apt"))->reservedSlot0(0);
 	}
 }
 
@@ -132,6 +132,15 @@ void AptMessenger::OnMessengerBttn(const char *)
 // FUNCTION: BFME2 0x00511826 size=140 name=?rva00511826@AptMessenger@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005118B2 size=65 name=?rva005118B2@AptMessenger@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AptMessenger::destroyChatWindows()
+{
+	for (int i = 0; i < 2; ++i)
+	{
+		::delete m_lists[i];
+		m_lists[i] = 0;
+	}
+	m_textEntry = 0;
+}
 
 // FUNCTION: BFME2 0x005118F3 size=157 name=?Rva005118F3Show@@YAXH_N@Z evidence=?:placeholder tier=A
 void Rva005118F3Show(int tab, bool clear)

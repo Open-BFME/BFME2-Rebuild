@@ -11,6 +11,7 @@ struct FieldParse;
 struct FireEffect
 {
 	static const FieldParse m_fieldParseTable[];
+	FireEffect *initDefaults();
 
 	Real m_a;
 	Real m_b;

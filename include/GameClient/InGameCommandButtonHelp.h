@@ -24,6 +24,7 @@ public:
 	public:
 		void ComputeIconSizes(FloatPair *iconSize, FloatPair *barSize, FloatPair *maxSize);
 		int SetWidthAndComputeHeight(int width);
+		void SetupDisplayStrings();
 
 		Rva0056D3FD *m_owner;
 		UnicodeString m_firstText;

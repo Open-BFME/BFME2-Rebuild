@@ -22,6 +22,7 @@ public:
     const Image *GetPortraitImage(Int size);
     UnicodeString GetButtonHelp(Int size);
     Int rva004E1755();
+    Bool hasPlayerArmy() const;     // PlayerArmy is set
     virtual const char *GetSnapshotName() const;
     virtual void xfer(Xfer *xfer);
 

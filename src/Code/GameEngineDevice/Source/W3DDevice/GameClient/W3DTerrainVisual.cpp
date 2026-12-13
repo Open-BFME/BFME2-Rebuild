@@ -39,6 +39,10 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091D0D size=37 name=?update@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091D32 size=11 name=?rva00091D32@Rva00091D32Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091D32()
+{
+	m_terrainRenderObject->vslot132();
+}
 
 // FUNCTION: BFME2 0x00091D3D size=36 name=?getTerrainColorAt@W3DTerrainVisual@@UAEXMMPAURGBColor@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTerrainVisual::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
@@ -50,6 +54,11 @@ void W3DTerrainVisual::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
 // FUNCTION: BFME2 0x00091D61 size=81 name=?rva00091D61@Rva00091D61@@QAEXPAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091DB2 size=18 name=?rva00091DB2@Rva00091DB2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091DB2()
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->vslot143();
+}
 
 // FUNCTION: BFME2 0x00091DC4 size=31 name=?rva00091DC4@Rva00091DC4@@QAEXPAVRva0055A88BDwordField@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -69,6 +78,11 @@ void W3DTerrainVisual::removeAllBibs()
 // FUNCTION: BFME2 0x00091E38 size=13 name=?rva00091E38@Rva00091E38NullForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091E45 size=31 name=?removeTreesAndPropsForConstruction@W3DTerrainVisual@@UAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeTreesAndPropsForConstruction(pos, geom, angle);
+}
 
 // FUNCTION: BFME2 0x00091E64 size=31 name=?rva00091E64@W3DTerrainVisual@@UAEXPBVCoord3D@@PBVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 

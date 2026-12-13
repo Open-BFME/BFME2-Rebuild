@@ -97,6 +97,15 @@ bool OCLSpecialPower::rva0049466D(const Coord3D *location)
 // FUNCTION: BFME2 0x004C37C0 size=92 name=??1OCLSpecialPowerModuleData@@UAE@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x004C381C size=61 name=?Rva004C381C_ParseUpgradeOCL@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder
+void OCLSpecialPowerModuleData::parseUpgradeOCL(INI *ini, OCLSpecialPowerModuleData *data, _STL::vector<OCLUpgradeEntry> *store, const OCLUpgradeEntry *userData)
+{
+	OCLUpgradeEntry entry;
+	entry.m_science = SCIENCE_INVALID;
+	entry.m_ocl = 0;
+	INI::parseScience(ini, 0, &entry.m_science, 0);
+	INI::parseObjectCreationList(ini, 0, &entry.m_ocl, 0);
+	store->push_back(entry);
+}
 
 // FUNCTION: BFME2 0x004C3859 size=63 name=?Rva004C3859_ParseUpgradeName@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder
 void OCLSpecialPowerModuleData::parseUpgradeName(INI *ini, void *instance, void *store, const void *userData)

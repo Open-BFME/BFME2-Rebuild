@@ -42,6 +42,9 @@ jobs:
           git remote add upstream https://github.com/Open-BFME/BFME2-Rebuild.git 2>/dev/null || \
             git remote set-url upstream https://github.com/Open-BFME/BFME2-Rebuild.git
           git fetch --quiet upstream main
+          if [ "$(git symbolic-ref --short -q HEAD || true)" != "main" ]; then
+            git branch -f main upstream/main
+          fi
 
       - name: Cache verified VC++ 7.1 toolchain
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -74,12 +77,14 @@ jobs:
         run: |
           set +e
           mkdir -p /tmp/fork-precheck
-          python3 tools/gates/gate.py . upstream/main HEAD --json /tmp/fork-precheck/gate.json > /tmp/fork-precheck/gate.txt 2>&1
+          BASE=$(git merge-base upstream/main HEAD)
+          python3 tools/gates/gate.py . "$BASE" HEAD --json /tmp/fork-precheck/gate.json > /tmp/fork-precheck/gate.txt 2>&1
           GATE_RC=$?
           python3 tools/local_check/precheck.py \
             --base upstream/main \
             --head HEAD \
             --backend host \
+            --skip-gate \
             --json /tmp/fork-precheck/precheck.json > /tmp/fork-precheck/precheck.txt 2>&1
           PRECHECK_RC=$?
           echo "gate_rc=$GATE_RC" >> "$GITHUB_OUTPUT"

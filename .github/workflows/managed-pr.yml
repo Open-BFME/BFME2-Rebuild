@@ -17,6 +17,7 @@ env:
   BFME_ADMISSION_DAILY_TOTAL: '${{ vars.BFME_ADMISSION_DAILY_TOTAL }}'
   BFME_ADMISSION_DAILY_PER_AUTHOR: '${{ vars.BFME_ADMISSION_DAILY_PER_AUTHOR }}'
   BFME_AUTO_HEADERS: '${{ vars.BFME_AUTO_HEADERS }}'
+  BFME_TRUSTED_BATCH_LANE: '${{ vars.BFME_TRUSTED_BATCH_LANE }}'
   BFME_ADMISSION_WIDE_DAILY_TOTAL: '${{ vars.BFME_ADMISSION_WIDE_DAILY_TOTAL }}'
   BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR: '${{ vars.BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR }}'
   BFME_TRIGGERING_ACTOR: '${{ github.triggering_actor }}'
@@ -28,7 +29,7 @@ concurrency:
       github.event_name == 'repository_dispatch' && github.run_id ||
       ((github.event.action == 'edited' && github.event.changes.base.ref.from == '') ||
         ((github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
-          github.event.label.name != 'boat-ok')) && github.run_id || 'active' }}
+          github.event.label.name != 'boat-ok' && github.event.label.name != 'trusted-batch')) && github.run_id || 'active' }}
   cancel-in-progress: true
 
 jobs:
@@ -39,7 +40,7 @@ jobs:
       github.repository == 'Open-BFME/BFME2-Rebuild' &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from != '') &&
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
-        github.event.label.name == 'boat-ok')
+        github.event.label.name == 'boat-ok' || github.event.label.name == 'trusted-batch')
     name: Start exact-head status
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -77,7 +78,7 @@ jobs:
       github.repository == 'Open-BFME/BFME2-Rebuild' &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from != '') &&
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
-        github.event.label.name == 'boat-ok') &&
+        github.event.label.name == 'boat-ok' || github.event.label.name == 'trusted-batch') &&
       !(vars.BFME_AUTO_ADMISSION == 'yes' && vars.BFME_PR_COMPACT == 'yes' &&
         github.event_name == 'pull_request_target' &&
         github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
@@ -95,6 +96,7 @@ jobs:
       route: '${{ steps.plan.outputs.route }}'
       automatic_external: '${{ steps.bind.outputs.automatic_external }}'
       source_decision: '${{ steps.evaluate.outputs.status }}'
+      source_trusted_batch: '${{ steps.authorize.outputs.trusted_batch }}'
     steps:
       - name: Check out protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -210,6 +212,7 @@ jobs:
         env:
           SOURCE_OBJECTS: ${{ steps.fetch-public.outputs.scratch || steps.fetch-private.outputs.scratch }}
           FETCH_REASON: ${{ steps.authorize.outputs.reason || steps.fetch-public.outputs.reason || steps.fetch-private.outputs.reason }}
+          SOURCE_TRUSTED_BATCH: ${{ steps.authorize.outputs.trusted_batch }}
         run: |
           env -i PATH=/usr/bin:/bin HOME="$HOME" \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
@@ -217,7 +220,7 @@ jobs:
             GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" \
             GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
             GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" SOURCE_OBJECTS="$SOURCE_OBJECTS" \
-            FETCH_REASON="$FETCH_REASON" \
+            FETCH_REASON="$FETCH_REASON" SOURCE_TRUSTED_BATCH="$SOURCE_TRUSTED_BATCH" \
             python3 -I -S -B tools/gates/workflow.py evaluate
 
   claim:
@@ -284,7 +287,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -317,10 +320,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -365,6 +368,7 @@ jobs:
           path: '${{ runner.temp }}/bfme-base-cache'
           key: bfme-base-obj-v1-n-${{ github.sha }}
           restore-keys: |
+            bfme-base-obj-v1-n-${{ github.sha }}-
             bfme-base-obj-v1-n-
             bfme-base-obj-v1-
       - name: Compile admitted source and compare exact pairs
@@ -539,6 +543,8 @@ jobs:
     outputs:
       shards: '${{ steps.plan.outputs.shards }}'
       matrix_sha: '${{ steps.plan.outputs.matrix_sha }}'
+      base_cache_keys: '${{ steps.plan.outputs.base_cache_keys }}'
+      primary_parts: '${{ steps.plan.outputs.primary_parts }}'
       groups: '${{ steps.plan.outputs.groups }}'
       started: '${{ steps.clock.outputs.started }}'
       primary_cutoff: '${{ steps.clock.outputs.primary_cutoff }}'
@@ -552,7 +558,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -585,10 +591,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -675,6 +681,10 @@ jobs:
       max-parallel: 32
       matrix:
         index: '${{ fromJSON(needs.wide-plan.outputs.shards) }}'
+    env:
+      # A runner index can serve unrelated TU sets. Prefer an archive for the
+      # same protected base commands before falling back to its other runs.
+      BASE_CACHE_SET: ${{ fromJSON(needs.wide-plan.outputs.base_cache_keys || '[]')[matrix.index] || 'fallback' }}
     runs-on: ${{ ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) && (vars.BFME_PR_RUNS_ON || vars.BFME_PR_RUNNER || 'boat-small/from=bfme2-compiler-v1') || 'ubuntu-24.04' }}
     permissions:
       contents: read
@@ -683,7 +693,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -716,10 +726,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -761,11 +771,15 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: '${{ runner.temp }}/bfme-base-cache'
-          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ github.sha }}
+          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-${{ github.sha }}
           restore-keys: |
+            bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-${{ github.sha }}-
+            bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-
+            bfme-base-obj-v1-s${{ matrix.index }}-${{ github.sha }}-
             bfme-base-obj-v1-s${{ matrix.index }}-
             bfme-base-obj-v1-
       - name: Compile paired primary group 0
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 0)
         shell: bash
         id: group0
         env:
@@ -774,15 +788,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '0'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 0" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -820,6 +830,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Compile paired primary group 1
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 1)
         shell: bash
         id: group1
         env:
@@ -828,15 +839,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '1'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 1" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -874,6 +881,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Compile paired primary group 2
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 2)
         shell: bash
         id: group2
         env:
@@ -882,15 +890,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '2'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 2" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -928,6 +932,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Compile paired primary group 3
+        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 3)
         shell: bash
         id: group3
         env:
@@ -936,15 +941,11 @@ jobs:
           CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
           PART: '3'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
           TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
           set -euo pipefail
           trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 3" "$rc" "$LINENO" >&2' ERR
-          if ! python3 -c 'import json,sys; raise SystemExit({"shard":int(sys.argv[1]),"part":int(sys.argv[2])} not in json.loads(sys.argv[3]))' "$SHARD" "$PART" "$GROUPS"; then
-            exit 0
-          fi
           left=$((CUTOFF - $(date -u +%s) - 5))
           if (( left <= 0 )); then
             echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
@@ -996,13 +997,13 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: '${{ runner.temp }}/bfme-base-cache'
-          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Account for every planned primary checkpoint
         if: always() && !cancelled()
         shell: bash
         env:
           SHARD: '${{ matrix.index }}'
-          GROUPS: '${{ needs.wide-plan.outputs.groups }}'
+          PLANNED_GROUPS: '${{ needs.wide-plan.outputs.groups }}'
           CHECKPOINT_0: '${{ steps.checkpoint0.outputs.artifact-id }}'
           UPLOAD_0: '${{ steps.checkpoint0.outcome }}'
           DEFERRED_0: '${{ steps.group0.outputs.deferred }}'
@@ -1023,7 +1024,7 @@ jobs:
           import re
 
           shard = int(os.environ["SHARD"])
-          planned = sorted(row["part"] for row in json.loads(os.environ["GROUPS"]) if row["shard"] == shard)
+          planned = sorted(row["part"] for row in json.loads(os.environ["PLANNED_GROUPS"]) if row["shard"] == shard)
           if not planned or len(planned) != len(set(planned)) or any(part not in range(4) for part in planned):
               raise SystemExit(f"Primary shard {shard}: invalid or missing protected group schedule")
           missing = []
@@ -1151,7 +1152,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -1184,10 +1185,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -1248,6 +1249,17 @@ jobs:
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-check/recovery_broker.py lease "$RUNNER_TEMP/bfme-admission-status" \
               "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-recovery-lease" "$STARTED" "$CUTOFF"
+      - name: Restore trusted base object cache
+        if: steps.lease.outputs.reserve_needed == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: '${{ runner.temp }}/bfme-base-cache'
+          key: bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}
+          restore-keys: |
+            bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}-
+            bfme-base-obj-v1-r${{ matrix.slot }}-
+            bfme-base-obj-v1-
       - name: Supervise the isolated leased reserve compile
         shell: bash
         id: reserve
@@ -1267,11 +1279,28 @@ jobs:
             GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
             BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
+            BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
             BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-check/recovery_broker.py reserve "$RUNNER_TEMP/bfme-admission-status" \
               "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" \
               "$RUNNER_TEMP/bfme-recovery-lease/lease.json" "$LEASE_SHA" "$SLOT" \
               "$RUNNER_TEMP/bfme-reserve" "$STARTED" "$CUTOFF"
+      - name: Check whether trusted base cache updated
+        id: reserve_cache_check
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/bfme-base-cache/.updated" ]; then
+            rm -f "$RUNNER_TEMP/bfme-base-cache/.updated"
+            echo "save=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save trusted base object cache
+        if: always() && !cancelled() && steps.reserve_cache_check.outputs.save == 'yes'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: '${{ runner.temp }}/bfme-base-cache'
+          key: bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save this runner's leased groups
         if: steps.reserve.outputs.complete == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1303,7 +1332,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -1336,10 +1365,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -1830,6 +1859,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RULE_STATUS: ${{ needs.intake.outputs.source_decision }}
+          SOURCE_TRUSTED_BATCH: ${{ needs.intake.outputs.source_trusted_batch }}
         run: |
           set -euo pipefail
           rc=0
@@ -1877,7 +1907,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -1910,10 +1940,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

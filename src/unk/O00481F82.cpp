@@ -15,6 +15,8 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/TerrainResourceBehaviorModuleData.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/ObjectFilter.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C494F0), read back
@@ -49,6 +51,15 @@ NameKeyType TerrainResourceBehavior::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x00482002 size=45 name=?Rva00482002CountMatching@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int countMatchingObjects(Object *object, ObjectFilterTally *tally)
+{
+	if (!object->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+	{
+		if (tally->m_filter->accepts(object, NULL))
+			++tally->m_count;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0048202F size=91 name=??0TerrainResourceBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 TerrainResourceBehaviorModuleData::TerrainResourceBehaviorModuleData() :

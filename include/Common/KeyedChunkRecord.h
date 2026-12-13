@@ -89,3 +89,12 @@ private:
     Rva0053FCD7Element *m_end;
     Rva0053FCD7Element *m_capacityEnd;
 };
+
+class Rva0053FCCBImulAddField
+{
+public:
+    int get(int index) const;
+
+private:
+    Rva0053FCD7Element *m_begin;
+};

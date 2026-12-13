@@ -38,8 +38,8 @@ public:
 class AptOnlineStatsTable : public Rva005DE96B
 {
 public:
-	virtual void statsSlot1();
-	virtual void statsSlot2();
+	virtual Rva00559AC1 *statsSlot1();
+	virtual int statsSlot2(int side);
 
 	Int m_tab;
 };

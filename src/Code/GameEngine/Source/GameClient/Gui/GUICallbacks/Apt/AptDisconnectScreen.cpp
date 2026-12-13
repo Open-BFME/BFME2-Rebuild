@@ -13,11 +13,17 @@
 Int rva0066b3e0(Int, Int);
 void _bfme_closeAptScreen(const AsciiString &name);
 #include "GameClient/DisconnectMenu.h"
-#include "GameClient/AptWindowLayout.h"
+#include "GameClient/WindowLayout.h"
 #include "GameClient/InGameUI.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameNetwork/DisconnectManager.h"
+#include "GameClient/AptMessageBoxMovieClip.h"
+void Rva004E400DEnable(void);
+void Rva004E855CClose(void);
+void Rva0051B11CEnable(void);
 
 // The disconnect screen layout (retail VA 0x00E048CC).
-AptWindowLayout *TheDisconnectLayout = 0;
+WindowLayout *TheDisconnectLayout = 0;
 // The disconnect menu singleton (retail VA 0x00E048D0).
 DisconnectMenu *TheDisconnectMenu = 0;
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
@@ -99,6 +105,20 @@ int AptDisconnectScreen::rva00512DB1()
 }
 
 // FUNCTION: BFME2 0x00512DE1 size=104 name=?bfmeShowDisconnectScreen@@YAXXZ evidence=N:ledger tier=A
+void bfmeShowDisconnectScreen()
+{
+	if (TheDisconnectLayout == 0)
+	{
+		if (TheAptMessageBox != 0)
+			TheAptMessageBox->dismiss(0);
+		Rva004E400DEnable();
+		Rva004E855CClose();
+		Rva0051B11CEnable();
+		TheInGameUI->setQuitMenuVisible(true);
+		TheDisconnectLayout = TheWindowManager->winCreateLayout(AsciiString("DisconnectScreen.apt"));
+		TheDisconnectLayout->reservedSlot0(0);
+	}
+}
 
 // FUNCTION: BFME2 0x00512E49 size=137 name=??1AptDisconnectScreen@@UAE@XZ evidence=N:ledger tier=A
 AptDisconnectScreen::~AptDisconnectScreen()

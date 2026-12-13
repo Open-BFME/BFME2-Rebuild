@@ -79,8 +79,9 @@ struct _ListboxData
 };
 typedef _ListboxData GadgetListBoxData;
 
-GameWindow * GadgetListBoxGetDownButton(GameWindow *);	// 0x002C02D0
-GameWindow * GadgetListBoxGetSlider(GameWindow *);	// 0x002C02E7
+GameWindow * GadgetListBoxGetUpButton(GameWindow *);	// 0x002C02D0
+GameWindow * GadgetListBoxGetDownButton(GameWindow *);	// 0x002C02E7
+GameWindow * GadgetListBoxGetSlider(GameWindow *);	// 0x002C02FE
 int GadgetListBoxGetEntryBasedOnXY(GameWindow *, int, int, int &, int &);	// 0x00323F6F
 void GadgetListBoxSetColors(GameWindow *, int, int, int, int, int, int, int, int, int, int, int, int);	// 0x003240A6
 void GadgetListBoxDisableEntry(GameWindow *, int, unsigned char);	// 0x0032431F

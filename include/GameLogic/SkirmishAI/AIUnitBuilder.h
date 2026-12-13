@@ -32,8 +32,12 @@ public:
 	Bool hasNoHeroQueued() const;
 	Bool isInFirstPhase();
 	void Rva00598052();
+	void unRegisterUnitFactory(ObjectID factoryID);
+	Int rva00598192(const AsciiString &templateName);
 	void rebuildArmyPercentages();
 	void manageConstructingList();
+	AIBuildable *createBestHeroToBuild();
+	AIBuildable *createBestUnitToMake();
 	void build();
 
 private:

@@ -9,6 +9,7 @@
 #include "Apt/AptValueVector.h"
 #include "Apt/AptActionInterpreter.h"
 extern AptValueVector *g_releaseVectorAtE17710; // VA 0x00E17710
+extern bool g_bAptFlagAtE1771C; // VA 0x00E1771C
 #include "Apt/EAStringC.h"
 #include "Apt/AptCharacterInst.h"
 #include "Apt/AptPseudoDisplayList.h"
@@ -16,6 +17,7 @@ extern AptValueVector *g_releaseVectorAtE17710; // VA 0x00E17710
 #include "Apt/AptSpriteInstBase.h"
 #include "Apt/AptAnimationPoolData.h"
 #include "Apt/AptMath.h"
+#include "Apt/AptInputTables.h"
 #include <string.h>
 
 AptCIH *bfmeUnlinkNestedBE(AptCIH *node); // 0x006F7090 (map name; the node type is the donor's BfmeNestedBE)
@@ -616,6 +618,16 @@ AptDisplayListState::~AptDisplayListState()
 }
 
 // FUNCTION: BFME2 0x006F7C10 size=83 name=?rva006F7C10@Rva006F7C10@@QAEXXZ evidence=?:placeholder tier=A
+void AptPseudoDisplayList::Clear()
+{
+    AptPseudoCIH_t *pItem = pHead->pNext;
+    while (pItem != 0) {
+        AptPseudoCIH_t *pNext = pItem->pNext;
+        delete pItem;
+        pItem = pNext;
+    }
+}
+
 // FUNCTION: BFME2 0x006F7C70 size=215 name=?Rva006F7C70Free@@YGXPAURva006F7C70Item@@@Z evidence=?:placeholder tier=A
 void AptPseudoDisplayList::Remove(AptPseudoCIH_t *pItem)
 {
@@ -661,6 +673,65 @@ AptCIH *AptDisplayListState::unlinkAtDepth(int depth)
 }
 
 // FUNCTION: BFME2 0x006F7E00 size=494 name=?rva006F7E00@Rva006F7E00@@QAEXPAVAptCIH@@H@Z evidence=?:placeholder tier=A
+void AptDisplayList::registerInstance(AptCIH *cih, int queueLoadEvents)
+{
+    cih->getCharacterInst();
+    AptCharacterInst *inst = static_cast<AptCharacterInst *>(cih->mpInstance);
+    if (inst->pCharacter->type == 4) {
+        AptSet *set = &g_pAptAnimationPoolData->mSet08;
+        const int max = set->mnMaxElements;
+        int i = 0;
+        if (max > 0) {
+            AptValue **slot = set->maElements;
+            do {
+                if (*slot == cih)
+                    return;
+                ++i;
+                ++slot;
+            } while (i < max);
+        }
+        set->Add(cih);
+    } else if (inst->pCharacter->type == 5) {
+        AptSpriteInstBase *sprite = cih->getSpriteInstBase();
+        AptClipActionSet *actions = sprite->pClipActions;
+        if (actions == 0)
+            return;
+        bool needsInput = false;
+        for (int i = 0; i < actions->nRecords; ++i) {
+            unsigned int mask = actions->aRecords[i].nEventMask;
+            if (mask & 0xBFDFF) {
+                sprite->setFlagBits(mask);
+                if (actions->aRecords[i].nEventMask & 0xBFCF8)
+                    needsInput = true;
+            }
+        }
+        if (needsInput) {
+            AptSet *set = &g_pAptAnimationPoolData->mInputSet;
+            const int max = set->mnMaxElements;
+            int i = 0;
+            if (max > 0) {
+                AptValue **slot = set->maElements;
+                do {
+                    if (*slot == cih)
+                        goto inputRegistered;
+                    ++i;
+                    ++slot;
+                } while (i < max);
+            }
+            set->Add(cih);
+        }
+inputRegistered:
+        if (queueLoadEvents) {
+            sprite->setFlagBits(0x40200);
+            cih->queueClipEvents(0x200, g_nAptInputActionArgument, 1);
+            cih->queueClipEvents(0x40000, g_nAptInputActionArgument, 1);
+            sprite->clearFlagBits(0x40200);
+        }
+    } else if (inst->pCharacter->type == 2 && g_bAptFlagAtE1771C == 1) {
+        g_pAptAnimationPoolData->mMouseListeners.Add(cih);
+        g_pAptAnimationPoolData->mInputSet.Add(cih);
+    }
+}
 
 // FUNCTION: BFME2 0x006F7FF0 size=103 name=??0AptDisplayList@@QAE@XZ evidence=N:ledger tier=A
 AptDisplayList::AptDisplayList()

@@ -63,6 +63,11 @@ LineGroupClass::~LineGroupClass()
 	}
 }
 
+void LineGroupClass::Set_Texture(const TextureAsset &texture)
+{
+	Texture.Assign(texture);
+}
+
 TextureAsset LineGroupClass::Get_Texture() const
 {
 	return Texture;

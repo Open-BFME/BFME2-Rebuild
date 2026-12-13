@@ -1,10 +1,6 @@
-// cl: /O1 /G7 /arch:SSE /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /G7 /arch:SSE /D_BFME_RETAIL_TREE_INSERT_LAYOUT -Ireference/shims/bfmealloc_alloconly /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
 #include <string.h>
-#undef _CRTIMP
-#define _CRTIMP
 #define DEFINE_COMMAND_OPTION_NAMES
 #define DEFINE_GUI_COMMMAND_NAMES
 #include "Common/INI.h"
@@ -21,6 +17,8 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameClient/Drawable.h"
+#include "Common/ActionManager.h"
+#include "GameLogic/Module/ProductionUpdate.h"
 extern Debug *theDebug;
 extern const char *const TheStanceNames[];
 // Existing map identity; retail returns the singleton crash-report flag.
@@ -222,6 +220,40 @@ const AsciiString *CommandButton::getDescriptionLabelAt(int index) const
 }
 
 // FUNCTION: BFME2 0x0035B2C3 size=292 name=?rva0035B2C3@CommandButton@@QBE_NPBVObject@@0PBVCoord3D@@W4CommandSourceType@@@Z evidence=X:map request (link a1a88198eb) tier=B hypothesis:mm1-held-object-same-path
+bool CommandButton::rva0035B2C3(const Object *source, const Object *target, const Coord3D *position, CommandSourceType cmdSource) const
+{
+	if (m_upgradeTemplate && m_command != 23)
+	{
+		ProductionUpdateInterface *production = const_cast<Object *>(source)->getProductionUpdateInterface(false);
+		if (!production)
+			return false;
+		for (const ProductionEntry *entry = production->firstProduction(); entry; entry = production->nextProduction(entry))
+		{
+			if (entry->m_unk0x04 == 2 && entry->m_unk0x0C)
+				return false;
+		}
+		return source->affectedByUpgrade(m_upgradeTemplate) && !source->hasUpgrade(m_upgradeTemplate);
+	}
+	if ((m_options & 7) && !target)
+		return false;
+	if ((m_options & 0x20) && !position)
+		return false;
+	if (m_options & 7)
+	{
+		if (m_specialPower)
+			return TheActionManager->canDoSpecialPowerAtObject(source, target, cmdSource, m_specialPower, m_options, false);
+		return TheActionManager->rva0041BAD2(source, target, cmdSource, (WeaponSlotType)m_weaponSlot);
+	}
+	if (m_options & 0x20)
+	{
+		const SpecialPowerTemplate *power = m_specialPower;
+		return TheActionManager->canDoSpecialPowerAtLocation(source, position, cmdSource, power, NULL, m_options, false);
+	}
+	if (m_command == 23)
+		return isReady(source);
+	const SpecialPowerTemplate *power = m_specialPower;
+	return TheActionManager->canDoSpecialPower(source, power, cmdSource, m_options, false);
+}
 
 // FUNCTION: BFME2 0x0035B3E7 size=61 name=?rva0035B3E7@Rva0035B456Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 
@@ -253,6 +285,17 @@ int CommandButton::getStance(int index)
 }
 
 // FUNCTION: BFME2 0x0035B6C8 size=50 name=?rva0035B6C8ToggleStatus@@YGXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void __stdcall toggleObjectStatus(Object *obj)
+{
+	if (obj)
+	{
+		if (obj->testStatus((ObjectStatusTypes)100))
+			obj->setStatus((ObjectStatusTypes)100, false);
+		else
+			obj->setStatus((ObjectStatusTypes)100, true);
+		TheControlBar->markUIDirty();
+	}
+}
 
 // FUNCTION: BFME2 0x0035B6FA size=86 name=?rva0035B6FA@CommandButton@@QAEXW4ObjectID@@_N@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 void CommandButton::rva0035B6FA(ObjectID id, bool state)
@@ -308,6 +351,14 @@ void CommandButton::cacheButtonImage()
 }
 
 // FUNCTION: BFME2 0x0035B7D9 size=76 name=?rva0035B7D9@CommandButton@@QAEXPAV1@_N@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-held-object-same-path
+void CommandButton::copyImagesFrom(const CommandButton *button, bool markUIDirtyFlag)
+{
+	m_images.clear();
+	for (_STL::vector<const Image *>::const_iterator it = button->m_images.begin(); it < button->m_images.end(); ++it)
+		m_images.push_back(*it);
+	if (markUIDirtyFlag)
+		TheControlBar->markUIDirty();
+}
 // FUNCTION: BFME2 0x0035B864 size=70 name=?parseStances@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 void parseStances(INI *ini, void *instance, void *store, const void *userData)
 {

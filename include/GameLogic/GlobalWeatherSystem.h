@@ -45,6 +45,7 @@ public:
 	void setWeather(Int weather, Int fireSetting, UnsignedInt duration);
 	void clearWeatherEffects();
 	void applyWeatherEffects(Object *obj, Bool remove);
+	Int getCurrentWeather() const { return m_currentWeather; }
 
 protected:
 	virtual void loadPostProcess();

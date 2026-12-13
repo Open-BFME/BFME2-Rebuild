@@ -43,6 +43,9 @@ public:
 	bool Set_Target_Size(float width, float height);							// 0x00154370 ("name: inferred")
 	void Set_Font(FontCharsClass *font);
 	void Set_Clipping_Rect(const RectClass &rect);
+	void Build_Sentence(const unsigned short *text, int *hotKey, int *lineEnd);		// 0x00159FC0
+	void Set_Hot_Key_Parse(bool parseHotKey);									// 0x00105D7C
+	void Set_Use_Hard_Word_Wrap(bool useHardWrap);								// 0x00105D89
 	Vector2 Get_Text_Extents(const unsigned short *text);
 	Vector2 Get_Formatted_Text_Extents(const unsigned short *text);
 	void Draw_Sentence(unsigned long color);									// 0x00104D97: all four colours the same

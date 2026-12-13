@@ -6,6 +6,8 @@
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/AIEnemyManager.h"
 #include "Common/Xfer.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
 
 // FUNCTION: BFME2 0x005A91BE size=87 name=?DoXfer@AIEnemyManager@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
 void AIEnemyManager::DoXfer(Xfer *xfer)
@@ -23,6 +25,20 @@ void AIEnemyManager::DoXfer(Xfer *xfer)
 // FUNCTION: BFME2 0x005A92DE size=350 name=?rva005A92DE@Rva005A9562@@QAEMPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005A9693 size=102 name=?rva005A9693@Rva005A9693Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AIEnemyManager::buildEnemyList()
+{
+	for (Int i = 0; i < ThePlayerList->getPlayerCount(); ++i)
+	{
+		Player *player = ThePlayerList->getNthPlayer(i);
+		if (player && player != m_player && player->rva002AA245() && m_player->getRelationship(player) == ENEMIES)
+		{
+			AIEnemyEntry entry;
+			entry.m_playerIndex = i;
+			entry.m_score = 0.0f;
+			m_enemies.push_back(entry);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005A9824 size=231 name=?update@AIEnemyManager@@QAEXXZ evidence=N:ledger tier=A
 

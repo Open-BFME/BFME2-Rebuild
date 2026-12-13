@@ -13,12 +13,17 @@
 
 class FrameGrabClass;
 class StaticSortListClass;
+class Vector3;
 class RenderObjClass;
 class RenderInfoClass;
+class SceneClass;
+class CameraClass;
 
 class WW3D
 {
 public:
+	enum ScreenShotFormatEnum { TGA, BMP };
+
 	enum PrelitModeEnum {
 		PRELIT_MODE_VERTEX,
 		PRELIT_MODE_LIGHTMAP_MULTI_PASS,
@@ -30,12 +35,16 @@ public:
 		NPATCHES_GAP_FILLING_FORCE
 	};
 
+	static bool Render(SceneClass *scene, CameraClass *camera);		// 0x00118660
 	static bool Render(RenderObjClass &obj, RenderInfoClass &rinfo);
 	static bool Set_Render_Device(int dev = -1, int resx = -1, int resy = -1, int bits = -1, int windowed = -1, bool resize_window = false, bool reset_device = false, bool restore_assets = true);	// 0x00116F10
 	static bool Set_Next_Render_Device(void);					// 0x00116F50
+	static int Get_Render_Device(void);							// 0x00116F80
+	static bool Is_Initted(void) { return IsInitted; }
 	static bool Set_Any_Render_Device(void);					// 0x00116F00
 	static void Get_Render_Target_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00116FF0
 	static bool Set_Device_Resolution(int w = -1, int h = -1, int bits = -1, int windowed = -1, bool resize_window = false);	// 0x00116FC0
+	static void Get_Device_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00117000: a jump to DX8Wrapper's function of the same name
 
 	static void Sync(unsigned int sync_time);					// 0x00117490
 	static void Normalize_Coordinates(int x, int y, float &fx, float &fy);	// 0x001184D0: pixel coordinates to 0..1 screen coordinates
@@ -49,7 +58,9 @@ public:
 	// DX8MeshRendererClass::Request_Log_Statistics 0x00143D00 reads it.
 	static int Get_Frame_Count(void) { return FrameCount; }
 	static bool Is_Rendering(void) { return IsRendering; }
+	static bool Begin_Render(bool clear, bool clearz, const Vector3 &color, float dest_alpha = 0.0f);
 	static bool End_Render(bool flip_frame = true);				// 0x00117410
+	static void Make_Screen_Shot(const char *filename_base, float gamma, ScreenShotFormatEnum format);
 
 	static void Start_Movie_Capture(const char *filename_base = "Movie", float frame_rate = 15, int buffer_count = 16, bool compress = false);	// 0x00118530 (the last two parameters: structural names)
 	static void Stop_Movie_Capture(void);						// 0x00117A10
@@ -59,6 +70,9 @@ public:
 	static bool Is_Recording_Next_Frame();						// 0x00117A90
 	static bool Is_Movie_Ready();								// 0x00117AC0
 	static void Capture_Next_Movie_Frame();						// 0x00117A60
+
+	static bool Init(void *hwnd, char *defaultpal, bool lite);	// 0x00118040
+	static bool Shutdown(void);								// 0x001180E0
 
 	static void *Get_Window(void);								// 0x00116F60
 	static void _Invalidate_Mesh_Cache(void);					// 0x001170A0
@@ -123,6 +137,7 @@ private:
 	static bool IsTexturingEnabled;							// 0x009B5F98
 	static int TextureFilter;								// 0x009B5F9C
 	static int TextureReductionFactor;						// 0x009EC40C (the data ledger's g_Va00DEC40C)
+	static bool Lite;										// 0x009EC411
 };
 
 // Overbright shading switch (defined in ww3d.cpp, set from the command line).

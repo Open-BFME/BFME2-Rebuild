@@ -13,6 +13,7 @@ public:
     GameClientRandomVariable alpha; // +0x0
     unsigned int time;              // +0xC
   };
+  DefaultAlphaModuleInfo &operator=(const DefaultAlphaModuleInfo &);
   virtual ~DefaultAlphaModuleInfo(); // slot=0x0 target=0x003A61B3 mangled=??_EDefaultAlphaModuleInfo@FXParticleSystem@@UAEPAXI@Z
   virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x003A611B mangled=?GetSnapshotName@DefaultAlphaModuleInfo@FXParticleSystem@@UAEPBDXZ

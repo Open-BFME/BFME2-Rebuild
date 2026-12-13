@@ -12,6 +12,8 @@ public:
 
 	void OnUpgradeIconRollOver(const char *path);
 	void OnUpgradeIconRollOut(const char *path);
+	void SetRank(int rank);
+	void SetUpgradeOverlayShown(bool shown);
 	void SetUpgradeIconImage(int index, const Image *image);
 
 private:

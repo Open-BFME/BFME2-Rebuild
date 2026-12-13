@@ -27,19 +27,61 @@
 #include "Common/GlobalData.h"
 #include "Common/Player.h"
 #include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LinearCampaignManager.h"
+#include "GameClient/Drawable.h"
+#include "Common/GameAudio.h"
+#include "Common/PlayerList.h"
+#include "Common/Money.h"
+#include "Common/ScoreKeeper.h"
+#include "GameClient/MapCache.h"
+#include "GameClient/GameText.h"
+#include "Common/GameState.h"
+#include "Common/FileSystem.h"
+#include "Common/INI.h"
+#include "GameLogic/W3DTerrainLogic.h"
+#include "GameLogic/Waypoint.h"
+#include "GameLogic/InvisibilityManager.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
 extern LivingWorldLogic *TheLivingWorldLogic;
 
 // The game logic singleton (retail VA 0x00DFE78C).
+Waypoint *Rva00506CC3FindWaypoint(const AsciiString &name);
 GameLogic *TheGameLogic = NULL;
 
 // FUNCTION: BFME2 0x0023D494 size=371 name=?rva0023D494@Rva0023C641@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0023D607 size=13 name=?Rva0023D607Get@@YAEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+UnsignedByte Rva0023D607Get()
+{
+	return TheLinearCampaignManager->m_currentCampaign != NULL;
+}
 
 // FUNCTION: BFME2 0x0023D661 size=45 name=?rva0023D661@Rva0023D661@@QAEXH@Z evidence=?:placeholder tier=A
+void GameLogic::onPolygonTriggerDeleted(PolygonTrigger *trigger)
+{
+	for (Object *obj = m_objList; obj; obj = obj->getNextObject())
+		obj->rva0028B31A(trigger);
+	TheAudio->onPolygonTriggerDeleted(trigger);
+}
 
 // FUNCTION: BFME2 0x0023D68E size=71 name=?rva0023D68E@GameLogic@@QAEX_N@Z evidence=?:placeholder tier=A
+void GameLogic::rva0023D68E(Bool on)
+{
+	for (Object *obj = m_objList; obj; obj = obj->getNextObject())
+	{
+		if (!on && obj->getTemplate()->isKindOf(KINDOF_BASE_SITE))
+			continue;
+		Drawable *draw = obj->getDrawable();
+		if (draw)
+		{
+			draw->rva00270FAC(on);
+			obj->rva0028D680();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0023D6D5 size=27 name=?rva0023D6D5@Rva0023D6D5@@QAEX_N@Z evidence=?:placeholder tier=A
 
@@ -238,6 +280,35 @@ AsciiString PlayerTemplate::getName() const
 // FUNCTION: BFME2 0x0023FD63 size=14 name=?reset@Rva0023FD63Holder@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0023FD71 size=360 name=?ValidateLivingWorldBuildPlotWaypoints@@YAXPAVWaypoint@@H@Z evidence=N:ledger tier=A
+void ValidateLivingWorldBuildPlotWaypoints(Waypoint *startWaypoint, Int numBuildPlots)
+{
+	if (numBuildPlots > 4)
+		numBuildPlots = 4;
+
+	AsciiString waypointName;
+	for (Int i = 0; i < numBuildPlots; ++i)
+	{
+		waypointName.format("Player_1_BuildPlot_%d", i + 1);
+		Waypoint *waypoint = Rva00506CC3FindWaypoint(waypointName);
+		if (waypoint == NULL)
+		{
+			// a missing build plot goes next to the start, one per side
+			Coord3D pos;
+			pos.x = startWaypoint->m_location.x;
+			pos.y = startWaypoint->m_location.y;
+			pos.z = startWaypoint->m_location.z;
+			switch (i % 4)
+			{
+				case 0: pos.y += 280.0f; break;
+				case 1: pos.x += 280.0f; break;
+				case 2: pos.y -= 280.0f; break;
+				case 3: pos.x -= 280.0f; break;
+			}
+			new Waypoint(0x7FFFFFFE, waypointName, &pos, AsciiString::TheEmptyString, AsciiString::TheEmptyString,
+				AsciiString::TheEmptyString, false, 0, AsciiString::TheEmptyString);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0023FED9 size=295 name=?SetUpCampaignPlayers@GameLogic@@QAEXXZ evidence=N:ledger tier=A
 

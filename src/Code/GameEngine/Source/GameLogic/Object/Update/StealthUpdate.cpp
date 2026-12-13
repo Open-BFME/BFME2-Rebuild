@@ -289,6 +289,10 @@ StealthLookType StealthUpdate::calcStealthedStatusForPlayer(const Object *obj, c
 }
 
 // FUNCTION: BFME2 0x00374389 size=25 name=?rva00374389@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
+Rva002390CB Drawable::rva00374389()
+{
+	return rva0027675F(0x2A);
+}
 
 // FUNCTION: BFME2 0x003743A2 size=25 name=?rva003743A2@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
 

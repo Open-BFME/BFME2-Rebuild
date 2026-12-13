@@ -25,6 +25,12 @@ static const FieldParse s_aimWeaponBehaviorModuleDataFieldParse[] =
 
 
 #include "Common/Xfer.h"
+#include <math.h>
+#include "GameLogic/Object.h"
+#include "GameLogic/Weapon.h"
+#include "GameLogic/WeaponTemplate.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameClient/Drawable.h"
 // FUNCTION: BFME2 0x0045B134 size=25 name=??1AimWeaponBehavior@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 AimWeaponBehavior::~AimWeaponBehavior()
 {
@@ -77,3 +83,69 @@ AimWeaponBehavior::AimWeaponBehavior(Thing *thing, const ModuleData *moduleData)
 }
 
 // FUNCTION: BFME2 0x0045B297 size=516 name=?update@AimWeaponBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+UpdateSleepTime AimWeaponBehavior::update()
+{
+	Object *obj = getObject();
+	AIUpdateInterface *ai = obj->getAI();
+	Drawable *drawable = obj->getDrawable();
+	const Weapon *weapon = obj->getCurrentWeapon(0);
+	if (!ai || !drawable || !weapon)
+		return UPDATE_SLEEP_FOREVER;
+
+	Bool wake = false;
+	Bool aiming = ai->rva00262D8F();
+	aiming |= const_cast<Weapon *>(weapon)->rva002C9586();
+
+	if (weapon->getTemplate()->m_isAimingWeapon && aiming)
+	{
+		const Coord3D *pos = obj->getPosition();
+		Coord3D delta = obj->m_currentTargetPosition;
+		delta.sub(obj->getPosition());
+		Real flat = sqrt(delta.x * delta.x + delta.y * delta.y);
+		Real minimum = 10.0f;
+		const Real &distance = minimum > flat ? minimum : flat;
+		Real nearDistance = distance;
+		const ModuleData *baseData = getModuleData();
+		const AimWeaponBehaviorModuleData *data = static_cast<const AimWeaponBehaviorModuleData *>(baseData);
+		Real slope = delta.z / nearDistance;
+		if (slope > data->m_aimHighThreshold)
+		{
+			m_unk0x20 = true;
+			obj->setModelConditionState(178);
+		}
+		else if (data->m_aimLowThreshold > slope)
+		{
+			m_unk0x20 = true;
+			obj->setModelConditionState(180);
+		}
+		else
+		{
+			m_unk0x20 = true;
+			obj->setModelConditionState(179);
+		}
+
+		if (data->m_aimNearDistance > nearDistance)
+		{
+			m_unk0x20 = true;
+			obj->rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, 182), ModelConditionFlags(ModelConditionFlags::kInit, 181));
+		}
+		else if (nearDistance > data->m_aimFarDistance)
+		{
+			m_unk0x20 = true;
+			obj->rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, 181), ModelConditionFlags(ModelConditionFlags::kInit, 182));
+		}
+		wake = true;
+	}
+
+	if (m_unk0x20 && !aiming)
+	{
+		m_unk0x20 = false;
+		obj->clearModelConditionFlags(ModelConditionFlags(ModelConditionFlags::kInit, 181, 182, 180, 179, 178));
+		wake = true;
+	}
+
+	if (wake)
+		drawable->rva00274176(false);
+	return UPDATE_SLEEP_NONE;
+}
+

@@ -77,7 +77,24 @@ void View::setAngleAndPitchToDefault()
 	m_pitchAngle = m_defaultPitchAngle;
 }
 
+// getLocation fills the record in place; the body is expanded inline there, so it is spelled out here.
+static inline void fillLocation(ViewLocation *l, Real x, Real y, Real z, Real angle, Real pitch, Real zoom, Real u)
+{
+	l->m_pos.x = x;
+	l->m_pos.y = y;
+	l->m_pos.z = z;
+	l->m_angle = angle;
+	l->m_pitch = pitch;
+	l->m_zoom = zoom;
+	l->m_unk0x1C = u;
+	l->m_valid = true;
+}
+
 // FUNCTION: BFME2 0x0025EB43 size=118 name=?rva0025EB43@Rva0025EB43@@QAEXPAVRva0025E9DE@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void View::getLocation(ViewLocation *location)
+{
+	fillLocation(location, m_pos.x, m_pos.y, m_pos.z, getAngle(), getPitch(), getZoom(), slot68());
+}
 
 // FUNCTION: BFME2 0x0025EBB9 size=105 name=?screenToWorld@Rva0025EB43@@QAEXPBVRva0025E9DE@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void View::setLocation(const ViewLocation *location)
@@ -221,9 +238,7 @@ void View::resetState()
 	m_guardBandBias.y = 0.0f;
 	m_unk0x84 = false;
 	m_unk0x88 = INVALID_ID;
-	m_unk0x8C.x = 0;
-	m_unk0x8C.y = 0;
-	m_unk0x8C.z = 0;
+	m_unk0x8C.zero();
 	m_unk0x98 = 0.0f;
 	m_unk0x9C = 1.0f;
 	m_cameraOffsetScale = 1.0f;

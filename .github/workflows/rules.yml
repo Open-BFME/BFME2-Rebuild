@@ -3,7 +3,7 @@ name: BFME II source rules
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review, edited]
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled, edited]
   repository_dispatch:
     # bfme-source-refresh: admission or the merge queue backfill (ci/queue/enqueue.py) asks for the source rules of
     # a commit on a main that moved since its last event; source rules only, then admission decides again.
@@ -20,6 +20,13 @@ concurrency:
   group: >-
     bfme-source-rules-${{ (github.event_name == 'pull_request_target' && github.event.action == 'edited' &&
       github.event.changes.base.ref.from == null && format('metadata-{0}', github.run_id)) ||
+      (github.event_name == 'pull_request_target' &&
+        (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
+        (vars.BFME_TRUSTED_BATCH_LANE != 'yes' ||
+          github.event.label.name != 'trusted-batch' ||
+          github.event.pull_request.head.repo.id != 1464323350 ||
+          !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) &&
+        format('label-{0}', github.run_id)) ||
       (github.event_name == 'merge_group' && format('queue-{0}', github.sha)) ||
       (github.event_name == 'repository_dispatch' && format('remeasure-{0}-{1}-{2}',
         github.event.client_payload.number, github.event.client_payload.head,
@@ -34,9 +41,19 @@ jobs:
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'repository_dispatch' &&
            (github.event.action == 'bfme-source-refresh' || github.event.action == 'bfme-source-recheck') && github.actor_id == '41898282') ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&
-           github.event.action != 'labeled' &&
+           github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
            github.event.pull_request.head.repo.id != 1464323350 &&
-           !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))) &&
+           !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) ||
+       (vars.BFME_TRUSTED_BATCH_LANE == 'yes' && github.event_name == 'pull_request_target' &&
+           (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
+           github.event.label.name == 'trusted-batch' &&
+           github.event.pull_request.head.repo.id == 1464323350 &&
+           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))) &&
+      (github.event_name != 'pull_request_target' ||
+       (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+       (vars.BFME_TRUSTED_BATCH_LANE == 'yes' && github.event.label.name == 'trusted-batch' &&
+        github.event.pull_request.head.repo.id == 1464323350 &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))) &&
       !(github.event_name == 'pull_request_target' && github.event.action == 'edited' &&
         github.event.changes.base.ref.from == null) &&
       ((github.event_name != 'merge_group' && github.ref == 'refs/heads/main') ||
@@ -50,6 +67,7 @@ jobs:
     outputs:
       decision: ${{ steps.evaluate.outputs.status }}
       tools_sha: ${{ steps.tools.outputs.sha }}
+      trusted_batch: ${{ steps.authorize.outputs.trusted_batch }}
     steps:
       - name: Verify the protected tools revision
         id: tools
@@ -96,6 +114,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_TOOLS_SHA: ${{ steps.tools.outputs.sha }}
+          BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
         run: python3 -I -S -B source-rule-tools/tools/gates/workflow.py authorize
 
       - name: Fetch public Git objects without credentials
@@ -131,6 +150,7 @@ jobs:
           SOURCE_OBJECTS: ${{ steps.fetch-public.outputs.scratch || steps.fetch-private.outputs.scratch }}
           FETCH_REASON: ${{ steps.authorize.outputs.reason || steps.fetch-public.outputs.reason || steps.fetch-private.outputs.reason }}
           SOURCE_TOOLS_SHA: ${{ steps.tools.outputs.sha }}
+          SOURCE_TRUSTED_BATCH: ${{ steps.authorize.outputs.trusted_batch }}
         run: |
           env -i PATH=/usr/bin:/bin HOME="$HOME" \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
@@ -139,6 +159,7 @@ jobs:
             GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
             GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" SOURCE_OBJECTS="$SOURCE_OBJECTS" \
             FETCH_REASON="$FETCH_REASON" SOURCE_TOOLS_SHA="$SOURCE_TOOLS_SHA" \
+            SOURCE_TRUSTED_BATCH="$SOURCE_TRUSTED_BATCH" \
             python3 -I -S -B source-rule-tools/tools/gates/workflow.py evaluate
 
       - name: Report unavailable protected tools
@@ -220,6 +241,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RULE_STATUS: ${{ needs.source-rules.outputs.decision }}
           SOURCE_TOOLS_SHA: ${{ steps.tools.outputs.sha }}
+          SOURCE_TRUSTED_BATCH: ${{ needs.source-rules.outputs.trusted_batch }}
+          BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
         run: python3 -I -S -B source-rule-tools/tools/gates/workflow.py publish
 
       - name: Retain the exact checked source-rules decision

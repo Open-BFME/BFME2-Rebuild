@@ -40,6 +40,8 @@ public:
 
 	enum PeerRequestType
 	{
+		PEERREQUEST_MESSAGEPLAYER = 2,
+		PEERREQUEST_MESSAGEPUBLIC = 3,
 		PEERREQUEST_JOINGROUPROOM = 4,
 		PEERREQUEST_LEAVEGROUPROOM = 5,
 		PEERREQUEST_UNKNOWN6 = 6,
@@ -73,6 +75,15 @@ public:
 		{
 			Bool isStagingRoom;
 		} UTM;
+		struct
+		{
+			Bool isAction;
+		} message;
+		struct
+		{
+			unsigned char reserved[16];
+			Int ladder;
+		} quickMatch;
 		unsigned char m_unionBytes[0xD4];
 	};
 };
@@ -341,10 +352,16 @@ public:
 	Int getPlayerFaction(Int index);									// 0x003888F9
 	Int getPlayerColor(Int index);										// 0x00388914
 	Int getPlayerHandicap(Int index);									// 0x0038892F
+	Bool isHosting();													// 0x00388872 (+0xB0)
+	Bool hasPassword();													// 0x00388879 (+0xB1)
+	Bool getUnk0x15C();													// 0x00388880
+	Int getUnk0x144();													// 0x00388887 (m_unk0x130[5])
+	Int getUnk0x290();													// 0x003888A1
 
 	void nickErrorCallback(void *peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
 	void stopHostingAlready(void *peer);								// 0x0038D526
 	_SBServer *findServerByID(Int id);									// 0x003896BD
+	Int findServer(_SBServer *server);									// 0x0038A774
 	Int addServerToMap(_SBServer *server);								// 0x00389F4A
 	Int removeServerFromMap(_SBServer *server);							// 0x0038A6DF
 	void getStatsFromRoom(void *peer, RoomType roomType);				// 0x0038E492
@@ -356,9 +373,11 @@ public:
 	void roomJoined(Bool joined);										// 0x00388951 (Zero Hour's name for the setter of the byte at +0x484)
 	void setQMGroupRoom(Int groupID);									// 0x0038895E (+0x488)
 	void sawEndOfEnumPlayers();											// 0x0038896B (sets the byte at +0x48C)
+	void sawMatchbot(_STL::string nick) { m_sawMatchbot = true; m_matchbotName = nick; }
 	QMStatus getQMStatus();												// 0x00388973 (+0x294)
 	_STL::string getQMBotName() { return m_matchbotName; }
 	void markAsDisconnected() { m_isConnecting = m_isConnected = false; }
+	Int getQMLadder();
 	Int getQMGroupRoom();												// 0x0038897A (+0x488)
 	Int getUnk0x270();													// 0x0038894A (m_unk0x23C[13])
 	void setUnk0x8C(Bool value);										// 0x00388988
@@ -412,7 +431,7 @@ public:
 	_STL::wstring m_localStagingServerName;								// +0x284
 	Int m_unk0x290;														// +0x290
 	QMStatus m_qmStatus;												// +0x294
-	unsigned char m_qmInfo[0x1EC];										// +0x298 (a PeerRequest; the constructor calls 0x001EF661 on it)
+	PeerRequest m_qmInfo;												// +0x298 (the constructor calls 0x001EF661 on it, the destructor 0x001EF723)
 	Bool m_roomJoined;													// +0x484
 	unsigned char m_pad0x485[3];										// +0x485
 	Int m_qmGroupRoom;													// +0x488

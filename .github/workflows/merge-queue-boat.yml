@@ -115,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 90))
+          deadline=$((SECONDS + 240))
           runner_grace=$((SECONDS + 15))
           waited=0
           while true; do
@@ -148,10 +148,10 @@ jobs:
             fi
             waited=1
             if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 90s; still mounted:\n%s\n' "$pending" >&2
+              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
               exit 1
             fi
-            sleep 0.5
+            sleep "1.$((RANDOM % 10))"
           done
       - name: Check out trusted main base
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

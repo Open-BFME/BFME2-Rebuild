@@ -16,6 +16,7 @@ class W3DBoatWakeModelDraw : public DrawModule
 {
 public:
 	W3DBoatWakeModelDraw(Thing *thing, const ModuleData *moduleData);		// 0x000D0B34
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;							// 4: 0x000D0C93
 	virtual void doDrawModule(const Matrix3D *transformMtx);				// 11: 0x000D0D24
 	virtual void setShadowsEnabled(Bool enable) {}							// 12: folded `ret 4`
@@ -34,6 +35,9 @@ protected:
 
 public:
 	Real m_unk0x0C;															// +0x0C xfer Real (version 2)
+	UnsignedByte m_unk0x10;												// +0x10
+	UnsignedInt m_unk0x14;													// +0x14
+	UnsignedInt m_unk0x18;													// +0x18; allocation size is 0x1C
 };
 
 #endif

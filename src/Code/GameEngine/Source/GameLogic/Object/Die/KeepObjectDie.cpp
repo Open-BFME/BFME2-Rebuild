@@ -42,7 +42,7 @@ void KeepObjectDie::onDie(const DamageInfo *damageInfo)
 {
 	Object *object = getObject();
 	Player *player = object ? object->getControllingPlayer() : 0;
-	if (player && ((const Rva002AA22AByteField *)player)->get()) {
+	if (player && player->isPlayerDead()) {
 		TheGameLogic->destroyObject(object);
 		return;
 	}

@@ -8,6 +8,7 @@
 #include "GameLogic/EmotionSystem.h"
 #include "Common/UnicodeString.h"
 #include "GameClient/InGameUI.h"
+#include "GameLogic/Object.h"
 
 // Set once attemptReload has reloaded the emotion INI files; attemptRefresh reports it once.
 static Bool s_emotionsReloaded = FALSE;
@@ -24,6 +25,18 @@ Bool EmotionSystem::attemptRefresh()
 }
 
 // FUNCTION: BFME2 0x0042638E size=60 name=?rva0042638E@Rva0042638E@@QAE_NPBUSearchArg0042638E@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool EmotionSystem::UnregisterScaryObject(Object *object)
+{
+	ObjectID id = object->getID();
+	ObjectID *it = _STL::find(m_scaryObjectIDs.begin(), m_scaryObjectIDs.end(), id);
+	if (it != m_scaryObjectIDs.end())
+	{
+		*it = m_scaryObjectIDs.back();
+		m_scaryObjectIDs.pop_back();
+		return TRUE;
+	}
+	return FALSE;
+}
 
 // FUNCTION: BFME2 0x004263CA size=56 name=?rva004263CA@Rva004263CA@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 Bool EmotionSystem::attemptReload(Bool *needsRestart)

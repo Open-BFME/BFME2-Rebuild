@@ -9,13 +9,17 @@
 #include <string.h>
 #include <ctype.h>
 #include "Common/AsciiString.h"
+#include "Common/CallbackImpl.h"
 #include "Common/AptImageMode.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/Mouse.h"
+#include "GameClient/W3DDisplay.h"
+#include "Common/Coord2D.h"
 #include "GameClient/AptTranslator.h"
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/AudioEventRef.h"
+#include "Common/GlobalData.h"
 extern "C" __declspec(dllimport) int __cdecl _strcmpi(const char *, const char *);
 
 // The byte flag at VA 0x00E0302C (the data ledger's name; the map has not proven it).
@@ -42,6 +46,20 @@ void CloseWindow(const char *)
 }
 
 // FUNCTION: BFME2 0x0041273C size=75 name=?Rva0041273C@@YAXHPAD_N@Z evidence=?:placeholder tier=B hypothesis:K
+void QueryDemoStatus(int query, char *result, bool quiet)
+{
+	if (result == 0 || quiet)
+		return;
+	switch (query)
+	{
+	case 1:
+		strcpy(result, TheWritableGlobalData->m_unk0x9D4 == 1 ? "1" : "0");
+		break;
+	case 2:
+		strcpy(result, TheWritableGlobalData->m_unk0x9D4 == 2 ? "1" : "0");
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x00412787 size=31 name=?InGame@@YAXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
 void InGame(int, char *text, bool quiet)
@@ -219,8 +237,18 @@ bool Rva004128F0GetParam(const char *input, const char *key, AsciiString &value)
 }
 
 // FUNCTION: BFME2 0x004129DF size=93 name=?Rva004129DF@@YAXPBVCoord2D@@0PBD1@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva004129DF(const Coord2D *position, const Coord2D *size, const char *name, const char *group)
+{
+	const Image *image = g_bfmeAptWindowManager->FindRenderImage(name, group);
+	if (image)
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(image), position->x, position->y, position->x + size->x, position->y + size->y, -1, 1);
+}
 
 // FUNCTION: BFME2 0x00412A3C size=21 name=?bfmeGoCN@BfmeThingCN@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:K
+void CallbackImpl::invoke(Int first, Int second, Int third)
+{
+	m_function(first, second, third);
+}
 
 // FUNCTION: BFME2 0x00412A51 size=162 name=?PlaySound@@YAXPBD@Z evidence=N:ledger tier=B hypothesis:K
 void PlaySound(const char *name)
@@ -259,6 +287,12 @@ int Rva00412AF3(const char *parameters)
 
 
 // FUNCTION: BFME2 0x00412B94 size=107 name=?Rva00412B94@@YAXPBVCoord2D@@0PBD1@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva00412B94(const Coord2D *position, const Coord2D *size, const char *name, const char *group)
+{
+	const Image *image = g_bfmeAptWindowManager->FindRenderImage(name, group);
+	if (image)
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(image), position->x, position->y, position->x + size->x, position->y + size->y, -1, Rva00412AF3(group));
+}
 
 // FUNCTION: BFME2 0x00412BFF size=473 name=?Rva00412BFF@@YAXPBVCoord2D@@0PBD1@Z evidence=?:placeholder tier=B hypothesis:K
 

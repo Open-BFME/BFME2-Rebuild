@@ -169,7 +169,81 @@ void CameraClass::Get_View_Plane(Vector2 &set_min, Vector2 &set_max) const
 	set_max = ViewPlane.Max;
 }
 
+// Retail expands Matrix4x4::Init_Perspective and Init_Ortho here; this file does not hold their
+// out-of-line copies, so the same steps are spelled out for the camera's projection matrix.
+static __forceinline void Build_Perspective(float left, float right, float bottom, float top, float znear, float zfar, Matrix4x4 &m)
+{
+	m.Make_Identity();
+	m[0][0] = 2.0 * znear / (right - left);
+	m[0][2] = (right + left) / (right - left);
+	m[1][1] = 2.0 * znear / (top - bottom);
+	m[1][2] = (top + bottom) / (top - bottom);
+	m[2][2] = -(zfar + znear) / (zfar - znear);
+	m[2][3] = -(2.0 * zfar * znear) / (zfar - znear);
+	m[3][2] = -1.0f;
+	m[3][3] = 0.0f;
+}
+
+static __forceinline void Build_Ortho(float left, float right, float bottom, float top, float znear, float zfar, Matrix4x4 &m)
+{
+	m.Make_Identity();
+	m[0][0] = 2.0f / (right - left);
+	m[0][3] = -(right + left) / (right - left);
+	m[1][1] = 2.0f / (top - bottom);
+	m[1][3] = -(top + bottom) / (top - bottom);
+	m[2][2] = -2.0f / (zfar - znear);
+	m[2][3] = -(zfar + znear) / (zfar - znear);
+}
+
 // FUNCTION: BFME2 0x001340B0 size=1434 name=?Update_Frustum@CameraClass@@IBEXXZ evidence=N:ledger tier=B hypothesis:K
+void CameraClass::Update_Frustum(void) const
+{
+	if (FrustumValid)
+		return;
+
+	Vector2 vpmin, vpmax;
+	float znear, zfar;
+	float znear_dist, zfar_dist;
+
+	Matrix3D cam_mat = Get_Transform();
+	Get_View_Plane(vpmin, vpmax);
+	Get_Clip_Planes(znear_dist, zfar_dist);
+
+	// Forward is negative Z in view space.
+	znear = -znear_dist;
+	zfar = -zfar_dist;
+
+	if (Projection == PERSPECTIVE)
+	{
+		Frustum.Init(cam_mat, vpmin, vpmax, znear, zfar, false);
+		ViewSpaceFrustum.Init(Matrix3D(true), vpmin, vpmax, znear, zfar, false);
+	}
+	else
+	{
+		Frustum.Init(cam_mat, vpmin, vpmax, znear, zfar, true);
+		ViewSpaceFrustum.Init(Matrix3D(true), vpmin, vpmax, znear, zfar, true);
+	}
+	FrustumValid = true;
+
+	// The box around the near clip rectangle.
+	cam_mat.mulVector3(Vector3(0, 0, znear), NearClipBBox.Center);
+	NearClipBBox.Extent.X = (vpmax.X - vpmin.X) * (-znear) * 0.5f;
+	NearClipBBox.Extent.Y = (vpmax.Y - vpmin.Y) * (-znear) * 0.5f;
+	NearClipBBox.Extent.Z = 0.01f;
+	NearClipBBox.Basis.Set(cam_mat);
+
+	Transform.Get_Inverse(CameraInvTransform);
+
+	if (Projection == PERSPECTIVE)
+	{
+		Build_Perspective(vpmin.X * znear_dist, vpmax.X * znear_dist,
+			vpmin.Y * znear_dist, vpmax.Y * znear_dist, znear_dist, zfar_dist, ProjectionTransform);
+	}
+	else
+	{
+		Build_Ortho(vpmin.X, vpmax.X, vpmin.Y, vpmax.Y, znear_dist, zfar_dist, ProjectionTransform);
+	}
+}
 
 // FUNCTION: BFME2 0x00134650 size=215 name=?Device_To_View_Space@CameraClass@@QAEXABVVector2@@PAVVector3@@@Z evidence=N:ledger tier=B hypothesis:K
 void CameraClass::Device_To_View_Space(const Vector2 &device_coord, Vector3 *set_view)

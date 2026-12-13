@@ -86,23 +86,41 @@ extern OVERRIDE<WaterTransparencySetting> TheWaterTransparency;
 typedef char WaterTransparencySize[sizeof(WaterTransparencySetting)==0x5C?1:-1];
 typedef char WaterTransparencyTextureOffset[offsetof(WaterTransparencySetting,m_standingWaterTexture)==0x3C?1:-1];
 
-// One named water texture entry: its type name, and the texture file names
-// listed under it. Six of these sit in TheWaterTextures' fixed table.
-class Rva000C2A30Owner
+// One named water texture entry: its type name, a type index, and the
+// texture file names listed under it.
+class Rva003B1853
 {
 public:
-	void dump();
+	void rva003B1853(const char *name, int type);
 
 	AsciiString m_name;
 	int m_reserved;
 	_STL::vector<AsciiString> m_textures;
 };
+
+// Six of these sit in TheWaterTextures' fixed table.
+class Rva000C2A30Owner : public Rva003B1853
+{
+public:
+	void dump();
+};
 typedef char WaterTextureEntrySize[sizeof(Rva000C2A30Owner)==0x14?1:-1];
+
+// A type index paired with the entry name it is registered under.
+struct WaterTextureTypeName
+{
+	int type;
+	const char *name;
+};
 
 // The fixed table of water texture entries, looked up by type name.
 class Rva003B1820
 {
 public:
 	Rva000C2A30Owner *rva003B1820(const StringBase<char> &name);
+	void rva003B1879();
+
+	char m_header[0xC];
+	Rva000C2A30Owner m_entries[6];
 };
 extern Rva003B1820 *TheWaterTextures;

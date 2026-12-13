@@ -7,3 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x0054C742 size=18 name=??1AptStrategicMessageBox@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+AptStrategicMessageBox::~AptStrategicMessageBox()
+{
+	TheAptMessageBox = 0;
+}

@@ -6,13 +6,47 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "Common/AsciiString.h"
+#include "Common/CRCDebug.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "Common/RandomValue.h"
+#include "GameLogic/SkirmishAI/AITargetHeuristicExpansionBase.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
+
+// Startup initialization of this interval remains unrecovered.
+static unsigned int expansionCheckInterval;
 
 // FUNCTION: BFME2 0x005730FF size=24 name=??0AITargetHeuristicExpansionBase@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 // FUNCTION: BFME2 0x00573117 size=11 name=??1AITargetHeuristicExpansionBase@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00573122 size=237 name=?wantsToExpand@AITargetHeuristicExpansionBase@@QAE_NPAVPlayer@@@Z evidence=N:ledger tier=A
+
+bool AITargetHeuristicExpansionBase::wantsToExpand(Player *player)
+{
+    if (theLogicRandomLogFile)
+        theLogicRandomLogFile->addLine("pos 1: p1=%d, p2= %d", ThePlayerList->get(), m_expansionChecks);
+    if (ThePlayerList->get() && m_expansionChecks > expansionCheckInterval)
+    {
+        m_expansionChecks = 0;
+        if (theLogicRandomLogFile)
+            theLogicRandomLogFile->addLine("pos 2: money= %d", player->getMoney()->countMoney());
+        if (player->getMoney()->countMoney() < 3000)
+            return false;
+        SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(player);
+        if (theLogicRandomLogFile)
+            theLogicRandomLogFile->addLine("pos 3: p1 = %d", brain->m_phase);
+        if (brain->m_phase < 1)
+            return false;
+        if (GetGameLogicRandomValueReal(0.0f, 1.0f,
+            "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AITacticalAI\\AITargetChooser\\AITargetHeuristics\\AITargetHeuristicExpansionBase.cpp", 63) <= 0.5f)
+            return true;
+        return false;
+    }
+    ++m_expansionChecks;
+    return false;
+}
 
 // FUNCTION: BFME2 0x0057322B size=83 name=?getWaypointByName@@YAPAVWaypoint@@VAsciiString@@@Z evidence=N:ledger tier=B hypothesis:K
 Waypoint *getWaypointByName(AsciiString name)

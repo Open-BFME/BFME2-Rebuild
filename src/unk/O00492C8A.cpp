@@ -69,6 +69,30 @@ void TeleportSpecialAbilityUpdate::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x00492E43 size=54 name=??0TeleportSpecialAbilityUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+TeleportSpecialAbilityUpdateModuleData::TeleportSpecialAbilityUpdateModuleData()
+	: m_busyForDuration(0), m_maxDistance(-1.0f)
+{
+}
+
 // FUNCTION: BFME2 0x00492E79 size=132 name=?vslot08@TeleportSpecialAbilityUpdate@@UAE_NH@Z evidence=X:proven (snapshot-name|module-name-key|module-factory|vtable-slot) tier=B hypothesis:mm1-gap-unit
+bool TeleportSpecialAbilityUpdate::vslot08(const Coord3D *location)
+{
+	if (location)
+	{
+		const ModuleData *moduleData = getModuleData();
+		const TeleportSpecialAbilityUpdateModuleData *data = static_cast<const TeleportSpecialAbilityUpdateModuleData *>(moduleData);
+		if (data && data->m_maxDistance > 0.0f && m_object)
+		{
+			const Coord3D *position = m_object->getPosition();
+			Real dx = location->x - position->x;
+			Real dy = location->y - position->y;
+			Real dz = location->z - position->z;
+			if (dz * dz + dy * dy + dx * dx > data->m_maxDistance * data->m_maxDistance)
+				return false;
+		}
+	}
+	return SpecialAbilityUpdate::vslot08(location);
+}
+
 // FUNCTION: BFME2 0x00492F19 size=74 name=??1TeleportSpecialAbilityUpdateModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 

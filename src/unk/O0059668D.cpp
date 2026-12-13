@@ -8,6 +8,8 @@
 #include "Draft/FadeInTextRender.h"
 #include "GameClient/Anim2D.h"
 #include "GameClient/Anim2DCollection.h"
+#include "GameClient/Display.h"
+#include "GameClient/FontLibrary.h"
 #include "GameClient/GameClient.h"
 #include <string.h>
 
@@ -42,6 +44,34 @@ FadeInTextRender::~FadeInTextRender()
 }
 
 // FUNCTION: BFME2 0x005967B3 size=341 name=?LoadAssets@FadeInTextRender@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void FadeInTextRender::LoadAssets()
+{
+	Real height = TheDisplay->getWidth();
+	Real unit = height * 0.001f;
+	Real scale = unit * 0.75f;
+	if (scale != m_scale)
+	{
+		m_font = NULL;
+		m_scale = scale;
+	}
+	if (m_font == NULL)
+		m_font = TheFontLibrary->getFont(&m_fontName, (Real)(UnsignedInt)m_fontSize * scale, false);
+	if (m_anim == NULL)
+	{
+		m_anim = new Anim2D(TheAnim2DCollection->findTemplate(AsciiString("TextElvenClouds")), TheAnim2DCollection);
+		m_frameStart[1] = 0;
+		int fadeFrame = BfmeClientFramesPerSecond;
+		m_frameEnd[1] = fadeFrame;
+		m_frameEnd[2] = -1;
+		int fadeInEnd = fadeFrame + 1;
+		m_frameStart[2] = fadeInEnd;
+		m_frameStart[0] = fadeInEnd + BfmeClientFramesPerSecond / 2;
+		m_frameEnd[0] = -1;
+	}
+	m_width = (Int)height;
+	Real frameHeight = m_anim->getCurrentFrameHeight();
+	m_animHeight = (Int)(frameHeight * scale);
+}
 
 // FUNCTION: BFME2 0x00596908 size=481 name=?rva00596908@FadeInTextRender@@UAEXPAVText004721F0@@PBUICoord2D@@I@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -70,11 +70,21 @@ SpecialPowerModuleInterface *SpecialAbilityUpdate::rva0044E633()
 {
 	return getObject()->getSpecialPowerModule(static_cast<const SpecialAbilityUpdateModuleData *>(getModuleData())->m_specialPowerTemplate);
 }
+UnsignedInt SpecialAbilityUpdate::getMaxSpecialObjects() const
+{
+	const ModuleData *moduleData = getModuleData();
+	return static_cast<const SpecialAbilityUpdateModuleData *>(moduleData)->m_maxSpecialObjects;
+}
 // FUNCTION: BFME2 0x0044E642 size=9 name=?get@SpecialAbilityUpdate@@QBEHXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0044E64B size=10 name=?rva0044E64B@SpecialAbilityUpdate@@QBEHXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0044E655 size=52 name=?rva0044E655@SpecialAbilityUpdate@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0044E689 size=30 name=?rva0044E689@SpecialAbilityUpdate@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0044E6A7 size=7 name=?get@SpecialAbilityUpdate@@QBEMXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+float SpecialAbilityUpdate::get() const
+{
+	const ModuleData *moduleData = getModuleData();
+	return static_cast<const SpecialAbilityUpdateModuleData *>(moduleData)->m_startAbilityRange;
+}
 // FUNCTION: BFME2 0x0044E6AE size=10 name=?rva0044E6AE@GiveUpgradeUpdate@@QAEXXZ evidence=S:strong (vtable-slot|wb-file) tier=B hypothesis:mm1-held-object-same-path
 void SpecialAbilityUpdate::rva0044E6AE()
 {

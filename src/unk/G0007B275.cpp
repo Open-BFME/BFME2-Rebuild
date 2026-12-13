@@ -6,10 +6,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0007B275 size=10 name=?rva0007B275@Rva0007B275@@SAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B29D size=15 name=?Fast_Is_Float_Positive@WWMath@@SA_NABM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+bool (*WWMathFastIsFloatPositive)(const float &) = &WWMath::Fast_Is_Float_Positive;
 // FUNCTION: BFME2 0x0007B2AC size=49 name=??K@YA?AVVector2@@ABV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B2DD size=40 name=??H@YA?AVVector2@@ABV0@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B305 size=40 name=??G@YA?AVVector2@@ABV0@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B32D size=21 name=?Perp_Dot_Product@Vector2@@SAMABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Real (*Vector2PerpDotProduct)(const Vector2 &, const Vector2 &) = &Vector2::Perp_Dot_Product;
 // FUNCTION: BFME2 0x0007B342 size=37 name=?rva0007B342@Rva0007B342@@QAEXABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void Rva0007B342::rva0007B342(const Rva0007B342 &a)
 {

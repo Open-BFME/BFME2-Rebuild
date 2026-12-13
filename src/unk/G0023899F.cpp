@@ -2,10 +2,26 @@
 #include "Common/AudioSettings.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
+#include "Common/AsciiString.h"
+#include "Common/INIException.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0023899F name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0023899F size=193 name=?Rva0023899FParse@@YAXPAVINI@@HPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void parseGameDifficulty(INI *ini, int, int *difficulty)
+{
+	AsciiString token = ini->getNextAsciiString();
+	if (token.compare("EASY") == 0)
+		*difficulty = 0;
+	else if (token.compare("NORMAL") == 0)
+		*difficulty = 1;
+	else if (token.compare("HARD") == 0)
+		*difficulty = 2;
+	else if (token.compare("BRUTAL") == 0)
+		*difficulty = 3;
+	else
+		throw INIException(3, "invalid GameDifficulty data: should be one of (EASY, NORMAL, HARD, BRUTAL)");
+}
 // FUNCTION: BFME2 0x00238A61 size=85 name=?rva00238A61@Rva00238A61@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 static const FieldParse s_audioSettingsFieldParse[] =
 {

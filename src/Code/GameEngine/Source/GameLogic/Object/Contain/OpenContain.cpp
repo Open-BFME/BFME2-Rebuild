@@ -147,6 +147,10 @@ void RunOffMapBehavior::triggerFlee()
 // FUNCTION: BFME2 0x00462450 size=7 name=?get@Rva00462450ByteField@@QBEEXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00462457 size=14 name=?rva00462457@Object@@QAEXPAV1@@Z evidence=?:placeholder tier=A
+void Object::defectToObject(Object *other)
+{
+	defect(other, false);
+}
 
 // FUNCTION: BFME2 0x00462477 size=6 name=?rva00462477@Rva00462477@@QBE_NXZ evidence=?:placeholder tier=A
 
@@ -267,6 +271,13 @@ Int OpenContain::getContainMax() const
 }
 
 // FUNCTION: BFME2 0x0046274C size=57 name=?rva0046274C@SlaughterHordeContain@@UAEXPAXH0@Z evidence=?:placeholder tier=A
+void OpenContain::containSlot43(Object *first, Int count, Object *second)
+{
+	const Int &kept = std::max(1, count);
+	m_unk0xE4 = first->getID();
+	m_unk0xEC = kept;
+	m_unk0xE8 = second->getID();
+}
 
 // FUNCTION: BFME2 0x00462785 size=23 name=?rva00462785@Rva00462785@@QAEHXZ evidence=?:placeholder tier=A
 Int OpenContain::shouldKillPassengersOnContainerDeath() const
@@ -439,6 +450,10 @@ void OpenContain::monitorConditionChanges()
 // FUNCTION: BFME2 0x00462CD3 size=14 name=?get@Rva00462CD3Sub@@QBE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00462CE1 size=23 name=?rva00462CE1@SlaughterHordeContain@@UAEPAVBfmeObject872Header@@PAV2@H@Z evidence=?:placeholder tier=A
+ObjectStatusMaskType OpenContain::getObjectStatusOfContained(const Object *rider) const
+{
+	return getOpenContainModuleData()->m_objectStatusOfContained;
+}
 
 // FUNCTION: BFME2 0x00462D95 size=25 name=?rva00462D95@Drawable@@QAE?AVRva002390CB@@XZ evidence=?:placeholder tier=A
 Rva002390CB Drawable::getSoundEnter()
@@ -459,6 +474,20 @@ Rva002390CB Drawable::getSoundFalling()
 }
 
 // FUNCTION: BFME2 0x00462DE0 size=90 name=?rva00462DE0@Rva00462DE0@@QAEHPAVRva2225E0Filter@@@Z evidence=?:placeholder tier=A
+UnsignedInt OpenContain::getCount(const ObjectFilter *filter)
+{
+	if (!filter)
+		return m_containListSize;
+
+	UnsignedInt count = 0;
+	ContainmentListView view = getList();
+	for (ContainmentList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+	{
+		if (filter->accepts(*it, getObject()->getControllingPlayer()))
+			++count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x00462E3A size=250 name=?rva00462E3A@Rva00462E3A@@QAEXPAVObject@@HH@Z evidence=?:placeholder tier=A
 void OpenContain::vslot24(Object *obj, Bool add, Int)
@@ -569,10 +598,37 @@ void OpenContain::onContaining(Object *obj, Bool wasSelected)
 }
 
 // FUNCTION: BFME2 0x00463138 size=89 name=?rva00463138@OpenContainActionIface@@UAEXXZ evidence=?:placeholder tier=A
+void OpenContain::containSlot36()
+{
+	for (ContainedItemsList::const_iterator it = m_containList.begin(); it != m_containList.end();)
+	{
+		Object *rider = *it;
+		++it;
+		if (rider->getTemplate()->isKindOf(KINDOF_STEALTH_GARRISON))
+		{
+			Rva00373EC6 *stealth = rider->rva0028F4BC();
+			if (stealth)
+				stealth->markAsDetected(0, 1, NULL, 1);
+			TheGameLogic->getManager178()->detected(rider, NULL, 0, 1);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00463191 size=56 name=?onContaining@TransportContain@@UAEXPAVObject@@_N@Z evidence=N:ledger tier=A
+void OpenContain::containSlot66(Object *obj, Bool wasSelected)
+{
+	ContainmentListView view = getList();
+	for (ContainedItemsList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+		(*it)->defect(obj, false);
+}
 
 // FUNCTION: BFME2 0x004631C9 size=49 name=?rva004631C9@SlaughterHordeContain@@UAEXXZ evidence=?:placeholder tier=A
+void OpenContain::containSlot67()
+{
+	ContainmentListView view = getList();
+	for (ContainedItemsList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+		(*it)->rva0029A12B();
+}
 
 // FUNCTION: BFME2 0x004631FA size=50 name=?rva004631FA@SlaughterHordeContain@@UAE_NH@Z evidence=?:placeholder tier=A
 Bool OpenContain::containSlot58(Int object)

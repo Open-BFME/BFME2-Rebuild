@@ -6,3 +6,17 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x0054D5D3 size=93 name=?rva0054D5D3@Rva0054D5D3@@QAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:K
 
+#include "GameNetwork/GameMessageParser.h"
+
+void GameMessageParser::addArgType(GameMessageArgumentDataType type, Int argCount)
+{
+	if (m_first == NULL)
+	{
+		m_last = m_first = new GameMessageParserArgumentType(type, argCount);
+	}
+	else
+	{
+		m_last->m_next = new GameMessageParserArgumentType(type, argCount);
+		m_last = m_last->m_next;
+	}
+}

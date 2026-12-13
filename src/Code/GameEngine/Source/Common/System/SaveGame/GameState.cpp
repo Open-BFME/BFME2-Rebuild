@@ -1,13 +1,16 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
+// platformsdk
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/GameState.h"
 #include "Common/Xfer.h"
 #include "Common/FileSystem.h"
 #include <string.h>
+#include <windows.h>
 
 #include "GameClient/MapCache.h"
 #include "Common/GlobalData.h"
+#include "Common/StringConcat.h"
 #include "GameLogic/FPModeScope.h"
 #include "GameNetwork/GameSlot.h"
 #include "GameLogic/GameLogic.h"
@@ -88,6 +91,13 @@ File *FileSystem::openFile(const unsigned short *path, int access)
 // FUNCTION: BFME2 0x002DBA19 size=7 name=?get@Rva002DBA19LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002DBA3F size=43 name=?xfer@Rva002DBA3F@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+void XferLivingWorldRegionID(Xfer *xfer, int *regionID);
+void SaveMapPreview::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	XferLivingWorldRegionID(xfer, &m_regionID);
+	*xfer == m_color;
+}
 
 // FUNCTION: BFME2 0x002DBA6A size=79 name=?rva002DBA6A@BfmeSubobject00229875@@QAEXXZ evidence=?:placeholder tier=A
 void LobbyGameInfo::reset()
@@ -286,12 +296,64 @@ Int GameState::determineCurrentGameSaveFileMode()
 }
 
 // FUNCTION: BFME2 0x002DBF50 size=22 name=?length@AsciiStringPlusText@@QBEHXZ evidence=N:ledger tier=A
+int AsciiStringPlusText::length() const
+{
+	return m_string->getLength() + m_right.m_len;
+}
 
 // FUNCTION: BFME2 0x002DBF66 size=71 name=?Rva002DBF66Copy@@YAPAURva002DBF66Elem@@PAU1@00@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002DBFAD size=212 name=?Rva002DBFAD@@YA?AVUnicodeString@@USYSTEMTIME@@@Z evidence=?:placeholder tier=A
+// A save's date in the system locale's short date format (Win9x formats it in ANSI and translates).
+UnicodeString getUnicodeDateBuffer(SYSTEMTIME timeVal)
+{
+	UnicodeString displayDateBuffer;
+	OSVERSIONINFO osvi;
+	osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
+	if (GetVersionEx(&osvi))
+	{
+		if (osvi.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS)
+		{
+			char dateBuffer[256];
+			GetDateFormat(LOCALE_SYSTEM_DEFAULT, DATE_SHORTDATE, &timeVal, NULL, dateBuffer, sizeof(dateBuffer));
+			displayDateBuffer.translate(dateBuffer);
+			return displayDateBuffer;
+		}
+	}
+	wchar_t dateBuffer[256];
+	GetDateFormatW(LOCALE_SYSTEM_DEFAULT, DATE_SHORTDATE, &timeVal, NULL, dateBuffer, sizeof(dateBuffer));
+	displayDateBuffer.set(dateBuffer);
+	return displayDateBuffer;
+}
 
 // FUNCTION: BFME2 0x002DC081 size=233 name=?Rva002DC081@@YA?AVUnicodeString@@USYSTEMTIME@@H@Z evidence=?:placeholder tier=A
+// A save's time in the system locale's format; the seconds are shown only when withSeconds is 1.
+UnicodeString getUnicodeTimeBuffer(SYSTEMTIME timeVal, Int withSeconds)
+{
+	UnicodeString displayTimeBuffer;
+	OSVERSIONINFO osvi;
+	osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
+	if (GetVersionEx(&osvi))
+	{
+		if (osvi.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS)
+		{
+			DWORD flags = TIME_FORCE24HOURFORMAT | TIME_NOTIMEMARKER;
+			if (withSeconds != 1)
+				flags = TIME_NOSECONDS | TIME_FORCE24HOURFORMAT | TIME_NOTIMEMARKER;
+			char timeBuffer[256];
+			GetTimeFormat(LOCALE_SYSTEM_DEFAULT, flags, &timeVal, NULL, timeBuffer, sizeof(timeBuffer));
+			displayTimeBuffer.translate(timeBuffer);
+			return displayTimeBuffer;
+		}
+	}
+	DWORD flags = 0;
+	if (withSeconds != 1)
+		flags = TIME_NOSECONDS;
+	wchar_t timeBuffer[256];
+	GetTimeFormatW(LOCALE_SYSTEM_DEFAULT, flags, &timeVal, NULL, timeBuffer, sizeof(timeBuffer));
+	displayTimeBuffer.set(timeBuffer);
+	return displayTimeBuffer;
+}
 
 // FUNCTION: BFME2 0x002DC16A size=253 name=?getMapDisplayName@@YA?AVUnicodeString@@ABVAsciiString@@@Z evidence=N:ledger tier=A
 // The name a save shows for its map: the map cache's display name, else the map name as a
@@ -432,6 +494,20 @@ void removePostProcessSnapshotsCallback(void *unused, GameState *state, Unsigned
 }
 
 // FUNCTION: BFME2 0x002DC681 size=201 name=?rva002DC681@Rva002DC267@@QBE_NXZ evidence=?:placeholder tier=A
+Bool GameState::hasEnoughSaveDiskSpace() const
+{
+	UnicodeString directory(L"C:\\");
+	if (!getSaveDirectory().isEmpty())
+		directory = getSaveDirectory();
+	ULARGE_INTEGER freeBytes;
+	freeBytes.QuadPart = 0;
+	Bool enough;
+	if (!GetDiskFreeSpaceExW(directory.str(), &freeBytes, 0, 0) || freeBytes.QuadPart >= 0xF00000)
+		enough = true;
+	else
+		enough = false;
+	return enough;
+}
 
 // FUNCTION: BFME2 0x002DC74A size=119 name=?rva002DC74A@Rva002DC74A@@QBE?AVUnicodeString@@ABV2@@Z evidence=?:placeholder tier=A
 UnicodeString GameState::getFilePathInSaveDirectory(const UnicodeString &leaf) const

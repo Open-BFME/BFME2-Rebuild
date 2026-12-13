@@ -43,8 +43,38 @@ void VideoPlayer::closeAllStreams()
 }
 
 // FUNCTION: BFME2 0x006891E0 size=72 name=?bfmeDropUC@BfmeSubUC@@QAEXPAVBfmeThingUC@@@Z evidence=N:ledger
+void VideoPlayer::remove(VideoStreamInterface *streamToRemove)
+{
+	VideoStreamInterface *last = 0;
+	VideoStreamInterface *stream = firstStream();
+
+	while (stream != 0 && stream != streamToRemove)
+	{
+		last = stream;
+		stream = stream->next();
+	}
+
+	if (stream)
+	{
+		if (last)
+			last->m_next = stream->m_next;
+		else
+			s_firstStream = stream->m_next;
+	}
+}
 
 // FUNCTION: BFME2 0x00689230 size=38 name=?bfmeLinkEQB@@YGPAUBfmeNodeEQB@@PAU1@@Z evidence=N:ledger
+VideoStreamInterface * __stdcall VideoPlayer::addStream(VideoStreamInterface *stream)
+{
+	for (VideoStreamInterface *open = s_firstStream; open != 0; open = open->m_next)
+	{
+		if (open == stream)
+			return stream;
+	}
+	stream->m_next = s_firstStream;
+	s_firstStream = stream;
+	return stream;
+}
 
 // FUNCTION: BFME2 0x006893D0 size=34 name=?Rva0081C5C0Count@@YAHXZ evidence=?:placeholder
 int VideoPlayer::getNumVideos()
@@ -63,10 +93,29 @@ const Video *VideoPlayer::getVideo(int index)
 }
 
 // FUNCTION: BFME2 0x00689450 size=125 name=?bfmeCopyVIA@@YAPAUBfmeElemVIA@@PAU1@00@Z evidence=N:ledger
+Video *copyVideos(Video *first, Video *last, Video *result)
+{
+	for (int count = last - first; count > 0; --count, ++first, ++result)
+	{
+		result->m_filename.set(first->m_filename);
+		result->m_internalName.set(first->m_internalName);
+		result->m_commentForWB.set(first->m_commentForWB);
+		result->m_hasSubtitles = first->m_hasSubtitles;
+		result->m_volume = first->m_volume;
+		result->m_isDefault = first->m_isDefault;
+		result->m_subtitleManager = first->m_subtitleManager;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x006894D0 size=14 name=?open@VideoPlayer@@UAEPAVVideoStreamInterface@@VAsciiString@@I@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00689580 size=114 name=?rva00689580@VideoPlayer@@QAEXAAVAsciiString@@@Z evidence=?:placeholder
+void VideoPlayer::rva00689580(AsciiString &path)
+{
+	if (m_movieName)
+		path.format("Data/%s/Movies/", m_movieName().str());
+}
 
 // FUNCTION: BFME2 0x00689750 size=45 name=?rva00689750CopyWalk@@YAPAUElem28@@PAU1@00@Z evidence=?:placeholder
 

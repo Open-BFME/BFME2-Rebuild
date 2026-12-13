@@ -5,10 +5,14 @@
 extern "C" void __cdecl free(void *);
 #include <deque>
 #include "Common/AsciiString.h"
+#include "Common/Dict.h"
+#include "Common/StaticNameKey.h"
 #include "GameLogic/ScriptAction.h"
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/ScriptTemplate.h"
 extern ScriptEngine *TheScriptEngine;
+extern Dict TheWorldDict;
+extern const StaticNameKey TheKey_isLivingWorldScriptHolder;
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/Script.h"
 #include "GameLogic/ScriptGroup.h"
@@ -113,6 +117,20 @@ const char *KindOfNameFromBit(Int bit);	// 0x00306218 (the map spells it KindOfM
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:init-votes, hypothesis:padding
 // FUNCTION: BFME2 0x003B23DE size=25 name=?addGroupRef@ScriptList@@QAEXPAURva0034F9D0Head@@PAURva0034F9D0Node@@1@Z evidence=N:ledger tier=B hypothesis:Z
+void ScriptList::addGroupRef(ScriptListBase *head, ScriptGroupLink *node, ScriptGroupLink *after)
+{
+	if (after)
+	{
+		node->m_next = after->m_next;
+		after->m_next = node;
+	}
+	else
+	{
+		node->m_next = head->m_firstGroup;
+		head->m_firstGroup = node;
+	}
+}
+
 // FUNCTION: BFME2 0x003B23F7 size=35 name=?addScriptRef@ScriptList@@QAEXPAUBfmeHeadXZ@@PAUBfmeNodeXZ@@1@Z evidence=N:ledger tier=B hypothesis:Z
 
 void ScriptList::addScriptRef(ScriptListBase *head, ScriptLink *node, ScriptLink *after)
@@ -130,6 +148,14 @@ void ScriptList::addScriptRef(ScriptListBase *head, ScriptLink *node, ScriptLink
 }
 
 // FUNCTION: BFME2 0x003B242C size=59 name=?isCorrectMapType@@YAEXZ evidence=N:ledger tier=B hypothesis:Z
+UnsignedByte isCorrectMapType()
+{
+	Bool exists;
+	Bool livingWorld = TheWorldDict.getBool(TheKey_isLivingWorldScriptHolder.key(), &exists);
+	if (!exists)
+		livingWorld = FALSE;
+	return livingWorld == TheScriptEngine->isMultiplayerGame();
+}
 
 // FUNCTION: BFME2 0x003B2467 size=49 name=?xfer@ScriptGroup@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void ScriptGroup::xfer(Xfer *xfer)
@@ -1699,6 +1725,238 @@ Parameter *Parameter::ReadParameter(DataChunkInput &file)
 }
 
 // FUNCTION: BFME2 0x003B5EA5 size=1818 name=?ParseAction@ScriptAction@@KAPAV1@AAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
+ScriptAction *ScriptAction::ParseAction(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	ScriptAction *pScriptAction = ::new ScriptAction;
+
+	pScriptAction->m_actionType = file.readInt();
+
+	const ActionTemplate *at = TheScriptEngine->getActionTemplate(pScriptAction->m_actionType);
+	if (info->m_version >= 2)
+	{
+		NameKeyType key = file.readNameKey();
+		Bool match = false;
+		if (at)
+		{
+			if (at->m_internalNameKey == key)
+				match = true;
+			else if (pScriptAction->m_actionType == BUILD_BASE_BUILDING_PER_TACTICAL_MARKER &&
+				(at->m_internalName.compare("BUILD_BASE_BUILDING_PER_TACTICAL_MARKER") == 0 ||
+				at->m_internalName.compare("BUILD_BASE_BUILDING_PER_TACTIC") == 0))
+				match = true;
+		}
+		if (!match && pScriptAction->m_actionType == BUILD_BASE_BUILDING_PER_TACTICAL_MARKER)
+		{
+			// The action was renamed; older maps carry one of its earlier names.
+			AsciiString name = TheNameKeyGenerator->keyToName(key);
+			if (name.compare("BUILD_BASE_BUILDING_PER_TACTICAL_MARKER") == 0 ||
+				name.compare("BUILD_BASE_BUILDING_WITH_TACTIC") == 0)
+				match = true;
+		}
+		if (!match)
+		{
+			// The name and the number do not agree: find the name.
+			for (Int i = 0; i < NUM_ITEMS; i++)
+			{
+				at = TheScriptEngine->getActionTemplate(i);
+				if (key == at->m_internalNameKey)
+				{
+					match = true;
+					pScriptAction->m_actionType = i;
+					break;
+				}
+			}
+			if (!match)
+			{
+				// Invalid script: make it a no-op.
+				pScriptAction->m_actionType = NO_OP;
+				pScriptAction->m_numParms = 0;
+			}
+		}
+	}
+
+	pScriptAction->m_numParms = file.readInt();
+	for (Int i = 0; i < pScriptAction->m_numParms; i++)
+	{
+		Parameter *parameter = Parameter::ReadParameter(file);
+		pScriptAction->m_parms[i] = parameter;
+		if (parameter->getParameterType() == Parameter::OBJECT_TYPE && at->m_numParameters > i &&
+			at->getParameterType(i) == Parameter::OBJECT_TYPE_LIST)
+		{
+			parameter->convertToObjectTypeList();
+		}
+	}
+
+	if (info->m_version >= 3)
+		pScriptAction->m_tail = file.readInt() != 0;
+	else
+		pScriptAction->m_tail = true;
+
+	// heal old files.
+	switch (pScriptAction->getActionType())
+	{
+		case SKIRMISH_FIRE_SPECIAL_POWER_AT_MOST_COST:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 2;
+				pScriptAction->m_parms[1] = pScriptAction->m_parms[0];
+				pScriptAction->m_parms[0] = ::new Parameter(Parameter::SIDE, 0);
+				pScriptAction->m_parms[0]->friend_setString("<This Player>");
+			}
+			break;
+		case SKIRMISH_BUILD_BASE_DEFENSE_FRONT:
+			if (pScriptAction->m_numParms == 1)
+			{
+				Bool flank = pScriptAction->m_parms[0]->getInt() != 0;
+				delete pScriptAction->m_parms[0];
+				pScriptAction->m_numParms = 0;
+				if (flank)
+					pScriptAction->m_actionType = SKIRMISH_BUILD_BASE_DEFENSE_FLANK;
+			}
+			break;
+		case NAMED_SET_ATTITUDE:
+		case TEAM_SET_ATTITUDE:
+			if (pScriptAction->m_numParms >= 2 && pScriptAction->m_parms[1]->getParameterType() == Parameter::INT)
+			{
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::AI_MOOD, pScriptAction->m_parms[1]->getInt());
+			}
+			break;
+		case MAP_REVEAL_AT_WAYPOINT:
+		case MAP_SHROUD_AT_WAYPOINT:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 3;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::SIDE);
+			}
+			break;
+		case MAP_REVEAL_ALL:
+		case MAP_REVEAL_ALL_PERM:
+		case MAP_REVEAL_ALL_UNDO_PERM:
+		case MAP_SHROUD_ALL:
+			if (pScriptAction->m_numParms == 0)
+			{
+				pScriptAction->m_numParms = 1;
+				pScriptAction->m_parms[0] = ::new Parameter(Parameter::SIDE);
+			}
+			break;
+		case SPEECH_PLAY:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 2;
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::BOOLEAN, 1);
+				break;
+			}
+		case CAMERA_MOD_SET_FINAL_ZOOM:
+		case CAMERA_MOD_SET_FINAL_PITCH:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 3;
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::PERCENT, 0);
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::PERCENT, 0);
+			}
+			break;
+		case MOVIE_PLAY_FULLSCREEN:
+			if (pScriptAction->m_numParms == 1)
+			{
+				pScriptAction->m_numParms = 2;
+				pScriptAction->m_parms[1] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			break;
+		case CAMERA_FOLLOW_NAMED:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 3;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case MOVE_CAMERA_TO:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case CAMERA_LOOK_TOWARD_OBJECT:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::REAL, 0);
+			}
+			if (pScriptAction->m_numParms == 5)
+			{
+				pScriptAction->m_numParms = 6;
+				pScriptAction->m_parms[5] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case MOVE_CAMERA_ALONG_SPLINE_PATH:
+		case MOVE_CAMERA_LOCATOR_ALONG_SPLINE_PATH:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 6;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[5] = ::new Parameter(Parameter::REAL, 0);
+			}
+			else if (pScriptAction->m_numParms == 5)
+			{
+				pScriptAction->m_numParms = 6;
+				pScriptAction->m_parms[5] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case UNIT_SET_MODELCONDITION_FOR_DURATION:
+		case TEAM_SET_MODELCONDITION_FOR_DURATION:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 4;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::PERCENT, 1);
+			}
+			break;
+		case TEAM_FOLLOW_WAYPOINTS:
+			if (pScriptAction->m_numParms == 3)
+			{
+				pScriptAction->m_numParms = 4;
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			break;
+		case RESET_CAMERA:
+		case ZOOM_CAMERA:
+		case PITCH_CAMERA:
+		case ROTATE_CAMERA:
+		case ROTATE_CAMERA_LOCKED:
+		case ROLL_CAMERA:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 4;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+			}
+			break;
+		case CAMERA_LOOK_TOWARD_WAYPOINT:
+			if (pScriptAction->m_numParms == 2)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[2] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[3] = ::new Parameter(Parameter::REAL, 0);
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			else if (pScriptAction->m_numParms == 4)
+			{
+				pScriptAction->m_numParms = 5;
+				pScriptAction->m_parms[4] = ::new Parameter(Parameter::BOOLEAN, 0);
+			}
+			break;
+	}
+
+	if (at->m_numParameters != pScriptAction->m_numParms)
+	{
+		// Invalid script: make it a no-op.
+		pScriptAction->m_actionType = NO_OP;
+		pScriptAction->m_numParms = 0;
+	}
+	return pScriptAction;
+}
 
 // FUNCTION: BFME2 0x003B65BF size=58 name=?ParseActionDataChunk@ScriptAction@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=A
 Bool ScriptAction::ParseActionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
@@ -2310,8 +2568,19 @@ ScriptList *ScriptList::duplicate() const
 }
 
 // FUNCTION: BFME2 0x003B897C size=43 name=?bfmeGoGE@BfmeThingGE@@QAEXPAUBfmeSubGE@@@Z evidence=N:ledger tier=B hypothesis:K
+void ScriptList::takeAllFrom(ScriptList *source)
+{
+	takeGroups(source, &source->m_firstGroup, &m_firstGroup);
+	takeScripts(source, &source->m_firstScript, &m_firstScript);
+}
 
 // FUNCTION: BFME2 0x003B89A7 size=34 name=?rva003B89A7@BfmeThingGE@@QAEXPAUBfmeSubGE@@@Z evidence=?:placeholder tier=B hypothesis:K
+void ScriptList::mergeFrom(ScriptList *source)
+{
+	swap(source);
+	flagAll();
+	takeAllFrom(source);
+}
 
 // FUNCTION: BFME2 0x003B89C9 size=210 name=?doTakeGroup@ScriptList@@QAEXPAV1@PAPAUScriptGroupLink@@1@Z evidence=N:ledger tier=B hypothesis:K
 

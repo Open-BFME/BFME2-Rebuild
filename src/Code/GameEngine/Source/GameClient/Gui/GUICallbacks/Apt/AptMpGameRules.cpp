@@ -115,9 +115,11 @@ bool AptMpGameRules::rva0057E707(int message, GameWindow *window, int)
 {
 	if (!m_updating)
 		return false;
-	int *first = (int *)m_gadgets;
+	GameWindow **begin = m_gadgets.begin();
+	GameWindow **end = m_gadgets.end();
+	int *first = (int *)begin;
 	int token = (int)window;
-	int *found = _STL::find(first, (int *)m_gadgetsEnd, token);
+	int *found = _STL::find(first, (int *)end, token);
 	int rule = found - first;
 	if (rule >= 10)
 		return false;
@@ -149,7 +151,7 @@ void AptMpGameRules::rva0057E97A()
 	bool host = game != 0 && game->amIHost();
 	m_updating = false;
 	int index = 0;
-	for (GameWindow **gadget = m_gadgets; gadget != m_gadgetsEnd; ++gadget)
+	for (_STL::vector<GameWindow *>::iterator gadget = m_gadgets.begin(); gadget != m_gadgets.end(); ++gadget)
 	{
 		if (*gadget != 0)
 			(*gadget)->winEnable(host && m_ruleStates[index] == 1);
@@ -187,8 +189,19 @@ bool AptMpGameRules::rva0057ED2B()
 }
 
 // FUNCTION: BFME2 0x0057EF0A size=14 name=?rva0057EF0A@Rva0057EF0A@@QAEXI@Z evidence=?:placeholder tier=A
+void AptMpGameRulesWidgets::rva0057EF0A(unsigned int count)
+{
+	resize(count, 0);
+}
 
 // FUNCTION: BFME2 0x0057EF18 size=46 name=?rva0057EF18@AptMpGameRules@@QAEXXZ evidence=?:placeholder tier=A
+void AptMpGameRules::rva0057EF18()
+{
+	m_populated = false;
+	m_gadgets.clear();
+	m_gadgets.resize(10, 0);
+	rva0057ED2B();
+}
 
 // FUNCTION: BFME2 0x0057EF46 size=65 name=?rva0057EF46@AptMpGameRules@@QAEXPAUAptMpGameRulesWidgets@@PBDPAVGameWindow@@@Z evidence=?:placeholder tier=A
 void AptMpGameRules::rva0057EF46(AptMpGameRulesWidgets *widgets, const char *name, GameWindow *window)
@@ -216,5 +229,24 @@ void AptMpGameRules::SetRuleSet(int ruleSet)
 }
 
 // FUNCTION: BFME2 0x0057F036 size=116 name=?InitGadgets@AptMpGameRules@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void AptMpGameRules::InitGadgets(const char *name, void *, GameWindow *window)
+{
+	const char *index = strchr(name, '_');
+	if (index)
+	{
+		index++;
+		if (strstr(name, "RuleComboBox_"))
+			rva0057EF46(&m_vector64, index, window);
+		else if (strstr(name, "RuleCheckBox_"))
+			rva0057EF46(&m_vector70, index, window);
+		else
+			return;
+		if (m_populated)
+			rva0057EF18();
+		else
+			rva0057ED2B();
+	}
+}
+
 // FUNCTION: BFME2 0x0057F0AA size=564 name=?rva0057F0AA@AptMpGameRules@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

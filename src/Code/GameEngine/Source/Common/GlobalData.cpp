@@ -9,6 +9,7 @@
 #include "Common/GlobalData.h"
 #include "Common/OptionPreferences.h"
 #include "GameClient/GameText.h"
+#include "GameClient/InGameUI.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/BfmeTaintManager.h"
 #include <windows.h>
@@ -286,6 +287,17 @@ int AsciiStringCharPlusText::write(char *dst)
 }
 
 // FUNCTION: BFME2 0x002349FD size=224 name=?buildGameRegistryPath@@YA?AVUnicodeString@@PBG@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+UnicodeString buildGameRegistryPath(const unsigned short *path)
+{
+	UnicodeString result;
+
+	if (path && path[0] && path[0] != L'\\')
+		result = makeStringRef(GetRegistryGameRegPath()) + L'\\' + path;
+	else
+		result = makeStringRef(GetRegistryGameRegPath()) + path;
+
+	return result;
+}
 
 // FUNCTION: BFME2 0x00234ADD size=271 name=?GetStringFromRegistry@@YA_NVUnicodeString@@0AAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 Bool GetStringFromRegistry(UnicodeString path, UnicodeString key, UnicodeString &value)
@@ -318,6 +330,17 @@ AsciiStringCharPlusText::operator AsciiString()
 }
 
 // FUNCTION: BFME2 0x00234D08 size=259 name=?buildGameRegistryPath@@YA?AVAsciiString@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+AsciiString buildGameRegistryPath(const char *path)
+{
+	AsciiString result;
+
+	if (path && path[0] && path[0] != '\\')
+		result = makeAsciiString(GetRegistryGameRegPath()) + '\\' + path;
+	else
+		result = makeAsciiString(GetRegistryGameRegPath()) + path;
+
+	return result;
+}
 
 // FUNCTION: BFME2 0x00234E0B size=271 name=?GetStringFromRegistry@@YA_NVAsciiString@@0AAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString &value)
@@ -765,10 +788,26 @@ AsciiString GlobalData::getPicturePath() const
 }
 
 // FUNCTION: BFME2 0x0023624A size=59 name=?vslot04@GlobalData@@UAE_NH@Z evidence=N:ledger
+Bool GlobalData::attemptReload(Bool *needsRestart)
+{
+	if (loadIniFilesFromLegend())
+	{
+		if (TheInGameUI)
+			TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: GameData reloaded (changes are effective immediately)"));
+
+		return true;
+	}
+
+	return false;
+}
 
 // FUNCTION: BFME2 0x0023631C size=5034 name=??0GlobalData@@QAE@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x002376C6 size=6 name=?vslot06@GlobalData@@UAEHXZ evidence=N:ledger
+const FieldParse *GlobalData::getFieldParse() const
+{
+	return s_fieldParseTable;
+}
 
 // FUNCTION: BFME2 0x002376CC size=927 name=??1GlobalData@@UAE@XZ evidence=N:ledger
 
@@ -782,4 +821,57 @@ GlobalData *GlobalData::newOverride()
 }
 
 // FUNCTION: BFME2 0x00237AB1 size=588 name=?parseGameDataDefinition@GlobalData@@SAXPAVINI@@@Z evidence=N:ledger
+void GlobalData::parseGameDataDefinition(INI *ini)
+{
+	if (TheWritableGlobalData)
+	{
+		if (ini->getLoadType() == INI_LOAD_RELOAD)
+		{
+			// A reload keeps the map name and the sky box setting the player already chose.
+			AsciiString mapName = TheWritableGlobalData->m_mapName;
+			Bool drawSkyBox = TheWritableGlobalData->m_drawSkyBox != 0.0f;
+			ini->initFromINI(TheWritableGlobalData, s_fieldParseTable);
+			TheWritableGlobalData->m_mapName = mapName;
+			TheWritableGlobalData->m_drawSkyBox = drawSkyBox;
+			TheWritableGlobalData->applyOptionPreferences();
+			return;
+		}
+
+		if (ini->getLoadType() != INI_LOAD_MULTIFILE)
+		{
+			if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+				TheWritableGlobalData->newOverride();
+		}
+	}
+	else
+	{
+		TheWritableGlobalData = new GlobalData;
+	}
+
+	ini->initFromINI(TheWritableGlobalData, s_fieldParseTable);
+
+	TheWritableGlobalData->m_unk0x1240.clear();
+	TheWritableGlobalData->m_unk0x1244.clear();
+	TheWritableGlobalData->m_picturePath.clear();
+
+	UnicodeString leafName = getUserDataLeafName();
+	if (leafName.isEmpty())
+		leafName.translate(TheWritableGlobalData->m_userDataLeafName);
+	else
+		TheWritableGlobalData->m_userDataLeafName.translate(leafName);
+
+	WideChar path[MAX_PATH];
+	if (SHGetSpecialFolderPathW(NULL, path, CSIDL_APPDATA, TRUE))
+	{
+		if (path[wcslen(path) - 1] != L'\\')
+			wcscat(path, L"\\");
+		wcscat(path, leafName.str());
+		wcscat(path, L"\\");
+		CreateDirectoryW(path, NULL);
+		TheWritableGlobalData->m_unk0x1244 = path;
+		TheWritableGlobalData->m_unk0x1240.translate(path);
+	}
+
+	TheWritableGlobalData->applyOptionPreferences();
+}
 

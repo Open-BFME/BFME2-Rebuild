@@ -15,6 +15,7 @@
 class LocalFile : public File
 {
 public:
+	LocalFile();								// 0x00605C58
 	virtual ~LocalFile();						// slot 0, 0x00605CA7
 	virtual bool open(const char *, int = 0);	// slot 1, 0x00605CFB
 	virtual void close();						// slot 2, folded with StreamingArchiveFile::close

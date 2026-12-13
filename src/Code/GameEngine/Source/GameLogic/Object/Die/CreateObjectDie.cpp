@@ -40,7 +40,7 @@ static const FieldParse s_createObjectDieModuleDataFieldParse[] =
 // entry by entry from the image.
 static const FieldParse s_createObjectDieIfEldestKindofModuleDataFieldParse[] =
 {
-	{ "ObjectFilter", iniParseObjectFilter, 0, offsetof(CreateObjectDieIfEldestKindofModuleData, m_objectFilter) },
+	{ "ObjectFilter", iniParseObjectFilter, 0, sizeof(CreateObjectDieModuleData) },
 	{ 0, 0, 0, 0 }
 };
 
@@ -185,7 +185,8 @@ void CreateObjectDieIfEldestKindof::onDie(const DamageInfo *damageInfo)
 		TheNameKeyGenerator->nameToKey("CreateObjectDieIfEldestKindof");
 	const CreateObjectDieIfEldestKindofModuleData *data =
 		(const CreateObjectDieIfEldestKindofModuleData *)getModuleData();
-	const Rva00485C19Data *filter = data ? (const Rva00485C19Data *)&data->m_objectFilter : 0;
+	const ObjectFilter *objectFilter = data;
+	const Rva00485C19Data *filter = static_cast<const Rva00485C19Data *>(objectFilter);
 	if (m_eldest.rva00485C19(getObject(), filter, &TheCreateObjectDieIfEldestKindofKey))
 		CreateObjectDie::onDie(damageInfo);
 }
@@ -201,6 +202,12 @@ CreateObjectDieModuleData::CreateObjectDieModuleData()
 
 // FUNCTION: BFME2 0x00485DDA size=63 name=??1CreateObjectDieModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 
+
 // FUNCTION: BFME2 0x00485E19 size=55 name=??0CreateObjectDieIfEldestKindofModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+CreateObjectDieIfEldestKindofModuleData::CreateObjectDieIfEldestKindofModuleData()
+{
+}
+
 
 // FUNCTION: BFME2 0x00485E88 size=59 name=??1CreateObjectDieIfEldestKindofModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+

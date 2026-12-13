@@ -10,7 +10,16 @@
 #include "GameClient/W3DSnowManager.h"
 #include "WW3D2/DX8DeviceLock.h"
 #include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/dxwrapper.h"
+#include "WW3D2/DX8Caps.h"
+#include "WW3D2/TextureAsset.h"
+#include "GameClient/WeatherSetting.h"
+#include "GameLogic/GlobalWeatherSystem.h"
+#include "WWMath/Vector3.h"
 #include <d3d9.h>
+
+#define SNOW_BUFFER_SIZE 4096
+#define SNOW_BATCH_SIZE 2048
 
 // FUNCTION: BFME2 0x00093162 size=113 name=??0W3DSnowManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 W3DSnowManager::W3DSnowManager() :
@@ -34,7 +43,7 @@ W3DSnowManager::W3DSnowManager() :
 void W3DSnowManager::ReleaseResources()
 {
 	DX8DeviceLock lock;
-	m_snowTexture.clear();
+	m_snowTexture.Clear();
 	if (m_vertexBuffer)
 		m_vertexBuffer->Release();
 	m_vertexBuffer = 0;
@@ -46,14 +55,86 @@ void W3DSnowManager::ReleaseResources()
 }
 
 // FUNCTION: BFME2 0x0009322D size=180 name=?target_0009322D@W3DSnowManager@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DSnowManager::target_0009322D()
+{
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (!weather->m_lightningEnabled)
+		return;
+
+	if (m_unk0x50)
+	{
+		m_unk0x54--;
+		if (m_unk0x54 <= 0)
+		{
+			m_unk0x54 = 0;
+			m_unk0x50 = false;
+		}
+	}
+	else
+	{
+		Real roll = WWMath::Random_Float();
+		weather = TheWeatherSetting;
+		if (weather->m_lightningChance > roll)
+		{
+			m_unk0x50 = true;
+			weather = TheWeatherSetting;
+			m_unk0x54 = (Int)((WWMath::Random_Float() * 0.5f + 0.7f) * weather->m_lightningDuration + 0.5f);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000932E1 size=104 name=?rva000932E1@W3DSnowManager@@QAEMXZ evidence=?:placeholder tier=B hypothesis:K
+Real W3DSnowManager::rva000932E1()
+{
+	Real result = 1.0f;
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (weather->m_lightningEnabled && m_unk0x50)
+	{
+		weather = TheWeatherSetting;
+		result = weather->m_lightningFactor.getValue();
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x00093349 size=100 name=?rva00093349@W3DSnowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void W3DSnowManager::rva00093349()
+{
+	m_unk0xAC = 1;
+	m_unk0x41 = true;
+	const WeatherSetting *weather = TheWeatherSetting;
+	m_unk0x58 = weather->m_spellDuration;
+	weather = TheWeatherSetting;
+	m_unk0x5C[0] = weather->m_rampControl.x;
+	weather = TheWeatherSetting;
+	m_unk0x5C[1] = weather->m_rampControl.y;
+}
 
 // FUNCTION: BFME2 0x000933AD size=170 name=?Fast_Sin@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00093457 size=176 name=?rva00093457@W3DSnowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void W3DSnowManager::rva00093457()
+{
+	m_unk0x58 = 0;
+	m_unk0xAC = 0;
+	m_unk0xA8 = TheGlobalWeatherSystem->getCurrentWeather();
+	const WeatherSetting *snowing = TheWeatherSetting;
+	if (!snowing->m_isSnowing)
+	{
+		m_unk0x18[9] = m_unk0x5C[2];
+		m_unk0x41 = false;
+		m_unk0x14 = m_unk0x5C[3];
+	}
+	else
+	{
+		const WeatherSetting *spacing = TheWeatherSetting;
+		m_unk0x18[9] = spacing->m_snowSpacing;
+		const WeatherSetting *speed = TheWeatherSetting;
+		m_unk0x14 = speed->m_snowSpeed;
+		const WeatherSetting *weather = TheWeatherSetting;
+		m_unk0x48 = weather->m_snowXYSpeed.x;
+		m_unk0x4C = weather->m_snowXYSpeed.y;
+	}
+}
 
 // FUNCTION: BFME2 0x00093507 size=957 name=?renderSubBox@W3DSnowManager@@QAEXAAVRenderInfoClass@@HHHH@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -64,8 +145,61 @@ W3DSnowManager::~W3DSnowManager()
 }
 
 // FUNCTION: BFME2 0x0009390F size=444 name=?ReAcquireResources@W3DSnowManager@@QAE_NXZ evidence=N:ledger tier=B hypothesis:K
+Bool W3DSnowManager::ReAcquireResources()
+{
+	DX8DeviceLock lock;
+	ReleaseResources();
+
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (!weather->m_snowEnabled || !m_unk0x41)
+		return TRUE;
+
+	weather = TheWeatherSetting;
+	if (weather->m_snowPointSprites && DXWrapper::Get_Current_Caps()->Support_PointSprites())
+	{
+		IDirect3DDevice9 *device = DXWrapper::_Get_D3D_Device8();
+		if (m_vertexBuffer == NULL)
+		{
+			if (FAILED(device->CreateVertexBuffer(SNOW_BUFFER_SIZE * 16, D3DUSAGE_WRITEONLY | D3DUSAGE_DYNAMIC | D3DUSAGE_POINTS, D3DFVF_XYZ | D3DFVF_DIFFUSE, D3DPOOL_DEFAULT, &m_vertexBuffer, NULL)))
+				return FALSE;
+		}
+	}
+	else
+	{
+		m_indexBuffer = new DX8IndexBufferClass(SNOW_BATCH_SIZE * 6);
+		{
+			DX8IndexBufferClass::WriteLockClass lockIdxBuffer(m_indexBuffer);
+			UnsignedShort *ib = lockIdxBuffer.Get_Index_Array();
+			Int vbCount = 0;
+			for (Int i = 0; i < SNOW_BATCH_SIZE; i++)
+			{
+				ib[0] = vbCount + 3;
+				ib[1] = vbCount;
+				ib[2] = vbCount + 2;
+				ib[3] = vbCount + 2;
+				ib[4] = vbCount;
+				ib[5] = vbCount + 1;
+				vbCount += 4;
+				ib += 6;
+			}
+		}
+	}
+
+	weather = TheWeatherSetting;
+	m_snowTexture = TextureAsset::Get(weather->m_snowTexture.str(), 0, 0);
+	m_dwBase = SNOW_BUFFER_SIZE;
+	m_dwDiscard = SNOW_BUFFER_SIZE;
+	m_dwFlush = SNOW_BATCH_SIZE;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x00093ACB size=116 name=?updateIniSettings@W3DSnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DSnowManager::updateIniSettings()
+{
+	SnowManager::updateIniSettings();
+	const WeatherSetting *weather = TheWeatherSetting;
+	m_snowTexture = TextureAsset::Get(weather->m_snowTexture.str(), 0, 0);
+}
 
 // FUNCTION: BFME2 0x00093B3F size=28 name=?reset@W3DSnowManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DSnowManager::reset()
@@ -77,6 +211,42 @@ void W3DSnowManager::reset()
 }
 
 // FUNCTION: BFME2 0x00093B5B size=360 name=?rva00093B5B@W3DSnowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DSnowManager::rva00093B5B()
+{
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (!weather->m_spellEnabled || m_unk0xAC == 0)
+		return;
+
+	Real progress = (Real)(static_cast<const WeatherSetting *>(TheWeatherSetting)->m_spellDuration - m_unk0x58) / (Real)static_cast<const WeatherSetting *>(TheWeatherSetting)->m_spellDuration;
+	if (progress > 1.0f)
+	{
+		rva00093457();
+	}
+	else if (progress > m_unk0x5C[1])
+	{
+		Real t = (progress - m_unk0x5C[1]) / (1.0f - m_unk0x5C[1]);
+		m_unk0xAC = 3;
+		m_unk0x18[9] = m_unk0x5C[3] - (m_unk0x5C[3] - m_unk0x5C[2]) * t;
+		m_unk0x14 = m_unk0x5C[5] - (m_unk0x5C[5] - m_unk0x5C[4]) * t;
+	}
+	else if (progress > m_unk0x5C[0])
+	{
+		m_unk0x18[9] = m_unk0x5C[3];
+		m_unk0xAC = 2;
+		m_unk0x14 = m_unk0x5C[5];
+	}
+	else if (progress > 0.0f)
+	{
+		m_unk0xAC = 1;
+		Real t = m_unk0x5C[0] > 0.00001f ? progress / m_unk0x5C[0] : 1.0f;
+		m_unk0x18[9] = (m_unk0x5C[3] - m_unk0x5C[2]) * t + m_unk0x5C[2];
+		m_unk0x14 = (m_unk0x5C[5] - m_unk0x5C[4]) * t + m_unk0x5C[4];
+	}
+	else
+	{
+		rva00093457();
+	}
+}
 
 // FUNCTION: BFME2 0x00093CC3 size=2403 name=?renderAsQuads@W3DSnowManager@@QAEXAAVRenderInfoClass@@HHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -88,6 +258,39 @@ void W3DSnowManager::init()
 }
 
 // FUNCTION: BFME2 0x00094652 size=189 name=?target_00094652@W3DSnowManager@@AAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DSnowManager::target_00094652()
+{
+	const WeatherSetting *weather = TheWeatherSetting;
+	if (!weather->m_spellEnabled)
+		return;
+
+	if (m_unk0xAC != 0)
+	{
+		if (m_unk0xAC == 1 || m_unk0xAC == 3)
+			m_unk0x58--;
+		rva00093B5B();
+		if (m_unk0xA8 == 2)
+		{
+			Int currentWeather = TheGlobalWeatherSystem->getCurrentWeather();
+			if (currentWeather != 2)
+			{
+				m_unk0xAC = 3;
+				weather = TheWeatherSetting;
+				m_unk0x58 = (Int)((1.0f - m_unk0x5C[1]) * weather->m_spellDuration);
+				m_unk0xA8 = currentWeather;
+			}
+		}
+	}
+	else
+	{
+		Int currentWeather = TheGlobalWeatherSystem->getCurrentWeather();
+		if (currentWeather == 2 && m_unk0xA8 != currentWeather)
+		{
+			m_unk0xA8 = currentWeather;
+			rva00093349();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0009470F size=714 name=?render@W3DSnowManager@@QAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

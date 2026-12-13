@@ -29,6 +29,12 @@
 // Hypothesis rules: hypothesis:K, hypothesis:padding
 // FUNCTION: BFME2 0x0060B869 size=29 name=??8_STL@@YA_NABU_Bit_iterator_base@0@0@Z evidence=N:ledger tier=B hypothesis:K
 
+// Keeps the out-of-line copy of the bit-iterator equality operator alive in this unit.
+bool CompareBitIterators(_STL::_Bit_iterator_base &i, _STL::_Bit_iterator_base &j)
+{
+    return i == j;
+}
+
 // FUNCTION: BFME2 0x0060B886 size=64 name=?XferRawBytes@Xfer@@UAEAAV1@PAXI@Z evidence=N:ledger tier=B hypothesis:K
 Xfer &Xfer::XferRawBytes(void *data, unsigned int size)
 {

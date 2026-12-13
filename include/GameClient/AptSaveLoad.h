@@ -19,6 +19,15 @@
 #include "GameClient/BfmeAptGameWindow.h"
 #include "Common/UnicodeString.h"
 
+class Gen_0056E190
+{
+public:
+	bool bfmeDiffers(const Gen_0056E190 &other) const;
+
+	unsigned char m_unknown[4];
+	unsigned int m_encodedValue;
+};
+
 // One entry of the save list. Only the three fields the screen reads are typed: the file name at the start (the replay loader and
 // the delete pass it on), the kind (6 = a game in progress, 7 = a replay, ...) and a flag byte near the end.
 class GameSpyGameSlot;
@@ -69,6 +78,9 @@ public:
 	void rva00434A2F();
 	void rva00434B8A();
 	void rva00435224();
+	void rva00435819();					// Starts saving: replays are copied, games go through GameState
+	void OnButtonSave(const char *);
+	int rva00435BB3(int message, GameWindow *window, int data);	// The screen's message handler: list picks and the file name entry
 
 	int m_state;						// +0x27C
 	AptSaveLoadPending *m_pending;		// +0x280

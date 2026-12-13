@@ -7,7 +7,24 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "Draft/W3DShrubBuffer.h"
 #include "GameLogic/PartitionManager.h"
+#include "WWMath/FloatToLong.h"
+#include "WW3D2/RenderObjClass.h"
+#include <math.h>
+
+#define REAL_TO_INT_FLOOR(x) (Float_To_Long(floorf(x)))
 // FUNCTION: BFME2 0x000E6EF0 size=216 name=?getPartitionBucket@W3DShrubBuffer@@QAEHPBUFloatPair@@@Z evidence=N:ledger tier=B hypothesis:K
+Int W3DShrubBuffer::getPartitionBucket(const FloatPair *pos)
+{
+	Real x = pos->x;
+	Real y = pos->y;
+	if (x < m_bounds.lo.x) x = m_bounds.lo.x;
+	if (y < m_bounds.lo.y) y = m_bounds.lo.y;
+	if (x > m_bounds.hi.x) x = m_bounds.hi.x;
+	if (y > m_bounds.hi.y) y = m_bounds.hi.y;
+	Int xIndex = REAL_TO_INT_FLOOR((x / (m_bounds.hi.x - m_bounds.lo.x)) * (50 - 0.1f));
+	Int yIndex = REAL_TO_INT_FLOOR((y / (m_bounds.hi.y - m_bounds.lo.y)) * (50 - 0.1f));
+	return yIndex * 50 + xIndex;
+}
 
 // FUNCTION: BFME2 0x000E6FC8 size=27 name=?rva000E6FC8@Rva000E6FC8@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -22,6 +39,18 @@ void W3DShrubBuffer::setShrubsVisible(Bool visible)
 // FUNCTION: BFME2 0x000E7016 size=195 name=?rva000E7016@W3DShrubBuffer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000E70D9 size=103 name=?rva000E70D9@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DShrubBuffer::removeShrub(Int id)
+{
+	for (Int i = 0; i < m_numShrubs; i++) {
+		if (m_shrubs[i].id == id) {
+			m_shrubs[i].location = Vector3(0.0f, 0.0f, 0.0f);
+			m_shrubs[i].shrubType = DELETED_SHRUB_TYPE;
+			m_shrubs[i].bounds.Center = Vector3(0.0f, 0.0f, 0.0f);
+			m_shrubs[i].bounds.Radius = 1.0f;
+			m_anythingChanged = true;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000E7140 size=371 name=?rva000E7140@W3DShrubBuffer@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -46,7 +75,55 @@ void W3DShrubBuffer::loadPostProcess()
 
 // FUNCTION: BFME2 0x000E7546 size=175 name=?rva000E7546@W3DShrubBuffer@@QAE_NHPAM0PAVCoord2D@@1@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
+Bool W3DShrubBuffer::getShrubInfo(Int index, Vector3 *location, Real *radius, Coord2D *extentLo, Coord2D *extentHi)
+{
+	if (index >= m_numShrubs)
+		return false;
+	Int type = m_shrubs[index].shrubType;
+	if (type < 0 || !m_shrubs[index].visible)
+		return false;
+	if (!m_shrubTypes[type].m_robj || !m_shrubTypes[type].m_usable)
+		return false;
+	*location = m_shrubs[index].location;
+	*radius = m_shrubs[index].scale * 10.0f;
+	*extentLo = m_shrubTypes[type].m_extentLo;
+	*extentHi = m_shrubTypes[type].m_extentHi;
+	return true;
+}
+
 // FUNCTION: BFME2 0x000E75F5 size=195 name=?rva000E75F5@W3DShrubBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DShrubBuffer::finishMorph(Int index)
+{
+	if (index >= m_numShrubs)
+		return;
+	if (m_shrubs[index].shrubType < 0)
+		return;
+	if (m_shrubs[index].m_robj == 1) {
+		if (m_shrubs[index].m_fadeInRobj)
+			m_shrubs[index].shrubType = m_shrubs[index].m_unk0x8C;
+	} else {
+		m_shrubs[index].shrubType = m_shrubs[index].m_unk0x88;
+	}
+	if (m_shrubs[index].m_fadeOutRobj) {
+		m_shrubs[index].m_fadeOutRobj->Remove();
+		if (m_shrubs[index].m_fadeOutRobj) {
+			m_shrubs[index].m_fadeOutRobj->Release_Ref();
+			m_shrubs[index].m_fadeOutRobj = NULL;
+		}
+	}
+	if (m_shrubs[index].m_fadeInRobj) {
+		m_shrubs[index].m_fadeInRobj->Remove();
+		if (m_shrubs[index].m_fadeInRobj) {
+			m_shrubs[index].m_fadeInRobj->Release_Ref();
+			m_shrubs[index].m_fadeInRobj = NULL;
+		}
+	} else {
+		removeShrub(m_shrubs[index].id);
+	}
+	m_shrubs[index].m_robj = 0;
+	m_anythingChanged = true;
+}
+
 
 // FUNCTION: BFME2 0x000E76B8 size=99 name=?rva000E76B8@W3DShrubBuffer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -78,6 +155,19 @@ void W3DShrubBuffer::updateShrubFades()
 // FUNCTION: BFME2 0x000E8F9D size=318 name=?rva000E8F9D@W3DShrubBuffer@@QAEHABVAsciiString@@H0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000E90DB size=79 name=?rva000E90DB@W3DShrubBuffer@@QAE_NIH@Z evidence=?:placeholder tier=A
+
+Bool W3DShrubBuffer::startMorphForShrub(UnsignedInt id, Int morphType)
+{
+	if (id == 0)
+		return false;
+	for (Int i = 0; i < m_numShrubs; i++) {
+		if (m_shrubs[i].id == id && !(m_shrubs[i].fadeCount > 0) && m_shrubs[i].m_robj == NULL) {
+			startMorph(i, morphType);
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000E912A size=164 name=?rva000E912A@W3DShrubBuffer@@QAEXPBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

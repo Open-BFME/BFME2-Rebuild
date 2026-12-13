@@ -12,6 +12,7 @@
 #include "Common/GameType.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/Module/FoundationAIUpdateModuleData.h"
 
 class Thing;
 class ModuleData;
@@ -72,6 +73,7 @@ public:
 	virtual void slot46(Int);									// override: BehaviorModuleInterface slot 46, 0x00455B42 (the ledger calls it rva00455B42)
 
 	Bool isRemovableForConstruction(Object *obj);
+	const FoundationAIUpdateModuleData *getFoundationAIUpdateModuleData() const { return static_cast<const FoundationAIUpdateModuleData *>(m_moduleData); }
 
 protected:
 	virtual const char *GetSnapshotName() const;				// 0x00455070

@@ -12,7 +12,7 @@ class VictoryConditionsInterface : public SubsystemInterface
 {
 public:
 	VictoryConditionsInterface();							// 0x0041FDF8
-	virtual ~VictoryConditionsInterface();					// 0x0041FE0E
+	virtual ~VictoryConditionsInterface() {}				// 0x0041FE0E
 
 	virtual Bool hasAchievedVictory(Player *player) = 0;
 	virtual Bool hasBeenDefeated(Player *player) = 0;

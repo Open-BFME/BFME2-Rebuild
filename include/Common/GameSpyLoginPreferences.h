@@ -2,6 +2,7 @@
 // and adds the four account maps, followed by loading GameSpyLogin.ini.
 #pragma once
 
+#include <stdio.h>
 #include <list>
 #include "Common/UserPreferences.h"
 
@@ -23,6 +24,8 @@ public:
 
 private:
 	typedef _STL::map<AsciiString, _STL::list<AsciiString> > AccountListMap;
+
+	void writeAccountList(AccountListMap &accounts, const char *prefix, FILE *fp);
 
 	PreferenceMap m_passwordsByEmail;  // +0x14
 	PreferenceMap m_unk0x20;

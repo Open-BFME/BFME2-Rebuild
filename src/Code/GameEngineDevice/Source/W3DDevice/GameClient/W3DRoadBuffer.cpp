@@ -9,6 +9,8 @@
 #include "WWMath/LineSegClass.h"
 #include "WWMath/Vector3.h"
 #include "WW3D2/VertexFormats.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include <math.h>
 #include <stdlib.h>
@@ -81,6 +83,13 @@ void RoadSegment::SetIndexBuffer(UnsignedShort *ib, Int numIndex)
 }
 
 // FUNCTION: BFME2 0x000D45A3 size=51 name=?GetVertices@RoadSegment@@QAEHPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K
+Int RoadSegment::GetVertices(VertexFormatXYZDUV1 *destination_vb, Int numToCopy)
+{
+	if (m_vb == NULL || numToCopy < 1) return 0;
+	if (numToCopy > m_numVertex) return 0;
+	memcpy(destination_vb, m_vb, numToCopy * sizeof(VertexFormatXYZNDUV1));
+	return numToCopy;
+}
 
 // FUNCTION: BFME2 0x000D45D6 size=61 name=?GetIndices@RoadSegment@@QAEHPAGHH@Z evidence=N:ledger tier=B hypothesis:K
 int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int offset)
@@ -97,6 +106,18 @@ int RoadSegment::GetIndices(unsigned short *destination_ib, int numToCopy, int o
 }
 
 // FUNCTION: BFME2 0x000D4613 size=187 name=?updateSegLighting@RoadSegment@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void RoadSegment::updateSegLighting()
+{
+	if (!TheTerrainRenderObject || !TheTerrainRenderObject->getMap())
+		return;
+	for (Int i = 0; i < m_numVertex; i++) {
+		Int x = m_vb[i].x / MAP_XY_FACTOR + 0.5;
+		x += TheTerrainRenderObject->getMap()->getBorderSize();
+		Int y = m_vb[i].y / MAP_XY_FACTOR + 0.5;
+		y += TheTerrainRenderObject->getMap()->getBorderSize();
+		m_vb[i].diffuse = (255 << 24) | TheTerrainRenderObject->getStaticDiffuse(x, y);
+	}
+}
 
 // FUNCTION: BFME2 0x000D46CE size=21 name=?Cross_Product_Z@Vector3@@SAMABV1@0@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -194,8 +215,29 @@ void W3DRoadBuffer::updateLighting()
 // FUNCTION: BFME2 0x000D4A7C size=5 name=?enable@Rva000D4A7COneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000D4F2F size=32 name=??0RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::RoadType() :
+	m_vertexRoad(NULL),
+	m_indexRoad(NULL),
+	m_numRoadVertices(0),
+	m_numRoadIndices(0),
+	m_uniqueID(-1),
+	m_isAutoLoaded(false),
+	m_stackingOrder(0)
+{
+}
 
 // FUNCTION: BFME2 0x000D4F4F size=108 name=??1RoadType@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+RoadType::~RoadType()
+{
+	if (m_vertexRoad) {
+		m_vertexRoad->Release_Ref();
+		m_vertexRoad = NULL;
+	}
+	if (m_indexRoad) {
+		m_indexRoad->Release_Ref();
+		m_indexRoad = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000D4FBB size=275 name=?loadRoadsInVertexAndIndexBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -818,6 +860,27 @@ SphereClass::SphereClass(const Vector3 *Position, const int VertCount)
 }
 
 // FUNCTION: BFME2 0x000D6CE2 size=207 name=?SetVertexBuffer@RoadSegment@@QAEXPAUVertexFormatXYZDUV1@@H@Z evidence=N:ledger tier=B hypothesis:K
+void RoadSegment::SetVertexBuffer(VertexFormatXYZDUV1 *vb, Int numVertex)
+{
+	if (m_vb) {
+		delete[] m_vb;
+		m_vb = NULL;
+		m_numVertex = 0;
+	}
+	Vector3 verts[MAX_SEG_VERTEX];
+	if (numVertex < 1 || numVertex > MAX_SEG_VERTEX) return;
+	m_vb = new VertexFormatXYZNDUV1[numVertex];
+	if (!m_vb) return;
+	m_numVertex = numVertex;
+	memcpy(m_vb, vb, numVertex * sizeof(VertexFormatXYZNDUV1));
+	for (Int i = 0; i < numVertex; i++) {
+		verts[i].X = m_vb[i].x;
+		verts[i].Y = m_vb[i].y;
+		verts[i].Z = m_vb[i].z;
+	}
+	SphereClass bounds(verts, numVertex);
+	m_bounds = bounds;
+}
 
 // FUNCTION: BFME2 0x000D6DB1 size=123 name=??4RoadSegment@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -1025,6 +1088,20 @@ Bool W3DRoadBuffer::insertY(Vector2 loc, Int index1, Real scale)
 }
 
 // FUNCTION: BFME2 0x000D7753 size=91 name=?freeRoadBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::freeRoadBuffers(void)
+{
+	DX8DeviceLock device_lock;
+	if (m_roads) {
+		delete[] m_roads;
+		m_roads = NULL;
+	}
+	if (m_roadTypes) {
+		delete[] m_roadTypes;
+		m_roadTypes = NULL;
+	}
+	m_roadTexture.Clear();
+	m_initialized = false;
+}
 
 // FUNCTION: BFME2 0x000D77AE size=404 name=?allocateRoadBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
 
@@ -1036,7 +1113,7 @@ void W3DRoadBuffer::clearAllRoads(void)
 		int i;
 		for (i = 0; i < m_numRoads; i++) {
 			m_roads[i].SetIndexBuffer(NULL, 0);
-			m_roads[i].SetVertexBuffer(NULL, 0);
+			m_roads[i].SetVertexBuffer(static_cast<VertexFormatXYZNDUV1 *>(NULL), 0);
 		}
 	}
 	m_numRoads = 0;

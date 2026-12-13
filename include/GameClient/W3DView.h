@@ -205,6 +205,7 @@ public:
 	virtual ~W3DViewMotionState();
 	virtual void setWaypoint(Waypoint *way);
 	virtual void start(Int multiplier, Int milliseconds, Real easeIn, Real easeOut, Int wait, Int unk);
+	void generateSamples();	// fills in the samples of every node once the path has started
 
 	std::vector<TCameraSplineNode> m_nodes;	// +0x2C
 	Real m_totalDistance;		// +0x38
@@ -217,6 +218,26 @@ public:
 	Coord3D m_unk0x54;			// +0x54
 };
 typedef char W3DViewMotionStateSize[(sizeof(W3DViewMotionState) == 0x60) ? 1 : -1];
+
+// The aerial pathfinder drives a motion state along its path (the map spells these by address).
+class Rva00375A73Context : public W3DViewMotionState
+{
+};
+
+struct Rva00375A73Coord : public Coord3D
+{
+};
+
+// An object with a plain dword at +0x4C0 that the map files under a placeholder class.
+class Rva00375A6CDwordField
+{
+public:
+	Int get() const;
+
+private:
+	unsigned char m_unk0x000[0x4C0];
+	Int m_value;	// +0x4C0
+};
 
 // The subsystem that evaluates the spline paths (the map spells it by address).
 class Rva0022B3F6Subsystem : public SubsystemInterface
@@ -274,13 +295,15 @@ public:
 	virtual void slot20();									// slot 20, 0x002FD7D7
 	virtual void constrainPosition(Coord3D *position);		// slot 21, 0x00101CF6
 	void reset();											// 0x00101A20
+	Bool isPositionAllowed(const Coord3D *position);		// 0x001019DA
+	Bool findAllowedNeighbour(Coord3D *position, Real step);	// 0x00101BFB
 	Real m_minHeight;										// +0x04 (loadMinHeight 0x00101A64; the fallback is GlobalData +0x9C)
 	Real m_maxHeight;										// +0x08 (loadMaxHeight; GlobalData +0xA0)
 	Real m_pitchAngle;										// +0x0C (loadPitchAngle; GlobalData +0xA4; reset stores 37.5)
 	Real m_yawAngle;										// +0x10 (loadYawAngle; GlobalData +0xA8)
 	Real m_scrollSpeedScalar;								// +0x14 (loadScrollSpeedScalar; GlobalData +0xAC; reset stores 1.0)
 	Bool m_modified;										// +0x18 (reload 0x0010185A sets it when any of the four differs from reset's 37.5/0/120/300; slot 5 returns it as a float)
-	void *m_unk0x1C;											// +0x1C (reset clears it)
+	PolygonTrigger *m_triggerArea;							// +0x1C (setTriggerArea stores the named area; reset clears it)
 	Coord3D m_lastPos;										// +0x20 (reset clears it: Zero Hour's Coord3D::zero())
 };
 // SIZE 0x2C
@@ -393,6 +416,7 @@ public:
 	virtual void draw();
 
 	// Non-virtual members; Zero Hour's W3DView keeps them private and the map's names carry that (AAE).
+	void moveCameraOrLocatorAlongSplinePathInit(Waypoint *way, Int milliseconds, Int unused, Real easeIn, Real easeOut, Real extra, Bool locator);
 private:
 	void setCameraTransform();
 	void constrainPosition(Coord3D *position);	// 0x000860AF

@@ -26,7 +26,7 @@ Bool TemporarilyDefectUpdate::rva004CC829()
 			if (object->getTemplate()->isKindOf0x11B())
 			{
 				Player *player = object->getControllingPlayer();
-				if (!player->getIsPlayerDeadByte())
+				if (!player->isPlayerDead())
 					return false;
 			}
 			else if (!object->isEffectivelyDead() && logic->m_frame < m_unk0x20)

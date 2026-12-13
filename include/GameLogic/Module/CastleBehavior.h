@@ -36,7 +36,11 @@ class CastleBehavior : public FoundationAIUpdate, public CreateModuleInterface
 {
 public:
 	CastleBehavior(Thing *thing, const ModuleData *moduleData);
+	virtual ~CastleBehavior();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+
+	// BehaviorModuleInterface slot 3: the CreateModuleInterface base (null-checked).
+	virtual CreateModuleInterface *getCreate();
 
 	// CreateModuleInterface at +0x30 (table 0x0081A680).
 	virtual void onCreate();
@@ -46,7 +50,6 @@ public:
 
 	virtual void onCapture(Player *oldPlayer, Player *newPlayer);
 	virtual NameKeyType getModuleNameKey() const;
-	const char *name() const;
 
 	Real getCampDiameter(const Player *player);
 	// The ledger spells the result void *: the army key of the owner's nearest object that has a living world army ID,
@@ -61,11 +64,16 @@ public:
 	// it to the keep and every owned object.
 	virtual void slot46(Int armyID);
 
+protected:
+	virtual const char *GetSnapshotName() const;
+
+public:
 	void registerOwnedObject(Object *object);
 	Object *createOwnedObject(const ThingTemplate *templateToBuild);
 	Int apply(Int (__cdecl *check)(Object *, Int), Int argument);
 	void rva00398E4A(DamageInfo *damageInfo);
 	static NameKeyType rva0003955DA();
+	void rva00397357(const UpgradeTemplate *upgrade);	// Hands the upgrade on to the castle (CastleUpgrade::upgradeImplementation)
 	static Module *rva000395708(Object *object);	// The object's CastleMemberBehavior module
 	Bool rva003962E7(Int key, Int);			// Does the packed-object map hold any key other than this one
 	void rva003993F2(Bool flag);				// Builds and registers the side's build list structures
@@ -87,6 +95,9 @@ public:
 	// Unpacking: the state is 4 once the castle stands. The template's price is withdrawn and remembered
 	// at +0x4C.
 	Bool isUnpacked() const;
+	Bool canUnpack(Bool checkTimer);
+	Bool isPlayerAllowedToCapture(Player *player, Int castleType);
+	Bool isPlayerAllowedToPackOrUnpack(Player *player, Int castleType);
 	Bool canPlayerUnpackTemplate(Player *player, const ThingTemplate *tmpl);
 	Int chargeUnpackCost(const ThingTemplate *tmpl);
 	Real getUnpackReadyPercent() const;		// How far the unpack delay has run while packed

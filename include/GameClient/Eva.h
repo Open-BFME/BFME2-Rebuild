@@ -4,6 +4,7 @@
 #include "Common/Snapshot.h"
 #include "Common/StlList.h"
 #include "Common/StlHashMap.h"
+#include "Common/INI/FieldParse.h"
 #include "GameClient/EvaEvent.h"
 // Retail constructor0x1DF91B/destructor0x1DF057 establish SubsystemInterface+0,
 // Snapshot+C, allocation size98. The data at80..94 is the MiscEvaData table.
@@ -34,6 +35,16 @@ struct EvaDelayedReportLess {
 };
 typedef _STL::hash_map<AsciiString, int, rts::hash<AsciiString>, rts::equal_to<AsciiString> > EvaNameMap;
 #endif
+// The MiscEvaData block INI::parseMiscEvaData fills; its constructor is out of line.
+struct MiscEvaData {
+    MiscEvaData();
+    float m_enemySightedMaxVoicePositionScanRange;
+    unsigned int m_enemyCampDestroyedDamageTimeout;
+    unsigned int m_friendlyCampDestroyedDamageTimeout;
+    unsigned int m_maxMillisecondsToKeepJumpToEvents;
+    unsigned int m_maxMillisecondsBeforeResettingLastJumpTo;
+    float m_minDistanceBetweenJumpToEvents;
+};
 class Eva : public SubsystemInterface, public Snapshot {
 public:
     Eva();
@@ -47,6 +58,8 @@ public:
     void xferEvaEventID(Xfer *, int *);
     static void parseOtherEvaEventsToBlock(INI *, void *, void *, const void *);
     static void parseEvaEventID(INI *, void *, void *, const void *);
+    static INIFieldParseFunction<INIFieldParseProc>::Type parseSideSound;
+    void parseEventInfo(INI *, EvaEvent *); // fills one event from its INI block
     void setEvaEnabled(bool); // donor spelling; target clears pending timers on disable
     bool getLastPlayedLocationForEvaEvent(EvaEventID, Coord3D *) const; // WB name lead1DD670
     bool isEventBlockedByTimeout(EvaEventID) const;
@@ -85,12 +98,7 @@ public:
     int m_unk0x78;
     bool m_enabled; // +7C; xfer's secondary receiver accesses +70
     unsigned char m_unk0x7d[3];
-    float m_enemySightedMaxVoicePositionScanRange;
-    unsigned int m_enemyCampDestroyedDamageTimeout;
-    unsigned int m_friendlyCampDestroyedDamageTimeout;
-    unsigned int m_maxMillisecondsToKeepJumpToEvents;
-    unsigned int m_maxMillisecondsBeforeResettingLastJumpTo;
-    float m_minDistanceBetweenJumpToEvents;
+    MiscEvaData m_miscData;
 };
 // SIZE 0x98
 typedef char EvaSizeCheck[sizeof(Eva)==0x98?1:-1];

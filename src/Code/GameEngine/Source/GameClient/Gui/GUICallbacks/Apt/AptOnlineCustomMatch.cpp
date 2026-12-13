@@ -1,5 +1,6 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
+// platformsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/AptOnlineCustomMatch.h"
 #include "GameClient/AptSaveLoad.h"
@@ -18,6 +19,7 @@
 #include "GameClient/GameText.h"
 #include "Common/UnicodeString.h"
 #include "Common/AsciiString.h"
+#include "GameClient/AptOnline.h"
 int Rva00524EF4AptCall(AptPlayer *, void *, const char *, const char *);
 void Rva00433D07(GameWindow *, int);
 void Rva0032060D(GameWindow *, int);
@@ -39,9 +41,54 @@ extern int GameSpyColor[29];
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x0059EB6F size=64 name=?MpOwnerSelectStrategicScenario@AptOnlineCustomMatch@@UAE_NH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+bool AptOnlineCustomMatch::MpOwnerSelectStrategicScenario(int scenario)
+{
+	if (TheGameSpyInfo == NULL)
+		return false;
+	if (TheGameSpyGame == NULL)
+		return false;
+	TheGameSpyInfo->setGameOptions();
+	m_prefs.setStrategicScenario(scenario);
+	m_prefs.write();
+	return true;
+}
+
 // FUNCTION: BFME2 0x0059EBAF size=47 name=?MpOwnerGetLocalPlayerName@AptOnlineCustomMatch@@QAEXAAVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void AptOnlineCustomMatch::MpOwnerGetLocalPlayerName(UnicodeString &name)
+{
+	if (TheGameSpyInfo)
+	{
+		GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+		if (room)
+			name = room->getSlot(0)->m_name;
+	}
+}
+
 // FUNCTION: BFME2 0x0059EBDE size=32 name=?rva0059EBDE@AptOnlineCustomMatch@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+bool AptOnlineCustomMatch::isHost()
+{
+	if (TheGameSpyInfo == NULL)
+		return false;
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (room == NULL)
+		return false;
+	return room->amIHost();
+}
+
 // FUNCTION: BFME2 0x0059EBFE size=82 name=?rva0059EBFE@AptOnlineCustomMatch@@UAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void AptOnlineCustomMatch::saveRules()
+{
+	if (TheGameSpyInfo == NULL)
+		return;
+	TheGameSpyInfo->setGameOptions();
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (room != NULL && room->amIHost())
+	{
+		m_prefs.rva0044DDFB(room->m_gameRules);
+		m_prefs.write();
+	}
+}
+
 // FUNCTION: BFME2 0x0059EC50 size=21 name=?rva0059EC50@AptOnlineCustomMatch@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x0059EC65 size=13 name=?PlayGame@AptOnlineCustomMatch@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 void AptOnlineCustomMatch::PlayGame(const char *)
@@ -135,14 +182,15 @@ void AptOnlineCustomMatch::setPlayButtonEnabled(unsigned char enabled, unsigned 
 	if (force || m_playButtonEnabled != enabled)
 	{
 		m_playButtonEnabled = enabled;
+		void *level;
 		if (enabled)
 		{
-			void *level = m_screen->m_callbackOwner;
+			level = m_screen->m_callbackOwner;
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "EnableButtonPlayGame");
 		}
 		else
 		{
-			void *level = m_screen->m_callbackOwner;
+			level = m_screen->m_callbackOwner;
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "DisableButtonPlayGame");
 		}
 	}
@@ -195,6 +243,14 @@ void AptOnlineCustomMatch::onPairChanged(void *, int, int)
 
 
 // FUNCTION: BFME2 0x0059EF62 size=51 name=?rva0059EF62@Rva0059EF62@@QAEXIIABVAsciiString@@0I@Z evidence=?:placeholder tier=A
+void BuddyInviteGameInfo::set(UnsignedInt ip, UnsignedInt port, const AsciiString &password, const AsciiString &host, UnsignedInt rules)
+{
+	m_unk0x08 = port;
+	m_unk0x04 = ip;
+	m_unk0x10 = password;
+	m_unk0x0C = host;
+	m_unk0x14 = rules;
+}
 
 // FUNCTION: BFME2 0x0059EFA0 size=163 name=?InitGadgets@AptOnlineCustomMatch@@UAEXXZ evidence=N:ledger tier=A
 void AptOnlineCustomMatch::InitGadgets()
@@ -253,7 +309,7 @@ UnicodeString Rva0059F12A(int rank)
 	if (rank < 0)
 		text = TheGameText->fetch("TOOLTIP:LadderRankUnavailable");
 	else
-		text.format((const unsigned short *)L"%d", rank);
+		text.format(L"%d", rank);
 	return text;
 }
 
@@ -292,6 +348,10 @@ AsciiString GameSpyStagingRoom::rva0059F322() const
 }
 
 // FUNCTION: BFME2 0x0059F340 size=30 name=?get@Rva0059F340AsciiField@@QBE?AVAsciiString@@XZ evidence=?:placeholder tier=A
+AsciiString GameSpyStagingRoom::getRoomName() const
+{
+	return m_roomName;
+}
 
 // FUNCTION: BFME2 0x0059F35E size=30 name=?rva0059F35E@Rva0059F35E@@QAEPAVRva004444EBBase@@XZ evidence=?:placeholder tier=A
 
@@ -300,16 +360,17 @@ void AptOnlineCustomMatch::OpenConnectionScreen(bool open)
 {
 	if (!g_bfmeAptWindowManager)
 		return;
+	void *level;
 	if (open)
 	{
 		if (m_connectingPopupCount == 0)
 		{
 			for (int i = 0; i < 8; ++i)
 			{
-				Rva0059F20BSet(i, UnicodeString((const unsigned short *)L" "));
-				Rva0059F296Set(i, UnicodeString((const unsigned short *)L" "));
+				Rva0059F20BSet(i, UnicodeString(L" "));
+				Rva0059F296Set(i, UnicodeString(L" "));
 			}
-			void *level = m_screen->m_callbackOwner;
+			level = m_screen->m_callbackOwner;
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "PopUpConnectingOpen");
 		}
 		++m_connectingPopupCount;
@@ -318,7 +379,7 @@ void AptOnlineCustomMatch::OpenConnectionScreen(bool open)
 	{
 		if (--m_connectingPopupCount == 0)
 		{
-			void *level = m_screen->m_callbackOwner;
+			level = m_screen->m_callbackOwner;
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "PopUpConnectingClose");
 		}
 	}
@@ -363,8 +424,57 @@ void Rva0059F9E9(void)
 }
 
 // FUNCTION: BFME2 0x0059F9FB size=340 name=?setPlayerStatus@Rva0059F9FB@@QAEXHH_N0@Z evidence=?:placeholder tier=A
+void AptOnlineCustomMatch::setPlayerStatus(int slot, int state, bool gotManglerResponse, bool gotMangledPort)
+{
+	UnicodeString text;
+	if (state == 2)
+	{
+		if (!gotManglerResponse)
+			text = TheGameText->fetch("GUI:WaitingForManglerResponse");
+		else if (!gotMangledPort)
+			text = TheGameText->fetch("GUI:WaitingForMangledPort");
+		else
+			text = TheGameText->fetch("GUI:ReceivedPorts");
+	}
+	else if (state == 3)
+		text = TheGameText->fetch("GUI:WaitingForResponse");
+	else if (state == 4)
+		text = TheGameText->fetch("GUI:ConnectionDone");
+	else if (state == 5)
+		text = TheGameText->fetch("GUI:ConnectionFailed");
+	else if (state == 1)
+		text = TheGameText->fetch("GUI:WaitingToBeginConnection");
+	else if (state == 0)
+		text = L" ";
+	else
+		text = TheGameText->fetch("GUI:UnknownConnectionState");
+	Rva0059F296Set(slot, text);
+}
 
 // FUNCTION: BFME2 0x0059FB4F size=246 name=?FillBuddyInviteGameInfo@AptOnlineCustomMatch@@QAE_NPAVRva0059EF62@@@Z evidence=N:ledger tier=A
+bool AptOnlineCustomMatch::FillBuddyInviteGameInfo(BuddyInviteGameInfo *info)
+{
+	if (!rva0059EF33())
+		return false;
+	if (!TheGameSpyInfo)
+		return false;
+	if (!TheGameSpyInfo->getCurrentStagingRoom()->amIHost())
+		return false;
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (!room)
+		return false;
+	AsciiString password(GadgetTextEntryGetText(m_gamePasswordEntry));
+	AsciiString roomName = room->getRoomName();
+	bool filled = false;
+	if (roomName.getLength() != 0)
+	{
+		int rules = room->m_unk0x5C;
+		int gameID = room->m_gameID;
+		info->set(m_x4A4, gameID, password, roomName, rules);
+		filled = true;
+	}
+	return filled;
+}
 
 // FUNCTION: BFME2 0x0059FC45 size=90 name=?OnBttnCancel@AptOnlineCustomMatch@@QAEXH@Z evidence=N:ledger tier=A
 void AptOnlineCustomMatch::OnBttnCancel(int)
@@ -546,6 +656,36 @@ void AptOnlineCustomMatch::OnOpenCreateDialog(const char *)
 }
 
 // FUNCTION: BFME2 0x005A0F4B size=399 name=?MpOwnerSelectColor@AptOnlineCustomMatch@@UAE_NPAVGameSlot@@H@Z evidence=N:ledger tier=A
+bool AptOnlineCustomMatch::MpOwnerSelectColor(GameSlot *slot, int color)
+{
+	if (TheGameSpyInfo == 0)
+		return false;
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (room == 0)
+		return false;
+	slot->m_color = color;
+	if (TheGameSpyInfo->amIHost())
+		TheGameSpyInfo->setGameOptions();
+	else
+	{
+		if (!slot->isPlayer(TheGameSpyInfo->getLocalName()))
+			return false;
+		AsciiString options;
+		options.format("Color=%d", color);
+		AsciiString hostName;
+		hostName.translate(room->getSlot(0)->getName());
+		PeerRequest request;
+		request.peerRequestType = 0xD;
+		request.UTM.isStagingRoom = true;
+		request.id = "REQ/";
+		request.nick = hostName.str();
+		request.options = options.str();
+		TheGameSpyPeerMessageQueue->addRequest(request);
+	}
+	if (slot->getName().compare(room->getSlot(room->getLocalSlotNum())->getName()) == 0)
+		saveSlotPreferences();
+	return true;
+}
 
 // FUNCTION: BFME2 0x005A10DA size=423 name=?MpOwnerSelectPlayerTemplate@AptOnlineCustomMatch@@UAE_NPAVGameSlot@@H@Z evidence=N:ledger tier=A
 bool AptOnlineCustomMatch::MpOwnerSelectPlayerTemplate(GameSlot *slot, int playerTemplate)
@@ -824,10 +964,65 @@ bool AptOnlineCustomMatch::RequestJoinGame(const char *password)
 // FUNCTION: BFME2 0x005A2DB7 size=9218 name=?ProcessGameSpyResponses@AptOnlineCustomMatch@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005A51B9 size=325 name=?DoRefresh@Rva005A5B38Box@@QAEXHPAX@Z evidence=?:placeholder tier=A
+void AptOnlineCustomMatch::DoRefresh(int ladder, void *password)
+{
+	AsciiString *name = static_cast<AsciiString *>(password);
+	bool differs;
+	if (ladder && (ladder != TheGameSpyInfo->getCurrentGroupRoom() || name->compare(TheGameSpyInfo->vslot38()) != 0))
+		differs = true;
+	else
+		differs = false;
+	if (differs)
+	{
+		TheGameSpyInfo->leaveGroupRoom();
+		TheGameSpyInfo->joinGroupRoom(ladder);
+		if (TheGameSpyConfig->restrictGamesToLobby())
+		{
+			TheGameSpyInfo->clearStagingRoomList();
+			PopulateGamesListBox();
+			PeerRequest request;
+			request.peerRequestType = 7;
+			request.UTM.isStagingRoom = true;
+			request.m_unk0xF8 = name->str();
+			TheGameSpyPeerMessageQueue->addRequest(request);
+			TheGameSpyInfo->vslot34(AsciiString(name->str()));
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005A52FE size=820 name=?GameWindowSystem@AptOnlineCustomMatch@@UAEHPAVGameWindow@@III@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005A5632 size=392 name=?AcceptJoinGame@AptOnlineCustomMatch@@QAEXPBD@Z evidence=N:ledger tier=A
+void AptOnlineCustomMatch::AcceptJoinGame(const char *)
+{
+	if (m_state != 10)
+		return;
+	AsciiString password(GadgetTextEntryGetText(m_gamePasswordEntry));
+	m_x4A0 = false;
+	m_gameNameEntry->winEnable(false);
+	m_gamePasswordEntry->winEnable(false);
+	void *level;
+	if (password.isEmpty())
+	{
+		level = m_screen->m_callbackOwner;
+		Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "ClosePassword");
+		m_state = 1;
+		GSMessageBoxOk(TheGameText->fetch("GUI:JoinFailedDefault"), TheGameText->fetch("GUI:JoinFailedBadPassword"), 0);
+		return;
+	}
+	GameSpyStagingRoom *room = GetGameToJoin();
+	if (!room)
+	{
+		level = m_screen->m_callbackOwner;
+		Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "ClosePassword");
+		m_state = 1;
+		GSMessageBoxOk(TheGameText->fetch("GUI:JoinFailedDefault"), TheGameText->fetch("GUI:HostLeft"), 0);
+		return;
+	}
+	RequestJoinGame(password.str());
+	GameSpyCloseOverlay(GSOVERLAY_GAMEPASSWORD);
+}
+
 
 // FUNCTION: BFME2 0x005A57BA size=894 name=?rva005A57BA@AptOnlineCustomMatch@@QAE_N_N@Z evidence=?:placeholder tier=A
 

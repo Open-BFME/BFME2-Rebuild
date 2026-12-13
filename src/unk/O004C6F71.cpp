@@ -8,6 +8,7 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/Object.h"
+#include <algorithm>
 // FUNCTION: BFME2 0x004C6F71 size=6 name=?Rva004C6F71Get@@YAHXZ evidence=?:placeholder
 const char *ManTheWallsSpecialPower::GetSnapshotName() const
 {
@@ -64,3 +65,15 @@ void ManTheWallsSpecialPower::moveUnitsToWall(const ManTheWallsAssignment &assig
 
 // FUNCTION: BFME2 0x004C7734 size=51 name=?rva004C7734@ManTheWallsSpecialPower@@QAEXPAURva004C7621Range@@PAUBfmeWideResult@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x004C799B size=336 name=?doSpecialPower@ManTheWallsSpecialPowerSlotView@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+
+// Walls are ranked by a distance key; the sort helpers below are the instantiations
+// the special power's wall selection uses.
+static bool isCloserWall(const ManTheWallsCandidate &a, const ManTheWallsCandidate &b)
+{
+	return a.m_distance < b.m_distance;
+}
+
+void sortWallCandidates(ManTheWallsCandidate *first, ManTheWallsCandidate *last)
+{
+	_STL::sort(first, last, isCloserWall);
+}

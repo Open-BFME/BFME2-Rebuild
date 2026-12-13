@@ -41,6 +41,8 @@ public:
 	Matrix3 &operator=(const Matrix3D &m);
 
 	void Make_Identity(void);
+	int Is_Orthogonal(void) const;								// 0x00716F30
+	void Re_Orthogonalize(void);								// 0x00717110
 	void Set(const Quaternion &q);
 
 	void Rotate_Y(float theta);
@@ -53,6 +55,8 @@ public:
 	// Zero Hour's out-of-line Multiply(Matrix3D, Matrix3x3): OBBoxClass::Transform 0x000B2A4C calls it.
 	static void Multiply(const Matrix3D &a, const Matrix3 &b, Matrix3 *res);			// 0x00716A20
 	static void Multiply(const Matrix3 &a, const Matrix3D &b, Matrix3 *res);			// 0x00716BB0
+
+	static void Multiply(const Matrix3 &a, const Matrix3 &b, Matrix3 *res);			// 0x00716D40
 
 	// WWMath's point rotations; the output may alias the input (retail copies the input first then).
 	static void Rotate_Vector(const Matrix3 &A, const Vector3 &in, Vector3 *out);			// 0x00714C00

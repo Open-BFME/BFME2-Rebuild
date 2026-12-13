@@ -4,6 +4,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/INI.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
+#include "GameLogic/Module/WeaponModeSpecialPowerUpdate.h"
 #include "GameLogic/Module/WeaponModeSpecialPowerUpdateModuleData.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
@@ -39,6 +40,10 @@ int Rva0024DCE3Get()
 	return 257;
 }
 // FUNCTION: BFME2 0x0024DCE9 size=56 name=?friend_newModuleInstance@WeaponModeSpecialPowerUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *WeaponModeSpecialPowerUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new WeaponModeSpecialPowerUpdate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024DD21 size=81 name=?friend_newModuleData@WeaponModeSpecialPowerUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *WeaponModeSpecialPowerUpdateModuleData::friend_newModuleData(INI *ini)
 {

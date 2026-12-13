@@ -109,6 +109,33 @@ class LintTests(unittest.TestCase):
         refused, _ = self.check(row(THUNKS['_mbsdup'], '_mbsdup', 'import_thunk'))
         self.assertEqual(len(refused), 1)
 
+    def test_import_thunk_accepted_alias_matching_iat_slot_passes_while_owned_and_wrong_slot_fail(self):
+        # ji_-style import_thunk rows whose body jumps to an msvcr71 IAT slot may carry that slot's
+        # import name (or its alias-class member) as an accepted alias.
+        refused, allowed = self.check(
+            row(THUNKS['free'], '?ji_00001200@@YAXXZ', 'import_thunk',
+                accepted=['?ji_00001200@@YAXXZ', '_free']),
+            row(THUNKS['_mbscpy'], '?ji_0000120c@@YAXXZ', 'import_thunk',
+                accepted=['?ji_0000120c@@YAXXZ', '__mbscpy', '_strcpy']),
+        )
+        self.assertEqual((refused, allowed), ([], []))
+
+        # Owned rows and import_thunk rows whose body does not jump to the matching msvcr71 IAT slot
+        # are still refused.
+        refused, _ = self.check(
+            row(LOCAL_JUMP, '?ownedFree@@YAXXZ', 'owned',
+                accepted=['?ownedFree@@YAXXZ', '_free']),
+            row(THUNKS['free'], '?ji_wrong_slot@@YAXXZ', 'import_thunk',
+                accepted=['?ji_wrong_slot@@YAXXZ', '__mbsdup']),
+            row(0x1400, '?ji_no_jump@@YAXXZ', 'import_thunk',
+                accepted=['?ji_no_jump@@YAXXZ', '_free']),
+        )
+        self.assertEqual([(f['rva'], f['name'], f['primary']) for f in refused], [
+            ('0x%08X' % LOCAL_JUMP, '_free', False),
+            ('0x%08X' % THUNKS['free'], '__mbsdup', False),
+            ('0x00001400', '_free', False),
+        ])
+
     def test_crt_library_objects_may_carry_runtime_names(self):
         crt = {'object_id': 'C1', 'path': 'msvcrt.lib/build/intel/dll_obj/example.obj'}
         refused, _ = self.check(row(0x1400, '_free', object_id='C1'), objects=(crt,))

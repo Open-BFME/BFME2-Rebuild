@@ -1,9 +1,11 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /EHs /EHc-
 // stlport46
 // bfmealloc_alloconly
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/InGameUI.h"
 #include "Common/MessageStream.h"
@@ -53,10 +55,12 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "Common/RGBColor.h"
 #include "GameClient/SelectionXlat.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "WWMath/FloatToLong.h"
+#include "Lib/trig.h"
 
 // The in-game UI singleton (retail VA 0x00DFEDF0).
 InGameUI *TheInGameUI = NULL;
-GameWindow *InGameUI::m_replayWindow = NULL;	// .bss 0x00DFEDF4, right after TheInGameUI 0x00DFEDF0
+GameWindow *m_replayWindow = NULL;	// .bss 0x00DFEDF4, right after TheInGameUI 0x00DFEDF0
 typedef unsigned short WideChar;
 // The engine error code the formatters throw when the buffer overflows (retail stores 0xDEAD0002).
 enum ErrorCode
@@ -489,6 +493,35 @@ VideoBuffer *InGameUI::videoBuffer()
 }
 
 // FUNCTION: BFME2 0x0029AD12 size=487 name=?drawMilitarySubtitle@InGameUI@@UAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void InGameUI::drawMilitarySubtitle()
+{
+	if (m_militarySubtitle)
+	{
+		float wordOpacity = 1.0f - (float)(m_militarySubtitle->nextCharTime - m_militarySubtitle->elapsed) / m_militaryCaptionDelayMS;
+		ICoord2D position;
+		position.x = Float_To_Long((float)floor(TheDisplay->getWidth() * m_militaryCaptionPosition.x + 0.5f));
+		position.y = Float_To_Long((float)floor(TheDisplay->getHeight() * m_militaryCaptionPosition.y + 0.5f));
+		unsigned char red, green, blue, alpha;
+		GameGetColorComponents(m_militarySubtitle->color, &red, &green, &blue, &alpha);
+		int dropColor = alpha << 24;
+		int y = position.y;
+		int width = 0;
+		ICoord2D wordPosition;
+		for (unsigned int i = 0; i <= m_militarySubtitle->currentDisplayString; ++i)
+		{
+			int height;
+			wordPosition.y = y;
+			m_militarySubtitle->displayStrings[i]->getSize(&width, &height);
+			m_militarySubtitle->displayStrings[i]->setColors(m_militarySubtitle->color, dropColor);
+			m_militarySubtitle->displayStrings[i]->draw(m_militarySubtitle->lineOffsets[i] + position.x, y, 1, 1);
+			y += height;
+		}
+		wordPosition.x = (int)(m_militarySubtitle->lineOffsets[m_militarySubtitle->currentDisplayString] + width + (1.0f - wordOpacity) * 30.0f + position.x);
+		alpha *= wordOpacity;
+		m_militarySubtitle->wordString->setColors(GameMakeColor(red, green, blue, alpha), alpha << 24);
+		m_militarySubtitle->wordString->draw(wordPosition.x, wordPosition.y, 1, 1);
+	}
+}
 
 // FUNCTION: BFME2 0x0029AEF9 size=35 name=?rva0029AEF9@InGameUI@@QBE_NPAURva0029AEF9Item@@HHHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -641,6 +674,26 @@ void InGameUI::freeMessageResource(int index)
 }
 
 // FUNCTION: BFME2 0x0029B3C1 size=155 name=?rva0029B3C1@InGameUI@@QBEMPBVObject@@@Z evidence=?:placeholder tier=A
+float InGameUI::rva0029B3C1(const Object *obj) const
+{
+	// The angle the object's firing arc should face: towards the pending firing arc target when one
+	// is set and at least one unit away in the ground plane, otherwise the arc's saved orientation.
+	if (!m_firingArcTargetValid) {
+		return obj->m_firingArcOrientation;
+	} else {
+		Coord3D dir = m_firingArcTarget;
+		dir.sub(obj->getPosition());
+		if (dir.y * dir.y + dir.x * dir.x < 1.0f) {
+			return obj->m_firingArcOrientation;
+		} else {
+			dir.Normalize2D();
+			if (dir.y < 0.0f)
+				return -ACos(dir.x);
+			else
+				return ACos(dir.x);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0029B45C size=104 name=?getPlacementPoints@InGameUI@@UAEXPAUICoord2D@@0@Z evidence=N:ledger tier=A
 void InGameUI::getPlacementPoints(ICoord2D *start, ICoord2D *end)
@@ -697,6 +750,10 @@ void InGameUI::resetCamera()
 // FUNCTION: BFME2 0x0029B6BE size=27 name=?Rva00069940Assign@@YAPAURva00069940Value@@PAU1@PBU1@PBURva00069940Vector@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029B6D9 size=9 name=?rva0029B6D9@SpecialPowerTemplate@@QBE_NXZ evidence=?:placeholder tier=A
+Bool SpecialPowerTemplate::isSharedSyncedTimer() const
+{
+	return getFO()->m_sharedSyncedTimer;
+}
 
 // FUNCTION: BFME2 0x0029B6E2 size=9 name=?getRadius@SpecialPowerTemplate@@QBEMXZ evidence=N:ledger tier=A
 Real SpecialPowerTemplate::getRadius() const
@@ -807,6 +864,60 @@ void InGameUI::deselectAllDrawables()
 }
 
 // FUNCTION: BFME2 0x0029BE05 size=657 name=?rva0029BE05@InGameUI@@UAEX_NPAVPlayer@@@Z evidence=?:placeholder tier=A
+void InGameUI::selectAllUnitsAcrossMap(bool selectInLogic, Player *player)
+{
+	if (!selectInLogic)
+	{
+		TheInGameUI->deselectAllDrawables();
+		TheMessageStream->appendMessage(GameMessage::MSG_CREATE_SELECT_ALL_GROUP);
+	}
+
+	Drawable *draw = TheGameClient->firstDrawable();
+	bool createNewSelection = true;
+	while (draw)
+	{
+		Object *object = draw->getObject();
+		if (object
+			&& object->isMobile()
+			&& object->getControllingPlayer() == player
+			&& !object->getContainedBy()
+			&& !object->isKindOf(KINDOF_IGNORES_SELECT_ALL)
+			&& (object->isKindOf(KINDOF_CAN_ATTACK) || (!object->isKindOf(KINDOF_DOZER) && !object->isKindOf(KINDOF_HARVESTER)))
+			&& !object->isEffectivelyDead()
+			&& !object->testStatus(OBJECT_STATUS_UNSELECTABLE)
+			&& object->isMassSelectable())
+		{
+			// enforce the optional unit cap
+			if (TheInGameUI->getMaxSelectCount() > 0 && TheInGameUI->getSelectCount() >= TheInGameUI->getMaxSelectCount())
+			{
+				if (!selectInLogic && !TheInGameUI->getDisplayedMaxWarning())
+				{
+					TheInGameUI->setDisplayedMaxWarning(true);
+					UnicodeString msg;
+					msg.format(TheGameText->fetch("GUI:MaxSelectionSize").str(), TheInGameUI->getMaxSelectCount());
+					TheInGameUI->multiplayerMessage(msg);
+				}
+			}
+			else if (!selectInLogic)
+			{
+				TheInGameUI->selectDrawable(draw);
+				TheInGameUI->setDisplayedMaxWarning(false);
+			}
+			else
+			{
+				TheGameLogic->selectObject(object, createNewSelection, player->getPlayerMask(), false);
+				createNewSelection = false;
+			}
+		}
+		draw = draw->getNextDrawable();
+	}
+
+	if (TheInGameUI->getSelectCount() && !selectInLogic)
+	{
+		UnicodeString message = TheGameText->fetch("GUI:SelectedAcrossMap");
+		TheInGameUI->multiplayerMessage(message);
+	}
+}
 
 // FUNCTION: BFME2 0x0029C096 size=19 name=?rva0029C096@Rva0029C096@@QAEHXZ evidence=?:placeholder tier=A
 Drawable *InGameUI::getFirstSelectedDrawable()

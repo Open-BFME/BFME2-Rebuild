@@ -12,6 +12,7 @@
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/FXList.h"
 #include "GameLogic/Module/ActiveBodyModuleData.h"
+#include "GameLogic/Module/SymbioticStructuresBodyModuleData.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
@@ -61,6 +62,9 @@ SymbioticStructuresBody::SymbioticStructuresBody(Thing *thing, const ModuleData 
 }
 
 // FUNCTION: BFME2 0x004C0B60 size=3 name=?rva004C0B60@SymbioticStructuresBody@@UAEXURva004C0B60Arg@@@Z evidence=?:placeholder tier=A
+void SymbioticStructuresBody::hostSlot23(UpgradeMaskType)
+{
+}
 
 // FUNCTION: BFME2 0x004C0B63 size=239 name=?rva004C0B63@SymbioticStructuresBody@@QAEXXZ evidence=?:placeholder tier=A
 void SymbioticStructuresBody::synchronizeHostDamageState()
@@ -273,6 +277,30 @@ unsigned char SymbioticStructuresBody::isIndestructible() const
 }
 
 // FUNCTION: BFME2 0x004C1170 size=171 name=?loadPostProcess@SymbioticStructuresBody@@MAEXXZ evidence=N:ledger tier=A
+void SymbioticStructuresBody::loadPostProcess()
+{
+	Object *object = m_object;
+	if (object)
+	{
+		const ModuleData *moduleData = getModuleData();
+		const SymbioticStructuresBodyModuleData *data = static_cast<const SymbioticStructuresBodyModuleData *>(moduleData);
+		Object *candidate = TheGameLogic->getFirstObject();
+		AsciiString name;
+		for (; candidate; candidate = candidate->getNextObject())
+		{
+			name = candidate->m_name;
+			if (name.compare(data->m_symbiote) == 0)
+			{
+				object->setTransformMatrix(candidate->getTransformMatrix());
+				m_hostId = candidate->getID();
+				refreshHostDrawables();
+				break;
+			}
+		}
+		synchronizeHostDamageState();
+		refreshHostDrawables();
+	}
+}
 
 // FUNCTION: BFME2 0x004C121B size=33 name=?rva004C121B@SymbioticStructuresBody@@UAEXPAX@Z evidence=?:placeholder tier=A
 void SymbioticStructuresBody::rvaSlot39(BodyDamageType state)

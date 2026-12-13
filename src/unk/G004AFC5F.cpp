@@ -30,7 +30,7 @@ void RespawnUpdate::iniParseDefaultRule(INI *ini, void *instance, void *store, c
 			token);
 	if (strcmp(token, "AutoSpawn") != 0)
 		throw INIException(3,
-			"RespawnUpdate::iniParseDefaultRule -- RespawnRules entry for 'AutoSpawn:Yes' or 'AutoSpawn:No' is case sensitive. You specified %s",
+			"RespawnUpdate::iniParseDefaultRule -- RespawnRules entry for 'AutoSpawn:Yes' or 'AutoSpawn:No' is case sensitive. You specified %s.",
 			token);
 	INI::parseBool(ini, instance, &rule.m_autoSpawn, 0);
 
@@ -43,7 +43,7 @@ void RespawnUpdate::iniParseDefaultRule(INI *ini, void *instance, void *store, c
 		throw INIException(3,
 			"RespawnUpdate::iniParseDefaultRule -- RespawnRules entry for 'Cost' is case sensitive. You specified %s.",
 			token);
-	INI::parseInt(ini, instance, &rule.m_cost, 0);
+	INI::parseUnsignedInt(ini, instance, &rule.m_cost, 0);
 
 	token = ini->getNextToken(ini->getSepsColon());
 	if (token == 0 || _strcmpi(token, "Time") != 0)
@@ -54,7 +54,7 @@ void RespawnUpdate::iniParseDefaultRule(INI *ini, void *instance, void *store, c
 		throw INIException(3,
 			"RespawnUpdate::iniParseDefaultRule -- RespawnRules entry for 'Time' is case sensitive. You specified %s.",
 			token);
-	INI::parseUnsignedInt(ini, instance, &rule.m_time, 0);
+	INI::parseInt(ini, instance, &rule.m_time, 0);
 
 	token = ini->getNextToken(ini->getSepsColon());
 	if (token == 0 || _strcmpi(token, "Health") != 0)
@@ -96,7 +96,7 @@ void RespawnUpdate::iniParseNewRuleForLevel(INI *ini, void *instance, void *stor
 		throw INIException(3, "RespawnUpdate::iniParseNewRuleForLevel -- RespawnEntry expecting 'Level' entry. You specified %s.", token);
 	if (strcmp(token, "Level") != 0)
 		throw INIException(3, "RespawnUpdate::iniParseNewRuleForLevel -- RespawnEntry for 'Level' is case sensitive. You specified %s.", token);
-	INI::parseInt(ini, instance, &rule.m_level, 0);
+	INI::parseUnsignedInt(ini, instance, &rule.m_level, 0);
 	if (rules->find(rule) != rules->end())
 		throw INIException(3, "RespawnUpdate::iniParseNewRuleForLevel -- Multiple 'RespawnEntry' with the same level of %d. You may only have one!", rule.m_level);
 
@@ -127,7 +127,7 @@ void RespawnUpdate::iniParseNewRuleForLevel(INI *ini, void *instance, void *stor
 				throw INIException(3, "RespawnUpdate::iniParseNewRuleForLevel -- RespawnEntry Level:%d entry for 'Cost' exists multiple times. Please remove one!", rule.m_level);
 			if (strcmp(token, "Cost") != 0)
 				throw INIException(3, "RespawnUpdate::iniParseNewRuleForLevel -- RespawnRules Level:%d entry for 'Cost' is case sensitive. You specified %s.", rule.m_level, token);
-			INI::parseInt(ini, instance, &rule.m_cost, 0);
+			INI::parseUnsignedInt(ini, instance, &rule.m_cost, 0);
 			seenCost = true;
 		}
 		else if (strcmp(token, "Time") == 0)
@@ -136,7 +136,7 @@ void RespawnUpdate::iniParseNewRuleForLevel(INI *ini, void *instance, void *stor
 				throw INIException(3, "RespawnUpdate::iniParseNewRuleForLevel -- RespawnEntry Level:%d Level:%d entry for 'Cost' exists multiple times. Please remove one!", rule.m_level);
 			if (strcmp(token, "Time") != 0)
 				throw INIException(3, "RespawnUpdate::iniParseNewRuleForLevel -- RespawnEntry Level:%d entry for 'Time' is case sensitive. You specified %s.", rule.m_level, token);
-			INI::parseUnsignedInt(ini, instance, &rule.m_time, 0);
+			INI::parseInt(ini, instance, &rule.m_time, 0);
 			seenTime = true;
 		}
 		else if (strcmp(token, "Health") == 0)

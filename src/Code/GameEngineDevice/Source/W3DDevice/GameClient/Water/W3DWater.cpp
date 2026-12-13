@@ -1,6 +1,7 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/W3DWater.h"
+#include "WWLib/WordVector.h"
 #include "WWMath/SphereClass.h"
 #include "WWMath/AABoxClass.h"
 #include "WWMath/Vector3.h"
@@ -188,6 +189,13 @@ const char *WaterRenderObjClass::name() const
 // FUNCTION: BFME2 0x000824EE size=11 name=?rva000824EE@Rva000824E3@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000824F9 size=61 name=?resize@BfmeWordVec@@QAEXIG@Z evidence=N:ledger tier=A
+void BfmeWordVec::resize(unsigned n, unsigned short value)
+{
+	if (n < size())
+		erase(begin() + n, end());
+	else
+		_M_fill_insert(end(), n - size(), value);
+}
 
 // FUNCTION: BFME2 0x00082536 size=73 name=?rva00082536@Rva0007E971@@QAEIABH@Z evidence=?:placeholder tier=A
 

@@ -13,6 +13,7 @@
 
 #include <vector>
 #include "GameClient/BfmeAptGameWindow.h"
+#include "GameClient/GameStats.h"
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
 #include "Common/NameKeyGenerator.h"
@@ -31,6 +32,7 @@ typedef char AptTimeLineScoreSampleSizeCheck[sizeof(AptTimeLineScoreSample) == 0
 
 struct AptTimeLineTurnSample
 {
+	AptTimeLineTurnSample &operator=(const AptTimeLineTurnSample &that);	// 0x0051E437: copies the three counts only
 	unsigned char m_x00[4];			// +0x00 not recovered
 	short m_territories;			// +0x04: graphed as "Territories"
 	short m_units;					// +0x06: graphed as "Units"
@@ -90,9 +92,12 @@ struct AptTimeLineGraphArea
 	float m_maxValue;		// +0x14: the value at the top of the area
 };
 
+struct GameWindowCreationData;
+
 class AptTimeLine : public _bfme_AptGameWindow
 {
 public:
+	AptTimeLine(GameWindowCreationData *);								// 0x005202C8
 	void PlayerColor(int index, char *buffer, bool query);			// The Apt extern answering a player's colour as "%#x"
 	void PlayerFaction(int index, char *buffer, bool query);		// The Apt extern answering a player's faction name
 	void GraphFocus(int index, const char *value, bool query);		// Stores a graph focus value (the text as hundredths)
@@ -109,8 +114,21 @@ public:
 	bool m_localPlayerIsObserver;							// +0x294: answered as "TimeLine:LocalPlayerIsObserver"
 	unsigned char m_gap295[0x2B8 - 0x295];							// +0x295 not recovered
 	_STL::vector<float> m_graphFocus;							// +0x2B8 (begin, end and capacity of the graph focus values)
+	unsigned char m_gap2C4[0x2F4 - 0x2C4];						// +0x2C4 not recovered (SIZE 0x2F4, screen factory 0x002D2147)
 };
 
 extern _STL::vector<NameKeyType> TheEarnedHeroAwards;	// The awards counted by "TimeLine:NumCahAwards"
+
+class AptTimeLineStats
+{
+public:
+	void SetPlayerFocus(const char *text);
+
+private:
+	GameStatsTable *m_table;
+	_STL::vector<int> m_focusedPlayers;
+	int m_playerCount;
+	bool m_includeLocalPlayer;
+};
 
 #endif

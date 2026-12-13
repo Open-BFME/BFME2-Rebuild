@@ -6,15 +6,32 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include <string.h>
 #include "WW3D2/W3DGlowOutlineMaterialPassClass.h"
 #include "Common/RGBColor.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/WW3D.h"
+#include "WWLib/wwstring.h"
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <d3dx9math.h>
 
 int glowOutlinePassCount;
-void bfmeStepTDB();
 
-static IDirect3DVertexShader9 *s_outlineVertexShader;
+static __forceinline D3DXMATRIX *AsD3DXMatrix(Matrix4x4 &matrix)
+{
+	Matrix4x4D3DView view;
+	view.engine = &matrix;
+	return static_cast<D3DXMATRIX *>(view.d3d);
+}
+
+void bfmeStepTDB();
+long Rva00077C19Load(const char *file, unsigned *shader);
+
+static VertexShaderSlot s_outlineVertexShader;
 static IDirect3DVertexDeclaration9 *s_outlineVertexDeclaration;
+static Vector4 s_outlineShaderParams;
 
 // FUNCTION: BFME2 0x0073F85D size=56 name=??0W3DGlowOutlineMaterialPassClass@@QAE@HM@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
 W3DGlowOutlineMaterialPassClass::W3DGlowOutlineMaterialPassClass(int color, float intensity) :
@@ -74,9 +91,9 @@ int W3DGlowOutlineMaterialPassClass::UpdateFadeState()
 W3DGlowOutlineMaterialPassClass::~W3DGlowOutlineMaterialPassClass()
 {
 	if (--glowOutlinePassCount == 0) {
-		if (s_outlineVertexShader != NULL)
-			s_outlineVertexShader->Release();
-		s_outlineVertexShader = NULL;
+		if (s_outlineVertexShader.shader != NULL)
+			s_outlineVertexShader.shader->Release();
+		s_outlineVertexShader.shader = NULL;
 		if (s_outlineVertexDeclaration != NULL)
 			s_outlineVertexDeclaration->Release();
 		s_outlineVertexDeclaration = NULL;
@@ -93,4 +110,91 @@ void W3DGlowOutlineMaterialPassClass::UnInstall_Materials(void) const
 }
 
 // FUNCTION: BFME2 0x0073FA10 size=1807 name=?Install_Materials@W3DGlowOutlineMaterialPassClass@@UBEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void W3DGlowOutlineMaterialPassClass::Install_Materials(void) const
+{
+	if (s_outlineVertexDeclaration == NULL) {
+		D3DVERTEXELEMENT9 elements[] = {
+			{ 0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+			{ 0, 12, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_NORMAL, 0 },
+			D3DDECL_END()
+		};
+		DXWrapper::D3DDevice->CreateVertexDeclaration(elements, &s_outlineVertexDeclaration);
+		Rva00077C19Load("shaders\\unlitnormalextrusion.vso", &s_outlineVertexShader.handle);
+	}
 
+	static ShaderClass outlineShader(0x105833);
+	int color = const_cast<W3DGlowOutlineMaterialPassClass *>(this)->UpdateFadeState();
+	DXWrapper::Set_Shader_Inline(outlineShader);
+	DXWrapper::Apply_Render_State_Changes();
+
+	if (DXWrapper::TextureStageStates[0][D3DTSS_COLORARG1] != D3DTA_TFACTOR) {
+		if (WW3D::Is_Snapshot_Activated()) {
+			StringClass value_name(0, true);
+			DXWrapper::Get_DX8_Texture_Stage_State_Value_Name(value_name, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+		}
+		DXWrapper::TextureStageStates[0][D3DTSS_COLORARG1] = D3DTA_TFACTOR;
+		DXWrapper::D3DDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+		number_of_DX8_calls++;
+		DXWrapper::texture_stage_state_changes++;
+	}
+	if (DXWrapper::TextureStageStates[0][D3DTSS_COLOROP] != D3DTOP_SELECTARG1) {
+		if (WW3D::Is_Snapshot_Activated()) {
+			StringClass value_name(0, true);
+			DXWrapper::Get_DX8_Texture_Stage_State_Value_Name(value_name, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+		}
+		DXWrapper::TextureStageStates[0][D3DTSS_COLOROP] = D3DTOP_SELECTARG1;
+		DXWrapper::D3DDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+		number_of_DX8_calls++;
+		DXWrapper::texture_stage_state_changes++;
+	}
+	if (DXWrapper::RenderStates[D3DRS_TEXTUREFACTOR] != (unsigned)color) {
+		if (WW3D::Is_Snapshot_Activated()) {
+			StringClass value_name(0, true);
+			DXWrapper::Get_DX8_Render_State_Value_Name(value_name, D3DRS_TEXTUREFACTOR, color);
+		}
+		DXWrapper::RenderStates[D3DRS_TEXTUREFACTOR] = color;
+		DXWrapper::D3DDevice->SetRenderState(D3DRS_TEXTUREFACTOR, color);
+		number_of_DX8_calls++;
+		DXWrapper::render_state_changes++;
+	}
+
+	DXWrapper::D3DDevice->SetVertexDeclaration(s_outlineVertexDeclaration);
+	number_of_DX8_calls++;
+	DXWrapper::D3DDevice->SetVertexShader(s_outlineVertexShader.shader);
+	number_of_DX8_calls++;
+
+	Matrix4x4 world;
+	if (DXWrapper::render_state_changed & DXWrapper::WORLD_IDENTITY)
+		world.Make_Identity();
+	else
+		world = DXWrapper::render_state.world.Transpose();
+	D3DXMatrixTranspose(AsD3DXMatrix(world), AsD3DXMatrix(world));
+
+	Matrix4x4 view;
+	if (DXWrapper::render_state_changed & DXWrapper::VIEW_IDENTITY)
+		view.Make_Identity();
+	else
+		view = DXWrapper::render_state.view.Transpose();
+	D3DXMatrixTranspose(AsD3DXMatrix(view), AsD3DXMatrix(view));
+
+	Matrix4x4 projection = DXWrapper::DeviceProjectionMatrix.Transpose();
+	D3DXMatrixTranspose(AsD3DXMatrix(projection), AsD3DXMatrix(projection));
+
+	Matrix4x4 worldViewProjection;
+	D3DXMatrixMultiply(AsD3DXMatrix(worldViewProjection), AsD3DXMatrix(view), AsD3DXMatrix(projection));
+	D3DXMatrixMultiply(AsD3DXMatrix(worldViewProjection), AsD3DXMatrix(world), AsD3DXMatrix(worldViewProjection));
+	D3DXMatrixTranspose(AsD3DXMatrix(worldViewProjection), AsD3DXMatrix(worldViewProjection));
+
+	if (memcmp(&worldViewProjection, &DXWrapper::Vertex_Shader_Constants[4], sizeof(Vector4) * 4) != 0) {
+		memcpy(&DXWrapper::Vertex_Shader_Constants[4], &worldViewProjection, sizeof(Vector4) * 4);
+		DXWrapper::D3DDevice->SetVertexShaderConstantF(4, &worldViewProjection[0].X, 4);
+		number_of_DX8_calls++;
+	}
+
+	s_outlineShaderParams.X = m_intensity;
+	if (memcmp(&s_outlineShaderParams, &DXWrapper::Vertex_Shader_Constants[8], sizeof(Vector4)) != 0) {
+		memcpy(&DXWrapper::Vertex_Shader_Constants[8], &s_outlineShaderParams, sizeof(Vector4));
+		DXWrapper::D3DDevice->SetVertexShaderConstantF(8, &s_outlineShaderParams.X, 1);
+		number_of_DX8_calls++;
+	}
+}

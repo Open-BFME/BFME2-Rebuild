@@ -19,7 +19,6 @@ class WeatherSetting : public Overridable, public INIFieldEditRegistration
 {
 public:
 	WeatherSetting();
-	virtual ~WeatherSetting();
 
 	virtual void *getEditableInstance();
 	virtual void onFieldsEdited();

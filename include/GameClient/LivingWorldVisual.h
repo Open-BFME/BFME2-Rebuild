@@ -9,6 +9,8 @@
 class RenderObjClass;
 class Shadow;
 class HAnimClass;
+class AsciiString;
+class Matrix3D;
 
 class LivingWorldVisual
 {
@@ -31,6 +33,8 @@ public:
 	virtual bool isEnabled();
 
 	void removeShadow();
+	void createShadow();
+	RenderObjClass *createPickboxObject(const AsciiString *name);
 	void setAnimationMode(int mode);
 	void setOpacity(float opacity);
 	void getPosition(Vector3 *pos);
@@ -40,6 +44,8 @@ public:
 	void fadeTimed(int start, int fadeInEnd, int holdEnd, int fadeOutEnd, int delay, float target);
 	void setPosition(const Coord3D *pos);
 	bool isVisible();
+	void rva003FBFF3(const Matrix3D &transform);
+	void rva003FC291(float scale);
 
 protected:
 	int m_unk04;
@@ -64,7 +70,9 @@ protected:
 	Coord3D m_position;
 	Vector3 m_destination;
 	float m_moveRate;
-	int m_unk78[8];
+	int m_unk78;
+	float m_unk7C;
+	int m_unk80[6];
 	float m_opacity;
 	int m_unk9C;
 	Vector3 m_emissive;

@@ -5,16 +5,36 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
-// FUNCTION: BFME2 0x005F8E0D size=21 name=?InternalOnOpen@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
-// FUNCTION: BFME2 0x005F8E22 size=21 name=?InternalOnClosed@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 #include "StrategicHUD/BattlePromptMovieClip.h"
+#include "GameClient/AptPlayer.h"
+#include "Draft/StrategicHUD/PlayerPageFrame.h"
+
+// FUNCTION: BFME2 0x005F8E0D size=21 name=?InternalOnOpen@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+void StrategicHUD::PlayerPageFrame::InternalOnOpen(const char *)
+{
+  if (m_state == 2) {
+    m_state = 3;
+    OnOpened();
+  }
+}
+// FUNCTION: BFME2 0x005F8E22 size=21 name=?InternalOnClosed@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+void StrategicHUD::PlayerPageFrame::InternalOnClosed(const char *)
+{
+  if (m_state == 4) {
+    m_state = 1;
+    OnClosed();
+  }
+}
+
+int Rva00524EF4AptCall(AptPlayer *, int, const char *, const char *);
+int Rva005F8EDAAptCall(AptPlayer *, int, const char *, const char *, const char *, const char **);
 
 // FUNCTION: BFME2 0x005F8E7D size=23 name=?OnOpen@Impl@BattlePromptMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 void StrategicHUD::BattlePromptMovieClip::Impl::OnOpen(const char *)
 {
   if (m_state == 0) {
     m_state = 1;
-    m_listener->OnOpened();
+    m_owner->OnOpened();
   }
 }
 
@@ -23,7 +43,7 @@ void StrategicHUD::BattlePromptMovieClip::Impl::OnClosed(const char *)
 {
   if (m_state == 2) {
     m_state = 3;
-    m_listener->OnClosed();
+    m_owner->OnClosed();
   }
 }
 
@@ -31,7 +51,7 @@ void StrategicHUD::BattlePromptMovieClip::Impl::OnClosed(const char *)
 void StrategicHUD::BattlePromptMovieClip::Impl::OnAutoResolveButtonClicked(const char *)
 {
   if (m_state == 1) {
-    m_listener->OnAutoResolve();
+    m_owner->OnAutoResolve();
   }
 }
 
@@ -39,7 +59,7 @@ void StrategicHUD::BattlePromptMovieClip::Impl::OnAutoResolveButtonClicked(const
 void StrategicHUD::BattlePromptMovieClip::Impl::OnRealTimeButtonClicked(const char *)
 {
   if (m_state == 1) {
-    m_listener->OnRealTime();
+    m_owner->OnRealTime();
   }
 }
 
@@ -47,7 +67,7 @@ void StrategicHUD::BattlePromptMovieClip::Impl::OnRealTimeButtonClicked(const ch
 void StrategicHUD::BattlePromptMovieClip::Impl::OnRetreatButtonClicked(const char *)
 {
   if (m_state == 1) {
-    m_listener->OnRetreat();
+    m_owner->OnRetreat();
   }
 }
 
@@ -68,20 +88,61 @@ void StrategicHUD::BattlePromptMovieClip::Impl::OnRetreatButtonClicked(const cha
 // FUNCTION: BFME2 0x005F9053 size=163 name=?OnPageLoaded@PlayerPageFrame@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F921F size=91 name=?SetAutoResolveButtonEnabled@Impl@BattlePromptMovieClip@StrategicHUD@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::SetAutoResolveButtonEnabled(bool enabled)
+{
+  if (m_autoResolveEnabled != enabled) {
+    const char *state = enabled ? "_up" : "_disabled";
+    Rva005F8EDAAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetButtonState", "AutoResolve", &state);
+    m_autoResolveEnabled = enabled;
+  }
+}
 
 // FUNCTION: BFME2 0x005F927A size=91 name=?SetRealTimeButtonEnabled@Impl@BattlePromptMovieClip@StrategicHUD@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::SetRealTimeButtonEnabled(bool enabled)
+{
+  if (m_realTimeEnabled != enabled) {
+    const char *state = enabled ? "_up" : "_disabled";
+    Rva005F8EDAAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetButtonState", "RealTime", &state);
+    m_realTimeEnabled = enabled;
+  }
+}
 
 // FUNCTION: BFME2 0x005F92D5 size=91 name=?SetRetreatButtonEnabled@Impl@BattlePromptMovieClip@StrategicHUD@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::SetRetreatButtonEnabled(bool enabled)
+{
+  if (m_retreatEnabled != enabled) {
+    const char *state = enabled ? "_up" : "_disabled";
+    Rva005F8EDAAptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "SetButtonState", "Retreat", &state);
+    m_retreatEnabled = enabled;
+  }
+}
 
 // FUNCTION: BFME2 0x005F9330 size=52 name=?FadeOut@Rva005F9330@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::Impl::FadeOut()
+{
+  Rva00524EF4AptCall(g_bfmeAptWindowManager, m_level, m_name.str(), "FadeOut");
+  m_state = 2;
+}
 
 // FUNCTION: BFME2 0x005F9364 size=103 name=?SetRegionNameString@Impl@BattlePromptMovieClip@StrategicHUD@@QAEXABVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F93CB size=8 name=?rva005F93CB@Rva005F93CB@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::SetAutoResolveButtonEnabled(bool enabled)
+{
+  m_impl->SetAutoResolveButtonEnabled(enabled);
+}
 
 // FUNCTION: BFME2 0x005F93D3 size=8 name=?rva005F93D3@Rva005F93D3@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::SetRealTimeButtonEnabled(bool enabled)
+{
+  m_impl->SetRealTimeButtonEnabled(enabled);
+}
 
 // FUNCTION: BFME2 0x005F93DB size=8 name=?rva005F93DB@Rva005F93DB@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::BattlePromptMovieClip::SetRetreatButtonEnabled(bool enabled)
+{
+  m_impl->SetRetreatButtonEnabled(enabled);
+}
 
 // FUNCTION: BFME2 0x005F9422 size=12 name=?Rva005F9422Release@@YAPAXPAVRva005F8FCC@@@Z evidence=?:placeholder tier=B hypothesis:K
 

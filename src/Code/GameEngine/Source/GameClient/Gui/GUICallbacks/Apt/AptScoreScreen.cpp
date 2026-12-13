@@ -17,6 +17,8 @@
 #include "GameClient/GameWindowTransitionsHandler.h"
 #include "GameClient/AptCampaignReview.h"
 #include "GameClient/AptTimeLine.h"
+#include "Common/Rva0051C05CDwordField.h"
+#include "Common/GlobalData.h"
 extern int g_00DD16C4;
 void Rva0051BF47Run(void);
 extern LivingWorldLogic *TheLivingWorldLogic;
@@ -92,8 +94,16 @@ void AptScoreScreen::objectiveChecked(int index, char *result, bool skip)
 }
 
 // FUNCTION: BFME2 0x0051C04A size=18 name=??MRva0051C04AElement@@QBE_NABU0@@Z evidence=N:ledger tier=A
+bool ScoreSortElement::operator<(const ScoreSortElement &other) const
+{
+	return m_key < other.m_key;
+}
 
 // FUNCTION: BFME2 0x0051C05C size=7 name=?get@Rva0051C05CDwordField@@QBEHXZ evidence=?:placeholder tier=A
+int Rva0051C05CDwordField::get() const
+{
+	return m_value;
+}
 
 // FUNCTION: BFME2 0x0051C139 size=69 name=?rva0051C139@Rva0051CBC6@@QAEHXZ evidence=?:placeholder tier=A
 int AptScoreScreen::rva0051C139()
@@ -159,7 +169,7 @@ void AptScoreScreen::InitGadgets(const char *name, void *argument, GameWindow *w
 	{
 		m_renameEntry = window;
 		GadgetTextEntrySetText(window, UnicodeString::TheEmptyString);
-		GadgetTextEntrySetMaxChars((BfmeKeyLC *)window, 20);
+		GadgetTextEntrySetMaxChars(window, 20);
 	}
 }
 
@@ -198,6 +208,48 @@ AptScoreScreen::~AptScoreScreen()
 // FUNCTION: BFME2 0x0051CC8D size=249 name=?Rva0051CC8DFormat@@YG?AVAsciiString@@V1@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0051CE72 size=407 name=?Externs@AptScoreScreen@@QAEXHPAD_N@Z evidence=N:ledger tier=A
+void AptScoreScreen::Externs(int query, char *value, bool set)
+{
+	if (!set)
+	{
+		value[0] = '0';
+		value[1] = 0;
+	}
+	if (query == 0)
+	{
+		if (!set) sprintf(value, "%d", m_mode == 1);
+	}
+	else if (query == 1)
+	{
+		if (!set) sprintf(value, "%d", m_mode == 0);
+	}
+	else if (query == 2)
+	{
+		if (!set) sprintf(value, "%d", m_heroUpgrades.size());
+	}
+	else if (query == 3)
+	{
+		if (!set && m_data) strcpy(value, m_data->m_faction.str());
+	}
+	else if (query == 4)
+	{
+		if (!set && m_data) sprintf(value, "%d", m_data->m_count);
+	}
+	else if (query == 5)
+	{
+		if (!set) sprintf(value, "%d", TheWritableGlobalData->m_scoreKeeperObjectivesCompletedMultiplier);
+	}
+	else if (query == 6)
+	{
+		if (set) m_x2B0.set(value);
+		else
+		{
+			const AsciiString &formatted = formatNumber(m_x2B0);
+			if (formatted.getLength() >= 255) return;
+			strcpy(value, formatted.str());
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0051D009 size=107 name=?rva0051D009@Rva0051D009@@QAE?AVAsciiString@@H@Z evidence=?:placeholder tier=A
 

@@ -26,9 +26,9 @@ void parseAutoResolveReinforcementScheduleDefinition(INI *ini)
 {
 	const char *token = ini->getNextToken();
 	int side;
-	if (stricmp(token, "Attacker") == 0) {
+	if (_strcmpi(token, "Attacker") == 0) {
 		side = 1;
-	} else if (stricmp(token, "Defender") == 0) {
+	} else if (_strcmpi(token, "Defender") == 0) {
 		side = 0;
 	} else {
 		throw INIException(1, "Unknown AutoResolveReinforcementSchedule type '%s'. Should be 'Attacker' or 'Defender'", token);

@@ -5,21 +5,53 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "Common/MessageStream.h"
+#include "Common/NameKeyGenerator.h"
+#include "GameLogic/MoveToFormationGroupOrder.h"
+
 // FUNCTION: BFME2 0x00547AAE size=6 name=?getDestination@MoveToFormationGroupOrder@@UAEPAVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Coord3D *MoveToFormationGroupOrder::getDestination(Int index)
+{
+	return &m_destination;
+}
 
 // FUNCTION: BFME2 0x00547AB4 size=32 name=?slot11Command@MoveToFormationGroupOrder@@UAE_NPAHPAUGroupOrderCommand@@@Z evidence=N:ledger tier=A
+Bool MoveToFormationGroupOrder::slot11Command(Int *messageType, GroupOrderCommand *command)
+{
+	*messageType = GameMessage::MSG_DO_MOVETO_FORMATION;
+	command->m_position = m_destination;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00547AD4 size=60 name=?isNearDestination@MoveToFormationGroupOrder@@UAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool MoveToFormationGroupOrder::isNearDestination(const Coord3D *pos)
+{
+	Real dx = pos->x - m_destination.x;
+	Real dy = pos->y - m_destination.y;
+	return dy * dy + dx * dx < 200.0f;
+}
 
 // FUNCTION: BFME2 0x00547B10 size=7 name=?slot07Set@MoveToFormationGroupOrder@@UAEXH@Z evidence=N:ledger tier=A
+void MoveToFormationGroupOrder::slot07Set(Int value)
+{
+	m_attackMove = true;
+}
 
 // FUNCTION: BFME2 0x00547B17 size=77 name=?Rva00547B17Check@@YA_NPAX0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00547B64 size=38 name=?getClassName@MoveToFormationGroupOrder@@UAEPBDXZ evidence=N:ledger tier=A
+const char *MoveToFormationGroupOrder::GetSnapshotName() const
+{
+	return TheNameKeyGenerator->keyToName(TheKey_MoveToFormationGroupOrder.key()).str();
+}
 
 // FUNCTION: BFME2 0x00547B8A size=59 name=??1MoveToFormationGroupOrder@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00547BC5 size=10 name=?getClassKey@MoveToFormationGroupOrder@@UAE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+NameKeyType MoveToFormationGroupOrder::getClassKey()
+{
+	return TheKey_MoveToFormationGroupOrder.key();
+}
 
 // FUNCTION: BFME2 0x00547BCF size=203 name=?memberUpdate@MoveToFormationGroupOrder@@QAE_NW4ObjectID@@@Z evidence=N:ledger tier=A
 
@@ -38,4 +70,8 @@
 // FUNCTION: BFME2 0x0054804C size=101 name=??0MoveToFormationGroupOrder@@QAE@ABV0@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005480B1 size=55 name=?clone@MoveToFormationGroupOrder@@UAEPAVGroupOrder@@XZ evidence=N:ledger tier=A
+GroupOrder *MoveToFormationGroupOrder::clone()
+{
+	return new MoveToFormationGroupOrder(*this);
+}
 

@@ -7,6 +7,16 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x001B49C4 size=117 name=?rva001B49C4@SubsystemLegend@@QAEPAUIniLoadFileList@@VAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+IniLoadFileList *SubsystemLegend::rva001B49C4(AsciiString name)
+{
+	for (_STL::list<IniLoadFileList>::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+	{
+		AsciiString entryName = it->m_name;
+		if (entryName == name)
+			return &*it;
+	}
+	return NULL;
+}
 // FUNCTION: BFME2 0x001B4A39 size=147 name=??0BfmeVectorRecord001B4A39@@QAE@ABU0@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x001B4ACC size=116 name=??1BfmeVectorRecord001B4A39@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x001B4B92 size=198 name=??0BfmeVectorRecord001B4A39@@QAE@XZ evidence=N:ledger tier=B hypothesis:K

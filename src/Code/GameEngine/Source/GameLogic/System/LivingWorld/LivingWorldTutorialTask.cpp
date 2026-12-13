@@ -72,6 +72,10 @@ void Rva0056AAA6::rva0056AAA6(Int first, Int second)
 // FUNCTION: BFME2 0x0056AABF size=53 name=?rva0056AABF@Rva0056AABF@@QAEXPAVRva00318FA1MainOwner@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0056AAF4 size=21 name=?rva0056AAF4@Rva0056AAF4@@QAEHXZ evidence=?:placeholder tier=A
+Int Rva0056AAF4::rva0056AAF4()
+{
+	return m_owner->rva00318FA1() == m_expected;
+}
 
 // FUNCTION: BFME2 0x0056AB09 size=28 name=?matchesPair@Rva0056AB09@@QBEHHH@Z evidence=?:placeholder tier=A
 Int Rva0056AB09::matchesPair(Int first, Int second) const

@@ -5,8 +5,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/ArmyMemberDefinition.h"
 // FUNCTION: BFME2 0x0041F286 size=6 name=?Rva0041F286Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x0041F28C size=28 name=?getPercentageOfArmy@ArmyMemberDefinition@@QAEPAMH@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-shared-data
+float *ArmyMemberDefinition::getPercentageOfArmy(int level)
+{
+	switch (level)
+	{
+		case 0:
+			return &m_percentageOfArmy[0];
+		case 1:
+			return &m_percentageOfArmy[1];
+		default:
+			return &m_percentageOfArmy[2];
+	}
+}
 // FUNCTION: BFME2 0x0041F2A8 size=104 name=?getInterpolatedPercentageOfArmy@ArmyMemberDefinition@@QAEMPAX@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0041F310 size=6 name=?Rva0041F310Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0041F316 size=23 name=?Rva0041F316Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data

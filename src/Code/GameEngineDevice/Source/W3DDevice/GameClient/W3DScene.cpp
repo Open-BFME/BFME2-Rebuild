@@ -15,16 +15,44 @@
 #include "GameClient/W3DDynamicLight.h"
 #include "WWMath/wwmath.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/WW3D.h"
 #include "Common/GlobalData.h"
 #include "GameClient/WeatherSetting.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "GameClient/W3DShaderManager.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WWMath/Vector2.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "GameClient/DrawableInfo.h"
+#include "GameClient/GlowEffect.h"
+#include "GameClient/ParticleSys.h"
+#include "GameLogic/TerrainLogic.h"
+#include "WW3D2/CameraClass.h"
+#include "WW3D2/RenderInfoClass.h"
+#include "WWLib/multilist.h"
 
 extern bool bfmeCameraProjectionOverride;
 extern int LODTextureReduction;
+extern bool SceneModeOverride;
+extern bool bfmeOnlyEmissiveDraws;
+static const ShaderClass PlayerColorShader(0x00105817);
+
+template <class T>
+static inline DrawableInfo *drawableInfoFromUserData(T *userData)
+{
+	return static_cast<DrawableInfo *>(userData);
+}
 
 // Three reference bodies in this address range also serve network, object
 // and subsystem calls. They remain here pending evidence of the compiler
 // contributions that supplied the exact copies.
 // FUNCTION: BFME2 0x0006E5A0 size=40 name=?rva0006E5A0@RTS3DScene@@QAEXPAVVector3@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void RTS3DScene::getShadowLightPosition(Vector3 *position)
+{
+	if (TheW3DShadowManager)
+		*position = TheW3DShadowManager->getLightPosWorld(0);
+}
 
 // FUNCTION: BFME2 0x0006E5C8 size=61 name=?rva0006E5C8@RTS3DScene@@QAEXPAVVector3@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
@@ -62,6 +90,60 @@ Int playerIndexToColorIndex(Int playerIndex)
 
 
 // FUNCTION: BFME2 0x0006EB6D size=444 name=?renderStenciledPlayerColor@@YAXII_NI@Z evidence=N:ledger tier=B hypothesis:K
+void renderStenciledPlayerColor(UnsignedInt color, UnsignedInt stencilRef, Bool clear, UnsignedInt stencilMask)
+{
+	if (!TheW3DShadowManager)
+		return;
+
+	DXWrapper::Set_Shader(PlayerColorShader);
+	VertexMaterialClass *material = VertexMaterialClass::Get_Preset(VertexMaterialClass::PRELIT_DIFFUSE);
+	DXWrapper::Set_Material_Inline(material);
+	if (material)
+		material->Release_Ref();
+	DXWrapper::Apply_Render_State_Changes();
+	if (!DXWrapper::_Get_D3D_Device8())
+		return;
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, TRUE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ZENABLE, TRUE);
+
+	if (clear) {
+		const UnsignedInt shadowMask = TheW3DShadowManager->getStencilShadowMask();
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILREF, stencilRef);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILMASK, shadowMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILWRITEMASK, shadowMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_LESS);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILZFAIL, D3DSTENCILOP_REPLACE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_REPLACE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFAIL, D3DSTENCILOP_ZERO);
+		DXWrapper::Set_DX8_Render_State(D3DRS_ZFUNC, D3DCMP_NEVER);
+		DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE, 0);
+	} else {
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILREF, stencilRef);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILMASK, stencilMask);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILWRITEMASK, ~0u);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+		DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, TRUE);
+		DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	}
+
+	if (DXWrapper::_Is_Triangle_Draw_Enabled()) {
+		Vector2 uvScale(1.0f, 1.0f);
+		W3DShaderManager::drawViewport(static_cast<Int>(color), false, &uvScale);
+	}
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, FALSE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, FALSE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_ONE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+	DXWrapper::Set_DX8_Render_State(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+	DXWrapper::Set_DX8_Render_State(D3DRS_COLORWRITEENABLE,
+		D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE | D3DCOLORWRITEENABLE_ALPHA);
+}
 
 // FUNCTION: BFME2 0x0006ED29 size=13 name=?rva0006ED29@Rva0006ED29@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -74,6 +156,12 @@ void RTS3DScene::doRender(CameraClass *camera)
 }
 
 // FUNCTION: BFME2 0x0006ED55 size=26 name=?draw@Rva0006ED55@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void RTS3DScene::draw()
+{
+	if (m_camera) {
+		WW3D::Render(this, m_camera);
+	}
+}
 
 // FUNCTION: BFME2 0x0006EDE3 size=10 name=?setDisconnectSlot@NetDisconnectPlayerCommandMsg@@QAEXE@Z evidence=N:ledger tier=B hypothesis:K
 void NetDisconnectPlayerCommandMsg::setDisconnectSlot(UnsignedByte slot) {
@@ -81,6 +169,11 @@ void NetDisconnectPlayerCommandMsg::setDisconnectSlot(UnsignedByte slot) {
 }
 
 // FUNCTION: BFME2 0x0006EDED size=25 name=?Set_Fog_Range@SceneClass@@UAEXMM@Z evidence=N:ledger tier=B hypothesis:K
+void SceneClass::Set_Fog_Range(float start, float end)
+{
+	FogStart = start;
+	FogEnd = end;
+}
 
 // FUNCTION: BFME2 0x0006EE06 size=21 name=?Get_Fog_Range@SceneClass@@UAEXPAM0@Z evidence=N:ledger tier=B hypothesis:K
 void SceneClass::Get_Fog_Range(float *start, float *end)
@@ -99,6 +192,12 @@ void RTS2DScene::doRender(CameraClass *camera)
 }
 
 // FUNCTION: BFME2 0x0006EE46 size=23 name=?rva0006EE46@Rva0006EE46@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void RTS2DScene::draw()
+{
+	if (m_camera) {
+		WW3D::Render(this, m_camera);
+	}
+}
 
 // FUNCTION: BFME2 0x0006EFC8 size=102 name=?rva0006EFC8@Rva0006EFC8@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -126,6 +225,11 @@ bool Spheres_Intersect(const SphereClass &s0, const SphereClass &s1)
 // FUNCTION: BFME2 0x0006F0BB size=235 name=?rva0006F0BB@@YAX_NABVVector3@@MM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006F219 size=38 name=?rva0006F219@Rva0006F219@@QAE_NPAVRenderObjClass@@@Z evidence=?:placeholder tier=A
+Bool RTS3DScene::addDynamicLight(RenderObjClass *light)
+{
+	m_dynamicLightList.Add(light, true);
+	return UpdateList.Add(light, true);
+}
 
 // FUNCTION: BFME2 0x0006F282 size=25 name=?rva0006F282@Rva0006F282@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -161,16 +265,17 @@ void SphereClass::Re_Center(const Vector3 &center)
 // FUNCTION: BFME2 0x0006F94A size=140 name=?getADynamicLight@RTS3DScene@@QAEPAVW3DDynamicLight@@XZ evidence=N:ledger tier=A
 W3DDynamicLight *RTS3DScene::getADynamicLight()
 {
-	RefMultiListIterator<W3DDynamicLight> it(&m_dynamicLightList);
+	RefMultiListIterator<RenderObjClass> it(&m_dynamicLightList);
 	for (it.First(); !it.Is_Done(); it.Next()) {
-		W3DDynamicLight *light = it.Peek_Obj();
+		RenderObjClass *object = it.Peek_Obj();
+		W3DDynamicLight *light = static_cast<W3DDynamicLight *>(object);
 		if (!light->isEnabled()) {
 			light->setEnabled(true);
 			return light;
 		}
 	}
 	W3DDynamicLight *light = new W3DDynamicLight();
-	SimpleSceneClass::Add_Render_Object(light);
+	addDynamicLight(light);
 	light->Release_Ref();
 	light->setEnabled(true);
 	return light;
@@ -181,6 +286,128 @@ W3DDynamicLight *RTS3DScene::getADynamicLight()
 // FUNCTION: BFME2 0x0006FB59 size=2550 name=?renderOneObject@RTS3DScene@@IAEXAAVRenderInfoClass@@PAVRenderObjClass@@HH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0007054F size=754 name=?Customized_Render@RTS3DScene@@UAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
+// Pass modes 3 to 7 are BFME additions; 0 is the normal pass.
+void RTS3DScene::Customized_Render(RenderInfoClass &rinfo)
+{
+	enum { CLASSID_TILEMAP = 0x04 };
+	RenderObjClass *terrainObject = NULL;
+	m_translucentObjectsCount = 0;
+	m_occludedObjectsCount = 0;
+
+	Int localPlayerIndex = ThePlayerList ? ThePlayerList->getLocalPlayer()->getPlayerIndex() : 0;
+
+	if (DXWrapper::Get_Fog_Enable())
+	{
+		rinfo.fog_start = FogColor.X;
+		rinfo.fog_end = FogColor.Y;
+		rinfo.unknown_10 = FogColor.Z;
+	}
+
+	if (m_customPassMode == 0)
+		Visibility_Check(&rinfo.Camera);
+
+	Int terrainHidden = 0;
+	if (TheTerrainLogic)
+		terrainHidden = TheTerrainLogic->m_unk0x1914;
+
+	if (m_customPassMode == 0)
+	{
+		RefMultiListIterator<RenderObjClass> it(&UpdateList);
+		for (it.First(); !it.Is_Done(); it.Next())
+		{
+			RenderObjClass *robj = it.Peek_Obj();
+			if (robj->Class_ID() == CLASSID_TILEMAP)
+			{
+				terrainObject = robj;
+				if (terrainHidden)
+					continue;
+			}
+			if (!bfmeCameraProjectionOverride && !WW3D::Is_Currently_Rendering_Shadow_Map())
+				it.Peek_Obj()->On_Frame_Update();
+		}
+
+		// The terrain is self lit and always visible.
+		if (terrainObject && !TheWritableGlobalData->m_unk0xD35[0xF] && !terrainHidden)
+		{
+			rinfo.light_environment = NULL;
+			rinfo.Camera.Set_User_Data(this);
+			if (m_customPassMode == 3 || m_customPassMode == 4)
+			{
+				if (terrainObject->_bfme_ro_flag111() || GetGlowEffect()->m_terrainGlow)
+					terrainObject->Render(rinfo);
+			}
+			else if (m_customPassMode != 5 && m_customPassMode != 7 && m_customPassMode != 6)
+			{
+				terrainObject->Render(rinfo);
+			}
+		}
+	}
+
+	if (m_drawTerrainOnly || m_customPassMode == 4)
+		return;
+
+	RefMultiListIterator<RenderObjClass> it(&TrackedList);
+	for (it.First(); !it.Is_Done();)
+	{
+		RenderObjClass *robj = it.Peek_Obj();
+		// Advance first: renderOneObject may delete this object.
+		it.Next();
+
+		if (robj->Class_ID() == CLASSID_TILEMAP)
+			continue;
+		if (!robj->Is_Really_Visible())
+			continue;
+
+		if (m_customPassMode == 3 || m_customPassMode == 5 || m_customPassMode == 6)
+		{
+			if (TheWritableGlobalData->m_unk0xD34)
+			{
+				Bool flagged = robj->_bfme_ro_flag109() != 0;
+				if (m_customPassMode == 6 && !flagged)
+					continue;
+				if (m_customPassMode == 5 && flagged)
+					continue;
+				renderOneObject(rinfo, robj, localPlayerIndex, 0);
+			}
+			else if (robj->_bfme_ro_flag111())
+			{
+				bfmeOnlyEmissiveDraws = robj->_bfme_ro_flag113() != 0;
+				renderOneObject(rinfo, robj, localPlayerIndex, 0);
+				bfmeOnlyEmissiveDraws = false;
+			}
+		}
+		else
+		{
+			if (m_customPassMode == 7)
+			{
+				Bool flagged = robj->_bfme_ro_flag109() != 0;
+				if (SceneModeOverride)
+					flagged = true;
+				if (!flagged)
+					continue;
+			}
+			else if (m_customPassMode == 0)
+			{
+				// Delayed, occluder and non-occluder objects render later, sorted with the stencil.
+				DrawableInfo *drawInfo = drawableInfoFromUserData(robj->Get_User_Data());
+				if (drawInfo && drawInfo->m_drawable && (drawInfo->m_flags & (DrawableInfo::ERF_DELAYED_RENDER | DrawableInfo::ERF_POTENTIAL_OCCLUDER | DrawableInfo::ERF_IS_NON_OCCLUDER_OR_OCCLUDEE)))
+					continue;
+			}
+			else
+			{
+				robj->Render(rinfo);
+				continue;
+			}
+			renderOneObject(rinfo, robj, localPlayerIndex, 0);
+		}
+	}
+
+	if (TheW3DShadowManager && terrainObject && !bfmeCameraProjectionOverride && ExtraPassPolyRenderMode == 0 && m_customPassMode == 0)
+		TheW3DShadowManager->queueShadows(TRUE);
+
+	if (terrainObject && TheParticleSystemManager && ExtraPassPolyRenderMode == 0 && m_customPassMode == 0)
+		TheParticleSystemManager->markDirty();
+}
 
 // FUNCTION: BFME2 0x00070841 size=1855 name=?flushOccludedObjectsIntoStencil@RTS3DScene@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
 

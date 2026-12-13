@@ -9,14 +9,16 @@
 #define BFME2_PATHFINDERPOSGOALMANAGER_H
 
 #include "Common/GameType.h"
+#include "Common/ICoord2D.h"
 
 class Coord3D;
 class Object;
+class Xfer;
 
 struct Rva004DD843Slot
 {
-	Int m_key;
-	Int m_unk0x04[2];
+	ICoord2D m_cell;
+	Int m_angle;
 	Int m_layer;
 	Int m_state;			// +0x10 which object list of a cell's info the slot's links join (LoadPostProcess sets 3 or 4 for the first slot, 0 or 2 for the second)
 	Int m_unk0x14;
@@ -26,6 +28,7 @@ class PathfinderPosGoalManager
 {
 public:
 	Bool rva004DD637();									// (Object::IsAtGoalPosition)
+	void rva004DD658(Xfer *xfer);
 	Bool rva004DD80A(Coord3D *pos);						// (Object::GetGoalPosition)
 	Real rva004DD843();									// (Object::GetGoalAngle)
 	Bool rva004DD84D(Coord3D *pos);						// (Object::GetPathfinderPos)

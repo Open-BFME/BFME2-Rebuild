@@ -3,11 +3,13 @@
 #pragma once
 #include <stddef.h>
 #include "Common/RandomValue.h"
+#include "Common/Snapshot.h"
 class Xfer;
 namespace FXParticleSystem {
 #pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
-class DefaultUpdateModuleInfo {
+class DefaultUpdateModuleInfo : public Snapshot {
 public:
+  DefaultUpdateModuleInfo();
   DefaultUpdateModuleInfo(const DefaultUpdateModuleInfo &);
   DefaultUpdateModuleInfo &operator=(const DefaultUpdateModuleInfo &);
   virtual ~DefaultUpdateModuleInfo(); // slot=0x0 target=0x003A795A mangled=??_EDefaultUpdateModuleInfo@FXParticleSystem@@UAEPAXI@Z

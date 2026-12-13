@@ -26,6 +26,19 @@ struct Rva00504AB4Key : public Rva00504830Item
 {
 };
 
+struct Rva0050471FPair : public Rva00504830Item
+{
+};
+
+struct Rva0050471FBlock : public FunctionCurveKeyValues
+{
+};
+
+struct Rva005047A0Iterator
+{
+	Rva00504830Item *m_current;
+};
+
 Rva00504830Item *__upper_bound(Rva00504830Item *first, Rva00504830Item *last,
 	const float *time, unsigned char compare, int distanceType);
 Rva00504830Item *__lower_bound(Rva00504830Item *first, Rva00504830Item *last,

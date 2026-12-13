@@ -8,22 +8,41 @@
 #include <vector>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
+#include "Common/Region2D.h"
+#include "GameClient/InGameCommandButtonHelp.h"
+#include "WWMath/Vector3.h"
 #include "WWMath/SphereClass.h"
 class Xfer;
 class CameraClass;
 class RenderObjClass;
 
+struct TShrubType
+{
+	RenderObjClass *m_robj;					// +0x00
+	UnsignedByte m_unk0x04[0x2C - 0x04];
+	Coord2D m_extentLo;					// +0x2C
+	UnsignedByte m_unk0x34[0x3C - 0x34];
+	Coord2D m_extentHi;					// +0x3C
+	Bool m_usable;						// +0x44
+	UnsignedByte m_unk0x45[0x5C - 0x45];
+};
+
 struct TShrub
 {
-	Coord3D location;					// +0x00
-	UnsignedByte m_unk0x0C[0x40 - 0x0C];
+	Vector3 location;					// +0x00
+	Real scale;						// +0x0C
+	UnsignedByte m_unk0x10[0x40 - 0x10];
 	Int shrubType;						// +0x40
 	Bool visible;						// +0x44
 	SphereClass bounds;					// +0x48
 	Int id;							// +0x58
 	UnsignedByte m_unk0x5C[0x84 - 0x5C];
-	RenderObjClass *m_robj;					// +0x84
-	UnsignedByte m_unk0x88[0x9C - 0x88];
+	Int m_robj;						// +0x84 morph state
+	Int m_unk0x88;						// +0x88 shrub type once the morph ends without a model
+	Int m_unk0x8C;						// +0x8C shrub type once the morph ends with a model
+	UnsignedInt fadeCount;					// +0x90
+	RenderObjClass *m_fadeOutRobj;				// +0x94
+	RenderObjClass *m_fadeInRobj;				// +0x98
 	Int shroudStatus;					// +0x9C
 };
 
@@ -41,11 +60,19 @@ public:
   void notifyShroudChanged();
   void updateShrubFades();
   void updateShrubFade(Int index);
+  void finishMorph(Int index);
+  void removeShrub(Int id);
+  Bool getShrubInfo(Int index, Vector3 *location, Real *radius, Coord2D *extentLo, Coord2D *extentHi);
+  Bool startMorphForShrub(UnsignedInt id, Int morphType);
+  void startMorph(Int index, Int morphType);
+  Int getPartitionBucket(const FloatPair *pos);
   void setCullCameras(const std::vector<CameraClass *> &cameras);
 
   enum { MAX_SHRUBS = 2000, MAX_TYPES = 64 };
+  enum { DELETED_SHRUB_TYPE = -2 };
 
-  UnsignedByte m_vegetationBase[0x1958 - 0x4];		// +0x4 W3DVegetationBufferBase storage
+  UnsignedByte m_vegetationBase[0x1948 - 0x4];		// +0x4 W3DVegetationBufferBase storage
+  Region2D m_bounds;					// +0x1948
   TShrub m_shrubs[MAX_SHRUBS];				// +0x1958
   Int m_numShrubs;					// +0x4FB58
   Bool m_anythingChanged;				// +0x4FB5C
@@ -57,12 +84,14 @@ public:
   Bool m_pad0x4FB6D;
   Bool m_needToUpdateTexture;				// +0x4FB6E
   Bool m_pad0x4FB6F;
-  UnsignedByte m_shrubTypes[MAX_TYPES][0x5C];		// +0x4FB70 shrub-type records
+  TShrubType m_shrubTypes[MAX_TYPES];			// +0x4FB70 shrub-type records
   Int m_numShrubTypes;					// +0x51270
   Bool m_needToUpdateLights;				// +0x51274
 };
 #pragma pack(pop)
+typedef char TShrubTypeSize[(sizeof(TShrubType) == 0x5C) ? 1 : -1];
 typedef char TShrubSize[(sizeof(TShrub) == 0xA0) ? 1 : -1];
+typedef char W3DShrubBuffer_off_m_bounds[(offsetof(W3DShrubBuffer, m_bounds) == 0x1948) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_shrubs[(offsetof(W3DShrubBuffer, m_shrubs) == 0x1958) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_numShrubs[(offsetof(W3DShrubBuffer, m_numShrubs) == 0x4FB58) ? 1 : -1];
 typedef char W3DShrubBuffer_off_m_cullCameras[(offsetof(W3DShrubBuffer, m_cullCameras) == 0x4FB60) ? 1 : -1];

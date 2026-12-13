@@ -39,6 +39,7 @@ class Rva005DAAB6 : public Rva005DAA9E
 {
 public:
 	virtual void Rva005DAAC1(Xfer *xfer, void *context);
+	virtual Bool rva005DABD5(Player *owner);
 	Int rva005DAB30(Player *player);
 
 protected:

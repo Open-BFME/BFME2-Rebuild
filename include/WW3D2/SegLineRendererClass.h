@@ -61,6 +61,7 @@ public:
 	SegLineRendererClass &operator=(const SegLineRendererClass &that);	// 0x001912F0
 
 	void Set_Texture(TextureClass *texture);
+	void Set_Texture(const TextureAsset &texture);			// 0x001911E0 (same body as the TextureClass overload)
 	void Render(RenderInfoClass &rinfo, const Matrix3D &transform, unsigned int point_count, Vector3 *points, const SphereClass &obj_sphere, Vector4 *rgbas = 0);
 	void Set_Texture_Tile_Factor(float factor);
 	void Set_UV_Offset_Rate(const Vector2 &rate);

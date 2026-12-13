@@ -4,5 +4,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/BroadcastStealthUpdateModuleData.h"
+#include "Common/INI.h"
 // FUNCTION: BFME2 0x00255440 size=52 name=?ModuleFactoryDataAt00255440@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
 
+ModuleData *ModuleFactoryDataAt00255440(INI *ini)
+{
+	BroadcastStealthUpdateModuleData *data = new BroadcastStealthUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, BroadcastStealthUpdateModuleData::buildFieldParse);
+	return data;
+}

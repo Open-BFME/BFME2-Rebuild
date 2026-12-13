@@ -1,19 +1,29 @@
-// cl: /O1 /G7 /arch:SSE -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /G7 /arch:SSE -Ireference/shims/bfmealloc_alloconly /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <map>
 #include <set>
 #include <list>
 #include <new>
+#include <vector>
 #include "GameClient/MapUtil.h"
 #include "GameClient/GameText.h"
 #include "GameClient/MapCache.h"
 #include "Common/GlobalData.h"
 MapCache *TheMapCache;	// VA 0x00DFF12C
+#include "GameClient/GameWindow.h"
+#include "GameClient/GadgetPushButton.h"
+#include "GameNetwork/GameSlot.h"
 #include "Common/FileSystem.h"
+#include "Common/File.h"
 #include "Common/INI.h"
+#include "Common/DataChunk.h"
 
 bool __stdcall Rva00600695Get(const char *path);
+
+DataChunkParser ParseObjectDataChunk;
+
+UnsignedInt ComputeCRC(const UnsignedByte *data, UnsignedInt length, UnsignedInt seed);	// 0x003EC8F7
 
 void setFPMode();				// 0x00040EA9: the global that resets the floating point control word
 
@@ -21,8 +31,12 @@ void setFPMode();				// 0x00040EA9: the global that resets the floating point co
 // m_data 0x009FF11C, m_waypoints 0x009FF120, m_supplyPositions 0x009FF144 and m_techPositions
 // 0x009FF148 (their dynamic initializers 0x007AE5DA and 0x007AE5F7, in that order); resetMap
 // 0x00303187 frees the first two and clears the lists.
+static Int m_width = 0;
+static Int m_height = 0;
+static Int m_borderSize = 0;
 static UnsignedByte *m_data = 0;
 static WaypointMap *m_waypoints = 0;
+static _STL::vector<ICoord2D> m_boundaries;
 static MapCoordList m_supplyPositions;
 static MapCoordList m_techPositions;
 #include "GameNetwork/GameInfo.h"
@@ -39,6 +53,31 @@ AsciiString MapCache::getMapExtension() const
 // FUNCTION: BFME2 0x003004DC size=11 name=?rva003004DC@Rva003004DC@@QBE?AURva003004DCWord@@XZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0030050E size=286 name=?calcCRC@@YAIVAsciiString@@0@Z evidence=N:ledger
+UnsignedInt calcCRC(AsciiString a, AsciiString fileName)
+{
+	char buf1[260];
+	char buf2[260];
+	UnsignedByte filebuf[4096];
+	AsciiString path;
+	strcpy(buf1, fileName.str());
+	size_t len = strlen(buf1);
+	if ((Int)len >= 4)
+	{
+		memset(buf2, 0, 260);
+		strncpy(buf2, buf1, len - 4);
+	}
+	path = fileName;
+	File *file = TheFileSystem->openFile(path.str(), File::READ, 0);
+	UnsignedInt crc = 0;
+	if (file)
+	{
+		Int bytesRead;
+		while ((bytesRead = file->read(filebuf, 4096)) > 0)
+			crc = ComputeCRC(filebuf, bytesRead, crc);
+		file->close();
+	}
+	return crc;
+}
 
 // FUNCTION: BFME2 0x0030062C size=76 name=?Rva0030062CGet@@YAPAVAsciiString@@XZ evidence=?:placeholder
 AsciiString *Rva0030062CGet()
@@ -194,8 +233,18 @@ AsciiString MapCache::getUserMapDir()
 // FUNCTION: BFME2 0x00300EB4 size=967 name=?getMapPreviewImage@@YAPAVImage@@VAsciiString@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0030145C size=122 name=??RRva0030145CCmp@@QBE_NPAVMapMetaData@@0@Z evidence=N:ledger
+bool Rva0030145CCmp::operator()(MapMetaData *a, MapMetaData *b) const
+{
+	if (a->m_numPlayers == b->m_numPlayers)
+		return a->bfme_getDisplayName(true).compareNoCase(b->bfme_getDisplayName(true)) < 0;
+	return a->m_numPlayers < b->m_numPlayers;
+}
 
 // FUNCTION: BFME2 0x003014D6 size=94 name=??RRva003014D6Cmp@@QBE_NPAVMapMetaData@@0@Z evidence=N:ledger
+bool Rva003014D6Cmp::operator()(MapMetaData *a, MapMetaData *b) const
+{
+	return a->rva00300D0E().compareNoCase(b->rva00300D0E()) < 0;
+}
 
 // FUNCTION: BFME2 0x00301534 size=155 name=?bfme_getDescriptionFirstLine@MapMetaData@@QAE?AVUnicodeString@@XZ evidence=N:ledger
 UnicodeString MapMetaData::bfme_getDescriptionFirstLine()
@@ -218,10 +267,28 @@ UnicodeString MapMetaData::bfme_getDescriptionFirstLine()
 // FUNCTION: BFME2 0x00301B24 size=48 name=?Rva00452FE0Same@@YAHABURva00452FE0Key@@0@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00301E3B size=64 name=?bfmeEqualSX@@YAHABUBfmeKeySX@@0@Z evidence=N:ledger
+bool operator==(const PlayerPosition &a, const PlayerPosition &b)
+{
+	return a.m_allowHuman == b.m_allowHuman && a.m_allowComputer == b.m_allowComputer && a.m_loadAIScripts == b.m_loadAIScripts
+		&& a.m_forceTeam == b.m_forceTeam && a.m_factions == b.m_factions;
+}
 
 // FUNCTION: BFME2 0x00301E7B size=21 name=?Rva00301E7BNotEqual@@YAHABUBfmeKeySX@@0@Z evidence=?:placeholder
+bool operator!=(const PlayerPosition &a, const PlayerPosition &b)
+{
+	return !(a == b);
+}
 
 // FUNCTION: BFME2 0x00301E90 size=50 name=?Rva00301E90@@YA_NPBUBfmeKeySX@@0@Z evidence=?:placeholder
+bool operator==(const MapPlayers &a, const MapPlayers &b)
+{
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		if (a.m_slot[i] != b.m_slot[i])
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x003023B8 size=114 name=?rva003023B8@PlayerPosition@@QAEXABVAsciiString@@@Z evidence=?:placeholder
 void PlayerPosition::rva003023B8(const AsciiString &name)
@@ -252,12 +319,44 @@ const MapMetaData *MapCache::findMap(AsciiString mapName)
 // FUNCTION: BFME2 0x00302907 size=511 name=?ParseObjectDataChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00302B06 size=91 name=?ParseObjectsDataChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
+bool ParseObjectsDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	file.m_currentObject = NULL;
+	file.registerParser(AsciiString("Object"), info->m_label, ParseObjectDataChunk, NULL);
+	return file.parse(userData);
+}
 
 // FUNCTION: BFME2 0x00302B7D size=260 name=?update@WaypointMap@@QAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x00302E87 size=148 name=?ParseSizeOnly@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=N:ledger
+static bool ParseSizeOnly(DataChunkInput &file, DataChunkInfo *info)
+{
+	m_width = file.readInt();
+	m_height = file.readInt();
+	if (info->m_version >= 3)
+		m_borderSize = file.readInt();
+	else
+		m_borderSize = 0;
+
+	if (info->m_version >= 4)
+	{
+		Int numBorders = file.readInt();
+		ICoord2D fill;
+		m_boundaries.resize(numBorders, fill);
+		for (Int i = 0; i < numBorders; ++i)
+		{
+			m_boundaries[i].x = file.readInt();
+			m_boundaries[i].y = file.readInt();
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00302F1B size=16 name=?ParseSizeOnlyInChunk@@YA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger
+bool ParseSizeOnlyInChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	return ParseSizeOnly(file, info);
+}
 
 // FUNCTION: BFME2 0x00302F2B size=604 name=?loadMap@@YA_NVAsciiString@@PAX@Z evidence=N:ledger
 
@@ -316,6 +415,57 @@ MapMetaData &MapMetaData::operator=(const MapMetaData &other)
 // FUNCTION: BFME2 0x00303409 size=1503 name=?writeCacheINI@MapCache@@AAEX_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00303AE9 size=642 name=?updateMapStartSpots@@YAXPAVGameInfo@@QAPAVGameWindow@@_N@Z evidence=N:ledger
+void updateMapStartSpots(GameInfo *myGame, GameWindow *buttons[], bool onLoadScreen)
+{
+	AsciiString lowerMap = myGame->getMap();
+	lowerMap.toLower();
+	MapCache::iterator it = TheMapCache->find(lowerMap);
+	if (it == TheMapCache->end())
+	{
+		for (Int i = 0; i < MAX_SLOTS; ++i)
+		{
+			buttons[i]->winHide(true);
+			GadgetButtonSetText(buttons[i], TheGameText->fetch("GUI:Blank"));
+		}
+		return;
+	}
+
+	MapMetaData mmd = it->second;
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		GadgetButtonSetText(buttons[i], UnicodeString::TheEmptyString);
+		if (!onLoadScreen)
+			buttons[i]->winSetTooltip(TheGameText->fetch("TOOLTIP:StartPosition"));
+	}
+
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		GameSlot *slot = myGame->getSlot(i);
+		if (onLoadScreen)
+		{
+			if (slot->getApparentStartPos() >= 0 && slot->getApparentStartPos() < mmd.m_numPlayers && slot->getPlayerTemplate() > -2)
+			{
+				AsciiString displayNumber;
+				displayNumber.format("NUMBER:%d", i + 1);
+				GadgetButtonSetText(buttons[slot->getApparentStartPos()], TheGameText->fetch(displayNumber));
+			}
+		}
+		else
+		{
+			if (slot->getStartPos() >= 0 && slot->getStartPos() < mmd.m_numPlayers && slot->getPlayerTemplate() > -2)
+			{
+				AsciiString displayNumber;
+				displayNumber.format("NUMBER:%d", i + 1);
+				GadgetButtonSetText(buttons[slot->getStartPos()], TheGameText->fetch(displayNumber));
+				UnicodeString temp;
+				temp.format(TheGameText->fetchPtr("TOOLTIP:StartPositionN"), i + 1);
+				buttons[slot->getStartPos()]->winSetTooltip(temp);
+			}
+			else if (slot->getStartPos() >= mmd.m_numPlayers)
+				slot->setStartPos(-1);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00303DA4 size=59 name=?rva00303DA4@Rva00303DA4@@QAEXPAURva00303DA4Node@@@Z evidence=?:placeholder
 

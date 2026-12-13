@@ -2,15 +2,18 @@
 // stlport46
 // platformsdk
 #include "GameNetwork/GameSpy/PeerThread.h"
+#include "GameNetwork/NAT.h"
 #include "GameClient/AptOnlineShell.h"
 #include "GameClient/AptOnlineQuickMatch.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/GadgetComboBox.h"
+#include "GameClient/GameWindowManager.h"
 #include "GameClient/GameText.h"
 #include "GameNetwork/GameSpy/GameSpyConfig.h"
 #include "Common/UnicodeString.h"
 #include "Common/LadderPreferences.h"
 #include <algorithm>
+#include <string.h>
 extern int GameSpyColor[29];
 void _bfme_closeAptScreen(const AsciiString &name);
 // This unit's .bss run (retail 0x00E0654C, 0x00E06550), zero-initialised in address order. The second cell is read by
@@ -24,6 +27,10 @@ AptOnline::OnlineQuickMatch *TheOnlineQuickMatch = 0;
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x005BA31F size=31 name=?rva005BA31F@Rva005BA31F@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+Bool NAT::hasNegotiationTimedOut()
+{
+	return m_negotiationTimeout != 0 && m_negotiationTimeout < timeGetTime();
+}
 
 // FUNCTION: BFME2 0x005BA33E size=6 name=?Rva005BA33EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 int Rva005BA33EGet(void)
@@ -67,6 +74,10 @@ void AptOnline::OnlineQuickMatch::rva005BA39F(int value)
 }
 
 // FUNCTION: BFME2 0x005BA3AD size=19 name=?rva005BA3AD@Rva005BA3AD@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+Bool NAT::areAllPortsConnected()
+{
+	return m_schema.isAllConnected(isReady());
+}
 
 // FUNCTION: BFME2 0x005BA3C0 size=53 name=??1LadderPref@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 LadderPref::~LadderPref()
@@ -146,6 +157,42 @@ bool AptOnline::OnlineQuickMatch::rva005BA6EE()
 // FUNCTION: BFME2 0x005BA803 size=299 name=?rva005BA803@OnlineQuickMatch@AptOnline@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005BA94A size=225 name=?InitGadgets@OnlineQuickMatch@AptOnline@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void AptOnline::OnlineQuickMatch::InitGadgets(const char *name, void *, GameWindow *window)
+{
+	if (window == 0)
+		return;
+	if (strcmp(name, "OnlineQuickMatch::Color") == 0)
+	{
+		m_colorCombo.bind(window);
+		rva005BA803();
+		m_boundGadgets |= 1;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::NumOfPlayers") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 4;
+		m_playersCombo = window;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::Side") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 0x20;
+		m_sideCombo = window;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::ConnectionSpeed") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 0x40;
+		m_pingCombo = window;
+	}
+	else if (strcmp(name, "OnlineQuickMatch::Ladder") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_boundGadgets |= 0x80;
+		m_ladderCombo = window;
+	}
+	TheWindowManager->rva002C5761(m_screen);
+}
 
 // FUNCTION: BFME2 0x005BAA2B size=88 name=?WidenSearch@OnlineQuickMatch@AptOnline@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptOnline::OnlineQuickMatch::WidenSearch(const char *)

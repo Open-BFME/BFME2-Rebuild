@@ -159,6 +159,12 @@ Bool EmotionTrackerUpdate::rva004B0EBC()
 }
 
 // FUNCTION: BFME2 0x004B0FA0 size=25 name=?rva004B0FA0@Gen_0028EF10@@QAE_NXZ evidence=?:placeholder tier=A
+Bool EmotionTrackerUpdate::rva004B0FA0()
+{
+	if (m_active)
+		return Rva004B0E34Get(m_active->getTemplate()->m_type);
+	return false;
+}
 
 // FUNCTION: BFME2 0x004B0FB9 size=50 name=?loadPostProcess@EmotionTrackerUpdate@@MAEXXZ evidence=N:ledger tier=A
 void EmotionTrackerUpdate::loadPostProcess()

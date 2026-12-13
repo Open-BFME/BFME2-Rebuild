@@ -76,6 +76,7 @@ enum GameDifficulty;
 class TeamPrototype;
 class TeamRelationMap;
 class ThingTemplate;
+class ObjectFilter;
 class TunnelTracker;
 class Upgrade;
 class UpgradeTemplate;
@@ -131,6 +132,16 @@ public:
 // Zero Hour's PlayerTeamList, on the TeamPrototype * pool in BFME 2 (see m_playerTeamPrototypes).
 typedef _STL::list<TeamPrototype *, FreelistAllocator<TeamPrototype *> > PlayerTeamList;
 
+// One entry of the player's production cost modifier list: the object that granted it, the filter
+// it applies to and the per-count changes.
+struct ProductionCostModifier
+{
+	ObjectFilter *m_filter;			// +0x00
+	_STL::vector<Real> m_changes;		// +0x04
+	ObjectID m_objectID;			// +0x10
+	Bool m_appliesToAll;			// +0x14
+};
+
 struct SpecialPowerReadyTimerType
 {
 	UnsignedInt m_templateID;
@@ -147,6 +158,23 @@ struct Rva002A996F
 	Object *m_closest;
 	Real m_closestDistSq;
 };
+
+// One production cost discount granted by an upgrade: the upgrade's name, how many times it is held,
+// and the discount (a fraction of the cost) for the units it names, or for every unit when the name list is
+// empty. Player::getProductionCostChangeBasedOnUpgradeDiscount adds up every entry's answer for a unit.
+struct Rva002ACF02
+{
+	Real rva002ACF02(const AsciiString &templateName);	// the discount for templateName, or zero when the entry does not name it
+
+	AsciiString m_upgradeName;
+	Int m_count;
+	unsigned char m_unk0x08[12];
+	_STL::vector<AsciiString> m_templateNames;
+	Real m_discount;
+};
+typedef char ProductionCostDiscountSize[(sizeof(Rva002ACF02) == 36) ? 1 : -1];
+typedef char ProductionCostDiscountNamesOffset[(offsetof(Rva002ACF02, m_templateNames) == 20) ? 1 : -1];
+typedef char ProductionCostDiscountOffset[(offsetof(Rva002ACF02, m_discount) == 32) ? 1 : -1];
 
 class Player : public Snapshot, public ScienceQueryInterface, public SciencePurchasePointTracker
 {
@@ -260,6 +288,7 @@ public:
 	void countObjectsByThingTemplate(int, ThingTemplate const *const *, bool, int *, bool) const;	// 0x002AB0C5
 	int countBuildings();	// 0x002AB10F
 	int countObjects(KindOfMaskType setMask, KindOfMaskType clearMask);	// 0x002AB138 (sums TeamPrototype::countObjects over the prototype list at +0x32C)
+	Object *findClosestByKindOf(Object *from, KindOfMaskType setMask, KindOfMaskType clearMask);	// 0x002AB185
 	Object * findClosestObjectToPosWithValidLivingWorldArmyID(void const *) const;	// 0x002AB22A
 	bool rva002AB260(bool) const;	// 0x002AB260
 	bool rva002AB312() const;	// 0x002AB312
@@ -320,6 +349,8 @@ public:
 	void becomingTeamMember(Object *, bool);	// 0x002AD4EC
 	// Zero Hour's getProductionCostChangePercent: the per-name cost change (+0x288 map), 0 when absent.
 	float rva002AD5ED(AsciiString const &);	// 0x002AD5ED
+	// Zero Hour's getProductionTimeChangePercent: the per-name time change, 0 when absent.
+	float getProductionTimeChangePercent(AsciiString const &);	// 0x002AE98B
 	int rva002AD629(AsciiString const &);	// 0x002AD629
 	bool attemptToPurchaseScience(ScienceType);	// 0x002AD826
 	bool grantScience(ScienceType);	// 0x002AD85E
@@ -363,6 +394,7 @@ public:
 	Int getPlayerNightColor() const { return m_playerNightColor; }
 	NameKeyType getPlayerNameKey() const { return m_playerNameKey; }
 	Int getPlayerIndex() const { return m_playerIndex; }
+	const UnicodeString &getPlayerDisplayName() const { return m_playerDisplayName; }
 	UnsignedInt getAttackedFrame() const { return m_attackedFrame; }	// inline (AIPlayer::isSupplySourceAttacked 0x004F1138 reads +0x354)
 	Int getNumBattlePlansActive() const { return m_bombardBattlePlans + m_holdTheLineBattlePlans + m_searchAndDestroyBattlePlans; }	// Zero Hour's
 	UnsignedInt getPlayerMask() const { return 1 << m_playerIndex; }	// Zero Hour's (processSelectTeamGameMessage 0x002ACAFB: 1 << +0x54)
@@ -378,6 +410,7 @@ public:
 	// 0x0028EA91 calls both around a pool change; the map spells the parameter with a placeholder struct).
 	void addCommandPoints(Object *obj);
 	void removeCommandPoints(Object *obj);
+	ObjectIDList getPhantomStructureIDs() const;
 	Money *getMoney() { return &m_money; }
 	const Money *getMoney() const { return &m_money; }
 
@@ -444,9 +477,9 @@ public:
 	Int m_visionSpiedBy[20];	// +0x358 Generals' reference count per player (setUnitsVisionSpied 0x002ABA3D walks 20 counters)
 	UnsignedInt m_visionSpiedMask;	// +0x3A8 rebuilt from the counters by setUnitsVisionSpied; read by 0x002AA21C
 	Int m_livingWorldPlayerID;		// +0x3AC -1 in the ctor; ScaleMoney 0x002A9E36 passes it to TheLivingWorldLogic->findPlayer, PlayerList 0x002A7A6F looks players up by it
-	unsigned char m_unk0x3B0[0xC];		// +0x3B0 a vector
+	_STL::vector<Rva002ACF02> m_productionCostDiscounts;	// +0x3B0
 	ScoreKeeper m_scoreKeeper;		// +0x3BC
-	unsigned char m_unk0x6F4[0x4];		// +0x6F4 a list
+	_STL::list<ProductionCostModifier *> m_productionCostModifiers;	// +0x6F4 getProductionCostChangeBasedOnTemplate walks it
 	// SpellRechargeModifierUpgrade's player state: upgradeImplementation 0x004B5F9F counts up
 	// (0x002AA0BF) and sets the modifier from its table by the count (0x002AA0CD);
 	// upgradeRemovalImplementation 0x004B5E46 counts down (0x002AA0C6); SpecialPowerModule::

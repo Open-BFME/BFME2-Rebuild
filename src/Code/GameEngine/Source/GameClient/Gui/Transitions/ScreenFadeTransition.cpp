@@ -6,6 +6,9 @@
 // Edges: left=no-edge-evidence right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameClient/GameWindowTransitionStyles.h"
+#include "GameClient/GameWindowTransitionsHandler.h"
+#include "GameClient/Display.h"
+#include "Common/Color.h"
 static float clampChannel(float value)
 {
 	if (!(255.0f > value))
@@ -34,3 +37,12 @@ void ScreenFadeTransition::init(GameWindow *)
 // FUNCTION: BFME2 0x003600D6 size=87 name=?Rva003600D6Parse@@YAXPAVINI@@PAVRva003600D6Holder@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0036012D size=152 name=?draw@Rva0035FF76@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ScreenFadeTransition::draw()
+{
+	int alpha = (int)(m_drawState * m_percent * 255.0f);
+	if (alpha > 255)
+		alpha = 255;
+	m_pos = TheTransitionHandler->m_coord1;
+	m_size = TheTransitionHandler->m_coord2;
+	TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, GameMakeColor(m_redByte, m_greenByte, m_blueByte, alpha));
+}

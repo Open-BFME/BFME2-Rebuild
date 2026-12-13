@@ -86,7 +86,48 @@ class BaseCacheTests(unittest.TestCase):
             # Adding a shadowing header beside the TU MUST miss even if all recorded hashes match.
             hashes_shadow = dict(hashes, **{"src/Foo.h": "e" * 64})
             self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes_shadow, tools))
+            # Case-insensitive basename collision in another directory MUST also miss.
+            hashes_shadow_case = dict(hashes, **{"include/Sub/FOO.H": "e" * 64})
+            self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes_shadow_case, tools))
+            # Adding a repo header sharing a sealed dependency's basename (stddef.h) MUST miss.
+            hashes_shadow_sealed = dict(hashes, **{"include/STDDEF.H": "e" * 64})
+            self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes_shadow_sealed, tools))
             sealed_hdr.write_bytes(b"typedef long size_t;\n")
+            self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes, tools))
+
+    def test_unrelated_draft_promotion_preserves_cache_hit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, job, row, plan, sources, hashes, tools, obj_sha, _ = self._fixture(tmp)
+            cache = root / "cache"
+            hashes_with_draft = dict(hashes, **{"include/Draft/Unrelated.h": "1" * 64})
+            self.assertTrue(base_cache.store(cache, row, plan, job, tools, hashes_with_draft))
+            # Adding a new unrelated Draft header stays a hit.
+            hashes_added = dict(hashes_with_draft, **{"include/Draft/Another.h": "2" * 64})
+            hit = base_cache.verify_hit(cache, row, plan, sources, hashes_added, tools)
+            self.assertIsNotNone(hit)
+            self.assertEqual(hit["object_sha256"], obj_sha)
+            # Promoting include/Draft/Unrelated.h -> include/Common/Unrelated.h (delete + add) stays a hit.
+            hashes_promoted = dict(hashes, **{"include/Common/Unrelated.h": "1" * 64})
+            hit2 = base_cache.verify_hit(cache, row, plan, sources, hashes_promoted, tools,
+                                         index=base_cache.basename_index(hashes_promoted))
+            self.assertIsNotNone(hit2)
+            # Deleting the unrelated header altogether stays a hit.
+            self.assertIsNotNone(base_cache.verify_hit(cache, row, plan, sources, hashes, tools))
+
+    def test_legacy_schema_v1_entry_misses_cleanly(self):
+        import gzip
+        with tempfile.TemporaryDirectory() as tmp:
+            root, job, row, plan, sources, hashes, tools, _, _ = self._fixture(tmp)
+            cache = root / "cache"
+            self.assertTrue(base_cache.store(cache, row, plan, job, tools, hashes))
+            key = base_cache.entry_key(row, plan)
+            entry_path = cache / key[:2] / f"{key}.json.gz"
+            with gzip.open(entry_path, "rb") as stream:
+                payload = json.loads(stream.read().decode("ascii"))
+            self.assertEqual(payload["version"], base_cache.SCHEMA)
+            payload["version"] = 1
+            with gzip.open(entry_path, "wb") as stream:
+                stream.write(json.dumps(payload).encode("ascii"))
             self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes, tools))
 
     def test_corrupted_entry_fails_closed(self):
@@ -100,6 +141,34 @@ class BaseCacheTests(unittest.TestCase):
             # Valid gzip magic with truncated/corrupt deflate payload (triggers zlib.error) must also fail closed.
             (cache / key[:2] / f"{key}.json.gz").write_bytes(bytes([0x1F, 0x8B, 0x08, 0x00, 0, 0, 0, 0, 0, 0xFF, 0xFF]))
             self.assertIsNone(base_cache.verify_hit(cache, row, plan, sources, hashes, tools))
+
+    def test_judge_keys_require_complete_batch_and_exact_individual_blobs(self):
+        git = mock.Mock()
+        plan = dict(historical_base="b" * 40, checker="1" * 64, baseline_sha256="2" * 64)
+        tus = ["src/a.cpp", "src/b.cpp"]
+        config = ("map.json", "asm_allowlist.json")
+        good = [letter * 40 + b" blob 17\n" for letter in (b"a", b"b", b"c", b"d")]
+
+        def keys(lines, code=0):
+            git.run.return_value = mock.Mock(returncode=code, stdout=b"".join(lines))
+            return base_cache._judge_keys(git, plan, tus, config)
+
+        original = keys(good)
+        git.run.assert_called_once()
+        self.assertEqual(git.run.call_args.kwargs["data"].decode().splitlines(),
+                         [plan["historical_base"] + ":" + ref for ref in
+                          ("config/asm_allowlist.json", "config/map.json", "expected/a.cpp.json", "expected/b.cpp.json")])
+        for tu, oid in zip(tus, ("c", "d")):
+            refs = {"config/asm_allowlist.json": "a" * 40, "config/map.json": "b" * 40,
+                    "expected/" + tu[4:] + ".json": oid * 40}
+            legacy = ["bfme-base-judge-v1", plan["checker"], plan["baseline_sha256"], refs]
+            self.assertEqual(original[tu], sha256(base_cache.encoded(legacy)).hexdigest())
+        self.assertEqual(keys(good[:2] + [b"absent missing\n", good[3]]), {tus[1]: original[tus[1]]})
+        self.assertEqual(keys([b"absent missing\n", *good[1:]]), {})
+        self.assertEqual(keys([good[0].replace(b"blob", b"tree"), *good[1:]]), {})
+        self.assertEqual(keys(good[:-1]), {})
+        self.assertEqual(keys(good + good[:1]), {})
+        self.assertEqual(keys(good, code=1), {})
 
     def test_partial_hit_runs_measure_only_on_misses(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -143,11 +212,10 @@ class BaseCacheTests(unittest.TestCase):
             }
 
             class FakeGit:
-                def run(self, *args, check=True):
-                    ref = args[1].split(":", 1)[1]
-                    if ref in oids:
-                        return mock.Mock(returncode=0, stdout=(oids[ref] + "\n").encode("ascii"))
-                    return mock.Mock(returncode=1, stdout=b"")
+                def run(self, *args, data, check=True):
+                    refs = [line.split(":", 1)[1] for line in data.decode("ascii").splitlines()]
+                    reply = "".join(oids[ref] + " blob 1\n" for ref in refs)
+                    return mock.Mock(returncode=0, stdout=reply.encode("ascii"))
 
             outcome = {"rows": [{"rva": "0x1", "status": "MATCH"}], "gates": [], "object_verified": True}
             cfg = ("map.json", "symbols.json", "header_manifest.json")

@@ -25,6 +25,33 @@
 class Xfer;
 class LinearCampaignMissionList;
 
+// Cursor over an array of fixed-stride (0xAC byte) records.
+struct GapRecord
+{
+	char data[0xAC];
+};
+
+struct GapRecordCursor
+{
+	GapRecord *position;
+};
+
+// Contiguous array of GapRecords: begin, end and end of storage.
+struct GapRecordVector
+{
+	GapRecord *m_begin;
+	GapRecord *m_end;
+	GapRecord *m_capacityEnd;
+
+	GapRecord *elementAt(Int index);
+	GapRecord *lastElement();
+	Int size() const;
+	Int capacity() const;
+};
+
+void advanceCursor(GapRecordCursor &cursor, Int count);
+Int cursorDistance(const GapRecordCursor &from, const GapRecordCursor &to);
+
 // The campaign the manager owns and transfers through its xfer.
 class LinearCampaign : public Snapshot
 {
@@ -37,6 +64,10 @@ public:
 	void addCarryoverStuffToMap();
 	void restartCurrentCampaignMission();
 	Bool isCampaignFinished();
+	Bool isStarted() const { return m_started; }
+	Bool isCurrentMissionWon() const { return m_currentMissionWon; }
+	Bool isUnknownFlagSet() const { return m_unknownC1; }
+	void setUnknownFlag() { m_unknownC1 = true; }
 
 protected:
 	virtual void loadPostProcess();
@@ -48,7 +79,7 @@ private:
 	Int m_unknown08;
 	Int m_currentMission;
 	char m_unknown10[0xB0];
-	Bool m_unknownC0;
+	Bool m_currentMissionWon;
 	Bool m_unknownC1;
 	Bool m_started;
 	Bool m_missionCounted;
@@ -63,9 +94,14 @@ public:
 
 	void onMissionComplete();
 	Bool isCampaignFinished();
+	Bool isCampaignStarted();
+	Bool isCurrentMissionWon();
+	Bool isUnknownFlagSet();
+	void setUnknownFlag();
 	void onMissionCompleteIfStarted();
 	void onCurrentMissionWon();
 	void addCarryoverStuffToMap();
+	void releaseCurrentCampaign();									// 0x001EB0B1: deletes and clears the pointer at +0x10
 	void restartCurrentCampaignMission();							// (AptCampaignMenu::OnBttnLastMission 0x0052119F calls it)
 
 	virtual void init() {}											// SubsystemInterface slot 1: the shared empty body

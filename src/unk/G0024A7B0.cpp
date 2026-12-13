@@ -327,6 +327,10 @@ ModuleData *AimWeaponBehaviorModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x0024B148 size=59 name=?friend_newModuleInstance@BezierProjectileBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *BezierProjectileBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new BezierProjectileBehavior(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024B183 size=84 name=?friend_newModuleData@BezierProjectileBehavior@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 ModuleData *BezierProjectileBehavior::friend_newModuleData(INI *ini)
 {
@@ -655,3 +659,10 @@ Module *AIUpdateInterface::friend_newModuleInstance(Thing *thing, const ModuleDa
 	return new AIUpdateInterface(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024BDF2 size=81 name=?friend_newModuleData@TransportAIUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+ModuleData *AIUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	AIUpdateModuleData *data = new AIUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, AIUpdateModuleData::buildFieldParse);
+	return data;
+}

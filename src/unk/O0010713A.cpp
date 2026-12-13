@@ -11,8 +11,18 @@
 #include "WW3D2/DX8Caps.h"
 
 // FUNCTION: BFME2 0x0010713A size=24 name=?rva0010713A@W3DProjectedShadowManager@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:Z
+void W3DVolumetricShadowManagerV2::removeShadow(W3DVolumetricShadowListNode *shadow)
+{
+	if (shadow != NULL)
+		::delete shadow;
+}
 
 // FUNCTION: BFME2 0x00107152 size=27 name=?rva00107152@Rva00107152@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void W3DVolumetricShadowManagerV2::removeAllShadows()
+{
+	while (m_shadowList != NULL)
+		::delete m_shadowList;
+}
 
 // FUNCTION: BFME2 0x0010716D size=127 name=?ReAcquireResources@W3DProjectedShadowManager@@QAE_NXZ evidence=N:ledger tier=B hypothesis:Z
 Bool W3DVolumetricShadowManagerV2::ReAcquireResources()

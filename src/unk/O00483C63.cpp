@@ -100,6 +100,16 @@ void ObjectDefectionHelper::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x00483E25 size=160 name=??0ClearanceTestingSlowDeathBehaviorModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-shared-data
+ClearanceTestingSlowDeathBehaviorModuleData::ClearanceTestingSlowDeathBehaviorModuleData()
+	: m_clearanceGeometry(GEOMETRY_SPHERE, false, 1.0f, 1.0f, 1.0f)
+{
+	m_clearanceGeometryOffset.zero();
+	m_clearanceMaxHeight = 20.0f;
+	m_clearanceMaxHeightFraction = 1.1f;
+	m_clearanceMinHeight = -20.0f;
+	m_clearanceMinHeightFraction = 1.1f;
+}
+
 
 // FUNCTION: BFME2 0x00483EE1 size=56 name=??1ClearanceTestingSlowDeathBehaviorModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-shared-data
 

@@ -6,41 +6,394 @@
 // Edges: left=unknown-rows right=rests-on:name+veto; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 #include "GameClient/W3DPropBuffer.h"
+#include "GameClient/W3DTreeBuffer.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "GameLogic/FXList.h"
+#include "GameLogic/Module/W3DTreeDrawModuleData.h"
+#include "shroudmanager/PartitionData.h"
+#include "Common/Xfer.h"
+#include <math.h>
 #include "GameLogic/PartitionManager.h"
+#include "WW3D2/HLodClass.h"
 #include "WW3D2/RenderObjClass.h"
+#include "WWMath/Matrix3D.h"
+#include "Common/GlobalData.h"
+#include "GameLogic/TerrainLogic.h"
+#include "WW3D2/DX8DeviceLock.h"
+#include "WW3D2/MeshClass.h"
+
+void Rva0030612AXfer(Xfer *xfer, Real *v);
+Xfer *XferMatrix3D(Xfer *xfer, Real *rows);
+bool Rva0010E87A_SetOpacity(RenderObjClass *object, float value);
+
+static inline void addPropLocation(Vector3 &dst, const volatile Real &lx, const Real &ly, const Real &lz)
+{
+	Real sumX = lx + dst.X;
+	Real y = ly;
+	Real z = lz;
+	dst.X = sumX;
+	volatile Real &vy = dst.Y;
+	vy = vy + y;
+	volatile Real &vz = dst.Z;
+	vz = vz + z;
+}
+
+static inline void copyLocation(Coord3D *dst, const Vector3 &src)
+{
+	dst->x = src.X;
+	dst->y = src.Y;
+	dst->z = src.Z;
+}
+
+enum
+{
+	W3D_TOPPLE_OPTIONS_NONE			= 0x00000000,
+	W3D_TOPPLE_OPTIONS_NO_BOUNCE	= 0x00000001,	///< do not bounce when hit the ground
+	W3D_TOPPLE_OPTIONS_NO_FX		= 0x00000002	///< do not play any FX when hit the ground
+};
+
 // FUNCTION: BFME2 0x000EA1DB size=24 name=?Rva000EA1DBTopple@@YAXPAVRva000EA1DBTarget@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void XferW3DToppleState(Xfer *xfer, W3DToppleState *state)
+{
+	xfer->XferEnum("W3DToppleState", state, 4);
+}
 
 // FUNCTION: BFME2 0x000EA1F3 size=39 name=?rva000EA1F3@Rva000E6FC8@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000EA21A size=51 name=?rva000EA21A@Rva000EA21A@@QAEX_N@Z evidence=?:placeholder tier=A
+void W3DTreeBuffer::rva000EA21A(Bool visible)
+{
+	for (Int i = 0; i < m_numTrees; ++i) {
+		m_trees[i].visible = visible;
+	}
+	m_anythingChanged = true;
+}
 
 // FUNCTION: BFME2 0x000EA24D size=115 name=?rva000EA24D@W3DTreeBuffer@@QAEXXZ evidence=?:placeholder tier=A
+void W3DTreeBuffer::rva000EA24D()
+{
+	DX8DeviceLock lock;
+	W3DVegetationBufferBase::rva000E65B1();
+	m_numTrees = 0;
+	m_anythingChanged = true;
+	for (Int i = 0; i < MAX_TYPES; ++i) {
+		if (m_treeTypes[i].m_mesh) {
+			m_treeTypes[i].m_mesh->Release_Ref();
+			m_treeTypes[i].m_mesh = NULL;
+		}
+	}
+	m_numTreeTypes = 0;
+}
 
 // FUNCTION: BFME2 0x000EA2C0 size=103 name=?rva000EA2C0@W3DTreeBuffer@@QAEXPAX@Z evidence=?:placeholder tier=A
+void W3DTreeBuffer::rva000EA2C0(DrawableID drawableID)
+{
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			m_trees[i].location.Set(0.0f, 0.0f, 0.0f);
+			m_trees[i].treeType = -2;
+			m_trees[i].bounds.Center.X = 0.0f;
+			m_trees[i].bounds.Center.Y = 0.0f;
+			m_trees[i].bounds.Center.Z = 0.0f;
+			m_trees[i].bounds.Radius = 1.0f;
+			m_anythingChanged = true;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000EA327 size=358 name=?rva000EA327@W3DTreeBuffer@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=A
+Bool W3DTreeBuffer::updateTreePosition(DrawableID drawableID, Vector3 position, const Matrix3D *transform)
+{
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			m_trees[i].location = position;
+			m_trees[i].transform = *transform;
+
+			TTreeType *type = &m_treeTypes[m_trees[i].treeType];
+			m_trees[i].bounds = type->m_bounds;
+			Real scale = m_trees[i].scale;
+			m_trees[i].bounds.Center *= scale;
+			m_trees[i].bounds.Radius *= m_trees[i].scale;
+			m_trees[i].bounds.Center += m_trees[i].location;
+
+			m_anythingChanged = true;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000EA48D size=439 name=?rva000EA48D@W3DTreeBuffer@@QAE_NPAXPBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+bool W3DTreeBuffer::rva000EA48D(DrawableID drawableID, const Coord3D *direction, float speed)
+{
+	if (!drawableID) {
+		return false;
+	}
+
+	TTree *tree = NULL;
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			tree = &m_trees[i];
+			break;
+		}
+	}
+	if (!tree) {
+		return false;
+	}
+	if (tree->m_toppleState) {
+		return false;
+	}
+	if (tree->m_morphState) {
+		return false;
+	}
+
+	const W3DTreeDrawModuleData *data = m_treeTypes[tree->treeType].m_data;
+	Real terrainSpeed = TheTerrainLogic->m_unk0x1918;
+	if (terrainSpeed > 0.0f) {
+		speed = terrainSpeed;
+	} else if (speed < data->m_minimumToppleSpeed) {
+		speed = data->m_minimumToppleSpeed;
+	}
+
+	tree->m_toppleDirection = *direction;
+	tree->m_toppleDirection.normalize();
+	tree->m_angularAccumulation = 0.0f;
+	tree->m_angularVelocity = speed * data->m_initialVelocityPercent;
+	tree->m_angularAcceleration = speed * data->m_initialAccelPercent;
+	tree->m_toppleState = TOPPLE_FALLING;
+	tree->m_options = 0;
+
+	Coord3D pos;
+	pos.x = tree->location.X;
+	pos.y = tree->location.Y;
+	pos.z = tree->location.Z;
+	FXList::doFXPos(data->m_toppleFX, &pos, NULL, 0.0f, NULL);
+
+	m_updateAllKeys = true;
+	tree->m_mtx.Make_Identity();
+	tree->m_mtx.Set_Translation(tree->location);
+	return true;
+}
 
 // FUNCTION: BFME2 0x000EA644 size=99 name=?rva000EA644@W3DTreeBuffer@@QAE_NPAX@Z evidence=?:placeholder tier=A
+bool W3DTreeBuffer::rva000EA644(DrawableID drawableID)
+{
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			return (m_trees[i].m_toppleState > 0 && !m_trees[i].m_sinking &&
+				m_trees[i].treeType != -2 && !m_trees[i].m_morphState) ? 1 : 0;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000EA6A7 size=159 name=?rva000EA6A7@W3DTreeBuffer@@QAE_NPAX@Z evidence=?:placeholder tier=A
+bool W3DTreeBuffer::rva000EA6A7(DrawableID drawableID)
+{
+	if (!drawableID) {
+		return false;
+	}
+
+	TTree *tree = NULL;
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			tree = &m_trees[i];
+			break;
+		}
+	}
+	if (!tree) {
+		return false;
+	}
+	if (tree->treeType < 0) {
+		return false;
+	}
+	if (tree->treeType >= m_numTreeTypes) {
+		return false;
+	}
+	if (tree->m_morphState) {
+		return false;
+	}
+
+	Real scaled = static_cast<Real>(m_treeTypes[tree->treeType].m_data->m_sinkTime);
+	scaled *= m_sinkScale;
+	Int frames = static_cast<Int>(scaled);
+	tree->m_sinkFramesLeft = frames;
+	tree->m_sinking = true;
+	return true;
+}
 
 // FUNCTION: BFME2 0x000EA746 size=1633 name=?updateTopplingTree@W3DTreeBuffer@@IAEXPAUTTree@@@Z evidence=N:ledger tier=A
+#define PI 3.14159265359f	// Zero Hour BaseType.h
+
+static const Real ANGULAR_LIMIT = PI / 2 - PI / 64;
+#define TREE_RADIUS_APPROX 9.0f
+
+void W3DTreeBuffer::updateTopplingTree(TTree *tree)
+{
+	if (tree->m_toppleState == TOPPLE_UPRIGHT || tree->m_toppleState == TOPPLE_DOWN)
+		return;
+
+	const W3DTreeDrawModuleData *d = m_treeTypes[tree->treeType].m_data;
+	Int localPlayerIndex = ThePlayerList ? ThePlayerList->getLocalPlayer()->getPlayerIndex() : 0;
+	Coord3D pos;
+	pos.set(tree->location.X, tree->location.Y, tree->location.Z);
+	ObjectShroudStatus ss = TheShroudManager->getPropShroudStatusForPlayer(localPlayerIndex, &pos);
+	if (ss == OBJECTSHROUD_FOGGED) {
+		// Don't update fogged trees.
+		tree->m_toppleState = TOPPLE_FOGGED;
+		return;
+	} else if (tree->m_toppleState == TOPPLE_FOGGED) {
+		// Was fogged, now isn't.
+		tree->m_angularVelocity = 0;
+		tree->m_toppleState = TOPPLE_DOWN;
+		tree->m_mtx.In_Place_Pre_Rotate_X(-ANGULAR_LIMIT * tree->m_toppleDirection.y);
+		tree->m_mtx.In_Place_Pre_Rotate_Y(ANGULAR_LIMIT * tree->m_toppleDirection.x);
+		m_updateAllKeys = true;
+		if (d->m_killWhenFinishedToppling) {
+			// If it got killed in the fog, just remove it.
+			tree->m_sinkFramesLeft = 0;
+			tree->m_sinking = true;
+		}
+		return;
+	}
+	const Real VELOCITY_BOUNCE_LIMIT = 0.01f;		// if the velocity after a bounce will be this or lower, just stop at zero
+	const Real VELOCITY_BOUNCE_SOUND_LIMIT = 0.03f;	// and if this low, then skip the bounce sound
+
+	Real curVelToUse = tree->m_angularVelocity;
+	if (tree->m_angularAccumulation + curVelToUse > ANGULAR_LIMIT)
+		curVelToUse = ANGULAR_LIMIT - tree->m_angularAccumulation;
+
+	tree->m_mtx.In_Place_Pre_Rotate_X(-curVelToUse * tree->m_toppleDirection.y);
+	tree->m_mtx.In_Place_Pre_Rotate_Y(curVelToUse * tree->m_toppleDirection.x);
+	m_updateAllKeys = true;
+
+	tree->m_angularAccumulation += curVelToUse;
+	if (tree->m_angularAccumulation >= ANGULAR_LIMIT && tree->m_angularVelocity > 0) {
+		// Hit so either bounce or stop if too little remaining velocity.
+		tree->m_angularVelocity *= -d->m_bounceVelocityPercent;
+
+		if ((tree->m_options & W3D_TOPPLE_OPTIONS_NO_BOUNCE) || fabs(tree->m_angularVelocity) < VELOCITY_BOUNCE_LIMIT) {
+			// Too slow, just stop.
+			tree->m_angularVelocity = 0;
+			tree->m_toppleState = TOPPLE_DOWN;
+			m_unk0x45C5C = true;
+			if (d->m_killWhenFinishedToppling) {
+				tree->m_sinkFramesLeft = d->m_sinkTime * m_sinkScale;
+				tree->m_sinking = true;
+			}
+		} else if (fabs(tree->m_angularVelocity) >= VELOCITY_BOUNCE_SOUND_LIMIT) {
+			// Fast enough bounce to warrant the bounce fx.
+			if (!(tree->m_options & W3D_TOPPLE_OPTIONS_NO_FX)) {
+				Vector3 loc(0, 0, 3 * TREE_RADIUS_APPROX);	// Kinda towards the top of the tree.
+				Vector3 xloc;
+				tree->m_mtx.Transform_Vector(tree->m_mtx, loc, &xloc);
+				Coord3D pos;
+				pos.set(xloc.X, xloc.Y, xloc.Z);
+				FXList::doFXPos(d->m_bounceFX, &pos);
+			}
+		}
+	} else {
+		tree->m_angularVelocity += tree->m_angularAcceleration;
+	}
+}
 
 // FUNCTION: BFME2 0x000EAF80 size=36 name=?rva000EAF80@Rva000EAF80@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000EAFA4 size=232 name=?rva000EAFA4@W3DTreeBuffer@@QAE_NHPAURva000EAFA4Coord3@@PAMPAURva000EAFA4Coord2@@2@Z evidence=?:placeholder tier=A
+Bool W3DTreeBuffer::rva000EAFA4(Int treeIndex, Coord3D *outPos, Real *outRadius,
+	Coord2D *outUVScale, Coord2D *outUVOffset)
+{
+	if (treeIndex >= m_numTrees) {
+		return false;
+	}
+	Int type = m_trees[treeIndex].treeType;
+	if (type >= 0 &&
+		m_trees[treeIndex].visible &&
+		m_treeTypes[type].m_mesh != NULL &&
+		m_treeTypes[type].m_doShadow &&
+		m_trees[treeIndex].m_toppleState == TOPPLE_UPRIGHT) {
+		copyLocation(outPos, m_trees[treeIndex].location);
+		Real radius = m_trees[treeIndex].bounds.Radius * m_trees[treeIndex].scale * 0.9f;
+		if (radius > 60.0f) {
+			radius = 60.0f;
+		}
+		*outRadius = radius;
+		*outUVScale = m_treeTypes[type].m_uvScale[1];
+		*outUVOffset = m_treeTypes[type].m_uvOffset[1];
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000EB08C size=90 name=?rva000EB08C@Rva000EB08C@@QAEXH_N@Z evidence=?:placeholder tier=A
+void W3DTreeBuffer::rva000EB08C(Int treeIndex, Bool fade)
+{
+	if (!TheWritableGlobalData->m_allowTreeFading) {
+		return;
+	}
+	if (treeIndex >= m_numTrees) {
+		return;
+	}
+	Int type = m_trees[treeIndex].treeType;
+	if (type < 0) {
+		return;
+	}
+	if (fade) {
+		m_trees[treeIndex].m_targetAlpha = static_cast<Int>(m_treeTypes[type].m_data->m_fadeTarget);
+	} else {
+		m_trees[treeIndex].m_targetAlpha = 255;
+	}
+	m_needToRefreshVertices = true;
+}
 
 // FUNCTION: BFME2 0x000EB0E6 size=311 name=?rva000EB0E6@W3DTreeBuffer@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000EB21D size=98 name=?rva000EB21D@Rva000EB08C@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000EB2AC size=67 name=?rva000EB2AC@Rva000EB08C@@QAE_NH_N@Z evidence=?:placeholder tier=A
+Bool W3DTreeBuffer::rva000EB2AC(DrawableID drawableID, Bool fade)
+{
+	if (!drawableID) {
+		return false;
+	}
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			rva000EB08C(i, fade);
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000EB2EF size=226 name=?rva000EB2EF@W3DTreeBuffer@@QAEXH@Z evidence=?:placeholder tier=A
+void W3DTreeBuffer::rva000EB2EF(Int treeIndex)
+{
+	if (treeIndex >= m_numTrees) {
+		return;
+	}
+	Int treeType = m_trees[treeIndex].treeType;
+	if (treeType < 0) {
+		return;
+	}
+
+	if (m_trees[treeIndex].m_sinking || m_trees[treeIndex].m_toppleState != TOPPLE_UPRIGHT) {
+		rva000EB0E6(treeIndex);
+		return;
+	}
+	--m_trees[treeIndex].m_morphFramesLeft;
+	Real progress = static_cast<Real>(m_trees[treeIndex].m_morphFramesLeft) /
+		static_cast<Real>(m_treeTypes[treeType].m_data->m_morphTime);
+	if (m_trees[treeIndex].m_morphFromRobj) {
+		Rva0010E87A_SetOpacity(m_trees[treeIndex].m_morphFromRobj, progress);
+	}
+	if (m_trees[treeIndex].m_morphToRobj) {
+		Rva0010E87A_SetOpacity(m_trees[treeIndex].m_morphToRobj, 1.0f - progress);
+	}
+	if (m_trees[treeIndex].m_morphFramesLeft == 0) {
+		rva000EB0E6(treeIndex);
+	}
+}
 
 // FUNCTION: BFME2 0x000EB3D1 size=62 name=?rva000EB3D1@Rva000EB3D1@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -59,6 +412,21 @@
 // FUNCTION: BFME2 0x000ECDF5 size=309 name=?rva000ECDF5@W3DTreeBuffer@@QAEHABVAsciiString@@H0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000ECF2A size=79 name=?rva000ECF2A@W3DTreeBuffer@@QAE_NIH@Z evidence=?:placeholder tier=A
+Bool W3DTreeBuffer::rva000ECF2A(DrawableID drawableID, Int morphMode)
+{
+	if (!drawableID) {
+		return false;
+	}
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID &&
+			m_trees[i].m_morphFramesLeft <= 0 &&
+			m_trees[i].m_morphState == 0) {
+			startMorph(i, morphMode);
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000ECF79 size=1284 name=?addTree@W3DTreeBuffer@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=N:ledger tier=A
 
@@ -97,6 +465,30 @@ void W3DPropBuffer::removeProp(Int id)
 }
 
 // FUNCTION: BFME2 0x000EE04A size=232 name=?rva000EE04A@W3DPropBuffer@@QAEXPBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void W3DPropBuffer::removePropsInRadius(const Coord3D *pos, Real radius)
+{
+	for (Int i = 0; i < m_numProps; ++i) {
+		if (!m_props[i].m_robj)
+			continue;
+		Coord3D center(*pos);
+		Coord3D location(m_props[i].location);
+		Real dx = location.x - center.x;
+		Real dy = location.y - center.y;
+		Real dz = location.z - center.z;
+		Real distanceSquared = dz * dz + dy * dy + dx * dx;
+		if (!(distanceSquared < radius * radius))
+			continue;
+		m_props[i].location.set(0, 0, 0);
+		m_props[i].propType = -1;
+		if (m_props[i].m_robj) {
+			m_props[i].m_robj->Release_Ref();
+			m_props[i].m_robj = NULL;
+		}
+		m_props[i].bounds.Center.Set(0, 0, 0);
+		m_props[i].bounds.Radius = 1.0f;
+		m_anythingChanged = true;
+	}
+}
 
 // FUNCTION: BFME2 0x000EE132 size=41 name=?notifyShroudChanged@W3DPropBuffer@@QAEXXZ evidence=N:ledger tier=A
 // Marks every prop for a shroud recompute. Retail tests TheShroudManager where Zero Hour
@@ -111,12 +503,138 @@ void W3DPropBuffer::notifyShroudChanged()
 // FUNCTION: BFME2 0x000EE15B size=61 name=?rva000EE15B@W3DPropBuffer@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000EE198 size=107 name=?rva000EE198@Rva000EE198Owner@@QAEXXZ evidence=?:placeholder tier=A
+void W3DPropBuffer::clearAllProps()
+{
+	for (Int i = 0; i < m_numProps; i++) {
+		if (m_props[i].m_robj) {
+			m_props[i].m_robj->Release_Ref();
+			m_props[i].m_robj = NULL;
+		}
+	}
+	m_numProps = 0;
+	for (Int i = 0; i < MAX_TYPES; i++) {
+		if (m_propTypes[i].m_robj) {
+			m_propTypes[i].m_robj->Release_Ref();
+			m_propTypes[i].m_robj = NULL;
+		}
+		m_propTypes[i].m_robjName.clear();
+	}
+	m_numPropTypes = 0;
+}
 
 // FUNCTION: BFME2 0x000EE203 size=591 name=?updatePropPosition@W3DPropBuffer@@QAE_NHABVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool W3DPropBuffer::updatePropPosition(Int id, const Coord3D &location, Real angle, Real scale)
+{
+	for (Int i = 0; i < m_numProps; i++) {
+		if (m_props[i].id == id) {
+			if (m_props[i].propType < 0 || m_props[i].propType >= m_numPropTypes) {
+				return false;
+			}
+			Matrix3D mtx(true);
+			mtx.Rotate_Z(angle);
+			mtx.Scale(scale);
+			mtx.Set_Translation(Vector3(location.x, location.y, location.z));
+			m_props[i].location = location;
+			m_props[i].m_robj->Set_Transform(mtx);
+			m_props[i].m_robj->Set_ObjectScale(scale);
+			// Translate the bounding sphere of the model.
+			m_props[i].bounds = m_propTypes[m_props[i].propType].m_bounds;
+			m_props[i].bounds.Center += Vector3(location.x, location.y, location.z);
+			m_anythingChanged = true;
+			return true;
+		}
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x000EE452 size=976 name=?drawProps@W3DPropBuffer@@QAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000EE822 size=223 name=?addPropType@W3DPropBuffer@@QAEHABVAsciiString@@_N@Z evidence=N:ledger tier=A
+Int W3DPropBuffer::addPropType(const AsciiString &modelName, Bool distanceFog)
+{
+	if (m_numPropTypes >= MAX_TYPES) {
+		return 0;
+	}
+
+	m_propTypes[m_numPropTypes].m_robj = Create_Render_Obj(modelName.str());
+	if (m_propTypes[m_numPropTypes].m_robj == 0) {
+		return -1;
+	}
+	if (!distanceFog) {
+		m_propTypes[m_numPropTypes].m_robj->_bfme_unk_bd = false;
+	}
+	m_propTypes[m_numPropTypes].m_robjName = modelName;
+
+	SphereClass bounds = m_propTypes[m_numPropTypes].m_robj->Get_Bounding_Sphere();
+	m_propTypes[m_numPropTypes].m_bounds = bounds;
+	m_numPropTypes++;
+	return m_numPropTypes - 1;
+}
 
 // FUNCTION: BFME2 0x000EE901 size=758 name=?xfer@W3DPropBuffer@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void W3DPropBuffer::xfer(Xfer *xfer)
+{
+	if (xfer->IsCRC()) {
+		return;
+	}
+
+	xfer->Version1();
+
+	*xfer == m_numPropTypes;
+	Int i;
+	for (i = 0; i < m_numPropTypes; ++i) {
+		Rva0030612AXfer(xfer, &m_propTypes[i].m_bounds.Center.X);
+		*xfer == m_propTypes[i].m_bounds.Radius;
+		*xfer == m_propTypes[i].m_robjName;
+		if (xfer->IsLoading()) {
+			m_propTypes[i].m_robj = Create_Render_Obj(m_propTypes[i].m_robjName.str());
+		}
+	}
+
+	*xfer == m_numProps;
+	for (i = 0; i < m_numProps; ++i) {
+		*xfer == m_props[i].propType;
+		*xfer == m_props[i].id;
+		*xfer == m_props[i].location;
+		*xfer == m_props[i].visible;
+		Matrix3D transform(true);
+		Real scale = 1.0f;
+
+		if (!xfer->IsLoading()) {
+			if (m_props[i].m_robj) {
+				transform = m_props[i].m_robj->Get_Transform();
+			}
+		}
+		XferMatrix3D(xfer, &transform[0][0]);
+		*xfer == scale;
+
+		if (xfer->IsLoading()) {
+			m_props[i].shroudStatus = 0;
+			RenderObjClass *source;
+			if (m_props[i].propType < 0 || m_props[i].propType > m_numPropTypes ||
+				(source = m_propTypes[m_props[i].propType].m_robj) == NULL) {
+				m_props[i].m_robj = NULL;
+			} else {
+				m_props[i].m_robj = source->Clone();
+				m_props[i].m_robj->Set_Transform(transform);
+				m_props[i].m_robj->Set_ObjectScale(scale);
+			}
+			if (m_props[i].propType < 0 || m_props[i].propType > m_numPropTypes) {
+				m_props[i].bounds.Center.X = 0.0f;
+				m_props[i].bounds.Center.Y = 0.0f;
+				m_props[i].bounds.Center.Z = 0.0f;
+				m_props[i].bounds.Radius = 0.0f;
+			} else {
+				m_props[i].bounds = m_propTypes[m_props[i].propType].m_bounds;
+			}
+			addPropLocation(m_props[i].bounds.Center,
+				m_props[i].location.x, m_props[i].location.y, m_props[i].location.z);
+		}
+	}
+
+	*xfer == m_anythingChanged;
+	*xfer == m_doCull;
+	*xfer == m_shroudUpdateIndex;
+}
 

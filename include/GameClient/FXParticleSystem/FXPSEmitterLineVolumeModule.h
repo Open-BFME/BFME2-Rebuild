@@ -6,6 +6,7 @@
 #include "Common/Coord3DBase.h"
 
 class Xfer;
+class Coord3D;
 
 // The emission position getPosition returns.
 struct Coord3D0055CDEC
@@ -25,6 +26,7 @@ public:
 	virtual ~FXPSEmitterLineVolumeModule();
 
 	void xfer(Xfer *xfer);
+	void debugDraw(Coord3D position);
 	Coord3D0055CDEC getPosition(UnsignedInt, UnsignedInt, UnsignedInt, UnsignedInt);
 
 private:

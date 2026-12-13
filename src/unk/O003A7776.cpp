@@ -4,6 +4,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/FXParticleSystem/DefaultPhysicsModuleInfo.h"
+
 // FUNCTION: BFME2 0x003A7736 size=64 name=??0DefaultPhysicsModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+FXParticleSystem::DefaultPhysicsModuleInfo::DefaultPhysicsModuleInfo(const DefaultPhysicsModuleInfo &that)
+  : m_driftVelocity(that.m_driftVelocity),
+    m_gravity(that.m_gravity),
+    m_velocityDamping(that.m_velocityDamping),
+    m_swirly(that.m_swirly),
+    m_particlesAttachToBone(that.m_particlesAttachToBone)
+{
+}
+
 // FUNCTION: BFME2 0x003A7776 size=49 name=??4DefaultPhysicsModuleInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
+FXParticleSystem::DefaultPhysicsModuleInfo &FXParticleSystem::DefaultPhysicsModuleInfo::operator=(const DefaultPhysicsModuleInfo &that)
+{
+  m_driftVelocity = that.m_driftVelocity;
+  m_gravity = that.m_gravity;
+  m_velocityDamping = that.m_velocityDamping;
+  m_swirly = that.m_swirly;
+  m_particlesAttachToBone = that.m_particlesAttachToBone;
+  return *this;
+}
 

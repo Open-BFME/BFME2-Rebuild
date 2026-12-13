@@ -5,6 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
+#include "GameLogic/SkirmishAI/AITargetChooser.h"
+#include "GameLogic/AITarget.h"
+
 // FUNCTION: BFME2 0x00505289 size=20 name=?getArmyDef@AITargetChooser@@AAEPAURva00505289Data@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0050529D size=17 name=?rva0050529D@AITargetChooser@@AAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x005052AE size=172 name=?rva005052AE@AITargetChooser@@AAE_NPAVRva002C589B@@@Z evidence=?:placeholder tier=A
@@ -14,6 +17,24 @@
 // FUNCTION: BFME2 0x0050539C size=8 name=?rva0050539C@Rva0050539C@@QAEPAVPlayer@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x005053A4 size=100 name=?getBestTarget@AITargetChooser@@QAEPAVRva002C589B@@XZ evidence=N:ledger tier=A
+AITarget *AITargetChooser::getBestTarget()
+{
+    AITarget **it;
+    for (it = m_targets.begin(); it != m_targets.end(); ++it) {
+        AITarget *target = *it;
+        if (isAchievableTarget(target) && target->getNumberOfRunningAI() == 0)
+            return target;
+    }
+    for (it = m_targets.begin(); it != m_targets.end(); ++it) {
+        AITarget *target = *it;
+        if (isAchievableTarget(target)) {
+            int limit = target->m_20;
+            if (target->getNumberOfRunningAI() < limit)
+                return target;
+        }
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x00505408 size=35 name=?rva00505408@AITargetChooser@@QAEPAVRva002C589B@@H@Z evidence=?:placeholder tier=A
 

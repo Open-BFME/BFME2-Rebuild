@@ -8,9 +8,11 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
+#include "GameLogic/LivingWorldManager.h"
 #include "GameLogic/SpawnArmy.h"
 
 void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID);
+extern LivingWorldManager *TheLivingWorldManager;
 Xfer *xferAsciiStringVector(Xfer *xfer, _STL::vector<AsciiString> *strings);
 
 static const FieldParse s_spawnArmyFieldParse[] =
@@ -42,6 +44,10 @@ void parseSpawnArmy(INI *ini, void *, void *store, const void *)
 	ini->initFromINI(store, s_spawnArmyFieldParse);
 }
 // FUNCTION: BFME2 0x004E12D7 size=24 name=?Rva004E12D7Parse@@YAXPAX0@Z evidence=?:placeholder tier=A
+void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID)
+{
+	xfer->XferEnum("LivingWorldSpawnArmyID", spawnArmyID, sizeof(*spawnArmyID));
+}
 
 // FUNCTION: BFME2 0x004E12EF size=19 name=?rva004E12EF@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
@@ -84,6 +90,11 @@ void parseSpawnArmy(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x004E1A33 size=134 name=?Rva004E1A33Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E1AD5 size=26 name=?Rva004E1AD5Get@@YAXPAURva004E1AD5Item@@0PAX@Z evidence=?:placeholder tier=A
+void destroySpawnArmyRange(SpawnArmy *first, SpawnArmy *last, char *)
+{
+	for (; first != last; ++first)
+		first->~SpawnArmy();
+}
 
 // FUNCTION: BFME2 0x004E1BFC size=126 name=?Rva004E1BFCParse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
@@ -96,6 +107,11 @@ void parseSpawnArmy(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x004E1F97 size=53 name=?rva004E1F97@Rva004E1F97@@QAEXPAURva004E1F97Node@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E1FCC size=24 name=?Rva004E1FCCGet@@YAXPAURva004E1AD5Item@@0@Z evidence=?:placeholder tier=A
+void destroySpawnArmies(SpawnArmy *first, SpawnArmy *last)
+{
+	char tag;
+	destroySpawnArmyRange(first, last, &tag);
+}
 
 // FUNCTION: BFME2 0x004E20AB size=76 name=?rva004E20AB@@YA_NPBURva004E20ABRec@@0@Z evidence=?:placeholder tier=A
 
@@ -126,6 +142,28 @@ void parseSpawnArmy(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x004E2ED9 size=78 name=?Rva004E2ED9Construct@@YA?AVAsciiString@@AAURva0020F58E@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E2F9F size=295 name=??0SpawnArmy@@QAE@ABV0@@Z evidence=N:ledger tier=A
+SpawnArmy::SpawnArmy(const SpawnArmy &other)
+	: m_icon(other.m_icon)
+	, m_banner(other.m_banner)
+	, m_constructButtonImage(other.m_constructButtonImage)
+	, m_constructButtonTitle(other.m_constructButtonTitle)
+	, m_constructButtonHelp(other.m_constructButtonHelp)
+	, m_scriptingName(other.m_scriptingName)
+	, m_tooltipStringTag(other.m_tooltipStringTag)
+	, m_position(other.m_position)
+	, m_initialRegion(other.m_initialRegion)
+	, m_playerArmy(other.m_playerArmy)
+	, m_palantirMovie(other.m_palantirMovie)
+	, m_iconSize(other.m_iconSize)
+	, m_spawnForTemplates(other.m_spawnForTemplates)
+	, m_moveSpeed(other.m_moveSpeed)
+	, m_buildTime(other.m_buildTime)
+	, m_spawnArmyID(other.m_spawnArmyID)
+	, m_heroTemplateName(other.m_heroTemplateName)
+	, m_isCity(other.m_isCity)
+	, m_spawnAtActStart(other.m_spawnAtActStart)
+{
+}
 
 // FUNCTION: BFME2 0x004E30C6 size=6 name=?GetSnapshotName@SpawnArmy@@UBEPBDXZ evidence=N:ledger tier=A
 const char *SpawnArmy::GetSnapshotName() const
@@ -134,6 +172,19 @@ const char *SpawnArmy::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x004E30D5 size=175 name=??0SpawnArmy@@QAE@H@Z evidence=N:ledger tier=A
+SpawnArmy::SpawnArmy(Int spawnArmyID)
+	: m_position(0.0f, 0.0f)
+	, m_playerArmy(AsciiString::TheEmptyString)
+	, m_buildTime(1)
+	, m_spawnArmyID(spawnArmyID)
+	, m_isCity(false)
+	, m_spawnAtActStart(true)
+{
+	if (TheLivingWorldManager != NULL)
+		m_moveSpeed = TheLivingWorldManager->m_spawnArmyMoveSpeed;
+	else
+		m_moveSpeed = 5.0f;
+}
 
 // FUNCTION: BFME2 0x004E3184 size=201 name=??1SpawnArmy@@UAE@XZ evidence=N:ledger tier=A
 SpawnArmy::~SpawnArmy()

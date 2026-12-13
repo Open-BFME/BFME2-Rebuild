@@ -12,8 +12,15 @@
 #include "GameLogic/Module/ToggleDeploySpecialAbilityUpdateModuleData.h"
 #include "GameLogic/Module/DeployStyleAIUpdate.h"
 #include "Common/GameAudio.h"
+#include "GameLogic/AICommandInterface.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "Common/AudioEventRTS.h"
 // FUNCTION: BFME2 0x004AE4AB size=49 name=??0ToggleDeploySpecialAbilityUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
+ToggleDeploySpecialAbilityUpdate::ToggleDeploySpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData)
+	: SpecialAbilityUpdate(thing, moduleData)
+{
+}
+
 // FUNCTION: BFME2 0x004AE4DC size=6 name=?Rva004AE4DCGet@@YAHXZ evidence=?:placeholder
 const char *ToggleDeploySpecialAbilityUpdate::GetSnapshotName() const
 {
@@ -61,4 +68,19 @@ void ToggleDeploySpecialAbilityUpdate::triggerAbilityEffect()
 }
 
 // FUNCTION: BFME2 0x004AE6D7 size=183 name=?rva004AE6D7@ToggleDeploySpecialAbilityUpdate@@QAEXPAX@Z evidence=?:placeholder
-
+void ToggleDeploySpecialAbilityUpdate::turnOn(Object *object)
+{
+	if (!vslot08(0))
+		return;
+	AIUpdateInterface *ai = object->getAI();
+	if (!ai)
+		return;
+	if (object->isMoving() || ai->rva00262D8F())
+		ai->aiIdle(CMD_FROM_AI);
+	const ModuleData *moduleData = getModuleData();
+	const ToggleDeploySpecialAbilityUpdateModuleData *data = static_cast<const ToggleDeploySpecialAbilityUpdateModuleData *>(moduleData);
+	AudioEventRTS sound(data->m_soundDeploy, 0);
+	sound.setObjectID(getObject()->getID());
+	TheAudio->addAudioEvent(&sound);
+	static_cast<DeployStyleAIUpdate *>(ai)->rva0048E6AB();
+}

@@ -4,6 +4,8 @@
 
 #include "Common/Vector.h"
 
+class LivingWorldRegion;
+
 struct Rva00538CEFPair
 {
 	float x;
@@ -21,6 +23,7 @@ struct LivingWorldArmyPathNode
 class Rva00538CEF
 {
 public:
+	LivingWorldRegion *rva00538CEF(); // region of the last node
 	bool rva00538D17(Rva00538CEFPair *position); // last node position
 	void rva00538D3B(int arg);
 	void rva00538DC1(const Rva00538CEFPair *position, int arg); // moves the last node

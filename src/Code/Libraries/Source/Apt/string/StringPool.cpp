@@ -6,6 +6,7 @@
 #include "Apt/DogmaAllocator.h"
 #include "Apt/Assert.h"
 #include <string.h>
+#include <new>
 // The pool's statics (names: the retail assert text calls the table `saConstant` and the counter `sCurrentMemorySaved`).
 // .bss in retail order: 0x00E18368, 0x00E1836C, 0x00E18370, 0x00E18374.
 AptString **g_ppStringBuckets = 0;          // VA 0x00E18368: per-bucket free lists of strings, linked through mpNextFree
@@ -92,6 +93,198 @@ int aptStringSavedSize(AptString *pString)
 }
 
 // FUNCTION: BFME2 0x0070B670 size=9080 name=?Rva0070B670Initialize@@YAXH@Z evidence=?:placeholder tier=A
+void StringPool::Initialize(int bucketCount)
+{
+    for (int i = 0; i < 0xb2; ++i) {
+        if (!g_saConstant[i].hasData())
+            g_saConstant[i].rva006D3C60();
+    }
+    { EAStringC text("__proto__"); g_saConstant[0] = text; }
+    { EAStringC text("_alpha"); g_saConstant[1] = text; }
+    { EAStringC text("_currentframe"); g_saConstant[2] = text; }
+    { EAStringC text("_down"); g_saConstant[3] = text; }
+    { EAStringC text("_droptarget"); g_saConstant[4] = text; }
+    { EAStringC text("_focusrect"); g_saConstant[5] = text; }
+    { EAStringC text("_framesloaded"); g_saConstant[6] = text; }
+    { EAStringC text("_global"); g_saConstant[7] = text; }
+    { EAStringC text("_height"); g_saConstant[8] = text; }
+    { EAStringC text("_highquality"); g_saConstant[9] = text; }
+    { EAStringC text("_left"); g_saConstant[10] = text; }
+    { EAStringC text("_name"); g_saConstant[11] = text; }
+    { EAStringC text("_quality"); g_saConstant[12] = text; }
+    { EAStringC text("_right"); g_saConstant[13] = text; }
+    { EAStringC text("_rotation"); g_saConstant[14] = text; }
+    { EAStringC text("_soundbuftime"); g_saConstant[15] = text; }
+    { EAStringC text("_target"); g_saConstant[16] = text; }
+    { EAStringC text("_totalframes"); g_saConstant[17] = text; }
+    { EAStringC text("_type"); g_saConstant[18] = text; }
+    { EAStringC text("_up"); g_saConstant[19] = text; }
+    { EAStringC text("_url"); g_saConstant[20] = text; }
+    { EAStringC text("_visible"); g_saConstant[21] = text; }
+    { EAStringC text("_width"); g_saConstant[22] = text; }
+    { EAStringC text("_x"); g_saConstant[23] = text; }
+    { EAStringC text("_xmouse"); g_saConstant[24] = text; }
+    { EAStringC text("_xscale"); g_saConstant[25] = text; }
+    { EAStringC text("_y"); g_saConstant[26] = text; }
+    { EAStringC text("_ymouse"); g_saConstant[27] = text; }
+    { EAStringC text("_yscale"); g_saConstant[28] = text; }
+    { EAStringC text("aa"); g_saConstant[29] = text; }
+    { EAStringC text("ab"); g_saConstant[30] = text; }
+    { EAStringC text("abs"); g_saConstant[31] = text; }
+    { EAStringC text("acos"); g_saConstant[32] = text; }
+    { EAStringC text("Array"); g_saConstant[33] = text; }
+    { EAStringC text("asin"); g_saConstant[34] = text; }
+    { EAStringC text("atan"); g_saConstant[35] = text; }
+    { EAStringC text("atan2"); g_saConstant[36] = text; }
+    { EAStringC text("ba"); g_saConstant[37] = text; }
+    { EAStringC text("bb"); g_saConstant[38] = text; }
+    { EAStringC text("boolean"); g_saConstant[39] = text; }
+    { EAStringC text("ceil"); g_saConstant[40] = text; }
+    { EAStringC text("center"); g_saConstant[41] = text; }
+    { EAStringC text("charAt"); g_saConstant[42] = text; }
+    { EAStringC text("charCodeAt"); g_saConstant[43] = text; }
+    { EAStringC text("Color"); g_saConstant[44] = text; }
+    { EAStringC text("concat"); g_saConstant[45] = text; }
+    { EAStringC text("contentType"); g_saConstant[46] = text; }
+    { EAStringC text("controller"); g_saConstant[47] = text; }
+    { EAStringC text("cos"); g_saConstant[48] = text; }
+    { EAStringC text("Date"); g_saConstant[49] = text; }
+    { EAStringC text("Error"); g_saConstant[50] = text; }
+    { EAStringC text("exp"); g_saConstant[51] = text; }
+    { EAStringC text("false"); g_saConstant[52] = text; }
+    { EAStringC text("floor"); g_saConstant[53] = text; }
+    { EAStringC text("fromCharCode"); g_saConstant[54] = text; }
+    { EAStringC text("function"); g_saConstant[55] = text; }
+    { EAStringC text("fXAxisValue"); g_saConstant[56] = text; }
+    { EAStringC text("fYAxisValue"); g_saConstant[57] = text; }
+    { EAStringC text("ga"); g_saConstant[58] = text; }
+    { EAStringC text("gb"); g_saConstant[59] = text; }
+    { EAStringC text("getBytesLoaded"); g_saConstant[60] = text; }
+    { EAStringC text("getBytesTotal"); g_saConstant[61] = text; }
+    { EAStringC text("getDate"); g_saConstant[62] = text; }
+    { EAStringC text("getDay"); g_saConstant[63] = text; }
+    { EAStringC text("getFullYear"); g_saConstant[64] = text; }
+    { EAStringC text("getHours"); g_saConstant[65] = text; }
+    { EAStringC text("getMilliseconds"); g_saConstant[66] = text; }
+    { EAStringC text("getMinutes"); g_saConstant[67] = text; }
+    { EAStringC text("getMonth"); g_saConstant[68] = text; }
+    { EAStringC text("getRGB"); g_saConstant[69] = text; }
+    { EAStringC text("getSeconds"); g_saConstant[70] = text; }
+    { EAStringC text("getTime"); g_saConstant[71] = text; }
+    { EAStringC text("getTimezoneOffset"); g_saConstant[72] = text; }
+    { EAStringC text("getTransform"); g_saConstant[73] = text; }
+    { EAStringC text("getUTCDate"); g_saConstant[74] = text; }
+    { EAStringC text("getUTCDay"); g_saConstant[75] = text; }
+    { EAStringC text("getUTCFullYear"); g_saConstant[76] = text; }
+    { EAStringC text("getUTCHours"); g_saConstant[77] = text; }
+    { EAStringC text("getUTCMilliseconds"); g_saConstant[78] = text; }
+    { EAStringC text("getUTCMinutes"); g_saConstant[79] = text; }
+    { EAStringC text("getUTCMonth"); g_saConstant[80] = text; }
+    { EAStringC text("getUTCSeconds"); g_saConstant[81] = text; }
+    { EAStringC text("getYear"); g_saConstant[82] = text; }
+    { EAStringC text("indexOf"); g_saConstant[83] = text; }
+    { EAStringC text("join"); g_saConstant[84] = text; }
+    { EAStringC text("lastIndexOf"); g_saConstant[85] = text; }
+    { EAStringC text("left"); g_saConstant[86] = text; }
+    { EAStringC text("length"); g_saConstant[87] = text; }
+    { EAStringC text("load"); g_saConstant[88] = text; }
+    { EAStringC text("loaded"); g_saConstant[89] = text; }
+    { EAStringC text("LoadVars"); g_saConstant[90] = text; }
+    { EAStringC text("log"); g_saConstant[91] = text; }
+    { EAStringC text("max"); g_saConstant[92] = text; }
+    { EAStringC text("min"); g_saConstant[93] = text; }
+    { EAStringC text("movieclip"); g_saConstant[94] = text; }
+    { EAStringC text("NodeName"); g_saConstant[95] = text; }
+    { EAStringC text("NodeValue"); g_saConstant[96] = text; }
+    { EAStringC text("none"); g_saConstant[97] = text; }
+    { EAStringC text("null"); g_saConstant[98] = text; }
+    { EAStringC text("number"); g_saConstant[99] = text; }
+    { EAStringC text("object"); g_saConstant[100] = text; }
+    { EAStringC text("onData"); g_saConstant[101] = text; }
+    { EAStringC text("onDragOut"); g_saConstant[102] = text; }
+    { EAStringC text("onDragOver"); g_saConstant[103] = text; }
+    { EAStringC text("onEnterFrame"); g_saConstant[104] = text; }
+    { EAStringC text("onKeyDown"); g_saConstant[105] = text; }
+    { EAStringC text("onKeyUp"); g_saConstant[106] = text; }
+    { EAStringC text("onLoad"); g_saConstant[107] = text; }
+    { EAStringC text("onMouseDown"); g_saConstant[108] = text; }
+    { EAStringC text("onMouseMove"); g_saConstant[109] = text; }
+    { EAStringC text("onMouseUp"); g_saConstant[110] = text; }
+    { EAStringC text("onMouseWheel"); g_saConstant[111] = text; }
+    { EAStringC text("onPress"); g_saConstant[112] = text; }
+    { EAStringC text("onRelease"); g_saConstant[113] = text; }
+    { EAStringC text("onReleaseOutside"); g_saConstant[114] = text; }
+    { EAStringC text("onRollOut"); g_saConstant[115] = text; }
+    { EAStringC text("onRollOver"); g_saConstant[116] = text; }
+    { EAStringC text("onUnload"); g_saConstant[117] = text; }
+    { EAStringC text("pop"); g_saConstant[118] = text; }
+    { EAStringC text("pow"); g_saConstant[119] = text; }
+    { EAStringC text("prototype"); g_saConstant[120] = text; }
+    { EAStringC text("push"); g_saConstant[121] = text; }
+    { EAStringC text("ra"); g_saConstant[122] = text; }
+    { EAStringC text("random"); g_saConstant[123] = text; }
+    { EAStringC text("rb"); g_saConstant[124] = text; }
+    { EAStringC text("reverse"); g_saConstant[125] = text; }
+    { EAStringC text("right"); g_saConstant[126] = text; }
+    { EAStringC text("round"); g_saConstant[127] = text; }
+    { EAStringC text("send"); g_saConstant[128] = text; }
+    { EAStringC text("sendAndLoad"); g_saConstant[129] = text; }
+    { EAStringC text("setDate"); g_saConstant[130] = text; }
+    { EAStringC text("setFullYear"); g_saConstant[131] = text; }
+    { EAStringC text("setHours"); g_saConstant[132] = text; }
+    { EAStringC text("setMilliseconds"); g_saConstant[133] = text; }
+    { EAStringC text("setMinutes"); g_saConstant[134] = text; }
+    { EAStringC text("setMonth"); g_saConstant[135] = text; }
+    { EAStringC text("setRGB"); g_saConstant[136] = text; }
+    { EAStringC text("setSeconds"); g_saConstant[137] = text; }
+    { EAStringC text("setTime"); g_saConstant[138] = text; }
+    { EAStringC text("setTransform"); g_saConstant[139] = text; }
+    { EAStringC text("setUTCDate"); g_saConstant[140] = text; }
+    { EAStringC text("setUTCFullYear"); g_saConstant[141] = text; }
+    { EAStringC text("setUTCHours"); g_saConstant[142] = text; }
+    { EAStringC text("setUTCMilliseconds"); g_saConstant[143] = text; }
+    { EAStringC text("setUTCMinutes"); g_saConstant[144] = text; }
+    { EAStringC text("setUTCMonth"); g_saConstant[145] = text; }
+    { EAStringC text("setUTCSeconds"); g_saConstant[146] = text; }
+    { EAStringC text("setYear"); g_saConstant[147] = text; }
+    { EAStringC text("shift"); g_saConstant[148] = text; }
+    { EAStringC text("sin"); g_saConstant[149] = text; }
+    { EAStringC text("slice"); g_saConstant[150] = text; }
+    { EAStringC text("sort"); g_saConstant[151] = text; }
+    { EAStringC text("sortOn"); g_saConstant[152] = text; }
+    { EAStringC text("Sound"); g_saConstant[153] = text; }
+    { EAStringC text("splice"); g_saConstant[154] = text; }
+    { EAStringC text("split"); g_saConstant[155] = text; }
+    { EAStringC text("sqrt"); g_saConstant[156] = text; }
+    { EAStringC text("string"); g_saConstant[157] = text; }
+    { EAStringC text("substr"); g_saConstant[158] = text; }
+    { EAStringC text("substring"); g_saConstant[159] = text; }
+    { EAStringC text("super"); g_saConstant[160] = text; }
+    { EAStringC text("tan"); g_saConstant[161] = text; }
+    { EAStringC text("target"); g_saConstant[162] = text; }
+    { EAStringC text("TextFormat"); g_saConstant[163] = text; }
+    { EAStringC text("this"); g_saConstant[164] = text; }
+    { EAStringC text("toLowerCase"); g_saConstant[165] = text; }
+    { EAStringC text("toString"); g_saConstant[166] = text; }
+    { EAStringC text("toUpperCase"); g_saConstant[167] = text; }
+    { EAStringC text("true"); g_saConstant[168] = text; }
+    { EAStringC text("undefined"); g_saConstant[169] = text; }
+    { EAStringC text("undefKey"); g_saConstant[170] = text; }
+    { EAStringC text("unshift"); g_saConstant[171] = text; }
+    { EAStringC text("UTC"); g_saConstant[172] = text; }
+    { EAStringC text("xMax"); g_saConstant[173] = text; }
+    { EAStringC text("xMin"); g_saConstant[174] = text; }
+    { EAStringC text("XML"); g_saConstant[175] = text; }
+    { EAStringC text("yMax"); g_saConstant[176] = text; }
+    { EAStringC text("yMin"); g_saConstant[177] = text; }
+    if (!Rva0070B5D0Check()) {
+        g_bfmeAptAssertAtE17734("CheckContent()", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\string\\StringPool.cpp", 0x104);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    g_ppStringBuckets = new (g_pDogmaPoolManager->allocBlock(bucketCount * 4)) AptString *[bucketCount];
+    memset(g_ppStringBuckets, 0, bucketCount * 4);
+    g_nStringBucketCount = bucketCount;
+}
 
 // FUNCTION: BFME2 0x0070D9F0 size=435 name=?Teardown@StringPool@@SAXXZ evidence=N:ledger tier=A
 void StringPool::Teardown()

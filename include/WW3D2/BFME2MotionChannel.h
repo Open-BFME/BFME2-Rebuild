@@ -32,6 +32,21 @@ public:
 	int Components;
 };
 
+// The record that opens each channel chunk. The chunk stores only the first
+// eight bytes; the in-memory record is padded to a full word.
+struct BFME2MotionChannelHeader
+{
+	unsigned char Flags;
+	unsigned char Encoding;
+	unsigned char Components;
+	unsigned char Type;
+	unsigned short Count;
+	unsigned short Pivot;
+	unsigned int Padding;
+};
+
+BFME2MotionChannel *Load_BFME2MotionChannel(ChunkLoadClass &chunk);
+
 typedef char BFME2MotionChannelSize[(sizeof(BFME2MotionChannel) == 0x14) ? 1 : -1];
 
 // The stream header holds one scale and up to four initial components. The

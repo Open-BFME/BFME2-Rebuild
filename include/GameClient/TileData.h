@@ -15,6 +15,7 @@
 #define BFME2_TILEDATA_H
 
 #include "Common/GameType.h"
+#include "Common/ICoord2D.h"
 #include "WWLib/RefCountClass.h"
 
 struct TBlendTileInfo
@@ -61,12 +62,14 @@ protected:
 		UnsignedByte m_tileDataMip1Bytes[1 * 2 * 2];
 	};
 	RefCountClass *m_gapCounted;				// +0x2AB4
+	ICoord2D m_tileLocationInTexture;			// +0x2AB8
 
 public:
 	TileData();									// 0x00111850
 	virtual ~TileData();
 
 	UnsignedShort *getDataPtr() { return m_tileData; }
+	const ICoord2D &getTileLocationInTexture() const { return m_tileLocationInTexture; }
 	RefCountClass *getGapCountedRef();			// 0x00111772: the counted pointer, with a reference added
 	RefCountClass *getGapCounted() const;		// 0x00111784
 	void setGapCounted(RefCountClass *object);	// 0x0011178B
@@ -75,7 +78,7 @@ public:
 	UnsignedByte *getRGBDataForWidth(Int width);
 	bool hasRGBDataForWidth(int width);			// (Zero Hour's name; the width of one of the seven mip levels, 64 down to 1)
 };
-// SIZE 0x2AB8
-typedef char TileDataSize[(sizeof(TileData) == 0x2AB8) ? 1 : -1];
+// SIZE 0x2AC0
+typedef char TileDataSize[(sizeof(TileData) == 0x2AC0) ? 1 : -1];
 
 #endif

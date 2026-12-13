@@ -77,9 +77,11 @@ class ShareExperienceBehavior : public UpdateModule, public DieModuleInterface
 {
 public:
 	ShareExperienceBehavior(Thing *thing, const ModuleData *moduleData);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	Real GetDropOffValue(Coord3D *origin, Pos0047FFFE *target);
+	virtual void onDie(const DamageInfo *damageInfo);
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x0047FF6B)
 
 	const ShareExperienceBehaviorModuleData *getShareExperienceBehaviorModuleData() const { return static_cast<const ShareExperienceBehaviorModuleData *>(m_moduleData); }

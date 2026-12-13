@@ -28,5 +28,20 @@ bool ScoredKillTracker::rva0055A892(const Object *object)
 	return m_filter.accepts(const_cast<Object *>(object), player);
 }
 // FUNCTION: BFME2 0x0055A8E2 size=16 name=?setLifetime@ScoredKillTracker@@QAEXI@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void ScoredKillTracker::setLifetime(UnsignedInt trackingDuration)
+{
+	if (m_scoreKeeper == NULL)
+		m_trackingDuration = trackingDuration;
+}
 // FUNCTION: BFME2 0x0055A8F2 size=18 name=?setFilter@ScoredKillTracker@@QAEXABVRva00360D26Member@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void ScoredKillTracker::setFilter(const ObjectFilter &filter)
+{
+	if (m_scoreKeeper == NULL)
+		m_filter = filter;
+}
 // FUNCTION: BFME2 0x0055A904 size=16 name=?setFlags@ScoredKillTracker@@QAEXI@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void ScoredKillTracker::setFlags(UnsignedInt playerMask)
+{
+	if (m_scoreKeeper == NULL)
+		m_playerMask = playerMask;
+}

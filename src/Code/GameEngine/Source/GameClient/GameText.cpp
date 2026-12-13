@@ -5,6 +5,8 @@
 #include "GameClient/GameTextFormats.h"
 #include "Common/File.h"
 #include "Common/FileSystem.h"
+#include <algorithm>
+#include <string.h>
 extern bool g_useStringFile;
 extern const char *g_strFile;
 extern const char *g_csfFile;
@@ -16,6 +18,14 @@ extern "C" __declspec(dllimport) unsigned short *__cdecl wcsncpy(unsigned short 
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unproven
 // FUNCTION: BFME2 0x002E5611 size=103 name=?rva002E5611@Rva002E5611@@QAEHABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+int FileInfo::compareTimestamp(const FileInfo &other)
+{
+    __int64 mine = (__int64)(int)timestampHigh * 0x100000000 + (int)timestampLow;
+    __int64 theirs = (__int64)(int)other.timestampHigh * 0x100000000 + (int)other.timestampLow;
+    if (mine > theirs) return 1;
+    if (mine < theirs) return -1;
+    return 0;
+}
 // FUNCTION: BFME2 0x002E56B3 size=47 name=?Rva002E56B3Less@@YG_NPBUStringLookUp@@PBD@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x002E56E2 size=47 name=?Rva002E56E2Greater@@YG_NPBDPBUStringLookUp@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x002E5719 size=35 name=?fetch@GameTextManager@@UAE?AVUnicodeString@@PBDPA_N@Z evidence=N:ledger
@@ -132,6 +142,14 @@ void GameTextManager::reset()
 }
 
 // FUNCTION: BFME2 0x002E6451 size=74 name=?rva002E6451@Rva002E6451@@QAEPAXPBD@Z evidence=?:placeholder
+UnicodeString *GameTextTable::find(const char *label)
+{
+    if (m_count && m_lookup) {
+        _STL::pair<StringLookUp *, StringLookUp *> range = _STL::equal_range(m_lookup, m_lookup + m_count, label, LabelCompare());
+        if (range.first != range.second) return &range.first->info->text;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x002E651F size=50 name=?CreateGameTextInterface@@YAPAVGameTextInterface@@XZ evidence=N:ledger
 GameTextInterface *CreateGameTextInterface()
@@ -163,6 +181,29 @@ void GameTextManager::deinit()
 }
 
 // FUNCTION: BFME2 0x002E65B1 size=228 name=?fetchPtr@GameTextManager@@UAEPAVUnicodeString@@PBDPA_N@Z evidence=N:ledger
+static UnicodeString s_translatedText;
+UnicodeString *GameTextManager::fetchPtr(const char *label, bool *exists)
+{
+    if (m_translateMode == 1) {
+        s_translatedText.translate(label);
+        return &s_translatedText;
+    }
+    UnicodeString *text = 0;
+    if (m_textTable) text = m_textTable->find(label);
+    if (!text && m_mapTable) text = m_mapTable->find(label);
+    if (exists) *exists = text != 0;
+    if (text) return text;
+    UnicodeString missing;
+    missing.format(L"MISSING: '%hs'", label);
+    for (NoString *node = m_noStringList; node; node = node->next) {
+        if (node->text == missing) return &node->text;
+    }
+    NoString *node = new NoString;
+    node->text = missing;
+    node->next = m_noStringList;
+    m_noStringList = node;
+    return &node->text;
+}
 
 // FUNCTION: BFME2 0x002E66F2 size=89 name=??1GameTextManager@@UAE@XZ evidence=N:ledger
 GameTextManager::~GameTextManager()

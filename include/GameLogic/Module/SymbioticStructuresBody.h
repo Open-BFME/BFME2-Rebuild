@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "GameLogic/Module/ActiveBody.h"
+#include "Common/UpgradeMaskType.h"
 
 class Thing;
 class ModuleData;
@@ -26,7 +27,7 @@ protected:
 	virtual void xfer(Xfer *xfer);
 	virtual void loadPostProcess();	// override: loadPostProcess slot 1 at +0x0 (0x004C1170)
 	virtual void mapLoadPostProcess(const Dict *properties);
-	virtual void hostSlot23(Int);
+	virtual void hostSlot23(UpgradeMaskType mask);
 	virtual Real getHostHealth();
 
 

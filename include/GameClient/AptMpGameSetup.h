@@ -24,6 +24,7 @@
 
 #include <vector>
 #include "GameClient/AptCallbackHost.h"
+#include "GameNetwork/GameInfo.h"
 #include "GameClient/MpGameSetupOwner.h"
 #include "Common/AsciiString.h"
 #include "Common/Vector.h"
@@ -52,6 +53,18 @@ public:
 // preview at +0x60 is the real AptMapPreview.
 // The chat sub-panel at +0x244: 0x0057FDB0 has no map name (a fragment of the chat rows), so it is named for its address here.
 // The clans sub-panel at +0x190 (0xB4 bytes; the map names its methods AptMpClans::).
+// A slot that holds one gadget window. InitGadgets stores into the colour slots through an out-of-line assignment (the
+// shared pointer-storing body 0x0007B719), while every other combo array is stored inline.
+class GadgetSlot
+{
+public:
+	GadgetSlot &operator=(GameWindow *window);
+	operator GameWindow *() const { return m_window; }
+	GameWindow *operator->() const { return m_window; }
+private:
+	GameWindow *m_window;
+};
+
 class ChatWindowsInGame;
 class Rva0057FD5F
 {
@@ -103,7 +116,7 @@ public:
 	AsciiString get() const;											// 0x003821B9
 };
 // The game's rule copy (0x00381CED copies the panel's ten rule values into GameInfo's rules at +0x60; the map spells its owner Rva00381CED).
-class Rva00381CED
+class Rva00381CED : public GameInfo
 {
 public:
 	void rva00381CED(void *);											// 0x00381CED
@@ -241,7 +254,7 @@ public:
 	int m_x2CC;															// +0x2CC
 	int m_x2D0;															// +0x2D0
 	GameWindow *m_playerCombo[8];										// +0x2D4 "Player"
-	GameWindow *m_colorCombo[8];										// +0x2F4 "Color" (stored through the binder 0x0007B719; Init 0x00443C6E enables and shows it like the others)
+	GadgetSlot m_colorCombo[8];										// +0x2F4 "Color" (stored through the binder 0x0007B719; Init 0x00443C6E enables and shows it like the others)
 	GameWindow *m_teamCombo[8];											// +0x314 "Team"
 	GameWindow *m_templateCombo[8];										// +0x334 "PlayerTemplate"
 	GameWindow *m_handicapCombo[8];										// +0x354 "Handicap"

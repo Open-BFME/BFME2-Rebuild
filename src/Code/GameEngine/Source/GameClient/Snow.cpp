@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include "GameClient/SnowManager.h"
 #include "GameClient/WeatherSetting.h"
+#include "Common/INI.h"
+#include "Common/INIException.h"
+
+extern unsigned char g_00E01EA8;
 static __forceinline const WeatherSetting *currentWeather()
 {
 	return static_cast<const WeatherSetting *>(TheWeatherSetting);
@@ -24,6 +28,12 @@ void SnowManager::init()
 }
 
 // FUNCTION: BFME2 0x00201085 size=16 name=?rva00201085@WeatherSetting@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+
+void WeatherSetting::onFieldsEdited()
+{
+	if (TheSnowManager)
+		TheSnowManager->updateIniSettings();
+}
 
 // FUNCTION: BFME2 0x00201095 size=6 name=?getFieldParse@WeatherSetting@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -115,8 +125,93 @@ void SnowManager::updateIniSettings()
 }
 
 // FUNCTION: BFME2 0x00201618 size=503 name=??0WeatherSetting@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
+WeatherSetting::WeatherSetting()
+	: INIFieldEditRegistration(AsciiString("Weather"))
+{
+	// Retail fills each Coord2D through a pointer; that is what pins the store order.
+	m_snowTexture.set("EXSnowFlake.tga");
+	m_snowFrequencyScaleX = 0.0533f;
+	m_snowFrequencyScaleY = 0.0275f;
+	m_snowAmplitude = 5.0f;
+	m_snowPointSize = 1.0f;
+	m_snowQuadSize = 0.5f;
+	m_snowBoxHeight = 200.0f;
+	m_snowMaxPointSize = 64.0f;
+	m_snowMinPointSize = 0.0f;
+	m_snowSpacing = 50.0f;
+	m_snowSpeed = 100.0f;
+	m_snowPointSprites = TRUE;
+	m_snowEnabled = FALSE;
+	m_isSnowing = FALSE;
+	m_numberTiles = 4;
+	{
+		Coord2D *c = &m_snowXYSpeed;
+		c->x = 0.0f;
+		c->y = 0.0f;
+	}
+	m_lightningChance = 0.01f;
+	m_lightningEnabled = FALSE;
+	m_lightningDuration = 30;
+	m_spellEnabled = TRUE;
+	m_spellDuration = 200;
+	{
+		Coord2D *c = &m_rampControl;
+		c->x = 0.3f;
+		c->y = 0.7f;
+	}
+	{
+		Coord2D *c = &m_rampSpeed;
+		c->x = 0.0f;
+		c->y = 100.0f;
+	}
+	{
+		Coord2D *c = &m_rampSpacing;
+		c->x = 50.0f;
+		c->y = 20.0f;
+	}
+	m_hardwareFogColor.setFromInt(8939093);
+	m_hardwareFogEnable = FALSE;
+	m_hardwareFogStart = 300.0f;
+	m_hardwareFogEnd = 1500.0f;
+	{
+		Coord2D *c = &m_cloudTextureSize;
+		c->x = 660.0f;
+		c->y = 660.0f;
+	}
+	{
+		Coord2D *c = &m_cloudOffsetPerSecond;
+		c->x = -0.012f;
+		c->y = -0.018f;
+	}
+}
 
 // FUNCTION: BFME2 0x0020182B size=79 name=??1WeatherSetting@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
+// Candidate: implicit virtual destructor.
 
 // FUNCTION: BFME2 0x0020187A size=279 name=?parseWeatherDefinition@INI@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:Z
+void INI::parseWeatherDefinition(INI *ini)
+{
+	if (TheWeatherSetting == 0) {
+		TheWeatherSetting = new WeatherSetting;
+	} else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) {
+		const WeatherSetting *first = TheWeatherSetting.getNonOverloadedPointer();
+		WeatherSetting *current = const_cast<WeatherSetting *>(first);
+		WeatherSetting *overrideSetting = new WeatherSetting;
+		g_00E01EA8 = 1;
+		*overrideSetting = *current;
+		g_00E01EA8 = 0;
+		overrideSetting->markAsOverride();
+		current->friend_getFinalOverride()->setNextOverride(overrideSetting);
+	} else {
+		throw INIException(3, "WeatherSetting defined twice");
+	}
+
+	const WeatherSetting *head = TheWeatherSetting.getNonOverloadedPointer();
+	Overridable *weather = const_cast<WeatherSetting *>(head);
+	weather = weather->friend_getFinalOverride();
+	ini->initFromINI(weather, currentWeather()->getFieldParse());
+
+	if (TheSnowManager)
+		TheSnowManager->updateIniSettings();
+}
 

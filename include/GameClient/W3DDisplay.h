@@ -15,6 +15,7 @@ struct RGBColor;
 class VideoBuffer;
 class RTS2DScene;
 class RTS3DScene;
+class RTS3DInterfaceScene;
 class LightClass;
 
 class W3DDisplay : public Display {
@@ -34,8 +35,20 @@ public:
 	void rva0008EEF0(float, float, float, float, float, int);
 	void takeScreenShot(const char *);																// 0x00049B3A
 	void updateAverageFPS();																		// 0x000437A1
+	void rva0004387E();
+	void rva000438CB();
 	void drawAnimStats();																			// 0x00043BF9
 	void drawSkirmishAIStats();																		// 0x0004A1B8
+	void rva00043FB9();		// the dynamic level from the frame rate (the highest one while it is off), then the automatic terrain level
+
+protected:
+	void calculateTerrainLOD();																		// 0x00043DC3
+
+private:
+	void rva00045213(char *buffer, unsigned int rowBytes);
+	void rva00047BC0(char *buffer, unsigned int width, unsigned int height, const char *filename);
+
+public:
 
 	// The remaining slots of the table VA 0x007C3C80 (101 slots; none is __purecall): every pure virtual of Display is overridden by a W3DDisplay body in this unit.
 	virtual void slot27();
@@ -57,17 +70,17 @@ public:
 	virtual void slot52(float);
 	virtual void slot53();
 	virtual void slot54(float, float, float, float, float, int, int);
-	virtual void slot55();
+	virtual void drawLine(float, float, float, float, float, unsigned int);
 	virtual void drawOpenRect(float, float, float, float, float, unsigned int);
 	virtual void drawFillRect(float, float, float, float, unsigned int);
 	virtual void slot58();
-	virtual void slot59();
-	virtual void slot60();
+	virtual void drawRectClock(float, float, float, float, float, unsigned int);
+	virtual void drawRemainingRectClock(float, float, float, float, float, unsigned int);
 	virtual void slot61();
 	virtual void drawImage(const Image *, float, float, float, float, unsigned int, int);
 	virtual void slot63();
 	virtual void slot64();
-	virtual void slot65(Image *, float, float, float, float, int);
+	virtual void drawVideoBuffer(VideoBuffer *, float, float, float, float, int);
 	virtual void slot76(int, int, int);
 	virtual void slot77();
 	virtual void setBorderShroudLevel(UnsignedByte alpha);
@@ -85,6 +98,11 @@ public:
 	virtual Render2DClass *slot95();
 	virtual void slot96();
 	virtual void slot99(int);
+
+protected:
+	void drawCurrentDebugDisplay();
+
+public:
 
 	// The members W3DDisplay adds after Display's 0x144 bytes (retail constructor 0x00049DEA, destructor 0x00049FCB, drawAnimStats
 	// 0x00043BF9, drawLine 0x00044928; names are Zero Hour's where its W3DDisplay has the member):
@@ -108,6 +126,7 @@ public:
 	unsigned char m_unk0x280[0x30];												// +0x280..0x2B0 (a 0x24-byte object constructed by 0x00045984 and a 12-byte vector)
 
 	static RTS2DScene *m_2DScene;		// (W3DView::draw renders it last)
+	static RTS3DInterfaceScene *m_3DInterfaceScene;	// VA 0x00DE1B3C (W3DMouse::freeW3DAssets removes the cursor models through it)
 	static RTS3DScene *m_3DScene;																	// VA 0x00DE1B34 (W3DDebrisDraw dtor 0x000B1CE2 removes its render object through it)
 };
 typedef char W3DDisplaySize[(sizeof(W3DDisplay) == 0x2B0) ? 1 : -1];

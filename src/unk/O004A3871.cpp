@@ -7,7 +7,20 @@
 #include "GameLogic/Module/InvisibilityUpdate.h"
 #include "GameLogic/Module/InvisibilityUpdateModuleData.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/InvisibilityManager.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/ObjectIterator.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/Rva002614ECFilter.h"
 // FUNCTION: BFME2 0x004A382D size=68 name=??0InvisibilityUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+InvisibilityUpdate::InvisibilityUpdate(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	const InvisibilityUpdateModuleData *data = getInvisibilityUpdateModuleData();
+	m_unk0x24 = data->m_startsActive;
+}
+
 // FUNCTION: BFME2 0x004A3871 size=6 name=?Rva004A3871Get@@YAHXZ evidence=?:placeholder
 const char *InvisibilityUpdate::GetSnapshotName() const
 {
@@ -15,8 +28,15 @@ const char *InvisibilityUpdate::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x004A3877 size=12 name=?rva004A3877@InvisibilityUpdate@@UAEPAVRva004A3A09Iface@@XZ evidence=?:placeholder
+InvisibilityUpdateInterface *InvisibilityUpdate::getInvisibilityUpdateInterface()
+{
+	return this;
+}
 
 // FUNCTION: BFME2 0x004A389F size=32 name=??1InvisibilityUpdate@@MAE@XZ evidence=N:ledger
+InvisibilityUpdate::~InvisibilityUpdate()
+{
+}
 
 // FUNCTION: BFME2 0x004A38BF size=69 name=?getModuleNameKey@InvisibilityUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType InvisibilityUpdate::getModuleNameKey() const
@@ -26,8 +46,19 @@ NameKeyType InvisibilityUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004A3904 size=7 name=?get@Rva004A3904AddDwordField@@QBEHXZ evidence=?:placeholder
+const UnsignedByte *InvisibilityUpdate::getInvisibilityNugget() const
+{
+	return getInvisibilityUpdateModuleData()->m_invisibilityNugget;
+}
 
 // FUNCTION: BFME2 0x004A390B size=49 name=?Rva004A390B@InvisibilityUpdate@@MAEXXZ evidence=?:placeholder
+void InvisibilityUpdate::onObjectCreated()
+{
+	if (m_unk0x24)
+		setWakeFrame(getObject(), update());
+	else
+		setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+}
 
 // FUNCTION: BFME2 0x004A393C size=69 name=?rva0004A393C@InvisibilityUpdate@@SA?AW4NameKeyType@@XZ evidence=?:placeholder
 
@@ -43,14 +74,21 @@ void InvisibilityUpdate::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004A39BE size=9 name=?get@Rva004A39BEAddImm32Field@@QBEHXZ evidence=?:placeholder
+const AsciiString *InvisibilityUpdate::getUnitSpecificSoundNameToUseAsVoiceMoveToStealthyArea() const
+{
+	return &getInvisibilityUpdateModuleData()->m_unitSpecificSoundNameToUseAsVoiceMoveToStealthyArea;
+}
 
 // FUNCTION: BFME2 0x004A39C7 size=9 name=?get@Rva004A39C7AddImm32Field@@QBEHXZ evidence=?:placeholder
+const AsciiString *InvisibilityUpdate::getUnitSpecificSoundNameToUseAsVoiceEnterStateMoveToStealthyArea() const
+{
+	return &getInvisibilityUpdateModuleData()->m_unitSpecificSoundNameToUseAsVoiceEnterStateMoveToStealthyArea;
+}
 
 // FUNCTION: BFME2 0x004A39D0 size=57 name=?rva004A39D0@InvisibilityUpdate@@QAEX_N@Z evidence=?:placeholder
 void InvisibilityUpdate::rva004A39D0(Bool on)
 {
-	const ModuleData *moduleData = getModuleData();
-	const InvisibilityUpdateModuleData *data = static_cast<const InvisibilityUpdateModuleData *>(moduleData);
+	const InvisibilityUpdateModuleData *data = getInvisibilityUpdateModuleData();
 	if (data->m_startsActive)
 		return;
 	if (on)
@@ -68,6 +106,36 @@ void InvisibilityUpdate::rva004A39D0(Bool on)
 }
 
 // FUNCTION: BFME2 0x004A3A09 size=23 name=?rva004A3A09@InvisibilityUpdate@@UAE_NXZ evidence=?:placeholder
+Bool InvisibilityUpdate::getStartsActive() const
+{
+	const InvisibilityUpdateModuleData *data = getInvisibilityUpdateModuleData();
+	return data && data->m_startsActive;
+}
 
 
 // FUNCTION: BFME2 0x004A3A20 size=277 name=?update@InvisibilityUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+UpdateSleepTime InvisibilityUpdate::update()
+{
+	const InvisibilityUpdateModuleData *data = getInvisibilityUpdateModuleData();
+	Object *object = getObject();
+	if (!m_unk0x24)
+		return UPDATE_SLEEP_FOREVER;
+	if (!object)
+		return UPDATE_SLEEP_FOREVER;
+	UpgradeMaskType *upgrades = &object->m_upgrades;
+	if (upgrades->satisfies(&data->m_requiredUpgrades, &data->m_forbiddenUpgrades))
+	{
+		if (data->m_broadcast)
+		{
+			Rva002614ECFilter filter(&data->m_broadcastObjectFilter, object->getControllingPlayer(), true);
+			ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(object->getPosition(), data->m_broadcastRange, 0, &filter, 1);
+			while (Object *other = iter.next())
+				TheGameLogic->getManager178()->rva00439CF7(other, data->m_updatePeriod, data->m_invisibilityNugget);
+		}
+		else
+		{
+			TheGameLogic->getManager178()->rva00439CF7(object, data->m_updatePeriod, data->m_invisibilityNugget);
+		}
+	}
+	return (UpdateSleepTime)data->m_updatePeriod;
+}

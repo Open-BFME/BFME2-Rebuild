@@ -16,8 +16,8 @@ class Win32LocalFileSystem
 public:
 	virtual ~Win32LocalFileSystem();
 	virtual void slot1();
-	virtual File *openFile(const unsigned short *filename, int access, int extra);
-	virtual File *openFileNarrow(const char *filename, int access, int extra);
+	virtual File *openFile(const unsigned short *filename, int access, int *extra);
+	virtual File *openFileNarrow(const char *filename, int access, int *extra);
 	virtual bool doesFileExist(unsigned short *filename);
 	virtual bool doesFileExistNarrow(const char *filename);
 	virtual void getFileListNarrow(const char *prefix, const char *dir, const char *original, const char *search, FilenameList *list, bool searchSubdirectories);

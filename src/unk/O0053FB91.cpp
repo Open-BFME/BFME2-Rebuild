@@ -64,6 +64,10 @@ int Rva0053FCBFDivAvgField::get() const
 }
 
 // FUNCTION: BFME2 0x0053FCCB size=12 name=?get@Rva0053FCCBImulAddField@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0053FCCBImulAddField::get(int index) const
+{
+	return (int)(m_begin + index);
+}
 
 // FUNCTION: BFME2 0x0053FCD7 size=19 name=?Rva0053FCD7Distance@@YAHABQAURva0053FCD7Element@@0@Z evidence=?:placeholder tier=B hypothesis:K
 int Rva0053FCD7Distance(Rva0053FCD7Element *const &first, Rva0053FCD7Element *const &last)

@@ -50,6 +50,7 @@ class ThingTemplate;
 class Team;
 class CommandButton;
 class GameInfo;
+class PolygonTrigger;
 class Rva0023E928;
 struct CreateMask;
 
@@ -69,6 +70,8 @@ class DOTManager
 {
 public:
 	virtual void DoXfer(Xfer *xfer);	// slot 3, 0x0043B920
+	void rva0043B278(ObjectID id, Int type);	// 0x0043B278
+	void rva0043B2A4Clear(ObjectID id, Int type);	// 0x0043B2A4
 	UnsignedInt rva0043B72D(Int objectID);	// 0x0043B72D
 
 private:
@@ -119,6 +122,8 @@ protected:
 
 public:
 	void clear();				// 0x0023D2D8
+	void sendEndSessionMsg();		// 0x0023D29F
+	void setPlayerLeaveStatus(Int playerIndex, const AsciiString &name, Int value);	// 0x0023D1A5
 	PlayerLeaveStatus *getPlayerLeaveStatus(Int playerIndex);	// 0x0023D1E3
 	void rva0023D17D();			// 0x0023D17D (the map has no better name; Network::init and startNewSession call it)
 	Object *findObjectByID(ObjectID id) throw();	// 0x00049DC5; callers call it out of line
@@ -186,6 +191,8 @@ public:
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
 	void rva0023D30F(Int request, Int kind, UnicodeString *fileName);	// (the save/load screen's save and load requests)
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
+	void rva0023D68E(Bool on);		// every object's drawable: Drawable::rva00270FAC(on), then Object::rva0028D680 (base sites only when on)
+	void onPolygonTriggerDeleted(PolygonTrigger *trigger);	// clears every object's references to the trigger, then the audio's
 	void setDefaults(Bool loadingSaveGame);	// Zero Hour's: frame 0, the default world size, no objects, empty update queues (reset calls it)
 
 	UnsignedInt getFrame() const { return m_frame; }
@@ -201,6 +208,7 @@ public:
 	Int getGameMode() const { return m_gameMode; }
 	Bool isWarOfTheRingGame() const;	// 0x00210C66: +0x114 == 1 || +0x114 == 2 (the two War of the Ring campaign kinds; AptQuitMenu 0x0051AFF9, 0x0051B04A)
 	void enterFPMode();	// 0x000421FD (FPModeScope constructor 0x0004224C)
+	void dec();	// 0x00042212: drops the FP-mode nesting count taken by enterFPMode
 	void setPlayerQuitStatus(Int slot, Int status);	// 0x0023D201: records why a player slot left and the frame it happened on (Network::vslot98 0x0025E20F)
 	void updateObjectsChangedTriggerAreas() { m_frameObjectsChangedTriggerAreas = m_frame; }
 

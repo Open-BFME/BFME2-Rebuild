@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // psdk
+#include <new>
 #include <windows.h>
 #include "sys_util/Synchronization.h"
 
@@ -23,14 +24,6 @@ SyncObject::~SyncObject()
 		CloseHandle(m_handle);
 		m_handle = 0;
 	}
-}
-
-bool SyncObject::Lock(int timeout)
-{
-	if (!m_handle)
-		return false;
-	DWORD result = WaitForSingleObject(m_handle, timeout);
-	return result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
 }
 
 Mutex::Mutex(int initiallyUnlocked, const char *name, void *securityAttributes)
@@ -82,10 +75,33 @@ bool SingleSyncObjectLock::Unlock()
 
 // FUNCTION: BFME2 0x00041078 size=160 name=?rva00041078@Rva00041078@@QAE_NKHPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
 // FUNCTION: BFME2 0x00041118 size=54 name=?rva00041118@Rva00041078@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool MultiSyncObjectLock::Unlock()
+{
+	for (int i = 0; i < m_count; ++i)
+	{
+		if (m_locked[i])
+			m_locked[i] = !m_objects[i]->Unlock();
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0004114E size=26 name=?rva0004114E@Rva0004114E@@QBEDH@Z evidence=?:placeholder tier=B hypothesis:K
+bool MultiSyncObjectLock::IsLocked(int index) const
+{
+	if (index < 0 || index >= m_count)
+		return false;
+	return m_locked[index];
+}
 
 // FUNCTION: BFME2 0x00041168 size=28 name=?rva00041168@Rva00041168@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void ArrayHolder::Reset(char *data)
+{
+	if (data != m_data)
+	{
+		delete[] m_data;
+		m_data = data;
+	}
+}
 
 // FUNCTION: BFME2 0x0004120E size=33 name=??0MilesMutexGuard@@QAE@PAXH@Z evidence=N:ledger tier=B hypothesis:K
 SingleSyncObjectLock::SingleSyncObjectLock(SyncObject *object, int initiallyUnlocked)
@@ -103,6 +119,33 @@ SingleSyncObjectLock::~SingleSyncObjectLock()
 }
 
 // FUNCTION: BFME2 0x0004123B size=83 name=?rva0004123B@Rva00041078@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void MultiSyncObjectLock::setUpObjectArray(int count)
+{
+	m_count = count;
+	if (count <= INLINE_CAPACITY)
+	{
+		m_objects = m_objectStorage;
+		m_locked = m_lockedStorage;
+	}
+	else
+	{
+		m_objectHeap.Reset(new char[count * sizeof(SyncObject *)]);
+		m_objects = m_objectHeap.m_objects;
+		m_lockedHeap.Reset(new char[m_count]);
+		m_locked = m_lockedHeap.m_flags;
+	}
+}
 
 // FUNCTION: BFME2 0x0004128E size=72 name=?rva0004128E@Rva00041078@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
-
+void MultiSyncObjectLock::setUpHandleArray()
+{
+	if (m_count <= INLINE_CAPACITY)
+		m_handles = m_handleStorage;
+	else
+	{
+		m_handleHeap.Reset(new char[m_count * sizeof(void *)]);
+		m_handles = m_handleHeap.m_handles;
+	}
+	for (int i = 0; i < m_count; ++i)
+		m_handles[i] = m_objects[i]->m_handle;
+}

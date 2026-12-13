@@ -10,14 +10,36 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x00523EFF size=35 name=?Rva00523EFFEqual@@YAHPBURva00523DB7@@0@Z evidence=?:placeholder tier=B hypothesis:K
-int Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right)
+bool Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right)
 {
 	return left->m_movieLevel == right->m_movieLevel && left->m_name.compare(right->m_name) == 0;
 }
 
 // FUNCTION: BFME2 0x00523F22 size=53 name=?rva00523F22@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AptCommandMapAdder::RemoveAll()
+{
+	if (g_bfmeAptWindowManager)
+	{
+		while (!m_names.empty())
+		{
+			g_bfmeAptWindowManager->RemoveCommandMap(m_names.back());
+			m_names.pop_back();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00523F57 size=53 name=?rva00523F57@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AptExternHandlerAdder::RemoveAll()
+{
+	if (g_bfmeAptWindowManager)
+	{
+		while (!m_names.empty())
+		{
+			g_bfmeAptWindowManager->RemoveExternHandler(m_names.back());
+			m_names.pop_back();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00523F8C size=96 name=?rva00523F8C@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void Rva00524021::rva00523F8C()
@@ -38,12 +60,82 @@ void Rva00524021::rva00523F8C()
 }
 
 // FUNCTION: BFME2 0x00523FEC size=53 name=?rva00523FEC@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AptCustomRenderAdder::RemoveAll()
+{
+	if (g_bfmeAptWindowManager)
+	{
+		while (!m_names.empty())
+		{
+			g_bfmeAptWindowManager->RemoveCustomRender(m_names.back());
+			m_names.pop_back();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00524021 size=53 name=?rva00524021@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AptCallbackAdders::RemoveAll()
+{
+	if (g_bfmeAptWindowManager)
+	{
+		while (!m_names.empty())
+		{
+			g_bfmeAptWindowManager->RemoveRenderImage(m_names.back());
+			m_names.pop_back();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00524056 size=53 name=?rva00524056@Rva00524021@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void AptTimerAdder::RemoveAll()
+{
+	if (g_bfmeAptWindowManager)
+	{
+		while (!m_names.empty())
+		{
+			g_bfmeAptWindowManager->RemoveTimer(m_names.back());
+			m_names.pop_back();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0052408B size=179 name=?Rva0052408BFind@@YAPBURva00523DB7@@PBU1@00H@Z evidence=?:placeholder tier=B hypothesis:K
+const Rva00523DB7 *Rva0052408BFind(const Rva00523DB7 *first, const Rva00523DB7 *last, const Rva00523DB7 *value, int)
+{
+	int tripCount = (last - first) >> 2;
+	for (; tripCount > 0; --tripCount)
+	{
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	}
+	switch (last - first)
+	{
+	case 3:
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	case 2:
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	case 1:
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	case 0:
+	default:
+		return last;
+	}
+}
 
 // FUNCTION: BFME2 0x0052416D size=67 name=?rva0052416D@Rva0052416D@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 

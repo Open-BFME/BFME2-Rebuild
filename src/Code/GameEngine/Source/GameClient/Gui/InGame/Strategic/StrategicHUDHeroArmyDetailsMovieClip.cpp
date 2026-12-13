@@ -87,8 +87,34 @@ bool HeroArmyDetailsMovieClip::isLeaderRankProgressShown() const
 }
 
 // FUNCTION: BFME2 0x005F6096 size=124 name=?rva005F6096@Rva005F6096@@QAEXPBVImage@@@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::SetLeaderPortrait(const Image *image)
+{
+	if (image != m_leaderPortrait)
+	{
+		AsciiString path;
+		path.format("_level%u.%s_LeaderPortrait", m_level, m_name.str());
+		if (image)
+			m_renderImages.rva00524725(path, image);
+		else
+			m_renderImages.rva00524306(path);
+		m_leaderPortrait = image;
+	}
+}
 
 // FUNCTION: BFME2 0x005F6112 size=124 name=?rva005F6112@Rva005F6096@@QAEXPBVImage@@@Z evidence=?:placeholder tier=B hypothesis:K
+void HeroArmyDetailsMovieClip::Impl::SetLeaderTypeImage(const Image *image)
+{
+	if (image != m_leaderTypeImage)
+	{
+		AsciiString path;
+		path.format("_level%u.%s_LeaderTypeImage", m_level, m_name.str());
+		if (image)
+			m_renderImages.rva00524725(path, image);
+		else
+			m_renderImages.rva00524306(path);
+		m_leaderTypeImage = image;
+	}
+}
 
 // FUNCTION: BFME2 0x005F618E size=86 name=?rva005F618E@Rva005F618E@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 void HeroArmyDetailsMovieClip::Impl::SetLeaderSelected(bool selected)
@@ -175,6 +201,19 @@ void HeroArmyDetailsMovieClip::Impl::SetLeaderRank(int rank)
 }
 
 // FUNCTION: BFME2 0x005F6439 size=135 name=?ShowLeaderRankProgress@Impl@HeroArmyDetailsMovieClip@StrategicHUD@@QAEXM@Z evidence=N:ledger tier=A
+void HeroArmyDetailsMovieClip::Impl::ShowLeaderRankProgress(float progress)
+{
+	if (progress != m_rankProgress)
+	{
+		CallAptMovieClipMethod(g_bfmeAptWindowManager, m_level, m_name.str(), "SetLeaderRankProgress", progress);
+		m_rankProgress = progress;
+	}
+	if (!m_rankProgressShown)
+	{
+		CallAptMovieClipMethod(g_bfmeAptWindowManager, m_level, m_name.str(), "SetLeaderRankProgressBarState", "_show");
+		m_rankProgressShown = true;
+	}
+}
 
 // FUNCTION: BFME2 0x005F64C0 size=8 name=?setLeaderRank@Rva005F64C0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 void HeroArmyDetailsMovieClip::setLeaderRank(int rank)

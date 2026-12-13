@@ -27,6 +27,7 @@
 #include "Common/AsciiString.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/GameWindowManager.h"
+#include "GameClient/WindowLayout.h"
 #include "GameClient/AnimateWindowManager.h"
 // VA 0x00E01D0C (no map name; role name): set when a reloaded CommandSet or CommandButton block replaced an existing object, read by attemptReload 0x0031E7F0 to ask for a restart.
 extern bool ControlBarReloadNeedsRestart;
@@ -44,6 +45,7 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 #include "Common/Recorder.h"
 #include "GameLogic/ScriptEngine.h"
 #include "Common/INI.h"
+#include "Common/INIException.h"
 #include "GameLogic/GameLogic.h"
 #include "GameClient/InGameUI.h"
 #include "GameNetwork/GameInfo.h"
@@ -68,6 +70,12 @@ void commandButtonTooltip(GameWindow *window, WinInstanceData *instData, Unsigne
 	TheControlBar->rva004C1B60(window, 0);
 }
 // FUNCTION: BFME2 0x0031AA34 size=23 name=?rva0031AA34@ControlBar@@QAEXH@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-class
+void ControlBar::onDrawableSelected(Drawable *draw)
+{
+	markUIDirty();
+	TheInGameUI->setGUICommand(0);
+}
+
 // FUNCTION: BFME2 0x0031AA4B size=59 name=?rva0031AA4B@BfmeWorldRV@@QAEXH@Z evidence=?:placeholder tier=A
 void ControlBar::onDrawableDeselected(Drawable *draw)
 {
@@ -340,9 +348,26 @@ void ControlBar::hideSpecialPowerShortcut( void )
 }
 
 // FUNCTION: BFME2 0x0031AFDE size=83 name=?rva0031AFDE@Rva0031AFDE@@QAEHXZ evidence=?:placeholder tier=A
+int ControlBar::toggleDestroySelectedGroup()
+{
+	switch (field29C)
+	{
+	case 0:
+		field29C = 1;
+		break;
+	case 1:
+		field29C = 0;
+		break;
+	}
+
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_DESTROY_SELECTED_GROUP);
+	msg->appendBooleanArgument(true);
+	TheInGameUI->deselectAllDrawables();
+	return field29C;
+}
 
 // FUNCTION: BFME2 0x0031B05B size=115 name=?rva0031B05B@ControlBar@@QAEPAVCommandSet@@PAV2@@Z evidence=?:placeholder tier=A
-CommandSet *ControlBar::rva0031B05B(CommandSet *commandSet)
+CommandSet *ControlBar::newCommandSetOverride(CommandSet *commandSet)
 {
 	if (!commandSet)
 		return NULL;
@@ -394,6 +419,103 @@ void ControlBar::rva0031B1BC(const Image *a, const Image *b, const Image *c, con
 }
 
 // FUNCTION: BFME2 0x0031B210 size=664 name=?rva0031B210@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
+void ControlBar::updateSpecialPowerShortcut()
+{
+	if (!m_specialPowerShortcutParent || !m_specialPowerShortcutButtons || !ThePlayerList || !ThePlayerList->getLocalPlayer())
+		return;
+
+	if (ThePlayerList->getLocalPlayer()->findNaturalCommandCenter() && m_specialPowerShortcutParent->winIsHidden()
+		&& m_contextParent[0] && !m_contextParent[0]->winIsHidden())
+	{
+		showSpecialPowerShortcut();
+		animateSpecialPowerShortcut(true);
+	}
+	else if (!ThePlayerList->getLocalPlayer()->findNaturalCommandCenter() && !m_specialPowerShortcutParent->winIsHidden()
+		&& m_animateWindowManagerForGenShortcuts->isFinished())
+	{
+		animateSpecialPowerShortcut(false);
+	}
+
+	if (m_specialPowerShortcutParent->winIsHidden())
+		return;
+
+	if (!ThePlayerList->getLocalPlayer()->isPlayerActive())
+	{
+		hideSpecialPowerShortcut();
+		return;
+	}
+	if (m_contextParent[0] && !m_contextParent[0]->winIsHidden() && m_specialPowerShortcutParent->winIsHidden())
+		showSpecialPowerShortcut();
+
+	for (int i = 0; i < m_currentlyUsedSpecialPowersButtons; ++i)
+	{
+		GameWindow *win = m_specialPowerShortcutButtons[i];
+		if (win->winIsHidden() == true)
+			continue;
+
+		CommandButton *command = GadgetButtonGetCommandButton(win);
+		if (command == NULL)
+			continue;
+
+		win->winClearStatus(0x00400000);
+		win->winClearStatus(0x01000000);
+		win->winClearStatus(0x40000000);
+		win->winClearStatus(0x80000000);
+		GadgetButtonSetDisallowed(win, false);
+
+		float percent = 0.0f;
+		int availability = 0;
+		if (ThePlayerList->getLocalPlayer()->findNaturalCommandCenter())
+		{
+			availability = getCommandAvailability(command, win, ThePlayerList->getLocalPlayer()->findNaturalCommandCenter(), &percent, false);
+			if (availability == 0 || availability == 7 || availability == 4)
+			{
+				if (command->getOptions() & 0x00400000)
+					availability = 3;
+			}
+		}
+		else if (command->getOptions() & 0x00400000)
+			availability = 3;
+
+		int color = 0;
+		switch (availability)
+		{
+			case 3:
+				win->winHide(true);
+				break;
+
+			case 0:
+			case 4:
+			case 8:
+				win->winEnable(false);
+				win->winSetStatus(0x80000000);
+				if (availability == 4)
+					GadgetButtonSetDisallowed(win, true);
+				if (availability == 8)
+					win->winSetStatus(0x01000000);
+				break;
+
+			case 5:
+				color = m_buildUpClockColor;
+				win->winEnable(false);
+				win->winSetStatus(0x00400000);
+				break;
+
+			case 6:
+			case 7:
+				win->winEnable(false);
+				win->winSetStatus(0x01000000);
+				break;
+
+			default:
+				win->winEnable(true);
+				break;
+		}
+
+		if (percent < 1.0f)
+			Rva003284B9(win, (int)(percent * 100.0f), color);
+	}
+}
 
 // FUNCTION: BFME2 0x0031B4D6 size=103 name=?rva0031B4D6@Rva0031B53D@@QAEEPAVINI@@H@Z evidence=?:placeholder tier=A
 unsigned char ControlBar::loadCommandIniFiles(INI *ini, int loadType)
@@ -521,6 +643,58 @@ void ControlBar::rva0031BAB1()
 }
 
 // FUNCTION: BFME2 0x0031BAC3 size=658 name=?rva0031BAC3@ControlBar@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
+void ControlBar::rva0031BAC3(Player *player)
+{
+	int i;
+	for (i = 0; i < 5; ++i)
+	{
+		m_specialPowerShortcutButtonParents[i] = 0;
+		m_specialPowerShortcutButtons[i] = 0;
+	}
+
+	if (m_specialPowerLayout)
+	{
+		m_specialPowerLayout->destroyWindows();
+		::delete m_specialPowerLayout;
+		m_specialPowerLayout = 0;
+	}
+	m_specialPowerShortcutParent = 0;
+	m_currentlyUsedSpecialPowersButtons = 0;
+	const PlayerTemplate *pt = player->getPlayerTemplate();
+
+	if (!pt || !player->isLocalPlayer()
+		|| pt->m_specialPowerShortcutButtonCount == 0
+		|| pt->m_specialPowerShortcutWinName.isEmpty()
+		|| !player->isPlayerActive())
+		return;
+	m_currentlyUsedSpecialPowersButtons = pt->m_specialPowerShortcutButtonCount;
+	AsciiString layoutName, tempName, windowName, parentName;
+	layoutName = pt->m_specialPowerShortcutWinName;
+	m_specialPowerLayout = TheWindowManager->winCreateLayout(layoutName);
+	m_specialPowerLayout->hide(true);
+
+	tempName = layoutName;
+	tempName.concat(":GenPowersShortcutBarParent");
+	NameKeyType id = TheNameKeyGenerator->nameToKey(tempName);
+	m_specialPowerShortcutParent = TheWindowManager->winGetWindowFromId(0, id);
+
+	tempName = layoutName;
+	tempName.concat(":ButtonCommand%d");
+	parentName = layoutName;
+	parentName.concat(":ButtonParent%d");
+	m_currentlyUsedSpecialPowersButtons = pt->m_specialPowerShortcutButtonCount < 5 ? pt->m_specialPowerShortcutButtonCount : 5;
+	for (i = 0; i < m_currentlyUsedSpecialPowersButtons; i++)
+	{
+		windowName.format(&tempName, i + 1);
+		id = TheNameKeyGenerator->nameToKey(windowName.str());
+		m_specialPowerShortcutButtons[i] = TheWindowManager->winGetWindowFromId(m_specialPowerShortcutParent, id);
+		m_specialPowerShortcutButtons[i]->winSetStatus(0x200000);
+
+		windowName.format(&parentName, i + 1);
+		id = TheNameKeyGenerator->nameToKey(windowName.str());
+		m_specialPowerShortcutButtonParents[i] = TheWindowManager->winGetWindowFromId(m_specialPowerShortcutParent, id);
+	}
+}
 
 // FUNCTION: BFME2 0x0031BDC1 size=45 name=?Rva0031BDC1Construct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 
@@ -689,6 +863,19 @@ const CommandSet *ControlBar::findCommandSet(const AsciiString &name)
 }
 
 // FUNCTION: BFME2 0x0031D61E size=49 name=?rva0031D61E@ControlBar@@QAEXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+void ControlBar::cacheCommandSetImages(const AsciiString *name)
+{
+	const CommandSet *commandSet = findCommandSet(*name);
+	if (!commandSet)
+		return;
+	for (int i = 0; i < 32; ++i)
+	{
+		const CommandButton *found = commandSet->getCommandButton(i);
+		CommandButton *button = const_cast<CommandButton *>(found);
+		if (button)
+			button->cacheButtonImage();
+	}
+}
 
 // FUNCTION: BFME2 0x0031D64F size=526 name=?rva0031D64F@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -800,12 +987,57 @@ void ControlBar::forgetStaleCommandSet(const AsciiString &name)
 }
 
 // FUNCTION: BFME2 0x0031E8D5 size=88 name=?rva0031E8D5@ControlBar@@QAEPAVCommandSet@@ABVAsciiString@@H@Z evidence=?:placeholder tier=A
+CommandSet *ControlBar::newCommandSet(const AsciiString &name, int mode)
+{
+	CommandSet *commandSet = new CommandSet(name, mode);
+	m_commandSetMap[name] = commandSet;
+	return commandSet;
+}
 
 // FUNCTION: BFME2 0x0031E94C size=558 name=??0ControlBar@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0031EB96 size=109 name=?rva0031EB96@Rva0031EB96@@QAEPAVRva0031AB1ENode@@PAV2@@Z evidence=?:placeholder tier=A
+CommandButton *ControlBar::newCommandButtonOverride(CommandButton *buttonToOverride)
+{
+	if (!buttonToOverride)
+		return NULL;
+
+	CommandButton *override = new CommandButton;
+	g_00E01EA8 = 1;
+	*override = *buttonToOverride;
+	g_00E01EA8 = 0;
+	override->markAsOverride();
+	buttonToOverride->setNextOverride(override);
+	return override;
+}
 
 // FUNCTION: BFME2 0x0031EC03 size=253 name=?parseCommandSetDefinition@ControlBar@@SAXPAVINI@@@Z evidence=N:ledger tier=A
+void ControlBar::parseCommandSetDefinition(INI *ini)
+{
+	AsciiString name;
+	name.set(ini->getNextToken());
+	const CommandSet *existing = TheControlBar->findCommandSet(name);
+	CommandSet *commandSet = const_cast<CommandSet *>(existing);
+
+	if (!commandSet) {
+		commandSet = TheControlBar->newCommandSet(name, 0);
+		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+			commandSet->markAsOverride();
+	} else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) {
+		commandSet = TheControlBar->newCommandSetOverride(commandSet);
+	} else if (ini->getLoadType() == INI_LOAD_RELOAD) {
+		// a reload replaces the set: retire the old one, start a fresh one
+		if (commandSet->isOverride())
+			ControlBarReloadNeedsRestart = true;
+		TheControlBar->forgetStaleCommandSet(name);
+		commandSet = TheControlBar->newCommandSet(name, 0);
+		commandSet->setReloadState(0);
+	} else {
+		throw INIException(3, "Duplicate commandset %s found!", name.str());
+	}
+
+	ini->initFromINI(commandSet, CommandSet::m_commandSetFieldParseTable);
+}
 
 
 // Retail's two context-sensitive button entry points (0x0031ABCF, 0x0031ABD4) are five-byte jmp thunks (no row of their own).

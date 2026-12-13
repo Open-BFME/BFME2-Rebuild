@@ -43,6 +43,7 @@ public:
 		void OnShowing(const char *);							// 0x0054C90B
 		void OnShown(const char *);								// 0x0054C91D
 		void OnHiding(const char *);							// 0x0054C92F
+		void hide(int);									// 0x0054C99A
 		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton);	// 0x0054D222
 		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
 			AptRef<Callback> onPhase);							// 0x0054D438
@@ -60,9 +61,13 @@ public:
 	bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
 		AptRef<Callback> onPhase);								// 0x0054D4CD
 
+	void dismiss(int);											// 0x0054CBEF: forwards to the Impl (0x0054C99A)
+
 private:
 	Impl *m_impl;
 };
+
+extern AptMessageBoxMovieClip *TheAptMessageBox;				// VA 0x00E05FAC
 
 typedef char AptMessageBoxMovieClipSizeCheck[sizeof(AptMessageBoxMovieClip) == 0x08 ? 1 : -1];
 

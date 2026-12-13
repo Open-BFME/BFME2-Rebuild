@@ -7,8 +7,23 @@
 // object=G0033162B name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0033162B size=21 name=?rva0033162B@Rva0033162B@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void EventParameter::setReal(Real value)
+{
+	m_unk0x04 = value;
+	m_unk0x14 = 1;
+}
 // FUNCTION: BFME2 0x00331640 size=17 name=?set@Rva002DF730@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void EventParameter::setBool(Bool value)
+{
+	m_unk0x08 = value;
+	m_unk0x14 = 2;
+}
 // FUNCTION: BFME2 0x00331651 size=17 name=?set@Rva0020DD50FieldSetter@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void EventParameter::setObjectID(ObjectID value)
+{
+	m_unk0x0C = value;
+	m_unk0x14 = 3;
+}
 // FUNCTION: BFME2 0x0033167B size=7 name=?get@Rva0033167BSubDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00331682 size=37 name=?test@?$BitFlags@$0GF@W4ObjectStatusType@@@@QBE_NPBX@Z evidence=X:map request tier=B hypothesis:mm1-gap-unit
 template<>

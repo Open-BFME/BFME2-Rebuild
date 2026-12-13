@@ -84,6 +84,8 @@ public:
 	void Set(const Quaternion &rot, const Vector3 &pos);				// 0x00713260
 	void Set(const Vector3 &axis, float s, float c);
 	void Set(const Vector3 &axis, float angle);
+	void Set(const Vector3 &x, const Vector3 &y, const Vector3 &z, const Vector3 &pos);
+	void Set(const Vector3 &pos);
 	void Get_Inverse(Matrix3D &set_inverse) const;						// 0x00713290
 	static void Multiply(const Matrix3D &a, const Matrix3D &b, Matrix3D *res);	// 0x00713540
 	void Re_Orthogonalize();											// 0x00713810
@@ -179,9 +181,15 @@ public:
     void Set_Translation(const Vector3 &v) { Row[0][3]=v.X;Row[1][3]=v.Y;Row[2][3]=v.Z; }
 	// Post-multiplying translations and rotations (Zero Hour's matrix3d.h).
 	void Translate(const Vector3 &t);
+	void Translate(float x, float y, float z);	// the map's out-of-line copy: 0x000D0BFD
+	void Translate_X(float x);	// the map's out-of-line copy: 0x000B2415
+	void Translate_Z(float z);	// the map's out-of-line copy: 0x000B2456
+	void Adjust_Translation(const Vector3 &t);	// the map's out-of-line copy: 0x000B23E2
 	void mul(const Matrix3D &a, const Matrix3D &b);
 	// does "this = that * this"
 	void preMul(const Matrix3D &that);
+	// does "this = this * that"
+	void postMul(const Matrix3D &that);
 	void Rotate_X(float theta);
 	void Rotate_X(float s, float c);
 	void Rotate_Y(float theta);
@@ -190,6 +198,7 @@ public:
 	void Rotate_Z(float s, float c);
 	// Uniform scale of the three axes (Zero Hour's matrix3d.h); the translation is untouched.
 	void Scale(float scale);
+	void Scale(float x, float y, float z);
 	// Pre-multiplying the rotation part (Zero Hour's matrix3d.h): retail expands all of them in place.
 	void In_Place_Pre_Rotate_X(float theta);	// the map's out-of-line copy: 0x000E9E27
 	void In_Place_Pre_Rotate_Y(float theta);	// the map's out-of-line copy: 0x000E9EF3
@@ -471,6 +480,42 @@ WWINLINE void Matrix3D::mul(const Matrix3D &A, const Matrix3D &B)
 	this->Row[0].W = submul(A.Row[0], tmp1, tmp2, tmp3) + A.Row[0].W;
 	this->Row[1].W = submul(A.Row[1], tmp1, tmp2, tmp3) + A.Row[1].W;
 	this->Row[2].W = submul(A.Row[2], tmp1, tmp2, tmp3) + A.Row[2].W;
+}
+
+// does "this = this * that"
+WWINLINE void Matrix3D::postMul(const Matrix3D &that)
+{
+	float tmpX, tmpY, tmpZ, tmpW;
+
+	tmpX = submul(this->Row[0], that.Row[0].X, that.Row[1].X, that.Row[2].X);
+	tmpY = submul(this->Row[0], that.Row[0].Y, that.Row[1].Y, that.Row[2].Y);
+	tmpZ = submul(this->Row[0], that.Row[0].Z, that.Row[1].Z, that.Row[2].Z);
+	tmpW = submul(this->Row[0], that.Row[0].W, that.Row[1].W, that.Row[2].W);
+
+	this->Row[0].X = tmpX;
+	this->Row[0].Y = tmpY;
+	this->Row[0].Z = tmpZ;
+	this->Row[0].W += tmpW;
+
+	tmpX = submul(this->Row[1], that.Row[0].X, that.Row[1].X, that.Row[2].X);
+	tmpY = submul(this->Row[1], that.Row[0].Y, that.Row[1].Y, that.Row[2].Y);
+	tmpZ = submul(this->Row[1], that.Row[0].Z, that.Row[1].Z, that.Row[2].Z);
+	tmpW = submul(this->Row[1], that.Row[0].W, that.Row[1].W, that.Row[2].W);
+
+	this->Row[1].X = tmpX;
+	this->Row[1].Y = tmpY;
+	this->Row[1].Z = tmpZ;
+	this->Row[1].W += tmpW;
+
+	tmpX = submul(this->Row[2], that.Row[0].X, that.Row[1].X, that.Row[2].X);
+	tmpY = submul(this->Row[2], that.Row[0].Y, that.Row[1].Y, that.Row[2].Y);
+	tmpZ = submul(this->Row[2], that.Row[0].Z, that.Row[1].Z, that.Row[2].Z);
+	tmpW = submul(this->Row[2], that.Row[0].W, that.Row[1].W, that.Row[2].W);
+
+	this->Row[2].X = tmpX;
+	this->Row[2].Y = tmpY;
+	this->Row[2].Z = tmpZ;
+	this->Row[2].W += tmpW;
 }
 
 #endif

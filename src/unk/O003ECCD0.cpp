@@ -17,6 +17,11 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // FUNCTION: BFME2 0x003ECAE0 size=43 name=?rva003ECAE0@Rva003ECA69Element@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x003ECB0B size=8 name=?clear@ThreatFinderUpdate@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x003ECB13 size=23 name=?clear@Rva003ECB13Array@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void Rva003ECB13Array::clear()
+{
+	for (Int i = 0; i < 20; ++i)
+		m_elems[i].clear();
+}
 // FUNCTION: BFME2 0x003ECB2A size=19 name=?isEnemy@@YAHPBVPlayer@@0@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 Int isEnemy(const Player *a, const Player *b)
 {

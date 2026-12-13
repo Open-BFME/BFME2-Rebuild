@@ -3,9 +3,11 @@
 #include "Common/Player.h"
 #include "Common/RandomValue.h"
 #include "Common/Team.h"
+#include "Common/Xfer.h"
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "Common/KindOf.h"
 #include "GameLogic/Object.h"
 #include "Common/TeamFactory.h"
 #include "GameLogic/GameLogic.h"
@@ -18,12 +20,30 @@
 // Hypothesis rules: hypothesis:K
 // Frames a tactic waits between its first update and its run; retail never writes it.
 static UnsignedInt s_tacticStartDelay;
+UnsignedInt TheNextAITacticID;
+
+static Bool operator==(const AITacticTeamRecord &record, const Int &teamID)
+{
+	return record.m_teamID == teamID;
+}
 
 // FUNCTION: BFME2 0x004ECDC8 size=66 name=?rva004ECDC8@Rva004ECDC8@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K
+void AITacticTeamRecord::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	*xfer == m_teamID;
+	*xfer == m_position;
+	*xfer == m_value;
+}
 
 // FUNCTION: BFME2 0x004ECE0A size=10 name=?Rva004ECE0AEqual@@YAHPBH0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004ECE14 size=8 name=?Rva004ECE14Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
+void ResetAITacticIDs()
+{
+	TheNextAITacticID = 0;
+}
 
 // FUNCTION: BFME2 0x004ECE1C size=69 name=?rva004ECE1C@AITactic@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void AITactic::startOrUpdate()
@@ -59,6 +79,12 @@ bool AITactic::initializeTeamTemplate(void *team, Int)
 }
 
 // FUNCTION: BFME2 0x004ECE93 size=21 name=?rva004ECE93@Rva004ECE93@@QAEMH@Z evidence=?:placeholder tier=A
+Real AITactic::rva004ECE93(const Coord3D *position)
+{
+	if (m_owner20 != NULL)
+		return m_owner20->checkThreatInArea(position);
+	return 0.0f;
+}
 
 // FUNCTION: BFME2 0x004ECECD size=56 name=?rva004ECECD@AITactic@@QAEPAVTeam@@H@Z evidence=?:placeholder tier=A
 Team *AITactic::rva004ECECD(Int teamID)
@@ -106,6 +132,38 @@ Bool AITactic::anyTeamMembersInCombat()
 }
 
 // FUNCTION: BFME2 0x004ECF9C size=238 name=?updateTeamInfos@AITactic@@QAEXXZ evidence=N:ledger tier=A
+void AITactic::updateTeamInfos()
+{
+	_STL::vector<AITacticTeamRecord>::iterator last = m_teams.end();
+	_STL::vector<AITacticTeamRecord>::iterator record = m_teams.begin();
+	for (; record != last; ++record)
+	{
+		Team *team = TheTeamFactory->findTeamByID(record->m_teamID);
+		Coord3D position;
+		team->rva0039E5B9(&position);
+		Real dx = position.x - record->m_position.x;
+		Real dy = position.y - record->m_position.y;
+		Real moveDistance = TheSkirmishAIManager->m_tacticTeamMoveDistance;
+		Bool moved = false;
+		if (dx * dx + dy * dy > moveDistance * moveDistance)
+		{
+			record->m_position = position;
+			moved = true;
+		}
+		Bool hasMarkedMember = false;
+		for (DLINK_ITERATOR<Object> member = team->iterate_TeamMemberList(); !member.done(); member.advance())
+		{
+			if (hasMarkedMember)
+				break;
+			if (member.cur()->isKindOf(KINDOF_NO_FREEWILL_ENTER))
+				hasMarkedMember = true;
+		}
+		if (!moved && !hasMarkedMember && !team->rva0039DAF4())
+			++record->m_value;
+		else
+			record->m_value = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x004ED08A size=77 name=?cohereTeams@AITactic@@QAEXXZ evidence=N:ledger tier=A
 void AITactic::cohereTeams()
@@ -273,10 +331,55 @@ void AITactic::rva004EDA60()
 // FUNCTION: BFME2 0x004EDA8C size=605 name=?xfer@AITactic@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004EDD4D size=93 name=?NotifyTeamCancelled@AITactic@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
+void AITactic::NotifyTeamCancelled(Team *team)
+{
+	if (!m_flag28)
+	{
+		Int teamID = team->getID();
+		_STL::vector<AITacticTeamRecord>::iterator found = _STL::find(m_teams.begin(), m_teams.end(), teamID);
+		if (found != m_teams.end())
+			m_teams.erase(found);
+		if (m_teams.empty() && (m_flag34 || !m_active))
+			end(false, false);
+	}
+}
 
 // FUNCTION: BFME2 0x004EDDAA size=41 name=?rva004EDDAA@AITactic@@QAEXXZ evidence=?:placeholder tier=A
+void AITactic::vslot08()
+{
+	if (!anyTeamMembersInCombat() && rva004ECE93(&m_pos38) < 0.0f)
+		rva004EDA60();
+}
 
 // FUNCTION: BFME2 0x004EDDD3 size=276 name=?calcLastTeamPos@AITactic@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004EDF03 size=211 name=?preUpdate@AITactic@@QAEXXZ evidence=N:ledger tier=A
+void AITactic::preUpdate()
+{
+	_STL::vector<AITacticTeamRecord>::iterator record = m_teams.begin();
+	while (record != m_teams.end())
+	{
+		Team *team = TheTeamFactory->findTeamByID(record->m_teamID);
+		if (team != NULL && team->hasAnyObjects(false))
+			++record;
+		else
+			record = m_teams.erase(record);
+	}
+
+	if ((!m_active && (m_owner20 != NULL && m_owner20->m_flag19 != 0)) || (m_active && vslot04() > 0 && m_teams.empty()))
+	{
+		end(false, false);
+		return;
+	}
+
+	if (!m_active)
+		return;
+
+	updateTeamInfos();
+	calcLastTeamPos();
+	if (m_pos44.x == 0 && m_pos44.y == 0 && m_pos44.z == 0)
+		m_pos44 = m_pos38;
+	cohereTeams();
+	vslot08();
+}
 

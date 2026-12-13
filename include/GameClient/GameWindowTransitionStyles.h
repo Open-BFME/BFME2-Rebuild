@@ -6,6 +6,8 @@
 #include "GameClient/GameWindowTransitions.h"
 #include "Common/ICoord2D.h"
 #include "Common/UnicodeString.h"
+struct FieldParse;
+class Image;
 // ReverseSound: no members beyond Transition (retail 0x35D4DB init, 0x35D4E6 update: frames 0..2, 0x35D512 skip).
 class ReverseSoundTransition : public Transition {
 public:
@@ -29,6 +31,8 @@ public:
     virtual void draw();
     virtual void unknownTransitionSlot5();
     virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
 protected:
     int m_startFrame;
     int m_endFrame;
@@ -88,6 +92,7 @@ typedef char FullFadeTransitionSize[sizeof(FullFadeTransition)==0x30?1:-1];
 typedef char CountUpTransitionSize[sizeof(CountUpTransition)==0x40?1:-1];
 // Arrow factory35D7ED allocates38; update35D75D uses state30.
 class Image;
+struct FieldParse;
 class ControlBarArrowTransition : public Transition {
 public:
     virtual ~ControlBarArrowTransition();
@@ -163,6 +168,20 @@ protected:
     int m_drawState; //20
 };
 typedef char FadeTransitionSize[sizeof(FadeTransition)==0x24?1:-1];
+// ButtonFlash: Flash's layout plus the gradient image init looks up.
+class ButtonFlashTransition : public Transition {
+public:
+    virtual ~ButtonFlashTransition();
+    virtual void init(GameWindow *);
+    virtual void update(int);
+    virtual void draw();
+    virtual void skip();
+protected:
+    ICoord2D m_pos,m_size; //10,18
+    int m_drawState; //20
+    const Image *m_gradient; //24
+};
+typedef char ButtonFlashTransitionSize[sizeof(ButtonFlashTransition)==0x28?1:-1];
 // Flash: same 24-byte layout as FadeTransition (pos10, size18, drawState20); frames 0..8.
 class FlashTransition : public Transition {
 public:
@@ -222,6 +241,7 @@ protected:
 };
 typedef char TextTypeTransitionSize[sizeof(TextTypeTransition)==0x38?1:-1];
 class Image;
+struct FieldParse;
 // ImageFade parser allocates34 and its init/draw prove FullFade's layout plus the image at30.
 class ImageFadeTransition : public Transition {
 public:
@@ -232,6 +252,8 @@ public:
     virtual void reverse();
     virtual void draw();
     virtual void skip();
+    void useEndFrameAsFrameLength() { m_frameLength = m_endFrame; }
+    static const FieldParse m_fieldParseTable[];
 protected:
     int m_startFrame,m_endFrame; //10,14
     ICoord2D m_pos,m_size; //18,20

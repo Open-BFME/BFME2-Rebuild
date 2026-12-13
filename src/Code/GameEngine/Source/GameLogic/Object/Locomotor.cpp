@@ -1,4 +1,4 @@
-// cl: /O1 /EHs /EHc- /D_CRTIMP= -Ireference/shims/bfmealloc_alloconly /D_STLP_BFME_COPY_TRIVIAL_EXTERN
+// cl: /O1 /EHs /EHc- -Ireference/shims/bfmealloc_alloconly /D_STLP_BFME_COPY_TRIVIAL_EXTERN
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/AICommandInterface.h"
@@ -21,6 +21,7 @@
 #include "Common/GlobalData.h"
 #include "GameLogic/Object/LocomotorStore.h"
 #include "GameLogic/Object/LocomotorSet.h"
+#include "GameLogic/PathNode.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/INI.h"
 #include "Common/Xfer.h"
@@ -31,6 +32,10 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Path.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/AIPathfind.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -49,11 +54,68 @@ extern Real g_secondsPerLogicFrame;
 
 Real Cos(Real x);	// 0x0002FBC0
 Real Sin(Real x);	// 0x0002FBB0
+Real normalizeAngle(Real angle);	// GameCommon.cpp
 
 Int Locomotor::m_instanceCount;
 
+// Zero Hour's inline bodies of three math helpers that the shared headers declare out of line:
+// retail expands Matrix3D::Translate in the pivot turn, and the movement step shares frame slots
+// only when the bodies of Coord3D::length and normalize are visible.
+WWINLINE void Matrix3D::Translate(float x, float y, float z)
+{
+	Row[0][3] += (float)(Row[0][0] * x + Row[0][1] * y + Row[0][2] * z);
+	Row[1][3] += (float)(Row[1][0] * x + Row[1][1] * y + Row[1][2] * z);
+	Row[2][3] += (float)(Row[2][0] * x + Row[2][1] * y + Row[2][2] * z);
+}
+
+inline Real Coord3D::length() const
+{
+	return sqrt(x * x + y * y + z * z);
+}
+inline void Coord3D::normalize()
+{
+	Real len = length();
+	if (len != 0.0f)
+	{
+		Real invLen = 1.0f / len;
+		x *= invLen;
+		y *= invLen;
+		z *= invLen;
+	}
+}
+
+// Zero Hour's calcSlowDownDist, as BFME measures it: frames to brake to the minimum speed times
+// the average speed over them, with a little fudge.
+static Real calcSlowDownDist(Real curSpeed, Real minSpeed, Real maxBraking)
+{
+	Real delta = curSpeed - minSpeed;
+	if (delta <= 0.0f)
+		return 0.0f;
+
+	Real frames = delta / maxBraking;
+	frames += 1.0f;
+	Real dist = (delta * 0.5f + minSpeed) * frames;
+
+	// use a little fudge so that things can stop "on a dime" more easily...
+	const Real FUDGE = 1.05f;
+	return dist * FUDGE;
+}
+
 // FUNCTION: BFME2 0x001E3557 size=58 name=?rva001E3557@Locomotor@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x001E3591 size=37 name=?rva001E3591@Path@@QAE_NXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-contiguity-callers
+Bool Path::rva001E3591()
+{
+	PathNode *node = NULL;
+	if (m_path)
+		node = m_unk0x10;
+	if (!node)
+		return false;
+	PathNode *next = node->m_next;
+	if (!next)
+		next = node;
+	return next->m_id != 0x7FFFFFFF;
+}
+
 // FUNCTION: BFME2 0x001E35B6 size=7 name=?get@Rva001E35B6MaskedDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x001E35BD size=13 name=?rva001E35BD@Rva001E35BD@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x001E35CA size=21 name=??0Overridable@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
@@ -83,6 +145,10 @@ Overridable::~Overridable()
 // FUNCTION: BFME2 0x001E3647 size=50 name=?rva001E3647Pos@Pathfinder@@QAEPAXHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E3679 size=21 name=?Rva001E3679@@YA_NH@Z evidence=?:placeholder tier=A
+Bool Rva001E3679(Int layer)
+{
+	return layer >= 2 && layer <= LAYER_LAST;
+}
 
 // FUNCTION: BFME2 0x001E368E size=11 name=?Rva001E368E@@YA_NH@Z evidence=?:placeholder tier=A
 
@@ -132,14 +198,12 @@ void LocomotorTemplate::validate()
 
 // FUNCTION: BFME2 0x001E38F9 size=53 name=?parseCanMoveBackwards@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 // CanMoveBackwards: a number 1..4, otherwise a Bool.
-// /D_CRTIMP= (the command-parms destructor calls the game's own free directly) makes atoi a direct call;
 // retail calls it through msvcr71's import pointer.
-extern "C" int (__cdecl *__imp__atoi)(const char *);
 
 void parseCanMoveBackwards(INI *ini, void * /*instance*/, void *store, const void * /*userData*/)
 {
 	const char *token = ini->getNextToken(NULL);
-	Int value = __imp__atoi(token);
+	Int value = atoi(token);
 	if (value >= 1 && value <= 4)
 		*(Int *)store = value;
 	else
@@ -151,6 +215,100 @@ void parseCanMoveBackwards(INI *ini, void * /*instance*/, void *store, const voi
 // FUNCTION: BFME2 0x001E3934 size=33 name=?rva001E3934@Rva001E72B4@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E3955 size=927 name=??4LocomotorTemplate@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
+LocomotorTemplate &LocomotorTemplate::operator=(const LocomotorTemplate &rhs)
+{
+	Overridable::operator=(rhs);
+	m_name = rhs.m_name;
+	m_surfaces = rhs.m_surfaces;
+	m_lookAheadMult = rhs.m_lookAheadMult;
+	m_nonDirtyTransform = rhs.m_nonDirtyTransform;
+	m_speed = rhs.m_speed;
+	m_speedDamaged = rhs.m_speedDamaged;
+	m_minSpeed = rhs.m_minSpeed;
+	m_turnTime = rhs.m_turnTime;
+	m_turnTimeDamaged = rhs.m_turnTimeDamaged;
+	m_slowTurnRadius = rhs.m_slowTurnRadius;
+	m_fastTurnRadius = rhs.m_fastTurnRadius;
+	m_turnThreshold = rhs.m_turnThreshold;
+	m_turnThresholdHS = rhs.m_turnThresholdHS;
+	m_acceleration = rhs.m_acceleration;
+	m_lift = rhs.m_lift;
+	m_liftDamaged = rhs.m_liftDamaged;
+	m_braking = rhs.m_braking;
+	m_minTurnSpeed = rhs.m_minTurnSpeed;
+	m_preferredHeight = rhs.m_preferredHeight;
+	m_preferredAttackHeight = rhs.m_preferredAttackHeight;
+	m_preferredHeightDamping = rhs.m_preferredHeightDamping;
+	m_circlingRadius = rhs.m_circlingRadius;
+	m_speedLimitZ = rhs.m_speedLimitZ;
+	m_maxThrustAngle = rhs.m_maxThrustAngle;
+	m_zAxisBehavior = rhs.m_zAxisBehavior;
+	m_appearance = rhs.m_appearance;
+	m_formationPriority = rhs.m_formationPriority;
+	m_accDecTrigger = rhs.m_accDecTrigger;
+	m_walkDistance = rhs.m_walkDistance;
+	m_maxTurnWithoutReform = rhs.m_maxTurnWithoutReform;
+	m_accelerationPitchLimit = rhs.m_accelerationPitchLimit;
+	m_bounceAmount = rhs.m_bounceAmount;
+	m_pitchStiffness = rhs.m_pitchStiffness;
+	m_rollStiffness = rhs.m_rollStiffness;
+	m_pitchDamping = rhs.m_pitchDamping;
+	m_rollDamping = rhs.m_rollDamping;
+	m_pitchInDirectionOfZVelFactor = rhs.m_pitchInDirectionOfZVelFactor;
+	m_maxOverlappedHeight = rhs.m_maxOverlappedHeight;
+	m_forwardVelocityPitchFactor = rhs.m_forwardVelocityPitchFactor;
+	m_lateralVelocityRollFactor = rhs.m_lateralVelocityRollFactor;
+	m_forwardAccelerationPitchFactor = rhs.m_forwardAccelerationPitchFactor;
+	m_lateralAccelerationRollFactor = rhs.m_lateralAccelerationRollFactor;
+	m_uniformAxialDamping = rhs.m_uniformAxialDamping;
+	m_turnPivotOffset = rhs.m_turnPivotOffset;
+	m_airborneTargetingHeight = rhs.m_airborneTargetingHeight;
+	m_closeEnoughDist = rhs.m_closeEnoughDist;
+	m_closeEnoughDist3D = rhs.m_closeEnoughDist3D;
+	m_slideIntoPlaceTime = rhs.m_slideIntoPlaceTime;
+	m_locomotorWorksWhenDead = rhs.m_locomotorWorksWhenDead;
+	m_allowAirborneMotiveForce = rhs.m_allowAirborneMotiveForce;
+	m_apply2DFrictionWhenAirborne = rhs.m_apply2DFrictionWhenAirborne;
+	m_downhillOnly = rhs.m_downhillOnly;
+	m_stickToGround = rhs.m_stickToGround;
+	m_canMoveBackwards = rhs.m_canMoveBackwards;
+	m_hasSuspension = rhs.m_hasSuspension;
+	m_maximumWheelExtension = rhs.m_maximumWheelExtension;
+	m_maximumWheelCompression = rhs.m_maximumWheelCompression;
+	m_frontWheelTurnAngle = rhs.m_frontWheelTurnAngle;
+	m_crewPowered = rhs.m_crewPowered;
+	m_useTerrainSmoothing = rhs.m_useTerrainSmoothing;
+	m_wanderWidthFactor = rhs.m_wanderWidthFactor;
+	m_wanderLengthFactor = rhs.m_wanderLengthFactor;
+	m_wanderAboutPointRadius = rhs.m_wanderAboutPointRadius;
+	m_burningDeathRadius = rhs.m_burningDeathRadius;
+	m_burningDeathIsCavalry = rhs.m_burningDeathIsCavalry;
+	m_chargeSpeed = rhs.m_chargeSpeed;
+	m_chargeAvailable = rhs.m_chargeAvailable;
+	m_chargeIgnoresCondition = rhs.m_chargeIgnoresCondition;
+	m_enableHighSpeedTurnModelconditions = rhs.m_enableHighSpeedTurnModelconditions;
+	m_waitForFormation = rhs.m_waitForFormation;
+	m_rudderCorrectionDegree = rhs.m_rudderCorrectionDegree;
+	m_rudderCorrectionRate = rhs.m_rudderCorrectionRate;
+	m_elevatorCorrectionDegree = rhs.m_elevatorCorrectionDegree;
+	m_elevatorCorrectionRate = rhs.m_elevatorCorrectionRate;
+	m_aeleronCorrectionDegree = rhs.m_aeleronCorrectionDegree;
+	m_aeleronCorrectionRate = rhs.m_aeleronCorrectionRate;
+	m_swoopStandoffRadius = rhs.m_swoopStandoffRadius;
+	m_swoopStandoffHeight = rhs.m_swoopStandoffHeight;
+	m_swoopTerminalVelocity = rhs.m_swoopTerminalVelocity;
+	m_swoopAccelerationRate = rhs.m_swoopAccelerationRate;
+	m_swoopSpeedTuningFactor = rhs.m_swoopSpeedTuningFactor;
+	m_backingUpSpeed = rhs.m_backingUpSpeed;
+	m_backingUpStopWhenTurning = rhs.m_backingUpStopWhenTurning;
+	m_backingUpDistanceMin = rhs.m_backingUpDistanceMin;
+	m_backingUpDistanceMax = rhs.m_backingUpDistanceMax;
+	m_backingUpAngle = rhs.m_backingUpAngle;
+	m_riverModifier = rhs.m_riverModifier;
+	m_scalesWalls = rhs.m_scalesWalls;
+	m_turnWhileMoving = rhs.m_turnWhileMoving;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x001E3CF4 size=335 name=??4Locomotor@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
 Locomotor &Locomotor::operator=(const Locomotor &that)
@@ -228,6 +386,10 @@ Real Locomotor::getMinSpeed(Object *obj)
 }
 
 // FUNCTION: BFME2 0x001E3F27 size=7 name=?get@Rva001E3F27FloatChaseField@@QBEMXZ evidence=?:placeholder tier=A
+Real Locomotor::getFastTurnRadius() const
+{
+	return m_template->m_fastTurnRadius;
+}
 
 // FUNCTION: BFME2 0x001E3F2E size=31 name=?rva001E3F2E@Rva001E3F08@@QAEMPAURva001E3F08Arg@@@Z evidence=?:placeholder tier=A
 
@@ -278,6 +440,17 @@ Real Locomotor::calcMinTurnRadius(Object *obj, Real *timeToTravelThatDist)
 }
 
 // FUNCTION: BFME2 0x001E40D9 size=89 name=?Rva001E40D9Get@@YGMMM@Z evidence=?:placeholder tier=A
+// Zero Hour's getSurfaceHtAtPt: the water surface where the point is under water, else the ground.
+Real Locomotor::getSurfaceHtAtPt(Real x, Real y)
+{
+	Real ht;
+	Real waterZ;
+	if (TheTerrainLogic->isUnderwater(x, y, &waterZ, NULL, NULL))
+		ht = waterZ;
+	else
+		ht = TheTerrainLogic->getGroundHeight(x, y);
+	return ht;
+}
 
 // FUNCTION: BFME2 0x001E4132 size=21 name=?rva001E4132@Rva001E4132@@QAEMMMMM@Z evidence=?:placeholder tier=A
 
@@ -644,6 +817,97 @@ LocomotorTemplate::~LocomotorTemplate()
 }
 
 // FUNCTION: BFME2 0x001E4DEB size=961 name=??0LocomotorTemplate@@QAE@ABV0@@Z evidence=N:ledger tier=A
+LocomotorTemplate::LocomotorTemplate(const LocomotorTemplate &rhs) : Overridable(rhs), m_name(rhs.m_name)
+{
+	m_surfaces = rhs.m_surfaces;
+	m_lookAheadMult = rhs.m_lookAheadMult;
+	m_nonDirtyTransform = rhs.m_nonDirtyTransform;
+	m_speed = rhs.m_speed;
+	m_speedDamaged = rhs.m_speedDamaged;
+	m_minSpeed = rhs.m_minSpeed;
+	m_turnTime = rhs.m_turnTime;
+	m_turnTimeDamaged = rhs.m_turnTimeDamaged;
+	m_slowTurnRadius = rhs.m_slowTurnRadius;
+	m_fastTurnRadius = rhs.m_fastTurnRadius;
+	m_turnThreshold = rhs.m_turnThreshold;
+	m_turnThresholdHS = rhs.m_turnThresholdHS;
+	m_acceleration = rhs.m_acceleration;
+	m_lift = rhs.m_lift;
+	m_liftDamaged = rhs.m_liftDamaged;
+	m_braking = rhs.m_braking;
+	m_minTurnSpeed = rhs.m_minTurnSpeed;
+	m_preferredHeight = rhs.m_preferredHeight;
+	m_preferredAttackHeight = rhs.m_preferredAttackHeight;
+	m_preferredHeightDamping = rhs.m_preferredHeightDamping;
+	m_circlingRadius = rhs.m_circlingRadius;
+	m_speedLimitZ = rhs.m_speedLimitZ;
+	m_maxThrustAngle = rhs.m_maxThrustAngle;
+	m_zAxisBehavior = rhs.m_zAxisBehavior;
+	m_appearance = rhs.m_appearance;
+	m_formationPriority = rhs.m_formationPriority;
+	m_accDecTrigger = rhs.m_accDecTrigger;
+	m_walkDistance = rhs.m_walkDistance;
+	m_maxTurnWithoutReform = rhs.m_maxTurnWithoutReform;
+	m_accelerationPitchLimit = rhs.m_accelerationPitchLimit;
+	m_bounceAmount = rhs.m_bounceAmount;
+	m_pitchStiffness = rhs.m_pitchStiffness;
+	m_rollStiffness = rhs.m_rollStiffness;
+	m_pitchDamping = rhs.m_pitchDamping;
+	m_rollDamping = rhs.m_rollDamping;
+	m_pitchInDirectionOfZVelFactor = rhs.m_pitchInDirectionOfZVelFactor;
+	m_maxOverlappedHeight = rhs.m_maxOverlappedHeight;
+	m_forwardVelocityPitchFactor = rhs.m_forwardVelocityPitchFactor;
+	m_lateralVelocityRollFactor = rhs.m_lateralVelocityRollFactor;
+	m_forwardAccelerationPitchFactor = rhs.m_forwardAccelerationPitchFactor;
+	m_lateralAccelerationRollFactor = rhs.m_lateralAccelerationRollFactor;
+	m_uniformAxialDamping = rhs.m_uniformAxialDamping;
+	m_turnPivotOffset = rhs.m_turnPivotOffset;
+	m_airborneTargetingHeight = rhs.m_airborneTargetingHeight;
+	m_closeEnoughDist = rhs.m_closeEnoughDist;
+	m_closeEnoughDist3D = rhs.m_closeEnoughDist3D;
+	m_slideIntoPlaceTime = rhs.m_slideIntoPlaceTime;
+	m_locomotorWorksWhenDead = rhs.m_locomotorWorksWhenDead;
+	m_allowAirborneMotiveForce = rhs.m_allowAirborneMotiveForce;
+	m_apply2DFrictionWhenAirborne = rhs.m_apply2DFrictionWhenAirborne;
+	m_downhillOnly = rhs.m_downhillOnly;
+	m_stickToGround = rhs.m_stickToGround;
+	m_canMoveBackwards = rhs.m_canMoveBackwards;
+	m_hasSuspension = rhs.m_hasSuspension;
+	m_maximumWheelExtension = rhs.m_maximumWheelExtension;
+	m_maximumWheelCompression = rhs.m_maximumWheelCompression;
+	m_frontWheelTurnAngle = rhs.m_frontWheelTurnAngle;
+	m_crewPowered = rhs.m_crewPowered;
+	m_useTerrainSmoothing = rhs.m_useTerrainSmoothing;
+	m_wanderWidthFactor = rhs.m_wanderWidthFactor;
+	m_wanderLengthFactor = rhs.m_wanderLengthFactor;
+	m_wanderAboutPointRadius = rhs.m_wanderAboutPointRadius;
+	m_burningDeathRadius = rhs.m_burningDeathRadius;
+	m_burningDeathIsCavalry = rhs.m_burningDeathIsCavalry;
+	m_chargeSpeed = rhs.m_chargeSpeed;
+	m_chargeAvailable = rhs.m_chargeAvailable;
+	m_chargeIgnoresCondition = rhs.m_chargeIgnoresCondition;
+	m_enableHighSpeedTurnModelconditions = rhs.m_enableHighSpeedTurnModelconditions;
+	m_waitForFormation = rhs.m_waitForFormation;
+	m_rudderCorrectionDegree = rhs.m_rudderCorrectionDegree;
+	m_rudderCorrectionRate = rhs.m_rudderCorrectionRate;
+	m_elevatorCorrectionDegree = rhs.m_elevatorCorrectionDegree;
+	m_elevatorCorrectionRate = rhs.m_elevatorCorrectionRate;
+	m_aeleronCorrectionDegree = rhs.m_aeleronCorrectionDegree;
+	m_aeleronCorrectionRate = rhs.m_aeleronCorrectionRate;
+	m_swoopStandoffRadius = rhs.m_swoopStandoffRadius;
+	m_swoopStandoffHeight = rhs.m_swoopStandoffHeight;
+	m_swoopTerminalVelocity = rhs.m_swoopTerminalVelocity;
+	m_swoopAccelerationRate = rhs.m_swoopAccelerationRate;
+	m_swoopSpeedTuningFactor = rhs.m_swoopSpeedTuningFactor;
+	m_backingUpSpeed = rhs.m_backingUpSpeed;
+	m_backingUpStopWhenTurning = rhs.m_backingUpStopWhenTurning;
+	m_backingUpDistanceMin = rhs.m_backingUpDistanceMin;
+	m_backingUpDistanceMax = rhs.m_backingUpDistanceMax;
+	m_backingUpAngle = rhs.m_backingUpAngle;
+	m_riverModifier = rhs.m_riverModifier;
+	m_scalesWalls = rhs.m_scalesWalls;
+	m_turnWhileMoving = rhs.m_turnWhileMoving;
+}
 
 // FUNCTION: BFME2 0x001E51AC size=96 name=?rva001E51AC@Rva001E72B4@@QAE_NPA_N@Z evidence=?:placeholder tier=A
 
@@ -732,6 +996,127 @@ Int Locomotor::isAboveQuarterSpeed(Object *obj)
 // FUNCTION: BFME2 0x001E546B size=625 name=?rva001E546B@Rva001E46E1@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E56DC size=2113 name=?rva001E56DC@Rva001E46E1@@QAEXPAVObject@@PBVCoord3D@@MPAM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Zero Hour's rotateObjAroundLocoPivot on the working transform: turn toward the goal around
+// the pivot TurnPivotOffset radii ahead (giant birds move the whole transform around it, the
+// others turn in place), at most maxTurnRate, then show the turn conditions.
+void Locomotor::turnTowardsPosition(Object *obj, const Coord3D *goalPos, Real maxTurnRate, Real *relAngle)
+{
+	Real angle = obj->getOrientation();
+	Real offset = m_template->m_turnPivotOffset;
+	Real turnThreshold = m_template->m_turnThreshold;
+	if (m_unk0x99)
+		turnThreshold *= 0.0625f;
+	AIUpdateInterface *ai = obj->getAI();
+	Bool slowTurn = ai && ai->rva00262BA9();
+	m_unk0xA8 = 0;
+	Real dx, amount;
+	if (m_template->m_appearance == 5)
+	{
+		Real turnPointOffset = offset * obj->getMajorRadius();
+		Coord3D turnPos;
+		turnPos.x = obj->getPosition()->x;
+		turnPos.y = obj->getPosition()->y;
+		const Coord3D *dir = obj->getUnitDirectionVector2D();
+		turnPos.x += dir->x * turnPointOffset;
+		turnPos.y += dir->y * turnPointOffset;
+		dx = goalPos->x - turnPos.x;
+		Real dy = goalPos->y - turnPos.y;
+		// Very close to the goal, rounding error would make the object twitch: just return.
+		if (fabs(dx) < 0.1f && fabs(dy) < 0.1f)
+			return;
+		amount = normalizeAngle(atan2(dy, dx) - angle);
+		if (relAngle)
+			*relAngle = amount;
+		if (amount > 0.0f)
+		{
+			if (amount > m_template->m_turnThreshold)
+				m_unk0xA8 = 1;
+			if (amount > maxTurnRate)
+				amount = maxTurnRate;
+		}
+		else
+		{
+			if (amount < -m_template->m_turnThreshold)
+				m_unk0xA8 = -1;
+			if (amount < -maxTurnRate)
+				amount = -maxTurnRate;
+		}
+
+		Matrix3D mtx;
+		Matrix3D tmp(1);
+		tmp.Translate(turnPos.x, turnPos.y, 0);
+		tmp.In_Place_Pre_Rotate_Z(amount);
+		tmp.Translate(-turnPos.x, -turnPos.y, 0);
+		mtx.mul(tmp, *obj->getTransformMatrix());
+		setTransform(&mtx);
+	}
+	else
+	{
+		Real turnPointOffset = offset * obj->getMajorRadius();
+		Coord3D turnPos;
+		turnPos.x = obj->getPosition()->x;
+		turnPos.y = obj->getPosition()->y;
+		const Coord3D *dir = obj->getUnitDirectionVector2D();
+		turnPos.x += dir->x * turnPointOffset;
+		turnPos.y += dir->y * turnPointOffset;
+		dx = goalPos->x - turnPos.x;
+		Real dy = goalPos->y - turnPos.y;
+		if (fabs(dx) < 0.1f && fabs(dy) < 0.1f)
+			return;
+		amount = normalizeAngle(atan2(dy, dx) - angle);
+		if (relAngle)
+			*relAngle = amount;
+		if (amount > 0.0f)
+		{
+			if (amount > turnThreshold)
+				m_unk0xA8 = 1;
+			if (amount > maxTurnRate)
+				amount = maxTurnRate;
+		}
+		else
+		{
+			if (amount < -turnThreshold)
+				m_unk0xA8 = -1;
+			if (amount < -maxTurnRate)
+				amount = -maxTurnRate;
+		}
+		if (slowTurn)
+			amount *= 0.5f;
+		m_unk0x68.In_Place_Pre_Rotate_Z(amount);
+	}
+
+	Real speed = m_currentSpeed;
+	Real maxSpeed = getMaxSpeed(obj);
+	Bool showTurn = true;
+	if (speed > maxSpeed * 0.5f && !m_template->m_enableHighSpeedTurnModelconditions)
+		showTurn = false;
+	if (slowTurn)
+		showTurn = false;
+	if (!m_unk0x99)
+	{
+		obj->clearModelConditionState(133);
+		obj->clearModelConditionState(134);
+		obj->clearModelConditionState(137);
+		obj->clearModelConditionState(138);
+	}
+	if (showTurn)
+	{
+		if (m_unk0xA8 == -1)
+		{
+			if (speed > maxSpeed * 0.5f)
+				obj->rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, 137, 133), ModelConditionFlags(ModelConditionFlags::kInit, 138, 134));
+			else
+				obj->clearAndSetCondition(133, 134);
+		}
+		else if (m_unk0xA8 == 1)
+		{
+			if (speed > maxSpeed * 0.5f)
+				obj->rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, 138, 134), ModelConditionFlags(ModelConditionFlags::kInit, 137, 133));
+			else
+				obj->clearAndSetCondition(134, 133);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001E5F1D size=234 name=?rva001E5F1D@Rva001E46E1@@QAE_NPAVObject@@PBVCoord3D@@PAM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 // On the ground layer and in water deeper than a quarter of the AI's WadeWaterDepth, set
@@ -762,6 +1147,136 @@ Bool Locomotor::updateWadeConditions(Object *obj, const Coord3D *pos, Real *grou
 }
 
 // FUNCTION: BFME2 0x001E6007 size=1295 name=?rva001E6007@Rva001E46E1@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Zero Hour's moveTowardsPositionOther without physics: brake for the goal when inside the
+// slow-down distance, step the current speed toward the goal speed, place the object along its
+// path (or straight at the goal), then pick the walk, accelerate and decelerate conditions.
+void Locomotor::moveTowardsPositionStep(Object *obj, const Coord3D *goalPos, Real onPathDistToGoal, Real desiredSpeed)
+{
+	Real maxSpeed = getMaxSpeed(obj);
+	if (desiredSpeed > maxSpeed)
+		desiredSpeed = maxSpeed;
+
+	Real goalSpeed = desiredSpeed;
+	Real actualSpeed = m_currentSpeed;
+	Real braking = getMaxBraking(obj);
+	Real slowDownDist = calcSlowDownDist(actualSpeed, m_template->m_minSpeed, braking);
+	if (onPathDistToGoal > slowDownDist * 3.0f)
+		m_flags &= ~(1 << IS_BRAKING);
+
+	Real slower = m_currentSpeed - braking;
+	if (slower > desiredSpeed)
+	{
+		goalSpeed = slower;
+		if (goalSpeed < braking)
+			goalSpeed = braking;
+	}
+
+	if (slowDownDist > onPathDistToGoal && !getFlag(NO_SLOW_DOWN_AS_APPROACHING_DEST))
+	{
+		m_flags |= (1 << IS_BRAKING);
+		goalSpeed = m_currentSpeed - getMaxBraking(obj);
+		if (goalSpeed < braking)
+			goalSpeed = braking;
+	}
+
+	PathPoint point;
+	const Coord3D *pos = obj->getPosition();
+	Coord3D dir(*goalPos);
+	if (goalSpeed > m_currentSpeed && !getFlag(IS_BRAKING))
+		m_currentSpeed += getMaxAcceleration(obj);
+	if (m_currentSpeed > goalSpeed)
+	{
+		m_currentSpeed -= braking;
+		if (m_currentSpeed < goalSpeed)
+			m_currentSpeed = goalSpeed;
+	}
+
+	Coord3D newPos(*goalPos);
+	Real speed = m_currentSpeed;
+	Path *path = getObjectPath(obj);
+	if (path)
+	{
+		++path->m_unk0x00;
+		point = path->rva00364521(this);
+		newPos = point.pos;
+		path->DoAdvanceAlongPath(&newPos, true);
+		point = path->rva00364521(this);
+		if (path->m_unk0x00)
+			--path->m_unk0x00;
+		Coord3D next(point.pos);
+		obj->setNextPosition(&next);
+	}
+	else
+	{
+		dir.sub(pos);
+		newPos = *pos;
+		dir.z = 0.0f;
+		Real dist = dir.length();
+		if (speed < 10.0f / BfmeLogicFramesPerSecond)
+			speed = 10.0f / BfmeLogicFramesPerSecond;
+		if (speed > dist)
+			speed = dist;
+		if (dist > 0.001f)
+		{
+			dir.normalize();
+			dir.x *= speed;
+			dir.y *= speed;
+			dir.z *= speed;
+			newPos.x += dir.x;
+			newPos.y += dir.y;
+			newPos.z += dir.z;
+		}
+	}
+	newPos.z = pos->z;
+
+	Coord3D next(*obj->rva001E434A());
+	next.z = pos->z;
+	obj->setNextPosition(&next);
+	m_unk0x68.Set_Translation(Vector3(newPos.x, newPos.y, newPos.z));
+
+	Real acceleration = m_currentSpeed - actualSpeed;
+	Real accDecSpeed = m_template->m_accDecTrigger * maxSpeed;
+	if (acceleration > getMaxAcceleration(obj) * 0.4f && actualSpeed < accDecSpeed)
+	{
+		obj->clearModelConditionState((ModelConditionFlagType)136);
+		if (m_template->m_walkDistance > onPathDistToGoal)
+		{
+			obj->clearModelConditionState((ModelConditionFlagType)135);
+			obj->setModelConditionState((ModelConditionFlagType)131);
+		}
+		else
+		{
+			obj->clearModelConditionState((ModelConditionFlagType)131);
+			obj->setModelConditionState((ModelConditionFlagType)135);
+		}
+	}
+	else if (getFlag(IS_BRAKING) && accDecSpeed > m_currentSpeed)
+	{
+		obj->clearModelConditionState((ModelConditionFlagType)135);
+		if (m_unk0x98)
+		{
+			obj->clearModelConditionState((ModelConditionFlagType)131);
+			obj->setModelConditionState((ModelConditionFlagType)136);
+		}
+		else
+		{
+			obj->clearModelConditionState((ModelConditionFlagType)136);
+			obj->setModelConditionState((ModelConditionFlagType)131);
+		}
+	}
+	else
+	{
+		obj->clearModelConditionState((ModelConditionFlagType)135);
+		obj->clearModelConditionState((ModelConditionFlagType)136);
+		if (actualSpeed > accDecSpeed)
+		{
+			if (onPathDistToGoal > m_template->m_walkDistance && obj->testModelConditionState((ModelConditionFlagType)131))
+				obj->clearModelConditionState((ModelConditionFlagType)131);
+			if (!obj->testModelConditionState((ModelConditionFlagType)131))
+				m_unk0x98 = true;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001E6516 size=28 name=?rva001E6516@Rva001E6516@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
 // Clears the object's MOVING model condition (61, enum table VA 0x009BAA98).
@@ -961,9 +1476,86 @@ void LocomotorSet::clear()
 // FUNCTION: BFME2 0x001E7ECA size=1527 name=?rva001E7ECA@Locomotor@@QAE_NPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E84E5 size=455 name=?locoUpdate_maintainCurrentPosition@Locomotor@@QAE_NPAVObject@@@Z evidence=N:ledger tier=A
+// Zero Hour's locoUpdate_maintainCurrentPosition without the physics argument: remember where to
+// stay, drop the turn and walk conditions of a unit that stopped moving, then hold position the
+// way the appearance does (wings circle). Answers whether it must be called again next frame.
+Bool Locomotor::locoUpdate_maintainCurrentPosition(Object *obj)
+{
+	if (obj == NULL)
+		return false;
+
+	m_unk0x68 = *obj->getTransformMatrix();
+	if (!getFlag(MAINTAIN_POS_IS_VALID))
+	{
+		m_unk0x08 = *obj->getPosition();
+		m_flags |= (1 << MAINTAIN_POS_IS_VALID);
+	}
+
+	if (!obj->getModelConditionFlags().testShifted((ModelConditionFlagType)61))
+	{
+		obj->clearModelConditionState(133);
+		obj->clearModelConditionState(134);
+		obj->clearModelConditionState(137);
+		obj->clearModelConditionState(138);
+		obj->clearModelConditionState(135);
+		obj->clearModelConditionState(136);
+		obj->clearModelConditionState(131);
+	}
+
+	m_flags &= ~(1 << IS_BRAKING);
+	m_unk0x98 = false;
+	if (obj->m_physics == NULL)
+		return true;
+
+	Bool requiresConstantCalling = true;	// assume the worst.
+	switch (m_template->m_appearance)
+	{
+		case 0:
+		case 4:
+		case 7:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 1:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 6:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 8:
+			clearMovingCondition(obj);
+			requiresConstantCalling = false;
+			break;
+		case 2:
+		case 5:
+			m_currentSpeed = 0.0f;
+			requiresConstantCalling = true;
+			break;
+		case 3:
+			maintainCurrentPositionWings(obj);
+			requiresConstantCalling = true;
+			break;
+		default:
+			m_currentSpeed = 0.0f;
+			clearMovingCondition(obj);
+			requiresConstantCalling = true;
+			break;
+	}
+
+	// but we do need to do this even if not moving, for hovering things.
+	if (rva001E7ECA(obj, &m_unk0x08))
+		requiresConstantCalling = true;
+
+	obj->setTransformMatrix(&m_unk0x68);
+	return requiresConstantCalling;
+}
 
 // FUNCTION: BFME2 0x001E8730 size=413 name=?DoXfer@LocomotorSet@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
-
 // FUNCTION: BFME2 0x001E88CE size=92 name=?addLocomotor@LocomotorSet@@QAEXPBVLocomotorTemplate@@_N@Z evidence=N:ledger tier=A
 void LocomotorSet::addLocomotor(const LocomotorTemplate *lt, Bool flag)
 {
@@ -1004,6 +1596,58 @@ void Locomotor::moveTowardsPositionSteered(Object *obj, const Coord3D &goalPos, 
 // FUNCTION: BFME2 0x001E9A00 size=1627 name=?rva001E9A00@Locomotor@@QAE_NPAVObject@@MPAMPAVRva00375A73Context@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001EA0F4 size=475 name=?locoUpdate_moveTowardsAngle@Locomotor@@QAEXPAVObject@@M@Z evidence=N:ledger tier=A
+// Zero Hour's locoUpdate_moveTowardsAngle without physics. A turn sharper than MaxTurnWithoutReform
+// reforms the horde the object leads around the new heading first. Without a minimum speed the
+// object turns in place toward a point far along the angle.
+void Locomotor::locoUpdate_moveTowardsAngle(Object *obj, Real goalAngle)
+{
+	m_flags &= ~(1 << MAINTAIN_POS_IS_VALID);
+
+	if (obj == NULL || m_template == NULL)
+		return;
+
+	// skip moveTowardsAngle if physics say you're stunned
+	if (isShockStunned(obj))
+		return;
+
+	m_unk0x68 = *obj->getTransformMatrix();
+	Real relAngle = normalizeAngle(goalAngle - obj->getOrientation());
+	Real maxTurn = m_template->m_maxTurnWithoutReform;
+	if (Cos(relAngle) < Cos(maxTurn))
+	{
+		ContainModuleInterface *contain = obj->getContain();
+		HordeContainInterface *horde = contain ? contain->getHordeContainInterface() : NULL;
+		if (horde)
+		{
+			horde->hordeSlot15();
+			setMatrixOrientation(goalAngle);
+			obj->_setTransformMatrix(&m_unk0x68);
+			horde->performReform();
+		}
+	}
+
+	Real minSpeed = getMinSpeed(obj);
+	if (minSpeed > 0.0f)
+	{
+		// can't stay in one place; move in the desired direction at min speed.
+		Coord3D desiredPos = *obj->getPosition();
+		desiredPos.x += Cos(goalAngle) * minSpeed * 2;
+		desiredPos.y += Sin(goalAngle) * minSpeed * 2;
+
+		// pass a huge num for "dist to goal", so that we don't think we're nearing
+		// the destination and thus slow down...
+		const Real onPathDistToGoal = 99999.0f;
+		rva001E9083(obj, &desiredPos, onPathDistToGoal, minSpeed);
+	}
+	else
+	{
+		Coord3D desiredPos = *obj->getPosition();
+		desiredPos.x += Cos(goalAngle) * 1000.0f;
+		desiredPos.y += Sin(goalAngle) * 1000.0f;
+		rotateObjTowardsPosition(obj, &desiredPos, NULL);
+		rva001E7ECA(obj, obj->getPosition());
+	}
+}
 
 // FUNCTION: BFME2 0x001EA2CF size=223 name=?setLocomotorAndBaseSpeed@LocomotorSet@@QAEXPAVINI@@PAVThingTemplate@@@Z evidence=N:ledger tier=A
 

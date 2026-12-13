@@ -22,6 +22,7 @@ class SpecialPowerTemplate;
 class WeaponModeSpecialPowerUpdate : public SpecialPowerUpdateModule
 {
 public:
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	WeaponModeSpecialPowerUpdate(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual bool isActive() const { return m_active; }
@@ -29,6 +30,8 @@ public:
 		const Object *targetObj, const Coord3D *targetPos, unsigned int commandOptions,
 		const Waypoint *way);										// 0x00494C81
 	virtual UpdateSleepTime update();								// 0x00494AF3
+	virtual void specialPowerSlot19() {}							// SpecialPowerModuleInterface slot 19: the shared `ret`
+	virtual unsigned int specialPowerSlot20() const { return 0; }	// slot 20: the shared `xor eax,eax; ret`
 
 protected:
 	const WeaponModeSpecialPowerUpdateModuleData *getWeaponModeData() const { return static_cast<const WeaponModeSpecialPowerUpdateModuleData *>(getModuleData()); }

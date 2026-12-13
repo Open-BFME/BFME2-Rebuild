@@ -21,6 +21,12 @@ bool rva005B2295(const CommandButton *, const char *, int, int);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x005B01D3 size=38 name=?lerp@Rva005B01D3@@QAEMMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+float CreateAHeroCamera::lerp(float startValue, float endValue, float fraction)
+{
+	if (fraction < 0.0f)
+		fraction = m_defaultFraction;
+	return startValue + (endValue - startValue) * fraction;
+}
 // FUNCTION: BFME2 0x005B01F9 size=7 name=?get@Rva005B01F9LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x005B0200 size=7 name=?get@Rva005B0200LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x005B0207 size=21 name=?rva005B0207@Rva005B0207@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -94,8 +100,20 @@ void *AptMyHero::rva005B045D()
 }
 
 // FUNCTION: BFME2 0x005B0473 size=20 name=?rva005B0473@AptMyHero@@QAEPAURva005B0473View@@XZ evidence=?:placeholder tier=A
+const CreateAHeroCamera *AptMyHero::rva005B0473()
+{
+	return TheCreateAHeroManager->GetViewInfo(getHeroClass(), getHeroSubclass());
+}
 
 // FUNCTION: BFME2 0x005B0487 size=47 name=?rva005B0487@AptMyHero@@QAEXXZ evidence=?:placeholder tier=A
+void AptMyHero::rva005B0487()
+{
+	const CreateAHeroCamera *view = TheCreateAHeroManager->GetViewInfo(getHeroClass(), getHeroSubclass());
+	float high = view->m_defaultFraction;
+	float *range = &m_x168;
+	range[0] = 0.0f;
+	range[1] = high;
+}
 
 // FUNCTION: BFME2 0x005B04B6 size=29 name=?rva005B04B6@Rva005B045D@@QAEXXZ evidence=?:placeholder tier=A
 void AptMyHero::rva005B04B6()
@@ -313,6 +331,22 @@ void AptMyHero::rva005B1288()
 // FUNCTION: BFME2 0x005B1B5E size=787 name=?BuildBlingData@AptMyHero@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005B1E71 size=113 name=?SwitchToPendingHero@AptMyHero@@QAEXXZ evidence=N:ledger tier=A
+void AptMyHero::SwitchToPendingHero()
+{
+	if (m_pendingHero != this && m_pendingHero != 0)
+		CreateAHeroData::operator=(*m_pendingHero);
+	rva00406E47(GetObjectInfo(rva005B0473()->m_locationIndex)->m_id);
+	BuildBlingData();
+	slot14();
+	rva005B0487();
+	rva005B1019();
+	if (m_flag148)
+	{
+		rva005B097F(0);
+		rva005B0FCD(1);
+		m_flag148 = false;
+	}
+}
 
 // FUNCTION: BFME2 0x005B1EE2 size=760 name=?FrameUpdate@AptMyHero@@QAEXXZ evidence=N:ledger tier=A
 

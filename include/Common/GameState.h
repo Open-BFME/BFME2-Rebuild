@@ -55,6 +55,7 @@ struct SaveDate
 	UnsignedShort milliseconds;										// 0xE
 
 	Bool isNewerThan(SaveDate *other);								// 0x002DBB9A
+	void setToCurrentTime();										// 0x0002BB1C: the local time, via GetLocalTime
 };
 // SIZE 0x10
 
@@ -191,6 +192,7 @@ public:
 	UnicodeString getSaveDirectory() const;									// 0x002DC267 (map: Rva002DC267): the user data directory plus "Save\\"
 	UnicodeString getFilePathInSaveDirectory(const UnicodeString &leaf) const;	// 0x002DC74A (map: Rva002DC74A)
 	Bool doesSaveGameExist(UnicodeString fileName);							// 0x002DCCFB (map: Rva002DCCFB): the save file exists in the save directory
+	Bool hasEnoughSaveDiskSpace() const;							// 0x002DC681 (map: rva002DC681@Rva002DC267): the save directory's volume has room for a save
 	Bool isInSaveDirectory(const UnicodeString &path) const;				// 0x002DC7C1 (map: Rva002DC7C1)
 	Bool getSaveGameInfoFromFile(UnicodeString fileName, SaveGameInfo *info);	// 0x002DEEC3
 	Int determineCurrentGameSaveFileMode();									// the save mode of the game being played

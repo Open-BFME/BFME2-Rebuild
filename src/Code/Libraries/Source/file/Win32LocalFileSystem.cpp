@@ -6,15 +6,19 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include <io.h>
 #include <windows.h>
 #include "Common/AsciiString.h"
 #include "Common/FileInfo.h"
+#include "Common/LocalFile.h"
+#include "Common/UnicodeString.h"
+#include <string.h>
 #include "Common/Win32LocalFileSystem.h"
 
 int BFME2Utf8ToWide(const char *source, int sourceLength, unsigned short *dest, int destLength);
 
 // FUNCTION: BFME2 0x006047F3 size=62 name=?M7F3@Win32LocalFileSystem@@UAEHPBDPAXH@Z evidence=N:ledger tier=A
-File *Win32LocalFileSystem::openFileNarrow(const char *filename, int access, int extra)
+File *Win32LocalFileSystem::openFileNarrow(const char *filename, int access, int *extra)
 {
 	unsigned short wideName[0x104];
 	BFME2Utf8ToWide(filename, -1, wideName, 0x104);
@@ -32,6 +36,13 @@ bool Win32LocalFileSystem::doesFileExistNarrow(const char *filename)
 }
 
 // FUNCTION: BFME2 0x00604873 size=34 name=?Virt10@Win32LocalFileSystem@@UAE_NPAG@Z evidence=N:ledger tier=A
+bool Win32LocalFileSystem::doesFileExist(unsigned short *filename)
+{
+	if (filename == 0)
+		return false;
+	bool exists = _waccess(filename, 0) == 0;
+	return exists;
+}
 
 // FUNCTION: BFME2 0x00604895 size=179 name=?getFileListInDirectory@Win32LocalFileSystem@@UAEXPBD000PAX1@Z evidence=N:ledger tier=A
 void Win32LocalFileSystem::getFileListNarrow(const char *prefix, const char *dir, const char *original, const char *search, FilenameList *list, bool searchSubdirectories)
@@ -98,6 +109,9 @@ bool Win32LocalFileSystem::createDirectory(const unsigned short *directory)
 }
 
 // FUNCTION: BFME2 0x00604A68 size=7 name=?apply@Rva000604A68DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=A
+Win32LocalFileSystem::~Win32LocalFileSystem()
+{
+}
 
 // FUNCTION: BFME2 0x00604A8B size=72 name=?rva00604A8B@Win32LocalFileSystem@@UAEXABVAsciiString@@00PAX1@Z evidence=?:placeholder tier=A
 void Win32LocalFileSystem::getFileListAscii(const AsciiString &dir, const AsciiString &original, const AsciiString &search, FilenameList *list, bool searchSubdirectories)
@@ -106,6 +120,48 @@ void Win32LocalFileSystem::getFileListAscii(const AsciiString &dir, const AsciiS
 }
 
 // FUNCTION: BFME2 0x00604AD3 size=388 name=?openFile@Win32LocalFileSystem@@UAEPAVFile@@PBGHPAPAX@Z evidence=N:ledger tier=A
+File *Win32LocalFileSystem::openFile(const unsigned short *filename, int access, int *extra)
+{
+	int startPosition = 0;
+	if (extra != 0)
+		startPosition = *extra;
+
+	if (wcslen(filename) <= 0)
+		return 0;
+
+	LocalFile *file = new LocalFile;
+
+	if (access & File::WRITE)
+	{
+		UnicodeString path;
+		path = filename;
+		UnicodeString token;
+		UnicodeString dirName;
+		path.nextToken(&token, L"\\/");
+		dirName = token;
+		while (token.find('.') == 0 || path.find('.') != 0)
+		{
+			createDirectory(dirName.str());
+			path.nextToken(&token, L"\\/");
+			dirName.concat('\\');
+			dirName.concat(token);
+		}
+	}
+
+	if (!file->open(filename, access))
+	{
+		file->close();
+		::delete file;
+		file = 0;
+	}
+	else
+	{
+		file->deleteOnClose();
+		if (startPosition != 0)
+			file->seek(startPosition, File::CURRENT);
+	}
+	return file;
+}
 
 // FUNCTION: BFME2 0x00604E34 size=645 name=?getFileListInDirectory@Win32LocalFileSystem@@UAEXPAG000PAX1@Z evidence=N:ledger tier=B hypothesis:cohesion
 

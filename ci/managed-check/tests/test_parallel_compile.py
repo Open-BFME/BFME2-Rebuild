@@ -238,6 +238,56 @@ class ParallelCompileTests(unittest.TestCase):
                                      cache_dir="", base_timing=b_timing)
         self.assertGreater(b_timing.get("compile", 0.0), 0.0)
 
+    def test_execute_compile_rpc_retries_transient_unavailable(self):
+        paths = ["src/a.cpp"]
+        plan = _fake_plan(paths)
+        rows = plan["compile"]["base"]
+        packed = {p: encode(b"int a;") for p in paths}
+        attempts = []
+        sleeps = []
+
+        def flaky_request(op, wire):
+            attempts.append(op)
+            if len(attempts) < 3:
+                raise RuntimeError("The sealed compiler job was unavailable.")
+            return {
+                "version": 1,
+                "request": digest(wire),
+                "profile": plan["profile_sha256"],
+                "results": [{"tu": rows[0]["tu"], "source": rows[0]["source"], "contract": rows[0]["contract"],
+                             "status": "error", "diagnostics": "ok"}],
+            }
+
+        with patch.object(measure, "request", side_effect=flaky_request), \
+             patch.object(measure.time, "sleep", side_effect=sleeps.append):
+            res = measure.execute_compile_rpc(plan["profile_sha256"], packed, rows)
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(len(sleeps), 2)
+        self.assertEqual(res[0]["tu"], "src/a.cpp")
+
+        # Persistent unavailability fails after RPC_ATTEMPTS.
+        attempts.clear()
+        sleeps.clear()
+        with patch.object(measure, "request", side_effect=RuntimeError("The sealed compiler job was unavailable.")), \
+             patch.object(measure.time, "sleep", side_effect=sleeps.append):
+            with self.assertRaises(RuntimeError):
+                measure.execute_compile_rpc(plan["profile_sha256"], packed, rows)
+        self.assertEqual(len(sleeps), measure.RPC_ATTEMPTS - 1)
+
+        # Protocol/integrity mismatches must NOT be retried.
+        bad_calls = []
+
+        def bad_reply(op, wire):
+            bad_calls.append(op)
+            return {"version": 1, "request": "0" * 64, "profile": plan["profile_sha256"], "results": []}
+
+        with patch.object(measure, "request", side_effect=bad_reply), \
+             patch.object(measure.time, "sleep") as sleep_mock:
+            with self.assertRaises(ValueError):
+                measure.execute_compile_rpc(plan["profile_sha256"], packed, rows)
+        self.assertEqual(len(bad_calls), 1)
+        sleep_mock.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

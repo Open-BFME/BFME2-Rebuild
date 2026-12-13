@@ -15,4 +15,9 @@ void Object::clearStatus(ObjectStatusTypes bit) { setStatus(bit, false); }
 // FUNCTION: BFME2 0x002654E9 size=19 name=?rva002654E9@Rva002654E9@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x002654FC size=24 name=?getPlanarDirectionTo@Object@@QBEPAVCoord3D@@PAU2@PBV1@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+Coord3D *Object::getPlanarDirectionTo(Coord3D *direction, const Object *other) const
+{
+	Get2DCenterVectorTo(direction, other->getPosition());
+	return direction;
+}
 

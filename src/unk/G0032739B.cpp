@@ -2,6 +2,10 @@
 // object=G0032739B name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameClient/GadgetTabControl.h"
+#include "GameClient/GameWindowCreationData.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/WinInstanceData.h"
+#include <stdio.h>
 #include <algorithm>
 using std::min;
 // FUNCTION: BFME2 0x0032739B size=96 name=?GadgetTabControlShowSubPane@@YAXPAVGameWindow@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -54,3 +58,32 @@ WindowMsgHandledType GadgetTabControlInput(GameWindow *tabControl, unsigned int 
 	return MSG_HANDLED;
 }
 // FUNCTION: BFME2 0x00327490 size=250 name=?GadgetTabControlCreateSubPanes@@YAXPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void GadgetTabControlCreateSubPanes(GameWindow *tabControl)
+{
+	TabControlData *tabData = getTabControlData(tabControl);
+	int width, height, x, y;
+	GadgetTabControlComputeSubPaneSize(tabControl, &width, &height, &x, &y);
+
+	for (int paneIndex = 0; paneIndex < 8; paneIndex++) {
+		if (tabData->m_subPanes[paneIndex] == 0) {
+			GameWindowCreationData createData;
+			createData.parent = tabControl;
+			createData.status = 0;
+			createData.x = x;
+			createData.y = y;
+			createData.system = PassSelectedButtonsToParentSystem;
+			tabData->m_subPanes[paneIndex] = TheWindowManager->winCreate(&createData);
+			WinInstanceData *instData = tabData->m_subPanes[paneIndex]->winGetInstanceData();
+			instData->m_style |= 0x4000;
+			char buffer[20];
+			sprintf(buffer, "Pane %d", paneIndex);
+			instData->m_decoratedNameString = buffer;
+			tabData->m_subPanes[paneIndex]->winEnable((tabControl->winGetStatus() >> 3) & 1);
+		} else {
+			tabData->m_subPanes[paneIndex]->winSetSize(width, height);
+			tabData->m_subPanes[paneIndex]->winSetPosition(x, y);
+		}
+	}
+
+	GadgetTabControlShowSubPane(tabControl, tabData->m_activeTab);
+}

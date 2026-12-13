@@ -6,7 +6,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name+profile right=rests-on:profile; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include <winsock2.h>
 #include <windows.h>
+#include <stdio.h>
 #include <string.h>
 #include <wchar.h>
 #include "Common/AsciiString.h"
@@ -14,9 +16,16 @@
 
 extern AsciiString AssetBuilderModDirectory;
 
+void Create_Rva00972880_Prototype();
+void forwardRegistrySettingRva0061F1A0(unsigned int flags, int value);
+void Rva0012CA49Run();
+bool Rva0012CB67(FILE *file, bool skipBuilders);
+
 bool AssetInitRunTextureBuilder = true;
 bool AssetInitRunModelBuilder = true;
 bool AssetInitRunShaderBuilder = true;
+const char *AssetInitPrimaryMagic = "BIGF";
+const char *AssetInitSecondaryMagic = "BIG4";
 // FUNCTION: BFME2 0x0012C889 size=126 name=?ExecuteAssetCacheBuilder@@YA_NPBG@Z evidence=N:ledger tier=A
 bool ExecuteAssetCacheBuilder(const wchar_t *workingDirectory)
 {
@@ -135,4 +144,99 @@ bool Rva0012CB15Run()
 // FUNCTION: BFME2 0x0012CB67 size=1081 name=?Rva0012CB67@@YA_NPAU_iobuf@@_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0012CFA0 size=757 name=?InitializeAssetManager@@YA_NVAsciiString@@0_N@Z evidence=N:ledger tier=A
+bool InitializeAssetManager(AsciiString modDirectory, AsciiString assetFile, bool skipBuilders)
+{
+	AssetBuilderModDirectory = modDirectory;
+	Create_Rva00972880_Prototype();
+
+	if (!skipBuilders)
+	{
+		if (AssetInitRunModelBuilder)
+			Rva0012CAC3Run();
+		if (AssetInitRunShaderBuilder)
+			RunShaderAssetBuilder();
+	}
+	if (AssetInitRunTextureBuilder)
+		Rva0012CB15Run();
+
+	if (assetFile.isNotEmpty())
+	{
+		UnicodeString path(assetFile);
+		FILE *file = _wfopen(path.str(), L"rb");
+		if (file)
+		{
+			char name[260];
+			fread(name, 4, 1, file);
+			name[4] = 0;
+			if (strcmp(name, AssetInitPrimaryMagic) == 0 || strcmp(name, AssetInitSecondaryMagic) == 0)
+			{
+				int version = 0;
+				int count = 0;
+				fread(&version, 4, 1, file);
+				fread(&count, 4, 1, file);
+				count = ntohl(count);
+				fseek(file, 0x10, SEEK_SET);
+
+				int index;
+				for (index = 0; index < count; ++index)
+				{
+					int size = 0;
+					int offset = 0;
+					fread(&offset, 4, 1, file);
+					fread(&size, 4, 1, file);
+					size = ntohl(size);
+					offset = ntohl(offset);
+
+					int length = -1;
+					char *character;
+					do
+					{
+						++length;
+						character = &name[length];
+						fread(character, 1, 1, file);
+					}
+					while (*character != 0);
+
+					int separator = length;
+					while (separator >= 0 && name[separator] != '\\' && name[separator] != '/')
+						--separator;
+
+					if (_strcmpi(&name[separator + 1], "asset.dat") == 0)
+					{
+						fseek(file, offset, SEEK_SET);
+						break;
+					}
+				}
+				if (index < count)
+					Rva0012CB67(file, skipBuilders);
+			}
+			fclose(file);
+		}
+	}
+
+	if (modDirectory.isNotEmpty())
+	{
+		UnicodeString path(modDirectory);
+		path += L"\\asset.dat";
+		FILE *file = _wfopen(path.str(), L"rb");
+		if (file)
+		{
+			Rva0012CB67(file, skipBuilders);
+			fclose(file);
+		}
+	}
+
+	FILE *file = fopen("asset.dat", "rb");
+	if (!file)
+		return false;
+
+	bool loaded = Rva0012CB67(file, skipBuilders);
+	fclose(file);
+	if (!loaded)
+		return false;
+
+	forwardRegistrySettingRva0061F1A0(0, 0);
+	Rva0012CA49Run();
+	return true;
+}
 

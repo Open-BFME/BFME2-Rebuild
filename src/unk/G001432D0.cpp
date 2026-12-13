@@ -7,3 +7,7 @@
 // FUNCTION: BFME2 0x00143300 size=6 name=?Rva00143300Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00143310 size=19 name=?Rva00945460Lookup@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00143330 size=10 name=??AVector3i16@@QBEABGH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+
+#include "WWMath/Vector3i.h"
+
+static const unsigned short &(Vector3i16::*const IndexAccessor)(int) const = &Vector3i16::operator[];

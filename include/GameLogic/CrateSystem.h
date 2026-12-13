@@ -75,7 +75,7 @@ typedef char CrateTemplate_off_m_isOwnedByMaker[(offsetof(CrateTemplate, m_isOwn
 class CrateSystem : public SubsystemInterface
 {
 public:
-	CrateSystem();														// 0x0035CAD6
+	CrateSystem() throw();														// 0x0035CAD6
 	virtual ~CrateSystem();
 
 	virtual void init() { reset(); }	// 0x000D20D6: `mov eax,[ecx]; jmp [eax+0x24]`, a tail call to reset (slot 9)

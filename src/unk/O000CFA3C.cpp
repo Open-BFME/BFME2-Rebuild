@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "Common/NameKeyGenerator.h"
+#include "GameClient/Drawable.h"
 #include "GameClient/W3DLightDraw.h"
 #include "GameClient/W3DDynamicLight.h"
 #include "Common/INI.h"
@@ -96,4 +97,21 @@ void W3DLightDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x000CFC0C size=467 name=?doDrawModule@W3DLightDraw@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000CFDFB size=337 name=?reactToTransformChange@W3DLightDraw@@UAEXPBVMatrix3D@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DLightDraw::reactToTransformChange(const Matrix3D *oldTransform, const Coord3D *oldPosition, Real oldAngle)
+{
+	if (!m_light)
+		return;
+
+	Matrix3D transform;
+	transform = *getDrawable()->getTransformMatrix();
+	const ModuleData *moduleData = getModuleData();
+	const W3DLightDrawModuleData *data = static_cast<const W3DLightDrawModuleData *>(moduleData);
+	if (!data->AttachToBoneInAnotherModule.isEmpty())
+	{
+		Matrix3D boneTransform;
+		if (getDrawable()->getCurrentWorldspaceClientBonePositions(data->AttachToBoneInAnotherModule.str(), boneTransform))
+			transform = boneTransform;
+	}
+	m_light->Set_Transform(transform);
+}
 

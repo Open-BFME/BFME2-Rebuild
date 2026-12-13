@@ -23,14 +23,13 @@ class Rva002BF807 : public Rva00504EADCurve
 {
 public:
 	Rva002BF807() throw();
-	~Rva002BF807();
+	~Rva002BF807() { if (m_keys.m_begin) delete m_keys.m_begin; }
 };
 
 class PartTheHeavensUpdateModuleData : public ModuleData
 {
 public:
 	PartTheHeavensUpdateModuleData();
-	virtual ~PartTheHeavensUpdateModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 

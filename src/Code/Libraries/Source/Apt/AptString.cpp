@@ -268,7 +268,7 @@ AptValue *aptStringCharAt(AptValue *self)
             return gpUndefinedValue;
         } else {
             EAStringC character;
-            character.AssignUtf8(buffer, 1);
+            character.rva006D5FE0(const_cast<char *>(buffer), 1);
             AptString *result = AptString::Create();
             result->mString = character;
             return result;
@@ -306,7 +306,7 @@ AptString *aptStringConcat(AptValue *self, int argc)
         EAStringC piece;
         AptValue *value = g_aptNativeInterpreter.stack.At(i);
         value->toString(piece);
-        text += piece;
+        text.Rva006D4F00Append(piece);
     }
     AptString *result = AptString::Create();
     result->mString = text;
@@ -320,8 +320,8 @@ AptValue *aptStringFromCharCode(void *self, int argc)
     for (int i = 0; i < argc; i++) {
         int code = g_aptNativeInterpreter.stack.At(i)->toInteger();
         EAStringC piece;
-        piece.AssignCodePoint(code);
-        text += piece;
+        piece.rva006D61E0(code);
+        text.Rva006D4F00Append(piece);
     }
     AptString *result = AptString::Create();
     result->mString = text;
@@ -478,7 +478,7 @@ AptString *aptStringToLowerCase(AptValue *self)
 {
     EAStringC text;
     self->toString(text);
-    text.MakeLowerUtf8();
+    text.rva006D6100();
     AptString *result = AptString::Create();
     result->mString = text;
     return result;
@@ -489,7 +489,7 @@ AptString *aptStringToUpperCase(AptValue *self)
 {
     EAStringC text;
     self->toString(text);
-    text.MakeUpperUtf8();
+    text.rva006D6170();
     AptString *result = AptString::Create();
     result->mString = text;
     return result;
@@ -506,7 +506,7 @@ AptValue *AptString::objectMemberLookup(AptValue *const self, const EAStringC *c
         case 1: {
             EAStringC value;
             self->toString(value);
-            return AptInteger::Create(value.GetUtf8Length());
+            return AptInteger::Create(value.rva006D5EC0());
         }
         case 2:
             if (!g_pStringMethod0) {

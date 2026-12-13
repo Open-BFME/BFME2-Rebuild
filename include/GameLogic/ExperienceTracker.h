@@ -75,6 +75,7 @@ public:
 	// Rows whose map names are address placeholders.
 	Int gainLevelsForExperience(Bool showEffects);						// 0x0039AC23 gains every level the experience reaches and returns the rank
 	void copyExperienceFrom(const Object *object);						// 0x0039ACA4 copies that object's scalar and experience
+	void setExperienceSink(ObjectID sink);
 	Int getExperienceAward(const Object *killer, Bool ignoreRelationship) const;	// 0x0039ACBD the award; none for an ally unless ignored
 	Int getOwnGuysDieAward(const Object *killer) const;					// 0x0039ACE3 the own-guys award, 0 when unset (-1) or for an ally
 	Real getUnscaledExperience(Real amount) const;						// 0x0039ADEC returns its argument

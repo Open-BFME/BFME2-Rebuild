@@ -23,6 +23,14 @@ void TimedOp::append(TimedOp *op)
 }
 
 // FUNCTION: BFME2 0x003FE624 size=24 name=?bfmeFind@@YAPAVBfmeEntryCK@@PAX@Z evidence=N:ledger tier=B hypothesis:K
+TimedOp *findTimedOp(int id)
+{
+	TimedOp *op;
+	for (op = TheTimedOps; op; op = op->m_next)
+		if (op->m_id == id)
+			break;
+	return op;
+}
 
 // FUNCTION: BFME2 0x003FE63C size=48 name=?remove@Rva003FE792@@QAEXPAV1@@Z evidence=?:placeholder tier=B hypothesis:K
 void TimedOp::remove(TimedOp *op)
@@ -39,6 +47,18 @@ void TimedOp::remove(TimedOp *op)
 }
 
 // FUNCTION: BFME2 0x003FE66C size=52 name=?Rva003FE66C@@YAHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+bool removeTimedOp(int id)
+{
+	TimedOp *op = findTimedOp(id);
+	if (op)
+	{
+		if (op == TheTimedOps)
+			TheTimedOps = op->m_next;
+		else
+			TheTimedOps->remove(op);
+	}
+	return op != NULL;
+}
 
 // FUNCTION: BFME2 0x003FE6A0 size=53 name=?update@TimedOperationRef@@QAEIM_N@Z evidence=N:ledger tier=B hypothesis:K
 unsigned int TimedOperationRef::update(float elapsed, bool first)

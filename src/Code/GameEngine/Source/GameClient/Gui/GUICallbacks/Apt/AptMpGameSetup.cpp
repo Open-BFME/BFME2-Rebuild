@@ -19,6 +19,7 @@ extern "C" void __cdecl free(void *);
 #include "Common/UnicodeString.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/AptUtils.h"
 #include "Common/MultiplayerSettings.h"
 #include "Common/MultiplayerColorDefinition.h"
 #include "GameClient/GadgetListBox.h"
@@ -229,7 +230,7 @@ void AptMpGameSetup::PlayerTooltip(GameWindow *window, WinInstanceData *, unsign
 	int selected = -1;
 	for (int i = 0; i < 8; ++i)
 	{
-		if (window != 0 && window == GadgetComboBoxGetListBox(((AptMpGameSetup *)g_Va00E0333C)->m_playerCombo[i]))
+		if (window != 0 && window == GadgetComboBoxGetEditBox(((AptMpGameSetup *)g_Va00E0333C)->m_playerCombo[i]))
 		{
 			selected = i;
 			break;
@@ -404,7 +405,7 @@ void AptMpGameSetup::ChangePlayerSelection(int slot, int value)
 		GameWindow *combo = m_playerCombo[slot];
 		if (combo != 0)
 		{
-			GameWindow *list = (GameWindow *)bfmeGo925A((BfmeKeyLC *)combo);
+			GameWindow *list = GadgetComboBoxGetListBox(combo);
 			int count = GadgetListBoxGetNumEntries(list);
 			for (int entry = 0; entry < count; ++entry)
 			{
@@ -575,6 +576,62 @@ void Rva0043E8F1Tooltip(GameWindow *window, WinInstanceData *instData, unsigned 
 // FUNCTION: BFME2 0x0043EA9C size=45 name=?rva0043EA9C@Rva0043EA9C@@QAEXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0043EB1D size=420 name=?InitGadgets@AptMpGameSetup@@QAEXPBDPAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void AptMpGameSetup::InitGadgets(const char *name, void *, GameWindow *window)
+{
+	if (window == 0)
+		return;
+
+	if (strcmp(name, "MapList") == 0)
+	{
+		m_mapList = window;
+		int widths[5] = { 8, 2, 70, 10, 10 };
+		GadgetListBoxSetColumnWidths(window, 5, widths);
+		return;
+	}
+
+	unsigned int index;
+	if (sscanf(name, "%d", &index) != 1 || index > 8)
+		return;
+
+	const char *leaf = bfmePathLeafAfterMarker(name);
+	if (strcmp(leaf, "Player") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_playerCombo[index] = window;
+		GadgetComboBoxGetEditBox(window)->winSetTooltipFunc(&AptMpGameSetup::PlayerTooltip);
+	}
+	else if (strcmp(leaf, "PlayerTemplate") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_templateCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Team") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_teamCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Color") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_colorCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Handicap") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_handicapCombo[index] = window;
+	}
+	else if (strcmp(leaf, "Hero") == 0)
+	{
+		GadgetComboBoxReset(window);
+		m_heroCombo[index] = window;
+	}
+	else
+		return;
+
+	if (index >= 6 && m_mapPreview.m_mode == 1)
+		window->winHide(true);
+}
+
 
 // FUNCTION: BFME2 0x0043ECC1 size=243 name=?rva0043ECC1@AptMpGameSetup@@QAE_NH@Z evidence=?:placeholder tier=A
 
@@ -689,6 +746,13 @@ void AptMpGameSetup::OnReadyPress(const char *slotText)
 }
 
 // FUNCTION: BFME2 0x0043F103 size=33 name=?rva0043F103@Rva0043F103@@QAEPAUTargetRef00217D4C@@H@Z evidence=?:placeholder tier=A
+AptRefTarget *MpGameSetupOwner::getTarget(int index)
+{
+	AptRef<AptRefTarget> &target = m_targets[index];
+	if (!target.get())
+		target.set(slot20());
+	return target.get();
+}
 
 // FUNCTION: BFME2 0x0043F124 size=41 name=?rva0043F124@Rva0043EA9C@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -1231,7 +1295,7 @@ void AptMpGameSetup::UpdatePlayerTemplateDisplay(int slot)
 			Rva00322E19Add(combo, text, 0);
 		return;
 	}
-	GameWindow *listBox = (GameWindow *)bfmeGo925A((BfmeKeyLC *)combo);
+	GameWindow *listBox = GadgetComboBoxGetListBox(combo);
 	int count = GadgetListBoxGetNumEntries(listBox);
 	int selected;
 	GadgetComboBoxGetSelectedPos(combo, &selected);

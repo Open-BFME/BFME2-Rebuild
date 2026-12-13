@@ -32,11 +32,12 @@ extern "C" char *__cdecl _mbscpy(char *,const char *);
 #include "GameClient/FontLibrary.h"
 #include "GameClient/Image.h"
 #include "Common/Color.h"
+#include <string.h>
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char *,const char *,...);
 int scanInt(const char *,int &);
 int scanBool(const char *,bool &);
 GameWindow *peekWindow();
-int scanShort(const char *,short &);
+static int scanShort(const char *,short &);
 extern GameWindowCreationData g_windowScriptCreateRecord;
 
 // The draw-data scratch arrays the script parser fills, in retail address order (.bss VA 0x00E00960..0x00E01260, hilite, disabled, enabled for each widget).
@@ -170,6 +171,14 @@ int scanBool(const char *source, bool &value)
 	return ret;
 }
 // FUNCTION: BFME2 0x00314E6D size=41 name=?scanShort@@YAHPBDAAF@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+static int scanShort(const char *source, short &value)
+{
+	int temp = 0;
+	int ret = sscanf(source, "%d", &temp);
+	value = (short)temp;
+
+	return ret;
+}
 // FUNCTION: BFME2 0x00314E96 size=23 name=?scanInt@@YAHPBDAAH@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
 int scanInt(const char *source, int &value)
 {
@@ -522,8 +531,82 @@ Bool parseTabControlData(char *token, WinInstanceData *instData, char *buffer, v
 	return TRUE;
 }
 // FUNCTION: BFME2 0x00315445 size=245 name=?getDataTemplate@@YAPAXPADPAH@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+WindowScriptData getDataTemplate(char *type, Int *dataSize)
+{
+	static SliderData sData;
+	static GadgetComboBoxData cData;
+	static RadioButtonData rData;
+	static TextData tData;
+	static GadgetTextEntryData eData;
+	static TabControlData tcData;
+	static GadgetListBoxData lData;
+	WindowScriptData data;
+	Int size;
+
+	if (!strcmp(type, "VERTSLIDER") || !strcmp(type, "HORZSLIDER"))
+	{
+		size = sizeof(SliderData);
+		data = &sData;
+	}
+	else if (!strcmp(type, "SCROLLLISTBOX"))
+	{
+		size = sizeof(GadgetListBoxData);
+		data = &lData;
+	}
+	else if (!strcmp(type, "TABCONTROL"))
+	{
+		size = sizeof(TabControlData);
+		data = &tcData;
+	}
+	else if (!strcmp(type, "ENTRYFIELD"))
+	{
+		size = sizeof(GadgetTextEntryData);
+		data = &eData;
+	}
+	else if (!strcmp(type, "STATICTEXT"))
+	{
+		size = sizeof(TextData);
+		data = &tData;
+	}
+	else if (!strcmp(type, "RADIOBUTTON"))
+	{
+		size = sizeof(RadioButtonData);
+		data = &rData;
+	}
+	else if (!strcmp(type, "COMBOBOX"))
+	{
+		size = sizeof(GadgetComboBoxData);
+		data = &cData;
+	}
+	else
+		return NULL;
+
+	if (dataSize)
+		*dataSize = size;
+	// only the first word is cleared
+	memset(data, 0, sizeof(Int));
+	return data;
+}
 // FUNCTION: BFME2 0x0031553A size=644 name=?parseData@@YA_NPAPAXPAD1@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x003157BE size=128 name=?copyGadgetDrawData_Rva003157BE@@YAXPAVGameWindow@@0PAX11@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void copyGadgetDrawData(GameWindow *window, GameWindow *source,
+                        WinDrawData *enabled, WinDrawData *disabled, WinDrawData *hilite)
+{
+    if (window)
+    {
+        WinInstanceData *instance = window->winGetInstanceData();
+        WinInstanceData *sourceInstance = source ? source->winGetInstanceData() : NULL;
+        memcpy(instance->m_enabledDrawData,
+               sourceInstance ? sourceInstance->m_enabledDrawData : enabled,
+               sizeof(instance->m_enabledDrawData));
+        memcpy(instance->m_disabledDrawData,
+               sourceInstance ? sourceInstance->m_disabledDrawData : disabled,
+               sizeof(instance->m_disabledDrawData));
+        memcpy(instance->m_hiliteDrawData,
+               sourceInstance ? sourceInstance->m_hiliteDrawData : hilite,
+               sizeof(instance->m_hiliteDrawData));
+    }
+}
 // FUNCTION: BFME2 0x0031583E size=342 name=?parseScreenRect@@YA_NPAD0PAH111@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 Bool parseScreenRect(Int *x, Int *y, Int *width, Int *height)
 {

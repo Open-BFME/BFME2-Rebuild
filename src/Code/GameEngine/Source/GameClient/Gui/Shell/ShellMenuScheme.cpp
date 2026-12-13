@@ -100,6 +100,12 @@ ShellMenuScheme::~ShellMenuScheme()
 }
 
 // FUNCTION: BFME2 0x002007A7 size=23 name=?m@Gen_00581350@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:K
+void ShellMenuScheme::addLine(ShellMenuSchemeLine *schemeLine)
+{
+	if (!schemeLine)
+		return;
+	m_lineList.push_back(schemeLine);
+}
 
 // FUNCTION: BFME2 0x002007BE size=23 name=?addImage@ShellMenuScheme@@QAEXPAVShellMenuSchemeImage@@@Z evidence=N:ledger tier=B hypothesis:K
 void ShellMenuScheme::addImage(ShellMenuSchemeImage *schemeImage)

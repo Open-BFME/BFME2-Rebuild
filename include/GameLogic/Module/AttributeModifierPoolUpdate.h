@@ -16,6 +16,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "Common/AsciiString.h"
+#include "Common/Xfer.h"
 #include <vector>
 
 class Object;
@@ -26,10 +27,13 @@ class Xfer;
 // One pooled modifier: 16 bytes; the re-apply loop adds m_name with the frames left until m_frame.
 struct AttributeModifierPoolEntry
 {
+	UnsignedInt getNextEventFrame();
+	void xfer(Xfer *xfer, Xfer::Version *version);
+
 	Int m_unk0x0;
 	AsciiString m_name;		// +0x4
 	UnsignedInt m_frame;	// +0x8
-	Int m_unk0xC;
+	UnsignedInt m_unk0xC;
 };
 
 // UpdateModule ends at 0x20; this class's members follow it.

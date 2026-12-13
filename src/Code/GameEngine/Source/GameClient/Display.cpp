@@ -1,5 +1,6 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1
+// platformsdk
 // stlport46
 #include <string.h>
 #include "GameClient/Display.h"
@@ -20,8 +21,7 @@ Display *TheDisplay;	// VA 0x00DFE9D8
 // Hypothesis rules: hypothesis:cohesion
 #include "Common/GlobalData.h"
 
-extern "C" __declspec(dllimport) int __stdcall ReleaseMutex(void *);
-extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *, unsigned long);
+#include <windows.h>
 void NetworkDebugDisplay(DebugDisplayInterface *, void *, FILE *);
 
 // FUNCTION: BFME2 0x0025C262 size=278 name=?setDisplayMode@Display@@UAE_NIII_N@Z evidence=N:ledger tier=B hypothesis:cohesion
@@ -177,6 +177,32 @@ void Display::rva0025D10F()
 }
 
 // FUNCTION: BFME2 0x0025D128 size=118 name=?bfmeVM0WorkerThread@@YAKPAX@Z evidence=N:ledger tier=B hypothesis:cohesion
+unsigned long bfmeVM0WorkerThread(void *param)
+{
+	Display *display = static_cast<Display *>(param);
+	bool idle = true;
+	WaitForSingleObject(display->field40, INFINITE);
+	do {
+		if (display->field60 == 5) {
+			display->rva0025C4A4(1);
+			Sleep(33);
+		} else {
+			if (idle) {
+				if (!display->slot70()) {
+					display->rva0025CF2A(1);
+					Sleep(1);
+				} else {
+					idle = false;
+					Sleep(100);
+				}
+			} else {
+				Sleep(100);
+			}
+		}
+	} while (WaitForSingleObject(display->field44, 0) == WAIT_TIMEOUT);
+	ReleaseMutex(display->field40);
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0025D19E size=103 name=?rva0025D19E@Display@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void Display::rva0025D19E()
@@ -255,6 +281,11 @@ DisplayString *Display::rva0025D3C8()
 // FUNCTION: BFME2 0x0025D489 size=509 name=??0Display@@QAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0025D686 size=111 name=??1Display@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
+Display::~Display()
+{
+	rva0025D19E();
+	rva0025C0FF();
+}
 
 // FUNCTION: BFME2 0x0025D6F5 size=527 name=?rva0025D6F5@W3DDisplay@@QAE_NVAsciiString@@_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

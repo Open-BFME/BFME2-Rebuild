@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/IngameNoticeDisplay.h"
+#include "GameClient/DisplayString.h"
+
+template <> bool StringBase<unsigned short>::isEmpty() const throw();
+
 // FUNCTION: BFME2 0x004E56B7 size=25 name=?advance@Rva0048E390Object@@QAEXPAVRva0048E390Source@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004E56D0 size=23 name=?assign@Rva0048E3D0PairRefAssign@@QAEXPAURva0048E3D0Source@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -53,6 +58,32 @@ unsigned int *rva004E59D0(unsigned int *dest, unsigned int value)
 // FUNCTION: BFME2 0x004E5D6E size=68 name=?reset@IngameNoticeDisplay@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004E5DB2 size=268 name=?AddWord@IngameNoticeDisplay@@QAEXPAUNoticeLineInputView@@HABVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:K
+void IngameNoticeDisplay::AddWord(NoticeLineInputView *line, int spaces, const UnicodeString &word)
+{
+    UnicodeString candidate = line->text;
+    for (int count = spaces; count > 0; --count)
+        candidate += (unsigned short)' ';
+    candidate += word;
+    line->display->setText(candidate);
+    int width, height;
+    line->display->getSize(&width, &height);
+    if (width > line->maxWidth)
+    {
+        if (!line->text.isEmpty())
+        {
+            rva004E5CCB(line);
+            line->display->setText(word);
+            line->display->getSize(&width, &height);
+        }
+        else if (spaces > 0)
+        {
+            AddWord(line, 0, word);
+            return;
+        }
+    }
+    line->text = line->display->getText();
+    line->width = width;
+}
 
 // FUNCTION: BFME2 0x004E5EBE size=778 name=?Start@IngameNoticeDisplay@@QAEXABVUnicodeString@@H@Z evidence=N:ledger tier=B hypothesis:K
 

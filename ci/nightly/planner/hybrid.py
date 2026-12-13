@@ -121,7 +121,7 @@ class Rebuild:
     def files(self):
         out = subprocess.run(["git", "--git-dir", str(BARE), "ls-tree", "-r", "--name-only", self.sha, "src"],
                              capture_output=True, text=True, check=True).stdout.split()
-        return [p for p in out if p.endswith((".cpp", ".c"))]
+        return [p for p in out if p.lower().endswith((".cpp", ".c"))]
 
 
 def judge_all(sha, work):
@@ -130,7 +130,7 @@ def judge_all(sha, work):
 
         files = subprocess.run(["git", "--git-dir", str(BARE), "ls-tree", "-r", "--name-only", sha, "src"],
                                capture_output=True, text=True, check=True).stdout.split()
-        files = [p for p in files if p.endswith((".cpp", ".c"))]
+        files = [p for p in files if p.lower().endswith((".cpp", ".c"))]
         jobs = work / "batch_jobs.jsonl"
         jobs.write_text(json.dumps({"id": "nightly-" + sha[:10], "commit": sha, "files": files}) + "\n")
         for attempt in range(4):

@@ -43,6 +43,8 @@ public:
     virtual void Method78();
     virtual void Method7C();
     virtual void Method80(const char *text);
+    virtual void Method84();
+    virtual void Method88(const char *text);
 };
 
 class AptXmlNode : public AptObject
@@ -58,4 +60,6 @@ class AptXml : public AptXmlNode
 public:
     explicit AptXml(AptXmlObjectImpl *impl); // 0x006F1E50
     void ReleaseImpl();                      // slot 10 (0x006F1F30)
+    static AptValue *sMethod_load(AptValue *self, int argc);     // 0x006F1FD0
+    static AptValue *sMethod_parseXml(AptValue *self, int argc); // 0x006F2080
 };

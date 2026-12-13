@@ -38,7 +38,21 @@
         "?isAttack@AIIdleState@@UBE_NXZ",
         "?unknownQuery14@AIAttackAreaState@@UBE_NXZ",
         "?unknownQuery14@AIHuntState@@UBE_NXZ",
-        "?shouldDoOnBuildComplete@DynamicPortalBehaviour@@UBE_NXZ"
+        "?shouldDoOnBuildComplete@DynamicPortalBehaviour@@UBE_NXZ",
+        "?isSpecialAbility@SpecialAbilityUpdate@@UBE_NXZ",
+        "?isImmuneToClearBuildingAttacks@OpenContain@@UBE_NXZ",
+        "?containSlot52@OpenContain@@UAE_NXZ",
+        "?slot10@UpgradeModuleData@@UBE_NXZ",
+        "?vslot146@AIUpdateInterface@@UAE_NXZ",
+        "?vslot108@AIUpdateInterface@@UAE_NXZ",
+        "?rva0050B5C6@BodyModule@@UAE_NXZ",
+        "?vslot60@DrawModule@@UAE_NXZ",
+        "?vslot11@Rva00362EC7@@UAE_NXZ",
+        "?vslot10@AITacticSiege@@UBE_NXZ",
+        "?vslot03@SlowDeathBehavior@@UBE_NXZ",
+        "?isVisible@DrawModule@@UBE_NXZ",
+        "?isAiModuleData@AIUpdateModuleData@@UBE_NXZ",
+        "?containSlot50@GarrisonContain@@UAE_NXZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:legacy-membership"

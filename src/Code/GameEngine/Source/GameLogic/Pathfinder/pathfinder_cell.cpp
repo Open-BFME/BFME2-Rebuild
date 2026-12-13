@@ -8,6 +8,8 @@
 #include "GameLogic/PathfindCell.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
+#include <math.h>
+#include "WWMath/FloatToLong.h"
 // FUNCTION: BFME2 0x0052D84C size=464 name=?DoXfer@PathfindCell@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:Z
 void PathfindCell::DoXfer(Xfer *xfer)
 {
@@ -60,13 +62,27 @@ void PathfindCell::DoXfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x0052DA1C size=71 name=?SetType_Dirty@PathfindCell@@QAE_NH@Z evidence=N:ledger tier=A
+Bool PathfindCell::SetType_Dirty(Int type)
+{
+	if (m_info && m_info->m_obstacleID != INVALID_ID)
+	{
+		if (m_type == CELL_OBSTACLE)
+			return false;
+		m_type = CELL_OBSTACLE;
+		return true;
+	}
+	if (m_type == type)
+		return false;
+	m_type = type;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0052DA63 size=50 name=?SetPortal@Rva0052DA63@@QAEXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052DA95 size=47 name=?StartPathfind@PathfindCell@@QAE_NH@Z evidence=N:ledger tier=A
 Bool PathfindCell::StartPathfind(Int)
 {
-	m_info->Unlink();
+	m_info->bfmeUnlink();
 	m_info->m_pathParent = NULL;
 	m_info->m_costSoFar = 0;
 	m_info->m_totalCost = 0;
@@ -95,7 +111,7 @@ void PathfindCell::SetOpen(Bool open)
 // FUNCTION: BFME2 0x0052DAFF size=18 name=?RemoveFromClosedList@PathfindCell@@QAEXXZ evidence=N:ledger tier=A
 void PathfindCell::RemoveFromClosedList()
 {
-	m_info->Unlink();
+	m_info->bfmeUnlink();
 	m_info->m_closed = 0;
 }
 
@@ -106,14 +122,43 @@ void PathfindCell::RemoveFromClosedList()
 // FUNCTION: BFME2 0x0052DB73 size=38 name=?rva0052DB73@Rva0052DB73@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052DB99 size=11 name=??0MixFileInfoBuffer@@QAE@XZ evidence=N:ledger tier=A
+PathfindCellInfo::PathfindCellInfo()
+{
+	m_nextFree = NULL;
+	m_listHead = NULL;
+}
 
 // FUNCTION: BFME2 0x0052DBA4 size=41 name=?bfmeLinkInto@MixFileInfoBuffer@@AAEXPAPAV1@@Z evidence=N:ledger tier=A
+void PathfindCellInfo::bfmeLinkInto(PathfindCellInfo **head)
+{
+	if (m_listHead)
+		bfmeUnlink();
+	m_listHead = head;
+	m_nextFree = *head;
+	if (m_nextFree)
+		m_nextFree->m_listHead = &m_nextFree;
+	*head = this;
+}
 
 // FUNCTION: BFME2 0x0052DBCD size=92 name=?Rva0052DBCDInit@@YAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052DC29 size=22 name=?PutOnClosedList@PathfindCell@@QAEXPAPAVMixFileInfoBuffer@@@Z evidence=N:ledger tier=A
+void PathfindCell::PutOnClosedList(PathfindCellInfo **head)
+{
+	if (!m_info->m_closed)
+	{
+		m_info->m_closed = 1;
+		m_info->bfmeLinkInto(head);
+	}
+}
 
 // FUNCTION: BFME2 0x0052DC3F size=88 name=?CalcCostToHierGoal@PathfindCell@@QAEHPAV1@@Z evidence=N:ledger tier=A
+Int PathfindCell::CalcCostToHierGoal(PathfindCell *goal)
+{
+	Int dx = m_info->m_pos.x - goal->m_info->m_pos.x;
+	Int dy = m_info->m_pos.y - goal->m_info->m_pos.y;
+	return Float_To_Long(floorf(10.0f * (float)sqrt((double)(dx * dx + dy * dy)) + 0.5f));
+}
 
 // FUNCTION: BFME2 0x0052DC97 size=170 name=?CalcCostSoFar@PathfindCell@@QAEHPBVRva002E6C79@@@Z evidence=N:ledger tier=A
 
@@ -150,6 +195,24 @@ void PathfindCell::ReleaseInfo()
 }
 
 // FUNCTION: BFME2 0x0052DE9B size=56 name=?ReleaseClosedList@PathfindCell@@SAHPAVMixFileInfoBuffer@@@Z evidence=N:ledger tier=A
+Int PathfindCell::ReleaseClosedList(PathfindCellInfo *list)
+{
+	if (list == NULL)
+		return 0;
+
+	Int count = 0;
+	do
+	{
+		PathfindCellInfo *info = list;
+		list = list->m_nextFree;
+		++count;
+		info->bfmeUnlink();
+		info->m_closed = 0;
+		if (info->m_cell)
+			info->m_cell->ReleaseInfo();
+	} while (list);
+	return count;
+}
 
 // FUNCTION: BFME2 0x0052DED3 size=28 name=?rva0052DED3@PathfindCell@@QAEXXZ evidence=?:placeholder tier=A
 void PathfindCell::rva0052DED3()

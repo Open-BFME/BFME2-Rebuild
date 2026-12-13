@@ -13,6 +13,8 @@
 #include "GameClient/FontLibrary.h"
 #include "Common/GlobalLanguage.h"
 #include "GameClient/GameClient.h"
+#include "GameClient/HotKeyManager.h"
+#include "WW3D2/Render2DClass.h"
 
 // FUNCTION: BFME2 0x00105DC0 size=69 name=?setColors@W3DDisplayString@@UAEXHH@Z evidence=N:ledger tier=B hypothesis:name:Z
 void W3DDisplayString::setColors(int textColor, int dropColor)
@@ -202,6 +204,45 @@ void W3DDisplayString::reset()
 }
 
 // FUNCTION: BFME2 0x00106277 size=398 name=?rva00106277@W3DDisplayString@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool W3DDisplayString::prepareToDraw()
+{
+	if (getTextLength() == 0)
+		return false;
+
+	if (m_fontChanged || m_textChanged)
+	{
+		if (m_useHotKey)
+		{
+			m_textRenderer.m_parseHotKey = true;
+			m_textRenderer.Build_Sentence(getText().str(), &m_hotKeyPos.x, &m_hotKeyPos.y);
+			m_hotKeyString.translate(TheHotKeyManager->searchHotKey(getText()));
+			if (!m_hotKeyString.isEmpty())
+			{
+				m_hotKeyRenderer.Build_Sentence(m_hotKeyString.str(), 0, 0);
+			}
+			else
+			{
+				m_useHotKey = false;
+				m_hotKeyRenderer.Reset();
+			}
+		}
+		else
+		{
+			m_textRenderer.Build_Sentence(getText().str(), 0, 0);
+		}
+		m_fontChanged = false;
+		m_textChanged = false;
+		m_colorsChanged = true;
+	}
+
+	int colorKey = Render2DClass::ColorConvert(m_textColors[0]);
+	if (colorKey != m_colorKey)
+	{
+		m_colorsChanged = true;
+		m_colorKey = colorKey;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00106405 size=377 name=?draw@W3DDisplayString@@UAEXHHHH@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DDisplayString::draw(int x, int y, int xDrop, int yDrop)

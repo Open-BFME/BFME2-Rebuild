@@ -26,6 +26,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import types
 from pathlib import Path, PureWindowsPath
 
@@ -324,16 +325,32 @@ def compile_unit(backend, job, tu, *, timeout=420, run=subprocess.run):
         argv, env = backend.command(tu, text, obj)
     except ValueError as error:
         return False, [str(error)]
+    wine = getattr(backend, "kind", None) == "wine"
     try:
-        done = run(argv, cwd=job, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                   stderr=subprocess.STDOUT, timeout=timeout)
-        output = (done.stdout or b"").decode("utf-8", "replace") if isinstance(done.stdout, bytes) else (done.stdout or "")
-        code = done.returncode
+        # Wine services can keep a pipe open well after cl.exe exits. As in
+        # the judge, wait for the compiler and read its combined log directly.
+        capture = tempfile.NamedTemporaryFile() if wine else contextlib.nullcontext(subprocess.PIPE)
+    except OSError as error:
+        return False, [f"cannot create compiler output file: {error}"]
+    try:
+        with capture as log:
+            done = run(argv, cwd=job, env=env, stdin=subprocess.DEVNULL, stdout=log,
+                       stderr=subprocess.STDOUT, timeout=timeout)
+            if done.returncode == 0 and obj.exists():
+                return True, []
+            if wine:
+                try:
+                    log.seek(0)
+                    output = log.read()
+                except OSError as error:
+                    return False, [f"cannot read compiler output: {error}"]
+            else:
+                output = done.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         return False, [f"cl.exe did not finish within {timeout} s"]
     except OSError as error:
         return False, [f"cannot start {argv[0]}: {error}"]
-    if code == 0 and obj.exists():
-        return True, []
     lines = [line for line in output.splitlines() if "error" in line.lower() or "warning C4" in line][:25]
     return False, lines or output.strip().splitlines()[-25:]

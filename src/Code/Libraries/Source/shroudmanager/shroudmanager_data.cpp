@@ -38,6 +38,10 @@ void PartitionManager::revealMapForPlayerPermanently(Int playerIndex)
 // FUNCTION: BFME2 0x007397A0 size=8 name=?rva007397A0@PartitionManager@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x007397B0 size=8 name=?undoRevealMapForPlayerPermanently@PartitionManager@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
+void PartitionManager::undoRevealMapForPlayerPermanently(Int playerIndex)
+{
+	m_shroudManager->undoRevealMapForPlayerPermanently(playerIndex);
+}
 
 // FUNCTION: BFME2 0x007397C0 size=8 name=?rva007397C0@Rva007397C0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -78,6 +82,11 @@ Int ShroudManagerImpl::bfmeCellY(Real y) const
 }
 
 // FUNCTION: BFME2 0x007398A0 size=41 name=?bfmeCellExtent8F74E0@Gen_008F7CD0@@QBEHM@Z evidence=N:ledger tier=B hypothesis:K
+Int ShroudManagerImpl::bfmeCellExtent(Real extent) const
+{
+	const Real cells = floor(static_cast<double>(extent * m_inverseCellSize));
+	return Float_To_Long(cells);
+}
 
 // FUNCTION: BFME2 0x007398D0 size=143 name=??0Open2Store8F75D0@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
@@ -127,6 +136,13 @@ char ShroudManager::Data::EverSeenByPlayer(Int playerIndex)
 // FUNCTION: BFME2 0x0073A110 size=17 name=?bfmeForward@Gen_008F7B50@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073A130 size=36 name=?state@Rva0073A130Table@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:K
+CellShroudStatus ShroudManagerCell::getShroudStatus(Int playerIndex) const
+{
+	const UnsignedShort lookers = m_players[playerIndex].lookers;
+	if (lookers == 0xFFFF)
+		return CELLSHROUD_SHROUDED;
+	return lookers == 0 ? CELLSHROUD_FOGGED : CELLSHROUD_CLEAR;
+}
 
 // FUNCTION: BFME2 0x0073A160 size=28 name=?set@Rva0073A160Field@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 bool Rva0073A160Field::set(Int value)
@@ -199,6 +215,17 @@ Real Rva0073A1C0FloatField::get() const
 // FUNCTION: BFME2 0x0073B220 size=38 name=?bfmeGoCDE@BfmeThingCDE@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B250 size=37 name=?friend_updateCellsTouched@PartitionData@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void PartitionData::friend_updateCellsTouched()
+{
+	if (m_prevDirtyLink)
+	{
+		*m_prevDirtyLink = m_nextDirty;
+		if (m_nextDirty)
+			m_nextDirty->m_prevDirtyLink = m_prevDirtyLink;
+		m_prevDirtyLink = 0;
+	}
+	UpdateCellsTouched();
+}
 
 // FUNCTION: BFME2 0x0073B280 size=17 name=?set@Rva008F8C30@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 void Rva008F8C30::set(Int a, Int b)
@@ -227,4 +254,8 @@ void PartitionDirtyListOwner::prependDirtyModule(PartitionData *node)
 // FUNCTION: BFME2 0x0073B410 size=74 name=?RevealMapForPlayerPermanently@ShroudManagerImpl@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B460 size=10 name=?setEnabled_Rva0073B460@ShroudManagerImpl@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
+void ShroudManagerImpl::setEnabled(Bool enabled)
+{
+	m_fogEnabled = enabled;
+}
 

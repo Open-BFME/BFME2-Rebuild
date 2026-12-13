@@ -48,10 +48,19 @@ public:
 	bool ShowLevel(int level);
 	bool isLevelUnloaded(unsigned int level);
 	void PopFocus(int level);
+	void pushFocus(int level);
 	void RemoveOverButtonHandler(const AsciiString &name);	// 0x0022453E
 	void RemoveOverButtonHandler(int movieLevel, const AsciiString &name);
+	void RemoveCommandMap(const AsciiString &name);
+	void RemoveExternHandler(const AsciiString &name);
+	void RemoveCustomRender(const AsciiString &name);
+	void RemoveRenderImage(const AsciiString &name);
+	const Image *FindRenderImage(const char *name, const char *group);	// 0x00223AC4
+	void RemoveTimer(const AsciiString &name);
 	void setMousePosition(int *point);
 	void enable();
+	void OnCommand(const char *command, int value);	// 0x00223D4C
+	void SetExtern(const char *name, int value);	// 0x00223DD7
 	int invoke(void *level, const char *name, int a, const char *text, void *b, void *c, void *d, void *e);
 	int invokeAndRefresh(void *level, const char *name, int a, const char *text, void *b, void *c, void *d, void *e);
 	int callAndRefresh(void *level, const char *name1, const char *name2, int a, const char *text, void *b, void *c, void *d, void *e);
@@ -146,4 +155,5 @@ private:
 typedef char AptPlayer_size[(sizeof(AptPlayer) == 0x32C) ? 1 : -1];
 
 extern AptPlayer *g_bfmeAptWindowManager;
+extern UnsignedInt g_aptInputBlockMask;
 int Rva002D3409Invoke(AptPlayer *player, int level, const char *name, const char *const &text);

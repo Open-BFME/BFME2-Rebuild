@@ -33,6 +33,7 @@
 #include "Common/StlHashMap.h"
 
 class Xfer;
+class Waypoint;
 class AIGroup;
 class Dict;
 class Script;
@@ -132,6 +133,7 @@ public:
 	bool someInsideSomeOutside(PolygonTrigger *, unsigned int);	// 0x0039E50D
 	void rva0039E5B9(Coord3D *);	// 0x0039E5B9
 	void transferUnitsTo(Team *);	// 0x0039E660
+	void transferKindOfUnitsTo(Team *destTeam, const KindOfMaskType &kindOf);
 	bool damageTeamMembers(float);	// 0x0039E76C
 	void moveTeamTo(Coord3D);	// 0x0039E7F2
 	bool hasAnyBuildFacility();	// 0x0039E815
@@ -193,7 +195,7 @@ public:
 	Bool m_unk0x5C[8];			// +0x5C bytes the ctor clears (+0x60 is set when the prototype's two strings are not both empty)
 	Int m_unk0x64;				// +0x64
 	Int m_unk0x68;				// +0x68
-	Int m_unk0x6C;				// +0x6C
+	const Waypoint *m_currentWaypoint;
 	unsigned char m_unk0x70[0xA0];		// +0x70 a byte array at +0x70 and a word array at +0x90 the ctor fills in one loop
 	Bool m_unk0x110[4];			// +0x110
 	ObjectID m_teamTargetID;		// +0x114 setTeamTargetObject 0x0039D84A stores the target's ID; getTeamTargetObject 0x003A105B clears it once the target is gone
@@ -373,6 +375,7 @@ protected:
 
 public:
 	Script *getGenericScript(Int scriptToRetrieve, AsciiString *nameOut);	// 0x0039EC1E
+	void clear();
 	void setRecruitPosition(const Coord3D *position);	// 0x0039D7A6 (sets +0x324 and copies the position to +0x328)
 	void addUnitInfo(const TCreateUnitsInfo &info);	// 0x003A0D62 (finds the unit line by name and the int at +0x14, adds the counts and the minimum, or appends below MAX_UNIT_TYPES)
 	void removeUnitInfo(const TCreateUnitsInfo &info);	// 0x003A0E08 (role name: the inverse of addUnitInfo on a hit; Zero Hour has none)

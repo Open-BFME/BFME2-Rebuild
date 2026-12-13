@@ -34,7 +34,9 @@
 #define BFME2_SIEGE_DOCKING_BEHAVIOR_H
 
 #include <stddef.h>
+#include <vector>
 #include "Common/GameType.h"
+#include "Common/Coord3D.h"
 #include "GameLogic/Module/UpdateModule.h"
 
 class Thing;
@@ -60,9 +62,11 @@ protected:
 
 private:
 	void rva00459E05();	// (loadPostProcess calls it first)
+	void stopDocking();
 
 public:
-	UnsignedByte m_gap0x20[0x10];
+	UnsignedByte m_gap0x20[4];
+	std::vector<Coord3D *> m_unk0x24;                // +0x24; owned entries
 	Bool m_unk0x30;                                // +0x30; xfer Bool
 };
 // SIZE 0x34

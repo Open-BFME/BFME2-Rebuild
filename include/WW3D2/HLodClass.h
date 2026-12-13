@@ -182,6 +182,8 @@ public:
 	virtual int Get_Proxy_Count(void) const;						// 144: 0x0019C730
 	virtual bool Get_Proxy(int index, ProxyClass &proxy) const;				// 145: 0x0019C750
 
+	void Friend_Set_Hierarchy_Valid(bool onoff) const { Set_Hierarchy_Valid(onoff); }
+
 protected:
 	HLodClass(void);									// 0x0019F8C0
 	void Free(void);									// 0x0019C230
@@ -216,6 +218,7 @@ public:
 	bool Load_W3D(ChunkLoadClass &cload);
 	bool Save(ChunkSaveClass &csave);
 	const char *Get_Name(void) const { return Name; }
+	int Compute_Ram_Size(void) const;
 	void Initialize(HLodClass &src_lod);
 
 protected:

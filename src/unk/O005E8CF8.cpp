@@ -34,7 +34,7 @@ void *Rva005E8D71::rva005E8DB5()
 }
 
 // FUNCTION: BFME2 0x005E8E80 size=33 name=?getResult@Rva005E8E80@@UAE?AURva005E1753Result@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
-Rva005E1753Result Rva005E8E80::getResult()
+TreeHintRef00217D4C Rva005E8E80::getResult()
 {
 	return getSettings()->CreateHelp();
 }

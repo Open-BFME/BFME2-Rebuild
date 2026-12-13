@@ -6,6 +6,8 @@
 #include "GameLogic/LivingWorldArmy.h"
 
 class Vector3;
+class AsciiString;
+struct FieldParse;
 class LivingWorldArmyIconSubObject;
 
 // Drawing settings shared by icon sub-objects; only the observed flags are named.
@@ -18,6 +20,20 @@ public:
 	bool m_unk0x5D;							// +0x5D, gates the forwarded slot 7 call
 	bool m_unk0x5E;							// +0x5E, additionally requires the sub-object flag
 };
+
+// Template the INI loader builds for a building icon sub-object; its constructor
+// takes the template name.
+class Rva0056BDC8
+{
+public:
+	Rva0056BDC8(const AsciiString &name);
+
+	unsigned char m_unk0x00[0x64];
+};
+
+// Field tables parsed into a Rva0056BDC8.
+const FieldParse *getIconSubObjectTemplateBaseFieldParse();
+extern const FieldParse TheIconSubObjectTemplateFieldParse[];
 
 // Base shared by the icon sub-objects.
 class Rva005C41C9

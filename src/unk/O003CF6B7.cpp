@@ -12,6 +12,2104 @@
 #include "GameLogic/Scripts.h"
 
 // FUNCTION: BFME2 0x003CF6B7 size=20516 name=?initConditionTemplates@ScriptEngine@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
+void ScriptEngine::initConditionTemplates()
+{
+	Template *curTemplate;
+
+	curTemplate = &m_conditionTemplates[Condition::CONDITION_FALSE];
+	curTemplate->m_internalName = "CONDITION_FALSE";
+	curTemplate->m_uiName = "Scripting_/ False.";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "False.";
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
+
+	curTemplate = &m_conditionTemplates[Condition::COUNTER];
+	curTemplate->m_internalName = "COUNTER";
+	curTemplate->m_uiName = "Scripting_/ Counter compared to a value.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::COUNTER;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Counter ";
+	curTemplate->m_uiStrings[1] = " IS ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
+
+	curTemplate = &m_conditionTemplates[Condition::COUNTER_SECONDS];
+	curTemplate->m_internalName = "COUNTER_SECONDS";
+	curTemplate->m_uiName = "Scripting_/ Counter compared to time in seconds.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::COUNTER;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Counter ";
+	curTemplate->m_uiStrings[1] = " IS ";
+	curTemplate->m_uiStrings[2] = " time ";
+	curTemplate->m_uiStrings[3] = " secs. ";
+
+	curTemplate = &m_conditionTemplates[Condition::COUNTER_COUNTER];
+	curTemplate->m_internalName = "COUNTER_COUNTER";
+	curTemplate->m_uiName = "Scripting_/ Counter compared to another Counter.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::COUNTER;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::COUNTER;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Counter ";
+	curTemplate->m_uiStrings[1] = " IS ";
+	curTemplate->m_uiStrings[2] = " counter ";
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
+
+	curTemplate = &m_conditionTemplates[Condition::DISTANCE_BETWEEN_OBJ];
+	curTemplate->m_internalName = "DISTANCE_BETWEEN_OBJ";
+	curTemplate->m_uiName = "Scripting_/ Compare distance between 2 objects.";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::UNIT;
+	curTemplate->m_parameters[2] = Parameter::COMPARISON;
+	curTemplate->m_parameters[3] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Distance between object ";
+	curTemplate->m_uiStrings[1] = " and object ";
+	curTemplate->m_uiStrings[2] = " IS ";
+	curTemplate->m_uiStrings[3] = " to value ";
+
+	curTemplate = &m_conditionTemplates[Condition::DISTANCE_BETWEEN_TEAM];
+	curTemplate->m_internalName = "DISTANCE_BETWEEN_TEAM";
+	curTemplate->m_uiName = "Scripting_/ Compare distance between 2 teams.";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TEAM;
+	curTemplate->m_parameters[2] = Parameter::COMPARISON;
+	curTemplate->m_parameters[3] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Distance between team ";
+	curTemplate->m_uiStrings[1] = " and team ";
+	curTemplate->m_uiStrings[2] = " IS ";
+	curTemplate->m_uiStrings[3] = " to value ";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_HEALTH];
+	curTemplate->m_internalName = "UNIT_HEALTH";
+	curTemplate->m_uiName = "Unit_/ Unit health % compared to a value.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " Health IS ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " percent.";
+
+	curTemplate = &m_conditionTemplates[Condition::FLAG];
+	curTemplate->m_internalName = "FLAG";
+	curTemplate->m_uiName = "Scripting_/ Flag compared to a value.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::FLAG;
+	curTemplate->m_parameters[1] = Parameter::BOOLEAN;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " IS ";
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_STATE_IS];
+	curTemplate->m_internalName = "TEAM_STATE_IS";
+	curTemplate->m_uiName = "Team_/ Team state is.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TEAM_STATE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " state IS ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_STATE_IS_NOT];
+	curTemplate->m_internalName = "TEAM_STATE_IS_NOT";
+	curTemplate->m_uiName = "Team_/ Team state is not.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TEAM_STATE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " state IS NOT ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_HAS_CUSTOM_STATE];
+	curTemplate->m_internalName = "TEAM_HAS_CUSTOM_STATE";
+	curTemplate->m_uiName = "Team_/ Team custom has state.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TEAM_STATE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has the custom state ";
+
+	curTemplate = &m_conditionTemplates[Condition::CONDITION_TRUE];
+	curTemplate->m_internalName = "CONDITION_TRUE";
+	curTemplate->m_uiName = "Scripting_/ True.";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "True.";
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
+
+	curTemplate = &m_conditionTemplates[Condition::TIMER_EXPIRED];
+	curTemplate->m_internalName = "TIMER_EXPIRED";
+	curTemplate->m_uiName = "Scripting_/ Timer expired.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::COUNTER;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "Timer ";
+	curTemplate->m_uiStrings[1] = " has expired.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_ALL_DESTROYED];
+	curTemplate->m_internalName = "PLAYER_ALL_DESTROYED";
+	curTemplate->m_uiName = "Player_/ All destroyed.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "Everything belonging to  ";
+	curTemplate->m_uiStrings[1] = " has been destroyed.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_ALL_BUILDFACILITIES_DESTROYED];
+	curTemplate->m_internalName = "PLAYER_ALL_BUILDFACILITIES_DESTROYED";
+	curTemplate->m_uiName = "Player_/ All factories destroyed.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "All factories belonging to  ";
+	curTemplate->m_uiStrings[1] = " have been destroyed.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_INSIDE_AREA_PARTIALLY];
+	curTemplate->m_internalName = "TEAM_INSIDE_AREA_PARTIALLY";
+	curTemplate->m_uiName = "Team_/ Team has units in an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[2] = Parameter::SURFACES_ALLOWED;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has one or more units in ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_INSIDE_AREA];
+	curTemplate->m_internalName = "NAMED_INSIDE_AREA";
+	curTemplate->m_uiName = "Unit_/ Unit entered area.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is in ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_DESTROYED];
+	curTemplate->m_internalName = "TEAM_DESTROYED";
+	curTemplate->m_uiName = "Team_/ Team is destroyed.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been destroyed.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_HAS_FEWER_THAN_X_UNITS_WITH_KINDOF];
+	curTemplate->m_internalName = "TEAM_HAS_FEWER_THAN_X_UNITS_WITH_KINDOF";
+	curTemplate->m_uiName = "Team_/ Team has fewer than X units left of KindOf..";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::KIND_OF_PARAM;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "";
+	curTemplate->m_uiStrings[1] = " has fewer than ";
+	curTemplate->m_uiStrings[2] = " units left of type ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_RANK_LEVEL];
+	curTemplate->m_internalName = "NAMED_RANK_LEVEL";
+	curTemplate->m_uiName = "Unit_/Experience/ Unit is rank level or above.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is rank ";
+	curTemplate->m_uiStrings[2] = " or above.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_DESTROYED];
+	curTemplate->m_internalName = "NAMED_DESTROYED";
+	curTemplate->m_uiName = "Unit_/ Unit is destroyed.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been destroyed.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_DYING];
+	curTemplate->m_internalName = "NAMED_DYING";
+	curTemplate->m_uiName = "Unit_/ Unit is dying.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been killed, but still on screen.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_TOTALLY_DEAD];
+	curTemplate->m_internalName = "NAMED_TOTALLY_DEAD";
+	curTemplate->m_uiName = "Unit_/ Unit is finished dying.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been killed, and is finished dying.";
+
+	curTemplate = &m_conditionTemplates[Condition::BRIDGE_BROKEN];
+	curTemplate->m_internalName = "BRIDGE_BROKEN";
+	curTemplate->m_uiName = "Unit_/ Bridge is broken.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::BRIDGE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been broken.";
+
+	curTemplate = &m_conditionTemplates[Condition::BRIDGE_REPAIRED];
+	curTemplate->m_internalName = "BRIDGE_REPAIRED";
+	curTemplate->m_uiName = "Unit_/ Bridge is repaired.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::BRIDGE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been repaired.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_NOT_DESTROYED];
+	curTemplate->m_internalName = "NAMED_NOT_DESTROYED";
+	curTemplate->m_uiName = "Unit_/ Unit exists and is alive.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " exists and is alive.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_HAS_UNITS];
+	curTemplate->m_internalName = "TEAM_HAS_UNITS";
+	curTemplate->m_uiName = "Team_/ Team has units.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has one or more units.";
+
+	curTemplate = &m_conditionTemplates[Condition::CAMERA_MOVEMENT_FINISHED];
+	curTemplate->m_internalName = "CAMERA_MOVEMENT_FINISHED";
+	curTemplate->m_uiName = "Camera_/ Camera movement finished.";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "The camera movement has finished.";
+
+	curTemplate = &m_conditionTemplates[Condition::CAMERA_SCROLL_DISTANCE];
+	curTemplate->m_internalName = "CAMERA_SCROLL_DISTANCE";
+	curTemplate->m_uiName = "Camera_/ Camera scroll distance.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "Player has scrolled camera ";
+	curTemplate->m_uiStrings[1] = " units.";
+
+	curTemplate = &m_conditionTemplates[Condition::CAMERA_ROTATE_DISTANCE];
+	curTemplate->m_internalName = "CAMERA_ROTATE_DISTANCE";
+	curTemplate->m_uiName = "Camera_/ Camera rotate distance.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "Player has rotated camera ";
+	curTemplate->m_uiStrings[1] = " degrees.";
+
+	curTemplate = &m_conditionTemplates[Condition::CAMERA_ZOOM_DISTANCE];
+	curTemplate->m_internalName = "CAMERA_ZOOM_DISTANCE";
+	curTemplate->m_uiName = "Camera_/ Camera zoom distance.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "Player has zoomed camera ";
+	curTemplate->m_uiStrings[1] = " units.";
+
+	curTemplate = &m_conditionTemplates[Condition::CAMERA_RESET];
+	curTemplate->m_internalName = "CAMERA_RESET";
+	curTemplate->m_uiName = "Camera_/ Camera reset.";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "Player has reset camera";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_INSIDE_AREA];
+	curTemplate->m_internalName = "NAMED_INSIDE_AREA";
+	curTemplate->m_uiName = "Unit_/ Unit inside an area.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is inside ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_OUTSIDE_AREA];
+	curTemplate->m_internalName = "NAMED_OUTSIDE_AREA";
+	curTemplate->m_uiName = "Unit_/ Unit outside an area.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is outside ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_INSIDE_AREA_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_INSIDE_AREA_ENTIRELY";
+	curTemplate->m_uiName = "Team_/ Team completely inside an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[2] = Parameter::SURFACES_ALLOWED;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is all inside ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_OUTSIDE_AREA_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_OUTSIDE_AREA_ENTIRELY";
+	curTemplate->m_uiName = "Team_/ Team is completely outside an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[2] = Parameter::SURFACES_ALLOWED;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is completely outside ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_ATTACKED_BY_OBJECTTYPE];
+	curTemplate->m_internalName = "NAMED_ATTACKED_BY_OBJECTTYPE";
+	curTemplate->m_uiName = "Unit_/ Unit is attacked by a specific unit type.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been attacked by a(n) ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ATTACKED_BY_OBJECTTYPE];
+	curTemplate->m_internalName = "TEAM_ATTACKED_BY_OBJECTTYPE";
+	curTemplate->m_uiName = "Team_/ Team is attacked by a specific unit type.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been attacked by a(n) ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_ATTACKED_BY_PLAYER];
+	curTemplate->m_internalName = "NAMED_ATTACKED_BY_PLAYER";
+	curTemplate->m_uiName = "Unit_/ Unit has been attacked by a player.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been attacked by ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ATTACKED_BY_PLAYER];
+	curTemplate->m_internalName = "TEAM_ATTACKED_BY_PLAYER";
+	curTemplate->m_uiName = "Team_/ Team has been attacked by a player.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been attacked by ";
+
+	curTemplate = &m_conditionTemplates[Condition::BUILT_BY_PLAYER];
+	curTemplate->m_internalName = "BUILT_BY_PLAYER";
+	curTemplate->m_uiName = "Player_/ Player has built an object type.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been built by ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_CREATED];
+	curTemplate->m_internalName = "NAMED_CREATED";
+	curTemplate->m_uiName = "Unit_/ Unit has been created.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been created.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_CREATED];
+	curTemplate->m_internalName = "TEAM_CREATED";
+	curTemplate->m_uiName = "Team_/ Team has been created.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been created.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_CREDITS];
+	curTemplate->m_internalName = "PLAYER_HAS_CREDITS";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) to a number of credits.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::INT;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is ";
+	curTemplate->m_uiStrings[2] = " the number of credits possessed by ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_DISCOVERED];
+	curTemplate->m_internalName = "NAMED_DISCOVERED";
+	curTemplate->m_uiName = "Player_/ Player has discovered a specific unit.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been discovered by ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_BUILDING_IS_EMPTY];
+	curTemplate->m_internalName = "NAMED_BUILDING_IS_EMPTY";
+	curTemplate->m_uiName = "Unit_/ A specific building is empty.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is empty.";
+
+	curTemplate = &m_conditionTemplates[Condition::BUILDING_ENTERED_BY_PLAYER];
+	curTemplate->m_internalName = "BUILDING_ENTERED_BY_PLAYER";
+	curTemplate->m_uiName = "Player_/ Player has entered a specific building.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has entered building named ";
+
+	curTemplate = &m_conditionTemplates[Condition::ENEMY_SIGHTED];
+	curTemplate->m_internalName = "ENEMY_SIGHTED";
+	curTemplate->m_uiName = "Unit_/ Unit has sighted a(n) friendly/neutral/enemy unit belonging to a side.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::RELATION;
+	curTemplate->m_parameters[2] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " sees a(n) ";
+	curTemplate->m_uiStrings[2] = " unit belonging to ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::ENEMY_SIGHTED_BY_TEAM];
+	curTemplate->m_internalName = "ENEMY_SIGHTED_BY_TEAM";
+	curTemplate->m_uiName = "Team/ Team has sighted a(n) friendly/neutral/enemy unit belonging to a side.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::RELATION;
+	curTemplate->m_parameters[2] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " sees a(n) ";
+	curTemplate->m_uiStrings[2] = " unit belonging to ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::TYPE_SIGHTED];
+	curTemplate->m_internalName = "TYPE_SIGHTED";
+	curTemplate->m_uiName = "Unit_/ Unit has sighted a type of unit belonging to a side.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[2] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " sees a(n) ";
+	curTemplate->m_uiStrings[2] = " belonging to ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_DISCOVERED];
+	curTemplate->m_internalName = "TEAM_DISCOVERED";
+	curTemplate->m_uiName = "Player_/ Player has discovered a team.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been discovered by ";
+
+	curTemplate = &m_conditionTemplates[Condition::MISSION_ATTEMPTS];
+	curTemplate->m_internalName = "MISSION_ATTEMPTS";
+	curTemplate->m_uiName = "Player_/ Player has attempted the mission a number of times.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has attempted the mission ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " times.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_OWNED_BY_PLAYER];
+	curTemplate->m_internalName = "NAMED_OWNED_BY_PLAYER";
+	curTemplate->m_uiName = "Player/Owns/ Player owns the specific Unit.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is owned by ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_OWNED_BY_PLAYER];
+	curTemplate->m_internalName = "TEAM_OWNED_BY_PLAYER";
+	curTemplate->m_uiName = "Player/Owns/ Player owns a specific team.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is owned by ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_N_OR_FEWER_FACTION_BUILDINGS];
+	curTemplate->m_internalName = "PLAYER_HAS_N_OR_FEWER_FACTION_BUILDINGS";
+	curTemplate->m_uiName = "Player/Owns/ Player currently owns N or fewer faction buildings.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " currently owns ";
+	curTemplate->m_uiStrings[2] = " or fewer faction buildings.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_N_OR_FEWER_BASES];
+	curTemplate->m_internalName = "PLAYER_HAS_N_OR_FEWER_BASES";
+	curTemplate->m_uiName = "Player/Owns/ Player currently controls N or fewer bases.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " currently controls ";
+	curTemplate->m_uiStrings[2] = " or fewer bases.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_POWER];
+	curTemplate->m_internalName = "PLAYER_HAS_POWER";
+	curTemplate->m_uiName = "Player_/ Player's base currently has power.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " buildings are powered.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_NO_POWER];
+	curTemplate->m_internalName = "PLAYER_HAS_NO_POWER";
+	curTemplate->m_uiName = "Player_/ Player's base currently has no power.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " buildings are not powered.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_REACHED_WAYPOINTS_END];
+	curTemplate->m_internalName = "NAMED_REACHED_WAYPOINTS_END";
+	curTemplate->m_uiName = "Unit_/ Unit has reached the end of a specific waypoint path.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::WAYPOINT_PATH;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has reached the end of ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_REACHED_WAYPOINTS_END];
+	curTemplate->m_internalName = "TEAM_REACHED_WAYPOINTS_END";
+	curTemplate->m_uiName = "Team_/ Team has reached the end of a specific waypoint path.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::WAYPOINT_PATH;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has reached the end of ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_SELECTED];
+	curTemplate->m_internalName = "NAMED_SELECTED";
+	curTemplate->m_uiName = "Unit_/ Unit currently selected.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is currently selected.";
+
+	curTemplate = &m_conditionTemplates[Condition::TYPE_SELECTED];
+	curTemplate->m_internalName = "TYPE_SELECTED";
+	curTemplate->m_uiName = "Unit_/ Unit type currently selected.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is currently selected.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_ENTERED_AREA];
+	curTemplate->m_internalName = "NAMED_ENTERED_AREA";
+	curTemplate->m_uiName = "Unit_/ Unit enters an area.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " enters ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_EXITED_AREA];
+	curTemplate->m_internalName = "NAMED_EXITED_AREA";
+	curTemplate->m_uiName = "Unit_/ Unit exits an area.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " exits ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ENTERED_AREA_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_ENTERED_AREA_ENTIRELY";
+	curTemplate->m_uiName = "Team_/ Team entirely enters an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[2] = Parameter::SURFACES_ALLOWED;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " all enter ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_BASE_UNPACKABLE_FOR_PLAYER];
+	curTemplate->m_internalName = "NAMED_BASE_UNPACKABLE_FOR_PLAYER";
+	curTemplate->m_uiName = "Base/ Player is allowed to unpack a base.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is unpackable for the player: ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ENTERED_AREA_PARTIALLY];
+	curTemplate->m_internalName = "TEAM_ENTERED_AREA_PARTIALLY";
+	curTemplate->m_uiName = "Team_/ One unit enters an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[2] = Parameter::SURFACES_ALLOWED;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "One unit from ";
+	curTemplate->m_uiStrings[1] = " enters ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_EXITED_AREA_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_EXITED_AREA_ENTIRELY";
+	curTemplate->m_uiName = "Team_/ Team entirely exits an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[2] = Parameter::SURFACES_ALLOWED;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " all exit ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_EXITED_AREA_PARTIALLY];
+	curTemplate->m_internalName = "TEAM_EXITED_AREA_PARTIALLY";
+	curTemplate->m_uiName = "Team_/ One unit exits an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[2] = Parameter::SURFACES_ALLOWED;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "One unit from ";
+	curTemplate->m_uiStrings[1] = " exits ";
+	curTemplate->m_uiStrings[2] = " (";
+	curTemplate->m_uiStrings[3] = ").";
+
+	curTemplate = &m_conditionTemplates[Condition::MULTIPLAYER_ALLIED_VICTORY];
+	curTemplate->m_internalName = "MULTIPLAYER_ALLIED_VICTORY";
+	curTemplate->m_uiName = "Multiplayer_/ Multiplayer allied victory.";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "The multiplayer game has ended in victory for the local player and his allies.";
+
+	curTemplate = &m_conditionTemplates[Condition::MULTIPLAYER_ALLIED_DEFEAT];
+	curTemplate->m_internalName = "MULTIPLAYER_ALLIED_DEFEAT";
+	curTemplate->m_uiName = "Multiplayer_/ Multiplayer allied defeat.";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "The multiplayer game has ended in defeat for the local player and his allies.";
+
+	curTemplate = &m_conditionTemplates[Condition::MULTIPLAYER_PLAYER_DEFEAT];
+	curTemplate->m_internalName = "MULTIPLAYER_PLAYER_DEFEAT";
+	curTemplate->m_uiName = "Multiplayer_/ Multiplayer local player defeat check.";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "Everything belonging to the local player has been destroyed, but his allies may or may not have been defeated.";
+
+	curTemplate = &m_conditionTemplates[Condition::HAS_FINISHED_VIDEO];
+	curTemplate->m_internalName = "HAS_FINISHED_VIDEO";
+	curTemplate->m_uiName = "Multimedia_/ Video has completed playing.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::MOVIE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has completed playing.";
+
+	curTemplate = &m_conditionTemplates[Condition::HAS_FINISHED_SPEECH];
+	curTemplate->m_internalName = "HAS_FINISHED_SPEECH";
+	curTemplate->m_uiName = "Multimedia_/ Speech has completed playing.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::DIALOG;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has completed playing.";
+
+	curTemplate = &m_conditionTemplates[Condition::HAS_FINISHED_AUDIO];
+	curTemplate->m_internalName = "HAS_FINISHED_AUDIO";
+	curTemplate->m_uiName = "Multimedia_/ Sound has completed playing.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SOUND;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has completed playing.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_TRIGGERED_SPECIAL_POWER];
+	curTemplate->m_internalName = "PLAYER_TRIGGERED_SPECIAL_POWER";
+	curTemplate->m_uiName = "Player_/ Player starts using a special power.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " starts using ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_TRIGGERED_SPECIAL_POWER_FROM_NAMED];
+	curTemplate->m_internalName = "PLAYER_TRIGGERED_SPECIAL_POWER_FROM_NAMED";
+	curTemplate->m_uiName = "Player_/ Player start using a special power from a named unit.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_parameters[2] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " starts using ";
+	curTemplate->m_uiStrings[2] = " from ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_MIDWAY_SPECIAL_POWER];
+	curTemplate->m_internalName = "PLAYER_MIDWAY_SPECIAL_POWER";
+	curTemplate->m_uiName = "Player_/ Player is midway through using a special power.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " is midway using ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_MIDWAY_SPECIAL_POWER_FROM_NAMED];
+	curTemplate->m_internalName = "PLAYER_MIDWAY_SPECIAL_POWER_FROM_NAMED";
+	curTemplate->m_uiName = "Player_/ Player is midway through using a special power from a named unit.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_parameters[2] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " is midway using ";
+	curTemplate->m_uiStrings[2] = " from ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_COMPLETED_SPECIAL_POWER];
+	curTemplate->m_internalName = "PLAYER_COMPLETED_SPECIAL_POWER";
+	curTemplate->m_uiName = "Player_/ Player completed using a special power.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " completed using ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_COMPLETED_SPECIAL_POWER_FROM_NAMED];
+	curTemplate->m_internalName = "PLAYER_COMPLETED_SPECIAL_POWER_FROM_NAMED";
+	curTemplate->m_uiName = "Player_/ Player completed using a special power from a named unit.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_parameters[2] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " completed using ";
+	curTemplate->m_uiStrings[2] = " from ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_ACQUIRED_SCIENCE];
+	curTemplate->m_internalName = "PLAYER_ACQUIRED_SCIENCE";
+	curTemplate->m_uiName = "Player_/ Player acquired a Science.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SCIENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " acquired ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_CAN_PURCHASE_SCIENCE];
+	curTemplate->m_internalName = "PLAYER_CAN_PURCHASE_SCIENCE";
+	curTemplate->m_uiName = "Player_/ Player can purchase a particular Science (has all prereqs & points).";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SCIENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " can purchase ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_REACHED_LEVEL_CAP];
+	curTemplate->m_internalName = "PLAYER_HAS_REACHED_LEVEL_CAP";
+	curTemplate->m_uiName = "Player_/Upgrades & Sciences/Has Player Reached Level Cap";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has reached his level cap (cannot gain any more Science Purchace Points)";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_SCIENCEPURCHASEPOINTS];
+	curTemplate->m_internalName = "PLAYER_HAS_SCIENCEPURCHASEPOINTS";
+	curTemplate->m_uiName = "Player_/ Player has a certain number of Science Purchase Points available.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " has at least ";
+	curTemplate->m_uiStrings[2] = " Science Purchase Points available.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_BUILT_UPGRADE];
+	curTemplate->m_internalName = "PLAYER_BUILT_UPGRADE";
+	curTemplate->m_uiName = "Player_/ Player built an upgrade.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::UPGRADE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " built ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_BUILT_UPGRADE_FROM_NAMED];
+	curTemplate->m_internalName = "PLAYER_BUILT_UPGRADE_FROM_NAMED";
+	curTemplate->m_uiName = "Player_/ Player built an upgrade from a named unit.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::UPGRADE;
+	curTemplate->m_parameters[2] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " built ";
+	curTemplate->m_uiStrings[2] = " from ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_N_OR_FEWER_BUILDINGS];
+	curTemplate->m_internalName = "PLAYER_HAS_N_OR_FEWER_BUILDINGS";
+	curTemplate->m_uiName = "Player/Owns/ Player currently owns N or fewer buildings.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " currently owns ";
+	curTemplate->m_uiStrings[2] = " or fewer buildings.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_DESTROYED_N_BUILDINGS_PLAYER];
+	curTemplate->m_internalName = "PLAYER_DESTROYED_N_BUILDINGS_PLAYER";
+	curTemplate->m_uiName = "Player_/ Player destroyed N or more of an opponent's buildings.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " destroyed ";
+	curTemplate->m_uiStrings[2] = " or more buildings owned by ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_OBJECT_COMPARISON];
+	curTemplate->m_internalName = "PLAYER_HAS_OBJECT_COMPARISON";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) unit type.";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_parameters[3] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " unit or structure of type ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA_WITH_UPGRADE];
+	curTemplate->m_internalName = "PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA_WITH_UPGRADE";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) kind of unit or structure in an area with a specified upgrade.";
+	curTemplate->m_numParameters = 6;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_parameters[3] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[4] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[5] = Parameter::UPGRADE;
+	curTemplate->m_numUiStrings = 6;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " unit or structure with ";
+	curTemplate->m_uiStrings[4] = " in the ";
+	curTemplate->m_uiStrings[5] = " with upgrade ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA];
+	curTemplate->m_internalName = "PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) unit type in an area.";
+	curTemplate->m_numParameters = 5;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_parameters[3] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[4] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 5;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " unit or structure of type ";
+	curTemplate->m_uiStrings[4] = " in the ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA_COMPLETELY_BUILT];
+	curTemplate->m_internalName = "PLAYER_HAS_COMPARISON_UNIT_TYPE_IN_TRIGGER_AREA_COMPLETELY_BUILT";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) of completely built unit type in an area.";
+	curTemplate->m_numParameters = 5;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_parameters[3] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[4] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 5;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " completely built units or structures of type ";
+	curTemplate->m_uiStrings[4] = " in the ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_ISSUED_FORMATION_ORDER];
+	curTemplate->m_internalName = "PLAYER_ISSUED_FORMATION_ORDER";
+	curTemplate->m_uiName = "Player_/ Player has issued formation order";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "Player has issued formation order";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_NUMBER_OBJECTS_WITH_MODELCONDITION];
+	curTemplate->m_internalName = "PLAYER_HAS_NUMBER_OBJECTS_WITH_MODELCONDITION";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) objects with model condition";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::MODEL_CONDITION;
+	curTemplate->m_parameters[2] = Parameter::COMPARISON;
+	curTemplate->m_parameters[3] = Parameter::INT;
+	curTemplate->m_numUiStrings = 5;
+	curTemplate->m_uiStrings[0] = " # of objects owned by player ";
+	curTemplate->m_uiStrings[1] = " with model condition ";
+	curTemplate->m_uiStrings[2] = " is ";
+	curTemplate->m_uiStrings[3] = " ";
+	curTemplate->m_uiStrings[4] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_NUMBER_UNITS_DISTANCE_FROM_OBJECT];
+	curTemplate->m_internalName = "PLAYER_HAS_NUMBER_UNITS_DISTANCE_FROM_OBJECT";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) units more than x distance from object";
+	curTemplate->m_numParameters = 5;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_parameters[3] = Parameter::REAL;
+	curTemplate->m_parameters[4] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 6;
+	curTemplate->m_uiStrings[0] = " Player ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " units at least ";
+	curTemplate->m_uiStrings[4] = " yards from ";
+	curTemplate->m_uiStrings[5] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::COMPARISON_TREES_IN_TRIGGER_AREA];
+	curTemplate->m_internalName = "COMPARISON_TREES_IN_TRIGGER_AREA";
+	curTemplate->m_uiName = "Trees_/ There are (comparison) trees in an area.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::COMPARISON;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = "There are ";
+	curTemplate->m_uiStrings[1] = " ";
+	curTemplate->m_uiStrings[2] = " trees in the ";
+	curTemplate->m_uiStrings[3] = " .";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_COMPARISON_UNIT_KIND_IN_TRIGGER_AREA];
+	curTemplate->m_internalName = "PLAYER_HAS_COMPARISON_UNIT_KIND_IN_TRIGGER_AREA";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) kind of unit or structure in an area.";
+	curTemplate->m_numParameters = 5;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_parameters[3] = Parameter::KIND_OF_PARAM;
+	curTemplate->m_parameters[4] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 5;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " unit or structure with ";
+	curTemplate->m_uiStrings[4] = " in the ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_POWER_COMPARE_PERCENT];
+	curTemplate->m_internalName = "PLAYER_POWER_COMPARE_PERCENT";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) percent power supply to consumption.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " percent power supply ratio.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_EXCESS_POWER_COMPARE_VALUE];
+	curTemplate->m_internalName = "PLAYER_EXCESS_POWER_COMPARE_VALUE";
+	curTemplate->m_uiName = "Player_/ Player has (comparison) kilowatts excess power supply.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " excess kilowatts power supply.";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_EMPTIED];
+	curTemplate->m_internalName = "UNIT_EMPTIED";
+	curTemplate->m_uiName = "Unit_/ Unit has emptied its contents.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " emptied its contents.";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_SPECIAL_POWER_READY];
+	curTemplate->m_internalName = "SKIRMISH_SPECIAL_POWER_READY";
+	curTemplate->m_uiName = "Skirmish_/ Player's special power is ready to fire.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is ready to fire ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_FIRE_SPECIAL_POWER_ON_TEAM];
+	curTemplate->m_internalName = "SKIRMISH_FIRE_SPECIAL_POWER_ON_TEAM";
+	curTemplate->m_uiName = "Skirmish_/ Player's special power is able to fire on team.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SPECIAL_POWER;
+	curTemplate->m_parameters[2] = Parameter::TEAM;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " can perform special power ";
+	curTemplate->m_uiStrings[2] = " at team location ";
+	curTemplate->m_uiStrings[3] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_HAS_OBJECT_STATUS];
+	curTemplate->m_internalName = "UNIT_HAS_OBJECT_STATUS";
+	curTemplate->m_uiName = "Unit_/ Unit has object status.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_STATUS;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_USING_STANCE];
+	curTemplate->m_internalName = "UNIT_USING_STANCE";
+	curTemplate->m_uiName = "Unit_/Is named unit in a stance.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::STANCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Is ";
+	curTemplate->m_uiStrings[1] = " in the ";
+	curTemplate->m_uiStrings[2] = " stance.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ALL_HAS_OBJECT_STATUS];
+	curTemplate->m_internalName = "TEAM_ALL_HAS_OBJECT_STATUS";
+	curTemplate->m_uiName = "Team_/ Team has object status - all.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_STATUS;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_SOME_HAVE_OBJECT_STATUS];
+	curTemplate->m_internalName = "TEAM_SOME_HAVE_OBJECT_STATUS";
+	curTemplate->m_uiName = "Team_/ Team has object status - partial.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_STATUS;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_VALUE_IN_AREA];
+	curTemplate->m_internalName = "SKIRMISH_VALUE_IN_AREA";
+	curTemplate->m_uiName = "Skirmish Only_/ Player has (condition) threat level in area.";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::REAL;
+	curTemplate->m_parameters[3] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " threat within area ";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_FACTION];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_FACTION";
+	curTemplate->m_uiName = "Skirmish_/ Player is faction. - untested";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::FACTION_NAME;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is ";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_SUPPLIES_VALUE_WITHIN_DISTANCE];
+	curTemplate->m_internalName = "SKIRMISH_SUPPLIES_VALUE_WITHIN_DISTANCE";
+	curTemplate->m_uiName = "Skirmish Only_/ Supplies are within specified distance.";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::REAL;
+	curTemplate->m_parameters[2] = Parameter::TRIGGER_AREA;
+	curTemplate->m_parameters[3] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has supplies within ";
+	curTemplate->m_uiStrings[2] = " of ";
+	curTemplate->m_uiStrings[3] = " worth at least ";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_COMMAND_BUTTON_READY_ALL];
+	curTemplate->m_internalName = "SKIRMISH_COMMAND_BUTTON_READY_ALL";
+	curTemplate->m_uiName = "Skirmish_/ Command Ability is ready - all.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::TEAM;
+	curTemplate->m_parameters[2] = Parameter::COMMANDBUTTON_ALL_ABILITIES;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = "'s ";
+	curTemplate->m_uiStrings[2] = " are ready to use ";
+	curTemplate->m_uiStrings[3] = " (all applicable members).";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_COMMAND_BUTTON_READY_PARTIAL];
+	curTemplate->m_internalName = "SKIRMISH_COMMAND_BUTTON_READY_PARTIAL";
+	curTemplate->m_uiName = "Skirmish_/ Command Ability is ready - partial";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::TEAM;
+	curTemplate->m_parameters[2] = Parameter::COMMANDBUTTON_ALL_ABILITIES;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = "'s ";
+	curTemplate->m_uiStrings[2] = " are ready to use ";
+	curTemplate->m_uiStrings[3] = " (at least one member).";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_UNOWNED_FACTION_UNIT_EXISTS];
+	curTemplate->m_internalName = "SKIRMISH_UNOWNED_FACTION_UNIT_EXISTS";
+	curTemplate->m_uiName = "Skirmish_/ Unowned faction unit -- comparison.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = ". There are ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " unowned faction units.";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_HAS_PREREQUISITE_TO_BUILD];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_HAS_PREREQUISITE_TO_BUILD";
+	curTemplate->m_uiName = "Skirmish_/ Player has prerequisites to build an object type.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " can build ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_HAS_COMPARISON_GARRISONED];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_HAS_COMPARISON_GARRISONED";
+	curTemplate->m_uiName = "Skirmish_/ Player has garrisoned buildings -- comparison.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " garrisoned buildings.";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_HAS_COMPARISON_CAPTURED_UNITS];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_HAS_COMPARISON_CAPTURED_UNITS";
+	curTemplate->m_uiName = "Skirmish_/ Player has captured units -- comparison";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has captured ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " units.";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_NAMED_AREA_EXIST];
+	curTemplate->m_internalName = "SKIRMISH_NAMED_AREA_EXIST";
+	curTemplate->m_uiName = "Skirmish_/ Area exists.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = ". ";
+	curTemplate->m_uiStrings[2] = " exists.";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_HAS_UNITS_IN_AREA];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_HAS_UNITS_IN_AREA";
+	curTemplate->m_uiName = "Skirmish_/ Player has units in an area";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has units in ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_HAS_BEEN_ATTACKED_BY_PLAYER];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_HAS_BEEN_ATTACKED_BY_PLAYER";
+	curTemplate->m_uiName = "Skirmish_/ Player has been attacked by player.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been attacked by ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_IS_OUTSIDE_AREA];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_IS_OUTSIDE_AREA";
+	curTemplate->m_uiName = "Skirmish_/ Player doesn't have units in an area.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has doesn't have units in ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::SKIRMISH_PLAYER_HAS_DISCOVERED_PLAYER];
+	curTemplate->m_internalName = "SKIRMISH_PLAYER_HAS_DISCOVERED_PLAYER";
+	curTemplate->m_uiName = "Skirmish_/ Player has discovered another player.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has discovered ";
+	curTemplate->m_uiStrings[2] = ".";
+
+	curTemplate = &m_conditionTemplates[Condition::MUSIC_TRACK_HAS_COMPLETED];
+	curTemplate->m_internalName = "MUSIC_TRACK_HAS_COMPLETED";
+	curTemplate->m_uiName = "Multimedia_/ Music track has completed some number of times.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::MUSIC;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has completed at least ";
+	curTemplate->m_uiStrings[2] = " times. (NOTE: This can only be used to start other music. USING THIS SCRIPT IN ANY OTHER WAY WILL CAUSE REPLAYS TO NOT WORK.)";
+
+	curTemplate = &m_conditionTemplates[Condition::SUPPLY_SOURCE_SAFE];
+	curTemplate->m_internalName = "SUPPLY_SOURCE_SAFE";
+	curTemplate->m_uiName = "Skirmish_/ Supply source is safe.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " closest supply src with at least ";
+	curTemplate->m_uiStrings[2] = " available resources is SAFE from enemy influence.";
+
+	curTemplate = &m_conditionTemplates[Condition::SUPPLY_SOURCE_ATTACKED];
+	curTemplate->m_internalName = "SUPPLY_SOURCE_ATTACKED";
+	curTemplate->m_uiName = "Skirmish_/ Supply source is attacked.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " supply source is under attack.";
+
+	curTemplate = &m_conditionTemplates[Condition::START_POSITION_IS];
+	curTemplate->m_internalName = "START_POSITION_IS";
+	curTemplate->m_uiName = "Skirmish_/ Start position.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " starting position is ";
+	curTemplate->m_uiStrings[2] = " .";
+
+	curTemplate = &m_conditionTemplates[Condition::ZONE_FOCUS_MORE_THAN];
+	curTemplate->m_internalName = "ZONE_FOCUS_MORE_THAN";
+	curTemplate->m_uiName = "LivingWorld_/ Zone Focus Check.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEXT_STRING;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Zone named ";
+	curTemplate->m_uiStrings[1] = " has been entered at least ";
+	curTemplate->m_uiStrings[2] = " times.";
+
+	curTemplate = &m_conditionTemplates[Condition::IS_SEIGE_ATTACHED_TO_WALL];
+	curTemplate->m_internalName = "IS_SEIGE_ATTACHED_TO_WALL";
+	curTemplate->m_uiName = "Unit_/ CHeck if Siege Unit is attached to wall.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Is Siege Unit named ";
+	curTemplate->m_uiStrings[1] = " attached to a wall. ";
+
+	curTemplate = &m_conditionTemplates[Condition::BANNER_PRESSED];
+	curTemplate->m_internalName = "BANNER_PRESSED";
+	curTemplate->m_uiName = "LivingWorld_/Banner pressed.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TEXT_STRING;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Banner button ";
+	curTemplate->m_uiStrings[1] = " was pressed.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_LOST_OBJECT_TYPE];
+	curTemplate->m_internalName = "PLAYER_LOST_OBJECT_TYPE";
+	curTemplate->m_uiName = "Player_/ Player has lost an object of type.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has lost an object of type ";
+	curTemplate->m_uiStrings[2] = " (can be an object type list).";
+
+	curTemplate = &m_conditionTemplates[Condition::CAMERA_HIT_SPECIFIC_SPLINE_WAYPOINT];
+	curTemplate->m_internalName = "CAMERA_HIT_SPECIFIC_SPLINE_WAYPOINT";
+	curTemplate->m_uiName = "Camera_/Camera following spline path hits specified waypoint.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::WAYPOINT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Camera following spline path hits ";
+	curTemplate->m_uiStrings[1] = " waypoint.";
+
+	curTemplate = &m_conditionTemplates[Condition::CAMERA_ENTERED_AREA];
+	curTemplate->m_internalName = "CAMERA_ENTERED_AREA";
+	curTemplate->m_uiName = "Camera_/Camera entered a specific area.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "Camera enters ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_IS_LED_BY_UNIT];
+	curTemplate->m_internalName = "TEAM_IS_LED_BY_UNIT";
+	curTemplate->m_uiName = "Team_/ Is Team affected by leadership ability from unit.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Is team ";
+	curTemplate->m_uiStrings[1] = " affected by leadership ability from unit ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_COMPARE_LIGHT_POINTS];
+	curTemplate->m_internalName = "PLAYER_COMPARE_LIGHT_POINTS";
+	curTemplate->m_uiName = "Player_/ Player has light points (comparison) to a value.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has light points ";
+	curTemplate->m_uiStrings[2] = " to the value ";
+
+	curTemplate = &m_conditionTemplates[Condition::HAS_COMMAND_POINTS_TO_BUILD_TEAM];
+	curTemplate->m_internalName = "HAS_COMMAND_POINTS_TO_BUILD_TEAM";
+	curTemplate->m_uiName = "Player_/ Player has enough command points to build a team.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::TEAM;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has enough command points to build team ";
+
+	curTemplate = &m_conditionTemplates[Condition::HAS_COMMAND_POINTS_TO_BUILD_UNIT];
+	curTemplate->m_internalName = "HAS_COMMAND_POINTS_TO_BUILD_UNIT";
+	curTemplate->m_uiName = "Player_/ Player has enough command points to build a unit.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has enough command points to build unit ";
+
+	curTemplate = &m_conditionTemplates[Condition::CAN_BUILD_AT_BASE];
+	curTemplate->m_internalName = "CAN_BUILD_AT_BASE";
+	curTemplate->m_uiName = "Player_/ Can build at base.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Can player ";
+	curTemplate->m_uiStrings[1] = " build at base ";
+
+	curTemplate = &m_conditionTemplates[Condition::CAN_BUILD_OBJECTTYPE_AT_BASE];
+	curTemplate->m_internalName = "CAN_BUILD_OBJECTTYPE_AT_BASE";
+	curTemplate->m_uiName = "Player_/ Can build a particular type of structure at base.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::UNIT;
+	curTemplate->m_parameters[2] = Parameter::OBJECT_TYPE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Can player ";
+	curTemplate->m_uiStrings[1] = " build at base";
+	curTemplate->m_uiStrings[2] = " an object of type, ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_KILLED_KINDOF_UNITS];
+	curTemplate->m_internalName = "PLAYER_HAS_KILLED_KINDOF_UNITS";
+	curTemplate->m_uiName = "Player_/ Player currently has killed N or more units of KindOf.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::KIND_OF_PARAM;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has killed ";
+	curTemplate->m_uiStrings[2] = " or more units of kindof ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_KILLED_TYPE_UNITS];
+	curTemplate->m_internalName = "PLAYER_HAS_KILLED_TYPE_UNITS";
+	curTemplate->m_uiName = "Player_/ Player currently has killed N or more units of type.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has killed ";
+	curTemplate->m_uiStrings[2] = " or more units of type ";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_DESTROYED_BY_OBJECTTYPE];
+	curTemplate->m_internalName = "NAMED_DESTROYED_BY_OBJECTTYPE";
+	curTemplate->m_uiName = "Unit_/ Unit is destroyzed by a specific unit type.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has been destroyed by a(n) ";
+
+	curTemplate = &m_conditionTemplates[Condition::GATE_IS_OPEN];
+	curTemplate->m_internalName = "GATE_IS_OPEN";
+	curTemplate->m_uiName = "Unit (includes Structures)/ Check if a gate is open. (False, if not a gate, or closed)";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " The unit (presumed a gate) referenced as";
+	curTemplate->m_uiStrings[1] = " is OPEN.";
+
+	curTemplate = &m_conditionTemplates[Condition::MUSIC_IS_PLAYING_FROM_SCRIPT];
+	curTemplate->m_internalName = "MUSIC_IS_PLAYING_FROM_SCRIPT";
+	curTemplate->m_uiName = "Audio_/Music/MUSIC_IS_PLAYING_FROM_SCRIPT";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = " The music scripting system is on.";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_CAN_PATH_TO_WAYPOINT];
+	curTemplate->m_internalName = "UNIT_CAN_PATH_TO_WAYPOINT";
+	curTemplate->m_uiName = "Unit_/ Unit can path to waypoint.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::WAYPOINT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " can path to waypoint ";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_CAN_PATH_TO_OBJECT];
+	curTemplate->m_internalName = "UNIT_CAN_PATH_TO_OBJECT";
+	curTemplate->m_uiName = "Unit_/ Unit can path to object.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " can path to unit/object ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_CAN_PATH_TO_WAYPOINT];
+	curTemplate->m_internalName = "TEAM_CAN_PATH_TO_WAYPOINT";
+	curTemplate->m_uiName = "Team_/ Team can path to waypoint.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::WAYPOINT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "The first unit of team ";
+	curTemplate->m_uiStrings[1] = " can path to waypoint ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_CAN_PATH_TO_OBJECT];
+	curTemplate->m_internalName = "TEAM_CAN_PATH_TO_OBJECT";
+	curTemplate->m_uiName = "Team_/ Team can path to object.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "The first unit of team ";
+	curTemplate->m_uiStrings[1] = " can path to unit/object ";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_CAN_PATH_INTO_PLAYERS_NEAREST_BASE];
+	curTemplate->m_internalName = "UNIT_CAN_PATH_INTO_PLAYERS_NEAREST_BASE";
+	curTemplate->m_uiName = "Unit/ Unit can path into (Player's) nearest base. Or is already inside it :-)";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Unit";
+	curTemplate->m_uiStrings[1] = " is inside, or can path into the nearest base owned by player, ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_CAN_PATH_INTO_PLAYERS_NEAREST_BASE];
+	curTemplate->m_internalName = "TEAM_CAN_PATH_INTO_PLAYERS_NEAREST_BASE";
+	curTemplate->m_uiName = "Team/ Team can path into (Player's) nearest base. Or is already inside it :-).";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "The first unit of team ";
+	curTemplate->m_uiStrings[1] = " is inside, or can path into the nearest base owned by player, ";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_COMPARE_RANK];
+	curTemplate->m_internalName = "UNIT_COMPARE_RANK";
+	curTemplate->m_uiName = "Unit_/ Unit compared to rank level.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Does unit ";
+	curTemplate->m_uiStrings[1] = " have rank ";
+	curTemplate->m_uiStrings[2] = " to ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_COMPARE_RANK];
+	curTemplate->m_internalName = "PLAYER_COMPARE_RANK";
+	curTemplate->m_uiName = "Player_/ Player compared to rank level.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = "Does player ";
+	curTemplate->m_uiStrings[1] = " have rank ";
+	curTemplate->m_uiStrings[2] = " to ";
+
+	curTemplate = &m_conditionTemplates[Condition::EVAL_TEAM_HEALTH];
+	curTemplate->m_internalName = "EVAL_TEAM_HEALTH";
+	curTemplate->m_uiName = "Team_/ Compare team health.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " Check if Team ";
+	curTemplate->m_uiStrings[1] = " has health ";
+	curTemplate->m_uiStrings[2] = " to ";
+	curTemplate->m_uiStrings[3] = " percent";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_HAS_GAINED_LEVEL];
+	curTemplate->m_internalName = "UNIT_HAS_GAINED_LEVEL";
+	curTemplate->m_uiName = "Unit_/Experience/Unit gained experience level.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = "has gained a level";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_IS_AT_LEVEL];
+	curTemplate->m_internalName = "UNIT_IS_AT_LEVEL";
+	curTemplate->m_uiName = "Unit_/Experience/Unit is at a specified experience level.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::TEXT_STRING;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " is at experience level ";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_HAS_NUM_SKILL_POINTS];
+	curTemplate->m_internalName = "UNIT_HAS_NUM_SKILL_POINTS";
+	curTemplate->m_uiName = "Unit_/Skill Points/Unit has (comparison) number of skill points.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::COMPARISON;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " ";
+	curTemplate->m_uiStrings[1] = " has ";
+	curTemplate->m_uiStrings[2] = " ";
+	curTemplate->m_uiStrings[3] = " skill points";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_OBJECT_OF_VETERANCY];
+	curTemplate->m_internalName = "PLAYER_HAS_OBJECT_OF_VETERANCY";
+	curTemplate->m_uiName = "Player/Experience/Player has object of rank level.";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[2] = Parameter::COMPARISON;
+	curTemplate->m_parameters[3] = Parameter::INT;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " Player ";
+	curTemplate->m_uiStrings[1] = " has obvject of type ";
+	curTemplate->m_uiStrings[2] = " with rank level ";
+	curTemplate->m_uiStrings[3] = " to ";
+
+	curTemplate = &m_conditionTemplates[Condition::OBJECT_OF_TYPE_OR_LIST_INSIDE_REFD_BASE];
+	curTemplate->m_internalName = "OBJECT_OF_TYPE_OR_LIST_INSIDE_REFD_BASE";
+	curTemplate->m_uiName = "Base/There is an object of given type (or list) inside the base.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[1] = Parameter::UNIT_REFERENCE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " There is a unit of type (or list) ";
+	curTemplate->m_uiStrings[1] = " inside the base ";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ENTERED_REFD_BASE_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_ENTERED_REFD_BASE_ENTIRELY";
+	curTemplate->m_uiName = "Base/Team/Team entered a base, entirely.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::UNIT_REFERENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has entered the base ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ENTERED_REFD_BASE_PARTIALLY];
+	curTemplate->m_internalName = "TEAM_ENTERED_REFD_BASE_PARTIALLY";
+	curTemplate->m_uiName = "Base/Team/Team entered a base, partially.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::UNIT_REFERENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has entered the base ";
+	curTemplate->m_uiStrings[2] = " partially.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_EXITED_REFD_BASE_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_EXITED_REFD_BASE_ENTIRELY";
+	curTemplate->m_uiName = "Base/Team/Team exited a base, entirely.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::UNIT_REFERENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has exited the base ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_EXITED_REFD_BASE_PARTIALLY];
+	curTemplate->m_internalName = "TEAM_EXITED_REFD_BASE_PARTIALLY";
+	curTemplate->m_uiName = "Base/Team/Team exited a base, partially.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::UNIT_REFERENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has exited the base ";
+	curTemplate->m_uiStrings[2] = " partially.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_ENTERED_REFD_BASE];
+	curTemplate->m_internalName = "NAMED_ENTERED_REFD_BASE";
+	curTemplate->m_uiName = "Base/Unit/Unit entered a base.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::UNIT_REFERENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Unit ";
+	curTemplate->m_uiStrings[1] = " has entered the base ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_EXITED_REFD_BASE];
+	curTemplate->m_internalName = "NAMED_EXITED_REFD_BASE";
+	curTemplate->m_uiName = "Base/Unit/Unit exited a base.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::UNIT_REFERENCE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Unit ";
+	curTemplate->m_uiStrings[1] = " has exited the base ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ENTERED_NEAREST_BASE_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_ENTERED_NEAREST_BASE_ENTIRELY";
+	curTemplate->m_uiName = "Base/Team/Team entered (Player's) nearest base, entirely.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has entered the nearest base owned by player ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_ENTERED_NEAREST_BASE_PARTIALLY];
+	curTemplate->m_internalName = "TEAM_ENTERED_NEAREST_BASE_PARTIALLY";
+	curTemplate->m_uiName = "Base/Team/Team entered (Player's) nearest base, partially.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has entered the nearest base owned by player ";
+	curTemplate->m_uiStrings[2] = " partially.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_EXITED_NEAREST_BASE_ENTIRELY];
+	curTemplate->m_internalName = "TEAM_EXITED_NEAREST_BASE_ENTIRELY";
+	curTemplate->m_uiName = "Base/Team/Team exited (Player's) nearest base, entirely.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has exited the nearest base owned by player ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_EXITED_NEAREST_BASE_PARTIALLY];
+	curTemplate->m_internalName = "TEAM_EXITED_NEAREST_BASE_PARTIALLY";
+	curTemplate->m_uiName = "Base/Team/Team exited (Player's) nearest base, partially.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Team ";
+	curTemplate->m_uiStrings[1] = " has exited the nearest base owned by player ";
+	curTemplate->m_uiStrings[2] = " partially.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_ENTERED_NEAREST_BASE];
+	curTemplate->m_internalName = "NAMED_ENTERED_NEAREST_BASE";
+	curTemplate->m_uiName = "Base/Unit/Unit entered (Player's) nearest base.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Unit ";
+	curTemplate->m_uiStrings[1] = " has entered the nearest base owned by player ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::NAMED_EXITED_NEAREST_BASE];
+	curTemplate->m_internalName = "NAMED_EXITED_NEAREST_BASE";
+	curTemplate->m_uiName = "Base/Unit/Unit exited (Player's) nearest base.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Unit ";
+	curTemplate->m_uiStrings[1] = " has exited the nearest base owned by player ";
+	curTemplate->m_uiStrings[2] = " entirely.";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_HAS_PASSENGER];
+	curTemplate->m_internalName = "UNIT_HAS_PASSENGER";
+	curTemplate->m_uiName = "Unit_/Unit/Unit has passenger.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Evaluate if ";
+	curTemplate->m_uiStrings[1] = " is containing any passengers.";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_IS_ATTACKED_AND_CANNOT_RETALIATE];
+	curTemplate->m_internalName = "UNIT_IS_ATTACKED_AND_CANNOT_RETALIATE";
+	curTemplate->m_uiName = "Unit_/Unit is being attacked but cannot retaliate.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Evaluate if ";
+	curTemplate->m_uiStrings[1] = " is being attacked and cannot retaliate.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_IS_ATTACKED_AND_CANNOT_RETALIATE_ANY];
+	curTemplate->m_internalName = "TEAM_IS_ATTACKED_AND_CANNOT_RETALIATE_ANY";
+	curTemplate->m_uiName = "Team_/Any Team meember is being attacked but cannot retaliate.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Evaluate if any team member of ";
+	curTemplate->m_uiStrings[1] = " is being attacked and cannot retaliate.";
+
+	curTemplate = &m_conditionTemplates[Condition::TEAM_IS_ATTACKED_AND_CANNOT_RETALIATE_ALL];
+	curTemplate->m_internalName = "TEAM_IS_ATTACKED_AND_CANNOT_RETALIATE_ALL";
+	curTemplate->m_uiName = "Team_/All Team members who are being attacked cannot retaliate.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TEAM;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Evaluate if all team members of ";
+	curTemplate->m_uiStrings[1] = " who are being attacked and cannot retaliate.";
+
+	curTemplate = &m_conditionTemplates[Condition::IS_GAME_IN_SKIRMISH_OR_MULTIPLAYER];
+	curTemplate->m_internalName = "IS_GAME_IN_SKIRMISH_OR_MULTIPLAYER";
+	curTemplate->m_uiName = "GameType/Is game in a skirmish or multiplayer game.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::BOOLEAN;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = " Is the game in a skirmish or multiplayer mode == ";
+
+	curTemplate = &m_conditionTemplates[Condition::IS_GAME_MODE_ACTIVE];
+	curTemplate->m_internalName = "IS_GAME_MODE_ACTIVE";
+	curTemplate->m_uiName = "GameType/Is game mode active?";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TEXT_STRING;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Is ";
+	curTemplate->m_uiStrings[1] = " game mode active";
+
+	curTemplate = &m_conditionTemplates[Condition::REGION_CAMPS_SHOULD_UNPACK];
+	curTemplate->m_internalName = "REGION_CAMPS_SHOULD_UNPACK";
+	curTemplate->m_uiName = "Base/ Should camps unpack for this region map?";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = " Should camps in this region map unpack?";
+
+	curTemplate = &m_conditionTemplates[Condition::COMPARE_NUM_PLAYERS_IN_GAME];
+	curTemplate->m_internalName = "COMPARE_NUM_PLAYERS_IN_GAME";
+	curTemplate->m_uiName = "GameType/Compares the number of players in game to a value.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::COMPARISON;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Is this a ";
+	curTemplate->m_uiStrings[1] = " ";
+	curTemplate->m_uiStrings[2] = " player game.";
+
+	curTemplate = &m_conditionTemplates[Condition::IS_UNIT_WEBBED];
+	curTemplate->m_internalName = "IS_UNIT_WEBBED";
+	curTemplate->m_uiName = "Unit_/Test webbed status of a unit.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::UNIT;
+	curTemplate->m_parameters[1] = Parameter::BOOLEAN;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Is webbed status of ";
+	curTemplate->m_uiStrings[1] = " == ";
+
+	curTemplate = &m_conditionTemplates[Condition::ANY_HERO_REACHED_RANK];
+	curTemplate->m_internalName = "ANY_HERO_REACHED_RANK";
+	curTemplate->m_uiName = "ObjectivesTest/Num heroes reached level during game.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::INT;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have ";
+	curTemplate->m_uiStrings[2] = " Heroes that have reached rank ";
+
+	curTemplate = &m_conditionTemplates[Condition::NUM_UNITS_LEVELED_UP];
+	curTemplate->m_internalName = "NUM_UNITS_LEVELED_UP";
+	curTemplate->m_uiName = "ObjectivesTest/Num units leveled up during game.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::BOOLEAN;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have ";
+	curTemplate->m_uiStrings[2] = " units that has gained a level this game --> should include Heroes ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_NUM_UNITS_WITH_UPGRADE];
+	curTemplate->m_internalName = "PLAYER_HAS_NUM_UNITS_WITH_UPGRADE";
+	curTemplate->m_uiName = "ObjectivesTest/Num units has specified upgrade.";
+	curTemplate->m_numParameters = 3;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::UPGRADE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have ";
+	curTemplate->m_uiStrings[2] = " units that has upgrade ";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_HAS_NUM_UNITS_LOADED_WITH_OBJECT];
+	curTemplate->m_internalName = "PLAYER_HAS_NUM_UNITS_LOADED_WITH_OBJECT";
+	curTemplate->m_uiName = "ObjectivesTest/Num units of type loaded on transport.";
+	curTemplate->m_numParameters = 4;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::INT;
+	curTemplate->m_parameters[2] = Parameter::OBJECT_TYPE;
+	curTemplate->m_parameters[3] = Parameter::OBJECT_TYPE;
+	curTemplate->m_numUiStrings = 4;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have ";
+	curTemplate->m_uiStrings[2] = " units of type ";
+	curTemplate->m_uiStrings[3] = " loaded on transport of type ";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_HAS_TOGGLED_WEAPON];
+	curTemplate->m_internalName = "UNIT_HAS_TOGGLED_WEAPON";
+	curTemplate->m_uiName = "ObjectivesTest/Does Player have Units that have Toggled Weapon set.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have ";
+	curTemplate->m_uiStrings[2] = " that have toggled weapon set.";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_IN_ALT_FORMATION];
+	curTemplate->m_internalName = "UNIT_IN_ALT_FORMATION";
+	curTemplate->m_uiName = "ObjectivesTest/Does Player have Units that are in alternate formation.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have ";
+	curTemplate->m_uiStrings[2] = " that is currently in alternate formation.";
+
+	curTemplate = &m_conditionTemplates[Condition::UNIT_USING_AUTOPICKUP];
+	curTemplate->m_internalName = "UNIT_USING_AUTOPICKUP";
+	curTemplate->m_uiName = "ObjectivesTest/Does Player have Units that have triggered auto pickup.";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::OBJECT_TYPE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have ";
+	curTemplate->m_uiStrings[2] = " that has triggered auto pickup.";
+
+	curTemplate = &m_conditionTemplates[Condition::ANY_UNITS_USING_BLOODTHIRSTY];
+	curTemplate->m_internalName = "ANY_UNITS_USING_BLOODTHIRSTY";
+	curTemplate->m_uiName = "ObjectivesTest/Does Player have Units that are bloodthirsty.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Does ";
+	curTemplate->m_uiStrings[1] = " have any units that are currently bloodthirsty";
+
+	curTemplate = &m_conditionTemplates[Condition::IS_AREA_ON_FIRE];
+	curTemplate->m_internalName = "IS_AREA_ON_FIRE";
+	curTemplate->m_uiName = "Map_/Area on fire.";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::TRIGGER_AREA;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Is any cell within ";
+	curTemplate->m_uiStrings[1] = " on fire";
+
+	curTemplate = &m_conditionTemplates[Condition::LIVING_WORLD_IS_REGION_REF_BOUND];
+	curTemplate->m_internalName = "LIVING_WORLD_IS_REGION_REF_BOUND";
+	curTemplate->m_uiName = "_Region/Is Region Ref bound to a region?";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::REGION_REFERENCE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = " Is ";
+	curTemplate->m_uiStrings[1] = " bound to a region";
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_2;
+
+	curTemplate = &m_conditionTemplates[Condition::HAS_EVA_EVENT_PLAYED_IN_LAST_N_SECONDS];
+	curTemplate->m_internalName = "HAS_EVA_EVENT_PLAYED_IN_LAST_N_SECONDS";
+	curTemplate->m_uiName = "Player_/Eva event played recently";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::EVA_EVENT;
+	curTemplate->m_parameters[1] = Parameter::REAL;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Has ";
+	curTemplate->m_uiStrings[1] = " played with in the last ";
+	curTemplate->m_uiStrings[2] = " seconds";
+
+	curTemplate = &m_conditionTemplates[Condition::IS_NUM_OF_UNITS_BELONGING_TO_PLAYER_NEAR_EVA_EVENT_LAST_PLAYED_LOCATION_COMPARISON_INT];
+	curTemplate->m_internalName = "IS_NUM_OF_UNITS_BELONGING_TO_PLAYER_NEAR_EVA_EVENT_LAST_PLAYED_LOCATION_COMPARISON_INT";
+	curTemplate->m_uiName = "Player_/Is number of units belonging to a player near EVA event's last played location greater than, less than, or equal to a fixed value";
+	curTemplate->m_numParameters = 5;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_parameters[1] = Parameter::REAL;
+	curTemplate->m_parameters[2] = Parameter::EVA_EVENT;
+	curTemplate->m_parameters[3] = Parameter::COMPARISON;
+	curTemplate->m_parameters[4] = Parameter::INT;
+	curTemplate->m_numUiStrings = 5;
+	curTemplate->m_uiStrings[0] = " Is the number of units belong to ";
+	curTemplate->m_uiStrings[1] = " within ";
+	curTemplate->m_uiStrings[2] = " feet of the location where ";
+	curTemplate->m_uiStrings[3] = " last played ";
+	curTemplate->m_uiStrings[4] = " ";
+
+	curTemplate = &m_conditionTemplates[Condition::HAS_DELAYED_CARRYOVER_UNIT_OF_TYPE];
+	curTemplate->m_internalName = "HAS_DELAYED_CARRYOVER_UNIT_OF_TYPE";
+	curTemplate->m_uiName = "Unit_/Is there a delayed-carryover unit of type";
+	curTemplate->m_numParameters = 2;
+	curTemplate->m_parameters[0] = Parameter::OBJECT_TYPE_LIST;
+	curTemplate->m_parameters[1] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 3;
+	curTemplate->m_uiStrings[0] = " Is there a delayed-carryover object of type ";
+	curTemplate->m_uiStrings[1] = " belonging to ";
+	curTemplate->m_uiStrings[2] = " still waiting to spawn";
+
+	curTemplate = &m_conditionTemplates[Condition::TOGGLE_STANCE_SUBMENU_IS_OPEN];
+	curTemplate->m_internalName = "TOGGLE_STANCE_SUBMENU_IS_OPEN";
+	curTemplate->m_uiName = "Interface_/The toggle stance command sub-menu is open";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "The toggle stance command sub-menu is open.";
+
+	curTemplate = &m_conditionTemplates[Condition::SPELL_STORE_IS_OPEN];
+	curTemplate->m_internalName = "SPELL_STORE_IS_OPEN";
+	curTemplate->m_uiName = "Interface_/The spell store is open";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "The spell store is open.";
+
+	curTemplate = &m_conditionTemplates[Condition::OBJECTIVES_SCREEN_IS_OPEN];
+	curTemplate->m_internalName = "OBJECTIVES_SCREEN_IS_OPEN";
+	curTemplate->m_uiName = "Interface_/The objectives screen is open";
+	curTemplate->m_numParameters = 0;
+	curTemplate->m_numUiStrings = 1;
+	curTemplate->m_uiStrings[0] = "The objectives screen is open.";
+
+	curTemplate = &m_conditionTemplates[Condition::PLAYER_IS_IN_PLANNING_MODE];
+	curTemplate->m_internalName = "PLAYER_IS_IN_PLANNING_MODE";
+	curTemplate->m_uiName = "Player_/Player is in planning mode";
+	curTemplate->m_numParameters = 1;
+	curTemplate->m_parameters[0] = Parameter::SIDE;
+	curTemplate->m_numUiStrings = 2;
+	curTemplate->m_uiStrings[0] = "Player ";
+	curTemplate->m_uiStrings[1] = " is in planning mode.";
+}
+
 
 // Zero Hour fills the action and condition template tables inside ScriptEngine::init; BFME 2
 // fills them in two members, which init calls. initActionTemplates also fills the
@@ -36,7 +2134,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_parameters[0] = Parameter::TEXT_STRING;
 	curTemplate->m_numUiStrings = 1;
 	curTemplate->m_uiStrings[0] = "Show debug string without pausing: ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::DEBUG_CRASH_BOX];
 	curTemplate->m_internalName = "DEBUG_CRASH_BOX";
@@ -45,7 +2143,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_parameters[0] = Parameter::TEXT_STRING;
 	curTemplate->m_numUiStrings = 1;
 	curTemplate->m_uiStrings[0] = "Display a crash box with the text: ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_FLAG];
 	curTemplate->m_internalName = "SET_FLAG";
@@ -56,7 +2154,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Set ";
 	curTemplate->m_uiStrings[1] = " to ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_FLAG_TO_FLAG];
 	curTemplate->m_internalName = "SET_FLAG_TO_FLAG";
@@ -67,7 +2165,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Set ";
 	curTemplate->m_uiStrings[1] = " to ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_COUNTER];
 	curTemplate->m_internalName = "SET_COUNTER";
@@ -78,7 +2176,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Set ";
 	curTemplate->m_uiStrings[1] = " to ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_COUNTER_TO_COUNTER];
 	curTemplate->m_internalName = "SET_COUNTER_TO_COUNTER";
@@ -89,7 +2187,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Set ";
 	curTemplate->m_uiStrings[1] = " to ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_RANDOM_COUNTER];
 	curTemplate->m_internalName = "SET_RANDOM_COUNTER";
@@ -103,7 +2201,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[1] = " randomly between ";
 	curTemplate->m_uiStrings[2] = " and ";
 	curTemplate->m_uiStrings[3] = ".";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_COUNTER_TO_CLIENT_RANDOM_VALUE];
 	curTemplate->m_internalName = "SET_COUNTER_TO_CLIENT_RANDOM_VALUE";
@@ -117,7 +2215,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[1] = " to a CLIENT-SIDE random between ";
 	curTemplate->m_uiStrings[2] = " and ";
 	curTemplate->m_uiStrings[3] = ". WARNING: Will cause desyncs if used for multiplayer maps! Don't use unless you have a good reason!";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_COUNTER_IN_SECONDS];
 	curTemplate->m_internalName = "SET_COUNTER_IN_SECONDS";
@@ -203,7 +2301,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numParameters = 0;
 	curTemplate->m_numUiStrings = 1;
 	curTemplate->m_uiStrings[0] = "Null operation. (Does nothing.)";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::SET_TIMER];
 	curTemplate->m_internalName = "SET_TIMER";
@@ -262,7 +2360,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Enable ";
 	curTemplate->m_uiStrings[1] = ".";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::DISABLE_SCRIPT];
 	curTemplate->m_internalName = "DISABLE_SCRIPT";
@@ -272,7 +2370,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Disable ";
 	curTemplate->m_uiStrings[1] = ".";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::CALL_SUBROUTINE];
 	curTemplate->m_internalName = "CALL_SUBROUTINE";
@@ -282,7 +2380,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Run ";
 	curTemplate->m_uiStrings[1] = ".";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::PLAY_SOUND_EFFECT_AT];
 	curTemplate->m_internalName = "PLAY_SOUND_EFFECT_AT";
@@ -893,7 +2991,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Add ";
 	curTemplate->m_uiStrings[1] = " to counter ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::DECREMENT_COUNTER];
 	curTemplate->m_internalName = "DECREMENT_COUNTER";
@@ -904,7 +3002,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_numUiStrings = 2;
 	curTemplate->m_uiStrings[0] = "Subtract ";
 	curTemplate->m_uiStrings[1] = " from counter ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::MOVE_CAMERA_BY_ANIMATION];
 	curTemplate->m_internalName = "MOVE_CAMERA_BY_ANIMATION";
@@ -5160,7 +7258,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[0] = "Counter ";
 	curTemplate->m_uiStrings[1] = " , ";
 	curTemplate->m_uiStrings[2] = " with counter ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::COUNTER_MATH_VALUE];
 	curTemplate->m_internalName = "COUNTER_MATH_VALUE";
@@ -5173,7 +7271,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[0] = "Counter ";
 	curTemplate->m_uiStrings[1] = " , ";
 	curTemplate->m_uiStrings[2] = " with value ";
-	curTemplate->m_unk0x00 = 3;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_1 | SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::TEAM_RECRUIT_UNITS];
 	curTemplate->m_internalName = "TEAM_RECRUIT_UNITS";
@@ -6137,7 +8235,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[0] = "Set ";
 	curTemplate->m_uiStrings[1] = " to a player with player template ";
 	curTemplate->m_uiStrings[2] = ". ";
-	curTemplate->m_unk0x00 = 2;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::LIVING_WORLD_SET_ARMY_REF_TO_HERO_ARMY_BY_INDEX];
 	curTemplate->m_internalName = "LIVING_WORLD_SET_ARMY_REF_TO_HERO_ARMY_BY_INDEX";
@@ -6151,7 +8249,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[1] = " to hero army #";
 	curTemplate->m_uiStrings[2] = " (1 - first, 2 - second, etc) belonging to player ";
 	curTemplate->m_uiStrings[3] = ".";
-	curTemplate->m_unk0x00 = 2;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::LIVING_WORLD_SET_REGION_REF_TO_ARMY_REGION];
 	curTemplate->m_internalName = "LIVING_WORLD_SET_REGION_REF_TO_ARMY_REGION";
@@ -6163,7 +8261,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[0] = "Set ";
 	curTemplate->m_uiStrings[1] = " to the region containing ";
 	curTemplate->m_uiStrings[2] = ".";
-	curTemplate->m_unk0x00 = 2;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::LIVING_WORLD_SET_REGION_REF_TO_ADJACENT_REGION];
 	curTemplate->m_internalName = "LIVING_WORLD_SET_REGION_REF_TO_ADJACENT_REGION";
@@ -6179,7 +8277,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[2] = " which must be owned by the same player (";
 	curTemplate->m_uiStrings[3] = ") and/or must not be defended (";
 	curTemplate->m_uiStrings[4] = ").";
-	curTemplate->m_unk0x00 = 2;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::LIVING_WORLD_ORDER_ARMY_MOVE_TO_ADJACENT_REGION];
 	curTemplate->m_internalName = "LIVING_WORLD_ORDER_ARMY_MOVE_TO_ADJACENT_REGION";
@@ -6191,7 +8289,7 @@ void ScriptEngine::initActionTemplates()
 	curTemplate->m_uiStrings[0] = "Order ";
 	curTemplate->m_uiStrings[1] = " to move to adjacent region ";
 	curTemplate->m_uiStrings[2] = ".";
-	curTemplate->m_unk0x00 = 2;
+	curTemplate->m_unk0x00 = SCRIPT_TEMPLATE_FLAG_2;
 
 	curTemplate = &m_actionTemplates[ScriptAction::CHANGE_BURN_RATE_AT_WAYPOINT];
 	curTemplate->m_internalName = "CHANGE_BURN_RATE_AT_WAYPOINT";

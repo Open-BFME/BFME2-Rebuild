@@ -18,7 +18,7 @@ class MultiIniFieldParse;
 class TemporarilyDefectUpdateModuleData : public ModuleData
 {
 public:
-	TemporarilyDefectUpdateModuleData();
+	TemporarilyDefectUpdateModuleData() : m_defectDuration(0) {}
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 

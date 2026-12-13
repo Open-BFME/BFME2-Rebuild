@@ -18,6 +18,7 @@ public:
 	GlowMaterial();					// 0x0036247C
 	virtual ~GlowMaterial();				// 0x00362CF2
 	unsigned char IsActive();
+	UnsignedInt GetFadeState();
 	void SetFadeState(UnsignedInt state);
 
 protected:

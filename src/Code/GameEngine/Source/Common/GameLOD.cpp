@@ -1,6 +1,7 @@
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/GameLOD.h"
 #include "Common/GameAudio.h"
+#include "Common/OptionPreferences.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
 #include "debug/Debug.h"
@@ -132,8 +133,82 @@ GameLODManager::BenchProfile *GameLODManager::newBenchProfile()
 LODPresetInfo *GameLODManager::newLODPreset(StaticGameLODLevel index) { if (m_numLevelPresets[index] < 32) return &m_lodPresets[index][(++m_numLevelPresets[index])-1]; return 0; }
 
 // FUNCTION: BFME2 0x00202058 size=492 name=?rva00202058@Rva00202058@@QAEXPAVOptionPreferences@@@Z evidence=?:placeholder
+void GameLODManager::rva00202058(OptionPreferences *prefs)
+{
+	StaticInfo &custom = m_staticInfo[STATIC_GAME_LOD_CUSTOM];
+	custom.m_modelLOD = prefs->getModelLOD();
+	custom.m_animationDetail = prefs->getAnimationLOD();
+	custom.m_effectsLOD = prefs->getEffectsLOD();
+	custom.m_useHeatEffects = prefs->getEffectsLOD() >= 2;
+
+	int preset;
+	if (prefs->getEffectsLOD() <= 0)
+		preset = 0;
+	else if (prefs->getEffectsLOD() == 1)
+		preset = 1;
+	else if (prefs->getEffectsLOD() == 2)
+		preset = 2;
+	else
+		preset = (prefs->getEffectsLOD() != 3) + 3;
+	custom.m_maxParticleCount = m_staticInfo[preset].m_maxParticleCount;
+	custom.m_minParticlePriority = m_staticInfo[preset].m_minParticlePriority;
+	custom.m_minParticleSkipPriority = m_staticInfo[preset].m_minParticleSkipPriority;
+
+	custom.m_useShadowDecals = prefs->getShadowLOD() >= 1 && prefs->getShadowLOD() <= 2;
+	custom.m_useShadowVolumes = prefs->getShadowLOD() == 2;
+	custom.m_useShadowMapping = prefs->getShadowLOD() >= 3;
+	custom.m_shadowLOD = prefs->getShadowLOD();
+
+	custom.m_useTerrainNormalMap = prefs->getTerrainLOD() >= 2;
+	custom.m_useDistanceDependantTerrainTextures = prefs->getTerrainLOD() >= 1;
+
+	custom.m_waterLOD = prefs->getWaterLOD();
+	custom.m_showSoftWaterEdge = prefs->getWaterLOD() >= 1;
+
+	int trackPreset;
+	if (prefs->getTerrainLOD() <= 0)
+		trackPreset = 1;
+	else
+		trackPreset = (prefs->getTerrainLOD() > 1) + 2;
+	custom.m_maxTankTrackEdges = m_staticInfo[trackPreset].m_maxTankTrackEdges;
+	custom.m_maxTankTrackOpaqueEdges = m_staticInfo[trackPreset].m_maxTankTrackOpaqueEdges;
+	custom.m_maxTankTrackFadeDelay = m_staticInfo[trackPreset].m_maxTankTrackFadeDelay;
+
+	int textureReduction;
+	if (prefs->Rva002E431EForward() <= 0)
+		textureReduction = 2;
+	else
+		textureReduction = prefs->Rva002E431EForward() <= 1;
+	custom.m_textureReductionFactor = textureReduction;
+	custom.m_showProps = prefs->getTerrainLOD() >= 1;
+
+	custom.m_shaderLOD = prefs->Rva002E4326Forward();
+	custom.m_shaderMaterialReplacement = prefs->Rva002E4326Forward() >= 2;
+	custom.m_decalLOD = prefs->Rva002E432EForward();
+}
 
 // FUNCTION: BFME2 0x00202244 size=165 name=?rva00202244@Rva00DFE144Globals@@QAEXHPAVOptionPreferences@@@Z evidence=?:placeholder
+void GameLODManager::rva00202244(int level, OptionPreferences *out)
+{
+	StaticInfo &info = m_staticInfo[level];
+	out->setSetting(0, info.m_modelLOD);
+	out->setSetting(1, info.m_animationDetail);
+	out->setSetting(2, info.m_effectsLOD);
+	out->setSetting(3, info.m_shadowLOD);
+	out->setSetting(4, info.m_useTerrainNormalMap ? 2 : (info.m_useDistanceDependantTerrainTextures != 0));
+	out->setSetting(5, info.m_waterLOD);
+	int reduction = info.m_textureReductionFactor;
+	int textureLOD;
+	if (reduction == 2)
+		textureLOD = 0;
+	else if (reduction == 1)
+		textureLOD = 1;
+	else
+		textureLOD = 2;
+	out->setSetting(6, textureLOD);
+	out->setSetting(7, info.m_shaderLOD);
+	out->setSetting(8, info.m_decalLOD);
+}
 
 // FUNCTION: BFME2 0x002022E9 size=707 name=?rva002022E9@Rva00DFE144Globals@@QAEXH@Z evidence=?:placeholder
 

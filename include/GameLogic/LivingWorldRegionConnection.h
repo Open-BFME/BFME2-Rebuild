@@ -14,7 +14,6 @@ class LivingWorldRegionConnection : public Snapshot
 public:
 	LivingWorldRegionConnection();	// 0x003F24F3
 	LivingWorldRegionConnection(const LivingWorldRegionConnection &other);	// 0x003F247D
-	virtual ~LivingWorldRegionConnection();	// Deleting 0x003F2A70
 
 	const AsciiString &getRegionName() const { return m_regionName; }
 	int getDestinationRegionID() const { return m_destinationRegionID; }

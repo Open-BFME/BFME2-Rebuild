@@ -289,6 +289,11 @@ void ExperienceTracker::addExperience(Real amount, Bool useRankScalar, Bool useS
 }
 
 // FUNCTION: BFME2 0x0039B1E2 size=23 name=?bfmeUpdate@BfmeThingEFC@@QAEXH@Z evidence=N:ledger
+void ExperienceTrackerScalar::setBaseRank(Int rank)
+{
+	m_baseRank = rank;
+	m_scalar = getScalarForRank(rank);
+}
 
 // FUNCTION: BFME2 0x0039B1F9 size=19 name=?rva0039B1F9@BfmeThingEFC@@QAEXXZ evidence=?:placeholder
 void ExperienceTrackerScalar::updateScalarFromRank()

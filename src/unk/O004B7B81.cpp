@@ -10,6 +10,9 @@
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/Module/DieMuxData.h"
+#include "Common/AudioEventRTS.h"
+#include "Common/Xfer.h"
+#include "GameLogic/Object.h"
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C58D98), read back
 // entry by entry from the image.
@@ -23,6 +26,11 @@ static const FieldParse s_audioLoopUpgradeModuleDataFieldParse[] =
 
 
 // FUNCTION: BFME2 0x004B7B20 size=97 name=??1AudioLoopUpgrade@@MAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AudioLoopUpgrade::~AudioLoopUpgrade()
+{
+	if (TheAudio != NULL)
+		TheAudio->removeAudioEvent(m_soundHandle);
+}
 // FUNCTION: BFME2 0x004B7B81 size=6 name=?name@AudioLoopUpgrade@@QBEPBDXZ evidence=N:ledger
 const char *AudioLoopUpgrade::name() const
 {
@@ -41,6 +49,11 @@ UpdateSleepTime AudioLoopUpgrade::update()
 }
 
 // FUNCTION: BFME2 0x004B7BAA size=17 name=?loadPostProcess@AudioLoopUpgrade@@MAEXXZ evidence=N:ledger
+void AudioLoopUpgrade::loadPostProcess()
+{
+	UpdateModule::loadPostProcess();
+	upgradeMuxLoadPostProcess();
+}
 
 // FUNCTION: BFME2 0x004B7BBB size=69 name=?getModuleNameKey@AudioLoopUpgrade@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType AudioLoopUpgrade::getModuleNameKey() const
@@ -70,22 +83,93 @@ void AudioLoopUpgradeModuleData::buildFieldParse(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x004B7CBC size=123 name=??0AudioLoopUpgrade@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
+AudioLoopUpgrade::AudioLoopUpgrade(Thing *thing, const ModuleData *moduleData)
+	: UpdateModule(thing, moduleData)
+{
+	m_soundHandle = 1;
+	setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+}
 
 // FUNCTION: BFME2 0x004B7D53 size=141 name=?upgradeImplementation@AudioLoopUpgrade@@MAEXXZ evidence=N:ledger
+void AudioLoopUpgrade::upgradeImplementation()
+{
+	const AudioLoopUpgradeModuleData *data = getData();
+	if (TheAudio != NULL)
+	{
+		if (m_soundHandle != 1)
+			TheAudio->removeAudioEvent(m_soundHandle);
+		AudioEventRTS sound(data->m_soundToPlay, getObject()->getID());
+		m_soundHandle = TheAudio->addAudioEvent(&sound);
+	}
+	UnsignedInt killAfterMS = data->m_killAfterMS;
+	if (killAfterMS > 0)
+		setWakeFrame(getObject(), (UpdateSleepTime)killAfterMS);
+}
 
 // FUNCTION: BFME2 0x004B7DE0 size=46 name=?upgradeRemovalImplementation@AudioLoopUpgrade@@QAEXXZ evidence=N:ledger
+void AudioLoopUpgrade::upgradeRemovalImplementation()
+{
+	if (TheAudio != NULL)
+	{
+		TheAudio->removeAudioEvent(m_soundHandle);
+		m_soundHandle = 1;
+	}
+	setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+}
 
 // FUNCTION: BFME2 0x004B7E0E size=11 name=?getUpgradeActivationMasks@AudioLoopUpgrade@@MBEXAAUUpgradeMaskType@@0@Z evidence=N:ledger
+void AudioLoopUpgrade::getUpgradeActivationMasks(UpgradeMaskType &activation, UpgradeMaskType &conflicting) const
+{
+	getData()->m_upgradeMuxData.rva0045F2D5(activation, conflicting);
+}
 
 // FUNCTION: BFME2 0x004B7E19 size=10 name=?requiresAllActivationUpgrades@AudioLoopUpgrade@@MBE_NXZ evidence=N:ledger
+Bool AudioLoopUpgrade::requiresAllActivationUpgrades() const
+{
+	return getData()->m_upgradeMuxData.m_requiresAllTriggers;
+}
 
 // FUNCTION: BFME2 0x004B7E23 size=10 name=?get@Rva004B7E23ByteChase32Field@@QBEEXZ evidence=?:placeholder
+Bool AudioLoopUpgrade::requiresAllConflictingUpgrades() const
+{
+	return getData()->m_upgradeMuxData.m_requiresAllConflictingTriggers;
+}
 
 // FUNCTION: BFME2 0x004B7E2D size=15 name=?performUpgradeFX@AudioLoopUpgrade@@MAEXXZ evidence=N:ledger
+void AudioLoopUpgrade::performUpgradeFX()
+{
+	getData()->m_upgradeMuxData.performUpgradeFX(getObject());
+}
 
 // FUNCTION: BFME2 0x004B7E3C size=57 name=?rva004B7E3C@AudioLoopUpgrade@@UAEXH@Z evidence=?:placeholder
+void AudioLoopUpgrade::onDie(const DamageInfo *damageInfo)
+{
+	if (getData()->m_killOnDeath)
+	{
+		if (TheAudio != NULL)
+		{
+			TheAudio->removeAudioEvent(m_soundHandle);
+			m_soundHandle = 1;
+		}
+		setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
+	}
+}
 
 // FUNCTION: BFME2 0x004B7E75 size=72 name=?xfer@AudioLoopUpgrade@@MAEXPAVXfer@@@Z evidence=N:ledger
+void AudioLoopUpgrade::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 1);
+	*xfer == version;
+	TheAudio->xferAudioHandle(xfer, &m_soundHandle);
+	UpdateModule::xfer(xfer);
+	UpgradeMux::upgradeMuxXfer(xfer);
+}
 
 // FUNCTION: BFME2 0x004B7ED9 size=40 name=?getDisabledTypesToProcess@AudioLoopUpgrade@@QAEPAVBfmeFixedStorage002CF0F0@@PAV2@@Z evidence=N:ledger
+DisabledMaskType AudioLoopUpgrade::getDisabledTypesToProcess() const
+{
+	DisabledMaskType mask(DisabledMaskType::kInit, 2, 5);
+	mask.flip();
+	return mask;
+}
 

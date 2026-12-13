@@ -29,6 +29,7 @@
 #include "Common/ICoord2D.h"
 #include "Common/IRegion2D.h"
 
+class Coord3D;
 class PathfindCell;
 class PolygonTrigger;
 class Xfer;
@@ -39,6 +40,7 @@ public:
 	PathfindLayer();												// 0x003666C6
 	PathfindCell *getCell(Int x, Int y);							// 0x00366626
 	void releaseCells();											// 0x003667D4 (provisional name)
+	void allocateCells(const IRegion2D *extent);
 	void reset();													// 0x00366DEC
 	Bool isInUse();											// 0x0036666B (provisional name)
 	void setZone(Int zone);											// 0x0036667B (provisional name)
@@ -46,9 +48,14 @@ public:
 	void AddArea(void *area);										// 0x003665BB (the map types the trigger as void *)
 	Bool DoBoundsOverlap(const IRegion2D *region);					// 0x003665CB
 	Bool rva0036666B();
+	Bool init(Int unk0x34, Int unk0x28);							// 0x00366561 (provisional name): claims an unused layer
+	Bool init(PolygonTrigger *area, Int unk0x28);					// 0x0036658B (provisional name): claims an unused layer for an area
+	Bool isPointInAreas(const Coord3D *pos);						// 0x00366B30 (provisional name)
 	void AddWallConnectCell(const ICoord2D *cell);
 	void ClassifyWallCells();
 	void ClassifyBridgeCells();
+	void doDebugIcons();											// Zero Hour's name; retail's body is empty and folded
+	Bool setDestroyed(Bool destroyed);								// 0x0036736E (provisional name): reclassifies the layer's cells when the flag at +0x30 changes
 
 	PathfindCell *m_blockOfMapCells;			// +0x00
 	PathfindCell **m_layerCells;				// +0x04, columns
@@ -68,5 +75,7 @@ public:
 
 typedef char PathfindLayer_off_m_areas[(offsetof(PathfindLayer, m_areas) == 0x38) ? 1 : -1];
 typedef char PathfindLayerSize[(sizeof(PathfindLayer) == 0x40) ? 1 : -1];
+
+Int isGroundOrBridgeLayer(Int layer);
 
 #endif

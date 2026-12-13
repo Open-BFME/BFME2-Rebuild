@@ -11,6 +11,9 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/FXList.h"
 #include "Common/ThingTemplate.h"
+#include "GameLogic/ObjectCreationList.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAlive.h"
 // FUNCTION: BFME2 0x004C7F5C size=222 name=?rva004C7F5C@PlayerHealSpecialPower@@QAEXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 void PlayerHealSpecialPower::rva004C7F5C(Object *target)
@@ -38,3 +41,21 @@ void PlayerHealSpecialPower::rva004C7F5C(Object *target)
 	}
 }
 // FUNCTION: BFME2 0x004C8095 size=192 name=?rva004C8095@PlayerHealSpecialPower@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+
+void PlayerHealSpecialPower::rva004C8095(const Coord3D *position)
+{
+	Object *owner = getObject();
+	if (owner->isDisabled())
+		return;
+	Player *player = owner->getControllingPlayer();
+	if (player == 0)
+		return;
+	const ObjectCreationList *ocl = getPlayerHealSpecialPowerModuleData()->m_healOCL;
+	Object *source = getObject();
+	if (ocl != 0)
+		const_cast<ObjectCreationList *>(ocl)->create(source, position, 0, 0);
+	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(position, getPlayerHealSpecialPowerModuleData()->m_healRadius, 0, &PartitionFilterAlive(), 0);
+	Object *target;
+	while ((target = iter.next()) != 0)
+		rva004C7F5C(target);
+}

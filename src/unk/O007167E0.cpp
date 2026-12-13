@@ -3,6 +3,9 @@
 #include "WWMath/Matrix3.h"
 #include "WWMath/Matrix3D.h"
 #include "WWMath/Quaternion.h"
+#include "WWMath/wwmath.h"
+
+#define WWMATH_EPSILON 0.0001f
 
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O007167E0 name-evidence=L
@@ -100,5 +103,105 @@ void Matrix3::Multiply(const Matrix3 & a, const Matrix3D & b, Matrix3 * res)
 }
 
 // FUNCTION: BFME2 0x00716D40 size=490 name=?Multiply@Matrix3@@SAXABV1@0PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void Matrix3::Multiply(const Matrix3 & A, const Matrix3 & B, Matrix3 * set_res)
+{
+	Matrix3 tmp;
+	const Matrix3 * Aptr;
+	float tmp1,tmp2,tmp3;
+
+	if (set_res == &A) {
+		tmp = A;
+		Aptr = &tmp;
+	} else {
+		Aptr = &A;
+	}
+
+	tmp1 = B[0][0];
+	tmp2 = B[1][0];
+	tmp3 = B[2][0];
+
+	(*set_res)[0][0] = (float)((*Aptr)[0][0]*tmp1 + (*Aptr)[0][1]*tmp2 + (*Aptr)[0][2]*tmp3);
+	(*set_res)[1][0] = (float)((*Aptr)[1][0]*tmp1 + (*Aptr)[1][1]*tmp2 + (*Aptr)[1][2]*tmp3);
+	(*set_res)[2][0] = (float)((*Aptr)[2][0]*tmp1 + (*Aptr)[2][1]*tmp2 + (*Aptr)[2][2]*tmp3);
+
+	tmp1 = B[0][1];
+	tmp2 = B[1][1];
+	tmp3 = B[2][1];
+
+	(*set_res)[0][1] = (float)((*Aptr)[0][0]*tmp1 + (*Aptr)[0][1]*tmp2 + (*Aptr)[0][2]*tmp3);
+	(*set_res)[1][1] = (float)((*Aptr)[1][0]*tmp1 + (*Aptr)[1][1]*tmp2 + (*Aptr)[1][2]*tmp3);
+	(*set_res)[2][1] = (float)((*Aptr)[2][0]*tmp1 + (*Aptr)[2][1]*tmp2 + (*Aptr)[2][2]*tmp3);
+
+	tmp1 = B[0][2];
+	tmp2 = B[1][2];
+	tmp3 = B[2][2];
+
+	(*set_res)[0][2] = (float)((*Aptr)[0][0]*tmp1 + (*Aptr)[0][1]*tmp2 + (*Aptr)[0][2]*tmp3);
+	(*set_res)[1][2] = (float)((*Aptr)[1][0]*tmp1 + (*Aptr)[1][1]*tmp2 + (*Aptr)[1][2]*tmp3);
+	(*set_res)[2][2] = (float)((*Aptr)[2][0]*tmp1 + (*Aptr)[2][1]*tmp2 + (*Aptr)[2][2]*tmp3);
+}
+
 // FUNCTION: BFME2 0x00716F30 size=480 name=?Is_Orthogonal@Matrix3@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+int Matrix3::Is_Orthogonal(void) const
+{
+	Vector3 x(Row[0].X,Row[0].Y,Row[0].Z);
+	Vector3 y(Row[1].X,Row[1].Y,Row[1].Z);
+	Vector3 z(Row[2].X,Row[2].Y,Row[2].Z);
+
+	if (Vector3::Dot_Product(x,y) > WWMATH_EPSILON) return 0;
+	if (Vector3::Dot_Product(y,z) > WWMATH_EPSILON) return 0;
+	if (Vector3::Dot_Product(z,x) > WWMATH_EPSILON) return 0;
+
+	if (WWMath::Fabs(x.Length() - 1.0f) > WWMATH_EPSILON) return 0;
+	if (WWMath::Fabs(y.Length() - 1.0f) > WWMATH_EPSILON) return 0;
+	if (WWMath::Fabs(z.Length() - 1.0f) > WWMATH_EPSILON) return 0;
+
+	return 1;
+}
+
 // FUNCTION: BFME2 0x00717110 size=633 name=?Re_Orthogonalize@Matrix3@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void Matrix3::Re_Orthogonalize(void)
+{
+	Vector3 x(Row[0][0], Row[0][1], Row[0][2]);
+	Vector3 y(Row[1][0], Row[1][1], Row[1][2]);
+	Vector3 z;
+
+	Vector3::Cross_Product(x, y, &z);
+	Vector3::Cross_Product(z, x, &y);
+
+	float len = x.Length();
+	if (len < WWMATH_EPSILON) {
+		Make_Identity();
+		return;
+	} else {
+		x *= 1.0f / len;
+	}
+
+	len = y.Length();
+	if (len < WWMATH_EPSILON) {
+		Make_Identity();
+		return;
+	} else {
+		y *= 1.0f / len;
+	}
+
+	len = z.Length();
+	if (len < WWMATH_EPSILON) {
+		Make_Identity();
+		return;
+	} else {
+		z *= 1.0f / len;
+	}
+
+	Row[0][0] = x.X;
+	Row[0][1] = x.Y;
+	Row[0][2] = x.Z;
+
+	Row[1][0] = y.X;
+	Row[1][1] = y.Y;
+	Row[1][2] = y.Z;
+
+	Row[2][0] = z.X;
+	Row[2][1] = z.Y;
+	Row[2][2] = z.Z;
+}

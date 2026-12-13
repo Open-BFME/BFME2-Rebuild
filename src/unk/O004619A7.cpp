@@ -12,10 +12,18 @@
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/FakePathfindPortalBehaviourModuleData.h"
 #include "GameLogic/Module/UpgradeMuxData.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
 
 void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x0046183B size=112 name=?rva0046183B@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x004618AB size=41 name=?regWaypointsWithPathfinder@FakePathfindPortalBehaviour@@AAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+void FakePathfindPortalBehaviour::regWaypointsWithPathfinder()
+{
+	TheAI->pathfinder()->AddPortal(m_waypoints[0]);
+	TheAI->pathfinder()->AddPortal(m_waypoints[1]);
+	m_unk0x32 = true;
+}
 // FUNCTION: BFME2 0x004618D4 size=54 name=?rva004618D4@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0046190A size=19 name=?rva0046190A@FakePathfindPortalBehaviour@@UAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0046191D size=5 name=?disable@FakePathfindPortalBehaviour@@UAEXXZ evidence=X:proven (vtable) tier=B hypothesis:mm1-held-object-encloses-unk-file
@@ -88,5 +96,10 @@ void FakePathfindPortalBehaviour::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x00461C1F size=406 name=?rva00461C1F@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 
 // FUNCTION: BFME2 0x00461DB5 size=18 name=?rva00461DB5@FakePathfindPortalBehaviour@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-encloses-unk-file
+void FakePathfindPortalBehaviour::rva00461DB5()
+{
+	if (!m_unk0x31 && !m_unk0x30)
+		rva00461C1F();
+}
 
 // FUNCTION: BFME2 0x00461DC7 size=118 name=?update@FakePathfindPortalBehaviour@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file

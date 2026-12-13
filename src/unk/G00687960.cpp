@@ -14,7 +14,7 @@
 // FUNCTION: BFME2 0x006885A0 size=14 name=??1SubtitleEntry@@MAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006885B0 size=194 name=?parseSubtitle@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 
-#include "Draft/SubtitleEntry.h"
+#include "GameClient/SubtitleEntry.h"
 
 SubtitleEntry::~SubtitleEntry()
 {

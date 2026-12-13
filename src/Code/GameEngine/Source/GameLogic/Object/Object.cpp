@@ -38,6 +38,7 @@
 #include "GameLogic/AIGroup.h"
 #include "Common/Player.h"
 #include "GameLogic/Module/SpawnBehaviorInterface.h"
+#include "GameLogic/Module/SlavedUpdateInterface.h"
 #include "GameLogic/WeaponTemplate.h"
 #include "GameClient/ControlBar.h"
 #include "GameLogic/LuaScriptEngine.h"
@@ -66,7 +67,6 @@
 #include "GameLogic/Module/SpecialPowerUpdateInterface.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/BitFlagsIO.h"
-#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/SkirmishAI/AIStatCollector.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
@@ -78,6 +78,28 @@
 #include "GameLogic/Module/DieModule.h"
 #include "GameLogic/Module/SpecialAbilityUpdate.h"
 #include "GameLogic/Module/UnpauseSpecialPowerUpgrade.h"
+#include "GameLogic/Module/StancesBehavior.h"
+#include "Common/WellKnownKeys.h"
+#include "Common/Dict.h"
+#include "Common/AudioEventInfo.h"
+#include "Common/AudioEventRef.h"
+#include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/InvisibilityManager.h"
+#include "Common/BuildAssistant.h"
+
+extern FireLogicSystem *TheFireLogicSystem;
+
+NameKeyType Rva0045EE2CGet();	// the StancesBehavior module name key
+// Reads a map object's ambient sound properties: whether the sound is forced off, the customized info, and
+// whether the sound is enabled.
+void TranslateAudioProperties(Dict *properties, Drawable *drawable, const ThingTemplate *thingTemplate, Bool *forcedOff,
+	AudioEventInfoRef *info, Bool *enabled);
+
+// Zero Hour's BitFlags::anyIntersectionWith: the other mask is evaluated first and tests this one.
+static inline Bool anyIntersectionWith(const DisabledMaskType &mask, const DisabledMaskType &that)
+{
+	return that.test(&mask);
+}
 
 // setDisabled 0x00291C9B disables until this frame.
 enum { FOREVER = 0x3FFFFFFF };
@@ -96,6 +118,31 @@ void Object::rva0028AB4E() const
 }
 
 // FUNCTION: BFME2 0x0028AB75 size=135 name=?rva0028AB75@Object@@QAEX_N@Z evidence=?:placeholder tier=A
+void Object::rva0028AB75(Bool flag)
+{
+	// The geometry changed: every spatial manager has to recompute this object.
+	if (m_partitionData)
+		m_partitionData->makeDirty();
+	if (m_collisionManagerData)
+		m_collisionManagerData->makeDirty();
+	if (m_partitionManagerData)
+		m_partitionManagerData->makeDirty();
+
+	if (m_drawable)
+		m_drawable->reactToGeometryChange();
+
+	if (flag)
+	{
+		TheAI->pathfinder()->RemoveObjectFromPathfindMap(this);
+		TheAI->pathfinder()->AddObjectToPathfindMap(this);
+	}
+
+	if (m_49c >= 0)
+	{
+		TheFireLogicSystem->UnregisterObject(this);
+		TheFireLogicSystem->RegisterObject(this);
+	}
+}
 
 // FUNCTION: BFME2 0x0028ABFC size=56 name=?setGeometryInfoZ@Object@@QAEXM@Z evidence=N:ledger tier=A
 void Object::setGeometryInfoZ(Real newZ)
@@ -317,6 +364,13 @@ Bool Object::isCurWeaponLocked() const
 }
 
 // FUNCTION: BFME2 0x0028AF76 size=16 name=?rva0028AF76@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::getFiringTrackerLastFrame() const
+{
+	Int frame = 0;
+	if (m_firingTracker)
+		frame = m_firingTracker->m_unk0x44;
+	return frame;
+}
 
 // FUNCTION: BFME2 0x0028AF86 size=17 name=?getLastVictimID@Object@@QBEHXZ evidence=N:ledger tier=A
 Int Object::getLastVictimID() const
@@ -325,6 +379,12 @@ Int Object::getLastVictimID() const
 }
 
 // FUNCTION: BFME2 0x0028AF97 size=18 name=?rva0028AF97@Object@@QAEHXZ evidence=?:placeholder tier=A
+Int Object::takeFiringTrackerUnk0x38()
+{
+	if (m_firingTracker)
+		return m_firingTracker->takeUnk0x38();
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0028AFA9 size=18 name=?getControllingPlayer@Object@@QBEPAVPlayer@@XZ evidence=N:ledger tier=A
 Player *Object::getControllingPlayer() const
@@ -528,6 +588,13 @@ Bool Object::rva0028B35B(const Object *other) const
 }
 
 // FUNCTION: BFME2 0x0028B38D size=25 name=?rva0028B38D@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::queryAISlot90() const
+{
+	AIUpdateInterface *ai = m_ai;
+	if (ai)
+		return ai->vslot090();
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0028B3A6 size=49 name=?rva0028B3A6@Object@@QBE_NXZ evidence=?:placeholder tier=A
 Bool Object::rva0028B3A6() const
@@ -708,6 +775,11 @@ Module *Object::findModule(NameKeyType wanted) const
 }
 
 // FUNCTION: BFME2 0x0028B701 size=41 name=?rva0028B701@Object@@QAEXM@Z evidence=?:placeholder tier=A
+void Object::setBehaviorsCurseFraction(Real fraction)
+{
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+		(*b)->slot43(fraction);
+}
 
 // FUNCTION: BFME2 0x0028B72A size=31 name=?rva0028B72A@Object@@QBEXXZ evidence=?:placeholder tier=A
 void Object::rva0028B72A() const
@@ -794,6 +866,17 @@ Real Object::rva0028B842() const
 }
 
 // FUNCTION: BFME2 0x0028B85B size=26 name=?rva0028B85B@Object@@QBE?AW4ObjectID@@XZ evidence=?:placeholder tier=A
+ObjectID Object::getLastDamageSourceID() const
+{
+	BodyModuleInterface *body = m_body;
+	if (body)
+	{
+		const DamageInfo *info = body->getLastDamageInfo();
+		if (info)
+			return info->in.m_sourceID;
+	}
+	return INVALID_ID;
+}
 
 // FUNCTION: BFME2 0x0028B875 size=49 name=?rva0028B875@Object@@QBEHXZ evidence=?:placeholder tier=A
 
@@ -1142,6 +1225,19 @@ BloodthirstyUpdateInterface *Object::rva0028C1A9() const
 }
 
 // FUNCTION: BFME2 0x0028C1CC size=67 name=?rva0028C1CC@Object@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Object::rva0028C1CC() const
+{
+	const Weapon *weapon = getCurrentWeapon();
+	if (weapon)
+	{
+		if (weapon->computeStatus(NULL) != READY_TO_FIRE)
+			return true;
+		UnsignedInt lastFrame = getFiringTrackerLastFrame();
+		if (lastFrame > 2 && lastFrame + BfmeLogicFramesPerSecond * 2 > TheGameLogic->getFrame())
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028C20F size=61 name=?rva0028C20F@Object@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -1201,6 +1297,16 @@ Bool Object::isSlaved() const
 }
 
 // FUNCTION: BFME2 0x0028C513 size=39 name=?rva0028C513@Object@@QBE?AW4ObjectID@@XZ evidence=?:placeholder tier=A
+ObjectID Object::rva0028C513() const
+{
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+	{
+		SlavedUpdateInterface *slaved = (*b)->getSlavedUpdateInterface();
+		if (slaved)
+			return slaved->getSlaverID();
+	}
+	return INVALID_ID;
+}
 
 // FUNCTION: BFME2 0x0028C53A size=4 name=?get@Rva0028C53AConst@@SAHXZ evidence=?:placeholder tier=A
 
@@ -1319,6 +1425,46 @@ const char *ObjectWeaponStatusHelper::GetSnapshotName() const
 // FUNCTION: BFME2 0x0028CC7C size=61 name=?rva0028CC7C@Object@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028CCB9 size=253 name=?adjustVictim@Object@@QAEPAV1@PAV1@_NH@Z evidence=N:ledger tier=A
+// The horde that holds this object picks the unit that answers an attack by owner; the object itself when it is in no horde.
+Object *Object::adjustVictim(Object *owner, Bool flag, Int arg)
+{
+	Object *outermost = this;
+	if (!owner)
+		return NULL;
+
+	while (outermost->m_containedBy && outermost->m_containedBy->rva0028C197())
+		outermost = outermost->m_containedBy;
+
+	ContainModuleInterface *contain = outermost->m_contain;
+	if (contain)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (horde)
+		{
+			Real range = 0.0f;
+			if (!flag)
+			{
+				range = 99999.0f;
+			}
+			else if (!owner->getTemplate()->isKindOf0x115())
+			{
+				const Weapon *weapon = owner->getCurrentWeapon();
+				if (weapon && !weapon->getTemplate()->isMeleeWeapon())
+					range = weapon->getAttackRange(owner);
+			}
+
+			Object *victim = NULL;
+			if (horde->rva0046D3FC(NULL) > 0)
+			{
+				victim = horde->rva0046C7A4(false, owner->getPosition(), range, owner, arg);
+				if (!victim)
+					victim = horde->rva0046C7A4(false, NULL, 0.0f, NULL, arg);
+			}
+			return victim;
+		}
+	}
+	return this;
+}
 
 // FUNCTION: BFME2 0x0028CDB6 size=53 name=?rva0028CDB6@Object@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -1649,6 +1795,24 @@ Bool Object::hasUpgradeMask(Int maskIndex) const
 // FUNCTION: BFME2 0x0028DA67 size=82 name=?rva0028DA67@Object@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028DAB9 size=86 name=?rva0028DAB9@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva0028DAB9()
+{
+	if (m_480)
+	{
+		Player *player = getControllingPlayer();
+		if (testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED))
+		{
+			Team *originalTeam = TheTeamFactory->findTeam(m_originalTeamName);
+			if (originalTeam)
+				player = originalTeam->getControllingPlayer();
+		}
+		if (player)
+		{
+			player->removeCommandPoints(this);
+			m_480 = false;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0028DB0F size=45 name=?rva0028DB0F@Object@@QBE_N_N@Z evidence=?:placeholder tier=A
 Bool Object::isImmuneToShockwave(Bool checkShip) const
@@ -1713,12 +1877,8 @@ void Object::doSpecialPower(const SpecialPowerTemplate *spt, UnsignedInt command
 	{
 		static NameKeyType key_AutoAbilityBehavior = TheNameKeyGenerator->nameToKey("AutoAbilityBehavior");
 		UpdateModule *autoAbility = findUpdateModule(key_AutoAbilityBehavior);
-		if (isDisabled())
-		{
-			DisabledMaskType processed = autoAbility->getDisabledTypesToProcess();
-			if (!processed.test(&m_disabledMask))
-				return;
-		}
+		if (isDisabled() && !anyIntersectionWith(m_disabledMask, autoAbility->getDisabledTypesToProcess()))
+			return;
 	}
 	else if (isDisabled())
 		return;
@@ -1859,6 +2019,26 @@ Real Object::ShroudGetValueRangeAndMask(Int valueIndex, UnsignedInt *count, Unsi
 }
 
 // FUNCTION: BFME2 0x0028E775 size=131 name=?ShroudHideIfFogged@Object@@UBE_NH@Z evidence=N:ledger tier=A
+Bool Object::ShroudHideIfFogged(Int playerIndex) const
+{
+	if (!m_partitionData)
+		return false;
+	if (getTemplate()->isKindOf((KindOfType)213))
+		return false;
+
+	Player *player = ThePlayerList->getNthPlayer(playerIndex);
+	if (player->getRelationship(m_team) == NEUTRAL)
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	else
+	{
+		if (!getTemplate()->isKindOf(KINDOF_IMMOBILE) || !m_partitionData->EverSeenByPlayer(playerIndex) || getTemplate()->isKindOf((KindOfType)180))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028E7F8 size=82 name=?PartitionGetPlayerIndex@Object@@UBEHXZ evidence=N:ledger tier=A
 Int Object::PartitionGetPlayerIndex() const
@@ -1963,6 +2143,14 @@ void Object::rva0028EC68(int index, void *p, int delay)
 }
 
 // FUNCTION: BFME2 0x0028EC88 size=32 name=?rva0028EC88@Object@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::clearEmotionFlag(Int index)
+{
+	Object *obj = this;
+	while (obj->m_containedBy)
+		obj = obj->m_containedBy;
+	if (obj->m_emotionTracker)
+		obj->m_emotionTracker->clearFlag(index);
+}
 
 // FUNCTION: BFME2 0x0028ECA8 size=51 name=?forceEmotion@Object@@QAEXHMH@Z evidence=N:ledger tier=A
 void Object::forceEmotion(Int index, Real value, Int flag)
@@ -2085,6 +2273,10 @@ template void BitFlags<104>::xferCRCBytes(Xfer *xfer);
 template void BitFlags<104>::xfer(Xfer *xfer);
 
 // FUNCTION: BFME2 0x0028F8A3 size=16 name=?rva0028F8A3@Object@@QBEMPBV1@@Z evidence=?:placeholder tier=A
+Real Object::GetRelativeAngle(const Object *other) const
+{
+	return GetRelativeAngle(other->getPosition());
+}
 
 // FUNCTION: BFME2 0x0028F8B3 size=27 name=?Rva0028F8B3SetBit@@YAXPAII@Z evidence=?:placeholder tier=A
 
@@ -2112,6 +2304,29 @@ UpdateSleepTime ObjectWeaponStatusHelper::update()
 }
 
 // FUNCTION: BFME2 0x0028F982 size=335 name=?DescribeObject@@YA?AVAsciiString@@PBVObject@@@Z evidence=N:ledger tier=A
+AsciiString DescribeObject(const Object *obj)
+{
+	if (!obj)
+		return "<No Object>";
+
+	Player *owner = obj->getControllingPlayer();
+	AsciiString ret;
+	if (obj->m_name.isNotEmpty())
+	{
+		ret.format("Object %d (%s) [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->m_name.str(), obj->getTemplate()->getName().str(),
+			owner ? owner->getPlayerIndex() : 0,
+			owner ? owner->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	else
+	{
+		ret.format("Object %d [%s, owned by player %d (%ls)]",
+			obj->getID(), obj->getTemplate()->getName().str(),
+			owner ? obj->getControllingPlayer()->getPlayerIndex() : 0,
+			owner ? obj->getControllingPlayer()->getPlayerDisplayName().str() : L"<unknown>");
+	}
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0028FAD1 size=158 name=?onContainedBy@Object@@QAEXPAV1@@Z evidence=N:ledger tier=A
 
@@ -2241,6 +2456,11 @@ void Object::setBusyUntilFrame(Int frame)
 }
 
 // FUNCTION: BFME2 0x002900FA size=26 name=?rva002900FA@Object@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::setNoCollisionsUntilFrame(Int frame)
+{
+	setStatus(OBJECT_STATUS_NO_COLLISIONS, true);
+	m_430 = frame;
+}
 
 // FUNCTION: BFME2 0x00290114 size=579 name=?setDisabledUntil@Object@@QAEXW4DisabledType@@I@Z evidence=N:ledger tier=A
 
@@ -2261,8 +2481,24 @@ void Object::checkDisabledStatus()
 }
 
 // FUNCTION: BFME2 0x002903C3 size=44 name=?rva002903C3@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva002903C3()
+{
+	if (m_42c > 0 && TheGameLogic->getFrame() > m_42c)
+	{
+		setStatus(OBJECT_STATUS_IGNORE_AI_COMMAND, false);
+		m_42c = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x002903EF size=44 name=?rva002903EF@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva002903EF()
+{
+	if (m_430 > 0 && TheGameLogic->getFrame() > m_430)
+	{
+		setStatus(OBJECT_STATUS_NO_COLLISIONS, false);
+		m_430 = 0;
+	}
+}
 
 // FUNCTION: BFME2 0x0029041B size=123 name=?rva0029041B@Object@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
 
@@ -2302,7 +2538,45 @@ Bool Object::isMobile() const
 	return true;
 }
 
+extern const ModelConditionFlagType TheWeaponSetTypeToModelConditionTypeMap[];
+
 // FUNCTION: BFME2 0x0029080C size=274 name=?friend_bindToDrawable@Object@@QAEXPAVDrawable@@@Z evidence=N:ledger tier=A
+// Zero Hour's friend_bindToDrawable: the drawable takes the weapon-set conditions and, when the
+// global data asks for it, the time-of-day and weather conditions.
+void Object::friend_bindToDrawable(Drawable *draw)
+{
+	m_drawable = draw;
+	if (m_drawable)
+	{
+		ModelConditionFlags setFlags;
+		ModelConditionFlags clearFlags;
+		for (Int i = 0; i < 104; ++i)
+		{
+			ModelConditionFlagType mc = TheWeaponSetTypeToModelConditionTypeMap[i];
+			if (mc == (ModelConditionFlagType)-1)
+				continue;
+			if (m_weaponSetFlags.test(i))
+				setFlags.set(mc);
+			else
+				clearFlags.set(mc);
+		}
+
+		const GlobalData *globalData = TheWritableGlobalData;
+		if (globalData)
+		{
+			if (globalData->m_forceModelsToFollowTimeOfDay)
+				setFlags.set(7, globalData->m_timeOfDay == TIME_OF_DAY_NIGHT);
+			if (globalData->m_forceModelsToFollowWeather)
+				setFlags.set(8, globalData->m_weather == 1);
+		}
+
+		rva0028CFB2(clearFlags, setFlags);
+		TheGameLogic->m_manager178->rva0043846D(this);
+	}
+
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+		(*b)->onDrawableBoundToObject();
+}
 
 // FUNCTION: BFME2 0x0029091E size=69 name=?rva0029091E@Object@@QBE_NI@Z evidence=?:placeholder tier=A
 Bool Object::hasWeaponTemplateSetFor(WeaponSetType flag) const
@@ -2313,8 +2587,6 @@ Bool Object::hasWeaponTemplateSetFor(WeaponSetType flag) const
 }
 
 // FUNCTION: BFME2 0x00290963 size=173 name=?setWeaponSetFlag@Object@@QAEXW4WeaponSetType@@@Z evidence=N:ledger tier=A
-extern const ModelConditionFlagType TheWeaponSetTypeToModelConditionTypeMap[];
-
 void Object::setWeaponSetFlag(WeaponSetType flag)
 {
 	m_weaponSetFlags.set(flag);
@@ -2621,6 +2893,11 @@ void Object::fireCurrentWeapon(const Coord3D *pos)
 // FUNCTION: BFME2 0x00291C20 size=100 name=?restoreObjectToWorldInternal@Object@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00291C84 size=23 name=?rva00291C84@Object@@QAEXPBVMatrix3D@@@Z evidence=?:placeholder tier=A
+void Object::restoreObjectToWorld(const Matrix3D *transform)
+{
+	restoreObjectToWorldInternal();
+	rva0028D412(transform);
+}
 
 // FUNCTION: BFME2 0x00291C9B size=17 name=?setDisabled@Object@@QAEXW4DisabledType@@@Z evidence=N:ledger tier=A
 void Object::setDisabled(DisabledType type)
@@ -2750,6 +3027,18 @@ Bool Object::isMassSelectable() const
 // FUNCTION: BFME2 0x00293003 size=116 name=?rva00293003@Object@@QAEXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002930A9 size=92 name=?rva002930A9@Object@@QAEXPAX@Z evidence=?:placeholder tier=A
+void Object::notifySpawnerOfDeath(DamageInfo *damageInfo)
+{
+	Object *spawner = TheGameLogic->findObjectByID(m_producerID);
+	if (spawner)
+	{
+		SpawnBehaviorInterface *spawnerBehavior = spawner->getSpawnBehaviorInterface();
+		if (spawnerBehavior)
+			spawnerBehavior->onSpawnDeath(getID(), damageInfo);
+		else if (spawner->getContain() && spawner->getContain()->getHordeContainInterface())
+			spawner->getContain()->getHordeContainInterface()->notifyOfMemberDeath(this);
+	}
+}
 
 // FUNCTION: BFME2 0x00293105 size=181 name=?rva00293105@Object@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -2914,6 +3203,21 @@ void Object::clearModelConditionFlagsForHorde(const int *flags)
 }
 
 // FUNCTION: BFME2 0x00293C1B size=92 name=?setModelConditionFlagsForHorde@Object@@QAEXPBH@Z evidence=N:ledger tier=A
+void Object::setModelConditionFlagsForHorde(const int *flags)
+{
+	Object *leader = rva002931F5(false);
+	if (leader)
+	{
+		HordeContainInterface *horde = leader->rva0028C197();
+		if (horde)
+		{
+			ContainmentListView members = horde->hordeSlot66();
+			for (ContainmentList::const_iterator it = members.objects().begin(); it != members.objects().end(); ++it)
+				(*it)->setModelConditionFlags((const ModelConditionFlags &)*flags);
+			leader->setModelConditionFlags((const ModelConditionFlags &)*flags);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00293C77 size=98 name=?clearAndSetModelConditionFlagsForHorde@Object@@QAEXPBH0@Z evidence=N:ledger tier=A
 void Object::clearAndSetModelConditionFlagsForHorde(const int *clear, const int *set)
@@ -3058,7 +3362,226 @@ Bool Object::rva002943B2(const Player *player)
 
 // FUNCTION: BFME2 0x00294F5E size=589 name=?onVeterancyLevelChanged@Object@@QAEXW4VeterancyLevel@@0@Z evidence=N:ledger tier=A
 
+// Zero Hour's inline getter; this unit expands it (other units call the out-of-line copy).
+inline Real Drawable::getInstanceScale() const
+{
+	return m_instanceScale;
+}
+
 // FUNCTION: BFME2 0x002951AB size=1617 name=?updateObjValuesFromMapProperties@Object@@QAEXPAVDict@@@Z evidence=N:ledger tier=A
+void Object::updateObjValuesFromMapProperties(Dict *properties)
+{
+	Bool exists;
+
+	AsciiString valStr;
+	Bool valBool = false;
+	Int valInt = 0;
+	Real valReal = 0.0f;
+
+	valStr = properties->getAsciiString(TheKey_objectName.key(), &exists);
+	if (exists)
+		m_name = valStr;
+
+	valInt = properties->getInt(TheKey_objectMaxHPs.key(), &exists);
+	if (exists && valInt >= 0)
+	{
+		BodyModuleInterface *body = getBodyModule();
+		if (body)
+			body->setMaxHealth(valInt, SAME_CURRENTHEALTH);
+	}
+
+	HordeContainInterface *horde = getHordeContainInterface();
+	if (horde)
+	{
+		horde->hordeSlot102(properties->getInt(TheKey_objectInitialHealth.key(), &exists));
+	}
+	else
+	{
+		valInt = properties->getInt(TheKey_objectInitialHealth.key(), &exists);
+		if (exists)
+		{
+			BodyModuleInterface *body = getBodyModule();
+			if (body)
+				body->setInitialHealth(valInt, false);
+		}
+	}
+
+	valInt = properties->getInt(TheKey_objectExperienceLevel.key(), &exists);
+	if (exists)
+		rva00294759(valInt);
+
+	valInt = properties->getInt(TheKey_objectAggressiveness.key(), &exists);
+	if (exists)
+	{
+		AIUpdateInterface *ai = getAI();
+		if (ai)
+			ai->rva0026DE3B(valInt);
+	}
+
+	valInt = properties->getInt(TheKey_objectInitialStance.key(), &exists);
+	if (exists)
+	{
+		Module *module = findModule(Rva0045EE2CGet());
+		StancesBehavior *stances = static_cast<StancesBehavior *>(module);
+		if (stances)
+			stances->changeStance(valInt);
+	}
+
+	valBool = properties->getBool(TheKey_objectRecruitableAI.key(), &exists);
+	if (exists)
+	{
+		if (getAI())
+			getAI()->m_isRecruitable = valBool;
+	}
+
+	valBool = properties->getBool(TheKey_objectSelectable.key(), &exists);
+	if (exists)
+	{
+		if (valBool != isSelectable())
+			setSelectable(valBool);
+	}
+
+	valReal = properties->getReal(TheKey_objectStoppingDistance.key(), &exists);
+	if (exists && valReal >= 0.5f)
+	{
+		if (getAI() && getAI()->m_curLocomotor)
+			getAI()->m_curLocomotor->m_closeEnoughDist = valReal;
+	}
+
+	valBool = properties->getBool(TheKey_objectEnabled.key(), &exists);
+	if (exists)
+		setScriptStatus((ObjectScriptStatusBit)1, !valBool);
+
+	valBool = properties->getBool(TheKey_objectPowered.key(), &exists);
+	if (exists)
+		setScriptStatus((ObjectScriptStatusBit)2, !valBool);
+
+	valBool = properties->getBool(TheKey_objectIndestructible.key(), &exists);
+	if (exists)
+	{
+		BodyModuleInterface *body = getBodyModule();
+		if (body)
+			body->setIndestructible(valBool);
+	}
+
+	valBool = properties->getBool(TheKey_objectUnsellable.key(), &exists);
+	if (exists)
+		setScriptStatus((ObjectScriptStatusBit)4, valBool);
+
+	valBool = properties->getBool(TheKey_objectTargetable.key(), &exists);
+	if (exists)
+	{
+		setScriptStatus((ObjectScriptStatusBit)0x10, valBool);
+		if (m_drawable)
+			m_drawable->preloadAssets();
+	}
+
+	valInt = properties->getInt(TheKey_objectVisualRange.key(), &exists);
+	if (exists)
+	{
+		if (valInt < 0)
+			valInt = 0;
+		m_visionRange = (Real)valInt;
+	}
+
+	valInt = properties->getInt(TheKey_objectShroudClearingDistance.key(), &exists);
+	if (exists)
+	{
+		if (valInt < 0)
+			valInt = 0;
+		m_shroudClearingRange = (Real)valInt;
+	}
+
+	Int upgradeNum = 0;
+	do
+	{
+		AsciiString keyName;
+		keyName.format("%s%d", TheNameKeyGenerator->keyToName(TheKey_objectGrantUpgrade.key()).str(), upgradeNum);
+		valStr = properties->getAsciiString(TheNameKeyGenerator->nameToKey(keyName), &exists);
+		if (exists)
+		{
+			const UpgradeTemplate *ut = TheUpgradeCenter->findUpgrade(valStr);
+			if (ut)
+				giveUpgrade(ut);
+		}
+		else
+		{
+			valStr.clear();
+		}
+		++upgradeNum;
+	} while (!valStr.isEmpty());
+
+	Drawable *drawable = m_drawable;
+	if (drawable)
+	{
+		Real scale = properties->getReal(TheKey_objectPrototypeScale.key(), &exists);
+		if (exists && scale != 1.0f)
+		{
+			drawable->m_instanceScale = drawable->getInstanceScale() * scale;
+			drawable->rva00274176(true);
+		}
+
+		valInt = properties->getInt(TheKey_objectTime.key(), &exists);
+		if (exists)
+		{
+			switch (valInt)
+			{
+			case 1:
+				clearModelConditionState((ModelConditionFlagType)7);
+				break;
+			case 2:
+				setModelConditionState((ModelConditionFlagType)7);
+				break;
+			}
+		}
+
+		valInt = properties->getInt(TheKey_objectWeather.key(), &exists);
+		if (exists)
+		{
+			switch (valInt)
+			{
+			case 1:
+				clearModelConditionState((ModelConditionFlagType)8);
+				break;
+			case 2:
+				setModelConditionState((ModelConditionFlagType)8);
+				break;
+			}
+		}
+
+		valStr = properties->getAsciiString(TheKey_objectEventsList.key(), &exists);
+		if (exists && !valStr.isEmpty())
+		{
+			AIUpdateInterface *ai = getAI();
+			LuaEventList *events = TheLuaScriptEngine->rva00337DEF(valStr);
+			if (ai)
+				ai->setEventsList(events);
+		}
+
+		Bool forcedOff = false;
+		Bool enabled = false;
+		AudioEventInfoRef info;
+		TranslateAudioProperties(properties, drawable, drawable->getTemplate(), &forcedOff, &info, &enabled);
+		if (forcedOff)
+		{
+			drawable->setCustomSoundAmbientOff();
+		}
+		else
+		{
+			if (!enabled)
+				drawable->enableAmbientSoundFromScript(false);
+			if (info.get())
+			{
+				drawable->rva002781DA(info);
+				const AudioEventInfo *audioInfo = info.get();
+				TheAudio->addUnownedAudioEventInfo(const_cast<AudioEventInfo *>(audioInfo));
+				drawable->setCustomSoundAmbientInfo(info);
+			}
+			if (enabled && !drawable->getAmbientSoundEnabledFromScript())
+				drawable->enableAmbientSoundFromScript(true);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002957FC size=72 name=?rva002957FC@Object@@QAEEXZ evidence=?:placeholder tier=A
 
@@ -3150,6 +3673,47 @@ void Object::onCapture(Player *oldOwner, Player *newOwner)
 // FUNCTION: BFME2 0x00297000 size=329 name=?rva00297000@Object@@QAEXPBVCommandButton@@PAV1@HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00297149 size=274 name=?doCommandButtonAtPosition@Object@@QAEXPBVCommandButton@@PBVCoord3D@@HH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Zero Hour's doCommandButtonAtPosition over BFME 2's command numbers.
+void Object::doCommandButtonAtPosition(const CommandButton *commandButton, const Coord3D *pos, Int cmdSource, Int flag)
+{
+	if (isDisabled())
+		return;
+
+	AIUpdateInterface *ai = getAI();
+	if (commandButton)
+	{
+		switch (commandButton->m_command)
+		{
+			case 10:
+				if (ai)
+					ai->aiAttackMoveToPosition(pos, commandButton->m_maxShotsToFire, (CommandSourceType)cmdSource);
+				break;
+			case 14:
+				if (ai)
+					ai->aiIdle((CommandSourceType)cmdSource);
+				break;
+			case 23:
+				rva0028C24C();
+				setWeaponLock((WeaponSlotType)commandButton->m_weaponSlot, LOCKED_TEMPORARILY);
+				if (ai)
+					ai->aiAttackPosition(pos, 1, (CommandSourceType)cmdSource);
+				break;
+			case 24:
+			case 38:
+				if (commandButton->m_specialPower)
+				{
+					UnsignedInt opts = commandButton->m_options | 0x40000;
+					if ((Bool)(UnsignedByte)flag)
+						opts |= 0x20000000;
+					doSpecialPowerAtLocation(commandButton->m_specialPower, pos, opts, cmdSource == 1);
+				}
+				break;
+			case 53:
+				TheBuildAssistant->buildObjectNow(this, commandButton->rva0035B570(), pos, 0.0f, getControllingPlayer());
+				break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0029725B size=86 name=?bfmeApplyABG@BfmeK1094@@QAEXPAX0@Z evidence=N:ledger tier=A
 
@@ -3205,10 +3769,23 @@ void Object::kill(DamageType damageType, DeathType deathType)
 // FUNCTION: BFME2 0x0029894C size=14 name=?rva0029894C@Rva0029894C@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029895A size=31 name=?rva0029895A@Object@@QAEXPAUBfmeCopyElementA@@@Z evidence=?:placeholder tier=A
+void Object::rva0029895A(const GeometryInfo *geometry)
+{
+	m_geometryInfo = *geometry;
+	rva0028AB75(false);
+}
 
 // FUNCTION: BFME2 0x00298979 size=308 name=?defect@Object@@QAEXPAV1@_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00298AAD size=55 name=?rva00298AAD@Object@@QAEXPAVTeam@@@Z evidence=?:placeholder tier=A
+void Object::rva00298AAD(Team *team)
+{
+	if (team && !testStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED) && team != m_team)
+	{
+		setStatus(OBJECT_STATUS_TEMPORARILY_DEFECTED, true);
+		setTemporaryTeam(team);
+	}
+}
 
 // FUNCTION: BFME2 0x00298AE4 size=295 name=?setTeam@Object@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
 void Object::setTeam(Team *team)
@@ -3328,6 +3905,23 @@ Real Object::ShroudGetOrientation() const
 // FUNCTION: BFME2 0x00299CE4 size=962 name=??1Object@@MAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0029A0A6 size=105 name=?restoreOriginalTeam@Object@@QAEXXZ evidence=N:ledger tier=A
+void Object::restoreOriginalTeam()
+{
+	if (m_team == NULL || m_originalTeamName.isEmpty())
+		return;
+
+	Team *originalTeam = TheTeamFactory->findTeam(m_originalTeamName);
+	if (originalTeam == NULL)
+		return;
+
+	if (m_team == originalTeam)
+		return;
+
+	setTeam(originalTeam);
+
+	if (getControllingPlayer() && getControllingPlayer()->isPlayerDead())
+		kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
+}
 
 // BitFlags<101>::getSingleBitFromName (0x0028C819) is emitted in this unit.
 template Int BitFlags<101>::getSingleBitFromName(const char *token);

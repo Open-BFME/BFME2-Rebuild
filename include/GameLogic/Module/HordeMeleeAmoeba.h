@@ -25,6 +25,7 @@ public:
 	HordeMeleeAmoeba(HordeContain *horde, HordeMeleeAmoebaConfig *config);
 	virtual ~HordeMeleeAmoeba();
 
+	void AttackUnit(Object *unit, Object *victim);
 	virtual void meleeSlot01(UnsignedInt count);
 	virtual void meleeSlot02(UnsignedInt count);
 	virtual void startMeleeAttack(Object *unit);

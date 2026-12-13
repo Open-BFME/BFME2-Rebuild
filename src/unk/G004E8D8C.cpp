@@ -20,10 +20,30 @@ void Rva004E8D8CParse(INI *ini, void *, void *store, const void *)
 }
 
 // FUNCTION: BFME2 0x004E8DE7 size=112 name=?getAIKindOfFromName@@YAHPBD@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+int getAIKindOfFromName(const char *name)
+{
+	static const char *names[] = {
+		"INFANTRY", "ARCHER", "PIKEMAN", "CAVALRY",
+		"CREEP", "CREEP_STRUCTURE", "STRUCTURE", "SIEGEWEAPON",
+		"EXPLORABLE_AREA", "WALL", "HERO", "BATTLE_TOWER",
+		"SHIP_BATTLESHIP", "SHIP_BOMBARD", "SHIP_TRANSPORT", "SHIP_SUICIDE"
+	};
+	int kind = -1;
+	if (name) {
+		for (int i = 0; i < 16; ++i) {
+			if (AsciiString(names[i]).compare(name) == 0) {
+				kind = i;
+				break;
+			}
+		}
+	}
+	if (kind == -1)
+		throw INIException(2, "invalid AI_KINDOF\n");
+	return kind;
+}
+
 // FUNCTION: BFME2 0x004E8E57 size=79 name=?Rva004E8E57_ParseAIKindOf@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004E8EA6 size=88 name=?parseAIKindOfList@@YAXPAVINI@@PBDPAH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
-int getAIKindOfFromName(const char *name);
-
 void parseAIKindOfList(INI *ini, const char *, int *kinds)
 {
 	int count = 0;

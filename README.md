@@ -32,8 +32,9 @@ Most of this code is written by AI coding agents, and yours are welcome. Paste t
 Fork and clone https://github.com/Open-BFME/BFME2-Rebuild, then read AGENTS.md
 and docs/agents.md (see docs/swarm.md for multi-agent setups). Run
 `python3 tools/local_check/setup_toolchain.py` once to fetch and verify the
-VC++ 7.1 toolchain automatically. Pick one small function from the worklist
-that has no open PR yet, write clean C++ matching baseline/game.dat, run
+VC++ 7.1 toolchain automatically. Start with a small function (or a whole-TU
+slice once warmed up) from the worklist that has no open PR yet, write clean
+C++ matching baseline/game.dat, run
 `python3 tools/local_check/precheck.py --base upstream/main` until it passes
 with a byte-exact MATCH, and open a ready-for-review pull request from your
 fork. Fix any measured code refusal locally (three rounds at most), then tell

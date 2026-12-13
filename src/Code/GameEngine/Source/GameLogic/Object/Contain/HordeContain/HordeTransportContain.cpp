@@ -7,6 +7,7 @@
 #include "GameLogic/Module/HordeTransportContain.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x00477098 size=6 name=?Rva00477098Get@@YAHXZ evidence=?:placeholder
 const char *HordeTransportContain::GetSnapshotName() const
 {
@@ -46,10 +47,27 @@ NameKeyType HordeTransportContain::getModuleNameKey() const
 // FUNCTION: BFME2 0x004771EB size=147 name=?isValidContainerFor@HordeTransportContain@@UAE_NPAVObject@@_N1@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0047727E size=58 name=?rva0047727E@HordeTransportContain@@QAEXPAVThing@@@Z evidence=?:placeholder
+void HordeTransportContain::rva0047727E(Thing *thing)
+{
+	const Matrix3D *transform = getObject()->getTransformMatrix();
+	Vector3 translation = transform->Get_Translation();
+	Coord3D pos(translation.X, translation.Y, translation.Z);
+	thing->setPosition(&pos);
+}
 
 // FUNCTION: BFME2 0x004772B8 size=25 name=?rva00465011@HordeTransportContain@@UAEXPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004772D1 size=52 name=?rva004772D1@@YAXPAVObject@@ABURva004772D1RangePrefix@@@Z evidence=?:placeholder
+
+void applyTransportUpgrades(Object *object, const std::vector<UpgradeTemplate *> &upgrades)
+{
+	for (std::vector<UpgradeTemplate *>::const_iterator it = upgrades.begin(); it != upgrades.end(); ++it)
+	{
+		UpgradeTemplate *upgrade = *it;
+		if (object->affectedByUpgrade(upgrade))
+			object->giveUpgrade(upgrade);
+	}
+}
 
 // FUNCTION: BFME2 0x00477305 size=96 name=?rva00477305@Rva00477305Owner@@QAEXPAVObject@@@Z evidence=?:placeholder
 

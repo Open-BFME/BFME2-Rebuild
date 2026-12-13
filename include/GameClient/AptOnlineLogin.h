@@ -13,6 +13,7 @@ public:
 	void OfficialSite(const char *);
 	void GameSpy(const char *);
 	void ServiceTerms(const char *);
+	void CancelLogin(const char *);
 };
 
 class AptOnlineLogin : public AptOnlineScreen
@@ -31,10 +32,17 @@ public:
 	void InitGadgets(const char *name, void *data, GameWindow *window);
 	void CheckLogin();
 	void OnAccountDeleted(bool success);
+	void StartRequest(bool deleteNickname);
+	void DeleteNickname();
 
 private:
 	UnicodeString GetNickname();
 	bool SetEmail(const UnicodeString &email);
+	UnicodeString GetPassword();
+	bool SetPassword(const UnicodeString &password, bool remember);
+	bool IsRegistered();
+	bool UpdateButtons();
+	void RestoreLastLogin();
 
 	GameSpyLoginPreferences m_preferences;
 	GameWindow *m_emailCombo;

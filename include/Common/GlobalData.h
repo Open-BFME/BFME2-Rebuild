@@ -36,6 +36,23 @@
 
 class WeaponBonusSet;
 
+// The TerrainLOD values (Zero Hour's TerrainVisual.h names): the parse entry's name table (VA 0x00DBA470) lists
+// NONE, MIN, STRETCH_NO_CLOUDS, HALF_CLOUDS, NO_CLOUDS, STRETCH_CLOUDS, NO_WATER, MAX, AUTOMATIC and DISABLE.
+enum TerrainLOD
+{
+	TERRAIN_LOD_INVALID,
+	TERRAIN_LOD_MIN,
+	TERRAIN_LOD_STRETCH_NO_CLOUDS,
+	TERRAIN_LOD_HALF_CLOUDS,
+	TERRAIN_LOD_NO_CLOUDS,
+	TERRAIN_LOD_STRETCH_CLOUDS,
+	TERRAIN_LOD_NO_WATER,
+	TERRAIN_LOD_MAX,
+	TERRAIN_LOD_AUTOMATIC,
+	TERRAIN_LOD_DISABLE,
+	TERRAIN_LOD_NUM_TYPES
+};
+
 class GlobalData : public SubsystemInterface
 {
 public:
@@ -54,6 +71,7 @@ public:
 
 	virtual void init() {}
 	virtual void update() {}
+	virtual Bool attemptReload(Bool *needsRestart);	// slot4
 	virtual void reset();			// 0x00235736, primary table slot9
 	virtual const FieldParse *getFieldParse() const; // 0x002376C6, slot6
 
@@ -63,6 +81,9 @@ public:
 	AsciiString getPicturePath() const;	// 0x0023611A
 	void applyOptionPreferences();		// 0x0023576A
 	Bool setTimeOfDay(TimeOfDay tod);	// 0x002352BC
+
+	static void parseGameDataDefinition(INI *ini);	// 0x00237AB1
+	static const FieldParse s_fieldParseTable[];	// VA 0x00BE8520, 457 entries
 
 	static GlobalData *s_theOriginal;	// VA 0x00DFE75C
 
@@ -95,7 +116,8 @@ public:
 	Bool m_useHalfHeightMap;                               // +0x4D UseHalfHeightMap
 	Bool m_drawEntireTerrain;                              // +0x4E DrawEntireTerrain
 	Int m_terrainLOD;                                      // +0x50 TerrainLOD; index into a name table
-	unsigned char m_unk0x54[0x4];
+	Bool m_unk0x54;                                        // +0x54 W3DDisplay picks the dynamic level from the frame rate only while it is set
+	unsigned char m_unk0x55[0x3];
 	Int m_terrainLODTargetTimeMS;                          // +0x58 TerrainLODTargetTimeMS
 	Bool m_alternateMouseSetup;                            // +0x5C default for the AlternateMouseSetup preference (OptionPreferences 0x002E4D4E)
 	Bool m_rightMouseAlwaysScrolls;                        // +0x5D RightMouseAlwaysScrolls
@@ -121,7 +143,7 @@ public:
 	Bool m_livingWorldCampaignOverrride;                   // +0x8C LivingWorldCampaignOverrride
 	Int m_featherWater;                                    // +0x90 FeatherWater
 	Real m_downwindAngle;                                  // +0x94 DownwindAngle
-	Bool m_drawSkyBox;                                     // +0x98 DrawSkyBox
+	Real m_drawSkyBox;                                     // +0x98 DrawSkyBox; the ctor stores a float, parseGameDataDefinition keeps it across a reload
 	Real m_defaultCameraMinHeight;                         // +0x9C DefaultCameraMinHeight
 	Real m_defaultCameraMaxHeight;                         // +0xA0 DefaultCameraMaxHeight
 	Real m_defaultCameraPitchAngle;                        // +0xA4 DefaultCameraPitchAngle
@@ -167,13 +189,16 @@ public:
 	// +0x650: 0x288 bytes the parse table never writes (the size of a third
 	// lighting table: the blend 0x00235312
 	// interpolates it row by row with the same 0x6C/0x24 strides; its name is unknown).
-	unsigned char m_unk0x650[0x288];
+	// The map's GlobalLighting chunk saves and loads it after the two named tables.
+	TerrainLighting m_unk0x650[TIME_OF_DAY_COUNT][MAX_GLOBAL_LIGHTS];
 	// The lighting in use: setTimeOfDay 0x002352BC copies the chosen row of
 	// m_terrainLighting into these three arrays, light by light.
 	RGBColor m_terrainAmbient[MAX_GLOBAL_LIGHTS];		// +0x8D8
 	RGBColor m_terrainDiffuse[MAX_GLOBAL_LIGHTS];		// +0x8FC
 	Coord3D m_terrainLightPos[MAX_GLOBAL_LIGHTS];		// +0x920
-	unsigned char m_unk0x944[0x10];
+	// Three scale factors the GlobalLighting chunk loads from version 8 on (1.0 before).
+	Real m_unk0x944[3];
+	unsigned char m_unk0x950[0x4];
 	Real m_humanSoloPlayerHealthBonusEasy;                 // +0x954 HumanSoloPlayerHealthBonus_Easy; percent
 	Real m_humanSoloPlayerHealthBonusNormal;               // +0x958 HumanSoloPlayerHealthBonus_Normal; percent
 	Real m_humanSoloPlayerHealthBonusHard;                 // +0x95C HumanSoloPlayerHealthBonus_Hard; percent
@@ -299,7 +324,9 @@ public:
 	Bool m_shellMapOn;                                     // +0xAF0 ShellMapOn
 	Bool m_shellMapOffByCommandArgument;                   // +0xAF1 ShellMapOffByCommandArgument
 	Bool m_playIntro;                                      // +0xAF2 PlayIntro
-	unsigned char m_unk0xAF3[0x5];
+	unsigned char m_unk0xAF3;
+	Bool m_unk0xAF4;
+	unsigned char m_unk0xAF5[0x3];
 	Real m_keyboardScrollSpeedFactor;                      // +0xAF8 KeyboardScrollSpeedFactor
 	Real m_keyboardDefaultScrollSpeedFactor;               // +0xAFC KeyboardDefaultScrollSpeedFactor
 	Bool m_animateWindows;                                 // +0xB00 AnimateWindows; the flag Shell's animation calls test

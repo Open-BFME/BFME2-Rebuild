@@ -33,10 +33,18 @@ public:
 	virtual ~LivingWorldBattle();
 	virtual void RemoveArmy(LivingWorldArmy *army);	// listener slot 0, -4 thunk at 0x003F59FE
 
+	struct BattlePlayer;
+	struct BattleSide;
+
 	int GetTeamNumberForSide(int side);
 	int GetRetreatedPlayerCount(int side);
 	int GetRetreatedPlayerID(int side, int index);	// (-1 when index is out of range)
+	int getNumSides() const;
+	int getSide() const { return m_unk0x38; }
+	bool rva003F48EF(LivingWorldPlayer *player);
 	int rva003F4831();	// (the map's name; SelectPendingBattle takes a battle whose value is positive)
+	BattleSide *findSideForPlayer(const LivingWorldPlayer *player);	// 0x003F4634: the side record whose team number is the player's team, NULL when none
+	BattlePlayer *findPlayerRecord(const LivingWorldPlayer *player);	// 0x003F4DEE: the player's record on the player's side, NULL when none
 	int getSideForPlayer(const LivingWorldPlayer *player);	// 0x003F4752: the side whose team number is the player's team, -1 when none
 	int findPlayerOnSide(int side, int playerID);	// 0x003F4798: the index of the side's record for the player id, -1 when none
 	int getNumHumanPlayersOnSide(int side);	// 0x003F47E6: records whose player is of kind 0
@@ -46,6 +54,9 @@ public:
 	bool rva003F4538();	// (true once two different sides have player records)
 	int rva003F459A();	// (the total number of player records over all sides)
 	int rva003F45DF();	// (the index of the first side with player records, 0 when none)
+	LivingWorldPlayer *getPlayer(int side, int player);	// 0x003F468D: the player record's player
+	int getPlayerCount(int side);	// 0x003F4DAE: the number of player records on the side
+	int getArmyCount(int side, int player);	// 0x003F4DCA: the number of armies of the player record
 	int *rva003F46F2(int side, int player);	// (the player's combat-stat record)
 	ArmySummary *getArmySummary(int side, int player, int index);	// 0x003F4921: the player record's army summary at the index
 	int rva003F48FE(int side, int player, int index);	// (army pointer from the native indexed list, held by the current int map key)
@@ -66,6 +77,8 @@ public:
 
 	struct BattleSide
 	{
+		BattlePlayer *findPlayerRecord(const LivingWorldPlayer *player);	// 0x003F4CC0: the record whose player is the argument, NULL when none
+
 		int m_teamNumber;	// +0x00, GetTeamNumberForSide 0x003F458A
 		_STL::vector<BattlePlayer> m_players;	// +0x04, record count in 0x003F459A
 		_STL::vector<int> m_retreatedPlayerIDs;	// +0x10, GetRetreatedPlayerID 0x003F46C1

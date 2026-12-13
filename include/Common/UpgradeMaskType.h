@@ -17,9 +17,12 @@
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 
+class Xfer;
+
 struct UpgradeMaskType
 {
 	UpgradeMaskType();							// RVA 0x001EAE6F
+	UpgradeMaskType(const UpgradeMaskType &other);	// out of line in retail (a 0x80-byte copy)
 	void clear();								// RVA 0x001EAE86
 	void set(UnsignedInt bit);					// RVA 0x0033A7C1
 	Bool test(UnsignedInt bit) const { return (m_bits[bit >> 5] & (1u << (bit & 31))) != 0; }
@@ -42,6 +45,8 @@ struct UpgradeMaskType
 	const AsciiString &getFirstUpgradeName() const;
 	// 0x004B3FDC (map: ?notContains@Rva00406F9C@@QAEHPBX@Z): the negation of rva00406F9C on the same mask (ObjectCreationUpgrade.cpp's rows)
 	Int hasNoBitsInCommon(const UpgradeMaskType *other) const;
+	// 0x00291440 (map ?rva00291440@Rva00291440@@QAEXPAVSink00291440@@@Z): packs the bits into a 128-byte buffer and passes it to Xfer::XferRawBytes
+	void xferBytes(Xfer *xfer) const;
 	// 0x0040C58C: flips every bit of the mask
 	void invert();
 	// 0x0040C598: keeps only the bits that are also set in `other`

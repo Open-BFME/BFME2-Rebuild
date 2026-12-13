@@ -14,6 +14,8 @@
 // - INI field tables give the member names: "OffsetX".."TileTexture" for the
 //   lightning draw module, "StartSizeX".."Rotation" for the render object
 //   update module.
+// - The streak draw Info holds only its vptr; its copy constructor is out of line
+//   and non-throwing, so the template's copy constructor needs no unwind frame.
 // - `#include <new>`: the vector deleting destructor calls operator delete[],
 //   as for ModuleTemplate.
 #pragma once
@@ -38,6 +40,7 @@ public:
 	virtual void loadPostProcess();
 	virtual const char *GetSnapshotName();
 	virtual void DoXfer(Xfer &xfer);
+	LightningDrawModuleInfo(const LightningDrawModuleInfo &that);
 	LightningDrawModuleInfo &operator=(const LightningDrawModuleInfo &that);
 
 	GameClientRandomVariable m_offsetX;
@@ -45,6 +48,16 @@ public:
 	GameClientRandomVariable m_offsetZ;
 	Real m_multiChance;
 	Bool m_tileTexture;
+};
+
+class StreakDrawModuleInfo {
+public:
+	StreakDrawModuleInfo();
+	virtual ~StreakDrawModuleInfo();
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+	StreakDrawModuleInfo(const StreakDrawModuleInfo &that) throw();
 };
 
 enum RotationType
@@ -74,13 +87,33 @@ public:
 	GameClientRandomVariable m_angleZ;
 	GameClientRandomVariable m_angularRateZ;
 	GameClientRandomVariable m_angularDamping;
-	RotationType m_rotation;
+	int m_rotation;	// a RotationType; XferRotationType transfers it as an int
 };
 
 class LightningDrawModuleTemplate : public CategoryModuleTemplate<6>, public LightningDrawModuleInfo {
 public:
+	LightningDrawModuleTemplate();
+	LightningDrawModuleTemplate(const LightningDrawModuleTemplate &that);
 	virtual void writeINI(File &file, unsigned int indent) const;
+	void parse(INI *ini);
 	LightningDrawModuleTemplate &operator=(const LightningDrawModuleTemplate &that);
+};
+
+class StreakDrawModuleTemplate : public CategoryModuleTemplate<6>, public StreakDrawModuleInfo {
+public:
+	StreakDrawModuleTemplate();
+	StreakDrawModuleTemplate(const StreakDrawModuleTemplate &that);
+	void parse(INI *ini);
+};
+
+class QuadDrawModuleTemplate : public CategoryModuleTemplate<6> {
+public:
+	void parse(INI *ini);
+};
+
+class ButterflyDrawModuleTemplate : public CategoryModuleTemplate<6> {
+public:
+	void parse(INI *ini);
 };
 
 } // namespace FXParticleSystem

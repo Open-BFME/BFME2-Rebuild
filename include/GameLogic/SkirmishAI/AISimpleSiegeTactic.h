@@ -18,6 +18,7 @@ public:
 	virtual unsigned int vslot04() { return 2; } // native 0x0022C4CB
 	virtual void run() { m_unk0x5C = 0; } // native 0x005A9D01
 	virtual void update();
+	Bool rva005A9DD4();
 
 	UnsignedInt m_unk0x5C; // cleared by 0x005A9D01; xfer 0x005A9D06 reads and restores it
 };

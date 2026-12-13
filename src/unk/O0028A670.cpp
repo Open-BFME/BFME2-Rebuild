@@ -6,8 +6,16 @@
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x0028A670 size=20 name=?setWeaponBonusCondition@Object@@QAEXW4WeaponBonusConditionType@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+void Object::setWeaponBonusCondition(WeaponBonusConditionType condition)
+{
+	m_weaponBonusCondition |= 1 << condition;
+}
 
 // FUNCTION: BFME2 0x0028A684 size=22 name=?clearWeaponBonusCondition@Object@@QAEXW4WeaponBonusConditionType@@@Z evidence=N:ledger tier=B hypothesis:Z
+void Object::clearWeaponBonusCondition(WeaponBonusConditionType condition)
+{
+	m_weaponBonusCondition &= ~(1 << condition);
+}
 
 // FUNCTION: BFME2 0x0028A69A size=7 name=?get@Rva0028A69AByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:Z
 

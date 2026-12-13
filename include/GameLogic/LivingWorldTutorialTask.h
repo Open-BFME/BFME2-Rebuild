@@ -86,6 +86,20 @@ struct Rva0056AAA6
 	void rva0056AAA6(Int first, Int second);
 };
 
+struct Rva00318FA1MainOwner
+{
+	Int rva00318FA1();
+};
+
+struct Rva0056AAF4
+{
+	char m_pad[0x18];
+	Rva00318FA1MainOwner *m_owner;
+	Int m_expected;
+
+	Int rva0056AAF4();
+};
+
 struct Rva0056AB09
 {
 	char m_pad[0x10];

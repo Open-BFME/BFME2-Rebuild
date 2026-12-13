@@ -10,16 +10,16 @@
 #include "Common/UpgradeMaskType.h"
 
 class INI;
-class LivingWorldAutoResolveArmor;
+class AutoResolveArmor;
 
 // The Armor field's parser: looks the named armor up in the living-world armor store.
-void Rva00427294Parse(INI *ini, void *instance, void *store, const void *userData);
+void Rva00427294Parse(INI *ini, void *instance, void *store, void *userData);
 
 struct AutoResolveArmorEntry
 {
 	AutoResolveArmorEntry();
 
-	const LivingWorldAutoResolveArmor *m_armor;		// +0x0 Armor
+	const AutoResolveArmor *m_armor;		// +0x0 Armor
 	UpgradeMaskType m_requiredUpgrades;				// +0x4 RequiredUpgrades
 	UpgradeMaskType m_excludedUpgrades;				// +0x84 ExcludedUpgrades
 };

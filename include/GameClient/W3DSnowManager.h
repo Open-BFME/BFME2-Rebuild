@@ -7,7 +7,7 @@
 #define BFME2_W3DSNOWMANAGER_H
 
 #include "GameClient/SnowManager.h"
-#include "WW3D2/TextureBaseClass.h"
+#include "WW3D2/TextureAsset.h"
 #include "WWMath/Vector2.h"
 
 class DX8IndexBufferClass;
@@ -33,10 +33,15 @@ public:
 
 	void ReleaseResources();
 	void rva00093457();
+	Real rva000932E1();
+	void rva00093349();
+	void rva00093B5B();
 
 private:
+	void target_0009322D();
+	void target_00094652();
 	DX8IndexBufferClass *m_indexBuffer;
-	BfmeResetTextureRef m_snowTexture;
+	TextureAsset m_snowTexture;
 	IDirect3DVertexBuffer9 *m_vertexBuffer;
 	Int m_dwBase;
 	Int m_dwFlush;

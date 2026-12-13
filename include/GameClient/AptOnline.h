@@ -26,8 +26,10 @@ public:
 
 	void Options(const char *);						// "AptOnline::Options" opens the options screen
 	void ExternFunc(int query, char *value, bool set);	// The Apt variables "OnlineShellStartScreen" (0, read only) and "OnlineAdvMode" (1, the GameSpy misc preference InAdvMode)
+	void ShellUnloadScreen(const char *name);		// "AptOnline::ShellUnloadScreen" deletes the child screen of that name
 	void ShellExit(const char *);					// "AptOnline::ShellExit" forgets the two pending screen ids and re-enables the window manager
 	void forgetBuddyInvite();						// Resets the pending buddy invite while the shell is open
+	void closeBuddyInviteMessageBox();				// Closes the invite's message box when one is open, then resets the pending invite
 
 	bool m_active;									// +0x27C (set by 0x00516EA7, cleared by 0x005174E4)
 	unsigned char m_pad27D[3];
@@ -38,7 +40,7 @@ public:
 	// +0x298 the pending buddy invite and the message box shown for it
 	struct PendingInvite
 	{
-		Rva004160BEInfo m_info;						// +0x00
+		BuddyInviteGameInfo m_info;						// +0x00
 		int m_messageBox;							// +0x18 (0x005170CD closes the message box while it is set)
 
 		void clear();								// 0x00516FA0

@@ -28,12 +28,15 @@
 #include "Common/SubsystemInterface.h"
 
 class Pathfinder;
+class AISideBuildList;
 class AIGroup;
 class Object;
+class Coord3D;
 class Xfer;
 class INI;
 class AttackPriorityInfo;
 class PartitionFilter;
+class PolygonTrigger;
 
 enum { MAX_AI_UPGRADES = 20 };
 // Native parseScience indexes twenty 4-byte sciences after the count;
@@ -76,6 +79,8 @@ protected:
 public:	// retail: ?GetSnapshotName@TAiData@@UBEPBDXZ (public), ?xfer@TAiData@@MAEXPAVXfer@@@Z (protected)
 	virtual const char *GetSnapshotName() const;	// slot 2, 0x002FE03B
 	void addSideInfo(AISideInfo *infoToAdd);		// pushes the side's AI tuning onto the chain
+	void addNamedList(AIAttackPrioritySet *set);	// 0x002FD752, pushes an attack-priority set onto the list
+	void addFactionBuildList(AISideBuildList *list);	// 0x002FE8CC, merges into the list of the same faction or pushes
 protected:
 	virtual void xfer(Xfer *xfer);			// slot 3, 0x002FDD94
 
@@ -148,7 +153,7 @@ public:
 	Bool m_disableTrees;                                   // +0xEC DisableTrees
 	Real m_artilleryMaxFriendlyFire;                       // +0xF0 ArtilleryMaxFriendlyFire; percent
 	AISideInfo *m_sideInfo;								// +0xF4 head of the SideInfo chain (addSideInfo pushes onto it)
-	unsigned char m_unk0xF8[4];
+	AISideBuildList *m_sideBuildLists;					// +0xF8 head of the faction build lists (addFactionBuildList pushes onto it)
 	AIAttackPrioritySet *m_attackPrioritySets;			// +0xFC head of the attack-priority sets of the AttackPriority INI block (ScriptEngine::getAttackInfo 0x00205DDD walks it)
 	TAiData *m_next;                                      // +0x100, the override chain AI::reset 0x002FEB3A unwinds
 	Int m_buildPhase1PerSecondPriorityModifier;            // +0x104 BuildPhase1_PerSecondPriorityModifier
@@ -191,8 +196,10 @@ public:
 		UNFOGGED = 1 << 5
 	};
 	Object *findClosestEnemy(const Object *me, Real range, UnsignedInt qualifiers, const AttackPriorityInfo *info, PartitionFilter *optionalFilter, Int arg);
+	Object *findClosestEnemy(const Object *me, const Coord3D *pos, Real range, UnsignedInt qualifiers, const AttackPriorityInfo *info, PartitionFilter *optionalFilter, Int arg);
 	Object *findClosestAlly(const Object *me, Real range, UnsignedInt flags);	// 0x002FDBC4
 	Object *findClosestRepulsor(const Object *me, Real range);	// 0x002FDC9A
+	Object *rva002FF8DD(const PolygonTrigger *area, Object *me, const AttackPriorityInfo *info);
 	static Real getAdjustedVisionRangeForObject(const Object *obj, Int flags);	// 0x002FDD0A
 	static Bool isTargetInWeaponRange(Object *source, Object *target);	// 0x002FE193 (map ?rva002FE193@AI@@SA_NPAVObject@@0@Z, ?:placeholder; AIGuardOuterState::onEnter 0x005439F2)
 

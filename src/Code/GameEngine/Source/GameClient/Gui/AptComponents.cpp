@@ -6,7 +6,12 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
 #include "GameClient/AptComponents.h"
+#include "GameClient/W3DAptComponentView3D.h"
 #include "GameClient/GameWindow.h"
 
 // FUNCTION: BFME2 0x004102C8 size=225 name=?Rva004102C8Update@@YAXPAURva004102C8Arg@@PAM1@Z evidence=?:placeholder tier=A
@@ -18,6 +23,50 @@
 // FUNCTION: BFME2 0x004107AE size=31 name=?bfmeGo1033F@BfmeF1033@@QAEXPAUBfmeG1033@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004107CD size=321 name=?UpdateView3D@AptComponents@@YAXPAVAptView3D@@PBD@Z evidence=N:ledger tier=A
+bool Rva004128F0GetParam(const char *input, const char *key, AsciiString &value);
+
+namespace AptComponents
+{
+void UpdateView3D(AptView3D *view, const char *params)
+{
+	if (view)
+	{
+		if (params && *params)
+		{
+			if (view->m_name.compare(params) != 0)
+			{
+				view->m_name.set(params);
+				const char *token = params;
+				do
+				{
+					if (strncmp(token, "_light", 6) == 0 && isdigit(token[6]))
+					{
+						token += 6;
+						int index = 0;
+						float red = 1.0f;
+						float green = 1.0f;
+						float blue = 1.0f;
+						sscanf(token, "%d=%f,%f,%f", &index, &red, &green, &blue);
+						view->SetLight(index, red, green, blue);
+					}
+					else if (strncmp(token, "_frame=", 7) == 0)
+					{
+						AsciiString mode;
+						Rva004128F0GetParam(params, "_AnimMode", mode);
+						int frame = atoi(token + 7);
+						view->SetFrame(frame, mode);
+					}
+					while (*token)
+					{
+						if (*token++ == '&')
+							break;
+					}
+				} while (*token);
+			}
+		}
+	}
+}
+}
 
 // FUNCTION: BFME2 0x0041090E size=53 name=?rva0041090E@Rva0041090E@@QAEXPAX@Z evidence=?:placeholder tier=A
 
@@ -38,10 +87,31 @@
 // FUNCTION: BFME2 0x00411084 size=22 name=?next@Rva000411084@@QAEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004110C3 size=25 name=?Rva004110C3Get@@YAPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+void *Rva004110C3Get(const AsciiString *name)
+{
+	ComponentHashNode *node = TheAptComponentTable.find(name);
+	if (node)
+		return node->m_unk08;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x004110DC size=54 name=?Rva004110DCGet@@YAPAXPBD@Z evidence=?:placeholder tier=A
+void *Rva004110DCGet(const char *name)
+{
+	AptViewNode *node;
+	{
+		AsciiString key(name);
+		node = TheAptViewTable.find(&key);
+	}
+	return node ? node->m_view : 0;
+}
 
 // FUNCTION: BFME2 0x00411112 size=25 name=?Rva00411112Get@@YAPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+void *Rva00411112Get(const AsciiString *name)
+{
+	AptElementNode *node = TheAptElementTable.find(name);
+	return node ? node->m_element : 0;
+}
 
 // FUNCTION: BFME2 0x0041112B size=156 name=?rva0041112B@Rva000427195@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=A
 

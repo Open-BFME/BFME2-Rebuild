@@ -15,6 +15,10 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/PlayerList.h"
 #include "Common/Player.h"
+#include "GameNetwork/NetCommandList.h"
+#include "GameNetwork/NetGameCommandMsg.h"
+#include "GameNetwork/NetPlayerLeaveCommandMsg.h"
+#include "GameNetwork/Rva0023E928.h"
 
 // The network singleton (retail VA 0x00DFEA28).
 NetworkInterface *TheNetwork = NULL;
@@ -564,6 +568,58 @@ void Network::ProcessDestroyPlayerCommand(NetDestroyPlayerCommandMsg *msg)
 }
 
 // FUNCTION: BFME2 0x0025E5F4 size=363 name=?rva0025E5F4@Rva0025E4CD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Network::RelayCommandsToCommandList()
+{
+	if (m_conMgr == 0 || m_state == 0)
+		return;
+
+	NetCommandList *list = m_conMgr->getFrameCommandList(TheGameLogic->getFrame() + 1);
+	NetCommandRef *ref = list->getFirstMessage();
+	while (ref != 0)
+	{
+		NetCommandMsg *msg = ref->getCommand();
+		if (msg != 0)
+		{
+			switch (msg->getNetCommandType())
+			{
+			case 30:
+				TheGameLogic->ProcessSaveGameCommand(static_cast<Rva0023E928 *>(msg), true);
+				break;
+			case NETCOMMANDTYPE_DESTROYPLAYER:
+				ProcessDestroyPlayerCommand(static_cast<NetDestroyPlayerCommandMsg *>(msg));
+				break;
+			case NETCOMMANDTYPE_PLAYERLEAVE:
+			{
+				UnsignedByte playerID = static_cast<NetPlayerLeaveCommandMsg *>(msg)->getLeavingPlayerID();
+				if (isPacketRouter() && playerID == getLocalPlayerID())
+				{
+					m_unk0x3C = msg->getExecutionFrame();
+					m_conMgr->clearLeaveRequestTime();
+				}
+				else if (m_conMgr->processPlayerLeave(playerID) == PLAYERLEAVECODE_LOCALPLAYER)
+				{
+					m_state = 2;
+				}
+				TheGameLogic->setPlayerQuitStatus(playerID, 1);
+				break;
+			}
+			case NETCOMMANDTYPE_GAMECOMMAND:
+				static_cast<NetGameCommandMsg *>(msg)->constructGameMessage();
+				TheCommandList->appendMessage(static_cast<NetGameCommandMsg *>(msg)->constructGameMessage());
+				break;
+			}
+		}
+		ref = ref->getNext();
+	}
+	::delete list;
+
+	if (vslotFC() && m_conMgr->IsFrameAcked(m_unk0x3C))
+	{
+		m_conMgr->processPlayerLeave(getLocalPlayerID());
+		m_unk0x3C = -1;
+		m_state = 2;
+	}
+}
 
 // FUNCTION: BFME2 0x0025E75F size=529 name=?rva0025E75F@Rva0025E4CD@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -572,7 +628,7 @@ void Network::vslot40(Int arg)
 {
 	if (m_state == 0)
 		m_state = 1;
-	rva0025E75F();
+	GetCommandsFromCommandList();
 	vslot3C(arg);
 	if (m_state == 2)
 	{
@@ -583,6 +639,6 @@ void Network::vslot40(Int arg)
 		m_state = 3;
 	}
 	if (arg != 0)
-		rva0025E5F4();
+		RelayCommandsToCommandList();
 }
 

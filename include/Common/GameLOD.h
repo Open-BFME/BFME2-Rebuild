@@ -3,6 +3,10 @@
 #include "Common/GameType.h"
 class AsciiString;
 class OptionPreferences;
+// The texture reduction and mesh cache settings; W3DScene reads the texture reduction.
+extern int LODTextureReduction;
+extern unsigned char LODMeshCacheSetting;
+
 // LOD settings, presets and hardware benchmark profiles.
 // Retail constructor 0x00201EAC locates presets at +0x228;
 // newLODPreset 0x0020202B locates five counts at +0x17AC.
@@ -21,6 +25,7 @@ struct LODPresetInfo {
 };
 class GameLODManager {
 public:
+    void rva00202058(OptionPreferences *prefs);	// Loads the custom static level from the preferences
     void rva00202244(int level, OptionPreferences *out);	// Fills the preferences with the settings of a static detail level (AptOptions 0x0051889D)
     LODPresetInfo *newLODPreset(StaticGameLODLevel);
     const char *getDynamicGameLODLevelName(DynamicGameLODLevel);
@@ -69,7 +74,7 @@ public:
     int m_staticLevel;				// +0x1768 set by rva00202739, which applies the level through rva002022E9 first
     int m_dynamicLevel;				// +0x176C set by rva0020276C, which loads the dynamic record into +0x178C
     int m_audioLevel;				// +0x1770 set by rva00202790 (0 or 1), which tells the audio system
-    unsigned char m_unk0x1774[0x1778-0x1774];
+    int m_modelDetailLevel;		// +0x1774 the model detail the scripted model draws turn into a render LOD (3 lets each model choose by distance)
     int m_unk0x1778;				// +0x1778 W3DView::draw skips the glow passes when it is at most 1
     unsigned char m_unk0x177C[0x1788-0x177C];
     int m_unk0x1788;				// +0x1788 GetLODIndex reads it as a one-based level

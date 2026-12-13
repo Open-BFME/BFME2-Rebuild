@@ -6,6 +6,7 @@
 
 struct VersionBlockEntry
 {
+	~VersionBlockEntry();
 	const char *key;
 	const char *value;
 	char reserved[16];

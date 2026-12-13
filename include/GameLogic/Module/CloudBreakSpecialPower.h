@@ -56,6 +56,7 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void doSpecialPowerAtLocation(const Coord3D *location, unsigned int commandOptions);	// override: doSpecialPowerAtLocation slot 12 at +0x10 (0x004C482B)
+	void rva004C4621(const Coord3D *location);
 	void rva004C4582();	// Acts on every object the module data's AttributeModifierAffects filter accepts for the owner's player
 
 protected:

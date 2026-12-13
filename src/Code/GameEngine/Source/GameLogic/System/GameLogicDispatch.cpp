@@ -5,21 +5,57 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/RallyPoint.h"
+#include "Common/Player.h"
+#include "Common/GameAudio.h"
+#include "Common/MiscAudio.h"
+#include "GameClient/GameText.h"
+#include "GameClient/InGameUI.h"
+#include "GameClient/ControlBar.h"
+#include "GameClient/Drawable.h"
 
 // FUNCTION: BFME2 0x00376E92 size=466 name=?clearGameData@GameLogic@@QAEX_N0@Z evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00377064 size=168 name=?rva00377064@Rva00377064@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0037710C size=14 name=?rva0037710C@Object@@QAEXW4ObjectStatusTypes@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void Object::rva0037710C(ObjectStatusTypes bit)
+{
+	rva00346C53(bit, false);
+}
 
 // FUNCTION: BFME2 0x0037711A size=866 name=?Rva0037711ADoSetRallyPoint@@YA_NPAVObject@@PBVCoord3D@@_N0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0037747C size=47 name=?Rva0037747CSetGlobalRallyPoint@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003774AB size=332 name=?Rva003774ABSetGlobalRallyPoint@@YAXPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
+void Rva003774ABSetGlobalRallyPoint(Object *object, const Coord3D *position)
+{
+	Bool isLocal = object->isLocallyControlled();
+	GlobalRallyPointData data;
+	data.position.x = position->x;
+	data.position.y = position->y;
+	data.position.z = position->z;
+	data.changed = 0;
+	object->getControllingPlayer()->iterateObjects(Rva0037747CSetGlobalRallyPoint, &data);
+	if (isLocal && data.changed > 0)
+	{
+		UnicodeString message;
+		message.format(TheGameText->fetchPtr("GUI:GlobalRallyPointSet"));
+		TheInGameUI->message(message);
+		static AudioEventRTS globalRallyPointSet(TheAudio->getMiscAudio()->m_rallyPointSet, 0);
+		globalRallyPointSet.setPosition(position);
+		globalRallyPointSet.setPlayerIndex(object->getControllingPlayer()->getPlayerIndex());
+		TheAudio->addAudioEvent(&globalRallyPointSet);
+		Drawable *drawable = object->getDrawable();
+		if (drawable && drawable->m_selected)
+			TheControlBar->markUIDirty();
+	}
+}
 
 // FUNCTION: BFME2 0x003775F7 size=28 name=?getSingleObjectFromSelection@@YIPAVObject@@PBVAIGroup@@@Z evidence=N:ledger tier=B hypothesis:K
 Object *__fastcall getSingleObjectFromSelection(const AIGroup *currentlySelectedGroup)

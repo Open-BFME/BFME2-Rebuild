@@ -20,3 +20,6 @@ bool MeshMatDescClass::Has_Texture_Array(int pass, int stage) const
 	return TextureArray[pass][stage] != NULL;
 }
 
+extern ShaderClass (MeshMatDescClass::*const GetSingleShaderMember)(int) const = &MeshMatDescClass::Get_Single_Shader;
+extern bool (MeshMatDescClass::*const HasMaterialArrayMember)(int) const = &MeshMatDescClass::Has_Material_Array;
+extern bool (MeshMatDescClass::*const HasShaderArrayMember)(int) const = &MeshMatDescClass::Has_Shader_Array;

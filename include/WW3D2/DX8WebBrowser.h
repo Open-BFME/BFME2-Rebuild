@@ -23,6 +23,22 @@ struct __declspec(uuid("ee883b17-0778-4b18-a12b-e44c0d298412")) IFEBrowserEngine
 	virtual HRESULT __stdcall raw_Reserved2() = 0;
 	virtual HRESULT __stdcall raw_SetUpdateRate(BSTR browsername, long updaterate) = 0;
 
+	HRESULT D3DRender(long backbufferindex)
+	{
+		HRESULT hr = raw_D3DRender(backbufferindex);
+		if (FAILED(hr))
+			_com_issue_errorex(hr, this, __uuidof(this));
+		return hr;
+	}
+
+	HRESULT D3DUpdate()
+	{
+		HRESULT hr = raw_D3DUpdate();
+		if (FAILED(hr))
+			_com_issue_errorex(hr, this, __uuidof(this));
+		return hr;
+	}
+
 	HRESULT Shutdown()
 	{
 		HRESULT hr = raw_Shutdown();
@@ -34,6 +50,22 @@ struct __declspec(uuid("ee883b17-0778-4b18-a12b-e44c0d298412")) IFEBrowserEngine
 	HRESULT CreateBrowser(_bstr_t browsername, _bstr_t url, HWND hwnd, long x, long y, long w, long h, long options, IDispatch *gamedispatch)
 	{
 		HRESULT hr = raw_CreateBrowser(browsername, url, hwnd, x, y, w, h, options, gamedispatch);
+		if (FAILED(hr))
+			_com_issue_errorex(hr, this, __uuidof(this));
+		return hr;
+	}
+
+	HRESULT DestroyBrowser(_bstr_t browsername)
+	{
+		HRESULT hr = raw_DestroyBrowser(browsername);
+		if (FAILED(hr))
+			_com_issue_errorex(hr, this, __uuidof(this));
+		return hr;
+	}
+
+	HRESULT Navigate(_bstr_t browsername, _bstr_t url)
+	{
+		HRESULT hr = raw_Navigate(browsername, url);
 		if (FAILED(hr))
 			_com_issue_errorex(hr, this, __uuidof(this));
 		return hr;
@@ -63,8 +95,12 @@ class DX8WebBrowser
 {
 public:
 	static void Shutdown();
+	static void Update();
+	static void Render(int backbufferindex);
 	static void CreateBrowser(const char *browsername, const char *url, int x, int y, int w, int h, int updateticks, LONG options, LPDISPATCH gamedispatch);
+	static void DestroyBrowser(const char *browsername);
 	static bool Is_Browser_Open(const char *browsername);
+	static void Navigate(const char *browsername, const char *url);
 
 private:
 	static HWND hWnd;

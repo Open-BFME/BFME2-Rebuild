@@ -4,6 +4,8 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/DestroyEnvironmentUpdateModuleData.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/DestroyEnvironmentUpdate.h"
 // FUNCTION: BFME2 0x004AC5F5 size=32 name=?Rva004AC5F5@@YAHPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004AC615 size=20 name=??0DestroyEnvironmentUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 DestroyEnvironmentUpdateModuleData::DestroyEnvironmentUpdateModuleData() :
@@ -26,3 +28,10 @@ void DestroyEnvironmentUpdateModuleData::buildFieldParse(MultiIniFieldParse &par
 }
 
 // FUNCTION: BFME2 0x004AC63A size=70 name=??0DestroyEnvironmentUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+DestroyEnvironmentUpdate::DestroyEnvironmentUpdate(Thing *thing, const ModuleData *moduleData) : UpdateModule(thing, moduleData)
+{
+	m_unk0x24 = INVALID_ID;
+	m_unk0x20 = 0x3FFFFFFF;
+	if (m_moduleData)
+		m_unk0x20 = TheGameLogic->getFrame();
+}

@@ -4,10 +4,12 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include <string.h>
 #include "Common/AudioEventRTS.h"
+#include "Common/BitFlagsIO.h"
 #include "Common/GameAudio.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
 #include "Common/Xfer.h"
+#include "GameLogic/FireLogicSystem.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/GlobalWeatherSystem.h"
 #include "GameLogic/Object.h"
@@ -15,6 +17,8 @@
 void XferGlobalWeatherType(Xfer *xfer, int *value);
 void XferGlobalWeatherAffectsType(Xfer *xfer, int *value);
 void XferAttributeModifierCategoryType(Xfer *xfer, int *value);
+
+extern FireLogicSystem *TheFireLogicSystem;
 
 GlobalWeatherSystem *TheGlobalWeatherSystem;
 
@@ -65,6 +69,7 @@ void GlobalWeatherSystem::updateWeatherSound()
 }
 
 // FUNCTION: BFME2 0x0031852F size=42 name=?rva0031852F@Rva0031852F@@QAEPAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+template const char *BitFlags<15>::getBitNameIfSet(UnsignedInt bit) const;
 
 // FUNCTION: BFME2 0x00318588 size=133 name=??0GlobalWeatherSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 GlobalWeatherSystem::GlobalWeatherSystem() :
@@ -102,6 +107,16 @@ void GlobalWeatherSystem::reset()
 }
 
 // FUNCTION: BFME2 0x003186EE size=43 name=?rva003186EE@GlobalWeatherSystem@@QAEXHHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
+void GlobalWeatherSystem::setWeather(Int weather, Int fireSetting, UnsignedInt duration)
+{
+	if (m_currentWeather == weather)
+		return;
+
+	m_currentWeather = weather;
+	m_weatherFramesLeft = duration;
+	TheFireLogicSystem->setWeatherFireSetting(fireSetting);
+	updateWeatherSound();
+}
 
 // FUNCTION: BFME2 0x00318719 size=79 name=?rva00318719@GlobalWeatherSystem@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-same-path
 void GlobalWeatherSystem::clearWeatherEffects()
@@ -132,6 +147,7 @@ void GlobalWeatherSystem::loadPostProcess()
 }
 
 // FUNCTION: BFME2 0x003187A8 size=95 name=?rva003187A8@Rva003187A8Owner@@QAEXPAVRva003187A8Xfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+template void BitFlags<15>::xfer(Xfer *xfer);
 
 // FUNCTION: BFME2 0x003189AD size=218 name=?rva003189AD@GlobalWeatherSystem@@QAEXPAVXfer@@@Z evidence=S:strong (vtable-slot|wb-file) tier=B hypothesis:mm1-held-object-same-path
 void GlobalWeatherSystem::xfer(Xfer *xfer)

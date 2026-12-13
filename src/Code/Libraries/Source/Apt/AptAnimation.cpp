@@ -42,7 +42,19 @@ void AptActionQueueC::rva006E3230(AptQueuedAction *slot)
     }
 }
 // FUNCTION: BFME2 0x006E32A0 size=36 name=?rva006E32A0@AptActionQueueC@@QAEPAURva006E3230Action@@PAU2@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+AptQueuedAction *AptActionQueueC::prev(AptQueuedAction *pAction)
+{
+    AptQueuedAction *pPrev = pAction - 1;
+    if (pPrev < mpBuffer)
+        pPrev = &mpBuffer[mnCapacity] - 1;
+    rva006E3230(pPrev);
+    return pPrev;
+}
 // FUNCTION: BFME2 0x006E32D0 size=7 name=?get@Rva006E32D0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-class
+int AptAnimationPoolData::getMaxIntervalTimers() const
+{
+    return mnMaxIntervalTimers;
+}
 // FUNCTION: BFME2 0x006E32E0 size=303 name=?findNamedSlot@Rva006E32E0Owner@@QAEHPBD@Z evidence=?:placeholder tier=A
 AptCharacter *AptFile::findNamedSlot(const char *name)
 {

@@ -108,7 +108,7 @@ protected:
 	MeshClass *NextVisibleSkin;					// +0x304 the visible-skin list link (DX8SkinFVFCategoryContainer 0x00143C60, 0x00143CB0); operator= 0x001497A0 swaps references
 	unsigned int MeshDebugId;					// +0x308
 	bool Field_30C;							// +0x30C
-	int Field_310;							// +0x310
+	RenderObjClass **Field_310;					// +0x310 when set and pointing at another object, Render_Material_Pass draws skins relative to it
 	Vector3 Field_314;						// +0x314 (0,0,0)
 	bool Field_320;							// +0x320
 };

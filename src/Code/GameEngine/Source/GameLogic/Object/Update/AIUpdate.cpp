@@ -43,6 +43,7 @@
 #include "GameLogic/Weapon.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Path.h"
+#include "GameLogic/PathNode.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/Module/ContainModule.h"
@@ -93,11 +94,7 @@ extern GameLogic *TheGameLogic;
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x002622E9 size=27 name=?setFinalPosition@AIUpdateInterface@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
-void AIUpdateInterface::setFinalPosition(const Coord3D *pos)
-{
-	m_unk0x180 = *pos;
-	m_unk0x3B0 = false;
-}
+// setFinalPosition is a header inline (Module/AIUpdate.h); this row is its out-of-line copy.
 
 // FUNCTION: BFME2 0x00262304 size=7 name=?get@Rva00262304ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:Z
 
@@ -566,6 +563,18 @@ bool AIUpdateInterface::isPathAvailable(const Coord3D *destination) const
 // FUNCTION: BFME2 0x00262BA9 size=67 name=?rva00262BA9@AIUpdateInterface@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00262BEC size=39 name=?rva00262BEC@AIUpdateInterface@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Bool AIUpdateInterface::rva00262BEC()
+{
+	switch (m_unk0x1FC)
+	{
+		case 1:
+		case 4:
+			if (m_path && m_path->hasPortalNode())
+				return true;
+			break;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00262C13 size=34 name=?setLocomotorGoalPositionOnPath@AIUpdateInterface@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 void AIUpdateInterface::setLocomotorGoalPositionOnPath()
@@ -1020,6 +1029,15 @@ Real Object::rva00263763(const void *other) const
 // FUNCTION: BFME2 0x0026381B size=16 name=?rva0026381B@Object@@QBEMPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0026382B size=47 name=?Get2DCenterVectorTo@Object@@QBEXPAVCoord3D@@PBU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+// The planar vector from the object's position to a point; the height is dropped.
+void Object::Get2DCenterVectorTo(Coord3D *direction, const Coord3D *position) const
+{
+	Coord3D delta = *position;
+	delta.sub(getPosition());
+	direction->x = delta.x;
+	direction->y = delta.y;
+	direction->z = 0.0f;
+}
 
 // FUNCTION: BFME2 0x0026385A size=10 name=?get@Rva0026385AByteChase32Field@@QBEEXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
@@ -1212,6 +1230,13 @@ void AIUpdateInterface::micropathToPosition(const Coord3D *destination)
 // FUNCTION: BFME2 0x002641BA size=125 name=?rva002641BA@AIUpdateInterface@@QAEEXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00264237 size=61 name=?Rva00264237Check@@YAHPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+// 1 when the two positions are less than 40 units apart on the ground plane.
+Int Rva00264237Check(const Coord3D *a, const Coord3D *b)
+{
+	Real dx = a->x - b->x;
+	Real dy = a->y - b->y;
+	return dx * dx + dy * dy < 1600.0f;
+}
 
 // FUNCTION: BFME2 0x00264274 size=234 name=?isQuickPathAvailable@AIUpdateInterface@@QBE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 Bool AIUpdateInterface::isQuickPathAvailable(const Coord3D *destination) const
@@ -1731,7 +1756,7 @@ AttitudeType AIUpdateInterface::getAttitude() const
 // FUNCTION: BFME2 0x00264EF2 size=75 name=?getEnterTarget@AIUpdateInterface@@UAEPAVObject@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 Object *AIUpdateInterface::getEnterTarget()
 {
-	StateID stateID = (StateID)getCurrentStateID();
+	StateID stateID = getCurrentStateID();
 	Object *goal = m_stateMachine->getGoalObject();
 	if (goal && stateID != 0xF && stateID != 0x31 && stateID != 0x18 && stateID != 0x2B && stateID != 0x19 && stateID != 0x34)
 	{
@@ -1887,6 +1912,31 @@ void AIUpdateInterface::rva00265667(const Coord3D *pos, Int cmdSource)
 // FUNCTION: BFME2 0x00265691 size=14 name=?copy@Rva00265691IndirectCopy@@QBEPAPAXPAPAX@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0026569F size=303 name=?setPathFromWaypoint@AIUpdateInterface@@QAEXPBVWaypoint@@PBVCoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
+void AIUpdateInterface::setPathFromWaypoint(const Waypoint *way, const Coord2D *offset)
+{
+	destroyPath();
+	m_path = new Path;
+	Coord3D pos = *getObject()->getPosition();
+	m_path->prependNode(&pos, LAYER_GROUND, 0x7FFFFFFF);
+	m_path->m_isOptimized = true;
+	Int count = 0;
+	while (way)
+	{
+		Coord3D wayPos = way->m_location;
+		wayPos.x += offset->x;
+		wayPos.y += offset->y;
+		if (way->m_links[0] == NULL)
+			Rva002EDE5B(getObject(), &wayPos);
+		m_path->appendNode(&wayPos, LAYER_GROUND, 0x7FFFFFFF);
+		way = way->m_links[0];
+		count++;
+		if (count > 1024)
+			break;
+	}
+	m_waitingForPath = false;
+	TheAI->pathfinder()->SetDebugPath(m_path);
+	wakeUpNow();
+}
 
 // FUNCTION: BFME2 0x002657CE size=385 name=?rva002657CE@AIUpdateInterface@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
@@ -1898,7 +1948,237 @@ void AIUpdateInterface::rva00265667(const Coord3D *pos, Int cmdSource)
 
 // FUNCTION: BFME2 0x00265C5B size=432 name=?computeQuickPath@AIUpdateInterface@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
+// The critter desync traces: a line to the logic random log while the trace is on, and the path state after it.
+#define CRITTER_TRACE(text) \
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile) { theLogicRandomLogFile->addLine(text); }
+#define CRITTER_DETAIL() \
+	if (theLogicRandomLogFile) { theLogicRandomLogFile->addLine("m_path=%s, m_locomotorSet=%s, destination=%g,%g,%g", \
+		m_path ? "VALID" : "NULL", m_locomotorSet.m_unk0x18.str(), destination->x, destination->y, destination->z); }
+#define CRITTER_NEWDETAIL() \
+	if (theLogicRandomLogFile) { theLogicRandomLogFile->addLine("m_path=%s, theNewPath=%s, m_locomotorSet=%s, destination=%g,%g,%g", \
+		m_path ? "VALID" : "NULL", theNewPath ? "VALID" : "NULL", m_locomotorSet.m_unk0x18.str(), destination->x, destination->y, destination->z); }
+#define CRITTER_TRACEDETAIL(text) \
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile) { theLogicRandomLogFile->addLine(text); CRITTER_DETAIL(); }
+#define CRITTER_TRACENEW(text) \
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile) { theLogicRandomLogFile->addLine(text); CRITTER_NEWDETAIL(); }
+
 // FUNCTION: BFME2 0x00265E0B size=3223 name=?computePath@AIUpdateInterface@@QAE_NPAVPathfindServicesInterface@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Zero Hour's computePath with BFME 2's portal check, critter desync traces and ally pushing.
+Bool AIUpdateInterface::computePath(PathfindServicesInterface *pathServices, Coord3D *destination)
+{
+	CRITTER_TRACE("CritterDesync: ComputePath43");
+	{
+		Object *obj = getObject();
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync:  Object %s(%d) called AIUpdateInterface::computePath()",
+					obj->getTemplate()->getName().str(), obj->getID());
+			CRITTER_DETAIL();
+		}
+	}
+
+	if (m_path)
+	{
+		PathPoint ahead = m_path->rva00364521(m_curLocomotor);
+		if (ahead.rva001E3511() != 0x7FFFFFFF)
+		{
+			m_unk0x160 = TheGameLogic->getFrame();
+			m_unk0x16C = 0;
+			m_unk0x3B8 = false;
+			CRITTER_TRACEDETAIL("CritterDesync:  return true because of portal.");
+			return true;
+		}
+	}
+
+	if (m_unk0x16C <= 0)
+	{
+		CRITTER_TRACEDETAIL("CritterDesync:  path destroyed.");
+		destroyPath();
+	}
+
+	if (canComputeQuickPath())
+	{
+		if (computeQuickPath(destination))
+		{
+			CRITTER_TRACEDETAIL("CritterDesync:  computeQuickPath1 returned TRUE.");
+			return true;
+		}
+		else
+		{
+			CRITTER_TRACEDETAIL("CritterDesync:  computeQuickPath1 returned FALSE.");
+			return false;
+		}
+	}
+
+	CRITTER_TRACEDETAIL("CritterDesync:  m_retryPath cleared.");
+	m_unk0x3C0 = false;
+
+	// If the destination is outside the map, don't pathfind.
+	Region3D extent;
+	TheTerrainLogic->getMaximumPathfindExtent(&extent);
+	if (!extent.isInRegionNoZ(destination))
+	{
+		// If we're also off the map, we can just quickpath.
+		Coord3D pos = *getObject()->getPosition();
+		if (!extent.isInRegionNoZ(&pos))
+		{
+			if (computeQuickPath(destination))
+			{
+				CRITTER_TRACEDETAIL("CritterDesync:  computeQuickPath2 returned TRUE.");
+				return true;
+			}
+			else
+			{
+				CRITTER_TRACEDETAIL("CritterDesync:  computeQuickPath2 returned FALSE.");
+				return false;
+			}
+		}
+	}
+
+	if (getStateMachine()->getCurrentStateID() == 7 && m_canPathThroughUnits)
+	{
+		Bool ok = computeQuickPath(destination);
+		if (ok)
+		{
+			m_canPathThroughUnits = false;
+			rva00265667(destination, CMD_FROM_AI);
+			CRITTER_TRACEDETAIL("CritterDesync:  computeQuickPath3 returned TRUE.");
+			return ok;
+		}
+	}
+
+	Path *theNewPath = NULL;
+	CRITTER_NEWDETAIL();
+
+	Coord3D originalDestination = *destination;
+	Int surfaces = m_locomotorSet.getValidSurfaces();
+	Bool bridgeLayer = Rva001E3679(getObject()->rva0028B511());
+	if (!m_unk0x3B3 && !bridgeLayer
+		&& TheAI->pathfinder()->IsLinePassable(getObject(), surfaces, (PathfindLayerEnum)getObject()->rva0028B511(),
+			getObject()->getPosition(), &originalDestination, false, true, false))
+	{
+		if (computeQuickPath(destination))
+		{
+			CRITTER_TRACENEW("CritterDesync:  computeQuickPath4 returned TRUE.");
+			return true;
+		}
+		else
+		{
+			CRITTER_TRACENEW("CritterDesync:  computeQuickPath4 returned FALSE.");
+			return false;
+		}
+	}
+
+	Bool tryClosest = true;
+	PathfindLayerEnum destinationLayer = TheTerrainLogic->getLayerForDestination(getObject(), destination);
+	if (!TheAI->pathfinder()->IsValidMovementPositionForObject(destination, destinationLayer, m_locomotorSet.getValidSurfaces(), getObject()))
+	{
+		theNewPath = NULL;
+		CRITTER_TRACE("CritterDesync:  theNewPath = NULL;");
+		if (g_bfmeCritterDesyncLog)
+		{
+			CRITTER_NEWDETAIL();
+		}
+	}
+	else if (m_unk0x16C > 0)
+	{
+		Path *originalPath = m_path;
+		Object *obj = getObject();
+		theNewPath = pathServices->PatchPath(obj, m_locomotorSet, originalPath, m_unk0x16C > 0);
+		CRITTER_TRACENEW("CritterDesync:  m_isBlockedAndStuck check.");
+	}
+	else
+	{
+		Bool retry;
+		tryClosest = false;
+		retry = false;
+		theNewPath = pathServices->FindPath(getObject(), m_locomotorSet, getObject()->getPosition(), destination, &retry);
+		if (retry)
+			m_unk0x3C0 = true;
+		CRITTER_TRACENEW("CritterDesync:  m_isBlockedAndStuck failed check.");
+	}
+
+	if (theNewPath == NULL && m_path == NULL && tryClosest)
+	{
+		theNewPath = pathServices->FindClosestPath(getObject(), m_locomotorSet, getObject()->getPosition(), destination,
+			m_unk0x16C > 0, 0.0f, false);
+		CRITTER_TRACENEW("CritterDesync:  m_retryPath set.");
+		m_unk0x3C0 = true;
+	}
+
+	if (theNewPath)
+	{
+		CRITTER_TRACE("CritterDesync:  There is a theNewPath");
+		destroyPath();
+		m_path = theNewPath;
+		if (m_curLocomotor && m_curLocomotor->isUltraAccurate())
+		{
+			theNewPath->updateLastNode(&originalDestination);
+			CRITTER_TRACE("CritterDesync:  bblah1");
+		}
+		setLocomotorGoalPositionOnPath();
+		Bool moveAllies = m_path->m_unk0x0D && !getObject()->isKindOf(KINDOF_NO_COLLIDE);
+		if (getObject()->isKindOf(KINDOF_HORDE))
+		{
+			CRITTER_TRACE("CritterDesync:  bblah2");
+			if (!TheAI->getAiData()->m_hordesWaitForHordes)
+			{
+				CRITTER_TRACE("CritterDesync:  bblah3");
+				moveAllies = false;
+			}
+		}
+		if (getObject()->getTemplate()->m_crushAllies || getObject()->isKindOf(KINDOF_PATH_THROUGH_INFANTRY))
+		{
+			CRITTER_TRACE("CritterDesync:  bblah4");
+			moveAllies = true;
+		}
+		if (getObject()->isKindOf(KINDOF_SIEGE_LADDER))
+		{
+			CRITTER_TRACE("CritterDesync:  bblah5");
+			moveAllies = false;
+		}
+		Object *obj = getObject();
+		if (obj->testStatus(OBJECT_STATUS_RAMPAGING) || obj->testStatus(OBJECT_STATUS_FLEE_OFF_MAP)
+			|| obj->testModelConditionState((ModelConditionFlagType)0x84))
+			moveAllies = false;
+		if (moveAllies)
+		{
+			CRITTER_TRACE("CritterDesync:  bblah6");
+			Object *mover = getObject();
+			TheAI->pathfinder()->MoveAllies(mover, m_path, mover->getCrushableLevel() >= 4);
+		}
+	}
+	else
+	{
+		CRITTER_TRACE("CritterDesync:  There isn't a theNewPath");
+		if (m_path && m_unk0x16C > 0)
+		{
+			CRITTER_TRACE("CritterDesync:  bblah7");
+			destroyPath();
+			setQueueForPathTime(BfmeLogicFramesPerSecond);
+			Coord3D goalPos;
+			goalPos = *getObject()->getPosition();
+			Rva002EDE5B(getObject(), &goalPos);
+			setFinalPosition(&goalPos);
+			setLocomotorGoalNone();
+			m_unk0x16C = 0;
+			m_unk0x3B8 = false;
+		}
+	}
+
+	// timestamp when the path was created
+	m_unk0x160 = TheGameLogic->getFrame();
+	m_unk0x16C = 0;
+	m_unk0x3B8 = false;
+	if (m_path)
+	{
+		CRITTER_TRACE("CritterDesync:  Returning true because m_path");
+		return true;
+	}
+	CRITTER_TRACE("CritterDesync:  Returning false because !m_path");
+	return false;
+}
 
 // FUNCTION: BFME2 0x00266AA2 size=1753 name=?computeAttackPath@AIUpdateInterface@@QAE_NPAVPathfindServicesInterface@@PBVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -2549,6 +2829,194 @@ void AIUpdateInterface::ignoreObstacle(const Object *obj)
 // FUNCTION: BFME2 0x002697FC size=234 name=?rva002697FC@AIUpdateInterface@@UAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00269902 size=1883 name=?doPathfind@AIUpdateInterface@@UAEXPAVPathfindServicesInterface@@@Z evidence=N:ledger tier=A
+void AIUpdateInterface::doPathfind(PathfindServicesInterface *pathServices)
+{
+	if (g_bfmeCritterDesyncLog)
+	{
+		if (theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("CritterDesync: doPathfind1 -- m_requestedDestination=%g,%g,%g",
+				m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+	}
+	if (!m_waitingForPath)
+		return;
+
+	TheAI->pathfinder()->setIgnoreObstacleID(m_ignoreObstacleID);
+	m_waitingForPath = false;
+	if (m_unk0x3B5)
+	{
+		// A safe path away from the two repulsors.
+		destroyPath();
+		Coord3D pos1, pos2;
+		pos1.set(-1000.0f, -1000.0f, 0.0f);
+		Object *repulsor = TheGameLogic->findObjectByID(m_unk0x18C);
+		if (repulsor)
+			pos1 = *repulsor->getPosition();
+		pos2 = pos1;
+		repulsor = TheGameLogic->findObjectByID(m_unk0x190);
+		if (repulsor)
+			pos2 = *repulsor->getPosition();
+		const TAiData *data = TheAI->getAiData();
+		Int extraRange = (Int)getObject()->m_1ac;
+		m_path = pathServices->FindSafePath(getObject(), m_locomotorSet, getObject()->getPosition(), &pos1, &pos2,
+			getObject()->getVisionRange() + data->m_repulsedDistance + extraRange);
+		getObject()->m_1ac = 0.0f;
+		TheAI->pathfinder()->setIgnoreObstacleID(INVALID_ID);
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync: doPathfind2 -- m_requestedDestination=%g,%g,%g",
+					m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+		}
+		return;
+	}
+
+	if (m_unk0x3B4 && !isDoingGroundMovement())
+		m_unk0x3B4 = false;
+
+	if (m_unk0x3B2)
+	{
+		Object *victim = NULL;
+		if (m_requestedVictimID != INVALID_ID)
+			victim = TheGameLogic->findObjectByID(m_requestedVictimID);
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync: doPathfind3 -- m_requestedDestination=%g,%g,%g",
+					m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+		}
+		if (computeAttackPath(pathServices, victim, &m_requestedDestination))
+		{
+			if (g_bfmeCritterDesyncLog)
+			{
+				if (theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("CritterDesync: doPathfind4 -- m_requestedDestination=%g,%g,%g",
+						m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+			}
+			if (getPath())
+			{
+				const Coord3D *lastPos = getPath()->getLastNode()->getPosition();
+				getObject()->rva0028ACEE((Int)lastPos, getPath()->getLastNode()->m_layer);
+				if (g_bfmeCritterDesyncLog)
+				{
+					if (theLogicRandomLogFile)
+						theLogicRandomLogFile->addLine("CritterDesync: doPathfind5 -- m_requestedDestination=%g,%g,%g",
+							m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+				}
+			}
+			m_unk0x3B2 = true;
+			TheAI->pathfinder()->setIgnoreObstacleID(INVALID_ID);
+			if (g_bfmeCritterDesyncLog)
+			{
+				if (theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("CritterDesync: doPathfind6 -- m_requestedDestination=%g,%g,%g",
+						m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+			}
+			return;
+		}
+		m_unk0x3B2 = false;
+		if (victim)
+		{
+			m_requestedDestination = *victim->getPosition();
+			if (g_bfmeCritterDesyncLog)
+			{
+				if (theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("CritterDesync: doPathfind7 -- m_requestedDestination=%g,%g,%g",
+						m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+			}
+			// Find a pathable destination near the victim.
+			Bool adjusted = TheAI->pathfinder()->adjustToPossibleDestination(getObject(), m_locomotorSet, &m_requestedDestination);
+			if (g_bfmeCritterDesyncLog)
+			{
+				if (theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("CritterDesync: doPathfind8 -- m_requestedDestination=%g,%g,%g",
+						m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+			}
+			ignoreObstacle(victim);
+			if (!adjusted)
+				m_unk0x3B4 = true;
+		}
+	}
+
+	if (m_unk0x3B4)
+	{
+		destroyPath();
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync: doPathfind8.5 -- m_requestedDestination=%g,%g,%g",
+					m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+		}
+		m_path = pathServices->FindClosestPath(getObject(), m_locomotorSet, getObject()->getPosition(), &m_requestedDestination,
+			(Int)m_unk0x16C > 0, 0.05f, false);
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync: doPathfind9 -- m_requestedDestination=%g,%g,%g",
+					m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+		}
+		if (isDoingGroundMovement() && getPath())
+		{
+			const Coord3D *lastPos = getPath()->getLastNode()->getPosition();
+			getObject()->rva0028ACEE((Int)lastPos, getPath()->getLastNode()->m_layer);
+			if (g_bfmeCritterDesyncLog)
+			{
+				if (theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("CritterDesync: doPathfind10 -- m_requestedDestination=%g,%g,%g",
+						m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+			}
+			Bool moveAllies = m_path->m_unk0x0D && !getObject()->getTemplate()->isKindOf((KindOfType)0x1E);
+			AI *ai = TheAI;
+			Object *obj = getObject();
+			if (obj->getTemplate()->isKindOf(KINDOF_HORDE) && !ai->getAiData()->m_hordesWaitForHordes)
+				moveAllies = false;
+			if (obj->getTemplate()->m_crushAllies || obj->getTemplate()->isKindOf((KindOfType)0x7D))
+				moveAllies = true;
+			if (obj->testStatus((ObjectStatusTypes)0x39) || obj->testStatus((ObjectStatusTypes)0x32) || obj->testModelConditionState((ModelConditionFlagType)0x84))
+				moveAllies = false;
+			if (moveAllies)
+			{
+				ai->pathfinder()->MoveAllies(obj, m_path, obj->getCrushableLevel() >= 4);
+				if (g_bfmeCritterDesyncLog)
+				{
+					if (theLogicRandomLogFile)
+						theLogicRandomLogFile->addLine("CritterDesync: doPathfind11 -- m_requestedDestination=%g,%g,%g",
+							m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+				}
+			}
+		}
+	}
+	else
+	{
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync: ComputePath42 -- m_requestedDestination=%g,%g,%g",
+					m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+		}
+		computePath(pathServices, &m_requestedDestination);
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("CritterDesync: doPathfind12 -- m_requestedDestination=%g,%g,%g",
+					m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+		}
+		if (m_unk0x3B3 && isDoingGroundMovement() && getPath())
+		{
+			const Coord3D *lastPos = getPath()->getLastNode()->getPosition();
+			getObject()->rva0028ACEE((Int)lastPos, getPath()->getLastNode()->m_layer);
+			if (g_bfmeCritterDesyncLog)
+			{
+				if (theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("CritterDesync: doPathfind13 -- m_requestedDestination=%g,%g,%g",
+						m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z);
+			}
+		}
+		// If we're no longer waiting for a path, wake up right away.
+		if (!m_waitingForPath)
+			wakeUpNow();
+	}
+	TheAI->pathfinder()->setIgnoreObstacleID(INVALID_ID);
+}
 
 // FUNCTION: BFME2 0x0026A05D size=835 name=?rva0026A05D@AIUpdateInterface@@QAE?AW4UpdateSleepTime@@XZ evidence=?:placeholder tier=A
 
@@ -3336,6 +3804,119 @@ void AIUpdateInterface::privateIdle(CommandSourceType cmdSource)
 }
 
 // FUNCTION: BFME2 0x0026D765 size=949 name=?privateMoveAwayFromUnit@AIUpdateInterface@@MAEXPAVObject@@PBVCoord3D@@W4CommandSourceType@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AIUpdateInterface::privateMoveAwayFromUnit(Object *unit, const Coord3D *position, CommandSourceType cmdSource)
+{
+	if (unit == NULL)
+		return;
+	if (m_isAiDead)
+		return;
+	if (!getObject()->isMobile())
+		return;
+	if (!vslot108())
+		return;
+
+	Object *obj = getObject();
+	if (obj->testStatus((ObjectStatusTypes)0x59) && m_stateMachine->getCurrentStateID() == 0)
+	{
+		if (unit->getAI())
+			unit->getAI()->setCanPathThroughUnits(true);
+		return;
+	}
+
+	// A horde member asks the whole horde to move.
+	Object *container = obj->m_containedBy;
+	if (container)
+	{
+		HordeContainInterface *horde = container->getHordeContainInterface();
+		if (horde && container->getAI() && !container->getAI()->rva00262D8F())
+		{
+			container->getAI()->aiMoveAwayFromUnit(unit, position, cmdSource);
+			horde->hordeSlot116();
+			return;
+		}
+	}
+
+	ObjectID id = unit->getID();
+	StateID temporaryID = m_stateMachine->m_temporaryState ? m_stateMachine->m_temporaryState->getID() : INVALID_STATE_ID;
+	if (temporaryID == 0x1A || m_stateMachine->getCurrentStateID() == 0x1A)
+	{
+		if (m_unk0x198 == id)
+		{
+			if (m_unk0x3B8)
+				m_unk0x178 = TheGameLogic->getFrame() + BfmeLogicFramesPerSecond * 2;
+			return;
+		}
+		if (m_unk0x19C == id)
+		{
+			if (m_unk0x3B8)
+				m_unk0x178 = TheGameLogic->getFrame() + BfmeLogicFramesPerSecond * 2;
+			return;
+		}
+	}
+
+	m_unk0x19C = m_unk0x198;
+	m_unk0x198 = id;
+	Object *obj2 = TheGameLogic->findObjectByID(m_unk0x19C);
+	Path *path2 = NULL;
+	if (obj2 && obj2->getAI())
+		path2 = obj2->getAI()->getPath();
+	Path *path1 = NULL;
+	if (unit->getAI())
+		path1 = unit->getAI()->getPath();
+
+	m_unk0x3CF = true;
+	Path *newPath = TheAI->pathfinder()->GetMoveAwayFromPath(getObject(), unit, path1, obj2, path2);
+	if (newPath == NULL && !m_canPathThroughUnits)
+	{
+		m_canPathThroughUnits = true;
+		newPath = TheAI->pathfinder()->GetMoveAwayFromPath(getObject(), unit, path1, obj2, path2);
+	}
+	m_unk0x3CF = false;
+	if (m_curLocomotor)
+		m_curLocomotor->rva001E4147(getObject());
+	if (newPath)
+	{
+		const Coord3D *goalPath = m_stateMachine->m_goalPath.begin();
+		Int goalPathSize = m_stateMachine->m_goalPath.end() - goalPath;
+		Coord3D goal = *m_stateMachine->getGoalPosition();
+		if (goalPathSize > 0)
+			goal = goalPath[goalPathSize - 1];
+		goal.sub(position);
+		Real distSqr = goal.x * goal.x + goal.y * goal.y + goal.z * goal.z;
+		Real radius = unit->getMajorRadius();
+		Bool isClose;
+		if (distSqr < radius * radius)
+		{
+			isClose = true;
+		}
+		else
+		{
+			isClose = false;
+			m_stateMachine->rva0033FCC8();
+		}
+		destroyPath();
+		m_path = newPath;
+		wakeUpNow();
+		if (isClose)
+			m_stateMachine->setState(0x1A);
+		else
+			m_stateMachine->setTemporaryState(0x1A, BfmeLogicFramesPerSecond * 10);
+		if (m_path)
+		{
+			Bool moveAllies = m_path->m_unk0x0D && !getObject()->getTemplate()->isKindOf((KindOfType)0x1E);
+			AI *ai = TheAI;
+			Object *mover = getObject();
+			if (mover->getTemplate()->isKindOf(KINDOF_HORDE) && !ai->getAiData()->m_hordesWaitForHordes)
+				moveAllies = false;
+			if (mover->getTemplate()->m_crushAllies || mover->getTemplate()->isKindOf((KindOfType)0x7D))
+				moveAllies = true;
+			if (mover->testStatus((ObjectStatusTypes)0x39) || mover->testStatus((ObjectStatusTypes)0x32) || mover->testModelConditionState((ModelConditionFlagType)0x84))
+				moveAllies = false;
+			if (moveAllies)
+				ai->pathfinder()->MoveAllies(mover, m_path, mover->getCrushableLevel() >= 4);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0026DB1A size=623 name=?privateAttackPosition@AIUpdateInterface@@MAEXPBVCoord3D@@HW4CommandSourceType@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 // Zero Hour's privateAttackPosition in BFME 2's form: a weapon with a continue-attack range first looks for a target
@@ -3359,7 +3940,7 @@ void AIUpdateInterface::privateAttackPosition(const Coord3D *pos, Int maxShotsTo
 		{
 			PartitionFilterSameMapStatus filterMapStatus(getObject());
 			PartitionFilterPossibleToAttack filterAttack(getObject(), cmdSource, 0);
-			victim = ThePartitionManager->getClosestObject(&localPos, continueRange, FROM_CENTER_3D, filterAttack.link(&filterMapStatus));
+			victim = ThePartitionManager->getClosestObject(&localPos, continueRange, FROM_CENTER_3D, &filterAttack.And(filterMapStatus));
 		}
 		getObject()->setStatus((ObjectStatusTypes)0x1B, false);
 		if (victim)

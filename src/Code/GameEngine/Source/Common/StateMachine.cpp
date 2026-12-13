@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
@@ -221,6 +221,13 @@ StateReturnType StateMachine::updateStateMachine()
 }
 
 // FUNCTION: BFME2 0x004D7383 size=18 name=?bfmeQuery932C@BfmeSub932C@@QAEEXZ evidence=N:ledger tier=B hypothesis:Z
+UnsignedByte StateMachine::bfmeQuery932C()
+{
+	if (m_currentState)
+		return m_currentState->unknownQuery15();
+	return m_flag;
+}
+
 
 // FUNCTION: BFME2 0x004D7395 size=15 name=?rva004D7395@StateMachine@@UAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 void StateMachine::rva004D7395()

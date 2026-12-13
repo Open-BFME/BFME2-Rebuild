@@ -19,6 +19,7 @@ public:
 	W3DTornadoDrawModuleData();
 	virtual ~W3DTornadoDrawModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	RadiusDecalTemplate m_decalTemplate;		// 0x08 DecalTemplate (RadiusDecalTemplate::parseRadiusDecalTemplate)
 	UnsignedInt m_decalCount;					// 0x3C DecalCount (parseUnsignedInt)

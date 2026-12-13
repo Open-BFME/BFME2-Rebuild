@@ -23,7 +23,11 @@
       "object": "O00323D86",
       "accepted_names": [
         "??0CLockVolume@D3DXTex@@QAE@XZ",
-        "??0PooledAudioEventRTSRef@@QAE@XZ"
+        "??0PooledAudioEventRTSRef@@QAE@XZ",
+        "??0TextureAsset@@QAE@XZ",
+        "??0TextureBaseClass@@QAE@XZ",
+        "??0UnicodeString@@QAE@XZ",
+        "??0AsciiString@@QAE@XZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null

@@ -15,10 +15,29 @@
 #include "Common/GameType.h"
 #include "Common/Coord2D.h"
 #include "WW3D2/TextureAsset.h"
+#include "WWLib/RefCountPtr.h"
 
 struct IDirect3DTexture9;
 struct IDirect3DSurface9;
 struct IDirect3DPixelShader9;
+struct IDirect3DVertexShader9;
+struct IDirect3DVertexDeclaration9;
+struct GlowSampleVector;
+struct BfmeGaussianParams;
+class Coord3D;
+class Vector2;
+class Vector3;
+class TextureClass;
+
+// Retail assigns a texture handle through one out-of-line copy of the reference-counted pointer's assignment.
+template <> const RefCountPtr<TextureClass> &RefCountPtr<TextureClass>::operator=(const RefCountPtr<TextureClass> &rhs);
+
+// A reference to a texture as the shader manager's slots hold it.
+class TextureHandle : public RefCountPtr<TextureClass>
+{
+};
+
+extern RefCountPtr<TextureClass> g_shaderTextureSlots[8];
 // Zero Hour's filter list (view.h): the four entries match the four-dword filter table the constructor clears.
 enum FilterTypes
 {
@@ -26,7 +45,38 @@ enum FilterTypes
 	FT_VIEW_BW_FILTER,
 	FT_VIEW_MOTION_BLUR_FILTER,
 	FT_VIEW_CROSSFADE,
+	FT_VIEW_DEFAULT,
 	FT_MAX
+};
+
+// Zero Hour's GameLOD.h CPU and video chipset classifications.
+enum CpuType
+{
+	XX,
+	P3,
+	P4,
+	K7
+};
+
+enum ChipsetType
+{
+	DC_UNKNOWN,
+	DC_VOODOO2,
+	DC_VOODOO3,
+	DC_VOODOO4,
+	DC_VOODOO5,
+	DC_TNT,
+	DC_TNT2,
+	DC_GEFORCE2,
+	DC_RADEON,
+	DC_GENERIC_PIXEL_SHADER_1_1,
+	DC_GEFORCE3,
+	DC_GEFORCE4,
+	DC_GENERIC_PIXEL_SHADER_1_4,
+	DC_RADEON_8500,
+	DC_GENERIC_PIXEL_SHADER_2_0,
+	DC_RADEON_9700,
+	DC_MAX
 };
 
 // Custom shader dispatch table. ShroudTextureShader installs these four slots in 0x000F5B56.
@@ -38,6 +88,9 @@ public:
 	virtual int init(void) = 0;
 	virtual int shutdown(void);
 };
+
+// The out-of-line texture binder the screen filters call; DXWrapper::Set_Texture is its inline sibling.
+void BFME2Set_Texture(unsigned stage, const TextureAsset &texture);
 
 class W3DShaderManager
 {
@@ -52,17 +105,33 @@ public:
 	};
 
 	W3DShaderManager(void);
+	static void init(void);
+	static void createDependentResources(void);
+	static void releaseDependentResources(void);
+	static void createGaussianVector(void *samples, BfmeGaussianParams *params);
 	static void shutdown(void);
+	static ChipsetType getChipset(void);
+	static void determineChipset(void);
 	static int getShaderPasses(ShaderTypes shader);
+	static int setShader(ShaderTypes shader, int pass);
 	// Zero Hour's names. The map spells both as free functions by address; they call slots 2 and 3 of the filter.
 	static bool filterPreRender(int filter, bool &skipRender, int &scenePassMode);
 	static bool filterPostRender(int filter, int mode, Coord2D &scrollDelta, bool &doExtraRender, Coord2D &displaySize);
+	static bool filterSetup(int filter, int mode);
+	static void drawViewport(Int color, Bool useTexture, const Vector2 *uvScale);
+	static void drawQuad(int width, int height);
 	static void resetShader(ShaderTypes shader);		// 0x00075695
+	static void setTexture(int stage, const TextureHandle &texture);	// 0x00072B25
 	static void startRenderToTexture(void);
 	static IDirect3DTexture9 *endRenderToTexture(void);
 	static IDirect3DTexture9 *getRenderTexture(void);
 	static bool isRenderingToTexture(void) { return m_renderingToTexture; }		// out-of-line copy 0x000A60EA
 	static bool canRenderToTexture(void) { return m_oldRenderSurface && m_newRenderSurface; }	// out-of-line copy 0x000F630C
+	static bool testMinimumRequirements(ChipsetType *videoChipType, CpuType *cpuType, int *cpuFreq, unsigned __int64 *numRAM, float *intBenchIndex, float *floatBenchIndex, float *memBenchIndex);
+	static void performGlow(float weightScale, const GlowSampleVector *samples, int textureSize, IDirect3DTexture9 *sourceTexture, IDirect3DSurface9 *tempSurface, IDirect3DTexture9 *tempTexture, IDirect3DSurface9 *destSurface);
+	static long loadAndCreateVertexShader(const char *strFilePath, IDirect3DVertexShader9 **pHandle);
+	static long loadAndCreatePixelShader(const char *strFilePath, IDirect3DPixelShader9 **pHandle);
+	static long loadAndAssemblePixelShader(const char *strFilePath, IDirect3DPixelShader9 **pHandle);
 
 protected:
 	static ShaderTypes m_currentShader;					// 0x00DE1F54
@@ -72,6 +141,9 @@ protected:
 	static IDirect3DTexture9 *m_renderTexture;			// 0x00DE1F68
 	static IDirect3DSurface9 *m_newRenderSurface;		// 0x00DE1F6C
 	static IDirect3DSurface9 *m_oldDepthSurface;		// 0x00DE1F70
+	static IDirect3DPixelShader9 *m_dwGlowPixelShader;
+	static IDirect3DVertexShader9 *m_dwGlowVertexShader;
+	static ChipsetType m_currentChipset;
 };
 
 // Screen filters (Zero Hour w3dshadermanager.h). BFME 2 adds a trailing Coord2D pointer to postRender.
@@ -85,6 +157,10 @@ enum CustomScenePassModes
 enum FilterModes
 {
 	FM_NULL_MODE = 0,
+	FM_VIEW_BW_BLACK_AND_WHITE,
+	FM_VIEW_BW_RED_AND_WHITE,
+	FM_VIEW_BW_GREEN_AND_WHITE,
+	FM_VIEW_CROSSFADE_CIRCLE = 4,
 	FM_VIEW_MB_IN_AND_OUT_ALPHA = 7,
 	FM_VIEW_MB_IN_AND_OUT_SATURATE,
 	FM_VIEW_MB_IN_ALPHA,
@@ -116,19 +192,46 @@ class ScreenBWFilter : public W3DFilterInterface
 public:
 	virtual Int shutdown(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	static void setFadeParameters(Int fadeFrames, Int direction);
+
+	static Int m_fadeDirection;
+	static Int m_fadeFrames;
+	static Int m_curFadeFrame;
+	static Real m_curFadeValue;
 
 protected:
+	virtual Int set(FilterModes mode);
 	IDirect3DPixelShader9 *m_pixelShader;
 };
 
 class ScreenMotionBlurFilter : public W3DFilterInterface
 {
+	friend class W3DView;
+
 public:
 	virtual Int init(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *displaySize);
 	virtual Bool setup(FilterModes mode);
+	virtual Int set(FilterModes mode);
+	virtual void reset(void);
+
+	static void setZoomToPos(const Coord3D *pos);
 
 protected:
+	struct TransLitTexVertex
+	{
+		TransLitTexVertex();
+		struct Position
+		{
+			float x, y, z, rhw;
+			Position() {}
+			Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
+		} p;
+		unsigned long color;
+		float u, v;
+	};
+
 	enum
 	{
 		MAX_COUNT = 60,
@@ -142,7 +245,11 @@ protected:
 	Bool m_doZoomTo;
 	Coord2D m_priorDelta;
 	Int m_panFactor;
+	static Coord3D m_zoomToPos;
+	static Bool m_zoomToValid;
 };
+
+inline ScreenMotionBlurFilter::TransLitTexVertex::TransLitTexVertex() {}
 
 // Fades from the previous view to the current one through a mask texture. All state is static.
 class ScreenCrossFadeFilter : public W3DFilterInterface
@@ -153,17 +260,42 @@ public:
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta);
 	virtual void reset(void);
+	static void setFadeParameters(Int fadeFrames, Int direction);
+
+	static Int m_fadeDirection;
+	static Int m_fadeFrames;
+	static Int m_curFadeFrame;
 
 protected:
+	// The screen-space quad's vertex (FVF XYZRHW | DIFFUSE | TEX2), 0x24 bytes.
+	struct TransLitTexVertex
+	{
+		// Screen-space position (x, y, z, rhw), laid out like a four-float vector.
+		struct Position
+		{
+			float x;
+			float y;
+			float z;
+			float rhw;
+
+			Position() {}
+			Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
+		} p;
+		unsigned long color;
+		float u;
+		float v;
+		float u1;
+		float v1;
+	};
+
 	virtual Int set(FilterModes mode);
 	Bool updateFadeLevel(void);
 
 	static float m_curFadeValue;
-	static int m_fadeDirection;
-	static int m_fadeFrames;
-	static int m_curFadeFrame;
 	static bool m_skipRender;
 	static TextureBaseClass m_fadePatternTexture;
 };
+
+extern ScreenCrossFadeFilter screenCrossFadeFilter;
 
 #endif

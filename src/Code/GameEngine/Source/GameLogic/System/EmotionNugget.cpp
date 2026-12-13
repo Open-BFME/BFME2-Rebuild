@@ -64,6 +64,37 @@ void ParseEmotionAIType(INI *ini, EmotionTrackerUpdateEntry *instance, Int *stor
 }
 
 // FUNCTION: BFME2 0x004DC788 size=246 name=?rva004DC788@Rva004DC920@@QAEXABV1@@Z evidence=?:placeholder tier=A
+void EmotionTrackerUpdateEntry::rva004DC788(const EmotionTrackerUpdateEntry &other)
+{
+	m_type = other.m_type;
+	m_08 = other.m_08;
+	m_09 = other.m_09;
+	m_duration = other.m_duration;
+	m_nextDelay = other.m_nextDelay;
+	m_targetDelay = other.m_targetDelay;
+	m_templateDelay = other.m_templateDelay;
+	m_1c = other.m_1c;
+	m_20 = other.m_20;
+	m_24 = other.m_24;
+	m_28 = other.m_28;
+	m_2c = other.m_2c;
+	m_2d = other.m_2d;
+	m_activationFX = other.m_activationFX;
+	m_updateFX = other.m_updateFX;
+	m_deactivationFX = other.m_deactivationFX;
+	m_attributeModifier = other.m_attributeModifier;
+	m_attributeDelay = other.m_attributeDelay;
+	m_flag44 = other.m_flag44;
+	m_strength = other.m_strength;
+	m_emotionState = other.m_emotionState;
+	m_aiDelay = other.m_aiDelay;
+	m_conditions54 = other.m_conditions54;
+	m_conditionsEC = other.m_conditionsEC;
+	m_conditionsA0 = other.m_conditionsA0;
+	m_conditions138 = other.m_conditions138;
+	m_allowStateChange = other.m_allowStateChange;
+	m_eventName = other.m_eventName;
+}
 
 // FUNCTION: BFME2 0x004DC8E7 size=27 name=?get@Rva004DC8E7AsciiField@@QBE?AVAsciiString@@XZ evidence=?:placeholder tier=A
 AsciiString EmotionTrackerUpdateEntry::getAttributeModifierName() const

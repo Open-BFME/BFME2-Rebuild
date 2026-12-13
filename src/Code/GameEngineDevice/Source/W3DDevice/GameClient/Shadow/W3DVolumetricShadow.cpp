@@ -5,13 +5,39 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <math.h>
+#include <stdlib.h>
 #include "GameClient/W3DShadowGeometry.h"
+#include "GameClient/W3DVolumetricShadow.h"
 #include "WW3D2/HLodClass.h"
 #include "WW3D2/MeshClass.h"
 #include "WWLib/HashTableClass.h"
 
 // FUNCTION: BFME2 0x000F1BC5 size=72 name=?rva000F1BC5@Rva000F1BC5@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x000F1D24 size=292 name=?buildPolygonNormal@W3DShadowGeometryMesh@@IBEPAVVector3@@JPAV2@@Z evidence=N:ledger tier=B hypothesis:K
+Vector3 *W3DShadowGeometryMesh::buildPolygonNormal(long polyIndex, Vector3 *normal) const
+{
+	if (m_polygonNormals)
+		return &(*normal = m_polygonNormals[polyIndex]);
+
+	Short indices[3];
+	GetPolygonIndex(polyIndex, indices);
+	const Vector3 &v0 = m_verts[indices[0]];
+	const Vector3 &v1 = m_verts[indices[1]];
+	const Vector3 &v2 = m_verts[indices[2]];
+	Vector3 edge1;
+	edge1.X = v1.X - v0.X;
+	edge1.Y = v1.Y - v0.Y;
+	edge1.Z = v1.Z - v0.Z;
+	Vector3 edge2;
+	edge2.X = v1.X - v2.X;
+	edge2.Y = v1.Y - v2.Y;
+	edge2.Z = v1.Z - v2.Z;
+	Vector3::Cross_Product(edge2, edge1, normal);
+	normal->Normalize();
+	return normal;
+}
 
 // FUNCTION: BFME2 0x000F1E48 size=114 name=??0W3DShadowGeometry@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 W3DShadowGeometry::W3DShadowGeometry(void)
@@ -61,6 +87,10 @@ Int W3DShadowGeometry::initFromHLOD(RenderObjClass *robj)
 // FUNCTION: BFME2 0x000F26DC size=179 name=??1W3DVolumetricShadow@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000F278F size=8 name=?rva000F278F@Rva000F278F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void W3DVolumetricShadowManager::reset(void)
+{
+	m_geometryManager->Free_All_Geoms();
+}
 
 // FUNCTION: BFME2 0x000F2797 size=60 name=??1W3DShadowGeometryManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 W3DShadowGeometryManager::~W3DShadowGeometryManager(void)
@@ -125,7 +155,6 @@ Error:
 // FUNCTION: BFME2 0x000F28C3 size=160 name=?buildPolygonNormals@W3DShadowGeometryMesh@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000F2963 size=542 name=?buildPolygonNeighbors@W3DShadowGeometryMesh@@QAEXXZ evidence=N:ledger tier=A
-
 // FUNCTION: BFME2 0x000F2BB9 size=323 name=?addShadow@W3DVolumetricShadowManager@@QAEPAVW3DVolumetricShadow@@PAVRenderObjClass@@PAUShadowTypeInfo@Shadow@@PAVDrawable@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000F2CFC size=41 name=?GetPolyNeighbor@W3DShadowGeometryMesh@@IAEPAUPolyNeighbor@@H@Z evidence=N:ledger tier=A
@@ -145,6 +174,83 @@ PolyNeighbor *W3DShadowGeometryMesh::GetPolyNeighbor(Int polyIndex)
 }
 
 // FUNCTION: BFME2 0x000F2D25 size=422 name=?buildSilhouette@W3DVolumetricShadow@@IAEXHPAVVector3@@@Z evidence=N:ledger tier=A
+void W3DVolumetricShadow::buildSilhouette(Int meshIndex, Vector3 *lightPosWorld)
+{
+	PolyNeighbor *polyNeighbor;
+	Vector3 lightVector;
+	Bool visibleNeighborless;
+	Int numPolys;
+	W3DShadowGeometryMesh *geomMesh;
+	Int i, j;
+	Int meshEdgeStart = 0;
+
+	geomMesh = &m_geometry->m_meshList[meshIndex];
+	if (geomMesh->m_polygonNormals == NULL)
+		geomMesh->buildPolygonNormals();
+
+	meshEdgeStart = m_numSilhouetteIndices[meshIndex];
+	numPolys = geomMesh->m_numPolygons;
+
+	for (i = 0; i < numPolys; i++)
+	{
+		Short poly[3];
+
+		polyNeighbor = geomMesh->GetPolyNeighbor(i);
+		polyNeighbor->status = 0;
+
+		const Vector3 &normal = geomMesh->m_polygonNormals[i];
+		geomMesh->GetPolygonIndex(i, poly);
+		const Vector3 &vertex = geomMesh->m_verts[poly[0]];
+
+		lightVector = vertex - *lightPosWorld;
+		if (Vector3::Dot_Product(lightVector, normal) < 0.0f)
+			polyNeighbor->status = POLY_VISIBLE;
+	}
+
+	for (i = 0; i < numPolys; i++)
+	{
+		PolyNeighbor *otherNeighbor;
+
+		polyNeighbor = geomMesh->GetPolyNeighbor(i);
+		visibleNeighborless = FALSE;
+
+		for (j = 0; j < MAX_POLYGON_NEIGHBORS; j++)
+		{
+			otherNeighbor = NULL;
+
+			if (polyNeighbor->neighbor[j].neighborIndex != NO_NEIGHBOR)
+			{
+				otherNeighbor = geomMesh->GetPolyNeighbor(polyNeighbor->neighbor[j].neighborIndex);
+
+				if (otherNeighbor->status & POLY_PROCESSED)
+					continue;
+			}
+
+			if (polyNeighbor->status & POLY_VISIBLE)
+			{
+				if (otherNeighbor == NULL)
+				{
+					visibleNeighborless = TRUE;
+				}
+				else if ((otherNeighbor->status & POLY_VISIBLE) == 0)
+				{
+					addSilhouetteEdge(meshIndex, polyNeighbor, otherNeighbor);
+				}
+			}
+			else if (otherNeighbor != NULL && (otherNeighbor->status & POLY_VISIBLE))
+			{
+				addSilhouetteEdge(meshIndex, otherNeighbor, polyNeighbor);
+			}
+		}
+
+		if (visibleNeighborless == TRUE)
+			addNeighborlessEdges(meshIndex, polyNeighbor);
+
+		polyNeighbor->status |= POLY_PROCESSED;
+	}
+
+	m_numIndicesPerMesh[meshIndex] = m_numSilhouetteIndices[meshIndex] - meshEdgeStart;
+}
 
 // FUNCTION: BFME2 0x000F2FFA size=3369 name=?updateMeshVolume@W3DVolumetricShadow@@IAEXHHPBVMatrix3D@@ABVAABoxClass@@M@Z evidence=N:ledger tier=A
 
@@ -153,6 +259,10 @@ PolyNeighbor *W3DShadowGeometryMesh::GetPolyNeighbor(Int polyIndex)
 // FUNCTION: BFME2 0x000F4017 size=736 name=?Update@W3DVolumetricShadow@@QAEX_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000F42F7 size=8 name=?rva000F42F7@Rva000F42F7Host@@QAEXXZ evidence=?:placeholder tier=A
+void W3DVolumetricShadow::slot01()
+{
+	Update(true);
+}
 
 // FUNCTION: BFME2 0x000F42FF size=1745 name=?RenderDynamicMeshVolume@W3DVolumetricShadow@@IAEXHHPBVMatrix3D@@@Z evidence=N:ledger tier=A
 

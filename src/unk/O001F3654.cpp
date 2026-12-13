@@ -4,7 +4,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-#include "Draft/FXParticleSystem/WindModuleInfo.h"
+#include "GameClient/FXParticleSystem/WindModuleInfo.h"
 
 // FUNCTION: BFME2 0x001F35D9 size=6 name=?GetSnapshotName@WindModuleInfo@FXParticleSystem@@UAEPBDXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 char const *FXParticleSystem::WindModuleInfo::GetSnapshotName()

@@ -3,6 +3,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Apt/AptCallbackOwner.h"
 #include "GameClient/AptPlayer.h"
+#include "GameClient/RadarWindowOverrideSource.h"
 
 // FUNCTION: BFME2 0x003FE881 size=10 name=?setUiCallbackOwner@@YAXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void setUiCallbackOwner(void *owner)
@@ -23,6 +24,10 @@ void highlightPlayerMagicButton(bool highlight)
 }
 
 // FUNCTION: BFME2 0x003FE8EB size=57 name=?setHideScroll@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void setHideScroll()
+{
+	g_bfmeAptWindowManager->invoke(g_aptCallbackOwner, "HideScroll", 1, theRadarWindowOverrideSource->isScrollShown() ? "0" : "1", 0, 0, 0, 0);
+}
 // FUNCTION: BFME2 0x003FE924 size=48 name=?setPlayerButtonsState@@YAX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void setPlayerButtonsState(bool ring)
 {

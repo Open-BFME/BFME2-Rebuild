@@ -136,6 +136,12 @@ void BuildListInfo::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x00329CF0 size=30 name=?Rva00329CF0@Dict@@QAEXPBV1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Dict::Rva00329CF0(const Dict *that)
+{
+	clear();
+	if (that)
+		*this = *that;
+}
 
 // FUNCTION: BFME2 0x00329D28 size=6 name=?previousAddressBits@Rva00329D28WordPrefix@@QBEIXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -382,6 +388,13 @@ Bool SidesList::validateAllyEnemyList(const AsciiString &tname, AsciiString &all
 }
 
 // FUNCTION: BFME2 0x0032B389 size=98 name=?Rva0032B389Join@@YA?AVAsciiString@@ABV1@0@Z evidence=?:placeholder tier=A
+AsciiString JoinTeamPath(const AsciiString &owner, const AsciiString &name)
+{
+	AsciiString path = owner;
+	path += '/';
+	path.concat(name);
+	return path;
+}
 
 // FUNCTION: BFME2 0x0032B3EB size=194 name=?Rva0032B3EBTeamPath@@YA?AVAsciiString@@PBVDict@@PA_N@Z evidence=?:placeholder tier=A
 
@@ -481,6 +494,29 @@ SidesInfo::SidesInfo() : m_pBuildList(NULL), m_dict(0)
 }
 
 // FUNCTION: BFME2 0x0032C6AD size=204 name=??0SidesInfo@@QAE@ABV0@@Z evidence=N:ledger tier=A
+SidesInfo::SidesInfo(const SidesInfo &that) : m_pBuildList(NULL), m_dict(that.m_dict), m_scripts(that.m_scripts), m_unk0x54(that.m_unk0x54)
+{
+	// copy the build list entry by entry; a failed copy takes the partial list away again
+	try
+	{
+		BuildListInfo *last = NULL;
+		for (BuildListInfo *source = that.m_pBuildList; source != NULL; source = source->m_next)
+		{
+			BuildListInfo *copy = new BuildListInfo(*source);
+			copy->m_next = NULL;
+			if (last != NULL)
+				last->m_next = copy;
+			else
+				m_pBuildList = copy;
+			last = copy;
+		}
+	}
+	catch (...)
+	{
+		::delete m_pBuildList;
+		throw;
+	}
+}
 
 // FUNCTION: BFME2 0x0032C779 size=214 name=?parseLibraryMapListsChunk@SidesList@@QAE_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=N:ledger tier=A
 
@@ -728,6 +764,16 @@ void SidesList::copyTeams(const SidesList &other)
 // FUNCTION: BFME2 0x0032E02B size=1097 name=?validateSides@SidesList@@QAE_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0032E474 size=86 name=?rva0032E474@SidesList@@QAEXPAVSidesInfo@@PAVScriptList@@PAVTeamsInfoRec@@@Z evidence=?:placeholder tier=A
+void SidesList::mergeScriptsAndTeams(SidesInfo *side, ScriptList *scripts, TeamsInfoRec *teams)
+{
+	side->m_scripts.mergeFrom(scripts);
+	if (teams->m_numActive > 0)
+	{
+		m_teamRec.swap(teams);
+		for (Int id = teams->m_teams[0].m_next; id; id = teams->m_teams[id].m_next)
+			m_teamRec.addTeam(&teams->m_teams[id].m_dict);
+	}
+}
 
 // FUNCTION: BFME2 0x0032E542 size=434 name=?writeSidesDataChunk@SidesList@@QAEXAAVDataChunkOutput@@@Z evidence=N:ledger tier=A
 

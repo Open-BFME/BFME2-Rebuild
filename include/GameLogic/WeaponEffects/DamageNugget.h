@@ -15,6 +15,14 @@
 class INI;
 class MultiIniFieldParse;
 
+struct Made002CC5E1DamageScalar
+{
+	ObjectFilter filter;
+	Real scalar;
+};
+
+template <> void _STL::vector<Made002CC5E1DamageScalar>::push_back(const Made002CC5E1DamageScalar &entry);
+
 class DamageNugget : public WeaponEffectNugget
 {
 public:
@@ -32,10 +40,17 @@ public:
 
 	// The INI parse callback the parser calls with (ini, nugget, NULL, NULL); it
 	// reads the base table and this class's table together.
+	static const FieldParse *getFieldParse();
 	static void buildFieldParse(MultiIniFieldParse &p);
 	static void parseFromINI(INI *ini, void *instance, void *store, const void *userData);
+	static void parseDamageScalar(INI *ini, void *instance, void *store, const void *userData);
 
-	UnsignedByte m_unk0x128[0x7C];					// 0x128
+	Real m_amount;
+	UnsignedByte m_damageReservedA[4];
+	Real m_radius;
+	UnsignedByte m_damageReservedB[4];
+	Real m_damageArc;
+	UnsignedByte m_damageReservedTail[0x68];
 };
 // SIZE 0x1A4
 typedef char DamageNugget_size[(sizeof(DamageNugget) == 0x1A4) ? 1 : -1];

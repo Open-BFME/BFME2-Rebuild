@@ -6,6 +6,7 @@
 #include "GameLogic/Module/BroadcastStealthUpdate.h"
 #include "GameLogic/Module/AutoHealBehavior.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x004A33E0 size=14 name=?upgradeImplementation@AutoHealBehavior@@MAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed
 void AutoHealBehavior::upgradeImplementation()
 {
@@ -28,10 +29,24 @@ NameKeyType BroadcastStealthUpdate::getModuleNameKey() const
 }
 
 // FUNCTION: BFME2 0x004A350B size=39 name=?getUpgradeActivationMasks@BroadcastStealthUpdate@@MBEXAAUUpgradeMaskType@@0@Z evidence=N:ledger
+void BroadcastStealthUpdate::getUpgradeActivationMasks(UpgradeMaskType &activation, UpgradeMaskType &conflicting) const
+{
+	const UpgradeMuxData *mux = &getBroadcastStealthUpdateModuleData()->m_upgradeMuxData;
+	activation = mux->m_triggeredBy;
+	conflicting = mux->m_conflictsWith;
+}
 
 // FUNCTION: BFME2 0x004A3532 size=15 name=?performUpgradeFX@BroadcastStealthUpdate@@MAEXXZ evidence=N:ledger
+void BroadcastStealthUpdate::performUpgradeFX()
+{
+	getBroadcastStealthUpdateModuleData()->m_upgradeMuxData.performUpgradeFX(getObject());
+}
 
 // FUNCTION: BFME2 0x004A3541 size=10 name=?get@Rva004A3541ByteChase32Field@@QBEEXZ evidence=?:placeholder
+Bool BroadcastStealthUpdate::requiresAllActivationUpgrades() const
+{
+	return getBroadcastStealthUpdateModuleData()->m_upgradeMuxData.m_requiresAllTriggers;
+}
 
 // FUNCTION: BFME2 0x004A354B size=10 name=?get@Rva004A354BByteChase32Field@@QBEEXZ evidence=?:placeholder
 
@@ -40,4 +55,3 @@ NameKeyType BroadcastStealthUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x004A35C9 size=393 name=?update@BroadcastStealthUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x004A3752 size=202 name=?xfer@BroadcastStealthUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
-

@@ -2,11 +2,21 @@
 #pragma once
 
 #include "GameClient/Smudge.h"
+#include "WWMath/Vector4.h"
 
 class DX8IndexBufferClass;
 class RenderInfoClass;
 class SmudgeGroupClass;
 template <class T> class ShareBufferClass;
+
+// Transformed, lit, textured vertex used by the hardware support probe.
+struct SmudgeTestVertex
+{
+	Vector4 p;
+	unsigned long color;
+	float u;
+	float v;
+};
 
 class W3DSmudgeManager : public SmudgeManager
 {

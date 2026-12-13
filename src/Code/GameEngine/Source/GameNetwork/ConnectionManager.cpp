@@ -1,4 +1,4 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /D_CRTIMP= /Isrc/gamespy-sdk/GameSpy /Isrc/gamespy-sdk/GameSpy/gstats
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS /Isrc/gamespy-sdk/GameSpy /Isrc/gamespy-sdk/GameSpy/gstats
 // stlport46
 // psdk
 // bfmealloc_alloconly
@@ -258,6 +258,10 @@ Bool ConnectionManager::rva004CF3E1()
 }
 
 // FUNCTION: BFME2 0x004CF406 size=8 name=?clear@Rva004CF406DwordClearer@@QAEXXZ evidence=?:placeholder
+void ConnectionManager::clearLeaveRequestTime()
+{
+	m_unk0x12130 = 0;
+}
 
 // FUNCTION: BFME2 0x004CF40E size=362 name=?ackCommand@ConnectionManager@@AAEXPAVNetCommandRef@@PBUBfmeNetAddress@@@Z evidence=N:ledger
 
@@ -755,6 +759,11 @@ void ConnectionManager::sendFrameDataToPlayer(UnsignedInt seat, UnsignedInt fram
 }
 
 // FUNCTION: BFME2 0x004D04C9 size=23 name=?rva004D04C9@Rva004D04C9@@QAEPAXXZ evidence=?:placeholder
+CommandIDHistory *CommandIDHistory::rva004D04C9()
+{
+	memset(this, 0, sizeof(CommandIDHistory));
+	return this;
+}
 
 // FUNCTION: BFME2 0x004D04E0 size=31 name=?rva004D04E0@Rva004D04C9@@QAEPAXH@Z evidence=?:placeholder
 

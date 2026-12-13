@@ -24,6 +24,8 @@
 
 class PathfindCell;
 class PathfindLayer;
+class Xfer;
+struct Disp32IntPair;
 
 // A block's pair of zone values.
 struct ZoneBlockZones
@@ -64,6 +66,7 @@ class BooleanBitmapSet
 public:
 	BooleanBitmapSet(int numBits);
 
+	void rva00530FC5();
 	void SetBit(int bit);
 	bool DoEnum(int *out);
 
@@ -100,6 +103,8 @@ public:
 		UnsignedInt m_unk17 : 2;
 		UnsignedInt bridge : 1;
 		UnsignedInt m_unk20 : 12;
+
+		void DoXfer(Xfer *xfer);								// 0x00531978
 	};
 
 	enum { MAX_ZONES = 24000 };	// the zone id pool's capacity, which the ctor passes to its members
@@ -107,6 +112,7 @@ public:
 	static Int GetCollapseIndex(const PathfindZoneParams &par);
 	Bool CouldBeInEquivSet(UnsignedInt equivalent, UnsignedInt zone);
 	Bool InEquivSet(UnsignedInt equivalent, UnsignedInt first, UnsignedInt second);
+	UnsignedByte rva005316E0(UnsignedShort first, UnsignedShort second);
 
 	enum { ZONE_BLOCK_SIZE = 16 };	// cells per block side
 
@@ -121,10 +127,20 @@ public:
 	void setPortal(Int cellX, Int cellY, Bool add, Int portalID);	// 0x0053155E (provisional name): the block's setPortal
 	Bool hasPortals(Int cellX, Int cellY);					// 0x005315C8 (provisional name): the block holds a portal
 	Int GetPortal(Int cellX, Int cellY, Int index);			// 0x0053161A
+	void get(Disp32IntPair &out);							// copies out m_zoneBlockExtent
 	Bool hasZoneChanged(Int cellX, Int cellY);				// 0x00532069 (provisional name): the block's two zone values differ
 	void Update(PathfindCell **map, PathfindLayer *layers, const IRegion2D &extent);	// the ledger's name: recalculates the zones of the map and its layers
 
-	UnsignedByte m_unk0x00[0x0C];				// +0x00, the zone id pool, not recovered
+	UnsignedShort GetAndUseNew();							// hands out a zone id: a released one first, else the next unused
+	UnsignedByte ReleaseUse(UnsignedShort zone);			// drops one use; true when the id went back on the free list
+	UnsignedByte IsUsed_SlowMethod(UnsignedShort zone);		// true unless the id is on either free list
+
+	// The zone id pool. Each link is the id's use count while it is in use, else the next free id.
+	UnsignedShort m_zoneIdCapacity;				// +0x00, MAX_ZONES
+	UnsignedShort m_firstFreeZoneId;			// +0x02, head of the free list (ids below m_numZoneIds)
+	UnsignedShort m_releasedZoneIds;			// +0x04, head of the list ReleaseUse fills
+	UnsignedShort m_numZoneIds;					// +0x06, ids handed out so far
+	UnsignedShort *m_zoneIdLinks;				// +0x08, one link per id
 	CellType m_cells[MAX_ZONES];				// +0x0C, one packed cell per zone
 	UnsignedByte m_unk0x1770C[0x1BA30 - 0x1770C];	// +0x1770C, buckets, equivalence sets and bitmaps, not recovered
 	Bool m_dirty;								// +0x1BA30
@@ -135,6 +151,8 @@ public:
 };
 
 typedef char PathfindZoneManager_size_CellType[(sizeof(PathfindZoneManager::CellType) == 4) ? 1 : -1];
+typedef char PathfindZoneManager_off_m_numZoneIds[(offsetof(PathfindZoneManager, m_numZoneIds) == 0x06) ? 1 : -1];
+typedef char PathfindZoneManager_off_m_zoneIdLinks[(offsetof(PathfindZoneManager, m_zoneIdLinks) == 0x08) ? 1 : -1];
 typedef char PathfindZoneManager_off_m_cells[(offsetof(PathfindZoneManager, m_cells) == 0x0C) ? 1 : -1];
 typedef char PathfindZoneManager_off_m_dirty[(offsetof(PathfindZoneManager, m_dirty) == 0x1BA30) ? 1 : -1];
 typedef char PathfindZoneManager_off_m_zoneBlockExtent[(offsetof(PathfindZoneManager, m_zoneBlockExtent) == 0x1BA3C) ? 1 : -1];

@@ -121,12 +121,28 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::Impl::Update()
 }
 
 // FUNCTION: BFME2 0x005EF3CE size=16 name=?rva005EF3CE@Rva005EF3CE@@QAEHH@Z evidence=?:placeholder tier=A
+StrategicHUD::RegionArmyIconSlot *StrategicHUD::RegionDetailsArmiesMovieClip::GetIconSlot(int index)
+{
+	return m_impl->m_iconSlots[index].get();
+}
 
 // FUNCTION: BFME2 0x005EF3DE size=8 name=?hideArmyName@Rva005EF3DE@@QAEXXZ evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::HideArmyName()
+{
+	m_impl->HideArmyName();
+}
 
 // FUNCTION: BFME2 0x005EF3E6 size=8 name=?showCommandPoints@Rva005EF3E6@@QAEXHH@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::ShowCommandPoints(int used, int available)
+{
+	m_impl->ShowCommandPoints(used, available);
+}
 
 // FUNCTION: BFME2 0x005EF3EE size=8 name=?hideCommandPoints@Rva005EF3EE@@QAEXXZ evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::HideCommandPoints()
+{
+	m_impl->HideCommandPoints();
+}
 
 // FUNCTION: BFME2 0x005EF3F6 size=8 name=?rva005EF3F6@Rva005EF3F6@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -152,6 +168,10 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::Impl::ShowArmyName(const Unicod
 }
 
 // FUNCTION: BFME2 0x005EF5C2 size=8 name=?rva005EF5C2@Rva005EF5C2@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsArmiesMovieClip::ShowArmyName(const UnicodeString &name)
+{
+	m_impl->ShowArmyName(name);
+}
 
 // FUNCTION: BFME2 0x005EF5CA size=37 name=?write@Rva005EF5CA@@QAEHPAD@Z evidence=?:placeholder tier=A
 
@@ -162,6 +182,9 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::Impl::ShowArmyName(const Unicod
 // FUNCTION: BFME2 0x005EF92D size=472 name=??0Impl@RegionDetailsArmiesMovieClip@StrategicHUD@@QAE@HABVAsciiString@@I@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005EFB05 size=93 name=??1Impl@RegionDetailsArmiesMovieClip@StrategicHUD@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+StrategicHUD::RegionDetailsArmiesMovieClip::Impl::~Impl()
+{
+}
 
 // FUNCTION: BFME2 0x005EFD39 size=26 name=?rva005EFD39@Rva005EFD39@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

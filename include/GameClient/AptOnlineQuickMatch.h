@@ -15,6 +15,7 @@ class AptColorCombo
 {
 public:
 	~AptColorCombo();
+	void bind(GameWindow *window);
 
 private:
 	GameWindow *m_window;
@@ -47,6 +48,7 @@ private:
 	bool rva005BB3A1();
 	bool rva005BA626();
 	bool rva005BA6EE();
+	void rva005BA803();
 
 	int m_state;
 	QuickMatchPreferences m_prefs;

@@ -23,6 +23,7 @@
 #include <vector>
 #include "Common/AsciiString.h"
 #include "GameLogic/Module/OpenContain.h"
+#include "GameLogic/Module/TransportContainModuleData.h"
 
 class ThingTemplate;
 class Object;
@@ -52,9 +53,11 @@ public:
 	virtual Bool containSlot50() { return true; }
 	virtual Int containSlot51() const;
 	virtual void onContaining(Object *obj, Bool wasSelected);			// slot 22 of table 0x00844030: 0x0046781F (calls OpenContain's 0x00463097 first)
+	virtual void containSlot60();										// 60: clears the weapon-state model conditions of the object
 
 	// ExitInterface
 	virtual Bool isExitBusy() const;									// 0x00466DA9
+	const TransportContainModuleData *getTransportContainModuleData() const { return static_cast<const TransportContainModuleData *>(getModuleData()); }
 	const char *name() const;									// 0x00467F26
 
 	// TransportPayloadInterface
@@ -78,6 +81,7 @@ protected:
 	virtual ~TransportContain();
 	virtual const char *GetSnapshotName() const;						// 0x00467F26
 	virtual void xfer(Xfer *xfer);										// 0x00466DBC
+	virtual void loadPostProcess();	// table slot 1 (the 5-byte jump to OpenContain's that GarrisonContain's identical override folds into)
 
 public:
 	Int m_unk0x100;														// 0x100 xferInt

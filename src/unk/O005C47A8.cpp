@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/LivingWorldBuildingNuggetUpgradeTroops.h"
+#include "GameLogic/LivingWorldBuildingTemplate.h"
 
 // FUNCTION: BFME2 0x005C47A8 size=28 name=?rva005C47A8@Rva005C4352@@QAEXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -46,6 +47,10 @@ void Rva005C4808::rva005C4808(Xfer *xfer)
 // FUNCTION: BFME2 0x005C48B2 size=30 name=?forEach@Rva005C48B2List@@QAEXP8Rva005C48B2Listener@@AEXPAX@Z0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C493A size=7 name=?get@Rva005C493APtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int Rva005C4986::getLimit() const
+{
+	return m_nuggetTemplate->getBonusKind();
+}
 
 // FUNCTION: BFME2 0x005C4941 size=12 name=?rva005C4941@Rva005C4941@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Int Rva005C4941::rva005C4941()
@@ -64,6 +69,10 @@ void Rva005C494DDwordClearer::clear()
 // FUNCTION: BFME2 0x005C49D4 size=27 name=?rva005C49D4@Rva005C49D4Host@@UAEEPAVRva0040C804Target@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005C4A1D size=28 name=?rva005C4A1D@Rva005C4A1D@@UBE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:cohesion
+AsciiString Rva005C4A1D::rva005C4A1D() const
+{
+	return AsciiString("UpgradeTroops");
+}
 
 // FUNCTION: BFME2 0x005C4A39 size=60 name=?create@Rva005C4A39Factory@@QAEPAVRva005C4986@@I@Z evidence=?:placeholder tier=B hypothesis:cohesion
 Rva005C4986 *Rva005C4A39Factory::create(UnsignedInt id)

@@ -65,6 +65,7 @@ public:
 	bool Is_Empty(void);								// 0x0015A6C0
 	void Init_Alternate(MeshMatDescClass &default_materials, MeshMatDescClass &alternate_materials);	// 0x0015A1B0
 	void Post_Load_Process(bool lighting_enabled, MeshModelClass *parent);
+	int Compute_Ram_Size(void);							// 0x0015CAE0
 	void Disable_Backface_Culling(void);						// 0x00188670
 	void Reset(int polycount, int vertcount, int passcount);
 	void Store_Pass0_State(bool store);
@@ -103,6 +104,7 @@ public:
 	{
 		return Texture[pass][stage].Has_Factory() || TextureArray[pass][stage] != NULL;
 	}
+	TextureAsset Get_Single_Texture(int pass = 0, int stage = 0) const;		// 0x0015A180
 	void Set_Single_Texture(const TextureAsset &texture, int pass = 0, int stage = 0);
 	void Set_Texture(int polygon, const TextureAsset &texture, int pass = 0, int stage = 0);
 	bool Has_Material_Data(int pass) const { return Material[pass] != 0 || MaterialArray[pass] != 0; }

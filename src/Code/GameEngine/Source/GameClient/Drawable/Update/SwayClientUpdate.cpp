@@ -14,7 +14,7 @@
 #include "GameClient/Drawable.h"
 #include "WWMath/Matrix3D.h"
 
-#define GameClientRandomValueReal(lo, hi) GetGameClientRandomValueReal((lo), (hi), __FILE__, __LINE__)
+#define GameClientRandomValueReal(lo, hi) GetGameClientRandomValueReal((lo), (hi), "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameClient\\Drawable\\Update\\SwayClientUpdate.cpp", __LINE__)
 // FUNCTION: BFME2 0x004C908B size=79 name=??0SwayClientUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
 SwayClientUpdate::SwayClientUpdate(Thing *thing, const ModuleData *moduleData)
 	: Rva00362EC7(thing, moduleData)
@@ -103,7 +103,7 @@ void SwayClientUpdate::clientUpdate()
 	m_curValue += m_curDelta;
 	if (m_curValue > 2 * 3.14159265f)
 		m_curValue -= 2 * 3.14159265f;
-	Real cosine = Cos(m_curValue);
+	Real cosine = Sin(m_curValue);
 	Real targetAngle = cosine * m_curAngleLimit + m_leanAngle;
 	Real deltaAngle = targetAngle - m_curAngle;
 

@@ -60,8 +60,10 @@ public:
 	Team *createTeam(const AsciiString &owner, const AsciiString &name);	// creates the inactive team, then makes it active
 	Team *createInactiveTeam(const AsciiString &owner, const AsciiString &name);	// 0x003A3B7E
 	Team *findTeam(const AsciiString &owner, const AsciiString &name);	// 0x003A3E37
+	Team *findTeam(const AsciiString &qualifiedName);	// 0x003A40F5
 	void teamAboutToBeDeleted(Team *team);							// 0x003A3048
 	void rva003A262C();												// 0x003A262C (runs each prototype's 0x003A0D0A)
+	TeamPrototype *initTeamForTacticalAI(const AsciiString &name, const AsciiString *owner, Int unknown, UnsignedInt id);	// 0x003A2FD4
 	Team *createTeamOnPrototype(TeamPrototype *prototype, Bool activate);	// 0x003A3DBE (TeamPrototype::xfer calls it)
 
 	Int m_unk0x10[40];												// +0x10, zeroed by the ctor and clear(); role not recovered

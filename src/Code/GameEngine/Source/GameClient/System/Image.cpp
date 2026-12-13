@@ -1,18 +1,10 @@
-// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP=
+// cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #define DEFINE_IMAGE_STATUS_NAMES
-#ifdef _CRTIMP
-#undef _CRTIMP
-#define _CRTIMP __declspec(dllimport)
-#endif
 #include <stdio.h>
 #include <string.h>
-#ifdef _CRTIMP
-#undef _CRTIMP
-#define _CRTIMP
-#endif
 #include <map>
 #include <new>
 #include <set>
@@ -126,6 +118,12 @@ Image::Image()
 }
 
 // FUNCTION: BFME2 0x002D905E size=47 name=?bfmeSetTexture@Image@@QAEXABVBfmeMapPictureTexture@@@Z evidence=N:ledger tier=B hypothesis:K
+void Image::bfmeSetTexture(const RefCountPtr<TextureClass> &texture)
+{
+	if (!m_texture)
+		m_texture = new RefCountPtr<TextureClass>;
+	*m_texture = texture;
+}
 
 // FUNCTION: BFME2 0x002D908D size=249 name=?load@ImageCollection@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 

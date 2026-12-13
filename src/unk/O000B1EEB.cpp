@@ -82,7 +82,7 @@ void W3DDebrisDraw::setAnimNames(AsciiString initial, AsciiString flying, AsciiS
 
 	m_anims[INITIAL] = initial.isEmpty() ? NULL : AnimationAsset::GetAnim(initial.str());
 	m_anims[FLYING] = flying.isEmpty() ? NULL : AnimationAsset::GetAnim(flying.str());
-	if (stricmp(final.str(), "STOP") == 0)
+	if (_strcmpi(final.str(), "STOP") == 0)
 	{
 		m_finalStop = true;
 		final = flying;

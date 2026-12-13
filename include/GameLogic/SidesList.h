@@ -40,6 +40,7 @@ public:
 	void removeSide(Int index);
 	void removeSideAndTeams(Int index);
 	void copyTeams(const SidesList &other);
+	void mergeScriptsAndTeams(SidesInfo *side, ScriptList *scripts, TeamsInfoRec *teams);
 	void removeLibraryMapContent(Int index);				// the side's skipped scripts and its library map teams
 	Int addSide(const Dict *dict);
 	Int addPlayerByTemplate(const AsciiString &playerTemplateName);

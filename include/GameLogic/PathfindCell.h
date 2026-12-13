@@ -59,14 +59,19 @@ public:
 	UnsignedInt m_open : 1;							// +0x2C bit 3
 	UnsignedInt m_closed : 1;						// +0x2C bit 4
 	UnsignedInt m_unkBits5 : 27;					// +0x2C bits 5..31
-	UnsignedByte m_unk0x30[4];						// +0x30
+	PathfindCell *m_cell;							// +0x30 the cell using this block (ReleaseClosedList hands it to ReleaseInfo)
 	PathfindCellInfo *m_nextFree;					// +0x34
 	PathfindCellInfo **m_listHead;					// +0x38 (the list head slot that links this block)
 
 	static PathfindCellInfo *s_freeList;			// the pool's free list head
 
-	void Unlink();
+	PathfindCellInfo();
 	void ReleaseInto(PathfindCellInfo **head);
+
+private:
+	friend class PathfindCell;
+	void bfmeLinkInto(PathfindCellInfo **head);
+	void bfmeUnlink();
 };
 
 class PathfindCell
@@ -93,11 +98,21 @@ public:
 	UnsignedInt getType() const { return m_type; }
 	UnsignedInt getLayer() const { return m_layer; }
 	Bool getPinched() const { return m_pinched; }
+	Bool getFlag17() const { return m_flag17; }
 	Bool getFlag18() const { return m_flag18; }
+	Bool getFlag21() const { return m_flag21; }
 	Bool getFlag22() const { return m_flag22; }
 	Bool getFlag23() const { return m_flag23; }
 	ObjectID getObstacleID() const { return m_info ? m_info->m_obstacleID : INVALID_ID; }
+	// Whether the first, fourth and fifth object lists hold an object (the debug icons show each in its own colour).
+	Bool hasObjectsInList0() const { return m_info ? m_info->m_objectLists[0] != NULL : false; }
+	Bool hasObjectsInList3() const { return m_info ? m_info->m_objectLists[3] != NULL : false; }
+	Bool hasObjectsInList4() const { return m_info ? m_info->m_objectLists[4] != NULL : false; }
+	Int get() const;								// whether the cell is on the open list (Zero Hour's getOpen)
+	Int rva002E6B06();								// whether the cell is on the closed list (Zero Hour's getClosed)
 	Bool IsObstaclePresent(ObjectID objID) const;			// 0x002E6C23 (Zero Hour's isObstaclePresent)
+	Bool rva0052DB11(Int objID);							// (map placeholder name) whether a unit other than the object stands and is bound in the cell
+	Bool rva0052DB73(Int objID);							// (map placeholder name) whether every goal in the cell is the object's own
 	Bool SetType_Dirty(Int type);
 	Bool setLayer(Int layer);
 	Bool setConnectLayer(Int layer);
@@ -111,12 +126,17 @@ public:
 	Bool setFlag22(Bool set);
 	Bool setFlag23(Bool set);								// 0x0052E0CE (provisional name): false when bit 23 already equals `set`
 	PathfindCell();											// 0x0052DFF2
+	void setZone(Short zone);								// 0x003664F4 (provisional name): stores the 16-bit field at +0x08
 	void rva0052DED3();										// 0x0052DED3, resets the cell then ReleaseInfo
 	Bool StartPathfind(Int unused);
 	void SetOpen(Bool open);
 	void RemoveFromClosedList();
 	void ReleaseInfo();										// 0x0052DE5B
+	void PutOnClosedList(PathfindCellInfo **head);
+	static Int ReleaseClosedList(PathfindCellInfo *list);
 	void DoXfer(Xfer *xfer);								// 0x0052D84C
+	Int CalcCostToHierGoal(PathfindCell *goal);			// 0x0052DC3F (Zero Hour's costToHierGoal)
+	Bool rva0052DB4D(Int value);								// (map placeholder name) whether an object in the third list holds value at +0x74
 	void SetParentCell(PathfindCell *parent);				// the parent's info becomes the info's path parent
 
 	PathfindCellInfo *m_info;						// +0x00

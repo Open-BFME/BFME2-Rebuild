@@ -60,11 +60,13 @@ public:
 	~Dict() { releaseData(); }
 	Dict &operator=(const Dict &that);	// 0x003133E1
 	void clear();						// 0x00313574
+	void Rva00329CF0(const Dict *that);	// clears, then copies that when it is given
 	Bool getBool(Int key, Bool *exists = 0) const;		// 0x00313198
 	AsciiString getAsciiString(Int key, Bool *exists = 0) const;	// 0x0031359F
 	Int getInt(Int key, Bool *exists = 0) const;		// 0x003131CA
 	float getReal(Int key, Bool *exists = 0) const;		// 0x003131FC
 	DataType getType(Int key) const;					// 0x0031317C
+	Bool known(NameKeyType key, DataType d) const;
 	// 0x00306BA9, 0x00306BCD: out-of-line copies in DataChunk's unit; the pair count is read inline (m_used).
 	UnsignedShort getPairCount() const { return m_data ? m_data->m_used : 0; }
 	NameKeyType getNthKey(Int index) const;

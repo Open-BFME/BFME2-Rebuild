@@ -26,6 +26,7 @@ enum IterOrderType
 
 struct SimpleObjectIteratorClump
 {
+	SimpleObjectIteratorClump(Object *obj, Real numeric) : m_obj(obj), m_numeric(numeric) {}
 	// retail copies the record member by member wherever a sort helper passes it by value
 	SimpleObjectIteratorClump(const SimpleObjectIteratorClump &that) : m_obj(that.m_obj), m_numeric(that.m_numeric) {}
 
@@ -83,6 +84,8 @@ public:
 	virtual Object *first();
 	virtual Object *next();
 
+	Object *nextWithNumeric(Real *numeric);
+	void insert(Object *obj, Real numeric);
 	void sort(IterOrderType order);
 
 private:

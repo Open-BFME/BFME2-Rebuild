@@ -25,6 +25,9 @@ public:
 	virtual void loadSettings();
 	virtual RGBColor getTerrainColor(Int x, Int y);
 
+	AsciiString getTerrainFireSystem();
+	AsciiString getTerrainSmokeSystem();
+
 protected:
 	AsciiString m_terrainFireSystem;		// +0x0C
 	AsciiString m_terrainSmokeSystem;		// +0x10

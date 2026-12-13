@@ -4,5 +4,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "GameClient/W3DDynamicLight.h"
+
 // FUNCTION: BFME2 0x00042F30 size=39 name=?setEnabled@W3DDynamicLight@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:name:invented
+void W3DDynamicLight::setEnabled(Bool enabled)
+{
+	m_enabled = enabled;
+	m_decayRange = false;
+	m_decayFrameCount = 0;
+	m_decayColor = false;
+	m_increaseFrameCount = 0;
+}
 

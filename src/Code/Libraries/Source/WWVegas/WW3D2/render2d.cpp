@@ -13,6 +13,8 @@
 
 #include "WW3D2/Render2DClass.h"
 #include "WW3D2/ShaderClass.h"
+#include "WW3D2/WW3D.h"
+#include "WW3D2/dxwrapper.h"
 
 static int s_depthCompare = ShaderClass::PASS_ALWAYS;
 static int s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
@@ -20,15 +22,39 @@ static int s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
 static int s_stencilMode = 0;
 static int s_alphaTest = 0;
 static int s_depthWrite = 0;
+static int s_stencilRef = 0;
+static int s_stencilCounter = 0;
+static bool s_stencilCounterDirty = false;
 
 // FUNCTION: BFME2 0x00118810 size=129 name=?Rva00118810@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void Render2DClass::Apply_Stencil_Mask()
+{
+	if (s_stencilMode == 0)
+		return;
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, 1);
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILREF, s_stencilRef);
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILMASK, 0xFFFFFFFF);
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILWRITEMASK, 0xFFFFFFFF);
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+	DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+	if (s_stencilMode == 2) {
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_REPLACE);
+	} else if (s_stencilMode == 1) {
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+	}
+}
 
 // FUNCTION: BFME2 0x001188A0 size=22 name=?Rva001188A0@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void Render2DClass::End_Stencil_Mask()
+{
+	if (s_stencilMode != 0)
+		DXWrapper::Set_DX8_Render_State(D3DRS_STENCILENABLE, 0);
+}
 
 // FUNCTION: BFME2 0x001188C0 size=202 name=?Set_Coordinate_Range@Render2DClass@@QAEXABVRectClass@@@Z evidence=N:ledger tier=B hypothesis:name:Z
-#include "WW3D2/WW3D.h"
-#include "WW3D2/dxwrapper.h"
-
 void Render2DClass::Set_Coordinate_Range(const RectClass &range)
 {
 	CoordinateScale.X = 2 / range.Width();
@@ -103,16 +129,99 @@ void Render2DClass::Set_Mask_Stencil_Test_State()
 }
 
 // FUNCTION: BFME2 0x00118A90 size=36 name=?Rva00118A90@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Refresh_Stencil_Counter()
+{
+	if (s_stencilCounterDirty) {
+		if (DXWrapper::Has_Stencil())
+			s_stencilCounter = 0x100;
+		s_stencilCounterDirty = false;
+	}
+}
 
 // FUNCTION: BFME2 0x00118AC0 size=138 name=?Rva00118AC0@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Clear_Stencil_Mask()
+{
+	s_stencilCounterDirty = true;
+	if (DXWrapper::Has_Stencil()) {
+		--s_stencilCounter;
+		if (s_stencilCounter < 1)
+			s_stencilCounter = 0xFF;
+		else if (s_stencilCounter != 0xFF)
+			return;
+		DXWrapper::Clear(false, false, true, Vector3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f, 0);
+	} else {
+		DXWrapper::Clear(false, true, true, Vector3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f, 0);
+	}
+}
 
 // FUNCTION: BFME2 0x00118B50 size=68 name=?Rva00118B50@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Disable_Mask()
+{
+	if (DXWrapper::Has_Stencil()) {
+		s_depthCompare = ShaderClass::PASS_ALWAYS;
+		s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+	} else {
+		s_depthCompare = ShaderClass::PASS_ALWAYS;
+		s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+		ZValue = 0.0f;
+	}
+	s_stencilMode = 0;
+	s_alphaTest = 0;
+	s_depthWrite = 0;
+}
 
 // FUNCTION: BFME2 0x00118BA0 size=118 name=?Rva00118BA0@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Begin_Mask_Write()
+{
+	if (DXWrapper::Has_Stencil()) {
+		s_depthCompare = ShaderClass::PASS_ALWAYS;
+		s_alphaTest = 0;
+		s_depthWrite = 0;
+		s_srcBlend = ShaderClass::SRCBLEND_ZERO;
+		s_stencilMode = 2;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE;
+		s_stencilRef = s_stencilCounter;
+	} else {
+		s_depthCompare = ShaderClass::PASS_ALWAYS;
+		s_stencilMode = 0;
+		s_alphaTest = 0;
+		s_depthWrite = 1;
+		s_srcBlend = ShaderClass::SRCBLEND_ZERO;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE;
+		ZValue = 1.0f;
+	}
+}
 
 // FUNCTION: BFME2 0x00118C20 size=116 name=?Rva00118C20@@YAXXZ evidence=?:placeholder tier=B hypothesis:Z
+void Render2DClass::Begin_Mask_Test()
+{
+	if (DXWrapper::Has_Stencil()) {
+		s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+		s_alphaTest = 0;
+		s_depthWrite = 0;
+		s_stencilMode = 1;
+		s_depthCompare = ShaderClass::PASS_ALWAYS;
+		s_stencilRef = s_stencilCounter;
+	} else {
+		s_srcBlend = ShaderClass::SRCBLEND_SRC_ALPHA;
+		s_dstBlend = ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA;
+		ZValue = 0.5f;
+		s_stencilMode = 0;
+		s_alphaTest = 0;
+		s_depthWrite = 0;
+		s_depthCompare = ShaderClass::PASS_LEQUAL;
+	}
+}
 
 Render2DRawArray::~Render2DRawArray()
+{
+	free(Data);
+}
+
+Render2DClass::VertexArray::~VertexArray()
 {
 	free(Data);
 }
@@ -180,6 +289,9 @@ Render2DClass::Batch::Batch(const Batch &other) :
 }
 
 // FUNCTION: BFME2 0x00119D00 size=101 name=??1Render2DClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+Render2DClass::~Render2DClass()
+{
+}
 
 // FUNCTION: BFME2 0x00119F00 size=317 name=?Reset@Render2DClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 

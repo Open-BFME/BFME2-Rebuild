@@ -5,7 +5,26 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "GameLogic/BfmeThingZU.h"
+
 // FUNCTION: BFME2 0x00625800 size=61 name=?bfmeUnhookZU@BfmeThingZU@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+void BfmeThingZU::bfmeUnhookZU()
+{
+	if (m_secondOn != 0) {
+		if (m_secondBack != 0) {
+			m_secondBack->m_secondOn = m_secondOn;
+		}
+		m_secondOn->First = m_secondBack;
+		m_secondOn = 0;
+	}
+
+	if (m_firstBack != 0) {
+		m_firstBack->m_firstOn = m_firstOn;
+	}
+	m_firstOn->First = m_firstBack;
+	m_firstOn = 0;
+}
+
 // FUNCTION: BFME2 0x00625840 size=40 name=?makeDirty@Data@PartitionManager@@QAEXXZ evidence=X:map request tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00625870 size=12 name=?rva00625870@Rva00625870@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00625880 size=34 name=??RS4SortElem8LessCmp@@QBE_NABUS4SortElem8@@0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers

@@ -80,3 +80,14 @@ private:
 	char m_pad[0xD4];
 	Rva00SlotFloat3Copy m_slot;
 };
+
+class MaterialInstallerState {
+public:
+	bool isActive() const;
+
+private:
+	char m_pad0[0x20];
+	bool m_enabled;
+	char m_pad1[0x97];
+	int m_state;
+};

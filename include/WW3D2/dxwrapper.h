@@ -32,6 +32,7 @@
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/TextureAsset.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/WW3D.h"
 #include "WW3D2/ww3dformat.h"
 
 // Registry value names of the saved render device (Zero Hour's dx8wrapper.h; retail's literals at 0x00BCFD78..0x00BCFDE8).
@@ -131,6 +132,7 @@ class DXWrapper
 	static void Draw_Sorting_IB_VB(unsigned primitive_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count);	// 0x0011D710
 	static void Get_Render_Target_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00121860
 	static void Draw(unsigned primitive_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count, bool wait_for_back_buffer = false);	// 0x001203C0
+	static void Compute_Caps(WW3DFormat display_format);	// 0x001207B0
 
 public:
 	static bool Init(void *hwnd, bool lite = false);										// 0x00125620
@@ -175,10 +177,14 @@ public:
 	static void Get_Transform(D3DTRANSFORMSTATETYPE transform, Matrix4x4 &m);					// 0x000768FE
 	static void Get_Transform_Inline(D3DTRANSFORMSTATETYPE transform, Matrix4x4 &m);		// Get_Transform expanded in place (ScreenMapperClass::Calculate_Texture_Matrix 0x00186380)
 	static void Set_World_Identity();														// 0x0010737E
+	static void Set_World_Identity_Inline();												// Set_World_Identity expanded in place (MeshClass::Render_Material_Pass)
+	static void Transpose_Into(const Matrix4x4 &m, Matrix4x4 &dest);						// Matrix4x4::Transpose written out
+	static void Set_Transform_Inline(D3DTRANSFORMSTATETYPE transform, const Matrix3D &m);	// Set_Transform(Matrix3D) expanded in place (MeshClass::Render_Material_Pass)
 	static void Set_View_Identity();														// 0x001100E8
 
 	static void Set_DX8_Light(int index, D3DLIGHT9 *light);									// 0x0011C470
 	static void Set_DX8_Render_State(unsigned long state, unsigned value);					// 0x0006615F
+	static void Set_DX8_Render_State_Inline(unsigned long state, unsigned value);			// Set_DX8_Render_State expanded in place (the fade filter set function)
 	static void Set_DX8_Texture_Stage_State(unsigned stage, unsigned long state, unsigned value);	// 0x000661DD
 	static void Set_DX8_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);		// 0x00075412
 	static void Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *texture);
@@ -440,12 +446,18 @@ protected:
 	friend void bfmeSetProjectionDepthBias(float bias);
 	friend void bfmeStepTDB(void);
 	friend class WW3D;
+	friend class W3DGlowOutlineMaterialPassClass;
+	friend class BfmeB1137;
 	friend class Render2DClass;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
 
 	friend class TextureFilterClass;
 	friend class TextureAsset::Impl;
+	friend class ScreenBWFilter;
+	friend class TerrainTracksRenderObjClassSystem;
 	friend class ScreenCrossFadeFilter;		// reset clears texture stage 0 through Set_Texture in place
+	friend class W3DShaderManager;			// endRenderToTexture sets six sampler states in place
+	friend class BaseHeightMapRenderObjClass;	// drawScorches reads FogEnable and clamps two sampler states in place
 	friend class DX8IndexBufferClass;
 	friend class DX8VertexBufferClass;
 	friend class SortingRendererClass;
@@ -502,6 +514,69 @@ WWINLINE void DXWrapper::Set_Transform(D3DTRANSFORMSTATETYPE transform, const Ma
 	}
 }
 
+__forceinline void DXWrapper::Set_World_Identity_Inline()
+{
+	if (render_state_changed & (unsigned)WORLD_IDENTITY) {
+		return;
+	}
+	render_state.world.Make_Identity();
+	render_state_changed |= (unsigned)WORLD_CHANGED | (unsigned)WORLD_IDENTITY;
+}
+
+// Matrix4x4::Transpose written out: the Matrix4x4 temporaries Transpose builds would leave out-of-line copies
+// that differ from retail's.
+__forceinline void DXWrapper::Transpose_Into(const Matrix4x4 &m, Matrix4x4 &dest)
+{
+	Vector4 c0, c1, c2, c3;
+	c0.Set(m[0].X, m[1].X, m[2].X, m[3].X);
+	c1.Set(m[0].Y, m[1].Y, m[2].Y, m[3].Y);
+	c2.Set(m[0].Z, m[1].Z, m[2].Z, m[3].Z);
+	c3.Set(m[0].W, m[1].W, m[2].W, m[3].W);
+	Matrix4x4 t;
+	t[0] = c0;
+	t[1] = c1;
+	t[2] = c2;
+	t[3] = c3;
+	dest = t;
+}
+
+// Set_Transform(Matrix3D) expanded in place, with the same arms as Set_Transform(Matrix4x4).
+__forceinline void DXWrapper::Set_Transform_Inline(D3DTRANSFORMSTATETYPE transform, const Matrix3D &m)
+{
+	Matrix4x4 src;
+	src[0] = m[0];
+	src[1] = m[1];
+	src[2] = m[2];
+	src[3].Set(0.0f, 0.0f, 0.0f, 1.0f);
+	switch ((int)transform) {
+	case D3DTS_WORLD:
+		Transpose_Into(src, render_state.world);
+		render_state_changed = (render_state_changed & ~(unsigned)WORLD_IDENTITY) | (unsigned)WORLD_CHANGED;
+		break;
+	case D3DTS_VIEW:
+		Transpose_Into(src, render_state.view);
+		render_state_changed = (render_state_changed & ~(unsigned)VIEW_IDENTITY) | (unsigned)VIEW_CHANGED;
+		break;
+	case D3DTS_PROJECTION:
+		Transpose_Into(src, DeviceProjectionMatrix);
+		ProjectionMatrix = DeviceProjectionMatrix;
+		ZFar = 0.0f;
+		ZNear = 0.0f;
+		DX8_SET_TRANSFORM(_Get_D3D_Device8(), D3DTS_PROJECTION, &DeviceProjectionMatrix);
+		number_of_DX8_calls++;
+		break;
+	default:
+		{
+			matrix_changes++;
+			Matrix4x4 transposed;
+			Transpose_Into(src, transposed);
+			DX8_SET_TRANSFORM(_Get_D3D_Device8(), transform, &transposed);
+			number_of_DX8_calls++;
+		}
+		break;
+	}
+}
+
 // evidence: retail 0x00174F40 (BoxRenderObjClass::render_box) expands both setters in place; 0x000662B1 and 0x000662E5 are the
 // out-of-line copies every other caller uses. Set_Shader's snapshot line builds (and drops) a description string even with
 // snapshots compiled out.
@@ -511,6 +586,22 @@ __forceinline void DXWrapper::Set_Material_Inline(const VertexMaterialClass *mat
 	if (render_state.material) render_state.material->Release_Ref();
 	render_state.material = const_cast<VertexMaterialClass *>(material);
 	render_state_changed |= MATERIAL_CHANGED;
+}
+
+// evidence: the fade filter set function expands Set_DX8_Render_State in place for the depth function and depth write states.
+__forceinline void DXWrapper::Set_DX8_Render_State_Inline(unsigned long state, unsigned value)
+{
+	if (RenderStates[state] == value) return;
+
+	if (WW3D::Is_Snapshot_Activated()) {
+		StringClass value_name(0, true);
+		Get_DX8_Render_State_Value_Name(value_name, state, value);
+	}
+
+	RenderStates[state] = value;
+	D3DDevice->SetRenderState((D3DRENDERSTATETYPE)state, value);
+	number_of_DX8_calls++;
+	render_state_changes++;
 }
 
 __forceinline void DXWrapper::Set_Shader_Inline(const ShaderClass &shader)
@@ -655,5 +746,20 @@ WWINLINE unsigned int DXWrapper::Convert_Color(const Vector4 &color)
 {
 	return Convert_Color(reinterpret_cast<const Vector3 &>(color), color[3]);
 }
+
+// Two views of one slot, for callers that hand engine storage to a signature written for a sibling type.
+// The D3DX matrix routines take D3DXMATRIX (a D3DMATRIX) while the render state keeps Matrix4x4: both are sixteen floats in row order.
+union Matrix4x4D3DView
+{
+	Matrix4x4 *engine;
+	D3DMATRIX *d3d;
+};
+
+// Load-vertex-shader helpers fill a DWORD handle; a Direct3D 9 shader is a pointer held in the same four bytes.
+union VertexShaderSlot
+{
+	IDirect3DVertexShader9 *shader;
+	unsigned handle;
+};
 
 #endif

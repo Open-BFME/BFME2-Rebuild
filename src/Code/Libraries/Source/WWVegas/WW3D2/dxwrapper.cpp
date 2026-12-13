@@ -8,8 +8,11 @@
 #include "WWLib/bound.h"
 #include <math.h>
 #include <d3dx9tex.h>
+#include <dxerr9.h>
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/dxwrapper.h"
+#include "WW3D2/W3DRadarResetSurface.h"
+#include "WW3D2/SurfaceClassInline.h"
 #include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/DX8WrapperRenderState.h"
 #include "WW3D2/VertexBufferClass.h"
@@ -42,6 +45,15 @@ unsigned number_of_DX8_calls = 0;
 extern void (__stdcall *bfmeData00DEDBDC)(void *, const unsigned short *);
 extern void (*bfmeData00DEDBE0)(void);
 extern void *bfmeData00DEDBE4;
+
+// Init's Direct3D 9 library and its create entry (Zero Hour's D3D8Lib and Direct3DCreate8Ptr), the profiler's status
+// query and its set-options entry (the ledger's bfmeD3DPerfGetStatus and bfmeData00DEDBE8).
+typedef IDirect3D9 *(__stdcall *Direct3DCreate9Type)(UINT SDKVersion);
+typedef unsigned long (__stdcall *D3DPerfGetStatusType)(void);
+extern HMODULE D3D8Lib;
+extern Direct3DCreate9Type Direct3DCreate8Ptr;
+extern D3DPerfGetStatusType bfmeD3DPerfGetStatus;
+extern FARPROC bfmeData00DEDBE8;
 
 extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *, unsigned long);
 extern "C" __declspec(dllimport) int __stdcall ReleaseMutex(void *);
@@ -138,8 +150,6 @@ Matrix4x4 DXWrapper::ProjectionMatrix;										// 0x00DEDC30
 RenderStateStruct DXWrapper::render_state;									// 0x00DEE5D8
 
 // FUNCTION: BFME2 0x0011CC60 size=215 name=?Rva0011CC60InvalidateTextureStages@DX8WrapperStageHelper@@SAXXZ evidence=?:placeholder tier=A
-typedef HRESULT(__stdcall *DX8Wrapper_InvalidateSetTextureFn)(IDirect3DDevice9 *, DWORD, void *);
-
 void DXWrapper::Invalidate_Texture_Stages(void)
 {
 	unsigned a;
@@ -150,7 +160,7 @@ void DXWrapper::Invalidate_Texture_Stages(void)
 		// Need to explicitly set texture to NULL, otherwise app will not be able to
 		// set it to null because of redundant state checker.
 		if (_Get_D3D_Device8()) {
-			((*(DX8Wrapper_InvalidateSetTextureFn **)_Get_D3D_Device8())[65])(_Get_D3D_Device8(), a, NULL);
+			_Get_D3D_Device8()->SetTexture(a, NULL);
 		}
 		if (Textures[a] != NULL) {
 			Textures[a]->Release();
@@ -456,11 +466,9 @@ void DXWrapper::Clear(bool clear_color, bool clear_z_stencil, bool clear_stencil
 
 
 // FUNCTION: BFME2 0x0011D480 size=27 name=?Set_Viewport@DXWrapper@@SAXPBU_D3DVIEWPORT9@@@Z evidence=N:ledger tier=A
-typedef HRESULT(__stdcall *DX8Wrapper_SetViewportFn)(IDirect3DDevice9 *, CONST D3DVIEWPORT9 *);
-
 void DXWrapper::Set_Viewport(CONST D3DVIEWPORT9 *pViewport)
 {
-	((*(DX8Wrapper_SetViewportFn **)_Get_D3D_Device8())[47])(_Get_D3D_Device8(), pViewport);
+	_Get_D3D_Device8()->SetViewport(pViewport);
 	number_of_DX8_calls++;
 }
 
@@ -771,6 +779,19 @@ IDirect3DSurface9 *DXWrapper::_Get_DX8_Front_Buffer()
 }
 
 // FUNCTION: BFME2 0x0011E050 size=195 name=?getBackBufferSurface006e@@YA?AVW3DRadarResetSurface@@H@Z evidence=N:ledger tier=A
+W3DRadarResetSurface getBackBufferSurface006e(int index)
+{
+	IDirect3DSurface9 *surface = NULL;
+	DXWrapper::_Get_D3D_Device8()->GetBackBuffer(0, index, D3DBACKBUFFER_TYPE_MONO, &surface);
+	number_of_DX8_calls++;
+	if (surface) {
+		W3DRadarResetSurface result(surface);
+		surface->Release();
+		surface = NULL;
+		return result;
+	}
+	return W3DRadarResetSurface(64, 64, WW3D_FORMAT_X8R8G8B8, D3DPOOL_SYSTEMMEM);
+}
 
 // FUNCTION: BFME2 0x0011E250 size=400 name=?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSurface9@@_N@Z evidence=N:ledger tier=A
 // The device's SetRenderTarget is slot 37 (+0x94), GetRenderTarget slot 38 (+0x98), SetDepthStencilSurface slot 39 (+0x9C),
@@ -937,21 +958,17 @@ IDirect3DSwapChain9 *DXWrapper::Create_Additional_Swap_Chain(void *render_window
 }
 
 // FUNCTION: BFME2 0x0011E610 size=19 name=?bfmeEvictManagedResources@@YAXXZ evidence=N:ledger tier=A
-typedef HRESULT(__stdcall *DX8Wrapper_EvictFn)(IDirect3DDevice9 *);
-
 void bfmeEvictManagedResources(void)
 {
-	((*(DX8Wrapper_EvictFn **)DXWrapper::_Get_D3D_Device8())[5])(DXWrapper::_Get_D3D_Device8());
+	DXWrapper::_Get_D3D_Device8()->EvictManagedResources();
 	number_of_DX8_calls++;
 }
 
 // FUNCTION: BFME2 0x0011E630 size=19 name=?Get_Free_Texture_RAM@DXWrapper@@SAIXZ evidence=N:ledger tier=A
-typedef unsigned(__stdcall *DX8Wrapper_GetAvailableTextureMemFn)(IDirect3DDevice9 *);
-
 unsigned int DXWrapper::Get_Free_Texture_RAM()
 {
 	number_of_DX8_calls++;
-	return ((*(DX8Wrapper_GetAvailableTextureMemFn **)_Get_D3D_Device8())[4])(_Get_D3D_Device8());
+	return _Get_D3D_Device8()->GetAvailableTextureMem();
 }
 
 // FUNCTION: BFME2 0x0011E650 size=29 name=?ClampedPowerOfTwo009056F0@@YAIII@Z evidence=N:ledger tier=A
@@ -1413,6 +1430,13 @@ void Log_DX8_ErrorCode(unsigned res)
 }
 
 // FUNCTION: BFME2 0x0011F4B0 size=73 name=?BFME2Set_Texture@@YAXIABUBFME2TextureRef@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Texture(unsigned int stage, const TextureBaseClass &texture)
+{
+	if (texture != render_state.Textures[stage]) {
+		render_state.Textures[stage].Assign(texture);
+		render_state_changed |= (TEXTURE0_CHANGED << stage);
+	}
+}
 
 // FUNCTION: BFME2 0x0011F500 size=31 name=?Rva0011F500@@YAHXZ evidence=?:placeholder tier=A
 // Whether the calling thread may use the device without waiting: it owns the mutex, or nobody does.
@@ -1470,12 +1494,21 @@ unsigned DX8_Thread_Recursion_Depth()
 }
 
 // FUNCTION: BFME2 0x0011F680 size=39 name=?Clamp@WWMath@@SAMMMM@Z evidence=N:ledger tier=A
+// WWMath::Clamp is a header inline; retail keeps its out-of-line copy in this unit.
+extern Real (*const WWMathClamp)(Real, Real, Real) = &WWMath::Clamp;
 
 // FUNCTION: BFME2 0x0011FB10 size=48 name=?Get_Length@StringClass@@QBEHXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0011FBF0 size=35 name=?reset_resolution_list@BfmeEnumerationDesc@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0011FC20 size=228 name=?bfmeDX8HResultTranslator@@YA_NAAVBfmeResetDebug@@JPAX@Z evidence=N:ledger tier=A
+// Writes a Direct3D code as hex, followed by the DirectX error name.
+bool bfmeDX8HResultTranslator(Debug &debug, long hresult, void *user)
+{
+	StringClass name(DXGetErrorString9A(hresult));
+	debug << "0x" << Debug::Hex() << hresult << Debug::Dec() << " (" << name << ")";
+	return true;
+}
 
 // FUNCTION: BFME2 0x0011FD10 size=226 name=?Invalidate_Cached_Render_States@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 void DXWrapper::Invalidate_Cached_Render_States(void)
@@ -1744,8 +1777,27 @@ IDirect3DTexture9 *_Create_DX8_Texture(unsigned width, unsigned height, D3DFORMA
 }
 
 // FUNCTION: BFME2 0x001207B0 size=152 name=?Rva001207B0Init@@YAXPAX@Z evidence=?:placeholder tier=A
+void DXWrapper::Compute_Caps(WW3DFormat display_format)
+{
+	delete CurrentCaps;
+	CurrentCaps = new DX8Caps(_Get_D3D8(), D3DDevice, display_format, Get_Current_Adapter_Identifier());
+}
 
 // FUNCTION: BFME2 0x00120850 size=228 name=?Set_Render_Target_With_Z@DXWrapper@@SAXPAVTextureClass@@PAVZTextureClass@@@Z evidence=N:ledger tier=A
+void DXWrapper::Set_Render_Target_With_Z(TextureClass *texture, ZTextureClass *ztexture)
+{
+	SurfaceClass d3d_surf = texture->Get_Surface_Level();
+	if (d3d_surf.Peek_Surface() == 0)
+		return;
+	SurfaceClass d3d_zbuf;
+	if (ztexture->Has_Factory())
+		d3d_zbuf = ztexture->Get_Surface_Level();
+	if (d3d_zbuf.Peek_Surface() != 0)
+		Set_Render_Target(d3d_surf.Peek_Surface(), d3d_zbuf.Peek_Surface());
+	else
+		Set_Render_Target(d3d_surf.Peek_Surface(), true);
+	IsRenderToTexture = true;
+}
 
 // FUNCTION: BFME2 0x00120940 size=64 name=?Set_Render_Target@DXWrapper@@SAXPAUIDirect3DSwapChain9@@@Z evidence=N:ledger tier=A
 void DXWrapper::Set_Render_Target(IDirect3DSwapChain9 *swap_chain)
@@ -2602,6 +2654,82 @@ void DXWrapper::Set_Skip_Fixed_Function_State(bool skip)
 }
 
 // FUNCTION: BFME2 0x00125620 size=732 name=?Init@DXWrapper@@SA_NPAX_N@Z evidence=N:ledger tier=A
+// BFME 2 loads Direct3D 9, picks up the profiler hooks when a profiler is attached, and creates the device mutex
+// (held for the rest of Init).
+bool DXWrapper::Init(void *hwnd, bool lite)
+{
+	theDebug->AddHResultTranslator(100, bfmeDX8HResultTranslator, 0);
+
+	// zero memory
+	memset(Textures, 0, sizeof(IDirect3DBaseTexture9 *) * MAX_TEXTURE_STAGES);
+	memset(RenderStates, 0, sizeof(unsigned) * 256);
+	memset(TextureStageStates, 0, sizeof(unsigned) * 32 * MAX_TEXTURE_STAGES);
+	memset(Vertex_Shader_Constants, 0, sizeof(Vector4) * MAX_VERTEX_SHADER_CONSTANTS);
+	memset(Pixel_Shader_Constants, 0, sizeof(Vector4) * MAX_PIXEL_SHADER_CONSTANTS);
+	memset(&render_state, 0, sizeof(RenderStateStruct));
+
+	/*
+	** Initialize all variables!
+	*/
+	_Hwnd = (HWND)hwnd;
+	_MainThreadID = ThreadClass::_Get_Current_Thread_ID();
+
+	InitializeCriticalSection((struct _RTL_CRITICAL_SECTION *)bfmeDX8DeviceSection);
+	bfmeDX8DeviceMutex = CreateMutexA(NULL, FALSE, NULL);
+	DX8DeviceLock lock;
+
+	CurRenderDevice = -1;
+	ResolutionWidth = 640;
+	ResolutionHeight = 480;
+	BitDepth = 32;
+	IsWindowed = false;
+	DX8Wrapper_IsWindowed = false;
+
+	for (int light = 0; light < 4; ++light) CurrentDX8LightEnables[light] = false;
+
+	::ZeroMemory(&old_world, sizeof(D3DMATRIX));
+	::ZeroMemory(&old_view, sizeof(D3DMATRIX));
+	::ZeroMemory(&old_prj, sizeof(D3DMATRIX));
+
+	D3DInterface = NULL;
+	D3DDevice = NULL;
+
+	Reset_Statistics();
+
+	Invalidate_Cached_Render_States();
+
+	if (!lite) {
+		D3D8Lib = LoadLibraryA("D3D9.DLL");
+
+		if (D3D8Lib == NULL) return false;	// Return false at this point if init failed
+
+		Direct3DCreate8Ptr = (Direct3DCreate9Type)GetProcAddress(D3D8Lib, "Direct3DCreate9");
+		if (Direct3DCreate8Ptr == NULL) return false;
+
+		bfmeD3DPerfGetStatus = (D3DPerfGetStatusType)GetProcAddress(D3D8Lib, "D3DPERF_GetStatus");
+		if (bfmeD3DPerfGetStatus && bfmeD3DPerfGetStatus()) {
+			bfmeData00DEDBDC = (void (__stdcall *)(void *, const unsigned short *))GetProcAddress(D3D8Lib, "D3DPERF_BeginEvent");
+			bfmeData00DEDBE0 = (void (*)(void))GetProcAddress(D3D8Lib, "D3DPERF_EndEvent");
+			bfmeData00DEDBE4 = GetProcAddress(D3D8Lib, "D3DPERF_SetMarker");
+			bfmeData00DEDBE8 = GetProcAddress(D3D8Lib, "D3DPERF_SetOptions");
+		}
+
+		/*
+		** Create the D3D interface object
+		*/
+		D3DInterface = Direct3DCreate8Ptr(D3D_SDK_VERSION);
+		if (D3DInterface == NULL) {
+			return(false);
+		}
+		IsInitted = true;
+
+		/*
+		** Enumerate the available devices
+		*/
+		Enumerate_Devices();
+	}
+	return(true);
+}
 
 // FUNCTION: BFME2 0x00125900 size=110 name=?Set_Any_Render_Device@DXWrapper@@KA_NXZ evidence=N:ledger tier=B hypothesis:K
 bool DXWrapper::Set_Any_Render_Device(void)

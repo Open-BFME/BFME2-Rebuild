@@ -25,6 +25,7 @@ class LivingWorldPlayer;
 class LivingWorldRegionManager;
 class SpawnArmy;
 class UnicodeString;
+class UpgradeTemplate;
 
 // A 12-byte placement list of per-slot army pointer vectors.
 struct PlacementRange
@@ -44,7 +45,8 @@ class LivingWorldRegion : public Snapshot
 public:
 	struct ModuleData
 	{
-		unsigned char m_unk0x00[0x28];
+		unsigned char m_unk0x00[0x24];
+		AsciiString m_unk0x24;
 		AsciiString m_displayName;
 		unsigned char m_unk0x2C[0x48 - 0x2C];
 		Int m_unk0x48;
@@ -52,7 +54,20 @@ public:
 		unsigned char m_unk0x58[0x5C - 0x58];
 		AsciiString m_portrait;
 		_STL::vector<Coord2D> m_armyPlacementPositions;
-		unsigned char m_unk0x6C[0xCC - 0x6C];
+		Coord2D m_centerPoint;
+		unsigned char m_unk0x74;
+		bool m_hasCenterPoint;
+		unsigned char m_unk0x76[0x94 - 0x76];
+		bool m_endOfCampaign;
+		bool m_mapIsCampaignMap;
+		bool m_loseCampaignIfLoseMap;
+		bool m_hasUiPopupPoint;
+		unsigned char m_unk0x98[0x9C - 0x98];
+		Coord2D m_uiPopupPoint;
+		unsigned char m_unk0xA4[0xA8 - 0xA4];
+		_STL::vector<UpgradeTemplate *> m_tempUpgrades;
+		_STL::vector<UpgradeTemplate *> m_permanentUpgrades;
+		_STL::vector<UpgradeTemplate *> m_removeUpgrades;
 		AsciiString m_startingOwner;
 		unsigned char m_unk0xD0[0xDC - 0xD0];
 		_STL::vector<Coord2D> m_garrisonPlacementPositions;
@@ -101,6 +116,7 @@ public:
 	LivingWorldBuilding *GetBuildingByIndex(Int index) const;
 	void rva003F076D();
 	Bool rva003F07CE();
+	Bool CanBuildBuilding(LivingWorldBuildPlot *plot, Int *reason);
 	LivingWorldBuildPlot *findBuildPlotByBuildingID(Int buildingID);
 	LivingWorldBuildPlot *rva003F088C(Int id) const;
 	LivingWorldBuilding *findBuildingByID(Int buildingID);
@@ -114,13 +130,29 @@ public:
 	void rva003F1CFE(Int buildingID, Bool flag);
 	void rva003F0FA3(void *request);			// Picks the list by the request's name
 	void rva003F209C();
+	void rva003F20B0();
+	bool hasCenterPoint() const;
+	bool hasUiPopupPoint() const;
+	Coord2D rva0020E47C() const;
+	Coord2D rva0020E493() const;
+	UnicodeString rva0020E89C();
+	LivingWorldBuildPlot *rva003F083A(int id);
+	LivingWorldRegion *rva003F08D7(int id);
+	void rva003F15A1(ObjectID id);
+	void rva003F2106();
+	void rva003F1AFF(Int newOwner);
 	void rva003F20E5(Int turn, Int phase);
 	void rva003F2A8C(Int newOwner);
 	void rva003F2F24();
 	void SetupRegionOwnership();
 	void rva003F3708(Int destRegionID);
 	void rva003F3B4F();
+	void rva003F3F27();
 	void rva003F3F03(INI *ini);
+
+public:
+	const ModuleData &getModuleData() const { return m_data; }
+	ModuleData &getModuleData() { return m_data; }
 
 private:
 	Int getCommandPointLimit(LivingWorldPlayer *owner) const;
@@ -131,7 +163,8 @@ private:
 public:
 	int m_regionID;					// +0x12C (LivingWorldRegionManager::findPendingBattleByRegionID 0x0020E53D compares it)
 	LivingWorldRegionManager *m_regionManager;
-	unsigned char m_unk0x134[0x13C - 0x134];
+	Int m_unk0x134;
+	Int m_unk0x138;
 	int m_ownerPlayerID;					// +0x13C (GetNumRegionsOwned 0x002E1001 compares it to the player ID)
 private:
 	unsigned char m_unk0x140[0x164 - 0x140];

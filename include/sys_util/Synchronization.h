@@ -54,6 +54,8 @@ struct _RTL_CRITICAL_SECTION;
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(struct _RTL_CRITICAL_SECTION *lpCriticalSection) throw();
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(struct _RTL_CRITICAL_SECTION *lpCriticalSection) throw();
 
+typedef void *HANDLE;
+
 class SyncObject
 {
 public:
@@ -65,7 +67,8 @@ public:
 	virtual ~SyncObject();						// slot 2: 0x00040EDB (deleting 0x00041184)
 
 protected:
-	void *m_handle;								// +0x04
+	friend class MultiSyncObjectLock;
+	HANDLE m_handle;								// +0x04
 };
 // SIZE 0x8
 
@@ -117,6 +120,49 @@ private:
 	bool m_locked;
 };
 // SIZE 0x8
+
+// Owns a heap block that MultiSyncObjectLock allocates when it is given more
+// objects than its inline storage holds. Reset frees the previous block; each
+// holder is read back as the one array type it was allocated for.
+class ArrayHolder
+{
+public:
+	void Reset(char *data);
+
+	union
+	{
+		char *m_data;							// +0x00
+		HANDLE *m_handles;
+		SyncObject **m_objects;
+		bool *m_flags;
+	};
+};
+// SIZE 0x4
+
+class MultiSyncObjectLock
+{
+public:
+	enum { INLINE_CAPACITY = 8 };
+
+	bool Unlock();
+	bool IsLocked(int index) const;
+
+private:
+	void setUpObjectArray(int count);
+	void setUpHandleArray();
+
+	HANDLE *m_handles;							// +0x00
+	SyncObject **m_objects;						// +0x04
+	bool *m_locked;								// +0x08
+	int m_count;								// +0x0C
+	HANDLE m_handleStorage[INLINE_CAPACITY];		// +0x10
+	SyncObject *m_objectStorage[INLINE_CAPACITY];	// +0x30
+	bool m_lockedStorage[INLINE_CAPACITY];		// +0x50
+	ArrayHolder m_handleHeap;					// +0x58
+	ArrayHolder m_objectHeap;					// +0x5C
+	ArrayHolder m_lockedHeap;					// +0x60
+};
+// SIZE 0x64
 
 class ScopedCriticalSection
 {

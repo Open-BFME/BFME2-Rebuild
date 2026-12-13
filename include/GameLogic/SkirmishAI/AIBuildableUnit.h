@@ -6,6 +6,8 @@
 
 #include "GameLogic/SkirmishAI/AIBuildable.h"
 
+enum CanMakeType;
+
 class AIBuildableUnit : public AIBuildable
 {
 public:
@@ -14,6 +16,10 @@ public:
 	virtual Bool vslot14() const;
 	virtual Bool vslot15(Int);
 	virtual Int vslot16(Int);
+
+	virtual CanMakeType canMake(Player *player);	// whether the builder can produce the unit now
+	Real rva005DAEDF(Player *player);	// what the unit costs this player
+	Real rva005DAF59(Player *player);	// how long the unit takes this player to build
 
 protected:
 	Coord3D m_location;				// +0x2C

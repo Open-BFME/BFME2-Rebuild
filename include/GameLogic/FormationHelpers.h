@@ -64,4 +64,77 @@ struct FormationGrid
 	FormationGridCell *getCell(Int row, Int column);
 };
 
+struct FormationObjectRef
+{
+	Int m_pad;
+	ObjectID m_id;
+};
+
+struct FormationTemplateOrder
+{
+	bool operator()(const FormationObjectRef *first, const FormationObjectRef *second) const;
+};
+
+struct FormationRangeEntry
+{
+	Real m_near;
+	Real m_far;
+};
+
+struct FormationRangeCheck
+{
+	Int exceedsFar(const FormationRangeEntry *entry, Real value);
+};
+
+struct FormationTreeNode1
+{
+	char m_pad[4];
+	FormationTreeNode1 *m_parent;
+	FormationTreeNode1 *m_left;
+	FormationTreeNode1 *m_right;
+};
+
+struct FormationTree1
+{
+	FormationTreeNode1 *m_header;
+	Int m_size;
+
+	void eraseSubtree(FormationTreeNode1 *node);
+	void clear();
+};
+
+struct FormationTreeNode2
+{
+	char m_pad[4];
+	FormationTreeNode2 *m_parent;
+	FormationTreeNode2 *m_left;
+	FormationTreeNode2 *m_right;
+};
+
+struct FormationTree2
+{
+	FormationTreeNode2 *m_header;
+	Int m_size;
+
+	void eraseSubtree(FormationTreeNode2 *node);
+	void clear();
+};
+
+struct FormationTreeNode3
+{
+	char m_pad[4];
+	FormationTreeNode3 *m_parent;
+	FormationTreeNode3 *m_left;
+	FormationTreeNode3 *m_right;
+};
+
+struct FormationTree3
+{
+	FormationTreeNode3 *m_header;
+	Int m_size;
+
+	void eraseSubtree(FormationTreeNode3 *node);
+	void clear();
+};
+
 #endif

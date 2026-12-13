@@ -47,6 +47,8 @@ public:
 	MeshModelClass &operator=(const MeshModelClass &that);				// 0x00171E60
 	void Reset(int polycount, int vertcount, int passcount, bool keep_skin = false);
 
+	void Init_For_NPatch_Rendering(void);
+	void Register_For_Rendering(void);
 	void Unregister_For_Rendering(void);							// 0x001716E0
 
 	virtual bool Load_W3D(ChunkLoadClass &cload);					// 2: 0x0018BA10
@@ -70,11 +72,13 @@ public:
 	bool Has_Material_Array(int pass = 0) const { return CurMatDesc->Has_Material_Array(pass); }
 	bool Has_Texture_Array(int pass, int stage) const;
 	unsigned int *Get_Color_Array(int array, bool create = true) { return CurMatDesc->Get_Color_Array(array, create); }
+	int Get_UV_Array_Count(void) { return CurMatDesc->Get_UV_Array_Count(); }
 	Vector2 *Get_UV_Array_By_Index(int index, bool create = true) { return CurMatDesc->Get_UV_Array_By_Index(index, create); }
 	VertexMaterialClass *Peek_Material(int vidx, int pass = 0) const { return CurMatDesc->Peek_Material(vidx, pass); }
 	VertexMaterialClass *Peek_Single_Material(int pass = 0) const { return CurMatDesc->Peek_Single_Material(pass); }
 	void Set_Single_Material(VertexMaterialClass *vmat, int pass = 0) { CurMatDesc->Set_Single_Material(vmat, pass); }
 	void Set_Material(int vidx, VertexMaterialClass *vmat, int pass = 0) { CurMatDesc->Set_Material(vidx, vmat, pass); }
+	TextureAsset Get_Single_Texture(int pass = 0, int stage = 0) const;		// 0x00149540
 	void Set_Single_Texture(const TextureAsset &tex, int pass = 0, int stage = 0) { CurMatDesc->Set_Single_Texture(tex, pass, stage); }
 	void Set_Texture(int pidx, const TextureAsset &tex, int pass = 0, int stage = 0) { CurMatDesc->Set_Texture(pidx, tex, pass, stage); }
 	void Set_Single_Shader(ShaderClass shader, int pass = 0) { CurMatDesc->Set_Single_Shader(shader, pass); }

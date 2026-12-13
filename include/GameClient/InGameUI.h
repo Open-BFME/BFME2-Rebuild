@@ -40,7 +40,7 @@ class Anim2D;
 // Unknown spans and slot names remain explicit; no include-dependent layout.
 class GameClientRandomVariable;
 // A help box font setting: the font description and its colour. Size 0x10 (the getters 0x0029F8B8, 0x0029D844, 0x0029D8C6 and 0x0029D948 return one by value: a 16-byte frame slot).
-struct HelpBoxFontDesc : public FontDesc { int color; };
+struct HelpBoxFontDesc : public FontDesc { ~HelpBoxFontDesc() {} int color; };
 class InGameUI : public SubsystemInterface, public Snapshot, public InGameNotificationBox {
 public:
     enum SelectionRules { SELECTION_ANY = 0, SELECTION_ALL = 1 };
@@ -225,7 +225,6 @@ public:
     void expireAllHints(int);
 protected:
     void setMouseCursor(Mouse::MouseCursor);
-    static GameWindow *m_replayWindow;  // VA 0x00DFEDF4, next to TheInGameUI: createReplayControl 0x0029C269 stores the replay-control window there (name: Zero Hour's member)
     void evaluateSoloNexus(Drawable * = 0);
     void addMessageText(const UnicodeString &, const RGBColor * = 0);
     void createControlBar();
@@ -403,14 +402,18 @@ public:
     int m_messagePointSize;
     bool m_messageBold;
     int m_messageDelayMS;
-    char opaque83C[0x858 - 0x83C];
+    char opaque83C[0x84C - 0x83C];
+    Coord2D m_militaryCaptionPosition;
+    char opaque854[0x858 - 0x854];
     AsciiString m_militaryCaptionTitleFont;
     int m_militaryCaptionTitlePointSize;
     bool m_militaryCaptionTitleBold;
     AsciiString m_militaryCaptionFont;
     int m_militaryCaptionPointSize;
     bool m_militaryCaptionBold;
-    char opaque86D[0x888 - 0x86D];
+    char opaque86D[0x870 - 0x86D];
+    int m_militaryCaptionDelayMS;
+    char opaque874[0x888 - 0x874];
     int m_radiusCursorType;   // setRadiusCursorNone 0x0029A64A stores 0
     RadiusDecal m_radiusDecal; // +0x88C, size 0x10; clear() at 0x00330DBA
     char opaque89C[4];
@@ -473,6 +476,7 @@ public:
 };
 
 extern InGameUI *TheInGameUI;
+extern GameWindow *m_replayWindow;	// the replay-control window createReplayControl builds
 
 typedef char InGameUISizeCheck[sizeof(InGameUI)==0x9F0 ? 1 : -1];
 typedef char InGameUICommandOffset[offsetof(InGameUI,m_currentCommand)==0x238 ? 1 : -1];

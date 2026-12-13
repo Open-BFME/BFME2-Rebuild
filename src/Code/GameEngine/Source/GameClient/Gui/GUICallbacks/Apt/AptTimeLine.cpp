@@ -75,6 +75,13 @@ int Rva0051E3F8Pow(int base, int exponent)
 // FUNCTION: BFME2 0x0051E42B size=12 name=?get@Rva0051E42BDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0051E437 size=33 name=?rva0051E437@Rva0051E437@@QAEAAV1@ABV1@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+AptTimeLineTurnSample &AptTimeLineTurnSample::operator=(const AptTimeLineTurnSample &that)
+{
+	m_territories = that.m_territories;
+	m_units = that.m_units;
+	m_structures = that.m_structures;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x0051E458 size=25 name=?Rva0051E458PowFloat@@YAMHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 float Rva0051E458PowFloat(int base, int exponent)
@@ -166,6 +173,16 @@ void AptTimeLine::PlayerColor(int index, char *buffer, bool query)
 }
 
 // FUNCTION: BFME2 0x0051E939 size=50 name=?Rva0051E939Copy@@YAPAVRva0051E437@@PAV1@00@Z evidence=?:placeholder tier=A
+AptTimeLineTurnSample *CopyTurnSamples(AptTimeLineTurnSample *first, AptTimeLineTurnSample *last, AptTimeLineTurnSample *result)
+{
+	for (int count = last - first; count > 0; --count)
+	{
+		*result = *first;
+		++first;
+		++result;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0051E96B size=103 name=?value@Rva0051E716@@UAEMH@Z evidence=?:placeholder tier=A
 float AptTimeLineScoreSeries::value(int index)

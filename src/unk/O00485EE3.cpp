@@ -27,6 +27,10 @@ static const FieldParse s_damageFilteredCreateObjectDieModuleDataFieldParse[] =
 	{ 0, 0, 0, 0 }
 };
 // FUNCTION: BFME2 0x00485EC3 size=32 name=??1DamageFilteredCreateObjectDie@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+DamageFilteredCreateObjectDie::~DamageFilteredCreateObjectDie()
+{
+}
+
 // FUNCTION: BFME2 0x00485EE3 size=6 name=?name@DamageFilteredCreateObjectDie@@QBEPBDXZ evidence=N:ledger
 const char *DamageFilteredCreateObjectDie::name() const
 {

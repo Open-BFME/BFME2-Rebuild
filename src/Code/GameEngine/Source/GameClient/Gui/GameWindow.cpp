@@ -14,6 +14,9 @@
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WindowLayout.h"
+#include "GameClient/SelectionXlat.h"
+#include "GameClient/View.h"
+#include "GameClient/InGameUI.h"
 void GadgetComboBoxSetEnabledTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetDisabledTextColors(GameWindow *, int, int);
 void GadgetComboBoxSetHiliteTextColors(GameWindow *, int, int);
@@ -653,7 +656,29 @@ GameWindow *GameWindow::winPointInAnyChild(int x, int y, bool ignoreHidden, bool
 	return this;
 }
 
+enum
+{
+	GWM_CHAR = 21,
+	GWM_MOUSE_POS = 24
+};
+
 // FUNCTION: BFME2 0x0031435A size=95 name=?GameWinBlockInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:K
+WindowMsgHandledType GameWinBlockInput(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	if (msg == GWM_CHAR || msg == GWM_MOUSE_POS)
+		return MSG_IGNORED;
+
+	if (msg == GWM_LEFT_UP)
+	{
+		TheSelectionTranslator->setLeftMouseButton(false);
+		TheSelectionTranslator->setDragSelecting();
+		TheTacticalView->slot105(false);
+		TheInGameUI->setSelecting(false);
+		TheInGameUI->endAreaSelectHint(0);
+	}
+
+	return MSG_HANDLED;
+}
 
 // FUNCTION: BFME2 0x003143B9 size=36 name=?winSetEnabledImage@GameWindow@@QAEHHPBVImage@@@Z evidence=N:ledger tier=B hypothesis:K
 int GameWindow::winSetEnabledImage(int index, const Image *image)

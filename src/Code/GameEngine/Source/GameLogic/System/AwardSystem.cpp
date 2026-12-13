@@ -6,9 +6,10 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/AwardSystem.h"
+#include "GameLogic/AwardSystemManager.h"
 
-class AwardSystemManager;
-extern AwardSystemManager *TheAwardSystem;	// retail VA 0x00E02F74
+// The first cell of this unit's bss.
+AwardSystemManager *AwardSystemManager::s_instance = 0;
 extern const FieldParse s_awardSystemFieldParse[];	// retail VA 0x00C39410
 
 // FUNCTION: BFME2 0x0040A7CB size=10 name=?get@Rva0040A7CBSarAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
@@ -42,13 +43,40 @@ NameKeyType ThingStat::getSecondaryThingName(Int index) const
 }
 
 // FUNCTION: BFME2 0x0040A82D size=13 name=?get@Rva0040A82DDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Int AwardSystemManager::getAwardCount() const
+{
+	return m_awards.size();
+}
 // FUNCTION: BFME2 0x0040A83A size=37 name=?rva0040A83A@Rva0040A83A@@QAEPAURva0040A83AElement@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+ObjectAward *AwardSystemManager::getAward(UnsignedInt index)
+{
+	if (index < m_awards.size())
+		return &m_awards[index];
+	return 0;
+}
 // FUNCTION: BFME2 0x0040A85F size=13 name=?get@Rva0040A85FDivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Int AwardSystemManager::getThingStatCount() const
+{
+	return m_thingStats.size();
+}
 // FUNCTION: BFME2 0x0040A86C size=37 name=?rva0040A86C@Rva0040A86C@@QAEPAURva0040A86CElement@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+ThingStat *AwardSystemManager::getThingStat(UnsignedInt index)
+{
+	if (index < m_thingStats.size())
+		return &m_thingStats[index];
+	return 0;
+}
 // FUNCTION: BFME2 0x0040A937 size=98 name=?Rva0040A937Equal@@YA_NPBVRva0040A7D5@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040A99A size=141 name=?rva0040A99A@Rva0040A99AElem@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040AA27 size=76 name=?rva0040AA27@CreateAHeroAward@@QBE_NPBVCreateAHeroHero@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040AA73 size=98 name=?init@AwardSystemManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
+void AwardSystemManager::init()
+{
+	if (s_instance == 0)
+		return;
+	INI ini;
+	ini.loadFile("Data\\INI\\AwardSystem.ini", INI_LOAD_OVERWRITE, 0);
+}
 // FUNCTION: BFME2 0x0040AAD5 size=35 name=?rva0040AAD5@Rva0040AAD5@@QAEPAUBfmePod40@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040AAF8 size=173 name=?rva0040AAF8@Rva0040BAD0@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x0040ABA5 size=179 name=?Rva0040ABA5Find@@YAPBURva0040ABA5Item@@PBU1@0PBVRva0040A7D5@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path

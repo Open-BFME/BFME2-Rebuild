@@ -25,6 +25,16 @@ void HordeSiegeEngineContain::removeAllContained(Bool exposeStealthUnits)
 }
 
 // FUNCTION: BFME2 0x0047CDCE size=62 name=?rva004631FA@SiegeEngineContain@@UAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool HordeSiegeEngineContain::containSlot58(Int object)
+{
+	ContainmentListView view = containSlot71();
+	for (ContainedItemsList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+	{
+		if ((Int)*it == object)
+			return true;
+	}
+	return OpenContain::containSlot58(object);
+}
 
 // FUNCTION: BFME2 0x0047CE0C size=175 name=?removeAndApplyForce@Rva0047CE0CInterface@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -53,4 +63,10 @@ void HordeSiegeEngineContain::iterateContained(ContainIterateFunc func, void *us
 }
 
 // FUNCTION: BFME2 0x0047CF38 size=47 name=?rva0047CF38@HordeSiegeEngineContain@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void HordeSiegeEngineContain::containSlot67()
+{
+	for (std::list<Object *>::reverse_iterator it = m_units.rbegin(); it != m_units.rend(); ++it)
+		(*it)->rva0029A12B();
+	OpenContain::containSlot67();
+}
 

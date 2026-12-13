@@ -18,6 +18,8 @@ public:
 	void releaseCurrentEffect();
 	void reset();
 	void update();
+	UnsignedByte setEffect(const AsciiString &name);
+	PostEffect *createEffect(const AsciiString &name);
 
 	void setParameters(const PostEffectParameterList &params)
 	{

@@ -28,11 +28,17 @@ public:
 	Coord2D &SetXAxis();
 	Coord2D &SetYAxis();
 	Coord2D &SetZero();
+	Coord2D &Rotate(float sinAngle, float cosAngle);
+	Coord2D &Rotate(Coord2D &source, float sinAngle, float cosAngle);
+	Coord2D &SetMinVect();
+	Coord2D &SetMaxVect();
 	float toAngle() const;	// 0x00005923 (StructureToppleUpdate::beginStructureTopple 0x004A5C8C, applyCrushingDamage 0x004A5EAC)
 
 	float x;	// 0x0
 	float y;	// 0x4
 };
 // SIZE 0x8
+
+Coord2D operator-(Coord2D minuend, const Coord2D &subtrahend);	// ledger fold ??G@YA?AVCoord2D@@V0@ABV0@@Z
 
 #endif

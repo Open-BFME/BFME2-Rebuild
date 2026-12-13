@@ -182,6 +182,7 @@ public:
     static void parseCommandButtonDefinition(INI *);
     static void parseCommandSetDefinition(INI *);
 
+    void onDrawableSelected(Drawable *);
     void onDrawableDeselected(Drawable *);
     void updateRadarAttackGlow();	// 0x0031AEFF
     unsigned char loadCommandIniFiles(INI *ini, int loadType);	// 0x0031B4D6 (role name): the three INI files in Data\INI
@@ -190,6 +191,7 @@ public:
     void animateSpecialPowerShortcut(bool isOn);	// 0x0031AF54 (Zero Hour's name)
     int updateGenStarFlash();	// 0x0031AA86 (role name; always returns 0): flashes the General button's star while purchase points are unspent; ControlBar::update calls it first
     void rva0031AB77SetFlag();
+    int toggleDestroySelectedGroup();
     void rva0031AD14(int, int, int, int, int);
     void rva0031AD48(bool);
     void rva0031AD94();
@@ -198,17 +200,17 @@ public:
     void rva0031AE93(int *, int *);
     void rva0031AEAE(int *, int *);
     void rva0031AEC9();
-    CommandSet *rva0031B05B(CommandSet *);
+    CommandSet *newCommandSetOverride(CommandSet *);
     void rva0031B1BC(const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *);
-    void rva0031B210();
+    void updateSpecialPowerShortcut();	// 0x0031B210 (Zero Hour's name): shows, hides and refreshes the general shortcut buttons
     void onPlayerRankChanged(const Player *);	// 0x0031B5A3 (Zero Hour's name)
     void rva0031BAB1();
     void rva0031BAC3(Player *);
     void rva0031D230();
-    void rva0031D61E(const AsciiString *);
+    void cacheCommandSetImages(const AsciiString *);
     void rva0031D64F();
     bool rva0031E068(Player *, int);
-    CommandSet *rva0031E8D5(const AsciiString &, int);
+    CommandSet *newCommandSet(const AsciiString &, int);
     void rva00405D77();
     CommandSet *rva00406D95(const AsciiString &);
     void rva004C1B60(GameWindow *, void *);
@@ -217,6 +219,7 @@ public:
     void rva0053E4B1();
     void rva0053E6E1();
     Object *rva0053E754(GameWindow *);
+    void rva0053B914();
 
     void markUIDirty() { m_uiDirty = true; }
     void setObserverLookAtPlayer(Player *player) { m_observerLookAtPlayer = player; }
@@ -335,6 +338,10 @@ protected:
 };
 
 extern ControlBar *TheControlBar;
+
+// A control bar marker position held in a function-local static: retail guards its initialization,
+// so the position type has a user-provided empty constructor.
+struct MarkerPos : ICoord2D { MarkerPos() {} };
 
 // 0x00402A8B (map: ?ShowControlBar@@YAX_N@Z): PlayerList::refreshObservedPlayerView 0x002A7E42 calls it with false.
 void ShowControlBar(Bool show);

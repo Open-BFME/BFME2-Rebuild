@@ -19,6 +19,7 @@
 #include "WWLib/wwstring.h"
 
 struct IDirect3DBaseTexture9;
+class TextureFilterClass;
 
 class TextureBaseClass
 {
@@ -64,11 +65,13 @@ public:
 	int Get_Impl_Unk0C() const;		// 0x00132731 (default 0)
 	int Get_Impl_Unk28() const;		// 0x0013275A (default 1)
 	int Get_Impl_Unk2C() const;		// 0x00132784
+	int Get_Impl_Unk30() const;		// 0x001327AE
 	int Get_Impl_Unk34() const;		// 0x001327D8
 	int Get_Impl_Unk38() const;		// 0x00132802
 	int Get_Impl_Unk3C() const;		// 0x0013282C
 
 	StringClass Get_Texture_Name() const;		// 0x00129D30
+	TextureFilterClass &Get_Filter();		// 0x00132856 (the factory's filter at +0x1C)
 
 	// Two handles are equal when they share a factory: MaterialInfoClass's
 	// texture vector (vftable 0x007D4688) reuses the pointer vectors' operator==
@@ -84,8 +87,24 @@ protected:
 	AssetFactoryBase *m_factory;								// +0x0
 };
 
+class SurfaceClass;
+
 class TextureClass : public TextureBaseClass
 {
+public:
+	TextureClass();
+	~TextureClass();
+	SurfaceClass Get_Surface_Level();	// level 0 of the render-target texture's surfaces
+};
+
+inline TextureClass::TextureClass() {}
+inline TextureClass::~TextureClass() {}
+
+// The depth texture of a render target: the same handle and level-0 surface getter as TextureClass.
+class ZTextureClass : public TextureBaseClass
+{
+public:
+	SurfaceClass Get_Surface_Level();
 };
 
 #endif

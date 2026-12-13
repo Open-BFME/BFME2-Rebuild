@@ -166,6 +166,12 @@ int MaterialCollectorClass::Find_Vertex_Material(VertexMaterialClass *wanted)
 }
 
 // FUNCTION: BFME2 0x0016FBF0 size=23 name=?Add_Texture@MaterialInfoClass@@QAEPAXPAX@Z evidence=N:ledger tier=B hypothesis:K
+int MaterialInfoClass::Add_Texture(const TextureAsset &tex)
+{
+	int index = Textures.Count();
+	Textures.Add(tex);
+	return index;
+}
 
 // FUNCTION: BFME2 0x0016FC10 size=91 name=?Get_Texture_Index@MaterialInfoClass@@QAEHPBD@Z evidence=N:ledger tier=B hypothesis:K
 int MaterialInfoClass::Get_Texture_Index(const char *name)
@@ -214,6 +220,17 @@ void MaterialCollectorClass::Add_Vertex_Material(VertexMaterialClass *vmat)
 
 
 // FUNCTION: BFME2 0x0016FFD0 size=351 name=??0MaterialInfoClass@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
+MaterialInfoClass::MaterialInfoClass(const MaterialInfoClass &src)
+{
+	for (int mi = 0; mi < src.VertexMaterials.Count(); mi++) {
+		VertexMaterialClass *source = src.VertexMaterials[mi];
+		VertexMaterialClass *vmat = new VertexMaterialClass;
+		*vmat = *source;
+		VertexMaterials.Add(vmat);
+	}
+
+	Textures = src.Textures;
+}
 
 // FUNCTION: BFME2 0x00170130 size=175 name=??1MaterialInfoClass@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 MaterialInfoClass::~MaterialInfoClass()

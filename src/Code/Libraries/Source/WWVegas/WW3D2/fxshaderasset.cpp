@@ -56,6 +56,18 @@ ID3DXEffect *FXShaderAsset::Peek_Effect()
 
 // FUNCTION: BFME2 0x00151575 size=34 name=?Recreate_Device_Resources@BfmeResetShaderRef@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
+void FXShaderAsset::Release_Device_Resources()
+{
+	if (m_factory && m_factory->m_impl && m_factory->m_impl->m_loaded)
+		m_factory->m_impl->m_loaded->OnLostDevice();
+}
+
+void FXShaderAsset::Recreate_Device_Resources()
+{
+	if (m_factory && m_factory->m_impl && m_factory->m_impl->m_loaded)
+		m_factory->m_impl->m_loaded->OnResetDevice();
+}
+
 FXShaderAsset::Factory::Factory(const char *name) : m_impl(0), m_name(name)
 {
 	if (m_name.isEmpty())
@@ -166,6 +178,12 @@ FXShader::RenderingMethodRef FXShaderSetup::Get_Method()
 // FUNCTION: BFME2 0x00152BDB size=108 name=?resize@Rva00152BDBVector@@QAEXIURva00152BDBEntry@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00152CDA size=66 name=??4FXShaderSetup@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=B hypothesis:K
+FXShaderSetup &FXShaderSetup::operator=(const FXShaderSetup &that)
+{
+	if (this != &that)
+		InitializeShader(that.ShaderAsset.Get_Name(), that.TechniqueName.str(), &that.Parameters, 4);
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00152D1C size=170 name=?rva152d1c@Rva00152D1CObj@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 

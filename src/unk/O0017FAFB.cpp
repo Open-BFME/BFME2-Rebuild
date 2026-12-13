@@ -10,9 +10,10 @@
 #include "WW3D2/htree.h"
 
 // The asset manager's registry front end (assetmanager.cpp): whether an asset
-// of this name is known and adding a new factory.
+// of this name is known, looking one up and adding a new factory.
 bool Render_Obj_Exists(const char *name);
 void Add_Prototype(AssetFactoryBase *factory);
+HierarchyPrototypeRef Get_Prototype(const char *name);
 
 // FUNCTION: BFME2 0x0017FAFB size=20 name=?rva0017FAFB@Rva0017FAFB@@QBEIXZ evidence=?:placeholder tier=B hypothesis:cohesion
 unsigned int HierarchyAsset::Factory::GetMemorySize(void)
@@ -43,6 +44,12 @@ HTreePrototypeOwner::HTreePrototypeOwner(const HierarchyPrototypeRef &ref)
 }
 
 // FUNCTION: BFME2 0x0017FC1E size=94 name=?Get@HierarchyAsset@@SA?AVHTreePrototypeOwner@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
+HTreePrototypeOwner HierarchyAsset::Get(const char *name)
+{
+	if (name == NULL)
+		return HTreePrototypeOwner();
+	return HTreePrototypeOwner(Get_Prototype(name));
+}
 
 // FUNCTION: BFME2 0x0017FC7C size=179 name=?Get_HTree@@YAPAVHTreeClass@@PBD@Z evidence=N:ledger tier=B hypothesis:cohesion
 

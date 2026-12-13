@@ -16,6 +16,17 @@ void setFPMode()
 	_controlfp(fp, _MCW_PC | _MCW_RC);
 }
 // FUNCTION: BFME2 0x00040EF8 size=38 name=?Lock@SyncObject@@UAE_NH@Z evidence=X:map request tier=B hypothesis:mm1-gap-unit
+bool SyncObject::Lock(int timeout)
+{
+	if (!m_handle)
+		return false;
+	DWORD result = WaitForSingleObject(m_handle, timeout);
+	if (result == WAIT_OBJECT_0 || result == WAIT_ABANDONED)
+		return true;
+	else
+		return false;
+}
+
 // FUNCTION: BFME2 0x00040F4C size=24 name=?Unlock@Mutex@@UAE_NXZ evidence=X:map request (re-based) tier=B hypothesis:mm1-gap-unit
 bool Mutex::Unlock()
 {

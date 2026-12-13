@@ -89,6 +89,7 @@ public:
 	~W3DBridgeBuffer(void);
 	void clearAllBridges(void);
 	void allocateBridgeBuffers(void);
+	void loadBridges(W3DTerrainLogic *pTerrainLogic, Bool saveGame);
 	void addBridge(Vector3 fromLoc, Vector3 toLoc, AsciiString name, W3DTerrainLogic *pTerrainLogic, Dict *props);
 	enum { MAX_BRIDGE_VERTEX = 8000,MAX_BRIDGE_INDEX = 2 * MAX_BRIDGE_VERTEX, MAX_BRIDGES = 200 };
 

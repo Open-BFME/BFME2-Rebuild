@@ -20,6 +20,7 @@ class W3DTerrainBackground
 {
 public:
 	void rva00111F0E();
+	void rva00111F6F(WorldHeightMap *htMap, Int xOrigin, Int yOrigin, Int width);
 	Int rva00111FBC(UnsignedByte *flag);
 	void freeTerrainBuffers();
 	Bool updateTexture();

@@ -26,11 +26,17 @@ agent reads by itself; this page is for you, and for the agent to read once.
    python3 tools/local_check/setup_toolchain.py
    ```
 
-2. **Pick one item.** A small function is the best first task: take a row of
+2. **Pick high-impact work (Top-250 TU-First / Whole-Class Header-First).**
+   A small function is a great first warm-up PR: take a row of
    `worklist/unwritten_with_zero_hour_counterpart.tsv` with
    `ready_at_snapshot=yes`, `reference_kind=def`, `body_check=none-found` and
-   a `size_bytes` under about 100. The newest lists are on the
-   [`progress` branch](https://github.com/Open-BFME/BFME2-Rebuild/tree/progress).
+   a `size_bytes` under about 100. Once your setup is verified, switch to the
+   **Top-250 TU-First / Whole-Class Header-First (`gencher`) pattern**: prioritize
+   high-byte TUs (`>= 257 B` functions — the Top-250 TUs cover ~71% of remaining
+   unmatched bytes), freeze the class/header layout first, and then match multiple
+   functions in that TU in a single G6-clean PR (`<= 3` substantive source files)
+   rather than nibbling single ~50 B stubs across separate PRs. The newest lists are
+   on the [`progress` branch](https://github.com/Open-BFME/BFME2-Rebuild/tree/progress).
 3. **Make sure it is free** before writing code. Search upstream open pull
    request descriptions (claims live in bodies, not only titles):
 
@@ -51,9 +57,15 @@ agent reads by itself; this page is for you, and for the agent to read once.
    objdump -d -M intel --start-address=0x9DA563 --stop-address=0x9DA5AE baseline/game.dat
    ```
 
-5. **Read the counterpart.** The worklist row names the matching Zero Hour
-   function under `reference/`. It is a guide to names, types and shape. Where
-   it and the bytes disagree, the bytes are right.
+5. **Read the counterpart — and handle BFME2-only subsystems directly.** When a
+   worklist row names a matching Zero Hour function under `reference/`, use it as a
+   guide to names, types and shape — where it and the bytes disagree, the bytes are
+   right. Roughly **60% of remaining unmatched bytes** live in **BFME2-only
+   subsystems** not covered by `reference/` (Apt UI, Living World, Horde, Hero/Ring,
+   Fortress, SkirmishAI, BFME2 shaders, and `src/unk/`). For those, do not guess
+   Zero Hour names: reconstruct layouts and logic directly from `baseline/game.dat`
+   disassembly, RTTI and vtable slots, typed member-offset witnesses, and Ghidra
+   pseudo-C verified byte-for-byte against `baseline/game.dat`.
 6. **Write the function** directly below its `// FUNCTION:` line, against the
    shared headers and real templates, in ordinary C++. Commit on top of current
    upstream `main` and keep local `main` updated (`git branch -f main upstream/main`).
@@ -97,11 +109,20 @@ failure blocks; a stale failure triggers re-measurement.)
   source rules) are admitted automatically under the wide daily budget
   (currently 30/author and 120 total/day, configured via `BFME_ADMISSION_WIDE_DAILY_*`). Boat compares all affected translation
   units, including transitive includers (narrow for at most 8 affected units;
-  wide for larger eligible sets). Header PRs auto-land once **BFME II / Header rules** pass on current `main`
+  wide up to **`512` affected TUs**, with dependency-verified hosted base-object
+  caching across wide shards [`#2425`] and isolated `state.yml` Seed concurrency
+  [`#2421`]). Header PRs auto-land once **BFME II / Header rules** pass on current `main`
   (including member layout changes proven by a matching typed-access witness
   under H5); header PRs whose Header rules are held (not failed) wait for
   approval on that exact head from a listed maintainer in
   `ci/landing/landing.json`.
+- **Opt-in maintainer `trusted-batch` lane (`#2432`):** gated behind repository
+  variable `BFME_TRUSTED_BATCH_LANE=yes` (off by default) for same-repo maintainer
+  (`OWNER`/`MEMBER`/`COLLABORATOR`) pull requests explicitly labeled `trusted-batch`.
+  It waives only the G6 multi-file count limit (up to `60` paths / `512` affected TUs)
+  while enforcing `G1–G5`/`G7–G8`, `Header rules`, and full paired `Boat` proof on
+  the exact final composed tree. **All public-fork rules, caps, and daily budgets
+  remain unchanged.**
 - Nothing from a pull request is ever executed: only compiled inside a sealed,
   network-isolated compiler sandbox, and all checks run from `main`.
 
@@ -127,6 +148,10 @@ In cloud sandboxes such as `claude.ai/code`, you can usually attach only your ow
   descriptions (`gh pr list -R Open-BFME/BFME2-Rebuild --state open --search ...`)
   and assign each agent an exclusive file or address slice so agents never pile
   onto the top row.
+- **Slice by whole TU / class, not tiny nibbles:** after a quick warm-up, assign
+  each agent an exclusive high-byte TU or class from the Top-250 queue (`>= 257 B`
+  functions), freeze its header layout once, then land multiple matched functions
+  from that TU in one G6-clean PR (`<= 3` substantive source files).
 - **One logical item per PR:** G6 caps substantive edits at 3 source files
   (with the narrow Draft-promotion exception); staying within 1-8 `src/` paths
   and <= 8 affected TUs keeps your PR on the fast automatic lane.

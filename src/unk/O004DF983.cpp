@@ -69,6 +69,10 @@ void AIStatCollector::removeInfoReceiver(AIStatReceiver *receiver)
 // FUNCTION: BFME2 0x004DFE4F size=121 name=?rva004DFE4F@Rva004DFE4F@@QAEHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004DFEC8 size=16 name=?addInfoReceiver@AIStatCollector@@QAEXPBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:K
+void AIStatCollector::addInfoReceiver(AIStatReceiver *receiver)
+{
+	m_infoReceivers.push_back(receiver);
+}
 
 // FUNCTION: BFME2 0x004DFF2C size=306 name=?rva004DFF2C@Rva004DFF2C@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
