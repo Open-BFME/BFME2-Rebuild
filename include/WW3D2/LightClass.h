@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // LightClass.h: WW3D's light render object (point, directional or spot).
 //
 // Target facts (light.cpp, O00130AC0):
@@ -55,6 +56,7 @@ public:
 	virtual bool Is_Light_Source(void) { return true; }						// 129: 0x0050B5C6 (role name)
 
 	LightType Get_Type(void) const { return Type; }
+	void Set_Intensity(float inten) { Intensity = inten; }
 	void Set_Ambient(const Vector3 &color);							// 0x00042EBD
 	void Set_Diffuse(const Vector3 &color);							// 0x00042EDA
 	void Set_Specular(const Vector3 &color);						// 0x00042EF7

@@ -9,6 +9,8 @@
 #include "GameClient/Drawable.h"
 #include "GameClient/W3DLightDraw.h"
 #include "GameClient/W3DDynamicLight.h"
+#include "GameLogic/GameLogic.h"
+#include "WWMath/wwmath.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameClient/W3DLightDrawModuleData.h"
@@ -95,6 +97,50 @@ void W3DLightDrawModuleData::buildFieldParse(MultiIniFieldParse &parse)
 
 
 // FUNCTION: BFME2 0x000CFC0C size=467 name=?doDrawModule@W3DLightDraw@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void W3DLightDraw::doDrawModule(const Matrix3D *transform)
+{
+	m_phase += 1.0f / static_cast<Real>(BfmeLogicFramesPerSecond);
+
+	if (!m_light)
+		return;
+
+	const ModuleData *moduleData = getModuleData();
+	const W3DLightDrawModuleData *data = static_cast<const W3DLightDrawModuleData *>(moduleData);
+	if (!data)
+		return;
+
+	Real intensity = data->Intensity;
+	Drawable *draw = getDrawable();
+	if (draw)
+	{
+		Matrix3D mtx = m_light->Get_Transform();
+		const Coord3D *pos = draw->rva00276470();
+		mtx.Set_Translation(Vector3(pos->x, pos->y, pos->z));
+		m_light->Set_Transform(mtx);
+	}
+
+	if (data->FlickerAmplitude > 0.0f)
+	{
+		if (m_heightFramesRemaining <= 0.0f)
+		{
+			m_heightFramesRemaining = static_cast<Real>(BfmeLogicFramesPerSecond) / data->FlickerFrequency;
+			Real minVal = -data->FlickerAmplitude;
+			Real maxVal = data->FlickerAmplitude;
+			Real target = intensity + (WWMath::Random_Float() * (maxVal - minVal) + minVal);
+			m_heightChangePerFrame = (target - m_heightOffset) / m_heightFramesRemaining;
+		}
+		m_heightFramesRemaining -= 1.0f;
+		intensity = m_heightChangePerFrame + m_heightOffset;
+		m_heightOffset = intensity;
+	}
+
+	if (data->PulseAmplitude > 0.0f)
+	{
+		intensity += data->PulseAmplitude * WWMath::Sin(data->PulseFrequency * m_phase * (2.0f * WWMATH_PI));
+	}
+
+	m_light->Set_Intensity(intensity);
+}
 
 // FUNCTION: BFME2 0x000CFDFB size=337 name=?reactToTransformChange@W3DLightDraw@@UAEXPBVMatrix3D@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 void W3DLightDraw::reactToTransformChange(const Matrix3D *oldTransform, const Coord3D *oldPosition, Real oldAngle)
