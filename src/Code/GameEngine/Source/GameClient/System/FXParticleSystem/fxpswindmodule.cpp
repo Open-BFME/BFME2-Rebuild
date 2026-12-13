@@ -7,6 +7,7 @@
 // Hypothesis rules: none; hard membership, hypothetical extent
 #include "Common/Xfer.h"
 #include "GameClient/FXParticleSystem/WindModuleInfo.h"
+#include "GameClient/FXParticleSystem/DefaultModuleHeadBase.h"
 
 // FUNCTION: BFME2 0x003A547E size=226 name=?DoXfer@WindModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 
@@ -49,6 +50,9 @@ void FXParticleSystem::WindModuleInfo::DoXfer(Xfer &xfer)
 // FUNCTION: BFME2 0x003A57C5 size=34 name=??0DefaultModuleHeadBase@@QAE@ABVRvaSmartPtr12@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003A57E7 size=20 name=??1DefaultModuleHeadBase@@UAE@XZ evidence=N:ledger tier=A
+DefaultModuleHeadBase::~DefaultModuleHeadBase()
+{
+}
 
 // FUNCTION: BFME2 0x003A59AD size=6 name=?Rva003A59ADGet@@YAHXZ evidence=?:placeholder tier=A
 // Returns the address of a string literal (the ledger types the row as int).
