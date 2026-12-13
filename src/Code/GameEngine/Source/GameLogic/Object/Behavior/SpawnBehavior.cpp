@@ -136,8 +136,21 @@ Bool SpawnBehavior::requiresAllConflictingUpgrades() const
 }
 
 // FUNCTION: BFME2 0x0045F48D size=53 name=?notifyLookedUp@@YAXPAURva0020AA00Owner@@HH@Z evidence=N:ledger
+void getSpawnBehaviorAssetList(const SpawnBehaviorModuleData *data, Int assets, Int context)
+{
+	for (const AsciiString *name = data->m_spawnTemplateName.begin(); name != data->m_spawnTemplateName.end(); ++name)
+	{
+		const ThingTemplate *tmpl = TheThingFactory->findTemplate(*name);
+		if (tmpl)
+			const_cast<ThingTemplate *>(tmpl)->GetAssetList(assets, context);
+	}
+}
 
 // FUNCTION: BFME2 0x0045F4C2 size=21 name=?Rva0045F4C2NotEqual@@YA_NPBX0@Z evidence=?:placeholder
+Bool operator!=(const UpgradeMaskType &a, const UpgradeMaskType &b)
+{
+	return !(a == b);
+}
 
 // FUNCTION: BFME2 0x0045F4D7 size=170 name=?rva0045F4D7@SpawnBehavior@@QAEPAVObject@@XZ evidence=?:placeholder
 Object *SpawnBehavior::rva0045F4D7()
