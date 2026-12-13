@@ -287,6 +287,10 @@ Int ArmySummarySystem::GetArmyIDOfFirstWalkOnArmy()
 // FUNCTION: BFME2 0x0040DB0E size=68 name=?rva0040DB0E@Rva0040DB0ERegistry@@QAEHABVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040DBA3 size=6 name=?name@Rva0040DBA3Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *ArmySummarySystem::GetSnapshotName() const
+{
+	return "ArmySummarySystem";
+}
 
 // FUNCTION: BFME2 0x0040DD3A size=156 name=?RemoveEntry@ArmySummary@@QAE?AURva0040DD3ARef@@H@Z evidence=N:ledger tier=A
 
