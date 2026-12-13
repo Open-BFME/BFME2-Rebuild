@@ -500,6 +500,19 @@ bool W3DTerrainLogic::rva0027DA6A(const float *pos, float *color)
 
 
 // FUNCTION: BFME2 0x0027DC65 size=141 name=?Rva0027DC65Check@@YA_NPAM@Z evidence=?:placeholder tier=A
+// Moves a position outside the map to the nearest point on its edge; true when the position is not underwater.
+Bool constrainToMapLand(Coord3D *pos)
+{
+	if (TheTerrainLogic)
+	{
+		Region3D extent;
+		TheTerrainLogic->activeBoundaryExtent(&extent);
+		if (!extent.isInRegionNoZ(pos))
+			*pos = TheTerrainLogic->findClosestEdgePoint(pos);
+		return !TheTerrainLogic->isUnderwater(pos->x, pos->y, NULL, NULL, NULL);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0027DCF2 size=683 name=?rva0027DCF2@Rva0027DCF2@@QAEXPAVCoord3D@@MPAVRva0027D244@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
