@@ -18,6 +18,10 @@
 // FUNCTION: BFME2 0x003B8BC8 size=49 name=?rva003B8BC8@Rva00E02D6C@@QAEHPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003B8BF9 size=13 name=?GetCampaign@LivingWorldCampaignManager@@QAEPAXH@Z evidence=N:ledger tier=B hypothesis:K
+void *LivingWorldCampaignManager::GetCampaign(int index)
+{
+	return m_campaigns[index];
+}
 
 // FUNCTION: BFME2 0x003B8C06 size=166 name=?StartNewCampaign@LivingWorldCampaignManager@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 
