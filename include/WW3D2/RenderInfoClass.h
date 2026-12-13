@@ -18,6 +18,7 @@
 #include "WWLib/RefCountClass.h"
 #include "WWLib/RefCountPtr.h"
 #include "WW3D2/RenderingMethod.h"
+#include "WWMath/Vector3.h"
 
 class CameraClass;
 class MaterialPassClass;
@@ -51,9 +52,7 @@ public:
 
 	CameraClass &Camera;										// +0x00
 	float fog_scale;											// +0x04
-	float fog_start;											// +0x08
-	float fog_end;												// +0x0C
-	float unknown_10;											// +0x10 (structural name)
+	Vector3 fog_color;
 	float unknown_14;											// +0x14
 	float unknown_18;											// +0x18
 	float alphaOverride;										// +0x1C
