@@ -35,6 +35,7 @@
 #include "GameLogic/Path.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/AIPathfind.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -144,6 +145,10 @@ Overridable::~Overridable()
 // FUNCTION: BFME2 0x001E3647 size=50 name=?rva001E3647Pos@Pathfinder@@QAEPAXHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E3679 size=21 name=?Rva001E3679@@YA_NH@Z evidence=?:placeholder tier=A
+Bool Rva001E3679(Int layer)
+{
+	return layer >= 2 && layer <= LAYER_LAST;
+}
 
 // FUNCTION: BFME2 0x001E368E size=11 name=?Rva001E368E@@YA_NH@Z evidence=?:placeholder tier=A
 
