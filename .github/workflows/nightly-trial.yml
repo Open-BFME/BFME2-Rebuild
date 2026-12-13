@@ -193,12 +193,17 @@ jobs:
           path: '${{ runner.temp }}/objects'
       - name: Measure linking and write the result
         shell: bash
+        env:
+          TRIAL_SCOPE: '${{ inputs.scope }}'
         run: |
           set -uo pipefail
           mkdir -p "$RUNNER_TEMP/result"
-          if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects" \
+          if [ "$TRIAL_SCOPE" != all ]; then
+            echo "Partial trial. No complete link census requested."
+          elif ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects" \
                --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json" \
-               --map config/map.json --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
+               --revision "$GITHUB_SHA" --check-source-set --map config/map.json \
+               --sidecar "$RUNNER_TEMP/link-providers.jsonl.gz" --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
             echo "::warning::expected a linking figure from the trial's objects; found none"
             rm -f "$RUNNER_TEMP/link.json"
           fi
@@ -208,6 +213,15 @@ jobs:
           rc=$?
           { echo "# Nightly TRIAL (published nowhere)"; echo; cat "$RUNNER_TEMP/result/summary.md"; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
+      - name: Retain the full trial provider inventory
+        if: always() && inputs.scope == 'all'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nightly-trial-providers-a${{ github.run_attempt }}
+          path: '${{ runner.temp }}/link-providers.jsonl.gz'
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Keep the trial result (one day)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

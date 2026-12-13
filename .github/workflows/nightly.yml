@@ -208,10 +208,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/result"
           if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects" \
                --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json" \
-               --map config/map.json --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
+               --revision "$GITHUB_SHA" --check-source-set --map config/map.json \
+               --sidecar "$RUNNER_TEMP/link-providers.jsonl.gz" --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
             echo "::warning::expected a linking figure from this run's objects; found none, so linking stays unmeasured tonight"
             rm -f "$RUNNER_TEMP/link.json" "$RUNNER_TEMP/result/link-missing.tsv"
           fi
+      - name: Retain the provider inventory for comparing revisions
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nightly-link-providers-a${{ github.run_attempt }}
+          path: '${{ runner.temp }}/link-providers.jsonl.gz'
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Read this run's job times
         shell: bash
         env:

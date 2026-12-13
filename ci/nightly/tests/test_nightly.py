@@ -1,5 +1,6 @@
 """Offline tests of the nightly package: python3 -B -m unittest discover -s ci/nightly/tests"""
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -826,6 +827,418 @@ class LinkingDetail(unittest.TestCase):
         self.assertIsNone(result.carried_link(prev, "b" * 40))
         self.assertIsNone(result.carried_link({"sha": SHA, "link_census": {"needed": "x"}}, SHA))
 
+
+
+def coff(strong=(), undefs=(), comdat=None, common=None, absolute=(), weak=None, alt=(), include=()):
+    """A symbol table in the vendored reader's form. comdat: {name: (selection, size, what)}; common: {name: size}."""
+    s = {"defs": {n: [False, "code", 1, ".text", 1] for n in strong}, "undefs": sorted(undefs),
+         "weak": dict(weak or {}), "secs": {}, "alt": list(alt), "include": list(include)}
+    for i, (n, (sel, size, what)) in enumerate(sorted((comdat or {}).items()), 2):
+        s["defs"][n] = [True, what, size, ".text$" + n, i]
+        s["secs"][i] = [True, sel, 0, n]
+    for n, size in (common or {}).items():
+        s["defs"][n] = [True, "common", size, "", 0]
+    for n in absolute:
+        s["defs"][n] = [False, "abs", 0, "", 0]
+    return s
+
+
+class LinkResolution(unittest.TestCase):
+    """Name coverage (the card's pair) stays as it was; resolution says how each needed name actually resolves."""
+
+    def run_census(self, table, libs=()):
+        import link_census
+        saved = link_census.coffsym.obj_symbols
+        link_census.coffsym.obj_symbols = lambda p: table[Path(p).name]
+        self.addCleanup(setattr, link_census.coffsym, "obj_symbols", saved)
+        return link_census.census(list(table), list(libs))
+
+    def test_defined_twice_counts_as_provided_but_not_resolved(self):
+        r = self.run_census({"a.obj": coff(strong=["?x@@3HA"]), "b.obj": coff(strong=["?x@@3HA"]),
+                             "c.obj": coff(undefs=["?x@@3HA", "_memcpy"])}, ["_memcpy"])
+        self.assertEqual(r["pair"], [2, 2])
+        self.assertEqual(r["duplicates"], 1)
+        res = r["resolution"]
+        self.assertEqual(res["pair"], [1, 2])
+        self.assertEqual((res["by_status"]["multiply_defined"], res["by_status"]["library"]), (1, 1))
+        self.assertEqual(sum(res["by_status"].values()), r["needed"])
+        self.assertEqual(res["multiply_defined_names"], ["?x@@3HA"])
+        rec = r["_records"]["?x@@3HA"]
+        self.assertEqual((rec["reason"], rec["chosen"], rec["held"]), ("strong", None, "a.obj"))
+        self.assertEqual([p["obj"] for p in rec["providers"]], ["a.obj", "b.obj"])
+        self.assertEqual(res["selection_not_asserted"], 1)
+
+    def test_each_status(self):
+        table = {
+            "d1.obj": coff(strong=["_s", "_sc"], comdat={"_c": (2, 8, "code"), "_cz": (2, 8, "code"),
+                                                        "_cs": (2, 8, "code"), "_ck": (2, 8, "code"),
+                                                        "_nd": (1, 4, "code")},
+                           common={"_sm": 4, "_m": 4}),
+            "d2.obj": coff(comdat={"_c": (2, 8, "code"), "_cz": (2, 12, "code"), "_cs": (3, 8, "code"),
+                                   "_ck": (2, 8, "data"), "_sc": (2, 8, "code")},
+                           common={"_m": 8}),
+            "d3.obj": coff(common={"_sm": 4}, strong=["_t"]),
+            "user.obj": coff(undefs=["_s", "_sc", "_c", "_cz", "_cs", "_ck", "_nd", "_sm", "_m", "_lib", "_al",
+                                     "_gone"],
+                             alt=[("_al", "_t")], weak={"_wk": "_t", "_wn": ""}),
+        }
+        table["d3.obj"]["defs"]["_sm"] = [False, "data", 4, ".data", 1]
+        r = self.run_census(table, ["_lib"])
+        got = {n: (rec["status"], rec["reason"]) for n, rec in r["_records"].items()}
+        self.assertEqual(got, {
+            "_s": ("strong", None), "_sc": ("multiply_defined", "strong+comdat"), "_c": ("comdat", None),
+            "_cz": ("ambiguous", "comdat-size"), "_cs": ("ambiguous", "comdat-selection"),
+            "_ck": ("ambiguous", "comdat-kind"), "_nd": ("strong", None), "_sm": ("ambiguous", "strong+common"),
+            "_m": ("common", None), "_lib": ("library", None), "_al": ("alias", None), "_gone": ("missing", None),
+            "_wk": ("weak_default", None), "_wn": ("weak_default", "no-default")})
+        recs = r["_records"]
+        self.assertEqual((recs["_al"]["via"], recs["_al"]["chosen"], recs["_al"]["providers"]), (["_t"], None, []))
+        self.assertEqual(recs["_wk"]["via"], ["_t"])
+        self.assertEqual((recs["_c"]["chosen"], recs["_c"]["held"]), (None, "d1.obj"))
+        self.assertEqual((recs["_s"]["chosen"], recs["_s"]["held"]), ("d1.obj", None))
+        self.assertEqual(r["missing"], 1)
+        self.assertEqual(r["pair"], [13, 14])
+        self.assertEqual(r["resolution"]["pair"], [5, 14])
+        self.assertEqual(r["resolution"]["ambiguous_names"],
+                         {"_ck": "comdat-kind", "_cs": "comdat-selection", "_cz": "comdat-size", "_sm": "strong+common"})
+
+    def test_missing_referrers_are_distinct(self):
+        import link_census
+        r = self.run_census({"a.obj": coff(undefs=["_gone"], include=["_gone"]),
+                             "b.obj": coff(undefs=["_gone"])})
+        self.assertEqual(r["_referrers"], {"_gone": ["a.obj", "b.obj"]})
+        table = link_census.missing_table(r["_referrers"], {}, SHA, "2026-01-01", 2)
+        self.assertEqual(table.splitlines()[2], "_gone\t2\ta.obj")
+
+    def test_order_independent_with_records(self):
+        table = {"a.obj": coff(strong=["_x"], undefs=["_y"]), "b.obj": coff(strong=["_x", "_y"], undefs=["_z"])}
+        import link_census
+        saved = link_census.coffsym.obj_symbols
+        link_census.coffsym.obj_symbols = lambda p: table[Path(p).name]
+        self.addCleanup(setattr, link_census.coffsym, "obj_symbols", saved)
+        self.assertEqual(link_census.census(["a.obj", "b.obj"], []), link_census.census(["b.obj", "a.obj"], []))
+
+
+class LinkSidecar(unittest.TestCase):
+    def build(self, table, libs=(), revision=SHA):
+        import link_census
+        saved = link_census.coffsym.obj_symbols
+        link_census.coffsym.obj_symbols = lambda p: table[Path(p).name]
+        try:
+            r = link_census.census(list(table), list(libs))
+        finally:
+            link_census.coffsym.obj_symbols = saved
+        ids = [(o, "src/" + o[:-4], hashlib.sha256(o.encode()).hexdigest()) for o in sorted(table)]
+        return link_census.sidecar_lines(r["_records"], ids, revision, "e" * 64)
+
+    def write(self, d, lines, name="s.jsonl"):
+        import link_census
+        p = Path(d, name)
+        link_census.write_sidecar(p, lines)
+        return p
+
+    def table(self, user_undefs=("_s", "_gone", "_dup"), extra=None):
+        t = {"a.obj": coff(strong=["_s", "_dup"]), "b.obj": coff(strong=["_q"]),
+             "u.obj": coff(undefs=list(user_undefs) + ["_lib"]), "v.obj": coff(undefs=["_gone"])}
+        t.update(extra or {})
+        return t
+
+    def test_round_trip_plain_and_gzip_is_deterministic(self):
+        import link_census
+        lines = self.build(self.table(), ["_lib"])
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("s.jsonl", "s.jsonl.gz"):
+                p1, p2 = self.write(d, lines, "1" + name), self.write(d, lines, "2" + name)
+                self.assertEqual(p1.read_bytes(), p2.read_bytes())
+                sc = link_census.read_sidecar(p1)
+                self.assertEqual(sc["header"]["revision"], SHA)
+                self.assertEqual(sc["symbols"]["_lib"]["callers"], None)
+                self.assertEqual(sc["symbols"]["_gone"]["ncallers"], 2)
+                self.assertEqual(sorted(sc["symbols"]), ["_dup", "_gone", "_lib", "_s"])
+            self.assertEqual(sorted(os.listdir(d)), ["1s.jsonl", "1s.jsonl.gz", "2s.jsonl", "2s.jsonl.gz"])
+
+    def refused(self, lines, fix_digest=True):
+        import link_census
+        if fix_digest:
+            head = json.loads(lines[0])
+            head["records_sha256"] = hashlib.sha256(("\n".join(lines[1:]) + "\n").encode()).hexdigest()
+            lines = [link_census.dumps(head)] + lines[1:]
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError) as e:
+                link_census.read_sidecar(self.write(d, lines))
+        return str(e.exception)
+
+    def edit(self, lines, name, **change):
+        import link_census
+        out = []
+        for line in lines:
+            rec = json.loads(line)
+            out.append(link_census.dumps(dict(rec, **change)) if rec.get("s") == name else line)
+        return out
+
+    def test_tampered_or_inconsistent_sidecars_are_refused(self):
+        import link_census
+        t = self.table(extra={"w.obj": coff(undefs=["_al"], alt=[("_al", "_q")])})
+        lines = self.build(t, ["_lib"])
+        self.assertIn("records_sha256", self.refused(self.edit(lines, "_s", ncallers=9), fix_digest=False))
+        self.assertIn("chosen provider", self.refused(self.edit(lines, "_al", chosen=1)))
+        self.assertIn("providers", self.refused(self.edit(lines, "_al", providers=[[1, "strong", "code", 1, None]])))
+        self.assertIn("alternate name", self.refused(self.edit(lines, "_s", via=["_q"])))
+        self.assertIn("by_status", self.refused(self.edit(lines, "_gone", status="weak_default", reason="no-default")))
+        self.assertIn("callers", self.refused(self.edit(lines, "_gone", callers=[3, 3], ncallers=2)))
+        self.assertIn("callers", self.refused(self.edit(lines, "_s", callers=[99], ncallers=1)))
+        self.assertIn("once, sorted", self.refused(lines[:-1] + [lines[-2]]))
+        head = json.loads(lines[0])
+        self.assertIn("revision", self.refused([link_census.dumps(dict(head, revision="HEAD"))] + lines[1:]))
+        self.assertIn("schema", self.refused([link_census.dumps(dict(head, schema="x/2"))] + lines[1:]))
+        obj = json.loads(lines[1])
+        self.assertIn("object_set_sha256",
+                      self.refused([lines[0], link_census.dumps(dict(obj, sha256="0" * 64))] + lines[2:]))
+        with tempfile.TemporaryDirectory() as d:
+            p = self.write(d, lines)
+            p.write_bytes(p.read_bytes()[:-1])
+            with self.assertRaises(ValueError):
+                link_census.read_sidecar(p)
+
+    def test_multiply_defined_record_cannot_claim_a_choice(self):
+        t = self.table(extra={"c.obj": coff(strong=["_dup"])})
+        lines = self.build(t, ["_lib"])
+        self.assertIn("chosen provider", self.refused(self.edit(lines, "_dup", chosen=0)))
+        self.assertIn("held provider", self.refused(self.edit(lines, "_dup", held=None)))
+
+    def test_sidecar_needs_a_pinned_revision(self):
+        import link_census
+        with self.assertRaises(ValueError):
+            self.build(self.table(), ["_lib"], revision="main")
+        with self.assertRaises(ValueError):
+            link_census.sidecar_lines({"_x": {"status": "missing", "reason": None, "callers": ["z.obj"],
+                                              "providers": [], "chosen": None, "held": None, "library": False,
+                                              "via": []}},
+                                      [("a.obj", "src/a", "f" * 64)], SHA, "e" * 64)
+
+    def test_delta_ranks_missing_and_reports_moves_and_conflicts(self):
+        import link_census
+        old = self.build(self.table(user_undefs=("_s", "_gone", "_dup", "_q", "_one")), ["_lib"])
+        new_t = self.table(user_undefs=("_s", "_gone", "_dup", "_q", "_new"),
+                           extra={"a.obj": coff(strong=["_dup"]), "b.obj": coff(strong=["_q", "_s"]),
+                                  "c.obj": coff(strong=["_dup", "_one"]), "x.obj": coff(undefs=["_new"]),
+                                  "y.obj": coff(undefs=["_new"])})
+        new = self.build(new_t, ["_lib"], revision="b" * 40)
+        with tempfile.TemporaryDirectory() as d:
+            d_ = link_census.delta(link_census.read_sidecar(self.write(d, old, "o.jsonl")),
+                                   link_census.read_sidecar(self.write(d, new, "n.jsonl")))
+        self.assertEqual((d_["old"]["revision"], d_["new"]["revision"]), (SHA, "b" * 40))
+        self.assertEqual([(m["name"], m["rank"], m["old_rank"]) for m in d_["missing"]],
+                         [("_new", 1, None), ("_gone", 2, 1)])
+        self.assertEqual([m["name"] for m in d_["newly_missing"]], ["_new"])
+        self.assertEqual(d_["resolved_since"], [])
+        self.assertEqual([(m["name"], m["old_rank"], m["status"]) for m in d_["no_longer_needed"]],
+                         [("_one", 2, None)])
+        self.assertEqual([(m["name"], m["old"], m["new"]) for m in d_["provider_changed"]], [("_s", "src/a", "src/b")])
+        self.assertEqual([(c["name"], c["status"], c["old_status"], c["providers"]) for c in d_["new_conflicts"]],
+                         [("_dup", "multiply_defined", "strong", ["src/a", "src/c"])])
+        self.assertEqual(d_["new"]["name_coverage"], [4, 6])
+        self.assertEqual(d_["new"]["resolution"], [3, 6])
+
+    def test_delta_refuses_a_different_names_file_unless_allowed(self):
+        import link_census
+        lines = self.build(self.table(), ["_lib"])
+        head = json.loads(lines[0])
+        head["names_sha256"] = "d" * 64
+        head.pop("header_sha256")
+        head["header_sha256"] = hashlib.sha256(link_census.dumps(head).encode()).hexdigest()
+        other = [link_census.dumps(head)] + lines[1:]
+        with tempfile.TemporaryDirectory() as d:
+            a = link_census.read_sidecar(self.write(d, lines, "a.jsonl"))
+            b = link_census.read_sidecar(self.write(d, other, "b.jsonl"))
+        with self.assertRaises(ValueError):
+            link_census.delta(a, b)
+        self.assertEqual(link_census.delta(a, b, allow_names_change=True)["provider_changed"], [])
+
+    def test_classification_is_recomputed_even_after_rehash(self):
+        import link_census
+        lines = self.build(self.table(extra={"b.obj": coff(strong=["_dup"])}), ["_lib"])
+        self.assertIn("disagrees", self.refused(self.edit(lines, "_dup", status="comdat", reason=None)))
+        self.assertIn("held provider", self.refused(self.edit(lines, "_dup", held=1)))
+        self.assertIn("library flag", self.refused(self.edit(lines, "_gone", library=True)))
+        head = dict(json.loads(lines[0]), revision="6" * 40)
+        self.assertIn("header_sha256", self.refused([link_census.dumps(head)] + lines[1:]))
+
+    def test_size_contracts_and_unavailable_equality(self):
+        import link_census
+        def classification(sel, other):
+            return link_census.classify([(o, {"kind": "comdat", "sel": sel, "what": "code", "size": size})
+                                         for o, size in (("a", 8), ("b", other))])
+        self.assertEqual(classification(3, 12), ("multiply_defined", "comdat-size-mismatch"))
+        self.assertEqual(classification(4, 12), ("multiply_defined", "comdat-size-mismatch"))
+        self.assertEqual(classification(4, 8), ("ambiguous", "comdat-exact-match-unchecked"))
+        self.assertEqual(classification(2, 12), ("ambiguous", "comdat-size"))
+        self.assertEqual(classification(6, 12), ("comdat", None))
+
+    def test_delta_separates_unneeded_new_conflict_and_indirect_coverage(self):
+        import link_census
+        old = self.build(self.table(user_undefs=("_gone", "_dup", "_al", "_old", "_new"),
+                                    extra={"b.obj": coff(strong=["_dup"])}), ["_lib"])
+        new = self.build(self.table(user_undefs=("_gone", "_dup", "_al", "_new"),
+                                    extra={"b.obj": coff(strong=["_new", "_gone"], alt=[("_al", "_new")]),
+                                           "c.obj": coff(strong=["_dup"])}), ["_lib"], "b" * 40)
+        with tempfile.TemporaryDirectory() as d:
+            delta = link_census.delta(link_census.read_sidecar(self.write(d, old, "old")),
+                                      link_census.read_sidecar(self.write(d, new, "new")))
+        self.assertEqual([m["name"] for m in delta["new_conflicts"]], ["_dup"])
+        self.assertEqual([m["name"] for m in delta["no_longer_needed"]], ["_old"])
+        self.assertEqual([m["name"] for m in delta["covered_only"]], ["_al"])
+        self.assertEqual({m["name"] for m in delta["resolved_since"]}, {"_gone", "_new"})
+
+    def test_delta_command_fails_closed(self):
+        lines = self.build(self.table(), ["_lib"])
+        with tempfile.TemporaryDirectory() as d:
+            good = self.write(d, lines, "good.jsonl")
+            bad = Path(d, "bad.jsonl")
+            bad.write_text("\n".join(lines[:-1]) + "\n")
+            run = lambda *a: subprocess.run([sys.executable, "-B", str(NIGHTLY / "link_census.py"), "delta", *a],
+                                            capture_output=True, text=True)
+            self.assertNotEqual(run(str(good), str(bad)).returncode, 0)
+            ok = run(str(good), str(good), "--out", str(Path(d, "delta.json")))
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual(json.loads(Path(d, "delta.json").read_text())["schema"], "bfme2-link-delta/1")
+
+
+class LinkCensusCommand(unittest.TestCase):
+    """End to end over a shard directory, with the object reader replaced."""
+
+    def make(self, root, sha=SHA, shard_json=True):
+        d = Path(root) / "nightly-shard-0-a1"
+        (d / "obj").mkdir(parents=True)
+        lines = []
+        for tu in ("src/a.cpp", "src/u.cpp"):
+            lines.append(json.dumps({"tu": tu}))
+            name = tu.replace("/", "_") + ".obj"
+            (d / "obj" / name).write_bytes(name.encode())
+            (d / "obj" / (name + ".compile.json")).write_text(json.dumps(
+                {"object_sha256": hashlib.sha256(name.encode()).hexdigest()}))
+        (d / "judge.jsonl").write_text("".join(line + "\n" for line in lines))
+        if shard_json:
+            (d / "shard.json").write_text(json.dumps({"sha": sha, "shard": 0, "shards": 1,
+                                                        "files": 2, "compiled": 2, "compile_errors": 0}))
+        Path(root, "names.txt").write_text("_lib\n")
+
+    def run_main(self, root, *extra, env_sha=SHA):
+        import link_census
+        from unittest import mock
+        table = {"src_a.cpp.obj": coff(strong=["_s"]), "src_u.cpp.obj": coff(undefs=["_s", "_lib", "_gone"])}
+        argv = ["link_census.py", str(Path(root) / "nightly-shard-0-a1"), "--names", str(Path(root, "names.txt")),
+                "--out", str(Path(root, "link.json")), *extra]
+        env = {k: v for k, v in os.environ.items() if k not in ("NIGHTLY_SHA", "GITHUB_SHA")}
+        if env_sha:
+            env["NIGHTLY_SHA"] = env_sha
+        with mock.patch.object(link_census.coffsym, "obj_symbols", lambda p: table[Path(p).name]), \
+                mock.patch.object(sys, "argv", argv), mock.patch.dict(os.environ, env, clear=True):
+            link_census.main()
+        return json.loads(Path(root, "link.json").read_text())
+
+    def test_pins_revision_and_writes_a_checked_sidecar(self):
+        import link_census
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d)
+            out = self.run_main(d, "--sidecar", str(Path(d, "s.jsonl.gz")), "--revision", SHA)
+            self.assertEqual((out["revision"], out["pair"], out["resolution"]["pair"]), (SHA, [2, 3], [2, 3]))
+            sc = link_census.read_sidecar(Path(d, "s.jsonl.gz"))
+            self.assertEqual(sc["header"]["records_sha256"], out["sidecar"]["records_sha256"])
+            self.assertEqual([t for _, t, _ in sc["objects"]], ["src/a.cpp", "src/u.cpp"])
+            self.assertEqual(sc["header"]["names_sha256"], out["names_sha256"])
+
+    def test_source_set_matches_git_contents_only(self):
+        from unittest import mock
+        import link_census
+        raw = b"100644 blob x\tsrc/a.cpp\0" b"100644 blob x\tsrc/x y.C\0" b"100644 blob x\tsrc/include.h\0"
+        with mock.patch.object(link_census.subprocess, "check_output", return_value=raw) as read:
+            link_census.check_source_set(SHA, {"a.obj": "src/a.cpp", "x.obj": "src/x y.C"})
+            read.assert_called_once_with(["git", "--no-replace-objects", "ls-tree", "-rz", SHA, "--", "src"])
+            with self.assertRaisesRegex(ValueError, "judged files differ"):
+                link_census.check_source_set(SHA, {"a.obj": "src/a.cpp"})
+            with self.assertRaisesRegex(ValueError, "judged files differ"):
+                link_census.check_source_set(SHA, {"a.obj": "src/a.cpp", "x.obj": "src/other.c"})
+
+    def test_without_shard_commit_the_local_count_is_unbound_and_sidecar_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d, shard_json=False)
+            self.assertIsNone(self.run_main(d)["revision"])
+            Path(d, "link.json").unlink()
+            with self.assertRaises(SystemExit):
+                self.run_main(d, "--sidecar", str(Path(d, "s.jsonl")))
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()), ["names.txt", "nightly-shard-0-a1"])
+
+    def test_mismatched_commit_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d)
+            with self.assertRaises(SystemExit):
+                self.run_main(d, "--revision", "b" * 40)
+            with self.assertRaises(SystemExit):
+                self.run_main(d, "--sidecar", str(Path(d, "s.jsonl")), env_sha="b" * 40)
+            self.assertFalse(Path(d, "s.jsonl").exists() or Path(d, "link.json").exists())
+
+    def test_shards_naming_two_commits_are_refused(self):
+        import link_census
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d)
+            e = Path(d, "nightly-shard-1-a1")
+            e.mkdir()
+            (e / "judge.jsonl").write_text("")
+            (e / "shard.json").write_text(json.dumps({"sha": "b" * 40}))
+            with self.assertRaises(ValueError):
+                link_census.shard_revision(d)
+
+    def test_incomplete_build_cannot_name_a_revision(self):
+        import link_census
+        for update in ({"shards": 2}, {"files": 1}, {"compiled": 1}, {"compile_errors": 1}, {"shard": True}):
+            with self.subTest(update=update), tempfile.TemporaryDirectory() as d:
+                self.make(d)
+                path = next(Path(d).rglob("shard.json"))
+                path.write_text(json.dumps(dict(json.loads(path.read_text()), **update)))
+                with self.assertRaises(SystemExit):
+                    self.run_main(d, "--revision", SHA, "--sidecar", str(Path(d) / "s.jsonl"))
+                self.assertFalse(Path(d, "s.jsonl").exists() or Path(d, "link.json").exists())
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d)
+            path = next(Path(d).rglob("shard.json"))
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), shards=2)))
+            import shutil
+            second = Path(d) / "shard-2"
+            shutil.copytree(path.parent, second)
+            with self.assertRaisesRegex(ValueError, "distinct shards"):
+                link_census.shard_revision(d)
+            (second / "shard.json").write_text(json.dumps(dict(json.loads(path.read_text()), shard=1, sha="b"*40)))
+            with self.assertRaisesRegex(ValueError, "single commit"):
+                link_census.shard_revision(d)
+
+    def test_summary_only_counts_current_checked_providers(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d)
+            out = self.run_main(d, "--sidecar", str(Path(d, "s.jsonl")), "--revision", SHA)
+            path = Path(d, "link.json")
+            checked = result.read_link(path)
+            self.assertEqual(checked["resolution"]["pair"], [2, 3])
+            self.assertEqual(checked["revision"], SHA)
+            full = dict(CINFO, files=2, compiled=2)
+            payload = dict(meta(game_job="skipped", live=False), link=checked)
+            report = result.build(full, None, payload)
+            self.assertIn("Static providers", result.summary(report))
+            prior = result.build(full, None, dict(payload, sha="b" * 40))
+            self.assertIsNone(prior["provided_required_symbols"])
+            self.assertFalse(prior["linking_measured"]["this_run"])
+            out["resolution"]["by_status"]["strong"] = 9
+            path.write_text(json.dumps(out))
+            self.assertNotIn("resolution", result.read_link(path))
+            self.assertEqual(result.read_link(path)["provided"], 2)
+
+    def test_colliding_source_files_are_refused(self):
+        import link_census
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "judge.jsonl").write_text(json.dumps({"tu": "src/a_b.cpp"}) + "\n"
+                                              + json.dumps({"tu": "src/a/b.cpp"}) + "\n")
+            with self.assertRaises(ValueError):
+                link_census.source_map(d)
 
 class GameRecord(unittest.TestCase):
     def test_written_only_by_a_run_that_played(self):
