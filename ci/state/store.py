@@ -84,6 +84,15 @@ def published_main(git, commit):
     return subject[len(SUBJECT):] if subject.startswith(SUBJECT) else ""
 
 
+def find_state(git, main):
+    """The state commit for one main commit, searching the whole state history."""
+    if not git.run("rev-parse", "-q", "--verify", BRANCH, check=False).stdout:
+        return ""
+    found = git.value("log", "--format=%H", "--fixed-strings", "--grep", SUBJECT + main, BRANCH)
+    hits = [c for c in found.splitlines() if published_main(git, c) == main]
+    return hits[0] if hits else ""
+
+
 def write_commit(git, files, parent, main, date, changed):
     with tempfile.TemporaryDirectory() as folder:
         index_env = {"GIT_INDEX_FILE": str(Path(folder) / "index")}

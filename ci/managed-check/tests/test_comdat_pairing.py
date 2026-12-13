@@ -1179,6 +1179,16 @@ class ComdatPairingTests(unittest.TestCase):
                     self.assertEqual(exp_by_rva[rva]["status"], "MISSING", exp_by_rva[rva])
                 self.assertNotIn(stray, {r.get("symbol") for r in res["expected"] + res["rows"]})
 
+    def test_checker_pin_matches_verdict_digest(self):
+        """PIN['checker'] must equal checker_identity.verdict_digest(tools/judge), not checker_digest."""
+        repo = Path(__file__).resolve().parents[3]
+        sys.path.insert(0, str(repo / "ci" / "managed-check"))
+        sys.path.insert(0, str(repo / "tools" / "judge"))
+        import common as mc_common
+        import checker_identity
+        expected = checker_identity.verdict_digest(repo / "tools" / "judge")
+        self.assertEqual(mc_common.PIN["checker"], expected)
+
 
 if __name__ == "__main__":
     unittest.main()

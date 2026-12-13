@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "ci/alarms"))
 
 import alarm  # noqa: E402
 import layout  # noqa: E402
+import parity  # noqa: E402
 import publish  # noqa: E402
 import resolve  # noqa: E402
 import store  # noqa: E402
@@ -181,6 +182,55 @@ class PublishTests(Base):
                                         capture_output=True).returncode, 1)
 
 
+class ParityTests(Base):
+    def test_equal_differs_inconclusive(self):
+        sha = self.repo.commits[0]
+        tree = git(self.repo.path, "rev-parse", sha + "^{tree}")
+        self.publish(snapshot(sha), sha)
+        out = []
+        result, _ = parity.compare(self.save(snapshot(sha), "full.json"), sha, tree, str(self.remote), "", out=out.append)
+        self.assertEqual(result, "equal")
+        result, lines = parity.compare(self.save(snapshot(sha, b_pct=51.0), "full.json"), sha, tree,
+                                       str(self.remote), "", out=out.append)
+        self.assertEqual(result, "differs")
+        self.assertTrue(any("src/b.cpp: 0x00402000 expected ['PARTIAL', 51.0] found ['PARTIAL', 50.0]" in l
+                            for l in lines), lines)
+        self.repo.write("src/a.cpp", "int a() { return 3; }\n")
+        later = self.repo.commit("later")
+        result, _ = parity.compare(self.save(snapshot(later), "full.json"), later, tree, str(self.remote), "",
+                                   out=out.append)
+        self.assertEqual(result, "inconclusive")
+        self.assertEqual(parity.target(str(self.remote), ""), sha)
+
+    def test_sample_rotation_covers_every_file_once(self):
+        units = [f"src/f{i:04d}.cpp" for i in range(3253)]
+        seen = []
+        for day in range(parity.SAMPLE_GROUPS):
+            picked = parity.sample(units, (__import__("datetime").date(2001, 1, 1)
+                                           + __import__("datetime").timedelta(days=day)).isoformat())
+            self.assertTrue(31 <= len(picked) <= 32, len(picked))
+            self.assertEqual(picked, sorted(picked))
+            seen += picked
+        self.assertEqual(sorted(seen), units)
+
+    def test_sample_compare(self):
+        sha = self.repo.commits[0]
+        self.publish(snapshot(sha), sha)
+        shard = {"schema": 1, "main": sha, "checker": CHECKER, "plan": "x", "batch": 0,
+                 "units": {"src/b.cpp": snapshot(sha)["tus"]["src/b.cpp"]}}
+        path = self.save(shard, "shard.json")
+        out = []
+        self.assertEqual(parity.compare_sample(path, sha, str(self.remote), "", out=out.append)[0], "equal")
+        shard["units"]["src/b.cpp"]["rows"]["0x00402000"] = ["PARTIAL", 49.0]
+        path = self.save(shard, "shard.json")
+        result, lines = parity.compare_sample(path, sha, str(self.remote), "", out=out.append)
+        self.assertEqual(result, "differs")
+        self.assertIn("src/b.cpp: 0x00402000 expected ['PARTIAL', 49.0] found ['PARTIAL', 50.0]", lines[0])
+        shard["checker"] = "b" * 64
+        path = self.save(shard, "shard.json")
+        self.assertEqual(parity.compare_sample(path, sha, str(self.remote), "", out=out.append)[0], "inconclusive")
+
+
 class FakeIssues:
     def __init__(self):
         self.issues, self.comments, self.labels = {}, [], set()
@@ -222,7 +272,7 @@ class AlarmTests(unittest.TestCase):
         self.assertIn("updated", self.run_alarm(api, "raise", "state-publish", "--detail", "expected a, found c"))
         self.assertEqual(len(api.issues), 1)
         self.assertIn("found c", api.issues[1]["body"])
-        self.assertIn("opened issue #2", self.run_alarm(api, "raise", "state-stale"))
+        self.assertIn("opened issue #2", self.run_alarm(api, "raise", "state-parity"))
         self.assertIn("closed issue #1", self.run_alarm(api, "clear", "state-publish"))
         self.assertEqual(api.issues[1]["state"], "closed")
         self.assertIn("nothing open", self.run_alarm(api, "clear", "state-publish"))
@@ -331,7 +381,7 @@ class WriteJobs:
 
 
 class WorkflowRules(unittest.TestCase, WriteJobs):
-    FILES = [ROOT / ".github/workflows/state-publish.yml"]
+    FILES = [ROOT / ".github/workflows/state-publish.yml", ROOT / ".github/workflows/state-parity.yml"]
 
     def test_rules(self):
         for path in self.FILES:
@@ -347,6 +397,28 @@ class WorkflowRules(unittest.TestCase, WriteJobs):
             self.assertNotRegex(text.lower(), r"\bgate\b")
             for block in re.findall(r"persist-credentials: (\S+)", text):
                 self.assertEqual(block, "false")
+
+    def test_only_the_measuring_job_uses_the_compiler_image(self):
+        expected = {"state-publish.yml": 0, "state-parity.yml": 1, "progress.yml": 0}
+        for name, boat in expected.items():
+            text = (ROOT / ".github/workflows" / name).read_text()
+            labels = re.findall(r"runs-on: (.+)", text)
+            self.assertEqual(sum(label.startswith("boat") for label in labels), boat, f"{name}: {labels}")
+            standard = "'${{ vars.BFME_STATE_PUBLISH_RUNNER || ''ubuntu-24.04'' }}'"
+            self.assertEqual(sum(label == standard for label in labels), len(labels) - boat, f"{name}: {labels}")
+
+    def test_measuring_workflow_can_call_the_publisher(self):
+        text = (ROOT / ".github/workflows/state-publish.yml").read_text()
+        for item in ("  workflow_call:\n", "measured_run_id:", "measured_attempt:", "measured_conclusion:",
+                     "RUN_ID: '${{ github.event.workflow_run.id || inputs.measured_run_id }}'",
+                     "RUN_CONCLUSION: '${{ github.event.workflow_run.conclusion || inputs.measured_conclusion }}'",
+                     "EVENT: '${{ inputs.measured_run_id && ''workflow_run'' || github.event_name }}'"):
+            self.assertIn(item, text)
+
+    def test_state_parity_full_mode_uses_seed_budget(self):
+        text = (ROOT / ".github/workflows/state-parity.yml").read_text()
+        self.assertIn("STATE_SEED_BUDGET:", text)
+        self.assertIn("BFME_STATE_SEED=true", text)
 
     def test_require_artifact_checks_published_state_age_even_when_main_is_fresh(self):
         class StubApi:

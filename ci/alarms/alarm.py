@@ -5,6 +5,7 @@ KINDS = {
     "state-measure": ("Main state measurement failed", "The job that measures every source file on main did not finish."),
     "state-publish": ("Main state could not be published", "A measurement exists but the state branch was not updated from it."),
     "state-stale": ("Main has no measured state", "No measurement of the newest main commit arrived in the expected time."),
+    "state-parity": ("Incremental state differs from a full recompute", "The state kept up to date commit by commit disagrees with measuring everything again."),
     "progress-failed": ("Progress card could not be generated", "The job that writes the progress card and its pictures failed."),
     "progress-down": ("A progress figure went down", "A headline figure is lower than in the previous published card."),
     "nightly-build": ("Nightly build did not produce a checked image", "The nightly compile, link or size check stopped before the game ran."),

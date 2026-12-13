@@ -85,7 +85,6 @@ def setup_home(home, tools, baseline):
     os.environ.update(
         HOME=str(home),
         VC71_ROOT=str(tools["vc"]),
-        PILOT_REMOTE="0",
         BFME_JUDGE_RUNNER=str(runner),
         BFME_JUDGE_STATE=str(gen),
         BFME_JUDGE_WINEPREFIX=str(gen / "wine"),
