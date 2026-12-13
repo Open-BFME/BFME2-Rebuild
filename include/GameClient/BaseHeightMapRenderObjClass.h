@@ -116,7 +116,7 @@ public:
 	void removeTerrainBibDrawable(DrawableID id);
 	void removeAllTerrainBibs();
 	void removeTerrainBibHighlighting();
-	void removeTree(Int id);	// Zero Hour's: forwards the tree id to the tree buffer
+	void removeTree(Int id);	// Zero Hour's removeTree, which takes a DrawableID; W3DTerrainVisual passes its Int id
 	void removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 	Bool rva000683AC(Int id, Coord3D location, Real angle, Real scale);	// moves a prop already in the prop buffer
