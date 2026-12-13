@@ -26,9 +26,9 @@ static Bool s_accountLoginFailed = false;
 
 enum
 {
-	FESL_EVENT_ERROR = 0,
-	FESL_EVENT_CONNECTED = 4,
-	FESL_ERROR_SESSION_REFUSED = -204
+	FESL_EVENT_ERROR = 0,			// carries an error code
+	FESL_EVENT_LOGIN_READY = 4,		// lets the buddy thread go on with its login
+	FESL_ERROR_FORCED_DISCONNECT = -204	// the error code reported as GP_FORCED_DISCONNECT
 };
 
 // FUNCTION: BFME2 0x005505E3 size=29 name=?rva005505E3@Rva005505E3@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
@@ -119,7 +119,7 @@ void BuddyFeslListener::onEvent(Int type, UnsignedInt arg, const Int *data)
 	switch (type)
 	{
 	case FESL_EVENT_ERROR:
-		if (data && *data == FESL_ERROR_SESSION_REFUSED)
+		if (data && *data == FESL_ERROR_FORCED_DISCONNECT)
 		{
 			BuddyResponse response;
 			response.buddyResponseType = BuddyResponse::BUDDYRESPONSE_ACCOUNT_DISCONNECT;
@@ -131,7 +131,7 @@ void BuddyFeslListener::onEvent(Int type, UnsignedInt arg, const Int *data)
 			TheGameSpyBuddyMessageQueue->addResponse(response);
 		}
 		break;
-	case FESL_EVENT_CONNECTED:
+	case FESL_EVENT_LOGIN_READY:
 		s_accountLoginReady = true;
 		break;
 	}
