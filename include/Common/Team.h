@@ -179,7 +179,6 @@ public:
 	Int getID() const { return m_id; }
 	Bool isCreated() const { return m_created; }
 	void setActive() { if (!m_unk0x5C[1]) { m_unk0x5C[2] = true; m_unk0x5C[1] = true; } }	// Zero Hour's setActive (TeamInQueue::~TeamInQueue 0x004F05F0)
-	void setEnteredOrExited(Object *object);	// 0x0039D8BA: sets the byte at +0x5C (Zero Hour's m_enteredOrExited) and tells the script engine
 	Bool isActive() const { return m_unk0x5C[1]; }	// the byte at +0x5D that setActive tests and sets
 
 	TeamPrototype *m_proto;			// +0x30
