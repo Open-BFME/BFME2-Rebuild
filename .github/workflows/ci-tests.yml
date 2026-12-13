@@ -45,9 +45,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for suite in tools/gates ci/control-plane/tests ci/landing/tests ci/admission/tests ci/managed-check/tests ci/queue/tests ci/state/tests ci/nightly/tests ci/header/tests ci/header-witness/tests ci/progress/tests ci/maint/tests; do
-            if [ -d "$suite" ]; then
-              echo "=== $suite ==="
-              python3 -m unittest discover -s "$suite"
-            fi
-          done
+          run_suites() {
+            local suite
+            for suite in "$@"; do
+              if [ -d "$suite" ]; then
+                echo "=== $suite ==="
+                python3 -B -m unittest discover -s "$suite" || return "$?"
+              fi
+            done
+          }
+
+          # Run three groups on this runner. Print logs in the original suite order.
+          logs=$(mktemp -d)
+          run_suites ci/control-plane/tests ci/landing/tests ci/admission/tests \
+            ci/managed-check/tests ci/queue/tests >"$logs/checks" 2>&1 &
+          checks_pid=$!
+          run_suites ci/state/tests ci/nightly/tests ci/header/tests \
+            ci/header-witness/tests ci/progress/tests ci/maint/tests >"$logs/state" 2>&1 &
+          state_pid=$!
+
+          # Join both groups even if a suite fails. A later pass must not mask a failure.
+          result=0
+          run_suites tools/gates || result=$?
+          wait "$checks_pid" || result=$?
+          wait "$state_pid" || result=$?
+          cat "$logs/checks" "$logs/state"
+          exit "$result"
