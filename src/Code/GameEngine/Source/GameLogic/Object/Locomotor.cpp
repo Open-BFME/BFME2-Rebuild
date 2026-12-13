@@ -697,6 +697,9 @@ Rva001E4912 *Rva001E4912::rva001E4912(Int unused, UnsignedInt first, UnsignedInt
 // FUNCTION: BFME2 0x001E4981 size=51 name=?clearModelConditionState@Object@@QAEXI@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001E49B4 size=49 name=?setModelConditionState@Object@@QAEXI@Z evidence=N:ledger tier=A
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+void (Thing::*ObjectSetModelConditionState)(UnsignedInt) = static_cast<void (Thing::*)(UnsignedInt)>(&Object::setModelConditionState);
 
 // FUNCTION: BFME2 0x001E49E5 size=105 name=?clearAndSetModelConditionState@Object@@QAEXII@Z evidence=N:ledger tier=A
 
