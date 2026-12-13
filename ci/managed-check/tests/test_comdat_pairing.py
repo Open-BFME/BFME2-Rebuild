@@ -353,6 +353,101 @@ class ComdatPairingTests(unittest.TestCase):
     def tearDownClass(cls):
         cls._tmp.cleanup()
 
+    def test_similarity_after_exact_and_named_pairing(self):
+        oid = "O00001800"
+        tu = "src/Test/DelayedSimilarity.cpp"
+        chunks = [(0x1800, b"abcd"), (0x1820, b"12345"), (0x1840, b"0123456789"),
+                  (0x1860, b"0123456789"), (0x1880, b"rstuvwxyza")]
+        names = ["?exact@@YAXXZ", "?named@@YAXXZ", "?oldA@@YAXXZ", "?oldB@@YAXXZ", "?low@@YAXXZ"]
+        rows = [make_row(rva, len(data), "owned", name, oid)
+                for (rva, data), name in zip(chunks, names)]
+        source = "".join(f"// FUNCTION: BFME2 {r['rva']} size={r['size']} name={r['name']}\n" for r in rows)
+        obj = build_coff_obj([
+            {"symbol": names[0], "data": b"abcd\xcc\xcc", "selection": 1},
+            {"symbol": names[1], "data": b"1----", "selection": 1},
+            {"symbol": "?right@@YAXXZ", "data": b"012+++++++", "selection": 1},
+            {"symbol": "?left@@YAXXZ", "data": b"012-------", "selection": 1},
+            {"symbol": "?other@@YAXXZ", "data": b"rs########", "selection": 1},
+        ])
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                result, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
+                                           pe_bytes=make_pe_layout(0x1800, chunks), obj_bytes=obj, source_text=source)
+                # Named partials keep sub-threshold scores. Unnamed ties at 30%
+                # use descending (ratio, RVA, symbol), regardless of COFF order.
+                self.assertEqual([(r["status"], r.get("symbol"), r.get("pct")) for r in result["rows"]],
+                                 [("MATCH", names[0], None), ("PARTIAL", names[1], 20.0),
+                                  ("PARTIAL", "?left@@YAXXZ", 30.0), ("PARTIAL", "?right@@YAXXZ", 30.0),
+                                  ("MISSING", None, None)])
+
+    def test_partial_initializer_scored_at_its_xcu_slot(self):
+        oid = "O00001900"
+        tu = "src/Test/SlotScore.cpp"
+        rows = [make_row(0x1900, 5, "initializer", "_$E1", oid, evidence="X:.CRT$XC slot 0x00001940")]
+        obj = build_coff_obj([
+            {"symbol": "_$E7", "data": b"ab---\xcc", "storage": 3, "selection": 1},
+            {"name": ".CRT$XCU", "symbol": "$S1", "data": bytes(4), "selection": 0, "storage": 3,
+             "symbol_type": 0, "characteristics": 0x40300040, "relocs": [(0, 6, "_$E7")]},
+        ])
+        pe = make_pe_layout(0x1900, [(0x1900, b"abcde"), (0x1940, struct.pack("<I", 0x401900))])
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                result, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
+                                           pe_bytes=pe, obj_bytes=obj, source_text="",
+                                           objects=[{"object_id": oid, "tu": tu, "xcu_slots": "0x1940"}])
+                row, = result["expected"]
+                self.assertEqual((row["status"], row["symbol"], row["pct"]), ("PARTIAL", "_$E7", 40.0))
+
+    def test_local_exact_matches_need_no_similarity_scores(self):
+        judge = self.judges["tools"]
+        chunks = [(0x1a00 + 16 * i, bytes([i, 0xc3])) for i in range(16)]
+        rows = [make_row(rva, len(data), "owned", f"?f{rva}@@YAXXZ", "O00001A00") for rva, data in chunks]
+        obj = build_coff_obj([{"symbol": r["name"], "data": data, "selection": 1}
+                              for r, (_, data) in zip(rows, chunks)])
+        source = "".join(f"// FUNCTION: BFME2 {r['rva']} size={r['size']} name={r['name']}\n" for r in rows)
+        with patch.object(judge, "difflib", types.SimpleNamespace(SequenceMatcher=Mock(side_effect=AssertionError))):
+            result, _ = run_judge_case(judge, self.tmp, tu="src/Test/ExactScores.cpp", object_id="O00001A00",
+                                       rows=rows, pe_bytes=make_pe_layout(0x1a00, chunks),
+                                       obj_bytes=obj, source_text=source)
+        self.assertEqual([r["status"] for r in result["rows"]], ["MATCH"] * len(chunks))
+
+    def test_named_similarity_size_cutoff_in_both_directions(self):
+        oid = "O00001A00"
+        # A four-byte body may be scored against at most 4 * 4 + 64 bytes.
+        chunks = [(0x1a00, b"abcd"), (0x1b00, b"abcd"),
+                  (0x1c00, b"wxyz" + b"-" * 76), (0x1d00, b"wxyz" + b"-" * 77)]
+        rows = [make_row(rva, len(data), "owned", f"?f{rva}@@YAXXZ", oid) for rva, data in chunks]
+        obj = build_coff_obj([{"symbol": row["name"], "selection": 1, "data": data}
+                              for row, data in zip(rows, [b"abcd" + b"-" * 76, b"abcd" + b"-" * 77, b"wxyz", b"wxyz"])])
+        source = "".join(f"// FUNCTION: BFME2 {r['rva']} size={r['size']} name={r['name']}\n" for r in rows)
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                result, _ = run_judge_case(judge, self.tmp, tu="src/Test/Limits.cpp", object_id=oid, rows=rows,
+                                           pe_bytes=make_pe_layout(0x1a00, chunks), obj_bytes=obj, source_text=source)
+                self.assertEqual([(r["status"], r.get("pct")) for r in result["rows"]],
+                                 [("PARTIAL", 9.5), ("PARTIAL", 0.0), ("PARTIAL", 9.5), ("PARTIAL", 0.0)])
+
+    def test_named_exact_funclet_with_wrong_parent_gets_no_similarity(self):
+        oid = "O00001A00"
+        chunks = [(0x1a00, b"abcd"), (0x1a40, b"efgh"), (0x1a80, b"\x83\xc0\x01\xc3")]
+        rows = [make_row(0x1a00, 4, "owned", "?A@@YAXXZ", oid),
+                make_row(0x1a40, 4, "owned", "?B@@YAXXZ", oid),
+                make_row(0x1a80, 4, "unwind", "$L725", oid, parent=0x1a00)]
+        source = "".join(f"// FUNCTION: BFME2 {r['rva']} size={r['size']} name={r['name']}\n" for r in rows[:2])
+        obj = build_coff_obj([
+            {"symbol": rows[0]["name"], "selection": 1, "data": chunks[0][1]},
+            {"symbol": rows[1]["name"], "selection": 1, "data": chunks[1][1]},
+            {"name": ".text$x", "symbol": "$L725", "selection": 5,
+             "assoc_section": 2, "storage": 3, "data": chunks[2][1]},
+        ])
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                result, _ = run_judge_case(judge, self.tmp, tu="src/Test/Parent.cpp", object_id=oid, rows=rows,
+                                           pe_bytes=make_pe_layout(0x1a00, chunks), obj_bytes=obj, source_text=source)
+                self.assertEqual([r["status"] for r in result["rows"]], ["MATCH", "MATCH"])
+                self.assertEqual([(r["status"], r.get("symbol"), r.get("pct")) for r in result["expected"]],
+                                 [("PARTIAL", "$L725", 0.0)])
+
     def test_state_records_emitted_provider_only_on_match(self):
         from state_evidence import native_record, validate_native
         outcome = {"object_verified": True, "gates": [], "rows": [],

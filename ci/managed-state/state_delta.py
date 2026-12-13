@@ -1459,6 +1459,15 @@ GRAPH_CHANGES += (DRAFT_NAMES_GRAPH,
                   {path: (new, old) for path, (old, new) in DRAFT_NAMES_GRAPH.items()})
 GRAPH_PATHS |= set(DRAFT_NAMES_GRAPH)
 
+# Only the workstation judge defers similarity scoring. Protected measurements
+# still use the unchanged managed-nt2 engine and comparison bundle.
+LOCAL_SIMILARITY_GRAPH = {
+    'tools/judge/bin/judge.py': ('ba77ccb2c1c2da4e43208e173fa8fa25b39d989e2a063d6824d40a3c5586a8ab', '99902f07a8076fb8ee376a0dee15aba9544da87bd95c42852ff461a01f85c038'),
+}
+GRAPH_CHANGES += (LOCAL_SIMILARITY_GRAPH,
+                  {path: (new, old) for path, (old, new) in LOCAL_SIMILARITY_GRAPH.items()})
+GRAPH_PATHS |= set(LOCAL_SIMILARITY_GRAPH)
+
 COMPACT_SCOPE = {"ci/managed-state/state_delta.py", "ci/managed-state/state_origin.py",
                  "ci/managed-state/bundle.sha256"}
 MAX_DIFF_BYTES = 4 * 1024**2

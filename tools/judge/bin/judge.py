@@ -562,22 +562,41 @@ def pilot_judge_tu(job, tu, led):
             pass
     # Pair annotations with compiled symbols globally, never first-come: 1) exact masked matches,
     # 2) the ledger's own symbol name, 3) best similarity over all remaining (annotation, symbol) pairs.
-    info, exact_of, scores = {}, {}, []
+    info, exact_of = {}, {}
     for rva in rvas:
         size, oldname, _ = led.get(rva, (None, None, None))
         if size is None:
             continue
         size=function_span(MAP,rva)['size']
         info[rva] = (size, oldname, build.read_target_bytes(rva, size))
-    for rva, (size, oldname, target) in info.items():
-        for s, (b, rel) in bodies.items():
-            body = b[:size] if len(b)>size and all(x==0xcc for x in b[size:]) else b
-            mb = masked(b, rel, max(len(body), size))
-            mt = mask_like(target, mb, rel, size)
-            if len(body) == size and mb[:size] == mt:
+
+    def masked_pair(rva, symbol):
+        size, _, target = info[rva]
+        body, rel = bodies[symbol]
+        length = len(body)
+        if length > size and all(x == 0xcc for x in body[size:]):
+            length = size
+        mb = masked(body, rel, max(length, size))
+        return length, mb[:length], mask_like(target, mb, rel, size)
+
+    # Preserve the full exact-match pass, including relocation checks for
+    # bodies that will never be considered for partial matches.
+    for rva, (size, _, _) in info.items():
+        for s in bodies:
+            length, compiled, retail = masked_pair(rva, s)
+            if length == size and compiled == retail:
                 exact_of.setdefault(rva, []).append(s)
-            elif not (len(body) > 4 * size + 64 or size > 4 * len(body) + 64):
-                scores.append((difflib.SequenceMatcher(None, mb[:len(body)], mt, autojunk=False).ratio(), rva, s))
+
+    def partial_score(rva, s):
+        # Even rejected exact candidates never entered the similarity list.
+        if s in exact_of.get(rva, ()):
+            return 0.0
+        length, compiled, retail = masked_pair(rva, s)
+        size = info[rva][0]
+        if length > 4 * size + 64 or size > 4 * length + 64:
+            return 0.0
+        return difflib.SequenceMatcher(None, compiled, retail, autojunk=False).ratio()
+
     used, pair = set(), {}
     # 0) Compiler-generated initializers and terminators (_$E<n>, numbered afresh in every object) pair by position
     #    only, never by name, order or similarity: an initializer by its .CRT$XCU slot against the map object's slot
@@ -592,7 +611,7 @@ def pilot_judge_tu(job, tu, led):
         if s in exact_of.get(rva, []):
             pair[rva] = ("MATCH", 100.0, s)
         else:
-            pair[rva] = ("PARTIAL", round(100 * max((r for r, a, x in scores if a == rva and x == s), default=0.0), 1), s)
+            pair[rva] = ("PARTIAL", round(100 * partial_score(rva, s), 1), s)
         used.add(s); positional.add(rva)
     for rva, s in xcu_initializers(coff(obj), tu).items():
         pair_by_position(rva, s)
@@ -784,7 +803,7 @@ def pilot_judge_tu(job, tu, led):
                 pair_by_position(target, t)
     for rva, (size, oldname, _) in info.items():
         if rva not in pair and oldname in bodies and oldname not in used and oldname not in generated:
-            sc = max((r for r, a, s in scores if a == rva and s == oldname), default=0.0)
+            sc = partial_score(rva, oldname)
             used.add(oldname); pair[rva] = ("PARTIAL", round(100 * sc, 1), oldname)
     live_sections, live_notes = retained_sections(model_, set(used) | {s for s in bodies if own_body(s) and s not in generated})
     def is_live(n_):
@@ -824,9 +843,19 @@ def pilot_judge_tu(job, tu, led):
             return rva in elsewhere.get(s, ()) or role_ != 'owned'
         fam_ = member_family(s)
         return fam_ is not None and fam_ in {member_family(n_) for n_ in names_}
+    # Positional, exact and named pairings are final. Score only remaining
+    # pairs with compatible roles. Keep the global greedy order and recheck
+    # EH ancestry as each partial pairing can change the available parents.
+    scores = []
+    available = [s for s in bodies if s not in used and s not in generated]
+    for rva in info:
+        if rva not in pair:
+            for s in available:
+                if role_compatible(rva, s):
+                    score = partial_score(rva, s)
+                    if score >= 0.30:
+                        scores.append((score, rva, s))
     for r, rva, s in sorted(scores, reverse=True):
-        if r < 0.30:
-            break
         if rva not in pair and s not in used and s not in generated and similarity_candidate(rva, s):
             used.add(s); pair[rva] = ("PARTIAL", round(100 * r, 1), s)
     names_at = ledger_names()
