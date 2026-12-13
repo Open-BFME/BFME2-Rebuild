@@ -17,6 +17,12 @@
 #include "GameLogic/Weapon.h"
 #include "Common/NameKeyGenerator.h"
 
+void BezierProjectileBehavior::onCollide(Object *other, const Coord3D *location, const Coord3D *normal)
+{
+	if (wouldLikeToCollideWith(other))
+		rva0045CD6E(other);
+}
+
 // FUNCTION: BFME2 0x0045B4F1 size=242 name=??0BezierProjectileBehaviorModuleData@@QAE@XZ evidence=N:ledger
 BezierProjectileBehaviorModuleData::BezierProjectileBehaviorModuleData()
 	: m_firstHeight(0.0f),
