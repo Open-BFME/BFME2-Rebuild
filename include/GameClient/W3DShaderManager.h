@@ -190,6 +190,7 @@ extern W3DFilterInterface *W3DFilters[];
 class ScreenBWFilter : public W3DFilterInterface
 {
 public:
+	virtual Int init(void);
 	virtual Int shutdown(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 	static void setFadeParameters(Int fadeFrames, Int direction);
@@ -201,8 +202,11 @@ public:
 
 protected:
 	virtual Int set(FilterModes mode);
+	virtual void reset(void);
 	IDirect3DPixelShader9 *m_pixelShader;
 };
+
+extern ScreenBWFilter screenBWFilter;
 
 class ScreenMotionBlurFilter : public W3DFilterInterface
 {
