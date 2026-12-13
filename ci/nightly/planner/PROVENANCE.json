@@ -12,7 +12,8 @@
   "source_sha256": "49b33fe21b7d2bafb4aa29761ab9aafdcc95af57ce9e5a88e2c6567c6f73bd6b"
  },
  "hybrid.py": {
-  "output_sha256": "b16143f61accd0fbd92dbdbd4fdb6d88f3e0dd4db8e813eab8cfb26f7057afd9",
+  "local_edit": "reads the base index with refindex.load (index.json, or index.pkl only with NIGHTLY_INDEX_PICKLE=1) instead of pickle.loads(index.pkl)",
+  "output_sha256": "6a01ceb97b7b22b8a2f64701848cb6bf5731b3c55e1c80027991449ea6abe937",
   "rewrites": 23,
   "source": "hybrid.py",
   "source_sha256": "1af787bf8db04b99a7978cf22298c080120997465b8e3f4d539cb6ef0ef17233"
@@ -34,6 +35,13 @@
   "rewrites": 0,
   "source": "padobj.py",
   "source_sha256": "ed3592ea1181df368cf3d4703b07313aab4ff78c5dd42001dfd84281f49129b5"
+ },
+ "refindex.py": {
+  "local_edit": "new: the data-only index.json reader, validator, manifest check and builder",
+  "output_sha256": "4242691e856297a9ef77a84d30b3eb9659889071095570b2c2401e497e9f8e3c",
+  "rewrites": 0,
+  "source": null,
+  "source_sha256": null
  },
  "resolve.py": {
   "output_sha256": "e30ef27c164a6cf57b6936bad80289225a72e7437a91cab8b0d11542053d7bbe",

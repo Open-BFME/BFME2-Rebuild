@@ -62,6 +62,8 @@ def prepare_work(work, sha):
                       NIGHTLY_VC_ROOT=str(IMAGE / "toolchain/vc71"), VC71_ROOT=str(IMAGE / "toolchain/vc71"),
                       NIGHTLY_BUILD_TOOLS=str(ROOT.parents[1] / "tools/judge/runner-tools"),
                       NIGHTLY_REMOTE_LINK="0")
+    if not (IMAGE / "ref/index.json").is_file():     # the image is ours and manifest-verified: its legacy index
+        os.environ["NIGHTLY_INDEX_PICKLE"] = "1"
     sys.path.insert(0, str(work / "planner"))
 
 
@@ -172,7 +174,9 @@ def probe():
     """Startup probe of a new image: every check prints one line; exit 1 at the first failure."""
     try:
         print(f"probe: image manifest verified, digest {verify_image(None)}", flush=True)
-        for rel in ("ref/index.pkl", "ref/build/exit_link/retail.def", "inputs/libguard.json", "harness/tools/game_smoke.py",
+        expect((IMAGE / "ref/index.json").is_file() or (IMAGE / "ref/index.pkl").is_file(),
+               f"{IMAGE / 'ref/index.json'} (or the legacy index.pkl) on the image", "neither")
+        for rel in ("ref/build/exit_link/retail.def", "inputs/libguard.json", "harness/tools/game_smoke.py",
                     "toolchain/vc71/Vc7/bin/link.exe", "game", "prefix64/dosdevices", "py64/python.exe", "appdata",
                     *("records/" + t["control"] for t in TESTS)):
             expect((IMAGE / rel).exists(), f"{IMAGE / rel} on the image", "nothing")
