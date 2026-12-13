@@ -12,7 +12,7 @@ void __debugbreak();
 void AptValueVector::PushValue(AptValue *pValue)
 {
 	if (!(pValue->IsReleaseAtEnd() & 0xFF)) {
-		g_bfmeAptAssertAtE17734("pValue->IsReleaseAtEnd()", ".\AptValue/AptValueVector.inl", 53);
+		g_bfmeAptAssertAtE17734("pValue->IsReleaseAtEnd()", ".\\AptValue/AptValueVector.inl", 53);
 		if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
 	}
 	if (mCurrentNum >= field00) {
@@ -20,7 +20,7 @@ void AptValueVector::PushValue(AptValue *pValue)
 		return;
 	}
 	if (!pValue) {
-		g_bfmeAptAssertAtE17734("pValue != NULL", ".\AptValue/AptValueVector.inl", 67);
+		g_bfmeAptAssertAtE17734("pValue != NULL", ".\\AptValue/AptValueVector.inl", 67);
 		if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
 	}
 	mpValues[mCurrentNum] = pValue;
