@@ -76,24 +76,69 @@ def _sparse_checkout_bfme2(dest, url, revision, *, refresh=False, run=subprocess
     return dest
 
 
-def try_build_demangler(output_path, *, repo_root=REPO_ROOT, which=shutil.which, run=subprocess.run, os_name=None):
+def try_build_wsl_demangler(*, repo_root=REPO_ROOT, which=shutil.which, run=subprocess.run):
+    """On Windows with WSL installed, locate or compile the native Linux LLVM demangler inside WSL."""
+    wsl = which("wsl.exe") or which("wsl")
+    source = Path(repo_root) / "tools" / "judge" / "demangle.cpp"
+    if not (wsl and source.is_file()):
+        return None, None
+    import backends as _backends
+    wsl_src = _backends.wsl_path(source.resolve())
+    script = (
+        'set -e; '
+        'out="${BFME_JUDGE_STATE:-$HOME/.cache/bfme2-judge}/demangle"; '
+        'src="$1"; '
+        'mkdir -p "$(dirname "$out")"; '
+        'if [ ! -x "$out" ] || [ "$src" -nt "$out" ]; then '
+        '  cxx="$(command -v c++ || command -v g++ || command -v clang++ || true)"; '
+        '  lcfg="$(command -v llvm-config-18 || true)"; '
+        '  if [ -z "$lcfg" ] && [ "${BFME_ALLOW_ANY_LLVM:-0}" = "1" ]; then lcfg="$(command -v llvm-config || true)"; fi; '
+        '  if [ -n "$cxx" ] && [ -n "$lcfg" ]; then '
+        '    tmp="$out.$$.tmp"; '
+        '    "$cxx" -std=c++17 -O2 "$src" $("$lcfg" --ldflags --libs --system-libs) -o "$tmp" && mv -f "$tmp" "$out"; '
+        '  fi; '
+        'fi; '
+        'if [ -x "$out" ]; then '
+        '  printf "%s\\n%s\\n" "$out" "$(sha256sum "$out" | cut -d" " -f1)"; '
+        'elif [ -x "$HOME/bin/bfme2-demangle" ]; then '
+        '  printf "%s\\n%s\\n" "$HOME/bin/bfme2-demangle" "$(sha256sum "$HOME/bin/bfme2-demangle" | cut -d" " -f1)"; '
+        'fi'
+    )
+    try:
+        done = run([wsl, "-e", "sh", "-c", script, "sh", wsl_src], capture_output=True, text=True)
+    except OSError:
+        return None, None
+    if done.returncode != 0:
+        return None, None
+    lines = [ln.strip() for ln in (done.stdout or "").splitlines() if ln.strip()]
+    if len(lines) >= 2 and lines[0].startswith("/"):
+        return lines[0], lines[1]
+    return (lines[0], None) if lines and lines[0].startswith("/") else (None, None)
+
+
+def try_build_demangler(output_path, *, repo_root=REPO_ROOT, which=shutil.which, run=subprocess.run, os_name=None, refresh=False):
+    """On POSIX, compile tools/judge/demangle.cpp if c++ and llvm-config are installed."""
+    os_name = os.name if os_name is None else os_name
     output_path = Path(output_path)
     if (os.name if os_name is None else os_name) == "nt":
         return None
-    if output_path.is_file():
-        return output_path
+    source = Path(repo_root) / "tools" / "judge" / "demangle.cpp"
+    if output_path.is_file() and not refresh:
+        if not source.is_file() or output_path.stat().st_mtime_ns >= source.stat().st_mtime_ns:
+            return output_path
     cxx = which("c++") or which("g++") or which("clang++")
-    llvm_cfg = which("llvm-config-18") or which("llvm-config")
-    source = Path(repo_root) / "tools/judge/demangle.cpp"
+    llvm_cfg = which("llvm-config-18") or (which("llvm-config") if os.environ.get("BFME_ALLOW_ANY_LLVM") == "1" else None)
     if not (cxx and llvm_cfg and source.is_file()):
-        return None
+        return output_path if output_path.is_file() else None
     try:
         flags = _run([llvm_cfg, "--ldflags", "--libs", "--system-libs"], run=run, description="llvm-config").stdout.split()
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        _run([cxx, "-std=c++17", "-O2", str(source), *flags, "-o", str(output_path)], run=run, description="build demangler")
+        tmp_out = output_path.with_name(output_path.name + f".{os.getpid()}.tmp")
+        _run([cxx, "-std=c++17", "-O2", str(source), *flags, "-o", str(tmp_out)], run=run, description="build demangler")
+        os.replace(tmp_out, output_path)
         return output_path if output_path.is_file() else None
     except ToolchainSetupError:
-        return None
+        return output_path if output_path.is_file() else None
 
 
 def setup(*, cache_dir=None, config_file=None, refresh=False, build_demangler=True,
@@ -119,11 +164,32 @@ def setup(*, cache_dir=None, config_file=None, refresh=False, build_demangler=Tr
     verify_toolchain.check_runner(report, report.roots.runner)
     if not report.ok:
         raise ToolchainSetupError("downloaded toolchain failed Boat manifest verification:\n  " + "\n  ".join(report.errors))
-    built = try_build_demangler(default_demangler_path(), repo_root=repo_root, which=which, run=run, os_name=os_name) if build_demangler else None
-    demangler = str(built) if built is not None else None
-    saved = verify_toolchain.save_config(report, target_config, demangler=demangler, manifest=manifest)
-    return {"ok": True, "cache_dir": str(cache_root), "config_path": str(target_config), "config": saved,
-            "cl_sha256": report.cl_sha256, "demangler": demangler, "warnings": report.warnings}
+
+    demangler = None
+    demangler_sha256 = None
+    if build_demangler:
+        effective_os = os.name if os_name is None else os_name
+        if effective_os == "nt":
+            demangler, demangler_sha256 = try_build_wsl_demangler(repo_root=repo_root, which=which, run=run)
+        else:
+            built = try_build_demangler(default_demangler_path(), repo_root=repo_root, which=which, run=run,
+                                        os_name=os_name, refresh=refresh)
+            if built is not None:
+                demangler = str(built)
+                if built.is_file():
+                    demangler_sha256 = verify_toolchain.sha256_file(built)
+
+    saved = verify_toolchain.save_config(report, target_config, demangler=demangler,
+                                         demangler_sha256=demangler_sha256, manifest=manifest)
+    return {
+        "ok": True,
+        "cache_dir": str(cache_root),
+        "config_path": str(target_config),
+        "config": saved,
+        "cl_sha256": report.cl_sha256,
+        "demangler": demangler,
+        "warnings": report.warnings,
+    }
 
 
 def build_parser():

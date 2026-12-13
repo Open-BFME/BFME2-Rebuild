@@ -123,7 +123,7 @@ def read_link(path):
     by_kind = d.get("missing_by_kind")
     keep["missing_by_kind"] = {str(k): v for k, v in by_kind.items() if type(v) is int} if isinstance(by_kind, dict) else {}
     dup = d.get("duplicate_names")
-    keep["duplicate_names"] = [str(x) for x in dup][:50] if isinstance(dup, list) else []
+    keep["duplicate_names"] = [str(x) for x in dup] if isinstance(dup, list) else []
     prog = d.get("program_functions")
     if isinstance(prog, list) and len(prog) == 2 and all(type(v) is int and v >= 0 for v in prog) \
             and prog[1] > 0 and prog[0] <= prog[1]:

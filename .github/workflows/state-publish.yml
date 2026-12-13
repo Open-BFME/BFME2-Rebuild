@@ -40,11 +40,20 @@ concurrency:
 
 jobs:
   publish:
+    # A cancelled or skipped measurement has nothing to publish: skip without starting a runner.
+    # Also skip a successful original-attempt merge-queue push handoff (actor 118344674): it produces no
+    # artifact and hands off to workflow_dispatch, which invokes this publisher via workflow_call.
+    # Failed handoffs, reruns, and human pushes still run here so alarms remain intact.
     if: >-
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
       vars.BFME_STATE_BRANCH_ENABLED == 'yes' &&
       (github.event_name != 'workflow_run' ||
-        (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped'))
+        (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped' &&
+         !(github.event.workflow_run.event == 'push' &&
+           github.event.workflow_run.conclusion == 'success' &&
+           github.event.workflow_run.run_attempt == 1 &&
+           github.event.workflow_run.head_branch == 'main' &&
+           format('{0}', github.event.workflow_run.actor.id) == '118344674')))
     name: Publish the state branch
     runs-on: '${{ vars.BFME_STATE_PUBLISH_RUNNER || ''ubuntu-24.04'' }}'
     timeout-minutes: 15

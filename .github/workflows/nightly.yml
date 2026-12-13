@@ -72,7 +72,25 @@ jobs:
             echo "::error::expected the demangler to print 'public: int __thiscall X::f(void)'; found '$got'"; exit 1
           fi
           cd /opt/boat-compiler
-          if ! out=$(sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256 2>&1); then
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            err_log=$(mktemp "$RUNNER_TEMP/sha256-err.XXXXXX")
+            sha256sum -c --quiet input.sha256 2>>"$err_log" & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet 2>>"$err_log" & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet 2>>"$err_log" & p3=$!
+            rc=0
+            wait "$p1" || rc=$?
+            wait "$p2" || rc=$?
+            wait "$p3" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              out=$(cat "$err_log" || true)
+              rm -f "$err_log"
+              echo "::error::expected the compiler image files to match their manifests; found: $out"; exit 1
+            fi
+            rm -f "$err_log"
+          elif ! out=$(sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256 2>&1); then
             echo "::error::expected the compiler image files to match their manifests; found: $out"; exit 1
           fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf

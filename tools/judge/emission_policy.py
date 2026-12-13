@@ -14,14 +14,114 @@ GENERATED_DESCRIPTIONS=('??__E','??__F')
 def compiler_local(name):return bool(name) and COMPILER_LOCAL.fullmatch(name) is not None
 # The demangler is the retained LLVM helper; failed/unsupported signatures never establish a fold.
 # The demangler binary path is supplied by the local checker settings.
+import atexit,hashlib,os,select
 from checker_configuration import DEMANGLER
+
+_DEMANGLE_PROC=None
+_DEMANGLE_PID=None
+_DEMANGLE_PATH=None
+_DEMANGLE_STREAM_OK=None
+_VERIFIED_DEMANGLER=None
+
+def _close_demangler():
+ global _DEMANGLE_PROC,_DEMANGLE_PID,_DEMANGLE_PATH
+ if _DEMANGLE_PID is not None and _DEMANGLE_PID!=os.getpid():
+  # Inherited across fork(): never signal/kill the parent's demangler process.
+  _DEMANGLE_PROC=None;_DEMANGLE_PID=None;_DEMANGLE_PATH=None
+  return
+ proc=_DEMANGLE_PROC
+ _DEMANGLE_PROC=None;_DEMANGLE_PID=None;_DEMANGLE_PATH=None
+ if proc is not None:
+  for pipe in (proc.stdin,proc.stdout,proc.stderr):
+   if pipe is not None:
+    try:pipe.close()
+    except OSError:pass
+  try:proc.kill()
+  except OSError:pass
+  try:proc.wait(timeout=2)
+  except Exception:pass
+
+atexit.register(_close_demangler)
+
+def _demangle_oneshot(exe,name):
+ try:
+  p=subprocess.run([exe],input=name+'\n',text=True,capture_output=True,timeout=10,check=True)
+ except OSError as error:
+  raise RuntimeError('demangler unavailable: %s (%s)'%(exe,error)) from error
+ except subprocess.SubprocessError as error:
+  raise RuntimeError('demangler failed on %s: %s (%s)'%(name,exe,error)) from error
+ value=p.stdout.strip()
+ return value if value and value!=name else None
+
+def _demangle_stream(exe,name):
+ global _DEMANGLE_PROC,_DEMANGLE_PID,_DEMANGLE_PATH,_DEMANGLE_STREAM_OK
+ pid=os.getpid()
+ if _DEMANGLE_PROC is not None and (_DEMANGLE_PID!=pid or _DEMANGLE_PATH!=exe or _DEMANGLE_PROC.poll() is not None):
+  if _DEMANGLE_PID!=pid:
+   # Inherited across fork(): drop handle without killing parent's process.
+   _DEMANGLE_PROC=None;_DEMANGLE_PID=None;_DEMANGLE_PATH=None
+  else:
+   _close_demangler()
+ if _DEMANGLE_PROC is None:
+  try:
+   _DEMANGLE_PROC=subprocess.Popen([exe],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,bufsize=1)
+   _DEMANGLE_PID=pid;_DEMANGLE_PATH=exe
+  except OSError as error:
+   raise RuntimeError('demangler unavailable: %s (%s)'%(exe,error)) from error
+ proc=_DEMANGLE_PROC
+ try:
+  proc.stdin.write(name+'\n');proc.stdin.flush()
+  timeout=0.5 if _DEMANGLE_STREAM_OK is None else 10.0
+  ready,_,_=select.select([proc.stdout],[],[],timeout)
+  if not ready:
+   _close_demangler()
+   if _DEMANGLE_STREAM_OK is None:
+    # Older binary without stdout flush: verify via one-shot and switch mode safely.
+    _DEMANGLE_STREAM_OK=False
+    return _demangle_oneshot(exe,name)
+   raise RuntimeError('demangler timed out on %s: %s'%(name,exe))
+  line=proc.stdout.readline()
+  if not line:
+   rc=proc.poll()
+   _close_demangler()
+   raise RuntimeError('demangler exited unexpectedly (%s): %s'%(rc,exe))
+  _DEMANGLE_STREAM_OK=True
+  value=line.strip()
+  return value if value and value!=name else None
+ except OSError as error:
+  _close_demangler()
+  raise RuntimeError('demangler pipe failed: %s (%s)'%(exe,error)) from error
+
+def verify_demangler(expected_sha256=None):
+ """Fail fast before compilation: verify DEMANGLER exists, matches any pinned digest, and executes live."""
+ global _VERIFIED_DEMANGLER,_DEMANGLE_STREAM_OK
+ path=Path(DEMANGLER)
+ if not path.is_file():
+  raise RuntimeError('demangler unavailable: %s (not found)'%path)
+ digest=hashlib.sha256(path.read_bytes()).hexdigest()
+ want=expected_sha256 if expected_sha256 is not None else os.environ.get('BFME_EXPECTED_DEMANGLER_SHA256','')
+ if want and digest!=want:
+  raise RuntimeError('demangler SHA-256 mismatch for %s: expected %s, got %s'%(path,want,digest))
+ identity=(str(path),digest)
+ if _VERIFIED_DEMANGLER!=identity:
+  # Binary path or bytes changed: drop memoized symbols and restart any persistent worker.
+  _close_demangler()
+  _DEMANGLE_STREAM_OK=None
+  demangle.cache_clear()
+  sample=demangle('?f@@YAXXZ')
+  if not sample or 'f' not in sample:
+   raise RuntimeError('demangler smoke test failed: %s returned %r'%(path,sample))
+  _VERIFIED_DEMANGLER=identity
+ return digest
+
 @lru_cache(maxsize=8192)
 def demangle(name):
- try:
-  p=subprocess.run([str(DEMANGLER)],input=name+'\n',text=True,capture_output=True,timeout=10,check=True)
-  value=p.stdout.strip();return value if value and value!=name else None
- except OSError as error:raise RuntimeError('demangler unavailable: %s (%s)'%(DEMANGLER,error)) from error
- except subprocess.SubprocessError:return None
+ if not isinstance(name,str) or not name or '\n' in name or '\r' in name:
+  return None
+ exe=str(DEMANGLER)
+ if _DEMANGLE_STREAM_OK is False or not hasattr(select,'select') or os.name!='posix':
+  return _demangle_oneshot(exe,name)
+ return _demangle_stream(exe,name)
 
 def split_args(text):
  level=0;out=[];start=0

@@ -17,7 +17,9 @@ permissions: {}
 
 jobs:
   plan:
-    if: github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
+      github.event_name != 'repository_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -43,14 +45,21 @@ jobs:
 
   rules:
     needs: plan
-    if: needs.plan.outputs.pulls != '[]' && needs.plan.outputs.pulls != ''
+    if: >-
+      always() && !cancelled() &&
+      github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'repository_dispatch' ||
+       (needs.plan.result == 'success' && needs.plan.outputs.pulls != '[]' && needs.plan.outputs.pulls != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        pull: ${{ fromJSON(needs.plan.outputs.pulls) }}
+        pull: >-
+          ${{ fromJSON(github.event_name == 'repository_dispatch' &&
+            format('[{{"number":{0},"head":"","base":""}}]', toJSON(github.event.client_payload.number)) ||
+            needs.plan.outputs.pulls) }}
     concurrency:
       group: bfme-header-rules-${{ matrix.pull.number }}
       cancel-in-progress: true
@@ -83,25 +92,52 @@ jobs:
               exit 1
             fi
           done
-      - name: Check the header source rules on the pull request's Git objects (no token in this step)
+      - name: Resolve single dispatched pull request metadata
+        id: dispatch_plan
+        if: github.event_name == 'repository_dispatch'
         shell: bash
         env:
-          PR_NUMBER: '${{ matrix.pull.number }}'
-          PR_HEAD: '${{ matrix.pull.head }}'
-          PR_BASE: '${{ matrix.pull.base }}'
+          BFME_HEADER_TOKEN: '${{ github.token }}'
+        run: |
+          set -euo pipefail
+          plan_out=$(mktemp "$RUNNER_TEMP/dispatch-plan.XXXXXX")
+          GITHUB_OUTPUT="$plan_out" python3 -I -B ci/header/collect.py plan
+          python3 -I -B - "$plan_out" <<'PY'
+          import json, os, sys
+          with open(sys.argv[1], encoding="utf-8") as fh:
+              line = next((l for l in fh if l.startswith("pulls=")), "")
+          rows = json.loads(line.split("=", 1)[1]) if line else []
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              if not rows:
+                  out.write("skip=yes\n")
+              else:
+                  row = rows[0]
+                  out.write(f"skip=no\nnumber={row['number']}\nhead={row['head']}\nbase={row['base']}\n")
+          PY
+          rm -f "$plan_out"
+      - name: Check the header source rules on the pull request's Git objects (no token in this step)
+        if: steps.dispatch_plan.outputs.skip != 'yes'
+        shell: bash
+        env:
+          PR_NUMBER: '${{ steps.dispatch_plan.outputs.number || matrix.pull.number }}'
+          PR_HEAD: '${{ steps.dispatch_plan.outputs.head || matrix.pull.head }}'
+          PR_BASE: '${{ steps.dispatch_plan.outputs.base || matrix.pull.base }}'
         run: |
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" LANG=C python3 -I -B ci/header/collect.py preview "$PR_NUMBER" "$PR_HEAD" "$PR_BASE" "$RUNNER_TEMP/header-preview.json"
       - name: Read authenticated H4/H6 header observations from Boat
+        if: steps.dispatch_plan.outputs.skip != 'yes'
         shell: bash
         env:
           BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'
         run: python3 -I -B ci/header/collect.py trusted "$RUNNER_TEMP/header-preview.json" "$RUNNER_TEMP/header-trusted.json"
       - name: Re-evaluate H3-H8 with authenticated header observations (no token in this step)
+        if: steps.dispatch_plan.outputs.skip != 'yes'
         shell: bash
         run: |
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" LANG=C python3 -I -B ci/header/collect.py rescore "$RUNNER_TEMP/header-preview.json" "$RUNNER_TEMP/header-trusted.json"
       - name: Compose H1-H8 and write BFME II / Header rules
         id: publish
+        if: steps.dispatch_plan.outputs.skip != 'yes'
         shell: bash
         env:
           BFME_HEADER_TOKEN: '${{ github.token }}'

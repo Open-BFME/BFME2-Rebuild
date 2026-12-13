@@ -23,6 +23,7 @@ EXPECTED_SNAPSHOT_JOBS = {
     },
     ".github/workflows/merge-queue-boat.yml": {"boat"},
     ".github/workflows/nightly.yml": {"compile"},
+    ".github/workflows/state-parity.yml": {"measure"},
     ".github/workflows/state.yml": {"measure"},
 }
 

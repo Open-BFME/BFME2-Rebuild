@@ -1,6 +1,41 @@
 #!/usr/bin/env python3
-"""One-command local PR pre-flight: source gate, affected units, judge, regression diff."""
-import argparse, concurrent.futures, errno, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time
+"""One-command local pull-request pre-flight: source gate, affected units, judge, regression diff.
+
+usage:
+  precheck.py [--base origin/main] [--head HEAD] [--backend auto|host|wsl|docker|native|wine]
+              [--compile-only] [--skip-gate] [--image NAME] [--build-image] [--config FILE] [--json FILE]
+
+Steps, mirroring the hosted BFME II / Boat check:
+  1. tools/gates/gate.py (G1-G8) on merge-base(base, head)..head; any failure stops here.
+  2. The affected translation units: the changed sources plus every includer, computed with
+     ci/managed-check/intake.py's own include-closure and refusal rules.
+  3. tools/judge/bin/judge.py on the base and the head for those units (backend host, wsl or docker),
+     compared with ci/managed-check/compare.py's own structural blockers (read from both sides'
+     COFF objects, kept in a temporary directory) and regression reduction.
+     Small host checks run both judges at once when neither side can reuse the other's
+     result cache entries and both cold batches fit in JUDGE_WORKERS.
+     Linux can also plan the affected files during the source checks for ordinary edits.
+     Set BFME_PRECHECK_SERIAL=1 to run the scans and the two judges in order.
+     --compile-only instead compiles each unit with cl.exe (native on Windows, wine on Linux) and
+     reports only compile errors; it cannot prove a MATCH.
+
+Exit status: 0 no regression, 1 gate failure, refusal or regression, 2 setup problem.
+A local run supplies no GitHub status and no landing approval; the hosted check stays authoritative.
+"""
+import argparse
+import concurrent.futures
+import errno
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,6 +48,7 @@ import backends, setup_toolchain, verify_toolchain  # noqa: E402
 CI_PATHS = [REPO_ROOT / "ci/managed-check", REPO_ROOT / "ci/managed-nt2", REPO_ROOT / "tools/gates"]
 NARROW_UNITS = 8
 LEDGER_FILES = ("map.json", "header_manifest.json", "symbols.json")
+RETAIL_SHA256 = "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640"
 HOST_ENV = ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "DISPLAY", "XDG_RUNTIME_DIR", "JUDGE_WORKERS", "JUDGE_CACHE")
 WINE_BOOT_TIMEOUT = 600
 PREFIX_LOCK_TIMEOUT = 900
@@ -70,12 +106,17 @@ def git_common_dir(repo):
 def run_gate(repo, base, head, *, run=subprocess.run):
     with tempfile.TemporaryDirectory(prefix="bfme2-gate-") as scratch:
         res_p, rep_p = Path(scratch) / "gate.json", Path(scratch) / "gate.md"
-        run([sys.executable, str(REPO_ROOT / "tools/gates/gate.py"), str(repo), base, head,
-             "--json", str(res_p), "--report", str(rep_p)], capture_output=True, text=True)
+        done = run([sys.executable, str(REPO_ROOT / "tools" / "gates" / "gate.py"), str(repo), base, head,
+                    "--json", str(res_p), "--report", str(rep_p)], capture_output=True, text=True)
         try:
             return json.loads(res_p.read_text(encoding="utf-8"))["status"], rep_p.read_text(encoding="utf-8")
         except (OSError, ValueError, KeyError):
-            return "error", "The gate wrote no result."
+            detail = ""
+            if done is not None:
+                tail = "\n".join((getattr(done, "stderr", "") or getattr(done, "stdout", "") or "").strip().splitlines()[-15:])
+                if tail:
+                    detail = f"\n{tail}"
+            return "error", f"The gate wrote no result.{detail}"
 
 
 def change_status(repo, base, head):
@@ -202,20 +243,51 @@ def parse_judge_output(stdout):
     raise SetupError("judge.py printed no JSON result")
 
 
+def parse_paired_judge_output(stdout):
+    for line in reversed(stdout.splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            data = json.loads(line)
+            if (isinstance(data.get("base"), dict) and isinstance(data.get("head"), dict)
+                    and "results" in data["base"] and "results" in data["head"]):
+                return [data["base"], data["head"]]
+    raise SetupError("judge.py --paired printed no JSON result")
+
+
+def verify_retail_image(retail):
+    """Fail fast before invoking the judge if baseline/game.dat is missing or corrupted."""
+    path = Path(retail)
+    if not path.is_file():
+        raise SetupError(f"missing retail baseline image at {path}")
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(1 << 20):
+            h.update(chunk)
+    actual = h.hexdigest()
+    if actual != RETAIL_SHA256:
+        raise SetupError(f"baseline/game.dat SHA-256 mismatch: expected {RETAIL_SHA256}, got {actual}")
+
+
 class JudgeRunner:
     def __init__(self, backend, config, repo, *, image=backends.DEFAULT_IMAGE, run=subprocess.run):
         self.backend, self.config, self.repo, self.image, self.run = backend, config, Path(repo), image, run
         self.git_dir = git_common_dir(repo)
         self.retail = self.repo / "baseline/game.dat"
 
-    def command(self, revision, tus, objects=None):
+    TU_FILE_THRESHOLD = 32
+
+    def command(self, revision, tus, objects=None, *, tu_file=None):
         if self.backend == "host":
-            return backends.host_judge_command(revision, tus, repo_root=self.repo, objects=objects), self._host_env()
+            return (backends.host_judge_command(revision, tus, repo_root=self.repo, objects=objects, tu_file=tu_file),
+                    self._host_env())
         if self.backend == "wsl":
-            env = backends.judge_environment(self.config, repo_git_dir=self.git_dir, retail=self.retail, convert=backends.wsl_path)
-            return backends.wsl_judge_command(revision, tus, env, repo_root=self.repo, objects=objects), None
+            env = backends.judge_environment(self.config, repo_git_dir=self.git_dir, retail=self.retail,
+                                             convert=backends.wsl_path)
+            return backends.wsl_judge_command(revision, tus, env, repo_root=self.repo, objects=objects, tu_file=tu_file), None
         if self.backend == "docker":
-            return backends.docker_judge_command(revision, tus, self.config, repo_root=self.repo, git_common_dir=self.git_dir, image=self.image, objects=objects), None
+            return backends.docker_judge_command(revision, tus, self.config, repo_root=self.repo,
+                                                 git_common_dir=self.git_dir, image=self.image,
+                                                 objects=objects, tu_file=tu_file), None
         raise SetupError(f"backend {self.backend!r} cannot run the judge")
 
     def _host_env(self):
@@ -259,8 +331,10 @@ class JudgeRunner:
         except OSError as err:
             raise SetupError(f"cannot initialize the Wine prefix {prefix}: {err}") from err
 
-    def __call__(self, revision, tus, objects=None):
-        argv, env = self.command(revision, tus, objects)
+    def __call__(self, revision, tus, objects=None, *, tu_file=None):
+        """Judge TUS; OBJECTS, when given, is an existing directory that receives their COFF objects."""
+        argv, env = (self.command(revision, tus, objects, tu_file=tu_file)
+                     if tu_file is not None else self.command(revision, tus, objects))
         return self.invoke(revision, argv, env)
 
     def invoke(self, revision, argv, env):
@@ -282,12 +356,47 @@ class JudgeRunner:
         except ValueError:
             return False
 
-    def host_pair(self, sides, tus):
+    def can_pair_process(self, plan):
+        """True when both revisions can run in one judge.py --paired process (one ledger/PE/STLport load)."""
+        if type(self) is not JudgeRunner or self.run is not subprocess.run:
+            return False
+        if self.backend not in ("host", "wsl") or os.environ.get("BFME_PRECHECK_SERIAL") == "1":
+            return False
+        return bool(plan.affected)
+
+    def run_paired(self, base, head, tus, base_objects=None, head_objects=None, *, tu_file=None):
+        """Judge BASE and HEAD in one judge.py --paired invocation, preserving exact side order."""
+        if self.backend == "host":
+            argv = backends.host_paired_judge_command(
+                base, head, tus, repo_root=self.repo,
+                base_objects=base_objects, head_objects=head_objects, tu_file=tu_file,
+            )
+            env = self._host_env()
+        elif self.backend == "wsl":
+            wenv = backends.judge_environment(self.config, repo_git_dir=self.git_dir, retail=self.retail,
+                                              convert=backends.wsl_path)
+            argv = backends.wsl_paired_judge_command(
+                base, head, tus, wenv, repo_root=self.repo,
+                base_objects=base_objects, head_objects=head_objects, tu_file=tu_file,
+            )
+            env = None
+        else:
+            raise SetupError(f"backend {self.backend!r} does not support paired judge execution")
+        done = self.run(argv, env=env, capture_output=True, text=True, cwd=str(self.repo))
+        if done.returncode:
+            tail = "\n".join((done.stderr or done.stdout or "").strip().splitlines()[-15:])
+            raise SetupError(f"judge.py --paired exited {done.returncode} on {base[:12]}..{head[:12]}:\n{tail}")
+        return parse_paired_judge_output(done.stdout)
+
+    def host_pair(self, sides, tus, *, tu_file=None):
+        """Judge both (revision, objects) SIDES at once. The results keep the order of SIDES."""
         env = self._host_env()
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            jobs = [pool.submit(self.invoke, rev, backends.host_judge_command(rev, tus, repo_root=self.repo, objects=obj), env.copy())
-                    for rev, obj in sides]
-            return [j.result() for j in jobs]
+            jobs = [pool.submit(self.invoke, revision,
+                                backends.host_judge_command(revision, tus, repo_root=self.repo,
+                                                            objects=objects, tu_file=tu_file),
+                                env.copy()) for revision, objects in sides]
+            return [job.result() for job in jobs]
 
 
 def results_table(document):
@@ -299,28 +408,57 @@ def results_table(document):
     return table
 
 
-def label(before, after, error):
+def label(before, after, error, *, before_proof=None, after_proof=None):
     if error or after == "COMPILE_ERROR":
         return "COMPILE ERROR"
     if after == "MATCH":
+        if before == "MATCH" and before_proof == "proven" and after_proof is not None and after_proof != "proven":
+            return "MISMATCH (lost proof)"
+        if after_proof == "unproven":
+            return "PASS (unproven refs)" if before == "MATCH" else "PASS (gained, unproven refs)"
         return "PASS" if before == "MATCH" else "PASS (gained)"
     return "MISMATCH (lost MATCH)" if before == "MATCH" else "MISMATCH"
 
 
 def function_rows(old, new, changed):
+    """Per-function lines: every owned row of a changed unit, and changed owned/emitted rows of includer-only units."""
     lines = []
     for tu in sorted(new):
         before = {r["rva"]: r for r in old.get(tu, {}).get("rows", [])}
         for row in new[tu]["rows"]:
-            prior = before.get(row["rva"], {}).get("status", "MISSING")
-            if tu not in changed and prior == row["status"]:
+            prior_row = before.get(row["rva"], {})
+            prior = prior_row.get("status", "MISSING")
+            prior_proof = prior_row.get("proof")
+            after_proof = row.get("proof")
+            if tu not in changed and prior == row["status"] and prior_proof == after_proof:
                 continue
-            lines.append({"tu": tu, "rva": row["rva"], "name": row.get("name") or row.get("symbol") or "",
-                          "before": prior, "after": row["status"], "label": label(prior, row["status"], new[tu].get("error"))})
-        for rva in sorted(set(before) - {r["rva"] for r in new[tu]["rows"]}):
-            lines.append({"tu": tu, "rva": rva, "name": before[rva].get("name", ""),
-                          "before": before[rva]["status"], "after": "absent", "label": "MISMATCH (row removed)"})
+            name = row.get("name") or row.get("symbol") or ""
+            lines.append({"tu": tu, "rva": row["rva"], "name": name, "before": prior, "after": row["status"],
+                          "label": label(prior, row["status"], new[tu].get("error"),
+                                         before_proof=prior_proof, after_proof=after_proof)})
+        for rva in sorted(set(before) - {row["rva"] for row in new[tu]["rows"]}):
+            lines.append({"tu": tu, "rva": rva, "name": before[rva].get("name", ""), "before": before[rva]["status"],
+                          "after": "absent", "label": "MISMATCH (row removed)"})
+        old_exp = {row["rva"]: row for row in old.get(tu, {}).get("expected", []) if "rva" in row}
+        new_exp = {row["rva"]: row for row in new[tu].get("expected", []) if "rva" in row}
+        for rva in sorted(set(old_exp) | set(new_exp)):
+            prior = old_exp.get(rva, {}).get("status", "absent")
+            after = new_exp.get(rva, {}).get("status", "absent")
+            if prior == after:
+                continue
+            row = new_exp.get(rva) or old_exp[rva]
+            name = row.get("name") or row.get("symbol") or ""
+            lbl = "MISMATCH (emitted removed)" if after == "absent" else label(prior, after, new[tu].get("error"))
+            lines.append({"tu": tu, "rva": rva, "name": name, "kind": "emitted",
+                          "before": prior, "after": after, "label": lbl})
     return lines
+
+
+def _is_compile_timeout(item):
+    if item.get("compile_timed_out"):
+        return True
+    err = item.get("error")
+    return isinstance(err, str) and "timed out" in err.lower()
 
 
 def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None):
@@ -329,23 +467,49 @@ def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None):
     missing = sorted(set(old) ^ set(new))
     if missing:
         raise SetupError("judge results cover different units on base and head: " + ", ".join(missing))
+    timed_out = sorted({tu for side in (old, new) for tu, item in side.items() if _is_compile_timeout(item)})
+    if timed_out:
+        raise SetupError("compiler timed out on " + ", ".join(timed_out[:5]) + "; rerun precheck")
     if work is not None:
         reader = backends.ObjectReader()
         compare.attach_blockers(reader, work / "base", old, include_symbols=False)
         compare.attach_blockers(reader, work / "head", new, baseline=old, include_symbols=True)
     counts, rules, hints = compare.reduction(compare.index(old), compare.index(new))
+    rules = set(rules)
+    errors = {}
+    for tu, item in new.items():
+        if item.get("error"):
+            errors[tu] = item["error"]
+        elif any(r.get("status") == "COMPILE_ERROR" for r in item.get("rows", [])):
+            errors[tu] = "compiler failed without diagnostics"
+    if errors and not (rules & {"compile", "compiler-error", "new_compiler_errors", "head-compile-error"}):
+        rules.add("head-compile-error")
     return {"counts": counts, "rules": sorted(rules), "hints": list(dict.fromkeys(hints))[:8],
             "functions": function_rows(old, new, set(changed)),
-            "errors": {tu: item["error"] for tu, item in new.items() if item.get("error")}}
+            "errors": errors}
 
 
 def judge_sides(judge, base, head, plan):
+    """Judge both revisions and compare them; their objects live only as long as the comparison."""
+    if type(judge) is JudgeRunner and judge.run is subprocess.run:
+        verify_retail_image(judge.retail)
     with tempfile.TemporaryDirectory(prefix="bfme2-precheck-") as scratch:
-        work = Path(scratch).resolve()
-        sides = [(base, work / "base/obj"), (head, work / "head/obj")]
-        for _, obj in sides:
-            obj.mkdir(parents=True)
-        docs = judge.host_pair(sides, plan.affected) if (isinstance(judge, JudgeRunner) and judge.can_overlap(plan)) else [judge(r, plan.affected, o) for r, o in sides]
+        work = Path(scratch).resolve()  # WSL cannot follow a Windows 8.3 short name
+        sides = [(base, work / "base" / "obj"), (head, work / "head" / "obj")]
+        for _, objects in sides:
+            objects.mkdir(parents=True)
+        tu_file = None
+        if isinstance(judge, JudgeRunner) and len(plan.affected) > JudgeRunner.TU_FILE_THRESHOLD:
+            tu_file = work / "tus.txt"
+            tu_file.write_text("\n".join(plan.affected) + "\n", encoding="utf-8")
+        if isinstance(judge, JudgeRunner) and judge.can_pair_process(plan):
+            docs = judge.run_paired(base, head, plan.affected, sides[0][1], sides[1][1], tu_file=tu_file)
+        elif isinstance(judge, JudgeRunner) and judge.can_overlap(plan):
+            docs = judge.host_pair(sides, plan.affected, tu_file=tu_file)
+        elif isinstance(judge, JudgeRunner) and tu_file is not None:
+            docs = [judge(revision, plan.affected, objects, tu_file=tu_file) for revision, objects in sides]
+        else:
+            docs = [judge(revision, plan.affected, objects) for revision, objects in sides]
         bound = isinstance(judge, JudgeRunner)
         if len(docs) != len(sides):
             raise SetupError("expected one judgment for each revision")
@@ -370,16 +534,43 @@ def export_sources(repo, revision, destination):
 def compile_verdict(backend, repo, plan, *, compile_unit=backends.compile_unit, export=export_sources):
     outcome = {}
     with tempfile.TemporaryDirectory(prefix="bfme2-precheck-") as scratch:
-        for side, rev in (("base", plan.base), ("head", plan.head)):
-            job = Path(scratch) / side
-            export(repo, rev, job)
-            for tu in plan.affected:
-                outcome.setdefault(tu, {})[side] = compile_unit(backend, job, tu)
-    regs = sorted(tu for tu, s in outcome.items() if s["base"][0] and not s["head"][0])
+        jobs = {side: Path(scratch) / side for side in ("base", "head")}
+        if export is export_sources and os.environ.get("BFME_PRECHECK_SERIAL") != "1":
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                futs = [pool.submit(export, repo, rev, jobs[side])
+                        for side, rev in (("base", plan.base), ("head", plan.head))]
+                for fut in futs:
+                    fut.result()
+        else:
+            for side, revision in (("base", plan.base), ("head", plan.head)):
+                export(repo, revision, jobs[side])
+
+        use_threads = (compile_unit is backends.compile_unit
+                       and os.environ.get("BFME_PRECHECK_SERIAL") != "1"
+                       and len(plan.affected) > 1)
+        if use_threads:
+            workers = max(1, min(4, os.cpu_count() or 1, len(plan.affected) * 2))
+            tasks = [(side, tu) for side in ("base", "head") for tu in plan.affected]
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+                futs = {(side, tu): pool.submit(compile_unit, backend, jobs[side], tu)
+                        for side, tu in tasks}
+                for (side, tu), fut in futs.items():
+                    outcome.setdefault(tu, {})[side] = fut.result()
+        else:
+            for side in ("base", "head"):
+                for tu in plan.affected:
+                    outcome.setdefault(tu, {})[side] = compile_unit(backend, jobs[side], tu)
+    regressions = sorted(tu for tu, sides in outcome.items() if sides["base"][0] and not sides["head"][0])
+    head_errors = sorted(tu for tu, sides in outcome.items() if not sides["head"][0])
+    rules = ["compile"] if regressions else (["head-compile-error"] if head_errors else [])
     return {"units": {tu: {"base": "OK" if s["base"][0] else "COMPILE ERROR",
-                           "head": "OK" if s["head"][0] else "COMPILE ERROR", "diagnostics": s["head"][1]}
-                      for tu, s in sorted(outcome.items())},
-            "rules": ["compile"] if regs else [], "regressions": regs}
+                           "head": "OK" if s["head"][0] else "COMPILE ERROR",
+                           "diagnostics": s["head"][1]} for tu, s in sorted(outcome.items())},
+            "rules": rules, "regressions": regressions, "head_errors": head_errors}
+
+
+# ---------------------------------------------------------------------------
+# Orchestration
 
 
 def load_toolchain(config_file, *, auto_setup=True, force_setup=False):
@@ -465,12 +656,14 @@ def _has_local_demangler(config, repo):
 
 
 def overlap_scans(changes):
-    if (sys.platform != "linux" or os.environ.get("BFME_PRECHECK_SERIAL") == "1"
+    """Share the source gate's time with one independent dependency walk."""
+    if (sys.platform not in ("linux", "win32") or os.environ.get("BFME_PRECHECK_SERIAL") == "1"
             or not 1 <= len(changes) <= 60
             or any(k != "M" or not p.startswith(("src/", "include/")) for k, p in changes)):
         return False
     try:
-        return min(len(os.sched_getaffinity(0)), int(os.environ.get("JUDGE_WORKERS", "12"))) >= 2
+        cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+        return min(cpus, int(os.environ.get("JUDGE_WORKERS", "12"))) >= 2
     except (OSError, ValueError, AttributeError):
         return False
 

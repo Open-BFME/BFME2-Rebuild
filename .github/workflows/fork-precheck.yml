@@ -5,6 +5,7 @@ on:
     branches-ignore:
       - main
       - 'ci-feedback/**'
+      - 'gh-readonly-queue/**'
   workflow_dispatch:
 
 permissions: {}

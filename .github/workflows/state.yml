@@ -62,11 +62,34 @@ jobs:
       batches: '${{ steps.plan.outputs.batches }}'
       attempt: '${{ steps.plan.outputs.attempt }}'
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check out state tools for merge queue push handoff
+        if: github.event_name == 'push' && github.actor_id == '118344674'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
+          sparse-checkout: |
+            ci/managed-state
+            ci/managed-check
+            ci/managed-nt2
+      - name: Fetch pre-push commit for report-only classification
+        if: github.event_name == 'push' && github.actor_id == '118344674'
+        shell: bash
+        env:
+          BEFORE: '${{ github.event.before }}'
+        run: |
+          set -euo pipefail
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != "0000000000000000000000000000000000000000" ]]; then
+            git -c gc.auto=0 fetch -q --no-tags --depth=1 origin "$BEFORE" || true
+          fi
+      - name: Check out main within ancestor carry window
+        if: github.event_name != 'push' || github.actor_id != '118344674'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ github.sha }}'
+          persist-credentials: false
+          fetch-depth: 130
       - name: Decide whether this current main needs measurement
         id: origin
         env:
@@ -175,7 +198,21 @@ jobs:
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
           (cd tools/judge && sha256sum -c --quiet bundle.sha256)
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            rc=0
+            wait "$p1" || rc=$?
+            wait "$p2" || rc=$?
+            wait "$p3" || rc=$?
+            [ "$rc" -eq 0 ]
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Measure the assigned protected main translation units
         env:

@@ -72,11 +72,18 @@ jobs:
           printf ' ' >> "$RUNNER_TEMP/in/state/$victim"
           echo "DRILL: appended one byte to $victim; the card and worklist steps must refuse it."
       - name: Check out that main commit
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ steps.read.outputs.main }}'
-          path: at-main
-          persist-credentials: false
+        shell: bash
+        env:
+          MAIN: '${{ steps.read.outputs.main }}'
+        run: |
+          set -euo pipefail
+          if [[ ! "$MAIN" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::expected a 40-hex main commit from branch.py read, found '$MAIN'" | tee -a "$RUNNER_TEMP/log.txt"
+            exit 1
+          fi
+          git cat-file -e "$MAIN^{commit}" 2>/dev/null || \
+            git -c gc.auto=0 fetch -q --no-tags --depth=1 origin "$MAIN"
+          git -c gc.auto=0 worktree add --detach at-main "$MAIN" 2>&1 | tee -a "$RUNNER_TEMP/log.txt"
       - name: Write the progress card
         id: card
         shell: bash

@@ -208,6 +208,18 @@ _LAYOUT_MEMO_SIZE = 256
 _LAYOUT_LOCK = threading.Lock()
 _LAYOUT_PINS = threading.local()
 
+@contextlib.contextmanager
+def pinned_object_layouts():
+    """Within it, each object's layout is read once and kept: every later _object_layout of that path in this
+    thread returns the bytes the first read saw, eliminating COFF snapshot TOCTOU."""
+    outer = getattr(_LAYOUT_PINS, "pins", None)
+    _LAYOUT_PINS.pins = {} if outer is None else outer
+    try:
+        yield
+    finally:
+        _LAYOUT_PINS.pins = outer
+
+
 def _object_layout(path_str, mtime_ns=None, size=None):
     """Parsed COFF layout of the object at `path_str` as it is on disk now (_current_object_layout), or, inside
     pinned_object_layouts, as the scope's first read of it saw it."""
@@ -255,19 +267,43 @@ def _read_object_layout(path_str, mtime_ns=None, size=None, *, data=None):
     """The COFF layout (bytes, sections, IndexedCoffSymbols) of `data`, else of the file at `path_str`; no memo."""
     data = Path(path_str).read_bytes() if data is None else data
     section_count = u16(data, 2)
+    symbol_table = u32(data, 8)
+    symbol_count = u32(data, 12)
+    string_table_offset = symbol_table + symbol_count * 18
     section_table = 20
 
     sections = []
     for index in range(section_count):
         offset = section_table + index * 40
+        raw_name = data[offset : offset + 8].rstrip(b"\0")
+        if raw_name.startswith(b"/") and raw_name[1:].isdigit():
+            str_off = string_table_offset + int(raw_name[1:])
+            end = data.find(b"\0", str_off)
+            if end < 0:
+                raise ValueError(f"unterminated long COFF section name at string offset {str_off}")
+            sec_name = data[str_off:end].decode("ascii", errors="replace")
+        else:
+            sec_name = raw_name.decode("ascii", errors="replace")
+        reloc_count = u16(data, offset + 32)
+        reloc_pointer = u32(data, offset + 24)
+        characteristics = u32(data, offset + 36)
+        # IMAGE_SCN_LNK_NRELOC_OVFL (0x01000000): first 10-byte entry stores true 32-bit count.
+        if characteristics & 0x01000000:
+            if reloc_pointer + 10 > len(data):
+                raise ValueError("COFF relocation overflow header exceeds object bounds")
+            extended = u32(data, reloc_pointer)
+            if extended <= reloc_count or reloc_pointer + extended * 10 > len(data):
+                raise ValueError(f"invalid COFF relocation overflow count {extended}")
+            reloc_pointer += 10
+            reloc_count = extended - 1
         sections.append(
             {
-                "name": data[offset : offset + 8].rstrip(b"\0").decode("ascii", errors="replace"),
+                "name": sec_name,
                 "raw_size": u32(data, offset + 16),
                 "raw_pointer": u32(data, offset + 20),
-                "reloc_count": u16(data, offset + 32),
-                "reloc_pointer": u32(data, offset + 24),
-                "characteristics": u32(data, offset + 36),
+                "reloc_count": reloc_count,
+                "reloc_pointer": reloc_pointer,
+                "characteristics": characteristics,
             }
         )
 

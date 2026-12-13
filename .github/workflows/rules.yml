@@ -37,9 +37,7 @@ jobs:
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'repository_dispatch' &&
            (github.event.action == 'bfme-source-refresh' || github.event.action == 'bfme-source-recheck') && github.actor_id == '41898282') ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&
-           github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
-           github.event.pull_request.head.repo.id != 1464323350 &&
-           !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) ||
+           github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
        (vars.BFME_TRUSTED_BATCH_LANE == 'yes' && github.event_name == 'pull_request_target' &&
            (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
            github.event.label.name == 'trusted-batch' &&

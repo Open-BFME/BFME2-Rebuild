@@ -160,7 +160,9 @@ def _queue_tree(local_dir, queue):
 
 
 def _listing(keyed, manifest_prefix, digests):
-    lines = sorted(f"{digests[k]}  {manifest_prefix}/{rel}\n".encode("utf-8") for k, rel in keyed)
+    # Match tools/compiler-image/fresh-install.sh: sort by relative path in LC_ALL=C byte order, then hash.
+    ordered = sorted(keyed, key=lambda pair: f"{manifest_prefix}/{pair[1]}".encode("utf-8"))
+    lines = [f"{digests[key]}  {manifest_prefix}/{relative}\n".encode("utf-8") for key, relative in ordered]
     return len(lines), hashlib.sha256(b"".join(lines)).hexdigest()
 
 
@@ -348,14 +350,20 @@ def config_path(environ=None, os_name=None, home=None):
     return base / "bfme2-rebuild" / "toolchain.json"
 
 
-def save_config(report, path, *, demangler=None, manifest=None):
+def save_config(report, path, *, demangler=None, demangler_sha256=None, manifest=None):
     path = Path(path)
     if _inside(path, REPO_ROOT):
         raise ValueError(f"refusing to write machine configuration inside the checkout: {path}")
+    if demangler and demangler_sha256 is None:
+        dem_path = Path(demangler)
+        if dem_path.is_file():
+            demangler_sha256 = sha256_file(dem_path)
     data = {"version": CONFIG_VERSION, "roots": report.roots.as_json(), "cl_sha256": report.cl_sha256,
             "manifest_sha256": manifest.digest if manifest else "", "demangler": demangler,
             "checked": report.checked, "warnings": report.warnings,
             "verified_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    if demangler_sha256:
+        data["demangler_sha256"] = demangler_sha256
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
