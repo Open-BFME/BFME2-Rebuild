@@ -164,7 +164,7 @@ public:
 	virtual Bool rva00063082(const Coord3D *pos) const = 0;		// slot 50, __purecall (W3DTerrainLogic 0x00063082, which asks slot 11)
 
 	// SubsystemInterface (table 0x00BFB28C)
-	virtual void init() {}										// slot 1, the shared empty body
+	virtual void init();										// slot 1, the shared empty body (out of line: W3DTerrainLogic::init calls it)
 	virtual void reset();										// slot 9, 0x00283567
 	virtual void update();										// slot 10, 0x0027CD63
 
