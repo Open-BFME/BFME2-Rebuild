@@ -37,7 +37,9 @@ class PE:
    out+=c
   raise ValueError('unterminated retail string')
 class COFF:
- def __init__(self,path,build):
+ def __init__(self,path,build=None):
+  if build is None:
+   import build as _b;build=_b
   self.path=Path(path);self.data,self.sections,self.symbols=build._object_layout(str(path));self.names={};self.assoc={};self.comdat={};self.weak={};table=U(self.data,8)
   for i,s in enumerate(self.symbols):
    if s.get('name'):self.names.setdefault(s['name'],[]).append(i)

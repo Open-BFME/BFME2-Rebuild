@@ -1,12 +1,5 @@
 name: Progress card and worklists
 
-# Write the progress card (README.md, progress.svg, history.svg) and regenerate worklist/*.tsv
-# for the newest measured main commit, and put them on the `progress` branch. Runs when
-# "Publish main state" writes a new state (it calls this workflow), when the daily
-# "Nightly build and compare" finishes (so the card shows that day's build and linking
-# result), and once a day on the schedule below as a fallback. Nothing here writes `main`; a push with the
-# Actions token starts no other workflow, so nothing loops.
-
 on:
   workflow_call:
   workflow_run:
@@ -30,7 +23,6 @@ concurrency:
 
 jobs:
   build:
-    # A cancelled or skipped nightly changes nothing on the card: skip without starting a runner.
     if: >-
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' && vars.BFME_STATE_BRANCH_ENABLED == 'yes' &&
       (github.event_name != 'workflow_run' ||
@@ -90,11 +82,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B ci/progress/card.py --checkout . --state-dir "$RUNNER_TEMP/in/state" \
-            --nightly "$RUNNER_TEMP/in/nightly.json" --game "$RUNNER_TEMP/in/game.json" \
-            --linking "$RUNNER_TEMP/in/linking.json" \
-            --previous-history "$RUNNER_TEMP/in/history.json" \
-            --out "$RUNNER_TEMP/out" --drops "$RUNNER_TEMP/drops.txt" 2>&1 | tee -a "$RUNNER_TEMP/log.txt"
+          python3 -B ci/progress/card.py --checkout . --state-dir "$RUNNER_TEMP/in/state" --nightly "$RUNNER_TEMP/in/nightly.json" --game "$RUNNER_TEMP/in/game.json" --linking "$RUNNER_TEMP/in/linking.json" --previous-history "$RUNNER_TEMP/in/history.json" --out "$RUNNER_TEMP/out" --drops "$RUNNER_TEMP/drops.txt" 2>&1 | tee -a "$RUNNER_TEMP/log.txt"
       - name: Regenerate the worklists (two runs must agree)
         id: worklists
         if: always() && steps.read.outcome == 'success'
@@ -103,9 +91,7 @@ jobs:
           MAIN: '${{ steps.read.outputs.main }}'
         run: |
           set -euo pipefail
-          python3 -B ci/progress/worklists.py --checkout at-main --main "$MAIN" \
-            --state-dir "$RUNNER_TEMP/in/state" --out "$RUNNER_TEMP/out/worklist" \
-            --link-missing "$RUNNER_TEMP/in/link-missing.tsv" 2>&1 | tee -a "$RUNNER_TEMP/log.txt"
+          python3 -B ci/progress/worklists.py --checkout at-main --main "$MAIN" --state-dir "$RUNNER_TEMP/in/state" --out "$RUNNER_TEMP/out/worklist" --link-missing "$RUNNER_TEMP/in/link-missing.tsv" 2>&1 | tee -a "$RUNNER_TEMP/log.txt"
       - name: Guard against overwriting a newer published progress card with stale state
         id: monotonic
         if: steps.card.outcome == 'success' && steps.worklists.outcome == 'success'
@@ -132,8 +118,7 @@ jobs:
           MAIN: '${{ steps.read.outputs.main }}'
         run: |
           set -euo pipefail
-          python3 -B ci/progress/branch.py write --dir "$RUNNER_TEMP/out" --main "$MAIN" --checkout . \
-            2>&1 | tee -a "$RUNNER_TEMP/log.txt"
+          python3 -B ci/progress/branch.py write --dir "$RUNNER_TEMP/out" --main "$MAIN" --checkout . 2>&1 | tee -a "$RUNNER_TEMP/log.txt"
           cat "$RUNNER_TEMP/out/README.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the text for the alarms
         id: report

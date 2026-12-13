@@ -1,60 +1,23 @@
-"""Keep exactly one GitHub issue per kind of failure: open or update it on failure, close it when clear.
-
-    python3 -B ci/alarms/alarm.py raise KIND --detail "expected X, found Y" [--run-url URL]
-    python3 -B ci/alarms/alarm.py clear KIND [--run-url URL]
-    python3 -B ci/alarms/alarm.py set KIND --failed true|false --detail ... [--run-url URL]
-
-The token is read from BFME_ALARM_TOKEN, ALARM_TOKEN, or GITHUB_TOKEN (it needs
-`issues: write` and nothing else).
-Issues carry the label `alarm` and a hidden marker naming the kind, so a renamed
-title still finds its issue. Raising an open alarm edits its body (no new
-notification); raising a closed one reopens it with a comment; clearing an open
-one comments and closes it; clearing a closed one does nothing.
-"""
-import argparse
-import json
-import os
-import sys
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
+"""Keep one GitHub issue per alarm kind: open/update on failure, close when clear."""
+import argparse, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 KINDS = {
-    "state-measure": ("Main state measurement failed",
-                      "The job that measures every source file on main did not finish."),
-    "state-publish": ("Main state could not be published",
-                      "A measurement exists but the state branch was not updated from it."),
-    "state-stale": ("Main has no measured state",
-                    "No measurement of the newest main commit arrived in the expected time."),
-    "state-parity": ("Incremental state differs from a full recompute",
-                     "The state kept up to date commit by commit disagrees with measuring everything again."),
-    "progress-failed": ("Progress card could not be generated",
-                        "The job that writes the progress card and its pictures failed."),
-    "progress-down": ("A progress figure went down",
-                      "A headline figure is lower than in the previous published card."),
-    "nightly-build": ("Nightly build did not produce a checked image",
-                      "The nightly compile, link or size check stopped before the game ran."),
-    "nightly-crash": ("Nightly game run crashed or stopped early",
-                      "The rebuilt game did not reach the end of the nightly run."),
-    "nightly-differs": ("Nightly game state differs from the original",
-                        "The rebuilt game's state differs from the original program's over the compared frames."),
-    "nightly-control": ("Nightly comparison missed a deliberate change",
-                        "The perturbed control run was not caught, so a clean night cannot be trusted."),
-    "worklist-failed": ("Worklists could not be generated",
-                        "The job that regenerates worklist/*.tsv failed or its output differs from a second run."),
+    "state-measure": ("Main state measurement failed", "The job that measures every source file on main did not finish."),
+    "state-publish": ("Main state could not be published", "A measurement exists but the state branch was not updated from it."),
+    "state-stale": ("Main has no measured state", "No measurement of the newest main commit arrived in the expected time."),
+    "progress-failed": ("Progress card could not be generated", "The job that writes the progress card and its pictures failed."),
+    "progress-down": ("A progress figure went down", "A headline figure is lower than in the previous published card."),
+    "nightly-build": ("Nightly build did not produce a checked image", "The nightly compile, link or size check stopped before the game ran."),
+    "nightly-crash": ("Nightly game run crashed or stopped early", "The rebuilt game did not reach the end of the nightly run."),
+    "nightly-differs": ("Nightly game state differs from the original", "The rebuilt game's state differs from the original over compared frames."),
+    "nightly-control": ("Nightly comparison missed a deliberate change", "The perturbed control run was not caught."),
+    "worklist-failed": ("Worklists could not be generated", "Regenerating worklist/*.tsv failed or was non-deterministic."),
 }
 LABEL = "alarm"
 MARK = "<!-- alarm-kind: {} -->"
 USER_AGENT = "bfme2-rebuild-alarms"
 RETRYABLE_HTTP_CODES = frozenset({403, 429})
-RATE_LIMIT_HEADERS = (
-    "X-RateLimit-Limit",
-    "X-RateLimit-Remaining",
-    "X-RateLimit-Reset",
-    "Retry-After",
-    "X-GitHub-Request-Id",
-)
+RATE_LIMIT_HEADERS = ("X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "X-GitHub-Request-Id")
 
 
 def _is_retryable_http(code):
@@ -63,17 +26,14 @@ def _is_retryable_http(code):
 
 def _retry_delay(headers, attempt, max_wait, now):
     if headers is not None:
-        retry_after = headers.get("Retry-After")
-        if retry_after:
+        if headers.get("Retry-After"):
             try:
-                return max(1.0, min(float(retry_after), max_wait))
+                return max(1.0, min(float(headers["Retry-After"]), max_wait))
             except ValueError:
                 pass
-        remaining = headers.get("X-RateLimit-Remaining")
-        reset = headers.get("X-RateLimit-Reset")
-        if remaining == "0" and reset:
+        if headers.get("X-RateLimit-Remaining") == "0" and headers.get("X-RateLimit-Reset"):
             try:
-                wait = float(reset) - now + 1.0
+                wait = float(headers["X-RateLimit-Reset"]) - now + 1.0
                 if wait > 0:
                     return max(1.0, min(wait, max_wait))
             except ValueError:
@@ -83,45 +43,27 @@ def _retry_delay(headers, attempt, max_wait, now):
 
 def _format_http_error(method, path, error, body_text, attempt, max_attempts):
     headers = getattr(error, "headers", None)
-    meta = []
-    if headers is not None:
-        for name in RATE_LIMIT_HEADERS:
-            value = headers.get(name)
-            if value is not None:
-                meta.append(f"{name}={value}")
-    meta_text = ", ".join(meta) if meta else "none"
+    meta = [f"{n}={headers.get(n)}" for n in RATE_LIMIT_HEADERS if headers is not None and headers.get(n) is not None]
     snippet = " ".join(body_text.split())[:500] or "(empty)"
-    return (
-        f"alarm: HTTP {error.code} on {method} {path} "
-        f"(attempt {attempt}/{max_attempts}); headers=[{meta_text}]; body={snippet}"
-    )
+    return f"alarm: HTTP {error.code} on {method} {path} (attempt {attempt}/{max_attempts}); headers=[{', '.join(meta) or 'none'}]; body={snippet}"
 
 
 class GitHub:
-    def __init__(self, repository, token, *, max_attempts=4, max_wait=45.0,
-                 sleep=time.sleep, clock=time.time, err=None):
-        self.base = f"https://api.github.com/repos/{repository}/"
-        self.token = token
-        self.max_attempts = max(1, int(max_attempts))
-        self.max_wait = float(max_wait)
-        self.sleep = sleep
-        self.clock = clock
+    def __init__(self, repository, token, *, max_attempts=4, max_wait=45.0, sleep=time.sleep, clock=time.time, err=None):
+        self.base, self.token = f"https://api.github.com/repos/{repository}/", token
+        self.max_attempts, self.max_wait = max(1, int(max_attempts)), float(max_wait)
+        self.sleep, self.clock = sleep, clock
         self.err = err if err is not None else (lambda msg: print(msg, file=sys.stderr))
 
     def call(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
-        headers = {
-            "Authorization": "Bearer " + self.token,
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "Content-Type": "application/json",
-            "User-Agent": USER_AGENT,
-        }
+        headers = {"Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json",
+                   "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": USER_AGENT}
         for attempt in range(1, self.max_attempts + 1):
-            request = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
+            req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
             try:
-                with urllib.request.urlopen(request, timeout=30) as response:
-                    raw = response.read(4 * 1024**2)
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    raw = resp.read(4 * 1024**2)
                 return json.loads(raw) if raw else None
             except urllib.error.HTTPError as error:
                 if error.code == 404:
@@ -147,8 +89,7 @@ class GitHub:
 def find(api, kind, state="all"):
     mark = MARK.format(kind)
     for page in range(1, 11):
-        query = urllib.parse.urlencode({"labels": LABEL, "state": state, "per_page": 100, "page": page,
-                                        "sort": "created", "direction": "asc"})
+        query = urllib.parse.urlencode({"labels": LABEL, "state": state, "per_page": 100, "page": page, "sort": "created", "direction": "asc"})
         items = api.call("GET", "issues?" + query)
         for item in items:
             if "pull_request" not in item and mark in (item.get("body") or ""):
@@ -159,12 +100,11 @@ def find(api, kind, state="all"):
 
 
 def body(kind, detail, run_url):
-    title, meaning = KINDS[kind]
+    _, meaning = KINDS[kind]
     lines = [MARK.format(kind), "", meaning, "", "**Latest failure**", "", "```", detail.strip() or "(no detail)", "```"]
     if run_url:
         lines += ["", f"Run: {run_url}"]
-    lines += ["", "This issue is opened, updated and closed by the repository's workflows. "
-              "It closes by itself when the next run of the same job succeeds."]
+    lines += ["", "This issue is opened, updated and closed by the repository's workflows. It closes by itself when the next run succeeds."]
     return "\n".join(lines) + "\n"
 
 
@@ -174,14 +114,11 @@ def ensure_label(api):
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
-        api.call("POST", "labels", {"name": LABEL, "color": "b60205",
-                                    "description": "Opened and closed by the repository's workflows"})
+        api.call("POST", "labels", {"name": LABEL, "color": "b60205", "description": "Opened and closed by the repository's workflows"})
 
 
 def raise_alarm(api, kind, detail, run_url, out=print):
-    title = "Alarm: " + KINDS[kind][0]
-    issue = find(api, kind)
-    text = body(kind, detail, run_url)
+    title, issue, text = "Alarm: " + KINDS[kind][0], find(api, kind), body(kind, detail, run_url)
     if issue is None:
         ensure_label(api)
         made = api.call("POST", "issues", {"title": title, "body": text, "labels": [LABEL]})
@@ -211,23 +148,20 @@ def clear_alarm(api, kind, run_url, out=print):
 
 
 def main(argv=None, api=None):
-    parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["raise", "clear", "set"])
-    parser.add_argument("kind", choices=sorted(KINDS))
-    parser.add_argument("--detail", default="")
-    parser.add_argument("--detail-file", default="")
-    parser.add_argument("--failed", choices=["true", "false"], default="")
-    parser.add_argument("--run-url", default="")
-    args = parser.parse_args(argv)
+    p = argparse.ArgumentParser()
+    p.add_argument("mode", choices=["raise", "clear", "set"])
+    p.add_argument("kind", choices=sorted(KINDS))
+    p.add_argument("--detail", default="")
+    p.add_argument("--detail-file", default="")
+    p.add_argument("--failed", choices=["true", "false"], default="")
+    p.add_argument("--run-url", default="")
+    args = p.parse_args(argv)
     detail = args.detail
     if args.detail_file and os.path.isfile(args.detail_file):
         with open(args.detail_file, encoding="utf-8", errors="replace") as stream:
             detail = (detail + "\n" + stream.read(16384)).strip()
     if api is None:
-        bfme_token = os.environ.pop("BFME_ALARM_TOKEN", "").strip()
-        alarm_token = os.environ.pop("ALARM_TOKEN", "").strip()
-        github_token = os.environ.pop("GITHUB_TOKEN", "").strip()
-        token = bfme_token or alarm_token or github_token
+        token = os.environ.pop("BFME_ALARM_TOKEN", "").strip() or os.environ.pop("ALARM_TOKEN", "").strip() or os.environ.pop("GITHUB_TOKEN", "").strip()
         if not token:
             print("::error::alarm: expected BFME_ALARM_TOKEN, ALARM_TOKEN, or GITHUB_TOKEN with issues: write, found none")
             return 1
@@ -238,10 +172,7 @@ def main(argv=None, api=None):
             print("::error::alarm set: expected --failed true or false, found nothing")
             return 1
         mode = "raise" if args.failed == "true" else "clear"
-    if mode == "raise":
-        raise_alarm(api, args.kind, detail, args.run_url)
-    else:
-        clear_alarm(api, args.kind, args.run_url)
+    (raise_alarm(api, args.kind, detail, args.run_url) if mode == "raise" else clear_alarm(api, args.kind, args.run_url))
     return 0
 
 

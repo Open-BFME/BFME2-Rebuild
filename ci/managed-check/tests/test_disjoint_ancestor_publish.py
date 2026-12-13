@@ -184,7 +184,7 @@ class DisjointTuPathTests(unittest.TestCase):
             "config/map.json",
             "expected/unk/O00123456.cpp.json",
             "tools/gates/gate.py",
-            "ci/landing/lander.py",
+            "ci/queue/enqueue.py",
             ".github/workflows/managed-pr.yml",
             "src/Code/Tools/WW3D/pluglib/matrix4.cpp",
             "src/code/tools/foo.cpp",

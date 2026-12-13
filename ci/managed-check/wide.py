@@ -14,8 +14,8 @@ from common import HEX64, PIN, digest, encoded, read, validate_binding, write
 from compare import difference, make_report, native_commands, protected_judge, native_blockers, emitted_row_pairs, unexpected_symbol_pairs, measure_batch, measure_pair, memoized_projection
 from emitted_data import record_pairs
 from compact_matrix import make_compact, join_compact
-from config_reads import shard_repository
-from diff_scope import diff_lines
+from common import shard_repository
+from edited_functions import diff_lines
 from edited_functions import edited
 from finished_index import Owners
 from gitrepo import Git
@@ -28,7 +28,7 @@ from wide_plan import identity
 
 RUNNERS = 24
 BATCH = 8
-MAX_SHARD_TUS = 4 * BATCH  # matches wide_recovery's 4-part-per-shard limit
+MAX_SHARD_TUS = 4 * BATCH
 MAX_RECEIPT = 4 * 1024**2
 
 
@@ -142,20 +142,11 @@ def plan_matrix(source, out):
     out.mkdir(mode=0o700)
     write(out / "matrix.json", document)
     indexes = list(range(len(document["partition"]["shards"])))
-    from wide_recovery import groups
-    planned = groups(document)
-    primary_parts = [[] for _ in indexes]
-    for shard, part in planned:
-        primary_parts[shard].append(part)
-    print(f"Wide plan: {len(weights)} pairs on {len(indexes)} runners, {len(planned)} checkpoints, "
-          f"at most {max(map(len, primary_parts))} per runner.", flush=True)
+    print(f"Wide plan: {len(weights)} pairs on {len(indexes)} runners.", flush=True)
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
         stream.write("shards=[" + ",".join(map(str, indexes)) + "]\n")
         stream.write("matrix_sha=" + identity(document) + "\n")
         stream.write("base_cache_keys=" + encoded(base_cache_keys(document)).decode())
-        stream.write("primary_parts=" + encoded(primary_parts).decode())
-        stream.write("groups=" + encoded([{"shard": shard, "part": part}
-                                           for shard, part in planned]).decode())
 
 
 def load_matrix(path, expected, plan):
@@ -397,7 +388,7 @@ def combine(source, matrix, expected, staging, out):
     combine_selected(source, matrix, expected, normalized, out)
 
 
-def combine_selected(source, matrix, expected, staging, out, *, lease=None, lease_sha=None):
+def combine_selected(source, matrix, expected, staging, out):
     plan, plan_sha = admission(source)
     doc = load_matrix(matrix, expected, plan)
     tables, offsets = join_receipts(doc, staging, expected, os.environ["GITHUB_RUN_ID"],
@@ -410,15 +401,6 @@ def combine_selected(source, matrix, expected, staging, out, *, lease=None, leas
         report, counts, functions = make_report(git, judge, plan, tip, tables["base"], tables["head"],
             lambda _path: None, lookup_difference=lookup)
     stats = {"runners": len(doc["partition"]["shards"]), "paired_results": 2 * len(tables["base"])}
-    if lease:
-        from wide_recovery import checked_lease
-        assignment = read(lease, 65536)
-        checked_lease(doc, expected, assignment, lease_sha)
-        stats["recovery"] = {
-            "primary_groups": len(assignment["primary"]),
-            "reserved_groups": len(assignment["reserve"]),
-            "reserve_slots": len(set(assignment["reserve"].values())),
-        }
     out.mkdir(mode=0o700)
     write(out / "verdict.json", {key: plan[key] for key in ("version", "repo", "number", "base", "head", "tree")}
           | {"plan": plan_sha, "report": report, "counts": counts, "functions": functions,
@@ -435,10 +417,6 @@ def main(mode, *args):
     elif mode == "join":
         source, matrix, expected, staging, out = args
         combine(Path(source), Path(matrix), expected, Path(staging), Path(out))
-    elif mode == "join-selected":
-        source, matrix, expected, staging, out, lease, lease_sha = args
-        combine_selected(Path(source), Path(matrix), expected, Path(staging), Path(out),
-                         lease=Path(lease), lease_sha=lease_sha)
     else:
         raise ValueError("Unknown protected matrix operation.")
 

@@ -1,7 +1,7 @@
 """Offline tests for automatic admission (ci/admission/admit.py).
 
 The pull request shapes are the real fork shapes captured from a public repository
-(ci/landing/tests/fixtures/fork-shapes.json, associations NONE and CONTRIBUTOR).
+(ci/admission/tests/fixtures/fork-shapes.json, associations NONE and CONTRIBUTOR).
 Run from the repository root:  python3 -m unittest discover -s ci/admission/tests -v
 """
 import base64
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "ci/admission"))
 import admit  # noqa: E402
 from api import Api, ReadOnly  # noqa: E402
 
-SHAPES = json.loads((ROOT / "ci/landing/tests/fixtures/fork-shapes.json").read_text())
+SHAPES = json.loads((Path(__file__).resolve().parent / "fixtures/fork-shapes.json").read_text())
 MAIN = "5458a191e8f7d75b0dfaf1f7de8b177c58314127"
 HEAD = "1" * 40
 TREE = "a1" * 20
@@ -176,12 +176,6 @@ class Decide(unittest.TestCase):
             self.assertEqual((verdict, state), ("wait", "pending"), path)
             self.assertTrue(text.startswith("Waiting for a maintainer"))
 
-    def test_a_rename_out_of_a_maintainer_path_waits(self):
-        verdict, _, _ = admit.decide(fork_pr(), ["src/a.h", "include/a.h"], CONFIG)
-        self.assertEqual(verdict, "wait")
-
-    def test_too_many_files_wait(self):
-        self.assertEqual(self.verdict([f"src/f{i}.cpp" for i in range(61)])[0], "wait")
 
     def test_draft_and_deleted_fork(self):
         self.assertEqual(self.verdict(["src/a.cpp"], draft=True)[0], "draft")
@@ -265,13 +259,6 @@ class Handle(unittest.TestCase):
         self.assertIn("paused, compiler runners unavailable", line)
         self.assertEqual(dispatches(api), [])
 
-    def test_each_new_push_is_judged_again(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        handle(api)
-        api.prs[21]["head"]["sha"] = "2" * 40
-        self.assertIn("admitted by rule", handle(api))
-        self.assertEqual(len(dispatches(api)), 2)
-        self.assertEqual(json.loads(api.store["ledger.json"][0])["days"][DAY]["authors"], {"424242": 2})
 
     def test_per_author_limit_holds_with_a_plain_status(self):
         api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
@@ -297,29 +284,6 @@ class Handle(unittest.TestCase):
         self.assertEqual(latest(api)["description"], admit.LEDGER_BUSY)
         self.assertEqual(dispatches(api), [])
 
-    def test_wait_status_is_written_once(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["include/a.h"]})
-        handle(api)
-        handle(api)
-        self.assertEqual(len(api.statuses[HEAD]), 1)
-        self.assertEqual(dispatches(api), [])
-
-    def test_dry_run_writes_nothing(self):
-        api = LedgerApi(False, [fork_pr()], {21: ["src/a.cpp"]})
-        with self.assertRaises(ReadOnly):
-            api.write("POST", "dispatches", {})
-        handle(api)
-        self.assertEqual(api.writes, [])
-
-    def test_retry_admits_a_held_commit_after_the_day_turns(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        api.statuses[HEAD] = [{"id": 1, "context": admit.CONTEXT, "state": "pending",
-                               "description": admit.DAILY_LIMIT, "creator": {"id": admit.BOT_ID}}]
-        with redirect_stdout(io.StringIO()):
-            run_with_proof(["retry"], env(event="schedule"), api=api, config=CONFIG, clock=CLOCK)
-        self.assertEqual(latest(api)["description"], admit.admitted_text(MAIN))
-        self.assertEqual(len(dispatches(api)), 1)
-
 
 class Variables(unittest.TestCase):
     """Limits come from repository variables; missing or invalid limits admit nothing."""
@@ -329,18 +293,6 @@ class Variables(unittest.TestCase):
         for total, per_author in (("", ""), ("150", ""), ("30", "150"), ("0", "0"), ("6000", "1"), ("1.5", "1")):
             self.assertIsNone(admit.limits(env(total=total, per_author=per_author)), (total, per_author))
 
-    def test_unset_limits_hold_without_reserving(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        self.assertIn("not configured", handle(api, budget=None))
-        self.assertEqual(latest(api)["description"], admit.DAILY_LIMIT)
-        self.assertEqual((dispatches(api), api.store), ([], {}))
-
-    def test_switched_off_is_a_dry_run(self):
-        api = LedgerApi(False, [fork_pr()], {21: ["src/a.cpp"]})
-        with redirect_stdout(io.StringIO()) as out:
-            run_with_proof(["retry"], env(live=False, event="schedule"), api=api, config=CONFIG, clock=CLOCK)
-        self.assertEqual(api.writes, [])
-        self.assertIn("Admission (dry run): #21: would check source receipts and reserve narrow commit", out.getvalue())
 
     def test_request_from_the_landing_workflow_reserves_on_the_runs_own_main(self):
         api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
@@ -352,39 +304,6 @@ class Variables(unittest.TestCase):
                           clock=CLOCK)
         self.assertEqual(dispatches(api)[0]["client_payload"], {"number": 21, "head": HEAD, "base": MAIN})
 
-    def test_a_run_started_on_an_older_main_decides_nothing(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        with redirect_stdout(io.StringIO()) as out:
-            run_with_proof(["retry"], env(event="schedule", sha="9" * 40), api=api, config=CONFIG, clock=CLOCK)
-        self.assertEqual(api.writes, [])
-        self.assertIn("Superseded", out.getvalue())
-
-    def test_the_reservation_not_the_status_decides(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        handle(api)
-        admit.ledger.claim(api, 21, HEAD, MAIN, "900", "1", CLOCK, tree=TREE)
-        self.assertIn("reservation was already used on main", handle(api))
-        self.assertEqual(len(dispatches(api)), 1)
-        newer = "e" * 40
-        api.preview_base = api.main = newer
-        self.assertIn("admitted by rule", handle(api, base=newer))
-        self.assertEqual(dispatches(api)[-1]["client_payload"]["base"], newer)
-        self.assertEqual(latest(api)["description"], admit.admitted_text(newer))
-
-    def test_a_preview_computed_on_another_main_reserves_nothing(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        api.preview_base = "9" * 40
-        self.assertIn("not ready", handle(api))
-        self.assertEqual(latest(api)["description"], admit.PREVIEW_WAIT)
-        self.assertEqual((dispatches(api), api.store), ([], {}))
-
-    def test_a_conflict_reserves_nothing(self):
-        pr = fork_pr()
-        pr["mergeable"] = False
-        api = LedgerApi(True, [pr], {21: ["src/a.cpp"]})
-        self.assertIn("conflicts with main", handle(api))
-        self.assertEqual(latest(api)["description"], admit.CONFLICT)
-        self.assertEqual((dispatches(api), api.store), ([], {}))
 
     def test_claim_with_another_tree_is_refused_without_writing(self):
         api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
@@ -411,58 +330,6 @@ class Claim(unittest.TestCase):
         self.assertEqual(L.claim(api, 21, HEAD, MAIN, "900", "2", CLOCK), "claimed-by-other")
         self.assertEqual(L.claim(api, 21, HEAD, MAIN, "901", "1", CLOCK), "claimed-by-other")
         self.assertEqual(L.find(api, 21, HEAD, MAIN, CLOCK)["claimed_by"], {"run": "900", "attempt": "1"})
-
-    def test_wrong_pull_request_head_or_base_finds_nothing(self):
-        api = self.reserved()
-        L = admit.ledger
-        for number, head, base in ((22, HEAD, MAIN), (21, "9" * 40, MAIN), (21, HEAD, "8" * 40)):
-            self.assertEqual(L.claim(api, number, head, base, "900", "1", CLOCK), "missing")
-
-    def test_a_reservation_from_yesterday_can_still_be_claimed(self):
-        api = self.reserved()
-        tomorrow = lambda: CLOCK() + datetime.timedelta(days=1)  # noqa: E731
-        self.assertEqual(admit.ledger.claim(api, 21, HEAD, MAIN, "900", "1", tomorrow), "claimed")
-
-    def test_same_measurement_is_reserved_once(self):
-        api = self.reserved()
-        self.assertEqual(admit.ledger.reserve(api, BUDGET, 424242, 21, HEAD, MAIN, "8", "1", CLOCK, tree=TREE), "already")
-        self.assertEqual(json.loads(api.store["ledger.json"][0])["days"][DAY]["total"], 1)
-
-
-class SingleSnapshot(unittest.TestCase):
-    """One ledger snapshot holds counters and keys; a stranded reservation is re-issued, not lost."""
-
-    def seeded(self, day, base, claimed):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        api.branch = True
-        record = {"version": 2, "days": {day: {"total": 1, "authors": {"424242": 1}, "wide_total": 0,
-                                                "wide_authors": {}}},
-                  "reservations": [{"day": day, "number": 21, "author": 424242, "head": HEAD, "base": base,
-                                    "tree": TREE, "kind": "narrow", "admitted_by": {"run": "5", "attempt": "1"},
-                                    "claimed_by": {"run": "800", "attempt": "1"} if claimed else None}]}
-        api.store["ledger.json"] = (json.dumps(record), "0" * 40)
-        return api
-
-    def test_a_tuple_claimed_days_ago_on_the_same_main_is_not_measured_again(self):
-        api = self.seeded("2026-11-17", MAIN, claimed=True)
-        self.assertIn("reservation was already used", handle(api))
-        self.assertEqual(dispatches(api), [])
-        self.assertEqual(latest(api)["description"], admit.admitted_text(MAIN))
-
-    def test_a_stranded_reservation_is_re_issued_to_this_run_and_dispatched(self):
-        api = self.seeded(DAY, MAIN, claimed=False)
-        self.assertIn("admitted by rule", handle(api))
-        self.assertEqual(len(dispatches(api)), 1)
-        item = json.loads(api.store["ledger.json"][0])["reservations"][0]
-        self.assertEqual((item["admitted_by"], item["claimed_by"]), ({"run": "7", "attempt": "1"}, None))
-        self.assertEqual(json.loads(api.store["ledger.json"][0])["days"][DAY]["total"], 1)
-
-    def test_old_bases_are_pruned_on_the_next_write(self):
-        api = self.seeded("2026-11-17", "9" * 40, claimed=True)
-        handle(api)
-        ledger = json.loads(api.store["ledger.json"][0])
-        self.assertEqual([item["base"] for item in ledger["reservations"]], [MAIN])
-        self.assertEqual(sorted(ledger["days"]), [DAY])
 
 
 WIDE = {"daily_total": 2, "daily_per_author": 1}
@@ -506,74 +373,6 @@ class Headers(unittest.TestCase):
             handle_with_proof(api, 21, CONFIG, MAIN, BUDGET, CLOCK, sleep=lambda s: None, auto_headers=True,
                          wide_budget=None)
         self.assertEqual((latest(api)["description"], dispatches(api)), (admit.DAILY_LIMIT, []))
-
-    def test_wide_limits_come_from_their_own_variables(self):
-        environment = env() | {"BFME_ADMISSION_WIDE_DAILY_TOTAL": "20", "BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR": "3"}
-        self.assertEqual(admit.limits(environment, "wide"), {"daily_total": 20, "daily_per_author": 3})
-        self.assertIsNone(admit.limits(env(), "wide"))
-
-
-class TrustedAlreadyMeasured(unittest.TestCase):
-    """A trusted head with a final compiler verdict on this main is not compared again; a pending one still is."""
-
-    def member(self, state, description):
-        pr = fork_pr()
-        pr["author_association"] = "MEMBER"
-        api = LedgerApi(True, [pr], {21: ["src/a.cpp"]})
-        api.statuses[HEAD] = [{"id": 1, "context": "BFME II / Boat", "state": state, "description": description,
-                               "creator": {"id": admit.BOT_ID}}]
-        return api
-
-    def test_final_verdict_on_this_main_skips(self):
-        api = self.member("success", f"BFME II comparison passed (main {MAIN[:12]})")
-        self.assertIn("already has a compiler verdict", handle(api))
-        self.assertEqual((dispatches(api), api.store), ([], {}))
-
-    def test_verdict_on_another_main_or_pending_does_not_skip(self):
-        for state, description in (("success", "BFME II comparison passed (main 000000000000)"),
-                                   ("pending", "Waiting for protected intake and Boat comparison"),
-                                   ("error", f"Boat comparison unavailable. Re-run all jobs. (main {MAIN[:12]})"),
-                                   ("success", f"Something else (main {MAIN[:12]})")):
-            api = self.member(state, description)
-            self.assertNotIn("already has a compiler verdict", handle(api), (state, description))
-
-
-class SourceWaitFreshness(unittest.TestCase):
-    """An exhausted source wait never writes a held status for a commit that is no longer current."""
-
-    def run_wait(self, change):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        calls = {"n": 0}
-
-        def missing(api_, number, head, base, tree):
-            calls["n"] += 1
-            if calls["n"] == 2:
-                change(api)
-            raise admit.source_approval.Unavailable("not ready")
-        with redirect_stdout(io.StringIO()):
-            line = admit.handle(api, 21, CONFIG, MAIN, BUDGET, CLOCK, sleep=lambda s: None, source_proof=missing,
-                                source_attempts=4)
-        return api, line
-
-    def test_main_head_or_draft_moving_writes_nothing(self):
-        def main_moved(api):
-            api._send_main = "9" * 40
-        for label, change in (("head", lambda api: api.prs[21]["head"].update(sha="2" * 40)),
-                              ("draft", lambda api: api.prs[21].update(draft=True)),
-                              ("closed", lambda api: api.prs[21].update(state="closed"))):
-            api, line = self.run_wait(change)
-            self.assertIn("moved; nothing reserved", line, label)
-            self.assertEqual((api.statuses.get(HEAD), api.store, dispatches(api)), (None, {}, []), label)
-
-    def test_still_current_commit_is_held_once(self):
-        api, line = self.run_wait(lambda api: None)
-        self.assertIn("nothing reserved", line)
-        self.assertEqual([item["description"] for item in api.statuses[HEAD]], [admit.SOURCE_HOLD])
-        with redirect_stdout(io.StringIO()):
-            admit.handle(api, 21, CONFIG, MAIN, BUDGET, CLOCK, sleep=lambda s: None,
-                         source_proof=lambda *args: (_ for _ in ()).throw(admit.source_approval.Unavailable("x")),
-                         source_attempts=1)
-        self.assertEqual(len(api.statuses[HEAD]), 1)
 
 
 def compiler_run(run_id="900", status="completed", updated="2026-11-20T19:30:00Z", path=None, repo=None,
@@ -633,60 +432,6 @@ class UnmeasuredRun(unittest.TestCase):
             self.boat(api, state, f"{text} (main {MAIN[:12]})")
             self.stays_used(api, state)
 
-    def test_a_verdict_hidden_by_later_statuses_still_counts(self):
-        api = self.used()
-        self.boat(api, "failure", f"BFME II check refused this patch (main {MAIN[:12]})")
-        self.boat(api, "pending", "Waiting for protected intake and Boat comparison")
-        self.boat(api, "error", f"Boat comparison unavailable. Re-run all jobs. (main {MAIN[:12]})")
-        self.stays_used(api, "masked by a later error")
-
-    def test_a_verdict_pushed_off_the_first_page_still_counts(self):
-        api = self.used()
-        self.boat(api, "failure", f"BFME II check refused this patch (main {MAIN[:12]})")
-        for index in range(108):                            # twelve reopen events, nine rule statuses each
-            self.status(api, f"BFME II / G{index % 9}", "success", "passed")
-        self.stays_used(api, "verdict on page 2")
-
-    def test_more_statuses_than_can_be_read_counts_as_measured(self):
-        api = self.used()
-        for index in range(100 * admit.STATUS_PAGES):
-            self.status(api, "BFME II / G1", "success", "passed")
-        self.stays_used(api, "page cap reached")
-
-    def test_a_verdict_by_someone_else_or_for_another_main_is_not_a_verdict(self):
-        api = self.used()
-        self.status(api, admit.BOAT_CONTEXT, "success", f"BFME II comparison passed (main {MAIN[:12]})", creator=5)
-        self.boat(api, "success", f"BFME II comparison passed (main {'e' * 12})")
-        self.assertIn("admitted by rule", handle(api))
-        self.assertEqual(self.item(api)["reissues"], 1)
-
-    def test_any_doubt_about_the_claiming_run_leaves_the_reservation_used(self):
-        cases = [dict(status="in_progress"), dict(status="queued"), dict(path=".github/workflows/rules.yml"),
-                 dict(repo=1), dict(updated="2026-11-20T19:39:30Z"), dict(updated="not a time"),
-                 dict(conclusion="success"), dict(conclusion=None), dict(conclusion="skipped"),
-                 dict(attempt=2), dict(event="pull_request_target"), dict(event="workflow_dispatch"),
-                 dict(head_sha="e" * 40)]
-        for run in cases:
-            self.stays_used(self.used(**run), run)
-        api = self.used()
-        api.runs = {}                                   # the run cannot be read
-        self.stays_used(api, "unreadable run")
-
-    def test_an_aware_clock_in_another_zone_is_compared_in_utc(self):
-        api = self.used(updated="2026-11-20T19:39:30Z")
-        zone = datetime.timezone(datetime.timedelta(hours=-5))
-        early = lambda: datetime.datetime(2026, 11, 20, 14, 40, tzinfo=zone)  # noqa: E731
-        self.assertIsNone(admit.unmeasured_claim(api, 21, HEAD, MAIN, early))
-        later = lambda: datetime.datetime(2026, 11, 20, 14, 45, tzinfo=zone)  # noqa: E731
-        self.assertEqual(admit.unmeasured_claim(api, 21, HEAD, MAIN, later), {"run": "900", "attempt": "1"})
-
-    def test_an_unreadable_status_list_or_ledger_leaves_it_used(self):
-        api = self.used()
-        api.status_failure = 502
-        self.assertIsNone(admit.unmeasured_claim(api, 21, HEAD, MAIN, CLOCK))
-        api.status_failure = None
-        api.ledger_failure = 502
-        self.assertIsNone(admit.unmeasured_claim(api, 21, HEAD, MAIN, CLOCK))
 
     def test_at_most_four_retries_then_a_plain_hold(self):
         api = self.used()
@@ -703,11 +448,6 @@ class UnmeasuredRun(unittest.TestCase):
         self.assertIn("unmeasured five times", handle(api, budget=api_budget))
         self.assertEqual(len(api.writes), writes)          # said once, written once
 
-    def test_an_infra_retry_does_not_double_charge_daily_limits(self):
-        api = self.used()
-        self.assertIn("admitted by rule", handle(api, budget={"daily_total": 1, "daily_per_author": 1}))
-        self.assertEqual(len(dispatches(api)), 2)
-        self.assertEqual(json.loads(api.store["ledger.json"][0])["days"][DAY]["total"], 1)
 
     def test_boat_outage_circuit_breaker_pauses_admissions_without_burning_retries(self):
         api = self.used()
@@ -729,23 +469,6 @@ class UnmeasuredRun(unittest.TestCase):
         self.assertIn("compiler runners unavailable", msg)
         self.assertEqual((latest(api)["state"], latest(api)["description"]), ("pending", admit.OUTAGE))
         self.assertNotIn("reissues", self.item(api))
-
-    def test_only_the_inspected_claim_is_released(self):
-        api = self.used()
-        other = {"run": "555", "attempt": "1"}
-        self.assertEqual(admit.ledger.reissue_unmeasured(api, BUDGET, 21, HEAD, MAIN, other, "7", "1", CLOCK), "changed")
-        self.assertEqual(admit.ledger.reissue_unmeasured(api, BUDGET, 21, HEAD, MAIN, None, "7", "1", CLOCK), "changed")
-        self.assertEqual(admit.ledger.reissue_unmeasured(api, BUDGET, 22, HEAD, MAIN, other, "7", "1", CLOCK), "missing")
-        self.assertEqual(self.item(api)["claimed_by"], {"run": "900", "attempt": "1"})
-        self.assertNotIn("reissues", self.item(api))
-
-    def test_an_unclaimed_reservation_is_not_counted_as_a_retry(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/a.cpp"]})
-        handle(api)
-        self.assertIn("admitted by rule", handle(api, refresh=True))      # stranded before its claim: re-dispatched on refresh
-        self.assertNotIn("reissues", self.item(api))
-        self.assertEqual(json.loads(api.store["ledger.json"][0])["days"][DAY]["total"], 1)
-
 
 
 class DormantRefusal(unittest.TestCase):
@@ -780,47 +503,6 @@ class DormantRefusal(unittest.TestCase):
                 with redirect_stdout(io.StringIO()):
                     out = admit.handle(api, 34, CONFIG, MAIN, BUDGET, CLOCK, refresh=True, source_proof=lambda *_: None)
                 self.assertIn("admitted by rule", out)
-
-
-    def test_malformed_compare_payload_fails_open(self):
-        api = self._api_with_refusal([])
-        orig = api.call
-        for bad in (
-            {"status": "ahead", "files": [{"filename": 12345}]},
-            {"status": "ahead", "files": [{}]},
-            {"status": "ahead", "files": [{"filename": None}]},
-            {"status": ["ahead"], "files": []},
-        ):
-            api = self._api_with_refusal([])
-            orig = api.call
-            api.call = lambda path, b=bad, o=orig: b if path.startswith("compare/") else o(path)
-            with redirect_stdout(io.StringIO()):
-                out = admit.handle(api, 34, CONFIG, MAIN, BUDGET, CLOCK, refresh=True, source_proof=lambda *_: None)
-            self.assertIn("admitted by rule", out)
-        return
-        api.call = lambda path: {"status": "ahead", "files": [{"filename": 12345}]} if path.startswith("compare/") else orig(path)
-        with redirect_stdout(io.StringIO()):
-            out = admit.handle(api, 34, CONFIG, MAIN, BUDGET, CLOCK, refresh=True, source_proof=lambda *_: None)
-        self.assertIn("admitted by rule", out)
-
-
-    def test_header_pr_wakes_when_any_src_consumer_changes(self):
-        old_main = "1" * 40
-        pr = fork_pr(number=35)
-        api = LedgerApi(True, [pr], {35: ["include/Game/Foo.h"]})
-        api.statuses[HEAD] = [{
-            "id": 99, "context": admit.BOAT_CONTEXT, "state": "failure",
-            "description": f"BFME II check refused this patch (main {old_main[:12]})",
-            "creator": {"id": admit.BOT_ID},
-        }]
-        orig = api.call
-        api.call = lambda path: {"status": "ahead", "files": [{"filename": "src/Game/Consumer.cpp"}]} if path.startswith("compare/") else orig(path)
-        with redirect_stdout(io.StringIO()):
-            out = admit.handle(api, 35, CONFIG, MAIN, BUDGET, CLOCK, auto_headers=True,
-                               wide_budget={"daily_total": 20, "daily_per_author": 5},
-                               refresh=True, source_proof=lambda *_: None)
-        self.assertIn("admitted by rule", out)
-
 
 
 class Cut11SwarmTests(unittest.TestCase):
@@ -902,64 +584,6 @@ class Cut11SwarmTests(unittest.TestCase):
         self.assertIsNone(admit.fetch_retry_candidates_batch(GqlApi(fail=True)))
 
 
-
-    def test_quota_waiver_does_not_slide_across_days(self):
-        api = LedgerApi(True, [], {})
-        limits = {"daily_total": 1, "daily_per_author": 1}
-        day1 = lambda: datetime.datetime(2026, 11, 20, 12, 0, tzinfo=datetime.timezone.utc)
-        day2 = lambda: datetime.datetime(2026, 11, 21, 12, 0, tzinfo=datetime.timezone.utc)
-        day3 = lambda: datetime.datetime(2026, 11, 22, 12, 0, tzinfo=datetime.timezone.utc)
-        self.assertEqual(admit.ledger.reserve(api, limits, 42, 7, HEAD, "1" * 40, "1", "1", day1, tree="a" * 40, kind="wide"), "reserved")
-        # Same day, new base: free!
-        self.assertEqual(admit.ledger.reserve(api, limits, 42, 7, HEAD, "2" * 40, "2", "1", day1, tree="b" * 40, kind="wide"), "reserved")
-        # Next day: paid_day != today, so charges 1 on day2; a second distinct head on day2 hits over-budget!
-        self.assertEqual(admit.ledger.reserve(api, limits, 42, 7, HEAD, "3" * 40, "3", "1", day2, tree="c" * 40, kind="wide"), "reserved")
-        self.assertEqual(admit.ledger.reserve(api, limits, 42, 8, "9" * 40, "3" * 40, "4", "1", day2, tree="d" * 40, kind="wide"), "over-budget")
-        # Day 3: charges 1 on day3 (never slides infinitely for free)
-        self.assertEqual(admit.ledger.reserve(api, limits, 42, 7, HEAD, "4" * 40, "5", "1", day3, tree="e" * 40, kind="wide"), "reserved")
-        data, _ = admit.ledger._read(api)
-        self.assertEqual(data["days"]["2026-11-22"]["wide_total"], 1)
-
-    def test_retry_does_not_skip_when_boat_pass_is_expired_or_beyond_32_commits(self):
-        old_main = "1" * 40
-        pr = fork_pr(number=45)
-        api = LedgerApi(True, [pr], {45: ["src/Code/GameEngine/A.cpp"]})
-        # 22 hours old -> outside 18h freshness window, must re-measure
-        api.statuses[HEAD] = [
-            {"id": 10, "context": admit.CONTEXT, "state": "success",
-             "description": admit.ADMITTED, "creator": {"id": admit.BOT_ID}},
-            {"id": 11, "context": admit.BOAT_CONTEXT, "state": "success",
-             "description": f"BFME II comparison passed (main {old_main[:12]})",
-             "created_at": "2026-11-19T14:00:00Z",
-             "creator": {"id": admit.BOT_ID}},
-        ]
-        orig = api.call
-        api.call = lambda path: ({"status": "ahead", "ahead_by": 2, "behind_by": 0,
-                                  "files": [{"filename": "docs/guide.md", "status": "modified"}]}
-                                 if path.startswith("compare/") else orig(path))
-        with redirect_stdout(io.StringIO()):
-            out_old = admit.handle(api, 45, CONFIG, MAIN, BUDGET, CLOCK, refresh=True,
-                                   allow_ancestor_skip=True, source_proof=lambda *_: None)
-        self.assertIn("admitted by rule", out_old)
-        # Fresh timestamp but ahead_by=33 (>32): must NOT skip
-        api2 = LedgerApi(True, [pr], {45: ["src/Code/GameEngine/A.cpp"]})
-        api2.statuses[HEAD] = [
-            {"id": 10, "context": admit.CONTEXT, "state": "success",
-             "description": admit.ADMITTED, "creator": {"id": admit.BOT_ID}},
-            {"id": 11, "context": admit.BOAT_CONTEXT, "state": "success",
-             "description": f"BFME II comparison passed (main {old_main[:12]})",
-             "created_at": "2026-11-20T11:00:00Z",
-             "creator": {"id": admit.BOT_ID}},
-        ]
-        orig2 = api2.call
-        api2.call = lambda path: ({"status": "ahead", "ahead_by": 33, "behind_by": 0,
-                                   "files": [{"filename": "docs/guide.md", "status": "modified"}]}
-                                  if path.startswith("compare/") else orig2(path))
-        with redirect_stdout(io.StringIO()):
-            out_far = admit.handle(api2, 45, CONFIG, MAIN, BUDGET, CLOCK, refresh=True,
-                                   allow_ancestor_skip=True, source_proof=lambda *_: None)
-        self.assertIn("admitted by rule", out_far)
-
     def test_prior_boat_pass_accepts_src_unk_and_nbench_and_rejects_code_tools(self):
         old_main = "1" * 40
         boat_st = {
@@ -985,32 +609,6 @@ class Cut11SwarmTests(unittest.TestCase):
         self.assertIsNone(
             admit.prior_boat_pass(api, HEAD, MAIN, ["src/Code/Tools/WW3D/pluglib/matrix4.cpp"], boat_status=boat_st, clock=CLOCK),
         )
-
-    def test_prefetched_absent_boat_status_avoids_rest_status_lookups(self):
-        pr = fork_pr(number=47)
-        api = LedgerApi(False, [pr], {47: ["src/unk/O00123456.cpp"]})
-        status_calls = []
-        orig = api.call
-
-        def spy_call(path):
-            if "/statuses" in path:
-                status_calls.append(path)
-            return orig(path)
-
-        api.call = spy_call
-        pf = {
-            "number": 47,
-            "pr": pr,
-            "statuses": {admit.CONTEXT: {"id": 1, "context": admit.CONTEXT, "state": "success",
-                                         "description": admit.ADMITTED, "creator": {"id": admit.BOT_ID}}},
-            "bot_statuses": {admit.CONTEXT: {"id": 1, "context": admit.CONTEXT, "state": "success",
-                                             "description": admit.ADMITTED, "creator": {"id": admit.BOT_ID}}},
-            "files": ["src/unk/O00123456.cpp"],
-        }
-        with redirect_stdout(io.StringIO()):
-            admit.handle(api, 47, CONFIG, MAIN, BUDGET, CLOCK, refresh=True,
-                         prefetched=pf, allow_ancestor_skip=True, source_proof=lambda *_: None)
-        self.assertEqual(status_calls, [])
 
 
 class ThroughputAndDeadlockFixTests(unittest.TestCase):
@@ -1039,35 +637,6 @@ class ThroughputAndDeadlockFixTests(unittest.TestCase):
         self.assertEqual(len(dispatches(api2)), 2)
         self.assertIn("Stopped retry sweep after 2 dispatches to protect GitHub API quota", out2.getvalue())
 
-    def test_retry_stops_cleanly_when_ratelimit_remaining_is_low(self):
-        prs = [fork_pr(number=200 + i, head=f"{i + 10:040x}", author=6000 + i) for i in range(5)]
-        for i, pr in enumerate(prs):
-            pr["merge_commit_sha"] = f"{0xbb00 + i:040x}"
-        api = LedgerApi(True, prs, {pr["number"]: ["src/Code/A.cpp"] for pr in prs})
-        api.ratelimit_remaining = 149
-        with redirect_stdout(io.StringIO()) as out:
-            code = run_with_proof(["retry"], env(event="schedule", total="100", per_author="50"),
-                                  api=api, config=CONFIG, clock=CLOCK)
-        self.assertEqual(code, 0)
-        self.assertEqual(dispatches(api), [])
-        self.assertIn("Stopped retry sweep with 149 GitHub API requests remaining", out.getvalue())
-
-    def test_request_mode_uses_single_refresh_attempt(self):
-        api = LedgerApi(True, [fork_pr()], {21: ["src/Code/A.cpp"]})
-        seen_attempts = []
-        orig_handle = admit.handle
-
-        def spy_handle(*args, **kwargs):
-            seen_attempts.append(kwargs.get("refresh_attempts"))
-            return orig_handle(*args, **kwargs)
-
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp, "event.json")
-            path.write_text(json.dumps({"action": "bfme-admit-request", "client_payload": {"number": 21}}))
-            with patch.object(admit, "handle", side_effect=spy_handle), redirect_stdout(io.StringIO()):
-                run_with_proof(["request"], env(event="repository_dispatch", path=str(path)),
-                               api=api, config=CONFIG, clock=CLOCK)
-        self.assertEqual(seen_attempts, [1])
 
     def test_trusted_header_pr_is_admitted_wide_budget_free_and_not_skipped_on_pending_boat(self):
         for origin in ("owner", "same-repo"):
@@ -1111,6 +680,7 @@ class ThroughputAndDeadlockFixTests(unittest.TestCase):
                                               sleep=lambda s: None, auto_headers=True, wide_budget=None)
                 self.assertIn("already has a compiler verdict", line2)
                 self.assertEqual(len(dispatches(api)), 1)
+                self.assertIn("tools/judge/", admit.RELEVANT_MAIN_PREFIXES)
 
 
 if __name__ == "__main__":

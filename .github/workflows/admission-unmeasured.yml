@@ -1,10 +1,5 @@
 name: BFME II admission after an unmeasured check
 
-# A compiler check that claimed its reservation and measured nothing (a machine fault) sends bfme-unmeasured with its
-# pull request number and its own run id. Admission may re-issue that reservation only once the run has completed
-# and been quiet for 120 seconds, so this waits for exactly that, then asks admission to decide for the pull request
-# (admit.py request; it re-checks everything itself and re-issues at most twice per commit per main). No checkout,
-# no pull request content. Started only by the Actions bot.
 on:
   repository_dispatch:
     types: [bfme-unmeasured]

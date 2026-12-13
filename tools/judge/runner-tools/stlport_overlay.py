@@ -2,7 +2,12 @@
 import hashlib
 import os
 import re
+import sys
 from pathlib import Path
+
+_JUDGE_DIR = str(Path(__file__).resolve().parents[1])
+if _JUDGE_DIR not in sys.path:
+    sys.path.append(_JUDGE_DIR)
 
 from portable_lock import lock
 
@@ -136,19 +141,3 @@ def materialize():
         if actual != expected:
             raise ValueError("unlisted generated STLport overlay file")
     return destination
-
-
-def include_dirs(source, flags):
-    """Return mapped explicit flags and a final base overlay include directory."""
-    if not selected(source):
-        return flags
-    overlay = materialize()
-    mapped = []
-    for flag in flags:
-        normalized = flag[2:].replace("\\", "/").rstrip("/") if flag.startswith(("-I", "/I")) else ""
-        shim = next((s for s in SHIMS if normalized == "reference/shims/" + s), None)
-        if shim:
-            mapped.append("-I" + (overlay / shim).relative_to(ROOT).as_posix())
-        else:
-            mapped.append(flag)
-    return mapped + ["-I" + (overlay / "base").relative_to(ROOT).as_posix()]

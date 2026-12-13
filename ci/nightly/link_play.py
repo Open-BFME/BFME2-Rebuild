@@ -60,7 +60,7 @@ def prepare_work(work, sha):
     os.environ.update(NIGHTLY_WORK=str(work), NIGHTLY_GIT_DIR=str(Path.cwd() / ".git"),
                       NIGHTLY_BASELINE=str(Path.cwd() / "baseline/game.dat"),
                       NIGHTLY_VC_ROOT=str(IMAGE / "toolchain/vc71"), VC71_ROOT=str(IMAGE / "toolchain/vc71"),
-                      NIGHTLY_BUILD_TOOLS=str(ROOT.parent / "managed-nt2/engine/reference"),
+                      NIGHTLY_BUILD_TOOLS=str(ROOT.parents[1] / "tools/judge/runner-tools"),
                       NIGHTLY_REMOTE_LINK="0")
     sys.path.insert(0, str(work / "planner"))
 

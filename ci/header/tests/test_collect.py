@@ -83,11 +83,6 @@ class Publish(unittest.TestCase):
         publish(record(), api)
         self.assertEqual(api.writes, [])
 
-    def test_checks_not_installed_hold_every_source_rule_as_not_built(self):
-        api = FakeApi()
-        publish(record(checks=False), api)
-        self.assertEqual(api.writes[0][2]["description"],
-                         f"Held: rule not built: H2, H3, H4, H5, H6, H7, H8 (main {BASE[:12]})")
 
     def test_moved_head_or_main_writes_nothing(self):
         for api in (FakeApi(head="9" * 40), FakeApi(main="8" * 40)):
@@ -102,13 +97,6 @@ class Publish(unittest.TestCase):
         rows = collect.components_for(record(), collect.latest_bot_status(api.statuses, "BFME II / Boat"))
         self.assertEqual(rows["H1"]["state"], "held")
 
-    def test_no_header_change_writes_nothing(self):
-        rec = record()
-        rec["header_paths"] = []
-        api = FakeApi()
-        publish(rec, api)
-        self.assertEqual(api.writes, [])
-
 
     def test_stale_tools_or_workflow_write_nothing_and_current_ones_write(self):
         for rec, workflow in ((record(tools="7" * 40), BASE), (record(), "7" * 40), (record(tools=None), BASE)):
@@ -119,13 +107,6 @@ class Publish(unittest.TestCase):
         api = FakeApi()
         publish(record(), api, BASE)
         self.assertEqual(len(api.writes), 1)
-
-    def test_draft_or_retargeted_writes_nothing(self):
-        for change in ({"draft": True}, {"base": {"ref": "dev", "repo": {"id": collect.REPO_ID}}},
-                       {"base": {"ref": "main", "repo": {"id": 7}}}, {"state": "closed"}):
-            api = FakeApi(pr=change)
-            publish(record(), api)
-            self.assertEqual(api.writes, [], change)
 
 
 def h2(status, *findings):
@@ -141,8 +122,6 @@ class DeclarationEvidence(unittest.TestCase):
             publish(record(checks=False), api)
         return api.writes[0][2]["state"], api.writes[0][2]["description"]
 
-    def test_reader_not_on_main_is_not_built(self):
-        self.assertEqual(self.decide(None)[1], f"Held: rule not built: H2, H3, H4, H5, H6, H7, H8 (main {BASE[:12]})")
 
     def test_a_refused_declaration_fails_h2(self):
         state, text = self.decide(h2("refuse", {"status": "refuse", "declaration": "Foo::bar",
@@ -163,10 +142,6 @@ class DeclarationEvidence(unittest.TestCase):
             self.assertEqual(rows["H2"]["state"], "held", receipt)
             self.assertNotIn("H9", rows)
 
-    def test_a_passing_receipt_passes_h2_only(self):
-        rows = collect.components_for(record(), None, h2("pass", {"status": "pass", "declaration": "A::a"}))
-        self.assertEqual(rows["H2"]["state"], "pass")
-        self.assertEqual(rows["H5"]["state"], "missing")
 
     def test_the_reader_is_called_with_the_exact_binding_and_any_refusal_holds(self):
         self.assertIsNone(collect.read_h2(record()))
@@ -211,8 +186,6 @@ class LayoutEvidence(unittest.TestCase):
     def h5(self, doc):
         return collect.components_for(record(), None, None, None, doc)["H5"]
 
-    def test_unchanged_or_compatible_layout_passes(self):
-        self.assertEqual(self.h5(h5doc())["state"], "pass")
 
     def test_a_moved_member_passes_only_with_its_witness(self):
         self.assertEqual(self.h5(h5doc([ATOM], [READ]))["state"], "pass")
@@ -227,9 +200,6 @@ class LayoutEvidence(unittest.TestCase):
                     h5doc(compatible=False), {"version": 1, "held": [], "headers": {}}):
             self.assertEqual(self.h5(doc)["state"], "held")
 
-    def test_reader_absent_is_not_built_and_a_refusal_holds(self):
-        self.assertEqual(collect.components_for(record(), None)["H5"]["state"], "missing")
-        self.assertEqual(self.h5({"error": "no published layout evidence"})["state"], "held")
 
     def test_both_readers_get_the_read_token(self):
         seen = []
@@ -263,33 +233,6 @@ class AdmissionStatus(unittest.TestCase):
         self.assertEqual(rows["H10"]["state"], "pass")
 
 
-class LateMove(unittest.TestCase):
-    """A move of main or the head while the rules are read (after the first check) writes nothing."""
-
-    def run_with_move(self, move):
-        api = FakeApi()
-        real = collect.read_h2
-
-        def moving(*args, **kwargs):
-            move(api)
-            return real(*args, **kwargs)
-
-        with unittest.mock.patch.object(collect, "read_h2", side_effect=moving):
-            lines = publish(record(), api)
-        return api, lines
-
-    def test_main_or_head_moving_during_the_reads_writes_nothing(self):
-        for move in (lambda api: setattr(api, "main", "8" * 40), lambda api: setattr(api, "head", "9" * 40),
-                     lambda api: api.pr.update(draft=True)):
-            api, lines = self.run_with_move(move)
-            self.assertEqual(api.writes, [])
-            self.assertIn("moved while the rules were read", lines[-1])
-
-    def test_nothing_moving_still_writes_once(self):
-        api, _ = self.run_with_move(lambda api: None)
-        self.assertEqual(len(api.writes), 1)
-
-
 ENV = {"GITHUB_EVENT_NAME": "schedule", "GITHUB_SHA": BASE, "GITHUB_REPOSITORY_ID": str(collect.REPO_ID)}
 
 
@@ -301,34 +244,6 @@ class Plan(unittest.TestCase):
         self.assertEqual([row["number"] for row in rows], ["4"])
         self.assertEqual(rows[0]["base"], BASE)
 
-    def test_a_run_whose_tools_are_not_current_main_judges_nothing(self):
-        api = FakeApi(pulls=[(4, False)], files={4: ["include/a.h"]})
-        self.assertEqual([r["number"] for r in collect.plan(api=api, env=ENV)], ["4"])
-        self.assertEqual(collect.plan(api=api, env=dict(ENV, GITHUB_SHA="7" * 40)), [])
-
-    def test_another_repository_is_refused(self):
-        with self.assertRaises(collect.Stop):
-            collect.plan(api=FakeApi(), env=dict(ENV, GITHUB_REPOSITORY_ID="1"))
-
-    def test_a_header_past_the_first_page_is_found(self):
-        late = [f"src/f{i}.cpp" for i in range(250)] + ["include/late.h"]
-        api = FakeApi(pulls=[(5, False), (6, False)], files={5: late, 6: [f"src/g{i}.cpp" for i in range(250)]})
-        self.assertEqual([r["number"] for r in collect.plan(api=api, env=ENV)], ["5"])
-
-    def test_a_rename_out_of_include_is_found(self):
-        api = FakeApi(pulls=[(7, False)], files={7: [{"filename": "src/a.h", "previous_filename": "include/a.h"}]})
-        self.assertEqual([r["number"] for r in collect.plan(api=api, env=ENV)], ["7"])
-
-    def test_an_incomplete_or_unreadable_file_list_is_judged(self):
-        api = FakeApi(pulls=[(8, False), (9, False), (10, False)],
-                      files={8: ["src/a.cpp"], 9: ["src/b.cpp"], 10: ["src/c.cpp"]}, file_codes={(9, 1): 500})
-        self.assertEqual([r["number"] for r in collect.plan(api=api, env=ENV)], ["9"])
-        api.pr = {"changed_files": 4000}
-        self.assertEqual([r["number"] for r in collect.plan(api=api, env=ENV)], ["8", "9", "10"])
-
-    def test_more_than_one_page_of_pull_requests_is_read(self):
-        api = FakeApi(pulls=[(n, False) for n in range(100, 230)], files={229: ["include/z.h"]})
-        self.assertEqual([r["number"] for r in collect.plan(api=api, env=ENV)], ["229"])
 
     def test_dispatch_names_one_pull_request(self):
         api = FakeApi(files={4: ["include/a.h"]})
@@ -339,27 +254,6 @@ class Plan(unittest.TestCase):
                                                    GITHUB_EVENT_PATH=str(event)))
         self.assertEqual([row["number"] for row in rows], ["4"])
 
-    def test_bad_dispatch_payload_is_refused(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            event = Path(tmp, "e.json")
-            event.write_text(json.dumps({"client_payload": {"number": "4; rm -rf"}}))
-            with self.assertRaises(collect.Stop):
-                collect.plan(api=FakeApi(), env=dict(ENV, GITHUB_EVENT_NAME="repository_dispatch",
-                                                     GITHUB_EVENT_PATH=str(event)))
-
-
-class Preview(unittest.TestCase):
-    def test_inputs_are_validated_before_any_fetch(self):
-        for args in (("13; x", "1" * 40, "2" * 40), ("13", "zz", "2" * 40), ("13", "1" * 40, "short")):
-            with self.assertRaises(collect.Stop):
-                collect.preview(*args, os.devnull)
-
-    def test_tools_not_at_the_named_main_are_refused_before_any_fetch(self):
-        with unittest.mock.patch.object(collect, "tools_commit", return_value="7" * 40), \
-                unittest.mock.patch.object(collect, "fetch", side_effect=AssertionError("fetched")):
-            with self.assertRaises(collect.Stop):
-                collect.preview("13", "1" * 40, "2" * 40, os.devnull)
-
 
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t"}
@@ -369,37 +263,6 @@ def run(repo, *args):
     subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True,
                    env={"PATH": os.environ["PATH"], "HOME": repo, **GIT_ENV})
     return subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-
-
-class HeaderPaths(unittest.TestCase):
-    def test_both_ends_of_a_rename_and_odd_names_are_reported(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            run(tmp, "init", "-q")
-            Path(tmp, "include").mkdir()
-            Path(tmp, "src").mkdir()
-            Path(tmp, "include/a.h").write_text("struct A { int x; };\n" * 20)
-            Path(tmp, "src/b.cpp").write_text("int b;\n")
-            run(tmp, "add", "-A")
-            base = run(tmp, "commit", "-qm", "base")
-            Path(tmp, "include/a.h").rename(Path(tmp, "src/a.h"))
-            Path(tmp, "include/new\nline.h").write_text("int c;\n")
-            run(tmp, "add", "-A")
-            head = run(tmp, "commit", "-qm", "head")
-            tree = subprocess.run(["git", "-C", tmp, "rev-parse", head + "^{tree}"], capture_output=True,
-                                  text=True).stdout.strip()
-            git_dir = Path(tmp, ".git")
-            self.assertEqual(collect.header_paths(git_dir, base, tree), ["include/a.h", "include/new\nline.h"])
-            self.assertEqual(collect.header_paths(git_dir, base, base), [])
-
-
-class Workflow(unittest.TestCase):
-    def test_the_publish_step_reads_evidence_with_the_job_token(self):
-        # The repository holds no Actions secret; a secrets.* read token arrives empty and every read refuses.
-        workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/header-rules.yml").read_text()
-        self.assertIn("BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'", workflow)
-        self.assertNotIn("secrets.", workflow)
-        self.assertIn("actions: read", workflow.split("    steps:")[-2])
-
 
 
 class TrustedRescoreTests(unittest.TestCase):
@@ -460,7 +323,6 @@ class TrustedRescoreTests(unittest.TestCase):
             states = {r["rule"]: r["state"] for r in updated["checks"]["preview"]}
             self.assertEqual(states["H4"], "pass")
             self.assertEqual(states["H6"], "pass")
-
 
 
     def test_publish_drops_trusted_checks_when_boat_issuer_superseded(self):

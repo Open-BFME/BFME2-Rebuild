@@ -5,10 +5,6 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled, edited]
   repository_dispatch:
-    # bfme-source-refresh: admission or the merge queue backfill (ci/queue/enqueue.py) asks for the source rules of
-    # a commit on a main that moved since its last event; source rules only, then admission decides again.
-    # bfme-source-recheck: source rules only, then the landing and enqueue workflows look again.
-    # bfme-remeasure is not listed: with BFME_PR_COMPACT=yes managed-pr.yml publishes those source rules itself.
     types: [bfme-source-refresh, bfme-source-recheck]
   merge_group:
     types: [checks_requested]
@@ -37,7 +33,7 @@ jobs:
   source-rules:
     if: >-
       github.repository_id == '1464323350' &&
-      (vars.BFME_PR_COMPACT != 'yes' || github.event_name == 'merge_group' ||
+      (github.event_name == 'merge_group' ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'repository_dispatch' &&
            (github.event.action == 'bfme-source-refresh' || github.event.action == 'bfme-source-recheck') && github.actor_id == '41898282') ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&
@@ -83,9 +79,7 @@ jobs:
               echo "Expected the GitHub source repository. Found a different repository or service." >&2
               exit 1
             fi
-            if ! tools_sha=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25 \
-                  --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main" \
-                  <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.object.sha'); then
+            if ! tools_sha=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25       --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main"       <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.object.sha'); then
               echo "Expected current protected main. Found an unavailable main." >&2
               exit 1
             fi
@@ -124,13 +118,7 @@ jobs:
         env:
           SOURCE_TOOLS_SHA: ${{ steps.tools.outputs.sha }}
         run: |
-          env -i PATH=/usr/bin:/bin HOME="$HOME" RUNNER_TEMP="$RUNNER_TEMP" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
-            GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" \
-            GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            SOURCE_TOOLS_SHA="$SOURCE_TOOLS_SHA" SOURCE_TRANSPORT=public \
-            python3 -I -S -B source-rule-tools/tools/gates/workflow.py fetch
+          env -i PATH=/usr/bin:/bin HOME="$HOME" RUNNER_TEMP="$RUNNER_TEMP" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" SOURCE_TOOLS_SHA="$SOURCE_TOOLS_SHA" SOURCE_TRANSPORT=public python3 -I -S -B source-rule-tools/tools/gates/workflow.py fetch
 
       - name: Receive same-repository changes in the private repository
         if: steps.authorize.outputs.transport == 'private'
@@ -152,22 +140,13 @@ jobs:
           SOURCE_TOOLS_SHA: ${{ steps.tools.outputs.sha }}
           SOURCE_TRUSTED_BATCH: ${{ steps.authorize.outputs.trusted_batch }}
         run: |
-          env -i PATH=/usr/bin:/bin HOME="$HOME" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
-            GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" \
-            GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" SOURCE_OBJECTS="$SOURCE_OBJECTS" \
-            FETCH_REASON="$FETCH_REASON" SOURCE_TOOLS_SHA="$SOURCE_TOOLS_SHA" \
-            SOURCE_TRUSTED_BATCH="$SOURCE_TRUSTED_BATCH" \
-            python3 -I -S -B source-rule-tools/tools/gates/workflow.py evaluate
+          env -i PATH=/usr/bin:/bin HOME="$HOME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" SOURCE_OBJECTS="$SOURCE_OBJECTS" FETCH_REASON="$FETCH_REASON" SOURCE_TOOLS_SHA="$SOURCE_TOOLS_SHA" SOURCE_TRUSTED_BATCH="$SOURCE_TRUSTED_BATCH" python3 -I -S -B source-rule-tools/tools/gates/workflow.py evaluate
 
       - name: Report unavailable protected tools
         if: always() && !cancelled() && steps.trusted.outcome != 'success'
         shell: bash
         run: |
-          echo "Expected the source checks from current protected main. Found an unavailable tools checkout or a stale base." \
-            >> "$GITHUB_STEP_SUMMARY"
+          echo "Expected the source checks from current protected main. Found an unavailable tools checkout or a stale base." >> "$GITHUB_STEP_SUMMARY"
 
   publish-source-rules:
     needs: source-rules
@@ -194,9 +173,7 @@ jobs:
               echo "Expected the GitHub source repository. Found a different repository or service." >&2
               exit 1
             fi
-            if ! tools_sha=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25 \
-                  --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main" \
-                  <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.object.sha'); then
+            if ! tools_sha=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25       --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main"       <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.object.sha'); then
               echo "Expected current protected main. Found an unavailable main." >&2
               exit 1
             fi
@@ -206,9 +183,7 @@ jobs:
             fi
             if [[ "$tools_sha" != "$EVALUATED_TOOLS_SHA" ]]; then
               if [[ ! "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] ||
-                  ! compare_status=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25 \
-                    --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/compare/$tools_sha...$GITHUB_SHA" \
-                    <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.status') ||
+                  ! compare_status=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25         --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/compare/$tools_sha...$GITHUB_SHA"         <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.status') ||
                   [[ "$compare_status" != ahead && "$compare_status" != identical ]]; then
                 echo "Expected protected main to match the evaluated revision. Found a moved or invalid main." >&2
                 exit 1
@@ -264,12 +239,8 @@ jobs:
         if: always() && !cancelled() && steps.trusted.outcome != 'success'
         shell: bash
         run: |
-          echo "Source results were not published because protected main moved or its tools could not be loaded." \
-            >> "$GITHUB_STEP_SUMMARY"
+          echo "Source results were not published because protected main moved or its tools could not be loaded." >> "$GITHUB_STEP_SUMMARY"
 
-  # After a source-rules pass on a fork pull request or an admission-requested refresh, ask admission to decide now
-  # instead of at the next hourly run. Admission requests at most one refresh per commit per main per hour, so this
-  # cannot loop. No checkout and no pull request content here: only the validated number goes out.
   notify-admission:
     needs: [source-rules, publish-source-rules]
     if: >-
@@ -300,8 +271,6 @@ jobs:
           fi
           jq -n --argjson number "$NUMBER" '{event_type: "bfme-admit-request", client_payload: {number: $number}}' |
             gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input - >/dev/null
-      # A refresh that admission then holds starts no compiler check, so nothing else would tell the enqueue
-      # workflow that this backfill slot is free. It skips this head for its cooldown, so this cannot loop.
       - name: Ask the enqueue workflow to look now
         if: github.event_name == 'repository_dispatch'
         shell: bash
@@ -312,8 +281,6 @@ jobs:
           jq -n '{event_type: "bfme-land-next", client_payload: {}}' |
             gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input - >/dev/null
 
-  # After a landing-triggered hosted source recheck (bfme-source-recheck), wake landing immediately instead of
-  # waiting for the hourly sweep (GitHub Actions does not cascade workflow_run from GITHUB_TOKEN dispatches).
   notify-landing:
     needs: [source-rules, publish-source-rules]
     if: >-

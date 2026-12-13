@@ -42,6 +42,7 @@ from identity_index import map_index,symbol_index,function_span
 import compiler_support
 from upstream_proof import pristine_c
 import asm_policy
+from source_constructs import banned, code_only as lexical_code
 from functools import lru_cache
 import build  # noqa: E402  (read-only use: retail bytes, COFF parsing, toolchain paths)
 
@@ -79,29 +80,10 @@ LOG = PILOT / "log" / "judge.jsonl"
 def checker_hash():return verdict_digest(CODE_ROOT)
 
 def remote_judge(argv,misses,cache_only=False,keep_job=False,diff=None):
-    # Local hits and under-lock cache-only probes never wait for a sandbox.
-    # --diff runs on the pool too (its compile and comparison are the same; the sandbox prints the disassembly diff and the
-    # farm returns its stdout); only --keep-job, which needs the job dir here, and cache-only probes stay local.
-    # A run left to this host with work to do (misses, or a --diff) first takes one of its local-run slots and waits for
-    # memory (host_permits.local_run, held until exit), before main loads config/map.json and forks workers: runs queued
-    # here then hold ~30 MB, not the parsed map (2026-11-18: the checker host at 64 GB, 325 judge processes needed 111 GB).
-    def here():
-        if (misses or diff) and not cache_only:
-            import host_permits
-            remote_judge.held=host_permits.local_run()
-        return None
-    if not misses or cache_only or keep_job or os.environ.get('PILOT_REMOTE')=='0':return here()
-    farm=Path(os.environ['PILOT_FARM_DIR']) if 'PILOT_FARM_DIR' in os.environ else FARM
-    if farm is None:return here()
-    if os.environ.get('PILOT_REMOTE')!='1' and not (farm/'run/remote.on').exists():return here()
-    sys.path.append(str(farm))
-    try:
-        import farm_client
-        rc=farm_client.judge_remote(argv,PILOT,BARE,HOME)
-    except Exception as error:
-        print('[farm] remote judge unavailable ('+str(error)+'); judging locally on the checker host',file=sys.stderr)
-        return here()
-    return rc if rc is not None else here()
+    if (misses or diff) and not cache_only:
+        import host_permits
+        remote_judge.held=host_permits.local_run()
+    return None
 
 
 def ledger_names():
@@ -538,10 +520,10 @@ def pilot_judge_tu(job, tu, led):
     # Inline assembly only through a named allowlist entry with its evidence comment (asm_policy.py).
     asm_policy.set_job(job)   # the revision's config/asm_allowlist.json entries apply too
     asm_free, asm_problems = asm_policy.strip_allowed(text, tu)
-    if BANNED.search(asm_free):
+    if banned(asm_free, BANNED):
         gates.append("banned construct (asm/naked/emit/pragma optimize/alternatename)")
     gates.extend("inline assembly allowance: " + p for p in asm_problems)
-    code_only = re.sub(r"//.*", "", text)
+    code_only = lexical_code(text)
     for pattern, why in SHORTCUTS:
         if pattern.search(code_only):
             gates.append("shortcut: " + why)
@@ -956,7 +938,7 @@ def judge_tu(job,tu,led):
             res['gates'].append('external project header is not carried in the revision: '+str(h))
         text=h.read_text(errors='replace')
         asm_free,_asm_problems=asm_policy.strip_allowed(text,header_label(job,h))
-        if BANNED.search(asm_free) or any(p.search(re.sub(r'//.*','',text)) for p,_ in SHORTCUTS):
+        if banned(asm_free, BANNED) or any(p.search(lexical_code(text)) for p,_ in SHORTCUTS):
             res['gates'].append('header shortcut/banned construct: '+header_label(job,h))
     meta={int(r['rva'],16):r for r in rr}
     paired={int(r['rva'],16):r['symbol'] for r in res['rows'] if r.get('symbol') and r['status']=='MATCH'}
@@ -1043,7 +1025,6 @@ def judge_tu(job,tu,led):
     res['verification_blockers']=sorted(set(blockers))
     res['object_verified']=not blockers
     res['source_completeness']={'status':'unproven','reason':'Assigned owned/emitted rows were checked; the map extent and possible unassigned contributions do not prove a complete retail source file.','assigned_owned':len(owned),'matched_owned':res['function_match'],'object_verified':res['object_verified']}
-    if res['object_verified']:record_replay(job,tu,rr,res)
     return res
 
 _EXTENT_MAP=None
@@ -1065,33 +1046,6 @@ def extent_evidence(tu):
         _EXTENT_INDEX=index
         _EXTENT_MAP=MAP
     return _EXTENT_INDEX[tu]
-
-def record_replay(job,tu,rows,result):
-    import fcntl,hashlib
-    first=min(int(r['rva'],16) for r in rows if r['role']=='owned')
-    last=max(int(r['rva'],16) for r in rows if r['role']=='owned')
-    last_end=max(int(r['rva'],16)+function_span(MAP,int(r['rva'],16))['size'] for r in rows if r['role']=='owned')
-    obj=job/'obj'/(tu.replace('/','_')+'.obj')
-    content=hashlib.sha256(obj.read_bytes()).hexdigest()
-    record={'object_id':object_for(tu)['object_id'],'tu':tu,'first_rva':'0x%08X'%first,'last_rva':'0x%08X'%last,'end_rva':'0x%08X'%last_end,'evidence_class':('R' if extent_evidence(tu)['boundary_eligible'] else 'V'),'snapshot':MAP['snapshot'],'source_sha256':hashlib.sha256((job/tu).read_bytes()).hexdigest(),'object_sha256':content,'headers_sha256':hashlib.sha256(json.dumps({header_label(job,h):hashlib.sha256(h.read_bytes()).hexdigest() for h in included_headers(job,job/tu)},sort_keys=True).encode()).hexdigest(),'compiler_sha256':hashlib.sha256(Path(CL).read_bytes()).hexdigest(),'expected_sha256':hashlib.sha256((job/'expected'/(tu[4:]+'.json')).read_bytes()).hexdigest(),'symbols_sha256':hashlib.sha256((job/'config/symbols.json').read_bytes()).hexdigest() if (job/'config/symbols.json').exists() else 'none','checker_sha256':IMPORTED_FULL,'retail_sha256':retail_pe().sha256}
-    record.update(complete_file='unproven',complete_file_reason='assigned-row rebuild proof; complete original TU extent is not established',boundary_eligible=str(int(extent_evidence(tu)['boundary_eligible'])),boundary_reason=extent_evidence(tu)['reason'],previous_evidence_class='')
-    path=PILOT/'replay_evidence.csv'
-    with path.open('a+',newline='') as f:
-        fcntl.flock(f,fcntl.LOCK_EX);f.seek(0)
-        existing=list(csv.DictReader(f));f.seek(0,2)
-        for old in existing:
-            if any(o.get('tu')==old.get('tu') for o in MAP['objects']):
-                extent=extent_evidence(old['tu']);old['boundary_eligible']=str(int(extent['boundary_eligible']));old['boundary_reason']=extent['reason']
-                if not extent['boundary_eligible'] and old.get('evidence_class')=='R':
-                    old['previous_evidence_class']='R';old['evidence_class']='V'
-        writer=csv.DictWriter(f,fieldnames=list(record))
-        f.seek(0);old_header=next(csv.reader(f),[])
-        if old_header!=list(record):
-            f.seek(0);f.truncate();writer.writeheader()
-            for old in existing:writer.writerow({k:old.get(k,'not-recorded-prepass4') for k in record})
-        f.seek(0,2)
-        if not any(all(r.get(k)==v for k,v in record.items()) for r in existing):writer.writerow(record)
-
 
 
 def disasm(blob, base):

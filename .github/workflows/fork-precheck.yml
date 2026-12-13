@@ -1,12 +1,5 @@
 name: Fork VC++ 7.1 pre-check (claude.ai/code)
 
-# Runs ONLY on contributor forks so cloud sandboxes like claude.ai/code (which
-# can only attach the contributor's fork and lack local Wine/Docker) get full
-# G1-G8 source-rule + Visual C++ 7.1 byte-match feedback automatically.
-#
-# After pushing a branch to your fork, fetch the verdict purely via git:
-#   git fetch origin refs/precheck/<branch> && git show FETCH_HEAD:report.md
-
 on:
   push:
     branches-ignore:
@@ -39,8 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git remote add upstream https://github.com/Open-BFME/BFME2-Rebuild.git 2>/dev/null || \
-            git remote set-url upstream https://github.com/Open-BFME/BFME2-Rebuild.git
+          git remote add upstream https://github.com/Open-BFME/BFME2-Rebuild.git 2>/dev/null || git remote set-url upstream https://github.com/Open-BFME/BFME2-Rebuild.git
           git fetch --quiet upstream main
           if [ "$(git symbolic-ref --short -q HEAD || true)" != "main" ]; then
             git branch -f main upstream/main
@@ -80,12 +72,7 @@ jobs:
           BASE=$(git merge-base upstream/main HEAD)
           python3 tools/gates/gate.py . "$BASE" HEAD --json /tmp/fork-precheck/gate.json > /tmp/fork-precheck/gate.txt 2>&1
           GATE_RC=$?
-          python3 tools/local_check/precheck.py \
-            --base upstream/main \
-            --head HEAD \
-            --backend host \
-            --skip-gate \
-            --json /tmp/fork-precheck/precheck.json > /tmp/fork-precheck/precheck.txt 2>&1
+          python3 tools/local_check/precheck.py --base upstream/main --head HEAD --backend host --skip-gate --json /tmp/fork-precheck/precheck.json > /tmp/fork-precheck/precheck.txt 2>&1
           PRECHECK_RC=$?
           echo "gate_rc=$GATE_RC" >> "$GITHUB_OUTPUT"
           echo "precheck_rc=$PRECHECK_RC" >> "$GITHUB_OUTPUT"

@@ -30,7 +30,7 @@ ENGINE = ROOT.parent / "managed-nt2"
 sys.path.insert(0, str(CHECK))
 sys.path.insert(1, str(ENGINE))
 
-from config_reads import shard_repository  # noqa: E402
+from common import shard_repository  # noqa: E402
 from plan_shards import assign, source_files  # noqa: E402
 
 BATCH = 8
@@ -85,7 +85,7 @@ def memoize_projection(measure_mod, compare_mod):
             packed[key] = (files, original_pack(files))
         return packed[key][1]
 
-    measure_mod.projection = compare_mod.projection = projection
+    measure_mod.projection = projection
     measure_mod.pack_sources = pack_sources
     return built
 

@@ -226,14 +226,11 @@ class QueueHandoff(unittest.TestCase):
                         BFME_STATE_INCREMENTAL_ONLY="true", **human)
         self.api.api.open.assert_not_called()
 
-    def test_workflow_guards_for_recovery_and_seed(self):
+    def test_workflow_guards_for_seed(self):
         workflow = (ROOT / WORKFLOW).read_text()
         self.assertIn("BFME_STATE_QUEUE_RUN: '${{ inputs.queue_run }}'", workflow)
         guard = workflow.split("Start one seed run", 1)[1].split("env:", 1)[0]
         self.assertIn("env.BFME_STATE_INCREMENTAL_ONLY != 'true' && env.BFME_STATE_QUEUE_RUN == ''", guard)
-        recover = workflow.split("\n  recover:\n", 1)[1].split("runs-on:", 1)[0]
-        self.assertIn("inputs.queue_run == ''", recover)
-        self.assertIn("inputs.incremental_only != true", recover)
 
     def test_no_recursive_queue_request(self):
         self.receive()

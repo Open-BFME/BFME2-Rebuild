@@ -1,11 +1,6 @@
 name: BFME II header rules
 
-# Writes one status, "BFME II / Header rules", for each open pull request that changes include/: the composition of
-# H1-H8 (ci/header/compose.py). The landing workflow reads it only when BFME_AUTO_HEADERS is "yes". Everything runs
-# on GitHub-hosted runners. The pull request's files are fetched as Git objects in a step that holds no token, and
-# nothing from them is run.
 on:
-  # The compiler check asks for this after measuring a header change (bot-started runs start no workflow_run).
   repository_dispatch:
     types: [bfme-header-rules]
   schedule:
@@ -95,8 +90,7 @@ jobs:
           PR_HEAD: '${{ matrix.pull.head }}'
           PR_BASE: '${{ matrix.pull.base }}'
         run: |
-          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" LANG=C \
-            python3 -I -B ci/header/collect.py preview "$PR_NUMBER" "$PR_HEAD" "$PR_BASE" "$RUNNER_TEMP/header-preview.json"
+          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" LANG=C python3 -I -B ci/header/collect.py preview "$PR_NUMBER" "$PR_HEAD" "$PR_BASE" "$RUNNER_TEMP/header-preview.json"
       - name: Read authenticated H4/H6 header observations from Boat
         shell: bash
         env:
@@ -105,8 +99,7 @@ jobs:
       - name: Re-evaluate H3-H8 with authenticated header observations (no token in this step)
         shell: bash
         run: |
-          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" LANG=C \
-            python3 -I -B ci/header/collect.py rescore "$RUNNER_TEMP/header-preview.json" "$RUNNER_TEMP/header-trusted.json"
+          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" LANG=C python3 -I -B ci/header/collect.py rescore "$RUNNER_TEMP/header-preview.json" "$RUNNER_TEMP/header-trusted.json"
       - name: Compose H1-H8 and write BFME II / Header rules
         id: publish
         shell: bash

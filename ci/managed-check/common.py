@@ -1,4 +1,5 @@
 """Shared identities and safe interchange for the protected managed check."""
+from copy import copy
 import hashlib
 import json
 import os
@@ -41,7 +42,7 @@ RUNNER_LABEL = active_runner()
 PIN = {
     "image_sha256": APPROVED_RUNNERS[RUNNER_LABEL]["image_sha256"],
     "profile_sha256": APPROVED_RUNNERS[RUNNER_LABEL]["profile_sha256"],
-    "checker": "ca87dd903a8c1cee269d51190b7fed27d490cab2ba669c3f29e66ed7db36791a",
+    "checker": "ae2ed557846dd93bff30e119cd965c9efd1bdb25de15395b3b72e6cdb7c1f40b",
     "baseline_sha256": "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640",
 }
 APPROVED_IMAGE_PROFILES = frozenset(
@@ -84,3 +85,33 @@ def validate_binding(item):
         raise ValueError("A managed receipt has an unexpected source or tool identity.")
     return item
 
+
+
+LEDGERS = frozenset(("map.json", "symbols.json", "header_manifest.json"))
+MAX_BYTES = 160 * 1024**2
+
+
+def shard_repository(Git, path, sha, config=LEDGERS):
+    wanted = ({f"{sha}:config/{name}" for name in LEDGERS.intersection(config)}
+              if re.fullmatch(r"[0-9a-f]{40}", sha) else set())
+
+    class ShardGit(Git):
+        def __init__(self):
+            self.blobs, self.remaining = {}, MAX_BYTES
+            super().__init__(path, initialize=True)
+
+        def release_ledgers(self):
+            self.blobs.clear(); self.remaining = 0
+
+        def run(self, *args, **options):
+            if options or len(args) != 3 or args[:2] != ("cat-file", "blob") or args[2] not in wanted:
+                return super().run(*args, **options)
+            key = args[2]
+            if key in self.blobs:
+                return copy(self.blobs[key])
+            result = super().run(*args)
+            if result.returncode == 0 and self.remaining and len(result.stdout) <= self.remaining:
+                self.blobs[key] = copy(result); self.remaining -= len(result.stdout)
+            return result
+
+    return ShardGit()

@@ -19,7 +19,7 @@ import tempfile
 from types import SimpleNamespace
 
 from common import HEX40, PIN, digest, encoded, read, validate_binding, write
-from config_reads import shard_repository
+from common import shard_repository
 from intake import reconstruct
 from gitrepo import Git, git_environment, safe_path
 from pool_compare import TrustedPaths
@@ -27,7 +27,7 @@ from pool_protocol import decode
 import measure as canary_measure
 from measure import audit, pin, setup_home
 from edited_functions import edited
-from diff_scope import diff_lines
+from edited_functions import diff_lines
 from finished_index import (GLOBAL as _FI_GLOBAL, MAX_SOURCE_ARCHIVE as _FI_MAX_ARCHIVE,
                             MEMBER as _FI_MEMBER, Owners, REAL_HEADERS as _FI_REAL_HEADERS,
                             RealHeaders, is_named_tu as _fi_is_named_tu)

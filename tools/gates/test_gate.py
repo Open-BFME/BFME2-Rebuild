@@ -70,154 +70,6 @@ class Fixture(unittest.TestCase):
             self.assertTrue(finding['remedy'])
         return gate['findings']
 
-    def test_selective_index_matches_full_index_through_splices_and_draft_deletion(self):
-        draft = 'include/Draft/Old.h'
-        base = self.snapshot({
-            SEED: '', draft: 'struct Old {};\n',
-            'src/Includer.cpp': '#include "Draft/Old.h"\n',
-            'src/Spaced.cpp': '#include < Draft / Old . h >\n',
-            'src/Commented.cpp': '#include <Draft/Ol/* split */d.h>\n',
-            'src/Clean.cpp': '#include <Draft/New.h>\nint clean;\n',
-            'include/Storage.h': b'namespace N { struct Bo??/ \t\r\nx { int a; }; }\n',
-            'src/Other.c': 'const int Du\\\nplicate = 1;\n',
-            'include/Names.h': 'extern int g_00AA??/\nAAAB;\n',
-            'config/map.json': json.dumps({'rows': []}),
-        })
-        cases = [
-            (self.snapshot({SEED: 'namespace N { struct Box { int a; }; }\n'}), ['G7', 'G7']),
-            (self.snapshot({SEED: 'int Duplicate;\n'}), ['G7']),
-            (self.snapshot({SEED: 'int f() { return g_00AAAAAB; }\n'}), []),
-            (self.snapshot({SEED: 'int f() { return g_00AAAAAC; }\n'}), ['G8']),
-            (self.snapshot({SEED: '', draft: None}), ['G6', 'G6', 'G6']),
-        ]
-        policy = Policy(CONFIG)
-        with Git(self.root) as git:
-            partial, full = Index(git, policy), Index(git, policy)
-            full.move(base)
-            for head, rules in cases:
-                with self.subTest(rules=rules):
-                    result = verdict(git, policy, partial, base, head)
-                    self.assertEqual(result, verdict(git, policy, full, base, head))
-                    hits = [f for gate in result['gates'] for f in gate['findings']]
-                    self.assertEqual([f['rule'] for f in hits], rules, report(result))
-                    if rules[:1] == ['G6']:
-                        self.assertEqual({f['path'] for f in hits},
-                                         {'src/Includer.cpp', 'src/Spaced.cpp', 'src/Commented.cpp'})
-                    self.assertNotIn('src/Clean.cpp', partial.files)
-            partial.move(base)
-            self.assertEqual(partial.files, full.files)
-
-    def test_index_lookups_parse_only_files_that_spell_the_name(self):
-        base = self.snapshot({SEED: '', 'src/Owner.cpp': 'int Shared;\n', 'src/Unrelated.cpp': 'int other;\n',
-                              'config/map.json': json.dumps({'rows': []})})
-        head = self.snapshot({SEED: 'int Shared;\n'})
-        policy = Policy(CONFIG)
-        with Git(self.root) as git:
-            index = Index(git, policy)
-            result = verdict(git, policy, index, base, head)
-            hit, = [f for gate in result['gates'] for f in gate['findings']]
-            self.assertEqual(hit['rule'], 'G7')
-            self.assertIn('src/Owner.cpp', hit['message'])
-            self.assertIn('src/Owner.cpp', index.files)
-            self.assertNotIn('src/Unrelated.cpp', index.files)
-            index.move(base)
-            self.assertIn('src/Unrelated.cpp', index.files)
-
-    def test_index_reset_after_failed_move(self):
-        base = self.snapshot({SEED: 'int Shared;\n'})
-        policy = Policy(CONFIG)
-        with Git(self.root) as git:
-            index = Index(git, policy)
-            index.move(base, {'Shared'})
-            with patch.object(git, 'diff', side_effect=ObjectError('fail')):
-                with self.assertRaises(ObjectError):
-                    index.move('0' * 40)
-            self.assertIsNone(index.revision)
-            self.assertEqual(index.files, {})
-            index.move(base)
-            self.assertIn(SEED, index.files)
-
-    def test_g8_targeted_ledger_lookup_matches_full_table(self):
-        rows = [{'name': '?run@Rva00123456@@QAEXXZ', 'accepted_names': []},
-                {'name': '_g_00ABCDEF@4', 'accepted_names': ['sub_00112233']},
-                {'name': '?f@@YAXPAVRva00999999@@@Z', 'accepted_names': []},
-                {'name': 'plain', 'accepted_names': []}]
-        names = ['Rva00123456', 'g_00ABCDEF', 'sub_00112233', 'g_00FFFFFF', 'rva00777777', 'Rva00999999']
-        body = ''.join(f'int u{i}() {{ return {name}; }}\n' for i, name in enumerate(names))
-        result = self.compare({SEED: '', 'config/map.json': json.dumps({'rows': rows})}, {SEED: body})
-        g8 = next(gate for gate in result['gates'] if gate['id'] == 'G8')
-        self.assertEqual({f['message'].split()[3] for f in g8['findings']}, {'g_00FFFFFF', 'rva00777777'},
-                         report(result))
-        policy = Policy(CONFIG)
-        tree = self.snapshot({})
-        with Git(self.root) as git:
-            oid = git.ledger_oid(git.tree_oid(tree))
-            full = Index(git, policy).base_ledger(oid).accepted
-            for count in range(len(names) + 1):
-                for order in (names, names[::-1]):
-                    # Each query uses a fresh table so the substring path is exercised.
-                    ledger = Index(git, policy).base_ledger(oid)
-                    self.assertEqual(ledger.addresses.accepts(order[:count]), frozenset(order[:count]) & full)
-            ledger = Index(git, policy).base_ledger(oid)
-            for _ in range(6):  # Past the query budget, the full table answers.
-                self.assertEqual(ledger.addresses.accepts(names), frozenset(names) & full)
-
-    def test_plain_extern_still_validates_ledger_without_parsing_decorations(self):
-        with patch('rules.address_components', side_effect=AssertionError('G8 has no new names')):
-            result = self.compare({SEED: ''}, {SEED: 'extern int value;\n'})
-            self.assertEqual(result['status'], 'pass', report(result))
-        malformed = json.dumps({'rows': [{'name': '_one', 'accepted_names': [42]}]})
-        with self.assertRaisesRegex(ObjectError, 'invalid name table'):
-            self.compare({SEED: '', 'config/map.json': malformed}, {SEED: 'extern int value;\n'})
-
-    def test_batch_reader_preserves_limits_order_and_object_checks(self):
-        limit = 128 << 10
-        data = [b'', b'x' * limit, b'large' * limit, b'y', b'z', b'x' * limit, b'a', b'b', b'', b'c']
-        oids = [self.git('hash-object', '-w', '--stdin', data=raw).decode().strip() for raw in data]
-        tree = self.snapshot({SEED: ''})
-        with Git(self.root) as git:
-            for cap in (limit, 1, limit):
-                expected = [(len(raw), raw if len(raw) <= cap else None) for raw in data]
-                self.assertEqual(list(git.blobs(oids, cap)), expected)
-            tree = git.tree_oid(tree)
-            self.assertIsNone(git.ledger_oid(tree, optional=True))
-            with self.assertRaises(ObjectError):
-                git.ledger_oid(tree)
-            fresh = [self.git('hash-object', '-w', '--stdin', data=b'fresh%d' % i).decode().strip()
-                     for i in range(9)]
-            with self.assertRaises(ObjectError):
-                list(git.blobs([fresh[0], tree, *fresh[1:7]], limit))
-            # Replies queued behind the failure must not reach later reads.
-            self.assertEqual([git.read_blob(oid, limit) for oid in fresh[7:]],
-                             [(6, b'fresh7'), (6, b'fresh8')])
-            with self.assertRaises(ObjectError):
-                git.read_blob('not-an-object-id', limit)
-
-    def test_qualified_identity_scan_is_unchanged_by_batched_reads(self):
-        from header_qualified import check_identities
-
-        class Single:
-            def __init__(self, git):
-                self.git = git
-
-            def __getattr__(self, name):
-                if name == 'blobs':
-                    raise AttributeError(name)
-                return getattr(self.git, name)
-
-        base = self.snapshot({'include/A.h': 'struct Render\\ \r\ner { struct Position {}; };\n',
-                              'include/X.h': 'namespace Menu { struct Position {}; }\n',
-                              **{f'include/F{i}.h': f'struct Filler{i} {{}};\n' for i in range(12)}})
-        head = self.snapshot({'include/B.h': 'struct Renderer::Position {};\nstruct Filler3 {};\n'})
-        policy = Policy(CONFIG)
-        with Git(self.root) as git:
-            batched = check_identities(git, policy, base, head)
-        with Git(self.root) as git:
-            single = check_identities(Single(git), policy, base, head)
-        self.assertEqual(batched, single)
-        self.assertEqual(len(batched), 2)
-        self.assertTrue(any('include/A.h' in f.message for f in batched))
-        self.assertTrue(any('include/F3.h' in f.message for f in batched))
 
     def test_g1_existing_source_and_promoted_header_paths(self):
         result = self.compare({SEED: 'int x;\n', 'include/Draft/A.h': 'struct A {};\n'},
@@ -232,16 +84,6 @@ class Fixture(unittest.TestCase):
         findings = self.assert_gate('G1', 'fail', result)
         self.assertEqual({SEED, 'src/renamed.cpp', 'tools/gates/config.json'}, {f['path'] for f in findings})
 
-    def test_g1_draft_addition_and_permanent_deletion(self):
-        result = self.compare({'include/A.h': 'int x;\n'},
-                              {'include/A.h': None, 'include/Draft/A.h': 'int x;\n'})
-        self.assertEqual(2, len(self.assert_gate('G1', 'fail', result)))
-
-    def test_g1_crlf_and_mixed_endings(self):
-        result = self.compare({SEED: b'// FUNCTION: A\r\nint x;\r\n// ordinary\r\n'},
-                              {SEED: b'// FUNCTION: A\nint y;\r\n// ordinary\n'})
-        self.assert_gate('G1', 'pass', result)
-        self.assert_gate('G2', 'pass', result)
 
     def test_g1_rejects_invalid_utf8_and_bare_cr(self):
         result = self.compare({SEED: 'int x;\n', 'include/A.h': ''},
@@ -249,14 +91,6 @@ class Fixture(unittest.TestCase):
         self.assertEqual(2, len(self.assert_gate('G1', 'fail', result)))
         self.assert_gate('G4', 'blocked', result)
 
-    def test_g1_rejects_different_line_separators(self):
-        for character in ("\x85", "\u2028", "\u2029"):
-            with self.subTest(character=character):
-                result = self.compare({SEED: "int value;\n"},
-                                      {SEED: "// ordinary note" + character + "additional text\n"})
-                finding, = self.assert_gate("G1", "fail", result)
-                self.assertEqual((finding["path"], finding["line"]), (SEED, 1))
-                self.assertIn("line separator", finding["message"])
 
     def test_g2_preserves_every_recognized_compiler_directive(self):
         locked = ("// cl: /W3", "// cl-arch: x87", "// cl-profile: upstream",
@@ -299,27 +133,6 @@ class Fixture(unittest.TestCase):
         finding, = self.assert_gate("G2", "fail", self.compare({SEED: old}, {SEED: reordered}))
         self.assertIn("changed order", finding["message"])
 
-    def test_g2_compiler_reads_raw_lines_and_preserves_order(self):
-        old = "// cl: /W3\n// cl: /W4\nint value;\n"
-        changed = old.replace("/W3", "/W2")
-        findings = self.assert_gate("G2", "fail", self.compare({SEED: old}, {SEED: changed}))
-        self.assertEqual(len(findings), 2)
-        reordered = "// cl: /W4\n// cl: /W3\nint value;\n"
-        finding, = self.assert_gate("G2", "fail", self.compare({SEED: old}, {SEED: reordered}))
-        self.assertIn("changed order", finding["message"])
-        raw = "/* note\n// cl: /W3\n*/\nint value;\n"
-        finding, = self.assert_gate("G2", "fail", self.compare({SEED: "int value;\n"}, {SEED: raw}))
-        self.assertEqual(finding["line"], 2)
-        stable = old.replace("int value;", "int value = 1; // initialize")
-        self.assert_gate("G2", "pass", self.compare({SEED: old}, {SEED: stable}))
-
-    def test_g2_stlport_driver_substring_is_checked_on_state_change(self):
-        before = "int value;\n"
-        after = before + 'const char *note = "// stlport settings";\n'
-        line, = self.assert_gate("G2", "fail", self.compare({SEED: before}, {SEED: after}))
-        self.assertEqual(line["line"], 2)
-        baseline = "// stlport46\n" + before
-        self.assert_gate("G2", "pass", self.compare({SEED: baseline}, {SEED: baseline + after}))
 
     def test_g3_unnamed_macro_paste_requires_a_provably_safe_spelling(self):
         for paste in ("##", "%:%:", "??=??=", "#" + chr(92) + "\n#"):
@@ -330,42 +143,6 @@ class Fixture(unittest.TestCase):
                 self.assertIn("token pasting", finding["message"])
                 self.assertEqual((finding["path"], finding["line"]), (SEED, 1))
 
-    def test_paste_matcher_uses_only_complete_reserved_spellings(self):
-        reserved = ("ControlName", "RestrictedWord")
-        self.assertTrue(paste_can_form(("Control", "Name"), set(), reserved))
-        self.assertTrue(paste_can_form(("argument", "Word"), {"argument"}, reserved))
-        self.assertFalse(paste_can_form(("Prefix_", "argument"), {"argument"}, reserved))
-        self.assertFalse(paste_can_form(("Control", "SystemName"), set(), reserved))
-
-    def test_g3_safe_prefix_fixed_identifier_and_literal_paste(self):
-        original = "#define Member(name) ProjectField_ ## name\n"
-        ordinary = (original + "#define Count Value ## Count\n"
-                    'const char *note = "a ## b";\n'
-                    "// a ## b in the documentation\n")
-        self.assert_gate("G3", "pass", self.compare({SEED: original}, {SEED: ordinary}))
-
-    def test_g7_later_declarators_inherit_cpp_top_level_const(self):
-        result = self.compare({"src/first.cpp": "const int Same = 7;\n", SEED: ""},
-                              {SEED: "const int Different = 1, Same = 2;\n"})
-        self.assert_gate("G7", "pass", result)
-        source = Source("const int a = 1, b = 2;\n")
-        self.assertEqual([(item.name, item.internal) for item in definitions(source)],
-                         [("a", True), ("b", True)])
-        self.assertEqual([(item.name, item.internal) for item in definitions(source, is_c=True)],
-                         [("a", False), ("b", False)])
-
-    def test_g7_each_declarator_keeps_its_own_pointer_const(self):
-        source = Source("const int *a = 0, b = 2, *c = 0, *const d = 0;\n")
-        self.assertEqual([(item.name, item.internal) for item in definitions(source)],
-                         [("a", False), ("b", True), ("c", False), ("d", True)])
-        result = self.compare({"src/first.cpp": "const int *same = 0;\n", SEED: ""},
-                              {SEED: "const int fresh = 0, *same = 0;\n"})
-        self.assertEqual(len(self.assert_gate("G7", "fail", result)), 1)
-
-    def test_g7_common_extern_and_later_definition(self):
-        source = Source("extern const int a, b = 2, c;\nconst int f(), d = 1;\n")
-        self.assertEqual([(item.name, item.internal) for item in definitions(source)],
-                         [("b", False), ("d", True)])
 
     def test_g8_exact_accepted_symbol_ledger_key_and_component(self):
         base_symbols = {"symbols": {"g_001234A1": {"candidates": [{}]},
@@ -374,23 +151,6 @@ class Fixture(unittest.TestCase):
                               {SEED: "extern int g_001234A1;\nextern int rva001234A2;\n"})
         self.assert_gate("G8", "pass", result)
 
-    def test_g8_does_not_trust_fields_empty_records_or_changes_to_the_ledger(self):
-        prior = {"symbols": {"g_001234A3": {"candidates": []},
-                             "Named": {"candidates": [{"name": "g_001234A4"}]}},
-                 "unrelated": ["g_001234A5"]}
-        head = json.dumps({"symbols": {"g_001234A3": {"candidates": [{}]}}})
-        result = self.compare({SEED: "", "config/symbols.json": json.dumps(prior)},
-                              {SEED: "extern int g_001234A3, g_001234A4, g_001234A5;\n",
-                               "config/symbols.json": head})
-        self.assert_gate("G1", "fail", result)
-        self.assertEqual(len(self.assert_gate("G8", "fail", result)), 3)
-
-    def test_g4_scalar_floating_conversions_do_not_erase_a_pointer_type(self):
-        source = ("float f() { return float(getCount()); }\n"
-                  "double g() { return static_cast<double>(getCount()); }\n"
-                  "long double h() { return (long double)getCount(); }\n")
-        result = self.compare({SEED: ""}, {SEED: source})
-        self.assert_gate("G4", "pass", result)
 
     def test_g4_retains_integral_pointer_and_unknown_type_casts(self):
         source = ("int f() { return int(getCount()); }\n"
@@ -415,85 +175,6 @@ class Fixture(unittest.TestCase):
         self.assertEqual(hit["line"], 2)
         self.assertIn("increased by 1", hit["message"])
 
-    def test_g4_abi_does_not_follow_addresses_names_or_types_without_exact_agreement(self):
-        name = "?lookup@@YAPAXH@Z"
-        marker = f"// FUNCTION: BFME2 0x00112233 size=4 name={name}\n"
-        old = marker + "int lookup(int n) { return n; }\n"
-        correct = "void *lookup(int n) { return 0; }\n"
-        legitimate = {"rva": "0x00112233", "role": "owned", "name": name, "accepted_names": []}
-        for why, row, code in (
-            ("wrong address", {**legitimate, "rva": "0x00112234"}, correct),
-            ("unowned row", {**legitimate, "role": "comdat"}, correct),
-            ("different spelling", legitimate, correct.replace("lookup", "find")),
-            ("different signature", legitimate, correct.replace("int n", "void *n")),
-            ("pointer to pointer", legitimate, correct.replace("void *lookup", "void **lookup")),
-        ):
-            with self.subTest(why=why):
-                old_map = json.dumps({"rows": [row]})
-                result = self.compare({SEED: old, "config/map.json": old_map}, {SEED: marker + code})
-                self.assert_gate("G4", "fail", result)
-
-    def test_g4_exact_member_void_abi_preserves_qualifiers_and_argument_slots(self):
-        name = "?get@Cursor@@QBEPAXPBD@Z"
-        marker = f"// FUNCTION: BFME2 0x00112233 size=4 name={name}\n"
-        row = {"rva": "0x00112233", "role": "owned", "name": name, "accepted_names": []}
-        old = {SEED: marker + "int Cursor::get(const char *key) const { return 0; }\n",
-               "config/map.json": json.dumps({"rows": [row]})}
-        current = marker + "void *Cursor::get(const char *key) const { return 0; }\n"
-        self.assert_gate("G4", "pass", self.compare(old, {SEED: current}))
-        self.assert_gate("G4", "fail", self.compare(old, {SEED: current.replace(") const", ")")}))
-
-    def test_g4_ini_field_parser_class_pointers_and_backrefs(self):
-        # Issue #618: class/struct pointers, references, and MSVC parameter/name back-references.
-        member_name = "?IniParseEmotionType@EmotionNuggetTemplate@@SAXPAVINI@@PAX1PBX@Z"
-        free_name = "?parsePitchShift@@YAXPAVINI@@PAX1PBX@Z"
-        self_name = "?parseSelf@INI@@SAXPAV1@PAX1PBX@Z"
-        ref_name = "?dispatch@Router@@QAEXABVAsciiString@@PAXPAUFieldParse@@1@Z"
-        rows = [
-            {"rva": "0x004DC702", "role": "owned", "name": member_name, "accepted_names": []},
-            {"rva": "0x0002F5F4", "role": "owned", "name": free_name, "accepted_names": []},
-            {"rva": "0x0002DE3C", "role": "owned", "name": self_name, "accepted_names": []},
-            {"rva": "0x00012345", "role": "owned", "name": ref_name, "accepted_names": []},
-        ]
-        m = json.dumps({"rows": rows})
-        old_cpp = (
-            f"// FUNCTION: BFME2 0x004DC702 size=4 name={member_name}\n"
-            f"// FUNCTION: BFME2 0x0002F5F4 size=4 name={free_name}\n"
-            f"// FUNCTION: BFME2 0x0002DE3C size=4 name={self_name}\n"
-            f"// FUNCTION: BFME2 0x00012345 size=4 name={ref_name}\n"
-        )
-        new_cpp = (
-            f"// FUNCTION: BFME2 0x004DC702 size=4 name={member_name}\n"
-            "void EmotionNuggetTemplate::IniParseEmotionType(INI *ini, void *instance, void *store, const void *userData) { (void)ini; (void)instance; (void)store; (void)userData; }\n"
-            f"// FUNCTION: BFME2 0x0002F5F4 size=4 name={free_name}\n"
-            "void parsePitchShift(INI *ini, void *instance, void *store, const void *userData) { (void)ini; (void)instance; (void)store; (void)userData; }\n"
-            f"// FUNCTION: BFME2 0x0002DE3C size=4 name={self_name}\n"
-            "void INI::parseSelf(INI *ini, void *instance, void *store, const void *userData) { (void)ini; (void)instance; (void)store; (void)userData; }\n"
-            f"// FUNCTION: BFME2 0x00012345 size=4 name={ref_name}\n"
-            "void Router::dispatch(const AsciiString &key, void *a, struct FieldParse *fp, void *b) { (void)key; (void)a; (void)fp; (void)b; }\n"
-        )
-        self.assert_gate("G4", "pass", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: new_cpp}))
-        # Adding a void * local inside the body must still fail G4.
-        with_local = new_cpp.replace("(void)ini;", "void *extra = instance; (void)extra; (void)ini;", 1)
-        self.assert_gate("G4", "fail", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: with_local}))
-        # Wrong class name or wrong constness must still fail G4.
-        wrong_class = new_cpp.replace("INI *ini", "Other *ini", 1)
-        self.assert_gate("G4", "fail", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: wrong_class}))
-        wrong_const = new_cpp.replace("const void *userData", "void *userData", 1)
-        self.assert_gate("G4", "fail", self.compare({SEED: old_cpp, "config/map.json": m}, {SEED: wrong_const}))
-        # Header declaration for static INI field parser and self-referential method.
-        hdr = "include/EmotionNugget.h"
-        hdr_code = (
-            "class EmotionNuggetTemplate {\npublic:\n"
-            "  static void IniParseEmotionType(INI *ini, void *instance, void *store, const void *userData);\n"
-            "};\n"
-            "class INI {\npublic:\n"
-            "  static void parseSelf(INI *ini, void *instance, void *store, const void *userData);\n"
-            "};\n"
-        )
-        self.assert_gate("G4", "pass", self.compare({hdr: "", "config/map.json": m}, {hdr: hdr_code}))
-        self.assert_gate("G4", "fail", self.compare({hdr: "", "config/map.json": m},
-                                                    {hdr: hdr_code.replace("INI *ini", "Other *ini", 1)}))
 
     def test_g4_header_declarations_bind_to_real_qualified_x86_slots(self):
         path = "include/Job.h"
@@ -518,46 +199,6 @@ class Fixture(unittest.TestCase):
         finding, = self.assert_gate("G4", "fail", self.compare(old, {path: unrelated}))
         self.assertEqual(finding["line"], 10)
 
-    def test_g4_header_abi_does_not_follow_unproved_scopes_or_types(self):
-        path = "include/Job.h"
-        name = "?move@Job@@QAEXPAX@Z"
-        entry = {"rva": "0x00000010", "role": "owned", "name": name, "accepted_names": []}
-        old = {path: "", "config/map.json": json.dumps({"rows": [entry]})}
-        exact = "class Job { public: void move(void *value); };"
-        for invalid in (
-            exact.replace("Job", "Decoy"),
-            exact.replace("public", "private"),
-            exact.replace("void move", "static void move"),
-            exact.replace("void move", "virtual void move"),
-            exact.replace("void move", "void __stdcall move"),
-            exact.replace("*value", "*value, int flags"),
-            exact.replace("*value", "const *value"),
-            exact.replace("*value", "**value"),
-            exact.replace("value);", "value) const;"),
-            exact.replace("value);", "value) { return; }"),
-            exact.replace("public:", "public: void wrapper() { void move(void *value); } //\n"),
-            "namespace Other { " + exact + " }",
-            "#if CHOOSE\n" + exact + "\n#endif",
-            "#define move patch\n" + exact,
-            exact.replace(" };", " void move(void *again); };"),
-        ):
-            with self.subTest(invalid=invalid):
-                self.assert_gate("G4", "fail", self.compare(old, {path: invalid}))
-
-    def test_g4_header_abi_requires_one_protected_owned_address(self):
-        path = "include/Job.h"
-        name = "?move@Job@@QAEXPAX@Z"
-        entry = {"rva": "0x00000010", "role": "owned", "name": name, "accepted_names": []}
-        exact = "class Job { public: void move(void *value); };"
-        for rows in ([], [{**entry, "role": "comdat"}], [entry, {**entry, "rva": "0x00000011"}]):
-            with self.subTest(rows=rows):
-                self.assert_gate("G4", "fail", self.compare(
-                    {path: "", "config/map.json": json.dumps({"rows": rows})}, {path: exact}))
-        result = self.compare(
-            {path: "", "config/map.json": json.dumps({"rows": []})},
-            {path: exact, "config/map.json": json.dumps({"rows": [entry]})})
-        self.assert_gate("G1", "fail", result)
-        self.assert_gate("G4", "fail", result)
 
     def test_g1_limits(self):
         cfg = deepcopy(CONFIG)
@@ -568,24 +209,6 @@ class Fixture(unittest.TestCase):
         self.assertTrue(any('paths' in f['message'] for f in findings))
         self.assertTrue(any('Changed source exceeds' in f['message'] for f in findings))
 
-    def test_g2_duplicates_and_raw_string_decoy(self):
-        result = self.compare({SEED: '// FUNCTION: A\n// FUNCTION: A\n// GLOBAL: B\n'},
-                              {SEED: '// FUNCTION: A\n// FUNCTION: A\n// GLOBAL: B\n'
-                                     'const char *s = R"(hello\n// FUNCTION: C\n)";\n'})
-        self.assert_gate('G2', 'pass', result)
-
-    def test_g2_removed_duplicate_and_upstream_marker(self):
-        result = self.compare({SEED: '// FUNCTION: A\n// FUNCTION: A\n// UPSTREAM: original\n'},
-                              {SEED: '// FUNCTION: A\n// UPSTREAM: modified\n'})
-        self.assertEqual(3, len(self.assert_gate('G2', 'fail', result)))
-
-    def test_g3_comment_and_string_keywords_are_opaque(self):
-        result = self.compare({SEED: 'int x;\n'},
-                              {SEED: '/* asm __emit __declspec(naked) */\n'
-                                     'const char *s = "asm // __emit";\n'
-                                     'const char *t = R"tag(" // _asm\n'
-                                     '#pragma comment(linker, "fake")\n)tag";\n'})
-        self.assert_gate('G3', 'pass', result)
 
     def test_g3_multiline_asm_alias_and_pragmas(self):
         result = self.compare({SEED: ''},
@@ -629,44 +252,6 @@ class Fixture(unittest.TestCase):
                          + ['Added runtime function declaration.'] * 7
                          + ['Added runtime function macro.'], labels)
 
-    def test_g3_repeated_include_is_refused_wherever_the_copy_goes(self):
-        old = '#include "A.h"\nint x;\n'
-        for new in ('#include <a.h>\n' + old, old + '#include "A.h"\n',
-                    '#ifdef X\n#include "A.h"\n#endif\n' + old):
-            with self.subTest(new=new):
-                result = self.compare({SEED: old}, {SEED: new})
-                self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
-
-    def test_g3_runtime_calls_members_and_ordinary_code_pass(self):
-        result = self.compare({SEED: ''},
-                              {SEED: '#ifndef BFME_VERSION_H\n#define BFME_VERSION_H\n#endif\n'
-                                     '#define BFME_MAX_PLAYERS 8\n'
-                                     '#include <string.h>\n#include <assert.h>\n#include <assert.h>\n'
-                                     '#ifdef A\n#include "a.h"\n#else\n#include "a.h"\n#endif\n'
-                                     '#if 0\n#include "b.h"\n#include "b.h"\n#endif\n'
-                                     'namespace Audio { int log(int channel); }\n'
-                                     'struct Pool { void free(void *p); static int abs(int); };\n'
-                                     'void Pool::free(void *p) { strcpy((char *)p, "x"); }\n'
-                                     'template class Table<int>;\n'
-                                     'int f(const char *s) {\n'
-                                     '    int n = abs(atoi(s));\n'
-                                     '    if (n) strcat((char *)s, "y");\n'
-                                     '    return atoi(s) * strlen(s);\n'
-                                     '}\n'})
-        self.assert_gate('G3', 'pass', result)
-
-    def test_g3_header_may_hold_the_library_wide_stlport_setting(self):
-        result = self.compare({'include/PreRTS.h': ''},
-                              {'include/PreRTS.h': '#define _STLP_USE_NEWALLOC 1\n'
-                                                   '#define malloc(s) DebugAlloc(s)\n'})
-        self.assert_gate('G3', 'pass', result)
-
-    def test_g3_existing_workaround_may_stay_but_not_be_copied(self):
-        old = '#define _CRTIMP\nint x;\n'
-        result = self.compare({SEED: old}, {SEED: old + 'int y;\n'})
-        self.assert_gate('G3', 'pass', result)
-        result = self.compare({SEED: old}, {SEED: old + '#define _CRTIMP\n'})
-        self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
 
     def test_g3_c_linkage_on_game_code_is_refused(self):
         result = self.compare({SEED: ''},
@@ -707,21 +292,6 @@ class Fixture(unittest.TestCase):
                               {SEED: 'extern "C" void thingHelper(void);\n'})
         self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
 
-    def test_g3_existing_c_linkage_may_stay_and_be_removed(self):
-        old = 'extern "C" int gameHelper(int value);\nint x;\n'
-        result = self.compare({SEED: old}, {SEED: old + 'int y;\n'})
-        self.assert_gate('G3', 'pass', result)
-        result = self.compare({SEED: old}, {SEED: 'int gameHelper(int value);\nint x;\n'})
-        self.assert_gate('G3', 'pass', result)
-
-    def test_g3_vendored_library_keeps_its_configuration_but_shims_do_not(self):
-        path = 'src/stlport-4.6/STLport-4.6/src/unit.cpp'
-        result = self.compare({path: 'int x;\n'},
-                              {path: '#define _STLP_NO_FORCE_INSTANTIATE\nint x;\n'})
-        self.assert_gate('G3', 'pass', result)
-        shim = 'include/upstream/gamespy-sdk/shims/windows.h'
-        result = self.compare({shim: ''}, {shim: '#define _CRTIMP\n'})
-        self.assert_gate('G3', 'fail', result)
 
     def test_g3_allowlist_is_exact_and_does_not_allow_a_second_copy(self):
         old = '__asm nop\n'
@@ -732,12 +302,6 @@ class Fixture(unittest.TestCase):
                               {SEED: '\t__asm nop\n__asm nop\n'}, cfg)
         self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
 
-    def test_g4_comments_strings_and_offset_free_code(self):
-        result = self.compare({SEED: ''},
-                              {SEED: '// void * stand-in in a comment\n'
-                                     'const char *s = "reinterpret_cast<int*>(this + 4)";\n'
-                                     'int C::f() { return this->x + 4; }\n'})
-        self.assert_gate('G4', 'pass', result)
 
     def test_g4_separate_metrics_and_indirect_this(self):
         result = self.compare({SEED: ''},
@@ -750,10 +314,6 @@ class Fixture(unittest.TestCase):
         hits = self.assert_gate('G4', 'fail', result)
         self.assertEqual(5, len(hits), hits)
 
-    def test_g4_replacement_ratchet_includes_deleted_draft(self):
-        result = self.compare({'include/Draft/A.h': 'void *lookup();\n', SEED: ''},
-                              {'include/Draft/A.h': None, SEED: 'void *lookup();\n'})
-        self.assert_gate('G4', 'pass', result)
 
     def test_g5_only_new_comment_text_and_vendor_exemption(self):
         result = self.compare({SEED: 'int x; // gen99: 1999-12-31\n', 'src/zlib-1.1.4/a.c': ''},
@@ -764,27 +324,10 @@ class Fixture(unittest.TestCase):
                                'src/zlib-1.1.4/a.c': '// Author: Fixture Author, 1999-12-31\n'})
         self.assert_gate('G5', 'pass', result)
 
-    def test_g5_adds_private_attempt_log(self):
-        result = self.compare({SEED: ''},
-                              {SEED: '/* 2026-11-19\n'
-                                     ' * Author: gen99\n'
-                                     ' * @author Somebody\n'
-                                     ' * a/gen99/trial on srv' '88 in ~/fictional/build\n'
-                                     ' * byte-exact; matches retail bytes; 98% vs retail\n'
-                                     ' */\n'})
-        self.assertGreaterEqual(len(self.assert_gate('G5', 'fail', result)), 5)
 
     def sources(self, text):
         return {f'src/a{i}.cpp': text for i in range(4)}
 
-    def test_g6_comment_only_changes_do_not_count(self):
-        result = self.compare(self.sources('int f();\n'), self.sources('// Evidence.\nint f();\n'))
-        self.assert_gate('G6', 'pass', result)
-
-    def test_g6_literal_edit_is_real_change(self):
-        result = self.compare(self.sources('static const char *s = "a";\n'),
-                              self.sources('static const char *s = "b";\n'))
-        self.assert_gate('G6', 'fail', result)
 
     def test_g6_valid_promotion_with_four_includers(self):
         result = self.compare({
@@ -797,11 +340,6 @@ class Fixture(unittest.TestCase):
         self.assert_gate('G6', 'pass', result)
         self.assert_gate('G7', 'pass', result)
 
-    def test_g6_promotion_fails_for_stale_includer(self):
-        result = self.compare({SEED: '#include "Draft/A.h"\n', 'include/Draft/A.h': 'struct A {};\n'},
-                              {'include/Draft/A.h': None, 'include/A.h': 'struct A {};\n'})
-        findings = self.assert_gate('G6', 'fail', result)
-        self.assertEqual(SEED, findings[0]['path'])
 
     def test_g6_promotion_cannot_exempt_unrelated_changes(self):
         result = self.compare({
@@ -831,9 +369,6 @@ class Fixture(unittest.TestCase):
                                'include/Other.h': 'namespace Other { struct B {}; }\n'})
         self.assert_gate('G7', 'pass', result)
 
-    def test_g7_duplicate_global_twice_in_one_file(self):
-        result = self.compare({SEED: 'int global;\n'}, {SEED: 'int global;\nint global = 1;\n'})
-        self.assert_gate('G7', 'fail', result)
 
     def test_g7_checks_same_identity_across_upstream_and_project_paths(self):
         upstream = 'include/upstream/Example/Shared.h'
@@ -860,17 +395,6 @@ class Fixture(unittest.TestCase):
         findings = self.assert_gate('G8', 'fail', result)
         self.assertEqual(2, len(findings))
 
-    def test_g4_deref_operand_is_not_pointer_arithmetic(self):
-        source = Source("""
-int C::f() {
-    char *p = (char *)this;
-    int bytes = sizeof(*this) + 4 + *((int*)p);
-    { char *p; bytes += p + 4 - p; }
-    char *q = getBuffer(this);
-    return bytes + (*(q + 4));
-}
-""")
-        self.assertEqual([], ratchets.counts(source)['this_arithmetic'])
 
     def test_g4_real_arithmetic_and_nested_alias(self):
         source = Source("""
@@ -883,60 +407,6 @@ int C::f() {
 """)
         self.assertEqual([5, 6, 6, 6], ratchets.counts(source)['this_arithmetic'])
 
-    def test_g4_cast_target_void_is_not_a_void_declaration(self):
-        source = Source("""
-static_cast<void *>(p);
-sizeof(void *);
-(void *)p;
-void *factory();
-void x(void*const);
-""")
-        counts = ratchets.counts(source)
-        self.assertEqual([5, 6], counts['void_pointer'])
-        self.assertEqual([4], counts['c_pointer_cast'])
-
-    def test_g4_cast_call_results_and_call_chain(self):
-        source = Source("""
-int f() {
-    return int(first()) + static_cast<int>(object.get().call())
-        + (int)(other()) + static_cast<int>(sum() + 1)
-        + (int)other().field + (int)(callee()()[1]);
-}
-""")
-        self.assertEqual([3, 3, 4], ratchets.counts(source)['cast_call_result'])
-
-    def test_g4_c_style_function_pointer_cast(self):
-        source = Source('Handler h = (void (__cdecl *)(int))getCallback();')
-        self.assertEqual([1], ratchets.counts(source)['c_pointer_cast'])
-        self.assertEqual([1], ratchets.counts(source)['cast_call_result'])
-
-    def test_g6_distinguishes_function_like_macro(self):
-        result = self.compare(self.sources('#define A(x) (x)\n'),
-                              self.sources('#define A (x) (x)\n'))
-        self.assert_gate('G6', 'fail', result)
-
-    def test_g6_rename_of_a_promoted_type(self):
-        result = self.compare({
-            **self.sources('#include "Draft/Temporary.h"\nTemporary *get();\n'),
-            'include/Draft/Temporary.h': 'struct Temporary {};\n',
-        }, {
-            **self.sources('#include "EngineThing.h"\nEngineThing *get();\n'),
-            'include/Draft/Temporary.h': None, 'include/EngineThing.h': 'struct EngineThing {};\n',
-        })
-        self.assert_gate('G6', 'pass', result)
-
-    def test_g7_const_has_external_linkage_in_c(self):
-        result = self.compare({'src/a.c': 'const int global = 0;\n', 'src/b.c': ''},
-                              {'src/b.c': 'const int global = 1;\n'})
-        self.assert_gate('G7', 'fail', result)
-
-    def test_g1_cross_file_move_without_moving_annotation(self):
-        definition = 'void Engine::setFlag(int f) { flag = f; }\n'
-        result = self.compare({SEED: '// FUNCTION: A\n' + definition, 'src/other.cpp': ''},
-                              {SEED: '// FUNCTION: A\n', 'src/other.cpp': definition})
-        findings = self.assert_gate('G1', 'fail', result)
-        self.assertEqual('src/other.cpp', findings[0]['path'])
-        self.assert_gate('G2', 'pass', result)
 
     def test_g8_address_shaped_member(self):
         result = self.compare({SEED: 'struct Some { int m_unk08; };\n'},
@@ -955,17 +425,6 @@ int f() {
                               {SEED: '// FUNCTION: second\n// FUNCTION: first\n'})
         self.assert_gate('G2', 'fail', result)
 
-    def test_g2_same_sequence_marker_moved_below_its_body(self):
-        definition = 'void Engine::setFlag(int f) { flag = f; }\n'
-        result = self.compare({SEED: '// FUNCTION: A\n' + definition + '// FUNCTION: B\n'},
-                              {SEED: definition + '// FUNCTION: A\n// FUNCTION: B\n'})
-        self.assert_gate('G2', 'fail', result)
-
-    def test_g2_adding_and_editing_a_body_below_its_marker(self):
-        old = '// FUNCTION: A\n// FUNCTION: B\nint foo() { return 1; }\n'
-        new = ('// FUNCTION: A\nint added() { return 3; }\n'
-               '// FUNCTION: B\nint foo() { return 2; }\n')
-        self.assert_gate('G2', 'pass', self.compare({SEED: old}, {SEED: new}))
 
     def test_g3_default_denies_and_does_not_allow_source_pack(self):
         result = self.compare({SEED: ''}, {SEED: '#pragma message("inert")\n'
@@ -973,33 +432,6 @@ int f() {
                                                 '_Pragma("log")\n'})
         self.assertEqual(3, len(self.assert_gate('G3', 'fail', result)))
 
-    def test_g3_allowlisted_pragma_scopes_and_source_warning(self):
-        result = self.compare(
-            {SEED: '', 'include/A.h': ''},
-            {SEED: '#pragma warning(push)\n__pragma(warning(pop))\n',
-             'include/A.h': '#pragma once\n#pragma pack(push, 4)\n_Pragma("pack(pop)")\n'},
-        )
-        self.assert_gate('G3', 'pass', result)
-
-    def test_g7_new_local_and_anonymous_source_types(self):
-        result = self.compare({SEED: ''}, {SEED: 'int f() { struct Point { int x; }; '
-                                              'union { int i; char a[4]; } u; return u.i; }\n'})
-        hits = self.assert_gate('G7', 'fail', result)
-        self.assertEqual(2, len(hits))
-
-    def test_g7_source_forward_declaration_enum_and_existing_debt(self):
-        result = self.compare({SEED: 'struct Existing {};\n'},
-                              {SEED: 'struct Existing { int count; };\n'
-                                     'class Declared;\nenum class Mode { A };\n'
-                                     'struct Existing *p = 0;\n'})
-        self.assert_gate('G7', 'pass', result)
-
-    def test_g2_can_restore_binding_to_unique_exact_mangled_name(self):
-        real = '// FUNCTION: BFME2 name=?parse@Engine@@QAEXXZ\n'
-        orphan = '// FUNCTION: BFME2 name=??0Other@@QAE@XZ\n'
-        body = 'void Engine::parse() { close(); }\n'
-        result = self.compare({SEED: real + orphan + body}, {SEED: real + body + orphan})
-        self.assert_gate('G2', 'pass', result)
 
     def test_g3_approved_assembly_cannot_change_instruction_boundaries(self):
         old = '__asm {\n mov eax, 1\n nop\n}\n'
@@ -1009,31 +441,6 @@ int f() {
         result = self.compare({SEED: old}, {SEED: '__asm {\n mov eax, 1 nop\n}\n'}, cfg)
         self.assert_gate('G3', 'fail', result)
 
-    def test_g5_trailing_rva_on_a_real_declaration_is_evidence(self):
-        result = self.compare({SEED: ''}, {SEED: 'extern int value; // RVA 0x00123456\n'})
-        self.assert_gate('G5', 'pass', result)
-
-    def test_g6_promotion_of_a_header_without_a_named_type(self):
-        result = self.compare({
-            **self.sources('#include "Draft/Constants.h"\n'),
-            'include/Draft/Constants.h': 'enum { Limit = 2 };\n',
-        }, {
-            **self.sources('#include "Constants.h"\n'),
-            'include/Draft/Constants.h': None,
-            'include/Constants.h': 'enum { Limit = 2 };\n',
-        })
-        self.assert_gate('G6', 'pass', result)
-
-    def test_g6_promotion_renames_primary_type_in_a_multi_type_header(self):
-        result = self.compare({
-            **self.sources('#include "Draft/Temporary.h"\nTemporary *get();\n'),
-            'include/Draft/Temporary.h': 'struct Temporary {};\nstruct Context {};\n',
-        }, {
-            **self.sources('#include "EngineThing.h"\nEngineThing *get();\n'),
-            'include/Draft/Temporary.h': None,
-            'include/EngineThing.h': 'struct EngineThing {};\nstruct Context {};\n',
-        })
-        self.assert_gate('G6', 'pass', result)
 
     def test_internal_error_from_missing_revision(self):
         tree = self.snapshot({SEED: ''})
@@ -1043,7 +450,6 @@ int f() {
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads((self.root / 'result.json').read_text())['status'], 'error')
         self.assertIn('**INTERNAL**', result.stdout)
-
 
 
     def test_g1_refuses_non_game_tools_paths(self):

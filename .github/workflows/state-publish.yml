@@ -1,16 +1,5 @@
 name: Publish main state
 
-# Copies each completed measurement of main (made by "Measure protected main state",
-# .github/workflows/state.yml) to the `state` branch as one small file per source file.
-# Pushing to `state` with the Actions token starts no other workflow, so nothing loops,
-# and `main` is never written here.
-#
-# Entry points. The measuring workflow calls this one at its end (workflow_call): that is
-# the path every measurement takes, including those started by the landing job, because
-# GitHub creates no workflow_run event for a run that the Actions token started.
-# workflow_run covers measurements started by a person; the schedule is a fallback.
-# No step here needs the compiler image, so every job runs on a standard GitHub runner.
-
 on:
   workflow_call:
     inputs:
@@ -51,7 +40,6 @@ concurrency:
 
 jobs:
   publish:
-    # A cancelled or skipped measurement has nothing to publish: skip without starting a runner.
     if: >-
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
       vars.BFME_STATE_BRANCH_ENABLED == 'yes' &&
@@ -132,8 +120,7 @@ jobs:
             echo "::error::expected state.json in the downloaded measurement, found: $(ls -A "$RUNNER_TEMP/state-input" | tr '\n' ' ')"
             exit 1
           fi
-          python3 -B ci/state/publish.py --snapshot "$input" --main "$SHA" --checkout . \
-            2>&1 | tee -a "$RUNNER_TEMP/publish.log"
+          python3 -B ci/state/publish.py --snapshot "$input" --main "$SHA" --checkout . 2>&1 | tee -a "$RUNNER_TEMP/publish.log"
       - name: Keep the failure text for the alarm
         id: detail
         if: always()

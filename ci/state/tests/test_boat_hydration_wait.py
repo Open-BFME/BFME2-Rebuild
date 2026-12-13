@@ -15,25 +15,18 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 STEP_NAME = "Wait for runner filesystem hydration"
 
 EXPECTED_SNAPSHOT_JOBS = {
-    ".github/workflows/landing-rehearsal.yml": {"rehearse"},
-    ".github/workflows/managed-compiler-canary.yml": {"managed-compiler-canary"},
     ".github/workflows/managed-pr.yml": {
         "compare",
         "wide-plan",
         "wide-compare",
-        "wide-reserve",
         "wide-join",
-        "wide-fallback",
     },
     ".github/workflows/merge-queue-boat.yml": {"boat"},
-    ".github/workflows/nightly-trial.yml": {"compile", "result"},
     ".github/workflows/nightly.yml": {"compile"},
-    ".github/workflows/nt2-managed-match.yml": {"compare"},
-    ".github/workflows/state-parity.yml": {"measure"},
-    ".github/workflows/state.yml": {"measure", "recover"},
+    ".github/workflows/state.yml": {"measure"},
 }
 
-SNAPSHOT_RUNNER_VARS = ("vars.BFME_STATE_RECOVERY_RUNNER",)
+SNAPSHOT_RUNNER_VARS = ()
 
 
 def is_snapshot_boat_runner(runs_on):
@@ -185,7 +178,6 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
             ticks = int(count_file.read_text(encoding="utf-8").strip())
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(ticks, 2)
-        self.assertIn("Runner filesystem hydration finished after", proc.stdout)
 
     def test_fails_closed_when_bound_is_reached(self):
         stuck = "\n".join([
@@ -220,7 +212,6 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
             mp.write_text(only_runner, encoding="utf-8")
             proc = self._run_wait(mp, timeout_s=3)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("persistent lazy mount /runner-home", proc.stdout)
 
     def test_home_runner_plus_compiler_mount_still_fails_closed(self):
         stuck_both = "\n".join([

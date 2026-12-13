@@ -146,29 +146,3 @@ def cached_pairs(snapshot, header_fields, commands):
             raise ValueError("Cached comparison contains invalid data symbol identities.")
         trusted[tu] = row
     return trusted
-
-
-def read_parent(path, git, revision, commands):
-    if not path:
-        return {}
-    try:
-        tree = git.value("rev-parse", revision + "^{tree}")
-        return cached_pairs(read(path, LIMIT), header(revision, tree), commands)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        print("Exact main state unavailable. Compiling the protected parent.")
-        return {}
-
-
-def record_cached_data(judge, checkout, entries, job, outcomes):
-    known = None
-    for tu, old in entries.items():
-        new = object_path(job, tu)
-        if old["compiler"]["status"] != "compiled" or not new.is_file():
-            continue
-        if known is None:
-            known = known_reference_names(judge, checkout)
-        old_names = set(old["data"])
-        after = {name for name in public_data(judge.coff(new)) if hashed_name(name) not in old_names}
-        if extra := compare_public_data(set(), after, known):
-            outcomes[tu]["emitted_data"] = extra
-

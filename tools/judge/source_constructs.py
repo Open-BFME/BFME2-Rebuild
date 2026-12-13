@@ -1,5 +1,11 @@
 """Match source rules against C++ tokens, keeping semantic pragma operands."""
 from functools import lru_cache
+from pathlib import Path
+import sys
+
+_GATES = str(Path(__file__).resolve().parents[1] / "gates")
+if _GATES not in sys.path:
+    sys.path.append(_GATES)
 from cpp import Source
 
 
@@ -17,7 +23,6 @@ def source_forms(text):
                             for tok in tokens[3:])):
                 alias = True
                 break
-    # Retain only the compact view, never the token arrays or comments.
     return source.code, alias
 
 

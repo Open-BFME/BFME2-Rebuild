@@ -152,7 +152,7 @@ def changed_files(api, number):
 
 BOAT_CONTEXT = "BFME II / Boat"
 REFUSED_MAIN_RE = re.compile(r"^BFME II check refused this patch \(main ([0-9a-f]{12})\)\Z")
-RELEVANT_MAIN_PREFIXES = ("include/", "config/", "expected/", "baseline/", "ci/managed-check/", "ci/managed-nt2/")
+RELEVANT_MAIN_PREFIXES = ("include/", "config/", "expected/", "baseline/", "ci/managed-check/", "ci/managed-nt2/", "tools/judge/", "tools/gates/cpp.py")
 
 
 def prior_code_refusal(api, head, base):
