@@ -10,10 +10,10 @@
 void FactionVictoryParameters::xfer(Xfer *xfer)
 {
     *xfer == m_name;
-    *xfer == m_unk0x4;
-    *xfer == m_unk0x8;
-    *xfer == m_unk0xC;
-    *xfer == m_unk0x10;
+    *xfer == m_allyDeathScaleFactor;
+    *xfer == m_enemyKillScaleFactor;
+    *xfer == m_mapToCellVictoryRatio;
+    *xfer == m_victoryThreshold;
 }
 // FUNCTION: BFME2 0x0040475C size=37 name=?rva0040475C@Rva00404781@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 void CellGridCell::clear()
