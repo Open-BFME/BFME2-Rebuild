@@ -126,9 +126,14 @@ jobs:
         id: authorize
         if: >-
           !(vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&
-           github.event.action != 'labeled' &&
-           github.event.pull_request.head.repo.id != 1464323350 &&
-           !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+            github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
+            github.event.pull_request.head.repo.id != 1464323350 &&
+            !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) &&
+          !(vars.BFME_TRUSTED_BATCH_LANE == 'yes' && github.event_name == 'pull_request_target' &&
+            (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
+            github.event.label.name == 'trusted-batch' &&
+            github.event.pull_request.head.repo.id == 1464323350 &&
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

@@ -369,6 +369,80 @@ class TrustedBatchWorkflowTests(unittest.TestCase):
         self.assertIn("vars.BFME_TRUSTED_BATCH_LANE == 'yes'", job_if)
         self.assertIn("github.event.pull_request.head.repo.id == 1464323350", job_if)
 
+    def test_source_rules_publication_is_mutually_exclusive_between_rules_and_managed_pr(self):
+        rules = (ROOT / ".github/workflows/rules.yml").read_text(encoding="utf-8")
+        managed = (ROOT / ".github/workflows/managed-pr.yml").read_text(encoding="utf-8")
+        rules_if = rules.split("  source-rules:\n")[1].split("\n    runs-on:")[0]
+        intake_if = managed.split("  intake:\n")[1].split("\n    name:")[0]
+        auth_if = managed.split("      - name: Confirm the current change and repository visibility\n")[1].split("\n        shell:")[0]
+
+        # rules.yml must never re-enable duplicate PR runs based on BFME_PR_COMPACT.
+        self.assertNotIn("BFME_PR_COMPACT", rules_if)
+        # managed-pr.yml authorize must exclude both auto-admission external forks and trusted-batch label events.
+        self.assertIn("github.event.action != 'labeled' && github.event.action != 'unlabeled'", auth_if)
+        self.assertIn("vars.BFME_TRUSTED_BATCH_LANE == 'yes'", auth_if)
+        self.assertIn("github.event.label.name == 'trusted-batch'", auth_if)
+        self.assertIn("github.event.pull_request.head.repo.id == 1464323350", auth_if)
+
+        def eval_rules(event, action, label, head_same, assoc, auto_adm, trusted_batch):
+            if event == "merge_group":
+                return True
+            if event == "repository_dispatch":
+                return auto_adm and action in ("bfme-source-refresh", "bfme-source-recheck")
+            if event != "pull_request_target":
+                return False
+            is_label = action in ("labeled", "unlabeled")
+            is_maint = assoc in ("OWNER", "MEMBER", "COLLABORATOR")
+            is_tb = trusted_batch and is_label and label == "trusted-batch" and head_same and is_maint
+            is_ext = auto_adm and (not is_label) and (not head_same) and (not is_maint)
+            return is_ext or is_tb
+
+        def eval_managed_pr_source_rules(event, action, label, head_same, assoc, auto_adm, trusted_batch):
+            if event == "repository_dispatch":
+                return action == "bfme-remeasure"
+            if event != "pull_request_target":
+                return False
+            is_label = action in ("labeled", "unlabeled")
+            if is_label and label not in ("boat-ok", "trusted-batch"):
+                return False
+            is_maint = assoc in ("OWNER", "MEMBER", "COLLABORATOR")
+            is_ext = auto_adm and (not is_label) and (not head_same) and (not is_maint)
+            if is_ext:
+                return False
+            is_tb = trusted_batch and is_label and label == "trusted-batch" and head_same and is_maint
+            if is_tb:
+                return False
+            return True
+
+        for auto_adm in (False, True):
+            for trusted_batch in (False, True):
+                for head_same in (False, True):
+                    for assoc in ("OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "NONE"):
+                        for event, action, label in (
+                            ("merge_group", "checks_requested", ""),
+                            ("repository_dispatch", "bfme-source-refresh", ""),
+                            ("repository_dispatch", "bfme-source-recheck", ""),
+                            ("repository_dispatch", "bfme-remeasure", ""),
+                            ("pull_request_target", "opened", ""),
+                            ("pull_request_target", "synchronize", ""),
+                            ("pull_request_target", "labeled", "trusted-batch"),
+                            ("pull_request_target", "unlabeled", "trusted-batch"),
+                            ("pull_request_target", "labeled", "boat-ok"),
+                            ("pull_request_target", "labeled", "unrelated"),
+                        ):
+                            r = eval_rules(event, action, label, head_same, assoc, auto_adm, trusted_batch)
+                            m = eval_managed_pr_source_rules(event, action, label, head_same, assoc, auto_adm, trusted_batch)
+                            self.assertFalse(
+                                r and m,
+                                f"Overlap for {(event, action, label, head_same, assoc, auto_adm, trusted_batch)}",
+                            )
+                            if event == "pull_request_target" and action in ("opened", "synchronize"):
+                                self.assertTrue(
+                                    r ^ m,
+                                    f"Missing publisher for {(event, action, head_same, assoc, auto_adm, trusted_batch)}",
+                                )
+        self.assertIn("github.event.label.name == 'trusted-batch'", intake_if)
+
 
 if __name__ == "__main__":
     unittest.main()

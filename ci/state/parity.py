@@ -13,7 +13,7 @@ position (file i goes to group i mod SAMPLE_GROUPS); the night's group is the da
 modulo SAMPLE_GROUPS, so every file is measured afresh once in SAMPLE_GROUPS nights and each
 night's sample spreads over the whole tree. One compiler job measures it (one runner start);
 each file's fresh result must equal its record on the state branch.
-The full check measures every file with nothing carried over (about 104 runner starts) and is
+The full check measures every file with nothing carried over (about 51 runner starts) and is
 started by hand. Both use the same tools as every push (`ci/managed-state/`).
 The token (READ_TOKEN, contents: read) is removed from the environment at once.
 """
