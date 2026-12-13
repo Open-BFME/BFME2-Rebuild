@@ -226,7 +226,9 @@ private:
 	bool SupportNPatches;					// +0x13B
 	bool SupportBumpEnvmap;					// +0x13C
 	bool SupportBumpEnvmapLuminance;		// +0x13D
+protected:
 	bool SupportTextureFormat[123];		// +0x13E (indexed by the Direct3D format number below 118, then DXT1..DXT5)
+private:
 	bool SupportRenderToTextureFormat[118];	// +0x1B9
 	bool SupportDepthStencilFormat[118];	// +0x22F
 	bool SupportZBias;						// +0x2A5
