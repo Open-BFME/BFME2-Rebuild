@@ -1,0 +1,25 @@
+{
+ "build/match/^code_^libraries_^source_^apt_^apt^date.obj": {
+  "section": ".bss",
+  "old_size": 224,
+  "new_size": 260,
+  "anchor": "?g_aptDateInterpreter@@3UAptActionInterpreter@@A",
+  "anchor_offset": 152,
+  "retail_va": "0xE182E0",
+  "retail_extent": 108,
+  "define": {
+   "?Rva008A5250LastKey@@3IA": 224,
+   "?g_aptInitializerCounters@@3PAHA": 228,
+   "?g_00E18348@@3EA": 256
+  },
+  "rebuilt_anchor_prefixes": [
+   "?g_aptNativeInterpreter@@3"
+  ],
+  "define_rel": {
+   "?Rva008A5250LastKey@@3IA": 72,
+   "?g_aptInitializerCounters@@3PAHA": 76,
+   "?g_00E18348@@3EA": 104
+  },
+  "why": "The Apt action interpreter at retail 0xE182E0 is 0x6C bytes and the reference object defines 0x48; the tail names at interpreter+0x48, +0x4C (16 bytes) and +0x68 are defined inside it: in the reference object grown to 0x104 (define), or, once a rebuilt file defines g_aptNativeInterpreter, inside that object at the define_rel offsets, with the reference name externed and bridged to it. Needed until the ledger drops the tail rows."
+ }
+}

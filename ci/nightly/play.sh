@@ -15,6 +15,10 @@ done
 W=$(mktemp -d "${RUNNER_TEMP:-/tmp}/bfme-play.XXXXXX"); S=$W/slot
 mkdir -p "$S/game" "$J/out" "$J/image"
 cp "$IMG" "$J/image/exit.exe"
+for f in exit.map image_receipt.json; do   # the test tool refuses a real image without both beside it
+  [ -e "$(dirname "$IMG")/$f" ] || { echo "play.sh: expected $(dirname "$IMG")/$f; found nothing" >&2; exit 92; }
+  cp "$(dirname "$IMG")/$f" "$J/image/$f"
+done
 mkdir -p "$J/harness" && cp -a "$R/harness/." "$J/harness/"; mkdir -p "$J/harness/build"
 cp "$(dirname "$0")/regset.py" "$J/regset.py"
 for d in prefix64 appdata py64; do mkdir -p "$S/$d" && cp -a "$R/$d/." "$S/$d/"; done

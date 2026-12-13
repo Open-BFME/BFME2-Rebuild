@@ -97,9 +97,26 @@ def stage_link(work, sha, shards_dir, result):
            f"image={bool(link.get('image'))} unresolved={len(link.get('unresolved') or [])} "
            f"duplicates={len(link.get('duplicates') or [])}")
     tier = work / "run/matching"
-    import hashlib
-    result["image_sha256"] = hashlib.sha256((tier / "exit.exe").read_bytes()).hexdigest()
+    result["image_sha256"] = write_receipt(tier, sha, work / "base/ref")["image_sha256"]
     return tier, rb
+
+
+RECEIPT = {"kind": "diagnostic", "hybrid": True, "fixed_no": True, "rsrc": True, "opt": "NOREF,NOICF",
+           "base": "0x2000000", "authoritative": False}
+
+
+def write_receipt(tier, sha, ref):
+    """The receipt the game test tool requires beside a real image (its real_image.receipt_problems and judge):
+    the image's and map's SHA-256, the commit, and the base's inherited names the diagnostic stub object traps."""
+    import hashlib
+    import resolve
+    res = json.loads((tier / "result.json").read_text())
+    rec = dict(RECEIPT, commit=sha, stubbed=sorted(res.get("base_unresolved") or []),
+               exports_requested=len(resolve.def_names(ref / "build/exit_link/retail.def")),
+               image_sha256=hashlib.sha256((tier / "exit.exe").read_bytes()).hexdigest(),
+               map_sha256=hashlib.sha256((tier / "exit.map").read_bytes()).hexdigest())
+    (tier / "image_receipt.json").write_text(json.dumps(rec, indent=1) + "\n")
+    return rec
 
 
 def stage_static(work, sha, tier, rb, result):
