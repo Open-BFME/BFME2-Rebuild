@@ -7,9 +7,6 @@
 #include "GameClient/W3DDynamicLight.h"
 
 // FUNCTION: BFME2 0x0006E298 size=7 name=?isEnabled@W3DDynamicLight@@QAE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
-// Keep the member address available without a global initializer.
-typedef Bool (W3DDynamicLight::*W3DDynamicLightQuery)(void);
-inline W3DDynamicLightQuery GetW3DDynamicLightQuery()
-{
-    return &W3DDynamicLight::isEnabled;
-}
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+Bool (RefCountClass::*W3DDynamicLightIsEnabled)(void) = static_cast<Bool (RefCountClass::*)(void)>(&W3DDynamicLight::isEnabled);
