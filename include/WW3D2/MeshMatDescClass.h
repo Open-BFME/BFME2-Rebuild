@@ -112,7 +112,7 @@ public:
 	bool Has_UV(int pass, int stage) const { return UVSource[pass][stage] != -1; }					// 0x00187F50
 	// Out-of-line copies 0x00187F70 and 0x00188020 (src/unk); callers expand them. The colour-source values are
 	// VertexMaterialClass::ColorSourceType's.
-	bool Has_Color_Array(int array) const { return ColorArray[array] != 0; }					// 0x00187F70
+	bool Has_Color_Array(int array) { return ColorArray[array] != 0; }					// 0x00187F70
 	int Get_DCG_Source(int pass) const { return DCGSource[pass]; }									// 0x00188020
 	void Set_DCG_Source(int pass, int source) { DCGSource[pass] = source; }
 	void Set_Single_Shader(ShaderClass shader, int pass = 0);							// 0x0015A7E0
