@@ -33,7 +33,6 @@ void rva000C48DB(void*,void*,void*,void*);
 #include "WW3D2/HLodClass.h"
 #include "WW3D2/Shadow.h"
 #include "WWMath/Matrix3D.h"
-#include "GameClient/ModelConditionInfo.h"
 
 void setFPMode();
 Bool Rva000B2CBDGet();
