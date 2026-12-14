@@ -13,7 +13,7 @@ from cpp import Source
 from definitions import definitions, functions
 from gate import report, verdict
 from git_objects import Git, ObjectError
-from rules import Index, Policy, forbidden, paste_can_form
+from rules import Index, Policy, class_units, forbidden, paste_can_form
 import ratchets
 
 
@@ -385,6 +385,97 @@ class Fixture(unittest.TestCase):
                                  (name, owners))
         self.assertEqual(ratchets.REFERENCE_SPLIT_CLASSES, split)
         self.assertGreater(checked, 10000)
+
+    def test_g4_foreign_method_reads_every_declarator_spelling(self):
+        # Astra review of #2795: typedef-qualified, parenthesized and macro-headed definitions are methods too.
+        unit = 'src/Code/GameEngine/Source/Common/System/UnicodeString.cpp'
+        refused = [
+            'typedef Coord3D C3;\nfloat C3::length() const { return 0; }\n',
+            'typedef struct Coord3D Point;\nnamespace Text { float Point::length() const { return 0; } }\n',
+            'typedef int T;\nT Coord3D::length() const { return 0; }\n',
+            'float (Coord3D::length)() const { return 0; }\n',
+            'float (*Coord3D::length())(int) { return 0; }\n',
+            'Coord3D (Coord3D::length)() { return *this; }\n',
+            'RET(float) Coord3D::length() const { return 0; }\n',
+            'IMPLEMENT_POOL(Coord3D) Coord3D::Coord3D() : x(0) {}\n',
+            'RET(Coord3D &) Coord3D::operator+=(const Coord3D &o) { return *this; }\n',
+            'Coord3D::operator const char *() const { return 0; }\n',
+        ]
+        for text in refused:
+            with self.subTest(text=text):
+                self.assert_gate('G4', 'fail', self.foreign({unit: ''}, {unit: text}))
+        # A typedef in a header resolves before the name test, so a related alias name does not bring Coord3D home.
+        alias = {'include/Common/UnicodeStringPart.h': 'typedef Coord3D UnicodeStringPart;\n'}
+        self.assert_gate('G4', 'fail', self.foreign(
+            {unit: ''}, {unit: 'float UnicodeStringPart::length() const { return 0; }\n'}, alias))
+        # Macro arguments, return types and default arguments name no method.
+        accepted = ['RET(Coord3D::Kind) UnicodeString::kind() const { return 0; }\n',
+                    'Coord3D::Kind UnicodeString::kind() const { return 0; }\n',
+                    'int width(int x = Coord3D::count()) { return x; }\n',
+                    'typedef UnicodeString Text;\nint Text::size() const { return 0; }\n']
+        for text in accepted:
+            with self.subTest(text=text):
+                self.assert_gate('G4', 'pass', self.foreign({unit: ''}, {unit: text}))
+
+    def test_g4_foreign_method_sees_classes_the_change_adds(self):
+        # A header added by the same change defines the class; the unit is still not its home.
+        unit = 'src/Code/GameEngine/Source/Common/System/UnicodeString.cpp'
+        header = {'include/Common/NewClass.h': 'class NewClass\n{\npublic:\n\tvoid f();\n};\n'}
+        finding, = self.assert_gate('G4', 'fail', self.foreign({unit: ''}, {unit: 'void NewClass::f() {}\n', **header}))
+        self.assertEqual(unit, finding['path'])
+        typedef = {'include/Common/NewAlias.h': 'typedef Coord3D NewAlias;\n'}
+        self.assert_gate('G4', 'fail', self.foreign({unit: ''}, {unit: 'void NewAlias::f() {}\n', **typedef}))
+        # Moving an existing class's header does not make its methods foreign in a unit of its own name.
+        self.assert_gate('G4', 'pass', self.foreign(
+            {'src/NewClass.cpp': ''}, {'src/NewClass.cpp': 'void NewClass::f() {}\n', **header}))
+
+    @staticmethod
+    def ledger(rows):
+        """A base ledger whose owned rows place each (symbol, unit, count) as given."""
+        objects, table = {}, []
+        for symbol, unit, count in rows:
+            object_id = objects.setdefault(unit, f'O{len(objects):08X}')
+            table += [{'rva': f'0x{len(table):08X}', 'role': 'owned', 'name': symbol, 'accepted_names': [],
+                       'object': object_id}] * count
+        return json.dumps({'rows': table, 'objects': [{'object_id': o, 'tu': u} for u, o in objects.items()]})
+
+    def test_g4_foreign_method_accepts_classes_the_ledger_homes(self):
+        # BFME II classes without a file of their own: the ledger owns all of AptPlayerStatus in AptObjectivesMenu.cpp.
+        unit = 'src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptObjectivesMenu.cpp'
+        header = {'include/GameClient/AptPlayerStatus.h':
+                  'class AptPlayerStatus : public AptObjectivesMenu\n{\npublic:\n\tvoid Objective(int);\n};\n'}
+        body = 'void AptPlayerStatus::Objective(int index) {}\n'
+        symbol = '?Objective@AptPlayerStatus@@QAEXH@Z'
+        homed = self.ledger([(symbol, unit, 9)])
+        self.assert_gate('G4', 'pass', self.foreign({unit: '', 'config/map.json': homed}, {unit: body}, header))
+        self.assert_gate('G4', 'fail', self.foreign({unit: ''}, {unit: body}, header))
+        # Matrix3D::preMul compiled out of line once in W3DScriptedModelDraw.cpp: one row does not move the class.
+        draw = 'src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp'
+        matrix = {'include/WWMath/Matrix3D.h': 'class Matrix3D\n{\npublic:\n\tvoid preMul(const Matrix3D &);\n};\n'}
+        pre = 'void Matrix3D::preMul(const Matrix3D &that) {}\n'
+        mul = '?preMul@Matrix3D@@QAEXABV1@@Z'
+        own = 'src/Code/Libraries/Source/WWVegas/WWMath/matrix3d.cpp'
+        for rows in ([(mul, draw, 1), (mul, own, 22)], [(mul, draw, 1)], [(mul, draw, 3), (mul, own, 1)],
+                     [(mul, draw, 2), (mul, 'src/unk/G000B225A.cpp', 2)]):
+            with self.subTest(rows=rows):
+                self.assert_gate('G4', 'fail', self.foreign(
+                    {draw: '', 'config/map.json': self.ledger(rows)}, {draw: pre}, matrix))
+
+    def test_g4_foreign_method_ledger_homes_on_the_retail_ledger(self):
+        # The cases of Issue #2795 and its review against the trusted ledger itself.
+        path = HERE.parents[1] / 'config' / 'map.json'
+        if not path.is_file():
+            self.skipTest('the ledger is not checked out')
+        units = class_units(path.read_bytes())
+        homed = lambda name, unit: ratchets.ledger_homed((name,), unit, lambda n: units.get(n, {}))
+        system = 'src/Code/GameEngine/Source/Common/System/'
+        self.assertTrue(homed('AptPlayerStatus',
+                              'src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptObjectivesMenu.cpp'))
+        self.assertFalse(homed('Matrix3D', 'src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/'
+                                           'W3DScriptedModelDraw.cpp'))
+        for name in ('Coord2D', 'Coord3D', 'Matrix4D', 'RealRange', 'IntRange', 'Region2D', 'Region3D', 'AsciiString'):
+            with self.subTest(name=name):
+                self.assertFalse(homed(name, system + 'UnicodeString.cpp'))
 
     def test_g4_byte_buffer_views_at_runtime_offsets(self):
         # Issue #2788: Zero Hour's vertex-buffer spelling counts nothing; every laundering variant still counts.

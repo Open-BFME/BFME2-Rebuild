@@ -76,9 +76,17 @@ including the policy, code and informational baseline, are maintainer changes.
   stem related to the file's (equal, one a prefix of the other, or eight common leading
   characters, ignoring case and `_`), when the Zero Hour source of the same name defines its
   methods, or when Zero Hour itself splits it across unrelated files
-  (`REFERENCE_SPLIT_CLASSES`, such as `INI` and the AI states). Templates, namespaces and
-  classes no file defines are not counted. Only classes whose method count a change alters
-  are looked up in the base tree.
+  (`REFERENCE_SPLIT_CLASSES`, such as `INI` and the AI states). A BFME II class without a
+  file of its own is at home where the trusted `config/map.json` places it: the file owns at
+  least two of the class's `owned` rows and a strict majority, and no other file with a stem
+  related to the class owns any (`AptPlayerStatus` in `AptObjectivesMenu.cpp`). A header
+  method compiled out of line once, `Matrix3D::preMul` in `W3DScriptedModelDraw.cpp`, does
+  not move its class. Typedef-qualified (`C3::f` after `typedef Coord3D C3;`),
+  parenthesized (`void (Coord3D::f)()`) and macro-headed (`RET(void) Coord3D::f()`)
+  definitions count, and classes or typedefs that the same change adds to a header are
+  known. Templates, namespaces and classes no file defines are not counted. Only classes
+  whose method count a change alters are looked up in the base tree, and the ledger is read
+  only for those still foreign.
   The counts are eight independent ratchets.
   A Draft deletion contributes
   its old count and zero new occurrences. Whole-tree totals in

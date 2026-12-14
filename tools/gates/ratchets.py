@@ -4,7 +4,7 @@ from collections import Counter
 import posixpath
 import re
 
-from definitions import definitions, function_locator, functions
+from definitions import definitions, function_heads, member_declarator
 
 
 RULES = (
@@ -588,19 +588,32 @@ def related(a, b):
     return len(posixpath.commonprefix((a, b))) >= RELATED_PREFIX
 
 
-def member_definitions(source):
+def resolve_alias(qualifiers, namespace, aliases):
+    """QUALIFIERS with a leading class typedef replaced by its type: C3::f reads Coord3D::f after
+    typedef Coord3D C3;. ALIASES maps a typedef's qualified name to its type."""
+    for _ in range(8):
+        first = qualifiers[0]
+        target = next((aliases[name] for count in range(len(namespace), -1, -1)
+                       if (name := '::'.join((*namespace[:count], first))) in aliases), None)
+        if target is None or target.split('::')[-1] == first:
+            break
+        qualifiers = (*target.split('::'), *qualifiers[1:])
+    return qualifiers
+
+
+def member_definitions(source, aliases=None):
     """Out-of-line member function definitions as (owners, line). OWNERS lists every name the qualifier can denote,
     innermost first: void ns::A::B::f() in namespace m reads ('ns::A::B', 'm::ns::A::B', 'ns::A', 'm::ns::A', ...).
-    Template definitions are left out; explicit_specialization counts specializations."""
+    A qualifier that ALIASES names as a class typedef is read as its type. Template definitions are left out;
+    explicit_specialization counts specializations."""
     found = []
-    for (identity, body), line in functions(source, include_internal=True, operators=True):
-        if body[0] == 'template':
+    for (namespace, head), line in function_heads(source):
+        if head[:1] == ('template',):
             continue
-        declarator = function_locator(list(body), 0, len(body), (), operators=True)
-        if declarator is None or '::' not in declarator:
+        parts = member_declarator(head)
+        if parts is None or len(parts) < 2:
             continue
-        namespace = identity[:-len(declarator)].rstrip(':').split('::') if identity != declarator else []
-        qualifiers = declarator.split('::')[:-1]
+        qualifiers = resolve_alias(tuple(parts[:-1]), namespace, aliases or {})
         owners = []
         for count in range(len(qualifiers), 0, -1):
             owners.append('::'.join(qualifiers[:count]))
@@ -608,6 +621,11 @@ def member_definitions(source):
                 owners.append('::'.join((*namespace, *qualifiers[:count])))
         found.append((tuple(owners), line))
     return found
+
+
+def first_qualifiers(members):
+    """The names a lookup needs to resolve class typedefs among MEMBERS: each qualifier's leading name."""
+    return {owners[-1].split('::')[-1] for owners, _ in members}
 
 
 def local_types(source):
@@ -646,6 +664,23 @@ def defined_elsewhere(owners, path, defined_in):
 def foreign_owner(owners, path, local, defined_in, evidence):
     """Whether a member definition in the named unit PATH belongs to a class whose home is elsewhere."""
     return not at_home(owners, path, local, evidence) and defined_elsewhere(owners, path, defined_in)
+
+
+def ledger_homed(owners, path, ledger_units):
+    """Whether the ledger places the class in PATH (Issue #2795): BFME II classes without a file of their own,
+    such as AptPlayerStatus in AptObjectivesMenu.cpp. LEDGER_UNITS(name) counts the class's owned rows per
+    unit. PATH must own at least two of them and a strict majority, and no other unit whose stem relates to the
+    class may own any. A header method compiled out of line once, Matrix3D::preMul in W3DScriptedModelDraw.cpp
+    or RealRange in UnicodeString.cpp, owns too few rows to move its class."""
+    for leaf in {owner.rsplit('::', 1)[-1] for owner in owners}:
+        units = ledger_units(leaf)
+        here, total = units.get(path, 0), sum(units.values())
+        if here < 2 or 2 * here <= total:
+            continue
+        name = stem_key(leaf)
+        if not any(count and unit != path and related(stem_key(unit), name) for unit, count in units.items()):
+            return True
+    return False
 
 
 def unsettled_members(source, members, path, changed, evidence):
