@@ -183,6 +183,7 @@ jobs:
           READ_TOKEN: '${{ github.token }}'
           FOUND: '${{ steps.run.outputs.found }}'
           ATTEMPT: '${{ steps.run.outputs.attempt }}'
+          NIGHTLY_SHA: '${{ steps.run.outputs.sha }}'
         run: |
           set -euo pipefail
           if [ "$FOUND" != "true" ]; then
@@ -191,7 +192,7 @@ jobs:
             exit 0
           fi
           python3 -B ci/state/parity.py compare-nightly --shards "$RUNNER_TEMP/nightly-shards" \
-            --attempt "$ATTEMPT" --checkout . --report "$RUNNER_TEMP/parity.txt"
+            --attempt "$ATTEMPT" --sha "$NIGHTLY_SHA" --checkout . --report "$RUNNER_TEMP/parity.txt"
 
   measure:
     needs: target

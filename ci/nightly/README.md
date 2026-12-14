@@ -23,7 +23,10 @@ plays exactly as the original does?** It runs in three parts.
    `latest.json` and as a row of the summary: `linked` (an image, 0 unresolved, 0 duplicate names, 0 blocking size
    findings), `refused` (the plan, the link or the size check stopped: a link regression, with the reason) or
    `not measured` (a download did not arrive, a compile shard is missing, or `link.exe` did not run to a verdict).
-   It never changes the night's result or an alarm, and the image itself is not uploaded.
+   It never changes the night's result or an alarm, and the image itself is not uploaded. The job makes a new
+   32-bit Wine prefix (`wineboot -i`, no Mono or Gecko) and hands it to `local.py link --wine-prefix`; a refused
+   link (`local.py link` exits 1) is recorded as `refused`, never as `not measured`. A `linked` record always
+   states its substituted files, candidate files and functions as whole numbers.
 2. **Link, check and play** (a separate private repository, two hours later, one machine that holds the game). The link
    planner starts from the original program's own object files and substitutes every candidate file it can link
    safely. It links that image without forcing unresolved names, checks the size of every data object, and plays

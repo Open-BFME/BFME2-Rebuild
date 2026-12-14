@@ -231,16 +231,20 @@ class ParityTests(Base):
         self.assertEqual(parity.compare_sample(path, sha, str(self.remote), "", out=out.append)[0], "inconclusive")
 
 
-def nightly_shards(folder, sha, snap, shards=2, detail=True, attempt=1, includes=None, checker=CHECKER, only=None):
-    """Compile shards as nightly.yml uploads them: shard.json, judge.jsonl and each object's compile receipt."""
+def nightly_shards(folder, sha, snap, shards=2, detail=True, attempt=1, includes=None, checker=CHECKER, only=None,
+                   legacy=False):
+    """Compile shards as nightly.yml uploads them: shard.json, judge.jsonl and each object's compile receipt.
+    `detail` is the explicit row_detail every shard states; `legacy` writes shards as they were before the nightly
+    recorded row_detail and the checker."""
+    detail = detail and not legacy
     folder = Path(folder)
     tus = sorted(snap["tus"])
     for index in range(shards) if only is None else only:
         home = folder / f"nightly-shard-{index}-a{attempt}"
         (home / "obj").mkdir(parents=True)
         info = {"sha": sha, "shard": index, "shards": shards, "files": len(tus[index::shards])}
-        if detail:
-            info.update(checker=checker, row_detail=1)
+        if not legacy:
+            info.update(checker=checker, row_detail=detail)
         (home / "shard.json").write_text(json.dumps(info))
         lines = []
         for tu in tus[index::shards]:
@@ -268,11 +272,27 @@ def nightly_shards(folder, sha, snap, shards=2, detail=True, attempt=1, includes
 class NightlyParityTests(Base):
     """The nightly's fresh verdicts of every file against the state branch, with no compiler job."""
 
-    def compare(self, shards, attempt=1):
+    def compare(self, shards, attempt=1, sha=None):
+        """`sha` stands for the commit of the selected nightly run; by default the one the lowest shard records."""
+        if sha is None:
+            found = sorted(Path(shards).glob("nightly-shard-*/shard.json"))
+            sha = json.loads(found[0].read_text())["sha"] if found else self.repo.commits[0]
         out = []
         result, lines, counts = parity.compare_nightly(shards, attempt, self.repo.path, str(self.remote), "",
-                                                       out=out.append)
+                                                       out=out.append, sha=sha)
         return result, lines, counts, out
+
+    def edit_shard(self, shards, index, **change):
+        """Rewrite fields of one shard's shard.json; a value of KeyError removes the field."""
+        path = Path(shards) / f"nightly-shard-{index}-a1/shard.json"
+        info = json.loads(path.read_text())
+        for key, value in change.items():
+            if value is KeyError:
+                info.pop(key, None)
+            else:
+                info[key] = value
+        path.write_text(json.dumps(info))
+        return shards
 
     def test_exact_commit_compares_every_file(self):
         sha = self.repo.commits[0]
@@ -376,7 +396,7 @@ class NightlyParityTests(Base):
             self.compare(self.folder / "absent")
         mixed = nightly_shards(self.folder / "n2", sha, snapshot(sha), only=[0])
         nightly_shards(mixed, "c" * 40, snapshot(sha), only=[1])
-        with self.assertRaisesRegex(parity.Inconclusive, "expected the shards of one commit"):
+        with self.assertRaisesRegex(layout.Refused, "expected every shard to record the selected nightly run's commit"):
             self.compare(mixed)
         with self.assertRaisesRegex(parity.Inconclusive, "found none that can be compared"):
             self.compare(nightly_shards(self.folder / "n3", sha, snapshot(sha), checker="b" * 64))
@@ -405,7 +425,7 @@ class NightlyParityTests(Base):
         extra["tus"]["src/c.cpp"] = unit()             # a source file with no expected/ record: nothing to compare
         result, _, counts, _ = self.compare(nightly_shards(self.folder / "n1", sha, extra))
         self.assertEqual((result, counts["compared"], counts["nightly_only"]), ("equal", 2, 1))
-        night = parity.read_nightly(self.folder / "n1", 1)
+        night = parity.read_nightly(self.folder / "n1", 1, sha)
         self.assertIsNone(night["includes"]["src/b.cpp"])
         self.assertEqual(night["includes"]["src/a.cpp"], set())
         gone = json.loads(json.dumps(broken))
@@ -425,6 +445,159 @@ class NightlyParityTests(Base):
         path.write_text("[]")
         self.assertIsNone(parity.receipt_includes(path, "src/a.cpp"))
         self.assertIsNone(parity.receipt_includes(self.folder / "none.json", "src/a.cpp"))
+
+    def test_a_shard_that_drops_row_detail_or_names_another_commit_is_refused_not_equal(self):
+        """One shard without row_detail used to switch the percent comparison off for every shard, so a real
+        PARTIAL 1% against 50% compared equal and cleared the alarm; a shard of another commit was accepted too."""
+        sha = self.repo.commits[0]
+        self.publish(snapshot(sha), sha)
+        wrong = snapshot(sha, b_pct=1.0)               # the state says 50%: a real difference
+        self.assertEqual(self.compare(nightly_shards(self.folder / "p0", sha, wrong))[0], "differs")
+        # the exact probe: shard 0 loses row_detail and names another commit
+        probe = self.edit_shard(nightly_shards(self.folder / "p1", sha, wrong), 0, row_detail=KeyError, sha="c" * 40)
+        with self.assertRaisesRegex(layout.Refused, "selected nightly run's commit"):
+            self.compare(probe, sha=sha)
+        # each half alone is refused as well
+        only_detail = self.edit_shard(nightly_shards(self.folder / "p2", sha, wrong), 0, row_detail=KeyError)
+        with self.assertRaisesRegex(layout.Refused, "expected an explicit boolean row_detail in every shard, found "
+                                                    "none in shard 0"):
+            self.compare(only_detail)
+        only_sha = self.edit_shard(nightly_shards(self.folder / "p3", sha, wrong), 1, sha="c" * 40)
+        with self.assertRaisesRegex(layout.Refused, f"expected every shard to record the selected nightly run's "
+                                                    f"commit {sha}, found {'c' * 40} in shard 1"):
+            self.compare(only_sha, sha=sha)
+        # every shard agreeing on another commit than the selected run's is not that run either
+        with self.assertRaisesRegex(layout.Refused, "selected nightly run's commit"):
+            self.compare(nightly_shards(self.folder / "p4", sha, wrong), sha="c" * 40)
+        for bad in ("", "main", None, sha[:39], sha.upper()):
+            with self.assertRaisesRegex(layout.Refused, "expected the 40-hex commit of the selected nightly run"):
+                self.compare(nightly_shards(self.folder / f"p5-{bad}", sha, wrong), sha=bad if bad is not None else 0)
+        # the command: an error and no result at all, so the alarm job cannot read `equal`
+        output = self.folder / "output.txt"
+        for folder in (probe, only_detail, only_sha):
+            output.write_text("")
+            done = subprocess.run([sys.executable, "-B", str(HERE.parent / "parity.py"), "compare-nightly",
+                                   "--shards", str(folder), "--attempt", "1", "--sha", sha,
+                                   "--checkout", str(self.repo.path), "--remote", str(self.remote)],
+                                  capture_output=True, text=True,
+                                  env=os.environ | ENV | {"GITHUB_OUTPUT": str(output), "READ_TOKEN": ""})
+            self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+            self.assertIn("::error::nightly parity: expected", done.stdout)
+            self.assertEqual(output.read_text(), "")
+        output.write_text("")
+        done = subprocess.run([sys.executable, "-B", str(HERE.parent / "parity.py"), "compare-nightly",
+                               "--shards", str(self.folder / "p0"), "--attempt", "1",
+                               "--checkout", str(self.repo.path), "--remote", str(self.remote)],
+                              capture_output=True, text=True,
+                              env=os.environ | ENV | {"GITHUB_OUTPUT": str(output), "READ_TOKEN": ""})
+        self.assertEqual((done.returncode, output.read_text()), (1, ""), done.stdout + done.stderr)   # no --sha
+
+    def test_shard_metadata_must_be_explicit_and_the_same_in_every_shard(self):
+        sha = self.repo.commits[0]
+        self.publish(snapshot(sha), sha)
+        wrong = snapshot(sha, b_pct=1.0)
+        cases = (({"row_detail": 1}, "explicit boolean row_detail in every shard, found 1 in shard 1"),
+                 ({"row_detail": 0}, "explicit boolean row_detail"), ({"row_detail": "true"}, "explicit boolean"),
+                 ({"row_detail": None}, "explicit boolean"), ({"row_detail": [True]}, "explicit boolean"),
+                 ({"row_detail": False}, r"one row_detail across the nightly's shards, found true in shards \[0\] "
+                                         r"and false in shards \[1\]"),
+                 ({"checker": KeyError}, "expected the checker's hash in every shard, found none in shard 1"),
+                 ({"checker": "abc"}, "expected the checker's hash"), ({"checker": 7}, "expected the checker's hash"),
+                 ({"checker": "b" * 64}, "expected one checker across the nightly's shards"),
+                 ({"checker": KeyError, "row_detail": KeyError}, "explicit boolean row_detail in every shard, found "
+                                                                 "none in shard 1"))
+        for index, (change, message) in enumerate(cases):
+            shards = self.edit_shard(nightly_shards(self.folder / f"m{index}", sha, wrong), 1, **change)
+            with self.assertRaisesRegex(layout.Refused, message, msg=change):
+                self.compare(shards)
+        # shards that all predate both fields compare nothing: neither equal nor an alarm
+        with self.assertRaisesRegex(parity.Inconclusive, "written before the nightly kept them"):
+            self.compare(nightly_shards(self.folder / "old", sha, wrong, legacy=True))
+        # an explicit false in every shard is the verdict-only comparison; an explicit true compares percent
+        result, _, counts, _ = self.compare(nightly_shards(self.folder / "plain", sha, wrong, detail=False))
+        self.assertEqual((result, counts["detail"]), ("equal", False))
+        self.assertEqual(self.compare(nightly_shards(self.folder / "full", sha, wrong))[0], "differs")
+        self.assertEqual(parity.shard_metadata({0: (True, CHECKER), 1: (True, CHECKER)}), (True, CHECKER))
+        self.assertIs(parity.read_nightly(self.folder / "full", 1, sha)["detail"], True)
+        self.assertEqual(parity.read_nightly(self.folder / "full", 1, sha)["checker"], CHECKER)
+
+    def header_changed_on_both_sides(self):
+        """a.cpp includes include/h.h from the first commit on; the header changes in the second commit (where
+        the nightly ran) and again in the third; b.cpp, which includes nothing, changes in the second only."""
+        self.repo.write("include/h.h", "#define H 1\n")
+        self.repo.write("src/a.cpp", '#include "h.h"\nint a() { return H; }\n')
+        first = self.repo.commit("a includes h")
+        self.repo.write("include/h.h", "#define H 2\n")
+        self.repo.write("src/b.cpp", "int b() { return 2; }\n")
+        middle = self.repo.commit("second")
+        self.repo.write("include/h.h", "#define H 3\n")
+        last = self.repo.commit("third")
+        self.publish(snapshot(first), first)
+        self.publish(snapshot(last, b_pct=75.0, a_proven=False), last)
+        return first, middle, last
+
+    def test_an_empty_receipt_does_not_hide_a_changed_header(self):
+        """A receipt replaced by {"headers": {}} used to let a file be compared across a header it includes."""
+        first, middle, last = self.header_changed_on_both_sides()
+        truth = snapshot(middle, b_pct=75.0)
+        honest = nightly_shards(self.folder / "r0", middle, truth, includes={"src/a.cpp": ["include/h.h"]})
+        result, _, counts, _ = self.compare(honest)
+        self.assertEqual((result, counts["compared"], counts["left_out"]), ("equal", 1, 1))
+        # the probe: a's receipt lists nothing although a.cpp has an #include. a stays out of the comparison.
+        probe = nightly_shards(self.folder / "r1", middle, truth, includes={"src/a.cpp": ["include/h.h"]})
+        receipt = probe / "nightly-shard-0-a1/obj/src_a.cpp.obj.compile.json"
+        receipt.write_text(json.dumps({"headers": {}}))
+        night = parity.read_nightly(probe, 1, middle, lambda tu: parity.MainHistory(self.repo.path).source(middle, tu))
+        self.assertIsNone(night["includes"]["src/a.cpp"])
+        result, _, counts, out = self.compare(probe)
+        self.assertEqual((result, counts["compared"], counts["left_out"]), ("equal", 1, 1))
+        self.assertIn(f"1 with state", out[-1])
+        self.assertNotIn(f"of main {first}", out[-1])           # a was compared with neither neighbour
+        # had a been compared, the third commit's state (a unproven) would have differed from the nightly's a
+        self.assertEqual(snapshot(last, a_proven=False)["tus"]["src/a.cpp"]["proven"], [])
+        # an empty receipt is still good for a file whose source includes nothing: b is compared, with the third
+        both = nightly_shards(self.folder / "r2", middle, truth, includes={"src/a.cpp": ["include/h.h"]})
+        (both / "nightly-shard-1-a1/obj/src_b.cpp.obj.compile.json").write_text(json.dumps({"headers": {}}))
+        night = parity.read_nightly(both, 1, middle, lambda tu: parity.MainHistory(self.repo.path).source(middle, tu))
+        self.assertEqual(night["includes"]["src/b.cpp"], set())
+        result, _, counts, out = self.compare(both)
+        self.assertEqual((result, counts["compared"], counts["left_out"]), ("equal", 1, 1))
+        self.assertIn(f"1 with state", out[-1])
+        self.assertIn(f"of main {last}", out[-1])
+        # without the source (a checkout that does not hold the file) an empty receipt proves nothing
+        self.assertIsNone(parity.read_nightly(both, 1, middle)["includes"]["src/b.cpp"])
+        history = parity.MainHistory(self.repo.path)
+        self.assertEqual(history.source(middle, "src/b.cpp"), b"int b() { return 2; }\n")
+        self.assertIsNone(history.source(middle, "src/none.cpp"))
+        self.assertIsNone(history.source("e" * 40, "src/b.cpp"))
+
+    def test_receipt_form_is_strict(self):
+        path = self.folder / "r.json"
+
+        def read(headers, source=b"int f();\n"):
+            path.write_text(json.dumps({"headers": headers}))
+            return parity.receipt_includes(path, "src/a.cpp", lambda tu: source)
+        inside = "/w/_temp/bfme-nightly-x/batch-2/include/x.h"
+        self.assertEqual(read({inside: "0" * 64}), {"include/x.h"})
+        self.assertEqual(read([inside, "/opt/vc/include/stdio.h"]), {"include/x.h"})
+        self.assertEqual(read({"/opt/vc/include/stdio.h": "0" * 64}), set())
+        for headers in ("text", 7, None, True, {inside: 1}, {inside: ""}, {inside: None}, {"": "0" * 64},
+                        [inside, 3], [""], [[inside]], {inside: {"sha256": "0"}}):
+            self.assertIsNone(read(headers), headers)
+        # empty: trusted only when the source is known to hold no preprocessor directive at all
+        for headers in ({}, []):
+            self.assertEqual(read(headers), set())
+            self.assertEqual(read(headers, b"int f();  // would include nothing\n"), set())
+            self.assertIsNone(read(headers, None))
+            self.assertIsNone(read(headers, "int f();\n"))          # not the file's bytes
+            for text in (b'#include "h.h"\n', b"  #  include <x>\n", b"%:include <x>\n", b"??=include <x>\n",
+                         b'#import "x.tlb"\n', b"#define X 1\n", b"#inc\\\nlude <x>\n", b"%:inc\\\r\nlude <x>\n",
+                         b"??=pragma once\n"):
+                self.assertIsNone(read(headers, text), text)
+            path.write_text(json.dumps({"headers": headers}))
+            self.assertIsNone(parity.receipt_includes(path, "src/a.cpp"))
+        path.write_text(json.dumps({"other": {}}))
+        self.assertIsNone(parity.receipt_includes(path, "src/a.cpp", lambda tu: b""))
 
     def test_nightly_run_is_the_newest_that_keeps_compile_shards(self):
         def run(run_id, sha, attempt=1, branch="main", event="schedule"):
@@ -468,7 +641,8 @@ class NightlyParityTests(Base):
             out = self.folder / "output.txt"
             out.write_text("")
             done = subprocess.run([sys.executable, "-B", str(HERE.parent / "parity.py"), "compare-nightly",
-                                   "--shards", str(folder), "--attempt", "1", "--checkout", str(self.repo.path),
+                                   "--shards", str(folder), "--attempt", "1", "--sha", sha,
+                                   "--checkout", str(self.repo.path),
                                    "--remote", str(self.remote), "--report", str(self.folder / "report.txt")],
                                   capture_output=True, text=True,
                                   env=os.environ | ENV | {"GITHUB_OUTPUT": str(out), "READ_TOKEN": ""})
@@ -711,6 +885,10 @@ class WorkflowRules(unittest.TestCase, WriteJobs):
         joined = "\n".join(step.get("run", "") for step in steps)
         self.assertIn("ci/state/parity.py nightly-run", joined)
         self.assertIn("ci/state/parity.py compare-nightly", joined)
+        # the shards are checked against the commit of the run that was selected, not against each other only
+        compare = next(step for step in steps if step.get("id") == "compare")
+        self.assertEqual(compare["env"]["NIGHTLY_SHA"], "${{ steps.run.outputs.sha }}")
+        self.assertIn('--attempt "$ATTEMPT" --sha "$NIGHTLY_SHA" --checkout .', compare["run"])
         self.assertIn("sha256sum -c --quiet bundle.sha256", joined)
         self.assertNotIn("compare_main.py", joined)
         self.assertIn("needs.compare.outputs.result || needs.nightly.outputs.result", text)

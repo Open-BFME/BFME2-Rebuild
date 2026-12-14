@@ -294,11 +294,13 @@ jobs:
       - name: Link the hybrid image and write its record
         shell: bash
         run: |
-          set -uo pipefail
-          test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"
+          # GitHub runs this script with `bash -e`. The exit code of a command that may fail is taken on the
+          # command itself (`|| rc=$?`); read after the command, the step would stop before recording the result.
+          set -euo pipefail
+          { test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"; } || { echo "::error::expected no token in the hybrid link step; found one in its environment"; exit 1; }
           out="$RUNNER_TEMP/hybrid-link"; mkdir -p "$out/record"
           record() { python3 -B ci/nightly/hybrid_link.py report "$out/record/hybrid-link.json" --revision "$GITHUB_SHA" "$@"; }
-          shards=$(find "$RUNNER_TEMP/objects" -mindepth 2 -maxdepth 2 -name shard.json | wc -l)
+          shards=$(find "$RUNNER_TEMP/objects" -mindepth 2 -maxdepth 2 -name shard.json 2>/dev/null | wc -l) || true
           if [ "$shards" -ne "$SHARDS" ]; then
             record --reason "expected $SHARDS compile shards to link; found $shards"; exit 0
           fi
@@ -306,18 +308,25 @@ jobs:
             tail -n 20 "$out/wine.log"
             record --reason "expected Wine to install for link.exe; found the package install failing"; exit 0
           fi
+          # A new 32-bit Wine prefix for link.exe, made before the link: no Mono or Gecko prompt, no display needed.
+          export WINEDLLOVERRIDES="mscoree,mshtml=" WINEARCH=win32 WINEPREFIX="$RUNNER_TEMP/wine" WINEDEBUG=-all
+          if ! { wineboot -i && wineserver -w; } > "$out/wineboot.log" 2>&1 || [ ! -f "$WINEPREFIX/system.reg" ]; then
+            tail -n 20 "$out/wineboot.log"
+            record --reason "expected a new Wine prefix for link.exe; found wineboot failing"; exit 0
+          fi
           if ! python3 -B tools/local_check/setup_toolchain.py > "$out/toolchain.log" 2>&1; then
             tail -n 20 "$out/toolchain.log"
             record --reason "expected the verified VC++ 7.1 toolchain to download; found the download failing"; exit 0
           fi
-          python3 -B ci/nightly/hybrid_link.py fetch "$out/base"; rc=$?
+          rc=0; python3 -B ci/nightly/hybrid_link.py fetch "$out/base" || rc=$?
           if [ "$rc" -eq 3 ]; then
             record --reason "expected the public link base to download; found the download failing"; exit 0
           elif [ "$rc" -ne 0 ]; then
             record --reason "expected the pinned public link base; found a different or damaged archive, refused"; exit 1
           fi
-          timeout --signal=TERM --kill-after=30 1200 python3 -B ci/nightly/local.py link "$RUNNER_TEMP/objects" "$out/base/ref" "$out/link" > "$out/link.log" 2>&1; rc=$?
-          tail -n 40 "$out/link.log"
+          # local.py link exits 1 when the link is refused: that verdict is in stage2.json and is recorded below
+          rc=0; timeout --signal=TERM --kill-after=30 1200 python3 -B ci/nightly/local.py link "$RUNNER_TEMP/objects" "$out/base/ref" "$out/link" --wine-prefix "$WINEPREFIX" > "$out/link.log" 2>&1 || rc=$?
+          tail -n 40 "$out/link.log" || true
           if ! git diff --quiet -- baseline; then
             echo "::error::expected baseline/ unchanged by the link; found it modified"; exit 1
           fi

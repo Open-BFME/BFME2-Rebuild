@@ -558,7 +558,8 @@ class SharedConfig(unittest.TestCase):
         self.assertIn('shared = share_config(p["measure"], judge, work / "config-once", p["config"])', text)
         self.assertLess(text.index("judge.BARE = git.path"), text.index("shared = share_config("))
         self.assertLess(text.index("shared = share_config("), text.index("commands = native_commands("))
-        for item in ('counts["config"] = shared', 'counts["checker"] = PIN.get("checker")', 'counts["row_detail"] = 1'):
+        for item in ('counts["config"] = shared', 'counts["checker"] = PIN.get("checker")',
+                     'counts["row_detail"] = True'):
             self.assertIn(item, text)
 
     def test_the_real_engine_has_the_names_the_hooks_replace(self):
@@ -808,10 +809,168 @@ class HybridLink(unittest.TestCase):
                        {"duplicates": -1}, {"image": "yes"}, {"extra": 1}, {"first_errors": ["x"] * 6},
                        {"functions": "8866"}, {"schema": "other"}):
             self.assertIsNone(hl.check_record(dict(good, **change)), change)
+        # a "linked" record without whole-number plan and function counts is not in the published form
+        for name in hl.LINKED_COUNTS:
+            for value in (None, "781", 7.0, True, -1):
+                self.assertIsNone(hl.check_record(dict(good, **{name: value})), (name, value))
+        self.assertEqual(hl.LINKED_COUNTS, ("files_substituted", "candidate_files", "functions"))
+        unmeasured = hl.report(None, SHA, "no base")        # only "linked" needs them
+        self.assertEqual(hl.check_record(unmeasured), unmeasured)
         self.assertIsNone(hl.check_record({k: v for k, v in good.items() if k != "reason"}))
         self.assertIsNone(hl.check_record([good]))
         self.assertIsNone(hl.read_report(self.root / "none.json"))
         self.assertIsNone(hl.read_report(None))
+
+    def test_a_linked_record_without_counts_never_reaches_the_summary(self):
+        hl = self.hl
+        # a clean link whose stage2.json states no plan: reported as not measured, never as "linked"
+        for plan in (None, "text", {"candidate_files": "952"}, {"functions": None}, {"files": -1},
+                     {"files": True}):
+            got = hl.report(self.link_stage2(plan=plan), SHA)
+            self.assertEqual(got["status"], "not measured", plan)
+            self.assertIn("expected the link to state its substituted files", got["reason"])
+            self.assertEqual(hl.check_record(got), got)
+            self.assertIn("not measured", hl.line(got))
+        # a forged or damaged "linked" record handed to result.py is shown as not measured; nothing raises
+        linked = hl.report(self.link_stage2(), SHA)
+        quiet = dict(meta(game_job="skipped", live=False))
+        for change in ({"files_substituted": None}, {"candidate_files": None}, {"functions": None},
+                       {"files_substituted": None, "candidate_files": None, "functions": None}):
+            forged = dict(linked, **change)
+            n = result.build(CINFO, None, dict(quiet, hybrid_link=forged))
+            self.assertEqual(n["hybrid_link"]["status"], "not measured", change)
+            self.assertIn("malformed", n["hybrid_link"]["reason"])
+            self.assertIn("| Hybrid link (public inputs) | not measured this run:", result.summary(n))
+            carried = result.build(CINFO, stage2(), dict(meta(), previous={"sha": SHA, "hybrid_link": forged}))
+            self.assertEqual(carried["hybrid_link"]["status"], "not measured", change)
+            result.summary(carried)
+            path = self.root / "forged.json"
+            path.write_text(json.dumps(forged))
+            self.assertIsNone(hl.read_report(path))
+
+    def test_a_failed_fetch_never_removes_a_folder_that_was_already_there(self):
+        hl = self.hl
+        data = self.archive()
+        keep = self.root / "base/ref/keep"
+        keep.parent.mkdir(parents=True)
+        keep.write_text("mine")
+        # the digest does not verify: refused, and the folder that was there before this call is untouched
+        with self.assertRaisesRegex(hl.Refused, "found .* already there"):
+            self.fetch(data, expected="0" * 64)
+        self.assertEqual(keep.read_text(), "mine")
+        # the right archive is refused too, before anything is downloaded
+        open_, state = self.opener(data)
+        with self.assertRaisesRegex(hl.Refused, "already there"):
+            hl.fetch(self.root / "base", expected=hashlib.sha256(data).hexdigest(), opener=open_)
+        self.assertEqual((state["calls"], keep.read_text()), (0, "mine"))
+        self.assertEqual(sorted(p.name for p in (self.root / "base").iterdir()), ["ref"])
+        # a folder that appears while the archive downloads is not this call's either
+        late = self.root / "late/ref/keep"
+
+        def appears(request, timeout=None):
+            late.parent.mkdir(parents=True)
+            late.write_text("theirs")
+            return open_(request, timeout)
+        for expected in ("0" * 64, hashlib.sha256(data).hexdigest()):
+            if late.parent.exists():
+                late.unlink()
+                late.parent.rmdir()
+            with self.assertRaises(hl.Refused):
+                hl.fetch(self.root / "late", expected=expected, opener=appears)
+            self.assertEqual(late.read_text(), "theirs")
+        # a link named ref is left alone as well
+        if hasattr(os, "symlink"):
+            target = self.root / "elsewhere"
+            target.mkdir()
+            (target / "keep").write_text("mine")
+            (self.root / "linked").mkdir()
+            try:
+                os.symlink(target, self.root / "linked/ref", target_is_directory=True)
+            except OSError:
+                target = None
+            if target:
+                with self.assertRaises(hl.Refused):
+                    self.fetch(data, expected="0" * 64, name="linked")
+                self.assertEqual((target / "keep").read_text(), "mine")
+        # a folder this call made is still removed when the archive is refused
+        tampered = dict(self.base_files(), **{"build/match/a.obj": b"object b"})
+        with self.assertRaises(hl.Refused):
+            self.fetch(self.archive(tampered), name="own")
+        self.assertFalse((self.root / "own/ref").exists())
+        # the command: exit 1 and the folder still there
+        real = hl.fetch
+        hl.fetch = lambda dest: real(dest, expected="0" * 64, opener=open_)
+        try:
+            import contextlib
+            import io
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(hl.main(["fetch", str(self.root / "base")]), 1)
+        finally:
+            hl.fetch = real
+        self.assertIn("::error::", said.getvalue())
+        self.assertEqual(keep.read_text(), "mine")
+
+    def test_a_reply_cut_short_is_unavailable_not_a_damaged_archive(self):
+        import contextlib
+        import http.client
+        import io
+        hl = self.hl
+        data = self.archive()
+
+        class CutShort:
+            def __init__(self, error):
+                self.error = error
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self, size):
+                raise self.error
+
+        errors = {"IncompleteRead": http.client.IncompleteRead(b"half", 100),
+                  "BadStatusLine": http.client.BadStatusLine("garbage"),
+                  "RemoteDisconnected": http.client.RemoteDisconnected("closed"),
+                  "HTTPException": http.client.HTTPException("other")}
+        for index, (name, error) in enumerate(errors.items()):
+            self.assertFalse(isinstance(error, OSError) and name != "RemoteDisconnected", name)
+            calls, waits = [], []
+
+            def while_reading(request, timeout=None, error=error):
+                calls.append(1)
+                return CutShort(error)
+
+            def while_opening(request, timeout=None, error=error):
+                calls.append(1)
+                raise error
+            for open_ in (while_reading, while_opening):
+                del calls[:], waits[:]
+                with self.assertRaisesRegex(hl.Unavailable, name, msg=name):
+                    hl.fetch(self.root / f"cut{index}", expected=hashlib.sha256(data).hexdigest(), opener=open_,
+                             sleep=waits.append)
+                self.assertEqual((len(calls), waits), (3, [5, 10]), name)
+                self.assertEqual(list((self.root / f"cut{index}").iterdir()), [], name)   # no partial archive kept
+        # one cut reply, then the whole archive: the fetch succeeds on the retry
+        state = {"calls": 0}
+
+        def once(request, timeout=None):
+            state["calls"] += 1
+            return CutShort(errors["IncompleteRead"]) if state["calls"] == 1 else io.BytesIO(data)
+        got = hl.fetch(self.root / "retry", expected=hashlib.sha256(data).hexdigest(), opener=once, sleep=lambda s: None)
+        self.assertEqual((got["files"], state["calls"]), (8, 2))
+        # the command exits 3 (nothing measured tonight), never 1 (a different or damaged archive)
+        real = hl.fetch
+        hl.fetch = lambda dest: real(dest, opener=lambda request, timeout=None: CutShort(errors["IncompleteRead"]),
+                                     sleep=lambda s: None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(hl.main(["fetch", str(self.root / "cli")]), 3)
+        finally:
+            hl.fetch = real
+        self.assertIn("::warning::", said.getvalue())
+        self.assertNotIn("::error::", said.getvalue())
 
     def test_result_publishes_the_record_without_changing_the_night(self):
         hl = self.hl
@@ -872,7 +1031,8 @@ class HybridLink(unittest.TestCase):
         run = "\n".join(step.get("run", "") for step in job["steps"])
         for item in ('test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"', "sha256sum -c --quiet files.sha256",
                      'ci/nightly/hybrid_link.py fetch "$out/base"', "tools/local_check/setup_toolchain.py",
-                     'ci/nightly/local.py link "$RUNNER_TEMP/objects" "$out/base/ref" "$out/link"',
+                     'ci/nightly/local.py link "$RUNNER_TEMP/objects" "$out/base/ref" "$out/link" '
+                     '--wine-prefix "$WINEPREFIX"',
                      "timeout --signal=TERM --kill-after=30 1200", "git diff --quiet -- baseline",
                      'record --stage2 "$out/link/stage2.json"', 'if [ "$shards" -ne "$SHARDS" ]'):
             self.assertIn(item, run)
@@ -880,7 +1040,7 @@ class HybridLink(unittest.TestCase):
         self.assertNotIn("--allow-legacy-pkl", run)
         link = next(step for step in job["steps"] if step["name"] == "Link the hybrid image and write its record")
         # only a base that is not the pinned archive, or a changed baseline, fails this job; nothing else does
-        self.assertEqual(re.findall(r"exit (\d)", link["run"]), ["0", "0", "0", "0", "1", "1"])
+        self.assertEqual(re.findall(r"exit (\d)", link["run"]), ["1", "0", "0", "0", "0", "0", "1", "1"])
         upload = job["steps"][-1]
         self.assertEqual((upload["if"], upload["with"]["name"]),
                          ("always()", "nightly-hybrid-link-0-a${{ github.run_attempt }}"))
@@ -891,6 +1051,176 @@ class HybridLink(unittest.TestCase):
         self.assertIn("always()", publish["if"])
         self.assertEqual(text.count('--hybrid-link "$RUNNER_TEMP/hybrid-link.json"'), 1)
         self.assertEqual(text.count("pattern: nightly-hybrid-link-0-a*"), 1)
+
+
+STUBS = {
+    "python3": """#!/bin/bash
+echo "python3 $*" >> "$STUB_LOG"
+case "$*" in
+  *"hybrid_link.py report"*) : > "$4"; exit 0 ;;
+  *"hybrid_link.py fetch"*) exit "${FETCH_RC:-0}" ;;
+  *"setup_toolchain.py"*) exit "${TOOLCHAIN_RC:-0}" ;;
+  *"local.py link"*)
+    echo "link output"
+    if [ -n "${WRITE_STAGE2:-}" ]; then mkdir -p "$6"; echo '{}' > "$6/stage2.json"; fi
+    exit "${LINK_RC:-0}" ;;
+esac
+exit 97
+""",
+    "timeout": '#!/bin/bash\necho "timeout $1 $2 $3" >> "$STUB_LOG"\nshift 3\nexec "$@"\n',
+    "sudo": '#!/bin/bash\necho "sudo $*" >> "$STUB_LOG"\nexit "${SUDO_RC:-0}"\n',
+    "wineboot": """#!/bin/bash
+echo "wineboot $* arch=${WINEARCH:-} overrides=${WINEDLLOVERRIDES:-} prefix=${WINEPREFIX:-}" >> "$STUB_LOG"
+if [ "${WINEBOOT_RC:-0}" -eq 0 ]; then mkdir -p "$WINEPREFIX"; : > "$WINEPREFIX/system.reg"; fi
+exit "${WINEBOOT_RC:-0}"
+""",
+    "wineserver": '#!/bin/bash\necho "wineserver $*" >> "$STUB_LOG"\nexit 0\n',
+    "git": '#!/bin/bash\necho "git $*" >> "$STUB_LOG"\nexit "${GIT_RC:-0}"\n',
+}
+
+
+@unittest.skipIf(os.name == "nt" or not os.path.exists("/bin/bash"), "needs bash, as the runner has")
+class HybridLinkStep(unittest.TestCase):
+    """The workflow step itself, run the way GitHub runs it (`bash --noprofile --norc -eo pipefail`), with every
+    program it calls replaced by a stub that exits as the test says."""
+
+    def setUp(self):
+        import yaml
+        wf = REPO / ".github/workflows/nightly.yml"
+        if not wf.exists():
+            self.skipTest("workflow not beside the package")
+        job = yaml.safe_load(wf.read_text())["jobs"]["hybrid-link"]
+        self.script = next(s for s in job["steps"] if s["name"] == "Link the hybrid image and write its record")["run"]
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        for name, text in STUBS.items():
+            (self.bin / name).write_text(text)
+            os.chmod(self.bin / name, 0o755)
+        self.runs = 0
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_step(self, script=None, shards=2, **env):
+        """Returns (exit code, the stubs' call log as lines, output, RUNNER_TEMP)."""
+        self.runs += 1
+        temp = self.root / f"run{self.runs}"
+        for index in range(shards):
+            (temp / f"objects/nightly-shard-{index}").mkdir(parents=True)
+            (temp / f"objects/nightly-shard-{index}/shard.json").write_text("{}")
+        temp.mkdir(exist_ok=True)
+        path = temp / "step.sh"
+        path.write_text(self.script if script is None else script)
+        log = temp / "calls.log"
+        log.write_text("")
+        full = {"PATH": f"{self.bin}:/usr/bin:/bin", "RUNNER_TEMP": str(temp), "SHARDS": "2", "GITHUB_SHA": SHA,
+                "STUB_LOG": str(log), "HOME": str(temp), **env}
+        done = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-eo", "pipefail", str(path)],
+                              capture_output=True, text=True, env=full, cwd=temp, timeout=60)
+        return done.returncode, log.read_text().splitlines(), done.stdout + done.stderr, temp
+
+    def records(self, calls):
+        return [c.split("--revision " + SHA, 1)[1].strip() for c in calls if "hybrid_link.py report" in c]
+
+    def test_a_refused_link_is_recorded_from_its_result_not_lost(self):
+        # local.py link exits 1 on a real link refusal and has written stage2.json: the record must come from it
+        code, calls, said, temp = self.run_step(LINK_RC="1", WRITE_STAGE2="1")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.records(calls), [f"--stage2 {temp}/hybrid-link/link/stage2.json"])
+        self.assertTrue((temp / "hybrid-link/record/hybrid-link.json").is_file())
+        self.assertIn("link output", said)
+        self.assertIn("git diff --quiet -- baseline", calls)
+        # the same step with the earlier `command; rc=$?` form stops at the failing link under bash -e and writes
+        # no record: this is what the `rc=0; command || rc=$?` form exists to prevent
+        old = self.script.replace("rc=0; ", "").replace(" || rc=$?", "; rc=$?")
+        self.assertEqual(old.count("; rc=$?"), 2)
+        code, calls, _, temp = self.run_step(old, LINK_RC="1", WRITE_STAGE2="1")
+        self.assertEqual((code, self.records(calls)), (1, []))
+        self.assertFalse((temp / "hybrid-link/record/hybrid-link.json").exists())
+
+    def test_each_link_outcome_writes_the_matching_record(self):
+        code, calls, said, temp = self.run_step(WRITE_STAGE2="1")
+        self.assertEqual((code, self.records(calls)), (0, [f"--stage2 {temp}/hybrid-link/link/stage2.json"]), said)
+        for rc in ("1", "124", "137"):          # no result written: refused before a verdict, timed out, killed
+            code, calls, said, _ = self.run_step(LINK_RC=rc)
+            self.assertEqual((code, self.records(calls)),
+                             (0, [f"--reason expected the link to write its result; found none (exit {rc})"]), said)
+        code, calls, said, _ = self.run_step(WRITE_STAGE2="1", GIT_RC="1")
+        self.assertEqual((code, self.records(calls)), (1, []), said)
+        self.assertIn("expected baseline/ unchanged", said)
+
+    def test_each_fetch_outcome_is_told_apart(self):
+        code, calls, said, _ = self.run_step(FETCH_RC="3")
+        self.assertEqual((code, self.records(calls)),
+                         (0, ["--reason expected the public link base to download; found the download failing"]), said)
+        self.assertFalse(any("local.py link" in c for c in calls))
+        code, calls, said, _ = self.run_step(FETCH_RC="1")
+        self.assertEqual((code, self.records(calls)),
+                         (1, ["--reason expected the pinned public link base; found a different or damaged archive, "
+                              "refused"]), said)
+        self.assertFalse(any("local.py link" in c for c in calls))
+        old = self.script.replace("rc=0; ", "").replace(" || rc=$?", "; rc=$?")
+        for rc in ("3", "1"):                   # the earlier form: no record at all for either exit
+            code, calls, _, _ = self.run_step(old, FETCH_RC=rc)
+            self.assertEqual((code, self.records(calls)), (int(rc), []))
+
+    def test_a_token_in_the_environment_stops_the_step_before_anything_runs(self):
+        for env in ({"GITHUB_TOKEN": "x"}, {"GH_TOKEN": "x"}, {"GITHUB_TOKEN": "x", "GH_TOKEN": "y"}):
+            code, calls, said, temp = self.run_step(WRITE_STAGE2="1", **env)
+            self.assertEqual((code, calls), (1, []), env)
+            self.assertIn("::error::expected no token in the hybrid link step", said)
+            self.assertFalse((temp / "hybrid-link").exists())
+        # a bare `test -z A && test -z B` does not stop a `bash -e` script when the first test fails
+        bare = 'test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"\necho reached\n'
+        code, _, said, _ = self.run_step("set -euo pipefail\n" + bare, GITHUB_TOKEN="x")
+        self.assertEqual((code, said.strip()), (0, "reached"))
+        guard = next(line.strip() for line in self.script.splitlines() if "GITHUB_TOKEN" in line)
+        self.assertTrue(guard.startswith('{ test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"; } || {'), guard)
+        self.assertTrue(guard.endswith("exit 1; }"), guard)
+        self.assertLess(self.script.index("set -euo pipefail"), self.script.index("GITHUB_TOKEN"))
+        self.assertLess(self.script.index("GITHUB_TOKEN"), self.script.index("mkdir"))
+
+    def test_wine_is_prepared_as_a_new_32_bit_prefix_before_the_link(self):
+        code, calls, said, temp = self.run_step(WRITE_STAGE2="1")
+        self.assertEqual(code, 0, said)
+        prefix = f"{temp}/wine"
+        boot = next(i for i, c in enumerate(calls) if c.startswith("wineboot"))
+        self.assertEqual(calls[boot], f"wineboot -i arch=win32 overrides=mscoree,mshtml= prefix={prefix}")
+        self.assertEqual(calls[boot + 1], "wineserver -w")
+        link = next(i for i, c in enumerate(calls) if "local.py link" in c)
+        self.assertEqual(calls[link], f"python3 -B ci/nightly/local.py link {temp}/objects {temp}/hybrid-link/base/ref "
+                                      f"{temp}/hybrid-link/link --wine-prefix {prefix}")
+        self.assertEqual(calls[link - 1], "timeout --signal=TERM --kill-after=30 1200")
+        install = max(i for i, c in enumerate(calls) if c.startswith("sudo"))
+        self.assertLess(install, boot)
+        self.assertLess(boot, link)
+        import local
+        self.assertIn("--wine-prefix", (NIGHTLY / "local.py").read_text())
+        self.assertTrue(callable(local.cmd_link))
+        for env, reason in (({"WINEBOOT_RC": "1"}, "expected a new Wine prefix for link.exe; found wineboot failing"),
+                            ({"SUDO_RC": "1"}, "expected Wine to install for link.exe; found the package install "
+                                               "failing"),
+                            ({"TOOLCHAIN_RC": "1"}, "expected the verified VC++ 7.1 toolchain to download; found "
+                                                    "the download failing")):
+            code, calls, said, _ = self.run_step(WRITE_STAGE2="1", **env)
+            self.assertEqual((code, self.records(calls)), (0, ["--reason " + reason]), said)
+            self.assertFalse(any("local.py link" in c for c in calls))
+
+    def test_missing_compile_shards_are_not_measured(self):
+        code, calls, said, _ = self.run_step(shards=1)
+        self.assertEqual((code, self.records(calls)), (0, ["--reason expected 2 compile shards to link; found 1"]), said)
+        code, calls, said, _ = self.run_step(shards=0)        # no objects folder at all
+        self.assertEqual((code, self.records(calls)), (0, ["--reason expected 2 compile shards to link; found 0"]), said)
+        self.assertFalse(any(c.startswith("sudo") for c in calls))
+
+    def test_no_command_result_is_read_after_the_command(self):
+        self.assertNotRegex(self.script, r";\s*rc=\$\?")
+        self.assertEqual(self.script.count("rc=0; "), 2)
+        self.assertEqual(self.script.count(" || rc=$?"), 2)
+        self.assertRegex(self.script, r'rc=0; python3 -B ci/nightly/hybrid_link\.py fetch "\$out/base" \|\| rc=\$\?')
+        self.assertRegex(self.script, r"rc=0; timeout .* ci/nightly/local\.py link .* \|\| rc=\$\?")
 
 
 class Scrub(unittest.TestCase):

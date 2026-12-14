@@ -287,7 +287,7 @@ def compile_files(files, out, label):
     counts["projections_built"] = len(built)
     counts["config"] = shared
     counts["checker"] = PIN.get("checker")
-    counts["row_detail"] = 1
+    counts["row_detail"] = True
     counts["compiler_s"] = round(split["compile"], 1)
     counts["comparison_s"] = round(split["compare"], 1)
     return counts, batch_seconds

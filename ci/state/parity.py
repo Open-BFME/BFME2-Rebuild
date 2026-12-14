@@ -9,7 +9,7 @@
         -> GITHUB_OUTPUT result=equal|differs|inconclusive
     python3 -B ci/state/parity.py nightly-run
         -> GITHUB_OUTPUT found=true|false run_id=<id> attempt=<n> sha=<main commit>
-    python3 -B ci/state/parity.py compare-nightly --shards DIR --attempt N --checkout DIR
+    python3 -B ci/state/parity.py compare-nightly --shards DIR --attempt N --sha SHA --checkout DIR
         -> GITHUB_OUTPUT result=equal|differs|inconclusive compared=<n> files=<n>
 
 Every night (no compiler runner): the nightly build (`.github/workflows/nightly.yml`) compiles and judges every
@@ -20,8 +20,15 @@ Otherwise the nearest state before and after it are used, and a file is compared
 nothing that can change its verdict differs between the two commits: its own source, its expected/ record, a file
 it includes (the nightly's compile receipt lists them), a file added or removed under src/ or include/ with the
 name of one it includes, or anything under GLOBAL_PATHS. A file with a change on both sides is left out that night
-and counted. Shards written before the nightly kept percent and proof are compared on verdict, error, verified
-object and gate diagnostics only.
+and counted. A file whose receipt cannot be trusted to list what it includes (unreadable, not in the receipt's
+form, or empty unless the source is read and holds no preprocessor directive at all) counts as changed by any
+change under src/ or include/.
+
+Every shard must describe the commit `nightly-run` selected (--sha) and state the same checker and the same
+explicit boolean `row_detail` (true: its rows carry percent and proof; false: verdict, error, verified object and
+gate diagnostics only). Shards that disagree, name another commit or carry malformed metadata are refused with an
+error, never compared in a weaker way. Shards written before the nightly recorded `row_detail` compare nothing
+(inconclusive).
 
 Sample (started by hand): the source files of SHA, sorted, are dealt into SAMPLE_GROUPS groups by
 position (file i goes to group i mod SAMPLE_GROUPS); the day's group is the day number
@@ -156,6 +163,11 @@ def compare_sample(shard_path, main, remote, token, out=print):
         return "equal", []
 
 
+# What every preprocessor directive starts with: #, its digraph and its trigraph. A source without any of them
+# includes nothing, however a directive's name is spelled or split over lines.
+DIRECTIVE_MARKS = (b"#", b"%:", b"??=")
+
+
 class Inconclusive(Exception):
     """Nothing can be compared tonight; the published state is neither confirmed nor contradicted."""
 
@@ -188,11 +200,16 @@ def nightly_run(get):
     return None
 
 
-def read_nightly(folder, attempt):
+def read_nightly(folder, attempt, expected, source=None):
     """The verdicts of one nightly compile from its downloaded shards (folders nightly-shard-<i>-a<attempt>, the
     newest attempt of each up to `attempt`): {"sha", "checker", "detail", "results": {tu: judge record},
-    "includes": {tu: set of src/ and include/ paths, or None when the file did not compile}}.
-    Raises Inconclusive unless every shard of one plan of one commit is there."""
+    "includes": {tu: set of src/ and include/ paths, or None when they are not known}}.
+    `expected` is the commit the selected nightly run compiled; `source(tu)` returns that commit's bytes of a
+    source file, or None (see receipt_includes).
+    Raises Inconclusive unless every shard of one plan is there, and Refused when a shard names another commit
+    than `expected` or the shards do not all state one checker and one explicit boolean row_detail."""
+    if not isinstance(expected, str) or not OID.fullmatch(expected):
+        raise Refused(f"nightly parity: expected the 40-hex commit of the selected nightly run, found {expected!r}")
     chosen = {}
     for entry in sorted(Path(folder).iterdir()) if Path(folder).is_dir() else []:
         match = SHARD_NAME.fullmatch(entry.name)
@@ -203,8 +220,8 @@ def read_nightly(folder, attempt):
             chosen[shard] = (tried, entry)
     if not chosen:
         raise Inconclusive("expected the nightly's compile shards, found none")
-    night = {"sha": None, "checker": None, "detail": True, "results": {}, "includes": {}}
-    plans, checkers = set(), set()
+    night = {"sha": expected, "checker": None, "detail": None, "results": {}, "includes": {}}
+    plans, metadata = set(), {}
     for shard, (_, entry) in sorted(chosen.items()):
         try:
             info = json.loads((entry / "shard.json").read_bytes())
@@ -218,42 +235,87 @@ def read_nightly(folder, attempt):
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise Inconclusive(f"expected a readable record of nightly shard {shard}, found "
                                f"{type(error).__name__}: {error}") from None
-        if night["sha"] not in (None, sha):
-            raise Inconclusive(f"expected the shards of one commit, found {night['sha']} and {sha}")
-        night["sha"] = sha
+        if sha != expected:
+            raise Refused(f"nightly parity: expected every shard to record the selected nightly run's commit "
+                          f"{expected}, found {sha} in shard {shard}")
         plans.add(plan)
-        checkers.add(info.get("checker") if isinstance(info.get("checker"), str) else None)
-        night["detail"] = night["detail"] and info.get("row_detail") == 1
+        metadata[shard] = (info.get("row_detail", MISSING), info.get("checker", MISSING))
         for result in lines:
             tu = result.get("tu") if isinstance(result, dict) else None
             if not isinstance(tu, str) or tu in night["results"]:
                 raise Inconclusive(f"expected each source file once in the nightly's verdicts, found {tu!r} again")
             night["results"][tu] = result
-            night["includes"][tu] = receipt_includes(entry / "obj" / (tu.replace("/", "_") + ".obj.compile.json"), tu)
+            night["includes"][tu] = receipt_includes(entry / "obj" / (tu.replace("/", "_") + ".obj.compile.json"), tu,
+                                                     source)
     if len(plans) != 1 or sorted(chosen) != list(range(next(iter(plans)))):
         raise Inconclusive(f"expected every shard of one nightly plan, found shards {sorted(chosen)} of plans "
                            f"{sorted(plans)}")
-    if len(checkers) != 1:
-        raise Inconclusive("expected one checker across the nightly's shards, found several")
-    checker = checkers.pop()
-    night["checker"] = checker if checker and SHA.fullmatch(checker) else None
+    night["detail"], night["checker"] = shard_metadata(metadata)
     return night
 
 
-def receipt_includes(path, tu):
+MISSING = object()
+
+
+def shard_metadata(metadata):
+    """(row_detail, checker) that every shard states, from {shard: (row_detail, checker)} as read (MISSING for an
+    absent key). The comparison is only as strong as these two values, so they are never guessed and never taken
+    from some of the shards: anything but one explicit boolean and one checker hash across all shards is Refused.
+    Shards that all predate both keys compare nothing (Inconclusive)."""
+    if all(detail is MISSING and checker is MISSING for detail, checker in metadata.values()):
+        raise Inconclusive("expected shards that record row_detail and the checker, found shards written before "
+                           "the nightly kept them")
+    for shard, (detail, checker) in sorted(metadata.items()):
+        if type(detail) is not bool:
+            found = "none" if detail is MISSING else repr(detail)[:40]
+            raise Refused(f"nightly parity: expected an explicit boolean row_detail in every shard, found {found} "
+                          f"in shard {shard}")
+        if not isinstance(checker, str) or not SHA.fullmatch(checker):
+            found = "none" if checker is MISSING else repr(checker)[:80]
+            raise Refused(f"nightly parity: expected the checker's hash in every shard, found {found} in shard "
+                          f"{shard}")
+    details = {detail for detail, _ in metadata.values()}
+    checkers = {checker for _, checker in metadata.values()}
+    if len(details) != 1:
+        raise Refused("nightly parity: expected one row_detail across the nightly's shards, found true in shards "
+                      f"{sorted(s for s, (d, _) in metadata.items() if d)} and false in shards "
+                      f"{sorted(s for s, (d, _) in metadata.items() if not d)}")
+    if len(checkers) != 1:
+        raise Refused(f"nightly parity: expected one checker across the nightly's shards, found {sorted(checkers)}")
+    return details.pop(), checkers.pop()
+
+
+def receipt_includes(path, tu, source=None):
     """The src/ and include/ files the compile receipt of `tu` lists (the compiler's own include list), or None
-    when there is no readable receipt, which is the case for a file that did not compile."""
+    when they are not known; a file with None counts as changed by any change under src/ or include/ (affected).
+
+    Not known: no readable receipt (the case for a file that did not compile); "headers" that is not a mapping of
+    file name to hash, or a list of file names, with every name and hash a non-empty string; and an empty
+    "headers" unless the source of `tu` is shown to include nothing: it holds no preprocessor directive at all
+    (DIRECTIVE_MARKS). `source(tu)` returns the bytes of that source at the nightly's commit, or None when they
+    cannot be read; without them an empty list proves nothing."""
     try:
         if path.is_symlink() or path.stat().st_size > MAX_RECEIPT:
             return None
         headers = json.loads(path.read_bytes())["headers"]
-        if not isinstance(headers, dict):
-            return None
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    if isinstance(headers, dict):
+        names, hashes = list(headers), list(headers.values())
+    elif isinstance(headers, list):
+        names, hashes = headers, []
+    else:
+        return None
+    if not all(isinstance(item, str) and item for item in names + hashes):
+        return None
+    if not names:
+        text = source(tu) if source else None
+        if not isinstance(text, bytes) or any(mark in text for mark in DIRECTIVE_MARKS):
+            return None
+        return set()
     found = set()
-    for name in headers:
-        match = RECEIPT_PATH.search(name) if isinstance(name, str) else None
+    for name in names:
+        match = RECEIPT_PATH.search(name)
         if match:
             found.add(match.group(1))
     return found
@@ -279,6 +341,11 @@ class MainHistory:
         """True or False when both commits are here, None when the question cannot be answered."""
         code = self.run("merge-base", "--is-ancestor", older, newer).returncode
         return {0: True, 1: False}.get(code)
+
+    def source(self, commit, path):
+        """The bytes of `path` at `commit`, or None when this checkout does not hold them (it never fetches)."""
+        done = self.run("cat-file", "blob", f"{commit}:{path}")
+        return None if done.returncode else done.stdout
 
     def changes(self, a, b):
         """[(status letter, path)] between two commits, renames shown as a removal and an addition; None when
@@ -316,7 +383,7 @@ def affected(changes, tu, includes):
             return True
         if path.startswith(("src/", "include/")):
             if includes is None:
-                return True     # this file did not compile: what it would include is unknown
+                return True     # what this file includes is not known (it did not compile, or no trusted receipt)
             if status != "M" and PurePosixPath(path).name.casefold() in names:
                 return True     # an added or removed file of that name can change which file an #include finds
     return False
@@ -330,11 +397,12 @@ def reduced(unit, detail):
             "verified": unit["verified"], "error": unit["error"], "gate_sha256": unit["gate_sha256"]}
 
 
-def compare_nightly(folder, attempt, checkout, remote, token, out=print):
-    """Returns (result, lines, counts). Raises Inconclusive when nothing can be compared."""
-    night = read_nightly(folder, attempt)
-    main, detail = night["sha"], night["detail"]
+def compare_nightly(folder, attempt, checkout, remote, token, out=print, *, sha):
+    """Returns (result, lines, counts). `sha` is the commit the selected nightly run compiled. Raises Inconclusive
+    when nothing can be compared and Refused when the shards are not that run's or disagree on what they carry."""
     history = MainHistory(checkout)
+    night = read_nightly(folder, attempt, sha, lambda tu: history.source(sha, tu))
+    main, detail = night["sha"], night["detail"]
     with tempfile.TemporaryDirectory() as work:
         git, tip = open_state(work, remote, token)
         if not tip:
@@ -356,7 +424,7 @@ def compare_nightly(folder, attempt, checkout, remote, token, out=print):
             if changes is None:
                 continue
             snapshot = join(store.reader(git, commit))
-            if night["checker"] and snapshot["checker"] != night["checker"]:
+            if snapshot["checker"] != night["checker"]:
                 out(f"State {commit} (main {described}) was measured with checker {snapshot['checker']}, the "
                     f"nightly with {night['checker']}: not compared with it.")
                 continue
@@ -415,6 +483,7 @@ def main():
                                          "compare-nightly"])
     parser.add_argument("--shards")
     parser.add_argument("--attempt", type=int, default=1)
+    parser.add_argument("--sha", default="", help="compare-nightly: the commit the selected nightly run compiled")
     parser.add_argument("--snapshot")
     parser.add_argument("--shard")
     parser.add_argument("--main")
@@ -456,7 +525,8 @@ def main():
             result, lines = compare(args.snapshot, args.main, args.tree, remote, token)
         elif args.mode == "compare-nightly":
             try:
-                result, lines, extra = compare_nightly(args.shards, args.attempt, args.checkout, remote, token)
+                result, lines, extra = compare_nightly(args.shards, args.attempt, args.checkout, remote, token,
+                                                       sha=args.sha)
             except Inconclusive as reason:
                 print(f"Inconclusive: {reason}.")
                 result, lines = "inconclusive", []

@@ -27,6 +27,14 @@ anything under `config/`, `tools/judge/`, `ci/managed-check/`, `ci/managed-nt2/`
 log gives the number compared and the number left out. `workflow_dispatch` with `sample` or `full` still
 measures on the compiler image.
 
+The comparison is never weakened by what the shards say about themselves. Every shard must record the
+commit of the selected nightly run (`--sha`), one checker hash and one explicit boolean `row_detail`;
+shards that disagree, name another commit or carry malformed metadata stop the check with an error (the
+parity alarm is raised), and shards from before `row_detail` existed compare nothing. A compile receipt
+that is not in its expected form, or that lists no header unless the source is read and holds no
+preprocessor directive at all, is not trusted: that file counts as changed by any change under `src/` or
+`include/` and is left out of a comparison with a neighbouring state.
+
 After a landing pushed with the Actions token (which starts no workflow), start the measurement
 with `workflow_dispatch` of `state.yml`; publication follows by itself (`workflow_run`, with a
 30-minute schedule as a fallback).

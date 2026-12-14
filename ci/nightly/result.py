@@ -153,15 +153,19 @@ def carried_link(previous, sha):
 
 def hybrid_fields(record, meta):
     """The public hybrid link of this commit: this run's record, else the one the nightly branch already shows for
-    the same commit (the fold-in republishes a commit the compile run linked), else not measured."""
+    the same commit (the fold-in republishes a commit the compile run linked), else not measured. Only a record in
+    the published form is shown (hybrid_link.check_record), so a "linked" one always carries its counts."""
     sha = meta["sha"]
-    if isinstance(record, dict) and record.get("sha") == sha:
+    given = record is not None
+    record = hybrid_link.check_record(record)
+    if record and record["sha"] == sha:
         return record
     previous = meta.get("previous") if isinstance(meta.get("previous"), dict) else {}
     carried = hybrid_link.check_record(previous.get("hybrid_link"))
     if carried and carried["sha"] == sha and carried["status"] != "not measured":
         return carried
-    why = ("expected a hybrid link of this commit; found one of another commit" if isinstance(record, dict)
+    why = ("expected a hybrid link of this commit; found one of another commit" if record
+           else "expected a hybrid link record in the published form; found a malformed one" if given
            else "this run published no hybrid link record")
     return hybrid_link.report(None, sha, why)
 

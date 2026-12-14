@@ -6,21 +6,26 @@
 `fetch` downloads the public link base (release REF_TAG of this repository: the original program's link inputs as
 object files, built from public Open-BFME-2; no game files), requires the archive's SHA-256 to be REF_SHA256,
 unpacks it into DEST/ref and checks every file against the base's own MANIFEST.sha256. It sends no token and reads
-no secret. It exits 0 with the base in place, 3 when the download did not arrive (nothing is measured tonight) and
-1 when what arrived is not the pinned base (refused; nothing of it is kept).
+no secret. It exits 0 with the base in place, 3 when the download did not arrive (nothing is measured tonight; a
+reply cut short or not HTTP counts as not arrived) and 1 when what arrived is not the pinned base (refused; nothing
+of it is kept). DEST/ref must not exist yet: a folder that was there before this command is refused and never
+removed, whatever else fails.
 
 `report` reduces `local.py link`'s stage2.json to the small record the nightly publishes as `hybrid_link`:
 
   status "linked"        an image with 0 unresolved and 0 duplicate names and no blocking size finding
   status "refused"       the plan, the link or the size check stopped: a link regression, with the reason
   status "not measured"  no link ran to a verdict (no base, incomplete compile shards, link.exe wrote no image
-                         and no diagnostic): nothing is claimed
+                         and no diagnostic, or a clean link whose file and function counts cannot be read):
+                         nothing is claimed
 
 The job that runs this never fails the night: a regression is published in latest.json and the summary.
 """
 import argparse
 import hashlib
+import http.client
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -41,6 +46,7 @@ MAX_FILES = 40000                 # it holds 17,581 entries
 MAX_UNPACKED = 768 * 1024**2      # and unpacks to 283 MiB
 ATTEMPTS = 3
 STATUSES = ("linked", "refused", "not measured")
+LINKED_COUNTS = ("files_substituted", "candidate_files", "functions")    # a "linked" record always states these
 HEX40 = re.compile(r"[0-9a-f]{40}")
 REASON_LIMIT = 300
 
@@ -75,7 +81,9 @@ def download(url, target, limit=MAX_ARCHIVE, attempts=ATTEMPTS, opener=urllib.re
                     digest.update(block)
                     out.write(block)
             return digest.hexdigest()
-        except (urllib.error.URLError, OSError, TimeoutError) as error:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError) as error:
+            # http.client.HTTPException (IncompleteRead, BadStatusLine, ...) is not an OSError: a reply cut short
+            # is a download that did not arrive, never a damaged archive
             last = f"{type(error).__name__}: {str(error)[:120]}"
     raise Unavailable(f"expected the link base from {url} within {attempts} attempts; found {last}")
 
@@ -108,12 +116,23 @@ def safe_members(archive):
     return members
 
 
+def make_new(ref):
+    """Create the folder `ref`, which must not exist: after this returns, the folder is this call's own."""
+    try:
+        Path(ref).mkdir(parents=True)
+    except FileExistsError:
+        raise Refused(f"expected a new folder for the link base; found {ref} already there") from None
+
+
 def unpack(archive_path, ref):
     """Unpack the verified archive into the new folder `ref`: file contents only, never modes, owners or links."""
+    make_new(ref)
+    return extract(archive_path, ref)
+
+
+def extract(archive_path, ref):
+    """Write the archive's files into the empty folder `ref`."""
     ref = Path(ref)
-    if ref.exists():
-        raise Refused(f"expected a new folder for the link base; found {ref} already there")
-    ref.mkdir(parents=True)
     with tarfile.open(archive_path, "r:gz") as archive:
         members = safe_members(archive)
         for member, rel in members:
@@ -148,20 +167,29 @@ def verify(ref):
 
 
 def fetch(dest, url=REF_URL, expected=REF_SHA256, **options):
+    """Download, check and unpack the link base into the new folder DEST/ref. A failure removes DEST/ref only when
+    this call created it: a folder that was already there is refused before anything is downloaded and is never
+    touched."""
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
-    archive = dest / "ref.tar.gz"
+    archive, ref = dest / "ref.tar.gz", dest / "ref"
+    if os.path.lexists(ref):
+        raise Refused(f"expected a new folder for the link base; found {ref} already there (left as it is)")
+    created = False
     try:
         got = download(url, archive, **options)
         if got != expected:
             raise Refused(f"expected the link base archive with SHA-256 {expected}; found {got}")
+        make_new(ref)           # refuses, with `created` still False, a folder that appeared since the check above
+        created = True
         try:
-            files = unpack(archive, dest / "ref")
+            files = extract(archive, ref)
         except (tarfile.TarError, EOFError, OSError) as error:
             raise Refused(f"expected a readable gzip tar archive; found {type(error).__name__}: {str(error)[:120]}")
-        checked = verify(dest / "ref")
+        checked = verify(ref)
     except Refused:
-        shutil.rmtree(dest / "ref", ignore_errors=True)
+        if created:
+            shutil.rmtree(ref, ignore_errors=True)
         raise
     finally:
         archive.unlink(missing_ok=True)
@@ -216,6 +244,12 @@ def report(stage2, revision, reason=None):
         out["status"] = "refused"
         out["reason"] = clean(stage2.get("stopped") or "expected an image with 0 unresolved, 0 duplicate names and "
                               "0 blocking size findings; found otherwise")
+    elif any(out[name] is None for name in LINKED_COUNTS):
+        # a clean link whose own counts cannot be read is not published as "linked": every reader of a linked
+        # record may print them
+        out["reason"] = clean("expected the link to state its substituted files, candidate files and functions as "
+                              "whole numbers; found " + ", ".join(n for n in LINKED_COUNTS if out[n] is None)
+                              + " missing or malformed")
     else:
         out["status"] = "linked"
     return out
@@ -246,7 +280,8 @@ def check_record(data):
     if any(data[k] is not None and count(data[k]) is None for k in numbers):
         return None
     if data["status"] == "linked" and not (data["image"] is True and data["unresolved"] == 0
-                                           and data["duplicates"] == 0 and data["size_check_blocking"] == 0):
+                                           and data["duplicates"] == 0 and data["size_check_blocking"] == 0
+                                           and all(count(data[k]) is not None for k in LINKED_COUNTS)):
         return None
     return dict(data, reason=clean(data["reason"]) if data["reason"] else None,
                 first_errors=[clean(e)[:160] for e in data["first_errors"]])
