@@ -83,6 +83,61 @@ static inline Waypoint *linkFromID(Int id)
 
 extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint list (TerrainLogic::getFirstWaypoint, slot 33, returns it)
 // FUNCTION: BFME2 0x0027C79C size=447 name=?isCellOnEnd@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
+Bool Bridge::isCellOnEnd(const Region2D *cell)
+{
+	Coord3D fromLeft, fromRight, toLeft, toRight;
+	{
+		Coord3D endVector = m_bridgeInfo.fromRight;
+		endVector.sub(&m_bridgeInfo.fromLeft);
+		endVector.normalize();
+		// Offset by 1 pathfind cell.
+		endVector.x *= PATHFIND_CELL_SIZE_F;
+		endVector.y *= PATHFIND_CELL_SIZE_F;
+
+		fromLeft.set(&m_bridgeInfo.fromLeft);
+		fromLeft.x += endVector.x;
+		fromLeft.y += endVector.y;
+
+		fromRight.set(&m_bridgeInfo.fromRight);
+		fromRight.x -= endVector.x;
+		fromRight.y -= endVector.y;
+
+		// A bridge with a polygon trigger gets its far end's own vector.
+		if (m_polygonTrigger)
+		{
+			endVector = m_bridgeInfo.toRight;
+			endVector.sub(&m_bridgeInfo.toLeft);
+			endVector.normalize();
+			endVector.x *= PATHFIND_CELL_SIZE_F;
+			endVector.y *= PATHFIND_CELL_SIZE_F;
+		}
+
+		toLeft.set(&m_bridgeInfo.toLeft);
+		toLeft.x += endVector.x;
+		toLeft.y += endVector.y;
+
+		toRight.set(&m_bridgeInfo.toRight);
+		toRight.x -= endVector.x;
+		toRight.y -= endVector.y;
+	}
+
+	{
+		Coord2D line1, line2;
+		line1.x = fromLeft.x;
+		line1.y = fromLeft.y;
+		line2.x = fromRight.x;
+		line2.y = fromRight.y;
+		if (LineInRegion(&line1, &line2, cell))
+			return true;
+		line1.x = toLeft.x;
+		line1.y = toLeft.y;
+		line2.x = toRight.x;
+		line2.y = toRight.y;
+		if (LineInRegion(&line1, &line2, cell))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0027C95B size=548 name=?isCellOnSide@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
