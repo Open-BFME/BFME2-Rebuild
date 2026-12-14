@@ -1292,7 +1292,7 @@ def _alias_matcher(names):
     if not names:
         return lambda path, text: False
     words = b'|'.join(re.escape(name.encode('utf-8')) for name in sorted(names))
-    pattern = re.compile(rb'\btypedef\b[^;{}]*?\b(?:' + words + rb')\s*;')
+    pattern = re.compile(rb'\btypedef\b[^;{}]*?\b(?:' + words + rb')\b[^;{}]*;')
     return lambda path, text: b'typedef' in text and pattern.search(text) is not None
 
 

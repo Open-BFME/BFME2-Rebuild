@@ -391,8 +391,11 @@ class Fixture(unittest.TestCase):
         unit = 'src/Code/GameEngine/Source/Common/System/UnicodeString.cpp'
         refused = [
             'typedef Coord3D C3;\nfloat C3::length() const { return 0; }\n',
+            'typedef Coord3D C3, Point;\nfloat C3::length() const { return 0; }\n',
             'typedef struct Coord3D Point;\nnamespace Text { float Point::length() const { return 0; } }\n',
             'typedef int T;\nT Coord3D::length() const { return 0; }\n',
+            'float ((Coord3D::size))() const { return 0; }\n',
+            '#define RET(T) T\nRET(float) (Coord3D::width)() const { return 0; }\n',
             'float (Coord3D::length)() const { return 0; }\n',
             'float (*Coord3D::length())(int) { return 0; }\n',
             'Coord3D (Coord3D::length)() { return *this; }\n',

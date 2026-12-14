@@ -286,24 +286,59 @@ def function_locator(values, start, end, namespace, *, operators=False):
 
 
 def class_alias(tokens, namespace):
-    """An 'alias' definition for a plain class typedef, typedef [class] ns::Coord3D C3;. Pointer, template
-    and function typedefs name no class whose methods could be defined through them."""
+    """'alias' definitions for plain class typedefs, including multi-declarator forms such as
+    typedef [const] [class] ns::Coord3D C3, (Point);. Pointer, template and function typedefs
+    name no class whose methods could be defined through them."""
     values = [t.value for t in tokens]
     if len(values) < 3 or values[0] != 'typedef':
         return
-    target = values[2:-1] if values[1] in ('class', 'struct', 'union') else values[1:-1]
-    if target[:1] == ['::']:
-        target = target[1:]
-    if (not target or len(target) % 2 == 0 or not IDENT.fullmatch(values[-1])
-            or any(not IDENT.fullmatch(v) or v in NOT_NAMES for v in target[::2])
-            or any(v != '::' for v in target[1::2])):
+    i = 1
+    while i < len(values) and values[i] in ('const', 'volatile'):
+        i += 1
+    if i < len(values) and values[i] in ('class', 'struct', 'union'):
+        i += 1
+    if i < len(values) and values[i] == '::':
+        i += 1
+    if i >= len(values) or not IDENT.fullmatch(values[i]) or values[i] in NOT_NAMES:
         return
-    yield Definition('alias', '::'.join((*namespace, values[-1])), tokens[-1].line, '@anonymous' in namespace,
-                     ''.join(target))
+    target = [values[i]]
+    i += 1
+    while i + 1 < len(values) and values[i] == '::' and IDENT.fullmatch(values[i + 1]) and values[i + 1] not in NOT_NAMES:
+        target.extend(('::', values[i + 1]))
+        i += 2
+    while i < len(values) and values[i] in ('const', 'volatile'):
+        i += 1
+    if i >= len(values):
+        return
+    # Split declarator list on top-level commas; each plain identifier (optionally parenthesized) is an alias.
+    target_name = ''.join(target)
+    decl_start = i
+    depth = 0
+    for pos in range(i, len(values) + 1):
+        at_end = pos == len(values)
+        val = None if at_end else values[pos]
+        if not at_end:
+            if val in ('(', '[', '<'):
+                depth += 1
+                continue
+            if val in (')', ']', '>'):
+                depth -= 1
+                continue
+        if at_end or (val == ',' and depth == 0):
+            seg = values[decl_start:pos]
+            seg_toks = tokens[decl_start:pos]
+            while len(seg) >= 2 and seg[0] == '(' and matching(seg, 0) == len(seg) - 1:
+                seg = seg[1:-1]
+                seg_toks = seg_toks[1:-1]
+            if len(seg) == 1 and IDENT.fullmatch(seg[0]) and seg[0] not in NOT_NAMES:
+                yield Definition('alias', '::'.join((*namespace, seg[0])), seg_toks[0].line,
+                                 '@anonymous' in namespace, target_name)
+            decl_start = pos + 1
 
 
-# What may follow a declarator's parameter list. Anything else, RET(void) Coord3D::f(), was a macro argument list.
-DECLARATOR_TAIL = {None, 'const', 'volatile', 'throw', ')', '(', '['}
+# What may follow a declarator's parameter list. Anything else, RET(void) Coord3D::f() or
+# RET(float) (Coord3D::width)(), was a macro argument list rather than a function parameter list.
+DECLARATOR_TAIL = {None, 'const', 'volatile', 'throw', ')', '['}
 
 
 def qualified_name(head, first, leaf):
@@ -325,12 +360,39 @@ def plain_name(head, end):
     return qualified_name(head, last, head[last])
 
 
+def _unwrap_declarator_name(inner):
+    """Extract qualified name parts from a parenthesized declarator body like ((Coord3D::size)) or (*Coord3D::f())."""
+    inner = list(inner)
+    while inner:
+        if inner[0] == '(' and matching(inner, 0) == len(inner) - 1:
+            inner = inner[1:-1]
+            continue
+        if inner[0] in ('*', '&', 'const', 'volatile', '__cdecl', '__stdcall', '__thiscall', '__fastcall'):
+            inner = inner[1:]
+            continue
+        break
+    if not inner:
+        return None
+    found = plain_name(inner, len(inner))
+    if found is not None and found[1] == 0:
+        return found[0]
+    if 'operator' in inner:
+        op_idx = inner.index('operator')
+        if '(' not in inner[:op_idx]:
+            parts, start = qualified_name(inner, op_idx, ' '.join(inner[op_idx:]))
+            if start == 0:
+                return parts
+    if '(' in inner:
+        return member_declarator(inner)
+    return None
+
+
 def member_declarator(head):
     """The parts of the function name a definition head declares, such as ['Coord3D', 'length'], or None.
 
     The declarator is the first name whose parameter list is not followed by more declaration, so a
-    function-like macro before it, RET(void) Coord3D::f() or IMPLEMENT_POOL(X) X::X(), is passed over. A
-    parenthesized declarator, void (Coord3D::f)() or void (*Coord3D::f())(int), names its inner function."""
+    function-like macro before it, RET(void) Coord3D::f() or RET(float) (Coord3D::width)(), is passed over.
+    Parenthesized declarators, void ((Coord3D::f))() or void (*Coord3D::f())(int), name their inner function."""
     head = list(head)
     depth = 0
     for i, value in enumerate(head):
@@ -361,16 +423,13 @@ def member_declarator(head):
             return None
         following = head[close+1] if close + 1 < len(head) else None
         if following == '(':
-            inner = head[i+1:close]
-            while inner[:1] in (['*'], ['&']):
-                inner = inner[1:]
-            found = plain_name(inner, len(inner))
-            if found is not None and found[1] == 0:
-                return found[0]
+            unwrapped = _unwrap_declarator_name(head[i+1:close])
+            if unwrapped is not None:
+                return unwrapped
         found = name or plain_name(head, i)
         if found is not None and (len(found[0]) > 1 or following in DECLARATOR_TAIL):
             return found[0]
-        i += 1
+        i = close + 1
     return None
 
 
