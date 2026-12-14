@@ -12,7 +12,7 @@ BASE = L / "base/a4df5d39b2"
 RETAIL = Path(os.environ["NIGHTLY_BASELINE"])
 VC = Path(os.environ["NIGHTLY_VC_ROOT"])
 sys.path.insert(0, str(L))
-import coffsym, refindex, resolve
+import abi, coffsym, refindex, resolve
 
 LINKER_KNOWN = {"___ImageBase"}
 IMPORT_ROOTS = ["__imp__GetVersion@0", "__imp__GetVersionExA@4", "__imp__SHGetSpecialFolderPathW@16"]
@@ -312,6 +312,7 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
     localized = collections.defaultdict(set)
     externed = collections.defaultdict(set)
     qbridges, qn_defs = {}, None
+    abi_refused = {}
     alt_of = None
     r = None
 
@@ -386,7 +387,10 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             tgt = sp_["to"]
             defs_ = [o_ for o_ in in_rsp if (main.objects.get(o_, {}).get("defs", {}).get(n_) or [0, ""])[1] == "code"]
             has_t = [o_ for o_ in in_rsp if tgt in main.objects.get(o_, {}).get("defs", {})]
-            if not defs_ and has_t and n_ in base_unres:
+            if not abi.compatible(n_, tgt, "rebind"):
+                rebinds_skipped[n_] = f"calling convention differs: {abi.describe(n_)} against {abi.describe(tgt)}"
+                continue
+            if not defs_ and has_t:
                 bridges[n_] = tgt
                 rebinds_used[n_] = {"to": tgt, "localized_in": []}
                 continue
@@ -462,6 +466,9 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             for a in sorted(name_rvas(main, rb, n)):
                 alts = [m for m in (main.rva_names.get(a, set()) | {x["name"] for x in rb.rva_rows.get(a, [])})
                         if m != n and m in defined]
+                for m in [m for m in alts if not abi.compatible(n, m, "rva")]:
+                    abi_refused.setdefault(n, {})[m] = "rva"
+                    alts.remove(m)
                 if alts:
                     bridges[n] = sorted(alts)[0]
                     changed = True
@@ -482,7 +489,9 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             if name_rvas(main, rb, n):
                 continue
             c_ = [m for m in qn_defs.get(n.split("@@")[0], ()) if m != n and m in defined]
-            if len(c_) == 1 and len(qn_defs[n.split("@@")[0]]) == 1:
+            if len(c_) == 1 and len(qn_defs[n.split("@@")[0]]) == 1 and not abi.compatible(n, c_[0], "name"):
+                abi_refused.setdefault(n, {})[c_[0]] = "name"
+            elif len(c_) == 1 and len(qn_defs[n.split("@@")[0]]) == 1:
                 bridges[n] = c_[0]
                 qbridges[n] = c_[0]
                 changed = True
@@ -537,6 +546,7 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             "resolved": r, "dropped": dropped, "kept_back": kept_back, "bridges": bridges,
             "localized": {o_: sorted(ns_) for o_, ns_ in localized.items() if ns_},
             "externed": {o_: sorted(ns_) for o_, ns_ in externed.items() if ns_}, "qbridges": qbridges,
+            "abi_refused": abi_refused,
             "twins": twins_used, "pads": {po: sp for po, sp in pads_used.items() if po in order},
             "pads_skipped": dict(pads_skipped, **{po: "dropped from the order" for po in pads_used if po not in order}),
             "rb_extern": {rel: sorted(ns) for rel, ns in rb_extern.items()}, "rb_pads": rb_pads, "rebinds": rebinds_used,
@@ -779,6 +789,9 @@ def run(sha, tier_names, do_link, outroot, stubs=False, base=None):
                             "kept_back": len(p["kept_back"]), "bridges": len(p["bridges"]), "shadowed": len(p["shadow"]),
                             "localized_objects": len(p["localized"]), "localized_names": sum(map(len, p["localized"].values())),
                             "externed_names": sum(map(len, p["externed"].values())), "qname_bridges": len(p["qbridges"]),
+                            "bridges_refused_abi": {n_: {m_: f"{ev_}: {abi.describe(n_)} against {abi.describe(m_)}"
+                                                         for m_, ev_ in ms_.items()}
+                                                    for n_, ms_ in sorted((p.get("abi_refused") or {}).items())},
                             "data_twins": len(p.get("twins") or {}),
                             "pads": sorted(p.get("pads") or {}), "pads_skipped": p.get("pads_skipped") or {},
                             "pad_rebuilt_externs": p.get("rb_extern") or {},

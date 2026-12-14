@@ -64,7 +64,7 @@ Planner inputs (`inputs/*.json`, 14 KB: library guard, data twins, pads, rebinds
 ## Mode B: play the game tests (needs your own BFME II 1.06 install)
 
 ```sh
-python ci/nightly/local.py play OUT --game-dir "C:\Games\BFME2" --harness OPEN_BFME_2 --records RECORDS [--tests udun,control]
+python ci/nightly/local.py play OUT --game-dir "C:\Games\BFME2" --harness OPEN_BFME_2 --records RECORDS [--tests udun,control] [--audio]
 ```
 
 Runs `checks.TESTS` with Open-BFME-2's `tools/game_smoke.py --real-image`:
@@ -83,6 +83,15 @@ reported `not-run` and fails the run. Each run gets a private copy of the game f
 never written) and a private harness (its `tools/` copied, so `build/game/`, where game_smoke.py writes its record,
 belongs to that run alone; the other folders linked read-only). The record is read by the exact name game_smoke.py
 gives it, never by searching a shared folder. Expect several hours for all five.
+
+The game runs muted. Each run's user data goes to its own sandbox profile, `OUT/games/<test>/appdata/My Battle for
+Middle-earth II Files/` (game_smoke.py points the game's application-data folder there), and `play` writes that
+profile's `Options.ini` before the game starts: game_smoke.py's own fixed options plus `AmbientVolume`,
+`MovieVolume`, `MusicVolume`, `SFXVolume` and `VoiceVolume` at `0.000000`, the original's five volume settings.
+Your own `%APPDATA%` profile is never written (`play` refuses a sandbox inside it, and game_smoke.py fails a run that
+changes it). `--audio` leaves the profile to game_smoke.py, which seeds the same options without the volume lines,
+so the game plays at its default volumes. `OUT/play.json` records which (`"audio": "muted"` or `"on"`). Sound never
+reaches the game logic: a muted retail Udun run gives the same 40 checksums as an unmuted one.
 
 ### The original's records (retail controls)
 

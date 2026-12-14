@@ -1,4 +1,11 @@
 {
+ "abi.py": {
+  "local_edit": "new: reads the calling convention and argument bytes of MSVC x86 decorated function names, for the name-bridge check",
+  "output_sha256": "36b977f1f92fcf2553f4956b674c7e689db6b517473d1e0fa452c3fc599941b2",
+  "rewrites": 0,
+  "source": null,
+  "source_sha256": null
+ },
  "coffsym.py": {
   "output_sha256": "8952c8be244c50c714a3616841bd3e6b6da43795eb3f0c89d9422ef31832e0ca",
   "rewrites": 0,
@@ -12,8 +19,8 @@
   "source_sha256": "49b33fe21b7d2bafb4aa29761ab9aafdcc95af57ce9e5a88e2c6567c6f73bd6b"
  },
  "hybrid.py": {
-  "local_edit": "reads the base index with refindex.load (index.json, or index.pkl only with NIGHTLY_INDEX_PICKLE=1) instead of pickle.loads(index.pkl); a rebinds.json entry whose name the base leaves unresolved becomes a name bridge, and the diagnostic stub object is linked from a copy with those names made local",
-  "output_sha256": "3a18a6bd07c75832bd65b3d7b6bbd7763d9bd2b37d5ef56776b726b737fa73c1",
+  "local_edit": "reads the base index with refindex.load (index.json, or index.pkl only with NIGHTLY_INDEX_PICKLE=1) instead of pickle.loads(index.pkl); a rebinds.json entry whose name the base leaves unresolved becomes a name bridge, and the diagnostic stub object is linked from a copy with those names made local; every name bridge is checked with abi.compatible (by address, by rebinds.json entry or by spelling) and an ABI-unsafe one is refused and reported",
+  "output_sha256": "e7764f666b59481fe1acef59b2ea386ab4140f5bf9e6e2c0c7b6c45b35d12733",
   "rewrites": 23,
   "source": "hybrid.py",
   "source_sha256": "1af787bf8db04b99a7978cf22298c080120997465b8e3f4d539cb6ef0ef17233"

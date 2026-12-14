@@ -3,8 +3,8 @@
   python ci/nightly/local.py shards [--run RUN_ID] OUT          public compile shards of a nightly run (gh)
   python ci/nightly/local.py build-index REF                     REF/index.json + REF/MANIFEST.sha256 (no pickle)
   python ci/nightly/local.py link SHARDS REF OUT                 Mode A: hybrid image, size check, receipt
-  python ci/nightly/local.py play OUT --game-dir G --harness H --records R [--tests udun,control,...]
-                                                                 Mode B: the five game tests (Windows only)
+  python ci/nightly/local.py play OUT --game-dir G --harness H --records R [--tests udun,control,...] [--audio]
+                                                                 Mode B: the five game tests (Windows only), muted
 
 SHARDS is a directory of compile shards (each with shard.json, judge.jsonl and obj/), as the public nightly uploads.
 REF is the link base: the original program's link inputs (index.json, reverse/, build/match/, build/exit_link/),
@@ -16,7 +16,8 @@ tools/local_check/setup_toolchain.py (native on Windows, Wine elsewhere).
 receipt all succeed, OUT/image/{exit.exe,exit.map,image_receipt.json}, which the game test tool accepts as
 --real-image. `play` runs the requested checks.TESTS against that image and the original's records and writes
 OUT/play.json; it passes only when every requested test ran and passed. Nothing here touches the game install or
-the harness checkout: each test runs in private copies of the small game files and of the harness's tools.
+the harness checkout: each test runs in private copies of the small game files and of the harness's tools, and the
+game's user data goes to a sandbox profile under OUT, whose Options.ini sets every volume to 0 unless --audio.
 """
 import argparse
 import contextlib
@@ -47,6 +48,14 @@ HARNESS_REV = "ef528328c2b65ce9ac02568b73a98c3f5f2dd30c"
 HARNESS_RETAIL = "baselines/bfme2/workshop-vanilla-1.06/files/game.dat"
 BASELINE = REPO / "baseline/game.dat"
 IS_WINDOWS = os.name == "nt"
+# The game's user-data folder under the (sandboxed) application data folder, and the Options.ini game_smoke.py
+# seeds there when the folder has none (HARNESS_REV's tools/boot_smoke.py SANDBOX_OPTIONS, copied exactly). play
+# writes that file itself first, with the five volume settings of the original's Options.ini at 0.
+PROFILE_LEAF = "My Battle for Middle-earth II Files"
+HARNESS_OPTIONS = {"AudioLOD": "Low", "FixedStaticGameLOD": "Low", "FlashTutorial": "0", "HasGotOnline": "yes",
+                   "HasSeenLogoMovies": "yes", "IdealStaticGameLOD": "Low", "IsThreadedLoad": "yes",
+                   "Resolution": "1024 768", "StaticGameLOD": "Low", "TimesInGame": "1"}
+VOLUME_KEYS = ("AmbientVolume", "MovieVolume", "MusicVolume", "SFXVolume", "VoiceVolume")
 
 
 def sha256_file(path):
@@ -521,14 +530,38 @@ def shadow_harness(harness, dst):
     return dst
 
 
-def run_test(test, job, game, harness, image, perturbed):
+def sandbox_options(muted):
+    """The sandbox profile's Options.ini: the harness's own options, and with `muted` every volume at 0 (the game
+    writes volumes as floats and keeps the keys sorted)."""
+    opts = dict(HARNESS_OPTIONS, **({k: "0.000000" for k in VOLUME_KEYS} if muted else {}))
+    return "".join(f"{k} = {opts[k]}\n" for k in sorted(opts))
+
+
+def seed_profile(appdata, muted):
+    """Write the muted Options.ini into a run's own sandbox profile, never the owner's. Returns its path, or None
+    when `muted` is off (game_smoke.py then seeds its own, with the game's default volumes)."""
+    if not muted:
+        return None
+    appdata = Path(appdata).resolve()
+    real = os.environ.get("APPDATA")
+    if real and (appdata == Path(real).resolve() or Path(real).resolve() in appdata.parents):
+        raise SystemExit(f"expected a sandbox appdata outside {real}; found {appdata}")
+    prof = appdata / PROFILE_LEAF
+    prof.mkdir(parents=True, exist_ok=True)
+    (prof / "Options.ini").write_text(sandbox_options(True))
+    return prof / "Options.ini"
+
+
+def run_test(test, job, game, harness, image, perturbed, muted=True):
     """One test in a private copy of the game (big archives hard-linked) and a private harness; image None =
     retail. Returns (exit code, path of the record this run wrote or None). Only this run's own output directory
-    is read, by the exact name game_smoke.py gives the record."""
+    is read, by the exact name game_smoke.py gives the record. `muted` seeds the run's sandbox profile with every
+    volume at 0 before the game starts."""
     remove_shadow(job / "harness")
     shutil.rmtree(job, ignore_errors=True)
     slot = job / "game"
     slot.mkdir(parents=True)
+    seed_profile(job / "appdata", muted)
     for f in game.rglob("*"):
         d = slot / f.relative_to(game)
         if f.is_dir():
@@ -582,7 +615,7 @@ def harness_identity(harness, any_harness):
             "any_harness": bool(any_harness)}
 
 
-def ensure_control(test, records, out, game, harness, retail_sha):
+def ensure_control(test, records, out, game, harness, retail_sha, muted=True):
     """The original's record for this test: a cached file is validated like a fresh one; a missing one is made by
     the same test on retail and kept only when the run succeeded and its record is complete and identity-bound."""
     path = records / test["control"]
@@ -599,7 +632,7 @@ def ensure_control(test, records, out, game, harness, retail_sha):
                              + "; ".join(p) + " (delete it to record it again)")
         return path
     job = out / "games" / ("retail-" + test["control"].removesuffix(".json"))
-    rc, rec = run_test(base, job, game, harness, None, False)
+    rc, rec = run_test(base, job, game, harness, None, False, muted)
     if rc != 0:
         raise SystemExit(f"expected the retail run for {test['control']} to exit 0; found {rc} (see {job / 'tool.log'})")
     if not rec:
@@ -631,11 +664,13 @@ def cmd_play(a):
         raise SystemExit(f"expected image_receipt.json to name {image} (SHA-256 {image_sha}); found "
                          f"{receipt.get('image_sha256')}")
     ident = harness_identity(harness, a.any_harness)
+    muted = not a.audio
     report = {"image_sha256": image_sha, "commit": receipt.get("commit"), "harness": ident,
-              "any_harness": bool(a.any_harness), "requested": [t["name"] for t in want], "tests": {}}
+              "any_harness": bool(a.any_harness), "audio": "on" if a.audio else "muted",
+              "requested": [t["name"] for t in want], "tests": {}}
     records.mkdir(parents=True, exist_ok=True)
     for test in want:
-        ensure_control(test, records, out, game, harness, ident["retail_sha256"])
+        ensure_control(test, records, out, game, harness, ident["retail_sha256"], muted)
     stop = False
     for test in want:
         if stop:
@@ -644,7 +679,7 @@ def cmd_play(a):
             continue
         perturbed = "perturb" in test
         job = out / "games" / test["name"]
-        rc, built = run_test(test, job, game, harness, image, perturbed)
+        rc, built = run_test(test, job, game, harness, image, perturbed, muted)
         control = load_record(records / test["control"])
         found, v, missing = {}, None, []
         if built:
@@ -703,6 +738,8 @@ def main(argv=None):
     s.add_argument("--records", required=True, help="the original's records: udun-1000.json, ...")
     s.add_argument("--tests", help="comma-separated names from checks.TESTS (default: all)")
     s.add_argument("--any-harness", action="store_true", help="run a harness at another revision")
+    s.add_argument("--audio", action="store_true",
+                   help="play with the game's sound (default: every volume 0 in the sandbox profile only)")
     a = ap.parse_args(argv)
     return {"shards": cmd_shards, "build-index": cmd_build_index, "link": cmd_link, "play": cmd_play}[a.cmd](a)
 
