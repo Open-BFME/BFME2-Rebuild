@@ -73,22 +73,11 @@ int compareRangeNoCase(const char *a, int alen, const char *b, int blen, CharCom
 	return alen - blen;
 }
 
-// compare / compareNoCase(text, length) (char COMDATs 0x00006733 / 0x00006772):
-// this string's data and length against the argument's, through the range
-// workers above with a zero trait object.
-template <>
-int StringBase<char>::compare(const char *s, int len) const
-{
-	CharCompare tag = CharCompare();
-	return compareRange(str(), getLength(), s, len, tag);
-}
-
-template <>
-int StringBase<char>::compareNoCase(const char *s, int len) const
-{
-	CharCompare tag = CharCompare();
-	return compareRangeNoCase(str(), getLength(), s, len, tag);
-}
+// Range comparison helpers shared by narrow and wide StringBase instantiations.
+static inline CharCompare makeCharCompare(const char *) { return CharCompare(); }
+static inline WideCharCompare makeCharCompare(const unsigned short *) { return WideCharCompare(); }
+static inline int cStringLength(const char *s) { return static_cast<int>(strlen(s)); }
+static inline int cStringLength(const unsigned short *s) { return static_cast<int>(wcslen(s)); }
 
 // FUNCTION: BFME2 0x0000586D size=43 name=?compareRange@@YAHPBGH0HUWideCharCompare@@@Z evidence=N:ledger tier=B hypothesis:K
 int compareRange(const unsigned short *a, int alen, const unsigned short *b, int blen, WideCharCompare tag)
@@ -108,20 +97,23 @@ int compareRangeNoCase(const unsigned short *a, int alen, const unsigned short *
 	return alen - blen;
 }
 
-// The wide compare / compareNoCase(text, length) (COMDATs 0x000067B1 / 0x000067F0).
-template <>
-int StringBase<unsigned short>::compare(const unsigned short *s, int len) const
+// General compare / compareNoCase(text, length) definitions, instantiated for narrow and wide chars.
+template <class CharT>
+int StringBase<CharT>::compare(const CharT *s, int len) const
 {
-	WideCharCompare tag = WideCharCompare();
-	return compareRange(str(), getLength(), s, len, tag);
+	return compareRange(str(), getLength(), s, len, makeCharCompare(static_cast<const CharT *>(0)));
 }
 
-template <>
-int StringBase<unsigned short>::compareNoCase(const unsigned short *s, int len) const
+template <class CharT>
+int StringBase<CharT>::compareNoCase(const CharT *s, int len) const
 {
-	WideCharCompare tag = WideCharCompare();
-	return compareRangeNoCase(str(), getLength(), s, len, tag);
+	return compareRangeNoCase(str(), getLength(), s, len, makeCharCompare(static_cast<const CharT *>(0)));
 }
+
+template int StringBase<char>::compare(const char *s, int len) const;
+template int StringBase<char>::compareNoCase(const char *s, int len) const;
+template int StringBase<unsigned short>::compare(const unsigned short *s, int len) const;
+template int StringBase<unsigned short>::compareNoCase(const unsigned short *s, int len) const;
 
 // FUNCTION: BFME2 0x000058C3 size=96 name=_AtlWinModuleTerm@8 evidence=L:vendored=atl-7.1 tier=B hypothesis:K
 
@@ -472,83 +464,57 @@ UnicodeString &UnicodeString::operator+=(unsigned short c)
 
 // FUNCTION: BFME2 0x00006C26 size=30 name=?GetEnvironmentVariableWThunk@ATL@@YGKPBGPAGK@Z evidence=N:ledger tier=B hypothesis:K
 
-// StringBase's out-of-line members, explicitly specialized for the two character types
-// (retail emits each as a COMDAT that callers call; the bodies hand a data pointer and a
-// length to the (pointer, length) overloads).
-template <>
-void StringBase<char>::set(const char *str)
+// StringBase's out-of-line members, instantiated for the two character types.
+template <class CharT>
+void StringBase<CharT>::set(const CharT *str)
 {
-	set(str, str ? (int)strlen(str) : 0);
+	set(str, str ? cStringLength(str) : 0);
 }
 
-template <>
-void StringBase<unsigned short>::set(const unsigned short *str)
+template <class CharT>
+void StringBase<CharT>::concat(const CharT *str)
 {
-	set(str, str ? (int)wcslen(str) : 0);
+	concat(str, str ? cStringLength(str) : 0);
 }
 
-template <>
-void StringBase<char>::concat(const char *str)
+template <class CharT>
+int StringBase<CharT>::compare(const CharT *str) const throw()
 {
-	concat(str, str ? (int)strlen(str) : 0);
+	return compare(str, str ? cStringLength(str) : 0);
 }
 
-template <>
-void StringBase<unsigned short>::concat(const unsigned short *str)
-{
-	concat(str, str ? (int)wcslen(str) : 0);
-}
-
-template <>
-int StringBase<char>::compare(const char *str) const throw()
-{
-	return compare(str, str ? (int)strlen(str) : 0);
-}
-
-template <>
-int StringBase<char>::compare(const StringBase<char> &str) const throw()
+template <class CharT>
+int StringBase<CharT>::compare(const StringBase<CharT> &str) const throw()
 {
 	const int len = str.m_data ? str.m_data->length : 0;
-	const char *data = str.m_data ? (const char *)(str.m_data + 1) : "";
+	const CharT *data = str.m_data ? str.peek() : emptyText(static_cast<const CharT *>(0));
 	return compare(data, len);
 }
 
-template <>
-int StringBase<unsigned short>::compare(const StringBase<unsigned short> &str) const throw()
+template <class CharT>
+int StringBase<CharT>::compareNoCase(const StringBase<CharT> &str) const throw()
 {
 	const int len = str.m_data ? str.m_data->length : 0;
-	const unsigned short *data = str.m_data ? (const unsigned short *)(str.m_data + 1) : L"";
-	return compare(data, len);
-}
-
-template <>
-int StringBase<char>::compareNoCase(const StringBase<char> &str) const
-{
-	const int len = str.m_data ? str.m_data->length : 0;
-	const char *data = str.m_data ? (const char *)(str.m_data + 1) : "";
+	const CharT *data = str.m_data ? str.peek() : emptyText(static_cast<const CharT *>(0));
 	return compareNoCase(data, len);
 }
 
-template <>
-int StringBase<unsigned short>::compareNoCase(const StringBase<unsigned short> &str) const
+template <class CharT>
+void StringBase<CharT>::concat(const StringBase<CharT> &str)
 {
 	const int len = str.m_data ? str.m_data->length : 0;
-	const unsigned short *data = str.m_data ? (const unsigned short *)(str.m_data + 1) : L"";
-	return compareNoCase(data, len);
-}
-
-template <>
-void StringBase<char>::concat(const StringBase<char> &str)
-{
-	const int len = str.m_data ? str.m_data->length : 0;
-	const char *data = str.m_data ? (const char *)(str.m_data + 1) : "";
+	const CharT *data = str.m_data ? str.peek() : emptyText(static_cast<const CharT *>(0));
 	concat(data, len);
 }
 
-template <>
-void StringBase<unsigned short>::concat(const StringBase<unsigned short> &str)
-{
-	const int len = str.m_data ? str.m_data->length : 0;
-	const unsigned short *data = str.m_data ? (const unsigned short *)(str.m_data + 1) : L"";
-	concat(data, len);
-}
+template void StringBase<char>::set(const char *str);
+template void StringBase<unsigned short>::set(const unsigned short *str);
+template void StringBase<char>::concat(const char *str);
+template void StringBase<unsigned short>::concat(const unsigned short *str);
+template int StringBase<char>::compare(const char *str) const throw();
+template int StringBase<char>::compare(const StringBase<char> &str) const throw();
+template int StringBase<unsigned short>::compare(const StringBase<unsigned short> &str) const throw();
+template int StringBase<char>::compareNoCase(const StringBase<char> &str) const throw();
+template int StringBase<unsigned short>::compareNoCase(const StringBase<unsigned short> &str) const throw();
+template void StringBase<char>::concat(const StringBase<char> &str);
+template void StringBase<unsigned short>::concat(const StringBase<unsigned short> &str);
