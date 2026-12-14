@@ -107,11 +107,29 @@ class _Reader:
         if c in "TUV":
             self.qualified()
             return None
+        if c == "Y":
+            dim = self.number_value()
+            for _ in range(dim):
+                self.number()
+            self.type()
+            return None
         if c == "W":
             self.take()
             self.qualified()
             return 4
         raise _Unknown("type " + c)
+
+    def number_value(self):
+        c = self.take()
+        if c.isdigit():
+            return int(c) + 1
+        val = 0
+        while c != "@":
+            if not "A" <= c <= "P":
+                raise _Unknown("number")
+            val = (val << 4) | (ord(c) - ord("A"))
+            c = self.take()
+        return val
 
     def function_type(self):
         self.take()
@@ -120,15 +138,21 @@ class _Reader:
         self.take()
 
     def returns(self):
-        """'value', 'void', or the class return's text (returned through a hidden pointer or in registers,
-        depending on its layout)."""
+        """Return register kind: 'void', 'int32' (EAX), 'int64' (EDX:EAX), 'float' (ST(0)), or 'class:<raw>'."""
         if self.peek() == "?":
             self.i += 2
         start = self.i
         size = self.type()
+        raw = self.t[start:self.i]
         if size is None:
-            return "class:" + self.t[start:self.i]
-        return "void" if size == 0 else "value"
+            return "class:" + raw
+        if size == 0:
+            return "void"
+        if raw in ("M", "N", "O"):
+            return "float"
+        if raw in ("_J", "_K"):
+            return "int64"
+        return "int32"
 
     def params(self):
         out = []
@@ -165,19 +189,25 @@ def signature(name):
     """(convention, return kind, [argument bytes, None where unknown]) of a decorated function name; UNREAD for a
     function name this reader cannot follow; None for anything that is not a decorated function (data, vtables,
     undecorated C names)."""
-    if not name.startswith("?") or name.startswith("??_"):
+    if not name.startswith("?"):
+        return None
+    if name.startswith("??_") and not name.startswith(("??_G", "??_E")):
         return None
     r = _Reader(name)
     r.i = 1
     try:
-        special = r.peek() == "?" and r.peek(1) != "$"
-        if special:
+        deleting = name.startswith(("??_G", "??_E"))
+        special = (not deleting) and r.peek() == "?" and r.peek(1) != "$"
+        if deleting:
+            r.i = 4
+        elif special:
             r.i += 2
         r.qualified()
         acc = r.take()
         if acc.isdigit():
             return None
-        if acc in _MEMBER:
+        is_member = acc in _MEMBER
+        if is_member:
             r.take()
         elif acc not in _STATIC and acc not in _GLOBAL:
             return UNREAD
@@ -190,6 +220,8 @@ def signature(name):
         else:
             ret = r.returns()
         params = r.params()
+        if is_member and conv != "thiscall":
+            params = [4] + params
     except _Unknown:
         return UNREAD
     return conv, ret, params
@@ -220,6 +252,8 @@ def compatible(name, target, evidence):
     if evidence in ("rva", "rebind"):
         if a is None or b is None or None in a[2] or None in b[2]:
             return True
+        if (a[1] == "float") != (b[1] == "float"):
+            return False
         hidden = [r.startswith("class:") for r in (a[1], b[1])]
         if any(hidden) and a[1] != b[1]:
             return True
@@ -228,7 +262,8 @@ def compatible(name, target, evidence):
         return True
     if a is None or b is None or None in a[2] or None in b[2]:
         return False
-    return a[0] == b[0] and sum(a[2]) == sum(b[2]) and a[1] == b[1]
+    return (a[0] == b[0] and _popped(a[0], a[2]) == _popped(b[0], b[2])
+            and sum(a[2]) == sum(b[2]) and a[1] == b[1])
 
 
 def describe(name):

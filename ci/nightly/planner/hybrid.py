@@ -383,6 +383,11 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
 
     rbf_ = os.environ.get("NIGHTLY_REBINDS_FILE", str(L / "inputs/rebinds.json"))
     if rbf_ and Path(rbf_).exists():
+        all_undefs = set()
+        for o_ in in_rsp:
+            all_undefs.update(main.objects.get(o_, {}).get("undefs", ()))
+        for rel_ in sub_objs.values():
+            all_undefs.update(idx[rel_].get("undefs", ()))
         for n_, sp_ in json.loads(Path(rbf_).read_text()).items():
             tgt = sp_["to"]
             defs_ = [o_ for o_ in in_rsp if (main.objects.get(o_, {}).get("defs", {}).get(n_) or [0, ""])[1] == "code"]
@@ -391,6 +396,9 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
                 rebinds_skipped[n_] = f"calling convention differs: {abi.describe(n_)} against {abi.describe(tgt)}"
                 continue
             if not defs_ and has_t:
+                if n_ not in all_undefs:
+                    rebinds_skipped[n_] = "not referenced by base or rebuilt objects"
+                    continue
                 bridges[n_] = tgt
                 rebinds_used[n_] = {"to": tgt, "localized_in": []}
                 continue

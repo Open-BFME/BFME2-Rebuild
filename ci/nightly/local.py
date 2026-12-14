@@ -537,19 +537,35 @@ def sandbox_options(muted):
     return "".join(f"{k} = {opts[k]}\n" for k in sorted(opts))
 
 
+def _check_sandbox_path(path, *, allow_existing=True):
+    """Fail closed before any deletion or write if `path` is a symlink or overlaps real %APPDATA%."""
+    p = Path(path)
+    if p.is_symlink() or (not allow_existing and p.exists()):
+        raise SystemExit(f"expected a fresh non-symlink sandbox directory; found {p}")
+    for candidate in (p, *p.parents):
+        if candidate.is_symlink():
+            raise SystemExit(f"expected sandbox path with no symlink components; found {candidate}")
+    resolved = p.resolve()
+    real = os.environ.get("APPDATA")
+    if real:
+        real_resolved = Path(real).resolve()
+        if resolved == real_resolved or real_resolved in resolved.parents or resolved in real_resolved.parents:
+            raise SystemExit(f"expected a sandbox path outside {real}; found {resolved}")
+    return resolved
+
+
 def seed_profile(appdata, muted):
-    """Write the muted Options.ini into a run's own sandbox profile, never the owner's. Returns its path, or None
-    when `muted` is off (game_smoke.py then seeds its own, with the game's default volumes)."""
+    """Write the muted Options.ini into a run's own fresh sandbox profile, never the owner's. Returns its path, or
+    None when `muted` is off (game_smoke.py then seeds its own, with the game's default volumes)."""
+    appdata_p = _check_sandbox_path(appdata, allow_existing=False)
     if not muted:
         return None
-    appdata = Path(appdata).resolve()
-    real = os.environ.get("APPDATA")
-    if real and (appdata == Path(real).resolve() or Path(real).resolve() in appdata.parents):
-        raise SystemExit(f"expected a sandbox appdata outside {real}; found {appdata}")
-    prof = appdata / PROFILE_LEAF
-    prof.mkdir(parents=True, exist_ok=True)
-    (prof / "Options.ini").write_text(sandbox_options(True))
-    return prof / "Options.ini"
+    prof = appdata_p / PROFILE_LEAF
+    prof.mkdir(parents=True, exist_ok=False)
+    ini = prof / "Options.ini"
+    with ini.open("x", encoding="utf-8") as fh:
+        fh.write(sandbox_options(True))
+    return ini
 
 
 def run_test(test, job, game, harness, image, perturbed, muted=True):
@@ -557,8 +573,14 @@ def run_test(test, job, game, harness, image, perturbed, muted=True):
     retail. Returns (exit code, path of the record this run wrote or None). Only this run's own output directory
     is read, by the exact name game_smoke.py gives the record. `muted` seeds the run's sandbox profile with every
     volume at 0 before the game starts."""
+    job = Path(job)
+    _check_sandbox_path(job, allow_existing=True)
+    if (job / "appdata").exists() or (job / "appdata").is_symlink():
+        _check_sandbox_path(job / "appdata", allow_existing=True)
     remove_shadow(job / "harness")
     shutil.rmtree(job, ignore_errors=True)
+    if job.exists():
+        raise SystemExit(f"expected clean removal of sandbox job directory {job}; directory still exists")
     slot = job / "game"
     slot.mkdir(parents=True)
     seed_profile(job / "appdata", muted)

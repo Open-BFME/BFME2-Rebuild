@@ -1114,10 +1114,6 @@ class TestPlaySh(unittest.TestCase):
         self.assertEqual(list(self.temp.iterdir()), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # --------------------------------------------------------------------------- planner/abi.py: bridge safety
 class TestAbi(unittest.TestCase):
     BOOL = "?getProductionUpdateInterface@Object@@QAEPAVProductionUpdateInterface@@_N@Z"
@@ -1125,14 +1121,17 @@ class TestAbi(unittest.TestCase):
     RETAIL_BOOL = "?rva0028BC58@Object@@QAEPAXH@Z"
 
     def test_reads_conventions_and_argument_bytes(self):
-        cases = {self.BOOL: ("thiscall", "value", [4]), self.VOID: ("thiscall", "value", []),
-                 "?canAffordCommandPoints@Command@@QAE_NPBVThingTemplate@@H@Z": ("thiscall", "value", [4, 4]),
-                 "?inList@@YA_NHHPBH@Z": ("cdecl", "value", [4, 4, 4]),
+        cases = {self.BOOL: ("thiscall", "int32", [4]), self.VOID: ("thiscall", "int32", []),
+                 "?canAffordCommandPoints@Command@@QAE_NPBVThingTemplate@@H@Z": ("thiscall", "int32", [4, 4]),
+                 "?inList@@YA_NHHPBH@Z": ("cdecl", "int32", [4, 4, 4]),
                  "?Rva000518E0Thunk@@YGXPAX@Z": ("stdcall", "void", [4]),
-                 "?f@@YANN_JM@Z": ("cdecl", "value", [8, 8, 4]),
+                 "?f@@YANN_JM@Z": ("cdecl", "float", [8, 8, 4]),
                  "??0UpgradeMaskType@@QAE@ABU0@@Z": ("thiscall", "void", [4]),
                  "?rva0028CFB2@Object@@QAEXABVModelConditionFlags@@0@Z": ("thiscall", "void", [4, 4]),
-                 "?g@@YAXVBig@@@Z": ("cdecl", "void", [None])}
+                 "?g@@YAXVBig@@@Z": ("cdecl", "void", [None]),
+                 "?f@C@@QAGXH@Z": ("stdcall", "void", [4, 4]),
+                 "?f@C@@SGXH@Z": ("stdcall", "void", [4]),
+                 "??_GW3DDefaultDraw@@UAEPAXI@Z": ("thiscall", "int32", [4])}
         for name, want in cases.items():
             with self.subTest(name=name):
                 self.assertEqual(abi.signature(name), want)
@@ -1146,6 +1145,21 @@ class TestAbi(unittest.TestCase):
         for evidence in ("name", "rva", "rebind"):
             self.assertFalse(abi.compatible(self.BOOL, self.VOID, evidence), evidence)
         self.assertTrue(abi.compatible(self.BOOL, self.RETAIL_BOOL, "rebind"))
+
+    def test_astra_abi_edge_cases_are_refused(self):
+        """Fastcall register vs stack imbalance, implicit stdcall this, and EAX vs ST(0) returns."""
+        # P1 #1: fastcall double (8 stack bytes) vs two ints (0 stack bytes in ECX/EDX)
+        self.assertFalse(abi.compatible("?f@C@@YIXN@Z", "?f@C@@YIXHH@Z", "name"))
+        self.assertFalse(abi.compatible("?f@C@@YIXN@Z", "?f@C@@YIXHH@Z", "rva"))
+        # P1 #2: non-static stdcall member (stack this + int = 8 popped) vs static stdcall (4 popped)
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@C@@QAGXH@Z", "?f@C@@SGXH@Z", ev), ev)
+        # P1 #3: int (EAX) vs double (ST(0)) return register mismatch
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@C@@QAEHXZ", "?f@C@@QAENXZ", ev), ev)
+        # P2: const-qualified array reference parses cleanly
+        self.assertEqual(abi.signature("?arr@@YAXABY01H@Z"), ("cdecl", "void", [4]))
+        self.assertTrue(abi.compatible("?arr@@YAXABY01H@Z", "?arr@@YAXAAY01H@Z", "name"))
 
     def test_name_bridges_need_equal_signatures(self):
         refused = [("??0UpgradeMaskType@@QAE@ABU0@@Z", "??0UpgradeMaskType@@QAE@XZ"),
@@ -1187,3 +1201,34 @@ class TestAbi(unittest.TestCase):
     def test_the_frame_6_rebind_is_an_input(self):
         spec = json.loads((NIGHTLY / "inputs/rebinds.json").read_text())[self.BOOL]
         self.assertEqual(spec["to"], self.RETAIL_BOOL)
+
+    def test_sandbox_guard_blocks_before_delete_and_rejects_symlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_appdata = root / "real_appdata"
+            fake_appdata.mkdir()
+            sentinel = fake_appdata / "job" / "keep.txt"
+            sentinel.parent.mkdir()
+            sentinel.write_text("precious")
+            old_appdata = os.environ.get("APPDATA")
+            os.environ["APPDATA"] = str(fake_appdata)
+            try:
+                for muted in (True, False):
+                    with self.assertRaises(SystemExit):
+                        local.run_test({"tool": "x", "args": [], "timeout": 1}, sentinel.parent, root, root, None, False, muted=muted)
+                self.assertTrue(sentinel.exists(), "sandbox guard must refuse BEFORE deleting anything")
+                # Symlinked job pointing outside or symlinked appdata must be refused
+                linked = root / "linked_job"
+                linked.symlink_to(fake_appdata, target_is_directory=True)
+                with self.assertRaises(SystemExit):
+                    local.run_test({"tool": "x", "args": [], "timeout": 1}, linked, root, root, None, False, muted=True)
+                self.assertTrue(sentinel.exists())
+            finally:
+                if old_appdata is None:
+                    os.environ.pop("APPDATA", None)
+                else:
+                    os.environ["APPDATA"] = old_appdata
+
+
+if __name__ == "__main__":
+    unittest.main()
