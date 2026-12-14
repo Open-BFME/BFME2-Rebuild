@@ -1170,6 +1170,18 @@ class TestAbi(unittest.TestCase):
         # Reverse (bool caller -> int callee): refused by spelling alone, allowed when tied by retail address/rebind
         self.assertFalse(abi.compatible("?j@C@@QAE_NXZ", "?j@C@@QAEHXZ", "name"))
         self.assertTrue(abi.compatible("?j@C@@QAE_NXZ", "?j@C@@QAEHXZ", "rebind"))
+        # R3 P1 #1: int64 caller vs int32 callee (EDX garbage), int32/UDT caller vs void callee
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YA_JXZ", "?f@@YAHXZ", ev), ev)
+            self.assertFalse(abi.compatible("?f@@YAHXZ", "?f@@YAXXZ", ev), ev)
+            self.assertFalse(abi.compatible("?f@C@@QAE?AUBig@@XZ", "?f@C@@QAEXXZ", ev), ev)
+        # R3 P1 #2: fastcall equal popped bytes (4) but pointer shifts from stack to EDX
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YIXHHPAX@Z", "?f@@YIXMHPAX@Z", ev), ev)
+        # R3 P1 #3: identical unknown UDT cancels, leaving provable 4-byte or cdecl-vs-stdcall imbalance
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@C@@QAEXUBig@@@Z", "?f@C@@QAEXUBig@@H@Z", ev), ev)
+            self.assertFalse(abi.compatible("?f@@YAXUBig@@@Z", "?f@@YGXUBig@@@Z", ev), ev)
         # P2: const-qualified array reference parses cleanly
         self.assertEqual(abi.signature("?arr@@YAXABY01H@Z"), ("cdecl", "void", [4]))
         self.assertTrue(abi.compatible("?arr@@YAXABY01H@Z", "?arr@@YAXAAY01H@Z", "name"))

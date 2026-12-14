@@ -382,14 +382,8 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
     rebinds_used, rebinds_skipped = {}, {}
 
     rbf_ = os.environ.get("NIGHTLY_REBINDS_FILE", str(L / "inputs/rebinds.json"))
+    rebinds_unres = set()
     if rbf_ and Path(rbf_).exists():
-        replaced_base = set(owner) - set(kept_back)
-        all_undefs = set()
-        for o_ in in_rsp:
-            if o_ not in replaced_base:
-                all_undefs.update(main.objects.get(o_, {}).get("undefs", ()))
-        for rel_ in sub_objs.values():
-            all_undefs.update(idx[rel_].get("undefs", ()))
         for n_, sp_ in json.loads(Path(rbf_).read_text()).items():
             tgt = sp_["to"]
             defs_ = [o_ for o_ in in_rsp if (main.objects.get(o_, {}).get("defs", {}).get(n_) or [0, ""])[1] == "code"]
@@ -398,11 +392,9 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
                 rebinds_skipped[n_] = f"calling convention differs: {abi.describe(n_)} against {abi.describe(tgt)}"
                 continue
             if not defs_ and has_t:
-                if n_ not in all_undefs:
-                    rebinds_skipped[n_] = "not referenced by base or rebuilt objects"
-                    continue
                 bridges[n_] = tgt
                 rebinds_used[n_] = {"to": tgt, "localized_in": []}
+                rebinds_unres.add(n_)
                 continue
             if not defs_ or not has_t:
                 rebinds_skipped[n_] = f"base definers {len(defs_)}, target definers {len(has_t)}"
@@ -551,6 +543,18 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             if d[0] and n in own and r["winner"].get(n) not in (rel, None):
                 shadow.append((tu, n, r["winner"].get(n)))
     idx.pop("<bridges>", None)
+    final_refs = set(main.needed)
+    for o_ in order:
+        if o_ != "<bridges>" and o_ in idx:
+            final_refs.update(idx[o_].get("undefs", ()))
+            final_refs.update(idx[o_].get("include", ()))
+            for _a, b_ in idx[o_].get("alt", ()):
+                final_refs.add(b_)
+    for n_ in sorted(rebinds_unres):
+        if n_ not in final_refs:
+            bridges.pop(n_, None)
+            rebinds_used.pop(n_, None)
+            rebinds_skipped[n_] = "not referenced in final object order"
     return {"order": order, "index": idx, "sub_objs": sub_objs, "drops": cands, "straddle": straddle,
             "unresolved": unres, "duplicates": dups, "shadow": shadow, "rebuilt": set(sub_objs.values()),
             "resolved": r, "dropped": dropped, "kept_back": kept_back, "bridges": bridges,

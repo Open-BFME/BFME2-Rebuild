@@ -1,7 +1,7 @@
 {
   "abi.py": {
     "local_edit": "new: reads the calling convention and argument bytes of MSVC x86 decorated function names, for the name-bridge check",
-    "output_sha256": "c0126ab4008cabee262fcdb5a704cf8796fb1b4a1b67c86a36e1cb95e47f084b",
+    "output_sha256": "b9dca35a23245612e1871fea06fce004b4513d4713e003df59deaa91d55186a9",
     "rewrites": 0,
     "source": null,
     "source_sha256": null
@@ -20,7 +20,7 @@
   },
   "hybrid.py": {
     "local_edit": "reads the base index with refindex.load (index.json, or index.pkl only with NIGHTLY_INDEX_PICKLE=1) instead of pickle.loads(index.pkl); a rebinds.json entry whose name the base leaves unresolved becomes a name bridge, and the diagnostic stub object is linked from a copy with those names made local; every name bridge is checked with abi.compatible (by address, by rebinds.json entry or by spelling) and an ABI-unsafe one is refused and reported",
-    "output_sha256": "f7fc34bc9fffaeb5e04c12dc38b1c5de7002bea996790eec0195e70e7177c8f6",
+    "output_sha256": "9fa2d1651c14e1b2cdf5d7382000b65980a429eb053bdaaeaf2baab593a15f2c",
     "rewrites": 23,
     "source": "hybrid.py",
     "source_sha256": "1af787bf8db04b99a7978cf22298c080120997465b8e3f4d539cb6ef0ef17233"

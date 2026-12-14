@@ -184,7 +184,8 @@ class _Reader:
             start = self.i
             size = self.type()
             raw = self.t[start:self.i]
-            item = (size, size == 4 and raw != "M")
+            tag = size if size is not None else ("udt:" + raw)
+            item = (tag, size == 4 and raw != "M")
             if self.i - start > 1 and len(self.types) < 10:
                 self.types.append(item)
             out.append(item)
@@ -243,7 +244,7 @@ def signature(name):
     if detail is _UNREAD_DETAIL:
         return UNREAD
     conv, ret, params = detail
-    return conv, ret, [sz for sz, _ in params]
+    return conv, ret, [sz if isinstance(sz, int) else None for sz, _ in params]
 
 
 def _popped(conv, params):
@@ -260,6 +261,18 @@ def _popped(conv, params):
     return sum(sz for sz, _ in params)
 
 
+def _fastcall_placement(params):
+    """For each parameter, True if assigned to ECX/EDX, False if placed on the stack."""
+    regs, out = 2, []
+    for _, reg_ok in params:
+        if regs and reg_ok:
+            regs -= 1
+            out.append(True)
+        else:
+            out.append(False)
+    return out
+
+
 def _returns_compatible(ra, rb, evidence):
     """Compare caller return kind `ra` against callee return kind `rb`."""
     if evidence == "name":
@@ -268,8 +281,14 @@ def _returns_compatible(ra, rb, evidence):
         return True
     if (ra == "float") != (rb == "float"):
         return False
+    # Calling a void callee when the caller consumes a return value leaves it undefined.
+    if rb == "void" and ra != "void":
+        return False
     if ra.startswith("class:") or rb.startswith("class:"):
         return True
+    # A 64-bit caller reads EDX:EAX; any narrower callee leaves EDX undefined.
+    if ra == "int64" and rb != "int64":
+        return False
     # Narrow callee (AL/AX) leaves upper EAX bits undefined for a wider caller (int32/int64).
     if rb in ("int8", "int16") and ra != rb:
         return False
@@ -279,32 +298,46 @@ def _returns_compatible(ra, rb, evidence):
     return True
 
 
+def _params_compatible_rva(conv_a, pa, conv_b, pb):
+    if conv_a == "fastcall" and conv_b == "fastcall":
+        if _fastcall_placement(pa) != _fastcall_placement(pb):
+            return False
+    udts_a = sorted(sz for sz, _ in pa if isinstance(sz, str))
+    udts_b = sorted(sz for sz, _ in pb if isinstance(sz, str))
+    if udts_a != udts_b:
+        return True
+    if udts_a and (conv_a == "cdecl") != (conv_b == "cdecl"):
+        return False
+    known_a = [(sz, ok) for sz, ok in pa if isinstance(sz, int)]
+    known_b = [(sz, ok) for sz, ok in pb if isinstance(sz, int)]
+    return _popped(conv_a, known_a) == _popped(conv_b, known_b)
+
+
 def compatible(name, target, evidence):
     """Whether calls made through `name` are ABI-safe against `target`'s body. evidence "rva" (both names are the
     original program's names of one address) or "rebind" (an input that cites the original's call to the target):
-    the address ties them, so an unknown parameter size is accepted while any proven difference in callee-popped
-    bytes or incompatible return register (float ST(0) vs integer, or narrow 8/16-bit vs 32/64-bit) is refused.
+    the address ties them, so differing unknown aggregate sizes are accepted while any proven difference in
+    callee-popped bytes, fastcall register placement, or incompatible return register is refused.
     evidence "name": nothing but the spelling ties them, so both signatures must be fully known and agree on
-    convention, popped bytes, argument bytes and return kind. A name that is not a decorated function (data, C names)
-    is not judged here."""
+    convention, exact parameter register/stack layout, and return kind. A name that is not a decorated function
+    (data, C names) is not judged here."""
     a, b = _signature_detail(name), _signature_detail(target)
     if evidence in ("rva", "rebind"):
         if a is None or b is None:
             return True
         if not _returns_compatible(a[1], b[1], evidence):
             return False
-        if any(sz is None for sz, _ in a[2]) or any(sz is None for sz, _ in b[2]):
-            return True
         hidden = [r.startswith("class:") for r in (a[1], b[1])]
         if any(hidden) and a[1] != b[1]:
             return True
-        return _popped(a[0], a[2]) == _popped(b[0], b[2])
+        return _params_compatible_rva(a[0], a[2], b[0], b[2])
     if a is None and b is None:
         return True
-    if a is None or b is None or any(sz is None for sz, _ in a[2]) or any(sz is None for sz, _ in b[2]):
+    if a is None or b is None:
         return False
-    return (a[0] == b[0] and _popped(a[0], a[2]) == _popped(b[0], b[2])
-            and sum(sz for sz, _ in a[2]) == sum(sz for sz, _ in b[2]) and a[1] == b[1])
+    if any(not isinstance(sz, int) for sz, _ in a[2]) or any(not isinstance(sz, int) for sz, _ in b[2]):
+        return False
+    return a[0] == b[0] and a[1] == b[1] and a[2] == b[2]
 
 
 def describe(name):
