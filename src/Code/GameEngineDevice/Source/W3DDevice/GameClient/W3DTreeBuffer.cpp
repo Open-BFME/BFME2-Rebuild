@@ -46,6 +46,8 @@ static inline void copyLocation(Coord3D *dst, const Vector3 &src)
 	dst->z = src.Z;
 }
 
+#define REF_PTR_RELEASE(x) { if (x) { (x)->Release_Ref(); (x) = NULL; } }
+
 enum
 {
 	W3D_TOPPLE_OPTIONS_NONE			= 0x00000000,
@@ -348,6 +350,48 @@ void W3DTreeBuffer::rva000EB08C(Int treeIndex, Bool fade)
 }
 
 // FUNCTION: BFME2 0x000EB0E6 size=311 name=?rva000EB0E6@W3DTreeBuffer@@QAEXH@Z evidence=?:placeholder tier=A
+void W3DTreeBuffer::rva000EB0E6(Int treeIndex)
+{
+	if (treeIndex >= m_numTrees) {
+		return;
+	}
+	if (m_trees[treeIndex].treeType < 0) {
+		return;
+	}
+
+	if (!m_trees[treeIndex].m_sinking && m_trees[treeIndex].m_toppleState == TOPPLE_UPRIGHT) {
+		if (m_trees[treeIndex].m_morphState == 1) {
+			if (m_trees[treeIndex].m_morphToRobj) {
+				m_trees[treeIndex].treeType = m_trees[treeIndex].m_morphTreeType;
+			}
+		} else {
+			m_trees[treeIndex].treeType = m_trees[treeIndex].m_originalTreeType;
+		}
+		if (m_trees[treeIndex].m_morphFromRobj) {
+			m_trees[treeIndex].m_morphFromRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphFromRobj);
+			m_trees[treeIndex].m_morphFromRobj = NULL;
+		}
+		if (m_trees[treeIndex].m_morphToRobj) {
+			m_trees[treeIndex].m_morphToRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphToRobj);
+			m_trees[treeIndex].m_morphToRobj = NULL;
+		} else {
+			TheTerrainLogic->rva00283CE7(m_trees[treeIndex].drawableID);
+		}
+	} else {
+		if (m_trees[treeIndex].m_morphFromRobj) {
+			m_trees[treeIndex].m_morphFromRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphFromRobj);
+		}
+		if (m_trees[treeIndex].m_morphToRobj) {
+			m_trees[treeIndex].m_morphToRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphToRobj);
+		}
+	}
+	m_trees[treeIndex].m_morphState = 0;
+	m_anythingChanged = true;
+}
 
 // FUNCTION: BFME2 0x000EB21D size=98 name=?rva000EB21D@Rva000EB08C@@QAEXXZ evidence=?:placeholder tier=A
 
