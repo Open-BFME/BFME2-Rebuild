@@ -586,8 +586,15 @@ class NightlyParityTests(Base):
                         {"junk": "junk"}, {"junk": "0" * 64}, {inside: "not-a-sha256"}, [" "], ["junk"],
                         ["/x/batch-1/include/./h.h"], ["/x/batch-1/include/../h.h"], ["/x/batch-1//include/h.h"],
                         ["C:\\x\\batch-1\\include\\h.h"], ["/x/batch-1/include/h\u0085.h"],
+                        ["/x/batch-1/include"], ["/x/batch-1/src"], ["/x/batch-1"], ["/x/batch-1/Include/h.h"],
+                        ["/x/Batch-1/include/h.h"], ["/x/batch-1/foo.h"], ["/x/batch-1/include/a/batch-2/include/h.h"],
                         [inside, 3], [""], [[inside]], {inside: {"sha256": "0"}}):
             self.assertIsNone(read(headers), headers)
+        # duplicate JSON keys in receipt objects must fail closed
+        for raw in ('{"headers":["/x/batch-1/include/h.h"],"headers":["/opt/vc/include/stdio.h"]}',
+                    '{"headers":{"/x/batch-1/include/h.h":"' + "0" * 64 + '","/x/batch-1/include/h.h":"' + "1" * 64 + '"}}'):
+            path.write_text(raw)
+            self.assertIsNone(parity.receipt_includes(path, "src/a.cpp", lambda tu: b"int f();\n"), raw)
         # empty: trusted only when the source is known to hold no preprocessor directive at all
         for headers in ({}, []):
             self.assertEqual(read(headers), set())

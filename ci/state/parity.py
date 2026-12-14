@@ -63,7 +63,21 @@ MAX_RECEIPT = 4 * 1024**2
 # Paths that can change every file's verdict: the ledgers, the judge, the compare engine and the original program.
 GLOBAL_PATHS = ("config/", "tools/judge/", "ci/managed-check/", "ci/managed-nt2/", "baseline/")
 RECEIPT_PATH = re.compile(r"/batch-[0-9]+/((?:src|include)/[^\\]+)\Z")
+BATCH_SEGMENT = re.compile(r"/batch-[0-9]+(?:/|\Z)", re.IGNORECASE)
 STATE_HISTORY = 2000
+
+
+def _no_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
+
+
+def _strict_json_loads(raw):
+    return json.loads(raw, object_pairs_hook=_no_duplicate_keys)
 
 
 def open_state(folder, remote, token):
@@ -224,14 +238,14 @@ def read_nightly(folder, attempt, expected, source=None):
     plans, metadata = set(), {}
     for shard, (_, entry) in sorted(chosen.items()):
         try:
-            info = json.loads((entry / "shard.json").read_bytes())
+            info = _strict_json_loads((entry / "shard.json").read_bytes())
             sha, plan = info["sha"], info["shards"]
             if info["shard"] != shard or type(plan) is not int or not 0 < plan <= MAX_SHARDS or not OID.fullmatch(sha):
                 raise ValueError("fields")
             log = entry / "judge.jsonl"
             if log.is_symlink() or log.stat().st_size > MAX_JUDGE_LOG:
                 raise ValueError("judge log")
-            lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
+            lines = [_strict_json_loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise Inconclusive(f"expected a readable record of nightly shard {shard}, found "
                                f"{type(error).__name__}: {error}") from None
@@ -297,7 +311,10 @@ def receipt_includes(path, tu, source=None):
     try:
         if path.is_symlink() or path.stat().st_size > MAX_RECEIPT:
             return None
-        headers = json.loads(path.read_bytes())["headers"]
+        payload = _strict_json_loads(path.read_bytes())
+        if not isinstance(payload, dict):
+            return None
+        headers = payload["headers"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
     if isinstance(headers, dict):
@@ -326,8 +343,13 @@ def receipt_includes(path, tu, source=None):
         return set()
     found = set()
     for name in names:
-        match = RECEIPT_PATH.search(name)
-        if match:
+        batches = BATCH_SEGMENT.findall(name)
+        if batches:
+            if len(batches) != 1:
+                return None
+            match = RECEIPT_PATH.search(name)
+            if not match:
+                return None
             found.add(match.group(1))
     return found
 
