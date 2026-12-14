@@ -166,8 +166,17 @@ SidesInfo *SidesList::getSideInfo(int index)
 // FUNCTION: BFME2 0x00203629 size=60 name=??1BfmeDualVtableReleaseDtor@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00203665 size=12 name=?rva00203665@Rva00203665@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int __stdcall getParticleEditorMaxParticleCount()
+{
+	return TheWritableGlobalData->m_maxParticleCount;
+}
 
 // FUNCTION: BFME2 0x00203671 size=23 name=?rva00203671@Rva00203671@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void __stdcall setParticleEditorMaxParticleCount(Int maxCount)
+{
+	if (maxCount >= 0)
+		TheWritableGlobalData->m_maxParticleCount = maxCount;
+}
 
 // FUNCTION: BFME2 0x00203688 size=11 name=?rva00203688@Rva00203688Host@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Bool ScriptEngine::isMultiplayerGame()
@@ -454,18 +463,46 @@ void rva00203C21()
 }
 
 // FUNCTION: BFME2 0x00203D4E size=28 name=?Rva00203D4EChain@@YAXPAVRva00203D4EA@@PAX@Z evidence=?:placeholder tier=A
+void xferStringPair(Xfer *xfer, _STL::pair<AsciiString, AsciiString> *value)
+{
+	*xfer == value->first == value->second;
+}
 
 // FUNCTION: BFME2 0x00203D6A size=28 name=?Rva00203D6AChain@@YAXPAVRva00203D6AA@@PAX@Z evidence=?:placeholder tier=A
+void xferStringUIntPair(Xfer *xfer, _STL::pair<AsciiString, UnsignedInt> *value)
+{
+	*xfer == value->first == value->second;
+}
 
 // FUNCTION: BFME2 0x00203D86 size=28 name=?Rva00203D86Chain@@YAXPAVRva00203D86A@@PAX@Z evidence=?:placeholder tier=A
+void xferTimedKey(Xfer *xfer, ScriptTimedKey *value)
+{
+	*xfer == value->m_key == value->m_readyFrame;
+}
 
 // FUNCTION: BFME2 0x00203DA2 size=28 name=?Rva00203DA2Chain@@YAXPAVRva00203DA2A@@PAX@Z evidence=?:placeholder tier=A
+void xferStringCoordPair(Xfer *xfer, _STL::pair<AsciiString, Coord3DBase> *value)
+{
+	*xfer == value->first == value->second;
+}
 
 // FUNCTION: BFME2 0x00203DBE size=28 name=?Rva00203DBEChain@@YAXPAVRva00203DBEA@@PAX@Z evidence=?:placeholder tier=A
+void xferToppleRecord(Xfer *xfer, ToppleRecord *value)
+{
+	*xfer == value->m_key == value->m_location;
+}
 
 // FUNCTION: BFME2 0x00203E11 size=27 name=?Rva00203E11Xfer@@YAXPAVRva00203E11A@@PAVRva00203E11B@@@Z evidence=?:placeholder tier=A
+void xferStringObjectIDPair(Xfer *xfer, _STL::pair<AsciiString, ObjectID> *value)
+{
+	XferObjectID(&(*xfer == value->first), &value->second);
+}
 
 // FUNCTION: BFME2 0x00203E2C size=27 name=?Rva00203E2CXfer@@YAXPAVRva00203E2CA@@PAVRva00203E2CB@@@Z evidence=?:placeholder tier=A
+void xferKeyObjectIDPair(Xfer *xfer, _STL::pair<UnsignedInt, ObjectID> *value)
+{
+	XferObjectID(&(*xfer == value->first), &value->second);
+}
 
 // FUNCTION: BFME2 0x00203E47 size=30 name=?iterate@Rva00203E47OwnerView@@QBE?AURva00203E47IteratorView@@XZ evidence=?:placeholder tier=A
 
