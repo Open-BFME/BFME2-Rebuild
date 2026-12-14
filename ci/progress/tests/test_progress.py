@@ -352,7 +352,7 @@ class WorklistTests(unittest.TestCase):
         ])
         self.assertEqual([r["tu"] for r in unk_rows], [unk1, unk2, unk3])
         self.assertEqual([r["inferred_class"] for r in unk_rows],
-                         ["EA::Allocator::GeneralAllocator", "unidentified", "BitFlags"])
+                         ["EA::Allocator::GeneralAllocator", "unidentified", "VP6_*"])
         self.assertEqual([r["link_referrers_waiting"] for r in unk_rows], ["7", "0", "0"])
 
         hdr_files, file_rows = self._read_tsv(out / "files.tsv")
@@ -438,6 +438,21 @@ class WorklistTests(unittest.TestCase):
             {"size": 120, "name": "_VP6_CreatePBInstance"},
             {"size": 30, "name": "_OtherFunc"},
         ]), "VP6_*")
+        # Astra/Opus P1 & P2 regressions: Bfme* placeholders filtered, control chars & truncated scopes rejected,
+        # C prefixes compete fairly by byte weight against tiny C++ classes.
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 200, "name": "?bfmeGoVJI@BfmeThingVJI@@QAEXXZ"},
+            {"size": 100, "name": "?x@BfmeB1137@@QAEXXZ"},
+        ]), "unidentified")
+        self.assertIsNone(wl_gen.extract_symbol_scope("?f@Bad\tField\nLine@@YAXXZ"))
+        self.assertIsNone(wl_gen.extract_symbol_scope("?f@TruncatedScope"))
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 1, "name": "?f@Tiny@@QAEXXZ"},
+            {"size": 10000, "name": "_VP6_decode"},
+        ]), "VP6_*")
+        # Legacy 6-file rollout set is accepted alongside the 8-file set.
+        self.assertEqual(len(worklists.LEGACY_OUTPUTS), 6)
+        self.assertEqual(len(worklists.OUTPUTS), 8)
 
 
 class WorkflowRules(unittest.TestCase):

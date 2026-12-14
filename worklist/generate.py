@@ -43,8 +43,9 @@ import subprocess
 DONOR = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code"
 TOP_LIMIT = 250
 PLACEHOLDER_NAME = re.compile(
-    r"^(?:[Rr]va[0-9A-Fa-f]{6,8}|Gen[0-9A-Fa-f]{6,8}|FUN_[0-9A-Fa-f]+|sub_[0-9A-Fa-f]+|[OG][0-9A-Fa-f]{8})"
+    r"^(?:[Rr]va[0-9A-Fa-f]{6,8}|Gen[0-9A-Fa-f]{6,8}|FUN_[0-9A-Fa-f]+|sub_[0-9A-Fa-f]+|[OG][0-9A-Fa-f]{8}|[Bb]fme[A-Za-z0-9_]*)"
 )
+SAFE_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 INCLUDE = re.compile(rb'(?m)^[ \t]*#[ \t]*include[ \t]*[<"]([^"\r\n>]+)[">]')
 UNWRITTEN_META = re.compile(r"generated (\S+)\s+main=([0-9a-f]{7,40})")
 LINK_META = re.compile(r"generated=(\S+) standalone=([0-9a-f]{7,40})")
@@ -176,12 +177,17 @@ def demangle(symbol):
     return None, name.split("@")[0]
 
 
+def _has_control(text):
+    return any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text)
+
+
 def extract_symbol_scope(symbol):
     """Return a qualified C++ class/namespace scope from an MSVC decorated name, or None."""
-    if not symbol or symbol.startswith("__imp_"):
+    if not symbol or symbol.startswith("__imp_") or _has_control(symbol) or "@@" not in symbol:
         return None
-    if symbol.startswith("??"):
-        rest = symbol[2:]
+    head = symbol.split("@@", 1)[0]
+    if head.startswith("??"):
+        rest = head[2:]
         if rest.startswith(("_7", "_8", "_G", "_E", "_V", "_U")):
             rest = rest[2:]
         elif rest and rest[0] in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ":
@@ -193,14 +199,17 @@ def extract_symbol_scope(symbol):
             if piece == "":
                 break
             if piece.startswith("?$"):
-                scopes.append(piece[2:])
+                piece = piece[2:]
+                if not SAFE_IDENT.match(piece):
+                    return None
+                scopes.append(piece)
                 break
-            if piece.startswith(("?", "$")):
+            if piece.startswith(("?", "$")) or not SAFE_IDENT.match(piece):
                 return None
             scopes.append(piece)
         return "::".join(reversed(scopes)) if scopes else None
-    if symbol.startswith("?"):
-        rest = symbol[1:]
+    if head.startswith("?"):
+        rest = head[1:]
         if rest.startswith("$"):
             return None
         scopes = []
@@ -212,10 +221,15 @@ def extract_symbol_scope(symbol):
             cls_chain = []
             for piece in scopes[1:]:
                 if piece.startswith("?$"):
-                    cls_chain.append(piece[2:])
+                    piece = piece[2:]
+                    if not SAFE_IDENT.match(piece):
+                        return None
+                    cls_chain.append(piece)
                     break
                 if piece.startswith(("?", "$")):
                     break
+                if not SAFE_IDENT.match(piece):
+                    return None
                 cls_chain.append(piece)
             if cls_chain:
                 return "::".join(reversed(cls_chain))
@@ -224,7 +238,7 @@ def extract_symbol_scope(symbol):
 
 def infer_primary_class(tu_rows):
     """Infer the primary non-placeholder class/namespace or C prefix for a TU from its ledger rows."""
-    cls_bytes, c_prefix_bytes = Counter(), Counter()
+    candidates, cpp_scopes = Counter(), set()
     for row in tu_rows:
         weight = max(int(row.get("size") or 0), 1)
         names = [row.get("name") or ""] + list(row.get("accepted_names") or [])
@@ -237,23 +251,22 @@ def infer_primary_class(tu_rows):
                     found_cls = scope
                     break
         if found_cls:
-            cls_bytes[found_cls] += weight
+            candidates[found_cls] += weight
+            cpp_scopes.add(found_cls)
             continue
         for sym in names:
-            if sym.startswith("_") and not sym.startswith("__"):
+            if sym.startswith("_") and not sym.startswith("__") and not _has_control(sym):
                 bare = sym[1:].split("@")[0]
-                if bare and not PLACEHOLDER_NAME.match(bare):
+                if bare and SAFE_IDENT.match(bare) and not PLACEHOLDER_NAME.match(bare):
                     if "_" in bare:
                         prefix = bare.split("_", 1)[0]
-                        if len(prefix) >= 2:
-                            c_prefix_bytes[prefix + "_*"] += weight
+                        if len(prefix) >= 2 and SAFE_IDENT.match(prefix) and not PLACEHOLDER_NAME.match(prefix):
+                            candidates[prefix + "_*"] += weight
                             break
-                    c_prefix_bytes[bare] += weight
+                    candidates[bare] += weight
                     break
-    if cls_bytes:
-        return min(cls_bytes.items(), key=lambda item: (-item[1], item[0]))[0]
-    if c_prefix_bytes:
-        return min(c_prefix_bytes.items(), key=lambda item: (-item[1], item[0]))[0]
+    if candidates:
+        return min(candidates.items(), key=lambda item: (-item[1], item[0] not in cpp_scopes, item[0]))[0]
     return "unidentified"
 
 
@@ -336,16 +349,18 @@ def link_ranked(args, index, checked):
     meta, rows = snapshot(args.ranked, LINK_META)
     columns = ["referrers", "state", "rva", "file", "symbol", "first_referrer"]
     rows.sort(key=lambda row: (-int(row["referrers"]), row["rva"], row["symbol"]))
-    kept, dropped = [], 0
+    kept, dropped, retained_waiting = [], 0, Counter()
     for row in rows:
         parsed = demangle(row["symbol"])
         status = "unclear" if parsed is None else index.body_check(row["file"], *parsed)
         if status == "written":
             dropped += 1
             continue
+        retained_waiting[int(row["rva"], 16)] += int(row["referrers"] or 0)
         kept.append([row[key] for key in columns] + [status])
     write(args.output / "link_ranked.tsv", meta, columns + ["body_check"], kept,
           f" body_checked_against={checked} left_out_written={dropped}")
+    return retained_waiting
 
 
 def draft_headers(args, index, files, meta):
@@ -382,7 +397,7 @@ def draft_headers(args, index, files, meta):
           f" left_out_duplicates={dead}")
 
 
-def per_file(args, index, files, unwritten_owners=(), donor_rel_paths=()):
+def per_file(args, index, files, unwritten_owners=(), donor_rel_paths=(), retained_waiting=None):
     ledger = json.loads((args.root / "config/map.json").read_text(encoding="utf-8"))
     objects = {o["object_id"]: o for o in ledger["objects"]}
     present = set(files)
@@ -394,7 +409,10 @@ def per_file(args, index, files, unwritten_owners=(), donor_rel_paths=()):
     if args.ranked:
         for row in snapshot(args.ranked, LINK_META)[1]:
             waiting[int(row["rva"], 16)] += int(row["referrers"] or 0)
-    owned, todo, todo_bytes, todo_wait, tried = Counter(), Counter(), Counter(), Counter(), Counter()
+    unk_waiting = waiting if retained_waiting is None else retained_waiting
+    owned, todo, todo_bytes, todo_wait, todo_wait_retained, tried = (
+        Counter(), Counter(), Counter(), Counter(), Counter(), Counter(),
+    )
     total_bytes, largest_unmatched, unproven_matched_bytes = Counter(), Counter(), Counter()
     unk_rows_by_tu = defaultdict(list)
     proven_by_tu = {
@@ -418,6 +436,7 @@ def per_file(args, index, files, unwritten_owners=(), donor_rel_paths=()):
             todo[tu] += 1
             todo_bytes[tu] += size
             todo_wait[tu] += waiting.get(rva, 0)
+            todo_wait_retained[tu] += unk_waiting.get(rva, 0)
             if size > largest_unmatched[tu]:
                 largest_unmatched[tu] = size
             if verdict not in ("MISSING",):
@@ -530,7 +549,7 @@ def per_file(args, index, files, unwritten_owners=(), donor_rel_paths=()):
             matched_pct(tu),
             todo[tu] - tried[tu],
             largest_unmatched[tu],
-            todo_wait[tu],
+            todo_wait_retained[tu],
             "yes" if has_zh(tu) else "no",
         )
         for rank, tu in enumerate(top_unk, 1)
@@ -618,10 +637,11 @@ def main():
     unwritten_owners = set()
     if args.unwritten:
         unwritten_owners = unwritten(args, index, checked)
+    retained_waiting = None
     if args.ranked:
-        link_ranked(args, index, checked)
+        retained_waiting = link_ranked(args, index, checked)
     if args.verdicts:
-        per_file(args, index, files, unwritten_owners, donor_rel_paths)
+        per_file(args, index, files, unwritten_owners, donor_rel_paths, retained_waiting)
 
 if __name__ == "__main__":
     main()
