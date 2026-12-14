@@ -26,6 +26,7 @@ class PathfindCell;
 class PathfindLayer;
 class Xfer;
 struct Disp32IntPair;
+struct PathfindMoveCheck;
 
 // A block's pair of zone values.
 struct ZoneBlockZones
@@ -134,6 +135,8 @@ public:
 	UnsignedShort GetAndUseNew();							// hands out a zone id: a released one first, else the next unused
 	UnsignedByte ReleaseUse(UnsignedShort zone);			// drops one use; true when the id went back on the free list
 	UnsignedByte IsUsed_SlowMethod(UnsignedShort zone);		// true unless the id is on either free list
+	UnsignedShort rva00531FD4(const PathfindMoveCheck *check, UnsignedShort zone);
+	UnsignedShort rva0053241F(const PathfindMoveCheck *check, UnsignedShort zone);
 
 	// The zone id pool. Each link is the id's use count while it is in use, else the next free id.
 	UnsignedShort m_zoneIdCapacity;				// +0x00, MAX_ZONES
