@@ -19,6 +19,10 @@
 static unsigned int expansionCheckInterval;
 
 // FUNCTION: BFME2 0x005730FF size=24 name=??0AITargetHeuristicExpansionBase@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class+shared-data
+AITargetHeuristicExpansionBase::AITargetHeuristicExpansionBase()
+	: AITargetHeuristic(3), m_expansionChecks(0)
+{
+}
 // FUNCTION: BFME2 0x00573117 size=11 name=??1AITargetHeuristicExpansionBase@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00573122 size=237 name=?wantsToExpand@AITargetHeuristicExpansionBase@@QAE_NPAVPlayer@@@Z evidence=N:ledger tier=A
