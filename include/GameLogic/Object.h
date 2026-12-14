@@ -236,6 +236,7 @@ public:
 	Coord3D Get2DBorderVectorTo(const Coord3D *pos) const;	// 0x002C986B (Weapon::computeApproachTarget 0x002CAEA3)
 	Real rva002C9856(const Coord3D *pos, const Object *other) const;
 	Real rva002636F6(const Coord3D *pos, const void *other, const Coord3D *otherPos) const;	// 0x002636F6
+	Real rva0028ED19(const Coord3D *pos, const Object *other, const Coord3D *otherPos) const;	// geometry-aware squared distance from pos to other at otherPos
 	// 0x002615E3 (map placeholder Rva000CBA20::distSq): squared distance from this object to a point;
 	// makeAssistanceRequest 0x002C9D47 tests the asker's position against RequestAssistRange with it.
 	Real rva002615E3(const Coord3D *pos) const;
@@ -419,7 +420,6 @@ public:
 	void adjustModelConditionForWeaponStatus();	// 0x0028DB3C (ObjectWeaponStatusHelper::update 0x0028F976, AIUpdateInterface::privateIdle 0x0026D5FB; Zero Hour's name)
 	void report(Object *victim, Int kind);	// 0x00294D61 (ActiveBody::attemptDamage 0x004BFE07 reports a kill on the damage source)
 	void addSkillPointsForDamage(Object *victim, Real ratio);	// 0x0028B749 (forwards to the controlling player)
-	void notifyDamageDealt(DamageInfo *damageInfo, Object *victim) const;	// 0x0028B1D4
 	void clearStatus(ObjectStatusTypes bit);
 	void Get2DCenterVectorTo(Coord3D *direction, const Coord3D *position) const;
 	Coord3D *getPlanarDirectionTo(Coord3D *direction, const Object *other) const;	// ?getPlanarDirectionTo@Object@@QBEPAUCoord3D@@PAU2@PBV1@@Z
