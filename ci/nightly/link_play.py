@@ -116,7 +116,8 @@ def write_receipt(tier, sha, ref):
     import hashlib
     import resolve
     res = json.loads((tier / "result.json").read_text())
-    rec = dict(RECEIPT, commit=sha, stubbed=sorted(res.get("base_unresolved") or []),
+    rebound = {n for n, v in ((res.get("linkable") or {}).get("rebinds") or {}).items() if not v.get("localized_in")}
+    rec = dict(RECEIPT, commit=sha, stubbed=sorted(set(res.get("base_unresolved") or []) - rebound),
                exports_requested=len(resolve.def_names(ref / "build/exit_link/retail.def")),
                image_sha256=hashlib.sha256((tier / "exit.exe").read_bytes()).hexdigest(),
                map_sha256=hashlib.sha256((tier / "exit.map").read_bytes()).hexdigest())

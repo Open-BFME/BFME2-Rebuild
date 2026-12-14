@@ -12,8 +12,10 @@ whose SHA-256 values `planner/PROVENANCE.json` lists. It was copied mechanically
 replacements. Step 1 also renames one column header of the size check's report. One change was made after the
 copy, and `PROVENANCE.json` names it (`local_edit`): `hybrid.py` reads the link base's index through the new
 `refindex.py` (data-only `index.json`, checked field by field and against the base's manifest; the legacy pickle only
-with `NIGHTLY_INDEX_PICKLE=1`) instead of unpickling `index.pkl`. The index it returns is the same object. The modules
-are:
+with `NIGHTLY_INDEX_PICKLE=1`) instead of unpickling `index.pkl`. The index it returns is the same object. A second
+`local_edit` lets `inputs/rebinds.json` cover names the base leaves unresolved (those the diagnostic stub object
+traps): such an entry becomes a name bridge to its target, and the stub object is linked from a copy in which those
+names are local, so the bridge resolves them instead of the trap. The modules are:
 
 | File | Role |
 | --- | --- |

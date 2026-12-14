@@ -2,5 +2,77 @@
  "?muxDataProcessUpgradeRemoval@UpgradeMuxData@@QBEXPAVObject@@@Z": {
   "to": "?performUpgradeFX@UpgradeMuxData@@QBEXPAVObject@@@Z",
   "why": "58Z: retail UpgradeModule::processUpgradeRemoval (0x460AD3)+0xE calls 0x47A69C, the 3-byte fold whose accepted names in the map include muxDataProcessUpgradeRemoval; the base thing^module.obj defines that name with an unrowed body (not retail's) that calls UpgradeCenter::findUpgrade: :nameToKey under it. The base's own callers name the fold performUpgradeFX."
+ },
+ "??0Pinger@@QAE@XZ": {
+  "to": "??0BFMENetwork@@QAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ?createNewPingerInterface@PingerInterface@@SAPAV1@XZ (0x5590FC)+0x25 is a call to 0x558EC1, the matched ??0BFMENetwork@@QAE@XZ, which the base defines."
+ },
+ "??1Rva00119D00@@UAE@XZ": {
+  "to": "??1Render2DClass@@QAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva00119D00@@UAEPAXI@Z (0x043057)+0x4 is a call to 0x119D00, the matched ??1Render2DClass@@QAE@XZ, which the base defines."
+ },
+ "??1Rva0044EF5E@@UAE@XZ": {
+  "to": "??1SpecialAbilityUpdate@@UAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??1GloriousChargeUpdate@@UAE@XZ (0x4AD58C)+0x38 is a jmp to 0x451F45 (and 17 more matched callers, all to the same address), the matched ??1SpecialAbilityUpdate@@UAE@XZ, which the base defines."
+ },
+ "??1Rva005333F@@UAE@XZ": {
+  "to": "?rva0005333F@Rva0005333FHolder@@QAEXXZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva005333F@@UAEPAXI@Z (0x053FB6)+0x4 is a call to 0x05333F, the matched ?rva0005333F@Rva0005333FHolder@@QAEXXZ, which the base defines."
+ },
+ "??1Rva0060FE2@@UAE@XZ": {
+  "to": "??1MilesAudioManager@@UAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva0060FE2@@UAEPAXI@Z (0x061AA1)+0x4 is a call to 0x060FE2, the matched ??1MilesAudioManager@@UAE@XZ, which the base defines."
+ },
+ "??1Rva0084CEF@@UAE@XZ": {
+  "to": "??1Rva00084CEF@@QAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva0084CEF@@UAEPAXI@Z (0x091AB2)+0x4 is a call to 0x084CEF, the matched ??1Rva00084CEF@@QAE@XZ, which the base defines."
+ },
+ "??1Rva0089851@@UAE@XZ": {
+  "to": "??1RunwayInfo@FlightDeckBehavior@@QAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva0089851@@UAEPAXI@Z (0x08A218)+0x4 is a call to 0x089851, the matched ??1RunwayInfo@FlightDeckBehavior@@QAE@XZ, which the base defines."
+ },
+ "??1Rva008E4EC@@UAE@XZ": {
+  "to": "??1TerrainTracksRenderObjClass@@UAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva008E4EC@@UAEPAXI@Z (0x08E533)+0x4 is a call to 0x08E4EC, the matched ??1TerrainTracksRenderObjClass@@UAE@XZ, which the base defines."
+ },
+ "??1Rva0090771@@UAE@XZ": {
+  "to": "??1Rva000906DE@@UAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva0090771@@UAEPAXI@Z (0x0910FF)+0x4 is a call to 0x090771, the matched ??1Rva000906DE@@UAE@XZ, which the base defines."
+ },
+ "??1Rva0090840@@UAE@XZ": {
+  "to": "??1Rva007E3C20Vp6Stream@@UAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva0090840@@UAEPAXI@Z (0x091153)+0x4 is a call to 0x090840, the matched ??1Rva007E3C20Vp6Stream@@UAE@XZ, which the base defines."
+ },
+ "??1Rva009203A@@UAE@XZ": {
+  "to": "??1W3DTerrainVisual@@UAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva009203A@@UAEPAXI@Z (0x092123)+0x4 is a call to 0x09203A, the matched ??1W3DTerrainVisual@@UAE@XZ, which the base defines."
+ },
+ "??1Rva009D6FA@@UAE@XZ": {
+  "to": "??1Rva0009D55BProduct@@UAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva009D6FA@@UAEPAXI@Z (0x09D9A1)+0x4 is a call to 0x09D6FA, the matched ??1Rva0009D55BProduct@@UAE@XZ, which the base defines."
+ },
+ "??1Rva00B6CF1@@UAE@XZ": {
+  "to": "??1BfmeStringRecord000B94D2@@QAE@XZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ??_GRva00B6CF1@@UAEPAXI@Z (0x0B983A)+0x4 is a call to 0x0B6CF1, the matched ??1BfmeStringRecord000B94D2@@QAE@XZ, which the base defines."
+ },
+ "?Rva0023FC23@@YAHPAUOut00524477@@PAHH@Z": {
+  "to": "??$make_pair@HVAsciiString@@@_STL@@YA?AU?$pair@HVAsciiString@@@0@ABHABVAsciiString@@@Z",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ?rva00246F8E@GameLogic@@QAE_NABVAsciiString@@HPAPBVCommandButton@@@Z (0x246F8E)+0x15 is a call to 0x23FC23, the matched ??$make_pair@HVAsciiString@@@_STL@@YA?AU?$pair@HVAsciiString@@@0@ABHABVAsciiString@@@Z, which the base defines."
+ },
+ "?bfmeCopyUVKE@BfmeUniVKE@@QAEXABV1@@Z": {
+  "to": "??0?$StringBase@D@@AAE@ABV0@@Z",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ?bfmeInitVKE@BfmeThingVKE@@QAEPAV1@ABV1@@Z (0x0B6D4B)+0xB is a call to 0x0365F0, the matched ??0?$StringBase@D@@AAE@ABV0@@Z, which the base defines."
+ },
+ "?bfmeSetBSF@BfmeSubBSF@@QAEXPAX@Z": {
+  "to": "??0?$StringBase@D@@AAE@ABV0@@Z",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ?bfmeGoBSF@BfmeThingBSF@@QAEPAV1@PAGPAX@Z (0x4D04FF)+0x15 is a call to 0x0365F0, the matched ??0?$StringBase@D@@AAE@ABV0@@Z, which the base defines."
+ },
+ "?okToPlayRadarEdgeSound@Player@@QAE_NXZ": {
+  "to": "?rva002AA04C@Rva002AA04C@@QAEHXZ",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ?removeRadar@Player@@QAEX_N@Z (0x2AA9C2)+0x3A is a call to 0x2AA04C (and 3 more matched callers, all to the same address), the matched ?rva002AA04C@Rva002AA04C@@QAEHXZ, which the base defines."
+ },
+ "?rva006DD6C0@BfmeAptValue006DCD20@@QAEXPAVEAStringC@@@Z": {
+  "to": "?toString@AptValue@@QBEXAAVEAStringC@@@Z",
+  "why": "base-unresolved name the diagnostic stub object trapped; retail ?rva006FD340@Rva006FD340Object@@QAEXPADPAX@Z (0x6FD340)+0x3A is a call to 0x6DD6C0, the matched ?toString@AptValue@@QBEXAAVEAStringC@@@Z, which the base defines."
  }
 }

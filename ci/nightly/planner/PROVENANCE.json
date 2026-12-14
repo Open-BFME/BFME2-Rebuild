@@ -12,8 +12,8 @@
   "source_sha256": "49b33fe21b7d2bafb4aa29761ab9aafdcc95af57ce9e5a88e2c6567c6f73bd6b"
  },
  "hybrid.py": {
-  "local_edit": "reads the base index with refindex.load (index.json, or index.pkl only with NIGHTLY_INDEX_PICKLE=1) instead of pickle.loads(index.pkl)",
-  "output_sha256": "6a01ceb97b7b22b8a2f64701848cb6bf5731b3c55e1c80027991449ea6abe937",
+  "local_edit": "reads the base index with refindex.load (index.json, or index.pkl only with NIGHTLY_INDEX_PICKLE=1) instead of pickle.loads(index.pkl); a rebinds.json entry whose name the base leaves unresolved becomes a name bridge, and the diagnostic stub object is linked from a copy with those names made local",
+  "output_sha256": "3a18a6bd07c75832bd65b3d7b6bbd7763d9bd2b37d5ef56776b726b737fa73c1",
   "rewrites": 23,
   "source": "hybrid.py",
   "source_sha256": "1af787bf8db04b99a7978cf22298c080120997465b8e3f4d539cb6ef0ef17233"

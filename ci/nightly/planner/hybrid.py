@@ -386,6 +386,10 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             tgt = sp_["to"]
             defs_ = [o_ for o_ in in_rsp if (main.objects.get(o_, {}).get("defs", {}).get(n_) or [0, ""])[1] == "code"]
             has_t = [o_ for o_ in in_rsp if tgt in main.objects.get(o_, {}).get("defs", {})]
+            if not defs_ and has_t and n_ in base_unres:
+                bridges[n_] = tgt
+                rebinds_used[n_] = {"to": tgt, "localized_in": []}
+                continue
             if not defs_ or not has_t:
                 rebinds_skipped[n_] = f"base definers {len(defs_)}, target definers {len(has_t)}"
                 continue
@@ -687,7 +691,16 @@ def real_link(main, p, outdir):
         stub = "build/exit_link/diagnostic_stubs_main.obj"
         if not (BASE / stub).exists():
             stub = "build/exit_link/diagnostic_stubs.obj"
-        lines.append(f'"{stub}"')
+        rbu_ = sorted(n_ for n_, v_ in (p.get("rebinds") or {}).items() if not v_["localized_in"])
+        if rbu_:
+            sys.path.insert(0, str(L / "planner"))
+            import localize2
+            dst = outdir / "localized" / Path(stub).name
+            gc, _gd = localize2.localize(BASE / stub, dst, rbu_)
+            p["stub_rebound"] = gc
+            lines.append(f'"{wpath(dst)}"')
+        else:
+            lines.append(f'"{stub}"')
     lines.append('/DEF:"build/exit_link/retail.def"')
     lines.append('"build/exit_link/retail_resources.obj"')
     lines += [f"/INCLUDE:{n}" for n in IMPORT_ROOTS]
@@ -728,7 +741,7 @@ def real_link(main, p, outdir):
         r'error LNK20(?:01|19): unresolved external symbol (?:"[^"]*" \(([^)\s]+)\)|(\S+))', r.stdout)})
     dups = sorted({m.group(1) or m.group(2) for m in re.finditer(r"LNK2005: (?:\"[^\"]*\" \(([^)]+)\)|(\S+)) already defined", r.stdout)})
     return {"rc": r.returncode, "seconds": round(time.time() - t0), "image": image.exists() and r.returncode == 0,
-            "unresolved": unres, "duplicates": dups,
+            "unresolved": unres, "duplicates": dups, "stub_rebound": p.get("stub_rebound") or [],
             "errors": [l for l in r.stdout.splitlines() if " error LNK" in l or "fatal error" in l][:200]}
 
 
