@@ -23,6 +23,7 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
+extern Real MSEC_PER_CLIENTFRAME_REAL;
 
 // The reverb room types by name, indexed by their type value.
 static const LookupListRec environmentTypeNames[] =
@@ -249,6 +250,26 @@ void MilesAudioManager::reset()
 // FUNCTION: BFME2 0x000511C3 size=92 name=?rva000511C3@MilesAudioManager@@UAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0005121F size=157 name=?rva0005121F@MilesAudioManager@@UAEMXZ evidence=?:placeholder tier=B hypothesis:cohesion
+float MilesAudioManager::getFrameMilliseconds()
+{
+	if (m_viewFocus == 0 && !m_viewFocusChanged)
+	{
+		if (TheGameClient != NULL)
+		{
+			float deltaMS = ((float)TheGameClient->getFrame() - (float)m_lastFrameCount) * MSEC_PER_CLIENTFRAME_REAL;
+			if (deltaMS < 0.0f)
+				deltaMS = 0.0f;
+			m_lastFrameCount = TheGameClient->getFrame();
+			return deltaMS;
+		}
+	}
+	else
+	{
+		if (TheGameClient != NULL)
+			m_lastFrameCount = TheGameClient->getFrame();
+	}
+	return MSEC_PER_CLIENTFRAME_REAL;
+}
 
 // FUNCTION: BFME2 0x000512C4 size=143 name=?internalSetReverbRoomType@MilesAudioManager@@QAEXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -498,6 +519,10 @@ PooledAudioEventRTSRef &PooledAudioEventRTSRef::operator=(const PooledAudioEvent
 // FUNCTION: BFME2 0x00051B89 size=24 name=?Rva00051B89Mod@@YGIPAXI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00051BC5 size=28 name=?Rva00051BC5Call@@YAHPAXH@Z evidence=?:placeholder tier=A
+Xfer &xferAudioVolumeOverride(Xfer &xfer, _STL::pair<AsciiString, float> &entry)
+{
+	return (xfer == entry.first) == entry.second;
+}
 
 // FUNCTION: BFME2 0x00051C89 size=17 name=?advance@Rva00051C89Iterator@@QAEAAU1@XZ evidence=?:placeholder tier=A
 

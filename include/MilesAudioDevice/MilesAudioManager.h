@@ -144,7 +144,9 @@ public:
 	virtual void loadAudioINIFiles();
 
 private:
-	char m_baseAndEarlyFields[0xd0 - 0x10];
+	char m_earlyFieldsBeforeLastFrame[0x94 - 0x10];
+	unsigned int m_lastFrameCount;
+	char m_earlyFieldsAfterLastFrame[0xd0 - 0x98];
 	AudioHandle m_nextHandle;
 	char m_handleMapsAndLists[0x12c - 0xd4];
 	GlobalVolumeData m_volumeData[3];
@@ -161,7 +163,8 @@ private:
 	bool m_musicOn;
 	bool m_extraAffectOn;
 	bool m_musicPlayingFromCD;
-	char m_midFields2[0x6a6 - 0x6a4];
+	char m_padBeforeViewFocusChanged[0x6a5 - 0x6a4];
+	bool m_viewFocusChanged;
 	bool m_headphonesForced;
 	char m_postHeadphonesPad[0x6ab - 0x6a7];
 	bool m_listenerPositionInvalid; // 0x6AB update recalculates the microphone and clears it
