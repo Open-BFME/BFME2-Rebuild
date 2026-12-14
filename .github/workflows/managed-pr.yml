@@ -122,18 +122,16 @@ jobs:
           path: '${{ runner.temp }}/bfme-plan/decision.json'
           if-no-files-found: error
           retention-days: 1
+      # This step also owns trusted-batch (un)label events. `gh pr create --label` fires `opened` before the
+      # label exists; the opened and labeled runs share the `active` group above, so whichever survives reads
+      # the live label here. rules.yml never runs on label events.
       - name: Confirm the current change and repository visibility
         id: authorize
         if: >-
           !(vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&
             github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
             github.event.pull_request.head.repo.id != 1464323350 &&
-            !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) &&
-          !(vars.BFME_TRUSTED_BATCH_LANE == 'yes' && github.event_name == 'pull_request_target' &&
-            (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
-            github.event.label.name == 'trusted-batch' &&
-            github.event.pull_request.head.repo.id == 1464323350 &&
-            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+            !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -243,6 +241,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read protected source plan from this run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -434,6 +438,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read this run's source-free recovery decision
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -506,6 +516,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read the protected source decision from this run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -605,6 +621,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read this run's source-free recovery decision
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -855,7 +877,6 @@ jobs:
     outputs:
       stale: ${{ (steps.native.outputs.stale == 'yes' || steps.publish.outputs.stale == 'yes') && 'yes' || 'no' }}
       passed: ${{ steps.native.outcome == 'success' && steps.native.outputs.verdict == 'success' && 'yes' || 'no' }}
-      unmeasured: ${{ steps.native.outputs.verdict == 'unavailable' && 'yes' || 'no' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1006,13 +1027,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The enqueue workflow's only fast signal after a Boat run that reported. It replaces a workflow_run trigger
+  # that GitHub fired for every pull request run, even skipped ones, and never for these dispatches.
   notify-landing:
     needs: [report]
     if: >-
       always() && !cancelled() &&
       (needs.report.result != 'skipped') &&
       github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'repository_dispatch' && github.actor_id == '41898282'
+      ((github.event_name == 'repository_dispatch' && github.actor_id == '41898282') ||
+       github.event_name == 'pull_request_target')
     name: Ask the landing workflow to look now
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -1026,34 +1050,6 @@ jobs:
         run: |
           set -euo pipefail
           jq -n '{event_type: "bfme-land-next", client_payload: {}}' |
-            gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input - >/dev/null
-
-  notify-unmeasured:
-    needs: [claim, report]
-    if: >-
-      always() && !cancelled() && needs.claim.outputs.allowed == 'yes' &&
-      (needs.report.outputs.unmeasured == 'yes') &&
-      github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'repository_dispatch' && github.actor_id == '41898282'
-    name: Ask admission to look again after this run
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    permissions:
-      contents: write
-    steps:
-      - name: Send bfme-unmeasured
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.client_payload.number }}
-          RUN: ${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$NUMBER" =~ ^[1-9][0-9]{0,8}$ || ! "$RUN" =~ ^[1-9][0-9]{0,19}$ ]]; then
-            echo "Expected one pull request number and this run id. Found something else." >&2
-            exit 1
-          fi
-          jq -n --argjson number "$NUMBER" --arg run "$RUN" '{event_type: "bfme-unmeasured", client_payload: {number: $number, run: $run}}' |
             gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input - >/dev/null
 
   notify-header-rules:

@@ -637,6 +637,62 @@ class ThroughputAndDeadlockFixTests(unittest.TestCase):
         self.assertEqual(len(dispatches(api2)), 2)
         self.assertIn("Stopped retry sweep after 2 dispatches to protect GitHub API quota", out2.getvalue())
 
+    @staticmethod
+    def _candidate(number, state=None, description=""):
+        bot = {}
+        if state is not None:
+            bot[admit.SOURCE_CONTEXT] = {"context": admit.SOURCE_CONTEXT, "state": state,
+                                         "description": description, "creator": {"id": admit.BOT_ID}}
+        return {"number": number, "pr": fork_pr(number=number), "statuses": dict(bot),
+                "bot_statuses": bot, "files": ["src/Code/A.cpp"]}
+
+    def test_retry_rank_puts_author_only_and_refused_heads_last(self):
+        history = f"{admit.SOURCE_HISTORY} (main {'a' * 12})"
+        conflict = f"{admit.SOURCE_CONFLICT} (main {'b' * 12})"
+        self.assertEqual(admit.retry_rank(self._candidate(1)), 0)
+        self.assertEqual(admit.retry_rank(self._candidate(2, "success", "Source rules passed (main x)")), 0)
+        self.assertEqual(admit.retry_rank(self._candidate(3, "pending", "")), 0)
+        self.assertEqual(admit.retry_rank(self._candidate(4, "failure", "Fix needed in G6 (main x)")), 1)
+        self.assertEqual(admit.retry_rank(self._candidate(5, "error", "Source rules could not finish")), 1)
+        self.assertEqual(admit.retry_rank(self._candidate(6, "error", history)), 2)
+        self.assertEqual(admit.retry_rank(self._candidate(7, "error", conflict)), 2)
+        # Only the bot's own status counts; a status from anyone else is ignored.
+        forged = self._candidate(8)
+        forged["statuses"][admit.SOURCE_CONTEXT] = {"state": "error", "description": history, "creator": {"id": 1}}
+        self.assertEqual(admit.retry_rank(forged), 0)
+        self.assertEqual(admit.retry_rank({"number": 9, "bot_statuses": None}), 0)
+
+    def test_retry_sweep_reaches_healthy_prs_before_permanent_canaries(self):
+        history = f"{admit.SOURCE_HISTORY} (main {'a' * 12})"
+        batch = [self._candidate(4, "error", history), self._candidate(27, "failure", "Fix needed in G1 (main x)"),
+                 self._candidate(29, "error", history), self._candidate(2834), self._candidate(2839, "pending")]
+        seen = []
+
+        def fake_handle(api, number, *args, **kwargs):
+            seen.append(number)
+            self.assertIs(kwargs["prefetched"]["number"], number)
+            api.writes.append(("POST", "dispatches", {"event_type": admit.REFRESH_EVENT,
+                                                      "client_payload": {"number": number}}))
+            return f"#{number}: source rules requested"
+
+        api = LedgerApi(True, [], {})
+        run_env = env(event="schedule", total="100", per_author="50") | {"BFME_ADMISSION_RETRY_MAX_DISPATCHES": "3"}
+        with patch.object(admit, "fetch_retry_candidates_batch", lambda _api: [dict(item) for item in batch]), \
+                patch.object(admit, "handle", fake_handle), redirect_stdout(io.StringIO()) as out:
+            run_with_proof(["retry"], run_env, api=api, config=CONFIG, clock=CLOCK)
+        # Healthy heads first (oldest first), then refused, then the history-error canaries.
+        self.assertEqual(seen, [2834, 2839, 27])
+        self.assertIn("Stopped retry sweep after 3 dispatches", out.getvalue())
+
+        seen.clear()
+        api = LedgerApi(True, [], {})
+        with patch.object(admit, "fetch_retry_candidates_batch", lambda _api: [dict(item) for item in batch]), \
+                patch.object(admit, "handle", fake_handle), redirect_stdout(io.StringIO()):
+            run_with_proof(["retry"], run_env | {"BFME_ADMISSION_RETRY_MAX_DISPATCHES": "25"},
+                           api=api, config=CONFIG, clock=CLOCK)
+        # Nothing is dropped: with budget left the canaries still get their turn, oldest first.
+        self.assertEqual(seen, [2834, 2839, 27, 4, 29])
+
 
     def test_trusted_header_pr_is_admitted_wide_budget_free_and_not_skipped_on_pending_boat(self):
         for origin in ("owner", "same-repo"):

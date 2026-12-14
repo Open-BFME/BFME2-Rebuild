@@ -1028,6 +1028,25 @@ def fetch_retry_candidates_batch(api):
         return None
 
 
+def retry_rank(item):
+    """Sort key for one prefetched retry candidate: 0 healthy or unknown, 1 refused, 2 author-only.
+
+    The bot's latest source-rules status on this exact head decides. A head that shares no history
+    with main, or conflicts with it, stays that way until its author pushes; one the rules refused
+    needs a new push too. Both still get a turn, but only after every other candidate, so they
+    cannot spend the sweep's dispatch budget each time main moves."""
+    status = ((item or {}).get("bot_statuses") or {}).get(SOURCE_CONTEXT)
+    if not isinstance(status, dict):
+        return 0
+    state = status.get("state")
+    description = status.get("description") or ""
+    if state == "error" and description.startswith((SOURCE_HISTORY, SOURCE_CONFLICT)):
+        return 2
+    if state in {"error", "failure"}:
+        return 1
+    return 0
+
+
 def retry_candidates(api):
     numbers = []
     for page in range(1, 11):
@@ -1084,6 +1103,9 @@ def run(argv, env, api=None, config=None, clock=None):
             numbers = [payload["number"]]
         else:
             prefetched_batch = fetch_retry_candidates_batch(api)
+            if prefetched_batch is not None:
+                # Stable: oldest first within each rank.
+                prefetched_batch = sorted(prefetched_batch, key=retry_rank)
             numbers = [item["number"] for item in prefetched_batch] if prefetched_batch is not None else retry_candidates(api)
     else:
         raise Stop("event, retry or request", printable(mode, 20))

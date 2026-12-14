@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "ci/managed-check"))
@@ -176,6 +177,17 @@ class MergeQueuePlanTests(unittest.TestCase):
             self.assertEqual(manifest["shards"], [0, 1, 2])
             counts = [len(common.read(out / f"shard-{i}/plan.json")["request_paths"]) for i in range(3)]
             self.assertEqual(counts, [4, 4, 3])
+
+    def test_workflow_default_shard_size_is_the_largest_balanced_size(self):
+        workflow = (ROOT / ".github/workflows/merge-queue-boat.yml").read_text(encoding="utf-8")
+        self.assertIn(f"BFME_MQ_SHARD_SIZE: \"${{{{ vars.BFME_MQ_SHARD_SIZE || '{mq_plan.SHARD_SIZE}' }}}}\"",
+                      workflow)
+        # The default still takes the weight-balanced path, never the fixed-chunk fallback.
+        paths = [f"src/Unit{i:02d}.cpp" for i in range(11)]
+        with mock.patch("base_cache.blob_info", side_effect=OSError):
+            chunks = mq_plan.shard_chunks(None, "0" * 40, paths, str(mq_plan.SHARD_SIZE))
+        sizes = [len(chunk) for chunk in chunks]
+        self.assertEqual(sizes, [6, 5])
 
     def test_noop_when_header_affects_zero_tus(self):
         with tempfile.TemporaryDirectory() as td:

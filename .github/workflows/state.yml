@@ -177,6 +177,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Check current main before spending compiler time
         env:
           BFME_READ_TOKEN: '${{ github.token }}'
