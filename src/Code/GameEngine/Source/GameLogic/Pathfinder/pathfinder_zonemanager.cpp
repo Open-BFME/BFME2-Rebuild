@@ -7,6 +7,7 @@ void rva_53229d_copy_unsigned_short(unsigned short *dst, unsigned short *src);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 #include "GameLogic/PathfindZoneManager.h"
+#include "GameLogic/PathfindCell.h"
 #include "Common/Xfer.h"
 #include "Common/Rva002620DBIntPairField.h"
 #include <string.h>
@@ -283,6 +284,16 @@ Int PathfindZoneManager::GetPortal(Int cellX, Int cellY, Int index)
 }
 
 // FUNCTION: BFME2 0x0053166D size=115 name=?Rva0053166DEqual@@YA_NPBVPathfindCell@@0@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool cellsHaveSameZoneType(const PathfindCell *first, const PathfindCell *second)
+{
+	return second->getType() == first->getType()
+		&& second->getLayer() == first->getLayer()
+		&& second->m_connectLayer == first->m_connectLayer
+		&& second->getFlag17() == first->getFlag17()
+		&& second->getFlag18() == first->getFlag18()
+		&& second->m_slopeGrade == first->m_slopeGrade
+		&& second->getFlag22() == first->getFlag22();
+}
 
 // FUNCTION: BFME2 0x005316E0 size=64 name=?rva005316E0@PathfindZoneManager@@QAEEGG@Z evidence=?:placeholder tier=B hypothesis:Z
 UnsignedByte PathfindZoneManager::rva005316E0(UnsignedShort first, UnsignedShort second)
@@ -522,6 +533,10 @@ void rva_192000_swap_unsigned_short(unsigned short *left, unsigned short *right)
 }
 
 // FUNCTION: BFME2 0x00531F79 size=34 name=?Rva00531F79Chain@@YAPAVRva00531F79@@PAV1@PAG@Z evidence=?:placeholder tier=B hypothesis:Z
+Xfer *xferZonePair(Xfer *xfer, UnsignedShort *pair)
+{
+	return &((*xfer == pair[0]) == pair[1]);
+}
 
 // FUNCTION: BFME2 0x00531FB0 size=14 name=?rva00531FB0@Rva00531FB0@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
@@ -554,6 +569,11 @@ Bool PathfindZoneManager::hasZoneChanged(Int cellX, Int cellY)
 // FUNCTION: BFME2 0x0053222F size=84 name=?rva0053222F@Rva0053222F@@QAEXGG@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00532283 size=26 name=?Rva00532283@@YAXPAURva00532283Pair@@PBG1@Z evidence=?:placeholder tier=B hypothesis:Z
+void initZonePair(UnsignedShort *dst, const UnsignedShort *first, const UnsignedShort *second)
+{
+	dst[0] = *first;
+	dst[1] = *second;
+}
 
 // FUNCTION: BFME2 0x0053229D size=27 name=?rva_53229d_copy_unsigned_short@@YAXPAG0@Z evidence=N:ledger tier=B hypothesis:Z
 void rva_53229d_copy_unsigned_short(unsigned short *dst, unsigned short *src)
