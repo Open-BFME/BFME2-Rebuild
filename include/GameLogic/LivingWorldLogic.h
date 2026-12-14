@@ -13,6 +13,7 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/UnicodeString.h"
 
+class ArmySummaryEntry;
 class DelayedEventModule;
 class LivingWorldArmy;
 class LivingWorldMessage;
@@ -21,6 +22,7 @@ class LivingWorldBattle;
 class LivingWorldPlayer;
 class LivingWorldRegion;
 class LivingWorldBuilding;
+class LivingWorldBuildingTemplate;
 class LivingWorldRegionManager;
 class RegionAwardDispute;
 
@@ -85,6 +87,7 @@ public:
 	void requestEndGame(int arg);
 	void hideEndGame();
 	LivingWorldBuilding *getBuildingByID(int id);
+	void buildOnFreePlot(const LivingWorldBuildingTemplate *buildingTemplate, LivingWorldRegion *region, LivingWorldPlayer *player);	// only in a region the player owns
 	LivingWorldArmy *findPlayerArmy(int id);
 	LivingWorldArmy *findCityArmy(int id);
 	LivingWorldArmy *findArmy(int id);
@@ -114,6 +117,10 @@ public:
 
 	// Turn phase work.
 	Bool hasNoPlayers();
+	Bool getAlliesShareControl() const;
+	Bool isCampaignAdvancePending() const;
+	void setCampaignAdvancePending(Bool pending);
+	Bool hasQueuedMessages() const;
 	void destroyArmyByID(Int id);
 	Bool isMessageModal();				// the message on screen holds the turn
 	AptRef<LivingWorldMessage> peekMessage();		// the first queued message, null when none waits
@@ -133,6 +140,40 @@ public:
 	void moveArmy(LivingWorldArmy *army, LivingWorldRegion *region, Coord2D position, Int flags);
 	void armyMoveRequest(LivingWorldArmy *army, LivingWorldRegion *region, const Coord2D *position, Int flags);
 	Coord2D AdjustArmyMoveTargetPos(LivingWorldRegion *region, const Coord2D *position);
+	void moveArmyToRegion(LivingWorldArmy *army, LivingWorldRegion *region, Int flags);	// to the region's centre point
+	void moveArmyToPosition(LivingWorldArmy *army, const Coord2D *position, Int flags);	// to the region under the position
+	Int rva002B2B5B(Int commandPoints);
+	void rva002B2964(ObjectID id);
+	void rva002B386A(AsciiString *label);		// the text label of the campaign's side, good or evil
+	Bool rva002B25BF(Int id);
+	Bool rva002B2BAA();
+	Int GetTimeRemainingForCurrentPhaseInFrames();	// 1 once a timed phase has used up its limit, else 0
+	void deleteQueuedDelayedEvents();
+	RegionAwardDispute *findRegionAwardDispute(Int key);
+
+	// Moving summary entries between two armies of one owner, allowed in the first phase of a turn.
+	Bool canExchangeArmyMembers(LivingWorldArmy *army, LivingWorldArmy *destination);
+	Bool CanMoveArmyMember(LivingWorldArmy *army, ArmySummaryEntry *entry, LivingWorldArmy *destination);
+	Bool CanMoveArmyMember_internal(LivingWorldArmy *army, ArmySummaryEntry *entry, LivingWorldArmy *destination, bool checkSpace);
+	Bool CanMoveArmyMembers(LivingWorldArmy *army, const _STL::vector<Int> &entryIDs, LivingWorldArmy *destination);
+	Bool CanMoveArmyMembers_internal(LivingWorldArmy *army, const _STL::vector<Int> &entryIDs, LivingWorldArmy *destination, Int *count);
+
+	// The local player's transitions between the campaign map and a real-time battle: with other humans in the
+	// game each reports once, otherwise the report goes out at once.
+	void reportTacticalTransitionComplete();
+	void reportStrategicTransitionComplete();
+
+	// A battle's chosen resolution: auto-resolve or a real-time battle; the humans' choices are cleared first.
+	void resolveBattle(UnsignedInt method, LivingWorldBattle *battle);
+	void StartAutoResolveBattle(LivingWorldBattle *battle);
+	Bool rva002B89E1(LivingWorldBattle *battle);
+
+	void advanceMessages();		// drops a non-modal message on screen and shows the next queued one
+	void rva002B5BBA();
+
+	// A player takes a region it does not own: the region becomes the battle region while the manager hands it over.
+	void conquerRegion(LivingWorldRegion *region, LivingWorldPlayer *player);
+	void finishConquest(LivingWorldRegion *region, LivingWorldPlayer *player, Bool quiet);
 	Bool canArmyEnterRegion(LivingWorldArmy *army, LivingWorldRegion *region);
 	Bool canOrderArmy(LivingWorldArmy *army);
 	void haltArmy(LivingWorldArmy *army, Int flags);	// an army we may order stops where it is
@@ -148,6 +189,7 @@ public:
 	void playMovieBeacon(LivingWorldMovieBeacon *beacon);
 
 	// Fresh ids for the objects the campaign creates; each counter is saved with the logic.
+	Int allocateArmyID();
 	Int allocateBuildingID();
 	Int allocateSpawnArmyID();
 	int bump();	// pre-increments the player id counter and returns it
