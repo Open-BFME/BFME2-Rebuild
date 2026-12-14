@@ -161,6 +161,43 @@ class Fixture(unittest.TestCase):
         self.assertEqual({finding["line"] for finding in findings}, {1, 2, 3})
         self.assertEqual(ratchets.counts(Source(source))["cast_call_result"], [1, 2, 3])
 
+    def test_g4_byte_buffer_views_at_runtime_offsets(self):
+        # Issue #2788: Zero Hour's vertex-buffer spelling counts nothing; every laundering variant still counts.
+        def count(source):
+            return {k: len(v) for k, v in ratchets.counts(Source(source)).items() if v}
+        zero_hour = ("void f(Lock &Lock, int verticesOffset, int diffuseOffset, unsigned int d) {\n"
+                     " unsigned char *vb=(unsigned char*)Lock.Get_Formatted_Vertex_Array();\n"
+                     " Vector3 *vertex = reinterpret_cast<Vector3 *>(vb + verticesOffset);\n"
+                     " *reinterpret_cast<unsigned int *>(vb + diffuseOffset) = d;\n"
+                     " Vector2 *texture = reinterpret_cast<Vector2 *>(vb + i * vertexSize + textureOffset);\n"
+                     "}\n")
+        self.assertEqual(count(zero_hour), {})
+        counted = {
+            "void f(unsigned char *vb) { int *v = reinterpret_cast<int *>(vb + 8); }": "reinterpret_cast",
+            "void f(unsigned char *vb, int o) { unsigned v = reinterpret_cast<unsigned>(vb + o); }": "reinterpret_cast",
+            "void f(unsigned char *vb, int o) { g(reinterpret_cast<void *>(vb + o)); }": "reinterpret_cast",
+            "void f(int *vb, int o) { V *v = reinterpret_cast<V *>(vb + o); }": "reinterpret_cast",
+            "void f(int o) { V *v = reinterpret_cast<V *>(vb + o); }\nvoid g(unsigned char *vb);": "reinterpret_cast",
+            "void f(unsigned char *vb, int o) { V *v = reinterpret_cast<V *>(vb + g(o)); }": "reinterpret_cast",
+            "void f(unsigned char *vb, int o) { V *v = static_cast<V *>(static_cast<void *>(vb + o)); }": "reinterpret_cast",
+            "void f(L &l) { unsigned char *vb = (unsigned char *)l.Get() + 8; }": "c_pointer_cast",
+            "void f(L &l) { char *vb = (unsigned char *)l.Get(); }": "c_pointer_cast",
+            "void f(L &l) { V *vb = (V *)l.Get(); }": "c_pointer_cast",
+            # A byte pointer no runtime-offset view uses keeps its cast counted (C malloc results, say).
+            "void f(int n) { char *p = (char *)malloc(n); p[0] = 0; }": "c_pointer_cast",
+        }
+        for source, kind in counted.items():
+            with self.subTest(source=source):
+                self.assertEqual(count(source).get(kind), 1)
+
+    def test_g4_named_cast_operand_is_not_a_call_result(self):
+        source = "void f(Derived *d) { Base *b = static_cast<Base *>(static_cast<Mid *>(d)); }\n"
+        self.assertEqual(ratchets.counts(Source(source))["cast_call_result"], [])
+        self.assertEqual(ratchets.counts(Source("int f() { return static_cast<int>(g()); }\n"))["cast_call_result"], [1])
+        # A postfix call after an inner named cast is still a call result.
+        chained = "void f() { s = static_cast<S *>(const_cast<V *>(this)->checked())->m; }\n"
+        self.assertEqual(ratchets.counts(Source(chained))["cast_call_result"], [1])
+
     def test_g4_exact_protected_void_pointer_abi_exempts_only_signature_tokens(self):
         name = "?lookup@@YAPBXPAX@Z"
         marker = f"// FUNCTION: BFME2 0x00112233 size=4 name={name}\n"

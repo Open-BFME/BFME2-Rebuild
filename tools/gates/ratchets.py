@@ -33,15 +33,23 @@ FUNDAMENTAL_CAST = {
 }
 FLOATING_TARGETS = {("float",), ("double",), ("long", "double")}
 NAMED_CAST = {'reinterpret_cast', 'static_cast', 'const_cast', 'dynamic_cast'}
+# A named cast is an expression, not a call: static_cast<A *>(static_cast<B *>(p)) casts no call result
+# (call_end reads a leading named cast as a primary expression; one is never part of a callee name).
 NOT_CALL = {'sizeof', '__alignof', 'alignof', 'alignas', 'decltype', 'typeid', 'noexcept',
             'return', 'if', 'while', 'switch', 'case', 'for', 'static_assert',
-            'delete', 'new', 'throw', 'catch'}
+            'delete', 'new', 'throw', 'catch'} | NAMED_CAST
 BYTE_TYPES = {'char', 'int8_t', 'uint8_t', 'BYTE', 'Byte', '__int8', 'byte'}
 ARITHMETIC = {'+', '-', '++', '--', '+=', '-=', '['}
 WORD_LEFT = {'return', 'throw', 'case', 'co_return', 'co_yield'}
 NO_OPERAND = {')', ']', '[', '}', '{', ';', ',', ':', '=', 'const', 'volatile', 'noexcept'}
 UNARY_CONTEXT = {'(', '[', '=', ',', ';', '{', '}', '?', ':', '!', '~',
                  '*', '+', '-'} | WORD_LEFT
+# Byte-buffer views (Issue #2788): a pointer declared to bytes, e.g. the locked vertex buffer in
+# unsigned char *vb = (unsigned char *)lock.Get_Formatted_Vertex_Array();
+BYTE_POINTEE = r'(?:const\s+)?(?:unsigned\s+char|signed\s+char|char|BYTE|Byte|UnsignedByte|uint8_t)'
+BYTE_POINTER_DECL = re.compile(
+    rf'\b(?P<type>{BYTE_POINTEE}\s*\*)\s*(?:const\s+)?(?P<name>{WORD})\s*(?=[=;,)])'
+)
 BARE_DECL = re.compile(r'(?:(?:const|volatile|static)\s+)*'
                        rf'{QUALIFIED}(?:\s+{QUALIFIED})*\s*[*&]*\s*({WORD})$')
 
@@ -111,6 +119,15 @@ def call_end(source, starts, start, limit):
         start += 1
     if values[start:start+1] == ('::',):
         start += 1
+    if start < limit and values[start] in NAMED_CAST:
+        # A named cast is a primary expression: it is a call only if a postfix call follows it.
+        target_end = named_target_end(values, start)
+        if target_end is None or values[target_end+1:target_end+2] != ('(',):
+            return None
+        end = starts.get(target_end+1)
+        if end is None or end >= limit:
+            return None
+        return postfix_call_end(source, starts, end, limit, wrappers, False)
     has_name = False
     while start < limit:
         token = source.tokens[start]
@@ -131,9 +148,14 @@ def call_end(source, starts, start, limit):
     end = starts.get(start)
     if end is None or end >= limit:
         return None
+    return postfix_call_end(source, starts, end, limit, wrappers, True)
+
+
+def postfix_call_end(source, starts, end, limit, wrappers, is_call):
+    """END closes a primary expression (IS_CALL: a call). The operand is a call when its postfix chain ends in one."""
+    values = source.ordered
     # A postfix chain can include calls that return callable values or
     # receivers for another member call. Only a call at its end qualifies.
-    is_call = True
     while end+1 < limit:
         op = values[end+1]
         if op == '(' and end+1 in starts:
@@ -155,18 +177,99 @@ def call_end(source, starts, start, limit):
     return end
 
 
+def byte_pointers(source):
+    """{name: {offset of the declared name: its declared byte-pointer type, spaces removed}}."""
+    found = {}
+    for item in BYTE_POINTER_DECL.finditer(source.code):
+        found.setdefault(item['name'], {})[item.start('name')] = re.sub(r'\s+', '', item['type'])
+    return found
+
+
+def byte_view(source, bytes_at, index, end, close):
+    """reinterpret_cast<T *>(bytes + offset): T is a pointer to a non-void type, BYTES is a byte pointer declared
+    earlier in the file, and OFFSET is computed at run time (no numeric literal). This is the typed view at a runtime
+    offset into a raw buffer, such as a vertex field at its FVF offset; a typed member or signature cannot replace
+    it. A literal offset, a void or non-pointer target, or any other operand still counts."""
+    target = source.ordered[index+2:end]
+    if not target or target[-1] != '*' or target.count('*') != 1 or 'void' in target:
+        return False
+    operand = source.tokens[end+2:close]
+    if len(operand) < 3 or operand[0].kind != 'word' or operand[1].value != '+':
+        return False
+    if not any(at < operand[0].offset for at in bytes_at.get(operand[0].value, ())):
+        return False
+    return all(t.kind in ('word', 'operator') and t.value not in ('(', ')', ',', '?', '=')
+               for t in operand[2:])
+
+
+def viewed_buffers(source, groups, bytes_at):
+    """Names of byte pointers that some byte_view in the file uses as its base."""
+    values = source.ordered
+    found = set()
+    for index, word in enumerate(values):
+        if word == 'reinterpret_cast':
+            end = named_target_end(values, index)
+            close = groups.get(end+1) if end is not None and values[end+1:end+2] == ('(',) else None
+            if close is not None and byte_view(source, bytes_at, index, end, close):
+                found.add(values[end+2])
+    return found
+
+
+def byte_buffer_init(source, bytes_at, viewed, index, close):
+    """unsigned char *vb = (unsigned char *)lock.Get_Formatted_Vertex_Array(); the C cast to a byte pointer is the
+    whole initializer of a byte-pointer declaration of the same type, and VB is the base of a byte_view. Viewing any
+    object as bytes is defined, and the typed views taken from VB are limited by byte_view. A byte pointer that no
+    view uses (a C malloc result, say) still counts its cast."""
+    values = source.ordered
+    if index < 2 or values[index-1] != '=' or values[index-2] not in viewed:
+        return False
+    declared = bytes_at.get(values[index-2], {}).get(source.tokens[index-2].offset)
+    if declared is None or values[close+1:close+2] == ('(',):
+        return False
+    # The rest of the initializer is one operand (a name or a postfix call chain): no arithmetic on the bytes.
+    end = close + 1
+    depth = 0
+    while end < len(values) and not (depth == 0 and values[end] in (';', ',')):
+        if depth == 0 and values[end] not in ('(', '.', '->', '::') and source.tokens[end].kind != 'word':
+            return False
+        depth += values[end] in ('(', '[', '{')
+        depth -= values[end] in (')', ']', '}')
+        if depth < 0:
+            return False
+        end += 1
+    return ''.join(values[index+1:close]) == declared and end < len(values) and end > close + 1
+
+
+def void_round_trip(source, groups, end, close):
+    """static_cast<T *>(static_cast<void *>(e)): the inner cast spans the whole operand and targets (const) void *."""
+    values = source.ordered
+    inner = end + 2
+    if values[inner:inner+1] != ('static_cast',):
+        return False
+    inner_end = named_target_end(values, inner)
+    if inner_end is None or values[inner_end+1:inner_end+2] != ('(',) or groups.get(inner_end+1) != close-1:
+        return False
+    return [v for v in values[inner+2:inner_end] if v not in ('const', 'volatile')] == ['void', '*']
+
+
 def casts(source, groups, positions):
     values = source.ordered
     c_casts, named_casts, type_targets = {}, {}, []
+    bytes_at = byte_pointers(source)
+    viewed = viewed_buffers(source, groups, bytes_at)
     for index, word in enumerate(values):
         line = source.tokens[index].line
         if word in NAMED_CAST:
-            if word == 'reinterpret_cast':
-                positions['reinterpret_cast'].append(line)
             end = named_target_end(values, index)
-            if end is None or values[end+1:end+2] != ('(',):
+            call = end is not None and values[end+1:end+2] == ('(',)
+            close = groups.get(end+1) if call else None
+            if word == 'reinterpret_cast' and not (close is not None and byte_view(source, bytes_at, index, end, close)):
+                positions['reinterpret_cast'].append(line)
+            elif word == 'static_cast' and close is not None and void_round_trip(source, groups, end, close):
+                # A pointer conversion through void * is a reinterpret_cast spelled with two static_casts.
+                positions['reinterpret_cast'].append(line)
+            if not call:
                 continue
-            close = groups.get(end+1)
             if close is not None:
                 named_casts[end+1] = index
                 type_targets.append((source.tokens[index+1].stop, source.tokens[end].stop))
@@ -179,9 +282,11 @@ def casts(source, groups, positions):
             if target is None:
                 continue
             c_casts[close] = index
+            type_targets.append((source.tokens[index].stop, source.tokens[close].stop))
+            if byte_buffer_init(source, bytes_at, viewed, index, close):
+                continue
             if target:
                 positions['c_pointer_cast'].append(line)
-            type_targets.append((source.tokens[index].stop, source.tokens[close].stop))
             if (values[index+1:close] not in FLOATING_TARGETS
                     and call_end(source, groups, close+1, len(values)) is not None):
                 positions['cast_call_result'].append(line)
